@@ -193,6 +193,7 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    * the data set afterwards, so UpdateData prepares it when the stream is not valid
    * (cpp:445-457).
    *
+   * @returns {boolean} False when the shared allocation fails.
    * @adapted
    * @carbon
    */
@@ -213,14 +214,22 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
     return true;
   }
 
-  /** Frees only this provider's range, leaving sibling allocations alive. */
+  /**
+   * Frees only this provider's range, leaving sibling allocations alive.
+   *
+   * Returns a valid allocation to its shared buffer and drops the reference.
+   */
   _freeAllocation()
   {
     if (this._allocation && this._allocation.IsValid()) this._allocation._parent.Free(this._allocation);
     this._allocation = null;
   }
 
-  /** True when rows or layout have changed since the last UpdateData. */
+  /**
+   * True when rows or layout have changed since the last UpdateData.
+   *
+   * @returns {boolean} The dirty flag.
+   */
   get dirty()
   {
     return this._dirty;
@@ -229,6 +238,8 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
   /**
    * Counter bumped by every UpdateData that publishes a dirty change; consumers
    * compare it to detect that the packed bytes were republished.
+   *
+   * @returns {number} The revision counter.
    */
   get dataRevision()
   {
@@ -289,6 +300,7 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    *
    * Carbon's Python glue PySetElementLayout (Tr2RuntimeInstanceData_Blue.cpp:11), exposed as "SetElementLayout"; it checks and converts, so it keeps its glue name.
    *
+   * @param {Array<object|Array<number>>} layout The element descriptors, or Carbon's legacy `[particleUsage, usageIndex, componentCount]` triples.
    * @adapted
    * @invalidates _dirty
    */
@@ -304,6 +316,8 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    *
    * Carbon's Python glue PySetData (Tr2RuntimeInstanceData_Blue.cpp:77), exposed as "SetData"; it checks and converts, so it keeps its glue name.
    *
+   * @param {Array<Array|object>} rows The instance rows, each an array in layout order or an object keyed by element name.
+   * @throws {Error} When no layout has been set.
    * @adapted
    * @invalidates _dirty
    */
@@ -318,6 +332,9 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    *
    * Carbon's Python glue PyGetItem (Tr2RuntimeInstanceData_Blue.cpp:151), exposed as "GetItem"; it checks and converts, so it keeps its glue name.
    *
+   * @param {number} index The instance index.
+   * @returns {Array} A copy of the row's element values.
+   * @throws {RangeError} When the index is out of range.
    * @implemented
    */
   PyGetItem(index)
@@ -332,6 +349,9 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    *
    * Carbon's Python glue PySetItem (Tr2RuntimeInstanceData_Blue.cpp:198), exposed as "SetItem"; it checks and converts, so it keeps its glue name.
    *
+   * @param {number} index The instance index.
+   * @param {Array|object} row The row, as an array in layout order or an object keyed by element name.
+   * @throws {RangeError} When the index is out of range.
    * @adapted
    * @invalidates _dirty
    */
@@ -349,6 +369,10 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    *
    * Carbon's Python glue PyGetItemElement (Tr2RuntimeInstanceData_Blue.cpp:277), exposed as "GetItemElement"; it checks and converts, so it keeps its glue name.
    *
+   * @param {number} index The instance index.
+   * @param {number} elementIndex The element index in the layout.
+   * @returns {number|Array<number>} A copy of the element value.
+   * @throws {RangeError} When either index is out of range.
    * @implemented
    */
   PyGetItemElement(index, elementIndex)
@@ -364,6 +388,10 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    *
    * Carbon's Python glue PySetItemElement (Tr2RuntimeInstanceData_Blue.cpp:324), exposed as "SetItemElement"; it checks and converts, so it keeps its glue name.
    *
+   * @param {number} index The instance index.
+   * @param {number} elementIndex The element index in the layout.
+   * @param {number|Array<number>} value The element value.
+   * @throws {RangeError} When either index is out of range.
    * @adapted
    * @invalidates _dirty
    */
@@ -393,6 +421,7 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    * drawn is still released by the sweep, and its CPU rows survive for the next
    * prepare.
    *
+   * @returns {boolean} True when dirty data was published; false when nothing was dirty or the upload or preparation failed.
    * @adapted
    */
   UpdateData()
@@ -422,6 +451,7 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    * explicitly, and zeroes the box when there is no such element or no
    * instances.
    *
+   * @returns {boolean} False when the box was set explicitly, otherwise true.
    * @adapted
    */
   UpdateBoundingBox()
@@ -460,6 +490,9 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    * Sets the box explicitly from either a { min, max } object or two vectors,
    * and latches explicitBoundingBox so UpdateBoundingBox stops recomputing it.
    *
+   * @param {object|vec3} bounds A `{ min, max }` box, or the minimum corner when `maxBounds` is given.
+   * @param {vec3} [maxBounds] The maximum corner.
+   * @throws {TypeError} When no minimum or maximum vector is found.
    * @adapted
    */
   SetBoundingBox(bounds, maxBounds)
@@ -502,6 +535,8 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    * The bounding box of the single CPU instance buffer; the buffer index is
    * ignored because only one stream exists.
    *
+   * @param {number} [_bufferIndex=0] The instance buffer; ignored.
+   * @returns {{min: vec3, max: vec3}} What `GetBoundingBox` returns without out vectors: a new pair.
    * @implemented
    * @carbon
    */
@@ -513,6 +548,7 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
   /**
    * Number of packed instance rows.
    *
+   * @returns {number} The row count.
    * @implemented
    * @carbon
    */
@@ -524,6 +560,7 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
   /**
    * Byte size of one packed row, summed from the element layout.
    *
+   * @returns {number} The stride in bytes.
    * @implemented
    * @carbon
    */
@@ -536,6 +573,7 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    * A copy of the packed instance bytes, or null when no rows are set; the
    * caller owns the returned array.
    *
+   * @returns {Uint8Array|null} A copy of the packed bytes, or null.
    * @adapted
    * @carbon
    */
@@ -547,6 +585,7 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
   /**
    * Both a declaration and a valid allocation are required (cpp:239-242).
    *
+   * @returns {boolean} True when the declaration exists and the allocation is valid.
    * @implemented
    * @carbon
    */
@@ -559,6 +598,9 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
   /**
    * Borrowed AL buffer and physical row slice (cpp:244-250).
    *
+   * @param {number} [_bufferIndex=0] The instance buffer; ignored.
+   * @param {number} [_screenSize=0] The screen size; ignored.
+   * @returns {{buffer: *, offset: number, stride: number, count: number}} The reused instance-data record.
    * @implemented
    * @carbon
    */
@@ -574,6 +616,8 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
   /**
    * The registered instance-stream declaration handle (cpp:260-263).
    *
+   * @param {number} [_bufferIndex=0] The instance buffer; ignored.
+   * @returns {number} The vertex declaration handle.
    * @implemented
    * @carbon
    */
@@ -585,6 +629,8 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
   /**
    * Borrowed instance AL buffer (cpp:278-281).
    *
+   * @param {number} [_bufferIndex=0] The instance buffer; ignored.
+   * @returns {*} The allocation's buffer, or null.
    * @implemented
    * @carbon
    */
@@ -687,6 +733,7 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    * Implements ITr2GenericEmitter. Does nothing as this emitter only emits
    * particles on demand (Spawn).
    *
+   * @param {object} _arguments Carbon's `UpdateArguments`; ignored.
    * @implemented
    * @carbon
    */
@@ -698,6 +745,10 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    * Implements ITr2GenericEmitter. Does nothing as this emitter only emits
    * particles on demand (Spawn); both Carbon overloads are deliberate no-ops.
    *
+   * @param {object} _arguments Carbon's `UpdateArguments`; ignored.
+   * @param {vec3|null} [_position=null] The parent particle's position; ignored.
+   * @param {vec3|null} [_velocity=null] The parent particle's velocity; ignored.
+   * @param {number} [_rateModifier=1] The spawn-rate modifier; ignored.
    * @implemented
    * @carbon
    */
@@ -708,6 +759,12 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
   /**
    * Carbon's start/end SpawnParticles overload; also a deliberate no-op.
    *
+   * @param {object} _arguments Carbon's `UpdateArguments`; ignored.
+   * @param {vec3} _positionStart The parent particle's position at the frame start; ignored.
+   * @param {vec3} _positionEnd The parent particle's position at the frame end; ignored.
+   * @param {vec3} _velocityStart The parent particle's velocity at the frame start; ignored.
+   * @param {vec3} _velocityEnd The parent particle's velocity at the frame end; ignored.
+   * @param {number} _deltaTime The simulation time step; ignored.
    * @implemented
    * @carbon
    */
@@ -729,6 +786,8 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
   /**
    * Carbon's CMF writer requires the native resource-path and file encoder.
    *
+   * @param {...*} args Carbon's arguments; unused, the method throws.
+   * @throws {Error} Always.
    * @notImplemented
    */
   SaveToCMF(...args)
@@ -739,6 +798,8 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
   /**
    * Carbon's Granny writer requires the native Granny SDK and filesystem.
    *
+   * @param {...*} args Carbon's arguments; unused, the method throws.
+   * @throws {Error} Always.
    * @notImplemented
    */
   SaveToGranny(...args)
@@ -821,6 +882,9 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    * Normalizes each element descriptor, assigns sequential byte offsets and sets
    * the Tr2VertexDefinition they describe, which is Carbon's PySetElementLayout
    * (Tr2RuntimeInstanceData_Blue.cpp:11-75).
+   *
+   * @param {Array<object|Array<number>>} layout The element descriptors or legacy triples.
+   * @throws {TypeError} When the layout is not an array or an element is invalid.
    */
   _setElementLayout(layout)
   {
@@ -904,6 +968,10 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
   /**
    * Normalizes every row against the layout and packs them into one freshly
    * allocated little-endian buffer.
+   *
+   * @param {Array<Array|object>} rows The instance rows.
+   * @throws {Error} When no layout has been set.
+   * @throws {TypeError} When `rows` is not an array or a row is invalid.
    */
   _setData(rows)
   {
@@ -936,6 +1004,11 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
   /**
    * Coerces a row given either as an array or as a name-keyed object into layout
    * order and validates each element.
+   *
+   * @param {Array|object} row The row, as an array in layout order or an object keyed by element name.
+   * @param {number} rowIndex The row's index, used in error messages.
+   * @returns {Array} The normalized element values in layout order.
+   * @throws {TypeError} When the row has the wrong number of elements or an element is invalid.
    */
   _normalizeRow(row, rowIndex)
   {
@@ -953,7 +1026,13 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
     ));
   }
 
-  /** Writes every element of one normalized row into the packed buffer. */
+  /**
+   * Writes every element of one normalized row into the packed buffer.
+   *
+   * @param {DataView} view The packed buffer.
+   * @param {number} rowIndex The row to write.
+   * @param {Array} row The normalized element values.
+   */
   _writeRow(view, rowIndex, row)
   {
     for (let elementIndex = 0; elementIndex < this._elements.length; elementIndex++)
@@ -966,6 +1045,11 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    * Writes one element at its row and layout offset; a scalar supplied for a
    * four-component INT8/UINT8 element is written as a single packed 32-bit word
    * (the bone-index case).
+   *
+   * @param {DataView} view The packed buffer.
+   * @param {number} rowIndex The row to write.
+   * @param {number} elementIndex The element in the layout.
+   * @param {number|Array<number>} value The normalized element value.
    */
   _writeElement(view, rowIndex, elementIndex, value)
   {
@@ -1000,6 +1084,9 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
   /**
    * Throws RangeError unless the index is an integer inside the current instance
    * count.
+   *
+   * @param {number} index The instance index.
+   * @throws {RangeError} When the index is out of range.
    */
   _assertItemIndex(index)
   {
@@ -1009,7 +1096,12 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
     }
   }
 
-  /** Throws RangeError unless the index is an integer inside the current layout. */
+  /**
+   * Throws RangeError unless the index is an integer inside the current layout.
+   *
+   * @param {number} index The element index.
+   * @throws {RangeError} When the index is out of range.
+   */
   _assertElementIndex(index)
   {
     if (!Number.isInteger(index) || index < 0 || index >= this._elements.length)
@@ -1022,6 +1114,12 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    * Builds a full element descriptor at the given byte offset from either a {
    * usage, usageIndex, type, name } object or Carbon's legacy [particleUsage,
    * usageIndex, componentCount] triple.
+   *
+   * @param {object|Array<number>} value The descriptor or legacy triple.
+   * @param {number} index The element's index, used in error messages.
+   * @param {number} offset The element's byte offset in the row.
+   * @returns {object} The full descriptor: usage, usage code and index, type fields, name, offset and byte size.
+   * @throws {TypeError} When the value is not a valid descriptor.
    */
   static _normalizeElement(value, index, offset)
   {
@@ -1061,6 +1159,12 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
   /**
    * As _packTransform, into a row's existing float4 arrays from `first`, with
    * the repacking path's finiteness check.
+   *
+   * @param {mat4} value The column-major transform.
+   * @param {Array<Array<number>>} row The row whose float4 arrays receive the three transposed rows.
+   * @param {number} first The element index of the first of the three float4 elements.
+   * @param {number} index The row's index, used in error messages.
+   * @throws {TypeError} When a component is not finite.
    */
   static _packTransformInto(value, row, first, index)
   {
@@ -1082,6 +1186,9 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
   /**
    * Transposes a column-major 4x4 into the three float4 rows the transform
    * instance stream stores.
+   *
+   * @param {mat4} value The column-major transform.
+   * @returns {Array<Array<number>>} Three rows of four numbers.
    */
   static _packTransform(value)
   {
@@ -1095,6 +1202,10 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
   /**
    * Maps a legacy particle element type index onto its vertex usage name; throws
    * for an out-of-range index.
+   *
+   * @param {number} value The legacy particle element type index, 0 to 4.
+   * @returns {string} The vertex usage name.
+   * @throws {TypeError} When the index is out of range.
    */
   static _particleUsageToVertexUsage(value)
   {
@@ -1110,6 +1221,10 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
   /**
    * Resolves a usage given as a name or as a UsageCode number to its canonical
    * name; throws when it matches neither.
+   *
+   * @param {string|number} value The usage name or `UsageCode` value.
+   * @returns {string} The canonical usage name.
+   * @throws {TypeError} When the value matches no usage.
    */
   static _normalizeUsage(value)
   {
@@ -1130,6 +1245,9 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    * Decodes a data type name or code into base type, component count and
    * component byte size by unpacking Carbon's type bit-field (low three bits the
    * type, bit 3 unsigned, bits 5-6 the component count minus one).
+   *
+   * @param {string|number} value The data type name or `DataType` code.
+   * @returns {{name: string, dataType: number, baseType: string, componentCount: number, componentByteSize: number}} The decoded type.
    */
   static _normalizeType(value)
   {
@@ -1174,6 +1292,11 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    * number is accepted for a single-component element and for a packed four-byte
    * integer element, anything else must supply exactly componentCount finite
    * numbers.
+   *
+   * @param {object} element The element descriptor.
+   * @param {number|Array<number>} value The value to check.
+   * @param {string} label The element's label, used in error messages.
+   * @returns {number|Array<number>} The coerced value.
    */
   static _normalizeElementValue(element, value, label)
   {
@@ -1211,6 +1334,12 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
   /**
    * Writes one little-endian component of the given base type; FLOAT16 has no
    * packer and throws.
+   *
+   * @param {DataView} view The packed buffer.
+   * @param {number} offset The byte offset.
+   * @param {string} baseType The component's base type name.
+   * @param {number} value The component value.
+   * @throws {TypeError} For a base type with no packer.
    */
   static _writeComponent(view, offset, baseType, value)
   {
@@ -1227,7 +1356,12 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
     }
   }
 
-  /** Copies array-valued elements so returned rows never alias stored data. */
+  /**
+   * Copies array-valued elements so returned rows never alias stored data.
+   *
+   * @param {*} value The element value.
+   * @returns {*} A copy of an array, or the value itself.
+   */
   static _cloneValue(value)
   {
     return Array.isArray(value) ? value.slice() : value;

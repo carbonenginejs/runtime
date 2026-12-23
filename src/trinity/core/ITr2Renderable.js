@@ -19,6 +19,8 @@ export class ITr2Renderable extends IRoot
   /**
    * Carbon's default visibility answer for a renderable.
    *
+   * @param {EveUpdateContext} _updateContext The frame's update context; the default ignores it.
+   * @returns {boolean} Always true.
    * @carbon
    */
   IsVisible(_updateContext)
@@ -29,6 +31,10 @@ export class ITr2Renderable extends IRoot
   /**
    * Emits batches of the requested type.
    *
+   * @param {ITriRenderBatchAccumulator} batches The accumulator that receives the batches.
+   * @param {number} batchType The `TriBatchType` to emit.
+   * @param {Tr2PerObjectData} perObjectData The per-object data the batches use.
+   * @param {number} reason The `Tr2RenderReason`; Carbon defaults it to `TR2RENDERREASON_NORMAL`.
    * @abstract
    * @carbon
    */
@@ -62,6 +68,7 @@ export class ITr2Renderable extends IRoot
   /**
    * Returns or allocates the renderable's per-object data.
    *
+   * @param {ITriRenderBatchAccumulator} accumulator The accumulator the data is allocated from.
    * @abstract
    * @carbon
    */

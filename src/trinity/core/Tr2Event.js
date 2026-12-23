@@ -17,6 +17,9 @@ export class Tr2Event
   /**
    * Registers a weak owner and its unbound member function (Tr2Event.h:58-64).
    *
+   * @param {object} owner The listener object, held weakly.
+   * @param {Function} method The member function called on `owner` at each broadcast.
+   * @throws {Error} When called during a broadcast.
    * @adapted
    * @carbon
    */
@@ -29,6 +32,10 @@ export class Tr2Event
   /**
    * Unregisters one member, or all members of an owner (Tr2Event.h:78-105).
    *
+   * @param {object} owner The listener object to remove.
+   * @param {Function} [method] The member to remove; when omitted, every entry of `owner` is removed.
+   * @returns {void} Nothing; the single-member path returns what `Unregister` returns, which is nothing.
+   * @throws {Error} When called during a broadcast, or when no matching listener is registered.
    * @adapted
    * @carbon
    */
@@ -44,6 +51,9 @@ export class Tr2Event
   /**
    * WeakRef substitutes for BlueWeakRefBase; JS keeps the dereferenced owner live during callbacks.
    *
+   * Drops entries whose owner has been collected, then calls each remaining listener with the arguments.
+   *
+   * @param {...*} args The arguments passed to every listener.
    * @adapted
    * @carbon
    */
@@ -61,6 +71,10 @@ export class Tr2Event
   /**
    * Explicit method argument replaces Carbon's template parameter (Tr2Event.h:148-151).
    *
+   * @param {object} owner The object the method is called on.
+   * @param {Function} method The member function to call.
+   * @param {...*} args The arguments passed to the method.
+   * @returns {*} What the method returns.
    * @adapted
    * @carbon
    */
@@ -72,6 +86,10 @@ export class Tr2Event
   /**
    * JS has no const-qualified methods; Carbon's const wrapper calls the same member (h:157-160).
    *
+   * @param {object} owner The object the method is called on.
+   * @param {Function} method The member function to call.
+   * @param {...*} args The arguments passed to the method.
+   * @returns {*} What the method returns.
    * @adapted
    * @carbon
    */
@@ -83,6 +101,8 @@ export class Tr2Event
   /**
    * Appends the native owner/callback pair (Tr2Event.h:126-132). A pair registered twice is called twice.
    *
+   * @param {object} owner The listener object, held weakly.
+   * @param {Function} callback The function called on `owner` at each broadcast.
    * @adapted WeakRef replaces BlueWeakRefBase; the duplicate check is a CCP_ASSERT_M (:129), compiled out of the release build.
    * @carbon
    */
@@ -94,6 +114,9 @@ export class Tr2Event
   /**
    * Removes the matching native owner/callback pair (Tr2Event.h:135-143).
    *
+   * @param {object} owner The listener object of the pair.
+   * @param {Function} callback The callback of the pair.
+   * @throws {Error} When no matching pair is registered.
    * @implemented
    * @carbon
    */

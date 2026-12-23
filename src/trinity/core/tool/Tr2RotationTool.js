@@ -39,7 +39,11 @@ export class Tr2RotationTool extends Tr2ManipulationTool
   /** @carbon */
   _angle = 0;
 
-  /** Native constructor creates the five rings and selects screen rotation. */
+  /**
+   * Native constructor creates the five rings and selects screen rotation.
+   *
+   * Builds the line sets, then selects the `w` axis.
+   */
   constructor()
   {
     super();
@@ -50,6 +54,13 @@ export class Tr2RotationTool extends Tr2ManipulationTool
   /**
    * Native axis/view/arcball rotation from consecutive plane intersections.
    *
+   * @param {number} x The current screen x.
+   * @param {number} y The current screen y.
+   * @param {number} dx The screen x movement since the last call.
+   * @param {number} dy The screen y movement since the last call; with `dx` zero, nothing happens.
+   * @param {object} viewport The viewport: x, y, width and height.
+   * @param {mat4} view The view transform.
+   * @param {mat4} projection The projection transform.
    * @adapted
    * @carbon
    */
@@ -132,6 +143,7 @@ export class Tr2RotationTool extends Tr2ManipulationTool
   /**
    * Native rotation prepends in Carbon and therefore postmultiplies here.
    *
+   * @param {object} context The render context; not read by this body.
    * @adapted
    * @carbon
    */
@@ -284,6 +296,10 @@ export class Tr2RotationTool extends Tr2ManipulationTool
    * Carbon GetUnTransformedBaseVectors (Tr2RotationTool.cpp:211-216): the
    * identity axes, the untransformed counterpart to GetBaseVectors.
    *
+   * @param {vec3} outX Receives the x axis.
+   * @param {vec3} outY Receives the y axis.
+   * @param {vec3} outZ Receives the z axis.
+   * @returns {Array<vec3>} `[outX, outY, outZ]`.
    * @implemented
    * @carbon
    */
@@ -363,6 +379,7 @@ export class Tr2RotationTool extends Tr2ManipulationTool
    *
    * @adapted JavaScript returns a fresh array instead of Carbon's reused private
    *   visible-object vector.
+   * @returns {Array<object>} A new array of the tool's primitives.
    * @carbon
    */
   GetPrimitivesToRender()

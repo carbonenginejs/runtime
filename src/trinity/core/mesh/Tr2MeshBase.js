@@ -174,7 +174,11 @@ export class Tr2MeshBase extends IListNotify
   @type.boolean
   rotatesVertices = false;
 
-  /** Installs the twelve native area-list observers (Tr2MeshBase.cpp:31-42). */
+  /**
+   * Installs the twelve native area-list observers (Tr2MeshBase.cpp:31-42).
+   *
+   * Each observed area list gets this mesh as its notify target.
+   */
   constructor()
   {
     super();
@@ -204,6 +208,7 @@ export class Tr2MeshBase extends IListNotify
   /**
    * Whether this mesh participates in rendering.
    *
+   * @returns {boolean} The display flag.
    * @implemented
    * @carbon
    */
@@ -215,6 +220,7 @@ export class Tr2MeshBase extends IListNotify
   /**
    * Index of this mesh inside its geometry resource.
    *
+   * @returns {number} The mesh index.
    * @implemented
    * @carbon
    */
@@ -406,6 +412,14 @@ export class Tr2MeshBase extends IListNotify
    *   (Tr2MeshBase.cpp:172-195); Carbon casts the mapping to int32_t, so that binding reads boneTransforms[-1].
    *   Here that binding contributes nothing to the box; when no binding contributes, the caller falls back to the
    *   geometry's box, since Carbon has no defined result to copy.
+   * @param {TriGeometryRes} geometry The geometry resource holding the mesh's joint bindings.
+   * @param {Array<mat4>} boneTransforms The bone transforms, indexed through `meshBindingIndices`.
+   * @param {Array<number>} meshBindingIndices For each joint, its bone index; replaced by the area joint mapping when one is set.
+   * @param {number} boneCount How many joints to read; replaced by the joint mapping's length when one is set.
+   * @param {Array<{index: number, weight: number}>} morphTargets The active morph targets.
+   * @param {number} morphTargetsCount How many entries of `morphTargets` to read.
+   * @param {vec3} min Receives the minimum corner.
+   * @param {vec3} max Receives the maximum corner.
    * @returns {boolean} false when the mesh has no binding data, no bones or no bound joint, so the caller falls back
    *   to the box
    */
@@ -479,6 +493,9 @@ export class Tr2MeshBase extends IListNotify
   /**
    * Writes the adjusted mesh bounds into caller-owned minimum and maximum vectors.
    *
+   * @param {vec3} min Receives the minimum corner.
+   * @param {vec3} max Receives the maximum corner.
+   * @returns {boolean} False when the mesh has no bounds.
    * @implemented
    * @carbon
    */
@@ -513,6 +530,8 @@ export class Tr2MeshBase extends IListNotify
    * batch type and returns the list; JS returns the list directly.
    * Carbon: PyGetAreas (trinity/trinity/Tr2Mesh_Blue.cpp:26-52)
    *
+   * @param {number} areaType The `TriBatchType`.
+   * @returns {Array<Tr2MeshArea>|null} The live area list, or null.
    * @implemented
    * @carbon
    */
@@ -531,6 +550,11 @@ export class Tr2MeshBase extends IListNotify
    * produce.
    * Carbon declaration: Tr2MeshBase::OnListModified (trinity/trinity/Tr2MeshBase.h:83).
    *
+   * @param {number} event The `BLUELISTEVENT` value.
+   * @param {number} [_key=0] The changed entry's key; ignored.
+   * @param {number} [_key2=0] The second key; ignored.
+   * @param {*} [value=null] The inserted or removed entry.
+   * @param {Array|null} [list=null] The list that changed; only the mesh's own area lists are handled.
    * @implemented
    * @carbon
    */
@@ -576,7 +600,12 @@ export class Tr2MeshBase extends IListNotify
     }
   }
 
-  /** Whether a list is one of the twelve area lists this mesh observes. */
+  /**
+   * Whether a list is one of the twelve area lists this mesh observes.
+   *
+   * @param {*} list The list to test.
+   * @returns {boolean} True when it is one of this mesh's observed area lists.
+   */
   _IsAreaList(list)
   {
     if (!Array.isArray(list)) return false;
@@ -587,6 +616,9 @@ export class Tr2MeshBase extends IListNotify
    * Appends an area to the list for a batch type; returns false when that type
    * has no list. The area's record of this mesh is the INSERTED arm's.
    *
+   * @param {number} areaType The `TriBatchType`.
+   * @param {Tr2MeshArea} area The area to append.
+   * @returns {boolean} False when the type has no list, otherwise what the list's `Append` returns.
    * @implemented
    */
   AddArea(areaType, area)
@@ -600,6 +632,9 @@ export class Tr2MeshBase extends IListNotify
    * Removes an area from the list for a batch type; the area forgets this mesh
    * in the REMOVED arm.
    *
+   * @param {number} areaType The `TriBatchType`.
+   * @param {Tr2MeshArea} area The area to remove.
+   * @returns {boolean} False when the type has no list or the area is not in it, otherwise what the list's `Remove` returns.
    * @implemented
    */
   RemoveArea(areaType, area)
@@ -664,6 +699,7 @@ export class Tr2MeshBase extends IListNotify
    * Every area of every batch type, in batch-type order, as one newly allocated
    * array.
    *
+   * @returns {Array<Tr2MeshArea>} The areas.
    * @implemented
    */
   GetAllAreas()
@@ -681,6 +717,8 @@ export class Tr2MeshBase extends IListNotify
    * Callers pass a screen size already scaled by the LOD factor
    * (EveSpaceObject2, EveTransform, EveChildMesh, BehaviorGroup).
    *
+   * @param {number} screenSize The on-screen size, already scaled by the LOD factor.
+   * @param {number} worldRadius The mesh's world-space radius, passed to each material.
    * @implemented
    * @carbon
    */
@@ -710,6 +748,9 @@ export class Tr2MeshBase extends IListNotify
    * Source: trinity/trinity/Tr2MeshBase.cpp:521-538
    *
    * @adapted returns whether any material was updated; Carbon returns void.
+   * @param {string} name The shader option name.
+   * @param {string} value The option value.
+   * @returns {boolean} True when at least one material was updated.
    * @carbon
    */
   SetShaderOption(name, value)
@@ -730,6 +771,7 @@ export class Tr2MeshBase extends IListNotify
    * local scale, max local displacement and whether the material rotates
    * vertices.
    *
+   * @returns {{maxLocalScale: number, maxLocalDisplacement: number, rotatesVertices: boolean}} The adjustment.
    * @adapted
    */
   GetMaterialBoundsAdjustment()
@@ -745,6 +787,8 @@ export class Tr2MeshBase extends IListNotify
    * Stores the bounds adjustment, coercing missing or non-numeric entries to
    * zero and false.
    *
+   * @param {{maxLocalScale: number, maxLocalDisplacement: number, rotatesVertices: boolean}|null} value The adjustment.
+   * @returns {boolean} Always true.
    * @adapted
    */
   SetMaterialBoundsAdjustment(value)
@@ -780,6 +824,12 @@ export class Tr2MeshBase extends IListNotify
    *
    * @adapted Emits descriptor batches; resolving geometry buffers and final draw args at dispatch is not ported yet.
    *   Carbon declaration: Tr2MeshBase::GetBatches (trinity/trinity/Tr2MeshBase.h:33).
+   * @param {ITriRenderBatchAccumulator} accumulator The accumulator that receives the batches.
+   * @param {number|Array<Tr2MeshArea>} areas A `TriBatchType`, or an area list.
+   * @param {Tr2PerObjectData|null} perObjectData The per-object data the batches use.
+   * @param {number} [screenSize=Infinity] The screen size the LOD is chosen for.
+   * @param {boolean} [reverseWinding=false] Whether to flip each area's winding.
+   * @returns {boolean} Whether any batch was committed.
    * @carbon
    */
   GetBatches(accumulator, areas, perObjectData, screenSize = Infinity, reverseWinding = false)
@@ -824,6 +874,12 @@ export class Tr2MeshBase extends IListNotify
    *
    * @adapted Emits a geometry source descriptor; creating the Tr2BufferAL allocations Carbon makes here is not ported
    *   yet.
+   * @param {TriGeometryRes|null} geometry The geometry resource.
+   * @param {Tr2MeshArea} area The area to draw.
+   * @param {Tr2PerObjectData|null} perObjectData The per-object data the batch uses.
+   * @param {boolean} [reverseWinding=false] Whether to flip the area's winding.
+   * @param {object|null} [lod=null] The LOD resolved for the draw, or null.
+   * @returns {Tr2RenderBatch|null} The batch, or null when the area is hidden, has no good material, or yields no draw.
    */
   CreateGeometryBatch(geometry, area, perObjectData, reverseWinding = false, lod = null)
   {
@@ -898,6 +954,9 @@ export class Tr2MeshBase extends IListNotify
    * to the caller's collector, skipping non-shadow-casting OPAQUE areas as
    * Carbon does because overlay rendering over build effects misbehaves.
    *
+   * @param {Array<TriRenderBatchAreaBlock>} collector The blocks to append to.
+   * @param {number} areaType The `TriBatchType`.
+   * @returns {Array<TriRenderBatchAreaBlock>} `collector`.
    * @implemented
    * @carbon
    */
@@ -925,6 +984,9 @@ export class Tr2MeshBase extends IListNotify
    * Carbon's asymmetry by not clamping negative index or count.
    *
    * @adapted Material grouping uses reference identity in place of Carbon's effect hash values.
+   * @param {Array<TriRenderBatchAreaBlocksWithSharedMaterial>} collectors The material groups to append to.
+   * @param {number} areaType The `TriBatchType`.
+   * @returns {Array<TriRenderBatchAreaBlocksWithSharedMaterial>} `collectors`.
    * @carbon
    */
   CollectAreaBlocksWithSharedMaterials(collectors, areaType)

@@ -36,6 +36,9 @@ export class TriRenderBatchMap
    * Creates one accumulator per requested batch type; by default TRANSPARENT
    * gets the order-preserving key generator (the producer inserts back-to-front)
    * and every other type the effect-sorted one.
+   *
+   * @param {Iterable<number>} batchTypes The `TriBatchType` values to collect.
+   * @param {Function|null} [createAccumulator=null] Creates the accumulator for one batch type, or null for the default.
    */
   constructor(batchTypes, createAccumulator = null)
   {
@@ -47,7 +50,12 @@ export class TriRenderBatchMap
     }
   }
 
-  /** The accumulator for one batch type, or null when that type is not collected. */
+  /**
+   * The accumulator for one batch type, or null when that type is not collected.
+   *
+   * @param {number} batchType The `TriBatchType`.
+   * @returns {ITriRenderBatchAccumulator|null} The accumulator, or null.
+   */
   GetAccumulator(batchType)
   {
     return this.accumulators.get(batchType) ?? null;
@@ -60,6 +68,9 @@ export class TriRenderBatchMap
    * Binds the per-object-data store onto every accumulator, since
    * GetPerObjectData leases pooled records through it; returns this for
    * chaining.
+   *
+   * @param {TriPoolAllocator|null} store The per-object-data store.
+   * @returns {TriRenderBatchMap} This map.
    */
   SetTriPoolAllocator(store)
   {
@@ -71,7 +82,11 @@ export class TriRenderBatchMap
     return this;
   }
 
-  /** The collected batch types, in insertion order, as a new array. */
+  /**
+   * The collected batch types, in insertion order, as a new array.
+   *
+   * @returns {Array<number>} The `TriBatchType` values.
+   */
   GetBatchTypes()
   {
     return Array.from(this.accumulators.keys());
@@ -87,6 +102,9 @@ export class TriRenderBatchMap
    * renderable, keyed off the pool accumulator (by convention the OPAQUE one),
    * then GetBatches into every registered batch type. Renderables are expected
    * pre-culled.
+   *
+   * @param {Iterable<ITr2Renderable>|null} renderables The renderables; null entries are skipped.
+   * @param {number} [reason] The `Tr2RenderReason`; defaults to `TR2RENDERREASON_NORMAL`.
    */
   CollectFromRenderables(renderables, reason = Tr2RenderReason.TR2RENDERREASON_NORMAL)
   {
@@ -108,7 +126,11 @@ export class TriRenderBatchMap
     }
   }
 
-  /** Sorts and group-counts every accumulator. */
+  /**
+   * Sorts and group-counts every accumulator.
+   *
+   * Calls `Finalize` on each accumulator.
+   */
   Finalize()
   {
     for (const accumulator of this.accumulators.values()) accumulator.Finalize();
@@ -123,7 +145,11 @@ export class TriRenderBatchMap
     for (const accumulator of this.accumulators.values()) accumulator.Clear();
   }
 
-  /** Total batches collected across every batch type. */
+  /**
+   * Total batches collected across every batch type.
+   *
+   * @returns {number} The batch count.
+   */
   GetBatchCount()
   {
     let count = 0;

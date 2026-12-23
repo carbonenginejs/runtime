@@ -26,6 +26,9 @@ const orderIds = new WeakMap();
  * Stable per-reference ordinal standing in for Carbon's pointer ordering in
  * batch comparisons; assigned on first sight and held in a WeakMap, so it is
  * consistent within a run but meaningless across runs.
+ *
+ * @param {*} ref The reference to order; null or undefined is 0, and a primitive orders as its number.
+ * @returns {number} The reference's ordinal.
  */
 export function OrderOf(ref)
 {
@@ -237,6 +240,7 @@ export class Tr2RenderBatch
    * both the validity test and the primary bin/sort key, so effect-equal batches
    * still group together.
    *
+   * @param {Tr2Effect|null} material The material; its shader-state interface becomes the shader key.
    * @adapted
    * @carbon
    */
@@ -254,6 +258,7 @@ export class Tr2RenderBatch
   /**
    * Sets the outermost sort key; lower priorities sort first.
    *
+   * @param {number} priority The priority, stored as an unsigned integer.
    * @implemented
    * @carbon
    */
@@ -268,6 +273,11 @@ export class Tr2RenderBatch
    * Binds one vertex stream and an index buffer with their strides, clearing the
    * second stream.
    *
+   * @param {number} vertexDeclaration The vertex declaration handle.
+   * @param {*} vertexBuffer The buffer for vertex stream 0.
+   * @param {number} vertexStride Stream 0's stride in bytes.
+   * @param {*} indexBuffer The index buffer.
+   * @param {number} indexStride The index stride in bytes.
    * @implemented
    * @carbon
    */
@@ -286,6 +296,9 @@ export class Tr2RenderBatch
    * (TriRenderBatch.h:69): binds suballocated buffer allocations, taking each
    * allocation's buffer and stride (Carbon's mesh path).
    *
+   * @param {number} vertexDeclaration The vertex declaration handle.
+   * @param {Tr2SuballocatedBufferAllocation} vertexAllocation The vertex allocation, bound as stream 0.
+   * @param {Tr2SuballocatedBufferAllocation} indexAllocation The index allocation.
    * @implemented
    * @carbon
    */
@@ -305,6 +318,10 @@ export class Tr2RenderBatch
    * allocation becomes vertex stream 1. Named for what it adds to
    * SetGeometry__Allocation; formerly SetGeometryFromAllocations2.
    *
+   * @param {number} vertexDeclaration The vertex declaration handle.
+   * @param {Tr2SuballocatedBufferAllocation} vertexAllocation1 The vertex allocation bound as stream 0.
+   * @param {Tr2SuballocatedBufferAllocation} vertexAllocation2 The vertex allocation bound as stream 1.
+   * @param {Tr2SuballocatedBufferAllocation} indexAllocation The index allocation.
    * @implemented
    * @carbon
    */
@@ -324,6 +341,13 @@ export class Tr2RenderBatch
    * arguments at dispatch.
    * Ours: Carbon has no counterpart (it binds realized buffers through
    * SetGeometry); this lets a batch be built before its geometry is on the GPU.
+   *
+   * @param {TriGeometryRes|null} geometry The geometry resource.
+   * @param {number} meshIndex The mesh index in the geometry.
+   * @param {number} areaIndex The first area index.
+   * @param {number} count The number of areas.
+   * @param {boolean} reversed Whether the draw uses reversed winding.
+   * @param {object|null} [lod=null] The LOD the area belongs to, or null.
    */
   SetGeometrySource(geometry, meshIndex, areaIndex, count, reversed, lod = null)
   {
@@ -343,6 +367,7 @@ export class Tr2RenderBatch
    * Sets the vertex-declaration key, which participates in both binning and
    * sorting.
    *
+   * @param {number} vertexDeclaration The vertex declaration handle.
    * @implemented
    * @carbon
    */
@@ -354,6 +379,9 @@ export class Tr2RenderBatch
   /**
    * Binds one vertex stream slot and its stride.
    *
+   * @param {number} index The stream slot, 0 or 1.
+   * @param {*} vertexBuffer The vertex buffer.
+   * @param {number} vertexStride The stride in bytes.
    * @adapted
    * @carbon
    */
@@ -370,6 +398,8 @@ export class Tr2RenderBatch
    * Binds the index buffer and its stride; Carbon spells this SetInidices, a
    * typo corrected here because both producer and consumer are ours.
    *
+   * @param {*} indexBuffer The index buffer.
+   * @param {number} indexStride The index stride in bytes.
    * @adapted
    * @renamed SetInidices
    * @carbon
@@ -384,6 +414,7 @@ export class Tr2RenderBatch
    * Sets the primitive topology; only TRIANGLELIST batches are eligible for GDPR
    * binning.
    *
+   * @param {number} topology The `Topology` value.
    * @implemented
    * @carbon
    */
@@ -396,6 +427,7 @@ export class Tr2RenderBatch
    * References the per-object payload the engine binds when dispatching this
    * batch; the batch borrows it and does not own it.
    *
+   * @param {*} objectData The per-object payload, or null.
    * @implemented
    * @carbon
    */
@@ -407,6 +439,11 @@ export class Tr2RenderBatch
   /**
    * Records the indexed instanced draw arguments verbatim.
    *
+   * @param {number} indexCountPerInstance Indices drawn per instance.
+   * @param {number} instanceCount Number of instances.
+   * @param {number} startIndexLocation First index read.
+   * @param {number} baseVertexLocation Value added to each index.
+   * @param {number} startInstanceLocation First instance.
    * @implemented
    * @carbon
    */
@@ -427,6 +464,10 @@ export class Tr2RenderBatch
    * vertex count and startIndexLocation for the start vertex; baseVertexLocation
    * is left untouched.
    *
+   * @param {number} vertexCountPerInstance Vertices drawn per instance.
+   * @param {number} instanceCount Number of instances.
+   * @param {number} startVertexLocation First vertex.
+   * @param {number} startInstanceLocation First instance.
    * @implemented
    * @carbon
    */
@@ -442,6 +483,7 @@ export class Tr2RenderBatch
    * Sets the batch's rendering mode; note that Commit overwrites it with the
    * accumulator's own mode.
    *
+   * @param {number} mode The `RenderingMode`.
    * @implemented
    * @carbon
    */
@@ -484,6 +526,7 @@ export class Tr2RenderBatch
    * A batch is valid only once it has a shader, that is once SetMaterial
    * received a material; invalid batches are dropped silently at Commit.
    *
+   * @returns {boolean} True when the batch has a shader.
    * @implemented
    * @carbon
    */
@@ -534,6 +577,12 @@ export class Tr2RenderBatch
    *
    * `reversed` is the already-resolved winding for this draw, which Carbon
    * computes as `area->GetReversed() != reverseWinding` at the call site.
+   *
+   * @param {object|null} lod The geometry LOD.
+   * @param {number} areaIndex The first area index; clamped to at least 0.
+   * @param {number} areaCount The number of areas; clamped to at least 0.
+   * @param {boolean} [reversed=false] Whether the draw uses reversed winding.
+   * @returns {{indexCountPerInstance: number, instanceCount: number, startIndexLocation: number, baseVertexLocation: number, startInstanceLocation: number}|null} The draw arguments, or null.
    */
   static resolveDrawArguments(lod, areaIndex, areaCount, reversed = false)
   {
@@ -575,6 +624,9 @@ export class Tr2RenderBatch
    * The start index of a realized suballocation, Carbon's
    * Allocation::GetStartIndex (Tr2SuballocatedBuffer.h), or zero when the
    * geometry is unrealized and holds no allocation.
+   *
+   * @param {Tr2SuballocatedBufferAllocation|null} allocation The allocation, or null.
+   * @returns {number} The allocation's start index, or 0.
    */
   static startIndexOf(allocation)
   {
@@ -590,6 +642,10 @@ export class Tr2RenderBatch
  * Whether two batches can share one state-set: shader, vertex declaration, index
  * stride, both vertex streams and rendering mode must match, while priority,
  * material and topology are deliberately not compared (faithful to Carbon).
+ *
+ * @param {Tr2RenderBatch} batch1 The first batch.
+ * @param {Tr2RenderBatch} batch2 The second batch.
+ * @returns {boolean} True when the two can share one state-set.
  */
 export function CanBeBinned(batch1, batch2)
 {
@@ -609,6 +665,10 @@ export function CanBeBinned(batch1, batch2)
  * Strict-weak comparator reproducing Carbon's batch ordering - priority, shader,
  * vertex declaration, index stride, stream 0, stream 1, rendering mode - with
  * pointer identity replaced by stable order ids.
+ *
+ * @param {Tr2RenderBatch} batch1 The first batch.
+ * @param {Tr2RenderBatch} batch2 The second batch.
+ * @returns {number} Negative when `batch1` sorts first, positive when `batch2` does, 0 when equal.
  */
 export function CompareBatches(batch1, batch2)
 {
@@ -636,6 +696,8 @@ export function CompareBatches(batch1, batch2)
 /**
  * Sorts a batch vector and writes each bin-run's length onto that run's leading
  * batch groupCount, so dispatch can stride one state-set over several draws.
+ *
+ * @param {Array<Tr2RenderBatch>} batches The batches, sorted in place.
  */
 export function Tr2GdprBatchFullPartition(batches)
 {
@@ -645,6 +707,8 @@ export function Tr2GdprBatchFullPartition(batches)
 /**
  * Stable variant of the full partition, behaviourally identical here because JS
  * Array.sort is already stable.
+ *
+ * @param {Array<Tr2RenderBatch>} batches The batches, sorted in place.
  */
 export function Tr2GdprBatchStableFullPartition(batches)
 {

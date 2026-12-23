@@ -167,6 +167,7 @@ export class Tr2GrannyPrimitiveSet extends IInitialize
    * device objects.
    *
    * @adapted Acquires the authored resource after reader population (cpp:38-44). Carbon prepares here (Tr2GrannyPrimitiveSet::Initialize); here nothing prepares during a build: the fi
+   * @returns {boolean} Always true.
    * @carbon
    */
   Initialize()
@@ -178,6 +179,8 @@ export class Tr2GrannyPrimitiveSet extends IInitialize
   /**
    * Resource replacement precedes the base's color notification (cpp:174-182).
    *
+   * @param {*} names The changed members; a change to `grannyResPath` replaces the resource.
+   * @returns {boolean} What the base `Tr2PrimitiveSet._OnNotifyMember` returns.
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
@@ -216,6 +219,7 @@ export class Tr2GrannyPrimitiveSet extends IInitialize
   /**
    * Releases only the current resource's derived data (cpp:185-191).
    *
+   * @param {object} resource The resource that released its data; only the current resource cleans up.
    * @implemented
    * @carbon
    */
@@ -268,6 +272,7 @@ export class Tr2GrannyPrimitiveSet extends IInitialize
    * being drawn. The device sweep releases a rebuilt set left unused.
    *
    * @adapted Rebuilds only a successfully prepared current resource (cpp:194-202). Prepares now, as Carbon does, rather than on first use: CreatePrimitive replaced the points and inde
+   * @param {object} resource The resource that reloaded; only the current, good resource rebuilds.
    * @carbon
    */
   RebuildCachedData(resource)
@@ -331,7 +336,11 @@ export class Tr2GrannyPrimitiveSet extends IInitialize
     this._CreateDecodedPrimitive(true);
   }
 
-  /** Packs the common TriangleVertex layout after moving the dedicated picking mesh last. */
+  /**
+   * Packs the common TriangleVertex layout after moving the dedicated picking mesh last.
+   *
+   * @param {boolean} granny Whether to read the meshes from the Granny file; otherwise they come from the CMF data.
+   */
   _CreateDecodedPrimitive(granny)
   {
     if (!this.grannyRes) return;
@@ -413,6 +422,7 @@ export class Tr2GrannyPrimitiveSet extends IInitialize
    * is still released by the sweep.
    *
    * @adapted Updates cached vertex colors, without reassigning the authored color field (cpp:519-526). Prepares now, as Carbon does, rather than on first use: preparing is the only pa
+   * @param {vec4} color The colour written into every cached vertex.
    * @carbon
    */
   SetCurrentColor(color)
@@ -440,6 +450,7 @@ export class Tr2GrannyPrimitiveSet extends IInitialize
    * Creates and uploads native buffers through existing AL descriptions (cpp:54-133).
    *
    * @adapted Creates and uploads native buffers through existing AL descriptions (cpp:54-133)
+   * @returns {boolean} False when the declaration or a buffer cannot be created or mapped.
    * @carbon
    */
   _OnPrepareResources()

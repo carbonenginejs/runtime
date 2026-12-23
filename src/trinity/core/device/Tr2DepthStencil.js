@@ -255,6 +255,7 @@ export class Tr2DepthStencil extends ITr2TextureProvider
   /**
    * Carbon `IsValid` (`cpp:95-98`): whether the texture exists.
    *
+   * @returns {boolean} True when the texture exists and is valid.
    * @implemented
    * @carbon
    */
@@ -266,6 +267,7 @@ export class Tr2DepthStencil extends ITr2TextureProvider
   /**
    * Carbon `IsReadable` (`cpp:90-93`): whether the surface carries SHADER_RESOURCE.
    *
+   * @returns {boolean} True when the texture's GPU usage includes `SHADER_RESOURCE`.
    * @implemented
    * @carbon
    */
@@ -354,6 +356,7 @@ export class Tr2DepthStencil extends ITr2TextureProvider
   /**
    * Carbon `GetWidth` (`cpp:141-144`), read off the texture.
    *
+   * @returns {number} The width in pixels, or 0 without a texture.
    * @implemented
    * @carbon
    */
@@ -365,6 +368,7 @@ export class Tr2DepthStencil extends ITr2TextureProvider
   /**
    * Carbon `GetHeight` (`cpp:147-150`), read off the texture.
    *
+   * @returns {number} The height in pixels, or 0 without a texture.
    * @implemented
    * @carbon
    */
@@ -376,6 +380,7 @@ export class Tr2DepthStencil extends ITr2TextureProvider
   /**
    * Carbon `GetMsaaSamples` (`cpp:153-156`).
    *
+   * @returns {number} The texture's MSAA sample count, or 1 without a texture.
    * @implemented
    * @carbon
    */
@@ -387,6 +392,7 @@ export class Tr2DepthStencil extends ITr2TextureProvider
   /**
    * Carbon `GetMsaaQuality` (`cpp:159-162`).
    *
+   * @returns {number} The texture's MSAA quality, or 0 without a texture.
    * @implemented
    * @carbon
    */
@@ -398,6 +404,7 @@ export class Tr2DepthStencil extends ITr2TextureProvider
   /**
    * Carbon `GetMipCount` (`cpp:164-167`) returns a literal 1.
    *
+   * @returns {number} Always 1.
    * @implemented
    * @carbon
    */
@@ -409,6 +416,7 @@ export class Tr2DepthStencil extends ITr2TextureProvider
   /**
    * Carbon `GetFormat` (`cpp:170-173`), the format asked for rather than the texture's.
    *
+   * @returns {number} The requested depth-stencil format.
    * @implemented
    * @carbon
    */
@@ -420,6 +428,7 @@ export class Tr2DepthStencil extends ITr2TextureProvider
   /**
    * Carbon `SetName` (`cpp:20-24`), which names the texture too.
    *
+   * @param {string} name The name; null or undefined stores "".
    * @implemented
    * @carbon
    */
@@ -432,6 +441,7 @@ export class Tr2DepthStencil extends ITr2TextureProvider
   /**
    * Carbon `GetName` (`cpp:26-29`).
    *
+   * @returns {string} The name.
    * @implemented
    * @carbon
    */
@@ -444,6 +454,7 @@ export class Tr2DepthStencil extends ITr2TextureProvider
    * name (MAP_PROPERTY): Carbon's property over GetName/SetName, which the macro calls.
    * Carbon: MAP_PROPERTY (trinity/trinity/Tr2DepthStencil_Blue.cpp:41).
    *
+   * @returns {string} What `GetName` returns.
    * @implemented
    */
   @type.string
@@ -452,7 +463,12 @@ export class Tr2DepthStencil extends ITr2TextureProvider
     return this.GetName();
   }
 
-  /** @implemented */
+  /**
+   * Sets the name through `SetName`.
+   *
+   * @param {string} value The name.
+   * @implemented
+   */
   set name(value)
   {
     this.SetName(value);
@@ -462,6 +478,7 @@ export class Tr2DepthStencil extends ITr2TextureProvider
    * width (MAP_PROPERTY_READONLY): Carbon's property over GetWidth, which the macro calls.
    * Carbon: MAP_PROPERTY_READONLY (trinity/trinity/Tr2DepthStencil_Blue.cpp:43).
    *
+   * @returns {number} What `GetWidth` returns.
    * @implemented
    */
   @type.uint32
@@ -474,6 +491,7 @@ export class Tr2DepthStencil extends ITr2TextureProvider
    * height (MAP_PROPERTY_READONLY): Carbon's property over GetHeight, which the macro calls.
    * Carbon: MAP_PROPERTY_READONLY (trinity/trinity/Tr2DepthStencil_Blue.cpp:44).
    *
+   * @returns {number} What `GetHeight` returns.
    * @implemented
    */
   @type.uint32
@@ -486,6 +504,7 @@ export class Tr2DepthStencil extends ITr2TextureProvider
    * multiSampleType (MAP_PROPERTY_READONLY): Carbon's property over GetMsaaSamples, which the macro calls.
    * Carbon: MAP_PROPERTY_READONLY (trinity/trinity/Tr2DepthStencil_Blue.cpp:45).
    *
+   * @returns {number} What `GetMsaaSamples` returns.
    * @implemented
    */
   @type.uint32
@@ -498,6 +517,7 @@ export class Tr2DepthStencil extends ITr2TextureProvider
    * multiSampleQuality (MAP_PROPERTY_READONLY): Carbon's property over GetMsaaQuality, which the macro calls.
    * Carbon: MAP_PROPERTY_READONLY (trinity/trinity/Tr2DepthStencil_Blue.cpp:46).
    *
+   * @returns {number} What `GetMsaaQuality` returns.
    * @implemented
    */
   @type.uint32
@@ -510,6 +530,7 @@ export class Tr2DepthStencil extends ITr2TextureProvider
    * mipCount (MAP_PROPERTY_READONLY): Carbon's property over GetMipCount, which the macro calls.
    * Carbon: MAP_PROPERTY_READONLY (trinity/trinity/Tr2DepthStencil_Blue.cpp:48).
    *
+   * @returns {number} What `GetMipCount` returns.
    * @implemented
    */
   @type.uint32
@@ -522,6 +543,7 @@ export class Tr2DepthStencil extends ITr2TextureProvider
    * isValid (MAP_PROPERTY_READONLY): Carbon's property over IsValid, which the macro calls.
    * Carbon: MAP_PROPERTY_READONLY (trinity/trinity/Tr2DepthStencil_Blue.cpp:52).
    *
+   * @returns {boolean} What `IsValid` returns.
    * @implemented
    */
   @type.boolean
@@ -534,6 +556,7 @@ export class Tr2DepthStencil extends ITr2TextureProvider
    * isReadable (MAP_PROPERTY_READONLY): Carbon's property over IsReadable, which the macro calls.
    * Carbon: MAP_PROPERTY_READONLY (trinity/trinity/Tr2DepthStencil_Blue.cpp:53).
    *
+   * @returns {boolean} What `IsReadable` returns.
    * @implemented
    */
   @type.boolean
@@ -545,6 +568,9 @@ export class Tr2DepthStencil extends ITr2TextureProvider
   /**
    * Carbon Tr2DepthStencil::HasALObject always reports false (cpp:124-127).
    *
+   * @param {number} _type The AL object type; ignored.
+   * @param {number} _object The AL object; ignored.
+   * @returns {boolean} Always false.
    * @implemented
    */
   HasALObject(_type, _object)
@@ -555,6 +581,8 @@ export class Tr2DepthStencil extends ITr2TextureProvider
   /**
    * Carbon `GetSharedHandle`, exposed as `sharedHandle` (MAP_METHOD_AND_WRAP).
    *
+   * @param {...*} args Carbon's arguments; unused, the method throws.
+   * @throws {Error} Always.
    * @notImplemented
    */
   GetSharedHandle(...args)
@@ -562,7 +590,11 @@ export class Tr2DepthStencil extends ITr2TextureProvider
     throw new Error("Tr2DepthStencil.GetSharedHandle is not implemented in CarbonEngineJS.");
   }
 
-  /** Carbon's `m_onTextureChange()`. */
+  /**
+   * Carbon's `m_onTextureChange()`.
+   *
+   * Broadcasts the texture-change event.
+   */
   _Changed()
   {
     this._onTextureChange.Broadcast();

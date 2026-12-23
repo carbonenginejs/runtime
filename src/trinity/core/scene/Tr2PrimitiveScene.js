@@ -121,6 +121,13 @@ export class Tr2PrimitiveScene extends ITr2Scene
    * Carbon's PickObjectOnly (Tr2PrimitiveScene.h:55-62), exposed as "PickObject": picks just an object.
    *
    * @adapted immediate object picking becomes awaitable on browser backends.
+   * @param {number} x Screen x in pixels.
+   * @param {number} y Screen y in pixels.
+   * @param {TriProjection} projection The camera projection.
+   * @param {TriView} view The camera view.
+   * @param {TriViewport} viewport The viewport the pixel lies in.
+   * @param {number} [_flags=0] Carbon's flags; ignored.
+   * @returns {Promise<object|null>} The picked object, or null.
    */
   async PickObjectOnly(x, y, projection, view, viewport, _flags = 0)
   {
@@ -132,6 +139,12 @@ export class Tr2PrimitiveScene extends ITr2Scene
   /**
    * Native object/point tuple, with an awaitable readback.
    *
+   * @param {number} x Screen x in pixels.
+   * @param {number} y Screen y in pixels.
+   * @param {TriProjection} projection The camera projection.
+   * @param {TriView} view The camera view.
+   * @param {TriViewport} viewport The viewport the pixel lies in.
+   * @returns {Promise<Array|null>} `[object, position]`, or null when nothing was picked.
    * @adapted
    */
   async PickPointAndObject(x, y, projection, view, viewport)
@@ -144,6 +157,8 @@ export class Tr2PrimitiveScene extends ITr2Scene
   /**
    * Native back-to-front primitive draw, inside the caller's render context.
    *
+   * @param {object} context The render context to draw through.
+   * @throws {Error} When the scene has text labels, which are not ported.
    * @adapted
    * @carbon
    */
@@ -179,6 +194,8 @@ export class Tr2PrimitiveScene extends ITr2Scene
   /**
    * Native empty scene update; manipulators update when rendered or picked.
    *
+   * @param {number} _realTime Real time; ignored.
+   * @param {number} _simTime Simulation time; ignored.
    * @implemented
    * @carbon
    */
@@ -189,6 +206,7 @@ export class Tr2PrimitiveScene extends ITr2Scene
   /**
    * Native empty debug-render entry point.
    *
+   * @param {object} _context The render context; ignored.
    * @implemented
    * @carbon
    */
@@ -199,6 +217,7 @@ export class Tr2PrimitiveScene extends ITr2Scene
   /**
    * Native empty prepare hook; constants are created when first filled.
    *
+   * @returns {boolean} Always true.
    * @implemented
    * @carbon
    */
@@ -250,6 +269,11 @@ export class Tr2PrimitiveScene extends ITr2Scene
    * box, keeping its width-based extent; any other is scaled as the base
    * does.
    *
+   * @param {number} fx The pick point's x in projection space.
+   * @param {number} fy The pick point's y in projection space.
+   * @param {TriProjection} projection The camera projection, set on the renderer.
+   * @param {TriView} view The camera view, set on the renderer.
+   * @param {TriViewport} viewport The viewport whose size sets the pixel scale.
    * @implemented
    * @carbon
    */
@@ -284,6 +308,7 @@ export class Tr2PrimitiveScene extends ITr2Scene
   /**
    * Native zero-initialized per-frame struct, with the three transposed matrices.
    *
+   * @param {object} context The render context the constants are uploaded and bound on.
    * @adapted
    * @carbon
    */
@@ -305,6 +330,7 @@ export class Tr2PrimitiveScene extends ITr2Scene
   /**
    * Native per-frame hook.
    *
+   * @param {object} context The render context, passed to `SetupPerFrameData`.
    * @implemented
    * @carbon
    */
@@ -316,6 +342,9 @@ export class Tr2PrimitiveScene extends ITr2Scene
   /**
    * Native primitive and current manipulator visibility gather.
    *
+   * @param {vec3|null} _direction The pick ray's world direction; ignored.
+   * @param {object} [context] The render context the manipulator updates with; the main-thread context by default.
+   * @returns {Array<object>} The primitives, then the manipulator's primitives.
    * @adapted
    * @carbon
    */
@@ -338,6 +367,7 @@ export class Tr2PrimitiveScene extends ITr2Scene
   /**
    * Native scene-owned accumulator.
    *
+   * @returns {TriRenderBatchAccumulator} The opaque picking accumulator.
    * @implemented
    * @carbon
    */
@@ -348,6 +378,7 @@ export class Tr2PrimitiveScene extends ITr2Scene
   /**
    * Native scene-owned accumulator.
    *
+   * @returns {TriRenderBatchAccumulator} The picking accumulator.
    * @implemented
    * @carbon
    */
@@ -358,6 +389,8 @@ export class Tr2PrimitiveScene extends ITr2Scene
   /**
    * Native primitive picking areas always participate.
    *
+   * @param {number} _pass The `PickComponents` bits; ignored.
+   * @returns {boolean} Always true.
    * @implemented
    * @carbon
    */
@@ -368,6 +401,7 @@ export class Tr2PrimitiveScene extends ITr2Scene
   /**
    * Native scene-owned float picking target.
    *
+   * @returns {Tr2PickBuffer} The pick buffer.
    * @implemented
    * @carbon
    */
@@ -379,6 +413,8 @@ export class Tr2PrimitiveScene extends ITr2Scene
   /**
    * Returns native pass masks instead of an output array and count.
    *
+   * @param {number} requested The requested `PickComponents` bits.
+   * @returns {Array<number>} The `PickComponents` bits rendered in each pass.
    * @adapted
    * @carbon
    */
@@ -398,6 +434,9 @@ export class Tr2PrimitiveScene extends ITr2Scene
   /**
    * Native float decoding; the donor does not write areaId for primitives.
    *
+   * @param {ArrayBufferView} data The pixel's 16 bytes: four floats.
+   * @param {number} pass The `PickComponents` bits this pass queried; with the value-8 bit set it decodes the UV, otherwise the object ID.
+   * @param {object} results Carbon's `BufferResults`; receives the UV or object ID, and the depth.
    * @adapted
    * @carbon
    */
@@ -414,6 +453,11 @@ export class Tr2PrimitiveScene extends ITr2Scene
   /**
    * Native primitive pass draws dedicated picking geometry only.
    *
+   * @param {ITriRenderBatchAccumulator} _opaque The opaque picking batches; ignored.
+   * @param {ITriRenderBatchAccumulator|null} picking The picking-area batches, or null.
+   * @param {number} pass The `PickComponents` bits this pass queries.
+   * @param {object} context The render context to draw through.
+   * @returns {boolean} False when the pick buffer cannot begin rendering.
    * @adapted
    * @carbon
    */

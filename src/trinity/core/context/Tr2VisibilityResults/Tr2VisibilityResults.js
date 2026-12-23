@@ -38,6 +38,7 @@ export class Tr2VisibilityResults extends IRoot
   /**
    * Adds the value-like visibility event emitted by a visibility executor.
    *
+   * @param {object} event The visibility event to append.
    * @adapted
    * @carbon
    */
@@ -49,6 +50,7 @@ export class Tr2VisibilityResults extends IRoot
   /**
    * Returns a detached container view of the current visibility events.
    *
+   * @returns {Array<object>} A copy of the event list.
    * @adapted
    * @carbon
    */
@@ -70,6 +72,7 @@ export class Tr2VisibilityResults extends IRoot
   /**
    * Gets the number of visibility events in the result set.
    *
+   * @returns {number} The event count.
    * @implemented
    */
   GetNumVisibilityEvents()

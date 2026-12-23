@@ -96,6 +96,8 @@ export class Tr2DeviceResource
    * Renews use and answers readiness, without preparing device objects.
    *
    * Use-driven device residency; Carbon retains resources until destruction.
+   *
+   * @returns {boolean} True when the resource state is `PREPARED`.
    */
   IsGood()
   {

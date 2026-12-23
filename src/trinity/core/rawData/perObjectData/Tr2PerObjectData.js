@@ -105,6 +105,7 @@ export class Tr2PerObjectData
   /**
    * Pre-92483097 Tr2PerObjectData.h: the uint32 collision-set index.
    *
+   * @param {number} value The collision-set index, stored as an unsigned integer.
    * @implemented
    */
   SetUserData(value)
@@ -115,6 +116,7 @@ export class Tr2PerObjectData
   /**
    * Returns the pre-92483097 collision-set index without pointer interpretation.
    *
+   * @returns {number} The collision-set index.
    * @implemented
    */
   GetUserData()
@@ -125,6 +127,8 @@ export class Tr2PerObjectData
   /**
    * Native uint64_t, held exactly as BigInt; callers encode request-local identity.
    *
+   * @param {bigint} pickingPointer The picking identity, kept to 64 unsigned bits.
+   * @throws {TypeError} When the value is not a BigInt.
    * @adapted
    * @carbon
    */
@@ -137,6 +141,7 @@ export class Tr2PerObjectData
   /**
    * Returns all 64 bits without conversion through a JavaScript Number.
    *
+   * @returns {bigint} The picking identity.
    * @adapted
    * @carbon
    */
@@ -342,6 +347,10 @@ export class Tr2PerObjectData
    * one entry per payload that has a stage in common with the mask, carrying the
    * bytes and the stages to bind them to. Accepts a single record, a { vs, ps }
    * pair, or null, which is every shape a renderable's GetPerObjectData returns.
+   *
+   * @param {Tr2PerObjectData|object|null} objectData A family record, a single payload, a `{ vs, ps }` pair, or null.
+   * @param {number} shaderTypeMask The technique's shader-type mask.
+   * @returns {Array<{stageMask: number, payload: object, data: Float32Array, struct: (string|null)}>} The records to bind; empty for null data or a zero mask.
    */
   static getConstantRecords(objectData, shaderTypeMask)
   {
@@ -390,6 +399,9 @@ export class Tr2PerObjectData
    * `BeClasses.DynamicCast` is the one sanctioned type test on a class we own and it
    * answers on `extends` lineage, so it separates the two without probing for
    * properties or methods.
+   *
+   * @param {Tr2PerObjectData|object} objectData A family record, a single payload, or a `{ vs, ps }` pair.
+   * @returns {object[]} The payloads.
    */
   static _payloadsOf(objectData)
   {

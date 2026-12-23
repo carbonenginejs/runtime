@@ -147,6 +147,7 @@ export class Tr2InstancedMesh extends Tr2Mesh
   /**
    * Loads the instance path before base geometry (Tr2InstancedMesh.cpp:57-69).
    *
+   * @returns {boolean} What the base `Tr2Mesh.Initialize` returns.
    * @implemented
    * @carbon
    */
@@ -162,6 +163,7 @@ export class Tr2InstancedMesh extends Tr2Mesh
   /**
    * Resource path the instance data is loaded from.
    *
+   * @returns {string} The instance geometry resource path.
    * @implemented
    * @carbon
    */
@@ -173,6 +175,7 @@ export class Tr2InstancedMesh extends Tr2Mesh
   /**
    * Sets the instance-data resource path; schedules the instanceBuffer rebuild.
    *
+   * @param {string} path The resource path; null or undefined stores "".
    * @adapted
    * @carbon
    */
@@ -185,6 +188,7 @@ export class Tr2InstancedMesh extends Tr2Mesh
   /**
    * Index of the instance buffer within the instance geometry resource.
    *
+   * @returns {number} The instance mesh index.
    * @implemented
    * @carbon
    */
@@ -197,6 +201,7 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * The bound instance-data provider (an ITr2InstanceData), or null when none is
    * set.
    *
+   * @returns {ITr2InstanceData|null} The loaded provider, else the bound one, or null.
    * @implemented
    * @carbon
    */
@@ -208,6 +213,7 @@ export class Tr2InstancedMesh extends Tr2Mesh
   /**
    * Binds the instance provider and rebuilds declarations (cpp:198-208).
    *
+   * @param {ITr2InstanceData|null} resource The instance provider; the same one again does nothing.
    * @implemented
    * @carbon
    */
@@ -223,6 +229,7 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * instanceGeometryResource (MAP_PROPERTY): Carbon's property over GetInstanceGeometryResource/SetInstanceGeometryRes, which the macro calls.
    * Carbon: MAP_PROPERTY (trinity/trinity/Tr2InstancedMesh_Blue.cpp:29).
    *
+   * @returns {ITr2InstanceData|null} What `GetInstanceGeometryResource` returns.
    * @implemented
    */
   @type.object.ref("ITr2InstanceData")
@@ -231,7 +238,12 @@ export class Tr2InstancedMesh extends Tr2Mesh
     return this.GetInstanceGeometryResource();
   }
 
-  /** @implemented */
+  /**
+   * Binds the instance provider through `SetInstanceGeometryRes`.
+   *
+   * @param {ITr2InstanceData|null} value The instance provider.
+   * @implemented
+   */
   set instanceGeometryResource(value)
   {
     this.SetInstanceGeometryRes(value);
@@ -256,6 +268,7 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * cpp:60-70): the combined declaration needs both the geometry and the instance provider, which
    * load later, so it is made when they are ready (RebuildCachedData, cpp:160-164) or at the draw.
    *
+   * @returns {boolean} Always true.
    * @implemented
    * @carbon
    */
@@ -268,6 +281,7 @@ export class Tr2InstancedMesh extends Tr2Mesh
   /**
    * Rebuilds the declaration before the base geometry caches (cpp:160-164).
    *
+   * @param {object} resource The resource that reloaded, passed to the base.
    * @implemented
    * @carbon
    */
@@ -281,6 +295,8 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * Loads changed instance paths, releases deferred loading and refreshes
    * declarations (Tr2InstancedMesh.cpp:105-138).
    *
+   * @param {*} propertyName The changed member.
+   * @returns {boolean} What the base `Tr2Mesh._OnNotifyMember` returns.
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
@@ -425,6 +441,7 @@ export class Tr2InstancedMesh extends Tr2Mesh
   /**
    * Returns the combined declaration handle (Tr2InstancedMesh.cpp:531-534).
    *
+   * @returns {number} The vertex declaration handle.
    * @implemented
    * @carbon
    */
@@ -437,6 +454,8 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * Sets the static bounds used when boundsMethod is STATIC; a missing vector is
    * treated as the origin.
    *
+   * @param {vec3|null} minBounds The minimum corner.
+   * @param {vec3|null} maxBounds The maximum corner.
    * @adapted
    * @carbon
    */
@@ -450,6 +469,7 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * Switches to DYNAMIC bounds, where the instance stream's box is expanded by a
    * fixed instance size in world units.
    *
+   * @param {number} maxInstanceSize The instance size in world units.
    * @adapted
    * @carbon
    */
@@ -463,6 +483,7 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * Switches to DYNAMIC_SCALED bounds, where the instance stream's box is
    * expanded by maxScale multiplied by the mesh geometry's own radius.
    *
+   * @param {number} maxScale The largest instance scale.
    * @adapted
    * @carbon
    */
@@ -478,6 +499,7 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * DYNAMIC_SCALED); a zero box when no instance bounds are available. Always a
    * freshly allocated pair.
    *
+   * @returns {{min: vec3, max: vec3}} The bounds.
    * @adapted
    * @carbon
    */
@@ -519,6 +541,8 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * Overrides Tr2Mesh - loading state also waits on the instance geometry.
    * Carbon combines the terms with &&, so a ready base mesh reports loaded
    * even while instance data settles; ported verbatim.
+   *
+   * @returns {boolean} True while the base is loading and the bound instance provider is not ready.
    */
   get isLoading()
   {
@@ -530,6 +554,9 @@ export class Tr2InstancedMesh extends Tr2Mesh
   /**
    * Overrides Tr2MeshBase - instanced areas share the whole-mesh bounds.
    *
+   * @param {number} _areaIndex The area; ignored.
+   * @param {*} _boneTransforms The bone transforms; ignored.
+   * @returns {{min: vec3, max: vec3}} What `GetBounds` returns.
    * @implemented
    * @carbon
    */
@@ -541,6 +568,7 @@ export class Tr2InstancedMesh extends Tr2Mesh
   /**
    * Bounding box of a single instance - the mesh's own geometry bounds.
    *
+   * @returns {{min: vec3, max: vec3}} A copy of the geometry's bounds, or a zero box.
    * @adapted
    * @carbon
    */
@@ -565,6 +593,8 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * Returns null for the STATIC bounds method, matching Carbon's empty
    * sphere.
    *
+   * @param {vec3} point The point to clamp.
+   * @returns {{center: vec3, radius: number}|null} The sphere, or null for STATIC bounds.
    * @adapted
    * @carbon
    */
@@ -699,7 +729,13 @@ export class Tr2InstancedMesh extends Tr2Mesh
     }
   }
 
-  /** A detached { min, max } pair cloned from the two vectors. */
+  /**
+   * A detached { min, max } pair cloned from the two vectors.
+   *
+   * @param {vec3} minBounds The minimum corner.
+   * @param {vec3} maxBounds The maximum corner.
+   * @returns {{min: vec3, max: vec3}} The cloned pair.
+   */
   static _cloneBounds(minBounds, maxBounds)
   {
     return {
@@ -711,6 +747,10 @@ export class Tr2InstancedMesh extends Tr2Mesh
   /**
    * Radius of the mesh geometry's bounding box measured from the origin,
    * defaulting to 1 when the resource exposes no box.
+   *
+   * @param {TriGeometryRes|null} resource The geometry resource.
+   * @param {number} meshIndex The mesh whose box is measured.
+   * @returns {number} The radius, or 1.
    */
   static _getGeometryRadius(resource, meshIndex)
   {

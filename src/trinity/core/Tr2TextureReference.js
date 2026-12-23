@@ -152,6 +152,7 @@ export class Tr2TextureReference extends ITr2TextureProvider
   /**
    * Returns the borrowed native by-value texture (Tr2TextureReference.cpp:11-14).
    *
+   * @returns {Tr2TextureAL} The referenced texture.
    * @implemented
    * @carbon
    */
@@ -163,6 +164,7 @@ export class Tr2TextureReference extends ITr2TextureProvider
   /**
    * Returns the owned native change event (Tr2TextureReference.cpp:16-19).
    *
+   * @returns {Tr2Event} The event broadcast when the texture changes.
    * @implemented
    * @carbon
    */
@@ -175,6 +177,8 @@ export class Tr2TextureReference extends ITr2TextureProvider
    * Existing compatibility wrapper for callers awaiting direct native value mutation.
    * This method has no Tr2TextureReference donor (only Tr2TransientTextureReference
    * has SetTexture); cloud owners use GetTexture().Create/Destroy and Broadcast.
+   *
+   * @param {Tr2TextureAL|null} texture The texture to copy; null leaves an empty texture. The old one is destroyed and the change is broadcast.
    */
   SetTexture(texture)
   {
@@ -187,6 +191,7 @@ export class Tr2TextureReference extends ITr2TextureProvider
   /**
    * Texture width, or 0 with no texture (Carbon GetWidth, cpp:65-68).
    *
+   * @returns {number} The width in pixels, or 0.
    * @implemented
    * @carbon
    */
@@ -198,6 +203,7 @@ export class Tr2TextureReference extends ITr2TextureProvider
   /**
    * Texture height, or 0 with no texture (Carbon GetHeight, cpp:70-73).
    *
+   * @returns {number} The height in pixels, or 0.
    * @implemented
    * @carbon
    */
@@ -209,6 +215,7 @@ export class Tr2TextureReference extends ITr2TextureProvider
   /**
    * Texture depth, or 0 with no texture (Carbon GetDepth, cpp:75-78).
    *
+   * @returns {number} The depth, or 0.
    * @implemented
    * @carbon
    */
@@ -220,6 +227,7 @@ export class Tr2TextureReference extends ITr2TextureProvider
   /**
    * Texture type, or 0 with no texture (Carbon GetType, cpp:80-83).
    *
+   * @returns {number} The texture type, or 0.
    * @implemented
    * @carbon
    */
@@ -231,6 +239,7 @@ export class Tr2TextureReference extends ITr2TextureProvider
   /**
    * Mip level count, or 0 with no texture (Carbon GetMipCount, cpp:85-88).
    *
+   * @returns {number} The mip count, or 0.
    * @implemented
    * @carbon
    */
@@ -242,6 +251,7 @@ export class Tr2TextureReference extends ITr2TextureProvider
   /**
    * Array size, or 0 with no texture (Carbon GetArraySize, cpp:90-93).
    *
+   * @returns {number} The array size, or 0.
    * @implemented
    * @carbon
    */
@@ -253,6 +263,7 @@ export class Tr2TextureReference extends ITr2TextureProvider
   /**
    * Pixel format, or 0 with no texture (Carbon GetFormat, cpp:95-98).
    *
+   * @returns {number} The pixel format, or 0.
    * @implemented
    * @carbon
    */
@@ -264,6 +275,7 @@ export class Tr2TextureReference extends ITr2TextureProvider
   /**
    * Texture debug name, or "" with no texture (Carbon GetName, cpp:100-104).
    *
+   * @returns {string} The debug name, or "".
    * @implemented
    * @carbon
    */
@@ -275,6 +287,8 @@ export class Tr2TextureReference extends ITr2TextureProvider
   /**
    * Saves the referenced texture to disk; needs texture readback and ImageIO saving, neither ported here.
    *
+   * @param {...*} _args Carbon's arguments; unused, the method throws.
+   * @throws {Error} Always.
    * @notImplemented
    */
   Save(..._args)

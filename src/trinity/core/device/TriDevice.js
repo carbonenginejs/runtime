@@ -428,6 +428,7 @@ export class TriDevice extends ITriDevice
    * minimumModelLOD (MAP_PROPERTY): Carbon's property over GetMinimumModelLOD/SetMinimumModelLOD, which the macro calls.
    * Carbon: MAP_PROPERTY (trinity/trinity/TriDevice_Blue.cpp:285-289).
    *
+   * @returns {number} What `GetMinimumModelLOD` returns.
    * @implemented
    * @type {number}
    */
@@ -437,7 +438,12 @@ export class TriDevice extends ITriDevice
     return this.GetMinimumModelLOD();
   }
 
-  /** @implemented */
+  /**
+   * Sets the minimum model LOD through `SetMinimumModelLOD`.
+   *
+   * @param {number} value The minimum model LOD.
+   * @implemented
+   */
   set minimumModelLOD(value)
   {
     this.SetMinimumModelLOD(value);
@@ -447,6 +453,7 @@ export class TriDevice extends ITriDevice
    * Width over height of the device viewport in pixels; zero when there is no
    * viewport or its height is zero.
    *
+   * @returns {number} The aspect ratio, or 0.
    * @implemented
    * @carbon
    */
@@ -504,6 +511,12 @@ export class TriDevice extends ITriDevice
    * The returned vectors are detached from the picking helper's reusable
    * scratch storage, so a later query cannot mutate an earlier result.
    *
+   * @param {number} x Screen x in pixels.
+   * @param {number} y Screen y in pixels.
+   * @param {object} viewport The viewport the pixel lies in.
+   * @param {mat4} view The view transform.
+   * @param {mat4} projection The projection transform.
+   * @returns {Array<Float32Array>|null} `[rayDirection, rayStart]`, or null when no ray can be built.
    * @adapted
    */
   GetPickRayFromViewport(x, y, viewport, view, projection)
@@ -520,6 +533,7 @@ export class TriDevice extends ITriDevice
   /**
    * Time in seconds, recentered regularly (once per hour).
    *
+   * @returns {number} The animation time in seconds.
    * @implemented
    * @carbon
    */
@@ -532,6 +546,8 @@ export class TriDevice extends ITriDevice
    * Elapsed animation time since startTime, correct across the hourly
    * ANIMATION_TIME_MAX recenter.
    *
+   * @param {number} startTime An earlier animation time, in seconds.
+   * @returns {number} The elapsed seconds.
    * @implemented
    * @carbon
    */
@@ -581,6 +597,7 @@ export class TriDevice extends ITriDevice
   /**
    * `Tr2Renderer::GetCurrentFrameCounter` reads this through gTriDev.
    *
+   * @returns {number} The frame counter.
    * @implemented
    */
   GetCurrentFrameCounter()
@@ -1008,7 +1025,10 @@ export class TriDevice extends ITriDevice
   }
 
   /**
+   * The registered device resources, read from the static registry.
+   *
    * @adapted Exposes the native static registry through the active device.
+   * @returns {Tr2DeviceResource[]} What the static `GetResourcesRegistered` returns.
    * @carbon
    */
   GetResourcesRegistered()
@@ -1501,6 +1521,8 @@ export class TriDevice extends ITriDevice
   /**
    * Carbon method CreateUpscalingContext (MAP_METHOD_AND_WRAP_OPTIONAL_ARGS).
    *
+   * @param {...*} args Carbon's arguments; unused, the method throws.
+   * @throws {Error} Always.
    * @notImplemented
    */
   CreateUpscalingContext(...args)
@@ -1511,6 +1533,8 @@ export class TriDevice extends ITriDevice
   /**
    * Carbon method DeleteUpscalingContext (MAP_METHOD_AND_WRAP).
    *
+   * @param {...*} args Carbon's arguments; unused, the method throws.
+   * @throws {Error} Always.
    * @notImplemented
    */
   DeleteUpscalingContext(...args)
@@ -1521,6 +1545,8 @@ export class TriDevice extends ITriDevice
   /**
    * Carbon method GetRenderResolution (MAP_METHOD_AND_WRAP).
    *
+   * @param {...*} args Carbon's arguments; unused, the method throws.
+   * @throws {Error} Always.
    * @notImplemented
    */
   GetRenderResolution(...args)
@@ -1531,6 +1557,8 @@ export class TriDevice extends ITriDevice
   /**
    * Carbon method RefreshDeviceResources (MAP_METHOD_AND_WRAP).
    *
+   * @param {...*} args Carbon's arguments; unused, the method throws.
+   * @throws {Error} Always.
    * @notImplemented
    */
   RefreshDeviceResources(...args)
@@ -1684,6 +1712,8 @@ export class TriDevice extends ITriDevice
   /**
    * Carbon method GetRenderingPlatformID (MAP_METHOD_AND_WRAP).
    *
+   * @param {...*} args Carbon's arguments; unused, the method throws.
+   * @throws {Error} Always.
    * @notImplemented
    */
   GetRenderingPlatformID(...args)
@@ -1694,6 +1724,8 @@ export class TriDevice extends ITriDevice
   /**
    * Carbon method SupportsRenderTargetFormat (MAP_METHOD_AND_WRAP).
    *
+   * @param {...*} args Carbon's arguments; unused, the method throws.
+   * @throws {Error} Always.
    * @notImplemented
    */
   SupportsRenderTargetFormat(...args)
@@ -1719,6 +1751,8 @@ export class TriDevice extends ITriDevice
   /**
    * Carbon method SupportsRaytracing (MAP_METHOD_AND_WRAP).
    *
+   * @param {...*} args Carbon's arguments; unused, the method throws.
+   * @throws {Error} Always.
    * @notImplemented
    */
   SupportsRaytracing(...args)
@@ -1729,6 +1763,8 @@ export class TriDevice extends ITriDevice
   /**
    * Carbon method SetUpscaling (MAP_METHOD_AND_WRAP).
    *
+   * @param {...*} args Carbon's arguments; unused, the method throws.
+   * @throws {Error} Always.
    * @notImplemented
    */
   SetUpscaling(...args)
@@ -1739,6 +1775,8 @@ export class TriDevice extends ITriDevice
   /**
    * Carbon method GetRenderContext (MAP_METHOD_AND_WRAP).
    *
+   * @param {...*} args Carbon's arguments; unused, the method throws.
+   * @throws {Error} Always.
    * @notImplemented
    */
   GetRenderContext(...args)

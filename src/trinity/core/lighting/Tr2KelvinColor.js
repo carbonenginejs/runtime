@@ -69,6 +69,7 @@ export class Tr2KelvinColor extends IInitialize
   /**
    * Native initialization has no work and always succeeds.
    *
+   * @returns {boolean} Always true.
    * @implemented
    * @carbon
    */
@@ -77,13 +78,26 @@ export class Tr2KelvinColor extends IInitialize
     return true;
   }
 
-  /** The chromaticity of a standard illuminant, as Carbon's table gives it. */
+  /**
+   * The chromaticity of a standard illuminant, as Carbon's table gives it.
+   *
+   * @param {number} illuminant A `Tr2StandardIlluminant` value; an unknown value gives entry 2.
+   * @returns {Array<number>} The illuminant's `[x, y]` chromaticity.
+   */
   static illuminantChromaticity(illuminant)
   {
     return Tr2KelvinColor._CHROMATICITY[illuminant] ?? Tr2KelvinColor._CHROMATICITY[2];
   }
 
-  /** CIE 1931 two-degree standard observer XYZ to RGB. */
+  /**
+   * CIE 1931 two-degree standard observer XYZ to RGB.
+   *
+   * @param {number} x CIE X.
+   * @param {number} y CIE Y.
+   * @param {number} z CIE Z.
+   * @param {vec3} out Receives the RGB colour.
+   * @returns {vec3} `out`.
+   */
   static xyzToRgb(x, y, z, out)
   {
     return vec3.set(out,
@@ -97,6 +111,12 @@ export class Tr2KelvinColor extends IInitialize
    * point; black when the temperature is outside 1000-25000 K.
    * This retained JavaScript helper also maps NaN to black, uses decimal table
    * constants and float32 vec3 intermediates; native double arithmetic differs.
+   *
+   * @param {number} temperature The colour temperature in kelvin.
+   * @param {number} tint The tint; scales green by `tint` and red and blue by `1 - tint`.
+   * @param {number} whitePoint The white point, a `Tr2StandardIlluminant` value; that illuminant comes out neutral.
+   * @param {vec3} out Receives the colour, scaled so its brightest channel is 1.
+   * @returns {vec3} `out`.
    */
   static triColorFromKelvin(temperature, tint, whitePoint, out)
   {
@@ -156,6 +176,7 @@ export class Tr2KelvinColor extends IInitialize
   /**
    * Carbon GetTemperature (Tr2KelvinColor.h:53-56).
    *
+   * @returns {number} The temperature in kelvin.
    * @implemented
    * @carbon
    */
@@ -167,6 +188,7 @@ export class Tr2KelvinColor extends IInitialize
   /**
    * Carbon GetTint (Tr2KelvinColor.h:58-61).
    *
+   * @returns {number} The tint.
    * @implemented
    * @carbon
    */
@@ -178,6 +200,7 @@ export class Tr2KelvinColor extends IInitialize
   /**
    * Carbon GetWhiteBalance (Tr2KelvinColor.h:63-66).
    *
+   * @returns {number} The white balance, a `Tr2StandardIlluminant` value.
    * @implemented
    * @carbon
    */

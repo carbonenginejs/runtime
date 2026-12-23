@@ -49,6 +49,7 @@ export class Tr2VertexDefinition
   /**
    * Carbon empty() (h:145-148).
    *
+   * @returns {boolean} True when the definition has no items.
    * @implemented
    * @carbon
    */
@@ -106,6 +107,8 @@ export class Tr2VertexDefinition
   /**
    * Carbon Find( usage ) (h:171): the first item with the usage; null when absent.
    *
+   * @param {string|number} usage The usage name or code.
+   * @returns {object|null} The first matching item, or null.
    * @adapted
    * @carbon
    */
@@ -127,6 +130,9 @@ export class Tr2VertexDefinition
    * parameter: the first item with the usage and
    * usage index; null when absent.
    *
+   * @param {string|number} usage The usage name or code.
+   * @param {number} usageIndex The usage index.
+   * @returns {object|null} The first matching item, or null.
    * @adapted
    * @carbon
    */
@@ -146,6 +152,8 @@ export class Tr2VertexDefinition
   /**
    * Carbon GetDataTypeSizeInMembers (h:183-186), from the type NAME.
    *
+   * @param {string} type The data type name, such as `FLOAT32_3`.
+   * @returns {number} The component count, or 0 for an unknown name.
    * @adapted
    * @renamed GetDataTypeSizeInMembers
    * @carbon
@@ -159,6 +167,8 @@ export class Tr2VertexDefinition
   /**
    * Carbon GetDataTypeSizeInBytes (h:188-205), from the type NAME.
    *
+   * @param {string} type The data type name, such as `FLOAT32_3`.
+   * @returns {number} The size in bytes, or 0 for an unknown name.
    * @adapted
    * @renamed GetDataTypeSizeInBytes
    * @carbon
@@ -306,6 +316,9 @@ export class Tr2VertexDefinition
    * payload element list has no ledger to compare (Carbon always has both,
    * so comparing what exists is the faithful subset).
    *
+   * @param {Tr2VertexDefinition|Array<object>} firstDefinition A definition or element array.
+   * @param {Tr2VertexDefinition|Array<object>} secondDefinition A definition or element array.
+   * @returns {boolean} True when both describe the same declaration.
    * @adapted
    * @renamed operator==
    * @carbon

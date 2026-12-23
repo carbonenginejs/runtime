@@ -12,6 +12,7 @@ export class CjsTrinityBatchDispatcher
   /**
    * Prepares a finalized canonical batch map for later encoding.
    *
+   * @param {TriRenderBatchMap} _batchMap The finalized batch map.
    * @abstract
    */
   @meta.abstract
@@ -22,6 +23,9 @@ export class CjsTrinityBatchDispatcher
   /**
    * Encodes one canonical batch type from a prepared map into a render pass.
    *
+   * @param {*} _pass The renderer's render pass to encode into.
+   * @param {*} _preparedBatchMap What `PrepareBatchMap` produced.
+   * @param {number} _batchType The `TriBatchType` to encode.
    * @abstract
    */
   @meta.abstract
@@ -32,6 +36,7 @@ export class CjsTrinityBatchDispatcher
   /**
    * Releases renderer-owned state associated with a prepared batch map.
    *
+   * @param {*} _preparedBatchMap What `PrepareBatchMap` produced.
    * @abstract
    */
   @meta.abstract

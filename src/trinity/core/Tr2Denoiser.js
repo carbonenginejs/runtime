@@ -194,7 +194,15 @@ export class Tr2Denoiser extends INotify
    * into array slice index of the result. Same adaptations as Apply.
    *
    * @adapted
+   * @param {object} source The noisy texture, as a pool handle.
+   * @param {object} depth The scene depth buffer.
+   * @param {object|null} normals Optional normals; absence selects a permutation.
+   * @param {Array<number>} projection The REVERSED-depth projection.
    * @param {number} index Array slice of the result to render into.
+   * @param {number} upscaling Divides the radius, so an upscaled pass blurs less.
+   * @param {object} gpuResourcePool The pool the pass targets come from.
+   * @param {object} renderContext The context to draw through.
+   * @param {object} renderer Legacy argument; fullscreen draws use the native static renderer.
    * @returns {object|null} The result handle, or null.
    * @carbon
    */
@@ -340,7 +348,15 @@ export class Tr2Denoiser extends INotify
     return true;
   }
 
-  /** Borrows one R8 pass target of the source's size. */
+  /**
+   * Borrows one R8 pass target of the source's size.
+   *
+   * @param {object} gpuResourcePool The pool the target comes from.
+   * @param {string} name The temporary texture's name in the pool.
+   * @param {number} width Target width in pixels.
+   * @param {number} height Target height in pixels.
+   * @returns {object} The pool's handle to the R8 target.
+   */
   _Pass(gpuResourcePool, name, width, height)
   {
     return gpuResourcePool.GetTempTexture__WidthHeight(name, width, height, PixelFormat.PIXEL_FORMAT_R8_UNORM, TARGET_USAGE);
@@ -353,6 +369,14 @@ export class Tr2Denoiser extends INotify
    * projection and buffers go every time. Carbon draws that line and it is not
    * arbitrary - the axis is per effect and constant, the radius divides by an
    * upscaling factor the caller may vary per frame.
+   *
+   * @param {Tr2Effect} effect The pass effect to set the parameters on.
+   * @param {vec2} direction The pass axis, scaled by `stepSize` into `Axis`.
+   * @param {object} depth The depth buffer, set as `DepthBuffer`.
+   * @param {object|null} normals The normals buffer, set as `NormalBuffer`.
+   * @param {Array<number>} projection The projection, set as `ProjectionInv` and read for `ClipInfo`.
+   * @param {vec4} sourceSize Width, height and their reciprocals, set as `SourceDimensions`.
+   * @param {number} upscaling Divides the radius before it is rounded.
    */
   _SetPassParameters(effect, direction, depth, normals, projection, sourceSize, upscaling)
   {

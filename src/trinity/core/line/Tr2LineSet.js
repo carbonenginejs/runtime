@@ -185,6 +185,10 @@ export class Tr2LineSet extends IInitialize
   /**
    * Carbon method AddLine (MAP_METHOD_AND_WRAP; Tr2LineSet.cpp:180-190): a LineData holding the two ends.
    *
+   * @param {vec3} position1 The start position.
+   * @param {vec4} color1 The colour at the start position.
+   * @param {vec3} position2 The end position.
+   * @param {vec4} color2 The colour at the end position.
    * @implemented
    */
   AddLine(position1, color1, position2, color2)
@@ -201,6 +205,9 @@ export class Tr2LineSet extends IInitialize
   /**
    * Appends a triangle to the picking list that accompanies the lines (Tr2LineSet.cpp:193-202).
    *
+   * @param {vec3} position1 The first corner.
+   * @param {vec3} position2 The second corner.
+   * @param {vec3} position3 The third corner.
    * @implemented
    */
   AddPickingTriangle(position1, position2, position3)
@@ -244,6 +251,7 @@ export class Tr2LineSet extends IInitialize
    * submitted lines are about to be drawn; one submitted and never drawn is
    * still released by the sweep.
    *
+   * @returns {boolean} Always true.
    * @adapted
    */
   SubmitChanges()
@@ -263,6 +271,7 @@ export class Tr2LineSet extends IInitialize
   /**
    * Recolors all existing vertices and submits them, as Carbon does.
    *
+   * @param {vec4} color The colour for both ends of every line.
    * @adapted
    * @carbon
    */
@@ -283,6 +292,7 @@ export class Tr2LineSet extends IInitialize
    * first use (IsGood) does, so a build that fails or is never drawn holds no
    * device objects.
    *
+   * @returns {boolean} Always true.
    * @adapted
    * @carbon
    */
@@ -309,6 +319,7 @@ export class Tr2LineSet extends IInitialize
   /**
    * Packs Carbon's native vertex records into mapped AL storage instead of memcpy.
    *
+   * @returns {boolean} False when the set is destroyed, or a declaration or buffer cannot be created or mapped.
    * @adapted
    * @carbon
    */
@@ -389,6 +400,10 @@ export class Tr2LineSet extends IInitialize
   /**
    * Native Tr2LineSet draw dispatch, including the visible-buffer gate for picking.
    *
+   * @param {ITriRenderBatchAccumulator} accumulator The accumulator that receives the batch.
+   * @param {Tr2PerObjectData|null} perObjectData The per-object data the batch uses.
+   * @param {Tr2Effect} effect The material to draw with.
+   * @param {number} reason A `Tr2PrimitiveSet.GetBatchesReason`; picking draws the triangles when there are any.
    * @implemented
    * @carbon
    */

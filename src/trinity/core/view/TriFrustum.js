@@ -27,7 +27,7 @@ const DERIVE_SCRATCH = mat4.create();
  * namespace unambiguous: plane.a*v.x + plane.b*v.y + plane.c*v.z + plane.d.
  * @param {Float32Array} plane - (a, b, c, d)
  * @param {Float32Array|Array} point
- * @returns {Number}
+ * @returns {number}
  */
 export function PlaneDotCoord(plane, point)
 {
@@ -38,7 +38,7 @@ export function PlaneDotCoord(plane, point)
  * Carbon DotNormal (Plane_inline.h:129-132): plane.a*v.x + plane.b*v.y + plane.c*v.z.
  * @param {Float32Array} plane - (a, b, c, d)
  * @param {Float32Array|Array} v
- * @returns {Number}
+ * @returns {number}
  */
 export function PlaneDotNormal(plane, v)
 {
@@ -219,8 +219,8 @@ export class TriFrustum
    *
    * @implemented
    * @param {Float32Array} sphere - packed (x, y, z, radius)
-   * @param {Boolean} [cullBackPlane]
-   * @returns {Boolean}
+   * @param {boolean} [cullBackPlane]
+   * @returns {boolean}
    * @carbon
    */
   IsSphereVisible(sphere, cullBackPlane = false)
@@ -236,9 +236,9 @@ export class TriFrustum
    *
    * @implemented
    * @param {Float32Array} center
-   * @param {Number} radius
-   * @param {Boolean} [cullBackPlane]
-   * @returns {Boolean}
+   * @param {number} radius
+   * @param {boolean} [cullBackPlane]
+   * @returns {boolean}
    * @carbon
    */
   IsSphereVisible__CenterRadius(center, radius, cullBackPlane = false)
@@ -267,7 +267,7 @@ export class TriFrustum
    *
    * @adapted
    * @param {Object|Float32Array} sphere - { center, radius } or packed vec4
-   * @returns {Number} TriFrustumTestResult
+   * @returns {number} TriFrustumTestResult
    * @carbon
    */
   SphereTest(sphere)
@@ -298,7 +298,7 @@ export class TriFrustum
    *
    * @implemented
    * @param {Float32Array} point
-   * @returns {Boolean}
+   * @returns {boolean}
    * @carbon
    */
   IsPointVisible(point)
@@ -312,7 +312,7 @@ export class TriFrustum
    *
    * @implemented
    * @param {Float32Array} aabb - box3
-   * @returns {Boolean}
+   * @returns {boolean}
    * @carbon
    */
   IsBoxVisible(aabb)
@@ -331,7 +331,7 @@ export class TriFrustum
    * @implemented
    * @param {Float32Array} min - boundsMin
    * @param {Float32Array} max - boundsMax
-   * @returns {Boolean}
+   * @returns {boolean}
    * @carbon
    */
   IsBoxVisible__BoundsMinMax(min, max)
@@ -358,7 +358,7 @@ export class TriFrustum
    *
    * @implemented
    * @param {Float32Array} sphere
-   * @returns {Number}
+   * @returns {number}
    * @carbon
    */
   GetPixelSizeAccross(sphere)
@@ -371,8 +371,8 @@ export class TriFrustum
    * delegates to GetPixelSizeAccrossEst - CE-04, kept.
    *
    * @implemented
-   * @param {{ center: Float32Array, radius: Number }} sphere
-   * @returns {Number}
+   * @param {{ center: Float32Array, radius: number }} sphere
+   * @returns {number}
    * @carbon
    */
   GetPixelSizeAccross__Sphere(sphere)
@@ -387,7 +387,7 @@ export class TriFrustum
    *
    * @implemented
    * @param {Float32Array} box - box3
-   * @returns {Number}
+   * @returns {number}
    * @carbon
    */
   GetPixelSizeAccross__AxisAlignedBox(box)
@@ -403,7 +403,7 @@ export class TriFrustum
    *
    * @implemented
    * @param {Float32Array} sphere
-   * @returns {Number}
+   * @returns {number}
    * @carbon
    */
   GetPixelSizeAccrossEst(sphere)
@@ -417,8 +417,8 @@ export class TriFrustum
    *
    * @implemented
    * @param {Float32Array} center
-   * @param {Number} radius
-   * @returns {Number}
+   * @param {number} radius
+   * @returns {number}
    * @carbon
    */
   GetPixelSizeAccross__CenterRadius(center, radius)
@@ -454,8 +454,8 @@ export class TriFrustum
    *
    * @implemented
    * @param {Float32Array} center
-   * @param {Number} radius
-   * @returns {Number}
+   * @param {number} radius
+   * @returns {number}
    * @carbon
    */
   GetPixelSizeAccrossEst__CenterRadius(center, radius)

@@ -138,6 +138,8 @@ export class TriRigidOrientation extends ITriQuaternionFunction
    * handles an empty list with -1; native callers guard before invoking Seek.
    * Carbon declaration: TriRigidOrientation::Seek (trinity/trinity/TriRigidOrientation.h:108).
    *
+   * @param {number} time Seconds from the start.
+   * @returns {number} The index of the key covering the time, or -1 with no keys.
    * @adapted
    * @carbon
    */
@@ -174,6 +176,9 @@ export class TriRigidOrientation extends ITriQuaternionFunction
    * before the first key it is the retained value. Time first and output last, as the rest of the curve family;
    * GetValueAt__Ticks is the Be::Time overload.
    *
+   * @param {number} time Seconds from the start.
+   * @param {quat} out Receives the orientation.
+   * @returns {quat} `out`.
    * @adapted
    * @carbon
    */
@@ -208,6 +213,9 @@ export class TriRigidOrientation extends ITriQuaternionFunction
    * The angular velocity at a time measured from the start, written into
    * `out`; before the first key it is zero.
    *
+   * @param {number} time Seconds from the start.
+   * @param {vec3} out Receives the angular velocity.
+   * @returns {vec3} `out`.
    * @adapted
    * @carbon
    */
@@ -234,6 +242,9 @@ export class TriRigidOrientation extends ITriQuaternionFunction
    * Samples the orientation at a time and retains it as the current value,
    * which is what a curve consumer reads back.
    *
+   * @param {number} time Seconds from the start.
+   * @param {quat} out Receives a copy of the new current value.
+   * @returns {quat} `out`.
    * @implemented
    * @carbon
    */

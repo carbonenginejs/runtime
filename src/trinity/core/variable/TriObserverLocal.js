@@ -92,6 +92,7 @@ export class TriObserverLocal extends ITriObserverLocal
   /**
    * observer (MAP_PROPERTY, TriObserverLocal_Blue.cpp:20): Carbon's property over GetObserver/SetObserver.
    *
+   * @returns {object|null} What `GetObserver` returns: the `IBluePlacementObserver`, or null.
    * @implemented
    */
   @type.object.ref("IBluePlacementObserver")

@@ -17,7 +17,11 @@ export class EveChildLineSetPerObjectData extends Tr2PerObjectData
 
   psData = null;
 
-  /** Declares the borrowed payloads for the shared JS constant upload boundary. */
+  /**
+   * Declares the borrowed payloads for the shared JS constant upload boundary.
+   *
+   * @returns {object[]} The vertex and pixel payloads.
+   */
   GetPayloads()
   {
     return [this.vsData, this.psData];
@@ -27,6 +31,10 @@ export class EveChildLineSetPerObjectData extends Tr2PerObjectData
    * Uses the family's declared-stage gate in place of Carbon's unconditional
    * VS/PS uploads; see this folder's README and documented adaptation CE-19.
    *
+   * @param {Array<object>} buffers A `Tr2ConstantBufferAL` per `ShaderType`.
+   * @param {number} constantTypeMask The technique's shader-type mask.
+   * @param {object} renderContext The context to upload and bind against.
+   * @returns {number} What `Tr2PerObjectData.setPerObjectDataToDevice` returns: how many payloads were uploaded.
    * @adapted
    */
   SetPerObjectDataToDevice(buffers, constantTypeMask, renderContext)

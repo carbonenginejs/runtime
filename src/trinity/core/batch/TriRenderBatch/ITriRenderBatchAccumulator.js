@@ -51,6 +51,9 @@ export class ITriRenderBatchAccumulator
   /**
    * Binds the per-object-data store, normally taken from the render context at
    * scene setup; returns this for chaining.
+   *
+   * @param {TriPoolAllocator|null} store The per-object-data store.
+   * @returns {ITriRenderBatchAccumulator} This accumulator.
    */
   SetTriPoolAllocator(store)
   {
@@ -58,7 +61,11 @@ export class ITriRenderBatchAccumulator
     return this;
   }
 
-  /** The bound per-object-data store, or null when none was set. */
+  /**
+   * The bound per-object-data store, or null when none was set.
+   *
+   * @returns {TriPoolAllocator|null} The store, or null.
+   */
   GetTriPoolAllocator()
   {
     return this.rawDataStore;
@@ -72,6 +79,10 @@ export class ITriRenderBatchAccumulator
    * Leases a transient per-object payload for a registered struct from the bound
    * store; a missing store throws rather than silently falling back, because it
    * is a setup error.
+   *
+   * @param {string} name The registered struct name.
+   * @returns {RawData} What the store's `Allocate` returns: a transient view valid until its next Clear.
+   * @throws {Error} When no store is bound.
    */
   Alloc(name)
   {
@@ -91,6 +102,8 @@ export class ITriRenderBatchAccumulator
    * Constructs the requested per-object-data object; Carbon pool-allocates here,
    * but in JS the GC owns lifetime, so this only calls the constructor.
    *
+   * @param {Function} Constructor The class to construct.
+   * @returns {object} A new instance of `Constructor`.
    * @adapted
    * @carbon
    */
@@ -103,6 +116,7 @@ export class ITriRenderBatchAccumulator
    * Attaches an opaque caller value that every batch collected by this
    * accumulator carries.
    *
+   * @param {*} userData The caller value.
    * @implemented
    * @carbon
    */
@@ -114,6 +128,7 @@ export class ITriRenderBatchAccumulator
   /**
    * Sets the rendering mode that Commit stamps onto every batch collected here.
    *
+   * @param {number} mode The `RenderingMode`.
    * @implemented
    * @carbon
    */
@@ -125,6 +140,7 @@ export class ITriRenderBatchAccumulator
   /**
    * The rendering mode stamped onto collected batches.
    *
+   * @returns {number} The `RenderingMode`.
    * @implemented
    * @carbon
    */
@@ -149,6 +165,7 @@ export class ITriRenderBatchAccumulator
    * Abstract: concrete accumulators take ownership of a batch and file it for
    * sorting.
    *
+   * @param {Tr2RenderBatch} _batch The batch to file.
    * @abstract
    * @carbon
   */
@@ -216,6 +233,7 @@ export class ITriRenderBatchAccumulator
   /**
    * Abstract: folds another accumulator's batches into this one.
    *
+   * @param {ITriRenderBatchAccumulator} _source The accumulator whose batches are taken.
    * @abstract
    * @carbon
    */

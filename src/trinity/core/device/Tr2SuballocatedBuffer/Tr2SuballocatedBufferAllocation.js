@@ -81,6 +81,7 @@ export class Tr2SuballocatedBufferAllocation
   /**
    * The block's `Tr2BufferAL`.
    *
+   * @returns {*} The block buffer, or null once freed.
    * @adapted
    */
   GetBuffer()
@@ -91,6 +92,7 @@ export class Tr2SuballocatedBufferAllocation
   /**
    * The allocation's first byte within that block.
    *
+   * @returns {number} The byte offset.
    * @implemented
    */
   GetOffset()
@@ -101,6 +103,7 @@ export class Tr2SuballocatedBufferAllocation
   /**
    * The allocation's size in bytes.
    *
+   * @returns {number} The size in bytes.
    * @implemented
    */
   GetSize()
@@ -111,6 +114,7 @@ export class Tr2SuballocatedBufferAllocation
   /**
    * Bytes per element, which `GetStartIndex` divides by.
    *
+   * @returns {number} The stride in bytes.
    * @implemented
    */
   GetStride()
@@ -121,6 +125,7 @@ export class Tr2SuballocatedBufferAllocation
   /**
    * `m_offset / m_stride`: the first element, which the draw arguments add.
    *
+   * @returns {number} The first element index, or 0 with no stride.
    * @adapted
    */
   GetStartIndex()
@@ -131,6 +136,7 @@ export class Tr2SuballocatedBufferAllocation
   /**
    * Whether the allocation still has its parent (Tr2SuballocatedBuffer.cpp:217-220).
    *
+   * @returns {boolean} True while the allocation has a parent.
    * @implemented
    */
   IsValid()

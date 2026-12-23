@@ -47,6 +47,8 @@ export class TriRenderBatchAccumulator extends ITriRenderBatchAccumulator
   /**
    * Creates an empty accumulator whose key generator decides sorting and GDPR
    * eligibility, defaulting to Carbon's unsorted policy.
+   *
+   * @param {Function} [keyGenerator] The key generator class, `DefaultKeyGenerator` by default.
    */
   constructor(keyGenerator = DefaultKeyGenerator)
   {
@@ -83,6 +85,8 @@ export class TriRenderBatchAccumulator extends ITriRenderBatchAccumulator
    * the accumulator's and ownership passes here, so the caller must not reuse
    * the batch. Returns whether it was accepted.
    *
+   * @param {Tr2RenderBatch} batch The batch to collect.
+   * @returns {boolean} False when the batch is invalid and was dropped.
    * @adapted
    * @carbon
    */
@@ -113,6 +117,7 @@ export class TriRenderBatchAccumulator extends ITriRenderBatchAccumulator
    * source's GDPR batches land in the plain vector when this accumulator does
    * not allow GDPR.
    *
+   * @param {TriRenderBatchAccumulator} source The accumulator whose batches are taken; it is cleared.
    * @implemented
    * @carbon
    */
@@ -137,6 +142,7 @@ export class TriRenderBatchAccumulator extends ITriRenderBatchAccumulator
   /**
    * The live GDPR-eligible batch vector, not a copy.
    *
+   * @returns {Array<Tr2RenderBatch>} The GDPR batches.
    * @implemented
    * @carbon
    */
@@ -148,6 +154,7 @@ export class TriRenderBatchAccumulator extends ITriRenderBatchAccumulator
   /**
    * The live plain batch vector, not a copy.
    *
+   * @returns {Array<Tr2RenderBatch>} The plain batches.
    * @implemented
    * @carbon
    */
@@ -192,6 +199,7 @@ export class TriRenderBatchAccumulator extends ITriRenderBatchAccumulator
   /**
    * Total batches across both vectors.
    *
+   * @returns {number} The batch count.
    * @implemented
    * @carbon
    */
@@ -204,6 +212,7 @@ export class TriRenderBatchAccumulator extends ITriRenderBatchAccumulator
    * Whether the batches are effect-sorted, so consecutive batches can share one
    * state-set, rather than order-preserving.
    *
+   * @returns {boolean} True when the key generator's sort type is not `RENDERBATCHSORTTYPE_NONE`.
    * @implemented
    * @carbon
    */

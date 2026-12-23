@@ -96,7 +96,11 @@ export class Tr2ImpostorManager extends IInitialize
   @type.uint32
   maxUpdates = 16;
 
-  /** Native READ projection of the live impostor table. */
+  /**
+   * Native READ projection of the live impostor table.
+   *
+   * @returns {number} The number of registered impostors.
+   */
   @type.uint32
   get count()
   {
@@ -181,6 +185,7 @@ export class Tr2ImpostorManager extends IInitialize
   /**
    * Native initialization resets slots and prepares resources; creation failures remain on the wrappers.
    *
+   * @returns {boolean} Always true.
    * @implemented
    * @carbon
    */
@@ -194,6 +199,7 @@ export class Tr2ImpostorManager extends IInitialize
   /**
    * Every native member notification performs one complete initialization.
    *
+   * @returns {boolean} Always true.
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
@@ -217,6 +223,8 @@ export class Tr2ImpostorManager extends IInitialize
   /**
    * The supplied context replaces the native main-thread device-creation gate.
    *
+   * @param {object} [renderContext] The context to create against; defaults to the main-thread render context.
+   * @returns {boolean} True when the context is not valid, otherwise what `_OnPrepareResources` returns.
    * @adapted
    */
   PrepareResources(renderContext = Tr2RenderContext_GetMainThreadRenderContext())
@@ -227,6 +235,8 @@ export class Tr2ImpostorManager extends IInitialize
   /**
    * Recreates native atlas/capture surfaces through existing wrappers and an explicit JS context.
    *
+   * @param {object} [renderContext] The context to create against; defaults to the main-thread render context.
+   * @returns {boolean} Always true.
    * @adapted
    * @carbon
    */
@@ -245,6 +255,10 @@ export class Tr2ImpostorManager extends IInitialize
   /**
    * Native script constructor alias; its tile default differs from the C++ constructor.
    *
+   * @param {number} [width=1024] Atlas width in pixels.
+   * @param {number} [height=1024] Atlas height in pixels.
+   * @param {number} [itemWidth=16] Impostor tile width in pixels.
+   * @param {number} [itemHeight=16] Impostor tile height in pixels.
    * @implemented
    */
   __init__(width = 1024, height = 1024, itemWidth = 16, itemHeight = 16)
@@ -255,6 +269,10 @@ export class Tr2ImpostorManager extends IInitialize
   /**
    * Stores native unsigned sizes and initializes the manager.
    *
+   * @param {number} [width=1024] Atlas width in pixels.
+   * @param {number} [height=1024] Atlas height in pixels.
+   * @param {number} [itemWidth=16] Impostor tile width in pixels.
+   * @param {number} [itemHeight=16] Impostor tile height in pixels.
    * @implemented
    */
   Create(width = 1024, height = 1024, itemWidth = 16, itemHeight = 16)
@@ -269,6 +287,8 @@ export class Tr2ImpostorManager extends IInitialize
   /**
    * Reinitializes only when the native billboard dimensions change.
    *
+   * @param {number} width Impostor tile width in pixels.
+   * @param {number} height Impostor tile height in pixels.
    * @implemented
    * @carbon
    */
@@ -297,6 +317,9 @@ export class Tr2ImpostorManager extends IInitialize
   /**
    * Registers an object or updates its value-copied hash, respecting new-object capture and atlas capacity.
    *
+   * @param {ITr2ImpostorSource} object The impostor source to register or update.
+   * @param {object} hash The source's `ImpostorHash`, copied by value.
+   * @returns {boolean} False when the atlas is invalid, the capture queue is full or no atlas slot is free.
    * @implemented
    * @carbon
    */
@@ -387,6 +410,7 @@ export class Tr2ImpostorManager extends IInitialize
   /**
    * Returns the current native capture queue length.
    *
+   * @returns {number} The number of objects waiting for capture.
    * @implemented
    * @carbon
    */
@@ -398,6 +422,9 @@ export class Tr2ImpostorManager extends IInitialize
   /**
    * Native comparison is descending despite its ascending-order comment.
    *
+   * @param {Array} first An `[object, impostor]` entry.
+   * @param {Array} second An `[object, impostor]` entry.
+   * @returns {boolean} True when `first` has the higher render priority.
    * @implemented
    * @carbon
    */
@@ -410,6 +437,7 @@ export class Tr2ImpostorManager extends IInitialize
    * Clears a dirty atlas only with queued captures, then binds and clears the
    * capture strip. JS context options replace native Clear bit flags.
    *
+   * @param {object} renderContext The context to bind and clear through.
    * @adapted
    * @carbon
    */
@@ -437,6 +465,7 @@ export class Tr2ImpostorManager extends IInitialize
    * before each copy, including failed copies, as in Carbon. A failed JS
    * wrapper has null storage, represented by the native empty AL value here.
    *
+   * @param {object} renderContext The context to restore targets and copy through.
    * @adapted
    * @carbon
    */
@@ -462,6 +491,9 @@ export class Tr2ImpostorManager extends IInitialize
   /**
    * Native viewport selection; rejects index equal to length instead of native out-of-bounds access.
    *
+   * @param {number} index The capture queue position; selects that tile of the capture strip as the viewport.
+   * @param {object} renderContext The context whose viewport is set.
+   * @returns {ITr2ImpostorSource|null} The queued object to render, or null for an invalid atlas or index.
    * @adapted
    * @carbon
    */
@@ -485,6 +517,7 @@ export class Tr2ImpostorManager extends IInitialize
   /**
    * Native live count.
    *
+   * @returns {number} The number of registered impostors.
    * @implemented
    * @carbon
    */
@@ -496,6 +529,7 @@ export class Tr2ImpostorManager extends IInitialize
   /**
    * Returns the native capture depth owner.
    *
+   * @returns {Tr2DepthStencil} The depth-stencil used while capturing impostors.
    * @implemented
    * @carbon
    */

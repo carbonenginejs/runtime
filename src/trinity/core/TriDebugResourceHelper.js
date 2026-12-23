@@ -43,7 +43,11 @@ export class TriDebugResourceHelper extends Tr2DeviceResource
   /** Infrastructure lives until explicit teardown, never idle purge. */
   _neverPurge = true;
 
-  /** Registers the device-resource lifetime, as Carbon's Tr2DeviceResource base does. */
+  /**
+   * Registers the device-resource lifetime, as Carbon's Tr2DeviceResource base does.
+   *
+   * Calls `TriDevice.RegisterResource` with this helper.
+   */
   constructor()
   {
     super();
@@ -53,6 +57,7 @@ export class TriDebugResourceHelper extends Tr2DeviceResource
   /**
    * Carbon OnPrepareResources (cpp:22-37): interns the position and the position-and-colour declarations.
    *
+   * @returns {boolean} Always true.
    * @implemented
    */
   _OnPrepareResources()
@@ -72,6 +77,7 @@ export class TriDebugResourceHelper extends Tr2DeviceResource
    * Carbon ReleaseResources (cpp:39-43): resets both declarations. Carbon quirk, kept: it resets them to 0, not to
    * UNINITIALIZED_DECLARATION, so a released helper reports handle 0 until it is prepared again.
    *
+   * @param {number} _storage The `TriStorageFlags` being released; ignored.
    * @implemented
    */
   ReleaseResources(_storage)
@@ -105,6 +111,7 @@ export class TriDebugResourceHelper extends Tr2DeviceResource
   /**
    * Carbon GetEffect (cpp:45-54): Debug.fx, created on first use.
    *
+   * @returns {Tr2Effect} The debug effect.
    * @implemented
    */
   GetEffect()
@@ -120,6 +127,7 @@ export class TriDebugResourceHelper extends Tr2DeviceResource
   /**
    * Carbon GetLineEffect (cpp:56-65): DebugLine.fx, created on first use.
    *
+   * @returns {Tr2Effect} The debug line effect.
    * @implemented
    */
   GetLineEffect()
@@ -135,6 +143,7 @@ export class TriDebugResourceHelper extends Tr2DeviceResource
   /**
    * Carbon GetVertexPosDecl (cpp:67-70).
    *
+   * @returns {number} The position-only vertex declaration handle.
    * @implemented
    */
   GetVertexPosDecl()
@@ -145,6 +154,7 @@ export class TriDebugResourceHelper extends Tr2DeviceResource
   /**
    * Carbon GetVertexPosColorDecl (cpp:72-75).
    *
+   * @returns {number} The position-and-colour vertex declaration handle.
    * @implemented
    */
   GetVertexPosColorDecl()

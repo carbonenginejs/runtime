@@ -60,6 +60,12 @@ export class TriViewport extends IRoot
    * direct field assignments preserve the existing JavaScript number adapter.
    *
    * @adapted JavaScript defaults replace the native optional-argument wrapper.
+   * @param {number} [x=0] The left edge in pixels.
+   * @param {number} [y=0] The top edge in pixels.
+   * @param {number} [width=1] The width in pixels.
+   * @param {number} [height=1] The height in pixels.
+   * @param {number} [minZ=0] The near depth.
+   * @param {number} [maxZ=1] The far depth.
    */
   __init__(x = 0, y = 0, width = 1, height = 1, minZ = 0, maxZ = 1)
   {
@@ -74,6 +80,7 @@ export class TriViewport extends IRoot
   /**
    * Pixel width divided by pixel height; a zero height is not guarded against.
    *
+   * @returns {number} The aspect ratio.
    * @implemented
    */
   GetAspectRatio()
@@ -85,6 +92,10 @@ export class TriViewport extends IRoot
 /**
  * Maps a clip-space vector into viewport screen space in place, matching
  * Carbon's inline Vec3TransformByViewport.
+ *
+ * @param {vec3} vec The clip-space vector, changed in place.
+ * @param {TriViewport} viewport The viewport: origin, size and depth range.
+ * @returns {vec3} `vec`.
  */
 export function Vec3TransformByViewport(vec, viewport)
 {

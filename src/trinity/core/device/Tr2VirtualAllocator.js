@@ -34,6 +34,11 @@ export class Tr2VirtualAllocator
   /**
    * Reserve the maximum address space, then expose the initial block count.
    * Adapted: JavaScript spans replace VMA; Carbon's reservations and size rules remain.
+   *
+   * @param {number} blockSize Bytes each Expand exposes; a power of two.
+   * @param {number} maxSize Maximum address-space size in bytes; a multiple of `blockSize`.
+   * @param {number} initialSize Bytes exposed at construction; a multiple of `blockSize`, at most `maxSize`.
+   * @throws {RangeError} When the sizes break those rules.
    */
   constructor(blockSize, maxSize, initialSize)
   {
@@ -59,6 +64,7 @@ export class Tr2VirtualAllocator
   /**
    * Exposes the lowest reserved block, or returns false at the maximum size.
    *
+   * @returns {boolean} False when no reserved block is left.
    * @implemented
    * @carbon
    */
@@ -127,6 +133,7 @@ export class Tr2VirtualAllocator
    * Reclaim the complete reserved span and subtract its requested byte count.
    *
    * @adapted coalescing adjacent JavaScript spans replaces vmaVirtualFree.
+   * @param {object} allocation The result `Allocate` filled: its `allocation` span and requested `size`.
    * @carbon
    */
   Free(allocation)
@@ -154,6 +161,7 @@ export class Tr2VirtualAllocator
   /**
    * Bytes exposed by each successful Expand.
    *
+   * @returns {number} The block size in bytes.
    * @implemented
    * @carbon
    */
@@ -165,6 +173,7 @@ export class Tr2VirtualAllocator
   /**
    * Maximum virtual address-space size.
    *
+   * @returns {number} The maximum size in bytes.
    * @implemented
    * @carbon
    */
@@ -176,6 +185,7 @@ export class Tr2VirtualAllocator
   /**
    * Currently exposed capacity, including free spans.
    *
+   * @returns {number} The current size in bytes.
    * @implemented
    * @carbon
    */
@@ -187,6 +197,7 @@ export class Tr2VirtualAllocator
   /**
    * Requested bytes held by clients, excluding padding and reserved blocks.
    *
+   * @returns {number} The allocated bytes.
    * @implemented
    * @carbon
    */

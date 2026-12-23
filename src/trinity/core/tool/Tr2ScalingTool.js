@@ -88,7 +88,11 @@ export class Tr2ScalingTool extends Tr2ManipulationTool
    */
   zLine = null;
 
-  /** Native constructor creates the scale boxes and guide lines. */
+  /**
+   * Native constructor creates the scale boxes and guide lines.
+   *
+   * Builds the line sets, selects the `w` axis and initializes from the local transform.
+   */
   constructor()
   {
     super();
@@ -100,6 +104,7 @@ export class Tr2ScalingTool extends Tr2ManipulationTool
   /**
    * Native initialization separates the tool's scale from its display transform.
    *
+   * @param {mat4} transform The transform whose translation and rotation become the tool's local transform.
    * @adapted
    * @carbon
    */
@@ -133,6 +138,13 @@ export class Tr2ScalingTool extends Tr2ManipulationTool
   /**
    * Native projected drag; scale callbacks carry scaling matrices, not object transforms.
    *
+   * @param {number} _mouseX The current screen x; ignored.
+   * @param {number} _mouseY The current screen y; ignored.
+   * @param {number} dx The screen x movement since the last call.
+   * @param {number} dy The screen y movement since the last call.
+   * @param {object} viewport The viewport: x, y, width and height.
+   * @param {mat4} view The view transform.
+   * @param {mat4} projection The projection transform.
    * @adapted
    * @carbon
    */
@@ -231,6 +243,7 @@ export class Tr2ScalingTool extends Tr2ManipulationTool
   /**
    * Native primitive transforms and guide refresh.
    *
+   * @param {object} context The render context; not read by this body.
    * @adapted
    * @carbon
    */
@@ -337,6 +350,7 @@ export class Tr2ScalingTool extends Tr2ManipulationTool
    *
    * @adapted JavaScript returns a fresh array instead of Carbon's reused private
    *   visible-object vector.
+   * @returns {Array<object>} A new array of the primitives to draw.
    * @carbon
    */
   GetPrimitivesToRender()

@@ -157,6 +157,14 @@ export class Tr2RenderTarget extends ITr2TextureProvider
   /**
    * Carbon `py__init__` (`cpp:59-74`): creates when given a size and a format.
    *
+   * @param {number} [width=0] Width in pixels.
+   * @param {number} [height=0] Height in pixels.
+   * @param {number} [mipCount=1] Mip level count.
+   * @param {number} [format] The `PixelFormat`; unknown by default, which creates nothing.
+   * @param {number} [msaaType=1] MSAA sample count.
+   * @param {number} [msaaQuality=0] MSAA quality.
+   * @param {number} [flags] `ExFlag` bits; none by default.
+   * @param {number} [type] The `TextureType`; 2D by default.
    * @implemented
    */
   __init__(width = 0, height = 0, mipCount = 1, format = PixelFormat.PIXEL_FORMAT_UNKNOWN, msaaType = 1, msaaQuality = 0, flags = ExFlag.EX_NONE, type = TextureType.TEX_TYPE_2D)
@@ -175,7 +183,21 @@ export class Tr2RenderTarget extends ITr2TextureProvider
    * @returns {number} An `ALResult` value.
    */
   // Carbon bug (CE-214): Tr2RenderTarget_Blue.cpp:49-51 binds CreateArray to Create.
-  /** @implemented */
+  /**
+   * Carbon `Create`: creates the render-target texture from a size, format and MSAA description.
+   *
+   * @param {number} width Width in pixels.
+   * @param {number} height Height in pixels.
+   * @param {number} mipLevelCount Mip level count.
+   * @param {number} format The `PixelFormat`.
+   * @param {number} [msaaType=1] MSAA sample count.
+   * @param {number} [msaaQuality=0] MSAA quality.
+   * @param {number} [flags] `ExFlag` bits; none by default.
+   * @param {number} [type] The `TextureType`; 2D by default.
+   * @param {object} [renderContext] The context to create against; the main-thread context by default.
+   * @returns {number} An `ALResult`: `E_INVALIDARG` when attached, `E_FAIL` when creation fails.
+   * @implemented
+   */
   Create(width, height, mipLevelCount, format, msaaType = 1, msaaQuality = 0, flags = ExFlag.EX_NONE, type = TextureType.TEX_TYPE_2D, renderContext = Tr2RenderContext_GetMainThreadRenderContext())
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2RenderTarget::Create");
@@ -200,6 +222,14 @@ export class Tr2RenderTarget extends ITr2TextureProvider
    * array counts six faces per element.
    *
    * @implemented
+   * @param {number} width Width in pixels.
+   * @param {number} height Height in pixels.
+   * @param {number} arraySize Element count; a cube array counts six slices per element.
+   * @param {number} mipLevelCount Mip level count.
+   * @param {number} format The `PixelFormat`.
+   * @param {number} [flags] `ExFlag` bits; none by default.
+   * @param {number} [type] The `TextureType`; 2D by default.
+   * @param {object} [renderContext] The context to create against; the main-thread context by default.
    * @returns {number} An `ALResult` value.
    * @carbon
    */
@@ -228,6 +258,17 @@ export class Tr2RenderTarget extends ITr2TextureProvider
    * usage outright. Unlike the other two, it raises the texture-change event.
    *
    * @implemented
+   * @param {number} width Width in pixels.
+   * @param {number} height Height in pixels.
+   * @param {number} mipLevelCount Mip level count.
+   * @param {number} format The `PixelFormat`.
+   * @param {number} msaaType MSAA sample count.
+   * @param {number} msaaQuality MSAA quality.
+   * @param {number} flags `ExFlag` bits; not read by this body.
+   * @param {number} type The `TextureType`.
+   * @param {number} cpuUsage The `Tr2CpuUsage` bits.
+   * @param {number} gpuUsage The `Tr2GpuUsage` bits.
+   * @param {object} [renderContext] The context to create against; the main-thread context by default.
    * @returns {number} An `ALResult` value.
    * Carbon declaration: Tr2RenderTarget::CreateManual (trinity/trinity/Tr2RenderTarget.h:57).
    * @carbon
@@ -254,6 +295,13 @@ export class Tr2RenderTarget extends ITr2TextureProvider
    * context, or destroy on failure (Carbon's `else Destroy()`).
    *
    * @adapted Creation is the first use and registers with the device; Carbon registers in the constructor (Tr2DeviceResource.cpp:10-13).
+   * @param {Tr2BitmapDimensions} dimensions The texture description.
+   * @param {Tr2MsaaDesc} msaa The MSAA description.
+   * @param {number} gpuUsage The `Tr2GpuUsage` bits.
+   * @param {number} cpuUsage The `Tr2CpuUsage` bits.
+   * @param {object} renderContext The context to create against.
+   * @param {boolean} raiseChange Whether to raise the texture-change event on success.
+   * @returns {number} `S_OK`, or `E_FAIL` when the context created no texture.
    */
   _Create(dimensions, msaa, gpuUsage, cpuUsage, renderContext, raiseChange)
   {
@@ -279,6 +327,7 @@ export class Tr2RenderTarget extends ITr2TextureProvider
    * sampled.
    *
    * @adapted Sampling renews device residency (through GetRenderTarget); Carbon keeps the texture until destruction.
+   * @returns {Tr2TextureAL|null} The texture when it is valid and carries `SHADER_RESOURCE`, otherwise null.
    * @carbon
    */
   GetTexture()
@@ -305,6 +354,8 @@ export class Tr2RenderTarget extends ITr2TextureProvider
    * Carbon `Attach` (`cpp:262-271`): reference an AL render target someone
    * else owns, such as a swap-chain back buffer.
    *
+   * @param {Tr2TextureAL|null} renderTarget The render target to reference; a copy of the handle is kept.
+   * @param {object|null} owner The object that owns it.
    * @implemented
    * @carbon
    */
@@ -337,6 +388,7 @@ export class Tr2RenderTarget extends ITr2TextureProvider
   /**
    * Carbon `IsAttached` (`cpp:294-297`).
    *
+   * @returns {boolean} True when an attached owner is set.
    * @implemented
    * @carbon
    */
@@ -364,6 +416,7 @@ export class Tr2RenderTarget extends ITr2TextureProvider
   /**
    * Carbon `IsValid` (`cpp:328-331`).
    *
+   * @returns {boolean} True when the render target exists and is valid.
    * @implemented
    * @carbon
    */
@@ -416,6 +469,7 @@ export class Tr2RenderTarget extends ITr2TextureProvider
   /**
    * Carbon `IsReadable` (`cpp:354-357`).
    *
+   * @returns {boolean} True when the render target is valid and carries `SHADER_RESOURCE`.
    * @implemented
    * @carbon
    */
@@ -429,6 +483,7 @@ export class Tr2RenderTarget extends ITr2TextureProvider
    * Carbon `GenerateMipMaps` (`cpp:359-364`).
    *
    * @adapted With no surface (before Create, or released and not yet prepared) this fails, as Carbon's invalid Tr2TextureAL does.
+   * @param {object} [renderContext] The context to encode on; the main-thread context by default.
    * @returns {number} An `ALResult` value.
    */
   GenerateMipMaps(renderContext = Tr2RenderContext_GetMainThreadRenderContext())
@@ -445,6 +500,7 @@ export class Tr2RenderTarget extends ITr2TextureProvider
    *
    * @implemented
    * @param {Tr2RenderTarget} destination The render target to resolve into.
+   * @param {object} [renderContext] The context to encode on; the main-thread context by default.
    * @returns {number} An `ALResult` value.
    */
   Resolve(destination, renderContext = Tr2RenderContext_GetMainThreadRenderContext())
@@ -467,6 +523,9 @@ export class Tr2RenderTarget extends ITr2TextureProvider
   /**
    * Carbon Tr2RenderTarget::HasALObject always reports false (cpp:389-392).
    *
+   * @param {number} _type The AL object type; ignored.
+   * @param {number} _object The AL object; ignored.
+   * @returns {boolean} Always false.
    * @implemented
    */
   HasALObject(_type, _object)
@@ -477,6 +536,7 @@ export class Tr2RenderTarget extends ITr2TextureProvider
   /**
    * Carbon `GetSharedHandle` (`cpp:400-403`), exposed as `sharedHandle`.
    *
+   * @returns {*} The owned texture's shared handle, or null.
    * @implemented
    */
   GetSharedHandle()
@@ -487,6 +547,7 @@ export class Tr2RenderTarget extends ITr2TextureProvider
   /**
    * Carbon `GetWidth` (`cpp:411-414`).
    *
+   * @returns {number} The width in pixels, or 0 without a render target.
    * @implemented
    * @carbon
    */
@@ -499,6 +560,7 @@ export class Tr2RenderTarget extends ITr2TextureProvider
   /**
    * Carbon `GetHeight` (`cpp:422-425`).
    *
+   * @returns {number} The height in pixels, or 0 without a render target.
    * @implemented
    * @carbon
    */
@@ -511,6 +573,7 @@ export class Tr2RenderTarget extends ITr2TextureProvider
   /**
    * Carbon `GetMipCount` (`cpp:433-436`).
    *
+   * @returns {number} The mip count, or 0 without a render target.
    * @implemented
    * @carbon
    */
@@ -523,6 +586,7 @@ export class Tr2RenderTarget extends ITr2TextureProvider
   /**
    * Carbon `GetArraySize` (`cpp:444-447`).
    *
+   * @returns {number} The array size, or 1 without a render target.
    * @implemented
    * @carbon
    */
@@ -535,6 +599,7 @@ export class Tr2RenderTarget extends ITr2TextureProvider
   /**
    * Carbon `GetMsaaType` (`cpp:455-458`).
    *
+   * @returns {number} The MSAA sample count, or 1 without a render target.
    * @implemented
    * @carbon
    */
@@ -547,6 +612,7 @@ export class Tr2RenderTarget extends ITr2TextureProvider
   /**
    * Carbon `GetMsaaQuality` (`cpp:466-469`).
    *
+   * @returns {number} The MSAA quality, or 0 without a render target.
    * @implemented
    * @carbon
    */
@@ -559,6 +625,7 @@ export class Tr2RenderTarget extends ITr2TextureProvider
   /**
    * Carbon `GetFormat` (`cpp:477-480`).
    *
+   * @returns {number} The `PixelFormat`, or `PIXEL_FORMAT_UNKNOWN` without a render target.
    * @implemented
    * @carbon
    */
@@ -571,6 +638,7 @@ export class Tr2RenderTarget extends ITr2TextureProvider
   /**
    * Carbon `GetType` (`cpp:482-485`).
    *
+   * @returns {number} The `TextureType`, or `TEX_TYPE_INVALID` without a render target.
    * @implemented
    * @carbon
    */
@@ -583,6 +651,7 @@ export class Tr2RenderTarget extends ITr2TextureProvider
   /**
    * Carbon `SetName` (`cpp:44-48`), which names the texture too.
    *
+   * @param {string} name The name; null or undefined stores "".
    * @implemented
    * @carbon
    */
@@ -595,6 +664,7 @@ export class Tr2RenderTarget extends ITr2TextureProvider
   /**
    * Carbon `GetName` (`cpp:50-53`).
    *
+   * @returns {string} The name.
    * @implemented
    * @carbon
    */
@@ -607,6 +677,7 @@ export class Tr2RenderTarget extends ITr2TextureProvider
    * name (MAP_PROPERTY): Carbon's property over GetName/SetName, which the macro calls.
    * Carbon: MAP_PROPERTY (trinity/trinity/Tr2RenderTarget_Blue.cpp:75).
    *
+   * @returns {string} What `GetName` returns.
    * @implemented
    */
   @type.string
@@ -615,7 +686,12 @@ export class Tr2RenderTarget extends ITr2TextureProvider
     return this.GetName();
   }
 
-  /** @implemented */
+  /**
+   * Sets the name through `SetName`.
+   *
+   * @param {string} value The name.
+   * @implemented
+   */
   set name(value)
   {
     this.SetName(value);
@@ -625,6 +701,7 @@ export class Tr2RenderTarget extends ITr2TextureProvider
    * width (MAP_PROPERTY_READONLY): Carbon's property over GetWidth, which the macro calls.
    * Carbon: MAP_PROPERTY_READONLY (trinity/trinity/Tr2RenderTarget_Blue.cpp:77).
    *
+   * @returns {number} What `GetWidth` returns.
    * @implemented
    */
   @type.uint32
@@ -637,6 +714,7 @@ export class Tr2RenderTarget extends ITr2TextureProvider
    * height (MAP_PROPERTY_READONLY): Carbon's property over GetHeight, which the macro calls.
    * Carbon: MAP_PROPERTY_READONLY (trinity/trinity/Tr2RenderTarget_Blue.cpp:78).
    *
+   * @returns {number} What `GetHeight` returns.
    * @implemented
    */
   @type.uint32
@@ -649,6 +727,7 @@ export class Tr2RenderTarget extends ITr2TextureProvider
    * mipCount (MAP_PROPERTY_READONLY): Carbon's property over GetMipCount, which the macro calls.
    * Carbon: MAP_PROPERTY_READONLY (trinity/trinity/Tr2RenderTarget_Blue.cpp:79).
    *
+   * @returns {number} What `GetMipCount` returns.
    * @implemented
    */
   @type.uint32
@@ -661,6 +740,7 @@ export class Tr2RenderTarget extends ITr2TextureProvider
    * multiSampleType (MAP_PROPERTY_READONLY): Carbon's property over GetMsaaType, which the macro calls.
    * Carbon: MAP_PROPERTY_READONLY (trinity/trinity/Tr2RenderTarget_Blue.cpp:80).
    *
+   * @returns {number} What `GetMsaaType` returns.
    * @implemented
    */
   @type.uint32
@@ -673,6 +753,7 @@ export class Tr2RenderTarget extends ITr2TextureProvider
    * multiSampleQuality (MAP_PROPERTY_READONLY): Carbon's property over GetMsaaQuality, which the macro calls.
    * Carbon: MAP_PROPERTY_READONLY (trinity/trinity/Tr2RenderTarget_Blue.cpp:81).
    *
+   * @returns {number} What `GetMsaaQuality` returns.
    * @implemented
    */
   @type.uint32
@@ -685,6 +766,7 @@ export class Tr2RenderTarget extends ITr2TextureProvider
    * arraySize (MAP_PROPERTY_READONLY): Carbon's property over GetArraySize, which the macro calls.
    * Carbon: MAP_PROPERTY_READONLY (trinity/trinity/Tr2RenderTarget_Blue.cpp:82).
    *
+   * @returns {number} What `GetArraySize` returns.
    * @implemented
    */
   @type.uint32
@@ -697,6 +779,7 @@ export class Tr2RenderTarget extends ITr2TextureProvider
    * format (MAP_PROPERTY_READONLY): Carbon's property over GetFormat, which the macro calls.
    * Carbon: MAP_PROPERTY_READONLY (trinity/trinity/Tr2RenderTarget_Blue.cpp:84).
    *
+   * @returns {number} What `GetFormat` returns.
    * @implemented
    */
   @type.int32
@@ -710,6 +793,7 @@ export class Tr2RenderTarget extends ITr2TextureProvider
    * type (MAP_PROPERTY_READONLY): Carbon's property over GetType, which the macro calls.
    * Carbon: MAP_PROPERTY_READONLY (trinity/trinity/Tr2RenderTarget_Blue.cpp:85).
    *
+   * @returns {number} What `GetType` returns.
    * @implemented
    */
   @type.int32
@@ -723,6 +807,7 @@ export class Tr2RenderTarget extends ITr2TextureProvider
    * isValid (MAP_PROPERTY_READONLY): Carbon's property over IsValid, which the macro calls.
    * Carbon: MAP_PROPERTY_READONLY (trinity/trinity/Tr2RenderTarget_Blue.cpp:87).
    *
+   * @returns {boolean} What `IsValid` returns.
    * @implemented
    */
   @type.boolean
@@ -735,6 +820,7 @@ export class Tr2RenderTarget extends ITr2TextureProvider
    * isReadable (MAP_PROPERTY_READONLY): Carbon's property over IsReadable, which the macro calls.
    * Carbon: MAP_PROPERTY_READONLY (trinity/trinity/Tr2RenderTarget_Blue.cpp:88).
    *
+   * @returns {boolean} What `IsReadable` returns.
    * @implemented
    */
   @type.boolean
@@ -781,7 +867,11 @@ export class Tr2RenderTarget extends ITr2TextureProvider
     return true;
   }
 
-  /** Carbon's `m_onTextureChange()`. */
+  /**
+   * Carbon's `m_onTextureChange()`.
+   *
+   * Broadcasts the texture-change event.
+   */
   _Changed()
   {
     this._onTextureChange.Broadcast();

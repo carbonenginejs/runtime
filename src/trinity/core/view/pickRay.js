@@ -31,10 +31,10 @@ const RESULT = { start: RAY_START, direction: RAY_DIRECTION };
  * An implementation that mapped pixel EDGES would divide by width and land
  * somewhere else; Carbon's comment calls this out explicitly.
  *
- * @param {Number} x - screen x, in pixels
- * @param {Number} y - screen y, in pixels
+ * @param {number} x - screen x, in pixels
+ * @param {number} y - screen y, in pixels
  * @param {Object} [viewport] - { x, y, width, height }
- * @returns {{x: Number, y: Number}} projection coordinates
+ * @returns {{x: number, y: number}} projection coordinates
  */
 export function screenToProjection(x, y, viewport = null)
 {
@@ -66,8 +66,8 @@ export function screenToProjection(x, y, viewport = null)
  * The returned record is REUSED between calls, because this sits on an input
  * path that may run per mouse move; copy out of it before calling again.
  *
- * @param {Number} x - projection-space x, in [-1, 1]
- * @param {Number} y - projection-space y, in [-1, 1]
+ * @param {number} x - projection-space x, in [-1, 1]
+ * @param {number} y - projection-space y, in [-1, 1]
  * @param {Float32Array} projection - the projection matrix
  * @param {Float32Array} view - the view matrix
  * @returns {{start: Float32Array, direction: Float32Array}|null} null when

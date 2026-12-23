@@ -8,7 +8,17 @@ export class ImpostorAtlas
   /** Row-major free slots, reserved from the back. */
   _free = [];
 
-  /** Rebuilds the native grid; invalid zero tile sizes throw instead of dividing by zero. */
+  /**
+   * Rebuilds the native grid; invalid zero tile sizes throw instead of dividing by zero.
+   *
+   * Every whole tile becomes a free slot holding its half-float texture coordinate, offset half a pixel.
+   *
+   * @param {number} width Atlas width in pixels.
+   * @param {number} height Atlas height in pixels.
+   * @param {number} itemWidth Tile width in pixels.
+   * @param {number} itemHeight Tile height in pixels.
+   * @throws {RangeError} When a tile dimension is zero.
+   */
   Resize(width, height, itemWidth, itemHeight)
   {
     this._free.length = 0;
@@ -26,7 +36,12 @@ export class ImpostorAtlas
     }
   }
 
-  /** Copies the last free coordinate, returning false when full. */
+  /**
+   * Copies the last free coordinate, returning false when full.
+   *
+   * @param {Uint16Array} coord Receives the slot's half-float coordinate pair.
+   * @returns {boolean} False when no slot is free.
+   */
   Reserve(coord)
   {
     if (!this._free.length) return false;
@@ -34,7 +49,11 @@ export class ImpostorAtlas
     return true;
   }
 
-  /** Returns a value copy to the free stack, matching the native by-value argument. */
+  /**
+   * Returns a value copy to the free stack, matching the native by-value argument.
+   *
+   * @param {Uint16Array} coord The slot's half-float coordinate pair.
+   */
   Drop(coord)
   {
     this._free.push(coord.slice()); // alloc: returned native coordinate value

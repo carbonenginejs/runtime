@@ -117,7 +117,18 @@ export class Tr2RenderUtils
   }
 
 
-  /** Writes one Tr2ScreenVertex into a flat float array at vertex index `at`. */
+  /**
+   * Writes one Tr2ScreenVertex into a flat float array at vertex index `at`.
+   *
+   * @param {Float32Array} quad The flat vertex array.
+   * @param {number} at The vertex index; the write starts at `at * SCREEN_VERTEX_FLOATS`.
+   * @param {number} x Position x.
+   * @param {number} y Position y.
+   * @param {number} z Position z.
+   * @param {number} w Position w.
+   * @param {number} u Texture coordinate u.
+   * @param {number} v Texture coordinate v.
+   */
   static _writeScreenVertex(quad, at, x, y, z, w, u, v)
   {
     const base = at * SCREEN_VERTEX_FLOATS;

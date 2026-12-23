@@ -1448,6 +1448,9 @@ export class Tr2DebugRenderer extends ITr2DebugRenderer2
    * Not supported: JavaScript objects have no address to encode into the
    * picking target.
    *
+   * @param {*} _readback Carbon's readback target; unused, the method throws.
+   * @param {object} _renderContext Carbon's render context; unused, the method throws.
+   * @throws {Error} Always.
    * @notImplemented
    * @carbon
    */

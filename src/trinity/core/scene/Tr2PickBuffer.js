@@ -41,6 +41,8 @@ export class Tr2PickBuffer extends Tr2DeviceResource
    * @adapted The native lock object is unnecessary in JavaScript. Carbon's Tr2DeviceResource base constructor
    *   registers with the device (Tr2DeviceResource.cpp:10-13); here the class constructs inert and registers on
    *   use, through the base's IsGood.
+   * @param {number} [format] The pick target's `PixelFormat`; unknown by default.
+   * @param {number} [size=1] The pick target's width and height in pixels.
    */
   constructor(format = PixelFormat.PIXEL_FORMAT_UNKNOWN, size = 1)
   {
@@ -52,6 +54,7 @@ export class Tr2PickBuffer extends Tr2DeviceResource
   /**
    * Drops attachments so the next prepare uses the requested dimensions.
    *
+   * @param {number} size The width and height in pixels.
    * @implemented
    */
   SetSize(size)
@@ -63,6 +66,7 @@ export class Tr2PickBuffer extends Tr2DeviceResource
   /**
    * Authored buffer size, prior to the native minimum-one clamp.
    *
+   * @returns {number} The size in pixels.
    * @implemented
    */
   GetSize()
@@ -83,6 +87,7 @@ export class Tr2PickBuffer extends Tr2DeviceResource
   /**
    * Native packed ARGB clear value.
    *
+   * @param {number} value The clear colour, a 32-bit ARGB word.
    * @implemented
    */
   SetClearColor(value)
@@ -104,6 +109,8 @@ export class Tr2PickBuffer extends Tr2DeviceResource
   /**
    * Native render target with frequent CPU reads and a D24S8 depth attachment.
    *
+   * @param {object} [context] The context to create against; the main-thread context by default.
+   * @returns {boolean} False when either texture cannot be created.
    * @adapted
    */
   _OnPrepareResources(context = Tr2RenderContext_GetMainThreadRenderContext())
@@ -118,6 +125,9 @@ export class Tr2PickBuffer extends Tr2DeviceResource
   /**
    * Binds, clears and selects the full pick-target viewport.
    *
+   * @param {number} initialDepth The depth to clear to.
+   * @param {object} context The render context to bind on.
+   * @returns {boolean} False when the textures are not valid or the clear fails.
    * @adapted
    */
   BeginRendering(initialDepth, context)
@@ -138,6 +148,8 @@ export class Tr2PickBuffer extends Tr2DeviceResource
   /**
    * Restores the caller's attachment stack.
    *
+   * @param {object} context The render context to restore.
+   * @returns {boolean} Always true.
    * @implemented
    */
   EndRendering(context)
@@ -151,6 +163,8 @@ export class Tr2PickBuffer extends Tr2DeviceResource
   /**
    * WebGPU's mapping is awaitable; callers submit before reaching this method.
    *
+   * @param {object} context The render context the readback is made on.
+   * @returns {Promise<object>} The mapping, with a copy of its data, or null data.
    * @adapted
    */
   async MapForReading(context)
@@ -164,7 +178,12 @@ export class Tr2PickBuffer extends Tr2DeviceResource
     finally { readback.Destruct(); }
   }
 
-  /** JS submission snapshot for polling without starting an awaited map. */
+  /**
+   * JS submission snapshot for polling without starting an awaited map.
+   *
+   * @param {object} context The render context the readback is made on.
+   * @returns {*} The pick target's readback of mip 0.
+   */
   CreateReadback(context)
   {
     return this._pickTarget.CreateReadback(Tr2TextureSubresource.create__MipLevel(0), context);
@@ -173,6 +192,7 @@ export class Tr2PickBuffer extends Tr2DeviceResource
   /**
    * Completes the native borrowed-map lifetime.
    *
+   * @param {object} context The render context the target was mapped on.
    * @implemented
    */
   UnmapForReading(context)

@@ -620,6 +620,7 @@ export class Tr2Renderer
   /**
    * Carbon IsLowQuality (Tr2Renderer.cpp:1193-1197): the low shader model or below.
    *
+   * @returns {boolean} True when the shader model is `TR2SM_3_0_LO` or lower.
    * @implemented
    * @carbon
    */

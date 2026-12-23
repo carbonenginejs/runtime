@@ -38,6 +38,9 @@ export class TriRenderBatchAreaBlock
   /**
    * Creates a block covering count groups from startIndex; both are coerced to
    * unsigned integers.
+   *
+   * @param {number} [startIndex=0] The first group index.
+   * @param {number} [count=0] The number of groups.
    */
   // Carbon's empty constructor leaves both members unset (TriRenderBatch.h:26);
   // the two-argument form copies values (TriRenderBatch.h:29).
@@ -55,6 +58,8 @@ export class TriRenderBatchAreaBlock
    * minimal set of contiguous runs, rewriting the caller's array in place and
    * returning it.
    *
+   * @param {Array<TriRenderBatchAreaBlock>} areaBlockVector The blocks, rewritten in place.
+   * @returns {Array<TriRenderBatchAreaBlock>} `areaBlockVector`.
    * @adapted
    * @carbon
    */

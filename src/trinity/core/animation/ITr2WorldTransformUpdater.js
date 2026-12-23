@@ -19,6 +19,8 @@ export class ITr2WorldTransformUpdater extends IRoot
   /**
    * Updates the transform for a time.
    *
+   * @param {number} _time The time, in Blue ticks.
+   * @param {mat4} _transform The transform to write.
    * @abstract
    * @carbon
    */

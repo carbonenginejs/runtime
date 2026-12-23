@@ -11,6 +11,11 @@ export class CjsTrinityStepExecutor
   /**
    * Begins one canonical render step.
    *
+   * @param {TriRenderStep} _step The step to begin.
+   * @param {number} _realTime Real time in Blue ticks.
+   * @param {number} _simTime Simulation time in Blue ticks.
+   * @param {TriRenderJob} _job The job the step belongs to.
+   * @param {Tr2RenderContext} _context The render context.
    * @abstract
    */
   @meta.abstract
@@ -21,6 +26,11 @@ export class CjsTrinityStepExecutor
   /**
    * Executes one canonical render step.
    *
+   * @param {TriRenderStep} _step The step to execute.
+   * @param {number} _realTime Real time in Blue ticks.
+   * @param {number} _simTime Simulation time in Blue ticks.
+   * @param {TriRenderJob} _job The job the step belongs to.
+   * @param {Tr2RenderContext} _context The render context.
    * @abstract
    */
   @meta.abstract
@@ -31,6 +41,11 @@ export class CjsTrinityStepExecutor
   /**
    * Ends one canonical render step.
    *
+   * @param {TriRenderStep} _step The step to end.
+   * @param {number} _realTime Real time in Blue ticks.
+   * @param {number} _simTime Simulation time in Blue ticks.
+   * @param {TriRenderJob} _job The job the step belongs to.
+   * @param {Tr2RenderContext} _context The render context.
    * @abstract
    */
   @meta.abstract
@@ -45,6 +60,8 @@ export class CjsTrinityStepExecutor
   /**
    * Opens a render-target and depth-stencil batch bracket.
    *
+   * @param {*} _owner The object opening the batch.
+   * @param {Tr2RenderContext} _context The render context.
    * @abstract
    */
   @meta.abstract
@@ -55,6 +72,8 @@ export class CjsTrinityStepExecutor
   /**
    * Closes a render-target and depth-stencil batch bracket.
    *
+   * @param {*} _owner The object closing the batch.
+   * @param {Tr2RenderContext} _context The render context.
    * @abstract
    */
   @meta.abstract

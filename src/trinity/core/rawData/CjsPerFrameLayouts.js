@@ -309,26 +309,43 @@ export class CjsPerFrameLayouts
     /**
      * The layout for one struct name, or null when it is not catalogued. A
      * caller must treat null as "not covered" and fail rather than guess.
+     *
+     * @param {string} struct The struct name.
+     * @returns {object|null} The resolved layout, or null.
      */
     static Get(struct)
     {
         return CjsPerFrameLayouts._Resolved().get(struct) ?? null;
     }
 
-    /** Every catalogued struct name. */
+    /**
+     * Every catalogued struct name.
+     *
+     * @returns {string[]} The struct names.
+     */
     static Names()
     {
         return [...CjsPerFrameLayouts._Resolved().keys()];
     }
 
-    /** A layout in the shape RawData consumes, made once with the struct's resolved layout (`BuildLayouts`) and shared. */
+    /**
+     * A layout in the shape RawData consumes, made once with the struct's resolved layout (`BuildLayouts`) and shared.
+     *
+     * @param {string} struct The struct name.
+     * @returns {object|null} The shared RawData layout, or null when the struct is not catalogued.
+     */
     static ToRawLayout(struct)
     {
         const layout = CjsPerFrameLayouts.Get(struct);
         return layout ? layout.raw : null;
     }
 
-    /** The group a struct belongs to, with its stage key, or null. */
+    /**
+     * The group a struct belongs to, with its stage key, or null.
+     *
+     * @param {string} struct The struct name.
+     * @returns {{group: string, key: string, buffer: object}|null} The group, stage key and buffer declaration, or null.
+     */
     static Find(struct)
     {
         for (const [group, buffers] of Object.entries(GROUPS))

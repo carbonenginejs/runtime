@@ -186,6 +186,9 @@ export class Tr2DynamicRingBuffer extends Tr2DeviceResource
   /**
    * Carbon IsRegionUsedByGpu (cpp:151-160).
    *
+   * @param {{offset: number, length: number, fence: (Tr2FenceAL|null)}} region The ring region.
+   * @param {object} renderContext The context the fence is queried on.
+   * @returns {boolean} True while the region's fence is not reached or cannot be queried; false without a fence.
    * @implemented
    * @carbon
    */
@@ -201,6 +204,7 @@ export class Tr2DynamicRingBuffer extends Tr2DeviceResource
   /**
    * Carbon TrimUnusedRegions (cpp:168-180): drops leading regions the GPU is done with.
    *
+   * @param {object} renderContext The context the fences are queried on.
    * @implemented
    * @carbon
    */
@@ -244,6 +248,9 @@ export class Tr2DynamicRingBuffer extends Tr2DeviceResource
   /**
    * Carbon ReleaseResources (cpp:228-238).
    *
+   * Destroys the buffer, drops every region and destroys the spare fences.
+   *
+   * @param {number} _storage The `TriStorageFlags` being released; ignored.
    * @implemented
    * @carbon
    */
@@ -260,6 +267,7 @@ export class Tr2DynamicRingBuffer extends Tr2DeviceResource
    * Carbon: Tr2DeviceResource::PrepareResources (trinity/trinity/Tr2DeviceResource.cpp:21-33).
    *
    * @adapted Explicit preparation renews JS residency; the base keeps the creation gate and readiness state.
+   * @returns {boolean} What the base `Tr2DeviceResource.PrepareResources` returns.
    */
   PrepareResources()
   {
@@ -270,6 +278,7 @@ export class Tr2DynamicRingBuffer extends Tr2DeviceResource
   /**
    * Carbon OnPrepareResources (cpp:246-253).
    *
+   * @returns {boolean} True with no size set, otherwise whether the buffer was created.
    * @implemented
    * @carbon
    */
@@ -285,6 +294,7 @@ export class Tr2DynamicRingBuffer extends Tr2DeviceResource
    * `Tr2FenceAL` created against the main-thread context. Like Carbon's, a
    * fence whose Create failed is still returned; it answers as invalid.
    *
+   * @returns {Tr2FenceAL} A recycled or new fence.
    * @implemented
    * @carbon
    */
@@ -300,6 +310,7 @@ export class Tr2DynamicRingBuffer extends Tr2DeviceResource
   /**
    * Carbon DeallocateFence (cpp:284-290).
    *
+   * @param {Tr2FenceAL|null} fence The fence to recycle; null is ignored.
    * @implemented
    * @carbon
    */
@@ -326,6 +337,7 @@ export class Tr2DynamicRingBuffer extends Tr2DeviceResource
   /**
    * Carbon SetSizeIncrement (cpp:312-315).
    *
+   * @param {number} sizeIncrement The size increment in bytes.
    * @implemented
    * @carbon
    */
@@ -337,6 +349,7 @@ export class Tr2DynamicRingBuffer extends Tr2DeviceResource
   /**
    * Carbon GetBufferSize (cpp:321-324).
    *
+   * @returns {number} The buffer size in bytes.
    * @implemented
    * @carbon
    */
@@ -348,6 +361,7 @@ export class Tr2DynamicRingBuffer extends Tr2DeviceResource
   /**
    * Carbon SetName (cpp:326-333).
    *
+   * @param {string} name The name; also set on a valid buffer.
    * @implemented
    * @carbon
    */
@@ -360,6 +374,7 @@ export class Tr2DynamicRingBuffer extends Tr2DeviceResource
   /**
    * Carbon IsValid (cpp:342-345).
    *
+   * @returns {boolean} True when the buffer exists and is valid.
    * @implemented
    * @carbon
    */
@@ -372,6 +387,7 @@ export class Tr2DynamicRingBuffer extends Tr2DeviceResource
    * Carbon GetBuffer (cpp:353-356): the AL buffer, null before creation.
    *
    * @adapted Binding renews JS device residency; Carbon retains the owner until destruction.
+   * @returns {*} The AL buffer, or null.
    * @carbon
    */
   GetBuffer()
@@ -402,6 +418,10 @@ export class Tr2DynamicRingBuffer extends Tr2DeviceResource
    *   mapped memory in place, so its plain unmap costs nothing; WebGPU must
    *   copy through `queue.writeBuffer`, and without the range it copied the
    *   whole ring on every put.
+   * @param {ArrayBufferView} data The source bytes.
+   * @param {number} offset The byte offset in the buffer to write at.
+   * @param {number} size How many bytes to copy.
+   * @param {object} renderContext The context the buffer is mapped on.
    * @returns {number} An `ALResult`.
    * @carbon
    */

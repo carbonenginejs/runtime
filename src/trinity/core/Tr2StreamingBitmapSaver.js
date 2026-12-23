@@ -164,6 +164,7 @@ export class Tr2StreamingBitmapSaver extends IRoot
   /**
    * Carbon IsSaving (cpp:282-284): whether an output stream is open.
    *
+   * @returns {boolean} True while an output stream is open.
    * @implemented
    * @carbon
    */
@@ -189,6 +190,7 @@ export class Tr2StreamingBitmapSaver extends IRoot
   /**
    * Carbon HasStartedBatch (cpp:294-296): whether a batch is in flight.
    *
+   * @returns {boolean} True when the rows-per-batch count is not zero.
    * @implemented
    * @carbon
    */
@@ -201,6 +203,7 @@ export class Tr2StreamingBitmapSaver extends IRoot
    * hasStartedBatch (MAP_PROPERTY_READONLY): Carbon's property over HasStartedBatch, which the macro calls.
    * Carbon: MAP_PROPERTY_READONLY (trinity/trinity/Tr2StreamingBitmapSaver_Blue.cpp:43).
    *
+   * @returns {boolean} What `HasStartedBatch` returns.
    * @implemented
    */
   @type.boolean
@@ -212,6 +215,8 @@ export class Tr2StreamingBitmapSaver extends IRoot
   /**
    * Carbon method CopyFromRenderTargetRegion (MAP_METHOD_AND_WRAP).
    *
+   * @param {...*} args Carbon's arguments; unused, the method throws.
+   * @throws {Error} Always.
    * @notImplemented
    */
   CopyFromRenderTargetRegion(...args)
@@ -222,6 +227,8 @@ export class Tr2StreamingBitmapSaver extends IRoot
   /**
    * Carbon EndSaving closes and pads the stream; unported with the batch pair.
    *
+   * @param {...*} args Carbon's arguments; unused, the method throws.
+   * @throws {Error} Always.
    * @notImplemented
    */
   EndSaving(...args)
@@ -232,6 +239,8 @@ export class Tr2StreamingBitmapSaver extends IRoot
   /**
    * Carbon method FlushBatch (MAP_METHOD_AND_WRAP).
    *
+   * @param {...*} args Carbon's arguments; unused, the method throws.
+   * @throws {Error} Always.
    * @notImplemented
    */
   FlushBatch(...args)
@@ -242,6 +251,8 @@ export class Tr2StreamingBitmapSaver extends IRoot
   /**
    * Carbon method StartBatch (MAP_METHOD_AND_WRAP).
    *
+   * @param {...*} args Carbon's arguments; unused, the method throws.
+   * @throws {Error} Always.
    * @notImplemented
    */
   StartBatch(...args)

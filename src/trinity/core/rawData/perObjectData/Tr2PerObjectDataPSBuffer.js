@@ -100,7 +100,11 @@ export class Tr2PerObjectDataPSBuffer extends Tr2PerObjectData
    * @param {string} psStruct A `CjsPerObjectLayouts` struct name.
    * @returns {Tr2PerObjectDataPSBuffer} The leased object.
    */
-  /** @returns {object[]} The pixel payload. */
+  /**
+   * The pixel-stage payload this object uploads.
+   *
+   * @returns {object[]} The pixel payload.
+   */
   GetPayloads()
   {
     return [ this.ps ];
@@ -109,6 +113,10 @@ export class Tr2PerObjectDataPSBuffer extends Tr2PerObjectData
   /**
    * Allocates pixel-stage object data and checks its size against the stage
    * budget.
+   *
+   * @param {ITriRenderBatchAccumulator} accumulator The frame accumulator the payload is leased from.
+   * @param {string} psStruct The pixel-stage struct name.
+   * @returns {Tr2PerObjectDataPSBuffer} The new record.
    */
   static alloc(accumulator, psStruct)
   {

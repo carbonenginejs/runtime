@@ -10,6 +10,7 @@ export class ITr2ImpostorSource
   /**
    * Writes the source's current local-to-world transform into `out`.
    *
+   * @param {mat4} transform Receives the local-to-world transform.
    * @abstract
    * @carbon
    */
@@ -21,6 +22,9 @@ export class ITr2ImpostorSource
   /**
    * Collects the batches used to capture this source into an impostor.
    *
+   * @param {TriFrustum} frustum The capture frustum.
+   * @param {*} TriBatchType Carbon has no such argument; the one caller passes Carbon's batch map in this position.
+   * @param {*} batches Carbon's map from batch type to accumulator; the one caller does not pass it here.
    * @abstract
    * @carbon
    */
@@ -32,6 +36,8 @@ export class ITr2ImpostorSource
   /**
    * Scores how urgently a changed view hash should be recaptured.
    *
+   * @param {object} oldHash The `ImpostorHash` of the last capture: view and up directions.
+   * @param {object} newHash The current `ImpostorHash`.
    * @abstract
    * @carbon
    */
@@ -43,6 +49,7 @@ export class ITr2ImpostorSource
   /**
    * Writes the source's current impostor bounding sphere into `out`.
    *
+   * @param {vec4} sphere Receives the bounding sphere.
    * @abstract
    * @carbon
    */
@@ -54,6 +61,7 @@ export class ITr2ImpostorSource
   /**
    * Writes the bounding sphere used for the previous impostor capture.
    *
+   * @param {vec4} sphere Receives the bounding sphere.
    * @abstract
    * @carbon
    */

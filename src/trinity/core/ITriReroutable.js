@@ -25,6 +25,8 @@ export class ITriReroutable extends IRoot
   /**
    * Points this value's storage at `dest`, or back at its own with null.
    *
+   * @param {Float32Array|null} _dest The external view to write the value into, or null.
+   * @param {number} _size The destination's capacity in bytes; too small a size clears the reroute.
    * @carbon
    */
   SetDestination(_dest, _size)
@@ -46,6 +48,7 @@ export class ITriReroutable extends IRoot
   /**
    * Adds a binding to be told when the destination moves.
    *
+   * @param {TriValueBinding} _binding The binding to notify.
    * @carbon
    */
   RegisterBinding(_binding)
@@ -56,6 +59,7 @@ export class ITriReroutable extends IRoot
   /**
    * Removes one. Unknown bindings are ignored.
    *
+   * @param {TriValueBinding} _binding The binding to stop notifying.
    * @carbon
    */
   UnregisterBinding(_binding)

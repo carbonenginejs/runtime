@@ -13,6 +13,9 @@ export class DefaultKeyGenerator
   /**
    * Carbon's unsorted comparator never requests a reorder.
    *
+   * @param {Tr2RenderBatch} _batch1 The first batch; ignored.
+   * @param {Tr2RenderBatch} _batch2 The second batch; ignored.
+   * @returns {boolean} Always false.
    * @implemented
    * @carbon
    */
@@ -24,6 +27,7 @@ export class DefaultKeyGenerator
   /**
    * Selects the unsorted accumulator path.
    *
+   * @returns {number} `RENDERBATCHSORTTYPE_NONE`.
    * @implemented
    * @carbon
    */

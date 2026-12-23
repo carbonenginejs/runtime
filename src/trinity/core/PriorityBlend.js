@@ -16,8 +16,8 @@ export class PriorityBlend
    *
    * @param {Array} sources - already sorted by descending priority
    * @param {Function} getAttribute - returns the source attribute record
-   * @param {Number|ArrayBufferView} [out=0] - numeric zero or mutable vector
-   * @returns {Number|ArrayBufferView} the blended value
+   * @param {number|ArrayBufferView} [out=0] - numeric zero or mutable vector
+   * @returns {number|ArrayBufferView} the blended value
    */
   static accumulate(sources, getAttribute, out = 0)
   {

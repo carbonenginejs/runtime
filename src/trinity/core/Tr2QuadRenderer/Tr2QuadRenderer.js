@@ -145,7 +145,11 @@ export class Tr2QuadRenderer extends IRoot
   /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) before which a failed prepare is not tried again. */
   _retryAt = 0;
 
-  /** Carbon's constructor (cpp:25-35): the ring grows 512 KiB at a time. */
+  /**
+   * Carbon's constructor (cpp:25-35): the ring grows 512 KiB at a time.
+   *
+   * Creates the instance ring vertex buffer and sets its size increment.
+   */
   constructor()
   {
     super();
@@ -158,6 +162,12 @@ export class Tr2QuadRenderer extends IRoot
    * instanceSize is in bytes; the buffer alignment grows to the lcm of all
    * registered instance sizes. A set with no effect registers too, as Carbon's does.
    *
+   * @param {number} key The `EffectKey` the effect is registered under; a key already registered is ignored.
+   * @param {number} batchType The `TriBatchType` the effect's batches are emitted for.
+   * @param {number} instanceSize Bytes per quad instance.
+   * @param {number} quadCount Quads drawn per instance.
+   * @param {Tr2VertexDefinition|null} definition The instance vertex layout.
+   * @param {Tr2Effect|null} effect The effect to draw with; the record keeps a copy, or null.
    * @adapted the record owns an effect made from the given one: Carbon's counts a reference to it, and JavaScript has no counts, so ending the first object registered under a key would end the effect all the others draw with.
    * @carbon
    */
@@ -182,6 +192,7 @@ export class Tr2QuadRenderer extends IRoot
   /**
    * Drops a registered effect and the quads accumulated for it, and ends the record's effect.
    *
+   * @param {number} key The `EffectKey` the effect was registered under.
    * @adapted CE-241: Carbon declares UnregisterEffect (Tr2QuadRenderer.h:33) and never defines or calls it; ours is defined, and Tr2ImpostorManager calls it.
    * @carbon
    */
@@ -218,6 +229,9 @@ export class Tr2QuadRenderer extends IRoot
    *   one pending list per record. The bytes are copied raw, as Carbon's memcpy;
    *   a number array is packed as float32, so a mixed-width record (float16
    *   tails) is packed by its producer first.
+   * @param {number} effectKey The `EffectKey` of a registered effect; an unknown key is ignored.
+   * @param {ArrayBufferView|ArrayBuffer|Array<number>} sprites The instance data, copied raw; a number array is packed as float32.
+   * @param {number} [count=1] How many instances to copy, each `instanceSize` bytes.
    * @carbon
    */
   AddQuads(effectKey, sprites, count = 1)
@@ -244,6 +258,7 @@ export class Tr2QuadRenderer extends IRoot
    * buffer, stamping per-record bufferOffset/count (Carbon cpp:134-170).
    * Returns the largest quadCount among live records.
    *
+   * @returns {number} The largest `quadCount` among records with instances, or 0.
    * @implemented
    * @carbon
    */
@@ -288,6 +303,7 @@ export class Tr2QuadRenderer extends IRoot
    * @adapted Carbon stops without a word on a failed upload (cpp:187-191). Here
    *   the first failure is logged with its code: no quad draws after one, and
    *   nothing else reports it.
+   * @param {object} renderContext The context the ring upload goes through.
    * @carbon
    */
   UpdateInstanceBuffer(renderContext)
@@ -325,6 +341,7 @@ export class Tr2QuadRenderer extends IRoot
    * vertex is its own index as a float) and the index list, grown to the
    * largest quad count seen.
    *
+   * @param {number} quadCount The quad count the buffers must hold; zero does nothing.
    * @implemented
    * @carbon
    */
@@ -360,6 +377,7 @@ export class Tr2QuadRenderer extends IRoot
    * Carbon BeginRendering (cpp:244-253): merge, upload, size the quad
    * buffers, make the declarations.
    *
+   * @param {object} renderContext The context the instance upload goes through.
    * @implemented
    * @carbon
    */
@@ -376,6 +394,7 @@ export class Tr2QuadRenderer extends IRoot
   /**
    * Carbon DoneRendering (cpp:89-93): the ring region is fenced, the size reset.
    *
+   * @param {object} renderContext The context the ring region is fenced on.
    * @implemented
    * @carbon
    */
@@ -388,6 +407,7 @@ export class Tr2QuadRenderer extends IRoot
   /**
    * Carbon ReleaseResources (cpp:262-271): declarations are recreated on prepare.
    *
+   * @param {number} storage The `TriStorageFlags` being released; only `TRISTORAGE_MANAGEDMEMORY` resets the declarations.
    * @implemented
    * @carbon
    */
@@ -406,6 +426,7 @@ export class Tr2QuadRenderer extends IRoot
    * Carbon: Tr2DeviceResource::PrepareResources (trinity/trinity/Tr2DeviceResource.cpp:21-33).
    *
    * @adapted Explicit preparation renews JS residency; the base keeps the creation gate and readiness state.
+   * @returns {boolean} What the base `Tr2DeviceResource.PrepareResources` returns.
    */
   PrepareResources()
   {
@@ -416,6 +437,7 @@ export class Tr2QuadRenderer extends IRoot
   /**
    * Carbon OnPrepareResources (cpp:279-289): a declaration per registered effect.
    *
+   * @returns {boolean} Always true.
    * @implemented
    * @carbon
    */
@@ -437,6 +459,8 @@ export class Tr2QuadRenderer extends IRoot
    *
    * @adapted Carbon commits a stack batch the accumulator copies; the
    *   accumulator allocates it here.
+   * @param {number} batchType The `TriBatchType` to emit.
+   * @param {ITriRenderBatchAccumulator} accumulator The accumulator that allocates and receives the batches.
    * @carbon
    */
   GetBatches(batchType, accumulator)
@@ -467,6 +491,7 @@ export class Tr2QuadRenderer extends IRoot
   /**
    * Carbon GetInstanceBufferSize (cpp:324-327).
    *
+   * @returns {number} The instance ring buffer's size in bytes.
    * @implemented
    * @carbon
    */
@@ -479,6 +504,7 @@ export class Tr2QuadRenderer extends IRoot
    * instanceBufferSize (MAP_PROPERTY_READONLY): Carbon's property over GetInstanceBufferSize, which the macro calls.
    * Carbon: MAP_PROPERTY_READONLY (trinity/trinity/Tr2QuadRenderer_Blue.cpp:14).
    *
+   * @returns {number} The instance ring buffer's size in bytes.
    * @implemented
    */
   @type.uint32
@@ -490,6 +516,7 @@ export class Tr2QuadRenderer extends IRoot
   /**
    * Carbon GetInstanceDataSize (cpp:333-336).
    *
+   * @returns {number} The byte size of the last successful instance upload.
    * @implemented
    * @carbon
    */
@@ -502,6 +529,7 @@ export class Tr2QuadRenderer extends IRoot
    * instanceDataSize (MAP_PROPERTY_READONLY): Carbon's property over GetInstanceDataSize, which the macro calls.
    * Carbon: MAP_PROPERTY_READONLY (trinity/trinity/Tr2QuadRenderer_Blue.cpp:19).
    *
+   * @returns {number} The byte size of the last successful instance upload.
    * @implemented
    */
   @type.uint32
@@ -510,7 +538,11 @@ export class Tr2QuadRenderer extends IRoot
     return this.GetInstanceDataSize();
   }
 
-  /** The registered effect records, for tests and diagnostics. */
+  /**
+   * The registered effect records, for tests and diagnostics.
+   *
+   * @returns {Map<number, Tr2QuadRendererEffectRecord>} The records by effect key.
+   */
   GetEffectRecords()
   {
     return this._effects;
@@ -519,6 +551,7 @@ export class Tr2QuadRenderer extends IRoot
   /**
    * Carbon Tr2QuadRenderer::Instance - the scene-global singleton.
    *
+   * @returns {Tr2QuadRenderer} The singleton, created on first call.
    * @carbon
    */
   static Instance()
@@ -530,7 +563,15 @@ export class Tr2QuadRenderer extends IRoot
     return Tr2QuadRenderer._instance;
   }
 
-  /** Copies one AddQuads input as the exact bytes Carbon memcpy would receive. */
+  /**
+   * Copies one AddQuads input as the exact bytes Carbon memcpy would receive.
+   *
+   * @param {ArrayBufferView|ArrayBuffer|Array<number>} source The input; a number array is packed as float32.
+   * @param {number} size How many bytes to copy.
+   * @returns {Uint8Array} A new array holding the first `size` bytes.
+   * @throws {TypeError} When `source` is not bytes or a number array.
+   * @throws {RangeError} When `source` holds fewer than `size` bytes.
+   */
   static _CopyInstanceBytes(source, size)
   {
     let bytes;

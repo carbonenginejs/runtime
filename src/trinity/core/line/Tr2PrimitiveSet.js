@@ -47,6 +47,8 @@ export class Tr2PrimitiveSet extends ITr2Renderable
   /**
    * Carbon Tr2PrimitiveSet.cpp:170: propagate edited color through the virtual setter.
    *
+   * @param {*} names The changed members; a change to `color` calls `SetCurrentColor`.
+   * @returns {boolean} Always true.
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
@@ -104,6 +106,7 @@ export class Tr2PrimitiveSet extends ITr2Renderable
   /**
    * Carbon method SetCurrentColor (MAP_METHOD_AND_WRAP).
    *
+   * @param {vec4} _color The colour; the base does nothing with it.
    * @adapted
    */
   SetCurrentColor(_color)
@@ -123,6 +126,10 @@ export class Tr2PrimitiveSet extends ITr2Renderable
    *
    * @adapted the effect is asked `IsGood()` first, which renews what it
    *   holds and skips it while its resource is not good (Tr2Effect.IsGood).
+   * @param {ITriRenderBatchAccumulator} accumulator The accumulator that receives the batches.
+   * @param {number} batchType The `TriBatchType`; opaque draws with `effect`, picking with `pickEffect`.
+   * @param {Tr2PerObjectData|null} perObjectData The per-object data the batches use.
+   * @param {number} _reason The `Tr2RenderReason`; ignored.
    * @carbon
    */
   GetBatches(accumulator, batchType, perObjectData, _reason)
@@ -136,6 +143,10 @@ export class Tr2PrimitiveSet extends ITr2Renderable
   /**
    * Native subclasses supply their own geometry.
    *
+   * @param {ITriRenderBatchAccumulator} _accumulator The accumulator that receives the batch.
+   * @param {Tr2PerObjectData|null} _perObjectData The per-object data the batch uses.
+   * @param {Tr2Effect} _effect The material to draw with.
+   * @param {number} _reason A `Tr2PrimitiveSet.GetBatchesReason`.
    * @abstract
    * @carbon
    */
@@ -147,6 +158,7 @@ export class Tr2PrimitiveSet extends ITr2Renderable
   /**
    * Native primitive sets participate in transparent sorting (cpp:47).
    *
+   * @returns {boolean} Always true.
    * @implemented
    * @carbon
    */
@@ -158,6 +170,7 @@ export class Tr2PrimitiveSet extends ITr2Renderable
   /**
    * Distance from the view to the bounding sphere's surface (cpp:67-75).
    *
+   * @returns {number} The distance from the view position to the world-space sphere's surface.
    * @implemented
    * @carbon
    */
@@ -171,6 +184,8 @@ export class Tr2PrimitiveSet extends ITr2Renderable
   /**
    * An optional output replaces Carbon's value-returned world sphere (cpp:82).
    *
+   * @param {vec4} out Receives the world-space sphere: centre, then radius times `scale`.
+   * @returns {vec4} `out`.
    * @adapted
    * @carbon
    */
@@ -184,6 +199,7 @@ export class Tr2PrimitiveSet extends ITr2Renderable
   /**
    * Native transform reference (header:29).
    *
+   * @returns {mat4} The live world transform.
    * @implemented
    * @carbon
    */
@@ -196,6 +212,8 @@ export class Tr2PrimitiveSet extends ITr2Renderable
    * The JS object is Carbon's raw-root picking identity (header:39).
    * GetID/GetPickingBatches implement the native ITr2Pickable contract.
    *
+   * @param {number} _areaId The area ID; ignored.
+   * @returns {Tr2PrimitiveSet} This set.
    * @adapted
    * @carbon
    */
@@ -207,6 +225,8 @@ export class Tr2PrimitiveSet extends ITr2Renderable
   /**
    * Both cpp-local native structs contain exactly one WorldMat (cpp:93-114).
    *
+   * @param {ITriRenderBatchAccumulator} accumulator The accumulator the vertex and pixel records are leased from.
+   * @returns {Tr2PerObjectDataStandard|null} The data with `WorldMat` set in both records, or null when a lease fails.
    * @adapted
    * @carbon
    */
@@ -263,6 +283,9 @@ export class Tr2PrimitiveSet extends ITr2Renderable
   /**
    * Native bit-mask dispatch through the regular batch gates (cpp:182).
    *
+   * @param {ITriRenderBatchAccumulator} accumulator The accumulator that receives the batches.
+   * @param {number} pickTypes `Tr2PickType` bits selecting the batch types.
+   * @param {Tr2PerObjectData|null} perObjectData The per-object data the batches use.
    * @implemented
    * @carbon
    */

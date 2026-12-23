@@ -86,7 +86,7 @@ export class TriFrustumOrtho
    *
    * @implemented
    * @param {Float32Array} sphere - packed (x, y, z, radius)
-   * @returns {Boolean}
+   * @returns {boolean}
    * @carbon
    */
   IsSphereVisibleAndInsideNearPlane(sphere)
@@ -101,8 +101,8 @@ export class TriFrustumOrtho
    *
    * @implemented
    * @param {Float32Array} worldCenter
-   * @param {Number} radius
-   * @returns {Boolean}
+   * @param {number} radius
+   * @returns {boolean}
    * @carbon
    */
   IsSphereVisibleAndInsideNearPlane__CenterRadius(worldCenter, radius)
@@ -139,8 +139,8 @@ export class TriFrustumOrtho
    *
    * @adapted
    * @param {Float32Array} sphereOrCenter - packed (x, y, z, radius) or center
-   * @param {Number} [radius]
-   * @returns {Boolean}
+   * @param {number} [radius]
+   * @returns {boolean}
    * @carbon
    */
   IsSphereVisibleIgnoreFarPlane(sphereOrCenter, radius = undefined)
@@ -175,7 +175,7 @@ export class TriFrustumOrtho
    *
    * @adapted
    * @param {Object|Float32Array} sphere - { center, radius } or packed vec4
-   * @returns {Number} TriFrustumTestResult
+   * @returns {number} TriFrustumTestResult
    * @carbon
    */
   SphereTestIgnoreFarPlane(sphere)
@@ -217,8 +217,8 @@ export class TriFrustumOrtho
    *
    * @implemented
    * @param {Float32Array} sphere - packed (x, y, z, radius)
-   * @param {Number} textureSize
-   * @returns {Number}
+   * @param {number} textureSize
+   * @returns {number}
    * @carbon
    */
   GetPixelSize(sphere, textureSize)

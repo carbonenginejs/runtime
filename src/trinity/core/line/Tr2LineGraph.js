@@ -160,6 +160,7 @@ export class Tr2LineGraph extends ICcpStatisticsAccumulator
   /**
    * Carbon method AddMarker (MAP_METHOD_AND_WRAP).
    *
+   * @param {string} name The marker text, added at the current sample.
    * @implemented
    */
   AddMarker(name)
@@ -180,6 +181,7 @@ export class Tr2LineGraph extends ICcpStatisticsAccumulator
   /**
    * Carbon method GetStatsHistory (MAP_METHOD_AND_WRAP).
    *
+   * @returns {Array<number>} The samples, oldest first.
    * @implemented
    */
   GetStatsHistory()
@@ -190,6 +192,7 @@ export class Tr2LineGraph extends ICcpStatisticsAccumulator
   /**
    * Carbon method SetSize (MAP_METHOD_AND_WRAP).
    *
+   * @param {number} size How many samples to retain; truncated and at least 0. New samples are 0.
    * @adapted
    */
   SetSize(size)
@@ -209,6 +212,8 @@ export class Tr2LineGraph extends ICcpStatisticsAccumulator
   /**
    * Adds a sample through Carbon's ICcpStatisticsAccumulator interface.
    *
+   * @param {number} value The sample.
+   * @returns {boolean} False when the history has no size.
    * @adapted
    * @carbon
    */
@@ -228,6 +233,7 @@ export class Tr2LineGraph extends ICcpStatisticsAccumulator
   /**
    * The number of samples the history retains.
    *
+   * @returns {number} The history size.
    * @implemented
    * @carbon
    */
@@ -239,6 +245,7 @@ export class Tr2LineGraph extends ICcpStatisticsAccumulator
   /**
    * The largest sample currently in the history.
    *
+   * @returns {number} The largest sample, or 0 when none is above 0.
    * @implemented
    * @carbon
    */

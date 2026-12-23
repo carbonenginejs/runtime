@@ -334,55 +334,91 @@ export class TriVariable extends ITr2EffectValue
   // see that type, so each overload is its own static and the caller,
   // which knows what it holds, names the one it means.
 
-  /** GetVariableType( const ITr2TextureProvider* ) (TriVariable.h:28-31). @returns {number} TRIVARIABLE_TEXTURE_RES. */
+  /**
+   * GetVariableType( const ITr2TextureProvider* ) (TriVariable.h:28-31).
+   *
+   * @returns {number} `TRIVARIABLE_TEXTURE_RES`.
+   */
   static getVariableType__ITr2TextureProvider()
   {
     return TriVariableContentType.TRIVARIABLE_TEXTURE_RES;
   }
 
-  /** GetVariableType( const ITr2GpuBuffer* ) (TriVariable.h:33-36). @returns {number} TRIVARIABLE_GPUBUFFER. */
+  /**
+   * GetVariableType( const ITr2GpuBuffer* ) (TriVariable.h:33-36).
+   *
+   * @returns {number} `TRIVARIABLE_GPUBUFFER`.
+   */
   static getVariableType__ITr2GpuBuffer()
   {
     return TriVariableContentType.TRIVARIABLE_GPUBUFFER;
   }
 
-  /** GetVariableType( const int& ) (TriVariable.h:38-41). @returns {number} TRIVARIABLE_INT. */
+  /**
+   * GetVariableType( const int& ) (TriVariable.h:38-41).
+   *
+   * @returns {number} `TRIVARIABLE_INT`.
+   */
   static getVariableType__int()
   {
     return TriVariableContentType.TRIVARIABLE_INT;
   }
 
-  /** GetVariableType( const float& ) (TriVariable.h:43-46). @returns {number} TRIVARIABLE_FLOAT. */
+  /**
+   * GetVariableType( const float& ) (TriVariable.h:43-46).
+   *
+   * @returns {number} `TRIVARIABLE_FLOAT`.
+   */
   static getVariableType__float()
   {
     return TriVariableContentType.TRIVARIABLE_FLOAT;
   }
 
-  /** GetVariableType( const Matrix& ) (TriVariable.h:48-51). @returns {number} TRIVARIABLE_FLOAT4X4. */
+  /**
+   * GetVariableType( const Matrix& ) (TriVariable.h:48-51).
+   *
+   * @returns {number} `TRIVARIABLE_FLOAT4X4`.
+   */
   static getVariableType__Matrix()
   {
     return TriVariableContentType.TRIVARIABLE_FLOAT4X4;
   }
 
-  /** GetVariableType( const Vector2& ) (TriVariable.h:53-56). @returns {number} TRIVARIABLE_FLOAT2. */
+  /**
+   * GetVariableType( const Vector2& ) (TriVariable.h:53-56).
+   *
+   * @returns {number} `TRIVARIABLE_FLOAT2`.
+   */
   static getVariableType__Vector2()
   {
     return TriVariableContentType.TRIVARIABLE_FLOAT2;
   }
 
-  /** GetVariableType( const Vector3& ) (TriVariable.h:58-61). @returns {number} TRIVARIABLE_FLOAT3. */
+  /**
+   * GetVariableType( const Vector3& ) (TriVariable.h:58-61).
+   *
+   * @returns {number} `TRIVARIABLE_FLOAT3`.
+   */
   static getVariableType__Vector3()
   {
     return TriVariableContentType.TRIVARIABLE_FLOAT3;
   }
 
-  /** GetVariableType( const Vector4& ) (TriVariable.h:63-66). @returns {number} TRIVARIABLE_FLOAT4. */
+  /**
+   * GetVariableType( const Vector4& ) (TriVariable.h:63-66).
+   *
+   * @returns {number} `TRIVARIABLE_FLOAT4`.
+   */
   static getVariableType__Vector4()
   {
     return TriVariableContentType.TRIVARIABLE_FLOAT4;
   }
 
-  /** GetVariableType( const Color& ) (TriVariable.h:68-71). @returns {number} TRIVARIABLE_COLOR. */
+  /**
+   * GetVariableType( const Color& ) (TriVariable.h:68-71).
+   *
+   * @returns {number} `TRIVARIABLE_COLOR`.
+   */
   static getVariableType__Color()
   {
     return TriVariableContentType.TRIVARIABLE_COLOR;

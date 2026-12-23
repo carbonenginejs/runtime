@@ -17,8 +17,8 @@ export class ITr2ShLightingReceiver extends IRoot
    * Refreshes this object's SH lighting from the manager.
    *
    * @abstract
-   * @param {import("./Tr2ShLightingManager.js").Tr2ShLightingManager} _manager The scene's manager.
-   * @param {object} _updateContext The frame's EveUpdateContext.
+   * @param {Tr2ShLightingManager} manager The scene's manager.
+   * @param {object} updateContext The frame's EveUpdateContext.
    * @carbon
    */
   @be.abstract

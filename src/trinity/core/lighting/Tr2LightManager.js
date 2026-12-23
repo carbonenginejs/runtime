@@ -319,6 +319,8 @@ export class Tr2LightManager extends Tr2DeviceResource
    * Carbon Tr2LightManager::AreLightFlagsValid (cpp:677-680): a light must
    * affect surfaces or particles to exist at all.
    *
+   * @param {number} flags The light flags.
+   * @returns {boolean} True when the flags include affects-surfaces or affects-particles.
    * @implemented
    */
   static areLightFlagsValid(flags)
@@ -335,6 +337,8 @@ export class Tr2LightManager extends Tr2DeviceResource
    * may request different qualities in one frame and the texture must fit
    * the largest.
    *
+   * @param {number} quality The scene's `ShadowQuality`.
+   * @param {number} [frameCounter=0] The current frame number; a change collapses the previous frame's qualities.
    * @implemented
    */
   SetShadowQuality(quality, frameCounter = 0)
@@ -430,6 +434,7 @@ export class Tr2LightManager extends Tr2DeviceResource
   /**
    * Carbon GetShadowMapAtlasSettings (cpp:708-711).
    *
+   * @returns {object} The current atlas settings.
    * @implemented
    */
   GetShadowMapAtlasSettings()
@@ -463,6 +468,7 @@ export class Tr2LightManager extends Tr2DeviceResource
    * Without a render context (a CPU-only caller) the index clear is skipped;
    * there is no buffer to clear then.
    *
+   * @param {object|null} [renderContext=null] The context the light indices are cleared on, or null.
    * @implemented
    */
   Clear(renderContext = null)
@@ -482,6 +488,7 @@ export class Tr2LightManager extends Tr2DeviceResource
   /**
    * Carbon SetFrustum (cpp:244-247).
    *
+   * @param {TriFrustum|null} frustum The frustum lights are culled against, or null for no culling.
    * @implemented
    */
   SetFrustum(frustum)
@@ -492,6 +499,7 @@ export class Tr2LightManager extends Tr2DeviceResource
   /**
    * Carbon AdjustLightCutoff (cpp:249-252): the cull threshold is 7px * lodFactor.
    *
+   * @param {number} lodFactor The LOD factor the pixel cutoff is scaled by.
    * @implemented
    */
   AdjustLightCutoff(lodFactor)
@@ -507,6 +515,12 @@ export class Tr2LightManager extends Tr2DeviceResource
    * is a legal bit pattern the shader normalises into NaN. The fade scales by the radius only when scaleBrightness is set
    * (Tr2LightManager.cpp:396-399).
    *
+   * @param {vec3} position The light's world position.
+   * @param {number} radius The light's radius.
+   * @param {vec3} color The light's colour; its brightest channel must be above 0.
+   * @param {number} [innerRadius=0] The inner radius.
+   * @param {number} [flags] The light flags; `FLAG_DEFAULT` by default.
+   * @param {boolean} [scaleBrightness=true] Whether the fade also scales by the radius.
    * @implemented
    */
   AddPointLight(position, radius, color, innerRadius = 0, flags = Tr2LightManager.FLAG_DEFAULT, scaleBrightness = true)
@@ -546,6 +560,8 @@ export class Tr2LightManager extends Tr2DeviceResource
    * scaleBrightness is set (cpp:443-446).
    *
    * @notImplemented The tags argument (Tr2LightManager.h:180) and its reflection-view filter (cpp:427-431) are not ported.
+   * @param {object} record The caller-built light record; it is copied, not kept.
+   * @param {boolean} [scaleBrightness=true] Whether the fade also scales by the radius.
    */
   AddLight(record, scaleBrightness = true)
   {
@@ -699,6 +715,8 @@ export class Tr2LightManager extends Tr2DeviceResource
    * scale in entry-min-size units into the record's 10-bit fields; failures
    * zero them.
    *
+   * @param {number} numShadowCastingLights How many entries of `lightTuples` to place.
+   * @param {Array<{lightIndex: number, sizeAcross: number}>} lightTuples The shadow-casting lights and their sizes.
    * @adapted
    */
   _CreateShadowMapAtlas(numShadowCastingLights, lightTuples)
@@ -768,6 +786,11 @@ export class Tr2LightManager extends Tr2DeviceResource
    * success - the out object is untouched on failure, exactly as Carbon
    * leaves its out-references.
    *
+   * @param {number} lightIndex The light that claims the entry.
+   * @param {number} width The requested width in pixels, aligned up to the entry min size.
+   * @param {number} height The requested height in pixels, aligned up to the entry min size.
+   * @param {{x: number, y: number}} out Receives the entry's position on success.
+   * @returns {boolean} Whether an entry was found.
    * @adapted
    */
   _GetShadowMapAtlasEntry(lightIndex, width, height, out)
@@ -792,6 +815,12 @@ export class Tr2LightManager extends Tr2DeviceResource
    * fits, otherwise split along the larger remainder axis and recurse into
    * the first child.
    *
+   * @param {Array<object>} atlasNodes The atlas node list; split nodes are appended to it.
+   * @param {number} nodeId The node to insert into.
+   * @param {number} lightIndex The light that claims the node.
+   * @param {number} width The requested width in pixels.
+   * @param {number} height The requested height in pixels.
+   * @returns {number} The claimed node's index, or -1 when nothing fits.
    * @implemented
    */
   _InsertAtlasNode(atlasNodes, nodeId, lightIndex, width, height)
@@ -859,6 +888,7 @@ export class Tr2LightManager extends Tr2DeviceResource
   /**
    * Carbon GetCurrentSpaceSceneShadowQuality (cpp:713-716): a bare field read; every record producer asks it before building.
    *
+   * @returns {number} The scene's `ShadowQuality`.
    * @implemented
    */
   GetCurrentSpaceSceneShadowQuality()
@@ -869,6 +899,7 @@ export class Tr2LightManager extends Tr2DeviceResource
   /**
    * Carbon GetLightData (cpp:695-698): the frame's resolved records, borrowed.
    *
+   * @returns {Array<object>} The light records.
    * @implemented
    */
   GetLightData()
@@ -879,6 +910,7 @@ export class Tr2LightManager extends Tr2DeviceResource
   /**
    * Carbon GetVolumetricLights (cpp:707-710): indices into GetLightData, borrowed.
    *
+   * @returns {Array<number>} The volumetric light indices.
    * @implemented
    */
   GetVolumetricLights()
@@ -889,6 +921,7 @@ export class Tr2LightManager extends Tr2DeviceResource
   /**
    * Carbon GetShadowCastingLights (cpp:688-691): empty under the shipping pin, kept for signature parity.
    *
+   * @returns {Array} The shadow-casting lights.
    * @implemented
    */
   GetShadowCastingLights()
@@ -984,6 +1017,8 @@ export class Tr2LightManager extends Tr2DeviceResource
   /**
    * Carbon GetOrCreateInstance (cpp:192-200): the process-wide manager.
    *
+   * @param {string} effectPath The light-list compute effect, used when the manager is created.
+   * @returns {Tr2LightManager} The manager.
    * @implemented
    */
   static getOrCreateInstance(effectPath)
@@ -995,6 +1030,7 @@ export class Tr2LightManager extends Tr2DeviceResource
   /**
    * Carbon GetInstance (cpp:202-205): the manager, or null when none exists.
    *
+   * @returns {Tr2LightManager|null} The manager, or null.
    * @implemented
    */
   static getInstance()
@@ -1561,7 +1597,12 @@ export class Tr2LightManager extends Tr2DeviceResource
     return runs;
   }
 
-  /** The number of set bits in a 32-bit word. */
+  /**
+   * The number of set bits in a 32-bit word.
+   *
+   * @param {number} word The word to count.
+   * @returns {number} The number of set bits.
+   */
   static _PopCount(word)
   {
     word -= (word >>> 1) & 0x55555555;
@@ -1572,6 +1613,10 @@ export class Tr2LightManager extends Tr2DeviceResource
   /**
    * A typed array of at least `length` elements: `array` itself when it is
    * long enough, else a larger one of its type holding `array`'s contents.
+   *
+   * @param {ArrayBufferView} array The typed array.
+   * @param {number} length The minimum length.
+   * @returns {ArrayBufferView} `array`, or a new array of its type at least twice as long.
    */
   static _Grow(array, length)
   {
@@ -1585,6 +1630,11 @@ export class Tr2LightManager extends Tr2DeviceResource
    * MapForWriting, copy, UnmapForWriting - Carbon's upload for a
    * CPU_WRITABLE (WRITE_OFTEN) buffer, which UpdateBuffer refuses. A null
    * source zeroes the mapping.
+   *
+   * @param {*} buffer The AL buffer to map.
+   * @param {ArrayBufferView|null} source The bytes to copy, or null to zero the mapping.
+   * @param {object} renderContext The context the buffer is mapped on.
+   * @returns {boolean} False when the buffer could not be mapped.
    */
   static _WriteMapped(buffer, source, renderContext)
   {
@@ -1596,7 +1646,12 @@ export class Tr2LightManager extends Tr2DeviceResource
     return true;
   }
 
-  /** The packed flags of light `index`: the high 16 bits of row 1's w (contract). */
+  /**
+   * The packed flags of light `index`: the high 16 bits of row 1's w (contract).
+   *
+   * @param {number} index The packed light index.
+   * @returns {number} The light's 16-bit flags word.
+   */
   _LightFlags(index)
   {
     return this._packedBits[index * FLOATS_PER_LIGHT + 7] >>> 16;
@@ -1608,6 +1663,8 @@ export class Tr2LightManager extends Tr2DeviceResource
    * Adapted: AL seam: Trinity owns the packed description bytes; the AL realizes LightBuffer
    * from this view. Carbon has no such seam; Tr2DataTextureManager now writes its own
    * texture, so this has no precedent.
+   *
+   * @returns {Float32Array} A view of the packed floats for the packed lights.
    */
   GetLightBufferData()
   {
@@ -1618,6 +1675,8 @@ export class Tr2LightManager extends Tr2DeviceResource
    * The number of packed lights in GetLightBufferData.
    *
    * Adapted: AL seam companion to GetLightBufferData.
+   *
+   * @returns {number} The packed light count.
    */
   GetLightCount()
   {
@@ -1629,13 +1688,21 @@ export class Tr2LightManager extends Tr2DeviceResource
    *
    * Adapted: Non-Carbon extension: cheaper than the AL diffing a typed array; Carbon
    * re-uploads unconditionally.
+   *
+   * @returns {number} The revision counter.
    */
   GetDataRevision()
   {
     return this._revision;
   }
 
-  /** Frustum cull + pixel-size cutoff, returning the fade-band dimming factor (0 = rejected). Cull applies only when a frustum was set. */
+  /**
+   * Frustum cull + pixel-size cutoff, returning the fade-band dimming factor (0 = rejected). Cull applies only when a frustum was set.
+   *
+   * @param {vec3} position The light's world position.
+   * @param {number} radius The light's radius.
+   * @returns {number} The dimming factor from 0 to 1; 1 without a frustum.
+   */
   _CullAndDim(position, radius)
   {
     if (!this._frustum) return 1;
@@ -1717,7 +1784,11 @@ export class Tr2LightManager extends Tr2DeviceResource
 
   static _lightProfileArray = null;
 
-  /** Packs _records into the 48-byte-per-light buffer per the contract layout. */
+  /**
+   * Packs _records into the 48-byte-per-light buffer per the contract layout.
+   *
+   * Writes at most `LIGHT_BUFFER_SIZE` records, three texels each: position and radius; colour, inner radius and flags; direction, angles and the shadow word. Sets the packed count.
+   */
   _Pack()
   {
     const count = Math.min(this._records.length, LIGHT_BUFFER_SIZE);

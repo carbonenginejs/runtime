@@ -346,7 +346,11 @@ export class Tr2TextureAnimation extends IInitialize
     this._clear();
   }
 
-  /** Cancels the load and destroys the grid textures. */
+  /**
+   * Cancels the load and destroys the grid textures.
+   *
+   * Marks any pending load cancelled, destroys each grid's frame texture and empties the grid list.
+   */
   _clear()
   {
     if (this._asyncState) this._asyncState.cancel = true;
@@ -365,7 +369,12 @@ export class Tr2TextureAnimation extends IInitialize
     return PixelFormatFromCanonical[grid.format] ?? PixelFormat.PIXEL_FORMAT_UNKNOWN;
   }
 
-  /** Schedules one decode task and reports failures without unhandled rejections. */
+  /**
+   * Schedules one decode task and reports failures without unhandled rejections.
+   *
+   * @param {Function} operation The decode task, called with a new request from `MakeRequest`.
+   * @returns {Promise<boolean>} Resolves to true when the task finished uncancelled, false on cancel or failure.
+   */
   _queue(operation)
   {
     const request = this.MakeRequest();

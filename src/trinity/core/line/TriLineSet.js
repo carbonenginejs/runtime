@@ -68,6 +68,8 @@ export class TriLineSet extends IRoot
   /**
    * Carbon AddDefaultColor (cpp:30-47): one line in the default colour; ignored past the vertex cap.
    *
+   * @param {vec3} from The start point.
+   * @param {vec3} to The end point.
    * @implemented
    * @carbon
    */
@@ -79,6 +81,10 @@ export class TriLineSet extends IRoot
   /**
    * Carbon Add (cpp:49-66): one line with a colour at each end; ignored past the vertex cap.
    *
+   * @param {vec3} from The start point.
+   * @param {number} colorFrom The start colour, a 32-bit RGBA word.
+   * @param {vec3} to The end point.
+   * @param {number} colorTo The end colour, a 32-bit RGBA word.
    * @implemented
    */
   Add(from, colorFrom, to, colorTo)
@@ -97,6 +103,11 @@ export class TriLineSet extends IRoot
   /**
    * Carbon AddTransformed (cpp:68-75): one line with both ends taken through a transform first.
    *
+   * @param {mat4} transform The transform applied to both ends.
+   * @param {vec3} from The start point.
+   * @param {number} colorFrom The start colour, a 32-bit RGBA word.
+   * @param {vec3} to The end point.
+   * @param {number} colorTo The end colour, a 32-bit RGBA word.
    * @implemented
    * @carbon
    */
@@ -109,6 +120,10 @@ export class TriLineSet extends IRoot
   /**
    * Carbon AddSphere (cpp:77-143): rings of latitude and longitude, at least four segments, even.
    *
+   * @param {vec3} center The sphere's centre.
+   * @param {number} radius The sphere's radius.
+   * @param {number} segments The segment count; raised to at least 4 and to an even number.
+   * @param {number} [color=0xffffffff] The line colour, a 32-bit RGBA word.
    * @implemented
    */
   AddSphere(center, radius, segments, color = 0xffffffff)
@@ -152,6 +167,11 @@ export class TriLineSet extends IRoot
    * Carbon AddCylinder (cpp:145-223): a frame along end -> start, scaled by radius and length, then for each segment
    * a side line, lines to the two end points, and the two rim edges.
    *
+   * @param {vec3} start One end of the cylinder.
+   * @param {vec3} end The other end; the frame is placed here.
+   * @param {number} radius The cylinder's radius.
+   * @param {number} segments The segment count; raised to at least 4 and to an even number.
+   * @param {number} [color=0xffffffff] The line colour, a 32-bit RGBA word.
    * @implemented
    * @carbon
    */
@@ -184,6 +204,11 @@ export class TriLineSet extends IRoot
    * Carbon AddCone (cpp:225-303): the cylinder's frame with every top point at the apex (start). Carbon quirk, kept:
    * it still adds the apex-to-start and apex-to-apex lines, which have zero length.
    *
+   * @param {vec3} start The apex.
+   * @param {vec3} end The centre of the base.
+   * @param {number} radius The base radius.
+   * @param {number} segments The segment count; raised to at least 4 and to an even number.
+   * @param {number} [color=0xffffffff] The line colour, a 32-bit RGBA word.
    * @implemented
    * @carbon
    */
@@ -215,6 +240,9 @@ export class TriLineSet extends IRoot
   /**
    * Carbon AddBox (cpp:305-328): the twelve edges of an axis-aligned box.
    *
+   * @param {vec3} min The box's minimum corner.
+   * @param {vec3} max The box's maximum corner.
+   * @param {number} [color=0xffffffff] The line colour, a 32-bit RGBA word.
    * @implemented
    */
   AddBox(min, max, color = 0xffffffff)
@@ -228,6 +256,10 @@ export class TriLineSet extends IRoot
   /**
    * Carbon's AddOrientedBox( transform, min, max, color ) (cpp:330-353): AddBox's edges through a transform.
    *
+   * @param {mat4} transform The transform applied to every edge.
+   * @param {vec3} min The box's minimum corner.
+   * @param {vec3} max The box's maximum corner.
+   * @param {number} color The line colour, a 32-bit RGBA word.
    * @implemented
    * @carbon
    */
@@ -242,6 +274,8 @@ export class TriLineSet extends IRoot
   /**
    * Carbon's AddOrientedBox( boxMatrix, color ) (cpp:355-389): the unit box's corners through boxMatrix.
    *
+   * @param {mat4} boxMatrix The transform applied to the box from -1 to 1 on each axis.
+   * @param {number} color The line colour, a 32-bit RGBA word.
    * @implemented
    * @carbon
    */
@@ -273,6 +307,7 @@ export class TriLineSet extends IRoot
   /**
    * Carbon SetCurrentColor (cpp:396-404): recolours every vertex.
    *
+   * @param {number} color The colour, a 32-bit RGBA word.
    * @implemented
    */
   SetCurrentColor(color)
@@ -284,6 +319,7 @@ export class TriLineSet extends IRoot
   /**
    * Carbon SetDefaultColor (TriLineSet.h:42-45).
    *
+   * @param {number} color The default colour, a 32-bit RGBA word.
    * @implemented
    */
   SetDefaultColor(color)
@@ -311,6 +347,7 @@ export class TriLineSet extends IRoot
   /**
    * Carbon SubmitGeometry (cpp:420-430): the vertices as a line list, drawn from memory.
    *
+   * @param {object} renderContext The context to draw through.
    * @implemented
    * @carbon
    */
@@ -324,6 +361,7 @@ export class TriLineSet extends IRoot
   /**
    * Carbon AddLines (cpp:432-438): each pair in the default colour.
    *
+   * @param {Iterable<Array<vec3>>} lines The `[from, to]` pairs.
    * @implemented
    */
   AddLines(lines)
@@ -342,7 +380,11 @@ export class TriLineSet extends IRoot
     this.Render(Tr2RenderContext_GetMainThreadRenderContext());
   }
 
-  /** The vertices as packed VertexPosColor bytes: float3 position, then the colour word. */
+  /**
+   * The vertices as packed VertexPosColor bytes: float3 position, then the colour word.
+   *
+   * @returns {Uint8Array} A byte view over the reused staging buffer.
+   */
   _Pack()
   {
     const bytes = this.vertices.length * VERTEX_POS_COLOR_SIZE;
@@ -360,7 +402,20 @@ export class TriLineSet extends IRoot
     return new Uint8Array(this._staging, 0, bytes); // alloc: the draw's byte view
   }
 
-  /** AddBox's twelve edges, each end through transform when one is given (AddTransformed), else as is (Add). */
+  /**
+   * AddBox's twelve edges, each end through transform when one is given (AddTransformed), else as is (Add).
+   *
+   * @param {vec3} min The minimum corner.
+   * @param {vec3} max The maximum corner.
+   * @param {vec3} minA Corner (max x, min y, min z).
+   * @param {vec3} minB Corner (min x, max y, min z).
+   * @param {vec3} minC Corner (max x, max y, min z).
+   * @param {vec3} maxA Corner (max x, min y, max z).
+   * @param {vec3} maxB Corner (min x, max y, max z).
+   * @param {vec3} maxC Corner (min x, min y, max z).
+   * @param {number} color The line colour, a 32-bit RGBA word.
+   * @param {mat4|null} transform The transform for every end, or null.
+   */
   _AddBoxEdges(min, max, minA, minB, minC, maxA, maxB, maxC, color, transform)
   {
     const add = transform === null
@@ -382,7 +437,18 @@ export class TriLineSet extends IRoot
     add(minA, maxA);
   }
 
-  /** The six box corners AddBox and AddOrientedBox name minA..maxC (cpp:307-312). */
+  /**
+   * The six box corners AddBox and AddOrientedBox name minA..maxC (cpp:307-312).
+   *
+   * @param {vec3} min The minimum corner.
+   * @param {vec3} max The maximum corner.
+   * @param {vec3} minA Receives (max x, min y, min z).
+   * @param {vec3} minB Receives (min x, max y, min z).
+   * @param {vec3} minC Receives (max x, max y, min z).
+   * @param {vec3} maxA Receives (max x, min y, max z).
+   * @param {vec3} maxB Receives (min x, max y, max z).
+   * @param {vec3} maxC Receives (min x, min y, max z).
+   */
   static _BoxCorners(min, max, minA, minB, minC, maxA, maxB, maxC)
   {
     vec3.set(minA, max[0], min[1], min[2]);
@@ -397,6 +463,12 @@ export class TriLineSet extends IRoot
    * The cylinder and cone frame (cpp:147-185): z along end -> start, x = normalize(cross(up, z)) with up +Y unless z
    * is nearly vertical, y = cross(z, x), translated to end, then Carbon's ScalingMatrix( radius, radius, length ) * m,
    * which applies the scale first: gl-matrix multiply( out, m, scale ).
+   *
+   * @param {mat4} out Receives the frame.
+   * @param {vec3} start The end the frame's z axis points to.
+   * @param {vec3} end The frame's origin.
+   * @param {number} radius The x and y scale.
+   * @returns {mat4} `out`.
    */
   static _RoundFrame(out, start, end, radius)
   {
@@ -414,7 +486,12 @@ export class TriLineSet extends IRoot
     return mat4.multiply(out, out, scale);
   }
 
-  /** Carbon's SwizzleColor (cpp:19-22): RGBA to BGRA, swapping the red and blue bytes. */
+  /**
+   * Carbon's SwizzleColor (cpp:19-22): RGBA to BGRA, swapping the red and blue bytes.
+   *
+   * @param {number} color The 32-bit colour word.
+   * @returns {number} The word with its red and blue bytes swapped.
+   */
   static _SwizzleColor(color)
   {
     const value = color >>> 0;

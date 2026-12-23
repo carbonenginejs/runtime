@@ -243,6 +243,11 @@ export class Tr2GrannyAnimationLayer
    * When a request stops, in its own elapsed seconds, and whether that stop is
    * Carbon-explicit (pinned) rather than derived from the loop count
    * (animation.cpp:602-616; Tr2GrannyAnimationLayer.cpp:257-260).
+   *
+   * @param {object} request The queued animation request.
+   * @param {number} duration The animation's duration in seconds.
+   * @param {number} speed The playback speed.
+   * @returns {{explicit: boolean, value: number}} The stop time in the request's elapsed seconds, and whether it was pinned.
    */
   static _getStopElapsed(request, duration, speed)
   {
@@ -304,6 +309,7 @@ export class Tr2GrannyAnimationLayer
    * @adapted the single active request carries the pinned stop as `stopAt`
    *   in its own elapsed seconds, with the pending queue dropped.
    * @adapted unported divergence: with delay > 0 Carbon re-pins every player, finished and chained ones included (cpp:467-469), so RemoveFinishedAnimations removes none and the sequencer samples the first active one, a finished player at its clamped end before the head; ours drops them all.
+   * @param {number} [delay=0] Seconds from now until the animations stop.
    * @carbon
    */
   StopAnimations(delay = 0)
@@ -338,6 +344,7 @@ export class Tr2GrannyAnimationLayer
   /**
    * Carbon GetLayerWeight (Tr2GrannyAnimationLayer.cpp:1071-1074).
    *
+   * @returns {number} The layer weight.
    * @implemented
    * @carbon
    */
@@ -349,6 +356,7 @@ export class Tr2GrannyAnimationLayer
   /**
    * Carbon SetLayerWeight (Tr2GrannyAnimationLayer.cpp:1076-1079).
    *
+   * @param {number} layerWeight The layer weight.
    * @implemented
    * @carbon
    */
@@ -360,6 +368,7 @@ export class Tr2GrannyAnimationLayer
   /**
    * Carbon SetControlParam (Tr2GrannyAnimationLayer.cpp:1081-1085).
    *
+   * @param {number} controlParam The control parameter target; setting it enables control-parameter driving.
    * @implemented
    * @carbon
    */
@@ -372,6 +381,7 @@ export class Tr2GrannyAnimationLayer
   /**
    * Carbon SetControlParamSkewRate (Tr2GrannyAnimationLayer.cpp:1087-1090).
    *
+   * @param {number} skewRate The control parameter's maximum rate of change.
    * @implemented
    * @carbon
    */
@@ -442,6 +452,8 @@ export class Tr2GrannyAnimationLayer
   /**
    * Not ported: queueing lives in Tr2GrannyAnimation._playLayer.
    *
+   * @param {...*} _args Carbon's arguments; unused, the method throws.
+   * @throws {Error} Always.
    * @notImplemented
    * @carbon
    */
@@ -453,6 +465,8 @@ export class Tr2GrannyAnimationLayer
   /**
    * Not ported: queueing lives in Tr2GrannyAnimation._playLayer.
    *
+   * @param {...*} _args Carbon's arguments; unused, the method throws.
+   * @throws {Error} Always.
    * @notImplemented
    * @carbon
    */
@@ -464,6 +478,8 @@ export class Tr2GrannyAnimationLayer
   /**
    * Not ported: the layer holds no absolute animation clock in this port.
    *
+   * @param {...*} _args Carbon's arguments; unused, the method throws.
+   * @throws {Error} Always.
    * @notImplemented
    * @carbon
    */
@@ -508,6 +524,8 @@ export class Tr2GrannyAnimationLayer
   /**
    * Not ported: requests are consumed by Tr2GrannyAnimation._advanceLayer.
    *
+   * @param {...*} _args Carbon's arguments; unused, the method throws.
+   * @throws {Error} Always.
    * @notImplemented
    * @carbon
    */
@@ -795,6 +813,8 @@ export class Tr2GrannyAnimationLayer
   /**
    * Not ported: pause is owner-wide (Tr2GrannyAnimation.TogglePauseAnimations).
    *
+   * @param {...*} _args Carbon's arguments; unused, the method throws.
+   * @throws {Error} Always.
    * @notImplemented
    * @carbon
    */

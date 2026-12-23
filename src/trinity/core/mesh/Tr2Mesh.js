@@ -72,6 +72,8 @@ export class Tr2Mesh extends Tr2MeshBase
   /**
    * Reads the mesh load fence through its native property target.
    * Source: trinity/trinity/Tr2Mesh_Blue.cpp:71-74; Tr2Mesh.cpp:222-225
+   *
+   * @returns {boolean} What `IsLoading` returns.
    */
   get isLoading()
   {
@@ -85,10 +87,13 @@ export class Tr2Mesh extends Tr2MeshBase
 
 
   /**
+   * Whether the mesh's geometry load fence has not been reached yet.
+   *
    * @adapted Carbon's fence covers all earlier manager jobs through preparation.
    *   JavaScript has no queue-wide fence; this owner observes completion of its
    *   selected request, including failure, and retains completion across purges.
    *   Low-detail fallback precedes the native fence; the primary request follows.
+   * @returns {boolean} True until the selected load request completes.
    * @carbon
    */
   IsLoading()
@@ -99,6 +104,7 @@ export class Tr2Mesh extends Tr2MeshBase
   /**
    * Carbon Initialize (cpp:28-36): load the geometry unless the load is deferred.
    *
+   * @returns {boolean} Always true.
    * @implemented
    * @carbon
    */
@@ -189,6 +195,8 @@ export class Tr2Mesh extends Tr2MeshBase
    * changed - the path refetches, clearing the defer flag starts the load a
    * deferred mesh skipped, and the mesh index rebuilds the morph targets.
    *
+   * @param {*} propertyName The changed member.
+   * @returns {boolean} Always true.
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
@@ -214,6 +222,7 @@ export class Tr2Mesh extends Tr2MeshBase
    * Carbon SetMeshResPath (cpp:99-105): assign, then fire the notification by
    * hand - "this will automatically be triggered when set through python".
    *
+   * @param {string} path The geometry resource path; null or undefined stores "".
    * @implemented
    * @carbon
    */
@@ -229,6 +238,7 @@ export class Tr2Mesh extends Tr2MeshBase
    * when the resource is already prepared.
    *
    * @adapted Expiring manager links replace native per-resource target lists.
+   * @param {TriGeometryRes|null} resource The geometry resource, or null.
    * @carbon
    */
   SetGeometryRes(resource)
@@ -248,6 +258,7 @@ export class Tr2Mesh extends Tr2MeshBase
    *
    * @adapted Bounds are computed on demand by Tr2MeshBase.GetBounds rather than cached, so
    *   Carbon's CacheBounds call has nothing to refresh.
+   * @param {object} resource The resource that finished loading.
    * @carbon
    */
   RebuildCachedData(resource)
@@ -269,6 +280,7 @@ export class Tr2Mesh extends Tr2MeshBase
    * authored mesh loads, as SetGeometryRes does.
    *
    * @adapted As SetGeometryRes, notification links belong to the manager.
+   * @param {TriGeometryRes|null} resource The low-detail stand-in, or null.
    * @carbon
    */
   SetLowResGeometryRes(resource)
@@ -284,6 +296,7 @@ export class Tr2Mesh extends Tr2MeshBase
   /**
    * Carbon ReleaseCachedData (cpp:198-200): nothing cached to drop.
    *
+   * @param {object} _resource The resource that released its data; ignored.
    * @implemented
    * @carbon
    */
@@ -331,6 +344,7 @@ export class Tr2Mesh extends Tr2MeshBase
    * Binding a resource by hand clears
    * the authored path first, so the next notification does not refetch it.
    *
+   * @param {TriGeometryRes|null} resource The geometry resource to bind.
    * @implemented
    */
   PySetGeometryRes(resource)
@@ -345,6 +359,7 @@ export class Tr2Mesh extends Tr2MeshBase
    *
    * @adapted Both slots renew their manager links independently. An expired
    *   path-owned geometry is reacquired on use unless loading is deferred.
+   * @returns {TriGeometryRes|null} The geometry when good, else the low-detail stand-in, else the geometry; null once destroyed.
    * @carbon
    */
   GetGeometryResource()
@@ -362,6 +377,7 @@ export class Tr2Mesh extends Tr2MeshBase
   /**
    * Returns the authored geometry resource path.
    *
+   * @returns {string} The geometry resource path.
    * @implemented
    * @carbon
    */
@@ -374,6 +390,7 @@ export class Tr2Mesh extends Tr2MeshBase
    * Reads the selected geometry resource path, including the low-detail stand-in.
    * Source: trinity/trinity/Tr2MeshBase.cpp:425-434
    *
+   * @returns {string} The selected resource's path, or "" without one.
    * @implemented
    */
   GetGeometryResPath()
@@ -386,6 +403,7 @@ export class Tr2Mesh extends Tr2MeshBase
   /**
    * The fixed number of mesh-area lists a mesh carries (14).
    *
+   * @returns {number} Always 14.
    * @implemented
    */
   GetAreasCount()
@@ -396,6 +414,8 @@ export class Tr2Mesh extends Tr2MeshBase
   /**
    * Rebuilds indexed morph state from LOD-0 target names while preserving matching serialized weights.
    *
+   * @returns {number} The number of morph targets, or 0 without geometry.
+   * @throws {TypeError} When a serialized weight is not finite.
    * @adapted
    * @carbon
    */
@@ -473,6 +493,10 @@ export class Tr2Mesh extends Tr2MeshBase
   /**
    * Sets one exact named morph target weight without clamping.
    *
+   * @param {string} name The morph target name.
+   * @param {number} value The weight; must be finite.
+   * @returns {boolean} False when no target has the name.
+   * @throws {TypeError} When the weight is not finite.
    * @implemented
    * @carbon
    */
@@ -501,6 +525,8 @@ export class Tr2Mesh extends Tr2MeshBase
   /**
    * Returns one exact named morph target weight, or the native zero fallback.
    *
+   * @param {string} name The morph target name.
+   * @returns {number} The weight, or 0 when no target has the name.
    * @implemented
    * @carbon
    */
@@ -588,6 +614,7 @@ export class Tr2Mesh extends Tr2MeshBase
   /**
    * Returns detached indexed morph state in exact target-name order.
    *
+   * @returns {Map<string, {index: number, weight: number}>} A copy of the morph state by target name.
    * @adapted
    * @carbon
    */

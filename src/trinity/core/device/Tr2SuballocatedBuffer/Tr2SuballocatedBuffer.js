@@ -148,6 +148,7 @@ export class Tr2SuballocatedBuffer extends Tr2DeviceResource
    *
    * @adapted select the allocation's physical-block allocator and clear its
    *   direct buffer reference, which Carbon obtains through m_parent instead.
+   * @param {Tr2SuballocatedBufferAllocation} allocation The allocation to free; one already detached is ignored.
    * @carbon
    */
   Free(allocation)
@@ -169,6 +170,10 @@ export class Tr2SuballocatedBuffer extends Tr2DeviceResource
   /**
    * Creates the next byte pool through Carbon's buffer-description path.
    * Custom: independent blocks replace the donor's single-buffer Expand copy.
+   *
+   * @param {object} renderContext The context the block is created against.
+   * @param {number} [blockSize] The block size in bytes; the buffer's block size by default.
+   * @returns {boolean} False when the context created no buffer.
    */
   _AddBlock(renderContext, blockSize = this._blockSize)
   {
@@ -185,6 +190,7 @@ export class Tr2SuballocatedBuffer extends Tr2DeviceResource
   /**
    * The most recent block; adapted from Carbon's single shared buffer.
    *
+   * @returns {*} The last block's buffer, or null.
    * @adapted
    * @carbon
    */
@@ -193,7 +199,11 @@ export class Tr2SuballocatedBuffer extends Tr2DeviceResource
     return this._blocks[this._blocks.length - 1] ?? null;
   }
 
-  /** Custom: all physical blocks of the JavaScript growth adaptation. */
+  /**
+   * Custom: all physical blocks of the JavaScript growth adaptation.
+   *
+   * @returns {Array} The live block list.
+   */
   GetBlocks()
   {
     return this._blocks;
@@ -204,6 +214,7 @@ export class Tr2SuballocatedBuffer extends Tr2DeviceResource
    * Source: trinity/trinity/Tr2SuballocatedBuffer.cpp:86-102.
    *
    * @adapted Destroy replaces C++ AL destruction across the physical blocks.
+   * @param {number} [storage] The `TriStorageFlags` being released; `TRISTORAGE_ALL` by default. Only `TRISTORAGE_MANAGEDMEMORY` releases anything.
    * @carbon
    */
   ReleaseResources(storage = TriStorageFlags.TRISTORAGE_ALL)

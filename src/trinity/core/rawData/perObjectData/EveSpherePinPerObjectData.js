@@ -34,7 +34,11 @@ export class EveSpherePinPerObjectData extends Tr2PerObjectData
   /** The payload, bound to both per-object registers. */
   data = null;
 
-  /** @returns {object[]} The payloads this object uploads. */
+  /**
+   * The constant payloads this object uploads.
+   *
+   * @returns {object[]} The payload records.
+   */
   GetPayloads()
   {
     return [ this.data ];

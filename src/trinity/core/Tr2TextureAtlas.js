@@ -488,28 +488,44 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
     TriDevice.RegisterResource(this);
   }
 
-  /** How many textures are in the atlas texture? Counts live textures only. */
+  /**
+   * How many textures are in the atlas texture? Counts live textures only.
+   *
+   * @returns {number} What `GetTexturesInAtlasCount` returns.
+   */
   @type.int32
   get texturesInAtlasCount()
   {
     return this.GetTexturesInAtlasCount();
   }
 
-  /** How many textures are registered with the atlas but didn't fit? Counts live textures only. */
+  /**
+   * How many textures are registered with the atlas but didn't fit? Counts live textures only.
+   *
+   * @returns {number} What `GetTexturesOutsideAtlasCount` returns.
+   */
   @type.int32
   get texturesOutsideAtlasCount()
   {
     return this.GetTexturesOutsideAtlasCount();
   }
 
-  /** multiSampleType: always 1 (`Tr2TextureAtlas.cpp:1582-1585`). */
+  /**
+   * multiSampleType: always 1 (`Tr2TextureAtlas.cpp:1582-1585`).
+   *
+   * @returns {number} What `GetMsaaSamples` returns.
+   */
   @type.uint32
   get multiSampleType()
   {
     return this.GetMsaaSamples();
   }
 
-  /** multiSampleQuality: always 0 (`Tr2TextureAtlas.cpp:1587-1590`). */
+  /**
+   * multiSampleQuality: always 0 (`Tr2TextureAtlas.cpp:1587-1590`).
+   *
+   * @returns {number} What `GetMsaaQuality` returns.
+   */
   @type.uint32
   get multiSampleQuality()
   {

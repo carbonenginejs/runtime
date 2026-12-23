@@ -77,6 +77,7 @@ export class Tr2ManipulationTool extends IRoot
   /**
    * Carbon method SetMoveCallback (MAP_METHOD_AND_WRAP).
    *
+   * @param {Function|object} callback The move veto callback, wrapped as a `BlueScriptCallback`.
    * @adapted
    */
   SetMoveCallback(callback)
@@ -87,6 +88,10 @@ export class Tr2ManipulationTool extends IRoot
   /**
    * Carbon method SelectAxis (MAP_METHOD_AND_WRAP).
    *
+   * Colours the named primitives yellow and records the axis.
+   *
+   * @param {string} axisName The axis primitive name.
+   * @returns {boolean} False when no primitive has the name.
    * @adapted
    */
   SelectAxis(axisName)
@@ -117,6 +122,7 @@ export class Tr2ManipulationTool extends IRoot
   /**
    * Carbon method Init (MAP_METHOD_AND_WRAP).
    *
+   * @param {mat4} initialTransform The transform copied into `localTransform`.
    * @implemented
    */
   Init(initialTransform)
@@ -214,6 +220,9 @@ export class Tr2ManipulationTool extends IRoot
   /**
    * Invokes Carbon's move veto callback with current and proposed transforms.
    *
+   * @param {mat4} currentTransform The current transform.
+   * @param {mat4} nextTransform The proposed transform.
+   * @returns {boolean} False only when the callback returns false; true without a callback.
    * @adapted
    * @carbon
    */
@@ -229,6 +238,9 @@ export class Tr2ManipulationTool extends IRoot
   /**
    * Native axis-compatible plane with the largest ray/normal dot product.
    *
+   * @param {vec3} ray The view ray direction.
+   * @param {mat4} view The view transform; its z axis is the normal when no axis is selected.
+   * @returns {vec3} The plane normal.
    * @implemented
    * @carbon
    */
@@ -244,6 +256,16 @@ export class Tr2ManipulationTool extends IRoot
   /**
    * Native projected drag between two intersections on the same plane.
    *
+   * @param {number} x1 The drag start's screen x.
+   * @param {number} y1 The drag start's screen y.
+   * @param {number} x2 The drag end's screen x.
+   * @param {number} y2 The drag end's screen y.
+   * @param {vec3} point A point on the plane.
+   * @param {vec3} normal The plane normal.
+   * @param {object} viewport The viewport: x, y, width and height.
+   * @param {mat4} view The view transform.
+   * @param {mat4} projection The projection transform.
+   * @returns {vec3} The movement between the two plane intersections.
    * @adapted
    * @carbon
    */
@@ -259,6 +281,11 @@ export class Tr2ManipulationTool extends IRoot
   /**
    * Native parallel-ray behavior returns the start point.
    *
+   * @param {vec3} start The ray start.
+   * @param {vec3} direction The ray direction.
+   * @param {vec3} point A point on the plane.
+   * @param {vec3} normal The plane normal.
+   * @returns {vec3} A new vector holding the intersection, or a copy of `start` for a parallel ray.
    * @adapted
    * @carbon
    */
@@ -273,6 +300,12 @@ export class Tr2ManipulationTool extends IRoot
   /**
    * Native quadratic intersection, including tangent and behind-camera roots.
    *
+   * @param {vec3} center The sphere centre.
+   * @param {number} radius The sphere radius.
+   * @param {vec3} start The ray start.
+   * @param {vec3} ray The ray direction.
+   * @param {Array<number>} out Receives the ray parameters of the roots.
+   * @returns {number} The number of roots: 0, 1 or 2.
    * @adapted
    * @carbon
    */
@@ -298,6 +331,13 @@ export class Tr2ManipulationTool extends IRoot
   /**
    * Tool pixels divide by width/height; scene picking uses width/height minus one.
    *
+   * @param {number} x Screen x.
+   * @param {number} y Screen y.
+   * @param {object} viewport The viewport: x, y, width and height.
+   * @param {mat4} view The view transform.
+   * @param {mat4} projection The projection transform.
+   * @returns {{start: vec3, ray: vec3}} The world-space ray start and direction; the direction is not normalized.
+   * @throws {RangeError} When either matrix cannot be inverted.
    * @adapted
    * @carbon
    */
@@ -338,6 +378,11 @@ export class Tr2ManipulationTool extends IRoot
   /**
    * Native projection with viewport offsets, returning its Vector2 output.
    *
+   * @param {vec3} point The world-space point.
+   * @param {object} viewport The viewport: x, y, width and height.
+   * @param {mat4} view The view transform.
+   * @param {mat4} projection The projection transform.
+   * @returns {Array<number>} The screen `[x, y]`.
    * @adapted
    * @carbon
    */
@@ -361,6 +406,10 @@ export class Tr2ManipulationTool extends IRoot
   /**
    * Native triangular prism used to make a line pickable.
    *
+   * @param {vec3} start The line start.
+   * @param {vec3} end The line end.
+   * @param {number} radius The prism's radius around the line.
+   * @returns {Array<vec3>} The triangle corners, three per triangle.
    * @adapted
    * @carbon
    */
@@ -405,6 +454,10 @@ export class Tr2ManipulationTool extends IRoot
   /**
    * Native Y-aligned capped cone triangles, retaining winding.
    *
+   * @param {number} height The apex height on y.
+   * @param {number} width The base radius.
+   * @param {number} subdivisions The number of segments around the base.
+   * @returns {Array<Array<number>>} The triangle corners, three per triangle.
    * @adapted
    * @carbon
    */
@@ -423,6 +476,9 @@ export class Tr2ManipulationTool extends IRoot
   /**
    * Native box vertex order and winding.
    *
+   * @param {vec3} min The box's minimum corner.
+   * @param {vec3} max The box's maximum corner.
+   * @returns {Array<Array<number>>} The triangle corners, three per triangle.
    * @adapted
    * @carbon
    */
@@ -436,6 +492,9 @@ export class Tr2ManipulationTool extends IRoot
   /**
    * Native circle fan anchored on its circumference, including degenerate ends.
    *
+   * @param {number} radius The circle radius.
+   * @param {number} subdivisions The number of segments.
+   * @returns {Array<Array<number>>} The triangle corners, three per triangle.
    * @adapted
    * @carbon
    */
@@ -449,6 +508,9 @@ export class Tr2ManipulationTool extends IRoot
   /**
    * Native XY-plane circle as endpoint pairs.
    *
+   * @param {number} radius The circle radius.
+   * @param {number} subdivisions The number of segments.
+   * @returns {Array<Array<number>>} The segment end points, two per segment.
    * @adapted
    * @carbon
    */

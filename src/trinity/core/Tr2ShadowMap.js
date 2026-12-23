@@ -235,6 +235,10 @@ export class Tr2ShadowMap extends INotify
    *
    * @adapted The fixed PerSplitData arrays make split counts above Carbon's 16-slot capacity
    *   fail immediately instead of corrupting adjacent native memory.
+   * @param {number} elementSize The pixel size of one atlas cell.
+   * @param {number} elementCount The number of cascade splits.
+   * @param {boolean} useDenoiser Whether to keep the denoiser; false drops it.
+   * @throws {RangeError} When `elementCount` exceeds the split capacity.
    * @carbon
    */
   Setup(elementSize, elementCount, useDenoiser)
@@ -263,6 +267,8 @@ export class Tr2ShadowMap extends INotify
    * shadow effect's debug option; a split-mode change applies the static splits
    * or resets the dynamic clip range; every notification refreshes the split count.
    *
+   * @param {*} [value=null] The changed member, matched by name with `IsMatch`.
+   * @returns {boolean} Always true.
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
@@ -292,6 +298,7 @@ export class Tr2ShadowMap extends INotify
   /**
    * Changes whether an existing denoiser should be used for future results.
    *
+   * @param {boolean} value Whether to use the denoiser.
    * @implemented
    * @carbon
    */
@@ -305,6 +312,8 @@ export class Tr2ShadowMap extends INotify
    *
    * Adapted: The nominal engine executor needs Carbon's private denoiser-use decision
    * without reading implementation fields.
+   *
+   * @returns {boolean} Whether the denoiser is used.
    */
   GetUseDenoiser()
   {
@@ -314,6 +323,8 @@ export class Tr2ShadowMap extends INotify
   /**
    * Recomputes geometric dynamic split endpoints when the clip range changes.
    *
+   * @param {number} nearClip The camera's near clip distance.
+   * @param {number} farClip The camera's far clip distance.
    * @implemented
    * @carbon
    */
@@ -338,6 +349,12 @@ export class Tr2ShadowMap extends INotify
    *
    * @adapted The caller supplies owned JS output containers; matrix bytes stay in logical
    *   gl-matrix form and are never pre-transposed.
+   * @param {mat4} projection The projection whose clip cube is transformed.
+   * @param {mat4} invViewTransform The inverse view transform.
+   * @param {mat4} lightView The light view transform.
+   * @param {Array<vec3>} corners Receives the eight light-space corners.
+   * @param {{min: vec3, max: vec3}} out Receives the light-space bounds.
+   * @returns {{min: vec3, max: vec3}} `out`.
    * @carbon
    */
   static CalculateAABB(
@@ -389,6 +406,16 @@ export class Tr2ShadowMap extends INotify
    * @adapted Carbon stores Transpose(lightViewProjection) and returns SplitSetup by value;
    *   Trinity stores the logical matrix for RawData's terminal transpose and reuses one
    *   allocation-free result per split.
+   * @param {number} splitIndex The split to build, from 0 to the split count minus one.
+   * @param {mat4} invViewTransform The camera's inverse view transform.
+   * @param {vec3} lightDirection The light direction; the light view looks along its negation.
+   * @param {number} zNear The camera's near distance; split 0 starts there.
+   * @param {number} leftDivNear The view frustum's left edge divided by the near distance.
+   * @param {number} rightDivNear The view frustum's right edge divided by the near distance.
+   * @param {number} topDivNear The view frustum's top edge divided by the near distance.
+   * @param {number} bottomDivNear The view frustum's bottom edge divided by the near distance.
+   * @returns {object} The split's reused setup: shadow frustum, light view projection, inverse view projection, bounds and corners.
+   * @throws {RangeError} When `splitIndex` is not a valid split.
    * @carbon
    */
   SetupShadowSplit(splitIndex, invViewTransform, lightDirection, zNear, leftDivNear, rightDivNear, topDivNear, bottomDivNear)
@@ -649,6 +676,7 @@ export class Tr2ShadowMap extends INotify
   /**
    * Returns the number of active cascade splits.
    *
+   * @returns {number} The split count.
    * @implemented
    * @carbon
    */
@@ -660,6 +688,7 @@ export class Tr2ShadowMap extends INotify
   /**
    * Returns the square pixel size of one atlas cell.
    *
+   * @returns {number} The cell size in pixels.
    * @implemented
    * @carbon
    */
@@ -673,6 +702,8 @@ export class Tr2ShadowMap extends INotify
    *
    * Adapted: The nominal engine executor needs Carbon's private fixed atlas width without
    * reading implementation fields.
+   *
+   * @returns {number} The number of atlas columns.
    */
   GetShadowMapWidth()
   {
@@ -684,6 +715,8 @@ export class Tr2ShadowMap extends INotify
    *
    * Adapted: The nominal engine executor needs Carbon's private fixed atlas height without
    * reading implementation fields.
+   *
+   * @returns {number} The number of atlas rows.
    */
   GetShadowMapHeight()
   {
@@ -695,6 +728,8 @@ export class Tr2ShadowMap extends INotify
    *
    * Adapted: The scene needs a nominal direct accessor to Carbon's public PerSplitData
    * without structural probing.
+   *
+   * @returns {object} The owned `PerSplitData` record.
    */
   GetPerSplitData()
   {
@@ -704,6 +739,7 @@ export class Tr2ShadowMap extends INotify
   /**
    * Returns the logical effect used to resolve the screen-space shadow mask.
    *
+   * @returns {Tr2Effect} The cascade effect.
    * @implemented
    * @carbon
    */
@@ -715,6 +751,7 @@ export class Tr2ShadowMap extends INotify
   /**
    * Reports whether cascade-debug colouring is enabled.
    *
+   * @returns {boolean} The `debugColorSplit` flag.
    * @implemented
    * @carbon
    */
@@ -726,6 +763,8 @@ export class Tr2ShadowMap extends INotify
   /**
    * Returns Carbon's packed debug colour for a cascade colour index.
    *
+   * @param {number} switchCase The colour index, 0 to 8.
+   * @returns {number|undefined} The packed ARGB colour, or undefined for any other index.
    * @implemented
    * @carbon
    */
@@ -759,13 +798,23 @@ export class Tr2ShadowMap extends INotify
     }
   }
 
-  /** Writes one authored/dynamic split endpoint, Carbon's m_splitValues[index]. */
+  /**
+   * Writes one authored/dynamic split endpoint, Carbon's m_splitValues[index].
+   *
+   * @param {number} index The split index.
+   * @param {number} value The split's far distance.
+   */
   _SetSplitValue(index, value)
   {
     this.splitValues[index] = value;
   }
 
-  /** Reads one split endpoint, Carbon's m_splitValues[index]. */
+  /**
+   * Reads one split endpoint, Carbon's m_splitValues[index].
+   *
+   * @param {number} index The split index.
+   * @returns {number} The split's far distance.
+   */
   _GetSplitValue(index)
   {
     return this.splitValues[index];

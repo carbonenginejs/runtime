@@ -32,7 +32,11 @@ const AXIS_COLORS = Object.freeze({
 })
 export class Tr2TranslationTool extends Tr2ManipulationTool
 {
-  /** Native constructor builds arrows and selects the free-move ring. */
+  /**
+   * Native constructor builds arrows and selects the free-move ring.
+   *
+   * Builds the line sets, then selects the `w` axis.
+   */
   constructor()
   {
     super();
@@ -43,6 +47,13 @@ export class Tr2TranslationTool extends Tr2ManipulationTool
   /**
    * Native projected incremental movement along the selected local basis.
    *
+   * @param {number} _x The current screen x; ignored.
+   * @param {number} _y The current screen y; ignored.
+   * @param {number} dx The screen x movement since the last call.
+   * @param {number} dy The screen y movement since the last call; with `dx` zero, nothing happens.
+   * @param {object} viewport The viewport: x, y, width and height.
+   * @param {mat4} view The view transform.
+   * @param {mat4} projection The projection transform.
    * @adapted
    * @carbon
    */
@@ -77,6 +88,7 @@ export class Tr2TranslationTool extends Tr2ManipulationTool
   /**
    * Native callback veto and world/local transform propagation.
    *
+   * @param {object} context The render context; not read by this body.
    * @adapted
    * @carbon
    */
@@ -194,6 +206,7 @@ export class Tr2TranslationTool extends Tr2ManipulationTool
    *
    * @adapted JavaScript returns a fresh array instead of Carbon's reused private
    *   visible-object vector.
+   * @returns {Array<object>} A new array of the primitives to draw.
    * @carbon
    */
   GetPrimitivesToRender()

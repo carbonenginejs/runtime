@@ -248,7 +248,11 @@ export class Tr2HostBitmap extends IRoot
     HostBitmap.prototype.Destroy.call(this);
   }
 
-  /** Native bitmap format storage: the "format" row (Tr2HostBitmap_Blue.cpp:555). */
+  /**
+   * Native bitmap format storage: the "format" row (Tr2HostBitmap_Blue.cpp:555).
+   *
+   * @returns {number} The `trinity.ImageIO.PixelFormat` value.
+   */
   @type.int32
   @type.enum("trinity.ImageIO.PixelFormat")
   get format()
@@ -256,28 +260,44 @@ export class Tr2HostBitmap extends IRoot
     return this._format;
   }
 
-  /** Native mip-zero width: the "width" row (Tr2HostBitmap_Blue.cpp:550). */
+  /**
+   * Native mip-zero width: the "width" row (Tr2HostBitmap_Blue.cpp:550).
+   *
+   * @returns {number} The width of mip level zero in pixels.
+   */
   @type.uint32
   get width()
   {
     return this._width;
   }
 
-  /** Native mip-zero height: the "height" row (Tr2HostBitmap_Blue.cpp:551). */
+  /**
+   * Native mip-zero height: the "height" row (Tr2HostBitmap_Blue.cpp:551).
+   *
+   * @returns {number} The height of mip level zero in pixels.
+   */
   @type.uint32
   get height()
   {
     return this._height;
   }
 
-  /** Native declared mip count: the "mipCount" row (Tr2HostBitmap_Blue.cpp:552). */
+  /**
+   * Native declared mip count: the "mipCount" row (Tr2HostBitmap_Blue.cpp:552).
+   *
+   * @returns {number} The declared number of mip levels.
+   */
   @type.uint32
   get mipCount()
   {
     return this._mipCount;
   }
 
-  /** Native texture dimensionality: the "imageType" row (Tr2HostBitmap_Blue.cpp:553). */
+  /**
+   * Native texture dimensionality: the "imageType" row (Tr2HostBitmap_Blue.cpp:553).
+   *
+   * @returns {number} The `trinity.ImageIO.TextureType` value.
+   */
   @type.int32
   @type.enum("trinity.ImageIO.TextureType")
   get imageType()
@@ -285,13 +305,21 @@ export class Tr2HostBitmap extends IRoot
     return this._type;
   }
 
-  /** Native diagnostic name storage: the "name" row (Tr2HostBitmap_Blue.cpp:548). */
+  /**
+   * Native diagnostic name storage: the "name" row (Tr2HostBitmap_Blue.cpp:548).
+   *
+   * @returns {string} The diagnostic name.
+   */
   @type.string
   get name()
   {
     return this._name;
   }
-  /** Sets the native diagnostic name. */
+  /**
+   * Sets the native diagnostic name.
+   *
+   * @param {string} value The new diagnostic name.
+   */
   set name(value)
   {
     this._name = value;
@@ -822,6 +850,8 @@ export class Tr2HostBitmap extends IRoot
   /**
    * Carbon method CreateFromHeightData (MAP_METHOD_AND_WRAP).
    *
+   * @param {...*} args Carbon's arguments; unused, the method throws.
+   * @throws {Error} Always.
    * @notImplemented
    */
   CreateFromHeightData(...args)
@@ -832,6 +862,8 @@ export class Tr2HostBitmap extends IRoot
   /**
    * Carbon method __init__ -> PyInit (MAP_METHOD).
    *
+   * @param {...*} args Carbon's arguments; unused, the method throws.
+   * @throws {Error} Always.
    * @notImplemented
    */
   __init__(...args)
@@ -1087,6 +1119,7 @@ export class Tr2HostBitmap extends IRoot
    * Tr2HostBitmap.h:54). Exposed as "CopyFromRenderTargetRegion" (Tr2HostBitmap_Blue.cpp:483-493,
    * MAP_METHOD_AND_WRAP). Not implemented: it calls the source-rectangle `CopyFromRenderTarget`.
    *
+   * @param {...*} args Carbon's arguments; unused, the method throws.
    * @notImplemented
    * @throws {Error} Always.
    */
@@ -1102,6 +1135,7 @@ export class Tr2HostBitmap extends IRoot
    * Tr2HostBitmap.h:68). Exposed as "CopyFaceFromRenderTarget" (Tr2HostBitmap_Blue.cpp:495-500,
    * MAP_METHOD_AND_WRAP). Not implemented: it calls `CopyFaceFromRenderTarget`.
    *
+   * @param {...*} args Carbon's arguments; unused, the method throws.
    * @notImplemented
    * @throws {Error} Always.
    */
@@ -1237,6 +1271,7 @@ export class Tr2HostBitmap extends IRoot
    * Tr2HostBitmap.h:33). Not implemented: it locks the texture and reads its pixels back to the CPU,
    * which the browser only offers asynchronously.
    *
+   * @param {...*} args Carbon's arguments; unused, the method throws.
    * @notImplemented
    * @throws {Error} Always.
    * @carbon
@@ -1253,6 +1288,7 @@ export class Tr2HostBitmap extends IRoot
    * Tr2HostBitmap.h:69). Exposed as "CopyFromTextureRes" (Tr2HostBitmap_Blue.cpp:502-506,
    * MAP_METHOD_AND_WRAP). Not implemented: it calls `CopyFromTextureRes`.
    *
+   * @param {...*} args Carbon's arguments; unused, the method throws.
    * @notImplemented
    * @throws {Error} Always.
    */
@@ -1267,6 +1303,7 @@ export class Tr2HostBitmap extends IRoot
    * Carbon: Tr2HostBitmap::CopyFromTextureRes (trinity/trinity/Tr2HostBitmap.cpp:268-370;
    * Tr2HostBitmap.h:34). Not implemented: it reads the texture back to the CPU.
    *
+   * @param {...*} args Carbon's arguments; unused, the method throws.
    * @notImplemented
    * @throws {Error} Always.
    * @carbon

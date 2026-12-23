@@ -347,6 +347,8 @@ export class Tr2VolumetricsRenderer extends IRoot
    *   FROXEL_ACCUMULATE macro passes a member pointer. A backend without compute
    *   ends with thickness 0: froxels are compute-only, so HasFog, the fog passes,
    *   the environment map and the fog constants all read the fog as off.
+   * @param {object} registry The scene's component registry.
+   * @param {EveUpdateContext} updateContext The frame's update context; its delta time is read.
    * @carbon
    */
   UpdateFogSettings(registry, updateContext)
@@ -396,6 +398,7 @@ export class Tr2VolumetricsRenderer extends IRoot
   /**
    * Reports whether the blended fog thickness is strictly positive.
    *
+   * @returns {boolean} True when the thickness is above 0.
    * @implemented
    * @carbon
    */
@@ -447,6 +450,7 @@ export class Tr2VolumetricsRenderer extends IRoot
   /**
    * Applies Carbon's four quality presets.
    *
+   * @param {number} quality The `Tr2VolumerticQuality` preset.
    * @implemented
    * @carbon
    */
@@ -483,6 +487,8 @@ export class Tr2VolumetricsRenderer extends IRoot
    *
    * @adapted Carbon asserts a two-sphere span and copies it whole; this throws a RangeError for any other count and
    *   copies the two vec4 records.
+   * @param {Array<vec4>} planets Exactly two spheres, each centre and radius.
+   * @throws {RangeError} When there are not exactly two spheres.
    * @carbon
    */
   SetPlanets(planets)
@@ -498,6 +504,7 @@ export class Tr2VolumetricsRenderer extends IRoot
   /**
    * Stores the sun angle consumed by later fog constant production.
    *
+   * @param {number} angle The sun angle.
    * @implemented
    * @carbon
    */
@@ -514,6 +521,16 @@ export class Tr2VolumetricsRenderer extends IRoot
    *   explicit Free calls replace scope-bound pool handles. JS shader failures
    *   throw, so finally also restores native target stacks and borrowed bindings.
    *   Carbon declaration: Tr2VolumetricsRenderer::RenderVolumetrics (trinity/trinity/Tr2VolumetricsRenderer.h:68).
+   * @param {object} registry The scene's component registry; its volumetric renderables are drawn.
+   * @param {TriFrustum} frustum The view frustum the renderables sort and batch against.
+   * @param {Tr2TextureAL} sceneDepth The scene depth; its size sets the slices' size.
+   * @param {Tr2TextureAL} froxelFog The froxel fog texture, published as `EveSceneFroxelFogMap`.
+   * @param {vec3} sunDirection The sun direction.
+   * @param {Array<number>} depthSlices The four slice depths.
+   * @param {boolean} raytracingEnabled Whether shadows are raytraced.
+   * @param {Tr2GpuResourcePool} gpuResourcePool The pool the slice and blur targets come from.
+   * @param {object} renderContext The context to draw through.
+   * @returns {GpuResourceHandle} The volume slices, or the empty volumetric texture with no renderables.
    * @carbon
    */
   RenderVolumetrics(registry, frustum, sceneDepth, froxelFog, sunDirection,
@@ -648,6 +665,8 @@ export class Tr2VolumetricsRenderer extends IRoot
   /**
    * Native four transparent slices (cpp:125-150); options combine the pool overloads.
    *
+   * @param {Tr2GpuResourcePool} gpuResourcePool The pool the persistent texture comes from.
+   * @returns {GpuResourceHandle} The four-slice transparent texture.
    * @adapted
    * @carbon
    */
@@ -667,6 +686,21 @@ export class Tr2VolumetricsRenderer extends IRoot
    * temporally.
    *
    * @implemented
+   * @param {object} renderContext The context to draw through.
+   * @param {Tr2GpuResourcePool} gpuResourcePool The pool the froxel volumes come from.
+   * @param {number} width The view width in pixels.
+   * @param {number} height The view height in pixels.
+   * @param {Tr2ShadowMap|null} cascadedShadowMap The scene's cascades, or null.
+   * @param {*} raytracingGeometry The raytracing geometry, or null.
+   * @param {number} shadowQuality The scene's `ShadowQuality`.
+   * @param {vec3} sunDirection The sun direction.
+   * @param {vec4} sunColor The sun colour.
+   * @param {Float64Array} origin The world origin, a double-precision vector.
+   * @param {Float64Array} originShift The origin's movement since last frame, a double-precision vector.
+   * @param {mat4} view This frame's view transform.
+   * @param {mat4} projection This frame's projection.
+   * @param {mat4} viewLast Last frame's view transform.
+   * @param {mat4} projectionLast Last frame's projection.
    * @returns {object} The froxel texture, or the empty fog texture.
    * @carbon
    */
@@ -686,6 +720,15 @@ export class Tr2VolumetricsRenderer extends IRoot
    * frame's. With the fog off it returns the empty fog texture.
    *
    * @implemented
+   * @param {object} renderContext The context to draw through.
+   * @param {Tr2GpuResourcePool} gpuResourcePool The pool the froxel volumes come from.
+   * @param {number} width The reflection map width in pixels.
+   * @param {number} height The reflection map height in pixels.
+   * @param {vec3} sunDirection The sun direction.
+   * @param {vec4} sunColor The sun colour.
+   * @param {Float64Array} origin The world origin, a double-precision vector.
+   * @param {mat4} view The view transform.
+   * @param {mat4} projection The projection.
    * @returns {object} The froxel texture, or the empty fog texture.
    * Carbon declaration: Tr2VolumetricsRenderer::RenderFogIntoReflectionMap (trinity/trinity/Tr2VolumetricsRenderer.h:99).
    *
@@ -708,6 +751,8 @@ export class Tr2VolumetricsRenderer extends IRoot
   /**
    * Native transparent 3D fog texel (cpp:536-553).
    *
+   * @param {Tr2GpuResourcePool} gpuResourcePool The pool the persistent texture comes from.
+   * @returns {GpuResourceHandle} The one-texel transparent 3D texture.
    * @implemented
    * @carbon
    */
@@ -744,6 +789,21 @@ export class Tr2VolumetricsRenderer extends IRoot
    *   - **GPU regions.** Carbon's GPU regions are not ported.
    * @renamed RenderFog
    * @param {Tr2VolumetricsRendererFogViewDependentResources} resources The view's froxel effects and temporal state.
+   * @param {object} renderContext The context to draw through.
+   * @param {Tr2GpuResourcePool} gpuResourcePool The pool the froxel volumes come from.
+   * @param {number} originalWidth The view width in pixels.
+   * @param {number} originalHeight The view height in pixels.
+   * @param {Tr2ShadowMap|null} cascadedShadowMap The scene's cascades, or null.
+   * @param {*} raytracingGeometry The raytracing geometry, or null.
+   * @param {number} shadowQuality The scene's `ShadowQuality`.
+   * @param {vec3} sunDirection The sun direction.
+   * @param {vec4} sunColor The sun colour.
+   * @param {Float64Array} origin The world origin, a double-precision vector.
+   * @param {Float64Array} originShift The origin's movement since last frame, a double-precision vector.
+   * @param {mat4} view This frame's view transform.
+   * @param {mat4} projection This frame's projection.
+   * @param {mat4} viewLast Last frame's view transform.
+   * @param {mat4} projectionLast Last frame's projection.
    * @returns {GpuResourceHandle|null} The froxel texture; null where Carbon returns an empty texture.
    * @carbon
    */
@@ -1004,6 +1064,18 @@ export class Tr2VolumetricsRenderer extends IRoot
    * @adapted Carbon's GetLightData( index ) returns one light's PerLightData; this copies the light's 12 words from
    *   the light manager's packed buffer, whose index is the record index.
    * @param {RawData} data The FogPerObjectData record.
+   * @param {mat4} view This frame's view transform.
+   * @param {mat4} projection This frame's projection.
+   * @param {mat4} viewLast Last frame's view transform.
+   * @param {mat4} projectionLast Last frame's projection.
+   * @param {Float64Array} origin The world origin, a double-precision vector.
+   * @param {Float64Array} originShift The origin's movement since last frame, a double-precision vector.
+   * @param {vec3} sunDirection The sun direction.
+   * @param {vec4} sunColor The sun colour.
+   * @param {number} width The froxel volume width.
+   * @param {number} height The froxel volume height.
+   * @param {number} depth The froxel volume depth in layers.
+   * @param {vec3} jitter The froxel jitter offset.
    * @param {Tr2ShadowMap|null} cascadedShadowMap The scene's cascades, or null for no shadows.
    * Carbon declaration: Tr2VolumetricsRenderer::UpdatePerObjectData (trinity/trinity/Tr2VolumetricsRenderer.h:287).
    * @carbon
@@ -1226,6 +1298,9 @@ export class Tr2VolumetricsRenderer extends IRoot
    *
    * @adapted finally restores native stacks when a JavaScript shader draw throws.
    *   Carbon declaration: Tr2VolumetricsRenderer::RenderShadows (trinity/trinity/Tr2VolumetricsRenderer.h:120).
+   * @param {object} registry The scene's component registry; its volumetric renderables give the shadow batches.
+   * @param {Tr2TextureAL} shadowMap The shadow map rendered into.
+   * @param {object} renderContext The context to draw through.
    * @carbon
    */
   RenderShadows(registry, shadowMap, renderContext)

@@ -96,6 +96,9 @@ export class TriSettings extends IRoot
    * registered setting; an unknown name throws RangeError, as Python's
    * LookupError.
    *
+   * @param {string} name The setting's registered name.
+   * @returns {*} The setting's current value.
+   * @throws {RangeError} When the name is not registered.
    * @implemented
    */
   GetValue(name)
@@ -109,6 +112,10 @@ export class TriSettings extends IRoot
    * through to the value it names. An unknown name throws RangeError; a value
    * whose type differs from the registered one throws TypeError.
    *
+   * @param {string} name The setting's registered name.
+   * @param {*} value The new value; its `typeof` must match the registered type.
+   * @throws {RangeError} When the name is not registered.
+   * @throws {TypeError} When the value's type differs from the registered one.
    * @implemented
    */
   SetValue(name, value)
@@ -144,6 +151,8 @@ export class TriSettings extends IRoot
    *
    * @adapted Carbon formats by Be::VARTYPE (%d for integers, %f for floats);
    *   JavaScript has one number type, so numbers format as JavaScript does.
+   * @param {{valueType: string, owner: object, key: string}} setting A registered setting entry.
+   * @returns {string} The setting's value as a Python literal.
    * @carbon
    */
   GetSettingReprString(setting)
@@ -163,7 +172,13 @@ export class TriSettings extends IRoot
     return this.GetReprString();
   }
 
-  /** The entry for a name, or a RangeError when it is not registered. */
+  /**
+   * The entry for a name, or a RangeError when it is not registered.
+   *
+   * @param {string} name The setting's name.
+   * @returns {{valueType: string, owner: object, key: string}} The registered entry.
+   * @throws {RangeError} When the name is not registered.
+   */
   _Require(name)
   {
     const key = TriSettings._GetKey(name);
@@ -175,7 +190,13 @@ export class TriSettings extends IRoot
     return setting;
   }
 
-  /** Validates that a setting name is a string and returns it as the map key. */
+  /**
+   * Validates that a setting name is a string and returns it as the map key.
+   *
+   * @param {*} name The setting name to check.
+   * @returns {string} The name.
+   * @throws {TypeError} When the name is not a string.
+   */
   static _GetKey(name)
   {
     if (typeof name !== "string")
@@ -188,6 +209,9 @@ export class TriSettings extends IRoot
   /**
    * Formats a value the way Python would: True/False for booleans and
    * single-quoted, escaped text for strings.
+   *
+   * @param {*} value The value to format; anything else goes through `String`.
+   * @returns {string} The formatted value.
    */
   static _ReprValue(value)
   {

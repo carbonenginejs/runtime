@@ -746,7 +746,11 @@ export class TriValueBinding extends INotify
       : this._reroutableDestination;
   }
 
-  /** Takes this binding off the reroutable destination it registered with, if it has one. */
+  /**
+   * Takes this binding off the reroutable destination it registered with, if it has one.
+   *
+   * Calls `UnregisterBinding` on the destination from `_GetReroutableDestination`.
+   */
   _LeaveReroutableDestination()
   {
     const destination = this._GetReroutableDestination();

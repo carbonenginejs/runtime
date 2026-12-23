@@ -185,10 +185,10 @@ export class Tr2ShLightingManager extends IRoot
    *
    * @implemented
    * @param {Float32Array} position - the sphere centre, read live
-   * @param {Number|Array|Function} radius - the sphere radius, read live
+   * @param {number|Array|Function} radius - the sphere radius, read live
    * @param {Float32Array} albedo - reflected colour
    * @param {Float32Array} emissive - self-emissive colour
-   * @returns {Boolean} true once registered
+   * @returns {boolean} true once registered
    * Carbon declaration: Tr2ShLightingManager::RegisterSecondaryLightSource (trinity/trinity/Tr2ShLightingManager.h:40).
    * @carbon
    */
@@ -205,7 +205,7 @@ export class Tr2ShLightingManager extends IRoot
    *
    * @implemented
    * @param {Float32Array} position - the vector passed to the register call
-   * @returns {Boolean} false when no source holds that vector
+   * @returns {boolean} false when no source holds that vector
    * @carbon
    */
   UnregisterSecondaryLightSource(position)
@@ -227,7 +227,7 @@ export class Tr2ShLightingManager extends IRoot
    * @implemented
    * @param {Float32Array} direction - primary light direction, normalized here
    * @param {Float32Array} color - primary light colour
-   * @returns {Boolean} true
+   * @returns {boolean} true
    * @carbon
    */
   UpdateWithDirectionalLight(direction, color)
@@ -248,7 +248,7 @@ export class Tr2ShLightingManager extends IRoot
    * never culled by the caller's cutoff radius.
    *
    * @implemented
-   * @returns {Number} the processed source count
+   * @returns {number} the processed source count
    * @carbon
    */
   UpdateSourceData()
@@ -317,8 +317,8 @@ export class Tr2ShLightingManager extends IRoot
    *
    * @implemented
    * @param {Float32Array} position - receiver position
-   * @param {Number} intensity - overall scale, usually a distance fade
-   * @param {Number} cutoffRadius - spheres smaller than this are skipped
+   * @param {number} intensity - overall scale, usually a distance fade
+   * @param {number} cutoffRadius - spheres smaller than this are skipped
    * @param {Float32Array} out - seven packed vec4s, 28 floats
    * @returns {Float32Array} out
    * @carbon
@@ -337,10 +337,10 @@ export class Tr2ShLightingManager extends IRoot
    *
    * @adapted
    * @param {Float32Array} position - receiver position
-   * @param {Number} intensity - overall scale
-   * @param {Number} cutoffRadius - sphere cull radius
+   * @param {number} intensity - overall scale
+   * @param {number} cutoffRadius - sphere cull radius
    * @param {Float32Array} out - 28 floats
-   * @param {Number} order - 2 for L1, 3 for L2
+   * @param {number} order - 2 for L1, 3 for L2
    * @returns {Float32Array} out
    * @carbon
    */
@@ -424,8 +424,8 @@ export class Tr2ShLightingManager extends IRoot
    * `radius` subtends at `distance`, projected onto the four L1 basis
    * functions. A receiver inside the sphere sees the whole hemisphere.
    * @param {Float32Array} direction - unit direction to the source
-   * @param {Number} distance - distance to the source centre
-   * @param {Number} radius - source radius
+   * @param {number} distance - distance to the source centre
+   * @param {number} radius - source radius
    * @param {Float64Array} out - four basis values
    */
   static _EvalSphericalLightL1(direction, distance, radius, out)
@@ -449,8 +449,8 @@ export class Tr2ShLightingManager extends IRoot
    * ShSolver<L2>::SHEvalSphericalLight (cpp:100-140): the same solid angle
    * against the nine L2 basis functions, through Carbon's cap integral.
    * @param {Float32Array} direction - unit direction to the source
-   * @param {Number} distance - distance to the source centre
-   * @param {Number} radius - source radius
+   * @param {number} distance - distance to the source centre
+   * @param {number} radius - source radius
    * @param {Float64Array} out - nine basis values
    */
   static _EvalSphericalLightL2(direction, distance, radius, out)

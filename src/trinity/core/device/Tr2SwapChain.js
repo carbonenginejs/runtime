@@ -170,6 +170,7 @@ export class Tr2SwapChain extends IRoot
    * width (MAP_PROPERTY_READONLY): Carbon's property over GetWidth, which the macro calls.
    * Carbon: MAP_PROPERTY_READONLY (trinity/trinity/Tr2SwapChain_Blue.cpp:18).
    *
+   * @returns {number} What `GetWidth` returns.
    * @implemented
    */
   @type.uint32
@@ -182,6 +183,7 @@ export class Tr2SwapChain extends IRoot
    * height (MAP_PROPERTY_READONLY): Carbon's property over GetHeight, which the macro calls.
    * Carbon: MAP_PROPERTY_READONLY (trinity/trinity/Tr2SwapChain_Blue.cpp:19).
    *
+   * @returns {number} What `GetHeight` returns.
    * @implemented
    */
   @type.uint32
@@ -221,7 +223,11 @@ export class Tr2SwapChain extends IRoot
     return this._swapChain;
   }
 
-  /** The installed backend; never null. */
+  /**
+   * The installed backend; never null.
+   *
+   * @returns {Tr2SwapChainAL} The backend swap chain.
+   */
   GetSwapChainAL()
   {
     return this._swapChain;

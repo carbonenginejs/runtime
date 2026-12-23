@@ -26,6 +26,8 @@ export class Tr2BoundingLineSet extends Tr2LineSet
   /**
    * Carbon Tr2BoundingLineSet.cpp:15: rebuild bounds, then apply base notifications.
    *
+   * @param {*} names The changed members; a change to `minBounds` or `maxBounds` rebuilds the box.
+   * @returns {boolean} What the base `Tr2PrimitiveSet._OnNotifyMember` returns.
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
@@ -49,6 +51,11 @@ export class Tr2BoundingLineSet extends Tr2LineSet
   /**
    * Carbon method UpdateBounds (MAP_METHOD_AND_WRAP).
    *
+   * Stores the bounds, then rebuilds the box lines and picking triangles and submits them.
+   *
+   * @param {vec3} min The box's minimum corner.
+   * @param {vec3} max The box's maximum corner.
+   * @returns {boolean} What `SubmitChanges` returns.
    * @adapted
    */
   UpdateBounds(min, max)
@@ -65,6 +72,9 @@ export class Tr2BoundingLineSet extends Tr2LineSet
   /**
    * Appends the twelve edges of an axis-aligned box (private Carbon AddBox, Tr2BoundingLineSet.cpp:41-64).
    *
+   * @param {vec3} min The box's minimum corner.
+   * @param {vec3} max The box's maximum corner.
+   * @param {vec4} color The colour of both ends of every edge.
    * @implemented
    * @carbon
    */
@@ -85,6 +95,8 @@ export class Tr2BoundingLineSet extends Tr2LineSet
   /**
    * Appends the box's triangles so it can be picked as a solid volume (private Carbon AddPickingBox, cpp:66-87).
    *
+   * @param {vec3} min The box's minimum corner.
+   * @param {vec3} max The box's maximum corner.
    * @implemented
    * @carbon
    */

@@ -67,6 +67,11 @@ export class CjsBatchManager
    * Configures which TriBatchType values are collected, which producer types
    * Initialize must find registered, and an optional per-batch-type accumulator
    * factory.
+   *
+   * @param {object} [options={}] The configuration.
+   * @param {Array<number>} [options.batchTypes] The `TriBatchType` values to collect; defaults to the standard list.
+   * @param {Array<string>} [options.requiredTypes=[]] Producer types Initialize requires to be registered.
+   * @param {Function|null} [options.createAccumulator=null] Creates the accumulator for one batch type, or null for the default.
    */
   constructor({ batchTypes = DEFAULT_BATCH_TYPES, requiredTypes = [], createAccumulator = null } = {})
   {
@@ -83,6 +88,10 @@ export class CjsBatchManager
    * Registers producer hooks given as { type, Build, Realize? } entries,
    * rejecting duplicates and malformed entries; registration closes once
    * Initialize has run. Returns this for chaining.
+   *
+   * @param {Array<{type: string, Build: Function, Realize: (Function|undefined)}>} entries The producer entries.
+   * @returns {CjsBatchManager} This manager.
+   * @throws {Error} After Initialize, for a non-array, or for an entry with an empty or duplicate type.
    */
   Register(entries)
   {
@@ -106,6 +115,11 @@ export class CjsBatchManager
   /**
    * Registers a scene-global collector whose Collect runs once per frame after
    * the per-renderable pass; must also be called before Initialize.
+   *
+   * @param {string} name The collector's unique name.
+   * @param {object} collector An object with a `Collect(renderables, batchMap, reason)` method.
+   * @returns {CjsBatchManager} This manager.
+   * @throws {Error} After Initialize, or for an empty or duplicate name.
    */
   RegisterCollector(name, collector)
   {
@@ -122,6 +136,9 @@ export class CjsBatchManager
   /**
    * Fail-closed gate: throws when any required producer type is unregistered,
    * then creates the per-batch-type accumulator map and closes the registry.
+   *
+   * @returns {CjsBatchManager} This manager.
+   * @throws {Error} When called twice, or when a required producer type is not registered.
    */
   Initialize()
   {
@@ -138,7 +155,11 @@ export class CjsBatchManager
     return this;
   }
 
-  /** Whether Initialize has run and the batch map exists. */
+  /**
+   * Whether Initialize has run and the batch map exists.
+   *
+   * @returns {boolean} True after Initialize.
+   */
   IsInitialized()
   {
     return this._initialized;
@@ -167,6 +188,12 @@ export class CjsBatchManager
    * per-renderable build into every non-transparent type, then a back-to-front
    * transparent pass, then the scene-global collectors - and returns the
    * finalized batch map.
+   *
+   * @param {Iterable<ITr2Renderable>|null} renderables The pre-culled renderables; null entries are skipped.
+   * @param {number} [reason] The `Tr2RenderReason`; defaults to `TR2RENDERREASON_NORMAL`.
+   * @param {object|null} [renderContext=null] The context whose pool allocator backs per-object data, or null.
+   * @returns {TriRenderBatchMap} The finalized batch map.
+   * @throws {Error} Before Initialize.
    */
   Collect(renderables, reason = Tr2RenderReason.TR2RENDERREASON_NORMAL, renderContext = null)
   {
@@ -244,19 +271,32 @@ export class CjsBatchManager
     return batchMap;
   }
 
-  /** The batch map created by Initialize, or null before it has run. */
+  /**
+   * The batch map created by Initialize, or null before it has run.
+   *
+   * @returns {TriRenderBatchMap|null} The batch map, or null.
+   */
   GetBatchMap()
   {
     return this._batchMap;
   }
 
-  /** The accumulator for one batch type, or null when that type is not collected. */
+  /**
+   * The accumulator for one batch type, or null when that type is not collected.
+   *
+   * @param {number} batchType The `TriBatchType`.
+   * @returns {ITriRenderBatchAccumulator|null} The accumulator, or null.
+   */
   GetAccumulator(batchType)
   {
     return this._batchMap ? this._batchMap.GetAccumulator(batchType) : null;
   }
 
-  /** A copy of the collected batch-type list. */
+  /**
+   * A copy of the collected batch-type list.
+   *
+   * @returns {Array<number>} The `TriBatchType` values collected.
+   */
   GetBatchTypes()
   {
     return Array.from(this._batchTypes);
@@ -269,6 +309,9 @@ export class CjsBatchManager
   /**
    * Looks up the producer a renderable declares through its batchProducerType
    * property; null means the renderable's GetBatches path applies.
+   *
+   * @param {object} renderable The renderable to look up.
+   * @returns {{Build: Function, Realize: (Function|null)}|null} The registered producer, or null.
    */
   _ProducerFor(renderable)
   {

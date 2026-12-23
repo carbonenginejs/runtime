@@ -20,7 +20,12 @@ export class EveChildCloud2PerObjectData extends Tr2PerObjectData
 {
   data = null;
 
-  /** Leases the native struct from the frame accumulator. */
+  /**
+   * Leases the native struct from the frame accumulator.
+   *
+   * @param {ITriRenderBatchAccumulator} accumulator The frame accumulator.
+   * @returns {EveChildCloud2PerObjectData|null} The record with its payload leased, or null when allocation fails.
+   */
   static alloc(accumulator)
   {
     const record = accumulator.Allocate(EveChildCloud2PerObjectData);
@@ -29,14 +34,24 @@ export class EveChildCloud2PerObjectData extends Tr2PerObjectData
     return record;
   }
 
-  /** Exposes the shared stage payload. */
+  /**
+   * Exposes the shared stage payload.
+   *
+   * @returns {object[]} The one payload.
+   */
   GetPayloads()
   {
     return [this.data];
   }
 
   /**
+   * Uploads the payload to the vertex family and pixel stages the mask selects.
+   *
    * @adapted RawData replaces the native struct; native stage masks and buffers are retained.
+   * @param {Array<object>} buffers A `Tr2ConstantBufferAL` per `ShaderType`.
+   * @param {number} mask The technique's shader-type mask.
+   * @param {object} context The context to upload and bind against.
+   * @returns {number} How many stages were uploaded.
    */
   SetPerObjectDataToDevice(buffers, mask, context)
   {

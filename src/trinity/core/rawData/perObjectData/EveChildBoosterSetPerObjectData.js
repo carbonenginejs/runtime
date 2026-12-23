@@ -34,7 +34,11 @@ export class EveChildBoosterSetPerObjectData extends Tr2PerObjectData
   /** The pixel payload. */
   ps = null;
 
-  /** @returns {object[]} The payloads this object uploads. */
+  /**
+   * The constant payloads this object uploads.
+   *
+   * @returns {object[]} The payload records.
+   */
   GetPayloads()
   {
     return [ this.vs, this.ps ];

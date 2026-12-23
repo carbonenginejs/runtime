@@ -130,6 +130,9 @@ export class Tr2RenderContext extends Tr2RenderContextBase
    * fifth argument of each step call. A concrete executor that omits a method
    * reaches the `CjsTrinityStepExecutor` base, which throws; nothing falls back
    * or skips the step.
+   *
+   * @param {CjsTrinityStepExecutor|null} executor The executor, or null for the shared direct one.
+   * @returns {Tr2RenderContext} This context.
    */
   SetStepExecutor(executor)
   {
@@ -139,6 +142,12 @@ export class Tr2RenderContext extends Tr2RenderContextBase
 
   /**
    * Delegates step setup to the installed nominal executor.
+   *
+   * @param {TriRenderStep} step The step to begin.
+   * @param {number} realTime Real time in Blue ticks.
+   * @param {number} simTime Simulation time in Blue ticks.
+   * @param {TriRenderJob} job The job the step belongs to.
+   * @returns {*} What the executor's `BeginStep` returns.
    */
   BeginStep(step, realTime, simTime, job)
   {
@@ -189,7 +198,11 @@ export class Tr2RenderContext extends Tr2RenderContextBase
     ReleaseSharedGeometryBuffer(this);
   }
 
-  /** The installed backend; never null. */
+  /**
+   * The installed backend; never null.
+   *
+   * @returns {Tr2RenderContextAL} The backend render context.
+   */
   GetRenderContextAL()
   {
     return this._al;
@@ -211,19 +224,35 @@ export class Tr2RenderContext extends Tr2RenderContextBase
 
   /**
    * Delegates step teardown to the installed nominal executor.
+   *
+   * @param {TriRenderStep} step The step to end.
+   * @param {number} realTime Real time in Blue ticks.
+   * @param {number} simTime Simulation time in Blue ticks.
+   * @param {TriRenderJob} job The job the step belongs to.
+   * @returns {*} What the executor's `EndStep` returns.
    */
   EndStep(step, realTime, simTime, job)
   {
     return this._stepExecutor.EndStep(step, realTime, simTime, job, this);
   }
 
-  /** Opens the render-job batch scope through the installed executor. */
+  /**
+   * Opens the render-job batch scope through the installed executor.
+   *
+   * @param {*} owner The object opening the batch.
+   * @returns {*} What the executor's `BeginBatch` returns.
+   */
   BeginBatch(owner)
   {
     return this._stepExecutor.BeginBatch(owner, this);
   }
 
-  /** Closes the render-job batch scope through the installed executor. */
+  /**
+   * Closes the render-job batch scope through the installed executor.
+   *
+   * @param {*} owner The object closing the batch.
+   * @returns {*} What the executor's `EndBatch` returns.
+   */
   EndBatch(owner)
   {
     return this._stepExecutor.EndBatch(owner, this);
@@ -266,6 +295,8 @@ export class Tr2RenderContext extends Tr2RenderContextBase
   /**
    * The per-object constant-data pool for this context, created on first use;
    * an engine or host may replace it with SetTriPoolAllocator.
+   *
+   * @returns {TriPoolAllocator} The pool allocator.
    */
   GetTriPoolAllocator()
   {
@@ -280,6 +311,9 @@ export class Tr2RenderContext extends Tr2RenderContextBase
    * Replaces the per-object constant-data pool, for a host that shares one
    * arena across contexts or registers extra structs; passing null restores
    * lazy creation. Returns this for chaining.
+   *
+   * @param {TriPoolAllocator|null} allocator The pool allocator, or null.
+   * @returns {Tr2RenderContext} This context.
    */
   SetTriPoolAllocator(allocator)
   {
@@ -300,6 +334,9 @@ export class Tr2RenderContext extends Tr2RenderContextBase
    * This previously pushed the SUPPLIED target and bound nothing, which meant a
    * render job that pushed a target went on drawing into the previous one -
    * silently, and exactly where an offscreen pass would notice least.
+   *
+   * @param {number} [slot=0] The render-target slot.
+   * @returns {number} The backend's `ALResult`: whether the target was saved.
    */
   PushRenderTarget(slot = 0)
   {
@@ -315,6 +352,7 @@ export class Tr2RenderContext extends Tr2RenderContextBase
    * `SetRtDsToDevice`), so restoring without binding would leave the pushed
    * target live for the rest of the frame.
    *
+   * @param {number} [slot=0] The render-target slot.
    * @returns {number} `E_FAIL` when nothing was pushed for that slot.
    */
   PopRenderTarget(slot = 0)
@@ -322,7 +360,12 @@ export class Tr2RenderContext extends Tr2RenderContextBase
     return this._requireAL("PopRenderTarget").PopRenderTarget(slot);
   }
 
-  /** Depth of one slot's render-target stack; zero for a slot never pushed to. */
+  /**
+   * Depth of one slot's render-target stack; zero for a slot never pushed to.
+   *
+   * @param {number} [slot=0] The render-target slot.
+   * @returns {number} The stack depth.
+   */
   GetStackSizeRT(slot = 0)
   {
     return this._requireAL("GetStackSizeRT").GetStackSizeRT(slot);
@@ -334,6 +377,8 @@ export class Tr2RenderContext extends Tr2RenderContextBase
    * The same split as `PushRenderTarget`: Carbon's AL push takes no argument
    * and saves what is bound, while the state manager's one-argument form is
    * push then set (`Tr2EffectStateManager.cpp:1031-1036`).
+   *
+   * @returns {number} What the backend's `PushDepthStencil` returns.
    */
   PushDepthStencil()
   {
@@ -350,7 +395,11 @@ export class Tr2RenderContext extends Tr2RenderContextBase
     return this._requireAL("PopDepthStencil").PopDepthStencil();
   }
 
-  /** Depth of the depth-stencil stack. */
+  /**
+   * Depth of the depth-stencil stack.
+   *
+   * @returns {number} The stack depth.
+   */
   GetStackSizeDS()
   {
     return this._requireAL("GetStackSizeDS").GetStackSizeDS();
@@ -358,6 +407,11 @@ export class Tr2RenderContext extends Tr2RenderContextBase
 
   /**
    * Binds a render target to a slot on the backend.
+   *
+   * @param {number} slot The render-target slot.
+   * @param {object|null} renderTarget The target to bind.
+   * @param {number} [slice=0] The array slice to bind.
+   * @returns {number} The backend's `ALResult`: whether it was bound.
    */
   SetRenderTarget(slot, renderTarget, slice = 0)
   {
@@ -444,13 +498,21 @@ export class Tr2RenderContext extends Tr2RenderContextBase
    * bridge here - its `Tr2RenderContext` IS `Tr2RenderContextBase` plus
    * `Tr2RenderContextAL`, so there is one piece of state; ours composes the
    * two and reads the binding from the backend.
+   *
+   * @param {number} [slot=0] The render-target slot.
+   * @returns {object|null} The bound target, or null.
    */
   GetRenderTarget(slot = 0)
   {
     return this._requireAL("GetRenderTarget").GetRenderTarget(slot);
   }
 
-  /** Binds the depth-stencil surface on the backend. */
+  /**
+   * Binds the depth-stencil surface on the backend.
+   *
+   * @param {object|null} depthStencil The surface, or null.
+   * @returns {number} The backend's `ALResult`: whether it was bound.
+   */
   SetDepthStencil(depthStencil)
   {
     this._depthStencil = depthStencil ?? null;
@@ -458,7 +520,11 @@ export class Tr2RenderContext extends Tr2RenderContextBase
     return this._requireAL("SetDepthStencil").SetDepthStencil(this._depthStencil);
   }
 
-  /** The currently bound depth-stencil surface, or null. */
+  /**
+   * The currently bound depth-stencil surface, or null.
+   *
+   * @returns {object|null} The bound surface, or null.
+   */
   GetDepthStencil()
   {
     return this._requireAL("GetDepthStencil").GetDepthStencil();
@@ -497,6 +563,7 @@ export class Tr2RenderContext extends Tr2RenderContextBase
    * additive materials write depth only where visible (after ccpwgl 89973207).
    *
    * @param {number} mode 0, 1, 2 or 3.
+   * @returns {*} What the backend's `SetCoverageDiscard` returns.
    */
   SetCoverageDiscard(mode)
   {
@@ -509,6 +576,7 @@ export class Tr2RenderContext extends Tr2RenderContextBase
    * depth-of-field layers (after ccpwgl 89973207).
    *
    * @param {number} pass A `CjsDofLayerPass` value.
+   * @returns {*} What the backend's `SetDepthOfFieldLayerPass` returns.
    */
   SetDepthOfFieldLayerPass(pass)
   {
@@ -1082,6 +1150,11 @@ export class Tr2RenderContext extends Tr2RenderContextBase
   /**
    * Clears an unordered-access view on the backend; clearWithFloat selects
    * float rather than integer clearing.
+   *
+   * @param {*} buffer The buffer whose unordered-access view is cleared.
+   * @param {*} value The clear value.
+   * @param {boolean} [clearWithFloat=false] Whether to clear with floats rather than integers.
+   * @returns {number} The backend's `ALResult`: whether the clear was encoded.
    */
   ClearUav(buffer, value, clearWithFloat = false)
   {
@@ -1109,6 +1182,11 @@ export class Tr2RenderContext extends Tr2RenderContextBase
    *
    * Carbon's AL verb (`Tr2RenderContextDx11.h:151`). The effect is not an
    * argument: `Tr2Renderer.runComputeShader` binds each pass, then calls this.
+   *
+   * @param {number} groupDimX Thread groups along x.
+   * @param {number} groupDimY Thread groups along y.
+   * @param {number} groupDimZ Thread groups along z.
+   * @returns {number} The backend's `ALResult`: whether the dispatch was encoded.
    */
   RunComputeShader(groupDimX, groupDimY, groupDimZ)
   {
@@ -1119,13 +1197,22 @@ export class Tr2RenderContext extends Tr2RenderContextBase
    * Dispatches the bound compute program with its group counts read from a
    * buffer at a byte offset (`Tr2RenderContextDx11.h:152`); see
    * `Tr2Renderer.runComputeShaderIndirect`.
+   *
+   * @param {*} indirectParams The buffer holding the group counts.
+   * @param {number} offset The byte offset of the group counts in the buffer.
+   * @returns {number} The backend's `ALResult`.
    */
   RunComputeShaderIndirect(indirectParams, offset)
   {
     return this._requireAL("RunComputeShaderIndirect").RunComputeShaderIndirect(indirectParams, offset);
   }
 
-  /** Records the upscaler context the following work belongs to. */
+  /**
+   * Records the upscaler context the following work belongs to.
+   *
+   * @param {number} upscalingContextID The upscaler context; the body does not store it.
+   * @returns {boolean} Always true.
+   */
   SetUpscalingContextID(upscalingContextID)
   {
     return true;
@@ -1135,6 +1222,9 @@ export class Tr2RenderContext extends Tr2RenderContextBase
    * Records the debug renderer to route subsequent debug drawing through; null
    * detaches it. The renderer is retained because EndFrame clears it, as
    * Carbon clears its s_debugTextRenderer static.
+   *
+   * @param {object|null} renderer The debug renderer, or null.
+   * @returns {boolean} Always true.
    */
   SetDebugRenderer(renderer)
   {
@@ -1192,6 +1282,8 @@ export class Tr2RenderContext extends Tr2RenderContextBase
 
   /**
    * Sets the viewport to the whole of the bound render target.
+   *
+   * @returns {boolean} False when the backend cannot report the target's size.
    */
   SetFullScreenViewport()
   {
@@ -1210,6 +1302,8 @@ export class Tr2RenderContext extends Tr2RenderContextBase
   /**
    * The viewport last set, or null while the context is in fullscreen-viewport
    * mode.
+   *
+   * @returns {object|null} A copy of the viewport, or null.
    */
   GetViewport()
   {
@@ -1254,7 +1348,12 @@ export class Tr2RenderContext extends Tr2RenderContextBase
     return this._requireAL("SetRenderStates").SetRenderStates(setup, overrides);
   }
 
-  /** Applies the standard state block for a rendering mode, through the state manager. */
+  /**
+   * Applies the standard state block for a rendering mode, through the state manager.
+   *
+   * @param {number} renderingMode The `RenderingMode`.
+   * @returns {boolean} What the state manager returns: whether the mode carries states to apply.
+   */
   ApplyStandardStates(renderingMode)
   {
     return this._esm.ApplyStandardStates(Number(renderingMode) >>> 0);
@@ -1279,19 +1378,29 @@ export class Tr2RenderContext extends Tr2RenderContextBase
 
   /**
    * Appends a diagnostic record for the frame.
+   *
+   * @param {*} diagnostic The record to append.
    */
   AddDiagnostic(diagnostic)
   {
     this._diagnostics.push(diagnostic);
   }
 
-  /** A copy of the diagnostics recorded since the last ClearDiagnostics. */
+  /**
+   * A copy of the diagnostics recorded since the last ClearDiagnostics.
+   *
+   * @returns {Array} The recorded diagnostics.
+   */
   GetDiagnostics()
   {
     return this._diagnostics.slice();
   }
 
-  /** Drops all recorded diagnostics. */
+  /**
+   * Drops all recorded diagnostics.
+   *
+   * Empties the diagnostics list in place.
+   */
   ClearDiagnostics()
   {
     this._diagnostics.length = 0;

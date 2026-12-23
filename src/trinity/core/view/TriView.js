@@ -28,6 +28,7 @@ export class TriView extends IRoot
   /**
    * Copies a view matrix in; the caller's buffer is not retained.
    *
+   * @param {mat4} value The view matrix.
    * @implemented
    * @carbon
    */
@@ -42,6 +43,8 @@ export class TriView extends IRoot
    *
    * @adapted Copies the transform into the caller's output matrix instead of returning
    *   Carbon's const Matrix reference.
+   * @param {mat4} out Receives the view matrix.
+   * @returns {mat4} `out`.
    * @carbon
    */
   GetTransform(out)
@@ -52,6 +55,9 @@ export class TriView extends IRoot
   /**
    * Builds Carbon's right-handed look-at view transform.
    *
+   * @param {vec3} eye The eye position.
+   * @param {vec3} at The point looked at.
+   * @param {vec3} up The up direction.
    * @implemented
    */
   SetLookAtPosition(eye, at, up)

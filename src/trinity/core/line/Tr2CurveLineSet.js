@@ -296,6 +296,7 @@ export class Tr2CurveLineSet extends ITr2Renderable
   /**
    * Registers Carbon's 80-byte LineVertex declaration, then fills the stream.
    *
+   * @returns {boolean} False when the declaration cannot be registered, otherwise the fill's result.
    * @implemented
    * @carbon
    */
@@ -331,6 +332,8 @@ export class Tr2CurveLineSet extends ITr2Renderable
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
+   * @param {*} name The changed member; only `lineWidthFactor` refills the vertices.
+   * @returns {boolean} Always true.
    */
   _OnNotifyMember(name)
   {
@@ -345,6 +348,7 @@ export class Tr2CurveLineSet extends ITr2Renderable
   /**
    * Counts all live segments while retaining stable line identifiers.
    *
+   * @returns {number} The segment count across every live line.
    * @implemented
    * @carbon
    */
@@ -407,6 +411,14 @@ export class Tr2CurveLineSet extends ITr2Renderable
   /**
    * Carbon method AddCurvedLineCrt (MAP_METHOD_AND_WRAP_OPTIONAL_ARGS).
    *
+   * @param {vec3} position1 The start position in cartesian space.
+   * @param {vec4} color1 The colour at the start position.
+   * @param {vec3} position2 The end position in cartesian space.
+   * @param {vec4} color2 The colour at the end position.
+   * @param {vec3} middle The centre control point.
+   * @param {number} width The line width in pixels.
+   * @param {number} [segments=20] The number of subdivisions; below 1 uses 1.
+   * @returns {number} The new line's ID.
    * @adapted
    */
   AddCurvedLineCrt(position1, color1, position2, color2, middle, width, segments = 20)
@@ -426,6 +438,14 @@ export class Tr2CurveLineSet extends ITr2Renderable
   /**
    * Carbon method AddCurvedLineSph (MAP_METHOD_AND_WRAP).
    *
+   * @param {vec3} position1 The start position in spherical coordinates (phi, theta, radius).
+   * @param {vec4} color1 The colour at the start position.
+   * @param {vec3} position2 The end position in spherical coordinates (phi, theta, radius).
+   * @param {vec4} color2 The colour at the end position.
+   * @param {vec3} center The centre of the sphere the spherical coordinates are based on.
+   * @param {vec3} middle The centre control point, in spherical coordinates.
+   * @param {number} width The line width in pixels.
+   * @returns {number} The new line's ID.
    * @adapted
    */
   AddCurvedLineSph(position1, color1, position2, color2, center, middle, width)
@@ -443,6 +463,13 @@ export class Tr2CurveLineSet extends ITr2Renderable
   /**
    * Carbon method AddSpheredLineCrt (MAP_METHOD_AND_WRAP).
    *
+   * @param {vec3} position1 The start position on the sphere's surface, in cartesian space.
+   * @param {vec4} color1 The colour at the start position.
+   * @param {vec3} position2 The end position on the sphere's surface, in cartesian space.
+   * @param {vec4} color2 The colour at the end position.
+   * @param {vec3} center The centre of the sphere.
+   * @param {number} width The line width in pixels.
+   * @returns {number} The new line's ID.
    * @adapted
    */
   AddSpheredLineCrt(position1, color1, position2, color2, center, width)
@@ -462,6 +489,13 @@ export class Tr2CurveLineSet extends ITr2Renderable
   /**
    * Carbon method AddSpheredLineSph (MAP_METHOD_AND_WRAP).
    *
+   * @param {vec3} position1 The start position on the sphere's surface, in spherical coordinates (phi, theta, radius).
+   * @param {vec4} color1 The colour at the start position.
+   * @param {vec3} position2 The end position on the sphere's surface, in spherical coordinates (phi, theta, radius).
+   * @param {vec4} color2 The colour at the end position.
+   * @param {vec3} center The centre of the sphere.
+   * @param {number} width The line width in pixels.
+   * @returns {number} The new line's ID.
    * @adapted
    */
   AddSpheredLineSph(position1, color1, position2, color2, center, width)
@@ -479,6 +513,12 @@ export class Tr2CurveLineSet extends ITr2Renderable
   /**
    * Carbon method AddStraightLine (MAP_METHOD_AND_WRAP).
    *
+   * @param {vec3} position1 The start position.
+   * @param {vec4} color1 The colour at the start position.
+   * @param {vec3} position2 The end position.
+   * @param {vec4} color2 The colour at the end position.
+   * @param {number} width The line width in pixels.
+   * @returns {number} The new line's ID.
    * @adapted
    */
   AddStraightLine(position1, color1, position2, color2, width)
@@ -498,6 +538,9 @@ export class Tr2CurveLineSet extends ITr2Renderable
   /**
    * Carbon method ChangeLineIntermediateSph (MAP_METHOD_AND_WRAP).
    *
+   * @param {number} id The line ID an Add method returned; an invalid ID is ignored.
+   * @param {vec3} intermediatePosition The new intermediate position, in spherical coordinates (phi, theta, radius).
+   * @param {vec3} center The centre of the sphere the spherical coordinates are based on.
    * @adapted
    */
   ChangeLineIntermediateSph(id, intermediatePosition, center)
@@ -508,6 +551,8 @@ export class Tr2CurveLineSet extends ITr2Renderable
   /**
    * Carbon method ChangeLineIntermediateCrt (MAP_METHOD_AND_WRAP).
    *
+   * @param {number} id The line ID an Add method returned; an invalid ID is ignored.
+   * @param {vec3} intermediatePosition The new intermediate position, in cartesian space.
    * @adapted
    */
   ChangeLineIntermediateCrt(id, intermediatePosition)
@@ -521,6 +566,10 @@ export class Tr2CurveLineSet extends ITr2Renderable
   /**
    * Carbon method ChangeLinePositionSph (MAP_METHOD_AND_WRAP).
    *
+   * @param {number} id The line ID an Add method returned; an invalid ID is ignored.
+   * @param {vec3} position1 The new start position, in spherical coordinates (phi, theta, radius).
+   * @param {vec3} position2 The new end position, in spherical coordinates (phi, theta, radius).
+   * @param {vec3} center The centre of the sphere the spherical coordinates are based on.
    * @adapted
    */
   ChangeLinePositionSph(id, position1, position2, center)
@@ -531,6 +580,9 @@ export class Tr2CurveLineSet extends ITr2Renderable
   /**
    * Carbon method ChangeLinePositionCrt (MAP_METHOD_AND_WRAP).
    *
+   * @param {number} id The line ID an Add method returned; an invalid ID is ignored.
+   * @param {vec3} position1 The new start position, in cartesian space.
+   * @param {vec3} position2 The new end position, in cartesian space.
    * @adapted
    */
   ChangeLinePositionCrt(id, position1, position2)
@@ -545,6 +597,10 @@ export class Tr2CurveLineSet extends ITr2Renderable
   /**
    * Carbon method ChangeLineAnimation (MAP_METHOD_AND_WRAP).
    *
+   * @param {number} id The line ID an Add method returned; an invalid ID is ignored.
+   * @param {vec4} color The overlay colour.
+   * @param {number} speed How fast the pattern crawls along the line.
+   * @param {number} scale The scale of the pattern across the line.
    * @adapted
    */
   ChangeLineAnimation(id, color, speed, scale)
@@ -560,6 +616,9 @@ export class Tr2CurveLineSet extends ITr2Renderable
   /**
    * Carbon method ChangeLineMultiColor (MAP_METHOD_AND_WRAP).
    *
+   * @param {number} id The line ID an Add method returned; an invalid ID is ignored.
+   * @param {vec4} color The colour along the line up to the border.
+   * @param {number} border The border position along the line, from 0 to 1.
    * @adapted
    */
   ChangeLineMultiColor(id, color, border)
@@ -574,6 +633,8 @@ export class Tr2CurveLineSet extends ITr2Renderable
   /**
    * Carbon method ChangeLineSegmentation (MAP_METHOD_AND_WRAP).
    *
+   * @param {number} id The line ID an Add method returned; an invalid ID or a straight line is ignored.
+   * @param {number} numOfSegments The number of segments, truncated and at least 0.
    * @adapted
    */
   ChangeLineSegmentation(id, numOfSegments)
@@ -587,6 +648,9 @@ export class Tr2CurveLineSet extends ITr2Renderable
   /**
    * Carbon method ChangeLineColor (MAP_METHOD_AND_WRAP).
    *
+   * @param {number} id The line ID an Add method returned; an invalid ID is ignored.
+   * @param {vec4} color1 The new colour at the start position.
+   * @param {vec4} color2 The new colour at the end position.
    * @adapted
    */
   ChangeLineColor(id, color1, color2)
@@ -601,6 +665,8 @@ export class Tr2CurveLineSet extends ITr2Renderable
   /**
    * Carbon method ChangeLineWidth (MAP_METHOD_AND_WRAP).
    *
+   * @param {number} id The line ID an Add method returned; an invalid ID is ignored.
+   * @param {number} width The new line width.
    * @adapted
    */
   ChangeLineWidth(id, width)
@@ -625,6 +691,9 @@ export class Tr2CurveLineSet extends ITr2Renderable
   /**
    * Carbon method RemoveLine (MAP_METHOD_AND_WRAP).
    *
+   * Marks the line invalid and keeps its ID for reuse by the next Add.
+   *
+   * @param {number} id The line ID an Add method returned; an invalid ID is ignored.
    * @adapted
    */
   RemoveLine(id)
@@ -645,6 +714,7 @@ export class Tr2CurveLineSet extends ITr2Renderable
    *   points, which the next draw counts and culls by. IsGood then lists and stamps the
    *   set as in use, since submitted lines are about to be drawn; one submitted
    *   and never drawn is still released by the sweep.
+   * @returns {boolean} Always true.
    */
   SubmitChanges()
   {
@@ -660,6 +730,7 @@ export class Tr2CurveLineSet extends ITr2Renderable
    * bytes on this owner replace its native untyped allocation. Unused capacity
    * retains earlier bytes (initially zero), rather than unspecified pool memory.
    *
+   * @returns {boolean} False when the vertex buffer cannot be created or mapped; true with no lines.
    * @adapted
    * @carbon
    */
@@ -799,6 +870,17 @@ export class Tr2CurveLineSet extends ITr2Renderable
    * LineVertex pointer. Integer color words and float stores retain the layout.
    * Carbon declaration: Tr2CurveLineSet::WriteLineVerticesToBuffer (trinity/trinity/Tr2CurveLineSet.h:180).
    *
+   * @param {vec3} pos1 The segment's start point.
+   * @param {vec4} col1 The colour at the start point.
+   * @param {number} length1 The distance along the line at the start point.
+   * @param {vec3} pos2 The segment's end point.
+   * @param {vec4} col2 The colour at the end point.
+   * @param {number} length2 The distance along the line at the end point.
+   * @param {vec3} posPrev The previous segment's point, written for the start corners.
+   * @param {vec3} posNext The next segment's point, written for the end corners.
+   * @param {number} lineID The line the segment belongs to.
+   * @param {DataView} buffer The vertex bytes to write.
+   * @param {number} [offset=0] The byte offset of the first of the six vertices.
    * @adapted
    * @carbon
    */
@@ -835,6 +917,15 @@ export class Tr2CurveLineSet extends ITr2Renderable
    * Uses the shared CRT stream. DataView replaces the native pointer; the native
    * unwritten nextLineDir bytes are zeroed deterministically.
    *
+   * @param {vec3} pos1 The segment's start point.
+   * @param {vec4} col1 The colour at the start point.
+   * @param {number} length1 The distance along the line at the start point.
+   * @param {vec3} pos2 The segment's end point.
+   * @param {vec4} col2 The colour at the end point.
+   * @param {number} length2 The distance along the line at the end point.
+   * @param {number} lineID The line the segment belongs to.
+   * @param {DataView} buffer The vertex bytes to write.
+   * @param {number} [offset=0] The byte offset of the first of the six vertices.
    * @adapted
    * @carbon
    */
@@ -868,6 +959,7 @@ export class Tr2CurveLineSet extends ITr2Renderable
   /**
    * Carbon's line sets participate in transparent sorting.
    *
+   * @returns {boolean} Always true.
    * @implemented
    * @carbon
    */
@@ -879,6 +971,10 @@ export class Tr2CurveLineSet extends ITr2Renderable
   /**
    * Collects transparent, additive, or picking lines through the native gates.
    *
+   * @param {ITriRenderBatchAccumulator} accumulator The accumulator that receives the batch.
+   * @param {number} batchType The `TriBatchType` requested.
+   * @param {Tr2PerObjectData|null} perObjectData The per-object data the batch uses.
+   * @param {number} _reason The `Tr2RenderReason`; ignored.
    * @implemented
    * @carbon
    */
@@ -901,6 +997,9 @@ export class Tr2CurveLineSet extends ITr2Renderable
    * on the main context in JS. Native cpp:1117 uses the LOCAL sphere center for
    * packed depth, unlike GetSortValue's transformed center; preserve that quirk.
    *
+   * @param {ITriRenderBatchAccumulator} accumulator The accumulator that receives the batch.
+   * @param {Tr2PerObjectData|null} perObjectData The per-object data the batch uses.
+   * @param {Tr2Effect|null} effect The material to draw with; null draws nothing.
    * @adapted
    * @carbon
    */
@@ -929,6 +1028,7 @@ export class Tr2CurveLineSet extends ITr2Renderable
   /**
    * Assigns the native line material without refilling the vertex stream.
    *
+   * @param {Tr2Effect|null} effect The line material.
    * @implemented
    * @carbon
    */
@@ -940,6 +1040,7 @@ export class Tr2CurveLineSet extends ITr2Renderable
   /**
    * Assigns the native picking material without refilling the vertex stream.
    *
+   * @param {Tr2Effect|null} effect The picking material.
    * @implemented
    * @carbon
    */
@@ -951,6 +1052,7 @@ export class Tr2CurveLineSet extends ITr2Renderable
   /**
    * Distance from the transformed local bound to the renderer's view (cpp:648-657).
    *
+   * @returns {number} The distance plus `depthOffset`.
    * @implemented
    * @carbon
    */
@@ -971,6 +1073,8 @@ export class Tr2CurveLineSet extends ITr2Renderable
   /**
    * Carbon's base intentionally supplies no scene-specific constants.
    *
+   * @param {ITriRenderBatchAccumulator} _accumulator The accumulator; ignored.
+   * @returns {null} Always null.
    * @implemented
    * @carbon
    */
@@ -982,6 +1086,8 @@ export class Tr2CurveLineSet extends ITr2Renderable
   /**
    * Carbon ITr2Pickable identity for every line primitive.
    *
+   * @param {number} _areaId The area ID; ignored.
+   * @returns {Tr2CurveLineSet} This line set.
    * @implemented
    * @carbon
    */
@@ -993,6 +1099,9 @@ export class Tr2CurveLineSet extends ITr2Renderable
   /**
    * Dispatches the selected pick categories through the same batch contract.
    *
+   * @param {ITriRenderBatchAccumulator} batches The accumulator that receives the batches.
+   * @param {number} [pickTypes] `Tr2PickType` bits; `TR2_PICK_TYPE_DEFAULT` by default.
+   * @param {Tr2PerObjectData|null} [perObjectData=null] The per-object data the batches use.
    * @implemented
    * @carbon
    */
@@ -1016,6 +1125,7 @@ export class Tr2CurveLineSet extends ITr2Renderable
   /**
    * Sets Carbon's additive-pass selector.
    *
+   * @param {boolean} value Whether the lines draw in the additive pass.
    * @implemented
    * @carbon
    */
@@ -1027,6 +1137,7 @@ export class Tr2CurveLineSet extends ITr2Renderable
   /**
    * Sets Carbon's dynamic CPU-update policy.
    *
+   * @param {boolean} value The dynamic flag.
    * @implemented
    * @carbon
    */
@@ -1038,6 +1149,8 @@ export class Tr2CurveLineSet extends ITr2Renderable
   /**
    * Appends one tessellated segment's vertices to the line buffer.
    *
+   * @param {Tr2CurveLineSetLineData} line The line record to store.
+   * @returns {number} The line's ID: a freed ID when one is available, otherwise a new one.
    * @carbon
    */
   _addLineData(line)
@@ -1054,6 +1167,16 @@ export class Tr2CurveLineSet extends ITr2Renderable
 
   /**
    * Builds a line record from its endpoints, colours and width.
+   *
+   * @param {number} type The `LineType`.
+   * @param {vec3} position1 The start position.
+   * @param {vec4} color1 The colour at the start position.
+   * @param {vec3} position2 The end position.
+   * @param {vec4} color2 The colour at the end position.
+   * @param {vec3} intermediatePosition The intermediate position: the control point, or the sphere centre.
+   * @param {number} width The line width.
+   * @param {number} numOfSegments The number of segments.
+   * @returns {Tr2CurveLineSetLineData} The new line record.
    */
   _createLine(type, position1, color1, position2, color2, intermediatePosition, width, numOfSegments)
   {
@@ -1075,6 +1198,8 @@ export class Tr2CurveLineSet extends ITr2Renderable
   /**
    * Whether a line identifier still refers to a live line.
    *
+   * @param {number} id The line ID.
+   * @returns {boolean} True for an in-range integer ID whose line is not invalid.
    * @carbon
    */
   _isValidLineID(id)

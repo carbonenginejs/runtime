@@ -353,6 +353,8 @@ export class Tr2GrannyAnimation extends IInitialize
    * Blue property alias for the persisted resPath_ backing field. It is not a
    * separate schema field: exporting both names would create conflicting keys
    * when sparse model values author only the canonical persisted name.
+   *
+   * @returns {string} The `resPath_` value.
    */
   @type.string
   get resPath()
@@ -360,21 +362,33 @@ export class Tr2GrannyAnimation extends IInitialize
     return this.resPath_;
   }
 
-  /** Sets the Blue resource-path alias and rebuilds cached animation data. */
+  /**
+   * Sets the Blue resource-path alias and rebuilds cached animation data.
+   *
+   * @param {string} value The resource path; null or undefined stores "".
+   */
   set resPath(value)
   {
     this.resPath_ = String(value ?? "");
     this.Initialize();
   }
 
-  /** Blue property alias for the persisted model_ backing field. */
+  /**
+   * Blue property alias for the persisted model_ backing field.
+   *
+   * @returns {string} The `model_` value.
+   */
   @type.string
   get model()
   {
     return this.model_;
   }
 
-  /** Sets the Blue model alias and rebuilds cached animation data. */
+  /**
+   * Sets the Blue model alias and rebuilds cached animation data.
+   *
+   * @param {string} value The model name; null or undefined stores "".
+   */
   set model(value)
   {
     this.model_ = String(value ?? "");
@@ -422,6 +436,7 @@ export class Tr2GrannyAnimation extends IInitialize
    *
    * @adapted Explicit SetGrannyResource attachments survive a pathless Initialize
    *   without borrowed geometry; with it, grannyRes goes, as Carbon's always does (cpp:325-329).
+   * @returns {boolean} What `RebuildCachedData` returns: whether the rig is initialized.
    * @carbon
    */
   Initialize()
@@ -442,6 +457,7 @@ export class Tr2GrannyAnimation extends IInitialize
    *
    * @adapted
    * @param {TriGrannyRes|null} resource Clip resource to subscribe to, or null to detach.
+   * @returns {boolean} What `RebuildCachedData` returns: whether the rig is initialized.
    */
   SetGrannyResource(resource)
   {
@@ -497,7 +513,7 @@ export class Tr2GrannyAnimation extends IInitialize
    * Carbon ReleaseCachedData (Tr2GrannyAnimation.cpp:362-365) runs Cleanup.
    *
    * @implemented
-   * @param {object} resource Resource that released its payload.
+   * @param {object} _resource Resource that released its payload; ignored.
    * @carbon
    */
   ReleaseCachedData(_resource)
@@ -645,6 +661,7 @@ export class Tr2GrannyAnimation extends IInitialize
    * branches on it to choose between this controller's palette and a separate
    * Tr2AnimationMeshBinding. Defaults false, matching cpp:81.
    *
+   * @returns {boolean} The mesh-binding flag.
    * @implemented
    * @carbon
    */
@@ -656,6 +673,7 @@ export class Tr2GrannyAnimation extends IInitialize
   /**
    * Carbon `SetUseMeshBinding` (Tr2GrannyAnimation.h:60).
    *
+   * @param {boolean} enable Whether to build the palette from the mesh's bone binding.
    * @implemented
    * @carbon
    */
@@ -667,6 +685,7 @@ export class Tr2GrannyAnimation extends IInitialize
   /**
    * Whether the bound geometry was borrowed from the mesh.
    *
+   * @returns {boolean} True when a borrowed geometry resource is held.
    * @adapted
    */
   HasSharedGeometryRes()
@@ -736,7 +755,11 @@ export class Tr2GrannyAnimation extends IInitialize
     return !this.grannyRes && this._geometryRes ? this._geometryRes.GetCMFData() : null;
   }
 
-  /** The file whose animations this updater plays: the CMF data or the granny file. */
+  /**
+   * The file whose animations this updater plays: the CMF data or the granny file.
+   *
+   * @returns {*} `GetCMFData()` when using CMF, otherwise `GetFileInfo()`.
+   */
   _GetAnimationSource()
   {
     return this.IsUsingCMF() ? this.GetCMFData() : this.GetFileInfo();
@@ -747,6 +770,8 @@ export class Tr2GrannyAnimation extends IInitialize
    * the pose instead of the Granny SDK; this also performs Cleanup's bounds
    * cache invalidation (Tr2GrannyAnimation.cpp:1889) when the rig changes.
    *
+   * @param {object} [resource] The resource that changed, on the notify-target path; omitted on a direct call.
+   * @returns {boolean} Whether the rig is initialized.
    * @adapted
    * @carbon
    */
@@ -1281,6 +1306,9 @@ export class Tr2GrannyAnimation extends IInitialize
   /**
    * Copies the current local pose into `target` (allocated on first use or on
    * a skeleton change) - Carbon's `m_sampledPose = m_pose` (cpp:1721).
+   *
+   * @param {object|null} target A previous snapshot to reuse, or null.
+   * @returns {object} The snapshot: the runtime model and each bone's position, orientation and scale/shear.
    */
   _snapshotPose(target)
   {
@@ -1302,7 +1330,11 @@ export class Tr2GrannyAnimation extends IInitialize
     return snapshot;
   }
 
-  /** Writes a pose snapshot back into the live bones - Carbon's `m_pose = m_sampledPose` (cpp:1708). */
+  /**
+   * Writes a pose snapshot back into the live bones - Carbon's `m_pose = m_sampledPose` (cpp:1708).
+   *
+   * @param {object} snapshot A snapshot from `_snapshotPose`.
+   */
   _restorePose(snapshot)
   {
     const bones = this._runtimeModel.bones;
@@ -1317,6 +1349,7 @@ export class Tr2GrannyAnimation extends IInitialize
   /**
    * The registered pose modifier, or null (Carbon Tr2GrannyAnimation.cpp:2170-2173).
    *
+   * @returns {object|null} The pose modifier, or null.
    * @implemented
    * @carbon
    */
@@ -1329,6 +1362,7 @@ export class Tr2GrannyAnimation extends IInitialize
    * Registers the non-owning modify-the-sampled-pose hook (Carbon
    * Tr2GrannyAnimation.cpp:2175-2178); pass null to clear it.
    *
+   * @param {object|null} poseModifier The pose modifier, or null.
    * @implemented
    * @carbon
    */
@@ -1380,6 +1414,8 @@ export class Tr2GrannyAnimation extends IInitialize
    * holds a scale/shear matrix where `cmf::Transform` holds a scale: `scale`
    * is that matrix's diagonal, and a CMF bone's matrix is built from its
    * scale (`_RebuildFromCMF`), so its diagonal is that scale.
+   *
+   * @returns {object} The view: `model`, `skeleton` (bones, parents, restTransforms) and `pose` (boneTransforms).
    */
   _GetPoseModifierView()
   {
@@ -1413,6 +1449,14 @@ export class Tr2GrannyAnimation extends IInitialize
   /**
    * Carbon method PlayAnimationEx (MAP_METHOD_AND_WRAP_OPTIONAL_ARGS).
    *
+   * Plays the animation on the base layer, replacing what was playing.
+   *
+   * @param {string} animName The animation name.
+   * @param {number} loopCount How many times to loop; 0 loops forever.
+   * @param {number} delay Seconds from now before the animation starts.
+   * @param {number} speed Playback speed; negative plays backwards.
+   * @param {boolean} [clearWhenDone=true] True clears the animation when done, false keeps it playing.
+   * @returns {boolean} What `PlayAnimation` returns.
    * @adapted
    */
   PlayAnimationEx(animName, loopCount, delay, speed, clearWhenDone = true)
@@ -1560,6 +1604,7 @@ export class Tr2GrannyAnimation extends IInitialize
   /**
    * Carbon AddAnimationLayerAllBones (cpp:2252-2270): "" is the base layer.
    *
+   * @param {string} layerName The layer name.
    * @implemented
    */
   AddAnimationLayerAllBones(layerName)
@@ -1572,6 +1617,8 @@ export class Tr2GrannyAnimation extends IInitialize
   /**
    * Carbon AddAnimationLayerBone (cpp:2231-2249): "" is the base layer.
    *
+   * @param {string} layerName The layer name.
+   * @param {string} boneName The bone to add to the layer.
    * @implemented
    */
   AddAnimationLayerBone(layerName, boneName)
@@ -1586,6 +1633,8 @@ export class Tr2GrannyAnimation extends IInitialize
    *
    * @adapted Resource loading stays resource-layer-owned; registered decoded resources are attached synchronously
    *   when available.
+   * @param {string} resPath Path to the secondary resource file.
+   * @returns {boolean} False for an empty path or one already loaded, otherwise what `_LoadSecondaryResPath` returns.
    */
   AddSecondaryResPath(resPath)
   {
@@ -1600,6 +1649,9 @@ export class Tr2GrannyAnimation extends IInitialize
   /**
    * Attaches a decoded secondary animation resource after async loading.
    *
+   * @param {string} resPath Path the secondary resource is stored under.
+   * @param {object|null} resource The decoded resource, or null.
+   * @returns {boolean} False for an empty path, otherwise true.
    * @adapted
    */
   SetSecondaryGrannyResource(resPath, resource)
@@ -1633,6 +1685,13 @@ export class Tr2GrannyAnimation extends IInitialize
    *
    * @adapted Stores the native vectors in gl-matrix arrays. The correction is
    *   applied after sampling and before pose modifiers and bone offsets.
+   * @param {string} boneName The bone to aim.
+   * @param {number} targetX The target's x coordinate.
+   * @param {number} targetY The target's y coordinate.
+   * @param {number} targetZ The target's z coordinate.
+   * @param {number} axisX The bone axis to align, x.
+   * @param {number} axisY The bone axis to align, y.
+   * @param {number} axisZ The bone axis to align, z.
    */
   AimBone(boneName, targetX, targetY, targetZ, axisX, axisY, axisZ)
   {
@@ -1692,6 +1751,10 @@ export class Tr2GrannyAnimation extends IInitialize
   /**
    * Carbon method ChainAnimation (MAP_METHOD_AND_WRAP).
    *
+   * Plays the animation once, starting when the current one finishes.
+   *
+   * @param {string} animName The animation name.
+   * @returns {boolean} What `PlayAnimation` returns.
    * @implemented
    */
   ChainAnimation(animName)
@@ -1702,6 +1765,13 @@ export class Tr2GrannyAnimation extends IInitialize
   /**
    * Carbon method ChainAnimationEx (MAP_METHOD_AND_WRAP).
    *
+   * Plays the animation, starting when the current one finishes.
+   *
+   * @param {string} animName The animation name.
+   * @param {number} loopCount How many times to loop; 0 loops forever.
+   * @param {number} delay Seconds from now before the animation starts.
+   * @param {number} speed Playback speed; negative plays backwards.
+   * @returns {boolean} What `PlayAnimation` returns.
    * @implemented
    */
   ChainAnimationEx(animName, loopCount, delay, speed)
@@ -1726,6 +1796,7 @@ export class Tr2GrannyAnimation extends IInitialize
    * (finish the current loop) and ClearAnimations (drop everything with no
    * delay bookkeeping).
    *
+   * @param {number} [delay=0] Seconds from now until the animations stop.
    * @implemented
    */
   StopAnimations(delay = 0)
@@ -1786,6 +1857,7 @@ export class Tr2GrannyAnimation extends IInitialize
   /**
    * Carbon method GetAdditiveBlendMode (MAP_METHOD_AND_WRAP).
    *
+   * @returns {boolean} Whether additive blending is on.
    * @implemented
    */
   GetAdditiveBlendMode()
@@ -1797,6 +1869,8 @@ export class Tr2GrannyAnimation extends IInitialize
    * Carbon method GetLayerWeight (MAP_METHOD_AND_WRAP, Tr2GrannyAnimation.cpp:2107-2114): 0 when no layer has the
    * name; "" names a layer, not the base layer.
    *
+   * @param {string} layerName The layer name.
+   * @returns {number} The layer's weight, or 0.
    * @implemented
    */
   GetLayerWeight(layerName)
@@ -1808,6 +1882,9 @@ export class Tr2GrannyAnimation extends IInitialize
   /**
    * Carbon method GetSecondaryAnimationName (MAP_METHOD_AND_WRAP).
    *
+   * @param {string} resPath Path to the secondary resource file.
+   * @param {number} index Index of the animation in that file.
+   * @returns {string} The animation's name, or "" when the file is not loaded.
    * @adapted
    */
   GetSecondaryAnimationName(resPath, index)
@@ -1821,6 +1898,13 @@ export class Tr2GrannyAnimation extends IInitialize
   /**
    * Carbon method PlayAnimation -> PlayAnimationOnce (MAP_METHOD_AND_WRAP).
    *
+   * @param {string} animName The animation name.
+   * @param {boolean} [replace=true] True clears the base layer first; false queues after the current animation.
+   * @param {number} [loopCount=1] How many times to loop; 0 loops forever.
+   * @param {number} [delay=0] Seconds from now before the animation starts.
+   * @param {number} [speed=1] Playback speed; negative plays backwards.
+   * @param {boolean} [clearWhenDone=true] True clears the animation when done, false keeps it playing.
+   * @returns {boolean} What `_playLayer` returns for the base layer.
    * @adapted
    * @carbon
    */
@@ -1833,6 +1917,8 @@ export class Tr2GrannyAnimation extends IInitialize
   /**
    * Native-name alias retained for controller integrations.
    *
+   * @param {string} animName The animation name, played once and replacing the current one.
+   * @returns {boolean} What `PlayAnimation` returns.
    * @adapted
    */
   PlayAnimationOnce(animName)
@@ -1843,6 +1929,14 @@ export class Tr2GrannyAnimation extends IInitialize
   /**
    * Carbon method PlayLayerAnimation -> PlayLayerAnimationByName (MAP_METHOD_AND_WRAP).
    *
+   * @param {string} layerName The layer name.
+   * @param {string} animName The animation name.
+   * @param {boolean} [replace=true] True clears the layer first; false queues after the current animation.
+   * @param {number} [loopCount=1] How many times to loop; 0 loops forever.
+   * @param {number} [delay=0] Seconds from now before the animation starts.
+   * @param {number} [speed=1] Playback speed; negative plays backwards.
+   * @param {boolean} [clearWhenDone=true] True clears the animation when done, false keeps it playing.
+   * @returns {boolean} What `_playLayer` returns.
    * @adapted
    */
   PlayLayerAnimation(layerName, animName, replace = true, loopCount = 1, delay = 0, speed = 1, clearWhenDone = true)
@@ -1853,6 +1947,8 @@ export class Tr2GrannyAnimation extends IInitialize
   /**
    * Alias used by Carbon controller actions.
    *
+   * @param {...*} args The `PlayLayerAnimation` arguments.
+   * @returns {boolean} What `PlayLayerAnimation` returns.
    * @adapted
    */
   PlayLayerAnimationByName(...args)
@@ -1863,6 +1959,8 @@ export class Tr2GrannyAnimation extends IInitialize
   /**
    * Carbon RemoveAnimationLayerBone (cpp:2273-2291): "" is the base layer.
    *
+   * @param {string} layerName The layer name.
+   * @param {string} boneName The bone to remove from the layer.
    * @implemented
    */
   RemoveAnimationLayerBone(layerName, boneName)
@@ -1875,6 +1973,7 @@ export class Tr2GrannyAnimation extends IInitialize
   /**
    * Carbon method GetAnimationNames (MAP_METHOD_AND_WRAP).
    *
+   * @returns {string[]} The names of the primary file's animations, then each loaded secondary file's.
    * @adapted
    */
   GetAnimationNames()
@@ -1902,6 +2001,7 @@ export class Tr2GrannyAnimation extends IInitialize
   /**
    * Carbon method SetAdditiveBlendMode (MAP_METHOD_AND_WRAP).
    *
+   * @param {boolean} additive Whether additive blending is on.
    * @implemented
    */
   SetAdditiveBlendMode(additive)
@@ -1912,6 +2012,11 @@ export class Tr2GrannyAnimation extends IInitialize
   /**
    * Carbon method SetLayerControlParam (MAP_METHOD_AND_WRAP).
    *
+   * Once set, the layer is driven by its control parameter instead of time.
+   *
+   * @param {string} layerName The layer name.
+   * @param {number} controlParam The control parameter target; 0 is the first frame and 1 the last.
+   * @returns {boolean} False when the layer is not found.
    * @implemented
    */
   SetLayerControlParam(layerName, controlParam)
@@ -1953,6 +2058,9 @@ export class Tr2GrannyAnimation extends IInitialize
   /**
    * Carbon method SetLayerControlParamSkewRate (MAP_METHOD_AND_WRAP).
    *
+   * @param {string} layerName The layer name.
+   * @param {number} skewRate The control parameter's maximum rate of change, for smoothing.
+   * @returns {boolean} False when the layer is not found.
    * @implemented
    */
   SetLayerControlParamSkewRate(layerName, skewRate)
@@ -1971,6 +2079,9 @@ export class Tr2GrannyAnimation extends IInitialize
    * base layer.
    *
    * @adapted answers whether a layer took the weight, where Carbon returns nothing.
+   * @param {string} layerName The layer name.
+   * @param {number} layerWeight The layer weight.
+   * @returns {boolean} False when no layer has the name.
    */
   SetLayerWeight(layerName, layerWeight)
   {
@@ -2010,6 +2121,7 @@ export class Tr2GrannyAnimation extends IInitialize
   /**
    * Returns whether a model-bearing decoded Granny payload is ready.
    *
+   * @returns {boolean} Whether the rig is initialized.
    * @implemented
    * @carbon
    */
@@ -2032,6 +2144,7 @@ export class Tr2GrannyAnimation extends IInitialize
    * Float4x3 drops the constant fourth column and stores the first three
    * columns of the 4x4 (Utilities/MatrixUtils.cpp:6-20).
    *
+   * @returns {Float32Array} The palette, 12 floats per mesh bone, reused between calls.
    * @adapted
    * @carbon
    */
@@ -2101,6 +2214,7 @@ export class Tr2GrannyAnimation extends IInitialize
   /**
    * Returns the number of mesh bones in the current palette.
    *
+   * @returns {number} The mesh bone count.
    * @implemented
    * @carbon
    */
@@ -2112,6 +2226,9 @@ export class Tr2GrannyAnimation extends IInitialize
   /**
    * Copies a named bone's world transform into an output matrix.
    *
+   * @param {string} boneName The bone name.
+   * @param {mat4} out Receives the bone's world transform.
+   * @returns {mat4|false} `out`, or false when the bone is not found.
    * @adapted
    * @carbon
    */
@@ -2129,6 +2246,9 @@ export class Tr2GrannyAnimation extends IInitialize
   /**
    * Copies an indexed bone's world transform into an output matrix.
    *
+   * @param {number} index The bone index.
+   * @param {mat4} out Receives the bone's world transform.
+   * @returns {mat4|false} `out`, or false when the bone is not found.
    * @adapted
    */
   GetBoneTransform(index, out)
@@ -2145,6 +2265,8 @@ export class Tr2GrannyAnimation extends IInitialize
   /**
    * Resolves a bone name or index to its current world matrix.
    *
+   * @param {string|number} bone The bone name, or its index.
+   * @returns {mat4|false} A new matrix holding the world transform, or false when the bone is not found.
    * @adapted
    */
   GetBoneMatrix(bone)
@@ -2159,6 +2281,7 @@ export class Tr2GrannyAnimation extends IInitialize
   /**
    * Returns the current world transforms for every animation bone.
    *
+   * @returns {mat4[]} The bones' live world transforms, in bone order.
    * @implemented
    * @carbon
    */
@@ -2188,6 +2311,7 @@ export class Tr2GrannyAnimation extends IInitialize
   /**
    * Returns the ordered names of the current animation bones.
    *
+   * @returns {string[]} The bone names, in bone order.
    * @implemented
    * @carbon
    */
@@ -2199,6 +2323,7 @@ export class Tr2GrannyAnimation extends IInitialize
   /**
    * Returns a detached snapshot of morph values sampled during the last update.
    *
+   * @returns {Map} A copy of the morph value map.
    * @implemented
    * @carbon
    */
@@ -2210,6 +2335,7 @@ export class Tr2GrannyAnimation extends IInitialize
   /**
    * Exposes retained aim state to an engine-side IK adapter.
    *
+   * @returns {{enabled: boolean, boneName: string, target: vec3, axis: vec3}} A copy of the aim state.
    * @adapted
    */
   GetAimBoneState()
@@ -2222,7 +2348,12 @@ export class Tr2GrannyAnimation extends IInitialize
     };
   }
 
-  /** Advances one animation layer and retires completed requests. */
+  /**
+   * Advances one animation layer and retires completed requests.
+   *
+   * @param {Tr2GrannyAnimationLayer} layer The layer to advance.
+   * @param {number} dt Seconds since the last update.
+   */
   _advanceLayer(layer, dt)
   {
     if (layer.controlParamEnabled)
@@ -2334,7 +2465,11 @@ export class Tr2GrannyAnimation extends IInitialize
     }
   }
 
-  /** Composes local bone state into world and offset transforms. */
+  /**
+   * Composes local bone state into world and offset transforms.
+   *
+   * Writes each bone's local, world and offset transforms from its position, orientation and scale/shear.
+   */
   _composePose()
   {
     const rotationMatrix = mat4.create();
@@ -2362,7 +2497,13 @@ export class Tr2GrannyAnimation extends IInitialize
     }
   }
 
-  /** Creates one detached runtime bone record from a decoded source bone. */
+  /**
+   * Creates one detached runtime bone record from a decoded source bone.
+   *
+   * @param {object} source The decoded bone; lower- and upper-case field names are read.
+   * @param {number} index The bone's index in the skeleton.
+   * @returns {object} The bone record: name, parent index, rest transform parts and live transform storage.
+   */
   _createBone(source, index)
   {
     const sourcePosition = source.position ?? source.Position ?? [0, 0, 0];
@@ -2386,7 +2527,12 @@ export class Tr2GrannyAnimation extends IInitialize
     };
   }
 
-  /** One animation track's compiled transform curves, shared by every player of its resource (`CjsGrannyCurves.compileTrack`). */
+  /**
+   * One animation track's compiled transform curves, shared by every player of its resource (`CjsGrannyCurves.compileTrack`).
+   *
+   * @param {object} track The decoded animation track.
+   * @returns {*} What `CjsGrannyCurves.compileTrack` returns.
+   */
   _decodeTrack(track)
   {
     return CjsGrannyCurves.compileTrack(track);
@@ -2409,7 +2555,12 @@ export class Tr2GrannyAnimation extends IInitialize
     return animation ? CjsGrannyCurves.getAnimationDuration(animation) : 0;
   }
 
-  /** Finds a named animation across primary and secondary resources. */
+  /**
+   * Finds a named animation across primary and secondary resources.
+   *
+   * @param {string} name The animation name.
+   * @returns {object|null} The first animation with that name, or null.
+   */
   _findAnimation(name)
   {
     const target = String(name ?? "");
@@ -2437,13 +2588,25 @@ export class Tr2GrannyAnimation extends IInitialize
     return null;
   }
 
-  /** Returns a nonnegative duration for one animation. */
+  /**
+   * Returns a nonnegative duration for one animation.
+   *
+   * @param {object} animation The decoded animation.
+   * @returns {number} The duration in seconds, at least 0.
+   */
   _getAnimationDuration(animation)
   {
     return Math.max(0, CjsGrannyCurves.getAnimationDuration(animation));
   }
 
-  /** Reads a lower- or upper-case array property from decoded Granny data. */
+  /**
+   * Reads a lower- or upper-case array property from decoded Granny data.
+   *
+   * @param {object|null} value The decoded object to read.
+   * @param {string} lowerName The property's lower-case name, tried first.
+   * @param {string} upperName The property's upper-case name.
+   * @returns {Array} The array found, or a new empty array.
+   */
   _getArray(value, lowerName, upperName)
   {
     if (!value) return [];
@@ -2464,7 +2627,11 @@ export class Tr2GrannyAnimation extends IInitialize
     return layerName === "" ? this._baseLayer : this.GetAnimationLayer(layerName);
   }
 
-  /** Rebuilds _orderedLayers: the named layers by name, as std::map orders its string keys. */
+  /**
+   * Rebuilds _orderedLayers: the named layers by name, as std::map orders its string keys.
+   *
+   * Sorts the layer names and refills `_orderedLayers` in that order.
+   */
   _sortLayers()
   {
     const names = Array.from(this._layers.keys()).sort(); // alloc: only when a layer is added or the layers are cleared.
@@ -2480,6 +2647,7 @@ export class Tr2GrannyAnimation extends IInitialize
    *
    * @implemented
    * @param {TriGrannyRes} resource Native resource whose retained Granny graph is inspected.
+   * @returns {object|null} The first object in the chain that holds an animations array, or null.
    */
   _getSource(resource)
   {
@@ -2503,6 +2671,15 @@ export class Tr2GrannyAnimation extends IInitialize
   /**
    * Queues or replaces one animation request on a layer: null for the base layer; "" names a layer, as Carbon's
    * PlayLayerAnimationByName looks it up with GetAnimationLayer (Tr2GrannyAnimation.cpp:1474-1480).
+   *
+   * @param {string|null} layerName The layer name, or null for the base layer.
+   * @param {string} animName The animation name.
+   * @param {boolean} replace True clears the layer first; false queues after the current animation.
+   * @param {number} loopCount How many times to loop; 0 loops forever.
+   * @param {number} delay Seconds from now before the animation starts.
+   * @param {number} speed Playback speed; negative plays backwards.
+   * @param {boolean} clearWhenDone True clears the animation when done, false keeps it playing.
+   * @returns {boolean} False when the layer or name is missing, or every resource is prepared and none has the clip.
    */
   _playLayer(layerName, animName, replace, loopCount, delay, speed, clearWhenDone)
   {
@@ -2586,7 +2763,11 @@ export class Tr2GrannyAnimation extends IInitialize
     return true;
   }
 
-  /** Rebuilds the mesh-to-skeleton bone index map. */
+  /**
+   * Rebuilds the mesh-to-skeleton bone index map.
+   *
+   * Maps the bound mesh's bone bindings to skeleton indices by name; with none, every skeleton bone is used.
+   */
   _rebuildMeshBoneIndices()
   {
     const { source, model, bones, boneByName } = this._runtimeModel;
@@ -2604,7 +2785,11 @@ export class Tr2GrannyAnimation extends IInitialize
     }
   }
 
-  /** Rebuilds rest-world and inverse-rest transforms for every bone. */
+  /**
+   * Rebuilds rest-world and inverse-rest transforms for every bone.
+   *
+   * A rest transform that cannot be inverted gets an identity inverse.
+   */
   _rebuildRestTransforms()
   {
     const rotationMatrix = mat4.create();
@@ -2631,7 +2816,11 @@ export class Tr2GrannyAnimation extends IInitialize
     }
   }
 
-  /** Restores every runtime bone to its authored rest pose. */
+  /**
+   * Restores every runtime bone to its authored rest pose.
+   *
+   * Copies each bone's rest position, orientation and scale/shear into its live values.
+   */
   _resetPose()
   {
     for (const bone of this._runtimeModel.bones)
@@ -2757,6 +2946,9 @@ export class Tr2GrannyAnimation extends IInitialize
   /**
    * Decodes and caches a CMF animation's bone curves: one record per animated bone,
    * `{ boneIndex, position?, orientation?, scaleShear? }`, in first-channel order.
+   *
+   * @param {object} animation The CMF animation.
+   * @returns {Array<object>} The per-bone curve records, cached per animation.
    */
   _getCmfChannels(animation)
   {

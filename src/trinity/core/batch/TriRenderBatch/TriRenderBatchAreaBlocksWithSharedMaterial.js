@@ -35,7 +35,11 @@ export class TriRenderBatchAreaBlocksWithSharedMaterial extends TriRenderBatchAr
    */
   areaBlockVector = [];
 
-  /** Starts with no shared material and an empty block vector. */
+  /**
+   * Starts with no shared material and an empty block vector.
+   *
+   * Calls the base constructor with no arguments, so the start index and count are 0.
+   */
   constructor()
   {
     super();

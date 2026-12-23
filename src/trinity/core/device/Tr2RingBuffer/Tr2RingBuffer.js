@@ -192,7 +192,11 @@ export class Tr2RingBuffer extends ITr2GpuBuffer
   /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) before which a failed prepare is not tried again. */
   _retryAt = 0;
 
-  /** Registers the arena as Carbon's Tr2DeviceResource constructor does. */
+  /**
+   * Registers the arena as Carbon's Tr2DeviceResource constructor does.
+   *
+   * Calls `TriDevice.RegisterResource` with this ring.
+   */
   constructor()
   {
     super();
@@ -249,7 +253,11 @@ export class Tr2RingBuffer extends ITr2GpuBuffer
     return created;
   }
 
-  /** Existing context/test teardown destroys storage and unregisters process-lived native arenas. */
+  /**
+   * Existing context/test teardown destroys storage and unregisters process-lived native arenas.
+   *
+   * Destroys each registered ring's buffer, destructs the ring and empties the instance registry.
+   */
   static ResetInstances()
   {
     for (const ring of Tr2RingBuffer._instances.values())
@@ -507,6 +515,8 @@ export class Tr2RingBuffer extends ITr2GpuBuffer
    * WRITE_OFTEN and NON_SYNCRONIZED_WRITE are Carbon's, and they are what a
    * ring is: written every frame, and never waited on, because the frame fence
    * already guarantees nobody is reading what is being written.
+   *
+   * @param {*} initialData Initial buffer contents passed to the context's `CreateBuffer`, or null.
    */
   _CreateBuffer(initialData)
   {

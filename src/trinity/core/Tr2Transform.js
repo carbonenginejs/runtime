@@ -128,6 +128,7 @@ export class Tr2Transform extends ITr2Renderable
    *
    * @implemented
    * @param {number} time Blue 100ns ticks.
+   * @returns {void} What `Update__Time` returns, which is nothing.
    * @carbon
    */
   Update(time)
@@ -214,6 +215,7 @@ export class Tr2Transform extends ITr2Renderable
   /**
    * Copies a new authored scale into the stable schema vector.
    *
+   * @param {vec3} value The new scale.
    * @implemented
    * @carbon
    */
@@ -225,6 +227,7 @@ export class Tr2Transform extends ITr2Renderable
   /**
    * Copies a new authored rotation into the stable schema quaternion.
    *
+   * @param {quat} value The new rotation.
    * @implemented
    * @carbon
    */
@@ -236,6 +239,7 @@ export class Tr2Transform extends ITr2Renderable
   /**
    * Copies a new authored translation into the stable schema vector.
    *
+   * @param {vec3} value The new translation.
    * @implemented
    * @carbon
    */
@@ -247,6 +251,8 @@ export class Tr2Transform extends ITr2Renderable
   /**
    * Carbon's default ITr2Renderable visibility contract.
    *
+   * @param {EveUpdateContext} _updateContext The frame's update context; ignored.
+   * @returns {boolean} Always true.
    * @implemented
    */
   IsVisible(_updateContext)
@@ -272,6 +278,7 @@ export class Tr2Transform extends ITr2Renderable
   /**
    * Returns whether the displayed mesh has transparent areas.
    *
+   * @returns {boolean} True when displayed and the mesh has transparent areas.
    * @implemented
    * @carbon
    */
@@ -289,6 +296,11 @@ export class Tr2Transform extends ITr2Renderable
    *
    * @adapted Returns whether JavaScript mesh delegation committed a batch; Carbon's void
    *   method exposes no result.
+   * @param {ITriRenderBatchAccumulator} batches The accumulator that receives the batches.
+   * @param {number} batchType The `TriBatchType` whose mesh areas are drawn.
+   * @param {Tr2PerObjectData} perObjectData The per-object data the batches use.
+   * @param {number} _reason The `Tr2RenderReason`; ignored.
+   * @returns {boolean} True when the mesh committed a batch.
    * @carbon
    */
   GetBatches(batches, batchType, perObjectData, _reason)
@@ -307,6 +319,7 @@ export class Tr2Transform extends ITr2Renderable
   /**
    * Returns camera distance times the authored sort multiplier (Tr2Transform.cpp:271-276).
    *
+   * @returns {number} The sort value.
    * @implemented
    * @carbon
    */
@@ -322,6 +335,7 @@ export class Tr2Transform extends ITr2Renderable
   /**
    * Returns the authored mesh reference.
    *
+   * @returns {*} The `mesh` member, or null.
    * @implemented
    * @carbon
    */
@@ -330,7 +344,12 @@ export class Tr2Transform extends ITr2Renderable
     return this.mesh;
   }
 
-  /** Applies Carbon's billboard and squared-facing simple-halo basis. */
+  /**
+   * Applies Carbon's billboard and squared-facing simple-halo basis.
+   *
+   * @param {vec3} finalScale The scale to apply, multiplied by the parent's axis lengths.
+   * @param {mat4} parentTransform The parent's world transform.
+   */
   _ApplyBillboard(finalScale, parentTransform)
   {
     const scratch = Tr2Transform._scratch;
@@ -360,7 +379,12 @@ export class Tr2Transform extends ITr2Renderable
     setViewBasis(this.worldTransform, Tr2Renderer.GetInverseViewTransform(), scratch.scale);
   }
 
-  /** Applies Carbon's EVE camera rotation while retaining world translation. */
+  /**
+   * Applies Carbon's EVE camera rotation while retaining world translation.
+   *
+   * @param {vec3} finalScale The scale to apply.
+   * @param {mat4} parentTransform The parent's world transform; it places the translation.
+   */
   _ApplyEveCameraRotation(finalScale, parentTransform)
   {
     const scratch = Tr2Transform._scratch;
@@ -379,7 +403,12 @@ export class Tr2Transform extends ITr2Renderable
     this.worldTransform[14] = scratch.translation[2];
   }
 
-  /** Applies the aligned, booster, and EVE simple-halo compatibility modes. */
+  /**
+   * Applies the aligned, booster, and EVE simple-halo compatibility modes.
+   *
+   * @param {vec3} finalScale The scale to apply.
+   * @param {mat4} parentTransform The parent's world transform.
+   */
   _ApplyCompatibilityModifier(finalScale, parentTransform)
   {
     const scratch = Tr2Transform._scratch;
@@ -450,7 +479,12 @@ export class Tr2Transform extends ITr2Renderable
     }
   }
 
-  /** Applies Carbon's look-at-camera basis, including its degenerate zero axes. */
+  /**
+   * Applies Carbon's look-at-camera basis, including its degenerate zero axes.
+   *
+   * @param {vec3} finalScale The scale to apply, multiplied by the parent's axis lengths.
+   * @param {mat4} parentTransform The parent's world transform.
+   */
   _ApplyLookAt(finalScale, parentTransform)
   {
     const scratch = Tr2Transform._scratch;

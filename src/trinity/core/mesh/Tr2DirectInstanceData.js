@@ -124,6 +124,7 @@ export class Tr2DirectInstanceData extends ITr2InstanceData
    * stride times count, which SetLayout and GetData set afterwards, and Carbon creates it only once
    * both are non-zero (cpp:41-43).
    *
+   * @returns {boolean} False when the buffer cannot be created.
    * @adapted
    * @carbon
    */
@@ -149,6 +150,7 @@ export class Tr2DirectInstanceData extends ITr2InstanceData
   /**
    * Both a declaration and a valid AL allocation are required (cpp:74-77).
    *
+   * @returns {boolean} True when the declaration exists and the buffer is valid.
    * @implemented
    * @carbon
    */
@@ -160,6 +162,9 @@ export class Tr2DirectInstanceData extends ITr2InstanceData
   /**
    * Returns the borrowed AL buffer and current row geometry (cpp:88-93).
    *
+   * @param {number} [_bufferIndex=0] The instance buffer; ignored, there is one.
+   * @param {number} [_screenSize=0] The screen size; ignored.
+   * @returns {{buffer: *, offset: number, stride: number, count: number}} The buffer, offset 0, stride and row count.
    * @implemented
    * @carbon
    */
@@ -171,6 +176,8 @@ export class Tr2DirectInstanceData extends ITr2InstanceData
   /**
    * The sole stream's declaration handle; buffer index is unused (cpp:103-106).
    *
+   * @param {number} [_bufferIndex=0] The instance buffer; ignored.
+   * @returns {number} The vertex declaration handle.
    * @implemented
    * @carbon
    */
@@ -183,6 +190,8 @@ export class Tr2DirectInstanceData extends ITr2InstanceData
    * Maps count rows for writing, growing only when required (cpp:168-204).
    * The AL returns a byte view instead of Carbon's output pointer and HRESULT.
    *
+   * @param {number} count The number of rows to map; stored as the instance count.
+   * @returns {Uint8Array|null} The mapped bytes, or null without a stride or rows, or when creation or mapping fails.
    * @adapted
    * @carbon
    */
@@ -239,6 +248,9 @@ export class Tr2DirectInstanceData extends ITr2InstanceData
    * Accepts the JavaScript `{ min, max }` box representation; a two-vector
    * form is retained for consistency with `Tr2RuntimeInstanceData`.
    *
+   * @param {object|vec3} bounds A `{ min, max }` box, or the minimum corner when `maxBounds` is given.
+   * @param {vec3} [maxBounds] The maximum corner.
+   * @throws {TypeError} When no minimum or maximum vector is found.
    * @adapted
    */
   SetBoundingBox(bounds, maxBounds)
@@ -256,6 +268,7 @@ export class Tr2DirectInstanceData extends ITr2InstanceData
   /**
    * Number of instances in the GPU-side buffer.
    *
+   * @returns {number} The instance count.
    * @implemented
    * @carbon
    */
@@ -268,6 +281,7 @@ export class Tr2DirectInstanceData extends ITr2InstanceData
    * Byte stride of one instance, computed by SetLayout as the largest offset
    * plus element size in the layout.
    *
+   * @returns {number} The stride in bytes.
    * @implemented
    * @carbon
    */
@@ -281,6 +295,7 @@ export class Tr2DirectInstanceData extends ITr2InstanceData
    * the existing element-array form as well as Tr2VertexDefinition; explicit
    * byteSize descriptors retain their existing representation.
    *
+   * @param {Tr2VertexDefinition|Array<object>} layout The instance layout; every element must use stream 0.
    * @adapted
    * @carbon
    */
@@ -314,6 +329,7 @@ export class Tr2DirectInstanceData extends ITr2InstanceData
   /**
    * The owned vertex definition recorded by SetLayout.
    *
+   * @returns {Tr2VertexDefinition|Array<object>} The recorded layout.
    * @implemented
    * @carbon
    */
@@ -326,6 +342,8 @@ export class Tr2DirectInstanceData extends ITr2InstanceData
    * A detached copy of the recorded bounds; the buffer index is ignored because
    * only one stream is modelled.
    *
+   * @param {number} [_bufferIndex=0] The instance buffer; ignored.
+   * @returns {{min: vec3, max: vec3}} A copy of the bounds.
    * @implemented
    * @carbon
    */

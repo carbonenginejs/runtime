@@ -16,6 +16,9 @@ export class EffectKeyGenerator
    *
    * @adapted JavaScript has no pointer ordering; the existing per-reference ordinal keeps
    *   equal shader identities contiguous.
+   * @param {Tr2RenderBatch} batch1 The first batch.
+   * @param {Tr2RenderBatch} batch2 The second batch.
+   * @returns {boolean} True when `batch1` sorts before `batch2`: by shader order, then by vertex declaration.
    * @carbon
    */
   static Less(batch1, batch2)
@@ -28,6 +31,7 @@ export class EffectKeyGenerator
   /**
    * Selects Carbon's regular sort path.
    *
+   * @returns {number} `RENDERBATCHSORTTYPE_SORT`.
    * @implemented
    * @carbon
    */

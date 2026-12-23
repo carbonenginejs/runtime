@@ -30,6 +30,9 @@ export class Tr2RingIndexBuffer extends Tr2DynamicRingBuffer
   /**
    * Carbon Create (cpp:440-447).
    *
+   * @param {number} numberOfIndices The ring's capacity in indices.
+   * @param {number} indexSize Bytes per index.
+   * @returns {boolean} What `PrepareResources` returns.
    * @implemented
    * @carbon
    */
@@ -45,6 +48,8 @@ export class Tr2RingIndexBuffer extends Tr2DynamicRingBuffer
   /**
    * Carbon CreateBuffer (cpp:458-468).
    *
+   * @param {number} size The buffer size in bytes.
+   * @returns {number} `S_OK`, or `E_FAIL` when the context created no buffer.
    * @implemented
    * @carbon
    */

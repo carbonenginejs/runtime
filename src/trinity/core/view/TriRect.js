@@ -113,6 +113,10 @@ export class TriRect extends IPythonMethods
    * edges, each defaulting to zero.
    *
    * @adapted JavaScript defaults replace the native optional-argument wrapper.
+   * @param {number} [left=0] The left edge.
+   * @param {number} [top=0] The top edge.
+   * @param {number} [right=0] The right edge.
+   * @param {number} [bottom=0] The bottom edge.
    */
   SetDimentions(left = 0, top = 0, right = 0, bottom = 0)
   {
@@ -129,6 +133,10 @@ export class TriRect extends IPythonMethods
    * not the unexposed native SetRect(Tr2Rect*) overload.
    *
    * @adapted Undefined arguments replace native Be::Optional assignment state.
+   * @param {number} [left] The left edge; undefined keeps the current value.
+   * @param {number} [top] The top edge; undefined keeps the current value.
+   * @param {number} [right] The right edge; undefined keeps the current value.
+   * @param {number} [bottom] The bottom edge; undefined keeps the current value.
    */
   SetRect(left, top, right, bottom)
   {

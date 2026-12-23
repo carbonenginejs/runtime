@@ -84,6 +84,7 @@ export class TriProjection extends IRoot
    * transform (MAP_PROPERTY_READONLY): Carbon's property over GetTransform (TriProjection_Blue.cpp:48), a new
    * matrix on each read.
    *
+   * @returns {mat4} A new matrix holding what `GetTransform` writes.
    * @implemented
    */
   @type.mat4
@@ -96,6 +97,10 @@ export class TriProjection extends IRoot
    * Selects the field-of-view perspective mode, storing fov (in radians), aspect
    * and the near/far planes.
    *
+   * @param {number} fov The vertical field of view in radians.
+   * @param {number} aspect Width over height.
+   * @param {number} zn The near plane distance.
+   * @param {number} zf The far plane distance.
    * @implemented
    */
   PerspectiveFov(fov, aspect, zn, zf)
@@ -111,6 +116,12 @@ export class TriProjection extends IRoot
    * Selects the off-centre perspective mode from explicit frustum edges measured
    * at the near plane.
    *
+   * @param {number} left The left edge at the near plane.
+   * @param {number} right The right edge at the near plane.
+   * @param {number} bottom The bottom edge at the near plane.
+   * @param {number} top The top edge at the near plane.
+   * @param {number} zn The near plane distance.
+   * @param {number} zf The far plane distance.
    * @implemented
    */
   PerspectiveOffCenter(left, right, bottom, top, zn, zf)
@@ -128,6 +139,10 @@ export class TriProjection extends IRoot
    * Selects the orthographic mode; width and height are stored in the left and
    * top slots and front/back in the near and far slots.
    *
+   * @param {number} width The view width.
+   * @param {number} height The view height.
+   * @param {number} front The near plane distance.
+   * @param {number} back The far plane distance.
    * @implemented
    */
   PerspectiveOrthographic(width, height, front, back)
@@ -144,6 +159,7 @@ export class TriProjection extends IRoot
    * rather than retaining the caller's buffer.
    *
    * @adapted Copies the supplied matrix into JavaScript-owned storage.
+   * @param {mat4} value The projection matrix to copy.
    */
   CustomProjection(value)
   {
@@ -237,6 +253,7 @@ export class TriProjection extends IRoot
   /**
    * The active mode, one of the FOV, OFF_CENTER, ORTHO or CUSTOM constants.
    *
+   * @returns {number} The projection type.
    * @implemented
    */
   GetProjectionType()
@@ -273,6 +290,8 @@ export class TriProjection extends IRoot
    * The projection matrix without view adjustment (TriProjection.cpp:153-158).
    *
    * @adapted writes into out where Carbon returns the matrix by value.
+   * @param {mat4} out Receives the projection matrix.
+   * @returns {mat4} `out`.
    * @carbon
    */
   GetTransform(out)
@@ -284,6 +303,12 @@ export class TriProjection extends IRoot
    * Builds the right-handed field-of-view perspective matrix with a zero-to-one
    * depth range (w takes -z).
    *
+   * @param {mat4} out Receives the matrix.
+   * @param {number} fov The vertical field of view in radians.
+   * @param {number} aspect Width over height.
+   * @param {number} zn The near plane distance.
+   * @param {number} zf The far plane distance.
+   * @returns {mat4} `out`.
    * @carbon
    */
   static _perspectiveFov(out, fov, aspect, zn, zf)
@@ -304,6 +329,14 @@ export class TriProjection extends IRoot
    * frustum edges; the vertical terms follow Carbon's top-above-bottom
    * convention and so carry the opposite sign to the usual form.
    *
+   * @param {mat4} out Receives the matrix.
+   * @param {number} left The left edge at the near plane.
+   * @param {number} right The right edge at the near plane.
+   * @param {number} bottom The bottom edge at the near plane.
+   * @param {number} top The top edge at the near plane.
+   * @param {number} zn The near plane distance.
+   * @param {number} zf The far plane distance.
+   * @returns {mat4} `out`.
    * @carbon
    */
   static _perspectiveOffCenter(out, left, right, bottom, top, zn, zf)
@@ -322,6 +355,13 @@ export class TriProjection extends IRoot
   /**
    * Builds the orthographic matrix from width, height and the near/far planes,
    * with a zero-to-one depth range.
+   *
+   * @param {mat4} out Receives the matrix.
+   * @param {number} width The view width.
+   * @param {number} height The view height.
+   * @param {number} zn The near plane distance.
+   * @param {number} zf The far plane distance.
+   * @returns {mat4} `out`.
    */
   static _ortho(out, width, height, zn, zf)
   {

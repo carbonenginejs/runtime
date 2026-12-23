@@ -325,7 +325,12 @@ export class Tr2TextureArray extends ITr2TextureProvider
         return this.onTextureChange;
     }
 
-    /** An element's bitmap, or null for a released or missing slot. */
+    /**
+     * An element's bitmap, or null for a released or missing slot.
+     *
+     * @param {number} index The slot index.
+     * @returns {HostBitmap|null} The slot's bitmap, or null.
+     */
     GetElement(index)
     {
         const element = this.elements[index];
@@ -336,6 +341,7 @@ export class Tr2TextureArray extends ITr2TextureProvider
      * Slots in the array, released ones included - Carbon returns
      * `m_elements.size()` (cpp:91-94).
      *
+     * @returns {number} The number of slots.
      * @carbon
      */
     GetElementCount()
@@ -346,6 +352,7 @@ export class Tr2TextureArray extends ITr2TextureProvider
     /**
      * Current dimensions, or null before the first element.
      *
+     * @returns {BitmapDimensions|null} The array's dimensions, or null.
      * @carbon
      */
     GetDimensions()
@@ -356,6 +363,7 @@ export class Tr2TextureArray extends ITr2TextureProvider
     /**
      * Element width; 0 before the first element (Carbon cpp:101-104).
      *
+     * @returns {number} The width in pixels, or 0.
      * @carbon
      */
     GetWidth()
@@ -366,6 +374,7 @@ export class Tr2TextureArray extends ITr2TextureProvider
     /**
      * Element height; 0 before the first element.
      *
+     * @returns {number} The height in pixels, or 0.
      * @carbon
      */
     GetHeight()
@@ -376,6 +385,7 @@ export class Tr2TextureArray extends ITr2TextureProvider
     /**
      * Slice capacity rounded to the increment; 0 before the first element.
      *
+     * @returns {number} The slice capacity, or 0.
      * @carbon
      */
     GetArraySize()
@@ -386,6 +396,7 @@ export class Tr2TextureArray extends ITr2TextureProvider
     /**
      * Element pixel format, or null before the first element.
      *
+     * @returns {number|null} The pixel format, or null.
      * @carbon
      */
     GetFormat()
@@ -396,6 +407,7 @@ export class Tr2TextureArray extends ITr2TextureProvider
     /**
      * Element mip count; 0 before the first element.
      *
+     * @returns {number} The mip count, or 0.
      * @carbon
      */
     GetMipCount()
@@ -403,7 +415,11 @@ export class Tr2TextureArray extends ITr2TextureProvider
         return this.dimensions ? this.dimensions.GetTrueMipCount() : 0;
     }
 
-    /** Monotonic change counter for AL-side re-upload decisions. */
+    /**
+     * Monotonic change counter for AL-side re-upload decisions.
+     *
+     * @returns {number} The revision counter.
+     */
     GetRevision()
     {
         return this._revision;

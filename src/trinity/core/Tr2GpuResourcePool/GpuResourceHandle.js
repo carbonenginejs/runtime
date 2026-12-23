@@ -63,13 +63,21 @@ export class GpuResourceHandle
     return this._resource;
   }
 
-  /** @returns {boolean} Whether this handle still holds a resource. */
+  /**
+   * Whether this handle still holds a resource.
+   *
+   * @returns {boolean} Whether this handle still holds a resource.
+   */
   IsValid()
   {
     return this._record !== null;
   }
 
-  /** @returns {string} The resource's debug name. */
+  /**
+   * The name the resource was borrowed under.
+   *
+   * @returns {string} The resource's debug name.
+   */
   GetName()
   {
     return this._record.name;

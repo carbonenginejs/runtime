@@ -31,7 +31,12 @@ import { Tr2DeviceResource } from "../device/Tr2DeviceResource.js";
 
 const allPools = new Set();
 
-/** Throws a resource-pool error with the supplied diagnostic. */
+/**
+ * Throws a resource-pool error with the supplied diagnostic.
+ *
+ * @param {string} message The diagnostic, prefixed with `Tr2GpuResourcePool: `.
+ * @throws {Error} Always, with code `CJS_GPU_POOL_INVALID`.
+ */
 export function fail(message)
 {
   const error = new Error(`Tr2GpuResourcePool: ${message}`);
@@ -332,6 +337,7 @@ export class Tr2GpuResourcePool extends Tr2DeviceResource
   /**
    * Clears every pool once per device tick using each bound context clock.
    *
+   * @param {number} [frameThreshold=3] How many frames of disuse to allow, passed to each pool's `ClearUnusedResources`.
    * @carbon
    */
   static ClearAllUnusedResources(frameThreshold = 3)
@@ -342,6 +348,7 @@ export class Tr2GpuResourcePool extends Tr2DeviceResource
   /**
    * Native preparation succeeds without allocating pooled resources.
    *
+   * @returns {boolean} Always true.
    * @carbon
    */
   _OnPrepareResources()
@@ -352,6 +359,7 @@ export class Tr2GpuResourcePool extends Tr2DeviceResource
   /**
    * Only the exact all-storage request drops native pool membership.
    *
+   * @param {number} storage The `TriStorageFlags` being released; anything but `TRISTORAGE_ALL` is ignored.
    * @carbon
    */
   ReleaseResources(storage)
@@ -424,6 +432,14 @@ export class Tr2GpuResourcePool extends Tr2DeviceResource
    * have been handed textures that reach no device and drawn nothing, with no
    * error anywhere. Tr2Blitter's head comment names this exact defect.
    * `Tr2TextureAL.Create` asks the bound context for its implementation.
+   *
+   * @param {string} name The debug name set on the texture.
+   * @param {Tr2BitmapDimensions} desc The texture description.
+   * @param {number} gpuUsage A `Tr2GpuUsage` bit set.
+   * @param {Array|null} initialData Initial subresource data for a persistent texture, or null.
+   * @param {boolean} persistent Whether to create it the persistent way, with initial data.
+   * @returns {Tr2TextureAL|null} The named texture, or null when the backend refuses.
+   * @throws {Error} When no render context is bound.
    */
   _CreateTexture(name, desc, gpuUsage, initialData, persistent)
   {
@@ -443,6 +459,11 @@ export class Tr2GpuResourcePool extends Tr2DeviceResource
   /**
    * Creates a stub buffer from the description against the pool's render
    * context.
+   *
+   * @param {object} description The buffer description.
+   * @param {*} [initialData=null] Initial buffer contents, or null.
+   * @returns {*} The buffer the render context created.
+   * @throws {Error} When no render context is bound.
    */
   _CreateBuffer(description, initialData = null)
   {
@@ -459,6 +480,13 @@ export class Tr2GpuResourcePool extends Tr2DeviceResource
   /**
    * Borrows a matching free resource from this pool or its outer pool,
    * allocating when necessary.
+   *
+   * @param {Array<object>} list The temp texture or temp buffer record list to search.
+   * @param {string} name The debug name to match.
+   * @param {object} description The description to match.
+   * @param {Function} same Compares a record's description with `description`.
+   * @param {Function} create Creates the resource when nothing matches.
+   * @returns {GpuResourceHandle} A handle on the matched or new record.
    */
   _Borrow(list, name, description, same, create)
   {
@@ -473,7 +501,16 @@ export class Tr2GpuResourcePool extends Tr2DeviceResource
     return new GpuResourceHandle(this._Add(list, name, description, create()));
   }
 
-  /** Finds a matching pool record and updates its last-access frame. */
+  /**
+   * Finds a matching pool record and updates its last-access frame.
+   *
+   * @param {Array<object>} list The record list to search.
+   * @param {string} name The debug name to match.
+   * @param {object} description The description to match.
+   * @param {Function} same Compares a record's description with `description`.
+   * @param {boolean} freeOnly When true, only records with no live lock match.
+   * @returns {object|null} The first matching record, or null.
+   */
   _Find(list, name, description, same, freeOnly)
   {
     const match = list.find(record =>
@@ -486,7 +523,15 @@ export class Tr2GpuResourcePool extends Tr2DeviceResource
     return match ?? null;
   }
 
-  /** Adds an unlocked resource record stamped with the current frame. */
+  /**
+   * Adds an unlocked resource record stamped with the current frame.
+   *
+   * @param {Array<object>} list The record list to add to.
+   * @param {string} name The debug name.
+   * @param {object} description The description the record is matched by.
+   * @param {*} resource The texture or buffer; when null nothing is added.
+   * @returns {object|null} The new record, or null when `resource` is null.
+   */
   _Add(list, name, description, resource)
   {
     if (!resource) return null;

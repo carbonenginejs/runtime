@@ -13,6 +13,8 @@ export class ITr2BoundingBox extends IRoot
     /**
      * Writes the current world-space minimum and maximum bounds.
      *
+     * @param {vec3} _minBounds Receives the world-space minimum corner.
+     * @param {vec3} _maxBounds Receives the world-space maximum corner.
      * @abstract
      */
     @be.abstract

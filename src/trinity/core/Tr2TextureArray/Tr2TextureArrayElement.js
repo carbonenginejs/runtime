@@ -22,26 +22,43 @@ export class Tr2TextureArrayElement
     /** m_data->m_index (uint32_t) @carbon */
     _index = 0;
 
-    /** Creates a handle; internal - only AddElement constructs valid ones. */
+    /**
+     * Creates a handle; internal - only AddElement constructs valid ones.
+     *
+     * @param {Tr2TextureArray|null} [array=null] The owning array; null makes an invalid handle.
+     * @param {number} [index=0] The slice index inside the array.
+     */
     constructor(array = null, index = 0)
     {
         this._array = array;
         this._index = index;
     }
 
-    /** Reports whether this handle names a live slice. */
+    /**
+     * Reports whether this handle names a live slice.
+     *
+     * @returns {boolean} True when the handle has an owning array.
+     */
     IsValid()
     {
         return this._array !== null;
     }
 
-    /** The slice index inside the array; 0 when invalid (Carbon cpp:216-219). */
+    /**
+     * The slice index inside the array; 0 when invalid (Carbon cpp:216-219).
+     *
+     * @returns {number} The slice index, or 0.
+     */
     GetElementIndex()
     {
         return this._array !== null ? this._index : 0;
     }
 
-    /** The owning array, or null for an invalid handle. */
+    /**
+     * The owning array, or null for an invalid handle.
+     *
+     * @returns {Tr2TextureArray|null} The owning array, or null.
+     */
     GetArray()
     {
         return this._array;
@@ -51,6 +68,8 @@ export class Tr2TextureArrayElement
      * The owning array's realized texture (Carbon cpp:222-229), or null -
      * realization is the abstraction layer's; it parks the AL object on the
      * array's `texture` field and every live handle sees it.
+     *
+     * @returns {*} The array's `texture` field, or null.
      */
     GetTexture()
     {

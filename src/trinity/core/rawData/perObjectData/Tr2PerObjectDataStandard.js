@@ -62,7 +62,14 @@ export class Tr2PerObjectDataStandard extends Tr2PerObjectDataPSBuffer
     return [ this.vs, this.ps ];
   }
 
-  /** Allocates vertex and pixel object data and checks their stage budgets. */
+  /**
+   * Allocates vertex and pixel object data and checks their stage budgets.
+   *
+   * @param {ITriRenderBatchAccumulator} accumulator The frame accumulator the payloads are leased from.
+   * @param {string} vsStruct The vertex-stage struct name.
+   * @param {string} psStruct The pixel-stage struct name.
+   * @returns {Tr2PerObjectDataStandard} The new record.
+   */
   static alloc(accumulator, vsStruct, psStruct)
   {
     const data = super.alloc(accumulator, psStruct);

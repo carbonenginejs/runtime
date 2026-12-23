@@ -21,6 +21,8 @@ export class ITr2InstanceData extends IRoot
   /**
    * Returns one realized instance-buffer slice for a screen-size selection.
    *
+   * @param {number} _bufferIndex The instance buffer.
+   * @param {number} _screenSize The screen size the slice is selected for.
    * @abstract
    * @carbon
    */
@@ -31,6 +33,7 @@ export class ITr2InstanceData extends IRoot
   /**
    * Returns the vertex declaration for one instance buffer.
    *
+   * @param {number} _bufferIndex The instance buffer.
    * @abstract
    * @carbon
    */
@@ -41,6 +44,7 @@ export class ITr2InstanceData extends IRoot
   /**
    * Returns the local bounding box represented by one instance buffer.
    *
+   * @param {number} _bufferIndex The instance buffer.
    * @abstract
    * @carbon
    */

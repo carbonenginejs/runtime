@@ -84,7 +84,15 @@ export class Tr2ConstantBufferFormats
   }
 
 
-  /** Uploads and binds one per-frame stage using its context-owned buffer. */
+  /**
+   * Uploads and binds one per-frame stage using its context-owned buffer.
+   *
+   * @param {RawData|null} data The per-frame record to upload.
+   * @param {object} renderContext The context to upload and bind against.
+   * @param {number} stage The `ShaderType` stage; its bit selects the binding.
+   * @param {number} register The constant-buffer register.
+   * @returns {boolean} False with no bytes or no buffer, otherwise whether the data was uploaded and bound.
+   */
   static _bindPerFrame(data, renderContext, stage, register)
   {
     const bytes = data ? data.GetData() : null;

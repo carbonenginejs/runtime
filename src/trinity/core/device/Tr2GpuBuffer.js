@@ -72,6 +72,7 @@ export class Tr2GpuBuffer extends ITr2GpuBuffer
   /**
    * Carbon Tr2GpuBuffer.cpp: create from persisted parameters on the ambient context.
    *
+   * @returns {boolean} Always true.
    * @implemented
    * @carbon
    */
@@ -84,6 +85,8 @@ export class Tr2GpuBuffer extends ITr2GpuBuffer
   /**
    * Carbon ignores the AL result here; failed creation follows CreateBuffer's ownership rules.
    *
+   * @param {*} _names The changed members; ignored, the buffer is re-created on any change.
+   * @returns {boolean} Always true.
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
@@ -130,6 +133,7 @@ export class Tr2GpuBuffer extends ITr2GpuBuffer
    * Sets the debug label, coercing null to an empty string; Carbon keeps this
    * private with no getter, so the paired GetName is a JS addition.
    *
+   * @param {string} name The debug label.
    * @implemented
    * @carbon
    */
@@ -138,7 +142,11 @@ export class Tr2GpuBuffer extends ITr2GpuBuffer
     this._name = String(name ?? "");
   }
 
-  /** JS accessor for the debug label; Carbon keeps m_name private with no getter. */
+  /**
+   * JS accessor for the debug label; Carbon keeps m_name private with no getter.
+   *
+   * @returns {string} The debug label.
+   */
   GetName()
   {
     return this._name;
@@ -267,6 +275,7 @@ export class Tr2GpuBuffer extends ITr2GpuBuffer
   /**
    * Carbon IsValid (cpp:130-133).
    *
+   * @returns {boolean} True when the buffer exists.
    * @implemented
    * @carbon
    */
@@ -279,6 +288,7 @@ export class Tr2GpuBuffer extends ITr2GpuBuffer
    * isValid (MAP_PROPERTY_READONLY): Carbon's property over IsValid, which the macro calls.
    * Carbon: MAP_PROPERTY_READONLY (trinity/trinity/Tr2GpuBuffer_Blue.cpp:104).
    *
+   * @returns {boolean} What `IsValid` returns.
    * @implemented
    */
   @type.boolean
@@ -290,6 +300,7 @@ export class Tr2GpuBuffer extends ITr2GpuBuffer
   /**
    * Carbon GetCount (cpp:190-193): the created buffer's element count.
    *
+   * @returns {number} The element count, or 0 without a buffer.
    * @implemented
    * @carbon
    */
@@ -301,6 +312,8 @@ export class Tr2GpuBuffer extends ITr2GpuBuffer
   /**
    * Carbon method __init__ (MAP_METHOD_AND_WRAP_OPTIONAL_ARGS).
    *
+   * @param {...*} args Carbon's arguments; unused, the method throws.
+   * @throws {Error} Always.
    * @notImplemented
    */
   __init__(...args)
@@ -311,6 +324,8 @@ export class Tr2GpuBuffer extends ITr2GpuBuffer
   /**
    * Carbon method DebugGetData -> PyGetData (MAP_METHOD).
    *
+   * @param {...*} args Carbon's arguments; unused, the method throws.
+   * @throws {Error} Always.
    * @notImplemented
    */
   DebugGetData(...args)

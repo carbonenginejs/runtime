@@ -225,6 +225,8 @@ export class Tr2ReflectionProbe extends INotify
    * Carbon's constructor (`cpp:28-56`) creates the targets and effects and
    * prepares resources; ours creates them as fields and prepares on first use,
    * because a render context may not exist yet when the probe is built.
+   *
+   * @param {object} [values] Unused; the constructor ignores it.
    */
   constructor(values)
   {
@@ -263,6 +265,7 @@ export class Tr2ReflectionProbe extends INotify
   /**
    * Carbon `HasData` (`cpp:68-71`): whether a filter has written the reflection.
    *
+   * @returns {boolean} True when a filter has run and the reflection target is valid.
    * @implemented
    * @carbon
    */
@@ -274,6 +277,7 @@ export class Tr2ReflectionProbe extends INotify
   /**
    * Carbon `GetReflection` (`cpp:206-209`): the filtered cube.
    *
+   * @returns {Tr2RenderTarget} The reflection render target.
    * @implemented
    * @carbon
    */
@@ -285,6 +289,7 @@ export class Tr2ReflectionProbe extends INotify
   /**
    * Carbon `SetBackLightColor` (`cpp:211-214`).
    *
+   * @param {vec4} color The backlight colour, copied into `backlightColor`.
    * @implemented
    * @carbon
    */
@@ -296,6 +301,7 @@ export class Tr2ReflectionProbe extends INotify
   /**
    * Carbon `SetBackLightContrast` (`cpp:216-219`).
    *
+   * @param {number} contrast The backlight contrast.
    * @implemented
    * @carbon
    */
@@ -307,6 +313,9 @@ export class Tr2ReflectionProbe extends INotify
   /**
    * Carbon `ReleaseResources` (`cpp:221-224`).
    *
+   * Clears the initialized flag.
+   *
+   * @param {number} _storage The `TriStorageFlags` being released; ignored.
    * @implemented
    * @carbon
    */
@@ -353,6 +362,8 @@ export class Tr2ReflectionProbe extends INotify
    * effects with their parameters.
    *
    * @implemented
+   * @param {number} rtFormat The `PixelFormat` of the face, cube and filter targets.
+   * @param {object} renderContext The context the targets are created against.
    * @returns {boolean} Whether every target was created.
    * @carbon
    */
@@ -436,6 +447,8 @@ export class Tr2ReflectionProbe extends INotify
   /**
    * Carbon `OnModified` (`cpp:323-329`): destroy the render targets and prepare again, on any change.
    *
+   * @param {*} _value The changed member; ignored.
+   * @returns {boolean} Always true.
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
@@ -476,6 +489,7 @@ export class Tr2ReflectionProbe extends INotify
    * and copy the source into mip 0 - the last two with Hollywood backlighting
    * seen from the current view.
    *
+   * @param {object} renderContext The context the compute passes run on.
    * @implemented
    * @carbon
    */
@@ -522,6 +536,7 @@ export class Tr2ReflectionProbe extends INotify
   /**
    * Carbon `IsHollyWoodModeOn` (`cpp:391-394`).
    *
+   * @returns {boolean} The `hollywoodMode` flag.
    * @implemented
    * @carbon
    */
@@ -533,6 +548,7 @@ export class Tr2ReflectionProbe extends INotify
   /**
    * Carbon `ReadyForDynamicObjectReflections` (`cpp:396-400`).
    *
+   * @returns {boolean} True once one full render pass has finished.
    * @implemented
    * @carbon
    */
@@ -544,6 +560,7 @@ export class Tr2ReflectionProbe extends INotify
   /**
    * Carbon `GetStartFace` (`cpp:80-87`).
    *
+   * @returns {number} 0 when every side renders each frame or no pass has finished, otherwise the current face.
    * @implemented
    * @carbon
    */
@@ -557,6 +574,7 @@ export class Tr2ReflectionProbe extends INotify
   /**
    * Carbon `GetEndFace` (`cpp:89-96`).
    *
+   * @returns {number} 6 when every side renders each frame or no pass has finished, otherwise the face after the current one.
    * @implemented
    * @carbon
    */
@@ -574,6 +592,7 @@ export class Tr2ReflectionProbe extends INotify
    * current near/far terms, and inverts culling (the cube target is
    * left-handed). Without render-pass hints the faces are cleared here.
    *
+   * @param {object} renderContext The context whose state is saved and set.
    * @implemented
    */
   InitRenderPass(renderContext)
@@ -620,6 +639,8 @@ export class Tr2ReflectionProbe extends INotify
    * (row-vector) is `xInverter` applied after the look-at, so in gl order the
    * inverter is the left operand.
    *
+   * @param {number} face The cube face index, 0 to 5.
+   * @param {object} renderContext The context the face's targets are bound on.
    * @implemented
    */
   StartRenderFace(face, renderContext)
@@ -644,6 +665,7 @@ export class Tr2ReflectionProbe extends INotify
    * cube, restores culling and the saved state, filters, and advances the face
    * when only one side renders per frame.
    *
+   * @param {object} renderContext The context the copies, restores and filter run on.
    * @implemented
    */
   EndRenderPass(renderContext)
@@ -678,6 +700,9 @@ export class Tr2ReflectionProbe extends INotify
    * Carbon `GetFrustum` (`cpp:73-78`): the frustum of the current view and
    * projection from the probe position, over the current viewport.
    *
+   * @param {number} _face The cube face index; ignored, the current view is used.
+   * @param {object} renderContext The context whose viewport is read.
+   * @returns {TriFrustum} A new frustum.
    * @implemented
    */
   GetFrustum(_face, renderContext)
@@ -691,6 +716,8 @@ export class Tr2ReflectionProbe extends INotify
   /**
    * Carbon `GetDepthBuffer` (`h:59`): face `face`'s depth buffer.
    *
+   * @param {number} face The cube face index, 0 to 5.
+   * @returns {*} The face's depth texture.
    * @implemented
    */
   GetDepthBuffer(face)

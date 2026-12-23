@@ -31,6 +31,14 @@ export class ITr2PickableScene
    * mapping after submission. Camera state is restored before yielding, and
    * the candidate list is retained by this call until decoding finishes.
    *
+   * @param {object} context The render context to pick with.
+   * @param {number} x Screen x in pixels.
+   * @param {number} y Screen y in pixels.
+   * @param {TriProjection} projection The camera projection.
+   * @param {TriView} view The camera view.
+   * @param {TriViewport} viewport The viewport the pixel lies in.
+   * @param {object} results Carbon's `PickResults`: `components` names what to pick; the found object and components are written back.
+   * @returns {Promise<void>} Resolves when the pick has been decoded.
    * @adapted
    * @carbon
    */
@@ -137,6 +145,11 @@ export class ITr2PickableScene
    * translation row alone, so an orthographic projection is not recentred;
    * Carbon's own Tr2PrimitiveScene overrides for exactly that.
    *
+   * @param {number} fx The pick point's x in projection space.
+   * @param {number} fy The pick point's y in projection space.
+   * @param {TriProjection} projection The camera projection, set on the renderer.
+   * @param {TriView} view The camera view, set on the renderer.
+   * @param {TriViewport} viewport The viewport whose size scales the projection.
    * @implemented
    * @carbon
    */
@@ -156,6 +169,9 @@ export class ITr2PickableScene
   /**
    * Native object indices remain local to this call's retained candidate list.
    *
+   * @param {Array<ITr2Renderable>} objects The pick candidates; each one's index becomes its per-object user data.
+   * @param {ITriRenderBatchAccumulator} opaque The accumulator for opaque and opaque-prepass batches.
+   * @param {ITriRenderBatchAccumulator|null} picking The accumulator for picking batches, or null.
    * @adapted
    * @carbon
    */
@@ -178,6 +194,11 @@ export class ITr2PickableScene
   /**
    * The native generic opaque/picking pass; primitives override its draw choice.
    *
+   * @param {ITriRenderBatchAccumulator} opaque The opaque picking batches.
+   * @param {ITriRenderBatchAccumulator|null} picking The picking-area batches, or null.
+   * @param {number} pass The `PickComponents` bits this pass queries.
+   * @param {object} context The render context to draw through.
+   * @returns {boolean} False when the pick buffer cannot begin rendering.
    * @adapted
    * @carbon
    */
@@ -202,6 +223,7 @@ export class ITr2PickableScene
   /**
    * Native virtual scene hook.
    *
+   * @param {object} _context The render context.
    * @abstract
    * @carbon
    */
@@ -212,6 +234,8 @@ export class ITr2PickableScene
   /**
    * Native virtual scene hook.
    *
+   * @param {vec3} _direction The pick ray's world direction.
+   * @param {object} _context The render context.
    * @abstract
    * @carbon
    */
@@ -242,6 +266,7 @@ export class ITr2PickableScene
   /**
    * Native virtual scene hook.
    *
+   * @param {number} _components The requested `PickComponents` bits.
    * @abstract
    * @carbon
    */
@@ -252,6 +277,7 @@ export class ITr2PickableScene
   /**
    * Native virtual scene hook.
    *
+   * @param {number} _pass The `PickComponents` bits this pass queries.
    * @abstract
    * @carbon
    */
@@ -262,6 +288,9 @@ export class ITr2PickableScene
   /**
    * Native virtual scene hook.
    *
+   * @param {*} _data The pick buffer's pixel contents.
+   * @param {number} _pass The `PickComponents` bits this pass queried.
+   * @param {object} _results Carbon's `BufferResults`; receives the decoded fields.
    * @abstract
    * @carbon
    */

@@ -223,6 +223,8 @@ export class TriPoolAllocator
   /**
    * Registers every struct in `CjsPerObjectLayouts` with its declared layout;
    * returns the store for chaining.
+   *
+   * @returns {TriPoolAllocator} This store.
    */
   RegisterCatalog()
   {
@@ -239,6 +241,9 @@ export class TriPoolAllocator
    * field-def array (see RegisterStruct) or { def, stages } when the struct
    * binds anywhere other than the default vertex-stage slot. Returns the store
    * for chaining.
+   *
+   * @param {Object<string, Array<object>|{def: Array<object>, stages: string[]}>} structs The structs by name.
+   * @returns {TriPoolAllocator} This store.
    */
   Register(structs)
   {
@@ -272,6 +277,12 @@ export class TriPoolAllocator
    * rather than the layout: ["vs"] a vertex-stage payload, ["ps"] a pixel payload (one
    * half of a { vs, ps } record), ["vs", "ps"] the SAME bytes bound to both
    * slots (sphere pin, lensflare). The engine reads it from GetLayout().stages.
+   *
+   * @param {string} name The struct name.
+   * @param {Array<object>} [def] The field defs; omitted for a catalogued Carbon struct.
+   * @param {{stages: (string[]|undefined)}} [options={}] The options: `stages`, the constant slots the payload binds.
+   * @returns {TriPoolAllocator} This store.
+   * @throws {Error} When the struct cannot be resolved.
    */
   RegisterStruct(name, def, options = {})
   {
@@ -320,7 +331,12 @@ export class TriPoolAllocator
     return this;
   }
 
-  /** Whether a struct has been registered on this store. */
+  /**
+   * Whether a struct has been registered on this store.
+   *
+   * @param {string} name The struct name.
+   * @returns {boolean} True when registered.
+   */
   Has(name)
   {
     return this._layouts.has(name);
@@ -335,6 +351,9 @@ export class TriPoolAllocator
    * m_totalBytesAllocated for Clear's resize policy. The returned RawData
    * view has declared defaults applied and is valid until the next Clear().
    *
+   * @param {string} name The registered struct name.
+   * @returns {RawData} The leased record.
+   * @throws {Error} When the struct is not registered.
    * @adapted
    */
   Allocate(name)
@@ -424,6 +443,7 @@ export class TriPoolAllocator
    * until the request fits. JS allocation does not fail, so Carbon's
    * null-pool arm has nothing to port.
    *
+   * @param {number} strideFloats The slot size in floats that must fit.
    * @adapted
    */
   _GetMoreSystemMemory(strideFloats)
@@ -448,6 +468,9 @@ export class TriPoolAllocator
    * Carbon's chunk-size rounding (cpp:68-71): in bytes, shift out the low
    * eight bits, add one, shift back - always rounding UP past the next
    * 256-byte boundary. Floored at one 256-byte step.
+   *
+   * @param {number} floats The requested size in floats.
+   * @returns {number} The rounded size in floats.
    */
   static _RoundChunkFloats(floats)
   {
@@ -473,6 +496,11 @@ export class TriPoolAllocator
    * Validate a stages declaration: a non-empty array drawn from
    * TriPoolAllocator.Stages, no duplicates. Defaults to ["vs"] (Carbon's most
    * common single-payload binding). Returns a frozen copy.
+   *
+   * @param {string} structName The struct name, used in error messages.
+   * @param {string[]|null|undefined} stages The stages declaration.
+   * @returns {string[]} A copy of the stages, or the frozen default `["vs"]`.
+   * @throws {Error} For an empty, unknown or duplicated stage list.
    */
   static normalizeStages(structName, stages)
   {
@@ -508,6 +536,10 @@ export class TriPoolAllocator
    * Normalize a raw def: default elements to 1, resolve size-as-defaults-array,
    * require a name and encoding. Physical offsets are NOT computed here - they
    * are resolved at registration, from the catalog or by tight packing.
+   *
+   * @param {Array<object>} def The raw field defs.
+   * @returns {Array<{name: string, elements: number, size: number, encoding: string, default: (Array<number>|null)}>} The normalized fields.
+   * @throws {Error} When a field has no name or no encoding.
    */
   static normalizeDef(def)
   {

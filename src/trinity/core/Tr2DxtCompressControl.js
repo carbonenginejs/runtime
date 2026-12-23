@@ -39,6 +39,7 @@ export class Tr2DxtCompressControl
     /**
      * Whether the task completed or was canceled (cpp:960-963).
      *
+     * @returns {boolean} True once the task is done.
      * @implemented
      * @carbon
      */
@@ -50,6 +51,7 @@ export class Tr2DxtCompressControl
     /**
      * Return the native cancellation flag (cpp:968-971).
      *
+     * @returns {boolean} True when the task has been asked to cancel.
      * @implemented
      * @carbon
      */

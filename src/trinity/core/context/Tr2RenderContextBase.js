@@ -567,6 +567,8 @@ export class Tr2RenderContextBase extends IRoot
    * The global "objectId" TriVariable Carbon registers at context
    * construction and stamps per batch during picking in the donor before
    * 92483097. Retained for shipped primitive shaders using that scalar name.
+   *
+   * @returns {TriVariable} The global float variable, registered and set to 0 on first call.
    */
   GetObjectIdVariable()
   {

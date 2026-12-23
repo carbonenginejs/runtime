@@ -119,6 +119,11 @@ export class CjsConstantLayout
      * structs are C++ structs laid out at compile time (`EveSpaceObjectVSData`,
      * EveSpaceObject2.h:102), each object holding only its data. Every record of a
      * struct shares it, and nothing that receives it writes to it.
+     *
+     * @param {object} groups The catalog: group name to stage key to buffer declaration.
+     * @param {string} owner The calling catalog's name, used in error messages.
+     * @returns {Map<string, object>} The resolved layouts by struct name, each with its `raw` form.
+     * @throws {Error} For a duplicate struct name or an invalid field.
      */
     static BuildLayouts(groups, owner)
     {
@@ -149,6 +154,9 @@ export class CjsConstantLayout
      * A default on an array field is repeated across every element: the neutral
      * for a slot - identity for an unused custom mask - applies to every slot,
      * not just the first.
+     *
+     * @param {object} layout A resolved layout.
+     * @returns {{fields: object, stride: number, stages: string[], defaults: Array<{offset: number, values: Array<number>}>}} The RawData layout.
      */
     static ToRawLayout(layout)
     {
@@ -178,7 +186,16 @@ export class CjsConstantLayout
         return { fields, stride: layout.stride, stages: layout.stages, defaults };
     }
 
-    /** Lays out one buffer, asserting Carbon's two register invariants. */
+    /**
+     * Lays out one buffer, asserting Carbon's two register invariants.
+     *
+     * @param {string} group The group name.
+     * @param {string} key The stage key.
+     * @param {object} buffer The buffer declaration: struct name and fields.
+     * @param {string} owner The calling catalog's name, used in error messages.
+     * @returns {object} The resolved layout: struct, group, key, stages, fields, stride and register count.
+     * @throws {Error} For an unknown field type or a field that breaks the register invariants.
+     */
     static _ResolveLayout(group, key, buffer, owner)
     {
         const fields = new Map();

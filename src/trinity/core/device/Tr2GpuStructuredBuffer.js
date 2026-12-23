@@ -55,6 +55,7 @@ export class Tr2GpuStructuredBuffer extends ITr2GpuBuffer
   /**
    * Carbon Tr2GpuStructuredBuffer.cpp: create from persisted parameters on the ambient context.
    *
+   * @returns {boolean} Always true.
    * @implemented
    * @carbon
    */
@@ -67,6 +68,8 @@ export class Tr2GpuStructuredBuffer extends ITr2GpuBuffer
   /**
    * Carbon ignores the AL result here; failed creation follows CreateBuffer's ownership rules.
    *
+   * @param {*} _names The changed members; ignored, the buffer is re-created on any change.
+   * @returns {boolean} Always true.
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
@@ -202,6 +205,7 @@ export class Tr2GpuStructuredBuffer extends ITr2GpuBuffer
   /**
    * Carbon SetName (cpp:151-158): labels the buffer now and on every re-create.
    *
+   * @param {string} name The debug label.
    * @implemented
    * @carbon
    */
@@ -240,6 +244,7 @@ export class Tr2GpuStructuredBuffer extends ITr2GpuBuffer
   /**
    * Carbon IsValid (cpp:106-109).
    *
+   * @returns {boolean} True when the buffer exists.
    * @implemented
    * @carbon
    */
@@ -252,6 +257,7 @@ export class Tr2GpuStructuredBuffer extends ITr2GpuBuffer
    * isValid (MAP_PROPERTY_READONLY): Carbon's property over IsValid, which the macro calls.
    * Carbon: MAP_PROPERTY_READONLY (trinity/trinity/Tr2GpuStructuredBuffer_Blue.cpp:82).
    *
+   * @returns {boolean} What `IsValid` returns.
    * @implemented
    */
   @type.boolean
@@ -263,6 +269,7 @@ export class Tr2GpuStructuredBuffer extends ITr2GpuBuffer
   /**
    * Carbon GetCount (cpp:173-175): the created buffer's element count, 0 without one.
    *
+   * @returns {number} The element count, or 0.
    * @implemented
    * @carbon
    */
@@ -274,6 +281,8 @@ export class Tr2GpuStructuredBuffer extends ITr2GpuBuffer
   /**
    * Carbon method __init__ -> py__init__ (MAP_METHOD_AND_WRAP_OPTIONAL_ARGS).
    *
+   * @param {...*} args Carbon's arguments; unused, the method throws.
+   * @throws {Error} Always.
    * @notImplemented
    */
   __init__(...args)
@@ -284,6 +293,8 @@ export class Tr2GpuStructuredBuffer extends ITr2GpuBuffer
   /**
    * Carbon method DebugGetData -> PyGetData (MAP_METHOD).
    *
+   * @param {...*} args Carbon's arguments; unused, the method throws.
+   * @throws {Error} Always.
    * @notImplemented
    */
   DebugGetData(...args)

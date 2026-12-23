@@ -201,7 +201,7 @@ export class RawData extends CjsConstantPayload
    * @param {object} layout - resolved layout for one struct
    * @param {Float32Array} floats - the slice (start = struct slot)
    * @param {Uint32Array} uints - Uint32 view over the same slice
-   * @param {String} [struct] - catalogued struct name, when there is one
+   * @param {string} [struct] - catalogued struct name, when there is one
    */
   constructor(layout, floats, uints, struct = null)
   {
@@ -212,13 +212,22 @@ export class RawData extends CjsConstantPayload
     this._struct = struct;
   }
 
-  /** The catalogued struct name, or null for an ad-hoc record. */
+  /**
+   * The catalogued struct name, or null for an ad-hoc record.
+   *
+   * @returns {string|null} The struct name, or null.
+   */
   GetStruct()
   {
     return this._struct;
   }
 
-  /** Whether a field exists in the layout. */
+  /**
+   * Whether a field exists in the layout.
+   *
+   * @param {string} name The field name.
+   * @returns {boolean} True when the layout has the field.
+   */
   Has(name)
   {
     return Object.prototype.hasOwnProperty.call(this._layout.fields, name);
@@ -229,6 +238,11 @@ export class RawData extends CjsConstantPayload
    * The narrowed view shifts the offset by element * size and clamps
    * elements to 1, so every verb writes exactly one slot and the unwritten
    * tail keeps its arena bytes (Carbon's visible-turrets-only fill).
+   *
+   * @param {string} name The field name.
+   * @param {number} [element] The array element to narrow to; omitted for the whole field.
+   * @returns {object} The field, or a one-element view of it.
+   * @throws {Error} For an unknown field.
    */
   _Field(name, element)
   {
@@ -261,6 +275,11 @@ export class RawData extends CjsConstantPayload
    * Write a non-matrix LOGICAL value, encoded per the field's kind (UINT/INT
    * bit-cast, MATRIX_3X4 column-stride packs, VECTOR copies). Matrix fields
    * must use `SetAndTranspose*` or `SetWithoutTransposing*`. Pass `element` to write one array slot.
+   *
+   * @param {string} name The field name.
+   * @param {number|ArrayLike<number>} value The logical value; a number only for a one-lane field.
+   * @param {number} [element] The array element to write; omitted for the whole field.
+   * @throws {Error} For a matrix field or an unknown field.
    */
   Set(name, value, element)
   {
@@ -272,6 +291,11 @@ export class RawData extends CjsConstantPayload
    * Copy a field's packed bytes OUT into a caller-owned buffer. Never returns
    * a reference into the payload. Debug / inspection only - the render path is
    * write-only. Pass `element` to copy one slot of an array field.
+   *
+   * @param {string} name The field name.
+   * @param {ArrayLike<number>} out Receives the field's packed floats.
+   * @param {number} [element] The array element to copy; omitted for the whole field.
+   * @returns {ArrayLike<number>} `out`.
    */
   Copy(name, out, element)
   {
@@ -296,6 +320,10 @@ export class RawData extends CjsConstantPayload
    * the destination, so no scratch matrix is needed.
    *
    * Matrix fields only. See carbon-math-conventions F1/F6.
+   *
+   * @param {string} name The matrix field name.
+   * @param {mat4|ArrayLike<number>} value The logical matrix.
+   * @throws {Error} When the field is not a matrix.
    */
   SetAndTranspose(name, value)
   {
@@ -303,7 +331,14 @@ export class RawData extends CjsConstantPayload
     this._Write(this._Field(name, undefined), name, value);
   }
 
-  /** SetAndTranspose for one element of an array field, e.g. customMaskMatrix. */
+  /**
+   * SetAndTranspose for one element of an array field, e.g. customMaskMatrix.
+   *
+   * @param {string} name The matrix array field name.
+   * @param {number} index The array element.
+   * @param {mat4|ArrayLike<number>} value The logical matrix.
+   * @throws {Error} When the field is not a matrix.
+   */
   SetAndTransposeIndex(name, index, value)
   {
     this._AssertMatrix(name);
@@ -316,6 +351,10 @@ export class RawData extends CjsConstantPayload
    * Source: EveChildParticleSphere.cpp::GetPerObjectData assigns Inverse(world)
    * directly; EveChildInstancedMeshes.cpp::UpdateAsyncronous copies packed fields.
    * Matrix fields only; marks the payload dirty just like SetAndTranspose.
+   *
+   * @param {string} name The matrix field name.
+   * @param {ArrayLike<number>} value Exactly the field's lane count of prepared values.
+   * @throws {Error} When the field is not a matrix or the lane count differs.
    */
   SetWithoutTransposing(name, value)
   {
@@ -323,14 +362,28 @@ export class RawData extends CjsConstantPayload
     this._CopyMatrix(this._Field(name, undefined), name, value);
   }
 
-  /** Copy one prepared matrix array element without transposing adjacent slots. */
+  /**
+   * Copy one prepared matrix array element without transposing adjacent slots.
+   *
+   * @param {string} name The matrix array field name.
+   * @param {number} index The array element.
+   * @param {ArrayLike<number>} value Exactly one element's lane count of prepared values.
+   * @throws {Error} When the field is not a matrix or the lane count differs.
+   */
   SetWithoutTransposingIndex(name, index, value)
   {
     this._AssertMatrix(name);
     this._CopyMatrix(this._Field(name, index), name, value);
   }
 
-  /** Copy exactly the field's lanes; typed-array set also handles overlapping views. */
+  /**
+   * Copy exactly the field's lanes; typed-array set also handles overlapping views.
+   *
+   * @param {object} field The resolved field.
+   * @param {string} name The field name, used in error messages.
+   * @param {ArrayLike<number>} value The values; the length must equal the field's lane count.
+   * @throws {Error} When the length differs.
+   */
   _CopyMatrix(field, name, value)
   {
     const count = field.size * field.elements;
@@ -342,14 +395,28 @@ export class RawData extends CjsConstantPayload
     this._dirty = true;
   }
 
-  /** Write one element of an array field. Non-matrix fields only. */
+  /**
+   * Write one element of an array field. Non-matrix fields only.
+   *
+   * @param {string} name The array field name.
+   * @param {number} index The array element.
+   * @param {number|ArrayLike<number>} value The logical value.
+   * @throws {Error} For a matrix field or an unknown field.
+   */
   SetIndex(name, index, value)
   {
     this._NotMatrix(name, "SetIndex");
     this._Write(this._Field(name, index), name, value);
   }
 
-  /** Encodes one value into a resolved field. */
+  /**
+   * Encodes one value into a resolved field.
+   *
+   * @param {object} field The resolved field.
+   * @param {string} name The field name, used in error messages.
+   * @param {number|ArrayLike<number>} value The logical value.
+   * @throws {Error} When the field's encoding has no encoder.
+   */
   _Write(field, name, value)
   {
     const encoder = RawDataEncoders[field.encoding];
@@ -389,6 +456,12 @@ export class RawData extends CjsConstantPayload
    * each lane instead of failing. A single-lane field - a float, a uint, an
    * int - is unambiguous, so accept the scalar and wrap it; anything wider
    * must be indexable, and says so rather than silently filling with NaN.
+   *
+   * @param {object} field The resolved field.
+   * @param {string} name The field name, used in error messages.
+   * @param {number|ArrayLike<number>} value The value.
+   * @returns {ArrayLike<number>} An indexable value; a scalar comes back wrapped in a shared scratch array.
+   * @throws {Error} When a number is given for a field wider than one lane.
    */
   _Normalize(field, name, value)
   {
@@ -438,7 +511,14 @@ export class RawData extends CjsConstantPayload
     return this._View(this._Field(name, index));
   }
 
-  /** Copy one element of an array field out into a caller-owned buffer. */
+  /**
+   * Copy one element of an array field out into a caller-owned buffer.
+   *
+   * @param {string} name The array field name.
+   * @param {number} index The array element.
+   * @param {ArrayLike<number>} out Receives the element's packed floats.
+   * @returns {ArrayLike<number>} `out`.
+   */
   CopyIndex(name, index, out)
   {
     return this.Copy(name, out, index);
@@ -448,6 +528,8 @@ export class RawData extends CjsConstantPayload
    * Zero every byte - Carbon's `memset( &data, 0, sizeof(data) )`. Declared
    * defaults are NOT re-applied: memset does not respect them either, and a
    * caller that wants them writes them back explicitly, as Carbon does.
+   *
+   * @returns {RawData} This record.
    */
   Zero()
   {
@@ -462,6 +544,10 @@ export class RawData extends CjsConstantPayload
    * struct assignment (`vsData = m_vsData`, cpp:1487). Both records must carry
    * the SAME layout: the bytes are copied without re-encoding, so a mismatched
    * stride would silently reinterpret every field after the first difference.
+   *
+   * @param {RawData} other The record to copy; it must have the same layout.
+   * @returns {RawData} This record.
+   * @throws {Error} When `other` is not a record or its layout differs.
    */
   CopyFrom(other)
   {
@@ -493,7 +579,12 @@ export class RawData extends CjsConstantPayload
     return this;
   }
 
-  /** A Float32 view over one field's lanes, sharing the record's bytes. */
+  /**
+   * A Float32 view over one field's lanes, sharing the record's bytes.
+   *
+   * @param {object} field The resolved field.
+   * @returns {Float32Array} The view.
+   */
   _View(field)
   {
     const total = field.size * field.elements;
@@ -501,7 +592,12 @@ export class RawData extends CjsConstantPayload
     return this._floats.subarray(field.offset, field.offset + total);
   }
 
-  /** Asserts a field IS a matrix. */
+  /**
+   * Asserts a field IS a matrix.
+   *
+   * @param {string} name The field name.
+   * @throws {Error} When the field is not a matrix.
+   */
   _AssertMatrix(name)
   {
     const field = this._Field(name, undefined);
@@ -514,7 +610,13 @@ export class RawData extends CjsConstantPayload
     }
   }
 
-  /** Asserts a field written through Set or SetIndex is NOT a matrix, so the writer chooses the orientation. */
+  /**
+   * Asserts a field written through Set or SetIndex is NOT a matrix, so the writer chooses the orientation.
+   *
+   * @param {string} name The field name.
+   * @param {string} verb The calling method's name, used in the error message.
+   * @throws {Error} When the field is a matrix.
+   */
   _NotMatrix(name, verb)
   {
     const field = this._Field(name, undefined);
@@ -539,6 +641,8 @@ export class RawData extends CjsConstantPayload
    *
    * A transient arena record needs none of this - it is filled and consumed
    * within the frame - so the flag simply stays true there.
+   *
+   * @returns {RawData} This record.
    */
   Invalidate()
   {
@@ -547,13 +651,21 @@ export class RawData extends CjsConstantPayload
     return this;
   }
 
-  /** Whether the payload has changed since ClearDirty. */
+  /**
+   * Whether the payload has changed since ClearDirty.
+   *
+   * @returns {boolean} The dirty flag.
+   */
   IsDirty()
   {
     return this._dirty;
   }
 
-  /** Called by an uploader once the GPU buffer matches this payload. */
+  /**
+   * Called by an uploader once the GPU buffer matches this payload.
+   *
+   * @returns {RawData} This record.
+   */
   ClearDirty()
   {
     this._dirty = false;
@@ -577,6 +689,10 @@ export class RawData extends CjsConstantPayload
    * Both catalogs are consulted. Per-frame buffers are only ever persistent -
    * the scene owns them across the frame and reads them back - so they have no
    * transient counterpart and never appear in an arena lease.
+   *
+   * @param {string} struct The catalogued struct name.
+   * @returns {RawData} A new record with its own buffer and the layout's defaults applied.
+   * @throws {Error} When neither catalog has the struct.
    */
   static create(struct)
   {
@@ -599,13 +715,21 @@ export class RawData extends CjsConstantPayload
     return new RawData(layout, floats, uints, struct);
   }
 
-  /** The packed Float32 slice - what the engine uploader memcpys/binds. */
+  /**
+   * The packed Float32 slice - what the engine uploader memcpys/binds.
+   *
+   * @returns {Float32Array} The record's floats.
+   */
   GetData()
   {
     return this._floats;
   }
 
-  /** The resolved layout (offsets/sizes/encodings) - the engine's bind map. */
+  /**
+   * The resolved layout (offsets/sizes/encodings) - the engine's bind map.
+   *
+   * @returns {object} The layout.
+   */
   GetLayout()
   {
     return this._layout;

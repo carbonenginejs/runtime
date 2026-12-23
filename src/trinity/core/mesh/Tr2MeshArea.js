@@ -127,6 +127,7 @@ export class Tr2MeshArea extends IRoot
   /**
    * First geometry group of the area's range.
    *
+   * @returns {number} The first group index.
    * @adapted
    * @carbon
    */
@@ -139,6 +140,7 @@ export class Tr2MeshArea extends IRoot
    * Sets the first geometry group, coerced to a signed integer; schedules the
    * batches rebuild.
    *
+   * @param {number} value The first group index.
    * @adapted
    * @carbon
    */
@@ -150,6 +152,7 @@ export class Tr2MeshArea extends IRoot
   /**
    * Number of geometry groups in the area's range.
    *
+   * @returns {number} The group count.
    * @adapted
    * @carbon
    */
@@ -162,6 +165,7 @@ export class Tr2MeshArea extends IRoot
    * Sets the group count, coerced to a signed integer; schedules the batches
    * rebuild.
    *
+   * @param {number} value The group count.
    * @adapted
    * @carbon
    */
@@ -173,6 +177,7 @@ export class Tr2MeshArea extends IRoot
   /**
    * Whether the area is drawn; a hidden area emits no batch.
    *
+   * @returns {boolean} The display flag.
    * @adapted
    * @carbon
    */
@@ -184,6 +189,7 @@ export class Tr2MeshArea extends IRoot
   /**
    * Shows or hides the area.
    *
+   * @param {boolean} value Whether the area is drawn.
    * @adapted
    * @carbon
    */
@@ -195,6 +201,7 @@ export class Tr2MeshArea extends IRoot
   /**
    * Whether the area is drawn with reversed winding.
    *
+   * @returns {boolean} The reversed-winding flag.
    * @adapted
    * @carbon
    */
@@ -206,6 +213,7 @@ export class Tr2MeshArea extends IRoot
   /**
    * Carbon's second name for GetReversed.
    *
+   * @returns {boolean} The reversed-winding flag.
    * @adapted
    * @carbon
    */
@@ -217,6 +225,7 @@ export class Tr2MeshArea extends IRoot
   /**
    * Sets the reversed-winding flag; schedules the batches rebuild.
    *
+   * @param {boolean} value Whether the area is drawn with reversed winding.
    * @adapted
    * @carbon
    */
@@ -228,6 +237,7 @@ export class Tr2MeshArea extends IRoot
   /**
    * Whether the area is lit with spherical-harmonic lighting.
    *
+   * @returns {boolean} The spherical-harmonic lighting flag.
    * @adapted
    * @carbon
    */
@@ -239,6 +249,7 @@ export class Tr2MeshArea extends IRoot
   /**
    * Sets the spherical-harmonic lighting flag; schedules the batches rebuild.
    *
+   * @param {boolean} value Whether the area uses spherical-harmonic lighting.
    * @adapted
    */
   SetUseSHLighting(value)
@@ -250,6 +261,7 @@ export class Tr2MeshArea extends IRoot
    * The area's effect, which serves as its material and shader key during batch
    * collection; null areas produce no batch.
    *
+   * @returns {Tr2Effect|null} The area's effect, or null.
    * @adapted
    * @carbon
    */
@@ -261,6 +273,7 @@ export class Tr2MeshArea extends IRoot
   /**
    * Binds the effect used as this area's material.
    *
+   * @param {Tr2Effect|null} value The effect, or null.
    * @adapted
    * @carbon
    */
@@ -273,6 +286,7 @@ export class Tr2MeshArea extends IRoot
    * The authored area name, which SOF and effect bindings use to address this
    * area of the mesh.
    *
+   * @returns {string} The area name.
    * @implemented
    * @carbon
    */
@@ -284,6 +298,7 @@ export class Tr2MeshArea extends IRoot
   /**
    * Sets the area name, coercing null to an empty string.
    *
+   * @param {string} value The area name.
    * @adapted
    * @carbon
    */
@@ -296,6 +311,7 @@ export class Tr2MeshArea extends IRoot
    * Whether the area takes part in shadow and overlay area-block collection; SOF
    * stamps this per batch type and it defaults to true.
    *
+   * @returns {boolean} The shadow participation flag.
    * @adapted
    * @carbon
    */
@@ -307,6 +323,7 @@ export class Tr2MeshArea extends IRoot
   /**
    * Sets shadow participation; schedules the batches rebuild.
    *
+   * @param {boolean} value Whether the area casts shadows.
    * @adapted
    * @carbon
    */
@@ -318,6 +335,7 @@ export class Tr2MeshArea extends IRoot
   /**
    * Whether ray intersection treats this area as an alpha-cutout surface.
    *
+   * @returns {boolean} The alpha-cutout flag.
    * @implemented
    * @carbon
    */
@@ -329,6 +347,7 @@ export class Tr2MeshArea extends IRoot
   /**
    * Sets alpha-cutout participation; SOF stamps decal areas through this.
    *
+   * @param {boolean} value Whether the area is an alpha-cutout surface.
    * @implemented
    * @carbon
    */
@@ -340,6 +359,7 @@ export class Tr2MeshArea extends IRoot
   /**
    * Whether the authored area participates in depth-area generation.
    *
+   * @returns {boolean} The depth-area flag.
    * @adapted
    * @carbon
    */
@@ -351,6 +371,7 @@ export class Tr2MeshArea extends IRoot
   /**
    * Sets depth-area participation; schedules the batches rebuild.
    *
+   * @param {boolean} value Whether the area takes part in depth-area generation.
    * @adapted
    * @carbon
    */
@@ -363,6 +384,7 @@ export class Tr2MeshArea extends IRoot
    * Lowest LOD at which the area is visible; -1 (TR2_LOD_UNSPECIFIED) means
    * unrestricted.
    *
+   * @returns {number} The minimum LOD, or -1.
    * @implemented
    * @carbon
    */
@@ -374,6 +396,7 @@ export class Tr2MeshArea extends IRoot
   /**
    * Sets the minimum visible LOD, coerced to a signed integer.
    *
+   * @param {number} lod The minimum LOD; -1 means unrestricted.
    * @implemented
    * @carbon
    */
@@ -385,6 +408,7 @@ export class Tr2MeshArea extends IRoot
   /**
    * Skinning joint count, filled in when the parent mesh binds to a rig.
    *
+   * @returns {number} The joint count.
    * @implemented
    * @carbon
    */
@@ -397,6 +421,7 @@ export class Tr2MeshArea extends IRoot
    * Sets the skinning joint count; CopyFrom deliberately resets it to zero for a
    * new owner.
    *
+   * @param {number} value The joint count, stored as an unsigned integer.
    * @implemented
    * @carbon
    */
@@ -409,6 +434,7 @@ export class Tr2MeshArea extends IRoot
    * The joint mapping array; it is owned by the parent mesh and shared by every
    * area, so it must not be mutated here.
    *
+   * @returns {Array<number>|null} The shared joint mapping, or null.
    * @implemented
    * @carbon
    */
@@ -421,6 +447,7 @@ export class Tr2MeshArea extends IRoot
    * The provided array is NOT owned by this instance, it is owned by the
    * parent mesh; each mesh area shares the same array.
    *
+   * @param {Array<number>|null} value The shared joint mapping, or null.
    * @implemented
    * @carbon
    */
@@ -433,6 +460,8 @@ export class Tr2MeshArea extends IRoot
    * Carbon's operator= - copies authored fields and deliberately resets the
    * joint state, which BindToRig must rebuild for the new owner.
    *
+   * @param {Tr2MeshArea} other The area to copy from.
+   * @returns {Tr2MeshArea} This area.
    * @adapted
    */
   CopyFrom(other)
@@ -460,6 +489,7 @@ export class Tr2MeshArea extends IRoot
    * @adapted Carbon holds raw Tr2MeshBase* here, which do not keep the mesh alive; a
    *   JavaScript reference does. With no reader in the donor that retention is the only
    *   observable difference, and it is recorded rather than worked around.
+   * @param {Tr2MeshBase|null} mesh The mesh that took the area; null is ignored.
    * @carbon
    */
   AddOwnerMesh(mesh)
@@ -473,6 +503,8 @@ export class Tr2MeshArea extends IRoot
    * @adapted Carbon CCP_ASSERTs when the mesh is absent, which is a debug-build check; here
    *   it throws, since unregistering from an area a mesh never took is a caller defect either
    *   way.
+   * @param {Tr2MeshBase} mesh The mesh to remove.
+   * @throws {Error} When the mesh does not own this area.
    * @carbon
    */
   RemoveOwnerMesh(mesh)
@@ -483,7 +515,11 @@ export class Tr2MeshArea extends IRoot
     this._ownerMeshes.pop();
   }
 
-  /** The meshes that have taken this area. */
+  /**
+   * The meshes that have taken this area.
+   *
+   * @returns {Array<Tr2MeshBase>} The live owner list.
+   */
   GetOwnerMeshes()
   {
     return this._ownerMeshes;

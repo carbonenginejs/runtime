@@ -195,7 +195,11 @@ export class Tr2Blitter extends Tr2DeviceResource
     return this._screenVertexDecl;
   }
 
-  /** Whether the blitter has what it needs to draw an untextured material. */
+  /**
+   * Whether the blitter has what it needs to draw an untextured material.
+   *
+   * @returns {boolean} True when the screen vertex declaration exists and the vertex buffer is valid.
+   */
   IsPrepared()
   {
     return this._screenVertexDecl !== -1 && this._vertexBuffer !== null && this._vertexBuffer.IsValid();
@@ -404,6 +408,11 @@ export class Tr2Blitter extends Tr2DeviceResource
    * a texture with the built-in point or linear blit effect, which are two
    * different effects rather than a sampler setting.
    *
+   * @param {object} renderContext The context to draw through.
+   * @param {object|null} texture The texture to blit, published as `BlitSource`.
+   * @param {ArrayLike<number>} [tlTexCoord] Top-left texture coordinate; defaults to (0, 0).
+   * @param {ArrayLike<number>} [brTexCoord] Bottom-right texture coordinate; defaults to (1, 1).
+   * @param {number} [filter] `FILTER_POINT` or `FILTER_LINEAR`; picks the blit effect. Defaults to point.
    * @returns {boolean} Whether the quad was drawn.
    * @carbon
    */
@@ -420,6 +429,13 @@ export class Tr2Blitter extends Tr2DeviceResource
   /**
    * Carbon's Draw( renderContext, texture, tl, br, tlV, brV ) (cpp:54): the point blit effect.
    *
+   * @param {object} renderContext The context to draw through.
+   * @param {object|null} texture The texture to blit, published as `BlitSource`.
+   * @param {ArrayLike<number>} tlTexCoord Top-left texture coordinate.
+   * @param {ArrayLike<number>} brTexCoord Bottom-right texture coordinate.
+   * @param {ArrayLike<number>} tlVertexCoord Top-left corner of the quad on screen.
+   * @param {ArrayLike<number>} brVertexCoord Bottom-right corner of the quad on screen.
+   * @returns {boolean} Whether the quad was drawn.
    * @carbon
    */
   Draw__TextureVertexCoords(renderContext, texture, tlTexCoord, brTexCoord, tlVertexCoord, brVertexCoord)
@@ -430,6 +446,10 @@ export class Tr2Blitter extends Tr2DeviceResource
   /**
    * Carbon's Draw( renderContext, effect, texture ) (cpp:59).
    *
+   * @param {object} renderContext The context to draw through.
+   * @param {object} effect The material to draw with.
+   * @param {object|null} texture A texture to publish as `BlitSource`.
+   * @returns {boolean} Whether the quad was drawn.
    * @carbon
    */
   Draw__EffectTexture(renderContext, effect, texture)
@@ -440,6 +460,12 @@ export class Tr2Blitter extends Tr2DeviceResource
   /**
    * Carbon's Draw( renderContext, effect, texture, tl, br ) (cpp:64).
    *
+   * @param {object} renderContext The context to draw through.
+   * @param {object} effect The material to draw with.
+   * @param {object|null} texture A texture to publish as `BlitSource`.
+   * @param {ArrayLike<number>} tlTexCoord Top-left texture coordinate.
+   * @param {ArrayLike<number>} brTexCoord Bottom-right texture coordinate.
+   * @returns {boolean} Whether the quad was drawn.
    * @carbon
    */
   Draw__EffectTextureTexCoords(renderContext, effect, texture, tlTexCoord, brTexCoord)
@@ -450,6 +476,14 @@ export class Tr2Blitter extends Tr2DeviceResource
   /**
    * Carbon's Draw( renderContext, effect, texture, tl, br, tlV, brV ) (cpp:69).
    *
+   * @param {object} renderContext The context to draw through.
+   * @param {object} effect The material to draw with.
+   * @param {object|null} texture A texture to publish as `BlitSource`.
+   * @param {ArrayLike<number>} tlTexCoord Top-left texture coordinate.
+   * @param {ArrayLike<number>} brTexCoord Bottom-right texture coordinate.
+   * @param {ArrayLike<number>} tlVertexCoord Top-left corner of the quad on screen.
+   * @param {ArrayLike<number>} brVertexCoord Bottom-right corner of the quad on screen.
+   * @returns {boolean} Whether the quad was drawn.
    * @carbon
    */
   Draw__EffectTextureVertexCoords(renderContext, effect, texture, tlTexCoord, brTexCoord, tlVertexCoord, brVertexCoord)
@@ -460,6 +494,9 @@ export class Tr2Blitter extends Tr2DeviceResource
   /**
    * Carbon's Draw( renderContext, material ) (cpp:82): a fullscreen shader.
    *
+   * @param {object} renderContext The context to draw through.
+   * @param {object} effect The material to draw with.
+   * @returns {boolean} Whether the quad was drawn.
    * @carbon
    */
   Draw__Effect(renderContext, effect)
@@ -470,6 +507,11 @@ export class Tr2Blitter extends Tr2DeviceResource
   /**
    * Carbon's Draw( renderContext, effect, tl, br ) (cpp:89).
    *
+   * @param {object} renderContext The context to draw through.
+   * @param {object} effect The material to draw with.
+   * @param {ArrayLike<number>} tlTexCoord Top-left texture coordinate.
+   * @param {ArrayLike<number>} brTexCoord Bottom-right texture coordinate.
+   * @returns {boolean} Whether the quad was drawn.
    * @carbon
    */
   Draw__EffectTexCoords(renderContext, effect, tlTexCoord, brTexCoord)
@@ -480,6 +522,13 @@ export class Tr2Blitter extends Tr2DeviceResource
   /**
    * Carbon's Draw( renderContext, effect, tl, br, tlV, brV ) (cpp:36-39).
    *
+   * @param {object} renderContext The context to draw through.
+   * @param {object} effect The material to draw with.
+   * @param {ArrayLike<number>} tlTexCoord Top-left texture coordinate.
+   * @param {ArrayLike<number>} brTexCoord Bottom-right texture coordinate.
+   * @param {ArrayLike<number>} tlVertexCoord Top-left corner of the quad on screen.
+   * @param {ArrayLike<number>} brVertexCoord Bottom-right corner of the quad on screen.
+   * @returns {boolean} Whether the quad was drawn.
    * @carbon
    */
   Draw__EffectVertexCoords(renderContext, effect, tlTexCoord, brTexCoord, tlVertexCoord, brVertexCoord)
@@ -491,6 +540,15 @@ export class Tr2Blitter extends Tr2DeviceResource
    * The Draw__* overloads' shared call into DrawHelper with the material's own
    * shader. Adapted: a null material, or one whose resource is not good, is not
    * drawn; asking renews what the effect holds.
+   *
+   * @param {object} renderContext The context to draw through.
+   * @param {object|null} material The material to draw with; null draws nothing.
+   * @param {object|null} texture A texture to publish as `BlitSource`, or null.
+   * @param {ArrayLike<number>} [tlTexCoord] Top-left texture coordinate.
+   * @param {ArrayLike<number>} [brTexCoord] Bottom-right texture coordinate.
+   * @param {ArrayLike<number>} [tlVertexCoord] Top-left corner of the quad on screen.
+   * @param {ArrayLike<number>} [brVertexCoord] Bottom-right corner of the quad on screen.
+   * @returns {boolean} Whether the quad was drawn.
    */
   _DrawMaterial(renderContext, material, texture, tlTexCoord, brTexCoord, tlVertexCoord, brVertexCoord)
   {

@@ -42,6 +42,7 @@ export class GrannyBoneOffset extends IInitialize
   /**
    * Nothing to prepare; always succeeds.
    *
+   * @returns {boolean} Always true.
    * @implemented
    * @carbon
    */
@@ -53,6 +54,7 @@ export class GrannyBoneOffset extends IInitialize
   /**
    * Whether any bone offset has been set.
    *
+   * @returns {boolean} True when at least one offset is stored.
    * @implemented
    * @carbon
    */
@@ -65,6 +67,8 @@ export class GrannyBoneOffset extends IInitialize
    * True when offsets exist but the cached rig binding does not cover the given
    * bone count, so BindToRig must run again.
    *
+   * @param {number} numBones The rig's bone count.
+   * @returns {boolean} True when offsets exist and the cached binding has a different length.
    * @implemented
    * @carbon
    */
@@ -102,6 +106,11 @@ export class GrannyBoneOffset extends IInitialize
    * rig binding. JavaScript string coercion and falsy-name rejection preserve
    * the existing name adapter; gl-matrix stores the native quaternion layout.
    *
+   * @param {string} bone The bone name; a falsy name does nothing.
+   * @param {number} r The quaternion's first component, stored at index 0.
+   * @param {number} i The quaternion's second component, stored at index 1.
+   * @param {number} j The quaternion's third component, stored at index 2.
+   * @param {number} k The quaternion's fourth component, stored at index 3.
    * @adapted
    */
   SetRotation(bone, r, i, j, k)
@@ -117,6 +126,10 @@ export class GrannyBoneOffset extends IInitialize
    * stored for it, and invalidates the rig binding. The existing JavaScript
    * adapter coerces truthy names to strings and rejects falsy names.
    *
+   * @param {string} bone The bone name; a falsy name does nothing.
+   * @param {number} x Offset translation x.
+   * @param {number} y Offset translation y.
+   * @param {number} z Offset translation z.
    * @adapted
    */
   SetOffset(bone, x, y, z)
@@ -137,6 +150,8 @@ export class GrannyBoneOffset extends IInitialize
    * adapter defaults the count and rebuilds all slots, unlike native resize
    * which can retain unmatched slots when rebinding an unchanged size.
    *
+   * @param {Array<string>} bones The rig's bone names in joint order.
+   * @param {number} numBones How many bones to bind; zero does nothing.
    * @adapted
    * @carbon
    */
@@ -154,6 +169,11 @@ export class GrannyBoneOffset extends IInitialize
    * (bone * offset)` here, and the translation is added component-wise rather
    * than transformed.
    *
+   * @param {mat4} out Receives the composed transform.
+   * @param {number} joint The joint index in the bound rig.
+   * @param {mat4} boneMatrix The joint's bone transform.
+   * @param {mat4} parentMatrix The parent transform.
+   * @returns {boolean} False when the joint has no offset, leaving `out` unchanged.
    * @adapted
    * @carbon
    */
@@ -179,6 +199,10 @@ export class GrannyBoneOffset extends IInitialize
    * that joint has no offset. JavaScript treats an absent/out-of-range slot
    * as unbound and uses gl-matrix decomposition and reversed composition.
    *
+   * @param {number} joint The joint index in the bound rig.
+   * @param {quat} rotation The local rotation, changed in place.
+   * @param {vec3} position The local position, changed in place.
+   * @returns {boolean} False when the joint has no offset.
    * @adapted
    * @carbon
    */

@@ -22,6 +22,8 @@ export class Tr2RingVertexBuffer extends Tr2DynamicRingBuffer
   /**
    * Carbon Create (cpp:395-400).
    *
+   * @param {number} bufferSize The ring's capacity in bytes.
+   * @returns {boolean} What `PrepareResources` returns.
    * @implemented
    * @carbon
    */
@@ -36,6 +38,8 @@ export class Tr2RingVertexBuffer extends Tr2DynamicRingBuffer
   /**
    * Carbon CreateBuffer (cpp:411-421): a stride-1 WRITE_OFTEN vertex buffer.
    *
+   * @param {number} size The buffer size in bytes.
+   * @returns {number} `S_OK`, or `E_FAIL` when the context created no buffer.
    * @implemented
    * @carbon
    */
