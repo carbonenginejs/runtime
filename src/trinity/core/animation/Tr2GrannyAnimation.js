@@ -884,7 +884,7 @@ export class Tr2GrannyAnimation extends IInitialize
     }
 
     // cpp:800-819: a file with no models cleans up every layer. Carbon's "No animations" after it cannot be reached.
-    const models = this._getArray(source, "models", "Models");
+    const models = source.models;
     if (models.length === 0)
     {
       this._baseLayer.Cleanup();
@@ -898,7 +898,7 @@ export class Tr2GrannyAnimation extends IInitialize
     let modelIndex = 0;
     if (this._useMeshBinding)
     {
-      modelIndex = models.findIndex(item => Array.from(item.meshBindings ?? item.MeshBindings ?? []).includes(0));
+      modelIndex = models.findIndex(item => item.meshBindings.includes(0));
     }
     else if (this.model_)
     {
@@ -912,13 +912,8 @@ export class Tr2GrannyAnimation extends IInitialize
     }
 
     const model = models[modelIndex];
-    const skeleton = model.skeleton ?? model.Skeleton ?? null;
-    const sourceBones = this._getArray(skeleton, "bones", "Bones");
-    if (sourceBones.length === 0)
-    {
-      this._initialized = false;
-      return false;
-    }
+    const skeleton = model.skeleton;
+    const sourceBones = skeleton.bones;
 
     const bones = sourceBones.map((sourceBone, index) => this._createBone(sourceBone, index));
     const boneByName = new Map(bones.map((bone, index) => [bone.name, index]));
