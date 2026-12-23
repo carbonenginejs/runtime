@@ -225,7 +225,7 @@ const BOUNDING_CENTER_SCRATCH = vec3.create();
 })
 export class EveSpaceObject2 extends IInitialize
 {
-  /** Scratch: the batch the transparent areas are built in before Commit copies each. */
+  /** Scratch: the batch the transparent and shadow areas are built in before Commit copies each. */
   static scratch = { batch_0: new Tr2RenderBatch() };
 
   // Inherited from EveEntity (EveEntity.h:58-61)
@@ -2941,6 +2941,8 @@ export class EveSpaceObject2 extends IInitialize
     const meshIndex = this.mesh.meshIndex ?? 0;
     const elements = geometry ? geometry.GetMeshVertexElements(meshIndex) : null;
     const carbonElements = CarbonVertexElements(elements);
+    // Carbon builds a local batch per block and Commit copies it (cpp:1198-1208); this one is reused.
+    const scratchBatch = EveSpaceObject2.scratch.batch_0;
 
     let committed = false;
     for (const collector of this._shadowMeshOpaqueAreas)
@@ -2951,7 +2953,7 @@ export class EveSpaceObject2 extends IInitialize
       if (!material.IsGood()) continue;
       for (const block of collector.areaBlockVector)
       {
-        const batch = new Tr2RenderBatch();
+        const batch = scratchBatch.Copy(Tr2RenderBatch.DEFAULT);
         batch.SetMaterial(material);
         if (!batch.IsValid()) continue;
         batch.SetGeometrySource(geometry, meshIndex, block.startIndex, block.count, false);
