@@ -173,7 +173,7 @@ export class TriFrustumOrtho
    * sphere clears every bound by at least the radius (the far-bound lane is
    * substituted with the radius, so it always passes); Intersect otherwise.
    *
-   * @adapted
+   * @adapted JavaScript has no SIMD vectors: Carbon's XMVector lane math is written per component
    * @param {Object|Float32Array} sphere - { center, radius } or packed vec4
    * @returns {number} TriFrustumTestResult
    * @carbon

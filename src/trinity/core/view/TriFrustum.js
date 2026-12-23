@@ -487,7 +487,7 @@ export class TriFrustum
    * DeconstructProjectionMatrix (MatrixUtils.cpp:28-42) recovers aspect, fov
    * and the clip planes from the projection matrix.
    *
-   * @adapted
+   * @adapted not yet ported: DeconstructProjectionMatrix as a function; its four assignments are written inline
    * @param {Float32Array} view
    * @param {Float32Array} viewPos
    * @param {Float32Array} projection
