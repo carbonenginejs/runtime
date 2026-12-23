@@ -101,6 +101,8 @@ export class EveRemotePositionCurve extends ITriVectorFunction
    * second direction. JavaScript cannot overload on argument type, so the Be::Time overload has its own name.
    *
    * @adapted JavaScript cannot overload on argument type: the Be::Time overload has its own name, with out last.
+   *   Retained _currentOffsetDir and _startPosition vectors replace Carbon's stack locals, and s is computed in
+   *   doubles.
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array} out Caller-owned vec3; zeroed when there is no start-position curve.
    * @returns {Float32Array} out
