@@ -55,6 +55,7 @@ export * from "./Tr2HostBitmap.js";
 export * from "./Tr2ProfileTimer.js";
 export * from "./Tr2GpuProfiler.js";
 export * from "./Tr2SSSSS.js";
+export * from "./CjsSkinScatter.js";
 export * from "./Tr2ImpostorManager/index.js";
 
 export * from "./Tr2AtlasTexture.js";
