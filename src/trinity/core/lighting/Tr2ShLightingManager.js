@@ -335,7 +335,10 @@ export class Tr2ShLightingManager extends IRoot
    * visible source's contribution into `order * order` RGB coefficients, then
    * normalizes and packs them.
    *
-   * @adapted JavaScript has no templates or SIMD estimate intrinsics: the order is an argument, and the length and reciprocal are exact
+   * @adapted JavaScript has no templates or SIMD estimate intrinsics: the order is an argument, and the length and
+   *   reciprocal are exact. The W lanes Carbon's skip test reads are the named members radius and maxColorComponent.
+   *   Answers out where Carbon returns nothing. A distance that is not finite is skipped, which adds NaN to the
+   *   infinity Carbon's XMVectorIsInfinite tests
    * @param {Float32Array} position - receiver position
    * @param {number} intensity - overall scale
    * @param {number} cutoffRadius - sphere cull radius
