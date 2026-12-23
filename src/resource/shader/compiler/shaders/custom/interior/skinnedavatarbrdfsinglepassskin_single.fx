@@ -11,7 +11,8 @@
 //
 // Techniques: Main; Depth, the space depth pass, which writes the shading
 // normal; Picking, as the shipped space V5 Picking; Shadow, the sun cascades' caster; DynamicLightShadow, the local lights' caster; SSSSS,
-// the specular Main leaves out, for Tr2SSSSS, which also marks the skin for it.
+// the specular Main leaves out, for the main view's skin scattering pass (Tr2SSSSS or CjsSkinScatter), which it also
+// marks the skin for.
 
 #include "../../carbon/include/Carbon/SpaceScene/PerSceneData.fxh"
 #include "../../carbon/include/Carbon/Math.fxh"
@@ -97,7 +98,9 @@ AvatarSpaceOutput SkinSingleMainPS( SkinVSOutput input )
 {
     SkinSingleSurface surface = GetSkinSingleSurface( input.texCoord, input.normal, input.tangent, input.binormal, input.eyeOffset, CharacterSpaceSceneData.x );
     // Departure: the specular left out, as EVE Frontier's skin leaves it out where its skin scatters; the SSSSS
-    // technique writes it for Tr2SSSSS, whose recombine adds it back. With Tr2SSSSS off the skin has no highlights.
+    // technique writes it for the main view's skin scattering pass, whose recombine adds it back: Tr2SSSSS's, or
+    // CjsSkinScatter's, which with the main view's scattering set to none recombines it unblurred. A Tr2SSSSS turned
+    // off (its enabled) leaves the skin without highlights.
     float3 color = GetSkinSingleSpaceDiffuse( surface, input.worldPosition, input.position.xy );
 
     float alpha = CombineCutMaskAlpha( surface.baseAlpha, CutMaskMap.Sample( GlowMapSampler, input.texCoord.zw ).r );
