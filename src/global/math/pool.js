@@ -14,69 +14,40 @@ import {
 import { ARRAY_TYPE } from "gl-matrix/esm/common.js";
 
 
-function loop(n, f)
-{
-    const result = Array(n);
-    for (let i = 0; i < n; ++i) result[i] = f(i);
-    return result;
-}
-
-function nextPow16(v)
-{
-    for (let i = 16; i <= (1 << 28); i *= 16)
-    {
-        if (v <= i) return i;
-    }
-    return 0;
-}
-
-function log2(v)
-{
-    let r, shift;
-    r = (v > 0xFFFF) << 4;
-    v >>>= r;
-    shift = (v > 0xFF) << 3;
-    v >>>= shift;
-    r |= shift;
-    shift = (v > 0xF) << 2;
-    v >>>= shift;
-    r |= shift;
-    shift = (v > 0x3) << 1;
-    v >>>= shift;
-    r |= shift;
-    return r | (v >> 1);
-}
-
 /**
  * Creates a reusable typed-array pool for a supported graphics scalar type.
  *
- * Buffers are kept in bins by power-of-16 size; an allocation takes a freed buffer of its size when one is waiting.
+ * Typed arrays are kept in bins by type and length; an allocation takes a freed array of its type and length when one
+ * is waiting.
  *
- * @returns {{allocF32: Function, allocType: Function, unalloc: Function, freeType: Function, free: Function}} The
- *   pool's functions: allocate a gl-matrix scalar array, allocate a typed array by type, return a typed array
- *   (`unalloc` and `freeType`), and return an ArrayBuffer.
+ * @returns {{allocF32: Function, allocType: Function, unalloc: Function, freeType: Function}} The pool's functions:
+ *   allocate a gl-matrix scalar array, allocate a typed array by type, and return a typed array (`unalloc` and
+ *   `freeType`).
  */
 export function createPool()
 {
 
-    const bufferPool = loop(8, function ()
-    {
-        return [];
-    });
+    // Typed arrays, by type and then length. A returned array is handed out
+    // again as it is: pooling only its buffer would make a new view on every
+    // allocation, which is the garbage the pool is there to avoid.
+    const viewBins = new Map();
 
-    function free(buf)
+    function viewBin(Type, length)
     {
-        bufferPool[log2(buf.byteLength) >> 2].push(buf);
+        let bins = viewBins.get(Type);
+        if (bins === undefined) viewBins.set(Type, bins = new Map());
+
+        let bin = bins.get(length);
+        if (bin === undefined) bins.set(length, bin = []);
+
+        return bin;
     }
 
-    function alloc(n)
+    function allocView(Type, length)
     {
-        let sz = nextPow16(n),
-            bin = bufferPool[log2(sz) >> 2];
+        const bin = viewBin(Type, length);
 
-        if (bin.length > 0) return bin.pop();
-
-        return new ArrayBuffer(sz);
+        return bin.length > 0 ? bin.pop() : new Type(length);
     }
 
     /**
@@ -99,11 +70,7 @@ export function createPool()
         // gl-matrix falls back to plain `Array` only where Float32Array does not
         // exist, which cannot happen anywhere this runs; the pool hands out views
         // over a shared ArrayBuffer, so it needs a real typed array either way.
-        const
-            ScalarArray = ARRAY_TYPE.BYTES_PER_ELEMENT ? ARRAY_TYPE : Float32Array,
-            result = new ScalarArray(alloc(ScalarArray.BYTES_PER_ELEMENT * length), 0, length);
-
-        return result.length !== length ? result.subarray(0, length) : result;
+        return allocView(ARRAY_TYPE.BYTES_PER_ELEMENT ? ARRAY_TYPE : Float32Array, length);
     }
 
     /**
@@ -114,67 +81,51 @@ export function createPool()
      */
     function allocType(type, n)
     {
-        let result = null;
         switch (type)
         {
             case GL_BYTE:
             case Int8Array:
-                result = new Int8Array(alloc(n), 0, n);
-                break;
+                return allocView(Int8Array, n);
 
             case GL_UNSIGNED_BYTE:
             case Uint8Array:
-                result = new Uint8Array(alloc(n), 0, n);
-                break;
+                return allocView(Uint8Array, n);
 
             case GL_SHORT:
             case Int16Array:
-                result = new Int16Array(alloc(2 * n), 0, n);
-                break;
+                return allocView(Int16Array, n);
 
             case GL_UNSIGNED_SHORT:
             case Uint16Array:
-                result = new Uint16Array(alloc(2 * n), 0, n);
-                break;
+                return allocView(Uint16Array, n);
 
             case GL_INT:
             case Int32Array:
-                result = new Int32Array(alloc(4 * n), 0, n);
-                break;
+                return allocView(Int32Array, n);
 
             case GL_UNSIGNED_INT:
             case Uint32Array:
-                result = new Uint32Array(alloc(4 * n), 0, n);
-                break;
+                return allocView(Uint32Array, n);
 
             case GL_FLOAT:
             case Float32Array:
-                result = new Float32Array(alloc(4 * n), 0, n);
-                break;
+                return allocView(Float32Array, n);
 
             default:
                 return null;
         }
-
-        if (result.length !== n)
-        {
-            return result.subarray(0, n);
-        }
-
-        return result;
     }
 
     function freeType(array)
     {
-        free(array.buffer);
+        viewBin(array.constructor, array.length).push(array);
     }
 
     return {
         allocF32,
         allocType,
         unalloc: freeType,
-        freeType,
-        free
+        freeType
     };
 
 }
@@ -185,6 +136,5 @@ export const {
     allocF32,
     allocType,
     unalloc,
-    freeType,
-    free
+    freeType
 } = pool;
