@@ -583,7 +583,7 @@ export class Tr2DepthStencil extends ITr2TextureProvider
    *
    * @param {...*} args Carbon's arguments; unused, the method throws.
    * @throws {Error} Always.
-   * @notImplemented
+   * @notImplemented not yet ported: returns the AL depth stencil's shared handle
    */
   GetSharedHandle(...args)
   {

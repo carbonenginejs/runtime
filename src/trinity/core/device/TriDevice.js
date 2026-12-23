@@ -1540,7 +1540,7 @@ export class TriDevice extends ITriDevice
    *
    * @param {...*} args Carbon's arguments; unused, the method throws.
    * @throws {Error} Always.
-   * @notImplemented
+   * @notImplemented not yet ported: creates an upscaling context on the render context from the display size and formats and returns its id
    */
   CreateUpscalingContext(...args)
   {
@@ -1552,7 +1552,7 @@ export class TriDevice extends ITriDevice
    *
    * @param {...*} args Carbon's arguments; unused, the method throws.
    * @throws {Error} Always.
-   * @notImplemented
+   * @notImplemented not yet ported: deletes the upscaling context on the render context
    */
   DeleteUpscalingContext(...args)
   {
@@ -1564,7 +1564,7 @@ export class TriDevice extends ITriDevice
    *
    * @param {...*} args Carbon's arguments; unused, the method throws.
    * @throws {Error} Always.
-   * @notImplemented
+   * @notImplemented not yet ported: returns the upscaling context's render dimensions, or (-1, -1) without upscaling
    */
   GetRenderResolution(...args)
   {
@@ -1576,7 +1576,7 @@ export class TriDevice extends ITriDevice
    *
    * @param {...*} args Carbon's arguments; unused, the method throws.
    * @throws {Error} Always.
-   * @notImplemented
+   * @notImplemented not yet ported: releases all device resources, sets the present parameters again and prepares the resources
    */
   RefreshDeviceResources(...args)
   {
@@ -1731,7 +1731,7 @@ export class TriDevice extends ITriDevice
    *
    * @param {...*} args Carbon's arguments; unused, the method throws.
    * @throws {Error} Always.
-   * @notImplemented
+   * @notImplemented not yet ported: returns TRINITY_PLATFORM
    */
   GetRenderingPlatformID(...args)
   {
@@ -1743,7 +1743,7 @@ export class TriDevice extends ITriDevice
    *
    * @param {...*} args Carbon's arguments; unused, the method throws.
    * @throws {Error} Always.
-   * @notImplemented
+   * @notImplemented not yet ported: asks Tr2VideoAdapterInfo whether the adapter supports the format as a render target
    */
   SupportsRenderTargetFormat(...args)
   {
@@ -1770,7 +1770,7 @@ export class TriDevice extends ITriDevice
    *
    * @param {...*} args Carbon's arguments; unused, the method throws.
    * @throws {Error} Always.
-   * @notImplemented
+   * @notImplemented not yet ported: returns g_raytracingEnabled and the render context caps' SupportsRaytracing
    */
   SupportsRaytracing(...args)
   {
@@ -1782,7 +1782,7 @@ export class TriDevice extends ITriDevice
    *
    * @param {...*} args Carbon's arguments; unused, the method throws.
    * @throws {Error} Always.
-   * @notImplemented
+   * @notImplemented not yet ported: stores the technique, setting and frame generation flag and sets m_upscalingChanged when any differs
    */
   SetUpscaling(...args)
   {
@@ -1794,7 +1794,7 @@ export class TriDevice extends ITriDevice
    *
    * @param {...*} args Carbon's arguments; unused, the method throws.
    * @throws {Error} Always.
-   * @notImplemented
+   * @notImplemented not yet ported: returns the main-thread render context
    */
   GetRenderContext(...args)
   {

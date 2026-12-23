@@ -282,7 +282,7 @@ export class Tr2GpuStructuredBuffer extends ITr2GpuBuffer
    *
    * @param {...*} args Carbon's arguments; unused, the method throws.
    * @throws {Error} Always.
-   * @notImplemented
+   * @notImplemented not yet ported: maps the first GPU buffer for reading and returns its bytes
    */
   DebugGetData(...args)
   {
