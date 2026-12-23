@@ -83,3 +83,22 @@ test("an installed frameClock sets the frame's real and sim time (BlueOS.cpp:512
   os.PumpOS();
   assert.ok(os.GetRealTime() >= before, "without a frame clock, the actual time");
 });
+
+
+test("the pump averages the frame rate over a second of timestamps (BlueOS.cpp:735-754)", t =>
+{
+  const os = new BlueOS();
+  assert.equal(os.GetInfo().fps, 0);
+  assert.equal(os.GetInfo().fpsRefreshRate, 10000000, "one second, BlueOS.cpp:805");
+
+  // A steady 60 Hz pump: once a second of timestamps is held, the average is 60.
+  let time = os.GetActualTime();
+  t.mock.method(os, "GetActualTime", () => time);
+  t.mock.method(os, "GetSmoothedTime", () => time);
+  for (let i = 0; i < 200; i++)
+  {
+    time += 166667;
+    os.PumpOS();
+  }
+  assert.ok(Math.abs(os.GetInfo().fps - 60) < 0.01, String(os.GetInfo().fps));
+});

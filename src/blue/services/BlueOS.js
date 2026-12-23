@@ -30,6 +30,9 @@ const TICKS_PER_MILLISECOND = 10000;
 /** `ONE_SECOND_F` (BlueOS.cpp:415): 100ns ticks in a second. */
 const ONE_SECOND_F = TICKS_PER_MILLISECOND * 1000;
 
+/** `nTimeStamps` (BlueOS.h:37): the pumps the frame-rate average can span. */
+const nTimeStamps = 150;
+
 /**
  * Carbon's `BeOS`, as much of it as is honest: the clock and the pump.
  *
@@ -68,6 +71,22 @@ export class BlueOS extends IBlueOS
 
   /** `sPrevActualTime` (BlueOS.cpp:489): the actual time ComputeTimeValues last read; null before its first call. */
   _prevActualTime = null;
+
+
+  /** `mTimeStamps` (BlueOS.h:126): the last pumps' actual times, for the running frame-rate average. */
+  _timeStamps = new Float64Array(nTimeStamps);
+
+
+  /** `mTimeStampIdx`: the slot the last pump wrote; -1 before the first (BlueOS.cpp:803). */
+  _timeStampIdx = -1;
+
+
+  /** `mFps`: frames a second, averaged by each pump (BlueOS.cpp:738-754). */
+  _fps = 0;
+
+
+  /** `mFpsRefreshRate`: how long the frame rate is averaged over, in ticks (BlueOS.cpp:805). */
+  _fpsRefreshRate = 10000000;
 
 
   /** `sPrevSmoothedTime` (BlueOS.cpp:510): the smoothed time ComputeTimeValues last read; null before its first call. */
@@ -229,7 +248,7 @@ export class BlueOS extends IBlueOS
       this._activeClockSample = activeSample;
 
       this._pumpTicks++;
-      this.ComputeTimeValues();
+      const { actualTime } = this.ComputeTimeValues();
 
       const realTime = this._realTime;
       const simTime = this._simTime;
@@ -251,6 +270,27 @@ export class BlueOS extends IBlueOS
           failure ??= error;
         }
       }
+
+      // The timestamp goes into the rotating array, and the frame rate is averaged over fpsRefreshRate's worth of
+      // pumps, as many as the array holds (BlueOS.cpp:735-754).
+      this._timeStampIdx = (this._timeStampIdx + 1) % nTimeStamps;
+      this._timeStamps[this._timeStampIdx] = actualTime;
+      let steps = Math.trunc(this._fps * this._fpsRefreshRate * 1e-7);
+      if (steps >= nTimeStamps)
+      {
+        steps = nTimeStamps - 1;
+      }
+      else if (steps < 1)
+      {
+        steps = 1;
+      }
+      let last = this._timeStampIdx - steps;
+      if (last < 0)
+      {
+        last += nTimeStamps;
+      }
+      const denominator = (actualTime - this._timeStamps[last]) * 1e-7;
+      this._fps = denominator ? steps / denominator : 0;
 
       this.CaptureLogCountsToStats();
       g_statistics.Update();
@@ -366,9 +406,9 @@ export class BlueOS extends IBlueOS
    *
    * @adapted Carbon returns its live state (BlueOS.cpp:1339-1342). A retained
    *   JavaScript snapshot does not update. Only the frame's real and simulation
-   *   times, construction time and pump count are populated, on the runtime
-   *   epoch; other fields retain BeInfo defaults. Simulation dilation and
-   *   rebasing are not represented.
+   *   times, construction time, pump count, frame rate and its refresh rate are
+   *   populated, on the runtime epoch; other fields retain BeInfo defaults.
+   *   Simulation dilation and rebasing are not represented.
    * @returns {BeInfo} A new, partially populated snapshot.
    */
   GetInfo()
@@ -378,6 +418,8 @@ export class BlueOS extends IBlueOS
     info.simTime = this._simTime;
     info.startTime = this._startTime;
     info.pumpTicksTotal = this._pumpTicks;
+    info.fps = this._fps;
+    info.fpsRefreshRate = this._fpsRefreshRate;
     return info;
   }
 
