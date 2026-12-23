@@ -9,7 +9,7 @@ for (const [Scene, method, components, result] of [
   [Tr2InteriorScene, "PickObject", PICK_OBJECT, "object"],
   [Tr2InteriorScene, "PickObjectUV", PICK_UV, "uv"],
   [Tr2InteriorScene, "Pick", PICK_OBJECT | PICK_POSITION, "map"],
-  [Tr2PrimitiveScene, "PickObject", PICK_OBJECT, "object"],
+  [Tr2PrimitiveScene, "PickObjectOnly", PICK_OBJECT, "object"],
   [Tr2PrimitiveScene, "PickPointAndObject", PICK_OBJECT | PICK_POSITION, "tuple"]
 ])
 {

@@ -51,7 +51,7 @@ function setup(t, mode, axis, behind = false)
   gizmo.tool.Update(context);
   // Only GPU selection is replaced; pointer routing, native Move/Update and
   // target composition are real, at the track preview's scale and distance.
-  t.mock.method(gizmo.scene, "PickObject", async () => gizmo.tool.primitives.find(item => item.name === axis));
+  t.mock.method(gizmo.scene, "PickObjectOnly", async () => gizmo.tool.primitives.find(item => item.name === axis));
   t.after(() =>
   {
     gizmo.Destruct();

@@ -320,7 +320,7 @@ export class TnyTransformGizmo
       const generation = this._generation;
       const view = this.getView();
       this.Sync();
-      const handle = this.target && this.tool ? await this.scene.PickObject(event.x, event.y, view.projection, view.view, view.viewport) : null;
+      const handle = this.target && this.tool ? await this.scene.PickObjectOnly(event.x, event.y, view.projection, view.view, view.viewport) : null;
       if (generation !== this._generation) return result.CONSUME;
       if (handle && this.tool.primitives.includes(handle))
       {

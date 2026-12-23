@@ -39,7 +39,7 @@ import { Tr2PrimitiveText } from "../../generated/trinityCore/Tr2PrimitiveText.j
     [ be.ATTR, "primitives", be.READ | be.PERSIST ],
     [ be.ATTR, "textLabels", be.READ | be.PERSIST ],
     [ be.ATTR, "manipulator", be.READWRITE ],
-    [ be.METHOD, "PickObject", be.WRAP_OPTIONAL_ARGS, 1 ],
+    [ be.METHOD, "PickObject", be.WRAP_OPTIONAL_ARGS, 1, "PickObjectOnly" ],
     [ be.METHOD, "PickPointAndObject" ]
   ]
 })
@@ -118,12 +118,11 @@ export class Tr2PrimitiveScene extends ITr2Scene
   }
 
   /**
-   * Immediate object picking becomes awaitable on browser backends.
+   * Carbon's PickObjectOnly (Tr2PrimitiveScene.h:55-62), exposed as "PickObject": picks just an object.
    *
-   * @adapted
-   * @renamed PickObjectOnly
+   * @adapted immediate object picking becomes awaitable on browser backends.
    */
-  async PickObject(x, y, projection, view, viewport, _flags = 0)
+  async PickObjectOnly(x, y, projection, view, viewport, _flags = 0)
   {
     const result = { components: 1, object: null };
     await ITr2PickableScene.prototype.PickObject.call(this, Tr2RenderContext_GetMainThreadRenderContext(), x, y, projection, view, viewport, result);
