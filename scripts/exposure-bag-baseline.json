@@ -1,4 +1,14 @@
 {
+  "List#attribute debugItems missing": "Left out: a Python list of wrapped items (BlueListUtil.h:403-430), a PyObject member no JavaScript storage type declares; the list's own items are an array.",
+  "List#method DebugCollapse missing": "Left out: a Python list of wrapped items (BlueListUtil.h:403-430), a PyObject member no JavaScript storage type declares; the list's own items are an array.",
+  "List#method DebugExpand missing": "Left out: a Python list of wrapped items (BlueListUtil.h:403-430), a PyObject member no JavaScript storage type declares; the list's own items are an array.",
+  "List#method __repr__ missing": "Left out: PyRepr is a Python object hook (BlueListUtil.h:243), with no JavaScript method.",
+  "StructureList#method GetDefaultValue key": "Kept: the glue converts records between forms that differ in JavaScript (BlueStructureList.h:383-425), so it keeps Carbon's PyX name.",
+  "StructureList#method GetStructureDefinition key": "Kept: the glue converts records between forms that differ in JavaScript (BlueStructureList.h:383-425), so it keeps Carbon's PyX name.",
+  "StructureList#method append key": "Kept: the glue converts records between forms that differ in JavaScript (BlueStructureList.h:383-425), so it keeps Carbon's PyX name.",
+  "StructureList#method clear key": "Kept: the glue converts records between forms that differ in JavaScript (BlueStructureList.h:383-425), so it keeps Carbon's PyX name.",
+  "StructureList#method insert key": "Kept: the glue converts records between forms that differ in JavaScript (BlueStructureList.h:383-425), so it keeps Carbon's PyX name.",
+  "StructureList#method removeAt key": "Kept: the glue converts records between forms that differ in JavaScript (BlueStructureList.h:383-425), so it keeps Carbon's PyX name.",
   "Tr2RenderContext#method GetBackBufferFormat extra": "False positive: the lint reads the DirectX branch of the #if at Tr2RenderContext_Blue.cpp:315-328; without a primary context (every platform of ours) this row closes Tr2RenderContext's block (:335-338).",
   "Tr2RenderContext#method GetDefaultBackBuffer extra": "False positive: the lint reads the DirectX branch of the #if at Tr2RenderContext_Blue.cpp:315-328; without a primary context (every platform of ours) this row closes Tr2RenderContext's block (:330-333)."
 }

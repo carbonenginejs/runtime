@@ -249,7 +249,7 @@ test("generic root and embedded struct copies need no fabricated registered list
 {
   const source = boundList(ItemContract), destination = boundList(ItemContract);
   source.push(MakeLeaf(8));
-  assert.equal(getRegisteredConstructor("BlueList"), null);
+  assert.equal(getRegisteredConstructor("List"), null);
   assert.equal(new Copier().CopyTo(source), null, "no constructor configuration is guessed");
   assert.equal(new Copier().CopyTo(source, destination), destination);
   assert.equal(destination[0].value, 8);

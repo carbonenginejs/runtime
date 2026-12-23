@@ -59,7 +59,7 @@ function LocatorList()
 test("BlueStructureList registers as Carbon's class with its interfaces", () =>
 {
   const info = ClassInfo.exposeToBlue(BlueStructureList);
-  assert.equal(info.classId, "BlueStructureList");
+  assert.equal(info.classId, "StructureList");
   for (const name of [ "IBlueStructureList", "ICopierCustomAssignment" ]) assert.ok(info.compiled.interfaces.has(name), name);
 });
 

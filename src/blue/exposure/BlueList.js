@@ -38,8 +38,8 @@ export class BlueList extends Array
   /** Runtime state required by the secondary root interface, allocated on first use. @type {?import("./graph/CjsGraphState.js").CjsGraphState} */
   __cjs = null;
 
-  /** Carbon's template name; never Function.name. */
-  static className = "BlueList";
+  /** The name Carbon's template registers its exposure under (BlueListUtil.h:239, GetListClsid); never Function.name. */
+  static className = "List";
 
   /** Element-interface constructor items must expose: the row's item type (_GetRow), or a subclass's template type. */
   _itemType = null;
@@ -1107,11 +1107,12 @@ export class BlueList extends Array
 
 // Array methods create ordinary arrays, never pass a result length as ItemType.
 Object.defineProperty(BlueList, Symbol.species, { value: Array });
-// Carbon exposes BlueList_Impl and registers it nowhere: its ExposeToBlue fills a ClassInfo with IRoot, the list, IList
-// and ICopierCustomAssignment (BlueListUtil.h:236-242), and no BLUE_REGISTER_* names it. Its methods and debugItems row
-// are not ported. Its lifetime follows its define's native base list.
+// Carbon exposes BlueList_Impl as "List" and registers it nowhere: its ExposeToBlue fills a ClassInfo with IRoot, the list,
+// IList and ICopierCustomAssignment (BlueListUtil.h:236-242), and no BLUE_REGISTER_* names it. Its rows are left out:
+// __repr__ is a Python object hook, and DebugExpand, DebugCollapse and debugItems keep a Python list of wrapped items
+// (:403-430). Its lifetime follows its define's native base list.
 be.define({
-  name: "BlueList",
+  name: "List",
   skipRegistration: true,
   inherit: [ IList, ICopierCustomAssignment ],
   interfaces: [ IList, ICopierCustomAssignment ],

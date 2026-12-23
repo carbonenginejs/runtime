@@ -65,8 +65,8 @@ export class BlueStructureList extends Array
   /** Runtime state required by the secondary root interface, allocated on first use. @type {?import("./graph/CjsGraphState.js").CjsGraphState} */
   __cjs = null;
 
-  /** Carbon's template name; never Function.name. */
-  static className = "BlueStructureList";
+  /** The name Carbon's template registers its exposure under (BlueStructureList.h:379, GetStructureListClsid); never Function.name. */
+  static className = "StructureList";
 
   /**
    * Carbon's `m_structureDefinition`: the member table.
@@ -1198,7 +1198,7 @@ export class BlueStructureList extends Array
 // Array methods create ordinary arrays, never pass a result length as ItemClass.
 Object.defineProperty(BlueStructureList, Symbol.species, { value: Array });
 be.define({
-  name: "BlueStructureList",
+  name: "StructureList",
   // BlueStructureList.h:49-51, then the table at :379-425, in Carbon's order.
   inherit: [ IBlueStructureList, ICopierCustomAssignment ],
   interfaces: [ IBlueStructureList, ICopierCustomAssignment ],
