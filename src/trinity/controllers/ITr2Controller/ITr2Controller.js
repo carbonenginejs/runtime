@@ -45,7 +45,7 @@ export class ITr2Controller extends IRoot
    * The owner guarantees Link runs before any other method on the controller,
    * which is why the rest may assume an owner without checking for one.
    *
-   * @adapted
+   * @implemented
    * @param {object} _owner The object being controlled.
    * @carbon
    */
@@ -56,7 +56,7 @@ export class ITr2Controller extends IRoot
   /**
    * Detaches this controller, dropping every reference to the owner.
    *
-   * @adapted
+   * @implemented
    * @param {number} [_reason] An `UnlinkReason`; DELETING means the owner is going away.
    * @carbon
    */
@@ -83,7 +83,7 @@ export class ITr2Controller extends IRoot
   /**
    * Begins controlling the owner.
    *
-   * @adapted
+   * @implemented
    * @carbon
    */
   Start()
@@ -93,7 +93,7 @@ export class ITr2Controller extends IRoot
   /**
    * Stops controlling the owner.
    *
-   * @adapted
+   * @implemented
    * @carbon
    */
   Stop()
@@ -103,7 +103,7 @@ export class ITr2Controller extends IRoot
   /**
    * Runs one frame's control, between Start and Stop.
    *
-   * @adapted
+   * @implemented
    * @param {number} _normalizedUpdateFrequency Carbon's normalised frame delta.
    * @carbon
    */
@@ -114,7 +114,7 @@ export class ITr2Controller extends IRoot
   /**
    * Sets one named controller variable.
    *
-   * @adapted
+   * @implemented
    * @param {string} _name The variable's name.
    * @param {number} _value Its new value.
    * @carbon
@@ -126,7 +126,7 @@ export class ITr2Controller extends IRoot
   /**
    * Handles one instantaneous named event.
    *
-   * @adapted
+   * @implemented
    * @param {string} _eventName The event's name.
    * @carbon
    */
