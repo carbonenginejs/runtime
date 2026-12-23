@@ -308,10 +308,8 @@ export class Tr2ClothingActor extends IInitialize
       return;
     }
 
-    // Bug (Apex/Tr2ClothingActor.cpp:82-104, 211-220, 276-279 at trinity dbc510a98~1; Carbon known defect CE-398): the
-    // actor counts as in the scene before its resource has loaded; when the load finishes, RebuildCachedData makes
-    // nothing and UpdateState adds only an actor not in a scene, so its garment is never made until it leaves the
-    // scene and enters it again.
+    // The actor counts as in the scene before its resource has loaded; its garment is made once the load has finished
+    // (CE-398's fix in RebuildCachedData).
     this.isInScene = true;
 
     if (this.clothingRes === null) return;
@@ -420,20 +418,26 @@ export class Tr2ClothingActor extends IInitialize
   }
 
   /**
-   * When the resource has loaded, lets go of a simulated garment made from its earlier data; Carbon's comment counts on
-   * the next update to make it again, which it does not (CE-398, at `AddToApexScene`).
+   * When the resource has loaded, lets go of a simulated garment made from its earlier data and leaves the scene, so
+   * the next update enters it again and makes the garment from the loaded data, as Carbon's comment intends.
    * Carbon Tr2ClothingActor::RebuildCachedData (Apex/Tr2ClothingActor.cpp:211-220 at trinity dbc510a98~1).
    *
-   * @implemented
+   * Fix (Apex/Tr2ClothingActor.cpp:82-104, 211-220, 276-279 at trinity dbc510a98~1; Carbon known defect CE-398): Carbon
+   * cleans up only a garment it made and leaves the actor counted in the scene, and UpdateState adds only an actor not
+   * in one, so an actor that entered while its resource loaded, or whose resource reloads, is never made until it
+   * leaves the scene and enters it again; the port takes the actor out of the scene whenever its resource rebuilds.
+   *
+   * @adapted the fix above: the actor leaves the scene, where Carbon leaves it counted in
    * @param {Tr2ClothingRes} _resource The resource.
    * @returns {void}
    * @carbon
    */
   RebuildCachedData(_resource)
   {
-    if (this.isInScene && this._clothingActor !== null)
+    if (this.isInScene)
     {
       this.Cleanup();
+      this.isInScene = false;
     }
   }
 

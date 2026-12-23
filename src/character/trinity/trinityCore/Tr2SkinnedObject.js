@@ -404,6 +404,12 @@ export class Tr2SkinnedObject extends IRoot
   /** @carbon */
   _lastUpdateTime = 0;
 
+  /**
+   * Ours: when the garments last took the pose, Blue ticks, which their time reset measures from (CE-392's fix in
+   * `UpdateBones`).
+   */
+  _lastClothTime = 0;
+
   /** @carbon */
   _skeletonTag = 0;
 
@@ -994,10 +1000,12 @@ export class Tr2SkinnedObject extends IRoot
       {
         let continuousFlag = Tr2ClothingActor.UpdateStateFlag.IS_CONTINUOUS;
 
-        // Bug (Tr2SkinnedObject.cpp:124, 141, 367 at trinity dbc510a98~1; Carbon known defect CE-392): PostPhysicsUpdate
-        // sets _lastUpdateTime to this time before it calls here, so the delta is always 0 and only the translation
-        // resets the garments.
-        const td = CcpTime.timeAsFloat(time - this._lastUpdateTime);
+        // Fix (Tr2SkinnedObject.cpp:124, 141, 367 at trinity dbc510a98~1; Carbon known defect CE-392): Carbon measures
+        // from m_lastUpdateTime, which PostPhysicsUpdate sets to this time before it calls here, so the delta is always 0
+        // and only the translation resets the garments; the port measures from the garments' last update, so a long
+        // pause resets them too.
+        const td = CcpTime.timeAsFloat(time - this._lastClothTime);
+        this._lastClothTime = time;
 
         const t = this.transform;
         const dx = t[12] - this._lastTranslation[0];

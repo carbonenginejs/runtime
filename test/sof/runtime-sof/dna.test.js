@@ -4194,14 +4194,14 @@ test("EveSOF composes multi-hull bounds, mesh indices, and locator graphs", asyn
   );
 });
 
-test("a multi-hull sphere keeps the first hull's when a later hull's encloses it (CE-385, Sphere_inline.h:83-87)", async () => {
+test("a multi-hull sphere takes a later hull's that encloses it (CE-385 fixed, Sphere_inline.h:83-87)", async () => {
   const data = createData();
   data.hull[0].boundingSphere = [0, 0, 0, 10];
   data.hull[1].boundingSphere = [0, 0, 0, 50];
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
   const dna = (await sof.CreateDna("rifter;rifter2:minmatar:minmatar"));
-  assert.deepEqual(dna.GetHullBoundingSphere(), [0, 0, 0, 10], "Carbon does not grow a sphere that lies inside the added one");
+  assert.deepEqual(dna.GetHullBoundingSphere(), [0, 0, 0, 50], "Carbon keeps the smaller sphere; the port takes the one that holds both");
 
   data.hull[0].boundingSphere = [0, 0, 0, 50];
   data.hull[1].boundingSphere = [0, 0, 0, 10];
@@ -6170,7 +6170,7 @@ test("a layout placement keeps its effects when nothing else needs its container
   }
 });
 
-test("a layout placement whose sphere encloses the hull's leaves the hull's sphere as it is (CE-385, EveSOF.cpp:4048)", async () => {
+test("a layout placement whose sphere encloses the hull's replaces it (CE-385 fixed, EveSOF.cpp:4048)", async () => {
   const data = createEffectLayoutData();
   data.hull[0].boundingSphere = [0, 0, 0, 1];
   data.hull[1].boundingSphere = [0, 0, 0, 30];
@@ -6188,9 +6188,10 @@ test("a layout placement whose sphere encloses the hull's leaves the hull's sphe
 
   const values = (await sof.BuildValuesFromDNA("rifter:minmatar:minmatar:layout?effects"));
 
-  // Both placement spheres, at x 10 and x 20 with radius 30, enclose the hull's, so Carbon grows nothing.
-  assert.deepEqual(values.boundingSphereCenter, [0, 0, 0]);
-  assert.equal(values.boundingSphereRadius, 1);
+  // The placement at x 10, radius 30, encloses the hull's and replaces it, where Carbon keeps the hull's; the one at
+  // x 20 then grows it to centre x 15, radius 35.
+  assert.deepEqual(values.boundingSphereCenter, [15, 0, 0]);
+  assert.equal(values.boundingSphereRadius, 35);
 });
 
 test("an extension root keeps its effects when nothing else needs its container", async () => {

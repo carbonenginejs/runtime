@@ -79,7 +79,8 @@ test("UpdateBones hands each garment the transform, the palette and the flag, af
   t.mock.method(actor, "BindToRig", (list, count, force) => binds.push({ list, count, force }));
   const updates = RecordUpdates(t, actor);
 
-  object.PostPhysicsUpdate(TICKS, scene);
+  // 0.1 s on from time zero, within clothTimeDeltaResetThreshold.
+  object.PostPhysicsUpdate(TICKS / 10, scene);
 
   assert.equal(updates.length, 1);
   assert.equal(updates[0].pose, object.transform);
@@ -99,16 +100,17 @@ test("A move past clothTranslationResetThreshold teleports the garments; a short
   object.clothMeshes.Append(actor);
   const updates = RecordUpdates(t, actor);
 
-  object.PostPhysicsUpdate(TICKS, null);
+  // 0.1 s apart, within clothTimeDeltaResetThreshold, so only the moves count.
+  object.PostPhysicsUpdate(TICKS / 10, null);
   object.transform[12] = 0.4;
-  object.PostPhysicsUpdate(2 * TICKS, null);
+  object.PostPhysicsUpdate(2 * TICKS / 10, null);
   object.transform[12] = 1;
-  object.PostPhysicsUpdate(3 * TICKS, null);
+  object.PostPhysicsUpdate(3 * TICKS / 10, null);
 
   assert.deepEqual(updates.map(update => update.flag), [ IS_CONTINUOUS, IS_CONTINUOUS, IS_NOT_CONTINUOUS ]);
 });
 
-test("Carbon known defect CE-392: a delay past clothTimeDeltaResetThreshold never teleports the garments", t =>
+test("Carbon known defect CE-392, fixed: a delay past clothTimeDeltaResetThreshold teleports the garments", t =>
 {
   const object = SkinnedObject();
   const actor = new Tr2ClothingActor();
@@ -116,11 +118,13 @@ test("Carbon known defect CE-392: a delay past clothTimeDeltaResetThreshold neve
   const updates = RecordUpdates(t, actor);
 
   object.PostPhysicsUpdate(TICKS, null);
+  object.PostPhysicsUpdate(TICKS + TICKS / 10, null);
   object.PostPhysicsUpdate(11 * TICKS, null);
 
   assert.equal(Tr2SkinnedObject.clothTimeDeltaResetThreshold, 0.5);
-  assert.deepEqual(updates.map(update => update.flag), [ IS_CONTINUOUS, IS_CONTINUOUS ],
-    "PostPhysicsUpdate sets the last update time before UpdateBones reads it (Tr2SkinnedObject.cpp:124, 141, 367)");
+  assert.deepEqual(updates.map(update => update.flag), [ IS_NOT_CONTINUOUS, IS_CONTINUOUS, IS_NOT_CONTINUOUS ],
+    "Carbon measures from the time PostPhysicsUpdate has just set, always 0 (Tr2SkinnedObject.cpp:124, 141, 367); the "
+    + "port measures from the garments' last update: the first one, 0.1 s on, and 9.9 s on");
 });
 
 test("A garment not in a scene enters the one its update is given (Tr2ClothingActor.cpp:276-282 at trinity dbc510a98~1)", () =>

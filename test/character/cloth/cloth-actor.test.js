@@ -249,7 +249,7 @@ test("an actor whose document fails to load makes no garment and draws nothing, 
   assert.equal(committed.length, 0);
 });
 
-test("Carbon known defect CE-398: an actor in the scene before its resource loads never makes its garment", { skip: resources.skip ?? false, timeout: 120000 }, async t =>
+test("Carbon known defect CE-398, fixed: an actor in the scene before its resource loads, or whose resource rebuilds, makes its garment at the next update", { skip: resources.skip ?? false, timeout: 120000 }, async t =>
 {
   const document = await SkirtDocument();
   await Content(t, document);
@@ -262,11 +262,13 @@ test("Carbon known defect CE-398: an actor in the scene before its resource load
 
   actor.BindToRig(BONES, BONES.length, true);
   actor.UpdateState(mat4.create(), Palette(BONES, () => mat4.create()), BONES.length, IS_CONTINUOUS, scene);
-  assert.equal(actor.GetApexRenderable(), null, "UpdateState adds only an actor not in a scene (cpp:276-279)");
+  assert.notEqual(actor.GetApexRenderable(), null, "the load took it out of the scene, and the update entered it again");
 
-  actor.RemoveFromApexScene();
+  actor.RebuildCachedData(actor.clothingRes);
+  assert.equal(actor.GetApexRenderable(), null, "a rebuild lets go of the garment made from the earlier data");
+  assert.equal(actor.isInScene, false);
   actor.UpdateState(mat4.create(), Palette(BONES, () => mat4.create()), BONES.length, IS_CONTINUOUS, scene);
-  assert.notEqual(actor.GetApexRenderable(), null, "leaving and entering again makes it");
+  assert.notEqual(actor.GetApexRenderable(), null, "and the next update makes it again, where Carbon's stays unmade (cpp:211-220, 276-279)");
 });
 
 test("an actor whose resPath is a dynamic:/cloth/ path loads the cloth built from the mesh and makes its garment", { skip: resources.skip ?? false, timeout: 120000 }, async t =>

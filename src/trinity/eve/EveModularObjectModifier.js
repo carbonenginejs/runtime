@@ -568,9 +568,15 @@ function includeSphere(out, sphere, initialized)
   const dy = sphere[1] - out[1];
   const dz = sphere[2] - out[2];
   const distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
-  // Bug (Sphere_inline.h:83-87; Carbon known defect CE-385): a sphere inside the added one is kept as it is, as is
-  // the added one inside it. ApplyBounds includes its parts largest first, so the first case does not arise there.
-  if (out[3] >= distance + sphere[3] || sphere[3] >= distance + out[3]) return;
+  if (out[3] >= distance + sphere[3]) return;
+  // Fix (Sphere_inline.h:83-87; Carbon known defect CE-385): Carbon also keeps a sphere that lies inside the added
+  // one as it is; the port takes the added sphere, which holds both. ApplyBounds includes its parts largest first, so
+  // this does not arise there.
+  if (sphere[3] >= distance + out[3])
+  {
+    vec4.copy(out, sphere);
+    return;
+  }
 
   const radius = (distance + out[3] + sphere[3]) * 0.5;
   const shift = distance ? (radius - out[3]) / distance : 0;

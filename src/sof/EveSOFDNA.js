@@ -2167,9 +2167,11 @@ function includeSphere(current, next)
   const dy = next[1] - current[1];
   const dz = next[2] - current[2];
   const distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
-  // Bug (math/include/Sphere_inline.h:83-87; Carbon known defect CE-385): when the current sphere lies inside the
-  // added one, Carbon returns without growing it, so the smaller sphere is kept.
-  if (current[3] >= distance + next[3] || next[3] >= distance + current[3]) return current;
+  if (current[3] >= distance + next[3]) return current;
+  // Fix (math/include/Sphere_inline.h:83-87; Carbon known defect CE-385): Carbon also returns unchanged when the
+  // current sphere lies inside the added one, keeping the smaller sphere; the port takes the added sphere, which holds
+  // both.
+  if (next[3] >= distance + current[3]) return next.slice();
   const radius = (distance + current[3] + next[3]) * 0.5;
   const factor = (radius - current[3]) / distance;
   return [

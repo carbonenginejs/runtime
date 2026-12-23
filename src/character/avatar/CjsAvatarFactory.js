@@ -1796,8 +1796,8 @@ export class CjsAvatarFactory
         const copies = this._GetMeshCopies(this._GetOptionFolders(definition), this._dataMgr.GetBodyCarrierData(definition.sex), root);
         await this._dataMgr.LoadMeshCopyData(copies.filter(copy => copy.share === null).map(copy => ({ model: copy.model, carrier: copy.carrierModel })));
 
-        // Each worn garment's cloth, built now, so its actor finds it prepared (`CjsAvatarBuildCloth`): an actor added
-        // while its resource loads would never make its garment (Carbon known defect CE-398, `Tr2ClothingActor`).
+        // Each worn garment's cloth, built now, so its actor finds it prepared and makes its garment at once
+        // (`CjsAvatarBuildCloth`).
         const cloth = [];
         for (const read of this._GetPartPaths(definition, rules))
         {
