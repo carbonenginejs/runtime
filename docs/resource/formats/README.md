@@ -230,6 +230,7 @@ directly. See [geometry interchange](geometry-interchange.md).
 | PNG (`.png`) | `CjsPngFormat` | `@carbonenginejs/runtime/resource/formats/png` |
 | [PSD merged images](psd.md) (`.psd`) | `CjsPsdFormat` | `@carbonenginejs/runtime/resource/formats/psd` |
 | Schema-bound containers (layout in a sibling schema) | `CjsSchemaBoundFormat` | `@carbonenginejs/runtime/resource/formats/schemabound` |
+| SH probe sets (`.shp`, interior cells) | `CjsShpFormat` | `@carbonenginejs/runtime/resource/formats/shp` |
 | SQLite 3 (`.sqlite`/`.db`) | `CjsSqliteFormat` | `@carbonenginejs/runtime/resource/formats/sqlite` |
 | Client static data (`.static`, identification) | `CjsStaticFormat` | `@carbonenginejs/runtime/resource/formats/static` |
 | STL (`.stl`) | `CjsStlFormat` | `@carbonenginejs/runtime/resource/formats/stl` |

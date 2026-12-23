@@ -65,6 +65,9 @@ and the Metal ray-tracing path.
 The browser targets are not Carbon's. `EffectCompilerWebGPU` prints WGSL, and
 `EffectCompilerWebGL2` runs the same passes and prints GLSL ES 3.00 with the
 pass block the WebGL2 backend binds from. The WebGL2 target has no compute stage.
+The WGSL target prints a read-write structured buffer as a read-write storage
+binding at its UAV register, and the group-sync barriers as `workgroupBarrier()`
+and `storageBarrier()`; read-write textures and the memory-only barriers are refused.
 It takes structured buffers in the vertex stage as bone blocks, and in the pixel
 stage as RGBA32UI data textures in the layout the WebGL2 backend uploads.
 
