@@ -336,6 +336,9 @@ export class Tr2SkinnedObject extends IRoot
   /** Ours: maps the animation rig's bones to the render rig's joints for the skinning palette. */
   _rigBinding = new CjsCharacterRigBinding();
 
+  /** Ours: the render joints `_rigBinding` was last bound from; null before the first bind. */
+  _rigJoints = null;
+
   /** m_skinningMatrixFrameDelay (unsigned int) [READ] */
   @type.uint32
   frameDelay = 0;
@@ -827,7 +830,7 @@ export class Tr2SkinnedObject extends IRoot
 
       if (usesAnimationRig)
       {
-        boneNames = ReadBoneNames(updaterBoneList, "animation rig");
+        boneNames = updaterBoneList;
         this.renderRigBoneCount = renderJoints.length;
       }
       else
@@ -844,8 +847,9 @@ export class Tr2SkinnedObject extends IRoot
 
       const source = usesAnimationRig ? "animation" : "render";
       const sourceChanged = source !== this._boneListSource;
+      const namesChanged = sourceChanged || !NamesEqual(this._boneList, boneNames);
 
-      if (sourceChanged || !NamesEqual(this._boneList, boneNames))
+      if (namesChanged)
       {
         this._boneList = boneNames;
         this._boneListSource = source;
@@ -855,8 +859,16 @@ export class Tr2SkinnedObject extends IRoot
         boneNames = this._boneList;
       }
 
+      // The binding is made again only when the names, their count or the skeleton's joints changed, as Carbon
+      // rebuilds its mapping only on a changed count or bone list (cpp:141-219); bound again from the same inputs it
+      // would not change.
       const countChanged = this.skinningMatrixCount !== boneNames.length;
-      const bindingChanged = this._rigBinding.Bind(renderJoints, boneNames);
+      let bindingChanged = false;
+      if (namesChanged || countChanged || renderJoints !== this._rigJoints)
+      {
+        bindingChanged = this._rigBinding.Bind(renderJoints, boneNames);
+        this._rigJoints = renderJoints;
+      }
       const rebuildMapping = sourceChanged || countChanged || bindingChanged;
 
       model.BindToRig(boneNames, boneNames.length, rebuildMapping);
@@ -1123,19 +1135,6 @@ export class Tr2SkinnedObject extends IRoot
   {
     this.SetScaling(value);
   }
-}
-
-function ReadBoneNames(values, label)
-{
-  return values.map((value, index) =>
-  {
-    if (typeof value !== "string" || !value)
-    {
-      throw new TypeError(`Tr2SkinnedObject ${label} bone ${index} requires a name`);
-    }
-
-    return value;
-  });
 }
 
 function NamesEqual(left, right)
