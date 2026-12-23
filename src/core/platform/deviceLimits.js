@@ -74,6 +74,15 @@ export const WEBGPU_DEFAULT_LIMITS = Object.freeze({
  *   lowered shader, which is the answer the WebGL backend already takes;
  * - an unrecognised limit name THROWS, so a typo fails here instead of being
  *   silently dropped by WebIDL at `requestDevice`.
+ *
+ * A requested value that is not a positive safe integer also throws RangeError.
+ *
+ * @param {Object<string, number>|null} [demand={}] Requested limits by WebGPU limit name.
+ * @param {Object<string, number>} [adapterLimits={}] The adapter's advertised limits; an absent limit counts as its
+ *   default.
+ * @returns {{requiredLimits: Object<string, number>, unsatisfied: Array<{name: string, requested: number,
+ *   supported: number, default: number}>}} The limits to request, and the above-default demands the adapter cannot
+ *   meet.
  */
 export function ResolveRequiredLimits(demand = {}, adapterLimits = {})
 {
@@ -120,6 +129,11 @@ export function ResolveRequiredLimits(demand = {}, adapterLimits = {})
  * Same fail-soft rule as the limits, and for the same reason: `requestDevice`
  * rejects on an unsupported feature, so asking for one turns a missing optional
  * capability into a library that cannot start.
+ *
+ * @param {Iterable<string>|null} [demand=[]] Requested feature names.
+ * @param {Iterable<string>|null} [adapterFeatures=[]] The adapter's advertised feature names.
+ * @returns {{requiredFeatures: string[], unavailable: string[]}} The requested features the adapter advertises, and
+ *   the rest, each in demand order.
  */
 export function ResolveRequiredFeatures(demand = [], adapterFeatures = [])
 {
@@ -144,6 +158,14 @@ export function ResolveRequiredFeatures(demand = [], adapterFeatures = [])
  *
  * `label` is carried through because WebGPU error messages name the device by
  * it, and a library that composes two of them wants them distinguishable.
+ *
+ * @param {{limits?: Object<string, number>, features?: Iterable<string>, label?: *}} [demand={}] Requested limits,
+ *   features and device label.
+ * @param {{limits: Object<string, number>, features: Iterable<string>}|null} [adapter=null] The adapter report; null
+ *   counts as an adapter with default limits and no features.
+ * @returns {{descriptor: GPUDeviceDescriptor, unsatisfiedLimits: object[], unavailableFeatures: string[]}} The
+ *   descriptor, holding only non-empty `requiredLimits` and `requiredFeatures` and the label as a string, and the
+ *   demands that were dropped.
  */
 export function ResolveDeviceRequirements(demand = {}, adapter = null)
 {

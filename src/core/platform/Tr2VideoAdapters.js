@@ -54,7 +54,12 @@ export class Tr2VideoAdapters extends IRoot
 
     static DEFAULT_ADAPTER = 0;
 
-    /** Creates an adapter and display-mode facade with optional injected hosts. */
+    /**
+     * Creates an adapter and display-mode facade with optional injected hosts.
+     *
+     * @param {object} [options={}] Injected hosts and format policies; the facade keeps a shallow copy, and Refresh
+     *   merges its own options over it. Refresh lists the keys.
+     */
     constructor(options = {})
     {
         super();
@@ -67,6 +72,25 @@ export class Tr2VideoAdapters extends IRoot
      * @adapted
      * @renamed RefreshData
      * @carbon
+     * @param {object} [options={}] Options merged over the stored ones and kept for later calls.
+     * @param {Navigator} [options.navigator] Navigator whose `gpu` is used; defaults to `globalThis.navigator`.
+     * @param {Window} [options.window] Window whose screen and size describe the display mode; defaults to
+     *   `globalThis.window`.
+     * @param {Screen} [options.screen] Screen for the display mode; defaults to the window's screen.
+     * @param {GPU|null} [options.gpu] WebGPU entry point; when the key is present it replaces the navigator's.
+     * @param {GPUAdapter|null} [options.adapter] Adapter to use; when the key is present no adapter is requested.
+     * @param {GPURequestAdapterOptions} [options.adapterOptions] Options for `requestAdapter`.
+     * @param {string} [options.preferredCanvasFormat] Canvas format that replaces the GPU's preferred one.
+     * @param {Function|Set<*>|Array<*>} [options.backBufferFormats] Back-buffer format policy.
+     * @param {Function|Set<*>|Array<*>} [options.renderTargetFormats] Render-target format policy.
+     * @param {boolean} [options.taa] Passed to Tr2PlatformInfo.Detect.
+     * @param {CjsWebGLProbe|boolean} [options.webgl] Passed to Tr2PlatformInfo.Detect: `false` skips the WebGL probe,
+     *   a probe is reused.
+     * @param {HTMLCanvasElement|OffscreenCanvas|null} [options.canvas] Passed to Tr2PlatformInfo.Detect.
+     * @param {Document} [options.document] Passed to Tr2PlatformInfo.Detect.
+     * @param {WebGLContextAttributes} [options.contextAttributes] Passed to Tr2PlatformInfo.Detect.
+     * @returns {Promise<Tr2VideoAdapters>} This facade, with `adapters`, `displayModes`, `platformInfo` and
+     *   `probeError` replaced.
      */
     async Refresh(options = {})
     {
@@ -117,6 +141,8 @@ export class Tr2VideoAdapters extends IRoot
      * Refreshes adapter data using the Carbon-compatible method name.
      *
      * @adapted
+     * @param {object} [options={}] Options passed to Refresh.
+     * @returns {Promise<Tr2VideoAdapters>} The result of Refresh.
      */
     RefreshData(options = {})
     {
@@ -127,6 +153,7 @@ export class Tr2VideoAdapters extends IRoot
      * Returns the number of detected adapters.
      *
      * @adapted
+     * @returns {number} 0 or 1.
      */
     GetAdapterCount()
     {
@@ -137,6 +164,8 @@ export class Tr2VideoAdapters extends IRoot
      * Returns one detected adapter snapshot, or null when absent.
      *
      * @adapted
+     * @param {number} adapterIndex The adapter index.
+     * @returns {Tr2VideoAdapter|null} The adapter snapshot, or null.
      */
     GetAdapterInfo(adapterIndex)
     {
@@ -147,6 +176,8 @@ export class Tr2VideoAdapters extends IRoot
      * Returns the browser's current display-mode snapshot for an adapter.
      *
      * @adapted
+     * @param {number} [adapterIndex=0] The adapter index.
+     * @returns {Tr2DisplayMode|null} The display mode, or null when the adapter or the mode is absent.
      */
     GetCurrentDisplayMode(adapterIndex = 0)
     {
@@ -157,6 +188,9 @@ export class Tr2VideoAdapters extends IRoot
      * Returns the available browser display-mode count for a back-buffer format.
      *
      * @adapted
+     * @param {number} adapterIndex The adapter index.
+     * @param {*} backBufferFormat The back-buffer format, checked by SupportsBackBufferFormat.
+     * @returns {number} 1 when the adapter has a display mode and supports the format, otherwise 0.
      */
     GetDisplayModeCount(adapterIndex, backBufferFormat)
     {
@@ -167,6 +201,10 @@ export class Tr2VideoAdapters extends IRoot
      * Returns one compatible display mode, or null when unavailable.
      *
      * @adapted
+     * @param {number} adapterIndex The adapter index.
+     * @param {*} backBufferFormat The back-buffer format, checked by SupportsBackBufferFormat.
+     * @param {number} modeIndex The mode index; only 0 can match.
+     * @returns {Tr2DisplayMode|null} The current display mode, or null.
      */
     GetDisplayMode(adapterIndex, backBufferFormat, modeIndex)
     {
@@ -179,6 +217,9 @@ export class Tr2VideoAdapters extends IRoot
      * Reports whether an adapter supports a configured back-buffer format.
      *
      * @adapted
+     * @param {number} adapterIndex The adapter index.
+     * @param {*} format The format to check against the `backBufferFormats` policy, or the display mode's format.
+     * @returns {boolean} False when the adapter is absent; otherwise the policy's answer.
      */
     SupportsBackBufferFormat(adapterIndex, format)
     {
@@ -190,6 +231,9 @@ export class Tr2VideoAdapters extends IRoot
      * Reports whether an adapter supports a configured render-target format.
      *
      * @adapted
+     * @param {number} adapterIndex The adapter index.
+     * @param {*} format The format to check against the `renderTargetFormats` policy.
+     * @returns {boolean} False when the adapter is absent or no policy is configured; otherwise the policy's answer.
      */
     SupportsRenderTargetFormat(adapterIndex, format)
     {
@@ -201,6 +245,9 @@ export class Tr2VideoAdapters extends IRoot
      * Returns the adapter's maximum two-dimensional texture dimension.
      *
      * @adapted
+     * @param {number} adapterIndex The adapter index.
+     * @returns {number} The adapter's `maxTextureDimension2D` limit, or 0 when the adapter is absent or the limit is
+     *   not finite.
      */
     GetMaxTextureSize(adapterIndex)
     {
@@ -211,13 +258,24 @@ export class Tr2VideoAdapters extends IRoot
         return Number.isFinite(value) ? Number(value) : 0;
     }
 
-    /** Detects and returns a refreshed browser adapter facade. */
+    /**
+     * Detects and returns a refreshed browser adapter facade.
+     *
+     * @param {object} [options={}] Construction options, as Refresh lists them.
+     * @returns {Promise<Tr2VideoAdapters>} A new, refreshed facade.
+     */
     static async Detect(options = {})
     {
         return new Tr2VideoAdapters(options).Refresh();
     }
 
-    /** Returns the configured or browser-preferred canvas format. */
+    /**
+     * Returns the configured or browser-preferred canvas format.
+     *
+     * @param {GPU|null} gpu The WebGPU entry point, or null.
+     * @returns {string|null} The `preferredCanvasFormat` option, else the GPU's preferred canvas format, or null
+     *   without a GPU or when the GPU throws.
+     */
     _preferredCanvasFormat(gpu)
     {
         if (this._options.preferredCanvasFormat) return this._options.preferredCanvasFormat;
@@ -231,7 +289,16 @@ export class Tr2VideoAdapters extends IRoot
         }
     }
 
-    /** Reports whether a configured format collection accepts a format. */
+    /**
+     * Reports whether a configured format collection accepts a format.
+     *
+     * A function policy must return literal true; a Set-like policy is asked `has`; an array policy `includes`.
+     * Without a policy, only a back-buffer format equal to the display mode's format is accepted.
+     *
+     * @param {string} optionName `backBufferFormats` or `renderTargetFormats`.
+     * @param {*} format The format to check.
+     * @returns {boolean} Whether the format is accepted.
+     */
     _supportsFormat(optionName, format)
     {
         const configured = this._options[optionName];

@@ -53,7 +53,20 @@ export class VideoPlaylistController extends IBlueDynamicResourceConstructor
   /** Milliseconds before a load is abandoned; the constructor's default. Ours. */
   _loadTimeout = 30000;
 
-  /** Fixed list is host policy; browser construction is injected to retain headless resource imports. */
+  /**
+   * Fixed list is host policy; browser construction is injected to retain headless resource imports.
+   *
+   * Throws TypeError when `playlist` is not a non-empty array.
+   *
+   * @param {string[]} playlist Video resource paths, played in order; the controller keeps a copy.
+   * @param {object} [options={}] Controller options.
+   * @param {object} [options.resourceManager=null] The resource manager the video bytes are read through.
+   * @param {Function} [options.createPlayer=null] Returns a new VideoPlayer; without it the controller stays headless
+   *   and plays nothing.
+   * @param {object} [options.host=globalThis] Timer host.
+   * @param {number} [options.retryDelay=1000] Milliseconds before retrying after a failure.
+   * @param {number} [options.loadTimeout=30000] Milliseconds before a read is abandoned.
+   */
   constructor(playlist, { resourceManager = null, createPlayer = null, host = globalThis,
     retryDelay = 1000, loadTimeout = 30000 } = {})
   {
@@ -67,13 +80,19 @@ export class VideoPlaylistController extends IBlueDynamicResourceConstructor
     this._loadTimeout = loadTimeout;
   }
 
-  /** Decoding and GPU realization are shared even when the manager sees different query strings. */
+  /**
+   * Decoding and GPU realization are shared even when the manager sees different query strings.
+   *
+   * @returns {boolean} Always true.
+   */
   IsCacheable() { return true; }
 
   /**
    * Return the shared opaque-black placeholder and start playback once, when configured by the host.
    *
    * @adapted
+   * @param {*} _query The resource query; unused, as every query shares the texture.
+   * @returns {TriTextureRes} The shared texture, created on the first call.
    */
   GetResource(_query)
   {
@@ -95,7 +114,14 @@ export class VideoPlaylistController extends IBlueDynamicResourceConstructor
     return texture;
   }
 
-  /** Carbon play_next; byte acquisition stays on the manager's existing source/path-resolution route. */
+  /**
+   * Carbon play_next; byte acquisition stays on the manager's existing source/path-resolution route.
+   *
+   * Reads the next path, wrapping round the playlist, under the load timeout and hands the bytes to the player; a
+   * failed read goes to _OnError. A newer call makes an older one's result ignored.
+   *
+   * @returns {Promise<void>} Settles once the read has been handed on or has failed.
+   */
   async _PlayNext()
   {
     const generation = ++this._generation;
@@ -130,7 +156,14 @@ export class VideoPlaylistController extends IBlueDynamicResourceConstructor
     }
   }
 
-  /** At most one failed pass through a playlist; no endless codec/read retry loop. */
+  /**
+   * At most one failed pass through a playlist; no endless codec/read retry loop.
+   *
+   * Stores the error and schedules _PlayNext after the retry delay, unless there is no player, a retry is already
+   * pending, or every path has now failed in a row.
+   *
+   * @param {Error} error The failure.
+   */
   _OnError(error)
   {
     this.error = error;
@@ -143,7 +176,14 @@ export class VideoPlaylistController extends IBlueDynamicResourceConstructor
     }, this._retryDelay);
   }
 
-  /** Replace host policy while retaining the shared texture identity used by existing consumers. */
+  /**
+   * Replace host policy while retaining the shared texture identity used by existing consumers.
+   *
+   * Resets the position, failures, error and pending retry; with a player, replaces it with a new one on the same
+   * texture, keeps its paused state and starts the new list. Throws TypeError when `playlist` is not a non-empty array.
+   *
+   * @param {string[]} playlist Video resource paths; the controller keeps a copy.
+   */
   SetPlaylist(playlist)
   {
     if (!Array.isArray(playlist) || !playlist.length) throw new TypeError("Playlist must not be empty");
@@ -169,7 +209,11 @@ export class VideoPlaylistController extends IBlueDynamicResourceConstructor
     }
   }
 
-  /** Cancel an owned read/deadline; late source promises are rejected by generation. */
+  /**
+   * Cancel an owned read/deadline; late source promises are rejected by generation.
+   *
+   * Aborts the pending read and clears its timeout.
+   */
   _CancelRead()
   {
     if (this._readAbort) this._readAbort.abort();

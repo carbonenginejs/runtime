@@ -35,13 +35,18 @@ export class CjsLibraryGraphics
    * The main view's anti-aliasing (`EveSpaceSceneRenderDriver.AntiAliasingQuality`).
    *
    * @type {number}
+   * @returns {number} The stored value.
    */
   get antiAliasingQuality()
   {
     return this._settings.antiAliasingQuality;
   }
 
-  /** Stores the value and puts it on the main driver. */
+  /**
+   * Stores the value and puts it on the main driver.
+   *
+   * @param {number} value The new value.
+   */
   set antiAliasingQuality(value)
   {
     this._SetDriverSetting("antiAliasingQuality", value);
@@ -51,13 +56,18 @@ export class CjsLibraryGraphics
    * The quality of the main view's clouds and fog (`EveSpaceSceneRenderDriver.Tr2VolumerticQuality`).
    *
    * @type {number}
+   * @returns {number} The stored value.
    */
   get volumetricQuality()
   {
     return this._settings.volumetricQuality;
   }
 
-  /** Stores the value and puts it on the main driver. */
+  /**
+   * Stores the value and puts it on the main driver.
+   *
+   * @param {number} value The new value.
+   */
   set volumetricQuality(value)
   {
     this._SetDriverSetting("volumetricQuality", value);
@@ -67,13 +77,18 @@ export class CjsLibraryGraphics
    * The main view's ambient occlusion (`EveSpaceSceneRenderDriver.AmbientOcclusionQuality`).
    *
    * @type {number}
+   * @returns {number} The stored value.
    */
   get aoQuality()
   {
     return this._settings.aoQuality;
   }
 
-  /** Stores the value and puts it on the main driver. */
+  /**
+   * Stores the value and puts it on the main driver.
+   *
+   * @param {number} value The new value.
+   */
   set aoQuality(value)
   {
     this._SetDriverSetting("aoQuality", value);
@@ -83,13 +98,18 @@ export class CjsLibraryGraphics
    * The main view's shadows (`EveSpaceSceneRenderDriver.ShadowQuality`).
    *
    * @type {number}
+   * @returns {number} The stored value.
    */
   get shadowQuality()
   {
     return this._settings.shadowQuality;
   }
 
-  /** Stores the value and puts it on the main driver. */
+  /**
+   * Stores the value and puts it on the main driver.
+   *
+   * @param {number} value The new value.
+   */
   set shadowQuality(value)
   {
     this._SetDriverSetting("shadowQuality", value);
@@ -99,13 +119,18 @@ export class CjsLibraryGraphics
    * The main view's post-processing quality (`EveSpaceSceneRenderDriver.Quality`).
    *
    * @type {number}
+   * @returns {number} The stored value.
    */
   get postProcessingQuality()
   {
     return this._settings.postProcessingQuality;
   }
 
-  /** Stores the value and puts it on the main driver. */
+  /**
+   * Stores the value and puts it on the main driver.
+   *
+   * @param {number} value The new value.
+   */
   set postProcessingQuality(value)
   {
     this._SetDriverSetting("postProcessingQuality", value);
@@ -115,13 +140,18 @@ export class CjsLibraryGraphics
    * Whether the main view draws its distortion effects.
    *
    * @type {boolean}
+   * @returns {boolean} The stored value.
    */
   get enableDistortion()
   {
     return this._settings.enableDistortion;
   }
 
-  /** Stores the value and puts it on the main driver. */
+  /**
+   * Stores the value and puts it on the main driver.
+   *
+   * @param {boolean} value The new value.
+   */
   set enableDistortion(value)
   {
     this._SetDriverSetting("enableDistortion", value);
@@ -133,13 +163,18 @@ export class CjsLibraryGraphics
    * says which objects the probe draws.
    *
    * @type {boolean}
+   * @returns {boolean} The stored value.
    */
   get liveReflections()
   {
     return this._liveReflections;
   }
 
-  /** Stores the value and gives the main driver's scene its probe or takes it away. */
+  /**
+   * Stores the value and gives the main driver's scene its probe or takes it away.
+   *
+   * @param {boolean} value The new value.
+   */
   set liveReflections(value)
   {
     this._liveReflections = value;

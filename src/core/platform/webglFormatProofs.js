@@ -35,7 +35,19 @@ function ReadErrors(gl)
     return errors;
 }
 
-/** Proves 2D usages into one RGBA8 atlas with exactly one readPixels call. */
+/**
+ * Proves 2D usages into one RGBA8 atlas with exactly one readPixels call.
+ *
+ * Enables the extensions each claimed case needs and deletes every GL object it creates. A failing case records its
+ * error and the rest continue; shared setup errors, a lost context or a failed readback throw.
+ *
+ * @param {WebGL2RenderingContext} gl The probe's own context.
+ * @param {Object<string, Object<string, boolean>>} claims Claimed support by canonical format name and usage.
+ * @param {object} [options={}] Proof options.
+ * @param {Object<string, Object<string, number>>} [options.tolerances] Byte tolerances by format and usage.
+ * @returns {{formatProofs: object, readbacks: number, enabledExtensions: string[]}} The usage records by format and
+ *   usage, the number of readbacks (0 or 1), and the extensions enabled.
+ */
 export function ProveWebGLFormats(gl, claims, options = {})
 {
     const batch = CreateProofBatch(claims, options.tolerances);

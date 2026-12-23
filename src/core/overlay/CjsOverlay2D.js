@@ -123,7 +123,12 @@ export class CjsOverlay2D extends IBlueEvents
     return true;
   }
 
-  /** Follows the 3D canvas, clears, then runs every drawer in order. */
+  /**
+   * Follows the 3D canvas, clears, then runs every drawer in order.
+   *
+   * Clears only when `autoClear` is set and Sync did not resize the canvas, as a resize already clears it. Each drawer
+   * is called with the context and this overlay.
+   */
   Render()
   {
     const resized = this.Sync();
@@ -131,7 +136,15 @@ export class CjsOverlay2D extends IBlueEvents
     for (const draw of [ ...this._drawers ]) draw(this.context, this);
   }
 
-  /** IBlueEvents: one Blue pump, after the device's 3D render. */
+  /**
+   * IBlueEvents: one Blue pump, after the device's 3D render.
+   *
+   * Calls Render.
+   *
+   * @param {number} _realTime Real time in Blue ticks; unused.
+   * @param {number} _simTime Simulation time in Blue ticks; unused.
+   * @param {*} _cookie Registration cookie; unused.
+   */
   OnTick(_realTime, _simTime, _cookie)
   {
     this.Render();

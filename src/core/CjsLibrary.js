@@ -38,7 +38,11 @@ export class CjsLibrary
   /** The one library, set by its construction; a second construction throws. */
   static instance = null;
 
-  /** Constructs the one library; `cjs` is it. Construction starts nothing. */
+  /**
+   * Constructs the one library; `cjs` is it. Construction starts nothing.
+   *
+   * Throws Error when a library already exists.
+   */
   constructor()
   {
     if (CjsLibrary.instance) throw new Error("CjsLibrary is a singleton: use the exported cjs");
@@ -307,7 +311,15 @@ export class CjsLibrary
     BeClasses.RegisterClasses([ { name, type } ]);
   }
 
-  /** Creates the 2D overlay canvas over a 3D canvas; it draws on Blue ticks. */
+  /**
+   * Creates the 2D overlay canvas over a 3D canvas; it draws on Blue ticks.
+   *
+   * @param {object} options Overlay options, passed to the CjsOverlay2D constructor.
+   * @param {HTMLCanvasElement} options.canvas The 3D canvas to overlay.
+   * @param {Document} [options.document] Document that owns it; defaults to the canvas's owner document.
+   * @param {boolean} [options.tick=true] Draw on every Blue pump; false leaves Render to the caller.
+   * @returns {CjsOverlay2D} The new overlay.
+   */
   CreateOverlay2D(options)
   {
     return new CjsOverlay2D(options);

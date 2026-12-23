@@ -6,7 +6,16 @@ import { IBlueDynamicResourceConstructor } from "../blue/interfaces/IBlueDynamic
 import { DefaultConfiguration } from "./configuration.js";
 import { ValidateBackendOptions } from "./platform/backendOptions.js";
 
-/** Copies configuration containers, preserving borrowed providers and executable identities. */
+/**
+ * Copies configuration containers, preserving borrowed providers and executable identities.
+ *
+ * Each section and entry record is new. Entries of `paths`, `outputs`, `resourceConstructors`, `imageHandlers`,
+ * `objectLoaders` and `objectBuilders`, the resMan providers and loaders, and `effects.translator` stay references;
+ * every other value has its plain objects and arrays copied.
+ *
+ * @param {Object<string, Object<string, *>>} configuration Configuration by section and entry name.
+ * @returns {Object<string, Object<string, *>>} The copy.
+ */
 export function CopyConfiguration(configuration)
 {
   return Object.fromEntries(Object.entries(configuration).map(([section, entries]) => [section,
@@ -26,7 +35,14 @@ function CopyConfigurationData(value)
   return value;
 }
 
-/** Validates this bounded configuration vocabulary before invoking any owner. */
+/**
+ * Validates this bounded configuration vocabulary before invoking any owner.
+ *
+ * Throws TypeError for a configuration that is not a plain record, a section DefaultConfiguration lacks, a section
+ * that is not a plain record, an invalid entry name, or an entry its section does not accept.
+ *
+ * @param {Object<string, Object<string, *>>} configuration Configuration by section and entry name.
+ */
 export function ValidateConfiguration(configuration)
 {
   const plain = value => value && typeof value === "object" && Object.getPrototypeOf(value) === Object.prototype;

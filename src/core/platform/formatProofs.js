@@ -9,13 +9,23 @@ export const PROOF_TOLERANCES = { uncompressed: 1, bc1: 3, bc2: 3, bc3: 3, bc4: 
 const BC6_MODES = [ 0, 1, 2, 6, 10, 14, 18, 22, 26, 30, 3, 7, 11, 15 ];
 const HALF_PATTERN = [ 0xc000, 0xbe00, 0xbc00, 0xb800, 0, 0x3800, 0x3c00, 0x3e00 ];
 
-/** Linear intensity of one encoded sRGB component. */
+/**
+ * Returns the linear intensity of one encoded sRGB component.
+ *
+ * @param {number} value The encoded component, 0 to 1.
+ * @returns {number} The linear intensity.
+ */
 export function SrgbToLinear(value)
 {
     return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
 }
 
-/** Number of channels stored by one catalog format. */
+/**
+ * Returns the number of channels stored by one catalog format.
+ *
+ * @param {string} format The canonical format name, such as `rgba8unorm` or `bc5-rg-unorm`.
+ * @returns {number} 1 to 4.
+ */
 export function ProofChannels(format)
 {
     if (format.startsWith("bc4-")) return 1;
@@ -25,14 +35,27 @@ export function ProofChannels(format)
     return format.startsWith("rg") ? 2 : 1;
 }
 
-/** Pattern also drawn by the proof shaders; floats exercise negative and HDR values. */
+/**
+ * Returns the pattern colour also drawn by the proof shaders; floats exercise negative and HDR values.
+ *
+ * @param {number} x Texel column.
+ * @param {number} y Texel row.
+ * @param {boolean} floating Whether the format stores floats: channels then run from -2 to 1.5 instead of 0 to 1.
+ * @returns {number[]} The RGBA value; alpha is 1.
+ */
 export function ProofPattern(x, y, floating)
 {
     const v = [ x % 8, y % 8, (x + y) % 8 ];
     return [ ...v.map(n => floating ? (n - 4) / 2 : n / 7), 1 ];
 }
 
-/** Maps decoded HDR/SNORM/float values into the shared RGBA8 observation target. */
+/**
+ * Maps decoded HDR/SNORM/float values into the shared RGBA8 observation target.
+ *
+ * @param {string} format The canonical format name.
+ * @param {number[]} value The decoded RGBA value; not changed.
+ * @returns {number[]} The RGBA bytes, 0 to 255.
+ */
 export function DisplayProofPixel(format, value)
 {
     const out = value.slice();
@@ -89,7 +112,15 @@ function BlockFixture(format)
     return bytes;
 }
 
-/** Builds upload bytes and independent CPU expectations for one supported format. */
+/**
+ * Builds upload bytes and independent CPU expectations for one supported format.
+ *
+ * @param {string} format The canonical format name.
+ * @param {boolean} [render=false] Whether the fixture is for the render usage; sRGB values are then encoded as a
+ *   render target stores them.
+ * @returns {{data: Uint8Array|Uint16Array|Uint32Array|Float32Array, values: Float32Array, channels: number}} The
+ *   upload data, the expected linear RGBA value of every texel, and the format's channel count.
+ */
 export function CreateProofFixture(format, render = false)
 {
     const channels = ProofChannels(format);
@@ -146,7 +177,14 @@ export function CreateProofFixture(format, render = false)
     return { data, values, channels };
 }
 
-/** Expected nearest or quarter-texel bilinear image, in the shared target's byte units. */
+/**
+ * Builds the expected nearest or quarter-texel bilinear image, in the shared target's byte units.
+ *
+ * @param {string} format The canonical format name.
+ * @param {string} usage The usage under proof; `filter` samples bilinearly, anything else takes the nearest texel.
+ * @param {{values: Float32Array}} fixture The fixture from CreateProofFixture.
+ * @returns {Uint8Array} The expected RGBA8 pixels of one proof tile.
+ */
 export function ExpectedProofPixels(format, usage, fixture)
 {
     const pixels = new Uint8Array(PROOF_SIZE * PROOF_SIZE * 4); // alloc: the expected pixels, once per proof
@@ -164,7 +202,17 @@ export function ExpectedProofPixels(format, usage, fixture)
     return pixels;
 }
 
-/** Creates usage records without promoting an untested claim, and tiles for 2D proofs. */
+/**
+ * Creates usage records without promoting an untested claim, and tiles for 2D proofs.
+ *
+ * Every claimed usage starts `unproven` and every unclaimed one `not-claimed`; each claimed usage other than
+ * `texture3D` gets a proof case. Throws RangeError for a tolerance that is not a finite non-negative number.
+ *
+ * @param {Object<string, Object<string, boolean>>} claims Claimed support by canonical format name and usage.
+ * @param {Object<string, Object<string, number>>} [tolerances={}] Byte tolerances by format and usage; an absent one
+ *   takes the PROOF_TOLERANCES value for the format family.
+ * @returns {{results: object, cases: object[]}} The usage records by format and usage, and one case per proof tile.
+ */
 export function CreateProofBatch(claims, tolerances = {})
 {
     const results = {}, cases = [];
@@ -186,7 +234,15 @@ export function CreateProofBatch(claims, tolerances = {})
     return { results, cases };
 }
 
-/** Compares each tile independently; failures never rewrite the advertised claims. */
+/**
+ * Compares each tile independently; failures never rewrite the advertised claims.
+ *
+ * Throws RangeError when the readback is shorter than the batch's tiles.
+ *
+ * @param {{results: object, cases: object[]}} batch The batch from CreateProofBatch; its results are updated.
+ * @param {Uint8Array} pixels The RGBA8 readback of every tile, stacked in case order.
+ * @returns {object} The batch's results, each tested usage now `proven` or `failed`.
+ */
 export function CompareProofBatch(batch, pixels)
 {
     for (const entry of batch.cases)

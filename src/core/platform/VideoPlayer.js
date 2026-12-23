@@ -30,6 +30,8 @@ export class VideoPlayer extends INotify
    * Carbon's weak texture property; the shared playlist owns the resource.
    *
    * @carbon
+   * @returns {import("../../trinity/resources/texture/TriTextureRes.js").TriTextureRes|null} The result of
+   *   GetBgraTexture.
    */
   get bgraTexture() { return this.GetBgraTexture(); }
 
@@ -37,6 +39,8 @@ export class VideoPlayer extends INotify
    * Assign a target and invalidate the last uploaded presentation serial.
    *
    * @carbon
+   * @param {import("../../trinity/resources/texture/TriTextureRes.js").TriTextureRes|null} texture The texture
+   *   resource, passed to SetBgraTexture.
    */
   set bgraTexture(texture) { this.SetBgraTexture(texture); }
 
@@ -119,7 +123,20 @@ export class VideoPlayer extends INotify
    */
   _averageTexture = null;
 
-  /** Browser host injection keeps imports headless and permits deterministic lifecycle tests. */
+  /**
+   * Browser host injection keeps imports headless and permits deterministic lifecycle tests.
+   *
+   * Throws RangeError when `sampleInterval` or `stallTimeout` is not a finite number of at least 1.
+   *
+   * @param {object} [options={}] Player options.
+   * @param {object} [options.host=globalThis] Window-like host that supplies `document`, `URL`, `Blob`,
+   *   `performance` and the timers.
+   * @param {number} [options.sampleInterval=125] Minimum milliseconds between average-colour samples.
+   * @param {number} [options.stallTimeout=15000] Milliseconds without a frame before playback fails as stalled.
+   * @param {Function} [options.getRenderContext=Tr2RenderContext_GetMainThreadRenderContext] Returns the render
+   *   context that frames are uploaded through.
+   * @param {boolean} [options.withSound=false] Whether playback keeps the media's audio; false mutes it.
+   */
   constructor({ host = globalThis, sampleInterval = 125, stallTimeout = 15000,
     getRenderContext = Tr2RenderContext_GetMainThreadRenderContext, withSound = false } = {})
   {
@@ -136,7 +153,16 @@ export class VideoPlayer extends INotify
   /**
    * Carbon Create; browser takes acquired bytes, with its native decoder replacing VideoController.
    *
+   * Releases the previous media, builds a video element over an object URL of the bytes, listens for its playback
+   * events and frames, enters BUFFERING and resumes unless paused. Throws Error when the host has no document or the
+   * video element has no `requestVideoFrameCallback`.
+   *
    * @adapted
+   * @param {BlobPart} stream The encoded video bytes.
+   * @param {*} [_audioSink=null] Unused; the browser plays the media's own audio.
+   * @param {number} [_audioTrack=0] Unused.
+   * @param {boolean} [looped=false] Whether the video loops.
+   * @returns {boolean} Always true.
    */
   Create(stream, _audioSink = null, _audioTrack = 0, looped = false)
   {
@@ -202,6 +228,8 @@ export class VideoPlayer extends INotify
    *
    * @adapted
    * @carbon
+   * @returns {boolean} False when there is no video, no texture resource, no decoded frame, no valid render context
+   *   or the texture could not be created; true otherwise.
    */
   Update()
   {
@@ -355,6 +383,7 @@ export class VideoPlayer extends INotify
    *
    * @adapted
    * @carbon
+   * @returns {boolean} True after Pause, until Resume.
    */
   IsPaused() { return this._paused; }
 
@@ -363,6 +392,7 @@ export class VideoPlayer extends INotify
    * Carbon: MAP_PROPERTY_READONLY (videoplayer/VideoPlayer_Blue.cpp:53).
    *
    * @adapted
+   * @returns {boolean} The result of IsPaused.
    */
   get is_paused()
   {
@@ -373,6 +403,7 @@ export class VideoPlayer extends INotify
    *
    * @adapted read from the browser's seconds clock and truncated to whole nanoseconds.
    * @carbon
+   * @returns {number} The playback time in nanoseconds, or 0 without a video.
    */
   GetMediaTime() { return this.video ? VideoPlayer._secondsToNanoseconds(this.video.currentTime) : 0; }
 
@@ -381,6 +412,7 @@ export class VideoPlayer extends INotify
    * Carbon: MAP_PROPERTY_READONLY (videoplayer/VideoPlayer_Blue.cpp:88).
    *
    * @adapted
+   * @returns {number} The result of GetMediaTime.
    */
   get media_time()
   {
@@ -391,6 +423,7 @@ export class VideoPlayer extends INotify
    *
    * @adapted read from the browser's duration in seconds; 0 while it is unknown.
    * @carbon
+   * @returns {number} The duration in nanoseconds, or 0.
    */
   GetDuration() { return this.video && Number.isFinite(this.video.duration) ? VideoPlayer._secondsToNanoseconds(this.video.duration) : 0; }
   /**
@@ -405,6 +438,7 @@ export class VideoPlayer extends INotify
    *
    * @adapted
    * @carbon
+   * @returns {number} The current State value.
    */
   GetState() { return this._state; }
 
@@ -413,6 +447,7 @@ export class VideoPlayer extends INotify
    * Carbon: MAP_PROPERTY_READONLY (videoplayer/VideoPlayer_Blue.cpp:49).
    *
    * @adapted
+   * @returns {number} The result of GetState.
    */
   get state()
   {
@@ -423,6 +458,7 @@ export class VideoPlayer extends INotify
    *
    * @adapted the end of the browser's last buffered range, in seconds, truncated to whole nanoseconds.
    * @carbon
+   * @returns {number} The downloaded media time in nanoseconds, or 0 without a video or buffered range.
    */
   GetDownloadedMediaTime()
   {
@@ -435,6 +471,7 @@ export class VideoPlayer extends INotify
    * Carbon: MAP_PROPERTY_READONLY (videoplayer/VideoPlayer_Blue.cpp:96).
    *
    * @adapted
+   * @returns {number} The result of GetDownloadedMediaTime.
    */
   get downloaded_media_time()
   {
@@ -457,7 +494,12 @@ export class VideoPlayer extends INotify
   /**
    * Browser metadata; hasAlpha is unknown because HTMLVideoElement does not expose it.
    *
+   * Throws Error until the video's dimensions are known.
+   *
    * @adapted
+   * @param {object} [metadata={}] The object to fill.
+   * @returns {{width: number, height: number, hasAlpha: null}} `metadata`, with `width`, `height` and `hasAlpha`
+   *   (null) set.
    */
   GetVideoInfo(metadata = {})
   {
@@ -488,6 +530,8 @@ export class VideoPlayer extends INotify
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @carbon
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
+   * @param {*} [_value=null] The changed member; unused.
+   * @returns {boolean} Always true.
    */
   _OnNotifyMember(_value = null) { this._serial++; return true; }
 
@@ -496,6 +540,9 @@ export class VideoPlayer extends INotify
    *
    * @adapted
    * @carbon
+   * @param {number} _realTime Real time in Blue ticks; unused.
+   * @param {number} _simTime Simulation time in Blue ticks; unused.
+   * @param {*} _cookie Registration cookie; unused.
    */
   OnTick(_realTime, _simTime, _cookie) { this.Update(); }
 
@@ -504,6 +551,8 @@ export class VideoPlayer extends INotify
    *
    * @adapted the public notification door receives the changed texture key to retain one invalidation.
    * @carbon
+   * @param {import("../../trinity/resources/texture/TriTextureRes.js").TriTextureRes|null} texture The texture
+   *   resource frames are uploaded to; the same resource again changes nothing.
    */
   SetBgraTexture(texture)
   {
@@ -520,6 +569,8 @@ export class VideoPlayer extends INotify
    *
    * @implemented
    * @carbon
+   * @returns {import("../../trinity/resources/texture/TriTextureRes.js").TriTextureRes|null} The texture resource, or
+   *   null.
    */
   GetBgraTexture() { return this._bgraTexture; }
 
@@ -527,10 +578,15 @@ export class VideoPlayer extends INotify
    * Carbon Validate exposes the last playback failure to its host.
    *
    * @adapted
+   * @returns {boolean} True when there is no failure; otherwise throws the stored error.
    */
   Validate() { if (this.error) throw this.error; return true; }
 
-  /** Notify only state transitions, as Carbon VideoPlayer::Update does. */
+  /**
+   * Notify only state transitions, as Carbon VideoPlayer::Update does.
+   *
+   * @param {number} state The new State value; calls `onStateChange` when it differs from the current one.
+   */
   _SetState(state)
   {
     if (state === this._state) return;
@@ -538,7 +594,13 @@ export class VideoPlayer extends INotify
     if (this.onStateChange) this.onStateChange(this);
   }
 
-  /** Bound stalled/failed clips; the playlist decides whether another clip may be tried. */
+  /**
+   * Bound stalled/failed clips; the playlist decides whether another clip may be tried.
+   *
+   * Stores the error, releases the media, returns to UNINITIALIZED and calls `onError`.
+   *
+   * @param {Error} error The failure.
+   */
   _Fail(error)
   {
     this.error = error;
@@ -547,21 +609,34 @@ export class VideoPlayer extends INotify
     if (this.onError) this.onError(this);
   }
 
-  /** A single no-progress deadline, suspended while explicitly paused or autoplay-blocked. */
+  /**
+   * Arms a single no-progress deadline, suspended while explicitly paused or autoplay-blocked.
+   *
+   * The deadline calls _Fail after the stall timeout; nothing happens while a deadline is already armed.
+   */
   _ArmWatchdog()
   {
     if (this._watchdog !== null || this._paused || this.autoplayBlocked) return;
     this._watchdog = this._host.setTimeout(() => this._Fail(new Error("Video presentation stalled")), this._stallTimeout);
   }
 
-  /** Cancel the owned no-progress timer. */
+  /**
+   * Cancel the owned no-progress timer.
+   *
+   * Leaves no deadline armed.
+   */
   _ClearWatchdog()
   {
     if (this._watchdog !== null) this._host.clearTimeout(this._watchdog);
     this._watchdog = null;
   }
 
-  /** C++ destructor adaptation: cancel callbacks before clearing the source and owned URL. */
+  /**
+   * C++ destructor adaptation: cancel callbacks before clearing the source and owned URL.
+   *
+   * Advances the clip generation so late callbacks are ignored, clears the watchdog and any pending sample, detaches
+   * the video's listeners and frame callback, unloads it, and revokes the object URL.
+   */
   _ReleaseMedia()
   {
     this._generation++;

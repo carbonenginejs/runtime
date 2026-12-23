@@ -16,7 +16,19 @@ function DisplayExpression(format)
     return format.endsWith("float") ? "vec4f(v.rgb * 0.125 + 0.5, v.a)" : "v";
 }
 
-/** Proves 2D usages into one RGBA8 atlas and maps one padded readback buffer. */
+/**
+ * Proves 2D usages into one RGBA8 atlas and maps one padded readback buffer.
+ *
+ * Each case runs inside a validation error scope, so a failing case records its error and the rest continue. Every
+ * texture and buffer it creates is destroyed.
+ *
+ * @param {GPUDevice} device The probe's own device.
+ * @param {Object<string, Object<string, boolean>>} claims Claimed support by canonical format name and usage.
+ * @param {object} [options={}] Proof options.
+ * @param {Object<string, Object<string, number>>} [options.tolerances] Byte tolerances by format and usage.
+ * @returns {Promise<{formatProofs: object, readbacks: number}>} The usage records by format and usage, and the number
+ *   of readbacks (0 or 1).
+ */
 export async function ProveWebGPUFormats(device, claims, options = {})
 {
     const batch = CreateProofBatch(claims, options.tolerances);

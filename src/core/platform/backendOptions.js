@@ -3,7 +3,14 @@ import { Backend } from "#exposure/meta";
 /** Built-in graphics order; GPU-free is only an explicit mode. */
 export const CjsBackendPreference = Object.freeze([ Backend.WEBGPU, Backend.WEBGL2 ]);
 
-/** Validates backend requests without acquiring devices or applying configuration. */
+/**
+ * Validates backend requests without acquiring devices or applying configuration.
+ *
+ * Accepts `given`, `request`, `skipEarlyExit`, `cacheProbe`, `decisionHandler`, `require` and one record per
+ * graphics backend; throws TypeError naming the first key that is unknown or holds an invalid value.
+ *
+ * @param {Object<string, *>} options The `backends` configuration section.
+ */
 export function ValidateBackendOptions(options)
 {
     for (const [key, value] of Object.entries(options))

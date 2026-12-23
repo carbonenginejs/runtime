@@ -314,7 +314,21 @@ export class Tr2PlatformInfo extends IRoot
         webgl2: "webgl"
     });
 
-    /** Creates a browser platform capability report. */
+    /**
+     * Creates a browser platform capability report.
+     *
+     * @param {object} [values={}] Already-detected values; each absent one takes its default.
+     * @param {string} [values.backend] The Backend the report describes; defaults to GPU_FREE.
+     * @param {string|null} [values.platformName] Effect-path platform name; defaults to the backend's PlatformName.
+     * @param {number} [values.platformID=0] Platform id.
+     * @param {boolean} [values.isLowPerformance=false] Whether the platform is low-end.
+     * @param {Tr2VideoAdapter|null} [values.adapter=null] The probed WebGPU adapter report.
+     * @param {CjsWebGLProbe|null} [values.webgl=null] The WebGL2 probe.
+     * @param {string|null} [values.probeError=null] Probe failure message.
+     * @param {boolean} [values.webCodecs=false] Whether WebCodecs is available.
+     * @param {Object<string, boolean>} [values.staticCaps={}] Static capabilities by PlatformStaticCap name; only a
+     *   literal true counts.
+     */
     constructor(values = {})
     {
         super();
@@ -389,6 +403,7 @@ export class Tr2PlatformInfo extends IRoot
      *
      * @implemented
      * @type {string|null}
+     * @returns {string|null} The result of GetPlatformName.
      */
     @type.string
     get platformName()
@@ -402,6 +417,7 @@ export class Tr2PlatformInfo extends IRoot
      *
      * @implemented
      * @type {number}
+     * @returns {number} The result of GetPlatformID.
      */
     @type.uint32
     get platformID()
@@ -415,6 +431,7 @@ export class Tr2PlatformInfo extends IRoot
      *
      * @implemented
      * @type {boolean}
+     * @returns {boolean} The result of IsLowPerformance.
      */
     @type.boolean
     get isLowPerformance()
@@ -426,6 +443,8 @@ export class Tr2PlatformInfo extends IRoot
      * Reports one named or numeric static platform capability.
      *
      * @adapted
+     * @param {string|number} capability A PlatformStaticCap name, or its numeric value.
+     * @returns {boolean} Whether the capability is present; false for an unknown capability.
      */
     GetStaticCap(capability)
     {
@@ -440,7 +459,12 @@ export class Tr2PlatformInfo extends IRoot
     // evidence that WebGL2 is present, and a behavior selecting a WebGL engine
     // needs the positive fact.
 
-    /** Returns an immutable capability record suitable for CjsLibrary. */
+    /**
+     * Returns an immutable capability record suitable for CjsLibrary.
+     *
+     * @returns {object} A new record: the backend, whether WebGPU is present, the WebGL probe's keys (or `webgl2:
+     *   false`), each static capability, the adapter's WebGPU features and limits, `lowPerformance` and `webCodecs`.
+     */
     GetCapabilities()
     {
         const adapter = this.adapter;
@@ -476,6 +500,13 @@ export class Tr2PlatformInfo extends IRoot
      * CREATE settings never mutate an already-created device. An unpublished
      * settings patch can be resolved without changing the registered owners.
      * @adapted Browser device negotiation uses explicit pending settings before publication.
+     * @param {{limits?: Object<string, number>, features?: Iterable<string>, label?: string}} [demand={}] The content's
+     *   required limits and features, and an optional device label.
+     * @param {string} [backend=this.backend] The candidate Backend; anything but WEBGPU gets an empty descriptor.
+     * @param {object} [settings={}] Pending WebGPU settings (`webgpuMaxBufferSize` and the `webgpu*` feature switches);
+     *   an absent one takes the registered value.
+     * @returns {object} `descriptor`, `unsatisfiedLimits` and `unavailableFeatures`; for WebGPU also
+     *   `requestedSettings` and `unsupportedPreferences`.
      */
     ResolveDeviceRequirements(demand = {}, backend = this.backend, settings = {})
     {
@@ -529,7 +560,14 @@ export class Tr2PlatformInfo extends IRoot
         };
     }
 
-    /** WebGPU must negotiate capabilities; this descriptor-only helper refuses unmet content requirements. */
+    /**
+     * WebGPU must negotiate capabilities; this descriptor-only helper refuses unmet content requirements.
+     *
+     * Throws Error naming each unmet limit and feature.
+     *
+     * @param {object} [demand={}] The content demand, as ResolveDeviceRequirements takes it.
+     * @returns {GPUDeviceDescriptor} The resolved descriptor.
+     */
     GetDeviceDescriptor(demand = {})
     {
         const result = this.ResolveDeviceRequirements(demand);
@@ -543,6 +581,11 @@ export class Tr2PlatformInfo extends IRoot
     /**
      * Resolves an authored effect path against this report's platform name.
      * The engine is handed a resolved path and never computes one.
+     *
+     * @param {string} path Authored or compiled effect path.
+     * @param {object} [options={}] Resolution options.
+     * @param {string} [options.shaderModel] Shader quality tier; the resolver's default when absent.
+     * @returns {string} The compiled path.
      */
     ResolveEffectPath(path, options = {})
     {
@@ -557,6 +600,19 @@ export class Tr2PlatformInfo extends IRoot
      * prove:true runs isolated 2D usage proofs before releasing each probe device;
      * tolerances specify RGBA8 byte differences by format and usage.
      * @adapted D3D11Info's short-lived device query becomes browser backend discovery.
+     * @param {object} [options={}] Probe options; also passed to Tr2VideoAdapter.detect and CjsWebGLProbe.Detect.
+     * @param {HTMLCanvasElement|OffscreenCanvas|null} [options.canvas] Null returns a GPU-free report without probing.
+     * @param {Navigator} [options.navigator] Navigator whose `gpu` is used; defaults to `globalThis.navigator`.
+     * @param {GPU|null} [options.gpu] WebGPU entry point; when the key is present it replaces the navigator's.
+     * @param {GPUAdapter|null} [options.adapter] Adapter to probe; when the key is present no adapter is requested.
+     * @param {GPURequestAdapterOptions} [options.adapterOptions] Options for `requestAdapter`.
+     * @param {CjsWebGLProbe|boolean} [options.webgl] `false` skips the WebGL probe; a probe is used as given.
+     * @param {string} [options.platformName] Platform name that replaces the backend's default.
+     * @param {boolean} [options.taa] Whether the application runs TAA; only literal true sets the TAA cap.
+     * @param {object} [options.host] Realm checked for WebCodecs; the global one by default.
+     * @param {boolean} [options.prove] Whether to run the format/usage proofs.
+     * @param {object} [options.tolerances] Per-format/usage RGBA8 byte tolerances for the proofs.
+     * @returns {Promise<Tr2PlatformInfo>} The report.
      */
     static async Detect(options = {})
     {
