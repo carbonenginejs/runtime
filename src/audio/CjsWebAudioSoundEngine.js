@@ -8410,26 +8410,18 @@ function EvaluateSfxDistanceGain({
     distanceScale,
 })
 {
-    if (!Array.isArray(emitterPosition)
-        || !Array.isArray(listenerPosition))
+    // Either position is null until its first SetPosition / SetListenerPosition.
+    if (emitterPosition === null || listenerPosition === null)
     {
         return 1;
     }
-    const dx = Number(emitterPosition[0]) - Number(listenerPosition[0]);
-    const dy = Number(emitterPosition[1]) - Number(listenerPosition[1]);
-    const dz = Number(emitterPosition[2]) - Number(listenerPosition[2]);
+    const dx = emitterPosition[0] - listenerPosition[0];
+    const dy = emitterPosition[1] - listenerPosition[1];
+    const dz = emitterPosition[2] - listenerPosition[2];
     const distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
-    if (!Number.isFinite(distance))
-    {
-        return 1;
-    }
-    const scale = Number(scalingFactor);
-    const factor = Number.isFinite(scale) && scale > 0 ? scale : 1;
+    const factor = scalingFactor;
 
-    if (curve !== undefined
-        && curve.scaling === 2
-        && Array.isArray(curve.points)
-        && curve.points.length)
+    if (curve !== undefined)
     {
         // Wwise playback scales the authored range linearly. Carbon's separate
         // culling path intentionally remains its shipped radius² * factor
@@ -8443,8 +8435,7 @@ function EvaluateSfxDistanceGain({
         return 10 ** (gainDb / 20);
     }
 
-    const acousticDistance = distance
-        * Math.abs(Number(distanceScale) || 1);
+    const acousticDistance = distance * Math.abs(distanceScale);
 
     return acousticDistance <= factor
         ? 1
@@ -8458,19 +8449,16 @@ function EvaluateSfxBuiltInDistance(
     scalingFactor,
 )
 {
-    if (!Array.isArray(emitterPosition)
-        || !Array.isArray(listenerPosition))
+    // Either position is null until its first SetPosition / SetListenerPosition.
+    if (emitterPosition === null || listenerPosition === null)
     {
         return 0;
     }
-    const dx = Number(emitterPosition[0]) - Number(listenerPosition[0]);
-    const dy = Number(emitterPosition[1]) - Number(listenerPosition[1]);
-    const dz = Number(emitterPosition[2]) - Number(listenerPosition[2]);
-    const distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
-    const scale = Number(scalingFactor);
-    const factor = Number.isFinite(scale) && scale > 0 ? scale : 1;
+    const dx = emitterPosition[0] - listenerPosition[0];
+    const dy = emitterPosition[1] - listenerPosition[1];
+    const dz = emitterPosition[2] - listenerPosition[2];
 
-    return Number.isFinite(distance) ? distance / factor : 0;
+    return Math.sqrt(dx * dx + dy * dy + dz * dz) / scalingFactor;
 }
 
 function SetAudioParam(param, value, context)
