@@ -683,10 +683,9 @@ export class Tr2ParticleSystem extends IInitialize
    * one's floats stay in the buffer (Tr2ParticleSystem.cpp:1209-1226).
    *
    * @adapted typed arrays replace Carbon's aligned buffers; returns m_isValid's value, and prepares only a prepared
-   *   system; calls ReleaseResources where Carbon only clears the declaration handle; an element type outside 0..CUSTOM
-   *   returns false, a test Carbon does not make.
-   * @returns {boolean} True when the declaration was built; false when there are no elements, an element type is out
-   *   of range, a semantic repeats, or a GPU custom element's usage index is out of range or repeats.
+   *   system; calls ReleaseResources where Carbon only clears the declaration handle.
+   * @returns {boolean} True when the declaration was built; false when there are no elements, a semantic repeats, or a
+   *   GPU custom element's usage index is out of range or repeats.
    */
   UpdateElementDeclaration()
   {
@@ -709,10 +708,9 @@ export class Tr2ParticleSystem extends IInitialize
     for (const source of this.elements)
     {
       const { elementType, usageIndex } = source;
-      if (elementType < 0 || elementType > CUSTOM)
-      {
-        return false;
-      }
+      // Bug (Tr2ParticleSystem.cpp:1172, 1181-1186, 1220-1223; Carbon known defect CE-435): a type above CUSTOM indexes
+      // the semantics table and m_semanticElements past their ends; here it is one more set entry and a slot past the
+      // table.
       if (elementType !== CUSTOM)
       {
         if (semantics.has(elementType))
