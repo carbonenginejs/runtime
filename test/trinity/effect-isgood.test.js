@@ -8,7 +8,7 @@ import { prepareResourceFixture, failResourceFixture, pendingResourceFixture, pu
 import assert from "node:assert/strict";
 import { test, beforeEach, afterEach } from "node:test";
 
-import { Tr2Effect, Tr2Shader, TriTextureParameter } from "../../npm/dist/trinity/index.js";
+import { Tr2Effect, Tr2Shader, TriTextureParameter, trinity } from "../../npm/dist/trinity/index.js";
 import { Tr2EffectRes } from "../../npm/dist/trinity/shader/index.js";
 import { TriTextureRes } from "../../npm/dist/trinity/resources/index.js";
 
@@ -290,6 +290,45 @@ test("the scene renews the environment maps it publishes, once a frame", async (
   {
     scene.Destruct();
   }
+});
+
+/** Puts a stand-in device on the frame `frame()` returns, for one test. */
+function withFrames(t, frame)
+{
+  const previous = trinity.device;
+  trinity.device = { GetCurrentFrameCounter: frame };
+  t.after(() => { trinity.device = previous; });
+}
+
+
+test("with a device, a good effect drawn by several passes renews once a frame", t =>
+{
+  let frame = 7;
+  withFrames(t, () => frame);
+  const effect = makeGood(new Tr2Effect());
+  const texture = addTexture(effect, "texture", "ready");
+
+  for (let pass = 0; pass < 3; pass++) assert.equal(effect.IsGood(), true);
+  assert.equal(texture.count, 1, "three passes in one frame renew once");
+
+  frame++;
+  assert.equal(effect.IsGood(), true);
+  assert.equal(texture.count, 2, "the next frame renews again");
+});
+
+
+test("with a device that does not tick, polling sees the effect become good: a false answer is not kept", t =>
+{
+  withFrames(t, () => 0);
+  const effect = new Tr2Effect();
+  const texture = addTexture(effect, "texture", "ready");
+
+  assert.equal(effect.IsGood(), false);
+  assert.equal(effect.IsGood(), false);
+  assert.equal(texture.count, 2, "a false answer renews on every ask");
+
+  makeGood(effect);
+  assert.equal(effect.IsGood(), true, "good with no frame passed");
 });
 
 let previousManager;

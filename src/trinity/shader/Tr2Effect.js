@@ -44,6 +44,7 @@ import { float32FromBits } from "#utils/bytes";
 import { blueEnums } from "#enums/CjsBlueEnumRegistry";
 import { TriStorageFlags } from "#consts/graphics";
 import { Tr2DeviceResource } from "../core/device/Tr2DeviceResource.js";
+import { trinity } from "../CjsTrinity.js";
 import { Tr2DeviceResourceState } from "../core/device/deviceResourceState.js";
 import { IBlueAsyncResNotifyTarget } from "../../blue/interfaces/IBlueAsyncResNotifyTarget.js";
 import { BlueStructureList } from "#exposure/BlueStructureList";
@@ -137,6 +138,9 @@ export class Tr2Effect extends Tr2Material
 
   /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) before which a failed prepare is not tried again. */
   _retryAt = 0;
+
+  /** Ours: the device frame (`GetCurrentFrameCounter`) IsGood last answered true in, or -1. */
+  _isGoodFrame = -1;
 
   /**
    * Subscribes the two native pointer lists (Tr2Effect.cpp:255-256).
@@ -1168,7 +1172,13 @@ export class Tr2Effect extends Tr2Material
    * be let go. Initialize (Tr2Effect.cpp:378-401) is then the recovery, because the cached shader data went with
    * the resource; the effect answers false until the new resource is ready.
    *
-   * @adapted No destructors, so residency is timed: IsGood is the use signal, renews the textures it draws with, and re-initializes an effect whose resource expired.
+   * It renews at most once a frame while it is good: the first ask in a frame that answers true renews, and every
+   * later ask in that frame, one from each pass that draws the effect, answers true without renewing again. A false
+   * answer is not kept, so a caller polling without frames sees the effect become good. A pick or capture drawn
+   * between two frames runs on the same frame counter, so it gets the frame's answer. Frames are the device's ticks,
+   * so with no device every ask renews.
+   *
+   * @adapted No destructors, so residency is timed: IsGood is the use signal, renews the textures it draws with once a frame, and re-initializes an effect whose resource expired.
    * @returns {boolean} Whether the effect can be drawn now.
    */
   IsGood()
@@ -1176,6 +1186,12 @@ export class Tr2Effect extends Tr2Material
     // Carbon's areas count the effect they share (Tr2MeshArea.h:77); ours has one owner, so the first area to end
     // ends it while another still draws with it. This goes when shared effects are counted.
     if (this.IsDestructed()) return false;
+
+    // Frames are the device's ticks; with no device there are none, and every ask renews.
+    const device = trinity.device;
+    const frame = device === null ? -1 : device.GetCurrentFrameCounter();
+    if (frame !== -1 && this._isGoodFrame === frame) return true;
+
     this.KeepAlive();
     for (let index = 0; index < this.resources.length; index++) this.resources[index].KeepAlive();
 
@@ -1186,6 +1202,9 @@ export class Tr2Effect extends Tr2Material
     if (!this.effectResource || !this.effectResource.IsGood(this)) isGood = false;
     // Tr2Shader is decoded reflection with no load state of its own: it is ready once the resource hands it over.
     if (!this.shader) isGood = false;
+
+    // A good answer holds for the rest of the frame; a false one is asked again.
+    this._isGoodFrame = isGood ? frame : -1;
     return isGood;
   }
 
