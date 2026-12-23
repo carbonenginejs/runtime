@@ -551,7 +551,8 @@ export class Tr2InteriorScene extends IInitialize
    * Carbon Pick (PyPick, Tr2InteriorScene_Blue.cpp:119-212, MAP_METHOD :362): a pick of the requested
    * components through ITr2PickableScene::PickObject, answered as a component -> value map with an entry
    * for each component the pick produced. PICK_OBJECT maps to the object or null; PICK_AREA to
-   * [meshID, areaID] from the packed area (low eight bits the area from 1, rebased to 0); PICK_POSITION
+   * [meshID, areaID] from the packed area (low eight bits the area from 1, rebased to 0 as an unsigned value,
+   * :179-188); PICK_POSITION
    * to the world point; PICK_UV to the texture coordinate.
    *
    * @adapted awaited, as `PickObject` is, and a Map in place of the Python dict.
@@ -573,7 +574,7 @@ export class Tr2InteriorScene extends IInitialize
     if (results.components & PICK_AREA)
     {
       const areaID = results.area & 0xff;
-      out.set(PICK_AREA, [ (results.area - areaID) >>> 8, areaID - 1 ]);
+      out.set(PICK_AREA, [ (results.area - areaID) >>> 8, (areaID - 1) >>> 0 ]);
     }
     if (results.components & PICK_POSITION) out.set(PICK_POSITION, results.position);
     if (results.components & PICK_UV) out.set(PICK_UV, results.uv);

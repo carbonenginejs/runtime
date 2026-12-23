@@ -67,6 +67,17 @@ test("Pick answers each produced component as PyPick does (Tr2InteriorScene_Blue
     assert.equal(picked.has(PICK_POSITION), false, "a component the pick did not produce has no entry");
 });
 
+test("Pick rebases area 0 as Carbon's unsigned int (Tr2InteriorScene_Blue.cpp:179-188)", async t =>
+{
+    const scene = new Tr2InteriorScene();
+    t.mock.method(ITr2PickableScene.prototype, "PickObject", async (_context, _x, _y, _projection, _view, _viewport, results) =>
+    {
+        Object.assign(results, { object: {}, area: 4 << 8 });
+    });
+    const picked = await scene.Pick(1, 2, null, null, null, PICK_OBJECT | PICK_AREA);
+    assert.deepEqual(picked.get(PICK_AREA), [ 4, 0xffffffff ]);
+});
+
 test("PickObjectAndArea answers the object, its mesh and its area, or null (Tr2InteriorScene_Blue.cpp:214-272)", async t =>
 {
     const scene = new Tr2InteriorScene();
