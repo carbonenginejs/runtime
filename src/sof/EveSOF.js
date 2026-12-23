@@ -3718,7 +3718,7 @@ export class EveSOF extends IRoot
               falloff: Number(item.falloff ?? 0),
               maxScale: Number(item.maxScale ?? 10),
               minScale: Number(item.minScale ?? 1),
-              position: Array.from(position),
+              position: vec3Values(position),
               color
             }));
 
@@ -4039,7 +4039,7 @@ export class EveSOF extends IRoot
             }
             else
             {
-              color = arrayValue(item.color, [1, 1, 1, 1]);
+              color = vec4Values(item.color);
               const faction = dna.GetFactionPlaneSetData(item.groupIndex);
               if (faction) color = arrayValue(faction.color, [0, 0, 0, 0]);
             }
@@ -4051,16 +4051,16 @@ export class EveSOF extends IRoot
               item.blinkMode
             ];
             planes.push(document.AddNode("EvePlaneSetItem", {
-              boneIndex: Number(item.boneIndex ?? -1),
+              boneIndex: item.boneIndex,
               color,
-              layer1Scroll: arrayValue(item.layer1Scroll, [0, 0, 0, 0]),
-              layer1Transform: arrayValue(item.layer1Transform, [0, 0, 0, 0]),
-              layer2Scroll: arrayValue(item.layer2Scroll, [0, 0, 0, 0]),
-              layer2Transform: arrayValue(item.layer2Transform, [0, 0, 0, 0]),
+              layer1Scroll: vec4Values(item.layer1Scroll),
+              layer1Transform: vec4Values(item.layer1Transform),
+              layer2Scroll: vec4Values(item.layer2Scroll),
+              layer2Transform: vec4Values(item.layer2Transform),
               maskAtlasID: Number(item.maskMapAtlasIndex ?? 0) >>> 0,
-              position: Array.from(position),
-              rotation: Array.from(rotation),
-              scaling: arrayValue(item.scaling, [1, 1, 1]),
+              position: vec3Values(position),
+              rotation: vec4Values(rotation),
+              scaling: vec3Values(item.scaling),
               blinkData
             }));
 
@@ -5225,6 +5225,18 @@ function findTurretAreaParameter(dataMgr, colors, areaMaterials, areaType, info)
     if (colorType !== undefined) return colors[colorType] ?? null;
   }
   return null;
+}
+
+// A three- or four-component vector, a record's or a gl-matrix result, as the plain array the values document takes,
+// read by index: Array.from over a typed array is slow.
+function vec3Values(vector)
+{
+  return [vector[0], vector[1], vector[2]];
+}
+
+function vec4Values(vector)
+{
+  return [vector[0], vector[1], vector[2], vector[3]];
 }
 
 // A copy as a plain array. Record vectors are typed arrays, which Array.from copies through their iterator; an indexed
