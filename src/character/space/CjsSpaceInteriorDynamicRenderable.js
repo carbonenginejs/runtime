@@ -90,6 +90,9 @@ export class CjsSpaceInteriorDynamicRenderable extends ITr2Renderable
   /** Whether this frame's world transform is mirrored, so its batches reverse their winding, as `EveChildMesh::m_reverseWinding`. */
   _reverseWinding = false;
 
+  /** Each drawn area's data, by area, kept from frame to frame (`_CommitAreas`). */
+  _areaData = new WeakMap();
+
   /**
    * Binds its holder and the dynamic it draws; nulls unbind them. Its next update starts both frames of the pose
    * afresh. Modelled on: EveSwarmRenderable::InitializeRenderable (EveSwarm.cpp:109-113).
@@ -177,7 +180,10 @@ export class CjsSpaceInteriorDynamicRenderable extends ITr2Renderable
    * @adapted the area data is the space pair, which also copies last frame's joints; the transparent depth is taken
    *   at the composed world transform, the shared lazy geometry allocator stands for native arenas, and each area
    *   copies the object's user data for objectId picking, as Tr2IntSkinnedObject.GetBatches does. The winding is
-   *   reversed under a mirrored world transform, as EveChildMesh's batches are (EveChildMesh.cpp:990).
+   *   reversed under a mirrored world transform, as EveChildMesh's batches are (EveChildMesh.cpp:990). Each area keeps
+   *   one data object, filled again at every commit, where Carbon allocates one from the batch accumulator per commit
+   *   (Tr2IntSkinnedObject.cpp:266): every pass of a frame fills an area's with the same joints and object data, and
+   *   a frame's batches are drawn before the next frame commits.
    * @param {TriRenderBatchAccumulator} batches The accumulator.
    * @param {string} batchType A TriBatchType.
    * @param {CjsSpaceInteriorPerObjectData} perObjectData This renderable's per-object data.
@@ -211,7 +217,8 @@ export class CjsSpaceInteriorDynamicRenderable extends ITr2Renderable
         const count = area.GetJointCount();
         if (count > TR2_MAX_BONES_PER_MESHAREA) continue;
 
-        const data = new CjsSpaceInteriorPerAreaData();
+        let data = this._areaData.get(area);
+        if (data === undefined) this._areaData.set(area, data = new CjsSpaceInteriorPerAreaData());
         data.SetPickingPointer(perObjectData.GetPickingPointer());
         data.SetUserData(perObjectData.GetUserData());
         const mapping = area.GetJointMappingAnimRig();
