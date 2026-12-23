@@ -192,10 +192,13 @@ test("shader TriFloatArrayParameter copies vector4 rows as graph data", () =>
   parameter.CopyValueToEffect(null, shortCopy, 20);
   assertAlmostEquals(shortCopy[0], 1);
   assertAlmostEquals(shortCopy[4], 5);
-  // Each row is copied whole before the size is tested, so a 20-byte size takes both rows (cpp:66-75; CE-441).
+  // Carbon copies each row whole before it tests the size, so a 20-byte size would take both rows (cpp:66-75); the
+  // port fixes Carbon known defect CE-441 and copies five floats, the last row partial.
   const overrun = new Float32Array(8);
   parameter.CopyValueToEffect(null, overrun, 20);
-  assertAlmostEquals(overrun[7], 8);
+  assertAlmostEquals(overrun[4], 5);
+  assertEquals(overrun[5], 0);
+  assertEquals(overrun[7], 0);
   parameter.RebuildEffectHandles(shaderReflection({
     constants: [{ name: "LightProbe" }]
   }));
@@ -666,7 +669,7 @@ test("Tr2FloatParameter reroutes values and rebuilds effect usage", () =>
   parameter.SetValue(4);
   assertAlmostEquals(destination[0], 4);
   const copy = new Float32Array(1);
-  parameter.CopyValueToEffect(null, copy);
+  parameter.CopyValueToEffect(null, copy, 4, null);
   assertAlmostEquals(copy[0], 4);
   parameter.RebuildEffectHandles(shaderReflection({
     constants: [{ name: "Glow" }]
@@ -925,7 +928,7 @@ test("a vector parameter still refreshes from its reroute destination on read", 
 
   // SetDestination seeds the destination FROM the parameter; afterwards the
   // destination is the live value and reads pull it back.
-  parameter.SetDestination(destination);
+  parameter.SetDestination(destination, 16);
   destination[1] = 42;
 
   assertEquals(parameter.GetValue(new Float32Array(4))[1], 42, "GetValue refreshes from the reroute");

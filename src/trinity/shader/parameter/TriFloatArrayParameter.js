@@ -132,13 +132,14 @@ export class TriFloatArrayParameter extends ITriEffectParameter
 
   /**
    * Carbon TriFloatArrayParameter::CopyValueToEffect (TriFloatArrayParameter.cpp:59-76): packs the rows contiguously
-   * into the destination, a whole row at a time, until the bytes copied reach the size.
+   * into the destination until the size is reached.
    *
-   * Bug (TriFloatArrayParameter.cpp:66-75; Carbon known defect CE-441): each row is copied whole before the size is
-   * tested, so a size that is not a multiple of 16 bytes, or 0, writes past it. Here a row past the size lands in
-   * `out`; past `out`'s end the typed array drops the write, where Carbon writes past the destination.
+   * Fix (TriFloatArrayParameter.cpp:66-75; Carbon known defect CE-441): Carbon copies each row whole before it tests
+   * the bytes copied against the size, so a size that is not a multiple of 16 bytes, or 0, writes past it; the port
+   * copies no more than the size, nor past the view's end, so a last row may be partial.
    *
-   * @adapted a Float32Array view replaces the byte pointer, and a write past its end is dropped
+   * @adapted a Float32Array view replaces the byte pointer, and a missing size means the whole view; fixes Carbon
+   *   known defect CE-441: no more than the size, nor past the view, is written, so a last row may be partial
    * @param {number} _inputType The shader stage; unused.
    * @param {Float32Array} out The destination the rows are packed into.
    * @param {number} [size] byte budget in the destination, four bytes per float
@@ -147,17 +148,17 @@ export class TriFloatArrayParameter extends ITriEffectParameter
    */
   CopyValueToEffect(_inputType, out, size = Number.POSITIVE_INFINITY)
   {
+    const floatLimit = Math.min(out.length, Math.floor(size / 4));
     let offset = 0;
-    let bytesCopied = 0;
     for (const entry of this.value)
     {
-      TriFloatArrayParameter.copyVector4ToDestination(out, entry.data, offset, 4);
-      offset += 4;
-      bytesCopied += 16;
-      if (bytesCopied >= size)
+      if (offset >= floatLimit)
       {
         break;
       }
+      const count = Math.min(4, floatLimit - offset);
+      TriFloatArrayParameter.copyVector4ToDestination(out, entry.data, offset, count);
+      offset += count;
     }
   }
 
