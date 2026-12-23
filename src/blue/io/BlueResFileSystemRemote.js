@@ -168,7 +168,7 @@ export class BlueResFileSystemRemote extends IBlueResFileSystem
 
     try
     {
-      const data = await this._remoteFileCache.GetStreamFromPath(substituteBlackForRedInFilename(resPath));
+      const data = await this._remoteFileCache.GetStreamFromPathW(substituteBlackForRedInFilename(resPath));
       return { form: BlueResFileSystemForm.BYTES, data };
     }
     catch

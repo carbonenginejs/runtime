@@ -107,19 +107,19 @@ test("a listed file downloads, verifies and is cached; the next read comes from 
   const { fetch, asked } = serve(new Map([ [ `http://primary/res/ab/ab01_${md5(HULL)}`, HULL ] ]));
   const { cache, store } = createCache({ fetch });
 
-  const first = await cache.GetStreamFromPath("res:/model/ship/hull.gr2");
+  const first = await cache.GetStreamFromPathW("res:/model/ship/hull.gr2");
   assert.deepEqual(first, HULL);
   assert.equal(cache.filesDownloaded, 1);
   assert.equal(cache.filesCached, 1);
   assert.equal(cache.IsCachedLocally("res:/model/ship/hull.gr2"), true);
 
-  const second = await cache.GetStreamFromPath("res:/model/ship/hull.gr2");
+  const second = await cache.GetStreamFromPathW("res:/model/ship/hull.gr2");
   assert.deepEqual(second, HULL);
   assert.equal(asked.length, 1, "the cached copy was downloaded again");
   assert.equal(cache.filesUsedFromCache, 1);
   assert.equal(store.files.size, 1);
 
-  await assert.rejects(cache.GetStreamFromPath("res:/unlisted.gr2"), /^Error: File does not exist on remote server$/u);
+  await assert.rejects(cache.GetStreamFromPathW("res:/unlisted.gr2"), /^Error: File does not exist on remote server$/u);
 });
 
 test("a download that does not match the index is refused and not cached", async () =>
@@ -129,13 +129,13 @@ test("a download that does not match the index is refused and not cached", async
   // original's content address.
   const wrongSize = serve(new Map([ [ `http://primary/res/ab/ab01_${md5(HULL)}`, bytesOf("converted") ] ]));
   const sized = createCache({ fetch: wrongSize.fetch });
-  await assert.rejects(sized.cache.GetStreamFromPath("res:/model/ship/hull.gr2"), /^Error: Size does not match expected value$/u);
+  await assert.rejects(sized.cache.GetStreamFromPathW("res:/model/ship/hull.gr2"), /^Error: Size does not match expected value$/u);
   assert.equal(sized.store.files.size, 0);
 
   const sameSize = bytesOf("hull BYTES");
   const wrongSum = serve(new Map([ [ `http://primary/res/ab/ab01_${md5(HULL)}`, sameSize ] ]));
   const summed = createCache({ fetch: wrongSum.fetch });
-  await assert.rejects(summed.cache.GetStreamFromPath("res:/model/ship/hull.gr2"), /^Error: Checksum does not match expected value$/u);
+  await assert.rejects(summed.cache.GetStreamFromPathW("res:/model/ship/hull.gr2"), /^Error: Checksum does not match expected value$/u);
   assert.equal(summed.store.files.size, 0);
 });
 
@@ -146,7 +146,7 @@ test("a corrupt cached copy is removed and downloaded again", async () =>
   const { fetch, asked } = serve(new Map([ [ `http://primary/res/ab/ab01_${md5(HULL)}`, HULL ] ]));
   const { cache } = createCache({ fetch, store });
 
-  assert.deepEqual(await cache.GetStreamFromPath("res:/model/ship/hull.gr2"), HULL);
+  assert.deepEqual(await cache.GetStreamFromPathW("res:/model/ship/hull.gr2"), HULL);
   assert.equal(asked.length, 1);
   assert.deepEqual(store.files.get(cachedName), HULL);
 });
@@ -160,7 +160,7 @@ test("a failed primary download falls back to the backup server and reports both
   const reports = [];
   cache.RegisterOnServerFailedCallback((which, resPath, server) => reports.push([ which, resPath, server ]));
 
-  assert.deepEqual(await cache.GetStreamFromPath("res:/model/ship/hull.gr2"), HULL);
+  assert.deepEqual(await cache.GetStreamFromPathW("res:/model/ship/hull.gr2"), HULL);
   assert.deepEqual(asked, [ `http://primary/res/ab/ab01_${md5(HULL)}`, `http://backup/res/ab/ab01_${md5(HULL)}` ]);
   // Past the threshold the backup replaces the primary before the report is
   // made, so the report names the backup (cpp:163-178).
@@ -216,7 +216,8 @@ test("GetStreamFromPathW is Carbon's method, exposed as GetStreamFromPath (Remot
   const { fetch } = serve(new Map([ [ `http://primary/res/ab/ab01_${md5(HULL)}`, HULL ] ]));
   const { cache } = createCache({ fetch });
 
-  assert.deepEqual(await cache.GetStreamFromPathW("res:/model/ship/hull.gr2"), HULL, "W returns the non-W call");
+  assert.deepEqual(await cache.GetStreamFromPathW("res:/model/ship/hull.gr2"), HULL);
+  assert.equal(Object.hasOwn(RemoteFileCache.prototype, "GetStreamFromPath"), false, "one method for the exposed member");
   await assert.rejects(cache.GetStreamFromPathW("res:/unlisted.gr2"), /^Error: File does not exist on remote server$/u);
 
   const row = methodRow(RemoteFileCache, "GetStreamFromPathW");
@@ -320,7 +321,7 @@ test("indexed browser misses do not use native cache and only absent transport r
   let status = 404;
   let calls = 0;
   const {cache, fileSystem} = indexedSource("res", async () => { calls++; return new Response(null, {status}); });
-  t.mock.method(cache, "GetStreamFromPath", () => assert.fail("browser delivery must not enter the native host cache"));
+  t.mock.method(cache, "GetStreamFromPathW", () => assert.fail("browser delivery must not enter the native host cache"));
   cache.AddFileIndex("res:/a.bin,stored.bin,hash,1\n");
   assert.equal(await fileSystem.GetStreamFromPath("res:/not-indexed.bin", {form:"bytes"}), null);
   assert.equal(calls, 0);
@@ -333,7 +334,7 @@ test("indexed browser misses do not use native cache and only absent transport r
 test("indexed browser cancellation preserves the caller reason without cache fallback", async t =>
 {
   const {cache, fileSystem} = indexedSource("res", async () => assert.fail("already aborted request cannot fetch"));
-  t.mock.method(cache, "GetStreamFromPath", () => assert.fail("cancellation cannot fall back to the native cache"));
+  t.mock.method(cache, "GetStreamFromPathW", () => assert.fail("cancellation cannot fall back to the native cache"));
   cache.AddFileIndex("res:/a.bin,stored.bin,hash,1\n");
   const controller = new AbortController();
   const reason = new Error("synthetic source cancellation");

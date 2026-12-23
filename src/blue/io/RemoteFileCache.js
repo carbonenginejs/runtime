@@ -10,7 +10,7 @@
 // - `IsCachedLocally`: its bytes are already in the cache folder
 //   (`cache:/ResFiles/<cachedName>`), so it can be had without downloading.
 //
-// `GetStreamFromPath` answers from the cache folder when it can, and otherwise
+// `GetStreamFromPathW` answers from the cache folder when it can, and otherwise
 // downloads from the server - falling back to a backup server - verifies,
 // stores and returns the bytes.
 //
@@ -268,27 +268,6 @@ export class RemoteFileCache extends IRoot
    * blue/src/RemoteFileCache.h:27). Exposed as "GetStreamFromPath"
    * (blue/src/RemoteFileCache_Blue.cpp:167-174, MAP_METHOD_AND_WRAP).
    *
-   * Carbon's `const wchar_t*` and a JS string are the same here, so the body
-   * lives in `GetStreamFromPath` (the exposed name, which callers use) and
-   * this returns that call.
-   *
-   * @adapted asynchronous, returning the bytes and rejecting with Carbon's failure message where Carbon returns a `Be::Result` beside an out-stream (the out-stream is the return value)
-   * @param {string} resPath Res path.
-   * @returns {Promise<Uint8Array>} The file's bytes.
-   * @throws {Error} See `GetStreamFromPath`.
-   */
-  GetStreamFromPathW(resPath)
-  {
-    return this.GetStreamFromPath(resPath);
-  }
-
-  /**
-   * `GetStreamFromPath` - the body of `GetStreamFromPathW`, under the name
-   * Carbon exposes it by. Ours, not a Carbon method: callers (the remote file
-   * system) use this name.
-   *
-   * Carbon: RemoteFileCache::GetStreamFromPathW (blue/src/RemoteFileCache.cpp:108-227).
-   *
    * Quirk, reproduced (cpp:158-196): the count of sequential primary-server
    * failures resets only when a download fails with no backup server set -
    * never on a success - so with a backup server it counts every failure
@@ -303,7 +282,7 @@ export class RemoteFileCache extends IRoot
    *   expected value", "Checksum does not match expected value" or
    *   "Couldn't download file".
    */
-  async GetStreamFromPath(resPath)
+  async GetStreamFromPathW(resPath)
   {
     const stopwatchStart = CcpStatisticsStopwatch.begin();
     try

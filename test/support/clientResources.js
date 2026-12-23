@@ -156,7 +156,7 @@ async function compose(pinned)
         if (effectIndexError && /\/effect\.[^/]+\//i.test(resPath)) throw new Error(`${resPath}: ${effectIndexError}`);
         throw new Error(`${resPath} is not in ${TARGET} build ${build}`);
       }
-      const bytes = await cache.GetStreamFromPath(resPath);
+      const bytes = await cache.GetStreamFromPathW(resPath);
       if (!bytes) throw new Error(`${resPath} could not be downloaded from ${SERVER}`);
       return Buffer.from(bytes);
     }
