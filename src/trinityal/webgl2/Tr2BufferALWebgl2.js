@@ -28,12 +28,12 @@
 // - NO UNORDERED ACCESS. WebGL2 has no storage buffers, so a buffer asking for
 //   `UNORDERED_ACCESS` is refused at `Create`. The features that need one get
 //   their own WebGL2 replacement above this layer.
-// - NO INDIRECT DRAWS. A `DRAW_INDIRECT_ARGS` buffer keeps its bytes on the CPU
-//   so the render context can read the arguments and issue a direct draw.
+// - NO INDIRECT DRAWS. The render context refuses both indirect draws, so a
+//   `DRAW_INDIRECT_ARGS` buffer is an ordinary buffer here.
 //
 // So every buffer keeps a CPU copy of its bytes, `_writeLockMemory`. dx11
 // keeps one too, but only for `WRITE` buffers between map and unmap; here it is
-// the source the data texture and the indirect arguments are rebuilt from.
+// the source the data texture is rebuilt from and what CopySubBuffer copies.
 //
 // WebGL restricts an index buffer to the `ELEMENT_ARRAY_BUFFER` and copy
 // targets, and binding `ELEMENT_ARRAY_BUFFER` writes into the bound vertex
@@ -902,8 +902,8 @@ export class Tr2BufferALWebgl2 extends Tr2DeviceResourceAL
   }
 
   /**
-   * The buffer's bytes on the CPU, which the render context reads indirect
-   * draw arguments from. See the head comment.
+   * The buffer's bytes on the CPU, which the render context's CopySubBuffer
+   * copies between buffers. See the head comment.
    *
    * @returns {Uint8Array} The bytes.
    */

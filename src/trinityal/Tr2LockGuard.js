@@ -15,8 +15,8 @@
 // guard pages so an overrun faults at once. JavaScript has no raw memory and
 // bounds-checks every typed-array access, so the scratch is a plain Uint8Array
 // and the overrun it would catch throws a RangeError instead. The
-// `CCP_LOGWARN` diagnostics and the debug-only `CCP_ASSERT`s are not carried:
-// the runtime has no AL log channel here, and the control flow they sit in is
+// `CCP_LOGWARN` diagnostics and the debug-only `CCP_ASSERT`s are not carried,
+// though the AL can log on the trinity channel; the control flow they sit in is
 // reproduced exactly, including the paths that go on after warning.
 //
 // The file declares its methods by call rather than decorator because the
