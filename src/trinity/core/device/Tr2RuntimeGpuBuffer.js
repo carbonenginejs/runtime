@@ -43,7 +43,9 @@ export class Tr2RuntimeGpuBuffer extends ITr2GpuBuffer
   /**
    * Copies the held value (cpp:11-14); explicit reset replaces its C++ destructor.
    *
-   * @adapted JavaScript has no destructors: the copy held before is destroyed explicitly
+   * @adapted JavaScript has no destructors or value members: the copy held before is destroyed explicitly, and the
+   *   member is a reference that is null where Carbon holds a default-constructed Tr2BufferAL. A null argument clears
+   *   the member; Carbon's reference parameter cannot be null
    * @param {object|null} buffer The AL buffer.
    * @returns {void}
    * @carbon
