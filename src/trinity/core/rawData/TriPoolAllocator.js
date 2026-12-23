@@ -176,6 +176,15 @@ export class TriPoolAllocator
   _totalFloatsAllocated = 0;
 
   /**
+   * The records Allocate leased since the pool was last freed, in lease order. A lease at the same place in the same
+   * pool, for the same struct, takes its record back rather than a new record and two new views.
+   */
+  _records = [];
+
+  /** How many records Allocate has leased since the last Clear. */
+  _leases = 0;
+
+  /**
    * @param {object} [options]
    * @param {number} [options.chunkFloats] - initial arena chunk size in floats.
    */
@@ -208,6 +217,7 @@ export class TriPoolAllocator
   {
     this._previousPools.length = 0;
     this._pool = this._poolUints = null;
+    this._records.length = 0;
     this._cursor = 0;
   }
 
@@ -354,7 +364,7 @@ export class TriPoolAllocator
    * @param {string} name The registered struct name.
    * @returns {RawData} The leased record.
    * @throws {Error} When the struct is not registered.
-   * @adapted
+   * @adapted Carbon hands out raw memory; ours hands out a RawData view of it, the same record each frame for the same slot.
    */
   Allocate(name)
   {
@@ -378,9 +388,19 @@ export class TriPoolAllocator
     this._cursor += stride;
     this._totalFloatsAllocated += stride;
 
-    const floats = this._pool.subarray(start, start + layout.stride);
-    const uints = this._poolUints.subarray(start, start + layout.stride);
+    let record = this._records[this._leases];
+    if (record === undefined || record.GetLayout() !== layout || record.GetData().buffer !== this._pool.buffer || record.GetData().byteOffset !== start * 4)
+    {
+      record = new RawData(layout, this._pool.subarray(start, start + layout.stride), this._poolUints.subarray(start, start + layout.stride), name);
+      this._records[this._leases] = record;
+    }
+    else
+    {
+      record.Invalidate();
+    }
+    this._leases++;
 
+    const floats = record.GetData();
     for (const preset of layout.defaults)
     {
       const values = preset.values;
@@ -391,7 +411,7 @@ export class TriPoolAllocator
       }
     }
 
-    return new RawData(layout, floats, uints, name);
+    return record;
   }
 
   /**
@@ -420,12 +440,14 @@ export class TriPoolAllocator
     {
       // Pool is too large - free it and shrink the chunk size (cpp:63-73).
       this._pool = this._poolUints = null;
+      this._records.length = 0;
       this._chunkFloats = TriPoolAllocator._RoundChunkFloats(currentChunkFloats / 2);
     }
     else if (this._totalFloatsAllocated > this._chunkFloats)
     {
       // Pool is too small - free it and grow the chunk size (cpp:74-84).
       this._pool = this._poolUints = null;
+      this._records.length = 0;
       this._chunkFloats = TriPoolAllocator._RoundChunkFloats(this._totalFloatsAllocated);
     }
     else
@@ -435,6 +457,7 @@ export class TriPoolAllocator
     }
 
     this._totalFloatsAllocated = 0;
+    this._leases = 0;
   }
 
   /**

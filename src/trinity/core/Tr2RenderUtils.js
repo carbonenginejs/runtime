@@ -37,6 +37,12 @@ export const SCREEN_QUAD_FLOATS = SCREEN_VERTEX_FLOATS * 4;
 export class Tr2RenderUtils
 {
   /**
+   * The byte view of each typed array `fillAndSetConstants` has uploaded. A typed array's buffer, offset and length
+   * never change, so neither does its view, and it is made once rather than per upload.
+   */
+  static _byteViews = new WeakMap();
+
+  /**
    * Binds one constant buffer to every shader stage a mask names.
    *
    * Carbon `SetConstants` (`Tr2RenderUtils.cpp:126-137`). The loop clears each
@@ -82,6 +88,8 @@ export class Tr2RenderUtils
    * `min( dataSize, buffer.GetSize() )`, so a payload larger than the buffer
    * fills it and the tail is dropped rather than overrunning.
    *
+   * @adapted a typed array copies element by element, not byte by byte, so a typed array other than bytes goes
+   *   through its byte view, kept per array.
    * @param {object} buffer A `Tr2ConstantBufferAL`, created here if it has to be.
    * @param {ArrayBufferView} data The bytes to upload.
    * @param {number} dataSize How many bytes of `data` to upload.
@@ -103,11 +111,19 @@ export class Tr2RenderUtils
 
     if (Failed(result) || !mapped) return false;
 
-    const bytes = data instanceof Uint8Array
-      ? data
-      : new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+    let bytes = data;
+    if (!(data instanceof Uint8Array))
+    {
+      bytes = Tr2RenderUtils._byteViews.get(data);
+      if (bytes === undefined)
+      {
+        bytes = new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+        Tr2RenderUtils._byteViews.set(data, bytes);
+      }
+    }
 
-    mapped.set(bytes.subarray(0, Math.min(dataSize, buffer.GetSize())));
+    const count = Math.min(dataSize, buffer.GetSize());
+    mapped.set(count === bytes.byteLength ? bytes : bytes.subarray(0, count));
 
     buffer.Unlock(renderContext);
 
