@@ -240,10 +240,12 @@ export class Tr2MemoryCounterAL
    *
    * Carbon: Tr2MemoryCounterAL::Shrink (trinity/trinityal/Tr2MemoryCounterAL.cpp:63-69)
    *
-   * Quirk (Tr2MemoryCounterAL.cpp:65): `CCP_ASSERT( size <= m_size )` is the only
-   * guard and is compiled out of a shipping build, after which the unsigned
-   * subtraction wraps. JavaScript has no unsigned wrap here, so the size goes
-   * negative instead; nothing is clamped.
+   * Quirk (Tr2MemoryCounterAL.cpp:63-69; Carbon known defect CE-406):
+   * `CCP_ASSERT( size <= m_size )` is the only guard and is compiled out of a
+   * shipping build, after which the unsigned subtraction wraps. The totals
+   * still lose the whole size, and the later Reset's int32_t cast adds the
+   * overshoot back. JavaScript has no unsigned wrap here, so the size goes
+   * negative instead and the totals move the same way; nothing is clamped.
    *
    * @adapted JavaScript numbers do not wrap, so an over-large shrink goes negative where Carbon's size_t wraps
    * @param {number} size Bytes to remove.
@@ -273,6 +275,11 @@ export class Tr2MemoryCounterAL
    * Applies a signed change to the totals for this counter's memory type.
    *
    * Carbon: Tr2MemoryCounterAL::UpdateCounters (trinity/trinityal/Tr2MemoryCounterAL.cpp:95-114)
+   *
+   * Quirk (Tr2MemoryCounterAL.h:35, Tr2MemoryCounterAL.cpp:54-91; Carbon known
+   * defect CE-406): the change is an int32_t and every caller casts its size_t
+   * to it, so one resource of 2 GiB or more is miscounted. The callers' `| 0`
+   * is that cast.
    *
    * @implemented
    * @param {number} inc The signed change in bytes.
