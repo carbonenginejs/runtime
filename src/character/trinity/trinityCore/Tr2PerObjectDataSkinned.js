@@ -102,8 +102,32 @@ export class Tr2PerObjectDataSkinned extends Tr2PerObjectDataPSBuffer
    */
   GetSkinningMatrix(ix)
   {
-    if (ix === 0xffffffff) return Tr2PerObjectDataSkinned.unboundJoint;
-    return this._data.subarray(ix * 12, (ix + 1) * 12);
+    const offset = Tr2PerObjectDataSkinned.skinningMatrixOffset(ix);
+    return Tr2PerObjectDataSkinned.skinningMatrixSource(this._data, ix).subarray(offset, offset + 12);
+  }
+
+  /**
+   * The array a joint's packed 3x4 matrix is read from: the palette, or the shared identity for an unbound joint, as
+   * GetSkinningMatrix answers. With `skinningMatrixOffset`, a caller copies the joint without a view.
+   *
+   * @param {Float32Array} palette The palette (`GetSkinningMatrices`).
+   * @param {number} ix The joint's index in the palette, or 0xffffffff for an unbound joint.
+   * @returns {Float32Array} The palette, or `unboundJoint`.
+   */
+  static skinningMatrixSource(palette, ix)
+  {
+    return ix === 0xffffffff ? Tr2PerObjectDataSkinned.unboundJoint : palette;
+  }
+
+  /**
+   * Where a joint's packed 3x4 matrix starts in `skinningMatrixSource`'s array: 0 for an unbound joint.
+   *
+   * @param {number} ix The joint's index in the palette, or 0xffffffff for an unbound joint.
+   * @returns {number} The offset in floats.
+   */
+  static skinningMatrixOffset(ix)
+  {
+    return ix === 0xffffffff ? 0 : ix * 12;
   }
 
   /** The packed 3x4 identity an unbound joint answers (see GetSkinningMatrix); never written. */

@@ -231,14 +231,14 @@ export class CjsSpaceInteriorDynamicRenderable extends ITr2Renderable
         const unbound = Tr2PerObjectDataSkinned.unboundJoint;
         if (skinned && mapping !== null)
         {
-          // Each joint from both frames' palettes; an unbound joint (0xffffffff) is the identity.
+          // Each joint from both frames' palettes, copied by offset from where Tr2PerObjectDataSkinned reads it.
+          // Ours: an unbound joint takes the identity, where Carbon reads outside the palette (Tr2PerObjectData.cpp:141-144).
           const current = perObjectData.jointTransforms, last = perObjectData.jointTransformsLast;
           data.SetJointCount(count);
           for (let joint = 0; joint < count; joint++)
           {
             const rig = mapping[joint];
-            if (rig === 0xffffffff) data.SetJointTransform(joint, unbound, unbound, 0);
-            else data.SetJointTransform(joint, current, last, rig * 12);
+            data.SetJointTransform(joint, Tr2PerObjectDataSkinned.skinningMatrixSource(current, rig), Tr2PerObjectDataSkinned.skinningMatrixSource(last, rig), Tr2PerObjectDataSkinned.skinningMatrixOffset(rig));
           }
         }
         else

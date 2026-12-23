@@ -343,25 +343,23 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
         data.SetPickingPointer(perObjectData.GetPickingPointer());
         data.SetUserData(perObjectData.GetUserData());
         const mapping = area.GetJointMappingAnimRig();
-        const unbound = Tr2PerObjectDataSkinned.unboundJoint;
         if (this.visualModel.GetSkeleton() !== null && mapping !== null)
         {
-          // Each joint's GetSkinningMatrix (cpp:288-292; Tr2PerObjectData.cpp:141-144) as the palette and its offset;
-          // an unbound joint is the identity, as GetSkinningMatrix answers for it.
+          // Each joint's GetSkinningMatrix (cpp:288-292), copied by offset from where Tr2PerObjectDataSkinned reads it.
+          // Ours: an unbound joint takes the identity, where Carbon reads outside the palette (Tr2PerObjectData.cpp:141-144).
           const palette = perObjectData.GetSkinningMatrices();
           data.SetJointCount(count);
           for (let joint = 0; joint < count; joint++)
           {
             const rig = mapping[joint];
-            if (rig === 0xffffffff) data.SetJointTransform(joint, unbound, 0);
-            else data.SetJointTransform(joint, palette, rig * 12);
+            data.SetJointTransform(joint, Tr2PerObjectDataSkinned.skinningMatrixSource(palette, rig), Tr2PerObjectDataSkinned.skinningMatrixOffset(rig));
           }
         }
         else
         {
           // The packed identity Carbon builds as idMatrix (cpp:297-304).
           data.SetJointCount(TR2_MAX_BONES_PER_MESHAREA);
-          for (let joint = 0; joint < TR2_MAX_BONES_PER_MESHAREA; joint++) data.SetJointTransform(joint, unbound, 0);
+          for (let joint = 0; joint < TR2_MAX_BONES_PER_MESHAREA; joint++) data.SetJointTransform(joint, Tr2PerObjectDataSkinned.unboundJoint, 0);
         }
         data.SetPerObjectData(perObjectData);
         const batch = mesh.CreateGeometryBatch(geometry, area, data, false, lod);
