@@ -1198,7 +1198,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
    * and `queue.submit()` are synchronous calls. A caller that awaits this
    * still may; awaiting a non-promise costs nothing.
    *
-   * @adapted
+   * @adapted WebGPU finishes and submits the frame's command buffer here, then releases the storage the frame retired.
    * @returns {number} `S_OK`, always.
    */
   EndScene()
@@ -1325,12 +1325,12 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   /**
    * Binds a retained texture value at one color slot.
    *
-   * RESETS THE VIEWPORT TO THE NEW TARGET, which Carbon does here in the
-   * backend (`Tr2RenderContextMetal.mm:762-766`) whenever slot zero changes.
-   * Leaving it alone is the defect where a 2048 shadow pass leaves the viewport
-   * at 2048 for the rest of the frame.
+   * RESETS THE VIEWPORT TO SLOT ZERO'S TARGET, which Carbon's Metal backend does
+   * here after a set on any slot while slot zero holds a valid target
+   * (`Tr2RenderContextMetal.mm:773-779`). Leaving it alone is the defect where a
+   * 2048 shadow pass leaves the viewport at 2048 for the rest of the frame.
    *
-   * @adapted
+   * @adapted the slot keeps a retained copy of the target (_CopyTarget), and a changed attachment dirties the pipeline, as DX12 dirties its PSO.
    * @param {number} slot The slot.
    * @param {object|null} renderTarget A `Tr2TextureAL`, or null to detach.
    * @param {number} [slice] The array slice or cube face.
@@ -1354,7 +1354,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
 
     const primary = this._boundRenderTargets[0];
 
-    if (slot === 0 && primary)
+    if (primary)
     {
       this.SetViewport({ x: 0, y: 0, width: primary.GetWidth(), height: primary.GetHeight() });
     }
