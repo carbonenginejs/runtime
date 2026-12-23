@@ -98,7 +98,12 @@ test('removal pulls an outsider in; stand-alone ejects it with a frame-delayed f
   // OnShutdown -> RemoveFromAtlas frees 64x64 and, with optimizeOnRemoval, PullInOutsiders
   // (:210-213). 12 -> 16 out of 64x64: 64 is not > 136, so no pre-split; two new areas
   // [16,0,64,16] and [0,16,64,64]; the outsider lands at (2,2) inside the atlas (:1016-1017).
+  // Carbon's copy reads tex->GetTexture(), the atlas by then (CE-138); the port maps the outsider's own texture.
+  const mapped = [];
+  const ownMap = outsider._texture.MapForReading.bind(outsider._texture);
+  outsider._texture.MapForReading = (...args) => (mapped.push(outsider._texture), ownMap(...args));
   full.OnShutdown();
+  assert.equal(mapped.length, 1, "the copy maps the outsider's own texture");
   assert.equal(atlas.texturesInAtlasCount, 1);
   assert.equal(atlas.texturesOutsideAtlasCount, 0);
   assert.deepEqual([outsider.x, outsider.y, outsider.atlasWidth], [2, 2, 64]);

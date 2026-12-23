@@ -1497,11 +1497,8 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
    * Moves outsiders into the atlas as far as free space allows
    * (`Tr2TextureAtlas.cpp:967-1034`), optionally smallest first.
    *
-   * bug, CE-138 (:1005-1011 with `Tr2AtlasTexture.cpp:45-51`): the area is assigned to
-   * the texture BEFORE `CopyTextureIntoAtlas`, so the texture's `GetTexture()`
-   * already answers the atlas texture, and the copy reads from the atlas
-   * itself rather than from the outsider's own texture. Reproduced; the pulled-in
-   * texture loses its pixels.
+   * The area is assigned to the texture before `_CopyTextureIntoAtlas`, as Carbon
+   * orders it (:1005-1011); the copy reads the outsider's own texture (CE-138).
    *
    * Iteration order: Carbon copies a `std::set` ordered by pointer address;
    * JS has no addresses, so registration order is used.
@@ -1566,13 +1563,16 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
 
   /**
    * Copies a texture's pixels into its newly assigned area
-   * (`Tr2TextureAtlas.cpp:1036-1077`). See the bug note (CE-138) on `PullInOutsiders`:
-   * `tex.GetTexture()` is the atlas texture by the time this runs.
+   * (`Tr2TextureAtlas.cpp:1036-1077`).
+   *
+   * Fix (Tr2TextureAtlas.cpp:1005-1011, :1043-1074, Tr2AtlasTexture.cpp:45-51; Carbon known defect CE-138): Carbon
+   * reads `tex->GetTexture()`, which answers the atlas once PullInOutsiders has assigned the area, so the copy reads
+   * the atlas itself and the pulled-in texture loses its pixels; the port reads the outsider's own texture.
    *
    * bug, CE-148 (:1064-1071): the mapped source pitch is ignored; `AddMargin`
    * assumes a tight pitch.
    *
-   * @implemented
+   * @adapted fixes Carbon known defect CE-138: the source is the outsider's own texture
    * @param {Tr2AtlasTexture} tex The texture, already holding its area.
    * @returns {boolean} True when the copy succeeded.
    * @carbon
@@ -1584,7 +1584,8 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
     {
       const renderContext = Tr2RenderContext_GetMainThreadRenderContext();
 
-      if (!this._texture.IsValid() || !tex || !tex.GetTexture())
+      const source = tex._texture;
+      if (!this._texture.IsValid() || !source.IsValid())
       {
         CcpLog.CCP_LOGERR("CopyTextureIntoAtlas failed, target or source textures invalid");
         return false;
@@ -1597,12 +1598,11 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
         const dest = Tr2TextureSubresource.create__FaceMipLevel(0, 0);
         dest.box.left = r.left;
         dest.box.top = r.top;
-        return Succeeded(this._texture.CopySubresourceRegion(dest, tex.GetTexture(), Tr2TextureSubresource.create__FaceMipLevel(0, 0), renderContext));
+        return Succeeded(this._texture.CopySubresourceRegion(dest, source, Tr2TextureSubresource.create__FaceMipLevel(0, 0), renderContext));
       }
 
       if (this._hasMipMaps) this._dirtyMipRegions.push(CopyRect(r));
 
-      const source = tex.GetTexture();
       const mapping = source.MapForReading(Tr2TextureSubresource.create__MipLevel(0), renderContext);
       if (Failed(mapping.result)) return false;
 
