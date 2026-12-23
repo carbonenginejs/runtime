@@ -225,8 +225,8 @@ const BOUNDING_CENTER_SCRATCH = vec3.create();
 })
 export class EveSpaceObject2 extends IInitialize
 {
-  /** Scratch: the batch the transparent and shadow areas are built in before Commit copies each. */
-  static scratch = { batch_0: new Tr2RenderBatch() };
+  /** Scratch: the batch the transparent and shadow areas are built in before Commit copies each; customData copied across. */
+  static scratch = { batch_0: new Tr2RenderBatch(), vec4_0: vec4.create() };
 
   // Inherited from EveEntity (EveEntity.h:58-61)
 
@@ -826,6 +826,13 @@ export class EveSpaceObject2 extends IInitialize
    * @carbon
    */
   _boneOffsets = new Tr2RingBufferOffsets();
+
+  /**
+   * The per-object data GetPerObjectData hands out over the two persistent records, made once and filled per call.
+   *
+   * @type {Tr2PerObjectDataStandard}
+   */
+  _perObjectData = new Tr2PerObjectDataStandard();
 
   // Carbon m_dynamicBoundingSphere: disabled while w is -1; a future animation
   // updater port publishes skinned bounds here.
@@ -3058,12 +3065,9 @@ export class EveSpaceObject2 extends IInitialize
    * Carbon `GetPerObjectData` (cpp:1419-1440). The offsets are ring ELEMENT
    * offsets the upload returns - the skinned vertex shader indexes the ring at
    * blend index + boneOffsets[0] - and before any upload they are
-   * INVALID_OFFSET, Carbon's no-draw state. Adapted: Carbon allocates a pooled
-   * Tr2PerObjectDataWithPersistentBuffers from the accumulator; this port
-   * wraps its two persistent RawData records in native per-object data so each
-   * gathering owns its picking pointer independently of the persistent payloads.
+   * INVALID_OFFSET, Carbon's no-draw state.
    *
-   * @adapted
+   * @adapted one per-object data record per object over the two persistent records, where Carbon allocates one per call from the accumulator.
    * @carbon
    * @param {ITriRenderBatchAccumulator|null} _accumulator Unused.
    * @returns {Tr2PerObjectDataStandard} The per-object data over the two persistent records.
@@ -3074,7 +3078,7 @@ export class EveSpaceObject2 extends IInitialize
     if (animated)
     {
       const boneCount = this.animationUpdater.GetMeshBoneCount();
-      this._vsData.SetIndex("boneOffsets", 2, [ boneCount ]);
+      this._vsData.SetIndex("boneOffsets", 2, boneCount);
       // Carbon Tr2RingBuffer::GetInstance<Float4x3>(); EveSpaceScene registers
       // the same arena as BoneTransforms.
       const ring = Tr2RingBuffer.GetInstance("Float4x3", 48, Tr2RenderContext_GetMainThreadRenderContext());
@@ -3082,13 +3086,16 @@ export class EveSpaceObject2 extends IInitialize
     }
     // A bone block is per object, so both palettes read from its start.
     const blockCapacity = Tr2RenderContext_GetMainThreadRenderContext().GetCaps().BONE_BLOCK_CAPACITY;
-    this._vsData.SetIndex("boneOffsets", 0, [ blockCapacity ? 0 : this._boneOffsets.GetCurrentFrameOffset() ]);
-    this._vsData.SetIndex("boneOffsets", 1, [ blockCapacity ? 0 : this._boneOffsets.GetPreviousFrameOffset() ]);
-    this._vsData.Set("customData", this._psData.Get("customData"));
+    this._vsData.SetIndex("boneOffsets", 0, blockCapacity ? 0 : this._boneOffsets.GetCurrentFrameOffset());
+    this._vsData.SetIndex("boneOffsets", 1, blockCapacity ? 0 : this._boneOffsets.GetPreviousFrameOffset());
+    this._vsData.Set("customData", this._psData.Copy("customData", EveSpaceObject2.scratch.vec4_0));
 
-    const data = new Tr2PerObjectDataStandard();
+    const data = this._perObjectData;
     data.vs = this._vsData;
     data.ps = this._psData;
+    // The record is reused, so a bone block an earlier call set goes unless this call sets it again.
+    data.boneBlock = null;
+    data.boneBlockCount = 0;
     if (blockCapacity && animated)
     {
       data.SetBoneBlock(this.animationUpdater.GetMeshBoneMatrixList(), this.animationUpdater.GetMeshBoneCount(), blockCapacity, "EveSpaceObject2");
