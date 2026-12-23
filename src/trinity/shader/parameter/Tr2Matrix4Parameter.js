@@ -240,25 +240,6 @@ export class Tr2Matrix4Parameter extends ITriEffectParameter
   }
 
   /**
-   * Seeds an existing reroute destination with the current matrix; always
-   * returns true.
-   *
-   * @implemented
-   * @returns {boolean} True.
-   */
-  Initialize()
-  {
-    if (this._reroutedValue)
-    {
-      for (let i = 0; i < 16; i++)
-      {
-        this._reroutedValue[i] = this.value[i];
-      }
-    }
-    return true;
-  }
-
-  /**
    * Writes the 16 components an upload should use into the caller's destination,
    * reading back through the reroute first; the stored element order is copied
    * as-is, with no transpose.

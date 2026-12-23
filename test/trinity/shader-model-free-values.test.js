@@ -43,8 +43,14 @@ test("real Crisis shader records hydrate and retain detached storage without the
     else assert.equal(parameter.resourcePath, values.resourcePath);
   }
   assert.equal(exposedInterfaces(Tr2Vector4Parameter).has(IInitialize), true);
-  assert.equal(exposedInterfaces(Tr2Matrix4Parameter).has(IInitialize), false,
-    "Negative control: a same-named method does not grant a native initialization interface");
+  assert.equal(exposedInterfaces(Tr2Matrix4Parameter).has(IInitialize), false, "Carbon's matrix parameter maps no IInitialize");
+  // It has no Initialize either: SetDestination seeds the reroute with the current matrix (Tr2Matrix4Parameter.cpp:68-74).
+  const matrix = new Tr2Matrix4Parameter();
+  matrix.value.set([ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 ]);
+  const destination = new Float32Array(16);
+  matrix.SetDestination(destination, 64);
+  assert.deepEqual(Array.from(destination), Array.from(matrix.value));
+  assert.equal(typeof Tr2Matrix4Parameter.prototype.Initialize, "undefined");
   assert.equal(exposedInterfaces(TriTextureParameter).has(INotify), true);
   assert.equal(exposedInterfaces(TriTextureParameter).has(ICopierCustomAssignment), true);
 });
