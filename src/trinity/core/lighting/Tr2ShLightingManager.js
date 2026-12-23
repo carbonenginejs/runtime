@@ -337,8 +337,7 @@ export class Tr2ShLightingManager extends IRoot
    *
    * @adapted JavaScript has no templates or SIMD estimate intrinsics: the order is an argument, and the length and
    *   reciprocal are exact. The W lanes Carbon's skip test reads are the named members radius and maxColorComponent.
-   *   Answers out where Carbon returns nothing. A distance that is not finite is skipped, which adds NaN to the
-   *   infinity Carbon's XMVectorIsInfinite tests
+   *   Answers out where Carbon returns nothing.
    * @param {Float32Array} position - receiver position
    * @param {number} intensity - overall scale
    * @param {number} cutoffRadius - sphere cull radius
@@ -373,10 +372,10 @@ export class Tr2ShLightingManager extends IRoot
       // members that FOLLOW position and emissive in the struct: radius and
       // maxColorComponent (cpp:330-338). A source is skipped when its apparent
       // brightness falls below the cutoff ratio, when the receiver sits within
-      // one unit of it, or when the distance is not finite.
+      // one unit of it, or when the distance is infinite (XMVectorIsInfinite; a NaN distance passes, cpp:333-338).
       const apparentBrightness = source.radius * oneOverDistance * source.maxColorComponent;
 
-      if (!Number.isFinite(distance) || apparentBrightness < CUTOFF_RADIUS_RATIO || distance < 1)
+      if (distance === Infinity || apparentBrightness < CUTOFF_RADIUS_RATIO || distance < 1)
       {
         continue;
       }
