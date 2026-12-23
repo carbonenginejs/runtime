@@ -574,6 +574,8 @@ export class Tr2InteriorScene extends IInitialize
     if (results.components & PICK_AREA)
     {
       const areaID = results.area & 0xff;
+      // Quirk (Tr2InteriorScene_Blue.cpp:179-188; Carbon known defect CE-413): the area is rebased from 1 in unsigned
+      // int arithmetic, so area 0, which a miss leaves (:156), answers 0xffffffff.
       out.set(PICK_AREA, [ (results.area - areaID) >>> 8, (areaID - 1) >>> 0 ]);
     }
     if (results.components & PICK_POSITION) out.set(PICK_POSITION, results.position);
@@ -604,6 +606,8 @@ export class Tr2InteriorScene extends IInitialize
 
     const areaID = results.area & 0xff;
     const meshID = (results.area - areaID) >>> 8;
+    // Quirk (Tr2InteriorScene_Blue.cpp:258-263; Carbon known defect CE-413): the area is rebased from 1 in unsigned
+    // int arithmetic, so an object hit with area 0 answers 0xffffffff.
     return [ results.object, [ meshID, (areaID - 1) >>> 0 ] ];
   }
 
