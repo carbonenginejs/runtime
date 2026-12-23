@@ -53,8 +53,9 @@ export class CjsYamlFormat extends CjsFormat
     }
 
     /**
-     * Returns a snapshot of the normalized reader options for the YAML document
-     * reader.
+     * Returns the normalized reader options for the YAML document reader: a
+     * fresh values record whose `tagHandlers` is the configured map itself, not
+     * a copy.
      *
      * @param {object} [options={}] Option overrides; any CjsYamlValues field.
      * @returns {import("./core/helpers.js").CjsYamlValues} The normalized values.
