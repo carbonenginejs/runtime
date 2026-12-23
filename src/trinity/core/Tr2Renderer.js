@@ -14,7 +14,7 @@ import { Failed } from "../../trinityal/ALResult.js";
 import { Tr2SuballocatedBufferAllocation } from "./device/Tr2SuballocatedBuffer/index.js";
 import { SharedGeometryBuffer } from "./mesh/TriGeometryResAllocations.js";
 import { TR2SHADERMODEL, TriStorageFlags } from "#consts/graphics";
-import { ShaderType } from "#consts/render-context";
+import { INVALID_UPSCALING_CONTEXT_ID, ShaderType } from "#consts/render-context";
 import { TriVariableContentType } from "../generated/trinityCore/enums.js";
 import { PROJECTION_TYPE } from "../generated/shader/enums.js";
 import { mat4 } from "#math/mat4";
@@ -711,6 +711,31 @@ export class Tr2Renderer
   static SetShaderModel(shaderModel)
   {
     Tr2Renderer._shaderModel = shaderModel;
+  }
+
+  /**
+   * The upscaling context the current render job's work resolves against (`Tr2Renderer.cpp:603-606`).
+   *
+   * @implemented
+   * @returns {number} The context id, or `INVALID_UPSCALING_CONTEXT_ID`.
+   * @carbon
+   */
+  static GetUpscalingContextID()
+  {
+    return Tr2Renderer._upscalingContextID;
+  }
+
+  /**
+   * Sets the upscaling context the following work resolves against (`Tr2Renderer.cpp:608-611`).
+   *
+   * @implemented
+   * @param {number} upscalingContextID The context id, or `INVALID_UPSCALING_CONTEXT_ID`.
+   * @returns {void}
+   * @carbon
+   */
+  static SetUpscalingContextID(upscalingContextID)
+  {
+    Tr2Renderer._upscalingContextID = upscalingContextID;
   }
 
   /**
@@ -1683,6 +1708,9 @@ export class Tr2Renderer
 
   /** Carbon s_shaderModel (`Tr2Renderer.cpp:34`). */
   static _shaderModel = TR2SHADERMODEL.TR2SM_3_0_HI;
+
+  /** Carbon s_upscalingContextID (`Tr2Renderer.cpp:45`). */
+  static _upscalingContextID = INVALID_UPSCALING_CONTEXT_ID;
 
   /** Carbon s_quadListSize. */
   static _quadListSize = 0;

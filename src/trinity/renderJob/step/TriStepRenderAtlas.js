@@ -5,12 +5,13 @@ import { type } from "#schema";
 import { TriRenderStep } from "./TriRenderStep.js";
 import { vec2 } from "#math/vec2";
 import { vec4 } from "#math/vec4";
+import { Tr2Effect } from "../../shader/Tr2Effect.js";
+import { Tr2Renderer } from "../../core/Tr2Renderer.js";
+import { Tr2VariableStore } from "../../core/variable/Tr2VariableStore.js";
+import { TriVariableContentType } from "../../generated/trinityCore/enums.js";
 
 /**
  * A render step that draws a texture atlas for inspection, focused on one entry.
- *
- * No own teardown hook: Carbon's destructor (RenderJob/TriStepRenderAtlas.cpp:20-23) unregisters
- * "simpleOutColour", whose registration in the constructor (cpp:15) is unported.
  */
 @be.define({
   notOwned: [
@@ -73,6 +74,38 @@ export class TriStepRenderAtlas extends TriRenderStep
   @type.vec2
   tlTexCoord = vec2.create();
 
+  /** m_simpleOutColourHandle: the "simpleOutColour" global the area effect reads its colour from. */
+  _simpleOutColourHandle = null;
+
+  /** m_areaEffect: the effect each area quad is drawn with. */
+  _areaEffect = null;
+
+  /**
+   * Registers the "simpleOutColour" global and creates the area effect on UI/Simple.fx
+   * (RenderJob/TriStepRenderAtlas.cpp:12-18).
+   *
+   * @implemented
+   */
+  constructor()
+  {
+    super();
+    this._simpleOutColourHandle = Tr2VariableStore.globalStore().RegisterVariableInternal("simpleOutColour", TriVariableContentType.TRIVARIABLE_FLOAT4, [ 0, 0, 0, 0 ]);
+    this._areaEffect = new Tr2Effect();
+    this._areaEffect.SetEffectPathName("res:/Graphics/Effect/UI/Simple.fx");
+  }
+
+  /**
+   * Unregisters the "simpleOutColour" global.
+   *
+   * Carbon: ~TriStepRenderAtlas (RenderJob/TriStepRenderAtlas.cpp:20-23)
+   *
+   * @implemented
+   */
+  _Destructor()
+  {
+    Tr2VariableStore.globalStore().UnregisterVariable("simpleOutColour");
+  }
+
   /**
    * Carbon SetAtlas (TriStepRenderAtlas.cpp:104): selects the atlas the step draws.
    *
@@ -98,23 +131,82 @@ export class TriStepRenderAtlas extends TriRenderStep
   }
 
   /**
-   * Draws the bound texture atlas for inspection. Not ported: Carbon draws it
-   * itself from Tr2TextureAtlas's free and used areas, which are unported.
+   * Draws the bound texture atlas for inspection: under showFree each free area as a darkened border quad and an inset
+   * quad, under showUsed each used area as four border quads, the focus texture's pulsed in the focus colour, all as
+   * screen quads with the area effect (RenderJob/TriStepRenderAtlas.cpp:35-102).
    *
-   * @notImplemented not yet ported: with an atlas set, draws its free areas under m_showFree (a darkened border quad
-   *   and an inset quad each) and its used areas under m_showUsed (four border quads each, the focus texture's in the
-   *   focus colour pulsed by the animation time) as screen quads with the area effect, setting the simpleOutColour
-   *   variable before each; the return of RS_OK with no atlas is ported
-   * @param {number} _realTime Real time in Blue ticks; unused.
-   * @param {number} _simTime Simulation time in Blue ticks; unused.
-   * @param {object} _renderContext The render context; unused.
-   * @returns {number} RS_OK when no atlas is set; with one set it throws.
+   * @implemented
+   * @param {number} _realTime Real time in Blue ticks; unused, as in Carbon.
+   * @param {number} _simTime Simulation time in Blue ticks; unused, as in Carbon.
+   * @param {object} renderContext The render context the quads draw through.
+   * @returns {number} RS_OK.
    * @carbon
    */
-  Execute(_realTime, _simTime, _renderContext)
+  Execute(_realTime, _simTime, renderContext)
   {
-    if (this.atlas) throw new Error("TriStepRenderAtlas.Execute is not ported yet; it needs Tr2TextureAtlas GetFreeAreas/GetUsedAreas/GetMargin.");
+    const atlas = this.atlas;
+    if (atlas)
+    {
+      const { vec2_0, vec2_1, vec4_0 } = TriStepRenderAtlas.scratch;
+      const scaleX = this.brTexCoord[0] - this.tlTexCoord[0], scaleY = this.brTexCoord[1] - this.tlTexCoord[1];
+      const offsetX = this.tlTexCoord[0] / scaleX, offsetY = this.tlTexCoord[1] / scaleY;
+      const rw = 1 / (atlas.GetWidth() * scaleX), rh = 1 / (atlas.GetHeight() * scaleY);
+      const margin = Math.max(Math.trunc(atlas.GetMargin()), 1);
+
+      if (this.showFree)
+      {
+        // cpp:51-55: the border is the free colour at 0.6 brightness.
+        vec4.set(vec4_0, this.freeColour[0] * 0.6, this.freeColour[1] * 0.6, this.freeColour[2] * 0.6, this.freeColour[3]);
+        for (const rect of atlas.GetFreeAreas())
+        {
+          this._simpleOutColourHandle.SetValue(vec4_0);
+          vec2.set(vec2_0, rect.left * rw - offsetX, rect.top * rh - offsetY);
+          vec2.set(vec2_1, rect.right * rw - offsetX, rect.bottom * rh - offsetY);
+          Tr2Renderer.drawScreenQuadRect(renderContext, this._areaEffect, vec2_0, vec2_1);
+
+          this._simpleOutColourHandle.SetValue(this.freeColour);
+          vec2.set(vec2_0, (rect.left + margin) * rw - offsetX, (rect.top + margin) * rh - offsetY);
+          vec2.set(vec2_1, (rect.right - margin) * rw - offsetX, (rect.bottom - margin) * rh - offsetY);
+          Tr2Renderer.drawScreenQuadRect(renderContext, this._areaEffect, vec2_0, vec2_1);
+        }
+      }
+
+      if (this.showUsed)
+      {
+        if (!this.focus) this._simpleOutColourHandle.SetValue(this.borderColour);
+        for (const rect of atlas.GetUsedAreas())
+        {
+          if (this.focus)
+          {
+            if (this.focus.GetX() - atlas.GetMargin() === rect.left && this.focus.GetY() - atlas.GetMargin() === rect.top)
+            {
+              vec4.scale(vec4_0, this.focusColour, 0.5 + 0.5 * Math.abs(Math.sin(Tr2Renderer.GetAnimationTime())));
+              this._simpleOutColourHandle.SetValue(vec4_0);
+            }
+            else
+            {
+              this._simpleOutColourHandle.SetValue(this.borderColour);
+            }
+          }
+          vec2.set(vec2_0, rect.left * rw - offsetX, rect.top * rh - offsetY);
+          vec2.set(vec2_1, (rect.left + margin) * rw - offsetX, (rect.bottom - margin) * rh - offsetY);
+          Tr2Renderer.drawScreenQuadRect(renderContext, this._areaEffect, vec2_0, vec2_1);
+          vec2.set(vec2_0, rect.left * rw - offsetX, (rect.bottom - margin) * rh - offsetY);
+          vec2.set(vec2_1, (rect.right - margin) * rw - offsetX, rect.bottom * rh - offsetY);
+          Tr2Renderer.drawScreenQuadRect(renderContext, this._areaEffect, vec2_0, vec2_1);
+          vec2.set(vec2_0, (rect.right - margin) * rw - offsetX, (rect.top + margin) * rh - offsetY);
+          vec2.set(vec2_1, rect.right * rw - offsetX, rect.bottom * rh - offsetY);
+          Tr2Renderer.drawScreenQuadRect(renderContext, this._areaEffect, vec2_0, vec2_1);
+          vec2.set(vec2_0, (rect.left + margin) * rw - offsetX, rect.top * rh - offsetY);
+          vec2.set(vec2_1, rect.right * rw - offsetX, (rect.top + margin) * rh - offsetY);
+          Tr2Renderer.drawScreenQuadRect(renderContext, this._areaEffect, vec2_0, vec2_1);
+        }
+      }
+    }
     return TriRenderStep.Result.RS_OK;
   }
+
+  /** Execute's quad corners and the colour it writes to simpleOutColour. */
+  static scratch = { vec2_0: vec2.create(), vec2_1: vec2.create(), vec4_0: vec4.create() };
 
 }

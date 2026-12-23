@@ -248,7 +248,12 @@ test("portable generated render steps initialize and emit backend-neutral work",
 
   const upscaling = new TriStepSetUpscalingContextID();
   assertEquals(upscaling.upscalingContextID, 0xffffffff);
-  upscaling.Execute(0, 0, context);
+  assertEquals(Tr2Renderer.GetUpscalingContextID(), 0xffffffff);
+  upscaling.upscalingContextID = 7;
+  assertEquals(upscaling.Execute(0, 0, context), TriRenderStep.RS_OK);
+  assertEquals(Tr2Renderer.GetUpscalingContextID(), 7);
+  upscaling._Destructor();
+  assertEquals(Tr2Renderer.GetUpscalingContextID(), 0xffffffff);
 
   // Four RenderBatches submissions from TriStepRenderObject, each walked by
   // Trinity over an accumulator the stand-in renderable left EMPTY - so the
@@ -306,19 +311,36 @@ test("portable generated resource steps initialize and emit render intents", () 
   assertEquals(cleared.length, 1);
   delete context.ClearUav;
 
-  // The atlas and line-graph drawing is NOT PORTED and refuses by name, in the
-  // step that owns it. What each step still does - its bindings, and the line
-  // graph's scale derivation - is asserted directly.
-  const atlas = {};
-  const focus = {};
+  // TriStepRenderAtlas.cpp:35-102: each used area is four border quads in the border colour, each free area a quad
+  // at 0.6 of the free colour and an inset quad in the free colour, in units of the atlas size.
+  const atlas = {
+    GetWidth: () => 64, GetHeight: () => 32, GetMargin: () => 2,
+    GetUsedAreas: () => [ { left: 8, top: 4, right: 24, bottom: 20 } ],
+    GetFreeAreas: () => [ { left: 0, top: 0, right: 8, bottom: 8 } ]
+  };
   const renderAtlas = new TriStepRenderAtlas();
   renderAtlas.SetAtlas(atlas);
-  renderAtlas.SetFocus(focus);
-  let atlasRefusal = null;
-  try { renderAtlas.Execute(0, 0, context); } catch (error) { atlasRefusal = error.message; }
-  assertEquals(/TriStepRenderAtlas.Execute is not ported/u.test(atlasRefusal), true);
+  const quads = [];
+  const drawScreenQuadRect = Tr2Renderer.drawScreenQuadRect;
+  Tr2Renderer.drawScreenQuadRect = (ctx, effect, tl, br) => { quads.push([ ...tl, ...br ]); return true; };
+  try
+  {
+    assertEquals(renderAtlas.Execute(0, 0, context), TriRenderStep.RS_OK);
+    assertEquals(quads.length, 4);
+    assert.deepEqual(quads[0], [ 8 / 64, 4 / 32, 10 / 64, 18 / 32 ]);
+    assert.deepEqual(Array.from(Tr2VariableStore.globalStore().FindVariable("simpleOutColour").GetValue()), [ 1, 1, 0, 1 ]);
+
+    renderAtlas.showFree = true;
+    renderAtlas.showUsed = false;
+    quads.length = 0;
+    renderAtlas.Execute(0, 0, context);
+    assert.deepEqual(quads, [ [ 0, 0, 8 / 64, 8 / 32 ], [ 2 / 64, 2 / 32, 6 / 64, 6 / 32 ] ]);
+  }
+  finally
+  {
+    Tr2Renderer.drawScreenQuadRect = drawScreenQuadRect;
+  }
   assertEquals(renderAtlas.atlas, atlas);
-  assertEquals(renderAtlas.focus, focus);
 
   const graph = new Tr2LineGraph();
   graph.SetSize(2);

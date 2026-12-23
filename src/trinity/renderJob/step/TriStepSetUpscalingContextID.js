@@ -2,11 +2,12 @@
 import { exposure as be } from "#be";
 // Hand-maintained from Carbon source, promoted out of generated intake.
 import { type } from "#schema";
+import { INVALID_UPSCALING_CONTEXT_ID } from "#consts/render-context";
+import { Tr2Renderer } from "../../core/Tr2Renderer.js";
 import { TriRenderStep } from "./TriRenderStep.js";
 
 /**
  * A render step that selects which upscaling context subsequent work resolves against.
- * @adapted No destructor hook: Carbon's RenderJob/TriStepSetUpscalingContextID.cpp:13-16 resets the renderer's global context ID; the JS context setter is a no-op and acquires no state. Upscaling context selection remains unported.
  */
 @be.define({
   name: "TriStepSetUpscalingContextID",
@@ -23,21 +24,33 @@ export class TriStepSetUpscalingContextID extends TriRenderStep
 
   /** m_upscalingContextID (uint32_t) [READ] */
   @type.uint32
-  upscalingContextID = 0xffffffff;
+  upscalingContextID = INVALID_UPSCALING_CONTEXT_ID;
+
+  /**
+   * Carbon ~TriStepSetUpscalingContextID (TriStepSetUpscalingContextID.cpp:13-16): resets the renderer's context id.
+   *
+   * @implemented
+   * @returns {void}
+   * @carbon
+   */
+  _Destructor()
+  {
+    Tr2Renderer.SetUpscalingContextID(INVALID_UPSCALING_CONTEXT_ID);
+  }
 
   /**
    * Selects the upscaling context subsequent steps resolve against.
    *
-   * @adapted not yet ported: Tr2Renderer::SetUpscalingContextID; the render context's setter stores nothing.
+   * @implemented
    * @param {number} _realTime Real time in Blue ticks; unused.
    * @param {number} _simTime Simulation time in Blue ticks; unused.
-   * @param {object} renderContext The render context that takes the upscaling context ID.
+   * @param {object} _renderContext The render context; unused.
    * @returns {number} RS_OK.
    * @carbon
    */
-  Execute(_realTime, _simTime, renderContext)
+  Execute(_realTime, _simTime, _renderContext)
   {
-    renderContext.SetUpscalingContextID(this.upscalingContextID);
+    Tr2Renderer.SetUpscalingContextID(this.upscalingContextID);
     return TriRenderStep.Result.RS_OK;
   }
 
