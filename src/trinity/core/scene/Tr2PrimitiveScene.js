@@ -145,7 +145,9 @@ export class Tr2PrimitiveScene extends ITr2Scene
    * @param {TriView} view The camera view.
    * @param {TriViewport} viewport The viewport the pixel lies in.
    * @returns {Promise<Array|null>} `[object, position]`, or null when nothing was picked.
-   * @adapted a WebGPU readback is asynchronous: returns a Promise of [object, position], or null
+   * @adapted a WebGPU readback is asynchronous: returns a Promise of [object, position], or null. No Python here:
+   *   Carbon's ( object, ( x, y, z ) ) tuple is that array, whose position is the pick results' vector, and None is
+   *   null; the argument parsing and type checks of PyPickPointAndObject are absent.
    */
   async PickPointAndObject(x, y, projection, view, viewport)
   {
@@ -161,7 +163,11 @@ export class Tr2PrimitiveScene extends ITr2Scene
    *
    * @param {object} context The render context to draw through.
    * @throws {Error} When the scene has text labels, which are not ported.
-   * @adapted not yet ported: text label rendering, which throws here, and the Tr2Renderer.RenderDebugInfo call
+   * @adapted not yet ported: text label rendering, which throws here before anything is drawn, and the
+   *   Tr2Renderer.RenderDebugInfo call. The objects come from GetPickingObjectsToRender, which passes the context to
+   *   the manipulator's Update, where Carbon repeats that loop inline; the sort comparator calls GetSortValue per
+   *   comparison where Carbon reads it once per object. Ours: sets the pool allocator on the opaque accumulator on
+   *   every call, where Carbon sets it in the constructor only.
    * @carbon
    */
   Render(context)
@@ -240,7 +246,8 @@ export class Tr2PrimitiveScene extends ITr2Scene
   /**
    * Native constant-buffer release.
    *
-   * @adapted JavaScript has no destructors: the constant buffer is destroyed explicitly where Carbon assigns an empty one
+   * @adapted JavaScript has no destructors: the constant buffer is destroyed explicitly where Carbon assigns an empty
+   *   one. Takes no TriStorage argument, so Carbon's TRISTORAGE_ALL test is absent.
    * @carbon
    */
   ReleaseResources()
@@ -310,7 +317,9 @@ export class Tr2PrimitiveScene extends ITr2Scene
    * Native zero-initialized per-frame struct, with the three transposed matrices.
    *
    * @param {object} context The render context the constants are uploaded and bound on.
-   * @adapted JavaScript has no structs: the per-frame record is a named layout over bytes
+   * @adapted JavaScript has no structs: the per-frame record is a named layout over bytes, kept as a member and zeroed
+   *   on each call, and its bytes, size and a vertex-stage mask go to the mask form of FillAndSetConstants. The
+   *   register is the PER_FRAME_VS constant where Carbon asks Tr2Renderer::GetPerFrameVSStartRegister.
    * @carbon
    */
   SetupPerFrameData(context)
@@ -438,7 +447,8 @@ export class Tr2PrimitiveScene extends ITr2Scene
    * @param {ArrayBufferView} data The pixel's 16 bytes: four floats.
    * @param {number} pass The `PickComponents` bits this pass queried; with the value-8 bit set it decodes the UV, otherwise the object ID.
    * @param {object} results Carbon's `BufferResults`; receives the UV or object ID, and the depth.
-   * @adapted JavaScript has no pointer casts: a DataView reads the pixel's four floats
+   * @adapted JavaScript has no pointer casts: a DataView reads the pixel's four floats. The UV is a new two-element
+   *   array assigned to results.uv where Carbon writes the existing vector's x and y.
    * @carbon
    */
   DecodeBufferPixel(data, pass, results)
