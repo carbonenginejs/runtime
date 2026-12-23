@@ -247,7 +247,9 @@ export class Tr2GrannyTrack extends ITriFunction
   /**
    * Locates resource curves.
    *
-   * @adapted the Granny SDK is not available in JavaScript: walks the decoded GR2 through CjsGrannyCurves; not yet ported: the two error logs.
+   * @adapted the Granny SDK is not available in JavaScript: walks the decoded GR2 through CjsGrannyCurves; a grannyRes
+   *   that is not a TriGrannyRes is itself taken as the decoded file, and a track group's name is read as `name` or
+   *   `Name`; a null animation or track group is not skipped; not yet ported: the two error logs.
    * @carbon
    */
   SetCurves()

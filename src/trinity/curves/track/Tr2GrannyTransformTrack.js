@@ -84,7 +84,10 @@ export class Tr2GrannyTransformTrack extends Tr2GrannyTrack
   /**
    * Applies transform track handles.
    *
-   * @adapted the Granny SDK is not available in JavaScript: decodes the three curves through CjsGrannyCurves and never recompresses them (CompressCurve).
+   * @adapted the Granny SDK is not available in JavaScript: decodes the three curves through CjsGrannyCurves and never
+   *   recompresses them (CompressCurve), so compressCurves is not read and a keyframed scale-shear curve stays
+   *   keyframed; when any curve does not decode it returns before setting the duration or a curve, where Carbon sets
+   *   the duration first and then each curve.
    * @param {object} group The track group to find the named transform track in.
    * @param {number} duration The animation's duration in seconds.
    * @param {number} _timeStep The animation's time step in seconds; unused.
@@ -117,7 +120,10 @@ export class Tr2GrannyTransformTrack extends Tr2GrannyTrack
    * evaluator stand-in; the scale curve always uses the evaluator
    * (Tr2GrannyTransformTrack.cpp:27-53).
    *
-   * @adapted the Granny SDK is not available in JavaScript: CjsGrannyCurves.sampleGrannyCurve stands in for GrannyEvaluateCurveAtT.
+   * @adapted the Granny SDK is not available in JavaScript: CjsGrannyCurves.sampleGrannyCurve stands in for
+   *   GrannyEvaluateCurveAtT and is passed `cycle`, where Carbon passes false for each flag; normalizes the rotation,
+   *   which Carbon does not; passes the time as a double, where Carbon narrows it to float; getKeyFrameAtT clamps the
+   *   end time to the last frame (CE-194).
    * @param {number} time Track-local time in seconds.
    * @carbon
    */

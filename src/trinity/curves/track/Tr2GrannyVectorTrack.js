@@ -58,7 +58,9 @@ export class Tr2GrannyVectorTrack extends Tr2GrannyTrack
   /**
    * Applies vector track handles.
    *
-   * @adapted the Granny SDK is not available in JavaScript: finds the vector track and decodes its curve through CjsGrannyCurves.
+   * @adapted the Granny SDK is not available in JavaScript: finds the vector track and decodes its curve through
+   *   CjsGrannyCurves; when the curve does not decode it returns before setting the duration, where Carbon sets the
+   *   duration and the curve pointer for any named track.
    * @param {object} group The track group to find the named vector track in.
    * @param {number} duration The animation's duration in seconds.
    * @param {number} _timeStep The animation's time step in seconds; unused.
@@ -86,7 +88,9 @@ export class Tr2GrannyVectorTrack extends Tr2GrannyTrack
    * GetKeyFrameAtT, anything else with the Granny evaluator stand-in
    * (Tr2GrannyVectorTrack.cpp:21-32).
    *
-   * @adapted the Granny SDK is not available in JavaScript: CjsGrannyCurves.sampleGrannyCurve stands in for GrannyEvaluateCurveAtT.
+   * @adapted the Granny SDK is not available in JavaScript: CjsGrannyCurves.sampleGrannyCurve stands in for
+   *   GrannyEvaluateCurveAtT and is passed `cycle`, where Carbon passes false for each flag; passes the time as a
+   *   double, where Carbon narrows it to float; getKeyFrameAtT clamps the end time to the last frame (CE-194).
    * @param {number} time Track-local time in seconds.
    * @carbon
    */
