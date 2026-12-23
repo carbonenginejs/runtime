@@ -3465,7 +3465,7 @@ export class EveSpaceObject2 extends IInitialize
    */
   PlayAnimationEx(animName, loopCount, start, speed, clearWhenDone = true)
   {
-    this._PlayAnimation(animName, true, loopCount, start, speed, clearWhenDone);
+    this.PlayAnimation(animName, true, loopCount, start, speed, clearWhenDone);
   }
 
   /**
@@ -4186,16 +4186,7 @@ export class EveSpaceObject2 extends IInitialize
    */
   GetDamageLocatorDirection(index, inWorldSpace, out)
   {
-    const locators = this.GetLocatorsForSet(EveSpaceObject2._damageLocatorSetName);
-    if (!locators || !(index >= 0 && index < locators.length))
-    {
-      vec3.set(out, 0, 1, 0);
-      return false;
-    }
-    const position = vec3.create();
-    this.GetLocatorInObjectSpace(position, out, locators[index], index);
-    if (inWorldSpace) EveSpaceObject2._TransformNormal(out, out, this.worldTransform);
-    return true;
+    return this.GetLocatorDirection(out, index, inWorldSpace, EveSpaceObject2._damageLocatorSetName);
   }
 
   /**
@@ -4802,14 +4793,15 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * Carbon's PlayAnimationOnce, exposed as "PlayAnimation": plays an animation once, replacing the current one.
+   * Carbon's PlayAnimationOnce (EveSpaceObject2.cpp:2549-2552), exposed as "PlayAnimation": plays an animation once,
+   * replacing the current one.
    *
-   * @adapted
+   * @implemented
    * @param {string} animName The animation name.
    */
   PlayAnimationOnce(animName)
   {
-    this._PlayAnimation(animName, true, 1, 0, 1, true);
+    this.PlayAnimation(animName, true, 1, 0, 1, true);
   }
 
   /**
@@ -4820,7 +4812,7 @@ export class EveSpaceObject2 extends IInitialize
    */
   ChainAnimation(animName)
   {
-    this._PlayAnimation(animName, false, 1, 0, 1, true);
+    this.PlayAnimation(animName, false, 1, 0, 1, true);
   }
 
   /**
@@ -4835,7 +4827,7 @@ export class EveSpaceObject2 extends IInitialize
    */
   ChainAnimationEx(animName, loopCount, start, speed)
   {
-    this._PlayAnimation(animName, false, loopCount, start, speed, true);
+    this.PlayAnimation(animName, false, loopCount, start, speed, true);
   }
 
   // Carbon EveSpaceObject2::PlayAnimation: every playback wrapper funnels
@@ -4843,20 +4835,21 @@ export class EveSpaceObject2 extends IInitialize
   // is a Carbon-faithful no-op.
 
   /**
-   * Forwards a playback request to the animation updater, which owns all
-   * animation state; a hull without an updater does nothing, as in Carbon.
+   * Carbon EveSpaceObject2::PlayAnimation (EveSpaceObject2.cpp:2541-2547): forwards a playback request to the animation
+   * updater, which owns all animation state; a hull without an updater does nothing.
    *
-   * @carbon
+   * @implemented
    * @param {string} animName The animation name.
    * @param {boolean} replace Whether to replace the current animation rather than chain after it.
    * @param {number} loopCount How many times to loop.
    * @param {number} delay The start time, Carbon's start argument.
    * @param {number} speed The playback speed.
-   * @param {boolean} clearWhenDone Whether to clear the animation when it ends.
+   * @param {boolean} [clearWhenDone=true] Whether to clear the animation when it ends.
+   * @carbon
    */
-  _PlayAnimation(animName, replace, loopCount, delay, speed, clearWhenDone)
+  PlayAnimation(animName, replace, loopCount, delay, speed, clearWhenDone = true)
   {
-    if (this.animationUpdater !== null) this.animationUpdater.PlayAnimation(String(animName ?? ""), replace, loopCount, delay, speed, clearWhenDone);
+    if (this.animationUpdater !== null) this.animationUpdater.PlayAnimation(animName, replace, loopCount, delay, speed, clearWhenDone);
   }
 
   /**
