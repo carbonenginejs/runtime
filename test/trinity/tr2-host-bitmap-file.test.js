@@ -277,15 +277,15 @@ test("the script raw-data accessors hand out views of the bytes (Blue.cpp:70-154
   assert.equal(mipped._PyGetMipRawData(-1), false);
   assert.throws(() => mipped._PyGetMipRawData(9), RangeError);
 
-  mipped.SetMipRawData(1, new Uint8Array(16).fill(7));
+  mipped._PySetMipRawData(1, new Uint8Array(16).fill(7));
   assert.equal(mipped._PyGetMipRawData(1)[0][15], 7);
-  assert.throws(() => mipped.SetMipRawData(1, new Uint8Array(15)), /buffer too small/u);
-  assert.throws(() => mipped.SetMipRawData(9, new Uint8Array(64)), /mip level out of range/u);
-  assert.throws(() => new Tr2HostBitmap().SetMipRawData(0, new Uint8Array(4)), /invalid bitmap/u);
+  assert.throws(() => mipped._PySetMipRawData(1, new Uint8Array(15)), /buffer too small/u);
+  assert.throws(() => mipped._PySetMipRawData(9, new Uint8Array(64)), /mip level out of range/u);
+  assert.throws(() => new Tr2HostBitmap()._PySetMipRawData(0, new Uint8Array(4)), /invalid bitmap/u);
 
   assert.equal(methodRow(Tr2HostBitmap, "_PyGetRawData").name, "GetRawData");
   assert.equal(methodRow(Tr2HostBitmap, "_PyGetMipRawData").name, "GetMipRawData");
-  assert.equal(methodRow(Tr2HostBitmap, "SetMipRawData").name, "SetMipRawData");
+  assert.equal(methodRow(Tr2HostBitmap, "_PySetMipRawData").name, "SetMipRawData");
 });
 
 test("the base ImageIO operations Carbon exposes through Tr2HostBitmap are not shadowed by stubs", () =>

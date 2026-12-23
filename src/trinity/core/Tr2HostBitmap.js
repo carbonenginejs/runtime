@@ -72,13 +72,13 @@ function parseIntTuple(tuple, count)
     [ be.METHOD, "CreateCube", be.WRAP ],
     [ be.METHOD, "CreateVolume", be.WRAP ],
     [ be.METHOD, "CopyFromRenderTarget", be.WRAP, "_CopyFromRenderTargetPython" ],
-    [ be.METHOD, "CopyFromRenderTargetRegion", be.WRAP ],
+    [ be.METHOD, "CopyFromRenderTargetRegion", be.WRAP, "_CopyFromRenderTargetRegionPython" ],
     [ be.METHOD, "CopyFaceFromRenderTarget", be.WRAP, "_CopyFaceFromRenderTargetPython" ],
     [ be.METHOD, "CopyFromTextureRes", be.WRAP, "_CopyFromTextureResPython" ],
     [ be.METHOD, "CreateFromHeightData", be.WRAP ],
     [ be.METHOD, "GetRawData", undefined, "_PyGetRawData" ],
     [ be.METHOD, "GetMipRawData", undefined, "_PyGetMipRawData" ],
-    [ be.METHOD, "SetMipRawData" ],
+    [ be.METHOD, "SetMipRawData", undefined, "_PySetMipRawData" ],
     [ be.METHOD, "PopulateMargin", be.WRAP ],
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "width", be.READ ],
@@ -903,7 +903,7 @@ export class Tr2HostBitmap extends IRoot
    * @returns {null} None.
    * @throws {Error} "invalid bitmap", "mip level out of range" or "buffer too small".
    */
-  SetMipRawData(mipLevel, buffer)
+  _PySetMipRawData(mipLevel, buffer)
   {
     if (!this.IsValid()) throw new Error("invalid bitmap");
 
@@ -1090,7 +1090,7 @@ export class Tr2HostBitmap extends IRoot
    * @notImplemented
    * @throws {Error} Always.
    */
-  CopyFromRenderTargetRegion(...args)
+  _CopyFromRenderTargetRegionPython(...args)
   {
     throw new Error("Tr2HostBitmap.CopyFromRenderTargetRegionPython is not implemented in CarbonEngineJS.");
   }
