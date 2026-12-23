@@ -117,7 +117,8 @@ export class EveSpherePinIndexTree
    * JS payload channels replace format-specific byte streams; malformed or absent
    * channels return failure rather than performing native invalid memory access.
    *
-   * @adapted
+   * @adapted the resource's decoded position and index arrays replace Carbon's CMF and granny stream readers, in one
+   *   path.
    * @carbon
    * @returns {number} 1 when the tree was built; 0 when the resource or its channels are missing.
    */
@@ -228,7 +229,7 @@ export class EveSpherePinIndexTree
    * Query radius remains both angular and Cartesian, and uint16 truncation and
    * unclamped pole tests are preserved (cpp:594-670).
    *
-   * @adapted
+   * @adapted JavaScript has no reference parameters: the output record carries primitives and indices.
    * @carbon
    * @param {vec3} point The query point on the sphere.
    * @param {number} radius The query radius.

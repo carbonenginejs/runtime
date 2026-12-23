@@ -45,7 +45,7 @@ export class EveSprite2dBracket extends IRoot
   /**
    * Copies the bracket translation into caller-provided storage.
    *
-   * @adapted
+   * @adapted Carbon returns Vector2 by value; JavaScript fills a caller-supplied vec2.
    * @carbon
    * @param {vec2} out Receives the translation.
    * @returns {vec2} `out`.
@@ -58,7 +58,7 @@ export class EveSprite2dBracket extends IRoot
   /**
    * Replaces the bracket translation while preserving field identity.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {vec2} value The translation to copy.
    */

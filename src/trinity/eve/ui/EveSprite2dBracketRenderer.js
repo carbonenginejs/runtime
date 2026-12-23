@@ -125,7 +125,7 @@ export class EveSprite2dBracketRenderer extends Tr2SpriteObject
    * Native atlas batch. DataView replaces writes through C++ vertex pointers.
    * Resource release is explicit until Tr2DeviceResource registration is ported.
    *
-   * @adapted
+   * @adapted no raw pointers: vertices and indices are written through a DataView over the mapped bytes.
    * @carbon
    * @param {Tr2Sprite2dScene} renderer Supplies the parent translation and clip rectangle and receives the batch.
    */

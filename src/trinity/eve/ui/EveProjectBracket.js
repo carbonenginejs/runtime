@@ -106,7 +106,7 @@ export class EveProjectBracket extends ITriFunction
    * BlueScriptCallback; Carbon's optional global debug-text side effect is not
    * ported yet (Waiting: g_debugRenderer).
    *
-   * @adapted
+   * @adapted not yet ported: the debug-renderer name text; per-depth scratch records replace Carbon's stack locals.
    * @carbon
    * @param {number} _time The curve-set time; unused.
    * @returns {void} Nothing; _UpdateValue returns no value.

@@ -210,7 +210,7 @@ export class EveTacticalOverlay extends IEveSpaceObject2
   /**
    * Carbon's asynchronous overlay update is intentionally empty.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {EveUpdateContext} _updateContext The update context; unused.
    */
@@ -382,7 +382,7 @@ export class EveTacticalOverlay extends IEveSpaceObject2
   /**
    * Carbon's tactical overlay has no ordinary renderable children.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {Array} _renderables The renderable list; left untouched.
    * @param {*} _impostors The impostor manager; unused.

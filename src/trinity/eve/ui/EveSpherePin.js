@@ -341,7 +341,7 @@ export class EveSpherePin extends IInitialize
   /**
    * The native resource completion callback is empty.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {*} _resource The resource that finished; unused.
    */
@@ -352,7 +352,7 @@ export class EveSpherePin extends IInitialize
   /**
    * The native resource release callback is empty.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {*} _resource The resource being released; unused.
    */
@@ -365,7 +365,8 @@ export class EveSpherePin extends IInitialize
    * references, and AL Create takes the existing JS description overload.
    * Empty selections destroy the old buffer but retain the native rebuild flag.
    *
-   * @adapted
+   * @adapted JavaScript has no reference parameters: a reused result record carries the primitive count and indices;
+   *   the AL description replaces the stride/count overload.
    * @carbon
    */
   CreateIndexBuffer()
@@ -390,7 +391,8 @@ export class EveSpherePin extends IInitialize
    * JS geometry already retains decoded CPU channels, so the same resource
    * replaces Carbon's separate "raw" TriGrannyRes request.
    *
-   * @adapted
+   * @adapted Ours: the geometry resource keeps its decoded CPU channels, so it stands in for Carbon's separate "raw"
+   *   TriGrannyRes.
    * @carbon
    * @param {EveUpdateContext} _updateContext The update context; unused.
    */
@@ -535,7 +537,7 @@ export class EveSpherePin extends IInitialize
   /**
    * Native model-center update is empty.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {vec3} _position The position; left untouched.
    * @param {number} _time The time; unused.
@@ -547,7 +549,7 @@ export class EveSpherePin extends IInitialize
   /**
    * Native model-center query leaves its output untouched.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {vec3} _position The output position; left untouched.
    */
@@ -634,7 +636,7 @@ export class EveSpherePin extends IInitialize
    * Binds selected pin indices beside shared mesh-zero / LOD-zero vertices.
    * JS realizes geometry lazily here because its resource layer cannot use AL.
    *
-   * @adapted
+   * @adapted Ours: the resource layer cannot reach the AL, so the LOD's GPU allocations are created here on first draw.
    * @carbon
    * @param {ITriRenderBatchAccumulator} accumulator Receives the batch.
    * @param {Tr2PerObjectData} perObjectData The per-object data set on the batch.
