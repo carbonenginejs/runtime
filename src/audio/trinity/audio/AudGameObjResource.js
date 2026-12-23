@@ -1351,6 +1351,7 @@ export class AudGameObjResource extends IInitialize
    *
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @carbon
+   * @renamed OnModified the graph root's OnModified calls this body once per changed member.
    */
   _OnNotifyMember(propertyName)
   {

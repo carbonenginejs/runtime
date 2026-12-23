@@ -14,6 +14,8 @@ import { IRoot } from "#exposure/IRoot";
 /**
  * The sightline query the game implements for line-of-sight occlusion, set as AudManager's `obstructionQuery`.
  * Audio sends the listener position and each emitter's position and parent ball, and gets back which are blocked.
+ *
+ * Carbon: IEveObstructionQuery2 (audio/include/IEveObstructionQuery2.h:33-48)
  */
 @be.interface({
   name: "IEveObstructionQuery2",

@@ -108,7 +108,10 @@ export class AudGeometry extends ITr2AudGeometry
   /**
    * Removes every registered set and instance from the current backend.
    *
-   * @adapted
+   * Carbon: AudGeometry::ClearAllGeometry at audio 36a78b7 (AudGeometry.h:82, AudGeometry.cpp:46-64). Upstream 0efc8cb
+   * replaced it with AudGeometryManager::RemoveAllFromWwise (AudManager.cpp:670), which is not ported yet.
+   *
+   * @adapted the backend removes instances as well as sets, and needs no lock
    * @carbon
    */
   static ClearAllGeometry()

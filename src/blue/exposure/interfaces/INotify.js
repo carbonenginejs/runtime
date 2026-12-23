@@ -33,6 +33,7 @@ export class INotify extends IRoot
    * @returns {boolean} False to halt the caller.
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
+   * @renamed OnModified the graph root's OnModified calls this body once per changed member.
    */
   _OnNotifyMember(_propertyName) {}
 }
