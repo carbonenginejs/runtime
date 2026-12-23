@@ -82,7 +82,7 @@ export class EveSocketParameterString extends IEveSocketParameter
    * Creates the `valueExposure` external parameter pointing at this object's
    * `value` attribute on first call; later calls leave the existing one alone.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @returns {boolean} Always true.
    */

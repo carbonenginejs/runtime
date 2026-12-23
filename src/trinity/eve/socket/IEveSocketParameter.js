@@ -27,7 +27,7 @@ export class IEveSocketParameter extends IInitialize
   /**
    * Applies an optional socket-parameter name.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {string} _name The parameter name; unused by this empty hook.
    */
@@ -52,7 +52,7 @@ export class IEveSocketParameter extends IInitialize
   /**
    * Clears any bindings owned by the socket parameter.
    *
-   * @adapted
+   * @implemented
    * @carbon
    */
 
@@ -77,7 +77,7 @@ export class IEveSocketParameter extends IInitialize
   /**
    * Resets the socket parameter.
    *
-   * @adapted
+   * @implemented
    * @carbon
    */
 
@@ -88,7 +88,7 @@ export class IEveSocketParameter extends IInitialize
   /**
    * Restores the socket parameter's default value.
    *
-   * @adapted
+   * @implemented
    * @carbon
    */
 
@@ -112,7 +112,7 @@ export class IEveSocketParameter extends IInitialize
   /**
    * Propagates the current value to owned bindings.
    *
-   * @adapted
+   * @implemented
    * @carbon
    */
 
