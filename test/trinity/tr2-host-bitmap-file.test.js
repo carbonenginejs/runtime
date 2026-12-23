@@ -274,7 +274,10 @@ test("the script raw-data accessors hand out views of the bytes (Blue.cpp:70-154
   mipped.Create(4, 4, 0, F.PIXEL_FORMAT_B8G8R8A8_UNORM);
   const [ mip1, w1, h1, p1 ] = mipped._PyGetMipRawData(1);
   assert.deepEqual([ w1, h1, p1, mip1.length ], [ 2, 2, 8, 16 ]);
-  assert.equal(mipped._PyGetMipRawData(-1), false);
+  // "i" reads -1 into an unsigned int, a level past the chain (Tr2HostBitmap_Blue.cpp:101-103); an out-of-int value
+  // fails the parse.
+  assert.throws(() => mipped._PyGetMipRawData(-1), RangeError);
+  assert.equal(mipped._PyGetMipRawData(2 ** 31), false);
   assert.throws(() => mipped._PyGetMipRawData(9), RangeError);
 
   mipped.SetMipRawData(1, new Uint8Array(16).fill(7));

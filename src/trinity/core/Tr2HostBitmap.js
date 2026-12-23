@@ -894,14 +894,14 @@ export class Tr2HostBitmap extends IRoot
    *
    * Carbon: Tr2HostBitmap::PyGetMipRawData (trinity/trinity/Tr2HostBitmap_Blue.cpp:95-123;
    * Tr2HostBitmap.h:74). Exposed as "GetMipRawData" (Tr2HostBitmap_Blue.cpp:523-529, MAP_METHOD).
-   * A missing or non-integer level answers false.
+   * A level that is not an int, as PyArg_ParseTuple's "i" reads it, answers false; the int is then read as an
+   * unsigned level, so a negative one lies past the chain.
    *
    * bug: a level past the chain gives `GetMipRawData` a null pointer, which Carbon wraps in a
    * memoryview unchecked (Tr2HostBitmap_Blue.cpp:104). Forced divergence: here it throws a `RangeError`.
    *
-   * @adapted JavaScript has no null pointer to wrap in a memoryview: a level outside the chain throws RangeError; a
-   *   negative level answers false where Carbon reads it as an unsigned level outside the chain; an instance method
-   *   where Carbon's is a static taking self
+   * @adapted JavaScript has no null pointer to wrap in a memoryview: a level outside the chain throws RangeError; an
+   *   instance method where Carbon's is a static taking self
    * @param {number} mipLevel The mip level.
    * @returns {boolean|Array} `false`, or `[view, width, height, pitch]` of that level.
    * @throws {RangeError} When the level is outside the mip chain.
@@ -910,13 +910,15 @@ export class Tr2HostBitmap extends IRoot
   {
     if (!this.IsValid()) return false;
 
-    if (!Number.isInteger(mipLevel) || mipLevel < 0) return false;
+    // PyArg_ParseTuple( args, "i", &mipLevel ) into an unsigned int (Tr2HostBitmap_Blue.cpp:101-103).
+    if (!Number.isInteger(mipLevel) || (mipLevel | 0) !== mipLevel) return false;
+    const level = mipLevel >>> 0;
 
-    const bytes = this.GetMipRawData(mipLevel);
+    const bytes = this.GetMipRawData(level);
 
-    if (bytes === null) throw new RangeError(`Tr2HostBitmap.PyGetMipRawData: mip level ${mipLevel} is outside the chain.`);
+    if (bytes === null) throw new RangeError(`Tr2HostBitmap.PyGetMipRawData: mip level ${level} is outside the chain.`);
 
-    return [ bytes.subarray(0, this.GetMipHeight(mipLevel) * this.GetMipPitch(mipLevel)), this.GetMipWidth(mipLevel), this.GetMipHeight(mipLevel), this.GetMipPitch(mipLevel) ];
+    return [ bytes.subarray(0, this.GetMipHeight(level) * this.GetMipPitch(level)), this.GetMipWidth(level), this.GetMipHeight(level), this.GetMipPitch(level) ];
   }
 
   /**
