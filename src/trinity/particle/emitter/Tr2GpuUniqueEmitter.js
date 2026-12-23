@@ -84,9 +84,9 @@ export class Tr2GpuUniqueEmitter extends Tr2GpuSharedEmitter
    * shared emission (cpp:18-53). Module scratch replaces C++ stack copies;
    * the schema's local attractor and other authored values remain unchanged.
    *
-   * @adapted no struct value copies: scaling swaps in scratch copies of the emitter and its parameters, restored in a
-   *   finally where Carbon restores after the call. Class fields cannot alias struct members: reads the exposed
-   *   fields into the records first, then runs the base body through _Update.
+   * @adapted no struct value copies: scaling swaps in scratch copies of the emitter and its parameters, restored after
+   *   the call. Class fields cannot alias struct members: reads the exposed fields into the records first, then runs
+   *   the base body through _Update.
    * @param {ITr2GenericEmitterUpdateArguments} arguments_ The frame's system, time, parent transform, origin shift
    *   and emit count factor.
    * @carbon
@@ -103,17 +103,11 @@ export class Tr2GpuUniqueEmitter extends Tr2GpuSharedEmitter
     const params = this._params;
     if (this.scaledByParent) this._ScaleParameters(arguments_.parentTransform);
     if (this.attractorStrength !== 0 || this.scaledByParent) this.UpdateHash();
-    try
+    this._Update(arguments_);
+    if (this.scaledByParent)
     {
-      this._Update(arguments_);
-    }
-    finally
-    {
-      if (this.scaledByParent)
-      {
-        this._emitter = emitter;
-        this._params = params;
-      }
+      this._emitter = emitter;
+      this._params = params;
     }
   }
 
@@ -122,9 +116,9 @@ export class Tr2GpuUniqueEmitter extends Tr2GpuSharedEmitter
    * overload is SpawnParticles__StartEnd. Scaling uses reusable value copies.
    * As in Carbon, spawning does not update the attractor's world position.
    *
-   * @adapted no struct value copies: scaling swaps in scratch copies of the emitter and its parameters, restored in a
-   *   finally where Carbon restores after the call. Class fields cannot alias struct members: reads the exposed
-   *   fields into the records first, then runs the base body through _SpawnPoint.
+   * @adapted no struct value copies: scaling swaps in scratch copies of the emitter and its parameters, restored after
+   *   the call. Class fields cannot alias struct members: reads the exposed fields into the records first, then runs
+   *   the base body through _SpawnPoint.
    * @param {ITr2GenericEmitterUpdateArguments} arguments_ The system, parent transform and emit count factor.
    * @param {?vec3} [position=null] The local spawn position; the emitter's position when null.
    * @param {?vec3} [velocity=null] The local velocity to inherit; zero when null.
@@ -141,11 +135,8 @@ export class Tr2GpuUniqueEmitter extends Tr2GpuSharedEmitter
       this._ScaleParameters(arguments_.parentTransform);
       this.UpdateHash();
     }
-    try
-    {
-      this._SpawnPoint(arguments_, position, velocity, rateModifier);
-    }
-    finally
+    this._SpawnPoint(arguments_, position, velocity, rateModifier);
+    if (this.scaledByParent)
     {
       this._emitter = emitter;
       this._params = params;
@@ -158,9 +149,8 @@ export class Tr2GpuUniqueEmitter extends Tr2GpuSharedEmitter
    * Formerly SpawnParticlesSegment.
    *
    * @adapted no overloading: Carbon's start/end overload under a suffixed name. No struct value copies: scaling swaps
-   *   in scratch copies of the emitter and its parameters, restored in a finally where Carbon restores after the
-   *   call. Class fields cannot alias struct members: reads the exposed fields into the records first, then runs
-   *   the base body through _SpawnSegment.
+   *   in scratch copies of the emitter and its parameters, restored after the call. Class fields cannot alias struct
+   *   members: reads the exposed fields into the records first, then runs the base body through _SpawnSegment.
    * @param {ITr2GenericEmitterUpdateArguments} arguments_ The system, parent transform, origin shift and emit count
    *   factor.
    * @param {?vec3} positionStart The local segment start; the end when null.
@@ -180,11 +170,8 @@ export class Tr2GpuUniqueEmitter extends Tr2GpuSharedEmitter
       this._ScaleParameters(arguments_.parentTransform);
       this.UpdateHash();
     }
-    try
-    {
-      this._SpawnSegment(arguments_, positionStart, positionEnd, velocityStart, velocityEnd, deltaTime);
-    }
-    finally
+    this._SpawnSegment(arguments_, positionStart, positionEnd, velocityStart, velocityEnd, deltaTime);
+    if (this.scaledByParent)
     {
       this._emitter = emitter;
       this._params = params;

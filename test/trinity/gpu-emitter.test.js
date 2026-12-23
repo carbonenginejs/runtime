@@ -270,11 +270,6 @@ test("GPU scratch copies remain isolated across scaled emitters and preserve que
   assert.equal(requests[1].emitter.radius, 10);
   near(requests[1].params.sizes, [14, 16, 18]);
   assert.notEqual(requests[0].hash, requests[1].hash);
-  const failing = { ...args, system: { Emit() { throw new Error("emit failed"); } } };
-  assert.throws(() => first.SpawnParticles__StartEnd(failing, null, null, null, null, 1), /emit failed/);
-  assert.equal(first._emitter, firstEmitter);
-  assert.equal(first._params, firstParams);
-  near(first._params.sizes, [1, 2, 3]);
 });
 
 test("GPU projection observes direct animated fields and vector edits without changing notification hashes", () =>
