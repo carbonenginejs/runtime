@@ -151,7 +151,7 @@ test("YamlReader preserves declared list ownership and initializes children befo
 test("strict YamlReader refuses undeclared attributes and unresolved classes", () =>
 {
   const reader = new YamlReader();
-  reader._isStrict = true;
+  reader.isStrict = true;
   assert.throws(() => reader.CreateObjectFromString(`type: ${ownerName}\nunknownOwner: 7\n`), /unknownOwner/);
   assert.throws(() => reader.CreateObjectFromString("type: UnresolvedPlainListCarrier\n"));
 });

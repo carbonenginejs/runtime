@@ -41,7 +41,7 @@ async function readDecodedData(manager, path, options)
 {
   const bytes = await manager.ReadResource(path, options);
   const resource = new BlueAsyncRes();
-  resource._path = normalizeResourcePath(path);
+  resource.path = normalizeResourcePath(path);
   const descriptor = manager.ResolveFormatDescriptor(getResourceExtension(path), {...options, bytes});
   return manager.ReadFormatOnce(resource, descriptor, bytes, options);
 }
@@ -363,7 +363,7 @@ test("TriTextureRes holds a HostBitmap, and TriGeometryRes a validated payload",
   const bitmap = new HostBitmap();
   bitmap.Create(4, 4, 1, PixelFormat.PIXEL_FORMAT_BC1_UNORM);
   texture.CreateFromHostBitmap(bitmap);
-  texture._path = "res:/texture/ship.dds";
+  texture.path = "res:/texture/ship.dds";
   texture.hadLodRequests = true;
   texture.originalMemoryUsage = 64;
 
@@ -885,7 +885,7 @@ test("late invalidated format settlement cannot displace a newer retained record
   const resMan = new BlueResMan({ source }).RegisterFormat(TestLateFormatCache);
   blue.resMan = resMan;
   const resource = new BlueAsyncRes();
-  resource._path = path;
+  resource.path = path;
   const descriptor = resMan.ResolveFormatDescriptor("lateformat", options);
   const oldOperation = resMan.ReadFormatOnce(resource, descriptor, new Uint8Array([ 1 ]), options);
   await Promise.resolve();

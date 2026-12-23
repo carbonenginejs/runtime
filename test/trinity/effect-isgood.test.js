@@ -20,7 +20,7 @@ import { blue, BlueAsyncRes, BlueResMan } from "../../npm/dist/blue/index.js";
 function addTexture(effect, name, state)
 {
   const resource = new TriTextureRes();
-  resource._path = `res:/${name}.dds`;
+  resource.path = `res:/${name}.dds`;
   resource._isLoading = state === "pending";
   resource._isPrepared = state !== "pending";
   resource._isGood = state === "ready";
@@ -203,7 +203,7 @@ test("pure queries on a purged resource do not revive it", () =>
     Reload() { this.reloads++; pendingResourceFixture(this); }
   }
   const resource = new CountingResource();
-  resource._path = "res:/thing.dds";
+  resource.path = "res:/thing.dds";
   blue.resMan._MarkResourcePurged(resource);
   resource.IsPrepared(); resource.IsLoading(); blue.resMan.GetResourceStatus(resource);
   assert.equal(resource.reloads, 0);
@@ -235,7 +235,7 @@ test("a runtime texture parameter renews a cached texture it binds; a texture re
 {
   const { Tr2RuntimeTextureParameter, Tr2TextureReference } = await import("../../npm/dist/trinity/index.js");
   const texture = new TriTextureRes();
-  texture._path = "res:/lut.dds";
+  texture.path = "res:/lut.dds";
   texture._isGood = texture._isPrepared = true;
   let renewals = 0;
   texture.KeepAlive = () => { renewals += 1; };
@@ -272,7 +272,7 @@ test("the scene renews the environment maps it publishes, once a frame", async (
   const { EveSpaceScene, Tr2TextureReference } = await import("../../npm/dist/trinity/index.js");
   const scene = new EveSpaceScene();
   const envMap = new TriTextureRes();
-  envMap._path = "res:/env/cube.dds";
+  envMap.path = "res:/env/cube.dds";
   envMap._isGood = envMap._isPrepared = true;
   let renewals = 0;
   envMap.KeepAlive = () => { renewals += 1; };

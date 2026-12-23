@@ -343,8 +343,8 @@ test("Granny JSON tracks bind the first matching group and sample values", t =>
   const previousResMan = blueService.resMan;
   t.after(() => { blueService.resMan = previousResMan; });
   const pathResource = new TriGrannyRes();
-  pathResource._path = "res:/synthetic/test.gr2";
-  pathResource._ext = "raw";
+  pathResource.path = "res:/synthetic/test.gr2";
+  pathResource.ext = "raw";
   pathResource._grannyFile = source;
   blueService.resMan = new StubResMan(() => pathResource);
   prepareResourceFixture(pathResource);

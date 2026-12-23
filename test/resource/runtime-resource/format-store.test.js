@@ -327,8 +327,8 @@ test("a Carbon request suffix does not replace the source container extension", 
 {
   const store = new CjsFormatStore().Register(CjsDdsFormat);
   const resource = new TriTextureRes();
-  resource._path = "res:/texture/hull.dds?detail=1";
-  resource._ext = "raw";
+  resource.path = "res:/texture/hull.dds?detail=1";
+  resource.ext = "raw";
   assert.equal(resource.GetExt(), "raw");
   assert.equal(resource.GetFilePath(), "res:/texture/hull.dds");
   assert.ok(store.Resolve("dds"));

@@ -29,8 +29,8 @@ export function readEffectFixture(resource, bytes)
 /** Give a consumer-only fixture an identity without starting asynchronous I/O. */
 export function resourceIdentityFixture(resource, path, ex = "")
 {
-  resource._path = path;
-  resource._ext = ex;
+  resource.path = path;
+  resource.ext = ex;
   return resource;
 }
 

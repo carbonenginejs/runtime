@@ -24,7 +24,7 @@ const DAMPING = "EveVirtualCameraBehaviourVector3Damping";
 const TOGGLE = "TriStepToggleCubemap";
 function readRed(text) {
     const reader = new YamlReader();
-    reader._isStrict = true;
+    reader.isStrict = true;
     return reader.CreateObjectFromString(text);
 }
 

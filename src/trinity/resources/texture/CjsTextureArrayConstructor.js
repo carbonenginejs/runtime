@@ -55,7 +55,7 @@ export class CjsTextureArrayConstructor extends IBlueDynamicResourceConstructor
     const pipeline = CjsTextureArrayConstructor.buildRecipe(query);
     if (!pipeline)
     {
-      texture._path = path;
+      texture.path = path;
       const error = new Error("Failed to parse " + path + " texture path");
       error.code = "CJS_TEXTURE_PROCEDURAL_PATH_INVALID";
       blueService.resMan._FailResourceLoad(texture, error);

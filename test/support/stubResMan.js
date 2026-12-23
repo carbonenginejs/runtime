@@ -72,8 +72,8 @@ export class StubResMan extends BlueResMan
       resource = new Resource();
       // Consumer-only fixtures have no pending I/O. Set the native identity
       // directly; tests that exercise Initialize use the real configured manager.
-      resource._path = normalizedPath;
-      resource._ext = ex;
+      resource.path = normalizedPath;
+      resource.ext = ex;
       resource._isLoading = true;
       this._StartResourceLoad(resource);
       this.resources.set(key, resource);

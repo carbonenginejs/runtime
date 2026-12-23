@@ -87,10 +87,10 @@ test("writers still construct comparison defaults when all members are written",
   const root = rootOf(UncachedDefaultsItem, UncachedDefaultsRoot, 10);
   const before = UncachedDefaultsItem.made;
   const black = new BlackWriter();
-  black._skipDefaults = false;
+  black.skipDefaults = false;
   writeBlack(root, black);
   const red = new YamlWriter();
-  red._skipDefaults = false;
+  red.skipDefaults = false;
   red.WriteObjectToString(root);
   assert.equal(UncachedDefaultsItem.made - before, 20);
 });

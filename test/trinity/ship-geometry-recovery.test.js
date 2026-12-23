@@ -10,7 +10,7 @@ import { EveUpdateContext } from "../../npm/dist/trinity/eve/EveUpdateContext.js
 function geometryFixture()
 {
   const resource = new TriGeometryRes();
-  resource._path = "res:/test/ship.gr2";
+  resource.path = "res:/test/ship.gr2";
   resource._useCMF = false;
   resource._grannyFile = {
     models: [{ name: "Ship", meshBindings: [0], skeleton: { bones: [{

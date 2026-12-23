@@ -605,7 +605,7 @@ export class BlackWriter extends IRootWriter
   {
     // The embedded object's own class name, as WriteIRoot writes the class's own.
     const definition = ClassInfo.exposeToBlue(entry.wrapped);
-    this._WriteEmbeddedRecord(definition.classId, entry.wrapped.writeWrapped(member, defaultMember, this._skipDefaults),
+    this._WriteEmbeddedRecord(definition.classId, entry.wrapped.writeWrapped(member, defaultMember, this.skipDefaults),
       definition);
   }
 

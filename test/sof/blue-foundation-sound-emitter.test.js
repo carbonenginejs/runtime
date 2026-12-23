@@ -18,7 +18,7 @@ import { classRows } from "../support/classRows.js";
 function Written(object)
 {
   const writer = new GraphWriter();
-  writer._skipDefaults = false;
+  writer.skipDefaults = false;
   return JSON.parse(writer.WriteObjectToString(object));
 }
 

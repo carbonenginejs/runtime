@@ -11,7 +11,7 @@ import { TriStorageFlags, Tr2ALMemoryType } from "../../../npm/dist/global/const
 function loadedTexture(memoryClass = Tr2ALMemoryType.AL_MEMORY_VIDEO)
 {
   const resource = new TriTextureRes();
-  resource._path = "res:/synthetic/eviction.dds";
+  resource.path = "res:/synthetic/eviction.dds";
   const bitmap = new HostBitmap();
   bitmap.Create(2, 2, 1, PixelFormat.PIXEL_FORMAT_R8G8B8A8_UNORM);
   resource.CreateFromHostBitmap(bitmap);
@@ -122,7 +122,7 @@ afterEach(() => { try { blue.resMan.Clear(); } finally { blue.resMan = previous;
 function plainResource(path, value)
 {
   const resource = new CjsLoadingObject();
-  resource._path = path;
+  resource.path = path;
   resource._SetPrepared(true);
   resource._SetGood(true);
   blue.resMan._GetResourceRecord(resource).payload = value;

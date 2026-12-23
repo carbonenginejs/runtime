@@ -28,7 +28,7 @@ meta.define(SizedResource, { name: "MotherLodeLifetimeSizedResource", inherit: [
 function cacheResource(path, Resource = CacheFixture)
 {
   const resource = new Resource();
-  resource._path = normalizeResourcePath(path);
+  resource.path = normalizeResourcePath(path);
   return resource;
 }
 function insertSized(motherLode, name, size)

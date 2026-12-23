@@ -988,7 +988,7 @@ export class YamlWriter extends IRootWriter
   {
     // The embedded object's own class name, as WriteIRoot writes the class's own.
     const definition = ClassInfo.exposeToBlue(entry.wrapped);
-    this._WriteEmbeddedRecord(definition.classId, entry.wrapped.writeWrapped(member, defaultMember, this._skipDefaults),
+    this._WriteEmbeddedRecord(definition.classId, entry.wrapped.writeWrapped(member, defaultMember, this.skipDefaults),
       definition);
   }
 
@@ -1074,13 +1074,13 @@ export class YamlWriter extends IRootWriter
 }
 
 // m_skipDefaults is IRootWriter's (IRootWriter.h:87-89); YamlWriter exposes it (YamlWriter_Blue.cpp:15-21).
-meta.decorateField(YamlWriter, "_skipDefaults", type.boolean);
+meta.decorateField(YamlWriter, "skipDefaults", type.boolean);
 be.define({
   name: "YamlWriter",
   inherit: [ IRootWriter ],
   interfaces: [ YamlWriter ],
   members: [
-    [ be.ATTR, "skipDefaults", be.READWRITE, "_skipDefaults" ],
+    [ be.ATTR, "skipDefaults", be.READWRITE ],
     [ be.METHOD, "WriteObjectToString", be.WRAP ],
     [ be.METHOD, "WriteObjectToStream", be.WRAP ],
     [ be.METHOD, "WriteObjectToFile", be.WRAP ]

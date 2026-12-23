@@ -70,7 +70,7 @@ test("BlackWriter header, tables, declared order and default elision match indep
   assert.equal(copy.constructor,BlackWriterOrdered);
   assert.deepEqual([copy.second,copy.first,copy.text,copy.transient],[22,11,"hello",0]);
   assert.deepEqual(payload(write(new BlackWriterOrdered())),concat([i32(1),i32(2),u16(0)]));
-  writer._skipDefaults=false;
+  writer.skipDefaults=false;
   assert.ok(write(new BlackWriterOrdered(),writer).length>write(new BlackWriterOrdered()).length);
   const table=writer.GetStrings();table.push("external");assert.ok(!writer.GetStrings().includes("external"));
 });
@@ -117,7 +117,7 @@ test("shared references, null pointers, nested lists and embedded parent default
   const root=new BlackWriterTopology(),leaf=Object.assign(new BlackWriterLeaf(),{value:8});
   root.left=leaf;root.right=leaf;root.items.Append(leaf);root.items.Append(new BlackWriterLeaf());
   root.embedded.value=9;
-  const writer=new BlackWriter();writer._skipDefaults=false;
+  const writer=new BlackWriter();writer.skipDefaults=false;
   const copy=read(write(root,writer));
   assert.equal(copy.left,copy.right);assert.equal(copy.left,copy.items[0]);assert.notEqual(copy.left,copy.items[1]);
   assert.equal(copy.nil,null);assert.equal(copy.embedded.value,9);assert.equal(copy.embedded.constructor,BlackWriterLeaf);
@@ -187,7 +187,7 @@ test("custom binary blocks preserve uint32 decal indices and write and release e
   assert.deepEqual(read(write(root)).indices,root.indices);
   assert.deepEqual(root.releases[0],new Uint8Array(root.indices.buffer));
   root.indices=new Uint32Array(0);
-  const writer=new BlackWriter();writer._skipDefaults=false;
+  const writer=new BlackWriter();writer.skipDefaults=false;
   assert.equal(read(write(root,writer)).indices.length,0);
   assert.equal(root.releases.length,2);assert.equal(root.releases[1].byteLength,0);
   const emptyOwner={GetWriteBufferAndSize(){return new Uint8Array(0);},ReleaseWriteBuffer(value){assert.equal(value.byteLength,0);this.released=true;}};

@@ -37,7 +37,7 @@ function mode(t, value)
 function prepared(path)
 {
   const texture = new TriTextureRes();
-  texture._path = path;
+  texture.path = path;
   const bitmap = new HostBitmap();
   assert.equal(bitmap.Create(4, 4, 1, PixelFormat.PIXEL_FORMAT_R8G8B8A8_UNORM), true);
   texture.CreateFromHostBitmap(bitmap);

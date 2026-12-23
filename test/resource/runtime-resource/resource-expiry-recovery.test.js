@@ -37,8 +37,8 @@ function grannyFile()
 /** A prepared resource at a path, as MotherLode would hand it back. */
 function prepared(resource, path, ext = "")
 {
-  resource._path = path;
-  resource._ext = ext;
+  resource.path = path;
+  resource.ext = ext;
   resource._SetPrepared(true);
   resource._SetGood(true);
   return resource;
@@ -347,7 +347,7 @@ test("a layer whose clip's secondary expires plays again once it reloads: a play
 
   // The clip expires; its reload is still loading when the rig rebuilds and the target plays again.
   const reloading = new TriGrannyRes();
-  reloading._path = CLIP;
+  reloading.path = CLIP;
   run.handles.set(CLIP, reloading);
   run.manager.notify.Clear(clip);
   assert.equal(animation.IsInitialized(), false);
@@ -434,7 +434,7 @@ test("Initialize asks resMan for the raw resource, and the rig builds when it ar
 {
   const run = harness(t, () => new TriGrannyRes());
   const pending = new TriGrannyRes();
-  pending._path = PATH;
+  pending.path = PATH;
   run.handles.set(PATH, pending);
 
   const animation = new Tr2GrannyAnimation();

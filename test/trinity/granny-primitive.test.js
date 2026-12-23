@@ -164,7 +164,7 @@ test('promotion leaves one maintained class and retains registered schema fields
 test('active draws renew the manager lease and recover a purged handle before the storage guard',t=>{
  const r=geometry(),{effect}=setup(t,()=>r),p=make();p.effect=effect;
  let renewals=0,reloads=0;
- r._path="res:/primitive.gr2";
+ r.path="res:/primitive.gr2";
  const manager=blue.resMan,renew=manager._KeepResourceAlive;
  t.mock.method(manager,"_KeepResourceAlive",function(resource,options){renewals++;return renew.call(this,resource,options);});
  t.mock.method(r,"Reload",()=>{reloads++;pendingResourceFixture(r);return true;});

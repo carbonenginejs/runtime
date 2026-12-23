@@ -231,14 +231,14 @@ export class YamlReader extends IBlueObjectBuilder
    *
    * @type {boolean}
    */
-  _isStrict = false;
+  isStrict = false;
 
   /**
    * `m_doInitialize`: whether Initialize is called on the objects created.
    *
    * @type {boolean}
    */
-  _doInitialize = true;
+  doInitialize = true;
 
   /**
    * `m_timeSlice`: the maximum time slice for CreateObjectWithYield, in seconds.
@@ -612,7 +612,7 @@ export class YamlReader extends IBlueObjectBuilder
    */
   _ReportWarning(message)
   {
-    if (this._isStrict)
+    if (this.isStrict)
     {
       this._ReportError(message);
     }
@@ -1366,7 +1366,7 @@ export class YamlReader extends IBlueObjectBuilder
 
         this._ReadMembers(instance);
 
-        if (this._doInitialize)
+        if (this.doInitialize)
         {
           // Call Initialize, if IInitialize is provided
           const init = BeClasses.QueryThisInterface(instance, IInitialize, instance.constructor, BEQI_SILENT);
@@ -1607,7 +1607,7 @@ export class YamlReader extends IBlueObjectBuilder
       {
         // @adapted JavaScript catches every error; testing its class is C++'s catch of IRootReaderException.
         if (!(e instanceof IRootReaderException)) throw e;
-        if (this._isStrict && instance !== null)
+        if (this.isStrict && instance !== null)
         {
           // in case we clean up using exceptions: release `instance` as it is not guaranteed to happen otherwise
           instance.Unlock();
@@ -1615,7 +1615,7 @@ export class YamlReader extends IBlueObjectBuilder
         throw e;
       }
 
-      if (this._doInitialize)
+      if (this.doInitialize)
       {
         // Call Initialize, if IInitialize is provided
         const init = BeClasses.QueryThisInterface(instance, IInitialize, instance.constructor, BEQI_SILENT);
@@ -2578,7 +2578,7 @@ export class YamlReader extends IBlueObjectBuilder
    */
   SetDoInitialize(b)
   {
-    this._doInitialize = b;
+    this.doInitialize = b;
   }
 
   /**
@@ -3234,16 +3234,16 @@ export class YamlReader extends IBlueObjectBuilder
 }
 
 
-meta.decorateField(YamlReader, "_isStrict", type.boolean);
-meta.decorateField(YamlReader, "_doInitialize", type.boolean);
+meta.decorateField(YamlReader, "isStrict", type.boolean);
+meta.decorateField(YamlReader, "doInitialize", type.boolean);
 be.define({
   name: "YamlReader",
   inherit: [ IBlueObjectBuilder, ICacheable, IRootReader, IRootReaderBase ],
   interfaces: [ YamlReader, IRootReader, IBlueObjectBuilder, ICacheable ],
   members: [
     [ be.ICACHEABLE_METHODS ],
-    [ be.ATTR, "isStrict", be.READWRITE, "_isStrict" ],
-    [ be.ATTR, "doInitialize", be.READWRITE, "_doInitialize" ],
+    [ be.ATTR, "isStrict", be.READWRITE ],
+    [ be.ATTR, "doInitialize", be.READWRITE ],
     [ be.METHOD, "CreateObjectFromString", be.WRAP ],
     [ be.METHOD, "CreateObjectFromStream", be.WRAP ],
     [ be.METHOD, "CreateObjectFromFile", be.WRAP ]

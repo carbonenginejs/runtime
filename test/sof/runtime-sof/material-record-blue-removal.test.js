@@ -31,7 +31,7 @@ const Values = object => BeClasses.graph.GetValues(object, { skipGUIDs: true });
 function Written(object)
 {
   const writer = new GraphWriter();
-  writer._skipDefaults = false;
+  writer.skipDefaults = false;
   return JSON.parse(writer.WriteObjectToString(object));
 }
 

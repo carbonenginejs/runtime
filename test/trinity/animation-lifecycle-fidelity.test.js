@@ -63,8 +63,8 @@ test("owned Granny paths refresh while borrowed and explicit resources retain ow
   const decoded = path =>
   {
     const resource = new TriGrannyRes();
-    resource._path = path;
-    resource._ext = "raw";
+    resource.path = path;
+    resource.ext = "raw";
     resource._grannyFile = { models: [] };
     return resource;
   };

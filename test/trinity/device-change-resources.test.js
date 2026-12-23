@@ -24,7 +24,7 @@ function setup(t)
   const loads = new Map();
   const add = (resource, path) =>
   {
-    resource._path = path;
+    resource.path = path;
     resource._SetPrepared(true);
     resource._SetGood(true);
     resource.Initialize = name =>

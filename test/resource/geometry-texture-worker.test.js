@@ -63,8 +63,8 @@ test("GR2 worker decode feeds the native load hook without fetching existing byt
   let reads = 0;
   manager.SetSource({ Read() { reads++; throw new Error("existing bytes must not fetch"); } });
   const resource = new TriGeometryRes();
-  resource._path = "res:/test.gr2";
-  resource._ext = "";
+  resource.path = "res:/test.gr2";
+  resource.ext = "";
   manager._StartResourceLoad(resource);
   resource._dataStream = { form: "bytes", data: bytes };
   const original = CjsGr2Format.prototype.ReadDataAsync;

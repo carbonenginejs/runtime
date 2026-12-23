@@ -41,7 +41,7 @@ test("with comparison disabled the writer still creates and releases a native co
   be.define({name: "NativeWriterFactory", skipRegistration: true, inherit: [IRoot], members: [[be.ATTR, "value", be.PERSIST]]})(Root);
   ClassInfo.registerClassInfo({name: "NativeWriterFactory", type: Root, createFn() {calls.push("factory"); return new Root();}});
   const writer = new YamlWriter();
-  writer._skipDefaults = false;
+  writer.skipDefaults = false;
   assert.equal(parse(writer.WriteObjectToString(new Root())).value, 3);
   // Carbon creates and releases one regardless (IRootWriter.cpp:25-30, :220).
   assert.deepEqual(calls, ["factory", "release default"]);
@@ -83,7 +83,7 @@ test("CE-260 unsupported member writes Error and skips default release and later
   const root=new Root(),defaults=new Root();
   class Writer extends YamlWriter
   {
-    _skipDefaults=false;
+    skipDefaults=false;
     _WriteIRoot__DefaultInstance(value) {super._WriteIRoot__DefaultInstance(value,defaults);}
   }
   assert.deepEqual(parse(new Writer().WriteObjectToString(root)),{type:"NativeWriterUnsupported",unsupported:"Error"});
@@ -101,7 +101,7 @@ test("native member tables visit a repeated persisted base name independently", 
   class Writer extends IRootWriter
   {
     events=[];
-    _skipDefaults=false;
+    skipDefaults=false;
     _WriteMemberName(name) {this.events.push(name);}
     _WriteInt32(value) {this.events.push(value);}
   }

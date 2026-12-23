@@ -603,7 +603,7 @@ export class Tr2EffectRes extends BlueAsyncRes
   _OnPrepareResources()
   {
     if (this.IsGood() || this.IsLoading()) return true;
-    this.Initialize(this._path, this._ext);
+    this.Initialize(this.path, this.ext);
     return true;
   }
 

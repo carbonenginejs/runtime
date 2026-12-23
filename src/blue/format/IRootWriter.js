@@ -47,7 +47,7 @@ export class IRootWriter extends IRoot
    *
    * @type {boolean}
    */
-  _skipDefaults = true;
+  skipDefaults = true;
 
   /**
    * `WriteObjectToFile(root, fileName)`: writes `root` to the file.
@@ -319,7 +319,7 @@ export class IRootWriter extends IRoot
 
     for (; ; it.Next())
     {
-      if (this._skipDefaults)
+      if (this.skipDefaults)
       {
         it.SkipEquals(defaultInstance);
       }

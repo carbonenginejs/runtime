@@ -35,8 +35,8 @@ function harness(t)
   manager.linkExpirySeconds = 1;
 
   const resource = new TriGrannyRes();
-  resource._path = PATH;
-  resource._ext = "raw";
+  resource.path = PATH;
+  resource.ext = "raw";
   const requests = [];
   manager.GetResource = (path, options = {}) =>
   {

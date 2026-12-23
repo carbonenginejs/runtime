@@ -119,7 +119,7 @@ test("Black preserves shared references, null and per-document reference state i
     source.first = source.second = new WriterFamilyWire();
     source.first.stored = 12;
     const writer = new Blue.BlackWriter();
-    writer._skipDefaults = false;
+    writer.skipDefaults = false;
     const f = new Fixture();
     for (const name of ["WriterFamilyLinks", "first", "WriterFamilyWire", "wireValue", "second", "empty"])
     {
@@ -138,14 +138,14 @@ test("Red and Graph reference formats retain aliases and cycles without renaming
     const source = new WriterFamilyLinks();
     source.first = source.second = source;
     const red = new Blue.YamlWriter();
-    red._skipDefaults = false;
+    red.skipDefaults = false;
     const decoded = parse(red.WriteObjectToString(source));
     assert.equal(decoded.type, "WriterFamilyLinks");
     assert.equal(decoded.first, decoded);
     assert.equal(decoded.second, decoded);
     assert.equal(decoded.empty, null);
     const graph = new Blue.GraphWriter();
-    graph._skipDefaults = false;
+    graph.skipDefaults = false;
     assert.deepEqual(JSON.parse(graph.WriteObjectToString(source)), {
         _type: "WriterFamilyLinks", _id: "ID0", first: {_ref: "ID0"}, second: {_ref: "ID0"}, empty: null
     });
@@ -273,7 +273,7 @@ test("all writers create comparison instances even with defaults included, witho
     for (const Writer of [Blue.BlackWriter, Blue.YamlWriter, Blue.GraphWriter])
     {
         const writer = new Writer();
-        writer._skipDefaults = false;
+        writer.skipDefaults = false;
         const before = created;
         writer.WriteObjectToStream(source, new Blue.MemStream());
         writer.WriteObjectToStream(source, new Blue.MemStream());
@@ -300,7 +300,7 @@ test("Graph text keeps declared JSON number conversions and writes a 64-bit inte
         [be.ATTR, "wide", be.PERSIST], [be.ATTR, "negativeZero", be.PERSIST]
     ]})(WriterFamilyNumbers);
     const writer = new Blue.GraphWriter();
-    writer._skipDefaults = false;
+    writer.skipDefaults = false;
     assert.equal(writer.WriteObjectToString(new WriterFamilyNumbers()),
         '{"_type":"WriterFamilyNumbers","single":"NaN","double":"Infinity","wide":[2147483647,4294967295],"negativeZero":0}');
 });

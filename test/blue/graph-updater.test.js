@@ -308,7 +308,7 @@ test("shipped files: values out, then Update a new object or FromValues, then va
       assertSameValues(withoutGuids(blue.classes.graph.GetValues(blue.classes.graph.ClassFrom(root.constructor, values, { skipInitialize: true }))), withoutGuids(values), "fromValues");
 
       const writer = new LibraryGraphWriter();
-      writer._skipDefaults = false;
+      writer.skipDefaults = false;
       const read = new LibraryGraphReader().CreateObjectFromString(writer.WriteObjectToString(root));
       // Its own values, guids included, name every item it holds, so Update matches each item by guid and changes
       // nothing. Values without guids would append their items to the lists instead.

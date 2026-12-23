@@ -20,7 +20,7 @@ function RunDestructors(object)
 function loadedGeometry()
 {
   const res = new TriGeometryRes();
-  res._path = "res:/model/test.cmf";
+  res.path = "res:/model/test.cmf";
   res.ReadCMFFile({
     meshes: [ {
       name: "mesh",
@@ -144,7 +144,7 @@ afterEach(() => { try { blue.resMan.Clear(); } finally { blue.resMan = previous;
 function plainResource(path, value)
 {
   const resource = new CjsLoadingObject();
-  resource._path = path;
+  resource.path = path;
   resource._SetPrepared(true);
   resource._SetGood(true);
   blue.resMan._GetResourceRecord(resource).payload = value;

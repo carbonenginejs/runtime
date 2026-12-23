@@ -923,14 +923,14 @@ export class GraphWriter extends IRootWriter
 }
 
 // m_skipDefaults is IRootWriter's (IRootWriter.h:87-89); GraphWriter exposes it, as YamlWriter does (YamlWriter_Blue.cpp:15-21).
-meta.decorateField(GraphWriter, "_skipDefaults", type.boolean);
+meta.decorateField(GraphWriter, "skipDefaults", type.boolean);
 // Graph is ours, so its class and rows are declared with `meta` where Red's, a Carbon class, use `be`.
 meta.define({
   name: "GraphWriter",
   inherit: [ IRootWriter ],
   interfaces: [ GraphWriter ],
   members: [
-    [ meta.ATTR, "skipDefaults", meta.READWRITE, "_skipDefaults" ],
+    [ meta.ATTR, "skipDefaults", meta.READWRITE ],
     [ meta.METHOD, "WriteObjectToString", meta.WRAP ],
     [ meta.METHOD, "WriteObjectToStream", meta.WRAP ],
     [ meta.METHOD, "WriteObjectToFile", meta.WRAP ]

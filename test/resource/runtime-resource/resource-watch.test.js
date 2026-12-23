@@ -31,7 +31,7 @@ function watchedEffect()
 {
   const effect = new Tr2Effect();
   const effectRes = new Tr2EffectRes();
-  effectRes._path = "res:/fx/thing.sm_hi";
+  effectRes.path = "res:/fx/thing.sm_hi";
   effectRes._isLoading = true;
   effect.effectResource = effectRes;
   const texture = addTexture(effect, "res:/tex/a.dds", true);
@@ -42,7 +42,7 @@ function watchedEffect()
 function addTexture(effect, path, state)
 {
   const texture = new TriTextureRes();
-  texture._path = path;
+  texture.path = path;
   texture._isLoading = state;
   const parameter = new TriTextureParameter();
   parameter.SetParameterName(path);
@@ -166,7 +166,7 @@ test("the watch renews a purged resource and waits for its same-handle reload", 
   resMan.RegisterObjectLoader("watch", data => data);
   resMan.RegisterExtension("watch", WatchedResource);
   const resource = new WatchedResource();
-  resource._path = "res:/watch.watch";
+  resource.path = "res:/watch.watch";
   resMan._MarkResourcePurged(resource);
   const outcome = track(resMan.Watch(resource));
   resMan.UpdateWatched({time: 0});
@@ -386,7 +386,7 @@ test("what finished early outlives the expiry while the rest loads, and lapses o
   prepared(effectRes);
   // An unwatched resource used at the same moment, to show the sweep does expire.
   const other = new Tr2EffectRes();
-  other._path = "res:/fx/other.sm_hi";
+  other.path = "res:/fx/other.sm_hi";
   prepared(other);
   for (const resource of [ effectRes, other ])
   {

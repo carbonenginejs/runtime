@@ -54,13 +54,13 @@ const stream = text => new TextEncoder().encode(text);
 test("Blue exposes native reader settings without persisting them", () => {
   assert.equal(getRegisteredClassName(YamlReader), "YamlReader");
   const reader = new YamlReader();
-  assert.equal(reader._isStrict, false);
-  assert.equal(reader._doInitialize, true);
+  assert.equal(reader.isStrict, false);
+  assert.equal(reader.doInitialize, true);
   const members = memberRows(YamlReader);
   const strict = members.find(field => field.name === "isStrict");
   const initialize = members.find(field => field.name === "doInitialize");
-  assert.equal(strict.key, "_isStrict");
-  assert.equal(initialize.key, "_doInitialize");
+  assert.equal(strict.key, "isStrict");
+  assert.equal(initialize.key, "doInitialize");
   assert.equal(VarEntry.typeNameOf(strict), "boolean");
 });
 
@@ -211,7 +211,7 @@ test("unknown classes warn to null, strict mode fails, and errors carry filename
   const reader = new YamlReader();
   reader.SetFileName("test.red");
   assert.equal(reader.ReadFromStream(stream("type: MissingReaderTestType")), null);
-  reader._isStrict = true;
+  reader.isStrict = true;
   assert.equal(reader.ReadFromStream(stream("type: MissingReaderTestType")), null);
   assert.match(reader.GetErrorMessage(), /test.red.*not found/);
   assert.throws(() => read("value: 1"), /Type of object is not specified/);

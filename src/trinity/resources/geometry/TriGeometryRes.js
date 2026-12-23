@@ -3029,7 +3029,7 @@ export class TriGeometryRes extends BlueAsyncRes
   _OnPrepareResources()
   {
     if (this.IsPrepared() || this.IsLoading()) return true;
-    this.Initialize(this._path, this._ext);
+    this.Initialize(this.path, this.ext);
     return true;
   }
 }

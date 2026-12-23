@@ -16,7 +16,7 @@ import { EveSOFDataMgr } from "../../npm/dist/sof/EveSOFDataMgr.js";
 function Written(object)
 {
   const writer = new GraphWriter();
-  writer._skipDefaults = false;
+  writer.skipDefaults = false;
   return JSON.parse(writer.WriteObjectToString(object));
 }
 

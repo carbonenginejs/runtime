@@ -40,10 +40,10 @@ export class BlueAsyncRes extends IBlueResource
   });
 
   /** `m_path` - the resource path, query included. */
-  _path = "";
+  path = "";
 
   /** `m_ext` - the requested extension. */
-  _ext = "";
+  ext = "";
 
   /**
    * `m_queryArguments` - the parsed `?name=value&...` pairs, as `[name, value]`.
@@ -283,7 +283,7 @@ export class BlueAsyncRes extends IBlueResource
     blue.resMan.InvalidateReadCache(this.GetFilePath(), blue.resMan._GetResourceRequest(this));
     this.CancelPendingLoad();
     this._NotifyReleaseCachedData();
-    this.Initialize(this._path, this._ext);
+    this.Initialize(this.path, this.ext);
   }
 
   /**
@@ -308,7 +308,7 @@ export class BlueAsyncRes extends IBlueResource
    */
   GetPath()
   {
-    return this._path;
+    return this.path;
   }
 
   /**
@@ -320,7 +320,7 @@ export class BlueAsyncRes extends IBlueResource
    */
   GetExt()
   {
-    return this._ext;
+    return this.ext;
   }
 
   /**
@@ -404,8 +404,8 @@ export class BlueAsyncRes extends IBlueResource
    */
   GetFilePath()
   {
-    const query = this._path.indexOf("?");
-    return query !== -1 ? this._path.substring(0, query) : this._path;
+    const query = this.path.indexOf("?");
+    return query !== -1 ? this.path.substring(0, query) : this.path;
   }
 
   /**
@@ -417,8 +417,8 @@ export class BlueAsyncRes extends IBlueResource
    */
   GetQuery()
   {
-    const query = this._path.indexOf("?");
-    return query !== -1 ? this._path.substring(query + 1) : "";
+    const query = this.path.indexOf("?");
+    return query !== -1 ? this.path.substring(query + 1) : "";
   }
 
   /**
@@ -438,8 +438,8 @@ export class BlueAsyncRes extends IBlueResource
       this._queryArguments = [];
       const query = name.indexOf("?");
       if (query !== -1) this._ParseQuery(name.substring(query + 1));
-      this._path = name;
-      this._ext = ext;
+      this.path = name;
+      this.ext = ext;
       this._isPrepared = false;
       this._isGood = false;
       if (!name.length) return;
@@ -840,8 +840,8 @@ export class BlueAsyncRes extends IBlueResource
 }
 
 // Field order follows BlueAsyncRes_Blue.cpp.
-meta.decorateField(BlueAsyncRes, "_path", type.wstring);
-meta.decorateField(BlueAsyncRes, "_ext", type.wstring);
+meta.decorateField(BlueAsyncRes, "path", type.wstring);
+meta.decorateField(BlueAsyncRes, "ext", type.wstring);
 meta.decorateField(BlueAsyncRes, "isGood", type.boolean);
 meta.decorateField(BlueAsyncRes, "isPrepared", type.boolean);
 meta.decorateField(BlueAsyncRes, "isLoading", type.boolean);
@@ -851,8 +851,8 @@ be.define({
   abstract: true,
   interfaces: [ IBlueResource ],
   members: [
-    [ be.ATTR, "path", be.READ, "_path" ],
-    [ be.ATTR, "ext", be.READ, "_ext" ],
+    [ be.ATTR, "path", be.READ ],
+    [ be.ATTR, "ext", be.READ ],
     [ be.PROP_RO, "isGood" ],
     [ be.PROP_RO, "isPrepared" ],
     [ be.PROP_RO, "isLoading" ],

@@ -97,7 +97,7 @@ test("BlueAsyncRes registers Carbon's exposure block", () =>
   assert.equal(getRegisteredClassName(BlueAsyncRes), "BlueAsyncRes");
   assert.equal(BeClasses.DynamicCast(new TestRes(), IBlueResource) !== null, true);
   const members = memberRows(BlueAsyncRes);
-  for (const [ key, name ] of [ [ "_path", "path" ], [ "_ext", "ext" ] ])
+  for (const [ key, name ] of [ [ "path", "path" ], [ "ext", "ext" ] ])
   {
     const member = members.find(entry => entry.key === key);
     assert.equal(member.name, name, key);

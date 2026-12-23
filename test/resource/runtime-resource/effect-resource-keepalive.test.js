@@ -8,7 +8,7 @@ test("effect KeepAlive renews its resource and owner link after device registrat
 {
   const effect = new Tr2Effect(), resource = new BlueAsyncRes();
   const manager = blue.resMan, previousTime = manager.activityTime;
-  resource._path = "res:/synthetic-effect.sm_depth";
+  resource.path = "res:/synthetic-effect.sm_depth";
   effect.effectResource = resource;
   resource.AddNotifyTarget(effect);
   const calls = [];

@@ -458,14 +458,14 @@ export class TriTextureRes extends BlueAsyncRes
   {
     if (IsSolidColorTexturePath(path) || path.startsWith(GradientPrefix))
     {
-      this._path = path;
-      this._ext = ext;
+      this.path = path;
+      this.ext = ext;
       this._RasterizeProceduralTexture(path.startsWith(GradientPrefix) ? RasterizeGradient : RasterizeSolidColor);
     }
     else if (this._pipeline)
     {
-      this._path = path;
-      this._ext = ext;
+      this.path = path;
+      this.ext = ext;
       this.LoadPipeline(this._pipeline, blueService.resMan, this._pipelineEx);
     }
     else super.Initialize(path, ext);
@@ -716,7 +716,7 @@ export class TriTextureRes extends BlueAsyncRes
       this._bitmapDropped = false;
       this._cpuDataRequested = true;
       // A load already running (a device change prepares it again) brings the bitmap back.
-      if (!this._isLoading) this.Initialize(this._path, this._ext);
+      if (!this._isLoading) this.Initialize(this.path, this.ext);
     }
     return this.loadedBitmap;
   }
@@ -729,7 +729,7 @@ export class TriTextureRes extends BlueAsyncRes
    */
   _DropLoadedBitmap()
   {
-    if (TriTextureRes.textureCpuDataMode !== CpuDataMode.ON_REQUEST || this._cpuDataRequested || this._path === "") return;
+    if (TriTextureRes.textureCpuDataMode !== CpuDataMode.ON_REQUEST || this._cpuDataRequested || this.path === "") return;
     this.loadedBitmap = null;
     this._bitmapDropped = true;
   }
@@ -1406,7 +1406,7 @@ export class TriTextureRes extends BlueAsyncRes
    */
   GetDescription()
   {
-    return `TriTextureRes: '${this._path}'`;
+    return `TriTextureRes: '${this.path}'`;
   }
 
   /**
@@ -1423,7 +1423,7 @@ export class TriTextureRes extends BlueAsyncRes
   {
     if (this.IsGood() || this.IsLoading()) return true;
     if (this.loadedBitmap !== null) return this.CreateFromHostBitmap(this.loadedBitmap);
-    this.Initialize(this._path, this._ext);
+    this.Initialize(this.path, this.ext);
     return true;
   }
 }

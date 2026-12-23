@@ -133,7 +133,7 @@ test("authored references resolve against the GSF's own directory", () =>
 test("a GState is fully loaded only once every referenced animation has arrived", () =>
 {
   const resource = new Tr2GrannyStateRes();
-  resource._path = "res:/char/gstate/loco.gsf";
+  resource.path = "res:/char/gstate/loco.gsf";
   assert.equal(resource.IsFullyLoaded(), false);
   // Query fixture: the native load owns this decoded state file.
   resource._gStateFile = {stateMachine: {states: []}, animationSets: [
