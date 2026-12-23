@@ -45,12 +45,13 @@ export class Tr2TranslationTool extends Tr2ManipulationTool
   }
 
   /**
-   * Native projected incremental movement along the selected local basis.
+   * Carbon Tr2TranslationTool::Move (cpp:20-87): projected incremental movement along the selected local basis. The
+   * tool is marked moved before the axis is tested (cpp:59), so an unknown axis marks it moved and adds nothing.
    *
    * @param {number} _x The current screen x; ignored.
    * @param {number} _y The current screen y; ignored.
    * @param {number} dx The screen x movement since the last call.
-   * @param {number} dy The screen y movement since the last call; with `dx` zero, nothing happens.
+   * @param {number} dy The screen y movement since the last call.
    * @param {object} viewport The viewport: x, y, width and height.
    * @param {mat4} view The view transform.
    * @param {mat4} projection The projection transform.
@@ -62,13 +63,13 @@ export class Tr2TranslationTool extends Tr2ManipulationTool
     const vec3_0 = vec3.alloc();
     try
     {
-      if (!dx && !dy) return;
       const position = vec3.set(vec3_0, this.localTransform[12], this.localTransform[13], this.localTransform[14]);
       const screen = this.PointToScreenCoordinates(position, viewport, view, projection);
       const x = Math.trunc(screen[0]), y = Math.trunc(screen[1]);
       const ray = this.ScreenCoordinatesToRay(x, y, viewport, view, projection);
       const normal = this.GetDesiredPlaneNormal(ray.ray, view);
       const delta = this.MovePointOnPlane(x, y, x + dx, y + dy, position, normal, viewport, view, projection);
+      this._moved = true;
       if (this.selectedAxis !== "w")
       {
         const index = ["x", "y", "z"].indexOf(this.selectedAxis);
@@ -77,7 +78,6 @@ export class Tr2TranslationTool extends Tr2ManipulationTool
         vec3.scale(delta, axis, vec3.dot(delta, axis));
       }
       vec3.add(this._movement, this._movement, delta);
-      this._moved = true;
     }
     finally
     {
