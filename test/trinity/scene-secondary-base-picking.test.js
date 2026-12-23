@@ -6,7 +6,7 @@ import { Tr2PrimitiveScene, ITr2PickableScene } from "../../npm/dist/trinity/ind
 const { PICK_OBJECT, PICK_POSITION, PICK_UV } = ITr2PickableScene.PickComponent;
 
 for (const [Scene, method, components, result] of [
-  [Tr2InteriorScene, "PickObjectOnly", PICK_OBJECT, "object"],
+  [Tr2InteriorScene, "PickObject", PICK_OBJECT, "object"],
   [Tr2InteriorScene, "PickObjectUV", PICK_UV, "uv"],
   [Tr2InteriorScene, "Pick", PICK_OBJECT | PICK_POSITION, "map"],
   [Tr2PrimitiveScene, "_PickObjectOnly", PICK_OBJECT, "object"],
