@@ -100,7 +100,7 @@ export class EveRemotePositionCurve extends ITriVectorFunction
    * first direction until delayTime has passed, and with cycle set it wraps every sweepTime instead of holding at the
    * second direction. JavaScript cannot overload on argument type, so the Be::Time overload has its own name.
    *
-   * @adapted
+   * @adapted JavaScript cannot overload on argument type: the Be::Time overload has its own name, with out last.
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array} out Caller-owned vec3; zeroed when there is no start-position curve.
    * @returns {Float32Array} out
@@ -154,7 +154,7 @@ export class EveRemotePositionCurve extends ITriVectorFunction
    * The first derivative is not modelled for this curve; out is returned
    * untouched.
    *
-   * @adapted
+   * @adapted JavaScript cannot overload: one method serves both time overloads, whose bodies are the same; out is last.
    * @carbon
    * @param {number} _time The time; unused.
    * @param {vec3} out Left untouched.
@@ -169,7 +169,7 @@ export class EveRemotePositionCurve extends ITriVectorFunction
    * The second derivative is not modelled for this curve; out is returned
    * untouched.
    *
-   * @adapted
+   * @adapted JavaScript cannot overload: one method serves both time overloads, whose bodies are the same; out is last.
    * @carbon
    * @param {number} _time The time; unused.
    * @param {vec3} out Left untouched.

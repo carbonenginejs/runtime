@@ -135,7 +135,7 @@ export class EveLocalPositionCurve extends ITriVectorFunction
    * Carbon's Update(Be::Time) (cpp:269-300): evaluates the selected behaviour. Under POS_NONE the incoming out is
    * stored as the curve's value and returned unchanged. JavaScript cannot overload on argument type, so the Be::Time overload has its own name.
    *
-   * @adapted
+   * @adapted JavaScript cannot overload on argument type: the Be::Time overload has its own name, with out last.
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array} out Caller-owned vec3.
    * @returns {Float32Array} out
@@ -185,7 +185,7 @@ export class EveLocalPositionCurve extends ITriVectorFunction
    * Carbon's GetValueAt(Be::Time) (cpp:307-314): seeds out with the last stored value and re-evaluates the behaviour.
    * JavaScript cannot overload on argument type, so the Be::Time overload has its own name.
    *
-   * @adapted
+   * @adapted JavaScript cannot overload on argument type: the Be::Time overload has its own name, with out last.
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array} out Caller-owned vec3.
    * @returns {Float32Array} out

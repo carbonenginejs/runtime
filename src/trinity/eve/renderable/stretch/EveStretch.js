@@ -762,7 +762,7 @@ export class EveStretch extends IEveFiringEffectElement
    * IEveFiringEffectElement intensity hook; EveStretch has no intensity term of
    * its own.
    *
-   * @adapted
+   * @implemented
    * @param {number} _intensity The intensity; unused.
    */
   SetIntensity(_intensity)

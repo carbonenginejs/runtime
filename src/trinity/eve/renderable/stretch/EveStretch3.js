@@ -425,7 +425,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * Post-hydration hook; links any controller that is not already linked and
    * takes ownership of the dynamic bindings. JS stores lists without native parent locks.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @returns {boolean} Always true.
    */
@@ -498,7 +498,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * Relinks bindings at time zero and, unless only bindings were requested, controllers.
    * JS uses the object directly where Carbon supplies its raw root.
    *
-   * @adapted
+   * @implemented
    * @param {boolean} [onlyUpdateBindings] - leave the controllers linked as they are
    * @carbon
    */
@@ -521,7 +521,8 @@ export class EveStretch3 extends IEveFiringEffectElement
    * destination space objects, and the root object of each child.
    * JS objects serve as raw roots; the native unordered map becomes a plain name map.
    *
-   * @adapted
+   * @adapted no IRoot pointers: each object stands for its own root, and a prototype-free object replaces the
+   *   unordered_map.
    * @carbon
    * @returns {Object<string, *>} The name map, without a prototype.
    */
@@ -947,7 +948,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * IEveFiringEffectElement move hook; EveStretch3 drives its travelling child
    * from the moveProgression value instead of a start event.
    *
-   * @adapted
+   * @implemented
    * @carbon
    */
   StartMoving()
@@ -1055,10 +1056,8 @@ export class EveStretch3 extends IEveFiringEffectElement
 
   /**
    * Merges the bounding spheres of every child, including the travelling one.
-   * The retained JS merger uses a zero-radius sentinel and source-first order;
-   * native starts with the destination and tracks validity separately.
    *
-   * @adapted
+   * @implemented
    * @param {Array} out - caller-owned packed (x, y, z, radius), overwritten
    * @param {number} [query=0] The BoundingSphereQuery handed to the children.
    * @returns {boolean} whether any child contributed a sphere
@@ -1162,7 +1161,7 @@ export class EveStretch3 extends IEveFiringEffectElement
   /**
    * Native stretch effects leave the requested model centre untouched.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {vec3} _position The position; left untouched.
    * @param {number} _time The time; unused.
@@ -1174,7 +1173,7 @@ export class EveStretch3 extends IEveFiringEffectElement
   /**
    * Native stretch effects leave the requested model centre untouched.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {vec3} _position The output position; left untouched.
    */
@@ -1199,7 +1198,7 @@ export class EveStretch3 extends IEveFiringEffectElement
   /**
    * Native stretch effects leave the requested transform untouched.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {mat4} _transform The output matrix; left untouched.
    */
@@ -1210,7 +1209,7 @@ export class EveStretch3 extends IEveFiringEffectElement
   /**
    * IEveFiringEffectElement hook; EveStretch3 cannot hide individual endpoints.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {boolean} _displaySource The source flag; ignored.
    * @param {boolean} _displayDestination The destination flag; ignored.
@@ -1235,7 +1234,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * IEveFiringEffectElement intensity hook; EveStretch3 has no intensity term of
    * its own.
    *
-   * @adapted
+   * @implemented
    * @param {number} _intensity The intensity; unused.
    */
   SetIntensity(_intensity)
@@ -1403,7 +1402,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * when the primary object fails the native cast, even if a primary lookup returns null.
    * Audio constructors are resolved by registration to preserve the optional service boundary.
    *
-   * @adapted
+   * @adapted Ours: Tr2AudioStretchBase is resolved by registered name for the cast, not imported.
    * @carbon
    * @param {string} name The emitter name.
    * @returns {*} The emitter the audio object finds, or null.
