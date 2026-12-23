@@ -497,13 +497,13 @@ export class Formation extends IBehavior
   }
 
   // Limits the formation's angular speed and rotates the whole grid with it
-  // (Carbon calculateFormationInertia, cpp:296-325). Adapted: an empty grid divides by one where Carbon divides by zero.
+  // (Carbon calculateFormationInertia, cpp:296-325).
   /**
    * Limits the formation's turn rate by rotating its acceleration toward the previous frame's direction, rotating the slot grid with it.
    *
    * @param {vec3} acceleration The formation acceleration, turned in place.
    * @param {number} deltaTime Elapsed seconds.
-   * @adapted
+   * @implemented
    * @carbon
    */
   _calculateFormationInertia(acceleration, deltaTime)
@@ -519,8 +519,10 @@ export class Formation extends IBehavior
         vec3.set(ROTATION_AXIS, 0, 1, 0);
       }
       let angle = vec3.angle(this._lastFormationAcceleration, ACCEL_NORMALIZED);
-      const step = (0.1 + 2 / Math.max(1, this._formationGrid.length)) * deltaTime;
-      angle = Math.min(angle, step);
+      const step = (0.1 + 2 / this._formationGrid.length) * deltaTime;
+      // min( angle, step ) (cpp:309-310) keeps angle unless step is smaller: an empty grid's infinite step, or NaN at a
+      // zero delta, leaves it, as in Carbon.
+      if (step < angle) angle = step;
 
       if (angle > 0)
       {
