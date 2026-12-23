@@ -22,6 +22,8 @@ import { exposure as be } from "#be";
 // the driver it describes.
 import { type } from "#schema";
 import { ITr2RenderNode } from "../../renderJob/node/ITr2RenderNode.js";
+import { ITr2Updateable } from "../../core/ITr2Updateable.js";
+import { BeClasses } from "#exposure/registry";
 import { vec4 } from "#math/vec4";
 import { mat4 } from "#math/mat4";
 import { CjsDofLayerPass, DepthStencilFormat, INVALID_UPSCALING_CONTEXT_ID, PixelFormat, TextureType, Tr2GpuUsage, Tr2LoadAction, Tr2StoreAction, UpscalingTechnique } from "#consts/render-context";
@@ -351,9 +353,12 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
   @type.color
   clearColor = vec4.fromValues(0, 0, 0, 1);
 
-  /** m_distortionEffect (Tr2EffectPtr) [READ] */
+  /**
+   * m_distortionEffect (Tr2EffectPtr) [READ]: the full-screen pass that warps the scene colour by the distortion map,
+   * created and pointed at its path in the constructor (cpp:152-153).
+   */
   @type.object.ref("Tr2Effect")
-  distortionEffect = null;
+  distortionEffect = EveSpaceSceneRenderDriver._CreateDistortionEffect();
 
   /** m_settings.enableDistortion (bool) [READWRITE] */
   @type.boolean
@@ -719,14 +724,6 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
   _renderer = new Tr2Renderer();
 
   /**
-   * m_distortionEffect: the full-screen pass that warps the scene colour by the
-   * distortion map, pointed at its path in the constructor (cpp:148-149).
-   *
-   * @carbon
-   */
-  _distortionEffect = EveSpaceSceneRenderDriver._CreateDistortionEffect();
-
-  /**
    * Creates the scene distortion effect and assigns its authored postprocess
    * effect path.
    *
@@ -765,7 +762,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
     this._normalMapReference.SetTexture(null);
     this._customStencilReference.SetTexture(null);
     this._opaqueMapReference.SetTexture(null);
-    this._distortionEffect.Destruct();
+    this.distortionEffect.Destruct();
     this.postProcess.Destruct();
     this._preparedContext = null;
     EveSpaceSceneRenderDriver.deleteUpscalingContext(this._upscalingContext);
@@ -1004,6 +1001,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
     if (!this.enableRendering)
     {
       this._SetCameraToRenderer(renderContext);
+      this._StampFrustum(renderContext);
       this.scene.Update(realTime, simTime);
       this.UpdateGpuParticleSystem(renderContext);
       return false;
@@ -1084,6 +1082,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
       // and frustum read the bound viewport; BEFORE the update, so the scene's
       // own update reads this frame's view (cpp:476 -> 479).
       this._SetCameraToRenderer(renderContext);
+      this._StampFrustum(renderContext);
 
       const updateSection = EveSpaceSceneRenderDriver._TimeSection(this._timers.update, "Update", rootTimer, renderContext);
       this.scene.Update(realTime, simTime);
@@ -1166,6 +1165,14 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
         const ui3dSection = EveSpaceSceneRenderDriver._TimeSection(this._timers.ui3d, "Render3dUI", rootTimer, renderContext);
         this.scene.Render3DUI(renderContext);
         EveSpaceSceneRenderDriver._TimeSectionStop(this._timers.ui3d, ui3dSection, renderContext);
+
+        // cpp:605-612: each tools scene updates when it is updateable, then renders.
+        for (const toolScene of this.toolsScenes)
+        {
+          const updateable = BeClasses.DynamicCast(toolScene, ITr2Updateable);
+          if (updateable !== null) updateable.Update(realTime, simTime);
+          toolScene.Render(renderContext);
+        }
       }
 
       return submitted;
@@ -1902,7 +1909,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
    */
   _ApplyDistortion(destination, distortion, renderContext)
   {
-    const effect = this._distortionEffect;
+    const effect = this.distortionEffect;
     const backBufferCopy = this._gpuResourcePool.GetTempTexture__WidthHeight("backBufferCopy", destination.GetWidth(),
       destination.GetHeight(), this.internalPixelFormat, Tr2GpuUsage.COPY_DESTINATION | Tr2GpuUsage.SHADER_RESOURCE);
 
@@ -2263,12 +2270,10 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
   }
 
   /**
-   * Puts this frame's projection and view onto the render context, and derives
-   * the frustum the scene culls against.
+   * Puts this frame's projection and view onto the render context.
    *
    * Carbon's SetCameraToRenderer (cpp:384-391) sets the projection then the view
-   * transform. The frustum derivation is the driver step our own scene contract
-   * names, because Carbon derives it inside BeginRender.
+   * transform.
    *
    * @param {object} renderContext Recording render context.
    * @returns {void}
@@ -2283,7 +2288,19 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
 
     projection.SetProjection__RenderContext(renderContext);
     Tr2Renderer.SetViewTransform(view);
+  }
 
+  /**
+   * Derives the frustum the scene culls against from the camera on the renderer, and stamps it onto the scene.
+   *
+   * Ours: the driver step our own scene contract names, because Carbon derives the frustum inside BeginRender. It
+   * runs where BeginRender would, not again before the 3D UI, whose objects keep the scene's frustum as Carbon's do.
+   *
+   * @param {object} renderContext Recording render context.
+   * @returns {void}
+   */
+  _StampFrustum(renderContext)
+  {
     // Against the viewport the scene target just bound (the camera is set
     // after BeginOffscreen, as Carbon's is after BeginRenderPass).
     // Carbon always has a device viewport; ours is null until something binds

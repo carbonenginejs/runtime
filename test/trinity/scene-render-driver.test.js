@@ -32,6 +32,8 @@ import { CjsDofLayerPass, PixelFormat, TextureType, Tr2GpuUsage } from "../../np
 import { StubContext, StubTarget } from "../support/stubContext.js";
 import { CcpStatistics } from "../../npm/dist/global/statistics/CcpStatistics.js";
 import { withMethods } from "../support/withMethods.js";
+import { meta } from "../../npm/dist/blue/exposure/index.js";
+import { ITr2Scene } from "../../npm/dist/trinity/core/ITr2Scene.js";
 
 // The root timer a render-job step hands the driver (Tr2StepExecuteRenderNode.cpp:49); it captures nothing.
 const rootTimer = new Tr2ProfileTimer();
@@ -244,8 +246,8 @@ test("the frame runs Carbon's order", () =>
     "RunLensflareOcclusionQueries",
     // Then the last-frame store (cpp:2866-2868, driver :597-598).
     "EndRender",
-    // After the post process: the camera onto the renderer again, then the 3D UI (driver cpp:599-603).
-    "StampFrameContext",
+    // After the post process: the camera onto the renderer again, then the 3D UI (driver cpp:599-603). The
+    // frustum is not stamped again: the 3D UI's objects keep the one BeginRender derived.
     "Render3DUI"
   ]);
 });
@@ -1568,3 +1570,36 @@ for (const attachmentCount of [ 0, 1, 2, 3, 4 ])
     assert.equal(viewportSet, true);
   });
 }
+
+test("the driver creates its distortion effect, the one the distortion pass draws with (cpp:152-153)", () =>
+{
+  const driver = new EveSpaceSceneRenderDriver();
+  assert.ok(driver.distortionEffect, "the READ attribute is the created effect, not null");
+  assert.equal(driver.distortionEffect.effectFilePath.toLowerCase(), "res:/graphics/effect/managed/space/postprocess/distortion.fx");
+});
+
+test("after the 3D UI each tools scene updates, then renders (cpp:605-612)", () =>
+{
+  // ITr2Scene is an ITr2Updateable (ITr2Scene.h), so Carbon's BlueCastPtr to it always succeeds for a scene.
+  const calls = [];
+  class ToolScene extends ITr2Scene
+  {
+    Render() { calls.push([ "Render", this.label ]); }
+    Update(realTime, simTime) { calls.push([ "Update", this.label, realTime, simTime ]); }
+  }
+  meta.define({ name: "SceneRenderDriverTestToolScene", inherit: [ ITr2Scene ], interfaces: [ ITr2Scene ] })(ToolScene);
+  const driver = driverOver(calls);
+  for (const label of [ "first", "second" ])
+  {
+    const scene = new ToolScene();
+    scene.label = label;
+    driver.toolsScenes.push(scene);
+  }
+
+  driver.Execute([ StubTarget() ], null, 3, 4, rootTimer, StubContext());
+
+  const names = calls.map(([ name ]) => name);
+  const ui = names.indexOf("Render3DUI");
+  assert.deepEqual(calls.slice(ui + 1).filter(([ name ]) => name === "Update" || name === "Render"),
+    [ [ "Update", "first", 3, 4 ], [ "Render", "first" ], [ "Update", "second", 3, 4 ], [ "Render", "second" ] ]);
+});
