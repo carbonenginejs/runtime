@@ -156,9 +156,10 @@ function accumulatorWith(structs)
 {
   const store = new TriPoolAllocator().Register(structs);
 
-  // The one door these classes use: Alloc leases a payload from the bound store.
+  // The doors these classes use: Allocate leases the object and Alloc a payload, both from the bound store.
 
   return {
+    Allocate: (Constructor) => store.Allocate__Object(Constructor),
     Alloc: (name) => store.Allocate(name)
   };
 }

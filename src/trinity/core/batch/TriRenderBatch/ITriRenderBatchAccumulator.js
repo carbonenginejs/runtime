@@ -94,23 +94,18 @@ export class ITriRenderBatchAccumulator
     return this.rawDataStore.Allocate(name);
   }
 
-  // Carbon pool-allocates per-object data from the accumulator; in JS the GC
-  // owns lifetime, so this just constructs the requested object. Retained for
-  // the deferred { object: this } sites during the per-object-data migration.
-
   /**
-   * Constructs the requested per-object-data object; Carbon pool-allocates here,
-   * but in JS the GC owns lifetime, so this only calls the constructor.
+   * Carbon Allocate<T> (TriRenderBatch.h:247-251): an object of a class from the accumulator's pool, valid until the
+   * pool's next Clear (TriPoolAllocator.Allocate__Object).
    *
-   * @param {Function} Constructor The class to construct.
-   * @returns {object} A new instance of `Constructor`.
-   * @adapted JavaScript has no templates: the class is an argument; garbage collection owns lifetime: the object is
-   *   constructed where Carbon pool-allocates it, and Carbon's Allocate( size ) form has no counterpart
+   * @param {Function} Constructor The class, whose objects have Reconstruct.
+   * @returns {object} The leased object.
+   * @adapted JavaScript has no templates: the class is an argument
    * @carbon
    */
   Allocate(Constructor)
   {
-    return new Constructor();
+    return this.rawDataStore.Allocate__Object(Constructor);
   }
 
   /**

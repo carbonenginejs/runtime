@@ -192,6 +192,13 @@ export class TriPoolAllocator
   _leases = 0;
 
   /**
+   * The objects Allocate__Object leased, per class, each class's in lease order with how many this frame took. They
+   * are kept across Clear, as Carbon's chunks keep the memory its objects were placed in.
+   * @type {Map<Function, {objects: object[], count: number}>}
+   */
+  _objectPools = new Map();
+
+  /**
    * Ends this object, once: its C++ destruction, level by level.
    *
    * Thin public entry. Carbon's class is not an IRoot, so it does not take IRoot's Destruct.
@@ -407,6 +414,26 @@ export class TriPoolAllocator
   }
 
   /**
+   * Carbon Allocate<T> (TriPoolAllocator.h:26-36): an object of a class placed on pooled memory, so each lease starts
+   * at the constructor's state, valid until the next Clear.
+   *
+   * @adapted JavaScript cannot run a constructor on pooled storage (placement new): a class's kept object is put back with its Reconstruct, a new one made when it has none to spare
+   * @param {Function} Constructor The class, whose objects have Reconstruct.
+   * @returns {object} The leased object.
+   */
+  Allocate__Object(Constructor)
+  {
+    let pool = this._objectPools.get(Constructor);
+    if (pool === undefined) this._objectPools.set(Constructor, pool = { objects: [], count: 0 }); // alloc: once a class
+
+    let object = pool.objects[pool.count];
+    if (object === undefined) pool.objects.push(object = new Constructor()); // alloc: a pooled object, kept
+    else object.Reconstruct();
+    pool.count++;
+    return object;
+  }
+
+  /**
    * Frame-end clear - Carbon Clear (TriPoolAllocator.cpp:93-137): every chunk but the last is freed, then the pool
    * ADAPTS to the frame's used bytes. A frame that used less than half the last chunk frees it and halves the chunk
    * size; one that used more than the chunk size frees it and grows the chunk size to the frame's total; otherwise the
@@ -421,6 +448,9 @@ export class TriPoolAllocator
    */
   Clear()
   {
+    // Every object leased this frame is free again, as its memory is.
+    this._objectPools.forEach(RewindObjectPool);
+
     let totalBytesAllocated = 0;
     for (const chunk of this._chunks)
     {
@@ -611,7 +641,18 @@ export class TriPoolAllocator
 
 }
 
-// States: Clear is TriPoolAllocator.cpp:93-137 statement for statement (shrink under half, grow past one chunk, else rewind). Allocate is adapted:
-// Carbon's Allocate<T> sizes the block from the type, this takes a registered struct-layout name (cpp:64-91). _AddChunk is adapted:
+// States: Clear is TriPoolAllocator.cpp:93-137 statement for statement (shrink under half, grow past one chunk, else rewind), and
+// frees the leased objects. Allocate is adapted: where Carbon's sizes the block from the type, this takes a registered
+// struct-layout name (cpp:64-91). Allocate__Object is Allocate<T> for an object (h:26-36). _AddChunk is adapted:
 // the chunk is a Float32Array, not malloc, and a failed allocation has nothing to port (cpp:139-161).
 meta.define({ name: "TriPoolAllocator", carbon: "TriPoolAllocator" })(TriPoolAllocator);
+
+/**
+ * Frees a class's leased objects for the next frame's leases (TriPoolAllocator.Clear).
+ * @param {{objects: object[], count: number}} pool The class's objects.
+ * @returns {void}
+ */
+function RewindObjectPool(pool)
+{
+  pool.count = 0;
+}

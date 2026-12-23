@@ -45,6 +45,18 @@ export class Tr2PerObjectDataStandard extends Tr2PerObjectDataPSBuffer
   vs = null;
 
   /**
+   * Puts the fields back to the constructor's values, for the pool's next lease.
+   *
+   * @adapted JavaScript cannot run a constructor on pooled storage (placement new)
+   * @returns {void}
+   */
+  Reconstruct()
+  {
+    super.Reconstruct();
+    this.vs = null;
+  }
+
+  /**
    * Leases a per-object data object and both of its payloads.
    *
    * @param {object} accumulator An `ITriRenderBatchAccumulator`.

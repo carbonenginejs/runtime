@@ -10,6 +10,7 @@ import { TriBatchType } from "../../npm/dist/global/consts/graphics/index.js";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { quat } from "../../npm/dist/global/math/quat.js";
 import { TriRenderBatchAccumulator } from "../../npm/dist/trinity/core/batch/TriRenderBatch/TriRenderBatchAccumulator.js";
+import { TriPoolAllocator } from "../../npm/dist/trinity/core/rawData/TriPoolAllocator.js";
 import {
   EveChildInstancedMeshInstance,
   EveComponentRegistry,
@@ -544,7 +545,8 @@ test("GetPickingBatches commits one pointer-picking batch per group LOD slot (cp
 {
   const { manager, owner } = DrawScene();
   const readback = new EvePendingPickingReadback(1, 2);
-  const batches = new TriRenderBatchAccumulator();
+  // The picking data is leased from the accumulator's pool (EveInstancedMeshManager.cpp:866).
+  const batches = new TriRenderBatchAccumulator().SetTriPoolAllocator(new TriPoolAllocator().RegisterCatalog());
   const frustum = CameraFrustum();
   manager.GetPickingBatches(readback, frustum, frustum, 1, [ [ TriBatchType.TRIBATCHTYPE_OPAQUE, batches ] ]);
 
@@ -603,7 +605,7 @@ for (const dynamic of [ false, true ])
     assert.equal(materials[1].used.length, 0);
 
     const readback = new EvePendingPickingReadback(1, 2);
-    const picking = new TriRenderBatchAccumulator();
+    const picking = new TriRenderBatchAccumulator().SetTriPoolAllocator(new TriPoolAllocator().RegisterCatalog());
     manager.GetPickingBatches(readback, frustum, frustum, 1, [ [ TriBatchType.TRIBATCHTYPE_OPAQUE, picking ] ]);
     assert.deepEqual(picking.GetBatches().map(batch => batch.material), materials, "picking uses each group's material");
     readback.Destruct();

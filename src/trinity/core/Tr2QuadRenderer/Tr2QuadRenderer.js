@@ -53,6 +53,9 @@ function Lcm(a, b)
 })
 export class Tr2QuadRenderer extends IRoot
 {
+  /** The batch GetBatches fills and commits, Carbon's local by-value batch (cpp:309-315); Commit copies it. */
+  static scratch = { batch_0: new Tr2RenderBatch() };
+
   /**
    * m_vertexBufferOffset (uint32_t): the frame's ring offset; Carbon's -1, 0xFFFFFFFF, when there is none or the
    * upload failed (cpp:27, :189).
@@ -481,7 +484,7 @@ export class Tr2QuadRenderer extends IRoot
       if (record.count && record.batchType === batchType && record.vertexDeclHandle !== Tr2EffectStateManager.Unknown
         && record.effect.IsGood())
       {
-        const batch = accumulator.Allocate(Tr2RenderBatch);
+        const batch = Tr2QuadRenderer.scratch.batch_0.Copy(Tr2RenderBatch.DEFAULT);
         batch.SetMaterial(record.effect);
         batch.SetGeometry(record.vertexDeclHandle, this._quad, 4, this._quadIB, this._quadIB.GetDesc().stride);
         batch.SetStreamSource(1, this._vertexBuffer.GetBuffer(), record.instanceSize);

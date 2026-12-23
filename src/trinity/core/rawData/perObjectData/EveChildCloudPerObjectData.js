@@ -16,6 +16,18 @@ export class EveChildCloudPerObjectData extends Tr2PerObjectData
   data = null;
 
   /**
+   * Puts the fields back to the constructor's values, for the pool's next lease.
+   *
+   * @adapted JavaScript cannot run a constructor on pooled storage (placement new)
+   * @returns {void}
+   */
+  Reconstruct()
+  {
+    super.Reconstruct();
+    this.data = null;
+  }
+
+  /**
    * Leases the native payload from the current frame's accumulator arena.
    *
    * @param {ITriRenderBatchAccumulator} accumulator The frame accumulator.
@@ -24,7 +36,6 @@ export class EveChildCloudPerObjectData extends Tr2PerObjectData
   static alloc(accumulator)
   {
     const record = accumulator.Allocate(EveChildCloudPerObjectData);
-    if (!record) return null;
     record.data = accumulator.Alloc("EveChildCloudPerObjectData");
     return record;
   }

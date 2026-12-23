@@ -70,6 +70,23 @@ export class Tr2PerObjectDataSkinned extends Tr2PerObjectDataPSBuffer
   _worldPos = vec4.create(); // alloc: retained per-object position
 
   /**
+   * Puts the fields back to the constructor's values, for the pool's next lease: no joints, identity world and mirror,
+   * a zero position.
+   *
+   * @adapted JavaScript cannot run a constructor on pooled storage (placement new)
+   * @returns {void}
+   */
+  Reconstruct()
+  {
+    super.Reconstruct();
+    this._jointCount = 0;
+    this._data = null;
+    mat4.identity(this._worldMat);
+    mat4.identity(this._mirrorMatrix);
+    vec4.set(this._worldPos, 0, 0, 0, 0);
+  }
+
+  /**
    * Borrows the animation buffer, as Carbon's float pointer does (cpp:136).
    *
    * @implemented

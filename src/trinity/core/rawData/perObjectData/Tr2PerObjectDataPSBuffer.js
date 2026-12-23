@@ -86,6 +86,18 @@ export class Tr2PerObjectDataPSBuffer extends Tr2PerObjectData
   ps = null;
 
   /**
+   * Puts the fields back to the constructor's values, for the pool's next lease.
+   *
+   * @adapted JavaScript cannot run a constructor on pooled storage (placement new)
+   * @returns {void}
+   */
+  Reconstruct()
+  {
+    super.Reconstruct();
+    this.ps = null;
+  }
+
+  /**
    * Leases a per-object data object and its pixel payload.
    *
    * Carbon leases the OBJECT from the accumulator too -
@@ -120,7 +132,7 @@ export class Tr2PerObjectDataPSBuffer extends Tr2PerObjectData
    */
   static alloc(accumulator, psStruct)
   {
-    const data = new this();
+    const data = accumulator.Allocate(this);
 
     data.ps = accumulator.Alloc(psStruct);
 

@@ -60,6 +60,21 @@ export class Tr2PerObjectData
   boneBlockCount = 0;
 
   /**
+   * Puts the fields back to the constructor's values, for the pool's next lease (TriPoolAllocator.Allocate__Object). A
+   * subclass with fields of its own puts those back too, then calls this.
+   *
+   * @adapted JavaScript cannot run a constructor on pooled storage (placement new)
+   * @returns {void}
+   */
+  Reconstruct()
+  {
+    this.pickingPointer = 0n;
+    this.userData = 0;
+    this.boneBlock = null;
+    this.boneBlockCount = 0;
+  }
+
+  /**
    * Records the object's palette for the draw's bone block. Bones past the block's
    * capacity cannot reach the shader, so such an object says so once and does not
    * draw, rather than drawing with some of its bones missing.
@@ -136,7 +151,11 @@ export class Tr2PerObjectData
   SetPickingPointer(pickingPointer)
   {
     if (typeof pickingPointer !== "bigint") throw new TypeError("Picking pointers require a BigInt.");
-    this.pickingPointer = BigInt.asUintN(64, pickingPointer);
+    // BigInt.asUintN makes a new BigInt at every call, and this runs for every drawn area: a value already in 64
+    // unsigned bits is kept as it is.
+    this.pickingPointer = pickingPointer >= 0n && pickingPointer <= 0xffffffffffffffffn
+      ? pickingPointer
+      : BigInt.asUintN(64, pickingPointer);
   }
 
   /**
