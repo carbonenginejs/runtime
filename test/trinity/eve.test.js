@@ -392,7 +392,7 @@ test("EveSpaceObjectDecal keeps Carbon graph state and private SOF indices CPU-o
   // Carbon cpp:388-400 copies the decal matrix itself, and not the name.
   assertMat4(clone.GetDecalMatrix(mat4.create()), decal.GetDecalMatrix(mat4.create()));
   assertEquals(clone.name, "kept");
-  decal.SetIndices(null);
+  decal.SetIndices([]);
   assertEquals(decal.hasStaticIndexBuffers, false);
 });
 

@@ -496,18 +496,18 @@ export class EveSpaceObjectDecal extends IInitialize
   }
 
   /**
-   * Replaces the SOF-authored triangle index lists, one array per LOD, coercing
-   * each entry to an unsigned integer.
+   * Carbon EveSpaceObjectDecal::SetIndices (cpp:811-815): drops the built decal geometry and keeps a copy of the
+   * SOF-authored triangle index lists, one per LOD, so the next build uses them.
    *
-   * @adapted
+   * @implemented
    * @carbon
-   * @param {Array<ArrayLike<number>>|null} indices One triangle index list per LOD.
-   * @returns {boolean} Always true.
+   * @param {Array<ArrayLike<number>>} indices One triangle index list per LOD.
+   * @returns {void}
    */
   SetIndices(indices)
   {
-    this.staticIndexBuffers = Array.from(indices || [], lod => Array.from(lod || [], value => Number(value) >>> 0));
-    return true;
+    this._decalGeometry = null;
+    this.staticIndexBuffers = Array.from(indices, lod => Array.from(lod));
   }
 
   /**
