@@ -873,7 +873,13 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   /**
    * Carbon AddMesh (cpp:510-669). Instances join an existing mesh with the same geometry, mesh index, shadow and reflection flags, areas (effect path, hash, batch type and range), SOF hull and locator set, and locator-set ownership (cpp:531-606): they are appended after its instances, the mesh's manager registrations are dropped, and the latch clears so they re-register. Otherwise a mesh is appended: the area ducks are normalized, the instance transforms copied with each instance's sphere index, mirroring and picking indices (cpp:625-636), CASTS_SHADOW plus one flag bit per area batch type stamped (cpp:651-667), and the latch cleared.
    *
-   * @adapted no raw pointers: the (pointer, count) argument pairs are iterables.
+   * @adapted no raw pointers: the (pointer, count) argument pairs are iterables, copied to arrays. Returns false when
+   *   there are no areas or no instances and true otherwise, where Carbon returns void. Coerces geometryPath,
+   *   sofHullName and sofLocatorSetName to strings, meshIndex, partTag and the instance indices to unsigned integers,
+   *   reflectionMode to an integer and castsShadow to a boolean. Ours: the areas are built by _CreateArea before the
+   *   merge test, which coerces their fields; a merged-into mesh's handles are set to null after removal, since no
+   *   manager invalidates them by reference; the mesh keeps a castsShadow copy; the geometry request is _LoadGeometry;
+   *   _revision is incremented.
    * @param {string} geometryPath - path of the geometry resource the mesh renders from
    * @param {boolean} castsShadow - whether the mesh casts shadows
    * @param {number} reflectionMode - the EntityComponents reflection mode
@@ -1417,7 +1423,8 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   /**
    * Reports one mesh's authoring state as a positional tuple (Carbon's multiple out-params).
    *
-   * @adapted no Python here: the 7-tuple is an array and the IndexError a RangeError.
+   * @adapted no Python here: the 7-tuple is an array and the IndexError a RangeError. Coerces meshId to an unsigned
+   *   integer. Ours: castsShadow is read from the mesh's own copy where Carbon reads flags.GetCastsShadow().
    * @param {number} meshId - mesh index; RangeError when out of range
    * @returns {Array} [geometryPath, geometryResource, meshIndex, castsShadow, reflectionMode, areaCount, instanceCount]
    */
@@ -1438,7 +1445,8 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   /**
    * Reports one area of one mesh as a positional tuple (Carbon's multiple out-params).
    *
-   * @adapted no Python here: the 4-tuple is an array and the IndexError a RangeError.
+   * @adapted no Python here: the 4-tuple is an array and the IndexError a RangeError. Coerces meshId and areaId to
+   *   unsigned integers.
    * @param {number} meshId - mesh index; RangeError when out of range
    * @param {number} areaId - area index within that mesh; RangeError when out of range
    * @returns {Array} [effect, batchType, areaIndex, areaCount] - the effect is the live reference
@@ -1461,7 +1469,8 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    *
    * @param {number} meshId Index of the mesh.
    * @returns {boolean} Whether the mesh is displayed.
-   * @adapted no Python here: returns a boolean, and the IndexError is a RangeError.
+   * @adapted no Python here: returns a boolean, and the IndexError is a RangeError. Coerces meshId to an unsigned
+   *   integer.
    */
   GetMeshDisplay(meshId)
   {
@@ -1664,7 +1673,9 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    *
    * @param {object|null} [_accumulator] The batch accumulator; unused.
    * @returns {{vs: object, ps: object}|null} The first overlay pod's records, or null when there are no overlay draws.
-   * @adapted Ours: the frame pod is a { vs, ps } pair over the pod's persistent records, not an accumulator allocation.
+   * @adapted Ours: the frame pod is a new { vs, ps } pair over the pod's persistent records, not an accumulator
+   *   allocation, so the accumulator is unused and optional and Carbon's return of the first pod on a failed allocation
+   *   is absent.
    * @carbon
    */
   GetPerObjectData(_accumulator = null)
@@ -1698,7 +1709,10 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * @param {object|null} _perObjectData Per-object data; unused, each instance uses its own pod.
    * @param {number} [reason] The Tr2RenderReason.
    * @returns {boolean} Whether any batch was committed.
-   * @adapted Ours: asks the geometry IsGood as its owner, which renews the resource link.
+   * @adapted Ours: asks the geometry IsGood as its owner, which renews the resource link. Returns whether any batch was
+   *   committed where Carbon returns void. The LOD is passed to EveMeshOverlayEffect's emit functions with the geometry
+   *   and mesh index, and Carbon's skip of an instance whose LOD is null or has no valid allocations is not made here.
+   *   Sets overlayAreaBlocksBuilt itself, which Carbon's RebuildOverlayAreaBlocks does.
    * @carbon
    */
   GetBatches(
