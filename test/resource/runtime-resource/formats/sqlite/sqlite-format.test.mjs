@@ -257,6 +257,21 @@ test("quoted and awkward column names survive the CREATE TABLE parse", () => {
   }
 });
 
+test("a table constraint names its columns without regard to case, as SQLite does", () => {
+  const { bytes, cleanup } = Build([
+    "create table parent (id integer primary key)",
+    "create table child (code text, parent integer, primary key (CODE), foreign key (Parent) references parent (Id))",
+    "insert into parent values (1)",
+    "insert into child values ('a', 1)"
+  ]);
+
+  try {
+    assert.deepEqual(CjsSqliteFormat.readJSON(bytes).child, [ { code: "a", parent: 1 } ]);
+  } finally {
+    cleanup();
+  }
+});
+
 test("an empty table reads as no rows, and tables() needs no row decode", () => {
   const { bytes, cleanup } = Build([
     "create table empty_one (a integer, b text)",

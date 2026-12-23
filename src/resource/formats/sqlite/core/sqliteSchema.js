@@ -169,7 +169,7 @@ export function ReadColumns(sql) {
 
     if (/^primary\s+key\b/iu.test(clause)) {
       for (const key of ReadNameList(clause)) {
-        columns.find(column => column.name === key).primaryKey = true;
+        FindColumn(columns, key).primaryKey = true;
       }
     } else if (/^foreign\s+key\b/iu.test(clause)) {
       const references = clause.search(/\breferences\b/iu);
@@ -177,10 +177,23 @@ export function ReadColumns(sql) {
       const target = ReadReference(clause.slice(references));
       const targetColumns = target.column === null ? null : ReadNameList(clause.slice(references));
       keys.forEach((key, index) => {
-        columns.find(column => column.name === key).reference = { table: target.table, column: targetColumns === null ? null : targetColumns[index] };
+        FindColumn(columns, key).reference = { table: target.table, column: targetColumns === null ? null : targetColumns[index] };
       });
     }
   }
 
   return { names, rowidAlias, columns };
+}
+
+/**
+ * The column a table constraint names. SQLite compares identifiers without regard to ASCII case, so
+ * `PRIMARY KEY (ID)` names column `id`.
+ *
+ * @param {Array<{name: string}>} columns The table's columns.
+ * @param {string} key The name the constraint gives.
+ * @returns {{name: string}} The column.
+ */
+function FindColumn(columns, key) {
+  const lower = key.toLowerCase();
+  return columns.find(column => column.name.toLowerCase() === lower);
 }
