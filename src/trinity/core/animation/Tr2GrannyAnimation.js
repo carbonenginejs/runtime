@@ -364,6 +364,13 @@ export class Tr2GrannyAnimation extends IInitialize
   _runtimeModel = null;
 
   /**
+   * m_boneList: the model's bone names in bone order, filled when the model is built and cleared with it.
+   *
+   * @carbon
+   */
+  _boneList = [];
+
+  /**
    * Carbon m_boneBounds: mesh binding corners retained until the rig changes.
    *
    * @carbon
@@ -681,6 +688,7 @@ export class Tr2GrannyAnimation extends IInitialize
     this._baseLayer.Cleanup();
     for (const layer of this._layers.values()) layer.Cleanup();
     this._runtimeModel = null;
+    this._boneList = [];
     this._initialized = false;
     this._meshBoneIndices.length = 0;
     this._meshBonePalette = new Float32Array(0);
@@ -830,6 +838,7 @@ export class Tr2GrannyAnimation extends IInitialize
     // The notify targets hear of the resource that changed (cpp:697, :840); called directly, of the one rebuilt from.
     const changed = resource ?? this.grannyRes ?? this._geometryRes;
     this._runtimeModel = null;
+    this._boneList = [];
     this._boneBounds.length = 0;
     this._meshBoneIndices.length = 0;
     this._curveCache = new WeakMap();
@@ -889,6 +898,7 @@ export class Tr2GrannyAnimation extends IInitialize
     const bones = sourceBones.map((sourceBone, index) => this._createBone(sourceBone, index));
     const boneByName = new Map(bones.map((bone, index) => [bone.name, index]));
     this._runtimeModel = { source, model, skeleton, bones, boneByName };
+    this._boneList = bones.map(bone => bone.name);
     this._InitializeAnimationLayers();
     this._rebuildRestTransforms();
     this._rebuildMeshBoneIndices();
@@ -982,6 +992,7 @@ export class Tr2GrannyAnimation extends IInitialize
     });
     const boneByName = new Map(bones.map((bone, index) => [ bone.name, index ]));
     this._runtimeModel = { source: data, model: skeleton, skeleton, bones, boneByName, cmf: true };
+    this._boneList = bones.map(bone => bone.name);
 
     if (this._useMeshBinding)
     {
@@ -2430,7 +2441,7 @@ export class Tr2GrannyAnimation extends IInitialize
    */
   GetAnimationBoneList()
   {
-    return this._runtimeModel ? this._runtimeModel.bones.map(bone => bone.name) : [];
+    return this._boneList;
   }
 
   /**
