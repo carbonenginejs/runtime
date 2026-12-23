@@ -163,27 +163,10 @@ function normalizeAllowedTags(value, readerName)
 
 function normalizeTagHandlers(value, readerName)
 {
-    if (value instanceof Map)
-    {
-        for (const [ tag, handler ] of value)
-        {
-            if (typeof handler !== "function")
-            {
-                throw new TypeError(`${readerName} tag handler "${tag}" must be a function`);
-            }
-        }
-        return value;
-    }
+    if (value instanceof Map) return value;
     if (!value || typeof value !== "object" || Array.isArray(value))
     {
         throw new TypeError(`${readerName} tagHandlers must be an object or Map`);
-    }
-    for (const [ tag, handler ] of Object.entries(value))
-    {
-        if (typeof handler !== "function")
-        {
-            throw new TypeError(`${readerName} tag handler "${tag}" must be a function`);
-        }
     }
     return value;
 }
