@@ -100,7 +100,7 @@ for (const [ Type, readyMethod, kind ] of [ [ TriGeometryRes, "IsPrepared", "geo
         const requests = [];
         let ready = true, loading = false;
         const receiver = {
-            _path: "res:/fixture", _ext: ".fixture", loadedBitmap: null,
+            path: "res:/fixture", ext: ".fixture", loadedBitmap: null,
             [readyMethod]: () => ready, IsLoading: () => loading,
             Initialize(...args) { requests.push(args); return false; }
         };
