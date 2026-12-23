@@ -254,7 +254,7 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
   /**
    * Carbon EveChildBulletStorm::ReleaseResources (cpp:98-103). Adapted: the buffers are destroyed explicitly.
    *
-   * @adapted no destructors: the buffers are destroyed explicitly.
+   * @adapted no destructors: the buffers are destroyed explicitly. Takes no TriStorage argument; Carbon's is unused.
    * @carbon
    */
   ReleaseResources()
@@ -281,7 +281,9 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
    * quad-list index buffer. Adapted: the AL description replaces the native stride/count overload.
    *
    * @returns {boolean} True when the declaration and the corner buffer were created; the Rebuild result is not tested.
-   * @adapted JavaScript has no overloads, so the corner buffer is created from an AL description.
+   * @adapted JavaScript has no overloads, so the corner buffer is created from an AL description. Rebuild creates the
+   *   per-instance buffer only for a prepared storm here, so this also calls our own _CreateInstanceBuffer, which holds
+   *   Carbon's Create call.
    * @carbon
    */
   _OnPrepareResources()
@@ -467,7 +469,9 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
    * @param {number} batchType The TriBatchType being collected; only the additive pass draws.
    * @param {object} perObjectData Per-object data set on the batch.
    * @param {number} _reason Render reason; unused.
-   * @adapted Ours: asks the storm and its effect IsGood first, which renews their device resources.
+   * @adapted Ours: asks the storm and its effect IsGood before the buffer tests, which renews their device resources,
+   *   and returns unless both are good. Tr2RenderBatch.SetIndices takes the index buffer and its stride where Carbon's
+   *   SetInidices takes the ring buffer.
    * @carbon
    */
   GetBatches(batches, batchType, perObjectData, _reason)

@@ -1951,7 +1951,10 @@ export class EveChildMesh extends EveSpaceObjectChild
    *
    * @param {object|null} [_accumulator] The batch accumulator; unused.
    * @returns {Tr2PerObjectDataStandard} A record over this child's vertex and pixel data.
-   * @adapted not yet ported: the morph ring. Ours: a bone block carries the palette where the backend has them.
+   * @adapted not yet ported: the morph ring. Ours: a bone block carries the palette where the backend has them, and
+   *   both bone offsets are then 0; the palette is uploaded only when there are bones, where Carbon uploads a zero
+   *   count too; the record is a new Tr2PerObjectDataStandard over the persistent buffers, not an accumulator
+   *   allocation, so the accumulator is unused and optional and Carbon's null return on a failed allocation is absent.
    * @carbon
    */
   GetPerObjectData(_accumulator = null)
@@ -2024,6 +2027,7 @@ export class EveChildMesh extends EveSpaceObjectChild
    * the trailing length-1 array.
    *
    * @adapted JavaScript has no overloads or float& out-parameters: named overload, the size through a length-1 array.
+   *   The instanced mesh is found by a QueryThisInterface on each call where Carbon reads its cached m_instancedMesh.
    * @param {Object} cameraFrustum
    * @param {Object} shadowFrustum
    * @param {number} renderReason
@@ -2551,7 +2555,9 @@ export class EveChildMesh extends EveSpaceObjectChild
    * Carbon BakeMorphs creates the merge-morphs effect and asks for the bake.
    *
    * @param {...*} _args Carbon's arguments; unused, the method throws.
-   * @notImplemented not yet ported: registers this as an ITr2MeshMorph component, creates the MorphBaking effect and sets m_bakeMorphs
+   * @notImplemented not yet ported: registers this as an ITr2MeshMorph component when there is a component registry,
+   *   creates m_mergeMorphsEffect from res:/Graphics/Effect/Managed/Space/System/MorphBaking.fx between StartUpdate and
+   *   EndUpdate when there is none, and sets m_bakeMorphs
    * @carbon
    */
   BakeMorphs(..._args)
@@ -2563,7 +2569,8 @@ export class EveChildMesh extends EveSpaceObjectChild
    * Carbon UnbakeMorphs clears the baked flag and marks the runtime mesh dirty.
    *
    * @param {...*} _args Carbon's arguments; unused, the method throws.
-   * @notImplemented not yet ported: clears m_isMorphsBaked and marks the mesh's runtime mesh dirty
+   * @notImplemented not yet ported: clears m_isMorphsBaked and, when there is a mesh and it has a ray-tracing mesh (
+   *   GetRtMesh ), marks that dirty
    * @carbon
    */
   UnbakeMorphs(..._args)

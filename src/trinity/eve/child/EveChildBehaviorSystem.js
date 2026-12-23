@@ -240,6 +240,8 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
    *
    * @returns {boolean} Always true.
    * @adapted no destructors: both instance buffers are destroyed explicitly before the rebuild.
+   *   ChangeBufferInstanceCount creates the buffers only for a prepared system here, so this also calls our own
+   *   _CreateInstanceBuffers, which holds Carbon's two Create calls.
    * @carbon
    */
   _OnPrepareResources()
@@ -1040,7 +1042,9 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
    * blocks preserve the native scope-exit unmaps, including packing failures.
    *
    * @param {object} renderContext The render context the instance buffers are mapped on.
-   * @adapted typed arrays for views: float views and offsets replace the byte-pointer arithmetic.
+   * @adapted typed arrays for views: float views and offsets replace the byte-pointer arithmetic, each group's offset
+   *   being its start instance times 24 or 12 floats where Carbon advances by count times m_shipStride or
+   *   m_boosterStride. No scope guards: nested finally blocks unmap the two buffers.
    * @carbon
    */
   UpdateBuffer(renderContext)

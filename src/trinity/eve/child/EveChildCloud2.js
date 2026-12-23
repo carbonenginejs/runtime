@@ -526,7 +526,8 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * Carbon does not check either buffer creation result; preserve that flow.
    *
    * @returns {boolean} Always true; buffer creation results are not checked.
-   * @adapted JavaScript has no overloads, so both buffers are created from AL descriptions.
+   * @adapted JavaScript has no overloads, so both buffers are created from AL descriptions. Ours: destroys the index
+   *   buffer before creating it, which Carbon does not and Create does itself.
    * @carbon
    */
   _OnPrepareResources()
@@ -760,7 +761,8 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    *
    * @param {object} updateContext Scene-wide EveUpdateContext; supplies the time for the texture animation.
    * @param {object} _params EveChildUpdateParams; unused.
-   * @adapted Ours: asks the effect IsGood before reading its shader, which renews it.
+   * @adapted Ours: asks the effect IsGood before reading its shader, which renews it. No destructors: the lightmap's
+   *   texture is destroyed explicitly where Carbon assigns an empty one.
    * @carbon
    */
   UpdateSyncronous(updateContext, _params)
@@ -1072,7 +1074,9 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * @param {object} frustum The view frustum used for the visibility and screen-size gates.
    * @param {object} batches The batch accumulator that receives the batch.
    * @returns {boolean} Whether a batch was committed.
-   * @adapted Ours: asks the cloud and its effect IsGood first, which renews their device resources.
+   * @adapted Ours: asks the cloud and its effect IsGood before the buffer tests, which renews their device resources;
+   *   the effect's answer stands in for Carbon's GetShaderStateInterface test. Returns whether a batch was committed,
+   *   false from every early exit, where Carbon returns void.
    * @carbon
    */
   GetVolumetricBatches(frustum, batches)
@@ -1131,7 +1135,9 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    *
    * @param {object} renderContext The render context the lightmap is updated on.
    * @returns {boolean} True when this cloud used the frame's lightmap budget.
-   * @adapted no destructors: the empty lightmap's texture is destroyed explicitly once the map completes.
+   * @adapted no destructors: the empty lightmap's texture is destroyed explicitly once the map completes. The context
+   *   argument goes to CreateEmptyLightMap and to the lightmap's Create, where Carbon uses the main-thread context for
+   *   both; the per-object record is a member where Carbon's is a local.
    * @carbon
    */
   UpdateVolumetricLightmap(renderContext)
@@ -1451,7 +1457,9 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * @param {object} _perObjectData Per-object data; unused, the cloud fills its own.
    * @param {number} [reason] The Tr2RenderReason; only the reflection reason draws.
    * @returns {boolean} Whether a batch was committed.
-   * @adapted Ours: asks the cloud and its reflection effect IsGood first, which renews their device resources.
+   * @adapted Ours: asks the cloud and its reflection effect IsGood before the buffer tests, which renews their device
+   *   resources; the effect's answer stands in for Carbon's GetShaderStateInterface test. Returns whether a batch was
+   *   committed, false from every early exit, where Carbon returns void.
    * @carbon
    */
   GetBatches(batches, batchType, _perObjectData, reason = Tr2RenderReason.TR2RENDERREASON_NORMAL)
