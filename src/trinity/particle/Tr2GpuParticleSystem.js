@@ -31,7 +31,7 @@ import { Tr2DeviceResourceState } from "../core/device/deviceResourceState.js";
 import { IRenderCallback } from "../core/IRenderCallback.js";
 import { Tr2Renderer, PER_OBJECT_VS } from "../core/Tr2Renderer.js";
 import { Tr2RenderUtils } from "../core/Tr2RenderUtils.js";
-import { Tr2ConstantBufferAL } from "#trinityal";
+import { Failed, Tr2ConstantBufferAL } from "#trinityal";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../core/context/Tr2RenderContext.js";
 import { Tr2VariableStore } from "../core/variable/Tr2VariableStore.js";
 import { Tr2EffectStateManager } from "../shader/Tr2EffectStateManager.js";
@@ -770,21 +770,24 @@ export class Tr2GpuParticleSystem extends IInitialize
   }
 
   /**
-   * Carbon UpdateLiveCount (cpp:381-390): the visible count for debugging,
-   * when `updateVisibleCount` is on.
+   * Carbon UpdateLiveCount (cpp:381-390): with `updateVisibleCount` on, maps the indirect draw arguments for reading
+   * and stores their first word, the vertex count, divided by the six vertices a particle draws. A failed map leaves
+   * the count as it was. The WebGPU backend answers the map one frame late (CjsWebgpuBufferAL.MapForReading).
    *
-   * Not implemented: Carbon maps the draw arguments for reading on the spot,
-   * and a WebGPU buffer reads back only asynchronously. The flag is off by
-   * default and only for debugging.
-   *
-   * @notImplemented
-   * @param {object} _renderContext The Tr2RenderContext.
+   * @implemented
+   * @param {object} renderContext The Tr2RenderContext.
    * @carbon
    */
-  UpdateLiveCount(_renderContext)
+  UpdateLiveCount(renderContext)
   {
-    if (!this.updateVisibleCount) return;
-    throw new Error("Tr2GpuParticleSystem.UpdateLiveCount: updateVisibleCount needs a synchronous GPU readback, which WebGPU does not have.");
+    if (this.updateVisibleCount)
+    {
+      const buffer = this._drawParameters.GetGpuBuffer(0);
+      const { result, data } = buffer.MapForReading(renderContext);
+      if (Failed(result)) return;
+      this.visibleCount = Math.trunc(new DataView(data.buffer, data.byteOffset, 4).getUint32(0, true) / 6);
+      buffer.UnmapForReading(renderContext);
+    }
   }
 
   /**
