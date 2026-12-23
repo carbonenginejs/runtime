@@ -5,6 +5,7 @@ import { Tr2AtlasTexture } from "../../core/Tr2AtlasTexture.js";
 import { type } from "#schema";
 import { TriRenderStep } from "./TriRenderStep.js";
 import { vec2 } from "#math/vec2";
+import { vec4 } from "#math/vec4";
 import { Tr2Renderer } from "../../core/Tr2Renderer.js";
 
 /** A render step that draws a provided texture into the current target. */
@@ -121,13 +122,10 @@ export class TriStepRenderTexture extends TriRenderStep
    * supply GetTexture; the blitter receives its borrowed AL texture. As in the
    * native non-atlas branch, textureSize remains unchanged.
    *
-   * NOT PORTED: the `m_atlasTexture` branch (`cpp:57-69`), which needs
-   * `Tr2AtlasTexture.CalcSubTextureWindow`. Carbon's own version of that branch
-   * dereferences `m_texture` rather than `m_atlasTexture` on `cpp:67` - a null
-   * dereference on the only path that reaches it - so there is nothing here
-   * worth transcribing until the atlas type exists.
+   * Without a provider texture, an atlas texture draws its sub-window of the
+   * coordinates (cpp:59-71), from `m_texture` as Carbon has it: see the mark.
    *
-   * @adapted the m_atlasTexture branch (cpp:57-69) is not ported.
+   * @implemented
    * @param {number} _realTime Real time in Blue ticks; unused.
    * @param {number} _simTime Simulation time in Blue ticks; unused.
    * @param {object} renderContext The render context the texture draws through.
@@ -137,12 +135,30 @@ export class TriStepRenderTexture extends TriRenderStep
   Execute(_realTime, _simTime, renderContext)
   {
     const source = this.texture;
+    if (source && source.GetTexture())
+    {
+      const drawn = Tr2Renderer.drawTexture(renderContext, source.GetTexture(), { tlTexCoord: this.tlTexCoord, brTexCoord: this.brTexCoord });
+      return this.ClearIfFail(drawn, renderContext);
+    }
 
-    if (!source || !source.GetTexture()) return TriRenderStep.Result.RS_OK;
+    const atlas = this._atlasTexture;
+    if (atlas && atlas.GetTexture())
+    {
+      const width = atlas.GetWidth(), height = atlas.GetHeight(), tl = this.tlTexCoord, br = this.brTexCoord;
+      const { vec4_0, vec2_0, vec2_1 } = TriStepRenderTexture.scratch;
+      atlas.CalcSubTextureWindow(vec4_0, tl[0] * width, tl[1] * height, (br[0] - tl[0]) * width, (br[1] - tl[1]) * height);
+      vec2.set(vec2_0, vec4_0[0], vec4_0[1]);
+      vec2.set(vec2_1, vec4_0[0] + vec4_0[2], vec4_0[1] + vec4_0[3]);
+      // Bug (TriStepRenderTexture.cpp:70; Carbon known defect CE-395): the atlas branch draws from m_texture, which
+      // SetTexture( Tr2AtlasTexture* ) has just cleared (cpp:37-41), so it dereferences null; here it throws.
+      const drawn = Tr2Renderer.drawTexture(renderContext, this.texture.GetTexture(), { tlTexCoord: vec2_0, brTexCoord: vec2_1 });
+      return this.ClearIfFail(drawn, renderContext);
+    }
 
-    const drawn = Tr2Renderer.drawTexture(renderContext, source.GetTexture(), { tlTexCoord: this.tlTexCoord, brTexCoord: this.brTexCoord });
-
-    return this.ClearIfFail(drawn, renderContext);
+    return TriRenderStep.Result.RS_OK;
   }
+
+  /** Execute's atlas sub-window and its corners. */
+  static scratch = { vec4_0: vec4.create(), vec2_0: vec2.create(), vec2_1: vec2.create() };
 
 }

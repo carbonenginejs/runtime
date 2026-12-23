@@ -80,6 +80,24 @@ test("render-texture passes the borrowed texture to Tr2Renderer.drawTexture and 
   assert.deepEqual([...step.textureSize], [7, 8]);
 });
 
+test("render-texture's atlas branch draws from the cleared provider, throwing where Carbon dereferences null (TriStepRenderTexture.cpp:59-71; Carbon known defect CE-395)", t =>
+{
+  const windows = [];
+  const atlas = {
+    GetTexture: () => ({}),
+    GetWidth: () => 256,
+    GetHeight: () => 128,
+    CalcSubTextureWindow: (tw, x, y, width, height) => { windows.push([ x, y, width, height ]); tw.set([ 0.25, 0.5, 0.125, 0.25 ]); }
+  };
+  t.mock.method(Tr2Renderer, "drawTexture", () => assert.fail("never reached: the provider is null"));
+  const step = new TriStepRenderTexture();
+  step.SetTexture__AtlasTexture(atlas);
+  step.tlTexCoord.set([ 0.5, 0.5 ]);
+  step.brTexCoord.set([ 1, 1 ]);
+  assert.throws(() => step.Execute(0, 0, new Tr2RenderContext()), TypeError);
+  assert.deepEqual(windows, [ [ 128, 64, 128, 64 ] ], "the sub-window is computed first, as Carbon does");
+});
+
 function graphStep()
 {
   const graph = new Tr2LineGraph();
