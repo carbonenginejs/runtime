@@ -5,12 +5,16 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { blueRowKeys, inventoryRuntime } from "./lib/decorator-target-inventory.js";
 import { checkAccessorBodies } from "./lib/carbon-accessor-bodies.js";
 import { requireCarbonRoot } from "./lib/carbon-root.js";
+import { GLUE_METHOD } from "./lint-exposure-bags.js";
 
 // Two checks against Carbon's headers and exposure blocks that no other lint makes:
 //
 // - carbon-origin-name: a Carbon method on a class with a Carbon identity that matches no method Carbon declares on that class
 //   or its bases. A method is Carbon's when it carries `@carbon` or is a `be` row; any other method is ours.
-//   lint-native-method-parity checks the other direction (Carbon methods we lack).
+//   lint-native-method-parity checks the other direction (Carbon methods we lack). A `be` row's method also matches when it
+//   is the C++ method Carbon's row maps, or the row's exposed name where that method is Python glue (PyX, _PyX, XFromScript,
+//   XPython): JavaScript has no glue, as lint-exposure-bags keys it. A base named with its namespace (ImageIO::HostBitmap) is
+//   found under its class name too, since the scan records a class by its name alone.
 // - property-field-body: a MAP_PROPERTY realised on a plain field (`be.mapProperty*__Field`, on the member or above the class)
 //   is faithful only where Carbon's getter and setter just read and write one member (lib/carbon-accessor-bodies.js). Needs
 //   CARBON_ROOT, since it reads the accessor bodies.
@@ -26,14 +30,16 @@ const PROPERTY_FIELD = /^exposure\.mapProperty(?:ReadOnly|Persisted)?__Field$/;
 
 /**
  * Carbon's facts from carbon-blue reports: every header declaration's methods and bases, and each exposed class's MAP_PROPERTY
- * rows. A nested class is reported as `Outer.Inner`; it is also found as `Outer::Inner`.
+ * rows and MAP_METHOD* rows (exposed name to the C++ method it maps). A nested class is reported as `Outer.Inner`; it is also
+ * found as `Outer::Inner`.
  *
  * @param {object[]} reports carbon-blue reports, the full scan first.
- * @returns {{headers: Map<string, Array<{methods: string[], bases: string[]}>>, properties: Map<string, object[]>}} The facts.
+ * @returns {{headers: Map<string, Array<{methods: string[], bases: string[]}>>, properties: Map<string, object[]>,
+ *   methods: Map<string, Map<string, string>>}} The facts.
  */
 export function readCarbonReports(reports)
 {
-    const headers = new Map(), properties = new Map();
+    const headers = new Map(), properties = new Map(), methods = new Map();
     for (const report of reports)
     {
         for (const record of report.classes)
@@ -43,10 +49,16 @@ export function readCarbonReports(reports)
                 if (!headers.has(name)) headers.set(name, []);
                 headers.get(name).push({ methods: (record.methods ?? []).map(method => method.name), bases: record.bases ?? [] });
                 if (record.blue?.exposures?.length && !properties.has(name)) properties.set(name, record.blue.properties ?? []);
+                if (record.blue?.exposures?.length && !methods.has(name))
+                {
+                    const mapped = new Map();
+                    for (const row of record.blue.rows ?? []) if (row.kind === "METHOD" && row.target) mapped.set(row.name, row.target.split("::").pop());
+                    methods.set(name, mapped);
+                }
             }
         }
     }
-    return { headers, properties };
+    return { headers, properties, methods };
 }
 
 /**
@@ -95,7 +107,7 @@ export function auditDecorators(inventory, carbon, { accessorBodies = false } = 
         while (queue.length)
         {
             const name = queue.shift(); if (searched.has(name)) continue; searched.add(name);
-            for (const h of carbon.headers.get(name) ?? [])
+            for (const h of carbon.headers.get(name) ?? carbon.headers.get(name.split("::").pop()) ?? [])
             {
                 for (const m of h.methods) nativeMethods.add(m);
                 for (const base of h.bases) queue.push(base);
@@ -124,6 +136,7 @@ export function auditDecorators(inventory, carbon, { accessorBodies = false } = 
             for (const name of [ d.args[0] ].flat()) checkField({ name: String(name), line: d.line }, d.name, name, [ ...searched ]);
 
         const exposed = blueRowKeys(c);
+        const rowNames = methodRowNames(c);
         for (const m of c.members)
         {
             const ds = m.decorators ?? [];
@@ -138,12 +151,42 @@ export function auditDecorators(inventory, carbon, { accessorBodies = false } = 
             // the scan records a constructor under the class name and an operator with its symbol.
             if (name === "create") for (const n of native) candidates.push(n.split("::").at(-1));
             if (name === "Assign") candidates.push("operator=");
-            if (!candidates.some(n => nativeMethods.has(n))) add("carbon-origin-name", c, m,
+            // A be row's method: the C++ method Carbon's row maps, or the exposed name where that method is glue.
+            const exposedName = rowNames.get(m.name);
+            const mapsRow = exposedName !== undefined && native.some(n =>
+            {
+                const mapped = carbon.methods.has(n) ? carbon.methods.get(n).get(exposedName) : undefined;
+                return mapped !== undefined && m.name === (GLUE_METHOD.test(mapped) ? exposedName : mapped);
+            });
+            if (!mapsRow && !candidates.some(n => nativeMethods.has(n))) add("carbon-origin-name", c, m,
                 "No header method match; review free functions, extracted helpers and explicit own origin.", { identities: native, searched: [ ...searched ] });
         }
     }
     for (const diagnostic of inventory.diagnostics) add("inventory-unresolved", { source: diagnostic.source, name: diagnostic.class ?? "<inventory>" }, null, diagnostic.kind, diagnostic);
     return findings;
+}
+
+/**
+ * A class's `be.METHOD` rows, as the JS key each lands on mapped to its exposed name.
+ *
+ * @param {object} c A class from inventoryRuntime.
+ * @returns {Map<string, string>} JS key to exposed name.
+ */
+function methodRowNames(c)
+{
+    const names = new Map();
+    for (const d of c.definitions)
+    {
+        const rows = d.value === null || d.value === undefined ? null : d.value.members;
+        if (!Array.isArray(rows)) continue;
+        for (const row of rows)
+        {
+            if (!Array.isArray(row) || row[0] === null || typeof row[0] !== "object" || !/(?:^|\.)(?:be|exposure)\.METHOD$/.test(row[0].$expr)) continue;
+            const optional = row[2] !== null && typeof row[2] === "object" && /WRAP_OPTIONAL_ARGS$/.test(row[2].$expr);
+            names.set((optional ? row[4] : row[3]) ?? row[1], row[1]);
+        }
+    }
+    return names;
 }
 
 /** Stable finding identity ignores source line shifts and platform line endings. */

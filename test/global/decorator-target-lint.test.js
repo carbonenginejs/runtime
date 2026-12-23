@@ -44,6 +44,25 @@ test("a be row is Carbon's without a tag; a meta row is ours", () =>
         class Example { Exposed(){} mapped(){} Mine(){} }`)), [ "Exposed", "mapped" ]);
 });
 
+test("a be row's method lands on the C++ method Carbon maps, or on its exposed name where that method is glue", () =>
+{
+    const facts = readCarbonReports([ report({ ...header("Native", [ "py__init__" ]), blue: { exposures: [ {} ], properties: [], rows: [
+        { kind: "METHOD", name: "__init__", target: "Native::py__init__" },
+        { kind: "METHOD", name: "Exposed", target: "Native::DoWork" },
+        { kind: "METHOD", name: "Other", target: "Native::PyOther" }
+    ] } }) ]);
+    assert.deepEqual(origin(inspect(`import {exposure as be} from '#be';
+        @be.define({ name: "Native", members: [ [ be.METHOD, "__init__", be.WRAP ], [ be.METHOD, "Exposed", be.WRAP, "DoWork" ], [ be.METHOD, "Other", be.WRAP, "PyOther" ] ] })
+        class Example { __init__(){} DoWork(){} PyOther(){} }`, "src/Example.js", facts)), [ "PyOther" ]);
+});
+
+test("a base named with its namespace is found under its class name", () =>
+{
+    const facts = readCarbonReports([ report(header("Native", [], [ "Ns::Base" ]), header("Base", [ "Inherited" ])) ]);
+    assert.deepEqual(origin(inspect(`import {exposure as target} from '#be';
+        @target.define('Native') class Example { /** @carbon */ Inherited(){} /** @carbon */ Missing(){} }`, "src/Example.js", facts)), [ "Missing" ]);
+});
+
 test("renamed, static, private and overload spellings resolve before a finding", () =>
 {
     assert.deepEqual(origin(inspect(`import {exposure as target} from '#be'; import {meta} from '#schema';
