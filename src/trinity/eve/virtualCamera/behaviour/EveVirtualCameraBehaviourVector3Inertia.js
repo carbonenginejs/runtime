@@ -51,7 +51,7 @@ export class EveVirtualCameraBehaviourVector3Inertia extends EveVirtualCameraBeh
    * it and returns the offset from the incoming position; the first update seeds
    * position and velocity and returns zero.
    *
-   * @adapted
+   * @adapted Carbon returns Vector3 by value; JavaScript fills a caller-supplied vec3.
    * @carbon
    * @param {EveVirtualCamera} _camera The camera; unused.
    * @param {vec3} current The running position the retained position follows.

@@ -81,7 +81,7 @@ export class EveVirtualCameraTransitionLerp extends EveVirtualCameraTransitionBa
    * the source and target transforms interpolated by the transition curve,
    * clamped to 0..1; a zero transition time jumps straight to the target.
    *
-   * @adapted
+   * @adapted shared scratch vectors receive the positions Carbon's cameras return by value.
    * @carbon
    * @param {number} deltaTime The frame delta in seconds, added to the blend clock.
    */

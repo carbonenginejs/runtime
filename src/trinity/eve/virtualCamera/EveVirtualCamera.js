@@ -207,7 +207,7 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    * Builds a D3D-handed look-at view matrix from the current position, point of
    * interest and roll-adjusted up direction.
    *
-   * @adapted
+   * @adapted Carbon returns Matrix by value; JavaScript fills a caller-supplied mat4.
    * @param {mat4} out Receives the view matrix.
    * @returns {mat4} `out`.
    */
@@ -219,7 +219,7 @@ export class EveVirtualCamera extends ITr2DebugRenderable
   /**
    * Builds a zero-to-one depth perspective projection from the camera's field of view and the supplied framing values.
    *
-   * @adapted
+   * @adapted Carbon returns Matrix by value; JavaScript fills a caller-supplied mat4.
    * @param {number} aspectRatio
    * @param {number} frontClip Near plane distance
    * @param {number} backClip Far plane distance
@@ -235,7 +235,7 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    * Returns the normalized direction from the camera position towards its point
    * of interest.
    *
-   * @adapted
+   * @adapted Carbon returns Vector3 by value; JavaScript fills a caller-supplied vec3.
    * @carbon
    * @param {vec3} out Receives the direction.
    * @returns {vec3} `out`.
@@ -249,7 +249,7 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    * Returns the view direction, as a virtual camera always faces its point of
    * interest.
    *
-   * @adapted
+   * @adapted Carbon returns Vector3 by value; JavaScript fills a caller-supplied vec3.
    * @carbon
    * @param {vec3} out Receives the direction.
    * @returns {vec3} `out`.
@@ -264,7 +264,7 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    * direction and then rotating it about the view axis by the roll angle, which
    * is authored in degrees.
    *
-   * @adapted
+   * @adapted Carbon returns Vector3 by value; JavaScript fills a caller-supplied vec3.
    * @carbon
    * @param {vec3} out Receives the up direction.
    * @returns {vec3} `out`.
@@ -281,7 +281,7 @@ export class EveVirtualCamera extends ITr2DebugRenderable
   /**
    * Returns the normalized cross product of the forward and up directions.
    *
-   * @adapted
+   * @adapted Carbon returns Vector3 by value; JavaScript fills a caller-supplied vec3.
    * @carbon
    * @param {vec3} out Receives the right direction.
    * @returns {vec3} `out`.
@@ -298,7 +298,8 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    * written back only when its behaviour list is non-empty, so an unauthored
    * channel keeps whatever was set externally.
    *
-   * @adapted
+   * @adapted Carbon's value-returning anchor and behaviour calls run through static helpers that fill caller-supplied
+   *   vectors.
    * @carbon
    * @param {number} deltaTime The frame delta in seconds; ignored while the camera is not running.
    */
@@ -381,7 +382,7 @@ export class EveVirtualCamera extends ITr2DebugRenderable
   /**
    * Scrubs the camera to an absolute local time by replaying Update in fixed 1/60s steps so that stateful behaviours see a plausible history; the step count is capped at 20 and the step size grows to cover longer jumps. The camera is forced running for the scrub and its previous running state is restored afterwards.
    *
-   * @adapted
+   * @implemented
    * @param {number} time Target local elapsed time in seconds; may be negative
    */
   UpdateToLocalTime(time)
@@ -428,7 +429,7 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    * Writes a transform supplied from outside directly onto the camera, used to
    * drive it from a host application or a transition instead of from behaviours.
    *
-   * @adapted
+   * @implemented
    * @param {vec3} position The camera position to copy.
    * @param {vec3} pointOfInterest The look-at point to copy.
    * @param {number} fov The vertical field of view in radians.
@@ -545,7 +546,7 @@ export class EveVirtualCamera extends ITr2DebugRenderable
   /**
    * Copies the world-space camera position into out.
    *
-   * @adapted
+   * @adapted Carbon returns Vector3 by value; JavaScript fills a caller-supplied vec3.
    * @carbon
    * @param {vec3} out Receives the position.
    * @returns {vec3} `out`.
@@ -559,7 +560,7 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    * Copies a world-space position into the camera, preserving the identity of
    * the backing vector.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {vec3} value The position to copy.
    */
@@ -571,7 +572,7 @@ export class EveVirtualCamera extends ITr2DebugRenderable
   /**
    * Copies the world-space point the camera looks at into out.
    *
-   * @adapted
+   * @adapted Carbon returns Vector3 by value; JavaScript fills a caller-supplied vec3.
    * @carbon
    * @param {vec3} out Receives the point of interest.
    * @returns {vec3} `out`.
@@ -585,7 +586,7 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    * Copies a world-space look-at point into the camera, preserving the identity
    * of the backing vector.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {vec3} value The point of interest to copy.
    */

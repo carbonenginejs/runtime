@@ -49,7 +49,7 @@ export class EveVirtualCameraBehaviourVector3Damping extends EveVirtualCameraBeh
    * first update (local time at or below zero) seeds the retained position and
    * returns zero.
    *
-   * @adapted
+   * @adapted Carbon returns Vector3 by value; JavaScript fills a caller-supplied vec3.
    * @carbon
    * @param {EveVirtualCamera} _camera The camera; unused.
    * @param {vec3} current The running position to smooth towards.

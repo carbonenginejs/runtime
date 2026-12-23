@@ -68,7 +68,7 @@ export class EveVirtualCameraBehaviourVector3MoveForward extends EveVirtualCamer
   /**
    * Returns the camera's forward direction scaled by the current distance.
    *
-   * @adapted
+   * @adapted Carbon returns Vector3 by value; JavaScript fills a caller-supplied vec3.
    * @carbon
    * @param {EveVirtualCamera} camera Supplies the forward direction and the timeline length.
    * @param {vec3} _current The running value; unused.

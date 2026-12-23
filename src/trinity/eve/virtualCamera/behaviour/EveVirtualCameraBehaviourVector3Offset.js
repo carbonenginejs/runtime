@@ -53,7 +53,7 @@ export class EveVirtualCameraBehaviourVector3Offset extends EveVirtualCameraBeha
    * set and multiplied by the anchor radius when proportional is set; it ignores
    * time and delta time entirely.
    *
-   * @adapted
+   * @adapted Carbon returns Vector3 by value; JavaScript fills a caller-supplied vec3.
    * @carbon
    * @param {EveVirtualCamera} _camera The camera; unused.
    * @param {vec3} _current The running value; unused.

@@ -34,7 +34,7 @@ export class EveVirtualCameraBehaviourVector3MoveUp extends EveVirtualCameraBeha
    * Returns the camera's up direction scaled by the current distance; the up
    * axis already includes the camera roll.
    *
-   * @adapted
+   * @adapted Carbon returns Vector3 by value; JavaScript fills a caller-supplied vec3.
    * @carbon
    * @param {EveVirtualCamera} camera Supplies the up direction and the timeline length.
    * @param {vec3} _current The running value; unused.
