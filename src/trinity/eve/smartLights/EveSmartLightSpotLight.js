@@ -40,7 +40,7 @@ export class EveSmartLightSpotLight extends EveSmartLightPointLight
   // record.
 
   /**
-   * m_lightGroupData.innerAngle (float) [READWRITE, PERSIST] (EveSmartLightSpotLight_Blue.cpp:33).
+   * m_lightGroupData.innerAngle (float) [READWRITE, PERSIST] (EveSmartLightSpotLight_Blue.cpp:13).
    *
    * @returns {number} The inner cone angle.
    */
@@ -61,7 +61,7 @@ export class EveSmartLightSpotLight extends EveSmartLightPointLight
   }
 
   /**
-   * m_lightGroupData.outerAngle (float) [READWRITE, PERSIST] (EveSmartLightSpotLight_Blue.cpp:34).
+   * m_lightGroupData.outerAngle (float) [READWRITE, PERSIST] (EveSmartLightSpotLight_Blue.cpp:14).
    *
    * @returns {number} The outer cone angle.
    */

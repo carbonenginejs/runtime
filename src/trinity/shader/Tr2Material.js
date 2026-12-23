@@ -203,7 +203,7 @@ export class Tr2Material extends IRoot
   {
     const mirror = input.constantMirror;
 
-    // Carbon's test is `cb.GetSize()` (`Tr2Material.cpp:309`): a stage with no
+    // Carbon's test is `cb.GetSize()` (`Tr2Material.cpp:261`): a stage with no
     // constants binds nothing.
     if (!mirror) return false;
 
