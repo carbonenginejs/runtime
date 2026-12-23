@@ -123,10 +123,6 @@ export class Tr2GrannyTransformTrack extends Tr2GrannyTrack
    */
   UpdateValueImpl(time)
   {
-    if (!this._positionCurve || !this._orientationCurve || !this._scaleCurve)
-    {
-      return;
-    }
     if (this._positionCurve.keyframed)
     {
       CjsGrannyCurves.getKeyFrameAtT(this.translation, this._positionCurve, time, this.duration);

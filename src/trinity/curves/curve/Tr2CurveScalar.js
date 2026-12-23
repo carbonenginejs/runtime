@@ -78,8 +78,9 @@ export class Tr2CurveScalar extends ITriScalarFunction
    * Computes an AUTO_CLAMP key's tangent, returning 0 at a local extremum so the
    * curve does not overshoot, and otherwise damping the through-slope by how
    * close the key sits to its neighbours.
+   * Carbon spells the function GetAutoClamppedTangent, with two p (Tr2CurveScalar.cpp:47); the name is kept.
    *
-   * @adapted
+   * @implemented
    * @param {number} prevTime Curve parameter.
    * @param {number} prevValue Curve parameter.
    * @param {number} _time Time in seconds.
@@ -88,7 +89,7 @@ export class Tr2CurveScalar extends ITriScalarFunction
    * @param {number} nextValue Curve parameter.
    * @returns {number} The curve result.
    */
-  static getAutoClampedTangent(prevTime, prevValue, _time, value, nextTime, nextValue)
+  static getAutoClamppedTangent(prevTime, prevValue, _time, value, nextTime, nextValue)
   {
     if (value < prevValue && value < nextValue || value > prevValue && value > nextValue)
     {
@@ -110,7 +111,7 @@ export class Tr2CurveScalar extends ITriScalarFunction
    * left key; Hermite tangents are authored per unit time and scaled by the
    * segment length here.
    *
-   * @adapted
+   * @implemented
    * @param {number} time Time in seconds.
    * @param {Tr2CurveScalarKey} k0 Segment start key.
    * @param {Tr2CurveScalarKey} k1 Segment end key.
@@ -124,7 +125,11 @@ export class Tr2CurveScalar extends ITriScalarFunction
       case Tr2CurveInterpolation.CONSTANT:
         return time === k1.time ? k1.value : k0.value;
       case Tr2CurveInterpolation.LINEAR:
-        return k1.time === k0.time ? k1.value : k0.value + (k1.value - k0.value) * (time - k0.time) / (k1.time - k0.time);
+        if (k1.time === k0.time)
+        {
+          return k1.value;
+        }
+        return k0.value + (k1.value - k0.value) * (time - k0.time) / (k1.time - k0.time);
       case Tr2CurveInterpolation.HERMITE:
         {
           const length = k1.time - k0.time;
@@ -132,7 +137,19 @@ export class Tr2CurveScalar extends ITriScalarFunction
           {
             return k1.value;
           }
-          return num.cubicHermite(k0.value, k0.rightTangent * length, k1.value, k1.leftTangent * length, (time - k0.time) / length);
+          const inTangent = k0.rightTangent * length;
+          const outTangent = k1.leftTangent * length;
+
+          const s = (time - k0.time) / length;
+          const s2 = s * s;
+          const s3 = s2 * s;
+
+          const c2 = -2 * s3 + 3 * s2;
+          const c1 = 1 - c2;
+          const c4 = s3 - s2;
+          const c3 = s + c4 - s2;
+
+          return k0.value * c1 + k1.value * c2 + inTangent * c3 + outTangent * c4;
         }
       default:
         return 0;
@@ -144,14 +161,14 @@ export class Tr2CurveScalar extends ITriScalarFunction
    * 0 and Hermite segments report the cubic derivative rescaled back to
    * per-unit-time.
    *
-   * @adapted
+   * @implemented
    * @param {number} time Time in seconds.
    * @param {Tr2CurveScalarKey} k0 Segment start key.
    * @param {Tr2CurveScalarKey} k1 Segment end key.
    * @returns {number} The curve result.
    * @carbon
    */
-  static getSegmentTangent(time, k0, k1)
+  GetSegmentTangent(time, k0, k1)
   {
     switch (k0.interpolation)
     {
@@ -166,8 +183,20 @@ export class Tr2CurveScalar extends ITriScalarFunction
           {
             return k1.rightTangent;
           }
+          const inTangent = k0.rightTangent * length;
+          const outTangent = k1.leftTangent * length;
+
           const s = (time - k0.time) / length;
-          return num.cubicHermiteDerivative(k0.value, k0.rightTangent * length, k1.value, k1.leftTangent * length, s) / length;
+          const s2 = s * s;
+
+          const m2s = 2 * s;
+
+          const c1 = 6 * s2 - 6 * s;
+          const c2 = -c1;
+          const c4 = 3 * s2 - m2s;
+          const c3 = c4 - m2s + 1;
+
+          return (k0.value * c1 + k1.value * c2 + inTangent * c3 + outTangent * c4) / length;
         }
       default:
         return 0;
@@ -509,10 +538,10 @@ export class Tr2CurveScalar extends ITriScalarFunction
       const k1 = this.keys[i + 1];
       if (localTime >= k0.time && localTime < k1.time)
       {
-        return Tr2CurveScalar.getSegmentTangent(localTime, k0, k1);
+        return this.GetSegmentTangent(localTime, k0, k1);
       }
     }
-    return Tr2CurveScalar.getSegmentTangent(localTime, this.keys[count - 2], this.keys[count - 1]);
+    return this.GetSegmentTangent(localTime, this.keys[count - 2], this.keys[count - 1]);
   }
 
   /**
@@ -619,7 +648,7 @@ export class Tr2CurveScalar extends ITriScalarFunction
           }
           else
           {
-            const tangent = Tr2CurveScalar.getAutoClampedTangent(this.keys[i - 1].time, this.keys[i - 1].value, key.time, key.value, this.keys[i + 1].time, this.keys[i + 1].value);
+            const tangent = Tr2CurveScalar.getAutoClamppedTangent(this.keys[i - 1].time, this.keys[i - 1].value, key.time, key.value, this.keys[i + 1].time, this.keys[i + 1].value);
             key.leftTangent = tangent;
             key.rightTangent = tangent;
           }

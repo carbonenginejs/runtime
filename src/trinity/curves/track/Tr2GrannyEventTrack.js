@@ -97,10 +97,6 @@ export class Tr2GrannyEventTrack extends Tr2GrannyTrack
   UpdateValueImpl(time)
   {
     const entries = this._entries;
-    if (!entries)
-    {
-      return;
-    }
     if (time < this._previousTime)
     {
       this._previousTime = 0;

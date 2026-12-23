@@ -192,10 +192,12 @@ export class TriPerlinCurve extends ITriScalarFunction
   }
 
   /**
-   * Carbon's GetValueAt(Be::Time) (cpp:468-486): latches the first sample as the origin, then samples the noise at the
-   * elapsed seconds, which the double overload takes as given. JavaScript cannot overload on argument type, so the Be::Time overload has its own name.
+   * Carbon's GetValueAt(Be::Time) (TriSequencer.cpp:469-487): latches the first sample as the origin, then samples
+   * the noise at the elapsed seconds, summing in double and narrowing to float once at the end, where the double
+   * overload narrows the noise before the sum. JavaScript cannot overload on argument type, so the Be::Time overload
+   * has its own name.
    *
-   * @adapted
+   * @implemented
    * @param {number} time Scene time in Blue 100ns ticks.
    * @returns {number} The sampled value.
    * @carbon
@@ -203,7 +205,19 @@ export class TriPerlinCurve extends ITriScalarFunction
   GetValueAt__Ticks(time)
   {
     if (this._start === 0) this._start = CcpTime.timeAsDouble(time);
-    return this.GetValueAt(CcpTime.timeAsDouble(time) - this._start);
+
+    let pos = CcpTime.timeAsDouble(time) - this._start;
+    if (TriPerlinCurve.expressionCurveFakeRandom)
+    {
+      pos = pos * this.speed + Math.fround(0.21);
+    }
+    else
+    {
+      pos += this._startOffset;
+      pos *= this.speed;
+    }
+    const ret = ((TriPerlinCurve.PerlinNoise1D(pos, this.alpha, this.beta, this.N) + 1) / 2) * this.scale + this.offset;
+    return Math.fround(ret);
   }
 
   /**

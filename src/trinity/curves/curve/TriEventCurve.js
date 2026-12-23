@@ -1,4 +1,3 @@
-import { BeClasses } from "#exposure/registry";
 // Source: trinity/trinity/Curves/TriEventCurve.h
 // Source: trinity/trinity/Curves/TriEventCurve.cpp
 import { exposure as be } from "#be";
@@ -180,16 +179,21 @@ export class TriEventCurve extends ITriFunction
   }
 
   /**
-   * Sorts hydrated keys using the retained JavaScript helper.
-   * The helper resets an empty track length to zero, unlike the native empty-list branch.
+   * Sorts hydrated keys, rewinds the key cursor and takes the length from the last key.
+   * Quirk (TriEventCurve.cpp:186-189; Carbon known defect CE-418) an empty key list leaves length as it was.
    *
-   * @adapted
+   * @adapted an index stands in for Carbon's list iterator.
    * @returns {boolean} True.
    * @carbon
    */
   Initialize()
   {
-    this.Sort();
+    this.keys.Sort((_context, a, b) => a.time < b.time, null);
+    this._currentKeyIndex = 0;
+    if (this.keys.length > 0)
+    {
+      this.length = this.keys[this.keys.length - 1].time;
+    }
     return true;
   }
 
@@ -238,9 +242,9 @@ export class TriEventCurve extends ITriFunction
 
   /**
    * Creates and inserts a callable event key.
-   * Carbon: AddCallableKey (trinity/trinity/Curves/TriEventCurve.cpp:147-159).
-   * Normalize arguments before storage, as Carbon does when creating its tuple.
-   * JavaScript functions and argument arrays replace Python objects; omitted arguments remain an empty array.
+   * Carbon: AddCallableKey (trinity/trinity/Curves/TriEventCurve.cpp:134-162).
+   * An argument array is kept; any other value, null or undefined included, is wrapped in a one-element array, as
+   * Carbon wraps a non-tuple in a one-element tuple.
    *
    * @adapted no Python objects in JavaScript: a function and an argument array stand for Carbon's PyObject callable and tuple.
    * @param {number} time Key time in seconds.
@@ -253,39 +257,45 @@ export class TriEventCurve extends ITriFunction
     const key = new TriEventKey();
     key.time = time;
     key.callable = callable;
-    key.callableArgs = TriEventCurve._normalizeCallableArgs(args);
+    // TriEventCurve.cpp:147-159: a tuple is kept, anything else (None included) is wrapped in a one-element tuple.
+    key.callableArgs = Array.isArray(args) ? args : [ args ];
     this.InsertKey(key);
   }
 
   /**
-   * Inserts a key into the owned typed list and refreshes ordering.
-   * JavaScript retains plain-record adoption before native list insertion.
+   * Inserts a key into the owned typed list, sorts, rewinds the key cursor and takes the length from the last key.
    *
-   * @adapted
-   * @param {TriEventKey|object} key Key or compatible record.
+   * @adapted an index stands in for Carbon's list iterator.
+   * @param {TriEventKey} key The key.
    * @returns {void}
    * @carbon
    */
   InsertKey(key)
   {
-    this.keys.Insert(-1, TriEventCurve._ensureEventKey(key));
-    this.Sort();
+    this.keys.Insert(-1, key);
+    this.keys.Sort((_context, a, b) => a.time < b.time, null);
+    this._currentKeyIndex = 0;
+    this.length = this.keys[this.keys.length - 1].time;
   }
 
   /**
-   * Removes an in-range key and refreshes ordering.
-   * JavaScript retains range checks and empty-length reset through Sort.
+   * Removes a key, sorts, rewinds the key cursor and takes the length from the last key.
+   * Quirk (TriEventCurve.cpp:165-174; Carbon known defect CE-419) there is no range check: an index of -1 reaches
+   * BlueList::Remove(-1), which clears every key, and any other bad index removes nothing.
+   * Quirk (TriEventCurve.cpp:170-173; Carbon known defect CE-418) removing the last key leaves length as it was.
    *
-   * @adapted
+   * @adapted an index stands in for Carbon's list iterator.
    * @param {number} index Key index.
    * @returns {void}
    */
   RemoveKey(index)
   {
-    if (index >= 0 && index < this.keys.length)
+    this.keys.Remove(index);
+    this.keys.Sort((_context, a, b) => a.time < b.time, null);
+    this._currentKeyIndex = 0;
+    if (this.keys.length > 0)
     {
-      this.keys.Remove(index);
-      this.Sort();
+      this.length = this.keys[this.keys.length - 1].time;
     }
   }
 
@@ -327,20 +337,20 @@ export class TriEventCurve extends ITriFunction
   }
 
   /**
-   * Sets an in-range key time and reorders the list.
-   * JavaScript retains Sort cursor reset; the native setter does not reset its iterator.
+   * Sets an in-range key time, sorts and takes the length from the last key; the key cursor stays where it is.
    *
-   * @adapted
+   * @implemented
    * @param {number} index Key index.
    * @param {number} time Time in seconds.
    * @returns {void}
    */
   SetKeyTime(index, time)
   {
-    if (this.keys[index])
+    if (index < this.keys.length && index >= 0)
     {
       this.keys[index].time = time;
-      this.Sort();
+      this.keys.Sort((_context, a, b) => a.time < b.time, null);
+      this.length = this.keys[this.keys.length - 1].time;
     }
   }
 
@@ -417,27 +427,14 @@ export class TriEventCurve extends ITriFunction
   }
 
   /**
-   * Adopts a plain JavaScript record as a registered event key.
-   * @param {TriEventKey|object} key Input record.
-   * @returns {TriEventKey}
-   */
-  static _ensureEventKey(key)
-  {
-    return BeClasses.DynamicCast(key, TriEventKey) ? key : Object.assign(new TriEventKey(), key);
-  }
-
-  /**
-   * Normalizes JavaScript callable arguments without Python tuple ownership.
+   * The argument list eventKeyCallback spreads: a key with no arguments set (null) calls with none, as
+   * PyObject_CallObject does with a NULL tuple (TriEventCurve.cpp:14).
    * @param {*} args Input arguments.
    * @returns {Array}
    */
   static _normalizeCallableArgs(args)
   {
-    if (args === null || args === undefined)
-    {
-      return [];
-    }
-    return Array.isArray(args) ? args : [args];
+    return args === null || args === undefined ? [] : args;
   }
 
   /**

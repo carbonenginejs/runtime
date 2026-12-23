@@ -166,15 +166,18 @@ export class Tr2RotationAdapter extends ITriQuaternionFunction
    * Chooses a random local offset within the supplied radius.
    * Uses the native CRT rand()/modulo tick arithmetic; the offset is stored in ticks.
    *
-   * @adapted
-   * @param {number} range Radius in seconds; zero or omission selects 60.
+   * @implemented
+   * @param {number} [range] Radius in seconds; zero, or omitted as Blue's optional argument passes 0, selects 60.
    * @returns {void}
    */
-  RandomizeStart(range = 60)
+  RandomizeStart(range)
   {
-    const radius = range || 60;
-    const tickRange = CcpTime.timeFromDouble(radius);
-    this._offset = carbonRandom.crtRand() % ((tickRange * 2) | 0) - tickRange;
+    if (!range)
+    {
+      range = 60;
+    }
+    const trange = CcpTime.timeFromDouble(Math.fround(range));
+    this._offset = carbonRandom.crtRand() % ((trange * 2) | 0) - trange;
   }
 
   /**

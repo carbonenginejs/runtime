@@ -14,7 +14,7 @@ import { CjsControllerExpressionProgram } from "../../controllers/expression/Cjs
  * compiled expression evaluated at time divided by timeScale.
  *
  * Native inheritance and Blue query exposure are declared separately below.
- * Existing JavaScript expression parsing, evaluation fallback, random generation
+ * Existing JavaScript expression parsing, random generation
  * and floating-point arithmetic remain adaptations; no native differential parity
  * is claimed. Sampling retains the seconds overloads with time-first output-buffer
  * signatures; Be::Time overloads remain unimplemented. Programs are not resources.
@@ -244,7 +244,8 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
   }
 
   /**
-   * Gets the vector value.
+   * Gets the vector value: the three programs evaluated with the JavaScript AST evaluator into `out`.
+   * Compile() first compiles stored source whose program is missing or stale, which Carbon does not do.
    *
    * @adapted
    * @param {number} time Time in seconds.
@@ -514,19 +515,19 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
   }
 
   /**
-   * Compiles and evaluates an arbitrary expression against this curve's context
-   * at time 0, returning 0 when it does not compile.
+   * Compiles and evaluates an arbitrary expression against this curve's current arguments
+   * (the time of the last sample and the inputs), changing nothing, returning 0 when it does not compile.
    *
    * @adapted JavaScript has no reference out-parameter: returns the value; not yet ported: the value-error result for an expression that does not parse, which returns 0.
    * @param {string} expression The expression source.
-   * @returns {number} The result; 0 when it does not compile or evaluates to NaN.
+   * @returns {number} The result, NaN included; 0 when it does not compile.
    */
   EvaluateExpression(expression)
   {
     const program = CjsControllerExpressionProgram.Compile(expression, {
       emptyValue: 0
     });
-    return program.IsValid() ? Number(program.Evaluate(this.GetContext(0))) || 0 : 0;
+    return program.IsValid() ? Number(program.Evaluate(this._Context(this._currentTime))) : 0;
   }
 
   /**
@@ -559,8 +560,20 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    */
   GetContext(time)
   {
-    const scaledTime = time / this.timeScale;
+    // Carbon: m_arguments.m_time = float( time / m_timeScale ) (Tr2CurveVector3Expression.cpp:119).
+    const scaledTime = Math.fround(time / this.timeScale);
     this._currentTime = scaledTime;
+    return this._Context(scaledTime);
+  }
+
+  /**
+   * Ours: the evaluation context at a scaled time, as Carbon's `m_arguments` holds it: the time and input1..input4.
+   *
+   * @param {number} scaledTime The time, already divided by timeScale.
+   * @returns {object} The context: the curve as curve and self, the time, and the time and input1..input4 variables.
+   */
+  _Context(scaledTime)
+  {
     return {
       curve: this,
       self: this,
@@ -598,16 +611,16 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
   }
 
   /**
-   * Evaluates one component program, substituting 0 for a missing or invalid
-   * program and for NaN/zero results; infinities remain unchanged.
+   * Evaluates one component program. A missing program gives 0, as Carbon skips it and keeps the zero component
+   * (Tr2CurveVector3Expression.cpp:125-129); a NaN result is returned as NaN.
    *
-   * @param {CjsControllerExpressionProgram|null} program The component program.
+   * @param {CjsControllerExpressionProgram|null} program The component program; only a valid program is stored.
    * @param {object} context The evaluation context.
-   * @returns {number} The result, or 0.
+   * @returns {number} The result, or 0 without a program.
    */
   static _evaluate(program, context)
   {
-    return program && program.IsValid() ? Number(program.Evaluate(context)) || 0 : 0;
+    return program === null ? 0 : Number(program.Evaluate(context));
   }
 }
 

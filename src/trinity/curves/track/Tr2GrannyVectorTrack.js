@@ -92,10 +92,6 @@ export class Tr2GrannyVectorTrack extends Tr2GrannyTrack
    */
   UpdateValueImpl(time)
   {
-    if (!this._valueCurve)
-    {
-      return;
-    }
     if (this._valueCurve.keyframed)
     {
       CjsGrannyCurves.getKeyFrameAtT(this._valueScratch, this._valueCurve, time, this.duration);

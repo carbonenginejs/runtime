@@ -92,12 +92,6 @@ export class Tr2CurveVector3Lerp extends ITriVectorFunction
   _curveStartValue = vec3.create();
 
   /**
-   * Per-instance zero vector used for both endpoint tangents by the JavaScript Hermite blend.
-   * @type {Float32Array}
-   */
-  _zeroTangent = vec3.create();
-
-  /**
    * Updates the cached value for the supplied time.
    *
    * @implemented
@@ -206,9 +200,9 @@ export class Tr2CurveVector3Lerp extends ITriVectorFunction
 
   /**
    * Blends the initial value to the child curve first value.
-   * Native private helper; JavaScript uses a caller-owned output and reusable scratch vectors.
+   * Native private helper; GetValueAt calls it only with a child curve.
    *
-   * @adapted
+   * @adapted JavaScript has no by-value structs: writes the caller's `out`, and Carbon's local curveStartValue is a scratch member, where Carbon returns a Vector3 by value.
    * @param {Float32Array} out Destination vector.
    * @param {number} time Time in seconds.
    * @returns {Float32Array} The destination.
@@ -216,21 +210,21 @@ export class Tr2CurveVector3Lerp extends ITriVectorFunction
    */
   LerpToFirstKey(out, time)
   {
-    if (!this.curve)
-    {
-      return vec3.copy(out, this.initialValue);
-    }
     this.curve.GetValueAt(0, this._curveStartValue);
     if (this.curveStartTime <= 0)
     {
       return vec3.copy(out, this._curveStartValue);
     }
-    const ratio = time / this.curveStartTime;
-    if (this.startInterpolation === Tr2CurveVector3LerpKeyInterpolation.LINEAR)
+    else if (this.startInterpolation === Tr2CurveVector3LerpKeyInterpolation.LINEAR)
     {
-      return vec3.lerp(out, this.initialValue, this._curveStartValue, ratio);
+      return vec3.lerp(out, this.initialValue, this._curveStartValue, Math.fround(time) / this.curveStartTime);
     }
-    return vec3.hermite(out, this.initialValue, this._zeroTangent, this._zeroTangent, this._curveStartValue, ratio);
+    const s = Math.fround(time) / this.curveStartTime;
+    const c2 = -2 * s * s * s + 3 * s * s;
+    const c1 = 1 - c2;
+    // Hermite with 0 tangents (Tr2CurveVector3Lerp.cpp:61-70).
+    vec3.scale(out, this.initialValue, c1);
+    return vec3.scaleAndAdd(out, out, this._curveStartValue, c2);
   }
 
   /**

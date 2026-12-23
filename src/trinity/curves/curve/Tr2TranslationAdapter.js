@@ -174,6 +174,8 @@ export class Tr2TranslationAdapter extends ITriVectorFunction
     this.curve.GetValueAt(localTime, this._dotValue0);
     this.curve.GetValueAt(localTime - 0.1, this._dotValue1);
     vec3.subtract(out, this._dotValue1, this._dotValue0);
+    // Carbon divides by 0.1f, and its Vector3 operator/ multiplies by 1.0f / 0.1f, which is 10.0f exactly
+    // (Vector3_inline.h:83-88).
     return vec3.scale(out, out, 10);
   }
 
@@ -198,6 +200,8 @@ export class Tr2TranslationAdapter extends ITriVectorFunction
     this.curve.GetValueAt(localTime, this._dotValue0);
     this.curve.GetValueAt(localTime - 0.1, this._dotValue1);
     vec3.subtract(out, this._dotValue1, this._dotValue0);
+    // Carbon divides by 0.1f, and its Vector3 operator/ multiplies by 1.0f / 0.1f, which is 10.0f exactly
+    // (Vector3_inline.h:83-88).
     return vec3.scale(out, out, 10);
   }
 
@@ -235,15 +239,18 @@ export class Tr2TranslationAdapter extends ITriVectorFunction
    * Chooses a random local offset within the supplied radius.
    * Uses the native CRT rand()/modulo tick arithmetic; the offset is stored in ticks.
    *
-   * @adapted
-   * @param {number} range Radius in seconds; zero or omission selects 60.
+   * @implemented
+   * @param {number} [range] Radius in seconds; zero, or omitted as Blue's optional argument passes 0, selects 60.
    * @returns {void}
    */
-  RandomizeStart(range = 60)
+  RandomizeStart(range)
   {
-    const radius = range || 60;
-    const tickRange = CcpTime.timeFromDouble(radius);
-    this._offset = carbonRandom.crtRand() % ((tickRange * 2) | 0) - tickRange;
+    if (!range)
+    {
+      range = 60;
+    }
+    const trange = CcpTime.timeFromDouble(Math.fround(range));
+    this._offset = carbonRandom.crtRand() % ((trange * 2) | 0) - trange;
   }
 
   /**

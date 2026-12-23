@@ -252,7 +252,7 @@ export class Tr2GrannyTrack extends ITriFunction
    */
   SetCurves()
   {
-    if (!this.name || !this.group)
+    if (!this.name || !this.group || !this.grannyRes)
     {
       return;
     }

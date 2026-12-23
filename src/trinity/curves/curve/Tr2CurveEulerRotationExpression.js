@@ -270,8 +270,8 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
   }
 
   /**
-   * Samples with the existing JavaScript parser, context and quaternion conversion.
-   * Native float-time rounding, parser and error policies remain adapted.
+   * Samples the three programs with the JavaScript AST evaluator and converts them to a quaternion in `out`.
+   * Compile() first compiles stored source whose program is missing or stale, which Carbon does not do.
    *
    * @adapted
    * @param {number} time Time in seconds.
@@ -436,9 +436,9 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
   }
 
   /**
-   * Carbon's GetInputValue( index, time ): the n-th input sampled at time.
+   * Carbon's GetInputValue( index, time ): the n-th input sampled at time; zero for an out-of-range index.
    *
-   * @adapted JavaScript has no int parameter: truncates the index here, and an index outside the list reads undefined where Carbon compares it with the size.
+   * @implemented
    * @param {number} index Input index.
    * @param {number} time Sample time.
    * @returns {number}
@@ -446,8 +446,12 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
    */
   GetInputValue__Time(index, time)
   {
-    const input = this.inputs[index | 0];
-    return input ? input.GetValueAt(time) : 0;
+    index |= 0;
+    if (index < 0 || index >= this.inputs.length)
+    {
+      return 0;
+    }
+    return this.inputs[index].GetValueAt(Math.fround(time));
   }
 
   /**
@@ -489,19 +493,19 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
   }
 
   /**
-   * Compiles and evaluates an arbitrary expression against this curve's context
-   * at time 0, returning 0 when it does not compile; uses the JavaScript parser.
+   * Compiles and evaluates an arbitrary expression against this curve's current arguments
+   * (the time of the last sample and the inputs), changing nothing, returning 0 when it does not compile; uses the JavaScript parser.
    *
    * @adapted JavaScript has no reference out-parameter: returns the value; not yet ported: the value-error result for an expression that does not parse, which returns 0.
    * @param {string} expression Source text.
-   * @returns {number} Evaluation result or zero.
+   * @returns {number} Evaluation result, NaN included, or zero when it does not compile.
    */
   EvaluateExpression(expression)
   {
     const program = CjsControllerExpressionProgram.Compile(expression, {
       emptyValue: 0
     });
-    return program.IsValid() ? Number(program.Evaluate(this.GetContext(0))) || 0 : 0;
+    return program.IsValid() ? Number(program.Evaluate(this._Context(this._currentTime))) : 0;
   }
 
   /**
@@ -528,8 +532,20 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
    */
   GetContext(time)
   {
-    const scaledTime = time / this.timeScale;
+    // Carbon: m_arguments.m_time = float( time / m_timeScale ) (Tr2CurveEulerRotationExpression.cpp:120).
+    const scaledTime = Math.fround(time / this.timeScale);
     this._currentTime = scaledTime;
+    return this._Context(scaledTime);
+  }
+
+  /**
+   * Ours: the evaluation context at a scaled time, as Carbon's `m_arguments` holds it: the time and input1..input4.
+   *
+   * @param {number} scaledTime The time, already divided by timeScale.
+   * @returns {object} The context: the curve as curve and self, the time, and the time and input1..input4 variables.
+   */
+  _Context(scaledTime)
+  {
     return {
       curve: this,
       self: this,
@@ -545,15 +561,15 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
   }
 
   /**
-   * Evaluates one angle program, substituting 0 for a missing or invalid program
-   * and for NaN/zero results; Infinity retains the existing evaluator behavior.
-   * @param {CjsControllerExpressionProgram|null} program Cached program.
+   * Evaluates one angle program. A missing program gives 0, as Carbon skips it and keeps the zero component
+   * (Tr2CurveEulerRotationExpression.cpp:126-130); a NaN result is returned as NaN.
+   * @param {CjsControllerExpressionProgram|null} program Cached program; only a valid program is stored.
    * @param {object} context Evaluation context.
    * @returns {number} Angle value.
    */
   static _evaluate(program, context)
   {
-    return program && program.IsValid() ? Number(program.Evaluate(context)) || 0 : 0;
+    return program === null ? 0 : Number(program.Evaluate(context));
   }
 }
 
