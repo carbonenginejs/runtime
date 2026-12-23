@@ -778,12 +778,11 @@ export class CjsSOFUpdater
           const desired = patterns.records.get(target.object);
           if (desired && desired.resourcePath !== resolvedTextures.get(target.object)) return null;
         }
-      // Reuse the prepared mask stage, emitting at most two small values records.
+      // Reuse the mask stage, which writes at most two small values records.
       // No mesh, controller, attachment or complete desired graph is constructed.
-      const document = new SofValuesBuilder(), fields = { customMasks: [] };
-      this._sof.SetupCustomMask(document, fields, dna);
-      document.AddRoot("default", document.AddNode(getRegisteredClassName(object.constructor), fields));
-      const desired = document.ToValues().customMasks;
+      const fields = { customMasks: [] };
+      this._sof.SetupCustomMask(fields, dna);
+      const desired = fields.customMasks;
       if (!this._CollectMasks(object, desired, patterns.anchors, patterns.visited, patterns.owners, plan.changes)) return null;
       plan.desiredTextures = new Map([...patterns.records].map(([target, value]) => [target, value.resourcePath]));
     }

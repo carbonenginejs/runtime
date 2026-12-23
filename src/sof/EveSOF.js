@@ -100,6 +100,12 @@ const BANNER_EXTERNAL_PARAMETER_NAMES = Object.freeze([
 
 const MIN_MESH_SCREEN_SIZE = 2.5;
 
+// Carbon's MIN_DECAL_SCREEN_SIZE (EveSOF.cpp:71).
+const MIN_DECAL_SCREEN_SIZE = 10;
+
+// Tr2RenderContextEnum::TA_CLAMP, the texture address mode a clamped pattern layer has.
+const TA_CLAMP = 3;
+
 // Tr2Lod value stamped on distortion areas after fill (EveSOF.cpp:2379);
 // The SOF layer stays free of a Trinity-layer import, so the enum value from
 // Tr2LodResource.h is mirrored here.
@@ -1535,8 +1541,10 @@ export class EveSOF extends IRoot
 
     // get us the base geometry
     this.SetupMesh(rootFields, dna);
-    this.SetupCustomMask(document, rootFields, dna);
-    this.SetupDecalSets(document, rootFields, dna);
+    this.SetupCustomMask(rootFields, dna);
+
+    // decals
+    this.SetupDecalSets(rootFields, dna);
     this.SetupLocators(document, rootFields, dna);
     this.SetupLocatorSets(document, rootFields, dna, [identityMatrix()]);
     this.SetupAttachments(document, rootFields, dna);
@@ -1644,7 +1652,7 @@ export class EveSOF extends IRoot
       };
       // Carbon EveSOF.cpp:398-402: in editor mode the part's object metadata records its DNA.
       if (this.editorMode) childFields[GRAPH_METADATA_KEY] = { SofDna: dna.GetDnaString() };
-      this.SetupDecalSets(document, childFields, dna);
+      this.SetupDecalSets(childFields, dna);
       this.SetupAttachments(document, childFields, dna, [identityMatrix()], false);
       const childRef = document.AddNode("EveChildMesh", childFields);
       placementFields.objects.push(childRef);
@@ -1790,7 +1798,7 @@ export class EveSOF extends IRoot
         ? document.AddNode("Tr2GrannyAnimation", {})
         : null
     };
-    this.SetupDecalSets(document, childFields, dna);
+    this.SetupDecalSets(childFields, dna);
     this.SetupAttachments(document, childFields, dna, [identityMatrix()], false);
     const child = document.AddNode("EveChildMesh", childFields);
     hullOwnerFields.objects.push(child);
@@ -2042,119 +2050,139 @@ export class EveSOF extends IRoot
   }
 
   /**
-   * Emits enabled pattern projections as EveCustomMask graph nodes.
+   * Carbon: EveSOF::SetupCustomMask (EveSOF.cpp:2555-2595). An EveCustomMask for each enabled pattern projection that
+   * has a layer: the projection's transform and mirroring, the layer's clamping, material source and target materials.
    *
-   * @adapted Emits mask nodes and fields instead of constructing live masks and
-   *   calling their Setup method.
+   * @adapted Pushes each mask as plain values, the members EveCustomMask::Setup assigns, where Carbon creates the mask
+   *   and calls Setup.
    * @internal Prepared assembly; called only behind asynchronous public entries.
-   * @param {SofValuesBuilder} document The document being built.
-   * @param {object} rootFields The space object's fields, whose `customMasks` take the masks.
+   * @param {object} obj The space object's values, whose `customMasks` take the masks.
    * @param {EveSOFDNA} dna The hull's DNA.
    * @carbon
    */
-  SetupCustomMask(document, rootFields, dna)
+  SetupCustomMask(obj, dna)
   {
-    const application = dna.GetPatternApplicationData();
-    if (!application) return;
-    const layerCount = dna.GetPatternLayerCount();
-    for (let layerIndex = 0; layerIndex < layerCount; layerIndex++)
+    const data = dna.GetPatternApplicationData();
+    if (data)
     {
-      const projection = dna.GetPatternProjectionData(application, layerIndex);
-      if (projection === null || !projection.enabled) continue;
-      const layer = dna.GetPatternLayerData(application, layerIndex);
-      const targetMaterials = dna.GetMaterialTargets(layer);
-      if (!layer || !targetMaterials) continue;
-      rootFields.customMasks.push(document.AddNode("EveCustomMask", {
-        position: arrayValue(projection.position, [0, 0, 0]),
-        scaling: arrayValue(projection.scaling, [1, 1, 1]),
-        rotation: arrayValue(projection.rotation, [0, 0, 0, 1]),
-        isMirrored: projection.isMirrored === true,
-        clampU: layer.projectionAddressModeU === 3,
-        clampV: layer.projectionAddressModeV === 3,
-        materialIndex: Number(layer.materialSourceID ?? 0),
-        targetMaterials: arrayValue(targetMaterials, [0, 0, 0, 0])
-      }));
+      const layerCount = dna.GetPatternLayerCount();
+      for (let i = 0; i < layerCount; i++)
+      {
+        const patternProjectionData = dna.GetPatternProjectionData(data, i);
+        if (patternProjectionData && patternProjectionData.enabled)
+        {
+          const patternLayerData = dna.GetPatternLayerData(data, i);
+          if (patternLayerData)
+          {
+            const materialTargets = dna.GetMaterialTargets(patternLayerData);
+            obj.customMasks.push({
+              _type: "EveCustomMask",
+              position: vec3Values(patternProjectionData.position),
+              scaling: vec3Values(patternProjectionData.scaling),
+              rotation: vec4Values(patternProjectionData.rotation),
+              isMirrored: patternProjectionData.isMirrored,
+              clampU: patternLayerData.projectionAddressModeU === TA_CLAMP,
+              clampV: patternLayerData.projectionAddressModeV === TA_CLAMP,
+              materialIndex: patternLayerData.materialSourceID,
+              targetMaterials: vec4Values(materialTargets)
+            });
+          }
+        }
+      }
     }
   }
 
   /**
-   * Emits Carbon decal sets and static index buffers for SOF hydration.
+   * Carbon: EveSOF::SetupDecalSets (EveSOF.cpp:3160-3297). An EveSpaceObjectDecal for each item of each decal set the
+   * faction shows, on every hull in turn: its transform offset by the hulls before it, the minimum screen size, the
+   * index buffer for the DNA's hulls, and its own effect with the glow colour, the item's parameters and textures, the
+   * generic shader's default and parent hull textures and, for a logo, the faction's logo textures. A logo decal whose
+   * logo the faction lacks is skipped.
    *
-   * @adapted Emits decal/effect nodes and staticIndexBuffers for hydration instead
-   *   of constructing live decals and calling their initialization methods.
+   * @adapted Pushes each decal as plain values, where Carbon creates the decal and calls Initialize, which hydration
+   *   does.
    * @internal Prepared assembly; called only behind asynchronous public entries.
-   * @param {SofValuesBuilder} document The document being built.
-   * @param {object} rootFields The decal owner's fields, whose `decals` take the decals.
+   * @param {object} obj The decal owner's values, whose `decals` take the decals.
    * @param {EveSOFDNA} dna The hull's DNA.
    * @carbon
    */
-  SetupDecalSets(document, rootFields, dna)
+  SetupDecalSets(obj, dna)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSOF::SetupDecalSets");
+    // cycle over all hulls in the multi-hull list
     const hullOffset = [0, 0, 0];
-    const combinedGeometryPath = dna.GetHullGeometryResPath().toLowerCase();
-    for (let hullIndex = 0; hullIndex < dna.GetMultiHullCount(); hullIndex++)
+    for (let hullIdx = 0; hullIdx < dna.GetMultiHullCount(); hullIdx++)
     {
-      for (const decalSet of dna.GetHullDecalSets(hullIndex))
+      for (const hullDecalSet of dna.GetHullDecalSets(hullIdx))
       {
-        if (!dna.IsInVisibilityData(EveSOFDataMgr.getVisibilityGroupHash(decalSet.visibilityGroup))) continue;
-        for (const item of decalSet.items)
+        if (!dna.IsInVisibilityData(EveSOFDataMgr.getVisibilityGroupHash(hullDecalSet.visibilityGroup))) continue;
+        for (const itemData of hullDecalSet.items)
         {
-          const usage = Number(item.usage);
-          const effectName = DECAL_EFFECT_NAMES[usage];
-          if (!effectName) continue;
-          if (usage === EveSOFDataHullDecalSetItem.Usage.USAGE_LOGO && !dna.HasLogoSet(item.logoType)) continue;
-          const itemParameters = EveSOFDataParameter.getMapByName(item.parameters);
-          const itemTextures = EveSOFDataTexture.getMapByName(item.textures);
+          // a logo decal whose logo the faction's logo set lacks is skipped
+          if (itemData.usage === EveSOFDataHullDecalSetItem.Usage.USAGE_LOGO && !dna.HasLogoSet(itemData.logoType)) continue;
 
+          const position = vec3Values(itemData.position);
+          addOffset(position, hullOffset);
+
+          // pre-calculated index buffer is only valid for first multi-hull
+          const staticIndexBuffers = dna.GetMultiHullCount() > 1
+            ? findMultiHullDecalIndices(itemData, dna.GetHullGeometryResPath().toLowerCase())
+            : decalIndices(itemData.indexBuffers);
+
+          // the decal effect
+          const effectName = DECAL_EFFECT_NAMES[itemData.usage];
           const constParameters = [];
           const parameterNames = new Set();
-          if (usage !== EveSOFDataHullDecalSetItem.Usage.USAGE_STANDARD && usage !== EveSOFDataHullDecalSetItem.Usage.USAGE_LOGO)
+          // Set the glow color based on the colors in the colorset
+          if (itemData.usage !== EveSOFDataHullDecalSetItem.Usage.USAGE_LOGO
+            && itemData.usage !== EveSOFDataHullDecalSetItem.Usage.USAGE_STANDARD)
           {
-            const color = dna.GetColorSet()[item.glowColorType];
-            if (color)
-            {
-              parameterNames.add("DecalGlowColor");
-              constParameters.push(document.AddNode("Tr2ConstantEffectParameter", {
-                name: "DecalGlowColor",
-                value: Array.from(color)
-              }));
-            }
+            constParameters.push({
+              _type: "Tr2ConstantEffectParameter",
+              name: "DecalGlowColor",
+              value: Array.from(dna.GetColorSet()[itemData.glowColorType])
+            });
+            parameterNames.add("DecalGlowColor");
           }
+
+          // always set hull parameters & textures for this decal; a name already added stays
+          const itemParameters = EveSOFDataParameter.getMapByName(itemData.parameters);
           for (const name of sortedKeys(itemParameters))
           {
             if (parameterNames.has(name)) continue;
             parameterNames.add(name);
-            constParameters.push(document.AddNode("Tr2ConstantEffectParameter", {
-              name,
-              value: Array.from(itemParameters.get(name))
-            }));
+            constParameters.push({ _type: "Tr2ConstantEffectParameter", name, value: Array.from(itemParameters.get(name)) });
           }
-
           const resources = [];
           const resourceNames = new Set();
-          const addResource = (name, resourcePath) => {
+          const addResource = (name, resourcePath) =>
+          {
             if (resourceNames.has(name)) return;
             resourceNames.add(name);
-            resources.push(document.AddNode("TriTextureParameter", { name, resourcePath }));
+            resources.push({ _type: "TriTextureParameter", name, resourcePath });
           };
+          const itemTextures = EveSOFDataTexture.getMapByName(itemData.textures);
           for (const name of sortedKeys(itemTextures)) addResource(name, itemTextures.get(name).resFilePath);
 
+          // find data on this shader from generics, we need it!
           const shaderData = dna.GetGenericDecalShaderData(effectName);
           if (shaderData)
           {
+            // default shader textures from the generic data
             for (const name of sortedKeys(shaderData.defaultTextures))
             {
               addResource(name, shaderData.defaultTextures.get(name).resFilePath);
             }
-            if (item.meshIndex !== -1)
+
+            // parent hull textures
+            for (const name of shaderData.parentTextures)
             {
-              for (const name of shaderData.parentTextures)
+              if (itemData.meshIndex !== -1)
               {
                 const resourcePath = dna.GetHullTextureWithMeshIndex(
                   name,
-                  item.meshIndex,
-                  hullIndex,
+                  itemData.meshIndex,
+                  hullIdx,
                   this._GetResourceExists(),
                   this.allowFileCaching ? this._existingFilesCache : null
                 );
@@ -2162,36 +2190,40 @@ export class EveSOF extends IRoot
               }
             }
           }
-          if (usage === EveSOFDataHullDecalSetItem.Usage.USAGE_LOGO)
+
+          // Set the logo from the logoset
+          if (itemData.usage === EveSOFDataHullDecalSetItem.Usage.USAGE_LOGO)
           {
-            const logo = dna.GetLogo(item.logoType);
-            for (const name of sortedKeys(logo.textures)) addResource(name, logo.textures.get(name).resFilePath);
+            const logo = dna.GetLogo(itemData.logoType);
+            if (logo)
+            {
+              for (const name of sortedKeys(logo.textures)) addResource(name, logo.textures.get(name).resFilePath);
+            }
           }
 
-          const effect = document.AddNode("Tr2Effect", {
-            effectFilePath: `${dna.GetDecalShaderLocationResPath()}/${dna.GetShaderPrefix(false)}${effectName}`,
-            constParameters,
-            parameters: [],
-            resources
-          });
-          const position = arrayValue(item.position, [0, 0, 0]);
-          addOffset(position, hullOffset);
-          const indexBuffers = selectDecalIndexBuffers(item, dna.GetMultiHullCount(), combinedGeometryPath);
-          const decalFields = {
+          obj.decals.push({
+            _type: "EveSpaceObjectDecal",
             position,
-            rotation: arrayValue(item.rotation, [0, 0, 0, 1]),
-            scaling: arrayValue(item.scaling, [1, 1, 1]),
-            parentBoneIndex: item.boneIndex,
+            rotation: vec4Values(itemData.rotation),
+            scaling: vec3Values(itemData.scaling),
+            parentBoneIndex: itemData.boneIndex,
             // Quirk (EveSOF.cpp:71, :3195, EveSOFDNA.cpp:568-570; Carbon known defect CE-07): every decal takes
             // MIN_DECAL_SCREEN_SIZE; the generic data's per-usage sizes (GetDecalMinScreenSize) are read nowhere.
-            minScreenSize: 10,
-            decalEffect: effect,
-            staticIndexBuffers: indexBuffers
-          };
-          rootFields.decals.push(document.AddNode("EveSpaceObjectDecal", decalFields));
+            minScreenSize: MIN_DECAL_SCREEN_SIZE,
+            decalEffect: {
+              _type: "Tr2Effect",
+              effectFilePath: `${dna.GetDecalShaderLocationResPath()}/${dna.GetShaderPrefix(false)}${effectName}`,
+              constParameters,
+              parameters: [],
+              resources
+            },
+            staticIndexBuffers
+          });
         }
       }
-      addOffset(hullOffset, dna.GetHullNextSubsystemOffset(hullIndex));
+
+      // next hull needs offset update from hull's locator
+      addOffset(hullOffset, dna.GetHullNextSubsystemOffset(hullIdx));
     }
     TelemetryZone.end(zone);
   }
@@ -2988,9 +3020,8 @@ export class EveSOF extends IRoot
               attachments: [],
               lights: []
             };
-            this.SetupDecalSets(document, childFields, extensionDna);
+            this.SetupDecalSets(childFields, extensionDna);
             addChildMeshShaderOption(
-              document,
               childFields,
               "SPACE_OBJECT_INSTANCED_ATTACHMENT",
               "SOIA_ENABLED"
@@ -3043,7 +3074,7 @@ export class EveSOF extends IRoot
                 : null
             };
             if (!childFields.mesh) continue;
-            this.SetupDecalSets(document, childFields, extensionDna);
+            this.SetupDecalSets(childFields, extensionDna);
             this.SetupAttachments(document, childFields, extensionDna, [identityMatrix()], false);
             childFields.scaling = arrayValue(occurrence.randomizedScaling, [1, 1, 1]);
             childFields.rotation = Array.from(rotation);
@@ -6119,23 +6150,12 @@ function groupLayoutPlacements(placements)
   return groups.values();
 }
 
-function addEffectShaderOption(document, effectRef, name, value)
-{
-  const effect = document.GetNode(effectRef.$ref);
-  if (!Array.isArray(effect.fields.options)) effect.fields.options = [];
-  const duplicate = effect.fields.options.some(ref => {
-    const option = document.GetNode(ref.$ref);
-    return option.fields.name === name;
-  });
-  if (!duplicate)
-  {
-    effect.fields.options.push(document.AddNode("Tr2ShaderOption", { name, value }));
-  }
-}
 
 // Tr2Effect::SetOption (Tr2Effect.cpp:548-567): sets the value of the option of that name, or adds the option.
 function setEffectOption(effect, name, value)
 {
+  // Sparse values leave out an empty option list, as a decal's effect does.
+  if (!Object.hasOwn(effect, "options")) effect.options = [];
   for (const option of effect.options)
   {
     if (option.name === name)
@@ -6155,14 +6175,12 @@ function addMeshShaderOption(mesh, name, value)
   }
 }
 
-function addChildMeshShaderOption(document, childFields, name, value)
+// EveChildMesh::SetShaderOption (EveChildMesh.cpp:1281-1303), as EveSOF.cpp:4142 calls it: the option on the mesh's areas
+// and the decals; the child has no overlay effects or attachments yet.
+function addChildMeshShaderOption(childFields, name, value)
 {
   addMeshShaderOption(childFields.mesh, name, value);
-  for (const decalRef of childFields.decals ?? [])
-  {
-    const decal = document.GetNode(decalRef.$ref);
-    addEffectShaderOption(document, decal.fields.decalEffect, name, value);
-  }
+  for (const decal of childFields.decals) setEffectOption(decal.decalEffect, name, value);
 }
 
 function propagateInstancedMeshInstances(sourceInstances, requestedOffsets)
@@ -6447,12 +6465,13 @@ function sortedKeys(map)
 
 // EveSOF.cpp:3197-3214: the first hull's index buffers, or with several hulls those made for the combined geometry;
 // each buffer as Carbon's data manager copies it (EveSOFDataMgr.cpp:966-974, :159-166).
-function selectDecalIndexBuffers(item, hullCount, combinedGeometryPath)
+// EveSOF.cpp:3198-3210: the decal's index buffers for the combined geometry of a multi-hull DNA; none when the item
+// has none for it.
+function findMultiHullDecalIndices(item, geometryPath)
 {
-  if (hullCount === 1) return decalIndices(item.indexBuffers);
   for (const entry of item.multiHullIndexBuffers)
   {
-    if (entry.combinedGeometryResPath === combinedGeometryPath) return decalIndices(entry.indexBuffers);
+    if (entry.combinedGeometryResPath === geometryPath) return decalIndices(entry.indexBuffers);
   }
   return [];
 }
