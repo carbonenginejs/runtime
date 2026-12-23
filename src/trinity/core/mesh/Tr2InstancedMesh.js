@@ -574,7 +574,7 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * FLT_MAX and max -FLT_MAX (AxisAlignedBox_inline.h:12-16).
    *
    * @returns {{min: vec3, max: vec3}} A new box: the geometry's, or the default empty box.
-   * @adapted JavaScript has no value types or out parameters: answers a {min, max} copy of the geometry's box
+   * @implemented
    * @carbon
    */
   GetInstanceBounds()
@@ -596,7 +596,11 @@ export class Tr2InstancedMesh extends Tr2Mesh
    *
    * @param {vec3} point The point to clamp.
    * @returns {{center: vec3, radius: number}|null} The sphere, or null for STATIC bounds.
-   * @adapted JavaScript has no value types: answers a {center, radius} object, and null where Carbon answers an empty sphere
+   * @adapted JavaScript has no value types: answers a {center, radius} object, and null where Carbon answers an empty
+   *   sphere (radius -1). The DYNAMIC_SCALED radius comes from _getGeometryRadius, which answers 1 when the geometry
+   *   has no box where Carbon measures the empty box; the bounds are shrunk whether or not they are initialized, where
+   *   Carbon's Grow leaves an uninitialized box alone, and GetBounds answers a zero box there. The point's components
+   *   are coerced with Number(x) || 0
    * @carbon
    */
   GetInstanceBoundsClosestToPoint(point)
