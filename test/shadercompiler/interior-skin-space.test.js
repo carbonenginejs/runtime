@@ -190,9 +190,9 @@ const DOUBLE = {
     stageConstants: {
         // SSSSS reads Main's constants but the glow colour.
         passNames: { SSSSS: Object.keys(DOUBLE_CONSTANTS).filter(n => n !== "MaterialDiffuseColor" && n !== "SkinGlowColor") },
-        main: "the Main pixel stage reads the shipped Main's 20 constants; MaterialDiffuseColor is the Shadow stage's alone",
+        main: "the Main pixel stage reads the shipped Main's 20 constants; MaterialDiffuseColor is the Shadow stage's alone, and Shadow reads DecalClip, as Main and Depth cut by it",
         mainNames: Object.keys(DOUBLE_CONSTANTS).filter(n => n !== "MaterialDiffuseColor"),
-        shadowNames: [ "CutMaskInfluence", "MaterialDiffuseColor" ]
+        shadowNames: [ "CutMaskInfluence", "DecalClip", "MaterialDiffuseColor" ]
     },
     skinSampler: [ 3, 2, 2, 1, 1, 3, 4 ],
     // FresnelLookupMap's static sampler (DiffuseScatterSampler).
@@ -303,9 +303,9 @@ const SINGLE = {
     stageConstants: {
         // SSSSS reads all but the glow colour; Main all but MaterialSpecularFactors, which only the specular reads.
         passNames: { SSSSS: Object.keys(SINGLE_CONSTANTS).filter(n => n !== "SkinGlowColor") },
-        main: "the Main pixel stage reads the shipped Main's constants but MaterialSpecularFactors, which SSSSS reads; Shadow reads CutMaskInfluence alone, as shipped",
+        main: "the Main pixel stage reads the shipped Main's constants but MaterialSpecularFactors, which SSSSS reads; Shadow reads CutMaskInfluence, as shipped, and DecalClip, as Main and Depth cut by it",
         mainNames: Object.keys(SINGLE_CONSTANTS).filter(n => n !== "MaterialSpecularFactors"),
-        shadowNames: [ "CutMaskInfluence" ]
+        shadowNames: [ "CutMaskInfluence", "DecalClip" ]
     },
     skinSampler: [ 3, 2, 2, 1, 1, 3, 4 ],
     // BeckmannLookup's static sampler (DiffuseScatterSampler).

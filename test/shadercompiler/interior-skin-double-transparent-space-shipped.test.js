@@ -9,7 +9,7 @@
 //   technique, the diffuse and the specular of one light walk. A negative control changes one input of ours and must
 //   differ.
 // - The clip and the alpha: Main discards the pixels the shipped Main discards and writes the shipped Main's alpha,
-//   the cut-mask alpha; Shadow discards those the shipped Shadow does.
+//   the cut-mask alpha; Shadow discards those the shipped Shadow does where DecalClip is on, and none where it is off.
 // The vertex stages are the opaque entry's (SkinVertex.fxh), which interior-skin-double-space-shipped.test.js
 // compares.
 //
@@ -89,7 +89,7 @@ test("negative control: our materials swapped differ from the shipped stage", { 
     assert.ok(swapped.maxRel > 1e-2 && swapped.overSpecular > 100, `swapped: ${swapped.maxRel}`);
 });
 
-test("Main discards the pixels the shipped Main discards and writes its alpha, and Shadow discards as the shipped Shadow", { skip }, async () =>
+test("Main discards the pixels the shipped Main discards and writes its alpha, and Shadow discards as the shipped Shadow where DecalClip is on", { skip }, async () =>
 {
     const { maps } = makeMaps(606);
     const records = makeRecords(606, direction(LIGHTS[0]));
@@ -133,8 +133,10 @@ test("Main discards the pixels the shipped Main discards and writes its alpha, a
                 const shadowBound = { "pixel:cb0": uniformBuffer(localConstants(shipped.get("Shadow"), shipped.get("Shadow").pixel, material)), cb2: uniformBuffer(registers(15, { 14: [ 0, 0, 1, 10 ] })), t0: maps.DiffuseMap, t1: maps.CutMaskMap };
                 const [ shippedShadow ] = await draw(pipelines.shippedShadow, shadowBound, { records });
                 const [ oursShadow ] = await draw(pipelines.oursShadow, oursResources(ours.get("Shadow"), c), { records });
-                assert.deepEqual(covered(oursShadow), covered(shippedShadow), `Shadow, ${label}`);
-                const cast = count(covered(shippedShadow));
+                // Ours cuts only where DecalClip is on, as Main and Depth do; the shipped stage cuts whatever DecalClip is.
+                if (DecalClip) assert.deepEqual(covered(oursShadow), covered(shippedShadow), `Shadow, ${label}`);
+                else assert.equal(count(covered(oursShadow)), W * H, `Shadow keeps every pixel, ${label}`);
+                const cast = count(covered(oursShadow));
                 totals.shadowKept += cast;
                 totals.shadowDiscarded += W * H - cast;
             }

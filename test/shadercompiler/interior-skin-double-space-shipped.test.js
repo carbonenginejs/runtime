@@ -8,7 +8,8 @@
 //   pixel, and every map at that pixel's texel, so both see the same bits. The colour compared is the one before
 //   the output curves: the shipped stage is tapped where it adds the glow, ours through GetSkinDoubleSpaceDiffuse plus GetSkinDoubleSpaceSpecular in
 //   a test technique. Negative controls change one input of ours and must differ.
-// - The clip: Main and Depth discard the pixels the shipped Main discards, and Shadow those the shipped Shadow does.
+// - The clip: Main and Depth discard the pixels the shipped Main discards, and Shadow those the shipped Shadow does
+//   where DecalClip is on; where it is off ours keeps every pixel, as Main and Depth do.
 // - The vertex stages: ours, on a skinned grid, gives the shipped stage's varyings, and writes no velocity where
 //   nothing moved. The skin single shares this vertex stage (SkinVertex.fxh) and its shipped bytecode, so this test
 //   covers both.
@@ -108,7 +109,7 @@ test("negative controls: our materials swapped, or our sun turned, differ from t
     assert.ok(turned.maxRel > 1e-2 && turned.overSpecular > 100, `turned: ${turned.maxRel}`);
 });
 
-test("Main and Depth discard the pixels the shipped Main discards, and Shadow those the shipped Shadow discards", { skip }, async () =>
+test("Main and Depth discard the pixels the shipped Main discards, and Shadow those the shipped Shadow discards where DecalClip is on and none where it is off", { skip }, async () =>
 {
     const { maps } = makeMaps(606);
     const records = makeRecords(606, direction(LIGHTS[0]));
@@ -145,8 +146,10 @@ test("Main and Depth discard the pixels the shipped Main discards, and Shadow th
                 const shadowBound = { "pixel:cb0": uniformBuffer(localConstants(shipped.get("Shadow"), shipped.get("Shadow").pixel, material)), cb2: uniformBuffer(registers(15, { 14: [ 0, 0, 1, 10 ] })), t0: maps.DiffuseMap, t1: maps.CutMaskMap };
                 const [ shippedShadow ] = await draw(pipelines.shippedShadow, shadowBound, { records });
                 const [ oursShadow ] = await draw(pipelines.oursShadow, oursResources(ours.get("Shadow"), c), { records });
-                assert.deepEqual(covered(oursShadow), covered(shippedShadow), `Shadow, ${label}`);
-                const cast = count(covered(shippedShadow));
+                // Ours cuts only where DecalClip is on, as Main and Depth do; the shipped stage cuts whatever DecalClip is.
+                if (DecalClip) assert.deepEqual(covered(oursShadow), covered(shippedShadow), `Shadow, ${label}`);
+                else assert.equal(count(covered(oursShadow)), W * H, `Shadow keeps every pixel, ${label}`);
+                const cast = count(covered(oursShadow));
                 totals.shadowKept += cast;
                 totals.shadowDiscarded += W * H - cast;
             }
