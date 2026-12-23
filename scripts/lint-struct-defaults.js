@@ -1,10 +1,15 @@
+import { existsSync, readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "@babel/parser";
 import { sourceIndex, baselineProblems } from "./lib/carbon-source-index.js";
 import { requireCarbonRoot } from "./lib/carbon-root.js";
-import { compareDefaults, literalValue } from "./lib/carbon-header-shape.js";
+import { compareDefaults, compareInitializers, convertedInitializer, literalValue } from "./lib/carbon-header-shape.js";
+
+/** The carbon-blue reports a class's constructor initialisers come from (their `defaults`), or CARBON_BLUE_REPORTS. */
+const REPORTS = process.env.CARBON_BLUE_REPORTS
+    ?? path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "tools-core", "scripts", "carbon-blue", "reports");
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const carbonRoot = requireCarbonRoot();
@@ -18,7 +23,8 @@ const carbonRoot = requireCarbonRoot();
     const states = parse(await readFile(path.join(root, "src/trinityal/consts/renderStates.js"), "utf8"), { sourceType: "module" });
     for (const node of states.program.body)
     {
-        for (const declaration of node.declaration?.declarations ?? [])
+        if (node.type !== "ExportNamedDeclaration" || !node.declaration || node.declaration.type !== "VariableDeclaration") continue;
+        for (const declaration of node.declaration.declarations)
         {
             if (![ "CompareFunc", "TextureAddressMode", "TextureFilter" ].includes(declaration.id.name)) continue;
             for (const property of declaration.init.arguments[0].properties)
@@ -54,8 +60,58 @@ const carbonRoot = requireCarbonRoot();
             }
         }
     }
+    // Class members: Carbon's out-of-line constructor initialisers, which the carbon-blue reports record per class
+    // (`defaults`: member, value, the .cpp line), against the JS class's field initializers. A struct is the header
+    // pass's above. The reports also give every enum's members, so a default naming one resolves.
+    const reportFiles = [ "latest.json", "trinity-root-latest.json" ].map(name => path.join(REPORTS, name)).filter(file => existsSync(file));
+    let classPairs = 0, classChecked = 0, classUnchecked = 0;
+    if (reportFiles.length)
+    {
+        const reports = reportFiles.map(file => JSON.parse(readFileSync(file, "utf8")));
+        const constants = { ...cppConstants };
+        for (const report of reports)
+        {
+            for (const item of report.enums ?? [])
+            {
+                const scope = (item.qualifiedName ?? item.name).split("::").slice(0, -1).join("::");
+                for (const member of item.values ?? [])
+                {
+                    if (typeof member.value !== "number") continue;
+                    constants[`${item.qualifiedName ?? item.name}::${member.name}`] = member.value;
+                    if (scope) constants[`${scope}::${member.name}`] = member.value;
+                }
+            }
+        }
+        const seen = new Set();
+        for (const report of reports)
+        {
+            for (const record of report.classes)
+            {
+                if (seen.has(record.name) || record.declarationKind === "struct" || !record.defaults) continue;
+                const entries = Object.values(record.defaults);
+                if (!entries.length) continue;
+                seen.add(record.name);
+                const memberTypes = new Map((record.fields ?? []).map(field => [ field.name, field.type ]));
+                const defaults = new Map(entries.map(entry => [ entry.member, convertedInitializer(entry.value, memberTypes.get(entry.member), constants) ]));
+                for (const declaration of classes.get(record.name) ?? [])
+                {
+                    if (!declaration.node) continue;
+                    classPairs++;
+                    const result = compareInitializers(defaults, [], declaration.node, constants, jsConstants);
+                    classChecked += result.checked.length;
+                    classUnchecked += result.unchecked.length;
+                    const at = entries[0].source;
+                    for (const mismatch of result.mismatches) problems.set(`${at}#${record.name}.${mismatch.split(":")[0]}`, `${declaration.file}: ${mismatch}`);
+                }
+            }
+        }
+    }
+
     const passed = await baselineProblems(problems, path.join(root, "scripts/struct-defaults-baseline.json"), process.argv.includes("--write"));
     console.log(`Struct defaults: ${structs} cited struct/class pairs; ${checked} field initializer literals compared; ${problems.size} recorded mismatches; ${unchecked.length} unchecked items.`);
+    console.log(reportFiles.length
+        ? `Class defaults: ${classPairs} classes against their Carbon constructor initialisers (carbon-blue reports); ${classChecked} literals compared; ${classUnchecked} unchecked.`
+        : `Class defaults: SKIPPED - no carbon-blue report in ${REPORTS}.`);
     console.log("Scope: inline field initializers and zero-argument inline constructor lists. Out-of-line/parameterized constructors, body assignments and unresolved expressions require review; they are NOT equality evidence.");
     if (process.argv.includes("--unchecked")) console.log(unchecked.join("\n"));
     process.exitCode = passed ? 0 : 1;

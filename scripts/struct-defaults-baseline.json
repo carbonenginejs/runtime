@@ -1,3 +1,20 @@
 {
-  "trinity/trinity/Eve/SpaceObject/Children/Behaviors/DroneAgent.h#DroneAgent.fxStartTime": "src/trinity/eve/child/behaviors/DroneAgent.js: fxStartTime: Carbon -1, JS 0"
+  "audio/src/SpatialAudioSettings.cpp#SpatialAudioSettings.m_cpuLimitPercentage": "src/audio/trinity/audio/SpatialAudioSettings.js: m_cpuLimitPercentage: Carbon 10, JS 20",
+  "audio/src/SpatialAudioSettings.cpp#SpatialAudioSettings.m_enableDiffractionOnBoundaryEdges": "src/audio/trinity/audio/SpatialAudioSettings.js: m_enableDiffractionOnBoundaryEdges: Carbon false, JS true",
+  "audio/src/SpatialAudioSettings.cpp#SpatialAudioSettings.m_loadBalancingSpread": "src/audio/trinity/audio/SpatialAudioSettings.js: m_loadBalancingSpread: Carbon 9, JS 1",
+  "audio/src/SpatialAudioSettings.cpp#SpatialAudioSettings.m_maxPathLength": "src/audio/trinity/audio/SpatialAudioSettings.js: m_maxPathLength: Carbon 30000, JS 1000",
+  "audio/src/SpatialAudioSettings.cpp#SpatialAudioSettings.m_numberOfPrimaryRays": "src/audio/trinity/audio/SpatialAudioSettings.js: m_numberOfPrimaryRays: Carbon 5, JS 35",
+  "trinity/trinity/Eve/SpaceObject/Attachments/EveSpaceObjectDecal.cpp#EveSpaceObjectDecal.m_geometryLodIndex": "src/trinity/eve/attachment/decal/EveSpaceObjectDecal.js: m_geometryLodIndex: Carbon -1, JS 0",
+  "trinity/trinity/Eve/SpaceObject/Attachments/Sets/EveBannerSet.cpp#EveBannerSet.m_isVisible": "src/trinity/eve/attachment/banner/EveBannerSet.js: m_isVisible: Carbon true, JS false",
+  "trinity/trinity/Eve/SpaceObject/Children/Behaviors/DroneAgent.h#DroneAgent.fxStartTime": "src/trinity/eve/child/behaviors/DroneAgent.js: fxStartTime: Carbon -1, JS 0",
+  "trinity/trinity/Eve/SpaceObject/Children/Behaviors/SeekTarget.cpp#SeekTarget.m_doneRepairing": "src/trinity/eve/child/behaviors/SeekTarget.js: m_doneRepairing: Carbon false, JS true",
+  "trinity/trinity/Eve/SpaceObject/Children/EveChildBoosterSet.cpp#EveChildBoosterSet.m_glowsVisible": "src/trinity/eve/child/EveChildBoosterSet.js: m_glowsVisible: Carbon true, JS false",
+  "trinity/trinity/RenderJob/TriStepRenderFps.cpp#TriStepRenderFps.m_averageMSPerFrame": "src/trinity/renderJob/step/TriStepRenderFps.js: m_averageMSPerFrame: Carbon 1, JS 0",
+  "trinity/trinity/Resources/TriGrannyRes.cpp#TriGrannyRes.m_useCMF": "src/trinity/resources/geometry/granny/TriGrannyRes.js: m_useCMF: Carbon true, JS false",
+  "trinity/trinity/Sprite2d/Tr2Sprite2dContainer.cpp#Tr2Sprite2dContainer.m_cacheContents": "src/trinity/sprite2d/Tr2Sprite2dContainer.js: m_cacheContents: Carbon true, JS false",
+  "trinity/trinity/Sprite2d/Tr2Sprite2dScene.cpp#Tr2Sprite2dScene.m_captureIndexDataCapacity": "src/trinity/sprite2d/Tr2Sprite2dScene.js: m_captureIndexDataCapacity: Carbon 0, JS 1536",
+  "trinity/trinity/Sprite2d/Tr2Sprite2dScene.cpp#Tr2Sprite2dScene.m_captureVertexDataCapacity": "src/trinity/sprite2d/Tr2Sprite2dScene.js: m_captureVertexDataCapacity: Carbon 0, JS 1024",
+  "trinity/trinity/Tr2Blitter.cpp#Tr2Blitter.m_screenVertexDecl": "src/trinity/core/Tr2Blitter.js: m_screenVertexDecl: Carbon 4294967295, JS -1",
+  "trinity/trinity/Tr2QuadRenderer.cpp#Tr2QuadRenderer.m_vertexBufferOffset": "src/trinity/core/Tr2QuadRenderer/Tr2QuadRenderer.js: m_vertexBufferOffset: Carbon 4294967295, JS -1",
+  "trinity/trinity/Tr2SolidSet.cpp#Tr2SolidSet.m_maxCurrentTriangleCount": "src/trinity/core/line/Tr2SolidSet.js: m_maxCurrentTriangleCount: Carbon 0, JS 100"
 }

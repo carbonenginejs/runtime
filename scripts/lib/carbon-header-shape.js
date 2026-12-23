@@ -167,10 +167,47 @@ export function literalValue(expression, constants = {})
     return { known: false, expression: value };
 }
 
+/**
+ * A constructor initialiser as the member stores it, by C++'s implicit conversion: a bool into a number is 0 or 1, a
+ * negative into a 32-bit unsigned wraps (`uint32_t m_eventFilter( -1 )` holds 0xffffffff). Anything else is
+ * returned as written.
+ *
+ * @param {string} expression The initialiser.
+ * @param {string|undefined} cppType The member's declared type, from the reports.
+ * @param {object} constants C++ names with known values.
+ * @returns {string} The expression to compare.
+ */
+export function convertedInitializer(expression, cppType, constants)
+{
+    const literal = literalValue(expression, constants);
+    if (!literal.known || cppType === undefined) return expression;
+    const type = cppType.replace(/\b(?:const|mutable|volatile)\b/gu, "").trim();
+    if (typeof literal.value === "boolean" && /^(?:float|double|(?:unsigned )?(?:int|long|short|char)|u?int(?:8|16|32|64)_t|size_t|DWORD|unsigned)$/u.test(type))
+        return String(Number(literal.value));
+    if (typeof literal.value === "number" && literal.value < 0 && /^(?:uint32_t|unsigned(?: int| long)?|DWORD)$/u.test(type))
+        return String(literal.value + 2 ** 32);
+    return expression;
+}
+
 /** Compare only proven literals; expose unsupported or absent fields separately. */
 export function compareDefaults(type, jsClass, cppConstants = {}, jsConstants = {})
 {
     const { defaults, unchecked } = structDefaults(type);
+    return compareInitializers(defaults, unchecked, jsClass, cppConstants, jsConstants);
+}
+
+/**
+ * Compares Carbon's member defaults with a JS class's field initializers, proven literals only.
+ *
+ * @param {Map<string, string>} defaults Each C++ member's default expression.
+ * @param {string[]} unchecked Items already left unchecked, added to.
+ * @param {object} jsClass The JS class's AST node.
+ * @param {object} [cppConstants] C++ names with known values.
+ * @param {object} [jsConstants] JS names with known values.
+ * @returns {{checked: string[], mismatches: string[], unchecked: string[]}} What was compared, what differs, and what could not be.
+ */
+export function compareInitializers(defaults, unchecked, jsClass, cppConstants = {}, jsConstants = {})
+{
     const checked = [];
     const mismatches = [];
     if (jsClass.body.body.some(node => node.kind === "constructor" && node.body.body.length)) unchecked.push("JS constructor body requires review");
@@ -181,15 +218,16 @@ export function compareDefaults(type, jsClass, cppConstants = {}, jsConstants = 
         // Public members drop `m_`; private and protected ones take `_` plus the name.
         const bare = nativeName.replace(/^m_/, "");
         const field = fields.get(nativeName) ?? fields.get(bare) ?? fields.get("_" + bare);
+        const fieldType = field ? field.type : "no field initializer";
         const expected = literalValue(expression, cppConstants);
         let actual = { known: false };
-        if (field?.type === "NumericLiteral" || field?.type === "BooleanLiteral") actual = { known: true, value: field.value };
-        else if (field?.type === "UnaryExpression" && field.operator === "-" && field.argument.type === "NumericLiteral") actual = { known: true, value: -field.argument.value };
-        else if (field?.type === "MemberExpression" && !field.computed) actual = literalValue(`${field.object.name}.${field.property.name}`, jsConstants);
-        else if (field?.type === "Identifier") actual = literalValue(field.name, jsConstants);
+        if (fieldType === "NumericLiteral" || fieldType === "BooleanLiteral") actual = { known: true, value: field.value };
+        else if (fieldType === "UnaryExpression" && field.operator === "-" && field.argument.type === "NumericLiteral") actual = { known: true, value: -field.argument.value };
+        else if (fieldType === "MemberExpression" && !field.computed) actual = literalValue(`${field.object.name}.${field.property.name}`, jsConstants);
+        else if (fieldType === "Identifier") actual = literalValue(field.name, jsConstants);
         if (!expected.known || !actual.known)
         {
-            unchecked.push(`${nativeName}: ${expression || "value initialization"}; JS ${field?.type ?? "no field initializer"}`);
+            unchecked.push(`${nativeName}: ${expression || "value initialization"}; JS ${fieldType}`);
             continue;
         }
         checked.push(nativeName);

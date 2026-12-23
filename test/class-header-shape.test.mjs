@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { requireCarbonRoot } from "../scripts/lib/carbon-root.js";
-import { headerTypes, jsClasses, structDefaults, compareDefaults, literalValue, memberDeclarations } from "../scripts/lib/carbon-header-shape.js";
+import { headerTypes, jsClasses, structDefaults, compareDefaults, compareInitializers, convertedInitializer, literalValue, memberDeclarations } from "../scripts/lib/carbon-header-shape.js";
 
 test("header coverage distinguishes definitions, nested types, forwards and specializations", () =>
 {
@@ -146,4 +146,20 @@ private:
     assert.deepEqual(memberDeclarations(owner, "Helper"), [ { access: "protected", nested: null, inline: false, pure: false } ]);
     assert.deepEqual(memberDeclarations(owner, "Other"), []);
     assert.deepEqual(memberDeclarations(owner, "Pure"), [ { access: "private", nested: null, inline: false, pure: true } ]);
+});
+
+test("a class's constructor initialisers compare as the member stores them", () =>
+{
+    // EveHazeSet.cpp:67 initialises a float with false; TriStepFilterVisibilityResults.cpp:8 a uint32_t with -1.
+    assert.equal(convertedInitializer("false", "float", {}), "0");
+    assert.equal(convertedInitializer("true", "bool", {}), "true");
+    assert.equal(convertedInitializer("-1", "uint32_t", {}), "4294967295");
+    assert.equal(convertedInitializer("-1", "int", {}), "-1");
+    assert.equal(convertedInitializer("-1", undefined, {}), "-1");
+    assert.equal(convertedInitializer("factory()", "uint32_t", {}), "factory()");
+
+    const defaults = new Map([ [ "m_gain", convertedInitializer("false", "float", {}) ], [ "m_filter", convertedInitializer("-1", "uint32_t", {}) ], [ "m_count", "3" ] ]);
+    const result = compareInitializers(defaults, [], jsClasses("class Sample { gain = 0; filter = 4294967295; _count = 2; }")[0]);
+    assert.deepEqual(result.mismatches, [ "m_count: Carbon 3, JS 2" ]);
+    assert.deepEqual(result.checked, [ "m_gain", "m_filter", "m_count" ]);
 });
