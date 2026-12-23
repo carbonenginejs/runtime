@@ -435,8 +435,9 @@ export class EveChildLineSet extends EveSpaceObjectChild
   /**
    * Updates every path before visibility gates, then fills the selected render modes.
    *
-   * Bug (EveChildLineSet.cpp:258-292; Carbon known defect CE-379): the lines are added by each path's last visibility
-   * answer, which a pick since the last frame has replaced with that of its one-pixel frustum.
+   * The lines are added by each path's last visibility answer (EveChildLineSet.cpp:258-292). In Carbon a pick since the
+   * last frame has replaced that answer with its one-pixel frustum's (Carbon known defect CE-379); the fix is at the
+   * cause, EveSpaceScene.GetPickingObjectsToRender, which culls again with the restored frustum.
    *
    * @param {object} updateContext Scene-wide EveUpdateContext, passed to each path.
    * @param {object} params EveChildUpdateParams, passed to each path; supplies ownerMaxSpeed.

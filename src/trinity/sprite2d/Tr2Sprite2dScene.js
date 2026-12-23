@@ -1825,22 +1825,20 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * resource has loaded, asking a failed one to reload. Carbon gates on m_uberShader2d in 3D
    * mode too; reproduced.
    *
-   * Carbon quirk, Tr2Sprite2dScene.cpp:1236-1247, 2239-2248, 2318-2325, CE-126: OnModified
+   * Fix (Tr2Sprite2dScene.cpp:1236-1247, 2239-2248, 2318-2325; Carbon known defect CE-126): OnModified
    * (maxSpriteCount) releases only the constant buffer, effect, default texture and vertex
    * declaration, so the still-valid ring buffers keep Carbon from ever re-running
-   * OnPrepareResources and the mirrors keep their old size. This port also re-prepares when
-   * the vertex declaration is uninitialized, which resizes the buffers and restores the
-   * default texture. This is an unresolved Carbon parity difference (CE-126).
+   * OnPrepareResources and the buffers keep their old size; here an uninitialized vertex
+   * declaration re-prepares too, which resizes the buffers and restores the default texture.
    *
-   * @adapted Checks the vertex declaration in addition to the buffers (CE-126) and renews expiring effect owners.
+   * @adapted renews expiring effect owners.
    * @returns {boolean} Whether rendering can go forward.
    * @carbon
    */
   _PrepareResourcesForRender()
   {
     // Prepare resources if we don't have valid index or vertex buffers.
-    // Carbon tests only the buffers (Tr2Sprite2dScene.cpp:2318-2325, CE-126).
-    // The extra declaration test here is an unresolved parity difference.
+    // Carbon tests only the buffers (Tr2Sprite2dScene.cpp:2318-2325); the declaration test is the CE-126 fix.
     if (this._vertexDecl === -1 || !this._indexBuffer.IsValid() || !this._vertexBuffer.IsValid())
     {
       this._OnPrepareResources();
@@ -2504,9 +2502,9 @@ export class Tr2Sprite2dScene extends ITr2Scene
       if (this._vertexCount + vertexCount >= this.maxSpriteCount * 4 || this._indexCount + indexCount >= this.maxSpriteCount * 6) this._IssueDrawCall();
       if (vertexCount > this.maxSpriteCount * 4 || indexCount > this.maxSpriteCount * 6 || !this._vertexBytes) return;
 
-      // Carbon quirk, Tr2Sprite2dScene.cpp:1135-1177, 1909-1958, CE-125: after a skipped
-      // draw Carbon's m_currentVertexData keeps advancing while vertexOffset restarts at 0.
-      // This port writes at the count, an unresolved parity difference.
+      // Fix (Tr2Sprite2dScene.cpp:1135-1177, 1909-1958; Carbon known defect CE-125): after a skipped
+      // draw Carbon's m_currentVertexData keeps advancing while vertexOffset restarts at 0; here
+      // writes go at the count.
       vertexOffset = this._vertexCount;
       indexOffset = this._indexCount;
     }
@@ -2569,7 +2567,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * CCP_ASSERT( !m_captureDisplayList ) (cpp:1023) is compiled out of the shipping build, so
    * inside a capture this flushes into the capture and still draws directly, as Carbon does.
    *
-   * @adapted Draws direct geometry from index zero and clears the index count afterwards, an unresolved parity difference (CE-123).
+   * @implemented
    * Textures bind in SubmitGeometry, as in Carbon (cpp:1193-1211).
    * @param {Tr2BufferAL} vertices Vertex buffer in the 88-byte Tr2Sprite2dD3DVertex layout.
    * @param {number} vertexCount Number of vertices.
@@ -2591,9 +2589,9 @@ export class Tr2Sprite2dScene extends ITr2Scene
     this._indexCount = indexCount;
     this._vertexCount = vertexCount;
 
-    // Carbon quirk, Tr2Sprite2dScene.cpp:1055-1079, 1229, CE-123: Carbon draws
-    // from the stale ring m_drawCallStartIndex and leaves m_indexCount set afterwards. This
-    // port draws from index 0 and clears the index count afterwards. This parity difference remains unresolved.
+    // Fix (Tr2Sprite2dScene.cpp:1055-1079, 1229; Carbon known defect CE-123): Carbon draws from the stale
+    // ring m_drawCallStartIndex and leaves m_indexCount set afterwards; here the draw starts at index 0
+    // and the index count is cleared after it.
     this._drawCallStartIndex = 0;
 
     if (this._effect) this._effect.Render(this, context);
@@ -2681,10 +2679,10 @@ export class Tr2Sprite2dScene extends ITr2Scene
         }
       }
 
-      // Carbon quirk, Tr2Sprite2dScene.cpp:1135-1177, CE-125: Carbon calls ResetBufferPointers
+      // Fix (Tr2Sprite2dScene.cpp:1135-1177; Carbon known defect CE-125): Carbon calls ResetBufferPointers
       // only inside the draw branch, so a skipped draw (effect not ready, or maxDrawCallsToRender)
-      // leaves the write pointers advanced. Write positions here are the counts, so they restart
-      // with them. This parity difference remains unresolved.
+      // leaves the write pointers advanced; here the write positions are the counts, so they restart
+      // with them.
       this._vertexCount = this._indexCount = this._transformCurrent = 0;
     }
     finally

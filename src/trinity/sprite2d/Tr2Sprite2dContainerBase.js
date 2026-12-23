@@ -89,7 +89,7 @@ export class Tr2Sprite2dContainerBase extends Tr2SpriteObjectBase
    * Carbon declaration: Tr2Sprite2dContainerBase::OnListModified (trinity/trinity/Sprite2d/Tr2Sprite2dContainer.h:28).
    *
    * @implemented
-   * @param {number} event A `BLUELISTEVENT` value: insert, remove and unload start are handled.
+   * @param {number} event A `BLUELISTEVENT` value: insert, remove, load finished and unload start are handled.
    * @param {number} _key The index acted on; unused.
    * @param {number} _key2 The second index; unused.
    * @param {?ITr2SpriteObject} value The item inserted or removed.
@@ -113,6 +113,20 @@ export class Tr2Sprite2dContainerBase extends Tr2SpriteObjectBase
         {
           value.SetParent(null);
           this.SetChildDirty(value);
+        }
+        break;
+
+      case BLUELISTEVENT.BELIST_LOADFINISHED:
+        // Fix (Tr2Sprite2dContainer.cpp:44-80; Carbon known defect CE-332): Carbon has no load-finished case, and a black
+        // load sends only that event (BlackReader.cpp:494-510), so children loaded from a file get no parent; here each
+        // takes the container as its parent and marks it dirty, as an inserted child does.
+        for (const child of list)
+        {
+          if (child)
+          {
+            child.SetParent(this);
+            this.SetChildDirty(child);
+          }
         }
         break;
 

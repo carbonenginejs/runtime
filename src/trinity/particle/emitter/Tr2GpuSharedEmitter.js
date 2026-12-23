@@ -478,10 +478,10 @@ export class Tr2GpuSharedEmitter extends IInitialize
     if (velocityStart && velocityEnd)
     {
       this._TransformNormal(startVelocity, velocityStart, transform);
+      // Fix (Tr2GpuSharedEmitter.cpp:183; Carbon known defect CE-46): Carbon subtracts the frame's origin shift, a
+      // position, from the end velocity too, so particles spawned on a frame where the origin shifts get a wrong end
+      // velocity; here only the start position takes it.
       this._TransformNormal(endVelocity, velocityEnd, transform);
-      // Carbon quirk: an origin displacement is subtracted from velocity too.
-      // Source: trinity/trinity/Particle/Tr2GpuSharedEmitter.cpp:183.
-      vec3.subtract(endVelocity, endVelocity, arguments_.originShift);
     }
     this._carryOver = this._SpawnParticles(emitter, arguments_, start, end,
       startVelocity, endVelocity, this._carryOver, Math.min(deltaTime, MAXIMUM_FRAME_TIME));

@@ -345,17 +345,21 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
   }
 
   /**
-   * Preserves the native quirk: cpp:238-243 writes the input without shifting,
-   * although GetTextureRepeatMode shifts its result. Other bits are retained.
+   * Sets the repeat bits from a repeat mode, keeping the other settings (Tr2Sprite2dTexture.cpp:234-239).
+   *
+   * Fix (Tr2Sprite2dTexture.cpp:234-239; Carbon known defect CE-460): Carbon ORs the mode in unshifted while
+   * GetTextureRepeatMode shifts the bits down, so mode 1 (mirrored) sets FORCEOPAQUE and mode 2 (clamp) sets mirror; here
+   * the mode is shifted up into the repeat bits, the inverse of the getter.
    *
    * @implemented
-   * @param {number} value The repeat bits, ORed into the settings as given.
+   * @param {number} value The repeat mode, as GetTextureRepeatMode answers it.
    * @carbon
    */
   SetTextureRepeatMode(value)
   {
     const rest = this._settings & ~(Tr2Sprite2dTextureSettings.S2D_TS_REPEAT_MIRROR | Tr2Sprite2dTextureSettings.S2D_TS_REPEAT_CLAMP);
-    this._settings = rest | value;
+    const repeat = Tr2Sprite2dTextureSettings.S2D_TS_REPEAT_MIRROR | Tr2Sprite2dTextureSettings.S2D_TS_REPEAT_CLAMP;
+    this._settings = rest | ((value << 1) & repeat);
     this._SetDirty();
   }
 

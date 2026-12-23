@@ -75,12 +75,13 @@ test('sprite atlas replacement, cropping and Apply preserve the native callback 
   texture.Destruct();texture.Destruct();assert.equal(second.listeners.size,0);assert.equal(texture.GetAtlasTexture(),null);
 });
 
-test('repeat flags retain the native unshifted setter quirk while tiling preserves unrelated bits',()=>{
+test('the repeat-mode setter inverts the getter and keeps the tiling bits (CE-460)',()=>{
   const texture=new Tr2Sprite2dTexture();texture.tileX=true;texture.tileY=true;
-  texture.repeatMode=1;assert.equal(texture.repeatMode,0,'native writes 1 as FORCEOPAQUE, not MIRROR');
-  texture.repeatMode=2;assert.equal(texture.repeatMode,1);assert.equal(texture._settings,27);
-  texture.tileX=false;assert.equal(texture.tileY,true);assert.equal(texture._settings,19);
-  texture.repeatMode=4;assert.equal(texture.repeatMode,2);assert.equal(texture._settings,21);
+  const tiles=texture._settings;
+  texture.repeatMode=1;assert.equal(texture.repeatMode,1,'Carbon writes 1 as FORCEOPAQUE');assert.equal(texture._settings,tiles|2);
+  texture.repeatMode=2;assert.equal(texture.repeatMode,2);assert.equal(texture._settings,tiles|4);
+  texture.tileX=false;assert.equal(texture.tileY,true);assert.equal(texture.repeatMode,2);
+  texture.repeatMode=0;assert.equal(texture.repeatMode,0);
 });
 
 test('centered texture matrices apply oriented nonuniform scaling before rotation and translation',()=>{

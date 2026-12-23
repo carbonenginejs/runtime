@@ -1359,6 +1359,10 @@ export class EveSpaceScene extends ITr2Scene
    * planets' and objects' secondary light sources from the old manager and
    * clears the objects' SH lighting, then registers them with the new one.
    *
+   * Fix (EveSpaceScene.cpp:3336-3385, :3424-3431; Carbon known defect CE-334): an insert into any list the scene hears
+   * registers its secondary light sources, but Carbon's swap moves only the planets and objects, so the background and
+   * UI objects' light sources stay with the old manager; here they move too.
+   *
    * @implemented
    * @param {import("../../core/lighting/Tr2ShLightingManager.js").Tr2ShLightingManager|null} manager The replacement manager, or null.
    * @returns {void}
@@ -1375,12 +1379,24 @@ export class EveSpaceScene extends ITr2Scene
         if (lightSource !== null) lightSource.UnregisterSecondaryLightSource(this._shLightingManager);
       }
       for (const object of this.objects) this._LeaveShLighting(object);
+      for (const list of [ this.backgroundObjects, this.uiObjects ])
+      {
+        for (const object of list)
+        {
+          const lightSource = BeClasses.DynamicCast(object, ITr2SecondaryLightSource);
+          if (lightSource !== null) lightSource.UnregisterSecondaryLightSource(this._shLightingManager);
+        }
+      }
     }
     this._shLightingManager = manager;
     if (manager)
     {
       for (const planet of this.planets) this._JoinShLighting(planet);
       for (const object of this.objects) this._JoinShLighting(object);
+      for (const list of [ this.backgroundObjects, this.uiObjects ])
+      {
+        for (const object of list) this._JoinShLighting(object);
+      }
     }
   }
 
@@ -1800,8 +1816,9 @@ export class EveSpaceScene extends ITr2Scene
   /**
    * Native one-pixel frustum visibility gather, with the previous frustum restored.
    *
-   * Bug (EveSpaceScene.cpp:3811-3834; Carbon known defect CE-379): only the frustum is restored, so each object keeps
-   * the pick's visibility answer until the next frame's cull, and an EveChildLineSet builds that frame's lines from it.
+   * Fix (EveSpaceScene.cpp:3811-3834; Carbon known defect CE-379): Carbon restores only the frustum, so each object keeps
+   * the pick's visibility answer until the next frame's cull, and an EveChildLineSet builds that frame's lines from it;
+   * here each pickable object is culled again with the restored frustum.
    *
    * @adapted
    * @carbon
@@ -1829,6 +1846,10 @@ export class EveSpaceScene extends ITr2Scene
     finally
     {
       this.updateContext.SetFrustum(previous);
+    }
+    for (const object of this.objects)
+    {
+      if (object.IsPickable()) object.UpdateVisibility(this.updateContext, IDENTITY);
     }
     if (this.cameraAttachmentParent)
     {

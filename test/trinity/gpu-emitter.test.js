@@ -126,7 +126,7 @@ test("GPU emission retains fractional carry and bounds displacement/density", ()
   assert.equal(emitter._carryOver, 0);
 });
 
-test("GPU explicit point and segment overloads preserve normal transforms and origin-shift quirk", () =>
+test("GPU explicit point and segment overloads transform their velocities as normals, the end velocity without the origin shift (CE-46)", () =>
 {
   const { args, requests } = context();
   const emitter = new Tr2GpuSharedEmitter();
@@ -144,7 +144,7 @@ test("GPU explicit point and segment overloads preserve normal transforms and or
   emitter.SpawnParticles__StartEnd(args, [0, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], 1);
   assert.equal(requests[1].emitter.count, 2);
   near(requests[1].emitter.positionPrevious, [9, 0, 0]);
-  near(requests[1].emitter.velocity, [-1, 2, 0]);
+  near(requests[1].emitter.velocity, [0, 2, 0], "Carbon subtracts the origin shift too (Tr2GpuSharedEmitter.cpp:183)");
 });
 
 test("GPU unique emitter scales temporary structs, preserves local attractor and stable identity", () =>
