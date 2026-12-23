@@ -36,6 +36,15 @@ export class MeshDecalData
   indexBuffer = null;
 
   /**
+   * The index buffer reversed, drawn under a mirrored parent, as TriGeometryRes keeps a reversed copy of each mesh
+   * LOD's indices (TriGeometryRes.cpp:2068-2085).
+   *
+   * Fix (EveSpaceObjectDecal.cpp:295-323; Carbon known defect CE-375): Carbon's decal holds only the one buffer, so a
+   * decal on a mirrored part is culled.
+   */
+  reversedIndexBuffer = null;
+
+  /**
    * m_lodMask (uint32_t)
    *
    * @carbon
@@ -53,6 +62,7 @@ export class MeshDecalData
 
 meta.decorateField(MeshDecalData, "inverseDecalMatrix", type.mat4);
 meta.decorateField(MeshDecalData, "indexBuffer", type.object.embed("Tr2SuballocatedBufferAllocation"));
+meta.decorateField(MeshDecalData, "reversedIndexBuffer", type.object.embed("Tr2SuballocatedBufferAllocation"));
 meta.decorateField(MeshDecalData, "lodMask", type.uint32);
 meta.decorateField(MeshDecalData, "lods", type.object.embed.array("MeshDecalLodData"));
 meta.define("MeshDecalData")(MeshDecalData);

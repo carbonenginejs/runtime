@@ -1027,6 +1027,14 @@ export class EveSpaceObjectDecal extends IInitialize
     // A failed allocation returns before the cache push, as Carbon's does.
     if (!decalGeometry.indexBuffer) return null;
 
+    // Fix (EveSpaceObjectDecal.cpp:801, 898; Carbon known defect CE-375): the reversed copy a mirrored parent draws.
+    decalGeometry.reversedIndexBuffer = SharedGeometryBuffer(renderContext).Allocate(4, built.indices.length, built.indices.slice().reverse(), renderContext);
+    if (!decalGeometry.reversedIndexBuffer)
+    {
+      decalGeometry.indexBuffer.Destruct();
+      return null;
+    }
+
     mesh.decals.push(decalGeometry);
     return decalGeometry;
   }
@@ -1057,13 +1065,14 @@ export class EveSpaceObjectDecal extends IInitialize
    * together as Carbon's shared handle does. The instanced branch runs for decals
    * gathered through GetInstancedRenderables.
    *
-   * Bug (EveSpaceObjectDecal.cpp:295-323; Carbon known defect CE-375): the one index buffer is drawn whatever the parent's
-   * transform, where the mesh under it reverses its winding for a mirrored one (EveChildMesh.cpp:990). The shipped decal
-   * passes author no cull mode, so RM_DECAL's CULLMODE_CW applies (Tr2EffectStateManager.cpp:54-56) and every triangle
-   * of a decal on a mirrored part is culled: the decal is not seen.
+   * Fix (EveSpaceObjectDecal.cpp:295-323; Carbon known defect CE-375): Carbon draws the one index buffer whatever the
+   * parent's transform, where the mesh under it reverses its winding for a mirrored one (EveChildMesh.cpp:990). The
+   * shipped decal passes author no cull mode, so RM_DECAL's CULLMODE_CW applies (Tr2EffectStateManager.cpp:54-56) and
+   * every triangle of a decal on a mirrored part is culled. Here a mirrored parent draws the reversed copy, as
+   * Tr2MeshBase::CreateGeometryBatch does for the mesh (Tr2MeshBase.cpp:363-365; TriGeometryRes.cpp:217-220).
    *
-   * @adapted Ours: asks the effect IsGood too; the declaration handle is computed from the mesh's elements; the
-   *   decalDPCount statistic is not counted.
+   * @adapted fixes CE-375 (a mirrored parent draws the reversed indices); asks the effect IsGood too; the declaration
+   *   handle is computed from the mesh's elements; the decalDPCount statistic is not counted.
    * @param {object} batches The accumulator batches are committed to.
    * @param {number} batchType The batch type being collected.
    * @param {object} perObjectData This decal's per-object data.
@@ -1104,11 +1113,16 @@ export class EveSpaceObjectDecal extends IInitialize
       ? this._vertexDeclarationOverride
       : Tr2EffectStateManager.getVertexDeclarationHandle(CarbonVertexElements(this._baseGeometryResource.GetMeshVertexElements(0)));
 
-    batch.SetGeometry__Allocation(declaration, lod.vertexAllocation, decalGeometry.indexBuffer);
+    // Carbon IsMirrored (Utilities/MatrixUtils.cpp:28-31): the parent's world transform has a negative determinant.
+    const reversed = mat4.determinant(this._parentData.transform) < 0;
+    const indices = reversed ? decalGeometry.reversedIndexBuffer : decalGeometry.indexBuffer;
+    batch.SetGeometry__Allocation(declaration, lod.vertexAllocation, indices);
     batch.SetPerObjectData(perObjectData);
 
     const indexCount = decalLod.primitiveCount * 3;
-    const startIndex = decalGeometry.indexBuffer.GetStartIndex() + decalLod.startIndex;
+    const startIndex = reversed
+      ? indices.GetStartIndex() + indices.GetSize() / indices.GetStride() - decalLod.startIndex - indexCount
+      : indices.GetStartIndex() + decalLod.startIndex;
     const baseVertex = lod.vertexAllocation.GetOffset() / lod.vertexAllocation.GetStride();
 
     if (this._instanceData)

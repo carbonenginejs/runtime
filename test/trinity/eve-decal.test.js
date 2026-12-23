@@ -440,7 +440,7 @@ test("a mesh with no lodMask builds the decal once, not on every call", () =>
     for (let frame = 0; frame < 5; frame++) assert.equal(decal.GetRenderables([], null, hull, 100), true);
   });
 
-  assert.equal(allocations, 1);
+  assert.equal(allocations, 2, "the indices and their reversed copy");
 });
 
 test("decals sharing a hull mesh and a decal matrix share one index allocation (cpp:852-856)", () =>
@@ -459,7 +459,7 @@ test("decals sharing a hull mesh and a decal matrix share one index allocation (
     assert.equal(second.GetRenderables([], null, hull, 100), true);
   });
 
-  assert.equal(allocations, 1, "the second decal found the first's geometry on the mesh");
+  assert.equal(allocations, 2, "the second decal found the first's geometry, indices and reversed copy, on the mesh");
   assert.equal(mesh.decals.length, 1);
 });
 
@@ -506,4 +506,37 @@ test("GetBatches commits the hull LOD's vertices with the decal's own indices (c
   hull.GetMeshLod__LodIndex = () => ({ allocationsValid: false, vertexAllocation });
   decal.GetBatches({ Commit: batch => committed.push(batch) }, 1, perObjectData);
   assert.equal(committed.length, 1);
+});
+
+test("a decal under a mirrored parent draws its reversed indices, as the mesh under it does (fixes CE-375)", () =>
+{
+  const decal = visibleDecal();
+
+  decal.decalEffect = { GetShaderStateInterface: () => ({ id: "decalv5" }), IsGood: () => true };
+  decal.batchType = 1;
+  decal.SetIndices([ [ 3, 4, 5, 6, 7, 8 ], [ 0, 1, 2 ] ]);
+
+  const vertexAllocation = { GetBuffer: () => "hull-vb", GetStride: () => 28, GetOffset: () => 0, GetStartIndex: () => 0, IsValid: () => true };
+  const hull = {
+    GetCMFData() { return { meshes: [ this.GetMeshData(0) ] }; }, GetMeshData: () => ({ lodMask: 3, lods: [ {}, {} ] }),
+    GetLodIndexForScreenSize: () => 0,
+    IsGood: () => true,
+    GetMeshCount: () => 1,
+    GetMeshLod__LodIndex: () => ({ allocationsValid: true, vertexAllocation }),
+    GetMeshVertexElements: () => []
+  };
+  assert.equal(decal.GetRenderables([], null, hull, 100), true);
+
+  const committed = [];
+  const accumulator = { Commit: batch => committed.push(batch) };
+  decal.GetBatches(accumulator, 1, {});
+  decal._parentData.transform[0] = -1;
+  decal.GetBatches(accumulator, 1, {});
+
+  // LOD 0's six indices start the buffer; reversed, they end it, three indices after the reversed copy's start.
+  const { indexBuffer, reversedIndexBuffer } = decal._decalGeometry;
+  assert.deepEqual(committed.map(batch => [ batch.startIndexLocation, batch.indexCountPerInstance ]), [
+    [ indexBuffer.GetStartIndex(), 6 ],
+    [ reversedIndexBuffer.GetStartIndex() + 3, 6 ]
+  ]);
 });
