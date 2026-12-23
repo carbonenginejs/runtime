@@ -338,7 +338,9 @@ export class Tr2ManipulationTool extends IRoot
    * @param {mat4} projection The projection transform.
    * @returns {{start: vec3, ray: vec3}} The world-space ray start and direction; the direction is not normalized.
    * @throws {RangeError} When either matrix cannot be inverted.
-   * @adapted JavaScript has no reference parameters: answers a {start, ray} record; gl-matrix answers null for a singular matrix, which throws
+   * @adapted JavaScript has no reference parameters or stack matrices: answers a {start, ray} record of new vectors,
+   *   and the temporaries are leased from the pool and returned in a finally; gl-matrix answers null for a singular
+   *   matrix, which throws
    * @carbon
    */
   ScreenCoordinatesToRay(x, y, viewport, view, projection)
@@ -383,7 +385,8 @@ export class Tr2ManipulationTool extends IRoot
    * @param {mat4} view The view transform.
    * @param {mat4} projection The projection transform.
    * @returns {Array<number>} The screen `[x, y]`.
-   * @adapted JavaScript has no reference parameters: answers the [x, y] pair
+   * @adapted JavaScript has no reference parameters or stack vectors: answers the [x, y] pair as a new Array, and the
+   *   temporary is leased from the pool and returned in a finally
    * @carbon
    */
   PointToScreenCoordinates(point, viewport, view, projection)
@@ -410,7 +413,10 @@ export class Tr2ManipulationTool extends IRoot
    * @param {vec3} end The line end.
    * @param {number} radius The prism's radius around the line.
    * @returns {Array<vec3>} The triangle corners, three per triangle.
-   * @adapted JavaScript has no new[] array or out count: answers an Array whose length is Carbon's numVectors
+   * @adapted JavaScript has no new[] array or out count: answers an Array whose length is Carbon's numVectors. Each
+   *   corner is rotated by the quaternion and the end point added where Carbon transforms by composed rotation and
+   *   translation matrices, the axis is normalized before gl-matrix's setAxisAngle as Carbon's RotationQuaternion does
+   *   inside, and temporaries are leased from the pool and returned in a finally
    * @carbon
    */
   static getTrianglesAroundLine(start, end, radius)
@@ -458,7 +464,9 @@ export class Tr2ManipulationTool extends IRoot
    * @param {number} width The base radius.
    * @param {number} subdivisions The number of segments around the base.
    * @returns {Array<Array<number>>} The triangle corners, three per triangle.
-   * @adapted JavaScript has no new[] array or out count: answers an Array whose length is Carbon's numVectors
+   * @adapted JavaScript has no new[] array or out count: answers an Array whose length is Carbon's numVectors. Corners
+   *   are plain number arrays, and a corner that repeats within a segment is one shared array, as is the apex across
+   *   all segments, where Carbon's entries are separate Vector3 values
    * @carbon
    */
   static getConeTriangles(height, width, subdivisions)
@@ -479,7 +487,9 @@ export class Tr2ManipulationTool extends IRoot
    * @param {vec3} min The box's minimum corner.
    * @param {vec3} max The box's maximum corner.
    * @returns {Array<Array<number>>} The triangle corners, three per triangle.
-   * @adapted JavaScript has no new[] array or out count: answers an Array whose length is Carbon's numVectors
+   * @adapted JavaScript has no new[] array or out count: answers an Array whose length is Carbon's numVectors. Each
+   *   repeated corner is one shared plain array, and the min and max entries are the caller's own vectors, where
+   *   Carbon's entries are separate Vector3 copies
    * @carbon
    */
   static getBoxTriangles(min, max)

@@ -105,7 +105,8 @@ export class Tr2ScalingTool extends Tr2ManipulationTool
    * Native initialization separates the tool's scale from its display transform.
    *
    * @param {mat4} transform The transform whose translation and rotation become the tool's local transform.
-   * @adapted gl-matrix getTranslation, getScaling and getRotation stand in for Carbon's Decompose; temporaries are leased from the pool
+   * @adapted gl-matrix getTranslation, getScaling and getRotation are called where Carbon calls Decompose; temporaries
+   *   are leased from the pool and returned in a finally. Carbon's unused read of the x box's centre of mass is absent
    * @carbon
    */
   Init(transform)
@@ -145,7 +146,10 @@ export class Tr2ScalingTool extends Tr2ManipulationTool
    * @param {object} viewport The viewport: x, y, width and height.
    * @param {mat4} view The view transform.
    * @param {mat4} projection The projection transform.
-   * @adapted JavaScript has no reference parameters or stack vectors: rays and screen points come back as values and temporaries are leased from the pool
+   * @adapted JavaScript has no reference parameters or stack vectors: rays and screen points come back as values and
+   *   temporaries are leased from the pool. Carbon's file-local TransformPoint is a closure made on each call, which
+   *   throws when gl-matrix answers null for a singular view. The "w" and single-axis arms are one path, and
+   *   GetBaseVectors is called once. Returns when the initial length is 0, where Carbon divides by it
    * @carbon
    */
   Move(_mouseX, _mouseY, dx, dy, viewport, view, projection)
@@ -244,7 +248,8 @@ export class Tr2ScalingTool extends Tr2ManipulationTool
    * Native primitive transforms and guide refresh.
    *
    * @param {object} context The render context; not read by this body.
-   * @adapted JavaScript has no stack matrices: the temporary is leased from the pool and returned in a finally
+   * @adapted JavaScript has no stack matrices: the temporary is leased from the pool and returned in a finally.
+   *   Declares a context parameter it does not read; Carbon's Update takes none
    * @carbon
    */
   Update(context)
@@ -284,7 +289,9 @@ export class Tr2ScalingTool extends Tr2ManipulationTool
   /**
    * Native axis boxes, centre box and unpickable guide lines.
    *
-   * @adapted JavaScript has no CreateInstance failure or delete[]: the primitives are built in loops over arrays
+   * @adapted JavaScript has no CreateInstance failure or delete[]: the primitives are built in loops over arrays. Each
+   *   box's offset is added to its corners where Carbon transforms them by a translation matrix, and name, effect and
+   *   pick effect are assigned before the geometry is submitted where Carbon assigns them after
    * @carbon
    */
   GenLineSets()
