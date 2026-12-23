@@ -62,6 +62,10 @@ test("Tr2IntSkinnedObject reflection maps and apex scene membership", () =>
   assert.equal(object.GetID(0), object);
 
   assert.equal(object.IsBoundingBoxReady(), false);
+  // Tr2IntSkinnedObject.cpp:161-165: ready when the local box can be computed, here from the explicit bounds.
+  object.useExplicitBounds = true;
+  assert.equal(object.IsBoundingBoxReady(), true);
+  object.useExplicitBounds = false;
   assert.equal(object.AddToScene(null), false);
   assert.doesNotThrow(() => object.PostPhysicsUpdate(0, null), "the base update returns early without a visual model");
 });

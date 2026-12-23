@@ -634,16 +634,16 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
   }
 
   /**
-   * Carbon IsBoundingBoxReady (h:93, cpp:150-154): query the world box.
+   * Carbon IsBoundingBoxReady (h:93, cpp:161-165): whether the local bounding box can be computed.
    *
    * @implemented
-   * @returns {boolean} Whether the world box could be computed, which needs the local box.
+   * @returns {boolean} Whether the local box could be computed.
    * @carbon
    */
   IsBoundingBoxReady()
   {
     const { vec3_0, vec3_1 } = Tr2IntSkinnedObject.scratch;
-    return this.GetWorldBoundingBox(vec3_0, vec3_1);
+    return this.GetLocalBoundingBox(vec3_0, vec3_1);
   }
 
   /**
