@@ -35,7 +35,9 @@ const TA_BORDER = 4;
  */
 
 /**
- * Carbon: EveSOFUtils (EveSOFUtils.h:46-55). Static helpers the SOF data manager and builder share.
+ * Static helpers the SOF data manager and builder share.
+ *
+ * Carbon: EveSOFUtils (trinity/trinity/Eve/SpaceObjectFactory/EveSOFUtils.h:46-55)
  *
  * @carbon
  */
