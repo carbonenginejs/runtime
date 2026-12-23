@@ -665,7 +665,7 @@ export class EveLensflare extends ITr2Renderable
    * with DELETING as in EveLensflare.cpp:129-135.
    *
    *
-   * @adapted
+   * @adapted no shared_ptr deleter: the two occlusion-buffer slots are freed here.
    * @returns {void}
    * Carbon: ~EveLensflare (trinity/trinity/Eve/EveLensflare.cpp:129-135).
    * @adapted Detaches the owned controller-list observer as BlueList member destruction does (blueexposure/include/BlueListUtil.h:198-204).

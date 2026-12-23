@@ -412,7 +412,7 @@ export class EveMultiEffect extends IListNotify
    * IEveSpaceObject2 asynchronous phase; the effect does all of its work
    * synchronously.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {EveUpdateContext} _updateContext The update context; unused.
    */
@@ -423,7 +423,7 @@ export class EveMultiEffect extends IListNotify
   /**
    * IEveSpaceObject2 hook; the effect has nothing of its own to cull.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {EveUpdateContext} _updateContext The update context; unused.
    * @param {mat4} _parentTransform The parent transform; unused.
@@ -436,7 +436,7 @@ export class EveMultiEffect extends IListNotify
    * IEveSpaceObject2 hook; the effect contributes no renderables - it animates
    * objects that are collected by their own owners.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {Array} _renderables The renderable list; left untouched.
    * @param {*} _impostors The impostor manager; unused.
@@ -463,7 +463,7 @@ export class EveMultiEffect extends IListNotify
    * IEveSpaceObject2 hook; the effect contributes no per-object values of its
    * own.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {*} _vsData The vertex-shader per-object values; left untouched.
    * @param {*} _psData The pixel-shader per-object values; left untouched.
@@ -476,7 +476,7 @@ export class EveMultiEffect extends IListNotify
    * IEveSpaceObject2 hook with nothing to advance: a multi-effect has no model
    * centre, so the call is a no-op.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {vec3} _position The position; left untouched.
    * @param {number} _time The time; unused.
@@ -489,7 +489,7 @@ export class EveMultiEffect extends IListNotify
    * IEveSpaceObject2 hook that leaves the caller position untouched, since a
    * multi-effect has no model centre to report.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {vec3} _position The output position; left untouched.
    */
@@ -515,7 +515,7 @@ export class EveMultiEffect extends IListNotify
    * IEveSpaceObject2 hook; the effect has no placement of its own, so the
    * caller's matrix is left as it was.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {mat4} _transform The output matrix; left untouched.
    */
@@ -527,7 +527,7 @@ export class EveMultiEffect extends IListNotify
    * IEveSpaceObject2 hook with nothing to register, since a multi-effect owns no
    * quads.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {*} _quadRenderer The quad renderer; unused.
    */
@@ -539,7 +539,7 @@ export class EveMultiEffect extends IListNotify
    * IEveSpaceObject2 hook with nothing to submit: a multi-effect contributes no
    * quads for the frustum.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {*} _frustum The frustum; unused.
    * @param {*} _quadRenderer The quad renderer; unused.

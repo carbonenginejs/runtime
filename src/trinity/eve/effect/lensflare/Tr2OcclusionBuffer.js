@@ -156,7 +156,7 @@ export class Tr2OcclusionBuffer extends Tr2DeviceResource
    * Carbon DestroyOffset (cpp:70-74), the shared_ptr deleter: the slot goes
    * back on the free list.
    *
-   * @adapted
+   * @adapted no shared_ptr deleter: called explicitly with the slot base, and an empty handle (null) frees nothing.
    * @param {number|null} offset A slot base from AllocateOffset.
    * @returns {void}
    * @carbon
