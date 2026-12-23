@@ -68,7 +68,7 @@ export class Tr2GrannyEventTrack extends Tr2GrannyTrack
   /**
    * Applies event track handles.
    *
-   * @adapted
+   * @adapted the Granny SDK is not available in JavaScript: finds the text track and reads its entries from the decoded GR2 through CjsGrannyCurves.
    * @param {object} group The track group to find the named text track in.
    * @param {number} duration The animation's duration in seconds.
    * @param {number} _timeStep The animation's time step in seconds; unused.
@@ -90,7 +90,7 @@ export class Tr2GrannyEventTrack extends Tr2GrannyTrack
   /**
    * Emits resource events when available.
    *
-   * @adapted
+   * @adapted no granny_text_track pointer in JavaScript: walks the entries decoded in ApplyTracks.
    * @param {number} time Track-local time in seconds.
    * @carbon
    */
