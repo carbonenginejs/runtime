@@ -106,7 +106,7 @@ export class EveLocatorSets extends IRoot
    * Appends copies of the given locators, so the set never aliases the caller's
    * records.
    *
-   * @adapted
+   * @adapted no pointer-and-count arrays or memcpy: takes an iterable and copies each locator.
    * @carbon
    * @param {Iterable<Locator>} locators The locators to copy into the set.
    */
@@ -172,7 +172,7 @@ export class EveLocatorSets extends IRoot
    * Replaces both the set name and its whole locator list with copies of the
    * given locators.
    *
-   * @adapted
+   * @adapted no pointer-and-count arrays: takes the array, and an explicit copy replaces the struct assignment.
    * @carbon
    * @param {*} name The new set name, converted to a string.
    * @param {Array<Locator>} locators The locators to copy into the set.
