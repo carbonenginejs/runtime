@@ -20,7 +20,12 @@ const CLEAR_CUTOFF_HZ = 20000;
 const MAXIMUM_ATTENUATION_DB = -18;
 const PARAMETER_TIME_CONSTANT_SECONDS = 0.005;
 
-/** Validates the host-selected obstruction/occlusion realization policy. */
+/**
+ * Validates the host-selected obstruction/occlusion realization policy.
+ *
+ * @param {string|null} [value="strict"] `strict` or `approximate-web-audio`; null means `strict`, anything else throws a TypeError.
+ * @returns {string} The mode.
+ */
 export function normalizeWwiseObstructionOcclusionMode(value = "strict")
 {
     const mode = String(value ?? "strict");
@@ -34,7 +39,17 @@ export function normalizeWwiseObstructionOcclusionMode(value = "strict")
     return mode;
 }
 
-/** Creates one optional browser approximation stage before a destination. */
+/**
+ * Creates one optional browser approximation stage before a destination.
+ *
+ * The stage is a low-pass filter at the clear cutoff into a unity gain,
+ * connected to `destination`.
+ *
+ * @param {BaseAudioContext} context Audio context that creates the nodes.
+ * @param {AudioNode} destination Node the stage output feeds.
+ * @param {string} mode Realization mode; only `approximate-web-audio` builds a stage.
+ * @returns {{input: BiquadFilterNode, output: GainNode, nodes: Array<AudioNode>}|null} The stage, or null in any other mode.
+ */
 export function createWwiseObstructionOcclusionStage(
     context,
     destination,
@@ -61,7 +76,17 @@ export function createWwiseObstructionOcclusionStage(
     };
 }
 
-/** Applies the explicit monotonic browser approximation to one stage. */
+/**
+ * Applies the explicit monotonic browser approximation to one stage.
+ *
+ * Smooths the stage's cutoff and gain toward the values for the combined
+ * blockage.
+ *
+ * @param {{input: BiquadFilterNode, output: GainNode}|null} stage Stage to drive; nothing is done without one.
+ * @param {number} obstruction Obstruction, clamped to 0..1.
+ * @param {number} occlusion Occlusion, clamped to 0..1.
+ * @param {BaseAudioContext} context Audio context whose current time starts the ramps.
+ */
 export function applyWwiseObstructionOcclusionStage(
     stage,
     obstruction,
@@ -82,7 +107,11 @@ export function applyWwiseObstructionOcclusionStage(
     SmoothParam(stage.output.gain, gain, context);
 }
 
-/** Disconnects every node owned by one optional approximation stage. */
+/**
+ * Disconnects every node owned by one optional approximation stage.
+ *
+ * @param {{nodes: Array<AudioNode>}|null} stage Stage to disconnect; null does nothing.
+ */
 export function disconnectWwiseObstructionOcclusionStage(stage)
 {
     if (stage === null) return;

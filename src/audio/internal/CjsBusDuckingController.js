@@ -5,7 +5,14 @@ import { evaluateWwiseInterpolation } from "./wwiseCurve.js";
 
 const MIN_GAIN_DB = -200;
 
-/** Validates and indexes one portable Wwise Audio Bus ducking catalog. */
+/**
+ * Validates and indexes one portable Wwise Audio Bus ducking catalog.
+ *
+ * A TypeError is thrown at the first rule the catalog breaks.
+ *
+ * @param {object|null|undefined} value Version-1 ducking catalog with `sources`; null or undefined gives an empty index.
+ * @returns {Map<string, {sourceBusId: string, recoveryMs: number, maxDuckVolumeDb: number, targets: Array<object>}>} Ducking sources by source bus id; each target has `targetBusId`, `volumeDb`, `fadeOutMs`, `fadeInMs`, `curve` and `targetProperty`.
+ */
 export function indexBusDuckingCatalog(value)
 {
     if (value === null || value === undefined)
@@ -161,7 +168,11 @@ export class CjsBusDuckingController
     /** Whether the controller has been disposed. */
     _disposed = false;
 
-    /** Installs one validated portable ducking catalog. */
+    /**
+     * Installs one validated portable ducking catalog.
+     *
+     * @param {object|null|undefined} catalog Ducking catalog, indexed by indexBusDuckingCatalog.
+     */
     constructor(catalog)
     {
         this._catalog = indexBusDuckingCatalog(catalog);
@@ -178,19 +189,34 @@ export class CjsBusDuckingController
         }
     }
 
-    /** True when the installed catalog has at least one authored source. */
+    /**
+     * True when the installed catalog has at least one authored source.
+     *
+     * @returns {boolean} False once disposed.
+     */
     get active()
     {
         return this._catalog.size > 0 && !this._disposed;
     }
 
-    /** Returns whether the live catalog owns one authored ducking source. */
+    /**
+     * Returns whether the live catalog owns one authored ducking source.
+     *
+     * @param {string|number} busId Bus id.
+     * @returns {boolean} True when the Bus is a ducking source and the controller is not disposed.
+     */
     HasSource(busId)
     {
         return !this._disposed && this._catalog.has(String(busId));
     }
 
-    /** Returns whether one Bus receives an authored ducking rule/property. */
+    /**
+     * Returns whether one Bus receives an authored ducking rule/property.
+     *
+     * @param {string|number} busId Bus id.
+     * @param {string|null} [targetProperty=null] `voice-volume` or `bus-volume`, or null for either.
+     * @returns {boolean} True when some source ducks the Bus on the property; false once disposed.
+     */
     HasTarget(busId, targetProperty = null)
     {
         const id = String(busId);
@@ -211,7 +237,13 @@ export class CjsBusDuckingController
         return false;
     }
 
-    /** Returns whether one dry ancestry receives authored ducking. */
+    /**
+     * Returns whether one dry ancestry receives authored ducking.
+     *
+     * @param {Array<string|number>|null|undefined} busPathIds Bus ids of the ancestry.
+     * @param {string|null} [targetProperty=null] `voice-volume` or `bus-volume`, or null for either.
+     * @returns {boolean} True when any Bus on the path is a target; false once disposed.
+     */
     PathHasTarget(busPathIds, targetProperty = null)
     {
         return !this._disposed && (busPathIds ?? [])
@@ -222,6 +254,9 @@ export class CjsBusDuckingController
      * Proves Voice- and Bus-target contributions can be placed on opposite
      * sides of one dry/wet split without splitting a source's collective
      * maximum-duck floor.
+     *
+     * @param {Array<string|number>|null|undefined} busPathIds Bus ids of the ancestry.
+     * @returns {boolean} False when one source targets the path with both `bus-volume` and `voice-volume`, or once disposed; otherwise true.
      */
     CanSplitTargetProperties(busPathIds)
     {
@@ -245,7 +280,12 @@ export class CjsBusDuckingController
         return true;
     }
 
-    /** Subscribes a route scheduler to activity/timing changes. */
+    /**
+     * Subscribes a route scheduler to activity/timing changes.
+     *
+     * @param {function(): void} listener Called with no arguments whenever duck timing changes.
+     * @returns {function(): *} Removes the listener; after disposal the listener is not added and the remover does nothing.
+     */
     Subscribe(listener)
     {
         if (this._disposed)
@@ -256,7 +296,17 @@ export class CjsBusDuckingController
         return () => this._listeners.delete(listener);
     }
 
-    /** Schedules one physical SFX/music signal across its complete dry route. */
+    /**
+     * Schedules one physical SFX/music signal across its complete dry route.
+     *
+     * The activity is recorded on every ducking source Bus in the path. A
+     * non-finite start, or an end before the start, throws a TypeError.
+     *
+     * @param {Array<string|number>|null|undefined} busPathIds Bus ids of the dry route.
+     * @param {number} startContextTime Context time the signal starts.
+     * @param {number} [endContextTime=Infinity] Context time the signal ends; Infinity until ended.
+     * @returns {{End: function(number): boolean, Cancel: function(number): boolean}} Token that ends or cancels the activity; a token that does nothing when no source Bus is on the path, the interval is empty, or the controller is disposed.
+     */
     ScheduleActivity(busPathIds, startContextTime, endContextTime = Infinity)
     {
         if (this._disposed)
@@ -303,7 +353,17 @@ export class CjsBusDuckingController
         };
     }
 
-    /** Evaluates the combined authored attenuation for one collapsed route. */
+    /**
+     * Evaluates the combined authored attenuation for one collapsed route.
+     *
+     * One source's matching targets sum in dB and clamp at its
+     * `maxDuckVolumeDb`; different sources add.
+     *
+     * @param {Array<string|number>|null|undefined} busPathIds Bus ids of the route.
+     * @param {number} at Context time.
+     * @param {string|null} [targetProperty=null] `voice-volume` or `bus-volume`, or null for either.
+     * @returns {number} Attenuation in dB, 0 or below; 0 once disposed or without sources.
+     */
     EvaluateGainDb(busPathIds, at, targetProperty = null)
     {
         if (this._disposed || !this._catalog.size)
@@ -332,7 +392,14 @@ export class CjsBusDuckingController
         return totalDb;
     }
 
-    /** Returns every future point at which one route's duck envelope changes. */
+    /**
+     * Returns every future point at which one route's duck envelope changes.
+     *
+     * @param {Array<string|number>|null|undefined} busPathIds Bus ids of the route.
+     * @param {number} [from=0] Context time; only later points are returned.
+     * @param {string|null} [targetProperty=null] `voice-volume` or `bus-volume`, or null for either.
+     * @returns {Array<number>} Activity starts, Fade Out ends, Recovery ends and Fade In ends after `from`, unique and ascending.
+     */
     TransitionBoundaries(busPathIds, from = 0, targetProperty = null)
     {
         if (this._disposed || !this._catalog.size)
@@ -374,7 +441,14 @@ export class CjsBusDuckingController
             .sort((left, right) => left - right);
     }
 
-    /** Drops quiescent source histories after their last release is complete. */
+    /**
+     * Drops quiescent source histories after their last release is complete.
+     *
+     * A source with an open-ended activity is kept.
+     *
+     * @param {number} at Context time; a non-finite time prunes nothing.
+     * @returns {number} Number of activity records removed.
+     */
     Prune(at)
     {
         if (this._disposed) return 0;
@@ -408,7 +482,12 @@ export class CjsBusDuckingController
         return removed;
     }
 
-    /** Clears activity and subscribers. */
+    /**
+     * Clears activity and subscribers.
+     *
+     * Listeners are notified once before they are removed. Later calls do
+     * nothing.
+     */
     Dispose()
     {
         if (this._disposed) return;
@@ -425,6 +504,11 @@ export class CjsBusDuckingController
      * A start during Recovery cancels the pending release and keeps the
      * current duck. A start during Fade In begins a new Fade Out from the
      * current gain.
+     *
+     * @param {object} source Indexed ducking source.
+     * @param {object} target One of the source's targets.
+     * @param {number} at Context time.
+     * @returns {number} The target's duck in dB; 0 without activity.
      */
     _EvaluateTarget(source, target, at)
     {
@@ -505,7 +589,17 @@ export class CjsBusDuckingController
         return GainToDb(EvaluateSegment(segment, time));
     }
 
-    /** Ends or cancels one scheduled activity record exactly once. */
+    /**
+     * Ends or cancels one scheduled activity record exactly once.
+     *
+     * An end at or before the record's start cancels it; a later end can
+     * only shorten the record. A non-finite time throws a TypeError.
+     *
+     * @param {object} record Activity record.
+     * @param {number} rawAt Context time of the end or cancellation.
+     * @param {boolean} cancel True to remove the record instead of ending it.
+     * @returns {boolean} True when the record changed; false once cancelled, after disposal, or when the end does not move.
+     */
     _Settle(record, rawAt, cancel)
     {
         if (record.cancelled || this._disposed) return false;
@@ -548,7 +642,11 @@ export class CjsBusDuckingController
         return true;
     }
 
-    /** Notifies every live route scheduler that duck timing changed. */
+    /**
+     * Notifies every live route scheduler that duck timing changed.
+     *
+     * Calls each listener in subscription order over a copy of the set.
+     */
     _Notify()
     {
         for (const listener of [ ...this._listeners ]) listener();

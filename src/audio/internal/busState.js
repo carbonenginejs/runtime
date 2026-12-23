@@ -3,7 +3,15 @@ function NormalizeIdentity(value)
     return String(value).trim().toLowerCase();
 }
 
-/** Indexes an installed bus-state catalog by authored bus id and state alias. */
+/**
+ * Indexes an installed bus-state catalog by authored bus id and state alias.
+ *
+ * Each State is reachable under its lower-cased, trimmed `stateId` and
+ * `state` name.
+ *
+ * @param {{buses?: Object<string, Array<object>>}|null|undefined} catalog Bus State catalog.
+ * @returns {Map<string, Array<{group: string, groupId: *, syncType: number, effectiveSyncType: number, states: Map<string, object>}>>} Groups by bus id; empty without a catalog.
+ */
 export function indexBusStateCatalog(catalog)
 {
     const result = new Map();
@@ -34,7 +42,14 @@ export function indexBusStateCatalog(catalog)
     return result;
 }
 
-/** Returns whether one dry bus ancestry authors a given Bus State property. */
+/**
+ * Returns whether one dry bus ancestry authors a given Bus State property.
+ *
+ * @param {Map<string, Array<object>>|*} catalog Indexed bus State catalog; anything that is not a Map gives false.
+ * @param {Iterable<string|number>|null|undefined} busPathIds Bus ids of the ancestry.
+ * @param {string} property State property, such as `gainDb`, `pitchCents`, `lowPass` or `highPass`.
+ * @returns {boolean} True when any State on the path has a finite value for the property.
+ */
 export function busStatePathUses(catalog, busPathIds, property)
 {
     if (!(catalog instanceof Map)) return false;
@@ -58,6 +73,12 @@ export function busStatePathUses(catalog, busPathIds, property)
  * Every Bus and group adds its weighted state values; a current state with no
  * authored case adds nothing. LPF/HPF sums stay signed and unclamped, so a
  * negative value offsets another Bus before the caller's single clamp.
+ *
+ * @param {Map<string, Array<object>>|*} catalog Indexed bus State catalog; anything that is not a Map gives zeros.
+ * @param {Iterable<string|number>|null|undefined} busPathIds Bus ids of the ancestry; each counts once.
+ * @param {function(string, number=): Array<{state: *, weight: number}>} readGlobalStateWeights Reads a State group's weights at a time; a falsy reader gives zeros.
+ * @param {number} [at=undefined] Context time to evaluate at.
+ * @returns {{gainDb: number, pitchCents: number, lowPass: number, highPass: number}} Weighted sums of the Immediate groups' State values.
  */
 export function evaluateBusStateProperties(
     catalog,
@@ -113,7 +134,15 @@ export function evaluateBusStateProperties(
     return result;
 }
 
-/** Evaluates additive Immediate Bus Volume state across one dry bus ancestry. */
+/**
+ * Evaluates additive Immediate Bus Volume state across one dry bus ancestry.
+ *
+ * @param {Map<string, Array<object>>|*} catalog Indexed bus State catalog.
+ * @param {Iterable<string|number>|null|undefined} busPathIds Bus ids of the ancestry.
+ * @param {function(string, number=): Array<{state: *, weight: number}>} readGlobalStateWeights Reads a State group's weights at a time.
+ * @param {number} [at=undefined] Context time to evaluate at.
+ * @returns {number} The `gainDb` sum from evaluateBusStateProperties.
+ */
 export function evaluateBusStateGainDb(
     catalog,
     busPathIds,

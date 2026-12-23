@@ -7,14 +7,24 @@ export class CjsAudioBackendGlobalReaders extends ICjsAudioGlobalReaders
     /** The CjsWebAudioSoundEngine the global RTPC and State values are read from. */
     _backend = null;
 
-    /** @param {import("../CjsWebAudioSoundEngine.js").CjsWebAudioSoundEngine} backend */
+    /**
+     * Creates readers over one sound-engine backend.
+     *
+     * @param {import("../CjsWebAudioSoundEngine.js").CjsWebAudioSoundEngine} backend Backend the global values are read from.
+     */
     constructor(backend)
     {
         super();
         this._backend = backend;
     }
 
-    /** Delegates a timed global RTPC value query to the sound-engine backend. */
+    /**
+     * Delegates a timed global RTPC value query to the sound-engine backend.
+     *
+     * @param {string|number} name RTPC name or id.
+     * @param {number} [at] AudioContext time; now when omitted.
+     * @returns {number|null} The backend's GetGlobalRTPCValue result.
+     */
     getGlobalRTPC(name, at)
     {
         return this._backend.GetGlobalRTPCValue(name, at);
@@ -23,6 +33,9 @@ export class CjsAudioBackendGlobalReaders extends ICjsAudioGlobalReaders
     /**
      * Delegates collection of global RTPC transition boundaries from the
      * supplied time.
+     *
+     * @param {number} from AudioContext time.
+     * @returns {Array<number>} The backend's GetGlobalRTPCTransitionBoundaries result.
      */
     getGlobalRTPCTransitionBoundaries(from)
     {
@@ -32,6 +45,10 @@ export class CjsAudioBackendGlobalReaders extends ICjsAudioGlobalReaders
     /**
      * Delegates a timed global state-property weight query to the sound-engine
      * backend.
+     *
+     * @param {string|number} group State group name or id.
+     * @param {number} [at] AudioContext time; now when omitted.
+     * @returns {Array<{state: (string|number), weight: number}>} The backend's GetGlobalStatePropertyWeights result.
      */
     getGlobalStatePropertyWeights(group, at)
     {
@@ -41,6 +58,9 @@ export class CjsAudioBackendGlobalReaders extends ICjsAudioGlobalReaders
     /**
      * Delegates collection of global state transition boundaries from the
      * supplied time.
+     *
+     * @param {number} from AudioContext time.
+     * @returns {Array<number>} The backend's GetGlobalStateTransitionBoundaries result.
      */
     getGlobalStateTransitionBoundaries(from)
     {

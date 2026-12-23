@@ -165,7 +165,12 @@ const GUITAR_DISTORTION_TYPES = [
     "clip",
 ];
 
-/** Validates the host policy for authored Wwise dynamics realization. */
+/**
+ * Validates the host policy for authored Wwise dynamics realization.
+ *
+ * @param {string} [value="strict"] `strict` or `approximate-web-audio`; anything else throws a TypeError.
+ * @returns {string} The mode.
+ */
 export function normalizeWwiseDynamicsMode(value = "strict")
 {
     const mode = String(value);
@@ -179,7 +184,12 @@ export function normalizeWwiseDynamicsMode(value = "strict")
     return mode;
 }
 
-/** Validates the host policy for authored Wwise modulation realization. */
+/**
+ * Validates the host policy for authored Wwise modulation realization.
+ *
+ * @param {string} [value="strict"] `strict` or `approximate-web-audio`; anything else throws a TypeError.
+ * @returns {string} The mode.
+ */
 export function normalizeWwiseModulationMode(value = "strict")
 {
     const mode = String(value);
@@ -193,7 +203,12 @@ export function normalizeWwiseModulationMode(value = "strict")
     return mode;
 }
 
-/** Validates the host policy for authored Wwise distortion realization. */
+/**
+ * Validates the host policy for authored Wwise distortion realization.
+ *
+ * @param {string} [value="strict"] `strict` or `approximate-web-audio`; anything else throws a TypeError.
+ * @returns {string} The mode.
+ */
 export function normalizeWwiseDistortionMode(value = "strict")
 {
     const mode = String(value);
@@ -209,7 +224,12 @@ export function normalizeWwiseDistortionMode(value = "strict")
 
 export { normalizeWwiseReverbMode };
 
-/** Validates the host policy for observable Wwise Meter telemetry. */
+/**
+ * Validates the host policy for observable Wwise Meter telemetry.
+ *
+ * @param {string} [value="strict"] `strict` or `omit-telemetry`; anything else throws a TypeError.
+ * @returns {string} The mode.
+ */
 export function normalizeWwiseMeterFeedbackMode(value = "strict")
 {
     const mode = String(value);
@@ -230,6 +250,9 @@ export function normalizeWwiseMeterFeedbackMode(value = "strict")
  * reason is `"voice-limits"` (the v150 Audio Bus `MaxNumInstances` RTPC).
  * It does not apply the changing count or the Wwise eviction policy. Static
  * Bus maximum instances, stealing and virtual voices are never enforced.
+ *
+ * @param {string} [value="strict"] `strict` or `ignore`; anything else throws a TypeError.
+ * @returns {string} The mode.
  */
 export function normalizeWwiseVoiceLimitMode(value = "strict")
 {
@@ -250,6 +273,9 @@ export function normalizeWwiseVoiceLimitMode(value = "strict")
  * This is the distributed fallback used by routes the shared mixer rejects.
  * It holds static Parametric EQ only, so a shared Bus Delay has no
  * distributed fallback.
+ *
+ * @param {object|null|undefined} value Version-1 Bus effect catalog with `buses`; null or undefined gives an empty index, and an invalid catalog throws a TypeError.
+ * @returns {Map<string, Array<object>>} Normalized EQ chains by Bus id.
  */
 export function indexBusEffectCatalog(value)
 {
@@ -293,13 +319,25 @@ export function indexBusEffectCatalog(value)
     return result;
 }
 
-/** Validates one ordered, static Parametric-EQ-only effect chain. */
+/**
+ * Validates one ordered, static Parametric-EQ-only effect chain.
+ *
+ * @param {Array<object>} value Non-empty list of effect records with distinct slots; an invalid chain throws a TypeError.
+ * @param {string} ownerLabel Owner description quoted in errors.
+ * @returns {Array<object>} New normalized records sorted by slot index.
+ */
 export function normalizeStaticParametricEqChain(value, ownerLabel)
 {
     return NormalizeStaticWwiseEffectChain(value, ownerLabel, false);
 }
 
-/** Validates one ordered static effect chain supported on a source voice. */
+/**
+ * Validates one ordered static effect chain supported on a source voice.
+ *
+ * @param {Array<object>} value Non-empty list of effect records with distinct slots; an invalid chain throws a TypeError.
+ * @param {string} ownerLabel Owner description quoted in errors.
+ * @returns {Array<object>} New normalized records sorted by slot index.
+ */
 export function normalizeStaticSourceEffectChain(value, ownerLabel)
 {
     return NormalizeStaticWwiseEffectChain(value, ownerLabel, true);
@@ -1309,7 +1347,14 @@ function NormalizeStaticWwiseEffectChain(value, ownerLabel, allowSourceEffects)
     return effects;
 }
 
-/** Creates a distributable static effect chain for one collapsed dry route. */
+/**
+ * Creates a distributable static effect chain for one collapsed dry route.
+ *
+ * @param {BaseAudioContext} context Audio context that creates the nodes.
+ * @param {Map<string, Array<object>>|*} indexedCatalog Indexed Bus effect catalog; anything that is not a non-empty Map gives null.
+ * @param {Array<string|number>|null|undefined} busPathIds Bus ids of the route, whose effects are chained in path order.
+ * @returns {object|null} The chain from createWwiseEffectChain, or null.
+ */
 export function createBusEffectChain(context, indexedCatalog, busPathIds)
 {
     if (!(indexedCatalog instanceof Map) || !indexedCatalog.size)
@@ -1336,6 +1381,19 @@ export function createBusEffectChain(context, indexedCatalog, busPathIds)
  *   `readSourceEffectRtpc` reader is supplied;
  * - `wwiseMeterFeedback` is `"strict"` and a Meter writes a Game Parameter.
  * A record type outside the realizable set throws.
+ *
+ * @param {BaseAudioContext} context Audio context that creates the nodes.
+ * @param {Array<object>} effects Normalized effect records, in order.
+ * @param {object} [options={}] Realization policy.
+ * @param {string} [options.wwiseDynamics="strict"] Compressor and Peak Limiter policy.
+ * @param {string} [options.wwiseModulation="strict"] Flanger and Tremolo policy.
+ * @param {string} [options.wwiseDistortion="strict"] Guitar Distortion policy.
+ * @param {string} [options.wwiseReverb="strict"] Matrix Reverb policy.
+ * @param {string} [options.wwiseRoomVerb="strict"] RoomVerb policy.
+ * @param {string} [options.wwiseMeterFeedback="strict"] Meter telemetry policy.
+ * @param {number} [options.sourceChannelCount=1] Channel count of the source.
+ * @param {Function|null} [options.readSourceEffectRtpc=null] Reader for live source-effect RTPC curves.
+ * @returns {{input: AudioNode, output: AudioNode, nodes: Array<AudioNode>, sourceEffectRtpcLane: (CjsWwiseSourceEffectRtpcLane|null)}|null} The connected chain, or null when it stays dry.
  */
 export function createWwiseEffectChain(
     context,
@@ -2084,6 +2142,14 @@ function CreateWwiseDelayStage(context, effect)
  * f32 gain dB, f32 frequency Hz, f32 Q, u8 enabled), then f32 output gain dB
  * at 51 and u8 process LFE at 55. Only enabled bands are returned, in band
  * order. Process LFE 0 is rejected unless `allowIndependentLfe` is set.
+ *
+ * @param {Uint8Array} bytes The 56-byte parameter block; any other length or type throws a TypeError.
+ * @param {object} [options={}] Decode options.
+ * @param {string|number} options.effectId Effect id recorded in the result.
+ * @param {number} options.slotIndex Effect slot index recorded in the result.
+ * @param {string} [options.label] Description quoted in errors; defaults to `Wwise Parametric EQ <effectId>`.
+ * @param {boolean} [options.allowIndependentLfe=false] Accept process LFE 0.
+ * @returns {{effectId: string, slotIndex: number, type: string, bands: Array<object>, outputGainDb: number, processLfe: boolean}} Decoded record of type `parametric-eq`.
  */
 export function parseStaticParametricEqBytes(
     bytes,
@@ -2165,7 +2231,14 @@ export function parseStaticParametricEqBytes(
     };
 }
 
-/** Qualifies and decodes one static Parametric EQ from a portable Bus graph. */
+/**
+ * Qualifies and decodes one static Parametric EQ from a portable Bus graph.
+ *
+ * @param {object} effect Portable Bus graph effect; it must be a control-free, media-free Parametric EQ record with a 56-byte Base64 block, or a TypeError is thrown.
+ * @param {string|number} effectId Effect id.
+ * @param {number} slotIndex Effect slot index.
+ * @returns {object} Decoded record of type `parametric-eq`.
+ */
 export function parseGraphStaticParametricEq(effect, effectId, slotIndex)
 {
     const label = `Audio Bus graph effect ${effectId}`;
@@ -2181,7 +2254,14 @@ export function parseGraphStaticParametricEq(effect, effectId, slotIndex)
     );
 }
 
-/** Decodes one source-proven static v150 Wwise Delay parameter block. */
+/**
+ * Decodes one source-proven static v150 Wwise Delay parameter block.
+ *
+ * @param {object} effect Portable Bus graph effect; it must be a control-free, media-free Wwise Delay record with an 18-byte Base64 block, or a TypeError is thrown.
+ * @param {string|number} effectId Effect id.
+ * @param {number} slotIndex Effect slot index.
+ * @returns {object} Decoded record of type `delay`.
+ */
 export function parseGraphStaticWwiseDelay(effect, effectId, slotIndex)
 {
     const label = `Audio Bus graph effect ${effectId}`;
@@ -2203,6 +2283,13 @@ export function parseGraphStaticWwiseDelay(effect, effectId, slotIndex)
  * 18 bytes, little-endian: f32 delay seconds (0.001..1), f32 feedback %
  * (0..100), f32 wet/dry mix % (0..100), f32 output level dB (-96.3..0),
  * u8 enable feedback, u8 process LFE. Process LFE 0 is rejected.
+ *
+ * @param {Uint8Array} bytes The 18-byte parameter block; any other length or type throws a TypeError.
+ * @param {object} [options={}] Decode options.
+ * @param {string|number} options.effectId Effect id recorded in the result.
+ * @param {number} options.slotIndex Effect slot index recorded in the result.
+ * @param {string} [options.label] Description quoted in errors; defaults to `Wwise Delay <effectId>`.
+ * @returns {object} Decoded record of type `delay`.
  */
 export function parseStaticWwiseDelayBytes(
     bytes,
@@ -2270,6 +2357,13 @@ export function parseStaticWwiseDelayBytes(
  *
  * 59 bytes. Admits only the sine waveform (0) with zero phase offset and
  * spread and phase mode 0 (Left-Right).
+ *
+ * @param {Uint8Array} bytes The 59-byte parameter block; any other length or type throws a TypeError.
+ * @param {object} [options={}] Decode options.
+ * @param {string|number} options.effectId Effect id recorded in the result.
+ * @param {number} options.slotIndex Effect slot index recorded in the result.
+ * @param {string} [options.label] Description quoted in errors; defaults to `Wwise Flanger <effectId>`.
+ * @returns {object} Decoded record of type `flanger`.
  */
 export function parseStaticWwiseFlangerBytes(
     bytes,
@@ -2365,7 +2459,14 @@ export function parseStaticWwiseFlangerBytes(
     };
 }
 
-/** Qualifies and decodes one static source-local Wwise Flanger graph record. */
+/**
+ * Qualifies and decodes one static source-local Wwise Flanger graph record.
+ *
+ * @param {object} effect Portable Bus graph effect; it must be a control-free, media-free Wwise Flanger record with a 59-byte Base64 block, or a TypeError is thrown.
+ * @param {string|number} effectId Effect id.
+ * @param {number} slotIndex Effect slot index.
+ * @returns {object} Decoded record of type `flanger`.
+ */
 export function parseGraphStaticWwiseFlanger(effect, effectId, slotIndex)
 {
     const label = `Audio Bus graph effect ${effectId}`;
@@ -2390,6 +2491,14 @@ export function parseGraphStaticWwiseFlanger(effect, effectId, slotIndex)
  * record. The EVE corpus supports this version- and shape-bounded inference.
  * Waveform IDs 0, 1 and 2 are Sine, Square and Triangle, pinned by the
  * authoring order and the corpus presets.
+ *
+ * @param {Uint8Array} bytes The 38-byte parameter block; any other length or type throws a TypeError.
+ * @param {object} [options={}] Decode options.
+ * @param {string|number} options.effectId Effect id recorded in the result.
+ * @param {number} options.slotIndex Effect slot index recorded in the result.
+ * @param {string} [options.label] Description quoted in errors; defaults to `Wwise Tremolo <effectId>`.
+ * @param {number} [options.bankVersion=150] Bank version; only 150 is accepted.
+ * @returns {object} Decoded record of type `tremolo`.
  */
 export function parseStaticWwiseTremoloBytes(
     bytes,
@@ -2513,7 +2622,14 @@ function IsSupportedSquareTremoloShape({
         && phaseSpreadDegrees === EVE_OSSE_SQUARE_PHASE_SPREAD_DEGREES;
 }
 
-/** Qualifies one empirical static source-local EVE-v150 Tremolo record. */
+/**
+ * Qualifies one empirical static source-local EVE-v150 Tremolo record.
+ *
+ * @param {object} effect Portable Bus graph effect; it must be a control-free, media-free Wwise Tremolo record with a 38-byte Base64 block, or a TypeError is thrown.
+ * @param {string|number} effectId Effect id.
+ * @param {number} slotIndex Effect slot index.
+ * @returns {object} Decoded record of type `tremolo`.
+ */
 export function parseGraphStaticWwiseTremolo(effect, effectId, slotIndex)
 {
     const label = `Audio Bus graph effect ${effectId}`;
@@ -2535,6 +2651,14 @@ export function parseGraphStaticWwiseTremolo(effect, effectId, slotIndex)
  *
  * Only the 29-byte default-delay form is accepted; custom delay mode appends
  * one f32 per delay and is rejected by length and by the mode field.
+ *
+ * @param {Uint8Array} bytes The 29-byte parameter block; any other length or type throws a TypeError.
+ * @param {object} [options={}] Decode options.
+ * @param {string|number} options.effectId Effect id recorded in the result.
+ * @param {number} options.slotIndex Effect slot index recorded in the result.
+ * @param {string} [options.label] Description quoted in errors; defaults to `Wwise Matrix Reverb <effectId>`.
+ * @param {number} [options.bankVersion=150] Bank version; only 150 is accepted.
+ * @returns {object} Decoded record of type `matrix-reverb`.
  */
 export function parseStaticWwiseMatrixReverbBytes(
     bytes,
@@ -2604,7 +2728,14 @@ export function parseStaticWwiseMatrixReverbBytes(
     };
 }
 
-/** Qualifies the static source-local v150 Wwise Matrix Reverb subset. */
+/**
+ * Qualifies the static source-local v150 Wwise Matrix Reverb subset.
+ *
+ * @param {object} effect Portable Bus graph effect; it must be a control-free, media-free Wwise Matrix Reverb record with a 29-byte Base64 block, or a TypeError is thrown. Its `bankVersion` is passed to the decoder.
+ * @param {string|number} effectId Effect id.
+ * @param {number} slotIndex Effect slot index.
+ * @returns {object} Decoded record of type `matrix-reverb`.
+ */
 export function parseGraphStaticWwiseMatrixReverb(
     effect,
     effectId,
@@ -2625,7 +2756,14 @@ export function parseGraphStaticWwiseMatrixReverb(
     );
 }
 
-/** Qualifies one static source-local v150 Wwise RoomVerb record. */
+/**
+ * Qualifies one static source-local v150 Wwise RoomVerb record.
+ *
+ * @param {object} effect Portable Bus graph effect; it must be a control-free, media-free Wwise RoomVerb record with a 186-byte Base64 block, or a TypeError is thrown. Its `bankVersion` is passed to the decoder.
+ * @param {string|number} effectId Effect id.
+ * @param {number} slotIndex Effect slot index.
+ * @returns {object} Normalized record of type `roomverb`.
+ */
 export function parseGraphStaticWwiseRoomVerb(effect, effectId, slotIndex)
 {
     const label = `Audio Bus graph effect ${effectId}`;
@@ -2650,6 +2788,14 @@ export function parseGraphStaticWwiseRoomVerb(effect, effectId, slotIndex)
  * output gain dB and Wet/Dry. Pinned wwiser proves this layout but does not
  * reveal the proprietary Heavy transfer curve, so the portable
  * record remains inert unless the host explicitly selects an approximation.
+ *
+ * @param {Uint8Array} bytes The 126-byte parameter block; any other length or type throws a TypeError.
+ * @param {object} [options={}] Decode options.
+ * @param {string|number} options.effectId Effect id recorded in the result.
+ * @param {number} options.slotIndex Effect slot index recorded in the result.
+ * @param {string} [options.label] Description quoted in errors; defaults to `Wwise Guitar Distortion <effectId>`.
+ * @param {number} [options.bankVersion=150] Bank version; only 150 is accepted.
+ * @returns {object} Decoded record of type `guitar-distortion`.
  */
 export function parseStaticWwiseGuitarDistortionBytes(
     bytes,
@@ -2755,7 +2901,14 @@ export function parseStaticWwiseGuitarDistortionBytes(
     };
 }
 
-/** Qualifies the bounded static source-local v150 Guitar Distortion record. */
+/**
+ * Qualifies the bounded static source-local v150 Guitar Distortion record.
+ *
+ * @param {object} effect Portable Bus graph effect; it must be a control-free, media-free Wwise Guitar Distortion record with a 126-byte Base64 block, or a TypeError is thrown. Its `bankVersion` is passed to the decoder.
+ * @param {string|number} effectId Effect id.
+ * @param {number} slotIndex Effect slot index.
+ * @returns {object} Decoded record of type `guitar-distortion`.
+ */
 export function parseGraphStaticWwiseGuitarDistortion(
     effect,
     effectId,
@@ -2787,6 +2940,11 @@ export function parseGraphStaticWwiseGuitarDistortion(
  * 22 bytes, little-endian: f32 threshold dB (-96.3..0), f32 ratio (1..50),
  * f32 lookahead s (0.001..0.02), f32 release s (0.001..5), f32 output gain dB
  * (-24..24), u8 process LFE, u8 channel link.
+ *
+ * @param {object} effect Portable Bus graph effect; it must be a control-free, media-free Wwise Peak Limiter record with a 22-byte Base64 block, or a TypeError is thrown.
+ * @param {string|number} effectId Effect id.
+ * @param {number} slotIndex Effect slot index.
+ * @returns {object} Decoded record of type `peak-limiter`.
  */
 export function parseGraphStaticWwisePeakLimiter(effect, effectId, slotIndex)
 {
@@ -2857,6 +3015,11 @@ export function parseGraphStaticWwisePeakLimiter(effect, effectId, slotIndex)
  * 22 bytes, little-endian: f32 threshold dB (-96.3..0), f32 ratio (1..50),
  * f32 attack s (0..2), f32 release s (0..2), f32 output gain dB (-24..24),
  * u8 process LFE, u8 channel link.
+ *
+ * @param {object} effect Portable Bus graph effect; it must be a control-free, media-free Wwise Compressor record with a 22-byte Base64 block, or a TypeError is thrown.
+ * @param {string|number} effectId Effect id.
+ * @param {number} slotIndex Effect slot index.
+ * @returns {object} Decoded record of type `compressor`.
  */
 export function parseGraphStaticWwiseCompressor(effect, effectId, slotIndex)
 {
@@ -2925,6 +3088,14 @@ export function parseGraphStaticWwiseCompressor(effect, effectId, slotIndex)
  * (0..10 s), u8 infinite hold, u8 mode (0 peak, 1 RMS), u8 scope (0 global,
  * 1 game object), u8 apply downstream volume, u32 output Game Parameter ID
  * (0 for none). Bank version 150 only.
+ *
+ * @param {Uint8Array} bytes The 28-byte parameter block; any other length or type throws a TypeError.
+ * @param {object} [options={}] Decode options.
+ * @param {string|number} options.effectId Effect id recorded in the result.
+ * @param {number} options.slotIndex Effect slot index recorded in the result.
+ * @param {string} [options.label] Description quoted in errors; defaults to `Wwise Meter effect <effectId>`.
+ * @param {number} [options.bankVersion=150] Bank version; only 150 is accepted.
+ * @returns {object} Decoded record of type `meter`.
  */
 export function parseStaticWwiseMeterBytes(
     bytes,
@@ -3009,6 +3180,13 @@ export function parseStaticWwiseMeterBytes(
  * A Meter only measures, so a feedback-free Meter allocates no node. With
  * `wwiseMeterFeedback: "omit-telemetry"` a Game-Parameter-target Meter also
  * passes, producing no value and therefore none of its authored feedback.
+ *
+ * @param {object} effect Portable Bus graph effect; it must be a control-free, media-free Wwise Meter record with a 28-byte Base64 block, or a TypeError is thrown.
+ * @param {string|number} effectId Effect id.
+ * @param {number} slotIndex Effect slot index.
+ * @param {object} [options={}] Policy.
+ * @param {string} [options.wwiseMeterFeedback="strict"] `strict` rejects a Meter that writes a Game Parameter; `omit-telemetry` admits it.
+ * @returns {object} The Meter record with type `meter-omission` and `telemetryOmitted`.
  */
 export function parseGraphFeedbackFreeMeter(
     effect,
@@ -3053,6 +3231,14 @@ export function parseGraphFeedbackFreeMeter(
  * `wwiseDynamics: "approximate-web-audio"`. Every other plug-in throws.
  * Flanger and Tremolo stay source-local because their oscillators follow a
  * scheduled source's lifetime, which a shared Bus does not have.
+ *
+ * @param {object} effect Portable Bus graph effect, dispatched on its `pluginId`.
+ * @param {string|number} effectId Effect id.
+ * @param {number} slotIndex Effect slot index.
+ * @param {object} [options={}] Policy.
+ * @param {string} [options.wwiseDynamics="strict"] Compressor and Peak Limiter policy.
+ * @param {string} [options.wwiseMeterFeedback="strict"] Meter telemetry policy.
+ * @returns {object} The decoded record; approximated dynamics get type `compressor-approximation` or `peak-limiter-approximation`.
  */
 export function parseGraphSharedBusEffect(
     effect,

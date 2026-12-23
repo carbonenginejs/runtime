@@ -6,7 +6,12 @@ import {
 const BUS_VOLUME_PROPERTY = "bus-volume";
 const VOICE_VOLUME_PROPERTY = "voice-volume";
 
-/** Indexes an installed bus-RTPC catalog by authored bus id. */
+/**
+ * Indexes an installed bus-RTPC catalog by authored bus id.
+ *
+ * @param {{buses?: Object<string, Array<object>>}|null|undefined} catalog Bus RTPC catalog.
+ * @returns {Map<string, Array<object>>} Curves by bus id; empty without a catalog.
+ */
 export function indexBusRtpcCatalog(catalog)
 {
     const result = new Map();
@@ -19,7 +24,13 @@ export function indexBusRtpcCatalog(catalog)
     return result;
 }
 
-/** Returns whether any authored bus curve consumes one global parameter. */
+/**
+ * Returns whether any authored bus curve consumes one global parameter.
+ *
+ * @param {Map<string, Array<object>>|*} catalog Indexed bus RTPC catalog; anything that is not a Map gives false.
+ * @param {string} name Game Parameter name.
+ * @returns {boolean} True when a curve's `rtpc` is `name`.
+ */
 export function busRtpcCatalogUsesControl(catalog, name)
 {
     if (!(catalog instanceof Map)) return false;
@@ -33,7 +44,16 @@ export function busRtpcCatalogUsesControl(catalog, name)
     return false;
 }
 
-/** Returns whether one bus ancestry uses the selected RTPC gain property. */
+/**
+ * Returns whether one bus ancestry uses the selected RTPC gain property.
+ *
+ * A curve without a `property` counts as `bus-volume`.
+ *
+ * @param {Map<string, Array<object>>|*} catalog Indexed bus RTPC catalog; anything that is not a Map gives false.
+ * @param {Iterable<string|number>|null|undefined} busPathIds Bus ids of the ancestry.
+ * @param {string} property `bus-volume` or `voice-volume`.
+ * @returns {boolean} True when any bus on the path has a curve for the property.
+ */
 export function busRtpcPathUses(catalog, busPathIds, property)
 {
     if (!(catalog instanceof Map)) return false;
@@ -55,7 +75,18 @@ export function busRtpcPathUses(catalog, busPathIds, property)
     return false;
 }
 
-/** Evaluates additive Bus Volume RTPC gain across one dry bus ancestry. */
+/**
+ * Evaluates additive Bus Volume RTPC gain across one dry bus ancestry.
+ *
+ * Each bus on the path counts once; a curve whose RTPC has no current value
+ * uses its `defaultValue`.
+ *
+ * @param {Map<string, Array<object>>|*} catalog Indexed bus RTPC catalog; anything that is not a Map gives 0.
+ * @param {Iterable<string|number>|null|undefined} busPathIds Bus ids of the ancestry.
+ * @param {function(string, number=): (number|null|undefined)} readGlobalRtpc Reads a global RTPC value at a time; a falsy reader gives 0.
+ * @param {number} [at=undefined] Context time to evaluate at.
+ * @returns {number} Summed gain in dB.
+ */
 export function evaluateBusRtpcGainDb(
     catalog,
     busPathIds,
@@ -72,7 +103,18 @@ export function evaluateBusRtpcGainDb(
     );
 }
 
-/** Evaluates additive Voice Volume RTPC gain across one bus ancestry. */
+/**
+ * Evaluates additive Voice Volume RTPC gain across one bus ancestry.
+ *
+ * Each bus on the path counts once; a curve whose RTPC has no current value
+ * uses its `defaultValue`.
+ *
+ * @param {Map<string, Array<object>>|*} catalog Indexed bus RTPC catalog; anything that is not a Map gives 0.
+ * @param {Iterable<string|number>|null|undefined} busPathIds Bus ids of the ancestry.
+ * @param {function(string, number=): (number|null|undefined)} readGlobalRtpc Reads a global RTPC value at a time; a falsy reader gives 0.
+ * @param {number} [at=undefined] Context time to evaluate at.
+ * @returns {number} Summed gain in dB.
+ */
 export function evaluateBusVoiceRtpcGainDb(
     catalog,
     busPathIds,

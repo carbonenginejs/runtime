@@ -11,7 +11,16 @@ const WWISE_FILTER_CUTOFF_HZ = [
     20, 18, 17,
 ];
 
-/** Maps an additive Wwise filter percentage to its WebAudio cutoff. */
+/**
+ * Maps an additive Wwise filter percentage to its WebAudio cutoff.
+ *
+ * The percentage is clamped to 0..100 and interpolated linearly in the
+ * cutoff table; a high-pass reads the table from the other end.
+ *
+ * @param {number} value Filter amount in percent.
+ * @param {boolean} [highPass=false] Map as a high-pass cutoff.
+ * @returns {number} Cutoff frequency in Hz.
+ */
 export function wwiseFilterPercentToHz(value, highPass = false)
 {
     const percent = Math.max(0, Math.min(100, Number(value) || 0));

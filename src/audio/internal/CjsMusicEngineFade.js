@@ -9,13 +9,34 @@ export const FADE_CURVE_SAMPLES = 65;
 /** Shared fade scheduling for the music engine and its scheduled segments. */
 export class CjsMusicEngineFade
 {
-    /** Wwise AkCurveInterpolation sampled over normalized time. */
+    /**
+     * Wwise AkCurveInterpolation sampled over normalized time.
+     *
+     * @param {number} curve Wwise interpolation id.
+     * @param {number} progress Normalized time, 0 to 1.
+     * @returns {number} The curve's normalized value at `progress`.
+     */
     static fadeCurveValue(curve, progress)
     {
         return evaluateWwiseInterpolation(curve, progress);
     }
 
-    /** Schedules one linear or sampled Wwise interpolation on an AudioParam. */
+    /**
+     * Schedules one linear or sampled Wwise interpolation on an AudioParam.
+     *
+     * A non-positive duration sets `to` at `when`. A linear or non-integer
+     * curve uses a linear ramp; any other curve is sampled into a value
+     * curve of FADE_CURVE_SAMPLES points from `progress` to the end.
+     *
+     * @param {AudioParam} param Parameter to schedule.
+     * @param {number} from Value at the start of the whole fade.
+     * @param {number} to Value at the end of the fade.
+     * @param {number} when Context time the schedule starts.
+     * @param {number} duration Seconds the remaining fade takes.
+     * @param {number} curve Wwise interpolation id.
+     * @param {number} [progress=0] Normalized point of the fade already passed, clamped to 0..1.
+     * @returns {number} The value scheduled at `when`.
+     */
     static scheduleFade(
         param,
         from,

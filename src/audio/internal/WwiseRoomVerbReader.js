@@ -53,7 +53,12 @@ const TUNING_FINGERPRINT = {
 };
 const IMPULSE_CACHE = new WeakMap();
 
-/** Validates the independent host policy for Wwise RoomVerb realization. */
+/**
+ * Validates the independent host policy for Wwise RoomVerb realization.
+ *
+ * @param {string} [value="strict"] Realization mode; an unknown mode throws a TypeError.
+ * @returns {string} The mode.
+ */
 export function normalizeWwiseRoomVerbMode(value = "strict")
 {
     const mode = String(value);
@@ -73,6 +78,14 @@ export function normalizeWwiseRoomVerbMode(value = "strict")
  * The first browser slice deliberately admits only the audited EVE tuning
  * fingerprint and mono/stereo-compatible channel levels. Every other field is
  * retained so an approximation never silently invents missing authoring data.
+ *
+ * @param {Uint8Array} bytes The 186-byte parameter block; any other length or type throws a TypeError.
+ * @param {object} [options={}] Decode options.
+ * @param {string|number} options.effectId Effect id recorded in the result.
+ * @param {number} options.slotIndex Effect slot index recorded in the result.
+ * @param {string} [options.label] Description quoted in errors; defaults to `Wwise RoomVerb <effectId>`.
+ * @param {number} [options.bankVersion=150] Bank version; only 150 is accepted.
+ * @returns {object} The normalized RoomVerb record from normalizeWwiseRoomVerbEffect.
  */
 export function parseStaticWwiseRoomVerbBytes(
     bytes,
@@ -153,7 +166,17 @@ export function parseStaticWwiseRoomVerbBytes(
     return normalizeWwiseRoomVerbEffect(decoded, label);
 }
 
-/** Validates and freezes one portable static RoomVerb record. */
+/**
+ * Validates and normalizes one portable static RoomVerb record.
+ *
+ * Every field is range-checked and copied into a new object; the channel
+ * shape and tuning fingerprint must match the audited values, or a
+ * TypeError is thrown.
+ *
+ * @param {object} effect RoomVerb record.
+ * @param {string} label Description quoted in errors.
+ * @returns {object} New normalized record of type `roomverb`.
+ */
 export function normalizeWwiseRoomVerbEffect(effect, label)
 {
     if (!effect || typeof effect !== "object" || Array.isArray(effect))
@@ -257,6 +280,13 @@ export function normalizeWwiseRoomVerbEffect(effect, label)
  * Builds or reuses deterministic early/late impulse responses before any live
  * voice nodes are allocated. Wwise's proprietary ER tables and late algorithm
  * are unavailable; these buffers are explicitly procedural approximations.
+ *
+ * Buffers are cached per audio context.
+ *
+ * @param {BaseAudioContext} context Audio context that creates the buffers; it must have a positive sample rate.
+ * @param {object} effect Normalized RoomVerb record.
+ * @param {number} [channelCount=1] Source channel count, 1 or 2.
+ * @returns {{early: AudioBuffer|null, late: AudioBuffer}} Early-reflection impulse, or null when early reflections are off or silent, and the late impulse.
  */
 export function prepareWwiseRoomVerbApproximation(
     context,
@@ -307,7 +337,18 @@ export function prepareWwiseRoomVerbApproximation(
     };
 }
 
-/** Creates the live nodes for one prepared procedural RoomVerb stage. */
+/**
+ * Creates the live nodes for one prepared procedural RoomVerb stage.
+ *
+ * The input feeds a dry gain, an optional early-reflection convolver and a
+ * DC-filtered, optionally pre-delayed late convolver, each with its tone
+ * filters, summed into the output.
+ *
+ * @param {BaseAudioContext} context Audio context that creates the nodes.
+ * @param {object} effect Normalized RoomVerb record.
+ * @param {{early: AudioBuffer|null, late: AudioBuffer}} prepared Impulses from prepareWwiseRoomVerbApproximation.
+ * @returns {{input: GainNode, output: GainNode, nodes: Array<AudioNode>}} The connected stage, with every node it created.
+ */
 export function createWwiseRoomVerbApproximation(
     context,
     effect,
@@ -760,7 +801,11 @@ class WwiseRoomVerbReader
     /** The next byte to read. */
     _offset = 0;
 
-    /** Wraps one already length-qualified RoomVerb byte block. */
+    /**
+     * Wraps one already length-qualified RoomVerb byte block.
+     *
+     * @param {Uint8Array} bytes Parameter block.
+     */
     constructor(bytes)
     {
         this._view = new DataView(
@@ -770,7 +815,11 @@ class WwiseRoomVerbReader
         );
     }
 
-    /** Reads the next little-endian float32. */
+    /**
+     * Reads the next little-endian float32.
+     *
+     * @returns {number} The value.
+     */
     F32()
     {
         const value = this._view.getFloat32(this._offset, true);
@@ -779,7 +828,11 @@ class WwiseRoomVerbReader
         return value;
     }
 
-    /** Reads the next little-endian uint32. */
+    /**
+     * Reads the next little-endian uint32.
+     *
+     * @returns {number} The value.
+     */
     U32()
     {
         const value = this._view.getUint32(this._offset, true);
@@ -788,7 +841,13 @@ class WwiseRoomVerbReader
         return value;
     }
 
-    /** Reads the next strict Wwise byte boolean. */
+    /**
+     * Reads the next strict Wwise byte boolean.
+     *
+     * A byte other than 0 or 1 throws a TypeError.
+     *
+     * @returns {boolean} True for 1.
+     */
     Bool()
     {
         const value = this._view.getUint8(this._offset++);
@@ -800,7 +859,11 @@ class WwiseRoomVerbReader
         return value === 1;
     }
 
-    /** Verifies that the declared layout consumed the whole payload. */
+    /**
+     * Verifies that the declared layout consumed the whole payload.
+     *
+     * @param {string} label Description quoted in the TypeError for trailing bytes.
+     */
     AssertComplete(label)
     {
         if (this._offset !== this._view.byteLength)

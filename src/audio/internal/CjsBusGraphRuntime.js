@@ -23,7 +23,14 @@ export class CjsBusGraphRuntime
     /** Whether the runtime has been disposed. */
     _disposed = false;
 
-    /** Installs one validated portable Bus graph generation. */
+    /**
+     * Installs one validated portable Bus graph generation.
+     *
+     * Each catalog route gets a handle `{ index, route }`; SFX and music
+     * route references are indexed by canonical node id.
+     *
+     * @param {object} catalog Version-1 Bus graph catalog with `routes`, `sfxRoutes` and `musicRoutes`; anything else throws a TypeError.
+     */
     constructor(catalog)
     {
         const value = RequireRecord(catalog, "Audio Bus graph runtime catalog");
@@ -49,31 +56,56 @@ export class CjsBusGraphRuntime
         );
     }
 
-    /** Resolves one SFX Sound's stable route handle, or null when it is unrouted. */
+    /**
+     * Resolves one SFX Sound's stable route handle, or null when it is unrouted.
+     *
+     * @param {string|number|null|undefined} nodeId SFX Sound node id.
+     * @param {object} [projection=undefined] Consumer route projection checked against the catalog route; a mismatch throws.
+     * @returns {object|null} The route handle, or null when unrouted, without an id, or after disposal.
+     */
     ResolveSfxRoute(nodeId, projection = undefined)
     {
         return this._Resolve(this._sfxRoutes, nodeId, projection, "SFX Sound");
     }
 
-    /** Resolves one music track's stable route handle, or null when it is unrouted. */
+    /**
+     * Resolves one music track's stable route handle, or null when it is unrouted.
+     *
+     * @param {string|number|null|undefined} trackId Music Track node id.
+     * @param {object} [projection=undefined] Consumer route projection checked against the catalog route; a mismatch throws.
+     * @returns {object|null} The route handle, or null when unrouted, without an id, or after disposal.
+     */
     ResolveMusicRoute(trackId, projection = undefined)
     {
         return this._Resolve(this._musicRoutes, trackId, projection, "music track");
     }
 
-    /** Returns the immutable installed catalog while this generation is live. */
+    /**
+     * Returns the immutable installed catalog while this generation is live.
+     *
+     * @returns {object|null} The catalog, or null after disposal.
+     */
     GetCatalog()
     {
         return this._disposed ? null : this._catalog;
     }
 
-    /** Returns whether a route handle belongs to this live generation. */
+    /**
+     * Returns whether a route handle belongs to this live generation.
+     *
+     * @param {object} handle Route handle.
+     * @returns {boolean} True when the handle is one of this generation's routes and it is not disposed.
+     */
     OwnsRouteHandle(handle)
     {
         return !this._disposed && this._routes.includes(handle);
     }
 
-    /** Invalidates this library generation. Safe to call more than once. */
+    /**
+     * Invalidates this library generation. Safe to call more than once.
+     *
+     * Clears the catalog, routes and route indices.
+     */
     Dispose()
     {
         if (this._disposed) return;
@@ -84,7 +116,15 @@ export class CjsBusGraphRuntime
         this._musicRoutes.clear();
     }
 
-    /** Resolves and optionally verifies one exact route projection. */
+    /**
+     * Resolves and optionally verifies one exact route projection.
+     *
+     * @param {Map<string, object>} index Route handles by canonical node id.
+     * @param {string|number|null|undefined} rawId Node id; null or undefined gives null.
+     * @param {object|undefined} projection Consumer route projection to check, or undefined to skip the check.
+     * @param {string} kind Node description quoted in errors.
+     * @returns {object|null} The route handle, or null when unrouted or after disposal.
+     */
     _Resolve(index, rawId, projection, kind)
     {
         if (this._disposed || rawId === null || rawId === undefined)

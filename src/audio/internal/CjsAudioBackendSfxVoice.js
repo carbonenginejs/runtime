@@ -6,7 +6,26 @@ import { meta } from "#schema";
 /** Owns one realized SFX voice's authored, runtime, and Web Audio state. */
 export class CjsAudioBackendSfxVoice
 {
-    /** Initializes one voice from its resolved descriptor and owned nodes. */
+    /**
+     * Initializes one voice from its resolved descriptor and owned nodes.
+     *
+     * Copies the descriptor's playback, gain, filter, timing and identity
+     * fields, the emitter's control-state maps and the voice's nodes onto the
+     * voice, and resets its runtime playback state.
+     *
+     * @param {object} options Voice inputs.
+     * @param {number} options.gameObjID Game object the voice plays on.
+     * @param {object} options.descriptor Resolved voice descriptor.
+     * @param {object} options.emitterNodes Emitter state holding the `voiceVolumes`, `busVoiceVolumes`, `voicePitches`, `voiceLowPasses`, `voiceHighPasses` and `busVolumes` control states.
+     * @param {object|null} options.busGraphRoute Route handle from the Bus graph runtime, or null when unrouted.
+     * @param {object|null} options.emitterRouteBranch Emitter route branch; its `sharedBusFaders` and `sharedBusDucking` flags are copied.
+     * @param {boolean} options.sharedBusFilters True when the shared Bus mixer applies the Bus State filters.
+     * @param {boolean} options.usesBusPitch True when the voice's Bus path authors a State pitch.
+     * @param {function(number): object} options.getBusStateProperties Returns the Bus State properties at a context time.
+     * @param {number} options.rtpcTransitionEnd Last relevant control-transition boundary at creation.
+     * @param {Array<number>} options.controlTransitionBoundaries Future State and RTPC transition boundaries at creation, ascending.
+     * @param {object} options.nodes The voice's Web Audio nodes: gains, filters, source-effect and Bus-effect nodes.
+     */
     constructor({
         gameObjID,
         descriptor,
@@ -129,6 +148,8 @@ export class CjsAudioBackendSfxVoice
      * Flanger and Tremolo oscillators start once here and keep running, and
      * so keep their phase, through pause and source recreation until
      * `StopSourceEffects()`.
+     *
+     * @param {number} at Context time passed to each scheduled node's `start`.
      */
     StartSourceEffects(at)
     {
@@ -141,7 +162,12 @@ export class CjsAudioBackendSfxVoice
         for (const source of sources) source.start(at);
     }
 
-    /** Stops voice-owned scheduled effect nodes once at final disposal. */
+    /**
+     * Stops voice-owned scheduled effect nodes once at final disposal.
+     *
+     * Does nothing when they were never started or are already stopped; a
+     * node that throws on `stop` is skipped.
+     */
     StopSourceEffects()
     {
         if (!this.sourceEffectsStarted || this.sourceEffectsStopped) return;
@@ -160,7 +186,12 @@ export class CjsAudioBackendSfxVoice
         }
     }
 
-    /** Stops and disconnects the source-local effect chain once. */
+    /**
+     * Stops and disconnects the source-local effect chain once.
+     *
+     * Also disposes the source-effect RTPC lane and empties the effect node
+     * list.
+     */
     DisconnectSourceEffects()
     {
         this.StopSourceEffects();
@@ -173,7 +204,12 @@ export class CjsAudioBackendSfxVoice
         this.sourceEffectNodes = [];
     }
 
-    /** Disconnects every disposable Web Audio node owned by this voice. */
+    /**
+     * Disconnects every disposable Web Audio node owned by this voice.
+     *
+     * Disconnects the source-effect chain first, then the source, filters,
+     * gains and Bus-effect nodes.
+     */
     DisconnectNodes()
     {
         this.DisconnectSourceEffects();

@@ -14,7 +14,19 @@ export class CjsMusicEngineScheduledSegment
     /** The AudioContext the segment plays in. */
     _context = null;
 
-    /** Initializes one scheduled segment around its connected gain lane. */
+    /**
+     * Initializes one scheduled segment around its connected gain lane.
+     *
+     * @param {object} options Segment inputs.
+     * @param {BaseAudioContext} options.context Audio context the segment plays in.
+     * @param {GainNode} options.gain Segment gain node the clips feed by default.
+     * @param {string|number} options.segmentId Music segment id.
+     * @param {number} options.scheduleId Serial number of this scheduling.
+     * @param {number|null} options.targetId The target the segment plays for.
+     * @param {number} options.startCtx Context time the segment starts.
+     * @param {number} options.endCtx Context time the segment ends.
+     * @param {object|null} options.timeline Musical timeline, with `startCtx` (context time of segment position 0) and `meter`.
+     */
     constructor({
         context,
         gain,
@@ -44,7 +56,25 @@ export class CjsMusicEngineScheduledSegment
         this.disposed = false;
     }
 
-    /** Retains and asynchronously realizes one already-windowed clip. */
+    /**
+     * Retains and asynchronously realizes one already-windowed clip.
+     *
+     * The clip's end is its start plus the audible window left after the
+     * offset; the segment's audible end grows to cover it.
+     *
+     * @param {object} options Clip inputs.
+     * @param {string|number} options.sourceId Media id of the clip.
+     * @param {number} options.startCtx Context time the clip starts.
+     * @param {number} options.offsetMs Offset into the media at the start, in milliseconds.
+     * @param {number} options.initialOffsetMs Authored offset the audible window is measured from, in milliseconds.
+     * @param {number} options.audibleStartMs Start of the audible window, in milliseconds.
+     * @param {number} options.audibleEndMs End of the audible window, in milliseconds.
+     * @param {boolean} options.isPrepared True when the acquired buffer is ready rather than a promise.
+     * @param {function(): (AudioNode|null)} options.resolveDestination Returns the clip's destination, or null for the segment gain.
+     * @param {function(): {prepared: *, isLive: function(): boolean}} options.acquireBuffer Returns the buffer or its promise, and the liveness check.
+     * @param {Function} options.scheduleDuck Schedules ducking for the clip's start and end time.
+     * @returns {CjsMusicEngineScheduledClip} The retained clip.
+     */
     ScheduleClip({
         sourceId,
         startCtx,
@@ -84,7 +114,11 @@ export class CjsMusicEngineScheduledSegment
         return entry;
     }
 
-    /** Arms audio-clock stops for a future authored pause boundary. */
+    /**
+     * Arms audio-clock stops for a future authored pause boundary.
+     *
+     * @param {number} pauseAt Context time of the pause boundary.
+     */
     SchedulePauseAt(pauseAt)
     {
         for (const entry of this.sources)
@@ -93,7 +127,11 @@ export class CjsMusicEngineScheduledSegment
         }
     }
 
-    /** Cancels a future freeze when Resume arrives during the Pause fade. */
+    /**
+     * Cancels a future freeze when Resume arrives during the Pause fade.
+     *
+     * Cancels the armed pause on every clip.
+     */
     CancelScheduledPause()
     {
         for (const entry of this.sources)
@@ -102,7 +140,14 @@ export class CjsMusicEngineScheduledSegment
         }
     }
 
-    /** Freezes every clip at one authored musical boundary. */
+    /**
+     * Freezes every clip at one authored musical boundary.
+     *
+     * Envelopes still running at `pauseAt` hold their value there and keep
+     * their remaining delay, duration and progress for ResumeAt.
+     *
+     * @param {number} pauseAt Context time of the pause boundary.
+     */
     PauseAt(pauseAt)
     {
         for (const envelope of this.envelopes)
@@ -134,7 +179,15 @@ export class CjsMusicEngineScheduledSegment
         }
     }
 
-    /** Shifts this segment and resumes each retained clip together. */
+    /**
+     * Shifts this segment and resumes each retained clip together.
+     *
+     * The segment times, timeline and fade end move by `resumeAt - pauseAt`;
+     * paused envelopes are rescheduled from where they stopped.
+     *
+     * @param {number} resumeAt Context time playback resumes.
+     * @param {number} pauseAt Context time playback paused.
+     */
     ResumeAt(resumeAt, pauseAt)
     {
         const delta = resumeAt - pauseAt;
@@ -173,7 +226,11 @@ export class CjsMusicEngineScheduledSegment
         }
     }
 
-    /** Returns each gain parameter participating in synchronized fades. */
+    /**
+     * Returns each gain parameter participating in synchronized fades.
+     *
+     * @returns {Array<AudioParam>} The segment gain, then each route's transition gain.
+     */
     GetGainParams()
     {
         const params = [ this.gain.gain ];
@@ -185,7 +242,17 @@ export class CjsMusicEngineScheduledSegment
         return params;
     }
 
-    /** Retains and schedules one musical gain envelope. */
+    /**
+     * Retains and schedules one musical gain envelope.
+     *
+     * Every fade gain is set silent, then ramps from 0 to 1.
+     *
+     * @param {object} options Fade inputs.
+     * @param {number} options.when Context time the fade starts.
+     * @param {number} options.duration Fade length in seconds.
+     * @param {number} options.curve Wwise interpolation id.
+     * @param {number} [options.progress=0] Normalized point of the fade already passed.
+     */
     FadeIn({ when, duration, curve, progress = 0 })
     {
         for (const param of this.GetGainParams())
@@ -204,7 +271,18 @@ export class CjsMusicEngineScheduledSegment
         }
     }
 
-    /** Records and schedules one authored music automation envelope. */
+    /**
+     * Records and schedules one authored music automation envelope.
+     *
+     * @param {object} options Envelope inputs.
+     * @param {AudioParam} options.param Parameter to automate.
+     * @param {number} options.from Value at the start of the whole envelope.
+     * @param {number} options.to Value at the end.
+     * @param {number} options.start Context time the envelope starts.
+     * @param {number} options.duration Envelope length in seconds.
+     * @param {number} options.curve Wwise interpolation id.
+     * @param {number} [options.progress=0] Normalized point of the envelope already passed.
+     */
     _ScheduleEnvelope({
         param,
         from,
@@ -236,7 +314,21 @@ export class CjsMusicEngineScheduledSegment
         );
     }
 
-    /** Fades this segment and stops loaded or future sources. */
+    /**
+     * Fades this segment and stops loaded or future sources.
+     *
+     * A second fade does nothing unless `override` is set, and an override
+     * can only end sooner. Realized clips stop at the fade end; unrealized
+     * clips are cancelled when the fade has already ended.
+     *
+     * @param {object} options Fade inputs.
+     * @param {number} options.when Context time the fade starts.
+     * @param {number} options.duration Fade length in seconds.
+     * @param {number|null} [options.startValue=null] Non-null for an authored fade, which starts from 1 with `fadeCurve` and `progress`; otherwise a linear fade.
+     * @param {number} [options.fadeCurve=LINEAR_FADE_CURVE] Wwise interpolation id of an authored fade.
+     * @param {number} [options.progress=0] Normalized point of an authored fade already passed.
+     * @param {boolean} [options.override=false] Replace a fade already running.
+     */
     FadeOut({
         when,
         duration,
@@ -311,7 +403,12 @@ export class CjsMusicEngineScheduledSegment
         }
     }
 
-    /** Cancels and disconnects every Web Audio node owned by this segment. */
+    /**
+     * Cancels and disconnects every Web Audio node owned by this segment.
+     *
+     * Disposes every clip, disconnects the route nodes and the segment gain,
+     * and does nothing on later calls.
+     */
     Dispose()
     {
         if (this.disposed) return;

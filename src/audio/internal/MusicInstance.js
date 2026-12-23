@@ -5,7 +5,16 @@ import { meta } from "#schema";
 /** One posted music event's selection, scheduling, and transport state. */
 export class MusicInstance
 {
-    /** Creates the scheduling state for one posted music event. */
+    /**
+     * Creates the scheduling state for one posted music event.
+     *
+     * @param {object} options Instance identity.
+     * @param {number} options.playingID Playing id of the posted event.
+     * @param {number} options.gameObjID Game object the event was posted on.
+     * @param {string|number} options.rootId Music node the event plays.
+     * @param {{playingID: number, instances: Set<MusicInstance>}} options.group The posting's group, shared by every instance of the playing id.
+     * @param {Map|null} [options.busVolumeStates] The Bus Volume states the music's bus gains follow; null when absent.
+     */
     constructor({ playingID, gameObjID, rootId, group, busVolumeStates })
     {
         this.playingID = playingID;
@@ -53,13 +62,21 @@ export class MusicInstance
         this.authoredPrepared = null;
     }
 
-    /** Whether an authored Pause has frozen the timeline. */
+    /**
+     * Whether an authored Pause has frozen the timeline.
+     *
+     * @returns {boolean} True when the authored Pause is in its `paused` phase.
+     */
     IsAuthoredPaused()
     {
         return this.authoredPause !== null && this.authoredPause.phase === "paused";
     }
 
-    /** Whether an authored Pause is still fading out, the timeline not yet frozen. */
+    /**
+     * Whether an authored Pause is still fading out, the timeline not yet frozen.
+     *
+     * @returns {boolean} True when the authored Pause is in its `pausing` phase.
+     */
     IsAuthoredPausing()
     {
         return this.authoredPause !== null && this.authoredPause.phase === "pausing";

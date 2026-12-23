@@ -25,7 +25,12 @@ const FDN_DELAY_SECONDS = [
 const MINIMUM_DAMPING_HZ = 1000;
 const MAXIMUM_DAMPING_HZ = 20000;
 
-/** Validates the host policy for source-local Wwise reverb realization. */
+/**
+ * Validates the host policy for source-local Wwise reverb realization.
+ *
+ * @param {string} [value="strict"] `strict` or `approximate-web-audio`; anything else throws a TypeError.
+ * @returns {string} The mode.
+ */
 export function normalizeWwiseReverbMode(value = "strict")
 {
     const mode = String(value);
@@ -45,6 +50,10 @@ export function normalizeWwiseReverbMode(value = "strict")
  * Wwise's proprietary matrix, channel, and damping laws are unavailable. This
  * deterministic cyclic FDN preserves dry/wet levels, pre-delay, and nominal
  * T60 only. Voice disposal intentionally cuts its remaining reverb state.
+ *
+ * @param {BaseAudioContext} context Audio context that creates the nodes.
+ * @param {{dryLevelDb: number, wetLevelDb: number, preDelaySeconds: number, reverbTimeSeconds: number, hfRatio: number}} effect Normalized Matrix Reverb effect.
+ * @returns {{input: AudioNode, output: AudioNode, nodes: Array<AudioNode>}} The connected node graph, with every node it created.
  */
 export function createWwiseMatrixReverbApproximation(context, effect)
 {

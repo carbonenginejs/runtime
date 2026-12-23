@@ -119,7 +119,25 @@ export class CjsSharedBusMixer
     /** Whether the mixer has been disposed. */
     _disposed = false;
 
-    /** Creates a generation-scoped mixer for one validated Bus graph. */
+    /**
+     * Creates a generation-scoped mixer for one validated Bus graph.
+     *
+     * A missing runtime, a runtime without a live version-1 catalog, or a
+     * missing destination throws a TypeError. Without global readers, routes
+     * that need a global RTPC or State value are not realized.
+     *
+     * @param {object} [options={}] Mixer inputs.
+     * @param {BaseAudioContext} options.context Audio context the nodes are made in.
+     * @param {CjsBusGraphRuntime} options.runtime Bus graph runtime whose route handles the mixer accepts.
+     * @param {AudioNode} options.destination Node the root Buses feed.
+     * @param {object|null|undefined} options.busRtpcs Bus RTPC catalog.
+     * @param {object|null|undefined} options.busStates Bus State catalog.
+     * @param {CjsBusDuckingController|null|undefined} options.busDuckingController Shared ducking controller, or none.
+     * @param {ICjsAudioGlobalReaders|null} [options.globalReaders=null] Global RTPC and State readers.
+     * @param {string} [options.wwiseDynamics="strict"] Compressor and Peak Limiter policy.
+     * @param {string} [options.wwiseMeterFeedback="strict"] Meter telemetry policy.
+     * @param {string} [options.wwiseVoiceLimits="strict"] Dynamic voice-limit policy.
+     */
     constructor({
         context,
         runtime,
@@ -180,6 +198,17 @@ export class CjsSharedBusMixer
     /**
      * Gets a stable category entry for a qualified route, or null when any
      * authored processing barrier remains on its dry ancestry.
+     *
+     * The first call for a route and category builds the entry gain, its dry
+     * leg and any aux send legs into the shared Bus inputs; later calls
+     * return the same entry. Music routes with Voice Volume RTPCs or aux
+     * sends get null.
+     *
+     * @param {object} handle Route handle from the Bus graph runtime.
+     * @param {string} kind `sfx` or `music`; anything else throws a TypeError.
+     * @param {object} [options={}] Entry options.
+     * @param {boolean} [options.allowAudibleAux=true] False gives null for a route with an audible aux send.
+     * @returns {GainNode|null} The route's category entry, or null.
      */
     GetInput(handle, kind, { allowAudibleAux = true } = {})
     {
@@ -263,7 +292,12 @@ export class CjsSharedBusMixer
         return entry;
     }
 
-    /** Returns whether this mixer owns whole-path State filters for a route. */
+    /**
+     * Returns whether this mixer owns whole-path State filters for a route.
+     *
+     * @param {object} handle Route handle from the Bus graph runtime.
+     * @returns {boolean} True for a live, qualified route with an aux send.
+     */
     OwnsRouteStateFilters(handle)
     {
         return !this._disposed
@@ -272,7 +306,12 @@ export class CjsSharedBusMixer
             && this._routeAuxSends.get(handle).length > 0;
     }
 
-    /** Updates existing and future category entries without merging routes. */
+    /**
+     * Updates existing and future category entries without merging routes.
+     *
+     * @param {string} kind `sfx` or `music`; anything else throws a TypeError.
+     * @param {number} value Volume, clamped to 0..1; a non-number gives 0.
+     */
     SetCategoryVolume(kind, value)
     {
         const category = String(kind);
@@ -293,7 +332,11 @@ export class CjsSharedBusMixer
         }
     }
 
-    /** Re-evaluates every allocated physical Bus fader and State filter. */
+    /**
+     * Re-evaluates every allocated physical Bus fader and State filter.
+     *
+     * Also reschedules every route duck gain. Does nothing once disposed.
+     */
     RefreshBusControls()
     {
         if (this._disposed) return;
@@ -314,13 +357,22 @@ export class CjsSharedBusMixer
         }
     }
 
-    /** @deprecated Use RefreshBusControls. */
+    /**
+     * Calls RefreshBusControls.
+     *
+     * @deprecated Use RefreshBusControls.
+     */
     RefreshBusFaders()
     {
         this.RefreshBusControls();
     }
 
-    /** Disconnects every entry and shared Bus node. Safe to call repeatedly. */
+    /**
+     * Disconnects every entry and shared Bus node. Safe to call repeatedly.
+     *
+     * Also clears every cache and drops the catalog, runtime, readers,
+     * destination and context.
+     */
     Dispose()
     {
         if (this._disposed) return;
@@ -367,7 +419,15 @@ export class CjsSharedBusMixer
         this._context = null;
     }
 
-    /** Qualifies a complete dry route before allocating any audio nodes. */
+    /**
+     * Qualifies a complete dry route before allocating any audio nodes.
+     *
+     * The answer is cached per handle; a qualified route's aux sends are
+     * stored for GetInput.
+     *
+     * @param {object} handle Route handle from the Bus graph runtime.
+     * @returns {boolean} True when every Bus on the path can be realized and its controls and effects keep their order.
+     */
     _IsRouteQualified(handle)
     {
         if (this._qualification.has(handle))
@@ -479,7 +539,13 @@ export class CjsSharedBusMixer
         return qualified;
     }
 
-    /** Returns whether one physical Bus fader has every required live reader. */
+    /**
+     * Returns whether one physical Bus fader has every required live reader.
+     *
+     * @param {string} busId Bus id.
+     * @param {object} bus Catalog Bus.
+     * @returns {boolean|null} True when the Bus Volume RTPC and State readers it needs exist and its static Bus Volume is finite; otherwise false or null.
+     */
     _CanRealizeBusFader(busId, bus)
     {
         const path = [ String(busId) ];
@@ -503,7 +569,16 @@ export class CjsSharedBusMixer
             && Number.isFinite(Number(bus.busVolumeDb ?? 0));
     }
 
-    /** Decodes one Bus's complete active effect sequence, or returns null. */
+    /**
+     * Decodes one Bus's complete active effect sequence, or returns null.
+     *
+     * The result is cached per Bus. Unsupported processing reasons, slots or
+     * effects, or a missing distributed control catalog give null.
+     *
+     * @param {string} busId Bus id.
+     * @param {object} bus Catalog Bus.
+     * @returns {Array<object>|null} Decoded effects of the non-bypassed slots in slot order, or null.
+     */
     _GetQualifiedBusEffects(busId, bus)
     {
         const id = String(busId);
@@ -600,6 +675,10 @@ export class CjsSharedBusMixer
      * Qualifies one exact route-level static user send, or proves all sends
      * silent. The wet branch must rejoin the dry ancestry before any
      * branch-exclusive pitch, action, or gain-placement ambiguity.
+     *
+     * @param {object} route Catalog route.
+     * @param {Set<string>} dryPathIds Bus ids of the dry path, in order.
+     * @returns {Array<{targetBusId: string, gainDb: number, dryPathIds: Array<string>, wetPathIds: Array<string>}>|null} No sends when all are silent, the one realizable send, or null when the sends cannot be realized.
      */
     _GetRouteAuxSends(route, dryPathIds)
     {
@@ -721,7 +800,12 @@ export class CjsSharedBusMixer
         } ];
     }
 
-    /** Proves one combined dry/wet ancestry can separate duck properties. */
+    /**
+     * Proves one combined dry/wet ancestry can separate duck properties.
+     *
+     * @param {Array<string>} busPathIds Bus ids of the combined ancestry.
+     * @returns {boolean} True without a ducking controller, or when the controller can split the path's target properties.
+     */
     _CanSplitDuckingProperties(busPathIds)
     {
         return !this._busDuckingController
@@ -730,7 +814,12 @@ export class CjsSharedBusMixer
             ) === true;
     }
 
-    /** Returns whether one whole-route State filter has every required seam. */
+    /**
+     * Returns whether one whole-route State filter has every required seam.
+     *
+     * @param {Array<string>} busPathIds Bus ids of the route leg.
+     * @returns {boolean|Function|null} Truthy when the path authors no State filter, or when both global State readers exist; otherwise falsy.
+     */
     _CanRealizeRouteFilters(busPathIds)
     {
         const usesFilters = busStatePathUses(
@@ -748,7 +837,12 @@ export class CjsSharedBusMixer
                 && this._readGlobalStateTransitionBoundaries);
     }
 
-    /** Returns whether every authored user send is provably below Wwise silence. */
+    /**
+     * Returns whether every authored user send is provably below Wwise silence.
+     *
+     * @param {object} owner Catalog Bus or route with `userAuxSends`.
+     * @returns {boolean} True when no reflections send exists and every user send is static, unfiltered and at most -96 dB including its silent return.
+     */
     _HasOnlySilentUserAuxSends(owner)
     {
         if (!owner
@@ -773,6 +867,9 @@ export class CjsSharedBusMixer
      * Proves one static Auxiliary Bus return cannot rise above Wwise's
      * -96 dB silence threshold. Audible, dynamic, or signal-escaping wet paths
      * remain barriers; this is an omission proof rather than aux realization.
+     *
+     * @param {string|number} targetBusId Auxiliary Bus the send targets.
+     * @returns {number|null} The upper bound of the return's gain in dB when it is at most -96 dB, otherwise null; cached per target.
      */
     _SilentAuxReturnGainDb(targetBusId)
     {
@@ -858,7 +955,12 @@ export class CjsSharedBusMixer
         return result;
     }
 
-    /** Rejects bypassed slots that still carry media, controls, or rendering. */
+    /**
+     * Rejects bypassed slots that still carry media, controls, or rendering.
+     *
+     * @param {object} bus Catalog Bus.
+     * @returns {boolean} True when every slot is bypassed, unrendered, and its effect has no media or controls.
+     */
     _HasOnlyInertBypassedEffects(bus)
     {
         for (const slot of bus.effects)
@@ -885,7 +987,14 @@ export class CjsSharedBusMixer
         return true;
     }
 
-    /** Adds maximum installed RTPC gain and rejects any control that can amplify. */
+    /**
+     * Adds maximum installed RTPC gain and rejects any control that can amplify.
+     *
+     * @param {string} busId Bus id.
+     * @param {Array<string>} reasons The Bus's processing reasons; `rtpc` and `state` must match the installed catalogs.
+     * @param {function(number): void} add Receives each non-Voice-Volume curve's maximum gain in dB.
+     * @returns {boolean} False when the reasons disagree with the catalogs or any curve or State can raise the gain.
+     */
     _AccumulateSilentControlUpperBound(busId, reasons, add)
     {
         const id = String(busId);
@@ -944,7 +1053,16 @@ export class CjsSharedBusMixer
         return true;
     }
 
-    /** Lazily realizes and returns one shared physical Bus input. */
+    /**
+     * Lazily realizes and returns one shared physical Bus input.
+     *
+     * The first call builds the Bus's input gain, effect chain and fader and
+     * connects them to its parent Bus input, or to the destination for a
+     * root Bus.
+     *
+     * @param {string|number} busId Bus id.
+     * @returns {GainNode} The Bus input.
+     */
     _GetBusInput(busId)
     {
         const id = String(busId);
@@ -987,7 +1105,13 @@ export class CjsSharedBusMixer
         return input;
     }
 
-    /** Returns whether one physical Bus needs a non-neutral shared fader. */
+    /**
+     * Returns whether one physical Bus needs a non-neutral shared fader.
+     *
+     * @param {string} busId Bus id.
+     * @param {object} bus Catalog Bus.
+     * @returns {boolean} True for a non-zero static Bus Volume, a Bus Volume RTPC or a State gain.
+     */
     _BusNeedsFader(busId, bus)
     {
         const path = [ String(busId) ];
@@ -997,7 +1121,12 @@ export class CjsSharedBusMixer
             || busStatePathUses(this._busStates, path, "gainDb");
     }
 
-    /** Schedules all globally shared gain contributions for one Bus fader. */
+    /**
+     * Schedules all globally shared gain contributions for one Bus fader.
+     *
+     * @param {string} busId Bus id.
+     * @param {AudioParam} param The fader's gain parameter.
+     */
     _ScheduleBusFader(busId, param)
     {
         scheduleSharedBusFader({
@@ -1016,7 +1145,15 @@ export class CjsSharedBusMixer
         });
     }
 
-    /** Creates the additive LPF/HPF pair for one complete dry or wet leg. */
+    /**
+     * Creates the additive LPF/HPF pair for one complete dry or wet leg.
+     *
+     * Only the filters the path's States author are created; each is
+     * scheduled at once.
+     *
+     * @param {Array<string|number>|null|undefined} busPathIds Bus ids of the leg.
+     * @returns {{input: BiquadFilterNode, output: BiquadFilterNode, records: Array<object>}|null} The connected filters and their schedule records, or null when the path authors neither.
+     */
     _CreateRouteFilters(busPathIds)
     {
         const path = (busPathIds ?? []).map(String);
@@ -1069,7 +1206,11 @@ export class CjsSharedBusMixer
         };
     }
 
-    /** Schedules one whole-route State LPF or HPF record. */
+    /**
+     * Schedules one whole-route State LPF or HPF record.
+     *
+     * @param {{node: BiquadFilterNode, busPathIds: Array<string>, property: string, highPass: boolean}} record Filter record from _CreateRouteFilters.
+     */
     _ScheduleRouteFilter(record)
     {
         scheduleSharedBusFilter({
@@ -1082,7 +1223,12 @@ export class CjsSharedBusMixer
         });
     }
 
-    /** Creates one whole-route Bus-target duck gain when the path needs it. */
+    /**
+     * Creates one whole-route Bus-target duck gain when the path needs it.
+     *
+     * @param {Array<string|number>} busPathIds Bus ids of the leg.
+     * @returns {{node: GainNode, busPathIds: Array<string>}|null} The scheduled duck gain record, or null without a `bus-volume` duck target on the path.
+     */
     _CreateRouteDuckGain(busPathIds)
     {
         if (this._busDuckingController === null
@@ -1099,7 +1245,11 @@ export class CjsSharedBusMixer
         return record;
     }
 
-    /** Schedules one whole-route Bus-target duck gain record. */
+    /**
+     * Schedules one whole-route Bus-target duck gain record.
+     *
+     * @param {{node: GainNode, busPathIds: Array<string>}} record Duck gain record from _CreateRouteDuckGain.
+     */
     _ScheduleRouteDuckGain(record)
     {
         scheduleSharedBusDuckGain({

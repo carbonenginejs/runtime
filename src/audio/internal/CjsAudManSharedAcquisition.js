@@ -23,7 +23,17 @@ export class CjsAudManSharedAcquisition
     /** The acquisition's result, shared by every caller. */
     _promise = null;
 
-    /** Starts one acquisition and installs its retention/eviction policy. */
+    /**
+     * Starts one acquisition and installs its retention/eviction policy.
+     *
+     * The acquisition is evicted when it fails, or when it succeeds and
+     * `retain` returns false.
+     *
+     * @param {object} options Acquisition inputs.
+     * @param {function(AbortSignal): *} options.start Starts the work under the shared signal and returns its result or a promise of it; a throw becomes a rejection.
+     * @param {function(): void} options.evict Removes this acquisition from its owner's cache.
+     * @param {function(): boolean} options.retain Returns whether a successful result stays cached.
+     */
     constructor({ start, evict, retain })
     {
         this._evict = evict;
@@ -58,7 +68,16 @@ export class CjsAudManSharedAcquisition
             });
     }
 
-    /** Returns one independently abortable lease over the shared result. */
+    /**
+     * Returns one independently abortable lease over the shared result.
+     *
+     * Throws at once when the caller's or the shared signal is already
+     * aborted. Settling the lease releases it; the last release while the
+     * work is pending evicts and aborts the shared work.
+     *
+     * @param {AbortSignal|null|undefined} signal Caller's abort signal.
+     * @returns {Promise<*>} The shared result, or a rejection when either signal aborts first or the work fails.
+     */
     Subscribe(signal)
     {
         throwIfAborted(signal, "Audio media load aborted");
@@ -112,7 +131,12 @@ export class CjsAudManSharedAcquisition
         });
     }
 
-    /** Aborts pending shared work without affecting an already settled result. */
+    /**
+     * Aborts pending shared work without affecting an already settled result.
+     *
+     * @param {*} [reason=undefined] Abort reason passed to the shared controller.
+     * @returns {boolean} True when pending work was aborted by this call.
+     */
     Abort(reason = undefined)
     {
         if (this._pending && !this._controller.signal.aborted)
@@ -123,13 +147,21 @@ export class CjsAudManSharedAcquisition
         return false;
     }
 
-    /** Removes this entry from its owning cache when it is still current. */
+    /**
+     * Removes this entry from its owning cache when it is still current.
+     *
+     * Calls the eviction callback given at construction.
+     */
     Evict()
     {
         this._evict();
     }
 
-    /** Releases one lease and cancels shared work after the final orphan. */
+    /**
+     * Releases one lease and cancels shared work after the final orphan.
+     *
+     * @param {*} reason Abort reason used when the last lease leaves pending work.
+     */
     _Release(reason)
     {
         this._leases = Math.max(0, this._leases - 1);

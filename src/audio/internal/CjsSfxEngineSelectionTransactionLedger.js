@@ -30,7 +30,17 @@ export class CjsSfxEngineSelectionTransactionLedger
     /** Each shuffle container's remaining pool, shared with the engine. */
     _shufflePools = null;
 
-    /** Creates a ledger over the engine's mutable selection state maps. */
+    /**
+     * Creates a ledger over the engine's mutable selection state maps.
+     *
+     * The maps are shared with the engine, not copied.
+     *
+     * @param {object} options Shared selection state.
+     * @param {Map<string, Array<*>>} options.randomHistory Each random container's recent picks.
+     * @param {Map<string, Array<object>>} options.shufflePools Each shuffle container's remaining pool.
+     * @param {Map<string, *>} options.sequencePositions Each sequence container's position.
+     * @param {Map<string, *>} options.continuousSequencePositions Each continuous sequence container's position.
+     */
     constructor({
         randomHistory,
         shufflePools,
@@ -44,7 +54,14 @@ export class CjsSfxEngineSelectionTransactionLedger
         this._continuousSequencePositions = continuousSequencePositions;
     }
 
-    /** Rejects nested preparations and duplicate leases in historical order. */
+    /**
+     * Rejects nested preparations and duplicate leases in historical order.
+     *
+     * Throws when a preparation is already active, then when the token is
+     * already leased.
+     *
+     * @param {object} token Continuation token to prepare.
+     */
     AssertCanPrepare(token)
     {
         if (this._activeTransaction)
@@ -61,7 +78,11 @@ export class CjsSfxEngineSelectionTransactionLedger
         }
     }
 
-    /** Rejects use of an unsettled token outside its synchronous preparation. */
+    /**
+     * Rejects use of an unsettled token outside its synchronous preparation.
+     *
+     * @param {object} token Continuation token; throws when it is leased and not the one being prepared.
+     */
     AssertContinuationAvailable(token)
     {
         if (this._leasedTokens.has(token)
@@ -73,7 +94,20 @@ export class CjsSfxEngineSelectionTransactionLedger
         }
     }
 
-    /** Resolves and returns one frozen speculative preparation facade. */
+    /**
+     * Resolves and returns one frozen speculative preparation facade.
+     *
+     * `resolve` runs with the token leased and selection mutations tracked;
+     * afterwards the token and every tracked selection value are restored,
+     * and its random choices are reserved. A throw from `resolve` releases
+     * the lease and is rethrown.
+     *
+     * @param {object} options Preparation inputs.
+     * @param {object} options.token Continuation token, with its `gameObjID`.
+     * @param {function(): *} options.resolve Resolves the speculative program.
+     * @param {function(): boolean} options.isCurrent Returns whether the preparation is still wanted at commit.
+     * @returns {{program: *, commit: function(): void, rollback: function(): void}} The resolved program; `commit` applies the token and selection changes once when still current and not invalidated, and `rollback` releases them.
+     */
     Prepare({ token, resolve, isCurrent })
     {
         const beforeToken = CaptureContinuationToken(token);
@@ -138,7 +172,15 @@ export class CjsSfxEngineSelectionTransactionLedger
         };
     }
 
-    /** Captures one selection-state key before speculative mutation. */
+    /**
+     * Captures one selection-state key before speculative mutation.
+     *
+     * Only the first capture of a key in a preparation is kept; outside a
+     * preparation nothing is captured.
+     *
+     * @param {Map<string, *>} map Selection-state map about to change.
+     * @param {string} key Key about to change.
+     */
     TrackMutation(map, key)
     {
         if (!this._activeTransaction)
@@ -158,7 +200,11 @@ export class CjsSfxEngineSelectionTransactionLedger
         }
     }
 
-    /** Records one mergeable selection effect for speculative commit. */
+    /**
+     * Records one mergeable selection effect for speculative commit.
+     *
+     * @param {object} operation Selection effect with its `kind` and `key`; ignored outside a preparation.
+     */
     RecordOperation(operation)
     {
         if (this._activeTransaction !== null)
@@ -167,7 +213,12 @@ export class CjsSfxEngineSelectionTransactionLedger
         }
     }
 
-    /** Returns speculative random children reserved on one state key. */
+    /**
+     * Returns speculative random children reserved on one state key.
+     *
+     * @param {string} key Random container state key.
+     * @returns {Set<*>} The selected children of unsettled reservations on the key.
+     */
     ReservedRandomSelections(key)
     {
         return new Set(
@@ -176,7 +227,11 @@ export class CjsSfxEngineSelectionTransactionLedger
         );
     }
 
-    /** Clears reservations and every selection-state map for engine Reset. */
+    /**
+     * Clears reservations and every selection-state map for engine Reset.
+     *
+     * Leases and unsettled transactions are left as they are.
+     */
     Reset()
     {
         this._selectionReservations.clear();
@@ -186,7 +241,15 @@ export class CjsSfxEngineSelectionTransactionLedger
         this._continuousSequencePositions.clear();
     }
 
-    /** Invalidates reserved work and clears one game object's selection state. */
+    /**
+     * Invalidates reserved work and clears one game object's selection state.
+     *
+     * Every transaction with a reservation owned by the game object is
+     * invalidated, unleased and released; then the object's keys are removed
+     * from every selection-state map.
+     *
+     * @param {string|number} gameObjID Game object id.
+     */
     ReleaseGameObj(gameObjID)
     {
         const id = String(gameObjID);
@@ -215,7 +278,11 @@ export class CjsSfxEngineSelectionTransactionLedger
         DeleteKeysWithPrefix(this._continuousSequencePositions, prefix);
     }
 
-    /** Reserves speculative random choices against concurrent preparations. */
+    /**
+     * Reserves speculative random choices against concurrent preparations.
+     *
+     * @param {object} transaction Prepared transaction; each `random` operation adds a reservation under its key.
+     */
     _ReserveSelectionOperations(transaction)
     {
         for (const operation of transaction.operations)
@@ -238,7 +305,11 @@ export class CjsSfxEngineSelectionTransactionLedger
         }
     }
 
-    /** Removes every pending choice owned by one settled transaction. */
+    /**
+     * Removes every pending choice owned by one settled transaction.
+     *
+     * @param {object} transaction Settled transaction; its reservation list is emptied.
+     */
     _ReleaseSelectionReservations(transaction)
     {
         for (const { key, reservation } of transaction.reservations)
@@ -259,7 +330,11 @@ export class CjsSfxEngineSelectionTransactionLedger
         transaction.reservations.length = 0;
     }
 
-    /** Merges heard speculative choices into current shared selection state. */
+    /**
+     * Merges heard speculative choices into current shared selection state.
+     *
+     * @param {Array<object>} operations Recorded selection effects, applied in order to the shared maps.
+     */
     _CommitSelectionOperations(operations)
     {
         for (const operation of operations)

@@ -21,7 +21,15 @@ const GAIN_PROPERTY_FIELDS = new Map([
     [ 0x0d, "outputBusVolumeDb" ],
 ]);
 
-/** Validates and normalizes one portable Wwise bus-topology catalog. */
+/**
+ * Validates and normalizes one portable Wwise bus-topology catalog.
+ *
+ * A TypeError is thrown at the first rule the catalog breaks.
+ *
+ * @param {object} value Bus graph catalog (schema version 1) with `buses`, `effects`, `routes`, `sfxRoutes` and `musicRoutes`.
+ * @param {Object<string, *>} [embeddedMedia={}] Bank-embedded media by media id; every effect media source must be an own key here.
+ * @returns {{schemaVersion: number, buses: Object<string, object>, effects: Object<string, object>, routes: Array<object>, sfxRoutes: Object<string, number>, musicRoutes: Object<string, number>}} New normalized catalog.
+ */
 export function normalizeBusGraphCatalog(value, embeddedMedia = {})
 {
     const catalog = RequireRecord(value, "Audio Bus graph");
@@ -338,7 +346,17 @@ export function normalizeBusGraphCatalog(value, embeddedMedia = {})
     };
 }
 
-/** Rejects a consumer's dry-route projection when it disagrees with one catalog route. */
+/**
+ * Rejects a consumer's dry-route projection when it disagrees with one catalog route.
+ *
+ * The output Bus, the Bus path and the three authored gain fields must
+ * match, or a TypeError is thrown.
+ *
+ * @param {object} route Catalog route.
+ * @param {object} projection Consumer's route projection.
+ * @param {string} label Description quoted in errors.
+ * @returns {boolean} True when the projection matches.
+ */
 export function assertBusGraphRouteProjection(route, projection, label)
 {
     const expected = RequireRecord(route, `${label} route`);

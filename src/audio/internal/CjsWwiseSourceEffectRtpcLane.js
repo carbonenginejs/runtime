@@ -53,7 +53,13 @@ export class CjsWwiseSourceEffectRtpcLane
     /** Each binding's filtered control, by key. */
     _filteredControls = new Map();
 
-    /** Creates a lane over qualified bindings and one authored RTPC reader. */
+    /**
+     * Creates a lane over qualified bindings and one authored RTPC reader.
+     *
+     * @param {BaseAudioContext} context Audio context the voice plays in.
+     * @param {Iterable<object>|null|undefined} bindings Source-effect parameter bindings, each with a `param`, its `curve` and a `baseValue`; copied into a new array.
+     * @param {function(object, number, boolean=): number} readCurve Reads a curve at a context time: its output, or its control value when the third argument is true.
+     */
     constructor(context, bindings, readCurve)
     {
         this._context = context;
@@ -61,7 +67,15 @@ export class CjsWwiseSourceEffectRtpcLane
         this._readCurve = readCurve;
     }
 
-    /** Schedules every bound effect parameter over known control transitions. */
+    /**
+     * Schedules every bound effect parameter over known control transitions.
+     *
+     * Filtered controls are created on their first finite read and retargeted
+     * on later calls. Does nothing after disposal.
+     *
+     * @param {Array<number>} [boundaries=[]] Future control-transition times; values not after now are ignored.
+     * @param {boolean} [smooth=false] Glide bindings marked smooth to their value at the current time, with a 5 ms time constant, instead of scheduling curves.
+     */
     Apply(boundaries = [], smooth = false)
     {
         if (this._readCurve === null) return;
@@ -134,7 +148,11 @@ export class CjsWwiseSourceEffectRtpcLane
         }
     }
 
-    /** Releases references after the owning voice disconnects its nodes. */
+    /**
+     * Releases references after the owning voice disconnects its nodes.
+     *
+     * Clears the bindings, the reader and the filtered controls.
+     */
     Dispose()
     {
         this._bindings = [];
@@ -142,7 +160,17 @@ export class CjsWwiseSourceEffectRtpcLane
         this._filteredControls.clear();
     }
 
-    /** Resolves one bound AudioParam value at an AudioContext time. */
+    /**
+     * Resolves one bound AudioParam value at an AudioContext time.
+     *
+     * The curve output is scaled, combined with the binding's base value,
+     * clamped to its property's range and passed through the binding's
+     * transform.
+     *
+     * @param {object} binding Source-effect parameter binding.
+     * @param {number} at AudioContext time.
+     * @returns {number} Value for the binding's AudioParam.
+     */
     _ValueAt(binding, at)
     {
         const filtered = binding.curve.controlTransition
@@ -218,7 +246,14 @@ export class CjsWwiseSourceEffectRtpcLane
     }
 }
 
-/** Creates a lane only when the chain retained live source-effect controls. */
+/**
+ * Creates a lane only when the chain retained live source-effect controls.
+ *
+ * @param {BaseAudioContext} context Audio context the voice plays in.
+ * @param {Array<object>} bindings Source-effect parameter bindings.
+ * @param {Function|null} readCurve Authored RTPC curve reader.
+ * @returns {CjsWwiseSourceEffectRtpcLane|null} A new lane, or null when there are no bindings or no reader.
+ */
 export function createWwiseSourceEffectRtpcLane(
     context,
     bindings,
