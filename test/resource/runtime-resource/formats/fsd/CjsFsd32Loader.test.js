@@ -161,14 +161,16 @@ test("FsdUnsignedIntegerKeyMap passes Carbon's test_pyFSD.py", () =>
     // testMissingElementGet
     assert.throws(() => new FsdUnsignedIntegerKeyMap().Get(1), error => error.code === "CJS_FSD_32_INDEX_ERROR");
 
-    // PyLong_AS_LONG (FsdUnsignedIntegerKeyMap.cpp:101): a key that is not an integer fails and reads as -1, so it finds
-    // nothing, or with 0xFFFFFFFF present is a SystemError; a bigint is cast from its long, and a boolean is an int.
-    for (const key of [ "abc", null, 1.5, "1", 2n ** 64n ])
+    // PyLong_AS_LONG (FsdUnsignedIntegerKeyMap.cpp:101): a key that is not an integer, or does not fit the 32-bit long of
+    // Carbon's MSVC targets, fails and reads as -1, so it finds nothing, or with 0xFFFFFFFF present is a SystemError; a
+    // bigint is cast from its long, and a boolean is an int.
+    for (const key of [ "abc", null, 1.5, "1", 2n ** 64n, 2n ** 31n, 2 ** 32 + 1, 2n ** 53n + 1n ])
     {
         assert.throws(() => new FsdUnsignedIntegerKeyMap(pack([ 1, 2, 3 ])).Get(key), error => error.code === "CJS_FSD_32_INDEX_ERROR", String(key));
         assert.throws(() => new FsdUnsignedIntegerKeyMap(pack([ -1, 2, 3 ])).Get(key), error => error.code === "CJS_FSD_32_SYSTEM_ERROR", String(key));
     }
-    assert.deepEqual(new FsdUnsignedIntegerKeyMap(pack([ 1, 2, 3 ])).Get(2n ** 53n + 1n), [ 2, 3 ]);
+    assert.deepEqual(new FsdUnsignedIntegerKeyMap(pack([ 1, 2, 3 ])).Get(1n), [ 2, 3 ]);
+    assert.deepEqual(new FsdUnsignedIntegerKeyMap(pack([ 0x80000000, 2, 3 ])).Get(-(2n ** 31n)), [ 2, 3 ], "the long's least value, cast to unsigned");
     assert.deepEqual(new FsdUnsignedIntegerKeyMap(pack([ 1, 2, 3 ])).Get(true), [ 2, 3 ]);
 
     // testIteration (assertCountEqual)
@@ -308,6 +310,8 @@ test("dicts look up integer and string keys through the key footer", () =>
     assert.equal(dict.Contains(7), true);
     assert.equal(dict.Contains(8), false);
     assert.equal(dict.Contains("7"), false);
+    // A key past the 32-bit long of Carbon's MSVC targets converts to nothing: 2^32 + 7 does not wrap to 7.
+    assert.equal(dict.Contains(2 ** 32 + 7), false);
     // PyLong_AsLong refuses None (FsdDictOffsetLookup.cpp:61-77): it finds no key, not key 0.
     assert.equal(read(DictBytes(new Bytes().i32(5), new Bytes().u32(1).u32(0).u32(0)), {
         type: "dict", keyTypes: { type: "int", min: 0 }, valueTypes: { type: "int" }, keyFooter: intFooterSchema(false)

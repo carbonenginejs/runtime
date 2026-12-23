@@ -92,9 +92,9 @@ export class FastLoadingHashedOffsetLookup extends FsdDictOffsetLookup
     /**
      * Convert a key as `KEY_TYPE convertedKey(PyLong_AsLong(key))` does.
      *
-     * `PyLong_AsLong` takes an integer (a boolean is one) that fits a 64-bit long; anything else, null and a string
-     * included, sets the error `PyErr_Occurred` finds (FsdDictOffsetLookup.cpp:61-77), and the key converts to nothing.
-     * The long is then cast to `int32_t` or `uint32_t`.
+     * `PyLong_AsLong` takes an integer (a boolean is one) that fits a C long, 32 bits on Carbon's MSVC targets; anything
+     * else, a larger integer, null and a string included, sets the error `PyErr_Occurred` finds
+     * (FsdDictOffsetLookup.cpp:61-77), and the key converts to nothing. The long is then cast to `int32_t` or `uint32_t`.
      *
      * @param {unknown} key Lookup key.
      * @returns {number|undefined} The key as `uint32_t` or `int32_t`, or undefined when it does not convert.
@@ -102,7 +102,7 @@ export class FastLoadingHashedOffsetLookup extends FsdDictOffsetLookup
     _ConvertKey(key)
     {
         const integer = typeof key === "boolean" ? BigInt(key) : typeof key === "bigint" ? key : Number.isInteger(key) ? BigInt(key) : null;
-        if (integer === null || integer < -(2n ** 63n) || integer >= 2n ** 63n) return undefined;
+        if (integer === null || integer < -(2n ** 31n) || integer >= 2n ** 31n) return undefined;
 
         return Number(this._keyConverter === "i" ? BigInt.asIntN(32, integer) : BigInt.asUintN(32, integer));
     }
