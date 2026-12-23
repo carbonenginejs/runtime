@@ -90,7 +90,9 @@ export class TriRigidOrientation extends ITriQuaternionFunction
   /**
    * Sorts torque keys, resets the sampling cursor and propagates initial states.
    *
-   * @adapted not yet ported: TriVectorExponentialDecay and TriVectorExponentialDecayInteger, whose sums are written inline
+   * @adapted TriVectorExponentialDecay and TriVectorExponentialDecayInteger are not ported: their sums are written
+   *   inline per axis, in doubles with Math.exp where Carbon calls powf(TRI_E, ...) on floats; mTauVector and
+   *   mTauConverter are locals created on each call where Carbon keeps members
    */
   Sort()
   {
@@ -269,7 +271,8 @@ export class TriRigidOrientation extends ITriQuaternionFunction
   /**
    * Carbon's GetValueAt(Be::Time): samples at the ticks since start, in seconds (cpp:55-60). JavaScript cannot overload on argument type, so the Be::Time overload has its own name.
    *
-   * @adapted JavaScript has no overloads: the Be::Time form has its own name
+   * @adapted JavaScript has no overloads: the Be::Time form has its own name; time comes first and the output last,
+   *   where Carbon takes the output first
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array} out Caller-owned quaternion.
    * @returns {Float32Array} out
@@ -283,7 +286,8 @@ export class TriRigidOrientation extends ITriQuaternionFunction
   /**
    * Carbon's Update(Be::Time): samples the Be::Time overload into the retained value (cpp:37-43). JavaScript cannot overload on argument type, so the Be::Time overload has its own name.
    *
-   * @adapted JavaScript has no overloads: the Be::Time form has its own name
+   * @adapted JavaScript has no overloads: the Be::Time form has its own name; time comes first and the output last,
+   *   where Carbon takes the output first
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array} out Caller-owned quaternion.
    * @returns {Float32Array} out
@@ -299,7 +303,8 @@ export class TriRigidOrientation extends ITriQuaternionFunction
    * Carbon's Vector3 GetValueDotAt(Be::Time): the angular velocity at the ticks since start, in seconds
    * (cpp:91-96). JavaScript cannot overload on argument type, so the Be::Time overload has its own name.
    *
-   * @adapted JavaScript has no overloads: the Be::Time form has its own name
+   * @adapted JavaScript has no overloads: the Be::Time form has its own name; time comes first and the output last,
+   *   where Carbon takes the output first
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array} out Caller-owned vector.
    * @returns {Float32Array} out
