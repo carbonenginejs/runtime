@@ -94,8 +94,7 @@ test('centered texture matrices apply oriented nonuniform scaling before rotatio
   texture.useTransform=false;assert.equal(texture.GetTransform(),null);
 });
 
-test('texture initialization accepts a supplied atlas and unsupported acquisition fails explicitly',()=>{
+test('texture initialization accepts a supplied atlas and loads nothing without a path',()=>{
   const texture=new Tr2Sprite2dTexture();texture.atlasTexture=atlas();assert.equal(texture.Initialize(),true);
-  assert.equal(texture.resPath,'');assert.throws(()=>texture.SetResPath('res:/ui/texture.dds'),/unported atlas resource acquisition/);
-  assert.equal(texture.GetWidth(),128,'unsupported acquisition does not install a plain texture substitute');texture.Destruct();
+  assert.equal(texture.resPath,'');assert.equal(texture.GetWidth(),128,'the supplied atlas is kept');texture.Destruct();
 });

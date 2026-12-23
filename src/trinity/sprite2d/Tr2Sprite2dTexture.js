@@ -8,7 +8,7 @@ import { ITr2Sprite2dTexture } from "./ITr2Sprite2dTexture.js";
 import { ITr2Sprite2dTextureNotifyTarget } from "./ITr2Sprite2dTextureNotifyTarget.js";
 import { ITr2AtlasTextureNotifyTarget } from "../core/ITr2AtlasTextureNotifyTarget.js";
 import { type } from "#schema";
-import { IInitialize, INotify } from "#blue";
+import { blue, IInitialize, INotify } from "#blue";
 import { vec2 } from "#math/vec2";
 import { vec3 } from "#math/vec3";
 import { mat4 } from "#math/mat4";
@@ -218,16 +218,25 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
   }
 
   /**
-   * Native acquisition requires the atlas modifier and a live Tr2AtlasTexture
-   * resource owner. Neither is implemented; a plain texture is not a substitute.
+   * Stores the path and swaps change notification to the atlas texture the resource manager answers for it
+   * (`Tr2Sprite2dTexture.cpp:62-80`).
    *
-   * @notImplemented not yet ported: stores the path, swaps change notification to the atlas texture fetched from the resource manager and marks dirty
-   * @param {string} _path The resource path; not read, as the method throws.
+   * @implemented
+   * @param {string} path The resource path.
+   * @returns {void}
    * @carbon
    */
-  SetResPath(_path)
+  SetResPath(path)
   {
-    throw new Error("Tr2Sprite2dTexture.SetResPath requires the unported atlas resource acquisition path.");
+    this._resPath = path;
+
+    if (this._atlasTexture) this._atlasTexture.UnregisterForChangeNotification(this);
+
+    this._atlasTexture = blue.resMan.GetResource(this._resPath, { ex: "atlas" });
+
+    if (this._atlasTexture) this._atlasTexture.RegisterForChangeNotification(this);
+
+    this._SetDirty();
   }
 
   /**

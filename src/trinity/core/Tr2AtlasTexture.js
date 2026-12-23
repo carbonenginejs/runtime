@@ -3,18 +3,23 @@ import { exposure as be } from "#be";
 // Source: trinity/trinity/Tr2AtlasTexture.cpp
 // Source: trinity/trinity/Tr2AtlasTexture_Blue.cpp
 // Hand-maintained port. Carbon's class is a BlueAsyncRes, an ICacheable and a
-// Tr2DeviceResource (Tr2AtlasTexture.h:29-32), and so is this one. The load path
-// (_DoLoad, _DoPrepare, _OnPrepareResources and the six `*atlas` resource
-// extensions) is left as explicit obligations: see `_DoLoad`.
+// Tr2DeviceResource (Tr2AtlasTexture.h:29-32), and so is this one.
 import { BlueAsyncRes } from "../../blue/resman/BlueAsyncRes.js";
 import { Tr2DeviceResource } from "./device/Tr2DeviceResource.js";
 import { Tr2DeviceResourceState } from "./device/deviceResourceState.js";
 import { type } from "#schema";
-import { ICacheable, IBlueResource } from "#blue";
+import { blue, ICacheable, IBlueResource } from "#blue";
 import * as CcpLog from "#logging";
 import { TriStorageFlags } from "#consts/graphics";
 import { Tr2TextureAL, Tr2TextureSubresource, Failed } from "#trinityal";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "./context/Tr2RenderContext.js";
+import { Tr2Renderer } from "./Tr2Renderer.js";
+import { g_textureAtlasMan } from "./Tr2TextureAtlasMan.js";
+import { CreateTextureFromBitmap, DescribeBitmap } from "./Tr2ImageIOHelpers.js";
+import { HostBitmap, ImageIO, LoadParameters } from "#imageio";
+import { PixelFormat } from "#consts/render-context";
+import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
+import { TrinityTelemetryCategory } from "../../global/statistics/trinityTelemetryCategory.js";
 import { vec4 } from "#math/vec4";
 
 /**
@@ -56,6 +61,15 @@ import { vec4 } from "#math/vec4";
 })
 export class Tr2AtlasTexture extends BlueAsyncRes
 {
+
+  /** Carbon: BLUE_REGISTER_RESOURCE_EXTENSION (trinity/trinity/Tr2AtlasTexture_Blue.cpp:17-22). */
+  static extensions = ["ddsatlas", "sddatlas", "pngatlas", "jpgatlas", "jpegatlas", "ecsatlas"];
+
+  /** Declared by Carbon, not routed here: no SDD or ECS image handler is implemented. */
+  static unroutedExtensions = {
+    sddatlas: "declared by Carbon, not routed here: no image handler",
+    ecsatlas: "declared by Carbon, not routed here: no image handler"
+  };
 
   /** m_name (std::string) [READWRITE, PERSIST] */
   @type.string
@@ -130,7 +144,7 @@ export class Tr2AtlasTexture extends BlueAsyncRes
   _atlasArea = null;
 
   /**
-   * @type {import("#imageio").HostBitmap|null} m_loadedBitmap, filled by the (unported) load path.
+   * @type {import("#imageio").HostBitmap|null} m_loadedBitmap, filled by _DoLoad and dropped by _DoPrepare.
    * @carbon
    */
   _loadedBitmap = null;
@@ -433,16 +447,16 @@ export class Tr2AtlasTexture extends BlueAsyncRes
    * Reloads the texture after a device reset (`Tr2AtlasTexture.cpp:148-157`)
    * through `BlueAsyncRes::Initialize`.
    *
-   * Not implemented: it needs the `BlueAsyncRes` load path, see `_DoLoad`.
-   *
-   * @notImplemented not yet ported: returns true at once when prepared or loading, else reloads through BlueAsyncRes
-   *   Initialize with the path and extension and returns true
-   * @returns {boolean} Never returns.
+   * @implemented
+   * @returns {boolean} Always true.
    * @carbon
    */
   _OnPrepareResources()
   {
-    throw new Error("Tr2AtlasTexture._OnPrepareResources is not implemented in CarbonEngineJS: it reloads through the unported BlueAsyncRes load path.");
+    if (this.IsPrepared() || this.IsLoading()) return true;
+
+    this.Initialize(this.path, this.ext);
+    return true;
   }
 
   /**
@@ -481,43 +495,120 @@ export class Tr2AtlasTexture extends BlueAsyncRes
   }
 
   /**
-   * Reads the image file into `_loadedBitmap` (`Tr2AtlasTexture.cpp:185-205`).
+   * Reads the image file into `_loadedBitmap`, converted to B8G8R8A8_UNORM (`Tr2AtlasTexture.cpp:185-205`). The
+   * resource extensions are registered with the library's configuration, as Carbon's six
+   * BLUE_REGISTER_RESOURCE_EXTENSION lines register them (`Tr2AtlasTexture_Blue.cpp:17-22`).
    *
-   * Not implemented, together with `_DoPrepare`, `_OnPrepareResources`,
-   * `ICacheable` and the `ddsatlas`/`sddatlas`/`pngatlas`/`jpgatlas`/
-   * `jpegatlas`/`ecsatlas` extensions (`Tr2AtlasTexture_Blue.cpp:10-22`).
-   * Porting them needs decisions outside this class: the extensions would need
-   * a registrar composed by whoever builds a resource manager (as
-   * `CjsLibrary configuration` is), and browser image decoding is
-   * asynchronous, so the read moves into a loader as it does for
-   * `Tr2ImageRes`. The atlas side (`Tr2TextureAtlas._DoPrepare`) is ported.
-   *
-   * @notImplemented not yet ported: returns LR_FAILED without a data stream, else reads the stream into m_loadedBitmap
-   *   with ImageIO::ReadImage, converts it to B8G8R8A8_UNORM and returns LR_SUCCESS; a failed read is warned and
-   *   returns LR_FAILED
-   * @returns {number} Never returns.
+   * @adapted the browser image read is asynchronous: the bitmap is read into a local and adopted only while this load
+   *   is still the resource's current one, where Carbon reads into m_loadedBitmap directly.
+   * @returns {Promise<number>} A `BlueAsyncRes.LoadingResult`.
    * @carbon
    */
-  _DoLoad()
+  async _DoLoad()
   {
-    throw new Error("Tr2AtlasTexture._DoLoad is not implemented in CarbonEngineJS: the *atlas extensions need a resource-manager design decision.");
+    if (!this._dataStream) return BlueAsyncRes.LoadingResult.LR_FAILED;
+
+    const attempt = blue.resMan._GetResourceLoad(this);
+    const bitmap = new HostBitmap();
+    const result = await ImageIO.readImageAsync(this._dataStream.data, new LoadParameters(this.path), bitmap);
+    blue.resMan._AssertResourceLoad(this, attempt);
+    this._loadedBitmap = bitmap;
+
+    if (result.IsOk())
+    {
+      this._loadedBitmap.ConvertFormat(PixelFormat.PIXEL_FORMAT_B8G8R8A8_UNORM);
+    }
+    else
+    {
+      CcpLog.CCP_LOGWARN("Tr2AtlasTexture: failed to load '%S' - %s", this.path, result.GetErrorMessage());
+    }
+    return result.IsOk() ? BlueAsyncRes.LoadingResult.LR_SUCCESS : BlueAsyncRes.LoadingResult.LR_FAILED;
   }
 
   /**
-   * Places the loaded bitmap in an atlas or a texture of its own
-   * (`Tr2AtlasTexture.cpp:207-268`). Not implemented; see `_DoLoad`.
+   * Places the loaded bitmap in an atlas or a texture of its own (`Tr2AtlasTexture.cpp:207-268`).
    *
-   * @notImplemented not yet ported: removes itself from the atlas it has, or finds the atlas of the bitmap's format
-   *   when it has none; clears m_texture and returns false while resource creation is not allowed; places
-   *   m_loadedBitmap in the atlas unless stand-alone, estimating 4 bytes per pixel, or creates a 2D texture of its own
-   *   and registers as an outsider; then calls FinalizePrepare and SetGood, drops the bitmap and returns whether it was
-   *   placed or created
-   * @returns {boolean} Never returns.
+   * Bug (Tr2AtlasTexture.cpp:235, :241, Tr2ImageIOHelpers.cpp:124; Carbon known defect CE-448): Create2DTexture adds
+   * the mip sizes to the memory usage it is given and never sets it, so an outsider reports the atlas estimate plus
+   * its own size, and each reload adds again.
+   *
+   * @adapted JavaScript has no value assignment: the own texture is destroyed in place where Carbon assigns an empty
+   *   Tr2TextureAL, and CreateTextureFromBitmap answers a new texture where Create2DTexture fills m_texture; a bitmap
+   *   with a missing mip adds no memory usage, where Carbon adds the mips before it.
+   * @returns {boolean} Whether the bitmap was placed in the atlas or given a texture of its own.
    * @carbon
    */
   _DoPrepare()
   {
-    throw new Error("Tr2AtlasTexture._DoPrepare is not implemented in CarbonEngineJS: it belongs to the unported load path, see _DoLoad.");
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2AtlasTexture::DoPrepare");
+    try
+    {
+      if (this.atlas)
+      {
+        // In case we're reloading
+        this.atlas._RemoveFromAtlas(this);
+      }
+      // Allow loading to a specific atlas by setting this before DoLoad
+      if (!this.atlas)
+      {
+        this.atlas = g_textureAtlasMan.FindAtlas(this._loadedBitmap.GetFormat());
+      }
+
+      this._texture.Destroy();
+
+      if (!Tr2Renderer.IsResourceCreationAllowed())
+      {
+        return false;
+      }
+
+      let isOK = false;
+      if (this.atlas && !this._isStandAlone)
+      {
+        isOK = this.atlas._DoPrepare(this);
+
+        // Estimate memory usage based on 32-bit textures (the average case for atlas textures)
+        this._memoryUsage = this.width * this.height * 4;
+      }
+
+      if (!isOK)
+      {
+        const renderContext = Tr2RenderContext_GetMainThreadRenderContext();
+        const described = DescribeBitmap(this._loadedBitmap);
+        if (described !== null) this._memoryUsage += described.memoryUse;
+        const texture = CreateTextureFromBitmap(this._loadedBitmap, renderContext);
+        if (texture)
+        {
+          this._texture = texture;
+          this.x = 0;
+          this.y = 0;
+          this.width = this._loadedBitmap.GetWidth();
+          this.height = this._loadedBitmap.GetHeight();
+          this.atlasWidth = this.width;
+          this.atlasHeight = this.height;
+
+          isOK = true;
+
+          if (this.atlas)
+          {
+            // An appropriate texture atlas was found but it didn't have space.
+            // Register with it, and it may pull the texture in at some point.
+            this.atlas._RegisterOutsider(this);
+          }
+        }
+      }
+
+      this._FinalizePrepare();
+
+      this._SetGood(isOK);
+
+      this._loadedBitmap = null;
+
+      return isOK;
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**

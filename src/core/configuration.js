@@ -2,6 +2,7 @@ import { CjsPngFormat } from "#resource/formats/png";
 import { CjsVtaFormat } from "#resource/formats/vta";
 import { TriTextureRes } from "../trinity/resources/texture/TriTextureRes.js";
 import { Tr2ImageRes } from "../trinity/resources/texture/Tr2ImageRes.js";
+import { Tr2AtlasTexture } from "../trinity/core/Tr2AtlasTexture.js";
 import { TriGeometryRes } from "../trinity/resources/geometry/TriGeometryRes.js";
 import { Tr2EffectRes } from "../trinity/shader/Tr2EffectRes.js";
 import { SolidColorTextureConstructor } from "../trinity/resources/procedural/SolidColorTextureConstructor.js";
@@ -24,6 +25,8 @@ const textureExtensions = [...TriTextureRes.extensions, ...TriTextureRes.additio
   .filter(extension => !Object.hasOwn(TriTextureRes.unroutedExtensions, extension));
 const imageExtensions = [...Tr2ImageRes.extensions, ...Tr2ImageRes.additionalExtensions]
   .filter(extension => !Object.hasOwn(Tr2ImageRes.unroutedExtensions, extension));
+const atlasExtensions = Tr2AtlasTexture.extensions
+  .filter(extension => !Object.hasOwn(Tr2AtlasTexture.unroutedExtensions, extension));
 const shaderExtensions = [...Tr2EffectRes.extensions, ...Tr2EffectRes.additionalExtensions]
   .map(extension => extension.toLowerCase());
 /**
@@ -36,6 +39,7 @@ export const DefaultConfiguration = {
   extensions: {
     ...Object.fromEntries(textureExtensions.map(extension => [extension, TriTextureRes])),
     ...Object.fromEntries(imageExtensions.map(extension => [extension, Tr2ImageRes])),
+    ...Object.fromEntries(atlasExtensions.map(extension => [extension, Tr2AtlasTexture])),
     ...Object.fromEntries(shaderExtensions.map(extension => [extension, Tr2EffectRes])),
 
     // Carbon: TriGeometryRes_Blue.cpp:18-21 declares gr2 and cmf; TriGrannyRes.cpp:121-123 declares gr2raw and
