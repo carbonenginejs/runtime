@@ -133,11 +133,7 @@ const NO_BONE_TRANSFORMS = { bones: null, boneCount: 0 };
     [ meta.ATTR, "ownedLocatorSets", meta.PERSIST ],
     [ meta.ATTR, "armorDamageShader", meta.PERSIST ],
     [ meta.ATTR, "origin", meta.PERSIST ],
-    [ meta.ATTR, "instanceTransforms", meta.PERSIST ],
-    [ meta.ATTR, "sofDna", meta.PERSIST ],
-    [ meta.ATTR, "sofParentHullName", meta.PERSIST ],
-    [ meta.ATTR, "sofLocatorSetName", meta.PERSIST ],
-    [ meta.ATTR, "sofLocatorIndex", meta.PERSIST ]
+    [ meta.ATTR, "instanceTransforms", meta.PERSIST ]
   ]
 })
 export class EveChildMesh extends EveSpaceObjectChild
@@ -444,22 +440,6 @@ export class EveChildMesh extends EveSpaceObjectChild
   /** @carbon */
   @type.mat4.array()
   instanceTransforms = [];
-
-  /** Ours (register: SOF origin fields on EveChildMesh); Carbon reads it from object metadata (EveChildMesh.cpp:2008-2045). */
-  @type.string
-  sofDna = "";
-
-  /** Ours (register: SOF origin fields on EveChildMesh); Carbon reads it from object metadata (EveChildMesh.cpp:2008-2045). */
-  @type.string
-  sofParentHullName = "";
-
-  /** Ours (register: SOF origin fields on EveChildMesh); Carbon reads it from object metadata (EveChildMesh.cpp:2008-2045). */
-  @type.string
-  sofLocatorSetName = "";
-
-  /** Ours (register: SOF origin fields on EveChildMesh); Carbon reads it from object metadata (EveChildMesh.cpp:2008-2045). */
-  @type.string
-  sofLocatorIndex = "";
 
   /**
    * Rebuilds the local transform up front when the child is marked
@@ -1106,8 +1086,8 @@ export class EveChildMesh extends EveSpaceObjectChild
    * index is the area id; any other takes SofLocatorIndex, parsed as
    * strtoul does, or 0 when absent.
    *
-   * Waiting: our SOF does not yet stamp BeObjectMetadata on the children it
-   * builds (EveSOF.cpp:4008-4015, 4146-4152), so SOF-built children return null.
+   * EveSOF stamps that metadata in editor mode only, as Carbon's does; other
+   * children return null.
    *
    * @adapted Carbon's Python tuple (or None) is an array (or null), as
    *   EveChildInstancedMeshes.GetSofSourceLocator returns.
