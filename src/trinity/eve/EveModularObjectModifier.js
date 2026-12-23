@@ -337,11 +337,13 @@ export class EveModularObjectModifier extends IRoot
    * Recomputes culling bounds from the current modular part spheres
    * (EveModularObjectModifier.cpp:46-69).
    *
-   * @adapted Asynchronous JS edits also apply bounds on completion, before explicit teardown.
-   * @returns {vec4} The merged bounding sphere handed to the object, as (x, y, z, radius).
+   * @adapted Asynchronous JS edits also apply bounds on completion, before explicit teardown, and the sphere handed to
+   *   the object is returned.
+   * @returns {vec4|null} The merged bounding sphere handed to the object, as (x, y, z, radius); null without an object.
    */
   ApplyBounds()
   {
+    if (this._object === null) return null;
     this._AssertReady();
     const ordered = this._data.parts.slice().sort(
       (left, right) => right.boundingSphere[3] - left.boundingSphere[3]);
@@ -363,7 +365,8 @@ export class EveModularObjectModifier extends IRoot
 
     if (!hasBounds)
     {
-      vec4.set(bounds, 0, 0, 0, 0);
+      // Carbon's default CcpMath::Sphere: centre 0, radius -1, not initialized (Sphere_inline.h:9-13).
+      vec4.set(bounds, 0, 0, 0, -1);
       vec3.set(this._object.shapeEllipsoidCenter, 0, 0, 0);
       vec3.set(this._object.shapeEllipsoidRadius, 0, 0, 0);
     }
@@ -531,6 +534,15 @@ export function GetInvalidPartTag()
 }
 
 
+/**
+ * CcpMath::Sphere::IncludeSphere (Sphere_inline.h:72-95) on (x, y, z, radius) spheres: the first sphere is taken
+ * whole, a sphere inside the other changes nothing, and otherwise the sphere grows to enclose both.
+ *
+ * @param {vec4} out The sphere grown.
+ * @param {vec4} sphere The sphere included.
+ * @param {boolean} initialized Whether `out` holds a sphere yet.
+ * @returns {void}
+ */
 function includeSphere(out, sphere, initialized)
 {
   if (!initialized)
@@ -543,12 +555,9 @@ function includeSphere(out, sphere, initialized)
   const dy = sphere[1] - out[1];
   const dz = sphere[2] - out[2];
   const distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
-  if (out[3] >= distance + sphere[3]) return;
-  if (sphere[3] >= distance + out[3])
-  {
-    vec4.copy(out, sphere);
-    return;
-  }
+  // Bug (Sphere_inline.h:83-87; Carbon known defect CE-385): a sphere inside the added one is kept as it is, as is
+  // the added one inside it. ApplyBounds includes its parts largest first, so the first case does not arise there.
+  if (out[3] >= distance + sphere[3] || sphere[3] >= distance + out[3]) return;
 
   const radius = (distance + out[3] + sphere[3]) * 0.5;
   const shift = distance ? (radius - out[3]) / distance : 0;
