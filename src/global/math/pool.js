@@ -67,10 +67,7 @@ export function createPool()
      */
     function allocF32(length)
     {
-        // gl-matrix falls back to plain `Array` only where Float32Array does not
-        // exist, which cannot happen anywhere this runs; the pool hands out views
-        // over a shared ArrayBuffer, so it needs a real typed array either way.
-        return allocView(ARRAY_TYPE.BYTES_PER_ELEMENT ? ARRAY_TYPE : Float32Array, length);
+        return allocView(ARRAY_TYPE, length);
     }
 
     /**
