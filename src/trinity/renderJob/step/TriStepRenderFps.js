@@ -1,10 +1,23 @@
 // Source: trinity/trinity/RenderJob/TriStepRenderFps.h
+// Source: trinity/trinity/RenderJob/TriStepRenderFps.cpp
 import { exposure as be } from "#be";
 // Hand-maintained from Carbon source, promoted out of generated intake.
 import { type } from "#schema";
+import { blue, CcpTime } from "#blue";
+import { formatMessage } from "#logging";
+import { g_ccpStatistics_vertexCount } from "#trinityal";
+import { CcpStatistics } from "../../../global/statistics/CcpStatistics.js";
 import { TriRenderStep } from "./TriRenderStep.js";
+import { Tr2Renderer } from "../../core/Tr2Renderer.js";
+import { Tr2RenderContext_GetMainThreadRenderContext } from "../../core/context/Tr2RenderContext.js";
+import { TriDebugFont, TriDebugFontStyle } from "../../core/TriDebugTextRenderer.js";
+import { GetEffectPathDefaults } from "../../shader/effectPath.js";
 
-/** A step that averages the frame rate over a quarter second and reports it as text with a threshold colour. */
+/**
+ * A step that prints the frame statistics in a corner of the viewport: the build, the display resolution, the frame
+ * number, the frame rate averaged over a quarter second with its milliseconds, the draw calls and the vertex count.
+ * The text is green above sixty frames a second, orange above thirty and red below.
+ */
 @be.define({
   name: "TriStepRenderFps",
   // TriStepRenderFps.h:10-11: the C++ base list, in Carbon's order.
@@ -38,113 +51,145 @@ export class TriStepRenderFps extends TriRenderStep
   @type.int32
   displayY = 0;
 
-  /**
-   * m_averageFPS - the last computed average, held between recalculations.
-   *
-   * @carbon
-   */
-  averageFPS = 0;
-
-  /**
-   * m_averageMSPerFrame - the same average expressed as milliseconds.
-   *
-   * @carbon
-   */
-  averageMSPerFrame = 1;
-
-  /** @carbon */
+  /** m_sumFPSValues (double): the frame rates collected for the next average. @carbon */
   _sumFPSValues = 0;
 
-  /** m_FPSValuesCount (int) @carbon */
-  _fpsValuesCount = 0;
+  /** m_FPSValuesCount (int): how many are collected. @carbon */
+  _FPSValuesCount = 0;
 
-  /** m_nextFPSCalculationTime (double) @carbon */
-  _nextCalculationTime = 0;
+  /** m_nextFPSCalculationTime (double): when the next average is taken, in seconds. @carbon */
+  _nextFPSCalculationTime = 0;
 
-  // Carbon TriStepRenderFps.cpp:84-150. Every frame contributes one sample;
-  // the average is only RECOMPUTED every quarter second, and the value in
-  // between is the previous average, so the display does not flicker.
-  //
-  // Carbon reads the frame rate and the clock from its OS layer and draws the
-  // text through the debug renderer. Neither is Trinity's: the sample and the
-  // time come in as arguments and the caller draws the text, so what remains
-  // here is the averaging and the colour choice, which is the part with a
-  // right answer.
-  //
-  // The zero guard matters: Carbon reports zero milliseconds rather than
-  // dividing by an average below 1e-5.
+  /** m_dpCount (CcpStaticStatisticsEntry*): the AL's draw-call counter, or null when it is not registered. @carbon */
+  _dpCount = null;
+
+  /** m_averageFPS (double): the frame rate shown. @carbon */
+  _averageFPS = 0;
+
+  /** m_averageMSPerFrame (double): the same average as milliseconds a frame. @carbon */
+  _averageMSPerFrame = 1;
 
   /**
-   * Adds one frame-rate sample and recomputes the average when the quarter
-   * second has elapsed; returns the average currently being displayed.
-   *
-   * @adapted Carbon samples its OS layer for the frame rate and clock and draws through the
-   *   debug renderer; both are host concerns, so the sample and time are supplied and the text
-   *   is the caller's.
-   * @param {number} framesPerSecond The frame rate of the current frame.
-   * @param {number} nowSeconds The current time in seconds.
-   * @returns {number} The average frame rate currently displayed.
+   * Carbon's constructor (TriStepRenderFps.cpp:56-76): finds the AL's draw-call counter among the statistics.
    */
-  Sample(framesPerSecond, nowSeconds)
+  constructor()
   {
-    this._fpsValuesCount += 1;
-    this._sumFPSValues += Number(framesPerSecond) || 0;
+    super();
+    this._dpCount = CcpStatistics.GetEntryArray().find(entry => entry.GetName() === "Trinity/AL/sceneDrawcallCount") ?? null;
+  }
 
-    if (nowSeconds >= this._nextCalculationTime)
+  /**
+   * Carbon Execute (TriStepRenderFps.cpp:83-288). Each frame adds BeOS's frame rate to the running sum; every quarter
+   * second the sum becomes the average shown, and its milliseconds (zero below 1e-5 frames a second). The text goes
+   * through Tr2Renderer's debug text at once, in the viewport inset by displayX and displayY, aligned right and bottom
+   * as set.
+   *
+   * Carbon's build lines come from compile-time macros a script does not have: Build Date and Build Time print
+   * empty, Flavor prints the release build's name, and Platform the effect platform name, which is the
+   * TRINITY_PLATFORM_NAME substitute. Only the no-upscaler branch is ported, as no backend has an upscaler (each
+   * GetUpscalingInfo answers NONE), and the Rosetta and Wine lines are left out as neither applies in a browser.
+   *
+   * @adapted the build lines come from compile-time macros, and no backend has an upscaler.
+   * @param {number} realTime The frame's real time, in ticks.
+   * @param {number} simTime The frame's simulation time, in ticks.
+   * @param {Tr2RenderContext} renderContext The context to draw through.
+   * @returns {number} RS_OK.
+   * @carbon
+   */
+  Execute(realTime, simTime, renderContext)
+  {
+    const fpsCalculationTime = 0.25;
+
+    const vp = renderContext.GetEffectStateManager().GetViewport();
+    const screenFPSPos = {
+      left: vp.x + this.displayX,
+      top: vp.y + this.displayY,
+      right: vp.x + vp.width - this.displayX,
+      bottom: vp.y + vp.height - this.displayY
+    };
+
+    const beOSInfo = blue.os.GetInfo();
+    const nowTime = CcpTime.timeAsDouble(beOSInfo.realTime);
+
+    this._FPSValuesCount += 1;
+    this._sumFPSValues += beOSInfo.fps;
+
+    if (nowTime >= this._nextFPSCalculationTime)
     {
-      this._nextCalculationTime = nowSeconds + TriStepRenderFps.CALCULATION_INTERVAL;
-      this.averageFPS = this._sumFPSValues / this._fpsValuesCount;
-      this.averageMSPerFrame = this.averageFPS < 1e-5 ? 0 : 1 / this.averageFPS * 1000;
+      this._nextFPSCalculationTime = nowTime + fpsCalculationTime;
+
+      this._averageFPS = this._sumFPSValues / this._FPSValuesCount;
+      this._averageMSPerFrame = this._averageFPS < 1e-5 ? 0 : 1 / this._averageFPS * 1000;
+
       this._sumFPSValues = 0;
-      this._fpsValuesCount = 0;
+      this._FPSValuesCount = 0;
     }
 
-    return this.averageFPS;
+    let textColor;
+    if (this._averageFPS > 59.9)
+    {
+      textColor = 0xff00ff00;
+    }
+    else if (this._averageFPS > 29.5)
+    {
+      textColor = 0xffff9900;
+    }
+    else
+    {
+      textColor = 0xffff0000;
+    }
+
+    const dpCount = this._dpCount ? Math.trunc(this._dpCount.GetValue()) : 0;
+    const vertCount = Math.trunc(g_ccpStatistics_vertexCount.GetValue());
+
+    const { width, height } = Tr2RenderContext_GetMainThreadRenderContext().GetRenderTargetSize();
+    const displayResolution = `${width}x${height}`;
+
+    const fpsCounterBuffer = formatMessage("%11.2f", [ this._averageFPS ]);
+
+    // No backend has an upscaler, so this is the technique NONE branch's empty text (cpp:232-235).
+    const upscalingBuffer = "";
+
+    const str =
+      " Build Date: %11s\n" +
+      " Build Time: %11s\n" +
+      "   Platform: %11s\n" +
+      "     Flavor: %11s\n" +
+      "%s" + // This is upscaling information
+      "Display Res: %11s\n" +
+      "      Frame: %11.0lld\n" +
+      "        FPS: %11s\n" +
+      "         MS: %11.2f\n" +
+      " Draw Calls: %11.0d\n" +
+      " Vert Count: %11.0d";
+
+    const fpsBuffer = formatMessage(str, [
+      "",
+      "",
+      GetEffectPathDefaults().platformName,
+      "release",
+      upscalingBuffer,
+      displayResolution,
+      Tr2Renderer.GetCurrentFrameCounter(),
+      fpsCounterBuffer,
+      this._averageMSPerFrame,
+      dpCount,
+      vertCount
+    ]);
+
+    let flags = 0;
+    if (this.alignRight)
+    {
+      flags |= TriDebugFontStyle.TRI_DFS_RIGHT;
+    }
+    if (this.alignBottom)
+    {
+      flags |= TriDebugFontStyle.TRI_DFS_BOTTOM;
+    }
+
+    Tr2Renderer.printfImmediate__Rect(renderContext, TriDebugFont.TRI_DBG_FONT_LARGE, screenFPSPos, flags, textColor, fpsBuffer);
+
+    return TriRenderStep.RS_OK;
   }
-
-  /**
-   * The text colour for the current average: green above sixty, orange down to
-   * thirty, red below that.
-   *
-   * @implemented
-   * @returns {number} One of TriStepRenderFps.Color, as a packed 32-bit value.
-   */
-  GetTextColor()
-  {
-    if (this.averageFPS > 59.9) return TriStepRenderFps.Color.GOOD;
-    if (this.averageFPS > 29.5) return TriStepRenderFps.Color.FAIR;
-    return TriStepRenderFps.Color.POOR;
-  }
-
-  /**
-   * The screen rectangle the text occupies within a viewport, inset by the
-   * configured display offsets.
-   *
-   * @implemented
-   * @param {object} viewport The viewport the text is placed in; its x, y, width and height are read.
-   * @param {object} out Receives left, top, right and bottom.
-   * @returns {object} out.
-   */
-  GetDisplayRect(viewport, out)
-  {
-    const x = viewport.x;
-    const y = viewport.y;
-
-    out.left = x + this.displayX;
-    out.top = y + this.displayY;
-    out.right = x + viewport.width - this.displayX;
-    out.bottom = y + viewport.height - this.displayY;
-    return out;
-  }
-
-  /** Carbon's fixed recalculation interval, in seconds. */
-  static CALCULATION_INTERVAL = 0.25;
-
-  /** Carbon's frame-rate threshold colours, as packed ARGB. */
-  static Color = Object.freeze({
-    GOOD: 0xff00ff00,
-    FAIR: 0xffff9900,
-    POOR: 0xffff0000
-  });
 
 }

@@ -22,6 +22,7 @@ import { exposure as be } from "#be";
 // the driver it describes.
 import { type } from "#schema";
 import { ITr2RenderNode } from "../../renderJob/node/ITr2RenderNode.js";
+import { TriStepRenderFps } from "../../renderJob/step/TriStepRenderFps.js";
 import { ITr2Updateable } from "../../core/ITr2Updateable.js";
 import { BeClasses } from "#exposure/registry";
 import { vec4 } from "#math/vec4";
@@ -397,9 +398,9 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
   @type.boolean
   forceVelocityMap = false;
 
-  /** m_fpsRenderer (TriStepRenderFpsPtr) [READ] */
+  /** m_fpsRenderer (TriStepRenderFpsPtr) [READ], created in the constructor (cpp:156). */
   @type.object.ref("TriStepRenderFps")
-  fpsRenderer = null;
+  fpsRenderer = new TriStepRenderFps();
 
   /** m_mainPassRenderingEnabled (bool) [READWRITE, PERSIST] */
   @type.boolean
@@ -1177,6 +1178,13 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
           const updateable = BeClasses.DynamicCast(toolScene, ITr2Updateable);
           if (updateable !== null) updateable.Update(realTime, simTime);
           toolScene.Render(renderContext);
+        }
+
+        // cpp:618-621: the frame statistics, last. Carbon runs them after the frame end's SSAOMap and DepthMap
+        // resets, which they do not read.
+        if (this.showFPS)
+        {
+          this.fpsRenderer.Execute(realTime, simTime, renderContext);
         }
       }
 

@@ -1614,3 +1614,21 @@ test("after the 3D UI each tools scene updates, then renders (cpp:605-612)", () 
   assert.deepEqual(calls.slice(ui + 1).filter(([ name ]) => name === "Update" || name === "Render"),
     [ [ "Update", "first", 3, 4 ], [ "Render", "first" ], [ "Update", "second", 3, 4 ], [ "Render", "second" ] ]);
 });
+
+test("with showFPS the frame statistics step runs after the 3D UI and the tools scenes (cpp:618-621)", () =>
+{
+  const calls = [];
+  const driver = driverOver(calls);
+  driver.fpsRenderer = { Execute: (realTime, simTime, context) => calls.push([ "Fps", realTime, simTime, context ]) };
+  const context = StubContext();
+
+  driver.Execute([ StubTarget() ], null, 3, 4, rootTimer, context);
+  assert.equal(calls.some(([ name ]) => name === "Fps"), false, "off by default");
+
+  driver.showFPS = true;
+  calls.length = 0;
+  driver.Execute([ StubTarget() ], null, 3, 4, rootTimer, context);
+  const names = calls.map(([ name ]) => name);
+  assert.ok(names.indexOf("Fps") > names.indexOf("Render3DUI"));
+  assert.deepEqual(calls.find(([ name ]) => name === "Fps"), [ "Fps", 3, 4, context ]);
+});
