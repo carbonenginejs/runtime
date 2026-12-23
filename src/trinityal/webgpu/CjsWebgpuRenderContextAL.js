@@ -246,6 +246,20 @@ let primaryRenderContext = null;
 // CONSTANT_BUFFER_REGISTERS (Metal's `METAL_CONST_BUFFER_COUNT`) is declared beside
 // the constant buffer, whose `SetConstants` keys the bound table with it too.
 
+// Each arena page's key part in a bind group's key, made once per page.
+const PAGE_KEYS = [];
+
+/**
+ * An arena page's key part.
+ *
+ * @param {number} page The page.
+ * @returns {string} `p<page>`.
+ */
+function PageKey(page)
+{
+  return PAGE_KEYS[page] ?? (PAGE_KEYS[page] = `p${page}`);
+}
+
 // The stages a uniform binding's visibility bits name, in the order _ConstantBufferFor tries them.
 const CONSTANT_STAGE_BITS = [ 1, 2, 4 ];
 const CONSTANT_STAGES = [ ShaderType.VERTEX_SHADER, ShaderType.PIXEL_SHADER, ShaderType.COMPUTE_SHADER ];
@@ -2500,40 +2514,26 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
         continue;
       }
 
-      const keyParts = [ program.GetIdentity(), group ];
-      const boundObjects = [];
-      const resolved = [];
+      // The key from parts made once (the program's identity, each page's and each resource's key), in an array the
+      // context keeps; the entries are resolved only when no group has that key.
+      const keyParts = this._bindGroupKeyParts;
+      let parts = 0;
+      keyParts[parts++] = state.identity;
+      keyParts[parts++] = group;
 
       for (let s = 0; s < slots.length; s += 1)
       {
-        const binding = slots[s];
-        let resource;
-
         if (state.uniform[s])
         {
           const page = inputs[s * 3];
-          const size = state.sizes[s];
-
-          if (page >= 0)
-          {
-            resource = { buffer: this._Arena().GetPage(page), offset: 0, size };
-            keyParts.push(`p${page}`);
-          }
-          else
-          {
-            resource = { buffer: this.GetNullBuffer(size, "UNIFORM"), offset: 0, size };
-            keyParts.push("null");
-          }
+          keyParts[parts++] = page >= 0 ? PageKey(page) : "null";
         }
         else
         {
-          resource = values[s];
-          keyParts.push(this._BindingResourceKey(resource));
-          boundObjects.push(resource && typeof resource === "object" && "buffer" in resource ? resource.buffer : resource);
+          keyParts[parts++] = this._BindingResourceKey(values[s]);
         }
-
-        resolved.push({ binding: binding.binding, resource });
       }
+      keyParts.length = parts;
 
       const key = keyParts.join("|");
       let cached = this._bindGroups.get(key) ?? null;
@@ -2544,6 +2544,29 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
       }
       else
       {
+        const boundObjects = [];
+        const resolved = [];
+
+        for (let s = 0; s < slots.length; s += 1)
+        {
+          const binding = slots[s];
+          let resource;
+
+          if (state.uniform[s])
+          {
+            const page = inputs[s * 3];
+            const size = state.sizes[s];
+            resource = { buffer: page >= 0 ? this._Arena().GetPage(page) : this.GetNullBuffer(size, "UNIFORM"), offset: 0, size };
+          }
+          else
+          {
+            resource = values[s];
+            boundObjects.push(resource && typeof resource === "object" && "buffer" in resource ? resource.buffer : resource);
+          }
+
+          resolved.push({ binding: binding.binding, resource });
+        }
+
         // Identities are monotonic, so a key never comes back once its set or
         // buffer is gone; without a bound the map grows with every rebuild.
         // DX12's descriptor cache is per back buffer and rebuilt each frame
@@ -2604,6 +2627,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
         uniform: list.map(binding => Boolean(binding.buffer) && binding.buffer.type === "uniform"),
         sizes: list.map(binding => binding.buffer ? binding.buffer.minBindingSize ?? 16 : 0),
         entryKeys: list.map(binding => `${group}:${binding.binding}`),
+        identity: program.GetIdentity(),
         inputs: [],
         values: new Array(list.length).fill(null),
         dynamicOffsets: [],
@@ -2632,21 +2656,31 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
    */
   _BindingResourceKey(resource)
   {
-    const identify = object =>
-    {
-      let id = this._resourceKeyIds.get(object);
-      if (id === undefined)
-      {
-        id = this._nextResourceKeyId++;
-        this._resourceKeyIds.set(object, id);
-      }
-      return id;
-    };
     if (resource && typeof resource === "object" && "buffer" in resource)
     {
-      return `b${identify(resource.buffer)}@${resource.offset ?? 0}+${resource.size ?? "all"}`;
+      return `b${this._ResourceKeyId(resource.buffer)}@${resource.offset ?? 0}+${resource.size ?? "all"}`;
     }
-    return `r${identify(resource)}`;
+
+    let key = this._resourceKeys.get(resource);
+    if (key === undefined) this._resourceKeys.set(resource, key = `r${this._ResourceKeyId(resource)}`);
+    return key;
+  }
+
+  /**
+   * A bound resource object's stable id.
+   *
+   * @param {object} object A view, sampler or buffer.
+   * @returns {number} Its id.
+   */
+  _ResourceKeyId(object)
+  {
+    let id = this._resourceKeyIds.get(object);
+    if (id === undefined)
+    {
+      id = this._nextResourceKeyId++;
+      this._resourceKeyIds.set(object, id);
+    }
+    return id;
   }
 
   /**
@@ -2680,6 +2714,12 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
 
   /** Stable ids for bound resource objects (_BindingResourceKey); weak, so a dropped view leaves. */
   _resourceKeyIds = new WeakMap();
+
+  /** Each view or sampler's key part, made once (_BindingResourceKey); weak, as the ids are. */
+  _resourceKeys = new WeakMap();
+
+  /** The parts _EmitBindGroups joins into a bind group's key, kept and refilled. */
+  _bindGroupKeyParts = [];
 
   /** The next id _BindingResourceKey hands out. */
   _nextResourceKeyId = 1;
@@ -2756,7 +2796,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
     if (!this._webgpu) return null;
 
     const implementation = buffer.TrinityALImpl_GetObject();
-    if (!(implementation instanceof CjsWebgpuConstantBufferAL) || !implementation.IsValid()) return null;
+    if (BeClasses.DynamicCast(implementation, CjsWebgpuConstantBufferAL) === null || !implementation.IsValid()) return null;
 
     return this._UploadConstants(implementation._shadowCopy, implementation._shadowCopy.length, implementation._token);
   }
@@ -3342,7 +3382,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
     // (`Tr2ConstantBufferALMetal.mm:85-89`). Asked by TYPE, which is the
     // question: Carbon has one constant buffer class per compiled backend.
     const implementation = buffer.TrinityALImpl_GetObject();
-    if (implementation instanceof CjsWebgpuConstantBufferAL) implementation.SetConstants(constantType, registerIndex, this);
+    if (BeClasses.DynamicCast(implementation, CjsWebgpuConstantBufferAL) !== null) implementation.SetConstants(constantType, registerIndex, this);
 
     return ALResult.S_OK;
   }
