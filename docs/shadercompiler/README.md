@@ -65,11 +65,11 @@ and the Metal ray-tracing path.
 The browser targets are not Carbon's. `EffectCompilerWebGPU` prints WGSL, and
 `EffectCompilerWebGL2` runs the same passes and prints GLSL ES 3.00 with the
 pass block the WebGL2 backend binds from. The WebGL2 target has no compute stage.
+It takes structured buffers in the vertex stage as bone blocks, and in the pixel
+stage as RGBA32UI data textures in the layout the WebGL2 backend uploads.
 The WGSL target prints a read-write structured buffer as a read-write storage
 binding at its UAV register, and the group-sync barriers as `workgroupBarrier()`
 and `storageBarrier()`; read-write textures and the memory-only barriers are refused.
-It takes structured buffers in the vertex stage as bone blocks, and in the pixel
-stage as RGBA32UI data textures in the layout the WebGL2 backend uploads.
 
 Every shader embedded in Carbon's own compiler tests parses.
 
@@ -224,12 +224,6 @@ object's batches through `RenderBatchesWithOverride`) and the outline with
 the effects' buffers, states and parameters; the WebGPU tests render the
 outline pass over a mask with Dawn and check the line's width.
 
-For planets and moons, an outline draws the native
-surface children returned by `EvePlanet.GetRenderables`, with
-`EveSpaceScene.CreatePlanetViewMatrix` and the native planet clip range
-0.01–100000 (Carbon `EveSpaceScene::RenderPlanets`). Children are already
-scaled; drawing the planet container or scaling them again is incorrect.
-
 `planet/selectionmask.fx` is a selection-only extension (in a `planet/` folder, as Carbon keeps planet effects in `managed/space/planet/`). It retains native
 planet clip coordinates and writes main-scene reverse depth through
 `SV_Depth`. Given the actual reversed projection matrices M (main) and P
@@ -241,19 +235,10 @@ planet clip coordinates and writes main-scene reverse depth through
 
 This follows reverse perspective depth `-P[10] + P[14] / distance`.
 There is no planetary depth bias: relative bias can admit foreground ships
-at large distances. The stable silhouette omits jitter; the visibility mask
-retains it. Renderer view, projection and per-frame data are restored even
-if a child draw fails. The depth remap is a dynamic effect parameter; an
+at large distances. The depth remap is a dynamic effect parameter; an
 authored constant with the same name would shadow per-frame updates and
-leave the visibility shader writing zero depth.
-
-The main scene clears planetary background depth before drawing foreground
-objects. Consequently this late selection pass respects foreground ship
-depth but cannot reconstruct occlusion by another distant planet whose depth
-was cleared. Clamping beyond the main far plane also cannot distinguish two
-surfaces represented by zero depth. No retained or replayed planet-depth pass
-is provided. Unequal planet and camera scales describe the surface actually
-rendered; an original-world z-only proxy need not coincide with that surface.
+leave the shader writing zero depth. No drawing code in the package uses the
+effect: `TnyOutlineHelper` draws the mask and outline effects above.
 
 The library also holds `mesh/Skinning.fxh` (the shipped quad family's
 one-bone skinning) and `mesh/Tangents.fxh` (Carbon's `UnpackTangentsLegacy`,
