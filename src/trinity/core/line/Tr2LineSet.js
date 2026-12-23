@@ -252,7 +252,7 @@ export class Tr2LineSet extends IInitialize
    * still released by the sweep.
    *
    * @returns {boolean} Always true.
-   * @adapted
+   * @adapted JavaScript arrays expose no capacity: the counts take the array length; Ours: asks IsGood after preparing
    */
   SubmitChanges()
   {
@@ -272,7 +272,7 @@ export class Tr2LineSet extends IInitialize
    * Recolors all existing vertices and submits them, as Carbon does.
    *
    * @param {vec4} color The colour for both ends of every line.
-   * @adapted
+   * @implemented
    * @carbon
    */
   SetCurrentColor(color)
@@ -293,7 +293,7 @@ export class Tr2LineSet extends IInitialize
    * device objects.
    *
    * @returns {boolean} Always true.
-   * @adapted
+   * @adapted JavaScript arrays need no reserve; Ours: nothing prepares here, the first use does
    * @carbon
    */
   Initialize()
@@ -305,7 +305,7 @@ export class Tr2LineSet extends IInitialize
   /**
    * Explicit AL destruction replaces Carbon's empty reference-counted handles.
    *
-   * @adapted
+   * @adapted JavaScript has no destructors: both buffers are destroyed explicitly where Carbon assigns empty ones
    * @carbon
    */
   ReleaseResources()
@@ -320,7 +320,7 @@ export class Tr2LineSet extends IInitialize
    * Packs Carbon's native vertex records into mapped AL storage instead of memcpy.
    *
    * @returns {boolean} False when the set is destroyed, or a declaration or buffer cannot be created or mapped.
-   * @adapted
+   * @adapted JavaScript has no memcpy of structs: vertices are packed field by field into the mapped buffer
    * @carbon
    */
   _OnPrepareResources()

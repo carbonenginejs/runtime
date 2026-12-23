@@ -284,7 +284,7 @@ export class Tr2CurveLineSet extends ITr2Renderable
   /**
    * Explicit AL release replaces assigning the native empty buffer value.
    *
-   * @adapted
+   * @adapted JavaScript has no destructors: the buffer is destroyed explicitly where Carbon assigns an empty one
    * @carbon
    */
   ReleaseResources()
@@ -419,7 +419,7 @@ export class Tr2CurveLineSet extends ITr2Renderable
    * @param {number} width The line width in pixels.
    * @param {number} [segments=20] The number of subdivisions; below 1 uses 1.
    * @returns {number} The new line's ID.
-   * @adapted
+   * @implemented
    */
   AddCurvedLineCrt(position1, color1, position2, color2, middle, width, segments = 20)
   {
@@ -446,7 +446,7 @@ export class Tr2CurveLineSet extends ITr2Renderable
    * @param {vec3} middle The centre control point, in spherical coordinates.
    * @param {number} width The line width in pixels.
    * @returns {number} The new line's ID.
-   * @adapted
+   * @implemented
    */
   AddCurvedLineSph(position1, color1, position2, color2, center, middle, width)
   {
@@ -470,7 +470,7 @@ export class Tr2CurveLineSet extends ITr2Renderable
    * @param {vec3} center The centre of the sphere.
    * @param {number} width The line width in pixels.
    * @returns {number} The new line's ID.
-   * @adapted
+   * @implemented
    */
   AddSpheredLineCrt(position1, color1, position2, color2, center, width)
   {
@@ -496,7 +496,7 @@ export class Tr2CurveLineSet extends ITr2Renderable
    * @param {vec3} center The centre of the sphere.
    * @param {number} width The line width in pixels.
    * @returns {number} The new line's ID.
-   * @adapted
+   * @implemented
    */
   AddSpheredLineSph(position1, color1, position2, color2, center, width)
   {
@@ -519,7 +519,7 @@ export class Tr2CurveLineSet extends ITr2Renderable
    * @param {vec4} color2 The colour at the end position.
    * @param {number} width The line width in pixels.
    * @returns {number} The new line's ID.
-   * @adapted
+   * @implemented
    */
   AddStraightLine(position1, color1, position2, color2, width)
   {
@@ -541,7 +541,7 @@ export class Tr2CurveLineSet extends ITr2Renderable
    * @param {number} id The line ID an Add method returned; an invalid ID is ignored.
    * @param {vec3} intermediatePosition The new intermediate position, in spherical coordinates (phi, theta, radius).
    * @param {vec3} center The centre of the sphere the spherical coordinates are based on.
-   * @adapted
+   * @implemented
    */
   ChangeLineIntermediateSph(id, intermediatePosition, center)
   {
@@ -553,7 +553,7 @@ export class Tr2CurveLineSet extends ITr2Renderable
    *
    * @param {number} id The line ID an Add method returned; an invalid ID is ignored.
    * @param {vec3} intermediatePosition The new intermediate position, in cartesian space.
-   * @adapted
+   * @implemented
    */
   ChangeLineIntermediateCrt(id, intermediatePosition)
   {
@@ -570,7 +570,7 @@ export class Tr2CurveLineSet extends ITr2Renderable
    * @param {vec3} position1 The new start position, in spherical coordinates (phi, theta, radius).
    * @param {vec3} position2 The new end position, in spherical coordinates (phi, theta, radius).
    * @param {vec3} center The centre of the sphere the spherical coordinates are based on.
-   * @adapted
+   * @implemented
    */
   ChangeLinePositionSph(id, position1, position2, center)
   {
@@ -583,7 +583,7 @@ export class Tr2CurveLineSet extends ITr2Renderable
    * @param {number} id The line ID an Add method returned; an invalid ID is ignored.
    * @param {vec3} position1 The new start position, in cartesian space.
    * @param {vec3} position2 The new end position, in cartesian space.
-   * @adapted
+   * @implemented
    */
   ChangeLinePositionCrt(id, position1, position2)
   {
@@ -601,7 +601,7 @@ export class Tr2CurveLineSet extends ITr2Renderable
    * @param {vec4} color The overlay colour.
    * @param {number} speed How fast the pattern crawls along the line.
    * @param {number} scale The scale of the pattern across the line.
-   * @adapted
+   * @implemented
    */
   ChangeLineAnimation(id, color, speed, scale)
   {
@@ -619,7 +619,7 @@ export class Tr2CurveLineSet extends ITr2Renderable
    * @param {number} id The line ID an Add method returned; an invalid ID is ignored.
    * @param {vec4} color The colour along the line up to the border.
    * @param {number} border The border position along the line, from 0 to 1.
-   * @adapted
+   * @implemented
    */
   ChangeLineMultiColor(id, color, border)
   {
@@ -651,7 +651,7 @@ export class Tr2CurveLineSet extends ITr2Renderable
    * @param {number} id The line ID an Add method returned; an invalid ID is ignored.
    * @param {vec4} color1 The new colour at the start position.
    * @param {vec4} color2 The new colour at the end position.
-   * @adapted
+   * @implemented
    */
   ChangeLineColor(id, color1, color2)
   {
@@ -667,7 +667,7 @@ export class Tr2CurveLineSet extends ITr2Renderable
    *
    * @param {number} id The line ID an Add method returned; an invalid ID is ignored.
    * @param {number} width The new line width.
-   * @adapted
+   * @implemented
    */
   ChangeLineWidth(id, width)
   {
@@ -694,7 +694,7 @@ export class Tr2CurveLineSet extends ITr2Renderable
    * Marks the line invalid and keeps its ID for reuse by the next Add.
    *
    * @param {number} id The line ID an Add method returned; an invalid ID is ignored.
-   * @adapted
+   * @implemented
    */
   RemoveLine(id)
   {
@@ -731,7 +731,7 @@ export class Tr2CurveLineSet extends ITr2Renderable
    * retains earlier bytes (initially zero), rather than unspecified pool memory.
    *
    * @returns {boolean} False when the vertex buffer cannot be created or mapped; true with no lines.
-   * @adapted
+   * @adapted JavaScript has no untyped pool memory or SIMD floats: vertices are staged in reusable bytes held by this set
    * @carbon
    */
   FillVertexBuffer()
@@ -881,7 +881,7 @@ export class Tr2CurveLineSet extends ITr2Renderable
    * @param {number} lineID The line the segment belongs to.
    * @param {DataView} buffer The vertex bytes to write.
    * @param {number} [offset=0] The byte offset of the first of the six vertices.
-   * @adapted
+   * @adapted JavaScript has no struct pointers: a DataView and a byte offset address the LineVertex records
    * @carbon
    */
   WriteLineVerticesToBuffer(pos1, col1, length1, pos2, col2, length2, posPrev, posNext, lineID, buffer, offset = 0)
@@ -926,7 +926,7 @@ export class Tr2CurveLineSet extends ITr2Renderable
    * @param {number} lineID The line the segment belongs to.
    * @param {DataView} buffer The vertex bytes to write.
    * @param {number} [offset=0] The byte offset of the first of the six vertices.
-   * @adapted
+   * @adapted JavaScript has no struct pointers: a DataView and a byte offset address the records, and bytes Carbon leaves unwritten are zeroed
    * @carbon
    */
   WriteParticleVerticesToBuffer(pos1, col1, length1, pos2, col2, length2, lineID, buffer, offset = 0)
@@ -1000,7 +1000,7 @@ export class Tr2CurveLineSet extends ITr2Renderable
    * @param {ITriRenderBatchAccumulator} accumulator The accumulator that receives the batch.
    * @param {Tr2PerObjectData|null} perObjectData The per-object data the batch uses.
    * @param {Tr2Effect|null} effect The material to draw with; null draws nothing.
-   * @adapted
+   * @adapted Ours: asks IsGood on the set and on the effect before the buffer checks
    * @carbon
    */
   GetBatchImpl(accumulator, perObjectData, effect)

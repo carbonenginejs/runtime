@@ -81,7 +81,7 @@ export class Tr2LineGraph extends ICcpStatisticsAccumulator
    * reference to m_color; JavaScript has no const reference, so the colour is copied into
    * the caller's vector.
    *
-   * @adapted
+   * @adapted JavaScript has no const references: the colour is copied into the caller's vector
    * @param {vec4} out Receives the colour.
    * @returns {vec4} out
    * @carbon
@@ -193,7 +193,7 @@ export class Tr2LineGraph extends ICcpStatisticsAccumulator
    * Carbon method SetSize (MAP_METHOD_AND_WRAP).
    *
    * @param {number} size How many samples to retain; truncated and at least 0. New samples are 0.
-   * @adapted
+   * @adapted not yet ported: the vertex buffer reset; this class holds no vertex buffer yet
    */
   SetSize(size)
   {

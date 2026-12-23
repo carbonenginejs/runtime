@@ -107,7 +107,7 @@ export class Tr2PrimitiveSet extends ITr2Renderable
    * Carbon method SetCurrentColor (MAP_METHOD_AND_WRAP).
    *
    * @param {vec4} _color The colour; the base does nothing with it.
-   * @adapted
+   * @implemented
    */
   SetCurrentColor(_color)
   {
@@ -187,7 +187,7 @@ export class Tr2PrimitiveSet extends ITr2Renderable
    *
    * @param {vec4} out Receives the world-space sphere: centre, then radius times `scale`.
    * @returns {vec4} `out`.
-   * @adapted
+   * @adapted the caller passes the output Carbon returns by value
    * @carbon
    */
   GetBoundingSphere(out) // alloc: value-returned sphere belongs to the caller.
@@ -215,7 +215,7 @@ export class Tr2PrimitiveSet extends ITr2Renderable
    *
    * @param {number} _areaId The area ID; ignored.
    * @returns {Tr2PrimitiveSet} This set.
-   * @adapted
+   * @adapted JavaScript has no raw root pointer: the object itself is the picking identity
    * @carbon
    */
   GetID(_areaId)
@@ -228,7 +228,7 @@ export class Tr2PrimitiveSet extends ITr2Renderable
    *
    * @param {ITriRenderBatchAccumulator} accumulator The accumulator the vertex and pixel records are leased from.
    * @returns {Tr2PerObjectDataStandard|null} The data with `WorldMat` set in both records, or null when a lease fails.
-   * @adapted
+   * @adapted JavaScript has no structs to copy: the two records are leased by layout name and WorldMat is set on each
    * @carbon
    */
   GetPerObjectData(accumulator)

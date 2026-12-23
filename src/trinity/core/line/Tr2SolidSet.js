@@ -185,7 +185,7 @@ export class Tr2SolidSet extends IInitialize
    * still released by the sweep.
    *
    * @returns {boolean} Always true.
-   * @adapted
+   * @adapted JavaScript arrays expose no capacity: the count takes the array length; Ours: asks IsGood after preparing
    */
   SubmitChanges()
   {
@@ -203,7 +203,7 @@ export class Tr2SolidSet extends IInitialize
    * Recolors all existing vertices and submits them, as Carbon does.
    *
    * @param {vec4} color The colour for every corner of every triangle.
-   * @adapted
+   * @implemented
    * @carbon
    */
   SetCurrentColor(color)
@@ -225,7 +225,7 @@ export class Tr2SolidSet extends IInitialize
    * device objects.
    *
    * @returns {boolean} Always true.
-   * @adapted
+   * @adapted Ours: nothing prepares here, the first use does; Carbon calls PrepareResources
    * @carbon
    */
   Initialize()
@@ -258,7 +258,7 @@ export class Tr2SolidSet extends IInitialize
   /**
    * Explicit AL destruction replaces Carbon's empty reference-counted handles.
    *
-   * @adapted
+   * @adapted JavaScript has no destructors: the buffer is destroyed explicitly where Carbon assigns an empty one
    * @carbon
    */
   ReleaseResources()
@@ -271,7 +271,7 @@ export class Tr2SolidSet extends IInitialize
    * Packs Carbon's native vertex records into mapped AL storage instead of memcpy.
    *
    * @returns {boolean} False when the set is destroyed, or the declaration or buffer cannot be created or mapped.
-   * @adapted
+   * @adapted JavaScript has no memcpy of structs: vertices are packed field by field into the mapped buffer
    * @carbon
    */
   _OnPrepareResources()
