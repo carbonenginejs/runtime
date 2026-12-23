@@ -29,6 +29,9 @@ import { Tr2SuballocatedBuffer } from "../device/Tr2SuballocatedBuffer/index.js"
 import { TriDevice } from "../device/TriDevice.js";
 import { Tr2RenderBatch } from "../batch/TriRenderBatch/index.js";
 
+/** RealizeBatchGeometry's draw arguments, copied into the batch at once. */
+const scratch = { draw_0: { indexCountPerInstance: 0, instanceCount: 0, startIndexLocation: 0, baseVertexLocation: 0, startInstanceLocation: 0 } };
+
 
 /**
  * Carbon's `g_sharedBuffer`, one per backend rather than one per process:
@@ -421,7 +424,7 @@ export function RealizeBatchGeometry(batch, renderContext)
 
   if (!CreateLodAllocations(source.geometry, source.meshIndex, lod, renderContext)) return false;
 
-  const draw = Tr2RenderBatch.resolveDrawArguments(lod, source.areaIndex, source.count, source.reversed);
+  const draw = Tr2RenderBatch.resolveDrawArguments(lod, source.areaIndex, source.count, source.reversed, scratch.draw_0);
 
   // No primitives, or no valid index range: Carbon's CreateGeometryBatch
   // returns an invalid batch (Tr2MeshBase.cpp:356-366), so nothing is drawn.
@@ -430,7 +433,7 @@ export function RealizeBatchGeometry(batch, renderContext)
   if (!draw) return false;
 
   // A reversed draw binds the reversed indices its start index counts in (GetAreaIndexRange, TriGeometryRes.cpp:202-219).
-  batch.SetGeometry__Allocation(batch.vertexDeclaration, lod.vertexAllocation,
+  batch.SetGeometry__Allocation(lod.mesh.vertexDeclarationHandle, lod.vertexAllocation,
     source.reversed ? lod.reversedIndexAllocation : lod.indexAllocation);
 
   batch.SetDrawIndexedInstanced(

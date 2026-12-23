@@ -13,6 +13,7 @@ import { Tr2MeshBase, Tr2MeshArea, TriRenderBatchAccumulator, Tr2PerObjectData }
 import { resolveBindingPlan } from "../../../npm/dist/trinityal/index.js";
 import { Tr2EffectStateManager } from "../../../npm/dist/trinity/shader/index.js";
 import { TriBatchType } from "../../../npm/dist/global/consts/graphics/index.js";
+import { CarbonVertexElements } from "../../../npm/dist/trinity/core/vertex/vertexUsage.js";
 import { FixtureEffect } from "../../support/fixtureEffect.js";
 
 /** A hull's declaration, in the producer's vocabulary. */
@@ -24,7 +25,10 @@ const DECL = [
 
 const LOD = {
   ib: { size: 36, stride: 2 },
-  areas: [ { firstElement: 0, elementCount: 4 }, { firstElement: 4, elementCount: 2 } ]
+  areas: [ { firstElement: 0, elementCount: 4 }, { firstElement: 4, elementCount: 2 } ],
+  // The LOD's mesh, with the handle a CMF mesh is given when its LOD's allocations are made: its declaration
+  // translated to Carbon usage codes, then interned (CreateLodAllocations).
+  mesh: { vertexDeclarationHandle: Tr2EffectStateManager.getVertexDeclarationHandle(CarbonVertexElements(DECL)) }
 };
 
 /** A geometry resource of the shape Tr2MeshBase asks for. */

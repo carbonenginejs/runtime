@@ -129,7 +129,9 @@ function pooledGeometry({ reversedIndicesValid = true } = {})
     // offset and start index (offset / stride).
     indexAllocation: Allocation("ib", 2, 900),
     reversedIndexAllocation: Allocation("ib", 2, 5000),
-    vertexAllocation: Allocation("vb", 32, 64)
+    vertexAllocation: Allocation("vb", 32, 64),
+    // The LOD's mesh, whose interned declaration the batch carries (Tr2MeshBase.cpp:371).
+    mesh: { vertexDeclarationHandle: 7 }
   };
 
   return { lod, GetMeshLod__ScreenSize: () => lod, GetMeshVertexElements: () => null };
@@ -234,7 +236,8 @@ test("an unrealized mesh keeps zero bases, which is correct for a non-pooling en
     primitiveCount: 10,
     areas: [ { firstIndex: 0, primitiveCount: 10 } ],
     indexAllocation: null,
-    vertexAllocation: null
+    vertexAllocation: null,
+    mesh: { vertexDeclarationHandle: 7 }
   };
 
   const batch = mesh.CreateGeometryBatch({ GetMeshLod__ScreenSize: () => lod, GetMeshVertexElements: () => null }, area({ id: "fx" }), null, false, lod);
@@ -272,22 +275,16 @@ test("GetBatches resolves the LOD once from the caller's screen size", () =>
     [ 30, 36 ], "each area gets its own primitive count");
 });
 
-test("a mesh batch carries its vertex-declaration handle, so binning can tell meshes apart", () =>
+test("a mesh batch carries its LOD mesh's vertex-declaration handle, so binning can tell meshes apart (Tr2MeshBase.cpp:371)", () =>
 {
   const mesh = new GeometrylessMesh();
   const effect = FixtureEffect({ id: "fx" });
-  const lod = { primitiveCount: 4, areas: [ { firstIndex: 0, primitiveCount: 4 } ] };
+  const lodFor = handle => ({ primitiveCount: 4, areas: [ { firstIndex: 0, primitiveCount: 4 } ], mesh: { vertexDeclarationHandle: handle } });
+  const geometry = { GetMeshLod__ScreenSize: () => null };
 
-  const declA = [ { usage: 0, usageIndex: 0, type: "FLOAT3", offset: 0, stream: 0 } ];
-  const declB = [ { usage: 0, usageIndex: 0, type: "FLOAT3", offset: 4, stream: 0 } ];
+  const first = mesh.CreateGeometryBatch(geometry, area(effect), null, false, lodFor(3));
+  const other = mesh.CreateGeometryBatch(geometry, area(effect), null, false, lodFor(9));
 
-  const geometryFor = decl => ({ GetMeshLod__ScreenSize: () => lod, GetMeshVertexElements: () => decl });
-
-  const first = mesh.CreateGeometryBatch(geometryFor(declA), area(effect), null, false, lod);
-  const same = mesh.CreateGeometryBatch(geometryFor(declA), area(effect), null, false, lod);
-  const other = mesh.CreateGeometryBatch(geometryFor(declB), area(effect), null, false, lod);
-
-  assert.equal(first.vertexDeclaration, same.vertexDeclaration, "one declaration, one handle");
-  assert.notEqual(first.vertexDeclaration, other.vertexDeclaration,
-    "the same semantics packed differently is a different input layout");
+  assert.equal(first.vertexDeclaration, 3);
+  assert.equal(other.vertexDeclaration, 9, "another mesh's declaration is another handle");
 });

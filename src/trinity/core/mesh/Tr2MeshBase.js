@@ -11,8 +11,6 @@ import { type } from "#schema";
 import { TriGeometryRes } from "#trinity/resources/geometry";
 import { TriBatchType } from "#consts/graphics";
 import { Tr2RenderBatch, TriRenderBatchAreaBlock, TriRenderBatchAreaBlocksWithSharedMaterial } from "../batch/TriRenderBatch/index.js";
-import { Tr2EffectStateManager } from "../../shader/Tr2EffectStateManager.js";
-import { CarbonVertexElements } from "../vertex/vertexUsage.js";
 import { ITr2DebugRenderer2 } from "../../../blue/interfaces/ITr2DebugRenderer2.js";
 import { Tr2DebugColor } from "../../../blue/interfaces/Tr2DebugColor.js";
 import { Tr2DebugObjectReference } from "../../../blue/interfaces/Tr2DebugObjectReference.js";
@@ -59,7 +57,11 @@ import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTele
 export class Tr2MeshBase extends IListNotify
 {
   /** Scratch: the batch GetBatches builds each area's in before Commit copies it. */
-  static scratch = { batch_0: new Tr2RenderBatch(), box_0: { min: vec3.create(), max: vec3.create() } };
+  static scratch = {
+    batch_0: new Tr2RenderBatch(),
+    box_0: { min: vec3.create(), max: vec3.create() },
+    draw_0: { indexCountPerInstance: 0, instanceCount: 0, startIndexLocation: 0, baseVertexLocation: 0, startInstanceLocation: 0 }
+  };
 
   /** m_name (std::string) [READWRITE, PERSIST] */
   @type.string
@@ -918,7 +920,7 @@ export class Tr2MeshBase extends IListNotify
     // (Tr2MeshBase.cpp:356-366): an index past the LOD's areas, as a hidden
     // area_min_hull authors with 999, or a count of 0. Without a LOD the
     // batch carries its descriptor and RealizeBatchGeometry resolves it.
-    const draw = Tr2RenderBatch.resolveDrawArguments(lod, area.GetIndex(), area.GetCount(), reversed);
+    const draw = Tr2RenderBatch.resolveDrawArguments(lod, area.GetIndex(), area.GetCount(), reversed, Tr2MeshBase.scratch.draw_0);
     if (lod && !draw) return null;
 
     const batch = out.Copy(Tr2RenderBatch.DEFAULT);
@@ -927,23 +929,10 @@ export class Tr2MeshBase extends IListNotify
 
     batch.SetGeometrySource(geometry, this.meshIndex, area.GetIndex(), area.GetCount(), reversed, lod);
 
-    // Carbon binds lod->m_mesh->m_vertexDeclarationHandle onto the batch
-    // (Tr2MeshBase.cpp:371). The handle is what binning and sorting compare, so
-    // leaving it zero makes every mesh look like one declaration.
-    const elements = geometry ? geometry.GetMeshVertexElements(this.meshIndex) : null;
-
-    // The geometry layer hands back the PRODUCER's vocabulary - a CMF decl names
-    // its usages - and a shader input carries Carbon's numeric UsageCode. The
-    // two numberings collide rather than merely differ, so this translates
-    // before interning: an untranslated decl interns to a handle that no shader
-    // input can ever match, and the AL's `findInputElement` fails silently for
-    // every mesh.
-    const carbonElements = CarbonVertexElements(elements);
-
-    if (carbonElements.length)
-    {
-      batch.SetVertexDeclaration(Tr2EffectStateManager.getVertexDeclarationHandle(carbonElements));
-    }
+    // Carbon binds lod->m_mesh->m_vertexDeclarationHandle onto the batch (Tr2MeshBase.cpp:371), the handle the
+    // geometry interned when it set the mesh up; a CMF mesh's is interned with its LOD's allocations, so until then
+    // it is the unset handle. Binning and sorting compare it; the submit binds the LOD's again once realized.
+    if (lod) batch.SetVertexDeclaration(lod.mesh.vertexDeclarationHandle);
 
     if (draw)
     {

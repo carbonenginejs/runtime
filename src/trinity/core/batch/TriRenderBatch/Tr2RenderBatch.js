@@ -636,9 +636,12 @@ export class Tr2RenderBatch
    * @param {number} areaIndex The first area index; clamped to at least 0.
    * @param {number} areaCount The number of areas; clamped to at least 0.
    * @param {boolean} [reversed=false] Whether the draw uses reversed winding.
-   * @returns {{indexCountPerInstance: number, instanceCount: number, startIndexLocation: number, baseVertexLocation: number, startInstanceLocation: number}|null} The draw arguments, or null.
+   * @param {{indexCountPerInstance: number, instanceCount: number, startIndexLocation: number, baseVertexLocation: number, startInstanceLocation: number}} [out]
+   *   Receives the arguments, filled and returned, so a caller that copies them into its batch at once can pass one it
+   *   reuses; a new one when omitted.
+   * @returns {{indexCountPerInstance: number, instanceCount: number, startIndexLocation: number, baseVertexLocation: number, startInstanceLocation: number}|null} `out`, or null.
    */
-  static resolveDrawArguments(lod, areaIndex, areaCount, reversed = false)
+  static resolveDrawArguments(lod, areaIndex, areaCount, reversed = false, out = { indexCountPerInstance: 0, instanceCount: 0, startIndexLocation: 0, baseVertexLocation: 0, startInstanceLocation: 0 })
   {
     if (!lod) return null;
 
@@ -665,13 +668,12 @@ export class Tr2RenderBatch
       ? Tr2RenderBatch.startIndexOf(indices) + TriGeometryRes.getLodPrimitiveCount(lod) * 3 - firstIndex - primitiveCount * 3
       : Tr2RenderBatch.startIndexOf(indices) + firstIndex;
 
-    return {
-      indexCountPerInstance: primitiveCount * 3,
-      instanceCount: 1,
-      startIndexLocation,
-      baseVertexLocation: Tr2RenderBatch.startIndexOf(lod.vertexAllocation),
-      startInstanceLocation: 0
-    };
+    out.indexCountPerInstance = primitiveCount * 3;
+    out.instanceCount = 1;
+    out.startIndexLocation = startIndexLocation;
+    out.baseVertexLocation = Tr2RenderBatch.startIndexOf(lod.vertexAllocation);
+    out.startInstanceLocation = 0;
+    return out;
   }
 
   /**
