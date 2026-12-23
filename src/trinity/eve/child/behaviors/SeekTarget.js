@@ -277,7 +277,7 @@ export class SeekTarget extends IBehavior
    *   the last box ends at the box maximum.
    *
    * @returns {boolean} False without a target, a bounding box or a positive longest side; otherwise true.
-   * @adapted
+   * @adapted Ours: equal longest sides still split; the box count rounds and the last box ends at the maximum.
    */
   SplitBoundingBox()
   {
@@ -419,7 +419,7 @@ export class SeekTarget extends IBehavior
    * non-zero answer means "has scratch", as for the other behaviors.
    *
    * @returns {number} Always 1: one scratch record per agent.
-   * @adapted
+   * @adapted no raw pointers: scratch is one record per agent, so the size is only a non-zero flag.
    * @carbon
    */
   GetScratchMemorySize()
@@ -431,7 +431,7 @@ export class SeekTarget extends IBehavior
    * Carbon SeekTarget::InitializeScratch (cpp:48-51) and SeekTargetData's defaults (SeekTarget.h:13-34). Adapted: returns the record.
    *
    * @returns {object} A fresh SeekTargetData record.
-   * @adapted
+   * @adapted no raw pointers: the record is created and returned, where Carbon assigns it in place.
    * @carbon
    */
   InitializeScratch()

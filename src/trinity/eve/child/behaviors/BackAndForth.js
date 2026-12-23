@@ -199,7 +199,7 @@ export class BackAndForth extends IBehavior
    *
    * Random draws delegate to the matching generator in global/math/random.js.
    *
-   * @adapted
+   * @adapted no raw pointers: scratchData is an array of records, read by index.
    * @param {Array} agents - DroneAgent records
    * @param {Array} scratchData - per-agent BackAndForthData records
    * @param {number} deltaTime

@@ -94,7 +94,7 @@ export class SpawnDrones extends IBehavior
    *
    * Random draws delegate to the matching generator in global/math/random.js.
    *
-   * @adapted
+   * @implemented
    * @param {Object} group - owning BehaviorGroup
    * @carbon
    */
@@ -169,7 +169,7 @@ export class SpawnDrones extends IBehavior
    * Random draws delegate to the matching generator in global/math/random.js.
    * scheduling is ported verbatim.
    *
-   * @adapted
+   * @implemented
    * @param {Array} _agents - DroneAgent records (unused)
    * @param {Array|null} _scratchData - unused (no scratch)
    * @param {number} deltaTime

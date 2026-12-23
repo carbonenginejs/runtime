@@ -577,7 +577,7 @@ export class BehaviorGroup extends IInitialize
    *
    * Random draws delegate to the matching generator in global/math/random.js.
    *
-   * @adapted
+   * @implemented
    */
   RemoveAgent()
   {
@@ -871,7 +871,7 @@ export class BehaviorGroup extends IInitialize
    * @param {Float32Array} data The ship instance stream to fill.
    * @param {mat4} _parentWorldLocation The parent's world transform; unused.
    * @param {number} [offset] Float offset in data where this group's rows start.
-   * @adapted
+   * @adapted typed arrays for views: a Float32Array and float offset replace the byte pointer.
    * @carbon
    */
   GetShipInfoForBuffer(data, _parentWorldLocation, offset = 0)
@@ -921,7 +921,7 @@ export class BehaviorGroup extends IInitialize
    * @param {Float32Array} data The booster instance stream to fill.
    * @param {mat4} parentWorldLocation The parent's world transform, used for the lights and flares.
    * @param {number} [offset] Float offset in data where this group's rows start.
-   * @adapted
+   * @adapted typed arrays for views: a Float32Array and float offset replace the byte pointer.
    * @carbon
    */
   GetBoosterInfoForBuffer(data, parentWorldLocation, offset = 0)
@@ -1213,7 +1213,7 @@ export class BehaviorGroup extends IInitialize
    * ITr2LightOwner::AddLight - intentionally empty in Carbon (h:116).
    *
    * @param {object} _light The light; unused.
-   * @adapted
+   * @implemented
    * @carbon
    */
   AddLight(_light)
@@ -1223,7 +1223,7 @@ export class BehaviorGroup extends IInitialize
   /**
    * ITr2LightOwner::ClearLights - intentionally empty in Carbon (h:117).
    *
-   * @adapted
+   * @implemented
    * @carbon
    */
   ClearLights()

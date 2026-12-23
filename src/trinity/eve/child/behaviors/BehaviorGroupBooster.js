@@ -417,7 +417,7 @@ export class BehaviorGroupBooster extends IInitialize
    * Carbon SetupQuads updates the templates, retaining already-sized flare
    * records as native vector::resize does. JavaScript stores explicit row fields.
    *
-   * @adapted
+   * @adapted JavaScript has no structs, so the Quad templates are objects of explicit row fields.
    * @carbon
    */
   SetupQuads()
@@ -450,7 +450,7 @@ export class BehaviorGroupBooster extends IInitialize
    * This is a potential lifecycle hazard, not a confirmed native execution bug.
    * See BehaviorGroupBooster.cpp:177-215 and BlackReader.cpp:395-406.
    *
-   * @adapted
+   * @adapted JavaScript has no vector::resize with a fill value: grown entries are cloned from the template.
    * @carbon
    */
   AdjustFlareLists()
@@ -582,7 +582,7 @@ export class BehaviorGroupBooster extends IInitialize
    * @param {number} agentIndex Index of the agent's flare; also offsets the noise phase.
    * @param {number} shipBoundingSphereRadius The group's bounding sphere radius; sizes the far ambient flare.
    * @param {number} groupScale The group's scale.
-   * @adapted
+   * @adapted JavaScript has no Float_16: the brightness is kept as a number and packed to half by the quad packer.
    * @carbon
    */
   AddFlare(agentTransform, lod, intensity, agentIndex, shipBoundingSphereRadius, groupScale)
@@ -664,7 +664,7 @@ export class BehaviorGroupBooster extends IInitialize
    * @param {number} instanceDataStride Bytes per instance.
    * @param {number} count Number of instances to draw.
    * @returns {Tr2RenderBatch} The batch; left empty when the booster cannot draw.
-   * @adapted
+   * @adapted Ours: asks the booster effect IsGood before drawing, which renews its device resources.
    * @carbon
    */
   GetBatch(instanceBuffer, startInstance, instanceDataStride, count)
