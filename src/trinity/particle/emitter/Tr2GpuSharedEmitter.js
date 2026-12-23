@@ -414,7 +414,8 @@ export class Tr2GpuSharedEmitter extends IInitialize
    * also exposes Carbon's second overload explicitly for existing JS callers.
    * Formerly SpawnParticlesSegment.
    *
-   * @adapted no overloading: Carbon's start/end overload under a suffixed name, its body in _SpawnSegment.
+   * @adapted no overloading: Carbon's start/end overload under a suffixed name, its body in _SpawnSegment; the exposed
+   *   fields are read into the records first.
    * @param {ITr2GenericEmitterUpdateArguments} arguments_ The system, parent transform, origin shift and emit count
    *   factor.
    * @param {?vec3} positionStart The local segment start; the end when null.
@@ -526,7 +527,8 @@ export class Tr2GpuSharedEmitter extends IInitialize
    * Emits one scaled burst (cpp:236-276). Reusable scratch replaces native
    * stack value copies; the supplied velocity is already in world coordinates.
    *
-   * @adapted no struct value copies: fills reusable scratch copies of the emitter and its parameters.
+   * @adapted no struct value copies: fills reusable scratch copies of the emitter and its parameters; the exposed
+   *   fields are read into the records first.
    * @param {ITr2GenericEmitterUpdateArguments} arguments_ The system and parent transform.
    * @param {vec3} velocity The world velocity of the burst.
    * @param {number} [scale=1] Scales the radius, speeds, sizes and turbulence; a scale other than 1 rehashes the
