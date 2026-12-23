@@ -59,10 +59,10 @@ import { CjsSpaceInteriorCell } from "../../space/CjsSpaceInteriorCell.js";
 import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
 import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTelemetryCategory.js";
 
-/** RenderShadows' light up vector (cpp:744). */
+/** RenderShadows' light up vector (cpp:769). */
 const Z_UP = vec3.fromValues(0, 0, 1);
 
-/** Carbon's uvAdjust (cpp:780-781): [-1, 1] clip to [0, 1] texture space, y flipped. */
+/** Carbon's uvAdjust (cpp:802-803): [-1, 1] clip to [0, 1] texture space, y flipped. */
 const UV_ADJUST = mat4.fromValues(0.5, 0, 0, 0, 0, -0.5, 0, 0, 0, 0, 1, 0, 0.5, 0.5, 0, 1);
 
 /**
@@ -129,7 +129,7 @@ const UV_ADJUST = mat4.fromValues(0.5, 0, 0, 0, 0, -0.5, 0, 0, 0, 0, 1, 0, 0.5, 
 export class Tr2InteriorScene extends IInitialize
 {
   /**
-   * Carbon: Tr2InteriorScene::ReleaseResources (trinity/trinity/Interior/Tr2InteriorScene.cpp:287-294).
+   * Carbon: Tr2InteriorScene::ReleaseResources (trinity/trinity/Interior/Tr2InteriorScene.cpp:283-290).
    * @adapted Explicitly destroys the old AL values before resetting Carbon's two by-value buffers.
    * @param {number} storage Native storage mask; both classes are required.
    * @carbon
@@ -146,7 +146,7 @@ export class Tr2InteriorScene extends IInitialize
   }
 
   /**
-   * Carbon: Tr2InteriorScene::OnPrepareResources (trinity/trinity/Interior/Tr2InteriorScene.cpp:296-299).
+   * Carbon: Tr2InteriorScene::OnPrepareResources (trinity/trinity/Interior/Tr2InteriorScene.cpp:292-295).
    * @implemented
    * @returns {boolean} True; picking and forward rendering fill the buffers on use.
    * @carbon
@@ -178,21 +178,21 @@ export class Tr2InteriorScene extends IInitialize
   _primaryRenderBatches = new TriRenderBatchAccumulator(Tr2IntKeyGenerator);
 
   /**
-   * Native m_opaquePickingBatches (h:162, cpp:155): the picking pass's opaque batches.
+   * Native m_opaquePickingBatches (h:162, cpp:156): the picking pass's opaque batches.
    *
    * @carbon
    */
   _opaquePickingBatches = new TriRenderBatchAccumulator(Tr2IntKeyGenerator);
 
   /**
-   * Native m_pickingBatches (h:163, cpp:156): the picking pass's picking-area batches.
+   * Native m_pickingBatches (h:163, cpp:157): the picking pass's picking-area batches.
    *
    * @carbon
    */
   _pickingBatches = new TriRenderBatchAccumulator(Tr2IntKeyGenerator);
 
   /**
-   * Native m_pickBuffer (h:270, cpp:126): a one-pixel float target, cleared to zero (cpp:160). Held by value.
+   * Native m_pickBuffer (h:270, cpp:126): a one-pixel float target, cleared to zero (cpp:161). Held by value.
    *
    * @carbon
    */
@@ -222,7 +222,7 @@ export class Tr2InteriorScene extends IInitialize
   _whiteTexture = null;
 
   /**
-   * Native m_noiseTexture (cpp:178-179), registered as NoiseMap by RenderShadows.
+   * Native m_noiseTexture (cpp:179-180), registered as NoiseMap by RenderShadows.
    *
    * @carbon
    */
@@ -251,7 +251,7 @@ export class Tr2InteriorScene extends IInitialize
   _retryAt = 0;
 
   /**
-   * Carbon Tr2InteriorScene.cpp:229-284 updates lights and dynamic membership.
+   * Carbon Tr2InteriorScene.cpp:225-281 updates lights and dynamic membership.
    *
    * @adapted array identity search replaces FindKey; JS has no QI reference unlock.
    * @param {number} event The list event flags (`BLUELISTEVENT`).
@@ -289,7 +289,7 @@ export class Tr2InteriorScene extends IInitialize
 
   /**
    * Installs native list observers and forward-render variable registrations
-   * (cpp:133-168). JS states each variable's native type explicitly.
+   * (cpp:133-172). JS states each variable's native type explicitly.
    * Physics, picking preparation and noise acquisition remain open. The native
    * white shadow texture is acquired during Initialize after host registration.
    * @adapted Adds itself to Blue's scene list, which Carbon lacks: its reference count keeps a scene's content alive.
@@ -298,7 +298,7 @@ export class Tr2InteriorScene extends IInitialize
   {
     super();
     blue.scenes.Add(this);
-    // Carbon also prepares the pick buffer here (cpp:159); ours prepares when a pick runs (ITr2PickableScene.PickObject).
+    // Carbon also prepares the pick buffer here (cpp:160); ours prepares when a pick runs (ITr2PickableScene.PickObject).
     this._pickBuffer.SetClearColor(0);
     this.dynamics.SetNotify(this);
     this.lights.SetNotify(this);
@@ -487,7 +487,7 @@ export class Tr2InteriorScene extends IInitialize
   }
 
   /**
-   * Carbon AddDynamic (h:113, cpp:970-992): add a unique dynamic and retain
+   * Carbon AddDynamic (h:113, cpp:995-1015): add a unique dynamic and retain
    * unavailable members in the pending-load list. The Blue list observer also
    * calls AddToScene, as native OnListModified does; do not suppress that call.
    *
@@ -517,7 +517,7 @@ export class Tr2InteriorScene extends IInitialize
   /**
    * Carbon AddLightSource (h:109, cpp:937-954): retain one light identity and
    * mark the shadow maps dirty even when it was already present (cpp:953). Blue-list
-   * insertion also marks them through the native observer (cpp:226-230).
+   * insertion also marks them through the native observer (cpp:227-230).
    *
    * @adapted validates the JS argument against Blue-list interface admission before side effects.
    * @param {ITr2InteriorLight|null} lightSource Light to attach.
@@ -614,7 +614,7 @@ export class Tr2InteriorScene extends IInitialize
   }
 
   /**
-   * Carbon SetupTransformsForPicking (h:216, cpp:1172-1203): the camera's view
+   * Carbon SetupTransformsForPicking (h:216, cpp:1196-1227): the camera's view
    * and projection, then the projection narrowed to the picked pixel - for an
    * orthographic camera a one-pixel off-centre box, otherwise scaled so the
    * viewport covers one pixel and translated to centre on the pick ray.
@@ -648,13 +648,13 @@ export class Tr2InteriorScene extends IInitialize
   }
 
   /**
-   * Carbon GetPickingObjectsToRender(dirWorld) (h:217, cpp:1205-1214): the
+   * Carbon GetPickingObjectsToRender(dirWorld) (h:217, cpp:1229-1238): the
    * objects a picking visibility query finds, at the current field of view
    * and aspect.
    *
    * @adapted every pick runs the query. Carbon returns a non-empty list from
-   *   an earlier query as it is (cpp:1207-1213; the list is cleared only by the
-   *   fov overload, cpp:1233), so every pick after the first reuses the first
+   *   an earlier query as it is (cpp:1231-1237; the list is cleared only by the
+   *   fov overload, cpp:1257), so every pick after the first reuses the first
    *   pick's candidates, culled to that pick's view: an object added later, or
    *   outside the first pick's view, is never a candidate, and a removed one
    *   stays in the list. Carbon defect CE-227; fixed here, for character swaps and a moving camera.
@@ -670,13 +670,13 @@ export class Tr2InteriorScene extends IInitialize
 
   /**
    * Carbon GetPickingObjectsToRender(dirWorld, fov, aspect) (h:218,
-   * cpp:1216-1238): a PICKING_QUERY visibility resolve from the eye, looking
+   * cpp:1240-1262): a PICKING_QUERY visibility resolve from the eye, looking
    * down the pick ray, collecting the visible renderables.
    *
    * Carbon builds the view with XMMatrixLookAtLH(eye, eye - dirWorld, +Y),
    * which mat4.lookAtD3D reproduces element for element, and the projection
    * with PerspectiveFovMatrix (mat4.perspectiveFovCarbon). Its TriFrustum
-   * fields are set and then unused (cpp:1219-1224), so none is built here.
+   * fields are set and only its near and far clip are read (cpp:1243-1247, 1254), so none is built here.
    *
    * @implemented
    * @param {vec3} dirWorld The pick ray's world direction.
@@ -700,7 +700,7 @@ export class Tr2InteriorScene extends IInitialize
   }
 
   /**
-   * Carbon SetPerFrameDataForPicking (h:220, cpp:1240-1250): populates and
+   * Carbon SetPerFrameDataForPicking (h:220, cpp:1264-1274): populates and
    * binds the per-frame pixel and vertex shader data for the picking pass.
    *
    * @adapted Picking renews JS device residency instead of native constructor registration.
@@ -719,7 +719,7 @@ export class Tr2InteriorScene extends IInitialize
   }
 
   /**
-   * Carbon GetOpaquePickingBatchAccumulator (h:222, cpp:1318-1321).
+   * Carbon GetOpaquePickingBatchAccumulator (h:222, cpp:1342-1345).
    *
    * @implemented
    * @returns {TriRenderBatchAccumulator} The scene's opaque picking batches.
@@ -731,7 +731,7 @@ export class Tr2InteriorScene extends IInitialize
   }
 
   /**
-   * Carbon GetPickingBatchAccumulator (h:223, cpp:1323-1326).
+   * Carbon GetPickingBatchAccumulator (h:223, cpp:1347-1350).
    *
    * @implemented
    * @returns {TriRenderBatchAccumulator} The scene's picking-area batches.
@@ -768,7 +768,7 @@ export class Tr2InteriorScene extends IInitialize
   }
 
   /**
-   * Carbon GetRequiredPasses (h:233, cpp:1342-1355): object, area, position
+   * Carbon GetRequiredPasses (h:233, cpp:1366-1378): object, area, position
    * and UV together take two passes (UV second); anything else takes one.
    *
    * @adapted returns the passes' PickComponent masks, where Carbon writes them
@@ -786,7 +786,7 @@ export class Tr2InteriorScene extends IInitialize
   }
 
   /**
-   * Carbon DecodeBufferPixel (h:234, cpp:1357-1386): the object id is blue
+   * Carbon DecodeBufferPixel (h:234, cpp:1381-1414): the object id is blue
    * plus a half, minus one; a UV pass reads u from red and v from alpha, with
    * depth (when position was asked for too) or the area id in green; otherwise
    * green is the area id and red the depth.
@@ -821,7 +821,7 @@ export class Tr2InteriorScene extends IInitialize
   }
 
   /**
-   * Carbon RebuildSceneData (h:106, cpp:1402-1422): rebuild dynamic membership
+   * Carbon RebuildSceneData (h:106, cpp:1427-1445): rebuild dynamic membership
    * and its unique pending-load set without replacing the authored list.
    *
    * @implemented
@@ -842,7 +842,7 @@ export class Tr2InteriorScene extends IInitialize
   }
 
   /**
-   * Carbon RemoveDynamic (h:115, cpp:1004-1022): remove scene membership and
+   * Carbon RemoveDynamic (h:115, cpp:1026-1046): remove scene membership and
    * pending load. Blue-list removal also delivers the native observer callback.
    *
    * @implemented
@@ -869,7 +869,7 @@ export class Tr2InteriorScene extends IInitialize
 
   /**
    * Carbon RemoveLightSource (h:111, cpp:964-984): remove a present light and
-   * mark the shadow maps dirty (cpp:983), as the Blue-list observer also does (cpp:226-230).
+   * mark the shadow maps dirty (cpp:983), as the Blue-list observer also does (cpp:227-230).
    *
    * @implemented
    * @param {ITr2InteriorLight|null} lightSource Light to detach.
@@ -993,7 +993,7 @@ export class Tr2InteriorScene extends IInitialize
 
   /**
    * m_shadowMapsDirty (Tr2InteriorScene.h:158), true from construction (cpp:140). Set by a shadowSize or shadowCount
-   * change (cpp:216-219), a lights list change (cpp:226-230), AddLightSource (cpp:953) and RemoveLightSource
+   * change (cpp:216-219), a lights list change (cpp:227-230), AddLightSource (cpp:953) and RemoveLightSource
    * (cpp:983); cleared by SetupShadowMaps (cpp:658), which RenderShadows calls while it is set (cpp:716-719).
    *
    * @carbon
@@ -1002,14 +1002,14 @@ export class Tr2InteriorScene extends IInitialize
 
   /**
    * m_perFrameVSBuffer (Tr2InteriorScene.h:304).
-   * Carbon replaces it in ReleaseResources(TRISTORAGE_ALL), cpp:287-293.
+   * Carbon replaces it in ReleaseResources(TRISTORAGE_ALL), cpp:283-290.
    *
    * @carbon
    */
   _perFrameVSBuffer = new Tr2ConstantBufferAL();
 
   /**
-   * Carbon Render (h:76, cpp:488-500): forward, debug, then clear active lights.
+   * Carbon Render (h:76, cpp:484-496): forward, debug, then clear active lights.
    *
    * @implemented
    * @param {Tr2RenderContext} renderContext The frame's context.
@@ -1024,7 +1024,7 @@ export class Tr2InteriorScene extends IInitialize
   }
 
   /**
-   * Carbon RenderPass (h:81, cpp:885-898) only renders the main pass.
+   * Carbon RenderPass (h:81, cpp:909-921) only renders the main pass.
    *
    * @implemented
    * @param {number} pass The pass to render (`ITr2MultiPassScene.PassType`); only `RP_MAIN_RENDER` draws.
@@ -1039,7 +1039,7 @@ export class Tr2InteriorScene extends IInitialize
   }
 
   /**
-   * Carbon SetRenderBackgroundCubeMap (h:104, cpp:901-904).
+   * Carbon SetRenderBackgroundCubeMap (h:104, cpp:924-927).
    *
    * @implemented
    * @param {boolean} renderBackgroundCubeMap Whether the forward pass draws the background effect.
@@ -1065,7 +1065,7 @@ export class Tr2InteriorScene extends IInitialize
   }
 
   /**
-   * Carbon VisibilityQuery (h:83, cpp:511-560): choose LOD before culling.
+   * Carbon VisibilityQuery (h:83, cpp:507-553): choose LOD before culling.
    *
    * @implemented
    * @param {Tr2VisibilityResults|null} results The result set the query fills and the scene keeps; null logs an
@@ -1107,7 +1107,7 @@ export class Tr2InteriorScene extends IInitialize
   }
 
   /**
-   * Carbon ResolveVisibility (h:144, cpp:562-585); maxDepth is unused natively.
+   * Carbon ResolveVisibility (h:144, cpp:555-581); maxDepth is unused natively.
    *
    * @implemented
    * @param {mat4} view The view transform.
@@ -1134,7 +1134,7 @@ export class Tr2InteriorScene extends IInitialize
   }
 
   /**
-   * Carbon OnQueryBegin (h:128, cpp:1030-1039).
+   * Carbon OnQueryBegin (h:128, cpp:1054-1063).
    *
    * @implemented
    * @carbon
@@ -1178,7 +1178,7 @@ export class Tr2InteriorScene extends IInitialize
   }
 
   /**
-   * Carbon OnInstanceVisible (h:129, cpp:1041-1061), copying the native matrix value.
+   * Carbon OnInstanceVisible (h:129, cpp:1065-1084), copying the native matrix value.
    *
    * @implemented
    * @param {ITr2InteriorCullable} cullable The visible object.
@@ -1202,7 +1202,7 @@ export class Tr2InteriorScene extends IInitialize
   }
 
   /**
-   * Carbon DoQueryBegin (h:135, cpp:1077-1090) includes every scene light.
+   * Carbon DoQueryBegin (h:135, cpp:1099-1111) includes every scene light.
    *
    * @implemented
    * @param {Tr2VisibilityEvent} _event The query-begin event; unused.
@@ -1218,7 +1218,7 @@ export class Tr2InteriorScene extends IInitialize
   }
 
   /**
-   * Carbon DoInstanceVisible (h:137, cpp:1104-1132): opaque, decal, then blend.
+   * Carbon DoInstanceVisible (h:137, cpp:1124-1156): opaque, decal, then blend.
    *
    * @implemented
    * @param {Tr2VisibilityEvent} event The instance-visible event: the object and its object-to-world matrix.
@@ -1254,7 +1254,7 @@ export class Tr2InteriorScene extends IInitialize
   }
 
   /**
-   * Carbon GatherFullForwardBatches (h:140, cpp:1144-1171).
+   * Carbon GatherFullForwardBatches (h:140, cpp:1168-1193).
    *
    * @implemented
    * @param {Tr2VisibilityResults|null} results The visibility results whose events are gathered; null gathers
@@ -1273,7 +1273,7 @@ export class Tr2InteriorScene extends IInitialize
   }
 
   /**
-   * Carbon ConstructKey (h:241, cpp:1252-1259); BigInt retains all 64 bits.
+   * Carbon ConstructKey (h:241, cpp:1276-1283); BigInt retains all 64 bits.
    *
    * @adapted
    * @param {number} objectGroup The object group, in bits 48 and up.
@@ -1287,7 +1287,7 @@ export class Tr2InteriorScene extends IInitialize
   }
 
   /**
-   * Carbon PopulatePerFrameVSData (h:245, cpp:1261-1271).
+   * Carbon PopulatePerFrameVSData (h:245, cpp:1285-1295).
    *
    * @implemented
    * @param {RawData} data The per-frame vertex data (`Tr2PerFrameVSData`): the frame's transforms and the sun
@@ -1302,7 +1302,7 @@ export class Tr2InteriorScene extends IInitialize
   }
 
   /**
-   * Carbon PopulatePerFramePSData (h:244, cpp:1273-1318).
+   * Carbon PopulatePerFramePSData (h:244, cpp:1297-1340).
    *
    * @adapted gl-matrix reverses composition; the ESM exposes target dimensions
    *   as fields. Viewport arithmetic rounds at native float operation boundaries.
@@ -1346,7 +1346,7 @@ export class Tr2InteriorScene extends IInitialize
   }
 
   /**
-   * Carbon RenderFullForward (h:146, cpp:587-658).
+   * Carbon RenderFullForward (h:146, cpp:583-654).
    *
    * @adapted Rendering renews JS device residency; the allocator belongs to the active JS context, so bind it here.
    *   Profiling markers are omitted; shadows retain their explicit unported gate. Carbon's variable-store line
@@ -1405,7 +1405,7 @@ export class Tr2InteriorScene extends IInitialize
    *   state manager's inverted depth test is turned off for the pass and
    *   restored after. The per-frame VS matrices come from the renderer's
    *   transforms, which hold the light's here, so Carbon's explicit
-   *   ViewMat/ProjectionMat/ViewProjectionMat assignments (cpp:774-777) are the
+   *   ViewMat/ProjectionMat/ViewProjectionMat assignments (cpp:797-800) are the
    *   values _PopulatePerFrameVSData already writes.
    * @param {Tr2RenderContext} renderContext The frame's context.
    * @carbon
@@ -1481,7 +1481,7 @@ export class Tr2InteriorScene extends IInitialize
 
           // Carbon (row-vector): VP = view * projection, then VP * uvAdjust maps
           // [-1, 1] to [0, 1]; gl-matrix reverses both products. The shaders
-          // read it transposed (cpp:776-786).
+          // read it transposed (cpp:799-806).
           mat4.multiply(viewProjection, projection, view);
           mat4.multiply(viewProjection, UV_ADJUST, viewProjection);
           mat4.transpose(light.viewProjection, viewProjection);
@@ -1515,7 +1515,7 @@ export class Tr2InteriorScene extends IInitialize
   }
 
   /**
-   * Carbon MaximizeShadowMapUsage (h:150, cpp:300-397): with exactly one
+   * Carbon MaximizeShadowMapUsage (h:150, cpp:297-394): with exactly one
    * character in the scene, narrows the light's projection to the screen-space
    * box of the character's clipped bounds, so the shadow map covers only it.
    *
@@ -1575,7 +1575,7 @@ export class Tr2InteriorScene extends IInitialize
   }
 
   /**
-   * Carbon RenderGeometry (h:222, cpp:811-829) submits through the normal context.
+   * Carbon RenderGeometry (h:222, cpp:835-853) submits through the normal context.
    *
    * @implemented
    * @param {Tr2Material|null} overrideEffect The material every batch draws with in place of its own; null for
@@ -1599,7 +1599,7 @@ export class Tr2InteriorScene extends IInitialize
 
   /**
    * Acquires the background and native unshadowed spotlight texture, without
-   * allocating shadow targets (cpp:181-185, 203-207), and registers the variables
+   * allocating shadow targets (cpp:182-186, 203-207), and registers the variables
    * of our `backgroundCubemapVariableNames`, holding the map, as the constructor
    * registers `EnvMap1` (cpp:146). The four variables retain the normal loading handle.
    *
@@ -1824,16 +1824,16 @@ export class Tr2InteriorScene extends IInitialize
 
   /**
    * Carbon's ITr2Scene `RenderDebugInfo( Tr2RenderContext& renderContext )`
-   * (Tr2InteriorScene.cpp:831-883): the scene's debug pass. Without a debug
+   * (Tr2InteriorScene.cpp:855-907): the scene's debug pass. Without a debug
    * renderer it creates one only when shadow maps are to be shown, and
-   * otherwise does nothing (cpp:833-845). Past the early out it uploads the
+   * otherwise does nothing (cpp:857-869). Past the early out it uploads the
    * debug per-frame block - the transposed view-projection and the untransposed
-   * inverse view, which the shader reads column-major (cpp:847-856) - then,
+   * inverse view, which the shader reads column-major (cpp:872-880) - then,
    * with the projection re-set from its own transform and restored afterwards
-   * (cpp:858-861, ON_BLOCK_EXIT becomes finally), lets every debug-renderable
+   * (cpp:883-886, ON_BLOCK_EXIT becomes finally), lets every debug-renderable
    * light and dynamic draw, draws the scene's own debug info under full-screen
    * states, and ends with the debug renderer's EndRender and
-   * Tr2Renderer.RenderDebugInfo (cpp:862-882).
+   * Tr2Renderer.RenderDebugInfo (cpp:888-906).
    *
    * Carbon's row-vector `view * projection` is gl-matrix's
    * `multiply(projection, view)`.
@@ -1928,7 +1928,7 @@ export class Tr2InteriorScene extends IInitialize
   }
 
   /**
-   * Carbon GetDebugOptions (Tr2InteriorScene.cpp:1428-1431).
+   * Carbon GetDebugOptions (Tr2InteriorScene.cpp:1452-1455).
    *
    * @implemented
    * @param {Set<string>} options
@@ -1941,9 +1941,9 @@ export class Tr2InteriorScene extends IInitialize
 
   /**
    * Carbon's ITr2DebugRenderable `RenderDebugInfo( ITr2DebugRenderer2& renderer )`
-   * (Tr2InteriorScene.cpp:1433-1449): under "Shadow Maps" (or the scene's
+   * (Tr2InteriorScene.cpp:1457-1473): under "Shadow Maps" (or the scene's
    * own flag), each light render target drawn as a 200x200 tile down the
-   * left edge, the viewport pushed around the tiles (cpp:1437-1447).
+   * left edge, the viewport pushed around the tiles (cpp:1462-1471).
    * Carbon's DrawTexture( renderContext, texture ) with its default
    * coordinates and point filter is Tr2Renderer.drawTexture with no options.
    *
@@ -1973,7 +1973,7 @@ export class Tr2InteriorScene extends IInitialize
   /**
    * Releases owned shadow wrappers, batches and picking data, then detaches shadow variables.
    *
-   * Carbon: ~Tr2InteriorScene (trinity/trinity/Interior/Tr2InteriorScene.cpp:188-200).
+   * Carbon: ~Tr2InteriorScene (trinity/trinity/Interior/Tr2InteriorScene.cpp:189-201).
    * @adapted Preserves explicit shadow and picking ownership; graph dispatch runs the device-resource base afterward.
    * @adapted Explicitly detaches owned list observers, matching native BlueList member destruction (blueexposure/include/BlueListUtil.h:198-204), without clearing content.
    * @adapted Lets go of the background cube map (`RemoveCachedData`) and clears every variable publishing it, `EnvMap1`
@@ -1989,7 +1989,7 @@ export class Tr2InteriorScene extends IInitialize
     this._backgroundCubeMapVars = [];
     this._whiteTexture = null;
     this._noiseTexture = null;
-    // Carbon's destructor (cpp:190-199).
+    // Carbon's destructor (cpp:191-200).
     this._primaryRenderBatches.Clear();
     this._pickingBatches.Clear();
     this._opaquePickingBatches.Clear();
