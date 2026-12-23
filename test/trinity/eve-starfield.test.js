@@ -8,7 +8,7 @@ import '../../npm/dist/blue/index.js';
 import {Tr2Effect,EveStarfield,EveSpaceScene,Tr2EffectStateManager,Tr2Renderer,TriDevice,trinity,Tr2RenderContext_GetMainThreadRenderContext} from '../../npm/dist/trinity/index.js';
 import {Tr2RenderContextALStub,ALResult} from '../../npm/dist/trinityal/index.js';
 import {SharedGeometryBuffer} from '../../npm/dist/trinity/core/mesh/TriGeometryResAllocations.js';
-import {RenderingMode} from '../../npm/dist/global/consts/graphics/index.js';
+import {RenderingMode,TriBatchType} from '../../npm/dist/global/consts/graphics/index.js';
 import {withMethods} from "../support/withMethods.js";
 const { fieldRow } = classRows(ClassInfo);
 
@@ -80,7 +80,7 @@ test('starfield scene background submits actual additive indexed draws',t=>{
   t.mock.method(esm,'ApplyStandardStates',mode=>{modes.push(mode);return apply(mode);});
   scene.RenderBackgroundPassObjects(null,null,context,EveSpaceScene.BackgroundRenderingReason.BACKGROUND_RENDER_COLOR);
   assert.equal(draws.length,1);assert.equal(draws[0][0],18);assert.equal(draws[0][1],1);
-  assert.ok(modes.includes(RenderingMode.RM_ALPHA_ADDITIVE));assert.equal(scene._secondaryAdditiveBatches.GetBatches().length,0);
+  assert.ok(modes.includes(RenderingMode.RM_ALPHA_ADDITIVE));assert.equal(scene._secondaryBatches.get(TriBatchType.TRIBATCHTYPE_ADDITIVE).GetBatches().length,0);
   stars.display=false;scene.RenderBackgroundPassObjects(null,null,context,EveSpaceScene.BackgroundRenderingReason.BACKGROUND_RENDER_COLOR);assert.equal(draws.length,1);
   stars.Destruct();assert.ok(!TriDevice.GetResourcesRegistered().includes(stars));
 });

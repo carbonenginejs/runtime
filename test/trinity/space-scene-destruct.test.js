@@ -12,8 +12,7 @@ test("space-scene teardown clears owned batches, publications and component regi
   peer.objects.Append(peerChild);
   const registry = scene.componentRegistry, peerRegistry = peer.componentRegistry;
   assert.ok(registry.registeredEntities.includes(child));
-  const accumulators = [scene._pickingBatches, ...scene._secondaryBatches.values(),
-    scene._secondaryAdditiveBatches, ...scene._shadowBatches];
+  const accumulators = [scene._pickingBatches, ...scene._secondaryBatches.values(), ...scene._shadowBatches];
   for (const accumulator of accumulators)
   {
     accumulator.batches.push(new Tr2RenderBatch());

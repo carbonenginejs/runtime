@@ -1255,7 +1255,6 @@ export class EveSpaceScene extends ITr2Scene
     this.SetShLightingManager(null);
     this._pickingBatches.Clear();
     this.ClearBatches(this._secondaryBatches);
-    this._secondaryAdditiveBatches.Clear();
     for (const batches of this._shadowBatches) batches.Clear();
     this._pickBuffer.Destroy();
     this._pickDepthBuffer.Destroy();
@@ -2840,7 +2839,7 @@ export class EveSpaceScene extends ITr2Scene
       if (visible.length)
       {
         renderContext.SetReadOnlyDepth(true);
-        this.RenderRenderables(visible, this._secondaryAdditiveBatches, TriBatchType.TRIBATCHTYPE_ADDITIVE, RenderingMode.RM_ALPHA_ADDITIVE, renderContext);
+        this.RenderRenderables(visible, this._secondaryBatches.get(TriBatchType.TRIBATCHTYPE_ADDITIVE), TriBatchType.TRIBATCHTYPE_ADDITIVE, RenderingMode.RM_ALPHA_ADDITIVE, renderContext);
         renderContext.SetReadOnlyDepth(false);
       }
     }
@@ -2975,11 +2974,6 @@ export class EveSpaceScene extends ITr2Scene
   {
     return this.cameraAttachmentParent.GetChildren();
   }
-
-  /** m_secondaryBatches[TRIBATCHTYPE_ADDITIVE]: the accumulator EndRender's
-   * lens flares are gathered into (effect-sorted, as every non-transparent
-   * batch type is). */
-  _secondaryAdditiveBatches = new TriRenderBatchAccumulator(EffectKeyGenerator);
 
   /**
    * Carbon EveSpaceScene::RenderRenderables (cpp:1065-1085): each renderable's
@@ -3576,8 +3570,8 @@ export class EveSpaceScene extends ITr2Scene
 
     if (this.starfield)
     {
-      this.starfield.GetBatches(this._secondaryAdditiveBatches, null);
-      this.RenderBatch(this._secondaryAdditiveBatches, RenderingMode.RM_ALPHA_ADDITIVE, renderContext);
+      this.starfield.GetBatches(this._secondaryBatches.get(TriBatchType.TRIBATCHTYPE_ADDITIVE), null);
+      this.RenderBatch(this._secondaryBatches.get(TriBatchType.TRIBATCHTYPE_ADDITIVE), RenderingMode.RM_ALPHA_ADDITIVE, renderContext);
     }
     if (this.backgroundObjects.length)
     {
