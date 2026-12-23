@@ -1449,20 +1449,19 @@ export class Tr2PostProcessAttributes extends IRoot
 
   /**
    * Blends one attribute across the sources band by band: within a band the enabled sources' intensities are normalized against the weight still unspent, and the results are either summed or, for max-weight attributes, resolved to the single highest-weighted value. Bands stop contributing once the remaining weight is used up.
-   * Adapts the native anonymous-namespace/PriorityBlend templates to dynamic
-   * member names, JavaScript arrays, numeric coercion and optional observers.
    *
-   * @adapted
+   * @adapted dynamic member names, JavaScript arrays, numeric coercion and optional observers stand in for the native PriorityBlend templates.
    * @param {string} name The attribute name; `<name>Enabled` on each source gates its contribution.
    * @param {Array} sources must already be ordered by priority - runs of equal priority are treated as one band
    * @param {boolean} [maxWeight] pick-one rather than sum; defaults to whether the attribute is in MaxWeightAttributes, which covers paths, enums and booleans that cannot be interpolated
    * @param {?object} [observer=null] The debug observer, or null.
-   * @returns {*} a freshly cloned value, never an alias of a source
+   * @returns {*} a value of its own, never an alias of a source
    */
   static Accumulate(name, sources, maxWeight = Tr2PostProcessAttributes.MaxWeightAttributes.has(name), observer = null)
   {
+    const enabled = `${name}Enabled`;
     let remainingWeight = 1;
-    let result = maxWeight ? Tr2PostProcessAttributes.ZeroValue(name) : null;
+    let result = null;
     let bestWeight = 0;
     Tr2PostProcessAttributes.BeginDebug(observer, name);
 
@@ -1474,7 +1473,7 @@ export class Tr2PostProcessAttributes extends IRoot
       let totalPriorityIntensity = 0;
       for (let index = first; index < last; index++)
       {
-        if (sources[index][`${name}Enabled`]) totalPriorityIntensity += Number(sources[index].intensity);
+        if (sources[index][enabled]) totalPriorityIntensity += Number(sources[index].intensity);
       }
       if (totalPriorityIntensity !== 0)
       {
@@ -1482,7 +1481,7 @@ export class Tr2PostProcessAttributes extends IRoot
         for (let index = first; index < last; index++)
         {
           const source = sources[index];
-          if (!source[`${name}Enabled`]) continue;
+          if (!source[enabled]) continue;
           const weight = Number(source.intensity) * normalization;
           if (maxWeight)
           {
@@ -1503,7 +1502,8 @@ export class Tr2PostProcessAttributes extends IRoot
       }
       first = last;
     }
-    const finalValue = Tr2PostProcessAttributes.CloneValue(result ?? Tr2PostProcessAttributes.ZeroValue(name));
+    // A sum is already its own array; a picked value is a source's, so it is copied.
+    const finalValue = result === null ? Tr2PostProcessAttributes.ZeroValue(name) : maxWeight ? Tr2PostProcessAttributes.CloneValue(result) : result;
     Tr2PostProcessAttributes.EndDebug(observer, finalValue);
     return finalValue;
   }
