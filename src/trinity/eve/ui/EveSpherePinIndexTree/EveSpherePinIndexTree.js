@@ -227,9 +227,8 @@ export class EveSpherePinIndexTree
    * Query radius remains both angular and Cartesian, and uint16 truncation and
    * unclamped pole tests are preserved (cpp:594-670).
    *
-   * @adapted JavaScript has no reference parameters: the output record carries primitives and indices. The indices are
-   *   zeroed before the accepted faces are written, where Carbon's resize keeps the entries it already held, and the
-   *   angles are computed in doubles with Math.PI where Carbon uses float XM_PI.
+   * @adapted JavaScript has no reference parameters: the output record carries primitives and indices. The angles are
+   *   computed in doubles with Math.PI where Carbon uses float XM_PI.
    * @carbon
    * @param {vec3} point The query point on the sphere.
    * @param {number} radius The query radius.
@@ -279,8 +278,10 @@ export class EveSpherePinIndexTree
         + this.MarkFaces(this.tree, minTheta, maxTheta, -Math.PI, maxPhi);
     }
     else count = this.MarkFaces(this.tree, minTheta, maxTheta, minPhi, maxPhi);
+    // std::vector::resize (EveSpherePinIndexTree.cpp:634): entries already held stay, new ones are zero.
+    const held = output.indices.length;
     output.indices.length = count * 3;
-    output.indices.fill(0);
+    if (count * 3 > held) output.indices.fill(0, held);
     let accepted = 0;
     for (const face of this.markedFaces)
     {
