@@ -69,10 +69,10 @@ test("TriStepSetRenderTarget binds the target's texture, renews it, and fails on
   const context = mainContext(t), target = renderTarget(t, context);
   const step = TriStepSetRenderTarget.from({ renderTarget: target });
 
-  TriDevice.activeTime += 5;
+  TriDevice.activeTime += 10000000;
   assert.equal(step.Execute(0, 0, context), RS_OK);
   assert.equal(context.GetRenderTarget(0).Equals(target.GetRenderTarget()), true, "the target's texture is bound");
-  assert.equal(target._stamp, TriDevice.activeTime, "using the target renews it");
+  assert.equal(target._stamp, Math.floor(TriDevice.activeTime / 10000000), "using the target renews it");
 
   sweep();
   assert.equal(target.GetRenderTarget(), null, "the sweep released the surface");
@@ -93,11 +93,11 @@ test("TriStepPushRenderTarget pushes the target's texture and fails before pushi
   step.slot = 0;
   const depth = context.GetStackSizeRT();
 
-  TriDevice.activeTime += 5;
+  TriDevice.activeTime += 10000000;
   assert.equal(step.Execute(0, 0, context), RS_OK);
   assert.equal(context.GetStackSizeRT(), depth + 1);
   assert.equal(context.GetRenderTarget(0).Equals(target.GetRenderTarget()), true, "the target's texture is bound");
-  assert.equal(target._stamp, TriDevice.activeTime, "using the target renews it");
+  assert.equal(target._stamp, Math.floor(TriDevice.activeTime / 10000000), "using the target renews it");
   context.PopRenderTarget();
 
   sweep();
@@ -113,10 +113,10 @@ test("TriStepSetDepthStencil binds the surface's texture and fails on a released
   const step = new TriStepSetDepthStencil();
   step.SetDepthStencil(target);
 
-  TriDevice.activeTime += 5;
+  TriDevice.activeTime += 10000000;
   assert.equal(step.Execute(0, 0, context), RS_OK);
   assert.equal(context.GetDepthStencil().Equals(target.GetDepthStencil()), true, "the surface's texture is bound");
-  assert.equal(target._stamp, TriDevice.activeTime, "using the surface renews it");
+  assert.equal(target._stamp, Math.floor(TriDevice.activeTime / 10000000), "using the surface renews it");
 
   sweep();
   assert.equal(target.GetDepthStencil(), null, "the sweep released the surface");
@@ -132,11 +132,11 @@ test("TriStepPushDepthStencil pushes the surface's texture and fails before push
   step.depthStencil = target;
   const depth = context.GetStackSizeDS();
 
-  TriDevice.activeTime += 5;
+  TriDevice.activeTime += 10000000;
   assert.equal(step.Execute(0, 0, context), RS_OK);
   assert.equal(context.GetStackSizeDS(), depth + 1);
   assert.equal(context.GetDepthStencil().Equals(target.GetDepthStencil()), true, "the surface's texture is bound");
-  assert.equal(target._stamp, TriDevice.activeTime, "using the surface renews it");
+  assert.equal(target._stamp, Math.floor(TriDevice.activeTime / 10000000), "using the surface renews it");
   context.PopDepthStencil();
 
   sweep();

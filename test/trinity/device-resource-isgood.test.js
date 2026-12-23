@@ -31,7 +31,7 @@ test("readiness renews and registers without preparing; device preparation makes
   assert.deepEqual(device.GetResourcesRegistered(), [r]);
   assert.equal(r.IsGood(), false); assert.equal(r.prepares, 0);
   TriDevice.resources._PreparePendingResources(); assert.equal(r.IsGood(), true); assert.equal(r.prepares, 1);
-  at(5); r.KeepAlive(); assert.equal(r._stamp, 1005 * SECOND);
+  at(5); r.KeepAlive(); assert.equal(r._stamp, 1005);
   TriDevice.resources._PreparePendingResources(); assert.equal(r.prepares, 1);
 });
 test("failed and throwing preparation back off without starving other resources", t => {

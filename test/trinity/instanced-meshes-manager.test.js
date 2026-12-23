@@ -32,7 +32,7 @@ test("device release removes managed handles; normal collection restores and ren
   assert.ok(TriDevice.GetResourcesRegistered().includes(provider));
   TriDevice.activeTime += 10000000;
   provider.AddMeshesToManager(manager);
-  assert.equal(provider._stamp, TriDevice.activeTime);
+  assert.equal(provider._stamp, Math.floor(TriDevice.activeTime / 10000000));
   assert.equal(provider._perObjectDataHandle, first);
   provider.ReleaseResources(TriStorageFlags.TRISTORAGE_VIDEOMEMORY);
   assert.equal(provider._perObjectDataHandle, first);

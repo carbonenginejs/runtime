@@ -182,16 +182,18 @@ export class CjsTriDeviceResources
   }
 
   /**
-   * Stamps a resource's use and registers it for tick preparation.
+   * Stamps a resource's use with the whole second of Blue frame time and registers it for tick preparation.
    *
-   * Ours: Carbon's resource is registered from construction to destruction and has no use stamp.
+   * Ours: Carbon's resource is registered from construction to destruction and has no use stamp. The stamp is a
+   * whole second, a small integer, because this read sees every resource class: V8 boxes a double read from a field
+   * through such a site, which at thousands of uses a frame was the frame's largest allocation.
    * @param {Tr2DeviceResource} resource The resource in use.
    * @returns {void}
    */
   KeepAlive(resource)
   {
-    const now = this._device.activeTime;
-    if (!(resource._stamp >= now)) resource._stamp = now;
+    const second = Math.floor(this._device.activeTime / TICKS_PER_SECOND);
+    if (resource._stamp !== second) resource._stamp = second;
     this.Add(resource);
     // A use of one that dropped back to NONE outside a prepare (a texture array's new element, a device release).
     if (resource._state !== Tr2DeviceResourceState.PREPARED) this.Pend(resource);
@@ -273,7 +275,7 @@ export class CjsTriDeviceResources
   {
     const rule = CjsTriDeviceResources.resourceIdleRule;
     if (rule <= 0) return;
-    const expiry = this._device.activeTime - rule * TICKS_PER_SECOND;
+    const expiry = Math.floor(this._device.activeTime / TICKS_PER_SECOND) - rule;
     const storage = CjsTriDeviceResources.resourceSweepStorage;
     for (const resource of this.GetResourcesRegistered())
     {

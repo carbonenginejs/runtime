@@ -24,5 +24,5 @@ test("render-job lifetime follows Carbon's non-Python hooks without calling deco
     TriDevice.resources.PurgeInactive();
     assert.equal(TriDevice.GetResourcesRegistered().includes(job), true, "scheduled infrastructure remains registered");
     job.Run(1, 1, context);
-    assert.equal(job._stamp, TriDevice.activeTime);
+    assert.equal(job._stamp, Math.floor(TriDevice.activeTime / 10000000));
 });

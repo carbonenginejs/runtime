@@ -240,7 +240,7 @@ export class Tr2CurveLineSet extends ITr2Renderable
   /** Tr2DeviceResource: `NONE` or `PREPARED` (`Tr2DeviceResourceState`). */
   _state = Tr2DeviceResourceState.NONE;
 
-  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) of the last use. */
+  /** Tr2DeviceResource: the whole second of Blue frame time of the last use; an integer, so reads never box. */
   _stamp = 0;
 
   /** Tr2DeviceResource: moves on whenever this resource's registration stops being valid, so the old entry is dropped. */

@@ -61,7 +61,7 @@ for (const path of ["picking", "forward"])
         assert.equal(vs.IsValid(), true);
         TriDevice.activeTime += 10000000;
         use();
-        assert.equal(scene._stamp, TriDevice.activeTime);
+        assert.equal(scene._stamp, Math.floor(TriDevice.activeTime / 10000000));
         scene.ReleaseResources(TriStorageFlags.TRISTORAGE_VIDEOMEMORY);
         scene.ReleaseResources(TriStorageFlags.TRISTORAGE_MANAGEDMEMORY);
         assert.equal(ps.IsValid(), true, "native release requires ALL, not either partial mask");

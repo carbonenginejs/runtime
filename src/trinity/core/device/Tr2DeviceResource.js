@@ -125,7 +125,8 @@ export class Tr2DeviceResource
   _state = Tr2DeviceResourceState.NONE;
 
   /**
-   * Accumulated active-frame time (Blue ticks) of the last use.
+   * The whole second of Blue frame time of the last use (CjsTriDeviceResources.KeepAlive). Whole seconds keep it a
+   * small integer, which the registry reads across every resource class without boxing; ticks would box each read.
    *
    * @type {number}
    */

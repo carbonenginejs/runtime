@@ -53,7 +53,7 @@ test("idle expiry takes a system off the list and keeps its particles; the next 
     assert.ok(system.PrepareResources());
     assert.ok(system.GetGpuBuffer());
 
-    TriDevice.activeTime = system._stamp + (CjsTriDeviceResources.resourceIdleRule + 1) * 10000000;
+    TriDevice.activeTime = (system._stamp + CjsTriDeviceResources.resourceIdleRule + 1) * 10000000;
     TriDevice.resources.PurgeInactive();
     assert.ok(!Tr2ParticleSystem.getAllSystems().has(system));
     assert.equal(system.GetGpuBuffer(), null);
