@@ -494,31 +494,36 @@ export class Tr2InstancedMesh extends Tr2Mesh
   }
 
   /**
-   * The whole-mesh bounds: the authored static box, or the instance stream's box
-   * expanded by the instance size (scaled by the geometry radius under
-   * DYNAMIC_SCALED); a zero box when no instance bounds are available. Always a
-   * freshly allocated pair.
+   * The whole-mesh bounds, Carbon's Tr2InstancedMesh::GetBounds (Tr2InstancedMesh.cpp:306-341): the authored static
+   * box, or the instance stream's box expanded by the instance size (scaled by the geometry radius under
+   * DYNAMIC_SCALED). Carbon's override reads none of the bone, binding or morph parameters.
    *
-   * @returns {{min: vec3, max: vec3}} The bounds.
-   * @adapted
+   * @adapted a zero box where Carbon returns an empty one, when no instance bounds are available.
+   * @param {mat4[]|null} [_boneTransforms] Unused, as in Carbon.
+   * @param {ArrayLike<number>|null} [_meshBindingIndices] Unused, as in Carbon.
+   * @param {number} [_boneCount] Unused, as in Carbon.
+   * @param {{ index: number, weight: number }[]|null} [_morphTargets] Unused, as in Carbon.
+   * @param {number} [_morphTargetsCount] Unused, as in Carbon.
+   * @param {{ min: vec3, max: vec3 }} [out] Receives the box, Carbon's by-value AxisAlignedBox; a new one when omitted.
+   * @returns {{min: vec3, max: vec3}} `out`.
    * @carbon
    */
-  GetBounds()
+  GetBounds(_boneTransforms = null, _meshBindingIndices = null, _boneCount = 0, _morphTargets = null, _morphTargetsCount = 0, out = { min: vec3.create(), max: vec3.create() })
   {
     if (this.boundsMethod === Tr2InstancedMesh.BoundsMethod.STATIC)
     {
-      return Tr2InstancedMesh._cloneBounds(this.minBounds, this.maxBounds);
+      vec3.copy(out.min, this.minBounds);
+      vec3.copy(out.max, this.maxBounds);
+      return out;
     }
 
     const instanceResource = this.GetInstanceGeometryResource();
-    if (!instanceResource)
-    {
-      return Tr2InstancedMesh._cloneBounds(Tr2InstancedMesh._zero, Tr2InstancedMesh._zero);
-    }
-    const source = instanceResource.GetInstanceBufferBoundingBox(this.instanceMeshIndex);
+    const source = instanceResource ? instanceResource.GetInstanceBufferBoundingBox(this.instanceMeshIndex) : null;
     if (!source)
     {
-      return Tr2InstancedMesh._cloneBounds(Tr2InstancedMesh._zero, Tr2InstancedMesh._zero);
+      vec3.set(out.min, 0, 0, 0);
+      vec3.set(out.max, 0, 0, 0);
+      return out;
     }
 
     let size = this.maxInstanceSize;
@@ -527,14 +532,12 @@ export class Tr2InstancedMesh extends Tr2Mesh
       size *= Tr2InstancedMesh._getGeometryRadius(this.GetGeometryResource(), this.meshIndex);
     }
 
-    const minBounds = vec3.clone(source.min ?? source.minBounds ?? Tr2InstancedMesh._zero);
-    const maxBounds = vec3.clone(source.max ?? source.maxBounds ?? Tr2InstancedMesh._zero);
     for (let index = 0; index < 3; index++)
     {
-      minBounds[index] -= size;
-      maxBounds[index] += size;
+      out.min[index] = source.min[index] - size;
+      out.max[index] = source.max[index] + size;
     }
-    return { min: minBounds, max: maxBounds };
+    return out;
   }
 
   /**
