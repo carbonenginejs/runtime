@@ -82,7 +82,8 @@ export class Tr2SuballocatedBufferAllocation
    * The block's `Tr2BufferAL`.
    *
    * @returns {*} The block buffer, or null once freed.
-   * @adapted the pool is several blocks where Carbon has one buffer: answers the block this allocation lies in
+   * @adapted the pool is several blocks where Carbon has one buffer: answers the block this allocation lies in, held on
+   *   the allocation and null once freed, where Carbon reads m_parent->m_buffer
    */
   GetBuffer()
   {
@@ -150,7 +151,10 @@ export class Tr2SuballocatedBufferAllocation
   /**
    * Rewrites the allocation, whole or in part.
    *
-   * @adapted JavaScript has no overloads: optional offset and size, after the context, select Carbon's two forms
+   * @adapted JavaScript has no overloads: optional offset and size, after the context, select Carbon's two forms; the
+   *   whole form writes data.byteLength bytes where Carbon writes GetSize(), the partial form's bounds assert is
+   *   absent, the block is read from the allocation and not through m_parent, and UpdateBuffer's result is returned
+   *   where Carbon returns nothing
    * @param {ArrayBufferView} data The bytes.
    * @param {object} renderContext The context to update through.
    * @param {number} [offset] Byte offset within the allocation.
