@@ -195,11 +195,10 @@ export class Tr2Denoiser extends INotify
    *
    * @adapted JavaScript has no overloads or destructors: named by its index argument, pass handles are freed explicitly
    *   in a finally block that also pops the render target and depth buffer, and an invalid source or depth returns null
-   *   where Carbon returns an empty handle; takes an unused renderer argument, treats a null normals as Carbon's
-   *   invalid Tr2TextureAL, and omits the GPU_REGION markers
+   *   where Carbon returns an empty handle; takes an unused renderer argument, and omits the GPU_REGION markers
    * @param {object} source The noisy texture, as a pool handle.
    * @param {object} depth The scene depth buffer.
-   * @param {object|null} normals Optional normals; absence selects a permutation.
+   * @param {Tr2TextureAL} normals The normals; an uncreated one selects the permutation without them.
    * @param {Array<number>} projection The REVERSED-depth projection.
    * @param {number} index Array slice of the result to render into.
    * @param {number} upscaling Divides the radius, so an upscaled pass blurs less.
@@ -219,10 +218,8 @@ export class Tr2Denoiser extends INotify
     }
 
     const sourceTexture = source.Get();
-    // Carbon is handed a default-constructed Tr2TextureAL when there are no
-    // normals - a real object. Ours is handed null, so the object may be
-    // absent; the METHOD is not optional.
-    const hasNormals = Boolean(normals && normals.IsValid());
+    // Without normals the caller passes an uncreated Tr2TextureAL, as Carbon's callers pass `{}` (cpp:65).
+    const hasNormals = normals.IsValid();
     const option = hasNormals ? NORMALS_INPUT_NORMALS : NORMALS_INPUT_NONE;
 
     this._denoiseVert.SetOption(NORMALS_INPUT, option);

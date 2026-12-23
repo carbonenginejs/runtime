@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 // A focused subpath's consumer loads /trinity first: it hands TriDevice its classes.
 import "../../npm/dist/trinity/index.js";
 import { Tr2Denoiser, Tr2GpuResourcePool, Tr2RenderContext, Tr2Renderer } from "../../npm/dist/trinity/core/index.js";
-import { Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
+import { Tr2RenderContextALStub, Tr2TextureAL } from "../../npm/dist/trinityal/index.js";
 import { blue } from "../../npm/dist/blue/index.js";
 import { Tr2Effect } from "../../npm/dist/trinity/shader/index.js";
 import { float32ToBits } from "../../npm/dist/global/utils/bytes.js";
@@ -29,6 +29,10 @@ function surface(pool, name, size = 64)
   return pool.GetTempTexture__WidthHeight(name, size, size, PixelFormat.PIXEL_FORMAT_R8_UNORM,
     Tr2GpuUsage.RENDER_TARGET | Tr2GpuUsage.SHADER_RESOURCE);
 }
+
+
+/** No normals: an uncreated texture, as Carbon's callers pass `{}` (Tr2ShadowMap.cpp:298). */
+const NO_NORMALS = new Tr2TextureAL();
 
 test("the denoiser carries Carbon's authored defaults", () =>
 {
@@ -58,8 +62,8 @@ test("an invalid source or depth returns nothing rather than borrowing four targ
   const source = surface(pool, "source");
   const depth = surface(pool, "depth").Get();
 
-  assert.equal(denoiser.Apply({ IsValid: () => false, Get: () => null }, depth, null, [], 1, pool, context, renderer), null);
-  assert.equal(denoiser.Apply(source, { IsValid: () => false }, null, [], 1, pool, context, renderer), null);
+  assert.equal(denoiser.Apply({ IsValid: () => false, Get: () => null }, depth, NO_NORMALS, [], 1, pool, context, renderer), null);
+  assert.equal(denoiser.Apply(source, { IsValid: () => false }, NO_NORMALS, [], 1, pool, context, renderer), null);
 });
 
 test("Apply runs four passes and returns a borrowed result", () =>
@@ -75,7 +79,7 @@ test("Apply runs four passes and returns a borrowed result", () =>
   const depth = surface(pool, "depth").Get();
   const projection = new Array(16).fill(0);
 
-  const result = denoiser.Apply(source, depth, null, projection, 1, pool, context, renderer);
+  const result = denoiser.Apply(source, depth, NO_NORMALS, projection, 1, pool, context, renderer);
 
   assert.notEqual(result, null);
   assert.equal(result.IsValid(), true);
@@ -96,12 +100,12 @@ test("the pass bracket is balanced however Apply leaves", () =>
   const before = [ context.GetStackSizeRT(), context.GetStackSizeDS() ];
   const source = surface(pool, "source");
 
-  denoiser.Apply(source, surface(pool, "depth").Get(), null, new Array(16).fill(0), 1, pool, context, renderer);
+  denoiser.Apply(source, surface(pool, "depth").Get(), NO_NORMALS, new Array(16).fill(0), 1, pool, context, renderer);
 
   assert.deepEqual([ context.GetStackSizeRT(), context.GetStackSizeDS() ], before);
 
   // And on the refusal path, which returns before pushing anything.
-  denoiser.Apply({ IsValid: () => false, Get: () => null }, { IsValid: () => false }, null, [], 1, pool, context, renderer);
+  denoiser.Apply({ IsValid: () => false, Get: () => null }, { IsValid: () => false }, NO_NORMALS, [], 1, pool, context, renderer);
 
   assert.deepEqual([ context.GetStackSizeRT(), context.GetStackSizeDS() ], before);
 });
@@ -127,7 +131,7 @@ test("Radius goes through the uint32 overload: its bits, not a float", () =>
 
   try
   {
-    denoiser.Apply(surface(pool, "source"), surface(pool, "depth").Get(), null, new Array(16).fill(0), 1, pool, context, renderer);
+    denoiser.Apply(surface(pool, "source"), surface(pool, "depth").Get(), NO_NORMALS, new Array(16).fill(0), 1, pool, context, renderer);
   }
   finally
   {
@@ -167,7 +171,7 @@ test("repeated denoising returns all local handles to the pool", () =>
     for (let frame = 0; frame < 100; frame++)
     {
       const source = surface(pool, "source");
-      const result = denoiser.Apply(source, depth.Get(), null, new Array(16).fill(0), 1, pool, context, renderer);
+      const result = denoiser.Apply(source, depth.Get(), NO_NORMALS, new Array(16).fill(0), 1, pool, context, renderer);
       assert.equal(source.IsValid(), false, "Apply consumes the input handle");
       assert.equal(pool.GetHeldCount(), baseline + 1, "only the result escapes Apply");
       pool.Free(result);
@@ -202,7 +206,7 @@ test("each interrupted denoiser pass releases its local handles and restores sta
       {
         draws = 0;
         const source = surface(pool, "source");
-        assert.throws(() => denoiser.Apply(source, depth.Get(), null, new Array(16).fill(0), 1, pool, context, renderer), /draw interrupted/);
+        assert.throws(() => denoiser.Apply(source, depth.Get(), NO_NORMALS, new Array(16).fill(0), 1, pool, context, renderer), /draw interrupted/);
         assert.equal(source.IsValid(), false);
         assert.equal(pool.GetHeldCount(), baseline);
         assert.deepEqual([ context.GetStackSizeRT(), context.GetStackSizeDS() ], stacks);
@@ -223,7 +227,7 @@ test("invalid depth still releases the source passed by value", () =>
   const pool = new Tr2GpuResourcePool().SetRenderContext(context);
   const denoiser = new Tr2Denoiser();
   const source = surface(pool, "source");
-  assert.equal(denoiser.Apply(source, { IsValid: () => false }, null, [], 1, pool, context, {}), null);
+  assert.equal(denoiser.Apply(source, { IsValid: () => false }, NO_NORMALS, [], 1, pool, context, {}), null);
   assert.equal(source.IsValid(), false);
   assert.equal(pool.GetHeldCount(), 0);
   blue.desMan.FinalDelete(pool);

@@ -10,6 +10,7 @@ import { vec4 } from "#math/vec4";
 import { PixelFormat, Tr2GpuUsage } from "#consts/render-context";
 import { Tr2Effect } from "../shader/Tr2Effect.js";
 import { Tr2Denoiser } from "./Tr2Denoiser.js";
+import { Tr2TextureAL } from "#trinityal";
 import { GpuResourceHandle } from "./Tr2GpuResourcePool/GpuResourceHandle.js";
 import { Tr2VariableStore } from "./variable/Tr2VariableStore.js";
 import { TriFrustumOrtho } from "./view/TriFrustumOrtho.js";
@@ -151,6 +152,12 @@ export class Tr2ShadowMap extends INotify
   /** m_denoiser (Tr2DenoiserPtr) [READWRITE] */
   @type.object.ref("Tr2Denoiser")
   denoiser = new Tr2Denoiser();
+
+  /**
+   * The normals the denoise is handed: Carbon passes `{}`, an uncreated Tr2TextureAL (Tr2ShadowMap.cpp:298). One is
+   * kept, so the denoise allocates nothing per frame.
+   */
+  _noNormals = new Tr2TextureAL();
 
   /** m_shadowEffect (Tr2EffectPtr) [READWRITE] */
   @type.object.ref("Tr2Effect")
@@ -655,7 +662,7 @@ export class Tr2ShadowMap extends INotify
         shadowMapResult = this.denoiser.Apply(
           shadowMapResult,
           depthMap,
-          null,
+          this._noNormals,
           Tr2Renderer.GetReversedDepthProjectionTransform(mat4.create()),
           upscaling,
           gpuResourcePool,
