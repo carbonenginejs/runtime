@@ -11,10 +11,10 @@ import "./enums.js";
   // EveSOFData.h:1490-1491: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   members: [
-    [ be.ATTR_CHOOSER, "buildFilter", be.READWRITE | be.PERSIST, "trinity.EveSOFDataHullBuildFilter" ],
+    [ be.PROP_RO, "name" ],
     [ be.ATTR, "path", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "visibilityGroup", be.READWRITE | be.PERSIST ],
-    [ be.PROP_RO, "name" ]
+    [ be.ATTR_CHOOSER, "buildFilter", be.READWRITE | be.PERSIST, "trinity.EveSOFDataHullBuildFilter" ],
+    [ be.ATTR, "visibilityGroup", be.READWRITE | be.PERSIST ]
   ]
 })
 export class EveSOFDataHullController extends IRoot

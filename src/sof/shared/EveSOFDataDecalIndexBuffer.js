@@ -16,9 +16,9 @@ import { ICustomPersist } from "#blue";
   inherit: [ ICustomPersist ],
   interfaces: [ ICustomPersist ],
   members: [
-    [ be.ATTR_BINARY, "indexBuffer" ],
+    [ be.METHOD, "GetIndices", be.WRAP ],
     [ be.METHOD, "AddIndex", be.WRAP ],
-    [ be.METHOD, "GetIndices", be.WRAP ]
+    [ be.ATTR_BINARY, "indexBuffer" ]
   ]
 })
 export class EveSOFDataDecalIndexBuffer extends ICustomPersist

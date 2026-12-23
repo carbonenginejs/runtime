@@ -13,6 +13,10 @@ import { blue } from "#blue";
   members: [
     [ be.ATTR_CHOOSER, "projectionTypeU", be.READWRITE | be.PERSIST | be.ENUM, "trinity.EveSOFDataPatternLayerProperties.ProjectionType" ],
     [ be.ATTR_CHOOSER, "projectionTypeV", be.READWRITE | be.PERSIST | be.ENUM, "trinity.EveSOFDataPatternLayerProperties.ProjectionType" ],
+    [ be.ATTR, "isTargetMtl1", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "isTargetMtl2", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "isTargetMtl3", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "isTargetMtl4", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "Primary", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "Glass", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "Sails", be.READWRITE | be.PERSIST ],
@@ -21,11 +25,7 @@ import { blue } from "#blue";
     [ be.ATTR, "Rock", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "Monument", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "Ornament", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "SimplePrimary", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "isTargetMtl1", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "isTargetMtl2", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "isTargetMtl3", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "isTargetMtl4", be.READWRITE | be.PERSIST ]
+    [ be.ATTR, "SimplePrimary", be.READWRITE | be.PERSIST ]
   ]
 })
 
