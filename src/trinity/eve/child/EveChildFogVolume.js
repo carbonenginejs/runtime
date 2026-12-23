@@ -278,9 +278,12 @@ export class EveChildFogVolume extends EveSpaceObjectChild
   reflectionIntensityEnabled = false;
 
   /**
-   * Recomputes the local bounding sphere as the union of the child volumes'
-   * spheres, skipping volumes with a missing centre or a non-finite/negative
-   * radius; returns whether any volume contributed.
+   * Carbon EveChildFogVolume::RebuildBoundingSphere (EveChildFogVolume.cpp:36-68): the union of the child volumes'
+   * spheres, skipping a volume whose sphere is not initialized (a negative radius); returns whether any volume
+   * contributed.
+   *
+   * Bug (EveChildFogVolume.cpp:38, :51; Carbon known defect CE-439): the sphere starts as an initialized point at the
+   * local origin, so it always encloses the origin; a volume away from it is merged with that point rather than copied.
    *
    * @returns {boolean} Whether any volume contributed to the sphere.
    * @adapted
@@ -290,21 +293,56 @@ export class EveChildFogVolume extends EveSpaceObjectChild
   {
     vec3.set(this.boundingSphereCenter, 0, 0, 0);
     this.boundingSphereRadius = 0;
-    let initialized = false;
+    let contributed = false;
+
     for (const volume of this.volumes)
     {
-      const sphere = volume.GetBoundingSphere();
-      if (!Number.isFinite(sphere.radius) || sphere.radius < 0) continue;
-      if (!initialized)
+      const volumeSphere = volume.GetBoundingSphere();
+      if (!(volumeSphere.radius >= 0))
       {
-        vec3.copy(this.boundingSphereCenter, sphere.center);
-        this.boundingSphereRadius = sphere.radius;
-        initialized = true;
         continue;
       }
-      this._UnionSphere(sphere);
+      contributed = true;
+
+      if (!(this.boundingSphereRadius >= 0) || EveChildFogVolume._IsSphereInside(volumeSphere.center, volumeSphere.radius, this.boundingSphereCenter, this.boundingSphereRadius))
+      {
+        vec3.copy(this.boundingSphereCenter, volumeSphere.center);
+        this.boundingSphereRadius = volumeSphere.radius;
+        continue;
+      }
+      if (EveChildFogVolume._IsSphereInside(this.boundingSphereCenter, this.boundingSphereRadius, volumeSphere.center, volumeSphere.radius))
+      {
+        continue;
+      }
+
+      const delta = vec3.subtract(UNION_DELTA, volumeSphere.center, this.boundingSphereCenter);
+      const deltaLen = vec3.length(delta);
+      vec3.scaleAndAdd(this.boundingSphereCenter, this.boundingSphereCenter, delta, 0.5 * (1 + (volumeSphere.radius - this.boundingSphereRadius) / deltaLen));
+      this.boundingSphereRadius = 0.5 * (this.boundingSphereRadius + volumeSphere.radius + deltaLen);
     }
-    return initialized;
+    return contributed;
+  }
+
+  /**
+   * CcpMath::Sphere::IsSphereInside (math/include/Sphere_inline.h:119-132): whether the second sphere lies in the first.
+   *
+   * @param {vec3} center The first sphere's centre.
+   * @param {number} radius The first sphere's radius.
+   * @param {vec3} otherCenter The second sphere's centre.
+   * @param {number} otherRadius The second sphere's radius.
+   * @returns {boolean} False when either sphere is uninitialized.
+   */
+  static _IsSphereInside(center, radius, otherCenter, otherRadius)
+  {
+    if (!(radius >= 0) || !(otherRadius >= 0))
+    {
+      return false;
+    }
+    if (radius < otherRadius)
+    {
+      return false;
+    }
+    return vec3.squaredDistance(otherCenter, center) <= (radius - otherRadius) * (radius - otherRadius);
   }
 
   /**
@@ -693,34 +731,6 @@ export class EveChildFogVolume extends EveSpaceObjectChild
 
   /** PostProcessEnums::Priority (Tr2PostProcessEnums.h:58), the type of priority. */
   static Priority = Priority;
-
-  /**
-   * Grows the accumulated bounding sphere so it also encloses the given sphere,
-   * short-circuiting when either sphere already contains the other and handling
-   * coincident centres.
-   *
-   * @param {{center: vec3, radius: number}} sphere The sphere to enclose.
-   */
-  _UnionSphere(sphere)
-  {
-    vec3.subtract(UNION_DELTA, sphere.center, this.boundingSphereCenter);
-    const distance = vec3.length(UNION_DELTA);
-    if (distance + sphere.radius <= this.boundingSphereRadius) return;
-    if (distance + this.boundingSphereRadius <= sphere.radius)
-    {
-      vec3.copy(this.boundingSphereCenter, sphere.center);
-      this.boundingSphereRadius = sphere.radius;
-      return;
-    }
-    if (distance === 0)
-    {
-      this.boundingSphereRadius = Math.max(this.boundingSphereRadius, sphere.radius);
-      return;
-    }
-    const radius = (this.boundingSphereRadius + sphere.radius + distance) * 0.5;
-    vec3.scaleAndAdd(this.boundingSphereCenter, this.boundingSphereCenter, UNION_DELTA, (radius - this.boundingSphereRadius) / distance);
-    this.boundingSphereRadius = radius;
-  }
 
   /**
    * Whether this entity currently belongs to a component registry.
