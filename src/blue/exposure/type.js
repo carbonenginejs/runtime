@@ -114,6 +114,10 @@ export const type = {
      * writer or values handler reads one.
      */
     scriptCallback: fieldDecorator("type", { kind: "scriptCallback" }),
+    /** Carbon's SHAREDSTRING: a `BlueSharedString` member (BlueTypeTraits.h:93). Read and written as `string` is. */
+    sharedString: valueTypeDecorator("sharedString"),
+    /** Carbon's SHAREDSTRINGW: a `BlueSharedStringW` member (BlueTypeTraits.h:94). Read and written as `wstring` is. */
+    sharedStringW: valueTypeDecorator("sharedStringW"),
     string: valueTypeDecorator("string"),
     wstring: valueTypeDecorator("wstring"),
     /** Object storage spellings retain Carbon's native type; ownership is a separate row fact. */

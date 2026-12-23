@@ -77,11 +77,12 @@ test("BlackWriter header, tables, declared order and default elision match indep
 
 test("narrow/wide tables intern separately, truncate at native zero and reset between documents", () =>
 {
-  class BlackWriterStrings extends IRoot { a=""; b=""; wide=""; wide2=""; }
-  register(BlackWriterStrings,{a:type.string,b:type.string,wide:type.wstring,wide2:type.wstring});
-  const root=Object.assign(new BlackWriterStrings(),{a:"é中",b:"é中\0ignored",wide:"wide 😀",wide2:"wide 😀\0ignored"});
+  class BlackWriterStrings extends IRoot { a=""; b=""; wide=""; wide2=""; shared=""; sharedWide=""; }
+  register(BlackWriterStrings,{a:type.string,b:type.string,wide:type.wstring,wide2:type.wstring,shared:type.sharedString,sharedWide:type.sharedStringW});
+  const root=Object.assign(new BlackWriterStrings(),{a:"é中",b:"é中\0ignored",wide:"wide 😀",wide2:"wide 😀\0ignored",shared:"é中",sharedWide:"wide 😀"});
   const writer=new BlackWriter(),copy=read(write(root,writer));
-  assert.deepEqual([copy.a,copy.b,copy.wide,copy.wide2],["é中","é中","wide 😀","wide 😀"]);
+  // A shared string is written to, and read from, the table its plain form uses (IRootWriter.cpp:192-204, IRootReader.cpp:290-302).
+  assert.deepEqual([copy.a,copy.b,copy.wide,copy.wide2,copy.shared,copy.sharedWide],["é中","é中","wide 😀","wide 😀","é中","wide 😀"]);
   assert.equal(writer.GetStrings().filter(s=>s==="é中").length,1);
   assert.deepEqual(writer.GetWStrings(),["wide 😀"]);
   write(null,writer);

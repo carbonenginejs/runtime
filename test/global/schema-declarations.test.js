@@ -67,10 +67,12 @@ test("the public decorator surface has one namespace per vocabulary and preserve
     assert.equal(Object.hasOwn(meta, "member"), false, "removed: meta.member");
     class Types {}
     meta.decorateField(Types, "text", type.wstring);
+    meta.decorateField(Types, "shared", type.sharedString);
+    meta.decorateField(Types, "sharedWide", type.sharedStringW);
     meta.decorateField(Types, "peer", type.object.weak("DeclarationTypes"));
     meta.define(Types, { name: "DeclarationTypes" });
     assert.deepEqual(memberRows(Types).map(entry => [ VarEntry.typeNameOf(entry), entry.edgeType ]),
-        [ [ "wstring", [] ], [ "rootWeak", [ "DeclarationTypes" ] ] ]);
+        [ [ "wstring", [] ], [ "sharedString", [] ], [ "sharedStringW", [] ], [ "rootWeak", [ "DeclarationTypes" ] ] ]);
 });
 
 test("Stage-3 and explicit declarations produce the same separate stored and live records before construction", () =>
