@@ -210,16 +210,18 @@ export class EveEllipsoidVolume extends IEveVolume
   /**
    * Appends random points expressed in ellipsoid-local space, centred on the ellipsoid rather than offset by its position, split between the inner ellipsoid and the shell by their volume ratio biased with fallOffFactor.
    *
-   * @adapted JavaScript has no C rand(): carbonRandom.triFloatRandom01 supplies the 0..1 draws. The direction and each
-   *   point are new vec3s, and the arithmetic is in doubles with Math.PI where Carbon uses float TRI_2PI.
+   * @adapted JavaScript has no C rand(): carbonRandom.triFloatRandom01 supplies the 0..1 draws; the count is truncated
+   *   to a non-negative integer. The direction and each point are new vec3s, and the arithmetic is in doubles with
+   *   Math.PI where Carbon uses float TRI_2PI.
    * @param points Caller-owned array the new points are pushed onto.
-   * @param {number} howManyToAdd How many points to append.
+   * @param {number} howManyToAdd How many points to append; truncated to an integer.
    * @param excludeInnerVolume Keeps every point in the shell between the inner and outer shapes.
    * @param {number} fallOffFactor The bias applied to the inner-to-shell volume ratio.
    * @carbon
    */
   GeneratePointsInVolume(points, howManyToAdd, excludeInnerVolume, fallOffFactor)
   {
+    const count = Math.max(0, Math.trunc(howManyToAdd));
     let innerSelectionChance = 0;
     if (!excludeInnerVolume)
     {
@@ -231,7 +233,7 @@ export class EveEllipsoidVolume extends IEveVolume
       );
     }
 
-    for (let i = 0; i < howManyToAdd; i++)
+    for (let i = 0; i < count; i++)
     {
       const angle = Math.PI * 2 * carbonRandom.triFloatRandom01();
       const z = carbonRandom.triFloatRandom01() * 2 - 1;
