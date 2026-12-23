@@ -1193,7 +1193,7 @@ export class Tr2Effect extends Tr2Material
     // ends it while another still draws with it. This goes when shared effects are counted.
     if (this.IsDestructed()) return false;
     this.KeepAlive();
-    for (const parameter of this.resources) parameter.KeepAlive();
+    for (let index = 0; index < this.resources.length; index++) this.resources[index].KeepAlive();
 
     // An effect with no path has nothing to acquire and must not rebuild on every ask.
     if (!this.effectResource && this.effectFilePath) this.Initialize();

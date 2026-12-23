@@ -373,8 +373,9 @@ export class Tr2PerObjectData
 
     let declared = 0;
 
-    for (const stage of stages)
+    for (let index = 0; index < stages.length; index++)
     {
+      const stage = stages[index];
       declared |= stage === "vs"
         ? Tr2PerObjectData.VertexFamilyMask
         : (Tr2PerObjectData.StageBits[stage] ?? 0);

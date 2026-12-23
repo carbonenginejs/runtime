@@ -2675,9 +2675,9 @@ export class EveSpaceObject2 extends IInitialize
 
     if (this.activationStrength !== 0)
     {
-      for (const attachment of this.attachments)
+      for (let index = 0; index < this.attachments.length; index++)
       {
-        attachment.GetBatches(batches, batchType, perObjectData, reason);
+        this.attachments[index].GetBatches(batches, batchType, perObjectData, reason);
       }
     }
 
