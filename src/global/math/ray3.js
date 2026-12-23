@@ -123,7 +123,7 @@ ray3.distanceNormalConstant = function (a, n, c)
     }
 
     let t = -dist / den;
-    return t >= 0 ? t * Math.hypot(a[3], a[4], a[5]) : null;
+    return t >= 0 ? t * Math.sqrt(a[3] * a[3] + a[4] * a[4] + a[5] * a[5]) : null;
 };
 
 /**
@@ -321,7 +321,7 @@ ray3.unproject = function (out, coords, invProjView, viewport)
  */
 ray3.get = function (out, a, t)
 {
-    const length = Math.hypot(a[3], a[4], a[5]);
+    const length = Math.sqrt(a[3] * a[3] + a[4] * a[4] + a[5] * a[5]);
     return length === 0 ? vec3.set(out, a[0], a[1], a[2]) :
         getAtParameter(out, a, t / length);
 };
@@ -822,7 +822,7 @@ ray3.normalize = function (out, a)
  */
 ray3.recast = function (out, a, t)
 {
-    const length = Math.hypot(a[3], a[4], a[5]);
+    const length = Math.sqrt(a[3] * a[3] + a[4] * a[4] + a[5] * a[5]);
     const scale = length === 0 ? 0 : t / length;
     out[0] = a[0] + (a[3] * scale);
     out[1] = a[1] + (a[4] * scale);

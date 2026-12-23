@@ -68,9 +68,9 @@ export { mat4 };
 mat4.getRotation = function (out, m)
 {
     const
-        scaleX = Math.hypot(m[0], m[1], m[2]),
-        scaleY = Math.hypot(m[4], m[5], m[6]),
-        scaleZ = Math.hypot(m[8], m[9], m[10]);
+        scaleX = Math.sqrt(m[0] * m[0] + m[1] * m[1] + m[2] * m[2]),
+        scaleY = Math.sqrt(m[4] * m[4] + m[5] * m[5] + m[6] * m[6]),
+        scaleZ = Math.sqrt(m[8] * m[8] + m[9] * m[9] + m[10] * m[10]);
 
     if (scaleX === 0 || scaleY === 0 || scaleZ === 0)
     {
@@ -116,9 +116,9 @@ mat4.getRotation = function (out, m)
 mat4.decomposeSigned = function (m, rotation, translation, scaling)
 {
     let
-        scaleX = Math.hypot(m[0], m[1], m[2]),
-        scaleY = Math.hypot(m[4], m[5], m[6]),
-        scaleZ = Math.hypot(m[8], m[9], m[10]);
+        scaleX = Math.sqrt(m[0] * m[0] + m[1] * m[1] + m[2] * m[2]),
+        scaleY = Math.sqrt(m[4] * m[4] + m[5] * m[5] + m[6] * m[6]),
+        scaleZ = Math.sqrt(m[8] * m[8] + m[9] * m[9] + m[10] * m[10]);
 
     if (mat4.determinant(m) < 0) scaleX = -scaleX;
 
@@ -234,9 +234,9 @@ mat4.decomposeSigned = function (m, rotation, translation, scaling)
  */
 mat4.decomposeCarbon = function (m, rotation, translation, scaling)
 {
-    const scaleX = Math.hypot(m[0], m[1], m[2]);
-    const scaleY = Math.hypot(m[4], m[5], m[6]);
-    const scaleZ = Math.hypot(m[8], m[9], m[10]);
+    const scaleX = Math.sqrt(m[0] * m[0] + m[1] * m[1] + m[2] * m[2]);
+    const scaleY = Math.sqrt(m[4] * m[4] + m[5] * m[5] + m[6] * m[6]);
+    const scaleZ = Math.sqrt(m[8] * m[8] + m[9] * m[9] + m[10] * m[10]);
     scaling[0] = scaleX;
     scaling[1] = scaleY;
     scaling[2] = scaleZ;
@@ -251,12 +251,17 @@ mat4.decomposeCarbon = function (m, rotation, translation, scaling)
         rotation[3] = 1;
         return m;
     }
-    carbonRotationQuaternion(rotation,
-        m[0] / scaleX, m[1] / scaleX, m[2] / scaleX,
-        m[4] / scaleY, m[5] / scaleY, m[6] / scaleY,
-        m[8] / scaleZ, m[9] / scaleZ, m[10] / scaleZ);
+    // The unit basis goes through a double array, not nine arguments: a call that is not inlined boxes each double.
+    const basis = ROTATION_BASIS;
+    basis[0] = m[0] / scaleX; basis[1] = m[1] / scaleX; basis[2] = m[2] / scaleX;
+    basis[3] = m[4] / scaleY; basis[4] = m[5] / scaleY; basis[5] = m[6] / scaleY;
+    basis[6] = m[8] / scaleZ; basis[7] = m[9] / scaleZ; basis[8] = m[10] / scaleZ;
+    carbonRotationQuaternion(rotation, basis);
     return m;
 };
+
+// decomposeCarbon's unit basis, row by row; private to synchronous calls in this module.
+const ROTATION_BASIS = new Float64Array(9);
 
 // DecomposeMirrorAware's mirrored copy; private to synchronous calls in this module.
 const DECOMPOSE_MIRROR_AWARE_SCRATCH = glMat4.create();
@@ -295,9 +300,16 @@ mat4.decomposeMirrorAware = function (m, rotation, translation, scaling, mirrorA
  * Carbon's `RotationQuaternion(const Matrix&)` on a 3x3 basis given row by row
  * (`mRC` is Carbon's `m.m[R][C]`). Carbon's own branch order and trace test are
  * kept; the result is not renormalized, as in Carbon.
+ *
+ * @param {quat} out Receives the rotation.
+ * @param {Float64Array} basis The basis, nine values row by row.
+ * @returns {quat} out
  */
-function carbonRotationQuaternion(out, m00, m01, m02, m10, m11, m12, m20, m21, m22)
+function carbonRotationQuaternion(out, basis)
 {
+    const m00 = basis[0], m01 = basis[1], m02 = basis[2];
+    const m10 = basis[3], m11 = basis[4], m12 = basis[5];
+    const m20 = basis[6], m21 = basis[7], m22 = basis[8];
     const trace = m00 + m11 + m22 + 1;
     if (trace > 1)
     {
@@ -368,7 +380,7 @@ mat4.decomposeDirectX = function (m, rotation, translation, scaling)
         value[0] = m[axis * 4];
         value[1] = m[axis * 4 + 1];
         value[2] = m[axis * 4 + 2];
-        scaling[axis] = Math.hypot(value[0], value[1], value[2]);
+        scaling[axis] = Math.sqrt(value[0] * value[0] + value[1] * value[1] + value[2] * value[2]);
         translation[axis] = m[12 + axis];
     }
 
@@ -633,7 +645,7 @@ mat4.fromMat3 = function (out, m)
 mat4.orthoNormalBasisZCarbon = function (out, z)
 {
     mat4.identity(out);
-    const zl = Math.hypot(z[0], z[1], z[2]);
+    const zl = Math.sqrt(z[0] * z[0] + z[1] * z[1] + z[2] * z[2]);
     const zx = z[0] / zl;
     const zy = z[1] / zl;
     const zz = z[2] / zl;
@@ -646,7 +658,7 @@ mat4.orthoNormalBasisZCarbon = function (out, z)
     let yx = xy * zz;
     let yy = -xx * zz;
     let yz = xx * zy - xy * zx;
-    const yl = Math.hypot(yx, yy, yz);
+    const yl = Math.sqrt(yx * yx + yy * yy + yz * yz);
     yx /= yl;
     yy /= yl;
     yz /= yl;
@@ -1066,7 +1078,7 @@ mat4.fromAffineCarbon = function (out, a)
 /** Carbon's Normalize over three components: a zero vector stays zero. */
 function normalizeOrZeroVec3(out, x, y, z)
 {
-    const length = Math.hypot(x, y, z);
+    const length = Math.sqrt(x * x + y * y + z * z);
     if (length)
     {
         const inverseLength = 1 / length;

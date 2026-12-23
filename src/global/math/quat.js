@@ -194,7 +194,7 @@ quat.rotationArcCarbon = rotationArcImpl;
  */
 quat.arcFromForwardCarbon = function(out, v)
 {
-    const length = Math.hypot(v[0], v[1], v[2]);
+    const length = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
     const x = length ? v[0] / length : 0;
     const y = length ? v[1] / length : 0;
     const z = length ? v[2] / length : 0;
@@ -217,8 +217,8 @@ quat.arcFromForwardCarbon = function(out, v)
 
 function rotationArcImpl(out, from, to)
 {
-    const fromLength = Math.hypot(from[0], from[1], from[2]);
-    const toLength = Math.hypot(to[0], to[1], to[2]);
+    const fromLength = Math.sqrt(from[0] * from[0] + from[1] * from[1] + from[2] * from[2]);
+    const toLength = Math.sqrt(to[0] * to[0] + to[1] * to[1] + to[2] * to[2]);
     const fx = fromLength ? from[0] / fromLength : 0;
     const fy = fromLength ? from[1] / fromLength : 0;
     const fz = fromLength ? from[2] / fromLength : 0;
@@ -233,7 +233,7 @@ function rotationArcImpl(out, from, to)
         const x = out[0] * 1000000;
         const y = out[1] * 1000000;
         const z = out[2] * 1000000;
-        const length = Math.hypot(x, y, z);
+        const length = Math.sqrt(x * x + y * y + z * z);
         return length ? quat.set(out, x / length, y / length, z / length, 0) : quat.set(out, 1, 0, 0, 0);
     }
     out[3] += 1;

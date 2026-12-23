@@ -87,7 +87,7 @@ pln.create = vec4.create;
  */
 pln.distanceToPoint = function(a, p)
 {
-    const length = Math.hypot(a[0], a[1], a[2]);
+    const length = Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]);
     const distance = (a[0] * p[0] + a[1] * p[1] + a[2] * p[2]) + a[3];
     return length === 0 ? distance : distance / length;
 };
@@ -128,7 +128,7 @@ pln.distanceToSph3 = function(a, sphere)
  */
 pln.distanceToValues = function(a, px, py, pz)
 {
-    const length = Math.hypot(a[0], a[1], a[2]);
+    const length = Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]);
     const distance = (a[0] * px + a[1] * py + a[2] * pz) + a[3];
     return length === 0 ? distance : distance / length;
 };
@@ -491,7 +491,7 @@ pln.intersectsPositionRadius = function(a, position, radius)
 {
     const
         distance = position[0] * a[0] + position[1] * a[1] + position[2] * a[2] + a[3],
-        normalLength = Math.hypot(a[0], a[1], a[2]);
+        normalLength = Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]);
     return radius >= 0 && Math.abs(distance) <= radius * (normalLength || 1);
 };
 
@@ -506,7 +506,7 @@ pln.intersectsSph3 = function(a, s)
 {
     const
         distance = s[0] * a[0] + s[1] * a[1] + s[2] * a[2] + a[3],
-        normalLength = Math.hypot(a[0], a[1], a[2]);
+        normalLength = Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]);
     return s[3] >= 0 && Math.abs(distance) <= s[3] * (normalLength || 1);
 };
 

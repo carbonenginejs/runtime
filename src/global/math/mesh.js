@@ -73,7 +73,7 @@ export function triangleNormalTo(out, a, b, c)
     out[1] = abZ * acX - abX * acZ;
     out[2] = abX * acY - abY * acX;
 
-    const length = Math.hypot(out[0], out[1], out[2]);
+    const length = Math.sqrt(out[0] * out[0] + out[1] * out[1] + out[2] * out[2]);
 
     if (length > 0)
     {
@@ -272,7 +272,7 @@ export function generateNormals(positions, indices)
     {
         const
             offset = i * 3,
-            length = Math.hypot(normals[offset], normals[offset + 1], normals[offset + 2]) || 1;
+            length = Math.sqrt(normals[offset] * normals[offset] + normals[offset + 1] * normals[offset + 1] + normals[offset + 2] * normals[offset + 2]) || 1;
 
         normals[offset] /= length;
         normals[offset + 1] /= length;
@@ -383,7 +383,7 @@ export function generateTangents(positions, normals, uvs, indices)
             oy = ty - ny * normalDotTangent,
             oz = tz - nz * normalDotTangent;
 
-        const length = Math.hypot(ox, oy, oz) || 1;
+        const length = Math.sqrt(ox * ox + oy * oy + oz * oz) || 1;
 
         ox /= length;
         oy /= length;

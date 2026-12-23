@@ -320,7 +320,7 @@ sph3.fromPointsCarbon__TwoPoints = function(out, point1, point2)
     out[0] = ax + point1[0];
     out[1] = ay + point1[1];
     out[2] = az + point1[2];
-    out[3] = Math.hypot(ax, ay, az) + 1e-4;
+    out[3] = Math.sqrt(ax * ax + ay * ay + az * az) + 1e-4;
     return out;
 };
 
@@ -339,7 +339,7 @@ function sphereFromSupport(p, start, count)
         case 2:
         {
             const a = [ 0, 1, 2 ].map(k => 0.5 * (at(1)[k] - at(0)[k]));
-            return [ a[0] + at(0)[0], a[1] + at(0)[1], a[2] + at(0)[2], Math.hypot(a[0], a[1], a[2]) + SPHERE_EPSILON ];
+            return [ a[0] + at(0)[0], a[1] + at(0)[1], a[2] + at(0)[2], Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]) + SPHERE_EPSILON ];
         }
         case 3:
         {
@@ -353,7 +353,7 @@ function sphereFromSupport(p, start, count)
             const a2 = dot(a, a);
             const b2 = dot(b, b);
             const o = [ 0, 1, 2 ].map(k => (b2 * axbxa[k] + a2 * bxaxb[k]) / denom);
-            return [ o[0] + at(0)[0], o[1] + at(0)[1], o[2] + at(0)[2], Math.hypot(o[0], o[1], o[2]) + SPHERE_EPSILON ];
+            return [ o[0] + at(0)[0], o[1] + at(0)[1], o[2] + at(0)[2], Math.sqrt(o[0] * o[0] + o[1] * o[1] + o[2] * o[2]) + SPHERE_EPSILON ];
         }
         case 4:
         {
@@ -369,7 +369,7 @@ function sphereFromSupport(p, start, count)
             const cxa = cross(c, a);
             const bxc = cross(b, c);
             const o = [ 0, 1, 2 ].map(k => (c2 * axb[k] + b2 * cxa[k] + a2 * bxc[k]) / denom);
-            return [ o[0] + at(0)[0], o[1] + at(0)[1], o[2] + at(0)[2], Math.hypot(o[0], o[1], o[2]) + SPHERE_EPSILON ];
+            return [ o[0] + at(0)[0], o[1] + at(0)[1], o[2] + at(0)[2], Math.sqrt(o[0] * o[0] + o[1] * o[1] + o[2] * o[2]) + SPHERE_EPSILON ];
         }
         default:
             return recurSphere(p, 0, count, 0);
@@ -723,7 +723,7 @@ sph3.intersectsNormalConstant = function(a, n, c)
 
     const
         distance = a[0] * n[0] + a[1] * n[1] + a[2] * n[2] + c,
-        normalLength = Math.hypot(n[0], n[1], n[2]);
+        normalLength = Math.sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
     return Math.abs(distance) <= a[3] * normalLength;
 };
 
