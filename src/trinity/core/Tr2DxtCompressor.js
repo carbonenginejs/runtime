@@ -33,33 +33,35 @@ export class Tr2DxtCompressor
      * @param {number} height Surface height in pixels.
      * @param {Uint8Array} output Receives the encoded blocks; left unchanged on failure.
      * @param {number} outputPitch Bytes per row of blocks in `output`.
-     * @param {boolean} [cancel=false] When true, nothing is encoded and false is returned.
-     * @param {number} [quality=2] The `Tr2DxtCompressionSquishQuality` passed to the encoder.
-     * @returns {boolean} Whether the surface was encoded into `output`.
+     * @param {boolean} cancel When true, nothing is encoded and false is returned.
+     * @param {number} quality The `Tr2DxtCompressionSquishQuality`; any other value is range fit, as in Carbon.
+     * @returns {boolean} Whether the surface was encoded into `output`; false for a format outside the enum.
+     * @throws {RangeError} When the input, the output or the pitch is too small for the surface.
      * @adapted synchronous JavaScript cannot see a cancel flag change mid-call: cancel is a value, and a true cancel
-     *   returns false before encoding where Carbon's encoders stop early and it still returns true; cancel and quality
-     *   have defaults Carbon lacks; any encoder error, an unknown quality among them, returns false where Carbon falls
-     *   back to range fit; Ours: libsquish encodes the realtime modes and the KBC4 and KBC5 modes Carbon returns false
-     *   for, every mode writes its block rows at outputPitch, partial blocks clamp their source reads, the YCoCg mode
-     *   leaves the input unchanged, and output is published only when the encode completes
+     *   returns false before encoding where Carbon's encoders stop early and it still returns true; Ours: libsquish
+     *   encodes the realtime modes and the KBC4 and KBC5 modes Carbon returns false for, every mode writes its block
+     *   rows at outputPitch, partial blocks clamp their source reads, the YCoCg mode leaves the input unchanged, and
+     *   output is published only when the encode completes
      */
-    static Tr2DxtCompressSurface(format, input, width, height, output, outputPitch, cancel = false, quality = 2)
+    static Tr2DxtCompressSurface(format, input, width, height, output, outputPitch, cancel, quality)
     {
         const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2DxtCompressSurface");
         try
         {
             if (cancel) return false;
-            try
-            {
-                const temporary = new Uint8Array(output.length); // alloc: transactional output, never published on failure
-                compressSurface(input, width, height, format, temporary, { outputPitch, quality });
-                copySurface(temporary, output, width, height, format, outputPitch);
-                return true;
-            }
-            catch
-            {
-                return false;
-            }
+
+            // Carbon keeps range fit for a quality its switch has no case for (cpp:843-862).
+            const squishQuality = quality === Tr2DxtCompressionSquishQuality.TR2DXT_COMPRESS_SQ_ITER_CLUSTER_FIT
+                || quality === Tr2DxtCompressionSquishQuality.TR2DXT_COMPRESS_SQ_CLUSTER_FIT
+                ? quality : Tr2DxtCompressionSquishQuality.TR2DXT_COMPRESS_SQ_RANGE_FIT;
+
+            // Carbon's format switch answers false for a mode it has no case for (cpp:917-918).
+            if (format < 0 || format >= Tr2DxtCompressionFormat.TR2DXT_COMPRESS_COUNT) return false;
+
+            const temporary = new Uint8Array(output.length); // alloc: transactional output, never published on failure
+            compressSurface(input, width, height, format, temporary, { outputPitch, quality: squishQuality });
+            copySurface(temporary, output, width, height, format, outputPitch);
+            return true;
         }
         finally
         {
@@ -81,24 +83,21 @@ export class Tr2DxtCompressor
      * @param {Uint8Array} output Receives the encoded blocks; left unchanged on failure.
      * @param {number} outputPitch Bytes per row of blocks in `output`.
      * @param {Tr2DxtCompressControl} control Tracks the task; read for cancellation and marked done at the end.
-     * @param {number} [quality=-1] The squish quality; -1 is `COMPRESS_SQUISH_QUALITY_DEFAULT`.
+     * @param {number} quality The squish quality; -1 is `COMPRESS_SQUISH_QUALITY_DEFAULT`.
      * @param {object} [options={}] Extra encode inputs: `sourceFormat` and `inputPitch`.
      * @returns {Promise<boolean>} Resolves to whether the surface was encoded into `output`.
      * @adapted a browser worker is asynchronous: returns a Promise where Carbon yields the tasklet until the control is
-     *   done, and there is no CanYield test; a control with a task running throws, one already cancelling resolves
-     *   false without queueing, and the control's done flag is reset at the start; quality defaults to -1 and an
-     *   options argument carries sourceFormat and inputPitch, neither in Carbon; a failed or cancelled encode resolves
-     *   false where Carbon's result can be uninitialized, and a missing BeCallbackMan runner rethrows; Ours: libsquish
+     *   done, and there is no CanYield test; a control already cancelling resolves false without queueing; an options
+     *   argument carries sourceFormat and inputPitch, neither in Carbon; a failed or cancelled encode resolves false
+     *   where Carbon's result can be uninitialized, and a missing BeCallbackMan runner rethrows; Ours: libsquish
      *   encodes the realtime modes, and output is published only when the encode completes
      */
-    static async Tr2DxtCompressSurfaceAsync(format, input, width, height, output, outputPitch, control, quality = -1, options = {})
+    static async Tr2DxtCompressSurfaceAsync(format, input, width, height, output, outputPitch, control, quality, options = {})
     {
-        if (control._abortController) throw new Error("Compression control already owns an active task");
         let succeeded = false;
         try
         {
             if (control.IsCanceling()) return false;
-            control._isDone = false;
             control._abortController = new AbortController();
             const result = await queueCompression({ kind: "surface", input, width, height, format,
                 options: { quality, sourceFormat: options.sourceFormat, inputPitch: options.inputPitch, outputPitch } },

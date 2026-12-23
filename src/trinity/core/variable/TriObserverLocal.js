@@ -125,8 +125,8 @@ export class TriObserverLocal extends ITriObserverLocal
    * JavaScript returns a boolean and leases invocation-local pooled vectors,
    * released even on nested calls or failure; the native method returns void.
    *
-   * @adapted JavaScript has no stack vectors: the three temporaries are leased from the pool and returned in a finally,
-   *   two of them tested for null first. Answers whether an observer was updated where Carbon returns nothing
+   * @adapted JavaScript has no stack vectors: the three temporaries are leased from the pool and returned in a finally.
+   *   Answers whether an observer was updated where Carbon returns nothing
    * @param {Float32Array} worldTransform World matrix.
    * @returns {boolean} Whether an observer was updated.
    * @carbon
@@ -135,12 +135,10 @@ export class TriObserverLocal extends ITriObserverLocal
   {
     if (!this._observer) return false;
     const position = vec3.alloc();
-    let front = null;
-    let up = null;
+    const front = vec3.alloc();
+    const up = vec3.alloc();
     try
     {
-      front = vec3.alloc();
-      up = vec3.alloc();
       vec3.transformMat4(position, this.position, worldTransform);
       TriObserverLocal._TransformNormal(front, this.front, worldTransform);
       if (vec3.squaredLength(front) < 1e-10)
@@ -157,8 +155,8 @@ export class TriObserverLocal extends ITriObserverLocal
     }
     finally
     {
-      if (up) vec3.unalloc(up);
-      if (front) vec3.unalloc(front);
+      vec3.unalloc(up);
+      vec3.unalloc(front);
       vec3.unalloc(position);
     }
   }

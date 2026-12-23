@@ -34,18 +34,17 @@ function rows(count, marker)
 }
 
 
-test("one arena per data type, and the stride is checked on every ask", () =>
+test("one arena per data type", () =>
 {
   const { context, buffer } = ring("Boosters");
 
   assert.equal(Tr2RingBuffer.GetInstance("Boosters", STRIDE, context), buffer, "the same type is the same ring");
   assert.notEqual(Tr2RingBuffer.GetInstance("Morphs", STRIDE, context), buffer, "a different type is a different ring");
 
-  assert.throws(
-    () => Tr2RingBuffer.GetInstance("Boosters", 32, context),
-    /created with stride 16/,
-    "two callers cannot disagree about what a row is"
-  );
+  // Carbon only asserts the stride (CCP_ASSERT_M, Tr2RingBuffer.cpp:134), which a release build compiles out: a
+  // later ask answers the ring as it was made.
+  assert.equal(Tr2RingBuffer.GetInstance("Boosters", 32, context), buffer);
+  assert.equal(buffer.stride, STRIDE);
 });
 
 test("uploads land end to end and report where they went", () =>

@@ -144,7 +144,7 @@ test("HostBitmap facade publishes corrected DXT3/BC2 output only on worker succe
     assert.equal(await source.Compress(6, 2, output), true);
     assert.equal(published.GetFormat(), 74);
     const previous = published;
-    // An unknown mode fails in the worker; nothing is published.
+    // Carbon refuses a mode past TR2DXT_COMPRESS_COUNT before encoding (Tr2HostBitmap.cpp:514); nothing is published.
     assert.equal(await source.Compress(99, 2, output), false);
     assert.equal(published, previous);
 });
@@ -244,11 +244,16 @@ test("native R16 UNORM DDS retains exact bytes and malformed optional metadata i
 test("pitched RT output leaves padding intact and rejects incomplete input transactionally", () =>
 {
     const input = new Uint8Array(5*5*4).fill(213), output = new Uint8Array(80).fill(37);
-    assert.equal(Tr2DxtCompressor.Tr2DxtCompressSurface(1,input,5,5,output,48),true);
+    assert.equal(Tr2DxtCompressor.Tr2DxtCompressSurface(1,input,5,5,output,48,false,2),true);
     assert.ok(output.subarray(32,48).every(x=>x===37));
     const before = output.slice();
-    assert.equal(Tr2DxtCompressor.Tr2DxtCompressSurface(1,input.subarray(0,20),5,5,output,48),false);
+    // Carbon reads the input unchecked (Tr2DxtCompressor.cpp:832-920 takes no input size); the encoder refuses a
+    // short input before writing, and nothing is published.
+    assert.throws(()=>Tr2DxtCompressor.Tr2DxtCompressSurface(1,input.subarray(0,20),5,5,output,48,false,2),RangeError);
     assert.deepEqual(output,before);
+    // Carbon's switches: an unknown quality is range fit (cpp:843-862), a mode past the enum answers false (cpp:917-918).
+    assert.equal(Tr2DxtCompressor.Tr2DxtCompressSurface(1,input,5,5,output,48,false,7),true);
+    assert.equal(Tr2DxtCompressor.Tr2DxtCompressSurface(99,input,5,5,output,48,false,2),false);
 });
 
 test("unsigned high-bit extents terminate mip counting and reject insufficient storage", () =>

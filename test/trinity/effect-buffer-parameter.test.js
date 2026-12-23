@@ -34,7 +34,9 @@ test("SetParameter__BufferAL binds an AL buffer through a geometry buffer parame
   // default-constructed buffer; null is that value and clears the SAME slot.
   effect.SetParameter__BufferAL("Exposure", null);
   assert.equal(effect.GetResourceByName("Exposure"), parameter, "no texture slot replaces it");
-  assert.equal(held.GetGpuBuffer(0), null);
+  // Carbon's runtime buffer holds its Tr2BufferAL by value and answers its address (Tr2RuntimeGpuBuffer.cpp:6-14):
+  // an uncreated buffer, never null.
+  assert.equal(held.GetGpuBuffer(0).IsValid(), false);
 });
 
 // Tr2Effect::SetParameter( name, const Tr2TextureAL& ) (Tr2Effect.cpp:2221-2256):

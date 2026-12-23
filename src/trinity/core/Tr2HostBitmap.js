@@ -8,6 +8,7 @@ import { exposure as be } from "#be";
 import { meta, type } from "#schema";
 import { blue } from "#blue";
 import { PixelFormat, TextureType, GetBytesPerPixel } from "#consts/render-context";
+import { Tr2DxtCompressionFormat } from "#consts/trinity";
 import { BitmapDimensions, EMPTY, HostBitmap, ImageIO, LoadParameters } from "#imageio";
 import "./imageioDefinitions.js";
 import * as CcpLog from "#logging";
@@ -444,10 +445,10 @@ export class Tr2HostBitmap extends IRoot
    * Carbon's LGPL realtime encoders and owns the corrected BC2/BC5 mappings.
    *
    * @adapted a browser worker is asynchronous: returns a Promise; an options argument Carbon lacks carries the worker
-   *   options and an abort signal, and an aborted or failed encode resolves false; there is no compressionFormat >=
-   *   TR2DXT_COMPRESS_COUNT test, an unknown format fails in the encoder; the result of output.CreateFromHostBitmap is
-   *   returned where Carbon ignores it and returns true; a missing metadata is replaced by an empty one; a missing
-   *   BeCallbackMan runner rethrows; Ours: the shared DDS encoder (libsquish) keeps mips and emits BC2 and BC5
+   *   options and an abort signal: an abort rejects with the encoder's AbortError, or resolves false when it lands after
+   *   the encode returns; an encoder error rejects; the result of output.CreateFromHostBitmap is returned where Carbon
+   *   ignores it and returns true; a missing metadata is replaced by an empty one; Ours: the shared DDS encoder
+   *   (libsquish) keeps mips and emits BC2 and BC5
    * @param {number} compressionFormat Carbon compression mode.
    * @param {number} qualityLevel Carbon squish quality (or -1 for range fit).
    * @param {object} output TriTextureRes receiving the completed bitmap.
@@ -456,22 +457,16 @@ export class Tr2HostBitmap extends IRoot
    */
   async Compress(compressionFormat, qualityLevel, output, options = {})
   {
-    if (!output || !this.IsValid() || this.GetType() !== TextureType.TEX_TYPE_2D) return false;
-    try
-    {
-      const packet = await compressBitmapAsync({
-        description: { type: this.GetType(), format: this.GetFormat(), width: this.GetWidth(),
-          height: this.GetHeight(), depth: this.GetDepth(), mipCount: this.GetMipCount(), arraySize: this.GetArraySize() },
-        data: this.GetRawData(), metadata: this.metadata ?? { cutout: {}, metadata: [] }
-      }, compressionFormat, { ...options, quality: qualityLevel });
-      if (options.signal && options.signal.aborted) return false;
-      return output.CreateFromHostBitmap(CjsImageFormat.createBitmap(packet));
-    }
-    catch (error)
-    {
-      if (error.code === "CJS_CALLBACKMAN_NO_RUNNER") throw error;
-      return false;
-    }
+    if (!output || !this.IsValid() || this.GetType() !== TextureType.TEX_TYPE_2D
+      || compressionFormat >= Tr2DxtCompressionFormat.TR2DXT_COMPRESS_COUNT) return false;
+
+    const packet = await compressBitmapAsync({
+      description: { type: this.GetType(), format: this.GetFormat(), width: this.GetWidth(),
+        height: this.GetHeight(), depth: this.GetDepth(), mipCount: this.GetMipCount(), arraySize: this.GetArraySize() },
+      data: this.GetRawData(), metadata: this.metadata ?? { cutout: {}, metadata: [] }
+    }, compressionFormat, { ...options, quality: qualityLevel });
+    if (options.signal && options.signal.aborted) return false;
+    return output.CreateFromHostBitmap(CjsImageFormat.createBitmap(packet));
   }
 
   /**
@@ -750,11 +745,10 @@ export class Tr2HostBitmap extends IRoot
    * nearest to a crash that JavaScript has.
    *
    * @adapted JavaScript has no Python argument parser or null object read: an omitted pixel sequence throws TypeError;
-   *   a pixels argument that is not an Array throws after the background fill where Carbon fails before it; a tuple
-   *   value outside 0 to 0xffffffff throws where Carbon's "I" format takes it unchecked, and x and y are not
-   *   range-checked as int32
+   *   x and y are not range-checked as int32
    * @param {number} background The 32-bit value written to every pixel first.
-   * @param {Array<number[]>} pixels `[x, y, value]` tuples; pixels outside the bitmap are skipped.
+   * @param {Array<number[]>} pixels `[x, y, value]` tuples; pixels outside the bitmap are skipped, and a value is
+   *   written modulo 2^32, as Carbon's unchecked "I" format takes it.
    * @param {*} [_discard] Parsed by Carbon and never read.
    * @returns {null} None.
    * @throws {TypeError} When `pixels` is omitted or an entry is not three integers.
@@ -766,6 +760,9 @@ export class Tr2HostBitmap extends IRoot
 
     parseIntTuple([ background ], 1);
 
+    // Carbon's PySequence_Fast test, before the fill (cpp:789-793).
+    if (pixels !== undefined && !Array.isArray(pixels)) throw new TypeError("Expected sequence of tuples");
+
     for (let y = 0; y !== this._height; ++y)
     {
       for (let x = 0; x !== this._width; ++x)
@@ -774,11 +771,10 @@ export class Tr2HostBitmap extends IRoot
       }
     }
 
-    if (!Array.isArray(pixels)) throw new TypeError("Expected sequence of tuples");
-
+    // An omitted sequence throws its TypeError here, where Carbon reads the null result (cpp:803).
     for (const tuple of pixels)
     {
-      if (!Array.isArray(tuple) || tuple.length !== 3 || !tuple.every(value => Number.isInteger(value)) || tuple[2] < 0 || tuple[2] > 0xffffffff)
+      if (!Array.isArray(tuple) || tuple.length !== 3 || !tuple.every(value => Number.isInteger(value)))
       {
         throw new TypeError("Expected a tuple of integers (x, y, unsigned value)");
       }

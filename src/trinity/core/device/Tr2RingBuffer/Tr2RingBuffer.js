@@ -210,17 +210,17 @@ export class Tr2RingBuffer extends ITr2GpuBuffer
    * The arena for one data type, created on first ask.
    *
    * Carbon keys this on the C++ type (`GetInstance<T>`); a key and a stride say
-   * the same thing here, and the stride is checked on every ask so two callers
-   * cannot disagree about what a row is. Ambient callers are recognized once
-   * so preparation reacquires the current main-thread context; explicit
-   * isolated contexts retain the existing JS argument adaptation.
+   * the same thing here. Carbon only asserts that a later stride matches
+   * (`Tr2RingBuffer.cpp:134`), which a release build compiles out. Ambient
+   * callers are recognized once so preparation reacquires the current
+   * main-thread context; explicit isolated contexts retain the existing JS
+   * argument adaptation.
    *
    * @adapted JavaScript has no templates: a key and a stride name the data type that Carbon's GetInstance<T> takes, the
    *   instances are kept in a map by key where Carbon has one function static per type, and the key is set as the
    *   ring's name. The render context is an argument where Carbon takes the main-thread context, and one that is not
    *   the main-thread context is kept for later preparation. The GPU buffer is not created here; preparation creates
-   *   it. A key that is not a non-empty string, a stride that is not a positive integer, and a stride that differs from
-   *   the instance's each throw, where Carbon only asserts the stride
+   *   it
    * @param {string} key Names the data type, e.g. "ChildBoosterInstance".
    * @param {number} stride Bytes per row.
    * @param {object} renderContext The context to create the buffer through.
@@ -229,20 +229,9 @@ export class Tr2RingBuffer extends ITr2GpuBuffer
    */
   static GetInstance(key, stride, renderContext)
   {
-    if (typeof key !== "string" || !key) failRing("an instance needs a data-type key");
-    if (!Number.isInteger(stride) || stride <= 0) failRing(`${key} needs a positive stride`);
-
     const existing = Tr2RingBuffer._instances.get(key);
 
-    if (existing)
-    {
-      if (existing.stride !== stride)
-      {
-        failRing(`${key} was created with stride ${existing.stride}, not ${stride}`);
-      }
-
-      return existing;
-    }
+    if (existing) return existing;
 
     const created = new Tr2RingBuffer();
 

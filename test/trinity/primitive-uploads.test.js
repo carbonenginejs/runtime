@@ -83,7 +83,9 @@ test("colors resubmit, device release can reprepare, owner destruction unregiste
     const bound=[...s.boundingSphere];s.ReleaseResources();assert.equal(s._vertexBuffer.IsValid(),false);
     assert.deepEqual([...s.boundingSphere],bound);assert.equal(s.PrepareResources(),true);assert.equal(s._vertexBuffer.IsValid(),true);
     s.Destruct();s.Destruct();assert.equal(TriDevice.GetResourcesRegistered().includes(s),false);assert.equal(s._vertexBuffer.IsValid(),false);
-    assert.equal(s._OnPrepareResources(),false);
+    // Carbon's OnPrepareResources has no destroyed test (Tr2LineSet.cpp:49-138, Tr2SolidSet.cpp:41-111): the
+    // destructor releases the buffers (Tr2LineSet.cpp:21-24, Tr2SolidSet.cpp:20-23) and the device, which no longer
+    // holds the set, does not prepare it again.
   }
 });
 

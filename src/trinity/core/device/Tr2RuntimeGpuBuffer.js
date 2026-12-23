@@ -21,18 +21,18 @@ import { ITr2GpuBuffer } from "../ITr2GpuBuffer.js";
 export class Tr2RuntimeGpuBuffer extends ITr2GpuBuffer
 {
   /**
-   * m_buffer: the AL buffer, or null for Carbon's default-constructed one.
+   * m_buffer: the AL buffer, uncreated until a buffer is set.
    *
    * @carbon
    */
-  _buffer = null;
+  _buffer = new Tr2BufferAL();
 
   /**
    * The held buffer; the index is ignored, as Carbon ignores it (cpp:6-9).
    *
    * @implemented
    * @param {number} [_index] Unused.
-   * @returns {object|null} The AL buffer.
+   * @returns {Tr2BufferAL} The AL buffer, uncreated until one is set.
    * @carbon
    */
   GetGpuBuffer(_index = 0)
@@ -43,17 +43,17 @@ export class Tr2RuntimeGpuBuffer extends ITr2GpuBuffer
   /**
    * Copies the held value (cpp:11-14); explicit reset replaces its C++ destructor.
    *
-   * @adapted JavaScript has no destructors or value members: the copy held before is destroyed explicitly, and the
-   *   member is a reference that is null where Carbon holds a default-constructed Tr2BufferAL. A null argument clears
-   *   the member; Carbon's reference parameter cannot be null
-   * @param {object|null} buffer The AL buffer.
+   * @adapted JavaScript has no value members or copy assignment: the copy held before is destroyed explicitly and a
+   *   new copy made; a null argument, which callers pass for Carbon's default-constructed Tr2BufferAL, makes an
+   *   uncreated copy
+   * @param {Tr2BufferAL|null} buffer The AL buffer.
    * @returns {void}
    * @carbon
    */
   SetGpuBuffer(buffer)
   {
-    const next = buffer ? new Tr2BufferAL({ copy: buffer }) : null;
-    if (this._buffer) this._buffer.Destroy();
+    const next = new Tr2BufferAL({ copy: buffer });
+    this._buffer.Destroy();
     this._buffer = next;
   }
 }

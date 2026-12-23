@@ -885,12 +885,11 @@ export class Tr2CurveLineSet extends ITr2Renderable
    * @param {vec3} posNext The next segment's point, written for the end corners.
    * @param {number} lineID The line the segment belongs to.
    * @param {DataView} buffer The vertex bytes to write.
-   * @param {number} [offset=0] The byte offset of the first of the six vertices.
-   * @adapted JavaScript has no struct pointers: a DataView and a byte offset address the LineVertex records; the offset
-   *   defaults to 0
+   * @param {number} offset The byte offset of the first of the six vertices.
+   * @adapted JavaScript has no struct pointers: a DataView and a byte offset address the LineVertex records
    * @carbon
    */
-  WriteLineVerticesToBuffer(pos1, col1, length1, pos2, col2, length2, posPrev, posNext, lineID, buffer, offset = 0)
+  WriteLineVerticesToBuffer(pos1, col1, length1, pos2, col2, length2, posPrev, posNext, lineID, buffer, offset)
   {
     const line = this.lines[lineID], width = this.lineWidthFactor * line.width;
     const color1 = swizzleColor(col1), color2 = swizzleColor(col2);
@@ -931,12 +930,12 @@ export class Tr2CurveLineSet extends ITr2Renderable
    * @param {number} length2 The distance along the line at the end point.
    * @param {number} lineID The line the segment belongs to.
    * @param {DataView} buffer The vertex bytes to write.
-   * @param {number} [offset=0] The byte offset of the first of the six vertices.
+   * @param {number} offset The byte offset of the first of the six vertices.
    * @adapted JavaScript has no struct pointers: a DataView and a byte offset address the records, and bytes Carbon
-   *   leaves unwritten are zeroed; the offset defaults to 0
+   *   leaves unwritten are zeroed
    * @carbon
    */
-  WriteParticleVerticesToBuffer(pos1, col1, length1, pos2, col2, length2, lineID, buffer, offset = 0)
+  WriteParticleVerticesToBuffer(pos1, col1, length1, pos2, col2, length2, lineID, buffer, offset)
   {
     const line = this.lines[lineID], width = this.lineWidthFactor * line.width;
     const random = carbonRandom.triFloatRandom01(), color1 = swizzleColor(col1), color2 = swizzleColor(col2);

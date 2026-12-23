@@ -94,9 +94,6 @@ export class Tr2LineSet extends IInitialize
    */
   _vertexBuffer = new Tr2BufferAL();
 
-  /** Set by _Destructor; a later resource preparation returns false. */
-  _destroyed = false;
-
   /**
    * m_lines (std::vector<LineData>)
    *
@@ -320,16 +317,14 @@ export class Tr2LineSet extends IInitialize
   /**
    * Packs Carbon's native vertex records into mapped AL storage instead of memcpy.
    *
-   * @returns {boolean} False when the set is destroyed, or a declaration or buffer cannot be created or mapped.
+   * @returns {boolean} False when a declaration or buffer cannot be created or mapped.
    * @adapted JavaScript has no memcpy of structs: vertices are packed field by field into the mapped buffer, and the
    *   buffers' Create takes a description object. Carbon's ComputeBoundingSphere is written inline over the mapped
-   *   vertices, after the copy where Carbon calls it before mapping. Answers false when the set is destroyed, a test
-   *   Carbon lacks
+   *   vertices, after the copy where Carbon calls it before mapping
    * @carbon
    */
   _OnPrepareResources()
   {
-    if (this._destroyed) return false;
     if (this._vertexDeclHandle === Tr2EffectStateManager.Unknown)
     {
       const declaration = new Tr2VertexDefinition();
@@ -440,7 +435,6 @@ export class Tr2LineSet extends IInitialize
    */
   _Destructor()
   {
-    this._destroyed = true;
     this.ReleaseResources();
   }
 

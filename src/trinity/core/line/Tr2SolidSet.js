@@ -88,9 +88,6 @@ export class Tr2SolidSet extends IInitialize
    */
   _vertexBuffer = new Tr2BufferAL();
 
-  /** Ours: never written or read. */
-  _destroyed = false;
-
   /**
    * m_triangles (std::vector<TriangleData>)
    *
@@ -271,16 +268,14 @@ export class Tr2SolidSet extends IInitialize
   /**
    * Packs Carbon's native vertex records into mapped AL storage instead of memcpy.
    *
-   * @returns {boolean} False when the set is destroyed, or the declaration or buffer cannot be created or mapped.
+   * @returns {boolean} False when the declaration or buffer cannot be created or mapped.
    * @adapted JavaScript has no memcpy of structs: vertices are packed field by field into the mapped buffer where
    *   Carbon fills a temporary vector and copies it, and the buffer's Create takes a description object. Carbon's
-   *   ComputeBoundingSphere is written inline over the mapped vertices. Answers false when the set is destroyed, a test
-   *   Carbon lacks
+   *   ComputeBoundingSphere is written inline over the mapped vertices
    * @carbon
    */
   _OnPrepareResources()
   {
-    if (this._destroyed) return false;
     if (this._vertexDeclHandle === Tr2EffectStateManager.Unknown)
     {
       const declaration = new Tr2VertexDefinition();
@@ -364,7 +359,6 @@ export class Tr2SolidSet extends IInitialize
    */
   _Destructor()
   {
-    this._destroyed = true;
     this.ReleaseResources();
   }
 

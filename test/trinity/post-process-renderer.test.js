@@ -96,7 +96,8 @@ test("Execute runs copy, sharpening and tonemapping for a scene without a post p
     // Carbon keeps the slot's Tr2TextureReference and empties it (cpp:2199-2206).
     assert.equal(effect.GetResourceByName(name).GetTextureProvider().GetTexture().IsValid(), false, `${name} reset`);
   }
-  assert.equal(effect.GetResourceByName("Exposure").GetGpuBuffer().GetGpuBuffer(0), null, "Exposure reset");
+  // Carbon's m_buffer = Tr2BufferAL() leaves an uncreated buffer, not a missing one (Tr2RuntimeGpuBuffer.cpp:6-14).
+  assert.equal(effect.GetResourceByName("Exposure").GetGpuBuffer().GetGpuBuffer(0).IsValid(), false, "Exposure reset");
 
   // The render-target stack is balanced.
   assert.equal(context.GetRenderTarget(0).Equals(destination.Get()), true);
