@@ -630,10 +630,6 @@ export class CjsFormat
    */
   static validateContract(Constructor)
   {
-    if (typeof Constructor !== "function" || !(Constructor.prototype instanceof CjsFormat))
-    {
-      throw new TypeError("CjsFormat.validateContract requires a CjsFormat subclass.");
-    }
     Constructor.getID();
     if (!Array.isArray(Constructor.extensions))
     {
