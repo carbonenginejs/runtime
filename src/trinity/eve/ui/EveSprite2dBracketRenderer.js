@@ -1,3 +1,4 @@
+import * as CcpLog from "#logging";
 import { TriDevice } from "../../core/device/TriDevice.js";
 import { exposure as be } from "#be";
 import { Tr2DeviceResource } from "../../core/device/Tr2DeviceResource.js";
@@ -128,7 +129,7 @@ export class EveSprite2dBracketRenderer extends Tr2SpriteObject
    * @adapted no raw pointers: vertices and indices are written through a DataView over the mapped bytes; every vertex
    *   is zeroed and its constant fields and clip rectangle written each frame, where Carbon writes them only when the
    *   buffers are rebuilt (CE-131) and leaves the other fields unwritten; with no visible bracket it returns before
-   *   SetTexture and RenderTriangleVerts, which Carbon calls with zero counts; failures are not logged.
+   *   SetTexture and RenderTriangleVerts, which Carbon calls with zero counts.
    * @carbon
    * @param {Tr2Sprite2dScene} renderer Supplies the parent translation and clip rectangle and receives the batch.
    */
@@ -146,17 +147,33 @@ export class EveSprite2dBracketRenderer extends Tr2SpriteObject
       if (this._bracketCountInBuffers !== count)
       {
         const usage = Tr2CpuUsage.READ | Tr2CpuUsage.WRITE;
-        if (Failed(this._vertexBuffer.Create(Tr2BufferDescriptionAL.create__Stride(88, count * 4, Tr2GpuUsage.VERTEX_BUFFER, usage), null, context))) return;
-        if (Failed(this._indexBuffer.Create(Tr2BufferDescriptionAL.create__Stride(2, count * 6, Tr2GpuUsage.INDEX_BUFFER, usage), null, context))) return;
+        if (Failed(this._vertexBuffer.Create(Tr2BufferDescriptionAL.create__Stride(88, count * 4, Tr2GpuUsage.VERTEX_BUFFER, usage), null, context)))
+        {
+          CcpLog.CCP_LOGERR("%s failed to create vertex buffer", "EveSprite2dBracketRenderer::GatherSprites");
+          return;
+        }
+        if (Failed(this._indexBuffer.Create(Tr2BufferDescriptionAL.create__Stride(2, count * 6, Tr2GpuUsage.INDEX_BUFFER, usage), null, context)))
+        {
+          CcpLog.CCP_LOGERR("%s failed to create index buffer", "EveSprite2dBracketRenderer::GatherSprites");
+          return;
+        }
 
         // Bug (EveSprite2dBracketRenderer.cpp:60-77; Carbon known defect CE-436): the count is stored before either
         // buffer is mapped, so after a failed map later frames take the buffers as filled; a failed index map returns
         // with the vertex buffer still mapped.
         this._bracketCountInBuffers = count;
         mapping = this._vertexBuffer.MapForWriting(context);
-        if (Failed(mapping.result)) return;
+        if (Failed(mapping.result))
+        {
+          CcpLog.CCP_LOGERR("%s failed to lock vertex buffer (%d)", "EveSprite2dBracketRenderer::GatherSprites", mapping.result);
+          return;
+        }
         const indexMapping = this._indexBuffer.MapForWriting(context);
-        if (Failed(indexMapping.result)) return;
+        if (Failed(indexMapping.result))
+        {
+          CcpLog.CCP_LOGERR("%s failed to lock index buffer (%d)", "EveSprite2dBracketRenderer::GatherSprites", indexMapping.result);
+          return;
+        }
 
         try
         {
@@ -183,7 +200,11 @@ export class EveSprite2dBracketRenderer extends Tr2SpriteObject
       else
       {
         mapping = this._vertexBuffer.MapForWriting(context);
-        if (Failed(mapping.result)) return;
+        if (Failed(mapping.result))
+        {
+          CcpLog.CCP_LOGERR("%s failed to lock vertex buffer", "EveSprite2dBracketRenderer::GatherSprites");
+          return;
+        }
       }
 
       let visible = 0;
