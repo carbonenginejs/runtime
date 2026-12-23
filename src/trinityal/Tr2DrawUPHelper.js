@@ -152,9 +152,6 @@ export class Tr2DrawUPHelper
     if (primitiveCount === 0) return ALResult.S_OK;
 
     const vertexCount = this._VertexCount(topology, primitiveCount);
-
-    if (vertexCount === 0) return ALResult.E_INVALIDARG;
-
     const slot = this._nextRingVB;
     const filled = this._FillVertices(vertexCount, vertexStreamZeroData, vertexStreamZeroStride, slot, renderContext);
 
@@ -194,7 +191,6 @@ export class Tr2DrawUPHelper
   )
   {
     if (primitiveCount === 0) return ALResult.S_OK;
-    if (!indexData || !vertexStreamZeroData) return ALResult.E_INVALIDARG;
 
     // Carbon picks the overload at the call site and so picks the ring with it.
     // A JavaScript caller hands one array, so the ELEMENT WIDTH decides - which
@@ -204,9 +200,6 @@ export class Tr2DrawUPHelper
     if (bytesPerIndex !== 2 && bytesPerIndex !== 4) return ALResult.E_INVALIDARG;
 
     const indexCount = this._VertexCount(topology, primitiveCount);
-
-    if (indexCount === 0) return ALResult.E_INVALIDARG;
-
     const vertexSlot = this._nextRingVB;
     const filled = this._FillVertices(
       numVertices,
@@ -241,10 +234,10 @@ export class Tr2DrawUPHelper
   }
 
   /**
-   * Carbon's `ComputeVertexCount`, refusing a topology it has no entry for.
+   * Carbon's `ComputeVertexCount` (`Tr2DrawUPHelper.cpp:12-37`).
    *
-   * Carbon asserts and returns zero; an assert is not available here, so zero
-   * is the whole answer and the callers turn it into `E_INVALIDARG`.
+   * For a topology it has no entry for, Carbon asserts and returns zero, and
+   * its callers go on with zero; so do these.
    *
    * @param {number} topology A `Topology` value.
    * @param {number} primitiveCount Primitives.
@@ -274,12 +267,9 @@ export class Tr2DrawUPHelper
     const totalSize = vertexCount * vertexStreamZeroStride;
 
     // Carbon returns S_OK for nothing to copy and goes on to bind and draw the
-    // slot anyway, so a zero-size request is not an error. It IS a no-draw here
-    // when the slot is still empty, because there is no buffer to bind.
-    if (totalSize === 0) return this._vertexUP[slot] ? ALResult.S_OK : ALResult.E_INVALIDARG;
-
-    if (!vertexStreamZeroData) return ALResult.E_INVALIDARG;
-    if (bytesOf(vertexStreamZeroData).length < totalSize) return ALResult.E_INVALIDARG;
+    // slot anyway; a slot still empty binds no buffer, as Carbon's empty
+    // Tr2BufferAL does.
+    if (totalSize === 0) return ALResult.S_OK;
 
     const existing = this._vertexUP[slot];
 
@@ -323,8 +313,6 @@ export class Tr2DrawUPHelper
    */
   _FillIndices(indexCount, indices, bytesPerIndex, ring, slot, renderContext)
   {
-    if (indices.length < indexCount) return ALResult.E_INVALIDARG;
-
     const existing = ring[slot];
 
     // Carbon compares the COUNT here and the byte size for vertices

@@ -221,16 +221,6 @@ test("nothing to draw is not a failure, and nothing is staged", () =>
   assert.deepEqual(log, []);
 });
 
-test("a short array refuses rather than reading past its end", () =>
-{
-  const { al, log } = composed();
-
-  // Two triangles need six vertices; three are given.
-  assert.ok(Failed(al.DrawPrimitiveUP(2, vertices(3), 12)));
-  assert.ok(Failed(al.DrawIndexedPrimitiveUP(4, 2, Uint16Array.of(0, 1, 2), vertices(4), 12)));
-  assert.deepEqual(log, [], "a refusal encodes nothing");
-});
-
 test("an unsupported index width refuses", () =>
 {
   const { al } = composed();
