@@ -1,6 +1,7 @@
 import { BlueList, IsMatch } from "#blue";
 import { meta, type } from "#schema";
 import { BLUELISTEVENT } from "#consts/blue";
+import { IInitialize } from "#exposure/interfaces/IInitialize";
 import { IListNotify } from "#exposure/interfaces/IListNotify";
 import { box3 } from "#math/box3";
 import { mat4 } from "#math/mat4";
@@ -71,8 +72,8 @@ import { CjsSpaceInteriorDynamicRenderable } from "./CjsSpaceInteriorDynamicRend
  */
 @meta.define({
   name: "CjsSpaceInterior",
-  inherit: [ IEveSpaceObject2, ITr2ShLightingReceiver, INotify, IListNotify, EveEntity ],
-  interfaces: [ IEveSpaceObject2, ITr2ShLightingReceiver, INotify, IListNotify, EveEntity ],
+  inherit: [ IEveSpaceObject2, IInitialize, ITr2ShLightingReceiver, INotify, IListNotify, EveEntity ],
+  interfaces: [ IEveSpaceObject2, IInitialize, ITr2ShLightingReceiver, INotify, IListNotify, EveEntity ],
   members: [
     [ meta.ATTR, "dynamics", meta.READ | meta.PERSIST ],
     [ meta.ATTR, "cells", meta.READWRITE | meta.PERSIST ],
@@ -212,7 +213,7 @@ export class CjsSpaceInterior extends IEveSpaceObject2
   /**
    * A cell inserted takes this interior as its owner and joins its registry; one removed leaves both, as
    * `EveSpaceObject2::OnListModified` handles its effect children (EveSpaceObject2.cpp:318-366). A load sends nothing:
-   * the cells join when the interior registers its components.
+   * the cells take their owner at `Initialize` and join when the interior registers its components.
    *
    * @param {number} event The list event and its flags.
    * @param {number} [_key] The first index.
@@ -244,6 +245,30 @@ export class CjsSpaceInterior extends IEveSpaceObject2
         cell.SetOwner(null);
       }
     }
+  }
+
+  /**
+   * Each cell it holds takes it as its owner, as `EveSpaceObject2::Initialize` sets its effect children's
+   * (EveSpaceObject2.cpp:257-268): a load or `from` fills its cells without the list's insert.
+   *
+   * @returns {boolean} True.
+   */
+  Initialize()
+  {
+    for (let i = 0; i < this.cells.length; i++) this.cells[i].SetOwner(this);
+    return true;
+  }
+
+  /**
+   * Its cells let go of it as their owner, as `EveSpaceObject2`'s destructor clears its effect children's
+   * (EveSpaceObject2.cpp:251-254).
+   *
+   * @param {object} [_options] The destruct options.
+   * @returns {void}
+   */
+  OnDestruct(_options)
+  {
+    for (let i = 0; i < this.cells.length; i++) this.cells[i].SetOwner(null);
   }
 
   /**
@@ -416,17 +441,17 @@ export class CjsSpaceInterior extends IEveSpaceObject2
    */
   GetParentData(out)
   {
-    const psData = this._psData;
+    const psData = this._psData, lane_0 = CjsSpaceInterior.scratch.lane_0;
     mat4.copy(out.transform, this._lastUpdateMatrix);
     out.killCount = 0;
-    vec4.copy(out.shipData, psData.Get("shipData"));
-    vec3.copy(out.clipSphereCenter, psData.Get("clipSphereCenter"));
-    out.clipRadiusSq = psData.Get("clipRadiusSq")[0];
-    out.clipRadius2Sq = psData.Get("clipRadius2Sq")[0];
-    out.clipFactor = psData.Get("clipSphereFactor")[0];
-    out.clipFactor2 = psData.Get("clipSphereFactor2")[0];
+    psData.Copy("shipData", out.shipData);
+    psData.Copy("clipSphereCenter", out.clipSphereCenter);
+    out.clipRadiusSq = psData.Copy("clipRadiusSq", lane_0)[0];
+    out.clipRadius2Sq = psData.Copy("clipRadius2Sq", lane_0)[0];
+    out.clipFactor = psData.Copy("clipSphereFactor", lane_0)[0];
+    out.clipFactor2 = psData.Copy("clipSphereFactor2", lane_0)[0];
     out.shLighting = this._shLightingCoefficients;
-    vec4.copy(out.customData, psData.Get("customData"));
+    psData.Copy("customData", out.customData);
     return out;
   }
 
@@ -830,6 +855,7 @@ export class CjsSpaceInterior extends IEveSpaceObject2
 
   /** Scratch slots, written before they are read. */
   static scratch = {
+    lane_0: new Float32Array(1),
     box3_0: box3.create(),
     sph3_0: sph3.create(),
     sph3_1: sph3.create(),
