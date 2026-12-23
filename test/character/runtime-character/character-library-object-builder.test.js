@@ -5,6 +5,7 @@ import {
     CjsCharacterPost, CjsCharacterPose, CjsCharacterPoseTransform,
     CjsCharacterRecipeModifier, CjsProjectedDecal, CjsCharacterLightRig, Tr2InteriorLightSource, CjsCharacterType, CjsCharacterColorVariation, CjsCharacterPdpType
 } from "../../../npm/dist/character/index.js";
+import { createCharacterYamlTagHandlers } from "../../../npm/dist/character/formats/yaml.js";
 import { InitializeTrinityStub } from "../../support/trinityStub.js";
 
 // Character builds Trinity objects, so Trinity runs, on the stub backend.
@@ -14,7 +15,7 @@ InitializeTrinityStub();
 function Builder(source, kind, path = "res:/test/character/source.yaml")
 {
     const configuration = kind === "recipes" ? CjsAvatarFactory.recipeConfiguration : CjsCharacterLibraryConfiguration;
-    return new CjsCharacterObjectBuilder(source, kind, path, configuration);
+    return new CjsCharacterObjectBuilder(source, kind, path, configuration, createCharacterYamlTagHandlers(configuration.sourceLists, configuration.tagNames));
 }
 
 test("content inspection separates camera/post layouts without decoding other resources", () =>
@@ -130,7 +131,7 @@ test("sculpting limits retain duplicate source pairs and expose the last value",
     const builder = Builder(source, "sculptingLimits");
     assert.deepEqual(builder.CreateObject().limits.map(limit => [ limit.name, limit.min, limit.max ]), [ [ "FatShape", 0, 1 ] ]);
     assert.equal(builder.GetSourceDocument().get("limits", true).items.length, 2);
-    assert.throws(() => new CjsCharacterObjectBuilder(source, "sculptingLimits", "test.yaml", CjsCharacterLibraryConfiguration, { uniqueKeys: true }), /unique/);
+    assert.throws(() => new CjsCharacterObjectBuilder(source, "sculptingLimits", "test.yaml", CjsCharacterLibraryConfiguration, createCharacterYamlTagHandlers(CjsCharacterLibraryConfiguration.sourceLists, CjsCharacterLibraryConfiguration.tagNames), { uniqueKeys: true }), /unique/);
     assert.throws(() => Builder("field_of_view: 1\nfield_of_view: 2\n", "cameras"), /unique/);
 });
 

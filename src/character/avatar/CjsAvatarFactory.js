@@ -9,6 +9,7 @@ import { Tr2Vector4Parameter } from "../../trinity/shader/parameter/Tr2Vector4Pa
 import { Tr2GrannyAnimation } from "../../trinity/core/animation/Tr2GrannyAnimation.js";
 import { Tr2GStateAnimation } from "../trinity/trinityCore/Tr2GStateAnimation.js";
 import { CjsCharacterObjectBuilder } from "../formats/CjsCharacterObjectBuilder.js";
+import { createCharacterYamlTagHandlers } from "../formats/yaml.js";
 import { CjsCharacterPdpType } from "../formats/characterPdpType.js";
 import { CjsAvatar } from "./CjsAvatar.js";
 import { CjsAvatarBackdrop } from "./CjsAvatarBackdrop.js";
@@ -826,9 +827,11 @@ export class CjsAvatarFactory
      */
     static registerObjectBuilders()
     {
-        const extension = CjsCharacterObjectBuilder.getRouteExtension(CjsAvatarFactory.recipeConfiguration.match);
+        const configuration = CjsAvatarFactory.recipeConfiguration;
+        const extension = CjsCharacterObjectBuilder.getRouteExtension(configuration.match);
+        const tagHandlers = createCharacterYamlTagHandlers(configuration.sourceLists, configuration.tagNames);
         CjsLoadingObject.registerObjectBuilder(extension, (bytes, context) =>
-            new CjsCharacterObjectBuilder(bytes, "recipes", normalizeResourcePath(context.path), CjsAvatarFactory.recipeConfiguration));
+            new CjsCharacterObjectBuilder(bytes, "recipes", normalizeResourcePath(context.path), configuration, tagHandlers));
     }
 
     /**

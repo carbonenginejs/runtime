@@ -45,9 +45,11 @@ export class CjsCharacterObjectBuilder
      *   The kinds the caller reads (`className`, `envelope`, `items`: the class of an envelope list's mapping
      *   entries; `slots`, `leading`, `list`: the fields an envelope list splits into, `ReadEnvelope`) and their list forms
      *   (`normalizeCharacterYamlValues`), and the registered name of each content-only Python class tag.
+     * @param {Map<string, Function>} tagHandlers The configuration's Python object tag handlers
+     *   (`createCharacterYamlTagHandlers`), built once where the builder is registered.
      * @param {object} [options={}] YAML reader options, including an alias bound.
      */
-    constructor(bytes, kind, path, configuration, options = {})
+    constructor(bytes, kind, path, configuration, tagHandlers, options = {})
     {
         this._kind = kind;
         this._path = path;
@@ -58,7 +60,7 @@ export class CjsCharacterObjectBuilder
             intAsBigInt: false,
             sourceName: path,
             tagPolicy: "handle",
-            tagHandlers: createCharacterYamlTagHandlers(configuration.sourceLists, configuration.tagNames),
+            tagHandlers,
             maxAliasCount: options.maxAliasCount ?? 100000,
             // Two published sculpting-limit files repeat keys. Keep the full AST;
             // the existing YAML conversion uses the last value when explicitly allowed.
@@ -211,12 +213,14 @@ export class CjsCharacterObjectBuilder
      */
     static registerObjectBuilders(resMan, kindOf, configuration)
     {
+        // The tag handlers once, as the registry's classes are registered by now (class tables built at registration).
+        const tagHandlers = createCharacterYamlTagHandlers(configuration.sourceLists, configuration.tagNames);
         const create = (bytes, context) =>
         {
             const path = normalizeResourcePath(context.path);
             const kind = kindOf(path);
             if (!kind) throw new TypeError(`No configured character source for ${path}`);
-            return new CjsCharacterObjectBuilder(bytes, kind, path, configuration);
+            return new CjsCharacterObjectBuilder(bytes, kind, path, configuration, tagHandlers);
         };
         for (const extension of CjsCharacterObjectBuilder.getExtensions(configuration)) CjsLoadingObject.registerObjectBuilder(extension, create);
         // LoadObject consults a bare object builder only without an ex (BlueResMan LoadObject), so the .yaml + ex

@@ -9,6 +9,7 @@ import { CjsCharacterDataListFormPositional } from "../../npm/dist/character/ava
 import { CjsCharacterDataListFormRecords } from "../../npm/dist/character/avatar/data/CjsCharacterDataListFormRecords.js";
 import { CjsCharacterLibraryConfiguration } from "../../npm/dist/character/avatar/data/CjsCharacterLibraryConfiguration.js";
 import { CjsCharacterObjectBuilder } from "../../npm/dist/character/formats/CjsCharacterObjectBuilder.js";
+import { createCharacterYamlTagHandlers } from "../../npm/dist/character/formats/yaml.js";
 // The shipped configuration validates every character source class, as the public builder entry does.
 import "../../npm/dist/character/index.js";
 import { meta, type } from "../../npm/dist/blue/exposure/index.js";
@@ -57,7 +58,8 @@ test("shipped character configuration constructs both forms and full/pruned sele
 
 test("the character builder reads a configured tuple after constructing the polymorphic list-form defaults", () =>
 {
-  const builder = new CjsCharacterObjectBuilder("!!python/tuple [hair/example, v1, ink, [5, 6]]", "types", "res:/test/record-chain.type", CjsCharacterLibraryConfiguration);
+  const builder = new CjsCharacterObjectBuilder("!!python/tuple [hair/example, v1, ink, [5, 6]]", "types", "res:/test/record-chain.type", CjsCharacterLibraryConfiguration,
+    createCharacterYamlTagHandlers(CjsCharacterLibraryConfiguration.sourceLists, CjsCharacterLibraryConfiguration.tagNames));
   const record = builder.CreateObject();
   assert.deepEqual([ record.partPath, record.variation, record.colorVariant, Array.from(record.bloodlineIDs) ], [ "hair/example", "v1", "ink", [ 5, 6 ] ]);
 });

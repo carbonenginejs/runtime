@@ -34,6 +34,8 @@ await load("blue/index.js");
 const { BeClasses } = await load("blue/exposure/registry.js");
 const { CjsCharacterObjectBuilder } = await load("character/formats/CjsCharacterObjectBuilder.js");
 const { CjsCharacterLibraryConfiguration } = await load("character/avatar/data/CjsCharacterLibraryConfiguration.js");
+const { createCharacterYamlTagHandlers } = await load("character/formats/yaml.js");
+const tagHandlers = createCharacterYamlTagHandlers(CjsCharacterLibraryConfiguration.sourceLists, CjsCharacterLibraryConfiguration.tagNames);
 
 // BlueVariable's double AreEqual, which SkipEquals uses: a get leaves out what is this close to a default.
 const DOUBLE_TOLERANCE = 1e-12;
@@ -110,7 +112,7 @@ for (const entry of all)
   {
     const response = await fetch(`${base}res/${path.slice(5)}`);
     if (!response.ok) { stats.unreadable.notServed = (stats.unreadable.notServed ?? 0) + 1; continue; }
-    original = new CjsCharacterObjectBuilder(await response.text(), row.kind, path, CjsCharacterLibraryConfiguration).CreateObject();
+    original = new CjsCharacterObjectBuilder(await response.text(), row.kind, path, CjsCharacterLibraryConfiguration, tagHandlers).CreateObject();
   }
   catch (error)
   {
