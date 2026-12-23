@@ -77,7 +77,7 @@ export class Tr2PickBuffer extends Tr2DeviceResource
   /**
    * Native development resource description.
    *
-   * @adapted
+   * @adapted JavaScript has no reference parameters: answers the string
    */
   GetDescription()
   {
@@ -98,7 +98,7 @@ export class Tr2PickBuffer extends Tr2DeviceResource
   /**
    * Releases both owned attachment values.
    *
-   * @adapted
+   * @adapted JavaScript has no destructors: both textures are destroyed explicitly where Carbon assigns empty ones
    */
   ReleaseResources()
   {
@@ -165,7 +165,7 @@ export class Tr2PickBuffer extends Tr2DeviceResource
    *
    * @param {object} context The render context the readback is made on.
    * @returns {Promise<object>} The mapping, with a copy of its data, or null data.
-   * @adapted
+   * @adapted a WebGPU readback is asynchronous: returns a Promise of the mapping with a copy of its data
    */
   async MapForReading(context)
   {

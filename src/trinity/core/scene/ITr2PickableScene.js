@@ -39,7 +39,7 @@ export class ITr2PickableScene
    * @param {TriViewport} viewport The viewport the pixel lies in.
    * @param {object} results Carbon's `PickResults`: `components` names what to pick; the found object and components are written back.
    * @returns {Promise<void>} Resolves when the pick has been decoded.
-   * @adapted
+   * @adapted a WebGPU readback is asynchronous: returns a Promise, and each pass keeps its own mapping until it is decoded
    * @carbon
    */
   async PickObject(context, x, y, projection, view, viewport, results)
@@ -172,7 +172,7 @@ export class ITr2PickableScene
    * @param {Array<ITr2Renderable>} objects The pick candidates; each one's index becomes its per-object user data.
    * @param {ITriRenderBatchAccumulator} opaque The accumulator for opaque and opaque-prepass batches.
    * @param {ITriRenderBatchAccumulator|null} picking The accumulator for picking batches, or null.
-   * @adapted
+   * @adapted Ours: the objectId picking form stores each object's index as user data; the accumulators are arguments where Carbon fetches them
    * @carbon
    */
   GetBatches(objects, opaque, picking)
@@ -199,7 +199,7 @@ export class ITr2PickableScene
    * @param {number} pass The `PickComponents` bits this pass queries.
    * @param {object} context The render context to draw through.
    * @returns {boolean} False when the pick buffer cannot begin rendering.
-   * @adapted
+   * @adapted Ours: the objectId picking form draws through RenderBatchesForPicking__ObjectId; the context is an argument
    * @carbon
    */
   RenderPicking(opaque, picking, pass, context)

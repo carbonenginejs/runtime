@@ -145,7 +145,7 @@ export class Tr2PrimitiveScene extends ITr2Scene
    * @param {TriView} view The camera view.
    * @param {TriViewport} viewport The viewport the pixel lies in.
    * @returns {Promise<Array|null>} `[object, position]`, or null when nothing was picked.
-   * @adapted
+   * @adapted a WebGPU readback is asynchronous: returns a Promise of [object, position], or null
    */
   async PickPointAndObject(x, y, projection, view, viewport)
   {
@@ -159,7 +159,7 @@ export class Tr2PrimitiveScene extends ITr2Scene
    *
    * @param {object} context The render context to draw through.
    * @throws {Error} When the scene has text labels, which are not ported.
-   * @adapted
+   * @adapted not yet ported: text label rendering, which throws here, and the Tr2Renderer.RenderDebugInfo call
    * @carbon
    */
   Render(context)
@@ -239,7 +239,7 @@ export class Tr2PrimitiveScene extends ITr2Scene
   /**
    * Native constant-buffer release.
    *
-   * @adapted
+   * @adapted JavaScript has no destructors: the constant buffer is destroyed explicitly where Carbon assigns an empty one
    * @carbon
    */
   ReleaseResources()
@@ -309,7 +309,7 @@ export class Tr2PrimitiveScene extends ITr2Scene
    * Native zero-initialized per-frame struct, with the three transposed matrices.
    *
    * @param {object} context The render context the constants are uploaded and bound on.
-   * @adapted
+   * @adapted JavaScript has no structs: the per-frame record is a named layout over bytes
    * @carbon
    */
   SetupPerFrameData(context)
@@ -415,7 +415,7 @@ export class Tr2PrimitiveScene extends ITr2Scene
    *
    * @param {number} requested The requested `PickComponents` bits.
    * @returns {Array<number>} The `PickComponents` bits rendered in each pass.
-   * @adapted
+   * @adapted JavaScript has no out arrays: answers the pass list, whose length is Carbon's count
    * @carbon
    */
   GetRequiredPasses(requested)
@@ -437,7 +437,7 @@ export class Tr2PrimitiveScene extends ITr2Scene
    * @param {ArrayBufferView} data The pixel's 16 bytes: four floats.
    * @param {number} pass The `PickComponents` bits this pass queried; with the value-8 bit set it decodes the UV, otherwise the object ID.
    * @param {object} results Carbon's `BufferResults`; receives the UV or object ID, and the depth.
-   * @adapted
+   * @adapted JavaScript has no pointer casts: a DataView reads the pixel's four floats
    * @carbon
    */
   DecodeBufferPixel(data, pass, results)
@@ -458,7 +458,7 @@ export class Tr2PrimitiveScene extends ITr2Scene
    * @param {number} pass The `PickComponents` bits this pass queries.
    * @param {object} context The render context to draw through.
    * @returns {boolean} False when the pick buffer cannot begin rendering.
-   * @adapted
+   * @adapted JavaScript has no scope guards: try and finally restore the depth test and end the pick buffer; the context is an argument
    * @carbon
    */
   RenderPicking(_opaque, picking, pass, context)
