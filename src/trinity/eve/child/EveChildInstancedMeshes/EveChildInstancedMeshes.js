@@ -1424,7 +1424,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * Reports one mesh's authoring state as a positional tuple (Carbon's multiple out-params).
    *
    * @adapted no Python here: the 7-tuple is an array and the IndexError a RangeError. Coerces meshId to an unsigned
-   *   integer. Ours: castsShadow is read from the mesh's own copy where Carbon reads flags.GetCastsShadow().
+   *   integer.
    * @param {number} meshId - mesh index; RangeError when out of range
    * @returns {Array} [geometryPath, geometryResource, meshIndex, castsShadow, reflectionMode, areaCount, instanceCount]
    */
@@ -1435,7 +1435,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
       mesh.geometryPath,
       mesh.GetGeometryResource(),
       mesh.meshIndex,
-      mesh.castsShadow,
+      mesh.flags.GetCastsShadow(),
       mesh.reflectionMode,
       mesh.areas.length,
       mesh.instances.length
