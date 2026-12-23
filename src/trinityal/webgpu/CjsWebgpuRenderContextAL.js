@@ -3471,31 +3471,10 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   // ---------------------------------------------------------------------------
   // THE REST OF CARBON'S RENDER-CONTEXT SURFACE.
   //
-  // Nothing in Trinity calls these yet - the nine it does call are above - but a
-  // backend is only interchangeable if the whole surface answers, and the
+  // A backend is only interchangeable if the whole surface answers, and the
   // governing test for this layer is "swap the backend; nothing in Trinity
   // changes". Each one either does what WebGPU can do or reports what the stub
   // reports, and says which.
-
-  /**
-   * Where a debug group was pushed, so its pop reaches the same encoder.
-   *
-   * WEBGPU REQUIRES THE PAIR TO BALANCE WITHIN ONE ENCODER. A group pushed on
-   * the command encoder and popped after a render pass opened would be a
-   * validation error, not a mislabelled capture - so the push records its
-   * target and the pop uses it rather than asking again.
-   */
-  _markerStack = [];
-
-  /**
-   * The encoder debug markers should go to: the open pass, else the frame.
-   *
-   * @returns {GPURenderPassEncoder|GPUCommandEncoder|null} The open render pass, else the frame's command encoder, or null outside a frame.
-   */
-  _MarkerTarget()
-  {
-    return this._workQueue.GetRenderPass() ?? this._commandEncoder;
-  }
 
   /**
    * A GPU crash marker. Carbon's DX11 and DX12 send it to their crash
@@ -3510,30 +3489,24 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   }
 
   /**
-   * Opens a named debug group.
+   * Opens a named debug group through the work queue, as Metal's (`Tr2RenderContextMetal.mm:1337-1340`).
    *
    * @implemented
    * @param {string} marker The label.
    */
   PushGpuMarker(marker)
   {
-    const target = this._MarkerTarget();
-
-    this._markerStack.push(target);
-
-    if (target) target.pushDebugGroup(String(marker));
+    this._workQueue.PushDebugGroup(marker);
   }
 
   /**
-   * Closes the innermost debug group, on the encoder that opened it.
+   * Closes the innermost debug group through the work queue, as Metal's (`Tr2RenderContextMetal.mm:1342-1345`).
    *
    * @implemented
    */
   PopGpuMarker()
   {
-    const target = this._markerStack.pop();
-
-    if (target) target.popDebugGroup();
+    this._workQueue.PopDebugGroup();
   }
 
   /**
@@ -3568,7 +3541,6 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
     this._depthStencilStack.length = 0;
     this._constantBuffers.clear();
     this._renderStates.clear();
-    this._markerStack.length = 0;
     this._commandEncoder = null;
     this._workQueue.SetCommandEncoder(null);
     this._ReleaseSubmittedResources();

@@ -396,6 +396,8 @@ function composed()
       log.push("beginRenderPass");
       return pass;
     },
+    pushDebugGroup: label => log.push(`encoder.push:${label}`),
+    popDebugGroup: () => log.push("encoder.pop"),
     finish()
     {
       log.push("finish");
@@ -582,45 +584,24 @@ test("the verbs this backend cannot encode refuse rather than report success", (
 // not call these yet, but a backend is only interchangeable if the whole
 // surface answers - "swap the backend; nothing in Trinity changes".
 
-test("debug markers pop on the encoder that pushed them", () =>
+test("debug groups go on the command encoder, ending the open pass, as Metal's (MetalWorkQueue.mm:3262-3281)", () =>
 {
-  const marks = [];
-  const { al, pass, log } = composed();
-
-  pass.pushDebugGroup = label => marks.push(`pass.push:${label}`);
-  pass.popDebugGroup = () => marks.push("pass.pop");
-  pass.insertDebugMarker = label => marks.push(`pass.mark:${label}`);
+  const { al, log } = composed();
 
   al.CreateDevice();
   al.BeginScene();
-
-  // Outside a pass the frame's command encoder takes them.
-  const frameEncoder = al.GetWorkQueue();
-  assert.equal(frameEncoder.GetRenderPass(), null);
-
   al.SetShaderProgram(linkedProgram("program"));
   al.SetIndices__Stride(deviceBuffer("indices"), 2);
   al.DrawIndexedInstanced(3, 1, 0, 0, 0);
+  assert.equal(log.includes("beginRenderPass"), true);
+  log.length = 0;
 
-  // Now a pass is open, so the debug groups reach it. AddGpuMarker is a crash marker, empty as Metal's.
+  // AddGpuMarker is a crash marker, empty as Metal's.
   al.PushGpuMarker("hull");
   al.AddGpuMarker("pass0");
   al.PopGpuMarker();
 
-  assert.deepEqual(marks, [ "pass.push:hull", "pass.pop" ]);
-  assert.equal(log.includes("beginRenderPass"), true);
-});
-
-test("a marker pushed with no encoder still balances", () =>
-{
-  const al = ready();
-
-  // Uncomposed there is nothing to record onto, and the pair must still not
-  // throw or leave the stack unbalanced.
-  al.PushGpuMarker("a");
-  al.AddGpuMarker("b");
-  al.PopGpuMarker();
-  al.PopGpuMarker();
+  assert.deepEqual(log, [ "pass.end", "encoder.push:hull", "encoder.pop" ]);
 });
 
 test("the back buffer is the render target, and its format is Carbon's", () =>

@@ -1258,6 +1258,33 @@ export class CjsWebgpuWorkQueue
   }
 
   /**
+   * Opens a debug group on the command buffer, made first when there is none (`MetalWorkQueue.mm:3262-3274`).
+   *
+   * @adapted WebGPU takes a command encoder's debug group only while no pass is open, so the open pass ends first,
+   *   where Metal's command buffer takes it at any time; the next draw reopens its pass, loading what was drawn
+   * @param {string} name The group's label.
+   * @returns {void}
+   */
+  PushDebugGroup(name)
+  {
+    if (this._commandEncoder === null) this._createCommandBuffer();
+    this._ReleaseEncoder();
+    this._commandEncoder.pushDebugGroup(name);
+  }
+
+  /**
+   * Ends the open encoder and closes the innermost debug group (`MetalWorkQueue.mm:3276-3281`).
+   *
+   * @implemented
+   * @returns {void}
+   */
+  PopDebugGroup()
+  {
+    this._ReleaseEncoder();
+    this._commandEncoder.popDebugGroup();
+  }
+
+  /**
    * Carbon's `ReleaseEncoder( true )`.
    *
    * @adapted ends the open WebGPU render or compute pass.
