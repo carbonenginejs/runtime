@@ -87,7 +87,9 @@ export class Tr2TexturePipeline extends IRoot
    * Carbon's "out of memory" results (cpp:68, 82) are an unregistered `Tr2HostBitmap`. `Execute` here stops at the first
    * failing step (its own divergence, marked there).
    *
-   * @adapted browser file reads are asynchronous: returns a Promise of the bitmap and throws where Carbon returns a Be::Result.
+   * @adapted browser file reads are asynchronous: returns a Promise of the bitmap, where Carbon writes it to an output
+   *   reference, and throws where Carbon returns a Be::Result; maxWidth and maxHeight default to 0, the values Carbon's
+   *   optional-argument wrapper supplies; the bitmaps are made by name through Blue's class registry.
    * @param {number} [maxWidth=0] Max resulting texture width; 0 for none.
    * @param {number} [maxHeight=0] Max resulting texture height; 0 for none.
    * @returns {Promise<object>} The resulting `Tr2HostBitmap`.

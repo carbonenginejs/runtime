@@ -61,7 +61,10 @@ export class Tr2TexturePipelineStepCompress extends ITr2TexturePipelineStep
    * Carbon's unused channel-weight fields remain persisted; squish uses its
    * uniform metric and default range-fit quality.
    *
-   * @adapted Ours: compresses through the DDS worker, asynchronously, where Carbon returns true without compressing.
+   * @adapted Ours: compresses through the DDS worker, asynchronously, where Carbon returns true without compressing;
+   *   takes an options parameter Carbon lacks; returns true without compressing when the bitmap already has the format,
+   *   and false for a format with no worker mode, a worker failure or an aborted signal; a bitmap with no metadata is
+   *   given an empty one.
    * @param {import("#imageio").HostBitmap} bitmap The pipeline's bitmap.
    * @param {Map} inputs Pipeline inputs (unused by this step).
    * @param {object} params Pipeline dimensions (unused by this step).
