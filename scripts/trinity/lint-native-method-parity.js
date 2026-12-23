@@ -34,6 +34,7 @@ import { fileURLToPath } from "node:url";
 import { parse } from "@babel/parser";
 import { isCarbonDecorator } from "./carbon-decorators.js";
 import { UNSHIPPED_SOURCE_DIRS } from "../lib/unshipped-source.js";
+import { GLUE_METHOD } from "../lint-exposure-bags.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const sourceRoot = path.join(root, "src");
@@ -67,6 +68,10 @@ const C_MEMORY = /^(memcpy|memset|memmove|memcmp|CCP_MALLOC|CCP_FREE|CCP_NEW)$/;
 const CPP_ALLOCATION = /^(new|delete|reset)$/;
 
 const NON_METHOD = /^(~|operator\b|EXPOSE_TO_BLUE$|TYPEDEF_|BLUE_|Py__|PyNew$|bool$|void$|throw$)/;
+
+// Python glue (PyX, XFromScript, XPython) is not a method a port owns: where Carbon maps glue, the exposed
+// method takes the exposed name and the glue's body less its argument unpacking, and lint-exposure-bags checks that
+// the row lands there.
 
 // Decisions, not debt: Carbon methods a ported class deliberately lacks, each with its reason. A key is Class.Method.
 const DX12 = "Dx12 barrier, descriptor or state machinery; neither ported backend follows Dx12.";
@@ -117,7 +122,7 @@ for (const [ className, records ] of schema)
   {
     const name = method?.cppName ?? method?.target;
     if (typeof name !== "string" || !name) continue;
-    if (NON_METHOD.test(name) || C_MEMORY.test(name) || CPP_ALLOCATION.test(name) || name === className) continue;
+    if (NON_METHOD.test(name) || GLUE_METHOD.test(name) || C_MEMORY.test(name) || CPP_ALLOCATION.test(name) || name === className) continue;
     // Schema merges public value facades with same-named TrinityALImpl backends.
     // These methods are absent from the complete public include headers:
     // Tr2ResourceSetAL.h:129-146, Tr2BufferAL.h:42-102, Tr2TextureAL.h:25-87.
