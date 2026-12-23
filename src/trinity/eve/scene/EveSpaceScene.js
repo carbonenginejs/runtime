@@ -614,9 +614,10 @@ export class EveSpaceScene extends ITr2Scene
    * EveSpaceScene.h:708, public), created with the scene (cpp:301). Its
    * CollectMeshes runs in GatherBatches (cpp:1525); the JS gather is split
    * between this class and EveSpaceSceneRenderDriver, which calls it after
-   * collecting the renderables' batches. Its draw
-   * side (GetBatches, GetShadowBatches, GetPickingBatches, GetPickedObject,
-   * ReportUsedScreenSizes) is not ported.
+   * collecting the renderables' batches. Its draw side runs where Carbon's
+   * does: GetBatches in GatherBatches, GetShadowBatches in the cascades and the
+   * light atlas, GetPickingBatches in picking and ReportUsedScreenSizes in
+   * EndView. GetPickedObject has no body in current Carbon (h:101).
    *
    * @carbon
    */
@@ -4368,8 +4369,7 @@ export class EveSpaceScene extends ITr2Scene
    *   map. Reflection views come through here too.
    *   Carbon reads the camera off Tr2Renderer's statics, which the
    *   render context holds here, and finds casters and gathers batches in
-   *   parallel, which runs in order here. Not ported, each a later insertion:
-   *   the instanced mesh manager's shadow batches and planets as shadow casters.
+   *   parallel, which runs in order here.
    * @param {number} renderReason A `Tr2RenderReason`.
    * @param {Tr2ShadowMap} shadowMap The scene's cascaded shadow map.
    * @param {TriFrustum} viewFrustum The camera frustum.

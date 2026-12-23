@@ -244,20 +244,23 @@ export class EveSpaceObjectDecal extends IInitialize
    * 0 or 1 while the LOD path writes a 0..1 fade ramp (cpp:119-176). */
   _isVisible = 0;
 
-  /** m_minBounds / m_maxBounds (h:215) - the geometry mesh bounds an instanced
+  /**
+   * m_minBounds / m_maxBounds (h:215): the instanced mesh's bounds, which an instanced decal measures instead of the
+   * unit cube; set by GetInstancedRenderables.
    *
    * @carbon
-   * decal measures instead of the unit cube. Stamped by the loader. */
+   */
   _minBounds = vec3.create();
 
   /** m_maxBounds (h:215), the upper corner beside _minBounds. @carbon */
   _maxBounds = vec3.create();
 
-  /** m_instanceData (h:212) - non-null selects the instanced visibility path.
-   * The instance buffer itself is not ported yet; the graph only needs to know
+  /**
+   * m_instanceData (h:212): the instanced mesh's instance data, set by GetInstancedRenderables; non-null selects the
+   * instanced visibility and batch paths.
    *
    * @carbon
-   * whether one is attached. */
+   */
   _instanceData = null;
 
   /**
@@ -267,11 +270,12 @@ export class EveSpaceObjectDecal extends IInitialize
    */
   _instanceScreenSize = -1;
 
-  /** m_vertexDeclarationOverride (h:211) - UNINITIALIZED_DECLARATION until
-   * GetInstancedRenderables (cpp:227-234, not ported) stamps the instanced
+  /**
+   * m_vertexDeclarationOverride (h:211): UNINITIALIZED_DECLARATION until GetInstancedRenderables (cpp:227-234) stamps
+   * the instanced mesh's declaration.
    *
    * @carbon
-   * mesh's declaration. */
+   */
   _vertexDeclarationOverride = Tr2EffectStateManager.Unknown;
 
   /** Carbon m_invParentBoneMatrix (h:191) is declared but never assigned; the

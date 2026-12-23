@@ -108,7 +108,7 @@ function writeOrthoOffCenter(out, left, right, bottom, top, near, far)
   return out;
 }
 
-/** Cascaded-shadow split producer. Its GPU operations are not ported yet. */
+/** Carbon's cascaded shadow map: the split setup and the passes that draw and resolve the cascades. */
 @be.define({
   name: "Tr2ShadowMap",
   // Tr2ShadowMap.h:57-58: the C++ base list, in Carbon's order.

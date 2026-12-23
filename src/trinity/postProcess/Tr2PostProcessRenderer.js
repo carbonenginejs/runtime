@@ -955,7 +955,7 @@ export class Tr2PostProcessRenderer extends IRoot
   }
 
   /**
-   * The dynamic exposure debug overlay (cpp:1243-1285). With the debug off
+   * The dynamic exposure debug overlay (cpp:1289-1330). With the debug off
    * this drops the debug shader, which is all Carbon does then.
    *
    * @implemented
@@ -1182,7 +1182,7 @@ export class Tr2PostProcessRenderer extends IRoot
         downsampleTexture[i] = gpuResourcePool.GetTempTexture__Size(`Downsample_${i}`, size, destination.GetFormat(), RENDER_TARGET);
         upsampleTexture[i] = gpuResourcePool.GetTempTexture__Size(`Upsample_${i}`, size, destination.GetFormat(), RENDER_TARGET);
 
-        // The debug views (cpp:1006-1010) need RenderBloomDebug, not ported.
+        // The debug views (cpp:1153-1156) need RenderBloomDebug, not ported.
         if (this.bloomDebugMode !== BloomDebugMode.BLOOM_DEBUG_NONE)
         {
           throw new Error("Tr2PostProcessRenderer: bloom debug (RenderBloomDebug) is not ported yet.");

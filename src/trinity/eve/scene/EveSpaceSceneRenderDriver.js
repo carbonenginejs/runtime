@@ -12,10 +12,9 @@ import { exposure as be } from "#be";
 // DELIBERATELY PARTIAL. Carbon's Execute is a forty-step frame: background,
 // reflection, depth prepass, shadows, SSAO, light lists, distortion, the main
 // colour pass, overlays, lensflare occlusion, post-process and 3D UI. This
-// implements the frame sequence through scene overlays and post-processing.
+// implements the frame sequence through post-processing and 3D UI.
 // Upscaling is ported against the AL's upscaling surface, which creates no
-// context yet; named outputs, profiling sections and 3D UI remain explicit
-// limitations.
+// context yet; named outputs remain an explicit limitation.
 //
 // It does not own the passes Carbon's scene owns. CarbonEngineJS splits
 // Carbon's BeginRender/GatherBatches into scene-owned CPU methods that a driver
@@ -1029,9 +1028,8 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
 
     this._PrepareContext(renderContext);
 
-    // cpp:444 - the white "EmptySSAO" until an SSAO pass replaces it. None is
-    // ported, so it is what the main pass samples, as when Carbon's SSAO is
-    // off (RenderSSAO, cpp:360-381).
+    // cpp:444 - the white "EmptySSAO" until the SSAO pass replaces it; the main
+    // pass samples it when SSAO is off (RenderSSAO, cpp:360-381).
     this._RegisterSSAOMap(EveSpaceSceneRenderDriver.getEmptySSAO(this._gpuResourcePool));
 
     // THE SCENE RENDERS INTO ITS OWN COLOUR AND DEPTH (cpp:461, 471), and the
@@ -1260,7 +1258,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
       Tr2GpuUsage.SHADER_RESOURCE, WHITE_RGBA8);
   }
 
-  /** EveSpaceScene::ShadowResources with every texture empty: no shadow pass is ported. */
+  /** EveSpaceScene::ShadowResources with every texture empty: the shadow globals before and after the main pass (cpp:550, 557). */
   static _noShadowResources = {
     shadowMap: new GpuResourceHandle(),
     cascadedShadowDepth: new GpuResourceHandle(),

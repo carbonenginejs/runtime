@@ -1013,8 +1013,8 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    * @param {object} batches The batch accumulator that receives the booster batch.
    * @param {number} batchType The TriBatchType being collected; only the additive pass draws.
    * @param {object|null} [perObjectData] Per-object data set on the batch.
-   * @adapted The procedural box vertex buffer and quad-list index buffer are not ported yet; the batch carries the
-   *   material, per-object data, vertex declaration, draw arguments and the shared buffer name.
+   * @adapted it registers on use (IsGood) and draws only once its effect is good and the shared box exists; Carbon's
+   *   resources exist from creation.
    * @carbon
    */
   GetBatches(batches, batchType, perObjectData = null)
