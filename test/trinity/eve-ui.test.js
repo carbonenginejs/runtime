@@ -33,7 +33,7 @@ test("EveSprite2dBracket ports Carbon's CPU-side UI contract", () =>
   {
     throw new Error("EveSprite2dBracket was not registered");
   }
-  if (MarkerTag("EveSprite2dBracket", "SetTranslation") !== "adapted")
+  if (MarkerTag("EveSprite2dBracket", "SetTranslation") !== "implemented")
   {
     throw new Error("SetTranslation lacks source-backed implementation metadata");
   }
