@@ -206,7 +206,7 @@ export class Tr2PipelineStatsQueryAL
   /**
    * One value's label (`Tr2PipelineStatsQueryAL.cpp:70-73`); see `GetValueCount`.
    *
-   * @adapted
+   * @adapted forwards to the backend whose GetStats made the record, as GetValueCount does
    * @param {object} data A statistics record from `GetStats`.
    * @param {number} index Which value.
    * @returns {string} The label.
@@ -221,7 +221,7 @@ export class Tr2PipelineStatsQueryAL
   /**
    * One value's description (`Tr2PipelineStatsQueryAL.cpp:75-78`); see `GetValueCount`.
    *
-   * @adapted
+   * @adapted forwards to the backend whose GetStats made the record, as GetValueCount does
    * @param {object} data A statistics record from `GetStats`.
    * @param {number} index Which value.
    * @returns {string} The description.
@@ -236,7 +236,7 @@ export class Tr2PipelineStatsQueryAL
   /**
    * One value (`Tr2PipelineStatsQueryAL.cpp:80-83`); see `GetValueCount`.
    *
-   * @adapted
+   * @adapted forwards to the backend whose GetStats made the record, as GetValueCount does
    * @param {object} data A statistics record from `GetStats`.
    * @param {number} index Which value.
    * @returns {number} The value.

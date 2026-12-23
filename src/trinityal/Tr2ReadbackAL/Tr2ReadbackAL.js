@@ -51,7 +51,7 @@ export class Tr2ReadbackAL
    * while pending because the browser cannot block; a ready mapping is immediate.
    * The bytes remain owned by this readback until its last owner releases it.
    *
-   * @adapted
+   * @adapted JavaScript has no out-parameters, so the mapping comes back as a record; a page cannot block, so a pending WebGPU map gives a promise
    * @param {object} renderContext The primary context, passed on to the implementation.
    * @returns {{result: number, data: Uint8Array|null, pitch: number}|Promise<{result: number, data: Uint8Array|null, pitch: number}>} The mapping, or a promise of it while a WebGPU map is pending; `E_INVALIDCALL` when invalid.
    */

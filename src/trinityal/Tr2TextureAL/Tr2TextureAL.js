@@ -159,7 +159,7 @@ export class Tr2TextureAL
   /**
    * Shared external textures are unsupported by the current JS backends; failure resets this value.
    *
-   * @notSupported
+   * @notSupported a page has no shared texture handles to open
    * @carbon
    * @param {number} _handle The shared texture handle; unused.
    * @param {number} _gpuUsage A `Tr2GpuUsage` bit set; unused.
@@ -373,7 +373,7 @@ export class Tr2TextureAL
   /**
    * Compares shared implementation identity; JavaScript has no overloadable equality operator.
    *
-   * @adapted
+   * @adapted JavaScript has no operator overloading, so operator== is a method
    * @renamed operator==
    * @carbon
    * @param {Tr2TextureAL} other The value to compare with.
@@ -387,7 +387,7 @@ export class Tr2TextureAL
   /**
    * Creates an independently owned snapshot, retaining native empty-value semantics.
    *
-   * @adapted
+   * @adapted an uncreated value holds no implementation where Carbon holds a null one, so it gives an empty readback
    * @carbon
    * @param {Tr2TextureSubresource} region The subresource region to read back.
    * @param {object} renderContext The context to copy through.
