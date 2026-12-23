@@ -92,7 +92,9 @@ function CompareModifiers(label, raw, values)
     const failures = [];
     for (const [ list, separator ] of Object.entries(CjsCharacterYamlFormat.modifierLists))
     {
-        const written = raw?.[list];
+        // An empty file parses to null.
+        if (raw === null) continue;
+        const written = raw[list];
         if (!Array.isArray(written)) continue;
         written.forEach((text, i) =>
         {

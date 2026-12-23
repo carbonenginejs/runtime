@@ -78,7 +78,7 @@ test("monolithic readiness retries rejection and invalid catalog results", async
     return catalog();
   });
   const sof = (await new EveSOF().Register({ dataPath: DATA_PATH }));
-  await assert.rejects(sof.Fetch(DNA), error => error.path === DATA_PATH && error.cause?.message === "catalog temporarily unavailable");
+  await assert.rejects(sof.Fetch(DNA), error => error.path === DATA_PATH && error.cause !== undefined && error.cause.message === "catalog temporarily unavailable");
   await assert.rejects(sof.Fetch(DNA), /catalog could not be loaded/);
   assert.ok(await sof.BuildValuesFromDNA(DNA));
   assert.equal(attempts, 3);

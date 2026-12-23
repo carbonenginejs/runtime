@@ -397,7 +397,7 @@ test("real SOF DNA edits preserve live graphs and match standard builds", { skip
     const before = await sof.BuildValuesFromDNA(initial);
     const live = await sof.BuildObjectFromValues(before), updater = new CjsSOFUpdater(sof);
     const mesh = live.mesh, boosters = live.boosters, locators = live.locators, impact = live.impactOverlay;
-    const trails = boosters?.trails, singleBoosters = boosters?._singleBoosters;
+    const trails = boosters.trails, singleBoosters = boosters._singleBoosters;
     const build = sof.BuildValuesFromDNA.bind(sof);
     const spy = context.mock.method(sof, "BuildValuesFromDNA", () => assert.fail("race edit built a complete graph"));
     for (const race of ["caldari", "gallente", "minmatar", "amarr"])
@@ -407,7 +407,7 @@ test("real SOF DNA edits preserve live graphs and match standard builds", { skip
       assert.equal(await updater.UpdateFromDNA(live, dna), true, race);
       assert.equal(live.mesh, mesh); assert.equal(live.boosters, boosters);
       assert.equal(live.locators, locators); assert.equal(live.impactOverlay, impact);
-      assert.equal(live.boosters?.trails, trails); assert.equal(live.boosters?._singleBoosters, singleBoosters);
+      assert.equal(live.boosters.trails, trails); assert.equal(live.boosters._singleBoosters, singleBoosters);
       assert.deepEqual(ComparableValues(live), ComparableValues(expected));
     }
     assert.equal(spy.mock.callCount(), 0);

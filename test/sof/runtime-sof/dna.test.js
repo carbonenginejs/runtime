@@ -5486,7 +5486,8 @@ function normalizeTestResourcePath(value)
 
 function findTextureResourcePath(values, name)
 {
-  return valueModels(values).find(model => model.name === name && "resourcePath" in model)?.resourcePath ?? null;
+  const model = valueModels(values).find(entry => entry.name === name && "resourcePath" in entry);
+  return model === undefined ? null : model.resourcePath ?? null;
 }
 
 function configureTestTextureInsert(data)
@@ -6080,7 +6081,7 @@ test("a mirrored placement keeps its mirroring apart from a proper rotation", as
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
   const values = (await sof.BuildValuesFromDNA("rifter:minmatar:minmatar:layout?mirrored"));
-  const layouts = values.effectChildren.find(child => child._type === "EveChildContainer" && child.attachments?.length);
+  const layouts = values.effectChildren.find(child => child._type === "EveChildContainer" && Array.isArray(child.attachments) && child.attachments.length > 0);
   const Set = type => layouts.attachments.find(attachment => attachment._type === type);
 
   // Axis 0 is un-mirrored, so the planes keep their rotation (EveSOF.cpp:1273).
@@ -6418,7 +6419,7 @@ test("SOF stamps the injected buildTime on nested light data, and leaves hull li
     for (const node of valueModels(document))
     {
       if ("startTime" in node) times.push([node._type, node.startTime]);
-      if (node?.lightData && typeof node.lightData === "object" && "startTime" in node.lightData)
+      if (node.lightData && typeof node.lightData === "object" && "startTime" in node.lightData)
       {
         times.push([`${node._type}.lightData`, node.lightData.startTime]);
       }

@@ -311,7 +311,11 @@ function TodayAreas(slot, input)
 /** Today's maps of one region by family and suffix (`FetchOptionMaps` roles, `CjsPaperDollHairSource.js:392`). */
 function RegionMaps(roles, region)
 {
-    const find = (family, suffix) => roles.find(role => role.family === family && role.region === region && role.suffix === suffix)?.path ?? null;
+    const find = (family, suffix) =>
+    {
+        const found = roles.find(role => role.family === family && role.region === region && role.suffix === suffix);
+        return found === undefined ? null : found.path ?? null;
+    };
     return { detail: find("colorize", "l"), zones: find("colorize", "z"), baked: find("comp", "d"), normal: find("comp", "n"), specular: find("comp", "s") };
 }
 
@@ -440,7 +444,7 @@ test("the tank top drape, hair and glasses bind today's maps, both sexes", { ski
                     if (accessory)
                     {
                         size = roles.accessorySizes[record.region];
-                        const maps = todayRegions[record.region], path = role => maps[role]?.path ?? null;
+                        const maps = todayRegions[record.region], path = role => (maps[role] === undefined ? null : maps[role].path ?? null);
                         layer = TodayLayer({ detail: path("l"), zones: path("z"), baked: path("d"), normal: path("n"), specular: path("s") }, channel, coloured, false);
                     }
                     else if (scalp)
