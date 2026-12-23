@@ -79,7 +79,7 @@ export class FsdDict
     GetValue(key)
     {
         const offsetAndSize = new FooterOffsetSize();
-        const s = String(key);
+        const s = FsdDict._Repr(key);
 
         if (!this._FindKeyValueOffset(key, offsetAndSize))
         {
@@ -136,6 +136,25 @@ export class FsdDict
 
         fsdDict.Initialize(data, offset, schemaAttributes, fsdDictOffset, path);
         return fsdDict;
+    }
+
+    /**
+     * The key as Carbon's `PyObject_Repr` writes it into the error and the path (FsdDict.cpp:38-50): a string quoted,
+     * single quotes unless it holds one and no double quote, its quote and backslash escaped; True, False and None for
+     * a boolean and null; a number as itself.
+     *
+     * @param {unknown} key The key.
+     * @returns {string} Its repr.
+     */
+    static _Repr(key)
+    {
+        if (typeof key === "boolean") return key ? "True" : "False";
+        if (key === null || key === undefined) return "None";
+        if (typeof key !== "string") return String(key);
+        const quote = key.includes("'") && !key.includes("\"") ? "\"" : "'";
+        const body = key.replace(/\\/gu, "\\\\").replace(new RegExp(quote, "gu"), "\\" + quote)
+            .replace(/\n/gu, "\\n").replace(/\r/gu, "\\r").replace(/\t/gu, "\\t");
+        return quote + body + quote;
     }
 
     /** Registered name; `constructor.name` does not survive minification. */

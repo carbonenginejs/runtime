@@ -75,20 +75,24 @@ export class FsdUnsignedIntegerKeyMap
     /**
      * Return a key's (offset, size) (FsdUnsignedIntegerKeyMap.cpp:86-102).
      *
-     * The key converts to a number and is cast to `unsigned`, as Carbon's
-     * `PyLong_AS_LONG` cast does, so -1
-     * finds key 0xFFFFFFFF. Both values come back through `Py_BuildValue("i")`,
-     * so values of 2^31 and above read as negative.
+     * `PyLong_AS_LONG` takes an integer (a boolean is one) that fits a 64-bit long, and the result is cast to
+     * `unsigned`, so -1 finds key 0xFFFFFFFF. Anything else fails and reads as -1: GetItem's IndexError replaces the
+     * failure when 0xFFFFFFFF is absent, and CPython reports a SystemError when it is present. Both values come back
+     * through `Py_BuildValue("i")`, so values of 2^31 and above read as negative.
      *
      * @param {number|bigint|boolean} key Integer key.
      * @returns {Array<number>} `[offset, size]` as signed 32-bit integers.
-     * @throws {Error} `CJS_FSD_32_INDEX_ERROR` when the key is absent.
+     * @throws {Error} `CJS_FSD_32_INDEX_ERROR` when the key is absent, `CJS_FSD_32_SYSTEM_ERROR` for a key that is not
+     *   an integer of that range when 0xFFFFFFFF is present.
      */
     Get(key)
     {
-        const f = this._lookup.get(Number(key) >>> 0);
+        const integer = typeof key === "boolean" ? BigInt(key) : typeof key === "bigint" ? key : Number.isInteger(key) ? BigInt(key) : null;
+        const fits = integer !== null && integer >= -(2n ** 63n) && integer < 2n ** 63n;
+        const f = this._lookup.get(fits ? Number(BigInt.asUintN(32, integer)) : 0xFFFFFFFF);
 
         if (f === undefined) throw FsdError("CJS_FSD_32_INDEX_ERROR", "Index out of range");
+        if (!fits) throw FsdError("CJS_FSD_32_SYSTEM_ERROR", "Get returned a result with an error set");
         return [ f.offset | 0, f.size | 0 ];
     }
 

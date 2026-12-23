@@ -161,6 +161,16 @@ test("FsdUnsignedIntegerKeyMap passes Carbon's test_pyFSD.py", () =>
     // testMissingElementGet
     assert.throws(() => new FsdUnsignedIntegerKeyMap().Get(1), error => error.code === "CJS_FSD_32_INDEX_ERROR");
 
+    // PyLong_AS_LONG (FsdUnsignedIntegerKeyMap.cpp:101): a key that is not an integer fails and reads as -1, so it finds
+    // nothing, or with 0xFFFFFFFF present is a SystemError; a bigint is cast from its long, and a boolean is an int.
+    for (const key of [ "abc", null, 1.5, "1", 2n ** 64n ])
+    {
+        assert.throws(() => new FsdUnsignedIntegerKeyMap(pack([ 1, 2, 3 ])).Get(key), error => error.code === "CJS_FSD_32_INDEX_ERROR", String(key));
+        assert.throws(() => new FsdUnsignedIntegerKeyMap(pack([ -1, 2, 3 ])).Get(key), error => error.code === "CJS_FSD_32_SYSTEM_ERROR", String(key));
+    }
+    assert.deepEqual(new FsdUnsignedIntegerKeyMap(pack([ 1, 2, 3 ])).Get(2n ** 53n + 1n), [ 2, 3 ]);
+    assert.deepEqual(new FsdUnsignedIntegerKeyMap(pack([ 1, 2, 3 ])).Get(true), [ 2, 3 ]);
+
     // testIteration (assertCountEqual)
     const listed = [ ...new FsdUnsignedIntegerKeyMap(pack([ 1, 2, 3 ], [ 4, 5, 6 ])) ];
     assert.deepEqual(listed.sort((a, b) => a[0] - b[0]), [ [ 1, [ 2, 3 ] ], [ 4, [ 5, 6 ] ] ]);
@@ -298,6 +308,10 @@ test("dicts look up integer and string keys through the key footer", () =>
     assert.equal(dict.Contains(7), true);
     assert.equal(dict.Contains(8), false);
     assert.equal(dict.Contains("7"), false);
+    // PyLong_AsLong refuses None (FsdDictOffsetLookup.cpp:61-77): it finds no key, not key 0.
+    assert.equal(read(DictBytes(new Bytes().i32(5), new Bytes().u32(1).u32(0).u32(0)), {
+        type: "dict", keyTypes: { type: "int", min: 0 }, valueTypes: { type: "int" }, keyFooter: intFooterSchema(false)
+    }).Contains(null), false);
     assert.throws(() => dict.GetValue(8), error => error.code === "CJS_FSD_32_KEY_ERROR" && error.message === "FsdDict 'root': does not have the following key 8");
 
     // int32 keys with sizes: a sized value is decoded from a copy.
@@ -326,7 +340,8 @@ test("dicts look up integer and string keys through the key footer", () =>
     assert.equal(stringDict.GetValue("a"), "first");
     assert.equal(stringDict.GetValue("bé"), "second");
     assert.equal(stringDict.Contains("c"), false);
-    assert.throws(() => stringDict.GetValue("c"), error => error.message.endsWith("key c"));
+    // PyObject_Repr names the key (FsdDict.cpp:38-50).
+    assert.throws(() => stringDict.GetValue("c"), error => error.message.endsWith("key 'c'"));
 
     // CE-120: any other key type gets an index that finds nothing.
     const unicodeDict = read(DictBytes(stringValues, stringFooter), {

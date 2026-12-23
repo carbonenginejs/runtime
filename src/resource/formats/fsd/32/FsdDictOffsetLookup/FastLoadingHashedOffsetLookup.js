@@ -92,20 +92,19 @@ export class FastLoadingHashedOffsetLookup extends FsdDictOffsetLookup
     /**
      * Convert a key as `KEY_TYPE convertedKey(PyLong_AsLong(key))` does.
      *
-     * Adapted: Carbon converts a Python int and detects a failure with `PyErr_Occurred`, so a str finds nothing; a JavaScript
-     * key converts with `Number`, and a string, or anything that is not an integer, returns undefined.
+     * `PyLong_AsLong` takes an integer (a boolean is one) that fits a 64-bit long; anything else, null and a string
+     * included, sets the error `PyErr_Occurred` finds (FsdDictOffsetLookup.cpp:61-77), and the key converts to nothing.
+     * The long is then cast to `int32_t` or `uint32_t`.
      *
      * @param {unknown} key Lookup key.
      * @returns {number|undefined} The key as `uint32_t` or `int32_t`, or undefined when it does not convert.
      */
     _ConvertKey(key)
     {
-        if (typeof key === "string") return undefined;
+        const integer = typeof key === "boolean" ? BigInt(key) : typeof key === "bigint" ? key : Number.isInteger(key) ? BigInt(key) : null;
+        if (integer === null || integer < -(2n ** 63n) || integer >= 2n ** 63n) return undefined;
 
-        const value = Number(key);
-        if (!Number.isInteger(value)) return undefined;
-
-        return this._keyConverter === "i" ? value | 0 : value >>> 0;
+        return Number(this._keyConverter === "i" ? BigInt.asIntN(32, integer) : BigInt.asUintN(32, integer));
     }
 
     /** Registered name; `constructor.name` does not survive minification. */

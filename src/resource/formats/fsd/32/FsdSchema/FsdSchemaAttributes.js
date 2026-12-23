@@ -407,7 +407,7 @@ export class FsdSchemaAttributes
      *
      * Divergence: Carbon passes a missing `keyTypes`, `keyFooter` or
      * `valueTypes` to `PyDict_Check(NULL)`, which dereferences null; the port
-     * raises the TypeError CreateSchema gives any non-dictionary.
+     * throws the `CJS_FSD_32_TYPE_ERROR` CreateSchema gives any non-dictionary.
      *
      * @param {FsdPySchema} pySchema Schema dictionary.
      * @param {FsdSchemaAttributes} result Node to fill.
@@ -453,7 +453,7 @@ export class FsdSchemaAttributes
      * @param {FsdSchemaAttributes} result Node to fill; `hasSize` is already set.
      * @param {number} argID Argument index for messages.
      * @returns {boolean} Always true; nested attribute results are ignored, as in Carbon.
-     * @throws {Error} `CJS_FSD_32_TYPE_ERROR` or SystemError for a malformed layout entry.
+     * @throws {Error} `CJS_FSD_32_TYPE_ERROR` or `CJS_FSD_32_SYSTEM_ERROR` for a malformed layout entry.
      */
     static createObjectSchema(pySchema, result, argID)
     {
