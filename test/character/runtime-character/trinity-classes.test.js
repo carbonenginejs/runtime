@@ -16,6 +16,8 @@ import { classRows } from "../../support/classRows.js";
 import { getRegisteredConstructor } from "../../../npm/dist/blue/exposure/registry.js";
 import { DictReader } from "../../../npm/dist/blue/formats/graph/DictReader.js";
 import { vec3 } from "../../../npm/dist/global/math/vec3.js";
+import { mat4 } from "../../../npm/dist/global/math/mat4.js";
+import { quat } from "../../../npm/dist/global/math/quat.js";
 import {
   ITr2SkinnedObject,
   Tr2InteriorPlaceable,
@@ -685,4 +687,12 @@ test("real character model subtree survives plain skinned owner hydration and LO
   initialized.Initialize();
   assert.equal(initialized.lod.HaveLodSetup(), true);
   assert.equal(initialized.lod.SetLOD({}, 1000), owner.visualModel);
+});
+
+test("a skinned object's world position and rotation are its transform's (Tr2SkinnedObject.h:102-109)", () =>
+{
+  const object = new Tr2IntSkinnedObject();
+  mat4.fromRotationTranslation(object.transform, quat.setAxisAngle(quat.create(), [ 0, 1, 0 ], Math.PI / 3), [ 1, 2, 3 ]);
+  assert.deepEqual(Array.from(object.GetWorldPosition(vec3.create())), [ 1, 2, 3 ]);
+  assert.deepEqual(Array.from(object.GetWorldRotation()), Array.from(object.GetRotation()));
 });

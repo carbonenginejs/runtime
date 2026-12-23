@@ -292,22 +292,29 @@ export class Tr2SkinnedObject extends IRoot
   static boundsScratch = { vec3_0: vec3.create(), vec3_1: vec3.create() };
 
   /**
-   * World position awaits the maintained TriMatrix storage conversion contract.
+   * Carbon GetWorldPosition (Tr2SkinnedObject.h:102-105): the object's position, `GetPosition`.
    *
-   * @notImplemented
-   * @param {vec3} _out Would receive the position; unused.
-   * @throws {Error} Always.
+   * @adapted writes into a caller-owned vector, as IWorldPosition takes it; Carbon returns it by value.
+   * @param {vec3} out Receives the position.
+   * @returns {vec3} out.
    * @carbon
    */
-  GetWorldPosition(_out) { throw new Error("Tr2SkinnedObject.GetWorldPosition requires the TriMatrix conversion port."); }
+  GetWorldPosition(out)
+  {
+    return vec3.copy(out, this.GetPosition());
+  }
 
   /**
-   * World rotation awaits the maintained TriMatrix storage conversion contract.
+   * Carbon GetWorldRotation (Tr2SkinnedObject.h:106-109): the object's rotation, `GetRotation`.
    *
-   * @notImplemented
+   * @implemented
+   * @returns {quat} The rotation decomposed from the transform.
    * @carbon
    */
-  GetWorldRotation() { throw new Error("Tr2SkinnedObject.GetWorldRotation requires the TriMatrix conversion port."); }
+  GetWorldRotation()
+  {
+    return this.GetRotation();
+  }
 
   /** @carbon */
   lod = new Tr2SkinnedObjectLod();
