@@ -207,7 +207,9 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    * Builds a D3D-handed look-at view matrix from the current position, point of
    * interest and roll-adjusted up direction.
    *
-   * @adapted Carbon returns Matrix by value; JavaScript fills a caller-supplied mat4.
+   * @adapted Carbon returns Matrix by value; JavaScript fills a caller-supplied mat4. Built with mat4.lookAtD3D, which
+   *   leaves the right and forward axes un-negated and substitutes an axis when one is degenerate, where Carbon's
+   *   LookAtMatrix negates both and normalizes a degenerate axis to zero; the up direction is a new vec3.
    * @param {mat4} out Receives the view matrix.
    * @returns {mat4} `out`.
    */
@@ -219,7 +221,8 @@ export class EveVirtualCamera extends ITr2DebugRenderable
   /**
    * Builds a zero-to-one depth perspective projection from the camera's field of view and the supplied framing values.
    *
-   * @adapted Carbon returns Matrix by value; JavaScript fills a caller-supplied mat4.
+   * @adapted Carbon returns Matrix by value; JavaScript fills a caller-supplied mat4. Built with mat4.perspectiveZO,
+   *   which gives a finite matrix for a null or infinite far plane where Carbon's PerspectiveFovMatrix does not.
    * @param {number} aspectRatio
    * @param {number} frontClip Near plane distance
    * @param {number} backClip Far plane distance
@@ -299,7 +302,9 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    * channel keeps whatever was set externally.
    *
    * @adapted Carbon's value-returning anchor and behaviour calls run through static helpers that fill caller-supplied
-   *   vectors.
+   *   vectors, and each vector behaviour's result is a new vec3. The anchors' forward direction is always (0, 0, 1):
+   *   Carbon's GetForwardDirectionOfAnchors, which averages each anchor's rotated forward axis, zeroes y and
+   *   normalizes, is not ported.
    * @carbon
    * @param {number} deltaTime The frame delta in seconds; ignored while the camera is not running.
    */
