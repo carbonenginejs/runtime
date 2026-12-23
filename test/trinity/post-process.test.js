@@ -301,11 +301,13 @@ test("maintained SSAO owns Carbon quality state and leaves filtering explicit", 
   // Disabled: Carbon's empty texture (Tr2SSAO.cpp:87-90).
   assertEquals(ssao.Filter(null, null, null, null, false).IsValid(), false);
 
-  // CORTAO off is the CACAO path, not ported: the disabled layer's empty texture, every frame.
+  // CORTAO off is the CACAO path, not ported: the disabled layer's empty texture, every frame, inside the "SSAO"
+  // GPU region Carbon opens first (Tr2SSAO.cpp:92), which pushes and pops a marker on the context.
   ssao.Enable(true);
   ssao.cortaoEnabled = false;
-  assertEquals(ssao.Filter(null, null, null, null, false).IsValid(), false);
-  assertEquals(ssao.Filter(null, null, null, null, false).IsValid(), false);
+  const markers = { PushGpuMarker() {}, PopGpuMarker() {} };
+  assertEquals(ssao.Filter(null, null, null, markers, false).IsValid(), false);
+  assertEquals(ssao.Filter(null, null, null, markers, false).IsValid(), false);
 });
 
 test("CORTAO's constants follow Carbon's lock block (Tr2SSAO.cpp:569-636)", () =>

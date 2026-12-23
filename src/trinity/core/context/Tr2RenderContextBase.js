@@ -26,7 +26,7 @@ import { Tr2EffectStateManager } from "../../shader/Tr2EffectStateManager.js";
 import { Tr2RingBuffer } from "../device/Tr2RingBuffer/Tr2RingBuffer.js";
 import { CcpStaticStatisticsEntry } from "../../../global/statistics/CcpStaticStatisticsEntry.js";
 import { CcpStatisticsType_t } from "../../../global/consts/ccpStatistics.js";
-import { Tr2GpuProfiler } from "../Tr2GpuProfiler.js";
+import { GPU_REGION, GPU_REGION_END, Tr2GpuProfiler } from "../Tr2GpuProfiler.js";
 import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
 import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTelemetryCategory.js";
 
@@ -363,6 +363,8 @@ export class Tr2RenderContextBase extends IRoot
     Tr2RingBuffer.prepareInstances(this);
 
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Direct drawing (sorted)");
+    // cpp:365-367: Carbon's platforms other than Metal mark the walk, ours among them.
+    GPU_REGION(this, "Direct drawing (sorted)");
     try
     {
       if (!batches) return 0;
@@ -468,6 +470,7 @@ export class Tr2RenderContextBase extends IRoot
     }
     finally
     {
+      GPU_REGION_END(this);
       TelemetryZone.end(zone);
     }
   }

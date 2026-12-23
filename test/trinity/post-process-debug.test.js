@@ -85,7 +85,7 @@ test("RenderBloom with a debug mode keeps the downsamples and returns RenderBloo
   t.mock.method(Tr2PostProcessRenderer, "drawInto", (dest, _load, effect) => draws.push([ dest.name, effect.name ]));
 
   const scene = handle(texture("scene", 8, 8));
-  const context = { GetEffectStateManager: () => ({ ApplyStandardStates() {} }) };
+  const context = { GetEffectStateManager: () => ({ ApplyStandardStates() {} }), PushGpuMarker() {}, PopGpuMarker() {} };
   const bloom = new Tr2PPBloomEffect();
   bloom.luminanceThreshold = 0.5;
   const result = renderer.RenderBloom(scene, pool, context, bloom, null, { GetPerObjectPSStartRegister: () => 0 });
@@ -145,7 +145,7 @@ test("RenderDynamicExposureDebug draws the overlay and prints the read-back expo
   t.mock.method(Tr2Renderer, "printfImmediate__Rect", (...args) => prints.push(args));
 
   const pool = { Free: pooled => freed.push(pooled) };
-  const context = { GetEffectStateManager: () => ({ GetViewport: () => ({ x: 10, y: 20, width: 100, height: 50 }) }) };
+  const context = { GetEffectStateManager: () => ({ GetViewport: () => ({ x: 10, y: 20, width: 100, height: 50 }) }), PushGpuMarker() {}, PopGpuMarker() {} };
   const histogram = { name: "histogram" };
   const settings = { debug: true, minLuminance: Math.E, maxLuminance: 1 };
 

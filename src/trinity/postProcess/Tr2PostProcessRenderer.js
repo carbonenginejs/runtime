@@ -35,6 +35,7 @@ import { Tr2Effect } from "../shader/Tr2Effect.js";
 import { TriTextureParameter } from "../shader/parameter/TriTextureParameter.js";
 import { TriDebugFont, TriDebugFontStyle } from "../core/TriDebugTextRenderer.js";
 import { Tr2Renderer } from "../core/Tr2Renderer.js";
+import { GPU_REGION, GPU_REGION_END } from "../core/Tr2GpuProfiler.js";
 import { Tr2VariableStore } from "../core/variable/Tr2VariableStore.js";
 import { EveSpaceScene } from "../eve/scene/EveSpaceScene.js";
 import { Tr2PPTonemappingEffect } from "./effect/Tr2PPTonemappingEffect.js";
@@ -353,6 +354,8 @@ export class Tr2PostProcessRenderer extends IRoot
       const renderSize = { width: source.GetWidth(), height: source.GetHeight() };
       let displaySize = renderSize;
 
+      GPU_REGION(renderContext, "Post-processing");
+
       const postProcess = scene.GetPostProcess();
       const esm = renderContext.GetEffectStateManager();
       const al = renderContext.GetRenderContextAL();
@@ -504,6 +507,7 @@ export class Tr2PostProcessRenderer extends IRoot
 
         if (!upscalingInfo.temporal || filmGrain)
         {
+          GPU_REGION(renderContext, "Tonemapping");
           if (upscalingContext && !upscalingInfo.temporal)
           {
             const tonemappedOutput = gpuResourcePool.GetTempTexture__Size("Tonemapping Result", renderSize, sharpenAfterTonemapping ? upscaledSource.Get().GetFormat() : destinationFormat, RENDER_TARGET);
@@ -562,6 +566,7 @@ export class Tr2PostProcessRenderer extends IRoot
           {
             Tr2Renderer.drawTexture(renderContext, output.Get());
           }
+          GPU_REGION_END(renderContext);
         }
         else if (sharpenAfterTonemapping)
         {
@@ -618,6 +623,7 @@ export class Tr2PostProcessRenderer extends IRoot
         esm.PopDepthStencilBuffer();
         esm.PopRenderTarget();
       }
+      GPU_REGION_END(renderContext);
     }
     finally
     {
@@ -783,6 +789,8 @@ export class Tr2PostProcessRenderer extends IRoot
    */
   RenderSharpening__Strength(strength, input, output, renderContext)
   {
+    GPU_REGION(renderContext, "CAS Sharpening");
+
     const renderWidth = output.GetWidth();
     const renderHeight = output.GetHeight();
     const { const0, const1 } = Tr2PostProcessRenderer.casSetup(Math.min(1, Math.max(0, strength)), renderWidth, renderHeight, renderWidth, renderHeight);
@@ -805,13 +813,14 @@ export class Tr2PostProcessRenderer extends IRoot
       this._fidelityFxCasShader.SetParameter__TextureAL("InputTexture", null);
       this._fidelityFxCasShader.SetParameter__TextureAL("OutputTexture", null);
     }
+    GPU_REGION_END(renderContext);
   }
 
   /**
    * Tonemapping (cpp:1531-1583): stamps every effect of the post process onto
    * the tonemapping shader, picks the method, and draws it into `dest`.
    *
-   * @adapted not yet ported: GPU regions; the renderer whose blitter draws is a parameter where Carbon's Tr2Renderer is static.
+   * @adapted the renderer whose blitter draws is a parameter where Carbon's Tr2Renderer is static.
    * @param {object} dest The texture to render into.
    * @param {Tr2PostProcess2|null} postprocess The active post process.
    * @param {Tr2RenderContext} renderContext The context to render with.
@@ -822,6 +831,8 @@ export class Tr2PostProcessRenderer extends IRoot
    */
   RenderTonemapping(dest, postprocess, renderContext, renderer)
   {
+    GPU_REGION(renderContext, "Tonemapping");
+
     const effect = this.tonemappingEffect;
 
     effect.SetParameter("OutputGamma", EveSpaceScene.eveSpaceSceneGammaBrightness);
@@ -857,6 +868,7 @@ export class Tr2PostProcessRenderer extends IRoot
 
     renderContext.GetEffectStateManager().ApplyStandardStates(RenderingMode.RM_FULLSCREEN);
     Tr2PostProcessRenderer.drawInto(dest, Tr2LoadAction.DONT_CARE, effect, renderContext, renderer);
+    GPU_REGION_END(renderContext);
   }
 
   /**
@@ -865,7 +877,7 @@ export class Tr2PostProcessRenderer extends IRoot
    * other draws over the current one. Returns the texture the last effect left the image in: `src` itself, or a
    * new target the caller then owns.
    *
-   * @adapted the renderer is passed in for the blitter, the intermediate targets are freed explicitly where Carbon's handles free themselves, and Carbon's GPU_REGION marker (cpp:1759) is not ported, as in the rest of this file.
+   * @adapted the renderer is passed in for the blitter, and the intermediate targets are freed explicitly where Carbon's handles free themselves.
    * @param {Array<GenericEffectInstance>} effects One slot of Tr2PostProcess2.genericEffects.
    * @param {GpuResourceHandle} src The image to draw over.
    * @param {Tr2GpuResourcePool} gpuResourcePool The frame's pool.
@@ -885,6 +897,7 @@ export class Tr2PostProcessRenderer extends IRoot
         continue;
       }
 
+      GPU_REGION(renderContext, "GenericEffect");
       renderContext.GetEffectStateManager().ApplyStandardStates(RenderingMode.RM_FULLSCREEN);
 
       genericEffect.SetParameters();
@@ -910,6 +923,7 @@ export class Tr2PostProcessRenderer extends IRoot
         Tr2PostProcessRenderer.drawInto(effectSrc.Get(), Tr2LoadAction.LOAD, effect, renderContext, renderer);
       }
       genericEffect.RestoreParameters();
+      GPU_REGION_END(renderContext);
     }
     return effectSrc;
   }
@@ -917,7 +931,7 @@ export class Tr2PostProcessRenderer extends IRoot
   /**
    * Film grain over the final image (cpp:1392-1404).
    *
-   * @adapted not yet ported: GPU regions; takes a renderer parameter the body does not read.
+   * @adapted takes a renderer parameter the body does not read.
    * @param {object} dest The texture the grain shader reads as its input.
    * @param {Tr2RenderContext} renderContext The context to render with.
    * @param {Tr2PPFilmGrainEffect} filmGrain The film grain settings.
@@ -927,6 +941,7 @@ export class Tr2PostProcessRenderer extends IRoot
    */
   RenderFilmGrain(dest, renderContext, filmGrain, renderer)
   {
+    GPU_REGION(renderContext, "Film grain");
     const shader = this._grainShader;
 
     renderContext.GetEffectStateManager().ApplyStandardStates(RenderingMode.RM_FULLSCREEN);
@@ -938,12 +953,13 @@ export class Tr2PostProcessRenderer extends IRoot
     shader.SetParameter("BrightnessModifier", filmGrain.brightnessModifier);
     shader.SetParameter__TextureAL("InputTexture", dest);
     Tr2Renderer.drawScreenQuad(renderContext, shader);
+    GPU_REGION_END(renderContext);
   }
 
   /**
    * Signal loss over the final image (cpp:1173-1179).
    *
-   * @adapted not yet ported: GPU regions; takes a renderer parameter the body does not read.
+   * @adapted takes a renderer parameter the body does not read.
    * @param {object} dest The texture drawn through the signal loss effect.
    * @param {Tr2RenderContext} renderContext The context to render with.
    * @param {Tr2PPSignalLossEffect} signalLoss The signal loss settings; its strength sets the noise strength.
@@ -953,8 +969,10 @@ export class Tr2PostProcessRenderer extends IRoot
    */
   RenderSignalLoss(dest, renderContext, signalLoss, renderer)
   {
+    GPU_REGION(renderContext, "Signal Loss");
     this.signalLossEffect.SetParameter("NoiseStrength", signalLoss.strength);
     Tr2Renderer.drawTexture(renderContext, dest, { material: this.signalLossEffect });
+    GPU_REGION_END(renderContext);
   }
 
   /**
@@ -975,6 +993,8 @@ export class Tr2PostProcessRenderer extends IRoot
   {
     if (dynamicExposure && dynamicExposure.debug)
     {
+      GPU_REGION(renderContext, "Dynamic Exposure Debug");
+
       const vp = renderContext.GetEffectStateManager().GetViewport();
       const rect = {
         left: vp.x,
@@ -1015,6 +1035,7 @@ export class Tr2PostProcessRenderer extends IRoot
       {
         Tr2PostProcessRenderer._release(gpuResourcePool, exposure);
       }
+      GPU_REGION_END(renderContext);
       return;
     }
 
@@ -1068,7 +1089,7 @@ export class Tr2PostProcessRenderer extends IRoot
    * `src = {}` does (cpp:940).
    *
    * @adapted no scope guards: finally clears each TEMP_PARAM and releases the pool textures; the renderer whose blitter
-   *   draws is a parameter where Carbon's Tr2Renderer is static; GPU regions are not yet ported.
+   *   draws is a parameter where Carbon's Tr2Renderer is static.
    * @param {GpuResourceHandle} src The texture to blur, owned from here on.
    * @param {Tr2GpuResourcePool} gpuResourcePool The frame's pool.
    * @param {Tr2RenderContext} renderContext The context to render with.
@@ -1079,6 +1100,8 @@ export class Tr2PostProcessRenderer extends IRoot
    */
   Blur(src, gpuResourcePool, renderContext, blurContext, renderer)
   {
+    GPU_REGION(renderContext, "Blur");
+
     const hash = blurContext.Hash();
     let effects = this._blurEffects.get(hash);
 
@@ -1142,6 +1165,7 @@ export class Tr2PostProcessRenderer extends IRoot
       Tr2PostProcessRenderer._release(gpuResourcePool, rt2);
     }
 
+    GPU_REGION_END(renderContext);
     return rt1;
   }
 
@@ -1171,178 +1195,196 @@ export class Tr2PostProcessRenderer extends IRoot
    */
   RenderBloom(dest, gpuResourcePool, renderContext, bloom, dynamicExposure, renderer)
   {
-    const esm = renderContext.GetEffectStateManager();
-    const release = handle => Tr2PostProcessRenderer._release(gpuResourcePool, handle);
-    const destination = dest.Get();
-    const destinationSize = { width: destination.GetWidth(), height: destination.GetHeight() };
-
-    esm.ApplyStandardStates(RenderingMode.RM_FULLSCREEN);
-
-    const hasDynamicExposure = dynamicExposure !== null;
-    const exposureDependant = bloom.exposureDependency && hasDynamicExposure;
-
-    if (!this.useNewBloom)
-    {
-      const highPass = this.bloomHighPassFilter;
-      highPass.SetParameter("LuminanceThreshold", Math.max(0, bloom.luminanceThreshold));
-      highPass.SetParameter("LuminanceScale", bloom.luminanceScale);
-      highPass.SetParameter("ExposureDependency", exposureDependant ? 1 : 0);
-
-      const rt1 = gpuResourcePool.GetTempTexture__Size("Bloom", Tr2PostProcessRenderer.scaledSize(destination, 0.5), destination.GetFormat(), RENDER_TARGET);
-      const exposure = this.GetExposureBuffer(gpuResourcePool);
-      highPass.SetParameter__TextureAL("BlitCurrent", destination);
-      highPass.SetParameter__BufferAL("Exposure", exposure.Get());
-      try
-      {
-        Tr2PostProcessRenderer.drawInto(rt1.Get(), Tr2LoadAction.DONT_CARE, highPass, renderContext, renderer);
-      }
-      finally
-      {
-        highPass.SetParameter__TextureAL("BlitCurrent", null);
-        highPass.SetParameter__BufferAL("Exposure", null);
-        release(exposure);
-      }
-
-      return this.Blur(rt1, gpuResourcePool, renderContext, new BlurContext(), renderer);
-    }
-
-    const MAX_BLOOM_STEPS = Tr2PPBloomEffect.MAX_BLOOM_STEPS;
-    const black = this.GetBlackTexture(gpuResourcePool);
-    const minDim = Math.min(destinationSize.width, destinationSize.height);
-    let currentSize = 0.5;
-    let depth = 0;
-
-    this._downSamplerLuminancePreserve.SetOption("EXPOSURE_DEPENDANCE", hasDynamicExposure ? "EXPOSURE_DEPENDANCE_ON" : "EXPOSURE_DEPENDANCE_OFF");
-    this._downSamplerLuminancePreserve.SetParameter("LuminanceThreshold", bloom.luminanceThreshold);
-
-    const downsampleTexture = new Array(MAX_BLOOM_STEPS).fill(null);
-    const upsampleHorizontalTexture = new Array(MAX_BLOOM_STEPS).fill(null);
-    const upsampleTexture = new Array(MAX_BLOOM_STEPS).fill(null);
-    const debug = this.bloomDebugMode !== BloomDebugMode.BLOOM_DEBUG_NONE;
-    let result = null;
-
+    GPU_REGION(renderContext, "Bloom");
     try
     {
-      for (let i = 0; i < MAX_BLOOM_STEPS; ++i)
+      const esm = renderContext.GetEffectStateManager();
+      const release = handle => Tr2PostProcessRenderer._release(gpuResourcePool, handle);
+      const destination = dest.Get();
+      const destinationSize = { width: destination.GetWidth(), height: destination.GetHeight() };
+
+      esm.ApplyStandardStates(RenderingMode.RM_FULLSCREEN);
+
+      const hasDynamicExposure = dynamicExposure !== null;
+      const exposureDependant = bloom.exposureDependency && hasDynamicExposure;
+
+      if (!this.useNewBloom)
       {
-        if (Math.trunc(minDim * currentSize) === 0) break;
+        const highPass = this.bloomHighPassFilter;
+        highPass.SetParameter("LuminanceThreshold", Math.max(0, bloom.luminanceThreshold));
+        highPass.SetParameter("LuminanceScale", bloom.luminanceScale);
+        highPass.SetParameter("ExposureDependency", exposureDependant ? 1 : 0);
 
-        const size = Tr2PostProcessRenderer.scaledSize(destination, currentSize);
-        downsampleTexture[i] = gpuResourcePool.GetTempTexture__Size(`Downsample_${i}`, size, destination.GetFormat(), RENDER_TARGET);
-        upsampleTexture[i] = gpuResourcePool.GetTempTexture__Size(`Upsample_${i}`, size, destination.GetFormat(), RENDER_TARGET);
-
-        if (debug)
-        {
-          upsampleHorizontalTexture[i] = gpuResourcePool.GetTempTexture__Size(`Upsample_Horizontal_${i}`, size, destination.GetFormat(), RENDER_TARGET);
-        }
-
-        currentSize *= 0.5;
-        ++depth;
-      }
-
-      const pixelShaderMask = 1 << ShaderType.PIXEL_SHADER;
-      const perObjectRegister = renderer.GetPerObjectPSStartRegister();
-
-      // Downsample (cpp:1016-1039).
-      let lastRt = destination;
-      for (let i = 0; i < depth; ++i)
-      {
-        const rt = downsampleTexture[i].Get();
-        const effect = i === 0 && bloom.luminanceThreshold > -1 ? this._downSamplerLuminancePreserve : this._downSampler;
+        const rt1 = gpuResourcePool.GetTempTexture__Size("Bloom", Tr2PostProcessRenderer.scaledSize(destination, 0.5), destination.GetFormat(), RENDER_TARGET);
         const exposure = this.GetExposureBuffer(gpuResourcePool);
-
-        // DownsampleData: Vector2 invSourceSize + two floats of padding (h:139-144).
-        const downsampleInfo = new Float32Array([ 1 / lastRt.GetWidth(), 1 / lastRt.GetHeight(), 0, 0 ]);
-
-        effect.SetParameter__TextureAL("BlitCurrent", lastRt);
-        effect.SetParameter__BufferAL("Exposure", exposure.Get());
+        highPass.SetParameter__TextureAL("BlitCurrent", destination);
+        highPass.SetParameter__BufferAL("Exposure", exposure.Get());
         try
         {
-          Tr2RenderUtils.fillAndSetConstants(this._bloomConstantBuffer, downsampleInfo, downsampleInfo.byteLength, pixelShaderMask, perObjectRegister, renderContext);
-          Tr2PostProcessRenderer.drawInto(rt, Tr2LoadAction.DONT_CARE, effect, renderContext, renderer);
+          Tr2PostProcessRenderer.drawInto(rt1.Get(), Tr2LoadAction.DONT_CARE, highPass, renderContext, renderer);
         }
         finally
         {
-          effect.SetParameter__TextureAL("BlitCurrent", null);
-          effect.SetParameter__BufferAL("Exposure", null);
+          highPass.SetParameter__TextureAL("BlitCurrent", null);
+          highPass.SetParameter__BufferAL("Exposure", null);
           release(exposure);
         }
 
-        lastRt = rt;
+        return this.Blur(rt1, gpuResourcePool, renderContext, new BlurContext(), renderer);
       }
 
-      // Upsample (cpp:1041-1105): every horizontal pass, then every vertical.
-      const tintScale = (1 / MAX_BLOOM_STEPS) * bloom.brightness;
-      const directionalWeight = [ Math.max(bloom.directionalWeight, 0), Math.abs(bloom.directionalWeight) ];
-      const gaussianBytes = new Uint8Array(GaussianData.byteSize);
-      const stepSize = i => bloom[`step${i + 1}Size`];
-      const stepTint = i => bloom[`step${i + 1}Tint`];
+      const MAX_BLOOM_STEPS = Tr2PPBloomEffect.MAX_BLOOM_STEPS;
+      const black = this.GetBlackTexture(gpuResourcePool);
+      const minDim = Math.min(destinationSize.width, destinationSize.height);
+      let currentSize = 0.5;
+      let depth = 0;
 
-      for (let i = depth - 1; i >= 0; --i)
+      this._downSamplerLuminancePreserve.SetOption("EXPOSURE_DEPENDANCE", hasDynamicExposure ? "EXPOSURE_DEPENDANCE_ON" : "EXPOSURE_DEPENDANCE_OFF");
+      this._downSamplerLuminancePreserve.SetParameter("LuminanceThreshold", bloom.luminanceThreshold);
+
+      const downsampleTexture = new Array(MAX_BLOOM_STEPS).fill(null);
+      const upsampleHorizontalTexture = new Array(MAX_BLOOM_STEPS).fill(null);
+      const upsampleTexture = new Array(MAX_BLOOM_STEPS).fill(null);
+      const debug = this.bloomDebugMode !== BloomDebugMode.BLOOM_DEBUG_NONE;
+      let result = null;
+
+      try
       {
-        const currentMip = downsampleTexture[i].Get();
-        const currentUpsampled = (debug ? upsampleHorizontalTexture[i] : upsampleTexture[i]).Get();
-        const radiusInPixels = Math.max(currentMip.GetWidth(), currentMip.GetHeight()) * bloom.sizeScale * stepSize(i) * 0.01;
-        const invTexelSizeX = 1 / currentMip.GetWidth();
+        for (let i = 0; i < MAX_BLOOM_STEPS; ++i)
+        {
+          if (Math.trunc(minDim * currentSize) === 0) break;
 
-        this._upsamplerHorizontal.SetParameter__TextureAL("BlitCurrent", currentMip);
-        const gaussianOutput = GaussianData.calculateGaussianPassParameters(radiusInPixels, directionalWeight[0], invTexelSizeX, Tr2PostProcessRenderer._gaussianWhite, Tr2PostProcessRenderer._gaussianHorizontal, Tr2PostProcessRenderer._gaussianScratch);
-        GaussianData.pack(gaussianOutput, gaussianBytes);
-        Tr2RenderUtils.fillAndSetConstants(this._bloomConstantBuffer, gaussianBytes, gaussianBytes.byteLength, pixelShaderMask, perObjectRegister, renderContext);
-        Tr2PostProcessRenderer.drawInto(currentUpsampled, Tr2LoadAction.DONT_CARE, this._upsamplerHorizontal, renderContext, renderer);
-      }
+          const size = Tr2PostProcessRenderer.scaledSize(destination, currentSize);
+          downsampleTexture[i] = gpuResourcePool.GetTempTexture__Size(`Downsample_${i}`, size, destination.GetFormat(), RENDER_TARGET);
+          upsampleTexture[i] = gpuResourcePool.GetTempTexture__Size(`Upsample_${i}`, size, destination.GetFormat(), RENDER_TARGET);
 
-      let lastHandle = null;
-      for (let i = depth - 1; i >= 0; --i)
-      {
-        if (i === depth - 1) lastRt = black.Get();
+          if (debug)
+          {
+            upsampleHorizontalTexture[i] = gpuResourcePool.GetTempTexture__Size(`Upsample_Horizontal_${i}`, size, destination.GetFormat(), RENDER_TARGET);
+          }
 
-        // A debug view keeps the downsamples: the horizontal result goes into the upsample texture (cpp:1121-1125).
-        const mipHandle = debug ? upsampleTexture[i] : downsampleTexture[i];
-        const currentMip = mipHandle.Get();
-        const currentUpsampled = (debug ? upsampleHorizontalTexture[i] : upsampleTexture[i]).Get();
-        const radiusInPixels = Math.max(currentMip.GetWidth(), currentMip.GetHeight()) * bloom.sizeScale * stepSize(i) * 0.01;
-        const invTexelSizeY = 1 / currentMip.GetHeight();
+          currentSize *= 0.5;
+          ++depth;
+        }
 
-        // The horizontally blurred mip, plus the coarser result below it.
-        this._upsamplerVertical.SetParameter__TextureAL("BlitCurrent", currentUpsampled);
-        this._upsamplerVertical.SetParameter__TextureAL("LastMip", lastRt);
+        const pixelShaderMask = 1 << ShaderType.PIXEL_SHADER;
+        const perObjectRegister = renderer.GetPerObjectPSStartRegister();
 
-        const tint = vec4.scale(Tr2PostProcessRenderer._gaussianTint4, stepTint(i), tintScale);
-        const gaussianTint = vec3.set(Tr2PostProcessRenderer._gaussianTint3, tint[0], tint[1], tint[2]);
-        const gaussianOutput = GaussianData.calculateGaussianPassParameters(radiusInPixels, directionalWeight[1], invTexelSizeY, gaussianTint, Tr2PostProcessRenderer._gaussianVertical, Tr2PostProcessRenderer._gaussianScratch);
-        GaussianData.pack(gaussianOutput, gaussianBytes);
-        Tr2RenderUtils.fillAndSetConstants(this._bloomConstantBuffer, gaussianBytes, gaussianBytes.byteLength, pixelShaderMask, perObjectRegister, renderContext);
+        // Downsample (cpp:1016-1039).
+        let lastRt = destination;
+        GPU_REGION(renderContext, "Downsample");
+        for (let i = 0; i < depth; ++i)
+        {
+          GPU_REGION(renderContext, `Downsample Step ${i}`);
+          const rt = downsampleTexture[i].Get();
+          const effect = i === 0 && bloom.luminanceThreshold > -1 ? this._downSamplerLuminancePreserve : this._downSampler;
+          const exposure = this.GetExposureBuffer(gpuResourcePool);
 
-        // Into the downsample texture, which is not read again (cpp:1100).
-        Tr2PostProcessRenderer.drawInto(currentMip, Tr2LoadAction.DONT_CARE, this._upsamplerVertical, renderContext, renderer);
+          // DownsampleData: Vector2 invSourceSize + two floats of padding (h:139-144).
+          const downsampleInfo = new Float32Array([ 1 / lastRt.GetWidth(), 1 / lastRt.GetHeight(), 0, 0 ]);
 
-        lastRt = currentMip;
-        lastHandle = mipHandle;
-      }
+          effect.SetParameter__TextureAL("BlitCurrent", lastRt);
+          effect.SetParameter__BufferAL("Exposure", exposure.Get());
+          try
+          {
+            Tr2RenderUtils.fillAndSetConstants(this._bloomConstantBuffer, downsampleInfo, downsampleInfo.byteLength, pixelShaderMask, perObjectRegister, renderContext);
+            Tr2PostProcessRenderer.drawInto(rt, Tr2LoadAction.DONT_CARE, effect, renderContext, renderer);
+          }
+          finally
+          {
+            effect.SetParameter__TextureAL("BlitCurrent", null);
+            effect.SetParameter__BufferAL("Exposure", null);
+            release(exposure);
+          }
 
-      if (debug)
-      {
-        result = this.RenderBloomDebug(downsampleTexture, upsampleTexture, dest, gpuResourcePool, renderContext, renderer);
+          lastRt = rt;
+          GPU_REGION_END(renderContext);
+        }
+        GPU_REGION_END(renderContext);
+
+        // Upsample (cpp:1041-1105): every horizontal pass, then every vertical.
+        GPU_REGION(renderContext, "Upsample");
+        const tintScale = (1 / MAX_BLOOM_STEPS) * bloom.brightness;
+        const directionalWeight = [ Math.max(bloom.directionalWeight, 0), Math.abs(bloom.directionalWeight) ];
+        const gaussianBytes = new Uint8Array(GaussianData.byteSize);
+        const stepSize = i => bloom[`step${i + 1}Size`];
+        const stepTint = i => bloom[`step${i + 1}Tint`];
+
+        for (let i = depth - 1; i >= 0; --i)
+        {
+          const currentMip = downsampleTexture[i].Get();
+          const currentUpsampled = (debug ? upsampleHorizontalTexture[i] : upsampleTexture[i]).Get();
+          const radiusInPixels = Math.max(currentMip.GetWidth(), currentMip.GetHeight()) * bloom.sizeScale * stepSize(i) * 0.01;
+          const invTexelSizeX = 1 / currentMip.GetWidth();
+
+          GPU_REGION(renderContext, `Horizontal Step ${i}`);
+          this._upsamplerHorizontal.SetParameter__TextureAL("BlitCurrent", currentMip);
+          const gaussianOutput = GaussianData.calculateGaussianPassParameters(radiusInPixels, directionalWeight[0], invTexelSizeX, Tr2PostProcessRenderer._gaussianWhite, Tr2PostProcessRenderer._gaussianHorizontal, Tr2PostProcessRenderer._gaussianScratch);
+          GaussianData.pack(gaussianOutput, gaussianBytes);
+          Tr2RenderUtils.fillAndSetConstants(this._bloomConstantBuffer, gaussianBytes, gaussianBytes.byteLength, pixelShaderMask, perObjectRegister, renderContext);
+          Tr2PostProcessRenderer.drawInto(currentUpsampled, Tr2LoadAction.DONT_CARE, this._upsamplerHorizontal, renderContext, renderer);
+          GPU_REGION_END(renderContext);
+        }
+
+        let lastHandle = null;
+        for (let i = depth - 1; i >= 0; --i)
+        {
+          if (i === depth - 1) lastRt = black.Get();
+
+          // A debug view keeps the downsamples: the horizontal result goes into the upsample texture (cpp:1121-1125).
+          const mipHandle = debug ? upsampleTexture[i] : downsampleTexture[i];
+          const currentMip = mipHandle.Get();
+          const currentUpsampled = (debug ? upsampleHorizontalTexture[i] : upsampleTexture[i]).Get();
+          const radiusInPixels = Math.max(currentMip.GetWidth(), currentMip.GetHeight()) * bloom.sizeScale * stepSize(i) * 0.01;
+          const invTexelSizeY = 1 / currentMip.GetHeight();
+
+          GPU_REGION(renderContext, `Vertical Step ${i}`);
+          // The horizontally blurred mip, plus the coarser result below it.
+          this._upsamplerVertical.SetParameter__TextureAL("BlitCurrent", currentUpsampled);
+          this._upsamplerVertical.SetParameter__TextureAL("LastMip", lastRt);
+
+          const tint = vec4.scale(Tr2PostProcessRenderer._gaussianTint4, stepTint(i), tintScale);
+          const gaussianTint = vec3.set(Tr2PostProcessRenderer._gaussianTint3, tint[0], tint[1], tint[2]);
+          const gaussianOutput = GaussianData.calculateGaussianPassParameters(radiusInPixels, directionalWeight[1], invTexelSizeY, gaussianTint, Tr2PostProcessRenderer._gaussianVertical, Tr2PostProcessRenderer._gaussianScratch);
+          GaussianData.pack(gaussianOutput, gaussianBytes);
+          Tr2RenderUtils.fillAndSetConstants(this._bloomConstantBuffer, gaussianBytes, gaussianBytes.byteLength, pixelShaderMask, perObjectRegister, renderContext);
+
+          // Into the downsample texture, which is not read again (cpp:1100).
+          Tr2PostProcessRenderer.drawInto(currentMip, Tr2LoadAction.DONT_CARE, this._upsamplerVertical, renderContext, renderer);
+
+          lastRt = currentMip;
+          lastHandle = mipHandle;
+          GPU_REGION_END(renderContext);
+        }
+        GPU_REGION_END(renderContext);
+
+        if (debug)
+        {
+          result = this.RenderBloomDebug(downsampleTexture, upsampleTexture, dest, gpuResourcePool, renderContext, renderer);
+          return result;
+        }
+
+        // Carbon returns lastRt, the finest downsample texture; with no step at
+        // all it is `dest` itself (cpp:1016, 1112), which the caller still owns,
+        // so the bloom is then the black texture instead.
+        result = lastHandle ?? black;
         return result;
       }
+      finally
+      {
+        this._upsamplerHorizontal.SetParameter__TextureAL("BlitCurrent", null);
+        this._upsamplerVertical.SetParameter__TextureAL("BlitCurrent", null);
+        this._upsamplerVertical.SetParameter__TextureAL("LastMip", null);
 
-      // Carbon returns lastRt, the finest downsample texture; with no step at
-      // all it is `dest` itself (cpp:1016, 1112), which the caller still owns,
-      // so the bloom is then the black texture instead.
-      result = lastHandle ?? black;
-      return result;
+        for (const handle of [ ...downsampleTexture, ...upsampleHorizontalTexture, ...upsampleTexture, black ])
+        {
+          if (handle && handle !== result) release(handle);
+        }
+      }
     }
     finally
     {
-      this._upsamplerHorizontal.SetParameter__TextureAL("BlitCurrent", null);
-      this._upsamplerVertical.SetParameter__TextureAL("BlitCurrent", null);
-      this._upsamplerVertical.SetParameter__TextureAL("LastMip", null);
-
-      for (const handle of [ ...downsampleTexture, ...upsampleHorizontalTexture, ...upsampleTexture, black ])
-      {
-        if (handle && handle !== result) release(handle);
-      }
+      GPU_REGION_END(renderContext);
     }
   }
 
@@ -1367,6 +1409,7 @@ export class Tr2PostProcessRenderer extends IRoot
     {
       this.bloomDebugShader = effectAt(PostProcessEffectPaths.BloomDebug, {});
     }
+    GPU_REGION(renderContext, "Bloom Debug");
 
     const shader = this.bloomDebugShader;
     const blit = blitCurrent.Get();
@@ -1382,6 +1425,7 @@ export class Tr2PostProcessRenderer extends IRoot
 
     Tr2PostProcessRenderer.drawInto(debugView.Get(), Tr2LoadAction.DONT_CARE, shader, renderContext, renderer);
 
+    GPU_REGION_END(renderContext);
     return debugView;
   }
 
@@ -1401,6 +1445,7 @@ export class Tr2PostProcessRenderer extends IRoot
    */
   RenderGodRays(dest, depth, gpuResourcePool, renderContext, godrays, renderer)
   {
+    GPU_REGION(renderContext, "Godrays");
     const esm = renderContext.GetEffectStateManager();
     const effect = this.godrayEffect;
 
@@ -1439,6 +1484,7 @@ export class Tr2PostProcessRenderer extends IRoot
       Tr2PostProcessRenderer._release(gpuResourcePool, rt1);
       Tr2PostProcessRenderer._release(gpuResourcePool, rt2);
     }
+    GPU_REGION_END(renderContext);
   }
 
   /**
@@ -1482,7 +1528,7 @@ export class Tr2PostProcessRenderer extends IRoot
    * exposure buffer towards the target at the increase/decrease speeds.
    * Tonemapping (and exposure-dependent bloom) read that buffer.
    *
-   * @adapted no scope guards: finally clears each TEMP_PARAM and releases the pool buffers; GPU regions are not yet ported.
+   * @adapted no scope guards: finally clears each TEMP_PARAM and releases the pool buffers.
    * @param {object} source The scene colour texture.
    * @param {Tr2GpuResourcePool} gpuResourcePool The frame's pool.
    * @param {Tr2RenderContext} renderContext The context to render with.
@@ -1492,6 +1538,8 @@ export class Tr2PostProcessRenderer extends IRoot
    */
   RenderDynamicExposure(source, gpuResourcePool, renderContext, dynamicExposure)
   {
+    GPU_REGION(renderContext, "Exposure");
+
     const tilesX = Math.floor(source.GetWidth() / HISTOGRAM_TILE_SIZE_X) + 1;
     const tilesY = Math.floor(source.GetHeight() / HISTOGRAM_TILE_SIZE_Y) + 1;
     const localHistogramCount = tilesX * tilesY * 16;
@@ -1561,6 +1609,7 @@ export class Tr2PostProcessRenderer extends IRoot
       Tr2PostProcessRenderer._release(gpuResourcePool, exposure);
     }
 
+    GPU_REGION_END(renderContext);
     return histogram;
   }
 
@@ -1598,6 +1647,7 @@ export class Tr2PostProcessRenderer extends IRoot
    */
   RenderFog(dest, source, gpuResourcePool, renderContext, fog, renderer)
   {
+    GPU_REGION(renderContext, "Fog");
     renderContext.GetEffectStateManager().ApplyStandardStates(RenderingMode.RM_FULLSCREEN);
 
     // Fog colour.
@@ -1643,6 +1693,7 @@ export class Tr2PostProcessRenderer extends IRoot
       composite.SetParameter__TextureAL("BlitOriginal", null);
       Tr2PostProcessRenderer._release(gpuResourcePool, blurred);
     }
+    GPU_REGION_END(renderContext);
   }
 
   /**
@@ -1679,6 +1730,7 @@ export class Tr2PostProcessRenderer extends IRoot
    */
   RenderTaa(dest, velocity, opaqueColor, gpuResourcePool, renderContext, taa, dynamicExposure, renderer)
   {
+    GPU_REGION(renderContext, "TAA");
     renderContext.GetEffectStateManager().ApplyStandardStates(RenderingMode.RM_FULLSCREEN);
 
     const al = renderContext.GetRenderContextAL();
@@ -1761,6 +1813,7 @@ export class Tr2PostProcessRenderer extends IRoot
 
       for (const handle of [ accumulationBuffer0, accumulationBuffer1, cooldownBuffer, exposure ]) release(handle);
     }
+    GPU_REGION_END(renderContext);
   }
 
   /**
@@ -1781,6 +1834,7 @@ export class Tr2PostProcessRenderer extends IRoot
    */
   RenderDepthOfField(dest, gpuResourcePool, renderContext, depthOfField, temporal, upscalingAmount, renderer)
   {
+    GPU_REGION(renderContext, "DepthOfField");
     renderContext.GetEffectStateManager().ApplyStandardStates(RenderingMode.RM_FULLSCREEN);
 
     const release = handle => Tr2PostProcessRenderer._release(gpuResourcePool, handle);
@@ -1797,15 +1851,20 @@ export class Tr2PostProcessRenderer extends IRoot
     {
       if (!depthOfField.foregroundBlurNeeded)
       {
+        GPU_REGION(renderContext, "CoC");
+
         coc = gpuResourcePool.GetTempTexture__Size("CoC", cocSize, PixelFormat.PIXEL_FORMAT_R8_UNORM, RENDER_TARGET);
         Tr2PostProcessRenderer.drawInto(coc.Get(), Tr2LoadAction.DONT_CARE, cocShader, renderContext, renderer);
+        GPU_REGION_END(renderContext);
       }
       else
       {
+        GPU_REGION(renderContext, "CoC");
         const coc2 = gpuResourcePool.GetTempTexture__Size("CoC", cocSize, PixelFormat.PIXEL_FORMAT_R8G8_UNORM, RENDER_TARGET);
         const { BlurType, BlurChannel, BlurProcess, BlurFinalize } = BlurContext;
 
         Tr2PostProcessRenderer.drawInto(coc2.Get(), Tr2LoadAction.DONT_CARE, cocShader, renderContext, renderer);
+        GPU_REGION(renderContext, "CoC Blur");
         coc = this.Blur(
           coc2,
           gpuResourcePool,
@@ -1813,6 +1872,8 @@ export class Tr2PostProcessRenderer extends IRoot
           BlurContext.createBlurContext(BlurType.BT_Big, BlurChannel.BC_r, BlurProcess.BP_Maximum, BlurFinalize.BF_MaxOfAllChannels),
           renderer
         );
+        GPU_REGION_END(renderContext);
+        GPU_REGION_END(renderContext);
       }
 
       const adjustedScale = Math.fround(depthOfField.scale / upscalingAmount);
@@ -1837,6 +1898,7 @@ export class Tr2PostProcessRenderer extends IRoot
           samplesPerPixel = 1 / 5;
         }
 
+        GPU_REGION(renderContext, "Bokeh");
         const bokeh = this._depthOfFieldBokehTAAShader;
 
         bokeh.SetOption("BOKEH_SHAPE", shape);
@@ -1852,12 +1914,16 @@ export class Tr2PostProcessRenderer extends IRoot
           bokeh.SetParameter__TextureAL("BlitCurrent", null);
           bokeh.SetParameter__TextureAL("CoCMap", null);
         }
+        GPU_REGION_END(renderContext);
 
         // Copy back.
+        GPU_REGION(renderContext, "Copy back");
         Tr2PostProcessRenderer.drawTextureInto(dest, Tr2LoadAction.DONT_CARE, blur.Get(), renderContext, renderer);
+        GPU_REGION_END(renderContext);
       }
       else
       {
+        GPU_REGION(renderContext, "Bokeh Blend");
         const blend = this.depthOfFieldBokehBlurShader;
 
         blend.SetParameter__TextureAL("BlitCurrent", dest);
@@ -1873,7 +1939,9 @@ export class Tr2PostProcessRenderer extends IRoot
           blend.SetParameter__TextureAL("BlitCurrent", null);
           blend.SetParameter__TextureAL("CoCMap", null);
         }
+        GPU_REGION_END(renderContext);
 
+        GPU_REGION(renderContext, "Bokeh Fill");
         const fill = this.depthOfFieldBokehFillShader;
 
         fill.SetParameter__TextureAL("BlitCurrent", blur.Get());
@@ -1889,6 +1957,7 @@ export class Tr2PostProcessRenderer extends IRoot
           fill.SetParameter__TextureAL("BlitCurrent", null);
           fill.SetParameter__TextureAL("CoCMap", null);
         }
+        GPU_REGION_END(renderContext);
       }
     }
     finally
@@ -1896,6 +1965,7 @@ export class Tr2PostProcessRenderer extends IRoot
       release(coc);
       release(blur);
     }
+    GPU_REGION_END(renderContext);
   }
 
 

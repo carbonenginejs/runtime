@@ -79,6 +79,7 @@ import { CcpStatisticsStopwatch } from "../../../global/statistics/CcpStatistics
 import { CcpStatisticsType_t } from "../../../global/consts/ccpStatistics.js";
 import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
 import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTelemetryCategory.js";
+import { GPU_REGION, GPU_REGION_END } from "../../core/Tr2GpuProfiler.js";
 
 // EveSpaceScene.cpp:63-64.
 const shLightingUpdateTime = new CcpStaticStatisticsEntry("Trinity/EveSpaceScene/shLightingUpdateTime", true, CcpStatisticsType_t.CST_TIME, "Time took to update SH lighting for EveSpaceScene");
@@ -2847,6 +2848,7 @@ export class EveSpaceScene extends ITr2Scene
 
     if (this.lensflares.length)
     {
+      GPU_REGION(renderContext, "Lens Flares");
       const visible = [];
 
       for (const lensflare of this.lensflares) lensflare.GetRenderables(this.updateContext.GetFrustum(), visible);
@@ -2857,6 +2859,7 @@ export class EveSpaceScene extends ITr2Scene
         this.RenderRenderables(visible, this._secondaryBatches.get(TriBatchType.TRIBATCHTYPE_ADDITIVE), TriBatchType.TRIBATCHTYPE_ADDITIVE, RenderingMode.RM_ALPHA_ADDITIVE, renderContext);
         renderContext.SetReadOnlyDepth(false);
       }
+      GPU_REGION_END(renderContext);
     }
 
     esm.EndManagedRendering();
@@ -3133,6 +3136,7 @@ export class EveSpaceScene extends ITr2Scene
       }
 
       const esm = renderContext.GetEffectStateManager();
+      GPU_REGION(renderContext, "Background");
       if (velocityMap)
       {
         esm.PushRenderTarget__TextureAL(velocityMap, 1);
@@ -3161,6 +3165,7 @@ export class EveSpaceScene extends ITr2Scene
       }
 
       if (this.planets.length) renderContext.Clear({ clearDepth: true, depth: 0 });
+      GPU_REGION_END(renderContext);
       esm.EndManagedRendering();
       return hasBackgroundDistortionBatches;
     }
@@ -3191,6 +3196,7 @@ export class EveSpaceScene extends ITr2Scene
     if (!manager || manager.GetRenderQueueLength() === 0) return;
 
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSpaceScene::UpdateImpostors");
+    GPU_REGION(renderContext, "Impostors Update");
     const esm = renderContext.GetEffectStateManager();
     Tr2Renderer.PushViewTransform();
     Tr2Renderer.PushProjection();
@@ -3226,6 +3232,7 @@ export class EveSpaceScene extends ITr2Scene
       Tr2Renderer.PopProjection();
       Tr2Renderer.PopViewTransform();
     }
+    GPU_REGION_END(renderContext);
     TelemetryZone.end(zone);
   }
 
@@ -3247,6 +3254,8 @@ export class EveSpaceScene extends ITr2Scene
 
     for (let index = 0; index < manager.GetRenderQueueLength(); index++)
     {
+      GPU_REGION(renderContext, "Impostor Update");
+
       const object = manager.BeginImpostorUpdate(index, renderContext);
       const sphere = vec4.set(scratch.sphere, 0, 0, 0, 1);
       object.GetImpostorBoundingSphere(sphere);
@@ -3286,6 +3295,7 @@ export class EveSpaceScene extends ITr2Scene
 
       this.ClearBatches(batches);
       manager.EndImpostorUpdate(index, renderContext);
+      GPU_REGION_END(renderContext);
     }
   }
 
@@ -4030,6 +4040,7 @@ export class EveSpaceScene extends ITr2Scene
       let renderingMode;
 
       esm.BeginManagedRendering();
+      GPU_REGION(renderContext, "Depth Pass");
       esm.SetRenderTarget(1, customStencil);
       esm.PushRenderTarget__Current();
 
@@ -4105,6 +4116,7 @@ export class EveSpaceScene extends ITr2Scene
 
       esm.PopRenderTarget();
       esm.SetRenderTarget(1, null);
+      GPU_REGION_END(renderContext);
       esm.EndManagedRendering();
       if (this.volumetricsRenderer)
       {
@@ -4361,6 +4373,7 @@ export class EveSpaceScene extends ITr2Scene
       && this.shadowQualitySetting !== ShadowQuality.SHADOW_RAYTRACED)
     {
       // PointLight/SpotLight shadow maps (cpp:2608-2626). The atlas creation may fail, so it is checked.
+      GPU_REGION(renderContext, "PointLight/SpotLight Shadow Maps");
       const shadowMap = lightManager.GetShadowMapAtlas(gpuResourcePool);
       if (shadowMap.IsValid())
       {
@@ -4374,6 +4387,7 @@ export class EveSpaceScene extends ITr2Scene
         this.FinishRenderingShadowMapForLights(renderContext);
         result.pointLightShadowDepth = shadowMap;
       }
+      GPU_REGION_END(renderContext);
     }
 
     return result;
@@ -4507,6 +4521,8 @@ export class EveSpaceScene extends ITr2Scene
       }
       TelemetryZone.end(getBatchesZone);
 
+      GPU_REGION(renderContext, "Cascaded shadow maps");
+
       const esm = renderContext.GetEffectStateManager();
       const shaderTypeMask = renderContext.GetRenderContextAL().constructor.SHADER_TYPE_MASK;
       const perFrameVsMask = (1 << ShaderType.VERTEX_SHADER) | (shaderTypeMask & (
@@ -4516,6 +4532,7 @@ export class EveSpaceScene extends ITr2Scene
         | (1 << ShaderType.DOMAIN_SHADER)
       ));
 
+      GPU_REGION(renderContext, "Cascade rendering");
       renderContext.SetRenderState(RenderState.RS_DEPTH_CLIP_ENABLE, 0);
 
       try
@@ -4562,6 +4579,7 @@ export class EveSpaceScene extends ITr2Scene
       finally
       {
         renderContext.SetRenderState(RenderState.RS_DEPTH_CLIP_ENABLE, 1);
+        GPU_REGION_END(renderContext);
       }
 
       this.PopulatePerFramePSData__ShadowMap(this._perFramePS, shadowMap, renderContext);
@@ -4577,6 +4595,7 @@ export class EveSpaceScene extends ITr2Scene
       }
 
 
+      GPU_REGION_END(renderContext);
       return {
         shadowMap: result ?? new GpuResourceHandle(),
         cascadedShadowDepth,

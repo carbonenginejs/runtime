@@ -29,7 +29,7 @@ import { RenderingMode } from "#consts/graphics";
 import { Tr2TextureAL } from "../../../trinityal/Tr2TextureAL/Tr2TextureAL.js";
 import { Tr2SubresourceData } from "../../../trinityal/Tr2HalHelperStructures/Tr2SubresourceData.js";
 import { ShadowQuality, TriVariableContentType } from "../../generated/trinityCore/enums.js";
-import { Tr2GpuProfiler } from "../Tr2GpuProfiler.js";
+import { GPU_REGION, GPU_REGION_END, Tr2GpuProfiler } from "../Tr2GpuProfiler.js";
 import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
 import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTelemetryCategory.js";
 
@@ -552,6 +552,7 @@ export class Tr2VolumetricsRenderer extends IRoot
       return Tr2VolumetricsRenderer.getEmptyVolumetricTexture(gpuResourcePool);
     }
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2VolumetricsRenderer::RenderVolumetrics");
+    GPU_REGION(renderContext, "Volumetrics");
     const store = Tr2VariableStore.globalStore();
     store.RegisterVariable__TextureAL("EveSceneFroxelFogMap", froxelFog);
     const sceneInformation = { quality: this.quality, depthSlices, targetWidth: width,
@@ -565,8 +566,10 @@ export class Tr2VolumetricsRenderer extends IRoot
     try
     {
       registry.ProcessComponents(componentType, cloud => cloud.SetSceneInformation(sceneInformation));
+      GPU_REGION(renderContext, "Lightmaps");
       registry.ProcessComponentsUntil(componentType, cloud => cloud.UpdateVolumetricLightmap(renderContext));
-      volumeSlices = gpuResourcePool.GetTempTexture("VolumetricSlices", description, slicesUsage);
+      GPU_REGION_END(renderContext);
+      volumeSlices =gpuResourcePool.GetTempTexture("VolumetricSlices", description, slicesUsage);
       this.lastRequestedWidth = width;
       this.lastRequestedHeight = height;
       for (let slot = 0; slot < 4; slot++)
@@ -658,6 +661,7 @@ export class Tr2VolumetricsRenderer extends IRoot
       if (volumetricDepth) gpuResourcePool.Free(volumetricDepth);
       if (blurScratch) gpuResourcePool.Free(blurScratch);
       store.RegisterVariable__TextureAL("EveSceneFroxelFogMap", new Tr2TextureAL());
+      GPU_REGION_END(renderContext);
       TelemetryZone.end(zone);
     }
   }
@@ -786,7 +790,6 @@ export class Tr2VolumetricsRenderer extends IRoot
    *   - **Constants.** They are filled into a FogPerObjectData record and copied into the locked buffer as bytes, so
    *   the bit-field light words arrive intact.
    *   - **Pool handles.** They are released explicitly; the froxel handle is returned to the caller, who releases it.
-   *   - **GPU regions.** Carbon's GPU regions are not ported.
    * @renamed RenderFog
    * @param {Tr2VolumetricsRendererFogViewDependentResources} resources The view's froxel effects and temporal state.
    * @param {object} renderContext The context to draw through.
@@ -849,120 +852,143 @@ export class Tr2VolumetricsRenderer extends IRoot
 
     if (!froxelsEnabled) return null;
 
-    let shadowType;
-    if (raytracingGeometry !== null && raytracingGeometry.HasGeometry() && shadowQuality === ShadowQuality.SHADOW_RAYTRACED
-      && resources.rtCalculateFroxels && resources.rtCalculateFroxels.GetShaderStateInterface())
-    {
-      shadowType = Tr2VolumetricsRenderer._shadowType.SHADOWS_RAYTRACED;
-    }
-    else if (cascadedShadowMap !== null && (shadowQuality === ShadowQuality.SHADOW_LOW || shadowQuality === ShadowQuality.SHADOW_HIGH))
-    {
-      shadowType = Tr2VolumetricsRenderer._shadowType.SHADOWS_CASCADED;
-    }
-    else
-    {
-      shadowType = Tr2VolumetricsRenderer._shadowType.SHADOWS_DISABLED;
-    }
-
-    if (temporalFog)
-    {
-      // The per-frame jitter offset.
-      const g = 1.61803398874989484820;
-      const g2 = 1.32471795724474602596;
-      const jitter = resources.froxelJitter;
-      jitter[0] += 1 / (g2 * g2);
-      jitter[1] += 1 / g2;
-      jitter[2] += 1 / g;
-      jitter[0] -= Math.floor(jitter[0]);
-      jitter[1] -= Math.floor(jitter[1]);
-      jitter[2] -= Math.floor(jitter[2]);
-    }
-
-    if (!this._fogConstantBuffer.IsValid())
-    {
-      if (Failed(this._fogConstantBuffer.Create__Size(this._fogPerObjectData.GetData().byteLength, renderContext))) return null;
-    }
-
-    const data = this._fogPerObjectData;
-    this._UpdatePerObjectData(data, view, projection, viewLast, projectionLast, origin, originShift, sunDirection, sunColor,
-      width, height, depth, resources.froxelJitter,
-      shadowType === Tr2VolumetricsRenderer._shadowType.SHADOWS_CASCADED ? cascadedShadowMap : null);
-    const locked = this._fogConstantBuffer.Lock(renderContext);
-    if (Failed(locked.result) || !locked.data) return null;
-    const bytes = data.GetData();
-    locked.data.set(new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength)); // alloc: byte view of the record for the upload
-    if (Failed(this._fogConstantBuffer.Unlock(renderContext))) return null;
-    if (Failed(renderContext.SetConstants(this._fogConstantBuffer, ShaderType.COMPUTE_SHADER, PER_OBJECT_VS))) return null;
-
-    const dimensions = Tr2BitmapDimensions.create__AllFields(TextureType.TEX_TYPE_3D, PixelFormat.PIXEL_FORMAT_R11G11B10_FLOAT,
-      width, height, depth, 1, 1);
-    const froxelUsage = Tr2GpuUsage.UNORDERED_ACCESS | Tr2GpuUsage.SHADER_RESOURCE;
-    const fogFroxels = gpuResourcePool.GetTempTexture("FogFroxels", dimensions, froxelUsage);
-
-    const workgroupSize = 4;
-    const wgX = Math.floor((width + workgroupSize - 1) / workgroupSize);
-    const wgY = Math.floor((height + workgroupSize - 1) / workgroupSize);
-    const wgZ = Math.floor((depth + workgroupSize - 1) / workgroupSize);
-
-    let temporalFroxels0 = null;
-    let temporalFroxels1 = null;
+    GPU_REGION(renderContext, "Froxel Fog");
     try
     {
-      if (shadowType === Tr2VolumetricsRenderer._shadowType.SHADOWS_RAYTRACED)
+      let shadowType;
+      if (raytracingGeometry !== null && raytracingGeometry.HasGeometry() && shadowQuality === ShadowQuality.SHADOW_RAYTRACED
+        && resources.rtCalculateFroxels && resources.rtCalculateFroxels.GetShaderStateInterface())
       {
-        throw new Error("Tr2VolumetricsRenderer.RenderFog: raytraced froxel shadows need DispatchRays, which no JavaScript backend provides.");
+        shadowType = Tr2VolumetricsRenderer._shadowType.SHADOWS_RAYTRACED;
+      }
+      else if (cascadedShadowMap !== null && (shadowQuality === ShadowQuality.SHADOW_LOW || shadowQuality === ShadowQuality.SHADOW_HIGH))
+      {
+        shadowType = Tr2VolumetricsRenderer._shadowType.SHADOWS_CASCADED;
       }
       else
       {
-        // Otherwise, just a plain compute shader.
-        const calculateFroxels = resources.calculateFroxels;
-        calculateFroxels.SetOption("SHADOWS", shadowType === Tr2VolumetricsRenderer._shadowType.SHADOWS_CASCADED ? "SHADOWS_ENABLED" : "SHADOWS_DISABLED");
-        calculateFroxels.SetOption("GOD_RAY_NOISE", this.godRayNoiseIntensity > 0 ? "GOD_RAY_NOISE_ENABLED" : "GOD_RAY_NOISE_DISABLED");
-        calculateFroxels.SetOption("FOG_NOISE", this.fogNoiseIntensity > 0 ? "FOG_NOISE_ENABLED" : "FOG_NOISE_DISABLED");
-        calculateFroxels.SetParameter__TextureProvider("Noise3DTexture", this._froxel3DNoise);
-        calculateFroxels.SetParameter__TextureAL("RtFroxelOutputTexture", fogFroxels.Get());
-        Tr2Renderer.runComputeShader(calculateFroxels, wgX, wgY, wgZ, renderContext);
+        shadowType = Tr2VolumetricsRenderer._shadowType.SHADOWS_DISABLED;
       }
 
       if (temporalFog)
       {
-        const clear = texture => { renderContext.ClearUav(texture, Tr2VolumetricsRenderer._temporalClearValue, true); };
-        temporalFroxels0 = gpuResourcePool.GetPersistentTexture("TemporalFroxelFog0", dimensions, froxelUsage, clear);
-        temporalFroxels1 = gpuResourcePool.GetPersistentTexture("TemporalFroxelFog1", dimensions, froxelUsage, clear);
-
-        const temporalInput = resources.currentTemporalFroxels ? temporalFroxels0 : temporalFroxels1;
-        const temporalOutput = resources.currentTemporalFroxels ? temporalFroxels1 : temporalFroxels0;
-        resources.currentTemporalFroxels = !resources.currentTemporalFroxels;
-
-        resources.filterFroxels.SetParameter__TextureAL("InputTexture", fogFroxels.Get());
-        resources.filterFroxels.SetParameter__TextureAL("PreviousTexture", temporalInput.Get());
-        resources.filterFroxels.SetParameter__TextureAL("OutputTexture", temporalOutput.Get());
-        Tr2Renderer.runComputeShader(resources.filterFroxels, wgX, wgY, wgZ, renderContext);
-
-        resources.raymarchFroxels.SetParameter__TextureAL("InputTexture", temporalOutput.Get());
+        // The per-frame jitter offset.
+        const g = 1.61803398874989484820;
+        const g2 = 1.32471795724474602596;
+        const jitter = resources.froxelJitter;
+        jitter[0] += 1 / (g2 * g2);
+        jitter[1] += 1 / g2;
+        jitter[2] += 1 / g;
+        jitter[0] -= Math.floor(jitter[0]);
+        jitter[1] -= Math.floor(jitter[1]);
+        jitter[2] -= Math.floor(jitter[2]);
       }
 
-      resources.raymarchFroxels.SetParameter__TextureAL("OutputTexture", fogFroxels.Get());
-      // An 8x4 workgroup is faster here.
-      Tr2Renderer.runComputeShader(resources.raymarchFroxels, Math.floor((width + 7) / 8), Math.floor((height + 3) / 4), 1, renderContext);
+      if (!this._fogConstantBuffer.IsValid())
+      {
+        if (Failed(this._fogConstantBuffer.Create__Size(this._fogPerObjectData.GetData().byteLength, renderContext))) return null;
+      }
 
-      renderContext.GetEffectStateManager().ApplyStandardStates(RenderingMode.RM_ALPHA);
-      resources.applyFroxels.SetOption("ENVIRONMENT_LIGHTING", this.environmentIntensity > 0 ? "ENVIRONMENT_LIGHTING_ENABLED" : "ENVIRONMENT_LIGHTING_DISABLED");
-      resources.applyFroxels.SetParameter__TextureAL("EveSceneFroxelFogMap", fogFroxels.Get());
-      Tr2Renderer.drawScreenQuad(renderContext, resources.applyFroxels);
-      resources.applyFroxels.SetParameter__TextureAL("EveSceneFroxelFogMap", new Tr2TextureAL());
-    }
-    catch (error)
-    {
-      gpuResourcePool.Free(fogFroxels);
-      throw error;
+      const data = this._fogPerObjectData;
+      this._UpdatePerObjectData(data, view, projection, viewLast, projectionLast, origin, originShift, sunDirection, sunColor,
+        width, height, depth, resources.froxelJitter,
+        shadowType === Tr2VolumetricsRenderer._shadowType.SHADOWS_CASCADED ? cascadedShadowMap : null);
+      const locked = this._fogConstantBuffer.Lock(renderContext);
+      if (Failed(locked.result) || !locked.data) return null;
+      const bytes = data.GetData();
+      locked.data.set(new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength)); // alloc: byte view of the record for the upload
+      if (Failed(this._fogConstantBuffer.Unlock(renderContext))) return null;
+      if (Failed(renderContext.SetConstants(this._fogConstantBuffer, ShaderType.COMPUTE_SHADER, PER_OBJECT_VS))) return null;
+
+      const dimensions = Tr2BitmapDimensions.create__AllFields(TextureType.TEX_TYPE_3D, PixelFormat.PIXEL_FORMAT_R11G11B10_FLOAT,
+        width, height, depth, 1, 1);
+      const froxelUsage = Tr2GpuUsage.UNORDERED_ACCESS | Tr2GpuUsage.SHADER_RESOURCE;
+      const fogFroxels = gpuResourcePool.GetTempTexture("FogFroxels", dimensions, froxelUsage);
+
+      const workgroupSize = 4;
+      const wgX = Math.floor((width + workgroupSize - 1) / workgroupSize);
+      const wgY = Math.floor((height + workgroupSize - 1) / workgroupSize);
+      const wgZ = Math.floor((depth + workgroupSize - 1) / workgroupSize);
+
+      let temporalFroxels0 = null;
+      let temporalFroxels1 = null;
+      try
+      {
+        GPU_REGION(renderContext, "Calculate froxels");
+        try
+        {
+          if (shadowType === Tr2VolumetricsRenderer._shadowType.SHADOWS_RAYTRACED)
+          {
+            throw new Error("Tr2VolumetricsRenderer.RenderFog: raytraced froxel shadows need DispatchRays, which no JavaScript backend provides.");
+          }
+          else
+          {
+            // Otherwise, just a plain compute shader.
+            const calculateFroxels = resources.calculateFroxels;
+            calculateFroxels.SetOption("SHADOWS", shadowType === Tr2VolumetricsRenderer._shadowType.SHADOWS_CASCADED ? "SHADOWS_ENABLED" : "SHADOWS_DISABLED");
+            calculateFroxels.SetOption("GOD_RAY_NOISE", this.godRayNoiseIntensity > 0 ? "GOD_RAY_NOISE_ENABLED" : "GOD_RAY_NOISE_DISABLED");
+            calculateFroxels.SetOption("FOG_NOISE", this.fogNoiseIntensity > 0 ? "FOG_NOISE_ENABLED" : "FOG_NOISE_DISABLED");
+            calculateFroxels.SetParameter__TextureProvider("Noise3DTexture", this._froxel3DNoise);
+            calculateFroxels.SetParameter__TextureAL("RtFroxelOutputTexture", fogFroxels.Get());
+            Tr2Renderer.runComputeShader(calculateFroxels, wgX, wgY, wgZ, renderContext);
+          }
+        }
+        finally
+        {
+          GPU_REGION_END(renderContext);
+        }
+
+        if (temporalFog)
+        {
+          GPU_REGION(renderContext, "Temporal filter");
+
+          const clear = texture => { renderContext.ClearUav(texture, Tr2VolumetricsRenderer._temporalClearValue, true); };
+          temporalFroxels0 = gpuResourcePool.GetPersistentTexture("TemporalFroxelFog0", dimensions, froxelUsage, clear);
+          temporalFroxels1 = gpuResourcePool.GetPersistentTexture("TemporalFroxelFog1", dimensions, froxelUsage, clear);
+
+          const temporalInput = resources.currentTemporalFroxels ? temporalFroxels0 : temporalFroxels1;
+          const temporalOutput = resources.currentTemporalFroxels ? temporalFroxels1 : temporalFroxels0;
+          resources.currentTemporalFroxels = !resources.currentTemporalFroxels;
+
+          resources.filterFroxels.SetParameter__TextureAL("InputTexture", fogFroxels.Get());
+          resources.filterFroxels.SetParameter__TextureAL("PreviousTexture", temporalInput.Get());
+          resources.filterFroxels.SetParameter__TextureAL("OutputTexture", temporalOutput.Get());
+          Tr2Renderer.runComputeShader(resources.filterFroxels, wgX, wgY, wgZ, renderContext);
+
+          resources.raymarchFroxels.SetParameter__TextureAL("InputTexture", temporalOutput.Get());
+          GPU_REGION_END(renderContext);
+        }
+
+        GPU_REGION(renderContext, "Raymarch");
+        resources.raymarchFroxels.SetParameter__TextureAL("OutputTexture", fogFroxels.Get());
+        // An 8x4 workgroup is faster here.
+        Tr2Renderer.runComputeShader(resources.raymarchFroxels, Math.floor((width + 7) / 8), Math.floor((height + 3) / 4), 1, renderContext);
+        GPU_REGION_END(renderContext);
+
+        GPU_REGION(renderContext, "Apply to scene");
+        renderContext.GetEffectStateManager().ApplyStandardStates(RenderingMode.RM_ALPHA);
+        resources.applyFroxels.SetOption("ENVIRONMENT_LIGHTING", this.environmentIntensity > 0 ? "ENVIRONMENT_LIGHTING_ENABLED" : "ENVIRONMENT_LIGHTING_DISABLED");
+        resources.applyFroxels.SetParameter__TextureAL("EveSceneFroxelFogMap", fogFroxels.Get());
+        Tr2Renderer.drawScreenQuad(renderContext, resources.applyFroxels);
+        resources.applyFroxels.SetParameter__TextureAL("EveSceneFroxelFogMap", new Tr2TextureAL());
+        GPU_REGION_END(renderContext);
+      }
+      catch (error)
+      {
+        gpuResourcePool.Free(fogFroxels);
+        throw error;
+      }
+      finally
+      {
+        if (temporalFroxels0) gpuResourcePool.Free(temporalFroxels0);
+        if (temporalFroxels1) gpuResourcePool.Free(temporalFroxels1);
+      }
+      return fogFroxels;
     }
     finally
     {
-      if (temporalFroxels0) gpuResourcePool.Free(temporalFroxels0);
-      if (temporalFroxels1) gpuResourcePool.Free(temporalFroxels1);
+      GPU_REGION_END(renderContext);
     }
-    return fogFroxels;
   }
 
   /**
@@ -1012,6 +1038,8 @@ export class Tr2VolumetricsRenderer extends IRoot
 
     if (environmentLightingEnabled)
     {
+      GPU_REGION(renderContext, "Update Fog Environment Map");
+
       const g = 1.61803398874989484820;
       const g2 = 1.32471795724474602596;
 
@@ -1040,6 +1068,7 @@ export class Tr2VolumetricsRenderer extends IRoot
       effect.SetParameter("Random", this._environmentRandom);
       effect.SetParameter__TextureProvider("PrecomputedMieEnvironmentMap", this.mieEnvironmentMap);
       Tr2Renderer.runComputeShader(effect, environmentMapResolution / 8, environmentMapResolution / 8, 6, renderContext);
+      GPU_REGION_END(renderContext);
     }
   }
 
@@ -1311,6 +1340,7 @@ export class Tr2VolumetricsRenderer extends IRoot
     registry.ProcessComponents(EveComponentType.VolumetricRenderable,
       cloud => cloud.GetVolumetricShadowBatches(batches));
     if (!batches.GetBatchCount()) return;
+    GPU_REGION(renderContext, "Volumetric Shadows");
     batches.Finalize();
     const esm = renderContext.GetEffectStateManager();
     esm.PushRenderTarget__TextureAL(shadowMap);
@@ -1322,6 +1352,7 @@ export class Tr2VolumetricsRenderer extends IRoot
       batches.Clear();
       esm.PopRenderTarget();
       esm.PopDepthStencilBuffer();
+      GPU_REGION_END(renderContext);
     }
   }
 

@@ -2,6 +2,7 @@
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Tr2Denoiser.h
 import { Tr2Renderer } from "./Tr2Renderer.js";
+import { GPU_REGION, GPU_REGION_END } from "./Tr2GpuProfiler.js";
 import { INotify } from "#exposure/interfaces/INotify";
 //   trinity/trinity/Tr2Denoiser.cpp
 //
@@ -195,7 +196,7 @@ export class Tr2Denoiser extends INotify
    *
    * @adapted JavaScript has no overloads or destructors: named by its index argument, pass handles are freed explicitly
    *   in a finally block that also pops the render target and depth buffer, and an invalid source or depth returns null
-   *   where Carbon returns an empty handle; takes an unused renderer argument, and omits the GPU_REGION markers
+   *   where Carbon returns an empty handle; and takes an unused renderer argument
    * @param {object} source The noisy texture, as a pool handle.
    * @param {object} depth The scene depth buffer.
    * @param {Tr2TextureAL} normals The normals; an uncreated one selects the permutation without them.
@@ -250,18 +251,22 @@ export class Tr2Denoiser extends INotify
 
       estimate = this._Pass(gpuResourcePool, "Tr2Denoiser Noise Estimate", width, height);
 
+      GPU_REGION(renderContext, "Estimate noise");
       esm.SetRenderTarget(0, estimate.Get());
       renderContext.RenderPassHint(OVERWRITE_AND_KEEP, null);
       this._estimateNoise.SetParameter__TextureAL("Source", sourceTexture);
       Tr2Renderer.drawScreenQuad(renderContext, this._estimateNoise);
       this._estimateNoise.SetParameter__TextureAL("Source", null);
+      GPU_REGION_END(renderContext);
 
       mask = this._Pass(gpuResourcePool, "Tr2Denoiser Denoise Mask", width, height);
 
+      GPU_REGION(renderContext, "Estimate denoising");
       this._denoiseEstimate.SetParameter__TextureAL("Source", estimate.Get());
       esm.SetRenderTarget(0, mask.Get());
       renderContext.RenderPassHint(OVERWRITE_AND_KEEP, null);
       Tr2Renderer.drawScreenQuad(renderContext, this._denoiseEstimate);
+      GPU_REGION_END(renderContext);
 
       // Carbon releases the estimate here, before borrowing the next target, so
       // the pool can hand the same surface back rather than grow (`cpp:118`).
@@ -269,6 +274,7 @@ export class Tr2Denoiser extends INotify
 
       temp = this._Pass(gpuResourcePool, "Tr2Denoiser Temp", width, height);
 
+      GPU_REGION(renderContext, "Denoise horizontal");
       this._SetPassParameters(this._denoiseHoriz, vec2.fromValues(1, 0), depth, normals, projection, sourceSize, upscaling);
       this._denoiseHoriz.SetParameter__TextureAL("Source", sourceTexture);
       this._denoiseHoriz.SetParameter__TextureAL("NoiseEstimate", mask.Get());
@@ -277,11 +283,13 @@ export class Tr2Denoiser extends INotify
       Tr2Renderer.drawScreenQuad(renderContext, this._denoiseHoriz);
       this._denoiseHoriz.SetParameter__TextureAL("Source", null);
       this._denoiseHoriz.SetParameter__TextureAL("NoiseEstimate", null);
+      GPU_REGION_END(renderContext);
 
       gpuResourcePool.Free(source);
 
       result = this._Pass(gpuResourcePool, "Tr2Denoiser Result", width, height);
 
+      GPU_REGION(renderContext, "Denoise vertical");
       this._SetPassParameters(this._denoiseVert, vec2.fromValues(0, 1), depth, normals, projection, sourceSize, upscaling);
       this._denoiseVert.SetParameter__TextureAL("Source", temp.Get());
       this._denoiseVert.SetParameter__TextureAL("NoiseEstimate", mask.Get());
@@ -290,6 +298,7 @@ export class Tr2Denoiser extends INotify
       Tr2Renderer.drawScreenQuad(renderContext, this._denoiseVert);
       this._denoiseVert.SetParameter__TextureAL("Source", null);
       this._denoiseVert.SetParameter__TextureAL("NoiseEstimate", null);
+      GPU_REGION_END(renderContext);
 
       // Both blur effects hold the depth and normal buffers until here, so a
       // later pass cannot inherit them (`cpp:155-158`).

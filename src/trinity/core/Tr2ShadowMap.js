@@ -10,6 +10,7 @@ import { vec4 } from "#math/vec4";
 import { PixelFormat, Tr2GpuUsage } from "#consts/render-context";
 import { Tr2Effect } from "../shader/Tr2Effect.js";
 import { Tr2Denoiser } from "./Tr2Denoiser.js";
+import { GPU_REGION, GPU_REGION_END } from "./Tr2GpuProfiler.js";
 import { Tr2TextureAL } from "#trinityal";
 import { GpuResourceHandle } from "./Tr2GpuResourcePool/GpuResourceHandle.js";
 import { Tr2VariableStore } from "./variable/Tr2VariableStore.js";
@@ -642,6 +643,7 @@ export class Tr2ShadowMap extends INotify
 
     const esm = renderContext.GetEffectStateManager();
 
+    GPU_REGION(renderContext, "Denoising");
     esm.PushRenderTarget__TextureAL(shadowMapResult.Get());
     esm.PushDepthStencilBuffer__TextureAL(null);
 
@@ -678,6 +680,7 @@ export class Tr2ShadowMap extends INotify
     {
       esm.PopRenderTarget();
       esm.PopDepthStencilBuffer();
+      GPU_REGION_END(renderContext);
       TelemetryZone.end(zone);
     }
   }

@@ -11,6 +11,7 @@ import { Failed, Tr2BitmapDimensions, Tr2ConstantBufferAL } from "#trinityal";
 import { SSAOQuality } from "../generated/trinityCore/enums.js";
 import { Tr2Effect } from "../shader/Tr2Effect.js";
 import { PER_OBJECT_VS, Tr2Renderer } from "../core/Tr2Renderer.js";
+import { GPU_REGION, GPU_REGION_END } from "../core/Tr2GpuProfiler.js";
 import { GpuResourceHandle } from "../core/Tr2GpuResourcePool/GpuResourceHandle.js";
 import { blue } from "#blue";
 
@@ -249,7 +250,7 @@ export class Tr2SSAO extends IRoot
    * empty handle when the detail layer is disabled (`Tr2SSAO.cpp:84-123`).
    *
    * CORTAO's effects and lookup table are made on the first call, as Carbon's
-   * are. Carbon's GPU regions are not ported.
+   * are.
    *
    * @adapted the CACAO pass (PerformPass, cpp:125-533) is not ported; with CORTAO off this answers the disabled layer's empty handle.
    * @param {object} depthBuffer The scene depth, a `Tr2TextureAL`.
@@ -265,23 +266,39 @@ export class Tr2SSAO extends IRoot
   {
     if (!this.enabled) return new GpuResourceHandle();
 
-    // CACAO (cpp:117-121) is not ported: no ambient occlusion, as with the layer disabled (cpp:87-90).
-    if (!this.cortaoEnabled) return new GpuResourceHandle();
-
-    if (!this._cortaoInitialized)
+    GPU_REGION(renderContext, "SSAO");
+    try
     {
-      this._cortaoEffect = new Tr2Effect();
-      this._cortaoEffect.SetEffectPathName(CORTAO_EFFECT_PATH);
+      // CACAO (cpp:117-121) is not ported: no ambient occlusion, as with the layer disabled (cpp:87-90).
+      if (!this.cortaoEnabled) return new GpuResourceHandle();
 
-      this._cortaoBlurEffect = new Tr2Effect();
-      this._cortaoBlurEffect.SetEffectPathName(CORTAO_BLUR_EFFECT_PATH);
+      if (!this._cortaoInitialized)
+      {
+        this._cortaoEffect = new Tr2Effect();
+        this._cortaoEffect.SetEffectPathName(CORTAO_EFFECT_PATH);
 
-      this._cortaoLookupTable = blue.resMan.GetResource(CORTAO_LOOKUP_TABLE_PATH);
+        this._cortaoBlurEffect = new Tr2Effect();
+        this._cortaoBlurEffect.SetEffectPathName(CORTAO_BLUR_EFFECT_PATH);
 
-      this._cortaoInitialized = true;
+        this._cortaoLookupTable = blue.resMan.GetResource(CORTAO_LOOKUP_TABLE_PATH);
+
+        this._cortaoInitialized = true;
+      }
+
+      GPU_REGION(renderContext, "CORTAO");
+      try
+      {
+        return this.ComputeCORTAO(depthBuffer, normalBuffer, gpuResourcePool, renderContext, temporal);
+      }
+      finally
+      {
+        GPU_REGION_END(renderContext);
+      }
     }
-
-    return this.ComputeCORTAO(depthBuffer, normalBuffer, gpuResourcePool, renderContext, temporal);
+    finally
+    {
+      GPU_REGION_END(renderContext);
+    }
   }
 
   /**
@@ -292,13 +309,13 @@ export class Tr2SSAO extends IRoot
    * The pool textures Carbon holds as locals (the packed buffer, the blur
    * buffer) are freed before returning; the output is the caller's.
    *
-   * Adapted in three places. The constants bind at `PER_OBJECT_VS`, the value
+   * Adapted in two places. The constants bind at `PER_OBJECT_VS`, the value
    * of Carbon's static `Tr2Renderer::GetPerObjectVSStartRegister()`, which is
    * an instance method here. The view, projection and clip planes come from
    * the render context, which holds Tr2Renderer's camera state in this
-   * runtime. Carbon's GPU regions are not ported.
+   * runtime.
    *
-   * @adapted not yet ported: GPU regions. No scope guards: finally frees the pool textures Carbon's handles free. The
+   * @adapted no scope guards: finally frees the pool textures Carbon's handles free. The
    *   constant buffer is created on the render context passed in where Carbon uses its primary render context, and
    *   binds at the PER_OBJECT_VS constant where Carbon calls Tr2Renderer::GetPerObjectVSStartRegister. Carbon's lock
    *   block is the method _FillCortaoPerObjectData.
@@ -371,8 +388,12 @@ export class Tr2SSAO extends IRoot
       cortao.SetParameter__TextureProvider("LookupTable", this._cortaoLookupTable);
       cortao.SetParameter__TextureAL("OutputBuffer", output);
 
+      GPU_REGION(renderContext, "Pack");
       Tr2Renderer.runComputeShader(cortao, "Pack", DispatchSize(PACK_WORK_GROUP_SIZE, width), DispatchSize(PACK_WORK_GROUP_SIZE, height), 1, renderContext);
+      GPU_REGION_END(renderContext);
+      GPU_REGION(renderContext, "Main pass");
       Tr2Renderer.runComputeShader(cortao, "MainPass", DispatchSize(MAIN_PASS_WORK_GROUP_SIZE, width), DispatchSize(MAIN_PASS_WORK_GROUP_SIZE, height), 1, renderContext);
+      GPU_REGION_END(renderContext);
 
       if (this.cortaoBlur)
       {
@@ -384,18 +405,24 @@ export class Tr2SSAO extends IRoot
 
         try
         {
+          GPU_REGION(renderContext, "Blur");
           blur.SetParameter__TextureAL("PackedDataBuffer", packed);
           blur.SetOption("BENT_NORMAL", bentNormal);
 
+          GPU_REGION(renderContext, "Pass 1");
           blur.SetOption("MODE", temporal ? "MODE_TEMPORAL" : "MODE_PASS1");
           blur.SetParameter__TextureAL("SSAOInputBuffer", output);
           blur.SetParameter__TextureAL("SSAOOutputBuffer", blurBuffer.Get());
           Tr2Renderer.runComputeShader(blur, "Blur", groupsX, groupsY, 1, renderContext);
+          GPU_REGION_END(renderContext);
 
+          GPU_REGION(renderContext, "Pass 2");
           blur.SetOption("MODE", temporal ? "MODE_TEMPORAL" : "MODE_PASS2");
           blur.SetParameter__TextureAL("SSAOInputBuffer", blurBuffer.Get());
           blur.SetParameter__TextureAL("SSAOOutputBuffer", output);
           Tr2Renderer.runComputeShader(blur, "Blur", groupsX, groupsY, 1, renderContext);
+          GPU_REGION_END(renderContext);
+          GPU_REGION_END(renderContext);
         }
         finally
         {

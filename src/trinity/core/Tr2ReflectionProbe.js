@@ -31,6 +31,7 @@ import { ExFlag, PixelFormat, ShaderType, TextureType, Tr2GpuUsage, Tr2LoadActio
 import { BitmapDimensions as Tr2BitmapDimensions } from "#imageio";
 import { Tr2RenderTarget } from "./device/Tr2RenderTarget.js";
 import { Tr2Renderer } from "./Tr2Renderer.js";
+import { GPU_REGION, GPU_REGION_END } from "./Tr2GpuProfiler.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "./context/Tr2RenderContext.js";
 import { Tr2Effect } from "../shader/Tr2Effect.js";
 import { Tr2RuntimeTextureParameter } from "../shader/parameter/Tr2RuntimeTextureParameter.js";
@@ -497,6 +498,8 @@ export class Tr2ReflectionProbe extends INotify
   {
     if (!this.IsValid()) return;
 
+    GPU_REGION(renderContext, "Reflection Pre Filter");
+
     if (this.hollywoodMode)
     {
       // Tr2Renderer::GetInverseViewTransform().GetZ(): the third row, which
@@ -513,9 +516,17 @@ export class Tr2ReflectionProbe extends INotify
     }
 
     Tr2Renderer.runComputeShader(this._preFilterEffect, FILTER_SIZE * 2 / 8, FILTER_SIZE * 2 / 8, 6, renderContext);
+    GPU_REGION_END(renderContext);
+
+    GPU_REGION(renderContext, "Reflection Filter Mip Generation");
     this._preFilterTarget.GenerateMipMaps(renderContext);
+    GPU_REGION_END(renderContext);
+    GPU_REGION(renderContext, "Reflection Main Filter");
     Tr2Renderer.runComputeShader(this._filterEffect, FILTER_GROUP_DIM, 6, 1, renderContext);
+    GPU_REGION_END(renderContext);
+    GPU_REGION(renderContext, "Copy Mip");
     Tr2Renderer.runComputeShader(this._copyMipEffect, FILTER_SIZE * 2 / 8, FILTER_SIZE * 2 / 8, 6, renderContext);
+    GPU_REGION_END(renderContext);
   }
 
   /**
