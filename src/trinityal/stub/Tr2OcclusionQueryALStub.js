@@ -100,7 +100,7 @@ export class Tr2OcclusionQueryALStub extends Tr2DeviceResourceAL
    * Carbon's arguments (`Tr2OcclusionQueryALStub.cpp:67`), less the `count`
    * output, which comes back in the result.
    *
-   * @adapted
+   * @adapted JavaScript has no out-parameters, so the count comes back with the result as { result, count }
    * @param {object} _renderContext The context; the stub reads nothing from it.
    * @param {number} [_waitMode] A `WaitMode`; nothing to wait for here.
    * @returns {object} `{ result, count }`.

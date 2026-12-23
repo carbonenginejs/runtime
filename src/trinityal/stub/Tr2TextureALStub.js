@@ -388,7 +388,7 @@ export class Tr2TextureALStub extends Tr2DeviceResourceAL
    * was never created for reading is a caller mistake rather than a state
    * problem - which is why it answers `E_INVALIDCALL` and not `E_FAIL`.
    *
-   * @adapted
+   * @adapted JavaScript has no out-parameters, so the bytes and pitch come back with the result as { result, data, pitch }
    * @param {Tr2TextureSubresource} region The subresource to map.
    * @param {object} renderContext The context to map against.
    * @returns {{result: number, data: Uint8Array|null, pitch: number}} The mapping.
@@ -433,7 +433,7 @@ export class Tr2TextureALStub extends Tr2DeviceResourceAL
   /**
    * Allocates and returns the storage for one subresource, for writing.
    *
-   * @adapted
+   * @adapted JavaScript has no out-parameters, so the bytes and pitch come back with the result as { result, data, pitch }
    * @param {Tr2TextureSubresource} region The subresource to map.
    * @param {object} renderContext The context to map against.
    * @returns {{result: number, data: Uint8Array|null, pitch: number}} The mapping.

@@ -67,7 +67,7 @@ export class Tr2PipelineStatsQueryALStub extends Tr2DeviceResourceAL
   /**
    * The collected statistics.
    *
-   * @adapted
+   * @adapted JavaScript has no out-parameters, so the empty data set comes back with the result as { result, data }
    * @returns {object} `{ result, data }` with an empty data set.
    */
   GetStats()

@@ -165,7 +165,7 @@ export class Tr2BufferALStub extends Tr2DeviceResourceAL
   /**
    * Carbon's MapForReading( data, renderContext ): maps the whole buffer.
    *
-   * @adapted
+   * @adapted JavaScript has no out-parameters, so the mapped bytes come back with the result as { result, data }
    * @param {object} renderContext The context to map against.
    * @returns {{result: number, data: Uint8Array|null}} The mapping.
    */
@@ -230,7 +230,7 @@ export class Tr2BufferALStub extends Tr2DeviceResourceAL
   /**
    * Maps the whole buffer for writing.
    *
-   * @adapted
+   * @adapted JavaScript has no out-parameters, so the mapped bytes come back with the result as { result, data }
    * @param {object} renderContext The context to map against.
    * @returns {{result: number, data: Uint8Array|null}} The mapping.
    */

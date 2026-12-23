@@ -46,7 +46,7 @@ export class Tr2VideoAdapterInfoStub
   /**
    * How many adapters exist.
    *
-   * @adapted
+   * @adapted JavaScript has no out-parameters, so the count comes back with the result as { result, count }
    * @returns {object} `{ result, count }`.
    */
   static GetAdapterCount()
@@ -57,7 +57,7 @@ export class Tr2VideoAdapterInfoStub
   /**
    * What one adapter is.
    *
-   * @adapted
+   * @adapted JavaScript has no out-parameters, so the adapter info comes back with the result as { result, info }
    * @param {number} [_adapterIndex] Which adapter.
    * @returns {object} `{ result, info }`.
    */
@@ -82,7 +82,7 @@ export class Tr2VideoAdapterInfoStub
   /**
    * The monitor an adapter drives.
    *
-   * @adapted
+   * @adapted JavaScript has no out-parameters, so the monitor comes back with the result as { result, monitor }
    * @param {number} [_adapterIndex] Which adapter.
    * @returns {object} `{ result, monitor }`; there is no monitor.
    */
@@ -94,7 +94,7 @@ export class Tr2VideoAdapterInfoStub
   /**
    * The mode an adapter is currently in.
    *
-   * @adapted
+   * @adapted JavaScript has no out-parameters, so the mode comes back with the result as { result, mode }
    * @param {number} [_adapterIndex] Which adapter.
    * @returns {object} `{ result, mode }`.
    */
@@ -117,7 +117,7 @@ export class Tr2VideoAdapterInfoStub
   /**
    * How many modes an adapter offers for a back-buffer format.
    *
-   * @adapted
+   * @adapted JavaScript has no out-parameters, so the count comes back with the result as { result, count }
    * @param {number} [_adapterIndex] Which adapter.
    * @param {number} [_backBufferFormat] A `PixelFormat`.
    * @returns {object} `{ result, count }`.
@@ -134,7 +134,7 @@ export class Tr2VideoAdapterInfoStub
    * against the 800x600 it reports as current, which catches a caller that
    * treats the two as interchangeable.
    *
-   * @adapted
+   * @adapted JavaScript has no out-parameters, so the mode comes back with the result as { result, mode }
    * @param {number} [_adapterIndex] Which adapter.
    * @param {number} [_backBufferFormat] A `PixelFormat`.
    * @param {number} [_modeIndex] Which mode.
@@ -159,7 +159,7 @@ export class Tr2VideoAdapterInfoStub
   /**
    * The widest texture an adapter can hold.
    *
-   * @adapted
+   * @adapted JavaScript has no out-parameters, so the width comes back with the result as { result, maxWidth }
    * @param {number} [_adapterIndex] Which adapter.
    * @returns {object} `{ result, maxWidth }`.
    */

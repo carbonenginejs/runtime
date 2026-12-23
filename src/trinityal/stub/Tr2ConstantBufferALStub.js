@@ -77,7 +77,7 @@ export class Tr2ConstantBufferALStub extends Tr2DeviceResourceAL
   /**
    * Hands back the shadow copy to write into.
    *
-   * @adapted
+   * @adapted JavaScript has no out-parameters, so the locked storage comes back with the result as { result, data }
    * @returns {{result: number, data: Uint8Array|null}} The locked storage.
    */
   Lock()

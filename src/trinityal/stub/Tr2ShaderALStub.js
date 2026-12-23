@@ -111,7 +111,7 @@ export class Tr2ShaderALStub extends Tr2DeviceResourceAL
   /**
    * The stored bytecode.
    *
-   * @adapted
+   * @adapted JavaScript has no out-parameters, so the bytecode comes back with the result as { result, bytecode }
    * @returns {{result: number, bytecode: Uint8Array|null}} The bytecode.
    */
   GetBytecode()

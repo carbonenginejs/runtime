@@ -98,7 +98,7 @@ export class Tr2FenceALStub extends Tr2DeviceResourceAL
    * A stub device finishes instantly, so this is true whenever no marker is
    * outstanding.
    *
-   * @adapted
+   * @adapted JavaScript has no out-parameters, so the flag comes back with the result as { result, isReached }
    * @returns {object} `{ result, isReached }`.
    */
   IsReached()

@@ -44,7 +44,7 @@ export class Tr2ReadbackALStub extends Tr2DeviceResourceAL
   /**
    * Native out-parameters become a borrowed mapping record.
    *
-   * @adapted
+   * @adapted JavaScript has no out-parameters, so the bytes and row pitch come back with the result as { result, data, pitch }
    * @param {object} _renderContext The primary context; unused.
    * @returns {{result: number, data: Uint8Array|null, pitch: number}} `S_OK` with the copied bytes and their row pitch.
    */
@@ -56,7 +56,7 @@ export class Tr2ReadbackALStub extends Tr2DeviceResourceAL
   /**
    * Releases copied bytes and the explicit device-resource registration.
    *
-   * @adapted
+   * @adapted JavaScript has no deterministic destructor, so Destroy also leaves the device-resource registry
    */
   Destroy()
   {

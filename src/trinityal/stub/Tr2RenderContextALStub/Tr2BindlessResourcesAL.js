@@ -24,7 +24,7 @@ export class Tr2BindlessResourcesAL
    * cannot tell apart without the `instanceof` the port forbids, so this
    * throws and names the specific methods. Engine code calls those.
    *
-   * @adapted
+   * @notSupported JavaScript cannot see which overload a call means, so the bare Add throws and names the typed methods
    * @param {object} _resource The resource to make resident.
    * @throws {TypeError} Always.
    * @carbon

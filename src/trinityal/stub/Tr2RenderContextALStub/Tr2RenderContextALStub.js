@@ -593,7 +593,7 @@ export class Tr2RenderContextALStub extends Tr2RenderContextAL
    * (`Tr2RenderContextStub.cpp:249-260`), and the create is checked: a mode
    * with no size produces no back buffer rather than a zero-sized one.
    *
-   * @adapted
+   * @adapted takes no adapter argument: the stub ignores it and a page has no adapter index
    * @param {object} presentParameters `{ mode: { width, height } }`.
    * @returns {number} An `ALResult` value.
    */
@@ -663,7 +663,7 @@ export class Tr2RenderContextALStub extends Tr2RenderContextAL
    * array is `E_FAIL`, while an empty slot is `E_INVALIDCALL` - the caller
    * asked a reasonable question about a target that is not there.
    *
-   * @adapted
+   * @adapted JavaScript has no out-parameters, so the size comes back with the result as { result, width, height }
    * @param {number} [slot] Target slot.
    * @returns {{result: number, width: number, height: number}} The size.
    */
@@ -1821,7 +1821,7 @@ export class Tr2RenderContextALStub extends Tr2RenderContextAL
    * ones that body assigns; a port never silently fixes Carbon, so the quirk is
    * recorded here rather than resolved.
    *
-   * @adapted
+   * @adapted JavaScript has no out-parameters, so the four values come back as one record
    * @returns {object} The current upscaling setup.
    */
   GetUpscalingSetup()
