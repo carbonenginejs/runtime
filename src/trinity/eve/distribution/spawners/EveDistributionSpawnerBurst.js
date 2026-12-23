@@ -65,7 +65,7 @@ export class EveDistributionSpawnerBurst extends IEveDistributionSpawner
    * currently free placements plus the extra per-burst triggers in one go, and
    * disarms itself until restarted.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {EveUpdateContext} updateContext Supplies the frame delta time.
    * @param {EveChildUpdateParams} _params The child update parameters; unused.

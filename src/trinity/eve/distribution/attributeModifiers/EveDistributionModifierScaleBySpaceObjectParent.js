@@ -49,7 +49,7 @@ export class EveDistributionModifierScaleBySpaceObjectParent extends IEveDistrib
   /**
    * Scales a placement by the size of the parent space object: the parent's bounding-sphere radius either samples scaleCurve or, without a curve, forms a scaleFactor-shaped ratio against authoredForBoundingRadius, and the result multiplies into the placement's additional scale rather than replacing it. Does nothing when the update params carry no space-object parent.
    *
-   * @adapted
+   * @implemented
    * @param {PlacementDataWithIdentifier} placement The placement whose additional scale is multiplied.
    * @param {number} _deltaTime The frame delta; unused.
    * @param {EveChildUpdateParams} params Supplies the space-object parent whose bounding sphere is read.

@@ -66,7 +66,7 @@ export class EveDistributionSpawnerInterval extends IEveDistributionSpawner
    * random point inside one interval and backing the timer off by the initial
    * spawn delay.
    *
-   * @adapted
+   * @implemented
    * @carbon
    */
   Restart()
@@ -81,7 +81,7 @@ export class EveDistributionSpawnerInterval extends IEveDistributionSpawner
    * numberOfRepeats (unlimited when it is zero), reseeding the timer with a
    * randomized interval delta.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {EveUpdateContext} updateContext Supplies the frame delta time.
    * @param {EveChildUpdateParams} _params The child update parameters; unused.

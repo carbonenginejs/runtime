@@ -53,7 +53,7 @@ export class EveDistributionSpawnModifierRandomRotation extends IEveDistribution
    * Reseeds the random stream from the wall clock, so rotations differ between
    * runs unless consistentRandom pins them to the placement id.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @returns {boolean} Always true.
    */
@@ -68,7 +68,7 @@ export class EveDistributionSpawnModifierRandomRotation extends IEveDistribution
    * maxRotation, then either replaces the placement's initial rotation or
    * combines it with the authored one.
    *
-   * @adapted
+   * @adapted JavaScript has no std::minstd_rand: the seed and the draws come from the CjsDistributionRandom helpers.
    * @carbon
    * @param {PlacementDataWithIdentifier} placement The spawning placement whose initial rotation is replaced or combined; its unique id seeds the draw.
    * @param {number} _numPlacements The pool size; unused.

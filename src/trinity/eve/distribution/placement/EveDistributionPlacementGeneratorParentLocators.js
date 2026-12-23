@@ -52,7 +52,7 @@ export class EveDistributionPlacementGeneratorParentLocators extends IEveDistrib
   /**
    * Appends one placement per locator of the parent space object's named locator set, copying position, direction, scale and bone index; appends nothing until an update has resolved that set.
    *
-   * @adapted
+   * @adapted JavaScript has no reference parameters: trackingID is a mutable { value } object.
    * @param placements Caller-owned pool array that is appended to.
    * @param trackingID Mutable counter shared across all generators; each placement consumes one unique id from it.
    * @carbon

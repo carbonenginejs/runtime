@@ -72,7 +72,7 @@ export class IEveDistributionMethod extends IRoot
   /**
    * Runs the optional synchronous distribution update hook.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {EveUpdateContext} _updateContext The update context; unused by this empty hook.
    */
@@ -83,7 +83,7 @@ export class IEveDistributionMethod extends IRoot
   /**
    * Runs the optional asynchronous distribution update hook.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {EveUpdateContext} _updateContext The update context; unused by this empty hook.
    */
@@ -94,7 +94,7 @@ export class IEveDistributionMethod extends IRoot
   /**
    * Accepts an optional controller variable.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {string} _name The controller variable name; unused by this empty hook.
    * @param {number} _value The controller variable value; unused by this empty hook.

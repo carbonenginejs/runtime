@@ -59,7 +59,7 @@ export class EveDistributionSpawnModifierLifeTimeOffset extends IEveDistribution
    * Reseeds the random stream from the wall clock, so offsets differ between
    * runs unless consistentRandom pins them to the placement id.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @returns {boolean} Always true.
    */
@@ -75,7 +75,7 @@ export class EveDistributionSpawnModifierLifeTimeOffset extends IEveDistribution
    * range across the pool, otherwise it adds a random offset in that range plus
    * a per-placement cascade.
    *
-   * @adapted
+   * @adapted JavaScript has no std::minstd_rand: the seed and the draw come from the CjsDistributionRandom helpers.
    * @carbon
    * @param {PlacementDataWithIdentifier} placement The spawning placement whose lifetime is set or offset.
    * @param {number} numPlacements The pool size, which divides the offset range into cascade steps.

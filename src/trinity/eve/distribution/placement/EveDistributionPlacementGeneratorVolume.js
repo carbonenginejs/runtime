@@ -104,7 +104,7 @@ export class EveDistributionPlacementGeneratorVolume extends IEveDistributionPla
   /**
    * Appends one placement per point sampled from the assigned volume, translated by the volume's bounding-sphere centre and oriented so +Y points along the sampled radial direction; appends nothing when no volume is assigned.
    *
-   * @adapted
+   * @adapted JavaScript has no reference parameters: trackingID is a mutable { value } object.
    * @param placements Caller-owned pool array that is appended to.
    * @param trackingID Mutable counter shared across all generators; each placement consumes one unique id from it.
    * @carbon

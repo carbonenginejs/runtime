@@ -63,7 +63,7 @@ export class EveDistributionSpawnerTriggerSphere extends IEveDistributionSpawner
    * normalizes those distances into the 0..1 expansion order the update walks,
    * then restarts.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {Array<InitialPlacement>} placements The pooled placements to sort; nothing happens when it is empty.
    */
@@ -109,7 +109,7 @@ export class EveDistributionSpawnerTriggerSphere extends IEveDistributionSpawner
    * reached, each subject to triggerChance, ending once the sorted order is
    * exhausted or the play duration elapses.
    *
-   * @adapted
+   * @adapted an empty sorted list returns early; Carbon indexes the empty vector, which would throw here.
    * @carbon
    * @param {EveUpdateContext} updateContext Supplies the frame delta time.
    * @param {EveChildUpdateParams} _params The child update parameters; unused.
@@ -168,7 +168,7 @@ export class EveDistributionSpawnerTriggerSphere extends IEveDistributionSpawner
   /**
    * Ignores controller variables; the expansion is purely time-driven.
    *
-   * @adapted
+   * @implemented
    * @param {string} _name The controller variable name; ignored.
    * @param {number} _value The controller variable value; ignored.
    */

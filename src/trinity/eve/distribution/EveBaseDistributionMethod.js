@@ -138,7 +138,7 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
   /**
    * Rebuilds the authored placement pool from every Carbon placement generator.
    *
-   * @adapted
+   * @adapted JavaScript has no reference parameters: a mutable { value } object carries the uint32_t tracking ID.
    * @carbon
    */
   RegeneratePlacementData()
@@ -178,7 +178,7 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    * Returns the live list of spawned placements; entries are mutated in place
    * each update and removed as entities are killed.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @returns {Array<PlacementDataWithIdentifier>} The live placement list itself, not a copy.
    */
@@ -191,7 +191,7 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    * Returns a copy of the mean initial-plus-additional translation of the live
    * placements, recomputed on every synchronous update.
    *
-   * @adapted
+   * @adapted Carbon returns Vector3 by value; a new vec3 copy stands in.
    * @carbon
    * @returns {vec3} A new vector holding the placement centre.
    */
@@ -232,7 +232,7 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    * changes, and re-evaluates dynamic movement when the lifetime modifier list
    * changes.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {number} _event The list event; unused.
    * @param {number} _key The index of the changed entry; unused.
@@ -398,7 +398,7 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
   /**
    * Spawns one entity on the pooled placement with the given unique id, starting that placement's re-trigger timeout and moving it out of the free partition.
    *
-   * @adapted
+   * @adapted an explicit clone replaces the implicit struct copy into the structure list.
    * @param {number} entityID The unique id of the pooled placement to trigger.
    * @returns {number} The index the placement ends up at, or -1 when nothing is free, the id is unknown, or the placement is still timing out.
    * @carbon
@@ -450,7 +450,7 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    * Returns the unique id of the free placement whose initial translation is
    * nearest the given position, or -1 when none are free.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {vec3} position The position to measure from.
    * @returns {number} The unique id of the nearest free placement, or -1.
@@ -480,7 +480,7 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    * Returns the pooled placement carrying this unique id, or null when the id is
    * unknown; this is the pool entry itself, not a copy.
    *
-   * @adapted
+   * @adapted an unknown id returns null; Carbon indexes m_initialPlacements at -1, which JavaScript cannot reproduce.
    * @carbon
    * @param {number} uniqueID The unique id of the pooled placement.
    * @returns {PlacementDataWithIdentifier|null} The pooled placement, or null.

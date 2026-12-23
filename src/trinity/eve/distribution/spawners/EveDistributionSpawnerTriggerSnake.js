@@ -68,7 +68,7 @@ export class EveDistributionSpawnerTriggerSnake extends IEveDistributionSpawner
    * Picks a random pooled placement as the first target of the walk and
    * restarts.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {Array<InitialPlacement>} placements The pooled placements, one of which becomes the first target; nothing happens when it is empty.
    */
@@ -107,7 +107,7 @@ export class EveDistributionSpawnerTriggerSnake extends IEveDistributionSpawner
    * extra travel time for the distance covered; stops after totalDestinations,
    * which -1 makes unlimited.
    *
-   * @adapted
+   * @adapted JavaScript has no C rand(): carbonRandom.triFloatRandom01 supplies the 0..1 draw.
    * @carbon
    * @param {EveUpdateContext} updateContext Supplies the frame delta time.
    * @param {EveChildUpdateParams} _params The child update parameters; unused.
@@ -158,7 +158,7 @@ export class EveDistributionSpawnerTriggerSnake extends IEveDistributionSpawner
   /**
    * Ignores controller variables; the walk is purely time-driven.
    *
-   * @adapted
+   * @implemented
    * @param {string} _name The controller variable name; ignored.
    * @param {number} _value The controller variable value; ignored.
    */

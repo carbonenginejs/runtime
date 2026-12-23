@@ -42,7 +42,7 @@ export class EveDistributionPlacementGeneratorLocators extends IEveDistributionP
   /**
    * Flags the pool as stale when the authored locator list changes.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {number} _event The structure-list event; unused.
    * @param {*} _item The record concerned; unused.
@@ -57,7 +57,7 @@ export class EveDistributionPlacementGeneratorLocators extends IEveDistributionP
   /**
    * Appends one placement per authored locator, copying its position, direction, scale and bone index, and clears the regeneration request.
    *
-   * @adapted
+   * @adapted JavaScript has no reference parameters: trackingID is a mutable { value } object.
    * @param placements Caller-owned pool array that is appended to.
    * @param trackingID Mutable counter shared across all generators; each placement consumes one unique id from it.
    * @carbon

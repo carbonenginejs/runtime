@@ -37,7 +37,7 @@ export class IEveDistributionPlacementGenerators extends IRoot
   /**
    * Runs the optional synchronous placement-generator update hook.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {EveUpdateContext} _updateContext The update context; unused by this empty hook.
    */

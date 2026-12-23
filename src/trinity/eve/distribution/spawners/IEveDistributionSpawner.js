@@ -14,7 +14,7 @@ export class IEveDistributionSpawner extends IRoot
   /**
    * Resets the spawner against regenerated placement data.
    *
-   * @adapted
+   * @implemented
    * @carbon
    */
   Reset()
@@ -24,7 +24,7 @@ export class IEveDistributionSpawner extends IRoot
   /**
    * Restarts spawner state without regenerating placement data.
    *
-   * @adapted
+   * @implemented
    * @carbon
    */
   Restart()
@@ -34,7 +34,7 @@ export class IEveDistributionSpawner extends IRoot
   /**
    * Runs the optional synchronous spawning update hook.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {EveUpdateContext} _updateContext The update context; unused by this empty hook.
    */
@@ -45,7 +45,7 @@ export class IEveDistributionSpawner extends IRoot
   /**
    * Accepts an optional controller variable.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {string} _name The controller variable name; unused by this empty hook.
    * @param {number} _value The controller variable value; unused by this empty hook.

@@ -57,7 +57,7 @@ export class EveDistributionSpawnModifierRandomScale extends IEveDistributionSpa
    * Reseeds the random stream from the wall clock, so scales differ between runs
    * unless consistentRandom pins them to the placement id.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @returns {boolean} Always true.
    */
@@ -72,7 +72,7 @@ export class EveDistributionSpawnModifierRandomScale extends IEveDistributionSpa
    * shared factor when uniformScale is set - and either replaces the placement's
    * initial scale or multiplies into it.
    *
-   * @adapted
+   * @adapted JavaScript has no std::minstd_rand: the seed and the draws come from the CjsDistributionRandom helpers.
    * @carbon
    * @param {PlacementDataWithIdentifier} placement The spawning placement whose initial scale is replaced or multiplied; its unique id seeds the draw.
    * @param {number} _numPlacements The pool size; unused.
