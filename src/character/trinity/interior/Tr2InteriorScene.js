@@ -71,9 +71,9 @@ const UV_ADJUST = mat4.fromValues(0.5, 0, 0, 0, 0, -0.5, 0, 0, 0, 0, 1, 0, 0.5, 
  * sun, shadows, and diagnostics. Member notifications acquire the cubemap
  * through the installed resource manager and rebuild shadow-target wrappers
  * through the supplied or installed Trinity context. Forward rendering draws the
- * spotlight shadow maps first (RenderShadows) while renderShadows is set. PickObject
- * and PickObjectUV pick through ITr2PickableScene; PickObjectAndArea,
- * PickPointAndObject and physics-scene creation remain unported.
+ * spotlight shadow maps first (RenderShadows) while renderShadows is set. PickObject,
+ * PickObjectUV, Pick, PickObjectAndArea and PickPointAndObject pick through
+ * ITr2PickableScene; physics-scene creation remains unported.
  *
  * Ours: the background cube map is published under the store names `backgroundCubemapVariableNames` lists as well
  * as Carbon's `EnvMap1`, one map under several names as `EveSpaceScene::UpdateVariableStore` publishes its
@@ -581,27 +581,52 @@ export class Tr2InteriorScene extends IInitialize
   }
 
   /**
-   * Carbon method PickObjectAndArea -> PyPickObjectAndArea (MAP_METHOD).
+   * Carbon PickObjectAndArea (PyPickObjectAndArea, Tr2InteriorScene_Blue.cpp:214-272, MAP_METHOD :377): a
+   * PICK_OBJECT | PICK_AREA pick through ITr2PickableScene::PickObject. A hit answers the object with its mesh index
+   * (the packed area's high bits) and area index (the low eight bits, counted from 1, rebased to 0 as an unsigned
+   * value); a miss answers null.
    *
-   * @notImplemented not yet ported: Carbon's wrapper runs a PICK_OBJECT | PICK_AREA pick through ITr2PickableScene::PickObject (Tr2InteriorScene_Blue.cpp:214-272), as Pick does.
-   * @param {...*} args Ignored; Carbon's takes the pixel's x and y, the projection, the view and the viewport.
-   * @throws {Error} Always.
+   * @adapted awaited, because the browser reads the pick buffer back asynchronously (ITr2PickableScene.PickObject).
+   * @param {number} x Pixel column in the viewport.
+   * @param {number} y Pixel row in the viewport.
+   * @param {TriProjection} projection The camera projection.
+   * @param {TriView} view The camera view.
+   * @param {TriViewport} viewport The viewport the pixel is in.
+   * @returns {Promise<Array|null>} `[object, [meshID, areaID]]`, or null when nothing pickable was hit.
    */
-  PickObjectAndArea(...args)
+  async PickObjectAndArea(x, y, projection, view, viewport)
   {
-    throw new Error("Tr2InteriorScene.PickObjectAndArea is not implemented in CarbonEngineJS.");
+    const { PICK_OBJECT, PICK_AREA } = ITr2PickableScene.PickComponent;
+    const results = { components: PICK_OBJECT | PICK_AREA, object: null, area: 0 };
+    await ITr2PickableScene.prototype.PickObject.call(this, Tr2RenderContext_GetMainThreadRenderContext(), x, y, projection, view, viewport, results);
+    if (!results.object) return null;
+
+    const areaID = results.area & 0xff;
+    const meshID = (results.area - areaID) >>> 8;
+    return [ results.object, [ meshID, (areaID - 1) >>> 0 ] ];
   }
 
   /**
-   * Carbon method PickPointAndObject -> PyInteriorPickPointAndObject (MAP_METHOD).
+   * Carbon PickPointAndObject (PyInteriorPickPointAndObject, Tr2InteriorScene_Blue.cpp:274-323, MAP_METHOD :394): a
+   * PICK_OBJECT | PICK_POSITION pick through ITr2PickableScene::PickObject. A hit answers the object and the world
+   * point; a miss answers null.
    *
-   * @notImplemented not yet ported: Carbon's wrapper runs a PICK_OBJECT | PICK_POSITION pick through ITr2PickableScene::PickObject (Tr2InteriorScene_Blue.cpp:274-323), as Pick does.
-   * @param {...*} args Ignored; Carbon's takes the pixel's x and y, the projection, the view and the viewport.
-   * @throws {Error} Always.
+   * @adapted awaited, because the browser reads the pick buffer back asynchronously (ITr2PickableScene.PickObject).
+   * @param {number} x Pixel column in the viewport.
+   * @param {number} y Pixel row in the viewport.
+   * @param {TriProjection} projection The camera projection.
+   * @param {TriView} view The camera view.
+   * @param {TriViewport} viewport The viewport the pixel is in.
+   * @returns {Promise<Array|null>} `[object, position]`, or null when nothing pickable was hit.
    */
-  PickPointAndObject(...args)
+  async PickPointAndObject(x, y, projection, view, viewport)
   {
-    throw new Error("Tr2InteriorScene.PickPointAndObject is not implemented in CarbonEngineJS.");
+    const { PICK_OBJECT, PICK_POSITION } = ITr2PickableScene.PickComponent;
+    const results = { components: PICK_OBJECT | PICK_POSITION, object: null, position: null };
+    await ITr2PickableScene.prototype.PickObject.call(this, Tr2RenderContext_GetMainThreadRenderContext(), x, y, projection, view, viewport, results);
+    if (!results.object) return null;
+
+    return [ results.object, results.position ];
   }
 
   /**

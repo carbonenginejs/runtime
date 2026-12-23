@@ -67,6 +67,40 @@ test("Pick answers each produced component as PyPick does (Tr2InteriorScene_Blue
     assert.equal(picked.has(PICK_POSITION), false, "a component the pick did not produce has no entry");
 });
 
+test("PickObjectAndArea answers the object, its mesh and its area, or null (Tr2InteriorScene_Blue.cpp:214-272)", async t =>
+{
+    const scene = new Tr2InteriorScene();
+    const object = { name: "head" };
+    const requested = [];
+    const answers = [ { object, area: (3 << 8) | 2 }, { object, area: 5 << 8 }, { object: null, area: 0 } ];
+    t.mock.method(ITr2PickableScene.prototype, "PickObject", async (_context, x, y, _projection, _view, _viewport, results) =>
+    {
+        requested.push([ x, y, results.components ]);
+        Object.assign(results, answers.shift());
+    });
+    assert.deepEqual(await scene.PickObjectAndArea(1, 2, null, null, null), [ object, [ 3, 1 ] ], "mesh from the high bits, area rebased from 1");
+    assert.deepEqual(await scene.PickObjectAndArea(1, 2, null, null, null), [ object, [ 5, 0xffffffff ] ], "area 0 rebases as Carbon's unsigned int");
+    assert.equal(await scene.PickObjectAndArea(1, 2, null, null, null), null, "a miss answers null");
+    assert.deepEqual(requested, [ [ 1, 2, PICK_OBJECT | PICK_AREA ], [ 1, 2, PICK_OBJECT | PICK_AREA ], [ 1, 2, PICK_OBJECT | PICK_AREA ] ]);
+});
+
+test("PickPointAndObject answers the object and the world point, or null (Tr2InteriorScene_Blue.cpp:274-323)", async t =>
+{
+    const scene = new Tr2InteriorScene();
+    const object = { name: "head" };
+    const position = [ 1, 2, 3 ];
+    const requested = [];
+    const answers = [ { object, position }, { object: null } ];
+    t.mock.method(ITr2PickableScene.prototype, "PickObject", async (_context, _x, _y, _projection, _view, _viewport, results) =>
+    {
+        requested.push(results.components);
+        Object.assign(results, answers.shift());
+    });
+    assert.deepEqual(await scene.PickPointAndObject(4, 5, null, null, null), [ object, [ 1, 2, 3 ] ]);
+    assert.equal(await scene.PickPointAndObject(4, 5, null, null, null), null, "a miss answers null");
+    assert.deepEqual(requested, [ PICK_OBJECT | PICK_POSITION, PICK_OBJECT | PICK_POSITION ]);
+});
+
 test("every pick re-runs the candidate query (CE-227, adapted: Carbon reuses the first pick's list)", t =>
 {
     const scene = new Tr2InteriorScene();
