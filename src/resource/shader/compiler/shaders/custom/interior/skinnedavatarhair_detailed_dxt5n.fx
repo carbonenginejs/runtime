@@ -9,7 +9,7 @@
 // Techniques: Main, two passes as shipped, the opaque pixels and then the
 // blended fringe, with the shipped render states; Depth, the space depth pass,
 // which writes the shading normal; Picking, as the shipped space V5 Picking; Shadow, the sun
-// cascades' caster.
+// cascades' caster; DynamicLightShadow, the local lights' caster.
 
 #include "../../carbon/include/Carbon/SpaceScene/PerSceneData.fxh"
 #include "../../carbon/include/Carbon/Math.fxh"
@@ -143,6 +143,24 @@ technique Shadow
         ColorWriteEnable = 0;
         DepthBias = 1.0;
         SlopeScaleDepthBias = 1.0;
+        VertexShader = compile vs_5_0 AvatarHairShadowVS();
+        PixelShader = compile ps_5_0 AvatarHairDetailedShadowPS();
+    }
+}
+
+// The local lights' caster: Shadow's stages, so it cuts as Shadow does, with
+// the shipped quad v5 DynamicLightShadow pass's states, which take the local
+// lights' reversed depth
+// (res:/graphics/effect.dx11/managed/space/spaceobject/v5/quad/skinned_quadv5).
+// Departure: a DynamicLightShadow technique, which the shipped effect does not have.
+technique DynamicLightShadow
+{
+    pass P0
+    {
+        CullMode = CW;
+        ColorWriteEnable = 0;
+        DepthBias = -1.0;
+        SlopeScaleDepthBias = -6.0;
         VertexShader = compile vs_5_0 AvatarHairShadowVS();
         PixelShader = compile ps_5_0 AvatarHairDetailedShadowPS();
     }

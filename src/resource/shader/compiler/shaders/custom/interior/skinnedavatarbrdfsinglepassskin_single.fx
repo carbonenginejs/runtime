@@ -10,7 +10,7 @@
 // the velocity map.
 //
 // Techniques: Main; Depth, the space depth pass, which writes the shading
-// normal; Picking, as the shipped space V5 Picking; Shadow, the sun cascades' caster; SSSSS,
+// normal; Picking, as the shipped space V5 Picking; Shadow, the sun cascades' caster; DynamicLightShadow, the local lights' caster; SSSSS,
 // the specular Main leaves out, for Tr2SSSSS, which also marks the skin for it.
 
 #include "../../carbon/include/Carbon/SpaceScene/PerSceneData.fxh"
@@ -196,5 +196,23 @@ technique SSSSS
         AlphaBlendEnable = false;
         VertexShader = compile vs_5_0 SkinVS();
         PixelShader = compile ps_5_0 SkinSingleSeparableSpecularPS();
+    }
+}
+
+// The local lights' caster: Shadow's stages, so it cuts as Shadow does, with
+// the shipped quad v5 DynamicLightShadow pass's states, which take the local
+// lights' reversed depth
+// (res:/graphics/effect.dx11/managed/space/spaceobject/v5/quad/skinned_quadv5).
+// Departure: a DynamicLightShadow technique, which the shipped effect does not have.
+technique DynamicLightShadow
+{
+    pass P0
+    {
+        CullMode = CW;
+        ColorWriteEnable = 0;
+        DepthBias = -1.0;
+        SlopeScaleDepthBias = -6.0;
+        VertexShader = compile vs_5_0 SkinShadowVS();
+        PixelShader = compile ps_5_0 SkinSingleShadowPS();
     }
 }

@@ -1059,7 +1059,33 @@ for (const [ tier, shaderModel ] of TIERS)
     });
 }
 
-for (const table of [ DOUBLE, DOUBLE_TRANSPARENT, SINGLE, LINEAR, LINEAR_TRANSPARENT, BRDF, BRDF_TRANSPARENT, PORTRAIT, EYE, GLASS, EYE_WETNESS, EYE_WETNESS_DXT5N, HAIR, HAIR_DXT5N, PLAIN_HAIR ])
+// The shipped quad v5 DynamicLightShadow pass's states, which take the local lights' reversed depth
+// (res:/graphics/effect.dx11/managed/space/spaceobject/v5/quad/skinned_quadv5): CullMode CW, ColorWriteEnable 0,
+// SlopeScaleDepthBias -6, DepthBias -1.
+const LOCAL_CASTER_STATES = [ [ 22, 3 ], [ 168, 0 ], [ 175, 0xc0c00000 ], [ 195, 0xbf800000 ] ];
+
+/**
+ * An entry that casts for local lights: its table with a last DynamicLightShadow technique, whose stages are Shadow's
+ * (the same resources and samplers) and whose states are the shipped local caster's.
+ *
+ * @param {SkinEffectTable} table The entry.
+ * @returns {SkinEffectTable} The entry with its local caster.
+ */
+function localCaster(table)
+{
+    return {
+        ...table,
+        techniques: [ ...table.techniques, "DynamicLightShadow" ],
+        pixelResources: { ...table.pixelResources, DynamicLightShadow: table.pixelResources.Shadow },
+        stageSamplers: { ...table.stageSamplers, DynamicLightShadow: table.stageSamplers.Shadow },
+        renderStates: {
+            title: `${table.renderStates.title}; DynamicLightShadow the shipped local caster's (CullMode CW, ColorWriteEnable 0, DepthBias -1, SlopeScaleDepthBias -6)`,
+            states: { ...table.renderStates.states, DynamicLightShadow: LOCAL_CASTER_STATES }
+        }
+    };
+}
+
+for (const table of [ localCaster(DOUBLE), DOUBLE_TRANSPARENT, localCaster(SINGLE), localCaster(LINEAR), LINEAR_TRANSPARENT, localCaster(BRDF), BRDF_TRANSPARENT, PORTRAIT, EYE, localCaster(GLASS), EYE_WETNESS, EYE_WETNESS_DXT5N, localCaster(HAIR), localCaster(HAIR_DXT5N), localCaster(PLAIN_HAIR) ])
 {
     const { name, effect } = table;
 
@@ -1278,6 +1304,44 @@ for (const table of [ DOUBLE, DOUBLE_TRANSPARENT, SINGLE, LINEAR, LINEAR_TRANSPA
         {
             assert.equal(webgpu.stage("Main", 1).constants.find(c => c.name === srgbPin).isSRGB, true);
             for (const technique of unread) assert.equal(webgpu.stage(technique, 1).constants.find(c => c.name === srgbPin), undefined, technique);
+        });
+    }
+}
+
+/**
+ * A compiled WGSL program with its numbered local identifiers renumbered in order of use, as the printer numbers them
+ * per entry point.
+ *
+ * @param {Uint8Array|string} program The program.
+ * @returns {string} The program, comparable across entry points.
+ */
+function canonicalProgram(program)
+{
+    const symbols = new Map();
+    const text = typeof program === "string" ? program : new TextDecoder().decode(program);
+    return text.replace(/\bcjs__\w+_\d+\b/g, id =>
+    {
+        if (!symbols.has(id)) symbols.set(id, symbols.size);
+        return id.replace(/\d+$/, String(symbols.get(id)));
+    });
+}
+
+// A local light's caster draws the sun caster's stages: the same posed geometry and the same cut.
+for (const table of [ DOUBLE, SINGLE, LINEAR, BRDF, GLASS, HAIR, HAIR_DXT5N, PLAIN_HAIR ])
+{
+    for (const [ tier, shaderModel ] of TIERS)
+    {
+        test(`${table.name}'s DynamicLightShadow draws its Shadow's vertex and pixel stages at ${tier}`, () =>
+        {
+            const { bytes, messages } = compile(table.effect, Platform.PLATFORM_WEBGPU, TARGETS[0][2], shaderModel);
+            assert.deepEqual(messages, []);
+            const { stage } = readBack(bytes, table.effect);
+            for (const type of [ 0, 1 ])
+            {
+                const shadow = stage("Shadow", type).sourceProgram.bytes, local = stage("DynamicLightShadow", type).sourceProgram.bytes;
+                assert.ok(shadow.length > 0);
+                assert.equal(canonicalProgram(local), canonicalProgram(shadow), type ? "pixel" : "vertex");
+            }
         });
     }
 }

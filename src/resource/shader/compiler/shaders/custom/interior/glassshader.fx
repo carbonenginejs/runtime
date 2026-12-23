@@ -12,7 +12,7 @@
 //
 // Techniques: Main, two passes as shipped, the unlit transmission tint and
 // then the lit pass, with the shipped render states; Picking, as the shipped space V5 Picking;
-// Shadow, the sun cascades' caster. No Depth technique: glass is a transparent
+// Shadow, the sun cascades' caster; DynamicLightShadow, the local lights' caster. No Depth technique: glass is a transparent
 // area, and Carbon's space depth pass draws only the opaque, decal and depth
 // lists (EveSpaceScene.cpp:2196-2201).
 //
@@ -121,6 +121,24 @@ technique Shadow
         ColorWriteEnable = 0;
         DepthBias = 1.0;
         SlopeScaleDepthBias = 1.0;
+        VertexShader = compile vs_5_0 SkinShadowVS();
+        PixelShader = compile ps_5_0 GlassShaderShadowPS();
+    }
+}
+
+// The local lights' caster: Shadow's stages, so it cuts as Shadow does, with
+// the shipped quad v5 DynamicLightShadow pass's states, which take the local
+// lights' reversed depth
+// (res:/graphics/effect.dx11/managed/space/spaceobject/v5/quad/skinned_quadv5).
+// Departure: a DynamicLightShadow technique, which the shipped effect does not have.
+technique DynamicLightShadow
+{
+    pass P0
+    {
+        CullMode = CW;
+        ColorWriteEnable = 0;
+        DepthBias = -1.0;
+        SlopeScaleDepthBias = -6.0;
         VertexShader = compile vs_5_0 SkinShadowVS();
         PixelShader = compile ps_5_0 GlassShaderShadowPS();
     }
