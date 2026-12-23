@@ -7,7 +7,7 @@ import { lowerBindingLayout } from "./lowerBindingLayout.js";
 import { requireRefactoringAllowed } from "./precisionControls.js";
 import { buildSelectionPlans } from "./selectionPlans.js";
 
-const COMPONENTS = Object.freeze([ "x", "y", "z", "w" ]);
+const COMPONENTS = [ "x", "y", "z", "w" ];
 const DECLARATION_OPCODES = [
     "dcl_global_flags",
     "dcl_constant_buffer",

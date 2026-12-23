@@ -20,7 +20,7 @@ import {
     lowerParticleEmitComputeProgram
 } from "./lowerParticleEmitComputeProgram.js";
 
-const COMPONENTS = Object.freeze([ "x", "y", "z", "w" ]);
+const COMPONENTS = [ "x", "y", "z", "w" ];
 const DECLARATION_OPCODES = [
     "dcl_global_flags",
     "dcl_resource",

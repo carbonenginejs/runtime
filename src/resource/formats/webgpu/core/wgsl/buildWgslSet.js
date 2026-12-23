@@ -7,9 +7,9 @@ export const WGSL_SET_VERSION = 3;
 const KEY_PATTERN = /^(.*)\.pass([0-9]+)\.(vertex|pixel|compute)$/;
 const KEY_STAGE = Object.freeze({ vertex: "vertex", pixel: "fragment", compute: "compute" });
 const STAGE_TYPES = Object.freeze({ vertex: 0, pixel: 1, compute: 2 });
-const STAGE_NAME_ORDER = Object.freeze([ "vertex", "pixel", "compute" ]);
+const STAGE_NAME_ORDER = [ "vertex", "pixel", "compute" ];
 
-const VISIBILITY_ORDER = Object.freeze([ "vertex", "fragment", "compute" ]);
+const VISIBILITY_ORDER = [ "vertex", "fragment", "compute" ];
 
 function normalizeEntry(entry, index)
 {
