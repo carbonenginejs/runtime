@@ -5,7 +5,10 @@ import { meta, SettingApplies, SettingCategory } from "#schema";
 import { TriStorageFlags } from "#consts/graphics";
 import * as CcpLog from "#logging";
 import { blue } from "#blue";
+import { BeClasses } from "#exposure/registry";
 import { Tr2DeviceResourceState, TICKS_PER_SECOND } from "./deviceResourceState.js";
+// A cycle (Tr2DeviceResource imports TriDevice, which imports this): the class is read only when GetResourcesStored runs.
+import { Tr2DeviceResource } from "./Tr2DeviceResource.js";
 
 /**
  * TriDevice's device-resource lifecycle: the registry, use stamps, tick preparation and idle purge.
@@ -285,7 +288,7 @@ export class CjsTriDeviceResources
    */
   GetResourcesStored()
   {
-    return blue.resMan.motherLode.GetValues().filter(resource => resource.ReleaseResources);
+    return blue.resMan.motherLode.GetValues().filter(resource => BeClasses.DynamicCast(resource, Tr2DeviceResource) !== null);
   }
 
   /** Stable identity for this internal, non-serializable helper. */
