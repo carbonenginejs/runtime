@@ -276,7 +276,7 @@ export class BlueOS extends IBlueOS
   /**
    * `mPID`: the process ID (BlueOS.cpp:246).
    *
-   * @adapted the runtime must run in a browser, which has no process ID, so it is 0
+   * @adapted the library makes no process calls, so it runs in a page; the ID is 0
    * @type {number}
    */
   pid = 0;
@@ -1149,7 +1149,7 @@ export class BlueOS extends IBlueOS
   /**
    * Carbon `PySetAppTitle` (BlueOS.cpp:1969-1986), exposed as SetAppTitle: sets the console's title.
    *
-   * @notSupported the runtime must run in a browser, which has no console window; does nothing
+   * @notSupported the library makes no console calls, so it runs in a page; does nothing
    * @param {string} _title The title.
    * @returns {void}
    */
@@ -1161,7 +1161,7 @@ export class BlueOS extends IBlueOS
   /**
    * Carbon `PyShellExecute` (BlueOS.cpp:1989-2064), exposed as ShellExecute: opens a file or URL with the shell.
    *
-   * @notSupported the runtime must run in a browser, which cannot launch programs; does nothing
+   * @notSupported the library makes no shell calls, so it runs in a page; does nothing
    * @param {string} _path A res path or URL.
    * @param {string} [_parameter] Program arguments.
    * @returns {void}
@@ -1175,7 +1175,7 @@ export class BlueOS extends IBlueOS
    * `Terminate` (BlueOS.cpp:985-1055), exposed through PyTerminate (:2066-2077): runs the termination steps and ends
    * the process.
    *
-   * @notSupported the runtime must run in a browser, which cannot end its process; does nothing
+   * @notSupported the library makes no process calls, so it runs in a page; does nothing
    * @param {number} [_retCode=0] The process's return code.
    * @returns {void}
    */
@@ -1188,7 +1188,7 @@ export class BlueOS extends IBlueOS
    * Carbon `PyGetExeFilePids` (BlueOS_Blue.cpp:73-164), exposed as GetExeFilePids: the process IDs of the running
    * ExeFile instances.
    *
-   * @notSupported the runtime must run in a browser, which cannot list processes; finds none
+   * @notSupported the library makes no process calls, so it runs in a page; finds none
    * @returns {number[]} An empty list.
    */
   GetExeFilePids()
@@ -1200,7 +1200,7 @@ export class BlueOS extends IBlueOS
   /**
    * `ShowErrorMessageBox` (BlueOS.cpp:2217-2234): a modal error message box.
    *
-   * @notSupported the runtime must run in a browser, which has no OS message box; does nothing, as Carbon's does on a platform with none
+   * @notSupported the library makes no OS window calls, so it runs in a page; does nothing, as Carbon's does on a platform with none
    * @param {string} _title The box's title.
    * @param {string} _message The message.
    * @returns {void}
