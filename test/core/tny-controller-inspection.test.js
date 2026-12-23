@@ -29,7 +29,7 @@ test("controller inspection preserves owner order, indexes, duplicates and pendi
     };
     const effects = [ { name: "Driver", controllers: [ visible ] } ];
     const entries = Tr2Controller.getEntries(object, effects);
-    assert.deepEqual(entries.map(({ owner, index, controller, path }) => [ owner, index, controller?.name ?? null, path ]), [
+    assert.deepEqual(entries.map(({ owner, index, controller, path }) => [ owner, index, (controller ? controller.name : undefined) ?? null, path ]), [
         [ "Root", 1, "Visible", null ],
         [ "Root", 2, null, "res:/pending.red" ],
         [ "Root / Overlay", 0, "Visible", null ],

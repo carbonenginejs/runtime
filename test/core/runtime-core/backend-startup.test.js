@@ -98,7 +98,7 @@ test("Initialize awaits backend selection before publishing completion", async t
     assert.equal(await pending, library);
     assert.equal(handled, 1);
     assert.equal(blue.resMan, owners.resMan);
-    assert.ok(register.mock.calls.some(call => call.arguments[0].autoPurgePolicy?.maxIdleMilliseconds === 8), "the handler's resMan options reach the owner");
+    assert.ok(register.mock.calls.some(call => (call.arguments[0].autoPurgePolicy ? call.arguments[0].autoPurgePolicy.maxIdleMilliseconds : undefined) === 8), "the handler's resMan options reach the owner");
     const report = library.backend.GetDecision(); report.committed = false;
     assert.equal(library.backend.GetDecision().committed, true);
 });

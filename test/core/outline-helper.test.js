@@ -75,7 +75,7 @@ async function fixture(t, options = {})
   const resMan = composeStubResMan((path, request) => path.includes("/cjs/selection/") ? resource(path) : fallback.GetResource(path, request));
   SetEffectPathDefaults({ platformName: "webgpu", quality: "high" });
   const outline = new TnyOutlineHelper(options);
-  assert.equal(await outline.loading, true, outline.error?.stack);
+  assert.equal(await outline.loading, true, outline.error ? outline.error.stack : undefined);
   const context = MainStubContext();
   const al = context.GetRenderContextAL();
   al.BeginScene();
@@ -259,11 +259,11 @@ test("an interrupted mask pass restores targets and clears pending frame state",
   const execute = outline.Execute.bind(outline);
   t.mock.method(outline, "Execute", (...args) =>
   {
-    const targets = [context.GetRenderTarget(0), context.GetRenderTarget(1), context.GetDepthStencil()].map(texture => texture?.TrinityALImpl_GetObject());
+    const targets = [context.GetRenderTarget(0), context.GetRenderTarget(1), context.GetDepthStencil()].map(texture => texture ? texture.TrinityALImpl_GetObject() : undefined);
     try { return execute(...args); }
     finally
     {
-      assert.deepEqual([context.GetRenderTarget(0), context.GetRenderTarget(1), context.GetDepthStencil()].map(texture => texture?.TrinityALImpl_GetObject()), targets);
+      assert.deepEqual([context.GetRenderTarget(0), context.GetRenderTarget(1), context.GetDepthStencil()].map(texture => texture ? texture.TrinityALImpl_GetObject() : undefined), targets);
     }
   });
   assert.throws(() => job.Run(1, 2, context), /synthetic geometry failure/u);

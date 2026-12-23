@@ -45,8 +45,8 @@ test("stub acquisition produces a real sized AL back buffer, and Shutdown releas
         const configuration = await backend.Acquire({ configuration: { backends: {}, effects: {} }, canvas });
         assert.equal(backend.al.constructor, Tr2RenderContextALStub);
         assert.equal(backend.name, Backend.GPU_FREE);
-        assert.equal(backend.al.GetDefaultBackBuffer().GetWidth(), canvas?.width ?? 1);
-        assert.equal(backend.al.GetDefaultBackBuffer().GetHeight(), canvas?.height ?? 1);
+        assert.equal(backend.al.GetDefaultBackBuffer().GetWidth(), (canvas ? canvas.width : undefined) ?? 1);
+        assert.equal(backend.al.GetDefaultBackBuffer().GetHeight(), (canvas ? canvas.height : undefined) ?? 1);
         assert.deepEqual(configuration.effects, {});
         assert.equal(backend.GetDecision().committed, true);
         assert.deepEqual(backend.GetDecision().realized, { backend: Backend.GPU_FREE });

@@ -39,7 +39,7 @@ function fixture()
         cancelVideoFrameCallback: key => frames.delete(key),
         play() {this.paused=false; return this.playError ? Promise.reject(this.playError) : Promise.resolve();},
         pause() {this.paused=true;}, load() {}, removeAttribute() {},
-        event(name) {listeners.get(name)?.();},
+        event(name) {const listener=listeners.get(name); if (listener) listener();},
         frame(serial, time) {const fn=frames.values().next().value; frames.clear(); fn(time,{presentedFrames:serial,mediaTime:time/1000});}
       };
       videos.push(video);

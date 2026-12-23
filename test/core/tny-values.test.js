@@ -80,7 +80,8 @@ test("Tny DNA forwards the native value and has no setter", () =>
     native.dna = "hull:faction:race";
     const wrapper = TnyShip.fromWrapped(native);
     const descriptor = Object.getOwnPropertyDescriptor(TnySpaceObject.prototype, "dna");
-    assert.equal(typeof descriptor?.get, "function");
+    assert.notEqual(descriptor, undefined);
+    assert.equal(typeof descriptor.get, "function");
     assert.equal(descriptor.set, undefined);
     assert.equal(wrapper.dna, native.dna);
     native.dna = "other:faction:race";
