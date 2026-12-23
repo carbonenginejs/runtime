@@ -702,7 +702,7 @@ test("a non-finite position cannot wake, and the awake set is enumerable without
   }
 });
 
-test("Unmute keeps Carbon's order: the forced wake runs while still muted", () =>
+test("Unmute wakes a culled object at once (fixes CE-384)", () =>
 {
   makeWorld();
   try
@@ -715,17 +715,12 @@ test("Unmute keeps Carbon's order: the forced wake runs while still muted", () =
     emitter.Mute();
     assert.equal(emitter.IsCulled(), true, "muting force-culls");
 
-    // AudGameObjResource.cpp:1026-1040 calls ForceCullingStateChange (Wake)
-    // before clearing m_muted, so Wake returns early and the object stays
-    // culled; clearing the flag first (the order this port used before) would
-    // wake it here.
+    // Carbon's Unmute (AudGameObjResource.cpp:1243-1257) wakes while still muted, so Wake returns early and the
+    // object stays culled; the flag clears first here, so the forced wake takes.
     emitter.Unmute();
     assert.equal(emitter.IsMuted(), false);
-    assert.equal(emitter.IsCulled(), true, "Carbon's Unmute leaves it culled");
+    assert.equal(emitter.IsCulled(), false, "the forced wake takes");
     assert.equal(emitter.forceCullingState, false, "control returns to prioritization");
-
-    emitter.Wake();
-    assert.equal(emitter.IsCulled(), false, "the next wake succeeds");
   }
   finally
   {

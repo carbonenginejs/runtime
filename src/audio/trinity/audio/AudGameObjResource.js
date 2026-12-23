@@ -829,13 +829,13 @@ export class AudGameObjResource extends IInitialize
   }
 
   /**
-   * Carbon method Unmute (cpp:1243-1257), in Carbon's order.
+   * Carbon method Unmute (cpp:1243-1257): wakes a culled object and hands it back to the prioritization system.
    *
-   * Quirk (AudGameObjResource.cpp:1243-1257, Wake :841-844; Carbon known defect CE-384): the forced wake runs while the object is still muted, so
-   * `Wake` returns early and a culled object stays culled until the prioritization system wakes it; the muted
-   * flag clears last. Reproduced.
+   * Fix (AudGameObjResource.cpp:1243-1257, Wake :841-844; Carbon known defect CE-384): Carbon runs the forced wake while
+   * the object is still muted, so `Wake` returns early and a culled object stays silent until the prioritization
+   * system wakes it. Here the muted flag clears first, so the wake takes.
    *
-   * @implemented
+   * @adapted fixes CE-384 (the muted flag clears before the forced wake)
    */
   Unmute()
   {
@@ -843,12 +843,12 @@ export class AudGameObjResource extends IInitialize
     {
       return;
     }
+    this._muted = false;
     if (this._culled)
     {
       this.ForceCullingStateChange();
     }
     this.ReleaseForcedCullingState();
-    this._muted = false;
   }
 
   /**
