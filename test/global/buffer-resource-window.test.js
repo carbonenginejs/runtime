@@ -22,7 +22,6 @@ function setup(t, whole = false, onRequest = null)
   }}));
   const manager = new BlueResMan();
   blue.paths=paths; blue.resMan=manager;
-  manager.RegisterObjectLoader("bin", data=>data);
   manager.RegisterExtension("bin",BufferRes);
   t.after(() => { try { manager.Clear(); } finally { blue.resMan=previous.manager; blue.paths=previous.paths; } });
   return {manager, source, calls};
@@ -102,7 +101,6 @@ test("ordinary non-buffer decode queries still share one pending complete read",
   const gate=deferred(),entered=deferred();
   t.after(()=>gate.resolve());
   const {manager,calls,source}=setup(t,false,async()=>gate.promise);
-  manager.RegisterObjectLoader("binraw",data=>data);
   manager.RegisterExtension("binraw",OrdinaryDecodedResource);
   const reads=[];
   const original=manager._ReadResource;

@@ -3,13 +3,18 @@ import test from "node:test";
 import { blue, BlueAsyncRes, BlueResMan, MotherLode } from "../../../npm/dist/blue/index.js";
 import "../../support/frameLoop.js";
 
-/** A concrete test resource whose owned value comes through the native load hook. */
+/** A concrete test resource whose owned value its own reader gives, through the native load hook. */
 class ValueResource extends BlueAsyncRes
 {
   value = null;
+  /** The resource's reader: the file's first byte. */
+  static read(bytes) { return bytes[0]; }
   async _DoLoad()
   {
-    this.value = await blue.resMan.ReadResourceObjectPayload(this, this._dataStream.data);
+    const attempt = blue.resMan._GetResourceLoad(this);
+    const value = await this.constructor.read(this._dataStream.data);
+    blue.resMan._AssertResourceLoad(this, attempt);
+    this.value = value;
     return BlueAsyncRes.LoadingResult.LR_SUCCESS;
   }
   _DoPrepare() { return this.value !== null; }
@@ -22,7 +27,6 @@ function managerFor(t, read, options = {})
   const previous = blue.resMan;
   const manager = new BlueResMan({ source: { Read: read }, ...options });
   blue.resMan = manager;
-  manager.RegisterObjectLoader("val", bytes => bytes[0]);
   manager.RegisterExtension("val", ValueResource);
   t.after(() => { try { manager.Clear(); } finally { blue.resMan = previous; } });
   return manager;
@@ -126,13 +130,16 @@ test("a cancelled reader result cannot mutate the current family data", async t 
   const first = deferred(), started = deferred();
   let decodes = 0;
   const manager = managerFor(t, () => new Uint8Array([ 3 ]));
-  manager.RegisterObjectLoader("slow", () =>
+  class SlowResource extends ValueResource
   {
-    if (++decodes !== 1) return 8;
-    started.resolve();
-    return first.promise;
-  });
-  manager.RegisterExtension("slow", ValueResource);
+    static read()
+    {
+      if (++decodes !== 1) return 8;
+      started.resolve();
+      return first.promise;
+    }
+  }
+  manager.RegisterExtension("slow", SlowResource);
   const resource = manager.GetResource("res:/late.slow");
   const old = manager.Ready(resource);
   await started.promise;
@@ -200,8 +207,8 @@ test("extension re-registration changes new handles while a reload keeps its cap
   const manager = managerFor(t, () => new Uint8Array([4]));
   const old = manager.GetResource("res:/old.val");
   await manager.Ready(old);
-  manager.RegisterObjectLoader("val", bytes => bytes[0] + 10);
-  manager.RegisterExtension("val", ValueResource);
+  class PlusTenResource extends ValueResource { static read(bytes) { return bytes[0] + 10; } }
+  manager.RegisterExtension("val", PlusTenResource);
   assert.equal(await manager.ReloadResource("res:/old.val"), old);
   assert.equal(old.value, 4);
   const fresh = manager.GetResource("res:/new.val");
@@ -215,7 +222,6 @@ test("automatic identity purge follows the configured cadence", async t =>
   const manager = managerFor(t, () => new Uint8Array([1]), {
     motherLode: new MotherLode({ now: () => time, cacheSize: 0 })
   });
-  manager.RegisterObjectLoader("plain", () => 1);
   manager.RegisterExtension("plain", ValueResource);
   // On by default: a second's cadence and five minutes of identity idleness, with no payload release.
   assert.equal(manager.IsAutoPurgeEnabled(), true);
@@ -253,7 +259,6 @@ test("the sweep reads the manager's interval and idle-limit members at each swee
   });
   assert.equal(manager.autoPurgeIntervalMilliseconds, 1000);
   assert.equal(manager.autoPurgeMaxIdleMilliseconds, 300000);
-  manager.RegisterObjectLoader("plain", () => 1);
   manager.RegisterExtension("plain", ValueResource);
   const resource = manager.GetResource("res:/live.plain");
   await manager.Ready(resource);
@@ -301,7 +306,6 @@ for (const name of [ "autoPurgeIntervalMilliseconds", "autoPurgeMaxIdleMilliseco
     const manager = managerFor(t, () => new Uint8Array([1]), {
       motherLode: new MotherLode({ now: () => time, cacheSize: 0 })
     });
-    manager.RegisterObjectLoader("plain", () => 1);
     manager.RegisterExtension("plain", ValueResource);
     const resource = manager.GetResource("res:/live.plain");
     await manager.Ready(resource);
@@ -350,7 +354,6 @@ test("a policy snapshot sets back to the same state and still sweeps", async t =
   const manager = managerFor(t, () => new Uint8Array([1]), {
     motherLode: new MotherLode({ now: () => time, cacheSize: 0 })
   });
-  manager.RegisterObjectLoader("plain", () => 1);
   manager.RegisterExtension("plain", ValueResource);
   const resource = manager.GetResource("res:/snap.plain");
   await manager.Ready(resource);

@@ -1,5 +1,5 @@
 import { meta, SettingCategory } from "#schema";
-import { blue } from "#blue";
+import { blue, CjsLoadingObject } from "#blue";
 import { normalizeResourcePath } from "#utils/path";
 import { TriBatchType } from "#consts/graphics";
 import * as CcpLog from "#logging";
@@ -270,7 +270,7 @@ export class CjsAvatarFactory
      */
     async Initialize()
     {
-        CjsAvatarFactory.registerObjectBuilders(blue.resMan);
+        CjsAvatarFactory.registerObjectBuilders();
         return this;
     }
 
@@ -813,19 +813,18 @@ export class CjsAvatarFactory
     };
 
     /**
-     * Registers the recipe reader on a resMan: a `.prs` file (the extension of `recipeConfiguration.match`) builds
-     * through `CjsCharacterObjectBuilder`, which reads it with the character format, with `recipeConfiguration`.
-     * `CjsLibrary` calls it on every startup, once Blue's services are installed.
+     * Registers the recipe reader on the loading object's table: a `.prs` file (the extension of
+     * `recipeConfiguration.match`) builds through `CjsCharacterObjectBuilder`, which reads it with the character format,
+     * with `recipeConfiguration`. `CjsLibrary` calls it on every startup, once Blue's services are installed.
      *
      * The factory registers its own recipe extension, following Carbon's module-local extension registration
      * (`IBlueResMan.h:151`).
-     * @param {object} resMan The resource manager.
      * @returns {void}
      */
-    static registerObjectBuilders(resMan)
+    static registerObjectBuilders()
     {
         const extension = CjsCharacterObjectBuilder.getRouteExtension(CjsAvatarFactory.recipeConfiguration.match);
-        resMan.RegisterObjectBuilder(extension, (bytes, context) =>
+        CjsLoadingObject.registerObjectBuilder(extension, (bytes, context) =>
             new CjsCharacterObjectBuilder(bytes, "recipes", normalizeResourcePath(context.path), CjsAvatarFactory.recipeConfiguration));
     }
 

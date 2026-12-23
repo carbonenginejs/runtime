@@ -38,7 +38,6 @@ test("an effect route names Tr2EffectRes alone: the resource reads its own bytes
 {
   const resourceManager = await configureResourceManager(new BlueResMan());
 
-  assert.equal(resourceManager.GetObjectLoader("sm_hi"), null);
   assert.equal(resourceManager.GetExtensionRoute("sm_hi").Handler, Tr2EffectRes);
 });
 

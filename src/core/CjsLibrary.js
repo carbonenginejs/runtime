@@ -1,4 +1,4 @@
-import { blue, RemoteFileCache, BlueResFileSystemRemote, CjsBlueResFileSystemFetch } from "../blue/index.js";
+import { blue, CjsLoadingObject, RemoteFileCache, BlueResFileSystemRemote, CjsBlueResFileSystemFetch } from "../blue/index.js";
 import { BeClasses } from "#exposure/registry";
 import { CjsOverlay2D } from "./overlay/CjsOverlay2D.js";
 
@@ -236,9 +236,10 @@ export class CjsLibrary
             resMan.RegisterExtension(extension + ex, Res, { instance: format });
           }
         }
-        else if (["formats", "objectLoaders", "extensions"].includes(section))
+        else if (section === "objectLoaders") CjsLoadingObject.registerObjectLoader(key, value);
+        else if (section === "objectBuilders") CjsLoadingObject.registerObjectBuilder(key, value);
+        else if (["formats", "extensions"].includes(section))
           resMan.Register({ [section]: { [key]: value } });
-        else if (section === "objectBuilders") resMan.RegisterObjectBuilder(key, value);
         else if (section === "resourceConstructors")
           resMan.RegisterResourceConstructor(key, typeof value === "function" ? new value(resMan) : value);
         else if (section === "imageHandlers") ImageIO.registerImageHandler(value);

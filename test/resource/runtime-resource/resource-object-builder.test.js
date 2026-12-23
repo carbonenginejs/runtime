@@ -60,7 +60,7 @@ test("RESOURCE-mode routes keep their shared outcome", async () =>
   );
 });
 
-// A registered object builder (RegisterObjectBuilder): the parsed file is the
+// A registered object builder (CjsLoadingObject.registerObjectBuilder): the parsed file is the
 // builder, kept as the payload, and every GetObject asks it for a new object -
 // Carbon's BlackReader kept per file (BlueResMan.cpp:722-773,
 // BlackReader.cpp:198-208).
@@ -71,7 +71,7 @@ function builderManager()
     source: { Read() { counter.reads += 1; return new Uint8Array([ counter.reads ]); } }
   });
   blue.resMan = resMan;
-  resMan.RegisterObjectBuilder("obj", bytes =>
+  CjsLoadingObject.registerObjectBuilder("obj", bytes =>
   {
     counter.builders += 1;
     const read = bytes[0];
@@ -124,7 +124,7 @@ test("LoadObject's init flag sets a reader builder's initialization per call, ea
 {
   const resMan = new BlueResMan({ source: { Read() { return new Uint8Array([ 1 ]); } } });
   blue.resMan = resMan;
-  resMan.RegisterObjectBuilder("reader", () => new InitRecordingReader());
+  CjsLoadingObject.registerObjectBuilder("reader", () => new InitRecordingReader());
   const path = "res:/data/one.reader", { LDOBJ_INITIALIZE, LDOBJ_DONT_INITIALIZE } = LOADOBJECT_INIT_FLAG;
   assert.deepEqual(await resMan.LoadObject(path), { initialized: true }, "Carbon's default initializes");
   assert.deepEqual(await resMan.LoadObject(path, LDOBJ_DONT_INITIALIZE), { initialized: false });
@@ -147,7 +147,7 @@ test("a builder that is not a reader builds as it is, whatever the flag", async 
   const calls = [];
   const unmapped = new BlueResMan({ source: { Read() { return new Uint8Array([ 1 ]); } } });
   blue.resMan = unmapped;
-  unmapped.RegisterObjectBuilder("unmapped", () => ({ SetDoInitialize(value) { calls.push(value); }, CreateObject() { return {}; } }));
+  CjsLoadingObject.registerObjectBuilder("unmapped", () => ({ SetDoInitialize(value) { calls.push(value); }, CreateObject() { return {}; } }));
   await unmapped.LoadObject("res:/data/one.unmapped", LOADOBJECT_INIT_FLAG.LDOBJ_DONT_INITIALIZE);
   assert.deepEqual(calls, [], "only the interface table makes a builder a reader");
 });
@@ -156,7 +156,7 @@ test("LoadObject__WChars passes its init flag on", async () =>
 {
   const resMan = new BlueResMan({ source: { Read() { return new Uint8Array([ 1 ]); } } });
   blue.resMan = resMan;
-  resMan.RegisterObjectBuilder("reader", () => new InitRecordingReader());
+  CjsLoadingObject.registerObjectBuilder("reader", () => new InitRecordingReader());
   const object = await resMan.LoadObject__WChars("res:/data/wide.reader", LOADOBJECT_INIT_FLAG.LDOBJ_DONT_INITIALIZE);
   assert.deepEqual(object, { initialized: false });
 });
@@ -206,7 +206,7 @@ test("LoadObject refuses a load that yields plain data, and names the plain read
   // An object route over a format, which reads plain values.
   resMan.RegisterExtension("plain", CjsLoadingObject, { Format: TestGraphFormat });
   // A bare loader returning data.
-  resMan.RegisterObjectLoader("json", () => ({ plain: true }));
+  CjsLoadingObject.registerObjectLoader("json", () => ({ plain: true }));
 
   await assert.rejects(resMan.LoadObject("res:/data/a.fmt"), refused);
   await assert.rejects(resMan.LoadObject("res:/data/a.json"), refused);
@@ -237,7 +237,7 @@ test("object builds drain FIFO within the prepare budget, never split, re-entran
   let built = 0;
   const resMan = new BlueResMan({ source: { Read() { return new Uint8Array([ 1 ]); } } });
   blue.resMan = resMan;
-  resMan.RegisterObjectBuilder("obj", () => ({
+  CjsLoadingObject.registerObjectBuilder("obj", () => ({
     CreateObject()
     {
       clock += 6;
@@ -292,7 +292,7 @@ test("an idle sweep drops a builder the cache cannot keep, and the next load rea
     source: { Read() { counter.reads += 1; return new Uint8Array([ counter.reads ]); } }
   });
   blue.resMan = resMan;
-  resMan.RegisterObjectBuilder("obj", bytes =>
+  CjsLoadingObject.registerObjectBuilder("obj", bytes =>
   {
     counter.builders += 1;
     return { CreateObject() { return { read: bytes[0] }; } };
@@ -428,7 +428,7 @@ test("explicit extension selects a cached builder for extensionless object names
   let reads = 0, parses = 0;
   const resMan = new BlueResMan({ source: { Read(path) { if (path === "res:/extensionless") reads++; return new Uint8Array([7]); } } });
   blue.resMan = resMan;
-  resMan.RegisterObjectBuilder("example", bytes =>
+  CjsLoadingObject.registerObjectBuilder("example", bytes =>
   {
     parses++;
     return { CreateObject: () => ({ values: [bytes[0]] }) };
@@ -457,7 +457,7 @@ test("LoadObject logs a file no file system has and answers null, as Carbon's do
   // No source: the file is read through blue.paths, which has no file system for it.
   const resMan = new BlueResMan();
   blue.resMan = resMan;
-  resMan.RegisterObjectBuilder("missing", () => ({ CreateObject() { return {}; } }));
+  CjsLoadingObject.registerObjectBuilder("missing", () => ({ CreateObject() { return {}; } }));
   // BlueResMan.cpp:754-759: GetFileContentsWithYield fails, the error is logged, and LoadObject returns nullptr.
   assert.equal(await resMan.LoadObject("res:/no/such/file.missing", LOADOBJECT_INIT_FLAG.LDOBJ_DONT_INITIALIZE), null);
   // BlueResMan.cpp:662-666: an empty path is logged and answers null too.
@@ -476,7 +476,7 @@ test("LoadObject does not keep a file it could not read, so a later call reads i
     throw error;
   } } });
   blue.resMan = resMan;
-  resMan.RegisterObjectBuilder("late", bytes => ({ CreateObject() { return { read: bytes[0] }; } }));
+  CjsLoadingObject.registerObjectBuilder("late", bytes => ({ CreateObject() { return { read: bytes[0] }; } }));
   assert.equal(await resMan.LoadObject("res:/data/later.late"), null);
   exists = true;
   // BlueResMan.cpp:748-775: the builder enters the cache only after a successful read.
@@ -498,9 +498,9 @@ test("LoadObject logs any failed read and answers null, and answers null for a s
     };
     const resMan = new BlueResMan({ source: { Read(path) { return reads[path](); } } });
     blue.resMan = resMan;
-    resMan.RegisterObjectBuilder("fails", () => ({ CreateObject() { return {}; } }));
-    resMan.RegisterObjectBuilder("nobuilder", () => null);
-    resMan.RegisterObjectBuilder("badbytes", () => { throw new Error("the reader's reason"); });
+    CjsLoadingObject.registerObjectBuilder("fails", () => ({ CreateObject() { return {}; } }));
+    CjsLoadingObject.registerObjectBuilder("nobuilder", () => null);
+    CjsLoadingObject.registerObjectBuilder("badbytes", () => { throw new Error("the reader's reason"); });
 
     // BlueResMan.cpp:754-759: whatever the read's failure, it is logged and LoadObject returns nullptr.
     assert.equal(await resMan.LoadObject("res:/data/download.fails"), null);
@@ -524,7 +524,7 @@ test("LoadObject logs a builder's error message and answers null when it creates
   {
     const resMan = new BlueResMan({ source: { Read() { return new Uint8Array([ 1 ]); } } });
     blue.resMan = resMan;
-    resMan.RegisterObjectBuilder("fails", () => ({ CreateObject() { return null; }, GetErrorMessage() { return "the builder's reason"; } }));
+    CjsLoadingObject.registerObjectBuilder("fails", () => ({ CreateObject() { return null; }, GetErrorMessage() { return "the builder's reason"; } }));
     // BlueResMan.cpp:786-793: CreateObjectWithYield returns null, GetErrorMessage is logged, LoadObject returns it.
     assert.equal(await resMan.LoadObject("res:/data/one.fails"), null);
     assert.deepEqual(messages.filter(message => message === "the builder's reason"), [ "the builder's reason" ]);

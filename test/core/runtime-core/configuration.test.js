@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test, { beforeEach, afterEach } from "node:test";
 import { cjs, DefaultConfiguration } from "../../../npm/dist/core/index.js";
-import { blue, BlueResMan, BluePaths, BlueOS, CjsBlueResFileSystemCallback, IBlueDynamicResourceConstructor } from "../../../npm/dist/blue/index.js";
+import { blue, BlueResMan, BluePaths, BlueOS, CjsBlueResFileSystemCallback, CjsLoadingObject, IBlueDynamicResourceConstructor } from "../../../npm/dist/blue/index.js";
 import { ImageIO } from "../../../npm/dist/resource/imageio/ImageIO.js";
 import { registerSetting } from "../../../npm/dist/blue/exposure/meta.js";
 import { SettingApplies, SettingCategory } from "../../../npm/dist/blue/exposure/index.js";
@@ -80,10 +80,10 @@ test("Initialize configures the chosen owners and preserves loader and geometry 
   assert.equal(blue.resMan.GetFormat("gr2").GetConfiguration().grannyFileInfo, true, "geometry reads the granny file info");
   assert.equal(blue.resMan.GetFormat("gr2", "raw").GetConfiguration().rebuildMissingBounds, true);
   // The object-file extensions read through resMan's own GetReaderForStream (BlueResMan.cpp:777), not configuration's.
-  const reader = owners.resMan.GetObjectLoader("black");
-  assert.equal(owners.resMan.GetObjectLoader("red"), reader);
-  assert.equal(owners.resMan.GetObjectLoader("yaml"), reader);
-  assert.throws(() => reader(new Uint8Array(), { path: "a.red" }), /Error reading a\.red: /);
+  const reader = CjsLoadingObject.getObjectLoader("black");
+  assert.equal(CjsLoadingObject.getObjectLoader("red"), reader);
+  assert.equal(CjsLoadingObject.getObjectLoader("yaml"), reader);
+  assert.throws(() => reader(new Uint8Array(), { path: "a.red", resMan: owners.resMan }), /Error reading a\.red: /);
   assert.equal(owners.paths.IsFileSystemRegistered(content), true);
   assert.equal(owners.os.IsRegisteredForTicks(owners.resMan), true);
   assert.equal(owners.os.GetInfo().pumpTicksTotal, 0, "registration does not pump resource work");
@@ -156,15 +156,15 @@ test("resMan's budgets are settings on blue.resMan, and its Update applies a cha
 test("a startup registration failure propagates without rolling back what was registered", async t =>
 {
   const owners = services(), first = bytes => bytes, second = bytes => bytes;
-  const original = owners.resMan.RegisterObjectLoader, failure = new Error("after owner mutation");
-  t.mock.method(owners.resMan, "RegisterObjectLoader", function(key, value)
+  const original = CjsLoadingObject.registerObjectLoader, failure = new Error("after owner mutation");
+  t.mock.method(CjsLoadingObject, "registerObjectLoader", function(key, value)
   {
     original.call(this, key, value);
     if (key === "fails") throw failure;
   });
   await assert.rejects(initialize(owners, { objectLoaders: { succeeds: first, fails: second } }), error => error === failure);
-  assert.equal(owners.resMan.GetObjectLoader("succeeds"), first);
-  assert.equal(owners.resMan.GetObjectLoader("fails"), second, "no rollback claim after a mutating failure");
+  assert.equal(CjsLoadingObject.getObjectLoader("succeeds"), first);
+  assert.equal(CjsLoadingObject.getObjectLoader("fails"), second, "no rollback claim after a mutating failure");
   assert.equal(owners.os.IsRegisteredForTicks(owners.resMan), false, "Blue did not start");
 });
 
@@ -217,12 +217,12 @@ test("each start installs the reader policy it is given, on existing or fresh re
 {
   const owners = services();
   await initialize(owners);
-  assert.equal(owners.resMan.GetObjectLoader("dds"), null, "a texture reads its own bytes");
+  assert.equal(CjsLoadingObject.getObjectLoader("dds"), null, "a texture reads its own bytes");
   await cjs.Shutdown();
 
   const loader = () => null;
   await initialize(owners, { objectLoaders: { custom: loader } });
-  assert.equal(owners.resMan.GetObjectLoader("custom"), loader, "initialization applies the reader registration");
+  assert.equal(CjsLoadingObject.getObjectLoader("custom"), loader, "initialization applies the reader registration");
   await cjs.Shutdown();
 
   const next = services();

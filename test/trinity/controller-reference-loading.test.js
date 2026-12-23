@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { blue, BlueResMan } from "../../npm/dist/blue/index.js";
+import { blue, BlueResMan, CjsLoadingObject } from "../../npm/dist/blue/index.js";
 import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 import { VarEntry } from "../../npm/dist/blue/exposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
@@ -146,12 +146,13 @@ test("references sharing a path get separate controllers built from one cached d
   let reads = 0;
   const manager = new BlueResMan({ source: { Read() { reads += 1; return new Uint8Array([ 1 ]); } } });
   const values = { variables: [ { _type: "Tr2ControllerFloatVariable", name: "x", value: 2 } ] };
-  manager.RegisterObjectBuilder("red", () => ({
+  const red = CjsLoadingObject.getObjectLoader("red");
+  CjsLoadingObject.registerObjectBuilder("red", () => ({
     CreateObject() { return blue.classes.graph.ClassFrom(Tr2Controller, values); }
   }));
   const previous = blue.resMan;
   blue.resMan = manager;
-  t.after(() => { blue.resMan = previous; });
+  t.after(() => { blue.resMan = previous; CjsLoadingObject.registerObjectBuilder("red", red); });
   const a = new Tr2ControllerReference();
   const b = new Tr2ControllerReference();
   a.path = b.path = "res:/controller.red";

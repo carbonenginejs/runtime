@@ -12,7 +12,7 @@ import {
     CjsAvatarDataMgr, CjsAvatarDataPartType, CjsAvatarDefinition, CjsAvatarFactory, CjsAvatarPart, CjsAvatarRules,
     CjsCharacterTextureRoles
 } from "../../../npm/dist/character/index.js";
-import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
+import { BluePaths, BlueResMan, BlueResFileSystemRemote, CjsLoadingObject, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
 import { Tr2GrannyStateRes, Tr2ImageRes } from "../../../npm/dist/trinity/resources/index.js";
 import { BeClasses } from "../../../npm/dist/blue/exposure/registry.js";
 import "../../../npm/dist/trinity/index.js";
@@ -161,26 +161,27 @@ test("a .type name several options share is told apart by its path; choosing the
 
 test("SetData resets the index and takes out the object builders it registered; another catalogue's stay", { skip: resources.skip ?? false, timeout: 600000 }, async t =>
 {
-    const resMan = await Content(t), before = resMan.GetObjectLoader("type");
+    await Content(t);
+    const before = CjsLoadingObject.getObjectLoader("type");
 
     const first = Catalogue();
     first.ListPartNames("female", "hair");
-    const builder = resMan.GetObjectLoader("type");
+    const builder = CjsLoadingObject.getObjectLoader("type");
     assert.ok(typeof builder === "function" && builder !== before, "indexing registers the builders");
     assert.ok(await first.LoadPartData([ first.ListPartNames("female", "hair")[0] ]), "and they build the records");
 
     assert.equal(first.SetData(CjsAvatarDataMgr.shippedData()), true);
     assert.equal(first._sourceKinds, null, "the index goes");
-    assert.equal(resMan.GetObjectLoader("type"), before, "and its builders, giving back what they displaced");
+    assert.equal(CjsLoadingObject.getObjectLoader("type"), before, "and its builders, giving back what they displaced");
     assert.equal(first.ListPartNames("female", "hair").length > 0, true, "the next door indexes again");
-    assert.equal(typeof resMan.GetObjectLoader("type"), "function", "and registers again");
+    assert.equal(typeof CjsLoadingObject.getObjectLoader("type"), "function", "and registers again");
 
     // A later catalogue's registration is not taken out by the first's SetData.
     const second = Catalogue();
     second.ListPartNames("female", "hair");
-    const theirs = resMan.GetObjectLoader("type");
+    const theirs = CjsLoadingObject.getObjectLoader("type");
     first.SetData(CjsAvatarDataMgr.shippedData());
-    assert.equal(resMan.GetObjectLoader("type"), theirs);
+    assert.equal(CjsLoadingObject.getObjectLoader("type"), theirs);
 });
 
 test("a load that fails is not kept: the next request reads it again", { skip: resources.skip ?? false, timeout: 600000 }, async t =>

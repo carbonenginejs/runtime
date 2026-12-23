@@ -1,5 +1,5 @@
 import { CjsAvatarModelData } from "../CjsAvatarModelData.js";
-import { blue, BluePaths, IRoot } from "#blue";
+import { blue, BluePaths, CjsLoadingObject, IRoot } from "#blue";
 import { meta } from "#schema";
 import { LOADOBJECT_INIT_FLAG } from "#consts/blue";
 import { TriBatchType } from "#consts/graphics";
@@ -3941,34 +3941,34 @@ export class CjsAvatarDataMgr extends IRoot
     _RegisterBuilders(configuration)
     {
         const resMan = blue.resMan, sourceKinds = this._sourceKinds, extensions = CjsCharacterObjectBuilder.getExtensions(configuration);
-        const displaced = new Map(extensions.map(extension => [ extension, resMan.GetObjectLoader(extension) ]));
+        const displaced = new Map(extensions.map(extension => [ extension, CjsLoadingObject.getObjectLoader(extension) ]));
 
         CjsCharacterObjectBuilder.registerObjectBuilders(resMan, path =>
         {
             const kind = sourceKinds.get(path);
             return kind === undefined || configuration.kinds[kind].pathOnly ? null : kind;
         }, configuration);
-        this._builders = { resMan, displaced, registered: new Map(extensions.map(extension => [ extension, resMan.GetObjectLoader(extension) ])) };
+        this._builders = { displaced, registered: new Map(extensions.map(extension => [ extension, CjsLoadingObject.getObjectLoader(extension) ])) };
     }
 
     /**
      * Takes out the object builders `_RegisterBuilders` registered, when the catalogue's data is replaced (`SetData`):
      * each extension still answered by this catalogue's builder gets back the loader it displaced, or none. One a later
      * registration replaced is left as it is.
-     * @adapted resMan has no door that removes an object loader (it unregisters resource constructors only,
-     *   `UnregisterResourceConstructor`), so one with no loader before is deleted from its public `objectLoaders` map.
+     * @adapted the loading object's table has no door that removes a reader, so one with no reader before is deleted
+     *   from its public `objectLoaders` map.
      * @returns {void}
      */
     _UnregisterBuilders()
     {
         if (this._builders === null) return;
-        const { resMan, displaced, registered } = this._builders;
+        const { displaced, registered } = this._builders;
         for (const [ extension, loader ] of registered)
         {
-            if (resMan.GetObjectLoader(extension) !== loader) continue;
+            if (CjsLoadingObject.getObjectLoader(extension) !== loader) continue;
             const before = displaced.get(extension);
-            if (before === null) resMan.objectLoaders.delete(extension);
-            else resMan.RegisterObjectLoader(extension, before);
+            if (before === null) CjsLoadingObject.objectLoaders.delete(extension);
+            else CjsLoadingObject.registerObjectLoader(extension, before);
         }
         this._builders = null;
     }

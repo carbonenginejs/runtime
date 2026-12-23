@@ -163,7 +163,6 @@ test("the watch renews a purged resource and waits for its same-handle reload", 
   }
   const resMan = new BlueResMan({ source: {Read() { reads++; return new Promise(resolve => { release = resolve; }); }} });
   blue.resMan = resMan;
-  resMan.RegisterObjectLoader("watch", data => data);
   resMan.RegisterExtension("watch", WatchedResource);
   const resource = new WatchedResource();
   resource.path = "res:/watch.watch";

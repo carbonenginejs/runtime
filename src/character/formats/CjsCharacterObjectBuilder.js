@@ -220,7 +220,7 @@ export class CjsCharacterObjectBuilder
             return new CjsCharacterObjectBuilder(bytes, kind, path, configuration);
         };
         resMan.RegisterFormat(CjsCharacterYamlFormat);
-        for (const extension of CjsCharacterObjectBuilder.getExtensions(configuration)) resMan.RegisterObjectBuilder(extension, create);
+        for (const extension of CjsCharacterObjectBuilder.getExtensions(configuration)) CjsLoadingObject.registerObjectBuilder(extension, create);
         // LoadObject consults a bare object builder only without an ex (BlueResMan LoadObject), so the .yaml + ex
         // route is an explicit object route over the builder just registered.
         resMan.RegisterExtension("yaml" + CjsCharacterObjectBuilder.ex, CjsLoadingObject);

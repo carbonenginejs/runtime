@@ -107,7 +107,6 @@ test("every compiled shader extension routes to Tr2EffectRes", async () =>
   for (const extension of [...Tr2EffectRes.extensions, ...Tr2EffectRes.additionalExtensions].map(x => x.toLowerCase()))
   {
     assert.equal(resourceManager.GetExtensionRoute(extension).Handler, Tr2EffectRes);
-    assert.equal(resourceManager.GetObjectLoader(extension), null, "the resource reads its own bytes");
   }
 });
 

@@ -300,8 +300,6 @@ export class BlueResMan extends IBlueResMan
   /** Default source for later requests, or null for blue.paths (SetSource). */
   source = null;
 
-  /** Object loaders keyed by extension (RegisterObjectLoader). */
-  objectLoaders = new Map();
 
   /** Format registrations keyed by extension (RegisterFormat). */
   formats = new Map();
@@ -499,12 +497,6 @@ export class BlueResMan extends IBlueResMan
   _bluePathsSource = { Read: (path, readOptions = {}) => BlueResMan._readThroughBluePaths(blueService.paths, path, readOptions) };
 
   /**
-   * Loaders registered through RegisterObjectBuilder: their result is a
-   * builder, kept as the payload, never handed to a caller.
-   */
-  _objectBuilderLoaders = new WeakSet();
-
-  /**
    * The handles held by `loadObjectCache` rather than `motherLode`.
    * `_GetLoadingObject` adds each one, and `_LodeOf` reads this set, so the
    * lifecycle code both caches share finds the right lode for a handle.
@@ -548,10 +540,6 @@ export class BlueResMan extends IBlueResMan
     this.loadObjectCache = BlueResMan._createLoadObjectCache(this.loadObjectCacheSize, () => this.motherLode.GetActivityTime());
     this.workerLoader = new CjsResManWorkerLoader({ fallback: this.mainThreadLoader });
     this.resourceLoader = this.workerLoader;
-    // Carbon's LoadObject reads every object file through GetReaderForStream (BlueResMan.cpp:777); ours routes by
-    // extension, so the object-file extensions are routed to it.
-    const readerForStream = (bytes, context) => this.GetReaderForStream(context.path, bytes);
-    for (const ext of [ "black", "red", "yaml" ]) this.RegisterObjectBuilder(ext, readerForStream);
     this.Register(options);
   }
 
@@ -659,10 +647,6 @@ export class BlueResMan extends IBlueResMan
     {
       if (typeof entry === "function") this.RegisterFormat(entry);
       else this.RegisterFormat(entry.Format || entry.format, entry.defaults || {});
-    }
-    for (const [ ext, loader ] of Object.entries(options.objectLoaders || {}))
-    {
-      this.RegisterObjectLoader(ext, loader);
     }
     for (const [ ext, registration ] of BlueResMan._normalizeExtensionRegistrationEntries(options.extensions))
     {
@@ -1353,45 +1337,6 @@ export class BlueResMan extends IBlueResMan
   }
 
   /**
-   * Register the direct byte-to-object reader for one input extension.
-   * Direct loaders take precedence over registered format facades and are
-   * resolved from current setup-time configuration whenever source is read.
-   * A direct loader represents only the extension's unforced default result;
-   * multiple named outputs belong on a registered format facade.
-   *
-   * @param {string} ext Input extension with or without a leading dot.
-   * @param {Function} loader Reader receiving source bytes and an immutable preparation context.
-   * @returns {BlueResMan} This resource manager.
-   * @throws {TypeError} If the extension or loader is invalid.
-   */
-  RegisterObjectLoader(ext, loader) {
-    const key = normalizeResourceExtension(ext);
-    if (!key) throw new TypeError("BlueResMan.RegisterObjectLoader requires an extension.");
-    if (typeof loader !== "function") throw new TypeError("BlueResMan.RegisterObjectLoader requires a loader function.");
-    this.objectLoaders.set(key, loader);
-    return this;
-  }
-
-  /**
-   * Registers how an extension's files become objects the way Carbon's
-   * LoadObject does (BlueResMan.cpp:654, cache :723-774): `CreateBuilder(bytes,
-   * context)` returns an IBlueObjectBuilder - anything with
-   * `CreateObject(objectMarker)` - which the manager keeps as the payload.
-   * Every LoadObject then builds a new object from it, so the parse is shared
-   * and no two callers share an object.
-   *
-   * @param {string} ext Input extension with or without a leading dot.
-   * @param {Function} CreateBuilder Reader receiving source bytes and the preparation context.
-   * @returns {BlueResMan} This resource manager.
-   * @throws {TypeError} If the extension or factory is invalid.
-   */
-  RegisterObjectBuilder(ext, CreateBuilder) {
-    this.RegisterObjectLoader(ext, CreateBuilder);
-    this._objectBuilderLoaders.add(CreateBuilder);
-    return this;
-  }
-
-  /**
    * Register a reusable format facade for each accepted input extension.
    * Multiple candidates may share an extension and are resolved by requested
    * output/media type or by their support probes. Defaults are deep-copied into
@@ -1490,7 +1435,8 @@ export class BlueResMan extends IBlueResMan
       throw new TypeError("BlueResMan extension Formats must be an array.");
     }
 
-    const loader = !instance && explicitFormats === null ? this.GetObjectLoader(ext) : null;
+    const loader = !instance && explicitFormats === null && resourceHandlerMode === ResourceHandlerMode.OBJECT
+      ? CjsLoadingObject.getObjectLoader(ext) : null;
     const formats = instance ? [] : explicitFormats === null
       ? loader ? [] : this.GetFormatDescriptors(ext)
       : explicitFormats.map((entry, index) => BlueResMan._createExtensionFormatDescriptor(
@@ -1909,11 +1855,11 @@ export class BlueResMan extends IBlueResMan
       }
       Constructor = route.Handler;
     }
-    else if (!ex && this._objectBuilderLoaders.has(this.GetObjectLoader(ext)))
+    else if (!ex && CjsLoadingObject.isObjectBuilder(CjsLoadingObject.getObjectLoader(ext)))
     {
       Constructor = CjsLoadingObject;
     }
-    else if (this.GetObjectLoader(ext) || this.GetFormatDescriptors(ext).length)
+    else if (CjsLoadingObject.getObjectLoader(ext) || this.GetFormatDescriptors(ext).length)
     {
       this._RefusePlainObject(path);
     }
@@ -2008,7 +1954,7 @@ export class BlueResMan extends IBlueResMan
 
   /**
    * Whether a resource loads through a registered object builder
-   * (RegisterObjectBuilder) rather than a route or a plain loader.
+   * (CjsLoadingObject.registerObjectBuilder) rather than a route or a plain loader.
    *
    * @implemented
    * @param {BlueAsyncRes} resource Canonical resource.
@@ -2018,7 +1964,7 @@ export class BlueResMan extends IBlueResMan
   {
     return !this._resourceExtensionRoutes.has(resource)
       // Keep the explicit extension aligned with _GetResource and _ResolveResourceObjectRead.
-      && this._objectBuilderLoaders.has(this.GetObjectLoader(this._GetResourceRequest(resource).ext || getResourceExtension(resource.GetPath())));
+      && CjsLoadingObject.isObjectBuilder(CjsLoadingObject.getObjectLoader(this._GetResourceRequest(resource).ext || getResourceExtension(resource.GetPath())));
   }
 
   /**
@@ -2106,7 +2052,7 @@ export class BlueResMan extends IBlueResMan
       : this.GetExtensionRoute(ext);
     const buildsObjects = route
       ? route.resourceHandlerMode === ResourceHandlerMode.OBJECT
-      : this._objectBuilderLoaders.has(this.GetObjectLoader(ext));
+      : CjsLoadingObject.isObjectBuilder(CjsLoadingObject.getObjectLoader(ext));
     return buildsObjects ? this.FetchObject(path, options) : this.FetchResource(path, options);
   }
 
@@ -2178,7 +2124,7 @@ export class BlueResMan extends IBlueResMan
     const route = this._resourceExtensionRoutes.get(resource) || null;
     // GetExt is Carbon's request suffix. The reader consumes the source file.
     const extension = normalizeResourceExtension(options.ext || getResourceExtension(resource.GetPath()));
-    const explicitLoader = route === null ? this.GetObjectLoader(extension) : route.loader;
+    const explicitLoader = route === null ? CjsLoadingObject.getObjectLoader(extension) : route.loader;
     if (explicitLoader)
     {
       if (options.emit !== undefined)
@@ -2233,7 +2179,7 @@ export class BlueResMan extends IBlueResMan
     // the payload. Objects are built in LoadObject, one per caller, the
     // loading caller included - the load may have been started by the
     // resource's own object loader, whose result nobody receives.
-    if (resolved.loader && this._objectBuilderLoaders.has(resolved.loader))
+    if (resolved.loader && CjsLoadingObject.isObjectBuilder(resolved.loader))
       this._objectBuilders.set(resource, { Create: BlueResMan._createObjectFromBuilder, values });
     return values;
   }
@@ -2346,16 +2292,6 @@ export class BlueResMan extends IBlueResMan
   async Prefetch(paths, options = {}) {
     const entries = Array.isArray(paths) ? paths : [paths];
     return Promise.all(entries.map(path => this.LoadObject(path, LOADOBJECT_INIT_FLAG.LDOBJ_INITIALIZE, options)));
-  }
-
-  /**
-   * Return the currently registered direct reader for an input extension.
-   *
-   * @param {string} ext Input extension with or without a leading dot.
-   * @returns {Function|null} Registered loader or `null`.
-   */
-  GetObjectLoader(ext) {
-    return this.objectLoaders.get(normalizeResourceExtension(ext)) || null;
   }
 
   /**

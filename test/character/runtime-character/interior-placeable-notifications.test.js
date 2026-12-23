@@ -3,7 +3,7 @@ import { prepareResourceFixture, pendingResourceFixture, purgeResourceFixture, f
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFile } from "node:fs/promises";
-import { blue, IInitialize, INotify } from "../../../npm/dist/blue/index.js";
+import { blue, CjsLoadingObject, IInitialize, INotify } from "../../../npm/dist/blue/index.js";
 import { Tr2InteriorPlaceable, Tr2Model, WodPlaceableRes } from "../../../npm/dist/character/index.js";
 import { Tr2Mesh, Tr2MeshArea, Tr2RenderContext_GetMainThreadRenderContext } from "../../../npm/dist/trinity/index.js";
 import { BlueResMan } from "../../../npm/dist/blue/index.js";
@@ -185,7 +185,7 @@ test("real object manager caches a builder while repeated placeable loads constr
   let reads = 0;
   blue.resMan = new BlueResMan({ source: { Read() { ++reads; return new Uint8Array([1]); } } });
   const values = { visualModel: { _type: "Tr2Model", name: "authored", meshes: [] }, nearFadeDistance: 81 };
-  blue.resMan.RegisterObjectBuilder("placeable", () => ({ CreateObject() { return blue.classes.graph.ClassFrom(WodPlaceableRes, values); } }));
+  CjsLoadingObject.registerObjectBuilder("placeable", () => ({ CreateObject() { return blue.classes.graph.ClassFrom(WodPlaceableRes, values); } }));
   value.placeableResPath = "res:/fixture.placeable";
   const first = await value.LoadPlaceableRes();
   first.visualModel.name = "edited";

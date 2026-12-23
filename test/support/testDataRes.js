@@ -1,27 +1,43 @@
 // TEST FIXTURE, not a runtime API.
 //
-// A Res class whose value is whatever its extension's reader returns: a
-// registered object loader, a format, or a route's formats. It reads that value
-// as production Res classes read theirs (TriTextureRes, Tr2LightProfileRes):
-// `ReadResourceObjectPayload` in `_DoLoad`. Tests that need a resource to load,
-// queue, cancel or purge register their extension with it:
+// A Res class whose value is whatever its extension's reader returns. It reads
+// that value as production Res classes read theirs (TriTextureRes,
+// Tr2LightProfileRes): its own reader, called from `_DoLoad` with the load's
+// attempt checked before the value is adopted; a route with formats reads
+// through them (ReadResourceObjectPayload). Tests that need a resource to
+// load, queue, cancel or purge register their extension with it:
 //
-//   resMan.RegisterObjectLoader("bin", bytes => ...);
-//   resMan.RegisterExtension("bin", TestDataRes);
+//   RegisterDataLoader(resMan, "bin", bytes => ...);
 //
 // GetResource serves Res classes only; plain decoded data has no resource.
-import { BlueAsyncRes, blue } from "../../npm/dist/blue/index.js";
+import { BlueAsyncRes, BlueResMan, blue } from "../../npm/dist/blue/index.js";
+import { getResourceExtension, normalizeResourceExtension } from "../../npm/dist/blue/services/path.js";
 
 /** A test resource holding its reader's decoded value. */
 export class TestDataRes extends BlueAsyncRes
 {
+  /** The readers by input extension (with its request suffix), as RegisterDataLoader sets them. */
+  static loaders = new Map();
+
   /** The decoded value, or null before the load and after shutdown. */
   value = null;
 
-  /** Reads through the extension's registered reader. */
+  /** Reads through the extension's reader, adopting its value while the attempt is current. */
   async _DoLoad()
   {
-    this.value = await blue.resMan.ReadResourceObjectPayload(this, this._dataStream.data);
+    const resMan = blue.resMan;
+    const request = resMan._GetResourceRequest(this);
+    const loader = TestDataRes.loaders.get(normalizeResourceExtension((request.ext || getResourceExtension(this.GetPath())) + this.GetExt()));
+    if (loader === undefined)
+    {
+      // A route with formats reads through them.
+      this.value = await resMan.ReadResourceObjectPayload(this, this._dataStream.data);
+      return BlueAsyncRes.LoadingResult.LR_SUCCESS;
+    }
+    const attempt = resMan._GetResourceLoad(this);
+    const value = await loader(this._dataStream.data, BlueResMan._createPrepareContext(resMan, this, this._dataStream.data, request, "read"));
+    resMan._AssertResourceLoad(this, attempt);
+    this.value = value;
     return BlueAsyncRes.LoadingResult.LR_SUCCESS;
   }
 
@@ -39,16 +55,16 @@ export class TestDataRes extends BlueAsyncRes
 }
 
 /**
- * Registers an object loader for an extension and routes the extension to
- * `TestDataRes`, so `GetResource` serves the loader's value as a resource.
+ * Sets the reader for an extension and routes the extension to `TestDataRes`,
+ * so `GetResource` serves the reader's value as a resource.
  *
  * @param {object} resMan A BlueResMan.
  * @param {string} extension Input extension.
- * @param {Function} loader Object loader, `(bytes, context) => value`.
+ * @param {Function} loader Reader, `(bytes, context) => value`.
  * @returns {object} The manager.
  */
 export function RegisterDataLoader(resMan, extension, loader)
 {
-  resMan.RegisterObjectLoader(extension, loader);
+  TestDataRes.loaders.set(normalizeResourceExtension(extension), loader);
   return resMan.RegisterExtension(extension, TestDataRes);
 }

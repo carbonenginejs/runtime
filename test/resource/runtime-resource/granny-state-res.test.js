@@ -149,10 +149,9 @@ test("a GState is fully loaded only once every referenced animation has arrived"
 });
 
 
-test("the configured reader supplies GState data through the native load hook", async t =>
+test("the native load hook reads the GState through readGsf", async t =>
 {
   const manager = managerFor(t, gsfRaw());
-  manager.RegisterObjectLoader("gsf", data => CjsGr2Format.readGsf(data));
   manager.RegisterExtension("gsf", Tr2GrannyStateRes);
   const resource = await manager.FetchResource("res:/read.gsf");
   assert.deepEqual(resource.GetAnimationSlots(), [{Name: "base"}]);

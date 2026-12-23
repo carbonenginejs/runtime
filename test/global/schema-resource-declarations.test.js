@@ -105,7 +105,7 @@ test("a CjsLoadingObject is never collected as a resource, and its LoadObject wa
   // Prepares run only in resMan's per-frame Update, so this test is its frame loop.
   const frame = setInterval(() => resMan.Update(), 1);
   t.after(() => { clearInterval(frame); blue.resMan = previous; });
-  resMan.RegisterObjectBuilder("handlermode", () => ({ CreateObject() { return new Built(); } }));
+  CjsLoadingObject.registerObjectBuilder("handlermode", () => ({ CreateObject() { return new Built(); } }));
 
   const path = "res:/data/one.handlermode";
   const loading = resMan.LoadObject(path);
