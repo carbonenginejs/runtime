@@ -12,6 +12,7 @@ import { TriRenderBatchAccumulator } from "../../trinity/core/batch/TriRenderBat
 import { TR2_MAX_BONES_PER_MESHAREA } from "../trinity/trinityCore/Tr2PerObjectDataSkinned.js";
 import { CjsSpaceInteriorPerAreaData } from "./CjsSpaceInteriorPerAreaData.js";
 import { CjsSpaceInteriorPerObjectData } from "./CjsSpaceInteriorPerObjectData.js";
+import { Tr2IntSkinnedObject } from "../trinity/interior/Tr2IntSkinnedObject.js";
 
 /** The technique the space depth pass draws (EveSpaceScene's depth pass renders its lists with "Depth"). */
 const DEPTH_TECHNIQUE = "Depth";
@@ -129,20 +130,8 @@ export class CjsSpaceInteriorDynamicRenderable extends ITr2Renderable
     const dynamic = this.dynamic;
     if (!dynamic.DoDisplay()) return;
 
-    let depth = 0xffffffff;
-    if (batchType === TriBatchType.TRIBATCHTYPE_TRANSPARENT)
-    {
-      const { vec3_0, vec3_1 } = CjsSpaceInteriorDynamicRenderable.scratch;
-      vec3.set(vec3_0, 0, 0, 0);
-      vec3.set(vec3_1, 0, 0, 0);
-      dynamic.GetLocalBoundingBox(vec3_0, vec3_1);
-      vec3.add(vec3_0, vec3_0, vec3_1);
-      vec3.scale(vec3_0, vec3_0, 0.5);
-      vec3.transformMat4(vec3_0, vec3_0, perObjectData.worldTransform);
-      vec3.subtract(vec3_0, vec3_0, Tr2Renderer.GetViewPosition());
-      const z = Math.min(Math.max((vec3.length(vec3_0) + dynamic.depthOffset) / Tr2Renderer.GetFrustumRadius(), 0), 1);
-      depth = Math.fround(0xfffffff * (1 - z)) >>> 0;
-    }
+    const depth = batchType === TriBatchType.TRIBATCHTYPE_TRANSPARENT
+      ? Tr2IntSkinnedObject.transparentDepth(dynamic, perObjectData.worldTransform) : 0xffffffff;
 
     const model = dynamic.visualModel;
     const skinned = model.GetSkeleton() !== null;
@@ -179,6 +168,7 @@ export class CjsSpaceInteriorDynamicRenderable extends ITr2Renderable
         else
         {
           const { mat4_0 } = CjsSpaceInteriorDynamicRenderable.scratch;
+          mat4.identity(mat4_0);
           data.SetJointCount(TR2_MAX_BONES_PER_MESHAREA);
           for (let joint = 0; joint < TR2_MAX_BONES_PER_MESHAREA; joint++) data.SetJointTransform(joint, mat4_0, mat4_0);
         }
@@ -259,10 +249,12 @@ export class CjsSpaceInteriorDynamicRenderable extends ITr2Renderable
    * The pick identity: the dynamic's, as `EveSwarmRenderable::GetID` reports its owner (EveSwarm.cpp:205-212).
    *
    * @param {number} areaId The picked area.
-   * @returns {object} The picked object.
+   * @returns {object|null} The picked object, or null once the dynamic was removed.
    */
   GetID(areaId)
   {
+    // EveSwarm.cpp:205-212: a pick resolved after the dynamic was removed finds no owner.
+    if (this.dynamic === null) return null;
     return this.dynamic.GetID(areaId);
   }
 

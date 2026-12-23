@@ -202,6 +202,37 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    *
    * @adapted Reuses vectors, quaternions and a matrix in place of Carbon's stack temporaries.
    */
+  /**
+   * The sort key `GetBatches` gives an object's transparent batches (Tr2IntSkinnedObject.cpp:205-218): the centre of its
+   * local bounding box placed at `transform`, its distance from the view plus its depth offset over the frustum radius,
+   * clamped to 0..1, computed in float as Carbon does.
+   *
+   * Ours: that step of GetBatches as a static, so a holder that draws the object at its own composed transform
+   * (`CjsSpaceInteriorDynamicRenderable`) gives the same key.
+   * @param {Tr2IntSkinnedObject} object The object.
+   * @param {mat4} transform The transform its box is placed at.
+   * @returns {number} The key.
+   */
+  static transparentDepth(object, transform)
+  {
+    const { vec3_0, vec3_1 } = Tr2IntSkinnedObject.scratch;
+    vec3.set(vec3_0, 0, 0, 0);
+    vec3.set(vec3_1, 0, 0, 0);
+    object.GetLocalBoundingBox(vec3_0, vec3_1);
+    vec3.add(vec3_0, vec3_0, vec3_1);
+    vec3.scale(vec3_0, vec3_0, 0.5);
+    vec3.transformMat4(vec3_0, vec3_0, transform);
+    vec3.subtract(vec3_0, vec3_0, Tr2Renderer.GetViewPosition());
+
+    // Vector3_inline.h:163-177: scalar float Dot then float sqrt, before
+    // depthOffset is added. Rounding only the final ratio changes sort keys.
+    const f32 = Math.fround;
+    const lengthSquared = f32(f32(f32(vec3_0[0] * vec3_0[0]) + f32(vec3_0[1] * vec3_0[1])) + f32(vec3_0[2] * vec3_0[2]));
+    const distance = f32(Math.sqrt(lengthSquared));
+    const z = Math.min(Math.max(f32(f32(distance + object.depthOffset) / Tr2Renderer.GetFrustumRadius()), 0), 1);
+    return f32(f32(0xfffffff) * f32(1 - z)) >>> 0;
+  }
+
   static scratch = { vec3_0: vec3.create(), vec3_1: vec3.create(), vec3_2: vec3.create(), vec3_3: vec3.create(), vec3_4: vec3.create(), quat_0: quat.create(), quat_1: quat.create(), mat4_0: mat4.create() };
 
   /**
@@ -265,25 +296,8 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
   GetBatches(batches, batchType, perObjectData, _reason)
   {
     if (!this.DoDisplay()) return;
-    let depth = 0xffffffff;
-    if (batchType === TriBatchType.TRIBATCHTYPE_TRANSPARENT)
-    {
-      const { vec3_0, vec3_1 } = Tr2IntSkinnedObject.scratch;
-      vec3.set(vec3_0, 0, 0, 0);
-      vec3.set(vec3_1, 0, 0, 0);
-      this.GetLocalBoundingBox(vec3_0, vec3_1);
-      vec3.add(vec3_0, vec3_0, vec3_1);
-      vec3.scale(vec3_0, vec3_0, 0.5);
-      vec3.transformMat4(vec3_0, vec3_0, this.transform);
-      vec3.subtract(vec3_0, vec3_0, Tr2Renderer.GetViewPosition());
-      // Vector3_inline.h:163-177: scalar float Dot then float sqrt, before
-      // depthOffset is added. Rounding only the final ratio changes sort keys.
-      const f32 = Math.fround;
-      const lengthSquared = f32(f32(f32(vec3_0[0] * vec3_0[0]) + f32(vec3_0[1] * vec3_0[1])) + f32(vec3_0[2] * vec3_0[2]));
-      const distance = f32(Math.sqrt(lengthSquared));
-      const z = Math.min(Math.max(f32(f32(distance + this.depthOffset) / Tr2Renderer.GetFrustumRadius()), 0), 1);
-      depth = f32(f32(0xfffffff) * f32(1 - z)) >>> 0;
-    }
+    const depth = batchType === TriBatchType.TRIBATCHTYPE_TRANSPARENT
+      ? Tr2IntSkinnedObject.transparentDepth(this, this.transform) : 0xffffffff;
     for (const mesh of this.visualModel.GetMeshes())
     {
       if (!mesh || !mesh.GetDisplay()) continue;
