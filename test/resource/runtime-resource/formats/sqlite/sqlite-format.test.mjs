@@ -272,6 +272,29 @@ test("a table constraint names its columns without regard to case, as SQLite doe
   }
 });
 
+test("a lone INTEGER column a table PRIMARY KEY names is the rowid's alias; a two-column key is not", () => {
+  const { bytes, cleanup } = Build([
+    "create table invTypes (typeID integer, groupID integer not null, typeName text, primary key (typeID))",
+    "create table invTypeMaterials (typeID integer, materialTypeID integer, quantity integer, primary key (typeID, materialTypeID))",
+    "insert into invTypes values (587, 25, 'Rifter')",
+    "insert into invTypes values (603, 25, 'Merlin')",
+    "insert into invTypeMaterials values (587, 34, 100)"
+  ]);
+
+  try {
+    const tables = CjsSqliteFormat.readJSON(bytes);
+    assert.deepEqual(tables.invTypes, [
+      { typeID: 587, groupID: 25, typeName: "Rifter" },
+      { typeID: 603, groupID: 25, typeName: "Merlin" }
+    ]);
+    assert.deepEqual(tables.invTypeMaterials, [ { typeID: 587, materialTypeID: 34, quantity: 100 } ]);
+    const columns = CjsSqliteFormat.read(bytes, { emit: "cjstables", tables: [ "invTypes" ] }).tables[0].columns;
+    assert.deepEqual(columns[0], { name: "typeID", type: "int64", primaryKey: true }, "the alias is never null");
+  } finally {
+    cleanup();
+  }
+});
+
 test("an empty table reads as no rows, and tables() needs no row decode", () => {
   const { bytes, cleanup } = Build([
     "create table empty_one (a integer, b text)",

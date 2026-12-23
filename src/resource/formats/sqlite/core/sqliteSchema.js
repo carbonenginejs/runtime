@@ -103,8 +103,8 @@ function ReadReference(text) {
  *
  * @param {string} sql Statement as stored in `sqlite_master`.
  * @returns {{ names: string[], rowidAlias: number, columns: SqliteColumn[] }}
- *   Names in declaration order, the index of an `INTEGER PRIMARY KEY` column
- *   if there is one, and each column's declaration.
+ *   Names in declaration order, the index of the rowid's alias if there is
+ *   one, and each column's declaration.
  */
 export function ReadColumns(sql) {
   const open = sql.indexOf("(");
@@ -168,9 +168,15 @@ export function ReadColumns(sql) {
     const clause = /^constraint\s/iu.test(text) ? text.replace(/^constraint\s+/iu, "").replace(IDENTIFIER, "").trimStart() : text;
 
     if (/^primary\s+key\b/iu.test(clause)) {
-      for (const key of ReadNameList(clause)) {
+      const keys = ReadNameList(clause);
+      for (const key of keys) {
         FindColumn(columns, key).primaryKey = true;
       }
+
+      // A primary key of one column declared INTEGER is the rowid's alias however it is written, so
+      // `id INTEGER, PRIMARY KEY (id)` stores id as the rowid as `id INTEGER PRIMARY KEY` does.
+      const column = keys.length === 1 ? FindColumn(columns, keys[0]) : null;
+      if (column !== null && column.type.toLowerCase() === "integer") rowidAlias = columns.indexOf(column);
     } else if (/^foreign\s+key\b/iu.test(clause)) {
       const references = clause.search(/\breferences\b/iu);
       const keys = ReadNameList(clause.slice(0, references));
