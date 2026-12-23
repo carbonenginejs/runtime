@@ -3854,6 +3854,8 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
 
     if (!this.EmitRenderEncoderState(false)) return ALResult.E_FAIL;
 
+    // A draw call and nothing more (Tr2RenderContextMetal.mm:514): the counts are in the GPU's buffer.
+    g_ccpStatistics_sceneDrawcallCount.Inc();
     this._workQueue.DrawPrimitivesIndirect(buffer, offset);
     this._drawnBatchCount += 1;
 
@@ -3886,6 +3888,8 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
 
     if (!this.EmitRenderEncoderState(true)) return ALResult.E_FAIL;
 
+    // A draw call and nothing more (Tr2RenderContextMetal.mm:493): the counts are in the GPU's buffer.
+    g_ccpStatistics_sceneDrawcallCount.Inc();
     this._workQueue.DrawIndexedPrimitivesIndirect(buffer, offset);
     this._drawnBatchCount += 1;
 

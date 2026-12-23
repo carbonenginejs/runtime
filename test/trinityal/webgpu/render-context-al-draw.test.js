@@ -9,7 +9,7 @@ import { writeBackendBlock } from "../../../npm/dist/resource/format/index.js";
 import { Tr2BufferAL, Tr2BitmapDimensions, Tr2BufferDescriptionAL } from "../../../npm/dist/trinityal/index.js";
 import { ALResult, Failed, Tr2ShaderProgramAL } from "../../../npm/dist/trinityal/index.js";
 import { CONST_PAGE_SIZE } from "../../../npm/dist/trinityal/webgpu/core/CjsWebgpuConstantArena.js";
-import "../../../npm/dist/blue/index.js";
+import { g_statistics } from "../../../npm/dist/blue/index.js";
 import { recordContextEvents } from "../../support/webgpuEvents.js";
 
 // A draw verb resolves its pipeline from BOUND STATE, inside the verb, the way
@@ -437,6 +437,25 @@ test("the indirect draws resolve state like a draw and read their arguments from
   const before = log.length;
   assert.equal(al.DrawInstancedIndirect(new Tr2BufferAL(), 0), ALResult.E_INVALIDARG);
   assert.equal(log.length, before);
+});
+
+test("each draw counts primitives, vertices and a draw call; an indirect draw counts only the draw call", () =>
+{
+  // Metal's direct draws count all three (Tr2RenderContextMetal.mm:448-450, :471-473); its indirect draws count a
+  // draw call only (:493, :514), since their counts are in the GPU's buffer.
+  const { al } = composed();
+  const args = deviceBuffer("args", al);
+  const [ primitives, vertices, draws ] = [ "primitiveCount", "vertexCount", "sceneDrawcallCount" ].map(name => g_statistics.Find(`Trinity/AL/${name}`));
+
+  bindGeometry(al, programFor(al));
+  g_statistics.Update();
+  assert.equal(al.DrawInstanced(6, 2), ALResult.S_OK);
+  assert.equal(al.DrawIndexedInstanced(3, 1), ALResult.S_OK);
+  assert.equal(al.DrawInstancedIndirect(args, 16), ALResult.S_OK);
+  assert.equal(al.DrawIndexedInstancedIndirect(args, 32), ALResult.S_OK);
+  g_statistics.Update();
+
+  assert.deepEqual([ primitives.value, vertices.value, draws.value ], [ 4 + 1, 12 + 3, 4 ]);
 });
 
 test("a non-indexed draw binds no index buffer and draws vertices", () =>
