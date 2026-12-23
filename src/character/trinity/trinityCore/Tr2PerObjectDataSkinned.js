@@ -186,8 +186,8 @@ export class Tr2PerObjectDataSkinned extends Tr2PerObjectDataPSBuffer
   /**
    * Native stage gating and partial VS write (cpp:75-111).
    *
-   * @adapted the inherited RawData lease supplies PS bytes and the AL returns
-   *   its mapped byte view instead of filling an output pointer.
+   * @adapted the inherited RawData lease supplies PS bytes, the AL returns its mapped byte view instead of filling
+   *   an output pointer, and the upload count is returned where Carbon returns void.
    * @param {object[]} buffers A `Tr2ConstantBufferAL` per `ShaderType`.
    * @param {number} constantTypeMask A bit per `ShaderType`.
    * @param {object} renderContext The context to upload and bind against.

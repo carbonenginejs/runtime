@@ -586,10 +586,10 @@ export class Tr2SkinnedObject extends IRoot
   }
 
   /**
-   * Carbon method SetHighDetailModel.
+   * Carbon SetHighDetailModel (Tr2SkinnedObject.cpp:760-763): hands the model to the LOD helper, which makes its
+   * proxy when it has none.
    *
-   * @adapted Proxy construction belongs to the outer runtime adapter; this delegates to an
-   *   already supplied proxy.
+   * @implemented
    * @param {import("./Tr2SkinnedModel.js").Tr2SkinnedModel|null} model The high-detail model.
    * @carbon
    */
@@ -599,10 +599,10 @@ export class Tr2SkinnedObject extends IRoot
   }
 
   /**
-   * Carbon method SetMediumDetailModel.
+   * Carbon SetMediumDetailModel (Tr2SkinnedObject.cpp:765-768): hands the model to the LOD helper, which makes its
+   * proxy when it has none.
    *
-   * @adapted Proxy construction belongs to the outer runtime adapter; this delegates to an
-   *   already supplied proxy.
+   * @implemented
    * @param {import("./Tr2SkinnedModel.js").Tr2SkinnedModel|null} model The medium-detail model.
    * @carbon
    */
@@ -612,10 +612,10 @@ export class Tr2SkinnedObject extends IRoot
   }
 
   /**
-   * Carbon method SetLowDetailModel.
+   * Carbon SetLowDetailModel (Tr2SkinnedObject.cpp:770-773): hands the model to the LOD helper, which makes its
+   * proxy when it has none.
    *
-   * @adapted Proxy construction belongs to the outer runtime adapter; this delegates to an
-   *   already supplied proxy.
+   * @implemented
    * @param {import("./Tr2SkinnedModel.js").Tr2SkinnedModel|null} model The low-detail model.
    * @carbon
    */

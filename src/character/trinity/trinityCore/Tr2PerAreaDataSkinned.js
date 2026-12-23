@@ -53,9 +53,9 @@ export class Tr2PerAreaDataSkinned extends Tr2PerObjectData
   }
 
   /**
-   * Copies one packed matrix; bounds assert becomes a JS error (cpp:208-213).
+   * Copies one packed matrix into the area's palette (cpp:207-212).
    *
-   * @adapted
+   * @adapted Carbon's CCP_ASSERT on the slot (cpp:209) throws a RangeError here.
    * @param {number} ix The joint's slot in the area's palette.
    * @param {Float32Array} data The joint's packed 3x4 matrix: twelve floats.
    * @throws {RangeError} When `ix` is outside the per-area palette.
@@ -107,8 +107,8 @@ export class Tr2PerAreaDataSkinned extends Tr2PerObjectData
   /**
    * Uploads the area's joints and the object's transforms, then delegates PS.
    *
-   * @adapted the AL returns a mapped Uint8Array instead of void* (cpp:147-182).
-   *   Unused joints and the reserved register remain untouched, as in Carbon.
+   * @adapted the AL returns a mapped Uint8Array instead of void* (cpp:147-182), and the upload count is returned
+   *   where Carbon returns void. Unused joints and the reserved register remain untouched, as in Carbon.
    * @param {object[]} buffers A `Tr2ConstantBufferAL` per `ShaderType`.
    * @param {number} constantTypeMask A bit per `ShaderType`.
    * @param {object} renderContext The context to upload and bind against.
