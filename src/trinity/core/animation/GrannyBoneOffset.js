@@ -145,21 +145,30 @@ export class GrannyBoneOffset extends IInitialize
   }
 
   /**
-   * Caches the named offsets in the rig's bone order so Apply can index them by
-   * joint; bones with no offset get a null slot. The existing JavaScript array
-   * adapter defaults the count and rebuilds all slots, unlike native resize
-   * which can retain unmatched slots when rebinding an unchanged size.
+   * Carbon GrannyBoneOffset::BindToRig (GrannyBoneOffset.cpp:107-123): caches the named offsets in the rig's bone
+   * order so Apply can index them by joint. The slot list is resized to the bone count, new slots null, and only the
+   * joints that have an offset are written.
+   *
+   * Bug (GrannyBoneOffset.cpp:114-121; Carbon known defect CE-438): the resize keeps the slots below the old size, so
+   * after a rebind a joint with no offset keeps the previous rig's offset at its index.
    *
    * @param {Array<string>} bones The rig's bone names in joint order.
    * @param {number} numBones How many bones to bind; zero does nothing.
-   * @adapted
+   * @implemented
    * @carbon
    */
   BindToRig(bones, numBones)
   {
     if (!bones || !numBones) return;
-    this._riggedTransforms = Array.from({ length: numBones }, (_, index) =>
-      this._transforms.get(String(bones[index])) ?? null);
+
+    const riggedTransforms = this._riggedTransforms;
+    if (riggedTransforms.length > numBones) riggedTransforms.length = numBones;
+    while (riggedTransforms.length < numBones) riggedTransforms.push(null);
+    for (let i = 0; i !== numBones; ++i)
+    {
+      const transform = this._transforms.get(String(bones[i]));
+      if (transform !== undefined) riggedTransforms[i] = transform;
+    }
   }
 
   /**

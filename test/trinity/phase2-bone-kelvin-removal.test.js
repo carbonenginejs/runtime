@@ -47,8 +47,13 @@ test("bone caches stay runtime-only and retain binding invalidation and omission
   const result = mat4.create();
   offsets.BindToRig(null, 0);
   assert.equal(offsets.Apply(result, 0, mat4.create(), mat4.create()), true);
+  // Carbon's resize keeps slot 0, and "missing" writes nothing, so the joint keeps Head's offset
+  // (GrannyBoneOffset.cpp:114-121; Carbon known defect CE-438).
   offsets.BindToRig(["missing"], 1);
-  assert.equal(offsets.Apply(result, 0, mat4.create(), mat4.create()), false);
+  assert.equal(offsets.Apply(result, 0, mat4.create(), mat4.create()), true);
+  offsets.ClearRigBindings();
+  offsets.BindToRig(["missing"], 1);
+  assert.equal(offsets.Apply(result, 0, mat4.create(), mat4.create()), false, "cleared bindings start from null slots");
   offsets.SetRotation("Head", 0, 0, 0, 1);
   assert.equal(offsets.NeedRebind(1), true);
   offsets.BindToRig(["Head"], 1);
