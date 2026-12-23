@@ -49,7 +49,7 @@ import { Tr2DeviceResource } from "../../core/device/Tr2DeviceResource.js";
     [ be.ATTR, "uvDensityScale1", be.READ ],
     [ be.ATTR, "uvDensityScale2", be.READ ],
     [ be.ATTR, "uvDensityScale3", be.READ ],
-    [ be.ATTR, "usedByCurrentTechnique", be.READ, "usedByCurrentEffect" ],
+    [ be.ATTR, "usedByCurrentTechnique", be.READ ],
     [ be.ATTR, "usedByCurrentEffect", be.READ ],
     [ be.METHOD, "SetResource", be.WRAP ],
     [ be.METHOD, "GetResourcePath", be.WRAP ]
@@ -77,9 +77,9 @@ export class TriTextureParameter extends ITriEffectTextureParameter
   @type.object.ref("ITr2TextureProvider")
   resource = null;
 
-  /** m_isUsedByEffect (bool) [READ]; also the "usedByCurrentTechnique" row (TriTextureParameter_Blue.cpp:54-55). */
+  /** m_isUsedByEffect (bool) [READ], exposed as "usedByCurrentTechnique" (TriTextureParameter_Blue.cpp:54). */
   @type.boolean
-  usedByCurrentEffect = false;
+  usedByCurrentTechnique = false;
 
 
 
@@ -131,6 +131,18 @@ export class TriTextureParameter extends ITriEffectTextureParameter
 
   /** @carbon */
   _textureLodEnabled = false;
+
+  /**
+   * Carbon's second name for m_isUsedByEffect, "usedByCurrentEffect" (TriTextureParameter_Blue.cpp:55): reads usedByCurrentTechnique.
+   *
+   * @implemented
+   * @returns {boolean} Whether the current technique uses the parameter.
+   */
+  @type.boolean
+  get usedByCurrentEffect()
+  {
+    return this.usedByCurrentTechnique;
+  }
 
   /**
    * The shader resource name this texture binds to.
@@ -449,18 +461,18 @@ export class TriTextureParameter extends ITriEffectTextureParameter
   RebuildEffectHandles(effectRes)
   {
     this._cachedEffect = effectRes;
-    this.usedByCurrentEffect = false;
+    this.usedByCurrentTechnique = false;
     if (!this.name || !effectRes) return;
 
     const resource = effectRes.GetResource(this.name);
     if (resource)
     {
       this._resourceType = resource.type;
-      this.usedByCurrentEffect = true;
+      this.usedByCurrentTechnique = true;
     }
     else if (effectRes.GetConstant(this.name))
     {
-      this.usedByCurrentEffect = true;
+      this.usedByCurrentTechnique = true;
       this._resourceType = Tr2EffectResource.Type.TEXTURE_2D;
       this._bindlessColorSpace = Tr2ColorSpace.COLOR_SPACE_LINEAR;
 

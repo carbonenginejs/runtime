@@ -19,7 +19,7 @@ import { TriVariableContentType } from "../../generated/trinityCore/enums.js";
     [ be.ATTR, "name", be.READWRITE | be.NOTIFY | be.PERSIST ],
     [ be.ATTR, "variableName", be.READWRITE | be.NOTIFY | be.PERSIST ],
     [ be.PROP_RO, "variableType" ],
-    [ be.ATTR, "usedByCurrentTechnique", be.READ, "usedByCurrentEffect" ],
+    [ be.ATTR, "usedByCurrentTechnique", be.READ ],
     [ be.ATTR, "usedByCurrentEffect", be.READ ]
   ]
 })
@@ -32,9 +32,9 @@ export class TriVariableParameter extends ITriEffectParameter
   @type.string
   name = "";
 
-  /** m_isUsedByEffect (bool) [READ]; also the "usedByCurrentTechnique" row (TriVariableParameter_Blue.cpp:34-35). */
+  /** m_isUsedByEffect (bool) [READ], exposed as "usedByCurrentTechnique" (TriVariableParameter_Blue.cpp:34). */
   @type.boolean
-  usedByCurrentEffect = false;
+  usedByCurrentTechnique = false;
 
   /** m_variableName (BlueSharedString) [READWRITE, NOTIFY, PERSIST] */
 
@@ -50,6 +50,18 @@ export class TriVariableParameter extends ITriEffectParameter
 
   /** @carbon */
   cachedEffect = null;
+
+  /**
+   * Carbon's second name for m_isUsedByEffect, "usedByCurrentEffect" (TriVariableParameter_Blue.cpp:35): reads usedByCurrentTechnique.
+   *
+   * @implemented
+   * @returns {boolean} Whether the current technique uses the parameter.
+   */
+  @type.boolean
+  get usedByCurrentEffect()
+  {
+    return this.usedByCurrentTechnique;
+  }
 
   /**
    * The shader constant or resource name the variable's value is uploaded to;
@@ -103,6 +115,7 @@ export class TriVariableParameter extends ITriEffectParameter
    * `effectHandles` re-resolves usage against the cached shader.
    *
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
    */
   _OnNotifyMember(propertyName)
@@ -129,7 +142,7 @@ export class TriVariableParameter extends ITriEffectParameter
   RebuildEffectHandles(effectRes)
   {
     this.cachedEffect = effectRes;
-    this.usedByCurrentEffect = false;
+    this.usedByCurrentTechnique = false;
     if (!this.name || !effectRes || !this.variable)
     {
       return;
@@ -139,7 +152,7 @@ export class TriVariableParameter extends ITriEffectParameter
       || type === TriVariableContentType.TRIVARIABLE_GPUBUFFER
       || type === "texture" || type === "textureRes" || type === "gpuBuffer";
     const used = isResource ? !!effectRes.GetResource(this.name) : !!effectRes.GetConstant(this.name);
-    this.usedByCurrentEffect = used;
+    this.usedByCurrentTechnique = used;
   }
 
   /**

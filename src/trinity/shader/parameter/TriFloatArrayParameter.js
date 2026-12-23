@@ -22,7 +22,7 @@ import { TriVector4 } from "./TriVector4.js";
   members: [
     [ be.ATTR, "name", be.READWRITE | be.NOTIFY | be.PERSIST ],
     [ be.ATTR, "value", be.READ | be.NOTIFY | be.PERSIST ],
-    [ be.ATTR, "usedByCurrentTechnique", be.READ, "usedByCurrentEffect" ],
+    [ be.ATTR, "usedByCurrentTechnique", be.READ ],
     [ be.ATTR, "usedByCurrentEffect", be.READ ]
   ]
 })
@@ -33,9 +33,9 @@ export class TriFloatArrayParameter extends ITriEffectParameter
   @type.list("TriVector4")
   value = new BlueList();
 
-  /** m_isUsedByEffect (bool) [READ]; also the "usedByCurrentTechnique" row (TriFloatArrayParameter_Blue.cpp:30-31). */
+  /** m_isUsedByEffect (bool) [READ], exposed as "usedByCurrentTechnique" (TriFloatArrayParameter_Blue.cpp:30). */
   @type.boolean
-  usedByCurrentEffect = false;
+  usedByCurrentTechnique = false;
 
 
   /** m_name (BlueSharedString) [READWRITE, NOTIFY, PERSIST] */
@@ -44,6 +44,18 @@ export class TriFloatArrayParameter extends ITriEffectParameter
 
   /** @carbon */
   _cachedEffect = null;
+
+  /**
+   * Carbon's second name for m_isUsedByEffect, "usedByCurrentEffect" (TriFloatArrayParameter_Blue.cpp:31): reads usedByCurrentTechnique.
+   *
+   * @implemented
+   * @returns {boolean} Whether the current technique uses the parameter.
+   */
+  @type.boolean
+  get usedByCurrentEffect()
+  {
+    return this.usedByCurrentTechnique;
+  }
 
   /**
    * The shader constant-array name these rows bind to.
@@ -87,6 +99,7 @@ export class TriFloatArrayParameter extends ITriEffectParameter
    * field changes.
    *
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
    */
   _OnNotifyMember(_options = {})
@@ -107,7 +120,7 @@ export class TriFloatArrayParameter extends ITriEffectParameter
     this._cachedEffect = effectRes;
     // TriFloatArrayParameter.cpp:82
     const used = !!this.name && !!effectRes && !!effectRes.GetConstant(this.name);
-    this.usedByCurrentEffect = used;
+    this.usedByCurrentTechnique = used;
   }
 
   /**

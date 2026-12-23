@@ -20,7 +20,7 @@ import { FNV1_INITIAL, hashFnv1Floats, hashFnv1String } from "#utils/hash";
   members: [
     [ be.ATTR, "name", be.READWRITE | be.NOTIFY | be.PERSIST ],
     [ be.ATTR, "value", be.PERSISTONLY ],
-    [ be.ATTR, "usedByCurrentTechnique", be.READ, "usedByCurrentEffect" ],
+    [ be.ATTR, "usedByCurrentTechnique", be.READ ],
     [ be.ATTR, "usedByCurrentEffect", be.READ ]
   ]
 })
@@ -31,9 +31,9 @@ export class Tr2Matrix4Parameter extends ITriEffectParameter
   @type.mat4
   value = mat4.create();
 
-  /** m_isUsedByEffect (bool) [READ]; also the "usedByCurrentTechnique" row (Tr2Matrix4Parameter_Blue.cpp:26-27). */
+  /** m_isUsedByEffect (bool) [READ], exposed as "usedByCurrentTechnique" (Tr2Matrix4Parameter_Blue.cpp:26). */
   @type.boolean
-  usedByCurrentEffect = false;
+  usedByCurrentTechnique = false;
 
 
 
@@ -46,6 +46,18 @@ export class Tr2Matrix4Parameter extends ITriEffectParameter
 
   /** @carbon */
   _reroutedValue = null;
+
+  /**
+   * Carbon's second name for m_isUsedByEffect, "usedByCurrentEffect" (Tr2Matrix4Parameter_Blue.cpp:27): reads usedByCurrentTechnique.
+   *
+   * @implemented
+   * @returns {boolean} Whether the current technique uses the parameter.
+   */
+  @type.boolean
+  get usedByCurrentEffect()
+  {
+    return this.usedByCurrentTechnique;
+  }
 
   /**
    * The shader constant name this matrix binds to; empty until authored.
@@ -214,7 +226,7 @@ export class Tr2Matrix4Parameter extends ITriEffectParameter
     }
     // Tr2Matrix4Parameter.cpp:136-150
     const used = !!this.name && !!effectRes && !!effectRes.GetConstant(this.name);
-    this.usedByCurrentEffect = used;
+    this.usedByCurrentTechnique = used;
   }
 
   /**

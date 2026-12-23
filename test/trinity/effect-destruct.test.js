@@ -54,7 +54,7 @@ test("effect teardown detaches shared material resources and cached handles whil
     manager.notify.Add(peer, resource);
     effect.shader = {};
     texture._cachedEffect = effect.shader;
-    texture.usedByCurrentEffect = parameter.usedByCurrentEffect = true;
+    texture.usedByCurrentTechnique = parameter.usedByCurrentTechnique = true;
     const resources = effect.resources, parameters = effect.parameters;
     let handleReleases = 0;
     const rebuild = texture.RebuildEffectHandles;
@@ -72,8 +72,8 @@ test("effect teardown detaches shared material resources and cached handles whil
     assert.deepEqual(texture._materials, [peer]);
     assert.equal(effect.shader, null);
     assert.equal(texture._cachedEffect, null);
-    assert.equal(texture.usedByCurrentEffect, false);
-    assert.equal(parameter.usedByCurrentEffect, false);
+    assert.equal(texture.usedByCurrentTechnique, false);
+    assert.equal(parameter.usedByCurrentTechnique, false);
     // Existing Tr2Effect.Destruct (6f2915406:289-301) cleared these ownership slots.
     assert.equal(effect.effectResource, null);
     // Member release ends both lists and lets go of what they held.

@@ -32,13 +32,18 @@ function rowTargets(Class, names)
     return memberRows(Class).filter(row => names.includes(row.name)).map(row => [ row.name, row.key ]);
 }
 
-test("usedByCurrentTechnique targets usedByCurrentEffect: both are m_isUsedByEffect", () =>
+test("usedByCurrentTechnique holds m_isUsedByEffect and usedByCurrentEffect, its second name, reads it", () =>
 {
     for (const Class of [ Tr2Matrix4Parameter, Tr2Vector2Parameter, Tr2Vector3Parameter, Tr2Vector4Parameter, TriFloatArrayParameter,
         TriTextureParameter, TriVariableParameter ])
     {
-        assert.deepEqual(rowTargets(Class, [ "usedByCurrentTechnique", "usedByCurrentEffect" ]),
-            [ [ "usedByCurrentTechnique", "usedByCurrentEffect" ], [ "usedByCurrentEffect", "usedByCurrentEffect" ] ], ClassInfo.exposeToBlue(Class).classId);
+        // usedByCurrentEffect sits on an accessor, so its row is not among memberRows: read the Blue rows.
+        const rows = ClassInfo.exposeToBlue(Class).GetEntries(ClassInfo.allEditFlags, ClassInfo.RowMask.BLUE);
+        assert.deepEqual(rows.filter(row => [ "usedByCurrentTechnique", "usedByCurrentEffect" ].includes(row.name)).map(row => [ row.name, row.key ]),
+            [ [ "usedByCurrentTechnique", "usedByCurrentTechnique" ], [ "usedByCurrentEffect", "usedByCurrentEffect" ] ], ClassInfo.exposeToBlue(Class).classId);
+        const parameter = new Class();
+        parameter.usedByCurrentTechnique = true;
+        assert.equal(BlueWrapper.create(parameter).PyGetAttr("usedByCurrentEffect"), true, ClassInfo.exposeToBlue(Class).classId);
     }
 });
 

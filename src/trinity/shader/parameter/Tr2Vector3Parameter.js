@@ -28,7 +28,7 @@ import { FNV1_INITIAL, hashFnv1Floats, hashFnv1String } from "#utils/hash";
     [ be.PROP, "v1" ],
     [ be.PROP, "v2" ],
     [ be.PROP, "v3" ],
-    [ be.ATTR, "usedByCurrentTechnique", be.READ, "usedByCurrentEffect" ],
+    [ be.ATTR, "usedByCurrentTechnique", be.READ ],
     [ be.ATTR, "usedByCurrentEffect", be.READ ]
   ]
 })
@@ -40,9 +40,9 @@ export class Tr2Vector3Parameter extends ITriEffectParameter
   @type.vec3
   value = vec3.fromValues(1, 1, 1);
 
-  /** m_isUsedByEffect (bool) [READ]; also the "usedByCurrentTechnique" row (Tr2Vector3Parameter_Blue.cpp:72-73). */
+  /** m_isUsedByEffect (bool) [READ], exposed as "usedByCurrentTechnique" (Tr2Vector3Parameter_Blue.cpp:72). */
   @type.boolean
-  usedByCurrentEffect = false;
+  usedByCurrentTechnique = false;
 
 
 
@@ -75,6 +75,18 @@ export class Tr2Vector3Parameter extends ITriEffectParameter
 
   /** @carbon */
   _reroutedValue = null;
+
+  /**
+   * Carbon's second name for m_isUsedByEffect, "usedByCurrentEffect" (Tr2Vector3Parameter_Blue.cpp:73): reads usedByCurrentTechnique.
+   *
+   * @implemented
+   * @returns {boolean} Whether the current technique uses the parameter.
+   */
+  @type.boolean
+  get usedByCurrentEffect()
+  {
+    return this.usedByCurrentTechnique;
+  }
 
   /** Blue MAP_PROPERTY "x"/"v1" - refreshes from the rerouted value on read. */
   @type.float32
@@ -354,7 +366,7 @@ export class Tr2Vector3Parameter extends ITriEffectParameter
     // Tr2Vector3Parameter.cpp:226-256
     const constant = this.name && effectRes ? effectRes.GetConstant(this.name) : null;
     const used = !!constant;
-    this.usedByCurrentEffect = used;
+    this.usedByCurrentTechnique = used;
     this.isSrgb = constant ? constant.isSRGB : false;
     if (this.isSrgb)
     {

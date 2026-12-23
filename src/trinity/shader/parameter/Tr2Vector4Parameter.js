@@ -30,7 +30,7 @@ import { FNV1_INITIAL, hashFnv1Floats, hashFnv1String } from "#utils/hash";
     [ be.PROP, "v2" ],
     [ be.PROP, "v3" ],
     [ be.PROP, "v4" ],
-    [ be.ATTR, "usedByCurrentTechnique", be.READ, "usedByCurrentEffect" ],
+    [ be.ATTR, "usedByCurrentTechnique", be.READ ],
     [ be.ATTR, "usedByCurrentEffect", be.READ ],
     [ be.ATTR, "isSrgb", be.READ ]
   ]
@@ -46,9 +46,9 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
   @type.boolean
   isSrgb = false;
 
-  /** m_isUsedByEffect (bool) [READ]; also the "usedByCurrentTechnique" row (Tr2Vector4Parameter_Blue.cpp:85-86). */
+  /** m_isUsedByEffect (bool) [READ], exposed as "usedByCurrentTechnique" (Tr2Vector4Parameter_Blue.cpp:85). */
   @type.boolean
-  usedByCurrentEffect = false;
+  usedByCurrentTechnique = false;
 
   /** m_name (BlueSharedString) [READWRITE, NOTIFY, PERSIST] */
   @type.string
@@ -72,6 +72,18 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
 
   /** @carbon */
   _reroutedValue = null;
+
+  /**
+   * Carbon's second name for m_isUsedByEffect, "usedByCurrentEffect" (Tr2Vector4Parameter_Blue.cpp:86): reads usedByCurrentTechnique.
+   *
+   * @implemented
+   * @returns {boolean} Whether the current technique uses the parameter.
+   */
+  @type.boolean
+  get usedByCurrentEffect()
+  {
+    return this.usedByCurrentTechnique;
+  }
 
   /** Blue MAP_PROPERTY "x"/"v1" - refreshes from the rerouted value on read. */
   @type.float32
@@ -381,7 +393,7 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
     // Tr2Vector4Parameter.cpp:328-358
     const constant = this.name && effectRes ? effectRes.GetConstant(this.name) : null;
     const used = !!constant;
-    this.usedByCurrentEffect = used;
+    this.usedByCurrentTechnique = used;
     this.isSrgb = constant ? constant.isSRGB : false;
     if (this.isSrgb)
     {
