@@ -311,7 +311,7 @@ for (const target of [ "values", "json" ])
         row.amount = 4;
         owner.rows.Append(row);
         const held = owner.rows.GetAt(0);
-        const clear = t.mock.method(BlueStructureList.prototype, "PyClear");
+        const clear = t.mock.method(BlueStructureList.prototype, "clear");
         const append = t.mock.method(BlueStructureList.prototype, "Append");
         const same = t.mock.method(GraphUpdater, "_SameValues");
         assertUnknown(() => graph.SetValues(owner, { rows: [{ wireValue: 4, unknownField: 1 }] }, strict));

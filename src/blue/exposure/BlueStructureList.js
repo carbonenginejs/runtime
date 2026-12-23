@@ -384,9 +384,9 @@ export class BlueStructureList extends Array
   }
 
   /**
-   * Empties the list, then notifies CLEARED (BlueStructureList.h:240-244); the same as `Clear`.
+   * Empties the list, then notifies CLEARED (BlueStructureList.h:240-244); the same as `Clear`. Also the script
+   * `clear`: Carbon maps it to the glue `PyClear` (:255-262), which only calls this.
    *
-   * @carbon
    * @implemented
    * @returns {void}
    */
@@ -394,17 +394,6 @@ export class BlueStructureList extends Array
   {
     this.length = 0;
     this._Notify(BLUE_STRUCTURE_LIST_CLEARED, null, 0);
-  }
-
-  /**
-   * The script `clear` (BlueStructureList.h:255-262).
-   *
-   * @adapted Carbon's static Python thunk takes the list as `self`; here it is the receiver.
-   * @returns {void}
-   */
-  PyClear()
-  {
-    this.clear();
   }
 
   /**
@@ -463,14 +452,14 @@ export class BlueStructureList extends Array
   }
 
   /**
-   * The script `removeAt` (BlueStructureList.h:324-345).
+   * Carbon `PyRemoveAt` (BlueStructureList.h:324-345), exposed as removeAt: removes the record at an index in the list.
    *
    * @adapted the receiver stands in for `self`; Python's IndexError is a RangeError.
    * @param {number} index Record index.
    * @returns {void}
    * @throws {RangeError} When the index is outside the list.
    */
-  PyRemoveAt(index)
+  removeAt(index)
   {
     if (index < 0 || index >= this.size()) throw new RangeError(`Structure list removeAt index ${index} out of range`);
     this.Remove(index);
@@ -1203,10 +1192,10 @@ be.define({
   inherit: [ IBlueStructureList, ICopierCustomAssignment ],
   interfaces: [ IBlueStructureList, ICopierCustomAssignment ],
   members: [
-    [ be.METHOD, "clear", undefined, "PyClear" ],
+    [ be.METHOD, "clear" ],
     [ be.METHOD, "append", undefined, "PyAppend" ],
     [ be.METHOD, "insert", undefined, "PyInsert" ],
-    [ be.METHOD, "removeAt", undefined, "PyRemoveAt" ],
+    [ be.METHOD, "removeAt" ],
     [ be.METHOD, "GetStructureDefinition", undefined, "PyGetStructureDefinition" ],
     [ be.METHOD, "GetDefaultValue", undefined, "PyGetDefaultValue" ]
   ]

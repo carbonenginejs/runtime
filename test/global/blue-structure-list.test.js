@@ -210,9 +210,9 @@ test("the script removeAt refuses an index outside the list (BlueStructureList.h
   const list = LocatorList();
   list.Append(Locator(1));
 
-  assert.throws(() => list.PyRemoveAt(1), { name: "RangeError", message: "Structure list removeAt index 1 out of range" });
-  assert.throws(() => list.PyRemoveAt(-1), RangeError);
-  list.PyRemoveAt(0);
+  assert.throws(() => list.removeAt(1), { name: "RangeError", message: "Structure list removeAt index 1 out of range" });
+  assert.throws(() => list.removeAt(-1), RangeError);
+  list.removeAt(0);
   assert.equal(list.GetSize(), 0);
 });
 

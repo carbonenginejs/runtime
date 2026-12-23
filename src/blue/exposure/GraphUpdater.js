@@ -1386,7 +1386,7 @@ export class GraphUpdater
     }
 
     if (GraphUpdater._SameValues(this._WriteStructureList(list, json, false), records)) return false;
-    list.PyClear();
+    list.clear();
     for (const record of records) append(record);
     return true;
   }

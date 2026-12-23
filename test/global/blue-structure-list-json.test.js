@@ -94,7 +94,7 @@ test("Carbon script records retain numbers and reject JSON float text", () =>
   assert.ok(Number.isNaN(values.color[0]));
   assert.equal(values.color[3], -Infinity);
   const finite = new Row();
-  owner.rows.PyClear();
+  owner.rows.clear();
   owner.rows.Append(finite);
   const record = BlueStructureList.blueStructureList_StructurePyObject(owner.rows, finite);
   record.value = "NaN";
