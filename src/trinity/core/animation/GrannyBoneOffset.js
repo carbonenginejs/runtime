@@ -203,29 +203,39 @@ export class GrannyBoneOffset extends IInitialize
   }
 
   /**
-   * Applies the joint's offset to a local rotation and position in place -
-   * offset rotation composed first, translation added - and returns false when
-   * that joint has no offset. JavaScript treats an absent/out-of-range slot
-   * as unbound and uses gl-matrix decomposition and reversed composition.
+   * Carbon GrannyBoneOffset::ApplyToLocal (GrannyBoneOffset.cpp:185-201): decomposes the joint's offset with Carbon's
+   * Decompose, composes its rotation first and adds its translation, in place; false when that joint has no offset.
    *
    * @param {number} joint The joint index in the bound rig.
    * @param {quat} rotation The local rotation, changed in place.
    * @param {vec3} position The local position, changed in place.
    * @returns {boolean} False when the joint has no offset.
-   * @adapted the runtime's mat4.getRotation and mat4.getTranslation stand in for Carbon's Decompose; getRotation is
-   *   Decompose's rotation half, the identity for a zero scale included, but converts with gl-matrix's fromMat3, whose
-   *   sign and rounding can differ from Carbon's RotationQuaternion
+   * @implemented
    * @carbon
    */
   ApplyToLocal(joint, rotation, position)
   {
     const offset = this._riggedTransforms[joint];
     if (!offset) return false;
-    const offsetRotation = mat4.getRotation(quat.create(), offset);
-    // Carbon (row-vector): rotation = offsetRotation * rotation - offset first.
+
+    const offsetScale = GrannyBoneOffset._offsetScale;
+    const offsetRotation = GrannyBoneOffset._offsetRotation;
+    const offsetPosition = GrannyBoneOffset._offsetPosition;
+    mat4.decomposeCarbon(offset, offsetRotation, offsetPosition, offsetScale);
+
+    // Carbon (row-vector): rotation = offsetRotation * rotation.
     quat.multiply(rotation, rotation, offsetRotation);
-    vec3.add(position, position, mat4.getTranslation(vec3.create(), offset));
+    vec3.add(position, position, offsetPosition);
     return true;
   }
+
+  /** Scratch for ApplyToLocal's decomposed offset scale. */
+  static _offsetScale = vec3.create();
+
+  /** Scratch for ApplyToLocal's decomposed offset rotation. */
+  static _offsetRotation = quat.create();
+
+  /** Scratch for ApplyToLocal's decomposed offset position. */
+  static _offsetPosition = vec3.create();
 }
 
