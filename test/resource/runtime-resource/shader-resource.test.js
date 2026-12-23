@@ -321,11 +321,10 @@ test("stage input sizes its constant buffer from every constant, not from the de
   assert.ok(stage.GetConstantBufferSize() >= stage.constantValueSize);
 });
 
-test("stage input never reports a buffer smaller than its authored defaults", () =>
+test("stage input reports Carbon's constant buffer size, the largest constant end", () =>
 {
-  // Carbon grows constantValueSize to cover autoregister sampler-index
-  // constants (Tr2EffectDescription.cpp:629-632), so the default blob can
-  // legitimately reach past the constants this stage declares.
+  // Tr2Effect.cpp:1830 sizes the buffer from the constants alone; a longer
+  // default blob does not grow it (Carbon known defect CE-458).
   const stage = Object.assign(new Tr2EffectStageInput(), {
     stageType: 1,
     exists: true,
@@ -333,7 +332,7 @@ test("stage input never reports a buffer smaller than its authored defaults", ()
     constantValueSize: 64
   });
 
-  assert.equal(stage.GetConstantBufferSize(), 64);
+  assert.equal(stage.GetConstantBufferSize(), 16);
   assert.equal(Tr2EffectStageInput.createEmpty(1).GetConstantBufferSize(), 0);
 });
 

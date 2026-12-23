@@ -85,7 +85,7 @@ export class Tr2EffectStageInput
   sourceProgram = null;
 
   // Ported from CarbonEngine (MIT, (c) 2026 Fenris Creations) - https://github.com/carbonengine/trinity
-  //   trinity/Shader/Tr2Effect.cpp:1799-1821 (the sizing loop and its assertion)
+  //   trinity/Shader/Tr2Effect.cpp:1826-1830 (the sizing loop) and :1848-1851 (the default size and its assertion)
   //
   // Carbon's comment at the site is the whole rule: "Figure out how large the
   // constant buffer has to be. This has to be done even if the constant isn't
@@ -94,14 +94,12 @@ export class Tr2EffectStageInput
   // an effect binds a parameter to.
   //
   // THIS IS NOT `constantValueSize`, AND THE DIFFERENCE IS EASY TO MISS.
-  // `constantValueSize` is the length of the authored DEFAULT blob, which
-  // Carbon separately grows to cover autoregister sampler-index constants
-  // (Tr2EffectDescription.cpp:629-632). Carbon asserts
-  // `constantSize >= constantDefaultValueSize` precisely because the two are
-  // different numbers and the defaults are a PREFIX of the buffer. An effect
-  // that authors defaults for only some of its constants makes them differ, so
-  // using the default size as the buffer size is right until it silently is
-  // not.
+  // `constantValueSize` is the length of the authored DEFAULT blob, a PREFIX of
+  // the buffer, which Carbon grows only to the end of an autoregister
+  // sampler-index constant (Tr2EffectDescription.cpp:623-626). An effect that
+  // authors defaults for only some of its constants makes them differ. Carbon
+  // asserts `constantSize >= constantDefaultValueSize`; a blob longer than the
+  // constants breaks it, and the buffer is still `constantSize` bytes.
   //
   // It lives here rather than in a consumer because it is arithmetic over this
   // object's own constants and gives every backend the same answer. A backend
@@ -109,12 +107,10 @@ export class Tr2EffectStageInput
   // std140 for a WebGL2 block - and that padding is the backend's, not this.
 
   /**
-   * The byte size a constant buffer must have to hold every declared constant.
+   * The byte size a constant buffer must have to hold every declared constant: Carbon's constantSize
+   * (Tr2Effect.cpp:1830).
    *
-   * Always at least `constantValueSize`, because the authored defaults occupy
-   * the start of the same buffer.
-   *
-   * @returns {number} The largest constant end offset in bytes, or `constantValueSize` when that is larger.
+   * @returns {number} The largest constant end offset in bytes, or 0 without constants.
    */
   GetConstantBufferSize()
   {
@@ -125,7 +121,7 @@ export class Tr2EffectStageInput
       size = Math.max(size, constant.offset + constant.size);
     }
 
-    return Math.max(size, this.constantValueSize);
+    return size;
   }
 
   /**

@@ -770,11 +770,15 @@ export class Tr2Effect extends Tr2Material
    * mirror; one with variable parameters gets its own. That split is Carbon's
    * and it is why `Tr2MaterialStageInput` has both methods.
    *
+   * Fix (Tr2Effect.cpp:1848-1851, :1884, :1934; Carbon known defect CE-458): Carbon copies every default byte after an
+   * assert that release builds drop, so a default blob longer than constantSize overruns the buffer; the port copies
+   * at most constantSize bytes.
+   *
    * @adapted not yet ported: rerouting into the mirror, the bindless fallback-texture and sampler constants, and
    *   AddLoddable for a constant bound to a resource. The descriptor, context and shader-type arguments are gone, and
    *   the stage description comes first. The size comes from the stage's GetConstantBufferSize, and Carbon's MAX_PARAMS
-   *   assert and perObjectStart test are absent. Ours: copies at most constantSize bytes of defaults, where Carbon
-   *   copies them all; _ResolveResourceValue and _BakeConstantParameters are our own.
+   *   assert and perObjectStart test are absent. The defaults copy stops at constantSize (the CE-458 fix
+   *   above). _ResolveResourceValue and _BakeConstantParameters are our own.
    * @param {object} stage Reflected stage input.
    * @param {object} stageInput Material stage input to populate.
    * @param {PassParametersOwner} passParameters Owning pass parameters.

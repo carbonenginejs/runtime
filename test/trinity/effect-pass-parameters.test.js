@@ -65,6 +65,19 @@ test("a fully static stage takes a shared constant mirror", () =>
   assert.equal(stageInput.shaderParameters.length, 0);
 });
 
+test("a default blob longer than the constants is cut to the buffer", () =>
+{
+  // Carbon copies every default byte and overruns (Tr2Effect.cpp:1884; Carbon
+  // known defect CE-458); the port copies the buffer's 16 bytes.
+  const vertex = stage({ constants: [ { name: "Unbound", offset: 0, size: 16 } ] });
+  vertex.constantValues = Uint8Array.from({ length: 64 }, (_, index) => index + 1);
+  const effect = effectWith(shaderWith({ [VERTEX_SHADER]: vertex }));
+
+  const mirror = effect.parametersForPasses[0].passes[0].stageInput[VERTEX_SHADER].constantMirror;
+
+  assert.deepEqual(Array.from(mirror), Array.from({ length: 16 }, (_, index) => index + 1));
+});
+
 test("an unbound constant still sizes the buffer", () =>
 {
   // Carbon's comment is the rule: the shader may sample an unset constant and
