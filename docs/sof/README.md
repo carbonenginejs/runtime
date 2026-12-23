@@ -48,14 +48,14 @@ For a partial lazy catalog, enable `lazyData`; each record file loads through
 ```js
 const sof = await new EveSOF().Register({ lazyData: true });
 
-await sof.InitializeAsync(); // generic.black and its referenced wreck materials
-const values = await sof.BuildValuesFromDNAAsync(
+await sof.Initialize(blue); // generic.black and its referenced wreck materials
+const values = await sof.BuildValuesFromDNA(
   "rifter:minmatar:minmatar"
 ); // named hull/faction/race and their dependency closure
 ```
 
 All public factory methods return promises. Await configuration, builds, queries
-and turret updates; the `Async` build names remain aliases. Internal prepared
+and turret updates. Internal prepared
 assembly stays synchronous. Data lookups such as `await sof.GetHullData(name)`
 acquire their required records before returning a normalized projection.
 

@@ -55,25 +55,12 @@ actual changes, then rethrows. This is not an undo transaction. If both mutation
 and receiver fail, AggregateError retains both failures. Receivers should copy
 what they retain, remain synchronous and schedule expensive follow-up separately.
 
-## Graphene integration
-
-Graphene's SofDraftStore owns one manager and an identity index from nested
-objects to owning drafts. Admission and structural edits refresh that index;
-parameter edits mark only known owners dirty without walking every draft.
-Shared children can belong to several drafts. SofDraftTree supplies a single
-adapter per target per store to all parameter views and injects the same commit
-function into Struct/StructList actions. `OnModified` still runs.
-
-Closing an editor tab retains its draft. Actual root deletion is not implemented;
-when introduced it must remove ownership and pending dirty state in the store.
-Pinning and skin-line planning are editor metadata, not SOF definition edits.
-Current draft persistence remains separate from the edit manager. No event bus,
-GPU dependency, automatic scene propagation or animation binding is added.
+The manager adds no event bus, GPU dependency, automatic scene propagation or
+animation binding. An editor that keeps drafts, an identity index from nested
+objects to their owners, or persistence owns those itself.
 
 ## Validation
 
-runtime-sof/edit-manager.test.js covers actual schema writes, vector identity,
-indexed properties, noops, collection identity/order and partial failures.
-Graphene's SofDraftStore/Struct/DecoratorAdapter tests cover parameter and
-context-action routing, stale selections, empty child slots and shared owners.
-These are CPU tests; they do not establish rendered update behavior.
+test/sof/runtime-sof/edit-manager.test.js covers actual schema writes, vector
+identity, indexed properties, noops, collection identity/order and partial
+failures. These are CPU tests; they do not establish rendered update behavior.

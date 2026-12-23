@@ -8,7 +8,7 @@ Summary: A JavaScript port of Carbon's HLSL effect compiler, its WebGPU target, 
 ## The effect compiler port
 
 `src/resource/shader/compiler/core/` is a JavaScript port of Carbon's effect compiler,
-`trinity/shadercompiler`: the compiler CCP builds `.fx` HLSL effects with. It
+`trinity/shadercompiler`, which compiles `.fx` HLSL effects. It
 runs in the browser and in Node with no native toolchain. Carbon's compiler
 parses HLSL into its own syntax tree and writes each target's shading
 language from that tree (`EffectCompilerMetal` writes Metal source); the
@@ -28,7 +28,7 @@ import { core } from "@carbonenginejs/runtime/shadercompiler";
 Implementation paths in the table below are relative to `compiler/core/`.
 Shader assets are separate from the JavaScript API.
 
-### Status, 2026-10-08
+### What is ported
 
 Ported, with tests:
 
@@ -68,11 +68,7 @@ pass block the WebGL2 backend binds from. The WebGL2 target has no compute stage
 It takes structured buffers in the vertex stage as bone blocks, and in the pixel
 stage as RGBA32UI data textures in the layout the WebGL2 backend uploads.
 
-Every shader embedded in Carbon's own compiler tests parses. Four read-only
-reviews of the front end on 2026-10-07 (grammar actions; scanner and
-preprocessor; utilities and constant evaluation; parser generator, standards
-and tests) found no unfaithful grammar action; their findings were fixed or
-registered as Carbon defects.
+Every shader embedded in Carbon's own compiler tests parses.
 
 A header that declares several types is a folder named after it, one file per
 type (nested types included), with an `index.js` in declaration order.
@@ -174,8 +170,8 @@ its vertex shader reads `worldTransform` at c0, `boneOffsets` at c26 and
 
 After changing a catalog, run `node scripts/shadercompiler/cbuffer-headers.mjs`;
 `test/shadercompiler/cbuffer-headers.test.js` fails while a header is stale. The test reads
-the runtime from `CARBON_RUNTIME_ROOT`, or from `runtime` beside this
-package, and skips that check when neither exists.
+the layout catalogs from `CARBON_RUNTIME_ROOT`, or from this package, and
+skips that check when they are absent.
 
 ### Parameters
 
@@ -225,9 +221,7 @@ object's batches through `RenderBatchesWithOverride`) and the outline with
 the effects' buffers, states and parameters; the WebGPU tests render the
 outline pass over a mask with Dawn and check the line's width.
 
-Graphene's WebGPU demo (it is no longer part of this package) uses its own
-`demoSelectionOutline` composition, not `TnyOutlineHelper`. Graphene supplies the same planet-aware picker to the
-editor and hover outline. For planets and moons, the demo draws the native
+For planets and moons, an outline draws the native
 surface children returned by `EvePlanet.GetRenderables`, with
 `EveSpaceScene.CreatePlanetViewMatrix` and the native planet clip range
 0.01–100000 (Carbon `EveSpaceScene::RenderPlanets`). Children are already
