@@ -48,7 +48,10 @@ const ALLOWED = new Map([
   [ "Be::VarEntry", "Blue variable storage is a native host type with no portable model." ],
   [ "PyObject", "Python interop handles have no portable model." ],
   [ "ImageIO::HostBitmap", "Native imageio bitmaps are represented by decoded resource values." ],
-  [ "Tr2ParallelTaskGroup", "Native task scheduling is represented by JavaScript async work." ]
+  [ "Tr2ParallelTaskGroup", "Native task scheduling is represented by JavaScript async work." ],
+  [ "Tr2RaytracingMeshArea", "Unported raytracing." ],
+  [ "GeometryData", "Unported raytracing: Tr2RaytracingGeometry's nested GeometryData." ],
+  [ "T", "EveComponentCollection<T>'s template parameter; the item class is a constructor argument." ]
 ]);
 
 const modules = MODULES.filter(([ layer ]) => !selectedLayer
@@ -114,7 +117,8 @@ for (const entry of classes.sort((a, b) =>
         layer: entry.layer,
         className: entry.className,
         field: row.name,
-        kind: VarEntry.typeNameOf(row),
+        // An array of raw structs names its item class on the array row as well; its item row says the class is opaque.
+        kind: row.item !== null && VarEntry.typeNameOf(row.item) === "rawStruct" ? "rawStruct" : VarEntry.typeNameOf(row),
         slot: key,
         identity,
         resolved: Boolean(getRegisteredConstructor(identity)) || declared.has(identity)
