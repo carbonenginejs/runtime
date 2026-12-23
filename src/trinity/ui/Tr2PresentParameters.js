@@ -115,7 +115,7 @@ export class Tr2PresentParameters extends IRoot
    * Be::READWRITE) (Tr2PresentParameters_Blue.cpp:13): an attribute over this
    * accessor onto the nested AL record.
    *
-   * @adapted
+   * @adapted a class field cannot alias a nested member: an accessor reads mode.width.
    * @returns {number} Back-buffer pixel width.
    */
   @type.uint32
@@ -127,7 +127,7 @@ export class Tr2PresentParameters extends IRoot
   /**
    * Writes mode.width. @param {number} value Back-buffer pixel width.
    *
-   * @adapted
+   * @adapted a class field cannot alias a nested member: an accessor writes mode.width.
    */
   set backBufferWidth(value)
   {
@@ -139,7 +139,7 @@ export class Tr2PresentParameters extends IRoot
    * Be::READWRITE) (Tr2PresentParameters_Blue.cpp:18): an attribute over this
    * accessor onto the nested AL record.
    *
-   * @adapted
+   * @adapted a class field cannot alias a nested member: an accessor reads mode.height.
    * @returns {number} Back-buffer pixel height.
    */
   @type.uint32
@@ -151,7 +151,7 @@ export class Tr2PresentParameters extends IRoot
   /**
    * Writes mode.height. @param {number} value Back-buffer pixel height.
    *
-   * @adapted
+   * @adapted a class field cannot alias a nested member: an accessor writes mode.height.
    */
   set backBufferHeight(value)
   {
