@@ -1,5 +1,6 @@
 import { exposure as be } from "#be";
 import { ITr2LightOwner } from "../../lights/ITr2LightOwner.js";
+import { EveSpaceObjectAttachmentUtils } from "../EveSpaceObjectAttachmentUtils.js";
 // Source: trinity/trinity/Eve/SpaceObject/Attachments/Sets/EveSpotlightSet.h
 // Source: trinity/trinity/Eve/SpaceObject/Attachments/Sets/EveSpotlightSet.cpp
 import { EveEntity } from "../../EveEntity.js";
@@ -770,6 +771,54 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
   }
 
   /**
+   * Ours: a light profile has loaded. Nothing is built from it here; the light manager reads it at each collection.
+   * Carbon's lights hold the profile without a notify target.
+   *
+   * @param {Tr2LightProfileRes} _resource The profile.
+   * @returns {void}
+   */
+  RebuildCachedData(_resource)
+  {
+  }
+
+  /**
+   * Ours: a light profile is about to reload or has failed; nothing here was built from it.
+   *
+   * @param {Tr2LightProfileRes} _resource The profile.
+   * @returns {void}
+   */
+  ReleaseCachedData(_resource)
+  {
+  }
+
+  /**
+   * Ours: a light profile's link expired, so the lights let go of it; the next collection loads it again.
+   *
+   * @param {Tr2LightProfileRes} resource The expired profile.
+   * @returns {void}
+   */
+  RemoveCachedData(resource)
+  {
+    EveSpaceObjectAttachmentUtils.releaseLightProfile(this, this.lights, resource);
+  }
+
+  /**
+   * Ours: lets go of the light profiles' links when the set ends.
+   *
+   * @param {object} _options Destruct options.
+   * @returns {void}
+   */
+  OnDestruct(_options)
+  {
+    const lights = this.lights;
+    for (let index = 0; index < lights.length; index++)
+    {
+      const profile = lights[index].lightProfile;
+      if (profile !== null) EveSpaceObjectAttachmentUtils.releaseLightProfile(this, lights, profile);
+    }
+  }
+
+  /**
    * Carbon EveSpotlightSet::GetLights (cpp:536-552): the haze pattern
    * (parentBrightness inside the loop, boosterGainInfluence multiply) but
    * with the SPOT conversion (cpp:549) - cos-of-degree angles and the
@@ -798,7 +847,7 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
       light.lightData.AsPerSpotLightData(light.boneMatrix, features, quality, record);
       record.lightType = Tr2Light.SPOT_LIGHT;
       record.lightData = light.lightData;
-      record.lightProfile = light.lightProfile;
+      record.lightProfile = EveSpaceObjectAttachmentUtils.lightProfile(this, light);
       record.owner = this;
       lightManager.AddLight(record);
       ReleaseLightRecord(record);

@@ -159,6 +159,47 @@ export class EveSpaceObjectAttachmentUtils
     out[3] = color[3];
     return out;
   }
+
+  /**
+   * Ours: an attachment light's profile, which Carbon's light constructors load from their path (EveBannerSet.cpp:55-63,
+   * EveHazeSet.cpp:44-52, EvePlaneSet.cpp:29-40, EveSpotlightSet.cpp:67-75, EveSpriteSet.cpp:46-57). The set that
+   * collects the light holds the resource link and asks IsGood here, where it collects; a profile whose link expired is
+   * loaded again from the path.
+   *
+   * @adapted loaded at the first collection, since the SOF writes lightProfilePath through values after construction.
+   * @param {object} owner The set collecting the light; it holds the resource link.
+   * @param {{lightProfilePath: string, lightProfile: (Tr2LightProfileRes|null)}} light The attachment light.
+   * @returns {Tr2LightProfileRes|null} The profile, or null when the light has no path.
+   */
+  static lightProfile(owner, light)
+  {
+    if (light.lightProfilePath === "") return null;
+    if (light.lightProfile === null)
+    {
+      light.lightProfile = blue.resMan.GetResource(light.lightProfilePath, { ex: "lp" });
+      light.lightProfile.AddNotifyTarget(owner);
+    }
+    light.lightProfile.IsGood(owner);
+    return light.lightProfile;
+  }
+
+  /**
+   * Ours: lets go of a light profile wherever a set's lights hold it, and of the set's link to it. Carbon's lights hold
+   * the profile by counted reference and never expire it; the next collection loads it again.
+   *
+   * @param {object} owner The set holding the link.
+   * @param {ArrayLike<{lightProfile: (Tr2LightProfileRes|null)}>} lights The set's lights.
+   * @param {Tr2LightProfileRes} resource The profile to let go of.
+   * @returns {void}
+   */
+  static releaseLightProfile(owner, lights, resource)
+  {
+    for (let index = 0; index < lights.length; index++)
+    {
+      if (lights[index].lightProfile === resource) lights[index].lightProfile = null;
+    }
+    resource.RemoveNotifyTarget(owner);
+  }
 }
 
 /** Compatibility export of the namespace-owned enum. */

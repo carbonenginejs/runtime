@@ -37,6 +37,7 @@ import {
   MatrixCopyFrom3x4,
   ShadowQuality,
   Tr2PointLight,
+  Tr2LightProfileRes,
   trinity
 } from "../../npm/dist/trinity/index.js";
 
@@ -346,8 +347,8 @@ test("every packed set lets binding 0 drive its lights, and -1 keeps the parent 
   {
     const set = new Set();
     set.lights.push(
-      { lightData: MakeLightData({ boneIndex: 0 }), boneMatrix: mat4.create(), boosterGainInfluence: false, lightProfile: null },
-      { lightData: MakeLightData({ boneIndex: -1 }), boneMatrix: mat4.create(), boosterGainInfluence: false, lightProfile: null }
+      { lightData: MakeLightData({ boneIndex: 0 }), boneMatrix: mat4.create(), boosterGainInfluence: false, lightProfile: null, lightProfilePath: "" },
+      { lightData: MakeLightData({ boneIndex: -1 }), boneMatrix: mat4.create(), boosterGainInfluence: false, lightProfile: null, lightProfilePath: "" }
     );
     set.UpdateLights(parent, bones, 1, 1, 0);
     const moved = set.lights[0].boneMatrix, fixed = set.lights[1].boneMatrix;
@@ -360,8 +361,8 @@ test("EveHazeSet/EveSpotlightSet: boosterGainInfluence multiply and the spot con
 {
   const haze = new EveHazeSet();
   haze.lights.push(
-    { lightData: MakeLightData({ brightness: 1, color: [1, 1, 1, 1] }), boneMatrix: mat4.create(), boosterGainInfluence: false, lightProfile: null },
-    { lightData: MakeLightData({ brightness: 1, color: [1, 1, 1, 1] }), boneMatrix: mat4.create(), boosterGainInfluence: true, lightProfile: null }
+    { lightData: MakeLightData({ brightness: 1, color: [1, 1, 1, 1] }), boneMatrix: mat4.create(), boosterGainInfluence: false, lightProfile: null, lightProfilePath: "" },
+    { lightData: MakeLightData({ brightness: 1, color: [1, 1, 1, 1] }), boneMatrix: mat4.create(), boosterGainInfluence: true, lightProfile: null, lightProfilePath: "" }
   );
   haze.UpdateLights(mat4.create(), null, 0, 2, 0.5);
   const hazeManager = MakeLightManager();
@@ -370,7 +371,7 @@ test("EveHazeSet/EveSpotlightSet: boosterGainInfluence multiply and the spot con
   assertVecClose(hazeManager.added[1].color, [1, 1, 1], "booster influence: activation * gain");
 
   const spots = new EveSpotlightSet();
-  spots.lights.push({ lightData: MakeLightData({ brightness: 1 }), boneMatrix: mat4.create(), boosterGainInfluence: false, lightProfile: null });
+  spots.lights.push({ lightData: MakeLightData({ brightness: 1 }), boneMatrix: mat4.create(), boosterGainInfluence: false, lightProfile: null, lightProfilePath: "" });
   spots.UpdateLights(mat4.create(), null, 0, 1, 0);
   const spotManager = MakeLightManager();
   spots.GetLights(spotManager);
@@ -391,7 +392,8 @@ test("EvePlaneSet: average-color multiply, saturate, fade - stored items unmutat
     fadeType: FadeType.FT_NONE,
     blinkRate: 0,
     blinkPhase: 0,
-    lightProfile: null
+    lightProfile: null,
+    lightProfilePath: ""
   });
   planes.UpdateLights(mat4.create(), null, 0, 1, 0);
   const manager = MakeLightManager();
@@ -408,7 +410,8 @@ test("EveBannerSet: color REPLACED by the saturated average, zero-alpha and disp
     lightData: MakeLightData({ brightness: 1, color: [9, 9, 9, 9] }),
     boneMatrix: mat4.create(),
     saturation: 1,
-    lightProfile: null
+    lightProfile: null,
+    lightProfilePath: ""
   });
   banners.UpdateLights(mat4.create(), null, 0, 1, 0);
 
@@ -496,7 +499,7 @@ test("a submitted light's static scratch record keeps no object afterwards (PerL
   for (const Set of [ EveSpriteSet, EveSpriteLineSet, EveSpotlightSet, EvePlaneSet, EveHazeSet, EveBannerSet ])
   {
     const set = new Set();
-    set.lights.push({ lightData: MakeLightData(), boneMatrix: mat4.create(), boosterGainInfluence: false, lightProfile: null });
+    set.lights.push({ lightData: MakeLightData(), boneMatrix: mat4.create(), boosterGainInfluence: false, lightProfile: null, lightProfilePath: "" });
     // A banner's light colour is its texture's average, so it needs one to submit (cpp:466-491).
     if (Set === EveBannerSet) set.primaryTextureParameter = { GetResource: () => AverageTexture(0.25, 0.5, 0.75, 1) };
     set.UpdateLights(parent, null, 0, 1, 0);
@@ -506,4 +509,31 @@ test("a submitted light's static scratch record keeps no object afterwards (PerL
     assert.equal(setManager.added[0].owner, set, `${Set.name}: the manager saw the owner`);
     assertReleased(Set._lightRecord, Set.name);
   }
+});
+
+test("an attachment light loads its profile from its path when collected, linked to its set, and lets go with the link (EveSpriteSet.cpp:46-57)", t =>
+{
+  const profile = new Tr2LightProfileRes();
+  const requests = [];
+  t.mock.method(blue.resMan, "GetResource", (path, options) => { requests.push([ path, options.ex ]); return profile; });
+  const set = new EveSpriteSet();
+  set.AddLightFromSOF(blue.classes.graph.ClassFrom(EveSpriteLight, { lightData: { brightness: 1, color: [1, 1, 1, 1], radius: 5, flags: 1 }, lightProfilePath: "res:/lights/profile.lp" }));
+  set.AddLightFromSOF(blue.classes.graph.ClassFrom(EveSpriteLight, { lightData: { brightness: 1, color: [1, 1, 1, 1], radius: 5, flags: 1 } }));
+  set.UpdateLights(mat4.create(), null, 0, 1, 0);
+
+  const manager = MakeLightManager();
+  set.GetLights(manager);
+  set.GetLights(manager);
+  assert.deepEqual(requests, [ [ "res:/lights/profile.lp", "lp" ] ], "loaded once, through resMan, with Carbon's lp suffix");
+  assert.deepEqual(manager.added.map(light => light.lightProfile), [ profile, null, profile, null ], "a light with no path has no profile");
+  assert.deepEqual(blue.resMan.notify.GetByOwner(set).map(link => link.resource), [ profile ], "the set holds the link");
+
+  set.RemoveCachedData(profile);
+  assert.equal(set.lights[0].lightProfile, null);
+  assert.deepEqual(blue.resMan.notify.GetByOwner(set), [], "an expired link takes the profile with it");
+  set.GetLights(manager);
+  assert.equal(requests.length, 2, "the next collection loads it again");
+
+  set.Destruct();
+  assert.deepEqual(blue.resMan.notify.GetByOwner(set), [], "ending the set lets go of the link");
 });

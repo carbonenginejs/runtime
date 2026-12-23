@@ -562,6 +562,54 @@ export class EveSpriteLineSet extends IEveSpaceObjectAttachment
   }
 
   /**
+   * Ours: a light profile has loaded. Nothing is built from it here; the light manager reads it at each collection.
+   * Carbon's lights hold the profile without a notify target.
+   *
+   * @param {Tr2LightProfileRes} _resource The profile.
+   * @returns {void}
+   */
+  RebuildCachedData(_resource)
+  {
+  }
+
+  /**
+   * Ours: a light profile is about to reload or has failed; nothing here was built from it.
+   *
+   * @param {Tr2LightProfileRes} _resource The profile.
+   * @returns {void}
+   */
+  ReleaseCachedData(_resource)
+  {
+  }
+
+  /**
+   * Ours: a light profile's link expired, so the lights let go of it; the next collection loads it again.
+   *
+   * @param {Tr2LightProfileRes} resource The expired profile.
+   * @returns {void}
+   */
+  RemoveCachedData(resource)
+  {
+    EveSpaceObjectAttachmentUtils.releaseLightProfile(this, this.lights, resource);
+  }
+
+  /**
+   * Ours: lets go of the light profiles' links when the set ends.
+   *
+   * @param {object} _options Destruct options.
+   * @returns {void}
+   */
+  OnDestruct(_options)
+  {
+    const lights = this.lights;
+    for (let index = 0; index < lights.length; index++)
+    {
+      const profile = lights[index].lightProfile;
+      if (profile !== null) EveSpaceObjectAttachmentUtils.releaseLightProfile(this, lights, profile);
+    }
+  }
+
+  /**
    * Carbon EveSpriteLineSet::GetLights (cpp:358-373): byte-identical to
    * EveSpriteSet's (shared EveSpriteLight items) - point conversion on the
    * bone matrix, Blink scales radius + innerRadius after conversion, no
@@ -587,7 +635,7 @@ export class EveSpriteLineSet extends IEveSpaceObjectAttachment
       record.innerRadius *= blinkScale;
       record.lightType = Tr2Light.POINT_LIGHT;
       record.lightData = light.lightData;
-      record.lightProfile = light.lightProfile;
+      record.lightProfile = EveSpaceObjectAttachmentUtils.lightProfile(this, light);
       record.owner = this;
       lightManager.AddLight(record);
       ReleaseLightRecord(record);
