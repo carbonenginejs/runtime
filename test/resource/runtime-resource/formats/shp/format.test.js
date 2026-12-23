@@ -1,5 +1,5 @@
 // The .shp reader: Carbon's Tr2SHProbeRes::DoLoad parse (Tr2SHProbeRes.cpp at trinity 848a0e725~1), CE-389's set stepping
-// and CE-390's version refusal reproduced, and every shipped file read with nothing dropped. Game files are never
+// fixed and CE-390's version refusal reproduced, and every shipped file read with nothing dropped. Game files are never
 // committed: the corpus test reads them through tools-core's service and skips when it is not running.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -51,13 +51,16 @@ test("a file of another version, or shorter than its header, is refused (CE-390)
   assert.equal(CjsShpFormat.read(new Uint8Array(4)), null);
 });
 
-test("a second set is looked for one matrix per probe on, where each probe holds three (CE-389)", () =>
+test("a second set is found three matrices per probe on (fixes CE-389)", () =>
 {
   const file = CjsShpFormat.read(Shp(2, [ [ 2, 2, 2 ], [ 3, 3, 3 ] ]));
   assert.equal(file.sets.length, 2);
-  // Carbon's step ends 76 + 8 * 64 bytes on, at the first set's ninth matrix, whose first floats are 128, 129, 130.
+  // Carbon's step of one matrix per probe would land at the first set's ninth matrix.
   const second = file.sets[1];
-  assert.deepEqual([ second.resolutionX, second.resolutionY, second.resolutionZ ], [ 128, 129, 130 ].map(value => new Uint32Array(new Float32Array([ value ]).buffer)[0]));
+  assert.deepEqual([ second.resolutionX, second.resolutionY, second.resolutionZ ], [ 3, 3, 3 ]);
+  assert.deepEqual(Array.from(second.transform), [ 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1 ]);
+  assert.equal(second.shData.length, 3 * 3 * 3 * 48);
+  assert.equal(second.shData[5], 5);
 });
 
 test("every shipped .shp file reads with nothing dropped, but the _defaultcell files, which CE-390 refuses", { skip: resources.skip ?? false, timeout: 300000 }, async () =>

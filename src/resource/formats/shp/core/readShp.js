@@ -61,10 +61,10 @@ export function readShp(input)
             transform: new Float32Array(bytes.buffer, offset + 12, 16), // alloc: a view of the decoded set the reader returns
             shData: new Float32Array(bytes.buffer, offset + 76, (bytes.byteLength - offset - 76) >> 2) // alloc: a view of the decoded set the reader returns
         });
-        // Bug (Tr2SHProbeRes.cpp:48 at trinity 848a0e725~1; Carbon known defect CE-389): the next set is looked for one
-        // matrix per probe on, where each probe holds three (Tr2InteriorCell::GetSHProbe), so a second set is misread.
-        // Every shipped file holds one set.
-        offset += 76 + resolutionX * resolutionY * resolutionZ * 64;
+        // Fix (Tr2SHProbeRes.cpp:48 at trinity 848a0e725~1; Carbon known defect CE-389): Carbon, which has since removed
+        // the class, looks for the next set one matrix per probe on, where each probe holds three
+        // (Tr2InteriorCell::GetSHProbe), so it reads a second set from inside the first. The step here is three matrices.
+        offset += 76 + resolutionX * resolutionY * resolutionZ * 3 * 64;
     }
     return { version, byteLength: bytes.byteLength, sets };
 }
