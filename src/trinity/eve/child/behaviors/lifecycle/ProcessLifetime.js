@@ -178,7 +178,7 @@ export class ProcessLifetime extends IBehavior
    * Carbon ProcessLifetime::OnModified (cpp:27-31).
    *
    * @carbon
-   * @adapted the graph root's OnModified dispatches to this per-member body.
+   * @renamed OnModified the graph root's OnModified calls this body once per changed member.
    */
   _OnNotifyMember(_value = null)
   {

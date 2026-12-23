@@ -1330,7 +1330,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @param {*} value The modified Blue value.
    * @returns {boolean} Always true.
    * @carbon
-   * @adapted the graph root's OnModified dispatches to this per-member body.
+   * @renamed OnModified the graph root's OnModified calls this body once per changed member.
    */
   _OnNotifyMember(value)
   {

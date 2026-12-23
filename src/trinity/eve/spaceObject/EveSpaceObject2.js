@@ -5220,7 +5220,7 @@ export class EveSpaceObject2 extends IInitialize
    * @param {string|null} [propertyName] The changed member's exposed name.
    * @returns {boolean} Always true.
    * @carbon
-   * @adapted the graph root's OnModified dispatches to this per-member body.
+   * @renamed OnModified the graph root's OnModified calls this body once per changed member.
    */
   _OnNotifyMember(propertyName = null)
   {

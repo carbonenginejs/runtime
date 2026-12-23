@@ -193,7 +193,7 @@ export class Tr2ScalarExprKey extends IInitialize
    * @param {string} propertyName Modified property name; unused.
    * @returns {boolean} True after evaluation completes.
    * @carbon
-   * @adapted the graph root's OnModified dispatches to this per-member body.
+   * @renamed OnModified the graph root's OnModified calls this body once per changed member.
    */
   _OnNotifyMember(propertyName)
   {

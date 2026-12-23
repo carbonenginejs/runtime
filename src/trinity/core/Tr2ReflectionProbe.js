@@ -437,7 +437,7 @@ export class Tr2ReflectionProbe extends INotify
    * Carbon `OnModified` (`cpp:323-329`): destroy the render targets and prepare again, on any change.
    *
    * @carbon
-   * @adapted the graph root's OnModified dispatches to this per-member body.
+   * @renamed OnModified the graph root's OnModified calls this body once per changed member.
    */
   _OnNotifyMember(_value)
   {

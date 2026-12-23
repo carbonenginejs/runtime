@@ -266,7 +266,7 @@ export class Tr2SpriteObjectBase extends ITr2SpriteObject
    * @param {string|null} _value Changed declaration name.
    * @returns {boolean} Always true.
    * @carbon
-   * @adapted the graph root's OnModified dispatches to this per-member body.
+   * @renamed OnModified the graph root's OnModified calls this body once per changed member.
    */
   _OnNotifyMember(_value)
   {

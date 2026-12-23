@@ -282,7 +282,7 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * declarations (Tr2InstancedMesh.cpp:105-138).
    *
    * @carbon
-   * @adapted the graph root's OnModified dispatches to this per-member body.
+   * @renamed OnModified the graph root's OnModified calls this body once per changed member.
    */
   _OnNotifyMember(propertyName)
   {

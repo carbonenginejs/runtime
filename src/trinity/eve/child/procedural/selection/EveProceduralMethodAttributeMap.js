@@ -56,7 +56,7 @@ export class EveProceduralMethodAttributeMap extends IEveProceduralSelectionMeth
    * (field name or field value).
    *
    * @carbon
-   * @adapted the graph root's OnModified dispatches to this per-member body.
+   * @renamed OnModified the graph root's OnModified calls this body once per changed member.
    */
   _OnNotifyMember(value = null)
   {

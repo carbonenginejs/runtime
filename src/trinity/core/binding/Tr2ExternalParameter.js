@@ -203,7 +203,7 @@ export class Tr2ExternalParameter extends IInitialize
    * @param {string|null} [_value=null] Changed member name.
    * @returns {boolean} True after resolving the destination.
    * @carbon
-   * @adapted the graph root's OnModified dispatches to this per-member body.
+   * @renamed OnModified the graph root's OnModified calls this body once per changed member.
    */
   _OnNotifyMember(_value = null)
   {

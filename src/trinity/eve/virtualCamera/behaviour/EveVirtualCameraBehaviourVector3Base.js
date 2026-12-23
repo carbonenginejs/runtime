@@ -69,7 +69,7 @@ export class EveVirtualCameraBehaviourVector3Base extends INotify
    * owned curves through the subclass SetName override.
    *
    * @carbon
-   * @adapted the graph root's OnModified dispatches to this per-member body.
+   * @renamed OnModified the graph root's OnModified calls this body once per changed member.
    */
   _OnNotifyMember(propertyName)
   {

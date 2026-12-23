@@ -2090,7 +2090,7 @@ export class EveChildMesh extends EveSpaceObjectChild
    *   (cpp:197) and in SetMesh (cpp:1197); ours keeps no
    *   cache and casts the mesh where the instanced interface is used.
    * @carbon
-   * @adapted the graph root's OnModified dispatches to this per-member body.
+   * @renamed OnModified the graph root's OnModified calls this body once per changed member.
    */
   _OnNotifyMember(propertyName)
   {

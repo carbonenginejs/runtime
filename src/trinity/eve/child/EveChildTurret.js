@@ -375,7 +375,7 @@ export class EveChildTurret extends EveChildMesh
    * @adapted the firing effect loads asynchronously (_LoadFiringEffectFromPath)
    *   where Carbon's LoadObject is synchronous.
    * @carbon
-   * @adapted the graph root's OnModified dispatches to this per-member body.
+   * @renamed OnModified the graph root's OnModified calls this body once per changed member.
    */
   _OnNotifyMember(value = null)
   {

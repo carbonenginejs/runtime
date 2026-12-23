@@ -380,6 +380,7 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    *
    * @carbon
    * @adapted The graph root's OnModified dispatches to this per-member body. Nothing is unregistered: Carbon stops listening to both textures here (TriTextureParameter.cpp:144, :149); ours never listens, because it reads the current texture at each bind.
+   * @renamed OnModified the graph root's OnModified calls this body once per changed member.
    */
   _OnNotifyMember(_propertyName)
   {

@@ -2285,7 +2285,7 @@ export class EveSpaceScene extends ITr2Scene
    * Updates only the notified scene property (EveSpaceScene.cpp:3279-3366).
    *
    * @carbon
-   * @adapted the graph root's OnModified dispatches to this per-member body.
+   * @renamed OnModified the graph root's OnModified calls this body once per changed member.
    */
   _OnNotifyMember(property)
   {

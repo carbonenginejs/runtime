@@ -179,7 +179,7 @@ export class Tr2GrannyPrimitiveSet extends IInitialize
    * Resource replacement precedes the base's color notification (cpp:174-182).
    *
    * @carbon
-   * @adapted the graph root's OnModified dispatches to this per-member body.
+   * @renamed OnModified the graph root's OnModified calls this body once per changed member.
    */
   _OnNotifyMember(names)
   {

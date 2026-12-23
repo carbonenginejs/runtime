@@ -250,7 +250,7 @@ export class EveChildCloud extends ITr2Renderable
    * @adapted only a prepared cloud prepares again; one not yet used is prepared
    *   by its first use.
    * @carbon
-   * @adapted the graph root's OnModified dispatches to this per-member body.
+   * @renamed OnModified the graph root's OnModified calls this body once per changed member.
    */
   _OnNotifyMember(value = null)
   {

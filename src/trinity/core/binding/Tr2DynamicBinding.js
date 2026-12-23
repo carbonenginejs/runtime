@@ -342,7 +342,7 @@ export class Tr2DynamicBinding extends INotify
    * @param {string|null} propertyName Changed member name.
    * @returns {boolean} Binding result.
    * @carbon
-   * @adapted the graph root's OnModified dispatches to this per-member body.
+   * @renamed OnModified the graph root's OnModified calls this body once per changed member.
    */
   _OnNotifyMember(propertyName)
   {

@@ -111,7 +111,7 @@ export class EveLineChildContainer extends IEveLineSetPath
    * Carbon invalidates generated points and bounds for every authored change.
    *
    * @carbon
-   * @adapted the graph root's OnModified dispatches to this per-member body.
+   * @renamed OnModified the graph root's OnModified calls this body once per changed member.
    */
   _OnNotifyMember(_value = null)
   {
