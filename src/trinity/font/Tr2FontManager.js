@@ -1093,7 +1093,7 @@ export class Tr2FontManager extends IRoot
    * browser opens a face when LoadFont registers its family with the page's
    * FontFaceSet.
    *
-   * @notImplemented
+   * @notImplemented the browser has no FreeType, so no cache manager calls back to open a face
    * @param {*} _faceID The face to open; not read.
    * @param {*} _library The FreeType library; not read.
    * @param {*} _requestData The cache manager's request data; not read.
@@ -1115,7 +1115,7 @@ export class Tr2FontManager extends IRoot
    * Not implemented: a browser cannot read a file synchronously, and has no
    * FreeType. LoadFont is the asynchronous equivalent, given the bytes.
    *
-   * @notImplemented
+   * @notImplemented a browser cannot read a file synchronously and has no FreeType to open the face
    * @param {*} _faceID The face to read; not read.
    * @throws {Error} Always.
    * @carbon
@@ -1131,7 +1131,7 @@ export class Tr2FontManager extends IRoot
    * Not implemented: there is no FreeType in the browser; Canvas2D draws the
    * glyphs and this class keeps its own sbit cache.
    *
-   * @notImplemented
+   * @notImplemented the browser has no FreeType, so there is no cache manager to return
    * @throws {Error} Always.
    * @carbon
    */
@@ -1146,7 +1146,7 @@ export class Tr2FontManager extends IRoot
    * Not implemented: no FreeType; LookupGlyphIndex answers from the parsed face, or
    * from the code point for a CSS face.
    *
-   * @notImplemented
+   * @notImplemented the browser has no FreeType, so there is no charmap cache to return
    * @throws {Error} Always.
    * @carbon
    */
@@ -1161,7 +1161,7 @@ export class Tr2FontManager extends IRoot
    * Not implemented: no FreeType; LookupSBit keeps its own cache (see
    * TrimGlyphCache).
    *
-   * @notImplemented
+   * @notImplemented the browser has no FreeType, so there is no sbit cache to return
    * @throws {Error} Always.
    * @carbon
    */
@@ -1190,7 +1190,7 @@ export class Tr2FontManager extends IRoot
    * nor resurrect it, so there is no idle texture cache to move it into (see
    * TrimGlyphCache).
    *
-   * @notImplemented
+   * @notImplemented JavaScript cannot observe an object about to be collected or resurrect it
    * @param {*} _object The dying glyph texture; not read.
    * @throws {Error} Always.
    * @carbon
