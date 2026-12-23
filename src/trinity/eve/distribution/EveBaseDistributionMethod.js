@@ -26,18 +26,18 @@ import { BlueStructureList } from "#exposure/BlueStructureList";
   inherit: [ IEveDistributionMethod, IInitialize, IListNotify ],
   interfaces: [ IEveDistributionMethod, IInitialize, IListNotify ],
   members: [
+    [ be.ATTR, "placementData", be.READ ],
+    [ be.ATTR, "placementGenerators", be.READ | be.PERSIST ],
+    [ be.ATTR, "spawnTriggers", be.READ | be.PERSIST ],
+    [ be.ATTR, "spawnModifiers", be.READ | be.PERSIST ],
     [ be.ATTR, "lifetimeModifiers", be.READ | be.PERSIST ],
     [ be.ATTR, "locationsCanReTrigger", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "timeOutOnTriggering", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "entitiesSpawned", be.READ ],
-    [ be.ATTR, "freePlacements", be.READ ],
     [ be.ATTR, "playtimeMultiplier", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "placementGenerators", be.READ | be.PERSIST ],
-    [ be.ATTR, "placementData", be.READ ],
-    [ be.ATTR, "spawnModifiers", be.READ | be.PERSIST ],
-    [ be.ATTR, "spawnTriggers", be.READ | be.PERSIST ],
-    [ be.METHOD, "Restart", be.WRAP, "RestartDistribution" ],
-    [ be.METHOD, "AddEntity", be.WRAP, "AddEntities" ]
+    [ be.ATTR, "freePlacements", be.READ ],
+    [ be.ATTR, "entitiesSpawned", be.READ ],
+    [ be.METHOD, "AddEntity", be.WRAP, "AddEntities" ],
+    [ be.METHOD, "Restart", be.WRAP, "RestartDistribution" ]
   ]
 })
 export class EveBaseDistributionMethod extends IEveDistributionMethod

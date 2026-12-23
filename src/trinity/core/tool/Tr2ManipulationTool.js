@@ -16,15 +16,15 @@ import { Tr2PrimitiveSet } from "../line/Tr2PrimitiveSet.js";
   // Tr2ManipulationTool.h:24-25: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   members: [
-    [ be.ATTR, "captured", be.READWRITE ],
-    [ be.ATTR, "primitives", be.READ ],
-    [ be.ATTR, "localTransform", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "pivot", be.READWRITE ],
-    [ be.ATTR, "worldTransform", be.READ ],
-    [ be.METHOD, "SetMoveCallback", be.WRAP ],
-    [ be.METHOD, "SelectAxis", be.WRAP ],
     [ be.METHOD, "Init", be.WRAP ],
-    [ be.METHOD, "Move", be.WRAP ]
+    [ be.ATTR, "captured", be.READWRITE ],
+    [ be.ATTR, "pivot", be.READWRITE ],
+    [ be.ATTR, "localTransform", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "worldTransform", be.READ ],
+    [ be.ATTR, "primitives", be.READ ],
+    [ be.METHOD, "SelectAxis", be.WRAP ],
+    [ be.METHOD, "Move", be.WRAP ],
+    [ be.METHOD, "SetMoveCallback", be.WRAP ]
   ]
 })
 export class Tr2ManipulationTool extends IRoot

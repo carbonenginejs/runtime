@@ -21,11 +21,11 @@ const BELIST_LOADING = 0x10;
   inherit: [ IEveProceduralSelectionMethod, IListNotify, INotify ],
   interfaces: [ IEveProceduralSelectionMethod, INotify ],
   members: [
-    [ be.ATTR, "parameters", be.READ | be.PERSIST ],
-    [ be.ATTR, "debugVolumes", be.READ | be.PERSIST ],
+    [ be.ATTR, "selectedChild", be.READ ],
     [ be.ATTR, "startTimeOffset", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "randomizeOrder", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "selectedChild", be.READ ],
+    [ be.ATTR, "parameters", be.READ | be.PERSIST ],
+    [ be.ATTR, "debugVolumes", be.READ | be.PERSIST ],
     [ be.METHOD, "restart", be.WRAP ]
   ]
 })

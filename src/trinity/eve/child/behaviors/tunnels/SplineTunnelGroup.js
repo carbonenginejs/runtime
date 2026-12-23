@@ -28,8 +28,8 @@ const DEBUG_END = vec3.create();
   inherit: [ IListNotify, INotify ],
   interfaces: [ INotify ],
   members: [
-    [ be.ATTR_CHOOSER, "tunnelGroupType", be.READWRITE | be.PERSIST | be.NOTIFY | be.ENUM, "trinity.SplineTunnelGroup.TunnelGroupType" ],
     [ be.ATTR, "curveSets", be.READ | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR_CHOOSER, "tunnelGroupType", be.READWRITE | be.PERSIST | be.NOTIFY | be.ENUM, "trinity.SplineTunnelGroup.TunnelGroupType" ],
     [ be.ATTR, "breakPoints", be.READWRITE | be.PERSIST | be.NOTIFY ],
     [ be.ATTR, "tunnelWidth", be.READWRITE | be.PERSIST | be.NOTIFY ],
     [ be.ATTR, "entrancePullSize", be.READWRITE | be.PERSIST | be.NOTIFY ],

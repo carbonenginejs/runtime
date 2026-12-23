@@ -63,22 +63,22 @@ const TRI_PI = Math.fround(3.141592654);
   inherit: [ EveSpaceObjectChild, EveChildTransform, ITr2Renderable, IListNotify, INotify, Tr2DeviceResource, ITr2Pickable ],
   interfaces: [ EveSpaceObjectChild, IEveSpaceObjectChild, ITr2Renderable, ITr2Pickable, IListNotify, INotify ],
   members: [
-    [ be.METHOD, "GetParent", be.WRAP ],
-    [ be.METHOD, "GetOwner", be.WRAP ],
-    [ be.PROP_RO, "partTag" ],
-    [ be.ATTR, "translation", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "rotation", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "scaling", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "ribbonSegmentCount", be.READWRITE | be.NOTIFY | be.PERSIST ],
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "display", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "enablePicking", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "translation", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "rotation", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "scaling", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "depthOffset", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "ellipses", be.READ | be.PERSIST ],
+    [ be.ATTR, "ribbonSegmentCount", be.READWRITE | be.NOTIFY | be.PERSIST ],
     [ be.ATTR, "effect", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "ellipses", be.READ | be.PERSIST ],
+    [ be.METHOD, "ClearEllipses", be.WRAP ],
     [ be.METHOD, "AddEllipse", be.WRAP ],
     [ be.METHOD, "__init__", be.WRAP ],
-    [ be.METHOD, "ClearEllipses", be.WRAP ]
+    [ be.PROP_RO, "partTag" ],
+    [ be.METHOD, "GetParent", be.WRAP ],
+    [ be.METHOD, "GetOwner", be.WRAP ]
   ]
 })
 export class EveEllipseSet extends EveSpaceObjectChild

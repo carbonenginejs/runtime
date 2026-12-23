@@ -18,8 +18,8 @@ import { Tr2ProfileTimer } from "../../core/Tr2ProfileTimer.js";
   // TriRenderStep.h:19-20: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   members: [
-    [ be.ATTR, "enabled", be.READWRITE ],
-    [ be.ATTR, "name", be.READWRITE | be.PERSIST ]
+    [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "enabled", be.READWRITE ]
   ]
 })
 export class TriRenderStep extends IRoot

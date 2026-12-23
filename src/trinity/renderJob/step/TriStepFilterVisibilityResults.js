@@ -15,8 +15,8 @@ import "../../core/context/Tr2VisibilityResults/Tr2VisibilityEvent.js";
   members: [
     [ be.ATTR_CHOOSER, "eventFilter", be.READWRITE | be.PERSIST, "trinity.TRIVISIBILITY_EVENT_TYPE" ],
     [ be.ATTR_CHOOSER, "filterType", be.READWRITE | be.PERSIST | be.ENUM, "trinity.TriStepFilterVisibilityResults.FilterType" ],
-    [ be.ATTR, "inputResults", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "objects", be.READ | be.PERSIST ],
+    [ be.ATTR, "inputResults", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "outputResults", be.READWRITE | be.PERSIST ],
     [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 4 ]
   ],

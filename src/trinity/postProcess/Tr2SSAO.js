@@ -61,22 +61,22 @@ function DispatchSize(tileSize, totalSize)
   // Tr2SSAO.h:21-22: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   members: [
-    [ be.ATTR_CHOOSER, "quality", be.READWRITE | be.NOTIFY | be.ENUM, "trinity.SSAOQuality" ],
-    [ be.ATTR, "cortaoBentNormal", be.READWRITE | be.NOTIFY | be.PERSIST ],
-    [ be.ATTR, "zoomLevel", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "shadowClamp", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "shadowPower", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "shadowMultiplier", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "cortaoBlur", be.READWRITE | be.NOTIFY ],
-    [ be.ATTR, "cortaoEnabled", be.READWRITE | be.NOTIFY | be.PERSIST ],
-    [ be.ATTR, "sharpness", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "enabled", be.READWRITE ],
-    [ be.ATTR, "cortaoMipBias", be.READWRITE | be.NOTIFY ],
-    [ be.ATTR, "cortaoMaxBlockerSearchRadius", be.READWRITE | be.NOTIFY ],
+    [ be.ATTR_CHOOSER, "quality", be.READWRITE | be.NOTIFY | be.ENUM, "trinity.SSAOQuality" ],
+    [ be.ATTR, "downsampled", be.READWRITE | be.NOTIFY ],
+    [ be.ATTR, "zoomLevel", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "radius", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "shadowMultiplier", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "shadowPower", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "shadowClamp", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "sharpness", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "cortaoEnabled", be.READWRITE | be.NOTIFY | be.PERSIST ],
+    [ be.ATTR, "cortaoBentNormal", be.READWRITE | be.NOTIFY | be.PERSIST ],
     [ be.ATTR, "cortaoRadius", be.READWRITE | be.NOTIFY ],
     [ be.ATTR, "cortaoStrength", be.READWRITE | be.NOTIFY ],
-    [ be.ATTR, "downsampled", be.READWRITE | be.NOTIFY ],
-    [ be.ATTR, "radius", be.READWRITE | be.PERSIST ]
+    [ be.ATTR, "cortaoMaxBlockerSearchRadius", be.READWRITE | be.NOTIFY ],
+    [ be.ATTR, "cortaoMipBias", be.READWRITE | be.NOTIFY ],
+    [ be.ATTR, "cortaoBlur", be.READWRITE | be.NOTIFY ]
   ]
 })
 export class Tr2SSAO extends IRoot

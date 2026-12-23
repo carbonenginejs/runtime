@@ -39,17 +39,17 @@ import { BoundingSphereQuery } from "../../generated/eve/enums.js";
   inherit: [ EveSpaceObjectChild, EveChildTransform, ITr2CurveSetOwner, IInitialize, INotify, IListNotify, IEveEffectChildrenOwner, ITr2DebugRenderable, IShaderConfigurer, ITr2SoundEmitterOwner, EveEntity ],
   interfaces: [ EveSpaceObjectChild, IEveSpaceObjectChild, ITr2CurveSetOwner, IInitialize, INotify, IEveEffectChildrenOwner, IShaderConfigurer, ITr2SoundEmitterOwner, EveEntity ],
   members: [
-    [ be.METHOD, "GetParent", be.WRAP ],
-    [ be.METHOD, "GetOwner", be.WRAP ],
-    [ be.PROP_RO, "partTag" ],
-    [ be.ATTR, "objects", be.READ | be.PERSIST ],
-    [ be.ATTR, "display", be.READWRITE | be.PERSIST | be.NOTIFY ],
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "display", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "objects", be.READ | be.PERSIST ],
     [ be.ATTR, "externalParameters", be.READ | be.PERSIST ],
     [ be.ATTR, "controllers", be.READ | be.PERSIST ],
-    [ be.METHOD, "HandleControllerEvent", be.WRAP ],
     [ be.METHOD, "SetControllerVariable", be.WRAP ],
-    [ be.METHOD, "StartControllers", be.WRAP ]
+    [ be.METHOD, "HandleControllerEvent", be.WRAP ],
+    [ be.METHOD, "StartControllers", be.WRAP ],
+    [ be.PROP_RO, "partTag" ],
+    [ be.METHOD, "GetParent", be.WRAP ],
+    [ be.METHOD, "GetOwner", be.WRAP ]
   ]
 })
 export class EveChildPlug extends EveSpaceObjectChild

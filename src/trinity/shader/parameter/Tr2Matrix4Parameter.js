@@ -18,10 +18,10 @@ import { FNV1_INITIAL, hashFnv1Floats, hashFnv1String } from "#utils/hash";
   inherit: [ ITriEffectParameter, ITriReroutable ],
   interfaces: [ ITriEffectParameter, ITriReroutable ],
   members: [
+    [ be.ATTR, "name", be.READWRITE | be.NOTIFY | be.PERSIST ],
     [ be.ATTR, "value", be.PERSISTONLY ],
     [ be.ATTR, "usedByCurrentTechnique", be.READ, "usedByCurrentEffect" ],
-    [ be.ATTR, "usedByCurrentEffect", be.READ ],
-    [ be.ATTR, "name", be.READWRITE | be.NOTIFY | be.PERSIST ]
+    [ be.ATTR, "usedByCurrentEffect", be.READ ]
   ]
 })
 export class Tr2Matrix4Parameter extends ITriEffectParameter

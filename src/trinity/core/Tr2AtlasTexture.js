@@ -37,6 +37,9 @@ import { vec4 } from "#math/vec4";
   interfaces: [ IBlueResource, ICacheable ],
   members: [
     [ be.ICACHEABLE_METHODS ],
+    [ be.METHOD, "LockBuffer" ],
+    [ be.METHOD, "LockBufferAndMargin" ],
+    [ be.METHOD, "UnlockBuffer", be.WRAP ],
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "resPath", be.READ ],
     [ be.ATTR, "width", be.READ ],
@@ -47,10 +50,7 @@ import { vec4 } from "#math/vec4";
     [ be.ATTR, "y", be.READ ],
     [ be.ATTR, "atlas", be.READ ],
     [ be.PROP, "isStandAlone" ],
-    [ be.PROP, "textureRes" ],
-    [ be.METHOD, "LockBuffer" ],
-    [ be.METHOD, "LockBufferAndMargin" ],
-    [ be.METHOD, "UnlockBuffer", be.WRAP ]
+    [ be.PROP, "textureRes" ]
   ],
   chainTo: BlueAsyncRes
 })

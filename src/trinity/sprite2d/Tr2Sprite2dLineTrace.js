@@ -46,14 +46,14 @@ const XM_EPSILON = 1.192092896e-7;
   // Tr2Sprite2dLineTrace.h:32-33: the C++ base list, in Carbon's order.
   inherit: [ Tr2TexturedSpriteObject, IListNotify ],
   members: [
-    [ be.ATTR, "cornerType", be.READWRITE | be.NOTIFY ],
-    [ be.ATTR, "isLoop", be.READWRITE | be.NOTIFY ],
-    [ be.ATTR, "textureOffset", be.READWRITE | be.NOTIFY ],
-    [ be.ATTR, "end", be.READWRITE | be.NOTIFY ],
-    [ be.ATTR, "start", be.READWRITE | be.NOTIFY ],
     [ be.ATTR, "vertices", be.READ | be.NOTIFY ],
     [ be.ATTR, "lineWidth", be.READWRITE | be.NOTIFY ],
     [ be.ATTR, "textureWidth", be.READWRITE | be.NOTIFY ],
+    [ be.ATTR, "textureOffset", be.READWRITE | be.NOTIFY ],
+    [ be.ATTR, "start", be.READWRITE | be.NOTIFY ],
+    [ be.ATTR, "end", be.READWRITE | be.NOTIFY ],
+    [ be.ATTR, "isLoop", be.READWRITE | be.NOTIFY ],
+    [ be.ATTR, "cornerType", be.READWRITE | be.NOTIFY ],
     [ be.METHOD, "AppendVertices" ],
     [ be.METHOD, "SetVertices" ]
   ],

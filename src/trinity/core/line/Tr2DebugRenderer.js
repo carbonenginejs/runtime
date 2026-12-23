@@ -296,12 +296,12 @@ export function GetDebugRenderOptions(object)
   inherit: [ ITr2DebugRenderer2 ],
   members: [
     [ be.METHOD, "SetSelectedObjects", be.WRAP ],
-    [ be.METHOD, "SetOptions", be.WRAP ],
-    [ be.METHOD, "GetColorForOption" ],
-    [ be.METHOD, "SetColorForOption", be.WRAP ],
     [ be.METHOD, "GetOptions", be.WRAP ],
+    [ be.METHOD, "SetOptions", be.WRAP ],
+    [ be.METHOD, "GetDefaultOptions", be.WRAP ],
     [ be.METHOD, "SetDefaultOptions", be.WRAP ],
-    [ be.METHOD, "GetDefaultOptions", be.WRAP ]
+    [ be.METHOD, "GetColorForOption" ],
+    [ be.METHOD, "SetColorForOption", be.WRAP ]
   ]
 })
 

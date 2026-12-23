@@ -31,8 +31,8 @@ import { ContinueOnMainThread } from "../core/continueOnMainThread.js";
   members: [
     [ be.ATTR, "module", be.READWRITE | be.PERSIST | be.NOTIFY ],
     [ be.ATTR, "className", be.READWRITE | be.PERSIST | be.NOTIFY ],
-    [ be.ATTR_BINARY, "state" ],
-    [ be.METHOD, "GetInstance", be.WRAP ]
+    [ be.METHOD, "GetInstance", be.WRAP ],
+    [ be.ATTR_BINARY, "state" ]
   ]
 })
 export class Tr2ActionPython extends ITr2ControllerAction

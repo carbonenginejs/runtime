@@ -36,11 +36,11 @@ blueEnums.Create("trinity.Tr2GpuBufferFlags", CreationFlags, {
   inherit: [ ITr2GpuBuffer, INotify, IInitialize, Tr2DeviceResource ],
   interfaces: [ INotify, IInitialize, ITr2GpuBuffer ],
   members: [
-    [ be.ATTR_CHOOSER, "creationFlags", be.READWRITE | be.PERSIST | be.NOTIFY, "trinity.Tr2GpuBufferFlags" ],
-    [ be.ATTR_CHOOSER, "format", be.READWRITE | be.ENUM | be.PERSIST | be.NOTIFY, "trinity.ImageIO.PixelFormat" ],
-    [ be.ATTR, "count", be.READWRITE | be.PERSIST | be.NOTIFY ],
-    [ be.PROP_RO, "isValid" ],
     [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 3 ],
+    [ be.ATTR, "count", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR_CHOOSER, "format", be.READWRITE | be.ENUM | be.PERSIST | be.NOTIFY, "trinity.ImageIO.PixelFormat" ],
+    [ be.ATTR_CHOOSER, "creationFlags", be.READWRITE | be.PERSIST | be.NOTIFY, "trinity.Tr2GpuBufferFlags" ],
+    [ be.PROP_RO, "isValid" ],
     [ be.METHOD, "DebugGetData" ]
   ]
 })

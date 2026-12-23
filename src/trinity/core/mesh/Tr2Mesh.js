@@ -22,13 +22,13 @@ import { IBlueAsyncResNotifyTarget } from "../../../blue/interfaces/IBlueAsyncRe
   inherit: [ Tr2MeshBase, IInitialize, INotify, IBlueAsyncResNotifyTarget ],
   interfaces: [ IInitialize, INotify ],
   members: [
-    [ be.METHOD, "GetAreas" ],
-    [ be.ATTR_CHOOSER, "geometryResPath", be.READWRITE | be.NOTIFY | be.PERSIST, "blue.TriGR2Chooser" ],
-    [ be.ATTR, "serializedMorphAnimations", be.PERSISTONLY ],
-    [ be.ATTR, "deferGeometryLoad", be.READWRITE | be.NOTIFY | be.PERSIST ],
     [ be.ATTR, "geometry", be.READ ],
+    [ be.ATTR_CHOOSER, "geometryResPath", be.READWRITE | be.NOTIFY | be.PERSIST, "blue.TriGR2Chooser" ],
+    [ be.ATTR, "deferGeometryLoad", be.READWRITE | be.NOTIFY | be.PERSIST ],
     [ be.METHOD, "SetGeometryRes", be.WRAP, "PySetGeometryRes" ],
-    [ be.METHOD, "GetAreasCount", be.WRAP ]
+    [ be.METHOD, "GetAreas" ],
+    [ be.METHOD, "GetAreasCount", be.WRAP ],
+    [ be.ATTR, "serializedMorphAnimations", be.PERSISTONLY ]
   ],
   chainTo: Tr2MeshBase
 })

@@ -19,12 +19,12 @@ import { TriRenderStep } from "./TriRenderStep.js";
   inherit: [ TriRenderStep ],
   interfaces: [ TriRenderStep ],
   members: [
-    [ be.ATTR, "effectOverride", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "renderAdditive", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "renderDecal", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "renderOpaque", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "renderTransparent", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "renderable", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "effectOverride", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "renderOpaque", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "renderDecal", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "renderTransparent", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "renderAdditive", be.READWRITE | be.PERSIST ],
     [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 1 ]
   ],
   chainTo: TriRenderStep

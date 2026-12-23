@@ -20,16 +20,16 @@ import { FNV1_INITIAL, hashFnv1Floats, hashFnv1String } from "#utils/hash";
   inherit: [ ITriEffectParameter, ITriReroutable, IInitialize ],
   interfaces: [ ITriEffectParameter, ITriReroutable, IInitialize ],
   members: [
-    [ be.ATTR, "value", be.PERSISTONLY ],
-    [ be.ATTR, "usedByCurrentTechnique", be.READ, "usedByCurrentEffect" ],
-    [ be.ATTR, "usedByCurrentEffect", be.READ ],
     [ be.ATTR, "name", be.READWRITE | be.NOTIFY | be.PERSIST ],
+    [ be.ATTR, "value", be.PERSISTONLY ],
     [ be.PROP, "x" ],
     [ be.PROP, "y" ],
     [ be.PROP, "z" ],
     [ be.PROP, "v1" ],
     [ be.PROP, "v2" ],
-    [ be.PROP, "v3" ]
+    [ be.PROP, "v3" ],
+    [ be.ATTR, "usedByCurrentTechnique", be.READ, "usedByCurrentEffect" ],
+    [ be.ATTR, "usedByCurrentEffect", be.READ ]
   ]
 })
 export class Tr2Vector3Parameter extends ITriEffectParameter

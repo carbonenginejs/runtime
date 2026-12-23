@@ -13,8 +13,8 @@ import { blue } from "#blue";
   inherit: [ TriRenderStep ],
   interfaces: [ TriRenderStep ],
   members: [
-    [ be.ATTR_CHOOSER, "passType", be.READWRITE | be.PERSIST | be.ENUM, "trinity.ITr2MultiPassScene.PassType" ],
     [ be.ATTR, "scene", be.READWRITE | be.PERSIST ],
+    [ be.ATTR_CHOOSER, "passType", be.READWRITE | be.PERSIST | be.ENUM, "trinity.ITr2MultiPassScene.PassType" ],
     [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 2 ]
   ],
   chainTo: TriRenderStep

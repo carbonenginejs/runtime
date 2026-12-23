@@ -26,14 +26,14 @@ import { ITr2DebugRenderable } from "../../../blue/interfaces/ITr2DebugRenderabl
   inherit: [ EveSpaceObjectChild, EveChildTransform, IInitialize, INotify, ITr2DebugRenderable ],
   interfaces: [ IEveSpaceObjectChild, EveSpaceObjectChild, IInitialize, INotify ],
   members: [
-    [ be.METHOD, "GetParent", be.WRAP ],
-    [ be.METHOD, "GetOwner", be.WRAP ],
-    [ be.PROP_RO, "partTag" ],
     [ be.ATTR, "name", be.READWRITE | be.PERSIST | be.NOTIFY ],
     [ be.ATTR, "mute", be.READWRITE | be.NOTIFY ],
     [ be.ATTR, "audioEmitter", be.READ | be.PERSIST ],
+    [ be.METHOD, "SetEmitterName", be.WRAP ],
     [ be.METHOD, "__init__", be.WRAP ],
-    [ be.METHOD, "SetEmitterName", be.WRAP ]
+    [ be.PROP_RO, "partTag" ],
+    [ be.METHOD, "GetParent", be.WRAP ],
+    [ be.METHOD, "GetOwner", be.WRAP ]
   ]
 })
 export class EveChildAudio extends EveSpaceObjectChild

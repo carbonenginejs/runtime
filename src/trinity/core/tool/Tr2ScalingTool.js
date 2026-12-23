@@ -27,8 +27,8 @@ const AXIS_COLORS = Object.freeze({
   inherit: [ Tr2ManipulationTool ],
   interfaces: [ Tr2ManipulationTool ],
   members: [
-    [ be.ATTR, "scale", be.READ ],
-    [ be.METHOD, "ResetPrimitives", be.WRAP ]
+    [ be.METHOD, "ResetPrimitives", be.WRAP ],
+    [ be.ATTR, "scale", be.READ ]
   ],
   chainTo: Tr2ManipulationTool
 })

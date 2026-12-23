@@ -17,8 +17,8 @@ import { Tr2DeviceResourceState } from "../device/deviceResourceState.js";
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "color", be.READWRITE | be.PERSIST ],
     [ be.METHOD, "AddMarker", be.WRAP ],
-    [ be.METHOD, "GetStatsHistory", be.WRAP ],
-    [ be.METHOD, "SetSize", be.WRAP ]
+    [ be.METHOD, "SetSize", be.WRAP ],
+    [ be.METHOD, "GetStatsHistory", be.WRAP ]
   ]
 })
 

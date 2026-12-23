@@ -69,14 +69,12 @@ function GetUsage(msaaType, flags)
   inherit: [ ITr2TextureProvider, Tr2DeviceResource ],
   interfaces: [ ITr2TextureProvider ],
   members: [
-    [ be.ATTR, "name", be.PERSISTONLY, "_name" ],
     [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 8 ],
     [ be.METHOD, "Create", be.WRAP_OPTIONAL_ARGS, 4 ],
     [ be.METHOD, "CreateArray", be.WRAP_OPTIONAL_ARGS, 5, "Create" ],
     [ be.METHOD, "GenerateMipMaps", be.WRAP ],
     [ be.METHOD, "Resolve", be.WRAP ],
-    [ be.METHOD, "HasALObject", be.WRAP ],
-    [ be.METHOD, "sharedHandle", be.WRAP ],
+    [ be.ATTR, "name", be.PERSISTONLY, "_name" ],
     [ be.PROP, "name" ],
     [ be.PROP_RO, "width" ],
     [ be.PROP_RO, "height" ],
@@ -87,7 +85,9 @@ function GetUsage(msaaType, flags)
     [ be.PROP_RO, "format" ],
     [ be.PROP_RO, "type" ],
     [ be.PROP_RO, "isValid" ],
-    [ be.PROP_RO, "isReadable" ]
+    [ be.PROP_RO, "isReadable" ],
+    [ be.METHOD, "sharedHandle", be.WRAP ],
+    [ be.METHOD, "HasALObject", be.WRAP ]
   ]
 })
 export class Tr2RenderTarget extends ITr2TextureProvider

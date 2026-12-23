@@ -17,10 +17,10 @@ import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTele
   inherit: [ TriRenderStep ],
   interfaces: [ TriRenderStep ],
   members: [
+    [ be.ATTR, "effect", be.READWRITE ],
     [ be.ATTR, "groupDimX", be.READWRITE ],
     [ be.ATTR, "groupDimY", be.READWRITE ],
     [ be.ATTR, "groupDimZ", be.READWRITE ],
-    [ be.ATTR, "effect", be.READWRITE ],
     [ be.ATTR, "indirectionBuffer", be.READWRITE ],
     [ be.ATTR, "offsetForArgs", be.READWRITE ],
     [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 4 ]

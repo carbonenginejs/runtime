@@ -32,11 +32,11 @@ const INVALID_INDEX = 0xffff;
   // Tr2Sprite2dPolygon.h:51-52: the C++ base list, in Carbon's order.
   inherit: [ Tr2TexturedSpriteObject, IListNotify ],
   members: [
-    [ be.ATTR, "triangles", be.READ ],
     [ be.ATTR, "vertices", be.READ ],
-    [ be.METHOD, "AppendTriangles" ],
+    [ be.ATTR, "triangles", be.READ ],
     [ be.METHOD, "AppendVertices" ],
-    [ be.METHOD, "SetVertices" ]
+    [ be.METHOD, "SetVertices" ],
+    [ be.METHOD, "AppendTriangles" ]
   ],
   chainTo: Tr2TexturedSpriteObject
 })

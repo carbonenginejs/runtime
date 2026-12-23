@@ -18,9 +18,9 @@ import { TriTextureRes } from "#trinity/resources/texture";
   inherit: [ TriRenderStep ],
   interfaces: [ TriRenderStep ],
   members: [
-    [ be.ATTR, "variableName", be.READWRITE | be.PERSIST ],
+    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 2 ],
     [ be.ATTR, "value", be.READWRITE ],
-    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 2 ]
+    [ be.ATTR, "variableName", be.READWRITE | be.PERSIST ]
   ],
   chainTo: TriRenderStep
 })

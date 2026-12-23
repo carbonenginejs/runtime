@@ -47,19 +47,19 @@ import "#consts/renderContext/formats";
   inherit: [ ITr2TextureProvider, Tr2DeviceResource ],
   interfaces: [ ITr2TextureProvider ],
   members: [
-    [ be.ATTR, "name", be.PERSISTONLY, "_name" ],
-    [ be.PROP_RO, "format" ],
     [ be.METHOD, "Create", be.WRAP_OPTIONAL_ARGS, 1 ],
+    [ be.ATTR, "name", be.PERSISTONLY, "_name" ],
     [ be.PROP, "name" ],
     [ be.PROP_RO, "width" ],
     [ be.PROP_RO, "height" ],
     [ be.PROP_RO, "multiSampleType" ],
     [ be.PROP_RO, "multiSampleQuality" ],
+    [ be.PROP_RO, "format" ],
     [ be.PROP_RO, "mipCount" ],
     [ be.PROP_RO, "isValid" ],
     [ be.PROP_RO, "isReadable" ],
-    [ be.METHOD, "HasALObject", be.WRAP ],
-    [ be.METHOD, "sharedHandle", be.WRAP ]
+    [ be.METHOD, "sharedHandle", be.WRAP ],
+    [ be.METHOD, "HasALObject", be.WRAP ]
   ]
 })
 export class Tr2DepthStencil extends ITr2TextureProvider

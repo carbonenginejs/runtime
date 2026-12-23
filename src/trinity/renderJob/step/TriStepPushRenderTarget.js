@@ -16,8 +16,8 @@ import { TriRenderJob } from "../TriRenderJob.js";
   inherit: [ TriRenderStep ],
   interfaces: [ TriRenderStep ],
   members: [
-    [ be.ATTR, "slot", be.READWRITE ],
     [ be.ATTR, "renderTarget", be.READWRITE ],
+    [ be.ATTR, "slot", be.READWRITE ],
     [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 2 ]
   ],
   chainTo: TriRenderStep

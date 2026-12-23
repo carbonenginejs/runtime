@@ -40,19 +40,19 @@ import { Tr2DeviceResource } from "../../core/device/Tr2DeviceResource.js";
   inherit: [ ITriEffectTextureParameter, IInitialize, INotify, ICopierCustomAssignment ],
   interfaces: [ ITriEffectParameter, ITriEffectResourceParameter, ITriEffectTextureParameter, IInitialize, INotify, ICopierCustomAssignment ],
   members: [
+    [ be.ATTR, "name", be.READWRITE | be.NOTIFY | be.PERSIST ],
     [ be.ATTR_CHOOSER, "resourcePath", be.READWRITE | be.NOTIFY | be.PERSIST, null ],
+    [ be.ATTR, "resource", be.READ ],
     [ be.ATTR, "uavMipLevel", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "positionScale", be.READ ],
-    [ be.ATTR, "resource", be.READ ],
-    [ be.ATTR, "usedByCurrentTechnique", be.READ, "usedByCurrentEffect" ],
-    [ be.ATTR, "usedByCurrentEffect", be.READ ],
-    [ be.ATTR, "name", be.READWRITE | be.NOTIFY | be.PERSIST ],
     [ be.ATTR, "uvDensityScale0", be.READ ],
     [ be.ATTR, "uvDensityScale1", be.READ ],
     [ be.ATTR, "uvDensityScale2", be.READ ],
     [ be.ATTR, "uvDensityScale3", be.READ ],
-    [ be.METHOD, "GetResourcePath", be.WRAP ],
-    [ be.METHOD, "SetResource", be.WRAP ]
+    [ be.ATTR, "usedByCurrentTechnique", be.READ, "usedByCurrentEffect" ],
+    [ be.ATTR, "usedByCurrentEffect", be.READ ],
+    [ be.METHOD, "SetResource", be.WRAP ],
+    [ be.METHOD, "GetResourcePath", be.WRAP ]
   ]
 })
 export class TriTextureParameter extends ITriEffectTextureParameter

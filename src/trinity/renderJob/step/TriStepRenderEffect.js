@@ -17,10 +17,10 @@ import { Tr2Renderer } from "../../core/Tr2Renderer.js";
   inherit: [ TriRenderStep ],
   interfaces: [ TriRenderStep ],
   members: [
-    [ be.ATTR, "shaderBuffer", be.READWRITE ],
-    [ be.ATTR, "brTexCoord", be.READWRITE ],
     [ be.ATTR, "effect", be.READWRITE ],
+    [ be.ATTR, "shaderBuffer", be.READWRITE ],
     [ be.ATTR, "tlTexCoord", be.READWRITE ],
+    [ be.ATTR, "brTexCoord", be.READWRITE ],
     [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 2 ]
   ],
   chainTo: TriRenderStep

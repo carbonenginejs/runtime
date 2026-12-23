@@ -21,10 +21,10 @@ import { blue, BlueList } from "#blue";
   // TriRenderJob.h:22-24: the C++ base list, in Carbon's order.
   inherit: [ IRoot, Tr2DeviceResource ],
   members: [
-    [ be.ATTR_CHOOSER, "status", be.READWRITE | be.PERSIST | be.ENUM, "trinity.TriRenderJobStatus" ],
-    [ be.ATTR, "stackGuard", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "enabled", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "enabled", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "stackGuard", be.READWRITE | be.PERSIST ],
+    [ be.ATTR_CHOOSER, "status", be.READWRITE | be.PERSIST | be.ENUM, "trinity.TriRenderJobStatus" ],
     [ be.ATTR, "steps", be.READ | be.PERSIST ]
   ]
 })

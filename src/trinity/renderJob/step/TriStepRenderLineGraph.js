@@ -14,11 +14,11 @@ import { Tr2LineGraph } from "../../core/line/Tr2LineGraph.js";
   interfaces: [ TriRenderStep ],
   members: [
     [ be.ATTR, "lineGraphs", be.READ ],
-    [ be.ATTR, "scale", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "legendScale", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "autoScale", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "showLegend", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "maxLegend", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "scale", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "legendScale", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "scaleChangeCallback", be.READWRITE ],
     [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 4 ]
   ],

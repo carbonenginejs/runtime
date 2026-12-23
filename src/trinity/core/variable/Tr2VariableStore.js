@@ -30,12 +30,12 @@ import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTele
   members: [
     [ be.PROP, "parentStore" ],
     [ be.METHOD, "RegisterVariable" ],
-    [ be.METHOD, "UnregisterVariable", be.WRAP ],
-    [ be.METHOD, "UnregisterLocalVariable", be.WRAP ],
     [ be.METHOD, "FindVariable" ],
     [ be.METHOD, "FindLocalVariable" ],
     [ be.METHOD, "GetVariable" ],
     [ be.METHOD, "GetLocalVariable" ],
+    [ be.METHOD, "UnregisterVariable", be.WRAP ],
+    [ be.METHOD, "UnregisterLocalVariable", be.WRAP ],
     [ be.METHOD, "GetLocalNames", be.WRAP ]
   ]
 })

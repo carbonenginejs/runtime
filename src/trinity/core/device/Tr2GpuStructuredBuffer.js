@@ -19,11 +19,11 @@ import { ITr2GpuBuffer } from "../ITr2GpuBuffer.js";
   inherit: [ ITr2GpuBuffer, INotify, IInitialize, Tr2DeviceResource ],
   interfaces: [ INotify, IInitialize, ITr2GpuBuffer ],
   members: [
-    [ be.ATTR, "creationFlags", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 3 ],
     [ be.ATTR, "count", be.READWRITE | be.PERSIST | be.NOTIFY ],
     [ be.ATTR, "stride", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "creationFlags", be.READWRITE | be.PERSIST | be.NOTIFY ],
     [ be.PROP_RO, "isValid" ],
-    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 3 ],
     [ be.METHOD, "DebugGetData" ]
   ]
 })

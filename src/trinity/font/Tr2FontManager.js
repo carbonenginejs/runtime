@@ -90,18 +90,18 @@ const INT_MAX = 0x7fffffff;
   // Tr2FontManager.h:34-37: the C++ base list, in Carbon's order, less IWeakRef (h:36), which is not ported.
   inherit: [ IRoot, IBlueEvents, Tr2DeviceResource ],
   members: [
-    [ be.ATTR, "glyphCacheBudget", be.READWRITE ],
     [ be.ATTR, "loadFlag", be.READWRITE ],
-    [ be.ATTR, "totalGlyphsCachedSize", be.READ ],
     [ be.METHOD, "LookupGlyphIndex", be.WRAP, "LookupFaceIDAndGlyphIndex" ],
-    [ be.METHOD, "LookupMetrics", be.WRAP, "LookupMetricsFromScript" ],
     [ be.METHOD, "LookupKerningXP", be.WRAP ],
     [ be.METHOD, "LookupSBit", be.WRAP ],
+    [ be.METHOD, "LookupMetrics", be.WRAP, "LookupMetricsFromScript" ],
+    [ be.METHOD, "ClearBuffer" ],
+    [ be.ATTR, "glyphCacheBudget", be.READWRITE ],
+    [ be.PROP_RO, "numGlyphsInUse" ],
+    [ be.PROP_RO, "numGlyphsCached" ],
     [ be.METHOD, "ClearCachedGlyphs", be.WRAP ],
     [ be.METHOD, "TrimGlyphCache", be.WRAP ],
-    [ be.METHOD, "ClearBuffer" ],
-    [ be.PROP_RO, "numGlyphsInUse" ],
-    [ be.PROP_RO, "numGlyphsCached" ]
+    [ be.ATTR, "totalGlyphsCachedSize", be.READ ]
   ]
 })
 export class Tr2FontManager extends IRoot

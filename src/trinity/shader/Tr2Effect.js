@@ -104,22 +104,22 @@ function findByName(values, name)
   inherit: [ Tr2Material, IInitialize, INotify, IListNotify, IBlueAsyncResNotifyTarget, Tr2DeviceResource ],
   interfaces: [ Tr2Material, INotify, IInitialize, IListNotify ],
   members: [
-    [ be.ATTR_CHOOSER, "effectFilePath", be.READWRITE | be.PERSIST | be.NOTIFY, "trinity.EffectFileChooser" ],
-    [ be.ATTR, "options", be.READ | be.PERSIST ],
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "constParameters", be.READ | be.PERSIST ],
-    [ be.ATTR, "parameters", be.READ | be.PERSIST ],
-    [ be.ATTR, "resources", be.READ | be.PERSIST ],
-    [ be.ATTR, "effectResource", be.READ ],
+    [ be.ATTR_CHOOSER, "effectFilePath", be.READWRITE | be.PERSIST | be.NOTIFY, "trinity.EffectFileChooser" ],
     [ be.ATTR, "actualEffectFilePath", be.READ ],
+    [ be.ATTR, "effectResource", be.READ ],
+    [ be.ATTR, "options", be.READ | be.PERSIST ],
+    [ be.ATTR, "parameters", be.READ | be.PERSIST ],
+    [ be.ATTR, "constParameters", be.READ | be.PERSIST ],
+    [ be.ATTR, "resources", be.READ | be.PERSIST ],
     [ be.ATTR, "samplerOverrides", be.READ | be.PERSIST ],
     [ be.METHOD, "GetParameterAnnotations" ],
     [ be.METHOD, "PopulateParameters", be.WRAP ],
-    [ be.METHOD, "EndUpdate", be.WRAP ],
     [ be.METHOD, "PruneParameters", be.WRAP ],
     [ be.METHOD, "IsParameterUsedByTechnique", be.WRAP ],
+    [ be.METHOD, "RebuildCachedData", be.WRAP, "RebuildCachedDataInternal" ],
     [ be.METHOD, "StartUpdate", be.WRAP ],
-    [ be.METHOD, "RebuildCachedData", be.WRAP, "RebuildCachedDataInternal" ]
+    [ be.METHOD, "EndUpdate", be.WRAP ]
   ]
 })
 export class Tr2Effect extends Tr2Material

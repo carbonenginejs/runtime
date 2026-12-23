@@ -28,7 +28,6 @@ import { blue, INotify } from "#blue";
   inherit: [ ITr2SpriteObject, INotify ],
   interfaces: [ ITr2SpriteObject, INotify ],
   members: [
-    [ be.METHOD, "SetDirty", be.WRAP ],
     [ be.ATTR, "name", be.READWRITE ],
     [ be.ATTR, "auxMouseover", be.READ ],
     [ be.PROP, "display" ],
@@ -38,7 +37,8 @@ import { blue, INotify } from "#blue";
     [ be.ATTR, "displayWidth", be.READWRITE | be.NOTIFY ],
     [ be.ATTR, "displayHeight", be.READWRITE | be.NOTIFY ],
     [ be.ATTR_CHOOSER, "pickState", be.READWRITE | be.PERSIST | be.ENUM, "trinity.Tr2SpriteObjectPickState" ],
-    [ be.ATTR, "pickingMask", be.READWRITE ]
+    [ be.ATTR, "pickingMask", be.READWRITE ],
+    [ be.METHOD, "SetDirty", be.WRAP ]
   ]
 })
 export class Tr2SpriteObjectBase extends ITr2SpriteObject

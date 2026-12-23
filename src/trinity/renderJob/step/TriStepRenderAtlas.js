@@ -22,15 +22,15 @@ import { vec4 } from "#math/vec4";
   inherit: [ TriRenderStep ],
   interfaces: [ TriRenderStep ],
   members: [
-    [ be.ATTR, "focus", be.READWRITE ],
     [ be.ATTR, "atlas", be.READWRITE ],
-    [ be.ATTR, "focusColour", be.READWRITE ],
-    [ be.ATTR, "borderColour", be.READWRITE ],
-    [ be.ATTR, "freeColour", be.READWRITE ],
+    [ be.ATTR, "focus", be.READWRITE ],
+    [ be.ATTR, "tlTexCoord", be.READWRITE ],
     [ be.ATTR, "brTexCoord", be.READWRITE ],
     [ be.ATTR, "showFree", be.READWRITE ],
     [ be.ATTR, "showUsed", be.READWRITE ],
-    [ be.ATTR, "tlTexCoord", be.READWRITE ],
+    [ be.ATTR, "borderColour", be.READWRITE ],
+    [ be.ATTR, "focusColour", be.READWRITE ],
+    [ be.ATTR, "freeColour", be.READWRITE ],
     [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 2 ]
   ],
   chainTo: TriRenderStep

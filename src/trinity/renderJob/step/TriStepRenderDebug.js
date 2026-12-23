@@ -22,16 +22,16 @@ import { vec3 } from "#math/vec3";
   interfaces: [ TriRenderStep ],
   members: [
     [ be.ATTR, "autoClear", be.READWRITE ],
-    [ be.METHOD, "Clear", be.WRAP ],
+    [ be.METHOD, "Print2D", be.WRAP ],
+    [ be.METHOD, "Print2Df", be.WRAP ],
+    [ be.METHOD, "Print3D", be.WRAP ],
+    [ be.METHOD, "DrawSphere", be.WRAP ],
     [ be.METHOD, "DrawBox", be.WRAP ],
     [ be.METHOD, "DrawCapsule", be.WRAP ],
-    [ be.METHOD, "DrawCone", be.WRAP ],
     [ be.METHOD, "DrawCylinder", be.WRAP ],
+    [ be.METHOD, "DrawCone", be.WRAP ],
     [ be.METHOD, "DrawLine", be.WRAP ],
-    [ be.METHOD, "DrawSphere", be.WRAP ],
-    [ be.METHOD, "Print3D", be.WRAP ],
-    [ be.METHOD, "Print2D", be.WRAP ],
-    [ be.METHOD, "Print2Df", be.WRAP ]
+    [ be.METHOD, "Clear", be.WRAP ]
   ],
   chainTo: TriRenderStep
 })

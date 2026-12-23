@@ -31,19 +31,19 @@ import { Tr2ExternalParameter } from "../core/binding/Tr2ExternalParameter.js";
   inherit: [ IWorldPosition, IEveSpaceObject2, IInitialize, ITr2DebugRenderable, INotify ],
   interfaces: [ IEveSpaceObject2, IInitialize, IWorldPosition, ITr2DebugRenderable, INotify ],
   members: [
-    [ be.ATTR, "audioEmitter", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "translationCurve", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "rotationCurve", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "externalParameters", be.READ | be.PERSIST ],
+    [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "mute", be.READWRITE | be.NOTIFY ],
     [ be.ATTR, "rotation", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "translation", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "mute", be.READWRITE | be.NOTIFY ],
-    [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "translationCurve", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "rotationCurve", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "display", be.READWRITE ],
-    [ be.METHOD, "__init__", be.WRAP ],
+    [ be.ATTR, "externalParameters", be.READ | be.PERSIST ],
+    [ be.ATTR, "audioEmitter", be.READWRITE | be.PERSIST ],
     [ be.METHOD, "GetAudioEmitter", be.WRAP ],
     [ be.METHOD, "SetEmitterName", be.WRAP ],
-    [ be.METHOD, "PlayAudioEvent", be.WRAP ]
+    [ be.METHOD, "PlayAudioEvent", be.WRAP ],
+    [ be.METHOD, "__init__", be.WRAP ]
   ]
 })
 export class AudioGameObject extends IWorldPosition

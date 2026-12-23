@@ -22,17 +22,17 @@ const NO_FORCES = [];
   inherit: [ IBehavior ],
   interfaces: [ IBehavior ],
   members: [
+    [ be.ATTR, "enabled", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "addByCount", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "spawnPosition", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "seconds", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "count", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "time", be.READ | be.PERSIST ],
+    [ be.ATTR, "addOnGrid", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "regenerateDrones", be.READWRITE ],
+    [ be.ATTR, "gridInfo", be.READWRITE | be.PERSIST | be.NOTIFY ],
     [ be.ATTR, "gridSpacing", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "gridFullnessFactor", be.READWRITE | be.PERSIST | be.NOTIFY ],
-    [ be.ATTR, "regenerateDrones", be.READWRITE ],
-    [ be.ATTR, "count", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "seconds", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "addOnGrid", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "addByCount", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "enabled", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "time", be.READ | be.PERSIST ],
-    [ be.ATTR, "spawnPosition", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "gridInfo", be.READWRITE | be.PERSIST | be.NOTIFY ],
     [ be.METHOD, "gridToggleReset", be.WRAP ]
   ]
 })

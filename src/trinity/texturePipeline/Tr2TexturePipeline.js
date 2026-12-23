@@ -32,8 +32,8 @@ const s_texturePipelineChannel = CcpLog.CCP_LOG_DEFINE_CHANNEL("TexturePipeline"
   members: [
     [ be.ATTR, "pipelineType", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "steps", be.READ | be.PERSIST ],
-    [ be.METHOD, "Execute", be.WRAP_OPTIONAL_ARGS, 2, "ExecuteFromScript" ],
-    [ be.METHOD, "GetResourceDependencies", be.WRAP, "GetResourceDependenciesFromScript" ]
+    [ be.METHOD, "GetResourceDependencies", be.WRAP, "GetResourceDependenciesFromScript" ],
+    [ be.METHOD, "Execute", be.WRAP_OPTIONAL_ARGS, 2, "ExecuteFromScript" ]
   ]
 })
 export class Tr2TexturePipeline extends IRoot

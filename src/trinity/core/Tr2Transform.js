@@ -82,20 +82,20 @@ function setViewBasis(out, inverseView, scale)
   interfaces: [ ITr2Renderable ],
   members: [
     [ be.ATTR_CHOOSER, "modifier", be.READWRITE | be.PERSIST | be.ENUM, "trinity.Tr2TransformModifier" ],
-    [ be.ATTR, "localTransform", be.READ ],
-    [ be.ATTR, "worldTransform", be.READ ],
+    [ be.ATTR, "display", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "sortValueMultiplier", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "useDistanceBasedScale", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "update", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "scaling", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "rotation", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "translation", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "localTransform", be.READ ],
+    [ be.ATTR, "worldTransform", be.READ ],
     [ be.ATTR, "distanceBasedScaleArg1", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "distanceBasedScaleArg2", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "mesh", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "curveSets", be.READ | be.PERSIST ],
-    [ be.ATTR, "useDistanceBasedScale", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "display", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "update", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "sortValueMultiplier", be.READWRITE | be.PERSIST ]
+    [ be.ATTR, "curveSets", be.READ | be.PERSIST ]
   ]
 })
 export class Tr2Transform extends ITr2Renderable

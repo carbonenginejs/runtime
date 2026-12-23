@@ -23,9 +23,9 @@ import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTele
   inherit: [ TriRenderStep ],
   interfaces: [ TriRenderStep ],
   members: [
-    [ be.ATTR, "generateMipmap", be.READWRITE ],
     [ be.ATTR, "source", be.READWRITE ],
     [ be.ATTR, "destination", be.READWRITE ],
+    [ be.ATTR, "generateMipmap", be.READWRITE ],
     [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 2 ]
   ],
   chainTo: TriRenderStep

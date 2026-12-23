@@ -87,6 +87,8 @@ const DEBUG_CAP1 = vec3.fromValues(0, 0, -1);
     [ be.ATTR, "maxSize", be.READ ],
     [ be.ATTR, "warpIntensity", be.READWRITE ],
     [ be.ATTR, "thrust", be.READWRITE ],
+    [ be.PROP_RO, "boosterBoundingSphereCenter" ],
+    [ be.ATTR_INDEX, "boosterBoundingSphereRadius", be.READ, 3, "_boosterBoundingSphere" ],
     [ be.ATTR, "glowScale", be.READWRITE | be.PERSIST | be.NOTIFY ],
     [ be.ATTR, "glowColor", be.READWRITE | be.PERSIST | be.NOTIFY ],
     [ be.ATTR, "symHaloScale", be.READWRITE | be.PERSIST | be.NOTIFY ],
@@ -107,8 +109,6 @@ const DEBUG_CAP1 = vec3.fromValues(0, 0, -1);
     [ be.ATTR, "effect", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "effectFar", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "glows", be.READWRITE | be.PERSIST ],
-    [ be.ATTR_INDEX, "boosterBoundingSphereRadius", be.READ, 3, "_boosterBoundingSphere" ],
-    [ be.PROP_RO, "boosterBoundingSphereCenter" ],
     [ meta.ATTR, "_singleBoosters", meta.PERSISTONLY ]
   ]
 })
