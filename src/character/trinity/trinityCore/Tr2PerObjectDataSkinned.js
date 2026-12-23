@@ -249,9 +249,10 @@ export class Tr2PerObjectDataSkinned extends Tr2PerObjectDataPSBuffer
    */
   SetPerObjectDataToDevice(buffers, constantTypeMask, renderContext)
   {
-    let uploaded = Tr2PerObjectData.setPerObjectDataToDevice(
-      this, buffers, constantTypeMask & Tr2PerObjectData.StageBits.ps, renderContext
-    );
+    // cpp:77-85: the pixel constants when the technique has a pixel stage. Its one payload goes up directly: the
+    // generic upload asks GetPayloads, a new array and an iterator at every draw.
+    const pixelMask = constantTypeMask & Tr2PerObjectData.StageBits.ps;
+    let uploaded = pixelMask && this.ps ? Tr2PerObjectData._setPayloadToDevice(this.ps, buffers, pixelMask, renderContext) : 0;
     const mask = constantTypeMask & Tr2PerObjectData.VertexFamilyMask;
     if (!mask) return uploaded;
 
