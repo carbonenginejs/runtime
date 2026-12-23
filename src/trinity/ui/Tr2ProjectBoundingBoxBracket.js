@@ -269,11 +269,10 @@ export class Tr2ProjectBoundingBoxBracket extends ITriFunction
     // ported, and UpdateValue has no path to the render context's debug renderer.
 
     const viewPosition = Tr2Renderer.GetViewPosition();
-    this.cameraDistance = Math.hypot(
-      viewPosition[0] - center[0],
-      viewPosition[1] - center[1],
-      viewPosition[2] - center[2]
-    );
+    const dx = viewPosition[0] - center[0];
+    const dy = viewPosition[1] - center[1];
+    const dz = viewPosition[2] - center[2];
+    this.cameraDistance = Math.sqrt(dx * dx + dy * dy + dz * dz);
 
     const viewport = Tr2Renderer.GetViewport();
     if (boundingBoxContainsPoint(boundsMin, boundsMax, viewPosition))

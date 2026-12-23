@@ -145,8 +145,8 @@ export class Tr2GrannyTransformTrack extends Tr2GrannyTrack
     }
     quat.normalize(this.rotation, this.rotation);
     const scaleShear = CjsGrannyCurves.sampleGrannyCurve(this._scaleShearScratch, this._scaleCurve, time, this.cycle, this.duration);
-    this.scale[0] = Math.hypot(scaleShear[0], scaleShear[1], scaleShear[2]);
-    this.scale[1] = Math.hypot(scaleShear[3], scaleShear[4], scaleShear[5]);
-    this.scale[2] = Math.hypot(scaleShear[6], scaleShear[7], scaleShear[8]);
+    this.scale[0] = Math.sqrt(scaleShear[0] * scaleShear[0] + scaleShear[1] * scaleShear[1] + scaleShear[2] * scaleShear[2]);
+    this.scale[1] = Math.sqrt(scaleShear[3] * scaleShear[3] + scaleShear[4] * scaleShear[4] + scaleShear[5] * scaleShear[5]);
+    this.scale[2] = Math.sqrt(scaleShear[6] * scaleShear[6] + scaleShear[7] * scaleShear[7] + scaleShear[8] * scaleShear[8]);
   }
 }

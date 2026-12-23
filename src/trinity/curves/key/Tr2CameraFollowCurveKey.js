@@ -229,7 +229,7 @@ export class Tr2CameraFollowCurveKey extends ITr2FollowCurveKey
     const nearSize = Math.fround(this._frontClip / outer);
     const aspect = Math.fround(Tr2Renderer.GetAspectRatio());
     const nearDistance = Math.max(Math.fround(nearSize * aspect), Math.fround(nearSize / aspect));
-    const radius = Math.max(Math.fround(Math.hypot(this.objectBounds[0], this.objectBounds[1])), nearDistance);
+    const radius = Math.max(Math.fround(Math.sqrt(this.objectBounds[0] * this.objectBounds[0] + this.objectBounds[1] * this.objectBounds[1])), nearDistance);
     if (inner === outer)
     {
       this._minDistanceFromViewAngle = 0;

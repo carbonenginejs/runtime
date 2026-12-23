@@ -1571,7 +1571,7 @@ export class Tr2ParticleSystem extends IInitialize
         Math.abs(Tr2ParticleSystem._extent[0]),
         Math.abs(Tr2ParticleSystem._extent[1]),
         Math.abs(Tr2ParticleSystem._extent[2])
-      ) * Math.hypot(worldTransform[0], worldTransform[1], worldTransform[2]);
+      ) * Math.sqrt(worldTransform[0] * worldTransform[0] + worldTransform[1] * worldTransform[1] + worldTransform[2] * worldTransform[2]);
       vec3.transformMat4(Tr2ParticleSystem._center, Tr2ParticleSystem._center, worldTransform);
       vec4.set(
         Tr2ParticleSystem._boundingSphere,

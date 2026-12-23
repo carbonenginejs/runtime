@@ -364,7 +364,7 @@ export class Tr2PlaneConstraint extends ITr2GenericParticleConstraint
    */
   _normalizePlane()
   {
-    const length = Math.hypot(this.plane[0], this.plane[1], this.plane[2]);
+    const length = Math.sqrt(this.plane[0] * this.plane[0] + this.plane[1] * this.plane[1] + this.plane[2] * this.plane[2]);
     if (length > 0)
     {
       vec4.scale(this._normalizedPlane, this.plane, 1 / length);

@@ -428,7 +428,8 @@ export class CjsGrannyCurves
       }
       else if (dimension === 3)
       {
-        error = Math.hypot(controls[at] - controls[0], controls[at + 1] - controls[1], controls[at + 2] - controls[2]);
+        const dx = controls[at] - controls[0], dy = controls[at + 1] - controls[1], dz = controls[at + 2] - controls[2];
+        error = Math.sqrt(dx * dx + dy * dy + dz * dz);
       }
       else
       {
