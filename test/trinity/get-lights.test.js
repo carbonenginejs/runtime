@@ -537,3 +537,26 @@ test("an attachment light loads its profile from its path when collected, linked
   set.Destruct();
   assert.deepEqual(blue.resMan.notify.GetByOwner(set), [], "ending the set lets go of the link");
 });
+
+test("every attachment set lets go of its lights' profiles on expiry and when it ends, and leaves a peer's links", () =>
+{
+  for (const Set of [ EveBannerSet, EveHazeSet, EvePlaneSet, EveSpotlightSet, EveSpriteSet, EveSpriteLineSet ])
+  {
+    const notify = blue.resMan.notify, profile = new Tr2LightProfileRes(), other = new Tr2LightProfileRes();
+    const set = new Set(), peer = new Set();
+    set.lights.push({ lightProfile: profile }, { lightProfile: other }, { lightProfile: profile }, { lightProfile: null });
+    peer.lights.push({ lightProfile: profile });
+    notify.Add(set, profile);
+    notify.Add(set, other);
+    notify.Add(peer, profile);
+
+    set.RemoveCachedData(profile);
+    assert.deepEqual(set.lights.map(light => light.lightProfile), [ null, other, null, null ], `${Set.name}: every light that held it lets go`);
+    assert.deepEqual(notify.GetByOwner(set).map(link => link.resource), [ other ], `${Set.name}: and only its link goes`);
+
+    set.Destruct();
+    assert.deepEqual(notify.GetByOwner(set), [], `${Set.name}: ending the set lets go of the rest`);
+    assert.deepEqual(notify.GetByOwner(peer).map(link => link.resource), [ profile ], `${Set.name}: a peer's link stays`);
+    peer.Destruct();
+  }
+});

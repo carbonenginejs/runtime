@@ -66,7 +66,13 @@ test("resource-owner discovery has concrete registered classes", () =>
 const nestedHolderFixtures = new Map([
   [ "CjsAvatarDoll", "test/character/avatar/doll.test.js (slot records keep the path; expiry empties the slot)" ],
   [ "EveChildInstancedMeshes", "test/trinity/instanced-meshes-geometry.test.js (expiry empties every mesh's slot that held it, and no other)" ],
-  [ "BufferRes", "this file: a window lets go of the backing it borrows" ]
+  [ "BufferRes", "this file: a window lets go of the backing it borrows" ],
+  [ "EveBannerSet", "test/trinity/get-lights.test.js (each light that held the profile lets go; only its link goes)" ],
+  [ "EveHazeSet", "test/trinity/get-lights.test.js (each light that held the profile lets go; only its link goes)" ],
+  [ "EvePlaneSet", "test/trinity/get-lights.test.js (each light that held the profile lets go; only its link goes)" ],
+  [ "EveSpotlightSet", "test/trinity/get-lights.test.js (each light that held the profile lets go; only its link goes)" ],
+  [ "EveSpriteSet", "test/trinity/get-lights.test.js (each light that held the profile lets go; only its link goes)" ],
+  [ "EveSpriteLineSet", "test/trinity/get-lights.test.js (each light that held the profile lets go; only its link goes)" ]
 ]);
 
 // Notify targets that hold no resource link of their own, so they have no slot to clear.

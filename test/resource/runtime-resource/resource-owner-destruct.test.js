@@ -82,7 +82,13 @@ test("teardown discovery exercises registered hooks", () => assert.ok(hooks.leng
 // Owners that hold their resources in nested records, each covered by its own reviewed fixture.
 const nestedHolderFixtures = new Map([
   [ "CjsAvatarDoll", "test/character/avatar/doll.test.js (teardown drops every slot link)" ],
-  [ "EveChildInstancedMeshes", "test/trinity/instanced-meshes-geometry.test.js (teardown drops its own links, a peer's stay)" ]
+  [ "EveChildInstancedMeshes", "test/trinity/instanced-meshes-geometry.test.js (teardown drops its own links, a peer's stay)" ],
+  [ "EveBannerSet", "test/trinity/get-lights.test.js (ending the set drops its profile links, a peer's stay)" ],
+  [ "EveHazeSet", "test/trinity/get-lights.test.js (ending the set drops its profile links, a peer's stay)" ],
+  [ "EvePlaneSet", "test/trinity/get-lights.test.js (ending the set drops its profile links, a peer's stay)" ],
+  [ "EveSpotlightSet", "test/trinity/get-lights.test.js (ending the set drops its profile links, a peer's stay)" ],
+  [ "EveSpriteSet", "test/trinity/get-lights.test.js (ending the set drops its profile links, a peer's stay)" ],
+  [ "EveSpriteLineSet", "test/trinity/get-lights.test.js (ending the set drops its profile links, a peer's stay)" ]
 ]);
 // Notify targets that hold no resource link of their own, so their teardown has none to drop.
 const withoutResourceLinks = new Map([
