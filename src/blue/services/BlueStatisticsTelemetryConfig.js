@@ -16,8 +16,8 @@ import { IRoot } from "#exposure/IRoot";
   // BlueStatistics_Blue.cpp:103-137, in Carbon's order.
   members: [
     [ be.ATTR, "applicationName", be.READWRITE ],
-    [ be.ATTR, "captureDuration", be.READWRITE, "captureDurationSec" ],
-    [ be.ATTR, "trackMemory", be.READWRITE, "trackMemoryAllocations" ],
+    [ be.ATTR, "captureDuration", be.READWRITE ],
+    [ be.ATTR, "trackMemory", be.READWRITE ],
     [ be.ATTR, "trackLocks", be.READWRITE ]
   ]
 })
@@ -27,13 +27,13 @@ export class BlueStatisticsTelemetryConfig extends IRoot
   @type.string
   applicationName = "";
 
-  /** m_captureDurationSec (h:68): how long the capture runs, in seconds; 0 until stopped. */
+  /** m_captureDurationSec (h:68), exposed as captureDuration: how long the capture runs, in seconds; 0 until stopped. */
   @type.float32
-  captureDurationSec = 0;
+  captureDuration = 0;
 
-  /** m_trackMemoryAllocations (h:69): whether allocations are recorded; nothing in the browser records them. */
+  /** m_trackMemoryAllocations (h:69), exposed as trackMemory: whether allocations are recorded; nothing in the browser records them. */
   @type.boolean
-  trackMemoryAllocations = false;
+  trackMemory = false;
 
   /** m_trackLocks (h:70): whether lock contention is recorded; nothing in the browser records it. */
   @type.boolean

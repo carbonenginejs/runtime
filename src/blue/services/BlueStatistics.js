@@ -338,8 +338,8 @@ export class BlueStatistics extends IRoot
     // Map BlueStatisticsTelemetryConfig to carbon-core CcpTelemetryConfig (cpp:245-251).
     const coreTelemetryConfig = new CcpTelemetryConfig();
     coreTelemetryConfig.applicationName = config.applicationName;
-    coreTelemetryConfig.captureDuration = Math.trunc(config.captureDurationSec * 1000);
-    coreTelemetryConfig.trackMemoryAllocations = config.trackMemoryAllocations;
+    coreTelemetryConfig.captureDuration = Math.trunc(config.captureDuration * 1000);
+    coreTelemetryConfig.trackMemoryAllocations = config.trackMemory;
     coreTelemetryConfig.trackLocks = config.trackLocks;
     CcpTelemetry.ccpStartTelemetry(coreTelemetryConfig);
     CcpTelemetry.ccpRegisterTelemetryEventHandler(TelemetryEventHandler, null);

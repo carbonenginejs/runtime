@@ -72,13 +72,13 @@ const remoteFileCacheCorruptFiles = new CcpStaticStatisticsEntry("Blue/RemoteFil
     [ be.ATTR, "fullHeaderLogging", be.READWRITE ],
     [ be.ATTR, "verifyContentsOnSave", be.READWRITE ],
     [ be.ATTR, "verifyContentsOnLoad", be.READWRITE ],
+    [ be.METHOD, "RegisterOnServerFailedCallback", be.WRAP ],
     [ be.METHOD, "DownloadFileIndex", be.WRAP ],
     [ be.METHOD, "AddFileIndex", be.WRAP ],
-    [ be.METHOD, "GetStreamFromPath", be.WRAP, "GetStreamFromPathW" ],
     [ be.METHOD, "FileExists", be.WRAP ],
-    [ be.METHOD, "isdir", be.WRAP, "IsDirectory" ],
+    [ be.METHOD, "GetStreamFromPath", be.WRAP, "GetStreamFromPathW" ],
     [ be.METHOD, "ListDir", be.WRAP ],
-    [ be.METHOD, "RegisterOnServerFailedCallback", be.WRAP ]
+    [ be.METHOD, "isdir", be.WRAP, "IsDirectory" ]
   ]
 })
 export class RemoteFileCache extends IRoot
