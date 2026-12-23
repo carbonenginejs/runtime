@@ -4,9 +4,5 @@
   "audio/src/SpatialAudioSettings.cpp#SpatialAudioSettings.m_loadBalancingSpread": "src/audio/trinity/audio/SpatialAudioSettings.js: m_loadBalancingSpread: Carbon 9, JS 1",
   "audio/src/SpatialAudioSettings.cpp#SpatialAudioSettings.m_maxPathLength": "src/audio/trinity/audio/SpatialAudioSettings.js: m_maxPathLength: Carbon 30000, JS 1000",
   "audio/src/SpatialAudioSettings.cpp#SpatialAudioSettings.m_numberOfPrimaryRays": "src/audio/trinity/audio/SpatialAudioSettings.js: m_numberOfPrimaryRays: Carbon 5, JS 35",
-  "trinity/trinity/Eve/SpaceObject/Children/Behaviors/SeekTarget.cpp#SeekTarget.m_doneRepairing": "src/trinity/eve/child/behaviors/SeekTarget.js: m_doneRepairing: Carbon false, JS true",
-  "trinity/trinity/Sprite2d/Tr2Sprite2dContainer.cpp#Tr2Sprite2dContainer.m_cacheContents": "src/trinity/sprite2d/Tr2Sprite2dContainer.js: m_cacheContents: Carbon true, JS false",
-  "trinity/trinity/Sprite2d/Tr2Sprite2dScene.cpp#Tr2Sprite2dScene.m_captureIndexDataCapacity": "src/trinity/sprite2d/Tr2Sprite2dScene.js: m_captureIndexDataCapacity: Carbon 0, JS 1536",
-  "trinity/trinity/Sprite2d/Tr2Sprite2dScene.cpp#Tr2Sprite2dScene.m_captureVertexDataCapacity": "src/trinity/sprite2d/Tr2Sprite2dScene.js: m_captureVertexDataCapacity: Carbon 0, JS 1024",
-  "trinity/trinity/Tr2SolidSet.cpp#Tr2SolidSet.m_maxCurrentTriangleCount": "src/trinity/core/line/Tr2SolidSet.js: m_maxCurrentTriangleCount: Carbon 0, JS 100"
+  "trinity/trinity/Eve/SpaceObject/Children/Behaviors/SeekTarget.cpp#SeekTarget.m_doneRepairing": "src/trinity/eve/child/behaviors/SeekTarget.js: m_doneRepairing: Carbon false, JS true"
 }

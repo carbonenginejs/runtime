@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { requireCarbonRoot } from "../scripts/lib/carbon-root.js";
-import { headerTypes, jsClasses, structDefaults, compareDefaults, compareInitializers, convertedInitializer, literalValue, memberDeclarations } from "../scripts/lib/carbon-header-shape.js";
+import { attributeKeys, constructorBodyAssignments, headerTypes, jsClasses, structDefaults, compareDefaults, compareInitializers, convertedInitializer, literalValue, memberDeclarations } from "../scripts/lib/carbon-header-shape.js";
 
 test("header coverage distinguishes definitions, nested types, forwards and specializations", () =>
 {
@@ -162,4 +162,35 @@ test("a class's constructor initialisers compare as the member stores them", () 
     const result = compareInitializers(defaults, [], jsClasses("class Sample { gain = 0; filter = 4294967295; _count = 2; }")[0]);
     assert.deepEqual(result.mismatches, [ "m_count: Carbon 3, JS 2" ]);
     assert.deepEqual(result.checked, [ "m_gain", "m_filter", "m_count" ]);
+});
+
+test("a constructor body's top-level assignments override its initialisers", () =>
+{
+    // Tr2SolidSet.cpp:12-18: the init list gives 0, the body 100.
+    const source = [
+        "Tr2SolidSet::Tr2SolidSet( IRoot* lockobj ) :",
+        "\tm_maxCurrentTriangleCount( 0 )",
+        "{",
+        "\tm_maxCurrentTriangleCount = 100; // the budget",
+        "\tfor( int i = 0; i < 2; ++i ) { m_inner = 3; }",
+        "\tm_capacity = m_maxCurrentTriangleCount / 2;",
+        "\tif( m_a == m_b ) {}",
+        "}"
+    ].join("\n");
+    assert.deepEqual([ ...constructorBodyAssignments(source, 2) ], [ [ "m_maxCurrentTriangleCount", "100" ], [ "m_capacity", "m_maxCurrentTriangleCount / 2" ] ]);
+});
+
+test("an attribute row exposing a member under another name gives its JS key", () =>
+{
+    // Tr2Sprite2dContainer_Blue.cpp:76-77: "cacheContents" is m_cacheContentsHint; m_cacheContents is another member.
+    const keys = attributeKeys([
+        { kind: "ATTR", name: "cacheContents", member: "m_cacheContentsHint" },
+        { kind: "ATTR", name: "speed", member: "m_speed" },
+        { kind: "ATTR", name: "firstId", member: "m_ids[0]" }
+    ]);
+    assert.deepEqual([ ...keys ], [ [ "m_cacheContentsHint", "cacheContents" ], [ "m_cacheContents", null ], [ "cacheContents", null ] ]);
+    const defaults = new Map([ [ "m_cacheContentsHint", "false" ], [ "m_cacheContents", "true" ] ]);
+    const result = compareInitializers(defaults, [], jsClasses("class Container { cacheContents = false; }")[0], {}, {}, keys);
+    assert.deepEqual(result.checked, [ "m_cacheContentsHint" ]);
+    assert.deepEqual(result.mismatches, []);
 });

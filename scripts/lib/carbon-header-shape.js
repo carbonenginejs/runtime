@@ -189,6 +189,63 @@ export function convertedInitializer(expression, cppType, constants)
     return expression;
 }
 
+/**
+ * The members a constructor's body assigns at its top level (`m_x = value;`), which override its initialisers. The
+ * body is the first brace block after the last initialiser's line.
+ *
+ * @param {string} source The .cpp source.
+ * @param {number} lastInitializerLine The 1-based line of the constructor's last initialiser.
+ * @returns {Map<string, string>} Each assigned member's expression, the last assignment winning.
+ */
+export function constructorBodyAssignments(source, lastInitializerLine)
+{
+    const masked = maskCpp(source);
+    let offset = 0;
+    for (let line = 1; line <= lastInitializerLine && offset !== -1; line++) offset = masked.indexOf("\n", offset) + 1;
+    const open = masked.indexOf("{", offset);
+    const assignments = new Map();
+    if (offset === 0 || open === -1) return assignments;
+    const end = closing(masked, open);
+    let depth = 0;
+    let statement = "";
+    for (let i = open + 1; i < end; i++)
+    {
+        const c = masked[i];
+        if (c === "{") depth++;
+        else if (c === "}") { depth--; statement = ""; }
+        else if (c === ";" && depth === 0)
+        {
+            const match = /^\s*(m_\w+)\s*=(?!=)\s*([\s\S]+?)\s*$/u.exec(statement);
+            if (match) assignments.set(match[1], source.slice(i - statement.length, i).replace(/^\s*m_\w+\s*=\s*/u, "").trim());
+            statement = "";
+        }
+        else if (depth === 0) statement += c;
+    }
+    return assignments;
+}
+
+/**
+ * The JS key of each C++ member whose attribute row exposes it under another name, and null for a member whose bare
+ * name that row takes, as its own JS name is then unknown.
+ *
+ * @param {Array<{kind: string, name: string, member?: string}>} rows The class's exposure rows.
+ * @returns {Map<string, string|null>} Member to JS key, or null.
+ */
+export function attributeKeys(rows)
+{
+    const keys = new Map();
+    const attributes = rows.filter(row => row.kind === "ATTR" && typeof row.member === "string" && /^\w+$/u.test(row.member.trim()));
+    const members = new Set(attributes.map(row => row.member.trim()));
+    for (const row of attributes)
+    {
+        const member = row.member.trim();
+        if (member.replace(/^m_/u, "") === row.name) continue;
+        keys.set(member, row.name);
+        for (const taken of [ `m_${row.name}`, row.name ]) if (taken !== member && !members.has(taken) && !keys.has(taken)) keys.set(taken, null);
+    }
+    return keys;
+}
+
 /** Compare only proven literals; expose unsupported or absent fields separately. */
 export function compareDefaults(type, jsClass, cppConstants = {}, jsConstants = {})
 {
@@ -204,9 +261,11 @@ export function compareDefaults(type, jsClass, cppConstants = {}, jsConstants = 
  * @param {object} jsClass The JS class's AST node.
  * @param {object} [cppConstants] C++ names with known values.
  * @param {object} [jsConstants] JS names with known values.
+ * @param {Map<string, string|null>} [keys] A member's JS key where its name does not give it, or null where none is known
+ *   (attributeKeys).
  * @returns {{checked: string[], mismatches: string[], unchecked: string[]}} What was compared, what differs, and what could not be.
  */
-export function compareInitializers(defaults, unchecked, jsClass, cppConstants = {}, jsConstants = {})
+export function compareInitializers(defaults, unchecked, jsClass, cppConstants = {}, jsConstants = {}, keys = new Map())
 {
     const checked = [];
     const mismatches = [];
@@ -215,9 +274,11 @@ export function compareInitializers(defaults, unchecked, jsClass, cppConstants =
         .map(node => [ node.key.name, node.value ]));
     for (const [ nativeName, expression ] of defaults)
     {
-        // Public members drop `m_`; private and protected ones take `_` plus the name.
+        // Public members drop `m_`; private and protected ones take `_` plus the name. A row may give another key.
         const bare = nativeName.replace(/^m_/, "");
-        const field = fields.get(nativeName) ?? fields.get(bare) ?? fields.get("_" + bare);
+        const key = keys.get(nativeName);
+        const field = key === null ? undefined : key !== undefined ? fields.get(key) ?? fields.get("_" + key)
+            : fields.get(nativeName) ?? fields.get(bare) ?? fields.get("_" + bare);
         const fieldType = field ? field.type : "no field initializer";
         const expected = literalValue(expression, cppConstants);
         let actual = { known: false };

@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { parse } from "@babel/parser";
 import { sourceIndex, baselineProblems } from "./lib/carbon-source-index.js";
 import { requireCarbonRoot } from "./lib/carbon-root.js";
-import { compareDefaults, compareInitializers, convertedInitializer, literalValue } from "./lib/carbon-header-shape.js";
+import { attributeKeys, compareDefaults, compareInitializers, constructorBodyAssignments, convertedInitializer, literalValue } from "./lib/carbon-header-shape.js";
 
 /** The carbon-blue reports a class's constructor initialisers come from (their `defaults`), or CARBON_BLUE_REPORTS. */
 const REPORTS = process.env.CARBON_BLUE_REPORTS
@@ -61,8 +61,10 @@ const carbonRoot = requireCarbonRoot();
         }
     }
     // Class members: Carbon's out-of-line constructor initialisers, which the carbon-blue reports record per class
-    // (`defaults`: member, value, the .cpp line), against the JS class's field initializers. A struct is the header
-    // pass's above. The reports also give every enum's members, so a default naming one resolves.
+    // (`defaults`: member, value, the .cpp line), against the JS class's field initializers; an assignment in the
+    // constructor's body overrides its initialiser (Tr2SolidSet.cpp:16). A member's JS key follows its attribute row
+    // where the exposed name differs (Tr2Sprite2dContainer_Blue.cpp:76-77). A struct is the header pass's above. The
+    // reports also give every enum's members, so a default naming one resolves.
     const reportFiles = [ "latest.json", "trinity-root-latest.json" ].map(name => path.join(REPORTS, name)).filter(file => existsSync(file));
     let classPairs = 0, classChecked = 0, classUnchecked = 0;
     if (reportFiles.length)
@@ -92,12 +94,16 @@ const carbonRoot = requireCarbonRoot();
                 if (!entries.length) continue;
                 seen.add(record.name);
                 const memberTypes = new Map((record.fields ?? []).map(field => [ field.name, field.type ]));
-                const defaults = new Map(entries.map(entry => [ entry.member, convertedInitializer(entry.value, memberTypes.get(entry.member), constants) ]));
+                const cpp = path.join(carbonRoot, entries[0].source);
+                const assigned = existsSync(cpp) ? constructorBodyAssignments(readFileSync(cpp, "utf8"), Math.max(...entries.map(entry => entry.line))) : new Map();
+                const values = new Map([ ...entries.map(entry => [ entry.member, entry.value ]), ...assigned ]);
+                const defaults = new Map([ ...values ].map(([ member, value ]) => [ member, convertedInitializer(value, memberTypes.get(member), constants) ]));
+                const keys = attributeKeys(record.blue && Array.isArray(record.blue.rows) ? record.blue.rows : []);
                 for (const declaration of classes.get(record.name) ?? [])
                 {
                     if (!declaration.node) continue;
                     classPairs++;
-                    const result = compareInitializers(defaults, [], declaration.node, constants, jsConstants);
+                    const result = compareInitializers(defaults, [], declaration.node, constants, jsConstants, keys);
                     classChecked += result.checked.length;
                     classUnchecked += result.unchecked.length;
                     const at = entries[0].source;
