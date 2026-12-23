@@ -55,6 +55,18 @@ test("a value type's .array is a values list of that value, counted or not", () 
   assert.equal(targets.item.length, 3);
 });
 
+test("an array of raw structs keeps its items raw structs, opaque, where an array of objects holds roots", () =>
+{
+  class RawStructArrayProbe
+  {
+    records = [];
+  }
+  meta.decorateField(RawStructArrayProbe, "records", type.array({ kind: "rawStruct", className: "RawStructArrayProbe::Record" }));
+  meta.define("RawStructArrayProbe")(RawStructArrayProbe);
+
+  assert.equal(graphRow(RawStructArrayProbe, "records").item.type, VARTYPE.RAWSTRUCT);
+});
+
 test("the double vectors are Carbon's DOUBLEARRAY (BlueTypeTraits.h:66-71)", () =>
 {
   class DoubleVectorProbe

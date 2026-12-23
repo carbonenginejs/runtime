@@ -653,8 +653,12 @@ function graphMemberOf(type, key)
   const name = kind === "typedArray" ? (typeof type.arrayType === "string" ? type.arrayType.charAt(0).toLowerCase() + type.arrayType.slice(1) : undefined) : kind;
   return {
     type: isTypeName(name) && (edge || (name !== "list" && name !== "array")) ? name : undefined,
-    // A std::vector's objects are each held as an object member of its edge is.
-    item: kind === "array" && edge ? { type: VECTOR_ITEM_TYPES[edge], edge: { kind: edge, type: declaredTypes(type) } } : undefined,
+    // A std::vector's objects are each held as an object member of its edge is; a raw struct item stays a raw struct, so
+    // the item row says it is opaque (Tr2LightManager's records).
+    item: kind === "array" && edge
+      ? { type: type.itemType !== null && typeof type.itemType === "object" && type.itemType.kind === "rawStruct" ? "rawStruct" : VECTOR_ITEM_TYPES[edge],
+        edge: { kind: edge, type: declaredTypes(type) } }
+      : undefined,
     length: type.length,
     options: kind === "path" || kind === "wpath" ? { accepts: type.accepts ?? [] } : undefined,
     edge: edge ? {
