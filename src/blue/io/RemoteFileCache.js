@@ -270,11 +270,9 @@ export class RemoteFileCache extends IRoot
    *
    * Carbon's `const wchar_t*` and a JS string are the same here, so the body
    * lives in `GetStreamFromPath` (the exposed name, which callers use) and
-   * this returns that call. Adapted: asynchronous, returning the bytes and
-   * rejecting with Carbon's failure message where Carbon returns a
-   * `Be::Result` beside an out-stream (the out-stream is the return value).
+   * this returns that call.
    *
-   * @adapted
+   * @adapted asynchronous, returning the bytes and rejecting with Carbon's failure message where Carbon returns a `Be::Result` beside an out-stream (the out-stream is the return value)
    * @param {string} resPath Res path.
    * @returns {Promise<Uint8Array>} The file's bytes.
    * @throws {Error} See `GetStreamFromPath`.
@@ -551,7 +549,7 @@ export class RemoteFileCache extends IRoot
   /**
    * `GetFileInfo` - the index entry for a res path, after normalizing it (cpp:311-326).
    *
-   * @adapted
+   * @implemented
    * @param {string} resPath Res path.
    * @returns {{cachedName: string, checksum: string, size: number, verified: boolean}|null} The entry, or null for an invalid or unlisted path.
    * @carbon
@@ -572,7 +570,7 @@ export class RemoteFileCache extends IRoot
    * column read; and a line with fewer than four columns wraps back to its
    * start, because `npos + 1` is 0 - `a,b` reads checksum `a` and size `b`.
    *
-   * @adapted
+   * @adapted takes the index as one string split at `\n`, where Carbon walks a byte buffer of a given size that also ends a line at a NUL
    * @param {string} contents Index text, one entry per line.
    * @carbon
    */
@@ -607,7 +605,7 @@ export class RemoteFileCache extends IRoot
    * `AddResPathToFolderIndex` - records each folder of a path with the entry
    * under it; folder entries keep their trailing slash (cpp:389-419).
    *
-   * @adapted
+   * @adapted a folder's entries are a JS `Set` in insertion order, where Carbon's `std::set` sorts them; `ListDir` sorts on read
    * @param {string} resPath Res path as the index stores it.
    * @carbon
    */
@@ -665,7 +663,7 @@ export class RemoteFileCache extends IRoot
   /**
    * `TryDownload` - the bytes at `server + prefix + filename`, or `null` (cpp:600-607).
    *
-   * @adapted
+   * @adapted fetches and returns the bytes or `null`, where Carbon opens the caller's `BlueRemoteStream` with the expected size and res path and returns whether it opened
    * @param {string} server Server to download from.
    * @param {string} filename Stored name of the file.
    * @param {number} _expectedSize Expected byte size; unused.

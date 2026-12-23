@@ -41,9 +41,8 @@ export class ScopedThreadStatus
    * `~ScopedThreadStatus` (IBlueThreadMonitor.h:31-34) - restores the
    * previous status.
    *
-   * @adapted
    * Carbon: ~ScopedThreadStatus (blue/include/IBlueThreadMonitor.h:31-34).
-   * @adapted Existing JS cleanup runs through graph dispatch; ownership and callers are unchanged.
+   * @implemented
    */
   _Destructor()
   {

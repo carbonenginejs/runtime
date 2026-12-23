@@ -234,7 +234,7 @@ export class CjsBlueResFileSystemFetch extends IBlueResFileSystem
   /**
    * `IsDirectory` - always false; adapted as `FileExists`.
    *
-   * @adapted
+   * @adapted always false: Carbon's answer is synchronous, and a URL can only be asked asynchronously
    * @param {string} _dir Resource path; unused.
    * @returns {boolean} False.
    */
@@ -246,7 +246,7 @@ export class CjsBlueResFileSystemFetch extends IBlueResFileSystem
   /**
    * `GetDirectoryContents` - adds nothing; a URL cannot be listed. Adapted as `FileExists`.
    *
-   * @adapted
+   * @adapted adds nothing: a URL cannot be listed
    * @param {string} _dir Resource path of the directory; unused.
    * @param {Set<string>} _results Entry names; left unchanged.
    */

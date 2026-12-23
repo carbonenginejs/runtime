@@ -831,9 +831,9 @@ export class BlueAsyncRes extends IBlueResource
   _lastUsedTime = 0;
 
   /**
-   * Renew use; only a policy-purged resource revives, through its native Reload.
+   * Ours, not a Carbon method: renew use; only a policy-purged resource revives, through its native Reload.
    *
-   * @adapted
+   * @implemented
    */
   KeepAlive()
   {

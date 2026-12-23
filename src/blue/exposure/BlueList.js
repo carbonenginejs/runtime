@@ -284,10 +284,10 @@ export class BlueList extends Array
   /**
    * Reads an item, or null when the key fails RangeCheck (BlueListUtil.h:670-678).
    * RangeCheck admits -1, which then reaches vector::at and throws; here that
-   * is the RangeError from At. Raw JS holes represent null storage.
+   * is the RangeError from At.
    *
    * @carbon
-   * @adapted
+   * @adapted a raw hole in the Array reads as null, where Carbon's vector holds a null pointer
    * @param {number} key Item index.
    * @returns {object|null} Item or null.
    * @throws {RangeError} For -1, as vector::at throws std::out_of_range.
@@ -328,7 +328,7 @@ export class BlueList extends Array
    * admits -1, which then reaches vector::at and throws before any write.
    *
    * @carbon
-   * @adapted
+   * @implemented
    * @param {number} key1 First index.
    * @param {number} key2 Second index.
    * @returns {boolean} Whether both indexes passed RangeCheck.
@@ -354,7 +354,7 @@ export class BlueList extends Array
    * above it have shifted for to, exactly as Carbon's loop does.
    *
    * @carbon
-   * @adapted
+   * @implemented
    * @param {number} from Original index.
    * @param {number} to Destination index.
    * @returns {boolean} Whether both indexes passed RangeCheck.

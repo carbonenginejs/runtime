@@ -328,11 +328,7 @@ export class BlueClasses extends IBlueClasses
    * `GetClassTypes` - Blue's `PyGetClassTypes` (BlueClasses_Blue.cpp:84-114):
    * the type info of every registered class, in registration order.
    *
-   * Not supported: the module filter. A JavaScript registration carries no
-   * module (see FindClsid), so a module name throws rather than filtering
-   * nothing.
-   *
-   * @adapted
+   * @adapted a module name throws rather than filtering, because a JavaScript registration carries no module (see FindClsid)
    * @param {string|null} [moduleName=null] Carbon's optional module filter.
    * @returns {Array<Array<object>>} One GetTypeInfo record per class.
    * @throws {TypeError} When a module name is given.
@@ -703,7 +699,7 @@ export class BlueClasses extends IBlueClasses
    *
    * Carbon: Find (blueexposure/include/Find.h:54)
    *
-   * @adapted
+   * @adapted a step into a collection item is two steps, as in findRoute, because a JavaScript collection is not a Blue object in the enumeration
    * @param {object} from Start of the route.
    * @param {object} to End of the route.
    * @returns {Array<Array<*>>} The route; empty when from is to.

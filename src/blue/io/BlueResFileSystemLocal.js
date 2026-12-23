@@ -136,7 +136,7 @@ export class BlueResFileSystemLocal extends IBlueResFileSystem
   /**
    * `SetSearchPath` - the body of `SetSearchPathW`, under the name Carbon exposes it by; a host overrides this. Ours, not a Carbon method.
    *
-   * @notSupported
+   * @notSupported a browser has no disk, so a host overrides it
    * @param {string} _key Path prefix.
    * @param {string} _value Semicolon separated list of paths or prefixes.
    */
@@ -165,7 +165,7 @@ export class BlueResFileSystemLocal extends IBlueResFileSystem
   /**
    * `GetSearchPath` - the body of `GetSearchPathW`, under the name Carbon exposes it by; a host overrides this. Ours, not a Carbon method.
    *
-   * @notSupported
+   * @notSupported a browser has no disk, so a host overrides it
    * @param {string} _key Path prefix.
    */
   GetSearchPath(_key) { return BlueResFileSystemLocal._noDisk("GetSearchPath"); }
@@ -199,7 +199,7 @@ export class BlueResFileSystemLocal extends IBlueResFileSystem
   /**
    * `ResolvePathForWriting` - the body of `ResolvePathForWritingW`, under the name Carbon exposes it by; a host overrides this. Ours, not a Carbon method.
    *
-   * @notSupported
+   * @notSupported a browser has no disk, so a host overrides it
    * @param {string} _path Res path.
    */
   ResolvePathForWriting(_path) { return BlueResFileSystemLocal._noDisk("ResolvePathForWriting"); }
@@ -231,7 +231,7 @@ export class BlueResFileSystemLocal extends IBlueResFileSystem
   /**
    * `ResolvePathToRoot` - the body of `ResolvePathToRootW`, under the name Carbon exposes it by; a host overrides this. Ours, not a Carbon method.
    *
-   * @notSupported
+   * @notSupported a browser has no disk, so a host overrides it
    * @param {string} _root Path prefix.
    * @param {string} _path Physical file path.
    */

@@ -48,7 +48,7 @@ export class ITriColorFunction extends ITriFunction
    * JavaScript cannot overload on argument type: Be::Time and double are both Numbers here
    * (blue/include/ITriFunction.h:65-124), so Carbon's Be::Time overload has its own name.
    *
-   * @adapted
+   * @adapted a default body converts the ticks, where Carbon's Be::Time overload is pure virtual, and time comes before out
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array} out Caller-owned value storage.
    * @returns {Float32Array} The Update result.
@@ -65,7 +65,7 @@ export class ITriColorFunction extends ITriFunction
    * JavaScript cannot overload on argument type: Be::Time and double are both Numbers here
    * (blue/include/ITriFunction.h:65-124), so Carbon's Be::Time overload has its own name.
    *
-   * @adapted
+   * @adapted a default body converts the ticks, where Carbon's Be::Time overload is pure virtual, and time comes before out
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array} out Caller-owned value storage.
    * @returns {Float32Array} The GetValueAt result.

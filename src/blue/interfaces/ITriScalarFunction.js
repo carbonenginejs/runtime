@@ -57,7 +57,7 @@ export class ITriScalarFunction extends ITriFunction
    * JavaScript cannot overload on argument type: Be::Time and double are both Numbers here
    * (blue/include/ITriFunction.h:65-124), so Carbon's Be::Time overload has its own name.
    *
-   * @adapted
+   * @adapted a default body converts the ticks, where Carbon's Be::Time overload is pure virtual
    * @param {number} time Scene time in Blue 100ns ticks.
    * @returns {number} The Update result.
    * @carbon
@@ -73,7 +73,7 @@ export class ITriScalarFunction extends ITriFunction
    * JavaScript cannot overload on argument type: Be::Time and double are both Numbers here
    * (blue/include/ITriFunction.h:65-124), so Carbon's Be::Time overload has its own name.
    *
-   * @adapted
+   * @adapted a default body converts the ticks, where Carbon's Be::Time overload is pure virtual
    * @param {number} time Scene time in Blue 100ns ticks.
    * @returns {number} The GetValueAt result.
    * @carbon

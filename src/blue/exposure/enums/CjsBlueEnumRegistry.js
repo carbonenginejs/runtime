@@ -71,7 +71,7 @@ export class CjsBlueEnumRegistry
      * classes may choose over one enum with their own labels. The object keeps
      * its first name (`GetEnumName`); the second name holds its chooser.
      *
-     * @adapted
+     * @adapted a call replaces the static registrar, and a conflicting name throws TypeError where Carbon's map insert keeps the first
      * @param {string} name Non-empty registration name without surrounding whitespace.
      * @param {object} values Plain object of member names to 32-bit integers; frozen on first registration.
      * @param {object} [definition={}] Optional `members`, `chooser`, `exposure` and `exposedName` metadata.
@@ -88,7 +88,7 @@ export class CjsBlueEnumRegistry
      * lives in this registry (GetEnumName), as nothing may add a property to an
      * object after its construction.
      *
-     * @adapted
+     * @adapted a call at the definition site replaces the macro's static registrar and returns the frozen values object
      * @param {string} name Non-empty registration name without surrounding whitespace.
      * @param {object} values Plain object of member names to 32-bit integers; frozen on first registration.
      * @param {object} [definition={}] Optional `members`, `chooser`, `exposure` and `exposedName` metadata.
@@ -100,9 +100,9 @@ export class CjsBlueEnumRegistry
     }
 
     /**
-     * Sets a registration using the same conflict checks; never silently replaces a type.
+     * Ours: sets a registration using the same conflict checks; never silently replaces a type.
      *
-     * @adapted
+     * @implemented
      * @param {string} name Registration name.
      * @param {object} values Plain object of member names to 32-bit integers.
      * @param {object} [definition={}] Optional registration metadata, as `Register` takes it.
@@ -114,9 +114,9 @@ export class CjsBlueEnumRegistry
     }
 
     /**
-     * Returns the registered enum; the shorter spelling of GetEnum.
+     * Ours: returns the registered enum; the shorter spelling of GetEnum.
      *
-     * @adapted
+     * @implemented
      * @param {string} name Registration name.
      * @returns {object} The registered values object.
      */
@@ -126,9 +126,9 @@ export class CjsBlueEnumRegistry
     }
 
     /**
-     * Compatibility spelling for existing registration callers.
+     * Ours: a compatibility spelling of Register for existing registration callers.
      *
-     * @adapted
+     * @implemented
      * @param {string} name Registration name.
      * @param {object} values Plain object of member names to 32-bit integers.
      * @param {object} [definition={}] Optional registration metadata, as `Register` takes it.
@@ -142,7 +142,7 @@ export class CjsBlueEnumRegistry
     /**
      * Carbon EnumRegistration<T>::GetValueName, with the native alias ordering.
      *
-     * @adapted
+     * @adapted the enum is named by its registration, where Carbon's template takes the C++ type, and no match throws RangeError where Carbon returns an empty string
      * @param {string} name Registration name.
      * @param {number} value Signed or unsigned 32-bit value.
      * @returns {string} Every matching member name, joined with " | ".
@@ -155,7 +155,7 @@ export class CjsBlueEnumRegistry
     /**
      * Carbon EnumRegistration<T>::GetValueNameAsBitMask, including contained composites.
      *
-     * @adapted
+     * @adapted the enum is named by its registration, where Carbon's template takes the C++ type, and no match throws RangeError where Carbon returns an empty string
      * @param {string} name Registration name.
      * @param {number} value Signed or unsigned 32-bit mask.
      * @returns {string} The exact member name, or every contained member name joined with " | ".
@@ -168,7 +168,7 @@ export class CjsBlueEnumRegistry
     /**
      * Validates the full registration before mutating either the enum or registry.
      *
-     * @adapted
+     * @adapted validates every input and throws TypeError, where Carbon's EnumTypeRegistration takes typed C++ input and checks nothing
      * @param {string} name Registration name.
      * @param {object} values Plain object of member names to 32-bit integers.
      * @param {object} definition Registration metadata: `members`, `chooser`, `exposure` and `exposedName`.
@@ -279,7 +279,7 @@ export class CjsBlueEnumRegistry
      * (BlueRegistration.h:117), as EnumTypeRegistration::GetTypeValuesGetter
      * does (:290-300), tested for presence.
      *
-     * @adapted
+     * @adapted returns a boolean, where GetTypeValuesGetter returns the getter or NULL
      * @param {string} name Registration name.
      * @returns {boolean} Whether the name is registered.
      */
@@ -294,7 +294,7 @@ export class CjsBlueEnumRegistry
      * Carbon: EnumTypeRegistration::GetTypeValuesGetter (BlueRegistration.h:290-300)
      * finds the registration in GetEnumRegs, and its getter returns the values.
      *
-     * @adapted
+     * @adapted returns the values object rather than its getter, and an unknown name throws ReferenceError where Carbon returns NULL
      * @param {string} name Registration name.
      * @returns {object} The registered values object.
      */
@@ -307,10 +307,9 @@ export class CjsBlueEnumRegistry
      * Returns ordered chooser metadata, descriptions and donor provenance.
      *
      * Carbon: the GetEnumRegs entry (BlueRegistration.h:117) with its
-     * EnumRegistration<T>::GetValues records (:245-250). Differs: an unknown
-     * name throws ReferenceError, where GetTypeValuesGetter returns NULL.
+     * EnumRegistration<T>::GetValues records (:245-250).
      *
-     * @adapted
+     * @adapted an unknown name throws ReferenceError, where GetTypeValuesGetter returns NULL
      * @param {string} name Registration name.
      * @returns {object} The record: `name`, `type` (the values object), ordered `members`, and `chooser`, `exposure` and `exposedName` when registered.
      */
@@ -328,7 +327,7 @@ export class CjsBlueEnumRegistry
      * is created per registration name, so Carbon never has to look the name up
      * from the values object. This reverse lookup is ours.
      *
-     * @adapted
+     * @implemented
      * @param {object} values A registered values object.
      * @returns {string|null} The object's first registration name, or null.
      */
@@ -346,11 +345,9 @@ export class CjsBlueEnumRegistry
      * same lookup as EnumRegistration<T>::GetValueName (BlueRegistration.h:264)
      * and GetEnumValueName (BlueRegistration.cpp:80-91). Carbon quirk: the
      * Python docstring says "the first value found", but the implementation
-     * joins every exact match, as this does. Differs: no match throws
-     * RangeError where Python raises AttributeError("Enum value not found"),
-     * and the C++ functions return an empty string.
+     * joins every exact match, as this does.
      *
-     * @adapted
+     * @adapted no match throws RangeError, where Python raises AttributeError("Enum value not found") and the C++ functions return an empty string
      * @param {string} name Registration name.
      * @param {number} value Signed or unsigned 32-bit value.
      * @returns {string} Every matching member name, joined with " | ".
@@ -373,15 +370,14 @@ export class CjsBlueEnumRegistry
      * GetEnumValuesAsBitMask_Impl (BlueRegistration.cpp:9-42); C++ callers
      * reach it as EnumRegistration<T>::GetValueNameAsBitMask
      * (BlueRegistration.h:259) and GetEnumValueNameAsBitMask
-     * (BlueRegistration.cpp:44-56). Differs: no match throws RangeError, where
-     * Python raises AttributeError and C++ returns an empty string.
+     * (BlueRegistration.cpp:44-56).
      *
      * An exact match wins; otherwise every non-zero entry whose bits are all in
      * the mask is joined with " | ", including aliases and composites. Unknown
      * remaining bits do not invalidate known matches, and zero matches only an
      * explicit zero entry.
      *
-     * @adapted
+     * @adapted no match throws RangeError, where Python raises AttributeError and C++ returns an empty string
      * @param {string} name Registration name.
      * @param {number} mask Signed or unsigned 32-bit mask.
      * @returns {string} The exact member name, or every contained non-zero member name joined with " | ".

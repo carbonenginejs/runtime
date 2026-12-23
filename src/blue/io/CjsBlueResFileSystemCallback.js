@@ -41,7 +41,7 @@ export class CjsBlueResFileSystemCallback extends IBlueResFileSystem
   /**
    * `FileExists` - always false: the function can only be asked for bytes.
    *
-   * @adapted
+   * @adapted always false: the function can only be asked for bytes
    * @param {string} _filename Res path; unused.
    * @returns {boolean} False.
    */
@@ -53,7 +53,7 @@ export class CjsBlueResFileSystemCallback extends IBlueResFileSystem
   /**
    * `IsDirectory` - always false, as `FileExists`.
    *
-   * @adapted
+   * @adapted always false: the function can only be asked for bytes
    * @param {string} _dir Res path; unused.
    * @returns {boolean} False.
    */
@@ -65,7 +65,7 @@ export class CjsBlueResFileSystemCallback extends IBlueResFileSystem
   /**
    * `GetDirectoryContents` - adds nothing, as `FileExists`.
    *
-   * @adapted
+   * @adapted adds nothing: the function can only be asked for bytes, so it cannot list a directory
    * @param {string} _dir Res path of the directory; unused.
    * @param {Set<string>} _results Entry names; left unchanged.
    */
@@ -74,7 +74,7 @@ export class CjsBlueResFileSystemCallback extends IBlueResFileSystem
   /**
    * `ResolvePathW` - `null`: the function keeps no files anywhere a path names.
    *
-   * @adapted
+   * @adapted always `null`, Carbon's false: the function keeps no files anywhere a path names
    * @param {string} _path Res path; unused.
    * @returns {null} Always `null`.
    */
@@ -90,7 +90,7 @@ export class CjsBlueResFileSystemCallback extends IBlueResFileSystem
    * lookup (`RemoteFileCache::GetFileInfo`, `blue/src/RemoteFileCache.cpp:311-319`):
    * content stores paths such as `res:\Graphics\...\CostumeJF01.gr2`.
    *
-   * @adapted
+   * @adapted asynchronous bytes from the page's function, where Carbon fills an `IBlueStream`
    * @renamed GetStreamFromPathW
    * @param {string} path Res path.
    * @param {import("../interfaces/IBlueResFileSystem.js").BlueResFileSystemRequest} request Always the bytes form, and a signal.

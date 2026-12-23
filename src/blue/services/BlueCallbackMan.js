@@ -367,7 +367,7 @@ export class BlueCallbackMan extends IBlueCallbackMan
   /**
    * Queues one entry; the body of Carbon's `Add` (cpp:98-143).
    *
-   * @adapted
+   * @adapted the entry also carries a worker callback name, transfer list and completion, and a fence also applies to several Update-mode slots
    * @param {Function|null} callback Callback run on the caller's thread, or null for a named entry.
    * @param {string|null} name Worker callback name, or null.
    * @param {*} context Passed to the callback.
@@ -790,7 +790,7 @@ export class BlueCallbackMan extends IBlueCallbackMan
    * `UpdateThread` (CallbackMan.cpp:318-442) - takes the next entry for one
    * thread, fences first, then urgent, then regular, and runs it.
    *
-   * @adapted
+   * @adapted the entry runs asynchronously through _ProcessEntry and holds its slot until it settles; a fence also waits for a lowered thread count's surplus slots
    * @param {BlueCallbackManThreadData} td The thread.
    * @returns {boolean} Whether an entry was started.
    * @carbon
@@ -1534,7 +1534,7 @@ export class BlueCallbackMan extends IBlueCallbackMan
    * `ExtractFromQueue` (CallbackMan.cpp:543-575) - takes the first unfenced
    * entry; fenced entries met first move to the fence queue.
    *
-   * @adapted
+   * @adapted returns the entry or null, where Carbon returns bool and writes the entry to its output parameter
    * @param {BlueCallbackEntry[]} queue The queue to take from.
    * @param {number} threadIndex The taking thread, whose fence bit each moved entry clears.
    * @returns {BlueCallbackEntry|null} The entry taken, or null when none is left.

@@ -221,7 +221,7 @@ export class MotherLode extends IMotherLode
    * Activate resource registration without changing existing entries.
    * Repeated calls are idempotent.
    *
-   * @adapted
+   * @adapted registers for no ticks, where Carbon's registers with `BeOS`: resMan's `Update` runs `TrimCache`; returns the registry
    * @returns {MotherLode} This registry.
    */
   Startup()
@@ -235,7 +235,7 @@ export class MotherLode extends IMotherLode
    * Default cleanup destroys attached adapter allocations and releases CPU
    * payloads. Repeated calls are idempotent after a successful cleanup.
    *
-   * @adapted
+   * @adapted unregisters no ticks, as `Startup` registers none; clears even when not started, where Carbon's acts only while active; returns the registry
    * @returns {MotherLode} This inactive registry.
    * @throws {AggregateError} If cleanup fails for one or more entries; registration is still stopped.
    */
@@ -270,7 +270,7 @@ export class MotherLode extends IMotherLode
    * leaves the previous resource registered and the supplied resource owned by
    * its caller.
    *
-   * @adapted
+   * @adapted an options object and a result replace Carbon's `replace`, `inserted` and `allowCaching` parameters and bool; an inactive registry throws where Carbon's returns true, and a displaced resource is cleaned up
    * @param {string} key Canonical resolved key.
    * @param {object|Function} resource Resource object.
    * @param {CjsMotherLodeInsertOptions} [insertOptions={}] Insertion options.
@@ -327,7 +327,7 @@ export class MotherLode extends IMotherLode
    * Test a canonical identity without loading or renewing its activity.
    * Supplying `variant` retains compatibility with the former path-first API.
    *
-   * @adapted
+   * @adapted normalizes the key and takes an optional `variant`, where Carbon looks the key up as given
    * @param {string} key Canonical resolved key, or normalized source path with `variant`.
    * @param {string} [variant] Optional promised-output variant.
    * @returns {boolean} Whether the resolved identity is registered.
@@ -342,7 +342,7 @@ export class MotherLode extends IMotherLode
    * Return a canonical resource without loading or renewing its activity.
    * Supplying `variant` retains compatibility with the former path-first API.
    *
-   * @adapted
+   * @adapted leaves a cached entry cached, where Carbon's `LookupFromScript` goes through `Lookup`, which uncaches it (see `Lookup__Result`); returns the entry or null, and takes an optional `variant`
    * @param {string} key Canonical resolved key, or normalized source path with `variant`.
    * @param {string} [variant] Optional promised-output variant.
    * @returns {object|Function|null} Registered resource, or `null` when absent.
@@ -391,7 +391,7 @@ export class MotherLode extends IMotherLode
    *
    * `Delete(path, variant)` remains accepted for compatibility.
    *
-   * @adapted
+   * @adapted has resMan clean the removed resource up and throws on failure, where Carbon's `CCP_DELETE value` only drops the entry's references; takes an optional `variant`
    * @param {string} key Canonical resolved key, or normalized source path with a variant.
    * @param {string} [variant] Optional promised-output variant.
    * @returns {boolean} Whether an entry was removed.
@@ -441,7 +441,7 @@ export class MotherLode extends IMotherLode
    * Deterministically remove and clean every owned identity while preserving
    * the registry's active/inactive lifecycle state.
    *
-   * @adapted
+   * @adapted empties the map, then has resMan clean up each removed resource and throws an `AggregateError` for failures, where Carbon's `CCP_DELETE` only drops references; returns the registry
    * @returns {MotherLode} This empty registry.
    * @throws {AggregateError} If cleanup fails for one or more removed resources.
    */
@@ -457,7 +457,7 @@ export class MotherLode extends IMotherLode
    * Remove every cached entry, pending ones included (`MotherLode::ClearCached`,
    * MotherLode.cpp:433-449).
    *
-   * @adapted
+   * @adapted skips locked entries, has resMan clean up each removed resource and returns the count, where Carbon deletes every cached entry and returns nothing
    * @returns {number} Number of entries removed before cleanup.
    * @throws {AggregateError} If cleanup fails for one or more removed resources.
    */
@@ -783,7 +783,7 @@ export class MotherLode extends IMotherLode
    * is marked `PURGED` by default; nothing is fetched or rebuilt. Explicit
    * cleanup overrides retain their documented ownership.
    *
-   * @adapted
+   * @adapted first returns renewed entries to live, as JavaScript cannot see a reference taken; a dropped entry is cleaned up and marked purged where Carbon only deletes its value; returns a result
    * @renamed Housekeeping
    * @returns {CjsMotherLodeCacheTrimResult} Byte totals and affected canonical keys.
    * @throws {AggregateError} If sizing, cleanup or purge-state publication fails for one or more candidates.
@@ -874,7 +874,7 @@ export class MotherLode extends IMotherLode
    * its class maps `ICacheable`. A known size is counted now; an unknown one
    * leaves the entry pending until `TrimCache` can ask again.
    *
-   * @adapted
+   * @adapted called when an inactivity sweep expires the entry, as JavaScript cannot see the last reference go; returns whether it cached, and its caller drops the entry where Carbon's erases and deletes it here
    * @renamed WeakRefNotify
    * @param {object} record Internal ownership record that just expired.
    * @returns {boolean} Whether the entry was cached; false means drop it.
@@ -929,7 +929,7 @@ export class MotherLode extends IMotherLode
   /**
    * Drops one cached entry: `CCP_DELETE value` in Housekeeping.
    *
-   * @adapted
+   * @adapted has resMan clean the resource up and mark it purged, collecting failures, where Carbon's `CCP_DELETE value` only drops the cache's reference
    * @param {object} record Cached record.
    * @param {string[]} evictedKeys Receives the key on success.
    * @param {string[]} failedKeys Receives the key on failure.
@@ -970,7 +970,7 @@ export class MotherLode extends IMotherLode
    * everything cached is dropped. The new budget remains installed if partial
    * cleanup fails.
    *
-   * @adapted
+   * @adapted returns the registry, where Carbon's returns nothing, and throws when housekeeping cannot clean an entry
    * @param {number} bytes Non-negative safe-integer byte budget.
    * @returns {MotherLode} This registry.
    * @throws {TypeError} If `bytes` is invalid.
@@ -987,7 +987,7 @@ export class MotherLode extends IMotherLode
   /**
    * Return the configured cache byte budget.
    *
-   * @adapted
+   * @implemented
    * @returns {number} Non-negative safe-integer byte budget.
    */
   GetCacheSize()
@@ -998,7 +998,7 @@ export class MotherLode extends IMotherLode
   /**
    * Return an immutable snapshot of canonical identity keys.
    *
-   * @adapted
+   * @implemented
    * @returns {readonly string[]} Canonical keys in insertion order.
    */
   GetKeys()
@@ -1009,7 +1009,7 @@ export class MotherLode extends IMotherLode
   /**
    * Return an immutable snapshot of canonical resources.
    *
-   * @adapted
+   * @implemented
    * @returns {readonly (object|Function)[]} Resources in insertion order.
    */
   GetValues()
@@ -1020,7 +1020,7 @@ export class MotherLode extends IMotherLode
   /**
    * Return the number of canonical identities currently registered.
    *
-   * @adapted
+   * @implemented
    * @returns {number} Registry entry count.
    */
   GetSize()
@@ -1033,7 +1033,7 @@ export class MotherLode extends IMotherLode
    * Byte totals include only caller-supplied estimates and do not measure
    * JavaScript reachability or trigger cache policy.
    *
-   * @adapted
+   * @adapted returns a snapshot object, where Carbon fills three out-parameters; its `live` counts entries in use, where Carbon's `n_live` counts the cached and pending ones (MotherLode.cpp:195-198)
    * @returns {CjsMotherLodeStats} Current identity, activity, state, and byte totals.
    */
   GetStats()

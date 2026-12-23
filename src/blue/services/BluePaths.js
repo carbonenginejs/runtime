@@ -186,9 +186,9 @@ export class BluePaths extends IBluePaths
   }
 
   /**
-   * `IsFileSystemRegistered` - whether a file system is in the list (cpp:402-410). Adapted: by instance.
+   * `IsFileSystemRegistered` - whether a file system is in the list (cpp:402-410).
    *
-   * @adapted
+   * @adapted by instance, where Carbon matches the class name built from a suffix
    * @param {import("../interfaces/IBlueResFileSystem.js").IBlueResFileSystem} fileSystem The file system.
    * @returns {boolean} Whether the instance is registered.
    */

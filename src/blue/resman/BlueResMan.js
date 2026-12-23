@@ -992,7 +992,7 @@ export class BlueResMan extends IBlueResMan
    * Switches resource loading between normal and urgent concurrency policy for
    * the resource manager.
    *
-   * @adapted
+   * @adapted returns the manager, where Carbon's returns nothing
    * @param {boolean} value Whether loads are urgent; the value is converted to a boolean.
    * @returns {BlueResMan} This manager.
    * @carbon
@@ -1006,7 +1006,7 @@ export class BlueResMan extends IBlueResMan
    * Reports whether urgent resource-load scheduling is active for the resource
    * manager.
    *
-   * @adapted
+   * @implemented
    * @returns {boolean} The value last set by `SetUrgentResourceLoads`.
    * @carbon
    */
@@ -1107,7 +1107,7 @@ export class BlueResMan extends IBlueResMan
    * manager-owned active loads/prepares hold eviction locks. No housekeeping
    * operation fetches, prepares, or reloads source data.
    *
-   * @adapted
+   * @adapted also pumps the background queue, trims MotherLode and the object cache (Carbon's MotherLode trims on its own tick), runs the opt-in inactivity sweep and the file watch, takes options and reports whether work ran, where Carbon's runs the main queue and records its statistics
    * @param {CjsResManUpdateOptions} [options={}] Queue budgets and optional automatic-purge controls.
    * @returns {boolean} Whether queue work ran or housekeeping released owned state.
    * @throws {TypeError} If queue, cache, purge timing, or MotherLode policy options are invalid.
@@ -1476,7 +1476,7 @@ export class BlueResMan extends IBlueResMan
    * (BlueResMan.cpp:297-306). The name is lowercased, as Carbon's is; the
    * constructor's `GetResource(query)` returns a resource for that query.
    *
-   * @adapted
+   * @adapted throws on an empty name and returns the manager, where Carbon's takes any name and returns nothing
    * @param {string} name Name following `dynamic:/`.
    * @param {IBlueDynamicResourceConstructor} constructor Resource constructor.
    * @returns {BlueResMan} This resource manager.
@@ -1497,7 +1497,7 @@ export class BlueResMan extends IBlueResMan
   /**
    * Removes a dynamic resource constructor (BlueResMan.cpp:313-326).
    *
-   * @adapted
+   * @adapted returns the manager, where Carbon's returns nothing
    * @param {string} name Name following `dynamic:/`.
    * @returns {BlueResMan} This resource manager.
    * @carbon
@@ -1576,7 +1576,7 @@ export class BlueResMan extends IBlueResMan
    * `GetResourceW` (BlueResMan.cpp:144-161) - `GetResource` for a
    * wide-character path.
    *
-   * @adapted
+   * @adapted a JS string is both kinds, so this calls `GetResource`, where Carbon's `GetResource` widens and calls this; the result is the resource or null, as `GetResource`
    * @param {string} path Carbon-style source resource path.
    * @param {object} [options={}] As `GetResource`.
    * @param {IBlueResManNotifications|null} [notifications=null] As `GetResource`.
@@ -2237,11 +2237,8 @@ export class BlueResMan extends IBlueResMan
 
   /**
    * `dynamic:` branch of BlueResMan::GetResourceHelper (BlueResMan.cpp:220-246).
-   * Carbon inserts every dynamic resource `CACHING_NOT_ALLOWED`; here the
-   * constructor decides (`IBlueDynamicResourceConstructor.IsCacheable`), because
-   * rebuilding costs a network fetch and a decode rather than a disk read.
    *
-   * @adapted
+   * @adapted the constructor decides caching (`IBlueDynamicResourceConstructor.IsCacheable`), where Carbon inserts every dynamic resource `CACHING_NOT_ALLOWED`, because rebuilding costs a network fetch and a decode rather than a disk read
    * @param {string} key Normalized `dynamic:/<name>/<query>` path.
    * @param {string} cacheKey MotherLode key.
    * @param {IBlueResManNotifications|null} [notifications=null] Told of the

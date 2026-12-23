@@ -28,7 +28,7 @@ export class ITriFunction extends IRoot
    * Retains Carbon's optional, empty reset operation.
    * Native signature: void Reset() {}.
    *
-   * @adapted
+   * @implemented
    * @returns {void}
    * @carbon
    */
