@@ -91,7 +91,7 @@ export class Tr2RuntimeTextureParameter extends ITriEffectResourceParameter
   /**
    * Content hash: the texture provider's identity (Carbon hashes its pointer).
    *
-   * @adapted
+   * @adapted JavaScript has no object address to hash; a stable per-object identity number stands in for the pointer.
    * @param {number} [startingHash] The hash to continue from; the FNV-1 initial value by default.
    * @returns {number} The hash.
    * @carbon
@@ -266,7 +266,7 @@ export class Tr2RuntimeTextureParameter extends ITriEffectResourceParameter
    * Tr2DeviceResource and is renewed as one; a texture reference is neither and
    * holds nothing to renew.
    *
-   * @adapted
+   * @adapted Ours: no reference counts, so residency is timed and this renews what the parameter binds; Carbon has no such method.
    */
   KeepAlive()
   {

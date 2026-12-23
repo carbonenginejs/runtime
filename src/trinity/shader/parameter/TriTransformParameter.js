@@ -89,7 +89,7 @@ export class TriTransformParameter extends ITriEffectParameter
    * Content hash: transform base + translation/scaling/rotation bytes, then
    * name (Carbon hashes the contiguous transform-state struct region).
    *
-   * @adapted
+   * @adapted no struct memory or name pointer to hash, so members and name characters are hashed; not yet ported: rotationCenter and the world transform.
    * @param {number} [startingHash] The hash to continue from; the FNV-1 initial value by default.
    * @returns {number} The hash.
    * @carbon
@@ -119,7 +119,7 @@ export class TriTransformParameter extends ITriEffectParameter
    * inverse view only); when ported it must swap per the convention.
    * Carbon declaration: TriTransformParameter::CopyValueToEffect (trinity/trinity/Shader/Parameter/TriTransformParameter.h:28).
    *
-   * @adapted
+   * @adapted not yet ported: the TRITB_OBJECT branch's object world matrix; a Float32Array view replaces the byte pointer.
    * @param {number} _inputType The shader stage; unused.
    * @param {Float32Array} dest Receives the transposed matrix.
    * @param {number} [size] The destination's size in bytes; at most 16 floats are written.

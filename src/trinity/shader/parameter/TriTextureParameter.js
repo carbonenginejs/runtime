@@ -147,7 +147,7 @@ export class TriTextureParameter extends ITriEffectTextureParameter
   /**
    * Content hash: resource path (when set) then name.
    *
-   * @adapted
+   * @adapted JavaScript has no interned name pointer to hash, so the name's characters are hashed.
    * @param {number} [startingHash] The hash to continue from; the FNV-1 initial value by default.
    * @returns {number} The hash.
    * @carbon
@@ -313,7 +313,7 @@ export class TriTextureParameter extends ITriEffectTextureParameter
   /**
    * Turns on screen-size-driven mip selection and stores the density scales; Carbon's spelling of the method name is kept.
    *
-   * @adapted
+   * @implemented
    * @param uvDensityScale five scales: the world-position scale first, then the four UV-set scales
    * @carbon
    */
@@ -539,7 +539,7 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    * to renew, unless the provider set through SetResource owns device objects
    * (a render target or depth stencil), which is renewed as a Tr2DeviceResource.
    *
-   * @adapted
+   * @adapted Ours: no reference counts, so residency is timed and this renews what the parameter binds; Carbon has no such method.
    */
   KeepAlive()
   {

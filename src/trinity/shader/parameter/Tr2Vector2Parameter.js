@@ -240,7 +240,7 @@ export class Tr2Vector2Parameter extends ITriEffectParameter
   /**
    * Content hash: authored value bytes then name.
    *
-   * @adapted
+   * @adapted JavaScript has no interned name pointer to hash, so the name's characters are hashed.
    * @param {number} [startingHash] The hash to continue from; the FNV-1 initial value by default.
    * @returns {number} The hash.
    * @carbon
@@ -335,7 +335,7 @@ export class Tr2Vector2Parameter extends ITriEffectParameter
   /**
    * Points the parameter at an external destination and seeds it with the current value; a target smaller than 8 bytes, not writable as two components, or belonging to an sRGB constant clears the reroute instead. Registered bindings are notified of the effective destination either way.
    *
-   * @adapted
+   * @adapted a Float32Array view replaces Carbon's raw destination pointer.
    * @param {Float32Array|null} dest The external destination, written component by component.
    * @param {number} [size] destination capacity in bytes, not components
    * @carbon
@@ -367,7 +367,7 @@ export class Tr2Vector2Parameter extends ITriEffectParameter
    * parameter's own value - paired with its 8-byte size. The array is borrowed,
    * not copied.
    *
-   * @adapted
+   * @adapted Carbon writes two output references; the view and its byte size are returned as an object.
    * @returns {{dest: Float32Array, size: number}} The array and its size in bytes.
    * @carbon
    */
@@ -382,7 +382,7 @@ export class Tr2Vector2Parameter extends ITriEffectParameter
   /**
    * Adds a binding to be notified whenever the destination is repointed.
    *
-   * @adapted
+   * @adapted Carbon's CCP_ASSERT on a null binding is a debug-build check and is not ported.
    * @param {object} binding The value binding told of destination changes.
    * @carbon
    */
@@ -395,7 +395,7 @@ export class Tr2Vector2Parameter extends ITriEffectParameter
   /**
    * Stops notifying a binding; unknown bindings are ignored.
    *
-   * @adapted
+   * @adapted Carbon's CCP_ASSERT on a null binding is a debug-build check and is not ported.
    * @param {object} binding The value binding to remove.
    * @carbon
    */
@@ -414,7 +414,7 @@ export class Tr2Vector2Parameter extends ITriEffectParameter
    * dropping the reroute when the shader is gone or the constant turns out to be
    * sRGB. Reads reflection metadata only; no GPU handle is bound.
    *
-   * @adapted
+   * @implemented
    * @param {object|null} effectRes The shader whose reflected constants are checked; null when there is none.
    * @carbon
    */

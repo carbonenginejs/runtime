@@ -37,7 +37,7 @@ export class ITr2EffectValue extends IRoot
   /**
    * Native default leaves the effect constant storage untouched.
    *
-   * @adapted
+   * @implemented
    * @param {number} _inputType Shader stage.
    * @param {*} _destination Constant storage.
    * @param {number} _size Available bytes.
@@ -81,7 +81,7 @@ export class ITr2EffectValue extends IRoot
   /**
    * Native default contributes no bindless texture.
    *
-   * @adapted
+   * @implemented
    * @param {object} _usedTextures Bindless texture collection.
    * @returns {void} No operation.
    * @carbon

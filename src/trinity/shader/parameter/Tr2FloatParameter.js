@@ -82,7 +82,7 @@ export class Tr2FloatParameter extends ITriEffectParameter
   /**
    * Content hash: value bytes then name (Carbon hashes the interned name pointer).
    *
-   * @adapted
+   * @adapted JavaScript has no interned name pointer to hash, so the name's characters are hashed.
    * @param {number} [startingHash] The hash to continue from; the FNV-1 initial value by default.
    * @returns {number} The hash.
    * @carbon
@@ -164,7 +164,7 @@ export class Tr2FloatParameter extends ITriEffectParameter
   /**
    * Points the parameter at an external float view and seeds it with the current value; a target under 4 bytes clears the reroute instead. Bindings are notified of the effective destination either way.
    *
-   * @adapted
+   * @adapted a Float32Array view replaces Carbon's raw destination pointer.
    * @param {Float32Array|null} dest The external float view; ignored when size is under 4.
    * @param {number} [size] destination capacity in bytes
    * @carbon
@@ -191,7 +191,7 @@ export class Tr2FloatParameter extends ITriEffectParameter
    * The float view an upload should read - the reroute target, or the parameter's
    * own storage (Carbon's &m_value) - with its 4-byte size.
    *
-   * @adapted
+   * @adapted Carbon writes two output references; the view and its byte size are returned as an object.
    * @returns {{dest: Float32Array, size: number}} The view and its size in bytes.
    * @carbon
    */
@@ -206,7 +206,7 @@ export class Tr2FloatParameter extends ITriEffectParameter
   /**
    * Adds a binding to be notified whenever the destination is repointed.
    *
-   * @adapted
+   * @adapted Carbon's CCP_ASSERT against a duplicate binding is a debug-build check and is not ported.
    * @param {object} binding The value binding told of destination changes.
    * @carbon
    */
@@ -219,7 +219,7 @@ export class Tr2FloatParameter extends ITriEffectParameter
   /**
    * Stops notifying a binding; unknown bindings are ignored.
    *
-   * @adapted
+   * @implemented
    * @param {object} binding The value binding to remove.
    * @carbon
    */
@@ -238,7 +238,7 @@ export class Tr2FloatParameter extends ITriEffectParameter
    * stale reroute when the shader is gone; reflection metadata only, no GPU
    * handle.
    *
-   * @adapted
+   * @implemented
    * @param {object|null} effectRes The shader whose reflected constants are checked; null when there is none.
    * @carbon
    */
@@ -273,7 +273,7 @@ export class Tr2FloatParameter extends ITriEffectParameter
    * (Tr2FloatParameter.cpp:35-46).
    * Carbon declaration: Tr2FloatParameter::CopyValueToEffect (trinity/trinity/Shader/Parameter/Tr2FloatParameter.h:31).
    *
-   * @adapted
+   * @adapted a Float32Array view replaces the byte pointer, so one whole float is written and the size clamp is gone.
    * @param {number} _inputType The shader stage; unused.
    * @param {Float32Array} out Receives the value.
    * @carbon

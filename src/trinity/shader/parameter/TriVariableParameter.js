@@ -79,7 +79,7 @@ export class TriVariableParameter extends ITriEffectParameter
   /**
    * Content hash: name only - the variable's value comes from the store.
    *
-   * @adapted
+   * @adapted JavaScript has no interned name pointer to hash, so the name's characters are hashed.
    * @param {number} [startingHash] The hash to continue from; the FNV-1 initial value by default.
    * @returns {number} The hash.
    * @carbon
@@ -167,7 +167,7 @@ export class TriVariableParameter extends ITriEffectParameter
    * nothing when no variable is bound.
    * Carbon declaration: TriVariableParameter::CopyValueToEffect (trinity/trinity/Shader/Parameter/TriVariableParameter.h:48).
    *
-   * @adapted
+   * @implemented
    * @param {number} inputType The shader stage, passed to the variable.
    * @param {*} dest The destination, passed to the variable.
    * @param {number} size The destination's size in bytes, passed to the variable.

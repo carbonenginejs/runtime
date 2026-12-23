@@ -77,7 +77,7 @@ export class Tr2GeometryBufferParameter extends ITriEffectResourceParameter
   /**
    * Content hash: resource path (when set) then name.
    *
-   * @adapted
+   * @adapted JavaScript has no interned name pointer to hash, so the name's characters are hashed.
    * @param {number} [startingHash] The hash to continue from; the FNV-1 initial value by default.
    * @returns {number} The hash.
    * @carbon
@@ -138,7 +138,7 @@ export class Tr2GeometryBufferParameter extends ITriEffectResourceParameter
    * Caches the shader and records whether it reflects a resource of this name;
    * no GPU buffer is bound.
    *
-   * @adapted
+   * @implemented
    * @param {object|null} effectRes The shader to resolve against; null when there is none.
    * @carbon
    */
