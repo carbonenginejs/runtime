@@ -94,8 +94,10 @@ const AUDIO_LANGUAGE_TAGS = {
 export class CjsAudioLibraryBuilder
 {
 
+    /** The `schema` name every built library document carries. */
     static schema = "carbonenginejs.audioLibrary";
 
+    /** The `schemaVersion` every built library document carries; the prepared-library reader accepts only this one. */
     static schemaVersion = 2;
 
     /**
