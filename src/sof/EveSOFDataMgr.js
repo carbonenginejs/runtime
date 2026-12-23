@@ -882,8 +882,6 @@ function projectHull(value)
       center: copyArray(value.shapeEllipsoidCenter, [0, 0, 0]),
       radius: copyArray(value.shapeEllipsoidRadius, [-1, -1, -1])
     },
-    banners: projectHullBanners(value.banners),
-    bannerSets: projectHullBannerSets(value.bannerSets),
     children: projectHullChildren(value.children),
     childSets: projectHullChildSets(value.childSets),
     instancedMeshes: projectHullInstancedMeshes(value.instancedMeshes),
@@ -1080,91 +1078,6 @@ function finalizeBounds(bounds)
   return bounds.populated
     ? { min: bounds.min, max: bounds.max }
     : { min: [0, 0, 0], max: [0, 0, 0] };
-}
-
-function projectHullBanners(values)
-{
-  const groups = new Map();
-  let reference = 0;
-  for (const value of Array.isArray(values) ? values : [])
-  {
-    if (!value) continue;
-    const usage = Number(value.usage ?? 3);
-    if (!groups.has(usage)) groups.set(usage, { usage, items: [] });
-    const light = value.lightOverride ?? {};
-    groups.get(usage).items.push({
-      item: projectBannerItem(value, reference++),
-      visibilityGroup: ccpHashFnv1(String(value.visibilityGroup ?? "primary")),
-      visibilityGroupName: String(value.visibilityGroup ?? "primary"),
-      bannerLight: {
-        radiusMultiplier: Number(light.radiusMultiplier ?? 1),
-        brightness: Number(light.brightness ?? 1),
-        innerRadiusMultiplier: Number(light.innerRadiusMultiplier ?? 0.3),
-        noiseAmplitude: Number(light.noiseAmplitude ?? 0),
-        noiseFrequency: Number(light.noiseFrequency ?? 1),
-        noiseOctaves: Number(light.noiceOctaves ?? light.noiseOctaves ?? 1),
-        saturation: Number(light.saturation ?? 1)
-      }
-    });
-  }
-  return [...groups.values()];
-}
-
-function projectHullBannerSets(values)
-{
-  const result = [];
-  let reference = 0;
-  for (const value of Array.isArray(values) ? values : [])
-  {
-    if (!value) continue;
-    const groups = new Map();
-    for (const banner of Array.isArray(value.banners) ? value.banners : [])
-    {
-      if (!banner) continue;
-      const usage = Number(banner.usage ?? 3);
-      if (!groups.has(usage)) groups.set(usage, []);
-      groups.get(usage).push({
-        item: projectBannerItem(banner, reference++),
-        light: projectPointLightAttachment(banner.light)
-      });
-    }
-    result.push({
-      visibilityGroup: ccpHashFnv1(String(value.visibilityGroup ?? "primary")),
-      visibilityGroupName: String(value.visibilityGroup ?? "primary"),
-      bannerTypes: new Map([...groups.entries()].sort(([left], [right]) => left - right))
-    });
-  }
-  return result;
-}
-
-function projectBannerItem(value, reference)
-{
-  return {
-    position: copyArray(value.position, [0, 0, 0]),
-    scaling: copyArray(value.scaling, [1, 1, 1]),
-    rotation: copyArray(value.rotation, [0, 0, 0, 1]),
-    angleX: Number(value.angleX ?? 0),
-    angleY: Number(value.angleY ?? 0),
-    bone: Number(value.boneIndex ?? -1),
-    reference
-  };
-}
-
-function projectPointLightAttachment(value)
-{
-  if (!value) return null;
-  return {
-    translation: copyArray(value.translation, [0, 0, 0]),
-    rotation: copyArray(value.rotation, [0, 0, 0, 1]),
-    saturation: Number(value.saturation ?? 1),
-    intensity: Number(value.intensity ?? 1),
-    innerScaleMultiplier: Number(value.innerScaleMultiplier ?? 1),
-    outerScaleMultiplier: Number(value.outerScaleMultiplier ?? 2),
-    noiseAmplitude: Number(value.noiseAmplitude ?? 0),
-    noiseFrequency: Number(value.noiseFrequency ?? 1),
-    noiseOctaves: Number(value.noiseOctaves ?? 1),
-    lightProfilePath: String(value.lightProfilePath ?? "")
-  };
 }
 
 function getStableClassName(value)

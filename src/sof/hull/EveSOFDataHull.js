@@ -28,6 +28,7 @@ import { IEveSOFDataHullLocatorSet } from "./IEveSOFDataHullLocatorSet.js";
 import { EveSOFDataHullLocatorSet } from "./EveSOFDataHullLocatorSet.js";
 import { EveSOFDataHullLocatorSetGroup } from "./EveSOFDataHullLocatorSetGroup.js";
 import { BeClasses } from "#exposure/registry";
+import { ccpHashFnv1 } from "#utils";
 
 /**
  * One locator as Carbon's data manager keeps it: the fields LoadLocatorData fills
@@ -314,6 +315,104 @@ export class EveSOFDataHull extends IRoot
       uniqueID = EveSOFDataHull.loadLocatorData(result, hull.locatorSets[index], uniqueID);
     }
     return result;
+  }
+
+  /**
+   * The hull's banners grouped by usage, in the order each usage first appears, each banner numbered across the hull
+   * and tested by its own visibility hash (HullBannerData, EveSOFDataMgr.cpp:860-902). A group's own visibility
+   * group is never written, as in Carbon.
+   *
+   * Ours: Carbon's data manager stores this in its prepared copy; ours reads the hull's own banners.
+   * @param {EveSOFDataHull} hull The hull.
+   * @returns {Array<{items: Array<object>, usage: number}>} The groups, each with its banners' item, banner light and
+   *   visibility hash.
+   */
+  static getBanners(hull)
+  {
+    const result = [];
+    const setIndices = new Map();
+    let bannerIndex = 0;
+    for (let index = 0; index < hull.banners.length; index++)
+    {
+      const sourceBanner = hull.banners[index];
+      let set = setIndices.get(sourceBanner.usage);
+      if (set === undefined)
+      {
+        set = { items: [], usage: sourceBanner.usage };
+        setIndices.set(sourceBanner.usage, set);
+        result.push(set);
+      }
+
+      const light = sourceBanner.lightOverride;
+      set.items.push({
+        item: EveSOFDataHull.getBannerItem(sourceBanner, bannerIndex++),
+        bannerLight: {
+          radiusMultiplier: light.radiusMultiplier,
+          brightness: light.brightness,
+          innerRadiusMultiplier: light.innerRadiusMultiplier,
+          noiseAmplitude: light.noiseAmplitude,
+          noiseFrequency: light.noiseFrequency,
+          noiseOctaves: light.noiceOctaves,
+          saturation: light.saturation
+        },
+        visibilityGroup: ccpHashFnv1(sourceBanner.visibilityGroup)
+      });
+    }
+    return result;
+  }
+
+  /**
+   * The hull's banner sets, each with its banners keyed by usage in ascending order and numbered across the hull
+   * (HullBannerSetData, EveSOFDataMgr.cpp:904-938).
+   *
+   * Ours: Carbon's data manager stores this in its prepared copy; ours reads the hull's own sets, and a banner's
+   * light is its record where Carbon copies it.
+   * @param {EveSOFDataHull} hull The hull.
+   * @returns {Array<{bannerTypes: Map<number, Array<object>>, visibilityGroup: number}>} The sets.
+   */
+  static getBannerSets(hull)
+  {
+    const result = [];
+    let bannerIndex = 0;
+    for (let index = 0; index < hull.bannerSets.length; index++)
+    {
+      const sourceBannerSet = hull.bannerSets[index];
+      const bannerTypes = new Map();
+      for (let item = 0; item < sourceBannerSet.banners.length; item++)
+      {
+        const bannerItem = sourceBannerSet.banners[item];
+        if (!bannerTypes.has(bannerItem.usage)) bannerTypes.set(bannerItem.usage, []);
+        bannerTypes.get(bannerItem.usage).push({
+          item: EveSOFDataHull.getBannerItem(bannerItem, bannerIndex++),
+          light: bannerItem.light
+        });
+      }
+      result.push({
+        bannerTypes: new Map([ ...bannerTypes ].sort(([ left ], [ right ]) => left - right)),
+        visibilityGroup: ccpHashFnv1(sourceBannerSet.visibilityGroup)
+      });
+    }
+    return result;
+  }
+
+  /**
+   * A banner's EveBannerItem as Carbon's data manager fills it (EveSOFDataMgr.cpp:884-890, :922-928).
+   *
+   * @param {object} banner An EveSOFDataHullBanner or EveSOFDataHullBannerSetItem.
+   * @param {number} reference Its number across the hull.
+   * @returns {object} The item.
+   */
+  static getBannerItem(banner, reference)
+  {
+    return {
+      position: Array.from(banner.position),
+      scaling: Array.from(banner.scaling),
+      rotation: Array.from(banner.rotation),
+      angleX: banner.angleX,
+      angleY: banner.angleY,
+      bone: banner.boneIndex,
+      reference
+    };
   }
 
   /**

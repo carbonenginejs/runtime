@@ -853,6 +853,7 @@ export class EveSOF extends IRoot
         [ "planeSets", dna.GetHullPlaneSets(hullIndex) ],
         [ "spriteLineSets", dna.GetHullSpriteLineSets(hullIndex) ],
         [ "hazeSets", dna.GetHullHazeSets(hullIndex) ],
+        [ "bannerSets", hull.bannerSets ],
         [ "hullDecalSets", dna.GetHullDecalSets(hullIndex) ],
         [ "hullLightSets", dna.GetHullLightSets(hullIndex) ]
       ])
@@ -861,7 +862,8 @@ export class EveSOF extends IRoot
         {
           sets.push({
             kind,
-            name: value.name,
+            // A banner set has no name.
+            name: value.name ?? "",
             hullIndex,
             visibilityGroup: value.visibilityGroup,
             visible: declaredSet.has(value.visibilityGroup)
@@ -5219,9 +5221,14 @@ function findTurretAreaParameter(dataMgr, colors, areaMaterials, areaType, info)
   return null;
 }
 
+// A copy as a plain array. Record vectors are typed arrays, which Array.from copies through their iterator; an indexed
+// copy into a preallocated array is many times faster for them.
 function arrayValue(value, fallback)
 {
-  return value ? Array.from(value) : fallback.slice();
+  if (!value) return fallback.slice();
+  const result = new Array(value.length);
+  for (let index = 0; index < value.length; index++) result[index] = value[index];
+  return result;
 }
 
 /** The larger of a booster transform's X and Y basis lengths (EveBoosterSet2.cpp:785). */

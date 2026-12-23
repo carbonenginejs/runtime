@@ -52,7 +52,11 @@ export class EveSOFDataDecalIndexBuffer extends ICustomPersist
    */
   GetIndices()
   {
-    return Array.from(this.indexBuffer, value => Number(value) >>> 0);
+    // An indexed copy into a preallocated array: Array.from copies a typed array through its iterator, many times slower.
+    const indices = this.indexBuffer;
+    const result = new Array(indices.length);
+    for (let index = 0; index < indices.length; index++) result[index] = indices[index];
+    return result;
   }
 
   // ICustomPersist interface (EveSOFData.h:1314-1318, cpp:958-978):

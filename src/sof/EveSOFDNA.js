@@ -496,29 +496,31 @@ export class EveSOFDNA extends IRoot
   }
 
   /**
-   * Returns the selected hull record's live banner list.
+   * Returns the selected hull's banners grouped by usage.
    *
-   * @implemented
+   * @adapted Carbon returns the data manager's stored groups; ours builds them from the hull's own banners on each
+   *   call (EveSOFDataHull.getBanners).
    * @param {number} [hullIndex=0] The hull's index in the DNA.
-   * @returns {Array<object>} The hull's banners; the stored array, not a copy.
+   * @returns {Array<object>} The hull's banner groups (HullBannerData).
    * @carbon
    */
   GetHullBanners(hullIndex = 0)
   {
-    return this.hullDatas[hullIndex].banners;
+    return EveSOFDataHull.getBanners(this.hullDatas[hullIndex]);
   }
 
   /**
-   * Returns the selected hull record's live banner-set list.
+   * Returns the selected hull's banner sets.
    *
-   * @implemented
+   * @adapted Carbon returns the data manager's stored sets; ours builds them from the hull's own sets on each call
+   *   (EveSOFDataHull.getBannerSets).
    * @param {number} [hullIndex=0] The hull's index in the DNA.
-   * @returns {Array<object>} The hull's banner sets; the stored array, not a copy.
+   * @returns {Array<object>} The hull's banner sets (HullBannerSetData).
    * @carbon
    */
   GetHullBannerSets(hullIndex = 0)
   {
-    return this.hullDatas[hullIndex].bannerSets;
+    return EveSOFDataHull.getBannerSets(this.hullDatas[hullIndex]);
   }
 
   /**

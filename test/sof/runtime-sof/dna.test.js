@@ -3,8 +3,8 @@ import { ClassInfo } from "../../../npm/dist/blue/exposure/ClassInfo.js";
 import { BeClasses, getRegisteredConstructor } from "../../../npm/dist/blue/exposure/registry.js";
 import { composeStubResMan } from "../../support/stubResMan.js";
 import {
-  decalSet, documentObject, hazeSet, hullRecord, installSofResMan, lightSet, locatorSet, locatorSetGroup, planeSet,
-  sofCatalogue, spotlightSet, spriteLineSet, spriteSet,
+  banner, bannerSet, decalSet, documentObject, hazeSet, hullRecord, installSofResMan, lightSet, locatorSet,
+  locatorSetGroup, planeSet, sofCatalogue, spotlightSet, spriteLineSet, spriteSet,
 } from "../../support/sofResMan.js";
 import { EDITFLAGS, LOADOBJECT_INIT_FLAG } from "../../../npm/dist/blue/exposure/consts/index.js";
 
@@ -3504,7 +3504,7 @@ test("SOF emits and hydrates legacy banners with external texture bindings", {
   skip: !hasHydrationConsumerBundles,
 }, async () => {
   const data = createData();
-  data.hull[0].banners = [{
+  data.hull[0].banners = [banner({
     usage: EveSOFDataHullBanner.Usage.HORIZONTAL_BANNER,
     visibilityGroup: "primary",
     boneIndex: 5,
@@ -3522,14 +3522,14 @@ test("SOF emits and hydrates legacy banners with external texture bindings", {
       noiceOctaves: 6,
       saturation: 0.75,
     },
-  }, {
+  }), banner({
     usage: EveSOFDataHullBanner.Usage.ALLIANCE_LOGO,
     visibilityGroup: "hidden",
-  }, {
+  }), banner({
     usage: EveSOFDataHullBanner.Usage.HORIZONTAL_BANNER,
     visibilityGroup: "primary",
     position: [4, 5, 6],
-  }];
+  })];
   data.faction[0].visibilityGroupSet = { visibilityGroups: [{ str: "primary" }] };
   data.generic.bannerShader = {
     shader: "res:/banner.fx",
@@ -3589,7 +3589,7 @@ test("SOF6 banner sets group usages numerically and preserve optional lights", {
 }, async () => {
   const data = createData();
   data.hull[0].sof6 = true;
-  data.hull[0].bannerSets = [{
+  data.hull[0].bannerSets = [bannerSet({
     visibilityGroup: "primary",
     banners: [{
       usage: EveSOFDataHullBannerSetItem.Usage.HORIZONTAL_BANNER,
@@ -3608,13 +3608,13 @@ test("SOF6 banner sets group usages numerically and preserve optional lights", {
       usage: EveSOFDataHullBannerSetItem.Usage.ALLIANCE_LOGO,
       position: [1, 0, 0],
     }],
-  }, {
+  }), bannerSet({
     visibilityGroup: "hidden",
     banners: [{ usage: 0 }],
-  }, {
+  }), bannerSet({
     visibilityGroup: "primary",
     banners: [],
-  }];
+  })];
   data.faction[0].visibilityGroupSet = { visibilityGroups: [{ str: "primary" }] };
   data.generic.bannerShader = { shader: "res:/banner6.fx", defaultParameters: [], defaultTextures: [] };
 
@@ -5654,14 +5654,14 @@ test("banners only attach to space-object roots, never layout children", async (
   const data = createData();
   data.faction[0].visibilityGroupSet = { visibilityGroups: [{ str: "primary" }] };
   data.generic.bannerShader = { shader: "res:/banner.fx", defaultParameters: [], defaultTextures: [] };
-  data.hull[0].banners = [{ usage: 3, visibilityGroup: "primary" }];
+  data.hull[0].banners = [banner({ usage: 3, visibilityGroup: "primary" })];
   data.hull[0].locatorSets = [locatorSet({
     name: "spots",
     locators: [{ position: [1, 0, 0], rotation: [0, 0, 0, 1], scaling: [1, 1, 1], boneIndex: -1 }],
   })];
   data.hull[1].geometryResFilePath = "res:/model/child.gr2";
-  data.hull[1].banners = [{ usage: 3, visibilityGroup: "primary" }];
-  data.hull[1].bannerSets = [{ visibilityGroup: "primary", banners: [{ usage: 3 }] }];
+  data.hull[1].banners = [banner({ usage: 3, visibilityGroup: "primary" })];
+  data.hull[1].bannerSets = [bannerSet({ visibilityGroup: "primary", banners: [{ usage: 3 }] })];
   data.layout = [{
     name: "graph",
     seed: 1,

@@ -105,6 +105,18 @@ export function hazeSet(values)
   return documentObject({ _type: "EveSOFDataHullHazeSet", ...values });
 }
 
+/** A hull banner record, as resMan reads one from a hull file. @param {object} values @returns {object} */
+export function banner(values)
+{
+  return documentObject({ _type: "EveSOFDataHullBanner", ...values });
+}
+
+/** A hull banner set record, as resMan reads one from a hull file. @param {object} values @returns {object} */
+export function bannerSet(values)
+{
+  return documentObject({ _type: "EveSOFDataHullBannerSet", ...values });
+}
+
 // A light item's class by its LIGHT_TYPE: Carbon's constructors set m_data.type (EveSOFData.cpp:1014-1025).
 const LIGHT_SET_ITEM_CLASSES = [
   "EveSOFDataHullLightSetItem",
