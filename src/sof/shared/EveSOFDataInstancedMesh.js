@@ -96,7 +96,7 @@ export class EveSOFDataInstancedMesh extends IRoot
     {
       const item = mesh.instances[index];
       const scaling = Array.from(item.scaling);
-      const matrix = mat4.fromRotationTranslationScale(mat4.create(), item.rotation, item.translation, scaling);
+      const matrix = mat4.fromRotationTranslationScale(scratch.mat4_0, item.rotation, item.translation, scaling);
       includeTransformedScalingBounds(bounds, matrix, scaling);
       const transform0 = [ matrix[0], matrix[4], matrix[8], matrix[12] ];
       const transform1 = [ matrix[1], matrix[5], matrix[9], matrix[13] ];
@@ -130,6 +130,9 @@ export class EveSOFDataInstancedMesh extends IRoot
 
 }
 
+/** Module scratch for `getData`, whose matrix and points are read into plain arrays before it returns. */
+const scratch = { mat4_0: mat4.create(), vec3_0: vec3.create(), vec3_1: vec3.create() };
+
 function createEmptyBounds()
 {
   return {
@@ -150,7 +153,7 @@ function includeTransformedScalingBounds(bounds, matrix, scaling)
     {
       for (const z of [ -extent[2], extent[2] ])
       {
-        const point = vec3.transformMat4(vec3.create(), [ x, y, z ], matrix);
+        const point = vec3.transformMat4(scratch.vec3_0, vec3.set(scratch.vec3_1, x, y, z), matrix);
         for (let axis = 0; axis < 3; axis++)
         {
           bounds.min[axis] = Math.min(bounds.min[axis], point[axis]);
