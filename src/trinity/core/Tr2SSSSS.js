@@ -97,13 +97,28 @@ export class Tr2SSSSS extends IRoot
   @type.float32
   subSurfaceScatteringWidth = 0.1277;
 
-  /** m_screenSpaceSubSurfaceScatteringEffect (Tr2EffectPtr): the blur, made on first use. @carbon */
+  /**
+   * m_screenSpaceSubSurfaceScatteringEffect (Tr2EffectPtr, Tr2SSSSS.h:42): the blur, made on first use.
+   *
+   * @carbon
+   */
+  @type.object.ref("Tr2Effect")
   _screenSpaceSubSurfaceScatteringEffect = null;
 
-  /** m_specularRecombineEffect (Tr2EffectPtr): the recombine, made on first use. @carbon */
+  /**
+   * m_specularRecombineEffect (Tr2EffectPtr, Tr2SSSSS.h:43): the recombine, made on first use.
+   *
+   * @carbon
+   */
+  @type.object.ref("Tr2Effect")
   _specularRecombineEffect = null;
 
-  /** m_subSurfaceFrontScatterColorBuffer (Tr2GpuStructuredBufferPtr): the kernel the blur reads. @carbon */
+  /**
+   * m_subSurfaceFrontScatterColorBuffer (Tr2GpuStructuredBufferPtr, Tr2SSSSS.h:45): the kernel the blur reads.
+   *
+   * @carbon
+   */
+  @type.object.ref("Tr2GpuStructuredBuffer")
   _subSurfaceFrontScatterColorBuffer = null;
 
   /**
@@ -222,10 +237,11 @@ export class Tr2SSSSS extends IRoot
    * from the skin profile times each tap's area, the centre tap moved first, the weights normalized, then scaled
    * per channel by the front scatter colour, the centre tap towards one.
    *
-   * @implemented
+   * Carbon: Tr2SSSSS::UpdateSubSurfaceFrontScatterData (trinity/trinity/Tr2SSSSS.cpp:187-267).
+   *
+   * @adapted the kernel is computed in doubles and rounded once on upload, where Carbon computes in float.
    * @param {Tr2RenderContext} renderContext The context to map the buffer on.
    * @returns {void}
-   * Carbon: Tr2SSSSS::UpdateSubSurfaceFrontScatterData (trinity/trinity/Tr2SSSSS.cpp:187-267).
    * @carbon
    */
   UpdateSubSurfaceFrontScatterData(renderContext)
@@ -313,9 +329,11 @@ export class Tr2SSSSS extends IRoot
    * The skin profile at an offset: the red channel of d'Eon's profile used for all three channels, scaled per channel
    * by the falloff, without its directly bounced first gaussian.
    *
+   * Carbon: profile, anonymous namespace (trinity/trinity/Tr2SSSSS.cpp:39-55).
+   *
+   * @adapted computed in doubles, where Carbon computes in float.
    * @param {number} r The offset.
    * @returns {number[]} The three channel values.
-   * Carbon: profile, anonymous namespace (trinity/trinity/Tr2SSSSS.cpp:39-55).
    * @carbon
    */
   static _profile(r)
@@ -335,10 +353,12 @@ export class Tr2SSSSS extends IRoot
   /**
    * One gaussian of the profile per channel, its width scaled by the falloff. 3.14 is Carbon's constant, not pi.
    *
+   * Carbon: gaussian, anonymous namespace (trinity/trinity/Tr2SSSSS.cpp:21-37).
+   *
+   * @adapted computed in doubles, where Carbon computes in float.
    * @param {number} variance The gaussian's variance.
    * @param {number} r The offset.
    * @returns {number[]} The three channel values.
-   * Carbon: gaussian, anonymous namespace (trinity/trinity/Tr2SSSSS.cpp:21-37).
    * @carbon
    */
   static _gaussian(variance, r)
@@ -352,10 +372,10 @@ export class Tr2SSSSS extends IRoot
     return g;
   }
 
-  /** Vector2( 1.0f, 0.0f ) (cpp:126). */
+  /** Vector2( 1.0f, 0.0f ) (cpp:134). */
   static _directionX = vec2.fromValues(1, 0);
 
-  /** Vector2( 0.0f, 1.0f ) (cpp:146). */
+  /** Vector2( 0.0f, 1.0f ) (cpp:153). */
   static _directionY = vec2.fromValues(0, 1);
 
 }
