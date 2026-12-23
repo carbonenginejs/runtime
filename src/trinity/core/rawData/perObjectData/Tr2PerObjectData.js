@@ -129,7 +129,8 @@ export class Tr2PerObjectData
    *
    * @param {bigint} pickingPointer The picking identity, kept to 64 unsigned bits.
    * @throws {TypeError} When the value is not a BigInt.
-   * @adapted a JavaScript number holds 53 integer bits: the uint64 is a BigInt, and any other type throws
+   * @adapted a JavaScript number holds 53 integer bits: the uint64 is a BigInt wrapped to 64 unsigned bits, and an
+   *   explicit type test throws for any other type
    * @carbon
    */
   SetPickingPointer(pickingPointer)
@@ -200,7 +201,8 @@ export class Tr2PerObjectData
    * Adapted: Tr2IndirectDrawBufferWriter is unported and nothing on this path draws
    * indirectly; Carbon's base asserts here too.
    *
-   * @notImplemented Carbon's base body is only CCP_ASSERT( false ); the throw stands for it
+   * @adapted Carbon's base body is only CCP_ASSERT( false ), which a release build compiles out: the body throws where
+   *   release Carbon does nothing, and declares neither parameter
    * @carbon
    */
   ApplyConstantBuffers()
