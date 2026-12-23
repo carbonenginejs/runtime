@@ -780,7 +780,9 @@ export class Tr2GrannyAnimation extends IInitialize
    * is null when that geometry was read from a CMF file. Adapted because a
    * standalone resource is a decoded payload rather than a granny_file.
    *
-   * @adapted JavaScript has no Granny SDK: answers the decoded gr2 read, where Carbon answers a granny_file_info
+   * @adapted JavaScript has no Granny SDK: answers the decoded gr2 read, where Carbon answers a granny_file_info; an
+   *   invalid standalone file answers null without Carbon's "is not a valid Granny file" error, and a read with no
+   *   animations array answers null
    * @returns {object|null} The gr2 read.
    * @carbon
    */
@@ -838,7 +840,13 @@ export class Tr2GrannyAnimation extends IInitialize
    *
    * @param {object} [resource] The resource that changed, on the notify-target path; omitted on a direct call.
    * @returns {boolean} Whether the rig is initialized.
-   * @adapted JavaScript has no Granny SDK: the pose is built from the decoded payload, and the bounds cache is invalidated here
+   * @adapted JavaScript has no Granny SDK: the pose is built from the decoded payload, and the bounds cache is
+   *   invalidated here with the rest of the rig state Carbon's Cleanup clears; resource is optional, and whether the
+   *   rig is initialized is returned where Carbon returns nothing; a secondary resource or a primary with no data
+   *   returns without Carbon's "not found or not a valid" error, and there is no IsGood test of the data source; a
+   *   skeleton with no bones fails; the CMF branch does not consume the layer queues; the pose is pumped with Update( 0
+   *   ) whether or not there is a geometry resource, and not at all for a CMF file with no skeleton; model, mesh
+   *   binding and skeleton fields are read under either casing
    * @carbon
    */
   RebuildCachedData(resource)
@@ -2103,7 +2111,8 @@ export class Tr2GrannyAnimation extends IInitialize
    * Carbon method GetAnimationNames (MAP_METHOD_AND_WRAP).
    *
    * @returns {string[]} The names of the primary file's animations, then each loaded secondary file's.
-   * @adapted JavaScript has no Granny SDK: names are read from each resource's decoded payload
+   * @adapted JavaScript has no Granny SDK: names are read from each resource's decoded payload; one path serves the CMF
+   *   and Granny branches, and a secondary is read without Carbon's IsPrepared test or its "is not a valid" error
    */
   GetAnimationNames()
   {
@@ -2375,7 +2384,9 @@ export class Tr2GrannyAnimation extends IInitialize
    * @param {string} boneName The bone name.
    * @param {mat4} out Receives the bone's world transform.
    * @returns {mat4|false} `out`, or false when the bone is not found.
-   * @adapted JavaScript has no Granny SDK: the bone is found in the runtime model's name map and its matrix copied out
+   * @adapted JavaScript has no Granny SDK: the bone is found in the runtime model's name map and its matrix copied out,
+   *   one path for the CMF and Granny branches; returns the output matrix where Carbon returns true, and coerces
+   *   boneName to a string
    * @carbon
    */
   GetBoneWorldTransform(boneName, out)

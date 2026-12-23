@@ -203,7 +203,9 @@ export class GrannyBoneOffset extends IInitialize
    * @param {quat} rotation The local rotation, changed in place.
    * @param {vec3} position The local position, changed in place.
    * @returns {boolean} False when the joint has no offset.
-   * @adapted gl-matrix getRotation and getTranslation stand in for Carbon's Decompose
+   * @adapted the runtime's mat4.getRotation and mat4.getTranslation stand in for Carbon's Decompose; getRotation is
+   *   Decompose's rotation half, the identity for a zero scale included, but converts with gl-matrix's fromMat3, whose
+   *   sign and rounding can differ from Carbon's RotationQuaternion
    * @carbon
    */
   ApplyToLocal(joint, rotation, position)
