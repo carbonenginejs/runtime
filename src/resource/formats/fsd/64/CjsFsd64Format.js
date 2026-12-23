@@ -39,7 +39,7 @@ const OUTPUT_PAYLOAD = "payload";
  * @property {CjsFsdVariantMetadata} metadata Variant metadata.
  */
 
-/** The table type each binary type translates into. A LIST, MAP or OBJECT value is untyped inside. */
+/** The table type each binary type translates into, every one of them. A LIST, MAP or OBJECT value is untyped inside. */
 const TABLE_TYPES = {
     [CjsFsd64Binary.Type.BOOLEAN]: CjsTableData.Type.boolean,
     [CjsFsd64Binary.Type.FLOAT_32]: CjsTableData.Type.float32,
@@ -58,20 +58,6 @@ const TABLE_TYPES = {
 };
 
 /**
- * The table type of one schema value.
- *
- * @param {object} descriptor A schema value descriptor.
- * @param {string} label The value's name, for the error.
- * @returns {string} A `CjsTableData.Type` name.
- * @throws {TypeError} When the binary type has no table type.
- */
-function TableType(descriptor, label)
-{
-    if (!Object.hasOwn(TABLE_TYPES, descriptor.type)) throw new TypeError(`FSD ${descriptor.type} ${label} has no table type`);
-    return TABLE_TYPES[descriptor.type];
-}
-
-/**
  * The table's key and columns, from the root descriptor. A root MAP's key identifies its rows; a root OBJECT is one
  * record keyed by zero. A field behind a presence bit is optional. A MAP of scalar values has no columns. A column's
  * reference is the one its field descriptor carries; the binary records none.
@@ -81,7 +67,7 @@ function TableType(descriptor, label)
  */
 function TableShape(container)
 {
-    const key = container.type === CjsFsd64Binary.Type.MAP ? { type: TableType(container.key, "key"), primaryKey: true } : null;
+    const key = container.type === CjsFsd64Binary.Type.MAP ? { type: TABLE_TYPES[container.key.type], primaryKey: true } : null;
     const fields = container.value ? [] : container.fields;
     return { key, columns: fields.map(TableColumn) };
 }
@@ -95,7 +81,7 @@ function TableShape(container)
  */
 function TableColumn(field)
 {
-    const column = { name: field.name, type: TableType(field, field.name) };
+    const column = { name: field.name, type: TABLE_TYPES[field.type] };
     if (field.reference !== undefined) column.reference = { table: field.reference.table, column: field.reference.column };
     if (field.presenceMask !== undefined) column.optional = true;
     return column;
