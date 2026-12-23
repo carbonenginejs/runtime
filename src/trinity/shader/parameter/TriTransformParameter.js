@@ -6,7 +6,7 @@ import { type } from "#schema";
 import { mat4 } from "#math/mat4";
 import { quat } from "#math/quat";
 import { vec3 } from "#math/vec3";
-import { FNV1_INITIAL, hashFnv1Floats, hashFnv1String } from "#utils/hash";
+import { hashFnv1Floats, hashFnv1String } from "#utils/hash";
 import { TRITRANSFORMBASE } from "#consts/graphics";
 import { Tr2Renderer } from "../../core/Tr2Renderer.js";
 
@@ -92,12 +92,11 @@ export class TriTransformParameter extends ITriEffectParameter
    * @adapted no struct memory or name pointer to hash, so members and name characters are hashed: transformBase as a
    *   float, then translation, scaling and rotation, where Carbon's bytes run transformBase as an int, then scaling,
    *   rotationCenter, rotation, translation and worldTransform; not yet ported: rotationCenter and the world transform.
-   *   startingHash defaults to the FNV-1 initial value, where Carbon's parameter has no default.
-   * @param {number} [startingHash] The hash to continue from; the FNV-1 initial value by default.
+   * @param {number} startingHash The hash to continue from.
    * @returns {number} The hash.
    * @carbon
    */
-  GetHashValue(startingHash = FNV1_INITIAL)
+  GetHashValue(startingHash)
   {
     startingHash = hashFnv1Floats([this.transformBase], startingHash);
     startingHash = hashFnv1Floats(this.translation, startingHash);
@@ -123,16 +122,14 @@ export class TriTransformParameter extends ITriEffectParameter
    * Carbon declaration: TriTransformParameter::CopyValueToEffect (trinity/trinity/Shader/Parameter/TriTransformParameter.h:28).
    *
    * @adapted not yet ported: the TRITB_OBJECT branch's inverse object world matrix; a Float32Array view replaces the
-   *   byte pointer, so whole floats are written. size defaults to 64 and context to null, where Carbon's parameters
-   *   have no defaults; a size under 4 or one that is not a number writes all 16 floats, where Carbon writes size
-   *   bytes, and the count is clamped to the view's length.
+   *   byte pointer, so whole floats are written.
    * @param {number} _inputType The shader stage; unused.
    * @param {Float32Array} dest Receives the transposed matrix.
-   * @param {number} [size] The destination's size in bytes; at most 16 floats are written.
-   * @param {object|null} [context] The render context; unused.
+   * @param {number} size The destination's size in bytes; at most 16 floats are written (TriTransformParameter.cpp:79).
+   * @param {object} context The render context; unused.
    * @carbon
    */
-  CopyValueToEffect(_inputType, dest, size = 64, context = null)
+  CopyValueToEffect(_inputType, dest, size, context)
   {
     const transform = mat4.create();
     const rotationCenter = this.rotationCenter;
@@ -156,7 +153,7 @@ export class TriTransformParameter extends ITriEffectParameter
     }
     const out = mat4.create();
     mat4.transpose(out, transform);
-    const count = Math.min(16, Math.floor(Number(size) / 4) || 16, dest.length);
+    const count = Math.min(16, Math.floor(Number(size) / 4));
     for (let i = 0; i < count; i++)
     {
       dest[i] = out[i];

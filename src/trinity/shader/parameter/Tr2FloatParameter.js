@@ -5,7 +5,7 @@ import { IInitialize } from "#blue";
 import { ITriEffectParameter } from "./ITriEffectParameter.js";
 import { ITriReroutable } from "../../core/ITriReroutable.js";
 import { type } from "#schema";
-import { FNV1_INITIAL, hashFnv1Floats, hashFnv1String } from "#utils/hash";
+import { hashFnv1Floats, hashFnv1String } from "#utils/hash";
 
 
 /**
@@ -82,13 +82,12 @@ export class Tr2FloatParameter extends ITriEffectParameter
   /**
    * Content hash: value bytes then name (Carbon hashes the interned name pointer).
    *
-   * @adapted JavaScript has no interned name pointer to hash, so the name's characters are hashed; startingHash
-   *   defaults to the FNV-1 initial value, where Carbon's parameter has no default.
-   * @param {number} [startingHash] The hash to continue from; the FNV-1 initial value by default.
+   * @adapted JavaScript has no interned name pointer to hash, so the name's characters are hashed.
+   * @param {number} startingHash The hash to continue from.
    * @returns {number} The hash.
    * @carbon
    */
-  GetHashValue(startingHash = FNV1_INITIAL)
+  GetHashValue(startingHash)
   {
     return hashFnv1String(this.name, hashFnv1Floats(this._valueRef, startingHash));
   }
@@ -165,13 +164,12 @@ export class Tr2FloatParameter extends ITriEffectParameter
   /**
    * Points the parameter at an external float view and seeds it with the current value; a target under 4 bytes clears the reroute instead. Bindings are notified of the effective destination either way.
    *
-   * @adapted a Float32Array view replaces Carbon's raw destination pointer; size defaults to 4, where Carbon's
-   *   parameter has no default.
+   * @adapted a Float32Array view replaces Carbon's raw destination pointer
    * @param {Float32Array|null} dest The external float view; ignored when size is under 4.
-   * @param {number} [size] destination capacity in bytes
+   * @param {number} size destination capacity in bytes
    * @carbon
    */
-  SetDestination(dest, size = 4)
+  SetDestination(dest, size)
   {
     if (size >= 4)
     {

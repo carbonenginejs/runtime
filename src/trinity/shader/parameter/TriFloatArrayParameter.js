@@ -5,7 +5,7 @@ import { IInitialize, BlueList } from "#blue";
 import { INotify } from "#blue";
 import { ITriEffectParameter } from "./ITriEffectParameter.js";
 import { type } from "#schema";
-import { FNV1_INITIAL, hashFnv1Floats, hashFnv1String } from "#utils/hash";
+import { hashFnv1Floats, hashFnv1String } from "#utils/hash";
 import { TriVector4 } from "./TriVector4.js";
 
 
@@ -72,13 +72,12 @@ export class TriFloatArrayParameter extends ITriEffectParameter
   /**
    * Content hash: each row's vec4 bytes, then name.
    *
-   * @adapted JavaScript has no interned name pointer to hash, so the name's characters are hashed; startingHash
-   *   defaults to the FNV-1 initial value, where Carbon's parameter has no default.
-   * @param {number} [startingHash] The hash to continue from; the FNV-1 initial value by default.
+   * @adapted JavaScript has no interned name pointer to hash, so the name's characters are hashed.
+   * @param {number} startingHash The hash to continue from.
    * @returns {number} The hash.
    * @carbon
    */
-  GetHashValue(startingHash = FNV1_INITIAL)
+  GetHashValue(startingHash)
   {
     for (const row of this.value)
     {

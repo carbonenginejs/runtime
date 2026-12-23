@@ -7,7 +7,7 @@ import { IInitialize } from "#blue";
 import { type } from "#schema";
 import { blue } from "#blue";
 import { ITr2GpuBuffer } from "../../core/ITr2GpuBuffer.js";
-import { FNV1_INITIAL, hashFnv1String } from "#utils/hash";
+import { hashFnv1String } from "#utils/hash";
 import { ITriEffectParameter } from "./ITriEffectParameter.js";
 import { ITriEffectResourceParameter } from "./ITriEffectResourceParameter.js";
 
@@ -77,13 +77,12 @@ export class Tr2GeometryBufferParameter extends ITriEffectResourceParameter
   /**
    * Content hash: resource path (when set) then name.
    *
-   * @adapted JavaScript has no interned name pointer to hash, so the name's characters are hashed; startingHash
-   *   defaults to the FNV-1 initial value, where Carbon's parameter has no default.
-   * @param {number} [startingHash] The hash to continue from; the FNV-1 initial value by default.
+   * @adapted JavaScript has no interned name pointer to hash, so the name's characters are hashed.
+   * @param {number} startingHash The hash to continue from.
    * @returns {number} The hash.
    * @carbon
    */
-  GetHashValue(startingHash = FNV1_INITIAL)
+  GetHashValue(startingHash)
   {
     if (this.resourcePath)
     {
