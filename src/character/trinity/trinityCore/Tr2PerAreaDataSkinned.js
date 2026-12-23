@@ -34,6 +34,12 @@ export class Tr2PerAreaDataSkinned extends Tr2PerObjectData
   _jointTransforms = new Float32Array(TR2_MAX_BONES_PER_MESHAREA * 12); // alloc: retained native palette buffer
 
   /**
+   * Ours: the bytes of the palette's set joints, which `SetPerObjectDataToDevice` copies; taken again only when the
+   * joint count changes, as the palette itself never moves.
+   */
+  _jointBytes = new Uint8Array(0); // alloc: no joints yet
+
+  /**
    * m_perObjectDataPtr: the object owns world, mirror and PS data.
    *
    * @carbon
@@ -130,7 +136,11 @@ export class Tr2PerAreaDataSkinned extends Tr2PerObjectData
       if (!Failed(mapped.result) && mapped.data)
       {
         this._perObjectDataPtr.UpdateVertexShaderCBMirror(mapped.data, renderContext);
-        const bytes = new Uint8Array(this._jointTransforms.buffer, this._jointTransforms.byteOffset, this._jointCount * 48); // alloc: byte view of the retained palette, no backing allocation
+        let bytes = this._jointBytes;
+        if (bytes.length !== this._jointCount * 48)
+        {
+          bytes = this._jointBytes = new Uint8Array(this._jointTransforms.buffer, this._jointTransforms.byteOffset, this._jointCount * 48); // alloc: byte view of the retained palette, kept while the count holds
+        }
         mapped.data.set(bytes);
         buffer.Unlock(renderContext);
         uploaded += 1;
