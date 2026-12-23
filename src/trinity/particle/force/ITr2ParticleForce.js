@@ -52,7 +52,7 @@ export class ITr2ParticleForce extends IRoot
    * (ITr2ParticleForce.h:14): the base body is empty, so a force that draws nothing
    * inherits this.
    *
-   * @adapted
+   * @implemented
    * @param {ITr2DebugRenderer2} _renderer The debug renderer.
    * @param {mat4} _worldTransform The owning particle system's world transform.
    * @param {box3} _aabb The particle system's bounds, packed min/max.

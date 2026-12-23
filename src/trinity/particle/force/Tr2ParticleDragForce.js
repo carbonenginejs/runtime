@@ -27,7 +27,7 @@ export class Tr2ParticleDragForce extends ITr2ParticleForce
   /**
    * Carbon's drag force is proportional and opposite to velocity.
    *
-   * @adapted
+   * @adapted no XMVECTOR value returns: writes the force into the caller's out vector.
    * @param {vec3} _position The particle position; not read.
    * @param {vec3} velocity The particle velocity.
    * @param {number} _dt Frame time; not read.
@@ -45,7 +45,7 @@ export class Tr2ParticleDragForce extends ITr2ParticleForce
    * Nothing to advance per frame: drag is computed from each particle's current
    * velocity.
    *
-   * @adapted
+   * @implemented
    * @param {number} _dt Frame time; not read.
    * @carbon
    */

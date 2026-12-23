@@ -35,7 +35,7 @@ export class Tr2ParticleDirectForce extends ITr2ParticleForce
   /**
    * Copies the authored constant force into caller-owned output.
    *
-   * @adapted
+   * @adapted no XMVECTOR value returns: copies the force into the caller's out vector.
    * @param {vec3} _position The particle position; not read.
    * @param {vec3} _velocity The particle velocity; not read.
    * @param {number} _dt Frame time; not read.
@@ -53,7 +53,7 @@ export class Tr2ParticleDirectForce extends ITr2ParticleForce
    * Nothing to advance per frame: the force vector is authored and never
    * changes.
    *
-   * @adapted
+   * @implemented
    * @param {number} _dt Frame time; not read.
    * @carbon
    */

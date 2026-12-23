@@ -55,7 +55,7 @@ export class Tr2ParticleVortexForce extends ITr2ParticleForce
   /**
    * Applies Carbon's normalized tangential vortex force.
    *
-   * @adapted
+   * @adapted no XMVECTOR value returns: writes the force into the caller's out vector; Math.fround keeps Carbon's float steps.
    * @param {vec3} position The particle position.
    * @param {vec3} _velocity The particle velocity; not read.
    * @param {number} _dt Frame time; not read.
@@ -89,7 +89,7 @@ export class Tr2ParticleVortexForce extends ITr2ParticleForce
    * Nothing to advance per frame: the vortex is fully described by its axis,
    * position and magnitude.
    *
-   * @adapted
+   * @implemented
    * @param {number} _dt Frame time; not read.
    * @carbon
    */

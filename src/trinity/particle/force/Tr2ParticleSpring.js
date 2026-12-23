@@ -43,7 +43,7 @@ export class Tr2ParticleSpring extends ITr2ParticleForce
   /**
    * Applies Carbon's linear spring force toward the configured origin.
    *
-   * @adapted
+   * @adapted no XMVECTOR value returns: writes the force into the caller's out vector.
    * @param {vec3} position The particle position.
    * @param {vec3} _velocity The particle velocity; not read.
    * @param {number} _dt Frame time; not read.
@@ -62,7 +62,7 @@ export class Tr2ParticleSpring extends ITr2ParticleForce
    * Nothing to advance per frame: the spring force depends only on each
    * particle's current position.
    *
-   * @adapted
+   * @implemented
    * @param {number} _dt Frame time; not read.
    * @carbon
    */

@@ -30,7 +30,7 @@ export class Tr2ParticleFluidDragForce extends ITr2ParticleForce
   /**
    * Applies quadratic drag and Carbon's one-frame velocity reversal clamp.
    *
-   * @adapted
+   * @adapted no XMVECTOR value returns: writes the force into the caller's out vector; Math.fround keeps Carbon's float steps.
    * @param {vec3} _position The particle position; not read.
    * @param {vec3} velocity The particle velocity.
    * @param {number} dt Frame time, for the reversal clamp.
@@ -62,7 +62,7 @@ export class Tr2ParticleFluidDragForce extends ITr2ParticleForce
    * Nothing to advance per frame: the drag term is derived from the particle's
    * current velocity and the step it is being integrated over.
    *
-   * @adapted
+   * @implemented
    * @param {number} _dt Frame time; not read.
    * @carbon
    */
