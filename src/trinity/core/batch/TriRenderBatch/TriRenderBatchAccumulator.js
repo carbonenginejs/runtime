@@ -11,7 +11,7 @@ import { RenderingMode } from "#consts/graphics";
 import { Topology } from "#consts/render-context";
 
 import { ITriRenderBatchAccumulator } from "./ITriRenderBatchAccumulator.js";
-import { CanBeBinned, OrderOf, Tr2GdprBatchFullPartition, Tr2RenderBatch } from "./Tr2RenderBatch.js";
+import { CanBeBinned, OrderOf, Tr2GdprBatchFullPartition, Tr2GdprBatchStableFullPartition, Tr2RenderBatch } from "./Tr2RenderBatch.js";
 
 
 /**
@@ -194,9 +194,9 @@ export class TriRenderBatchAccumulator extends ITriRenderBatchAccumulator
   // bin-run's length onto its leading batch's groupCount.
 
   /**
-   * Sorts and group-counts the collected batches: a no-op for the
-   * order-preserving key generator, a full bin partition of both vectors for
-   * GDPR-enabled ones, and a plain comparator sort otherwise.
+   * Carbon TriRenderBatchAccumulator::Finalize (TriRenderBatch.h:383-410): sorts and group-counts the collected
+   * batches: a no-op for the order-preserving key generator, a full bin partition of both vectors for GDPR-enabled
+   * ones (the stable partition for a stable-sort generator), and a plain comparator sort otherwise.
    *
    * @adapted JavaScript has no templates: the sort type is read at run time, and Array.sort being stable serves both sort types
    * @carbon
@@ -208,8 +208,10 @@ export class TriRenderBatchAccumulator extends ITriRenderBatchAccumulator
 
     if (this.keyGenerator.ALLOW_GDPR)
     {
-      Tr2GdprBatchFullPartition(this.gdprBatches);
-      Tr2GdprBatchFullPartition(this.batches);
+      const partition = sortType === RenderBatchSortType.RENDERBATCHSORTTYPE_STABLE_SORT
+        ? Tr2GdprBatchStableFullPartition : Tr2GdprBatchFullPartition;
+      partition(this.gdprBatches);
+      partition(this.batches);
       return;
     }
 
