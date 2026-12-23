@@ -4,6 +4,7 @@ import { meta } from "../../../npm/dist/blue/exposure/index.js";
 import {blue, BlueAsyncRes, BlueResMan, MotherLode, ICacheable, getMotherLodeKey} from "../../../npm/dist/blue/index.js";
 import { TriTextureRes } from "../../../npm/dist/trinity/resources/index.js";
 import {normalizeResourcePath} from "../../../npm/dist/blue/services/path.js";
+import * as CcpLog from "../../../npm/dist/global/logging/index.js";
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
 
@@ -436,4 +437,51 @@ test("MotherLode inactivity purge preserves failed owners and continues", () =>
   assert.equal(blue.resMan.GetResourceStatus(failing).purged, false);
   assert.equal(blue.resMan.GetResourceStatus(good).purged, true);
   forget(motherLode, failingKey);
+});
+
+test("the cache's exposed rows: maxMemUsage, memUsage, items, nWeak, GetCachedKeys, GetNonCachedKeys (MotherLode_Blue.cpp:19-150)", () =>
+{
+  const motherLode = new MotherLode({ cacheSize: 1000, now: () => 0 });
+  const a = insertSized(motherLode, "a", 100);
+  const b = insertSized(motherLode, "b", 200);
+  const pending = insertSized(motherLode, "pending", 300);
+  pending.resource.known = false;
+  expire(motherLode);
+  const inUse = cacheResource("res:/data/in-use.bin");
+  const inUseKey = getMotherLodeKey("res:/data/in-use.bin");
+  motherLode.Insert(inUseKey, inUse, { time: 10 });
+
+  assert.equal(motherLode.maxMemUsage, 1000);
+  motherLode.maxMemUsage = 2000;
+  assert.equal(motherLode.GetCacheSize(), 2000, "the property is GetCacheSize and SetCacheSize");
+
+  // MotherLode.cpp:458-566: the cached entries with a known size, oldest first; the pending one counts nothing.
+  assert.equal(motherLode.memUsage, 300);
+  assert.deepEqual(motherLode.GetCachedKeys(), [ a.key, b.key ]);
+  assert.deepEqual(motherLode.GetNonCachedKeys(), [ inUseKey ]);
+  assert.equal(motherLode.nWeak(), 1);
+  assert.deepEqual(motherLode.items(), [ [ a.key, a.resource ], [ b.key, b.resource ], [ pending.key, pending.resource ], [ inUseKey, inUse ] ]);
+});
+
+test("verbose logs what the cache does to the MotherLode channel (MotherLode.cpp:104-394)", t =>
+{
+  const messages = [];
+  const sink = (channel, _type, _userData, message) => { if (channel.object === "MotherLode") messages.push(message); };
+  CcpLog.RegisterLogEcho(sink, CcpLog.LogType.LOGTYPE_INFO);
+  t.after(() => CcpLog.UnregisterLogEcho(sink));
+
+  const motherLode = new MotherLode({ cacheSize: 1000, now: () => 0 });
+  const quiet = insertSized(motherLode, "quiet", 100);
+  assert.deepEqual(messages, [], "off by default");
+
+  motherLode.verbose = true;
+  const loud = insertSized(motherLode, "loud", 200);
+  motherLode.Lookup__Result("res:/data/missing.bin", { value: null });
+  expire(motherLode);
+  motherLode.Lookup__Result(loud.key, { value: null });
+
+  assert.deepEqual(messages.slice(0, 2), [ `Object inserted at ${loud.key}`, "Lookup failed for res:/data/missing.bin" ]);
+  assert.ok(messages.includes(`Object at ${quiet.key}, attempting to cache`));
+  assert.ok(messages.includes(`Object at ${loud.key}, size = 200`));
+  assert.equal(messages.at(-1), `Object, Lookup succeeded from cache at ${loud.key}`);
 });

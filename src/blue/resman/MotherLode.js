@@ -1,5 +1,7 @@
 import { BeClasses } from "#exposure/registry";
 import { exposure as be } from "#be";
+import { meta, type } from "#schema";
+import * as CcpLog from "#logging";
 import { blue as blueService } from "../blue.js";
 
 import { assertNonNegativeInteger, assertNonNegativeNumber } from "#utils/validation";
@@ -16,6 +18,9 @@ import { IMotherLode } from "../interfaces/IMotherLode.js";
 import { BlueResMan } from "./BlueResMan.js";
 import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
 import { BlueStatistics } from "../services/BlueStatistics.js";
+
+/** `s_ml = CCP_LOG_DEFINE_CHANNEL( "MotherLode" )` (MotherLode.cpp:36): the cache's log channel. */
+const s_ml = CcpLog.CCP_LOG_DEFINE_CHANNEL("MotherLode", "blue");
 
 /** Bytes in one megabyte, for the cache sizes below. */
 const MEGABYTE = 1024 * 1024;
@@ -177,6 +182,13 @@ export class MotherLode extends IMotherLode
   _now = defaultNow;
 
   /**
+   * `mVerbose` [READWRITE] (MotherLode.cpp:47): logs what the cache does to its channel, where Carbon does: inserts,
+   * lookups, entries offered to the cache and their sizes, and trimming. The key stands in for the object's address
+   * Carbon prints.
+   */
+  verbose = false;
+
+  /**
    * Create an active deterministic resource registry.
    *
    * @param {CjsMotherLodeOptions} [options={}] Clock and recorded-byte cache configuration.
@@ -300,6 +312,7 @@ export class MotherLode extends IMotherLode
         this._UpdateRecord(updated, options);
         this._TouchRecord(updated, options);
         Object.assign(existing, updated);
+        if (this.verbose) CcpLog.CCP_LOG_CH(s_ml, "Object inserted at %S", key);
         return MotherLode._createInsertResult(key, resource, false, false, null);
       }
       if (existing && options.replace === false)
@@ -314,6 +327,7 @@ export class MotherLode extends IMotherLode
         this._CleanupRecord(existing, "replace");
       }
       this._entries.set(key, record);
+      if (this.verbose) CcpLog.CCP_LOG_CH(s_ml, "Object inserted at %S", key);
 
       return MotherLode._createInsertResult(key, resource, true, Boolean(existing), existing === null ? null : existing.resource);
     }
@@ -381,6 +395,11 @@ export class MotherLode extends IMotherLode
     {
       MotherLode._Uncache(record);
       this._TouchRecord(record, EMPTY_ACTIVITY);
+      if (this.verbose) CcpLog.CCP_LOG_CH(s_ml, "Object, Lookup succeeded %sat %S", fromCache ? "from cache " : "", key);
+    }
+    else if (this.verbose)
+    {
+      CcpLog.CCP_LOG_CH(s_ml, "Lookup failed for %S", key);
     }
     TelemetryZone.end(zone);
     return fromCache ? IMotherLode.LookupResult.LOOKUP_CACHED : IMotherLode.LookupResult.LOOKUP_SUCCESS;
@@ -806,7 +825,13 @@ export class MotherLode extends IMotherLode
       {
         const cacheable = MotherLode._QueryCacheable(record.resource);
         if (!cacheable.IsMemoryUsageKnown()) continue;
-        size = this._AcceptedSize(cacheable.GetMemoryUsage());
+        const reported = cacheable.GetMemoryUsage();
+        if (this.verbose) CcpLog.CCP_LOG_CH(s_ml, "Object at %S, size=%u", record.key, reported);
+        size = this._AcceptedSize(reported);
+        if (this.verbose && reported > this._cacheSize)
+        {
+          CcpLog.CCP_LOG_CH(s_ml, "Object at %S, size %u larger than MaxMemUsage of %d", record.key, reported, this._cacheSize);
+        }
       }
       catch (cause)
       {
@@ -838,14 +863,20 @@ export class MotherLode extends IMotherLode
       const oldestFirst = [ ...this._entries.values() ]
         .filter(record => record.cached && !record.pending)
         .sort((a, b) => a.cacheSequence - b.cacheSequence);
+      if (this.verbose && oldestFirst.length)
+      {
+        CcpLog.CCP_LOG_CH(s_ml, "Trimming memory usage from %d to %d", beforeBytes, this._cacheSize);
+      }
 
       let bytes = beforeBytes;
       for (const record of oldestFirst)
       {
         if (bytes <= this._cacheSize) break;
+        if (this.verbose) CcpLog.CCP_LOG_CH(s_ml, "Object at %S, clearing object with mem %u", record.key, record.bytes);
         if (!this._EvictCached(record, evictedKeys, failedKeys, errors)) continue;
         bytes -= record.bytes;
         evictedBytes += record.bytes;
+        if (this.verbose && bytes <= this._cacheSize) CcpLog.CCP_LOG_CH(s_ml, "Done trimming at %d bytes", bytes);
       }
     }
 
@@ -882,19 +913,34 @@ export class MotherLode extends IMotherLode
    */
   _WeakRefNotify(record)
   {
-    if (!record.cacheable || !this._cacheSize) return false;
-    const cacheable = MotherLode._QueryCacheable(record.resource);
-    if (!cacheable) return false;
+    if (this.verbose) CcpLog.CCP_LOG_CH(s_ml, "Object at %S, attempting to cache", record.key);
+
+    const cacheable = record.cacheable && this._cacheSize ? MotherLode._QueryCacheable(record.resource) : null;
+    if (!cacheable)
+    {
+      if (this.verbose) CcpLog.CCP_LOG_CH(s_ml, this._cacheSize ? "Object at %S, not cacheable" : "Caching disabled", record.key);
+      return false;
+    }
 
     if (cacheable.IsMemoryUsageKnown())
     {
-      const size = this._AcceptedSize(cacheable.GetMemoryUsage());
-      if (!size) return false;
+      const reported = cacheable.GetMemoryUsage();
+      if (this.verbose) CcpLog.CCP_LOG_CH(s_ml, "Object at %S, size = %u", record.key, reported);
+      const size = this._AcceptedSize(reported);
+      if (!size)
+      {
+        if (this.verbose && reported > this._cacheSize)
+        {
+          CcpLog.CCP_LOG_CH(s_ml, "Object at %S, size %u larger than MaxMemUsage of %d", record.key, reported, this._cacheSize);
+        }
+        return false;
+      }
       record.bytes = size;
       record.pending = false;
     }
     else
     {
+      if (this.verbose) CcpLog.CCP_LOG_CH(s_ml, "Object at %S size pending", record.key);
       record.bytes = 0;
       record.pending = true;
     }
@@ -1026,6 +1072,95 @@ export class MotherLode extends IMotherLode
   GetSize()
   {
     return this._entries.size;
+  }
+
+  /**
+   * maxMemUsage (MAP_PROPERTY over GetCacheSize, SetCacheSize; MotherLode_Blue.cpp:19-26): the cache's byte budget.
+   *
+   * @implemented
+   * @returns {number} Bytes.
+   */
+  get maxMemUsage()
+  {
+    return this.GetCacheSize();
+  }
+
+  /**
+   * Sets maxMemUsage through SetCacheSize.
+   *
+   * @implemented
+   * @param {number} value Bytes.
+   */
+  set maxMemUsage(value)
+  {
+    this.SetCacheSize(value);
+  }
+
+  /**
+   * memUsage (`mMemUsage` [READ], MotherLode_Blue.cpp:27-35): the bytes the cached entries hold. Entries that are
+   * registered but in use count nothing, nor do cached ones whose size is pending.
+   *
+   * @adapted summed on read, where Carbon keeps a running total.
+   * @returns {number} Bytes.
+   */
+  get memUsage()
+  {
+    return this._GetCacheBytes();
+  }
+
+  /**
+   * Carbon `Pyitems` (MotherLode.cpp:458-476), exposed as items: every entry, cached or not, as a key and its
+   * object.
+   *
+   * @implemented
+   * @returns {Array<[string, object]>} The entries.
+   */
+  items()
+  {
+    return [ ...this._entries.values() ].map(record => [ record.key, record.resource ]);
+  }
+
+  /**
+   * Carbon `PynWeak` (MotherLode.cpp:478-484), exposed as nWeak: how many entries are not cached (in use elsewhere):
+   * every entry but those in the LRU and the pending list.
+   *
+   * @implemented
+   * @returns {number} The count.
+   */
+  nWeak()
+  {
+    let count = 0;
+    for (const record of this._entries.values()) if (!record.cached) count++;
+    return count;
+  }
+
+  /**
+   * Carbon `PyGetCachedKeys` (MotherLode.cpp:526-540), exposed as GetCachedKeys: the keys in the LRU, the cached
+   * entries with a known size, oldest first. Nothing outside the cache holds them.
+   *
+   * @implemented
+   * @returns {string[]} The keys.
+   */
+  GetCachedKeys()
+  {
+    return [ ...this._entries.values() ]
+      .filter(record => record.cached && !record.pending)
+      .sort((a, b) => a.cacheSequence - b.cacheSequence)
+      .map(record => record.key);
+  }
+
+  /**
+   * Carbon `PyGetNonCachedKeys` (MotherLode.cpp:542-566), exposed as GetNonCachedKeys: the keys of the entries that
+   * are registered but not cached, which other objects hold.
+   *
+   * @implemented
+   * @returns {string[]} The keys.
+   */
+  GetNonCachedKeys()
+  {
+    const keys = [];
+    for (const record of this._entries.values()) if (!record.cached) keys.push(record.key);
+    return keys;
   }
 
   /**
@@ -1682,21 +1817,32 @@ function defaultNow()
 }
 
 // The method rows: MotherLode_Blue.cpp:45-125 (the MAP_METHOD_AS_METHOD rows are not ported).
+meta.decorateField(MotherLode, "verbose", type.boolean);
+meta.decorateField(MotherLode, "memUsage", type.int64);
+meta.decorateField(MotherLode, "maxMemUsage", type.int64);
 be.define({
   name: "MotherLode",
   // MotherLode.h:50-52: the C++ base list, in Carbon's order.
   inherit: [ IMotherLode, IBlueEvents ],
   // MotherLode_Blue.cpp:17.
   interfaces: [ IMotherLode ],
+  // LookupAsWeakRef (MotherLode_Blue.cpp:101-108) is left out: it returns a BluePythonWeakRef, which is not ported.
   members: [
+    [ be.PROP, "maxMemUsage" ],
+    [ be.ATTR, "memUsage", be.READ ],
+    [ be.ATTR, "verbose", be.READWRITE ],
     [ be.METHOD, "keys", be.WRAP, "GetKeys" ],
     [ be.METHOD, "values", be.WRAP, "GetValues" ],
+    [ be.METHOD, "items", be.AS_METHOD ],
     [ be.METHOD, "size", be.WRAP, "GetSize" ],
+    [ be.METHOD, "nWeak", be.AS_METHOD ],
     [ be.METHOD, "Insert", be.WRAP ],
     [ be.METHOD, "Lookup", be.WRAP ],
     [ be.METHOD, "clear", be.WRAP, "Clear" ],
     [ be.METHOD, "ClearCached", be.WRAP ],
-    [ be.METHOD, "Delete", be.WRAP ]
+    [ be.METHOD, "Delete", be.WRAP ],
+    [ be.METHOD, "GetCachedKeys", be.AS_METHOD ],
+    [ be.METHOD, "GetNonCachedKeys", be.AS_METHOD ]
   ]
 })(MotherLode);
 
