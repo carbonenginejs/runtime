@@ -113,15 +113,22 @@ test("a method lands on Carbon's C++ method name", () =>
     assert.deepEqual(keys(bagSource({ rows })), [ "method IsReady key" ]);
 });
 
-test("a method that maps Python glue lands on its exposed name", () =>
+test("a method that maps Python glue lands on the glue, or on its exposed name", () =>
 {
     const glue = target => [ row("METHOD", { name: "Register", target, macro: "MAP_METHOD_AND_WRAP" }) ];
     const source = key => bagSource({ rows: [ `[ be.METHOD, "Register", be.WRAP${key ? `, "${key}"` : ""} ]` ], interfaces: "[]", chainTo: null });
     for (const target of [ "PyRegister", "_PyRegister", "py__init__", "RegisterFromScript", "RegisterPython" ])
     {
         assert.deepEqual(keys(source(null), glue(target)), [], target);
-        assert.deepEqual(keys(source(target), glue(target)), [ "method Register key" ], target);
+        assert.deepEqual(keys(source(target), glue(target)), [], target);
+        assert.deepEqual(keys(source("Registration"), glue(target)), [ "method Register key" ], target);
     }
+});
+
+test("a private C++ method lands on its name after an underscore", () =>
+{
+    const rows = name => [ ...members.slice(0, 4), `[ be.METHOD, "IsReady", be.WRAP, "${name}" ]`, members[5] ];
+    assert.deepEqual(keys(bagSource({ rows: rows("_IsDataReady") })), []);
 });
 
 test("a method key may be an overload variant of the C++ name", () =>

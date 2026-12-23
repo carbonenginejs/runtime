@@ -17,9 +17,10 @@
 //   flags (as Carbon's EDITFLAGS values, so READ | WRITE is READWRITE);
 // - the JS key a row lands on: for an attribute, its exposed name (no m_);
 //   `_` plus its name only for a member private in Blue (HIDDEN); an index
-//   row on its array member's name; for a method, the C++ method it maps,
-//   or its exposed name where that method is Python glue (PyX, _PyX,
-//   XFromScript, XPython), or an overload variant of either (`Name__Suffix`).
+//   row on its array member's name; for a method, the C++ method it maps
+//   (`_` first when private), or also its exposed name where that method is
+//   Python glue (PyX, _PyX, XFromScript, XPython), or an overload variant of
+//   any of them (`Name__Suffix`).
 //   A property is checked by exposed name only: it sits on an accessor or on
 //   the plain field that stores it under that name;
 // - the order of the member rows;
@@ -375,15 +376,17 @@ export function carbonRow(row)
     if (row.kind === "METHOD")
     {
         const mode = row.macro === "MAP_METHOD" ? null : Object.keys(METHOD_MODES).find(key => METHOD_MODES[key] === row.macro);
-        // A method lands on the C++ method that does the work, under its Carbon name (SetPosition for "SetPlacement",
-        // AudEmitter_Blue.cpp:88-91). JavaScript has no Python glue, so where Carbon maps a glue method it lands on the exposed name
-        // instead: RegisterResource, not PyRegisterResource (TriDevice_Blue.cpp:353-355).
+        // A method lands on the C++ method Carbon's row maps, under its Carbon name (SetPosition for "SetPlacement",
+        // AudEmitter_Blue.cpp:88-91), `_` first for a private one (Tr2HostBitmap.h:54-72). Where that method is Python glue,
+        // it may land on the exposed name instead, which the glue takes when no other method has it: RegisterResource for
+        // PyRegisterResource (TriDevice_Blue.cpp:353-355). Glue that does more than unpack, under a name another method already
+        // has, keeps its Py name (TriMatrix's PyMultiply).
         const target = row.target ? row.target.split("::").pop() : null;
         const glue = target !== null && GLUE_METHOD.test(target);
         return {
             family: "METHOD", kind: mode === undefined ? null : "METHOD", mode: mode ?? null, name: row.name, label: `method ${row.name}`,
-            keys: target ? [ glue ? row.name : target ] : undefined,
-            source: glue ? `the exposed name, for glue method ${target}` : `method ${target}`, numOptional: row.numOptional
+            keys: target ? [ target, `_${target}`, ...(glue ? [ row.name ] : []) ] : undefined,
+            source: glue ? `glue method ${target}, or the exposed name` : `method ${target}`, numOptional: row.numOptional
         };
     }
     const flags = (row.flags ?? []).reduce((value, flag) => value | (EDIT_FLAGS[flag] ?? NaN), 0);
