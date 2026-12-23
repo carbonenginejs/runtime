@@ -363,8 +363,7 @@ export class EveSOFDNA extends IRoot
   }
 
   /**
-   * Returns the selected hull record's live decal-set list, or an empty list
-   * when that hull is unavailable.
+   * Returns the selected hull record's live decal-set list.
    *
    * @implemented
    * @param {number} [hullIndex=0] The hull's index in the DNA.
@@ -377,8 +376,7 @@ export class EveSOFDNA extends IRoot
   }
 
   /**
-   * Returns the selected hull record's live light-set list, or an empty list
-   * when that hull is unavailable.
+   * Returns the selected hull record's live light-set list.
    *
    * @implemented
    * @param {number} [hullIndex=0] The hull's index in the DNA.
@@ -391,8 +389,7 @@ export class EveSOFDNA extends IRoot
   }
 
   /**
-   * Returns the selected hull record's live sprite-set list, or an empty list
-   * when that hull is unavailable.
+   * Returns the selected hull record's live sprite-set list.
    *
    * @implemented
    * @param {number} [hullIndex=0] The hull's index in the DNA.
@@ -405,8 +402,7 @@ export class EveSOFDNA extends IRoot
   }
 
   /**
-   * Returns the selected hull record's live spotlight-set list, or an empty list
-   * when that hull is unavailable.
+   * Returns the selected hull record's live spotlight-set list.
    *
    * @implemented
    * @param {number} [hullIndex=0] The hull's index in the DNA.
@@ -435,8 +431,7 @@ export class EveSOFDNA extends IRoot
   }
 
   /**
-   * Returns the selected hull record's live plane-set list, or an empty list
-   * when that hull is unavailable.
+   * Returns the selected hull record's live plane-set list.
    *
    * @implemented
    * @param {number} [hullIndex=0] The hull's index in the DNA.
@@ -464,8 +459,7 @@ export class EveSOFDNA extends IRoot
   }
 
   /**
-   * Returns the selected hull record's live sprite-line-set list, or an empty
-   * list when that hull is unavailable.
+   * Returns the selected hull record's live sprite-line-set list.
    *
    * @implemented
    * @param {number} [hullIndex=0] The hull's index in the DNA.
@@ -478,8 +472,7 @@ export class EveSOFDNA extends IRoot
   }
 
   /**
-   * Returns the selected hull record's live haze-set list, or an empty list when
-   * that hull is unavailable.
+   * Returns the selected hull record's live haze-set list.
    *
    * @implemented
    * @param {number} [hullIndex=0] The hull's index in the DNA.
@@ -492,8 +485,7 @@ export class EveSOFDNA extends IRoot
   }
 
   /**
-   * Returns the selected hull record's live banner list, or an empty list when
-   * that hull is unavailable.
+   * Returns the selected hull record's live banner list.
    *
    * @implemented
    * @param {number} [hullIndex=0] The hull's index in the DNA.
@@ -506,8 +498,7 @@ export class EveSOFDNA extends IRoot
   }
 
   /**
-   * Returns the selected hull record's live banner-set list, or an empty list
-   * when that hull is unavailable.
+   * Returns the selected hull record's live banner-set list.
    *
    * @implemented
    * @param {number} [hullIndex=0] The hull's index in the DNA.
@@ -927,7 +918,7 @@ export class EveSOFDNA extends IRoot
   /**
    * Returns a hull-local texture path for a projected opaque mesh index.
    *
-   * @adapted
+   * @adapted returns the path, or null, where Carbon returns a bool and fills an out parameter (EveSOFDNA.cpp:819-836).
    * @param {string} textureName The texture's name.
    * @param {number} meshIndex The opaque area's mesh index.
    * @param {number} [hullIndex=0] The hull's index in the DNA.
@@ -949,7 +940,7 @@ export class EveSOFDNA extends IRoot
   }
 
   /**
-   * Returns the resolved generic catalog's damage settings, or null.
+   * Returns the resolved generic catalog's damage settings.
    *
    * @implemented
    * @returns {object} The generic damage data.
@@ -961,7 +952,7 @@ export class EveSOFDNA extends IRoot
   }
 
   /**
-   * Returns the resolved generic catalog's hull-damage settings, or null.
+   * Returns the resolved generic catalog's hull-damage settings.
    *
    * @implemented
    * @returns {object} The generic hull-damage data.
@@ -973,7 +964,7 @@ export class EveSOFDNA extends IRoot
   }
 
   /**
-   * Returns the resolved generic catalog's swarm behavior properties, or null.
+   * Returns the resolved generic catalog's swarm behavior properties.
    *
    * @implemented
    * @returns {object} The generic swarm behavior properties.
@@ -985,7 +976,7 @@ export class EveSOFDNA extends IRoot
   }
 
   /**
-   * Returns the resolved race catalog's damage settings, or null.
+   * Returns the resolved race catalog's damage settings.
    *
    * @implemented
    * @returns {object} The race's damage data.
@@ -997,7 +988,7 @@ export class EveSOFDNA extends IRoot
   }
 
   /**
-   * Returns the resolved race catalog's booster settings, or null.
+   * Returns the resolved race catalog's booster settings.
    *
    * @implemented
    * @returns {object} The race's booster data.
@@ -1009,7 +1000,7 @@ export class EveSOFDNA extends IRoot
   }
 
   /**
-   * Returns the selected hull record's live booster settings, or null.
+   * Returns the selected hull record's live booster settings.
    *
    * @implemented
    * @param {number} [hullIndex=0] The hull's index in the DNA.
@@ -1071,7 +1062,7 @@ export class EveSOFDNA extends IRoot
   /**
    * Applies Carbon's optional faction/DNA texture path insertion.
    *
-   * @implemented
+   * @adapted a browser has no synchronous FileExists (EveSOFDNA.cpp:991-1014): the caller injects resourceExists.
    * @param {string} resourcePath The texture's res path.
    * @param {((path: string) => boolean)|null} [resourceExists=null] Reports whether a res path exists.
    * @param {Map<string, boolean>|null} [cache=null] Existence results by path; read first, and given each new result.
@@ -1102,7 +1093,7 @@ export class EveSOFDNA extends IRoot
   }
 
   /**
-   * Returns the resolved faction's catalog-owned color array, or an empty list.
+   * Returns the resolved faction's catalog-owned color array, one entry per faction color.
    *
    * @implemented
    * @returns {Array<vec4>} The faction's colors, indexed by color type; the stored array, not a copy.
