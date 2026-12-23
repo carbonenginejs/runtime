@@ -305,7 +305,8 @@ export class Tr2LineSet extends IInitialize
   /**
    * Explicit AL destruction replaces Carbon's empty reference-counted handles.
    *
-   * @adapted JavaScript has no destructors: both buffers are destroyed explicitly where Carbon assigns empty ones
+   * @adapted JavaScript has no destructors: both buffers are destroyed explicitly where Carbon assigns empty ones;
+   *   Carbon's unused TriStorage parameter is not declared
    * @carbon
    */
   ReleaseResources()
@@ -320,7 +321,10 @@ export class Tr2LineSet extends IInitialize
    * Packs Carbon's native vertex records into mapped AL storage instead of memcpy.
    *
    * @returns {boolean} False when the set is destroyed, or a declaration or buffer cannot be created or mapped.
-   * @adapted JavaScript has no memcpy of structs: vertices are packed field by field into the mapped buffer
+   * @adapted JavaScript has no memcpy of structs: vertices are packed field by field into the mapped buffer, and the
+   *   buffers' Create takes a description object. Carbon's ComputeBoundingSphere is written inline over the mapped
+   *   vertices, after the copy where Carbon calls it before mapping. Answers false when the set is destroyed, a test
+   *   Carbon lacks
    * @carbon
    */
   _OnPrepareResources()

@@ -114,7 +114,10 @@ export class Tr2LineGraph extends ICcpStatisticsAccumulator
    * (LINEGRAPH_EFFECT_PATH); none of that device path is ported for this class, and
    * Tr2LineGraph is not registered as a Tr2DeviceResource.
    *
-   * @notImplemented not yet ported: builds the line-list vertex buffer, the POSITION vertex declaration and the shared line-graph effect
+   * @notImplemented not yet ported: clears m_isPrepared; with no data sets m_primitiveCount to 0 and answers true;
+   *   otherwise builds the FLOAT32_2 POSITION vertex declaration, the WRITE_OFTEN line-list vertex buffer of (size - 1)
+   *   * 2 vertices and the shared line-graph effect with its lineGraphScale and lineGraphColor global variables, and
+   *   sets m_isPrepared once the effect has a shader state interface
    * @returns {boolean} Never returns.
    * @carbon
    */
@@ -146,7 +149,9 @@ export class Tr2LineGraph extends ICcpStatisticsAccumulator
    * line vertices, Tr2Renderer::PrintfImmediate for the marker labels (unported), and the
    * effect's ApplyAllStateForPass / ApplyMaterialDataForPass with a line-list draw.
    *
-   * @notImplemented not yet ported: writes the line vertices, prints the marker labels and draws the line list with the line-graph effect
+   * @notImplemented not yet ported: prepares when not prepared and returns if that fails, writes the line vertices from
+   *   the circular data while recording m_maxValue, prints the marker labels, sets the lineGraphScale and
+   *   lineGraphColor variables and draws the line list with the line-graph effect
    * @param {number} _scale The vertical scale.
    * @param {object} _renderContext The Tr2RenderContext.
    * @returns {void}
@@ -193,7 +198,9 @@ export class Tr2LineGraph extends ICcpStatisticsAccumulator
    * Carbon method SetSize (MAP_METHOD_AND_WRAP).
    *
    * @param {number} size How many samples to retain; truncated and at least 0. New samples are 0.
-   * @adapted not yet ported: the vertex buffer reset; this class holds no vertex buffer yet
+   * @notImplemented not yet ported: resets the vertex buffer to an empty one and clears m_isPrepared, neither of which
+   *   this class holds. The body resizes the data with zeros and resets the current index as Carbon does, and coerces
+   *   size to a non-negative integer where Carbon takes an unsigned int
    */
   SetSize(size)
   {

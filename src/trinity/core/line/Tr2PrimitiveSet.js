@@ -228,7 +228,9 @@ export class Tr2PrimitiveSet extends ITr2Renderable
    *
    * @param {ITriRenderBatchAccumulator} accumulator The accumulator the vertex and pixel records are leased from.
    * @returns {Tr2PerObjectDataStandard|null} The data with `WorldMat` set in both records, or null when a lease fails.
-   * @adapted JavaScript has no structs to copy: the two records are leased by layout name and WorldMat is set on each
+   * @adapted JavaScript has no structs to copy: the two records are leased by layout name and WorldMat is set on each.
+   *   The Tr2PerObjectDataStandard is constructed directly where Carbon allocates it from the accumulator, so null is
+   *   answered when a record lease fails where Carbon answers it when that allocation fails
    * @carbon
    */
   GetPerObjectData(accumulator)

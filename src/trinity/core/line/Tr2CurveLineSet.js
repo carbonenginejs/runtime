@@ -284,7 +284,8 @@ export class Tr2CurveLineSet extends ITr2Renderable
   /**
    * Explicit AL release replaces assigning the native empty buffer value.
    *
-   * @adapted JavaScript has no destructors: the buffer is destroyed explicitly where Carbon assigns an empty one
+   * @adapted JavaScript has no destructors: the buffer is destroyed explicitly where Carbon assigns an empty one;
+   *   Carbon's unused TriStorage parameter is not declared
    * @carbon
    */
   ReleaseResources()
@@ -731,7 +732,11 @@ export class Tr2CurveLineSet extends ITr2Renderable
    * retains earlier bytes (initially zero), rather than unspecified pool memory.
    *
    * @returns {boolean} False when the vertex buffer cannot be created or mapped; true with no lines.
-   * @adapted JavaScript has no untyped pool memory or SIMD floats: vertices are staged in reusable bytes held by this set
+   * @adapted JavaScript has no untyped pool memory or SIMD floats: vertices are staged in reusable bytes held by this
+   *   set, sized to the vertex buffer's capacity and copied whole into the mapped buffer where Carbon copies only the
+   *   current lines, and Carbon's failed pool allocation arm (empty the vertex buffer, answer false) is absent.
+   *   Intermediates are doubles, the sphered rotation is applied per vector where Carbon builds a rotation matrix, and
+   *   the buffer's Create takes a description object
    * @carbon
    */
   FillVertexBuffer()
@@ -881,7 +886,8 @@ export class Tr2CurveLineSet extends ITr2Renderable
    * @param {number} lineID The line the segment belongs to.
    * @param {DataView} buffer The vertex bytes to write.
    * @param {number} [offset=0] The byte offset of the first of the six vertices.
-   * @adapted JavaScript has no struct pointers: a DataView and a byte offset address the LineVertex records
+   * @adapted JavaScript has no struct pointers: a DataView and a byte offset address the LineVertex records; the offset
+   *   defaults to 0
    * @carbon
    */
   WriteLineVerticesToBuffer(pos1, col1, length1, pos2, col2, length2, posPrev, posNext, lineID, buffer, offset = 0)
@@ -926,7 +932,8 @@ export class Tr2CurveLineSet extends ITr2Renderable
    * @param {number} lineID The line the segment belongs to.
    * @param {DataView} buffer The vertex bytes to write.
    * @param {number} [offset=0] The byte offset of the first of the six vertices.
-   * @adapted JavaScript has no struct pointers: a DataView and a byte offset address the records, and bytes Carbon leaves unwritten are zeroed
+   * @adapted JavaScript has no struct pointers: a DataView and a byte offset address the records, and bytes Carbon
+   *   leaves unwritten are zeroed; the offset defaults to 0
    * @carbon
    */
   WriteParticleVerticesToBuffer(pos1, col1, length1, pos2, col2, length2, lineID, buffer, offset = 0)
