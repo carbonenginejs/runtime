@@ -17,7 +17,7 @@ export class IEveSmartLightGroup extends IRoot
   /**
    * Carbon's empty default (h:11). @param {Float32Array} _color
    *
-   * @adapted
+   * @implemented
    * @carbon
    */
   SetColor(_color)
@@ -27,7 +27,7 @@ export class IEveSmartLightGroup extends IRoot
   /**
    * Carbon's empty default (h:12).
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {Array<PlacementDataWithIdentifier>} _placements The distribution placements; unused by this empty default.
    * @param {number} _size The number of placements; unused by this empty default.
@@ -41,7 +41,7 @@ export class IEveSmartLightGroup extends IRoot
   /**
    * Carbon's empty default (h:13). @param {Array} _renderables
    *
-   * @adapted
+   * @implemented
    * @carbon
    */
   GetRenderables(_renderables)
@@ -52,7 +52,7 @@ export class IEveSmartLightGroup extends IRoot
    * Carbon's empty default (h:14). The distribution overload of
    * UpdateSyncronous, named as the groups split it.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {EveUpdateContext} _updateContext The update context; unused by this empty default.
    * @param {EveChildUpdateParams} _params The child update parameters; unused by this empty default.
@@ -65,7 +65,7 @@ export class IEveSmartLightGroup extends IRoot
   /**
    * Carbon's empty default (h:15); the distribution overload.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {EveUpdateContext} _updateContext The update context; unused by this empty default.
    * @param {EveChildUpdateParams} _params The child update parameters; unused by this empty default.
@@ -78,7 +78,7 @@ export class IEveSmartLightGroup extends IRoot
   /**
    * Carbon's empty default (h:16).
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {string} _name The controller variable name; unused by this empty default.
    * @param {number} _value The controller variable value; unused by this empty default.
@@ -90,7 +90,7 @@ export class IEveSmartLightGroup extends IRoot
   /**
    * Carbon's empty default (h:17).
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {Array<vec4>} _colorSet The inherited faction colour set; unused by this empty default.
    */
@@ -101,7 +101,7 @@ export class IEveSmartLightGroup extends IRoot
   /**
    * Carbon's empty default (h:18).
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {EveUpdateContext} _updateContext The update context; unused by this empty default.
    * @param {mat4} _parentTransform The parent transform; unused by this empty default.
@@ -114,7 +114,7 @@ export class IEveSmartLightGroup extends IRoot
   /**
    * Carbon's empty default (h:19).
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {Tr2QuadRenderer} _quadRenderer The quad renderer; unused by this empty default.
    */
@@ -125,7 +125,7 @@ export class IEveSmartLightGroup extends IRoot
   /**
    * Carbon's empty default (h:20).
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {ITr2DebugRenderer2} _renderer The debug renderer; unused by this empty default.
    * @param {Array<PlacementDataWithIdentifier>} _placements The distribution placements; unused by this empty default.

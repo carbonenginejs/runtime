@@ -313,7 +313,7 @@ export class EveSmartLightBaseAttributeModifier extends IInitialize
   /**
    * Carbon declares ResetChildren inline empty on the base (EveSmartLightBaseAttributeModifier.h:41).
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {boolean} _parentActive The parent's activation state; unused by this empty default.
    */

@@ -222,7 +222,7 @@ export class EveSmartLightMesh extends EveChildInstanceMeshRenderer
    * empty override (EveSmartLightMesh.h:23); the owning EveChildSmartLightSet
    * drives this mesh through UpdateSyncronous__Distribution instead.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {EveUpdateContext} _updateContext The update context; unused.
    * @param {EveChildUpdateParams} _params The child update parameters; unused.
@@ -323,7 +323,7 @@ export class EveSmartLightMesh extends EveChildInstanceMeshRenderer
   /**
    * Carbon's EveChildMesh overload UpdateAsyncronous( context, params ): an empty override (EveSmartLightMesh.h:24).
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {EveUpdateContext} _updateContext The update context; unused.
    * @param {EveChildUpdateParams} _params The child update parameters; unused.
