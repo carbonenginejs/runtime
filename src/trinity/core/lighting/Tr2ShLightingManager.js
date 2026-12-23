@@ -335,7 +335,7 @@ export class Tr2ShLightingManager extends IRoot
    * visible source's contribution into `order * order` RGB coefficients, then
    * normalizes and packs them.
    *
-   * @adapted JavaScript has no templates: the order is an argument
+   * @adapted JavaScript has no templates or SIMD estimate intrinsics: the order is an argument, and the length and reciprocal are exact
    * @param {Float32Array} position - receiver position
    * @param {number} intensity - overall scale
    * @param {number} cutoffRadius - sphere cull radius

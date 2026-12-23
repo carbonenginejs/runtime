@@ -36,7 +36,7 @@ export class Tr2DxtCompressor
      * @param {boolean} [cancel=false] When true, nothing is encoded and false is returned.
      * @param {number} [quality=2] The `Tr2DxtCompressionSquishQuality` passed to the encoder.
      * @returns {boolean} Whether the surface was encoded into `output`.
-     * @adapted synchronous JavaScript cannot see a cancel flag change mid-call; Ours: libsquish encodes the realtime modes
+     * @adapted synchronous JavaScript cannot see a cancel flag change mid-call; Ours: libsquish encodes the realtime modes, and output is published only when the encode completes
      */
     static Tr2DxtCompressSurface(format, input, width, height, output, outputPitch, cancel = false, quality = 2)
     {
@@ -79,7 +79,7 @@ export class Tr2DxtCompressor
      * @param {number} [quality=-1] The squish quality; -1 is `COMPRESS_SQUISH_QUALITY_DEFAULT`.
      * @param {object} [options={}] Extra encode inputs: `sourceFormat` and `inputPitch`.
      * @returns {Promise<boolean>} Resolves to whether the surface was encoded into `output`.
-     * @adapted a browser worker is asynchronous: returns a Promise; Ours: libsquish encodes the realtime modes
+     * @adapted a browser worker is asynchronous: returns a Promise; Ours: libsquish encodes the realtime modes, and output is published only when the encode completes
      */
     static async Tr2DxtCompressSurfaceAsync(format, input, width, height, output, outputPitch, control, quality = -1, options = {})
     {

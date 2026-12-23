@@ -39,7 +39,7 @@ export class ITr2PickableScene
    * @param {TriViewport} viewport The viewport the pixel lies in.
    * @param {object} results Carbon's `PickResults`: `components` names what to pick; the found object and components are written back.
    * @returns {Promise<void>} Resolves when the pick has been decoded.
-   * @adapted a WebGPU readback is asynchronous: returns a Promise, and each pass keeps its own mapping until it is decoded
+   * @adapted a WebGPU readback is asynchronous: returns a Promise; each pass is its own scene submission and keeps its own mapping until it is decoded
    * @carbon
    */
   async PickObject(context, x, y, projection, view, viewport, results)
