@@ -9,11 +9,12 @@
 // from `DoPrepare` on the main thread through `USE_MAIN_THREAD_RENDER_CONTEXT`
 // and stores the result with `SetTexture` (`TriTextureRes.cpp:690-704`).
 //
-// WHERE OURS DIFFERS, AND WHY. The resource layer cannot reach a render
-// context - `layers.json` forbids it - so the texture is made the first time a
-// PREPARED resource is bound, through the context that binds it, and stored on
-// the resource exactly where Carbon stores it. A resource not yet prepared
-// yields null, and the parameter binds Carbon's fallback instead.
+// WHERE OURS DIFFERS, AND WHY. TriTextureRes.CreateFromHostBitmap makes the
+// texture through `RealizeTexture` as Carbon's does, in resMan's prepare. A
+// bitmap adopted while the device could not create resources has no texture
+// yet; the first bind makes it here, through the context that binds it. A
+// resource not yet prepared yields null, and the parameter binds Carbon's
+// fallback instead.
 import { BitmapDimensions as Tr2BitmapDimensions } from "#imageio";
 import { Tr2SubresourceData, Tr2TextureSubresource } from "#trinityal";
 import { TextureType, Tr2CpuUsage, Tr2GpuUsage } from "#consts/render-context";
@@ -116,11 +117,11 @@ export function CreateTexture(resource, renderContext)
 
 
 /**
- * The resource's texture, made on first request once the resource is prepared.
+ * The resource's texture, made here when the resource is prepared and has none.
  *
- * This is `TriTextureRes::DoPrepare`'s creation step (`TriTextureRes.cpp:690-704`)
- * moved to the first bind, for the reason in the head note. Once it is made, the
- * resource may let go of its bitmap (`TriTextureRes.textureCpuDataMode`).
+ * This is `TriTextureRes::DoPrepare`'s creation step (`TriTextureRes.cpp:690-704`):
+ * TriTextureRes.CreateFromHostBitmap calls it in resMan's prepare, and a bind calls
+ * it for a texture the device could not make then (see the head note).
  *
  * @param {object} resource A `TriTextureRes`.
  * @param {object} renderContext The `Tr2RenderContext` to create through.
@@ -144,8 +145,6 @@ export function RealizeTexture(resource, renderContext)
     if (resource._ownTexture) resource._ownTexture.Destroy();
     resource._ownTexture = texture;
     resource.SetTexture(texture);
-    // Ours: the GPU copy exists, so the resource may let go of its CPU copy (textureCpuDataMode).
-    resource._DropLoadedBitmap();
   }
   return texture;
 }

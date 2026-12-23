@@ -2,6 +2,8 @@ import { BeClasses } from "#exposure/registry";
 import { color } from "#math/color";
 import { GradientPrefix, RasterizeGradient } from "../procedural/gradientTexture.js";
 import { Tr2DeviceResource } from "../../core/device/Tr2DeviceResource.js";
+import { Tr2RenderContext_GetMainThreadRenderContext } from "../../core/context/Tr2RenderContext.js";
+import { RealizeTexture } from "../../core/Tr2ImageIOHelpers.js";
 import { Tr2DeviceResourceState } from "../../core/device/deviceResourceState.js";
 import { blue as blueService } from "#blue/blue";
 import { CjsGifFormat } from "#resource/formats/gif";
@@ -526,9 +528,9 @@ export class TriTextureRes extends BlueAsyncRes
    * m_texture: the live `Tr2TextureAL`, or null until an engine makes one.
    *
    * Carbon creates it in `DoPrepare` through the main-thread context and
-   * stores it here (`TriTextureRes.cpp:690-704`). This layer cannot reach a
-   * render context, so Trinity creates it at first bind and stores it here,
-   * where every parameter sharing the resource finds the one texture.
+   * stores it here (`TriTextureRes.cpp:690-704`), and so does ours
+   * (CreateFromHostBitmap), or the first bind when the device could not make it
+   * then; every parameter sharing the resource finds the one texture.
    *
    * @carbon
    */
@@ -558,7 +560,7 @@ export class TriTextureRes extends BlueAsyncRes
    */
   _memoryUse = 0;
 
-  /** Ours: the loaded bitmap was let go once the GPU texture was made (textureCpuDataMode ON_REQUEST). */
+  /** Ours: the loaded bitmap was let go once the GPU texture was first used (textureCpuDataMode ON_REQUEST). */
   _bitmapDropped = false;
 
   /** Ours: a CPU reader asked for the bitmap since this texture last shut down, so the next realization keeps it. */
@@ -572,6 +574,7 @@ export class TriTextureRes extends BlueAsyncRes
    * @adapted obtaining the live texture renews the JS cache entry. Carbon's
    *   caller holds a reference-counted resource; our time-based cache needs this
    *   use signal, including when a runtime parameter skips repeated realization.
+   *   The first use of the texture lets the bitmap go (textureCpuDataMode).
    * @returns {object|null} A `Tr2TextureAL`.
    * @carbon
    */
@@ -585,7 +588,10 @@ export class TriTextureRes extends BlueAsyncRes
       this.SetTexture(this.wrappedRenderTarget.GetRenderTarget());
     }
 
-    return this.texture && this.texture.IsValid() ? this.texture : null;
+    const texture = this.texture && this.texture.IsValid() ? this.texture : null;
+    // Ours: the GPU copy is in use, so the CPU copy may go; a CPU reader asks GetBitmap and never comes here.
+    if (texture !== null && this.loadedBitmap !== null) this._DropLoadedBitmap();
+    return texture;
   }
 
   /**
@@ -829,10 +835,12 @@ export class TriTextureRes extends BlueAsyncRes
   }
 
   /**
-   * Carbon CreateFromHostBitmap (TriTextureRes.cpp:960-978). Browser GPU creation
-   * is deferred until bind; the resource owns the bitmap and native ready flags.
+   * Carbon CreateFromHostBitmap (TriTextureRes.cpp:960-978): adopts the bitmap and creates the texture from it
+   * through the main-thread context, as Carbon does, so a load creates it in resMan's prepare, under its time slice
+   * (DoPrepare, cpp:662-710). While the device cannot create resources the bitmap is still adopted and the first bind
+   * makes the texture (Tr2ImageIOHelpers.RealizeTexture).
    *
-   * @adapted Deferred browser creation adopts CPU storage; optional encoding is rechecked at publication.
+   * @adapted adopts CPU storage even when the device cannot create the texture yet; optional encoding is rechecked at publication.
    * @param {HostBitmap|null} bitmap Decoded image.
    * @returns {boolean} Whether a valid bitmap was adopted.
    */
@@ -878,6 +886,11 @@ export class TriTextureRes extends BlueAsyncRes
     if (bitmap.metadata && bitmap.metadata.cutout) this.SetCutout(bitmap.metadata.cutout);
     this._isGood = this._isPrepared = true;
     this._isLoading = false;
+
+    // cpp:972-976: the texture, through the main-thread context, while it can create resources (what
+    // Tr2Renderer.IsResourceCreationAllowed asks); SetTexture tells the listeners.
+    const context = Tr2RenderContext_GetMainThreadRenderContext();
+    if (context.IsValid() && RealizeTexture(this, context)) return true;
     this._onTextureChange.Broadcast();
     return true;
   }
@@ -1368,8 +1381,8 @@ export class TriTextureRes extends BlueAsyncRes
    * every mip's size, times the array size.
    *
    * @adapted Carbon takes it from the texture when `SetTexture` installs one.
-   *   The texture here is made at first bind, so the estimate comes from the
-   *   bitmap it is made from, whose dimensions it copies.
+   *   Ours is set as the bitmap is adopted, which may be before a texture exists,
+   *   so the estimate comes from the bitmap the texture is made from.
    * @param {import("#imageio").HostBitmap} bitmap The adopted bitmap.
    * @returns {number} Bytes.
    */
@@ -1383,9 +1396,10 @@ export class TriTextureRes extends BlueAsyncRes
 
 
   /**
-   * Carbon DoPrepare, adapted to defer device creation until the first bind.
+   * Carbon DoPrepare (TriTextureRes.cpp:662-710): the loaded bitmap's texture, through CreateFromHostBitmap, in
+   * resMan's prepare under its time slice.
    *
-   * @adapted
+   * @adapted returns whether the bitmap was adopted, which it is even while the device cannot create the texture; Carbon's also tells Tr2TextureLodManager, which has no port
    * @returns {boolean} Whether CreateFromHostBitmap adopted the loaded bitmap.
    * @carbon
    */

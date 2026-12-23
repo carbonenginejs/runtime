@@ -208,7 +208,7 @@ export class TriVariable extends ITr2EffectValue
   /**
    * Binds this variable's texture or GPU buffer as a shader resource.
    * Carbon: SetSrv (trinity/TriVariable.cpp:25-69, 1bcd480b).
-   * @adapted Prepared texture resources realize on first bind. Null represents the empty native handle when a resource provider is unavailable.
+   * @adapted A prepared texture resource the device could not make in its prepare is made on first bind. Null represents the empty native handle when a resource provider is unavailable.
    * @param {number} stage Shader stage.
    * @param {number} registerIndex Destination register.
    * @param {number} flags ResourceFlags word.
@@ -258,8 +258,9 @@ export class TriVariable extends ITr2EffectValue
    * The TEXTURE_RES variable's provider texture (Carbon m_texture), realized
    * through the context when the provider is a resource that has resolved but
    * not yet been created; null with no provider.
-   * Custom: Carbon's resource creates its texture in DoPrepare; ours is made at
-   * first bind (Tr2ImageIOHelpers.RealizeTexture), so only a resource realizes.
+   * Custom: Carbon's resource creates its texture in DoPrepare, and so does
+   * ours unless the device could not then; such a texture is made here
+   * (Tr2ImageIOHelpers.RealizeTexture), so only a resource realizes.
    *
    * @implemented
    * @param {object|null} [renderContext] Optional texture realization context.

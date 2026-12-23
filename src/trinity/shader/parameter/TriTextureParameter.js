@@ -242,8 +242,9 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    * active, released for good once the authored resource is ready.
    *
    * Carbon asks whether the authored resource has its texture, which it
-   * creates in DoPrepare. Ours is created at first bind, which never happens
-   * while the stand-in is the one bound, so readiness is asked as IsPrepared.
+   * creates in DoPrepare. Ours does too, except while the device cannot create
+   * resources: then the first bind makes it, which never happens while the
+   * stand-in is the one bound, so readiness is asked as IsPrepared.
    *
    * @adapted Readiness is IsPrepared, and nothing is unregistered: Carbon stops listening to the stand-in here (TriTextureParameter.cpp:279); ours never listens, because it reads the current texture at each bind.
    * @returns {object|null} The low-res stand-in while it is active, otherwise the resource.
@@ -262,7 +263,7 @@ export class TriTextureParameter extends ITriEffectTextureParameter
   /**
    * Binds the selected texture resource with the requested color space.
    * Carbon: SetSrv (trinity/Shader/Parameter/TriTextureParameter.cpp:177-186, 1bcd480b).
-   * @adapted The applying context realizes prepared textures on first bind. An empty handle selects the browser AL placeholder while unavailable.
+   * @adapted The applying context makes a prepared texture the device could not make in its prepare. An empty handle selects the browser AL placeholder while unavailable.
    * @param {number} stage Shader stage.
    * @param {number} registerIndex Destination register.
    * @param {number} flags ResourceFlags word.

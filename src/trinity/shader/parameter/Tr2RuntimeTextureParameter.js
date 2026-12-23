@@ -130,7 +130,7 @@ export class Tr2RuntimeTextureParameter extends ITriEffectResourceParameter
   /**
    * Binds the provider's sampled texture with the requested color space.
    * Carbon: SetSrv (trinity/Shader/Parameter/Tr2RuntimeTextureParameter.cpp:30-46, 1bcd480b).
-   * @adapted Prepared texture resources are realized on first bind. An empty handle selects the browser AL placeholder.
+   * @adapted A prepared texture resource the device could not make in its prepare is made on first bind. An empty handle selects the browser AL placeholder.
    * @param {number} stage Shader stage.
    * @param {number} registerIndex Destination register.
    * @param {number} flags ResourceFlags word.
