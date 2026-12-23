@@ -238,17 +238,17 @@ export class Tr2Material extends IRoot
    * intensity 0.05 and modifier +3 for 0.0008 and -3).
    *
    * The view is made once per parameter and mirror and kept on the parameter
-   * (`Tr2EffectParam.constantView`), not made on every apply of every draw.
+   * (`Tr2EffectParam._constantView`), not made on every apply of every draw.
    */
   static _CopyParameter(parameter, shaderType, mirror, renderContext)
   {
-    if (parameter.constantViewMirror !== mirror)
+    if (parameter._constantViewMirror !== mirror)
     {
-      parameter.constantView = new Float32Array(mirror.buffer, mirror.byteOffset + parameter.registerIndex, parameter.registerCount >> 2);
-      parameter.constantViewMirror = mirror;
+      parameter._constantView = new Float32Array(mirror.buffer, mirror.byteOffset + parameter.registerIndex, parameter.registerCount >> 2);
+      parameter._constantViewMirror = mirror;
     }
 
-    parameter.sourceValue.CopyValueToEffect(shaderType, parameter.constantView, parameter.registerCount, renderContext);
+    parameter.sourceValue.CopyValueToEffect(shaderType, parameter._constantView, parameter.registerCount, renderContext);
   }
 
   /**

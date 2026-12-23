@@ -60,18 +60,18 @@ test("each parameter keeps one float view of its mirror bytes across applies, an
   };
 
   material.UpdateConstants(1, input, false, {});
-  const view = parameter.constantView;
+  const view = parameter._constantView;
   assert.equal(view.length, 1);
   assert.equal(new Float32Array(uploaded.buffer)[1], 2);
 
   value.SetValue(7);
   material.UpdateConstants(1, input, false, {});
-  assert.equal(parameter.constantView, view, "the same view: none is made per apply");
+  assert.equal(parameter._constantView, view, "the same view: none is made per apply");
   assert.equal(new Float32Array(uploaded.buffer)[1], 7, "the new value reaches the upload");
 
   // A new mirror for the stage gets a new view of its own bytes.
   input.constantMirror = new Uint8Array(16);
   material.UpdateConstants(1, input, false, {});
-  assert.notEqual(parameter.constantView, view);
-  assert.equal(parameter.constantView.buffer, input.constantMirror.buffer);
+  assert.notEqual(parameter._constantView, view);
+  assert.equal(parameter._constantView.buffer, input.constantMirror.buffer);
 });
