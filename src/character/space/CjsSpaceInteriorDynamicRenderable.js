@@ -15,6 +15,7 @@ import { Tr2Renderer } from "../../trinity/core/Tr2Renderer.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../../trinity/core/context/Tr2RenderContext.js";
 import { CreateLodAllocations } from "../../trinity/core/mesh/TriGeometryResAllocations.js";
 import { TriRenderBatchAccumulator } from "../../trinity/core/batch/TriRenderBatch/TriRenderBatchAccumulator.js";
+import { Tr2RenderBatch } from "../../trinity/core/batch/TriRenderBatch/Tr2RenderBatch.js";
 import { Tr2PerObjectDataSkinned, TR2_MAX_BONES_PER_MESHAREA } from "../trinity/trinityCore/Tr2PerObjectDataSkinned.js";
 import { CjsSpaceInteriorPerAreaData } from "./CjsSpaceInteriorPerAreaData.js";
 import { CjsSpaceInteriorPerObjectData } from "./CjsSpaceInteriorPerObjectData.js";
@@ -199,8 +200,12 @@ export class CjsSpaceInteriorDynamicRenderable extends ITr2Renderable
 
     const model = dynamic.visualModel;
     const skinned = model.GetSkeleton() !== null;
-    for (const mesh of model.GetMeshes())
+    const meshes = model.GetMeshes();
+    // Carbon builds each area's batch by value and Commit copies it (Tr2IntSkinnedObject.cpp:308-310); one is reused.
+    const batch_0 = CjsSpaceInteriorDynamicRenderable.scratch.batch_0;
+    for (let index = 0; index < meshes.length; index++)
     {
+      const mesh = meshes[index];
       if (!mesh || !mesh.GetDisplay()) continue;
       const areas = mesh.GetAreas(batchType);
       if (!areas) continue;
@@ -211,8 +216,9 @@ export class CjsSpaceInteriorDynamicRenderable extends ITr2Renderable
       const lod = geometry.GetMeshLod__LodIndex(meshIndex, 0);
       if (!lod || !CreateLodAllocations(geometry, meshIndex, lod, Tr2RenderContext_GetMainThreadRenderContext())) continue;
 
-      for (const area of areas)
+      for (let areaIndex = 0; areaIndex < areas.length; areaIndex++)
       {
+        const area = areas[areaIndex];
         if (!area.GetDisplay() || !area.GetMaterialInterface()) continue;
         const count = area.GetJointCount();
         if (count > TR2_MAX_BONES_PER_MESHAREA) continue;
@@ -242,7 +248,7 @@ export class CjsSpaceInteriorDynamicRenderable extends ITr2Renderable
         }
         data.SetPerObjectData(perObjectData);
 
-        const batch = mesh.CreateGeometryBatch(geometry, area, data, this._reverseWinding, lod);
+        const batch = mesh.CreateGeometryBatch(geometry, area, data, this._reverseWinding, lod, batch_0);
         if (batch)
         {
           batch.depth = depth;
@@ -673,9 +679,10 @@ export class CjsSpaceInteriorDynamicRenderable extends ITr2Renderable
     return EveEntity.prototype.RemoveComponentState.call(this, componentBit);
   }
 
-  /** Scratch: the accumulator a character's transparent batches are gathered in before the reversed commit. */
+  /** Scratch: the accumulator a character's transparent batches are gathered in before the reversed commit; the batch each area is built in. */
   static scratch = {
     accumulator_0: new TriRenderBatchAccumulator(),
+    batch_0: new Tr2RenderBatch(),
     vec3_0: vec3.create(),
     vec3_1: vec3.create()
   };
