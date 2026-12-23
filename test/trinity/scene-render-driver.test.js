@@ -148,7 +148,7 @@ function batchManager(calls)
   // Real enough for Trinity's own walk to run over them and draw nothing.
   const accumulators = new Map([
     [ OPAQUE, { id: "opaque", GetBatches: () => [], GetGdprBatches: () => [] } ],
-    [ DECAL, { id: "decal", GetBatches: () => [] } ]
+    [ DECAL, { id: "decal", GetBatches: () => [], GetGdprBatches: () => [] } ]
   ]);
 
   return {
@@ -358,7 +358,7 @@ test("transparent then additive follow the opaque family, under RM_ALPHA and RM_
   const driver = driverOver([]);
   const accumulators = new Map([
     [ OPAQUE, { id: "opaque", GetBatches: () => [], GetGdprBatches: () => [] } ],
-    [ DECAL, { id: "decal", GetBatches: () => [] } ],
+    [ DECAL, { id: "decal", GetBatches: () => [], GetGdprBatches: () => [] } ],
     [ TriBatchType.TRIBATCHTYPE_TRANSPARENT, { id: "transparent", GetBatches: () => [] } ],
     [ TriBatchType.TRIBATCHTYPE_ADDITIVE, { id: "additive", GetBatches: () => [] } ]
   ]);
@@ -388,18 +388,27 @@ test("transparent then additive follow the opaque family, under RM_ALPHA and RM_
   ]);
 });
 
-test("the subsurface scattering runs with the depth read-only, as Carbon's whole colour pass holds it (EveSpaceScene.cpp:2658, :2699-2702, :2737)", t =>
+test("the subsurface scattering takes the opaque then the decal batches, with the depth read-only, as Carbon's whole colour pass holds it (EveSpaceScene.cpp:2658, :2699-2702, :2737)", t =>
 {
   const context = StubContext();
   const driver = driverOver([]);
   const target = StubTarget();
   const state = { readOnly: false };
   const runs = [];
-  const opaque = { id: "opaque", GetBatches: () => [], GetGdprBatches: () => [] };
+  // A body in the opaque list and a head in the decal list; neither effect has an SSSSS technique here, so the
+  // frame takes no opaque copy and the stand-ins are never drawn.
+  const shader = { GetTechniqueIndex: () => -1 };
+  const opaque = { GetBatches: () => [ { id: "body", shader } ], GetGdprBatches: () => [] };
+  const decal = { GetBatches: () => [ { id: "head", shader } ], GetGdprBatches: () => [] };
+  const lists = new Map([ [ OPAQUE, opaque ], [ TriBatchType.TRIBATCHTYPE_DECAL, decal ] ]);
 
-  driver.SetBatchManager({ Collect() {}, GetBatchMap: () => ({ GetAccumulator: type => (type === OPAQUE ? opaque : null), Finalize() {} }) });
+  driver.SetBatchManager({ Collect() {}, GetBatchMap: () => ({ GetAccumulator: type => lists.get(type) ?? null, Finalize() {} }) });
+  context.RenderBatchesInOrder = () => 0;
   t.mock.method(context.GetRenderContextAL(), "SetReadOnlyDepth", enable => { state.readOnly = enable; });
-  t.mock.method(driver.scene.subSurfaceScattering, "SetupScreenSpaceSubSurfaceScattering", (_context, batches) => { runs.push({ batches, readOnly: state.readOnly }); });
+  t.mock.method(driver.scene.subSurfaceScattering, "SetupScreenSpaceSubSurfaceScattering", (_context, batches) =>
+  {
+    runs.push({ batches: batches.GetBatches().map(batch => batch.id), readOnly: state.readOnly });
+  });
   t.after(() =>
   {
     driver.Destruct();
@@ -409,8 +418,10 @@ test("the subsurface scattering runs with the depth read-only, as Carbon's whole
 
   driver.Execute([ target ], null, 0, 0, rootTimer, context);
 
-  assert.deepEqual(runs, [ { batches: opaque, readOnly: true } ]);
+  // Departure: the decal list joins the opaque one, so decal-list skin (a character's head) scatters.
+  assert.deepEqual(runs, [ { batches: [ "body", "head" ], readOnly: true } ]);
   assert.equal(state.readOnly, false, "writable again after");
+  assert.equal(driver._subsurfaceBatches.GetBatches().length, 0, "the scratch list holds nothing after the pass");
 });
 
 /**

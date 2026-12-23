@@ -35,6 +35,7 @@ import { ShadowQuality, SSAOQuality, Tr2VolumerticQuality } from "../../generate
 import { TR2SHADERMODEL } from "#consts/graphics";
 import { Quality } from "../../generated/postProcess/enums.js";
 import { RenderingMode, TriBatchType } from "#consts/graphics";
+import { TriRenderBatchAccumulator } from "../../core/batch/TriRenderBatch/TriRenderBatchAccumulator.js";
 import { Tr2RenderContextBase } from "../../core/context/Tr2RenderContextBase.js";
 import { CjsBatchManager } from "../../core/batch/CjsBatchManager.js";
 import { TriFrustum } from "../../core/view/TriFrustum.js";
@@ -784,6 +785,9 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
   /** The provider "EveSpaceSceneOpaqueMap" is registered with: the opaque colour copy. */
   _opaqueMapReference = new Tr2TextureReference();
 
+  /** Scratch: the opaque and decal lists' batches the screen-space subsurface scattering takes (`_GetSubsurfaceBatches`). */
+  _subsurfaceBatches = new TriRenderBatchAccumulator();
+
   /**
    * m_viewLast / m_projectionLast (EveSpaceSceneRenderDriver.h:147-149): the
    * previous frame's camera. The driver owns them, not the scene, because
@@ -1512,8 +1516,8 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
       TelemetryZone.end(zone);
     }
 
-    const opaqueBatches = map ? map.GetAccumulator(TriBatchType.TRIBATCHTYPE_OPAQUE) : null;
-    if (offscreen) offscreen.opaque = this._GetOpaqueColorMapIfNeeded(offscreen.size, opaqueBatches);
+    const subsurfaceBatches = this._GetSubsurfaceBatches(map);
+    if (offscreen) offscreen.opaque = this._GetOpaqueColorMapIfNeeded(offscreen.size, subsurfaceBatches);
 
     // cpp:550 - the shadow pass's textures as globals, for the main pass.
     if (offscreen && offscreen.shadows) EveSpaceScene.registerWithVariableStore(offscreen.shadows, this._gpuResourcePool);
@@ -1596,11 +1600,12 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
       // come here. Without gathered batches Carbon's primary batches are empty and the pass returns at once.
       // The depth is read-only, as Carbon's whole colour pass holds it (cpp:2658, :2737): the screen quads draw at
       // the near plane under the opaque states, and would otherwise write it over the scene depth.
-      if (offscreen && opaqueBatches)
+      if (offscreen && subsurfaceBatches)
       {
         renderContext.SetReadOnlyDepth(true);
-        this.scene.subSurfaceScattering.SetupScreenSpaceSubSurfaceScattering(renderContext, opaqueBatches, offscreen.color.Get(), opaque, offscreen.depth.Get(), this._gpuResourcePool);
+        this.scene.subSurfaceScattering.SetupScreenSpaceSubSurfaceScattering(renderContext, subsurfaceBatches, offscreen.color.Get(), opaque, offscreen.depth.Get(), this._gpuResourcePool);
         renderContext.SetReadOnlyDepth(false);
+        subsurfaceBatches.Clear();
       }
 
       // EveSpaceScene.cpp:2754-2774: cloud composition precedes transparency;
@@ -1855,6 +1860,35 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
   }
 
   /**
+   * The batches the screen-space subsurface scattering takes: the opaque list's, then the decal list's, in a scratch
+   * accumulator holding those same batches, or null with no batch map.
+   *
+   * @adapted Carbon's scene hands Tr2SSSSS its opaque list alone (EveSpaceScene.cpp:2701), and its driver asks only
+   *   that list whether SSSSS needs the opaque copy (EveSpaceSceneRenderDriver.cpp:1021-1024). The decal list joins
+   *   them, so skin authored in the decal list, a character's head, scatters and takes its specular back, as every
+   *   list's skin lights itself under the shipped single-pass skin effects in the interior. Only the skin effects have
+   *   an SSSSS technique, so nothing else draws in the pass.
+   * @param {TriRenderBatchMap|null} map The frame's batch map.
+   * @returns {TriRenderBatchAccumulator|null} The scratch accumulator, or null.
+   */
+  _GetSubsurfaceBatches(map)
+  {
+    if (!map) return null;
+
+    const subsurface = this._subsurfaceBatches;
+    subsurface.Clear();
+    const batches = subsurface.GetBatches(), gdprBatches = subsurface.GetGdprBatches();
+    for (const batchType of [ TriBatchType.TRIBATCHTYPE_OPAQUE, TriBatchType.TRIBATCHTYPE_DECAL ])
+    {
+      const accumulator = map.GetAccumulator(batchType);
+      if (accumulator === null) continue;
+      for (const batch of accumulator.GetBatches()) batches.push(batch);
+      for (const batch of accumulator.GetGdprBatches()) gdprBatches.push(batch);
+    }
+    return subsurface;
+  }
+
+  /**
    * Carbon's GetOpaqueColorMapIfNeeded (cpp:702-723): a copy of the scene
    * colour under an upscaling context, at anti-aliasing Medium and above,
    * when forced, or when the opaque batches hold an SSSSS technique.
@@ -1864,7 +1898,8 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
    *   here. Carbon's named-output branch looks up "OpaqueColorMap" (cpp:704), a
    *   name Validate never accepts (cpp:346-355), so it cannot fire (CE-185).
    * @param {{width: number, height: number}} size The render size.
-   * @param {object|null} opaqueBatches The primary opaque accumulator, or null when nothing was gathered.
+   * @param {object|null} opaqueBatches The batches SSSSS takes (`_GetSubsurfaceBatches`), or the opaque accumulator
+   *   when the main pass is skipped; null when nothing was gathered.
    * @returns {GpuResourceHandle|null} The copy, or null.
    * @carbon
    */
