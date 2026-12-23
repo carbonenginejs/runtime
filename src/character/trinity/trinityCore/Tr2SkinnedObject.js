@@ -798,7 +798,7 @@ export class Tr2SkinnedObject extends IRoot
   /**
    * Carbon method GetBoundingBoxInLocalSpace (MAP_METHOD_AND_WRAP).
    *
-   * @notImplemented
+   * @notImplemented not yet ported: Carbon returns GetLocalBoundingBox's min and max as one box (Tr2SkinnedObject.cpp:808-813).
    * @param {...*} args Carbon's arguments; unused, the method throws.
    */
   GetBoundingBoxInLocalSpace(...args)
@@ -1115,7 +1115,7 @@ export class Tr2SkinnedObject extends IRoot
   /**
    * Carbon method PrintAllBones (MAP_METHOD_AND_WRAP).
    *
-   * @notImplemented
+   * @notImplemented not yet ported: Carbon logs the animation updater's bone list and the render rig's joint names (Tr2SkinnedObject.cpp:360-388).
    * @param {...*} args Carbon's arguments; unused, the method throws.
    */
   PrintAllBones(...args)

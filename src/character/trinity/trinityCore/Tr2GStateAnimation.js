@@ -1013,7 +1013,7 @@ export class Tr2GStateAnimation extends IRoot
    * Carbon: Tr2GStateAnimation::Initialize (trinity/trinity/Tr2GStateAnimation.h:110), `bool Initialize()`.
    * Compiled only when GSTATE_ENABLED (Tr2GStateAnimation.h:7).
    *
-   * @notImplemented
+   * @notImplemented not built: Carbon loads the state-graph resource here (Tr2GStateAnimation.cpp:196-214); this class loads none and InstantiateCharacter is handed the decoded parameters nodes.
    * @returns {boolean} Whether initialization succeeded.
    * @throws {Error} Always.
    * @carbon
@@ -1027,7 +1027,7 @@ export class Tr2GStateAnimation extends IRoot
    * Carbon: Tr2GStateAnimation::GetAnimationTransforms (trinity/trinity/Tr2GStateAnimation.h:116), `const Matrix* GetAnimationTransforms()`.
    * Compiled only when GSTATE_ENABLED (Tr2GStateAnimation.h:7).
    *
-   * @notImplemented
+   * @notImplemented not built: Carbon returns its Granny world pose (Tr2GStateAnimation.cpp:1158-1166); this class samples nothing, and the layer updater (Tr2GrannyAnimation) holds the pose.
    * @returns {Float32Array[]} The animation's bone transforms (const Matrix*).
    * @throws {Error} Always.
    * @carbon
@@ -1041,7 +1041,7 @@ export class Tr2GStateAnimation extends IRoot
    * Carbon: Tr2GStateAnimation::GetAnimationBoneList (trinity/trinity/Tr2GStateAnimation.h:117), `const std::string* GetAnimationBoneList( unsigned int& numBones ) const`.
    * Compiled only when GSTATE_ENABLED (Tr2GStateAnimation.h:7).
    *
-   * @notImplemented
+   * @notImplemented not built: Carbon returns its model instance's skeleton bone names (Tr2GStateAnimation.cpp:340-343, :1147-1156); this class instantiates no model, and the layer updater (Tr2GrannyAnimation) holds the bones.
    * @returns {string[]} The bone names; Carbon's numBones output is the array length.
    * @throws {Error} Always.
    * @carbon

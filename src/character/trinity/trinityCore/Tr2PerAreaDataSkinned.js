@@ -143,9 +143,9 @@ export class Tr2PerAreaDataSkinned extends Tr2PerObjectData
   }
 
   /**
-   * Native indirect writer (cpp:184-194); Tr2IndirectDrawBufferWriter is unported.
+   * Native indirect writer (cpp:184-194).
    *
-   * @notImplemented
+   * @notImplemented not yet ported: indirect draw; Tr2IndirectDrawBufferWriter is unported.
    * @param {object} _writer The indirect draw buffer writer; unused.
    * @param {object} _renderContext The render context; unused.
    * @throws {Error} Always: indirect draw is not ported.

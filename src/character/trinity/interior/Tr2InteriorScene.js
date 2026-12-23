@@ -583,7 +583,7 @@ export class Tr2InteriorScene extends IInitialize
   /**
    * Carbon method PickObjectAndArea -> PyPickObjectAndArea (MAP_METHOD).
    *
-   * @notImplemented
+   * @notImplemented not yet ported: Carbon's wrapper runs a PICK_OBJECT | PICK_AREA pick through ITr2PickableScene::PickObject (Tr2InteriorScene_Blue.cpp:214-272), as Pick does.
    * @param {...*} args Ignored; Carbon's takes the pixel's x and y, the projection, the view and the viewport.
    * @throws {Error} Always.
    */
@@ -595,7 +595,7 @@ export class Tr2InteriorScene extends IInitialize
   /**
    * Carbon method PickPointAndObject -> PyInteriorPickPointAndObject (MAP_METHOD).
    *
-   * @notImplemented
+   * @notImplemented not yet ported: Carbon's wrapper runs a PICK_OBJECT | PICK_POSITION pick through ITr2PickableScene::PickObject (Tr2InteriorScene_Blue.cpp:274-323), as Pick does.
    * @param {...*} args Ignored; Carbon's takes the pixel's x and y, the projection, the view and the viewport.
    * @throws {Error} Always.
    */

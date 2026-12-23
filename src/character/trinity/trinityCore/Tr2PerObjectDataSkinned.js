@@ -241,9 +241,9 @@ export class Tr2PerObjectDataSkinned extends Tr2PerObjectDataPSBuffer
   }
 
   /**
-   * Native indirect writer (cpp:113); Tr2IndirectDrawBufferWriter is not ported.
+   * Native indirect writer (cpp:113).
    *
-   * @notImplemented
+   * @notImplemented not yet ported: indirect draw; Tr2IndirectDrawBufferWriter is unported.
    * @param {object} _writer The indirect draw buffer writer; unused.
    * @param {object} _renderContext The render context; unused.
    * @throws {Error} Always: indirect draw is not ported.
@@ -255,9 +255,9 @@ export class Tr2PerObjectDataSkinned extends Tr2PerObjectDataPSBuffer
   }
 
   /**
-   * Native PS-only indirect writer (cpp:125); its writer is not ported.
+   * Native PS-only indirect writer (cpp:125).
    *
-   * @notImplemented
+   * @notImplemented not yet ported: indirect draw; Tr2IndirectDrawBufferWriter is unported.
    * @param {object} _writer The indirect draw buffer writer; unused.
    * @param {object} _renderContext The render context; unused.
    * @throws {Error} Always: indirect draw is not ported.

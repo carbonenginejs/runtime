@@ -86,12 +86,9 @@ export class WodBakingScene extends ITr2Scene
   }
 
   /**
-   * Engine-owned native render pass for baking the selected avatar.
+   * Native render pass for baking the selected avatar.
    *
-   * Adapted: Requires a Tr2RenderContext, effect-state manager, constant buffers, and GPU
-   * batch rendering owned by an engine adapter.
-   *
-   * @notImplemented
+   * @notImplemented not yet ported: Carbon collects the skinned object's opaque batches and draws them through the render context's effect-state manager (WodBakingScene.cpp:83-125).
    * @carbon
    */
   Render()
@@ -100,12 +97,9 @@ export class WodBakingScene extends ITr2Scene
   }
 
   /**
-   * Engine-owned diagnostic visualization hook.
+   * Diagnostic visualization hook.
    *
-   * Adapted: Carbon leaves this hook empty; the JavaScript hook throws its explicit
-   * unimplemented error instead.
-   *
-   * @notImplemented
+   * @notImplemented not yet ported: Carbon's body is empty (WodBakingScene.cpp:127-129); ours still throws.
    * @carbon
    */
   RenderDebugInfo()
@@ -116,10 +110,7 @@ export class WodBakingScene extends ITr2Scene
   /**
    * Native update hook that advances the owned skinned object before baking.
    *
-   * Adapted: The native method calls PrePhysicsUpdate and PostPhysicsUpdate on the skinned
-   * object; frame ownership stays with the outer runtime adapter.
-   *
-   * @notImplemented
+   * @notImplemented not yet ported: Carbon calls the skinned object's PrePhysicsUpdate, then PostPhysicsUpdate with no cloth scene (WodBakingScene.cpp:131-138).
    * @carbon
    */
   Update()
