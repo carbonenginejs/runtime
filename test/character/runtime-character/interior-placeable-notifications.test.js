@@ -11,6 +11,7 @@ import { TriGeometryRes } from "../../../npm/dist/trinity/resources/index.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
 import { SharedGeometryBuffer } from "../../../npm/dist/trinity/core/mesh/TriGeometryResAllocations.js";
 import { TriBatchType } from "../../../npm/dist/global/consts/graphics/index.js";
+import { Tr2RenderBatch } from "../../../npm/dist/trinity/core/batch/TriRenderBatch/Tr2RenderBatch.js";
 import { mat4 } from "../../../npm/dist/global/math/mat4.js";
 import { StubResMan } from "../../support/stubResMan.js";
 import { localFileSystem } from "../../support/localFileSystem.js";
@@ -272,7 +273,7 @@ test("Wod model batches preserve authored order, transparent distance order, vis
   }
   hidden.display = false;
   const matrix = mat4.create(); mat4.rotateZ(matrix, matrix, Math.PI / 2); mat4.scale(matrix, matrix, [2, 3, 1]);
-  let batches = []; const collector = { Commit(batch) { batches.push(batch); return true; } };
+  let batches = []; const collector = { Commit(batch) { batches.push(new Tr2RenderBatch().Copy(batch)); return true; } };
   resource.GetBatches(collector, TriBatchType.TRIBATCHTYPE_OPAQUE, matrix, null);
   assert.equal(batches.length, 2); assert.equal(batches[0].geometrySource.geometry, near.geometry); assert.equal(batches[1].geometrySource.geometry, far.geometry);
   context.RenderBatches({ GetBatches: () => batches }); assert.equal(draws.length, 2); assert.equal(draws[0][0], 3);
@@ -288,7 +289,7 @@ test("real Granny geometry passes through Wod model to a headless indexed draw",
   resource.ReadGrannyFile(await readFile(process.env.CJS_PLACEABLE_GEOMETRY)); prepareResourceFixture(resource);
   const item = new Tr2Mesh(), area = new Tr2MeshArea(), model = new Tr2Model(), wod = new WodPlaceableRes();
   item.SetGeometryRes(resource); area.SetMaterial(material); item.opaqueAreas.push(area); model.AddMesh(item); wod.visualModel = model;
-  const batches = []; wod.GetBatches({ Commit(batch) { batches.push(batch); return true; } }, TriBatchType.TRIBATCHTYPE_OPAQUE, mat4.create(), null);
+  const batches = []; wod.GetBatches({ Commit(batch) { batches.push(new Tr2RenderBatch().Copy(batch)); return true; } }, TriBatchType.TRIBATCHTYPE_OPAQUE, mat4.create(), null);
   assert.ok(batches.length > 0); context.RenderBatches({ GetBatches: () => batches }); assert.ok(draws.some(args => args[0] > 0));
 });
 

@@ -17,6 +17,7 @@ import {
 import { TriGeometryRes } from "../../../npm/dist/trinity/resources/index.js";
 import { Tr2Effect } from "../../../npm/dist/trinity/shader/index.js";
 import { TriRenderBatchAccumulator } from "../../../npm/dist/trinity/core/batch/TriRenderBatch/TriRenderBatchAccumulator.js";
+import { Tr2RenderBatch } from "../../../npm/dist/trinity/core/batch/TriRenderBatch/Tr2RenderBatch.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
 import { resolveBindingPlan } from "../../../npm/dist/trinityal/vertexLayoutMatch.js";
 import { CarbonVertexElements } from "../../../npm/dist/trinity/core/vertex/vertexUsage.js";
@@ -110,13 +111,13 @@ async function Until(device, good, what)
     throw new Error(what + " never became good");
 }
 
-/** The batches an object commits for one batch type. */
+/** Copies of the batches an object commits for one batch type: Commit takes a batch by value, and a builder reuses its own. */
 function Batches(object, type)
 {
     const accumulator = new TriRenderBatchAccumulator().SetTriPoolAllocator(new TriPoolAllocator().RegisterCatalog());
     const committed = [];
     const commit = accumulator.Commit.bind(accumulator);
-    accumulator.Commit = batch => { committed.push(batch); return commit(batch); };
+    accumulator.Commit = batch => { committed.push(new Tr2RenderBatch().Copy(batch)); return commit(batch); };
     object.GetBatches(accumulator, type, object.GetPerObjectData(accumulator));
     return committed;
 }
