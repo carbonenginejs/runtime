@@ -19,6 +19,7 @@ import { Tr2PickType } from "#consts/graphics/tr2PickType";
 import { EveSpaceObjectDecal } from "../../attachment/decal/EveSpaceObjectDecal.js";
 import { Tr2Renderer } from "../../../core/Tr2Renderer.js";
 import { BlueList } from "#blue";
+import { Tr2RenderBatch } from "../../../core/batch/TriRenderBatch/index.js";
 
 /** Carbon's EveSwarmRenderable (EveSwarm.h:20-95): one fighter of an EveSwarm, drawing the squad's shared mesh at its own world transform. */
 @be.define({
@@ -380,7 +381,7 @@ export class EveSwarmRenderable extends ITr2Renderable
       {
         continue;
       }
-      const batch = this.mesh.CreateGeometryBatch(geometry, entry.area, perObjectData, false, lod);
+      const batch = this.mesh.CreateGeometryBatch(geometry, entry.area, perObjectData, false, lod, EveSwarmRenderable.scratch.batch_0);
       if (batch)
       {
         committed = batches.Commit(batch) || committed;
@@ -552,7 +553,8 @@ export class EveSwarmRenderable extends ITr2Renderable
     vec3_0: vec3.create(),
     vec3_1: vec3.create(),
     vec3_2: vec3.create(),
-    vec4_0: vec4.create()
+    vec4_0: vec4.create(),
+    batch_0: new Tr2RenderBatch()
   };
 
 

@@ -58,6 +58,9 @@ import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTele
 
 export class Tr2MeshBase extends IListNotify
 {
+  /** Scratch: the batch GetBatches builds each area's in before Commit copies it. */
+  static scratch = { batch_0: new Tr2RenderBatch() };
+
   /** m_name (std::string) [READWRITE, PERSIST] */
   @type.string
   name = "";
@@ -848,9 +851,12 @@ export class Tr2MeshBase extends IListNotify
     // geometry-source descriptor with no draw arguments.
     const lod = geometry ? geometry.GetMeshLod__ScreenSize(this.meshIndex, screenSize) : null;
 
-    for (const area of areaList)
+    // The batch is built in one the mesh reuses: Commit copies it, as Carbon's copies its by-value batch.
+    const scratchBatch = Tr2MeshBase.scratch.batch_0;
+    for (let index = 0; index < areaList.length; index++)
     {
-      const batch = this.CreateGeometryBatch(geometry, area, perObjectData, reverseWinding, lod);
+      const area = areaList[index];
+      const batch = this.CreateGeometryBatch(geometry, area, perObjectData, reverseWinding, lod, scratchBatch);
       if (batch)
       {
         // Only GetBatches sets the picking data (Tr2MeshBase.cpp:414).
@@ -879,9 +885,11 @@ export class Tr2MeshBase extends IListNotify
    * @param {Tr2PerObjectData|null} perObjectData The per-object data the batch uses.
    * @param {boolean} [reverseWinding=false] Whether to flip the area's winding.
    * @param {object|null} [lod=null] The LOD resolved for the draw, or null.
+   * @param {Tr2RenderBatch} [out] Receives the batch, Carbon's by-value result (Tr2MeshBase.cpp:341): reset and filled,
+   *   so a caller that commits it at once can pass one it reuses; a new one when omitted.
    * @returns {Tr2RenderBatch|null} The batch, or null when the area is hidden, has no good material, or yields no draw.
    */
-  CreateGeometryBatch(geometry, area, perObjectData, reverseWinding = false, lod = null)
+  CreateGeometryBatch(geometry, area, perObjectData, reverseWinding = false, lod = null, out = new Tr2RenderBatch())
   {
     if (!area || area.GetDisplay() === false) return null;
 
@@ -907,7 +915,7 @@ export class Tr2MeshBase extends IListNotify
     const draw = Tr2RenderBatch.resolveDrawArguments(lod, area.GetIndex(), area.GetCount(), reversed);
     if (lod && !draw) return null;
 
-    const batch = new Tr2RenderBatch();
+    const batch = out.Copy(Tr2RenderBatch.DEFAULT);
     batch.SetMaterial(effect);
     if (!batch.IsValid()) return null;
 

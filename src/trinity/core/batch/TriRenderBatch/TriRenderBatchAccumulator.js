@@ -11,7 +11,7 @@ import { RenderingMode } from "#consts/graphics";
 import { Topology } from "#consts/render-context";
 
 import { ITriRenderBatchAccumulator } from "./ITriRenderBatchAccumulator.js";
-import { CanBeBinned, OrderOf, Tr2GdprBatchFullPartition } from "./Tr2RenderBatch.js";
+import { CanBeBinned, OrderOf, Tr2GdprBatchFullPartition, Tr2RenderBatch } from "./Tr2RenderBatch.js";
 
 
 /**
@@ -45,6 +45,16 @@ export class TriRenderBatchAccumulator extends ITriRenderBatchAccumulator
   batches = [];
 
   /**
+   * The batch objects the two vectors hold, kept across Clear as a vector keeps its capacity: Commit and
+   * TransferFrom copy into them, as Carbon's `push_back` copies a batch into its vector (TriRenderBatch.h:333-348),
+   * rather than keep the caller's.
+   */
+  _gdprStore = [];
+
+  /** See _gdprStore. */
+  _batchStore = [];
+
+  /**
    * Creates an empty accumulator whose key generator decides sorting and GDPR
    * eligibility, defaulting to Carbon's unsorted policy.
    *
@@ -74,20 +84,20 @@ export class TriRenderBatchAccumulator extends ITriRenderBatchAccumulator
   // Collects a batch. Invalid batches (no shader) are dropped. GDPR-eligible
   // batches (allowed by the key generator, GDR-compatible material, triangle
   // topology, indexed) go to the GDPR vector; the rest to the plain vector. The
-  // batch's rendering mode is overwritten with the accumulator's mode (faithful
-  // to Carbon). Commit takes ownership of the batch; do not reuse it afterwards.
+  // copy takes the accumulator's rendering mode, as Carbon's does, and the
+  // caller may reuse its batch.
   // Returns whether the batch was accepted (JS addition; Carbon returns void).
 
   /**
    * Collects a batch, dropping invalid ones and routing GDPR-eligible batches
    * (allowed by the key generator, GDR-compatible material, triangle list,
-   * indexed) to the GDPR vector; the batch's rendering mode is overwritten with
-   * the accumulator's and ownership passes here, so the caller must not reuse
-   * the batch. Returns whether it was accepted.
+   * indexed) to the GDPR vector. The batch is copied into the vector, as Carbon's
+   * `push_back` copies it, and the copy takes the accumulator's rendering mode.
+   * Returns whether it was accepted.
    *
    * @param {Tr2RenderBatch} batch The batch to collect.
    * @returns {boolean} False when the batch is invalid and was dropped.
-   * @adapted
+   * @adapted returns whether the batch was accepted; Carbon returns void.
    * @carbon
    */
   Commit(batch)
@@ -99,14 +109,30 @@ export class TriRenderBatchAccumulator extends ITriRenderBatchAccumulator
       && batch.topology === Topology.TOP_TRIANGLES
       && batch.indexBuffer)
     {
-      this.gdprBatches.push(batch);
+      TriRenderBatchAccumulator._Push(this.gdprBatches, this._gdprStore, batch).renderingMode = this.renderingMode;
     }
     else
     {
-      this.batches.push(batch);
+      TriRenderBatchAccumulator._Push(this.batches, this._batchStore, batch).renderingMode = this.renderingMode;
     }
-    batch.renderingMode = this.renderingMode;
     return true;
+  }
+
+  /**
+   * Copies a batch onto the end of a vector, into the next of its store's batch objects, made when the store has
+   * none to spare.
+   *
+   * @param {Array<Tr2RenderBatch>} vector The vector.
+   * @param {Array<Tr2RenderBatch>} store The batch objects the vector holds.
+   * @param {Tr2RenderBatch} batch The batch to copy.
+   * @returns {Tr2RenderBatch} The copy.
+   */
+  static _Push(vector, store, batch)
+  {
+    const index = vector.length;
+    const copy = (store[index] ?? (store[index] = new Tr2RenderBatch())).Copy(batch);
+    vector.push(copy);
+    return copy;
   }
 
   // Folds another accumulator's batches into this one, then clears the source.
@@ -128,13 +154,13 @@ export class TriRenderBatchAccumulator extends ITriRenderBatchAccumulator
 
     if (this.keyGenerator.ALLOW_GDPR)
     {
-      for (const batch of sourceGdpr) this.gdprBatches.push(batch);
+      for (let index = 0; index < sourceGdpr.length; index++) TriRenderBatchAccumulator._Push(this.gdprBatches, this._gdprStore, sourceGdpr[index]);
     }
     else
     {
-      for (const batch of sourceGdpr) this.batches.push(batch);
+      for (let index = 0; index < sourceGdpr.length; index++) TriRenderBatchAccumulator._Push(this.batches, this._batchStore, sourceGdpr[index]);
     }
-    for (const batch of sourceBatches) this.batches.push(batch);
+    for (let index = 0; index < sourceBatches.length; index++) TriRenderBatchAccumulator._Push(this.batches, this._batchStore, sourceBatches[index]);
 
     source.Clear();
   }
@@ -224,7 +250,7 @@ export class TriRenderBatchAccumulator extends ITriRenderBatchAccumulator
 
 meta.decorateField(TriRenderBatchAccumulator, "batches", type.array("Tr2RenderBatch"));
 meta.decorateField(TriRenderBatchAccumulator, "gdprBatches", type.array("Tr2RenderBatch"));
-// States: TriRenderBatch.h:319-410. Commit is adapted: it stores the batch itself rather than a copy and returns whether it was accepted. Finalize is
+// States: TriRenderBatch.h:319-410. Commit is adapted: it returns whether the batch was accepted. Finalize is
 // adapted: one partition routine serves both sort types and Array.sort is always stable, where Carbon picks sort or stable_sort.
 meta.define({
   name: "TriRenderBatchAccumulator",

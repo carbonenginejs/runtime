@@ -127,7 +127,7 @@ test("accumulator drops invalid batches and routes non-GDPR to the plain vector"
   assert.equal(accumulator.GetGdprBatches().length, 0);
 });
 
-test("Commit overwrites the batch rendering mode with the accumulator mode", () =>
+test("Commit stores a copy that takes the accumulator mode, leaving the batch as it was", () =>
 {
   const accumulator = new TriRenderBatchAccumulator(EffectKeyGenerator);
   accumulator.SetRenderingMode(RenderingMode.RM_OPAQUE);
@@ -135,7 +135,9 @@ test("Commit overwrites the batch rendering mode with the accumulator mode", () 
   const batch = makeBatch({ shader: {} });
   batch.SetRenderingMode(RenderingMode.RM_ALPHA);
   accumulator.Commit(batch);
-  assert.equal(batch.renderingMode, RenderingMode.RM_OPAQUE);
+  assert.equal(accumulator.GetBatches()[0].renderingMode, RenderingMode.RM_OPAQUE);
+  assert.notEqual(accumulator.GetBatches()[0], batch);
+  assert.equal(batch.renderingMode, RenderingMode.RM_ALPHA);
 });
 
 test("GDPR-eligible batches route to the GDPR vector", () =>

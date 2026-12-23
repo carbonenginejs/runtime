@@ -130,15 +130,15 @@ test("each area copies its own joints through its own mapping, both frames; an u
 
     const joint = (base, ix) => ix === 0xffffffff ? IDENTITY : Array.from(Palette(3, base).subarray(ix * 12, ix * 12 + 12));
     const batches = Collect(renderable, OPAQUE);
-    assert.deepEqual(batches.map(batch => batch.label), [ "sleeve", "collar" ]);
+    assert.deepEqual(batches.map(batch => batch.shader.label), [ "sleeve", "collar" ]);
     for (const [ batch, mapping ] of [ [ batches[0], [ 2, 0 ] ], [ batches[1], [ 1, 2, 0xffffffff ] ] ])
     {
         const floats = Upload(batch, VS_BIT).floats(VS);
         assert.equal(floats.length, VERTEX_FLOATS, "427 registers");
         mapping.forEach((ix, j) =>
         {
-            assert.deepEqual(Array.from(floats.subarray(j * 12, j * 12 + 12)), joint(1000, ix), `${batch.label} joint ${j}, this frame`);
-            assert.deepEqual(Array.from(floats.subarray(JOINTS_LAST + j * 12, JOINTS_LAST + j * 12 + 12)), joint(0, ix), `${batch.label} joint ${j}, last frame`);
+            assert.deepEqual(Array.from(floats.subarray(j * 12, j * 12 + 12)), joint(1000, ix), `${batch.shader.label} joint ${j}, this frame`);
+            assert.deepEqual(Array.from(floats.subarray(JOINTS_LAST + j * 12, JOINTS_LAST + j * 12 + 12)), joint(0, ix), `${batch.shader.label} joint ${j}, last frame`);
         });
     }
 });
@@ -172,7 +172,7 @@ test("areas carry the pick identity the scene sets on the per-object data, and t
     data.SetUserData(3);
     renderable.GetPickingBatches(accumulator, 0xff, data);
     const batches = accumulator.GetBatches();
-    assert.deepEqual(batches.map(batch => batch.label), [ "body", "hair" ]);
+    assert.deepEqual(batches.map(batch => batch.shader.label), [ "body", "hair" ]);
     for (const batch of batches)
     {
         assert.equal(batch.objectData.GetPickingPointer(), 7n);

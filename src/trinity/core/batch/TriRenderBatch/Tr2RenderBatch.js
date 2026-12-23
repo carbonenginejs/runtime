@@ -20,6 +20,18 @@ import { TriGeometryRes } from "../../../resources/geometry/TriGeometryRes.js";
 // the ordinal itself is irrelevant as long as it is consistent within a run.
 let nextOrderId = 1;
 
+/**
+ * A batch's geometry source (ours): the geometry resource and the mesh and area range the batch draws.
+ *
+ * @typedef {object} Tr2RenderBatchGeometrySource
+ * @property {TriGeometryRes|null} geometry The geometry resource.
+ * @property {number} meshIndex The mesh index in the geometry.
+ * @property {number} areaIndex The first area index.
+ * @property {number} count The number of areas.
+ * @property {boolean} reversed Whether the draw uses reversed winding.
+ * @property {object|null} lod The LOD the area belongs to, or null.
+ */
+
 const orderIds = new WeakMap();
 
 /**
@@ -135,8 +147,19 @@ export class Tr2RenderBatch
    * descriptor; Tr2RenderContext.SubmitGeometry realizes it at first submit
    * through RealizeBatchGeometry (TriGeometryResAllocations.js), which sets the
    * streams and re-resolves the draw arguments with resolveDrawArguments.
+   * Null until SetGeometrySource, then this batch's own `_geometrySource` record.
+   *
+   * @type {Tr2RenderBatchGeometrySource|null}
    */
   geometrySource = null;
+
+  /**
+   * Ours. The record SetGeometrySource fills and geometrySource then points at, so a kept batch allocates no
+   * descriptor per frame and never shares one with the batch it copied.
+   *
+   * @type {Tr2RenderBatchGeometrySource}
+   */
+  _geometrySource = { geometry: null, meshIndex: 0, areaIndex: 0, count: 0, reversed: false, lod: null };
 
   /**
    * Carbon `m_objectData = nullptr` (TriRenderBatch.h:99).
@@ -228,6 +251,48 @@ export class Tr2RenderBatch
    * @carbon
    */
   groupCount = 1;
+
+  /**
+   * Carbon's implicit copy assignment (`Tr2RenderBatch`, TriRenderBatch.h:85-114): every member, the stream and
+   * stride arrays element by element. TriRenderBatchAccumulator's Commit copies a batch this way, as Carbon's
+   * `push_back` copies it into the vector (TriRenderBatch.h:333-348). The geometry source, ours, is copied into
+   * this batch's own record.
+   *
+   * @param {Tr2RenderBatch} other The batch to copy.
+   * @returns {Tr2RenderBatch} This batch.
+   * @carbon
+   */
+  Copy(other)
+  {
+    this.material = other.material;
+    this.shader = other.shader;
+    this.vertexDeclaration = other.vertexDeclaration;
+    this.vertexStreams[0] = other.vertexStreams[0];
+    this.vertexStreams[1] = other.vertexStreams[1];
+    this.stride[0] = other.stride[0];
+    this.stride[1] = other.stride[1];
+    this.indexBuffer = other.indexBuffer;
+    this.indexStride = other.indexStride;
+    const source = other.geometrySource;
+    if (source === null) this.geometrySource = null;
+    else this.SetGeometrySource(source.geometry, source.meshIndex, source.areaIndex, source.count, source.reversed, source.lod);
+    this.objectData = other.objectData;
+    this.renderingMode = other.renderingMode;
+    this.topology = other.topology;
+    this.indexCountPerInstance = other.indexCountPerInstance;
+    this.instanceCount = other.instanceCount;
+    this.startIndexLocation = other.startIndexLocation;
+    this.baseVertexLocation = other.baseVertexLocation;
+    this.startInstanceLocation = other.startInstanceLocation;
+    this.pickingData = other.pickingData;
+    this.depth = other.depth;
+    this.priority = other.priority;
+    this.groupCount = other.groupCount;
+    return this;
+  }
+
+  /** A default-constructed batch, which Copy from resets a batch that is reused. Never written. */
+  static DEFAULT = new Tr2RenderBatch();
 
   // Sets material and derives the shader key from it. Normally the shader is the
   // material's shader-state interface; before one is resolved the material
@@ -351,16 +416,16 @@ export class Tr2RenderBatch
    */
   SetGeometrySource(geometry, meshIndex, areaIndex, count, reversed, lod = null)
   {
-    this.geometrySource = {
-      geometry: geometry ?? null,
-      meshIndex: meshIndex >>> 0,
-      areaIndex: areaIndex | 0,
-      count: count | 0,
-      reversed: !!reversed,
-      // The LOD the area belongs to, so the render context can realize its
-      // allocations at submit and recompute the draw arguments against them.
-      lod: lod ?? null
-    };
+    const source = this._geometrySource;
+    source.geometry = geometry ?? null;
+    source.meshIndex = meshIndex >>> 0;
+    source.areaIndex = areaIndex | 0;
+    source.count = count | 0;
+    source.reversed = !!reversed;
+    // The LOD the area belongs to, so the render context can realize its
+    // allocations at submit and recompute the draw arguments against them.
+    source.lod = lod ?? null;
+    this.geometrySource = source;
   }
 
   /**

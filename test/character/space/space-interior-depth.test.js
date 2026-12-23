@@ -37,7 +37,7 @@ function Collect(renderable, batchType)
 {
     const accumulator = new TriRenderBatchAccumulator();
     renderable.GetBatches(accumulator, batchType, renderable.GetPerObjectData(accumulator));
-    return accumulator.GetBatches().map(batch => batch.label);
+    return accumulator.GetBatches().map(batch => batch.shader.label);
 }
 
 test("the depth list takes the transparent areas with a Depth technique and skips those without", () =>

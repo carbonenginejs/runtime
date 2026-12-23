@@ -34,6 +34,7 @@ import { EveChildLineSetPerObjectData } from "../../core/rawData/perObjectData/E
 import { CalculateBoundingSphereForLineSetPaths } from "./lineSetPaths/IEveLineSetPath.js";
 import { trinity } from "../../CjsTrinity.js";
 import { IEveLineSetPath } from "./lineSetPaths/IEveLineSetPath.js";
+import { Tr2RenderBatch } from "../../core/batch/TriRenderBatch/index.js";
 
 const DEBUG_TRANSFORM = mat4.create();
 
@@ -589,9 +590,10 @@ export class EveChildLineSet extends EveSpaceObjectChild
     const context = Tr2RenderContext_GetMainThreadRenderContext();
     const lod = geometry.GetMeshLod__LodIndex(0, 0);
     if (!lod || !CreateLodAllocations(geometry, 0, lod, context)) return;
+    const scratchBatch = EveChildLineSet.scratch.batch_0;
     for (const area of this.mesh.GetAreas(batchType))
     {
-      const batch = this.mesh.CreateGeometryBatch(geometry, area, perObjectData, false, lod);
+      const batch = this.mesh.CreateGeometryBatch(geometry, area, perObjectData, false, lod, scratchBatch);
       if (!batch) continue;
       batch.geometrySource.meshIndex = 0;
       if (!RealizeBatchGeometry(batch, context)) continue;
@@ -862,7 +864,8 @@ export class EveChildLineSet extends EveSpaceObjectChild
     vec4_0: vec4.create(),
     vec4_1: vec4.create(),
     mat4_0: mat4.create(),
-    mat4_1: mat4.create()
+    mat4_1: mat4.create(),
+    batch_0: new Tr2RenderBatch()
   };
 
   /** @carbon */

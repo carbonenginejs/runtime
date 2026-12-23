@@ -172,5 +172,5 @@ test("a renderable casts its opaque and decal areas and its transparent areas th
 
     const accumulator = new TriRenderBatchAccumulator();
     renderable.GetShadowBatches(accumulator, renderable.GetShadowPerObjectData(accumulator), 100);
-    assert.deepEqual(accumulator.GetBatches().map(batch => batch.label), [ "body", "head", "hair" ]);
+    assert.deepEqual(accumulator.GetBatches().map(batch => batch.shader.label), [ "body", "head", "hair" ]);
 });

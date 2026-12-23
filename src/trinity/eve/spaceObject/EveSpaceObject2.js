@@ -225,6 +225,9 @@ const BOUNDING_CENTER_SCRATCH = vec3.create();
 })
 export class EveSpaceObject2 extends IInitialize
 {
+  /** Scratch: the batch the transparent areas are built in before Commit copies each. */
+  static scratch = { batch_0: new Tr2RenderBatch() };
+
   // Inherited from EveEntity (EveEntity.h:58-61)
 
   /** m_registry (EveComponentRegistry*) - runtime-only. */
@@ -2755,11 +2758,12 @@ export class EveSpaceObject2 extends IInitialize
 
     sorted.sort((a, b) => b.distance - a.distance);
 
+    const scratchBatch = EveSpaceObject2.scratch.batch_0;
     for (const entry of sorted)
     {
       const area = entry.area;
       if (!area.GetMaterialInterface()) continue;
-      const batch = this.mesh.CreateGeometryBatch(geometry, area, perObjectData, false, lod);
+      const batch = this.mesh.CreateGeometryBatch(geometry, area, perObjectData, false, lod, scratchBatch);
       if (batch) batches.Commit(batch);
     }
   }

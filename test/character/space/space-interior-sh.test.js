@@ -202,7 +202,7 @@ test("a mirrored placement reverses the renderable's winding; an unmirrored one 
         const renderable = interior.renderables[0];
         const accumulator = new TriRenderBatchAccumulator();
         renderable.GetBatches(accumulator, OPAQUE, renderable.GetPerObjectData(accumulator));
-        return accumulator.GetBatches()[0].reverseWinding;
+        return accumulator.GetBatches()[0].shader.reverseWinding;
     };
 
     interior.UpdateSyncronous({ GetTime: () => 0 });

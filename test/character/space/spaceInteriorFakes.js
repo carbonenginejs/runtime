@@ -22,8 +22,9 @@ export function Area(name, { techniques = [ "Main" ], mapping = null } = {})
 }
 
 /**
- * A mesh with ready geometry, holding areas by TriBatchType. Its batches carry their area's name as `label`, their
- * per-object data as `objectData` and whether they reverse their winding as `reverseWinding`.
+ * A mesh with ready geometry, holding areas by TriBatchType. Its batches carry their per-object data as `objectData`;
+ * their shaders carry their area's name as `label` and whether they reverse their winding as `reverseWinding`, which
+ * the accumulator's copy keeps.
  * @param {Object<string, object[]>} lists Areas by TriBatchType.
  * @returns {object}
  */
@@ -38,10 +39,8 @@ export function Mesh(lists)
         CreateGeometryBatch: (_geometry, area, data, reverseWinding) =>
         {
             const batch = new Tr2RenderBatch();
-            batch.shader = { GetTechniqueIndex: technique => area.techniques.indexOf(technique) };
-            batch.label = area.name;
+            batch.shader = { label: area.name, reverseWinding, GetTechniqueIndex: technique => area.techniques.indexOf(technique) };
             batch.objectData = data;
-            batch.reverseWinding = reverseWinding;
             return batch;
         }
     };
