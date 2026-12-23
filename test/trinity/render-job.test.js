@@ -402,7 +402,7 @@ test("TriStepFilterVisibilityResults applies Carbon event and object masks", () 
   assertEquals(output.GetEvents()[0].userData, excluded);
 });
 
-test("TriStepRenderDebug accumulates CPU commands and snapshots them on execute", () =>
+test("TriStepRenderDebug queues its commands and draws them through Carbon's renderers (TriStepRenderDebug.cpp:54-94)", () =>
 {
   const debug = new TriStepRenderDebug();
   debug.DrawLine([0, 0, 0], 0xffffffff, [1, 0, 0], 0xff00ff00);
@@ -411,24 +411,34 @@ test("TriStepRenderDebug accumulates CPU commands and snapshots them on execute"
   debug.DrawCone([0, 0, 1], [0, 0, 0], 0.5, 4, 0xffffffff);
   debug.Print2D(10, 20, 0xffffffff, "screen");
   debug.Print3D([1, 2, 3], 0xff0000ff, "world");
-  // Executing reaches Tr2RenderContext.RenderDebug, which is NOT PORTED and
-  // refuses by name. What this test is really for is the CPU accumulation
-  // above, so assert that - and that the step still holds it, since the
-  // deep-copy-and-clear only happened on the recording path.
   assertEquals(debug.lineSet.vertices.length, 106);
-  assertEquals(debug.text2d[0].message, "screen");
+  // Printf( x, y, color, msg ) queues a 1024 by 512 rectangle at x, y (cpp:139-152).
+  assertEquals(debug._textRenderer._entries[0].text, "screen");
+  assert.deepEqual(debug._textRenderer._entries[0].rect, { left: 10, top: 20, right: 1034, bottom: 532 });
   assertEquals(debug.text3d[0].position.join(","), "1,2,3");
 
   const context = stubContext();
-  let refused = null;
-  try { debug.Execute(0, 0, context); } catch (error) { refused = error.message; }
-  assertEquals(/TriStepRenderDebug.Execute is not ported/u.test(refused), true);
+  context.GetEffectStateManager().SetViewport({ x: 0, y: 0, width: 64, height: 64, minZ: 0, maxZ: 1 });
+  assertEquals(debug.Execute(0, 0, context), TriRenderStep.RS_OK);
 
-  // The refusal happens BEFORE autoClear, so the accumulation is still there.
-  // On the recording path Execute deep-copied then cleared; nothing consumed
-  // the copy, so the clear was the only observable effect.
-  assertEquals(debug.text2d.length, 1);
-  assertEquals(debug.text3d.length, 1);
+  // autoClear empties every queue (cpp:88-91, :232-238).
+  assertEquals(debug.lineSet.vertices.length, 0);
+  assertEquals(debug._textRenderer._entries.length, 0);
+  assertEquals(debug.text3d.length, 0);
+});
+
+test("TriStepRenderDebug reproduces CE-430 and CE-431 in the text it queues", () =>
+{
+  const debug = new TriStepRenderDebug();
+  // CE-430: w and h are the rectangle's right and bottom, and the colour and format trade places (cpp:220-224).
+  debug.Print2Df(1, 2, 30, 40, 5, 0xff00ff00, "box");
+  const entry = debug._textRenderer._entries[0];
+  assert.deepEqual(entry.rect, { left: 1, top: 2, right: 30, bottom: 40 });
+  assertEquals(entry.format, 0xff00ff00);
+  // CE-431: the caller's text is the format string, read with no arguments (cpp:150, :159, :171).
+  debug.Print2D(0, 0, 0xffffffff, "100%%");
+  assertEquals(debug._textRenderer._entries[1].text, "100%");
+  assert.throws(() => debug.Print3D([0, 0, 0], 0xffffffff, "%d"), /Missing CcpLog argument/);
 });
 
 test("callback, debug-renderer, and variable-store steps preserve Carbon behavior", () =>
