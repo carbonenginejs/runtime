@@ -1,7 +1,7 @@
 // Tr2InteriorPlaceable's bounds, as Carbon's: an overriding box, else the placeable resource's once ready
 // (Tr2InteriorPlaceable.cpp:81-96); the world box through the transform's corners (:126-137); readiness (:149-152);
-// AddToScene (:65-75) and IsInFrustum (:636-645). RebuildVolume keeps nothing, so the bounding sphere stays zero
-// (Carbon known defect CE-383).
+// AddToScene (:65-75) and IsInFrustum (:636-645). RebuildVolume fills the bounding sphere from the box, where
+// Carbon's keeps nothing (Carbon known defect CE-383, fixed in the port).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Tr2InteriorPlaceable } from "../../../npm/dist/character/index.js";
@@ -42,8 +42,10 @@ test("an overriding box is the local box; the world box and the frustum test go 
   assert.equal(out[12], 10, "the transform is written when there is a box");
   assert.equal(placeable.AddToScene(null), true);
 
-  // Quirk (Tr2InteriorPlaceable.cpp:503-521; CE-383): the volume is worked out and not kept.
-  assert.deepEqual(Array.from(placeable.boundingSphere), [ 0, 0, 0, 0 ]);
+  // RebuildVolume fills the sphere from the box, as BoundingSphereFromBox does (Utilities/BoundingSphere.cpp:182-197);
+  // Carbon's keeps nothing (CE-383, fixed in the port). The box is local, so the centre is the origin.
+  assert.deepEqual(Array.from(placeable.boundingSphereCenter), [ 0, 0, 0 ]);
+  assert.ok(Math.abs(placeable.boundingSphere[3] - Math.sqrt(4 + 16 + 36) / 2) < 1e-5, "the radius is half the diagonal");
 
   placeable.BoundingBoxReset();
   assert.equal(placeable.IsBoundingBoxReady(), false, "without a resource, a reset leaves no box");

@@ -17,6 +17,7 @@ import { mat4 } from "#math/mat4";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
 import { box3 } from "#math/box3";
+import { sph3 } from "#math/sph3";
 import { ITr2Renderable } from "../../../trinity/core/ITr2Renderable.js";
 // The transform member is Carbon's PTriMatrix, whose class translates it on read and write.
 import "../trinityCore/TriMatrix.js";
@@ -591,12 +592,11 @@ export class Tr2InteriorPlaceable extends IRoot
   }
 
   /**
-   * Carbon RebuildVolume (cpp:503-521): works out the placeable's box, from the override or its resource.
+   * Carbon RebuildVolume (cpp:503-521): works out the placeable's box, from the override or its resource, and fills
+   * boundingSphere, behind boundingSphereRadius and boundingSphereCenter, from it as BoundingSphereFromBox does
+   * (Utilities/BoundingSphere.cpp:182-197).
    *
-   * Quirk (Tr2InteriorPlaceable.cpp:503-521; Carbon known defect CE-383): the box goes into locals and nothing is
-   * kept, so boundingSphere, behind boundingSphereRadius and boundingSphereCenter, stays zero.
-   *
-   * @implemented
+   * @adapted the sphere is filled from the box; Carbon's keeps the box in locals and nothing else (CE-383).
    * @returns {void}
    * @carbon
    */
@@ -617,6 +617,7 @@ export class Tr2InteriorPlaceable extends IRoot
     {
       this.CalculateBoundingBox(minBounds, maxBounds);
     }
+    sph3.fromBounds(this.boundingSphere, minBounds, maxBounds);
   }
 
   /**
