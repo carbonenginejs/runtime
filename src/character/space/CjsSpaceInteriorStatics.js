@@ -1,4 +1,3 @@
-import { blue } from "#blue";
 import { EveChildMesh } from "../../trinity/eve/child/EveChildMesh.js";
 import { CjsInteriorStaticReader } from "../formats/CjsInteriorStaticReader.js";
 
@@ -32,15 +31,16 @@ export class CjsSpaceInteriorStatics
   static entryFolder = "res:/graphics/effect/cjs/interior/";
 
   /**
-   * Reads a static's Black file through resMan into its record (`CjsInteriorStaticReader`).
+   * Reads a static's Black file through Blue's paths into its record (`CjsInteriorStaticReader`, through
+   * `BlackReader.CreateObjectFromFile`).
    *
-   * @adapted resMan answers a promise in the browser, so this does too.
    * @param {string} path The static's `res:` path.
    * @returns {Promise<object>} The `Tr2InteriorStatic` record.
+   * @throws {Error} When the file cannot be opened or read.
    */
-  static async load(path)
+  static load(path)
   {
-    return new CjsInteriorStaticReader().ReadRecord(await blue.resMan.ReadResource(path));
+    return new CjsInteriorStaticReader().CreateObjectFromFile(path);
   }
 
   /**

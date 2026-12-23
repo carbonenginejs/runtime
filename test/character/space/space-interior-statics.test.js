@@ -6,6 +6,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsSpaceInterior, CjsSpaceInteriorCell, CjsSpaceInteriorStatics } from "../../../npm/dist/character/index.js";
 import { EveSpaceScene } from "../../../npm/dist/trinity/index.js";
+import { clientResources } from "../../support/clientResources.js";
+
+// Game files are not committed; the load test reads one through tools-core's service and skips when it is not running.
+const resources = await clientResources();
 
 const vector = (name, value) => ({ _type: "Tr2Vector4Parameter", name, value });
 const texture = (name, resourcePath) => ({ _type: "TriTextureParameter", name, resourcePath });
@@ -75,4 +79,14 @@ test("a static's meshes in a cell take their interior's SH", () =>
   interior.UpdateSyncronous(scene.updateContext);
   interior.UpdateAsyncronous(scene.updateContext);
   assert.deepEqual(Array.from(cell.objects[0]._perObjectData.ps.Get("shLightingCoefficients")), new Array(28).fill(0.5));
+});
+
+test("a shipped static loads through Blue's paths into a record its meshes build from", { skip: resources.skip ?? false, timeout: 120000 }, async () =>
+{
+  const record = await CjsSpaceInteriorStatics.load("res:/graphics/interior/caldari/modular_walkway/walkway_05_cal.black");
+  assert.equal(record._type, "Tr2InteriorStatic");
+
+  const [ mesh ] = CjsSpaceInteriorStatics.buildMeshes(record, [ 0, 0, 0 ], [ 0, 0, 0, 1 ]);
+  assert.equal(mesh.mesh.geometryResPath, "res:/Graphics/Interior/Caldari/Modular_Walkway/Walkway_05_Cal.gr2");
+  assert.deepEqual(Array.from(mesh.mesh.opaqueAreas, area => area.effect.effectFilePath), new Array(5).fill("res:/graphics/effect/cjs/interior/incarnadetailed.fx"));
 });
