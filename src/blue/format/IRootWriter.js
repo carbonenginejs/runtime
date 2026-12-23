@@ -509,7 +509,7 @@ export class IRootWriter extends IRoot
 
   /**
    * Ours: the member iterator `WriteMembers` walks, over Carbon's rows. Graph's writer overrides it to walk our rows
-   * too; it is the one seam Graph needs.
+   * too, and `_WriteMemberOfOurType` to write their types.
    *
    * @adapted `WriteMembers` constructs `BlueMemberIterator it( instance )` itself (IRootWriter.cpp:37)
    * @param {object} instance The object.
