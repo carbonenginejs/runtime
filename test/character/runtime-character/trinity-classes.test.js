@@ -203,9 +203,9 @@ test("character interior classes retain their source-backed inheritance and scal
   for (const [ Class, value ] of [ [ Tr2IntSkinnedObject, object ], [ Tr2InteriorPlaceable, placeable ] ])
   {
         const radius = memberRows(Class).find(member => member.name === "boundingSphereRadius");
-    assert.deepEqual([ radius.key, radius.index, VarEntry.typeNameOf(radius) ], [ "_boundingSphere", 3, "float32" ]);
+    assert.deepEqual([ radius.key, radius.index, VarEntry.typeNameOf(radius) ], [ "boundingSphere", 3, "float32" ]);
     assert.equal(propertyRows(Class).find(property => property.name === "boundingSphereCenter").setProperty, null);
-    value._boundingSphere.set([ 1, 2, 3, 4 ]);
+    value.boundingSphere.set([ 1, 2, 3, 4 ]);
     assert.deepEqual(Array.from(value.boundingSphereCenter), [ 1, 2, 3 ]);
     assert.equal(value.boundingSphereCenter, value.boundingSphereCenter, "one view, not a copy per call");
   }

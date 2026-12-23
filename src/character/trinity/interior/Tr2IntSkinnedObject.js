@@ -38,12 +38,12 @@ const PI_F = Math.fround(3.14159265);
   inherit: [ ITr2InteriorDynamic, IInitialize, Tr2SkinnedObject, ITr2Pickable, IBluePlacementObserver, ITr2BoundingBox ],
   interfaces: [ ITr2InteriorDynamic, ITr2Interior, IInitialize, ITr2Pickable, ITr2BoundingBox, INotify, IBluePlacementObserver ],
   members: [
-    [ be.ATTR_INDEX, "boundingSphereRadius", be.READ, 3, "_boundingSphere" ],
     [ be.PROP_RO, "boundingSphereCenter" ],
-    // Tr2IntSkinnedObject_Blue.cpp:29 at trinity 40395591~1; current Carbon dropped it.
-    [ be.ATTR, "probeOffset", be.READWRITE | be.PERSIST ],
+    [ be.ATTR_INDEX, "boundingSphereRadius", be.READ, 3, "boundingSphere" ],
+    [ be.ATTR, "variableStore", be.READ ],
     [ be.ATTR, "depthOffset", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "variableStore", be.READ ]
+    // Tr2IntSkinnedObject_Blue.cpp:29 at trinity 40395591~1; current Carbon dropped it.
+    [ be.ATTR, "probeOffset", be.READWRITE | be.PERSIST ]
   ],
   chainTo: Tr2SkinnedObject
 })
@@ -56,13 +56,13 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    * element 3 (Tr2IntSkinnedObject_Blue.cpp:26); the centre through boundingSphereCenter.
    */
   @type.vec4
-  _boundingSphere = vec4.create();
+  boundingSphere = vec4.create();
 
-  /** A view onto _boundingSphere's xyz, made once; the sphere is written in place and never replaced. */
-  _boundingSphereCenter = this._boundingSphere.subarray(0, 3);
+  /** A view onto boundingSphere's xyz, made once; the sphere is written in place and never replaced. */
+  _boundingSphereCenter = this.boundingSphere.subarray(0, 3);
 
   /**
-   * The bounding sphere's centre: the first three floats of _boundingSphere.
+   * The bounding sphere's centre: the first three floats of boundingSphere.
    *
    * @adapted Stands in for Carbon's MAPFLOATARRAYSIZE( "boundingSphereCenter", m_boundingSphere, ..., 3 )
    *   (Tr2IntSkinnedObject_Blue.cpp:23) as a read-only property over the same floats.

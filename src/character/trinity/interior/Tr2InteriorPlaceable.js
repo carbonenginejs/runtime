@@ -28,23 +28,23 @@ import { TriBatchType, Tr2PickType } from "#consts/graphics";
   inherit: [ INotify, IInitialize, ITr2Renderable, ITr2Pickable, ITr2InteriorDynamic, ITr2BoundingBox ],
   interfaces: [ ITr2Interior, ITr2InteriorDynamic, INotify, IInitialize, ITr2Renderable, ITr2Pickable, ITr2BoundingBox ],
   members: [
-    [ be.ATTR_CHOOSER, "placeableResPath", be.READWRITE | be.PERSIST | be.NOTIFY, null ],
-    [ be.ATTR, "transform", be.READ | be.PERSIST | be.NOTIFY ],
-    [ be.ATTR, "placeableRes", be.READ ],
-    [ be.ATTR, "display", be.READWRITE ],
-    [ be.ATTR_INDEX, "boundingSphereRadius", be.READ, 3, "_boundingSphere" ],
-    [ be.PROP_RO, "boundingSphereCenter" ],
-    [ be.ATTR, "depthOffset", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "variableStore", be.READ ],
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "probeOffset", be.READWRITE | be.PERSIST ],
+    [ be.ATTR_CHOOSER, "placeableResPath", be.READWRITE | be.PERSIST | be.NOTIFY, null ],
     [ be.ATTR, "isUnique", be.READWRITE | be.PERSIST | be.NOTIFY ],
-    // Incarna, trinity 24d033fa~1: Interior/Tr2InteriorPlaceable_Blue.cpp:31.
-    [ be.ATTR, "isStatic", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "placeableRes", be.READ ],
+    [ be.ATTR, "transform", be.READ | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "display", be.READWRITE ],
+    [ be.PROP_RO, "boundingSphereCenter" ],
+    [ be.ATTR_INDEX, "boundingSphereRadius", be.READ, 3, "boundingSphere" ],
     [ be.METHOD, "GetBoundingBoxInLocalSpace", be.WRAP ],
     [ be.METHOD, "GetBoundingBoxInWorldSpace", be.WRAP ],
+    [ be.METHOD, "BoundingBoxReset", be.WRAP ],
     [ be.METHOD, "BoundingBoxOverride", be.WRAP ],
-    [ be.METHOD, "BoundingBoxReset", be.WRAP ]
+    [ be.ATTR, "variableStore", be.READ ],
+    [ be.ATTR, "probeOffset", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "depthOffset", be.READWRITE | be.PERSIST ],
+    // Incarna, trinity 24d033fa~1: Interior/Tr2InteriorPlaceable_Blue.cpp:31.
+    [ be.ATTR, "isStatic", be.READWRITE | be.PERSIST ]
   ]
 })
 // Tr2InteriorPlaceable_Blue.cpp:15-22 (the interfaces), in Carbon's order.
@@ -80,13 +80,13 @@ export class Tr2InteriorPlaceable extends IRoot
    * element 3 (Tr2InteriorPlaceable_Blue.cpp:42); the centre through boundingSphereCenter.
    */
   @type.vec4
-  _boundingSphere = vec4.create();
+  boundingSphere = vec4.create();
 
-  /** A view onto _boundingSphere's xyz, made once; the sphere is written in place and never replaced. */
-  _boundingSphereCenter = this._boundingSphere.subarray(0, 3);
+  /** A view onto boundingSphere's xyz, made once; the sphere is written in place and never replaced. */
+  _boundingSphereCenter = this.boundingSphere.subarray(0, 3);
 
   /**
-   * The bounding sphere's centre: the first three floats of _boundingSphere.
+   * The bounding sphere's centre: the first three floats of boundingSphere.
    *
    * @adapted Stands in for Carbon's MAPFLOATARRAYSIZE( "boundingSphereCenter", m_boundingSphere, ..., 3 )
    *   (Tr2InteriorPlaceable_Blue.cpp:39) as a read-only property over the same floats.
