@@ -59,7 +59,7 @@ export class StubResMan extends BlueResMan
   /** One resource per path and suffix, selected by the registered factory key. */
   #resourceFor(path, options)
   {
-    const ex = options?.ex ?? "";
+    const ex = (options ?? {}).ex ?? "";
     const normalizedPath = normalizeResourcePath(path);
     const key = ex ? `${normalizedPath}\0${ex}` : normalizedPath;
     let resource = this.resources.get(key);

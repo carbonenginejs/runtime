@@ -82,7 +82,7 @@ function FindClass(parsed, name)
   for (const statement of parsed.ast.program.body)
   {
     const declaration = statement.type === "ExportNamedDeclaration" || statement.type === "ExportDefaultDeclaration" ? statement.declaration : statement;
-    if (declaration?.type === "ClassDeclaration" && declaration.id?.name === name) return { node: declaration, outer: statement };
+    if ((declaration ?? {}).type === "ClassDeclaration" && (declaration.id ?? {}).name === name) return { node: declaration, outer: statement };
   }
   return null;
 }
@@ -115,7 +115,7 @@ export function MarkerTag(className, memberName)
       const anchor = Math.min(found.outer.start, found.node.start, ...(found.node.decorators ?? []).map(d => d.start));
       return StateOf(JsDocAbove(parsed, anchor)) ?? undefined;
     }
-    const members = found.node.body.body.filter(member => (member.key?.name ?? member.key?.value) === memberName);
+    const members = found.node.body.body.filter(member => ((member.key ?? {}).name ?? (member.key ?? {}).value) === memberName);
     // A getter, then a method or field, then a setter: the record getMethod and getField used to answer for.
     members.sort((a, b) => (a.kind === "set") - (b.kind === "set"));
     for (const member of members)
@@ -125,7 +125,7 @@ export function MarkerTag(className, memberName)
       if (state) return state;
     }
     if (members.length) return undefined;
-    const base = found.node.superClass?.type === "Identifier" ? found.node.superClass.name : null;
+    const base = (found.node.superClass ?? {}).type === "Identifier" ? found.node.superClass.name : null;
     return base ? MarkerTag(base, memberName) : undefined;
   }
   throw new Error(`MarkerTag: no runtime source declares class ${className}.`);

@@ -14,7 +14,7 @@ export function exposedInterfacesOf(Info)
   return Constructor =>
   {
     const classes = new Set();
-    for (const name of Info.findNearest(Constructor)?.compiled.interfaces ?? []) classes.add(Info.getData(name).ctor);
+    for (const name of (Info.findNearest(Constructor) ?? { compiled: {} }).compiled.interfaces ?? []) classes.add(Info.getData(name).ctor);
     return classes;
   };
 }

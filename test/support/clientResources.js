@@ -65,7 +65,7 @@ async function compose(pinned)
       const answer = await fetch(`${SERVER}/${TARGET}/latest/build`, { signal: AbortSignal.timeout(10000) });
       if (!answer.ok) return { skip: `tools-core ${SERVER} answered ${answer.status} for the ${TARGET} build` };
       const describe = await answer.json();
-      build = describe.builds?.resources ?? describe.build;
+      build = (describe.builds ?? {}).resources ?? describe.build;
     }
     index = await fetch(`${SERVER}/${TARGET}/${build}/app/resfileindex.txt`, { signal: AbortSignal.timeout(120000) });
   }
