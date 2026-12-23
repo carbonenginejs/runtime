@@ -24,6 +24,7 @@
 EveSpaceSceneDataPS PerFramePS : register( PERFRAME_PS_STARTREGISTER );
 
 #include "SSSSSSceneColor.fxh"
+#include "SSSSSDepth.fxh"
 
 float2 SSSDirection
 <
@@ -99,14 +100,10 @@ SSSSSVertexOutput SSSSSVS( SSSSSVertex input )
     return output;
 }
 
-// The view depth at a texture coordinate: the depth mapped from 0..1 to -1..1, and the near and far planes taken from
-// the projection (ProjectionData.x / ProjectionData.y and ProjectionData.x / ( ProjectionData.y + 1 )).
+// The view depth at a texture coordinate (SSSSSDepth.fxh).
 float GetSSSSSLinearDepth( float2 texCoord )
 {
-    float depth = DepthMap.Sample( DepthMapSampler, texCoord ).r * 2.0 - 1.0;
-    float zNear = PerFramePS.ProjectionData.x / PerFramePS.ProjectionData.y;
-    float zFar = PerFramePS.ProjectionData.x / ( PerFramePS.ProjectionData.y + 1.0 );
-    return 2.0 * zFar * zNear / ( ( zNear + zFar ) - depth * ( zFar - zNear ) );
+    return GetSSSSSViewDepth( DepthMap.Sample( DepthMapSampler, texCoord ).r );
 }
 
 float4 SSSSSBlurPS( SSSSSVertexOutput input ) : SV_Target
