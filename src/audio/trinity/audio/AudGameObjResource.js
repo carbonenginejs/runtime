@@ -811,7 +811,7 @@ export class AudGameObjResource extends IInitialize
   /**
    * Carbon method Unmute (cpp:1026-1040), in Carbon's order.
    *
-   * Quirk (AudGameObjResource.cpp:1026-1040, :631): the forced wake runs while the object is still muted, so
+   * Quirk (AudGameObjResource.cpp:1026-1040; Carbon known defect CE-384): the forced wake runs while the object is still muted, so
    * `Wake` returns early and a culled object stays culled until the prioritization system wakes it; the muted
    * flag clears last. Reproduced.
    *
