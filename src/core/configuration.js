@@ -16,7 +16,7 @@ import { Tr2ClothingRes } from "../character/trinity/resources/Tr2ClothingRes.js
 import { CjsCharacterClothConstructor } from "../character/cloth/CjsCharacterClothConstructor.js";
 import { BCN_CALLBACK_MODULES } from "#resource/codecs/bcn";
 import { IMAGE_DECODE_CALLBACK_MODULES } from "#resource/imageio/decode-callbacks";
-import { EFFECT_TRANSLATE_CALLBACK_MODULES } from "#resource/shader/effect-translate-callbacks";
+import { EFFECT_TRANSLATE_CALLBACK_MODULES } from "#resource/shader/effect-translate-job";
 
 // Carbon stores these declarations with each Res class. CjsLibrary consumes
 // this data through its existing configuration path; importing it registers nothing.

@@ -22,6 +22,7 @@ export const WORKER_BUNDLES = Object.freeze({
     "dds.worker.bundle.js": `${dist}/resource/formats/dds/CjsDdsFormat.js`,
     "dds-compression.worker.bundle.js": `${dist}/resource/codecs/bcn/compressionWorker.js`,
     "image-decode.worker.bundle.js": `${dist}/resource/imageio/imageDecodeCallbacks.js`,
+    "effect-translate.worker.bundle.js": `${dist}/resource/shader/effectTranslateCallbacks.js`,
     "callback-man.worker.bundle.js": `${dist}/blue/worker/blueCallbackManWorkerEntry.js`
 });
 

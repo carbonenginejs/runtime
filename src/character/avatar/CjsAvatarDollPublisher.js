@@ -394,13 +394,15 @@ export class CjsAvatarDollPublisher
      * (`CjsAvatarDoll.GetBound`).
      *
      * An effect whose effect resource is loading, or was let go of on expiry (`Tr2Effect.RemoveCachedData`; use requests
-     * it again, `Tr2Effect.IsGood`), is not ready yet. One whose effect resource failed samples nothing, and so does one
-     * whose good effect resource gives no shader for its options: `Tr2EffectRes.GetShader` hydrates a permutation at
-     * once, so null is one that failed or that this device cannot run, and asking again gives null again.
+     * it again, `Tr2Effect.IsGood`), is not ready yet, and so is one whose permutation is still being translated
+     * (`Tr2EffectRes.IsShaderTranslating`). One whose effect resource failed samples nothing, and so does one whose good
+     * effect resource gives no shader for its options otherwise: the permutation failed or this device cannot run it,
+     * and asking again gives null again.
      * @param {TriTextureRes} texture A composed output's target.
      * @param {TriTextureRes|null} other Its sRGB copy, or null.
      * @param {TriTextureParameter[]} out The parameters, added to.
-     * @returns {boolean} False while an effect with such a parameter has no good effect resource yet.
+     * @returns {boolean} False while an effect with such a parameter has no good effect resource yet, or its permutation is
+     *   still being translated.
      */
     _GetSrgbParameters(texture, other, out)
     {
@@ -433,7 +435,11 @@ export class CjsAvatarDollPublisher
                         break;
                     }
                     shader = effectRes.GetShader(effect.options);
-                    if (shader === null) break;
+                    if (shader === null)
+                    {
+                        if (effectRes.IsShaderTranslating(effect.options)) ready = false;
+                        break;
+                    }
                 }
                 const reflected = shader.GetResource(parameter.name);
                 if (reflected !== null && reflected.isSRGB) out.push(parameter);
