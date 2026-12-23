@@ -161,6 +161,10 @@ test("?tolerance=N sets the curve tolerance the file's tracks compile with; the 
 
   const bad = new TriGrannyRes();
   assert.equal(await bad.Load("res:/track.gr2?tolerance=1.5"), false, "a tolerance that is not a whole number fails the load");
+  for (const form of [ "?tolerance", "?tolerance=", "?tolerance=0x10", "?tolerance=1e1", "?tolerance=%205" ])
+  {
+    assert.equal(await new TriGrannyRes().Load("res:/track.gr2" + form), false, form + ": only digits are a tolerance");
+  }
 });
 
 /**

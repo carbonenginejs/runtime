@@ -232,11 +232,12 @@ export class TriGrannyRes extends BlueAsyncRes
     if (this._useCMF) return BlueAsyncRes.LoadingResult.LR_FAILED;
     // Ours: the curve tolerance, read as Carbon's resources read their query (FindFirstQueryArgumentByName).
     const tolerance = this._FindFirstQueryArgumentByName("tolerance");
-    this._curveTolerance = tolerance === null ? 0 : Number(tolerance[1]);
-    if (!Number.isInteger(this._curveTolerance) || this._curveTolerance < 0)
+    // Digits only: Number() would also take "", "0x10", "1e1" and " 5".
+    if (tolerance !== null && !/^\d+$/.test(tolerance[1]))
     {
       throw new RangeError(`TriGrannyRes: ?tolerance must be a whole number of millimetres at 1 m, not "${tolerance[1]}".`);
     }
+    this._curveTolerance = tolerance === null ? 0 : Number(tolerance[1]);
     const resMan = blueService.resMan;
     const attempt = resMan._GetResourceLoad(this);
     const descriptor = blueService.resMan.GetResourceFormat(this);

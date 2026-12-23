@@ -2268,7 +2268,7 @@ export class Tr2GrannyAnimation extends IInitialize
     const bones = this._runtimeModel ? this._runtimeModel.bones : [];
     const count = this._meshBoneIndices.length;
 
-    if (!this._meshBonePalette || this._meshBonePalette.length !== count * 12)
+    if (this._meshBonePalette.length !== count * 12)
     {
       this._meshBonePalette = new Float32Array(count * 12);
     }
