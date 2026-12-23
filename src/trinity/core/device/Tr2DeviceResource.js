@@ -74,7 +74,7 @@ export class Tr2DeviceResource
    * allowed - nothing is created in the middle of an attempted reset, and
    * that counts as success.
    *
-   * @implemented
+   * @adapted keeps the state IsGood answers from, and a failure goes back on the device tick's pending list to be tried again
    * @returns {boolean} False when OnPrepareResources fails.
    */
   PrepareResources()
@@ -86,6 +86,8 @@ export class Tr2DeviceResource
       this._state = prepared ? Tr2DeviceResourceState.PREPARED : Tr2DeviceResourceState.NONE;
       if (!prepared)
       {
+        // Ours: one the tick dropped as prepared goes back on its pending list (CjsTriDeviceResources.Pend).
+        TriDevice.resources.Pend(this);
         return false;
       }
     }

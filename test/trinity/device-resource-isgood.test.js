@@ -144,3 +144,27 @@ test("a sweep interval of 0 or less turns the tick's sweep off; a positive one s
   CjsTriDeviceResources.resourceSweepInterval = 60;
   device.OnTick(); assert.equal(r.releases, 1, "a positive interval sweeps");
 });
+test("the tick walks only what is pending: a prepared resource leaves, and one whose later prepare fails comes back", t => {
+  const { at } = setup(t), r = resource(), pending = TriDevice.resources._resourcesPending;
+  r.KeepAlive(); assert.equal(pending.size, 1);
+  TriDevice.resources._PreparePendingResources(); assert.equal(r.prepares, 1); assert.equal(pending.size, 0);
+  TriDevice.resources._PreparePendingResources(); assert.equal(r.prepares, 1);
+  r._OnPrepareResources = () => { r.prepares++; return false; };
+  assert.equal(r.PrepareResources(), false); assert.equal(r.IsGood(), false); assert.equal(pending.size, 1);
+  TriDevice.resources._PreparePendingResources(); assert.equal(r.prepares, 3); assert.equal(pending.size, 1);
+  TriDevice.resources._PreparePendingResources(); assert.equal(r.prepares, 3, "a failure waits its retry delay");
+  r._OnPrepareResources = () => { r.prepares++; return true; };
+  at(1); TriDevice.resources._PreparePendingResources(); assert.equal(r.IsGood(), true); assert.equal(pending.size, 0);
+});
+test("pending resources share the tick's budget round robin", t => {
+  setup(t);
+  const budget = CjsTriDeviceResources.resourcePrepareBudget, retry = CjsTriDeviceResources.resourcePrepareRetrySeconds;
+  CjsTriDeviceResources.resourcePrepareBudget = 2; CjsTriDeviceResources.resourcePrepareRetrySeconds = 0;
+  t.after(() => { CjsTriDeviceResources.resourcePrepareBudget = budget; CjsTriDeviceResources.resourcePrepareRetrySeconds = retry; });
+  const order = [];
+  for (const name of [ "a", "b", "c" ]) {
+    const r = resource(false); r._OnPrepareResources = () => { order.push(name); return false; }; r.KeepAlive();
+  }
+  for (let tick = 0; tick < 3; tick++) TriDevice.resources._PreparePendingResources();
+  assert.deepEqual(order, [ "a", "b", "c", "a", "b", "c" ]);
+});

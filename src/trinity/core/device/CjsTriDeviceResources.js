@@ -45,8 +45,13 @@ export class CjsTriDeviceResources
   /** Each entry's generation when it registered. */
   _registeredGenerations = [];
 
-  /** Next registration to consider for preparation. */
-  _resourcePrepareCursor = 0;
+  /**
+   * Registered resources the tick may still have to prepare, each with its generation when it became pending, in
+   * the order the tick visits them. A prepared or stale entry leaves when the tick passes it, so a frame with
+   * nothing to prepare walks nothing.
+   * @type {Map<Tr2DeviceResource, number>}
+   */
+  _resourcesPending = new Map();
 
   /** Blue frame time of the last idle purge. */
   _lastResourceSweep = 0;
@@ -127,6 +132,22 @@ export class CjsTriDeviceResources
     resource._registeredGeneration = generation;
     this._resourcesRegistered.push(resource);
     this._registeredGenerations.push(generation);
+    this.Pend(resource);
+  }
+
+  /**
+   * Puts a registered resource on the tick's pending list, once per generation: a new registration, a use of one
+   * that is not prepared (KeepAlive), or one whose prepare failed (Tr2DeviceResource.PrepareResources).
+   *
+   * Ours: Carbon prepares only on device creation and reset.
+   * @param {Tr2DeviceResource} resource The resource.
+   * @returns {void}
+   */
+  Pend(resource)
+  {
+    const generation = resource._generation;
+    if (resource._registeredGeneration !== generation) return;
+    if (this._resourcesPending.get(resource) !== generation) this._resourcesPending.set(resource, generation);
   }
 
   /**
@@ -172,6 +193,8 @@ export class CjsTriDeviceResources
     const now = this._device.activeTime;
     if (!(resource._stamp >= now)) resource._stamp = now;
     this.Add(resource);
+    // A use of one that dropped back to NONE outside a prepare (a texture array's new element, a device release).
+    if (resource._state !== Tr2DeviceResourceState.PREPARED) this.Pend(resource);
   }
 
   /**
@@ -196,7 +219,8 @@ export class CjsTriDeviceResources
 
   /**
    * Prepares pending registrations outside draw-time readiness checks, at most `resourcePrepareBudget` a tick,
-   * round robin, retrying a failure after `resourcePrepareRetrySeconds`.
+   * round robin, retrying a failure after `resourcePrepareRetrySeconds`. A prepared or stale entry leaves the
+   * pending list.
    *
    * Ours: bounded, retrying preparation supplements Carbon's device-reset walk (TriDevice.cpp:1038-1059).
    * @returns {void}
@@ -204,30 +228,37 @@ export class CjsTriDeviceResources
   _PreparePendingResources()
   {
     if (!this._device.Tr2Renderer.IsResourceCreationAllowed()) return;
-    const resources = this._resourcesRegistered;
-    const generations = this._registeredGenerations;
-    const count = resources.length, now = this._device.activeTime;
+    const pending = this._resourcesPending;
+    const count = pending.size, now = this._device.activeTime;
     const budget = CjsTriDeviceResources.resourcePrepareBudget;
-    let attempts = 0;
-    for (let visited = 0; visited < count && attempts < budget; visited++)
+    let visited = 0, attempts = 0;
+
+    // Each visited entry leaves the front, and goes to the back while it still needs preparing: a round robin.
+    for (const [ resource, generation ] of pending)
     {
-      if (!resources.length) break;
-      const index = this._resourcePrepareCursor % resources.length;
-      this._resourcePrepareCursor = index + 1;
-      const resource = resources[index], generation = generations[index];
-      if (resource._generation !== generation ||
-          resource._state === Tr2DeviceResourceState.PREPARED || now < resource._retryAt) continue;
-      attempts++;
-      let prepared = false;
-      try { prepared = resource.PrepareResources() === true; }
-      catch (error)
+      if (visited++ === count || attempts === budget) break;
+      pending.delete(resource);
+
+      // Prepared, or stale: it leaves.
+      if (resource._generation !== generation || resource._state === Tr2DeviceResourceState.PREPARED) continue;
+
+      if (!(now < resource._retryAt))
       {
-        CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "Device resource preparation failed: %s", error.message);
+        attempts++;
+        let prepared = false;
+        try { prepared = resource.PrepareResources() === true; }
+        catch (error)
+        {
+          CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "Device resource preparation failed: %s", error.message);
+        }
+        // A callback may unregister the resource. Never resurrect it here.
+        if (resource._generation !== generation) continue;
+        resource._state = prepared ? Tr2DeviceResourceState.PREPARED : Tr2DeviceResourceState.NONE;
+        resource._retryAt = prepared ? 0 : now + CjsTriDeviceResources.resourcePrepareRetrySeconds * TICKS_PER_SECOND;
+        if (prepared) continue;
       }
-      // A callback may unregister the resource. Never resurrect it here.
-      if (resource._generation !== generation) continue;
-      resource._state = prepared ? Tr2DeviceResourceState.PREPARED : Tr2DeviceResourceState.NONE;
-      resource._retryAt = prepared ? 0 : now + CjsTriDeviceResources.resourcePrepareRetrySeconds * TICKS_PER_SECOND;
+
+      pending.set(resource, generation);
     }
   }
 
