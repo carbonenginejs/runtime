@@ -114,13 +114,12 @@ export class EveSpherePinIndexTree
 
   /**
    * Builds mesh zero / LOD zero from decoded positions and ordered index groups.
-   * JS payload channels replace format-specific byte streams; malformed or absent
-   * channels return failure rather than performing native invalid memory access.
+   * JS payload channels replace format-specific byte streams; absent channels return
+   * failure.
    *
    * @adapted the resource's decoded position and index arrays replace Carbon's CMF and granny stream readers, in one
-   *   path. Returns 0 for a missing mesh or channel, and, with the tree and faces set to null, for a face whose index
-   *   is outside the positions, which Carbon reads unchecked. Clears the marked faces, and computes the angles,
-   *   centres and radii in doubles.
+   *   path. Returns 0 for a missing mesh or channel. Clears the marked faces, and computes the angles, centres and
+   *   radii in doubles.
    * @carbon
    * @returns {number} 1 when the tree was built; 0 when the resource or its channels are missing.
    */
@@ -155,11 +154,8 @@ export class EveSpherePinIndexTree
         face.index2 = indices[i + 1];
         face.index3 = indices[i + 2];
         const offsets = [face.index1 * 3, face.index2 * 3, face.index3 * 3];
-        if (offsets.some(offset => offset < 0 || offset + 2 >= positions.length))
-        {
-          this.tree = this.faces = null;
-          return 0;
-        }
+        // Bug (EveSpherePinIndexTree.cpp:161-187; Carbon known defect CE-429): a face index past the vertices is read
+        // unchecked; here the read gives undefined, and the face's centre and radius are NaN.
         for (let axis = 0; axis < 3; axis++)
         {
           const a = positions[offsets[0] + axis], b = positions[offsets[1] + axis], c = positions[offsets[2] + axis];
