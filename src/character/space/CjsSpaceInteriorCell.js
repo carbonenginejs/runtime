@@ -231,10 +231,11 @@ export class CjsSpaceInteriorCell extends EveChildContainer
     }
     else
     {
-      // Quirk (Tr2InteriorCell.cpp:287-289 at trinity 24d033fa~1; Carbon known defect CE-391): at exactly an axis's last
-      // probe the second probe is the one past it, which Carbon reads with weight 0.
+      // Fix (Tr2InteriorCell.cpp:287-289 at trinity 24d033fa~1; Carbon known defect CE-391): at exactly an axis's last
+      // probe Carbon's second probe is the one past it, read with weight 0, past the set's data at its last probe; ours
+      // stays on the last.
       corners[axis * 2] = Math.trunc(value);
-      corners[axis * 2 + 1] = corners[axis * 2] + 1;
+      corners[axis * 2 + 1] = Math.min(corners[axis * 2] + 1, count - 1);
       local[axis] = value - Math.floor(value);
     }
   }
@@ -243,9 +244,6 @@ export class CjsSpaceInteriorCell extends EveChildContainer
    * One channel's matrix as the weighted sum of eight probes' matrices for that channel, three per probe. Modelled on:
    * Tr2InteriorCell::GetSHProbe's cubeLerp (Interior/Tr2InteriorCell.cpp:294-306 at trinity 24d033fa~1).
    *
-   * @adapted a probe of weight 0 is left out: at exactly the last probe of an axis the clamp names the probe one past
-   *   it (CE-391), which Carbon reads and multiplies by 0, and past the end of the data JavaScript reads undefined, and
-   *   0 times undefined is NaN.
    * @param {mat4} out Receives the matrix.
    * @param {Float32Array} shData The set's matrices.
    * @param {Int32Array} probes The eight probes.
@@ -259,7 +257,6 @@ export class CjsSpaceInteriorCell extends EveChildContainer
     for (let i = 0; i < 8; i++)
     {
       const weight = weights[i];
-      if (weight === 0) continue;
       const start = (probes[i] * 3 + channel) * 16;
       for (let k = 0; k < 16; k++) out[k] += weight * shData[start + k];
     }

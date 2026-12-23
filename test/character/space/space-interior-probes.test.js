@@ -166,6 +166,16 @@ test("a character takes its SH from the probes of the cell it stands in, crossin
   assert.deepEqual(sh(), new Array(28).fill(0.5), "outside every probe cell, the interior's SH");
 });
 
+test("Carbon known defect CE-391, fixed: at exactly an axis's last probe the lookup stays on the grid", t =>
+{
+  const cell = Cell(t, 0, "res:/edge.shp", 1);
+  const red = new Float32Array(16), green = new Float32Array(16), blue = new Float32Array(16);
+  // The cell's origin is the 2x2x2 grid's last probe on every axis, where Carbon's second probe is the one past it,
+  // past the set's data at the last probe (Tr2InteriorCell.cpp:287-289 at trinity 24d033fa~1).
+  cell.GetSHProbe(vec3.fromValues(0, 0, 0), red, green, blue);
+  assert.deepEqual([ red[15], green[15], blue[15] ], [ 1, 2, 3 ]);
+});
+
 test("a shipped .shp file loads through resMan", { skip: resources.skip ?? false, timeout: 120000 }, async t =>
 {
   const resMan = new BlueResMan({ autoPurgePolicy: false, source: { Read: path => resources.Read(path) } });
