@@ -1360,7 +1360,10 @@ export class EveChildContainer extends EveSpaceObjectChild
    *
    * @param {object|null} [_accumulator] The batch accumulator; unused.
    * @returns {Tr2PerObjectDataStandard} A record over this container's vertex and pixel data.
-   * @adapted Ours: a new record wraps the persistent data, with the palette as a bone block where the backend has them.
+   * @adapted Ours: a new Tr2PerObjectDataStandard wraps the persistent data, so the accumulator is unused, defaults
+   *   to null, and no failed allocation returns null. Where the backend has bone blocks the palette is set as one and
+   *   boneOffsets 0 and 1 are written 0. Tr2RingBuffer.GetInstance takes its element name, stride and render context
+   *   as arguments where Carbon's is a template.
    * @carbon
    */
   GetPerObjectData(_accumulator = null)

@@ -350,7 +350,9 @@ export class EveChildLineSet extends EveSpaceObjectChild
    * The resource's existing sphere accessor replaces its native inline field.
    *
    * @param {boolean} [reCalculateChildren] Whether each path recalculates its own bounds first.
-   * @adapted JavaScript has no uninitialised memory: an empty path list keeps the previous sphere.
+   * @adapted JavaScript has no uninitialised memory: an empty path list keeps the previous sphere, where Carbon
+   *   copies an unset local. The mesh radius is read through the geometry's GetBoundingSphere where Carbon reads
+   *   m_boundingSphere.w from the mesh data.
    * @carbon
    */
   UpdateBoundingSphere(reCalculateChildren = true)
@@ -493,7 +495,9 @@ export class EveChildLineSet extends EveSpaceObjectChild
    * all paths. The cursor replaces uint8_t*&; finally unmaps if a JS path throws.
    *
    * @param {object} renderContext The render context the instance buffer is created and mapped on.
-   * @adapted typed arrays for views: a DataView cursor replaces the advancing uint8_t pointer.
+   * @adapted typed arrays for views: a DataView cursor, kept between calls and rebuilt when the mapping changes,
+   *   replaces the advancing uint8_t pointer. GetPointCount returns its count, the buffer is created from an AL
+   *   description, MapForWriting returns its result and data together, and a finally block unmaps when a path throws.
    * @carbon
    */
   UpdateBuffer(renderContext)
@@ -529,7 +533,9 @@ export class EveChildLineSet extends EveSpaceObjectChild
    * JS prepares the lazy geometry allocations here so its declaration exists;
    * Carbon already has that storage when UpdateSyncronous runs.
    *
-   * @adapted Ours: creates the mesh LOD's allocations here, where Carbon's already exist.
+   * @adapted Ours: creates the mesh LOD's allocations here, where Carbon's already exist, and returns with the
+   *   handles unchanged when that fails. getVertexDeclarationElements returns the elements where Carbon fills an out
+   *   definition, and the body accepts either a flat element array or a definition.
    * @carbon
    */
   CreateSpriteVertexDeclaration()
@@ -574,7 +580,9 @@ export class EveChildLineSet extends EveSpaceObjectChild
    * @param {number} batchType The TriBatchType whose mesh areas are drawn.
    * @param {object} perObjectData Per-object data set on every batch.
    * @param {number} _reason Render reason; unused.
-   * @adapted Ours: asks IsGood first and creates the LOD's allocations at first draw.
+   * @adapted Ours: asks IsGood first and creates the LOD's allocations at first draw, where Carbon tests
+   *   m_allocationsValid. The batch is built by the mesh's CreateGeometryBatch into a scratch batch and realized with
+   *   RealizeBatchGeometry before stream 1 is set; a batch that is null or does not realize is skipped.
    * @carbon
    */
   GetBatches(batches, batchType, perObjectData, _reason)
@@ -609,7 +617,8 @@ export class EveChildLineSet extends EveSpaceObjectChild
    *
    * @param {object} _accumulator The batch accumulator; unused.
    * @returns {EveChildLineSetPerObjectData} A record over this child's vertex and pixel data.
-   * @adapted Ours: a new record wraps the persistent data, not an accumulator allocation.
+   * @adapted Ours: a new record wraps the persistent data, not an accumulator allocation, so no failed allocation
+   *   returns null.
    * @carbon
    */
   GetPerObjectData(_accumulator)
