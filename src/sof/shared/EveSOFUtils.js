@@ -10,6 +10,18 @@ const TA_CLAMP = 3;
 const TA_BORDER = 4;
 
 /**
+ * A pattern layer's projection onto a hull as the SOF data manager keeps it (Carbon
+ * EveSOFDataMgr::PatternProjectionData, EveSOFDataMgr.h:56-63).
+ *
+ * @typedef {object} PatternProjectionData
+ * @property {boolean} enabled Whether the hull has a transform for the layer.
+ * @property {number[]} position The projection's position.
+ * @property {number[]} scaling The projection's scaling.
+ * @property {number[]} rotation The projection's rotation quaternion.
+ * @property {boolean} isMirrored Whether the projection is mirrored.
+ */
+
+/**
  * A pattern layer as the SOF data manager keeps it (Carbon EveSOFDataMgr::PatternLayerData, EveSOFDataMgr.h:65-87).
  *
  * @typedef {object} PatternLayerData
@@ -30,6 +42,30 @@ const TA_BORDER = 4;
 @meta.define("EveSOFUtils")
 export class EveSOFUtils
 {
+
+  /**
+   * Carbon: EveSOFUtils::GeneratePatternProjectionData (EveSOFUtils.cpp:79-97). A pattern layer's projection: the
+   * transform's position, scaling, rotation and mirroring, enabled; a disabled identity projection without one.
+   *
+   * @adapted Returns the data; Carbon fills the caller's PatternProjectionData.
+   * @param {import("../pattern/EveSOFDataPatternTransform.js").EveSOFDataPatternTransform|null} patternTransform The
+   *   hull's transform for the layer, or null.
+   * @returns {PatternProjectionData} The projection's data.
+   */
+  static generatePatternProjectionData(patternTransform)
+  {
+    if (patternTransform === null)
+    {
+      return { enabled: false, position: [ 0, 0, 0 ], scaling: [ 1, 1, 1 ], rotation: [ 0, 0, 0, 1 ], isMirrored: false };
+    }
+    return {
+      enabled: true,
+      position: Array.from(patternTransform.position),
+      scaling: Array.from(patternTransform.scaling),
+      rotation: Array.from(patternTransform.rotation),
+      isMirrored: patternTransform.isMirrored
+    };
+  }
 
   /**
    * Carbon: EveSOFUtils::GeneratePatternLayerData (EveSOFUtils.cpp:103-146). A pattern layer's data: its texture and

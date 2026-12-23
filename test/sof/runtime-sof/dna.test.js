@@ -7,7 +7,7 @@ import {
   hullController, hullRecord, hullSoundEmitter, installSofResMan, instancedMesh, lightSet, locatorSet, locatorSetGroup,
   material, race, raceBooster, raceDamage,
   factionAreaTypes, factionChild, factionColorSet, factionLogoSet, factionPlaneSet, factionRecord, factionSpotlightSet,
-  factionVisibilityGroupSet, patternLayerRecord,
+  factionVisibilityGroupSet, patternLayerRecord, patternRecord,
   planeSet, sofCatalogue, spotlightSet, spriteLineSet, spriteSet,
 } from "../../support/sofResMan.js";
 import { EDITFLAGS, LOADOBJECT_INIT_FLAG } from "../../../npm/dist/blue/exposure/consts/index.js";
@@ -119,7 +119,7 @@ function createData()
       material({ name: "rust", parameters: [] }),
       material({ name: "paint", parameters: [] }),
     ],
-    pattern: [{ name: "stripes" }],
+    pattern: [patternRecord({ name: "stripes" })],
     layout: [{ name: "antennae" }, { name: "cargo" }],
     generic: {
       materialPrefixes: [{ str: "Mtl1" }, { str: "Mtl2" }],
@@ -636,7 +636,7 @@ test("EveSOFDNA variants construct fresh Carbon custom hull records", () => {
 test("EveSOFDataMgr rejects duplicates and supports deterministic reload", () => {
   const manager = createManager();
   const duplicate = createData();
-  duplicate.pattern.push({ name: "stripes" });
+  duplicate.pattern.push(patternRecord({ name: "stripes" }));
   assert.equal(manager.SetData(duplicate), false);
   assert.equal(manager.SetData(createData()), true);
   assert.equal(manager.HasLayoutData("antennae"), true);
@@ -4368,14 +4368,14 @@ test("EveSOFDataMgr and EveSOFDNA resolve legacy and SOF6 pattern applications",
     rotation: [0, 0, 0, 1],
     isMirrored: true,
   };
-  data.pattern = [{
+  data.pattern = [patternRecord({
     name: "legacy",
     sof6: false,
     layer1: layer,
     layer2: null,
     projections: [{ name: "rifter", transformLayer1: transform, transformLayer2: null }],
     applicationGroups: [],
-  }];
+  })];
   data.faction[0].defaultPattern = patternLayerRecord(layer);
   data.hull[0].defaultPattern = { transformLayer1: transform, transformLayer2: null };
   const manager = new EveSOFDataMgr();
@@ -4437,7 +4437,7 @@ test("EveSOF emits SOF6 PPT resources and Carbon sampler overrides", async () =>
     parameters: [],
   }];
   data.faction[0].defaultPatternName = "sof6";
-  data.pattern = [{
+  data.pattern = [patternRecord({
     name: "sof6",
     sof6: true,
     layer1: {
@@ -4477,7 +4477,7 @@ test("EveSOF emits SOF6 PPT resources and Carbon sampler overrides", async () =>
         transformLayer2: null,
       }],
     }],
-  }];
+  })];
   data.generic.areaShaders = [{
     shader: "ship.fx",
     parameters: [],
@@ -4612,7 +4612,7 @@ test("EveSOF emits and hydrates Carbon's extension-root placement branch", {
     PrimarySpotlight: [36, 136, 236, 1],
     PrimaryDockedFX: [0, 1, 0, 1],
   });
-  data.pattern = [{
+  data.pattern = [patternRecord({
     name: "legacy",
     sof6: false,
     layer1: { textureName: "PatternMask", textureResFilePath: "res:/pattern.dds" },
@@ -4623,7 +4623,7 @@ test("EveSOF emits and hydrates Carbon's extension-root placement branch", {
       transformLayer2: null,
     }],
     applicationGroups: [],
-  }];
+  })];
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
   const document = (await sof.BuildValuesFromDNA(

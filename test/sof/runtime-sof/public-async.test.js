@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { setImmediate as nextTurn } from "node:timers/promises";
 import { EveSOF, EveSOFDataFaction } from "../../../npm/dist/sof/index.js";
-import { child, factionRecord, hullRecord, installSofResMan, material, race, sofCatalogue } from "../../support/sofResMan.js";
+import { child, factionRecord, hullRecord, installSofResMan, material, patternRecord, race, sofCatalogue } from "../../support/sofResMan.js";
 import * as CcpLog from "../../../npm/dist/global/logging/ccpLog.js";
 // The object builds (Build, BuildFromDNA) need every class the SOF names registered, as CjsLibrary's Blue has
 // them; the values builds need none.
@@ -20,7 +20,7 @@ function data()
     faction: [factionRecord({ name: "neutral", areaTypes: { Primary: { material1: "paint" } } })],
     race: [race({ name: "neutral" })],
     material: [material({ name: "paint", parameters: [{ name: "Diffuse", value: [1, 2, 3, 4] }] })],
-    pattern: [{ name: "pattern" }], layout: [{ name: "layout" }]
+    pattern: [patternRecord({ name: "pattern" })], layout: [{ name: "layout" }]
   };
 }
 function gate()

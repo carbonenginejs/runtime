@@ -1,4 +1,4 @@
-import { factionRecord, material, race } from "../../support/sofResMan.js";
+import { factionRecord, material, patternRecord, race } from "../../support/sofResMan.js";
 import { getRegisteredClassName } from "../../../npm/dist/blue/exposure/className.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -940,14 +940,14 @@ test("SOF manager projections copy authored vectors and per-application layers",
     faction: [factionRecord({ name: "minmatar" })],
     race: [race({ name: "minmatar" })],
     material: [material({ name: "rust", parameters: [{ name: "PaintColor", value: [1, 2, 3, 4] }] })],
-    pattern: [{
+    pattern: [patternRecord({
       name: "stripes",
       layer1: { textureName: "PatternTex" },
       projections: [
         { name: "rifter", transformLayer1: {} },
         { name: "rifter2", transformLayer1: {} },
       ],
-    }],
+    })],
     layout: [],
     generic: { materialPrefixes: [{ str: "Mtl1" }], variants: [] },
   };
@@ -966,7 +966,7 @@ test("SOF manager projections copy authored vectors and per-application layers",
   assert.deepEqual(Array.from(rust.parameters.get("PaintColor")), [1, 2, 3, 4]);
   assert.deepEqual(Array.from(manager.GetMaterialData("rust").parameters.get("PaintColor")), [99, 2, 3, 4]);
 
-  const pattern = manager.GetPatternData("stripes");
+  const pattern = EveSOFDataPattern.generatePatternData(manager.GetPatternData("stripes"));
   const first = pattern.oldApplicationData.get("rifter").layerAndProjection[0].layer;
   const second = pattern.oldApplicationData.get("rifter2").layerAndProjection[0].layer;
   assert.notEqual(first, second, "each application owns an independent layer record");
@@ -991,19 +991,19 @@ test("SOF manager lists names as keyed and projects one pattern's hull applicati
       parameters: [{ name: "PaintColor", value: new Float32Array([1, 2, 3, 4]) }],
     })],
     pattern: [
-      {
+      patternRecord({
         name: "Stripes",
         layer1: { textureName: "PatternTex" },
         projections: [
           { name: "Ab1_T1", transformLayer1: { position: [1, 2, 3] } },
           { name: "Zeta", transformLayer1: {} },
         ],
-      },
-      {
+      }),
+      patternRecord({
         name: "NoMatch",
         projections: [{ name: "Zeta", transformLayer1: {} }],
-      },
-      {
+      }),
+      patternRecord({
         name: "Alpha",
         sof6: true,
         layer1: { textureName: "PatternTex" },
@@ -1011,7 +1011,7 @@ test("SOF manager lists names as keyed and projects one pattern's hull applicati
           layer1Properties: {},
           projections: [{ name: "AB1_T1", transformLayer1: {} }],
         }],
-      },
+      }),
     ],
     layout: [{ name: "ANTENNAE" }],
     generic: { materialPrefixes: [], variants: [] },

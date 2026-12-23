@@ -7,7 +7,7 @@ import { EveShip2, TriTextureParameter } from "../../../npm/dist/trinity/index.j
 import { composeStubResMan } from "../../support/stubResMan.js";
 import {
   banner, bannerSet, decalSet, factionRecord, hazeSet, hullBooster, hullRecord, installSofResMan, lightSet, locatorSet,
-  material, planeSet, race, spotlightSet, spriteLineSet, spriteSet
+  material, patternRecord, planeSet, race, spotlightSet, spriteLineSet, spriteSet
 } from "../../support/sofResMan.js";
 import { random as carbonRandom } from "../../../npm/dist/global/math/random.js";
 
@@ -754,6 +754,7 @@ async function Fixture(configure = null, dna = originalDna)
     booster: hull.booster ? hullBooster(hull.booster) : null
   }));
   options.data.faction = options.data.faction.map(factionRecord);
+  options.data.pattern = options.data.pattern.map(patternRecord);
   options.data.material = options.data.material.map(material);
   options.data.race = options.data.race.map(race);
   const sof = await EveSOF.Create(options);
@@ -1272,7 +1273,8 @@ test("targeted patterns preserve unrelated live textures and acquire only their 
 test("PPT follows authored layers even when no projection emits a mask", async t =>
 {
   const { ship, updater, sof } = await PatternFixture();
-  sof.dataMgr.GetPatternData("two").oldApplicationData.get("hull").layerAndProjection[0].projection.enabled = false;
+  // The hull's projection of the layer without a transform is a disabled one (EveSOFUtils.cpp:79-97).
+  sof.dataMgr.GetPatternData("two").projections[0].transformLayer1 = null;
   const next = originalDna + ":material?red;none:pattern?two;red;blue";
   const expected = await sof.BuildObjectFromValues(await sof.BuildValuesFromDNA(next));
   t.mock.method(sof, "BuildValuesFromDNA", () => assert.fail("full build"));

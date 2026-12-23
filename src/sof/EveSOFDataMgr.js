@@ -13,6 +13,8 @@ import { EveSOFData } from "./EveSOFData.js";
 import { EveSOFDataFactionColorSet } from "./faction/EveSOFDataFactionColorSet.js";
 import { EveSOFDataMaterial } from "./shared/EveSOFDataMaterial.js";
 import { EveSOFDataRace } from "./race/EveSOFDataRace.js";
+import { EveSOFDataPattern } from "./pattern/EveSOFDataPattern.js";
+import { EveSOFUtils } from "./shared/EveSOFUtils.js";
 
 // CARBON'S DEFAULTS FOR ABSENT COLOUR TYPES. A .black record stores only the
 // fields that differ from the class default, so a missing colour type means
@@ -172,7 +174,7 @@ export class EveSOFDataMgr extends IRoot
     if (!indexNamed(data.faction, this._factionData, null)) return false;
     if (!indexNamed(data.race, this._raceData, null)) return false;
     if (!indexNamed(data.material, this._materialData, null)) return false;
-    if (!indexNamed(data.pattern, this._patternData, projectPattern)) return false;
+    if (!indexNamed(data.pattern, this._patternData, null)) return false;
     if (!indexNamed(data.layout, this._layoutData, projectLayout)) return false;
     if (!data.generic) return false;
     this._genericData = createGenericData(data.generic);
@@ -315,18 +317,17 @@ export class EveSOFDataMgr extends IRoot
   }
 
   /**
-   * Returns the normalized pattern projection for an exact key, or null when
-   * absent.
+   * Returns the pattern record with an exact key, or null when absent.
    *
-   * @adapted the record is prepared on its first request and the result kept
-   *   (see `SetData`); Carbon prepared it at load.
+   * @adapted Returns the pattern record, which callers read directly; Carbon returns the PatternData it generated at load (EveSOFDataPattern.generatePatternData).
    * @param {string} name The pattern's name.
-   * @returns {object|null} The prepared pattern projection, or null when no pattern has that name.
+   * @returns {EveSOFDataPattern|null} The pattern record, or null when no pattern has that name.
    * @carbon
    */
   GetPatternData(name)
   {
-    return getProjection(this._patternData.get(String(name)));
+    const entry = this._patternData.get(String(name));
+    return entry !== undefined ? entry.record : null;
   }
 
   /**
@@ -523,8 +524,8 @@ export class EveSOFDataMgr extends IRoot
   GetPatternHullDataJson(patternName, hullName)
   {
     const pattern = getCatalogValue(this._patternData, patternName);
-    if (!pattern) return null;
-    const application = getMapValue(getPatternApplications(pattern), hullName);
+    if (pattern === null) return null;
+    const application = getMapValue(getPatternApplications(EveSOFDataPattern.generatePatternData(pattern)), hullName);
     return application ? projectJsonValue(application) : null;
   }
 
@@ -596,7 +597,7 @@ export class EveSOFDataMgr extends IRoot
   UpdatePattern(name, value)
   {
     if (!value) return false;
-    return updateNamed(this._patternData, name, value, projectPattern);
+    return updateNamed(this._patternData, name, value, null);
   }
 
   /**
@@ -704,7 +705,7 @@ function getCatalogValue(values, name)
   if (!requested) return null;
   for (const [key, entry] of values)
   {
-    if (normalizeCatalogName(key) === requested) return getProjection(entry);
+    if (normalizeCatalogName(key) === requested) return entry.record;
   }
   return null;
 }
@@ -729,7 +730,7 @@ function getPatternApplications(pattern)
 }
 
 /**
- * Whether a stored pattern record has an application for a hull, from the same lists `projectPattern` reads:
+ * Whether a stored pattern record has an application for a hull, from the lists EveSOFDataPattern.generatePatternData reads:
  * the groups' projections for a SOF6 pattern, its own projections for any other.
  *
  * @param {object} record Authored pattern record.
@@ -888,7 +889,7 @@ function projectHull(value)
       transform: copyArray(locator.transform, identityMatrix())
     })),
     audioPosition: copyArray(value.audioPosition, [0, 0, 0]),
-    defaultPattern: projectPatternProjection(value.defaultPattern ? value.defaultPattern.transformLayer1 : null)
+    defaultPattern: EveSOFUtils.generatePatternProjectionData(value.defaultPattern ? value.defaultPattern.transformLayer1 : null)
   };
 }
 
@@ -906,106 +907,6 @@ function projectTextureMap(values)
     if (value) result.set(String(value.name ?? ""), { resFilePath: String(value.resFilePath ?? "") });
   }
   return new Map([...result].sort(([a], [b]) => a.localeCompare(b)));
-}
-
-function projectPattern(value)
-{
-  const oldApplicationData = new Map();
-  const applicationData = new Map();
-  // Carbon copies the layer struct BY VALUE into every application pair
-  // (EveSOFDataMgr.cpp:1538-1570 push_back(make_pair(pld, ppd))), so each
-  // hull application owns an independent layer record.
-  for (const hull of Array.isArray(value.projections) ? value.projections : [])
-  {
-    oldApplicationData.set(String(hull.name ?? ""), {
-      layerAndProjection: [
-        { layer: projectPatternLayer(value.layer1, null), projection: projectPatternProjection(hull.transformLayer1) },
-        { layer: projectPatternLayer(value.layer2, null), projection: projectPatternProjection(hull.transformLayer2) }
-      ]
-    });
-  }
-  for (const group of Array.isArray(value.applicationGroups) ? value.applicationGroups : [])
-  {
-    for (const hull of Array.isArray(group.projections) ? group.projections : [])
-    {
-      const layerAndProjection = [];
-      if (value.layer1 && group.layer1Properties && hull.transformLayer1)
-      {
-        layerAndProjection.push({
-          layer: projectPatternLayer(value.layer1, group.layer1Properties),
-          projection: projectPatternProjection(hull.transformLayer1)
-        });
-      }
-      if (value.layer2 && group.layer2Properties && hull.transformLayer2)
-      {
-        layerAndProjection.push({
-          layer: projectPatternLayer(value.layer2, group.layer2Properties),
-          projection: projectPatternProjection(hull.transformLayer2)
-        });
-      }
-      applicationData.set(String(hull.name ?? ""), { layerAndProjection });
-    }
-  }
-  return { ...value, oldApplicationData, applicationData };
-}
-
-function projectPatternLayer(layer, properties)
-{
-  const applicableAreas = new Map(Array.from({ length: 11 }, (_, index) => [index, true]));
-  if (properties)
-  {
-    const keys = ["Primary", "Glass", "Sails", "Reactor", "Darkhull", null, "Rock", "Monument", "Ornament", "SimplePrimary", null];
-    keys.forEach((key, index) => {
-      applicableAreas.set(index, key ? properties[key] !== false : true);
-    });
-  }
-  if (!layer)
-  {
-    return {
-      textureName: "",
-      textureResFilePath: "",
-      projectionAddressModeU: 1,
-      projectionAddressModeV: 1,
-      materialSourceID: 0,
-      materialTargets: [0, 0, 0, 0],
-      applicableAreas
-    };
-  }
-  const source = properties ?? layer;
-  return {
-    textureName: String(layer.textureName ?? ""),
-    textureResFilePath: String(layer.textureResFilePath ?? ""),
-    projectionAddressModeU: projectAddressMode(source.projectionTypeU),
-    projectionAddressModeV: projectAddressMode(source.projectionTypeV),
-    materialSourceID: Number(layer.materialSource ?? 0),
-    materialTargets: [source.isTargetMtl1, source.isTargetMtl2, source.isTargetMtl3, source.isTargetMtl4]
-      .map(value => value === false ? 0 : 1),
-    applicableAreas
-  };
-}
-
-function projectPatternProjection(value)
-{
-  return value ? {
-    enabled: true,
-    position: copyArray(value.position, [0, 0, 0]),
-    scaling: copyArray(value.scaling, [1, 1, 1]),
-    rotation: copyArray(value.rotation, [0, 0, 0, 1]),
-    isMirrored: value.isMirrored === true
-  } : {
-    enabled: false,
-    position: [0, 0, 0],
-    scaling: [1, 1, 1],
-    rotation: [0, 0, 0, 1],
-    isMirrored: false
-  };
-}
-
-function projectAddressMode(value)
-{
-  if (Number(value) === 1) return 3;
-  if (Number(value) === 2) return 4;
-  return 1;
 }
 
 function projectLayout(value)

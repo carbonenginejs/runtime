@@ -12,6 +12,7 @@ import { EveSOFDataMgr } from "./EveSOFDataMgr.js";
 import { StringUtils } from "./StringUtils.js";
 import { EveSOFDataHull } from "./hull/EveSOFDataHull.js";
 import { EveSOFDataFaction } from "./faction/EveSOFDataFaction.js";
+import { EveSOFDataPattern } from "./pattern/EveSOFDataPattern.js";
 import { EveSOFDataArea } from "./shared/EveSOFDataArea.js";
 import { EveSOFDataTexture } from "./shared/EveSOFDataTexture.js";
 import { EveSOFDataInstancedMesh } from "./shared/EveSOFDataInstancedMesh.js";
@@ -158,6 +159,13 @@ export class EveSOFDNA extends IRoot
    * @type {Map<string, ?object>}
    */
   _materialData = new Map();
+
+  /**
+   * Ours: each pattern's PatternData, generated on its first lookup in this DNA's build (_GetPatternData), for the same
+   * reason as _materialData.
+   * @type {Map<string, ?object>}
+   */
+  _patternDataByName = new Map();
 
   /**
    * Carbon's Setup( dnaString, dataMgr ) (EveSOFDNA.cpp:216): resolves a
@@ -1343,7 +1351,7 @@ export class EveSOFDNA extends IRoot
    */
   GetFactionalPatternApplicationData()
   {
-    const pattern = this.dataMgr.GetPatternData(this.factionData.defaultPatternName);
+    const pattern = this._GetPatternData(this.factionData.defaultPatternName);
     return pattern !== null ? pattern.applicationData.get(this.hullNames[0]) ?? null : null;
   }
 
@@ -1844,7 +1852,7 @@ export class EveSOFDNA extends IRoot
     }
 
     const pattern = this.GetDnaCommandArgs(EveSOFDNA.DnaCommand.CMD_PATTERN);
-    if (pattern !== null && pattern.length) this.patternData = dataMgr.GetPatternData(pattern[0]);
+    if (pattern !== null && pattern.length) this.patternData = this._GetPatternData(pattern[0]);
     const layouts = this.GetDnaCommandArgs(EveSOFDNA.DnaCommand.CMD_LAYOUT);
     if (layouts) this.layoutData = dataMgr.GetLayoutData__Vector(layouts);
     this.genericData = dataMgr.GetGenericData();
@@ -1930,11 +1938,11 @@ export class EveSOFDNA extends IRoot
       // its first entry is read past the end, so a descriptor's pattern selects no pattern data.
       const patterns = [];
       this._commands.set("pattern", patterns);
-      this.patternData = dataMgr.GetPatternData(patterns[0]);
+      this.patternData = this._GetPatternData(patterns[0]);
     }
 
     const pattern = this.GetDnaCommandArgs(EveSOFDNA.DnaCommand.CMD_PATTERN);
-    if (pattern) this.patternData = dataMgr.GetPatternData(pattern[0]);
+    if (pattern) this.patternData = this._GetPatternData(pattern[0]);
     const layouts = this.GetDnaCommandArgs(EveSOFDNA.DnaCommand.CMD_LAYOUT);
     if (layouts) this.layoutData = dataMgr.GetLayoutData__Vector(layouts);
     this.genericData = dataMgr.GetGenericData();
@@ -2009,6 +2017,7 @@ export class EveSOFDNA extends IRoot
     this._parseError = null;
     this._setupError = null;
     this._materialData.clear();
+    this._patternDataByName.clear();
   }
 
   /**
@@ -2026,6 +2035,25 @@ export class EveSOFDNA extends IRoot
       this._materialData.set(name, material);
     }
     return material;
+  }
+
+  /**
+   * Ours: a pattern's PatternData, generated from the data manager's record on its first lookup in this DNA's build
+   * and kept after (EveSOFDataPattern.generatePatternData).
+   *
+   * @param {string} name The pattern's name.
+   * @returns {?object} Its PatternData, or null when the data manager has no pattern of that name.
+   */
+  _GetPatternData(name)
+  {
+    let pattern = this._patternDataByName.get(name);
+    if (pattern === undefined)
+    {
+      const record = this.dataMgr.GetPatternData(name);
+      pattern = record !== null ? EveSOFDataPattern.generatePatternData(record) : null;
+      this._patternDataByName.set(name, pattern);
+    }
+    return pattern;
   }
 
 }

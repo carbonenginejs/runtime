@@ -4986,11 +4986,13 @@ export class EveSOF extends IRoot
   }
 
   /**
-   * Acquires the pattern catalog before returning its normalized projection.
-   * @adapted JavaScript awaits catalog acquisition before reading Carbon's data-manager projection.
+   * Acquires the pattern catalog before returning the pattern record; EveSOFDataPattern.generatePatternData gives its
+   * PatternData.
+   * @adapted JavaScript awaits catalog acquisition before reading the data manager's pattern record.
    * @param {string} name The pattern's name.
    * @param {object} [options={}] Catalog readiness options.
-   * @returns {Promise<object|null>} The pattern projection, or null for an unknown pattern.
+   * @returns {Promise<import("./pattern/EveSOFDataPattern.js").EveSOFDataPattern|null>} The pattern record, or null
+   *   for an unknown pattern.
    */
   async GetPatternData(name, options = {})
   {

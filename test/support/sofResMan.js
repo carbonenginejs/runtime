@@ -194,6 +194,12 @@ export function factionPlaneSet(values)
   return documentObject({ _type: "EveSOFDataFactionPlaneSet", ...values });
 }
 
+/** A pattern record, as resMan reads one from a pattern file, its layers and projections with it. @param {object} values @returns {object} */
+export function patternRecord(values)
+{
+  return documentObject({ _type: "EveSOFDataPattern", ...values });
+}
+
 /** A pattern layer record, as a faction's default pattern holds one. @param {object} values @returns {object} */
 export function patternLayerRecord(values)
 {
