@@ -69,9 +69,10 @@ const UV_ADJUST = mat4.fromValues(0.5, 0, 0, 0, 0, -0.5, 0, 0, 0, 0, 1, 0, 0.5, 
  * Interior-scene state record for authored dynamics, lights, environment, fog,
  * sun, shadows, and diagnostics. Member notifications acquire the cubemap
  * through the installed resource manager and rebuild shadow-target wrappers
- * through the supplied or installed Trinity context. Picking, physics-scene creation
- * remain unported. Forward submission is supported with shadows disabled;
- * allocating shadow targets does not implement shadow rendering.
+ * through the supplied or installed Trinity context. Forward rendering draws the
+ * spotlight shadow maps first (RenderShadows) while renderShadows is set. PickObject
+ * and PickObjectUV pick through ITr2PickableScene; PickObjectAndArea,
+ * PickPointAndObject and physics-scene creation remain unported.
  *
  * Ours: the background cube map is published under the store names `backgroundCubemapVariableNames` lists as well
  * as Carbon's `EnvMap1`, one map under several names as `EveSpaceScene::UpdateVariableStore` publishes its
@@ -1349,7 +1350,7 @@ export class Tr2InteriorScene extends IInitialize
    * Carbon RenderFullForward (h:146, cpp:583-654).
    *
    * @adapted Rendering renews JS device residency; the allocator belongs to the active JS context, so bind it here.
-   *   Profiling markers are omitted; shadows retain their explicit unported gate. Carbon's variable-store line
+   *   Profiling markers are omitted. Carbon's variable-store line
    *   (cpp:599) is `_UpdateVariableStore`, which also publishes our names and renews the cube's owner link.
    * @param {Tr2RenderContext} renderContext The frame's context.
    * @returns {void}
