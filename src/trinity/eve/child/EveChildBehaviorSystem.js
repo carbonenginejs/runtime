@@ -466,14 +466,10 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
     this._perObjectData.vs.SetAndTranspose("worldTransform", this.worldTransform);
     this._perObjectData.ps.SetAndTranspose("worldTransform", this.worldTransform);
 
-    // CARBON QUIRK (cpp:604), reproduced deliberately. Every other filler of
-    // this field inverts the ALREADY-TRANSPOSED matrix - EveChildMesh.cpp:1068,
-    // EveChildContainer.cpp:574, EveSpaceObject2.cpp:673 - which yields
-    // Transpose(Inverse(W)). This class inverts the LOGICAL matrix instead and
-    // stores Inverse(W) untransposed, the transpose of what the shader reads
-    // everywhere else. It is invisible for a rotation-free placement and wrong
-    // under a rotated one. Carbon writes it as a plain copy, so this does too
-    // and the stored bytes match Carbon's exactly.
+    // Quirk (EveChildBehaviorSystem.cpp:604; Carbon known defect CE-15): every other filler of this field stores
+    // Transpose(Inverse(W)) (EveChildMesh.cpp:1049, EveChildContainer.cpp:574, EveSpaceObject2.cpp:664); this class
+    // stores Inverse(W) untransposed, which differs for any placement but a scale at the origin. No shipped
+    // behaviour-system shader reads the register, so the bytes match Carbon's.
     const inverse = mat4.inverseCarbon(EveChildBehaviorSystem._inverseScratch, this.worldTransform);
     this._perObjectData.vs.SetWithoutTransposing("invWorldTransform", inverse);
 
