@@ -1574,10 +1574,16 @@ export class CjsAvatarDoll extends IRoot
             if (CjsAvatarDoll._IsFailed(geometry)) this._NoteFailure(geometry, "mesh " + mesh.name, mesh.geometryResPath);
             else good = false;
         }
-        for (const area of mesh.GetAllAreas())
+        // Each area list in batch type order, as GetAllAreas gathers them (Tr2MeshBase.cpp:554-565), without the new
+        // array it returns: this runs for every mesh every frame.
+        for (let type = 0; type < TriBatchType.TRIBATCHTYPE_COUNT_OF_BATCH_TYPES; type++)
         {
-            const material = area.GetMaterialInterface();
-            if (material && !material.IsGood()) good = false;
+            const areas = mesh.GetAreas(type);
+            for (let index = 0; index < areas.length; index++)
+            {
+                const material = areas[index].GetMaterialInterface();
+                if (material && !material.IsGood()) good = false;
+            }
         }
         return good;
     }
