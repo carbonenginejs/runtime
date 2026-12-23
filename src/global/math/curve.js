@@ -10,7 +10,7 @@ export const curve = {};
  * @param {number} curve.dimension
  * @param {number} time
  * @param {*} value
- * @param {Boolean} cycle
+ * @param {boolean} cycle
  * @param {number} duration
  */
 curve.evaluate = function(curve, time, value, cycle, duration)

@@ -172,8 +172,8 @@ let hex = null;
  * turn a dormant difference into a live wrong answer. A non-ASCII path
  * therefore throws rather than returning something plausible.
  *
- * @param {String} logicalPath - the prefixed path, e.g. "res:/graphics/x.dds"
- * @returns {String} 16 lowercase hex digits
+ * @param {string} logicalPath - the prefixed path, e.g. "res:/graphics/x.dds"
+ * @returns {string} 16 lowercase hex digits
  */
 export function fnv164(logicalPath)
 {

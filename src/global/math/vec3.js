@@ -90,7 +90,7 @@ vec3.Z_AXIS = vec3.fromValues(0, 0, 1);
  *
  * @param {vec3} out
  * @param {vec3} a
- * @param {Number} s
+ * @param {number} s
  * @returns {vec3} out
  */
 vec3.addScalar = function (out, a, s)
@@ -177,7 +177,7 @@ vec3.directionFromMat4 = function (out, axis, m)
  *
  * @param {vec3} out
  * @param {vec3} a
- * @param {Number} s
+ * @param {number} s
  * @returns {vec3} out
  */
 vec3.divideScalar = function (out, a, s)
@@ -414,10 +414,10 @@ vec3.euler.getQuat = function (out, euler, order = vec3.euler.DEFAULT_ORDER)
  * Gets a quat from a euler values
  *
  * @param {quat} out
- * @param {Number} x
- * @param {Number} y
- * @param {Number} z
- * @param {String} [order]
+ * @param {number} x
+ * @param {number} y
+ * @param {number} z
+ * @param {string} [order]
  * @return {quat} out
  */
 vec3.euler.getQuatFromValues = function (out, x, y, z, order)
@@ -433,7 +433,7 @@ vec3.euler.getQuatFromValues = function (out, x, y, z, order)
  *
  * @param {quat} out
  * @param {vec3} v
- * @param {String} [order]
+ * @param {string} [order]
  * @return {quat} out
  */
 vec3.euler.getQuatFromDegrees = function (out, v, order)
@@ -448,10 +448,10 @@ vec3.euler.getQuatFromDegrees = function (out, v, order)
  * Gets a quat from euler degree values
  *
  * @param {quat} out
- * @param {Number} x
- * @param {Number} y
- * @param {Number} z
- * @param {String} [order]
+ * @param {number} x
+ * @param {number} y
+ * @param {number} z
+ * @param {string} [order]
  * @return {quat} out
  */
 vec3.euler.getQuatFromDegreeValues = function (out, x, y, z, order)
@@ -468,7 +468,7 @@ vec3.euler.getQuatFromDegreeValues = function (out, x, y, z, order)
  *
  * @param {vec3} out
  * @param {quat} q
- * @param {String} [order]
+ * @param {string} [order]
  * @return {vec3} out
  */
 vec3.euler.fromQuatInDegrees = function (out, q, order)
@@ -597,7 +597,7 @@ vec3.isEmpty = function (a)
  * Adapted: Math.max replaces nested std::max; NaN behavior can differ.
  *
  * @param {vec3} a
- * @returns {Number}
+ * @returns {number}
  */
 vec3.maxComponentCarbon = function (a)
 {
@@ -609,7 +609,7 @@ vec3.maxComponentCarbon = function (a)
  *
  * @param {vec3} out
  * @param {vec3} a
- * @param {Number} s
+ * @param {number} s
  * @returns {vec3} out
  */
 vec3.multiplyScalar = function (out, a, s)
@@ -623,9 +623,9 @@ vec3.multiplyScalar = function (out, a, s)
 /**
  * Converts from long, lat and radius to a vector
  * @param {vec3} out
- * @param {Number} radius
- * @param {Number} latitude
- * @param {Number} longitude
+ * @param {number} radius
+ * @param {number} latitude
+ * @param {number} longitude
  * @returns {vec3} out
  */
 vec3.polarToCartesian = function (out, radius, latitude, longitude)
@@ -697,7 +697,7 @@ vec3.radiansUnwrapped = function (out, a)
  * Sets a vec3 from a scalar
  *
  * @param {vec3} out
- * @param {Number} s
+ * @param {number} s
  * @returns {vec3} out
  */
 vec3.setScalar = function (out, s)
@@ -713,7 +713,7 @@ vec3.setScalar = function (out, s)
  *
  * @param {vec3} out
  * @param {vec3} a
- * @param {Number} s
+ * @param {number} s
  * @returns {vec3} out
  */
 vec3.subtractScalar = function (out, a, s)
@@ -801,7 +801,7 @@ vec3.unwrapRadians = function (out, a)
  * Sets a vec3 from an array with an optional offset
  * @param {vec3} out
  * @param {TypedArray|Array} array
- * @param {Number} [offset=0]
+ * @param {number} [offset=0]
  * @returns {vec3} out
  */
 vec3.fromArray = function (out, array, offset = 0)
@@ -816,7 +816,7 @@ vec3.fromArray = function (out, array, offset = 0)
  * Sets a vec3 from a mat4 column
  * @param {vec3} out
  * @param {mat4} m
- * @param {Number} index
+ * @param {number} index
  * @returns {vec3} out
  */
 vec3.fromMat4Column = function (out, m, index)
@@ -828,7 +828,7 @@ vec3.fromMat4Column = function (out, m, index)
  * Sets a vec3 from a mat3 column
  * @param {vec3} out
  * @param {mat4} m
- * @param {Number} index
+ * @param {number} index
  * @returns {vec3} out
  */
 vec3.fromMat3Column = function (out, m, index)

@@ -16,7 +16,11 @@ export class CcpDerivedStatisticsEntry extends CcpStaticStatisticsEntry
     /** @type {CcpStaticStatisticsEntry|null} m_sourceStatistic (h:97): the entry this one is worked out from. */
     _sourceStatistic = null;
 
-    /** Makes a nameless low counter, registered as an entry (cpp:267-271). */
+    /**
+     * Makes a nameless low counter, registered as an entry (cpp:267-271).
+     *
+     * Its source starts null.
+     */
     constructor()
     {
         super("", false, CcpStatisticsType_t.CST_COUNTER_LOW, "");

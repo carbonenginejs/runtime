@@ -28,9 +28,9 @@ const ADDRESS = /^([a-f0-9]{2})\/([a-f0-9]{16})_([a-f0-9]{32})$/u;
  * The shard directory is the first two characters of the path hash itself, not
  * a separate value - a detail that is easy to reimplement wrongly.
  *
- * @param {String} logicalPath
- * @param {String} md5 - 32 hex digits, the md5 of the file's contents
- * @returns {String} "<shard>/<pathHash>_<md5>"
+ * @param {string} logicalPath
+ * @param {string} md5 - 32 hex digits, the md5 of the file's contents
+ * @returns {string} "<shard>/<pathHash>_<md5>"
  */
 export function resFileAddress(logicalPath, md5)
 {
@@ -53,8 +53,8 @@ export function resFileAddress(logicalPath, md5)
  * overlay entries alongside content-addressed ones, so "not an address" is an
  * ordinary answer rather than an error.
  *
- * @param {String} address
- * @returns {{shard: String, pathHash: String, checksum: String}|null}
+ * @param {string} address
+ * @returns {{shard: string, pathHash: string, checksum: string}|null}
  */
 export function parseResFileAddress(address)
 {
@@ -71,9 +71,9 @@ export function parseResFileAddress(address)
  * caller can survey an index without exception handling - except for a
  * non-ASCII path, where the answer is genuinely unknown.
  *
- * @param {String} address
- * @param {String} logicalPath
- * @returns {Boolean}
+ * @param {string} address
+ * @param {string} logicalPath
+ * @returns {boolean}
  */
 export function isResFileAddressFor(address, logicalPath)
 {

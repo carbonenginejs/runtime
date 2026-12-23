@@ -539,7 +539,7 @@ sph3.union = function(out, a, b)
  * @param {sph3} out
  * @param {sph3} a
  * @param {vec3} position
- * @param {Number} radius
+ * @param {number} radius
  * @returns {sph3}
  */
 sph3.unionPositionRadius = function(out, a, position, radius)

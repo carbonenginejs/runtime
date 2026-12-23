@@ -19,7 +19,11 @@ export class CcpMeanStatisticsEntry extends CcpDerivedStatisticsEntry
     /** @type {number} m_newM (h:122). */
     _newM = 0;
 
-    /** Makes a mean, not reset per frame (cpp:288-294). */
+    /**
+     * Makes a mean, not reset per frame (cpp:288-294).
+     *
+     * Its sample count and running values start at 0.
+     */
     constructor()
     {
         super();

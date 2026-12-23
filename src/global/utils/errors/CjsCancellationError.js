@@ -28,6 +28,10 @@ export class CjsCancellationError extends CjsError
     /**
      * Checks for this cancellation type, its stable code, or a platform
      * `AbortError` name.
+     *
+     * @param {*} error The error to check.
+     * @returns {boolean} True when the error carries `CJS_OPERATION_CANCELLED` or is named `AbortError`; false when
+     *   neither holds or its name cannot be read.
      */
     static is(error)
     {

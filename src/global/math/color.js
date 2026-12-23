@@ -40,10 +40,10 @@ color.create = function()
  * Carbon: Color::Color(float r, float g, float b, float a)
  * Adapted: Delegates component storage to gl-matrix vec4.fromValues.
  *
- * @param {Number} r
- * @param {Number} g
- * @param {Number} b
- * @param {Number} a
+ * @param {number} r
+ * @param {number} g
+ * @param {number} b
+ * @param {number} a
  * @returns {color}
  */
 color.fromValues = glVec4.fromValues;
@@ -73,10 +73,10 @@ color.copy = glVec4.copy;
 /**
  * Sets a color's components.
  * @param {color} out
- * @param {Number} r
- * @param {Number} g
- * @param {Number} b
- * @param {Number} a
+ * @param {number} r
+ * @param {number} g
+ * @param {number} b
+ * @param {number} a
  * @returns {color} out
  */
 color.set = glVec4.set;
@@ -90,7 +90,7 @@ color.set = glVec4.set;
  * Adapted: Writes unpacked components into a caller-provided array.
  *
  * @param {color} out
- * @param {Number} argb
+ * @param {number} argb
  * @returns {color} out
  */
 color.fromARGB = function(out, argb)
@@ -114,7 +114,7 @@ color.fromARGB = function(out, argb)
  * 178 where Carbon gets 179.
  *
  * @param {color} a
- * @returns {Number} The ARGB word, unsigned.
+ * @returns {number} The ARGB word, unsigned.
  */
 color.toARGB = function(a)
 {
@@ -163,7 +163,7 @@ color.subtract = glVec4.subtract;
  *
  * @param {color} out
  * @param {color} a
- * @param {Number} s
+ * @param {number} s
  * @returns {color} out
  */
 color.scale = glVec4.scale;
@@ -191,7 +191,7 @@ color.negate = glVec4.negate;
  *
  * @param {color} a
  * @param {color} b
- * @returns {Boolean}
+ * @returns {boolean}
  */
 color.exactEquals = glVec4.exactEquals;
 
@@ -205,7 +205,7 @@ color.exactEquals = glVec4.exactEquals;
  * @param {color} out
  * @param {color} a
  * @param {color} b
- * @param {Number} s
+ * @param {number} s
  * @returns {color} out
  */
 color.lerp = glVec4.lerp;
@@ -223,7 +223,7 @@ color.lerp = glVec4.lerp;
  *
  * @param {color} out
  * @param {color} a
- * @param {Number} saturation
+ * @param {number} saturation
  * @returns {color} out
  */
 color.saturate = function(out, a, saturation)
@@ -283,7 +283,7 @@ color.fromRGBA = function(out, rgba, denormalizedAlpha)
  * data; Carbon has no rgb color type, so rgb converts here and stays rgba.
  * @param {color} out
  * @param {vec3|Array} rgb
- * @param {Number} [linearAlpha=1]
+ * @param {number} [linearAlpha=1]
  * @returns {color} out
  */
 color.fromRGB = function(out, rgb, linearAlpha = 1)
@@ -298,7 +298,7 @@ color.fromRGB = function(out, rgb, linearAlpha = 1)
 /**
  * Gets hex value with alpha from linear color
  * @param {color} linear
- * @returns {String} hex value
+ * @returns {string} hex value
  */
 color.toHexA = function(linear)
 {
@@ -312,7 +312,7 @@ color.toHexA = function(linear)
 /**
  * Gets hex value from linear color
  * @param {color} linear
- * @returns {String} hex value
+ * @returns {string} hex value
  */
 color.toHex = function(linear)
 {
@@ -325,8 +325,8 @@ color.toHex = function(linear)
 /**
  * Gets linear color from hex or hex with alpha
  * @param {color} out
- * @param {String} hex
- * @param {Number} [defaultAlpha=1]
+ * @param {string} hex
+ * @param {number} [defaultAlpha=1]
  * @returns {color} out
  */
 color.fromHex = function(out, hex, defaultAlpha = 1)

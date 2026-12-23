@@ -26,7 +26,11 @@ export class CcpStdDevStatisticsEntry extends CcpDerivedStatisticsEntry
     /** @type {number} m_newS (h:144). */
     _newS = 0;
 
-    /** Makes a standard deviation, not reset per frame (cpp:329-337). */
+    /**
+     * Makes a standard deviation, not reset per frame (cpp:329-337).
+     *
+     * Its sample count and running values start at 0.
+     */
     constructor()
     {
         super();

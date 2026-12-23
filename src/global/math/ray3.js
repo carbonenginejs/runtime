@@ -132,7 +132,7 @@ ray3.distanceNormalConstant = function (a, n, c)
  * @author three.js authors (converted)
  * @param {ray3} a        - source ray3
  * @param {pln} p         - plane to measure distance to
- * @returns {null|Number} - distance
+ * @returns {null|number} - distance
  */
 ray3.distancePln = function (a, p)
 {

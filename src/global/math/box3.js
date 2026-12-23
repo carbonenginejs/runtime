@@ -189,9 +189,9 @@ box3.containsPoint = function (a, p)
  * Checks if a box3 contains a point's values
  *
  * @param {box3} a    - source box3
- * @param {Number} px - point X
- * @param {Number} py - point Y
- * @param {Number} pz - point Z
+ * @param {number} px - point X
+ * @param {number} py - point Y
+ * @param {number} pz - point Z
  * @returns {boolean} - true if the source box3 contains the point
  */
 box3.containsValue = function (a, px, py, pz)
@@ -275,9 +275,9 @@ box3.distanceToPoint = function (a, p)
  * Gets the distance from a box3 to a point's values
  *
  * @param {box3} a    - source box3
- * @param {Number} px - point x
- * @param {Number} py - point y
- * @param {Number} pz - point z
+ * @param {number} px - point x
+ * @param {number} py - point y
+ * @param {number} pz - point z
  * @returns {number}  - distance between the source box3 and point
  */
 box3.distanceToValues = function (a, px, py, pz)
@@ -612,7 +612,7 @@ box3.fromSph3 = function (out, sphere)
  * Creates a box3 from a transform
  * @param {box3} out
  * @param {mat4} m
- * @param {Number} [initialScale=1]
+ * @param {number} [initialScale=1]
  * @returns {box3} out
  */
 box3.fromTransform = function(out, m, initialScale=1)
@@ -624,12 +624,12 @@ box3.fromTransform = function(out, m, initialScale=1)
 
 /**
  * Creates a box3 from values
- * @param {Number} minx
- * @param {Number} miny
- * @param {Number} minz
- * @param {Number} maxx
- * @param {Number} maxy
- * @param {Number} maxz
+ * @param {number} minx
+ * @param {number} miny
+ * @param {number} minz
+ * @param {number} maxx
+ * @param {number} maxy
+ * @param {number} maxz
  * @returns {box3}
  */
 box3.fromValues = function (minx, miny, minz, maxx, maxy, maxz)
@@ -922,9 +922,9 @@ box3.intersectsPoint = function (a, p)
  * Checks for box3 intersection with a point's values
  *
  * @param {box3} a    - box3 to compare
- * @param {Number} px - point x to compare
- * @param {Number} py - point y to compare
- * @param {Number} pz - point z to compare
+ * @param {number} px - point x to compare
+ * @param {number} py - point y to compare
+ * @param {number} pz - point z to compare
  * @returns {boolean} - true if intersection occurs
  */
 box3.intersectsValues = function (a, px, py, pz)
@@ -996,12 +996,12 @@ box3.bounds.isEmpty = function (min, max)
  * Sets a box3 from values
  *
  * @param {box3} out  - receiving box3
- * @param {Number} aX
- * @param {Number} aY
- * @param {Number} aZ
- * @param {Number} bX
- * @param {Number} bY
- * @param {Number} bZ
+ * @param {number} aX
+ * @param {number} aY
+ * @param {number} aZ
+ * @param {number} bX
+ * @param {number} bY
+ * @param {number} bZ
  * @returns {box3}
  */
 box3.set = function (out, aX, aY, aZ, bX, bY, bZ)

@@ -121,9 +121,9 @@ pln.distanceToSph3 = function(a, sphere)
  * Gets the distance from a plane to a point's values
  *
  * @param {pln} a     - plane to compare
- * @param {Number} px - Point x to compare
- * @param {Number} py - Point y to compare
- * @param {Number} pz - Point z to compare
+ * @param {number} px - Point x to compare
+ * @param {number} py - Point y to compare
+ * @param {number} pz - Point z to compare
  * @returns {number}  - The distance between them
  */
 pln.distanceToValues = function(a, px, py, pz)
@@ -593,10 +593,10 @@ pln.set = vec4.set;
 /**
  * Sets a plane from values and then normalizes the results
  * @param {pln} out
- * @param {Number} nx
- * @param {Number} ny
- * @param {Number} nz
- * @param {Number} c
+ * @param {number} nx
+ * @param {number} ny
+ * @param {number} nz
+ * @param {number} c
  * @returns {pln} out
  */
 pln.setAndNormalize = function(out, nx, ny, nz, c)

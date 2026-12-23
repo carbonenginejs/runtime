@@ -1,6 +1,13 @@
 import { asUint8Array } from "./bytes.js";
 
-/** Encodes a value as UTF-8 without importing a platform-specific module. */
+/**
+ * Encodes a value as UTF-8 without importing a platform-specific module.
+ *
+ * Throws an Error with code `CJS_TEXT_CODEC_UNSUPPORTED` when TextEncoder is unavailable.
+ *
+ * @param {*} value The value; converted to a string.
+ * @returns {Uint8Array} The UTF-8 bytes.
+ */
 export function encodeUtf8(value)
 {
     const TextEncoderClass = globalThis.TextEncoder;
@@ -13,7 +20,17 @@ export function encodeUtf8(value)
     return new TextEncoderClass().encode(String(value));
 }
 
-/** Decodes supported byte input as UTF-8. */
+/**
+ * Decodes supported byte input as UTF-8.
+ *
+ * Throws an Error with code `CJS_TEXT_CODEC_UNSUPPORTED` when TextDecoder is unavailable.
+ *
+ * @param {Uint8Array|ArrayBuffer|ArrayBufferView} value The bytes.
+ * @param {object} [options={}] Decoder options.
+ * @param {boolean} [options.fatal] Whether invalid UTF-8 throws instead of decoding to replacement characters.
+ * @param {boolean} [options.ignoreBOM] Whether a leading byte-order mark is kept in the text.
+ * @returns {string} The decoded text.
+ */
 export function decodeUtf8(value, options = {})
 {
     const TextDecoderClass = globalThis.TextDecoder;

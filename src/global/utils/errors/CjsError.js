@@ -62,6 +62,10 @@ export class CjsError extends Error
      *
      * Invalid candidate codes and inaccessible error properties return false
      * so this helper remains safe inside failure handling.
+     *
+     * @param {*} error The error to check; null or undefined returns false.
+     * @param {string} code The `CJS_*` code to look for.
+     * @returns {boolean} True when `code` is a valid code and equals `error.code`.
      */
     static hasCode(error, code)
     {
@@ -80,13 +84,23 @@ export class CjsError extends Error
         }
     }
 
-    /** Reports whether a value is one valid stable error code. */
+    /**
+     * Reports whether a value is one valid stable error code.
+     *
+     * @param {*} value The candidate code.
+     * @returns {boolean} True for a string of uppercase `CJS_*` segments.
+     */
     static _IsCode(value)
     {
         return typeof value === "string" && ERROR_CODE_PATTERN.test(value);
     }
 
-    /** Validates and returns one stable error code. */
+    /**
+     * Validates and returns one stable error code.
+     *
+     * @param {*} value The candidate code; an invalid one throws TypeError.
+     * @returns {string} `value`, unchanged.
+     */
     static _NormalizeCode(value)
     {
         if (!CjsError._IsCode(value))
@@ -97,7 +111,12 @@ export class CjsError extends Error
         return value;
     }
 
-    /** Validates and returns one non-empty error message. */
+    /**
+     * Validates and returns one non-empty error message.
+     *
+     * @param {*} value The candidate message; anything but a string with a non-whitespace character throws TypeError.
+     * @returns {string} `value`, unchanged.
+     */
     static _NormalizeMessage(value)
     {
         if (typeof value !== "string" || value.trim() === "")
@@ -108,7 +127,12 @@ export class CjsError extends Error
         return value;
     }
 
-    /** Validates and returns one plain constructor-options record. */
+    /**
+     * Validates and returns one plain constructor-options record.
+     *
+     * @param {*} value The candidate options; anything but a plain object throws TypeError.
+     * @returns {object} `value`, unchanged.
+     */
     static _NormalizeOptions(value)
     {
         if (!isPlainObject(value))
@@ -119,7 +143,12 @@ export class CjsError extends Error
         return value;
     }
 
-    /** Converts optional details into a detached deep copy. */
+    /**
+     * Converts optional details into a detached deep copy.
+     *
+     * @param {*} value The details; anything but null, undefined or a JSON-safe plain object throws TypeError.
+     * @returns {object|null} The copy, or null when `value` is null or undefined.
+     */
     static _NormalizeDetails(value)
     {
         if (value === undefined || value === null)
@@ -135,7 +164,16 @@ export class CjsError extends Error
         return CjsError._CloneDetailsValue(value, "details", new Set());
     }
 
-    /** Clones one JSON-safe details value while detecting active cycles. */
+    /**
+     * Clones one JSON-safe details value while detecting active cycles.
+     *
+     * Throws TypeError for a non-finite number, a value that is not JSON-safe, or a circular reference.
+     *
+     * @param {*} value The value to clone.
+     * @param {string} path The value's location, used in error messages.
+     * @param {Set<object>} active The arrays and records being cloned on the current path.
+     * @returns {*} The value itself for null, strings, booleans and numbers; otherwise a new array or record.
+     */
     static _CloneDetailsValue(value, path, active)
     {
         if (value === null || typeof value === "string" || typeof value === "boolean")
@@ -173,7 +211,16 @@ export class CjsError extends Error
         return clone;
     }
 
-    /** Clones one dense JSON-safe details array. */
+    /**
+     * Clones one dense JSON-safe details array.
+     *
+     * Throws TypeError for a non-index own key or an element that is missing, not enumerable or an accessor.
+     *
+     * @param {Array<*>} value The array to clone.
+     * @param {string} path The array's location, used in error messages.
+     * @param {Set<object>} active The arrays and records being cloned on the current path.
+     * @returns {Array<*>} The new array.
+     */
     static _CloneDetailsArray(value, path, active)
     {
         const clone = [];
@@ -216,6 +263,13 @@ export class CjsError extends Error
      * Clones one plain JSON-safe details record. The copy is built with
      * Object.fromEntries, which creates each key as an own data property, so a
      * `__proto__` key stays data rather than replacing the prototype.
+     *
+     * Throws TypeError for a symbol key or a property that is not an enumerable data property.
+     *
+     * @param {object} value The record to clone.
+     * @param {string} path The record's location, used in error messages.
+     * @param {Set<object>} active The arrays and records being cloned on the current path.
+     * @returns {object} The new record.
      */
     static _CloneDetailsRecord(value, path, active)
     {

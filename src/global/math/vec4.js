@@ -34,7 +34,7 @@ vec4.ZERO = vec4.fromValues(0, 0, 0, 0);
  *
  * @param {vec4} out
  * @param {vec4} a
- * @param {Number} s
+ * @param {number} s
  * @returns {vec4} out
  */
 vec4.addScalar = function(out, a, s)
@@ -61,7 +61,7 @@ vec4.isEmpty = function(a)
  *
  * @param {vec4} out
  * @param {vec4} a
- * @param {Number} s
+ * @param {number} s
  * @returns {vec4} out
  */
 vec4.divideScalar = function(out, a, s)
@@ -75,7 +75,7 @@ vec4.divideScalar = function(out, a, s)
  *
  * @param {vec4} out
  * @param {vec4} a
- * @param {Number} s
+ * @param {number} s
  * @returns {vec4} out
  */
 vec4.multiplyScalar = function(out, a, s)
@@ -91,7 +91,7 @@ vec4.multiplyScalar = function(out, a, s)
  * Sets a vec4 from a scalar
  *
  * @param {vec4} out
- * @param {Number} s
+ * @param {number} s
  * @returns {vec4} out
  */
 vec4.setScalar = function(out, s)
@@ -108,7 +108,7 @@ vec4.setScalar = function(out, s)
  *
  * @param {vec4} out
  * @param {vec4} a
- * @param {Number} s
+ * @param {number} s
  * @returns {vec4} out
  */
 vec4.subtractScalar = function(out, a, s)
@@ -124,7 +124,7 @@ vec4.subtractScalar = function(out, a, s)
  * Sets a vec4 from an array with an optional offset
  * @param {vec3} out
  * @param {TypedArray|Array} array
- * @param {Number} [offset=0]
+ * @param {number} [offset=0]
  * @returns {vec3} out
  */
 vec4.fromArray = function(out, array, offset=0)
@@ -142,7 +142,7 @@ vec4.setArray = vec4.fromArray;
  * Writes a vec4 to an array at an optional offset.
  * @param {vec4} a
  * @param {TypedArray|Array} array
- * @param {Number} [offset=0]
+ * @param {number} [offset=0]
  * @returns {vec4} a
  */
 vec4.toArray = function(a, array, offset=0)

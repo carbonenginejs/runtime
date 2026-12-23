@@ -101,7 +101,7 @@ num.degreesUnwrapped = function (a)
 /**
  * Converts a Dword to Float
  * @param value
- * @return {Number}
+ * @return {number}
  */
 num.dwordToFloat = (function ()
 {
@@ -490,8 +490,8 @@ num.step = num.greaterThan;
 
 /**
  * Force positive number (excluding 0)
- * @param {Number} s
- * @returns {Number}
+ * @param {number} s
+ * @returns {number}
  */
 num.strictPositive = function (s)
 {
@@ -500,8 +500,8 @@ num.strictPositive = function (s)
 
 /**
  * Force negative number (excluding 0)
- * @param {Number} s
- * @returns {Number}
+ * @param {number} s
+ * @returns {number}
  */
 num.strictNegative = function (s)
 {
@@ -703,8 +703,8 @@ num.toHalfFloatIEEE = (function ()
 
 /**
  * Converts linear color to rgba/rgb color
- * @param {Number} a
- * @returns {Number}
+ * @param {number} a
+ * @returns {number}
  */
 num.colorFromLinear = function (a)
 {
@@ -713,8 +713,8 @@ num.colorFromLinear = function (a)
 
 /**
  * Converts linear color to rgba/rgb color
- * @param {Number} a
- * @returns {Number}
+ * @param {number} a
+ * @returns {number}
  */
 num.linearFromColor = function (a)
 {
@@ -723,8 +723,8 @@ num.linearFromColor = function (a)
 
 /**
  * Converts linear color to hex string
- * @param {Number} a
- * @returns {String}
+ * @param {number} a
+ * @returns {string}
  */
 num.hexFromLinear = function (a)
 {
@@ -733,8 +733,8 @@ num.hexFromLinear = function (a)
 
 /**
  * Converts rgb/rgba color to hex string
- * @param {Number} a
- * @returns {String}
+ * @param {number} a
+ * @returns {string}
  */
 num.hexFromColor = function (a)
 {
@@ -771,8 +771,8 @@ num.unwrapRadians = function (r)
 
 /**
  * Converts srgb to linear colour
- * @param {Number} a
- * @returns {Number}
+ * @param {number} a
+ * @returns {number}
  */
 num.linearFromSRGB = function (a)
 {
@@ -786,8 +786,8 @@ num.linearFromSRGB = function (a)
  * Carbon: TriLinearToGamma(float)
  * Adapted: Math.pow uses JavaScript number intermediates instead of native float.
  *
- * @param {Number} a
- * @returns {Number}
+ * @param {number} a
+ * @returns {number}
  */
 num.linearToGammaCarbon = function (a)
 {
@@ -801,8 +801,8 @@ num.linearToGammaCarbon = function (a)
  * Carbon: TriGammaToLinear(float)
  * Adapted: Math.pow uses JavaScript number intermediates instead of native float.
  *
- * @param {Number} a
- * @returns {Number}
+ * @param {number} a
+ * @returns {number}
  */
 num.gammaToLinearCarbon = function (a)
 {
@@ -811,8 +811,8 @@ num.gammaToLinearCarbon = function (a)
 
 /**
  * Converts linear colour to srgb
- * @param {Number} a
- * @returns {Number}
+ * @param {number} a
+ * @returns {number}
  */
 num.srgbFromLinear = function (a)
 {

@@ -28,7 +28,7 @@ vec2.unalloc = function(a)
  *
  * @param {vec2} out
  * @param {vec2} a
- * @param {Number} s
+ * @param {number} s
  * @returns {vec2} out
  */
 vec2.addScalar = function(out, a, s)
@@ -53,7 +53,7 @@ vec2.isEmpty = function(a)
  *
  * @param {vec2} out
  * @param {vec2} a
- * @param {Number} s
+ * @param {number} s
  * @returns {vec2} out
  */
 vec2.divideScalar = function(out, a, s)
@@ -67,7 +67,7 @@ vec2.divideScalar = function(out, a, s)
  *
  * @param {vec2} out
  * @param {vec2} a
- * @param {Number} s
+ * @param {number} s
  * @returns {vec2} out
  */
 vec2.multiplyScalar = function(out, a, s)
@@ -81,7 +81,7 @@ vec2.multiplyScalar = function(out, a, s)
  * Sets a vec2 from a scalar
  *
  * @param {vec2} out
- * @param {Number} s
+ * @param {number} s
  * @returns {vec2} out
  */
 vec2.setScalar = function(out, s)
@@ -96,7 +96,7 @@ vec2.setScalar = function(out, s)
  *
  * @param {vec2} out
  * @param {vec2} a
- * @param {Number} s
+ * @param {number} s
  * @returns {vec2} out
  */
 vec2.subtractScalar = function(out, a, s)
@@ -110,7 +110,7 @@ vec2.subtractScalar = function(out, a, s)
  * Sets a vec2 from an array with an optional offset
  * @param {vec3} out
  * @param {TypedArray|Array} array
- * @param {Number} [offset=0]
+ * @param {number} [offset=0]
  * @returns {vec3} out
  */
 vec2.fromArray = function(out, array, offset=0)

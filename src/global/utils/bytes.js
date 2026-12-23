@@ -1,10 +1,17 @@
-/** Returns a zero-copy Uint8Array view over supported byte input. */
 // One reused conversion view. `hash.js` keeps its own for the same reason:
 // these run per record, and allocating a 4-byte ArrayBuffer each time is
 // pure garbage for a value that is read immediately and never retained.
 const scratch = new DataView(new ArrayBuffer(4));
 
-/** Returns a zero-copy Uint8Array view over supported byte input. */
+/**
+ * Returns a zero-copy Uint8Array view over supported byte input.
+ *
+ * Throws TypeError for anything else.
+ *
+ * @param {Uint8Array|ArrayBuffer|ArrayBufferView} value The bytes.
+ * @param {string} [label="value"] Name used in the error message.
+ * @returns {Uint8Array} `value` itself when it is a Uint8Array, otherwise a view over the same memory.
+ */
 export function asUint8Array(value, label = "value")
 {
     if (value instanceof Uint8Array)
@@ -25,13 +32,25 @@ export function asUint8Array(value, label = "value")
     throw new TypeError(`${label} must be a Uint8Array, ArrayBuffer, or ArrayBuffer view.`);
 }
 
-/** Returns an owned copy of supported byte input. */
+/**
+ * Returns an owned copy of supported byte input.
+ *
+ * @param {Uint8Array|ArrayBuffer|ArrayBufferView} value The bytes.
+ * @param {string} [label="value"] Name used in the error message.
+ * @returns {Uint8Array} A new array holding a copy of the visible bytes.
+ */
 export function copyBytes(value, label = "value")
 {
     return asUint8Array(value, label).slice();
 }
 
-/** Copies exactly the visible byte range into a standalone ArrayBuffer. */
+/**
+ * Copies exactly the visible byte range into a standalone ArrayBuffer.
+ *
+ * @param {Uint8Array|ArrayBuffer|ArrayBufferView} value The bytes.
+ * @param {string} [label="value"] Name used in the error message.
+ * @returns {ArrayBuffer} A new buffer holding a copy of the visible bytes.
+ */
 export function toArrayBuffer(value, label = "value")
 {
     const bytes = asUint8Array(value, label);
@@ -39,7 +58,13 @@ export function toArrayBuffer(value, label = "value")
     return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
 }
 
-/** Tests whether byte input starts with the complete supplied prefix. */
+/**
+ * Tests whether byte input starts with the complete supplied prefix.
+ *
+ * @param {Uint8Array|ArrayBuffer|ArrayBufferView} value The bytes.
+ * @param {Uint8Array|ArrayBuffer|ArrayBufferView} prefix The expected leading bytes.
+ * @returns {boolean} True when `value` is at least as long as `prefix` and begins with it.
+ */
 export function hasBytePrefix(value, prefix)
 {
     const bytes = asUint8Array(value, "value");
@@ -85,31 +110,61 @@ export function readFourCc(bytes, offset, length = 4)
 // truncated multiply produces back into a number, so only the two flac copies
 // that omitted it ever returned NaN, and flac bounds-checks before every read.
 
-/** Reads an unsigned big-endian 16-bit integer. */
+/**
+ * Reads an unsigned big-endian 16-bit integer.
+ *
+ * @param {Uint8Array} bytes Source bytes; missing bytes read as zero.
+ * @param {number} offset Byte offset to read from.
+ * @returns {number} The integer.
+ */
 export function readU16BE(bytes, offset)
 {
     return ((bytes[offset] || 0) << 8) | (bytes[offset + 1] || 0);
 }
 
-/** Reads an unsigned little-endian 16-bit integer. */
+/**
+ * Reads an unsigned little-endian 16-bit integer.
+ *
+ * @param {Uint8Array} bytes Source bytes; missing bytes read as zero.
+ * @param {number} offset Byte offset to read from.
+ * @returns {number} The integer.
+ */
 export function readU16LE(bytes, offset)
 {
     return (bytes[offset] || 0) | ((bytes[offset + 1] || 0) << 8);
 }
 
-/** Reads an unsigned big-endian 24-bit integer. */
+/**
+ * Reads an unsigned big-endian 24-bit integer.
+ *
+ * @param {Uint8Array} bytes Source bytes; missing bytes read as zero.
+ * @param {number} offset Byte offset to read from.
+ * @returns {number} The integer.
+ */
 export function readU24BE(bytes, offset)
 {
     return ((bytes[offset] || 0) * 0x10000) + ((bytes[offset + 1] || 0) << 8) + (bytes[offset + 2] || 0);
 }
 
-/** Reads an unsigned little-endian 24-bit integer. */
+/**
+ * Reads an unsigned little-endian 24-bit integer.
+ *
+ * @param {Uint8Array} bytes Source bytes; missing bytes read as zero.
+ * @param {number} offset Byte offset to read from.
+ * @returns {number} The integer.
+ */
 export function readU24LE(bytes, offset)
 {
     return (bytes[offset] || 0) + ((bytes[offset + 1] || 0) << 8) + ((bytes[offset + 2] || 0) * 0x10000);
 }
 
-/** Reads an unsigned big-endian 32-bit integer. */
+/**
+ * Reads an unsigned big-endian 32-bit integer.
+ *
+ * @param {Uint8Array} bytes Source bytes; missing bytes read as zero.
+ * @param {number} offset Byte offset to read from.
+ * @returns {number} The integer.
+ */
 export function readU32BE(bytes, offset)
 {
     return (((bytes[offset] || 0) * 0x1000000)
@@ -118,7 +173,13 @@ export function readU32BE(bytes, offset)
         + (bytes[offset + 3] || 0)) >>> 0;
 }
 
-/** Reads an unsigned little-endian 32-bit integer. */
+/**
+ * Reads an unsigned little-endian 32-bit integer.
+ *
+ * @param {Uint8Array} bytes Source bytes; missing bytes read as zero.
+ * @param {number} offset Byte offset to read from.
+ * @returns {number} The integer.
+ */
 export function readU32LE(bytes, offset)
 {
     return ((bytes[offset] || 0)

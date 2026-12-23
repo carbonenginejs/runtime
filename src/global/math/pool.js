@@ -47,7 +47,15 @@ function log2(v)
     return r | (v >> 1);
 }
 
-/** Creates a reusable typed-array pool for a supported graphics scalar type. */
+/**
+ * Creates a reusable typed-array pool for a supported graphics scalar type.
+ *
+ * Buffers are kept in bins by power-of-16 size; an allocation takes a freed buffer of its size when one is waiting.
+ *
+ * @returns {{allocF32: Function, allocType: Function, unalloc: Function, freeType: Function, free: Function}} The
+ *   pool's functions: allocate a gl-matrix scalar array, allocate a typed array by type, return a typed array
+ *   (`unalloc` and `freeType`), and return an ArrayBuffer.
+ */
 export function createPool()
 {
 
@@ -83,7 +91,7 @@ export function createPool()
      * `ARRAY_TYPE` is what makes a pooled vector interchangeable with a created
      * one. Inherited from ccpwgl, where the same hardcoding is still present.
      *
-     * @param {Number} length
+     * @param {number} length
      * @returns {Float32Array|Float64Array} gl-matrix's scalar type.
      */
     function allocF32(length)
@@ -100,8 +108,8 @@ export function createPool()
 
     /**
      * Allocated a typed array of a given size
-     * @param {Number|Function}type
-     * @param {Number} n
+     * @param {number|Function} type
+     * @param {number} n
      * @returns {Int8Array|Uint8Array|Int16Array|Uint16Array|Int32Array|Uint32Array|Float32Array|null}
      */
     function allocType(type, n)

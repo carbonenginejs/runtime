@@ -47,7 +47,7 @@ export function isIterable(a)
 /**
  * Checks if a value is an array
  * @param {*} a
- * @returns {Boolean}
+ * @returns {boolean}
  */
 export const isArray = Array.isArray;
 
@@ -55,7 +55,7 @@ export const isArray = Array.isArray;
  * Checks if a value is an array or a typed array
  * @param {*} a
  * @param {number} [minLength=0]
- * @returns {Boolean}
+ * @returns {boolean}
  */
 export function isArrayLike(a, minLength = 0)
 {
@@ -76,7 +76,7 @@ export function isAsyncFunction(a)
 /**
  * Checks if a value is a boolean
  * @param {*} a
- * @returns {Boolean}
+ * @returns {boolean}
  */
 export function isBoolean(a)
 {
@@ -86,7 +86,7 @@ export function isBoolean(a)
 /**
  * Checks if a value is an html canvas element
  * @param {*} a
- * @returns {Boolean}
+ * @returns {boolean}
  */
 export function isCanvas(a)
 {
@@ -97,7 +97,7 @@ export function isCanvas(a)
  * Checks if a value is a descriptor
  * @author jay phelps
  * @param {*} a
- * @returns {Boolean}
+ * @returns {boolean}
  */
 export function isDescriptor(a)
 {
@@ -122,6 +122,7 @@ export function isDescriptor(a)
 /**
  * Checks if a value is a valid sof DNA string
  * @param {*} a
+ * @returns {boolean} True for a string of three colon-separated parts of word characters and hyphens.
  */
 export function isDNA(a)
 {
@@ -131,7 +132,7 @@ export function isDNA(a)
 /**
  * Checks if a value is an error
  * @param {*} a
- * @returns {Boolean}
+ * @returns {boolean}
  */
 export function isError(a)
 {
@@ -141,7 +142,7 @@ export function isError(a)
 /**
  * Checks if a value is a number
  * @param {*} a
- * @returns {Boolean}
+ * @returns {boolean}
  */
 export function isNumber(a)
 {
@@ -151,7 +152,7 @@ export function isNumber(a)
 /**
  * Checks if a value fits a signed 8-bit integer.
  * @param {*} value
- * @returns {Boolean}
+ * @returns {boolean}
  */
 export function isInt8(value)
 {
@@ -161,7 +162,7 @@ export function isInt8(value)
 /**
  * Checks if a value fits an unsigned 8-bit integer.
  * @param {*} value
- * @returns {Boolean}
+ * @returns {boolean}
  */
 export function isUint8(value)
 {
@@ -171,7 +172,7 @@ export function isUint8(value)
 /**
  * Checks if a value fits a signed 16-bit integer.
  * @param {*} value
- * @returns {Boolean}
+ * @returns {boolean}
  */
 export function isInt16(value)
 {
@@ -181,7 +182,7 @@ export function isInt16(value)
 /**
  * Checks if a value fits an unsigned 16-bit integer.
  * @param {*} value
- * @returns {Boolean}
+ * @returns {boolean}
  */
 export function isUint16(value)
 {
@@ -191,7 +192,7 @@ export function isUint16(value)
 /**
  * Checks if a value fits a signed 32-bit integer.
  * @param {*} value
- * @returns {Boolean}
+ * @returns {boolean}
  */
 export function isInt32(value)
 {
@@ -203,7 +204,7 @@ export function isInt32(value)
 /**
  * Checks if a value fits an unsigned 32-bit integer.
  * @param {*} value
- * @returns {Boolean}
+ * @returns {boolean}
  */
 export function isUint32(value)
 {
@@ -213,7 +214,7 @@ export function isUint32(value)
 /**
  * Checks if a value is a function
  * @param {*} a
- * @returns {Boolean}
+ * @returns {boolean}
  */
 export function isFunction(a)
 {
@@ -223,7 +224,7 @@ export function isFunction(a)
 /**
  * Checks if a value is null or undefined
  * @param {*} a
- * @returns {Boolean}
+ * @returns {boolean}
  */
 export function isNoU(a)
 {
@@ -233,7 +234,7 @@ export function isNoU(a)
 /**
  * Checks if a value is null
  * @param {*} a
- * @returns {Boolean}
+ * @returns {boolean}
  */
 export function isNull(a)
 {
@@ -243,7 +244,7 @@ export function isNull(a)
 /**
  * Checks if a value is an object and not null
  * @param {*} a
- * @returns {Boolean}
+ * @returns {boolean}
  */
 export function isObject(a)
 {
@@ -254,7 +255,7 @@ export function isObject(a)
 /**
  * Checks if a value has the type object, and is not null
  * @param {*} a
- * @returns {Boolean}
+ * @returns {boolean}
  */
 export function isObjectLike(a)
 {
@@ -264,7 +265,7 @@ export function isObjectLike(a)
 /**
  * Is Object object
  * @param {*} a
- * @returns {Boolean}
+ * @returns {boolean}
  */
 export function isObjectObject(a)
 {
@@ -275,7 +276,7 @@ export function isObjectObject(a)
  * Checks if a value is a plain object
  * @author lodash
  * @param {*} a
- * @returns {Boolean}
+ * @returns {boolean}
  */
 export function isPlain(a)
 {
@@ -302,7 +303,7 @@ export function isPlain(a)
 /**
  * Checks if a value is a primary type
  * @param {*} a
- * @returns {Boolean}
+ * @returns {boolean}
  */
 export function isPrimary(a)
 {
@@ -312,7 +313,7 @@ export function isPrimary(a)
 /**
  * Checks if a value is a promise
  * @param {*} a
- * @returns {Boolean}
+ * @returns {boolean}
  */
 export function isPromise(a)
 {
@@ -322,7 +323,7 @@ export function isPromise(a)
 /**
  * Checks if a value is a string
  * @param {*} a
- * @returns {Boolean}
+ * @returns {boolean}
  */
 export function isString(a)
 {
@@ -332,7 +333,7 @@ export function isString(a)
 /**
  * Checks if a value is a symbol
  * @param {*} a
- * @returns {Boolean}
+ * @returns {boolean}
  */
 export function isSymbol(a)
 {
@@ -361,8 +362,8 @@ export function isSubclassOf(Constructor, SuperConstructor)
 /**
  * Checks if a value has a given tag
  * @param {*} a
- * @param {String} tag
- * @returns {Boolean}
+ * @param {string} tag
+ * @returns {boolean}
  */
 export function isTag(a, tag)
 {
@@ -382,7 +383,7 @@ export function getTypeUpper(a)
 /**
  * Checks if a value is a typed array
  * @param {*} a
- * @returns {Boolean}
+ * @returns {boolean}
  */
 export function isTyped(a)
 {
@@ -392,7 +393,7 @@ export function isTyped(a)
 /**
  * Checks if a value is undefined
  * @param {*} a
- * @returns {Boolean}
+ * @returns {boolean}
  */
 export function isUndefined(a)
 {
@@ -402,8 +403,8 @@ export function isUndefined(a)
 /**
  * Checks if a value is arraylike and only contains numbers
  * @param {*} a
- * @param {!Number} [len]
- * @returns {Boolean}
+ * @param {!number} [len]
+ * @returns {boolean}
  */
 export function isVector(a, len)
 {
@@ -485,8 +486,8 @@ export function isMatrix4(a)
 /**
  * Checks if two primary values are equal
  * - Allows for numbers to be "almost" equal
- * @param {String|Boolean|Number} a
- * @param {String|Boolean|Number} b
+ * @param {string|boolean|number} a
+ * @param {string|boolean|number} b
  * @returns {boolean}
  */
 export function isPrimaryEqual(a, b)
@@ -517,7 +518,13 @@ export function isVectorEqual(a, b)
     return true;
 }
 
-/** Reports whether two Date values represent the same millisecond timestamp. */
+/**
+ * Reports whether two Date values represent the same millisecond timestamp.
+ *
+ * @param {Date} a The first date.
+ * @param {Date} b The second date.
+ * @returns {boolean} Whether `getTime()` is equal.
+ */
 export function isDateEqual(a, b)
 {
     return a.getTime() === b.getTime();
@@ -528,8 +535,8 @@ export function isDateEqual(a, b)
  * TODO: Optimize
  * TODO: Circular references
  * - Allows for numbers to be "almost" equal
- * @param {String|Boolean|Number|Array|TypedArray} a
- * @param {String|Boolean|Number|Array|TypedArray} b
+ * @param {string|boolean|number|Array|TypedArray} a
+ * @param {string|boolean|number|Array|TypedArray} b
  * @returns {boolean}
  */
 export function isEqual(a, b)

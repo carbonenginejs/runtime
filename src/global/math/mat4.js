@@ -501,7 +501,7 @@ mat4.unalloc = function (a)
  * Sets a mat4 from a bone joint mat
  * @param {mat4} out
  * @param {Float32Array} jointMat
- * @param {Number} index
+ * @param {number} index
  * @return {mat4}
  */
 mat4.fromJointMatIndex = function (out, jointMat, index)
@@ -1401,13 +1401,13 @@ mat4.makeOrthographic = function (out, left, right, top, bottom, near, far)
  * the hull's shape.
  *
  * @typedef {Object} skinr
- * @property {Number} longitude
- * @property {Number} latitude
- * @property {Number} offsetU
- * @property {Number} offsetV
- * @property {Number} roll
- * @property {Number} scale
- * @property {Number} depth
+ * @property {number} longitude
+ * @property {number} latitude
+ * @property {number} offsetU
+ * @property {number} offsetV
+ * @property {number} roll
+ * @property {number} scale
+ * @property {number} depth
  */
 
 const DEGREES = 180 / Math.PI;
@@ -1431,14 +1431,14 @@ const RADIANS = Math.PI / 180;
  * takes it off and `orbitQuat` puts it back, which keeps the two exact
  * inverses. Nothing stored changes meaning: a design stores the transform, and
  * the longitude is a number these two derive from it.
- * @type {Number}
+ * @type {number}
  */
 const LONGITUDE_ORIGIN = 90;
 
 /**
  * An angle folded into -180..180.
- * @param {Number} degrees
- * @returns {Number}
+ * @param {number} degrees
+ * @returns {number}
  */
 function wrapDegrees(degrees)
 {
@@ -1459,8 +1459,8 @@ function wrapDegrees(degrees)
  * meaning anyway.
  *
  * @param {quat} out
- * @param {Number} longitude degrees
- * @param {Number} latitude degrees
+ * @param {number} longitude degrees
+ * @param {number} latitude degrees
  * @returns {quat} out
  */
 function orbitQuat(out, longitude, latitude)
