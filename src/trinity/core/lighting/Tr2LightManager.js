@@ -1483,7 +1483,7 @@ export class Tr2LightManager extends Tr2DeviceResource
   {
     // The clip w gradient, in view space: a sphere whose largest w is not positive is behind the camera.
     const wx = projection[3], wy = projection[7], wz = projection[11], ww = projection[15];
-    const wGradient = Math.hypot(wx, wy, wz);
+    const wGradient = Math.sqrt(wx * wx + wy * wy + wz * wz);
     for (let i = 0; i < count; i++)
     {
       const f = i * FLOATS_PER_LIGHT, px = this._packed[f], py = this._packed[f + 1], pz = this._packed[f + 2], radius = this._packed[f + 3];
@@ -1537,7 +1537,7 @@ export class Tr2LightManager extends Tr2DeviceResource
       else { unproject(vec4_0, -1, -ndc); unproject(vec4_1, 1, -ndc); unproject(vec4_2, -1, -ndc, 0.75); unproject(vec4_3, 0, -ndc - step); }
       const ux = vec4_1[0] - vec4_0[0], uy = vec4_1[1] - vec4_0[1], uz = vec4_1[2] - vec4_0[2], vx = vec4_2[0] - vec4_0[0], vy = vec4_2[1] - vec4_0[1], vz = vec4_2[2] - vec4_0[2];
       let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
-      const length = Math.hypot(nx, ny, nz) || 1;
+      const length = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
       nx /= length; ny /= length; nz /= length;
       let d = -(nx * vec4_0[0] + ny * vec4_0[1] + nz * vec4_0[2]);
       if (nx * vec4_3[0] + ny * vec4_3[1] + nz * vec4_3[2] + d < 0) { nx = -nx; ny = -ny; nz = -nz; d = -d; }

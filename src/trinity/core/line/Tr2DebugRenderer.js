@@ -134,7 +134,7 @@ function LineTransform(out, start, end)
   const zx = out[1] * out[6] - out[2] * out[5];
   const zy = out[2] * out[4] - out[0] * out[6];
   const zz = out[0] * out[5] - out[1] * out[4];
-  const zLength = Math.hypot(zx, zy, zz);
+  const zLength = Math.sqrt(zx * zx + zy * zy + zz * zz);
   out[8] = zx / zLength; out[9] = zy / zLength; out[10] = zz / zLength;
 
   out[0] = out[5] * out[10] - out[6] * out[9];
@@ -157,7 +157,7 @@ function LineNormal(p0, p1)
 {
   const x = -(p1[1] - p0[1]);
   const y = p1[0] - p0[0];
-  const length = Math.hypot(x, y);
+  const length = Math.sqrt(x * x + y * y);
   return [ x / length, y / length ];
 }
 

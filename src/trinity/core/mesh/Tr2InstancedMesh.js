@@ -765,7 +765,7 @@ export class Tr2InstancedMesh extends Tr2Mesh
     const x = Math.max(Math.abs(Number(minBounds[0]) || 0), Math.abs(Number(maxBounds[0]) || 0));
     const y = Math.max(Math.abs(Number(minBounds[1]) || 0), Math.abs(Number(maxBounds[1]) || 0));
     const z = Math.max(Math.abs(Number(minBounds[2]) || 0), Math.abs(Number(maxBounds[2]) || 0));
-    return Math.hypot(x, y, z);
+    return Math.sqrt(x * x + y * y + z * z);
   }
 
   static _zero = [0, 0, 0];

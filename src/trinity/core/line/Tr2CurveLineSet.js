@@ -83,7 +83,7 @@ function hermite(out, start, tangentStart, end, tangentEnd, time)
 
 function rotateAroundAxis(out, value, axis, angle)
 {
-  const axisLength = Math.hypot(axis[0], axis[1], axis[2]);
+  const axisLength = Math.sqrt(axis[0] * axis[0] + axis[1] * axis[1] + axis[2] * axis[2]);
   const x = axis[0] / axisLength;
   const y = axis[1] / axisLength;
   const z = axis[2] / axisLength;
@@ -1016,7 +1016,8 @@ export class Tr2CurveLineSet extends ITr2Renderable
     batch.SetPerObjectData(perObjectData);
     // cpp:1114-1117.
     const view = Tr2Renderer.GetViewPosition();
-    const distance = Math.hypot(this.boundingSphere[0] - view[0], this.boundingSphere[1] - view[1], this.boundingSphere[2] - view[2]);
+    const dx = this.boundingSphere[0] - view[0], dy = this.boundingSphere[1] - view[1], dz = this.boundingSphere[2] - view[2];
+    const distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
     const z = Math.min(Math.max(Math.fround((distance + this.depthOffset) / Tr2Renderer.GetFrustumRadius()), 0), 1);
     batch.depth = Math.fround(Math.fround(0xFFFFFFF) * Math.fround(1 - z)) >>> 0;
     batch.SetVertexDeclaration(this._vertexDeclHandle);

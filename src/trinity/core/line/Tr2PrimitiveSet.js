@@ -178,7 +178,8 @@ export class Tr2PrimitiveSet extends ITr2Renderable
   {
     const bound = this.GetBoundingSphere(Tr2PrimitiveSet.scratch.vec4_0);
     const eye = Tr2Renderer.GetViewPosition();
-    return Math.hypot(eye[0] - bound[0], eye[1] - bound[1], eye[2] - bound[2]) - bound[3];
+    const dx = eye[0] - bound[0], dy = eye[1] - bound[1], dz = eye[2] - bound[2];
+    return Math.sqrt(dx * dx + dy * dy + dz * dz) - bound[3];
   }
 
   /**

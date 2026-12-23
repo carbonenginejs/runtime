@@ -22,7 +22,7 @@ import { TriCurveSet } from "../curves/TriCurveSet.js";
 
 function axisLength(matrix, offset)
 {
-  return Math.hypot(matrix[offset], matrix[offset + 1], matrix[offset + 2]);
+  return Math.sqrt(matrix[offset] * matrix[offset] + matrix[offset + 1] * matrix[offset + 1] + matrix[offset + 2] * matrix[offset + 2]);
 }
 
 function axisLengthSquared(matrix, offset)
@@ -329,7 +329,7 @@ export class Tr2Transform extends ITr2Renderable
     const dx = viewPosition[0] - this.worldTransform[12];
     const dy = viewPosition[1] - this.worldTransform[13];
     const dz = viewPosition[2] - this.worldTransform[14];
-    return Math.hypot(dx, dy, dz) * this.sortValueMultiplier;
+    return Math.sqrt(dx * dx + dy * dy + dz * dz) * this.sortValueMultiplier;
   }
 
   /**

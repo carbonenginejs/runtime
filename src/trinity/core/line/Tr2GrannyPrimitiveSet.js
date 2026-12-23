@@ -479,7 +479,10 @@ export class Tr2GrannyPrimitiveSet extends IInitialize
         for (let axis = 0; axis < 3; axis++) bound[axis] += this._points[offset + axis];
       for (let axis = 0; axis < 3; axis++) bound[axis] /= count;
       for (let offset = 0; offset < this._points.length; offset += 10)
-        bound[3] = Math.max(bound[3], Math.hypot(this._points[offset] - bound[0], this._points[offset + 1] - bound[1], this._points[offset + 2] - bound[2]));
+      {
+        const dx = this._points[offset] - bound[0], dy = this._points[offset + 1] - bound[1], dz = this._points[offset + 2] - bound[2];
+        bound[3] = Math.max(bound[3], Math.sqrt(dx * dx + dy * dy + dz * dz));
+      }
       this._vertexBuffer.UnmapForWriting(context);
     }
     for (const [buffer, data] of [[this._triangleIndexBuffer, this._triangleIndices], [this._lineIndexBuffer, this._lineIndices]])

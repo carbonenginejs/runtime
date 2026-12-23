@@ -1356,7 +1356,7 @@ export class Tr2VolumetricsRenderer extends IRoot
    */
   static _RotationMatrix(out, axis, angle)
   {
-    const length = Math.hypot(axis[0], axis[1], axis[2]);
+    const length = Math.sqrt(axis[0] * axis[0] + axis[1] * axis[1] + axis[2] * axis[2]);
     const x = length > 0 ? axis[0] / length : 0;
     const y = length > 0 ? axis[1] / length : 0;
     const z = length > 0 ? axis[2] / length : 0;

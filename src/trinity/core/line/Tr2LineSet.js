@@ -370,7 +370,10 @@ export class Tr2LineSet extends IInitialize
         for (let axis = 0; axis < 3; axis++) bound[axis] += data[offset + axis];
       for (let axis = 0; axis < 3; axis++) bound[axis] /= this.lines.length * 2;
       for (let offset = 0; offset < data.length; offset += 7)
-        bound[3] = Math.max(bound[3], Math.hypot(data[offset] - bound[0], data[offset + 1] - bound[1], data[offset + 2] - bound[2]));
+      {
+        const dx = data[offset] - bound[0], dy = data[offset + 1] - bound[1], dz = data[offset + 2] - bound[2];
+        bound[3] = Math.max(bound[3], Math.sqrt(dx * dx + dy * dy + dz * dz));
+      }
       this._vertexBuffer.UnmapForWriting(context);
     }
     if (this.triangles.length)

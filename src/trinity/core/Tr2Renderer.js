@@ -1575,7 +1575,8 @@ export class Tr2Renderer
 
     const corner = vec4.set(PROJECT_SCRATCH, 1, 1, 1, 1);
     vec4.transformMat4(corner, corner, Tr2Renderer._inverseProjectionTransform);
-    Tr2Renderer._frustumRadius = Math.hypot(corner[0] / corner[3], corner[1] / corner[3], corner[2] / corner[3]);
+    const x = corner[0] / corner[3], y = corner[1] / corner[3], z = corner[2] / corner[3];
+    Tr2Renderer._frustumRadius = Math.sqrt(x * x + y * y + z * z);
 
     // Ensure TriVariable store is aware of the projection transform.
     const variables = Tr2Renderer._CameraVariables();

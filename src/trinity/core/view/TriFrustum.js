@@ -205,7 +205,7 @@ export class TriFrustum
     {
       // Plane Normalize (Plane_inline.h:112-120): scale by 1/|normal|.
       const plane = planes[i];
-      const scale = 1 / Math.hypot(plane[0], plane[1], plane[2]);
+      const scale = 1 / Math.sqrt(plane[0] * plane[0] + plane[1] * plane[1] + plane[2] * plane[2]);
       plane[0] *= scale;
       plane[1] *= scale;
       plane[2] *= scale;

@@ -863,7 +863,7 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
       }
       for (const row of currentRows)
       {
-        maxScale = Math.max(maxScale, Math.hypot(row[0], row[1], row[2]));
+        maxScale = Math.max(maxScale, Math.sqrt(row[0] * row[0] + row[1] * row[1] + row[2] * row[2]));
       }
     }
 
@@ -955,7 +955,7 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
       for (let axis = 0; axis < 3; axis++)
       {
         const packed = row[axis];
-        maxScale = Math.max(maxScale, Math.hypot(packed[0], packed[1], packed[2]));
+        maxScale = Math.max(maxScale, Math.sqrt(packed[0] * packed[0] + packed[1] * packed[1] + packed[2] * packed[2]));
       }
     }
 
