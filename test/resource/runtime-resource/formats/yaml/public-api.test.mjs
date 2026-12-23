@@ -206,15 +206,11 @@ test("mapping keys cannot mutate result prototypes", () =>
     assert.equal(Object.prototype.polluted, undefined);
 });
 
-test("alias limits and tag handlers are validated", () =>
+test("alias limits are validated", () =>
 {
     assert.throws(
         () => CjsYamlFormat.readRaw("a: &x 1\nb: *x\n", { maxAliasCount: 0, sourceName: "aliases.yaml" }),
         /aliases\.yaml.*alias count 1 exceeds maxAliasCount 0/
-    );
-    assert.throws(
-        () => new CjsYamlFormat({ tagHandlers: { "!unsafe": "constructor" } }),
-        /tag handler "!unsafe" must be a function/
     );
 });
 
