@@ -65,6 +65,7 @@ export class EveDistributionSpawnerTriggerSphere extends IEveDistributionSpawner
    *
    * @adapted
    * @carbon
+   * @param {Array<InitialPlacement>} placements The pooled placements to sort; nothing happens when it is empty.
    */
   Reset(placements)
   {
@@ -110,6 +111,9 @@ export class EveDistributionSpawnerTriggerSphere extends IEveDistributionSpawner
    *
    * @adapted
    * @carbon
+   * @param {EveUpdateContext} updateContext Supplies the frame delta time.
+   * @param {EveChildUpdateParams} _params The child update parameters; unused.
+   * @param {EveBaseDistributionMethod} owner The owning distribution, told which entities to trigger by id.
    */
   UpdateSyncronous(updateContext, _params, owner)
   {
@@ -165,6 +169,8 @@ export class EveDistributionSpawnerTriggerSphere extends IEveDistributionSpawner
    * Ignores controller variables; the expansion is purely time-driven.
    *
    * @adapted
+   * @param {string} _name The controller variable name; ignored.
+   * @param {number} _value The controller variable value; ignored.
    */
   SetControllerVariable(_name, _value)
   {

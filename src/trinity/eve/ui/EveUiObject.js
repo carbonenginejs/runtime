@@ -110,6 +110,8 @@ export class EveUiObject extends EveSpaceObject2
    * across all batch types.
    *
    * @implemented
+   * @param {string} areaName The area name to match.
+   * @param {boolean} enable True to display the matching areas.
    */
   SetVisibilityForArea(areaName, enable)
   {
@@ -136,6 +138,8 @@ export class EveUiObject extends EveSpaceObject2
    * index.
    *
    * @implemented
+   * @param {number} areaID The picking area index.
+   * @returns {string} The area name, "invalid_mesh" or "invalid_areaid".
    */
   GetNameForPickingAreaID(areaID)
   {

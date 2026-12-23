@@ -36,6 +36,7 @@ export class IEveDistributionSpawner extends IRoot
    *
    * @adapted
    * @carbon
+   * @param {EveUpdateContext} _updateContext The update context; unused by this empty hook.
    */
   UpdateSyncronous(_updateContext)
   {
@@ -46,6 +47,8 @@ export class IEveDistributionSpawner extends IRoot
    *
    * @adapted
    * @carbon
+   * @param {string} _name The controller variable name; unused by this empty hook.
+   * @param {number} _value The controller variable value; unused by this empty hook.
    */
   SetControllerVariable(_name, _value)
   {

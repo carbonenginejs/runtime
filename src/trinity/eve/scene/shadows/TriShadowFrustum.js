@@ -46,7 +46,7 @@ export class TriShadowFrustum extends IEveShadowFrustum
    * @implemented
    * @param {Object} _camera - TriFrustum duck (unused, Carbon parity)
    * @param {Float32Array} boundingSphere - packed (x, y, z, radius)
-   * @returns {Boolean}
+   * @returns {boolean}
    * @carbon
    */
   IsVisible(_camera, boundingSphere)
@@ -59,7 +59,7 @@ export class TriShadowFrustum extends IEveShadowFrustum
    *
    * @implemented
    * @param {Float32Array} boundingSphere - packed (x, y, z, radius)
-   * @returns {Number}
+   * @returns {number}
    * @carbon
    */
   GetSizeInShadow(boundingSphere)
@@ -87,7 +87,7 @@ export class TriShadowFrustum extends IEveShadowFrustum
    * @implemented
    * @param {Object} _camera - TriFrustum duck (unused)
    * @param {Object|Float32Array} sphere - { center, radius } or packed vec4
-   * @returns {Number} TriFrustumTestResult
+   * @returns {number} TriFrustumTestResult
    * @carbon
    */
   SphereTest(_camera, sphere)

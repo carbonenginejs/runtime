@@ -105,6 +105,7 @@ export class EveComponentRegistry extends IRoot
    *
    * @implemented
    * @carbon
+   * @param {EveEntity} entity The entity to re-register.
    */
   ReRegister(entity)
   {
@@ -120,6 +121,8 @@ export class EveComponentRegistry extends IRoot
    *
    * @implemented
    * @carbon
+   * @param {EveEntity} entity The entity to register.
+   * @returns {boolean} True when the entity was added; false when it was already registered.
    */
   Register(entity)
   {
@@ -140,6 +143,8 @@ export class EveComponentRegistry extends IRoot
    *
    * @implemented
    * @carbon
+   * @param {EveEntity} entity The entity to remove.
+   * @returns {boolean} True when the entity was removed; false when it is not registered here.
    */
   UnRegister(entity)
   {
@@ -167,6 +172,7 @@ export class EveComponentRegistry extends IRoot
    *
    * @implemented
    * @carbon
+   * @param {EveEntity} entity The entity whose component memberships are dropped.
    */
   UnRegisterAllComponents(entity)
   {
@@ -184,6 +190,8 @@ export class EveComponentRegistry extends IRoot
    *
    * @implemented
    * @carbon
+   * @param {string} componentName The component name.
+   * @returns {EveComponentCollection|null} The collection, or null.
    */
   GetComponentCollection(componentName)
   {
@@ -213,6 +221,9 @@ export class EveComponentRegistry extends IRoot
    * @adapted JavaScript passes Carbon's compile-time component name explicitly because it
    *   has no C++ template specialization.
    * @carbon
+   * @param {string} componentName The EveComponentType name of the component.
+   * @param {EveEntity} entity The entity to add; it must implement the component's interface.
+   * @returns {boolean} True when the entity was added; false when it was already a member.
    */
   RegisterComponent(componentName, entity)
   {
@@ -277,6 +288,9 @@ export class EveComponentRegistry extends IRoot
    * @adapted JavaScript passes Carbon's compile-time component name explicitly because it
    *   has no C++ template specialization.
    * @carbon
+   * @param {string} componentName The EveComponentType name of the component.
+   * @param {EveEntity} entity The entity to remove.
+   * @returns {boolean} True when the entity was removed; false when it was not a member or no collection exists.
    */
   UnRegisterComponent(componentName, entity)
   {
@@ -291,6 +305,8 @@ export class EveComponentRegistry extends IRoot
    *
    * @implemented
    * @carbon
+   * @param {string} componentName The component name.
+   * @returns {EveComponentCollection} The new collection.
    */
   AddCollection(componentName)
   {
@@ -310,6 +326,9 @@ export class EveComponentRegistry extends IRoot
    *
    * @implemented
    * @carbon
+   * @param {EveComponentCollection} collection The collection to append to.
+   * @param {EveEntity} entity The entity to append.
+   * @returns {boolean} True when the entity was added; false when it was already a member.
    */
   AddToCollection(collection, entity)
   {
@@ -337,6 +356,9 @@ export class EveComponentRegistry extends IRoot
    *
    * @implemented
    * @carbon
+   * @param {EveComponentCollection} collection The collection to remove from.
+   * @param {EveEntity} entity The entity to remove.
+   * @returns {boolean} True when the entity was removed; false when it was not a member.
    */
   RemoveFromCollection(collection, entity)
   {
@@ -370,6 +392,8 @@ export class EveComponentRegistry extends IRoot
    *
    * @implemented
    * @carbon
+   * @param {string} componentName The component name.
+   * @returns {Array<EveEntity>} The collection's own entity array, or a new empty array.
    */
   GetComponents(componentName)
   {
@@ -383,6 +407,8 @@ export class EveComponentRegistry extends IRoot
    *
    * @implemented
    * @carbon
+   * @param {string} componentName The component name.
+   * @returns {number} The entity count, or 0.
    */
   ComponentCount(componentName)
   {
@@ -399,6 +425,8 @@ export class EveComponentRegistry extends IRoot
    *
    * @implemented
    * @carbon
+   * @param {string} componentName The component name.
+   * @param {function(EveEntity): void} processor Called with each entity in the collection.
    */
   ProcessComponents(componentName, processor)
   {
@@ -416,6 +444,8 @@ export class EveComponentRegistry extends IRoot
    *
    * @implemented
    * @carbon
+   * @param {string} componentName The component name.
+   * @param {function(EveEntity): boolean} processor Called with each entity until it returns true.
    */
   ProcessComponentsUntil(componentName, processor)
   {
@@ -433,6 +463,8 @@ export class EveComponentRegistry extends IRoot
    *
    * @implemented
    * @carbon
+   * @param {EveComponentCollection} collection The collection whose bit is cleared.
+   * @param {EveEntity} entity The entity whose component mask is changed.
    */
   RemoveCollectionFromEntityState(collection, entity)
   {
@@ -443,6 +475,7 @@ export class EveComponentRegistry extends IRoot
    * Carbon method GetComponentInfo (MAP_METHOD_AND_WRAP).
    *
    * @adapted Returns Carbon's vector of name/count pairs as JavaScript tuple arrays.
+   * @returns {Array<Array>} One [name, count] pair per collection.
    */
   GetComponentInfo()
   {

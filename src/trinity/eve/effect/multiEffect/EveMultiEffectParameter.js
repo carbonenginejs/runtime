@@ -55,6 +55,7 @@ export class EveMultiEffectParameter extends INotify
    * the declared parameter type.
    *
    * @implemented
+   * @returns {boolean} True when the bound object matches the declared type.
    */
   @type.boolean
   get isValid()
@@ -67,6 +68,7 @@ export class EveMultiEffectParameter extends INotify
    *
    * @implemented
    * @carbon
+   * @param {*} object The object to bind; null or undefined clears the slot.
    */
   SetParameterObject(object)
   {
@@ -80,6 +82,7 @@ export class EveMultiEffectParameter extends INotify
    *
    * @implemented
    * @carbon
+   * @returns {boolean} True when the bound object matches the declared type.
    */
   IsValid()
   {
@@ -103,6 +106,7 @@ export class EveMultiEffectParameter extends INotify
    *
    * @implemented
    * @carbon
+   * @param {EveMultiEffect|null} owner The effect to rebind; null or undefined detaches the slot.
    */
   SetOwner(owner)
   {
@@ -114,6 +118,7 @@ export class EveMultiEffectParameter extends INotify
    *
    * @implemented
    * @carbon
+   * @returns {*} The bound object, or null.
    */
   GetParameterObject()
   {
@@ -125,6 +130,7 @@ export class EveMultiEffectParameter extends INotify
    *
    * @implemented
    * @carbon
+   * @returns {string} The slot name.
    */
   GetName()
   {
@@ -138,6 +144,8 @@ export class EveMultiEffectParameter extends INotify
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
+   * @param {string} propertyName The changed member's name; only "object" triggers the rebind.
+   * @returns {boolean} Always true.
    */
   _OnNotifyMember(propertyName)
   {

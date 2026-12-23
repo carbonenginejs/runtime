@@ -54,6 +54,7 @@ export class EveVirtualCameraBehaviourFloatAdd extends EveVirtualCameraBehaviour
    *
    * @implemented
    * @carbon
+   * @param {*} name The new name, converted to a string.
    */
   SetName(name)
   {
@@ -68,6 +69,11 @@ export class EveVirtualCameraBehaviourFloatAdd extends EveVirtualCameraBehaviour
    *
    * @implemented
    * @carbon
+   * @param {EveVirtualCamera} camera Supplies the timeline length that normalizes the local time.
+   * @param {number} _current The running value; unused.
+   * @param {number} _deltaTime The frame delta; unused.
+   * @param {number} localElapsedTime The camera's local elapsed time in seconds.
+   * @returns {number} The value to add.
    */
   Update(camera, _current, _deltaTime, localElapsedTime)
   {

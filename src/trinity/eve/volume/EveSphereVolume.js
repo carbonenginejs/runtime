@@ -75,6 +75,7 @@ export class EveSphereVolume extends IEveVolume
    *
    * @adapted
    * @carbon
+   * @returns {{center: vec3, radius: number}} A new sphere record.
    */
   GetBoundingSphere()
   {
@@ -91,6 +92,8 @@ export class EveSphereVolume extends IEveVolume
    *
    * @implemented
    * @carbon
+   * @param {vec3} position The point, in the volume's own space.
+   * @returns {number} The weight, from 0 to 1.
    */
   GetIntensity(position)
   {
@@ -114,7 +117,9 @@ export class EveSphereVolume extends IEveVolume
    *
    * @adapted
    * @param points Caller-owned array the new points are pushed onto.
+   * @param {number} howManyToAdd How many points to append; truncated to an integer.
    * @param excludeInnerVolume Keeps every point outside the inner radius.
+   * @param {number} fallOffFactor The bias that shapes the distance between the radii.
    * @carbon
    */
   GeneratePointsInVolume(points, howManyToAdd, excludeInnerVolume, fallOffFactor)
@@ -161,6 +166,8 @@ export class EveSphereVolume extends IEveVolume
    *
    * @adapted
    * @carbon
+   * @param {Function} callback Called with no arguments after each change.
+   * @returns {number} The id to unregister with.
    */
   RegisterForChanges(callback)
   {
@@ -174,6 +181,7 @@ export class EveSphereVolume extends IEveVolume
    *
    * @implemented
    * @carbon
+   * @param {number} callbackId The id RegisterForChanges returned.
    */
   UnregisterForChanges(callbackId)
   {
@@ -187,6 +195,8 @@ export class EveSphereVolume extends IEveVolume
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
+   * @param {string} propertyName The changed member's name; "innerRadius" and "radius" are clamped.
+   * @returns {boolean} Always true.
    */
   _OnNotifyMember(propertyName)
   {

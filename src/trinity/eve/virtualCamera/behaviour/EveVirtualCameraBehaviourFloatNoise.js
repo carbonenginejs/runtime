@@ -69,6 +69,7 @@ export class EveVirtualCameraBehaviourFloatNoise extends EveVirtualCameraBehavio
    *
    * @implemented
    * @carbon
+   * @param {*} name The new name, converted to a string.
    */
   SetName(name)
   {
@@ -84,6 +85,11 @@ export class EveVirtualCameraBehaviourFloatNoise extends EveVirtualCameraBehavio
    *
    * @adapted the existing Perlin implementation and allocated instance phase replace native noise and pointer-derived phase.
    * @carbon
+   * @param {EveVirtualCamera} camera Supplies the timeline length that normalizes the local time.
+   * @param {number} _current The running value; unused.
+   * @param {number} _deltaTime The frame delta; unused.
+   * @param {number} localElapsedTime The camera's local elapsed time in seconds, which samples the noise.
+   * @returns {number} The noise value to add.
    */
   Update(camera, _current, _deltaTime, localElapsedTime)
   {
@@ -106,6 +112,8 @@ export class EveVirtualCameraBehaviourFloatNoise extends EveVirtualCameraBehavio
    * Builds the default envelope over normalized time: a near-instant ramp to
    * full magnitude by 0.1, then a linear fade to zero at the end of the
    * timeline.
+   *
+   * @returns {Tr2CurveScalar} A new envelope curve.
    */
   static _createMagnitudeCurve()
   {
@@ -121,6 +129,8 @@ export class EveVirtualCameraBehaviourFloatNoise extends EveVirtualCameraBehavio
   /**
    * Hands each new instance a distinct noise phase from a rolling 12-bit
    * counter, keeping simultaneous noise behaviours from moving in lockstep.
+   *
+   * @returns {number} The phase, from 0 to 4095.
    */
   static _allocatePhase()
   {

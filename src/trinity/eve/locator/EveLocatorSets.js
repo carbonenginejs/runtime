@@ -88,6 +88,7 @@ export class EveLocatorSets extends IRoot
    *
    * @implemented
    * @carbon
+   * @param {vec3} offset The offset added to every locator position.
    */
   Translate(offset)
   {
@@ -107,6 +108,7 @@ export class EveLocatorSets extends IRoot
    *
    * @adapted
    * @carbon
+   * @param {Iterable<Locator>} locators The locators to copy into the set.
    */
   Append(locators)
   {
@@ -122,6 +124,8 @@ export class EveLocatorSets extends IRoot
    *
    * @implemented
    * @carbon
+   * @param {*} name The name to compare, converted to a string.
+   * @returns {boolean} True when the set name matches exactly.
    */
   HasName(name)
   {
@@ -133,6 +137,7 @@ export class EveLocatorSets extends IRoot
    *
    * @implemented
    * @carbon
+   * @returns {BlueStructureList} The set's own locator list.
    */
   GetLocators()
   {
@@ -144,6 +149,7 @@ export class EveLocatorSets extends IRoot
    *
    * @implemented
    * @carbon
+   * @returns {string} The set name.
    */
   GetName()
   {
@@ -155,6 +161,7 @@ export class EveLocatorSets extends IRoot
    *
    * @implemented
    * @carbon
+   * @param {*} name The new name, converted to a string.
    */
   SetName(name)
   {
@@ -167,6 +174,8 @@ export class EveLocatorSets extends IRoot
    *
    * @adapted
    * @carbon
+   * @param {*} name The new set name, converted to a string.
+   * @param {Array<Locator>} locators The locators to copy into the set.
    */
   Set(name, locators)
   {
@@ -201,6 +210,9 @@ export class EveLocatorSets extends IRoot
   /**
    * Squared length of a three-component value, used to test an offset for being
    * zero without a square root.
+   *
+   * @param {vec3} value The three-component value.
+   * @returns {number} The squared length.
    */
   static _lengthSq(value)
   {

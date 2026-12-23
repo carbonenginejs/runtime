@@ -16,6 +16,7 @@ export class IEveDistributionPlacementGenerators extends IRoot
    *
    * @abstract
    * @carbon
+   * @param {Array} _out Unused by this abstract declaration.
    */
   @be.abstract
   GetInitialPlacements(_out)
@@ -38,6 +39,7 @@ export class IEveDistributionPlacementGenerators extends IRoot
    *
    * @adapted
    * @carbon
+   * @param {EveUpdateContext} _updateContext The update context; unused by this empty hook.
    */
   UpdateSyncronous(_updateContext)
   {

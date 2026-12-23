@@ -135,6 +135,7 @@ export class Tr2Light extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {number} multiplier The parent brightness factor.
    */
   SetBrightnessMultiplier(multiplier)
   {
@@ -172,6 +173,7 @@ export class Tr2Light extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {number} The parent brightness factor.
    */
   GetBrightnessMultiplier()
   {
@@ -188,6 +190,8 @@ export class Tr2Light extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {Float32Array|null} bones The flat bone array, twelve floats per bone; null leaves the bone transform as it was.
+   * @param {number} boneCount The number of bones in the array.
    */
   SetBoneMatrix(bones, boneCount)
   {
@@ -246,6 +250,11 @@ export class Tr2Light extends IInitialize
    *   the frame-clock seam (see lightConversion.js).
    * @notImplemented The tags argument (cpp:150,155) needs the per-view reflection of trinity 8122108a.
    * @carbon
+   * @param {Tr2LightManager} lightManager Supplies the lighting and shadow quality and receives the record.
+   * @param {mat4} transform The parent transform, composed after the bone transform.
+   * @param {number} scale The parent scale written into the record features.
+   * @param {Float32Array|null} [bones=null] The flat bone array handed to SetBoneMatrix.
+   * @param {number} [boneCount=0] The number of bones in the array.
    */
   AddLight(lightManager, transform, scale, bones = null, boneCount = 0)
   {
@@ -305,6 +314,8 @@ export class Tr2Light extends IInitialize
    * @adapted The Perlin noise flicker (cpp:157-161) reads the global frame clock (BeOS
    *   GetCurrentFrameTime) - an engine seam; the base brightness is used until it lands.
    * @carbon
+   * @param {object} out Receives position, radius and color; its position and color vectors are written in place.
+   * @returns {object} `out`.
    */
   GetLight(out)
   {
@@ -323,6 +334,7 @@ export class Tr2Light extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Always true.
    */
   Initialize()
   {
@@ -337,6 +349,8 @@ export class Tr2Light extends IInitialize
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
+   * @param {string} propertyName The changed member's name.
+   * @returns {boolean} Always true.
    */
   _OnNotifyMember(propertyName)
   {

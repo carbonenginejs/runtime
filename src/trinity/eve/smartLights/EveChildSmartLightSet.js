@@ -115,6 +115,7 @@ export class EveChildSmartLightSet extends EveSpaceObjectChild
    * The smart light set's name.
    *
    * @implemented
+   * @returns {string} The set name.
    */
   GetName()
   {
@@ -125,6 +126,7 @@ export class EveChildSmartLightSet extends EveSpaceObjectChild
    * Sets the smart light set's name, coercing the value to a string.
    *
    * @implemented
+   * @param {*} name The new name, converted to a string; null or undefined becomes empty.
    */
   SetName(name)
   {
@@ -137,6 +139,8 @@ export class EveChildSmartLightSet extends EveSpaceObjectChild
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext Passed to the distribution and the light groups.
+   * @param {EveChildUpdateParams} params Supplies the local-to-world transform and is passed on.
    */
   UpdateSyncronous(updateContext, params)
   {
@@ -158,6 +162,8 @@ export class EveChildSmartLightSet extends EveSpaceObjectChild
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext Passed to the distribution and the light groups.
+   * @param {EveChildUpdateParams} params Passed to the distribution and the light groups.
    */
   UpdateAsyncronous(updateContext, params)
   {
@@ -177,6 +183,9 @@ export class EveChildSmartLightSet extends EveSpaceObjectChild
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext Passed to the light groups.
+   * @param {mat4} parentTransform Passed to the light groups.
+   * @param {number} parentLod The parent Tr2Lod, passed to the light groups.
    */
   UpdateVisibility(updateContext, parentTransform, parentLod)
   {
@@ -196,6 +205,8 @@ export class EveChildSmartLightSet extends EveSpaceObjectChild
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
+   * @param {string} propertyName The changed member's name; "display" and "distribution" re-register.
+   * @returns {boolean} Always true.
    */
   _OnNotifyMember(propertyName)
   {
@@ -212,6 +223,11 @@ export class EveChildSmartLightSet extends EveSpaceObjectChild
    *
    * @implemented
    * @carbon
+   * @param {number} event The list event, a BLUELISTEVENT value with its flags.
+   * @param {number} _key The index of the changed entry; unused.
+   * @param {number} _key2 The second index of a swap or move; unused.
+   * @param {*} value The inserted or removed light group.
+   * @param {BlueList} list The list that changed; only the light group list is handled.
    */
   OnListModified(event, _key, _key2, value, list)
   {
@@ -303,6 +319,8 @@ export class EveChildSmartLightSet extends EveSpaceObjectChild
    *
    * @implemented
    * @carbon
+   * @param {Array} renderables Receives the light groups' renderables.
+   * @returns {Array} `renderables`.
    */
   GetRenderables(renderables)
   {
@@ -334,6 +352,8 @@ export class EveChildSmartLightSet extends EveSpaceObjectChild
    *
    * @implemented
    * @carbon
+   * @param {string} name The controller variable name.
+   * @param {number} value The value handed to the distribution and the light groups.
    */
   SetControllerVariable(name, value)
   {
@@ -353,6 +373,7 @@ export class EveChildSmartLightSet extends EveSpaceObjectChild
    *
    * @implemented
    * @carbon
+   * @param {ITr2DebugRenderer2} renderer The debug renderer handed to every light group.
    */
   RenderDebugInfo(renderer)
   {
@@ -372,6 +393,7 @@ export class EveChildSmartLightSet extends EveSpaceObjectChild
    *
    * @adapted The caller supplies a JavaScript Set for native debug-option strings.
    * @carbon
+   * @param {Set<string>} options Receives "smartLightSets".
    */
   GetDebugOptions(options)
   {
@@ -384,6 +406,8 @@ export class EveChildSmartLightSet extends EveSpaceObjectChild
    *
    * @implemented
    * @carbon
+   * @param {TriFrustum} frustum The frustum handed to every light group.
+   * @param {Tr2QuadRenderer} quadRenderer The quad renderer handed to every light group.
    */
   AddQuadsToQuadRenderer(frustum, quadRenderer)
   {
@@ -403,6 +427,7 @@ export class EveChildSmartLightSet extends EveSpaceObjectChild
    *
    * @implemented
    * @carbon
+   * @param {Tr2QuadRenderer} quadRenderer The quad renderer handed to every light group.
    */
   RegisterWithQuadRenderer(quadRenderer)
   {
@@ -418,6 +443,7 @@ export class EveChildSmartLightSet extends EveSpaceObjectChild
    *
    * @implemented
    * @carbon
+   * @param {Array<vec4>} colorSet The inherited faction colour set.
    */
   SetInheritProperties(colorSet)
   {

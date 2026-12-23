@@ -35,6 +35,7 @@ export class EveLocator2 extends IRoot
    *
    * @implemented
    * @carbon
+   * @returns {string} The locator name.
    */
   GetName()
   {
@@ -47,6 +48,7 @@ export class EveLocator2 extends IRoot
    *
    * @implemented
    * @carbon
+   * @param {*} name The new name, converted to a string.
    */
   SetName(name)
   {
@@ -59,6 +61,7 @@ export class EveLocator2 extends IRoot
    *
    * @implemented
    * @carbon
+   * @returns {mat4} The locator's own transform matrix.
    */
   GetTransform()
   {
@@ -70,6 +73,7 @@ export class EveLocator2 extends IRoot
    *
    * @implemented
    * @carbon
+   * @param {mat4} value The matrix to copy.
    */
   SetTransform(value)
   {

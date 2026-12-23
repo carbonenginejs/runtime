@@ -54,6 +54,7 @@ export class EveDistributionSpawnerInterval extends IEveDistributionSpawner
    *
    * @implemented
    * @carbon
+   * @param {Array<InitialPlacement>} _placements The pooled placements; unused.
    */
   Reset(_placements)
   {
@@ -82,6 +83,9 @@ export class EveDistributionSpawnerInterval extends IEveDistributionSpawner
    *
    * @adapted
    * @carbon
+   * @param {EveUpdateContext} updateContext Supplies the frame delta time.
+   * @param {EveChildUpdateParams} _params The child update parameters; unused.
+   * @param {EveBaseDistributionMethod} owner The owning distribution, told to spawn one entity per interval.
    */
   UpdateSyncronous(updateContext, _params, owner)
   {
@@ -104,6 +108,8 @@ export class EveDistributionSpawnerInterval extends IEveDistributionSpawner
    * Ignores controller variables; the interval is purely time-driven.
    *
    * @implemented
+   * @param {string} _name The controller variable name; ignored.
+   * @param {number} _value The controller variable value; ignored.
    */
   SetControllerVariable(_name, _value)
   {

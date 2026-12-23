@@ -88,6 +88,8 @@ export class EveSmartLightPointLight extends EveSmartLightBaseGroup
   /**
    * m_lightGroupData.flags (uint16_t) [READWRITE, PERSIST], with Tr2LightFlagChooser and no ENUM bit (EveSmartLightPointLight_Blue.cpp:24).
    * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Eve/SpaceObject/Children/SmartLightSets/EveSmartLightPointLight_Blue.cpp:24); chooser Tr2LightFlagChooser (trinity/trinity/Lights/Tr2Light_Blue.cpp:34).
+   *
+   * @returns {number} The light flag bits.
    */
   @type.uint16
   get flags()
@@ -95,7 +97,11 @@ export class EveSmartLightPointLight extends EveSmartLightBaseGroup
     return this._lightGroupData.flags;
   }
 
-  /** Writes m_lightGroupData.flags. */
+  /**
+   * Writes m_lightGroupData.flags.
+   *
+   * @param {number} value The light flag bits.
+   */
   set flags(value)
   {
     this._lightGroupData.flags = value;
@@ -104,6 +110,8 @@ export class EveSmartLightPointLight extends EveSmartLightBaseGroup
   /**
    * m_lightGroupData.lightingQuality.m_filter (uint8_t) [READWRITE, PERSIST], with LightingQualityFilterChooser and no ENUM bit (EveSmartLightPointLight_Blue.cpp:25): one bit per LightingQuality the lights are active under.
    * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Eve/SpaceObject/Children/SmartLightSets/EveSmartLightPointLight_Blue.cpp:25); chooser LightingQualityFilterChooser (trinity/trinity/Lights/Tr2Light_Blue.cpp:16).
+   *
+   * @returns {number} The lighting quality filter bits.
    */
   @type.uint8
   get lightingQuality()
@@ -111,46 +119,74 @@ export class EveSmartLightPointLight extends EveSmartLightBaseGroup
     return this._lightGroupData.lightingQuality;
   }
 
-  /** Writes m_lightGroupData.lightingQuality.m_filter. */
+  /**
+   * Writes m_lightGroupData.lightingQuality.m_filter.
+   *
+   * @param {number} value The lighting quality filter bits.
+   */
   set lightingQuality(value)
   {
     this._lightGroupData.lightingQuality = value;
   }
 
-  /** m_lightGroupData.radius (float) [READWRITE, PERSIST] (EveSmartLightPointLight_Blue.cpp:27). */
+  /**
+   * m_lightGroupData.radius (float) [READWRITE, PERSIST] (EveSmartLightPointLight_Blue.cpp:27).
+   *
+   * @returns {number} The radius.
+   */
   @type.float32
   get radius()
   {
     return this._lightGroupData.radius;
   }
 
-  /** Writes m_lightGroupData.radius. */
+  /**
+   * Writes m_lightGroupData.radius.
+   *
+   * @param {number} value The radius.
+   */
   set radius(value)
   {
     this._lightGroupData.radius = value;
   }
 
-  /** m_lightGroupData.innerRadius (float) [READWRITE, PERSIST] (EveSmartLightPointLight_Blue.cpp:28). */
+  /**
+   * m_lightGroupData.innerRadius (float) [READWRITE, PERSIST] (EveSmartLightPointLight_Blue.cpp:28).
+   *
+   * @returns {number} The inner radius.
+   */
   @type.float32
   get innerRadius()
   {
     return this._lightGroupData.innerRadius;
   }
 
-  /** Writes m_lightGroupData.innerRadius. */
+  /**
+   * Writes m_lightGroupData.innerRadius.
+   *
+   * @param {number} value The inner radius.
+   */
   set innerRadius(value)
   {
     this._lightGroupData.innerRadius = value;
   }
 
-  /** m_lightGroupData.brightness (float) [READWRITE, PERSIST] (EveSmartLightPointLight_Blue.cpp:30). */
+  /**
+   * m_lightGroupData.brightness (float) [READWRITE, PERSIST] (EveSmartLightPointLight_Blue.cpp:30).
+   *
+   * @returns {number} The brightness.
+   */
   @type.float32
   get brightness()
   {
     return this._lightGroupData.brightness;
   }
 
-  /** Writes m_lightGroupData.brightness. */
+  /**
+   * Writes m_lightGroupData.brightness.
+   *
+   * @param {number} value The brightness.
+   */
   set brightness(value)
   {
     this._lightGroupData.brightness = value;
@@ -223,6 +259,7 @@ export class EveSmartLightPointLight extends EveSmartLightBaseGroup
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Always true.
    */
   Initialize()
   {
@@ -254,6 +291,8 @@ export class EveSmartLightPointLight extends EveSmartLightBaseGroup
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
+   * @param {string} propertyName The changed member's name; only "lightProfilePath" is handled.
+   * @returns {boolean} Always true.
    */
   _OnNotifyMember(propertyName)
   {
@@ -267,6 +306,9 @@ export class EveSmartLightPointLight extends EveSmartLightBaseGroup
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext Passed to the attribute modifiers.
+   * @param {EveChildUpdateParams} params Supplies the activation strength and local-to-world transform, and is passed to the attribute modifiers.
+   * @param {IEveDistributionMethod|null} distribution The distribution whose placements GetLights reads.
    */
   UpdateSyncronous__Distribution(updateContext, params, distribution)
   {
@@ -314,6 +356,7 @@ export class EveSmartLightPointLight extends EveSmartLightBaseGroup
    * @adapted Physical per-light packing (half words, profile-index flag bits) moves to the
    *   renderer backend; Trinity submits the typed CPU record per placement.
    * @carbon
+   * @param {Tr2LightManager} lightManager Supplies the lighting quality and receives the lights.
    */
   GetLights(lightManager)
   {
@@ -478,7 +521,14 @@ export class EveSmartLightPointLight extends EveSmartLightBaseGroup
     }
   }
 
-  /** TriVectorRotateMatrix (TriMath.cpp:81-94): basis-rows multiply, no translation. */
+  /**
+   * TriVectorRotateMatrix (TriMath.cpp:81-94): basis-rows multiply, no translation.
+   *
+   * @param {vec3} out Receives the rotated direction.
+   * @param {vec3} direction The direction to rotate.
+   * @param {mat4} matrix The matrix whose basis rotates the direction.
+   * @returns {vec3} `out`.
+   */
   static _TransformNormal(out, direction, matrix)
   {
     const x = direction[0];

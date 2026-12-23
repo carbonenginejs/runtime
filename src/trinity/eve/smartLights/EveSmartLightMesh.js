@@ -99,6 +99,8 @@ export class EveSmartLightMesh extends EveChildInstanceMeshRenderer
    * MAP_ATTRIBUTE("castShadows", m_castShadow, "", Be::READWRITE | Be::PERSIST)
    * (EveSmartLightMesh_Blue.cpp:25). Ours: the storage is the inherited
    * castShadow member, so the row is an attribute over this accessor pair.
+   *
+   * @returns {boolean} True when the mesh casts shadows.
    */
   @type.boolean
   get castShadows()
@@ -106,7 +108,11 @@ export class EveSmartLightMesh extends EveChildInstanceMeshRenderer
     return this.castShadow;
   }
 
-  /** Updates the inherited runtime flag through Carbon's derived key. */
+  /**
+   * Updates the inherited runtime flag through Carbon's derived key.
+   *
+   * @param {boolean} value True to cast shadows.
+   */
   set castShadows(value)
   {
     this.castShadow = !!value;
@@ -130,6 +136,7 @@ export class EveSmartLightMesh extends EveChildInstanceMeshRenderer
    *
    * @adapted Carbon multiply-inherits EveSmartLightBaseGroup; JS flattens that base through
    *   its shared resolver.
+   * @returns {vec4} The resolved colour, in this mesh's own storage.
    */
   GetGroupColor()
   {
@@ -146,6 +153,7 @@ export class EveSmartLightMesh extends EveChildInstanceMeshRenderer
    * Overwrites the authored custom color.
    *
    * @adapted Carbon multiply-inherits EveSmartLightBaseGroup; JS flattens that base surface.
+   * @param {vec4} color The colour copied into customColor.
    */
   SetColor(color)
   {
@@ -156,6 +164,7 @@ export class EveSmartLightMesh extends EveChildInstanceMeshRenderer
    * Stores the inherited faction colors and updates every modifier directly.
    *
    * @adapted Carbon multiply-inherits EveSmartLightBaseGroup; JS flattens that base surface.
+   * @param {Array<vec4>|null} colorSet The inherited faction colour set; null keeps the stored one, but is still passed to the modifiers.
    */
   SetInheritProperties(colorSet)
   {
@@ -173,6 +182,8 @@ export class EveSmartLightMesh extends EveChildInstanceMeshRenderer
    * Fans a controller variable out to every modifier.
    *
    * @adapted Carbon multiply-inherits EveSmartLightBaseGroup; JS flattens that base surface.
+   * @param {string} name The controller variable name.
+   * @param {number} value The value handed to every attribute modifier.
    */
   SetControllerVariable(name, value)
   {
@@ -187,6 +198,11 @@ export class EveSmartLightMesh extends EveChildInstanceMeshRenderer
    *
    * @adapted Receives the Blue list event, inserted value and owning array explicitly; only
    *   an inserted modifier inherits the current colour set.
+   * @param {number} event The list event; only an exact BELIST_INSERTED is handled.
+   * @param {number} _key The index of the changed entry; unused.
+   * @param {number} _key2 The second index of a swap or move; unused.
+   * @param {*} value The inserted attribute modifier.
+   * @param {BlueList} list The list that changed; only the attribute modifier list is handled.
    */
   OnListModified(event, _key, _key2, value, list)
   {
@@ -208,6 +224,8 @@ export class EveSmartLightMesh extends EveChildInstanceMeshRenderer
    *
    * @adapted
    * @carbon
+   * @param {EveUpdateContext} _updateContext The update context; unused.
+   * @param {EveChildUpdateParams} _params The child update parameters; unused.
    */
   UpdateSyncronous(_updateContext, _params)
   {
@@ -220,6 +238,9 @@ export class EveSmartLightMesh extends EveChildInstanceMeshRenderer
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext Passed to the EveChildMesh update.
+   * @param {EveChildUpdateParams} params Passed to the EveChildMesh update; its activation strength goes to the attribute modifiers.
+   * @param {IEveDistributionMethod} distribution Supplies the placements; nothing more happens without one.
    */
   UpdateSyncronous__Distribution(updateContext, params, distribution)
   {
@@ -304,6 +325,8 @@ export class EveSmartLightMesh extends EveChildInstanceMeshRenderer
    *
    * @adapted
    * @carbon
+   * @param {EveUpdateContext} _updateContext The update context; unused.
+   * @param {EveChildUpdateParams} _params The child update parameters; unused.
    */
   UpdateAsyncronous(_updateContext, _params)
   {
@@ -315,6 +338,10 @@ export class EveSmartLightMesh extends EveChildInstanceMeshRenderer
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext Passed to the instance-mesh base.
+   * @param {EveChildUpdateParams} params Passed to the instance-mesh base.
+   * @param {IEveDistributionMethod} _distribution The distribution; unused.
+   * @returns {void} The base's result, which is nothing.
    */
   UpdateAsyncronous__Distribution(updateContext, params, _distribution)
   {
@@ -326,6 +353,10 @@ export class EveSmartLightMesh extends EveChildInstanceMeshRenderer
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext Passed to the base.
+   * @param {mat4} parentTransform Passed to the base.
+   * @param {number} parentLod The parent Tr2Lod, passed to the base.
+   * @returns {boolean} The base's answer: whether the placements are visible.
    */
   UpdateVisibility(updateContext, parentTransform, parentLod)
   {
@@ -337,6 +368,8 @@ export class EveSmartLightMesh extends EveChildInstanceMeshRenderer
    *
    * @implemented
    * @carbon
+   * @param {Array} renderables Receives the renderables.
+   * @returns {Array} `renderables`.
    */
   GetRenderables(renderables)
   {
@@ -348,6 +381,7 @@ export class EveSmartLightMesh extends EveChildInstanceMeshRenderer
    *
    * @implemented
    * @carbon
+   * @returns {number} The last placement count.
    */
   GetNumberOfEntities()
   {
@@ -373,6 +407,8 @@ export class EveSmartLightMesh extends EveChildInstanceMeshRenderer
    * @adapted TriGeometryRes exposes mesh validity through its maintained count contract
    *   instead of Carbon's native GetMeshData pointer.
    * @carbon
+   * @param {vec4} meshColor The colour to apply.
+   * @returns {boolean} True when the colour was applied; false when a guard stopped it or it matches the last colour.
    */
   SetMeshColorParameter(meshColor)
   {
@@ -415,7 +451,12 @@ export class EveSmartLightMesh extends EveChildInstanceMeshRenderer
     return true;
   }
 
-  /** Clone Carbon's by-value first placement before modifiers see it. */
+  /**
+   * Clone Carbon's by-value first placement before modifiers see it.
+   *
+   * @param {PlacementDataWithIdentifier} value The placement to copy.
+   * @returns {PlacementDataWithIdentifier} A new placement holding the copy.
+   */
   static _ClonePlacement(value)
   {
     const out = new PlacementDataWithIdentifier();
@@ -433,7 +474,14 @@ export class EveSmartLightMesh extends EveChildInstanceMeshRenderer
     return out;
   }
 
-  /** Carbon TriVectorRotateMatrix: basis-only transform, no translation. */
+  /**
+   * Carbon TriVectorRotateMatrix: basis-only transform, no translation.
+   *
+   * @param {vec3} out Receives the rotated direction.
+   * @param {vec3} direction The direction to rotate.
+   * @param {mat4} matrix The matrix whose basis rotates the direction.
+   * @returns {vec3} `out`.
+   */
   static _TransformNormal(out, direction, matrix)
   {
     const x = direction[0];

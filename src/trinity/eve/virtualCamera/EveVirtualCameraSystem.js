@@ -73,6 +73,7 @@ export class EveVirtualCameraSystem extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Always true.
    */
   Initialize()
   {
@@ -84,6 +85,7 @@ export class EveVirtualCameraSystem extends IInitialize
    * while a transition is running, otherwise the main camera.
    *
    * @implemented
+   * @returns {EveVirtualCamera|null} The transition's camera, or the main camera.
    */
   GetCurrentCamera()
   {
@@ -96,6 +98,8 @@ export class EveVirtualCameraSystem extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {EveVirtualCamera} camera The camera to register.
+   * @returns {boolean} True when the camera was added; false for the external camera or a duplicate.
    */
   AddCamera(camera)
   {
@@ -112,6 +116,7 @@ export class EveVirtualCameraSystem extends IInitialize
    * currently blending towards it.
    *
    * @implemented
+   * @returns {EveVirtualCamera|null} The main camera.
    */
   GetMainCamera()
   {
@@ -124,6 +129,8 @@ export class EveVirtualCameraSystem extends IInitialize
    * Source: trinity/trinity/Eve/VirtualCamera/EveVirtualCameraSystem.cpp:68-85
    *
    * @implemented
+   * @param {string} name The camera name.
+   * @returns {EveVirtualCamera|null} The matching camera, or null.
    */
   GetCameraByName(name)
   {
@@ -139,6 +146,7 @@ export class EveVirtualCameraSystem extends IInitialize
    * when the camera is null or already the main camera.
    *
    * @implemented
+   * @param {EveVirtualCamera|null} camera The camera to cut to.
    */
   CutToCamera(camera)
   {
@@ -153,6 +161,8 @@ export class EveVirtualCameraSystem extends IInitialize
    * seconds; does nothing when the camera is null or already the main camera.
    *
    * @implemented
+   * @param {EveVirtualCamera|null} camera The camera to blend to.
+   * @param {number} [transitionTime=1] The transition length in seconds.
    */
   LerpToCamera(camera, transitionTime = 1)
   {
@@ -169,6 +179,7 @@ export class EveVirtualCameraSystem extends IInitialize
    * the host application is driving the view rather than an authored camera.
    *
    * @implemented
+   * @returns {boolean} True when the external camera is rendering.
    */
   IsExternallyControlled()
   {
@@ -180,7 +191,7 @@ export class EveVirtualCameraSystem extends IInitialize
    *
    * @adapted simulation time remains JavaScript seconds. Reject nonfinite or non-number
    *   timestamps before mutation: native Be::Time cannot carry NaN or infinity.
-   * @param {Number} simTime Absolute simulation time; the delta is derived from the previous call, and the first call produces a zero delta
+   * @param {number} simTime Absolute simulation time; the delta is derived from the previous call, and the first call produces a zero delta
    * Source: trinity/trinity/Eve/VirtualCamera/EveVirtualCameraSystem.cpp:133-160
    * @throws {TypeError} If simTime is not a finite number.
    * @carbon

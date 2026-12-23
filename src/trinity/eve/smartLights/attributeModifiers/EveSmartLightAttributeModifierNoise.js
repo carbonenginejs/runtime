@@ -73,6 +73,9 @@ export class EveSmartLightAttributeModifierNoise extends EveSmartLightBaseAttrib
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext Supplies the frame delta.
+   * @param {EveChildUpdateParams} _params The child update parameters; unused.
+   * @param {number} activationMultiplier The parent activation multiplier.
    */
   UpdateSyncronous(updateContext, _params, activationMultiplier)
   {
@@ -87,6 +90,11 @@ export class EveSmartLightAttributeModifierNoise extends EveSmartLightBaseAttrib
    *
    * @implemented
    * @carbon
+   * @param {vec3} attribute The value to scale in place.
+   * @param {PlacementDataWithIdentifier} placement The placement whose activation strength is used.
+   * @param {vec3} _entityPosition The entity position; unused.
+   * @param {vec3} _entityDirection The entity direction; unused.
+   * @param {number} modifierStrength The strength multiplied into the activation strength.
    */
   ProcessAttributeModifier(attribute, placement, _entityPosition, _entityDirection, modifierStrength)
   {

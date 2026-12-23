@@ -50,6 +50,11 @@ export class EvePickingContext extends IRoot
    *
    * @implemented
    * @carbon
+   * @param {number} x The sampled screen x, stored as an unsigned integer.
+   * @param {number} y The sampled screen y, stored as an unsigned integer.
+   * @param {*} object The object hit, or null.
+   * @param {number} extraData1 The first extra-data word, the area index.
+   * @param {number} extraData2 The second extra-data word.
    */
   UpdateResult(x, y, object, extraData1, extraData2)
   {
@@ -66,6 +71,7 @@ export class EvePickingContext extends IRoot
    *
    * @implemented
    * @carbon
+   * @returns {*} The last picked object, or null.
    */
   GetObject()
   {
@@ -77,6 +83,7 @@ export class EvePickingContext extends IRoot
    *
    * @implemented
    * @carbon
+   * @returns {number} The first extra-data word.
    */
   GetExtraData1()
   {
@@ -88,6 +95,7 @@ export class EvePickingContext extends IRoot
    *
    * @implemented
    * @carbon
+   * @returns {number} The second extra-data word.
    */
   GetExtraData2()
   {

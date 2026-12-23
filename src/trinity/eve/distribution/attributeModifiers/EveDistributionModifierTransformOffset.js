@@ -55,6 +55,7 @@ export class EveDistributionModifierTransformOffset extends IEveDistributionModi
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Always true.
    */
   AffectsTransform()
   {
@@ -65,6 +66,9 @@ export class EveDistributionModifierTransformOffset extends IEveDistributionModi
    * Accumulates a translation, rotation and scale onto a placement's additional transform, taken from the authored constants or, when a curve is set, sampled from it at the placement's lifetime; the translation is rotated into the placement's current orientation and the scale multiplies the existing additional scale rather than replacing it.
    *
    * @adapted
+   * @param {PlacementDataWithIdentifier} placement The placement whose additional transform is accumulated; its lifetime samples the curves.
+   * @param {number} _deltaTime The frame delta; unused.
+   * @param {EveChildUpdateParams} _params The child update parameters; unused.
    * @returns {number} Always DO_NOTHING; this modifier never ends an entity's life.
    * @carbon
    */

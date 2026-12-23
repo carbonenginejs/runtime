@@ -54,6 +54,8 @@ export class Tr2TexturedPointLight extends Tr2PointLight
   /**
    * m_lightData.texturePath (std::wstring) [READWRITE, PERSIST, NOTIFY]: an attribute over the
    * embedded LightData (Tr2Light.h:100), so an accessor here.
+   *
+   * @returns {string} The authored texture path.
    */
   @type.wpath("TriTextureRes")
   get texturePath()
@@ -61,7 +63,11 @@ export class Tr2TexturedPointLight extends Tr2PointLight
     return this._lightData.texturePath;
   }
 
-  /** Writes m_lightData.texturePath. */
+  /**
+   * Writes m_lightData.texturePath.
+   *
+   * @param {string} value The texture path.
+   */
   set texturePath(value)
   {
     this._lightData.texturePath = value;
@@ -88,6 +94,7 @@ export class Tr2TexturedPointLight extends Tr2PointLight
    *
    * @implemented
    * @carbon
+   * @param {number} saturation The saturation used by Update.
    */
   SetSaturation(saturation)
   {
@@ -101,6 +108,7 @@ export class Tr2TexturedPointLight extends Tr2PointLight
    *
    * @implemented
    * @carbon
+   * @returns {boolean} The point-light base's Initialize result.
    */
   Initialize()
   {
@@ -131,6 +139,8 @@ export class Tr2TexturedPointLight extends Tr2PointLight
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
+   * @param {string} propertyName The changed member's name.
+   * @returns {boolean} The point-light base's answer.
    */
   _OnNotifyMember(propertyName)
   {

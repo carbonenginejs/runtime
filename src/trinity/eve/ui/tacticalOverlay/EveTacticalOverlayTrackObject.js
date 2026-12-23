@@ -63,6 +63,7 @@ export class EveTacticalOverlayTrackObject extends IRoot
    * @adapted Carbon vector functions use output pointers; runtime curves use the established
    *   time-first, out-last calling convention.
    * @carbon
+   * @param {EveUpdateContext} updateContext Supplies the time, in Blue ticks, at which the curve is sampled.
    */
   UpdatePosition(updateContext)
   {
@@ -78,6 +79,8 @@ export class EveTacticalOverlayTrackObject extends IRoot
    * @adapted Carbon returns Vector3 by value; JavaScript follows the runtime vector
    *   out-parameter convention.
    * @carbon
+   * @param {vec3} out Receives the velocity.
+   * @returns {vec3} `out`.
    */
   GetVelocity(out)
   {
@@ -90,6 +93,8 @@ export class EveTacticalOverlayTrackObject extends IRoot
    * @adapted Carbon returns Vector3 by value; JavaScript follows the runtime vector
    *   out-parameter convention.
    * @carbon
+   * @param {vec3} out Receives the position.
+   * @returns {vec3} `out`.
    */
   GetPosition(out)
   {
@@ -101,6 +106,7 @@ export class EveTacticalOverlayTrackObject extends IRoot
    *
    * @implemented
    * @carbon
+   * @returns {number} The radius.
    */
   GetRadius()
   {
@@ -113,6 +119,7 @@ export class EveTacticalOverlayTrackObject extends IRoot
    *
    * @implemented
    * @carbon
+   * @returns {boolean} True when the object is aggressive.
    */
   IsAggressive()
   {
@@ -124,6 +131,7 @@ export class EveTacticalOverlayTrackObject extends IRoot
    *
    * @implemented
    * @carbon
+   * @returns {boolean} True when the velocity indicator is drawn.
    */
   ShowVelocity()
   {

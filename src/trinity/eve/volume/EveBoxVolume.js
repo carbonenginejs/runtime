@@ -162,6 +162,7 @@ export class EveBoxVolume extends IEveVolume
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Always true.
    */
   Initialize()
   {
@@ -249,7 +250,9 @@ export class EveBoxVolume extends IEveVolume
    *
    * @adapted
    * @param points Caller-owned array the new points are pushed onto.
+   * @param {number} howManyToAdd How many points to append; truncated to an integer.
    * @param excludeInnerVolume Drops the inner box from the choice, keeping every point in the shell.
+   * @param {number} fallOffFactor The bias that pushes shell samples outward.
    * @carbon
    */
   GeneratePointsInVolume(points, howManyToAdd, excludeInnerVolume, fallOffFactor)
@@ -338,6 +341,8 @@ export class EveBoxVolume extends IEveVolume
    *
    * @adapted
    * @carbon
+   * @param {Function} callback Called with no arguments after each change.
+   * @returns {number} The id to unregister with.
    */
   RegisterForChanges(callback)
   {
@@ -351,6 +356,7 @@ export class EveBoxVolume extends IEveVolume
    *
    * @implemented
    * @carbon
+   * @param {number} callbackId The id RegisterForChanges returned.
    */
   UnregisterForChanges(callbackId)
   {
@@ -364,6 +370,8 @@ export class EveBoxVolume extends IEveVolume
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
+   * @param {string} propertyName The changed member's name; position, scaling, rotation and innerScaling re-run Setup.
+   * @returns {boolean} Always true.
    */
   _OnNotifyMember(propertyName)
   {

@@ -16,6 +16,8 @@ export class IEveDistributionModifier extends IRoot
    *
    * @abstract
    * @carbon
+   * @param {PlacementDataWithIdentifier} _placement The placement to modify; unused by this abstract declaration.
+   * @param {*} _context Unused by this abstract declaration.
    */
   @be.abstract
   ProcessDistributionModifier(_placement, _context)
@@ -28,6 +30,7 @@ export class IEveDistributionModifier extends IRoot
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Always false.
    */
   AffectsTransform()
   {

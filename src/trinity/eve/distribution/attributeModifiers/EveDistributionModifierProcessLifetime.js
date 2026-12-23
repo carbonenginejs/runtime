@@ -37,6 +37,7 @@ export class EveDistributionModifierProcessLifetime extends IEveDistributionModi
    * distribution into its per-frame transform reset.
    *
    * @implemented
+   * @returns {boolean} Always false.
    */
   AffectsTransform()
   {
@@ -50,6 +51,10 @@ export class EveDistributionModifierProcessLifetime extends IEveDistributionModi
    *
    * @implemented
    * @carbon
+   * @param {PlacementDataWithIdentifier} placement The placement whose accumulated lifetime is tested.
+   * @param {number} _deltaTime The frame delta; unused.
+   * @param {EveChildUpdateParams} _params The child update parameters; unused.
+   * @returns {number} The authored kill event, or DO_NOTHING.
    */
   ProcessDistributionModifier(placement, _deltaTime, _params)
   {

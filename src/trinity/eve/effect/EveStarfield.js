@@ -148,6 +148,7 @@ export class EveStarfield extends INotify
    *
    * @adapted Initializes device storage when creation is allowed (cpp:98-102). Carbon prepares here (cpp:98-102); here nothing prepares during a build: the first use (IsGood) does, so
    * @carbon
+   * @returns {boolean} Always true.
    */
   Initialize()
   {
@@ -173,6 +174,7 @@ export class EveStarfield extends INotify
    *
    * @adapted Generates the native packed sprite stream and uploads it (cpp:110-174). The AL description replaces the C++ stride/count overload. The local TriRand sequence preserves se
    * @carbon
+   * @returns {boolean} True when the stream was uploaded or there are no stars; false when the vertex declaration or the buffer creation fails.
    */
   _OnPrepareResources()
   {
@@ -204,6 +206,8 @@ export class EveStarfield extends INotify
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
+   * @param {string} _name The changed member's name; unused, since any change marks the stream dirty.
+   * @returns {boolean} Always true.
    */
   _OnNotifyMember(_name)
   {
@@ -216,6 +220,7 @@ export class EveStarfield extends INotify
    *
    * @implemented
    * @carbon
+   * @param {number} _time The update time; unused.
    */
   Update(_time)
   {
@@ -229,6 +234,7 @@ export class EveStarfield extends INotify
    *
    * @implemented
    * @carbon
+   * @returns {Tr2Effect|null} The star material.
    */
   GetEffect()
   {
@@ -240,6 +246,7 @@ export class EveStarfield extends INotify
    *
    * @implemented
    * @carbon
+   * @param {Tr2Effect|null} effect The star material.
    */
   SetEffect(effect)
   {
@@ -251,6 +258,8 @@ export class EveStarfield extends INotify
    *
    * @adapted Submits the sprite quads through the existing shared index allocation (cpp:62-95)
    * @carbon
+   * @param {ITriRenderBatchAccumulator} accumulator Receives the committed batch.
+   * @param {Tr2PerObjectData} perObjectData The per-object data set on the batch.
    */
   GetBatches(accumulator, perObjectData)
   {

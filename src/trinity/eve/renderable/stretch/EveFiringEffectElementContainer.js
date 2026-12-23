@@ -66,6 +66,7 @@ export class EveFiringEffectElementContainer extends IEveSpaceObject2
    * component registration to the replacement.
    *
    * @implemented
+   * @returns {IEveFiringEffectElement|null} The wrapped element.
    */
   @type.rootRef("IEveFiringEffectElement")
   get element()
@@ -77,6 +78,7 @@ export class EveFiringEffectElementContainer extends IEveSpaceObject2
    * Moves component registration to the replacement element.
    *
    * @implemented
+   * @param {IEveFiringEffectElement|null} value The replacement element.
    */
   set element(value)
   {
@@ -89,6 +91,7 @@ export class EveFiringEffectElementContainer extends IEveSpaceObject2
    * stops the element when the state changes.
    *
    * @implemented
+   * @returns {boolean} True while the container is firing.
    */
   @type.boolean
   get active()
@@ -100,6 +103,7 @@ export class EveFiringEffectElementContainer extends IEveSpaceObject2
    * Starts or stops firing when the requested state differs.
    *
    * @implemented
+   * @param {boolean} value True to start firing, false to stop.
    */
   set active(value)
   {
@@ -148,6 +152,8 @@ export class EveFiringEffectElementContainer extends IEveSpaceObject2
    *
    * @adapted The browser runtime drives the nominal firing-element contract synchronously
    *   instead of Carbon task dispatch.
+   * @param {EveUpdateContext} context Passed to the element's Update while firing.
+   * @returns {boolean} Always true.
    */
   UpdateSynchronous(context)
   {
@@ -167,6 +173,8 @@ export class EveFiringEffectElementContainer extends IEveSpaceObject2
    * Carbon's IEveSpaceObject2 spelling of UpdateSynchronous; forwards unchanged.
    *
    * @carbon
+   * @param {EveUpdateContext} context Passed on to UpdateSynchronous.
+   * @returns {boolean} UpdateSynchronous's result.
    */
   UpdateSyncronous(context)
   {
@@ -179,6 +187,8 @@ export class EveFiringEffectElementContainer extends IEveSpaceObject2
    *
    * @adapted The element is updated in the synchronous phase; this asynchronous entry point
    *   only reports success.
+   * @param {EveUpdateContext} context The update context; unused.
+   * @returns {boolean} Always true.
    */
   UpdateAsynchronous(context)
   {
@@ -191,6 +201,8 @@ export class EveFiringEffectElementContainer extends IEveSpaceObject2
    * unchanged.
    *
    * @carbon
+   * @param {EveUpdateContext} context Passed on to UpdateAsynchronous.
+   * @returns {boolean} UpdateAsynchronous's result.
    */
   UpdateAsyncronous(context)
   {
@@ -203,6 +215,8 @@ export class EveFiringEffectElementContainer extends IEveSpaceObject2
    *
    * @adapted Visibility is graph-owned; the renderer consumes the collected element later.
    * @carbon
+   * @param {EveUpdateContext} context Passed on to the element.
+   * @param {mat4} transform The parent transform passed on to the element.
    */
   UpdateVisibility(context, transform)
   {
@@ -213,6 +227,8 @@ export class EveFiringEffectElementContainer extends IEveSpaceObject2
    * Appends the wrapped element's renderables to out while the container is displayed.
    *
    * @adapted Renderable collection is backend-neutral and does not build the batch yet.
+   * @param {Array} out Receives the element's renderables.
+   * @param {*} _impostors The impostor manager; unused.
    * @returns {Array} out
    * @carbon
    */
@@ -262,6 +278,7 @@ export class EveFiringEffectElementContainer extends IEveSpaceObject2
    *
    * @implemented
    * @carbon
+   * @param {boolean} active True to start firing, false to stop.
    */
   SetActive(active)
   {
@@ -275,6 +292,7 @@ export class EveFiringEffectElementContainer extends IEveSpaceObject2
    *
    * @implemented
    * @carbon
+   * @returns {boolean} True while the container is firing.
    */
   GetActive()
   {
@@ -288,6 +306,7 @@ export class EveFiringEffectElementContainer extends IEveSpaceObject2
    *
    * @implemented
    * @carbon
+   * @param {IEveFiringEffectElement|null} element The replacement element; null or undefined clears it.
    */
   SetElement(element)
   {
@@ -304,6 +323,7 @@ export class EveFiringEffectElementContainer extends IEveSpaceObject2
    *
    * @implemented
    * @carbon
+   * @returns {IEveFiringEffectElement|null} The wrapped element.
    */
   GetElement()
   {
@@ -317,6 +337,8 @@ export class EveFiringEffectElementContainer extends IEveSpaceObject2
    * synchronous update.
    *
    * @implemented
+   * @param {mat4|vec3} source A 16-element source transform, or a source position.
+   * @param {vec3} destination The destination position.
    */
   SetFiringTransform(source, destination)
   {
@@ -338,6 +360,7 @@ export class EveFiringEffectElementContainer extends IEveSpaceObject2
    * synchronous update.
    *
    * @implemented
+   * @param {number} scale The destination-end scale.
    */
   SetDestObjectScale(scale)
   {
@@ -349,6 +372,8 @@ export class EveFiringEffectElementContainer extends IEveSpaceObject2
    * synchronous update.
    *
    * @implemented
+   * @param {boolean} displaySource True to draw the source end.
+   * @param {boolean} displayDestination True to draw the destination end.
    */
   DisplayEndPoints(displaySource, displayDestination)
   {
@@ -361,6 +386,7 @@ export class EveFiringEffectElementContainer extends IEveSpaceObject2
    * but not the endpoint state push.
    *
    * @implemented
+   * @param {boolean} display True to show the container.
    */
   SetDisplay(display)
   {
@@ -372,6 +398,7 @@ export class EveFiringEffectElementContainer extends IEveSpaceObject2
    * element.
    *
    * @implemented
+   * @returns {number} The element's curve duration, or 0.
    */
   GetCurveDuration()
   {
@@ -410,6 +437,9 @@ export class EveFiringEffectElementContainer extends IEveSpaceObject2
    *
    * @implemented
    * @carbon
+   * @param {vec4} sphere The output sphere; left untouched.
+   * @param {number} [query=0] The bounding-sphere query; unused.
+   * @returns {boolean} Always false.
    */
   GetBoundingSphere(sphere, query = 0)
   {
@@ -421,6 +451,8 @@ export class EveFiringEffectElementContainer extends IEveSpaceObject2
    *
    * @implemented
    * @carbon
+   * @param {vec3} position The position; left untouched.
+   * @param {number} t The time; unused.
    */
   UpdateModelCenterWorldPosition(position, t)
   {
@@ -431,6 +463,7 @@ export class EveFiringEffectElementContainer extends IEveSpaceObject2
    *
    * @implemented
    * @carbon
+   * @param {vec3} position The output position; left untouched.
    */
   GetModelCenterWorldPosition(position)
   {
@@ -441,6 +474,9 @@ export class EveFiringEffectElementContainer extends IEveSpaceObject2
    *
    * @implemented
    * @carbon
+   * @param {vec3} min The output minimum corner; left untouched.
+   * @param {vec3} max The output maximum corner; left untouched.
+   * @returns {boolean} Always false.
    */
   GetLocalBoundingBox(min, max)
   {
@@ -452,6 +488,7 @@ export class EveFiringEffectElementContainer extends IEveSpaceObject2
    *
    * @implemented
    * @carbon
+   * @param {mat4} transform Receives the identity matrix.
    */
   GetLocalToWorldTransform(transform)
   {

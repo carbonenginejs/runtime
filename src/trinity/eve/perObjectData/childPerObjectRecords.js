@@ -54,7 +54,7 @@ export function createChildPerObjectRecords()
  * @param {{vs: RawData, ps: RawData}} records - the child's own pair
  * @param {IEveSpaceObject2|null} parent - params.spaceObjectParent
  * @param {Float32Array} translation - the child's local translation
- * @returns {Boolean} false when there is no space-object parent
+ * @returns {boolean} false when there is no space-object parent
  */
 export function inheritParentPerObjectData(records, parent, translation)
 {

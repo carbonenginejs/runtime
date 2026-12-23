@@ -48,6 +48,11 @@ export class EveVirtualCameraBehaviourFloatDamping extends EveVirtualCameraBehav
    *
    * @implemented
    * @carbon
+   * @param {EveVirtualCamera} _camera The camera; unused.
+   * @param {number} current The running value to smooth towards.
+   * @param {number} _deltaTime The frame delta; unused.
+   * @param {number} localElapsedTime The camera's local elapsed time in seconds; at or below zero it seeds the retained value.
+   * @returns {number} The delta from current to the smoothed value, or 0 on the first update.
    */
   Update(_camera, current, _deltaTime, localElapsedTime)
   {

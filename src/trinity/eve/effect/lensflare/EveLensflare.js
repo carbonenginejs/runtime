@@ -72,7 +72,10 @@ export class EveLensflare extends ITr2Renderable
   /** @carbon */
   _controllerVariables = new Map();
 
-  /** Subscribes to controller list changes (EveLensflare.cpp:75). */
+  /**
+   * Subscribes to controller list changes (EveLensflare.cpp:75).
+   * Registers this lensflare as the notify target of its controller list.
+   */
   constructor()
   {
     super();
@@ -84,6 +87,7 @@ export class EveLensflare extends ITr2Renderable
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Always true.
    */
   Initialize()
   {
@@ -99,6 +103,11 @@ export class EveLensflare extends ITr2Renderable
    *
    * @implemented
    * @carbon
+   * @param {number} event The list event, a BLUELISTEVENT value with its flags.
+   * @param {number} [_key=0] The index of the changed entry; unused.
+   * @param {number} [_key2=0] The second index of a swap or move; unused.
+   * @param {*} [value=null] The inserted or removed entry, linked or unlinked when it is a controller.
+   * @param {BlueList|null} [list=null] The list that changed; only the controller list is handled.
    */
   OnListModified(event, _key = 0, _key2 = 0, value = null, list = null)
   {
@@ -134,6 +143,8 @@ export class EveLensflare extends ITr2Renderable
    *
    * @implemented
    * @carbon
+   * @param {string} name The curve set name to match.
+   * @param {string} [rangeName=""] The named time range to play; empty plays the whole curve set.
    */
   PlayCurveSet(name, rangeName = "")
   {
@@ -154,6 +165,7 @@ export class EveLensflare extends ITr2Renderable
    *
    * @implemented
    * @carbon
+   * @param {string} name The curve set name to match.
    */
   StopCurveSet(name)
   {
@@ -165,6 +177,8 @@ export class EveLensflare extends ITr2Renderable
    *
    * @implemented
    * @carbon
+   * @param {string} name The curve set name to match.
+   * @param {number} time The time given as both the real time and the simulation time.
    */
   UpdateCurveSet(name, time)
   {
@@ -176,6 +190,8 @@ export class EveLensflare extends ITr2Renderable
    *
    * @implemented
    * @carbon
+   * @param {string} name The curve set name to match.
+   * @returns {number} The longest duration, or 0 when nothing matches.
    */
   GetCurveSetDuration(name)
   {
@@ -192,6 +208,9 @@ export class EveLensflare extends ITr2Renderable
    *
    * @implemented
    * @carbon
+   * @param {string} name The curve set name to match.
+   * @param {string} rangeName The named time range to measure.
+   * @returns {number} The longest range duration, or 0 when nothing matches.
    */
   GetRangeDuration(name, rangeName)
   {
@@ -342,6 +361,8 @@ export class EveLensflare extends ITr2Renderable
    *
    * @implemented
    * @carbon
+   * @param {number} realTime The real time handed to the curve sets.
+   * @param {number} simTime The simulation time, in Blue ticks, that samples the translation curve and is handed to the curve sets.
    */
   Update(realTime, simTime)
   {
@@ -388,6 +409,7 @@ export class EveLensflare extends ITr2Renderable
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext Supplies the frustum and is passed on to every flare.
    */
   UpdateVisibility(updateContext)
   {
@@ -459,6 +481,8 @@ export class EveLensflare extends ITr2Renderable
    * Carbon method SetControllerVariable (MAP_METHOD_AND_WRAP).
    *
    * @implemented
+   * @param {string} name The controller variable name.
+   * @param {number} value The value stored and handed to every controller.
    */
   SetControllerVariable(name, value)
   {
@@ -478,6 +502,7 @@ export class EveLensflare extends ITr2Renderable
    *
    * @implemented
    * @carbon
+   * @param {string} name The event name handed to every controller.
    */
   HandleControllerEvent(name)
   {
@@ -571,6 +596,10 @@ export class EveLensflare extends ITr2Renderable
    *
    * @implemented
    * @carbon
+   * @param {ITriRenderBatchAccumulator} batches Receives the mesh batches.
+   * @param {number} batchType The TriBatchType that selects the mesh areas.
+   * @param {Tr2PerObjectData} perObjectData The per-object data handed to the mesh.
+   * @param {number} _reason The render reason; unused.
    */
   GetBatches(batches, batchType, perObjectData, _reason)
   {
@@ -585,6 +614,7 @@ export class EveLensflare extends ITr2Renderable
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Always false.
    */
   HasTransparentBatches()
   {
@@ -596,6 +626,7 @@ export class EveLensflare extends ITr2Renderable
    *
    * @implemented
    * @carbon
+   * @returns {number} Always 1.
    */
   GetSortValue()
   {
@@ -612,6 +643,8 @@ export class EveLensflare extends ITr2Renderable
    *
    * @implemented
    * @carbon
+   * @param {ITriRenderBatchAccumulator} accumulator Allocates the per-object data.
+   * @returns {Tr2PerObjectData} The filled EveLensflarePerObjectData.
    */
   GetPerObjectData(accumulator)
   {

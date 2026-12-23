@@ -82,6 +82,7 @@ export class EveDistributionPlacementGeneratorVolume extends IEveDistributionPla
    * the change subscription to the replacement volume.
    *
    * @implemented
+   * @returns {IEveVolume|null} The assigned volume.
    */
   @type.rootRef("IEveVolume")
   get volume()
@@ -93,6 +94,7 @@ export class EveDistributionPlacementGeneratorVolume extends IEveDistributionPla
    * Moves the regeneration subscription to the replacement volume.
    *
    * @implemented
+   * @param {IEveVolume|null} value The replacement volume.
    */
   set volume(value)
   {
@@ -142,6 +144,7 @@ export class EveDistributionPlacementGeneratorVolume extends IEveDistributionPla
    *
    * @implemented
    * @carbon
+   * @returns {IEveVolume|null} The assigned volume.
    */
   GetVolume()
   {
@@ -154,6 +157,7 @@ export class EveDistributionPlacementGeneratorVolume extends IEveDistributionPla
    *
    * @implemented
    * @carbon
+   * @param {IEveVolume|null} volume The replacement volume; null clears it.
    */
   SetVolume(volume)
   {
@@ -209,6 +213,7 @@ export class EveDistributionPlacementGeneratorVolume extends IEveDistributionPla
    *
    * @implemented
    * @carbon
+   * @returns {boolean} True when the pool needs regenerating.
    */
   IsRequestingRegeneration()
   {
@@ -220,6 +225,7 @@ export class EveDistributionPlacementGeneratorVolume extends IEveDistributionPla
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Always true.
    */
   Initialize()
   {
@@ -233,6 +239,8 @@ export class EveDistributionPlacementGeneratorVolume extends IEveDistributionPla
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
+   * @param {string|null} [_value=null] The changed member's name; unused, since any change requests regeneration.
+   * @returns {boolean} Always true.
    */
   _OnNotifyMember(_value = null)
   {

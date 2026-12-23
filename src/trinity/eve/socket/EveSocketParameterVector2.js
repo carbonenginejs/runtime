@@ -61,6 +61,9 @@ export class EveSocketParameterVector2 extends EveSocketParameterBindingBase
    * Captures a copy of the external parameter's current value as a default,
    * keeping it at zero unless the source has at least two components; always
    * succeeds, so a bind is never refused on its account.
+   *
+   * @param {Tr2ExternalParameter} externalParameter The external parameter whose current value is read.
+   * @returns {boolean} Always true.
    */
   ExtractDefault(externalParameter)
   {

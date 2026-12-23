@@ -160,6 +160,7 @@ export class EveConnector extends IRoot
    * @adapted JavaScript vector functions use GetValueAt(time, out); Carbon's pointer-first
    *   spelling is a native calling convention.
    * @carbon
+   * @param {EveUpdateContext} context Supplies the time, in Blue ticks, at which the endpoint functions are sampled.
    */
   Update(context)
   {
@@ -179,6 +180,7 @@ export class EveConnector extends IRoot
    *
    * @implemented
    * @carbon
+   * @param {EveCurveLineSet} lineSet The line set that receives the lines.
    */
   AddLine(lineSet)
   {
@@ -260,6 +262,8 @@ export class EveConnector extends IRoot
    * Applies authored animation settings to one emitted line segment (EveConnector.cpp:111-129).
    *
    * @carbon
+   * @param {EveCurveLineSet} lineSet The line set that receives the lines.
+   * @param {number} lineId The id of the emitted line.
    */
   _AnimateSegment(lineSet, lineId)
   {
@@ -285,6 +289,9 @@ export class EveConnector extends IRoot
    * Emits an XZ-aligned circle as four spherical arcs (EveConnector.cpp:131-137, the overload without a normal).
    *
    * @carbon
+   * @param {EveCurveLineSet} lineSet The line set that receives the lines.
+   * @param {vec3} center The circle centre.
+   * @param {number} radius The circle radius.
    */
   _AddCircle(lineSet, center, radius)
   {
@@ -306,6 +313,10 @@ export class EveConnector extends IRoot
    * Emits a circle around an arbitrary plane normal as four spherical arcs (EveConnector.cpp:139-150).
    *
    * @carbon
+   * @param {EveCurveLineSet} lineSet The line set that receives the lines.
+   * @param {vec3} center The circle centre.
+   * @param {number} radius The circle radius.
+   * @param {vec3} planeNormal The normal of the circle's plane.
    */
   _AddCircle__PlaneNormal(lineSet, center, radius, planeNormal)
   {
@@ -331,6 +342,10 @@ export class EveConnector extends IRoot
    * Emits an orbit and the connector from its source to that orbit (EveConnector.cpp:152-173).
    *
    * @carbon
+   * @param {EveCurveLineSet} lineSet The line set that receives the lines.
+   * @param {vec3} center The orbit centre.
+   * @param {number} radius The orbit radius.
+   * @param {vec3} planeNormal The normal of the orbit's plane.
    */
   _AddOrbit(lineSet, center, radius, planeNormal)
   {
@@ -365,6 +380,10 @@ export class EveConnector extends IRoot
    * Emits one straight connector segment (EveConnector.cpp:175-184).
    *
    * @carbon
+   * @param {EveCurveLineSet} lineSet The line set that receives the lines.
+   * @param {vec3} source The start point.
+   * @param {vec3} destination The end point.
+   * @param {boolean} [fadeEnd=false] True to fade the end colour to transparent black.
    */
   _AddStraightLine(lineSet, source, destination, fadeEnd = false)
   {
@@ -381,6 +400,10 @@ export class EveConnector extends IRoot
    * Emits one spherical-curve connector segment (EveConnector.cpp:186-190).
    *
    * @carbon
+   * @param {EveCurveLineSet} lineSet The line set that receives the lines.
+   * @param {vec3} point0 The start point.
+   * @param {vec3} point1 The end point.
+   * @param {vec3} center The centre of the sphere the segment follows.
    */
   _AddSpheredSegment(lineSet, point0, point1, center)
   {
@@ -392,6 +415,12 @@ export class EveConnector extends IRoot
    * Emits a rotated ellipse as 32 curved line segments of 5 subdivisions each (EveConnector.cpp:192-223).
    *
    * @carbon
+   * @param {EveCurveLineSet} lineSet The line set that receives the lines.
+   * @param {vec3} center The ellipse centre.
+   * @param {number} radiusX The radius along the rotated side axis.
+   * @param {number} radiusY The radius along the rotated front axis.
+   * @param {number} rotation The rotation in the plane, in degrees.
+   * @param {vec3} normal The normal of the ellipse's plane.
    */
   _AddEllipse(lineSet, center, radiusX, radiusY, rotation, normal)
   {
@@ -431,6 +460,11 @@ export class EveConnector extends IRoot
    * Emits one curved line segment and applies connector animation (EveConnector.cpp:225-231).
    *
    * @carbon
+   * @param {EveCurveLineSet} lineSet The line set that receives the lines.
+   * @param {vec3} point1 The start point.
+   * @param {vec3} point2 The end point.
+   * @param {vec3} middle The middle control point.
+   * @param {number} segments The number of subdivisions.
    */
   _AddCurvedLine(lineSet, point1, point2, middle, segments)
   {
@@ -443,6 +477,9 @@ export class EveConnector extends IRoot
    * Derives orthonormal side and front axes for a plane normal (EveConnector.cpp:233-248).
    *
    * @carbon
+   * @param {vec3} upDirection The plane normal.
+   * @param {vec3} outSide Receives the side axis.
+   * @param {vec3} outFront Receives the front axis.
    */
   _CalculateSideAndFront(upDirection, outSide, outFront)
   {

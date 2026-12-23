@@ -44,6 +44,10 @@ export class EveDistributionPlacementGeneratorLocators extends IEveDistributionP
    *
    * @adapted
    * @carbon
+   * @param {number} _event The structure-list event; unused.
+   * @param {*} _item The record concerned; unused.
+   * @param {number} _index The index acted on; unused.
+   * @param {BlueStructureList} _list The list that changed; unused.
    */
   OnStructureListModified(_event, _item, _index, _list)
   {
@@ -82,6 +86,7 @@ export class EveDistributionPlacementGeneratorLocators extends IEveDistributionP
    *
    * @implemented
    * @carbon
+   * @returns {boolean} True when the pool needs regenerating.
    */
   IsRequestingRegeneration()
   {
@@ -93,6 +98,9 @@ export class EveDistributionPlacementGeneratorLocators extends IEveDistributionP
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} _updateContext The update context; unused.
+   * @param {EveChildUpdateParams} _params The child update parameters; unused.
+   * @param {EveBaseDistributionMethod} _owner The owning distribution; unused.
    */
   UpdateSyncronous(_updateContext, _params, _owner)
   {

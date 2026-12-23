@@ -138,6 +138,7 @@ export class EveSmartLightBaseAttributeModifier extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Always true.
    */
   Initialize()
   {
@@ -154,6 +155,8 @@ export class EveSmartLightBaseAttributeModifier extends IInitialize
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
+   * @param {string} propertyName The changed member's name; only "active" is handled.
+   * @returns {boolean} Always true.
    */
   _OnNotifyMember(propertyName)
   {
@@ -175,6 +178,7 @@ export class EveSmartLightBaseAttributeModifier extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {boolean} active The activation state to apply.
    */
   ResetPlayTime(active)
   {
@@ -213,6 +217,8 @@ export class EveSmartLightBaseAttributeModifier extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {number} parentActivationMultiplier The parent's activation multiplier, folded into the final strength.
+   * @param {number} deltaTime The frame delta in seconds.
    */
   UpdateActivationStrength(parentActivationMultiplier, deltaTime)
   {
@@ -273,6 +279,8 @@ export class EveSmartLightBaseAttributeModifier extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {PlacementDataWithIdentifier} placement Supplies the lifetime and initial placement id the curve is sampled with.
+   * @returns {number} The final attribute multiplier times the lifetime curve value.
    */
   GetActivationStrength(placement)
   {
@@ -307,6 +315,7 @@ export class EveSmartLightBaseAttributeModifier extends IInitialize
    *
    * @adapted
    * @carbon
+   * @param {boolean} _parentActive The parent's activation state; unused by this empty default.
    */
   ResetChildren(_parentActive)
   {

@@ -50,6 +50,7 @@ export class EveSmartLightAttributeModifierExpressionBucket extends EveSmartLigh
    * compiles the replacement.
    *
    * @implemented
+   * @returns {string} The authored expression.
    */
   @type.expression
   get expression()
@@ -61,6 +62,7 @@ export class EveSmartLightAttributeModifierExpressionBucket extends EveSmartLigh
    * Stores and compiles the replacement expression.
    *
    * @implemented
+   * @param {string} value The replacement expression.
    */
   set expression(value)
   {
@@ -80,6 +82,8 @@ export class EveSmartLightAttributeModifierExpressionBucket extends EveSmartLigh
    * the inherited m_activationStrength
    * (EveSmartLightAttributeModifierExpressionBucket_Blue.cpp:23), which this
    * port stores as attributeMultiplier.
+   *
+   * @returns {number} The attribute multiplier from the last evaluation.
    */
   @type.float32
   get currentValue()
@@ -113,6 +117,7 @@ export class EveSmartLightAttributeModifierExpressionBucket extends EveSmartLigh
    * @adapted CcpParser is replaced by the shared CjsControllerExpressionProgram VM, matching
    *   the Tr2CurveScalarExpression consumer pattern.
    * @carbon
+   * @returns {boolean} Always true.
    */
   Initialize()
   {
@@ -163,6 +168,7 @@ export class EveSmartLightAttributeModifierExpressionBucket extends EveSmartLigh
    *
    * @implemented
    * @carbon
+   * @returns {number} The random constant.
    */
   GetRandomConstant()
   {
@@ -174,6 +180,7 @@ export class EveSmartLightAttributeModifierExpressionBucket extends EveSmartLigh
    *
    * @implemented
    * @carbon
+   * @returns {string} The authored expression.
    */
   GetExpression()
   {
@@ -191,6 +198,7 @@ export class EveSmartLightAttributeModifierExpressionBucket extends EveSmartLigh
    * @adapted the shared CjsControllerExpressionProgram VM replaces CcpParser,
    *   and its temp arena (cpp:162) has no counterpart.
    * @carbon
+   * @param {string|null} expression The expression text; null or undefined is treated as empty.
    */
   SetExpression(expression)
   {
@@ -229,6 +237,7 @@ export class EveSmartLightAttributeModifierExpressionBucket extends EveSmartLigh
    * @adapted Returns the term list in the CjsControllerExpressionProgram term-info shape
    *   instead of Tr2ExpressionTermInfo instances.
    * @carbon
+   * @returns {Array<object>} The term descriptions.
    */
   GetExpressionTermInfo()
   {
@@ -257,6 +266,8 @@ export class EveSmartLightAttributeModifierExpressionBucket extends EveSmartLigh
    * @adapted Returns the numeric value directly (0 when the expression does not compile)
    *   instead of Carbon's BlueStdResult out-parameter pair.
    * @carbon
+   * @param {string|null} expression The expression text to compile and evaluate.
+   * @returns {number} The value, or 0 when the expression does not compile.
    */
   EvaluateExpression(expression)
   {
@@ -275,6 +286,8 @@ export class EveSmartLightAttributeModifierExpressionBucket extends EveSmartLigh
    *
    * @implemented
    * @carbon
+   * @param {string} name The controller variable name.
+   * @param {number} value The value handed to the child modifiers.
    */
   SetControllerVariable(name, value)
   {
@@ -293,6 +306,9 @@ export class EveSmartLightAttributeModifierExpressionBucket extends EveSmartLigh
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext Supplies the frame delta and is passed to the children.
+   * @param {EveChildUpdateParams} params Supplies the space-object parent and owner max speed, and is passed to the children.
+   * @param {number} activationMultiplier The parent activation multiplier.
    */
   UpdateSyncronous(updateContext, params, activationMultiplier)
   {
@@ -320,7 +336,11 @@ export class EveSmartLightAttributeModifierExpressionBucket extends EveSmartLigh
     }
   }
 
-  /** Shared VM context (curve/self carry GetRandomConstant/GetInputValue, per the Tr2CurveScalarExpression pattern). */
+  /**
+   * Shared VM context (curve/self carry GetRandomConstant/GetInputValue, per the Tr2CurveScalarExpression pattern).
+   *
+   * @returns {object} The evaluation context with this bucket as curve and self, the time and the variables.
+   */
   _MakeEvaluationContext()
   {
     return {
@@ -339,6 +359,9 @@ export class EveSmartLightAttributeModifierExpressionBucket extends EveSmartLigh
    * Length of the owning space object's world velocity
    * (EveSmartLightAttributeModifierExpressionBucket.cpp:55-65); the space
    * object is duck-typed.
+   *
+   * @param {*} spaceObjectParent The owning space object, or null.
+   * @returns {number} The speed, or 0 when there is no parent or velocity.
    */
   static _ShipSpeed(spaceObjectParent)
   {

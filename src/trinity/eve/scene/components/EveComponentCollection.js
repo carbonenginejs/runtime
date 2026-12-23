@@ -62,6 +62,8 @@ export class EveComponentCollection extends IEveComponentCollection
    *
    * @implemented
    * @carbon
+   * @param {EveEntity} entity The entity to append.
+   * @returns {number} The index the entity was stored at.
    */
   Add(entity)
   {
@@ -126,6 +128,7 @@ export class EveComponentCollection extends IEveComponentCollection
    *
    * @implemented
    * @carbon
+   * @returns {number} The collection's mask bit.
    */
   GetBit()
   {
@@ -137,6 +140,7 @@ export class EveComponentCollection extends IEveComponentCollection
    *
    * @implemented
    * @carbon
+   * @returns {number} The entity count.
    */
   Size()
   {

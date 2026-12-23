@@ -118,6 +118,7 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    * Carbon method AddEntity -> AddEntities (MAP_METHOD_AND_WRAP).
    *
    * @implemented
+   * @param {number} [howMany=1] How many entities to spawn.
    */
   AddEntity(howMany = 1)
   {
@@ -166,6 +167,7 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    *
    * @implemented
    * @carbon
+   * @returns {number} The number of live entities.
    */
   GetNumberOfPlacements()
   {
@@ -178,6 +180,7 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    *
    * @adapted
    * @carbon
+   * @returns {Array<PlacementDataWithIdentifier>} The live placement list itself, not a copy.
    */
   GetPlacementData()
   {
@@ -190,6 +193,7 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    *
    * @adapted
    * @carbon
+   * @returns {vec3} A new vector holding the placement centre.
    */
   GetPlacementDataCenter()
   {
@@ -203,6 +207,7 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    *
    * @implemented
    * @carbon
+   * @returns {boolean} True when the additional transforms are reset every update.
    */
   GetHasDynamicMovement()
   {
@@ -214,6 +219,7 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Always true.
    */
   Initialize()
   {
@@ -228,6 +234,11 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    *
    * @adapted
    * @carbon
+   * @param {number} _event The list event; unused.
+   * @param {number} _key The index of the changed entry; unused.
+   * @param {number} _key2 The second index of a swap or move; unused.
+   * @param {*} _value The entry that changed; unused.
+   * @param {BlueList} list The list that changed, compared against the generator, spawner and lifetime modifier lists.
    */
   OnListModified(_event, _key, _key2, _value, list)
   {
@@ -269,6 +280,7 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    *
    * @adapted the re-trigger timeouts and the bone transform run in helpers; the placement loop advances only past survivors
    *   where Carbon steps indx back.
+   * @param {EveUpdateContext} updateContext Supplies the frame delta time and is passed on to the generators and spawners.
    * @param {EveChildUpdateParams} params Supplies the bone array and the space-object parent read by the bone transform and the lifetime modifiers.
    * @carbon
    */
@@ -353,6 +365,8 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} _updateContext The update context; unused.
+   * @param {EveChildUpdateParams} _params The child update parameters; unused.
    */
   UpdateAsyncronous(_updateContext, _params)
   {
@@ -363,6 +377,7 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    * placement count, each taking the next unique entity id.
    *
    * @implemented
+   * @param {number} [howMany=1] How many entities to spawn; truncated and capped by the free placement count.
    */
   AddEntities(howMany = 1)
   {
@@ -384,6 +399,7 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    * Spawns one entity on the pooled placement with the given unique id, starting that placement's re-trigger timeout and moving it out of the free partition.
    *
    * @adapted
+   * @param {number} entityID The unique id of the pooled placement to trigger.
    * @returns {number} The index the placement ends up at, or -1 when nothing is free, the id is unknown, or the placement is still timing out.
    * @carbon
    */
@@ -423,6 +439,7 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    *
    * @implemented
    * @carbon
+   * @returns {number} The free placement count.
    */
   GetFreePlacementCount()
   {
@@ -435,6 +452,8 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    *
    * @adapted
    * @carbon
+   * @param {vec3} position The position to measure from.
+   * @returns {number} The unique id of the nearest free placement, or -1.
    */
   GetClosestFreePlacement(position)
   {
@@ -463,6 +482,8 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    *
    * @adapted
    * @carbon
+   * @param {number} uniqueID The unique id of the pooled placement.
+   * @returns {PlacementDataWithIdentifier|null} The pooled placement, or null.
    */
   GetInitialPlacementData(uniqueID)
   {
@@ -478,6 +499,8 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    *
    * @implemented
    * @carbon
+   * @param {string} name The controller variable name.
+   * @param {number} value The value forwarded to each spawner.
    */
   SetControllerVariable(name, value)
   {
@@ -506,6 +529,8 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    * id is unknown.
    *
    * @carbon
+   * @param {number} entityID The placement unique id.
+   * @returns {number} The pool index, or -1.
    */
   _GetInitialPlacementIndexByID(entityID)
   {
@@ -517,6 +542,8 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    * placements move between the free and in-use partitions of the pool.
    *
    * @carbon
+   * @param {number} indexA The first pool index.
+   * @param {number} indexB The second pool index.
    */
   _SwapInitialPlacements(indexA, indexB)
   {
@@ -540,6 +567,8 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    * not free.
    *
    * @carbon
+   * @param {number} entityID The unique id of the placement to take.
+   * @returns {PlacementDataWithIdentifier|null} The prepared clone, or null.
    */
   _GetPlacement(entityID)
   {
@@ -577,6 +606,7 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    * Takes a uniformly chosen free placement out of the pool.
    *
    * @carbon
+   * @returns {PlacementDataWithIdentifier} The prepared clone, or a default placement when nothing is free.
    */
   _GetRandomPlacement()
   {
@@ -594,6 +624,8 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    * Counts the re-trigger timeout of each used placement down by the frame delta
    * and returns expired ones to the free partition; does nothing when the
    * placements are not allowed to re-trigger.
+   *
+   * @param {number} deltaTime The frame delta in seconds, already scaled by the playtime multiplier.
    */
   _updatePlacementTimeouts(deltaTime)
   {
@@ -623,6 +655,9 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    * Rebakes a placement's authored transform against its bone and decomposes the
    * result back into the placement's initial translation, rotation and scale;
    * skipped when the bone index falls outside the supplied bone array.
+   *
+   * @param {PlacementDataWithIdentifier} placement The placement to rebake; its initial transform is overwritten.
+   * @param {EveChildUpdateParams} params Supplies the bone array and the bone count.
    */
   _applyBoneTransform(placement, params)
   {
@@ -674,6 +709,8 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    * its current position.
    *
    * @carbon
+   * @param {number} index The index of the entity in the live placement list.
+   * @param {number} event The DistributionEntityLifeTimeEvent value to apply.
    */
   _HandleDistributionEntityLifetimeEvent(index, event)
   {
@@ -739,6 +776,9 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
   /**
    * Deep-copies a placement record so that a spawned entity never mutates the
    * pooled entry it came from.
+   *
+   * @param {PlacementDataWithIdentifier} source The placement to copy.
+   * @returns {PlacementDataWithIdentifier} A new placement holding the copy.
    */
   static _clonePlacement(source)
   {

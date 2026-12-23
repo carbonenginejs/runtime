@@ -69,7 +69,7 @@ export class TriShadowOrthoFrustum extends IEveShadowFrustum
    * @implemented
    * @param {Object} camera - TriFrustum duck ({ planes })
    * @param {Float32Array} boundingSphere - packed (x, y, z, radius)
-   * @returns {Boolean}
+   * @returns {boolean}
    * @carbon
    */
   IsVisible(camera, boundingSphere)
@@ -101,7 +101,7 @@ export class TriShadowOrthoFrustum extends IEveShadowFrustum
    *
    * @implemented
    * @param {Float32Array} boundingSphere - packed (x, y, z, radius)
-   * @returns {Number}
+   * @returns {number}
    * @carbon
    */
   GetSizeInShadow(boundingSphere)
@@ -129,7 +129,7 @@ export class TriShadowOrthoFrustum extends IEveShadowFrustum
    * @adapted Carbon takes a CcpMath::Sphere; the port accepts that as { center, radius } or a packed vec4.
    * @param {Object} camera - TriFrustum duck ({ planes })
    * @param {Object|Float32Array} sphere - { center, radius } or packed vec4
-   * @returns {Number} TriFrustumTestResult
+   * @returns {number} TriFrustumTestResult
    * @carbon
    */
   SphereTest(camera, sphere)

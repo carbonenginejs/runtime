@@ -39,27 +39,43 @@ export class EveSmartLightSpotLight extends EveSmartLightPointLight
   // Tr2SkinnedObject's m_lod rows are: the accessors only read and write the
   // record.
 
-  /** m_lightGroupData.innerAngle (float) [READWRITE, PERSIST] (EveSmartLightSpotLight_Blue.cpp:33). */
+  /**
+   * m_lightGroupData.innerAngle (float) [READWRITE, PERSIST] (EveSmartLightSpotLight_Blue.cpp:33).
+   *
+   * @returns {number} The inner cone angle.
+   */
   @type.float32
   get innerAngle()
   {
     return this._lightGroupData.innerAngle;
   }
 
-  /** Writes m_lightGroupData.innerAngle. */
+  /**
+   * Writes m_lightGroupData.innerAngle.
+   *
+   * @param {number} value The inner cone angle.
+   */
   set innerAngle(value)
   {
     this._lightGroupData.innerAngle = value;
   }
 
-  /** m_lightGroupData.outerAngle (float) [READWRITE, PERSIST] (EveSmartLightSpotLight_Blue.cpp:34). */
+  /**
+   * m_lightGroupData.outerAngle (float) [READWRITE, PERSIST] (EveSmartLightSpotLight_Blue.cpp:34).
+   *
+   * @returns {number} The outer cone angle.
+   */
   @type.float32
   get outerAngle()
   {
     return this._lightGroupData.outerAngle;
   }
 
-  /** Writes m_lightGroupData.outerAngle. */
+  /**
+   * Writes m_lightGroupData.outerAngle.
+   *
+   * @param {number} value The outer cone angle.
+   */
   set outerAngle(value)
   {
     this._lightGroupData.outerAngle = value;

@@ -41,6 +41,8 @@ export class EveVirtualCameraBehaviourVector3MoveForward extends EveVirtualCamer
   /**
    * Creates the constant scale curve and applies the behaviour name, which the
    * axis subclasses supply.
+   *
+   * @param {string} [name="Move Forward"] The behaviour name.
    */
   constructor(name = "Move Forward")
   {
@@ -55,6 +57,7 @@ export class EveVirtualCameraBehaviourVector3MoveForward extends EveVirtualCamer
    *
    * @implemented
    * @carbon
+   * @param {*} name The new name, converted to a string.
    */
   SetName(name)
   {
@@ -67,6 +70,15 @@ export class EveVirtualCameraBehaviourVector3MoveForward extends EveVirtualCamer
    *
    * @adapted
    * @carbon
+   * @param {EveVirtualCamera} camera Supplies the forward direction and the timeline length.
+   * @param {vec3} _current The running value; unused.
+   * @param {number} _deltaTime The frame delta; unused.
+   * @param {number} localElapsedTime The camera's local elapsed time in seconds.
+   * @param {vec3} _anchorPosition The anchor centre; unused.
+   * @param {number} anchorRadius The anchor radius, applied when proportional is set.
+   * @param {vec3} _anchorForwardDirection The anchor forward direction; unused.
+   * @param {vec3} out Receives the offset.
+   * @returns {vec3} `out`.
    */
   Update(camera, _current, _deltaTime, localElapsedTime, _anchorPosition, anchorRadius, _anchorForwardDirection, out)
   {
@@ -81,6 +93,10 @@ export class EveVirtualCameraBehaviourVector3MoveForward extends EveVirtualCamer
    *
    * @implemented
    * @carbon
+   * @param {EveVirtualCamera} camera Supplies the timeline length that normalizes the local time.
+   * @param {number} localElapsedTime The camera's local elapsed time in seconds.
+   * @param {number} anchorRadius The anchor radius, applied when proportional is set.
+   * @returns {number} The distance for this frame.
    */
   GetCurrentValue(camera, localElapsedTime, anchorRadius)
   {

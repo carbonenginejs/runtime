@@ -60,6 +60,9 @@ export class EveSocketParameterFloat extends EveSocketParameterBindingBase
    * Captures the external parameter's current value as a numeric default,
    * substituting 0 when the read throws or is not finite; always succeeds, so a
    * bind is never refused on its account.
+   *
+   * @param {Tr2ExternalParameter} externalParameter The external parameter whose current value is read.
+   * @returns {boolean} Always true.
    */
   ExtractDefault(externalParameter)
   {

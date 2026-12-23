@@ -141,6 +141,9 @@ export class EveRemotePositionCurve extends ITriVectorFunction
    *
    * @implemented
    * @carbon
+   * @param {number} _time The time; unused.
+   * @param {vec3} out Receives the last computed value.
+   * @returns {vec3} `out`.
    */
   GetValueAt(_time, out)
   {
@@ -153,6 +156,9 @@ export class EveRemotePositionCurve extends ITriVectorFunction
    *
    * @adapted
    * @carbon
+   * @param {number} _time The time; unused.
+   * @param {vec3} out Left untouched.
+   * @returns {vec3} `out`.
    */
   GetValueDotAt(_time, out)
   {
@@ -165,6 +171,9 @@ export class EveRemotePositionCurve extends ITriVectorFunction
    *
    * @adapted
    * @carbon
+   * @param {number} _time The time; unused.
+   * @param {vec3} out Left untouched.
+   * @returns {vec3} `out`.
    */
   GetValueDoubleDotAt(_time, out)
   {
@@ -177,6 +186,9 @@ export class EveRemotePositionCurve extends ITriVectorFunction
    *
    * @implemented
    * @carbon
+   * @param {number} _time The time; unused.
+   * @param {vec3} out Receives the last computed value.
+   * @returns {vec3} `out`.
    */
   InterpolatedPosition(_time, out)
   {

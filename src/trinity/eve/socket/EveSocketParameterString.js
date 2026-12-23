@@ -59,6 +59,7 @@ export class EveSocketParameterString extends IEveSocketParameter
    * Returns the name an external parameter has to match before it can bind here.
    *
    * @carbon
+   * @returns {string} The parameter name.
    */
   GetName()
   {
@@ -70,6 +71,7 @@ export class EveSocketParameterString extends IEveSocketParameter
    * empty string.
    *
    * @carbon
+   * @param {string|null} name The new name; null or undefined becomes empty.
    */
   SetName(name)
   {
@@ -82,6 +84,7 @@ export class EveSocketParameterString extends IEveSocketParameter
    *
    * @adapted
    * @carbon
+   * @returns {boolean} Always true.
    */
   Initialize()
   {
@@ -112,6 +115,7 @@ export class EveSocketParameterString extends IEveSocketParameter
    * Records a matching external parameter after capturing its current value as a default; strings are held directly instead of through a value binding, and propagation writes to them.
    *
    * @adapted
+   * @param {Tr2ExternalParameter|null} externalParameter The external parameter to record.
    * @returns {boolean} True when the external parameter was valid, name-matched and stored.
    * @carbon
    */
@@ -129,6 +133,8 @@ export class EveSocketParameterString extends IEveSocketParameter
    * substituting an empty string when the read throws; always succeeds.
    *
    * @carbon
+   * @param {Tr2ExternalParameter} externalParameter The external parameter whose current value is read.
+   * @returns {boolean} Always true.
    */
   ExtractDefault(externalParameter)
   {
@@ -160,6 +166,7 @@ export class EveSocketParameterString extends IEveSocketParameter
    * Reports whether any external parameter is bound to this one.
    *
    * @implemented
+   * @returns {boolean} True when at least one external parameter is bound.
    */
   Used()
   {

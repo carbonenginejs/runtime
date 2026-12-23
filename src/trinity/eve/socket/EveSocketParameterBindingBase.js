@@ -40,6 +40,7 @@ export class EveSocketParameterBindingBase extends IEveSocketParameter
    * Returns the name an external parameter has to match before it can bind here.
    *
    * @carbon
+   * @returns {string} The parameter name.
    */
   GetName()
   {
@@ -51,6 +52,7 @@ export class EveSocketParameterBindingBase extends IEveSocketParameter
    * empty string.
    *
    * @carbon
+   * @param {string|null} name The new name; null or undefined becomes empty.
    */
   SetName(name)
   {
@@ -75,6 +77,7 @@ export class EveSocketParameterBindingBase extends IEveSocketParameter
    * unchecked (EveSocketParameter.cpp:29-52).
    *
    * @implemented
+   * @param {Tr2ExternalParameter} externalParameter The external parameter to bind.
    * @returns {boolean} True when the binding was created and stored.
    * @carbon
    */
@@ -94,6 +97,7 @@ export class EveSocketParameterBindingBase extends IEveSocketParameter
    *
    * @abstract
    * @carbon
+   * @param {Tr2ExternalParameter} _externalParameter The external parameter; unused by this abstract declaration.
    */
   @meta.abstract
   ExtractDefault(_externalParameter)
@@ -105,6 +109,7 @@ export class EveSocketParameterBindingBase extends IEveSocketParameter
    *
    * @implemented
    * @carbon
+   * @returns {boolean} True when at least one binding exists.
    */
   Used()
   {

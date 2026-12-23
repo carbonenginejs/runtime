@@ -73,6 +73,7 @@ export class EveVirtualCameraBehaviourVector3Shake extends EveVirtualCameraBehav
    *
    * @implemented
    * @carbon
+   * @param {*} name The new name, converted to a string.
    */
   SetName(name)
   {
@@ -90,6 +91,15 @@ export class EveVirtualCameraBehaviourVector3Shake extends EveVirtualCameraBehav
    *
    * @adapted gl-matrix writes the output vector; existing noise and allocated phase replace native noise and pointer-derived phase.
    * @carbon
+   * @param {EveVirtualCamera} camera Supplies the timeline length, the view distance and the camera axes.
+   * @param {vec3} _current The running value; unused.
+   * @param {number} _deltaTime The frame delta; unused.
+   * @param {number} localElapsedTime The camera's local elapsed time in seconds, which samples the noise.
+   * @param {vec3} _anchorPosition The anchor centre; unused.
+   * @param {number} _anchorRadius The anchor radius; unused.
+   * @param {vec3} _anchorForwardDirection The anchor forward direction; unused.
+   * @param {vec3} out Receives the offset.
+   * @returns {vec3} `out`.
    */
   Update(camera, _current, _deltaTime, localElapsedTime, _anchorPosition, _anchorRadius, _anchorForwardDirection, out)
   {
@@ -120,6 +130,11 @@ export class EveVirtualCameraBehaviourVector3Shake extends EveVirtualCameraBehav
   /**
    * Samples one axis of 1D Perlin noise at the given time offset scaled by
    * frequency, summing the configured number of octaves.
+   *
+   * @param {number} offset The time offset to sample at.
+   * @param {number} frequency The scale applied to the offset.
+   * @param {number} octaves The number of noise octaves.
+   * @returns {number} The noise sample.
    */
   static _clampedNoise(offset, frequency, octaves)
   {
@@ -130,6 +145,8 @@ export class EveVirtualCameraBehaviourVector3Shake extends EveVirtualCameraBehav
    * Builds the default shake envelope over normalized time: an almost immediate
    * rise to full magnitude by 0.1, then a linear fade to zero at the end of the
    * timeline.
+   *
+   * @returns {Tr2CurveScalar} A new envelope curve.
    */
   static _createMagnitudeCurve()
   {
@@ -145,6 +162,8 @@ export class EveVirtualCameraBehaviourVector3Shake extends EveVirtualCameraBehav
   /**
    * Hands each new instance a distinct noise phase from a rolling 12-bit
    * counter, so shakes created together do not sample identical noise.
+   *
+   * @returns {number} The phase, from 0 to 4095.
    */
   static _allocatePhase()
   {

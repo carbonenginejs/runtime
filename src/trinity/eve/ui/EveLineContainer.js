@@ -48,6 +48,7 @@ export class EveLineContainer extends IEveSpaceObject2
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} context Passed to every connector's Update.
    */
   Update(context)
   {
@@ -70,6 +71,7 @@ export class EveLineContainer extends IEveSpaceObject2
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext Passed on to Update.
    */
   UpdateSyncronous(updateContext)
   {
@@ -81,6 +83,7 @@ export class EveLineContainer extends IEveSpaceObject2
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} _updateContext The update context; unused.
    */
   UpdateAsyncronous(_updateContext)
   {
@@ -91,6 +94,8 @@ export class EveLineContainer extends IEveSpaceObject2
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext Passed to the line set.
+   * @param {mat4} parentTransform Passed to the line set.
    */
   @be.contextual(["camera"])
   UpdateVisibility(updateContext, parentTransform)
@@ -106,6 +111,8 @@ export class EveLineContainer extends IEveSpaceObject2
    *
    * @implemented
    * @carbon
+   * @param {Array} renderables Receives the line set's renderables.
+   * @param {*} impostors The impostor manager, passed to the line set.
    */
   GetRenderables__Impostors(renderables, impostors)
   {
@@ -120,6 +127,9 @@ export class EveLineContainer extends IEveSpaceObject2
    *
    * @implemented
    * @carbon
+   * @param {vec4} sphere Receives the line set's sphere.
+   * @param {number} [query=0] The bounding-sphere query, passed to the line set.
+   * @returns {boolean} The line set's answer, or false without a line set.
    */
   GetBoundingSphere(sphere, query = 0)
   {
@@ -131,6 +141,8 @@ export class EveLineContainer extends IEveSpaceObject2
    *
    * @implemented
    * @carbon
+   * @param {vec3} position Passed to the line set.
+   * @param {number} time Passed to the line set.
    */
   UpdateModelCenterWorldPosition(position, time)
   {
@@ -145,6 +157,7 @@ export class EveLineContainer extends IEveSpaceObject2
    *
    * @implemented
    * @carbon
+   * @param {vec3} position Receives the line set's model centre.
    */
   GetModelCenterWorldPosition(position)
   {
@@ -159,6 +172,9 @@ export class EveLineContainer extends IEveSpaceObject2
    *
    * @implemented
    * @carbon
+   * @param {vec3} minBounds Receives the minimum corner.
+   * @param {vec3} maxBounds Receives the maximum corner.
+   * @returns {boolean} The line set's answer, or false without a line set.
    */
   GetLocalBoundingBox(minBounds, maxBounds)
   {
@@ -170,6 +186,7 @@ export class EveLineContainer extends IEveSpaceObject2
    *
    * @implemented
    * @carbon
+   * @param {mat4} transform Receives the line set's transform; left untouched without a line set.
    */
   GetLocalToWorldTransform(transform)
   {

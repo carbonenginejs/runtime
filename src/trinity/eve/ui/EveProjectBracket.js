@@ -108,6 +108,8 @@ export class EveProjectBracket extends ITriFunction
    *
    * @adapted
    * @carbon
+   * @param {number} _time The curve-set time; unused.
+   * @returns {void} Nothing; _UpdateValue returns no value.
    */
   UpdateValue(_time)
   {
@@ -127,6 +129,7 @@ export class EveProjectBracket extends ITriFunction
    * Evaluates one bracket projection using depth-indexed reentrant scratch.
    *
    * @carbon
+   * @param {object} scratch The projection scratch for this call depth, holding the position and projected vectors.
    */
   _UpdateValue(scratch)
   {
@@ -256,6 +259,7 @@ export class EveProjectBracket extends ITriFunction
    * @adapted the callback member is wrapped as a BlueScriptCallback at the
    *   call, which takes exactly a function or a BlueScriptCallback.
    * @carbon
+   * @param {boolean} state The visibility to apply, converted to a boolean.
    */
   SetBracketDisplayState(state)
   {

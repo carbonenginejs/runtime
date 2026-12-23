@@ -23,8 +23,8 @@ import { IEveSmartLightGroupAttributeModifier } from "./attributeModifiers/IEveS
  * colour set is Carbon's array, so its length is the bound. The resolved value
  * is copied into caller-owned storage.
  * @param {Float32Array} customColor
- * @param {Boolean} useFactionColor
- * @param {Number} factionColor
+ * @param {boolean} useFactionColor
+ * @param {number} factionColor
  * @param {Array|Object|null} parentColorSet
  * @param {Float32Array} out
  * @returns {Float32Array}
@@ -101,6 +101,8 @@ export class EveSmartLightBaseGroup extends IEveSmartLightGroup
    * The colour being used: Carbon's MAP_PROPERTY_READONLY "activeColor" over
    * GetGroupColor (EveSmartLightBaseGroup_Blue.cpp:18), so each group
    * subclass's own GetGroupColor answers it.
+   *
+   * @returns {vec4} The group colour.
    */
   @type.color
   get activeColor()
@@ -113,6 +115,7 @@ export class EveSmartLightBaseGroup extends IEveSmartLightGroup
    *
    * @implemented
    * @carbon
+   * @returns {vec4} The resolved colour, in this group's own storage.
    */
   GetGroupColor()
   {
@@ -131,6 +134,7 @@ export class EveSmartLightBaseGroup extends IEveSmartLightGroup
    *
    * @implemented
    * @carbon
+   * @param {Array<vec4>|null} colorSet The inherited faction colour set; null keeps the stored one, but is still passed to the modifiers.
    */
   SetInheritProperties(colorSet)
   {
@@ -150,6 +154,7 @@ export class EveSmartLightBaseGroup extends IEveSmartLightGroup
    *
    * @implemented
    * @carbon
+   * @param {vec4} color The colour copied into customColor.
    */
   SetColor(color)
   {
@@ -161,6 +166,8 @@ export class EveSmartLightBaseGroup extends IEveSmartLightGroup
    *
    * @implemented
    * @carbon
+   * @param {string} name The controller variable name.
+   * @param {number} value The value handed to every attribute modifier.
    */
   SetControllerVariable(name, value)
   {
@@ -176,6 +183,11 @@ export class EveSmartLightBaseGroup extends IEveSmartLightGroup
    *
    * @implemented
    * @carbon
+   * @param {number} event The list event; only an exact BELIST_INSERTED is handled.
+   * @param {number} _key The index of the changed entry; unused.
+   * @param {number} _key2 The second index of a swap or move; unused.
+   * @param {*} value The inserted attribute modifier.
+   * @param {BlueList} list The list that changed; only the attribute modifier list is handled.
    */
   OnListModified(event, _key, _key2, value, list)
   {

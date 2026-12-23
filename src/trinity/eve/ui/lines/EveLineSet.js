@@ -181,6 +181,7 @@ export class EveLineSet extends IInitialize
    *
    * @adapted Carbon Initialize (cpp:35-42): seeds the line capacity at 100 and prepares the resources. Carbon also reserves the line vector; a JavaScript array needs no reserve. Carbo
    * @carbon
+   * @returns {boolean} Always true.
    */
   Initialize()
   {
@@ -193,6 +194,7 @@ export class EveLineSet extends IInitialize
    *
    * @adapted Carbon ReleaseResources (cpp:45-50). Adapted: the buffer is destroyed explicitly
    * @carbon
+   * @param {number} [_storage] The TriStorageFlags; unused.
    */
   ReleaseResources(_storage)
   {
@@ -217,6 +219,7 @@ export class EveLineSet extends IInitialize
    *
    * @adapted the AL description replaces the native stride/count overload.
    * @carbon
+   * @returns {boolean} True when the declaration, the buffer and the upload succeed.
    */
   _OnPrepareResources()
   {
@@ -245,6 +248,7 @@ export class EveLineSet extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext Supplies the time, in Blue ticks, at which the curves are sampled.
    */
   UpdateSyncronous(updateContext)
   {
@@ -266,6 +270,7 @@ export class EveLineSet extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} _updateContext The update context; unused.
    */
   UpdateAsyncronous(_updateContext)
   {
@@ -276,6 +281,7 @@ export class EveLineSet extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext Passed on to UpdateSyncronous.
    */
   Update__UpdateContext(updateContext)
   {
@@ -287,6 +293,8 @@ export class EveLineSet extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext Passed on to Update__UpdateContext.
+   * @returns {void} Nothing; Update__UpdateContext returns no value.
    */
   Update(updateContext)
   {
@@ -298,6 +306,8 @@ export class EveLineSet extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {TriFrustum} _frustum The frustum; unused.
+   * @param {mat4} _parentTransform The parent transform; unused.
    */
   UpdateViewDependentData(_frustum, _parentTransform)
   {
@@ -308,6 +318,8 @@ export class EveLineSet extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} _updateContext The update context; unused.
+   * @param {mat4} _parentTransform The parent transform; unused.
    */
   UpdateVisibility(_updateContext, _parentTransform)
   {
@@ -318,6 +330,9 @@ export class EveLineSet extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {Array} out Receives this line set while it is displayed.
+   * @param {*} [_impostors=null] The impostor manager; unused.
+   * @returns {Array} `out`.
    */
   GetRenderables__Impostors(out, _impostors = null)
   {
@@ -331,6 +346,8 @@ export class EveLineSet extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {Array} out Receives this line set while it is displayed.
+   * @returns {Array} `out`.
    */
   GetRenderables(out)
   {
@@ -342,6 +359,9 @@ export class EveLineSet extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {vec4} out Receives the bounding sphere.
+   * @param {number} [_query=0] The bounding-sphere query; unused.
+   * @returns {boolean} Always true.
    */
   GetBoundingSphere(out, _query = 0)
   {
@@ -353,6 +373,11 @@ export class EveLineSet extends IInitialize
    * Carbon AddLine (cpp:233-244): appends a line without submitting it, and returns its index.
    *
    * @implemented
+   * @param {vec3} position1 The start point.
+   * @param {vec4} color1 The start colour.
+   * @param {vec3} position2 The end point.
+   * @param {vec4} color2 The end colour.
+   * @returns {number} The index of the new line.
    */
   AddLine(position1, color1, position2, color2)
   {
@@ -369,6 +394,9 @@ export class EveLineSet extends IInitialize
    * Carbon ChangeLineColor (cpp:305-313): an out-of-range id is ignored.
    *
    * @implemented
+   * @param {number} id The line index.
+   * @param {vec4} color1 The start colour.
+   * @param {vec4} color2 The end colour.
    */
   ChangeLineColor(id, color1, color2)
   {
@@ -384,6 +412,11 @@ export class EveLineSet extends IInitialize
    * Carbon ChangeLine (cpp:293-303): an out-of-range id is ignored.
    *
    * @implemented
+   * @param {number} id The line index.
+   * @param {vec3} position1 The start point.
+   * @param {vec4} color1 The start colour.
+   * @param {vec3} position2 The end point.
+   * @param {vec4} color2 The end colour.
    */
   ChangeLine(id, position1, color1, position2, color2)
   {
@@ -401,6 +434,9 @@ export class EveLineSet extends IInitialize
    * Carbon ChangeLinePosition (cpp:315-323): an out-of-range id is ignored.
    *
    * @implemented
+   * @param {number} id The line index.
+   * @param {vec3} position1 The start point.
+   * @param {vec3} position2 The end point.
    */
   ChangeLinePosition(id, position1, position2)
   {
@@ -426,6 +462,7 @@ export class EveLineSet extends IInitialize
    * Carbon RemoveLine (cpp:285-291): an out-of-range id is ignored; later ids shift down.
    *
    * @implemented
+   * @param {number} id The line index.
    */
   RemoveLine(id)
   {
@@ -445,6 +482,7 @@ export class EveLineSet extends IInitialize
    *
    * @adapted Carbon grows to the line vector's capacity, which its allocator chooses; a JavaScript array has none, so
    *   the buffer grows to the line count.
+   * @returns {boolean} True when the lines were uploaded; false when the buffer is missing or the upload fails.
    */
   SubmitChanges()
   {
@@ -480,6 +518,7 @@ export class EveLineSet extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Always true.
    */
   HasTransparentBatches()
   {
@@ -492,6 +531,10 @@ export class EveLineSet extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {ITriRenderBatchAccumulator} accumulator Receives the batch.
+   * @param {number} batchType The TriBatchType being drawn; only the transparent or the additive pass draws.
+   * @param {Tr2PerObjectData} perObjectData The per-object data set on the batch.
+   * @param {number} _reason The render reason; unused.
    */
   GetBatches(accumulator, batchType, perObjectData, _reason)
   {
@@ -519,6 +562,7 @@ export class EveLineSet extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {number} The distance from the view position to the world translation.
    */
   GetSortValue()
   {
@@ -543,6 +587,8 @@ export class EveLineSet extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {ITriRenderBatchAccumulator} accumulator Allocates the per-object data.
+   * @returns {Tr2PerObjectDataStandard} The vertex and pixel records with the world matrix.
    */
   GetPerObjectData(accumulator)
   {
@@ -554,7 +600,12 @@ export class EveLineSet extends IInitialize
     return data;
   }
 
-  /** Carbon's memcpy of m_lines into the mapped buffer (cpp:79-88, 264-270), as packed EveLineData. */
+  /**
+   * Carbon's memcpy of m_lines into the mapped buffer (cpp:79-88, 264-270), as packed EveLineData.
+   *
+   * @param {Tr2RenderContext} renderContext The render context the buffer is mapped on.
+   * @returns {boolean} True when the upload succeeded; false when the mapping fails.
+   */
   _Upload(renderContext)
   {
     const count = this.lines.length;
@@ -578,7 +629,11 @@ export class EveLineSet extends IInitialize
     return true;
   }
 
-  /** The line vertex: a float3 POSITION and a float4 TEXCOORD colour (cpp:58-60). */
+  /**
+   * The line vertex: a float3 POSITION and a float4 TEXCOORD colour (cpp:58-60).
+   *
+   * @returns {Tr2VertexDefinition} A new vertex definition.
+   */
   static _VertexDefinition()
   {
     const definition = new Tr2VertexDefinition();
@@ -592,6 +647,8 @@ export class EveLineSet extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {vec3} position The position; left untouched.
+   * @param {number} t The time; unused.
    */
   UpdateModelCenterWorldPosition(position, t)
   {
@@ -602,6 +659,7 @@ export class EveLineSet extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {vec3} position The output position; left untouched.
    */
   GetModelCenterWorldPosition(position)
   {
@@ -612,6 +670,9 @@ export class EveLineSet extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {vec3} min The output minimum corner; left untouched.
+   * @param {vec3} max The output maximum corner; left untouched.
+   * @returns {boolean} Always false.
    */
   GetLocalBoundingBox(min, max)
   {
@@ -623,6 +684,7 @@ export class EveLineSet extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {mat4} transform Receives the identity matrix.
    */
   GetLocalToWorldTransform(transform)
   {
@@ -634,6 +696,7 @@ export class EveLineSet extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {number} Always TR2_LOD_HIGH.
    */
   GetLODLevel()
   {

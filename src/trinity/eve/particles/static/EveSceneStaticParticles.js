@@ -137,6 +137,7 @@ export class EveSceneStaticParticles extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Always true.
    */
   Initialize()
   {
@@ -153,6 +154,7 @@ export class EveSceneStaticParticles extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext Supplies the camera origin.
    */
   Update(updateContext)
   {
@@ -188,6 +190,7 @@ export class EveSceneStaticParticles extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext Supplies the frustum and the LOD factor.
    */
   UpdateVisibility(updateContext)
   {
@@ -217,6 +220,8 @@ export class EveSceneStaticParticles extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext Supplies the frustum.
+   * @returns {boolean} True when the world-space cluster sphere is in the frustum.
    */
   IsVisible(updateContext)
   {
@@ -231,6 +236,9 @@ export class EveSceneStaticParticles extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {*} _frustum The frustum; unused.
+   * @param {Array} out Receives this object when it is visible.
+   * @returns {Array} `out`.
    */
   GetRenderables(_frustum, out)
   {
@@ -248,6 +256,10 @@ export class EveSceneStaticParticles extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {ITriRenderBatchAccumulator} batches Receives the mesh batches.
+   * @param {number} batchType The TriBatchType that selects the mesh areas.
+   * @param {Tr2PerObjectData} perObjectData The per-object data handed to the mesh.
+   * @param {number} _reason The render reason; unused.
    */
   GetBatches(batches, batchType, perObjectData, _reason)
   {
@@ -260,6 +272,10 @@ export class EveSceneStaticParticles extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {ITriRenderBatchAccumulator} _batches The batch accumulator; unused.
+   * @param {Tr2PerObjectData} _perObjectData The per-object data; unused.
+   * @param {number} _shadowPixelSize The shadow pixel size; unused.
+   * @returns {boolean} Always false.
    */
   GetShadowBatches(_batches, _perObjectData, _shadowPixelSize)
   {
@@ -274,6 +290,8 @@ export class EveSceneStaticParticles extends IInitialize
    * @adapted the accumulator allocates the catalogued record by name, and
    *   SetAndTranspose writes the stored layout.
    * @carbon
+   * @param {ITriRenderBatchAccumulator} accumulator Allocates the per-object data.
+   * @returns {Tr2PerObjectData|null} The filled record, or null when allocation fails.
    */
   GetPerObjectData(accumulator)
   {
@@ -292,6 +310,7 @@ export class EveSceneStaticParticles extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Always false.
    */
   HasTransparentBatches()
   {
@@ -303,6 +322,7 @@ export class EveSceneStaticParticles extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {number} Always 0.
    */
   GetSortValue()
   {
@@ -348,6 +368,11 @@ export class EveSceneStaticParticles extends IInitialize
    * Carbon method AddCluster (MAP_METHOD_AND_WRAP; cpp:49-58): a ClusterData holding the cluster.
    *
    * @implemented
+   * @param {vec3} position The cluster position.
+   * @param {number} radius The cluster radius.
+   * @param {vec4} color1 The cluster's first colour.
+   * @param {vec4} color2 The cluster's second colour.
+   * @param {number} randomSeed The cluster seed, converted to an unsigned 32-bit integer.
    */
   AddCluster(position, radius, color1, color2, randomSeed)
   {
@@ -367,6 +392,7 @@ export class EveSceneStaticParticles extends IInitialize
    * @adapted CPU rows use SetElementLayout/SetData in place of native buffer
    *   writes. Random draws use Carbon's shared CRT stream; a nonzero cluster seed reseeds it.
    *   Boolean return and empty-cluster cleanup still differ from native.
+   * @returns {boolean} False when there is no instance data object; otherwise true.
    */
   Rebuild()
   {

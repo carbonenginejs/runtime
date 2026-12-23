@@ -60,6 +60,9 @@ export class EveSocketParameterBool extends EveSocketParameterBindingBase
    * Captures the external parameter's current value as a boolean default, using
    * false when the read throws; always succeeds, so a bind is never refused on
    * its account.
+   *
+   * @param {Tr2ExternalParameter} externalParameter The external parameter whose current value is read.
+   * @returns {boolean} Always true.
    */
   ExtractDefault(externalParameter)
   {

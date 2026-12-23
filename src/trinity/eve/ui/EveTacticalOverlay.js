@@ -128,7 +128,10 @@ function getSubdivisionCount(pixelSize, low, medium, high, updateContext)
 })
 export class EveTacticalOverlay extends IEveSpaceObject2
 {
-  /** Initializes the effect-local variable-store records. */
+  /**
+   * Initializes the effect-local variable-store records.
+   * Registers the overlay's variables in its own variable store.
+   */
   constructor()
   {
     super();
@@ -154,6 +157,7 @@ export class EveTacticalOverlay extends IEveSpaceObject2
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Always true.
    */
   Initialize()
   {
@@ -169,6 +173,8 @@ export class EveTacticalOverlay extends IEveSpaceObject2
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
+   * @param {string} propertyName The changed member's name; the three effect references are handled.
+   * @returns {boolean} Always true.
    */
   _OnNotifyMember(propertyName)
   {
@@ -184,6 +190,7 @@ export class EveTacticalOverlay extends IEveSpaceObject2
    * @adapted Carbon vector-function output pointers use the runtime's established
    *   time-first, out-last JavaScript contract.
    * @carbon
+   * @param {EveUpdateContext} updateContext Supplies the time, in Blue ticks, and is passed to every track object.
    */
   UpdateSyncronous(updateContext)
   {
@@ -205,6 +212,7 @@ export class EveTacticalOverlay extends IEveSpaceObject2
    *
    * @adapted
    * @carbon
+   * @param {EveUpdateContext} _updateContext The update context; unused.
    */
   UpdateAsyncronous(_updateContext)
   {
@@ -216,6 +224,8 @@ export class EveTacticalOverlay extends IEveSpaceObject2
    * @adapted Carbon's typed vertex vectors are represented by flat Float32Array-compatible
    *   number buffers consumed by Tr2QuadRenderer.
    * @carbon
+   * @param {EveUpdateContext} updateContext Supplies the frustum.
+   * @param {mat4} _parentTransform The parent transform; unused.
    */
   UpdateVisibility(updateContext, _parentTransform)
   {
@@ -373,6 +383,8 @@ export class EveTacticalOverlay extends IEveSpaceObject2
    *
    * @adapted
    * @carbon
+   * @param {Array} _renderables The renderable list; left untouched.
+   * @param {*} _impostors The impostor manager; unused.
    */
   GetRenderables__Impostors(_renderables, _impostors)
   {
@@ -383,6 +395,9 @@ export class EveTacticalOverlay extends IEveSpaceObject2
    *
    * @implemented
    * @carbon
+   * @param {vec4} _sphere The output sphere; left untouched.
+   * @param {number} _query The bounding-sphere query; unused.
+   * @returns {boolean} Always false.
    */
   GetBoundingSphere(_sphere, _query)
   {
@@ -394,6 +409,8 @@ export class EveTacticalOverlay extends IEveSpaceObject2
    *
    * @implemented
    * @carbon
+   * @param {vec3} out Receives the world origin.
+   * @param {number} _time The time; unused.
    */
   UpdateModelCenterWorldPosition(out, _time)
   {
@@ -405,6 +422,7 @@ export class EveTacticalOverlay extends IEveSpaceObject2
    *
    * @implemented
    * @carbon
+   * @param {vec3} out Receives the world origin.
    */
   GetModelCenterWorldPosition(out)
   {
@@ -416,6 +434,9 @@ export class EveTacticalOverlay extends IEveSpaceObject2
    *
    * @implemented
    * @carbon
+   * @param {vec3} _min The output minimum corner; left untouched.
+   * @param {vec3} _max The output maximum corner; left untouched.
+   * @returns {boolean} Always false.
    */
   GetLocalBoundingBox(_min, _max)
   {
@@ -427,6 +448,7 @@ export class EveTacticalOverlay extends IEveSpaceObject2
    *
    * @implemented
    * @carbon
+   * @param {mat4} out Receives the identity matrix.
    */
   GetLocalToWorldTransform(out)
   {
@@ -439,6 +461,7 @@ export class EveTacticalOverlay extends IEveSpaceObject2
    * @adapted Carbon combines an effect content hash with its native pointer; JavaScript
    *   combines it with a stable WeakMap identity.
    * @carbon
+   * @param {Tr2QuadRenderer} quadRenderer The quad renderer the effects are registered with.
    */
   RegisterWithQuadRenderer(quadRenderer)
   {
@@ -485,6 +508,8 @@ export class EveTacticalOverlay extends IEveSpaceObject2
    *
    * @implemented
    * @carbon
+   * @param {TriFrustum} _frustum The frustum; unused.
+   * @param {Tr2QuadRenderer} quadRenderer Receives the three instance streams.
    */
   AddQuadsToQuadRenderer(_frustum, quadRenderer)
   {
@@ -517,6 +542,7 @@ export class EveTacticalOverlay extends IEveSpaceObject2
    * Attaches the local variable store to one nullable effect.
    *
    * @carbon
+   * @param {Tr2Effect|null} effect The effect to attach; nothing happens for null.
    */
   _SetVariableStore(effect)
   {

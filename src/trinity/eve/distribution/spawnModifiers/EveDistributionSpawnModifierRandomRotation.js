@@ -55,6 +55,7 @@ export class EveDistributionSpawnModifierRandomRotation extends IEveDistribution
    *
    * @adapted
    * @carbon
+   * @returns {boolean} Always true.
    */
   Initialize()
   {
@@ -69,6 +70,8 @@ export class EveDistributionSpawnModifierRandomRotation extends IEveDistribution
    *
    * @adapted
    * @carbon
+   * @param {PlacementDataWithIdentifier} placement The spawning placement whose initial rotation is replaced or combined; its unique id seeds the draw.
+   * @param {number} _numPlacements The pool size; unused.
    */
   ProcessSpawnModifier(placement, _numPlacements)
   {

@@ -154,6 +154,7 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    * interest.
    *
    * @implemented
+   * @returns {vec3} A new vector holding the view direction.
    */
   @type.vec3
   get forward()
@@ -166,6 +167,7 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    * (EveVirtualCamera_Blue.cpp:30): the unit right direction.
    *
    * @implemented
+   * @returns {vec3} A new vector holding the right direction.
    */
   @type.vec3
   get right()
@@ -178,6 +180,7 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    * (EveVirtualCamera_Blue.cpp:31): the roll-adjusted unit up direction.
    *
    * @implemented
+   * @returns {vec3} A new vector holding the up direction.
    */
   @type.vec3
   get up()
@@ -190,6 +193,8 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    * interest and roll-adjusted up direction.
    *
    * @adapted
+   * @param {mat4} out Receives the view matrix.
+   * @returns {mat4} `out`.
    */
   GetViewMatrix(out)
   {
@@ -200,9 +205,9 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    * Builds a zero-to-one depth perspective projection from the camera's field of view and the supplied framing values.
    *
    * @adapted
-   * @param {Number} aspectRatio
-   * @param {Number} frontClip Near plane distance
-   * @param {Number} backClip Far plane distance
+   * @param {number} aspectRatio
+   * @param {number} frontClip Near plane distance
+   * @param {number} backClip Far plane distance
    * @param {mat4} out
    * @returns {mat4}
    */
@@ -217,6 +222,8 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    *
    * @adapted
    * @carbon
+   * @param {vec3} out Receives the direction.
+   * @returns {vec3} `out`.
    */
   GetViewDirection(out)
   {
@@ -229,6 +236,8 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    *
    * @adapted
    * @carbon
+   * @param {vec3} out Receives the direction.
+   * @returns {vec3} `out`.
    */
   GetForwardDirection(out)
   {
@@ -242,6 +251,8 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    *
    * @adapted
    * @carbon
+   * @param {vec3} out Receives the up direction.
+   * @returns {vec3} `out`.
    */
   GetUpDirection(out)
   {
@@ -257,6 +268,8 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    *
    * @adapted
    * @carbon
+   * @param {vec3} out Receives the right direction.
+   * @returns {vec3} `out`.
    */
   GetRightDirection(out)
   {
@@ -272,6 +285,7 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    *
    * @adapted
    * @carbon
+   * @param {number} deltaTime The frame delta in seconds; ignored while the camera is not running.
    */
   Update(deltaTime)
   {
@@ -353,7 +367,7 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    * Scrubs the camera to an absolute local time by replaying Update in fixed 1/60s steps so that stateful behaviours see a plausible history; the step count is capped at 20 and the step size grows to cover longer jumps. The camera is forced running for the scrub and its previous running state is restored afterwards.
    *
    * @adapted
-   * @param {Number} time Target local elapsed time in seconds; may be negative
+   * @param {number} time Target local elapsed time in seconds; may be negative
    */
   UpdateToLocalTime(time)
   {
@@ -385,6 +399,7 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    *
    * @implemented
    * @carbon
+   * @param {EveVirtualCamera} source The camera to copy from.
    */
   CopyTransform(source)
   {
@@ -399,6 +414,10 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    * drive it from a host application or a transition instead of from behaviours.
    *
    * @adapted
+   * @param {vec3} position The camera position to copy.
+   * @param {vec3} pointOfInterest The look-at point to copy.
+   * @param {number} fov The vertical field of view in radians.
+   * @param {number} roll The roll in degrees.
    */
   UpdateExternal(position, pointOfInterest, fov, roll)
   {
@@ -413,6 +432,7 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    *
    * @implemented
    * @carbon
+   * @returns {string} The camera name.
    */
   GetName()
   {
@@ -424,6 +444,7 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    *
    * @implemented
    * @carbon
+   * @param {*} name The new name, converted to a string.
    */
   SetName(name)
   {
@@ -436,6 +457,7 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    *
    * @implemented
    * @carbon
+   * @returns {number} The timeline length in seconds.
    */
   GetAnimationTimelineLength()
   {
@@ -448,6 +470,7 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    *
    * @implemented
    * @carbon
+   * @param {number} value The timeline length in seconds.
    */
   SetAnimationTimelineLength(value)
   {
@@ -459,6 +482,7 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    *
    * @implemented
    * @carbon
+   * @returns {number} The field of view in radians.
    */
   GetFov()
   {
@@ -471,6 +495,7 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    *
    * @implemented
    * @carbon
+   * @param {number} value The field of view in radians.
    */
   SetFov(value)
   {
@@ -482,6 +507,7 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    *
    * @implemented
    * @carbon
+   * @returns {number} The roll in degrees.
    */
   GetRoll()
   {
@@ -494,6 +520,7 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    *
    * @implemented
    * @carbon
+   * @param {number} value The roll in degrees.
    */
   SetRoll(value)
   {
@@ -505,6 +532,8 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    *
    * @adapted
    * @carbon
+   * @param {vec3} out Receives the position.
+   * @returns {vec3} `out`.
    */
   GetPosition(out)
   {
@@ -517,6 +546,7 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    *
    * @adapted
    * @carbon
+   * @param {vec3} value The position to copy.
    */
   SetPosition(value)
   {
@@ -528,6 +558,8 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    *
    * @adapted
    * @carbon
+   * @param {vec3} out Receives the point of interest.
+   * @returns {vec3} `out`.
    */
   GetPointOfInterest(out)
   {
@@ -540,6 +572,7 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    *
    * @adapted
    * @carbon
+   * @param {vec3} value The point of interest to copy.
    */
   SetPointOfInterest(value)
   {
@@ -552,6 +585,7 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    *
    * @implemented
    * @carbon
+   * @param {EveVirtualCameraBehaviourVector3Base} behaviour The behaviour to append.
    */
   AddPositionBehaviour(behaviour)
   {
@@ -564,6 +598,7 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    *
    * @implemented
    * @carbon
+   * @param {EveVirtualCameraBehaviourVector3Base} behaviour The behaviour to append.
    */
   AddPointOfInterestBehaviour(behaviour)
   {
@@ -576,6 +611,7 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    *
    * @implemented
    * @carbon
+   * @param {EveVirtualCameraBehaviourFloatBase} behaviour The behaviour to append.
    */
   AddFOVBehaviour(behaviour)
   {
@@ -588,6 +624,7 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    *
    * @implemented
    * @carbon
+   * @param {EveVirtualCameraBehaviourFloatBase} behaviour The behaviour to append.
    */
   AddRollBehaviour(behaviour)
   {
@@ -598,6 +635,15 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    * Adds each active behaviour's returned offset into value in list order, so
    * later behaviours see the running result of the earlier ones together with
    * the anchor centre, radius and forward direction.
+   *
+   * @param {Iterable<EveVirtualCameraBehaviourVector3Base>} behaviours The behaviours to run.
+   * @param {EveVirtualCamera} camera The camera handed to each behaviour.
+   * @param {vec3} value The running value, updated in place.
+   * @param {number} deltaTime The frame delta in seconds.
+   * @param {number} localTime The camera's local elapsed time in seconds.
+   * @param {vec3} anchorCenter The anchor centre.
+   * @param {number} anchorRadius The anchor radius.
+   * @param {vec3} anchorForward The anchor forward direction.
    */
   static _applyVectorBehaviours(behaviours, camera, value, deltaTime, localTime, anchorCenter, anchorRadius, anchorForward)
   {
@@ -613,6 +659,16 @@ export class EveVirtualCamera extends ITr2DebugRenderable
   /**
    * Returns value with each active behaviour's returned delta added in list
    * order; a non-numeric result counts as zero.
+   *
+   * @param {Iterable<EveVirtualCameraBehaviourFloatBase>} behaviours The behaviours to run.
+   * @param {EveVirtualCamera} camera The camera handed to each behaviour.
+   * @param {number} value The starting value.
+   * @param {number} deltaTime The frame delta in seconds.
+   * @param {number} localTime The camera's local elapsed time in seconds.
+   * @param {vec3} anchorCenter The anchor centre.
+   * @param {number} anchorRadius The anchor radius.
+   * @param {vec3} anchorForward The anchor forward direction.
+   * @returns {number} The value with every active behaviour's delta added.
    */
   static _applyFloatBehaviours(behaviours, camera, value, deltaTime, localTime, anchorCenter, anchorRadius, anchorForward)
   {

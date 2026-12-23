@@ -41,6 +41,7 @@ export class EveDistributionSpawnerBurst extends IEveDistributionSpawner
    *
    * @implemented
    * @carbon
+   * @param {Array<InitialPlacement>} _placements The pooled placements; unused.
    */
   Reset(_placements)
   {
@@ -66,6 +67,9 @@ export class EveDistributionSpawnerBurst extends IEveDistributionSpawner
    *
    * @adapted
    * @carbon
+   * @param {EveUpdateContext} updateContext Supplies the frame delta time.
+   * @param {EveChildUpdateParams} _params The child update parameters; unused.
+   * @param {EveBaseDistributionMethod} owner The owning distribution, asked for free placements and told which entities to spawn.
    */
   UpdateSyncronous(updateContext, _params, owner)
   {
@@ -91,6 +95,8 @@ export class EveDistributionSpawnerBurst extends IEveDistributionSpawner
    * Ignores controller variables; the burst is purely time-driven.
    *
    * @implemented
+   * @param {string} _name The controller variable name; ignored.
+   * @param {number} _value The controller variable value; ignored.
    */
   SetControllerVariable(_name, _value)
   {

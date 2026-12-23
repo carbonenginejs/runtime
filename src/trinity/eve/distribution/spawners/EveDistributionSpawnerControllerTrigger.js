@@ -55,6 +55,7 @@ export class EveDistributionSpawnerControllerTrigger extends IEveDistributionSpa
    *
    * @implemented
    * @carbon
+   * @param {Array<InitialPlacement>} _placements The pooled placements; unused.
    */
   Reset(_placements)
   {
@@ -82,6 +83,8 @@ export class EveDistributionSpawnerControllerTrigger extends IEveDistributionSpa
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
+   * @param {string} name The changed member's name.
+   * @returns {boolean} Always true.
    */
   _OnNotifyMember(name)
   {
@@ -97,6 +100,9 @@ export class EveDistributionSpawnerControllerTrigger extends IEveDistributionSpa
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext Passed on to the wrapped spawners.
+   * @param {EveChildUpdateParams} params Passed on to the wrapped spawners.
+   * @param {EveBaseDistributionMethod} owner The owning distribution, passed on to the wrapped spawners.
    */
   UpdateSyncronous(updateContext, params, owner)
   {
@@ -117,6 +123,8 @@ export class EveDistributionSpawnerControllerTrigger extends IEveDistributionSpa
    *
    * @implemented
    * @carbon
+   * @param {string} name The controller variable name, compared against variableName.
+   * @param {number} value The value adopted when the name matches.
    */
   SetControllerVariable(name, value)
   {

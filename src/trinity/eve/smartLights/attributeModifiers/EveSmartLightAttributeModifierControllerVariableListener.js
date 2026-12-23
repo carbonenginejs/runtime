@@ -62,6 +62,7 @@ export class EveSmartLightAttributeModifierControllerVariableListener extends Ev
    *
    * @implemented
    * @carbon
+   * @returns {boolean} The base Initialize result.
    */
   Initialize()
   {
@@ -79,6 +80,8 @@ export class EveSmartLightAttributeModifierControllerVariableListener extends Ev
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
+   * @param {string} propertyName The changed member's name.
+   * @returns {boolean} Always true.
    */
   _OnNotifyMember(propertyName)
   {
@@ -94,6 +97,8 @@ export class EveSmartLightAttributeModifierControllerVariableListener extends Ev
    *
    * @implemented
    * @carbon
+   * @param {string} name The controller variable name, compared against variableName.
+   * @param {number} value The value adopted on a name match and handed to the children.
    */
   SetControllerVariable(name, value)
   {
@@ -109,7 +114,11 @@ export class EveSmartLightAttributeModifierControllerVariableListener extends Ev
     }
   }
 
-  /** Shared value-to-activation mapping (cpp:27-35 and cpp:46-53 are identical). */
+  /**
+   * Shared value-to-activation mapping (cpp:27-35 and cpp:46-53 are identical).
+   * Activates the modifier when the value is above 0, or below 1 when the
+   * received value is inverted.
+   */
   _ApplyValue()
   {
     if (this.invertReceivedValue)

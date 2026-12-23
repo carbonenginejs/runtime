@@ -59,7 +59,13 @@ export class EvePendingPickingReadback
    */
   framework = "pointer";
 
-  /** Native coordinates; framework selects legacy buffers or a JS sequence replacing a process pointer. */
+  /**
+   * Native coordinates; framework selects legacy buffers or a JS sequence replacing a process pointer.
+   *
+   * @param {number} [pickedX=0] The pick x coordinate, stored as an unsigned integer.
+   * @param {number} [pickedY=0] The pick y coordinate, stored as an unsigned integer.
+   * @param {string} [framework="pointer"] "objectId" creates the two pick buffers; "pointer" takes the next request sequence.
+   */
   constructor(pickedX = 0, pickedY = 0, framework = "pointer")
   {
     this.framework = framework;
@@ -81,6 +87,8 @@ export class EvePendingPickingReadback
    * Replaces native root pointers with a one-based retained index and sequence.
    *
    * @adapted
+   * @param {*} object The object to retain for this request.
+   * @returns {bigint} The request sequence in the high 32 bits and the one-based retained index in the low 32 bits.
    */
   RetainObject(object)
   {
@@ -92,6 +100,8 @@ export class EvePendingPickingReadback
    * Validates both identity words against this request before returning a root.
    *
    * @adapted
+   * @param {Uint8Array|null} data The main readback bytes; fewer than 16 bytes give no hit.
+   * @returns {Array} The object (or null), extra data 1 and extra data 2.
    */
   DecodeResult(data)
   {
@@ -108,6 +118,8 @@ export class EvePendingPickingReadback
    * Pre-92483097 EvePicking.cpp: snapshot now; browser synchronization is awaited by the scene.
    *
    * @adapted
+   * @param {boolean} _synchronize Unused; the scene awaits the readback.
+   * @param {Tr2RenderContext} context The render context the readback is created on.
    */
   MapMain(_synchronize, context)
   {
@@ -119,6 +131,8 @@ export class EvePendingPickingReadback
    * Pre-92483097 EvePicking.cpp: independent float debug-result snapshot.
    *
    * @adapted
+   * @param {boolean} _synchronize Unused; the scene awaits the readback.
+   * @param {Tr2RenderContext} context The render context the readback is created on.
    */
   MapDebug(_synchronize, context)
   {
@@ -133,6 +147,11 @@ export class EvePendingPickingReadback
    * index in the high word. A supplied manager owns immediate instance lookup.
    *
    * @adapted return the shared JS result tuple; buffers are browser snapshots.
+   * @param {Uint8Array|null} main The main pick buffer bytes, or null.
+   * @param {Uint8Array|null} debug The debug pick buffer bytes, or null.
+   * @param {boolean} immediate True when the pick was awaited, which routes instanced hits through the manager.
+   * @param {*} instancedMeshManager The manager that resolves an immediate instanced hit, or null.
+   * @returns {Array} The object (or null), the area id and 0.
    */
   DecodeResult__ObjectId(main, debug, immediate, instancedMeshManager)
   {
@@ -176,6 +195,7 @@ export class EvePendingPickingReadback
    * Pre-92483097 Unmap: snapshot release replaces the native borrowed-map lifetime.
    *
    * @adapted
+   * @param {Tr2RenderContext} _context The render context; unused.
    */
   Unmap(_context)
   {

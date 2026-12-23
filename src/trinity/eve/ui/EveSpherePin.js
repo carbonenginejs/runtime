@@ -262,6 +262,7 @@ export class EveSpherePin extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Always true.
    */
   Initialize()
   {
@@ -277,6 +278,8 @@ export class EveSpherePin extends IInitialize
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
+   * @param {string} name The changed member's name.
+   * @returns {boolean} Always true.
    */
   _OnNotifyMember(name)
   {
@@ -315,6 +318,7 @@ export class EveSpherePin extends IInitialize
    * @adapted idle release destroys indices retained by Carbon, freeing strongly
    *   registered AL storage without deterministic member destruction.
    * @carbon
+   * @param {number} _storage The TriStorageFlags; unused.
    */
   ReleaseResources(_storage)
   {
@@ -326,6 +330,7 @@ export class EveSpherePin extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Always true.
    */
   _OnPrepareResources()
   {
@@ -338,6 +343,7 @@ export class EveSpherePin extends IInitialize
    *
    * @adapted
    * @carbon
+   * @param {*} _resource The resource that finished; unused.
    */
   RebuildCachedData(_resource)
   {
@@ -348,6 +354,7 @@ export class EveSpherePin extends IInitialize
    *
    * @adapted
    * @carbon
+   * @param {*} _resource The resource being released; unused.
    */
   ReleaseCachedData(_resource)
   {
@@ -385,6 +392,7 @@ export class EveSpherePin extends IInitialize
    *
    * @adapted
    * @carbon
+   * @param {EveUpdateContext} _updateContext The update context; unused.
    */
   UpdateSyncronous(_updateContext)
   {
@@ -413,6 +421,7 @@ export class EveSpherePin extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext Supplies the time, in Blue ticks, converted to seconds for the curve sets.
    */
   UpdateAsyncronous(updateContext)
   {
@@ -424,6 +433,7 @@ export class EveSpherePin extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext Passed to both update phases.
    */
   Update__UpdateContext(updateContext)
   {
@@ -436,6 +446,8 @@ export class EveSpherePin extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext Passed on to Update__UpdateContext.
+   * @returns {void} Nothing; Update__UpdateContext returns no value.
    */
   Update(updateContext)
   {
@@ -447,6 +459,8 @@ export class EveSpherePin extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext Supplies the frustum.
+   * @param {mat4} parentTransform The parent transform the pin is placed under.
    */
   UpdateVisibility(updateContext, parentTransform)
   {
@@ -459,6 +473,8 @@ export class EveSpherePin extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {Array} renderables Receives this pin when it is displayed.
+   * @returns {void} Nothing; GetRenderables__Impostors returns no value.
    */
   GetRenderables(renderables)
   {
@@ -470,6 +486,8 @@ export class EveSpherePin extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {Array} renderables Receives this pin when it is displayed.
+   * @param {*} _impostors The impostor manager; unused.
    */
   GetRenderables__Impostors(renderables, _impostors)
   {
@@ -481,6 +499,9 @@ export class EveSpherePin extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {vec4} out Receives the local bounding sphere.
+   * @param {number} [_query=0] The bounding-sphere query; unused.
+   * @returns {boolean} Always true.
    */
   GetBoundingSphere(out, _query = 0)
   {
@@ -504,6 +525,7 @@ export class EveSpherePin extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {number} Always TR2_LOD_HIGH.
    */
   GetLODLevel()
   {
@@ -515,6 +537,8 @@ export class EveSpherePin extends IInitialize
    *
    * @adapted
    * @carbon
+   * @param {vec3} _position The position; left untouched.
+   * @param {number} _time The time; unused.
    */
   UpdateModelCenterWorldPosition(_position, _time)
   {
@@ -525,6 +549,7 @@ export class EveSpherePin extends IInitialize
    *
    * @adapted
    * @carbon
+   * @param {vec3} _position The output position; left untouched.
    */
   GetModelCenterWorldPosition(_position)
   {
@@ -535,6 +560,9 @@ export class EveSpherePin extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {vec3} _min The output minimum corner; left untouched.
+   * @param {vec3} _max The output maximum corner; left untouched.
+   * @returns {boolean} Always false.
    */
   GetLocalBoundingBox(_min, _max)
   {
@@ -546,6 +574,7 @@ export class EveSpherePin extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {mat4} out Receives the identity matrix.
    */
   GetLocalToWorldTransform(out)
   {
@@ -558,6 +587,7 @@ export class EveSpherePin extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Always true.
    */
   HasTransparentBatches()
   {
@@ -569,6 +599,7 @@ export class EveSpherePin extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {number} The distance from the view position to the world-space sphere centre, times sortValueMultiplier.
    */
   GetSortValue()
   {
@@ -582,6 +613,10 @@ export class EveSpherePin extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {ITriRenderBatchAccumulator} accumulator Receives the batch.
+   * @param {number} batchType The TriBatchType being drawn; the transparent and picking passes draw.
+   * @param {Tr2PerObjectData} perObjectData The per-object data set on the batch.
+   * @param {number} _reason The render reason; unused.
    */
   GetBatches(accumulator, batchType, perObjectData, _reason)
   {
@@ -601,6 +636,9 @@ export class EveSpherePin extends IInitialize
    *
    * @adapted
    * @carbon
+   * @param {ITriRenderBatchAccumulator} accumulator Receives the batch.
+   * @param {Tr2PerObjectData} perObjectData The per-object data set on the batch.
+   * @param {Tr2Effect} effect The material of the batch.
    */
   GetBatchWithEffect(accumulator, perObjectData, effect)
   {
@@ -631,6 +669,9 @@ export class EveSpherePin extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {ITriRenderBatchAccumulator} accumulator Receives the batches.
+   * @param {number} [pickTypes=TR2_PICK_TYPE_DEFAULT] The Tr2PickTypes bits that select the passes.
+   * @param {Tr2PerObjectData|null} [perObjectData=null] The per-object data set on the batches.
    */
   GetPickingBatches(accumulator, pickTypes = TR2_PICK_TYPE_DEFAULT, perObjectData = null)
   {
@@ -649,6 +690,7 @@ export class EveSpherePin extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {EveSpherePin} This pin.
    */
   GetID()
   {
@@ -665,6 +707,8 @@ export class EveSpherePin extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {TriFrustum} _frustum The frustum; unused.
+   * @param {mat4} parentTransform The parent transform composed after the pin's own transform.
    */
   UpdateViewDependentData(_frustum, parentTransform)
   {
@@ -682,6 +726,8 @@ export class EveSpherePin extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {ITriRenderBatchAccumulator} accumulator Allocates the per-object data.
+   * @returns {Tr2PerObjectData|null} The filled record, or null when allocation fails.
    */
   GetPerObjectData(accumulator)
   {

@@ -60,6 +60,9 @@ export class EveSocketParameterInt extends EveSocketParameterBindingBase
    * Captures the external parameter's current value as an integer default,
    * truncating to 32 bits and substituting 0 when the read throws; always
    * succeeds, so a bind is never refused on its account.
+   *
+   * @param {Tr2ExternalParameter} externalParameter The external parameter whose current value is read.
+   * @returns {boolean} Always true.
    */
   ExtractDefault(externalParameter)
   {

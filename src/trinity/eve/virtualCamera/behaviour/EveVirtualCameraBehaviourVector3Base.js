@@ -46,6 +46,7 @@ export class EveVirtualCameraBehaviourVector3Base extends INotify
    *
    * @implemented
    * @carbon
+   * @returns {string} The behaviour name.
    */
   GetName()
   {
@@ -58,6 +59,7 @@ export class EveVirtualCameraBehaviourVector3Base extends INotify
    *
    * @implemented
    * @carbon
+   * @param {*} name The new name, converted to a string.
    */
   SetName(name)
   {
@@ -71,6 +73,8 @@ export class EveVirtualCameraBehaviourVector3Base extends INotify
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
+   * @param {string} propertyName The changed member's name; only "name" is handled.
+   * @returns {boolean} Always true.
    */
   _OnNotifyMember(propertyName)
   {
@@ -83,6 +87,7 @@ export class EveVirtualCameraBehaviourVector3Base extends INotify
    *
    * @implemented
    * @carbon
+   * @returns {boolean} True when the behaviour is active.
    */
   IsActive()
   {
@@ -93,6 +98,9 @@ export class EveVirtualCameraBehaviourVector3Base extends INotify
    * Builds the default scalar curve that holds a single value across normalized
    * time 0 to 1, used where a subclass wants an unshaped multiplier the author
    * can later edit.
+   *
+   * @param {number} [value=1] The value held at both keys.
+   * @returns {Tr2CurveScalar} A new curve.
    */
   static createConstantCurve(value = 1)
   {
@@ -107,6 +115,8 @@ export class EveVirtualCameraBehaviourVector3Base extends INotify
    * Builds the default scalar curve ramping linearly from 0 to 1 across
    * normalized time, used as the starting interpolation shape for behaviours
    * that sweep between two values.
+   *
+   * @returns {Tr2CurveScalar} A new curve.
    */
   static createEaseCurve()
   {
@@ -121,6 +131,11 @@ export class EveVirtualCameraBehaviourVector3Base extends INotify
    * Uses Carbon's cross/angle rotation (EveVirtualCameraBehaviour.cpp:14-21).
    * A zero cross axis yields an identity matrix, including backward headings.
    * glMatrix normalization arithmetic and float rounding remain pending parity work.
+   *
+   * @param {vec3} out Receives the rotated vector.
+   * @param {vec3} value The vector to rotate.
+   * @param {vec3} anchorForwardDirection The anchor forward direction, flattened onto the horizontal plane.
+   * @returns {vec3} `out`.
    */
   static rotateVectorWithAnchor(out, value, anchorForwardDirection)
   {

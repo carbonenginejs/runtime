@@ -105,6 +105,7 @@ export class EveSmartLightAttributeModifierColor extends EveSmartLightBaseAttrib
    *
    * @implemented
    * @carbon
+   * @param {Array<vec4>|null} colorSet The inherited faction colour set; null keeps the stored one.
    */
   SetInheritProperties(colorSet)
   {
@@ -117,6 +118,8 @@ export class EveSmartLightAttributeModifierColor extends EveSmartLightBaseAttrib
   /**
    * The colour being used: Carbon's MAP_PROPERTY_READONLY "activeBlendColor"
    * over GetGroupColor (EveSmartLightAttributeModifierColor_Blue.cpp:24).
+   *
+   * @returns {vec4} The blend colour in use.
    */
   @type.color
   get activeBlendColor()
@@ -133,6 +136,7 @@ export class EveSmartLightAttributeModifierColor extends EveSmartLightBaseAttrib
    *
    * @implemented
    * @carbon
+   * @returns {vec4} The resolved colour, in this modifier's own storage.
    */
   GetGroupColor()
   {
@@ -150,6 +154,9 @@ export class EveSmartLightAttributeModifierColor extends EveSmartLightBaseAttrib
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext Supplies the frame delta.
+   * @param {EveChildUpdateParams} _params The child update parameters; unused.
+   * @param {number} activationMultiplier The parent activation multiplier.
    */
   UpdateSyncronous(updateContext, _params, activationMultiplier)
   {
@@ -164,6 +171,11 @@ export class EveSmartLightAttributeModifierColor extends EveSmartLightBaseAttrib
    *
    * @implemented
    * @carbon
+   * @param {vec3} attribute The colour to modify in place.
+   * @param {PlacementDataWithIdentifier} placement The placement whose activation strength is used.
+   * @param {vec3} _entityPosition The entity position; unused.
+   * @param {vec3} _entityDirection The entity direction; unused.
+   * @param {number} modifierStrength The strength multiplied into the activation strength.
    */
   ProcessAttributeModifier(attribute, placement, _entityPosition, _entityDirection, modifierStrength)
   {

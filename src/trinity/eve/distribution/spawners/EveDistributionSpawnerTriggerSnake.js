@@ -70,6 +70,7 @@ export class EveDistributionSpawnerTriggerSnake extends IEveDistributionSpawner
    *
    * @adapted
    * @carbon
+   * @param {Array<InitialPlacement>} placements The pooled placements, one of which becomes the first target; nothing happens when it is empty.
    */
   Reset(placements)
   {
@@ -108,6 +109,9 @@ export class EveDistributionSpawnerTriggerSnake extends IEveDistributionSpawner
    *
    * @adapted
    * @carbon
+   * @param {EveUpdateContext} updateContext Supplies the frame delta time.
+   * @param {EveChildUpdateParams} _params The child update parameters; unused.
+   * @param {EveBaseDistributionMethod} owner The owning distribution, told which entity to trigger and asked for the nearest free placement.
    */
   UpdateSyncronous(updateContext, _params, owner)
   {
@@ -155,6 +159,8 @@ export class EveDistributionSpawnerTriggerSnake extends IEveDistributionSpawner
    * Ignores controller variables; the walk is purely time-driven.
    *
    * @adapted
+   * @param {string} _name The controller variable name; ignored.
+   * @param {number} _value The controller variable value; ignored.
    */
   SetControllerVariable(_name, _value)
   {

@@ -54,6 +54,7 @@ export class EveDistributionSpawnModifierRandomOffset extends IEveDistributionSp
    *
    * @adapted
    * @carbon
+   * @returns {boolean} Always true.
    */
   Initialize()
   {
@@ -68,6 +69,8 @@ export class EveDistributionSpawnModifierRandomOffset extends IEveDistributionSp
    *
    * @adapted
    * @carbon
+   * @param {PlacementDataWithIdentifier} placement The spawning placement whose initial translation is offset; its unique id seeds the draw.
+   * @param {number} _numPlacements The pool size; unused.
    */
   ProcessSpawnModifier(placement, _numPlacements)
   {

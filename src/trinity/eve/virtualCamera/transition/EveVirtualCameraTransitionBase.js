@@ -44,6 +44,7 @@ export class EveVirtualCameraTransitionBase extends IRoot
    *
    * @implemented
    * @carbon
+   * @returns {EveVirtualCamera|null} The target camera once complete, otherwise the transition camera.
    */
   GetCamera()
   {
@@ -56,6 +57,7 @@ export class EveVirtualCameraTransitionBase extends IRoot
    *
    * @implemented
    * @carbon
+   * @param {EveVirtualCamera|null} camera The camera the transition starts from.
    */
   SetSource(camera)
   {
@@ -68,6 +70,7 @@ export class EveVirtualCameraTransitionBase extends IRoot
    *
    * @implemented
    * @carbon
+   * @param {EveVirtualCamera|null} camera The camera the transition hands control to.
    */
   SetTarget(camera)
   {
@@ -114,6 +117,7 @@ export class EveVirtualCameraTransitionBase extends IRoot
    *
    * @implemented
    * @carbon
+   * @param {number} deltaTime The frame delta in seconds, passed to the transition camera.
    */
   Update(deltaTime)
   {

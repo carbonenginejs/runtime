@@ -29,6 +29,10 @@ export class IEveSmartLightGroup extends IRoot
    *
    * @adapted
    * @carbon
+   * @param {Array<PlacementDataWithIdentifier>} _placements The distribution placements; unused by this empty default.
+   * @param {number} _size The number of placements; unused by this empty default.
+   * @param {TriFrustum} _frustum The frustum; unused by this empty default.
+   * @param {Tr2QuadRenderer} _quadRenderer The quad renderer; unused by this empty default.
    */
   AddQuadsToQuadRenderer(_placements, _size, _frustum, _quadRenderer)
   {
@@ -50,6 +54,9 @@ export class IEveSmartLightGroup extends IRoot
    *
    * @adapted
    * @carbon
+   * @param {EveUpdateContext} _updateContext The update context; unused by this empty default.
+   * @param {EveChildUpdateParams} _params The child update parameters; unused by this empty default.
+   * @param {IEveDistributionMethod} _distribution The distribution; unused by this empty default.
    */
   UpdateSyncronous__Distribution(_updateContext, _params, _distribution)
   {
@@ -60,6 +67,9 @@ export class IEveSmartLightGroup extends IRoot
    *
    * @adapted
    * @carbon
+   * @param {EveUpdateContext} _updateContext The update context; unused by this empty default.
+   * @param {EveChildUpdateParams} _params The child update parameters; unused by this empty default.
+   * @param {IEveDistributionMethod} _distribution The distribution; unused by this empty default.
    */
   UpdateAsyncronous__Distribution(_updateContext, _params, _distribution)
   {
@@ -70,6 +80,8 @@ export class IEveSmartLightGroup extends IRoot
    *
    * @adapted
    * @carbon
+   * @param {string} _name The controller variable name; unused by this empty default.
+   * @param {number} _value The controller variable value; unused by this empty default.
    */
   SetControllerVariable(_name, _value)
   {
@@ -80,6 +92,7 @@ export class IEveSmartLightGroup extends IRoot
    *
    * @adapted
    * @carbon
+   * @param {Array<vec4>} _colorSet The inherited faction colour set; unused by this empty default.
    */
   SetInheritProperties(_colorSet)
   {
@@ -90,6 +103,9 @@ export class IEveSmartLightGroup extends IRoot
    *
    * @adapted
    * @carbon
+   * @param {EveUpdateContext} _updateContext The update context; unused by this empty default.
+   * @param {mat4} _parentTransform The parent transform; unused by this empty default.
+   * @param {number} _parentLod The parent Tr2Lod; unused by this empty default.
    */
   UpdateVisibility(_updateContext, _parentTransform, _parentLod)
   {
@@ -100,6 +116,7 @@ export class IEveSmartLightGroup extends IRoot
    *
    * @adapted
    * @carbon
+   * @param {Tr2QuadRenderer} _quadRenderer The quad renderer; unused by this empty default.
    */
   RegisterWithQuadRenderer(_quadRenderer)
   {
@@ -110,6 +127,9 @@ export class IEveSmartLightGroup extends IRoot
    *
    * @adapted
    * @carbon
+   * @param {ITr2DebugRenderer2} _renderer The debug renderer; unused by this empty default.
+   * @param {Array<PlacementDataWithIdentifier>} _placements The distribution placements; unused by this empty default.
+   * @param {number} _size The number of placements; unused by this empty default.
    */
   RenderDebugInfo(_renderer, _placements, _size)
   {

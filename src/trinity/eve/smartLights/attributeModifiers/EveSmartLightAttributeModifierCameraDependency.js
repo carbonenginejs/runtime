@@ -116,6 +116,9 @@ export class EveSmartLightAttributeModifierCameraDependency extends EveSmartLigh
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext Supplies the frame delta.
+   * @param {EveChildUpdateParams} _params The child update parameters; unused.
+   * @param {number} activationMultiplier The parent activation multiplier.
    */
   UpdateSyncronous(updateContext, _params, activationMultiplier)
   {
@@ -128,6 +131,11 @@ export class EveSmartLightAttributeModifierCameraDependency extends EveSmartLigh
    *
    * @implemented
    * @carbon
+   * @param {vec3} attribute The attribute value the children modify.
+   * @param {PlacementDataWithIdentifier} placement The placement, passed to the children.
+   * @param {vec3} entityPosition The entity position the camera amplitudes are measured from.
+   * @param {vec3} entityDirection The entity direction used by the placement amplitude.
+   * @param {number} modifierStrength The strength multiplied into the children's strength.
    */
   ProcessAttributeModifier(attribute, placement, entityPosition, entityDirection, modifierStrength)
   {
@@ -150,6 +158,9 @@ export class EveSmartLightAttributeModifierCameraDependency extends EveSmartLigh
    *
    * @implemented
    * @carbon
+   * @param {vec3} objectPosition The entity position, unless positionOverwrite is used.
+   * @param {vec3} entityDirection The entity direction used by the placement amplitude.
+   * @returns {number} The activation value.
    */
   _GetActivationValue(objectPosition, entityDirection)
   {
@@ -175,6 +186,8 @@ export class EveSmartLightAttributeModifierCameraDependency extends EveSmartLigh
    * Normalized camera-distance ramp (EveSmartLightAttributeModifierCameraDependency.cpp:36-50).
    *
    * @carbon
+   * @param {vec3} vec2obj The vector from the camera to the object.
+   * @returns {number} The distance amplitude, 1 when camera distance is not used.
    */
   _GetDistanceAmplitude(vec2obj)
   {
@@ -197,6 +210,8 @@ export class EveSmartLightAttributeModifierCameraDependency extends EveSmartLigh
    *
    * @implemented
    * @carbon
+   * @param {vec3} vec2obj The vector from the camera to the object.
+   * @returns {number} The look-at amplitude, 1 when the camera look-at is not used.
    */
   _GetLookAtAmplitude(vec2obj)
   {
@@ -226,6 +241,9 @@ export class EveSmartLightAttributeModifierCameraDependency extends EveSmartLigh
    * Entity-facing amplitude (EveSmartLightAttributeModifierCameraDependency.cpp:74-93).
    *
    * @carbon
+   * @param {vec3} vec2obj The vector from the camera to the object.
+   * @param {vec3} entityDirection The entity direction, unless angleOverwrite is used.
+   * @returns {number} The placement amplitude, 1 when camera placement is not used.
    */
   _GetPlacementAmplitude(vec2obj, entityDirection)
   {

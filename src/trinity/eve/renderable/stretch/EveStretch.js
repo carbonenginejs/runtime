@@ -96,6 +96,8 @@ export class EveStretch extends IEveFiringEffectElement
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
+   * @param {string|string[]} names The changed member name or names; only "display" re-registers.
+   * @returns {boolean} Always true.
    */
   _OnNotifyMember(names)
   {
@@ -219,6 +221,8 @@ export class EveStretch extends IEveFiringEffectElement
    * false.
    *
    * @implemented
+   * @param {EveUpdateContext} context Supplies the time, in Blue ticks, that samples the position curves.
+   * @returns {boolean} Always true.
    */
   UpdateSynchronous(context)
   {
@@ -235,6 +239,8 @@ export class EveStretch extends IEveFiringEffectElement
    * Carbon's IEveSpaceObject2 spelling of UpdateSynchronous; forwards unchanged.
    *
    * @carbon
+   * @param {EveUpdateContext} context Passed on to UpdateSynchronous.
+   * @returns {boolean} UpdateSynchronous's result.
    */
   UpdateSyncronous(context)
   {
@@ -256,6 +262,8 @@ export class EveStretch extends IEveFiringEffectElement
    *
    * @adapted Carbon splits synchronous and asynchronous work; the browser graph keeps both
    *   phases but executes child calls serially.
+   * @param {EveUpdateContext} context Passed to UpdateCurves and to the children's Update.
+   * @returns {boolean} Always true.
    */
   UpdateAsynchronous(context)
   {
@@ -282,6 +290,8 @@ export class EveStretch extends IEveFiringEffectElement
    * unchanged.
    *
    * @carbon
+   * @param {EveUpdateContext} context Passed on to UpdateAsynchronous.
+   * @returns {boolean} UpdateAsynchronous's result.
    */
   UpdateAsyncronous(context)
   {
@@ -293,6 +303,8 @@ export class EveStretch extends IEveFiringEffectElement
    * work in the asynchronous phase, so this only reports success.
    *
    * @carbon
+   * @param {EveUpdateContext} context The update context; unused.
+   * @returns {boolean} Always true.
    */
   UpdateEffectSync(context)
   {
@@ -305,6 +317,8 @@ export class EveStretch extends IEveFiringEffectElement
    * Update.
    *
    * @carbon
+   * @param {EveUpdateContext} context Passed on to Update.
+   * @returns {boolean} Update's result.
    */
   UpdateEffectAsync(context)
   {
@@ -316,6 +330,8 @@ export class EveStretch extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext Passed to both update phases.
+   * @returns {boolean} Always true.
    */
   Update__UpdateContext(updateContext)
   {
@@ -329,6 +345,8 @@ export class EveStretch extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext Passed on to Update__UpdateContext.
+   * @returns {boolean} Always true.
    */
   Update(updateContext)
   {
@@ -345,6 +363,7 @@ export class EveStretch extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} context Supplies the scene time, in Blue ticks.
    */
   UpdateCurves(context)
   {
@@ -375,6 +394,8 @@ export class EveStretch extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} context Passed to the children and used to merge the LOD level.
+   * @param {mat4} [_parentTransform] The parent transform; unused.
    */
   UpdateVisibility(context, _parentTransform = EveStretch._identity)
   {
@@ -456,6 +477,8 @@ export class EveStretch extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @param {Array} out Receives the children's renderables.
+   * @returns {Array} `out`.
    */
   GetRenderables(out)
   {
@@ -467,6 +490,8 @@ export class EveStretch extends IEveFiringEffectElement
    *
    * @adapted Appends renderables to a JavaScript array and returns it; the caller submits
    *   the collected objects.
+   * @param {Array} out Receives the children's renderables.
+   * @param {*} impostors The impostor manager, passed on to the children.
    * @returns {Array} out
    * @carbon
    */
@@ -516,6 +541,7 @@ export class EveStretch extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @param {boolean} display True to show the stretch.
    */
   SetDisplay(display)
   {
@@ -529,6 +555,7 @@ export class EveStretch extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @param {vec3} value The source position.
    */
   SetSourcePosition(value)
   {
@@ -542,6 +569,7 @@ export class EveStretch extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @param {vec3} value The destination position.
    */
   SetDestinationPosition(value)
   {
@@ -556,6 +584,7 @@ export class EveStretch extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @param {mat4} value The source transform.
    */
   SetSourceTransform(value)
   {
@@ -570,6 +599,7 @@ export class EveStretch extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @param {mat4} value The destination transform.
    */
   SetDestinationTransform(value)
   {
@@ -583,6 +613,7 @@ export class EveStretch extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @param {boolean} value True when the effect is authored pointing down -Z.
    */
   SetIsNegZForward(value)
   {
@@ -595,6 +626,7 @@ export class EveStretch extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @returns {number} The longest scaled duration in seconds, or 0.
    */
   GetCurveDuration()
   {
@@ -610,7 +642,7 @@ export class EveStretch extends IEveFiringEffectElement
    * Begins a firing cycle by curve-set name convention: play_start and play_loop are played from -delay, play_end is stopped, and the audio outburst/impact/stretch events are triggered. Starting play_start also restarts the travelling child.
    *
    * @implemented
-   * @param {Number} [delay] - seconds the curve sets wait before reaching time zero
+   * @param {number} [delay] - seconds the curve sets wait before reaching time zero
    * @carbon
    */
   StartFiring(delay = 0)
@@ -674,6 +706,8 @@ export class EveStretch extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @param {mat4|vec3} source A 16-element source transform, or a source position.
+   * @param {vec3} destination The destination position.
    */
   SetFiringTransform(source, destination)
   {
@@ -689,6 +723,8 @@ export class EveStretch extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @param {boolean} displaySource True to include the source endpoint child.
+   * @param {boolean} displayDestination True to include the destination endpoint child.
    */
   DisplayEndPoints(displaySource, displayDestination)
   {
@@ -702,6 +738,7 @@ export class EveStretch extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @param {number} scale The source endpoint scale.
    */
   SetSourceObjectScale(scale)
   {
@@ -714,6 +751,7 @@ export class EveStretch extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @param {number} scale The destination endpoint scale.
    */
   SetDestObjectScale(scale)
   {
@@ -725,6 +763,7 @@ export class EveStretch extends IEveFiringEffectElement
    * its own.
    *
    * @adapted
+   * @param {number} _intensity The intensity; unused.
    */
   SetIntensity(_intensity)
   {
@@ -738,7 +777,7 @@ export class EveStretch extends IEveFiringEffectElement
    * @implemented
    * @param {vec4} out - packed (x, y, z, radius), written when any child contributes
    * @param {number} [query] - BoundingSphereQuery forwarded to the children
-   * @returns {Boolean} whether any child contributed a sphere
+   * @returns {boolean} whether any child contributed a sphere
    * @carbon
    */
   GetBoundingSphere(out, query = 0)
@@ -765,6 +804,7 @@ export class EveStretch extends IEveFiringEffectElement
    * @adapted Forwards light collection to the authored child objects through the supplied
    *   light manager.
    * @carbon
+   * @param {Tr2LightManager} lightManager Receives the endpoint lights.
    */
   GetLights(lightManager)
   {
@@ -796,6 +836,8 @@ export class EveStretch extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @param {vec3} position The position; left untouched.
+   * @param {number} t The time; unused.
    */
   UpdateModelCenterWorldPosition(position, t)
   {
@@ -806,6 +848,7 @@ export class EveStretch extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @param {vec3} position The output position; left untouched.
    */
   GetModelCenterWorldPosition(position)
   {
@@ -816,6 +859,9 @@ export class EveStretch extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @param {vec3} min The output minimum corner; left untouched.
+   * @param {vec3} max The output maximum corner; left untouched.
+   * @returns {boolean} Always false.
    */
   GetLocalBoundingBox(min, max)
   {
@@ -827,6 +873,7 @@ export class EveStretch extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @param {mat4} transform Receives the identity matrix.
    */
   GetLocalToWorldTransform(transform)
   {
@@ -838,6 +885,7 @@ export class EveStretch extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @returns {number} The Tr2Lod level set by UpdateVisibility.
    */
   GetLODLevel()
   {
@@ -847,7 +895,12 @@ export class EveStretch extends IEveFiringEffectElement
   /** Tr2Lod (Tr2LodResource.h:7), the type GetLODLevel returns. */
   static Tr2Lod = Tr2Lod;
   static _identity = mat4.create();
-  /** The audio as Carbon's Tr2AudioStretchAuto, or null; the audio layer registers the class. */
+  /**
+   * The audio as Carbon's Tr2AudioStretchAuto, or null; the audio layer registers the class.
+   *
+   * @param {*} audio The audio object to cast.
+   * @returns {*} The audio as a Tr2AudioStretchAuto, or null.
+   */
   static _GetAutoAudio(audio)
   {
     const autoType = getRegisteredConstructor("Tr2AudioStretchAuto");

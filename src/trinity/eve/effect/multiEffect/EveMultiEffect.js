@@ -111,6 +111,7 @@ export class EveMultiEffect extends IListNotify
    *
    * @adapted Carbon's unordered_map is a prototype-free object, and a curve set is its own raw root.
    * @carbon
+   * @returns {Object<string, *>} The name map, without a prototype.
    */
   GetParameterMap()
   {
@@ -132,6 +133,7 @@ export class EveMultiEffect extends IListNotify
    * binding, then links the controllers to this effect unless only the bindings were asked for.
    *
    * @implemented
+   * @param {boolean} [onlyUpdateBindings=false] When true, the controllers are not relinked.
    */
   Rebind(onlyUpdateBindings = false)
   {
@@ -152,6 +154,7 @@ export class EveMultiEffect extends IListNotify
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Always true.
    */
   Initialize()
   {
@@ -168,6 +171,11 @@ export class EveMultiEffect extends IListNotify
    *
    * @implemented
    * @carbon
+   * @param {number} event The list event, a BLUELISTEVENT value with its flags.
+   * @param {number} [_key=0] The index of the changed entry; unused.
+   * @param {number} [_key2=0] The second index of a swap or move; unused.
+   * @param {*} [value=null] The inserted or removed entry, cast to the list's type.
+   * @param {BlueList|null} [list=null] The list that changed: the parameters, bindings or controllers.
    */
   OnListModified(event, _key = 0, _key2 = 0, value = null, list = null)
   {
@@ -201,6 +209,7 @@ export class EveMultiEffect extends IListNotify
    * Carbon method HandleControllerEvent (MAP_METHOD_AND_WRAP).
    *
    * @implemented
+   * @param {string} name The event name handed to every controller.
    */
   HandleControllerEvent(name)
   {
@@ -211,6 +220,8 @@ export class EveMultiEffect extends IListNotify
    * Carbon method SetControllerVariable (MAP_METHOD_AND_WRAP).
    *
    * @implemented
+   * @param {string} name The controller variable name.
+   * @param {number} value The value handed to every controller.
    */
   SetControllerVariable(name, value)
   {
@@ -221,6 +232,9 @@ export class EveMultiEffect extends IListNotify
    * Carbon method SetParameter (MAP_METHOD_AND_WRAP; EveMultiEffect.cpp:156-169): binds the first slot of that name.
    *
    * @implemented
+   * @param {string} parameterName The name of the slot to bind.
+   * @param {*} object The object to bind to the slot.
+   * @returns {boolean} True when a slot of that name was found and bound.
    */
   SetParameter(parameterName, object)
   {
@@ -251,6 +265,8 @@ export class EveMultiEffect extends IListNotify
    *
    * @implemented
    * @carbon
+   * @param {string} parameterName The slot name to find.
+   * @returns {EveMultiEffectParameter|null} The first matching slot, or null.
    */
   GetParameterByName(parameterName)
   {
@@ -281,6 +297,8 @@ export class EveMultiEffect extends IListNotify
    *
    * @implemented
    * @carbon
+   * @param {string} name The curve set name to match.
+   * @param {string} [rangeName=""] The named time range to play; empty plays from the start.
    */
   PlayCurveSet(name, rangeName = "")
   {
@@ -301,6 +319,7 @@ export class EveMultiEffect extends IListNotify
    *
    * @implemented
    * @carbon
+   * @param {string} name The curve set name to match.
    */
   StopCurveSet(name)
   {
@@ -317,6 +336,8 @@ export class EveMultiEffect extends IListNotify
    *
    * @implemented
    * @carbon
+   * @param {string} name The curve set name to match.
+   * @param {number} time The time given as both the real time and the simulation time.
    */
   UpdateCurveSet(name, time)
   {
@@ -332,6 +353,8 @@ export class EveMultiEffect extends IListNotify
    *
    * @implemented
    * @carbon
+   * @param {string} name The curve set name to match.
+   * @returns {number} The longest duration, or 0.
    */
   GetCurveSetDuration(name)
   {
@@ -352,6 +375,9 @@ export class EveMultiEffect extends IListNotify
    *
    * @implemented
    * @carbon
+   * @param {string} name The curve set name to match.
+   * @param {string} rangeName The named time range to measure.
+   * @returns {number} The longest range duration, or 0.
    */
   GetRangeDuration(name, rangeName)
   {
@@ -372,6 +398,7 @@ export class EveMultiEffect extends IListNotify
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext Supplies the frame time for the curve sets and bindings.
    */
   UpdateSyncronous(updateContext)
   {
@@ -387,6 +414,7 @@ export class EveMultiEffect extends IListNotify
    *
    * @adapted
    * @carbon
+   * @param {EveUpdateContext} _updateContext The update context; unused.
    */
   UpdateAsyncronous(_updateContext)
   {
@@ -397,6 +425,8 @@ export class EveMultiEffect extends IListNotify
    *
    * @adapted
    * @carbon
+   * @param {EveUpdateContext} _updateContext The update context; unused.
+   * @param {mat4} _parentTransform The parent transform; unused.
    */
   UpdateVisibility(_updateContext, _parentTransform)
   {
@@ -408,6 +438,8 @@ export class EveMultiEffect extends IListNotify
    *
    * @adapted
    * @carbon
+   * @param {Array} _renderables The renderable list; left untouched.
+   * @param {*} _impostors The impostor manager; unused.
    */
   GetRenderables__Impostors(_renderables, _impostors)
   {
@@ -418,6 +450,9 @@ export class EveMultiEffect extends IListNotify
    *
    * @implemented
    * @carbon
+   * @param {vec4} _sphere The output sphere; left untouched.
+   * @param {number} [_query=0] The bounding-sphere query; unused.
+   * @returns {boolean} Always false.
    */
   GetBoundingSphere(_sphere, _query = 0)
   {
@@ -430,6 +465,8 @@ export class EveMultiEffect extends IListNotify
    *
    * @adapted
    * @carbon
+   * @param {*} _vsData The vertex-shader per-object values; left untouched.
+   * @param {*} _psData The pixel-shader per-object values; left untouched.
    */
   GetPerObjectStructs(_vsData, _psData)
   {
@@ -441,6 +478,8 @@ export class EveMultiEffect extends IListNotify
    *
    * @adapted
    * @carbon
+   * @param {vec3} _position The position; left untouched.
+   * @param {number} _time The time; unused.
    */
   UpdateModelCenterWorldPosition(_position, _time)
   {
@@ -452,6 +491,7 @@ export class EveMultiEffect extends IListNotify
    *
    * @adapted
    * @carbon
+   * @param {vec3} _position The output position; left untouched.
    */
   GetModelCenterWorldPosition(_position)
   {
@@ -462,6 +502,9 @@ export class EveMultiEffect extends IListNotify
    *
    * @implemented
    * @carbon
+   * @param {vec3} _min The output minimum corner; left untouched.
+   * @param {vec3} _max The output maximum corner; left untouched.
+   * @returns {boolean} Always false.
    */
   GetLocalBoundingBox(_min, _max)
   {
@@ -474,6 +517,7 @@ export class EveMultiEffect extends IListNotify
    *
    * @adapted
    * @carbon
+   * @param {mat4} _transform The output matrix; left untouched.
    */
   GetLocalToWorldTransform(_transform)
   {
@@ -485,6 +529,7 @@ export class EveMultiEffect extends IListNotify
    *
    * @adapted
    * @carbon
+   * @param {*} _quadRenderer The quad renderer; unused.
    */
   RegisterWithQuadRenderer(_quadRenderer)
   {
@@ -496,6 +541,8 @@ export class EveMultiEffect extends IListNotify
    *
    * @adapted
    * @carbon
+   * @param {*} _frustum The frustum; unused.
+   * @param {*} _quadRenderer The quad renderer; unused.
    */
   AddQuadsToQuadRenderer(_frustum, _quadRenderer)
   {
@@ -504,6 +551,10 @@ export class EveMultiEffect extends IListNotify
   /**
    * Writes a name and value into a binding-root container that may be either a
    * Map or a plain object.
+   *
+   * @param {Map<string, *>|Object<string, *>} out The container to write into.
+   * @param {string} name The key.
+   * @param {*} value The value.
    */
   static _SetMapValue(out, name, value)
   {

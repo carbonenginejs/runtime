@@ -61,6 +61,8 @@ export class EveEllipseDefinition extends INotify
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
+   * @param {string|null} [_value=null] The changed member's name; unused, since any change calls the callback.
+   * @returns {boolean} Always true.
    */
   _OnNotifyMember(_value = null)
   {
@@ -73,6 +75,7 @@ export class EveEllipseDefinition extends INotify
    * null to unbind, and anything that is neither a function nor null throws.
    *
    * @carbon
+   * @param {Function|null} dirtyFlag The callback, or null to unbind.
    */
   SetDirtyFlag(dirtyFlag)
   {

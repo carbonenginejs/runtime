@@ -62,6 +62,7 @@ export class EveSmartLightAttributeModifierBucket extends EveSmartLightBaseAttri
    *
    * @implemented
    * @carbon
+   * @param {boolean} isActive The activation state to apply.
    */
   SetActive(isActive)
   {
@@ -80,6 +81,7 @@ export class EveSmartLightAttributeModifierBucket extends EveSmartLightBaseAttri
    *
    * @implemented
    * @carbon
+   * @param {boolean} active The activation state handed to the children.
    */
   ResetPlayTime(active)
   {
@@ -91,6 +93,7 @@ export class EveSmartLightAttributeModifierBucket extends EveSmartLightBaseAttri
    *
    * @implemented
    * @carbon
+   * @param {Array<vec4>} colorSet The inherited faction colour set.
    */
   SetInheritProperties(colorSet)
   {
@@ -106,6 +109,9 @@ export class EveSmartLightAttributeModifierBucket extends EveSmartLightBaseAttri
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext Supplies the frame delta and is passed to the children.
+   * @param {EveChildUpdateParams} params Passed to the children.
+   * @param {number} activationMultiplier The parent activation multiplier.
    */
   UpdateSyncronous(updateContext, params, activationMultiplier)
   {
@@ -124,6 +130,11 @@ export class EveSmartLightAttributeModifierBucket extends EveSmartLightBaseAttri
    *
    * @implemented
    * @carbon
+   * @param {vec3} attribute The attribute value the children modify.
+   * @param {PlacementDataWithIdentifier} placement The placement being processed.
+   * @param {vec3} entityPosition The entity position, passed to the children.
+   * @param {vec3} entityDirection The entity direction, passed to the children.
+   * @param {number} modifierStrength The strength multiplied into the bucket's activation strength.
    */
   ProcessAttributeModifier(attribute, placement, entityPosition, entityDirection, modifierStrength)
   {
@@ -142,6 +153,7 @@ export class EveSmartLightAttributeModifierBucket extends EveSmartLightBaseAttri
    *
    * @implemented
    * @carbon
+   * @param {boolean} [parentActive=true] The parent's activation request.
    */
   ResetChildren(parentActive = true)
   {

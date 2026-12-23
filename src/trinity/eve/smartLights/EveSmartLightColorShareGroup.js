@@ -89,6 +89,8 @@ export class EveSmartLightColorShareGroup extends EveSmartLightBaseGroup
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
+   * @param {string} propertyName The changed member's name; only "display" re-registers.
+   * @returns {boolean} Always true.
    */
   _OnNotifyMember(propertyName)
   {
@@ -103,6 +105,11 @@ export class EveSmartLightColorShareGroup extends EveSmartLightBaseGroup
    *
    * @implemented
    * @carbon
+   * @param {number} event The list event, a BLUELISTEVENT value with its flags.
+   * @param {number} _key The index of the changed entry; unused.
+   * @param {number} _key2 The second index of a swap or move; unused.
+   * @param {*} value The inserted or removed attribute modifier or light group.
+   * @param {BlueList} list The list that changed: the attribute modifiers or the light groups.
    */
   OnListModified(event, _key, _key2, value, list)
   {
@@ -192,6 +199,10 @@ export class EveSmartLightColorShareGroup extends EveSmartLightBaseGroup
    *
    * @implemented
    * @carbon
+   * @param {Array<PlacementDataWithIdentifier>} placements The distribution placements, handed to every light group.
+   * @param {number} size The number of placements.
+   * @param {TriFrustum} frustum The frustum handed to every light group.
+   * @param {Tr2QuadRenderer} quadRenderer The quad renderer handed to every light group.
    */
   AddQuadsToQuadRenderer(placements, size, frustum, quadRenderer)
   {
@@ -211,6 +222,8 @@ export class EveSmartLightColorShareGroup extends EveSmartLightBaseGroup
    *
    * @implemented
    * @carbon
+   * @param {Array} renderables Receives the light groups' renderables.
+   * @returns {Array} `renderables`.
    */
   GetRenderables(renderables)
   {
@@ -232,6 +245,9 @@ export class EveSmartLightColorShareGroup extends EveSmartLightBaseGroup
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext Passed to the light groups and the attribute modifiers.
+   * @param {EveChildUpdateParams} params Passed to the light groups and the attribute modifiers.
+   * @param {IEveDistributionMethod} distribution Passed to the light groups.
    */
   UpdateSyncronous__Distribution(updateContext, params, distribution)
   {
@@ -254,6 +270,9 @@ export class EveSmartLightColorShareGroup extends EveSmartLightBaseGroup
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext Passed to the light groups.
+   * @param {EveChildUpdateParams} params Supplies the activation strength and is passed to the light groups.
+   * @param {IEveDistributionMethod} distribution Passed to the light groups.
    */
   UpdateAsyncronous__Distribution(updateContext, params, distribution)
   {
@@ -288,6 +307,8 @@ export class EveSmartLightColorShareGroup extends EveSmartLightBaseGroup
    *
    * @implemented
    * @carbon
+   * @param {string} name The controller variable name.
+   * @param {number} value The value handed to the modifiers and the light groups.
    */
   SetControllerVariable(name, value)
   {
@@ -306,6 +327,7 @@ export class EveSmartLightColorShareGroup extends EveSmartLightBaseGroup
    *
    * @implemented
    * @carbon
+   * @param {Array<vec4>|null} colorSet The inherited faction colour set; null is ignored.
    */
   SetInheritProperties(colorSet)
   {
@@ -324,6 +346,7 @@ export class EveSmartLightColorShareGroup extends EveSmartLightBaseGroup
    *
    * @implemented
    * @carbon
+   * @param {Tr2QuadRenderer} quadRenderer The quad renderer handed to every light group.
    */
   RegisterWithQuadRenderer(quadRenderer)
   {
@@ -338,6 +361,9 @@ export class EveSmartLightColorShareGroup extends EveSmartLightBaseGroup
    *
    * @implemented
    * @carbon
+   * @param {ITr2DebugRenderer2} renderer The debug renderer handed to every light group.
+   * @param {Array<PlacementDataWithIdentifier>} placements The distribution placements.
+   * @param {number} size The number of placements.
    */
   RenderDebugInfo(renderer, placements, size)
   {
@@ -356,6 +382,9 @@ export class EveSmartLightColorShareGroup extends EveSmartLightBaseGroup
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext Passed to the light groups.
+   * @param {mat4} parentTransform Passed to the light groups.
+   * @param {number} parentLod The parent Tr2Lod, passed to the light groups.
    */
   UpdateVisibility(updateContext, parentTransform, parentLod)
   {

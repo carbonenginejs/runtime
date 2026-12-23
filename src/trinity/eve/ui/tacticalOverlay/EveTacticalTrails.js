@@ -160,6 +160,7 @@ export class EveTacticalTrails extends IEveSpaceObject2
    * @adapted idle release destroys the buffer retained by Carbon, freeing
    *   strongly registered AL storage without deterministic member destruction.
    * @carbon
+   * @param {number} _storage The TriStorageFlags; unused.
    */
   ReleaseResources(_storage)
   {
@@ -175,6 +176,7 @@ export class EveTacticalTrails extends IEveSpaceObject2
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Always true.
    */
   _OnPrepareResources()
   {
@@ -197,6 +199,7 @@ export class EveTacticalTrails extends IEveSpaceObject2
    * already tracked is logged and ignored. The ball is held weakly, as Carbon's BlueWeakRef holds it.
    *
    * @implemented
+   * @param {ITriVectorFunction|null} object The ball to track.
    */
   RegisterObject(object)
   {
@@ -221,6 +224,7 @@ export class EveTacticalTrails extends IEveSpaceObject2
    * Carbon UnregisterObject (cpp:104-111): stops tracking a ball; its trail fades out first.
    *
    * @implemented
+   * @param {ITriVectorFunction} object The ball to stop tracking.
    */
   UnregisterObject(object)
   {
@@ -237,6 +241,7 @@ export class EveTacticalTrails extends IEveSpaceObject2
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext Supplies the time, in Blue ticks, at which the balls are sampled.
    */
   UpdateSyncronous(updateContext)
   {
@@ -381,6 +386,7 @@ export class EveTacticalTrails extends IEveSpaceObject2
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} _updateContext The update context; unused.
    */
   UpdateAsyncronous(_updateContext)
   {
@@ -391,6 +397,8 @@ export class EveTacticalTrails extends IEveSpaceObject2
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} _updateContext The update context; unused.
+   * @param {mat4} _parentTransform The parent transform; unused.
    */
   UpdateVisibility(_updateContext, _parentTransform)
   {
@@ -401,6 +409,9 @@ export class EveTacticalTrails extends IEveSpaceObject2
    *
    * @implemented
    * @carbon
+   * @param {Array} out Receives these trails.
+   * @param {*} [_impostors=null] The impostor manager; unused.
+   * @returns {Array} `out`.
    */
   GetRenderables__Impostors(out, _impostors = null)
   {
@@ -413,6 +424,9 @@ export class EveTacticalTrails extends IEveSpaceObject2
    *
    * @implemented
    * @carbon
+   * @param {vec4} _sphere The output sphere; left untouched.
+   * @param {number} [_query=0] The bounding-sphere query; unused.
+   * @returns {boolean} Always false.
    */
   GetBoundingSphere(_sphere, _query = 0)
   {
@@ -424,6 +438,8 @@ export class EveTacticalTrails extends IEveSpaceObject2
    *
    * @implemented
    * @carbon
+   * @param {vec3} position Receives the origin.
+   * @param {number} _time The time; unused.
    */
   UpdateModelCenterWorldPosition(position, _time)
   {
@@ -435,6 +451,7 @@ export class EveTacticalTrails extends IEveSpaceObject2
    *
    * @implemented
    * @carbon
+   * @param {vec3} position Receives the origin.
    */
   GetModelCenterWorldPosition(position)
   {
@@ -446,6 +463,9 @@ export class EveTacticalTrails extends IEveSpaceObject2
    *
    * @implemented
    * @carbon
+   * @param {vec3} _min The output minimum corner; left untouched.
+   * @param {vec3} _max The output maximum corner; left untouched.
+   * @returns {boolean} Always false.
    */
   GetLocalBoundingBox(_min, _max)
   {
@@ -457,6 +477,7 @@ export class EveTacticalTrails extends IEveSpaceObject2
    *
    * @implemented
    * @carbon
+   * @param {mat4} transform Receives the identity matrix.
    */
   GetLocalToWorldTransform(transform)
   {
@@ -469,6 +490,10 @@ export class EveTacticalTrails extends IEveSpaceObject2
    *
    * @implemented
    * @carbon
+   * @param {ITriRenderBatchAccumulator} batches Receives the batch.
+   * @param {number} batchType The TriBatchType being drawn; only the transparent pass draws.
+   * @param {Tr2PerObjectData} perObjectData The per-object data set on the batch.
+   * @param {number} _reason The render reason; unused.
    */
   GetBatches(batches, batchType, perObjectData, _reason)
   {
@@ -491,6 +516,7 @@ export class EveTacticalTrails extends IEveSpaceObject2
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Always true.
    */
   HasTransparentBatches()
   {
@@ -502,6 +528,7 @@ export class EveTacticalTrails extends IEveSpaceObject2
    *
    * @implemented
    * @carbon
+   * @returns {number} Always 0.
    */
   GetSortValue()
   {
@@ -513,13 +540,22 @@ export class EveTacticalTrails extends IEveSpaceObject2
    *
    * @implemented
    * @carbon
+   * @param {ITriRenderBatchAccumulator} _accumulator The accumulator; unused.
+   * @returns {null} Always null.
    */
   GetPerObjectData(_accumulator)
   {
     return null;
   }
 
-  /** Carbon's anonymous-namespace DistanceFromPointToLine (cpp:23-35), in double precision. */
+  /**
+   * Carbon's anonymous-namespace DistanceFromPointToLine (cpp:23-35), in double precision.
+   *
+   * @param {vec3} point The point.
+   * @param {vec3} lineStart The start of the line.
+   * @param {vec3} lineEnd The end of the line.
+   * @returns {number} The distance from the point to the line, or to lineStart when the line has no length.
+   */
   static _DistanceFromPointToLine(point, lineStart, lineEnd)
   {
     const lx = lineEnd[0] - lineStart[0], ly = lineEnd[1] - lineStart[1], lz = lineEnd[2] - lineStart[2];
@@ -534,6 +570,14 @@ export class EveTacticalTrails extends IEveSpaceObject2
    * Carbon's anonymous-namespace WriteLineVerticesToBuffer (cpp:39-64): one segment's twelve vertices, row for row.
    * The segment quad is two triangles between pos1 and pos2, lineDir carrying the offset to the other end; the two
    * connector triangles fan pos2 towards pos3.
+   *
+   * @param {vec3} pos1 The segment start, relative to the ego ball.
+   * @param {number} time1 The start point's age as a fraction of fadeOutTime.
+   * @param {vec3} pos2 The segment end, relative to the ego ball.
+   * @param {number} time2 The end point's age as a fraction of fadeOutTime.
+   * @param {vec3} pos3 The next point, which the connector triangles fan towards.
+   * @param {Float32Array} floats The vertex data to write.
+   * @param {number} base The float offset of the segment's first vertex.
    */
   static _WriteLineVerticesToBuffer(pos1, time1, pos2, time2, pos3, floats, base)
   {
@@ -558,7 +602,20 @@ export class EveTacticalTrails extends IEveSpaceObject2
     write(floats, base, 11, pos2, nx, ny, nz, time2, -1, -1);
   }
 
-  /** One LineVertex: position, lineDir, time, quad. */
+  /**
+   * One LineVertex: position, lineDir, time, quad.
+   *
+   * @param {Float32Array} floats The vertex data to write.
+   * @param {number} base The float offset of the segment's first vertex.
+   * @param {number} index The vertex index within the segment.
+   * @param {vec3} position The vertex position.
+   * @param {number} dirX The x component of the line direction.
+   * @param {number} dirY The y component of the line direction.
+   * @param {number} dirZ The z component of the line direction.
+   * @param {number} time The vertex age as a fraction of fadeOutTime.
+   * @param {number} quadX The quad corner x, -1 or 1.
+   * @param {number} quadY The quad corner y, -1 or 1.
+   */
   static _WriteLineVertex(floats, base, index, position, dirX, dirY, dirZ, time, quadX, quadY)
   {
     let at = base + index * LINE_VERTEX_FLOATS;

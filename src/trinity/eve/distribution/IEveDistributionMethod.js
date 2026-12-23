@@ -38,6 +38,7 @@ export class IEveDistributionMethod extends IRoot
    *
    * @abstract
    * @carbon
+   * @param {number} _index Unused by this abstract declaration.
    */
   @be.abstract
   GetPlacementData(_index)
@@ -49,6 +50,8 @@ export class IEveDistributionMethod extends IRoot
    *
    * @abstract
    * @carbon
+   * @param {number} _index Unused by this abstract declaration.
+   * @param {vec3} _out Unused by this abstract declaration.
    */
   @be.abstract
   GetPlacementDataCenter(_index, _out)
@@ -71,6 +74,7 @@ export class IEveDistributionMethod extends IRoot
    *
    * @adapted
    * @carbon
+   * @param {EveUpdateContext} _updateContext The update context; unused by this empty hook.
    */
   UpdateSyncronous(_updateContext)
   {
@@ -81,6 +85,7 @@ export class IEveDistributionMethod extends IRoot
    *
    * @adapted
    * @carbon
+   * @param {EveUpdateContext} _updateContext The update context; unused by this empty hook.
    */
   UpdateAsyncronous(_updateContext)
   {
@@ -91,6 +96,8 @@ export class IEveDistributionMethod extends IRoot
    *
    * @adapted
    * @carbon
+   * @param {string} _name The controller variable name; unused by this empty hook.
+   * @param {number} _value The controller variable value; unused by this empty hook.
    */
   SetControllerVariable(_name, _value)
   {

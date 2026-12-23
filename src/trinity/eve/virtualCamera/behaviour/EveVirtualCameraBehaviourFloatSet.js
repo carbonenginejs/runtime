@@ -43,6 +43,9 @@ export class EveVirtualCameraBehaviourFloatSet extends EveVirtualCameraBehaviour
    *
    * @implemented
    * @carbon
+   * @param {EveVirtualCamera} _camera The camera; unused.
+   * @param {number} current The running value.
+   * @returns {number} The authored value minus current.
    */
   Update(_camera, current)
   {

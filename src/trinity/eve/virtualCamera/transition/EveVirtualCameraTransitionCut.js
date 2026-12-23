@@ -23,6 +23,7 @@ export class EveVirtualCameraTransitionCut extends EveVirtualCameraTransitionBas
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Always true.
    */
   IsComplete()
   {
@@ -35,6 +36,7 @@ export class EveVirtualCameraTransitionCut extends EveVirtualCameraTransitionBas
    *
    * @implemented
    * @carbon
+   * @param {number} deltaTime The frame delta in seconds, passed to the base update.
    */
   Update(deltaTime)
   {

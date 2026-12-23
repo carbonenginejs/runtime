@@ -30,7 +30,10 @@ const WORLD_SPHERE = vec4.create();
 export class EveCurveLineSet extends Tr2CurveLineSet
 {
 
-  /** Creates the default line and picking effects. */
+  /**
+   * Creates the default line and picking effects.
+   * The line effect uses Lines3D.fx and the picking effect Lines3DPicking.fx.
+   */
   constructor()
   {
     super();
@@ -65,6 +68,7 @@ export class EveCurveLineSet extends Tr2CurveLineSet
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} _updateContext The update context; unused.
    */
   UpdateSyncronous(_updateContext)
   {
@@ -75,6 +79,7 @@ export class EveCurveLineSet extends Tr2CurveLineSet
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} _updateContext The update context; unused.
    */
   UpdateAsyncronous(_updateContext)
   {
@@ -85,6 +90,7 @@ export class EveCurveLineSet extends Tr2CurveLineSet
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext The update context; unused by the empty body.
    */
   Update__UpdateContext(updateContext)
   {
@@ -96,6 +102,8 @@ export class EveCurveLineSet extends Tr2CurveLineSet
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext Passed on to Update__UpdateContext.
+   * @returns {void} Nothing; Update__UpdateContext returns no value.
    */
   Update(updateContext)
   {
@@ -107,6 +115,8 @@ export class EveCurveLineSet extends Tr2CurveLineSet
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext Supplies the frustum for the cull.
+   * @param {mat4} parentTransform The parent transform composed after the local transform.
    */
   @be.contextual(["camera"])
   UpdateVisibility(updateContext, parentTransform)
@@ -134,6 +144,8 @@ export class EveCurveLineSet extends Tr2CurveLineSet
    *
    * @implemented
    * @carbon
+   * @param {Array} renderables Receives this line set when it is visible.
+   * @returns {Array} `renderables`.
    */
   GetRenderables(renderables)
   {
@@ -145,6 +157,9 @@ export class EveCurveLineSet extends Tr2CurveLineSet
    *
    * @implemented
    * @carbon
+   * @param {Array} renderables Receives this line set when it is visible.
+   * @param {*} _impostors The impostor manager; unused.
+   * @returns {Array} `renderables`.
    */
   GetRenderables__Impostors(renderables, _impostors)
   {
@@ -160,6 +175,9 @@ export class EveCurveLineSet extends Tr2CurveLineSet
    *
    * @implemented
    * @carbon
+   * @param {vec4} out Receives the local bounding sphere.
+   * @param {number} [_query=0] The bounding-sphere query; unused.
+   * @returns {boolean} Always true.
    */
   GetBoundingSphere(out, _query = 0)
   {
@@ -173,6 +191,8 @@ export class EveCurveLineSet extends Tr2CurveLineSet
    *
    * @implemented
    * @carbon
+   * @param {ITriRenderBatchAccumulator} accumulator Allocates the per-object data.
+   * @returns {Tr2PerObjectDataStandard} The vertex and pixel records with the world matrix.
    */
   GetPerObjectData(accumulator)
   {
@@ -189,6 +209,7 @@ export class EveCurveLineSet extends Tr2CurveLineSet
    *
    * @implemented
    * @carbon
+   * @returns {number} Always TR2_LOD_HIGH.
    */
   GetLODLevel()
   {
@@ -200,6 +221,8 @@ export class EveCurveLineSet extends Tr2CurveLineSet
    *
    * @implemented
    * @carbon
+   * @param {vec3} _position The position; left untouched.
+   * @param {number} _time The time; unused.
    */
   UpdateModelCenterWorldPosition(_position, _time)
   {
@@ -210,6 +233,7 @@ export class EveCurveLineSet extends Tr2CurveLineSet
    *
    * @implemented
    * @carbon
+   * @param {vec3} _position The output position; left untouched.
    */
   GetModelCenterWorldPosition(_position)
   {
@@ -220,6 +244,9 @@ export class EveCurveLineSet extends Tr2CurveLineSet
    *
    * @implemented
    * @carbon
+   * @param {vec3} _minBounds The output minimum corner; left untouched.
+   * @param {vec3} _maxBounds The output maximum corner; left untouched.
+   * @returns {boolean} Always false.
    */
   GetLocalBoundingBox(_minBounds, _maxBounds)
   {
@@ -231,6 +258,8 @@ export class EveCurveLineSet extends Tr2CurveLineSet
    *
    * @implemented
    * @carbon
+   * @param {mat4} out Receives the identity matrix.
+   * @returns {mat4} `out`.
    */
   GetLocalToWorldTransform(out)
   {

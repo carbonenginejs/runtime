@@ -55,6 +55,15 @@ export class EveVirtualCameraBehaviourVector3Offset extends EveVirtualCameraBeha
    *
    * @adapted
    * @carbon
+   * @param {EveVirtualCamera} _camera The camera; unused.
+   * @param {vec3} _current The running value; unused.
+   * @param {number} _deltaTime The frame delta; unused.
+   * @param {number} _localElapsedTime The local elapsed time; unused.
+   * @param {vec3} _anchorPosition The anchor centre; unused.
+   * @param {number} anchorRadius The anchor radius, applied when proportional is set.
+   * @param {vec3} anchorForwardDirection The anchor forward direction, used when world is false.
+   * @param {vec3} out Receives the offset.
+   * @returns {vec3} `out`.
    */
   Update(_camera, _current, _deltaTime, _localElapsedTime, _anchorPosition, anchorRadius, anchorForwardDirection, out)
   {

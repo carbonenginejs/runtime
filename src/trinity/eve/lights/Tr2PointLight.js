@@ -76,6 +76,8 @@ export class Tr2PointLight extends Tr2Light
   /**
    * m_lightData.flags (uint16_t) [READWRITE, PERSIST], with Tr2LightFlagChooser and no ENUM bit (Tr2PointLight_Blue.cpp:18).
    * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Lights/Tr2PointLight_Blue.cpp:18); chooser Tr2LightFlagChooser (trinity/trinity/Lights/Tr2Light_Blue.cpp:34).
+   *
+   * @returns {number} The light flag bits.
    */
   @type.uint16
   get flags()
@@ -83,39 +85,63 @@ export class Tr2PointLight extends Tr2Light
     return this._lightData.flags;
   }
 
-  /** Writes m_lightData.flags. */
+  /**
+   * Writes m_lightData.flags.
+   *
+   * @param {number} value The light flag bits.
+   */
   set flags(value)
   {
     this._lightData.flags = value;
   }
 
-  /** m_lightData.position (Vector3) [READWRITE, PERSIST] (Tr2PointLight_Blue.cpp:19). */
+  /**
+   * m_lightData.position (Vector3) [READWRITE, PERSIST] (Tr2PointLight_Blue.cpp:19).
+   *
+   * @returns {vec3} The light data's position vector itself.
+   */
   @type.vec3
   get position()
   {
     return this._lightData.position;
   }
 
-  /** Writes m_lightData.position in place. */
+  /**
+   * Writes m_lightData.position in place.
+   *
+   * @param {vec3} value The position, copied into the light data.
+   */
   set position(value)
   {
     vec3.copy(this._lightData.position, value);
   }
 
-  /** m_lightData.rotation (Quaternion) [READWRITE, PERSIST] (Tr2PointLight_Blue.cpp:20). */
+  /**
+   * m_lightData.rotation (Quaternion) [READWRITE, PERSIST] (Tr2PointLight_Blue.cpp:20).
+   *
+   * @returns {quat} The light data's rotation quaternion itself.
+   */
   @type.quat
   get rotation()
   {
     return this._lightData.rotation;
   }
 
-  /** Writes m_lightData.rotation in place. */
+  /**
+   * Writes m_lightData.rotation in place.
+   *
+   * @param {quat} value The rotation, copied into the light data.
+   */
   set rotation(value)
   {
     quat.copy(this._lightData.rotation, value);
   }
 
-  /** m_lightData.boneIndex (int32_t) [READWRITE, PERSIST, NOTIFY] (Tr2PointLight_Blue.cpp:21). */
+  /**
+   * m_lightData.boneIndex (int32_t) [READWRITE, PERSIST, NOTIFY] (Tr2PointLight_Blue.cpp:21).
+   *
+   * @returns {number} The bone index.
+   */
 
 
   @type.int32
@@ -124,39 +150,63 @@ export class Tr2PointLight extends Tr2Light
     return this._lightData.boneIndex;
   }
 
-  /** Writes m_lightData.boneIndex. */
+  /**
+   * Writes m_lightData.boneIndex.
+   *
+   * @param {number} value The bone index.
+   */
   set boneIndex(value)
   {
     this._lightData.boneIndex = value;
   }
 
-  /** m_lightData.radius (float) [READWRITE, PERSIST] (Tr2PointLight_Blue.cpp:23). */
+  /**
+   * m_lightData.radius (float) [READWRITE, PERSIST] (Tr2PointLight_Blue.cpp:23).
+   *
+   * @returns {number} The radius.
+   */
   @type.float32
   get radius()
   {
     return this._lightData.radius;
   }
 
-  /** Writes m_lightData.radius. */
+  /**
+   * Writes m_lightData.radius.
+   *
+   * @param {number} value The radius.
+   */
   set radius(value)
   {
     this._lightData.radius = value;
   }
 
-  /** m_lightData.innerRadius (float) [READWRITE, PERSIST] (Tr2PointLight_Blue.cpp:24). */
+  /**
+   * m_lightData.innerRadius (float) [READWRITE, PERSIST] (Tr2PointLight_Blue.cpp:24).
+   *
+   * @returns {number} The inner radius.
+   */
   @type.float32
   get innerRadius()
   {
     return this._lightData.innerRadius;
   }
 
-  /** Writes m_lightData.innerRadius. */
+  /**
+   * Writes m_lightData.innerRadius.
+   *
+   * @param {number} value The inner radius.
+   */
   set innerRadius(value)
   {
     this._lightData.innerRadius = value;
   }
 
-  /** m_lightData.color (Color) [READWRITE, PERSIST, NOTIFY] (Tr2PointLight_Blue.cpp:26). */
+  /**
+   * m_lightData.color (Color) [READWRITE, PERSIST, NOTIFY] (Tr2PointLight_Blue.cpp:26).
+   *
+   * @returns {vec4} The light data's color itself.
+   */
 
 
   @type.color
@@ -165,13 +215,21 @@ export class Tr2PointLight extends Tr2Light
     return this._lightData.color;
   }
 
-  /** Writes m_lightData.color in place. */
+  /**
+   * Writes m_lightData.color in place.
+   *
+   * @param {vec4} value The color, copied into the light data.
+   */
   set color(value)
   {
     color.copy(this._lightData.color, value);
   }
 
-  /** m_lightData.brightness (float) [READWRITE, PERSIST, NOTIFY] (Tr2PointLight_Blue.cpp:27). */
+  /**
+   * m_lightData.brightness (float) [READWRITE, PERSIST, NOTIFY] (Tr2PointLight_Blue.cpp:27).
+   *
+   * @returns {number} The brightness.
+   */
 
 
   @type.float32
@@ -180,46 +238,74 @@ export class Tr2PointLight extends Tr2Light
     return this._lightData.brightness;
   }
 
-  /** Writes m_lightData.brightness. */
+  /**
+   * Writes m_lightData.brightness.
+   *
+   * @param {number} value The brightness.
+   */
   set brightness(value)
   {
     this._lightData.brightness = value;
   }
 
-  /** m_lightData.noiseAmplitude (float) [READWRITE, PERSIST] (Tr2PointLight_Blue.cpp:29). */
+  /**
+   * m_lightData.noiseAmplitude (float) [READWRITE, PERSIST] (Tr2PointLight_Blue.cpp:29).
+   *
+   * @returns {number} The noise amplitude.
+   */
   @type.float32
   get noiseAmplitude()
   {
     return this._lightData.noiseAmplitude;
   }
 
-  /** Writes m_lightData.noiseAmplitude. */
+  /**
+   * Writes m_lightData.noiseAmplitude.
+   *
+   * @param {number} value The noise amplitude.
+   */
   set noiseAmplitude(value)
   {
     this._lightData.noiseAmplitude = value;
   }
 
-  /** m_lightData.noiseFrequency (float) [READWRITE, PERSIST] (Tr2PointLight_Blue.cpp:30). */
+  /**
+   * m_lightData.noiseFrequency (float) [READWRITE, PERSIST] (Tr2PointLight_Blue.cpp:30).
+   *
+   * @returns {number} The noise frequency.
+   */
   @type.float32
   get noiseFrequency()
   {
     return this._lightData.noiseFrequency;
   }
 
-  /** Writes m_lightData.noiseFrequency. */
+  /**
+   * Writes m_lightData.noiseFrequency.
+   *
+   * @param {number} value The noise frequency.
+   */
   set noiseFrequency(value)
   {
     this._lightData.noiseFrequency = value;
   }
 
-  /** m_lightData.noiseOctaves (uint32_t) [READWRITE, PERSIST] (Tr2PointLight_Blue.cpp:31). */
+  /**
+   * m_lightData.noiseOctaves (uint32_t) [READWRITE, PERSIST] (Tr2PointLight_Blue.cpp:31).
+   *
+   * @returns {number} The noise octave count.
+   */
   @type.uint32
   get noiseOctaves()
   {
     return this._lightData.noiseOctaves;
   }
 
-  /** Writes m_lightData.noiseOctaves. */
+  /**
+   * Writes m_lightData.noiseOctaves.
+   *
+   * @param {number} value The noise octave count.
+   */
   set noiseOctaves(value)
   {
     this._lightData.noiseOctaves = value;
@@ -228,6 +314,8 @@ export class Tr2PointLight extends Tr2Light
   /**
    * m_lightData.lightingQuality.m_filter (uint8_t) [READWRITE, PERSIST, NOTIFY], with LightingQualityFilterChooser and no ENUM bit (Tr2PointLight_Blue.cpp:33): one bit per LightingQuality the light is active under.
    * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Lights/Tr2PointLight_Blue.cpp:33); chooser LightingQualityFilterChooser (trinity/trinity/Lights/Tr2Light_Blue.cpp:16).
+   *
+   * @returns {number} The lighting quality filter bits.
    */
   @type.uint8
   get lightingQuality()
@@ -235,7 +323,11 @@ export class Tr2PointLight extends Tr2Light
     return this._lightData.lightingQuality;
   }
 
-  /** Writes m_lightData.lightingQuality.m_filter. */
+  /**
+   * Writes m_lightData.lightingQuality.m_filter.
+   *
+   * @param {number} value The lighting quality filter bits.
+   */
   set lightingQuality(value)
   {
     this._lightData.lightingQuality = value;
@@ -250,6 +342,7 @@ export class Tr2PointLight extends Tr2Light
    * (trinity/trinity/Lights/Tr2PointLight_Blue.cpp:34; Tr2Light_Blue.cpp:8-14).
    *
    * @adapted EVE/Carbon version conflict: shipped files store the four-byte PerLightShadowSetting; Carbon Tr2PointLight_Blue.cpp:34
+   * @returns {number} The PerLightShadowSetting value.
    */
   @type.int32
   @type.enum("trinity.PerLightShadowSetting")
@@ -258,7 +351,11 @@ export class Tr2PointLight extends Tr2Light
     return this._lightData.castsShadows;
   }
 
-  /** Writes m_lightData.castsShadows. */
+  /**
+   * Writes m_lightData.castsShadows.
+   *
+   * @param {number} value The PerLightShadowSetting value.
+   */
   set castsShadows(value)
   {
     this._lightData.castsShadows = value;
@@ -267,6 +364,8 @@ export class Tr2PointLight extends Tr2Light
   /**
    * m_lightData.tags.reflects.m_filter (uint8_t) [READWRITE, PERSIST, NOTIFY], with ReflectionQualityFilterChooser and no ENUM bit (Tr2PointLight_Blue.cpp:35): one bit per ReflectionQuality a reflection probe face takes the light under.
    * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Lights/Tr2PointLight_Blue.cpp:35); chooser ReflectionQualityFilterChooser (trinity/trinity/Lights/Tr2Light_Blue.cpp:24).
+   *
+   * @returns {number} The reflection quality filter bits.
    */
   @type.uint8
   get reflectionMode()
@@ -274,13 +373,21 @@ export class Tr2PointLight extends Tr2Light
     return this._lightData.reflectionMode;
   }
 
-  /** Writes m_lightData.tags.reflects.m_filter. */
+  /**
+   * Writes m_lightData.tags.reflects.m_filter.
+   *
+   * @param {number} value The reflection quality filter bits.
+   */
   set reflectionMode(value)
   {
     this._lightData.reflectionMode = value;
   }
 
-  /** m_lightData.isVolumetric (bool) [READWRITE, PERSIST, NOTIFY] (Tr2PointLight_Blue.cpp:36). */
+  /**
+   * m_lightData.isVolumetric (bool) [READWRITE, PERSIST, NOTIFY] (Tr2PointLight_Blue.cpp:36).
+   *
+   * @returns {boolean} True when the light is volumetric.
+   */
 
 
   @type.boolean
@@ -289,7 +396,11 @@ export class Tr2PointLight extends Tr2Light
     return this._lightData.isVolumetric;
   }
 
-  /** Writes m_lightData.isVolumetric. */
+  /**
+   * Writes m_lightData.isVolumetric.
+   *
+   * @param {boolean} value True to make the light volumetric.
+   */
   set isVolumetric(value)
   {
     this._lightData.isVolumetric = value;

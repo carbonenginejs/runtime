@@ -87,7 +87,11 @@ export class Tr2OcclusionBuffer extends Tr2DeviceResource
   /** The shared occlusion service survives timer eviction; explicit release retains native storage-mask behavior. */
   _neverPurge = true;
 
-  /** Carbon's constructor (cpp:15-22). */
+  /**
+   * Carbon's constructor (cpp:15-22).
+   * Creates the occluder management effect on its effect path and the GPU buffer,
+   * and registers the buffer as the global variable FlareOcclusionBuffer.
+   */
   constructor()
   {
     super();
@@ -167,6 +171,7 @@ export class Tr2OcclusionBuffer extends Tr2DeviceResource
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Always true.
    */
   _OnPrepareResources()
   {
@@ -231,6 +236,7 @@ export class Tr2OcclusionBuffer extends Tr2DeviceResource
    *
    * @implemented
    * @carbon
+   * @returns {Tr2OcclusionBuffer} The shared instance, created on first call.
    */
   static getInstance()
   {

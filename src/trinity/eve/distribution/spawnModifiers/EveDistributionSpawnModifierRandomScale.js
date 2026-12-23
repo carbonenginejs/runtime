@@ -59,6 +59,7 @@ export class EveDistributionSpawnModifierRandomScale extends IEveDistributionSpa
    *
    * @adapted
    * @carbon
+   * @returns {boolean} Always true.
    */
   Initialize()
   {
@@ -73,6 +74,8 @@ export class EveDistributionSpawnModifierRandomScale extends IEveDistributionSpa
    *
    * @adapted
    * @carbon
+   * @param {PlacementDataWithIdentifier} placement The spawning placement whose initial scale is replaced or multiplied; its unique id seeds the draw.
+   * @param {number} _numPlacements The pool size; unused.
    */
   ProcessSpawnModifier(placement, _numPlacements)
   {

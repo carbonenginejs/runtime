@@ -284,6 +284,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
    * (EveSpaceSceneRenderDriver_Blue.cpp:78-82): the scene to render.
    *
    * @implemented
+   * @returns {EveSpaceScene|null} The scene to render.
    */
   @type.rootRef("EveSpaceScene")
   get scene()
@@ -295,6 +296,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
    * Assigns the scene through Carbon's SetScene.
    *
    * @implemented
+   * @param {EveSpaceScene|null} value The scene to render.
    */
   set scene(value)
   {
@@ -307,6 +309,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
    * stops sharing temporary GPU resources.
    *
    * @implemented
+   * @returns {boolean} True when the pool is in debug mode.
    */
   @type.boolean
   get debugMode()
@@ -318,6 +321,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
    * Toggles the pool's debug mode through Carbon's SetDebugMode.
    *
    * @implemented
+   * @param {boolean} value True to put the pool in debug mode.
    */
   set debugMode(value)
   {
@@ -726,6 +730,8 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
   /**
    * Creates the scene distortion effect and assigns its authored postprocess
    * effect path.
+   *
+   * @returns {Tr2Effect} The new distortion effect.
    */
   static _CreateDistortionEffect()
   {
@@ -837,13 +843,21 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
     return this;
   }
 
-  /** @returns {CjsBatchManager|null} The composed batch manager. */
+  /**
+   * Returns the batch manager this driver was composed with.
+   *
+   * @returns {CjsBatchManager|null} The composed batch manager.
+   */
   GetBatchManager()
   {
     return this._batchManager;
   }
 
-  /** @returns {TriFrustum} The frustum derived by the last Execute. */
+  /**
+   * Returns the frustum this driver derived for the last frame.
+   *
+   * @returns {TriFrustum} The frustum derived by the last Execute.
+   */
   GetFrustum()
   {
     return this._frustum;
@@ -970,6 +984,12 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
    *   the renderer and Render3DUI does not run (Carbon runs both, cpp:599-603).
    *   JS returns a submission boolean. The
    *   reflection correction lookup is renewed (KeepAlive) where it is published.
+   * @param {Array<Tr2TextureAL>|Tr2TextureAL|null} [destinations=null] The destination texture, or a list whose first entry is used.
+   * @param {Array|null} [_outputs=null] The named outputs; unused.
+   * @param {number} [realTime=0] The real time handed to the scene update and the background node.
+   * @param {number} [simTime=0] The simulation time handed to the scene update and the background node.
+   * @param {Tr2ProfileTimer} rootTimer The timer the frame's sections are timed under.
+   * @param {Tr2RenderContext|null} [renderContext=null] The render context; nothing runs without one.
    * @returns {boolean} Whether anything was submitted.
    * @carbon
    */
@@ -1210,6 +1230,8 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
    * through this driver's reference, and a null is Carbon's typed-null
    * Tr2TextureAL{}. A pool handle is released once its texture is taken, as
    * Carbon's temporary does at the end of the statement.
+   *
+   * @param {GpuResourceHandle|null} handle The pool handle of the SSAO texture, or null to register an empty texture.
    */
   _RegisterSSAOMap(handle)
   {
@@ -1905,7 +1927,15 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
     }
   }
 
-  /** A render-target pool texture of the scene's size. */
+  /**
+   * A render-target pool texture of the scene's size.
+   *
+   * @param {string} name The pool name of the texture.
+   * @param {TextureSize2D} size The texture size.
+   * @param {number} format The pixel format.
+   * @param {number} [gpuUsage=RENDER_TARGET|SHADER_RESOURCE] The Tr2GpuUsage bits.
+   * @returns {GpuResourceHandle} The pool handle of the texture.
+   */
   _TempTexture(name, size, format, gpuUsage = Tr2GpuUsage.RENDER_TARGET | Tr2GpuUsage.SHADER_RESOURCE)
   {
     return this._gpuResourcePool.GetTempTexture__Size(name, size, format, gpuUsage);
@@ -1915,6 +1945,8 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
    * Binds the pool and prepares the renderer against the frame's context, once
    * per context. Carbon's pool and renderer are device resources, ready before
    * any frame; ours are handed the context here instead.
+   *
+   * @param {Tr2RenderContext} renderContext The frame's render context.
    */
   _PrepareContext(renderContext)
   {
@@ -1930,6 +1962,10 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
    * borrows depth after the background node (cpp:471). Adapted: JS groups
    * the native local pool handles in one frame record for explicit cleanup
    * instead of C++ RAII.
+   *
+   * @param {Tr2TextureAL} target The destination, whose size sets the render size.
+   * @param {Tr2RenderContext} renderContext The frame's render context.
+   * @returns {object} The frame record holding the size, the colour handle and empty slots for the other targets.
    */
   _BeginOffscreen(target, renderContext)
   {
@@ -1959,7 +1995,11 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
     };
   }
 
-  /** Returns the scene's targets when the frame ends without a post process. */
+  /**
+   * Returns the scene's targets when the frame ends without a post process.
+   *
+   * @param {object} offscreen The frame record from _BeginOffscreen; its colour, depth, velocity and opaque handles are freed.
+   */
   _EndOffscreen(offscreen)
   {
     for (const handle of [ offscreen.color, offscreen.depth, offscreen.velocity, offscreen.opaque ])
@@ -1971,6 +2011,10 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
   /**
    * Binds the destination and runs the post process into it (cpp:602-609).
    * Execute owns and frees both handles, as Carbon moves them into it.
+   *
+   * @param {Tr2TextureAL} target The destination.
+   * @param {object} offscreen The frame record whose colour, depth, velocity and opaque targets feed the post process.
+   * @param {Tr2RenderContext} renderContext The frame's render context.
    */
   _PostProcess(target, offscreen, renderContext)
   {

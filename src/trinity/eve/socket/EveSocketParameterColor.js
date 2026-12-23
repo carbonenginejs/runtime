@@ -65,6 +65,9 @@ export class EveSocketParameterColor extends EveSocketParameterBindingBase
    * Captures a copy of the external parameter's current value as a default,
    * keeping it at zero unless the source is a four-component value; always
    * succeeds, so a bind is never refused on its account.
+   *
+   * @param {Tr2ExternalParameter} externalParameter The external parameter whose current value is read.
+   * @returns {boolean} Always true.
    */
   ExtractDefault(externalParameter)
   {

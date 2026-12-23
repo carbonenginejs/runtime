@@ -109,6 +109,7 @@ export class EveLocalPositionCurve extends ITriVectorFunction
    * Post-construction hook that selects the behaviour, defaulting to POS_NONE.
    *
    * @implemented
+   * @param {number} [behavior=POS_NONE] The LocalPositionBehavior value to select.
    */
   __init__(behavior = EveLocalPositionCurve.LocalPositionBehavior.POS_NONE)
   {
@@ -120,6 +121,7 @@ export class EveLocalPositionCurve extends ITriVectorFunction
    * evaluates.
    *
    * @implemented
+   * @param {number} behavior The LocalPositionBehavior value, converted to an integer.
    */
   SetBehavior(behavior)
   {
@@ -219,6 +221,7 @@ export class EveLocalPositionCurve extends ITriVectorFunction
    * @adapted Carbon's call resolves to its no-op double Update overload; forwarding to the collapsed dispatching
    *   Update would be more active than the donor.
    * @carbon
+   * @param {number} _time The time; unused.
    */
   UpdateValue(_time)
   {
@@ -230,6 +233,9 @@ export class EveLocalPositionCurve extends ITriVectorFunction
    *
    * @implemented
    * @carbon
+   * @param {number} _time The time; unused.
+   * @param {vec3} out Left untouched.
+   * @returns {vec3} `out`.
    */
   GetValueDotAt(_time, out)
   {
@@ -242,6 +248,9 @@ export class EveLocalPositionCurve extends ITriVectorFunction
    *
    * @implemented
    * @carbon
+   * @param {number} _time The time; unused.
+   * @param {vec3} out Left untouched.
+   * @returns {vec3} `out`.
    */
   GetValueDoubleDotAt(_time, out)
   {
@@ -252,6 +261,7 @@ export class EveLocalPositionCurve extends ITriVectorFunction
    * Widens the last computed value into a double-precision three-element buffer for the camera-relative path; it does not re-evaluate the behaviour.
    *
    * @adapted Carbon's Vector3d is any three-element numeric output buffer here.
+   * @param {number} _time The time; unused.
    * @param {Float64Array} out - caller-owned
    * @returns {Float64Array} out
    * @carbon
@@ -270,6 +280,9 @@ export class EveLocalPositionCurve extends ITriVectorFunction
    * absent.
    *
    * @carbon
+   * @param {number} time The time, in Blue ticks, at which the driving curves are sampled.
+   * @param {vec3} out Receives the position.
+   * @returns {vec3} `out`.
    */
   CalculateOffsetPosition(time, out)
   {
@@ -294,6 +307,9 @@ export class EveLocalPositionCurve extends ITriVectorFunction
    * parent.
    *
    * @carbon
+   * @param {number} time The time, in Blue ticks, at which the driving curves are sampled.
+   * @param {vec3} out Receives the position.
+   * @returns {vec3} `out`.
    */
   CalculateOffsetPlaneRotation(time, out)
   {
@@ -321,6 +337,9 @@ export class EveLocalPositionCurve extends ITriVectorFunction
    * exceed 10.
    *
    * @carbon
+   * @param {number} time The time, in Blue ticks, at which the driving curves are sampled.
+   * @param {vec3} out Receives the position.
+   * @returns {vec3} `out`.
    */
   CalculateNearestBoundingPoint(time, out)
   {
@@ -357,6 +376,9 @@ export class EveLocalPositionCurve extends ITriVectorFunction
    * at time; out is unchanged when there is no parent.
    *
    * @carbon
+   * @param {number} time The time handed to the parent's UpdateModelCenterWorldPosition.
+   * @param {vec3} out Receives the model centre.
+   * @returns {vec3} `out`.
    */
   GetCenterBoundingSphere(time, out)
   {
@@ -373,6 +395,9 @@ export class EveLocalPositionCurve extends ITriVectorFunction
    * not an ITriTargetable leaves out unchanged (Carbon logs an error).
    *
    * @carbon
+   * @param {number} time The time, in Blue ticks, at which the align curve is sampled on the first call.
+   * @param {vec3} out Receives the locator position.
+   * @returns {vec3} `out`.
    */
   GetDamageLocator(time, out)
   {
@@ -394,6 +419,9 @@ export class EveLocalPositionCurve extends ITriVectorFunction
    * locator back towards the aligned point.
    *
    * @carbon
+   * @param {number} time The time, in Blue ticks, at which the align curve is sampled.
+   * @param {vec3} out Receives the locator position.
+   * @returns {vec3} `out`.
    */
   GetDamageLocatorImpact(time, out)
   {
@@ -423,6 +451,9 @@ export class EveLocalPositionCurve extends ITriVectorFunction
    * not an EveSpaceObject2.
    *
    * @carbon
+   * @param {number} _time The time; unused.
+   * @param {vec3} out Receives the locator position.
+   * @returns {vec3} `out`.
    */
   GetNearestFiringLocator(_time, out)
   {
@@ -442,6 +473,9 @@ export class EveLocalPositionCurve extends ITriVectorFunction
    * configured muzzle; out is unchanged without a turret set.
    *
    * @carbon
+   * @param {number} _time The time; unused.
+   * @param {vec3} out Receives the firing bone translation.
+   * @returns {vec3} `out`.
    */
   GetFiringTurretPosition(_time, out)
   {

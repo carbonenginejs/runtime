@@ -41,6 +41,7 @@ export class EveVirtualCameraBehaviourFloatBase extends INotify
    *
    * @implemented
    * @carbon
+   * @returns {string} The behaviour name.
    */
   GetName()
   {
@@ -53,6 +54,7 @@ export class EveVirtualCameraBehaviourFloatBase extends INotify
    *
    * @implemented
    * @carbon
+   * @param {*} name The new name, converted to a string.
    */
   SetName(name)
   {
@@ -66,6 +68,8 @@ export class EveVirtualCameraBehaviourFloatBase extends INotify
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
+   * @param {string} propertyName The changed member's name; only "name" is handled.
+   * @returns {boolean} Always true.
    */
   _OnNotifyMember(propertyName)
   {
@@ -78,6 +82,7 @@ export class EveVirtualCameraBehaviourFloatBase extends INotify
    *
    * @implemented
    * @carbon
+   * @returns {boolean} True when the behaviour is active.
    */
   IsActive()
   {

@@ -416,6 +416,15 @@ export class EveCamera extends INotify
    *
    * @implemented
    * @carbon
+   * @param {mat4} out Receives the projection matrix.
+   * @param {number} aspectRatio The width-to-height ratio; 0 or a non-finite value becomes 1, and above 1.6 the frustum is clamped.
+   * @param {number} fieldOfView The vertical field of view in radians; 0 or a non-finite value becomes 1.
+   * @param {number} offsetX The horizontal centre offset, as a fraction of the half width.
+   * @param {number} offsetY The vertical centre offset, as a fraction of the half height.
+   * @param {number} front The near clip distance.
+   * @param {number} back The far clip distance.
+   * @param {TriProjection|null} [projection=null] When given, receives the matrix as its custom projection.
+   * @returns {mat4} `out`.
    */
   static CalculateProjectionMatrix(
     out,
@@ -456,6 +465,8 @@ export class EveCamera extends INotify
    *
    * @implemented
    * @carbon
+   * @param {mat4} transform The projection matrix.
+   * @returns {number} The vertical field of view in radians.
    */
   static CalculateFovFromProjection(transform)
   {
@@ -471,6 +482,11 @@ export class EveCamera extends INotify
    *
    * @implemented
    * @carbon
+   * @param {mat4} original The projection matrix to rebuild.
+   * @param {number} nearClip The new near clip distance.
+   * @param {number} farClip The new far clip distance.
+   * @param {mat4} out Receives the rebuilt matrix.
+   * @returns {mat4} `out`.
    */
   static ModifyClipPlanes(original, nearClip, farClip, out)
   {
@@ -494,6 +510,13 @@ export class EveCamera extends INotify
    *
    * @implemented
    * @carbon
+   * @param {mat4} original The projection matrix to rebuild.
+   * @param {number} xOffset The horizontal offset added to the original's.
+   * @param {number} yOffset The vertical offset added to the original's.
+   * @param {number} nearClip The near clip distance.
+   * @param {number} farClip The far clip distance.
+   * @param {mat4} out Receives the rebuilt matrix.
+   * @returns {mat4} `out`.
    */
   static AddCenterOffset(original, xOffset, yOffset, nearClip, farClip, out)
   {
@@ -516,6 +539,7 @@ export class EveCamera extends INotify
    *
    * @implemented
    * @carbon
+   * @returns {TriView} The camera's view wrapper.
    */
   GetViewMatrix()
   {
@@ -528,6 +552,7 @@ export class EveCamera extends INotify
    *
    * @implemented
    * @carbon
+   * @returns {TriProjection} The camera's projection wrapper.
    */
   GetProjection()
   {
@@ -540,6 +565,7 @@ export class EveCamera extends INotify
    *
    * @implemented
    * @carbon
+   * @returns {vec3} The camera's own position vector.
    */
   GetPosition()
   {
@@ -550,6 +576,7 @@ export class EveCamera extends INotify
    * Carbon method Dolly (MAP_METHOD_AND_WRAP).
    *
    * @implemented
+   * @param {number} factor The distance added to translationFromParent.
    */
   Dolly(factor)
   {
@@ -560,6 +587,8 @@ export class EveCamera extends INotify
    * Carbon method OrbitParent (MAP_METHOD_AND_WRAP).
    *
    * @implemented
+   * @param {number} horizontal The yaw input, scaled by maxSpeed.
+   * @param {number} vertical The pitch input, scaled by maxSpeed.
    */
   OrbitParent(horizontal, vertical)
   {
@@ -594,6 +623,8 @@ export class EveCamera extends INotify
    * Carbon method RotateOnOrbit (MAP_METHOD_AND_WRAP).
    *
    * @implemented
+   * @param {number} horizontal The yaw input, scaled by maxSpeed.
+   * @param {number} vertical The pitch input, scaled by maxSpeed.
    */
   RotateOnOrbit(horizontal, vertical)
   {
@@ -682,6 +713,10 @@ export class EveCamera extends INotify
    *   minimumDistance override permits character close-ups; null preserves the
    *   native distance floor.
    * @carbon
+   * @param {number} time The simulation time, in Blue ticks, that samples the parent, the interest and the noise curves.
+   * @param {number} [aspectRatio=1] The width-to-height ratio of the projection.
+   * @param {number} [realTime=time] The real time, in Blue ticks, that the frame delta is measured on.
+   * @returns {boolean} False when update is off or a value had to be repaired; otherwise true.
    */
   Update(time, aspectRatio = 1, realTime = time)
   {
@@ -980,6 +1015,8 @@ export class EveCamera extends INotify
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
+   * @param {string} propertyName The changed member's name; "rotationAroundParent" and "interest" are handled.
+   * @returns {boolean} Always true.
    */
   _OnNotifyMember(propertyName)
   {
@@ -1016,6 +1053,8 @@ export class EveCamera extends INotify
    * Carbon method SetOrbit (MAP_METHOD_AND_WRAP).
    *
    * @implemented
+   * @param {number} yaw The yaw in radians.
+   * @param {number} pitch The pitch in radians.
    */
   SetOrbit(yaw, pitch)
   {
@@ -1031,6 +1070,8 @@ export class EveCamera extends INotify
    * Carbon method SetRotationOnOrbit (MAP_METHOD_AND_WRAP).
    *
    * @implemented
+   * @param {number} yaw The interest-orbit yaw in radians.
+   * @param {number} pitch The interest-orbit pitch in radians.
    */
   SetRotationOnOrbit(yaw, pitch)
   {
@@ -1059,6 +1100,11 @@ export class EveCamera extends INotify
   /**
    * Extracts the view, up and right basis vectors out of a view transform into
    * the supplied vectors.
+   *
+   * @param {mat4} transform The view transform.
+   * @param {vec3} view Receives the view vector.
+   * @param {vec3} up Receives the up vector.
+   * @param {vec3} right Receives the right vector.
    */
   static _CopyViewBasis(transform, view, up, right)
   {

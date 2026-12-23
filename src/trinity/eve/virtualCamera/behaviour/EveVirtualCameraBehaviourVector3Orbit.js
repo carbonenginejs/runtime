@@ -78,6 +78,7 @@ export class EveVirtualCameraBehaviourVector3Orbit extends EveVirtualCameraBehav
    *
    * @implemented
    * @carbon
+   * @param {*} name The new name, converted to a string.
    */
   SetName(name)
   {
@@ -96,6 +97,15 @@ export class EveVirtualCameraBehaviourVector3Orbit extends EveVirtualCameraBehav
    *
    * @adapted gl-matrix writes the output vector. Carbon retains the normalized zero direction; glMatrix arithmetic parity remains pending.
    * @carbon
+   * @param {EveVirtualCamera} camera Supplies the timeline length that normalizes the local time.
+   * @param {vec3} _current The running value; unused.
+   * @param {number} _deltaTime The frame delta; unused.
+   * @param {number} localElapsedTime The camera's local elapsed time in seconds.
+   * @param {vec3} _anchorPosition The anchor centre; unused.
+   * @param {number} anchorRadius The anchor radius, applied when proportional is set.
+   * @param {vec3} anchorForwardDirection The anchor forward direction, used when world is false.
+   * @param {vec3} out Receives the offset.
+   * @returns {vec3} `out`.
    */
   Update(camera, _current, _deltaTime, localElapsedTime, _anchorPosition, anchorRadius, anchorForwardDirection, out)
   {

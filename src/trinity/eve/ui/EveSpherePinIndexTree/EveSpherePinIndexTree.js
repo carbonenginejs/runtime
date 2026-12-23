@@ -102,7 +102,11 @@ export class EveSpherePinIndexTree
   /** @carbon */
   markedFaces = [];
 
-  /** Retains the CPU geometry resource supplied by the pin's shared cache. */
+  /**
+   * Retains the CPU geometry resource supplied by the pin's shared cache.
+   *
+   * @param {TriGeometryRes} granny The geometry resource the tree is built from.
+   */
   constructor(granny)
   {
     this.granny = granny;
@@ -115,6 +119,7 @@ export class EveSpherePinIndexTree
    *
    * @adapted
    * @carbon
+   * @returns {number} 1 when the tree was built; 0 when the resource or its channels are missing.
    */
   Initialize()
   {
@@ -178,6 +183,7 @@ export class EveSpherePinIndexTree
    *
    * @implemented
    * @carbon
+   * @returns {number} 1 when the tree is built, otherwise 0.
    */
   IsInitialized()
   {
@@ -189,6 +195,12 @@ export class EveSpherePinIndexTree
    *
    * @implemented
    * @carbon
+   * @param {object} node The tree node to search.
+   * @param {number} minTheta The lower theta bound.
+   * @param {number} maxTheta The upper theta bound.
+   * @param {number} minPhi The lower phi bound.
+   * @param {number} maxPhi The upper phi bound.
+   * @returns {number} How many faces were newly marked.
    */
   MarkFaces(node, minTheta, maxTheta, minPhi, maxPhi)
   {
@@ -219,6 +231,10 @@ export class EveSpherePinIndexTree
    *
    * @adapted
    * @carbon
+   * @param {vec3} point The query point on the sphere.
+   * @param {number} radius The query radius.
+   * @param {object} output Receives primitives and indices.
+   * @returns {number} 1 when the query ran; 0 when the tree is not built.
    */
   GetIndices(point, radius, output)
   {

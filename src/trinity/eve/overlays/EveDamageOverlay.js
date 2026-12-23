@@ -165,6 +165,7 @@ export class EveDamageOverlay extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Always true.
    */
   Initialize()
   {
@@ -176,6 +177,7 @@ export class EveDamageOverlay extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {number} seed The seed, converted to an unsigned 32-bit integer.
    */
   SetSeed(seed)
   {
@@ -187,6 +189,7 @@ export class EveDamageOverlay extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {number} count The locator count, converted to an unsigned 32-bit integer; the disabled-locator list is cleared.
    */
   SetDamageLocatorCount(count)
   {
@@ -216,6 +219,7 @@ export class EveDamageOverlay extends IInitialize
    * Sets whether every armour impact requests debris.
    *
    * @carbon
+   * @param {boolean} value True to request debris for every impact.
    */
   SetDebugForceSpawnDebris(value)
   {
@@ -226,6 +230,7 @@ export class EveDamageOverlay extends IInitialize
    * Sets the authored hull-damage multiplier.
    *
    * @carbon
+   * @param {number} value The hull-damage multiplier.
    */
   SetHullDamageFactor(value)
   {
@@ -236,6 +241,7 @@ export class EveDamageOverlay extends IInitialize
    * Sets the material used by the armour-damage pass.
    *
    * @carbon
+   * @param {Tr2Effect|null} value The armour-damage material.
    */
   SetArmorDamageShaderEffect(value)
   {
@@ -246,6 +252,7 @@ export class EveDamageOverlay extends IInitialize
    * Sets the curve used to flicker hull damage.
    *
    * @carbon
+   * @param {TriPerlinCurve|null} value The flicker curve.
    */
   SetHullDamageFlickerCurve(value)
   {
@@ -256,6 +263,7 @@ export class EveDamageOverlay extends IInitialize
    * Replaces the armour-repair fader.
    *
    * @carbon
+   * @param {Tr2ScalarFader} value The armour-repair fader.
    */
   SetArmorRepairing(value)
   {
@@ -266,6 +274,7 @@ export class EveDamageOverlay extends IInitialize
    * Replaces the armour-hardening fader.
    *
    * @carbon
+   * @param {Tr2ScalarFader} value The armour-hardening fader.
    */
   SetArmorHardening(value)
   {
@@ -276,6 +285,7 @@ export class EveDamageOverlay extends IInitialize
    * Replaces the hull-repair fader.
    *
    * @carbon
+   * @param {Tr2ScalarFader} value The hull-repair fader.
    */
   SetHullRepairing(value)
   {
@@ -286,6 +296,7 @@ export class EveDamageOverlay extends IInitialize
    * Shares impact indices with another damage overlay.
    *
    * @carbon
+   * @param {EveDamageOverlay|null} value The overlay whose impact indices this one allocates from; null uses the local counter.
    */
   SetImpactIndexSource(value)
   {
@@ -296,6 +307,7 @@ export class EveDamageOverlay extends IInitialize
    * Returns the deterministic damage seed.
    *
    * @carbon
+   * @returns {number} The seed.
    */
   GetSeed()
   {
@@ -306,6 +318,7 @@ export class EveDamageOverlay extends IInitialize
    * Returns the next locally allocated impact index.
    *
    * @carbon
+   * @returns {number} The next local impact index.
    */
   GetImpactDataNextIdx()
   {
@@ -316,6 +329,7 @@ export class EveDamageOverlay extends IInitialize
    * Returns the target number of live armour impacts.
    *
    * @carbon
+   * @returns {number} The armour impact goal count.
    */
   GetArmorImpactGoalCount()
   {
@@ -326,6 +340,7 @@ export class EveDamageOverlay extends IInitialize
    * Returns the parent size used to scale armour impacts.
    *
    * @carbon
+   * @returns {number} The armour impact parent size.
    */
   GetArmorImpactParentSize()
   {
@@ -336,6 +351,7 @@ export class EveDamageOverlay extends IInitialize
    * Returns whether debris is forced for every impact.
    *
    * @carbon
+   * @returns {boolean} True when debris is forced.
    */
   GetDebugForceSpawnDebris()
   {
@@ -346,6 +362,7 @@ export class EveDamageOverlay extends IInitialize
    * Returns the authored hull-damage multiplier.
    *
    * @carbon
+   * @returns {number} The hull-damage multiplier.
    */
   GetHullDamageFactor()
   {
@@ -356,6 +373,7 @@ export class EveDamageOverlay extends IInitialize
    * Returns the armour-damage material.
    *
    * @carbon
+   * @returns {Tr2Effect|null} The armour-damage material.
    */
   GetArmorDamageShaderEffect()
   {
@@ -366,6 +384,7 @@ export class EveDamageOverlay extends IInitialize
    * Returns the hull-damage flicker curve.
    *
    * @carbon
+   * @returns {TriPerlinCurve|null} The flicker curve.
    */
   GetHullDamageFlickerCurve()
   {
@@ -376,6 +395,7 @@ export class EveDamageOverlay extends IInitialize
    * Returns the armour-repair fader.
    *
    * @carbon
+   * @returns {Tr2ScalarFader} The armour-repair fader.
    */
   GetArmorRepairing()
   {
@@ -386,6 +406,7 @@ export class EveDamageOverlay extends IInitialize
    * Returns the armour-hardening fader.
    *
    * @carbon
+   * @returns {Tr2ScalarFader} The armour-hardening fader.
    */
   GetArmorHardening()
   {
@@ -396,6 +417,7 @@ export class EveDamageOverlay extends IInitialize
    * Returns the hull-repair fader.
    *
    * @carbon
+   * @returns {Tr2ScalarFader} The hull-repair fader.
    */
   GetHullRepairing()
   {
@@ -406,6 +428,7 @@ export class EveDamageOverlay extends IInitialize
    * Returns the damage overlay render priority.
    *
    * @carbon
+   * @returns {number} The render priority.
    */
   GetRenderPriority()
   {
@@ -416,6 +439,7 @@ export class EveDamageOverlay extends IInitialize
    * Returns this overlay's first row in the shared data texture.
    *
    * @carbon
+   * @returns {number} The first data-texture row, or -1.
    */
   GetDataTextureOffset()
   {
@@ -426,6 +450,7 @@ export class EveDamageOverlay extends IInitialize
    * Returns this overlay's shared data-texture block identifier.
    *
    * @carbon
+   * @returns {number} The block identifier, or -1 when no block is held.
    */
   GetDataTextureBlockID()
   {
@@ -436,13 +461,18 @@ export class EveDamageOverlay extends IInitialize
    * Returns the active armour or hull impact configuration.
    *
    * @carbon
+   * @returns {number} The ImpactConfiguration value.
    */
   GetImpactConfiguration()
   {
     return this.configuration;
   }
 
-  /** Returns the lifetime of one armour impact. */
+  /**
+   * Returns the lifetime of one armour impact.
+   *
+   * @returns {number} The armour impact lifetime in seconds.
+   */
   GetArmorImpactLifeTime()
   {
     return this.armorImpactLifeTime;
@@ -452,6 +482,8 @@ export class EveDamageOverlay extends IInitialize
    * Copies the last shield, armour and hull values into a caller-owned vector (Carbon returns it by value, cpp:209).
    *
    * @adapted
+   * @param {vec3} out Receives the shield, armour and hull values.
+   * @returns {vec3} `out`.
    */
   GetLastDamageState(out)
   {
@@ -462,6 +494,7 @@ export class EveDamageOverlay extends IInitialize
    * Returns the mutable header row used by EveImpactOverlay's shield half.
    *
    * @carbon
+   * @returns {Array<vec4>} The four header rows themselves.
    */
   HeaderRow()
   {
@@ -472,6 +505,8 @@ export class EveDamageOverlay extends IInitialize
    * Returns one mutable impact texel row.
    *
    * @carbon
+   * @param {number} index The impact row index.
+   * @returns {Array<vec4>} The four texels of that row.
    */
   TexelRow(index)
   {
@@ -482,6 +517,7 @@ export class EveDamageOverlay extends IInitialize
    * Returns the live armour-impact table.
    *
    * @carbon
+   * @returns {Map<number, object>} The armour impacts keyed by impact index.
    */
   ArmorImpacts()
   {
@@ -493,6 +529,7 @@ export class EveDamageOverlay extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {number} The allocated impact index.
    */
   AllocateImpactIndex()
   {
@@ -506,6 +543,10 @@ export class EveDamageOverlay extends IInitialize
    *
    * @adapted
    * @carbon
+   * @param {EveUpdateContext} updateContext Supplies the frame delta and is passed to the faders.
+   * @param {EveDamageOverlayOwnerInfo} ownerInfo The owner's frustum state, pixel size, bounding sphere and locator lookup.
+   * @param {number} minTexelRows The least number of texel rows to keep.
+   * @param {boolean} hasExternalActivity True when another overlay half is active, so the rows are filled even without armour or hull activity.
    */
   UpdateAsyncronous(updateContext, ownerInfo, minTexelRows, hasExternalActivity)
   {
@@ -567,6 +608,7 @@ export class EveDamageOverlay extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext Supplies the data texture manager.
    */
   UpdateSyncronous(updateContext)
   {
@@ -578,6 +620,8 @@ export class EveDamageOverlay extends IInitialize
    *
    * @adapted
    * @carbon
+   * @param {Tr2DataTextureManager} dataTextureManager The manager that holds the shared data texture.
+   * @param {boolean} hasActivity False releases the block; true requests it.
    */
   UpdateBlockData(dataTextureManager, hasActivity)
   {
@@ -596,6 +640,7 @@ export class EveDamageOverlay extends IInitialize
    * Reports whether armour impacts or armour faders are active.
    *
    * @carbon
+   * @returns {boolean} True when armour presentation is active.
    */
   HasArmorActivity()
   {
@@ -607,6 +652,7 @@ export class EveDamageOverlay extends IInitialize
    * Reports whether hull damage presentation is active.
    *
    * @carbon
+   * @returns {boolean} True when hull presentation is active.
    */
   HasHullActivity()
   {
@@ -617,6 +663,7 @@ export class EveDamageOverlay extends IInitialize
    * Reports whether any armour or hull presentation is active.
    *
    * @carbon
+   * @returns {boolean} True when armour or hull presentation is active.
    */
   HasGeneralActivity()
   {
@@ -628,6 +675,8 @@ export class EveDamageOverlay extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext Supplies the time that samples the flicker curve.
+   * @returns {number} The activation strength; 1 when there is no hull flicker.
    */
   GetActivationStrength(updateContext)
   {
@@ -643,6 +692,10 @@ export class EveDamageOverlay extends IInitialize
    * Starts or stops a named armour or hull fader.
    *
    * @implemented
+   * @param {string} name The fader name: "armorhardening", "armorrepair" or "hullrepair".
+   * @param {boolean} on True to fade in, false to fade out.
+   * @param {number} duration The effect duration; the fade takes a quarter of it.
+   * @returns {boolean} True when the name matched a fader.
    */
   ToggleEffect(name, on, duration)
   {
@@ -659,6 +712,10 @@ export class EveDamageOverlay extends IInitialize
    * Applies shield, armour and hull state and optionally creates armour impacts.
    *
    * @implemented
+   * @param {number} shield The shield level; above 0.05 it selects the shield configuration.
+   * @param {number} armor The armour level; above 0.05 it selects the armour configuration, and it feeds the impact goal count.
+   * @param {number} hull The hull level, which feeds the impact goal count, the hull-damage factor and the flicker curve.
+   * @param {boolean} [createArmorImpacts=false] True to create armour impacts up to the goal count.
    */
   SetDamageState(shield, armor, hull, createArmorImpacts = false)
   {
@@ -719,6 +776,10 @@ export class EveDamageOverlay extends IInitialize
    * Creates or enlarges an armour impact at a damage locator.
    *
    * @implemented
+   * @param {number} damageLocatorIndex The damage locator the impact sits on.
+   * @param {number} size The impact size; an existing impact keeps the larger size.
+   * @param {boolean} [spawnEffects=false] True to request debris for the impact.
+   * @returns {number} The impact index.
    */
   CreateImpact(damageLocatorIndex, size, spawnEffects = false)
   {
@@ -744,6 +805,8 @@ export class EveDamageOverlay extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {number} impactIndex The impact index.
+   * @returns {boolean} True when the impact is live.
    */
   HasImpact(impactIndex)
   {
@@ -755,6 +818,8 @@ export class EveDamageOverlay extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {number} batchType The TriBatchType being drawn; only the decal pass gets a material.
+   * @returns {Tr2Effect|null} The armour-damage material, or null.
    */
   GetArmorDamageShader(batchType)
   {

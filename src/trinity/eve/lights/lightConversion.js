@@ -13,7 +13,10 @@
 import { vec3 } from "#math/vec3";
 
 /** A fresh per-light record in the EveSmartLightPointLight shape
- * (Tr2LightManager::PerLightData, h:55-85 + the JS-side owner/profile refs). */
+ * (Tr2LightManager::PerLightData, h:55-85 + the JS-side owner/profile refs).
+ *
+ * @returns {object} A new record with empty references, zero vectors and zero scalars.
+ */
 export function CreateLightRecord()
 {
   return {
@@ -56,7 +59,13 @@ export function ReleaseLightRecord(record)
  * into a mat4, leaving the 4th column untouched: gl m[0]=e[0], m[4]=e[1],
  * m[8]=e[2], m[12]=e[3], m[1]=e[4], m[5]=e[5], m[9]=e[6], m[13]=e[7],
  * m[2]=e[8], m[6]=e[9], m[10]=e[10], m[14]=e[11]. `bones` is a flat
- * Float32Array with stride 12; `boneIndex` selects the bone. */
+ * Float32Array with stride 12; `boneIndex` selects the bone.
+ *
+ * @param {mat4} out Receives the bone's twelve values; the fourth column is left as it was.
+ * @param {Float32Array} bones The flat bone array, twelve floats per bone.
+ * @param {number} boneIndex The bone to unpack.
+ * @returns {mat4} `out`.
+ */
 export function MatrixCopyFrom3x4(out, bones, boneIndex)
 {
   const base = boneIndex * 12;

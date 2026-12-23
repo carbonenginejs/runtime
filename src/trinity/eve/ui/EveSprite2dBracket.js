@@ -47,6 +47,8 @@ export class EveSprite2dBracket extends IRoot
    *
    * @adapted
    * @carbon
+   * @param {vec2} out Receives the translation.
+   * @returns {vec2} `out`.
    */
   GetTranslation(out)
   {
@@ -58,6 +60,7 @@ export class EveSprite2dBracket extends IRoot
    *
    * @adapted
    * @carbon
+   * @param {vec2} value The translation to copy.
    */
   SetTranslation(value)
   {
@@ -69,6 +72,7 @@ export class EveSprite2dBracket extends IRoot
    *
    * @implemented
    * @carbon
+   * @returns {Tr2AtlasTexture|null} The atlas icon.
    */
   GetIcon()
   {
@@ -80,6 +84,7 @@ export class EveSprite2dBracket extends IRoot
    *
    * @implemented
    * @carbon
+   * @returns {vec4} The colour itself.
    */
   GetColor()
   {
@@ -91,6 +96,7 @@ export class EveSprite2dBracket extends IRoot
    *
    * @implemented
    * @carbon
+   * @param {boolean} display True to display the bracket.
    */
   SetDisplay(display)
   {
@@ -102,6 +108,7 @@ export class EveSprite2dBracket extends IRoot
    *
    * @implemented
    * @carbon
+   * @returns {boolean} True when the bracket is displayed.
    */
   IsDisplay()
   {

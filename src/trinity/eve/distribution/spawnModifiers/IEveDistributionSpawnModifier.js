@@ -16,6 +16,8 @@ export class IEveDistributionSpawnModifier extends IRoot
    *
    * @abstract
    * @carbon
+   * @param {PlacementDataWithIdentifier} _placement The spawning placement; unused by this abstract declaration.
+   * @param {number} _context Unused by this abstract declaration; the implementations receive the pool size here.
    */
   @be.abstract
   ProcessSpawnModifier(_placement, _context)

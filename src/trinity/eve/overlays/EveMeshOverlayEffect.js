@@ -118,6 +118,8 @@ export class EveMeshOverlayEffect extends IInitialize
    * @adapted Carbon reports success through a bool out-parameter; JavaScript returns null
    *   for unsupported or hidden batches.
    * @carbon
+   * @param {number} batchType The TriBatchType being drawn.
+   * @returns {BlueList|null} The effect list for that batch type, or null.
    */
   GetEffects(batchType)
   {
@@ -140,6 +142,8 @@ export class EveMeshOverlayEffect extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {number} batchType The TriBatchType being drawn.
+   * @returns {number} TYPE_OPAQUEONLY for the opaque batch, otherwise TYPE_ALL.
    */
   GetType(batchType)
   {
@@ -154,6 +158,7 @@ export class EveMeshOverlayEffect extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {boolean} True when there is at least one transparent effect.
    */
   HasTransparentArea()
   {
@@ -165,6 +170,8 @@ export class EveMeshOverlayEffect extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {string} name The shader option name.
+   * @param {string} value The option value set on every effect.
    */
   SetShaderOption(name, value)
   {
@@ -180,6 +187,7 @@ export class EveMeshOverlayEffect extends IInitialize
    *
    * @adapted Blue root locking is represented by the hydrated JavaScript object identity.
    * @carbon
+   * @returns {boolean} Always true.
    */
   Initialize()
   {
@@ -198,6 +206,11 @@ export class EveMeshOverlayEffect extends IInitialize
    * @adapted Plain JavaScript arrays do not raise Blue IList notifications; callers forward
    *   the equivalent event explicitly.
    * @carbon
+   * @param {number} event The list event, a BLUELISTEVENT value with its flags.
+   * @param {number} [_key=0] The index of the changed entry; unused.
+   * @param {number} [_key2=0] The second index of a swap or move; unused.
+   * @param {ITr2Controller|null} [value=null] The inserted or removed controller.
+   * @param {BlueList} [list=this.controllers] The list that changed; only the controller list is handled.
    */
   OnListModified(event, _key = 0, _key2 = 0, value = null, list = this.controllers)
   {
@@ -222,6 +235,8 @@ export class EveMeshOverlayEffect extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {string} name The controller variable name.
+   * @param {number} value The value handed to every controller.
    */
   SetControllerVariable(name, value)
   {
@@ -233,6 +248,7 @@ export class EveMeshOverlayEffect extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {string} name The event name handed to every controller.
    */
   HandleControllerEvent(name)
   {
@@ -257,6 +273,8 @@ export class EveMeshOverlayEffect extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {string} name The curve set name to match.
+   * @param {string} [rangeName=""] The named time range to play; empty plays from the start.
    */
   PlayCurveSet(name, rangeName = "")
   {
@@ -276,6 +294,7 @@ export class EveMeshOverlayEffect extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {string} name The curve set name to match.
    */
   StopCurveSet(name)
   {
@@ -289,6 +308,8 @@ export class EveMeshOverlayEffect extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {string} name The curve set name to match.
+   * @returns {number} The longest curve duration, or 0.
    */
   GetCurveSetDuration(name)
   {
@@ -303,6 +324,9 @@ export class EveMeshOverlayEffect extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {string} name The curve set name to match.
+   * @param {string} rangeName The named time range to measure.
+   * @returns {number} The range duration, or 0.
    */
   GetRangeDuration(name, rangeName)
   {
@@ -318,6 +342,8 @@ export class EveMeshOverlayEffect extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {number} realTime The real time handed to the curve set.
+   * @param {number} simTime The simulation time handed to the curve set.
    */
   Update(realTime, simTime)
   {
@@ -329,6 +355,8 @@ export class EveMeshOverlayEffect extends IInitialize
   /**
    * Returns the five per-batch effect lists so callers can apply an operation to
    * every effect the overlay owns.
+   *
+   * @returns {Array<BlueList>} The opaque, decal, transparent, additive and distortion lists.
    */
   _effectLists()
   {
@@ -344,6 +372,9 @@ export class EveMeshOverlayEffect extends IInitialize
   /**
    * Returns the owned curve set when its name matches the requested one,
    * otherwise null.
+   *
+   * @param {string} name The curve set name to match.
+   * @returns {TriCurveSet|null} The owned curve set, or null.
    */
   _matchingCurveSet(name)
   {
@@ -359,6 +390,10 @@ export class EveMeshOverlayEffect extends IInitialize
    * TYPE_ALL contains opaque, transparent and decal areas; TYPE_OPAQUEONLY
    * contains opaque areas alone. Tr2MeshBase applies Carbon's shadow-casting
    * filter while collecting opaque blocks.
+   *
+   * @param {Tr2MeshBase} mesh The mesh whose area blocks are collected.
+   * @param {Array<Array<TriRenderBatchAreaBlock>>} out The two block lists, indexed by OverlayType; both are cleared and refilled.
+   * @returns {Array<Array<TriRenderBatchAreaBlock>>} `out`.
    */
   static collectOverlayAreaBlocks(mesh, out)
   {
@@ -376,7 +411,20 @@ export class EveMeshOverlayEffect extends IInitialize
     return out;
   }
 
-  /** Emits one overlay vector over its batch-type-selected area blocks. */
+  /**
+   * Emits one overlay vector over its batch-type-selected area blocks.
+   *
+   * @param {ITriRenderBatchAccumulator} accumulator Receives the batches.
+   * @param {Tr2PerObjectData} perObjectData The per-object data set on every batch.
+   * @param {number} batchType The TriBatchType that selects each overlay's effects and block list.
+   * @param {Iterable<EveMeshOverlayEffect>} overlays The overlays to draw.
+   * @param {Array<Array<TriRenderBatchAreaBlock>>} areaBlocks The block lists from collectOverlayAreaBlocks.
+   * @param {TriGeometryRes} geometry The geometry the blocks index into.
+   * @param {number} meshIndex The mesh within the geometry.
+   * @param {object|null} [lod=null] The mesh LOD the draw arguments are resolved against.
+   * @param {boolean} [reverseWinding=false] True to draw with reversed winding.
+   * @returns {boolean} True when any batch was committed.
+   */
   static emitOverlayBatches(
     accumulator,
     perObjectData,
@@ -411,7 +459,19 @@ export class EveMeshOverlayEffect extends IInitialize
     return committed;
   }
 
-  /** Emits Carbon's maximum-priority armor/hull damage pass over TYPE_ALL. */
+  /**
+   * Emits Carbon's maximum-priority armor/hull damage pass over TYPE_ALL.
+   *
+   * @param {ITriRenderBatchAccumulator} accumulator Receives the batches.
+   * @param {Tr2PerObjectData} perObjectData The per-object data set on every batch.
+   * @param {Tr2Effect} effect The damage material; nothing is drawn while it is not good.
+   * @param {Array<Array<TriRenderBatchAreaBlock>>} areaBlocks The block lists from collectOverlayAreaBlocks.
+   * @param {TriGeometryRes} geometry The geometry the blocks index into.
+   * @param {number} meshIndex The mesh within the geometry.
+   * @param {object|null} [lod=null] The mesh LOD the draw arguments are resolved against.
+   * @param {boolean} [reverseWinding=false] True to draw with reversed winding.
+   * @returns {boolean} True when any batch was committed.
+   */
   static emitDamageOverlayBatches(
     accumulator,
     perObjectData,
@@ -439,6 +499,17 @@ export class EveMeshOverlayEffect extends IInitialize
    * is interned from the mesh's decoded elements, as Tr2MeshBase's area batches
    * do; the LOD rides on the geometry source so the render context realizes
    * the same LOD the draw arguments were resolved against.
+   *
+   * @param {ITriRenderBatchAccumulator} accumulator Receives the batch.
+   * @param {Tr2PerObjectData} perObjectData The per-object data set on the batch.
+   * @param {Tr2Effect} material The material of the batch.
+   * @param {TriGeometryRes} geometry The geometry the block indexes into.
+   * @param {number} meshIndex The mesh within the geometry.
+   * @param {TriRenderBatchAreaBlock} block The index range to draw.
+   * @param {object|null} lod The mesh LOD the draw arguments are resolved against.
+   * @param {number} priority The batch priority; 0 leaves the default.
+   * @param {boolean} reverseWinding True to draw with reversed winding.
+   * @returns {boolean} True when the batch was committed.
    */
   static _commitOverlayBlock(
     accumulator,

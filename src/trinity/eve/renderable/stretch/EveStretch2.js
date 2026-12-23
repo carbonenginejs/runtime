@@ -227,6 +227,7 @@ export class EveStretch2 extends IEveFiringEffectElement
    *
    * @adapted Carbon Initialize (cpp:96-100): prepares the device half. Carbon prepares here (cpp:96-100); here nothing prepares during a build: the first use (IsGood) does, so a build
    * @carbon
+   * @returns {boolean} Always true.
    */
   Initialize()
   {
@@ -248,6 +249,8 @@ export class EveStretch2 extends IEveFiringEffectElement
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
+   * @param {string} propertyName The changed member's name; only "quadCount" re-prepares.
+   * @returns {boolean} Always true.
    */
   _OnNotifyMember(propertyName)
   {
@@ -265,6 +268,7 @@ export class EveStretch2 extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @param {number|null} [_storage=null] The TriStorageFlags to release; unused.
    */
   ReleaseResources(_storage = null)
   {
@@ -277,6 +281,7 @@ export class EveStretch2 extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Always true.
    */
   _OnPrepareResources()
   {
@@ -291,6 +296,7 @@ export class EveStretch2 extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @param {number} scale The destination-end scale.
    */
   SetDestObjectScale(scale)
   {
@@ -312,6 +318,7 @@ export class EveStretch2 extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @returns {number} The longer duration, or 0 when neither set exists.
    */
   GetCurveDuration()
   {
@@ -327,7 +334,7 @@ export class EveStretch2 extends IEveFiringEffectElement
    * Uses the shared CRT rand()/RAND_MAX stream (EveStretch2.cpp:137-152).
    *
    * @adapted Begins a shot: reseeds the per-shot random value carried in the effect data, plays the start and loop sets from -delay and stops the end set. Uses the shared CRT rand()/R
-   * @param {Number} [delay] - seconds the curve sets wait before reaching time zero
+   * @param {number} [delay] - seconds the curve sets wait before reaching time zero
    * @carbon
    */
   StartFiring(delay = 0)
@@ -358,6 +365,8 @@ export class EveStretch2 extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @param {mat4|vec3} source A 16-element source transform, or a source position.
+   * @param {vec3} destination The destination position.
    */
   SetFiringTransform(source, destination)
   {
@@ -372,6 +381,8 @@ export class EveStretch2 extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @param {boolean} _displaySource The source flag; ignored.
+   * @param {boolean} displayDestination False hides the destination end.
    */
   DisplayEndPoints(_displaySource, displayDestination)
   {
@@ -384,6 +395,7 @@ export class EveStretch2 extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @param {boolean} display True to show the stretch.
    */
   SetDisplay(display)
   {
@@ -399,6 +411,7 @@ export class EveStretch2 extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @param {number} intensity The intensity.
    */
   SetIntensity(intensity)
   {
@@ -413,6 +426,8 @@ export class EveStretch2 extends IEveFiringEffectElement
    *
    * @adapted IEveFiringEffectElement synchronous hook; EveStretch2 does all of its work in the asynchronous phase
    * @carbon
+   * @param {EveUpdateContext} _context The update context; unused.
+   * @returns {boolean} Always true.
    */
   UpdateEffectSync(_context)
   {
@@ -424,6 +439,8 @@ export class EveStretch2 extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} context Passed on to Update.
+   * @returns {boolean} Update's result.
    */
   UpdateEffectAsync(context)
   {
@@ -439,6 +456,8 @@ export class EveStretch2 extends IEveFiringEffectElement
    * @adapted the emitters receive the JavaScript mirror of Carbon's ITr2GenericEmitter::UpdateArguments, one reused
    *   object per end, rather than a stack-constructed structure.
    * @carbon
+   * @param {EveUpdateContext} context Supplies the scene time, in Blue ticks.
+   * @returns {boolean} Always true.
    */
   Update(context)
   {
@@ -568,6 +587,7 @@ export class EveStretch2 extends IEveFiringEffectElement
    * its batch comes from GetBatches.
    *
    * @implemented
+   * @param {Array} out Receives this stretch when it is drawn.
    * @returns {Array} out
    * @carbon
    */
@@ -585,6 +605,8 @@ export class EveStretch2 extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @param {ITriRenderBatchAccumulator} accumulator Allocates the per-object data.
+   * @returns {Tr2PerObjectData} The filled EveStretch2PerObjectData.
    */
   GetPerObjectData(accumulator)
   {
@@ -610,7 +632,11 @@ export class EveStretch2 extends IEveFiringEffectElement
    * based at the allocation's first vertex.
    *
    * @adapted Carbon GetBatches (cpp:339-360): one additive batch over the shared quad vertices and the renderer's quad-list index buffer, 6 indices a quad, based at the allocation's f
-   * @returns {Boolean} whether the batch was committed
+   * @param {ITriRenderBatchAccumulator} batches Receives the batch.
+   * @param {number} batchType The TriBatchType being drawn; only the additive pass draws.
+   * @param {Tr2PerObjectData} perObjectData The per-object data set on the batch.
+   * @param {number} _reason The render reason; unused.
+   * @returns {boolean} whether the batch was committed
    * @carbon
    */
   GetBatches(batches, batchType, perObjectData, _reason)
@@ -642,6 +668,7 @@ export class EveStretch2 extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Always false.
    */
   HasTransparentBatches()
   {
@@ -653,6 +680,7 @@ export class EveStretch2 extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @returns {number} Always 0.
    */
   GetSortValue()
   {
@@ -666,6 +694,7 @@ export class EveStretch2 extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @param {Tr2LightManager} lightManager Receives the endpoint lights.
    */
   GetLights(lightManager)
   {

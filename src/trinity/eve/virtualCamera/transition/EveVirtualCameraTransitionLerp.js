@@ -50,6 +50,7 @@ export class EveVirtualCameraTransitionLerp extends EveVirtualCameraTransitionBa
    *
    * @implemented
    * @carbon
+   * @returns {boolean} True once the elapsed time exceeds the transition time.
    */
   IsComplete()
   {
@@ -82,6 +83,7 @@ export class EveVirtualCameraTransitionLerp extends EveVirtualCameraTransitionBa
    *
    * @adapted
    * @carbon
+   * @param {number} deltaTime The frame delta in seconds, added to the blend clock.
    */
   Update(deltaTime)
   {
@@ -110,6 +112,7 @@ export class EveVirtualCameraTransitionLerp extends EveVirtualCameraTransitionBa
    *
    * @implemented
    * @carbon
+   * @returns {number} The blend duration in seconds.
    */
   GetTransitionTime()
   {
@@ -122,6 +125,7 @@ export class EveVirtualCameraTransitionLerp extends EveVirtualCameraTransitionBa
    *
    * @implemented
    * @carbon
+   * @param {number} value The blend duration in seconds.
    */
   SetTransitionTime(value)
   {

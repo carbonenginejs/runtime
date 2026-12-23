@@ -29,6 +29,7 @@ export class IEveSocketParameter extends IInitialize
    *
    * @adapted
    * @carbon
+   * @param {string} _name The parameter name; unused by this empty hook.
    */
 
   SetName(_name)
@@ -40,6 +41,7 @@ export class IEveSocketParameter extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Always true.
    */
 
   Initialize()
@@ -63,6 +65,8 @@ export class IEveSocketParameter extends IInitialize
    *
    * @implemented
    * @carbon
+   * @param {Tr2ExternalParameter} _externalParameter The external parameter; unused by this default.
+   * @returns {boolean} Always true.
    */
 
   BindToExternalParameter(_externalParameter)
@@ -97,6 +101,7 @@ export class IEveSocketParameter extends IInitialize
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Always true.
    */
 
   Used()

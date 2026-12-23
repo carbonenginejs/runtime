@@ -145,6 +145,8 @@ export class EveSmartLightQuad extends EveSmartLightBaseGroup
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
+   * @param {string} propertyName The changed member's name; only "softQuad" is handled.
+   * @returns {boolean} Always true.
    */
   _OnNotifyMember(propertyName)
   {
@@ -184,6 +186,7 @@ export class EveSmartLightQuad extends EveSmartLightBaseGroup
    *
    * @implemented
    * @carbon
+   * @param {Tr2QuadRenderer} quadRenderer The quad renderer the effect bucket is registered with.
    */
   RegisterWithQuadRenderer(quadRenderer)
   {
@@ -208,6 +211,9 @@ export class EveSmartLightQuad extends EveSmartLightBaseGroup
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext Passed to the attribute modifiers.
+   * @param {EveChildUpdateParams} params Supplies the activation strength and is passed to the attribute modifiers.
+   * @param {IEveDistributionMethod} _distribution The distribution; unused.
    */
   UpdateSyncronous__Distribution(updateContext, params, _distribution)
   {
@@ -243,6 +249,9 @@ export class EveSmartLightQuad extends EveSmartLightBaseGroup
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} _updateContext The update context; unused.
+   * @param {EveChildUpdateParams} params Supplies the local-to-world transform and the parents.
+   * @param {IEveDistributionMethod} _distribution The distribution; unused.
    */
   UpdateAsyncronous__Distribution(_updateContext, params, _distribution)
   {
@@ -269,6 +278,10 @@ export class EveSmartLightQuad extends EveSmartLightBaseGroup
    * @adapted Packs each logical instance into the JavaScript byte buffer and submits it
    *   through the supplied quad renderer.
    * @carbon
+   * @param {Array<PlacementDataWithIdentifier>} placements The distribution placements, one quad each.
+   * @param {number} size The number of placements to draw.
+   * @param {TriFrustum} frustum The frustum each quad's sphere is tested against.
+   * @param {Tr2QuadRenderer} quadRenderer Receives the quads.
    */
   AddQuadsToQuadRenderer(placements, size, frustum, quadRenderer)
   {
@@ -345,7 +358,10 @@ export class EveSmartLightQuad extends EveSmartLightBaseGroup
     }
   }
 
-  /** Applies the softQuad-selected flare effect path (EveSmartLightQuad.cpp:25-33 and cpp:40-51). */
+  /**
+   * Applies the softQuad-selected flare effect path (EveSmartLightQuad.cpp:25-33 and cpp:40-51).
+   * Does nothing when there is no effect.
+   */
   _ApplyEffectPath()
   {
     if (this.effect)
@@ -361,7 +377,14 @@ export class EveSmartLightQuad extends EveSmartLightBaseGroup
   /** sizeof(EveSmartLightQuad::SimplifiedQuad): 6 * 16 + 4 * 2 + 2 * 2 bytes (EveSmartLightQuad.h:38-49). */
   static QUAD_INSTANCE_SIZE = QUAD_INSTANCE_SIZE;
 
-  /** TriVectorRotateMatrix (TriMath.cpp:81-94): basis-rows multiply, no translation. */
+  /**
+   * TriVectorRotateMatrix (TriMath.cpp:81-94): basis-rows multiply, no translation.
+   *
+   * @param {vec3} out Receives the rotated direction.
+   * @param {vec3} direction The direction to rotate.
+   * @param {mat4} matrix The matrix whose basis rotates the direction.
+   * @returns {vec3} `out`.
+   */
   static _TransformNormal(out, direction, matrix)
   {
     const x = direction[0];

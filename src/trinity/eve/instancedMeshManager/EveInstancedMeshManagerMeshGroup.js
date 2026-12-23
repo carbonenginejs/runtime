@@ -70,7 +70,11 @@ export class EveInstancedMeshManagerMeshGroup
     return this.staticInstances;
   }
 
-  /** @param {Array|null} value */
+  /**
+   * Writes the union's shared storage, which `staticInstances` also reads.
+   *
+   * @param {Array|null} value The instance data, or null.
+   */
   set dynamicInstances(value)
   {
     this.staticInstances = value;

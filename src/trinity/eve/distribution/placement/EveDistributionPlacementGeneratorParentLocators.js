@@ -87,6 +87,7 @@ export class EveDistributionPlacementGeneratorParentLocators extends IEveDistrib
    *
    * @implemented
    * @carbon
+   * @returns {boolean} True when the pool needs regenerating.
    */
   IsRequestingRegeneration()
   {
@@ -100,6 +101,9 @@ export class EveDistributionPlacementGeneratorParentLocators extends IEveDistrib
    *
    * @adapted
    * @carbon
+   * @param {EveUpdateContext} _updateContext The update context; unused.
+   * @param {EveChildUpdateParams} params Supplies the space-object parent that owns the locator sets.
+   * @param {EveBaseDistributionMethod} _owner The owning distribution; unused.
    */
   UpdateSyncronous(_updateContext, params, _owner)
   {
@@ -132,6 +136,8 @@ export class EveDistributionPlacementGeneratorParentLocators extends IEveDistrib
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
+   * @param {string} propertyName The changed member's name.
+   * @returns {boolean} Always true.
    */
   _OnNotifyMember(propertyName)
   {
@@ -146,6 +152,10 @@ export class EveDistributionPlacementGeneratorParentLocators extends IEveDistrib
    * @adapted JavaScript retains explicit invalidation state in place of native
    *   structure-list notifier ownership.
    * @carbon
+   * @param {number} _event The structure-list event; unused.
+   * @param {*} _item The record concerned; unused.
+   * @param {number} _index The index acted on; unused.
+   * @param {BlueStructureList} _list The list that changed; unused.
    */
   OnStructureListModified(_event, _item, _index, _list)
   {

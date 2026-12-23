@@ -51,6 +51,15 @@ export class EveVirtualCameraBehaviourVector3Damping extends EveVirtualCameraBeh
    *
    * @adapted
    * @carbon
+   * @param {EveVirtualCamera} _camera The camera; unused.
+   * @param {vec3} current The running position to smooth towards.
+   * @param {number} _deltaTime The frame delta; unused.
+   * @param {number} localElapsedTime The camera's local elapsed time in seconds; at or below zero it seeds the retained position.
+   * @param {vec3} _anchorPosition The anchor centre; unused.
+   * @param {number} _anchorRadius The anchor radius; unused.
+   * @param {vec3} _anchorForwardDirection The anchor forward direction; unused.
+   * @param {vec3} out Receives the offset.
+   * @returns {vec3} `out`.
    */
   Update(_camera, current, _deltaTime, localElapsedTime, _anchorPosition, _anchorRadius, _anchorForwardDirection, out)
   {

@@ -105,6 +105,7 @@ export class EveSprite2dBracketRenderer extends Tr2SpriteObject
    *
    * @implemented
    * @carbon
+   * @returns {number} Always 0.
    */
   GetVertexCount()
   {
@@ -126,6 +127,7 @@ export class EveSprite2dBracketRenderer extends Tr2SpriteObject
    *
    * @adapted
    * @carbon
+   * @param {Tr2Sprite2dScene} renderer Supplies the parent translation and clip rectangle and receives the batch.
    */
   GatherSprites(renderer)
   {
@@ -245,6 +247,7 @@ export class EveSprite2dBracketRenderer extends Tr2SpriteObject
    *
    * @implemented
    * @carbon
+   * @param {number} _storage The TriStorageFlags; unused.
    */
   ReleaseResources(_storage)
   {
@@ -258,6 +261,7 @@ export class EveSprite2dBracketRenderer extends Tr2SpriteObject
    *
    * @implemented
    * @carbon
+   * @returns {boolean} Always true.
    */
   _OnPrepareResources()
   {
@@ -269,6 +273,10 @@ export class EveSprite2dBracketRenderer extends Tr2SpriteObject
    *
    * @implemented
    * @carbon
+   * @param {number} _x The pick x; unused.
+   * @param {number} _y The pick y; unused.
+   * @param {Tr2Sprite2dScene} _renderer The sprite renderer; unused.
+   * @returns {null} Always null.
    */
   PickPoint(_x, _y, _renderer)
   {

@@ -467,6 +467,7 @@ export class EveSpaceScene extends ITr2Scene
    * new manager.
    *
    * @implemented
+   * @returns {Tr2ShLightingManager|null} The SH lighting manager.
    */
   @type.rootRef("Tr2ShLightingManager")
   get shLightingManager()
@@ -478,6 +479,7 @@ export class EveSpaceScene extends ITr2Scene
    * Re-registers the scene's secondary light sources with the replacement manager.
    *
    * @implemented
+   * @param {Tr2ShLightingManager|null} value The replacement manager.
    */
   set shLightingManager(value)
   {
@@ -517,6 +519,7 @@ export class EveSpaceScene extends ITr2Scene
    * attachment parent.
    *
    * @implemented
+   * @returns {Array<EveSpaceObjectChild>} The camera attachment parent's effect children.
    */
   @type.list("EveSpaceObjectChild")
   get cameraAttachments()
@@ -739,6 +742,7 @@ export class EveSpaceScene extends ITr2Scene
    * shadow map (used only while shadows are enabled).
    *
    * @implemented
+   * @returns {boolean} True when reflections own a shadow map.
    */
   @type.boolean
   get shadowsInReflections()
@@ -750,6 +754,7 @@ export class EveSpaceScene extends ITr2Scene
    * Creates or drops the reflection shadow map.
    *
    * @implemented
+   * @param {boolean} value True to create the reflection shadow map, false to drop it.
    */
   set shadowsInReflections(value)
   {
@@ -763,6 +768,7 @@ export class EveSpaceScene extends ITr2Scene
    * infrastructure, which manages itself.
    *
    * @implemented
+   * @returns {Tr2QuadRenderer} The shared quad renderer.
    */
   @type.object.ref("Tr2QuadRenderer")
   get quadRenderer()
@@ -820,6 +826,8 @@ export class EveSpaceScene extends ITr2Scene
   /**
    * MAP_PROPERTY "gpuParticleSystem" (EveSpaceScene_Blue.cpp:472): the GPU
    * particle system, held by the update context, which hands it to emitters.
+   *
+   * @returns {Tr2GpuParticleSystem|null} The GPU particle system.
    */
   @type.rootRef("Tr2GpuParticleSystem")
   get gpuParticleSystem()
@@ -827,7 +835,11 @@ export class EveSpaceScene extends ITr2Scene
     return this.GetGpuParticleSystem();
   }
 
-  /** MAP_PROPERTY "gpuParticleSystem"; see the getter. */
+  /**
+   * MAP_PROPERTY "gpuParticleSystem"; see the getter.
+   *
+   * @param {Tr2GpuParticleSystem|null} ps The GPU particle system.
+   */
   set gpuParticleSystem(ps)
   {
     this.SetGpuParticleSystem(ps);
@@ -935,12 +947,12 @@ export class EveSpaceScene extends ITr2Scene
    * when !m_update (cpp:466 precedes 475) - benign divergence.
    * @param {Object} [options]
    * @param {TriFrustum} options.frustum - a ready TriFrustum, copied into the update context.
-   * @param {Number} [options.visibilityThreshold]
-   * @param {Number} [options.lowDetailThreshold]
-   * @param {Number} [options.mediumDetailThreshold]
-   * @param {Number} [options.highDetailThreshold]
-   * @param {Number} [options.lodFactor]
-   * @param {Boolean} [options.raytracingEnabled]
+   * @param {number} [options.visibilityThreshold]
+   * @param {number} [options.lowDetailThreshold]
+   * @param {number} [options.mediumDetailThreshold]
+   * @param {number} [options.highDetailThreshold]
+   * @param {number} [options.lodFactor]
+   * @param {boolean} [options.raytracingEnabled]
    */
   StampFrameContext({
     frustum,
@@ -977,8 +989,8 @@ export class EveSpaceScene extends ITr2Scene
    * StampFrameContext, called BEFORE Update), and main-thread action flush (N/A).
    *
    * @adapted sunBall is notOwned: a ball that ended with the object it moves reads as none (Carbon's keeps it)
-   * @param {Number} realTime
-   * @param {Number} simTime
+   * @param {number} realTime
+   * @param {number} simTime
    * @carbon
    */
   Update(realTime, simTime)
@@ -1106,6 +1118,13 @@ export class EveSpaceScene extends ITr2Scene
    * Immediate pick, awaitable because WebGPU cannot block on readback.
    *
    * @adapted
+   * @param {number} x The pick x coordinate, in pixels.
+   * @param {number} y The pick y coordinate, in pixels.
+   * @param {TriProjection} projection The projection to pick with.
+   * @param {TriView} view The view to pick with.
+   * @param {TriViewport} viewport The viewport the pixel is in.
+   * @param {number} [pickTypes=TR2_PICK_TYPE_DEFAULT] The Tr2PickTypes bits that select what is picked.
+   * @returns {Promise<*>} The picked object, or null.
    */
   async PickObject(x, y, projection, view, viewport, pickTypes = TR2_PICK_TYPE_DEFAULT)
   {
@@ -1117,6 +1136,14 @@ export class EveSpaceScene extends ITr2Scene
    * Carbon method PickAsyncObject (MAP_METHOD_AND_WRAP_OPTIONAL_ARGS).
    *
    * @implemented
+   * @param {EvePickingContext} listener The context that owns the request; nothing is picked without one.
+   * @param {number} x The pick x coordinate, in pixels.
+   * @param {number} y The pick y coordinate, in pixels.
+   * @param {TriProjection} projection The projection to pick with.
+   * @param {TriView} view The view to pick with.
+   * @param {TriViewport} viewport The viewport the pixel is in.
+   * @param {number} [pickTypes=TR2_PICK_TYPE_DEFAULT] The Tr2PickTypes bits that select what is picked.
+   * @returns {*} The latest completed pick's object, or null.
    */
   PickAsyncObject(listener, x, y, projection, view, viewport, pickTypes = TR2_PICK_TYPE_DEFAULT)
   {
@@ -1128,6 +1155,13 @@ export class EveSpaceScene extends ITr2Scene
    * Carbon method PickObjectAndAreaID -> PyPickObjectAndAreaID (MAP_METHOD).
    *
    * @adapted
+   * @param {number} x The pick x coordinate, in pixels.
+   * @param {number} y The pick y coordinate, in pixels.
+   * @param {TriProjection} projection The projection to pick with.
+   * @param {TriView} view The view to pick with.
+   * @param {TriViewport} viewport The viewport the pixel is in.
+   * @param {number} [pickTypes=TR2_PICK_TYPE_DEFAULT] The Tr2PickTypes bits that select what is picked.
+   * @returns {Promise<Array|null>} The picked object and area id, or null when nothing was hit.
    */
   async PickObjectAndAreaID(x, y, projection, view, viewport, pickTypes = TR2_PICK_TYPE_DEFAULT)
   {
@@ -1139,6 +1173,13 @@ export class EveSpaceScene extends ITr2Scene
    * Owns a fresh listener, so an immediate call can never return an earlier hit.
    *
    * @adapted
+   * @param {number} x The pick x coordinate, in pixels.
+   * @param {number} y The pick y coordinate, in pixels.
+   * @param {TriProjection} projection The projection to pick with.
+   * @param {TriView} view The view to pick with.
+   * @param {TriViewport} viewport The viewport the pixel is in.
+   * @param {number} [pickTypes=TR2_PICK_TYPE_DEFAULT] The Tr2PickTypes bits that select what is picked.
+   * @returns {Promise<Array|null>} The picked object, extra data 1 and extra data 2, or null when nothing was hit.
    */
   async PickObjectAndExtraData(x, y, projection, view, viewport, pickTypes = TR2_PICK_TYPE_DEFAULT)
   {
@@ -1158,6 +1199,14 @@ export class EveSpaceScene extends ITr2Scene
    * Native polling: submit this pixel and return the latest completed result.
    *
    * @implemented
+   * @param {EvePickingContext} listener The context that owns the request; nothing is picked without one.
+   * @param {number} x The pick x coordinate, in pixels.
+   * @param {number} y The pick y coordinate, in pixels.
+   * @param {TriProjection} projection The projection to pick with.
+   * @param {TriView} view The view to pick with.
+   * @param {TriViewport} viewport The viewport the pixel is in.
+   * @param {number} [pickTypes=TR2_PICK_TYPE_DEFAULT] The Tr2PickTypes bits that select what is picked.
+   * @returns {Array|null} The latest completed pick's object, extra data 1 and extra data 2, or null when nothing was hit.
    */
   PickAsyncObjectAndExtraData(listener, x, y, projection, view, viewport, pickTypes = TR2_PICK_TYPE_DEFAULT)
   {
@@ -1367,6 +1416,16 @@ export class EveSpaceScene extends ITr2Scene
    * its framework so changing the setting cannot reinterpret queued results.
    *
    * @carbon
+   * @param {EvePickingContext} listener The context that owns the request and holds the latest result.
+   * @param {boolean} immediate True to await this request's readback; false to return the latest completed result.
+   * @param {number} x The pick x coordinate, in pixels.
+   * @param {number} y The pick y coordinate, in pixels.
+   * @param {TriProjection} projection The projection to pick with.
+   * @param {TriView} view The view to pick with.
+   * @param {TriViewport} viewport The viewport the pixel is in.
+   * @param {number} [pickTypes=TR2_PICK_TYPE_DEFAULT] The Tr2PickTypes bits that select what is picked.
+   * @param {Tr2RenderContext} [renderContext] The render context; the main-thread context by default.
+   * @returns {Array|Promise<Array>} The object, extra data 1 and extra data 2; a promise of them when immediate.
    */
   PerformPicking(listener, immediate, x, y, projection, view, viewport, pickTypes = TR2_PICK_TYPE_DEFAULT,
     renderContext = Tr2RenderContext_GetMainThreadRenderContext())
@@ -1390,6 +1449,16 @@ export class EveSpaceScene extends ITr2Scene
    *
    * @adapted
    * @carbon
+   * @param {EvePickingContext} listener The context that owns the request and holds the latest result.
+   * @param {boolean} immediate True to await this request's readback; false to return the latest completed result.
+   * @param {number} x The pick x coordinate, in pixels.
+   * @param {number} y The pick y coordinate, in pixels.
+   * @param {TriProjection} projection The projection to pick with.
+   * @param {TriView} view The view to pick with.
+   * @param {TriViewport} viewport The viewport the pixel is in.
+   * @param {number} [pickTypes=TR2_PICK_TYPE_DEFAULT] The Tr2PickTypes bits that select what is picked.
+   * @param {Tr2RenderContext} [renderContext] The render context; the main-thread context by default.
+   * @returns {Array|Promise<Array>} The object, extra data 1 and extra data 2; a promise of them when immediate.
    */
   PerformPicking__ObjectId(listener, immediate, x, y, projection, view, viewport, pickTypes = TR2_PICK_TYPE_DEFAULT,
     renderContext = Tr2RenderContext_GetMainThreadRenderContext())
@@ -1501,6 +1570,16 @@ export class EveSpaceScene extends ITr2Scene
    *   whose finally clears the picking accumulator, so a failed pick cannot
    *   leave them queued for the next one.
    * @carbon
+   * @param {EvePickingContext} listener The context that owns the request and holds the latest result.
+   * @param {boolean} immediate True to await this request's readback; false to return the latest completed result.
+   * @param {number} x The pick x coordinate, in pixels.
+   * @param {number} y The pick y coordinate, in pixels.
+   * @param {TriProjection} projection The projection to pick with.
+   * @param {TriView} view The view to pick with.
+   * @param {TriViewport} viewport The viewport the pixel is in.
+   * @param {number} [pickTypes=TR2_PICK_TYPE_DEFAULT] The Tr2PickTypes bits that select what is picked.
+   * @param {Tr2RenderContext} [renderContext] The render context; the main-thread context by default.
+   * @returns {Array|Promise<Array>} The object, extra data 1 and extra data 2; a promise of them when immediate.
    */
   PerformPicking__Pointer(listener, immediate, x, y, projection, view, viewport, pickTypes = TR2_PICK_TYPE_DEFAULT,
     renderContext = Tr2RenderContext_GetMainThreadRenderContext())
@@ -1609,7 +1688,13 @@ export class EveSpaceScene extends ITr2Scene
     return immediate ? this._AwaitPicking(listener, renderContext) : this._PollPicking(listener, renderContext);
   }
 
-  /** Polls request-owned snapshots using their recorded framework, including mixed queues. */
+  /**
+   * Polls request-owned snapshots using their recorded framework, including mixed queues.
+   *
+   * @param {EvePickingContext} listener The context whose queued requests are polled.
+   * @param {Tr2RenderContext} renderContext The render context the readbacks are mapped through.
+   * @returns {Array} The listener's object, extra data 1 and extra data 2.
+   */
   _PollPicking(listener, renderContext)
   {
     while (listener.readbacks.length)
@@ -1627,7 +1712,13 @@ export class EveSpaceScene extends ITr2Scene
     return [listener.GetObject(), listener.GetExtraData1(), listener.GetExtraData2()];
   }
 
-  /** Wait only on the listener's own snapshots; cancellation drops the result. */
+  /**
+   * Wait only on the listener's own snapshots; cancellation drops the result.
+   *
+   * @param {EvePickingContext} listener The context whose queued requests are awaited.
+   * @param {Tr2RenderContext} renderContext The render context the readbacks are mapped through.
+   * @returns {Promise<Array>} The listener's object, extra data 1 and extra data 2.
+   */
   async _AwaitPicking(listener, renderContext)
   {
     while (listener.readbacks.length)
@@ -1641,7 +1732,15 @@ export class EveSpaceScene extends ITr2Scene
     return [listener.GetObject(), listener.GetExtraData1(), listener.GetExtraData2()];
   }
 
-  /** Decodes before releasing the borrowed mapping and its retained objects. */
+  /**
+   * Decodes before releasing the borrowed mapping and its retained objects.
+   *
+   * @param {EvePickingContext} listener The context that receives the decoded result.
+   * @param {EvePendingPickingReadback} pending The request being consumed; it is removed and destructed.
+   * @param {object} mapping The main readback mapping, with result and data.
+   * @param {object} debug The debug readback mapping, with result and data.
+   * @param {boolean} immediate True when the pick was awaited.
+   */
   _ConsumePicking(listener, pending, mapping, debug, immediate)
   {
     const mainData = mapping.result === ALResult.S_OK ? mapping.data : null;
@@ -1665,6 +1764,12 @@ export class EveSpaceScene extends ITr2Scene
    *
    * @adapted
    * @carbon
+   * @param {number} fx The pick x in projection space.
+   * @param {number} fy The pick y in projection space.
+   * @param {TriProjection} projection The projection set on the renderer.
+   * @param {TriView} view The view whose transform is set on the renderer.
+   * @param {TriViewport} viewport The viewport whose size scales the projection.
+   * @param {Tr2RenderContext} renderContext The render context the per-frame records are filled and bound for.
    */
   SetupTransformsForPicking(fx, fy, projection, view, viewport, renderContext)
   {
@@ -1696,6 +1801,8 @@ export class EveSpaceScene extends ITr2Scene
    *
    * @adapted
    * @carbon
+   * @param {Tr2RenderContext} renderContext The render context; unused by the gather.
+   * @returns {Array} The renderables visible in the one-pixel frustum.
    */
   GetPickingObjectsToRender(renderContext)
   {
@@ -1733,8 +1840,8 @@ export class EveSpaceScene extends ITr2Scene
    * which is what a click on empty space resolves to. Pure math, no readback.
    *
    * @implemented
-   * @param {Number} x - screen x, in pixels
-   * @param {Number} y - screen y, in pixels
+   * @param {number} x - screen x, in pixels
+   * @param {number} y - screen y, in pixels
    * @param {Float32Array} projection - the projection matrix
    * @param {Float32Array} view - the view matrix
    * @param {Object} [viewport] - { x, y, width, height }; the frame's render
@@ -1819,7 +1926,12 @@ export class EveSpaceScene extends ITr2Scene
    * the visibility flags stamped by UpdateVisibility, so the array handed to
    * CjsBatchManager.Collect is pre-culled and this aggregation stays GPU-free.
    * Gather order matters downstream: the opaque accumulator receives batches
-   * in gather order before Finalize sorts. */
+   * in gather order before Finalize sorts.
+   *
+   * @param {Array} out Receives the renderables.
+   * @param {Tr2RenderContext} [renderContext] The render context; the main-thread context by default.
+   * @returns {Array} `out`.
+   */
   GetRenderables(out, renderContext = Tr2RenderContext_GetMainThreadRenderContext())
   {
     if (!this.display)
@@ -1967,6 +2079,7 @@ export class EveSpaceScene extends ITr2Scene
    *
    * @implemented
    * @carbon
+   * @returns {*} The combined post-process, or null.
    */
   GetPostProcess()
   {
@@ -2060,6 +2173,7 @@ export class EveSpaceScene extends ITr2Scene
    * recording frame, render context, frustum and LOD factor.
    *
    * @param {Tr2LightManager|null} lightManager Manager receiving the lights.
+   * @param {Tr2RenderContext} renderContext Supplies the recording frame number and is passed to the manager's Clear.
    * @returns {void}
    */
   GatherLights(lightManager, renderContext)
@@ -2105,7 +2219,7 @@ export class EveSpaceScene extends ITr2Scene
    * @adapted Carbon's Tr2ParallelFor becomes a sequential pass; the receivers touch only
    *   their own per-object records.
    * @param {Array} objects - scene objects and the camera attachment parent
-   * @returns {Number} how many receivers were updated
+   * @returns {number} how many receivers were updated
    * Carbon declaration: EveSpaceScene::UpdateShLighting (trinity/trinity/Eve/EveSpaceScene.h:600).
    * @carbon
    */
@@ -2179,13 +2293,21 @@ export class EveSpaceScene extends ITr2Scene
   /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) before which a failed prepare is not tried again. */
   _retryAt = 0;
 
-  /** The record PopulatePerFrameVSData fills. */
+  /**
+   * The record PopulatePerFrameVSData fills.
+   *
+   * @returns {RawData} The per-frame vertex-shader record.
+   */
   GetPerFrameVSData()
   {
     return this._perFrameVS;
   }
 
-  /** The record PopulatePerFramePSData fills. */
+  /**
+   * The record PopulatePerFramePSData fills.
+   *
+   * @returns {RawData} The per-frame pixel-shader record.
+   */
   GetPerFramePSData()
   {
     return this._perFramePS;
@@ -2213,6 +2335,7 @@ export class EveSpaceScene extends ITr2Scene
    *
    * @implemented
    * @carbon
+   * @param {Tr2RenderContext} _renderContext The render context; unused.
    */
   Render(_renderContext)
   {
@@ -2292,6 +2415,8 @@ export class EveSpaceScene extends ITr2Scene
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
+   * @param {string} property The changed member's name.
+   * @returns {boolean} Always true.
    */
   _OnNotifyMember(property)
   {
@@ -2831,6 +2956,7 @@ export class EveSpaceScene extends ITr2Scene
    *
    * @implemented
    * @carbon
+   * @returns {Tr2QuadRenderer} The shared quad renderer.
    */
   GetQuadRenderer()
   {
@@ -3087,7 +3213,12 @@ export class EveSpaceScene extends ITr2Scene
     TelemetryZone.end(zone);
   }
 
-  /** The per-impostor loop of Carbon UpdateImpostors (cpp:1636-1683). */
+  /**
+   * The per-impostor loop of Carbon UpdateImpostors (cpp:1636-1683).
+   *
+   * @param {*} manager The impostor manager whose render queue is captured.
+   * @param {Tr2RenderContext} renderContext The render context the impostors are drawn with.
+   */
   _CaptureImpostors(manager, renderContext)
   {
     const esm = renderContext.GetEffectStateManager();
@@ -3152,6 +3283,7 @@ export class EveSpaceScene extends ITr2Scene
    *
    * @implemented
    * @carbon
+   * @returns {boolean} True when a valid reflection probe is assigned.
    */
   HasReflectionProbe()
   {
@@ -3163,6 +3295,7 @@ export class EveSpaceScene extends ITr2Scene
    *
    * @implemented
    * @carbon
+   * @param {boolean} enable True to create the reflection shadow map, false to drop it.
    */
   EnableShadowsInReflections(enable)
   {
@@ -3185,6 +3318,7 @@ export class EveSpaceScene extends ITr2Scene
    *
    * @implemented
    * @carbon
+   * @returns {boolean} True when the reflection shadow map exists.
    */
   IsShadowsInReflectionsEnabled()
   {
@@ -3318,6 +3452,11 @@ export class EveSpaceScene extends ITr2Scene
    *
    * @adapted retains the separate reflection pass; Carbon's GatherBatches now takes a view reason
    *   (Eve/EveSpaceScene.cpp:1578-1583 at 1bcd480b).
+   * @param {number} face The cube face being drawn.
+   * @param {TriFrustum} currentFrustum The face's frustum, used for the reflection shadows.
+   * @param {Tr2GpuResourcePool} gpuResourcePool The pool the pass's resources come from.
+   * @param {Tr2RenderContext} renderContext The render context.
+   * @param {Tr2Renderer} renderer The renderer handed to the shadow setup.
    */
   _RenderReflectionDynamicObjects(face, currentFrustum, gpuResourcePool, renderContext, renderer)
   {
@@ -3550,6 +3689,9 @@ export class EveSpaceScene extends ITr2Scene
    *
    * @adapted the output is caller-owned instead of returned by value.
    * @carbon
+   * @param {mat4} original The view matrix to copy.
+   * @param {mat4} out Receives the copy with its translation divided by planetCameraScale.
+   * @returns {mat4} `out`.
    */
   CreatePlanetViewMatrix(original, out)
   {
@@ -3566,6 +3708,7 @@ export class EveSpaceScene extends ITr2Scene
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} updateContext Passed to every planet's update.
    */
   UpdatePlanets(updateContext)
   {
@@ -3591,6 +3734,12 @@ export class EveSpaceScene extends ITr2Scene
    *
    * @adapted
    * @carbon
+   * @param {Array} renderables The renderables to gather from; nothing happens when empty.
+   * @param {Array} transparent Receives the renderables with transparent batches.
+   * @param {boolean} includeDistortions True to gather distortion batches too.
+   * @param {Map<number, ITriRenderBatchAccumulator>} batches The accumulators keyed by TriBatchType.
+   * @param {Tr2RenderContext} context Supplies the pool allocator.
+   * @param {number} [reason=TR2RENDERREASON_NORMAL] The Tr2RenderReason handed to GetBatches.
    */
   GetAllBatchesFromRenderables(renderables, transparent, includeDistortions, batches, context, reason = Tr2RenderReason.TR2RENDERREASON_NORMAL)
   {
@@ -3612,6 +3761,12 @@ export class EveSpaceScene extends ITr2Scene
    *
    * @adapted no parallel tasks; the context carries the pool.
    * @carbon
+   * @param {Array} renderables The renderables to gather from; nothing happens when empty.
+   * @param {Array} transparent Receives the renderables with transparent batches.
+   * @param {boolean} includeDistortions True to gather distortion batches too.
+   * @param {Map<number, ITriRenderBatchAccumulator>} batches The accumulators keyed by TriBatchType.
+   * @param {Tr2RenderContext} context Supplies the pool allocator.
+   * @param {number} [reason=TR2RENDERREASON_NORMAL] The Tr2RenderReason handed to GetBatches.
    */
   GetTransparentBatchesFromRenderables(renderables, transparent, includeDistortions, batches, context, reason = Tr2RenderReason.TR2RENDERREASON_NORMAL)
   {
@@ -3632,6 +3787,9 @@ export class EveSpaceScene extends ITr2Scene
    *
    * @implemented
    * @carbon
+   * @param {Array<{object: *, distance: number}>} transparent The transparent renderables with their distances; sorted in place.
+   * @param {Map<number, ITriRenderBatchAccumulator>} batches The accumulators keyed by TriBatchType; the transparent one receives the batches.
+   * @param {number} [reason=TR2RENDERREASON_NORMAL] The Tr2RenderReason handed to GetBatches.
    */
   PrepareTransparentBatch(transparent, batches, reason = Tr2RenderReason.TR2RENDERREASON_NORMAL)
   {
@@ -3651,6 +3809,7 @@ export class EveSpaceScene extends ITr2Scene
    *
    * @implemented
    * @carbon
+   * @param {Map<number, ITriRenderBatchAccumulator>} batches The accumulators to finalize.
    */
   FinalizeBatches(batches)
   {
@@ -3664,6 +3823,7 @@ export class EveSpaceScene extends ITr2Scene
    *
    * @implemented
    * @carbon
+   * @param {Map<number, ITriRenderBatchAccumulator>} batches The accumulators to clear.
    */
   ClearBatches(batches)
   {
@@ -3676,6 +3836,8 @@ export class EveSpaceScene extends ITr2Scene
    *
    * @implemented
    * @carbon
+   * @param {Map<number, ITriRenderBatchAccumulator>} batches The accumulators keyed by TriBatchType.
+   * @param {Tr2RenderContext} context Supplies the effect state manager.
    */
   RenderOpaqueBatches(batches, context)
   {
@@ -3709,6 +3871,8 @@ export class EveSpaceScene extends ITr2Scene
    *
    * @implemented
    * @carbon
+   * @param {Map<number, ITriRenderBatchAccumulator>} batches The accumulators keyed by TriBatchType.
+   * @param {Tr2RenderContext} context Supplies the effect state manager.
    */
   RenderTransparentBatches(batches, context)
   {
@@ -3743,6 +3907,7 @@ export class EveSpaceScene extends ITr2Scene
    *   native scope guards. The background caller queries occlusion before clearing
    *   this pass's depth. Per-frame constants are refilled for both camera spaces.
    * @carbon
+   * @param {Tr2RenderContext} context The render context the planets are drawn with.
    */
   RenderPlanets(context)
   {
@@ -4009,6 +4174,8 @@ export class EveSpaceScene extends ITr2Scene
    *
    * @adapted caller-owned vec4 spheres; a sunBall that ended with the object it moves reads as none (Carbon's keeps it)
    * @carbon
+   * @param {Array<vec4>} planets Receives the selected spheres; unused slots are zeroed.
+   * @param {number} maxPlanets How many slots to fill.
    */
   SetupPlanetsAsShadowCaster__Planets(planets, maxPlanets)
   {
@@ -4834,6 +5001,10 @@ export class EveSpaceScene extends ITr2Scene
    * @adapted context transforms replace the renderer's pending view statics;
    *   returned pool handles require explicit release by the caller.
    * @carbon
+   * @param {*} depthMap The scene depth; an invalid one returns empty textures.
+   * @param {Tr2GpuResourcePool} gpuResourcePool The pool the textures come from.
+   * @param {Tr2RenderContext} renderContext The render context.
+   * @returns {Array} The fog and cloud textures, in that order; the empty path returns them reversed, as Carbon does.
    */
   RenderVolumetrics(depthMap, gpuResourcePool, renderContext)
   {
@@ -4908,6 +5079,10 @@ export class EveSpaceScene extends ITr2Scene
    * Fills and binds the per-frame VS and PS constant buffers from the given
    * records: ApplyPerFrameData's body (cpp:818-828), shared with
    * SetupTransformsForPicking's local records (cpp:3838-3845).
+   *
+   * @param {RawData} perFrameVS The per-frame vertex-shader record.
+   * @param {RawData} perFramePS The per-frame pixel-shader record.
+   * @param {Tr2RenderContext} renderContext The render context the buffers are bound on.
    */
   _FillAndSetPerFrameConstants(perFrameVS, perFramePS, renderContext)
   {
@@ -5199,6 +5374,8 @@ export class EveSpaceScene extends ITr2Scene
    * The SunData block both fills share (cpp:3035-3039 / 3085-3089). The
    * direction is normalized AND negated: shaders work with the direction TO
    * the light, not the direction it travels.
+   *
+   * @param {RawData} out The record that receives the sun direction and colour.
    */
   _FillSunData(out)
   {
@@ -5215,6 +5392,9 @@ export class EveSpaceScene extends ITr2Scene
    * FOV both ways - width in x, height in y (cpp:3046-3047 / 3103-3104).
    * Carbon recovers it from the NON reversed-depth projection, so a driver
    * that reverses depth must pass the original in `frame.projectionTransform`.
+   *
+   * @param {RawData} out The record that receives FovXY.
+   * @param {object} frame Supplies projectionTransform and aspectRatio.
    */
   _FillFovXY(out, frame)
   {
@@ -5228,6 +5408,10 @@ export class EveSpaceScene extends ITr2Scene
    * The cascaded-shadow block (cpp:3163-3190). Each cascade's shadow matrix is
    * rebased into the current view, flipped in y, remapped from (-1,+1) to
    * (0,1), then scaled and offset into its cell of the 8x2 atlas.
+   *
+   * @param {RawData} out The record that receives the cascade values and matrices.
+   * @param {Tr2ShadowMap} shadowMap The cascaded shadow map.
+   * @param {Tr2RenderContext} renderContext The render context; unused by the body.
    */
   _FillShadowCascades(out, shadowMap, renderContext)
   {
@@ -5401,6 +5585,7 @@ export class EveSpaceScene extends ITr2Scene
    * Carbon method GetPostProcessDebug (MAP_METHOD_AND_WRAP).
    *
    * @implemented
+   * @returns {*} The debug post-process.
    */
   GetPostProcessDebug()
   {
@@ -5411,6 +5596,8 @@ export class EveSpaceScene extends ITr2Scene
    * Carbon method UpdateScene -> UpdateSceneFromScript (MAP_METHOD_AND_WRAP).
    *
    * @implemented
+   * @param {number} time The time given to Update as both the real and the simulation time.
+   * @returns {void} Update's result, which is nothing.
    */
   UpdateScene(time)
   {
@@ -5503,8 +5690,8 @@ export class EveSpaceScene extends ITr2Scene
    * total 2 is normalized to consume exactly remainingWeight and terminates
    * (remaining goes to -1).
    * @param {Array} sources - [{ priority, intensity, value }] sorted high->low
-   * @returns {{ sunColor: Float32Array, sunIntensity: Number,
-   *   backgroundIntensity: Number, reflectionIntensity: Number }} The module's
+   * @returns {{ sunColor: Float32Array, sunIntensity: number,
+   *   backgroundIntensity: number, reflectionIntensity: number }} The module's
    *   one result record, refilled by the next call; the caller reads it at once.
    */
   static _SimplePriorityBlend(sources)

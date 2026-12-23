@@ -61,6 +61,7 @@ export class EveDistributionSpawnModifierLifeTimeOffset extends IEveDistribution
    *
    * @adapted
    * @carbon
+   * @returns {boolean} Always true.
    */
   Initialize()
   {
@@ -76,6 +77,8 @@ export class EveDistributionSpawnModifierLifeTimeOffset extends IEveDistribution
    *
    * @adapted
    * @carbon
+   * @param {PlacementDataWithIdentifier} placement The spawning placement whose lifetime is set or offset.
+   * @param {number} numPlacements The pool size, which divides the offset range into cascade steps.
    */
   ProcessSpawnModifier(placement, numPlacements)
   {

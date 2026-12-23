@@ -211,6 +211,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * Live destObject property.
    *
    * @implemented
+   * @returns {EveSpaceObjectChild|null} The destination child.
    */
   @type.rootRef("EveSpaceObjectChild")
   get destObject()
@@ -222,6 +223,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * Replaces destObject through native component registration.
    *
    * @implemented
+   * @param {EveSpaceObjectChild|null} value The replacement destination child.
    */
   set destObject(value)
   {
@@ -240,6 +242,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * Live sourceObject property.
    *
    * @implemented
+   * @returns {EveSpaceObjectChild|null} The source child.
    */
   @type.rootRef("EveSpaceObjectChild")
   get sourceObject()
@@ -251,6 +254,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * Replaces sourceObject through native component registration.
    *
    * @implemented
+   * @param {EveSpaceObjectChild|null} value The replacement source child.
    */
   set sourceObject(value)
   {
@@ -269,6 +273,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * Live stretchObject property.
    *
    * @implemented
+   * @returns {EveSpaceObjectChild|null} The stretch child.
    */
   @type.rootRef("EveSpaceObjectChild")
   get stretchObject()
@@ -280,6 +285,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * Replaces stretchObject through native component registration.
    *
    * @implemented
+   * @param {EveSpaceObjectChild|null} value The replacement stretch child.
    */
   set stretchObject(value)
   {
@@ -305,6 +311,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * Live moveObject property.
    *
    * @implemented
+   * @returns {EveSpaceObjectChild|null} The travelling child.
    */
   @type.rootRef("EveSpaceObjectChild")
   get moveObject()
@@ -316,6 +323,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * Replaces moveObject through native component registration.
    *
    * @implemented
+   * @param {EveSpaceObjectChild|null} value The replacement travelling child.
    */
   set moveObject(value)
   {
@@ -326,6 +334,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * Live sourceSpaceObject pointer property over the weak m_sourceSpaceObject.
    *
    * @implemented
+   * @returns {IEveSpaceObject2|null} The source space object, or null.
    */
   @type.object.ref("IEveSpaceObject2")
   get sourceSpaceObject()
@@ -337,6 +346,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * Changes the binding-root parent and relinks dynamic bindings.
    *
    * @implemented
+   * @param {IEveSpaceObject2|null} value The source space object.
    */
   set sourceSpaceObject(value)
   {
@@ -347,6 +357,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * Live destSpaceObject pointer property over the weak m_destSpaceObject.
    *
    * @implemented
+   * @returns {IEveSpaceObject2|null} The destination space object, or null.
    */
   @type.object.ref("IEveSpaceObject2")
   get destSpaceObject()
@@ -358,6 +369,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * Changes the binding-root parent and relinks dynamic bindings.
    *
    * @implemented
+   * @param {IEveSpaceObject2|null} value The destination space object.
    */
   set destSpaceObject(value)
   {
@@ -415,6 +427,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    *
    * @adapted
    * @carbon
+   * @returns {boolean} Always true.
    */
   Initialize()
   {
@@ -434,6 +447,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @returns {IEveSpaceObject2|null} The source space object.
    */
   GetSourceSpaceObject()
   {
@@ -446,6 +460,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @param {IEveSpaceObject2|null} value The source space object.
    */
   SetSourceSpaceObject(value)
   {
@@ -458,6 +473,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @returns {IEveSpaceObject2|null} The destination space object.
    */
   GetDestSpaceObject()
   {
@@ -470,6 +486,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @param {IEveSpaceObject2|null} value The destination space object.
    */
   SetDestSpaceObject(value)
   {
@@ -482,7 +499,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * JS uses the object directly where Carbon supplies its raw root.
    *
    * @adapted
-   * @param {Boolean} [onlyUpdateBindings] - leave the controllers linked as they are
+   * @param {boolean} [onlyUpdateBindings] - leave the controllers linked as they are
    * @carbon
    */
   Rebind(onlyUpdateBindings = false)
@@ -506,6 +523,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    *
    * @adapted
    * @carbon
+   * @returns {Object<string, *>} The name map, without a prototype.
    */
   GetParameterMap()
   {
@@ -551,6 +569,11 @@ export class EveStretch3 extends IEveFiringEffectElement
    *
    * @adapted
    * @carbon
+   * @param {number} event The list event, a BLUELISTEVENT value with its flags.
+   * @param {number} [_key=0] The index of the changed entry; unused.
+   * @param {number} [_key2=0] The second index of a swap or move; unused.
+   * @param {*} [value=null] The inserted or removed entry.
+   * @param {BlueList|null} [list=null] The list that changed: the controllers or the dynamic bindings.
    */
   OnListModified(event, _key = 0, _key2 = 0, value = null, list = null)
   {
@@ -588,6 +611,8 @@ export class EveStretch3 extends IEveFiringEffectElement
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
+   * @param {string} propertyName The changed member's name; "dest" and "display" are handled.
+   * @returns {boolean} Always true.
    */
   _OnNotifyMember(propertyName)
   {
@@ -609,6 +634,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @returns {EveSpaceObjectChild|null} The source child.
    */
   GetSourceObject()
   {
@@ -620,6 +646,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @param {EveSpaceObjectChild|null} value The replacement source child.
    */
   SetSourceObject(value)
   {
@@ -637,6 +664,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @returns {EveSpaceObjectChild|null} The destination child.
    */
   GetDestObject()
   {
@@ -648,6 +676,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @param {EveSpaceObjectChild|null} value The replacement destination child.
    */
   SetDestObject(value)
   {
@@ -665,6 +694,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @returns {EveSpaceObjectChild|null} The stretch child.
    */
   GetStretchObject()
   {
@@ -676,6 +706,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @param {EveSpaceObjectChild|null} value The replacement stretch child; a new one also gets a new stretch modifier.
    */
   SetStretchObject(value)
   {
@@ -699,6 +730,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @returns {EveSpaceObjectChild|null} The travelling child.
    */
   GetMoveObject()
   {
@@ -710,6 +742,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @param {EveSpaceObjectChild|null} value The replacement travelling child.
    */
   SetMoveObject(value)
   {
@@ -785,6 +818,8 @@ export class EveStretch3 extends IEveFiringEffectElement
    *
    * @adapted Carbon's body lives in UpdateSynchronous, the JS spelling; this keeps Carbon's name and forwards.
    * @carbon
+   * @param {EveUpdateContext} context Passed on to UpdateSynchronous.
+   * @returns {boolean} UpdateSynchronous's result.
    */
   UpdateSyncronous(context)
   {
@@ -872,6 +907,8 @@ export class EveStretch3 extends IEveFiringEffectElement
    *
    * @adapted Carbon's body lives in UpdateAsynchronous, the JS spelling; this keeps Carbon's name and forwards.
    * @carbon
+   * @param {EveUpdateContext} context Passed on to UpdateAsynchronous.
+   * @returns {boolean} UpdateAsynchronous's result.
    */
   UpdateAsyncronous(context)
   {
@@ -884,6 +921,8 @@ export class EveStretch3 extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} context Passed on to UpdateSynchronous.
+   * @returns {boolean} UpdateSynchronous's result.
    */
   UpdateEffectSync(context)
   {
@@ -896,6 +935,8 @@ export class EveStretch3 extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} context Passed on to UpdateAsynchronous.
+   * @returns {boolean} UpdateAsynchronous's result.
    */
   UpdateEffectAsync(context)
   {
@@ -922,6 +963,8 @@ export class EveStretch3 extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @param {EveUpdateContext} context Passed on to the children.
+   * @param {mat4} [parentTransform] The transform the stretch child is placed at.
    */
   UpdateVisibility(context, parentTransform = EveStretch3._identity)
   {
@@ -945,6 +988,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @param {Tr2QuadRenderer} quadRenderer The quad renderer handed to every component.
    */
   RegisterWithQuadRenderer(quadRenderer)
   {
@@ -957,6 +1001,8 @@ export class EveStretch3 extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @param {TriFrustum} frustum The frustum handed to every component.
+   * @param {Tr2QuadRenderer} quadRenderer The quad renderer handed to every component.
    */
   AddQuadsToQuadRenderer(frustum, quadRenderer)
   {
@@ -969,6 +1015,8 @@ export class EveStretch3 extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @param {Array} out Receives the children's renderables.
+   * @returns {Array} `out`.
    */
   GetRenderables(out)
   {
@@ -980,6 +1028,8 @@ export class EveStretch3 extends IEveFiringEffectElement
    * displayed. EveStretch3 has no batches of its own; its children draw.
    *
    * @implemented
+   * @param {Array} out Receives the children's renderables.
+   * @param {*} _impostors The impostor manager; unused.
    * @returns {Array} out
    * @carbon
    */
@@ -995,6 +1045,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @param {boolean} display True to show the stretch.
    */
   SetDisplay(display)
   {
@@ -1009,7 +1060,8 @@ export class EveStretch3 extends IEveFiringEffectElement
    *
    * @adapted
    * @param {Array} out - caller-owned packed (x, y, z, radius), overwritten
-   * @returns {Boolean} whether any child contributed a sphere
+   * @param {number} [query=0] The BoundingSphereQuery handed to the children.
+   * @returns {boolean} whether any child contributed a sphere
    * @carbon
    */
   GetBoundingSphere(out, query = 0)
@@ -1034,6 +1086,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @returns {number} The longest scaled duration in seconds, or 0.
    */
   GetCurveDuration()
   {
@@ -1049,7 +1102,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * Requests a firing start; the controller variables are only applied on the next synchronous update, while the stretch audio starts immediately.
    *
    * @implemented
-   * @param {Number} [delay] - seconds handed to the controllers as the FiringDelay variable
+   * @param {number} [delay] - seconds handed to the controllers as the FiringDelay variable
    */
   StartFiring(delay = 0)
   {
@@ -1084,6 +1137,8 @@ export class EveStretch3 extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @param {mat4|vec3} source A 16-element source transform, or a source position.
+   * @param {vec3} destination The destination position.
    */
   SetFiringTransform(source, destination)
   {
@@ -1109,6 +1164,8 @@ export class EveStretch3 extends IEveFiringEffectElement
    *
    * @adapted
    * @carbon
+   * @param {vec3} _position The position; left untouched.
+   * @param {number} _time The time; unused.
    */
   UpdateModelCenterWorldPosition(_position, _time)
   {
@@ -1119,6 +1176,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    *
    * @adapted
    * @carbon
+   * @param {vec3} _position The output position; left untouched.
    */
   GetModelCenterWorldPosition(_position)
   {
@@ -1129,6 +1187,9 @@ export class EveStretch3 extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @param {vec3} _min The output minimum corner; left untouched.
+   * @param {vec3} _max The output maximum corner; left untouched.
+   * @returns {boolean} Always false.
    */
   GetLocalBoundingBox(_min, _max)
   {
@@ -1140,6 +1201,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    *
    * @adapted
    * @carbon
+   * @param {mat4} _transform The output matrix; left untouched.
    */
   GetLocalToWorldTransform(_transform)
   {
@@ -1150,6 +1212,8 @@ export class EveStretch3 extends IEveFiringEffectElement
    *
    * @adapted
    * @carbon
+   * @param {boolean} _displaySource The source flag; ignored.
+   * @param {boolean} _displayDestination The destination flag; ignored.
    */
   DisplayEndPoints(_displaySource, _displayDestination)
   {
@@ -1160,6 +1224,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @param {number} scale The destination scale.
    */
   SetDestObjectScale(scale)
   {
@@ -1171,6 +1236,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * its own.
    *
    * @adapted
+   * @param {number} _intensity The intensity; unused.
    */
   SetIntensity(_intensity)
   {
@@ -1181,6 +1247,8 @@ export class EveStretch3 extends IEveFiringEffectElement
    * controllers.
    *
    * @implemented
+   * @param {string} name The controller variable name.
+   * @param {number} value The value handed to the children and the controllers.
    */
   SetControllerVariable(name, value)
   {
@@ -1194,6 +1262,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @param {string} name The event name handed to the children and the controllers.
    */
   HandleControllerEvent(name)
   {
@@ -1220,6 +1289,8 @@ export class EveStretch3 extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @param {string} name The curve set name to match.
+   * @param {string} [rangeName=""] The named time range to play; empty plays from the start.
    */
   PlayCurveSet(name, rangeName = "")
   {
@@ -1243,6 +1314,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @param {string} name The curve set name to match.
    */
   StopCurveSet(name)
   {
@@ -1262,6 +1334,8 @@ export class EveStretch3 extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @param {string} name The curve set name to match.
+   * @param {number} time The time given as both the real time and the simulation time.
    */
   UpdateCurveSet(name, time)
   {
@@ -1285,6 +1359,8 @@ export class EveStretch3 extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @param {string} name The curve set name to match.
+   * @returns {number} The longest duration, or 0.
    */
   GetCurveSetDuration(name)
   {
@@ -1305,6 +1381,9 @@ export class EveStretch3 extends IEveFiringEffectElement
    *
    * @implemented
    * @carbon
+   * @param {string} name The curve set name to match.
+   * @param {string} rangeName The named time range to measure.
+   * @returns {number} The longest range duration, or 0.
    */
   GetRangeDuration(name, rangeName)
   {
@@ -1326,6 +1405,8 @@ export class EveStretch3 extends IEveFiringEffectElement
    *
    * @adapted
    * @carbon
+   * @param {string} name The emitter name.
+   * @returns {*} The emitter the audio object finds, or null.
    */
   FindSoundEmitter(name)
   {
