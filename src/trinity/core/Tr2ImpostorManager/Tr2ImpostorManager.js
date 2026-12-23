@@ -526,7 +526,7 @@ export class Tr2ImpostorManager extends IInitialize
   /**
    * Declared without a native definition; billboard draws belong to Tr2QuadRenderer.
    *
-   * @notImplemented
+   * @notImplemented Carbon declares it and defines it nowhere, so there is no body to port
    * @carbon
    */
   Render()
