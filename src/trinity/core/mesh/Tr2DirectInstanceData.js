@@ -107,7 +107,7 @@ export class Tr2DirectInstanceData extends ITr2InstanceData
   /**
    * Resets AL ownership explicitly in place of C++ RAII assignment (cpp:25-29).
    *
-   * @adapted
+   * @adapted JavaScript has no destructors: the buffer is destroyed explicitly where Carbon assigns an empty one
    * @carbon
    */
   ReleaseResources()
@@ -125,7 +125,7 @@ export class Tr2DirectInstanceData extends ITr2InstanceData
    * both are non-zero (cpp:41-43).
    *
    * @returns {boolean} False when the buffer cannot be created.
-   * @adapted
+   * @adapted JavaScript has no overloads: the buffer's Create takes a description object for Carbon's stride and count form
    * @carbon
    */
   _OnPrepareResources()
@@ -192,7 +192,7 @@ export class Tr2DirectInstanceData extends ITr2InstanceData
    *
    * @param {number} count The number of rows to map; stored as the instance count.
    * @returns {Uint8Array|null} The mapped bytes, or null without a stride or rows, or when creation or mapping fails.
-   * @adapted
+   * @adapted JavaScript has no pointers: answers the mapped byte view, or null
    * @carbon
    */
   GetData(count)
@@ -234,7 +234,7 @@ export class Tr2DirectInstanceData extends ITr2InstanceData
   /**
    * Explicit AL release replaces C++ RAII; layout survives (cpp:236-240).
    *
-   * @adapted
+   * @adapted JavaScript has no destructors: the buffer is destroyed explicitly where Carbon assigns an empty one
    * @carbon
    */
   DestroyData()

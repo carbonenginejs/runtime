@@ -406,7 +406,7 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * Carbon prepares at resource load; our resource layer cannot import Trinity,
    * so preparation happens at first use, for loaded and assigned providers.
    *
-   * @adapted
+   * @adapted Ours: the instance declaration is prepared here at first use, as the resource layer cannot import trinity; elements keep the decoded mesh's type names
    * @carbon
    */
   CreateVertexDeclaration()
@@ -572,7 +572,7 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * Bounding box of a single instance - the mesh's own geometry bounds.
    *
    * @returns {{min: vec3, max: vec3}} A copy of the geometry's bounds, or a zero box.
-   * @adapted
+   * @adapted JavaScript has no value types or out parameters: answers a {min, max} copy of the geometry's box
    * @carbon
    */
   GetInstanceBounds()
@@ -598,7 +598,7 @@ export class Tr2InstancedMesh extends Tr2Mesh
    *
    * @param {vec3} point The point to clamp.
    * @returns {{center: vec3, radius: number}|null} The sphere, or null for STATIC bounds.
-   * @adapted
+   * @adapted JavaScript has no value types: answers a {center, radius} object, and null where Carbon answers an empty sphere
    * @carbon
    */
   GetInstanceBoundsClosestToPoint(point)

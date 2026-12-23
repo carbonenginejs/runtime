@@ -128,7 +128,7 @@ export class Tr2MeshArea extends IRoot
    * First geometry group of the area's range.
    *
    * @returns {number} The first group index.
-   * @adapted
+   * @implemented
    * @carbon
    */
   GetIndex()
@@ -153,7 +153,7 @@ export class Tr2MeshArea extends IRoot
    * Number of geometry groups in the area's range.
    *
    * @returns {number} The group count.
-   * @adapted
+   * @implemented
    * @carbon
    */
   GetCount()
@@ -178,7 +178,7 @@ export class Tr2MeshArea extends IRoot
    * Whether the area is drawn; a hidden area emits no batch.
    *
    * @returns {boolean} The display flag.
-   * @adapted
+   * @implemented
    * @carbon
    */
   GetDisplay()
@@ -202,7 +202,7 @@ export class Tr2MeshArea extends IRoot
    * Whether the area is drawn with reversed winding.
    *
    * @returns {boolean} The reversed-winding flag.
-   * @adapted
+   * @implemented
    * @carbon
    */
   GetReversed()
@@ -214,7 +214,7 @@ export class Tr2MeshArea extends IRoot
    * Carbon's second name for GetReversed.
    *
    * @returns {boolean} The reversed-winding flag.
-   * @adapted
+   * @implemented
    * @carbon
    */
   IsReversed()
@@ -238,7 +238,7 @@ export class Tr2MeshArea extends IRoot
    * Whether the area is lit with spherical-harmonic lighting.
    *
    * @returns {boolean} The spherical-harmonic lighting flag.
-   * @adapted
+   * @implemented
    * @carbon
    */
   GetUseSHLighting()
@@ -262,7 +262,7 @@ export class Tr2MeshArea extends IRoot
    * collection; null areas produce no batch.
    *
    * @returns {Tr2Effect|null} The area's effect, or null.
-   * @adapted
+   * @implemented
    * @carbon
    */
   GetMaterialInterface()
@@ -312,7 +312,7 @@ export class Tr2MeshArea extends IRoot
    * stamps this per batch type and it defaults to true.
    *
    * @returns {boolean} The shadow participation flag.
-   * @adapted
+   * @implemented
    * @carbon
    */
   IsCastingShadows()
@@ -360,7 +360,7 @@ export class Tr2MeshArea extends IRoot
    * Whether the authored area participates in depth-area generation.
    *
    * @returns {boolean} The depth-area flag.
-   * @adapted
+   * @implemented
    * @carbon
    */
   GetGenerateDepthArea()
@@ -462,7 +462,7 @@ export class Tr2MeshArea extends IRoot
    *
    * @param {Tr2MeshArea} other The area to copy from.
    * @returns {Tr2MeshArea} This area.
-   * @adapted
+   * @adapted JavaScript has no operator overloading: Carbon's operator= is a named method
    */
   CopyFrom(other)
   {

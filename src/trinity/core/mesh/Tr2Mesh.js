@@ -122,7 +122,7 @@ export class Tr2Mesh extends Tr2MeshBase
    * through the resource manager and bind the result. Adapted: resource-local
    * completion substitutes for Carbon's queue-wide load/prepare fence.
    *
-   * @adapted
+   * @adapted a browser load is asynchronous: each resource's own completion stands in for Carbon's queue-wide load fence
    * @carbon
    */
   InitializeGeometryResource()
@@ -615,7 +615,7 @@ export class Tr2Mesh extends Tr2MeshBase
    * Returns detached indexed morph state in exact target-name order.
    *
    * @returns {Map<string, {index: number, weight: number}>} A copy of the morph state by target name.
-   * @adapted
+   * @adapted JavaScript has no const references: answers a copy of the map and of each entry
    * @carbon
    */
   GetMorphAnimations()

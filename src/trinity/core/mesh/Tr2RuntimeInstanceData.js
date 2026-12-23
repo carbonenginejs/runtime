@@ -194,7 +194,7 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    * (cpp:445-457).
    *
    * @returns {boolean} False when the shared allocation fails.
-   * @adapted
+   * @adapted JavaScript has no reference parameters: Allocate answers the allocation, or null on failure
    * @carbon
    */
   _OnPrepareResources()

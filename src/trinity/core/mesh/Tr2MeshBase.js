@@ -775,7 +775,7 @@ export class Tr2MeshBase extends IListNotify
    * vertices.
    *
    * @returns {{maxLocalScale: number, maxLocalDisplacement: number, rotatesVertices: boolean}} The adjustment.
-   * @adapted
+   * @adapted JavaScript has no value structs: answers a plain object of the three fields
    */
   GetMaterialBoundsAdjustment()
   {
