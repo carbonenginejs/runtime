@@ -49,3 +49,38 @@ test("a background that cannot validate stops the node validating", () =>
   assert.deepEqual(seen, [ { destinations: 1, outputs: 0 } ],
     "the background validates against the same destinations but no outputs");
 });
+
+test("the node draws its background, then the scene into the first destination (Tr2RenderNodeSprite2dScene.cpp:28-39)", () =>
+{
+  const node = new Tr2RenderNodeSprite2dScene();
+  const calls = [];
+  const destinations = [ { id: "first" }, { id: "second" } ];
+  const timer = { id: "timer" };
+  node.background = {
+    Execute(targets, outputs, realTime, simTime, rootTimer)
+    {
+      calls.push([ "background", targets, outputs.length, realTime, simTime, rootTimer ]);
+    }
+  };
+  node.scene = {
+    Update(realTime, simTime) { calls.push([ "update", realTime, simTime ]); },
+    Render(context) { calls.push([ "render", context ]); }
+  };
+  const esm = {
+    SetRenderTarget(slot, target) { calls.push([ "target", slot, target ]); },
+    SetDepthStencilBuffer(depthStencil) { calls.push([ "depth", depthStencil ]); },
+    SetFullScreenViewport() { calls.push([ "viewport" ]); }
+  };
+  const context = { GetEffectStateManager: () => esm };
+
+  node.Execute(destinations, [ "out" ], 3, 4, timer, context);
+
+  assert.deepEqual(calls, [
+    [ "background", destinations, 0, 3, 4, timer ],
+    [ "target", 0, destinations[0] ],
+    [ "depth", null ],
+    [ "viewport" ],
+    [ "update", 3, 4 ],
+    [ "render", context ]
+  ]);
+});

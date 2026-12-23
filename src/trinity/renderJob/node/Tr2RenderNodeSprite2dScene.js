@@ -36,8 +36,6 @@ export class Tr2RenderNodeSprite2dScene extends ITr2RenderNode
   // Carbon asserts on an empty destination list and then returns false; an
   // assert is a debug-build stop, so this port returns false in both builds
   // and the caller decides how loudly to fail.
-  //
-  // Execute is not here: it draws the scene through the backend context.
 
   /**
    * Whether this node can run against the given destinations, requiring at
@@ -66,21 +64,30 @@ export class Tr2RenderNodeSprite2dScene extends ITr2RenderNode
   }
 
   /**
-   * Carbon: Tr2RenderNodeSprite2dScene::Execute (trinity/trinity/Tr2RenderNodeSprite2dScene.h:17), `void Execute( const Span<const Tr2TextureAL>& destinations, const Span<TempOutput>& outputs, Be::Time realTime, Be::Time simTime, const Tr2ProfileTimer& rootTimer, Tr2RenderContext& renderContext ) override`.
+   * Draws the background, then updates and renders the scene into the first destination with no depth stencil and a
+   * full-screen viewport (`Tr2RenderNodeSprite2dScene.cpp:28-39`).
    *
-   * @notImplemented not yet ported: executes the background with no outputs, binds the first destination as render
-   *   target 0, unbinds the depth-stencil buffer, sets the full-screen viewport, then updates and renders the scene
+   * @adapted null stands for the empty Tr2TextureAL Carbon binds as the depth stencil.
    * @param {Tr2TextureAL[]} destinations Destination textures.
-   * @param {object[]} outputs Temporary outputs (TempOutput).
+   * @param {object[]} _outputs Temporary outputs (TempOutput); unused.
    * @param {number} realTime Real time (Be::Time).
    * @param {number} simTime Simulation time (Be::Time).
    * @param {import("../../core/Tr2ProfileTimer.js").Tr2ProfileTimer} rootTimer The root profile timer, handed to the background.
    * @param {Tr2RenderContext} renderContext Render context.
-   * @throws {Error} Always.
+   * @returns {void}
    * @carbon
    */
-  Execute(destinations, outputs, realTime, simTime, rootTimer, renderContext)
+  Execute(destinations, _outputs, realTime, simTime, rootTimer, renderContext)
   {
-    throw new Error("Tr2RenderNodeSprite2dScene.Execute is not implemented in CarbonEngineJS.");
+    if (this.background)
+    {
+      this.background.Execute(destinations, [], realTime, simTime, rootTimer, renderContext);
+    }
+    const esm = renderContext.GetEffectStateManager();
+    esm.SetRenderTarget(0, destinations[0]);
+    esm.SetDepthStencilBuffer(null);
+    esm.SetFullScreenViewport();
+    this.scene.Update(realTime, simTime);
+    this.scene.Render(renderContext);
   }
 }
