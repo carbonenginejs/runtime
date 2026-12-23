@@ -513,7 +513,7 @@ export class EveTurretFiringFX extends IInitialize
    * discarded. JS stamps the fresh context with the unchanged Blue ticks and
    * restores the native time-taking constructor's LOD defaults.
    *
-   * @adapted
+   * @adapted JavaScript has no constructor overloads, so the context's time and LOD factor are set after construction.
    * @carbon
    */
   CleanUp()
@@ -551,7 +551,7 @@ export class EveTurretFiringFX extends IInitialize
    * Registers inserted or removed firing elements after a live stretch-list mutation.
    * Loading events are ignored; the list owner dispatches notifications after mutation.
    *
-   * @adapted
+   * @adapted JavaScript has no pointer casts, so BlueCastPtr is a QueryThisInterface call.
    * @param {number} event Native BLUELISTEVENT flags.
    * @param {number} _key Changed index.
    * @param {number} _key2 Secondary index.
@@ -1279,7 +1279,7 @@ export class EveTurretFiringFX extends IInitialize
    * anything other than armor or hull is sent as Shield, including
    * IMPACT_INVALID. JS resolves the nominal emitter type through Audio registration.
    *
-   * @adapted
+   * @adapted JavaScript has no dynamic_cast, so the emitter interface is looked up by its registered name.
    * @carbon
    * @param {number} configuration An ImpactConfiguration value.
    */
