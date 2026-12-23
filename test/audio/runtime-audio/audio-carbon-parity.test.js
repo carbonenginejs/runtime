@@ -16,6 +16,7 @@ import {
 } from "../../../npm/dist/audio/index.js";
 import { AudObstructionOcclusion } from "../../../npm/dist/audio/trinity/audio/AudObstructionOcclusion/AudObstructionOcclusion.js";
 import { CjsWwiseSoundEngineStub } from "../../../npm/dist/audio/CjsWwiseSoundEngineStub.js";
+import { AudActionRecord } from "../../../npm/dist/audio/trinity/audio/AudActionLog/AudActionRecord.js";
 
 test("audio action logging exposes the required Carbon interface", () =>
 {
@@ -25,6 +26,11 @@ test("audio action logging exposes the required Carbon interface", () =>
   {
     assert.throws(() => contract[method](), /must be implemented/);
   }
+});
+
+test("an audio action record's base leaves ToPyObject to each record type", () =>
+{
+  assert.throws(() => new AudActionRecord().ToPyObject(), /must be implemented/);
 });
 
 function ResetAudioSeams()

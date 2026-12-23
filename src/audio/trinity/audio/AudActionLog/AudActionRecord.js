@@ -14,16 +14,15 @@ export class AudActionRecord
 {
 
   /**
-   * Carbon's Python bridge returns a tuple; JavaScript uses the equivalent array.
+   * The record as Carbon's Python tuple; JavaScript uses the equivalent array.
+   * Each record type supplies it.
    *
-   * @notImplemented
+   * @abstract
    * @carbon
-   * @returns {Array<string|number>} An empty array.
+   * @returns {Array<string|number>} The record's fields.
    */
-  ToPyObject()
-  {
-    return [];
-  }
+  @meta.abstract
+  ToPyObject() {}
 
 }
 
