@@ -6,6 +6,7 @@
   "BlueOS#attribute timeSyncAdjust missing": "Left out: under #if CCP_STACKLESS; ours is the build without Stackless (RunStackless, BlueOS.cpp:856-895).",
   "BlueOS#attribute timeSyncAdjustFactor missing": "Left out: under #if CCP_STACKLESS; ours is the build without Stackless (RunStackless, BlueOS.cpp:856-895).",
   "BlueOS#method StacklessMain missing": "Left out: under #if CCP_STACKLESS; ours is the build without Stackless (RunStackless, BlueOS.cpp:856-895).",
+  "BlueOS#property isOnMainTasklet missing": "Left out: Carbon returns BeResMan->IsOnMainThread() (BlueOS.cpp:1057-1060), and BlueOS cannot reach the resource manager at call time: the blue holder imports BlueOS, and no other door it can import holds resMan.",
   "BlueResMan#method RegisterResourceConstructor key": "Kept: the row lands on the C++ RegisterResourceConstructor, which takes a constructor object; the script glue RegisterScriptResourceConstructor wraps a Python callback in BluePythonDynamicResourceConstructor (BlueResMan.cpp:308-311), which has no port.",
   "List#attribute debugItems missing": "Left out: a Python list of wrapped items (BlueListUtil.h:403-430), a PyObject member no JavaScript storage type declares; the list's own items are an array.",
   "List#method DebugCollapse missing": "Left out: a Python list of wrapped items (BlueListUtil.h:403-430), a PyObject member no JavaScript storage type declares; the list's own items are an array.",

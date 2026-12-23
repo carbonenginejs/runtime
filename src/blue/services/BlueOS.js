@@ -253,6 +253,39 @@ export class BlueOS extends IBlueOS
   _startupArgsMap = new Map();
 
 
+  /** `mSlugTimeMinMs`: the least slug delay, in milliseconds, 0 (BlueOS.cpp:444). */
+  slugTimeMinMs = 0;
+
+
+  /** `mSlugTimeMaxMs`: the most slug delay, in milliseconds, 0 (BlueOS.cpp:445). */
+  slugTimeMaxMs = 0;
+
+
+  /** `mSlugTimeCurrentMs`: the slug delay now, in milliseconds (BlueOS.cpp:446). */
+  slugTimeCurrentMs = 0;
+
+
+  /** `mSlugTimeDeltaMs`: how fast the slug delay moves, in milliseconds a second (BlueOS.cpp:447). */
+  slugTimeDeltaMs = 1;
+
+
+  /** `mIsSlugTimeIncreasing`: whether the slug delay is rising (BlueOS.cpp:448). */
+  isSlugTimeIncreasing = true;
+
+
+  /**
+   * `mPID`: the process ID (BlueOS.cpp:246).
+   *
+   * @adapted a page has no process ID, so it is 0
+   * @type {number}
+   */
+  pid = 0;
+
+
+  /** `m_frameTimeTimeout( 0 )` (BlueOS.cpp:241): the frame time, in milliseconds, past which the process hangs; 0 is off. */
+  _frameTimeTimeout = 0;
+
+
   /** Registrants of `RegisterForTicks`, each with the cookie it supplied. */
   _tickers = [];
 
@@ -365,8 +398,7 @@ export class BlueOS extends IBlueOS
    *
    * @adapted Carbon also drives scheduler, IO and recycling work, and the desMan's deletes, which our library tick
    *   runs after this pump, so the statistics update before them, not after (BlueOS.cpp:763-772). The
-   *   Stackless work (the sleep, packet delivery, EvaluateTimeDilation's body) and the slug (:687-719) are not
-   *   ported. It increments the pump count before callbacks rather
+   *   Stackless work (the sleep, packet delivery, EvaluateTimeDilation's body, :687-696) is not ported. It increments the pump count before callbacks rather
    *   than after them, permits nested pumping, and still calls snapshot entries
    *   removed during another callback. Native pumping guards reentrancy and checks
    *   current registration before each tick (BlueOS.cpp:674-679,2172-2182).
@@ -396,14 +428,17 @@ export class BlueOS extends IBlueOS
 
       // BlueOS.cpp:701-713: the frame's times when the pump advances time, and the time spent outside the pump.
       let actualTime = 0;
+      let deltaT_sec = 0;
       if (this.advanceTimeInPump)
       {
-        ({ actualTime } = this.ComputeTimeValues());
+        ({ actualTime, deltaT_sec } = this.ComputeTimeValues());
       }
       if (this.exitTime)
       {
         this.externalTime = actualTime - this.exitTime;
       }
+
+      this.DoSlug(deltaT_sec);
 
       const realTime = this.realTime;
       const simTime = this.simTime;
@@ -1012,6 +1047,155 @@ export class BlueOS extends IBlueOS
 
 
   /**
+   * `UpdateSlugTime` (BlueOS.cpp:451-471): moves the slug delay towards its maximum, then back to its minimum, by
+   * mSlugTimeDeltaMs milliseconds a second.
+   *
+   * @implemented
+   * @param {number} deltaTime The frame's delta, in seconds.
+   * @returns {void}
+   */
+  UpdateSlugTime(deltaTime)
+  {
+    if (this.isSlugTimeIncreasing)
+    {
+      this.slugTimeCurrentMs = Math.fround(this.slugTimeCurrentMs + this.slugTimeDeltaMs * deltaTime * 1000);
+      if (this.slugTimeCurrentMs > this.slugTimeMaxMs)
+      {
+        this.slugTimeCurrentMs = this.slugTimeMaxMs;
+        this.isSlugTimeIncreasing = false;
+      }
+    }
+    else
+    {
+      this.slugTimeCurrentMs = Math.fround(this.slugTimeCurrentMs - this.slugTimeDeltaMs * deltaTime * 1000);
+      if (this.slugTimeCurrentMs < this.slugTimeMinMs)
+      {
+        this.slugTimeCurrentMs = this.slugTimeMinMs;
+        this.isSlugTimeIncreasing = true;
+      }
+    }
+  }
+
+
+  /**
+   * `DoSlug` (BlueOS.cpp:473-477): a deliberate delay in the main loop, to test frame-rate compensation.
+   *
+   * @adapted a page's main thread cannot sleep, so the delay is computed and not slept
+   * @param {number} deltaTime The frame's delta, in seconds.
+   * @returns {void}
+   */
+  DoSlug(deltaTime)
+  {
+    this.UpdateSlugTime(deltaTime);
+  }
+
+
+  /**
+   * `GetFrameTimeTimeout` (BlueOS.cpp:2136-2139).
+   *
+   * @implemented
+   * @returns {number} Milliseconds.
+   */
+  GetFrameTimeTimeout()
+  {
+    return this._frameTimeTimeout;
+  }
+
+
+  /**
+   * `SetFrameTimeTimeout` (BlueOS.cpp:2143-2148): the frame time past which the process hangs, 0 for none.
+   *
+   * @adapted a page has no watchdog thread, so the value is stored and nothing detects a hang
+   * @param {number} val Milliseconds.
+   * @returns {void}
+   */
+  SetFrameTimeTimeout(val)
+  {
+    this._frameTimeTimeout = val;
+  }
+
+
+  /**
+   * Blue's `frameTimeTimeout` property (BlueOS_Blue.cpp:292-299), over its getter and setter.
+   *
+   * @type {number}
+   */
+  get frameTimeTimeout()
+  {
+    return this.GetFrameTimeTimeout();
+  }
+
+  set frameTimeTimeout(val)
+  {
+    this.SetFrameTimeTimeout(val);
+  }
+
+
+  /**
+   * Carbon `PySetAppTitle` (BlueOS.cpp:1969-1986), exposed as SetAppTitle: sets the console's title.
+   *
+   * @adapted a page has no console window, so it does nothing
+   * @param {string} _title The title.
+   * @returns {void}
+   */
+  SetAppTitle(_title)
+  {
+  }
+
+
+  /**
+   * Carbon `PyShellExecute` (BlueOS.cpp:1989-2064), exposed as ShellExecute: opens a file or URL with the shell.
+   *
+   * @adapted a page cannot launch programs, so it does nothing
+   * @param {string} _path A res path or URL.
+   * @param {string} [_parameter] Program arguments.
+   * @returns {void}
+   */
+  ShellExecute(_path, _parameter)
+  {
+  }
+
+
+  /**
+   * `Terminate` (BlueOS.cpp:985-1055), exposed through PyTerminate (:2066-2077): runs the termination steps and ends
+   * the process.
+   *
+   * @adapted a page cannot end its process, so it does nothing
+   * @param {number} [_retCode=0] The process's return code.
+   * @returns {void}
+   */
+  Terminate(_retCode = 0)
+  {
+  }
+
+
+  /**
+   * Carbon `PyGetExeFilePids` (BlueOS_Blue.cpp:73-164), exposed as GetExeFilePids: the process IDs of the running
+   * ExeFile instances.
+   *
+   * @adapted a page cannot list processes, so it finds none
+   * @returns {number[]} An empty list.
+   */
+  GetExeFilePids()
+  {
+    return [];
+  }
+
+
+  /**
+   * `ShowErrorMessageBox` (BlueOS.cpp:2217-2234): a modal error message box.
+   *
+   * @adapted a page has no OS message box, so it does nothing, as Carbon's does on a platform with none
+   * @param {string} _title The box's title.
+   * @param {string} _message The message.
+   * @returns {void}
+   */
+  ShowErrorMessageBox(_title, _message)
+  {
+  }
+
+
+  /**
    * `GetInfo` (BlueOS.cpp:1340-1343): the OS's own BeInfo members, live.
    *
    * @implemented
@@ -1208,8 +1392,8 @@ export class BlueOS extends IBlueOS
 }
 
 // Left out (BlueOS_Blue.cpp:168-558): timeSyncAdjust, timeSyncAdjustFactor and StacklessMain, which only Stackless
-// builds have; frameClock, a Python object pointer; and, not ported yet, slugTimeMinMs, slugTimeMaxMs, pid,
-// frameTimeTimeout, SetAppTitle, ShellExecute, Terminate, GetExeFilePids, ShowErrorMessageBox and isOnMainTasklet.
+// builds have; frameClock, a Python object pointer; and isOnMainTasklet, whose BeResMan->IsOnMainThread()
+// (BlueOS.cpp:1057-1060) BlueOS cannot reach: the blue holder imports BlueOS.
 meta.decorateField(BlueOS, "pumpTicksTotal", type.int32);
 meta.decorateField(BlueOS, "ioRunsTotal", type.int32);
 meta.decorateField(BlueOS, "fps", type.float64);
@@ -1219,6 +1403,10 @@ for (const name of [ "minSimDilation", "maxSimDilation", "simDilation", "dilatio
   "dilationUnderloadAdjustment" ]) meta.decorateField(BlueOS, name, type.float64);
 meta.decorateField(BlueOS, "dilationOverloadThreshold", type.int64);
 meta.decorateField(BlueOS, "dilationUnderloadThreshold", type.int64);
+meta.decorateField(BlueOS, "slugTimeMinMs", type.float32);
+meta.decorateField(BlueOS, "slugTimeMaxMs", type.float32);
+meta.decorateField(BlueOS, "pid", type.uint32);
+meta.decorateField(BlueOS, "frameTimeTimeout", type.uint32);
 meta.decorateField(BlueOS, "useNominalDeltaT", type.boolean);
 meta.decorateField(BlueOS, "useSmoothedDeltaT", type.boolean);
 meta.decorateField(BlueOS, "nominalDeltaT_sec", type.float32);
@@ -1254,6 +1442,8 @@ be.define({
     [ be.ATTR, "dilationUnderloadAdjustment", be.READWRITE ],
     [ be.METHOD, "RegisterClientIDForSimTimeUpdates", be.AS_METHOD ],
     [ be.METHOD, "UnregisterClientIDForSimTimeUpdates", be.AS_METHOD ],
+    [ be.ATTR, "slugTimeMinMs", be.READWRITE ],
+    [ be.ATTR, "slugTimeMaxMs", be.READWRITE ],
     [ be.ATTR, "useNominalDeltaT", be.READWRITE ],
     [ be.ATTR, "useSmoothedDeltaT", be.READWRITE ],
     [ be.ATTR, "nominalDeltaT_sec", be.READWRITE ],
@@ -1265,9 +1455,11 @@ be.define({
     [ be.ATTR, "debuglevel", be.READWRITE ],
     [ be.ATTR, "languageID", be.READWRITE ],
     [ be.ATTR, "miniDump", be.READWRITE ],
+    [ be.ATTR, "pid", be.READ ],
     [ be.ATTR, "externalTime", be.READ ],
     [ be.ATTR, "useRDTSC", be.READWRITE ],
     [ be.ATTR, "advanceTimeInPump", be.READWRITE ],
+    [ be.PROP, "frameTimeTimeout" ],
     [ be.PROP, "desiredFrameTimeMilliseconds" ],
     [ be.METHOD, "GetTime", be.AS_METHOD ],
     [ be.METHOD, "GetWallclockTime", be.AS_METHOD ],
@@ -1283,10 +1475,15 @@ be.define({
     [ be.METHOD, "GetTimeParts", be.AS_METHOD ],
     [ be.METHOD, "GetTimeFromParts", be.AS_METHOD ],
     [ be.METHOD, "GetCpuTime", be.AS_METHOD ],
+    [ be.METHOD, "SetAppTitle", be.AS_METHOD ],
+    [ be.METHOD, "ShellExecute", be.AS_METHOD ],
     [ be.METHOD, "Pump", be.WRAP, "PumpOS" ],
+    [ be.METHOD, "Terminate", be.AS_METHOD ],
+    [ be.METHOD, "GetExeFilePids" ],
     [ be.METHOD, "GetStartupArgs", be.WRAP ],
     [ be.METHOD, "SetStartupArgs", be.WRAP ],
     [ be.METHOD, "HasStartupArg", be.WRAP ],
-    [ be.METHOD, "GetStartupArgValue", be.WRAP ]
+    [ be.METHOD, "GetStartupArgValue", be.WRAP ],
+    [ be.METHOD, "ShowErrorMessageBox", be.WRAP ]
   ]
 })(BlueOS);

@@ -132,3 +132,30 @@ test("the plain attributes and the startup arguments (BlueOS_Blue.cpp:222-308, 5
   assert.equal(os.HasStartupArg("exefile.exe"), false, "the first argument is the program");
   assert.equal(os.GetStartupArgValue("missing"), "");
 });
+
+test("what a page cannot do: the slug computes without sleeping, and the process calls do nothing (BlueOS_Blue.cpp:218-539)", () =>
+{
+  const os = new BlueOS();
+  const info = ClassInfo.exposeToBlue(BlueOS);
+  for (const name of [ "slugTimeMinMs", "slugTimeMaxMs", "pid", "frameTimeTimeout" ])
+    assert.equal(info.GetEntry(name).key, name, name);
+
+  // BlueOS.cpp:451-471: up by 1000 times the delta to the maximum, then back down.
+  os.slugTimeMaxMs = 2000;
+  os.DoSlug(1.5);
+  assert.equal(os.slugTimeCurrentMs, 1500);
+  os.DoSlug(1);
+  assert.equal(os.slugTimeCurrentMs, 2000);
+  assert.equal(os.isSlugTimeIncreasing, false);
+  os.DoSlug(0.5);
+  assert.equal(os.slugTimeCurrentMs, 1500);
+
+  assert.equal(os.pid, 0);
+  os.frameTimeTimeout = 5000;
+  assert.equal(os.GetFrameTimeTimeout(), 5000);
+  assert.deepEqual(os.GetExeFilePids(), []);
+  assert.equal(os.SetAppTitle("x"), undefined);
+  assert.equal(os.ShellExecute("res:/x.txt"), undefined);
+  assert.equal(os.Terminate(3), undefined);
+  assert.equal(os.ShowErrorMessageBox("t", "m"), undefined);
+});
