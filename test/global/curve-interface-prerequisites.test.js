@@ -96,7 +96,7 @@ for (const { name, Contract, direct, base, own, abstract, ticks = [] } of contra
     {
       assert.equal(isAbstractMethod(Contract.prototype[method]), true, `${name}.${method}`);
     }
-    if (hasReset) assert.equal(MarkerTag(name, "Reset"), "adapted");
+    if (hasReset) assert.equal(MarkerTag(name, "Reset"), "implemented");
     // Carbon's Be::Time overloads: one shared TimeAsDouble forward per interface, overridden where Carbon differs.
     for (const method of ticks)
     {
@@ -145,7 +145,7 @@ for (const { name, Contract, direct, base, own, abstract, ticks = [] } of contra
     // A concrete default also needs an explicit declaration on a secondary-base consumer.
     if (hasReset) assert.equal("Reset" in composed, false);
     // Reset's state remains the interface's JSDoc tag.
-    if (hasReset) assert.equal(MarkerTag(name, "Reset"), "adapted");
+    if (hasReset) assert.equal(MarkerTag(name, "Reset"), "implemented");
   });
 
   test(`${name} keeps concrete operations and raw arguments separate from explicit query exposure`, () =>
