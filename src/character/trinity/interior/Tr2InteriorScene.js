@@ -8,6 +8,7 @@ import { ITr2MultiPassScene } from "../../../trinity/core/ITr2MultiPassScene.js"
 import { ITr2Scene } from "../../../trinity/core/ITr2Scene.js";
 import { BlueList, BlueClasses, IListNotify } from "#blue";
 import { BLUELISTEVENT } from "#consts/blue";
+import { CjsCharacterClothScene } from "../../cloth/CjsCharacterClothScene.js";
 import { ITr2InteriorDynamic } from "./ITr2InteriorDynamic.js";
 import { ITr2InteriorLight } from "./ITr2InteriorLight.js";
 import { VisualizeMethod, VisibilityQueryType, Tr2InteriorBatchGroup } from "../../generated/interior/enums.js";
@@ -116,6 +117,7 @@ const UV_ADJUST = mat4.fromValues(0.5, 0, 0, 0, 0, -0.5, 0, 0, 0, 0, 1, 0, 0.5, 
     [ be.METHOD, "UpdateScene", be.WRAP ],
     [ be.METHOD, "SetupShadowMaps", be.WRAP ],
     [ be.ATTR, "debugRenderer", be.READWRITE ],
+    [ be.ATTR, "clothScene", be.READWRITE ],
     [ be.ATTR, "visibilityResults", be.READ ],
     [ be.ATTR, "shadowCount", be.READWRITE | be.NOTIFY ],
     [ be.ATTR, "shadowSize", be.READWRITE | be.NOTIFY ],
@@ -156,9 +158,14 @@ export class Tr2InteriorScene extends IInitialize
   {
     return true;
   }
-  // Carbon m_apexScene remains empty until the physics scene is installed.
-  /** @carbon */
-  _apexScene = null;
+  /**
+   * m_apexScene (Tr2ApexScenePtr) [READWRITE], exposed as `apexScene` until APEX was removed: the scene's cloth
+   * simulation, which each dynamic is handed as it enters and at each update. Made with the scene, as Carbon's
+   * constructor makes it (Interior/Tr2InteriorScene.cpp:174-178, _Blue.cpp:545-552 at trinity dbc510a98~1); current
+   * Carbon keeps the member and never fills it (Tr2InteriorScene.h:211).
+   */
+  @type.object.ref("CjsCharacterClothScene")
+  clothScene = new CjsCharacterClothScene();
 
   // Carbon m_dynamicsPendingLoad retains dynamics awaiting AddToScene success.
   /** @carbon */
@@ -281,7 +288,7 @@ export class Tr2InteriorScene extends IInitialize
         const index = this._dynamicsPendingLoad.indexOf(dynamic);
         if (index !== -1) this._dynamicsPendingLoad.splice(index, 1);
       }
-      else if (masked === BLUELISTEVENT.BELIST_INSERTED && !dynamic.AddToScene(this._apexScene) && !this._dynamicsPendingLoad.includes(dynamic))
+      else if (masked === BLUELISTEVENT.BELIST_INSERTED && !dynamic.AddToScene(this.clothScene) && !this._dynamicsPendingLoad.includes(dynamic))
       {
         this._dynamicsPendingLoad.push(dynamic);
       }
@@ -511,7 +518,7 @@ export class Tr2InteriorScene extends IInitialize
 
     if (this.dynamics.FindKey(dynamic) === -1)
     {
-      if (!dynamic.AddToScene(this._apexScene) && !this._dynamicsPendingLoad.includes(dynamic))
+      if (!dynamic.AddToScene(this.clothScene) && !this._dynamicsPendingLoad.includes(dynamic))
         this._dynamicsPendingLoad.push(dynamic);
 
       this.dynamics.Insert(-1, dynamic);
@@ -840,7 +847,7 @@ export class Tr2InteriorScene extends IInitialize
     {
       dynamic.RemoveFromScene();
       for (const cell of this.cells) cell.RemoveDynamic(dynamic);
-      if (!dynamic.AddToScene(this._apexScene) && !this._dynamicsPendingLoad.includes(dynamic))
+      if (!dynamic.AddToScene(this.clothScene) && !this._dynamicsPendingLoad.includes(dynamic))
         this._dynamicsPendingLoad.push(dynamic);
     }
   }
@@ -904,7 +911,9 @@ export class Tr2InteriorScene extends IInitialize
    * its shaders read (Sun.DirWorld, Sun.WodDiffuseColor, Sun.SpecularColor, Scene.AmbientColor, Camera.eyePosWorld),
    * so each scene renders with its own values; then updates its curve sets and its cells' bounding boxes, retries
    * dynamics still waiting to join the scene, updates its cells, runs every dynamic's PrePhysicsUpdate and then
-   * PostPhysicsUpdate (cpp:453-473), and updates its lights.
+   * PostPhysicsUpdate (cpp:453-473), each given the cloth scene, and updates its lights; then runs the cloth scene's
+   * PostUpdate, as at trinity dbc510a98~1 (Interior/Tr2InteriorScene.cpp:395-398), which also made a cloth scene first
+   * when it had none (:301-305).
    *
    * @adapted keeps Incarna's cell steps (Interior/Tr2InteriorScene.cpp:357-400 at trinity 24d033fa~1); Carbon has no cells.
    * @param {number} realTime Real time in Blue ticks.
@@ -918,6 +927,11 @@ export class Tr2InteriorScene extends IInitialize
     try
     {
       if (simTime === this._lastUpdateTime) return;
+
+      // Interior/Tr2InteriorScene.cpp:301-305 at trinity dbc510a98~1: a scene whose cloth scene was taken away makes
+      // another.
+      if (this.clothScene === null) this.clothScene = new CjsCharacterClothScene();
+
       this._lastUpdateTime = simTime;
 
       const store = Tr2VariableStore.globalStore();
@@ -942,7 +956,7 @@ export class Tr2InteriorScene extends IInitialize
       const added = [];
       for (let i = 0; i < this._dynamicsPendingLoad.length; i++)
       {
-        if (this._dynamicsPendingLoad[i].AddToScene(this._apexScene)) added.push(this._dynamicsPendingLoad[i]);
+        if (this._dynamicsPendingLoad[i].AddToScene(this.clothScene)) added.push(this._dynamicsPendingLoad[i]);
       }
       for (let i = 0; i < added.length; i++)
       {
@@ -962,12 +976,15 @@ export class Tr2InteriorScene extends IInitialize
       for (let i = 0; i < this.dynamics.length; i++) this.dynamics[i].PrePhysicsUpdate(simTime);
       TelemetryZone.end(prePhysicsZone);
       const postPhysicsZone = TelemetryZone.begin(TrinityTelemetryCategory(), "PostPhysicsUpdate");
-      for (let i = 0; i < this.dynamics.length; i++) this.dynamics[i].PostPhysicsUpdate(simTime, this._apexScene);
+      for (let i = 0; i < this.dynamics.length; i++) this.dynamics[i].PostPhysicsUpdate(simTime, this.clothScene);
       TelemetryZone.end(postPhysicsZone);
 
       const lightsZone = TelemetryZone.begin(TrinityTelemetryCategory(), "Update");
       for (let i = 0; i < this.lights.length; i++) this.lights[i].Update(simTime);
       TelemetryZone.end(lightsZone);
+
+      // Interior/Tr2InteriorScene.cpp:395-398 at trinity dbc510a98~1: the cloth scene steps after the dynamics.
+      this.clothScene.PostUpdate(simTime);
     }
     finally
     {
@@ -1013,7 +1030,9 @@ export class Tr2InteriorScene extends IInitialize
   _perFrameVSBuffer = new Tr2ConstantBufferAL();
 
   /**
-   * Carbon Render (h:76, cpp:484-496): forward, debug, then clear active lights.
+   * Carbon Render (h:76, cpp:484-496): forward, debug, then clear active lights. The cloth scene's PreRender runs first,
+   * as at trinity dbc510a98~1, where Render ran the visibility query, then PreRender, then the forward render
+   * (Interior/Tr2InteriorScene.cpp:413-422); current Carbon runs the query inside the forward render.
    *
    * @implemented
    * @param {Tr2RenderContext} renderContext The frame's context.
@@ -1022,6 +1041,7 @@ export class Tr2InteriorScene extends IInitialize
    */
   Render(renderContext)
   {
+    this.clothScene.PreRender(this._lastUpdateTime);
     this._RenderFullForward(renderContext);
     this.RenderDebugInfo__RenderContext(renderContext);
     this._activeLightSet.Clear();

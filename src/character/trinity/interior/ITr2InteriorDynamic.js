@@ -43,23 +43,23 @@ export class ITr2InteriorDynamic extends ITr2Interior
    *
    * @abstract
    * @param {number} time Blue time in ticks.
-   * @param {object|null} apexScene The physics scene.
+   * @param {CjsCharacterClothScene|null} clothScene The interior scene's cloth scene, or null.
    * @returns {void}
    * @carbon
    */
   @be.abstract
-  PostPhysicsUpdate(time, apexScene) {}
+  PostPhysicsUpdate(time, clothScene) {}
 
   /**
-   * Adds the dynamic to the physics scene, reporting readiness.
+   * Adds the dynamic to the scene, its garments to the cloth scene, reporting readiness.
    *
    * @abstract
-   * @param {object|null} apexScene The physics scene.
+   * @param {CjsCharacterClothScene|null} clothScene The interior scene's cloth scene, or null.
    * @returns {boolean} Whether the dynamic was ready and was added.
    * @carbon
    */
   @be.abstract
-  AddToScene(apexScene) {}
+  AddToScene(clothScene) {}
 
   /**
    * Removes the dynamic from its scene.

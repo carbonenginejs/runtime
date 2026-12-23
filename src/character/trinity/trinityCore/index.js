@@ -1,4 +1,5 @@
 export * from "./ITr2SkinnedObject.js";
+export * from "./Tr2ClothingActor.js";
 export * from "./Tr2GStateAnimation.js";
 export * from "./Tr2GStateParameter.js";
 export * from "./Tr2Model.js";

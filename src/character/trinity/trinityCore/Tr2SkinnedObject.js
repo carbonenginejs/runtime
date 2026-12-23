@@ -8,8 +8,10 @@ import { TriDebugFont } from "../../../trinity/core/TriDebugTextRenderer.js";
 import { color } from "#math/color";
 import { ITr2SkinnedObject } from "./ITr2SkinnedObject.js";
 // Source: trinity/trinity/Tr2SkinnedObject.h
-import { type } from "#schema";
+import { meta, type, SettingApplies, SettingCategory } from "#schema";
 import { CcpTime, IsMatch, IListNotify, INotify } from "#blue";
+import { BLUELISTEVENT } from "#consts/blue";
+import { TriBatchType } from "#consts/graphics";
 import { IWorldPosition } from "../../../trinity/core/IWorldPosition.js";
 import { mat4 } from "#math/mat4";
 import { quat } from "#math/quat";
@@ -17,11 +19,13 @@ import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
 import { CjsCharacterRigBinding } from "../../controls/CjsCharacterRigBinding.js";
 import { Tr2SkinnedObjectLod } from "./Tr2SkinnedObjectLod.js";
+import { Tr2ClothingActor } from "./Tr2ClothingActor.js";
 import { Obb } from "../../../trinity/utilities/Obb.js";
 import { ITr2Renderable } from "../../../trinity/core/ITr2Renderable.js";
 import { BlueList } from "#blue";
 import { TriCurveSet } from "../../../trinity/curves/TriCurveSet.js";
 import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
+import * as CcpLog from "#logging";
 import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTelemetryCategory.js";
 // The transform member is Carbon's PTriMatrix, whose class translates it on read and write.
 import "./TriMatrix.js";
@@ -51,6 +55,7 @@ import "./TriMatrix.js";
     [ be.ATTR, "worldTransformUpdater", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "visualModel", be.READWRITE | be.PERSIST | be.NOTIFY ],
     [ be.ATTR, "transform", be.READ | be.PERSIST ],
+    [ be.ATTR, "clothMeshes", be.READWRITE | be.PERSIST ],
     [ be.PROP, "translation" ],
     [ be.PROP, "rotation" ],
     [ be.PROP, "scaling" ],
@@ -79,17 +84,80 @@ export class Tr2SkinnedObject extends IRoot
   static scratch = { vec3_0: vec3.create(), vec3_1: vec3.create(), vec3_2: vec3.create(), vec3_3: vec3.create(), quat_0: quat.create(), color_0: color.create() };
 
   /**
-   * Native base list observer intentionally does nothing (Tr2SkinnedObject.cpp:743).
+   * The highest LOD, inclusive, whose garments are simulated: Carbon's `maxClothLod` setting, `g_maxClothLod`
+   * (Tr2SkinnedObject.cpp:19, :23 at trinity dbc510a98~1), removed with APEX in trinity dbc510a98.
+   */
+  @meta.setting({
+    name: "maxClothLod",
+    category: SettingCategory.CHARACTERS,
+    applies: SettingApplies.ALWAYS
+  })
+  static maxClothLod = 0;
+
+  /**
+   * How far an object may move in one update, in metres, before its garments teleport to their skinned position:
+   * Carbon's `clothTranslationResetThreshold` setting (Tr2SkinnedObject.cpp:20, :24 at trinity dbc510a98~1),
+   * removed with APEX in trinity dbc510a98.
+   */
+  @meta.setting({
+    name: "clothTranslationResetThreshold",
+    category: SettingCategory.CHARACTERS,
+    applies: SettingApplies.ALWAYS
+  })
+  static clothTranslationResetThreshold = 0.5;
+
+  /**
+   * How long an update may follow the last one, in seconds, before an object's garments teleport to their skinned
+   * position: Carbon's `clothTimeDeltaResetThreshold` setting (Tr2SkinnedObject.cpp:21, :25 at trinity
+   * dbc510a98~1), removed with APEX in trinity dbc510a98. `UpdateBones` never sees a delay (CE-392).
+   */
+  @meta.setting({
+    name: "clothTimeDeltaResetThreshold",
+    category: SettingCategory.CHARACTERS,
+    applies: SettingApplies.ALWAYS
+  })
+  static clothTimeDeltaResetThreshold = 0.5;
+
+  /**
+   * Carbon's constructor body sets this object as its garments' list observer (Tr2SkinnedObject.cpp:73 at trinity
+   * dbc510a98~1).
+   */
+  constructor()
+  {
+    super();
+    this.clothMeshes.SetNotify(this);
+  }
+
+  /**
+   * A garment taken out of `clothMeshes` leaves the cloth scene; when the list is emptied, every garment does.
+   * Carbon emptied the body with APEX; this is its body at trinity dbc510a98~1 (Tr2SkinnedObject.cpp:865-893).
+   *
+   * Carbon: Tr2SkinnedObject::OnListModified (trinity/trinity/Tr2SkinnedObject.cpp:743-745)
    *
    * @implemented
-   * @param {number} _event A `BLUELISTEVENT` value; unused.
+   * @param {number} event A `BLUELISTEVENT` value.
    * @param {number} _key The index of the changed entry; unused.
    * @param {number} _key2 The second index of a swap or move; unused.
-   * @param {*} _value The entry concerned; unused.
+   * @param {Tr2ClothingActor|null} value The garment taken out.
    * @param {BlueList} _theList The list that changed; unused.
    * @carbon
    */
-  OnListModified(_event, _key, _key2, _value, _theList) {}
+  OnListModified(event, _key, _key2, value, _theList)
+  {
+    switch (event)
+    {
+      case BLUELISTEVENT.BELIST_REMOVED:
+        value.RemoveFromApexScene();
+        break;
+
+      case BLUELISTEVENT.BELIST_UNLOADSTART:
+        for (let i = 0; i < this.clothMeshes.length; i++)
+        {
+          this.clothMeshes[i].RemoveFromApexScene();
+        }
+        break;
+    }
+  }
 
   /**
    * Native base has no transparent-sort offset.
@@ -110,7 +178,9 @@ export class Tr2SkinnedObject extends IRoot
   GetPerObjectData(_accumulator) { return null; }
 
   /**
-   * Carbon GetBatches (h:113, cpp:592-601): guarded delegation to the model.
+   * Carbon GetBatches (h:113, cpp:592-601): guarded delegation to the model, after the garments' batches for the decal,
+   * transparent, depth-normal and depth lists while the LOD simulates cloth, as at trinity dbc510a98~1
+   * (Tr2SkinnedObject.cpp:656-670), where Carbon also required APEX's module object, which is not ported.
    *
    * @implemented
    * @param {ITriRenderBatchAccumulator} batches The accumulator that receives the batches.
@@ -121,6 +191,16 @@ export class Tr2SkinnedObject extends IRoot
    */
   GetBatches(batches, batchType, perObjectData, _reason)
   {
+    if (this.DoDisplay()
+      && this.lod.IsSimulatingCloth(Tr2SkinnedObject.maxClothLod)
+      && (batchType === TriBatchType.TRIBATCHTYPE_DECAL
+        || batchType === TriBatchType.TRIBATCHTYPE_TRANSPARENT
+        || batchType === TriBatchType.TRIBATCHTYPE_DEPTHNORMAL
+        || batchType === TriBatchType.TRIBATCHTYPE_DEPTH))
+    {
+      Tr2ClothingActor.gatherBatches(this.clothMeshes, batches, batchType, perObjectData, 0xffffffff);
+    }
+
     if (this.visualModel && perObjectData && this.DoDisplay())
     {
       this.visualModel.GetBatches(batches, batchType, this.GetSkinningTransform(), perObjectData);
@@ -346,6 +426,21 @@ export class Tr2SkinnedObject extends IRoot
   /** m_curveSets (PTriCurveSetVector) [READ, PERSIST] */
   @type.list("TriCurveSet")
   curveSets = new BlueList();
+
+  /**
+   * m_clothMeshes (PTr2ClothingActorVector) [READWRITE, PERSIST]: the garments simulated as cloth on this object
+   * (Tr2SkinnedObject.h:200, _Blue.cpp:118 at trinity dbc510a98~1; removed with APEX in trinity dbc510a98).
+   */
+  @type.list("Tr2ClothingActor")
+  clothMeshes = new BlueList();
+
+  /**
+   * m_lastTranslation (Vector3): the translation at the garments' last update, for the translation reset
+   * (Tr2SkinnedObject.h:204, cpp:62 at trinity dbc510a98~1; removed with APEX in trinity dbc510a98).
+   *
+   * @carbon
+   */
+  _lastTranslation = vec3.create();
 
   /** m_maxBounds (Vector3) [READWRITE, PERSIST, NOTIFY] */
 
@@ -767,11 +862,12 @@ export class Tr2SkinnedObject extends IRoot
    *
    * @implemented
    * @param {number} time Blue time in ticks.
-   * @param {object|null} apexScene The Tr2ApexScene; always null, as Apex is not ported.
+   * @param {CjsCharacterClothScene|null} clothScene The interior scene's cloth scene, handed to the bones' update; null
+   *   where the holder has none.
    * @returns {void}
    * @carbon
    */
-  PostPhysicsUpdate(time, apexScene)
+  PostPhysicsUpdate(time, clothScene)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2SkinnedObject::PostPhysicsUpdate");
     try
@@ -784,7 +880,7 @@ export class Tr2SkinnedObject extends IRoot
 
       if (!this.visualModel || !this.visualModel.GetSkeleton()) return;
       if (this.animationUpdater) this.animationUpdater.PostPhysicsAnimation(time, this.transform);
-      this.UpdateBones(time, apexScene);
+      this.UpdateBones(time, clothScene);
 
       // cpp:112-115.
       if (this.worldTransformUpdater) this.worldTransformUpdater.UpdateTransform(time, this.transform);
@@ -802,14 +898,15 @@ export class Tr2SkinnedObject extends IRoot
    * Carbon native method UpdateBones.
    *
    * @adapted Implements the immediate CPU rig mapping, 3x4 palette and dynamic
-   *   bounds. Native cloth synchronization, delayed queues and backend upload
-   *   remain outside this update. Bounds validity resets before early returns
-   *   and follows current animation transforms (cpp:134,263-268).
-   * @param {number} [_time=0] Blue time in ticks; unused.
-   * @param {object|null} [_apexScene=null] The Tr2ApexScene; unused, as Apex is not ported.
+   *   bounds. Delayed queues and backend upload remain outside this update.
+   *   Bounds validity resets before early returns and follows current
+   *   animation transforms (cpp:134,263-268). After the palette it hands each
+   *   garment the pose, as at trinity dbc510a98~1 (Tr2SkinnedObject.cpp:361-398).
+   * @param {number} [time=0] Blue time in ticks.
+   * @param {CjsCharacterClothScene|null} [clothScene=null] The cloth scene a garment not in one enters.
    * @carbon
    */
-  UpdateBones(_time = 0, _apexScene = null)
+  UpdateBones(time = 0, clothScene = null)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2SkinnedObject::UpdateBones");
     try
@@ -887,6 +984,45 @@ export class Tr2SkinnedObject extends IRoot
       }
 
       this._rigBinding.Update(usesAnimationRig ? animationTransforms : null);
+
+      // Tr2SkinnedObject.cpp:361-398 at trinity dbc510a98~1: the garments take the pose and the palette, and teleport
+      // after a long delay or a long move.
+      if ((rebuildMapping || this.lod.IsSimulatingCloth(Tr2SkinnedObject.maxClothLod)) && this.clothMeshes.length !== 0)
+      {
+        let continuousFlag = Tr2ClothingActor.UpdateStateFlag.IS_CONTINUOUS;
+
+        // Bug (Tr2SkinnedObject.cpp:124, 141, 367 at trinity dbc510a98~1; Carbon known defect CE-392): PostPhysicsUpdate
+        // sets _lastUpdateTime to this time before it calls here, so the delta is always 0 and only the translation
+        // resets the garments.
+        const td = CcpTime.timeAsFloat(time - this._lastUpdateTime);
+
+        const t = this.transform;
+        const dx = t[12] - this._lastTranslation[0];
+        const dy = t[13] - this._lastTranslation[1];
+        const dz = t[14] - this._lastTranslation[2];
+        const len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+
+        vec3.set(this._lastTranslation, t[12], t[13], t[14]);
+
+        if (td > Tr2SkinnedObject.clothTimeDeltaResetThreshold)
+        {
+          CcpLog.CCP_LOGWARN("Tr2ClothingActor::UpdateState: Resetting cloth as time delta is above threshold");
+          continuousFlag = Tr2ClothingActor.UpdateStateFlag.IS_NOT_CONTINUOUS;
+        }
+        else if (len > Tr2SkinnedObject.clothTranslationResetThreshold)
+        {
+          CcpLog.CCP_LOGWARN("Tr2ClothingActor::UpdateState: Resetting cloth as translation delta is above threshold");
+          continuousFlag = Tr2ClothingActor.UpdateStateFlag.IS_NOT_CONTINUOUS;
+        }
+
+        const palette = this._rigBinding.GetPalette();
+        for (let i = 0; i < this.clothMeshes.length; i++)
+        {
+          const actor = this.clothMeshes[i];
+          actor.BindToRig(boneNames, boneNames.length, rebuildMapping);
+          actor.UpdateState(this.transform, palette, this.skinningMatrixCount, continuousFlag, clothScene);
+        }
+      }
     }
     finally
     {

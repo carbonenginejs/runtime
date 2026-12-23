@@ -167,7 +167,7 @@ test("the scene's update reaches an added avatar: every PrePhysicsUpdate, then e
     const avatar = new CjsAvatar();
     const calls = [];
     t.mock.method(avatar, "PrePhysicsUpdate", time => calls.push([ "pre", time ]));
-    t.mock.method(avatar, "PostPhysicsUpdate", (time, apexScene) => calls.push([ "post", time, apexScene ]));
+    t.mock.method(avatar, "PostPhysicsUpdate", (time, clothScene) => calls.push([ "post", time, clothScene ]));
     scene.AddDynamic(avatar);
     assert.equal(scene.dynamics.FindKey(avatar) !== -1, true);
 
@@ -175,10 +175,12 @@ test("the scene's update reaches an added avatar: every PrePhysicsUpdate, then e
     // A second update at the same simulation time is ignored (Tr2InteriorScene.cpp:405-408).
     scene.Update(3 * TICKS, 3 * TICKS);
 
+    // Each update hands the dynamic the scene's cloth scene (Interior/Tr2InteriorScene.cpp:383 at trinity dbc510a98~1).
+    const cloth = scene.clothScene;
     assert.deepEqual(calls, [
-        [ "pre", TICKS ], [ "post", TICKS, null ],
-        [ "pre", 2 * TICKS ], [ "post", 2 * TICKS, null ],
-        [ "pre", 3 * TICKS ], [ "post", 3 * TICKS, null ]
+        [ "pre", TICKS ], [ "post", TICKS, cloth ],
+        [ "pre", 2 * TICKS ], [ "post", 2 * TICKS, cloth ],
+        [ "pre", 3 * TICKS ], [ "post", 3 * TICKS, cloth ]
     ]);
 });
 

@@ -10,6 +10,7 @@ import { CcpTime, IInitialize, INotify } from "#blue";
 import { Tr2SkinnedObject } from "../trinityCore/Tr2SkinnedObject.js";
 import { Tr2PerObjectDataSkinned, TR2_MAX_BONES_PER_MESHAREA } from "../trinityCore/Tr2PerObjectDataSkinned.js";
 import { Tr2PerAreaDataSkinned } from "../trinityCore/Tr2PerAreaDataSkinned.js";
+import { Tr2ClothingActor } from "../trinityCore/Tr2ClothingActor.js";
 import { Tr2Renderer } from "../../../trinity/core/Tr2Renderer.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../../../trinity/core/context/Tr2RenderContext.js";
 import { CreateLodAllocations } from "../../../trinity/core/mesh/TriGeometryResAllocations.js";
@@ -330,6 +331,18 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
     if (!this.DoDisplay()) return;
     const depth = batchType === TriBatchType.TRIBATCHTYPE_TRANSPARENT
       ? Tr2IntSkinnedObject.transparentDepth(this, this.transform) : 0xffffffff;
+
+    // Tr2IntSkinnedObject.cpp:238-247 at trinity dbc510a98~1: the garments' batches, the decal pre-pass list
+    // included, at the object's transparent depth.
+    if (this.lod.IsSimulatingCloth(Tr2SkinnedObject.maxClothLod)
+      && (batchType === TriBatchType.TRIBATCHTYPE_DECAL
+        || batchType === TriBatchType.TRIBATCHTYPE_DECAL_PREPASS
+        || batchType === TriBatchType.TRIBATCHTYPE_TRANSPARENT
+        || batchType === TriBatchType.TRIBATCHTYPE_DEPTHNORMAL
+        || batchType === TriBatchType.TRIBATCHTYPE_DEPTH))
+    {
+      Tr2ClothingActor.gatherBatches(this.clothMeshes, batches, batchType, perObjectData, depth);
+    }
     for (const mesh of this.visualModel.GetMeshes())
     {
       if (!mesh || !mesh.GetDisplay()) continue;
@@ -430,13 +443,13 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    *
    * @implemented
    * @param {number} time Blue time in ticks.
-   * @param {object|null} apexScene Physics scene; always null.
+   * @param {CjsCharacterClothScene|null} clothScene The interior scene's cloth scene, or null.
    * @returns {void}
    * @carbon
    */
-  PostPhysicsUpdate(time, apexScene)
+  PostPhysicsUpdate(time, clothScene)
   {
-    super.PostPhysicsUpdate(time, apexScene);
+    super.PostPhysicsUpdate(time, clothScene);
 
     const store = this.variableStore;
     store.RegisterVariableInternal("CellReflectionMap", TriVariableContentType.TRIVARIABLE_TEXTURE_RES, this._cellReflectionMaps[0]);
@@ -657,25 +670,34 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
   }
 
   /**
-   * Carbon: Tr2IntSkinnedObject::AddToApexScene (Tr2IntSkinnedObject.cpp:156-162).
-   * Only records membership; the physics scene argument is unused, as in Carbon.
+   * Its garments enter the cloth scene, once; later calls do nothing. Carbon emptied the loop with APEX; this is its
+   * body at trinity dbc510a98~1 (Tr2IntSkinnedObject.cpp:158-173).
+   *
+   * Carbon: Tr2IntSkinnedObject::AddToApexScene (trinity/trinity/Interior/Tr2IntSkinnedObject.cpp:167-173)
    *
    * @implemented
-   * @param {object|null} _apexScene Unused physics scene.
+   * @param {CjsCharacterClothScene|null} clothScene The cloth scene.
    * @returns {void}
    * @carbon
    */
-  AddToApexScene(_apexScene)
+  AddToApexScene(clothScene)
   {
     if (!this._isInApexScene)
     {
+      for (let i = 0; i < this.clothMeshes.length; i++)
+      {
+        this.clothMeshes[i].AddToApexScene(clothScene);
+      }
       this._isInApexScene = true;
     }
   }
 
   /**
-   * Carbon: Tr2IntSkinnedObject::RemoveFromApexScene (Tr2IntSkinnedObject.cpp:164-171).
-   * Carbon's body tests the membership flag and does nothing in either case.
+   * Its garments leave the cloth scene. Carbon never clears the membership flag, so a later AddToApexScene adds
+   * nothing; a garment re-enters at its next update instead (`Tr2ClothingActor.UpdateState`). Carbon emptied the loop
+   * with APEX; this is its body at trinity dbc510a98~1 (Tr2IntSkinnedObject.cpp:175-191).
+   *
+   * Carbon: Tr2IntSkinnedObject::RemoveFromApexScene (trinity/trinity/Interior/Tr2IntSkinnedObject.cpp:175-183)
    *
    * @implemented
    * @returns {void}
@@ -686,6 +708,10 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2IntSkinnedObject::RemoveFromApexScene");
     if (this._isInApexScene)
     {
+      for (let i = 0; i < this.clothMeshes.length; i++)
+      {
+        this.clothMeshes[i].RemoveFromApexScene();
+      }
     }
     TelemetryZone.end(zone);
   }
@@ -702,25 +728,25 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
   }
 
   /**
-   * Carbon: Tr2IntSkinnedObject::AddToScene (Tr2IntSkinnedObject.cpp:354-364).
+   * Carbon: Tr2IntSkinnedObject::AddToScene (Tr2IntSkinnedObject.cpp:365-375).
    *
    * Requires available bounds before adding the object to the physics scene.
    *
    * @implemented
-   * @param {object|null} apexScene Physics scene.
+   * @param {CjsCharacterClothScene|null} clothScene The interior scene's cloth scene.
    * @returns {boolean} Whether the object was ready to enter the scene.
    * @carbon
    */
-  AddToScene(apexScene)
+  AddToScene(clothScene)
   {
     if (!this.IsBoundingBoxReady()) return false;
 
-    this.AddToApexScene(apexScene);
+    this.AddToApexScene(clothScene);
     return true;
   }
 
   /**
-   * Carbon: Tr2IntSkinnedObject::RemoveFromScene (Tr2IntSkinnedObject.cpp:367-371).
+   * Carbon: Tr2IntSkinnedObject::RemoveFromScene (Tr2IntSkinnedObject.cpp:378-382).
    * Leaves the physics scene.
    *
    * @implemented
