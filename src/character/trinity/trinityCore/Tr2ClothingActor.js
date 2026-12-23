@@ -1,4 +1,4 @@
-// Source: trinity/trinity/Apex/Tr2ClothingActor.h, .cpp, _Blue.cpp and Apex/Apex.cpp at trinity dbc510a98~1
+// Removed from Carbon with APEX: its donor is at trinity dbc510a98~1, Apex/Tr2ClothingActor.h, .cpp, _Blue.cpp and Apex/Apex.cpp.
 import { exposure as be } from "#be";
 import { type } from "#schema";
 import { blue } from "#blue";
