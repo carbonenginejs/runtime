@@ -463,9 +463,11 @@ export class EveChildCloud extends ITr2Renderable
     data.SetAndTranspose("projectionInv", mat4_1);
     EveChildCloud.getProjectedCubeBounds(vec4_1, mat4_0, mat4_2, EveChildCloud.scratch);
     data.Set("screenSize", vec4_1);
-    // Carbon bug CE-03: BOTH axes use back-buffer WIDTH (cpp:393-399).
-    let size = Math.max(vec4_1[2] - vec4_1[0], vec4_1[3] - vec4_1[1]) *
-      trinity.device.width / this.preTesselationLevel / this.lastLodFactor;
+    // CE-03, fixed upstream in trinity 0f9440b64: the vertical extent is scaled by the back-buffer height, where
+    // Carbon at a0d47196 used the width for both (cpp:393-399).
+    const x = (vec4_1[2] - vec4_1[0]) * trinity.device.width;
+    const y = (vec4_1[3] - vec4_1[1]) * trinity.device.height;
+    let size = Math.max(x, y) / this.preTesselationLevel / this.lastLodFactor;
     this.currentLod = 0;
     while (size < this.cellScreenSize && this.currentLod + 1 < this._indexBuffers.length)
     {

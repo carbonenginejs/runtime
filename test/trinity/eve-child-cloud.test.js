@@ -264,7 +264,7 @@ test("nearPlaneLocal pulls the view plane through rotated nonuniform world and v
   near(plane, [2 * cb * sa, -3 * sb, -4 * cb * ca, 6 - 6 * sb + 20 * cb]);
 });
 
-test("LOD preserves Carbon's width-for-both-axes quirk and near-plane clipping", t =>
+test("LOD scales the vertical extent by the back-buffer height (CE-03, fixed upstream) and clips at the near plane", t =>
 {
   const { accumulator } = setup(t);
   const cloud = EveChildCloud.from({ preTesselationLevel: 128, cellScreenSize: 1 });
@@ -273,9 +273,10 @@ test("LOD preserves Carbon's width-for-both-axes quirk and near-plane clipping",
   mat4.fromScaling(cloud.worldTransform, [1, 4, 1]); cloud.worldTransform[14] = -100;
   const record = cloud.GetPerObjectData(accumulator);
   assert.equal(cloud.currentLod, 2);
+  // Trinity 0f9440b64 scales the vertical extent by the height (EveChildCloud.cpp:396): 4/99.5 * 1600 is 64 pixels.
   trinity.device.height = 1600;
   cloud.GetPerObjectData(accumulator);
-  assert.equal(cloud.currentLod, 2, "height does not enter the native formula");
+  assert.equal(cloud.currentLod, 1, "the height enters the formula");
   cloud.cellScreenSize = 0.2;
   cloud.GetPerObjectData(accumulator);
   assert.equal(cloud.currentLod, 0);
