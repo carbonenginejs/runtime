@@ -56,7 +56,7 @@ export class EveSOFDataPatternTransform extends IRoot
   }
 
   /**
-   * Copies the transform state retained by a Trinity custom mask.
+   * Copies the transform of a custom-mask record.
    *
    * @param {object|null} customMask The custom mask's `translation`, `scaling`, `rotation` and `isMirrored`; null
    *   empties the transform.

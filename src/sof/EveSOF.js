@@ -297,7 +297,7 @@ export class EveSOF extends IRoot
   /**
    * Carbon's `TRI_REGISTER_SETTING( "alphaCutoutShadowsEnabled", g_alphaCutoutShadowsEnabled )` (EveSOF.cpp:61-62,
    * default false): whether decal and alpha-cutout areas cast shadows. Each factory reads its own
-   * `alphaCutoutShadowsEnabled`, given through `Register`; whether a factory takes this setting is not decided yet.
+   * `alphaCutoutShadowsEnabled`, given through `Register`, not this setting.
    * @type {boolean}
    */
   @be.setting({
@@ -309,8 +309,8 @@ export class EveSOF extends IRoot
 
   /**
    * Carbon's `TRI_REGISTER_SETTING( "volumetricTrailPath", g_volumetricTrailPath )` (EveSOF.cpp:64-65, default
-   * empty): the booster trail mesh. Each factory reads its own `volumetricTrailPath`, given through `Register`;
-   * whether a factory takes this setting is not decided yet.
+   * empty): the booster trail mesh. Each factory reads its own `volumetricTrailPath`, given through `Register`, not
+   * this setting.
    * @type {string}
    */
   @be.setting({
@@ -321,12 +321,10 @@ export class EveSOF extends IRoot
   static volumetricTrailPath = "";
 
   /**
-   * Catalog manager supplying resolved hull, faction, race, material and generic data for DNA and
-   * assembly; native m_dataMgr.
+   * Catalog manager supplying resolved hull, faction, race, material and generic data for DNA and assembly.
+   * Carbon: m_dataMgr (trinity/trinity/Eve/SpaceObjectFactory/EveSOF.h:165); P-prefixed TYPEDEF_BLUECLASS storage is
+   * embedded (BlueClass.h:250-254), not a pointer.
    * @type {EveSOFDataMgr}
-   */
-  /** Carbon: m_dataMgr (trinity/trinity/Eve/SpaceObjectFactory/EveSOF.h:165).
-   * P-prefixed TYPEDEF_BLUECLASS storage is embedded (BlueClass.h:250-254), not a pointer.
    */
   @type.object.embed("EveSOFDataMgr")
   dataMgr = new EveSOFDataMgr();
