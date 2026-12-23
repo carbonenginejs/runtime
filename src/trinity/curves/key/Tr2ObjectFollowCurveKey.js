@@ -219,6 +219,8 @@ export class Tr2ObjectFollowCurveKey extends ITr2FollowCurveKey
    * The caller's output buffer replaces the native vector value return.
    *
    * @adapted JavaScript has no by-value structs: writes the caller's `out` where Carbon returns a Vector3 by value.
+   *   The IWorldPosition cast and read are in GetWorldPosition, a method Carbon's class lacks; the offset, the
+   *   rotation matrix and the world position are held in scratch storage.
    * @param {vec3} out Receives the position; the offset alone when no object is set.
    * @returns {vec3} out.
    * @carbon
