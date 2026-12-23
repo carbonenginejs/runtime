@@ -162,6 +162,23 @@ test("the split mode reaches the main scene's cascaded shadow map, a new one whe
   assert.equal(other.scene.cascadedShadowMap, null, "another driver's scene takes none");
 });
 
+test("with shadows disabled or ray traced the split mode gives the scene no map (EveSpaceSceneRenderDriver.cpp:241-262)", t =>
+{
+  restore(t);
+  const main = new EveSpaceSceneRenderDriver();
+  main.scene = new EveSpaceScene();
+  cjs.settings.SetValue("shadowQuality", ShadowQuality.SHADOW_DISABLED);
+  cjs.graphics.SetMainDriver(main);
+  assert.equal(main.scene.cascadedShadowMap, null, "SetMainDriver gives none");
+  cjs.settings.SetValue("shadowSplitMode", Tr2ShadowMap.ShadowSplitMode.STATIC);
+  assert.equal(main.scene.cascadedShadowMap, null, "a mode change gives none");
+  cjs.graphics.shadowQuality = ShadowQuality.SHADOW_RAYTRACED;
+  assert.equal(main.scene.cascadedShadowMap, null, "ray traced gives none");
+
+  cjs.settings.SetValue("shadowQuality", ShadowQuality.SHADOW_LOW);
+  assert.equal(main.scene.cascadedShadowMap.shadowSplitMode, Tr2ShadowMap.ShadowSplitMode.STATIC, "low gives the map in the mode");
+});
+
 test("a scene with its own cascaded shadow map keeps it and takes the mode", t =>
 {
   restore(t);

@@ -1,4 +1,4 @@
-import { EveSpaceSceneRenderDriverSettings, Tr2ReflectionProbe, Tr2ShadowMap } from "../trinity/index.js";
+import { EveSpaceSceneRenderDriver, EveSpaceSceneRenderDriverSettings, Tr2ReflectionProbe, Tr2ShadowMap } from "../trinity/index.js";
 
 /** The settings that are the driver's own members (EveSpaceSceneRenderDriver_Blue.cpp:148-241). */
 const DRIVER_SETTINGS = [ "antiAliasingQuality", "volumetricQuality", "aoQuality", "shadowQuality", "postProcessingQuality",
@@ -250,15 +250,20 @@ export class CjsLibraryGraphics
   }
 
   /**
-   * Gives the main driver's scene a cascaded shadow map in `shadowSplitMode` when it has none, and puts the mode on
-   * the one it has, as a change from outside reaches a shadow map (Tr2ShadowMap::OnModified, Tr2ShadowMap.cpp:66-93).
-   * The driver keeps a map its scene has while shadows are on and drops it while they are off
-   * (EveSpaceSceneRenderDriver.cpp:241-262), so the map it draws with has the mode from its first frame.
+   * Puts `shadowSplitMode` on the cascaded shadow map the main driver keeps, as a change from outside reaches a shadow
+   * map (Tr2ShadowMap::OnModified, Tr2ShadowMap.cpp:66-93). The driver keeps a map under the low and high shadow
+   * qualities, creating one when its scene has none, and drops it under disabled and ray-traced ones
+   * (EveSpaceSceneRenderDriver.cpp:241-262). Under low and high this gives the scene that map first when it has none,
+   * so the map the driver draws with has the mode from its first frame; under the others it leaves the scene alone.
    *
    * @returns {void}
    */
   _ApplyShadowSplitMode()
   {
+    const { ShadowQuality } = EveSpaceSceneRenderDriver;
+    const quality = this._settings.shadowQuality;
+    if (quality === ShadowQuality.SHADOW_DISABLED || quality === ShadowQuality.SHADOW_RAYTRACED) return;
+
     const scene = this._driver.scene;
     if (scene.cascadedShadowMap === null) scene.cascadedShadowMap = new Tr2ShadowMap();
 
