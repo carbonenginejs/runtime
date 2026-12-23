@@ -846,19 +846,32 @@ export class Tr2GrannyAnimation extends IInitialize
    *   returns without Carbon's "not found or not a valid" error, and there is no IsGood test of the data source; a
    *   skeleton with no bones fails; the CMF branch does not consume the layer queues; the pose is pumped with Update( 0
    *   ) whether or not there is a geometry resource, and not at all for a CMF file with no skeleton; model, mesh
-   *   binding and skeleton fields are read under either casing
+   *   binding and skeleton fields are read under either casing; fixes Carbon known defect CE-412: a secondary's arrival
+   *   plays the queued requests once the rig is built and every secondary is prepared
    * @carbon
    */
   RebuildCachedData(resource)
   {
-    // Notify-target path (Tr2GrannyAnimation.cpp:513-545): the borrowed geometry rebuilds nothing once the rig is
+    // Notify-target path (Tr2GrannyAnimation.cpp:513-548): the borrowed geometry rebuilds nothing once the rig is
     // built, and a resource that is neither member (a secondary) is not the rig's.
-    // Quirk (Tr2GrannyAnimation.cpp:519-546; Carbon known defect CE-412): a secondary's arrival drains no layer queue,
-    // so a play queued while only it was unprepared waits until the primary rebuilds.
+    // Fix (Tr2GrannyAnimation.cpp:520-548, :683-687; Carbon known defect CE-412): Carbon's secondary arrival drains no
+    // layer queue, so a play queued while only a secondary was unprepared waits until the primary rebuilds; the port
+    // drains the base layer's and each layer's queue when a secondary arrives, the rig is built and every secondary is
+    // prepared, as the primary's rebuild does.
     if (resource !== undefined)
     {
       if (resource === this._geometryRes && this._initialized) return this._initialized;
-      if (resource !== this.grannyRes && resource !== this._geometryRes) return this._initialized;
+      if (resource !== this.grannyRes && resource !== this._geometryRes)
+      {
+        let prepared = this._initialized;
+        for (const secondary of this._secondaryResources.values()) prepared = prepared && isSlotPrepared(secondary);
+        if (prepared)
+        {
+          this._baseLayer.ConsumeAnimationQueue(this);
+          for (const layer of this._orderedLayers) layer.ConsumeAnimationQueue(this);
+        }
+        return this._initialized;
+      }
     }
     // The notify targets hear of the resource that changed (cpp:697, :840); called directly, of the one rebuilt from.
     const changed = resource ?? this.grannyRes ?? this._geometryRes;
@@ -2833,8 +2846,9 @@ export class Tr2GrannyAnimation extends IInitialize
    * Carbon PlayLayerAnimationByName (Tr2GrannyAnimation.cpp:1474-1512): null for the base layer; "" names a layer, as
    * Carbon looks it up with GetAnimationLayer. While the primary or any secondary resource is not prepared the request
    * waits on the layer (QueueAnimation) and the play succeeds; the primary's RebuildCachedData plays it
-   * (ConsumeAnimationQueue, cpp:683-686), and a secondary's arrival does not (CE-412). A resource that failed to load
-   * fails the play; otherwise the layer plays it.
+   * (ConsumeAnimationQueue, cpp:683-687), and so does a secondary's arrival once the rig is built and every secondary
+   * is prepared, where Carbon's does not (the fix of Carbon known defect CE-412). A resource that failed to load fails
+   * the play; otherwise the layer plays it.
    *
    * @param {string|null} layerName The layer name, or null for the base layer.
    * @param {string} animName The animation name.

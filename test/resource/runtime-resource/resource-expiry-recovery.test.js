@@ -309,7 +309,7 @@ test("a secondary expiring alone rebuilds the primary's rig when it returns", t 
   animation.Destruct();
 });
 
-test("a layer whose clip's secondary expires plays again at the primary's next rebuild: a play queues by name while it loads (Tr2GrannyAnimation.cpp:1482-1495; Carbon known defect CE-412)", t =>
+test("a layer whose clip's secondary expires plays again once it reloads: a play queues by name while it loads (Tr2GrannyAnimation.cpp:1482-1495), and the clip's arrival plays it (fixes Carbon known defect CE-412)", t =>
 {
   const clips = () => ({ models: [], meshes: [], animations: [ { name: "Clip", duration: 1, trackGroups: [] }, { name: "Base", duration: 1, trackGroups: [] } ] });
   const run = harness(t, () =>
@@ -365,13 +365,10 @@ test("a layer whose clip's secondary expires plays again at the primary's next r
   reloading._SetGood(true);
   reloading._NotifyRebuildCachedData();
   animation.Update(0.1);
-  // Quirk CE-412 (Tr2GrannyAnimation.cpp:519-546): the clip's arrival drains no queue.
-  assert.equal(layer.queue.length, 0, "the clip's arrival plays nothing");
-  assert.deepEqual(layer._animationQueue.map(request => request.animationName), [ "Clip" ], "the play still waits");
-
-  rig._NotifyRebuildCachedData();
-  animation.Update(0.1);
-  assert.equal(layer.queue[0].animation.name, "Clip", "the primary's rebuild plays the clip again");
+  // Carbon's secondary arrival drains no queue (Tr2GrannyAnimation.cpp:520-548); the port fixes Carbon known defect
+  // CE-412, so the clip's arrival plays the waiting request.
+  assert.deepEqual(layer._animationQueue, [], "nothing waits any more");
+  assert.equal(layer.queue[0].animation.name, "Clip", "the layer plays its clip again");
   assert.ok(layer.queue[0].elapsed > 0, "and its clock runs");
   assert.equal(layer.baseAnimation.name, "Base", "with its base");
   animation.Destruct();
