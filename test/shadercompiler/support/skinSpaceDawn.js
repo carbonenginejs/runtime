@@ -281,8 +281,8 @@ function parseBindings(code, visibility, stage)
     {
         if (+group !== 0) continue;
         const entry = { binding: +binding, name, stage, visibility, type: type.trim() };
-        if (space?.includes("uniform")) entry.layout = { buffer: { type: "uniform" } };
-        else if (space?.includes("storage")) entry.layout = { buffer: { type: "read-only-storage" } };
+        if (space !== undefined && space.includes("uniform")) entry.layout = { buffer: { type: "uniform" } };
+        else if (space !== undefined && space.includes("storage")) entry.layout = { buffer: { type: "read-only-storage" } };
         else if (/^sampler_comparison/u.test(type)) entry.layout = { sampler: { type: "comparison" } };
         else if (/^sampler/u.test(type)) entry.layout = { sampler: { type: "non-filtering" } };
         else if (/^texture_depth_2d/u.test(type)) entry.layout = { texture: { sampleType: "depth", viewDimension: "2d" } };
@@ -362,7 +362,7 @@ function resourceFor(entry, bound)
     const given = bound[`${entry.stage}:${entry.name}`] ?? bound[entry.name];
     if (given) return given;
     const { type } = entry;
-    if (entry.layout.buffer?.type === "uniform") return uniformBuffer(new Float32Array(4 * +/, (\d+)>/u.exec(type)[1]));
+    if (entry.layout.buffer !== undefined && entry.layout.buffer.type === "uniform") return uniformBuffer(new Float32Array(4 * +/, (\d+)>/u.exec(type)[1]));
     if (entry.layout.buffer) return storageBuffer(new Uint32Array(64));
     if (entry.layout.sampler) return entry.layout.sampler.type === "comparison" ? comparison : nearest;
     if (/^texture_depth_2d/u.test(type)) return dummies.depth;
@@ -436,7 +436,7 @@ export async function pipeline(vertex, pixel, { buffers = [], records = false, t
         primitive: { topology: records ? "point-list" : "triangle-list", cullMode: "none" }
     });
     const error = await device.popErrorScope();
-    assert.equal(error, null, error?.message);
+    assert.equal(error, null, error === null ? "" : error.message);
     return { pipeline: made, group0, bindings, targets, records };
 }
 
@@ -481,7 +481,7 @@ export async function draw(entry, bound, { records, vertexBuffer, vertexCount })
     });
     device.queue.submit([ encoder.finish() ]);
     const error = await device.popErrorScope();
-    assert.equal(error, null, error?.message);
+    assert.equal(error, null, error === null ? "" : error.message);
     const out = [];
     for (const buffer of reads)
     {

@@ -190,7 +190,7 @@ async function draw(side, resourceFor)
   encoder.copyTextureToBuffer({ texture: target }, { buffer: read, bytesPerRow: W * 16 }, [ W, H ]);
   device.queue.submit([ encoder.finish() ]);
   const error = await device.popErrorScope();
-  assert.equal(error, null, error?.message);
+  assert.equal(error, null, error === null ? "" : error.message);
   await read.mapAsync(GPUMapMode.READ);
   const out = new Float32Array(read.getMappedRange().slice(0));
   read.destroy();

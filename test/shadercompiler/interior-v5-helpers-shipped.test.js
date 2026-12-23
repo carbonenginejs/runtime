@@ -310,8 +310,8 @@ function parseBindings(code, visibility)
     {
         if (+group !== 0) continue;
         const entry = { binding: +binding, name, visibility };
-        if (space?.includes("uniform")) entry.layout = { buffer: { type: "uniform" } };
-        else if (space?.includes("storage")) entry.layout = { buffer: { type: "read-only-storage" } };
+        if (space !== undefined && space.includes("uniform")) entry.layout = { buffer: { type: "uniform" } };
+        else if (space !== undefined && space.includes("storage")) entry.layout = { buffer: { type: "read-only-storage" } };
         else if (/^sampler_comparison/.test(type)) entry.layout = { sampler: { type: "comparison" } };
         else if (/^sampler/.test(type)) entry.layout = { sampler: { type: "non-filtering" } };
         else if (/^texture_depth_2d/.test(type)) entry.layout = { texture: { sampleType: "depth", viewDimension: "2d" } };
@@ -392,7 +392,7 @@ async function pipeline(vertex, pixel, vertexBuffers, records)
         primitive: { topology: records ? "point-list" : "triangle-list", cullMode: "none" }
     });
     const error = await device.popErrorScope();
-    assert.equal(error, null, error?.message);
+    assert.equal(error, null, error === null ? "" : error.message);
     return { pipeline: made, group0, bindings };
 }
 
@@ -437,7 +437,7 @@ async function draw(entry, bound, { vertexBuffer, vertexCount, records })
     });
     device.queue.submit([ encoder.finish() ]);
     const error = await device.popErrorScope();
-    assert.equal(error, null, error?.message);
+    assert.equal(error, null, error === null ? "" : error.message);
     const out = [];
     for (const buffer of reads)
     {
