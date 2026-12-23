@@ -273,15 +273,21 @@ export class Tr2FloatParameter extends ITriEffectParameter
    * (Tr2FloatParameter.cpp:35-46).
    * Carbon declaration: Tr2FloatParameter::CopyValueToEffect (trinity/trinity/Shader/Parameter/Tr2FloatParameter.h:31).
    *
-   * @adapted a Float32Array view replaces the byte pointer, so one whole float is written and the size clamp is gone;
-   *   Carbon's size and render-context parameters are not taken.
+   * @adapted a Float32Array view replaces the byte pointer, so whole floats are written: a size under 4 bytes writes
+   *   nothing, where Carbon copies that many bytes of the float.
    * @param {number} _inputType The shader stage; unused.
-   * @param {Float32Array} out Receives the value.
+   * @param {Float32Array} destHandle Receives the value.
+   * @param {number} size The destination's size in bytes; at most one float is written (Tr2FloatParameter.cpp:40, :44).
+   * @param {object} _renderContext The render context; unused, as in Carbon.
    * @carbon
    */
-  CopyValueToEffect(_inputType, out)
+  CopyValueToEffect(_inputType, destHandle, size, _renderContext)
   {
-    out[0] = (this._reroutedValue ?? this._valueRef)[0];
+    const count = Math.min(1, Math.floor(size / 4));
+    for (let i = 0; i < count; i++)
+    {
+      destHandle[i] = (this._reroutedValue ?? this._valueRef)[i];
+    }
   }
 
   /**

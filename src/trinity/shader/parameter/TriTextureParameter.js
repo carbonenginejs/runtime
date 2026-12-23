@@ -11,7 +11,7 @@ import { Tr2EffectResource, Tr2EffectParameterAnnotation } from "#resource/shade
 import { TriTextureRes } from "#trinity/resources/texture";
 import { blue, IBlueResource } from "#blue";
 import { Tr2ColorSpace } from "#consts/render-context";
-import { FNV1_INITIAL, hashFnv1String } from "#utils/hash";
+import { hashFnv1String } from "#utils/hash";
 import { ITriEffectResourceParameter } from "./ITriEffectResourceParameter.js";
 import { ITriEffectParameter } from "./ITriEffectParameter.js";
 import { ITriEffectTextureParameter } from "./ITriEffectTextureParameter.js";
@@ -148,13 +148,12 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    * Content hash: the bound resource's path, when the resource is a blue
    * resource, then the name (TriTextureParameter.cpp:38-46).
    *
-   * @adapted JavaScript has no interned name pointer to hash, so the name's characters are hashed. Added: startingHash
-   *   defaults to the FNV-1 initial value, where Carbon's argument is required.
-   * @param {number} [startingHash] The hash to continue from; the FNV-1 initial value by default.
+   * @adapted JavaScript has no interned name pointer to hash, so the name's characters are hashed.
+   * @param {number} startingHash The hash to continue from.
    * @returns {number} The hash.
    * @carbon
    */
-  GetHashValue(startingHash = FNV1_INITIAL)
+  GetHashValue(startingHash)
   {
     const currentRes = BeClasses.DynamicCast(this.resource, IBlueResource);
     if (currentRes !== null)

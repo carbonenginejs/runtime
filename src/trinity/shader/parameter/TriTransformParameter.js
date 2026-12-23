@@ -36,7 +36,7 @@ export class TriTransformParameter extends ITriEffectParameter
    */
   @type.int32
   @type.enum("blue.TRITRANSFORMBASE")
-  transformBase = 0;
+  transformBase = TRITRANSFORMBASE.TRITB_FIXED;
 
   /** m_rotationCenter (Vector3) [READWRITE, PERSIST] */
   @type.vec3
@@ -86,12 +86,12 @@ export class TriTransformParameter extends ITriEffectParameter
   }
 
   /**
-   * Content hash: transform base + translation/scaling/rotation bytes, then
-   * name (Carbon hashes the contiguous transform-state struct region).
+   * Content hash: the transform state, from the base to the world transform, then the name
+   * (TriTransformParameter.cpp:18-22).
    *
-   * @adapted no struct memory or name pointer to hash, so members and name characters are hashed: transformBase as a
-   *   float, then translation, scaling and rotation, where Carbon's bytes run transformBase as an int, then scaling,
-   *   rotationCenter, rotation, translation and worldTransform; not yet ported: rotationCenter and the world transform.
+   * @adapted no struct memory or name pointer to hash, so the members, in Carbon's order, and the name's characters are
+   *   hashed, transformBase as a float where Carbon's bytes hold an int; hashFnv1Floats reads NaN and -0 as 0 where
+   *   Carbon hashes the raw bytes.
    * @param {number} startingHash The hash to continue from.
    * @returns {number} The hash.
    * @carbon
@@ -99,9 +99,11 @@ export class TriTransformParameter extends ITriEffectParameter
   GetHashValue(startingHash)
   {
     startingHash = hashFnv1Floats([this.transformBase], startingHash);
-    startingHash = hashFnv1Floats(this.translation, startingHash);
     startingHash = hashFnv1Floats(this.scaling, startingHash);
+    startingHash = hashFnv1Floats(this.rotationCenter, startingHash);
     startingHash = hashFnv1Floats(this.rotation, startingHash);
+    startingHash = hashFnv1Floats(this.translation, startingHash);
+    startingHash = hashFnv1Floats(this.worldTransform, startingHash);
     return hashFnv1String(this.name, startingHash);
   }
 
@@ -115,14 +117,11 @@ export class TriTransformParameter extends ITriEffectParameter
    * gl-matrix's fromRotationTranslationScaleOrigin, which scales about the
    * origin point too (t + o - R*(S*o)) - the two differ whenever
    * scaling != 1 and rotationCenter != 0. gl column order:
-   * T(rc + t) * R * T(-rc) * S. NOTE: Carbon's TRITB_OBJECT branch
-   * (cpp:48-66) additionally multiplies in the object world matrix - an
-   * unported composition (the JS treats every non-FIXED base as the zeroed
-   * inverse view only); when ported it must swap per the convention.
+   * T(rc + t) * R * T(-rc) * S. Under TRITB_FIXED that is the whole transform; any other base applies the inverse view's
+   * rotation first, and TRITB_OBJECT the inverse of the object world's rotation after it (cpp:38-74).
    * Carbon declaration: TriTransformParameter::CopyValueToEffect (trinity/trinity/Shader/Parameter/TriTransformParameter.h:28).
    *
-   * @adapted not yet ported: the TRITB_OBJECT branch's inverse object world matrix; a Float32Array view replaces the
-   *   byte pointer, so whole floats are written.
+   * @adapted a Float32Array view replaces the byte pointer, so whole floats are written.
    * @param {number} _inputType The shader stage; unused.
    * @param {Float32Array} dest Receives the transposed matrix.
    * @param {number} size The destination's size in bytes; at most 16 floats are written (TriTransformParameter.cpp:79).
@@ -140,13 +139,29 @@ export class TriTransformParameter extends ITriEffectParameter
     transform[12] += rotationCenter[0] + this.translation[0];
     transform[13] += rotationCenter[1] + this.translation[1];
     transform[14] += rotationCenter[2] + this.translation[2];
-    if (this.transformBase !== 0)
+    if (this.transformBase !== TRITRANSFORMBASE.TRITB_FIXED)
     {
-      // TriTransformParameter.cpp:36-45 requires the inverse view only for non-fixed bases.
+      // TriTransformParameter.cpp:42-45: every base but TRITB_FIXED starts from the inverse view's rotation.
       const baseTransform = mat4.clone(Tr2Renderer.GetInverseViewTransform());
       baseTransform[12] = 0;
       baseTransform[13] = 0;
       baseTransform[14] = 0;
+
+      if (this.transformBase === TRITRANSFORMBASE.TRITB_OBJECT)
+      {
+        // cpp:47-66: the inverse of the object world's rotation, the identity when the world does not invert.
+        const { mat4_0 } = TriTransformParameter.scratch;
+        if (!mat4.invert(mat4_0, this.worldTransform))
+        {
+          mat4.identity(mat4_0);
+        }
+        mat4_0[12] = 0;
+        mat4_0[13] = 0;
+        mat4_0[14] = 0;
+        // Carbon (row-vector): texTransform = texTransform * mat - the view rotation first, then mat.
+        mat4.multiply(baseTransform, mat4_0, baseTransform);
+      }
+
       // Carbon (row-vector): texTransform *= original - the base transform
       // applies first, the authored SRT last.
       mat4.multiply(transform, transform, baseTransform);
@@ -161,6 +176,9 @@ export class TriTransformParameter extends ITriEffectParameter
   }
 
   static TRITRANSFORMBASE = TRITRANSFORMBASE;
+
+  /** CopyValueToEffect's inverse object world. */
+  static scratch = { mat4_0: mat4.create() };
 
 }
 

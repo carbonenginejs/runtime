@@ -734,7 +734,7 @@ test("Tr2Vector4Parameter handles Carbon sRGB reroute rules", () =>
   assert(!parameter.IsRerouted());
   assert(parameter.usedByCurrentEffect);
   const copied = vec4.create();
-  parameter.CopyValueToEffect(null, copied);
+  parameter.CopyValueToEffect(null, copied, 16, null);
   assert(copied[0] < parameter.value[0]);
   assert(copied[1] < parameter.value[1]);
   assert(copied[2] < parameter.value[2]);

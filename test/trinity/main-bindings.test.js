@@ -32,7 +32,7 @@ test("Tr2Effect extraction preserves dynamic rerouting, sRGB conversion, and con
   rerouted.name = "Rerouted";
   rerouted.SetValue([1, 2, 3, 4]);
   const destination = new Float32Array(4);
-  rerouted.SetDestination(destination);
+  rerouted.SetDestination(destination, 16);
   destination.set([5, 6, 7, 8]);
 
   const srgb = new Tr2Vector4Parameter();

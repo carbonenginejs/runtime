@@ -38,7 +38,7 @@ test("Tr2Vector2Parameter component utilities ride the reroute and sRGB machiner
 
   // A reroute destination reads back through GetX/GetY and takes writes.
   const destination = new Float32Array(2);
-  parameter.SetDestination(destination);
+  parameter.SetDestination(destination, 8);
   assert.deepEqual([ ...destination ], [ 0.25, 0.75 ], "SetDestination seeds the reroute");
 
   destination[0] = 0.5;

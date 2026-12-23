@@ -5,7 +5,7 @@ import { IsMatch, IInitialize } from "#blue";
 import { INotify } from "#blue";
 import { ITriEffectParameter } from "./ITriEffectParameter.js";
 import { type } from "#schema";
-import { FNV1_INITIAL, hashFnv1String } from "#utils/hash";
+import { hashFnv1String } from "#utils/hash";
 import { TriVariableContentType } from "../../generated/trinityCore/enums.js";
 
 /** Forwards a named variable-store entry into a named effect constant or resource. */
@@ -79,13 +79,12 @@ export class TriVariableParameter extends ITriEffectParameter
   /**
    * Content hash: name only - the variable's value comes from the store.
    *
-   * @adapted JavaScript has no interned name pointer to hash, so the name's characters are hashed. Added: startingHash
-   *   defaults to the FNV-1 initial value, where Carbon's argument is required.
-   * @param {number} [startingHash] The hash to continue from; the FNV-1 initial value by default.
+   * @adapted JavaScript has no interned name pointer to hash, so the name's characters are hashed.
+   * @param {number} startingHash The hash to continue from.
    * @returns {number} The hash.
    * @carbon
    */
-  GetHashValue(startingHash = FNV1_INITIAL)
+  GetHashValue(startingHash)
   {
     return hashFnv1String(this.name, startingHash);
   }

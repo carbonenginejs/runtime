@@ -4,7 +4,7 @@ import { exposure as be } from "#be";
 import { IsMatch, INotify } from "#blue";
 import { type } from "#schema";
 import { Tr2ColorSpace } from "#consts/render-context";
-import { FNV1_INITIAL, hashFnv1Identity } from "#utils/hash";
+import { hashFnv1Identity } from "#utils/hash";
 import { ITriEffectResourceParameter } from "./ITriEffectResourceParameter.js";
 import { ResourceFlags } from "./ITr2EffectValue.js";
 
@@ -60,12 +60,11 @@ export class Tr2TextureAnimationParameter extends ITriEffectResourceParameter
    * Content hash: the animation object's identity (Carbon hashes its pointer).
    *
    * @adapted JavaScript has no object address to hash; a stable per-object identity number stands in for the pointer.
-   *   Added: startingHash defaults to the FNV-1 initial value, where Carbon's argument is required.
-   * @param {number} [startingHash] The hash to continue from; the FNV-1 initial value by default.
+   * @param {number} startingHash The hash to continue from.
    * @returns {number} The hash.
    * @carbon
    */
-  GetHashValue(startingHash = FNV1_INITIAL)
+  GetHashValue(startingHash)
   {
     return hashFnv1Identity(this.animation, startingHash);
   }

@@ -5,7 +5,7 @@ import { ITriEffectParameter } from "./ITriEffectParameter.js";
 import { ITriReroutable } from "../../core/ITriReroutable.js";
 import { mat4 } from "#math/mat4";
 import { type } from "#schema";
-import { FNV1_INITIAL, hashFnv1Floats, hashFnv1String } from "#utils/hash";
+import { hashFnv1Floats, hashFnv1String } from "#utils/hash";
 
 
 /**
@@ -75,13 +75,12 @@ export class Tr2Matrix4Parameter extends ITriEffectParameter
    * Content hash: matrix bytes then name.
    *
    * @adapted JavaScript has no interned name pointer to hash, so the name's characters are hashed; the value is folded
-   *   through hashFnv1Floats, which reads NaN and -0 as 0 where Carbon hashes the raw bytes. Added: startingHash
-   *   defaults to the FNV-1 initial value, where Carbon's argument is required.
-   * @param {number} [startingHash] The hash to continue from; the FNV-1 initial value by default.
+   *   through hashFnv1Floats, which reads NaN and -0 as 0 where Carbon hashes the raw bytes.
+   * @param {number} startingHash The hash to continue from.
    * @returns {number} The hash.
    * @carbon
    */
-  GetHashValue(startingHash = FNV1_INITIAL)
+  GetHashValue(startingHash)
   {
     return hashFnv1String(this.name, hashFnv1Floats(this.value, startingHash));
   }
@@ -148,13 +147,12 @@ export class Tr2Matrix4Parameter extends ITriEffectParameter
   /**
    * Points the parameter at an external destination and seeds it with the current matrix; a target under 64 bytes or not writable as 16 components clears the reroute instead. Bindings are notified of the effective destination either way.
    *
-   * @adapted a Float32Array view replaces Carbon's raw destination pointer. Added: size defaults to 64, where Carbon's
-   *   argument is required.
+   * @adapted a Float32Array view replaces Carbon's raw destination pointer.
    * @param {Float32Array|null} dest The external destination, written as 16 components.
-   * @param {number} [size] destination capacity in bytes, not components
+   * @param {number} size destination capacity in bytes, not components
    * @carbon
    */
-  SetDestination(dest, size = 64)
+  SetDestination(dest, size)
   {
     if (size >= 64)
     {

@@ -157,7 +157,7 @@ test("real green Crisis smoke on two hulls reaches a nonzero instanced stub draw
     assert.ok(color,"authored motionvector Colors parameter");
     assert.equal(color.value[0],0);assert.equal(color.value[1],1);assert.ok(color.value[2]>0&&color.value[2]<0.011);
     assert.ok(color.value[3]>0,"authored/controller-driven green smoke intensity");
-    const uploadedColor=new Float32Array(4);color.CopyValueToEffect(0,uploadedColor);
+    const uploadedColor=new Float32Array(4);color.CopyValueToEffect(0,uploadedColor,16,null);
     assert.deepEqual(Array.from(uploadedColor),Array.from(color.value),"Tr2Vector4Parameter.cpp CopyValueToEffect preserves authored green effect constants");
     const g=new TriGeometryRes();g.ReadGrannyFile(unit);prepareResourceFixture(g);child.mesh.SetGeometryRes(g);
     for(const area of child.mesh.transparentAreas)area.SetMaterial(material);

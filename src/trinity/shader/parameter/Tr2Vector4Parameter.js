@@ -7,7 +7,7 @@ import { ITriReroutable } from "../../core/ITriReroutable.js";
 import { num } from "#math/num";
 import { vec4 } from "#math/vec4";
 import { type } from "#schema";
-import { FNV1_INITIAL, hashFnv1Floats, hashFnv1String } from "#utils/hash";
+import { hashFnv1Floats, hashFnv1String } from "#utils/hash";
 
 
 /**
@@ -277,13 +277,12 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
    * Content hash: authored value bytes then name.
    *
    * @adapted JavaScript has no interned name pointer to hash, so the name's characters are hashed; the value is folded
-   *   through hashFnv1Floats, which reads NaN and -0 as 0 where Carbon hashes the raw bytes. Added: startingHash
-   *   defaults to the FNV-1 initial value, where Carbon's argument is required.
-   * @param {number} [startingHash] The hash to continue from; the FNV-1 initial value by default.
+   *   through hashFnv1Floats, which reads NaN and -0 as 0 where Carbon hashes the raw bytes.
+   * @param {number} startingHash The hash to continue from.
    * @returns {number} The hash.
    * @carbon
    */
-  GetHashValue(startingHash = FNV1_INITIAL)
+  GetHashValue(startingHash)
   {
     return hashFnv1String(this.name, hashFnv1Floats(this.value, startingHash));
   }
@@ -373,13 +372,12 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
   /**
    * Points the parameter at an external destination and seeds it with the current value; a target smaller than 16 bytes, not writable as four components, or belonging to an sRGB constant clears the reroute instead. Registered bindings are notified of the effective destination either way.
    *
-   * @adapted a Float32Array view replaces Carbon's raw destination pointer. Added: size defaults to 16, where Carbon's
-   *   argument is required.
+   * @adapted a Float32Array view replaces Carbon's raw destination pointer.
    * @param {Float32Array|null} dest The external destination, written as four components.
-   * @param {number} [size] destination capacity in bytes, not components
+   * @param {number} size destination capacity in bytes, not components
    * @carbon
    */
-  SetDestination(dest, size = 16)
+  SetDestination(dest, size)
   {
     if (size >= 16 && !this.isSrgb)
     {
@@ -502,18 +500,21 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
    * destination.
    * Carbon declaration: Tr2Vector4Parameter::CopyValueToEffect (trinity/trinity/Shader/Parameter/Tr2Vector4Parameter.h:40).
    *
-   * @adapted a Float32Array view replaces the byte pointer, so four whole components are written and the size clamp is
-   *   gone; Carbon's size and renderContext arguments are not taken.
+   * @adapted a Float32Array view replaces the byte pointer, so whole floats are written: a size that is not a multiple
+   *   of 4 bytes writes the whole floats it holds, where Carbon copies that many bytes.
    * @param {number} _inputType The shader stage; unused.
-   * @param {Float32Array} out Receives the four components.
+   * @param {Float32Array} destHandle Receives the components.
+   * @param {number} size The destination's size in bytes; at most four floats are written (Tr2Vector4Parameter.cpp:37-45).
+   * @param {object} _renderContext The render context; unused, as in Carbon.
    * @carbon
    */
-  CopyValueToEffect(_inputType, out)
+  CopyValueToEffect(_inputType, destHandle, size, _renderContext)
   {
     const source = this._reroutedValue ?? (this.isSrgb ? this.linearValue : this.value);
-    for (let i = 0; i < 4; i++)
+    const count = Math.min(4, Math.floor(size / 4));
+    for (let i = 0; i < count; i++)
     {
-      out[i] = source[i];
+      destHandle[i] = source[i];
     }
   }
 
