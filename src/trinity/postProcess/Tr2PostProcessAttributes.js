@@ -1012,10 +1012,16 @@ export class Tr2PostProcessAttributes extends IRoot
   {
     this.intensity = 0;
     this.priority = Tr2PostProcessAttributes.MEDIUM_PRIORITY;
-    for (const name of Tr2PostProcessAttributes.AttributeNames)
+    const names = Tr2PostProcessAttributes.AttributeNames, enabledNames = Tr2PostProcessAttributes.EnabledNames;
+    const defaults = Tr2PostProcessAttributes.DefaultValues;
+    for (let index = 0; index < names.length; index++)
     {
-      this[name] = Tr2PostProcessAttributes.CloneValue(Tr2PostProcessAttributes.DefaultValues[name]);
-      this[`${name}Enabled`] = false;
+      // Carbon assigns each member by value (Tr2PostProcessAttributes.cpp:298-363): a vector member, which Reset and
+      // CopyValue only ever give the instance's own array, is refilled.
+      const name = names[index], value = defaults[name];
+      if (ArrayBuffer.isView(value)) this[name].set(value);
+      else this[name] = value;
+      this[enabledNames[index]] = false;
     }
     this.prioritizedLuts.clear();
 
@@ -1223,7 +1229,14 @@ export class Tr2PostProcessAttributes extends IRoot
   ]);
 
   /**
-   * Defaults cloned by Reset and used to select zero-value types; the object is frozen but its vector buffers remain mutable.
+   * Each attribute's enable flag, `<name>Enabled`, at its index in `AttributeNames`: Reset runs every frame, so the
+   * names are made once.
+   * @type {ReadonlyArray<string>}
+   */
+  static EnabledNames = Object.freeze(Tr2PostProcessAttributes.AttributeNames.map(name => `${name}Enabled`));
+
+  /**
+   * Defaults copied by Reset and used to select zero-value types; the object is frozen but its vector buffers remain mutable.
    * @type {Readonly<Object<string, number|boolean|string|Float32Array>>}
    */
   static DefaultValues = Object.freeze({
