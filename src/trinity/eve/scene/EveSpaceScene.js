@@ -702,7 +702,7 @@ export class EveSpaceScene extends ITr2Scene
   ballpark = null;
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   name = "";
 
   /** m_sunBall (ITriVectorFunctionPtr) [READWRITE, PERSIST] */
@@ -798,7 +798,7 @@ export class EveSpaceScene extends ITr2Scene
   _reflectionJitter = mat4.create();
 
   /** m_updateTime (Be::Time) [READ] */
-  @type.float64
+  @type.int64
   updateTime = 0;
 
   /** m_useSunColorWithDynamicLights (bool) [READWRITE, PERSIST] */

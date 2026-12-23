@@ -410,7 +410,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
   toolsScenes = new BlueList();
 
   /** m_depthPassTechnique (unknown) [READWRITE] */
-  @type.string
+  @type.sharedString
   depthPassTechnique = "Depth";
 
   /** m_postProcess (Tr2PostProcessRendererPtr) [READ], created in the constructor (cpp:151). */

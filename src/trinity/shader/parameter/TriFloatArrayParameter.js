@@ -39,7 +39,7 @@ export class TriFloatArrayParameter extends ITriEffectParameter
 
 
   /** m_name (BlueSharedString) [READWRITE, NOTIFY, PERSIST] */
-  @type.string
+  @type.sharedString
   name = "";
 
   /** @carbon */

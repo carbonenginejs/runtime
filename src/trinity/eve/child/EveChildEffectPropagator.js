@@ -236,7 +236,7 @@ export class EveChildEffectPropagator extends EveChildContainer
   /** m_locatorSetName (BlueSharedString) [READWRITE, PERSIST, NOTIFY] */
 
 
-  @type.string
+  @type.sharedString
   locatorSetName = "";
 
   /** m_completeness (float) [READWRITE, PERSIST, NOTIFY] */

@@ -38,7 +38,7 @@ export class Tr2Matrix4Parameter extends ITriEffectParameter
 
 
   /** m_name (BlueSharedString) [READWRITE, NOTIFY, PERSIST] */
-  @type.string
+  @type.sharedString
   name = "";
 
   /** @carbon */

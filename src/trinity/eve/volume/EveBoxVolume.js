@@ -79,7 +79,7 @@ export class EveBoxVolume extends IEveVolume
   rotation = quat.create();
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   name = "";
 
   /** m_debugShowIntersection (bool) [READWRITE] */

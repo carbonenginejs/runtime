@@ -85,7 +85,7 @@ export class EveLineChildContainer extends IEveLineSetPath
   isVisible = true;
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   name = "";
 
   /** m_display (bool) [READWRITE, PERSIST] */

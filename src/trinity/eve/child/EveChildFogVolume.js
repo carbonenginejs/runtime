@@ -174,7 +174,7 @@ export class EveChildFogVolume extends EveSpaceObjectChild
   boundingSphereRadius = 0;
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   name = "";
 
   /** m_intensity (float) [READWRITE, PERSIST] */

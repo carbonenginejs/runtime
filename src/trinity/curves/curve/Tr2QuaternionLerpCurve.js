@@ -34,7 +34,7 @@ export class Tr2QuaternionLerpCurve extends ITriQuaternionFunction
    * Number, as every Be::Time is.
    * @type {number}
    */
-  @type.float64
+  @type.int64
   start = 0;
 
   /**

@@ -44,11 +44,11 @@ export class EveProceduralMethodThresholds extends IEveProceduralSelectionMethod
   debugVolumes = new BlueList();
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   name = "";
 
   /** m_thresholdAttribute (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   thresholdAttribute = "";
 
   /** m_selectedChildIndex (int) [READ] */

@@ -185,7 +185,7 @@ export class EveChildContainer extends EveSpaceObjectChild
   display = true;
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   name = "";
 
   /** m_isAlwaysOn (bool) [READWRITE, PERSIST] */

@@ -57,7 +57,7 @@ const RAY_DIR = vec3.create();
 export class EveEllipsoidVolume extends IEveVolume
 {
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   name = "";
 
   /** m_position (Vector3) [READWRITE, PERSIST, NOTIFY] */

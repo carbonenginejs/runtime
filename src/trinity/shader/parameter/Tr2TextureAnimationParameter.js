@@ -31,11 +31,11 @@ export class Tr2TextureAnimationParameter extends ITriEffectResourceParameter
   animation = null;
 
   /** m_channel (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   channel = "";
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   name = "";
 
   /** @carbon */

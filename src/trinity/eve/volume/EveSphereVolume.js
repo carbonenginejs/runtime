@@ -61,7 +61,7 @@ export class EveSphereVolume extends IEveVolume
   innerRadius = 1;
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   name = "";
 
   /** m_onChangeCallbacks (std::map<uint32_t, std::function<void()>>): the change callbacks by ID (`RegisterForChanges`). @carbon */

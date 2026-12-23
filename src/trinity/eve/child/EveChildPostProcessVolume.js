@@ -105,7 +105,7 @@ export class EveChildPostProcessVolume extends EveSpaceObjectChild
   boundingSphereRadius = null;
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   name = "";
 
   /**

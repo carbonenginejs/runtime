@@ -76,7 +76,7 @@ export class TriRigidOrientation extends ITriQuaternionFunction
    * seconds methods take time already relative to it.
    * @type {number}
    */
-  @type.float64
+  @type.int64
   start = 0;
 
   /**

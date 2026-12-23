@@ -33,7 +33,7 @@ export class EveProceduralMethodThresholdParameter extends INotify
   child = null;
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   name = "";
 
   /** m_threshold (float) [READWRITE, PERSIST, NOTIFY] */

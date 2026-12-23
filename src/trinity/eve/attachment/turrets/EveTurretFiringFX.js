@@ -414,7 +414,7 @@ export class EveTurretFiringFX extends IInitialize
    * Bone name used to locate the firing muzzle.
    * @type {string}
    */
-  @type.string
+  @type.sharedString
   boneName = "Pos_Fire";
 
   /** m_display (bool) [READWRITE, NOTIFY]

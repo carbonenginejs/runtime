@@ -491,7 +491,7 @@ export class Tr2ProjectBoundingBoxBracket extends ITriFunction
   minProjectedWidth = 0;
 
   /** m_name (std::wstring) [READWRITE] */
-  @type.string
+  @type.wstring
   name = "";
 
   /** m_object (ITr2BoundingBoxPtr) [READWRITE] */

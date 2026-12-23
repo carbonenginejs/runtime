@@ -42,14 +42,14 @@ export class Tr2ActionBindRTPC extends ITr2ControllerAction
    */
 
 
-  @type.string
+  @type.sharedString
   value = "";
 
   /**
    * Name of the sound emitter receiving the RTPC updates.
    * @type {string}
    */
-  @type.string
+  @type.sharedString
   emitter = "";
 
   /**

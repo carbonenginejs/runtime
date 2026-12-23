@@ -48,7 +48,7 @@ import { Tr2FollowCurveKeyInterpolation } from "../enums.js";
 export class Tr2CameraFollowCurveKey extends ITr2FollowCurveKey
 {
   /** Authored shared-string key name. */
-  @type.string
+  @type.sharedString
   name = "";
 
   /** Authored key time. */

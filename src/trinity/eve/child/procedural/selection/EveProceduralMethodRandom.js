@@ -51,7 +51,7 @@ export class EveProceduralMethodRandom extends IEveProceduralSelectionMethod
   debugVolumes = new BlueList();
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   name = "";
 
   /** m_totalWeight (int) [READ] */
@@ -59,7 +59,7 @@ export class EveProceduralMethodRandom extends IEveProceduralSelectionMethod
   totalWeight = 0;
 
   /** m_seedName (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   seedName = "";
 
   /** m_selectedChildIndex (int) [READ] */

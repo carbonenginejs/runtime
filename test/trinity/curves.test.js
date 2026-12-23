@@ -1108,7 +1108,7 @@ test("Tr2QuaternionLerpCurve blends child quaternion functions", () =>
   curve.length = 0;
   curve.GetValueAt(3, unchanged);
   assertEquals(unchanged[0], 1);
-  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2QuaternionLerpCurve, "start")), "float64");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2QuaternionLerpCurve, "start")), "int64");
   assertEquals(VarEntry.typeNameOf(fieldRow(Tr2QuaternionLerpCurve, "startCurve")), "rootRef");
 });
 test("Tr2CurveVector3Lerp blends into a child vector function", () =>

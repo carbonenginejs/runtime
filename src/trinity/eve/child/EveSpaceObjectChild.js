@@ -61,7 +61,7 @@ export function EveCollectAreas(type, mesh, areaPool)
 export class EveSpaceObjectChild extends IEveSpaceObjectChild
 {
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   name = "";
 
   /** Carbon: MAP_PROPERTY_READONLY (trinity/trinity/Eve/SpaceObject/Children/EveSpaceObjectChild_Blue.cpp:14); getter GetPartTag only reads m_partTag. */

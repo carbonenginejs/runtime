@@ -171,7 +171,7 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
   display = true;
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   name = "";
 
   /** m_isAlwaysOn (bool) [READWRITE, PERSIST] */
@@ -193,7 +193,7 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
   /** m_locatorSetName (BlueSharedString) [READWRITE, PERSIST, NOTIFY] */
 
 
-  @type.string
+  @type.sharedString
   locatorSet = "";
 
   /**

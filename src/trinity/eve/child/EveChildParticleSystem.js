@@ -158,7 +158,7 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
    * Authored name returned by GetName.
    * @type {string}
    */
-  @type.string
+  @type.sharedString
   name = "";
 
   /**

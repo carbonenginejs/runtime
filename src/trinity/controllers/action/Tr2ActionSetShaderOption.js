@@ -26,14 +26,14 @@ export class Tr2ActionSetShaderOption extends ITr2ControllerAction
    * Shader-option name forwarded to the controller owner.
    * @type {string}
    */
-  @type.string
+  @type.sharedString
   key = "";
 
   /**
    * Shader-option value selecting the requested permutation on the owner.
    * @type {string}
    */
-  @type.string
+  @type.sharedString
   value = "";
 
   /**

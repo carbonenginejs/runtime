@@ -69,7 +69,7 @@ export class Tr2ActionChildEffect extends ITr2ControllerAction
   childName = "";
 
   /** Native m_targetAnotherOwner: BlueSharedString. */
-  @type.string
+  @type.sharedString
   targetAnotherOwner = "";
 
   /** Native m_addOnStart. */

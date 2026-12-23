@@ -47,7 +47,7 @@ export class Tr2Vector3Parameter extends ITriEffectParameter
 
 
   /** m_name (BlueSharedString) [READWRITE, NOTIFY, PERSIST] */
-  @type.string
+  @type.sharedString
   name = "";
 
   /**

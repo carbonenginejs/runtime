@@ -48,7 +48,7 @@ export class EveSpriteLineSetItem extends IRoot
   boneIndex = 0;
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   name = "";
 
   /** m_isCircle (bool) [READWRITE, PERSIST] */

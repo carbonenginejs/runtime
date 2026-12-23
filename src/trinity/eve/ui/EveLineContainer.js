@@ -32,7 +32,7 @@ export class EveLineContainer extends IEveSpaceObject2
   connectors = new BlueList();
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   name = "";
 
   /** m_lineSet (EveCurveLineSetPtr) [READWRITE, PERSIST] */

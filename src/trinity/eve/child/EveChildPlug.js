@@ -107,7 +107,7 @@ export class EveChildPlug extends EveSpaceObjectChild
   display = true;
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   name = "";
 
   /** m_externalParameters (PTr2ExternalParameterVector) [READ, PERSIST] */

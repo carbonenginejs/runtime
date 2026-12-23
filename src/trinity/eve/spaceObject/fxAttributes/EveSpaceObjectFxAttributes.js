@@ -99,7 +99,7 @@ export class EveSpaceObjectFxAttributes extends IEveFxAttribute
   _initialized = false;
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   name = "";
 
   /** m_activationStrength (float) [READ] */

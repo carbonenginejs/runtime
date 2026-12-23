@@ -121,7 +121,7 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
   selectedObject = null;
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   name = "";
 
   /** m_display (bool) [READWRITE, PERSIST] */

@@ -43,19 +43,19 @@ import { TriValueBinding } from "./TriValueBinding.js";
 export class Tr2DynamicBinding extends INotify
 {
   /** Native name member. */
-  @type.string
+  @type.sharedString
   name = "";
 
   /** Native destination object path member. */
 
 
-  @type.string
+  @type.sharedString
   destinationObjectPath = "";
 
   /** Native destination object attribute member. */
 
 
-  @type.string
+  @type.sharedString
   destinationObjectAttribute = "";
 
   /**
@@ -87,13 +87,13 @@ export class Tr2DynamicBinding extends INotify
   /** Native source object path member. */
 
 
-  @type.string
+  @type.sharedString
   sourceObjectPath = "";
 
   /** Native source object attribute member. */
 
 
-  @type.string
+  @type.sharedString
   sourceObjectAttribute = "";
 
   /**

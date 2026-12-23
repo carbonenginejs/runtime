@@ -39,7 +39,7 @@ export class EveMultiEffectParameter extends INotify
   type = 3;
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   name = "";
 
   /** m_object (IRootPtr) [READWRITE, NOTIFY] */

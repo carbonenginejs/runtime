@@ -111,7 +111,7 @@ export class EveChildLineSet extends EveSpaceObjectChild
   lineSet = null;
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   name = "";
 
   /** m_display (bool) [READWRITE, PERSIST] */

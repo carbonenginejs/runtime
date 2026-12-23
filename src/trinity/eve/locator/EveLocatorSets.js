@@ -79,7 +79,7 @@ export class EveLocatorSets extends IRoot
   locators = new BlueStructureList(Locator);
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   name = "";
 
   /**

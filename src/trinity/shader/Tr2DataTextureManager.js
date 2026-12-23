@@ -69,7 +69,7 @@ export class Tr2DataTextureManager extends IInitialize
   maxPixelCount = 0;
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   name = "";
 
   /**

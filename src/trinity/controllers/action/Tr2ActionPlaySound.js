@@ -26,15 +26,15 @@ import { ITr2ControllerAction } from "./ITr2ControllerAction.js";
 export class Tr2ActionPlaySound extends ITr2ControllerAction
 {
   /** m_emitterName: narrow BlueSharedString emitter lookup name. */
-  @type.string
+  @type.sharedString
   emitter = "";
 
   /** m_soundEvent: narrow BlueSharedString, converted to wide text by native SendEvent. */
-  @type.string
+  @type.sharedString
   event = "";
 
   /** m_target: optional parameter or effect-child name. */
-  @type.string
+  @type.sharedString
   target = "";
 
   /** m_bypassPrefix: whether SendEvent bypasses the emitter prefix. */

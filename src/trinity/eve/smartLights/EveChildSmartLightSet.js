@@ -78,7 +78,7 @@ export class EveChildSmartLightSet extends EveSpaceObjectChild
   indexInRegistry = -1;
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   name = "";
 
   /** m_display (bool) [READWRITE, PERSIST] */

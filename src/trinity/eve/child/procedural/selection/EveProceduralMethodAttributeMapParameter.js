@@ -32,7 +32,7 @@ export class EveProceduralMethodAttributeMapParameter extends INotify
   child = null;
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   name = "";
 
   /**

@@ -79,7 +79,7 @@ export class EveChildQuad extends EveSpaceObjectChild
   useStaticScale = false;
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   name = "";
 
   /** m_effect (Tr2EffectPtr) [READWRITE, PERSIST] */

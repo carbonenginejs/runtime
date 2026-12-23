@@ -128,7 +128,7 @@ export class BackAndForth extends IBehavior
   secondsToTurn = 0.25;
 
   /** m_locatorSetName (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   locatorSetName = "damage";
 
   // Debug arrival point (Carbon m_arrivalPoint).

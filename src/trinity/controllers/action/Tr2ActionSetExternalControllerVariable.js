@@ -36,7 +36,7 @@ export class Tr2ActionSetExternalControllerVariable extends ITr2ControllerAction
    */
 
 
-  @type.string
+  @type.sharedString
   destinationOwner = "";
 
   /**
@@ -50,7 +50,7 @@ export class Tr2ActionSetExternalControllerVariable extends ITr2ControllerAction
    * Name of the destination controller variable written on Start.
    * @type {string}
    */
-  @type.string
+  @type.sharedString
   variable = "";
 
   /**
@@ -64,7 +64,7 @@ export class Tr2ActionSetExternalControllerVariable extends ITr2ControllerAction
    * Optional linked-controller float-variable name sampled instead of the authored constant.
    * @type {string}
    */
-  @type.string
+  @type.sharedString
   sourceVariable = "";
 
   /**

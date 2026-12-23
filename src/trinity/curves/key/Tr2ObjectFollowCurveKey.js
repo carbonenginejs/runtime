@@ -59,7 +59,7 @@ export class Tr2ObjectFollowCurveKey extends ITr2FollowCurveKey
 
 
   /** Authored key name. */
-  @type.string
+  @type.sharedString
   name = "";
 
   /** Runtime followed object; notified but not persisted. */
@@ -97,7 +97,7 @@ export class Tr2ObjectFollowCurveKey extends ITr2FollowCurveKey
   /** Authored locator set name. */
 
 
-  @type.string
+  @type.sharedString
   offsetLocatorName = "";
 
   /** Authored local position offset. */

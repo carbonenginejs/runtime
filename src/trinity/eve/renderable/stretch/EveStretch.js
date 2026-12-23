@@ -180,7 +180,7 @@ export class EveStretch extends IEveFiringEffectElement
   @type.boolean
   useCurveLod = true;
   /** m_startTime (Be::Time) [READ] */
-  @type.float64
+  @type.int64
   startTime = -1;
 
   /** m_audio (ITr2AudioPtr) [READWRITE, PERSIST] */

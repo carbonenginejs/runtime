@@ -33,7 +33,7 @@ import { type } from "#schema";
 export class EveSpriteSetItem extends IRoot
 {
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   name = "";
 
   /** m_blinkRate (float) [READWRITE, PERSIST] */

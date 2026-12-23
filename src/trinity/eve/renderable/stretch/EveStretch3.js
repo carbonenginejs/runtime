@@ -292,7 +292,7 @@ export class EveStretch3 extends IEveFiringEffectElement
     this.SetStretchObject(value);
   }
   /** m_startTime (Be::Time, Blue 100ns ticks): the update time latched on the first asynchronous update (cpp:469-472). */
-  @type.float64
+  @type.int64
   startTime = 0;
 
   /** m_audio (ITr2AudioPtr) [READWRITE, PERSIST] */

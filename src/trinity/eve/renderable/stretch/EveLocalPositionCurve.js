@@ -98,7 +98,7 @@ export class EveLocalPositionCurve extends ITriVectorFunction
   @type.int32
   locatorIndex = -1;
   /** m_locatorSetName (BlueSharedString) [READWRITE] */
-  @type.string
+  @type.sharedString
   locatorSetName = "";
 
   /** @carbon */

@@ -60,7 +60,7 @@ export class Tr2ActionOverlay extends ITr2ControllerAction
    * Named parameter or stretch endpoint used to redirect overlay ownership when the controller owner cannot hold overlays.
    * @type {string}
    */
-  @type.string
+  @type.sharedString
   targetAnotherOwner = "";
 
   /**

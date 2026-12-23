@@ -29,7 +29,7 @@ export class TriVariableParameter extends ITriEffectParameter
   /** m_name (BlueSharedString) [READWRITE, NOTIFY, PERSIST] */
 
 
-  @type.string
+  @type.sharedString
   name = "";
 
   /** m_isUsedByEffect (bool) [READ], exposed as "usedByCurrentTechnique" (TriVariableParameter_Blue.cpp:34). */
@@ -39,7 +39,7 @@ export class TriVariableParameter extends ITriEffectParameter
   /** m_variableName (BlueSharedString) [READWRITE, NOTIFY, PERSIST] */
 
 
-  @type.string
+  @type.sharedString
   variableName = "";
 
   /** @carbon */

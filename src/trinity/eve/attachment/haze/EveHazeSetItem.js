@@ -44,7 +44,7 @@ export class EveHazeSetItem extends IRoot
   scaling = vec3.fromValues(1, 1, 1);
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   name = "";
 
   /** m_boneIndex (int32_t) [READWRITE, PERSIST] */

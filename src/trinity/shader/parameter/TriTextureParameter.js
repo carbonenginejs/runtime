@@ -88,7 +88,7 @@ export class TriTextureParameter extends ITriEffectTextureParameter
 
 
   /** m_name (BlueSharedString) [READWRITE, NOTIFY, PERSIST] */
-  @type.string
+  @type.sharedString
   name = "";
 
   /** @carbon */

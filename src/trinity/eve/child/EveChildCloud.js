@@ -87,6 +87,7 @@ export class EveChildCloud extends ITr2Renderable
 {
   // Inherited from EveSpaceObjectChild (trinity/trinity/Eve/SpaceObject/Children/EveSpaceObjectChild.h:404-409)
   /** @carbon */
+  @type.sharedString
   name = "";
 
   /** @carbon */

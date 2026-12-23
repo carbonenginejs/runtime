@@ -120,7 +120,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   indexInRegistry = -1;
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   name = "";
 
   /** @carbon */

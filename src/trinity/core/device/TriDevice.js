@@ -342,7 +342,7 @@ export class TriDevice extends ITriDevice
   upscalingSetting = 1;
 
   /** m_upscalingTechnique (Tr2UpscalingAL::Technique) [READ] */
-  @type.uint32
+  @type.int32
   @type.enum("trinity.Tr2UpscalingAL.Technique")
   upscalingTechnique = 0;
 

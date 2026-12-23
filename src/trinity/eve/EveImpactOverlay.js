@@ -72,7 +72,7 @@ const IMPACT_ARMOR_PARTICLE_LOD_FACTOR = 400;
 export class EveImpactOverlay extends IInitialize
 {
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   name = "";
 
   /** m_display (bool) [READWRITE] */

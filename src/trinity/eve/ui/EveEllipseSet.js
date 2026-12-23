@@ -117,7 +117,7 @@ export class EveEllipseSet extends EveSpaceObjectChild
   ribbonSegmentCount = 128;
 
   /** m_name (std::string) [READWRITE, PERSIST] - EveEllipseSet_Blue.cpp:19 */
-  @type.string
+  @type.sharedString
   name = "";
 
   /** m_display (bool) [READWRITE, PERSIST] - EveEllipseSet_Blue.cpp:20, h:72 */

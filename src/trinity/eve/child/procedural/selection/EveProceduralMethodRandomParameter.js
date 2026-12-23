@@ -33,7 +33,7 @@ export class EveProceduralMethodRandomParameter extends INotify
   child = null;
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   name = "";
 
   /** m_weighting (int) [READWRITE, PERSIST, NOTIFY] */

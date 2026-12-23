@@ -32,7 +32,7 @@ export class EveCloudVolumeTextureParameter extends ITriEffectResourceParameter
   isUsedByEffect = false;
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   name = "";
 
   /**

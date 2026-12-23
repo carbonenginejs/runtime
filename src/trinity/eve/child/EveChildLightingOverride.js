@@ -103,7 +103,7 @@ export class EveChildLightingOverride extends EveSpaceObjectChild
   priority = 2;
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   name = "";
 
   /** m_overrides.value.backgroundIntensity [READWRITE, PERSIST] */

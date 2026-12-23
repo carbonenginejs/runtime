@@ -23,7 +23,7 @@ import { type } from "#schema";
 export class EveLocator2 extends IRoot
 {
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   name = "";
 
   /** m_transform (Matrix) [READWRITE, PERSIST] */

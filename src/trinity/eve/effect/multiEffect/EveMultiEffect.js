@@ -88,7 +88,7 @@ export class EveMultiEffect extends IListNotify
   parameters = new BlueList();
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   name = "";
 
   /**

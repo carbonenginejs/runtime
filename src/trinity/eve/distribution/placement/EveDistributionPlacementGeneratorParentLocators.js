@@ -46,7 +46,7 @@ export class EveDistributionPlacementGeneratorParentLocators extends IEveDistrib
   /** m_locatorSetName (BlueSharedString) [READWRITE, PERSIST, NOTIFY] */
 
 
-  @type.string
+  @type.sharedString
   locatorSetName = "damage";
 
   /**

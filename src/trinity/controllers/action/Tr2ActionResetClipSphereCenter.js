@@ -31,7 +31,7 @@ export class Tr2ActionResetClipSphereCenter extends ITr2ControllerAction
   /** Named locator set the CUSTOM mode reads.
    * @type {string}
    */
-  @type.string
+  @type.sharedString
   locatorSetName = "";
 
   /** Locator index the CUSTOM mode reads; negative picks one at random.

@@ -56,7 +56,7 @@ export class Tr2GeometryBufferParameter extends ITriEffectResourceParameter
   /** m_name (BlueSharedString) [READWRITE, NOTIFY, PERSIST] */
 
 
-  @type.string
+  @type.sharedString
   name = "";
 
   /** @carbon */

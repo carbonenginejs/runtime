@@ -232,7 +232,7 @@ export class BehaviorGroup extends IInitialize
   mesh = null;
 
   /** m_behaviorGroupName (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   name = "";
 
   /** m_boundingSphereRadius (float) [READWRITE, PERSIST] */

@@ -125,7 +125,7 @@ export class EveChildRef extends EveSpaceObjectChild
   display = true;
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   name = "";
 
   /** m_loadChildAutomatically (bool) [READWRITE, PERSIST] */

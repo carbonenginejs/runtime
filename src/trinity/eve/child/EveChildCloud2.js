@@ -242,7 +242,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
   receiveShadows = true;
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   name = "";
 
   /** m_mapTiling[1] (Vector3) [READWRITE, PERSIST] */

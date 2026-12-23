@@ -39,7 +39,7 @@ export class EveProceduralMethodAttributeMap extends IEveProceduralSelectionMeth
   debugVolumes = new BlueList();
 
   /** m_mappedAttribute (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   thresholdAttribute = "";
 
   /** m_selectedChildIndex (int) [READ] */
@@ -47,7 +47,7 @@ export class EveProceduralMethodAttributeMap extends IEveProceduralSelectionMeth
   selectedChild = -1;
 
   /** m_seed (BlueSharedString) [READWRITE, NOTIFY] */
-  @type.string
+  @type.sharedString
   seed_temp = "";
 
   /**

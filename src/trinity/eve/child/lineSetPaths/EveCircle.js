@@ -86,7 +86,7 @@ export class EveCircle extends IEveLineSetPath
   useStaticScale = false;
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   name = "";
 
   /** m_display (bool) [READWRITE, PERSIST] */

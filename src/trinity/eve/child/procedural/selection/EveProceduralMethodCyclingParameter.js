@@ -39,7 +39,7 @@ export class EveProceduralMethodCyclingParameter extends INotify
   child = null;
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   name = "";
 
   /** m_playDuration (float) [READWRITE, PERSIST] */

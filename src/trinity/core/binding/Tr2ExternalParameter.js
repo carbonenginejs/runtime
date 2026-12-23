@@ -362,7 +362,8 @@ export class Tr2ExternalParameter extends IInitialize
     // Carbon binds any member (Tr2ExternalParameter.cpp:88-108); path and
     // expression fields are strings too. SOF's banner parameters bind a
     // TriTextureParameter's path-typed resourcePath.
-    if (kind === "string" || kind === "wstring" || kind === "path" || kind === "wpath" || kind === "expression")
+    if (kind === "string" || kind === "wstring" || kind === "sharedString" || kind === "sharedStringW" || kind === "path" || kind === "wpath"
+      || kind === "expression")
     {
       return { category: "string", kind: "string" };
     }

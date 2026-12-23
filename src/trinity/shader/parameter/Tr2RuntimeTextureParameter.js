@@ -40,7 +40,7 @@ export class Tr2RuntimeTextureParameter extends ITriEffectResourceParameter
   texture = null;
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   name = "";
 
   /** m_uavMipLevel (uint32_t) [READWRITE, PERSIST] */

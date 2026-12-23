@@ -376,7 +376,7 @@ export class EveChildMesh extends EveSpaceObjectChild
   mesh = null;
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   name = "";
 
   /** m_decals (PEveSpaceObjectDecalVector) [READ, PERSIST] */

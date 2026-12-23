@@ -100,7 +100,7 @@ export class EveChildParticleSphere extends EveSpaceObjectChild
   _velocityElement = null;
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   name = "";
 
   /** m_particleSystem (Tr2ParticleSystemPtr) [READWRITE, PERSIST] */

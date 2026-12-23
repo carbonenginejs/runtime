@@ -43,7 +43,7 @@ export class TriTransformParameter extends ITriEffectParameter
   rotationCenter = vec3.create();
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-  @type.string
+  @type.sharedString
   name = "";
 
   /** m_rotation (Quaternion) [READWRITE, PERSIST] */
