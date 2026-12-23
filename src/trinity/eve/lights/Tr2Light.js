@@ -220,7 +220,7 @@ export class Tr2Light extends IInitialize
    * cannot be ported until `TriTextureRes.GetAverageColor` is, which Carbon
    * declares and we do not. Registered rather than guessed at.
    *
-   * @adapted
+   * @implemented
    * @carbon
    */
   Update()
@@ -382,7 +382,7 @@ export class Tr2Light extends IInitialize
    * markers. Ported as the same empty body so the debug traversal can call it
    * unconditionally.
    *
-   * @adapted
+   * @implemented
    * @param {ITr2DebugRenderer2} _renderer The debug renderer.
    * @param {mat4} _worldMatrix The owner's world matrix.
    * @param {Float32Array|null} [_bones] Packed Float4x3 bone matrices.

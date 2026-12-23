@@ -26,7 +26,7 @@ export class ITr2LightOwner extends IRoot
   /**
    * Leaves adding a light to owners that override this native default.
    *
-   * @adapted
+   * @implemented
    * @param {object} _light The Tr2Light.
    * @returns {void}
    * @carbon
@@ -38,7 +38,7 @@ export class ITr2LightOwner extends IRoot
   /**
    * Leaves clearing lights to owners that override this native default.
    *
-   * @adapted
+   * @implemented
    * @returns {void}
    * @carbon
    */
