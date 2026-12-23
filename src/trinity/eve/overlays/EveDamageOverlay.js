@@ -481,7 +481,7 @@ export class EveDamageOverlay extends IInitialize
   /**
    * Copies the last shield, armour and hull values into a caller-owned vector (Carbon returns it by value, cpp:209).
    *
-   * @adapted
+   * @adapted Carbon returns Vector3 by value; JavaScript fills a caller-supplied vec3.
    * @param {vec3} out Receives the shield, armour and hull values.
    * @returns {vec3} `out`.
    */
@@ -541,7 +541,7 @@ export class EveDamageOverlay extends IInitialize
   /**
    * Advances armour impacts, faders, priorities and data-texture rows.
    *
-   * @adapted
+   * @adapted texel rows are vec4 arrays grown and trimmed in place where Carbon resizes a struct vector.
    * @carbon
    * @param {EveUpdateContext} updateContext Supplies the frame delta and is passed to the faders.
    * @param {EveDamageOverlayOwnerInfo} ownerInfo The owner's frustum state, pixel size, bounding sphere and locator lookup.
@@ -618,7 +618,8 @@ export class EveDamageOverlay extends IInitialize
   /**
    * Requests or releases this overlay's shared data-texture block.
    *
-   * @adapted
+   * @adapted no raw pointers: passes the header and row arrays where Carbon passes first-element pointers, null when
+   *   empty.
    * @carbon
    * @param {Tr2DataTextureManager} dataTextureManager The manager that holds the shared data texture.
    * @param {boolean} hasActivity False releases the block; true requests it.
