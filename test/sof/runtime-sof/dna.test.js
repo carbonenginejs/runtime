@@ -2,7 +2,7 @@ import { getRegisteredClassName } from "../../../npm/dist/blue/exposure/classNam
 import { ClassInfo } from "../../../npm/dist/blue/exposure/ClassInfo.js";
 import { BeClasses, getRegisteredConstructor } from "../../../npm/dist/blue/exposure/registry.js";
 import { composeStubResMan } from "../../support/stubResMan.js";
-import { documentObject, installSofResMan, sofCatalogue } from "../../support/sofResMan.js";
+import { documentObject, hullRecord, installSofResMan, locatorSet, locatorSetGroup, sofCatalogue } from "../../support/sofResMan.js";
 import { EDITFLAGS, LOADOBJECT_INIT_FLAG } from "../../../npm/dist/blue/exposure/consts/index.js";
 
 // How EveSOF writes a document resMan loaded, for comparing with a synchronous resolver's.
@@ -90,7 +90,7 @@ function createData()
 {
   return {
     hull: [
-      {
+      hullRecord({
         name: "rifter",
         buildClass: 0,
         geometryResFilePath: "res:/model/rifter.gr2",
@@ -102,8 +102,8 @@ function createData()
         isSkinned: false,
         sof6: false,
         opaqueAreas: [],
-      },
-      { name: "rifter2", buildClass: 1, isSkinned: true, sof6: true, opaqueAreas: [] },
+      }),
+      hullRecord({ name: "rifter2", buildClass: 1, isSkinned: true, sof6: true, opaqueAreas: [] }),
     ],
     faction: [{ name: "minmatar", visibilityGroupSet: { visibilityGroups: [{ str: "primary" }] } }],
     race: [{ name: "minmatar" }],
@@ -153,7 +153,7 @@ test("EveSOFDNA inserts animation prefixes at the shader filename", () => {
 test("EveSOFDataMgr lists each name as its record is keyed, so a listed name looks up as given", () => {
   // The shipped hull js4_controlT is keyed in mixed case (Carbon keys by m_name, EveSOFDataMgr.cpp:664).
   const data = createData();
-  data.hull.push({ ...data.hull[0], name: "js4_controlT" });
+  data.hull.push(hullRecord({ ...data.hull[0], name: "js4_controlT" }));
   const manager = new EveSOFDataMgr();
   assert.equal(manager.SetData(data), true);
   assert.ok(manager.ListHullDataNames().includes("js4_controlT"));
@@ -224,7 +224,7 @@ test("lazy SOF data boots generic and publishes each requested catalog record on
     },
   }];
   // The hull FetchHull is asked for is the record resMan builds, which has GetValues.
-  const rifter = EveSOFDataHull.from(data.hull[0]);
+  const rifter = data.hull[0];
   const records = new Map([
     ["res:/dx9/model/spaceobjectfactory/generic.black", data.generic],
     ["res:/dx9/model/spaceobjectfactory/hulls/rifter.black", rifter],
@@ -304,7 +304,7 @@ test("lazy SOF answers null for a file holding another record, lists that record
   const data = createData();
   const base = "res:/dx9/model/spaceobjectfactory";
   // The hulls are the records resMan builds, whose values FetchHull answers.
-  const rifter = EveSOFDataHull.from(data.hull[0]);
+  const rifter = data.hull[0];
   const records = new Map([
     [`${base}/generic.black`, data.generic],
     [`${base}/materials/wreckcoat.black`, data.material[3]],
@@ -557,10 +557,10 @@ test("EveSOFDNA variants construct fresh Carbon custom hull records", () => {
     ],
     decalAreas: [{ name: "discarded", index: 20, count: 1 }],
     children: [{ redFilePath: "res:/discarded.red" }],
-    locatorSets: [{
+    locatorSets: [locatorSet({
       name: "discarded",
       locators: [{ position: [1, 2, 3] }],
-    }],
+    })],
     booster: { items: [{ transform: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 7, 8, 9, 1] }] },
   });
   data.generic.variants[0].hullArea = {
@@ -595,7 +595,7 @@ test("EveSOFDNA variants construct fresh Carbon custom hull records", () => {
   assert.deepEqual(custom.opaqueAreas, []);
   assert.deepEqual(custom.decalAreas, []);
   assert.deepEqual(custom.children, []);
-  assert.equal(custom.locatorSets.size, 0);
+  assert.equal(EveSOFDataHull.getLocatorSets(custom).size, 0);
   assert.deepEqual(custom.boosters.items, []);
   assert.equal(custom.category, "");
   assert.equal(custom.sof6, false);
@@ -683,7 +683,7 @@ test("EveSOFDataMgr.LoadData loads the catalogue through resMan and reports a mi
 
 test("EveSOFDataMgr deeply projects Carbon extension layouts for DNA consumers", () => {
   const data = createData();
-  data.hull[0].locatorSets = [{
+  data.hull[0].locatorSets = [locatorSet({
     name: "hardpoints",
     locators: [{
       position: [1, 2, 3],
@@ -691,7 +691,7 @@ test("EveSOFDataMgr deeply projects Carbon extension layouts for DNA consumers",
       scaling: [1, 1, 1],
       boneIndex: 4,
     }],
-  }];
+  })];
   const layout = {
     name: "deep",
     seed: -1,
@@ -876,18 +876,18 @@ test("EveSOFDNA indexes all seven Carbon decal minimum-screen-size usages", () =
 
 test("EveSOF plans Carbon layout RNG, occupancy, and deterministic scramble offsets", async () => {
   const data = createData();
-  data.hull[0].locatorSets = [{
+  data.hull[0].locatorSets = [locatorSet({
     name: "hardpoints",
     locators: [
       { position: [1, 0, 0], rotation: [0, 0, 0, 1], scaling: [1, 1, 1], boneIndex: 2 },
       { position: [2, 0, 0], rotation: [0, 0, 0, 1], scaling: [1, 1, 1], boneIndex: 3 },
     ],
-  }, {
+  }), locatorSet({
     name: "utility",
     locators: [
       { position: [0, 4, 0], rotation: [0, 0, 0, 1], scaling: [1, 1, 1], boneIndex: 5 },
     ],
-  }];
+  })];
   const distributed = (name, locatorSetName) => ({
     name,
     locatorSetName,
@@ -951,7 +951,7 @@ test("EveSOF plans Carbon layout RNG, occupancy, and deterministic scramble offs
 test("EveSOF composes randomized locator rotations in Carbon quaternion order", async () => {
   const data = createData();
   const halfSqrt = Math.sqrt(0.5);
-  data.hull[0].locatorSets = [{
+  data.hull[0].locatorSets = [locatorSet({
     name: "rotated",
     locators: [{
       position: [0, 0, 0],
@@ -959,7 +959,7 @@ test("EveSOF composes randomized locator rotations in Carbon quaternion order", 
       scaling: [1, 1, 1],
       boneIndex: 1,
     }],
-  }];
+  })];
   data.layout = [{
     name: "random-rotation",
     seed: 1337,
@@ -995,14 +995,14 @@ test("EveSOF composes randomized locator rotations in Carbon quaternion order", 
 
 test("EveSOF layout planning preserves Carbon condition quirks and nested transform order", async () => {
   const data = createData();
-  data.hull[0].locatorSets = [{
+  data.hull[0].locatorSets = [locatorSet({
     name: "root",
     locators: [{ position: [1, 0, 0], rotation: [0, 0, 0, 1], scaling: [1, 1, 1], boneIndex: 1 }],
-  }];
-  data.hull[1].locatorSets = [{
+  })];
+  data.hull[1].locatorSets = [locatorSet({
     name: "nested",
     locators: [{ position: [0, 0, 3], rotation: [0, 0, 0, 1], scaling: [1, 1, 1], boneIndex: 7 }],
-  }];
+  })];
   const leaf = (name, conditions = []) => ({
     name,
     locatorSetName: "root",
@@ -1065,29 +1065,29 @@ test("SOF emits and hydrates non-instanced, instanced, and shared layout placeme
   data.hull[0].boundingSphere = [0, 0, 0, 1];
   data.hull[0].shapeEllipsoidCenter = [0, 0, 0];
   data.hull[0].shapeEllipsoidRadius = [1, 1, 1];
-  data.hull[0].locatorSets = [{
+  data.hull[0].locatorSets = [locatorSet({
     name: "ordinary",
     locators: [{ position: [1, 2, 3], rotation: [0, 0, 0, 1], scaling: [2, 2, 2], boneIndex: 4 }],
-  }, {
+  }), locatorSet({
     name: "instanced",
     locators: [
       { position: [5, 0, 0], rotation: [0, 0, 0, 1], scaling: [1, 1, 1], boneIndex: 6 },
       { position: [7, 0, 0], rotation: [0, 0, 0, 1], scaling: [1, 1, 1], boneIndex: 8 },
     ],
-  }, {
+  }), locatorSet({
     name: "shared",
     locators: [
       { position: [0, 9, 0], rotation: [0, 0, 0, 1], scaling: [1, 1, 1], boneIndex: 10 },
       { position: [0, 11, 0], rotation: [0, 0, 0, 1], scaling: [1, 1, 1], boneIndex: 12 },
     ],
-  }, {
+  }), locatorSet({
     name: "controlled",
     locators: [{ position: [0, 0, 20], rotation: [0, 0, 0, 1], scaling: [1, 1, 1], boneIndex: 14 }],
-  }, {
+  }), locatorSet({
     name: "damage",
     locators: [{ position: [0, 0, 0], rotation: [0, 0, 0, 1], scaling: [9, 9, 9], boneIndex: 16 }],
-  }];
-  data.hull.push({
+  })];
+  data.hull.push(hullRecord({
     name: "controlled",
     buildClass: 1,
     geometryResFilePath: "res:/model/controlled.gr2",
@@ -1115,7 +1115,7 @@ test("SOF emits and hydrates non-instanced, instanced, and shared layout placeme
       path: "res:/layout-controller.red",
       buildFilter: EveSOFDataHull.BuildFilter.NON_INSTANCED_PLACEMENT,
     }],
-  });
+  }));
   data.hull[1].geometryResFilePath = "res:/model/extension.gr2";
   data.hull[1].isSkinned = false;
   data.hull[1].castShadow = true;
@@ -1123,7 +1123,7 @@ test("SOF emits and hydrates non-instanced, instanced, and shared layout placeme
   data.hull[1].boundingSphere = [0, 0, 0, 1];
   data.hull[1].shapeEllipsoidCenter = [0, 0, 0];
   data.hull[1].shapeEllipsoidRadius = [1, 2, 3];
-  data.hull[1].locatorSets = [{
+  data.hull[1].locatorSets = [locatorSet({
     name: "damage",
     locators: [{
       position: [1, 0, 0],
@@ -1131,7 +1131,7 @@ test("SOF emits and hydrates non-instanced, instanced, and shared layout placeme
       scaling: [3, 4, 5],
       boneIndex: 15,
     }],
-  }];
+  })];
   data.hull[1].opaqueAreas = [{
     name: "Extension Hull",
     index: 3,
@@ -1397,37 +1397,38 @@ test("EveSOFDataMgr recursively normalizes locator sets in Carbon order", () => 
     { index: 4, count: 1 },
   ];
   data.hull[0].locatorSets = [
-    {
+    locatorSet({
       name: "A",
       locators: [{ position: [1, 0, 0], rotation: [0, 0, 0, 1], scaling: [1, 1, 1], boneIndex: 2 }],
-    },
-    {
+    }),
+    locatorSetGroup({
       name: "ignored-group",
       locatorSets: [
-        {
+        locatorSet({
           name: "B",
           locators: [{ position: [2, 0, 0], rotation: [0, 0, 0, 1], scaling: [2, 2, 2], boneIndex: 3 }],
-        },
-        {
+        }),
+        locatorSetGroup({
           name: "nested",
-          locatorSets: [{
+          locatorSets: [locatorSet({
             name: "A",
             locators: [{ position: [3, 0, 0], rotation: [0, 0, 0, 1], scaling: [3, 3, 3], boneIndex: 4 }],
-          }],
-        },
+          })],
+        }),
       ],
-    },
-    { name: "empty", locators: [] },
+    }),
+    locatorSet({ name: "empty", locators: [] }),
   ];
   const manager = new EveSOFDataMgr();
   assert.equal(manager.SetData(data), true);
   const hull = manager.GetHullData("rifter");
 
-  assert.deepEqual([...hull.locatorSets.keys()], ["A", "B"]);
-  assert.deepEqual(hull.locatorSets.get("A").map(locator => locator.uniqueID), [0, 2]);
-  assert.equal(hull.locatorSets.get("B")[0].uniqueID, 1);
-  assert.equal(hull.locatorSets.has("ignored-group"), false);
-  assert.equal(hull.locatorSets.has("empty"), false);
+  const locatorSets = EveSOFDataHull.getLocatorSets(hull);
+  assert.deepEqual([...locatorSets.keys()], ["A", "B"]);
+  assert.deepEqual(locatorSets.get("A").map(locator => locator.uniqueID), [0, 2]);
+  assert.equal(locatorSets.get("B")[0].uniqueID, 1);
+  assert.equal(locatorSets.has("ignored-group"), false);
+  assert.equal(locatorSets.has("empty"), false);
   assert.equal(EveSOFDataHull.getMeshIndexToOpaqueAreaLookup(hull).get(4), 2);
   assert.equal(EveSOFDataHull.getMeshIndexToOpaqueAreaLookup(hull).get(9), 1);
 });
@@ -1441,7 +1442,7 @@ test("SOF locator sets apply Carbon placement matrix order and retain authored m
     0, 0, 1, 0,
     100, 0, 0, 1,
   ];
-  data.hull[0].locatorSets = [{
+  data.hull[0].locatorSets = [locatorSet({
     name: "placement",
     locators: [{
       position: [10, 20, 30],
@@ -1449,14 +1450,14 @@ test("SOF locator sets apply Carbon placement matrix order and retain authored m
       scaling: [2, 3, 4],
       boneIndex: 5,
     }],
-  }];
+  })];
   Object.assign(data.hull[1], {
     geometryResFilePath: "res:/model/extension.gr2",
     boundingSphere: [0, 0, 0, 1],
     shapeEllipsoidCenter: [0, 0, 0],
     shapeEllipsoidRadius: [1, 1, 1],
     opaqueAreas: [],
-    locatorSets: [{
+    locatorSets: [locatorSet({
       name: "damage",
       locators: [{
         position: [1, 0, 0],
@@ -1464,7 +1465,7 @@ test("SOF locator sets apply Carbon placement matrix order and retain authored m
         scaling: [7, 8, 9],
         boneIndex: 11,
       }],
-    }],
+    })],
   });
   data.layout = [{
     name: "locator-transform",
@@ -1514,7 +1515,7 @@ test("SOF locator sets apply Carbon placement matrix order and retain authored m
 test("SOF applies Carbon row transforms to placed attachments, audio, and instances", async () => {
   const data = createData();
   const halfSqrt = Math.sqrt(0.5);
-  data.hull[0].locatorSets = [{
+  data.hull[0].locatorSets = [locatorSet({
     name: "placement",
     locators: [{
       position: [10, 20, 30],
@@ -1522,7 +1523,7 @@ test("SOF applies Carbon row transforms to placed attachments, audio, and instan
       scaling: [2, 3, 4],
       boneIndex: 5,
     }],
-  }];
+  })];
   Object.assign(data.hull[1], {
     geometryResFilePath: "res:/model/placed.gr2",
     boundingSphere: [0, 0, 0, 1],
@@ -2313,7 +2314,7 @@ test("SOF async collection skips hidden, build-filtered, and unplaced-layout dep
     buildFilter: EveSOFDataHull.BuildFilter.NON_INSTANCED_PLACEMENT,
   }];
   data.hull[1].childSets = [{ items: [{ redFilePath: "res:/unplaced.red" }] }];
-  data.hull[0].locatorSets = [{ name: "empty", locators: [] }];
+  data.hull[0].locatorSets = [locatorSet({ name: "empty", locators: [] })];
   data.faction[0].visibilityGroupSet = { visibilityGroups: [{ str: "primary" }] };
   data.layout = [{
     name: "skip",
@@ -2852,10 +2853,10 @@ test("SOF emits and hydrates Carbon sprite sets with SOF6 light metadata", {
 }, async () => {
   const data = createData();
   data.hull[0].sof6 = true;
-  data.hull[0].locatorSets = [{
+  data.hull[0].locatorSets = [locatorSet({
     name: "next_subsystem",
     locators: [{ position: [10, 0, 0] }],
-  }];
+  })];
   data.hull[0].spriteSets = [{
     skinned: true,
     visibilityGroup: "primary",
@@ -2951,10 +2952,10 @@ test("SOF emits and hydrates Carbon SOF6 spotlight sets with public typed lights
 
   const data = createData();
   data.hull[0].sof6 = true;
-  data.hull[0].locatorSets = [{
+  data.hull[0].locatorSets = [locatorSet({
     name: "next_subsystem",
     locators: [{ position: [10, 0, 0] }],
-  }];
+  })];
   data.hull[0].spotlightSets = [{
     skinned: true,
     zOffset: 0.25,
@@ -3131,10 +3132,10 @@ test("SOF emits and hydrates Carbon SOF6 plane sets with public typed blink and 
 
   const data = createData();
   data.hull[0].sof6 = true;
-  data.hull[0].locatorSets = [{
+  data.hull[0].locatorSets = [locatorSet({
     name: "next_subsystem",
     locators: [{ position: [10, 0, 0] }],
-  }];
+  })];
   data.hull[0].planeSets = [{
     usage: EveSOFDataHullPlaneSet.Usage.USAGE_HAZE,
     skinned: true,
@@ -3667,10 +3668,10 @@ test("SOF emits and hydrates visible Carbon hull light types with cumulative hul
     innerAngle: 0.4,
     outerAngle: 0.8,
   });
-  data.hull[0].locatorSets = [{
+  data.hull[0].locatorSets = [locatorSet({
     name: "next_subsystem",
     locators: [{ position: [10, 0, 0] }],
-  }];
+  })];
   data.hull[0].lightSets = [{
     visibilityGroup: "primary",
     items: [
@@ -3750,13 +3751,13 @@ test("SOF emits and hydrates Carbon impact overlays and preserves the HULL shiel
 }, async () => {
   const data = createData();
   data.hull[0].impactEffectType = EveSOFDataHull.ImpactEffectType.IMPACTEFFECT_ELLIPSOID;
-  data.hull[0].locatorSets = [{
+  data.hull[0].locatorSets = [locatorSet({
     name: "damage",
     locators: [
       { position: [1, 0, 0], rotation: [0, 0, 0, 1], scaling: [1, 1, 1] },
       { position: [2, 0, 0], rotation: [0, 0, 0, 1], scaling: [1, 1, 1] },
     ],
-  }];
+  })];
   data.generic.areaShaderLocation = "res:/effect";
   data.generic.shaderPrefix = "static_";
   data.generic.damage = {
@@ -4122,15 +4123,15 @@ test("EveSOF composes multi-hull bounds, mesh indices, and locator graphs", asyn
   data.hull[0].boundingSphere = [0, 0, 0, 2];
   data.hull[0].locatorTurrets = [{ name: "turret_a", transform: [...identity.slice(0, 12), 1, 2, 3, 1] }];
   data.hull[0].locatorSets = [
-    { name: "zeta", locators: [{ position: [0, 1, 0], rotation: [0, 0, 0, 1], scaling: [1, 1, 1], boneIndex: 1 }] },
-    { name: "alpha", locators: [{ position: [1, 0, 0], rotation: [0, 0, 0, 1], scaling: [1, 1, 1], boneIndex: 2 }] },
-    { name: "next_subsystem", locators: [{ position: [10, 0, 0], rotation: [0, 0, 0, 1], scaling: [1, 1, 1], boneIndex: -1 }] },
+    locatorSet({ name: "zeta", locators: [{ position: [0, 1, 0], rotation: [0, 0, 0, 1], scaling: [1, 1, 1], boneIndex: 1 }] }),
+    locatorSet({ name: "alpha", locators: [{ position: [1, 0, 0], rotation: [0, 0, 0, 1], scaling: [1, 1, 1], boneIndex: 2 }] }),
+    locatorSet({ name: "next_subsystem", locators: [{ position: [10, 0, 0], rotation: [0, 0, 0, 1], scaling: [1, 1, 1], boneIndex: -1 }] }),
   ];
   data.hull[1].boundingSphere = [0, 0, 0, 1];
   data.hull[1].audioPosition = [2, 3, 4];
   data.hull[1].locatorTurrets = [{ name: "turret_b", transform: [...identity.slice(0, 12), 4, 5, 6, 1] }];
   data.hull[1].locatorSets = [
-    { name: "alpha", locators: [{ position: [2, 0, 0], rotation: [0, 0, 0, 1], scaling: [2, 2, 2], boneIndex: 3 }] },
+    locatorSet({ name: "alpha", locators: [{ position: [2, 0, 0], rotation: [0, 0, 0, 1], scaling: [2, 2, 2], boneIndex: 3 }] }),
   ];
   for (const hull of data.hull)
   {
@@ -4543,13 +4544,13 @@ test("EveSOF emits and hydrates Carbon's extension-root placement branch", {
       boneIndex: 2,
     }],
   }];
-  data.hull[0].locatorSets = [{
+  data.hull[0].locatorSets = [locatorSet({
     name: "nested-ordinary",
     locators: [{ position: [10, 0, 0], rotation: [0, 0, 0, 1], scaling: [1, 1, 1], boneIndex: 3 }],
-  }, {
+  }), locatorSet({
     name: "nested-shared",
     locators: [{ position: [0, 10, 0], rotation: [0, 0, 0, 1], scaling: [1, 1, 1], boneIndex: 4 }],
-  }];
+  })];
   data.hull[1].geometryResFilePath = "res:/model/nested-extension.gr2";
   data.hull[1].isSkinned = false;
   data.hull[1].opaqueAreas = [{
@@ -5270,10 +5271,10 @@ test("SOF projects, emits, and hydrates multi-hull Carbon boosters", {
       lightScale: 1.5,
     }],
   };
-  data.hull[0].locatorSets = [{
+  data.hull[0].locatorSets = [locatorSet({
     name: "next_subsystem",
     locators: [{ position: [10, 0, 0], rotation: [0, 0, 0, 1], scaling: [1, 1, 1], boneIndex: -1 }],
-  }];
+  })];
   data.hull[1].booster = {
     alwaysOn: false,
     hasTrails: true,
@@ -5586,10 +5587,10 @@ test("SOF values hydrate through the sibling Trinity and audio consumers", {
       1, 2, 3, 1,
     ],
   }];
-  data.hull[0].locatorSets = [{
+  data.hull[0].locatorSets = [locatorSet({
     name: "damage",
     locators: [{ position: [4, 5, 6], rotation: [0, 0, 0, 1], scaling: [1, 1, 1], boneIndex: 7 }],
-  }];
+  })];
   data.generic.areaShaderLocation = "res:/effect";
   data.generic.areaShaders = [{
     shader: "ship.fx",
@@ -5651,10 +5652,10 @@ test("banners only attach to space-object roots, never layout children", async (
   data.faction[0].visibilityGroupSet = { visibilityGroups: [{ str: "primary" }] };
   data.generic.bannerShader = { shader: "res:/banner.fx", defaultParameters: [], defaultTextures: [] };
   data.hull[0].banners = [{ usage: 3, visibilityGroup: "primary" }];
-  data.hull[0].locatorSets = [{
+  data.hull[0].locatorSets = [locatorSet({
     name: "spots",
     locators: [{ position: [1, 0, 0], rotation: [0, 0, 0, 1], scaling: [1, 1, 1], boneIndex: -1 }],
-  }];
+  })];
   data.hull[1].geometryResFilePath = "res:/model/child.gr2";
   data.hull[1].banners = [{ usage: 3, visibilityGroup: "primary" }];
   data.hull[1].bannerSets = [{ visibilityGroup: "primary", banners: [{ usage: 3 }] }];
@@ -5685,16 +5686,16 @@ test("editor mode records Carbon placement metadata on layout children", async (
   const makeData = () =>
   {
     const data = createData();
-    data.hull[0].locatorSets = [{
+    data.hull[0].locatorSets = [locatorSet({
       name: "ordinary",
       locators: [{ position: [1, 2, 3], rotation: [0, 0, 0, 1], scaling: [1, 1, 1], boneIndex: -1 }],
-    }, {
+    }), locatorSet({
       name: "instanced",
       locators: [
         { position: [5, 0, 0], rotation: [0, 0, 0, 1], scaling: [1, 1, 1], boneIndex: 6 },
         { position: [7, 0, 0], rotation: [0, 0, 0, 1], scaling: [1, 1, 1], boneIndex: 8 },
       ],
-    }];
+    })];
     data.generic.areaShaderLocation = "res:/effect";
     data.generic.shaderPrefix = "static_";
     data.generic.areaShaders = [{
@@ -5874,7 +5875,7 @@ test("BuildChild composes modular values with transformed bounds and part tags",
 }, async () => {
   const data = createData();
   data.hull[0].boundingSphere = [1, 2, 3, 4];
-  data.hull[0].locatorSets = [{
+  data.hull[0].locatorSets = [locatorSet({
     name: "damage",
     locators: [{
       position: [1, 0, 0],
@@ -5882,7 +5883,7 @@ test("BuildChild composes modular values with transformed bounds and part tags",
       scaling: [1, 2, 3],
       boneIndex: 7,
     }],
-  }];
+  })];
   data.hull[0].opaqueAreas = [{
     name: "Hull",
     index: 0,
@@ -5997,7 +5998,7 @@ test("BuildChild places animated and nested layout children in one modular place
     castShadow: true,
     isSkinned: true,
     opaqueAreas: [],
-    locatorSets: [{
+    locatorSets: [locatorSet({
       name: "nested",
       locators: [{
         position: [2, 0, 0],
@@ -6005,7 +6006,7 @@ test("BuildChild places animated and nested layout children in one modular place
         scaling: [1, 1, 1],
         boneIndex: -1,
       }],
-    }],
+    })],
   });
   data.layout = [{
     name: "modular",
@@ -6083,10 +6084,10 @@ test("BuildChild builds a part's attachments, sounds and effects inside its plac
 
 test("a mirrored placement keeps its mirroring apart from a proper rotation", async () => {
   const data = createData();
-  data.hull[0].locatorSets = [{
+  data.hull[0].locatorSets = [locatorSet({
     name: "mirrored",
     locators: [{ position: [10, 0, 0], rotation: [0, 0, 0, 1], scaling: [-1, 1, 1], boneIndex: -1 }],
-  }];
+  })];
   Object.assign(data.hull[1], {
     sof6: true,
     boundingSphere: [0, 0, 0, 1],
@@ -6128,13 +6129,13 @@ test("a mirrored placement keeps its mirroring apart from a proper rotation", as
 function createEffectLayoutData()
 {
   const data = createData();
-  data.hull[0].locatorSets = [{
+  data.hull[0].locatorSets = [locatorSet({
     name: "pads",
     locators: [
       { position: [10, 0, 0], rotation: [0, 0, 0, 1], scaling: [1, 1, 1], boneIndex: -1 },
       { position: [20, 0, 0], rotation: [0, 0, 0, 1], scaling: [1, 1, 1], boneIndex: -1 },
     ],
-  }];
+  })];
   Object.assign(data.hull[1], {
     isSkinned: false,
     sof6: false,
@@ -6500,7 +6501,7 @@ test("faction area materials, colors, and logos survive the decoded data.black s
   // every Mtl1-4 shader parameter and every faction color unresolved.
   const manager = new EveSOFDataMgr();
   assert.equal(manager.SetData({
-    hull: [{ name: "rifter", opaqueAreas: [] }],
+    hull: [hullRecord({ name: "rifter", opaqueAreas: [] })],
     race: [{ name: "caldari" }],
     pattern: [],
     layout: [],
@@ -6556,7 +6557,7 @@ test("faction area materials, colors, and logos survive the decoded data.black s
   // The declared per-slot shape must keep working alongside it.
   const declared = new EveSOFDataMgr();
   assert.equal(declared.SetData({
-    hull: [{ name: "rifter", opaqueAreas: [] }],
+    hull: [hullRecord({ name: "rifter", opaqueAreas: [] })],
     race: [{ name: "minmatar" }],
     material: [],
     pattern: [],
@@ -6579,13 +6580,13 @@ test("mesh area parameters resolve faction materials into Mtl shader values", as
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData({
     hull: [
-      {
+      hullRecord({
         name: "rifter",
         geometryResFilePath: "res:/model/rifter.gr2",
         opaqueAreas: [
           Object.assign(new EveSOFDataHullArea(), { name: "area_hull", shader: "quadv5.fx", index: 0, count: 1, areaType: 0 }),
         ],
-      },
+      }),
     ],
     faction: [
       {
@@ -6625,7 +6626,7 @@ test("DNA visibility groups report what a faction turns on and off", async () =>
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData({
     hull: [
-      {
+      hullRecord({
         name: "rifter",
         opaqueAreas: [],
         decalSets: [
@@ -6633,7 +6634,7 @@ test("DNA visibility groups report what a faction turns on and off", async () =>
           { name: "holiday", visibilityGroup: "holiday_19", items: [] },
         ],
         planeSets: [{ name: "glow", visibilityGroup: "police", items: [] }],
-      },
+      }),
     ],
     faction: [
       {
@@ -6838,7 +6839,7 @@ test("absent glow and heat colour types project to Carbon's defaults: Hull, Boos
 // record without the field casts shadows; only an authored false turns it off.
 test("a hull that leaves castShadow out casts shadows, as Carbon's default", () => {
   const data = createData();
-  data.hull = [{ name: "defaulted", opaqueAreas: [] }, { name: "authored", castShadow: false, opaqueAreas: [] }];
+  data.hull = [hullRecord({ name: "defaulted", opaqueAreas: [] }), hullRecord({ name: "authored", castShadow: false, opaqueAreas: [] })];
   data.faction = [{ name: "minmatar" }];
   const manager = new EveSOFDataMgr();
   assert.equal(manager.SetData(data), true);

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { setImmediate as nextTurn } from "node:timers/promises";
 import { EveSOF } from "../../../npm/dist/sof/index.js";
-import { installSofResMan, sofCatalogue } from "../../support/sofResMan.js";
+import { hullRecord, installSofResMan, sofCatalogue } from "../../support/sofResMan.js";
 import * as CcpLog from "../../../npm/dist/global/logging/ccpLog.js";
 // The object builds (Build, BuildFromDNA) need every class the SOF names registered, as CjsLibrary's Blue has
 // them; the values builds need none.
@@ -16,7 +16,7 @@ function data()
 {
   return {
     generic: { materialPrefixes: [{ str: "Mtl1" }] },
-    hull: [{ name: "test", buildClass: 0, opaqueAreas: [], boundingSphere: [0, 0, 0, 2] }],
+    hull: [hullRecord({ name: "test", buildClass: 0, opaqueAreas: [], boundingSphere: [0, 0, 0, 2] })],
     faction: [{ name: "neutral", areaTypes: { Primary: { material1: "paint" } } }],
     race: [{ name: "neutral" }],
     material: [{ name: "paint", parameters: [{ name: "Diffuse", value: [1, 2, 3, 4] }] }],

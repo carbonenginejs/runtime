@@ -25,6 +25,21 @@ import { EveSOFDataHullSpriteLineSet } from "./EveSOFDataHullSpriteLineSet.js";
 import { EveSOFDataHullSpriteSet } from "./EveSOFDataHullSpriteSet.js";
 import { EveSOFDataInstancedMesh } from "../shared/EveSOFDataInstancedMesh.js";
 import { IEveSOFDataHullLocatorSet } from "./IEveSOFDataHullLocatorSet.js";
+import { EveSOFDataHullLocatorSet } from "./EveSOFDataHullLocatorSet.js";
+import { EveSOFDataHullLocatorSetGroup } from "./EveSOFDataHullLocatorSetGroup.js";
+import { BeClasses } from "#exposure/registry";
+
+/**
+ * One locator as Carbon's data manager keeps it: the fields LoadLocatorData fills
+ * (EveSOFDataMgr::LocatorDirectionData, EveSOFDataMgr.h:34-41, EveSOFDataMgr.cpp:1213-1219).
+ *
+ * @typedef {object} LocatorDirectionData
+ * @property {number[]} position The locator's position.
+ * @property {number[]} rotation The locator's rotation quaternion.
+ * @property {number[]} scaling The locator's scale.
+ * @property {number} boneIndex The bone it follows, or -1.
+ * @property {number} uniqueID Its number across the hull's sets.
+ */
 
 /** Carbon-authored hull record. */
 @be.define({
@@ -280,6 +295,66 @@ export class EveSOFDataHull extends IRoot
     const result = new Map();
     for (let index = 0; index < hull.opaqueAreas.length; index++) result.set(hull.opaqueAreas[index].index, index);
     return result;
+  }
+
+  /**
+   * The hull's locator sets by name, each locator as Carbon's LocatorDirectionData, numbered across the sets in the
+   * order they are walked (EveSOFDataMgr.cpp:1062-1069); EveSOFDNA reads it (EveSOFDNA.cpp:795-848).
+   *
+   * Ours: Carbon's data manager stores this in its prepared copy; ours reads the hull's own sets.
+   * @param {EveSOFDataHull} hull The hull.
+   * @returns {Map<string, Array<LocatorDirectionData>>} The locators of each set that has any.
+   */
+  static getLocatorSets(hull)
+  {
+    const result = new Map();
+    let uniqueID = 0;
+    for (let index = 0; index < hull.locatorSets.length; index++)
+    {
+      uniqueID = EveSOFDataHull.loadLocatorData(result, hull.locatorSets[index], uniqueID);
+    }
+    return result;
+  }
+
+  /**
+   * Carbon: EveSOFDataMgr::LoadLocatorData (EveSOFDataMgr.cpp:1205-1229). Adds a set's locators under its name, or
+   * walks a group's sets; a set with no locators adds no entry.
+   *
+   * @adapted Carbon advances `uniqueID` through a reference; JavaScript has none, so the next value is returned.
+   * @param {Map<string, Array<LocatorDirectionData>>} locatorSets The sets being filled.
+   * @param {IEveSOFDataHullLocatorSet} locatorSetOrGroup A locator set or a group of them.
+   * @param {number} uniqueID The next locator's number.
+   * @returns {number} The number after the last locator added.
+   */
+  static loadLocatorData(locatorSets, locatorSetOrGroup, uniqueID)
+  {
+    const locatorSet = BeClasses.DynamicCast(locatorSetOrGroup, EveSOFDataHullLocatorSet);
+    if (locatorSet !== null)
+    {
+      for (let index = 0; index < locatorSet.locators.length; index++)
+      {
+        const locator = locatorSet.locators[index];
+        if (!locatorSets.has(locatorSet.name)) locatorSets.set(locatorSet.name, []);
+        locatorSets.get(locatorSet.name).push({
+          position: Array.from(locator.position),
+          rotation: Array.from(locator.rotation),
+          scaling: Array.from(locator.scaling),
+          boneIndex: locator.boneIndex,
+          uniqueID: uniqueID++
+        });
+      }
+      return uniqueID;
+    }
+
+    const group = BeClasses.DynamicCast(locatorSetOrGroup, EveSOFDataHullLocatorSetGroup);
+    if (group !== null)
+    {
+      for (let index = 0; index < group.locatorSets.length; index++)
+      {
+        uniqueID = EveSOFDataHull.loadLocatorData(locatorSets, group.locatorSets[index], uniqueID);
+      }
+    }
+    return uniqueID;
   }
 
 }

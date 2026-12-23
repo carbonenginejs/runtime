@@ -2,9 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { setImmediate as nextTurn } from "node:timers/promises";
 import { EveSOF } from "../../../npm/dist/sof/index.js";
-import { EveSOFDataHull } from "../../../npm/dist/sof/hull/EveSOFDataHull.js";
 import { getRegisteredClassName } from "../../../npm/dist/blue/exposure/className.js";
-import { installSofResMan, sofCatalogue } from "../../support/sofResMan.js";
+import { hullRecord, installSofResMan, sofCatalogue } from "../../support/sofResMan.js";
 // The object builds (Fetch, BuildFromDNA, Build) need every class the SOF names registered, as
 // CjsLibrary's Blue has them; the values builds need none.
 import "../../../npm/dist/trinity/index.js";
@@ -18,7 +17,7 @@ function catalog()
 {
   return sofCatalogue({
     generic: {},
-    hull: [{ name: "test", buildClass: 0, opaqueAreas: [], boundingSphere: [0, 0, 0, 1] }],
+    hull: [hullRecord({ name: "test", buildClass: 0, opaqueAreas: [], boundingSphere: [0, 0, 0, 1] })],
     faction: [{ name: "neutral" }],
     race: [{ name: "neutral" }],
     material: [], pattern: [], layout: []
@@ -114,7 +113,7 @@ async function lazyFactory(source)
   const records = new Map([
     [`${BASE_PATH}/generic.black`, data.generic],
     // The record resMan builds: FetchHull answers its values.
-    [`${BASE_PATH}/hulls/test.black`, EveSOFDataHull.from(data.hull[0])],
+    [`${BASE_PATH}/hulls/test.black`, data.hull[0]],
     [`${BASE_PATH}/factions/neutral.black`, data.faction[0]],
     [`${BASE_PATH}/races/neutral.black`, data.race[0]],
     [`${BASE_PATH}/materials/wreck.black`, { name: "wreck", parameters: [] }]

@@ -8,6 +8,7 @@ import { getRegisteredConstructor } from "../../../npm/dist/blue/exposure/regist
 import { Tr2PointLight, Tr2TexturedPointLight, Tr2SpotLight } from "../../../npm/dist/trinity/index.js";
 import { SofValuesBuilder } from "../../../npm/dist/sof/SofValuesBuilder.js";
 import { clientResources } from "../../support/clientResources.js";
+import { hullRecord } from "../../support/sofResMan.js";
 
 // The client's SOF data.black through BePaths; its bytes change per build, so none are pinned.
 const sofData = await clientResources();
@@ -15,7 +16,7 @@ const sofData = await clientResources();
 function buildLights(rawHull)
 {
   const sof = new EveSOF();
-  sof.dataMgr.UpdateHull("fixture", rawHull);
+  sof.dataMgr.UpdateHull("fixture", hullRecord(rawHull));
   const hull = sof.dataMgr.GetHullData("fixture");
   const dna = new EveSOFDNA();
   dna.hullDatas = [ hull ];

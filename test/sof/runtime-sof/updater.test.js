@@ -5,7 +5,7 @@ import { type } from "../../../npm/dist/blue/exposure/index.js";
 import { BeClasses, getRegisteredConstructor } from "../../../npm/dist/blue/exposure/registry.js";
 import { EveShip2, TriTextureParameter } from "../../../npm/dist/trinity/index.js";
 import { composeStubResMan } from "../../support/stubResMan.js";
-import { installSofResMan } from "../../support/sofResMan.js";
+import { hullRecord, installSofResMan, locatorSet } from "../../support/sofResMan.js";
 import { random as carbonRandom } from "../../../npm/dist/global/math/random.js";
 
 /** An object made through the values door from a class name and its values. */
@@ -736,6 +736,8 @@ async function Fixture(configure = null, dna = originalDna)
     resFileIndex: ["res:/insert/ship_insert_d.dds"]
   };
   if (configure) configure(options);
+  // The configurations clone and edit plain hulls; SOF takes them as hull records.
+  options.data.hull = options.data.hull.map(hullRecord);
   const sof = await EveSOF.Create(options);
   await sof.Register({ editorMode: options.editorMode === true });
   const before = await sof.BuildValuesFromDNA(dna);
@@ -966,8 +968,8 @@ for (const mode of ["ordinary", "instanced", "shared"])
       options.editorMode = true;
       const hull = options.data.hull[0];
       options.data.hull.push({ ...structuredClone(hull), name: "extension", buildClass: 1 });
-      hull.locatorSets = [{ name: "slot", locators: [{ position: [1, 2, 3],
-        rotation: [0, 0, 0, 1], scaling: [1, 1, 1], boneIndex: -1 }] }];
+      hull.locatorSets = [locatorSet({ name: "slot", locators: [{ position: [1, 2, 3],
+        rotation: [0, 0, 0, 1], scaling: [1, 1, 1], boneIndex: -1 }] })];
       options.data.layout = [{ name: "test", seed: 7, placements: [{ name: "slot",
         locatorSetName: "slot", descriptor: { hull: "extension" },
         isInstanced: mode !== "ordinary", isShared: mode === "shared" }] }];

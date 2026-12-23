@@ -690,40 +690,38 @@ export class EveSOFDNA extends IRoot
    *
    * @implemented
    * @param {number} [hullIndex=0] The hull's index in the DNA.
-   * @returns {Array<string>} A new array of the hull's locator-set names, sorted; empty when the hull has no
-   *   locator-set map.
+   * @returns {Array<string>} A new array of the hull's locator-set names, sorted.
    * @carbon
    */
   GetHullLocatorSetNames(hullIndex = 0)
   {
-    const locatorSets = this.hullDatas[hullIndex].locatorSets;
-    return locatorSets instanceof Map ? [...locatorSets.keys()].sort() : [];
+    return [...EveSOFDataHull.getLocatorSets(this.hullDatas[hullIndex]).keys()].sort();
   }
 
   /**
-   * Returns the selected hull record's live locator list for a named set, or
-   * null.
+   * Returns the selected hull's locators for a named set, or null.
    *
-   * @implemented
+   * @adapted Carbon returns the data manager's stored list; ours builds it from the hull's own sets on each call
+   *   (EveSOFDataHull.getLocatorSets).
    * @param {string} setName The locator set's name.
    * @param {number} [hullIndex=0] The hull's index in the DNA.
-   * @returns {Array<object>|null} The set's locators, the stored array; null when the hull has no such set.
+   * @returns {Array<import("./hull/EveSOFDataHull.js").LocatorDirectionData>|null} The set's locators; null when the
+   *   hull has no such set.
    * @carbon
    */
   GetHullLocators(setName, hullIndex = 0)
   {
-    const locatorSets = this.hullDatas[hullIndex].locatorSets;
-    return locatorSets instanceof Map ? locatorSets.get(String(setName)) ?? null : null;
+    return EveSOFDataHull.getLocatorSets(this.hullDatas[hullIndex]).get(String(setName)) ?? null;
   }
 
   /**
-   * Returns the live locator list used to place a named layout set on the
-   * selected hull, or null.
+   * Returns the locators used to place a named layout set on the selected hull, or null.
    *
    * @implemented
    * @param {number} hullIndex The hull's index in the DNA.
    * @param {string} locatorSetName The locator set's name.
-   * @returns {Array<object>|null} The set's locators, the stored array; null when the hull has no such set.
+   * @returns {Array<import("./hull/EveSOFDataHull.js").LocatorDirectionData>|null} The set's locators; null when the
+   *   hull has no such set.
    * @carbon
    */
   GetPlacementLocators(hullIndex, locatorSetName)
@@ -2024,7 +2022,7 @@ function createCustomHullData(source, variant)
       items: []
     },
     locatorTurrets: [],
-    locatorSets: new Map(),
+    locatorSets: [],
     children: [],
     instancedMeshes: [],
     animations: [],

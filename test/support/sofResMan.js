@@ -53,6 +53,39 @@ export function documentObject(values)
 }
 
 /**
+ * A hull record holding `values`; the fields not given keep EveSOFDataHull's defaults, as a loaded record has them.
+ *
+ * @param {object} values The hull's authored fields.
+ * @returns {object} The EveSOFDataHull.
+ */
+export function hullRecord(values)
+{
+  return Object.assign(new (getRegisteredConstructor("EveSOFDataHull"))(), values);
+}
+
+/**
+ * A hull locator set record, as resMan reads one from a hull file.
+ *
+ * @param {object} values The set's name and locators.
+ * @returns {object} The EveSOFDataHullLocatorSet.
+ */
+export function locatorSet(values)
+{
+  return documentObject({ _type: "EveSOFDataHullLocatorSet", ...values });
+}
+
+/**
+ * A hull locator set group record, as resMan reads one from a hull file.
+ *
+ * @param {object} values The group's name and its sets.
+ * @returns {object} The EveSOFDataHullLocatorSetGroup.
+ */
+export function locatorSetGroup(values)
+{
+  return documentObject({ _type: "EveSOFDataHullLocatorSetGroup", ...values });
+}
+
+/**
  * The EveSOFData resMan would build from a catalogue file, holding `values`' sections: EveSOFDataMgr.LoadData
  * refuses an object of another class, as Carbon's LoadObject<EveSOFData> does.
  *

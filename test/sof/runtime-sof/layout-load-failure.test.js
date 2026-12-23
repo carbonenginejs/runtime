@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { EveSOF } from "../../../npm/dist/sof/index.js";
 import { LogType, RegisterLogEcho, UnregisterLogEcho } from "../../../npm/dist/global/logging/ccpLog.js";
+import { hullRecord, locatorSet } from "../../support/sofResMan.js";
 
 const base = "res:/dx9/model/spaceobjectfactory";
 const missing = base + "/hulls/missing.black";
@@ -9,12 +10,12 @@ const dna = "root:faction:race:layout?hangar";
 
 async function fixture({ indexed = false } = {})
 {
-  const hull = name => ({ name, buildClass: 0, geometryResFilePath: "res:/" + name + ".gr2", opaqueAreas: [] });
+  const hull = name => hullRecord({ name, buildClass: 0, geometryResFilePath: "res:/" + name + ".gr2", opaqueAreas: [] });
   const records = new Map([
     [base + "/generic.black", { materialPrefixes: [], variants: [] }],
-    [base + "/hulls/root.black", { ...hull("root"), locatorSets: [{ name: "spots", locators: [
+    [base + "/hulls/root.black", { ...hull("root"), locatorSets: [locatorSet({ name: "spots", locators: [
       { position: [1, 0, 0], rotation: [0, 0, 0, 1], scaling: [1, 1, 1], boneIndex: -1 }
-    ] }] }],
+    ] })] }],
     [base + "/hulls/before.black", hull("before")],
     [base + "/hulls/after.black", hull("after")],
     [base + "/factions/faction.black", { name: "faction" }],

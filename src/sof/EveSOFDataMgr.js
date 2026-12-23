@@ -858,12 +858,6 @@ function readBuildClass(record)
 
 function projectHull(value)
 {
-  const locatorSets = new Map();
-  const locatorState = { uniqueID: 0 };
-  for (const locatorSet of Array.isArray(value.locatorSets) ? value.locatorSets : [])
-  {
-    projectLocatorSet(locatorSet, locatorSets, locatorState);
-  }
   return {
     ...value,
     buildClass: readBuildClass(value),
@@ -898,7 +892,6 @@ function projectHull(value)
       name: String(locator.name ?? ""),
       transform: copyArray(locator.transform, identityMatrix())
     })),
-    locatorSets,
     audioPosition: copyArray(value.audioPosition, [0, 0, 0]),
     defaultPattern: projectPatternProjection(value.defaultPattern ? value.defaultPattern.transformLayer1 : null)
   };
@@ -1369,32 +1362,6 @@ function getStableClassName(value)
 {
   const info = ClassInfo.getData(value.constructor);
   return info !== null ? info.classId : String(value._sourceClassName ?? "");
-}
-
-function projectLocatorSet(value, target, state)
-{
-  if (!value) return;
-  if (Array.isArray(value.locators))
-  {
-    const name = String(value.name ?? "");
-    for (const locator of value.locators)
-    {
-      if (!target.has(name)) target.set(name, []);
-      const locators = target.get(name);
-      locators.push({
-        position: copyArray(locator.position, [0, 0, 0]),
-        rotation: copyArray(locator.rotation, [0, 0, 0, 1]),
-        scaling: copyArray(locator.scaling, [1, 1, 1]),
-        boneIndex: Number(locator.boneIndex ?? -1),
-        uniqueID: state.uniqueID++
-      });
-    }
-    return;
-  }
-  for (const child of Array.isArray(value.locatorSets) ? value.locatorSets : [])
-  {
-    projectLocatorSet(child, target, state);
-  }
 }
 
 function projectHullDecalSets(values)
