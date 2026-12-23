@@ -225,8 +225,8 @@ const BOUNDING_CENTER_SCRATCH = vec3.create();
 })
 export class EveSpaceObject2 extends IInitialize
 {
-  /** Scratch: the batch the transparent and shadow areas are built in before Commit copies each; customData copied across. */
-  static scratch = { batch_0: new Tr2RenderBatch(), vec4_0: vec4.create() };
+  /** Scratch: the batch the transparent and shadow areas are built in before Commit copies each; customData copied across; one lane read from the PS record. */
+  static scratch = { batch_0: new Tr2RenderBatch(), vec4_0: vec4.create(), lane_0: new Float32Array(1) };
 
   // Inherited from EveEntity (EveEntity.h:58-61)
 
@@ -1088,6 +1088,14 @@ export class EveSpaceObject2 extends IInitialize
    * @carbon
    */
   _psData = RawData.create("EveSpaceObjectPSData");
+
+  /**
+   * The SH lighting lanes of _psData, the pointer Carbon's parent data borrows (cpp:1869): one view held for the
+   * object's life rather than one made per GetParentData.
+   *
+   * @type {Float32Array}
+   */
+  _psShLighting = this._psData.Get("shLightingCoefficients");
 
   /**
    * Scratch for Carbon's local `params` in UpdateSyncronous (EveSpaceObject2.cpp:586), reset each pass to
@@ -2044,7 +2052,7 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * Carbon EveSpaceObject2::GetParentData (cpp:1872-1885): the values an
+   * Carbon EveSpaceObject2::GetParentData (cpp:1859-1871): the values an
    * attachment needs from its hull. `shLighting` is a LIVE view into the PS
    * record, exactly as Carbon hands out a raw pointer into m_psData - an
    * attachment reading it sees the hull's current coefficients.
@@ -2060,13 +2068,14 @@ export class EveSpaceObject2 extends IInitialize
     // Carbon memsets the record and never assigns killCount on this path.
     out.killCount = 0;
     vec4.copy(out.shipData, this.spaceObjectShipData);
-    vec3.copy(out.clipSphereCenter, this._psData.Get("clipSphereCenter"));
-    out.clipRadiusSq = this._psData.Get("clipRadiusSq")[0];
-    out.clipRadius2Sq = this._psData.Get("clipRadius2Sq")[0];
-    out.clipFactor = this._psData.Get("clipSphereFactor")[0];
-    out.clipFactor2 = this._psData.Get("clipSphereFactor2")[0];
-    out.shLighting = this._psData.Get("shLightingCoefficients");
-    vec4.copy(out.customData, this._psData.Get("customData"));
+    const lane = EveSpaceObject2.scratch.lane_0;
+    this._psData.Copy("clipSphereCenter", out.clipSphereCenter);
+    out.clipRadiusSq = this._psData.Copy("clipRadiusSq", lane)[0];
+    out.clipRadius2Sq = this._psData.Copy("clipRadius2Sq", lane)[0];
+    out.clipFactor = this._psData.Copy("clipSphereFactor", lane)[0];
+    out.clipFactor2 = this._psData.Copy("clipSphereFactor2", lane)[0];
+    out.shLighting = this._psShLighting;
+    this._psData.Copy("customData", out.customData);
 
     return out;
   }

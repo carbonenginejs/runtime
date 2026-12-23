@@ -374,11 +374,12 @@ export class EveMobile extends EveSpaceObject2
     const parent = this._turretParentData;
     mat4.copy(parent.transform, this.GetTurretTransform(0));
     vec4.copy(parent.shipData, this.spaceObjectShipData);
-    vec3.copy(parent.clipSphereCenter, this._psData.Get("clipSphereCenter"));
-    parent.clipRadiusSq = this._psData.Get("clipRadiusSq")[0];
-    parent.clipRadius2Sq = this._psData.Get("clipRadius2Sq")[0];
-    parent.clipFactor = this._psData.Get("clipSphereFactor")[0];
-    parent.clipFactor2 = this._psData.Get("clipSphereFactor2")[0];
+    const lane = EveSpaceObject2.scratch.lane_0;
+    this._psData.Copy("clipSphereCenter", parent.clipSphereCenter);
+    parent.clipRadiusSq = this._psData.Copy("clipRadiusSq", lane)[0];
+    parent.clipRadius2Sq = this._psData.Copy("clipRadius2Sq", lane)[0];
+    parent.clipFactor = this._psData.Copy("clipSphereFactor", lane)[0];
+    parent.clipFactor2 = this._psData.Copy("clipSphereFactor2", lane)[0];
     for (const turretSet of this.turretSets) turretSet.UpdateAsyncronous(context, parent);
     return true;
   }
