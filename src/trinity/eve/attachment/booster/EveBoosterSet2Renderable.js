@@ -377,7 +377,7 @@ export class EveBoosterSet2Renderable extends ITr2Renderable
    * stream 0, its instance buffer on stream 1, the shared quad-list index
    * buffer, 3 * 2 * planes indices per booster instance.
    *
-   * @adapted
+   * @adapted Ours: asks the effect IsGood before drawing, which renews its device resources.
    * @carbon
    * @param {ITriRenderBatchAccumulator} batches The accumulator that receives the batches.
    * @param {number} batchType A TriBatchType value; only additive draws.
