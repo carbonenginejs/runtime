@@ -32,6 +32,7 @@ export class Tr2ActionCallback extends ITr2ControllerAction
    * Notifies the linked controller callback registry.
    *
    * @implemented
+   * @param {object} controller The driving action controller whose Callback is called.
    * @carbon
    */
   Start(controller)

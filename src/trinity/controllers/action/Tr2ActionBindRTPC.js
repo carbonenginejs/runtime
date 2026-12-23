@@ -92,6 +92,7 @@ export class Tr2ActionBindRTPC extends ITr2ControllerAction
    * Links and compiles the RTPC value expression.
    *
    * @adapted a CSP-safe AST program replaces native parser bytecode.
+   * @param {object} controller The driving action controller.
    * @carbon
    */
   Link(controller)
@@ -118,6 +119,8 @@ export class Tr2ActionBindRTPC extends ITr2ControllerAction
    * @adapted retains optional-controller and owner lookup helpers, updates the
    *   JS controller/last time, and resolves or clears the target before registering.
    *   Native registers first and retains an old target if lookup finds none.
+   * @param {object} [controller] The driving action controller; the linked one by default, and nothing happens without
+   *   one.
    * @carbon
    */
   Start(controller = this._runtime.controller)
@@ -137,6 +140,7 @@ export class Tr2ActionBindRTPC extends ITr2ControllerAction
    * Starts manually with an explicit controller.
    *
    * @adapted JavaScript TypeError represents native Python null-argument errors.
+   * @param {object} controller The driving action controller; a missing one throws a TypeError.
    */
   StartWithController(controller)
   {
@@ -147,6 +151,7 @@ export class Tr2ActionBindRTPC extends ITr2ControllerAction
    * Stops RTPC updates.
    *
    * @adapted the omitted-controller JS convenience uses the current link, if any.
+   * @param {object|null} [controller] The driving action controller; the linked one by default.
    * @carbon
    */
   Stop(controller = this._runtime.controller)
@@ -158,6 +163,7 @@ export class Tr2ActionBindRTPC extends ITr2ControllerAction
    * Stops manually with an explicit controller.
    *
    * @adapted JavaScript TypeError represents native Python null-argument errors.
+   * @param {object} controller The driving action controller; a missing one throws a TypeError.
    */
   StopWithController(controller)
   {
@@ -170,6 +176,8 @@ export class Tr2ActionBindRTPC extends ITr2ControllerAction
    * @adapted the CSP-safe AST context replaces native ExtraBuffer/bytecode.
    *   Evaluation failures skip the target; successful NaN/Infinity are preserved.
    *   Required target errors remain visible outside the evaluator failure boundary.
+   * @param {number} _realTime Real time in Blue ticks; unused.
+   * @param {number} simTime Simulation time in Blue ticks, stored as the last update time.
    * @carbon
    */
   Update(_realTime, simTime)
@@ -196,6 +204,8 @@ export class Tr2ActionBindRTPC extends ITr2ControllerAction
   /**
    * Recompiles when the authored value receives its notification.
    *
+   * @param {string} propertyName The changed member's name.
+   * @returns {boolean} True.
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
@@ -215,6 +225,7 @@ export class Tr2ActionBindRTPC extends ITr2ControllerAction
    *
    * @adapted retains the JS explicit lazy-compilation helper. The live property
    *   observes the retained program without compiling.
+   * @returns {boolean} Whether the value expression compiles.
    * @carbon
    */
   IsExpressionValid()
@@ -229,6 +240,8 @@ export class Tr2ActionBindRTPC extends ITr2ControllerAction
    * parity.
    *
    * @implemented
+   * @param {string} _attributeName The attribute name; unused.
+   * @returns {boolean} Whether the value expression compiles.
    */
   IsAttrExpressionValid(_attributeName)
   {
@@ -240,6 +253,8 @@ export class Tr2ActionBindRTPC extends ITr2ControllerAction
    * Returns zero for no curve; a present ITriScalarFunction supplies GetValueAt.
    *
    * @implemented
+   * @param {number} time The time the curve is sampled at.
+   * @returns {number} The curve's value, or 0 without a curve.
    * @carbon
    */
   GetCurveValue(time)
@@ -251,6 +266,7 @@ export class Tr2ActionBindRTPC extends ITr2ControllerAction
    * Gets expression term metadata from the linked controller.
    *
    * @adapted shared AST term records replace native Tr2ExpressionTermInfo objects.
+   * @returns {object[]} The controller expression terms with Curve, followed by the linked controller's terms.
    */
   GetExpressionTermInfo()
   {
@@ -298,6 +314,8 @@ export class Tr2ActionBindRTPC extends ITr2ControllerAction
    * Compiles the authored value expression with the `Curve` function bound to
    * this action's curve, reusing the cached program while the text is unchanged.
    * This JS-only helper owns the CSP-safe AST cache.
+   *
+   * @returns {CjsControllerExpressionProgram} The compiled program.
    */
   CompileExpression()
   {

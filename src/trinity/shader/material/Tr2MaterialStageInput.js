@@ -111,6 +111,7 @@ export class Tr2MaterialStageInput
    * Replaces the constant mirror with a copy of already-built buffer contents and clears the dirty flag; a zero size clears the mirror instead.
    *
    * @adapted
+   * @param {ArrayBuffer|ArrayBufferView|ArrayLike<number>} contents The buffer contents.
    * @param size byte count to copy
    * @carbon
    */
@@ -124,6 +125,10 @@ export class Tr2MaterialStageInput
   /**
    * Copies up to `size` bytes out of an ArrayBuffer, typed-array view or
    * array-like into a new zero-padded Uint8Array the caller owns.
+   *
+   * @param {ArrayBuffer|ArrayBufferView|ArrayLike<number>} contents The bytes to copy.
+   * @param {number} size The size of the new array in bytes.
+   * @returns {Uint8Array} The new array.
    */
   static copyBytes(contents, size)
   {

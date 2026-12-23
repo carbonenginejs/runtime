@@ -36,6 +36,8 @@ export class TriStepPushRenderTarget extends TriRenderStep
    * Stores the render target and the slot it is pushed for.
    *
    * @adapted
+   * @param {Tr2RenderTarget|null} [renderTarget] The render target to push; null pushes the slot alone.
+   * @param {number} [slot] The render-target slot; stored as an unsigned integer.
    */
   __init__(renderTarget = null, slot = 0)
   {
@@ -50,6 +52,10 @@ export class TriStepPushRenderTarget extends TriRenderStep
    * job's stack guard unwinds it.
    *
    * @adapted Using the target renews it (IsGood); a target without a surface (not yet prepared, or released by the idle sweep) fails the step before pushing, instead of binding empty, so the job draws nothing.
+   * @param {number} _realTime Real time in Blue ticks; unused.
+   * @param {number} _simTime Simulation time in Blue ticks; unused.
+   * @param {object} renderContext The render context whose effect state manager does the push.
+   * @returns {number} RS_OK, or RS_FAILED when the set target has no surface.
    * @carbon
    */
   Execute(_realTime, _simTime, renderContext)

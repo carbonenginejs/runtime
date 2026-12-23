@@ -34,6 +34,8 @@ export class TriStepToggleCubemap extends TriRenderStep
    * Carbon method __init__ -> py__init__ (MAP_METHOD_AND_WRAP_OPTIONAL_ARGS).
    *
    * @implemented
+   * @param {boolean} [showCubemap] Whether the background cubemap is shown.
+   * @param {object|null} [scene] The interior scene whose background cubemap is toggled.
    */
   __init__(showCubemap = true, scene = null)
   {
@@ -45,6 +47,10 @@ export class TriStepToggleCubemap extends TriRenderStep
    * Enables or disables the interior scene's background cubemap.
    *
    * @implemented
+   * @param {number} _realTime Real time in Blue ticks; unused.
+   * @param {number} _simTime Simulation time in Blue ticks; unused.
+   * @param {object} _renderContext The render context; unused.
+   * @returns {number} RS_OK.
    * @carbon
    */
   Execute(_realTime, _simTime, _renderContext)

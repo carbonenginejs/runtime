@@ -94,13 +94,18 @@ export class TriStepRenderObject extends TriRenderStep
    * Carbon method __init__ -> py__init__ (MAP_METHOD_AND_WRAP_OPTIONAL_ARGS).
    *
    * @implemented
+   * @param {ITr2Renderable|null} [renderable] The renderable the step draws.
    */
   __init__(renderable = null)
   {
     this.renderable = renderable;
   }
 
-  /** Whether each of Carbon's four batch types is enabled, in `allTypes` order. */
+  /**
+   * Whether each of Carbon's four batch types is enabled, in `allTypes` order.
+   *
+   * @returns {boolean[]} The opaque, decal, transparent and additive flags.
+   */
   _GetTypeEnabled()
   {
     return [ this.renderOpaque, this.renderDecal, this.renderTransparent, this.renderAdditive ];
@@ -115,6 +120,10 @@ export class TriStepRenderObject extends TriRenderStep
    * (cpp:65-68), so the step holds no batches between frames.
    *
    * @implemented
+   * @param {number} _realTime Real time in Blue ticks; unused.
+   * @param {number} _simTime Simulation time in Blue ticks; unused.
+   * @param {object} renderContext The render context the batches are collected and drawn through.
+   * @returns {number} RS_OK.
    * @carbon
    */
   Execute(_realTime, _simTime, renderContext)

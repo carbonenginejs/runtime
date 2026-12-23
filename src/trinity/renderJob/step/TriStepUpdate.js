@@ -30,6 +30,7 @@ export class TriStepUpdate extends TriRenderStep
    * Carbon's SetUpdateable, exposed as "__init__" (TriStepUpdate_Blue.cpp:14-17, MAP_METHOD_AND_WRAP_OPTIONAL_ARGS).
    *
    * @implemented
+   * @param {ITr2Updateable|null} [object] The object the step updates.
    */
   SetUpdateable(object = null)
   {

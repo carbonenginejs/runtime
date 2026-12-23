@@ -23,6 +23,7 @@ export class ITriEffectResourceParameter extends ITriEffectParameter
    * The parameter joined a material. Empty by default, as in the donor.
    *
    * @implemented
+   * @param {object} _material The material; unused here.
    * @carbon
    */
   OnAddedToMaterial(_material)
@@ -33,6 +34,7 @@ export class ITriEffectResourceParameter extends ITriEffectParameter
    * The parameter left a material. Empty by default, as in the donor.
    *
    * @implemented
+   * @param {object} _material The material; unused here.
    * @carbon
    */
   OnRemovedFromMaterial(_material)

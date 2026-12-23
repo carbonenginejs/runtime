@@ -117,6 +117,7 @@ export class Tr2Material extends IRoot
    * The Tr2Shader supplying reflection and render state for this material, or
    * null before one is resolved.
    *
+   * @returns {Tr2Shader|null} The shader, or null.
    * @carbon
    */
   GetShaderStateInterface()
@@ -239,6 +240,11 @@ export class Tr2Material extends IRoot
    *
    * The view is made once per parameter and mirror and kept on the parameter
    * (`Tr2EffectParam._constantView`), not made on every apply of every draw.
+   *
+   * @param {object} parameter The mapped parameter, a Tr2EffectParam with its register offset and byte count.
+   * @param {number} shaderType The ShaderType the copy is for.
+   * @param {Uint8Array} mirror The stage's constant mirror.
+   * @param {object} renderContext The render context, passed to the parameter.
    */
   static _CopyParameter(parameter, shaderType, mirror, renderContext)
   {
@@ -310,6 +316,10 @@ export class Tr2Material extends IRoot
    * and Tr2Effect::RebuildSamplerOverrides (trinity/Shader/Tr2Effect.cpp:614-655, 1bcd480b).
    * @adapted Reflection remains device-free. Each applying AL context supplies its backend sampler handles on first use.
    * @adapted Sampler overrides run lazily at first ApplyMaterialDataForPass instead of before collection (Carbon Tr2Effect.cpp:614-655,794); the first collection can misclassify GDR compatibility.
+   * @param {number} techniqueIndex Technique index.
+   * @param {number} passIndex Pass index within the technique.
+   * @param {object} pass The pass's mapped parameters, whose static bindings are filled.
+   * @param {object} renderContext The render context the samplers are created for.
    */
   _SeedStaticBindings(techniqueIndex, passIndex, pass, renderContext)
   {
@@ -419,6 +429,9 @@ export class Tr2Material extends IRoot
    * Forwards a screen-size/world-radius LOD query to every texture parameter
    * registered as LOD-driven during the last cached-data rebuild.
    *
+   * @param {number} screenSize The object's size on screen.
+   * @param {number} worldRadius The object's world radius.
+   * @param {number[]} [uvDensities] The density of each UV set.
    * @carbon
    */
   UsedWithScreenSize(screenSize, worldRadius, uvDensities = [])

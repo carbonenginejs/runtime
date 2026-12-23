@@ -57,6 +57,7 @@ export class Tr2CurveScalarExpression extends ITriScalarFunction
    * Live expression property, separate from persisted backing storage.
    *
    * @implemented
+   * @returns {string} The expression source.
    */
   @type.expression
   get expression()
@@ -146,6 +147,7 @@ export class Tr2CurveScalarExpression extends ITriScalarFunction
    * Updates the cached scalar value.
    *
    * @implemented
+   * @param {number} time Time in seconds.
    * @carbon
    */
   UpdateValue(time)
@@ -157,6 +159,8 @@ export class Tr2CurveScalarExpression extends ITriScalarFunction
    * Updates and returns the scalar value.
    *
    * @implemented
+   * @param {number} time Time in seconds.
+   * @returns {number} The new currentValue.
    * @carbon
    */
   Update(time)
@@ -169,6 +173,8 @@ export class Tr2CurveScalarExpression extends ITriScalarFunction
    * Gets the scalar value at a time.
    *
    * @implemented
+   * @param {number} time Time in seconds.
+   * @returns {number} The expression's value at that time.
    * @carbon
    */
   GetValueAt(time)
@@ -180,6 +186,7 @@ export class Tr2CurveScalarExpression extends ITriScalarFunction
    * Scales expression time.
    *
    * @implemented
+   * @param {number} scale The divisor applied to the time before evaluation.
    * @carbon
    */
   ScaleTime(scale)
@@ -191,6 +198,8 @@ export class Tr2CurveScalarExpression extends ITriScalarFunction
    * Evaluates the expression.
    *
    * @adapted retains the JavaScript program and evaluation-result fallback.
+   * @param {number} time Time in seconds.
+   * @returns {number} The result; 0 when there is no expression, it does not compile or it evaluates to NaN.
    */
   GetValue(time)
   {
@@ -223,6 +232,7 @@ export class Tr2CurveScalarExpression extends ITriScalarFunction
    * Gets the authored expression.
    *
    * @implemented
+   * @returns {string} The expression source.
    * @carbon
    */
   GetExpression()
@@ -257,6 +267,7 @@ export class Tr2CurveScalarExpression extends ITriScalarFunction
    * Gets this curve's random constant.
    *
    * @implemented
+   * @returns {number} The random constant, in [0, 1).
    * @carbon
    */
   GetRandomConstant()
@@ -311,6 +322,8 @@ export class Tr2CurveScalarExpression extends ITriScalarFunction
    * Gets expression terms exposed by this curve.
    *
    * @adapted returns the existing JavaScript expression-term records.
+   * @returns {object[]} A fresh copy of the term list; each term has a group, name, kind, description and, for
+   *   functions that take arguments, parameters.
    */
   GetExpressionTermInfo()
   {
@@ -321,6 +334,8 @@ export class Tr2CurveScalarExpression extends ITriScalarFunction
    * Evaluates an arbitrary expression with this curve's context.
    *
    * @adapted retains the JavaScript compiler and zero-on-invalid result contract.
+   * @param {string} expression The expression source.
+   * @returns {number} The result; 0 when it does not compile or evaluates to NaN.
    */
   EvaluateExpression(expression)
   {
@@ -343,6 +358,8 @@ export class Tr2CurveScalarExpression extends ITriScalarFunction
    * Compare with the last successful source; failed compilation retains its program,
    * and empty source must preserve the native setter's retained-program behavior.
    * Invalid nonempty backing text is retried on later samples.
+   *
+   * @returns {CjsControllerExpressionProgram|null} The cached program, or null when none has compiled.
    */
   Compile()
   {

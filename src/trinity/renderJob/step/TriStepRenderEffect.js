@@ -48,6 +48,8 @@ export class TriStepRenderEffect extends TriRenderStep
    * Carbon method __init__ -> py__init__ (MAP_METHOD_AND_WRAP_OPTIONAL_ARGS).
    *
    * @implemented
+   * @param {Tr2Effect|null} [effect] The effect drawn over the screen quad.
+   * @param {Tr2ShaderBuffer|null} [shaderBuffer] The shader buffer applied before the draw.
    */
   __init__(effect = null, shaderBuffer = null)
   {
@@ -69,6 +71,10 @@ export class TriStepRenderEffect extends TriRenderStep
    * whatever the buffer bound.
    *
    * @implemented
+   * @param {number} _realTime Real time in Blue ticks; unused.
+   * @param {number} _simTime Simulation time in Blue ticks; unused.
+   * @param {object} renderContext The render context the buffer applies and the effect draws through.
+   * @returns {number} RS_OK.
    * @carbon
    */
   Execute(_realTime, _simTime, renderContext)

@@ -145,6 +145,7 @@ export class Tr2ActionChildEffect extends ITr2ControllerAction
    * up a child of childName on it, and load the path when there is none.
    *
    * @adapted the load is asynchronous (see _loadChild).
+   * @param {object} controller The driving action controller; its owner gives the child's owner.
    * @carbon
    */
   Start(controller)
@@ -220,6 +221,9 @@ export class Tr2ActionChildEffect extends ITr2ControllerAction
    * @adapted the JS resource manager resolves asynchronously, so this runs
    *   when the file arrives; a child whose load was cancelled, or whose owner
    *   ended first, is ended instead.
+   * @param {object} owner The effect-children owner the loaded child is added to.
+   * @param {object} controllerOwner The controller's owner; rebound when it is a multi-effect and rebind is set.
+   * @param {boolean} rebind Whether the owner was redirected, so the multi-effect is rebound after the load.
    */
   _loadChild(owner, controllerOwner, rebind)
   {
@@ -262,6 +266,7 @@ export class Tr2ActionChildEffect extends ITr2ControllerAction
    *
    * @adapted invalidates a pending asynchronous load, and releases the device
    *   resources of a child this action loaded.
+   * @param {object} controller The driving action controller; its owner gives the child's owner.
    * @carbon
    */
   Stop(controller)
@@ -307,6 +312,8 @@ export class Tr2ActionChildEffect extends ITr2ControllerAction
    * resources survive.
    *
    * @adapted Carbon has no walk: m_child's reference count releases the child graph with its last owner (Tr2ActionChildEffect.cpp:152-196).
+   * @param {object|null} child The child graph whose device resources are released.
+   * @param {object} owner The owner; what it still reaches is kept.
    */
   _ReleaseChildDeviceResources(child, owner)
   {

@@ -30,6 +30,7 @@ export class TriStepSetUpscalingContextID extends TriRenderStep
    * Carbon method __init__ -> py__init__ (MAP_METHOD_AND_WRAP_OPTIONAL_ARGS).
    *
    * @implemented
+   * @param {number} [upscalingContextID] The upscaling context ID; stored as an unsigned integer, 0xffffffff by default.
    */
   __init__(upscalingContextID = 0xffffffff)
   {
@@ -40,6 +41,10 @@ export class TriStepSetUpscalingContextID extends TriRenderStep
    * Selects the upscaling context subsequent steps resolve against.
    *
    * @adapted
+   * @param {number} _realTime Real time in Blue ticks; unused.
+   * @param {number} _simTime Simulation time in Blue ticks; unused.
+   * @param {object} renderContext The render context that takes the upscaling context ID.
+   * @returns {number} RS_OK.
    * @carbon
    */
   Execute(_realTime, _simTime, renderContext)

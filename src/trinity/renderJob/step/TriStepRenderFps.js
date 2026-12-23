@@ -81,6 +81,9 @@ export class TriStepRenderFps extends TriRenderStep
    * @adapted Carbon samples its OS layer for the frame rate and clock and draws through the
    *   debug renderer; both are host concerns, so the sample and time are supplied and the text
    *   is the caller's.
+   * @param {number} framesPerSecond The frame rate of the current frame.
+   * @param {number} nowSeconds The current time in seconds.
+   * @returns {number} The average frame rate currently displayed.
    */
   Sample(framesPerSecond, nowSeconds)
   {
@@ -104,6 +107,7 @@ export class TriStepRenderFps extends TriRenderStep
    * thirty, red below that.
    *
    * @implemented
+   * @returns {number} One of TriStepRenderFps.Color, as a packed 32-bit value.
    */
   GetTextColor()
   {
@@ -117,6 +121,9 @@ export class TriStepRenderFps extends TriRenderStep
    * configured display offsets.
    *
    * @implemented
+   * @param {object} viewport The viewport the text is placed in; its x, y, width and height are read.
+   * @param {object} out Receives left, top, right and bottom.
+   * @returns {object} out.
    */
   GetDisplayRect(viewport, out)
   {

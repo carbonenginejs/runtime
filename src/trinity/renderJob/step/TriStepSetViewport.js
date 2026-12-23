@@ -32,6 +32,7 @@ export class TriStepSetViewport extends TriRenderStep
    * Stores the viewport this step installs.
    *
    * @adapted
+   * @param {TriViewport|null} [viewport] The viewport to set; null selects the full-screen viewport.
    */
   __init__(viewport = null)
   {
@@ -43,6 +44,7 @@ export class TriStepSetViewport extends TriRenderStep
    * leaving the current one.
    *
    * @adapted
+   * @param {TriViewport|null} viewport The viewport to set; null selects the full-screen viewport.
    */
   SetViewport(viewport)
   {
@@ -54,6 +56,10 @@ export class TriStepSetViewport extends TriRenderStep
    * viewport when none is set.
    *
    * @implemented
+   * @param {number} _realTime Real time in Blue ticks; unused.
+   * @param {number} _simTime Simulation time in Blue ticks; unused.
+   * @param {object} renderContext The render context whose effect state manager takes the viewport.
+   * @returns {number} RS_OK.
    * @carbon
    */
   Execute(_realTime, _simTime, renderContext)

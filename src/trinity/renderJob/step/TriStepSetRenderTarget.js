@@ -35,6 +35,7 @@ export class TriStepSetRenderTarget extends TriRenderStep
    * Stores the render target to bind.
    *
    * @adapted
+   * @param {Tr2RenderTarget|null} [renderTarget] The render target to bind.
    */
   __init__(renderTarget = null)
   {
@@ -47,6 +48,10 @@ export class TriStepSetRenderTarget extends TriRenderStep
    * the current binding is left alone rather than cleared.
    *
    * @adapted Using the target renews it (IsGood); a target without a surface (not yet prepared, or released by the idle sweep) fails the step instead of binding empty, so the job draws nothing.
+   * @param {number} _realTime Real time in Blue ticks; unused.
+   * @param {number} _simTime Simulation time in Blue ticks; unused.
+   * @param {object} renderContext The render context whose effect state manager binds the target.
+   * @returns {number} RS_OK, or RS_FAILED when the set target has no surface.
    * @carbon
    */
   Execute(_realTime, _simTime, renderContext)

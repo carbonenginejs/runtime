@@ -32,6 +32,10 @@ export class ITriEffectTextureParameter extends ITriEffectResourceParameter
    * Reports the on-screen size this texture is drawn at, and returns the LOD that demands.
    *
    * @abstract
+   * @param {number} _screenSize The object's size on screen.
+   * @param {number} _worldRadius The object's world radius.
+   * @param {number[]} _uvDensities The density of each UV set.
+   * @returns {number} The LOD asked for, from the concrete parameter.
    * @carbon
    */
   @meta.abstract
@@ -43,6 +47,7 @@ export class ITriEffectTextureParameter extends ITriEffectResourceParameter
    * Turns mip selection on, against one density scale per UV set.
    *
    * @abstract
+   * @param {number[]} _uvDensityScale The density scales.
    * @carbon
    */
   @meta.abstract

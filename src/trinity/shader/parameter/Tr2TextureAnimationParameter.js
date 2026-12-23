@@ -48,6 +48,7 @@ export class Tr2TextureAnimationParameter extends ITriEffectResourceParameter
    * The shader resource name the animated texture binds to.
    *
    * @implemented
+   * @returns {string} The parameter's name.
    * @carbon
    */
   GetParameterName()
@@ -59,6 +60,8 @@ export class Tr2TextureAnimationParameter extends ITriEffectResourceParameter
    * Content hash: the animation object's identity (Carbon hashes its pointer).
    *
    * @adapted
+   * @param {number} [startingHash] The hash to continue from; the FNV-1 initial value by default.
+   * @returns {number} The hash.
    * @carbon
    */
   GetHashValue(startingHash = FNV1_INITIAL)
@@ -69,6 +72,8 @@ export class Tr2TextureAnimationParameter extends ITriEffectResourceParameter
   /**
    * Notifies each registered material when the animation changes.
    *
+   * @param {string} propertyName The changed member's name.
+   * @returns {boolean} True.
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
@@ -89,6 +94,7 @@ export class Tr2TextureAnimationParameter extends ITriEffectResourceParameter
    * created.
    *
    * @adapted
+   * @param {object|null} effectRes The shader to resolve against; null when there is none.
    * @carbon
    */
   RebuildEffectHandles(effectRes)
@@ -139,6 +145,7 @@ export class Tr2TextureAnimationParameter extends ITriEffectResourceParameter
    * Registers one material occurrence for animation-reference invalidation.
    *
    * @implemented
+   * @param {object} material The material to notify.
    * @carbon
    */
   OnAddedToMaterial(material)
@@ -150,6 +157,7 @@ export class Tr2TextureAnimationParameter extends ITriEffectResourceParameter
    * Removes the first matching material registration, retaining duplicates.
    *
    * @implemented
+   * @param {object} material The material to stop notifying.
    * @carbon
    */
   OnRemovedFromMaterial(material)
@@ -166,6 +174,7 @@ export class Tr2TextureAnimationParameter extends ITriEffectResourceParameter
    * animation is attached.
    *
    * @adapted
+   * @returns {object|null} The channel's texture, or null.
    * @carbon
    */
   GetTexture()

@@ -50,6 +50,7 @@ export class Tr2ActionPlaySound extends ITr2ControllerAction
    *   does not invent one. A returned emitter must implement SendEvent. JavaScript
    *   strings replace the native narrow-to-wide conversion, and absent owners
    *   remain silent rather than emitting the native diagnostic.
+   * @param {object} controller The driving action controller; its owner holds the emitter.
    * @carbon
    */
   Start(controller)
@@ -69,6 +70,7 @@ export class Tr2ActionPlaySound extends ITr2ControllerAction
    * @adapted preserves the existing non-null action-controller adapter, including
    *   timeline controllers. Native BluePythonCast accepts Tr2Controller specifically
    *   (Tr2ActionPlaySound.cpp:52-61); narrowing this entry point is deferred.
+   * @param {object} controller The driving action controller; a missing one throws a TypeError.
    */
   StartWithController(controller)
   {
@@ -84,6 +86,10 @@ export class Tr2ActionPlaySound extends ITr2ControllerAction
    * owner. Parameter object/property alternatives remain supported, and a method
    * lookup takes precedence over effect-child lookup. Native cast/target parity
    * requires the separate owner-contract migration.
+   *
+   * @param {object|null} owner The controller's owner.
+   * @param {string} target The parameter or effect-child name; empty keeps the owner.
+   * @returns {object|null} The object to look the emitter up on, or null.
    */
   static _resolveOwner(owner, target)
   {

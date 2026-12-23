@@ -29,6 +29,7 @@ export class TriStepRemoteSync extends TriRenderStep
    * The platform limit, a Windows event primitive a browser does not have, belongs to `Execute`.
    *
    * @implemented
+   * @param {number} [id] The synchronization event identifier; -1 when none.
    */
   __init__(id = -1)
   {
@@ -39,6 +40,7 @@ export class TriStepRemoteSync extends TriRenderStep
    * Returns the synchronization event identifier, -1 when none was set (TriStepRemoteSync.h:23-26).
    *
    * @implemented
+   * @returns {number} The synchronization event identifier, or -1.
    * @carbon
    */
   GetId()
@@ -51,6 +53,7 @@ export class TriStepRemoteSync extends TriRenderStep
    * value that is not an integer is refused with a TypeError.
    *
    * @adapted
+   * @param {number} id The synchronization event identifier; must be an integer.
    * @carbon
    */
   SetId(id)
@@ -68,6 +71,10 @@ export class TriStepRemoteSync extends TriRenderStep
    * synchronization happened.
    *
    * @adapted
+   * @param {number} _realTime Real time in Blue ticks; unused.
+   * @param {number} _simTime Simulation time in Blue ticks; unused.
+   * @param {object} _renderContext The render context; unused.
+   * @returns {number} RS_FAILED.
    * @carbon
    */
   Execute(_realTime, _simTime, _renderContext)

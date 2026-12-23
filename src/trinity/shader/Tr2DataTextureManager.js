@@ -151,7 +151,11 @@ export class Tr2DataTextureManager extends IInitialize
     this.ReleaseResources();
   }
 
-  /** @adapted Existing owner-facing release forwards to graph teardown. */
+  /**
+   * Ends the manager through Destruct.
+   *
+   * @adapted Existing owner-facing release forwards to graph teardown.
+   */
   Release()
   {
     this.Destruct();
@@ -161,6 +165,7 @@ export class Tr2DataTextureManager extends IInitialize
    * Nothing to do after loading (Carbon cpp:31-34).
    *
    * @implemented
+   * @returns {boolean} True.
    * @carbon
    */
   Initialize()
@@ -176,6 +181,7 @@ export class Tr2DataTextureManager extends IInitialize
    * render-context factory and are installed on the reference, which broadcasts.
    *
    * @adapted
+   * @returns {boolean} Whether the texture was created.
    * @carbon
    */
   _OnPrepareResources()
@@ -210,6 +216,7 @@ export class Tr2DataTextureManager extends IInitialize
    * texture and installs null.
    *
    * @adapted
+   * @param {number} [_storage] The storage being released; unused.
    * @carbon
    */
   ReleaseResources(_storage)
@@ -235,6 +242,7 @@ export class Tr2DataTextureManager extends IInitialize
    * only when the texture maps.
    *
    * @implemented
+   * @param {object} [_updateContext] The update context; unused.
    * @carbon
    */
   Update(_updateContext)
@@ -298,9 +306,10 @@ export class Tr2DataTextureManager extends IInitialize
    *
    * @adapted
    * @param {Float32Array[]} header - textureHeight vec4s, one per texture row
-   * @param {Number} blockLength - data columns, not counting the header
+   * @param {number} blockLength - data columns, not counting the header
    * @param {Float32Array[][]} data - blockLength columns of textureHeight vec4s
-   * @param {Number} priority - higher packs first
+   * @param {number} priority - higher packs first
+   * @returns {number} The block's id, or -1 for a non-positive priority.
    * @carbon
    */
   RequestBlockData(header, blockLength, data, priority)
@@ -326,6 +335,8 @@ export class Tr2DataTextureManager extends IInitialize
    * Returns a block's pixel offset from the last packing Update, or -1 (Carbon cpp:211-220).
    *
    * @implemented
+   * @param {number} blockID The block's id.
+   * @returns {number} The block's pixel offset, or -1.
    * @carbon
    */
   GetTextureOffset(blockID)

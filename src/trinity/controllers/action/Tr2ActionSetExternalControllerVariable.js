@@ -96,6 +96,7 @@ export class Tr2ActionSetExternalControllerVariable extends ITr2ControllerAction
    * @adapted retains the existing binding-roots adapter. Native checks
    *   ITr2ControllerOwner on the owner, GetRootObject result and selected target;
    *   those nominal owner declarations are incomplete in the current domain.
+   * @param {object} controller The driving action controller.
    * @carbon
    */
   Link(controller)
@@ -124,6 +125,8 @@ export class Tr2ActionSetExternalControllerVariable extends ITr2ControllerAction
    *   source values use the authored constant; nonfinite source values are copied.
    *   Native Start keeps Link's controller rather than replacing it. That existing
    *   no-argument/refresh convenience remains outside this model-base removal.
+   * @param {object} [controller] The driving action controller; the linked one by default, and nothing happens without
+   *   one.
    * @carbon
    */
   Start(controller = this._controller)
@@ -152,6 +155,8 @@ export class Tr2ActionSetExternalControllerVariable extends ITr2ControllerAction
   /**
    * Relinks the destination on the native destinationOwner notification.
    *
+   * @param {string} propertyName The changed member's name.
+   * @returns {boolean} True.
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
@@ -167,6 +172,7 @@ export class Tr2ActionSetExternalControllerVariable extends ITr2ControllerAction
    * object ends, and Start links the owner again (cpp:36-39).
    *
    * @adapted our weak rows do not clear when their object ends, so an ended destination reads as none; goes when they do
+   * @returns {boolean} Whether a destination is held and not destructed.
    * @carbon
    */
   IsDestinationValid()
@@ -179,6 +185,7 @@ export class Tr2ActionSetExternalControllerVariable extends ITr2ControllerAction
    * Custom: native declares this method but provides no body or Blue exposure.
    *
    * @adapted
+   * @returns {boolean} Whether a variable name is authored.
    * @carbon
    */
   IsVariableValid()
@@ -220,6 +227,11 @@ export class Tr2ActionSetExternalControllerVariable extends ITr2ControllerAction
   /**
    * Writes the value through the destination's SetControllerVariable, returning
    * false when the destination or the method is absent. Empty names are forwarded.
+   *
+   * @param {object|null} destination The object whose controller variable is set.
+   * @param {string} variable The variable's name.
+   * @param {number} value The value.
+   * @returns {boolean} Whether the destination has SetControllerVariable and it was called.
    */
   static _setControllerVariable(destination, variable, value)
   {
@@ -238,6 +250,9 @@ export class Tr2ActionSetExternalControllerVariable extends ITr2ControllerAction
   /**
    * Normalizes an owner's binding roots into name/value pairs, accepting an
    * array, a Map, a `bindingRoots` property or a plain object.
+   *
+   * @param {*} owner The owner whose GetBindingRoots is called.
+   * @returns {Array<Array>} The binding roots as name and value pairs.
    */
   static _getBindingRoots(owner)
   {

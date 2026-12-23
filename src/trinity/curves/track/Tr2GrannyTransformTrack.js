@@ -60,6 +60,7 @@ export class Tr2GrannyTransformTrack extends Tr2GrannyTrack
    * Checks whether transform track handles are ready.
    *
    * @implemented
+   * @returns {boolean} Whether the position, orientation and scale curves are all set.
    * @carbon
    */
   TracksReady()
@@ -84,6 +85,9 @@ export class Tr2GrannyTransformTrack extends Tr2GrannyTrack
    * Applies transform track handles.
    *
    * @adapted
+   * @param {object} group The track group to find the named transform track in.
+   * @param {number} duration The animation's duration in seconds.
+   * @param {number} _timeStep The animation's time step in seconds; unused.
    * @carbon
    */
   ApplyTracks(group, duration, _timeStep)
@@ -114,6 +118,7 @@ export class Tr2GrannyTransformTrack extends Tr2GrannyTrack
    * (Tr2GrannyTransformTrack.cpp:27-53).
    *
    * @adapted
+   * @param {number} time Track-local time in seconds.
    * @carbon
    */
   UpdateValueImpl(time)

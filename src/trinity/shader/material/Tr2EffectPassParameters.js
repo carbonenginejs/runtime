@@ -96,6 +96,7 @@ export class Tr2EffectPassParameters extends PassParametersOwner
    * Records a resource this pass binds and marks the used-texture list stale.
    *
    * @implemented
+   * @param {object} resource The resource parameter.
    * @carbon
    */
   AddUsedResource(resource)
@@ -109,6 +110,7 @@ export class Tr2EffectPassParameters extends PassParametersOwner
    * pass's storage.
    *
    * @implemented
+   * @param {object} reroutable The rerouted parameter.
    * @carbon
    */
   AddReroutable(reroutable)
@@ -134,6 +136,8 @@ export class Tr2EffectPassParameters extends PassParametersOwner
    *
    * @adapted
    * @param type stage index into stageInput
+   * @param {ArrayBuffer|ArrayBufferView|ArrayLike<number>} contents The buffer contents.
+   * @param {number} size The byte count to copy.
    * @carbon
    */
   GetSharedConstantBuffer(type, contents, size)
@@ -144,6 +148,9 @@ export class Tr2EffectPassParameters extends PassParametersOwner
   /**
    * The stage input at the given index, created on demand; negative or
    * non-numeric indices clamp to 0.
+   *
+   * @param {number} type The stage index.
+   * @returns {Tr2MaterialStageInput} The stage input.
    */
   _stage(type)
   {

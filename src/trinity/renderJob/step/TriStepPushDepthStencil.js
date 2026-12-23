@@ -41,6 +41,7 @@ export class TriStepPushDepthStencil extends TriRenderStep
    * pushes that value instead.
    *
    * @adapted
+   * @param {Tr2DepthStencil|null} [depthStencil] The depth-stencil to push; omitted selects push-current mode.
    */
   __init__(depthStencil)
   {
@@ -56,6 +57,10 @@ export class TriStepPushDepthStencil extends TriRenderStep
    * job or the job's stack guard unwinds it.
    *
    * @adapted Using the surface renews it (IsGood); a set surface that is not prepared (or was released by the idle sweep) fails the step before pushing, instead of binding empty, so the job draws nothing.
+   * @param {number} _realTime Real time in Blue ticks; unused.
+   * @param {number} _simTime Simulation time in Blue ticks; unused.
+   * @param {object} renderContext The render context whose effect state manager does the push.
+   * @returns {number} RS_OK, or RS_FAILED when the set surface has no texture or the push fails.
    * @carbon
    */
   Execute(_realTime, _simTime, renderContext)

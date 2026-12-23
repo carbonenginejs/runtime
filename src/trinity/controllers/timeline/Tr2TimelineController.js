@@ -155,14 +155,22 @@ export class Tr2TimelineController extends ITr2ActionController
   /** @carbon */
   _bindingPathRoots = [];
 
-  /** Blue property alias for the controller's runtime timeline clock. */
+  /**
+   * Blue property alias for the controller's runtime timeline clock.
+   *
+   * @returns {number} The timeline time in seconds.
+   */
   @type.float32
   get time()
   {
     return this.GetTime();
   }
 
-  /** Sets the Blue timeline-clock alias through Carbon's SetTime path. */
+  /**
+   * Sets the Blue timeline-clock alias through Carbon's SetTime path.
+   *
+   * @param {number} value The timeline time in seconds.
+   */
   set time(value)
   {
     this.SetTime(value);
@@ -172,6 +180,7 @@ export class Tr2TimelineController extends ITr2ActionController
    * Links actions, variables, and event handlers to an owner.
    *
    * @adapted
+   * @param {object} owner The object the controller is linked to.
    * @carbon
    */
   Link(owner)
@@ -215,6 +224,7 @@ export class Tr2TimelineController extends ITr2ActionController
    * Unlinks runtime children and clears owner state.
    *
    * @implemented
+   * @param {number} [reason] The UnlinkReason value; DELETING skips stopping the actions.
    * @carbon
    */
   Unlink(reason = UnlinkReason.UNLINKING)
@@ -250,6 +260,7 @@ export class Tr2TimelineController extends ITr2ActionController
    * Checks whether this timeline is linked.
    *
    * @implemented
+   * @returns {boolean} Whether an owner is held.
    * @carbon
    */
   IsLinked()
@@ -310,6 +321,7 @@ export class Tr2TimelineController extends ITr2ActionController
    *
    * @adapted the action range toggling runs through `_SetTime`, and the
    *   controller mutex and stats scopes are omitted (one JavaScript thread).
+   * @param {number} [normalizedUpdateFrequency] 0..1 detail level between the min and max frequency, for the throttle.
    * @carbon
    */
   Update(normalizedUpdateFrequency = 0.5)
@@ -374,6 +386,8 @@ export class Tr2TimelineController extends ITr2ActionController
    * Sets a named variable.
    *
    * @implemented
+   * @param {string} name The variable's name.
+   * @param {number} value The value.
    * @carbon
    */
   SetVariable(name, value)
@@ -386,6 +400,7 @@ export class Tr2TimelineController extends ITr2ActionController
    * Handles a named event.
    *
    * @implemented
+   * @param {string} eventName The event's name; handlers with that name execute while playing.
    */
   HandleEvent(eventName)
   {
@@ -406,6 +421,7 @@ export class Tr2TimelineController extends ITr2ActionController
    * Gets the linked owner.
    *
    * @implemented
+   * @returns {object|null} The owner, or null when unlinked.
    */
   GetOwner()
   {
@@ -418,6 +434,8 @@ export class Tr2TimelineController extends ITr2ActionController
    * @adapted Invokes stored JavaScript functions and reports exceptions through
    *   CcpLog, preserving Carbon's continuation after a failed callback.
    *   Returns whether a matching callback was invoked; native returns void.
+   * @param {string} callbackName The callback name.
+   * @returns {boolean} Whether a matching callback was invoked; false when not playing.
    * @carbon
    */
   Callback(callbackName)
@@ -450,6 +468,7 @@ export class Tr2TimelineController extends ITr2ActionController
    * Registers an updateable object.
    *
    * @implemented
+   * @param {object} updateable The object whose Update is called each controller update.
    * @carbon
    */
   RegisterUpdateable(updateable)
@@ -461,6 +480,7 @@ export class Tr2TimelineController extends ITr2ActionController
    * Unregisters an updateable object.
    *
    * @implemented
+   * @param {object} updateable The object to remove.
    * @carbon
    */
   UnRegisterUpdateable(updateable)
@@ -472,6 +492,7 @@ export class Tr2TimelineController extends ITr2ActionController
    * Gets named roots for controller binding paths.
    *
    * @adapted
+   * @returns {Array<Array>} Name and object pairs: Owner, then each variable by name.
    * @carbon
    */
   GetBindingPathRoots()
@@ -494,6 +515,8 @@ export class Tr2TimelineController extends ITr2ActionController
    * Gets a float variable by name.
    *
    * @implemented
+   * @param {string} name The variable's name.
+   * @returns {number|undefined} The variable's value, or undefined when there is none.
    * @carbon
    */
   GetFloatVariableByName(name)
@@ -506,6 +529,7 @@ export class Tr2TimelineController extends ITr2ActionController
    * Appends expression metadata for variables.
    *
    * @implemented
+   * @param {object[]} out The term list each variable's term is appended to.
    * @carbon
    */
   GetExpressionTermInfo(out)
@@ -525,6 +549,7 @@ export class Tr2TimelineController extends ITr2ActionController
    * Gets expression variable metadata.
    *
    * @implemented
+   * @returns {object[]} Each variable's name, index and byte offset.
    * @carbon
    */
   GetVariableView()
@@ -536,6 +561,7 @@ export class Tr2TimelineController extends ITr2ActionController
    * Gets expression variable data.
    *
    * @implemented
+   * @returns {Float32Array} The variable values.
    * @carbon
    */
   GetVariableBuffer()
@@ -547,6 +573,7 @@ export class Tr2TimelineController extends ITr2ActionController
    * Ensures the expression temporary arena is large enough.
    *
    * @implemented
+   * @param {number} size The minimum size in bytes.
    * @carbon
    */
   EnsureTempArenaSize(size)
@@ -561,6 +588,7 @@ export class Tr2TimelineController extends ITr2ActionController
    * Gets the expression temporary arena.
    *
    * @implemented
+   * @returns {ArrayBuffer} The arena.
    * @carbon
    */
   GetTempArena()
@@ -573,6 +601,8 @@ export class Tr2TimelineController extends ITr2ActionController
    * Source: trinity/trinity/Controllers/Tr2TimelineController.cpp:366-375
    *
    * @adapted JavaScript numeric timestamps represent native Be::Time values.
+   * @param {number} oldTime The sim clock before the rebase, in Blue ticks.
+   * @param {number} newTime The sim clock after the rebase, in Blue ticks.
    * @carbon
    */
   OnSimClockRebase(oldTime, newTime)
@@ -589,6 +619,7 @@ export class Tr2TimelineController extends ITr2ActionController
    * Gets action count.
    *
    * @implemented
+   * @returns {number} The number of actions.
    */
   GetActionCount()
   {
@@ -779,6 +810,10 @@ export class Tr2TimelineController extends ITr2ActionController
    * Starts it immediately when playback covers its enabled range.
    *
    * @adapted Stores a Tr2TimelineEntry object in place of Carbon's value struct.
+   * @param {ITr2ControllerAction|null} action The action; null adds nothing.
+   * @param {number} startTime The timeline time the action starts, in seconds.
+   * @param {number} endTime The timeline time the action ends, in seconds.
+   * @param {number} [trackID] The track the action belongs to.
    */
   AddAction(action, startTime, endTime, trackID = 0)
   {
@@ -849,6 +884,8 @@ export class Tr2TimelineController extends ITr2ActionController
    * Checks whether a track is enabled.
    *
    * @implemented
+   * @param {number} trackID The track.
+   * @returns {boolean} Whether the track is enabled.
    */
   IsTrackEnabled(trackID)
   {
@@ -859,6 +896,8 @@ export class Tr2TimelineController extends ITr2ActionController
    * Enables or disables a track.
    *
    * @adapted
+   * @param {number} trackID The track.
+   * @param {boolean} enable Whether to enable it.
    */
   EnableTrack(trackID, enable)
   {
@@ -895,6 +934,8 @@ export class Tr2TimelineController extends ITr2ActionController
    * Registers a callback.
    *
    * @adapted
+   * @param {string} name The callback name.
+   * @param {Function} callback The function called by Callback.
    */
   RegisterCallback(name, callback)
   {
@@ -918,6 +959,7 @@ export class Tr2TimelineController extends ITr2ActionController
    * Gets current timeline time.
    *
    * @implemented
+   * @returns {number} The timeline time in seconds.
    * @carbon
    */
   GetTime()
@@ -929,6 +971,7 @@ export class Tr2TimelineController extends ITr2ActionController
    * Sets current timeline time and toggles action activity.
    *
    * @adapted
+   * @param {number} time The timeline time in seconds; ignored unless playing.
    * @carbon
    */
   SetTime(time)
@@ -946,6 +989,8 @@ export class Tr2TimelineController extends ITr2ActionController
    * skipped over in one step is started and stopped back to back so it is not
    * silently missed.
    *
+   * @param {number} time The new timeline time in seconds.
+   * @param {boolean} includePassedActions Whether actions whose whole range was skipped start and stop.
    * @carbon
    */
   _SetTime(time, includePassedActions)
@@ -1033,6 +1078,10 @@ export class Tr2TimelineController extends ITr2ActionController
   /**
    * Checks whether a time falls in an entry's range; the start is inclusive and
    * the end exclusive.
+   *
+   * @param {number} time The time.
+   * @param {{startTime: number, endTime: number}} entry The range.
+   * @returns {boolean} Whether the time is in the range.
    */
   static _inRange(time, entry)
   {
@@ -1042,6 +1091,11 @@ export class Tr2TimelineController extends ITr2ActionController
   /**
    * Checks whether an entry's whole range fell inside a single update step,
    * meaning the action was never observed active.
+   *
+   * @param {number} oldTime The time before the step.
+   * @param {number} newTime The time after the step.
+   * @param {{startTime: number, endTime: number}} entry The entry's range.
+   * @returns {boolean} Whether both ends of the entry fall in the step.
    */
   static _crossedRange(oldTime, newTime, entry)
   {

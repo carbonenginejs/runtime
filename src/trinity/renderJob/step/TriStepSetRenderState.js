@@ -40,6 +40,8 @@ export class TriStepSetRenderState extends TriRenderStep
    * of the pair throws.
    *
    * @adapted
+   * @param {number} [state] The TriD3DRenderState value to set.
+   * @param {number} [value] The value for that state.
    */
   __init__(state, value)
   {
@@ -59,6 +61,8 @@ export class TriStepSetRenderState extends TriRenderStep
    * Sets the state selector and its value together, both coerced to unsigned
    * 32-bit.
    *
+   * @param {number} state The TriD3DRenderState value; stored as an unsigned integer.
+   * @param {number} value The value for that state; stored as an unsigned integer.
    * @carbon
    */
   SetStateAndValue(state, value)
@@ -72,6 +76,10 @@ export class TriStepSetRenderState extends TriRenderStep
    * real pipeline state.
    *
    * @implemented
+   * @param {number} _realTime Real time in Blue ticks; unused.
+   * @param {number} _simTime Simulation time in Blue ticks; unused.
+   * @param {object} renderContext The render context that takes the state and value.
+   * @returns {number} RS_OK.
    * @carbon
    */
   Execute(_realTime, _simTime, renderContext)

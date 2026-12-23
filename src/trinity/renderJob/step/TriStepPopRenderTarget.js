@@ -31,6 +31,7 @@ export class TriStepPopRenderTarget extends TriRenderStep
    * Stores the render-target slot to pop.
    *
    * @adapted
+   * @param {number} [slot] The render-target slot to pop; stored as an unsigned integer.
    */
   __init__(slot = 0)
   {
@@ -42,6 +43,10 @@ export class TriStepPopRenderTarget extends TriRenderStep
    * or the job's stack guard reports an underflow.
    *
    * @implemented
+   * @param {number} _realTime Real time in Blue ticks; unused.
+   * @param {number} _simTime Simulation time in Blue ticks; unused.
+   * @param {object} renderContext The render context whose effect state manager does the pop.
+   * @returns {number} RS_OK.
    * @carbon
    */
   Execute(_realTime, _simTime, renderContext)

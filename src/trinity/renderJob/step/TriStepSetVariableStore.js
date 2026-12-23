@@ -39,6 +39,8 @@ export class TriStepSetVariableStore extends TriRenderStep
    * Carbon method __init__ -> py__init__ (MAP_METHOD_AND_WRAP_OPTIONAL_ARGS).
    *
    * @adapted
+   * @param {string} [name] The name of the variable the step writes.
+   * @param {*} [value] The value the step writes; omitted or null leaves the value unset.
    */
   __init__(name = undefined, value = undefined)
   {
@@ -50,6 +52,7 @@ export class TriStepSetVariableStore extends TriRenderStep
    * Sets the name of the variable this step writes.
    *
    * @implemented
+   * @param {string} name The variable's name.
    * @carbon
    */
   SetName(name)
@@ -61,6 +64,7 @@ export class TriStepSetVariableStore extends TriRenderStep
    * The value this step writes into the variable store.
    *
    * @adapted
+   * @returns {*} The stored value; an array or typed array is returned as a copy.
    * @carbon
    */
   GetValue()
@@ -75,6 +79,7 @@ export class TriStepSetVariableStore extends TriRenderStep
    * later mutation by the caller cannot change what the step publishes.
    *
    * @adapted
+   * @param {*} value The value; an array or typed array is copied.
    * @carbon
    */
   SetValue(value)
@@ -87,6 +92,10 @@ export class TriStepSetVariableStore extends TriRenderStep
    * that variable see it from this point in the job order onward.
    *
    * @adapted
+   * @param {number} _realTime Real time in Blue ticks; unused.
+   * @param {number} _simTime Simulation time in Blue ticks; unused.
+   * @param {object} _renderContext The render context; unused.
+   * @returns {number} RS_OK.
    * @carbon
    */
   Execute(_realTime, _simTime, _renderContext)

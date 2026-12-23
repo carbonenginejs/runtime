@@ -51,6 +51,7 @@ export class Tr2ActionSetAudioSwitch extends ITr2ControllerAction
    * Sets a Wwise-style switch on a named emitter.
    *
    * @implemented
+   * @param {object} controller The driving action controller; its owner holds the emitter.
    * @carbon
    */
   Start(controller)
@@ -65,6 +66,7 @@ export class Tr2ActionSetAudioSwitch extends ITr2ControllerAction
    * Starts manually with an explicit controller.
    *
    * @adapted TypeError represents the native null-controller Python error.
+   * @param {object} controller The driving action controller; a missing one throws a TypeError.
    */
   StartWithController(controller)
   {

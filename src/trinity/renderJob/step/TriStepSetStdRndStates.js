@@ -54,6 +54,7 @@ export class TriStepSetStdRndStates extends TriRenderStep
    * opaque mode in place.
    *
    * @adapted
+   * @param {number} [state] The RenderingMode value to set.
    */
   __init__(state)
   {
@@ -63,6 +64,7 @@ export class TriStepSetStdRndStates extends TriRenderStep
   /**
    * Sets the rendering mode, silently ignoring values at or above RM_COUNT.
    *
+   * @param {number} state The RenderingMode value; values at or above RM_COUNT are ignored.
    * @carbon
    */
   SetState(state)
@@ -79,6 +81,10 @@ export class TriStepSetStdRndStates extends TriRenderStep
    * rendering mode; which states that block contains is the render context's concern.
    *
    * @implemented
+   * @param {number} _realTime Real time in Blue ticks; unused.
+   * @param {number} _simTime Simulation time in Blue ticks; unused.
+   * @param {object} renderContext The render context that applies the standard states.
+   * @returns {number} RS_OK.
    * @carbon
    */
   Execute(_realTime, _simTime, renderContext)

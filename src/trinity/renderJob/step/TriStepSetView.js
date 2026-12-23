@@ -39,6 +39,8 @@ export class TriStepSetView extends TriRenderStep
    * Stores the view and camera the step chooses between at execution time.
    *
    * @adapted
+   * @param {TriView|null} [view] The view whose transform is set.
+   * @param {EveCamera|null} [camera] The camera used when no view is set.
    */
   __init__(view = null, camera = null)
   {
@@ -50,6 +52,8 @@ export class TriStepSetView extends TriRenderStep
    * when both are set.
    *
    * @adapted
+   * @param {TriView|null} view The view whose transform is set.
+   * @param {EveCamera|null} camera The camera used when no view is set.
    */
   SetViewCameraParent(view, camera)
   {
@@ -64,6 +68,10 @@ export class TriStepSetView extends TriRenderStep
    * resulting view matrix (TriStepSetView.cpp:21-33).
    *
    * @implemented
+   * @param {number} realTime Real time in Blue ticks, passed to the camera's update.
+   * @param {number} simTime Simulation time in Blue ticks, passed to the camera's update.
+   * @param {object} renderContext The render context whose viewport gives the camera's aspect ratio.
+   * @returns {number} RS_OK.
    * @carbon
    */
   Execute(realTime, simTime, renderContext)

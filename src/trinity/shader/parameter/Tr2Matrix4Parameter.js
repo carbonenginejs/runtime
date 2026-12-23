@@ -63,6 +63,7 @@ export class Tr2Matrix4Parameter extends ITriEffectParameter
    * The shader constant name this matrix binds to; empty until authored.
    *
    * @implemented
+   * @returns {string} The parameter's name.
    * @carbon
    */
   GetParameterName()
@@ -74,6 +75,8 @@ export class Tr2Matrix4Parameter extends ITriEffectParameter
    * Content hash: matrix bytes then name.
    *
    * @adapted
+   * @param {number} [startingHash] The hash to continue from; the FNV-1 initial value by default.
+   * @returns {number} The hash.
    * @carbon
    */
   GetHashValue(startingHash = FNV1_INITIAL)
@@ -86,6 +89,7 @@ export class Tr2Matrix4Parameter extends ITriEffectParameter
    *
    * @implemented
    * @param {Float32Array} out Receives the 16 components.
+   * @returns {Float32Array} out.
    * @carbon
    */
   GetValue(out)
@@ -109,6 +113,7 @@ export class Tr2Matrix4Parameter extends ITriEffectParameter
    * one is set.
    *
    * @implemented
+   * @param {ArrayLike<number>} value The 16 components.
    * @carbon
    */
   SetValue(value)
@@ -130,6 +135,7 @@ export class Tr2Matrix4Parameter extends ITriEffectParameter
    * Whether reads and writes currently go through an external destination.
    *
    * @implemented
+   * @returns {boolean} Whether a reroute destination is set.
    * @carbon
    */
   IsRerouted()
@@ -141,7 +147,8 @@ export class Tr2Matrix4Parameter extends ITriEffectParameter
    * Points the parameter at an external destination and seeds it with the current matrix; a target under 64 bytes or not writable as 16 components clears the reroute instead. Bindings are notified of the effective destination either way.
    *
    * @adapted
-   * @param size destination capacity in bytes, not components
+   * @param {Float32Array|null} dest The external destination, written as 16 components.
+   * @param {number} [size] destination capacity in bytes, not components
    * @carbon
    */
   SetDestination(dest, size = 64)
@@ -171,6 +178,7 @@ export class Tr2Matrix4Parameter extends ITriEffectParameter
    * borrowed, not copied.
    *
    * @adapted
+   * @returns {{dest: Float32Array, size: number}} The array and its size in bytes.
    * @carbon
    */
   GetDestination()
@@ -186,6 +194,7 @@ export class Tr2Matrix4Parameter extends ITriEffectParameter
    * duplicates are ignored.
    *
    * @adapted
+   * @param {object} binding The value binding told of destination changes.
    * @carbon
    */
   RegisterBinding(binding)
@@ -198,6 +207,7 @@ export class Tr2Matrix4Parameter extends ITriEffectParameter
    * Stops notifying a binding; unknown bindings are ignored.
    *
    * @adapted
+   * @param {object} binding The value binding to remove.
    * @carbon
    */
   UnregisterBinding(binding)
@@ -216,6 +226,7 @@ export class Tr2Matrix4Parameter extends ITriEffectParameter
    * handle.
    *
    * @adapted
+   * @param {object|null} effectRes The shader whose reflected constants are checked; null when there is none.
    * @carbon
    */
   RebuildEffectHandles(effectRes)
@@ -234,6 +245,7 @@ export class Tr2Matrix4Parameter extends ITriEffectParameter
    * returns true.
    *
    * @implemented
+   * @returns {boolean} True.
    */
   Initialize()
   {
@@ -254,6 +266,8 @@ export class Tr2Matrix4Parameter extends ITriEffectParameter
    * Carbon declaration: Tr2Matrix4Parameter::CopyValueToEffect (trinity/trinity/Shader/Parameter/Tr2Matrix4Parameter.h:45).
    *
    * @adapted
+   * @param {number} _inputType The shader stage; unused.
+   * @param {Float32Array} out Receives the 16 components.
    * @carbon
    */
   CopyValueToEffect(_inputType, out)
@@ -261,7 +275,12 @@ export class Tr2Matrix4Parameter extends ITriEffectParameter
     this.GetValue(out);
   }
 
-  /** JS convenience: raw values this parameter class claims for map-form inference. */
+  /**
+   * JS convenience: raw values this parameter class claims for map-form inference.
+   *
+   * @param {*} value The raw value.
+   * @returns {boolean} Whether it is an array or typed array of 16 numbers.
+   */
   static isValue(value)
   {
     return (Array.isArray(value) || ArrayBuffer.isView(value)) && value.length === 16 && Array.prototype.every.call(value, component => typeof component === "number");

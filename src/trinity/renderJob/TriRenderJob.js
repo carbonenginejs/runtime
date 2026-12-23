@@ -116,6 +116,7 @@ export class TriRenderJob extends IRoot
    * through this accessor ("lists can change when executed").
    *
    * @implemented
+   * @returns {BlueList} The job's step list.
    * @carbon
    */
   Steps()
@@ -247,6 +248,9 @@ export class TriRenderJob extends IRoot
 
   /**
    * Validates the canonical step identity and reads its required enable method.
+   *
+   * @param {TriRenderStep} step The step to test; anything that does not extend TriRenderStep throws.
+   * @returns {boolean} The step's IsEnabled result.
    */
   static _isStepEnabled(step)
   {
@@ -259,6 +263,13 @@ export class TriRenderJob extends IRoot
 
   /**
    * Delegates step setup to the canonical render context.
+   *
+   * @param {Tr2RenderContext} executor The render context whose step executor runs the hook.
+   * @param {TriRenderStep} step The step to begin.
+   * @param {number} realTime Real time in Blue ticks.
+   * @param {number} simTime Simulation time in Blue ticks.
+   * @param {TriRenderJob} job The job the step belongs to.
+   * @returns {*} Whatever the step executor's BeginStep returns.
    */
   static _beginStep(executor, step, realTime, simTime, job)
   {
@@ -267,6 +278,13 @@ export class TriRenderJob extends IRoot
 
   /**
    * Delegates step execution to the canonical render context.
+   *
+   * @param {Tr2RenderContext} executor The render context whose step executor runs the step.
+   * @param {TriRenderStep} step The step to execute.
+   * @param {number} realTime Real time in Blue ticks.
+   * @param {number} simTime Simulation time in Blue ticks.
+   * @param {TriRenderJob} job The job the step belongs to.
+   * @returns {number} The step result the step executor's ExecuteStep returns.
    */
   static _executeStep(executor, step, realTime, simTime, job)
   {
@@ -275,6 +293,13 @@ export class TriRenderJob extends IRoot
 
   /**
    * Delegates step teardown to the canonical render context.
+   *
+   * @param {Tr2RenderContext} executor The render context whose step executor runs the hook.
+   * @param {TriRenderStep} step The step to end.
+   * @param {number} realTime Real time in Blue ticks.
+   * @param {number} simTime Simulation time in Blue ticks.
+   * @param {TriRenderJob} job The job the step belongs to.
+   * @returns {*} Whatever the step executor's EndStep returns.
    */
   static _endStep(executor, step, realTime, simTime, job)
   {
@@ -283,6 +308,10 @@ export class TriRenderJob extends IRoot
 
   /**
    * Reads a stack depth from the canonical context and normalizes its value.
+   *
+   * @param {Tr2RenderContext} executor The render context to read.
+   * @param {string} method The name of the context's stack-size method to call.
+   * @returns {number} The depth truncated to an integer; 0 when it is not a finite non-negative number.
    */
   static _stackSize(executor, method)
   {
@@ -294,6 +323,12 @@ export class TriRenderJob extends IRoot
    * Reports a stack-underflow diagnostic when the executor's render-target or
    * depth-stencil depth has dropped below the depth recorded at job entry, the
    * condition Carbon asserts on (TriRenderJob.cpp:63-64).
+   *
+   * @param {Tr2RenderContext} executor The render context whose stack depths are read.
+   * @param {number} preRT The render-target depth recorded at job entry.
+   * @param {number} preDS The depth-stencil depth recorded at job entry.
+   * @param {TriRenderJob} job The job, recorded in the diagnostic.
+   * @param {TriRenderStep|null} step The step just run, recorded in the diagnostic; null after the job.
    */
   static _diagnoseUnderflow(executor, preRT, preDS, job, step)
   {
@@ -307,6 +342,13 @@ export class TriRenderJob extends IRoot
    * Pops the executor's stack back down to the depth recorded at job entry,
    * mirroring Carbon's stack repair loop (TriRenderJob.cpp:85-92), and stops
    * early if a pop fails to reduce the depth.
+   *
+   * @param {Tr2RenderContext} executor The render context whose stack is popped.
+   * @param {string} sizeMethod The name of the context's stack-size method.
+   * @param {string} popMethod The name of the context's pop method.
+   * @param {number} baseline The depth to pop back to.
+   * @param {TriRenderJob} job The job, recorded in the diagnostic.
+   * @param {string} stack The stack's name, recorded in the diagnostic.
    */
   static _unwind(executor, sizeMethod, popMethod, baseline, job, stack)
   {
@@ -323,6 +365,10 @@ export class TriRenderJob extends IRoot
 
   /**
    * Forwards a typed diagnostic record to the canonical render context.
+   *
+   * @param {Tr2RenderContext} executor The render context that records the diagnostic.
+   * @param {string} type The diagnostic's type.
+   * @param {object} detail The diagnostic's other fields.
    */
   static _diagnose(executor, type, detail)
   {

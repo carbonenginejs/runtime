@@ -30,6 +30,7 @@ export class TriStepRenderSceneDebug extends TriRenderStep
    * Carbon method __init__ -> py__init__ (MAP_METHOD_AND_WRAP_OPTIONAL_ARGS).
    *
    * @implemented
+   * @param {ITr2Scene|null} [scene] The scene whose debug information is rendered.
    */
   __init__(scene = null)
   {
@@ -40,6 +41,10 @@ export class TriStepRenderSceneDebug extends TriRenderStep
    * Renders the bound scene through its debug representation and reports the step complete.
    *
    * @implemented
+   * @param {number} _realTime Real time in Blue ticks; unused.
+   * @param {number} _simTime Simulation time in Blue ticks; unused.
+   * @param {object} renderContext The render context the debug information renders through.
+   * @returns {number} RS_OK.
    * @carbon
    */
   Execute(_realTime, _simTime, renderContext)

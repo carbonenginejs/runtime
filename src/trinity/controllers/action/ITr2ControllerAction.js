@@ -94,6 +94,10 @@ export class ITr2ControllerAction extends IRoot
   /**
    * Resolves the object an action operates on, preferring an explicitly supplied
    * owner over the controller's own owner.
+   *
+   * @param {object} controller The driving controller; its GetOwner is used when no owner is given.
+   * @param {object|null} [owner] An explicitly supplied owner.
+   * @returns {object} The owner.
    */
   static getOwner(controller, owner = null)
   {
@@ -103,6 +107,10 @@ export class ITr2ControllerAction extends IRoot
   /**
    * Throws a TypeError naming the calling method when an action is invoked
    * without a controller.
+   *
+   * @param {object|null} controller The controller to check.
+   * @param {string} methodName The name of the calling method, used in the error.
+   * @returns {object} The controller.
    */
   static requireController(controller, methodName)
   {
@@ -116,6 +124,11 @@ export class ITr2ControllerAction extends IRoot
   /**
    * Calls a method on a duck-typed target if it exists, returning undefined
    * rather than throwing when the target does not implement it.
+   *
+   * @param {*} target The target to call.
+   * @param {string} methodName The method's name.
+   * @param {...*} args The arguments passed to the method.
+   * @returns {*} The method's result, or undefined when the target lacks it.
    */
   static callTarget(target, methodName, ...args)
   {
@@ -125,6 +138,10 @@ export class ITr2ControllerAction extends IRoot
   /**
    * Converts a value to a finite number, substituting the fallback for NaN and
    * infinities.
+   *
+   * @param {*} value The value to convert.
+   * @param {number} [fallback] The value used when the conversion is not finite.
+   * @returns {number} The finite number, or the fallback.
    */
   static toNumber(value, fallback = 0)
   {
@@ -135,13 +152,23 @@ export class ITr2ControllerAction extends IRoot
   /**
    * Checks whether a value is an object carrying the named key, including
    * inherited keys.
+   *
+   * @param {*} value The value to check.
+   * @param {string} key The key's name.
+   * @returns {boolean} Whether the value is an object with the key.
    */
   static hasProperty(value, key)
   {
     return !!value && typeof value === "object" && key in value;
   }
 
-  /** Checks whether a value is an object whose named key is callable. */
+  /**
+   * Checks whether a value is an object whose named key is callable.
+   *
+   * @param {*} value The value to check.
+   * @param {string} key The key's name.
+   * @returns {boolean} Whether the key holds a function.
+   */
   static hasFunction(value, key)
   {
     return this.hasProperty(value, key) && typeof value[key] === "function";
@@ -150,6 +177,9 @@ export class ITr2ControllerAction extends IRoot
   /**
    * Narrows a value to an object reference, returning null for primitives and
    * nullish values.
+   *
+   * @param {*} value The value to narrow.
+   * @returns {object|null} The value when it is an object, otherwise null.
    */
   static asObject(value)
   {
@@ -159,6 +189,10 @@ export class ITr2ControllerAction extends IRoot
   /**
    * Reads a property from a duck-typed target, returning undefined when the
    * target is not an object or lacks the key.
+   *
+   * @param {*} target The target to read.
+   * @param {string} propertyName The property's name.
+   * @returns {*} The property's value, or undefined.
    */
   static getProperty(target, propertyName)
   {
@@ -168,6 +202,10 @@ export class ITr2ControllerAction extends IRoot
   /**
    * Resolves the object held by an owner's named parameter, accepting
    * GetParameterObject, parameterObject or object as the payload accessor.
+   *
+   * @param {*} owner The owner whose parameter is looked up by GetParameterByName.
+   * @param {string} name The parameter's name.
+   * @returns {object|null} The parameter's object, or null.
    */
   static getParameterOwner(owner, name)
   {
@@ -182,6 +220,10 @@ export class ITr2ControllerAction extends IRoot
   /**
    * Finds a named sound emitter on the owner, or null when the owner exposes no
    * emitter lookup.
+   *
+   * @param {*} owner The owner to search.
+   * @param {string} name The emitter's name.
+   * @returns {object|null} The emitter, or null.
    */
   static findSoundEmitter(owner, name)
   {
@@ -191,6 +233,9 @@ export class ITr2ControllerAction extends IRoot
   /**
    * Resolves an owner's animation controller from either the
    * GetAnimationController method or the animationController property.
+   *
+   * @param {*} owner The owner to read.
+   * @returns {object|null} The animation controller, or null.
    */
   static getAnimationController(owner)
   {

@@ -34,6 +34,7 @@ export class TriStepPresentSwapChain extends TriRenderStep
    * Stores the swap chain to present.
    *
    * @adapted
+   * @param {Tr2SwapChain|null} [swapChain] The swap chain to present.
    */
   __init__(swapChain = null)
   {
@@ -48,6 +49,10 @@ export class TriStepPresentSwapChain extends TriRenderStep
    * Carbon does not have, which reached an AL present that ignored the argument.
    *
    * @implemented
+   * @param {number} _realTime Real time in Blue ticks; unused.
+   * @param {number} _simTime Simulation time in Blue ticks; unused.
+   * @param {object} renderContext The render context the swap chain presents through.
+   * @returns {number} RS_OK.
    * @carbon
    */
   Execute(_realTime, _simTime, renderContext)

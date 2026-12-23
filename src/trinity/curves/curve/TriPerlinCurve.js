@@ -44,13 +44,21 @@ export class TriPerlinCurve extends ITriScalarFunction
   })
   static expressionCurveFakeRandom = false;
 
-  /** Reads the shared Carbon TriRand state through the compatibility API. */
+  /**
+   * Reads the shared Carbon TriRand state through the compatibility API.
+   *
+   * @returns {number} The TriRand seed.
+   */
   static get _triRandState()
   {
     return carbonRandom.triRandGetSeed();
   }
 
-  /** Seeds the shared Carbon TriRand stream through the compatibility API. */
+  /**
+   * Seeds the shared Carbon TriRand stream through the compatibility API.
+   *
+   * @param {number} seed The seed.
+   */
   static set _triRandState(seed)
   {
     carbonRandom.triSrand(seed);
@@ -108,6 +116,7 @@ export class TriPerlinCurve extends ITriScalarFunction
    * Updates the cached value for the supplied time.
    *
    * @implemented
+   * @param {number} time Time in seconds.
    * @carbon
    */
   UpdateValue(time)
@@ -120,6 +129,8 @@ export class TriPerlinCurve extends ITriScalarFunction
    * time is unchanged since the last call. This is the native double-seconds overload; Update__Ticks is the Be::Time one.
    *
    * @implemented
+   * @param {number} time Time in seconds.
+   * @returns {number} The cached value.
    * @carbon
    */
   Update(time)
@@ -140,6 +151,8 @@ export class TriPerlinCurve extends ITriScalarFunction
    * @adapted JavaScript Number seconds follows the native double overload; GetValueAt__Ticks is the Be::Time overload
    *   with its first-call origin. Existing
    *   noise arithmetic retains JS precision rather than native float rounding.
+   * @param {number} time Time in seconds.
+   * @returns {number} The noise mapped to [offset, offset + scale].
    * @carbon
    */
   GetValueAt(time)
@@ -198,6 +211,7 @@ export class TriPerlinCurve extends ITriScalarFunction
    * Carbon declaration: TriPerlinCurve::ScaleTime (trinity/trinity/TriSequencer.h:212).
    *
    * @implemented
+   * @param {number} scale The new output scale.
    * @carbon
    */
   ScaleTime(scale)
@@ -209,6 +223,12 @@ export class TriPerlinCurve extends ITriScalarFunction
    * Evaluates Carbon's 1D fractal Perlin noise, returning a value in roughly
    * [-1, 1]. Custom compatibility wrapper retains the existing static API;
    * native PerlinNoise1D is a free function in TriMath.cpp.
+   *
+   * @param {number} position The noise coordinate.
+   * @param {number} inverseAmplitude The inverse of the amplitude scale between octaves.
+   * @param {number} frequency The frequency scale between octaves.
+   * @param {number} octaves The number of octaves summed.
+   * @returns {number} The fractal noise value.
    */
   static PerlinNoise1D(position, inverseAmplitude, frequency, octaves)
   {
@@ -221,6 +241,7 @@ export class TriPerlinCurve extends ITriScalarFunction
    * so offsets match that sequence. The state is shared with other TriRand callers, as in Carbon.
    *
    * @adapted
+   * @returns {number} TriRandInt for the limit 10000000000 truncated to a 32-bit integer.
    */
   static _nextStartOffset()
   {

@@ -47,6 +47,9 @@ export class CjsGrannyCurves
    * Unwraps an arbitrary loader result down to the object that actually carries
    * an `animations` array, searching nested json/data/value/source/fileInfo keys
    * up to eight levels deep.
+   *
+   * @param {*} value A loader result.
+   * @returns {object|null} The object carrying the animations array, or null.
    */
   static getTrackSource(value)
   {
@@ -56,6 +59,9 @@ export class CjsGrannyCurves
   /**
    * Gets a source's animation list, accepting either the camel-case or
    * Pascal-case key and returning an empty array when absent.
+   *
+   * @param {object} source A Granny source.
+   * @returns {object[]} The source's animations, or an empty array.
    */
   static getAnimations(source)
   {
@@ -65,6 +71,9 @@ export class CjsGrannyCurves
   /**
    * Gets an animation's track group list, accepting either the camel-case or
    * Pascal-case key and returning an empty array when absent.
+   *
+   * @param {object} animation A Granny animation.
+   * @returns {object[]} The animation's track groups, or an empty array.
    */
   static getTrackGroups(animation)
   {
@@ -74,6 +83,9 @@ export class CjsGrannyCurves
   /**
    * Gets an animation's duration in seconds, or 0 when it is absent or
    * non-numeric.
+   *
+   * @param {object} animation A Granny animation.
+   * @returns {number} The duration in seconds, or 0.
    */
   static getAnimationDuration(animation)
   {
@@ -83,6 +95,9 @@ export class CjsGrannyCurves
   /**
    * Gets an animation's authored time step in seconds, or 0 when it is absent or
    * non-numeric.
+   *
+   * @param {object} animation A Granny animation.
+   * @returns {number} The time step in seconds, or 0.
    */
   static getAnimationTimeStep(animation)
   {
@@ -92,6 +107,10 @@ export class CjsGrannyCurves
   /**
    * Finds a named transform track in a track group and returns it with its
    * orientation, position and scaleShear curves normalized to camel-case keys.
+   *
+   * @param {object} group The track group to search.
+   * @param {string} name The track's name.
+   * @returns {object|null} A copy of the track with camel-case keys, or null when the group or track is missing.
    */
   static findTransformTrack(group, name)
   {
@@ -108,6 +127,10 @@ export class CjsGrannyCurves
   /**
    * Finds a named vector track in a track group and returns it with its
    * valueCurve normalized to a camel-case key.
+   *
+   * @param {object} group The track group to search.
+   * @param {string} name The track's name.
+   * @returns {object|null} A copy of the track with camel-case keys, or null when the group or track is missing.
    */
   static findVectorTrack(group, name)
   {
@@ -121,7 +144,13 @@ export class CjsGrannyCurves
     return track ? CjsGrannyCurves._normalizeVectorTrack(track) : null;
   }
 
-  /** Finds a named text (event) track in a track group, or null. */
+  /**
+   * Finds a named text (event) track in a track group, or null.
+   *
+   * @param {object} group The track group to search.
+   * @param {string} name The track's name.
+   * @returns {object|null} The text track, or null when the group or track is missing.
+   */
   static findTextTrack(group, name)
   {
     const trackGroup = CjsGrannyCurves._asTrackGroup(group);
@@ -136,6 +165,9 @@ export class CjsGrannyCurves
   /**
    * Flattens a text track into `{ time, text }` records in source order,
    * dropping entries whose timestamp is not a finite number.
+   *
+   * @param {object} track A text track.
+   * @returns {{time: number, text: string}[]} The track's entries with a finite time.
    */
   static getTextTrackEntries(track)
   {
@@ -157,6 +189,10 @@ export class CjsGrannyCurves
    * dimension, first reusing already-explicit knots and controls when present
    * and otherwise running the format decoder; returns null instead of throwing
    * for an errored, malformed or unsupported curve.
+   *
+   * @param {object|null} curve A Granny curve from the decoded source.
+   * @param {number} dimension The number of values per sample the track expects.
+   * @returns {object|null} The decoded curve (format, knots, controls, degree, dimension, keyframed), or null.
    */
   static decodeGrannyCurve(curve, dimension)
   {
@@ -192,7 +228,15 @@ export class CjsGrannyCurves
     }
   }
 
-  /** Decodes an already-materialized Carbon animation curve into the shared sampler shape. */
+  /**
+   * Decodes an already-materialized Carbon animation curve into the shared sampler shape.
+   *
+   * @param {object|null} curve The animation curve, with its value dimension, knot count, knots, values and their
+   *   element types, and its interpolation.
+   * @param {number} dimension The number of values per sample the caller expects.
+   * @returns {object|null} The decoded curve (knots, controls, degree, dimension, keyframed), or null when it is
+   *   missing, its dimension does not match, its knot count is not a positive integer or it fails to decode.
+   */
   static decodeAnimationCurve(curve, dimension)
   {
     if (!curve)
@@ -239,6 +283,13 @@ export class CjsGrannyCurves
    * Samples a decoded curve into the caller-owned `out` array, taking the
    * keyframed flag from the curve itself; `out` must hold at least the curve's
    * dimension.
+   *
+   * @param {ArrayLike<number>} out Caller-owned output, at least the curve dimension long.
+   * @param {object} curve A decoded curve.
+   * @param {number} time Curve-local time in seconds.
+   * @param {boolean} cycle Whether the curve loops.
+   * @param {number} duration The track duration; 0 takes the last knot.
+   * @returns {ArrayLike<number>} out.
    */
   static sampleGrannyCurve(out, curve, time, cycle, duration)
   {
@@ -305,7 +356,13 @@ export class CjsGrannyCurves
     return sampleDecodedCurveAtKnot(out, curve, time, false, duration, knot);
   }
 
-  /** Compiles one decoded curve for `sampleCompiledCurve`; null stays null. */
+  /**
+   * Compiles one decoded curve for `sampleCompiledCurve`; null stays null.
+   *
+   * @param {object|null} curve A decoded curve.
+   * @param {boolean} normalize Whether a constant value is normalized as a quaternion.
+   * @returns {{curve: object, constant: ?Float32Array, keyed: boolean}|null} The compiled curve, or null.
+   */
   static _compileCurve(curve, normalize)
   {
     if (curve === null) return null;
@@ -359,7 +416,12 @@ export class CjsGrannyCurves
     return CjsGrannyCurves._copyControl(out, curve, frame);
   }
 
-  /** Narrows a value to a non-null object, otherwise null. */
+  /**
+   * Narrows a value to a non-null object, otherwise null.
+   *
+   * @param {*} value The value.
+   * @returns {object|null} The value when it is a non-null object, otherwise null.
+   */
   static _asRecord(value)
   {
     return value !== null && typeof value === "object" ? value : null;
@@ -368,6 +430,9 @@ export class CjsGrannyCurves
   /**
    * Accepts a value as a Granny source only if it carries an animations array
    * under either casing.
+   *
+   * @param {*} value The value.
+   * @returns {object|null} The value when it carries an animations array, otherwise null.
    */
   static _asTrackSource(value)
   {
@@ -375,7 +440,12 @@ export class CjsGrannyCurves
     return CjsGrannyCurves._hasArrayValue(record, "animations", "Animations") ? record : null;
   }
 
-  /** Narrows a value to a non-null object usable as a track group. */
+  /**
+   * Narrows a value to a non-null object usable as a track group.
+   *
+   * @param {*} value The value.
+   * @returns {object|null} The value when it is a non-null object, otherwise null.
+   */
   static _asTrackGroup(value)
   {
     return CjsGrannyCurves._asRecord(value);
@@ -385,6 +455,10 @@ export class CjsGrannyCurves
    * Recursively searches the common wrapper keys for the object carrying the
    * animations array, stopping past depth 8 to bound cyclic or deeply nested
    * loader results.
+   *
+   * @param {*} value The value to search.
+   * @param {number} depth The current nesting depth.
+   * @returns {object|null} The object carrying the animations array, or null.
    */
   static _findTrackSource(value, depth)
   {
@@ -412,6 +486,11 @@ export class CjsGrannyCurves
   /**
    * Reads an array property under either the camel-case or Pascal-case key,
    * returning an empty array when neither holds one.
+   *
+   * @param {object} value The object to read.
+   * @param {string} lowerKey The camel-case key.
+   * @param {string} upperKey The Pascal-case key.
+   * @returns {Array} The array under either key, or an empty array.
    */
   static _getArray(value, lowerKey, upperKey)
   {
@@ -424,13 +503,25 @@ export class CjsGrannyCurves
     return Array.isArray(upper) ? upper : [];
   }
 
-  /** Checks whether either the camel-case or Pascal-case key holds an array. */
+  /**
+   * Checks whether either the camel-case or Pascal-case key holds an array.
+   *
+   * @param {object|null} value The object to read.
+   * @param {string} lowerKey The camel-case key.
+   * @param {string} upperKey The Pascal-case key.
+   * @returns {boolean} Whether either key holds an array.
+   */
   static _hasArrayValue(value, lowerKey, upperKey)
   {
     return !!value && (Array.isArray(value[lowerKey]) || Array.isArray(value[upperKey]));
   }
 
-  /** Reads a name under either the camel-case or Pascal-case key. */
+  /**
+   * Reads a name under either the camel-case or Pascal-case key.
+   *
+   * @param {object} value The object to read.
+   * @returns {string|undefined} The name.
+   */
   static _getName(value)
   {
     return value.name ?? value.Name;
@@ -439,6 +530,9 @@ export class CjsGrannyCurves
   /**
    * Reads a text-track entry's time from timeStamp, TimeStamp, timestamp or
    * time, returning NaN when none is numeric.
+   *
+   * @param {object} entry A text-track entry.
+   * @returns {number} The entry's time, or NaN.
    */
   static _getEntryTime(entry)
   {
@@ -449,6 +543,9 @@ export class CjsGrannyCurves
   /**
    * Copies a transform track with its name and its orientation, position and
    * scaleShear curves exposed under camel-case keys.
+   *
+   * @param {object} track A transform track.
+   * @returns {object} The copy.
    */
   static _normalizeTransformTrack(track)
   {
@@ -464,6 +561,9 @@ export class CjsGrannyCurves
   /**
    * Copies a vector track with its name and valueCurve exposed under camel-case
    * keys.
+   *
+   * @param {object} track A vector track.
+   * @returns {object} The copy.
    */
   static _normalizeVectorTrack(track)
   {
@@ -478,6 +578,9 @@ export class CjsGrannyCurves
    * Copies a curve object with every Pascal-case key also exposed camel-case, so
    * the format decoders can read one casing regardless of how the source was
    * produced.
+   *
+   * @param {object} curve A Granny curve.
+   * @returns {object} The copy.
    */
   static _normalizeCurve(curve)
   {
@@ -503,6 +606,10 @@ export class CjsGrannyCurves
    * Reuses a curve that already carries explicit knot and control arrays,
    * rejecting it when the dimension does not match the track or the control
    * count is not a whole number of samples.
+   *
+   * @param {object} curve A normalized curve.
+   * @param {number} dimension The number of values per sample the track expects.
+   * @returns {object|null} The curve in the shared sampler shape, or null.
    */
   static _getDecodedCurve(curve, dimension)
   {
@@ -523,13 +630,25 @@ export class CjsGrannyCurves
     };
   }
 
-  /** Lower-cases the first character of a key name. */
+  /**
+   * Lower-cases the first character of a key name.
+   *
+   * @param {string} value The key name.
+   * @returns {string} The key name with its first character lower-cased.
+   */
   static _lowerFirst(value)
   {
     return value ? value[0].toLowerCase() + value.slice(1) : value;
   }
 
-  /** Copies one whole control sample into the caller-owned `out` array. */
+  /**
+   * Copies one whole control sample into the caller-owned `out` array.
+   *
+   * @param {ArrayLike<number>} out Caller-owned output, at least the curve dimension long.
+   * @param {{controls: ArrayLike<number>, dimension: number}} curve A decoded curve.
+   * @param {number} index The sample's index.
+   * @returns {ArrayLike<number>} out.
+   */
   static _copyControl(out, curve, index)
   {
     const offset = index * curve.dimension;

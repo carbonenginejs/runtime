@@ -125,13 +125,21 @@ export class Tr2BoneMatrixCurve extends Tr2Curve
   @type.mat4
   transform = mat4.create();
 
-  /** Native live bone property; setting it resets the joint cache. */
+  /**
+   * Native live bone property; setting it resets the joint cache.
+   *
+   * @returns {string} The bone's name.
+   */
   @type.string
   get bone()
   {
     return this.GetBone();
   }
-  /** Sets the live bone name through SetBone. */
+  /**
+   * Sets the live bone name through SetBone.
+   *
+   * @param {string} value The bone's name.
+   */
   set bone(value)
   {
     this.SetBone(value);

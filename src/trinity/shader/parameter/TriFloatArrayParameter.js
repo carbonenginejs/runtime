@@ -61,6 +61,7 @@ export class TriFloatArrayParameter extends ITriEffectParameter
    * The shader constant-array name these rows bind to.
    *
    * @implemented
+   * @returns {string} The parameter's name.
    * @carbon
    */
   GetParameterName()
@@ -72,6 +73,8 @@ export class TriFloatArrayParameter extends ITriEffectParameter
    * Content hash: each row's vec4 bytes, then name.
    *
    * @adapted
+   * @param {number} [startingHash] The hash to continue from; the FNV-1 initial value by default.
+   * @returns {number} The hash.
    * @carbon
    */
   GetHashValue(startingHash = FNV1_INITIAL)
@@ -87,6 +90,7 @@ export class TriFloatArrayParameter extends ITriEffectParameter
    * Nothing to resolve - the rows are authored data; returns true.
    *
    * @implemented
+   * @returns {boolean} True.
    * @carbon
    */
   Initialize()
@@ -98,6 +102,8 @@ export class TriFloatArrayParameter extends ITriEffectParameter
    * Re-resolves effect handles against the cached shader after any notified
    * field changes.
    *
+   * @param {*} [_options] The changed member's name; unused.
+   * @returns {boolean} True.
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
@@ -113,6 +119,7 @@ export class TriFloatArrayParameter extends ITriEffectParameter
    * no GPU handle is bound.
    *
    * @adapted
+   * @param {object|null} effectRes The shader to resolve against; null when there is none.
    * @carbon
    */
   RebuildEffectHandles(effectRes)
@@ -127,7 +134,9 @@ export class TriFloatArrayParameter extends ITriEffectParameter
    * Packs the rows contiguously into the destination, stopping at whichever limit comes first: the last row, the destination length, or the byte budget; a final row may be written partially.
    *
    * @adapted
-   * @param size byte budget in the destination, four bytes per float
+   * @param {number} _inputType The shader stage; unused.
+   * @param {Float32Array} out The destination the rows are packed into.
+   * @param {number} [size] byte budget in the destination, four bytes per float
    * Carbon declaration: TriFloatArrayParameter::CopyValueToEffect (trinity/trinity/Shader/Parameter/TriFloatArrayParameter.h:56).
    * @carbon
    */
@@ -151,6 +160,11 @@ export class TriFloatArrayParameter extends ITriEffectParameter
   /**
    * Copies `count` components of one row into `out` starting at `offset`,
    * allowing a truncated tail row.
+   *
+   * @param {Float32Array} out The destination.
+   * @param {ArrayLike<number>} value The row's components.
+   * @param {number} offset Where in out the row starts.
+   * @param {number} count The number of components copied.
    */
   static copyVector4ToDestination(out, value, offset, count)
   {

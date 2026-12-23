@@ -58,6 +58,7 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    * Live expression property, separate from persisted backing storage.
    *
    * @implemented
+   * @returns {string} The x-component expression source.
    */
   @type.expression
   get expressionX()
@@ -82,6 +83,7 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    * Live expression property, separate from persisted backing storage.
    *
    * @implemented
+   * @returns {string} The y-component expression source.
    */
   @type.expression
   get expressionY()
@@ -106,6 +108,7 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    * Live expression property, separate from persisted backing storage.
    *
    * @implemented
+   * @returns {string} The z-component expression source.
    */
   @type.expression
   get expressionZ()
@@ -198,6 +201,7 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    * Updates the cached vector value.
    *
    * @implemented
+   * @param {number} time Time in seconds.
    * @carbon
    */
   UpdateValue(time)
@@ -209,6 +213,9 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    * Updates and returns the vector value.
    *
    * @adapted
+   * @param {number} time Time in seconds.
+   * @param {vec3} out Receives the value; a fourth component, when present, is set to 0.
+   * @returns {vec3} out.
    * @carbon
    */
   Update(time, out)
@@ -226,6 +233,9 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    * Gets the vector value at a time.
    *
    * @adapted
+   * @param {number} time Time in seconds.
+   * @param {vec3} out Receives the value; a fourth component, when present, is set to 0.
+   * @returns {vec3} out.
    * @carbon
    */
   GetValueAt(time, out)
@@ -237,6 +247,9 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    * Gets the vector value.
    *
    * @adapted
+   * @param {number} time Time in seconds.
+   * @param {vec3} out Receives the value.
+   * @returns {vec3} out.
    */
   GetValue(time, out)
   {
@@ -252,6 +265,9 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    * Derivatives are not represented by Carbon expression curves.
    *
    * @adapted
+   * @param {number} _time Time in seconds; unused.
+   * @param {vec3} out Left untouched.
+   * @returns {vec3} out.
    * @carbon
    */
   GetValueDotAt(_time, out)
@@ -263,6 +279,9 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    * Derivatives are not represented by Carbon expression curves.
    *
    * @adapted
+   * @param {number} _time Time in seconds; unused.
+   * @param {vec3} out Left untouched.
+   * @returns {vec3} out.
    * @carbon
    */
   GetValueDoubleDotAt(_time, out)
@@ -303,6 +322,9 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    * Expression curves do not have segment interpolation state.
    *
    * @adapted
+   * @param {number} _time Time in seconds; unused.
+   * @param {vec3} out Left untouched.
+   * @returns {vec3} out.
    * @carbon
    */
   InterpolatedPosition(_time, out)
@@ -351,6 +373,7 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    * Gets the authored x-component expression source.
    *
    * @implemented
+   * @returns {string} The x-component expression source.
    * @carbon
    */
   GetExpressionX()
@@ -362,6 +385,7 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    * Gets the authored y-component expression source.
    *
    * @implemented
+   * @returns {string} The y-component expression source.
    * @carbon
    */
   GetExpressionY()
@@ -373,6 +397,7 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    * Gets the authored z-component expression source.
    *
    * @implemented
+   * @returns {string} The z-component expression source.
    * @carbon
    */
   GetExpressionZ()
@@ -458,6 +483,7 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    * over time.
    *
    * @implemented
+   * @returns {number} The random constant, in [0, 1).
    * @carbon
    */
   GetRandomConstant()
@@ -479,6 +505,8 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    * Gets the curve expression terms offered to an editor for autocompletion.
    *
    * @adapted
+   * @returns {object[]} A fresh copy of the term list; each term has a group, name, kind, description and, for
+   *   functions that take arguments, parameters.
    */
   GetExpressionTermInfo()
   {
@@ -490,6 +518,8 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    * at time 0, returning 0 when it does not compile.
    *
    * @adapted
+   * @param {string} expression The expression source.
+   * @returns {number} The result; 0 when it does not compile or evaluates to NaN.
    */
   EvaluateExpression(expression)
   {
@@ -522,6 +552,10 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    * Builds the evaluation context for a sample, dividing the caller time by
    * timeScale, recording it as the current input time, and exposing it alongside
    * input1..input4 as expression variables.
+   *
+   * @param {number} time Time in seconds.
+   * @returns {object} The context: the curve as curve and self, the scaled time, and the time and input1..input4
+   *   variables.
    */
   GetContext(time)
   {
@@ -544,6 +578,10 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
   /**
    * Compiles as needed and writes the three evaluated components into the
    * caller-owned `out`, zeroing a fourth component when `out` is longer than 3.
+   *
+   * @param {number} time Time in seconds.
+   * @param {vec3} out Receives the value.
+   * @returns {vec3} out.
    */
   _sample(time, out)
   {
@@ -562,6 +600,10 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
   /**
    * Evaluates one component program, substituting 0 for a missing or invalid
    * program and for NaN/zero results; infinities remain unchanged.
+   *
+   * @param {CjsControllerExpressionProgram|null} program The component program.
+   * @param {object} context The evaluation context.
+   * @returns {number} The result, or 0.
    */
   static _evaluate(program, context)
   {

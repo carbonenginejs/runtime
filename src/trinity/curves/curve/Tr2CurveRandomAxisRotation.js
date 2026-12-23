@@ -50,6 +50,7 @@ export class Tr2CurveRandomAxisRotation extends ITriQuaternionFunction
    * Live Blue seed property, separate from persisted backing storage.
    *
    * @implemented
+   * @returns {number} The seed.
    */
   @type.uint32
   get seed()

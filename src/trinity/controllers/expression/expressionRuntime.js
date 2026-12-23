@@ -171,6 +171,9 @@ export const CONSTANTS = {
 /**
  * Splits an expression into positioned tokens and rejects unsupported
  * characters.
+ *
+ * @param {string} source The expression source.
+ * @returns {object[]} The tokens, each with a type, value and position, ending with an eof token.
  */
 export function Tokenize(source)
 {
@@ -257,7 +260,13 @@ export function Tokenize(source)
   return tokens;
 }
 
-/** Finds the end of a decimal literal, leaving an incomplete exponent unconsumed. */
+/**
+ * Finds the end of a decimal literal, leaving an incomplete exponent unconsumed.
+ *
+ * @param {string} source The expression source.
+ * @param {number} index Where the literal starts.
+ * @returns {number} The index just past the literal.
+ */
 export function ReadNumber(source, index)
 {
   let i = index;
@@ -294,7 +303,13 @@ export function ReadNumber(source, index)
   return i;
 }
 
-/** Decodes a quoted literal and its escapes, rejecting an unterminated string. */
+/**
+ * Decodes a quoted literal and its escapes, rejecting an unterminated string.
+ *
+ * @param {string} source The expression source.
+ * @param {number} index The index of the opening quote.
+ * @returns {{value: string, end: number}} The decoded text and the index just past the closing quote.
+ */
 export function ReadString(source, index)
 {
   const quote = source[index];
@@ -341,7 +356,14 @@ export function ReadString(source, index)
   });
 }
 
-/** Evaluates an expression tree node against the supplied runtime context. */
+/**
+ * Evaluates an expression tree node against the supplied runtime context.
+ *
+ * @param {object} node The tree node.
+ * @param {object} context The evaluation context.
+ * @param {CjsControllerExpressionProgram} program The program being evaluated, for its options and source.
+ * @returns {*} The node's value.
+ */
 export function EvaluateNode(node, context, program)
 {
   switch (node.type)
@@ -361,7 +383,13 @@ export function EvaluateNode(node, context, program)
   }
 }
 
-/** Applies numeric signs or logical negation using expression coercion rules. */
+/**
+ * Applies numeric signs or logical negation using expression coercion rules.
+ *
+ * @param {string} operator The operator: !, - or +.
+ * @param {*} value The operand.
+ * @returns {number} The result; 0 for an unknown operator.
+ */
 export function EvaluateUnary(operator, value)
 {
   switch (operator)
@@ -380,6 +408,13 @@ export function EvaluateUnary(operator, value)
 /**
  * Evaluates binary operations with short-circuit logic and zero-divisor
  * handling.
+ *
+ * @param {string} operator The operator.
+ * @param {object} leftNode The left operand's tree node.
+ * @param {object} rightNode The right operand's tree node.
+ * @param {object} context The evaluation context.
+ * @param {CjsControllerExpressionProgram} program The program being evaluated.
+ * @returns {number} The result; comparisons and logic give 1 or 0, and division or modulo by zero gives 0.
  */
 export function EvaluateBinary(operator, leftNode, rightNode, context, program)
 {
@@ -430,6 +465,11 @@ export function EvaluateBinary(operator, leftNode, rightNode, context, program)
 /**
  * Evaluates call arguments and invokes a registered function, rejecting unknown
  * names.
+ *
+ * @param {object} node The call node, with its name and argument nodes.
+ * @param {object} context The evaluation context, passed to the function first.
+ * @param {CjsControllerExpressionProgram} program The program being evaluated, for its options and source.
+ * @returns {*} The function's result.
  */
 export function EvaluateCall(node, context, program)
 {
@@ -448,6 +488,10 @@ export function EvaluateCall(node, context, program)
 /**
  * Resolves constants, supplied variables, controller values, or context
  * properties, defaulting to zero.
+ *
+ * @param {string} name The identifier.
+ * @param {object} [context] The evaluation context.
+ * @returns {*} The identifier's value, or 0.
  */
 export function ResolveIdentifier(name, context = {})
 {
@@ -482,6 +526,10 @@ export function ResolveIdentifier(name, context = {})
 /**
  * Resolves a function override before consulting the built-in function table. With `options.externals`, as
  * Carbon's CcpParser::Externals (parser/include/externals.h:14-90), its functions are the only ones.
+ *
+ * @param {string} name The function's name.
+ * @param {object} [options] The program options, with optional externals and functions.
+ * @returns {Function|null} The function, or null.
  */
 export function GetFunction(name, options = {})
 {
@@ -493,7 +541,13 @@ export function GetFunction(name, options = {})
   return DEFAULT_FUNCTIONS[name] || null;
 }
 
-/** Checks whether a function is declared safe for constant evaluation. */
+/**
+ * Checks whether a function is declared safe for constant evaluation.
+ *
+ * @param {string} name The function's name.
+ * @param {object} [options] The program options, with optional externals, functions and pureFunctions.
+ * @returns {boolean} Whether the function is pure.
+ */
 export function IsFunctionPure(name, options = {})
 {
   if (options.externals || (options.functions && options.functions[name]))
@@ -581,7 +635,12 @@ export const DEFAULT_FUNCTIONS = {
   DaysSinceServerTime: (ctx, year, month, day) => DaysSinceServerTime(ctx, year, month, day)
 };
 
-/** Reads the expression source's stored random value, defaulting to zero. */
+/**
+ * Reads the expression source's stored random value, defaulting to zero.
+ *
+ * @param {object} context The evaluation context; its curve, self or expression supplies the constant.
+ * @returns {number} The random constant, or 0.
+ */
 export function GetRandomConstant(context)
 {
   const source = context.curve ?? context.self ?? context.expression;
@@ -590,14 +649,27 @@ export function GetRandomConstant(context)
   return source ? source.GetRandomConstant() : 0;
 }
 
-/** Reads the supplied curve's required input method (Tr2CurveScalarExpression.cpp:59-68). */
+/**
+ * Reads the supplied curve's required input method (Tr2CurveScalarExpression.cpp:59-68).
+ *
+ * @param {object} context The evaluation context.
+ * @param {number} index The input index; rounded.
+ * @returns {number} The input's value.
+ */
 export function GetInputValue(context, index)
 {
   const source = context.curve ?? context.self ?? context.expression;
   return source ? source.GetInputValue(RoundInputIndex(index)) : ReadInputDirect(context, index, context.time);
 }
 
-/** Reads a curve input at the requested time (Tr2CurveScalarExpression.cpp:65-68). */
+/**
+ * Reads a curve input at the requested time (Tr2CurveScalarExpression.cpp:65-68).
+ *
+ * @param {object} context The evaluation context.
+ * @param {number} index The input index; rounded.
+ * @param {number} time The time the input is sampled at.
+ * @returns {number} The input's value.
+ */
 export function GetInputValue__Time(context, index, time)
 {
   const source = context.curve ?? context.self ?? context.expression;
@@ -616,7 +688,12 @@ function ReadInputDirect(context, index, time)
   return inputs[inputIndex].GetValueAt(ToNumber(time));
 }
 
-/** Converts an input index by adding one half and truncating toward zero. */
+/**
+ * Converts an input index by adding one half and truncating toward zero.
+ *
+ * @param {number} index The input index.
+ * @returns {number} The rounded index.
+ */
 export function RoundInputIndex(index)
 {
   return Math.trunc(ToNumber(index) + 0.5);
@@ -626,6 +703,10 @@ export function RoundInputIndex(index)
  * Casts the owner to Carbon's curve-set contract, then queries its duration;
  * 0 when the owner is not one.
  * Source: trinity/trinity/Controllers/Tr2ControllerExpression.cpp:36-54
+ *
+ * @param {object} context The evaluation context; its owner is cast.
+ * @param {string} name The curve set's name, or curveSet/range for a range.
+ * @returns {number} The curve set's or range's duration, or 0.
  */
 export function GetCurveSetTime(context, name)
 {
@@ -646,6 +727,11 @@ export function GetCurveSetTime(context, name)
  * Reads an explicit context map or the native controller-owner contract.
  * Source: trinity/trinity/Controllers/Tr2ControllerExpression.cpp:56-71
  * Adapted: value-or-null replaces the native bool plus output parameter.
+ *
+ * @param {object} context The evaluation context.
+ * @param {string} name The variable's name.
+ * @param {number} fallback The value returned when the variable is not found.
+ * @returns {number} The variable's value, or the fallback.
  */
 export function GetExternalControllerVariable(context, name, fallback)
 {
@@ -665,6 +751,10 @@ export function GetExternalControllerVariable(context, name, fallback)
 /**
  * Adds a random integer offset below the truncated positive span to the supplied
  * minimum.
+ *
+ * @param {number} min The minimum.
+ * @param {number} max The maximum.
+ * @returns {number} The minimum plus a random integer below the span; the minimum when the span is not positive.
  */
 export function RandomInteger(min, max)
 {
@@ -741,6 +831,11 @@ export function GetServerTimePhase(_context, period)
 /**
  * Compares selected calendar components in order, treating minus one as a
  * wildcard and equality as success.
+ *
+ * @param {object} context The evaluation context.
+ * @param {number[]} values The year, month, day, hour, minute and second to compare against; -1 matches any.
+ * @param {number} mode 1 for greater than, -1 for less than or equal, 0 for equal.
+ * @returns {number} 1 when the comparison holds, otherwise 0.
  */
 export function ServerTimeComparison(context, values, mode)
 {
@@ -775,6 +870,12 @@ export function ServerTimeComparison(context, values, mode)
 /**
  * Computes a calendar-day difference using current components for wildcards and
  * returns Number.MIN_VALUE for invalid dates.
+ *
+ * @param {object} context The evaluation context.
+ * @param {number} year The year; -1 takes the current one.
+ * @param {number} month The month; -1 takes the current one.
+ * @param {number} day The day; -1 takes the current one.
+ * @returns {number} The days from that date to the server date, or Number.MIN_VALUE.
  */
 export function DaysSinceServerTime(context, year, month, day)
 {
@@ -793,7 +894,12 @@ export function DaysSinceServerTime(context, year, month, day)
   return (current - target) / (60 * 60 * 24 * 1000);
 }
 
-/** Rounds to the nearest integer, choosing the even integer for exact ties. */
+/**
+ * Rounds to the nearest integer, choosing the even integer for exact ties.
+ *
+ * @param {number} value The value.
+ * @returns {number} The rounded value.
+ */
 export function RoundHalfToEven(value)
 {
   const floor = Math.floor(value);
@@ -809,7 +915,12 @@ export function RoundHalfToEven(value)
   return floor % 2 === 0 ? floor : floor + 1;
 }
 
-/** Adds values after applying the expression evaluator's numeric coercion. */
+/**
+ * Adds values after applying the expression evaluator's numeric coercion.
+ *
+ * @param {Array} values The values.
+ * @returns {number} The sum.
+ */
 export function SumValues(values)
 {
   let total = 0;
@@ -823,6 +934,9 @@ export function SumValues(values)
 /**
  * Maps a numeric input deterministically into the interval from zero inclusive
  * to one exclusive.
+ *
+ * @param {number} value The input.
+ * @returns {number} The hash, in [0, 1).
  */
 export function Hash01(value)
 {
@@ -833,6 +947,9 @@ export function Hash01(value)
 /**
  * Converts booleans and missing values to expression numbers while preserving
  * other values.
+ *
+ * @param {*} value The value.
+ * @returns {*} 1 for true, 0 for false, null or undefined, otherwise the value.
  */
 export function NormalizeValue(value)
 {
@@ -854,6 +971,10 @@ export function NormalizeValue(value)
 /**
  * Coerces an expression value to a finite number or returns the supplied
  * fallback.
+ *
+ * @param {*} value The value.
+ * @param {number} [fallback] The value returned when the conversion is not finite.
+ * @returns {number} The finite number, or the fallback.
  */
 export function ToNumber(value, fallback = 0)
 {
@@ -863,13 +984,23 @@ export function ToNumber(value, fallback = 0)
   return Number.isFinite(number) ? number : fallback;
 }
 
-/** Uppercases the first character while preserving the rest of the string. */
+/**
+ * Uppercases the first character while preserving the rest of the string.
+ *
+ * @param {string} value The string.
+ * @returns {string} The string with its first character upper-cased.
+ */
 export function Capitalize(value)
 {
   return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
-/** Treats nonempty strings and nonzero coerced numbers as true. */
+/**
+ * Treats nonempty strings and nonzero coerced numbers as true.
+ *
+ * @param {*} value The value.
+ * @returns {boolean} The truth value.
+ */
 export function ToBoolean(value)
 {
   if (typeof value === "string")
@@ -879,31 +1010,58 @@ export function ToBoolean(value)
   return ToNumber(value) !== 0;
 }
 
-/** Recognizes an ASCII decimal digit. */
+/**
+ * Recognizes an ASCII decimal digit.
+ *
+ * @param {string|undefined} c The character.
+ * @returns {boolean} Whether it is a digit.
+ */
 export function IsDigit(c)
 {
   return !!c && c >= "0" && c <= "9";
 }
 
-/** Recognizes an ASCII letter or underscore that can begin an identifier. */
+/**
+ * Recognizes an ASCII letter or underscore that can begin an identifier.
+ *
+ * @param {string|undefined} c The character.
+ * @returns {boolean} Whether it can begin an identifier.
+ */
 export function IsIdentifierStart(c)
 {
   return !!c && /[A-Za-z_]/.test(c);
 }
 
-/** Recognizes an ASCII letter, digit, or underscore within an identifier. */
+/**
+ * Recognizes an ASCII letter, digit, or underscore within an identifier.
+ *
+ * @param {string|undefined} c The character.
+ * @returns {boolean} Whether it can continue an identifier.
+ */
 export function IsIdentifierPart(c)
 {
   return !!c && /[A-Za-z0-9_]/.test(c);
 }
 
-/** Checks for an own or inherited property on a non-null object. */
+/**
+ * Checks for an own or inherited property on a non-null object.
+ *
+ * @param {*} value The value.
+ * @param {string} key The property's name.
+ * @returns {boolean} Whether the value is an object with the property.
+ */
 export function HasProperty(value, key)
 {
   return !!value && typeof value === "object" && key in value;
 }
 
-/** Checks whether an object's own or inherited property is callable. */
+/**
+ * Checks whether an object's own or inherited property is callable.
+ *
+ * @param {*} value The value.
+ * @param {string} key The property's name.
+ * @returns {boolean} Whether the property holds a function.
+ */
 export function HasFunction(value, key)
 {
   return HasProperty(value, key) && typeof value[key] === "function";

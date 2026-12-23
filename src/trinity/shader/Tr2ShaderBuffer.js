@@ -53,6 +53,8 @@ export class Tr2ShaderBuffer extends IRoot
    * Carbon method SetData -> SetDataFromScript (MAP_METHOD_AND_WRAP).
    *
    * @implemented
+   * @param {ArrayBuffer|ArrayBufferView|string|ArrayLike<number>|null} data The bytes to copy.
+   * @param {number} [size] The byte count; the data's byteLength or length by default. Zero clears the buffer.
    */
   SetData(data, size = data ? data.byteLength ?? data.length : 0)
   {
@@ -71,6 +73,7 @@ export class Tr2ShaderBuffer extends IRoot
    * Sets which shader stage this buffer belongs to; a non-numeric value becomes
    * 0.
    *
+   * @param {number} shaderType The ShaderType.
    * @carbon
    */
   SetShaderType(shaderType)
@@ -102,6 +105,10 @@ export class Tr2ShaderBuffer extends IRoot
   /**
    * Copies up to `size` bytes out of an ArrayBuffer, typed-array view, latin-1
    * string or array-like into a new zero-padded Uint8Array the caller owns.
+   *
+   * @param {ArrayBuffer|ArrayBufferView|string|ArrayLike<number>} data The bytes to copy.
+   * @param {number} size The size of the new array in bytes.
+   * @returns {Uint8Array} The new array.
    */
   static copyBytes(data, size)
   {

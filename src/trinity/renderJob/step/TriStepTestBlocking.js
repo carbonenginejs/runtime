@@ -35,6 +35,10 @@ export class TriStepTestBlocking extends TriRenderStep
    *
    * @adapted Carbon logs the outcome through its own logger on each call; logging is a host
    *   concern.
+   * @param {number} _realTime Real time in Blue ticks; unused.
+   * @param {number} _simTime Simulation time in Blue ticks; unused.
+   * @param {object} _renderContext The render context; unused.
+   * @returns {number} RS_IN_PROGRESS while inProgress is set, otherwise RS_OK.
    * @carbon
    */
   Execute(_realTime, _simTime, _renderContext)

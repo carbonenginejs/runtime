@@ -115,6 +115,7 @@ export class Tr2ScalarExprKeyCurve extends ITriFunction
    * Live difference between the last and first stored key times, in seconds; zero for an empty
    * list. Reading this accessor does not reevaluate expressions.
    * @type {number}
+   * @returns {number} The last key time minus the first, in seconds; 0 without keys.
    */
   @type.float32
   get length()
@@ -140,6 +141,7 @@ export class Tr2ScalarExprKeyCurve extends ITriFunction
    * Re-evaluates expressions in stored key order without sorting.
    *
    * @implemented
+   * @returns {boolean} True.
    * @carbon
    */
   Initialize()
@@ -152,6 +154,7 @@ export class Tr2ScalarExprKeyCurve extends ITriFunction
    * Gets authored duration.
    *
    * @implemented
+   * @returns {number} The last key time minus the first, in seconds; 0 without keys.
    * @carbon
    */
   Length()
@@ -167,6 +170,7 @@ export class Tr2ScalarExprKeyCurve extends ITriFunction
    * Updates cached value.
    *
    * @implemented
+   * @param {number} time Time in seconds.
    * @carbon
    */
   UpdateValue(time)
@@ -176,6 +180,9 @@ export class Tr2ScalarExprKeyCurve extends ITriFunction
 
   /**
    * JS convenience sample returning the cached value, unlike native void UpdateValue.
+   *
+   * @param {number} time Time in seconds.
+   * @returns {number} The new currentValue.
    */
   Update(time)
   {
@@ -188,6 +195,8 @@ export class Tr2ScalarExprKeyCurve extends ITriFunction
    *
    * @adapted JS Number arithmetic and the existing scalar Hermite helper replace
    *   native float temporaries. Native key-value-based cycling/reversal is retained.
+   * @param {number} time Time in seconds.
+   * @returns {number} The curve's value at that time; 0 without keys.
    */
   GetValueAt(time)
   {
@@ -246,6 +255,8 @@ export class Tr2ScalarExprKeyCurve extends ITriFunction
    * Gets a key time.
    *
    * @implemented
+   * @param {number} index The key's index.
+   * @returns {number} The key's time in seconds.
    */
   GetKeyTime(index)
   {
@@ -256,6 +267,8 @@ export class Tr2ScalarExprKeyCurve extends ITriFunction
    * Sets a key time.
    *
    * @adapted retains the existing JS out-of-range no-op instead of native unchecked indexing.
+   * @param {number} index The key's index.
+   * @param {number} time The key's time in seconds.
    */
   SetKeyTime(index, time)
   {
@@ -269,6 +282,8 @@ export class Tr2ScalarExprKeyCurve extends ITriFunction
    * Gets a key value.
    *
    * @implemented
+   * @param {number} index The key's index.
+   * @returns {number} The key's value.
    */
   GetKeyValue(index)
   {
@@ -279,6 +294,8 @@ export class Tr2ScalarExprKeyCurve extends ITriFunction
    * Sets a key value.
    *
    * @adapted retains the existing JS out-of-range no-op instead of native unchecked indexing.
+   * @param {number} index The key's index.
+   * @param {number} value The key's value.
    */
   SetKeyValue(index, value)
   {
@@ -292,6 +309,7 @@ export class Tr2ScalarExprKeyCurve extends ITriFunction
    * Gets the number of keys.
    *
    * @implemented
+   * @returns {number} The number of keys.
    */
   GetKeyCount()
   {
@@ -302,6 +320,8 @@ export class Tr2ScalarExprKeyCurve extends ITriFunction
    * Gets a key interpolation value.
    *
    * @implemented
+   * @param {number} index The key's index.
+   * @returns {number} The key's Tr2CurveInterpolation value.
    */
   GetKeyInterpolation(index)
   {
@@ -312,6 +332,8 @@ export class Tr2ScalarExprKeyCurve extends ITriFunction
    * Sets a key interpolation value.
    *
    * @adapted retains the existing JS out-of-range no-op instead of native unchecked indexing.
+   * @param {number} index The key's index.
+   * @param {number} interpolation The Tr2CurveInterpolation value.
    */
   SetKeyInterpolation(index, interpolation)
   {
@@ -325,6 +347,8 @@ export class Tr2ScalarExprKeyCurve extends ITriFunction
    * Gets a key left tangent.
    *
    * @implemented
+   * @param {number} index The key's index.
+   * @returns {number} The key's left tangent, or startTangent when there is no such key.
    */
   GetKeyLeftTangent(index)
   {
@@ -336,6 +360,8 @@ export class Tr2ScalarExprKeyCurve extends ITriFunction
    * Sets a key left tangent.
    *
    * @implemented
+   * @param {number} index The key's index.
+   * @param {number} tangent The left tangent.
    */
   SetKeyLeftTangent(index, tangent)
   {
@@ -349,6 +375,8 @@ export class Tr2ScalarExprKeyCurve extends ITriFunction
    * Gets a key right tangent.
    *
    * @implemented
+   * @param {number} index The key's index.
+   * @returns {number} The key's right tangent, or endTangent when there is no such key.
    */
   GetKeyRightTangent(index)
   {
@@ -360,6 +388,8 @@ export class Tr2ScalarExprKeyCurve extends ITriFunction
    * Sets a key right tangent.
    *
    * @implemented
+   * @param {number} index The key's index.
+   * @param {number} tangent The right tangent.
    */
   SetKeyRightTangent(index, tangent)
   {
@@ -371,6 +401,10 @@ export class Tr2ScalarExprKeyCurve extends ITriFunction
 
   /**
    * JS convenience tangent accessor.
+   *
+   * @param {number} index The key's index.
+   * @param {boolean} [left] Whether to read the left tangent; otherwise the right.
+   * @returns {number} The tangent.
    */
   GetKeyTangent(index, left = false)
   {
@@ -379,6 +413,10 @@ export class Tr2ScalarExprKeyCurve extends ITriFunction
 
   /**
    * JS convenience tangent setter.
+   *
+   * @param {number} index The key's index.
+   * @param {number} value The tangent.
+   * @param {boolean} [left] Whether to set the left tangent; otherwise the right.
    */
   SetKeyTangent(index, value, left = false)
   {
@@ -397,6 +435,12 @@ export class Tr2ScalarExprKeyCurve extends ITriFunction
    *
    * @adapted construction uses new and retains JS optional defaults and the existing
    *   insertion scan (NaN inserts first); native instance creation can fail.
+   * @param {number} time The key's time in seconds.
+   * @param {number} value The key's value.
+   * @param {number} [leftTangent] The key's left tangent.
+   * @param {number} [rightTangent] The key's right tangent.
+   * @param {number} [interpolation] The key's Tr2CurveInterpolation value; the curve's interpolation by default.
+   * @returns {number} The index the key was inserted at.
    */
   AddKey(time, value, leftTangent = 0, rightTangent = 0, interpolation = this.interpolation)
   {
@@ -420,6 +464,7 @@ export class Tr2ScalarExprKeyCurve extends ITriFunction
    *
    * @adapted invalid JS indexes are ignored; a negative index must not become the
    *   BlueList clear sentinel because the native method receives an unsigned index.
+   * @param {number} index The key's index; anything but a non-negative integer is ignored.
    */
   RemoveKey(index)
   {
@@ -458,6 +503,9 @@ export class Tr2ScalarExprKeyCurve extends ITriFunction
    * Converts caller time into curve-local time by applying timeScale and
    * timeOffset, reversing it when `reversed` is set and wrapping it into the
    * key-range length when `cycle` is set.
+   *
+   * @param {number} time Time in seconds.
+   * @returns {number} The curve-local time.
    */
   GetLocalTime(time)
   {
@@ -485,6 +533,10 @@ export class Tr2ScalarExprKeyCurve extends ITriFunction
    *
    * @adapted JS Number arithmetic and a scalar return replace native float/out storage;
    *   Hermite uses the existing equivalent scalar helper.
+   * @param {number} time Curve-local time in seconds.
+   * @param {Tr2ScalarExprKey|null} lastKey The key before the time, or null before the first key.
+   * @param {Tr2ScalarExprKey|null} nextKey The key after the time, or null after the last key.
+   * @returns {number} The interpolated value.
    * @carbon
    */
   _Interpolate(time, lastKey, nextKey)

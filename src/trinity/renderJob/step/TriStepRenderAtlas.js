@@ -79,6 +79,8 @@ export class TriStepRenderAtlas extends TriRenderStep
    *  the donor body is exactly the two setter calls (TriStepRenderAtlas.cpp:29).
    *
    * @implemented
+   * @param {Tr2TextureAtlas|null} [atlas] The atlas the step draws.
+   * @param {Tr2AtlasTexture|null} [focus] The highlighted atlas entry.
    */
   __init__(atlas = null, focus = null)
   {
@@ -90,6 +92,7 @@ export class TriStepRenderAtlas extends TriRenderStep
    * Carbon SetAtlas (TriStepRenderAtlas.cpp:104): selects the atlas the step draws.
    *
    * @implemented
+   * @param {Tr2TextureAtlas|null} atlas The atlas the step draws.
    * @carbon
    */
   SetAtlas(atlas)
@@ -101,6 +104,7 @@ export class TriStepRenderAtlas extends TriRenderStep
    * Carbon SetFocus (TriStepRenderAtlas.cpp:109): the highlighted atlas entry.
    *
    * @implemented
+   * @param {Tr2AtlasTexture|null} texture The highlighted atlas entry.
    * @carbon
    */
   SetFocus(texture)
@@ -113,6 +117,10 @@ export class TriStepRenderAtlas extends TriRenderStep
    * itself from Tr2TextureAtlas's free and used areas, which are unported.
    *
    * @notImplemented
+   * @param {number} _realTime Real time in Blue ticks; unused.
+   * @param {number} _simTime Simulation time in Blue ticks; unused.
+   * @param {object} _renderContext The render context; unused.
+   * @returns {number} RS_OK when no atlas is set; with one set it throws.
    * @carbon
    */
   Execute(_realTime, _simTime, _renderContext)

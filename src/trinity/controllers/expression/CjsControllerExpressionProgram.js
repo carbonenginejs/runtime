@@ -107,6 +107,9 @@ export class CjsControllerExpressionProgram
   /**
    * Creates a program and immediately compiles the supplied source; compilation
    * failures are captured in `error` rather than thrown.
+   *
+   * @param {string} [source] The expression.
+   * @param {object} [options] The externals, functions and the empty-expression policy.
    */
   constructor(source = "", options = {})
   {
@@ -181,6 +184,9 @@ export class CjsControllerExpressionProgram
 
   /**
    * Evaluates the compiled expression as a Carbon-style numeric boolean.
+   *
+   * @param {object} [context] The values and functions the expression reads.
+   * @returns {boolean} Whether the value is a nonempty string or a nonzero number.
    */
   EvaluateBoolean(context = {})
   {
@@ -228,6 +234,8 @@ export class CjsControllerExpressionProgram
 
   /**
    * Checks whether any referenced function can change without variable dirties.
+   *
+   * @returns {boolean} Whether any referenced function is not pure.
    */
   HasNonPureFunctions()
   {
@@ -245,6 +253,8 @@ export class CjsControllerExpressionProgram
    * Creates the mutable per-action cache record that compileCached and
    * makeActionContext operate on, holding the last compiled program, its source,
    * and the action's start and last evaluation times.
+   *
+   * @returns {object} A fresh record of controller, program, source, startTime and lastTime.
    */
   static createRuntimeState()
   {
@@ -260,6 +270,12 @@ export class CjsControllerExpressionProgram
   /**
    * Recompiles into the supplied runtime state only when the expression text has
    * changed, so per-frame evaluation does not re-parse.
+   *
+   * @param {object} state The runtime state record holding program and source.
+   * @param {string} expression The expression source.
+   * @param {number} [emptyValue] The value an empty expression evaluates to.
+   * @param {object} [functions] Extra functions by name.
+   * @returns {CjsControllerExpressionProgram} The state's program.
    */
   static compileCached(state, expression, emptyValue = 0, functions)
   {
@@ -277,6 +293,12 @@ export class CjsControllerExpressionProgram
    * as Carbon's actions do (`Tr2ActionAnimateValue.cpp:97`), and delegating to
    * the controller's own GetExpressionContext when it has one. Like Carbon's,
    * the context carries no clock (the time functions read blue.os).
+   *
+   * @param {object} controller The action's controller.
+   * @param {object} owner The controller's owner.
+   * @param {object} state The runtime state record with startTime and lastTime in Blue ticks.
+   * @param {object} [extra] More context fields.
+   * @returns {object} The evaluation context.
    */
   static makeActionContext(controller, owner, state, extra = {})
   {
@@ -297,6 +319,10 @@ export class CjsControllerExpressionProgram
    * Samples an arbitrary curve-like object at a time, trying GetValueAt,
    * GetValue and Update in that order before falling back to a currentValue
    * property or a plain numeric coercion.
+   *
+   * @param {*} curve The curve-like object.
+   * @param {number} time The time it is sampled at.
+   * @returns {number} The finite value, or 0.
    */
   static getCurveValue(curve, time)
   {
@@ -319,6 +345,9 @@ export class CjsControllerExpressionProgram
    * Appends the controller, graphics-setting and server-date expression terms to
    * an editor term list, skipping group/name pairs already present and adding
    * the `Curve` term only when the caller declares a curve.
+   *
+   * @param {object[]} out The term list appended to.
+   * @param {object} [options] Set curve to add the Curve term.
    */
   static addControllerTermInfo(out, options = {})
   {
@@ -343,6 +372,9 @@ export class CjsControllerExpressionProgram
   /**
    * Returns a fresh copy of the curve-expression term list for editor
    * autocompletion, optionally including the `radians` function.
+   *
+   * @param {object} [options] Set includeRadians to add the radians function.
+   * @returns {object[]} The term records.
    */
   static getCurveTermInfo(options = {})
   {
@@ -363,6 +395,10 @@ export class CjsControllerExpressionProgram
   /**
    * Static factory that compiles expression source into a ready program, the
    * form callers use instead of constructing and compiling in two steps.
+   *
+   * @param {string} source The expression.
+   * @param {object} [options] The externals, functions and the empty-expression policy.
+   * @returns {CjsControllerExpressionProgram} The compiled program.
    */
   static Compile(source, options = {})
   {

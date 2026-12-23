@@ -61,6 +61,8 @@ export class Tr2RenderJobs extends IRoot
    * The whole pass is bracketed by a render-target/depth-stencil batch so no job can leak a binding past the frame.
    *
    * @adapted the context may be given, where Carbon always uses the main thread's; a batch stands for its push-pop scopes.
+   * @param {number} realTime Real time in Blue ticks, passed to each job.
+   * @param {number} simTime Simulation time in Blue ticks, passed to each job.
    * @param {object} [executor] performs the work the jobs describe; defaults to the shared Tr2RenderContext
    * @carbon
    */
@@ -116,6 +118,10 @@ export class Tr2RenderJobs extends IRoot
    * a batch.
    *
    * @adapted
+   * @param {number} realTime Real time in Blue ticks, passed to each job.
+   * @param {number} simTime Simulation time in Blue ticks, passed to each job.
+   * @param {Tr2RenderContext|null} [executor] The render context the jobs run against; null selects the main-thread
+   *   render context, and anything that is not a Tr2RenderContext throws.
    * @carbon
    */
   RunUpdate(realTime, simTime, executor = null)
@@ -130,6 +136,12 @@ export class Tr2RenderJobs extends IRoot
 
   /**
    * Runs one scheduled job and rejects entries outside the owned job contract.
+   *
+   * @param {TriRenderJob} job The job to run; anything else throws.
+   * @param {number} realTime Real time in Blue ticks.
+   * @param {number} simTime Simulation time in Blue ticks.
+   * @param {Tr2RenderContext} executor The render context the job runs against.
+   * @returns {number} The job's TriRenderJob.Status.
    */
   static _runJob(job, realTime, simTime, executor)
   {

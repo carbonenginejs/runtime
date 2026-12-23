@@ -34,6 +34,7 @@ export class Tr2FloatParameter extends ITriEffectParameter
    * m_value [PERSISTONLY]: the persisted row reads and writes the scalar in `#valueRef[0]`; `value` is the property over GetValue / SetValue.
    *
    * @implemented
+   * @returns {number} The stored value.
    */
   @type.float32
   get _value()
@@ -41,7 +42,12 @@ export class Tr2FloatParameter extends ITriEffectParameter
     return this._valueRef[0];
   }
 
-  /** @implemented */
+  /**
+   * Writes the stored value.
+   *
+   * @implemented
+   * @param {number} value The value; coerced to a number.
+   */
   set _value(value)
   {
     this._valueRef[0] = Number(value);
@@ -65,6 +71,7 @@ export class Tr2FloatParameter extends ITriEffectParameter
    * The shader constant name this value binds to; empty until authored.
    *
    * @implemented
+   * @returns {string} The parameter's name.
    * @carbon
    */
   GetParameterName()
@@ -76,6 +83,8 @@ export class Tr2FloatParameter extends ITriEffectParameter
    * Content hash: value bytes then name (Carbon hashes the interned name pointer).
    *
    * @adapted
+   * @param {number} [startingHash] The hash to continue from; the FNV-1 initial value by default.
+   * @returns {number} The hash.
    * @carbon
    */
   GetHashValue(startingHash = FNV1_INITIAL)
@@ -88,6 +97,7 @@ export class Tr2FloatParameter extends ITriEffectParameter
    * reflects writes made by whoever owns that destination.
    *
    * @implemented
+   * @returns {number} The value.
    * @carbon
    */
   GetValue()
@@ -103,6 +113,7 @@ export class Tr2FloatParameter extends ITriEffectParameter
    * Coerces to a number and writes through to the reroute destination when one is set.
    *
    * @implemented
+   * @param {number} value The value; coerced to a number.
    * @carbon
    */
   SetValue(value)
@@ -119,6 +130,7 @@ export class Tr2FloatParameter extends ITriEffectParameter
    * Carbon: MAP_PROPERTY (trinity/trinity/Shader/Parameter/Tr2FloatParameter_Blue.cpp:21).
    *
    * @implemented
+   * @returns {number} The GetValue result.
    */
   @type.float32
   get value()
@@ -126,7 +138,12 @@ export class Tr2FloatParameter extends ITriEffectParameter
     return this.GetValue();
   }
 
-  /** @implemented */
+  /**
+   * Writes the value through SetValue.
+   *
+   * @implemented
+   * @param {number} value The value.
+   */
   set value(value)
   {
     this.SetValue(value);
@@ -136,6 +153,7 @@ export class Tr2FloatParameter extends ITriEffectParameter
    * Whether reads and writes currently go through an external destination.
    *
    * @implemented
+   * @returns {boolean} Whether a reroute destination is set.
    * @carbon
    */
   IsRerouted()
@@ -147,7 +165,8 @@ export class Tr2FloatParameter extends ITriEffectParameter
    * Points the parameter at an external float view and seeds it with the current value; a target under 4 bytes clears the reroute instead. Bindings are notified of the effective destination either way.
    *
    * @adapted
-   * @param size destination capacity in bytes
+   * @param {Float32Array|null} dest The external float view; ignored when size is under 4.
+   * @param {number} [size] destination capacity in bytes
    * @carbon
    */
   SetDestination(dest, size = 4)
@@ -173,6 +192,7 @@ export class Tr2FloatParameter extends ITriEffectParameter
    * own storage (Carbon's &m_value) - with its 4-byte size.
    *
    * @adapted
+   * @returns {{dest: Float32Array, size: number}} The view and its size in bytes.
    * @carbon
    */
   GetDestination()
@@ -188,6 +208,7 @@ export class Tr2FloatParameter extends ITriEffectParameter
    * duplicates are ignored.
    *
    * @adapted
+   * @param {object} binding The value binding told of destination changes.
    * @carbon
    */
   RegisterBinding(binding)
@@ -200,6 +221,7 @@ export class Tr2FloatParameter extends ITriEffectParameter
    * Stops notifying a binding; unknown bindings are ignored.
    *
    * @adapted
+   * @param {object} binding The value binding to remove.
    * @carbon
    */
   UnregisterBinding(binding)
@@ -218,6 +240,7 @@ export class Tr2FloatParameter extends ITriEffectParameter
    * handle.
    *
    * @adapted
+   * @param {object|null} effectRes The shader whose reflected constants are checked; null when there is none.
    * @carbon
    */
   RebuildEffectHandles(effectRes)
@@ -234,6 +257,7 @@ export class Tr2FloatParameter extends ITriEffectParameter
    * Syncs any reroute destination with the current value; always returns true.
    *
    * @implemented
+   * @returns {boolean} True.
    * @carbon
    */
   Initialize()
@@ -251,6 +275,8 @@ export class Tr2FloatParameter extends ITriEffectParameter
    * Carbon declaration: Tr2FloatParameter::CopyValueToEffect (trinity/trinity/Shader/Parameter/Tr2FloatParameter.h:31).
    *
    * @adapted
+   * @param {number} _inputType The shader stage; unused.
+   * @param {Float32Array} out Receives the value.
    * @carbon
    */
   CopyValueToEffect(_inputType, out)
@@ -258,7 +284,12 @@ export class Tr2FloatParameter extends ITriEffectParameter
     out[0] = (this._reroutedValue ?? this._valueRef)[0];
   }
 
-  /** JS convenience: raw values this parameter class claims for map-form inference. */
+  /**
+   * JS convenience: raw values this parameter class claims for map-form inference.
+   *
+   * @param {*} value The raw value.
+   * @returns {boolean} Whether it is a number.
+   */
   static isValue(value)
   {
     return typeof value === "number";

@@ -28,6 +28,9 @@ export class CjsControllerExpressionParser
   /**
    * Tokenizes the source up front; a malformed character or unterminated string
    * throws a CjsControllerExpressionCompileError here rather than during Parse.
+   *
+   * @param {string} source The expression source.
+   * @param {object} [options] The program options: externals and functions.
    */
   constructor(source, options)
   {
@@ -39,6 +42,8 @@ export class CjsControllerExpressionParser
   /**
    * Parses the whole source as a single expression and requires that all input
    * is consumed.
+   *
+   * @returns {object} The expression tree.
    */
   Parse()
   {
@@ -50,6 +55,8 @@ export class CjsControllerExpressionParser
   /**
    * Parses the ternary `cond ? a : b` level, which is right-associative and the
    * lowest-precedence form.
+   *
+   * @returns {object} The tree node.
    */
   ParseConditional()
   {
@@ -69,7 +76,11 @@ export class CjsControllerExpressionParser
     return condition;
   }
 
-  /** Parses left-associative `||` chains. */
+  /**
+   * Parses left-associative `||` chains.
+   *
+   * @returns {object} The tree node.
+   */
   ParseLogicalOr()
   {
     let node = this.ParseLogicalAnd();
@@ -85,7 +96,11 @@ export class CjsControllerExpressionParser
     return node;
   }
 
-  /** Parses left-associative `&&` chains, which bind tighter than `||`. */
+  /**
+   * Parses left-associative `&&` chains, which bind tighter than `||`.
+   *
+   * @returns {object} The tree node.
+   */
   ParseLogicalAnd()
   {
     let node = this.ParseEquality();
@@ -101,7 +116,11 @@ export class CjsControllerExpressionParser
     return node;
   }
 
-  /** Parses left-associative `==` and `!=` chains. */
+  /**
+   * Parses left-associative `==` and `!=` chains.
+   *
+   * @returns {object} The tree node.
+   */
   ParseEquality()
   {
     let node = this.ParseComparison();
@@ -135,6 +154,8 @@ export class CjsControllerExpressionParser
   /**
    * Parses left-associative `<`, `<=`, `>` and `>=` chains, which bind tighter
    * than equality.
+   *
+   * @returns {object} The tree node.
    */
   ParseComparison()
   {
@@ -184,7 +205,11 @@ export class CjsControllerExpressionParser
     }
   }
 
-  /** Parses left-associative `+` and `-` chains. */
+  /**
+   * Parses left-associative `+` and `-` chains.
+   *
+   * @returns {object} The tree node.
+   */
   ParseTerm()
   {
     let node = this.ParseFactor();
@@ -218,6 +243,8 @@ export class CjsControllerExpressionParser
   /**
    * Parses left-associative `*`, `/` and `%` chains, which bind tighter than
    * addition.
+   *
+   * @returns {object} The tree node.
    */
   ParseFactor()
   {
@@ -261,6 +288,8 @@ export class CjsControllerExpressionParser
   /**
    * Parses `^` power chains; unlike most languages this level is
    * left-associative here.
+   *
+   * @returns {object} The tree node.
    */
   ParseExponent()
   {
@@ -280,6 +309,8 @@ export class CjsControllerExpressionParser
   /**
    * Parses right-nested prefix `!`, `-` and `+` operators, falling through to a
    * primary when none is present.
+   *
+   * @returns {object} The tree node.
    */
   ParseUnary()
   {
@@ -314,6 +345,8 @@ export class CjsControllerExpressionParser
    * Parses a number, string, parenthesized expression, function call, built-in
    * constant, or a variable identifier, recording bare identifiers in
    * `variableNames`.
+   *
+   * @returns {object} The tree node.
    */
   ParsePrimary()
   {
@@ -372,6 +405,9 @@ export class CjsControllerExpressionParser
    * Parses a call argument list after the opening parenthesis and fails
    * compilation when the name resolves to no built-in or caller-supplied
    * function, so unknown functions cannot reach evaluation.
+   *
+   * @param {string} name The function's name.
+   * @returns {object} The call node, with its name and argument nodes.
    */
   ParseCall(name)
   {
@@ -400,6 +436,8 @@ export class CjsControllerExpressionParser
   /**
    * Rejects identifiers such as `__proto__`, `constructor` and `globalThis` that
    * could be used to escape the sandboxed evaluator.
+   *
+   * @param {string} name The identifier.
    */
   AssertSafeIdentifier(name)
   {
@@ -412,6 +450,8 @@ export class CjsControllerExpressionParser
   /**
    * Returns the token at the cursor without consuming it; the stream always ends
    * with an `eof` token.
+   *
+   * @returns {object} The token at the cursor.
    */
   Peek()
   {
@@ -421,6 +461,10 @@ export class CjsControllerExpressionParser
   /**
    * Consumes the next token and returns true when it has the given type and, if
    * supplied, the given value; otherwise leaves the cursor untouched.
+   *
+   * @param {string} type The token type.
+   * @param {*} [value] The token value; omitted matches any value.
+   * @returns {boolean} Whether the token matched and was consumed.
    */
   Match(type, value)
   {
@@ -440,6 +484,10 @@ export class CjsControllerExpressionParser
   /**
    * Consumes and returns the next token, throwing a compile error naming the
    * expected form when it does not match.
+   *
+   * @param {string} type The token type.
+   * @param {*} [value] The token value; omitted matches any value.
+   * @returns {object} The consumed token.
    */
   Expect(type, value)
   {
@@ -454,6 +502,9 @@ export class CjsControllerExpressionParser
   /**
    * Builds a compile error carrying the source text and the character position
    * of the current token.
+   *
+   * @param {string} message The reason.
+   * @returns {CjsControllerExpressionCompileError} The error, not thrown.
    */
   Error(message)
   {

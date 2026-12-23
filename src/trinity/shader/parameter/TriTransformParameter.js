@@ -66,6 +66,7 @@ export class TriTransformParameter extends ITriEffectParameter
    * Native legacy-scene hook is empty (TriTransformParameter.h:42).
    *
    * @implemented
+   * @param {object|null} _effectRes The shader; unused.
    * @carbon
    */
   RebuildEffectHandles(_effectRes)
@@ -76,6 +77,7 @@ export class TriTransformParameter extends ITriEffectParameter
    * The shader constant name the composed transform matrix is uploaded to.
    *
    * @implemented
+   * @returns {string} The parameter's name.
    * @carbon
    */
   GetParameterName()
@@ -88,6 +90,8 @@ export class TriTransformParameter extends ITriEffectParameter
    * name (Carbon hashes the contiguous transform-state struct region).
    *
    * @adapted
+   * @param {number} [startingHash] The hash to continue from; the FNV-1 initial value by default.
+   * @returns {number} The hash.
    * @carbon
    */
   GetHashValue(startingHash = FNV1_INITIAL)
@@ -116,6 +120,10 @@ export class TriTransformParameter extends ITriEffectParameter
    * Carbon declaration: TriTransformParameter::CopyValueToEffect (trinity/trinity/Shader/Parameter/TriTransformParameter.h:28).
    *
    * @adapted
+   * @param {number} _inputType The shader stage; unused.
+   * @param {Float32Array} dest Receives the transposed matrix.
+   * @param {number} [size] The destination's size in bytes; at most 16 floats are written.
+   * @param {object|null} [context] The render context; unused.
    * @carbon
    */
   CopyValueToEffect(_inputType, dest, size = 64, context = null)

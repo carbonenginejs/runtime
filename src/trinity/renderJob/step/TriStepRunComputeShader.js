@@ -58,6 +58,10 @@ export class TriStepRunComputeShader extends TriRenderStep
    * Carbon method __init__ -> py__init__ (MAP_METHOD_AND_WRAP_OPTIONAL_ARGS).
    *
    * @implemented
+   * @param {Tr2Material|null} [effect] The compute effect to dispatch.
+   * @param {number} [groupDimX] The thread-group count along X.
+   * @param {number} [groupDimY] The thread-group count along Y.
+   * @param {number} [groupDimZ] The thread-group count along Z.
    */
   __init__(effect = null, groupDimX = 1, groupDimY = 1, groupDimZ = 1)
   {
@@ -72,6 +76,10 @@ export class TriStepRunComputeShader extends TriRenderStep
    * Tr2Renderer, indirectly from the provider's buffer when one is bound.
    *
    * @implemented
+   * @param {number} _realTime Real time in Blue ticks; unused.
+   * @param {number} _simTime Simulation time in Blue ticks; unused.
+   * @param {object} renderContext The render context the dispatch runs through.
+   * @returns {number} RS_OK.
    * @carbon
    */
   Execute(_realTime, _simTime, renderContext)

@@ -421,7 +421,11 @@ export class Tr2EffectRes extends BlueAsyncRes
     return loaded.bytes;
   }
 
-  /** Forgets the permutation translator, for a payload that carries every body. */
+  /**
+   * Forgets the permutation translator, for a payload that carries every body.
+   *
+   * @returns {void}
+   */
   _ClearPermutationTranslator()
   {
     this._translatePermutation = null;

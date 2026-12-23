@@ -76,6 +76,9 @@ export class TriStepRenderDebug extends TriRenderStep
    * Carbon method DrawBox (MAP_METHOD_AND_WRAP).
    *
    * @implemented
+   * @param {vec3} min The box's minimum corner.
+   * @param {vec3} max The box's maximum corner.
+   * @param {number} [color] The line colour as a packed 32-bit value.
    */
   DrawBox(min, max, color = 0xffffffff)
   {
@@ -86,6 +89,11 @@ export class TriStepRenderDebug extends TriRenderStep
    * Carbon method DrawCapsule (MAP_METHOD_AND_WRAP).
    *
    * @implemented
+   * @param {vec3} start The centre of the capsule's start cap.
+   * @param {vec3} end The centre of the capsule's end cap.
+   * @param {number} radius The capsule's radius.
+   * @param {number} segments The number of segments around each circle.
+   * @param {number} [color] The line colour as a packed 32-bit value.
    */
   DrawCapsule(start, end, radius, segments, color = 0xffffffff)
   {
@@ -98,6 +106,11 @@ export class TriStepRenderDebug extends TriRenderStep
    * Carbon method DrawCone (MAP_METHOD_AND_WRAP).
    *
    * @implemented
+   * @param {vec3} start The cone's start point.
+   * @param {vec3} end The cone's end point.
+   * @param {number} radius The cone's radius.
+   * @param {number} segments The number of segments around the circle.
+   * @param {number} [color] The line colour as a packed 32-bit value.
    */
   DrawCone(start, end, radius, segments, color = 0xffffffff)
   {
@@ -108,6 +121,11 @@ export class TriStepRenderDebug extends TriRenderStep
    * Carbon method DrawCylinder (MAP_METHOD_AND_WRAP).
    *
    * @implemented
+   * @param {vec3} start The centre of the cylinder's start end.
+   * @param {vec3} end The centre of the cylinder's other end.
+   * @param {number} radius The cylinder's radius.
+   * @param {number} segments The number of segments around each circle.
+   * @param {number} [color] The line colour as a packed 32-bit value.
    */
   DrawCylinder(start, end, radius, segments, color = 0xffffffff)
   {
@@ -118,6 +136,10 @@ export class TriStepRenderDebug extends TriRenderStep
    * Carbon method DrawLine -> PyDrawLine (MAP_METHOD_AND_WRAP).
    *
    * @implemented
+   * @param {vec3} from The line's start point.
+   * @param {number} fromColor The colour at the start point, as a packed 32-bit value.
+   * @param {vec3} to The line's end point.
+   * @param {number} toColor The colour at the end point, as a packed 32-bit value.
    */
   DrawLine(from, fromColor, to, toColor)
   {
@@ -128,6 +150,10 @@ export class TriStepRenderDebug extends TriRenderStep
    * Carbon method DrawSphere (MAP_METHOD_AND_WRAP).
    *
    * @implemented
+   * @param {vec3} center The sphere's centre.
+   * @param {number} radius The sphere's radius.
+   * @param {number} segments The number of segments around each circle.
+   * @param {number} [color] The line colour as a packed 32-bit value.
    */
   DrawSphere(center, radius, segments, color = 0xffffffff)
   {
@@ -138,6 +164,9 @@ export class TriStepRenderDebug extends TriRenderStep
    * Carbon method Print3D (MAP_METHOD_AND_WRAP).
    *
    * @adapted
+   * @param {vec3} position The world position the text is projected from.
+   * @param {number} color The text colour as a packed 32-bit value.
+   * @param {string} message The text.
    */
   Print3D(position, color, message)
   {
@@ -148,6 +177,10 @@ export class TriStepRenderDebug extends TriRenderStep
    * Carbon method Print2D (MAP_METHOD_AND_WRAP).
    *
    * @adapted
+   * @param {number} x The text's left edge in pixels.
+   * @param {number} y The text's top edge in pixels.
+   * @param {number} color The text colour as a packed 32-bit value.
+   * @param {string} message The text.
    */
   Print2D(x, y, color, message)
   {
@@ -158,6 +191,13 @@ export class TriStepRenderDebug extends TriRenderStep
    * Carbon method Print2Df (MAP_METHOD_AND_WRAP).
    *
    * @adapted
+   * @param {number} x The text rectangle's left edge in pixels.
+   * @param {number} y The text rectangle's top edge in pixels.
+   * @param {number} width The text rectangle's width in pixels.
+   * @param {number} height The text rectangle's height in pixels.
+   * @param {number} format The text format flags.
+   * @param {number} color The text colour as a packed 32-bit value.
+   * @param {string} message The text.
    */
   Print2Df(x, y, width, height, format, color, message)
   {
@@ -170,6 +210,9 @@ export class TriStepRenderDebug extends TriRenderStep
    * fonts (TriStepRenderDebug.cpp:57-64).
    *
    * @notImplemented
+   * @param {number} _realTime Real time in Blue ticks; unused.
+   * @param {number} _simTime Simulation time in Blue ticks; unused.
+   * @param {object} _renderContext The render context; unused.
    * @carbon
    */
   Execute(_realTime, _simTime, _renderContext)

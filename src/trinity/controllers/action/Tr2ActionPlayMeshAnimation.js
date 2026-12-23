@@ -155,6 +155,7 @@ export class Tr2ActionPlayMeshAnimation extends ITr2ControllerAction
    *
    * @adapted preserves the flattened JavaScript destination/cache adapter
    *   instead of Carbon's embedded Tr2BindingPoint.
+   * @param {object} controller The driving action controller.
    * @carbon
    */
   Link(controller)
@@ -186,6 +187,7 @@ export class Tr2ActionPlayMeshAnimation extends ITr2ControllerAction
    *   AddAnimationLayerWithTrackMask are not implemented by the shared JS domain.
    *   Native Start only rebinds delayed destinations; this adapter retains lazy
    *   resolution and optional linked-controller invocation.
+   * @param {object|null} [controller] The driving action controller; the linked one by default.
    * @carbon
    */
   Start(controller = this._controller)
@@ -225,6 +227,7 @@ export class Tr2ActionPlayMeshAnimation extends ITr2ControllerAction
    *   lazy destination resolution and optional linked-controller invocation.
    *   Native Stop observes the already-bound child and does not rebind it. A
    *   returned animation layer supplies its required ClearAnimations/EndAnimation.
+   * @param {object|null} [controller] The driving action controller; the linked one by default.
    * @carbon
    */
   Stop(controller = this._controller)
@@ -274,6 +277,8 @@ export class Tr2ActionPlayMeshAnimation extends ITr2ControllerAction
   /**
    * Relinks after authored destination changes.
    *
+   * @param {string} propertyName The changed member's name.
+   * @returns {boolean} True.
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
@@ -294,6 +299,8 @@ export class Tr2ActionPlayMeshAnimation extends ITr2ControllerAction
    *
    * @adapted stores the JavaScript resolved object instead of the native embedded
    *   binding. OWNER also retains this adapter's resolution rather than unlinking.
+   * @param {object|null} [controller] The controller whose binding roots resolve the path; the linked one by default.
+   * @returns {object|null} The resolved destination, or null.
    * @carbon
    */
   LinkDestination(controller = this._controller)
@@ -309,6 +316,9 @@ export class Tr2ActionPlayMeshAnimation extends ITr2ControllerAction
    *
    * @adapted preserves lazy resolution and explicit controller selection; native
    *   GetDestination only observes its linked controller or cached child.
+   * @param {object|null} [controller] The controller whose owner, or binding roots, give the destination; the linked one
+   *   by default.
+   * @returns {object|null} The destination, or null.
    */
   GetDestination(controller = this._controller)
   {
@@ -327,6 +337,7 @@ export class Tr2ActionPlayMeshAnimation extends ITr2ControllerAction
    * Reports whether a nonempty binding path defers destination resolution.
    *
    * @implemented
+   * @returns {boolean} Whether delayBinding is set and a path is authored.
    * @carbon
    */
   HasDelayedBinding()
@@ -340,6 +351,7 @@ export class Tr2ActionPlayMeshAnimation extends ITr2ControllerAction
    *
    * @adapted the legacy method may resolve the child; the native READ property
    *   above observes only the cached destination and never triggers binding.
+   * @returns {boolean} True for destinationType OWNER, otherwise whether a destination resolves.
    * @carbon
    */
   IsBindingValid()
@@ -355,6 +367,8 @@ export class Tr2ActionPlayMeshAnimation extends ITr2ControllerAction
    * Alias for IsBindingValid, kept for callers using Carbon's destination
    * wording.
    * Custom: retained JavaScript alias; Carbon names this query IsBindingValid.
+   *
+   * @returns {boolean} The IsBindingValid result.
    */
   IsDestinationValid()
   {
@@ -367,6 +381,9 @@ export class Tr2ActionPlayMeshAnimation extends ITr2ControllerAction
    * Custom: retained JavaScript resolver extracted from the native embedded
    * binding. Direct destination precedence over path is an existing adaptation;
    * a supplied controller must implement its GetBindingPathRoots operation.
+   *
+   * @param {object|null} controller The controller whose binding roots the path is resolved against.
+   * @returns {object|null} The assigned destination, the object the path resolves to, or null.
    */
   ResolveDestination(controller)
   {

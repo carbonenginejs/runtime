@@ -25,6 +25,10 @@ export class TriStepPushViewTransform extends TriRenderStep
    * the step, only the intent to save it.
    *
    * @implemented
+   * @param {number} _realTime Real time in Blue ticks; unused.
+   * @param {number} _simTime Simulation time in Blue ticks; unused.
+   * @param {object} _renderContext The render context; unused, Tr2Renderer holds the stack.
+   * @returns {number} RS_OK.
    * @carbon
    */
   Execute(_realTime, _simTime, _renderContext)

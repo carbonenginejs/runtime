@@ -57,6 +57,10 @@ export class TriStepFilterVisibilityResults extends TriRenderStep
    * Carbon method __init__ -> py__init__ (MAP_METHOD_AND_WRAP_OPTIONAL_ARGS).
    *
    * @implemented
+   * @param {Tr2VisibilityResults|null} [input] The visibility results read from.
+   * @param {Tr2VisibilityResults|null} [output] The visibility results written to.
+   * @param {number} [eventFilter] The event-type bitfield; omitted keeps the current one.
+   * @param {number} [filter] The FilterType value; omitted keeps the current one.
    */
   __init__(input = null, output = null, eventFilter = undefined, filter = undefined)
   {
@@ -70,6 +74,7 @@ export class TriStepFilterVisibilityResults extends TriRenderStep
    * Carbon SetEventFilter (cpp:98): the event-type bitfield Execute masks by.
    *
    * @implemented
+   * @param {number} eventFilter The event-type bitfield; stored as an unsigned integer.
    * @carbon
    */
   SetEventFilter(eventFilter)
@@ -81,6 +86,7 @@ export class TriStepFilterVisibilityResults extends TriRenderStep
    * Carbon SetFilterType (cpp:112): ONLY_ vs EXCLUDE_OBJECTS_IN_LIST.
    *
    * @implemented
+   * @param {number} filterType The FilterType value.
    * @carbon
    */
   SetFilterType(filterType)
@@ -92,6 +98,7 @@ export class TriStepFilterVisibilityResults extends TriRenderStep
    * Carbon SetInputResults (h:49-52): the non-owning source result set.
    *
    * @implemented
+   * @param {Tr2VisibilityResults|null} results The visibility results read from.
    * @carbon
    */
   SetInputResults(results)
@@ -103,6 +110,7 @@ export class TriStepFilterVisibilityResults extends TriRenderStep
    * Carbon SetOutputResults (h:53-56): the non-owning destination set.
    *
    * @implemented
+   * @param {Tr2VisibilityResults|null} results The visibility results written to.
    * @carbon
    */
   SetOutputResults(results)
@@ -114,6 +122,7 @@ export class TriStepFilterVisibilityResults extends TriRenderStep
    * Filters the input visibility results into the output set using the event and object masks.
    *
    * @adapted
+   * @returns {number} RS_OK.
    * @carbon
    */
   Execute()

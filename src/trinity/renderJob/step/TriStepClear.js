@@ -65,6 +65,9 @@ export class TriStepClear extends TriRenderStep
    * and non-null, so constructing with a colour alone clears colour only.
    *
    * @adapted
+   * @param {vec4} [color] The clear colour; omitted or null leaves colour uncleared.
+   * @param {number} [depth] The clear depth; omitted or null leaves depth uncleared.
+   * @param {number} [stencil] The clear stencil value; omitted or null leaves stencil uncleared.
    */
   __init__(color, depth, stencil)
   {
@@ -82,6 +85,10 @@ export class TriStepClear extends TriRenderStep
    * render context's decision.
    *
    * @implemented
+   * @param {number} _realTime Real time in Blue ticks; unused.
+   * @param {number} _simTime Simulation time in Blue ticks; unused.
+   * @param {object} renderContext The render context the clear goes to.
+   * @returns {number} RS_OK.
    * @carbon
    */
   Execute(_realTime, _simTime, renderContext)
@@ -97,7 +104,12 @@ export class TriStepClear extends TriRenderStep
     return TriRenderJob.StepResult.RS_OK;
   }
 
-  /** Clamps one colour component into 0..1, mapping non-numeric values to 0. */
+  /**
+   * Clamps one colour component into 0..1, mapping non-numeric values to 0.
+   *
+   * @param {number} value The colour component.
+   * @returns {number} The component clamped to 0..1.
+   */
   static _clampColor(value)
   {
     return Math.max(0, Math.min(1, Number(value) || 0));

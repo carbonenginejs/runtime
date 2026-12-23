@@ -60,6 +60,12 @@ export class Tr2RenderNodeEffect extends ITr2RenderNode
    *
    * @adapted Tr2BitmapDimensions spans are represented by JavaScript arrays of value
    *   records.
+   * @param {object[]} destinationDimensions The dimensions of each destination texture.
+   * @param {string[]} outputs The names of the outputs asked for; this node has none, so any name fails.
+   * @param {number} realTime Real time in Blue ticks, passed to the sources.
+   * @param {number} simTime Simulation time in Blue ticks, passed to the sources.
+   * @returns {boolean} False when there is no destination, an output is asked for, the effect is missing or not good,
+   *   the viewport is empty or a source fails to validate; otherwise true.
    * @carbon
    */
   Validate(destinationDimensions, outputs, realTime, simTime)
@@ -102,6 +108,10 @@ export class Tr2RenderNodeEffect extends ITr2RenderNode
    * Carbon method AddSource (MAP_METHOD_AND_WRAP_OPTIONAL_ARGS).
    *
    * @adapted
+   * @param {string} name The name of the effect parameter the source feeds.
+   * @param {ITr2RenderNode} source The node that supplies the input.
+   * @param {string} [outputName] The source's output to read; empty reads the texture the source renders into.
+   * @returns {boolean} False when no source is given, otherwise true.
    */
   AddSource(name, source, outputName = "")
   {

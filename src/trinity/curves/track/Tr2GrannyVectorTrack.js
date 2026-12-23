@@ -36,6 +36,7 @@ export class Tr2GrannyVectorTrack extends Tr2GrannyTrack
    * Checks whether vector track handles are ready.
    *
    * @implemented
+   * @returns {boolean} Whether the value curve is set.
    * @carbon
    */
   TracksReady()
@@ -58,6 +59,9 @@ export class Tr2GrannyVectorTrack extends Tr2GrannyTrack
    * Applies vector track handles.
    *
    * @adapted
+   * @param {object} group The track group to find the named vector track in.
+   * @param {number} duration The animation's duration in seconds.
+   * @param {number} _timeStep The animation's time step in seconds; unused.
    * @carbon
    */
   ApplyTracks(group, duration, _timeStep)
@@ -83,6 +87,7 @@ export class Tr2GrannyVectorTrack extends Tr2GrannyTrack
    * (Tr2GrannyVectorTrack.cpp:21-32).
    *
    * @adapted
+   * @param {number} time Track-local time in seconds.
    * @carbon
    */
   UpdateValueImpl(time)

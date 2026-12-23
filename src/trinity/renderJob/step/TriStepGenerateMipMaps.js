@@ -32,6 +32,7 @@ export class TriStepGenerateMipMaps extends TriRenderStep
    * Stores the render target whose mip chain is regenerated.
    *
    * @adapted
+   * @param {Tr2RenderTarget|null} [renderTarget] The render target whose mip chain is regenerated.
    */
   __init__(renderTarget = null)
   {
@@ -43,6 +44,10 @@ export class TriStepGenerateMipMaps extends TriRenderStep
    * target texture's mip chain; with no target set the step is a no-op.
    *
    * @implemented
+   * @param {number} _realTime Real time in Blue ticks; unused.
+   * @param {number} _simTime Simulation time in Blue ticks; unused.
+   * @param {object} renderContext The render context the surface generates its mips through.
+   * @returns {number} RS_OK.
    * @carbon
    */
   Execute(_realTime, _simTime, renderContext)

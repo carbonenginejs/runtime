@@ -78,6 +78,7 @@ export class Tr2EffectLibraryParameters extends PassParametersOwner
    * Records a resource this library binds and marks the used-texture list stale.
    *
    * @implemented
+   * @param {object} resource The resource parameter.
    * @carbon
    */
   AddUsedResource(resource)
@@ -91,6 +92,7 @@ export class Tr2EffectLibraryParameters extends PassParametersOwner
    * library's storage.
    *
    * @implemented
+   * @param {object} reroutable The rerouted parameter.
    * @carbon
    */
   AddReroutable(reroutable)

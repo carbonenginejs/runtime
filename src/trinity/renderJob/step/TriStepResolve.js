@@ -48,6 +48,8 @@ export class TriStepResolve extends TriRenderStep
    * Stores the resolve operands in Carbon's destination-first argument order.
    *
    * @adapted
+   * @param {Tr2RenderTarget|null} [destination] The render target resolved into.
+   * @param {Tr2RenderTarget|null} [source] The render target resolved from.
    */
   __init__(destination = null, source = null)
   {
@@ -61,6 +63,10 @@ export class TriStepResolve extends TriRenderStep
    * Missing or invalid operands are a no-op; a failed resolve is RS_FAILED.
    *
    * @implemented
+   * @param {number} _realTime Real time in Blue ticks; unused.
+   * @param {number} _simTime Simulation time in Blue ticks; unused.
+   * @param {object} renderContext The render context the resolve runs through.
+   * @returns {number} RS_FAILED when the resolve fails, otherwise RS_OK.
    * @carbon
    */
   Execute(_realTime, _simTime, renderContext)

@@ -37,6 +37,8 @@ export class Tr2Shader extends IRoot
    *
    * @adapted Carbon returns success through a bool plus output index; CarbonEngineJS returns
    *   the index directly or -1 while preserving exact name lookup.
+   * @param {string} [name] The technique's name; "" matches the first technique.
+   * @returns {number} The technique's index, or -1.
    * @carbon
    */
   GetTechniqueIndex(name = "Main")
@@ -57,6 +59,8 @@ export class Tr2Shader extends IRoot
    * Number of passes in a technique; 0 when the shader has no techniques.
    *
    * @implemented
+   * @param {number} [techniqueIndex] The technique's index.
+   * @returns {number} The number of passes.
    * @carbon
    */
   GetPassCount(techniqueIndex = 0)
@@ -70,6 +74,8 @@ export class Tr2Shader extends IRoot
    * the description is metadata, not a bound GPU slot.
    *
    * @implemented
+   * @param {string} name The constant's name.
+   * @returns {object|null} The reflected constant, or null.
    * @carbon
    */
   GetConstant(name)
@@ -92,6 +98,8 @@ export class Tr2Shader extends IRoot
    * UAVs; null when neither has it.
    *
    * @implemented
+   * @param {string} name The resource's name.
+   * @returns {object|null} The reflected resource or UAV, or null.
    * @carbon
    */
   GetResource(name)
@@ -115,6 +123,8 @@ export class Tr2Shader extends IRoot
    * depends on the reflection source.
    *
    * @implemented
+   * @param {string} parameterName The parameter's name.
+   * @returns {*} The annotation set, or null.
    * @carbon
    */
   GetParameterAnnotations(parameterName)
@@ -126,6 +136,7 @@ export class Tr2Shader extends IRoot
    * The packed draw-sort key; 0 until ProcessEffect runs with registered stage handles.
    *
    * @implemented
+   * @returns {number} The sort key.
    * @carbon
    */
   GetSortValue()
@@ -137,6 +148,7 @@ export class Tr2Shader extends IRoot
    * The reflected effect description, by reference rather than copy.
    *
    * @implemented
+   * @returns {Tr2EffectDescription} The effect description.
    * @carbon
    */
   GetEffectDescription()
@@ -148,6 +160,7 @@ export class Tr2Shader extends IRoot
    * The same object GetEffectDescription returns.
    *
    * @implemented
+   * @returns {Tr2EffectDescription} The effect description.
    * @carbon
    */
   GetEffect()
@@ -159,6 +172,8 @@ export class Tr2Shader extends IRoot
    * The technique's bitmask of shader stages; 0 when the shader has no techniques.
    *
    * @implemented
+   * @param {number} [techniqueIndex] The technique's index.
+   * @returns {number} The stage bitmask.
    * @carbon
    */
   GetShaderTypeMask(techniqueIndex = 0)
@@ -287,6 +302,7 @@ export class Tr2Shader extends IRoot
    * Whether this shader accesses vertex buffers in RT shadow mode.
    *
    * @implemented
+   * @returns {boolean} The hasVertexBufferAccessInRtShadow flag.
    * @carbon
    */
   HasVertexBufferAccessInRtShadow()

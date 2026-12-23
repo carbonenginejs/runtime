@@ -136,6 +136,7 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    * The shader resource name this texture binds to.
    *
    * @implemented
+   * @returns {string} The parameter's name.
    * @carbon
    */
   GetParameterName()
@@ -147,6 +148,8 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    * Content hash: resource path (when set) then name.
    *
    * @adapted
+   * @param {number} [startingHash] The hash to continue from; the FNV-1 initial value by default.
+   * @returns {number} The hash.
    * @carbon
    */
   GetHashValue(startingHash = FNV1_INITIAL)
@@ -177,6 +180,7 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    * is not a resource (a render target, say) or there is none.
    *
    * @implemented
+   * @returns {string} The path of the texture in use, or "".
    */
   GetResourcePath()
   {
@@ -207,6 +211,7 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    * materials.
    *
    * @adapted Does not listen to the texture. Carbon unregisters from the old textures and registers on the new one (TriTextureParameter.cpp:253, :258, :263) to refresh m_cachedTexture (:367-381); ours reads the current texture at each bind.
+   * @param {object|null} resource The texture provider.
    */
   SetResource(resource)
   {
@@ -221,6 +226,9 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    * Carbon declaration: TriTextureParameter::AssignTo (trinity/trinity/Shader/Parameter/TriTextureParameter.h:74).
    *
    * @implemented
+   * @param {TriTextureParameter} other The parameter that takes the provider.
+   * @param {*} _copier The copier; unused.
+   * @returns {boolean} True.
    * @carbon
    */
   AssignTo(other, _copier)
@@ -238,6 +246,7 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    * while the stand-in is the one bound, so readiness is asked as IsPrepared.
    *
    * @adapted Readiness is IsPrepared, and nothing is unregistered: Carbon stops listening to the stand-in here (TriTextureParameter.cpp:279); ours never listens, because it reads the current texture at each bind.
+   * @returns {object|null} The low-res stand-in while it is active, otherwise the resource.
    * @carbon
    */
   GetResource()
@@ -292,6 +301,7 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    * A texture swap marks the owning materials' used textures dirty.
    *
    * @implemented
+   * @returns {boolean} True.
    * @carbon
    */
   SupportsDirtyNotification()
@@ -327,6 +337,9 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    * Carbon TriTextureParameter::UsedWithScreenSize (cpp:53-97): takes the largest resolution demanded by the world-position and per-UV-set densities, compares it against the texture's native resolution, and asks the resource for the resulting mip level.
    *
    * @adapted
+   * @param {number} screenSize The object's size on screen.
+   * @param {number} worldRadius The object's world radius.
+   * @param {number[]} [uvDensities] The density of each UV set.
    * @returns {number} the requested LOD, 0 when LOD is disabled or no density applies
    * @carbon
    */
@@ -373,6 +386,8 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    * Carbon OnModified (TriTextureParameter.cpp:140-159): drops the resources on
    * every notification, then reinitializes and rebuilds effect handles.
    *
+   * @param {string} _propertyName The changed member's name; unused, every change reloads.
+   * @returns {boolean} True.
    * @carbon
    * @adapted The graph root's OnModified dispatches to this per-member body. Nothing is unregistered: Carbon stops listening to both textures here (TriTextureParameter.cpp:144, :149); ours never listens, because it reads the current texture at each bind.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
@@ -393,6 +408,7 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    * too and renders until the authored one is ready (see GetResource).
    *
    * @adapted Does not listen to the textures. Carbon unregisters from the old ones and registers on the new ones (TriTextureParameter.cpp:202, :207, :225, :235) to refresh m_cachedTexture (:367-381); ours reads the current texture at each bind.
+   * @returns {boolean} True.
    * @carbon
    */
   Initialize()
@@ -439,6 +455,7 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    *   dummy of the declared view dimension. Carbon asserts in debug builds when a
    *   bindless constant has no BindlessHandleType (cpp:351); release keeps 2D,
    *   and so does this.
+   * @param {object|null} effectRes The shader to resolve against; null when there is none.
    * @carbon
    */
   RebuildEffectHandles(effectRes)
@@ -482,6 +499,7 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    * ignored.
    *
    * @implemented
+   * @param {object} material The material to notify.
    * @carbon
    */
   OnAddedToMaterial(material)
@@ -497,6 +515,7 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    * texture.
    *
    * @implemented
+   * @param {object} material The material to stop notifying.
    * @carbon
    */
   OnRemovedFromMaterial(material)
@@ -556,6 +575,8 @@ export class TriTextureParameter extends ITriEffectTextureParameter
   /**
    * Asks the texture currently in use for a mip level, if it supports resolution
    * requests.
+   *
+   * @param {number} lod The mip level asked for.
    */
   _requestResourceResolution(lod)
   {
@@ -563,7 +584,12 @@ export class TriTextureParameter extends ITriEffectTextureParameter
     if (textureRes) textureRes.RequestResolution(lod);
   }
 
-  /** JS convenience: raw values this parameter class claims for map-form inference. */
+  /**
+   * JS convenience: raw values this parameter class claims for map-form inference.
+   *
+   * @param {*} value The raw value.
+   * @returns {boolean} Whether it is a string.
+   */
   static isValue(value)
   {
     return typeof value === "string";

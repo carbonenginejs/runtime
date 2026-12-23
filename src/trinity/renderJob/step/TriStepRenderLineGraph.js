@@ -58,14 +58,22 @@ export class TriStepRenderLineGraph extends TriRenderStep
    */
   _scaleChangeCallback = null;
 
-  /** m_scaleChangeCallback (BlueScriptCallback) [READWRITE]: the stored script callback, or null. */
+  /**
+   * m_scaleChangeCallback (BlueScriptCallback) [READWRITE]: the stored script callback, or null.
+   *
+   * @returns {BlueScriptCallback|null} The callback, or null.
+   */
   @type.scriptCallback
   get scaleChangeCallback()
   {
     return this._scaleChangeCallback;
   }
 
-  /** Stores a function (wrapped) or a BlueScriptCallback (BlueScriptCallback.from). */
+  /**
+   * Stores a function (wrapped) or a BlueScriptCallback (BlueScriptCallback.from).
+   *
+   * @param {Function|BlueScriptCallback|null} value The callback called when Execute changes the scale.
+   */
   set scaleChangeCallback(value)
   {
     this._scaleChangeCallback = BlueScriptCallback.from(value);
@@ -75,6 +83,10 @@ export class TriStepRenderLineGraph extends TriRenderStep
    * Carbon method __init__ -> py__init__ (MAP_METHOD_AND_WRAP_OPTIONAL_ARGS).
    *
    * @implemented
+   * @param {Tr2LineGraph[]} [graphs] The line graphs added to the step.
+   * @param {number} [legendScale] The legend scale; omitted keeps the current one.
+   * @param {number} [scale] The graph scale; omitted keeps the current one.
+   * @param {boolean} [autoScale] Whether Execute derives the scale from the graphs; omitted keeps the current setting.
    */
   __init__(graphs = [], legendScale = undefined, scale = undefined, autoScale = undefined)
   {
@@ -91,6 +103,9 @@ export class TriStepRenderLineGraph extends TriRenderStep
    * Adapted: A supplied JavaScript function is also accepted as a callback.
    *
    * @notImplemented
+   * @param {number} _realTime Real time in Blue ticks; unused.
+   * @param {number} _simTime Simulation time in Blue ticks; unused.
+   * @param {object} _renderContext The render context; unused.
    * @carbon
    */
   Execute(_realTime, _simTime, _renderContext)

@@ -58,25 +58,41 @@ export class TriStepCopyRenderTarget extends TriRenderStep
   @type.object.ref("TriViewport")
   destinationViewport = null;
 
-  /** Reads the destination render target under Carbon's lower-case accessor name. */
+  /**
+   * Reads the destination render target under Carbon's lower-case accessor name.
+   *
+   * @returns {Tr2RenderTarget|null} The destination render target.
+   */
   get destination()
   {
     return this.Destination;
   }
 
-  /** Sets the destination render target, normalising a missing value to null. */
+  /**
+   * Sets the destination render target, normalising a missing value to null.
+   *
+   * @param {Tr2RenderTarget|null} value The destination render target.
+   */
   set destination(value)
   {
     this.Destination = value ?? null;
   }
 
-  /** Reads the source render target under Carbon's lower-case accessor name. */
+  /**
+   * Reads the source render target under Carbon's lower-case accessor name.
+   *
+   * @returns {Tr2RenderTarget|null} The source render target.
+   */
   get source()
   {
     return this.Source;
   }
 
-  /** Sets the source render target, normalising a missing value to null. */
+  /**
+   * Sets the source render target, normalising a missing value to null.
+   *
+   * @param {Tr2RenderTarget|null} value The source render target.
+   */
   set source(value)
   {
     this.Source = value ?? null;
@@ -87,6 +103,10 @@ export class TriStepCopyRenderTarget extends TriRenderStep
    * destination is cast to a render target, else to a texture resource.
    *
    * @implemented
+   * @param {Tr2RenderTarget|TriTextureRes|null} [destination] The render target or texture resource copied into.
+   * @param {Tr2RenderTarget|null} [source] The render target copied from.
+   * @param {TriViewport|null} [destinationViewport] Where in the destination the copy lands.
+   * @param {TriViewport|null} [sourceViewport] The region of the source that is copied; null copies all of it.
    */
   __init__(destination = null, source = null, destinationViewport = null, sourceViewport = null)
   {
@@ -113,6 +133,10 @@ export class TriStepCopyRenderTarget extends TriRenderStep
    * with no extent copies nothing.
    *
    * @implemented
+   * @param {number} _realTime Real time in Blue ticks; unused.
+   * @param {number} _simTime Simulation time in Blue ticks; unused.
+   * @param {object} renderContext The render context the copy runs through.
+   * @returns {number} RS_FAILED when a target has no surface or the copy fails, otherwise RS_OK.
    * @carbon
    */
   Execute(_realTime, _simTime, renderContext)

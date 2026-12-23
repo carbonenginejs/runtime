@@ -38,6 +38,8 @@ export class TriStepRenderPass extends TriRenderStep
    * Carbon method __init__ -> py__init__ (MAP_METHOD_AND_WRAP_OPTIONAL_ARGS).
    *
    * @implemented
+   * @param {ITr2MultiPassScene|null} [scene] The multi-pass scene to render.
+   * @param {number} [passType] The PassType value of the pass to render.
    */
   __init__(scene = null, passType = 0)
   {
@@ -50,6 +52,10 @@ export class TriStepRenderPass extends TriRenderStep
    * Carbon TriStepRenderPass.cpp:16-27 retains the nullable scene branch.
    *
    * @implemented
+   * @param {number} _realTime Real time in Blue ticks; unused.
+   * @param {number} _simTime Simulation time in Blue ticks; unused.
+   * @param {object} renderContext The render context the pass renders through.
+   * @returns {number} RS_TERMINATE when the scene's RenderPass returns 1, otherwise RS_OK.
    * @carbon
    */
   Execute(_realTime, _simTime, renderContext)

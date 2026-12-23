@@ -82,6 +82,7 @@ export class Tr2ActionAnimateValue extends ITr2ControllerAction
    * Live native READ property reporting the current binding.
    *
    * @implemented
+   * @returns {boolean} Whether the binding currently resolves.
    */
   @type.boolean
   get isBindingValid()
@@ -93,6 +94,7 @@ export class Tr2ActionAnimateValue extends ITr2ControllerAction
    * Live native READ property observing retained compilation without compiling.
    *
    * @implemented
+   * @returns {boolean} Whether a compiled program is held and valid.
    */
   @type.boolean
   get isExpressionValid()
@@ -112,6 +114,7 @@ export class Tr2ActionAnimateValue extends ITr2ControllerAction
    *
    * @adapted retains the shared AST compiler and flattened binding adapter
    *   instead of native bytecode and embedded binding-point storage.
+   * @param {object} controller The driving action controller.
    * @carbon
    */
   Link(controller)
@@ -144,6 +147,8 @@ export class Tr2ActionAnimateValue extends ITr2ControllerAction
    *   destinations, replacing the evaluation controller and setting lastTime.
    *   Native Start only rebinds delayed destinations and sets startTime before
    *   registering; those existing non-update adapter differences remain deferred.
+   * @param {object} [controller] The driving action controller; the linked one by default, and nothing happens without
+   *   one.
    * @carbon
    */
   Start(controller = this._runtime.controller)
@@ -172,6 +177,7 @@ export class Tr2ActionAnimateValue extends ITr2ControllerAction
    *
    * @adapted retains optional linked-controller invocation and unlinked no-op;
    *   native requires a controller reference and directly unregisters the action.
+   * @param {object|null} [controller] The driving action controller; the linked one by default.
    * @carbon
    */
   Stop(controller = this._runtime.controller)
@@ -183,6 +189,7 @@ export class Tr2ActionAnimateValue extends ITr2ControllerAction
    * Rebases stored simulation time.
    *
    * @implemented
+   * @param {number} diff Seconds added to the sim clock.
    * @carbon
    */
   RebaseSimTime(diff)
@@ -197,6 +204,8 @@ export class Tr2ActionAnimateValue extends ITr2ControllerAction
    * @adapted evaluates retained AST state instead of native bytecode. Failed
    *   evaluation skips the write; binding write errors remain observable. Updates
    *   never recompile unnotified source edits (native cpp:90-104).
+   * @param {number} _realTime Real time in Blue ticks; unused.
+   * @param {number} simTime Simulation time in Blue ticks, stored as the last update time.
    * @carbon
    */
   Update(_realTime, simTime)
@@ -232,6 +241,8 @@ export class Tr2ActionAnimateValue extends ITr2ControllerAction
    * @adapted on a value change Carbon calls m_evaluator.SetExpr with the
    *   controller and its extra functions; ours drops the compiled program and
    *   recompiles through CjsControllerExpressionProgram with a Curve function.
+   * @param {string} propertyName The changed member's name.
+   * @returns {boolean} True.
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
@@ -255,6 +266,7 @@ export class Tr2ActionAnimateValue extends ITr2ControllerAction
    * Checks whether the binding currently resolves.
    *
    * @implemented
+   * @returns {boolean} Whether a binding point exists and resolves.
    * @carbon
    */
   IsBindingValid()
@@ -267,6 +279,7 @@ export class Tr2ActionAnimateValue extends ITr2ControllerAction
    *
    * @adapted retains compile-on-query behavior; native observes its retained
    *   evaluator without compiling. Queries can therefore adopt unnotified edits.
+   * @returns {boolean} Whether the value expression compiles.
    * @carbon
    */
   IsExpressionValid()
@@ -282,6 +295,8 @@ export class Tr2ActionAnimateValue extends ITr2ControllerAction
    * for nominal parity.
    *
    * @implemented
+   * @param {string} _attributeName The attribute name; unused.
+   * @returns {boolean} Whether the value expression compiles.
    */
   IsAttrExpressionValid(_attributeName)
   {
@@ -293,6 +308,8 @@ export class Tr2ActionAnimateValue extends ITr2ControllerAction
    *
    * @adapted retains shared JS curve-shape coercion and fallback behavior;
    *   native calls ITriScalarFunction.GetValueAt directly, returning zero if null.
+   * @param {number} time The time the curve is sampled at.
+   * @returns {number} The curve's value, from CjsControllerExpressionProgram.getCurveValue.
    * @carbon
    */
   GetCurveValue(time)
@@ -304,6 +321,7 @@ export class Tr2ActionAnimateValue extends ITr2ControllerAction
    * Carbon GetDestination (Tr2ActionAnimateValue.cpp:145-148): the binding's bound object.
    *
    * @implemented
+   * @returns {object|null} The binding's bound object.
    */
   GetDestination()
   {
@@ -315,6 +333,7 @@ export class Tr2ActionAnimateValue extends ITr2ControllerAction
    *
    * @adapted shared AST term records replace native evaluator metadata; a
    *   linked controller supplies its required GetExpressionTermInfo operation.
+   * @returns {object[]} The controller expression terms with Curve, followed by the linked controller's terms.
    */
   GetExpressionTermInfo()
   {
@@ -363,6 +382,8 @@ export class Tr2ActionAnimateValue extends ITr2ControllerAction
    * this action's curve, reusing the cached program while the text is unchanged.
    * Custom: retained AST cache replaces native evaluator SetExpr; Link,
    * notifications and the existing validity-query adapter call it.
+   *
+   * @returns {CjsControllerExpressionProgram} The compiled program.
    */
   CompileExpression()
   {
@@ -375,6 +396,8 @@ export class Tr2ActionAnimateValue extends ITr2ControllerAction
    * Gets the lazily created binding point, refreshing it from the currently
    * authored path, destination object and attribute on every call.
    * Custom: preserves flattened JS storage instead of the native embedded point.
+   *
+   * @returns {Tr2BindingPoint} The binding point.
    */
   GetBindingPoint()
   {
@@ -392,6 +415,8 @@ export class Tr2ActionAnimateValue extends ITr2ControllerAction
    * Carbon LinkDestination (Tr2ActionAnimateValue.cpp:168-171): link against the controller's roots.
    *
    * @implemented
+   * @param {object} [controller] The controller whose binding path roots the binding links against; the linked one by
+   *   default.
    * @carbon
    */
   LinkDestination(controller = this._runtime.controller)
@@ -404,6 +429,7 @@ export class Tr2ActionAnimateValue extends ITr2ControllerAction
    * delayBinding flag and an authored path.
    *
    * @implemented
+   * @returns {boolean} Whether delayBinding is set and a path is authored.
    * @carbon
    */
   HasDelayedBinding()

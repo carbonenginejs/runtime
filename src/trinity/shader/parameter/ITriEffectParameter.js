@@ -41,6 +41,7 @@ export class ITriEffectParameter extends ITr2EffectValue
    * Re-resolves this parameter's handles against a shader's reflection.
    *
    * @abstract
+   * @param {object|null} _effectRes The shader to resolve against; null when there is none.
    * @carbon
    */
   RebuildEffectHandles(_effectRes)
@@ -51,6 +52,8 @@ export class ITriEffectParameter extends ITr2EffectValue
    * Folds this parameter's content into a running FNV1 hash.
    *
    * @abstract
+   * @param {number} _startingHash The hash to continue from.
+   * @returns {number} The hash, from the concrete parameter.
    * @carbon
    */
   GetHashValue(_startingHash)
@@ -64,6 +67,7 @@ export class ITriEffectParameter extends ITr2EffectValue
    * parameters do not notify, and the ones that do say so.
    *
    * @implemented
+   * @returns {boolean} False.
    * @carbon
    */
   SupportsDirtyNotification()

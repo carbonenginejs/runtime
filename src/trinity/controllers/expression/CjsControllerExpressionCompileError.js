@@ -19,6 +19,9 @@ export class CjsControllerExpressionCompileError extends Error
   /**
    * Formats the message as the position, reason and full expression so a failed
    * compile is diagnosable from the message alone.
+   *
+   * @param {{expression: string, reason: string, position: number}} data The expression text, why parsing failed and
+   *   the character position where it failed.
    */
   constructor(data)
   {

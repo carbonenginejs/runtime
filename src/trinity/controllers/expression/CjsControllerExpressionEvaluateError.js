@@ -17,6 +17,8 @@ export class CjsControllerExpressionEvaluateError extends Error
   /**
    * Formats the message as the reason and the full expression; unlike compile
    * errors there is no meaningful source position at evaluation time.
+   *
+   * @param {{expression: string, reason: string}} data The expression text and why evaluation failed.
    */
   constructor(data)
   {

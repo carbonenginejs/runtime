@@ -27,6 +27,7 @@ export class TriStepEnableWireframeMode extends TriRenderStep
    * Stores the wireframe flag, defaulting to off.
    *
    * @adapted
+   * @param {boolean} [value] Whether wireframe rendering is turned on.
    */
   __init__(value = false)
   {
@@ -38,6 +39,10 @@ export class TriStepEnableWireframeMode extends TriRenderStep
    * matching step is needed to turn wireframe back off.
    *
    * @implemented
+   * @param {number} _realTime Real time in Blue ticks; unused.
+   * @param {number} _simTime Simulation time in Blue ticks; unused.
+   * @param {object} renderContext The render context that takes the wireframe flag.
+   * @returns {number} RS_OK.
    * @carbon
    */
   Execute(_realTime, _simTime, renderContext)

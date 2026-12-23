@@ -146,7 +146,9 @@ export class Tr2Effect extends Tr2Material
   /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) before which a failed prepare is not tried again. */
   _retryAt = 0;
 
-  /** Subscribes the two native pointer lists (Tr2Effect.cpp:255-256). */
+  /**
+   * Subscribes the two native pointer lists (Tr2Effect.cpp:255-256).
+   */
   constructor()
   {
     super();
@@ -268,7 +270,11 @@ export class Tr2Effect extends Tr2Material
    */
   _ownedProviders = new Map();
 
-  /** Releases a provider minted for one parameter, preserving caller-owned providers. */
+  /**
+   * Releases a provider minted for one parameter, preserving caller-owned providers.
+   *
+   * @param {ITriEffectResourceParameter} parameter The parameter whose minted provider is released.
+   */
   _ReleaseOwnedProvider(parameter)
   {
     const owned = this._ownedProviders.get(parameter);
@@ -278,7 +284,9 @@ export class Tr2Effect extends Tr2Material
     else owned.provider.SetGpuBuffer(null);
   }
 
-  /** Reconciles adapters after resource-list or provider replacement. */
+  /**
+   * Reconciles adapters after resource-list or provider replacement.
+   */
   _PruneOwnedProviders()
   {
     for (const [ parameter, owned ] of this._ownedProviders)
@@ -346,6 +354,7 @@ export class Tr2Effect extends Tr2Material
    * against; passing null restores the fallback to the global store.
    *
    * @implemented
+   * @param {Tr2VariableStore|null} store The store; null restores the global store.
    * @carbon
    */
   SetVariableStore(store)
@@ -374,6 +383,7 @@ export class Tr2Effect extends Tr2Material
    * The effect's store, falling back to the global store at call time.
    *
    * @implemented
+   * @returns {Tr2VariableStore} The effect's store, or the global store.
    * @carbon
    */
   GetVariableStore()
@@ -386,6 +396,7 @@ export class Tr2Effect extends Tr2Material
    * mutate it mutate the effect.
    *
    * @implemented
+   * @returns {BlueStructureList} The constant-parameter list.
    * @carbon
    */
   GetConstParameters()
@@ -400,6 +411,7 @@ export class Tr2Effect extends Tr2Material
    * included. Not lightweight - do not call every frame.
    *
    * @adapted
+   * @returns {number} The hash, as an unsigned 32-bit integer.
    * @carbon
    */
   GetHashValue()
@@ -478,6 +490,8 @@ export class Tr2Effect extends Tr2Material
    * Carbon method GetParameterAnnotations -> PyGetParameterAnnotations (MAP_METHOD).
    *
    * @implemented
+   * @param {string} parameterName The parameter's name.
+   * @returns {*} The shader's annotation set for the name, or null without a shader.
    */
   GetParameterAnnotations(parameterName)
   {
@@ -489,6 +503,7 @@ export class Tr2Effect extends Tr2Material
    * Carbon method PopulateParameters (MAP_METHOD_AND_WRAP).
    *
    * @adapted
+   * @returns {boolean} False without a shader, otherwise true.
    */
   PopulateParameters()
   {
@@ -557,6 +572,7 @@ export class Tr2Effect extends Tr2Material
    * Carbon method PruneParameters (MAP_METHOD_AND_WRAP).
    *
    * @adapted
+   * @returns {boolean} False without a shader, otherwise true.
    */
   PruneParameters()
   {
@@ -596,6 +612,8 @@ export class Tr2Effect extends Tr2Material
    * Carbon method IsParameterUsedByTechnique (MAP_METHOD_AND_WRAP).
    *
    * @implemented
+   * @param {string} parameterName The parameter's name.
+   * @returns {boolean} Whether the shader reflects a constant of that name.
    */
   IsParameterUsedByTechnique(parameterName)
   {
@@ -654,6 +672,7 @@ export class Tr2Effect extends Tr2Material
    * Attaches every resource to this material, derives actualEffectFilePath from
    * the authored path, and rebuilds cached shader data.
    *
+   * @returns {boolean} True.
    * @carbon
    */
   Initialize()
@@ -1018,6 +1037,7 @@ export class Tr2Effect extends Tr2Material
   /**
    * Re-runs Initialize after notified fields change; always returns true.
    *
+   * @returns {boolean} True.
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
@@ -1035,6 +1055,10 @@ export class Tr2Effect extends Tr2Material
    * Carbon declaration: Tr2Effect::OnListModified (trinity/trinity/Shader/Tr2Effect.h:136).
    *
    * @implemented
+   * @param {number} event The BLUELISTEVENT value, with its flags.
+   * @param {number} _key The index the event refers to; unused.
+   * @param {number} _key2 The second index the event refers to; unused.
+   * @param {*} value The item inserted or removed.
    * @carbon
    */
   OnListModified(event, _key, _key2, value)
@@ -1305,6 +1329,7 @@ export class Tr2Effect extends Tr2Material
    * The authored path, not the slash-normalized actualEffectFilePath that
    * Initialize derives from it.
    *
+   * @returns {string} The authored effect path.
    * @carbon
    */
   GetEffectPathName()
@@ -1316,6 +1341,7 @@ export class Tr2Effect extends Tr2Material
    * The effect resource the shader is resolved from, or null before one has been
    * assigned.
    *
+   * @returns {Tr2EffectRes|null} The effect resource, or null.
    * @carbon
    */
   GetEffectRes()
@@ -1326,6 +1352,7 @@ export class Tr2Effect extends Tr2Material
   /**
    * The authored effect name, which is independent of the effect file path.
    *
+   * @returns {string} The effect's name.
    * @carbon
    */
   GetName()
@@ -1338,6 +1365,8 @@ export class Tr2Effect extends Tr2Material
    * material and rebuilds cached data (Tr2Effect.cpp:922-925). Does not check for a
    * duplicate name and always returns true.
    *
+   * @param {ITriEffectResourceParameter} parameter The resource parameter; anything else throws a TypeError.
+   * @returns {boolean} True.
    * @carbon
    */
   AddResource(parameter)
@@ -1360,6 +1389,9 @@ export class Tr2Effect extends Tr2Material
    * Creates and attaches a TriTextureParameter for the name, returning false
    * when a resource already uses that name.
    *
+   * @param {string} name The resource's name.
+   * @param {string} [resourcePath] The texture path.
+   * @returns {boolean} False when a resource already uses the name, otherwise true.
    * @carbon
    */
   AddResourceTexture2D(name, resourcePath = "")
@@ -1379,6 +1411,9 @@ export class Tr2Effect extends Tr2Material
    * resource, creating the TriTextureParameter when absent.
    *
    * @adapted
+   * @param {string} name The resource's name.
+   * @param {string} [resourcePath] The texture path.
+   * @returns {boolean} Whether a texture was added or its path changed.
    * @carbon
    */
   SetResourceTexture2D(name, resourcePath = "")
@@ -1396,6 +1431,10 @@ export class Tr2Effect extends Tr2Material
    * defaults for the fields not passed in (addressW 1, filter 3, mipFilter 2);
    * returns false when an override of that name already exists.
    *
+   * @param {string} name The resource's name.
+   * @param {number} [addressU] The U address mode.
+   * @param {number} [addressV] The V address mode; the U mode by default.
+   * @returns {boolean} False when an override of that name exists, otherwise true.
    * @carbon
    */
   AddSamplerOverride(name, addressU = 1, addressV = addressU)
@@ -1421,6 +1460,9 @@ export class Tr2Effect extends Tr2Material
    * vector is not aliased; returns false when a constant of that name already
    * exists.
    *
+   * @param {string} name The constant's name.
+   * @param {vec4} [value] The value; copied.
+   * @returns {boolean} False when a constant of that name exists, otherwise true.
    * @carbon
    */
   AddParameterVector4(name, value = vec4.create())
@@ -1441,6 +1483,9 @@ export class Tr2Effect extends Tr2Material
    * Adds a constant parameter with the scalar splatted across all four
    * components, matching Carbon's float authoring.
    *
+   * @param {string} name The constant's name.
+   * @param {number} [value] The value, put in all four components.
+   * @returns {boolean} False when a constant of that name exists, otherwise true.
    * @carbon
    */
   AddParameterFloat(name, value = 0)
@@ -1452,6 +1497,9 @@ export class Tr2Effect extends Tr2Material
    * Adds a constant parameter from a colour vector; behaviourally identical to
    * AddParameterVector4.
    *
+   * @param {string} name The constant's name.
+   * @param {vec4} value The colour; copied.
+   * @returns {boolean} False when a constant of that name exists, otherwise true.
    * @carbon
    */
   AddParameterColor(name, value)
@@ -1498,7 +1546,12 @@ export class Tr2Effect extends Tr2Material
     return updated;
   }
 
-  /** The body of SetParameters, inside its update batch. */
+  /**
+   * The body of SetParameters, inside its update batch.
+   *
+   * @param {object|null} values Parameter names mapped to values, descriptors or null.
+   * @returns {boolean} Whether any parameter or resource was added, updated or removed.
+   */
   _SetParametersBatch(values)
   {
     let updated = false;
@@ -1698,6 +1751,10 @@ export class Tr2Effect extends Tr2Material
    * wrong-type append`). Appending rebuilds the cached data, as Carbon's
    * BELIST_INSERTED does through OnListModified; a value change does not,
    * since an existing parameter writes through to its bound destination.
+   *
+   * @param {string} name The parameter's name.
+   * @param {Function} Parameter The parameter class.
+   * @param {*} value The value, passed to the parameter's SetValue.
    */
   _SetValueParameter(name, Parameter, value)
   {
@@ -1717,6 +1774,9 @@ export class Tr2Effect extends Tr2Material
   /**
    * Carbon's buffer overload (`Tr2Effect.cpp:2258-2285`): a named geometry
    * buffer parameter holding a runtime GPU buffer, reused when the slot exists.
+   *
+   * @param {string} parameterName The parameter's name.
+   * @param {object|null} buffer The GPU buffer, or null for an empty one.
    */
   _SetBufferParameter(parameterName, buffer)
   {
@@ -1753,6 +1813,10 @@ export class Tr2Effect extends Tr2Material
   /**
    * Carbon's Tr2TextureAL overload (Tr2Effect.cpp:2221-2256). It never rebuilds the effect: a new slot rebuilds
    * through its insertion (OnListModified, cpp:918-926), and a new reference on an existing slot does not.
+   *
+   * @param {string} parameterName The parameter's name.
+   * @param {object|null} texture The texture, or null for an empty one.
+   * @param {number} uavMipLevel The mip level used when bound as an unordered-access view.
    */
   _SetTextureALParameter(parameterName, texture, uavMipLevel)
   {
@@ -1797,6 +1861,10 @@ export class Tr2Effect extends Tr2Material
    * Carbon's texture overload (Tr2Effect.cpp:2113-2131): a named slot fed by a live texture. An existing slot takes
    * the provider and mip level in place, with no rebuild; a new one, a null texture's included, is added, and its
    * insertion rebuilds the effect (OnListModified, cpp:918-926).
+   *
+   * @param {string} parameterName The parameter's name.
+   * @param {object|null} texture The texture provider.
+   * @param {number} uavMipLevel The mip level used when bound as an unordered-access view.
    */
   _SetTextureParameter(parameterName, texture, uavMipLevel)
   {
@@ -1868,6 +1936,10 @@ export class Tr2Effect extends Tr2Material
    * Removes the named entry from one of the effect's collections; the REMOVED
    * event detaches a resource from the material. Returns whether anything was
    * removed.
+   *
+   * @param {BlueList} list The collection.
+   * @param {string} name The entry's name.
+   * @returns {boolean} Whether an entry was removed.
    */
   _removeNamed(list, name)
   {
@@ -1886,6 +1958,10 @@ export class Tr2Effect extends Tr2Material
    * class claims the value and otherwise creating one and replacing the old
    * entry; string values route to the texture resource list instead. Throws
    * TypeError when no registered parameter class can represent the value.
+   *
+   * @param {string} name The parameter's name.
+   * @param {*} value The value or descriptor; a string is a texture path.
+   * @returns {boolean} Whether the parameter or texture changed.
    */
   _setNamedParameter(name, value)
   {
@@ -1933,6 +2009,10 @@ export class Tr2Effect extends Tr2Material
    * Points the named texture resource at a res path, creating and attaching a
    * TriTextureParameter when absent; returns false when the path is already that
    * value, and throws TypeError for non-string values.
+   *
+   * @param {string} name The resource's name.
+   * @param {string} value The texture path.
+   * @returns {boolean} Whether a texture was added or its path changed.
    */
   _setNamedTexture(name, value)
   {
@@ -1960,6 +2040,9 @@ export class Tr2Effect extends Tr2Material
    * Resolves a descriptor's `Type`/`type`/`_type` field to a parameter
    * constructor, directly or through the schema registry; returns null when no
    * type field is present and throws TypeError for an unregistered class name.
+   *
+   * @param {object} value The descriptor.
+   * @returns {Function|null} The parameter class, or null when there is no type field.
    */
   static _resolveExplicitParameterClass(value)
   {
@@ -2029,6 +2112,8 @@ export class Tr2Effect extends Tr2Material
    * when the value actually changes, since options select the shader
    * permutation.
    *
+   * @param {string} name The option's name.
+   * @param {string} value The option's value.
    * @carbon
    */
   SetOption(name, value)
@@ -2054,6 +2139,7 @@ export class Tr2Effect extends Tr2Material
    * Drops the named option so the shader resolves with its default permutation
    * again.
    *
+   * @param {string} name The option's name.
    * @carbon
    */
   ResetOption(name)
@@ -2073,6 +2159,8 @@ export class Tr2Effect extends Tr2Material
   /**
    * The option's value, or the empty string when the option is not set.
    *
+   * @param {string} name The option's name.
+   * @returns {string} The option's value, or "".
    * @carbon
    */
   GetOption(name)
@@ -2085,6 +2173,8 @@ export class Tr2Effect extends Tr2Material
    * Looks the name up in the dynamic parameters first, then the resources;
    * authored constant parameters are not searched.
    *
+   * @param {string} name The parameter's name.
+   * @returns {object|null} The dynamic parameter or resource, or null.
    * @carbon
    */
   GetParameterByName(name)
@@ -2104,6 +2194,8 @@ export class Tr2Effect extends Tr2Material
    * The dynamic parameter with this shader name, or null; resources and constant
    * parameters are not consulted.
    *
+   * @param {string} name The parameter's name.
+   * @returns {object|null} The dynamic parameter, or null.
    * @carbon
    */
   FindParameterByName(name)
@@ -2122,6 +2214,8 @@ export class Tr2Effect extends Tr2Material
   /**
    * The resource parameter with this shader name, or null.
    *
+   * @param {string} name The resource's name.
+   * @returns {object|null} The resource parameter, or null.
    * @carbon
    */
   GetResourceByName(name)
@@ -2140,6 +2234,8 @@ export class Tr2Effect extends Tr2Material
   /**
    * Whether a sampler override is authored for this resource name.
    *
+   * @param {string} name The resource's name.
+   * @returns {boolean} Whether an override uses the name.
    * @carbon
    */
   HasSamplerOverride(name)
@@ -2159,6 +2255,8 @@ export class Tr2Effect extends Tr2Material
    * Whether an authored constant parameter uses this name; dynamic parameters
    * and resources do not count.
    *
+   * @param {string} name The constant's name.
+   * @returns {boolean} Whether a constant parameter uses the name.
    * @carbon
    */
   HasParameter(name)
@@ -2177,6 +2275,9 @@ export class Tr2Effect extends Tr2Material
   /**
    * Whether any collection - parameters, resources or constant parameters -
    * already claims the name; the duplicate guard PopulateParameters uses.
+   *
+   * @param {string} name The name.
+   * @returns {boolean} Whether any collection uses the name.
    */
   _hasParameterLike(name)
   {
@@ -2186,6 +2287,9 @@ export class Tr2Effect extends Tr2Material
   /**
    * Whether the resolved shader both marks the name SasUiVisible and exposes it
    * as a constant or resource; the predicate PruneParameters filters on.
+   *
+   * @param {string} name The parameter's name.
+   * @returns {boolean} Whether the shader marks it SasUiVisible and reflects it.
    */
   _isShaderParameterVisible(name)
   {
@@ -2254,6 +2358,9 @@ export class Tr2Effect extends Tr2Material
 
   /**
    * Flattens a canonical shader's technique/pass tree into stage inputs.
+   *
+   * @param {Tr2Shader} shader The shader.
+   * @returns {object[]} The stage inputs of every pass of every technique.
    */
   static iterateShaderStages(shader)
   {
@@ -2271,6 +2378,9 @@ export class Tr2Effect extends Tr2Material
 
   /**
    * Returns a canonical stage resource map's descriptions in iteration order.
+   *
+   * @param {Map} values The stage's resource map; anything else throws a TypeError.
+   * @returns {object[]} The resource descriptions.
    */
   static iterateResources(values)
   {
@@ -2283,6 +2393,11 @@ export class Tr2Effect extends Tr2Material
 
   /**
    * Reads a boolean shader annotation off a parameter, tolerating Map/array/object annotation containers and the several value field names reflection data uses.
+   *
+   * @param {Tr2Shader} shader The shader whose annotations are read.
+   * @param {string} parameterName The parameter's name.
+   * @param {string} annotationName The annotation's name.
+   * @param {boolean} [defaultValue] The value when the annotation is absent.
    * @returns {boolean} defaultValue when the annotation is absent
    */
   static getBool(shader, parameterName, annotationName, defaultValue = false)
@@ -2311,6 +2426,10 @@ export class Tr2Effect extends Tr2Material
    * a 16-component constant whose name contains `Reflection` becomes an
    * EnvMapTransform variable parameter instead. Returns null for non-FLOAT
    * constants, which Carbon does not surface as parameters.
+   *
+   * @param {object} constant The reflected constant.
+   * @param {ArrayBufferView} constantValues The stage's constant default values.
+   * @returns {ITriEffectParameter|null} The parameter, or null for a non-float constant.
    */
   static convertEffectConstant(constant, constantValues)
   {
@@ -2382,6 +2501,9 @@ export class Tr2Effect extends Tr2Material
   /**
    * Builds a TriTextureParameter for texture resources and a
    * Tr2GeometryBufferParameter for everything else.
+   *
+   * @param {object} resource The reflected resource.
+   * @returns {ITriEffectResourceParameter} The resource parameter.
    */
   static convertEffectResource(resource)
   {
@@ -2400,6 +2522,9 @@ export class Tr2Effect extends Tr2Material
    * Classifies a reflected resource as a texture: string types containing
    * TEXTURE but not BUFFER, or numeric types 1..5 (TEXTURE_1D through
    * TEXTURE_TYPELESS); buffer types start at 6.
+   *
+   * @param {object} resource The reflected resource.
+   * @returns {boolean} Whether it is a texture.
    */
   static isTextureResource(resource)
   {
@@ -2417,6 +2542,10 @@ export class Tr2Effect extends Tr2Material
    * Reads a constant's shader-authored default scalar, preferring an inline
    * value and otherwise a little-endian float32 at the constant's offset into
    * the stage's constantValues; 0 when neither is available.
+   *
+   * @param {object} constant The reflected constant.
+   * @param {ArrayBufferView} values The stage's constant default values.
+   * @returns {number} The default value, or 0.
    */
   static readScalar(constant, values)
   {
@@ -2439,6 +2568,12 @@ export class Tr2Effect extends Tr2Material
    * Reads the shader-authored default components for a constant into the
    * parameter's value slot (Carbon reads them straight from constantValues
    * at the constant's offset). Missing data leaves the class default.
+   *
+   * @param {ArrayLike<number>} out Receives the components.
+   * @param {object} constant The reflected constant.
+   * @param {ArrayBufferView} values The stage's constant default values.
+   * @param {number} count The number of components.
+   * @returns {ArrayLike<number>} out.
    */
   static readComponents(out, constant, values, count)
   {
@@ -2467,6 +2602,9 @@ export class Tr2Effect extends Tr2Material
 
   /**
    * Reads the shader-authored default vec4 for one element of a constant out of the stage's constantValues (16 bytes per element), or from the constant's inline value when it has one.
+   *
+   * @param {object} constant The reflected constant.
+   * @param {ArrayBufferView} values The stage's constant default values.
    * @param element zero-based array element index; ignored when the constant carries an inline value
    * @returns {vec4} a newly allocated vector; components outside the buffer stay 0
    */

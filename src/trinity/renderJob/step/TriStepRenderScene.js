@@ -27,6 +27,7 @@ export class TriStepRenderScene extends TriRenderStep
    * Carbon method __init__ -> py__init__ (MAP_METHOD_AND_WRAP_OPTIONAL_ARGS).
    *
    * @implemented
+   * @param {ITr2Scene|null} [scene] The scene to render.
    */
   __init__(scene = null)
   {
@@ -38,6 +39,10 @@ export class TriStepRenderScene extends TriRenderStep
    * Carbon TriStepRenderScene.cpp:19-26 retains the nullable scene branch.
    *
    * @implemented
+   * @param {number} _realTime Real time in Blue ticks; unused.
+   * @param {number} _simTime Simulation time in Blue ticks; unused.
+   * @param {object} renderContext The render context the scene renders through.
+   * @returns {number} RS_OK.
    * @carbon
    */
   Execute(_realTime, _simTime, renderContext)

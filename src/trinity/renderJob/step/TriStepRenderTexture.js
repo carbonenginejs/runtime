@@ -160,6 +160,10 @@ export class TriStepRenderTexture extends TriRenderStep
    * worth transcribing until the atlas type exists.
    *
    * @adapted the m_atlasTexture branch (cpp:57-69) is not ported.
+   * @param {number} _realTime Real time in Blue ticks; unused.
+   * @param {number} _simTime Simulation time in Blue ticks; unused.
+   * @param {object} renderContext The render context the texture draws through.
+   * @returns {number} RS_OK.
    * @carbon
    */
   Execute(_realTime, _simTime, renderContext)

@@ -133,6 +133,7 @@ export class Tr2ObjectFollowCurveKey extends ITr2FollowCurveKey
    * Resolves the current locator cache.
    *
    * @implemented
+   * @returns {boolean} True.
    * @carbon
    */
   Initialize()
@@ -164,6 +165,7 @@ export class Tr2ObjectFollowCurveKey extends ITr2FollowCurveKey
    * Gets the key time.
    *
    * @implemented
+   * @returns {number} The key's time in seconds.
    * @carbon
    */
   GetTime()
@@ -175,6 +177,7 @@ export class Tr2ObjectFollowCurveKey extends ITr2FollowCurveKey
    * Gets the segment interpolation mode starting at this key.
    *
    * @implemented
+   * @returns {number} The Tr2FollowCurveKeyInterpolation value.
    * @carbon
    */
   GetInterpolationType()
@@ -187,6 +190,8 @@ export class Tr2ObjectFollowCurveKey extends ITr2FollowCurveKey
    * The caller's output buffer replaces the native vector value return.
    *
    * @adapted
+   * @param {vec3} out Receives the rotated left tangent.
+   * @returns {vec3} out.
    * @carbon
    */
   GetLeftTangent(out)
@@ -199,6 +204,8 @@ export class Tr2ObjectFollowCurveKey extends ITr2FollowCurveKey
    * The caller's output buffer replaces the native vector value return.
    *
    * @adapted
+   * @param {vec3} out Receives the rotated right tangent.
+   * @returns {vec3} out.
    * @carbon
    */
   GetRightTangent(out)
@@ -212,6 +219,8 @@ export class Tr2ObjectFollowCurveKey extends ITr2FollowCurveKey
    * The caller's output buffer replaces the native vector value return.
    *
    * @adapted
+   * @param {vec3} out Receives the position; the offset alone when no object is set.
+   * @returns {vec3} out.
    * @carbon
    */
   GetValue(out)
@@ -258,6 +267,8 @@ export class Tr2ObjectFollowCurveKey extends ITr2FollowCurveKey
    * Mapped constructor identities implement the native BlueCastPtr query.
    *
    * @adapted
+   * @returns {object|null} The first locator of the offsetLocatorName set when the object is an EveSpaceObject2, or
+   *   null.
    * @carbon
    */
   GetLocator()

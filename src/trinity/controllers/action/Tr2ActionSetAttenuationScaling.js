@@ -43,6 +43,7 @@ export class Tr2ActionSetAttenuationScaling extends ITr2ControllerAction
    * Live native READ property; samples the currently linked controller.
    *
    * @implemented
+   * @returns {number} The GetScalingFactor result.
    */
   @type.float32
   get finalScalingFactor()

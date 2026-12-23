@@ -76,6 +76,7 @@ export class Tr2GrannyTrack extends ITriFunction
    * Initializes the resource-backed track.
    *
    * @adapted
+   * @returns {boolean} True.
    * @carbon
    */
   Initialize()
@@ -89,6 +90,8 @@ export class Tr2GrannyTrack extends ITriFunction
    * the resource; a new name or group rebuilds the curves. The two checks are
    * independent, so a batched change runs both.
    *
+   * @param {string} propertyName The changed member's name.
+   * @returns {boolean} True.
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
@@ -207,6 +210,7 @@ export class Tr2GrannyTrack extends ITriFunction
    *
    * @adapted Ours: JavaScript links expire without use where Carbon's reference
    *   keeps the resource, so use renews the link and reloads an expired resource.
+   * @param {number} time Time in seconds; wrapped into the duration when cycle is set.
    * @carbon
    */
   UpdateValue(time)
@@ -231,6 +235,7 @@ export class Tr2GrannyTrack extends ITriFunction
    * Gets track duration.
    *
    * @implemented
+   * @returns {number} The track's duration in seconds, or 0.
    * @carbon
    */
   Length()

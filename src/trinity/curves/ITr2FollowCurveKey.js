@@ -19,7 +19,7 @@ export class ITr2FollowCurveKey extends IRoot
    * Gets the key position.
    *
    * @abstract
-   * @param {Float32Array} _out Destination vector.
+   * @param {Float32Array} out Destination vector.
    * @returns {Float32Array} The destination vector.
    * @carbon
    */
@@ -56,7 +56,7 @@ export class ITr2FollowCurveKey extends IRoot
    * Gets the incoming tangent.
    *
    * @abstract
-   * @param {Float32Array} _out Destination vector.
+   * @param {Float32Array} out Destination vector.
    * @returns {Float32Array} The destination vector.
    * @carbon
    */
@@ -69,7 +69,7 @@ export class ITr2FollowCurveKey extends IRoot
    * Gets the outgoing tangent.
    *
    * @abstract
-   * @param {Float32Array} _out Destination vector.
+   * @param {Float32Array} out Destination vector.
    * @returns {Float32Array} The destination vector.
    * @carbon
    */

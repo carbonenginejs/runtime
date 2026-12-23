@@ -68,6 +68,7 @@ export class TriVariableParameter extends ITriEffectParameter
    * distinct from variableName, which names the store entry.
    *
    * @implemented
+   * @returns {string} The parameter's name.
    * @carbon
    */
   GetParameterName()
@@ -79,6 +80,8 @@ export class TriVariableParameter extends ITriEffectParameter
    * Content hash: name only - the variable's value comes from the store.
    *
    * @adapted
+   * @param {number} [startingHash] The hash to continue from; the FNV-1 initial value by default.
+   * @returns {number} The hash.
    * @carbon
    */
   GetHashValue(startingHash = FNV1_INITIAL)
@@ -91,6 +94,7 @@ export class TriVariableParameter extends ITriEffectParameter
    *
    * @adapted
    * @param variableStore store to bind against; null keeps the store supplied by an earlier call
+   * @returns {boolean} True.
    * @carbon
    */
   Initialize(variableStore = null)
@@ -114,6 +118,8 @@ export class TriVariableParameter extends ITriEffectParameter
    * Consumes the two dirty flags: `variable` re-resolves the store binding,
    * `effectHandles` re-resolves usage against the cached shader.
    *
+   * @param {string} propertyName The changed member's name.
+   * @returns {boolean} True.
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
@@ -137,6 +143,7 @@ export class TriVariableParameter extends ITriEffectParameter
    * unbound variable always counts as unused.
    *
    * @adapted
+   * @param {object|null} effectRes The shader to resolve against; null when there is none.
    * @carbon
    */
   RebuildEffectHandles(effectRes)
@@ -161,6 +168,10 @@ export class TriVariableParameter extends ITriEffectParameter
    * Carbon declaration: TriVariableParameter::CopyValueToEffect (trinity/trinity/Shader/Parameter/TriVariableParameter.h:48).
    *
    * @adapted
+   * @param {number} inputType The shader stage, passed to the variable.
+   * @param {*} dest The destination, passed to the variable.
+   * @param {number} size The destination's size in bytes, passed to the variable.
+   * @param {object} renderContext The render context, passed to the variable.
    * @carbon
    */
   CopyValueToEffect(inputType, dest, size, renderContext)
@@ -214,6 +225,7 @@ export class TriVariableParameter extends ITriEffectParameter
    * resource or a constant; `invalid` when nothing is bound.
    *
    * @implemented
+   * @returns {number|string} The variable's type, or "invalid" when no variable is bound.
    * @carbon
    */
   GetVariableType()
@@ -226,6 +238,7 @@ export class TriVariableParameter extends ITriEffectParameter
    * Carbon: MAP_PROPERTY_READONLY (trinity/trinity/Shader/Parameter/TriVariableParameter_Blue.cpp:29).
    *
    * @implemented
+   * @returns {number|string} The GetVariableType result.
    */
   @type.int32
   get variableType()

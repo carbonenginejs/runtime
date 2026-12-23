@@ -61,7 +61,9 @@ export class Tr2ControllerEventHandler extends IListNotify
    */
   _controller = null;
 
-  /** Subscribes to the owned action vector (native constructor, cpp:8-12). */
+  /**
+   * Subscribes to the owned action vector (native constructor, cpp:8-12).
+   */
   constructor()
   {
     super();

@@ -54,6 +54,7 @@ export class TriRenderStep extends IRoot
    * skipped without advancing any state.
    *
    * @implemented
+   * @returns {boolean} The step's enabled flag.
    * @carbon
    */
   IsEnabled()
@@ -84,6 +85,10 @@ export class TriRenderStep extends IRoot
    * loudly when executed.
    *
    * @abstract
+   * @param {number} _realTime Real time in Blue ticks.
+   * @param {number} _simTime Simulation time in Blue ticks.
+   * @param {object} _context The render context.
+   * @returns {number} A TriRenderStep.Result value, from the concrete step.
    * @carbon
   */
   @meta.abstract

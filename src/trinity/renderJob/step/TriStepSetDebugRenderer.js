@@ -31,6 +31,7 @@ export class TriStepSetDebugRenderer extends TriRenderStep
    * Carbon method __init__ -> SetDebugRenderer (MAP_METHOD_AND_WRAP_OPTIONAL_ARGS).
    *
    * @implemented
+   * @param {ITr2DebugRenderer|null} [renderer] The debug renderer the step installs.
    */
   __init__(renderer = null)
   {
@@ -41,6 +42,7 @@ export class TriStepSetDebugRenderer extends TriRenderStep
    * Binds the debug renderer this step installs; null detaches it.
    *
    * @implemented
+   * @param {ITr2DebugRenderer|null} renderer The debug renderer the step installs; null detaches it.
    */
   SetDebugRenderer(renderer)
   {
@@ -51,6 +53,10 @@ export class TriStepSetDebugRenderer extends TriRenderStep
    * Installs the bound debug renderer on the render context.
    *
    * @adapted
+   * @param {number} _realTime Real time in Blue ticks; unused.
+   * @param {number} _simTime Simulation time in Blue ticks; unused.
+   * @param {object} renderContext The render context that takes the debug renderer.
+   * @returns {number} RS_OK.
    * @carbon
    */
   Execute(_realTime, _simTime, renderContext)

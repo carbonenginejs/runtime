@@ -53,14 +53,24 @@ export const ShaderModelSuffixes = {
 };
 
 
-/** Lowercases and slash-normalizes a resource path for routing. */
+/**
+ * Lowercases and slash-normalizes a resource path for routing.
+ *
+ * @param {string} path The resource path.
+ * @returns {string} The normalized path.
+ */
 export function NormalizeResourcePath(path)
 {
     return normalizeResourcePath(path);
 }
 
 
-/** The compiled suffix for a quality token, throwing on one it cannot map. */
+/**
+ * The compiled suffix for a quality token, throwing on one it cannot map.
+ *
+ * @param {string} [quality] The quality token.
+ * @returns {string} The compiled suffix, such as sm_hi.
+ */
 export function ShaderModelSuffix(quality = "high")
 {
     const normalized = NormalizeResourcePath(quality);

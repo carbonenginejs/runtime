@@ -31,6 +31,7 @@ export class TriStepRunJob extends TriRenderStep
    * Stores the nested job this step runs.
    *
    * @adapted
+   * @param {TriRenderJob|null} [job] The nested job the step runs.
    */
   __init__(job = null)
   {
@@ -41,6 +42,7 @@ export class TriStepRunJob extends TriRenderStep
    * Replaces the nested job; null makes the step a no-op.
    *
    * @adapted
+   * @param {TriRenderJob|null} job The nested job the step runs; null makes the step a no-op.
    */
   SetRenderJob(job)
   {
@@ -53,6 +55,10 @@ export class TriStepRunJob extends TriRenderStep
    * in progress too and resumes at this same step next frame.
    *
    * @implemented
+   * @param {number} realTime Real time in Blue ticks, passed to the nested job.
+   * @param {number} simTime Simulation time in Blue ticks, passed to the nested job.
+   * @param {object} renderContext The render context the nested job runs with.
+   * @returns {number} RS_OK when the job is done or absent, RS_IN_PROGRESS while it is in progress, otherwise RS_FAILED.
    * @carbon
    */
   Execute(realTime, simTime, renderContext)

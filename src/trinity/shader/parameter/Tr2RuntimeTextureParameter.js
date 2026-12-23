@@ -56,6 +56,9 @@ export class Tr2RuntimeTextureParameter extends ITriEffectResourceParameter
    * Create.
    *
    * @adapted
+   * @param {string} [name] The shader resource name.
+   * @param {ITr2TextureProvider|null} [texture] The texture provider.
+   * @param {number} [uavMipLevel] The mip level used when bound as an unordered-access view.
    */
   __init__(name = "", texture = null, uavMipLevel = 0)
   {
@@ -67,6 +70,10 @@ export class Tr2RuntimeTextureParameter extends ITriEffectResourceParameter
    * when at least one of them actually changed; returns whether it did.
    *
    * @implemented
+   * @param {string} name The shader resource name.
+   * @param {ITr2TextureProvider|null} texture The texture provider.
+   * @param {number} [uavMipLevel] The mip level used when bound as an unordered-access view.
+   * @returns {boolean} Whether any of the three changed.
    */
   Create(name, texture, uavMipLevel = 0)
   {
@@ -88,6 +95,7 @@ export class Tr2RuntimeTextureParameter extends ITriEffectResourceParameter
    * The shader resource name this texture binds to.
    *
    * @implemented
+   * @returns {string} The parameter's name.
    * @carbon
    */
   GetParameterName()
@@ -99,6 +107,8 @@ export class Tr2RuntimeTextureParameter extends ITriEffectResourceParameter
    * Content hash: the texture provider's identity (Carbon hashes its pointer).
    *
    * @adapted
+   * @param {number} [startingHash] The hash to continue from; the FNV-1 initial value by default.
+   * @returns {number} The hash.
    * @carbon
    */
   GetHashValue(startingHash = FNV1_INITIAL)
@@ -109,6 +119,8 @@ export class Tr2RuntimeTextureParameter extends ITriEffectResourceParameter
   /**
    * Notifies attached materials when the texture provider changes.
    *
+   * @param {string} propertyName The changed member's name.
+   * @returns {boolean} True.
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
@@ -123,6 +135,7 @@ export class Tr2RuntimeTextureParameter extends ITriEffectResourceParameter
    * Carbon caches the reflected resource type to choose a renderer fallback.
    *
    * @notImplemented The browser AL currently supplies its own placeholders.
+   * @param {object|null} _effectRes The shader to resolve against; unused.
    * @carbon
    */
   RebuildEffectHandles(_effectRes)
@@ -200,6 +213,8 @@ export class Tr2RuntimeTextureParameter extends ITriEffectResourceParameter
    * already the same object.
    *
    * @implemented
+   * @param {ITr2TextureProvider|null} texture The texture provider.
+   * @returns {boolean} Whether the provider changed.
    * @carbon
    */
   SetTextureProvider(texture)
@@ -218,6 +233,7 @@ export class Tr2RuntimeTextureParameter extends ITriEffectResourceParameter
    * resolves or uploads it.
    *
    * @implemented
+   * @returns {ITr2TextureProvider|null} The provider, or null.
    * @carbon
    */
   GetTextureProvider()
@@ -230,6 +246,7 @@ export class Tr2RuntimeTextureParameter extends ITriEffectResourceParameter
    * view, coerced to uint32.
    *
    * @implemented
+   * @param {number} mipLevel The mip level.
    * @carbon
    */
   SetUavMipLevel(mipLevel)
@@ -242,6 +259,7 @@ export class Tr2RuntimeTextureParameter extends ITriEffectResourceParameter
    * duplicates are ignored.
    *
    * @implemented
+   * @param {object} material The material to notify.
    * @carbon
    */
   OnAddedToMaterial(material)
@@ -282,6 +300,7 @@ export class Tr2RuntimeTextureParameter extends ITriEffectResourceParameter
    * Removes the material from future texture-change notifications.
    *
    * @implemented
+   * @param {object} material The material to stop notifying.
    * @carbon
    */
   OnRemovedFromMaterial(material)
@@ -293,7 +312,11 @@ export class Tr2RuntimeTextureParameter extends ITriEffectResourceParameter
     }
   }
 
-  /** Notifies attached materials of a resource change (Tr2RuntimeTextureParameter.cpp:17-27). */
+  /**
+   * Notifies attached materials of a resource change (Tr2RuntimeTextureParameter.cpp:17-27).
+   *
+   * @returns {void}
+   */
   _NotifyResourceChanged()
   {
     for (const material of this._materials)

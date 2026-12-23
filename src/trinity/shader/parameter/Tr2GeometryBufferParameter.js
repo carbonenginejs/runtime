@@ -66,6 +66,7 @@ export class Tr2GeometryBufferParameter extends ITriEffectResourceParameter
    * The shader resource name this buffer binds to.
    *
    * @implemented
+   * @returns {string} The parameter's name.
    * @carbon
    */
   GetParameterName()
@@ -77,6 +78,8 @@ export class Tr2GeometryBufferParameter extends ITriEffectResourceParameter
    * Content hash: resource path (when set) then name.
    *
    * @adapted
+   * @param {number} [startingHash] The hash to continue from; the FNV-1 initial value by default.
+   * @returns {number} The hash.
    * @carbon
    */
   GetHashValue(startingHash = FNV1_INITIAL)
@@ -114,6 +117,8 @@ export class Tr2GeometryBufferParameter extends ITriEffectResourceParameter
    * Consumes the `resource` dirty flag by re-initializing and re-resolving
    * handles against the cached shader.
    *
+   * @param {string} propertyName The changed member's name.
+   * @returns {boolean} True.
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
@@ -134,6 +139,7 @@ export class Tr2GeometryBufferParameter extends ITriEffectResourceParameter
    * no GPU buffer is bound.
    *
    * @adapted
+   * @param {object|null} effectRes The shader to resolve against; null when there is none.
    * @carbon
    */
   RebuildEffectHandles(effectRes)
@@ -181,6 +187,7 @@ export class Tr2GeometryBufferParameter extends ITriEffectResourceParameter
    * alone does not make the parameter valid.
    *
    * @implemented
+   * @returns {boolean} Whether a buffer object is attached.
    * @carbon
    */
   IsValid()
@@ -193,6 +200,7 @@ export class Tr2GeometryBufferParameter extends ITriEffectResourceParameter
    * Carbon: MAP_PROPERTY_READONLY (trinity/trinity/Shader/Parameter/Tr2GeometryBufferParameter_Blue.cpp:32).
    *
    * @implemented
+   * @returns {boolean} The IsValid result.
    */
   @type.boolean
   get isValid()
@@ -205,6 +213,7 @@ export class Tr2GeometryBufferParameter extends ITriEffectResourceParameter
    * the path can no longer override it.
    *
    * @implemented
+   * @param {ITr2GpuBuffer|null} buffer The buffer object.
    * @carbon
    */
   SetGpuBuffer(buffer)
@@ -218,6 +227,7 @@ export class Tr2GeometryBufferParameter extends ITriEffectResourceParameter
    * here.
    *
    * @implemented
+   * @returns {ITr2GpuBuffer|null} The buffer object, or null.
    * @carbon
    */
   GetGpuBuffer()

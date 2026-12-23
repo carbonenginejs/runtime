@@ -120,6 +120,7 @@ export class Tr2ActionOverlay extends ITr2ControllerAction
    *
    * @adapted the load is asynchronous (see LoadOverlay), so a redirected
    *   owner is rebound once it settles, unless the load was cancelled.
+   * @param {object} controller The driving action controller; its owner gives the overlay's owner.
    * @carbon
    */
   Start(controller)
@@ -152,6 +153,7 @@ export class Tr2ActionOverlay extends ITr2ControllerAction
    * overlay from the owner Start would resolve.
    *
    * @adapted also discards a load still in flight.
+   * @param {object} controller The driving action controller; its owner gives the overlay's owner.
    * @carbon
    */
   Stop(controller)
@@ -249,7 +251,11 @@ export class Tr2ActionOverlay extends ITr2ControllerAction
     return object ? CastTo(object, "EveSpaceObject2") : null;
   }
 
-  /** Carbon Start's rebind of a redirected owner (Tr2ActionOverlay.cpp:64-74). */
+  /**
+   * Carbon Start's rebind of a redirected owner (Tr2ActionOverlay.cpp:64-74).
+   *
+   * @param {object} controllerOwner The controller's owner; rebound when it is a multi-effect or a stretch.
+   */
   _Rebind(controllerOwner)
   {
     const multiEffect = CastTo(controllerOwner, "EveMultiEffect");

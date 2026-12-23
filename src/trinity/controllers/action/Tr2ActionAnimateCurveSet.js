@@ -45,6 +45,7 @@ export class Tr2ActionAnimateCurveSet extends ITr2ControllerAction
    * Live readonly validity of the retained expression evaluator.
    *
    * @adapted
+   * @returns {boolean} Whether a compiled program is held and valid.
    */
   @type.boolean
   get isExpressionValid()
@@ -59,6 +60,7 @@ export class Tr2ActionAnimateCurveSet extends ITr2ControllerAction
    * Links this action to a controller and compiles its expression.
    *
    * @adapted a CSP-safe AST program replaces native parser bytecode.
+   * @param {object} controller The driving action controller.
    * @carbon
    */
   Link(controller)
@@ -84,6 +86,8 @@ export class Tr2ActionAnimateCurveSet extends ITr2ControllerAction
    *
    * @adapted retains the JS optional-controller convenience and records the
    *   supplied controller and last time; native Start only sets the start time.
+   * @param {object} [controller] The driving action controller; the linked one by default. Nothing happens without a
+   *   controller or a curve set.
    * @carbon
    */
   Start(controller = this._runtime.controller)
@@ -102,6 +106,7 @@ export class Tr2ActionAnimateCurveSet extends ITr2ControllerAction
    * Stops timeline updates for this action.
    *
    * @adapted an omitted controller uses the stored JS link; no link is a no-op.
+   * @param {object|null} [controller] The driving action controller; the linked one by default.
    * @carbon
    */
   Stop(controller = this._runtime.controller)
@@ -113,6 +118,7 @@ export class Tr2ActionAnimateCurveSet extends ITr2ControllerAction
    * Rebases stored simulation time.
    *
    * @implemented
+   * @param {number} diff Seconds added to the sim clock.
    * @carbon
    */
   RebaseSimTime(diff)
@@ -128,6 +134,8 @@ export class Tr2ActionAnimateCurveSet extends ITr2ControllerAction
    *   represent native expression evaluation. Evaluation errors skip ApplyTime;
    *   successful nonfinite results and target errors remain visible. Stored text does not
    *   compile during Update; Link or OnModified owns recompilation.
+   * @param {number} _realTime Real time in Blue ticks; unused.
+   * @param {number} simTime Simulation time in Blue ticks, stored as the last update time.
    * @carbon
    */
   Update(_realTime, simTime)
@@ -155,6 +163,8 @@ export class Tr2ActionAnimateCurveSet extends ITr2ControllerAction
   /**
    * Recompiles when the expression changes.
    *
+   * @param {string} propertyName The changed member's name.
+   * @returns {boolean} True.
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
@@ -174,6 +184,7 @@ export class Tr2ActionAnimateCurveSet extends ITr2ControllerAction
    *
    * @adapted retains the JS explicit lazy-compilation helper. The live property
    *   observes the retained evaluator without compiling, as native does.
+   * @returns {boolean} Whether the value expression compiles.
    * @carbon
    */
   IsExpressionValid()
@@ -189,6 +200,8 @@ export class Tr2ActionAnimateCurveSet extends ITr2ControllerAction
    * for nominal parity.
    *
    * @implemented
+   * @param {string} _attributeName The attribute name; unused.
+   * @returns {boolean} Whether the value expression compiles.
    */
   IsAttrExpressionValid(_attributeName)
   {
@@ -200,6 +213,7 @@ export class Tr2ActionAnimateCurveSet extends ITr2ControllerAction
    *
    * @adapted the shared AST adapter supplies term records instead of native
    *   Tr2ExpressionTermInfo instances, followed by linked controller records.
+   * @returns {object[]} The controller expression terms, followed by the linked controller's terms.
    */
   GetExpressionTermInfo()
   {
@@ -242,6 +256,8 @@ export class Tr2ActionAnimateCurveSet extends ITr2ControllerAction
   /**
    * Compiles the authored time expression, reusing the cached program while the
    * expression text is unchanged. This JS-only helper owns the AST cache.
+   *
+   * @returns {CjsControllerExpressionProgram} The compiled program.
    */
   CompileExpression()
   {

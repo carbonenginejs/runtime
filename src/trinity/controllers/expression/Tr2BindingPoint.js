@@ -395,6 +395,9 @@ export class Tr2BindingPoint
    *
    * Adapted: a plain array counts as a list until every Carbon BlueList
    * member is a BlueList.
+   *
+   * @param {*} object The object.
+   * @returns {Array|object|null} The array, the object's IList interface, or null.
    */
   static _AsList(object)
   {
@@ -403,7 +406,13 @@ export class Tr2BindingPoint
     return blue.classes.QueryThisInterface(object, IList, object.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
   }
 
-  /** Carbon GetListElement by index (cpp:78-92); negative counts from the end. */
+  /**
+   * Carbon GetListElement by index (cpp:78-92); negative counts from the end.
+   *
+   * @param {*} object The list.
+   * @param {number} index The element's index; negative counts from the end.
+   * @returns {*} The element, or null when the object is not a list or the index is out of range.
+   */
   static _GetListElementAt(object, index)
   {
     const list = Tr2BindingPoint._AsList(object);
@@ -413,7 +422,13 @@ export class Tr2BindingPoint
     return index >= 0 && index < size ? list[index] ?? null : null;
   }
 
-  /** Carbon GetListElement by name (cpp:94-110): the first element whose `name` matches. */
+  /**
+   * Carbon GetListElement by name (cpp:94-110): the first element whose `name` matches.
+   *
+   * @param {*} object The list.
+   * @param {string} name The element's name.
+   * @returns {*} The element, or null.
+   */
   static _GetListElementNamed(object, name)
   {
     const list = Tr2BindingPoint._AsList(object);
@@ -425,7 +440,13 @@ export class Tr2BindingPoint
     return null;
   }
 
-  /** Carbon MatchRoot (cpp:122-137): a letter or `_`, then letters, digits or `_`. */
+  /**
+   * Carbon MatchRoot (cpp:122-137): a letter or `_`, then letters, digits or `_`.
+   *
+   * @param {string} path The binding path.
+   * @param {number} index Where matching starts.
+   * @returns {number} The index past the name, or index when no name starts there.
+   */
   static _MatchRoot(path, index)
   {
     if (!/[A-Za-z_]/.test(path[index] ?? "")) return index;
@@ -434,14 +455,26 @@ export class Tr2BindingPoint
     return index;
   }
 
-  /** Carbon MatchProperty (cpp:139-147): `.` then a root-shaped name. */
+  /**
+   * Carbon MatchProperty (cpp:139-147): `.` then a root-shaped name.
+   *
+   * @param {string} path The binding path.
+   * @param {number} index Where matching starts.
+   * @returns {number} The index past the match, or index when there is no `.` there.
+   */
   static _MatchProperty(path, index)
   {
     if (path[index] !== ".") return index;
     return Tr2BindingPoint._MatchRoot(path, index + 1);
   }
 
-  /** Carbon MatchNumericIndex (cpp:149-177): `[`, an optional `-`, digits, `]`. */
+  /**
+   * Carbon MatchNumericIndex (cpp:149-177): `[`, an optional `-`, digits, `]`.
+   *
+   * @param {string} path The binding path.
+   * @param {number} start Where matching starts.
+   * @returns {number} The index past the `]`, or start when there is no match.
+   */
   static _MatchNumericIndex(path, start)
   {
     if (path[start] !== "[") return start;
@@ -451,7 +484,13 @@ export class Tr2BindingPoint
     return path[index] === "]" ? index + 1 : start;
   }
 
-  /** Carbon MatchNameIndex (cpp:179-211): `["`, any text without `"`, `"]`. */
+  /**
+   * Carbon MatchNameIndex (cpp:179-211): `["`, any text without `"`, `"]`.
+   *
+   * @param {string} path The binding path.
+   * @param {number} start Where matching starts.
+   * @returns {number} The index past the `"]`, or start when there is no match.
+   */
   static _MatchNameIndex(path, start)
   {
     if (path[start] !== "[" || path[start + 1] !== "\"") return start;

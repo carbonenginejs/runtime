@@ -34,6 +34,7 @@ export class TriStepSetDepthStencil extends TriRenderStep
    * Carbon's SetDepthStencil, exposed as "__init__": stores the depth-stencil to bind.
    *
    * @adapted
+   * @param {Tr2DepthStencil|null} [depthStencil] The depth-stencil to bind; null unbinds.
    */
   SetDepthStencil(depthStencil = null)
   {
@@ -46,6 +47,10 @@ export class TriStepSetDepthStencil extends TriRenderStep
    * texture to unbind when none is set; a refused bind is RS_FAILED.
    *
    * @adapted Using the surface renews it (IsGood); a set surface that is not prepared (or was released by the idle sweep) fails the step instead of binding empty, so the job draws nothing.
+   * @param {number} _realTime Real time in Blue ticks; unused.
+   * @param {number} _simTime Simulation time in Blue ticks; unused.
+   * @param {object} renderContext The render context whose effect state manager binds the depth-stencil.
+   * @returns {number} RS_OK, or RS_FAILED when the set surface has no texture or the bind is refused.
    * @carbon
    */
   Execute(_realTime, _simTime, renderContext)

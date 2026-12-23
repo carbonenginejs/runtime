@@ -38,6 +38,8 @@ export class TriStepSetVisualizationMode extends TriRenderStep
    * Stores the target object and the visualization mode to apply to it.
    *
    * @adapted
+   * @param {ITr2VisualizationModeRenderer|null} [object] The renderer whose visualization mode is set.
+   * @param {number} [mode] The visualization mode.
    */
   __init__(object = null, mode = 0)
   {
@@ -48,6 +50,7 @@ export class TriStepSetVisualizationMode extends TriRenderStep
   /**
    * Sets the renderer whose visualization mode this step changes.
    *
+   * @param {ITr2VisualizationModeRenderer|null} object The renderer whose visualization mode is set.
    * @carbon
    */
   SetObject(object)
@@ -59,6 +62,7 @@ export class TriStepSetVisualizationMode extends TriRenderStep
    * Sets the mode value, coerced to a 32-bit integer; its meaning is defined by
    * the target renderer.
    *
+   * @param {number} mode The visualization mode; stored as a 32-bit integer.
    * @carbon
    */
   SetVisualizationMode(mode)
@@ -72,6 +76,7 @@ export class TriStepSetVisualizationMode extends TriRenderStep
    * TriStepSetVisualizationMode.cpp:33-41 null-checks only the renderer.
    *
    * @implemented
+   * @returns {number} RS_OK.
    * @carbon
    */
   Execute()

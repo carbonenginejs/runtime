@@ -44,6 +44,7 @@ export class Tr2GrannyEventTrack extends Tr2GrannyTrack
    * Checks whether event track handles are ready.
    *
    * @implemented
+   * @returns {boolean} Whether the text track's entries have been read.
    * @carbon
    */
   TracksReady()
@@ -68,6 +69,9 @@ export class Tr2GrannyEventTrack extends Tr2GrannyTrack
    * Applies event track handles.
    *
    * @adapted
+   * @param {object} group The track group to find the named text track in.
+   * @param {number} duration The animation's duration in seconds.
+   * @param {number} _timeStep The animation's time step in seconds; unused.
    * @carbon
    */
   ApplyTracks(group, duration, _timeStep)
@@ -87,6 +91,7 @@ export class Tr2GrannyEventTrack extends Tr2GrannyTrack
    * Emits resource events when available.
    *
    * @adapted
+   * @param {number} time Track-local time in seconds.
    * @carbon
    */
   UpdateValueImpl(time)

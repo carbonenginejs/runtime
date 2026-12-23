@@ -29,6 +29,7 @@ export class TriStepSetProjection extends TriRenderStep
    * Stores the projection this step installs.
    *
    * @adapted
+   * @param {TriProjection|null} [projection] The projection the step sets.
    */
   __init__(projection = null)
   {
@@ -40,6 +41,7 @@ export class TriStepSetProjection extends TriRenderStep
    * the current projection.
    *
    * @adapted
+   * @param {TriProjection|null} projection The projection the step sets; null makes the step a no-op.
    */
   SetProjection(projection)
   {
@@ -51,6 +53,10 @@ export class TriStepSetProjection extends TriRenderStep
    * projection untouched when there is none (TriStepSetProjection.cpp:20-27).
    *
    * @implemented
+   * @param {number} _realTime Real time in Blue ticks; unused.
+   * @param {number} _simTime Simulation time in Blue ticks; unused.
+   * @param {object} renderContext The render context the projection is set on.
+   * @returns {number} RS_OK.
    * @carbon
    */
   Execute(_realTime, _simTime, renderContext)

@@ -42,6 +42,7 @@ export class Tr2ActionSpawnParticles extends ITr2ControllerAction
    *
    * @adapted a fresh JavaScript update-arguments object represents the native
    *   temporary value; the emitter owns all particle allocation and algorithms.
+   * @param {object} _controller The driving action controller; unused.
    * @carbon
    */
   Start(_controller)
@@ -57,6 +58,8 @@ export class Tr2ActionSpawnParticles extends ITr2ControllerAction
    * Builds the emitter update arguments used for a manual spawn, with an emit
    * count factor of 1 so the authored rate is applied unscaled.
    * Custom: names the JavaScript construction of the native temporary.
+   *
+   * @returns {ITr2GenericEmitterUpdateArguments} The update arguments.
    */
   static _createEmitterUpdateArguments()
   {

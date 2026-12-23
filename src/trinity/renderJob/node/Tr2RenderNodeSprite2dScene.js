@@ -45,6 +45,11 @@ export class Tr2RenderNodeSprite2dScene extends ITr2RenderNode
    *
    * @adapted Carbon asserts before returning false on an empty destination list; the port
    *   returns false without asserting and lets the caller decide.
+   * @param {object[]} destinationDimensions The dimensions of each destination texture.
+   * @param {string[]} outputs The names of the outputs asked for; unused.
+   * @param {number} realTime Real time in Blue ticks, passed to the background.
+   * @param {number} simTime Simulation time in Blue ticks, passed to the background.
+   * @returns {boolean} False without a destination or a scene; with a background, its Validate result; otherwise true.
    * @carbon
    */
   Validate(destinationDimensions, outputs, realTime, simTime)

@@ -58,6 +58,9 @@ export class TriStepClearUav extends TriRenderStep
    * Carbon method __init__ -> py__init__ (MAP_METHOD).
    *
    * @adapted
+   * @param {object} [buffer] The unordered-access buffer to clear.
+   * @param {number[]|Float32Array} [values] Four clear values; a Float32Array or any non-integer value clears with
+   *   floats, otherwise the four values are stored as unsigned integers.
    */
   __init__(buffer = null, values = null)
   {
@@ -83,6 +86,10 @@ export class TriStepClearUav extends TriRenderStep
    * Clears the bound unordered-access buffer to its configured value.
    *
    * @adapted
+   * @param {number} _realTime Real time in Blue ticks; unused.
+   * @param {number} _simTime Simulation time in Blue ticks; unused.
+   * @param {object} renderContext The render context the clear goes to.
+   * @returns {number} RS_OK.
    * @carbon
    */
   Execute(_realTime, _simTime, renderContext)

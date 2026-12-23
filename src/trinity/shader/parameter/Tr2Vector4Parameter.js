@@ -85,7 +85,11 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
     return this.usedByCurrentTechnique;
   }
 
-  /** Blue MAP_PROPERTY "x"/"v1" - refreshes from the rerouted value on read. */
+  /**
+   * Blue MAP_PROPERTY "x"/"v1" - refreshes from the rerouted value on read.
+   *
+   * @returns {number} Component 0.
+   */
   @type.float32
   get x()
   {
@@ -96,13 +100,19 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
   /**
    * Writes component 0 and marks the parameter dirty, so the next apply carries
    * the new value.
+   *
+   * @param {number} component The new value of component 0.
    */
   set x(component)
   {
     this._setComponent(0, component);
   }
 
-  /** Blue MAP_PROPERTY "y"/"v2". */
+  /**
+   * Blue MAP_PROPERTY "y"/"v2".
+   *
+   * @returns {number} Component 1.
+   */
   @type.float32
   get y()
   {
@@ -113,13 +123,19 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
   /**
    * Writes component 1 and marks the parameter dirty, so the next apply carries
    * the new value.
+   *
+   * @param {number} component The new value of component 1.
    */
   set y(component)
   {
     this._setComponent(1, component);
   }
 
-  /** Blue MAP_PROPERTY "z"/"v3". */
+  /**
+   * Blue MAP_PROPERTY "z"/"v3".
+   *
+   * @returns {number} Component 2.
+   */
   @type.float32
   get z()
   {
@@ -130,13 +146,19 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
   /**
    * Writes component 2 and marks the parameter dirty, so the next apply carries
    * the new value.
+   *
+   * @param {number} component The new value of component 2.
    */
   set z(component)
   {
     this._setComponent(2, component);
   }
 
-  /** Blue MAP_PROPERTY "w"/"v4". */
+  /**
+   * Blue MAP_PROPERTY "w"/"v4".
+   *
+   * @returns {number} Component 3.
+   */
   @type.float32
   get w()
   {
@@ -147,59 +169,93 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
   /**
    * Writes component 3 and marks the parameter dirty, so the next apply carries
    * the new value.
+   *
+   * @param {number} component The new value of component 3.
    */
   set w(component)
   {
     this._setComponent(3, component);
   }
 
-  /** Blue MAP_PROPERTY alias reading `x`. */
+  /**
+   * Blue MAP_PROPERTY alias reading `x`.
+   *
+   * @returns {number} The x component.
+   */
   @type.float32
   get v1()
   {
     return this.x;
   }
 
-  /** Blue MAP_PROPERTY alias writing `x`. */
+  /**
+   * Blue MAP_PROPERTY alias writing `x`.
+   *
+   * @param {number} component The new x component.
+   */
   set v1(component)
   {
     this.x = component;
   }
 
-  /** Blue MAP_PROPERTY alias reading `y`. */
+  /**
+   * Blue MAP_PROPERTY alias reading `y`.
+   *
+   * @returns {number} The y component.
+   */
   @type.float32
   get v2()
   {
     return this.y;
   }
 
-  /** Blue MAP_PROPERTY alias writing `y`. */
+  /**
+   * Blue MAP_PROPERTY alias writing `y`.
+   *
+   * @param {number} component The new y component.
+   */
   set v2(component)
   {
     this.y = component;
   }
 
-  /** Blue MAP_PROPERTY alias reading `z`. */
+  /**
+   * Blue MAP_PROPERTY alias reading `z`.
+   *
+   * @returns {number} The z component.
+   */
   @type.float32
   get v3()
   {
     return this.z;
   }
 
-  /** Blue MAP_PROPERTY alias writing `z`. */
+  /**
+   * Blue MAP_PROPERTY alias writing `z`.
+   *
+   * @param {number} component The new z component.
+   */
   set v3(component)
   {
     this.z = component;
   }
 
-  /** Blue MAP_PROPERTY alias reading `w`. */
+  /**
+   * Blue MAP_PROPERTY alias reading `w`.
+   *
+   * @returns {number} The w component.
+   */
   @type.float32
   get v4()
   {
     return this.w;
   }
 
-  /** Blue MAP_PROPERTY alias writing `w`. */
+  /**
+   * Blue MAP_PROPERTY alias writing `w`.
+   *
+   * @param {number} component The new w component.
+   */
   set v4(component)
   {
     this.w = component;
@@ -209,6 +265,7 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
    * The shader constant name this value binds to; empty until authored.
    *
    * @implemented
+   * @returns {string} The parameter's name.
    * @carbon
    */
   GetParameterName()
@@ -220,6 +277,8 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
    * Content hash: authored value bytes then name.
    *
    * @adapted
+   * @param {number} [startingHash] The hash to continue from; the FNV-1 initial value by default.
+   * @returns {number} The hash.
    * @carbon
    */
   GetHashValue(startingHash = FNV1_INITIAL)
@@ -240,6 +299,8 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
    *
    * @adapted Carbon returns a const reference to its own value; JavaScript cannot express
    *   that, so this copies rather than exposing internal state.
+   * @param {vec4} out Receives the four components.
+   * @returns {vec4} out.
    * @carbon
    */
   GetValue(out)
@@ -252,7 +313,11 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
     return out;
   }
 
-  /** Pulls the reroute destination into the stored value, without copying it out. */
+  /**
+   * Pulls the reroute destination into the stored value, without copying it out.
+   *
+   * @returns {vec4} The stored value.
+   */
   _RefreshFromReroute()
   {
     if (this._reroutedValue)
@@ -270,6 +335,7 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
    * the reroute destination when one is set.
    *
    * @implemented
+   * @param {ArrayLike<number>} value The four components.
    * @carbon
    */
   SetValue(value)
@@ -294,6 +360,7 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
    * upload.
    *
    * @implemented
+   * @returns {boolean} Whether a reroute destination is set and the constant is not sRGB.
    * @carbon
    */
   IsRerouted()
@@ -305,7 +372,8 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
    * Points the parameter at an external destination and seeds it with the current value; a target smaller than 16 bytes, not writable as four components, or belonging to an sRGB constant clears the reroute instead. Registered bindings are notified of the effective destination either way.
    *
    * @adapted
-   * @param size destination capacity in bytes, not components
+   * @param {Float32Array|null} dest The external destination, written as four components.
+   * @param {number} [size] destination capacity in bytes, not components
    * @carbon
    */
   SetDestination(dest, size = 16)
@@ -336,6 +404,7 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
    * not copied.
    *
    * @adapted
+   * @returns {{dest: Float32Array, size: number}} The array and its size in bytes.
    * @carbon
    */
   GetDestination()
@@ -351,6 +420,7 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
    * duplicates are ignored.
    *
    * @adapted
+   * @param {object} binding The value binding told of destination changes.
    * @carbon
    */
   RegisterBinding(binding)
@@ -363,6 +433,7 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
    * Stops notifying a binding; unknown bindings are ignored.
    *
    * @adapted
+   * @param {object} binding The value binding to remove.
    * @carbon
    */
   UnregisterBinding(binding)
@@ -381,6 +452,7 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
    * sRGB. Reads reflection metadata only; no GPU handle is bound.
    *
    * @adapted
+   * @param {object|null} effectRes The shader whose reflected constants are checked; null when there is none.
    * @carbon
    */
   RebuildEffectHandles(effectRes)
@@ -407,6 +479,7 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
    * the linear mirror; always returns true.
    *
    * @implemented
+   * @returns {boolean} True.
    * @carbon
    */
   Initialize()
@@ -429,6 +502,8 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
    * Carbon declaration: Tr2Vector4Parameter::CopyValueToEffect (trinity/trinity/Shader/Parameter/Tr2Vector4Parameter.h:40).
    *
    * @adapted
+   * @param {number} _inputType The shader stage; unused.
+   * @param {Float32Array} out Receives the four components.
    * @carbon
    */
   CopyValueToEffect(_inputType, out)
@@ -459,6 +534,9 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
   /**
    * Assigns one component in place and re-runs SetValue so the linear mirror and
    * any reroute stay in sync.
+   *
+   * @param {number} index The component's index.
+   * @param {number} component The new value; coerced to a number.
    */
   _setComponent(index, component)
   {
@@ -466,7 +544,12 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
     this.SetValue(this.value);
   }
 
-  /** JS convenience: raw values this parameter class claims for map-form inference. */
+  /**
+   * JS convenience: raw values this parameter class claims for map-form inference.
+   *
+   * @param {*} value The raw value.
+   * @returns {boolean} Whether it is an array or typed array of four numbers.
+   */
   static isValue(value)
   {
     return (Array.isArray(value) || ArrayBuffer.isView(value)) && value.length === 4 && Array.prototype.every.call(value, component => typeof component === "number");

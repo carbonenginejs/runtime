@@ -753,7 +753,11 @@ export class Tr2EffectStateManager
     Tr2EffectStateManager._SchedulePendingLinks();
   }
 
-  /** Ours: polls again shortly while any link started at read is pending. */
+  /**
+   * Ours: polls again shortly while any link started at read is pending.
+   *
+   * @returns {void}
+   */
   static _SchedulePendingLinks()
   {
     if (Tr2EffectStateManager._pendingLinkTimer !== null || !Tr2EffectStateManager._pendingLinks.length) return;
@@ -1104,6 +1108,7 @@ export class Tr2EffectStateManager
    * @param {number} index Target slot.
    * @param {object|null} renderTarget The target.
    * @param {boolean} [updateViewport] Whether slot zero moves the viewport.
+   * @param {number} [slice] The array slice or cube face to render into.
    * @returns {boolean} Whether the bind was accepted.
    */
   SetRenderTarget(index, renderTarget, updateViewport = true, slice = 0)
@@ -1157,6 +1162,8 @@ export class Tr2EffectStateManager
    * included) is the texture overload. Engine code calls the specific names.
    *
    * @adapted
+   * @param {number|object|null} [first] The slot for the save-only overload, or the target to bind.
+   * @param {number} [slot] Target slot, for the texture overload.
    * @returns {boolean} True.
    */
   PushRenderTarget(first = undefined, slot = 0)
@@ -1229,6 +1236,7 @@ export class Tr2EffectStateManager
    * Engine code calls the specific names.
    *
    * @adapted
+   * @param {object|null} [depthStencil] The surface to bind after saving; undefined saves only.
    * @returns {boolean} True.
    */
   PushDepthStencilBuffer(depthStencil = undefined)
@@ -1249,7 +1257,11 @@ export class Tr2EffectStateManager
     return !Failed(this._renderContext.PopDepthStencil());
   }
 
-  /** Reads the bound target's extent and resets the viewport to it. */
+  /**
+   * Reads the bound target's extent and resets the viewport to it.
+   *
+   * @returns {void}
+   */
   _RefreshRenderTargetViewport()
   {
     const size = this._renderContext.GetRenderTargetSize(0);

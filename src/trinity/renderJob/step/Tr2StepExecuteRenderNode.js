@@ -49,6 +49,11 @@ export class Tr2StepExecuteRenderNode extends TriRenderStep
    * @adapted dimension spans contain JS value records. The destination is the
    *   underlying texture, and the node's root timer is this step's, as in
    *   Tr2StepExecuteRenderNode.cpp:35-49.
+   * @param {number} realTime Real time in Blue ticks, passed to the node.
+   * @param {number} simTime Simulation time in Blue ticks, passed to the node.
+   * @param {object} renderContext The render context the node executes through.
+   * @returns {number} RS_FAILED when the destination is missing or invalid, or when the node is missing or fails to
+   *   validate and clearTargetOnFailure is off; otherwise RS_OK.
    * @carbon
    */
   Execute(realTime, simTime, renderContext)
@@ -98,6 +103,7 @@ export class Tr2StepExecuteRenderNode extends TriRenderStep
   /**
    * Records Carbon's black target-only clear after a recoverable failure.
    *
+   * @param {object} renderContext The render context the clear goes to.
    * @carbon
    */
   _ClearOnFailure(renderContext)

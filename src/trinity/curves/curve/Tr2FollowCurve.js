@@ -102,7 +102,9 @@ export class Tr2FollowCurve extends ITriVectorFunction
    */
   _outTangent = vec3.create();
 
-  /** Installs the native list observer after the owned key list has been created. */
+  /**
+   * Installs the native list observer after the owned key list has been created.
+   */
   constructor()
   {
     super();
@@ -113,6 +115,7 @@ export class Tr2FollowCurve extends ITriVectorFunction
    * Updates the cached vector value for the supplied time.
    *
    * @adapted the existing JS vector output buffer replaces native value assignment.
+   * @param {number} time Time in seconds.
    * @carbon
    */
   UpdateValue(time)
@@ -127,6 +130,9 @@ export class Tr2FollowCurve extends ITriVectorFunction
    * does (cpp:110-115).
    *
    * @adapted JS time-first/output-last arguments, output returned.
+   * @param {number} time Time in seconds.
+   * @param {vec3} out Receives the value.
+   * @returns {vec3} out.
    * @carbon
    */
   Update(time, out)
@@ -141,6 +147,9 @@ export class Tr2FollowCurve extends ITriVectorFunction
    * which converts with TimeAsDouble and calls this, as Carbon's does (cpp:124-127).
    *
    * @adapted JS time-first/output-last arguments, output returned.
+   * @param {number} time Time in seconds.
+   * @param {vec3} out Receives the value.
+   * @returns {vec3} out.
    * @carbon
    */
   GetValueAt(time, out)
@@ -152,6 +161,9 @@ export class Tr2FollowCurve extends ITriVectorFunction
    * Native first-derivative no-op leaves output untouched; JS keeps time first.
    *
    * @adapted
+   * @param {number} _time Time in seconds; unused.
+   * @param {vec3} out Left untouched.
+   * @returns {vec3} out.
    * @carbon
    */
   GetValueDotAt(_time, out)
@@ -163,6 +175,9 @@ export class Tr2FollowCurve extends ITriVectorFunction
    * Native second-derivative no-op leaves output untouched; JS keeps time first.
    *
    * @adapted
+   * @param {number} _time Time in seconds; unused.
+   * @param {vec3} out Left untouched.
+   * @returns {vec3} out.
    * @carbon
    */
   GetValueDoubleDotAt(_time, out)
@@ -176,6 +191,9 @@ export class Tr2FollowCurve extends ITriVectorFunction
    * the bare name takes Blue 100ns ticks.
    *
    * @adapted
+   * @param {number} _time Time in Blue 100ns ticks; unused.
+   * @param {vec3} out Left untouched.
+   * @returns {vec3} out.
    * @carbon
    */
   InterpolatedPosition(_time, out)
@@ -188,6 +206,9 @@ export class Tr2FollowCurve extends ITriVectorFunction
    *
    * @adapted retains JS time-first/output-last arguments, numeric seconds and
    *   caller-owned vectors instead of native overloads/value returns.
+   * @param {number} time Time in seconds.
+   * @param {vec3} out Receives the value; zero when there are no keys at or before the time.
+   * @returns {vec3} out.
    * @carbon
    */
   GetValue(time, out)
@@ -228,6 +249,11 @@ export class Tr2FollowCurve extends ITriVectorFunction
    * Handles a Carbon list-modified notification.
    *
    * @implemented
+   * @param {number} event The BLUELISTEVENT value, with its flags.
+   * @param {number} _key The index the event refers to; unused.
+   * @param {number} _key2 The second index the event refers to; unused.
+   * @param {*} _value The item the event refers to; unused.
+   * @param {BlueList} list The list that changed; only the curve's own keys are sorted.
    * @carbon
    */
   OnListModified(event, _key, _key2, _value, list)
@@ -249,6 +275,11 @@ export class Tr2FollowCurve extends ITriVectorFunction
    *
    * @adapted caller-owned vectors and JS Number arithmetic replace native vector
    *   returns/float temporaries; direct key contract calls remain required.
+   * @param {vec3} out Receives the value.
+   * @param {number} time Time in seconds.
+   * @param {ITr2FollowCurveKey} k0 The key starting the segment; its interpolation type is used.
+   * @param {ITr2FollowCurveKey} k1 The key ending the segment.
+   * @returns {vec3} out.
    * @carbon
    */
   GetSegmentValue(out, time, k0, k1)
@@ -273,6 +304,12 @@ export class Tr2FollowCurve extends ITriVectorFunction
   /**
    * JS helper for the native GetSegmentValue Hermite branch, using scratch
    * vectors and the existing equivalent vector Hermite helper.
+   *
+   * @param {vec3} out Receives the value.
+   * @param {number} time Time in seconds.
+   * @param {ITr2FollowCurveKey} k0 The key starting the segment.
+   * @param {ITr2FollowCurveKey} k1 The key ending the segment.
+   * @returns {vec3} out.
    */
   GetHermiteSegmentValue(out, time, k0, k1)
   {
