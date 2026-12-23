@@ -37,6 +37,7 @@ import { RenderingMode, TriBatchType, TriStorageFlags } from "#consts/graphics";
 import { Tr2DeviceResource } from "../../core/device/Tr2DeviceResource.js";
 import { Tr2DeviceResourceState } from "../../core/device/deviceResourceState.js";
 import { DefaultKeyGenerator, EffectKeyGenerator, TriRenderBatchAccumulator } from "../../core/batch/TriRenderBatch/index.js";
+import { TriRenderBatchMap } from "../../core/batch/TriRenderBatchMap.js";
 import { Tr2RenderUtils } from "../../core/Tr2RenderUtils.js";
 import { PER_FRAME_PS, PER_FRAME_VS, Tr2Renderer } from "../../core/Tr2Renderer.js";
 import { BackgroundRenderingReason } from "../../generated/eve/enums.js";
@@ -1172,7 +1173,11 @@ export class EveSpaceScene extends ITr2Scene
   /** @carbon */
   _pickingBatches = new TriRenderBatchAccumulator(DefaultKeyGenerator);
 
-  /** m_lastUpdateFrame (EveSpaceScene.h:716): the recording frame of the last Update. */
+  /**
+   * m_lastUpdateFrame (EveSpaceScene.h:716): the recording frame of the last Update.
+   *
+   * @carbon
+   */
   _lastUpdateFrame = Infinity;
 
   /** Explicit native destruction cannot be followed by another picking submission. */
@@ -2745,11 +2750,13 @@ export class EveSpaceScene extends ITr2Scene
   {
     renderContext.GetRenderContextAL().AddGpuMarker("EveSpaceScene::Render3DUI"); // __FUNCTION__
 
-    const renderables = [];
-    const transparentObjects = [];
+    const renderables = this._render3DUIRenderables;
+    const transparentObjects = this._render3DUITransparentObjects;
+    renderables.length = 0;
+    transparentObjects.length = 0;
     const esm = renderContext.GetEffectStateManager();
 
-    const frustum = new TriFrustum();
+    const frustum = this._render3DUIFrustum;
     frustum.DeriveFrustum(Tr2Renderer.GetViewTransform(), Tr2Renderer.GetViewPosition(), Tr2Renderer.GetProjectionTransform(), esm.GetViewport());
 
     esm.BeginManagedRendering();
@@ -3400,7 +3407,7 @@ export class EveSpaceScene extends ITr2Scene
    * tunnel. For a reflection render the nebula intensity is swapped for the
    * background reflection intensity around the draw.
    *
-   * @adapted the warp tunnel's distortion draw hands RenderDistortionBatches a view of the secondary batch map, which is a JS Map here
+   * @adapted the warp tunnel's distortion draw hands RenderDistortionBatches the secondary TriRenderBatchMap, whose accumulators are the Map the other steps read.
    * @param {object|null} depthMap The scene depth.
    * @param {object|null} distortionMap The distortion map.
    * @param {Tr2RenderContext} renderContext The frame's context.
@@ -3501,7 +3508,7 @@ export class EveSpaceScene extends ITr2Scene
       {
         if (distortionMap !== null)
         {
-          hasBackgroundDistortionBatches = this.RenderDistortionBatches({ GetAccumulator: type => this._secondaryBatches.get(type) }, distortionMap, depthMap, renderContext);
+          hasBackgroundDistortionBatches = this.RenderDistortionBatches(this._secondaryBatchMap, distortionMap, depthMap, renderContext);
         }
       }
       this.ClearBatches(this._secondaryBatches);
@@ -3515,19 +3522,28 @@ export class EveSpaceScene extends ITr2Scene
   /** Native celestial visibility scratch, retained between frames. */
   _planetFrustum = new TriFrustum();
 
+  /** Render3DUI's renderables, Carbon's local list (EveSpaceScene.cpp:2879), emptied at the start of each call. */
+  _render3DUIRenderables = [];
+
+  /** Render3DUI's transparent objects, Carbon's local list (EveSpaceScene.cpp:2880), emptied at the start of each call. */
+  _render3DUITransparentObjects = [];
+
+  /** Render3DUI's frustum, Carbon's local (EveSpaceScene.cpp:2882), derived again on each call. */
+  _render3DUIFrustum = new TriFrustum();
+
   /**
-   * Carbon m_secondaryBatches: effect-sorted except order-preserving transparency.
+   * Carbon m_secondaryBatches: effect-sorted except order-preserving transparency (TriRenderBatchMap's default
+   * accumulators).
    *
    * @carbon
    */
-  _secondaryBatches = new Map([
-    [ TriBatchType.TRIBATCHTYPE_OPAQUE, new TriRenderBatchAccumulator(EffectKeyGenerator) ],
-    [ TriBatchType.TRIBATCHTYPE_DECAL, new TriRenderBatchAccumulator(EffectKeyGenerator) ],
-    [ TriBatchType.TRIBATCHTYPE_ADDITIVE, new TriRenderBatchAccumulator(EffectKeyGenerator) ],
-    [ TriBatchType.TRIBATCHTYPE_DEPTH, new TriRenderBatchAccumulator(EffectKeyGenerator) ],
-    [ TriBatchType.TRIBATCHTYPE_DISTORTION, new TriRenderBatchAccumulator(EffectKeyGenerator) ],
-    [ TriBatchType.TRIBATCHTYPE_TRANSPARENT, new TriRenderBatchAccumulator(DefaultKeyGenerator) ]
+  _secondaryBatchMap = new TriRenderBatchMap([
+    TriBatchType.TRIBATCHTYPE_OPAQUE, TriBatchType.TRIBATCHTYPE_DECAL, TriBatchType.TRIBATCHTYPE_ADDITIVE,
+    TriBatchType.TRIBATCHTYPE_DEPTH, TriBatchType.TRIBATCHTYPE_DISTORTION, TriBatchType.TRIBATCHTYPE_TRANSPARENT
   ]);
+
+  /** The secondary batch map's accumulators by TriBatchType, as the scene's batch steps read them. */
+  _secondaryBatches = this._secondaryBatchMap.accumulators;
 
   /**
    * Scales view translation only (EveSpaceScene.cpp:3908-3915).
@@ -3593,9 +3609,8 @@ export class EveSpaceScene extends ITr2Scene
 
   /**
    * Gathers additive and distortion batches from a list of renderables and populates the list of renderables with transparencies (cpp:1110-1127).
-   * Adapted: no parallel tasks; the context carries the pool.
    *
-   * @adapted
+   * @adapted no parallel tasks; the context carries the pool.
    * @carbon
    */
   GetTransparentBatchesFromRenderables(renderables, transparent, includeDistortions, batches, context, reason = Tr2RenderReason.TR2RENDERREASON_NORMAL)
