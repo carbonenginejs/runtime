@@ -148,7 +148,7 @@ export class EveDistanceField extends IListNotify
    * ones rather than derived from tracked objects, and rebuilds the distance
    * curve set.
    *
-   * @adapted
+   * @implemented
    * @param {vec3} dimensions The field's extent, copied.
    * @param {vec3} position The field's midpoint, copied.
    * @param {number} distanceThreshold The distance beyond which an object is left out of the field bounds.
@@ -195,7 +195,7 @@ export class EveDistanceField extends IListNotify
    * moves, and drives the curve set. The distance is the curve set's time axis,
    * not a delta.
    *
-   * @adapted
+   * @adapted reused scratch vectors and debug-position entries stand in for Carbon's per-call Vector3 values.
    * @carbon
    * @param {EveUpdateContext} updateContext The frame's update context; supplies the time, delta time and origin shift.
    */

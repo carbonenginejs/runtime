@@ -217,7 +217,7 @@ export class AudioGameObject extends IWorldPosition
   /**
    * IEveSpaceObject2 hook; an audio object contributes no renderables.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {Array} _renderables Unused; nothing is added.
    * @param {object|null} _impostors The impostor manager; unused.
@@ -408,7 +408,7 @@ export class AudioGameObject extends IWorldPosition
    * not rendered, so it contributes nothing to a child's per-object records and
    * Carbon's body is empty. Present so a child parented to one can call it.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {object} _vsData The vertex shader per-object data; left untouched.
    * @param {object} _psData The pixel shader per-object data; left untouched.

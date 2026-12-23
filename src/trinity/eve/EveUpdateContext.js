@@ -226,7 +226,8 @@ export class EveUpdateContext
    * reference-point read is
    * GetReferencePoint(time, outVector3d) (Carbon passes the out pointer first).
    *
-   * @adapted
+   * @adapted no Vector3d type: the split runs per axis on Float64Array storage, and GetReferencePoint takes its out
+   *   vector last.
    * @param {Object|null} ballpark
    * @carbon
    */
@@ -261,7 +262,7 @@ export class EveUpdateContext
    * World origin, or (0,0,0) while still uninitialized (Carbon
    * EveUpdateContext::GetOrigin).
    *
-   * @adapted
+   * @adapted Carbon returns Vector3d by value; a new Float64Array copy stands in.
    * @returns {Float64Array}
    * @carbon
    */
@@ -326,7 +327,7 @@ export class EveUpdateContext
    * Shared assignment never destroys the old system; JS callers explicitly Destroy
    * only when its final owner releases it, replacing Carbon shared-pointer destruction.
    *
-   * @adapted
+   * @adapted no reference counting: assigning does not release the old system, its final owner destroys it.
    * @param {Object|null} ps
    * @carbon
    */

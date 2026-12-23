@@ -149,7 +149,7 @@ export class IEveFiringEffectElement extends IRoot
   /**
    * Runs the optional general update hook.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {EveUpdateContext} _updateContext The frame's update context; unused by default.
    */
@@ -160,7 +160,7 @@ export class IEveFiringEffectElement extends IRoot
   /**
    * Registers optional content with a quad renderer.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {Tr2QuadRenderer} _quadRenderer The quad renderer; unused by default.
    */
@@ -171,7 +171,7 @@ export class IEveFiringEffectElement extends IRoot
   /**
    * Adds optional quad records to a quad renderer.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {TriFrustum} _frustum The frame's frustum; unused by default.
    * @param {Tr2QuadRenderer} _quadRenderer The quad renderer; unused by default.
@@ -183,7 +183,7 @@ export class IEveFiringEffectElement extends IRoot
   /**
    * Applies an optional intensity multiplier.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {number} _intensity The intensity multiplier; unused by default.
    */
@@ -194,7 +194,7 @@ export class IEveFiringEffectElement extends IRoot
   /**
    * Applies an optional display state.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {boolean} _display Whether the element is displayed; unused by default.
    */

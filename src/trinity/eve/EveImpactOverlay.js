@@ -452,7 +452,7 @@ export class EveImpactOverlay extends IInitialize
   /**
    * Copies the last recorded shield, armour and hull damage state.
    *
-   * @adapted
+   * @adapted Carbon returns Vector3 by value; JavaScript fills a caller-supplied vec3.
    * @param {Array} out - caller-owned vec3
    * @returns {Array} out
    */
@@ -465,7 +465,7 @@ export class EveImpactOverlay extends IInitialize
    * Row offset of this overlay's block in the shared impact data texture, or -1
    * while it has no block.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @returns {number} The row offset, or -1 without a block.
    */
@@ -477,7 +477,7 @@ export class EveImpactOverlay extends IInitialize
   /**
    * Which ImpactConfiguration this overlay was authored for.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @returns {number} The ImpactConfiguration value.
    */
@@ -490,7 +490,7 @@ export class EveImpactOverlay extends IInitialize
    * Whether the shield is presented as a generated ellipsoid rather than the
    * authored shield impact mesh.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @returns {boolean} The shieldIsEllipsoid flag.
    */
@@ -1034,7 +1034,7 @@ export class EveImpactOverlay extends IInitialize
   /**
    * Advances shield faders and publishes the shared damage block.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {EveUpdateContext} updateContext The frame's update context.
    * @param {EveSpaceObject2} parent The space object this overlay belongs to.
@@ -1115,7 +1115,7 @@ export class EveImpactOverlay extends IInitialize
   /**
    * Ages shield impacts and rebuilds the shared damage rows.
    *
-   * @adapted
+   * @adapted a reused owner record and stored callback stand in for Carbon's per-call OwnerInfo and lambda.
    * @carbon
    * @param {EveUpdateContext} updateContext The frame's update context.
    * @param {EveSpaceObject2} parent The space object this overlay belongs to.

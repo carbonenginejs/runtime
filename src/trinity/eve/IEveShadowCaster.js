@@ -24,7 +24,7 @@ export class IEveShadowCaster extends IRoot
    * (h:144-145). Engine code calls the specific names; this inspects its
    * argument only because JavaScript cannot overload.
    *
-   * @adapted
+   * @adapted JavaScript cannot overload: dispatches on the second argument to the two named forms.
    * @param {TriFrustum} cameraFrustum The camera frustum.
    * @param {*} second A shadow frustum, or a Vector3 position for the position and radius form.
    * @param {*} third The render reason for the shadow-frustum form, or the radius for the position form.

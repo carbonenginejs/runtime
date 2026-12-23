@@ -66,7 +66,7 @@ export class EveModularObjectModifier extends IRoot
   /**
    * Opens an edit session and creates persistent part data when absent.
    *
-   * @adapted
+   * @adapted edits queue behind async loads, so replacing a session with one pending throws.
    * @carbon
    * @param {EveSpaceObject2} object The object to edit.
    * @param {EveSOF} sof The SOF service that builds hulls.
@@ -116,7 +116,7 @@ export class EveModularObjectModifier extends IRoot
   /**
    * Completes one serialized native hull edit after awaiting its SOF build.
    *
-   * @adapted
+   * @adapted browser loads are async, so the SOF build is awaited; part records are reacquired after it.
    * @carbon
    * @param {string} hullName The SOF hull name.
    * @param {string} factionName The SOF faction; empty uses the part data's faction.
@@ -191,7 +191,7 @@ export class EveModularObjectModifier extends IRoot
   /**
    * Completes one serialized child load before updating tags, records and bounds.
    *
-   * @adapted
+   * @adapted browser loads are async, so the child load is awaited before the part is recorded.
    * @carbon
    * @param {string} resourcePath The child's file.
    * @param {ArrayLike<number>} position The part's position (vec3).
