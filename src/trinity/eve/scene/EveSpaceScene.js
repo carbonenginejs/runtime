@@ -4270,6 +4270,25 @@ export class EveSpaceScene extends ITr2Scene
    */
   _shadowBatches = Array.from({ length: CjsPerFrameLayouts.SHADOW_FRUSTUM_COUNT }, () => new TriRenderBatchAccumulator(EffectKeyGenerator));
 
+  /**
+   * SetupCascadedShadows' locals that JavaScript would otherwise remake every frame: Carbon's cameraFrustums and
+   * shadowFrustums arrays (cpp:669-670), each split's shadow caster records (cpp:714-748), and each split's
+   * accumulator pair for the instanced mesh manager (cpp:777). Each call refills them; nothing reads them after it returns.
+   */
+  _cascadeCameraFrustums = Array.from({ length: CjsPerFrameLayouts.SHADOW_FRUSTUM_COUNT }, () => new TriFrustum());
+
+  /** See _cascadeCameraFrustums. */
+  _cascadeShadowFrustums = Array.from({ length: CjsPerFrameLayouts.SHADOW_FRUSTUM_COUNT }, () => new TriShadowOrthoFrustum());
+
+  /** See _cascadeCameraFrustums. */
+  _cascadeSplitSetups = new Array(CjsPerFrameLayouts.SHADOW_FRUSTUM_COUNT).fill(null);
+
+  /** See _cascadeCameraFrustums. */
+  _cascadeCasterInfo = Array.from({ length: CjsPerFrameLayouts.SHADOW_FRUSTUM_COUNT }, () => []);
+
+  /** See _cascadeCameraFrustums. */
+  _cascadeBatchPairs = this._shadowBatches.map(batches => [ [ TriBatchType.TRIBATCHTYPE_OPAQUE, batches ] ]);
+
   /** The shadow pass's per-frame vertex block, of which only ViewProjectionMat is set (cpp:764-765). */
   _shadowPerFrameVS = RawData.create("EveSpaceScenePerFrameVSData");
 
@@ -4400,9 +4419,9 @@ export class EveSpaceScene extends ITr2Scene
       const right = rightMinusLeft + left;
       const bottom = bottomMinusTop + top;
       const sunDir = this.sunDirection;
-      const cameraFrustums = [];
-      const shadowFrustums = [];
-      const splitSetups = [];
+      const cameraFrustums = this._cascadeCameraFrustums;
+      const shadowFrustums = this._cascadeShadowFrustums;
+      const splitSetups = this._cascadeSplitSetups;
 
       for (let splitIndex = 0; splitIndex < splitCount; ++splitIndex)
       {
@@ -4412,16 +4431,15 @@ export class EveSpaceScene extends ITr2Scene
         // casters: a copy of the update context's frustum with its planes
         // replaced (cpp:660-663). The instanced mesh manager also reads its
         // view position and projection for instance pixel sizes.
-        const cameraFrustum = new TriFrustum().Copy(this.updateContext.GetFrustum());
+        const cameraFrustum = cameraFrustums[splitIndex].Copy(this.updateContext.GetFrustum());
         // Carbon's Inverse returns its input when the determinant is zero
         // (Matrix.cpp:13-16), as it is for a split the near clip has passed;
         // gl-matrix returns null there.
         const viewProj = mat4.invert(cascadeViewProjScratch, splitSetup.invViewProj) ?? mat4.copy(cascadeViewProjScratch, splitSetup.invViewProj);
 
         cameraFrustum.ExtractFrustum(viewProj);
-        cameraFrustums.push(cameraFrustum);
-        shadowFrustums.push(TriShadowOrthoFrustum.create__AllFields(splitSetup.shadowFrustum, shadowMapSize, sunDir));
-        splitSetups.push(splitSetup);
+        TriShadowOrthoFrustum.create__AllFields(splitSetup.shadowFrustum, shadowMapSize, sunDir, shadowFrustums[splitIndex]);
+        splitSetups[splitIndex] = splitSetup;
       }
 
       // Without the atlas there is nothing to draw into (cpp:661-665).
@@ -4431,30 +4449,43 @@ export class EveSpaceScene extends ITr2Scene
 
       const getBatchesZone = TelemetryZone.begin(TrinityTelemetryCategory(), "GetBatches");
       const allocator = renderContext.GetTriPoolAllocator();
+      // Carbon's `float radius` out parameter, one for the whole gather.
+      const radius = [ 0 ];
 
       for (let frustumIndex = 0; frustumIndex < splitCount; ++frustumIndex)
       {
         const batches = this._shadowBatches[frustumIndex];
-        const shadowCasterInfo = [];
+        const shadowCasterInfo = this._cascadeCasterInfo[frustumIndex];
+        let casterCount = 0;
 
         if (allocator) batches.SetTriPoolAllocator(allocator);
 
-        for (const caster of shadowCasters)
+        for (let index = 0; index < shadowCasters.length; index++)
         {
-          const radius = [ 0 ];
+          const caster = shadowCasters[index];
 
           if (caster.IsCastingShadow__ShadowFrustum(cameraFrustums[frustumIndex], shadowFrustums[frustumIndex], renderReason, radius))
           {
-            shadowCasterInfo.push({ radius: radius[0], caster, perObjectData: null });
+            const info = shadowCasterInfo[casterCount] ?? (shadowCasterInfo[casterCount] = { radius: 0, caster: null, perObjectData: null });
+            info.radius = radius[0];
+            info.caster = caster;
+            casterCount++;
           }
         }
 
-        for (const info of shadowCasterInfo) info.perObjectData = info.caster.GetShadowPerObjectData(batches);
-        for (const info of shadowCasterInfo) info.caster.GetShadowBatches(batches, info.perObjectData, info.radius);
+        for (let index = 0; index < casterCount; index++) shadowCasterInfo[index].perObjectData = shadowCasterInfo[index].caster.GetShadowPerObjectData(batches);
+        for (let index = 0; index < casterCount; index++)
+        {
+          const info = shadowCasterInfo[index];
+          info.caster.GetShadowBatches(batches, info.perObjectData, info.radius);
+          // The records outlive the gather; they must not keep a caster alive.
+          info.caster = null;
+          info.perObjectData = null;
+        }
 
         // Carbon cpp:741-745: the shared instanced meshes' casters for this split.
         this.instancedMeshManager.GetShadowBatches(cameraFrustums[frustumIndex], shadowFrustums[frustumIndex], this.updateContext.GetInvLodFactor(),
-          [ [ TriBatchType.TRIBATCHTYPE_OPAQUE, batches ] ], renderReason);
+          this._cascadeBatchPairs[frustumIndex], renderReason);
         batches.Finalize();
       }
       TelemetryZone.end(getBatchesZone);

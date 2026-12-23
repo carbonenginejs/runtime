@@ -47,12 +47,12 @@ export class TriShadowOrthoFrustum extends IEveShadowFrustum
    * @param {TriFrustumOrtho} shadow
    * @param {number} shadowMapSize
    * @param {Float32Array} sunDir
+   * @param {TriShadowOrthoFrustum} [frustum] Receives the values, as Carbon's assignment from a temporary does; a new one when omitted.
    * @returns {TriShadowOrthoFrustum}
    * @carbon
    */
-  static create__AllFields(shadow, shadowMapSize, sunDir)
+  static create__AllFields(shadow, shadowMapSize, sunDir, frustum = new TriShadowOrthoFrustum())
   {
-    const frustum = new TriShadowOrthoFrustum();
     frustum.shadow.Copy(shadow);
     frustum.shadowMapSize = shadowMapSize >>> 0;
     vec3.copy(frustum.sunDir, sunDir);
