@@ -74,6 +74,16 @@ export function Dynamic(meshes, { palette = new Float32Array(12), transform = ma
             max.set([ 1, 1, 1 ]);
             return true;
         },
+        // Its probe point, the centre of its box, and the SH matrices its interior's probe blend writes.
+        GetShProbePosition(position)
+        {
+            position.set([ 0, 0, 0 ]);
+            return true;
+        },
+        shMatrices: [ new Float32Array(16), new Float32Array(16), new Float32Array(16) ],
+        GetRedLightProbeMatrix: () => dynamic.shMatrices[0],
+        GetGreenLightProbeMatrix: () => dynamic.shMatrices[1],
+        GetBlueLightProbeMatrix: () => dynamic.shMatrices[2],
         GetSkinningTransform: () => dynamic.transform,
         GetSkinningMatrices: () => dynamic.palette,
         HasTransparentBatches: () => true,

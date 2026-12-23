@@ -162,6 +162,9 @@ export class CjsSpaceInterior extends IEveSpaceObject2
   /** Its reflection map, from `reflectionMapPath`. */
   _reflectionMap = null;
 
+  /** The renderables whose characters took their SH from their cells' probes in the last update. */
+  _probeLit = new Set();
+
   /** `EveEntity::m_registry`, runtime-only. */
   registry = null;
 
@@ -400,6 +403,7 @@ export class CjsSpaceInterior extends IEveSpaceObject2
       renderables[i].Update(this._lastUpdateMatrix);
       if (perInterior) renderables[i].SetShaderData(this._shLightingCoefficients);
     }
+    this.UpdateSecondaryLighting();
 
     const params = this._syncParams.Copy(CjsSpaceInterior._freshParams);
     params.spaceObjectParent = this;
@@ -543,7 +547,10 @@ export class CjsSpaceInterior extends IEveSpaceObject2
     if (this.shLightingSampling === CjsSpaceInterior.ShLightingSampling.SH_LIGHTING_PER_CHARACTER)
     {
       const renderables = this.renderables;
-      for (let i = 0; i < renderables.length; i++) renderables[i].SampleShLighting(manager, updateContext);
+      for (let i = 0; i < renderables.length; i++)
+      {
+        if (!this._probeLit.has(renderables[i])) renderables[i].SampleShLighting(manager, updateContext);
+      }
       return;
     }
 
@@ -554,6 +561,122 @@ export class CjsSpaceInterior extends IEveSpaceObject2
       const intensity = Math.min(Math.max((this._estimatedPixelDiameterWithChildren - low) / intensityFadeRadius, 0), 1);
       manager.GetLighting(this.translation, intensity, this._boundingSphereRadius * EveSpaceObject2.secondaryLightingRadiusCutoffFactor, coefficients);
     }
+  }
+
+  /**
+   * Blends each character's SH from the cells whose probes hold its probe point, each weighted by how deep the point is
+   * in the cell's box (`getCellDistance`), into the character's SH matrices, as Incarna's
+   * `Tr2InteriorScene::UpdateSecondaryLighting` does (Interior/Tr2InteriorScene.cpp:556-597 at trinity 40395591a~1). A
+   * character inside such a cell takes the blend in place of the SH the interior samples; the others keep that.
+   *
+   * @adapted the blend reaches the character's renderable in the space entries' SH form (`shLightingFromProbeMatrices`),
+   *   where Incarna's shaders read the matrices, and it takes the place of the sampled SH, which Incarna's interior had
+   *   none of; the probe point is in the interior's space, and each cell looks up in its own.
+   * @returns {void}
+   */
+  UpdateSecondaryLighting()
+  {
+    const { sh_0, mat4_2, mat4_3, mat4_4, vec3_3 } = CjsSpaceInterior.scratch;
+    const renderables = this.renderables, cells = this.cells;
+    this._probeLit.clear();
+    for (let i = 0; i < renderables.length; i++)
+    {
+      const dynamic = renderables[i].dynamic;
+      if (!dynamic.GetShProbePosition(vec3_3)) continue;
+      const red = dynamic.GetRedLightProbeMatrix(), green = dynamic.GetGreenLightProbeMatrix(), blue = dynamic.GetBlueLightProbeMatrix();
+      red.fill(0);
+      green.fill(0);
+      blue.fill(0);
+
+      let totalDistance = 0;
+      for (let j = 0; j < cells.length; j++)
+      {
+        if (!cells[j].HasSHProbes()) continue;
+        const distance = CjsSpaceInterior.getCellDistance(cells[j], vec3_3);
+        if (distance > 0)
+        {
+          cells[j].GetSHProbe(vec3_3, mat4_2, mat4_3, mat4_4);
+          for (let k = 0; k < 16; k++)
+          {
+            red[k] += mat4_2[k] * distance;
+            green[k] += mat4_3[k] * distance;
+            blue[k] += mat4_4[k] * distance;
+          }
+          totalDistance += distance;
+        }
+      }
+      if (totalDistance > 0)
+      {
+        totalDistance = 1 / totalDistance;
+        for (let k = 0; k < 16; k++)
+        {
+          red[k] *= totalDistance;
+          green[k] *= totalDistance;
+          blue[k] *= totalDistance;
+        }
+        CjsSpaceInterior.shLightingFromProbeMatrices(red, green, blue, sh_0);
+        renderables[i].SetShaderData(sh_0);
+        this._probeLit.add(renderables[i]);
+      }
+    }
+  }
+
+  /**
+   * How deep a point is in a cell's box: its least distance to the box's six faces, 0 outside the box or while the box
+   * is not ready. Incarna's GetCellDistance (Interior/Tr2InteriorScene.cpp:447-463 at trinity 24d033fa~1), a free
+   * function there.
+   *
+   * @param {CjsSpaceInteriorCell} cell The cell.
+   * @param {vec3} point The point, in the interior's space.
+   * @returns {number}
+   */
+  static getCellDistance(cell, point)
+  {
+    const { vec3_4, vec3_5 } = CjsSpaceInterior.scratch;
+    if (!cell.GetBoundingBox(vec3_4, vec3_5)) return 0;
+
+    let distance = point[0] - vec3_4[0];
+    distance = Math.min(distance, point[1] - vec3_4[1]);
+    distance = Math.min(distance, point[2] - vec3_4[2]);
+    distance = Math.min(distance, vec3_5[0] - point[0]);
+    distance = Math.min(distance, vec3_5[1] - point[1]);
+    distance = Math.min(distance, vec3_5[2] - point[2]);
+    return Math.max(distance, 0);
+  }
+
+  /**
+   * Three probe SH matrices, red, green and blue, in the space entries' SH form: each channel's irradiance over the
+   * unit normal n, the quadratic form (n, 1) M (n, 1), rewritten in the seven rows `EvaluateShLighting` reads (rows 0-2
+   * each channel's linear band and constant, rows 3-5 its xy, yz, zz and zx terms, row 6 the x² - y² term of all three),
+   * x² + y² + z² = 1 folding the squares into the constant, the zz term and x² - y². Ours.
+   *
+   * No factor is applied, so the space entries' 1 / π gives the albedo times the irradiance over π. Whether Incarna's
+   * shaders divided by π is unknown: they are not in Carbon's history.
+   *
+   * @param {mat4} red The red matrix.
+   * @param {mat4} green The green matrix.
+   * @param {mat4} blue The blue matrix.
+   * @param {Float32Array} out Receives the 28 floats.
+   * @returns {Float32Array} out
+   */
+  static shLightingFromProbeMatrices(red, green, blue, out)
+  {
+    for (let c = 0; c < 3; c++)
+    {
+      const m = c === 0 ? red : c === 1 ? green : blue;
+      const half = (m[0] + m[5]) * 0.5;
+      out[c * 4] = m[3] + m[12];
+      out[c * 4 + 1] = m[7] + m[13];
+      out[c * 4 + 2] = m[11] + m[14];
+      out[c * 4 + 3] = m[15] + half;
+      out[12 + c * 4] = m[1] + m[4];
+      out[12 + c * 4 + 1] = m[6] + m[9];
+      out[12 + c * 4 + 2] = m[10] - half;
+      out[12 + c * 4 + 3] = m[2] + m[8];
+      out[24 + c] = (m[0] - m[5]) * 0.5;
+    }
+    out[27] = 0;
+    return out;
   }
 
   /**
@@ -883,6 +1006,13 @@ export class CjsSpaceInterior extends IEveSpaceObject2
   /** Scratch slots, written before they are read. */
   static scratch = {
     lane_0: new Float32Array(1),
+    sh_0: new Float32Array(28),
+    mat4_2: mat4.create(),
+    mat4_3: mat4.create(),
+    mat4_4: mat4.create(),
+    vec3_3: vec3.create(),
+    vec3_4: vec3.create(),
+    vec3_5: vec3.create(),
     box3_0: box3.create(),
     sph3_0: sph3.create(),
     sph3_1: sph3.create(),

@@ -175,6 +175,14 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
   _cellReflectionTime = 0;
 
   /**
+   * m_SHMatrixRed, m_SHMatrixGreen, m_SHMatrixBlue (Matrix, Interior/Tr2IntSkinnedObject.h:128-130 at trinity
+   * 40395591a~1): the SH matrices its interior's probes blend for it, one per channel.
+   */
+  _SHMatrixRed = mat4.create();
+  _SHMatrixGreen = mat4.create();
+  _SHMatrixBlue = mat4.create();
+
+  /**
    * m_previousUpdateTime (Be::Time): the time of the previous PostPhysicsUpdate, in Blue ticks (Tr2IntSkinnedObject.h:136).
    *
    * @implemented
@@ -556,45 +564,45 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
   }
 
   /**
-   * Carbon (Incarna, trinity 40395591~1): Tr2IntSkinnedObject::GetRedLightProbeMatrix (Interior/Tr2IntSkinnedObject.h:43).
-   * Current Carbon dropped it; nothing calls it now.
+   * Carbon (Incarna, trinity 40395591a~1): Tr2IntSkinnedObject::GetRedLightProbeMatrix (Interior/Tr2IntSkinnedObject.h:43).
+   * The red channel's SH matrix, its storage itself, which its space interior's probe blend writes
+   * (`CjsSpaceInterior.UpdateSecondaryLighting`). Current Carbon dropped it.
    *
-   * @notImplemented Historical SH storage initialization and its population path are unresolved; the donor getter returns that mutable storage.
-   * @returns {mat4}
-   * @throws {Error} Until the named native path is ported.
+   * @implemented
+   * @returns {mat4} The storage.
    * @carbon
    */
   GetRedLightProbeMatrix()
   {
-    throw new Error("Tr2IntSkinnedObject.GetRedLightProbeMatrix is not implemented: Historical SH storage initialization and its population path are unresolved; the donor getter returns that mutable storage.");
+    return this._SHMatrixRed;
   }
 
   /**
-   * Carbon (Incarna, trinity 40395591~1): Tr2IntSkinnedObject::GetGreenLightProbeMatrix (Interior/Tr2IntSkinnedObject.h:44).
-   * Current Carbon dropped it; nothing calls it now.
+   * Carbon (Incarna, trinity 40395591a~1): Tr2IntSkinnedObject::GetGreenLightProbeMatrix (Interior/Tr2IntSkinnedObject.h:44).
+   * The green channel's SH matrix, its storage itself, which its space interior's probe blend writes
+   * (`CjsSpaceInterior.UpdateSecondaryLighting`). Current Carbon dropped it.
    *
-   * @notImplemented Historical SH storage initialization and its population path are unresolved; the donor getter returns that mutable storage.
-   * @returns {mat4}
-   * @throws {Error} Until the named native path is ported.
+   * @implemented
+   * @returns {mat4} The storage.
    * @carbon
    */
   GetGreenLightProbeMatrix()
   {
-    throw new Error("Tr2IntSkinnedObject.GetGreenLightProbeMatrix is not implemented: Historical SH storage initialization and its population path are unresolved; the donor getter returns that mutable storage.");
+    return this._SHMatrixGreen;
   }
 
   /**
-   * Carbon (Incarna, trinity 40395591~1): Tr2IntSkinnedObject::GetBlueLightProbeMatrix (Interior/Tr2IntSkinnedObject.h:45).
-   * Current Carbon dropped it; nothing calls it now.
+   * Carbon (Incarna, trinity 40395591a~1): Tr2IntSkinnedObject::GetBlueLightProbeMatrix (Interior/Tr2IntSkinnedObject.h:45).
+   * The blue channel's SH matrix, its storage itself, which its space interior's probe blend writes
+   * (`CjsSpaceInterior.UpdateSecondaryLighting`). Current Carbon dropped it.
    *
-   * @notImplemented Historical SH storage initialization and its population path are unresolved; the donor getter returns that mutable storage.
-   * @returns {mat4}
-   * @throws {Error} Until the named native path is ported.
+   * @implemented
+   * @returns {mat4} The storage.
    * @carbon
    */
   GetBlueLightProbeMatrix()
   {
-    throw new Error("Tr2IntSkinnedObject.GetBlueLightProbeMatrix is not implemented: Historical SH storage initialization and its population path are unresolved; the donor getter returns that mutable storage.");
+    return this._SHMatrixBlue;
   }
 
   /**

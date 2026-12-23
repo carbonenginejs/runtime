@@ -32,6 +32,7 @@ import { TriVariableContentType } from "../../trinity/generated/trinityCore/enum
   members: [
     [ meta.ATTR, "reflectionMapPath", meta.READWRITE | meta.NOTIFY | meta.PERSIST ],
     [ meta.ATTR, "isUnbounded", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "shProbeResPath", meta.READWRITE | meta.NOTIFY | meta.PERSIST ],
     [ meta.ATTR, "variableStore", meta.READ ]
   ]
 })
@@ -44,6 +45,13 @@ export class CjsSpaceInteriorCell extends EveChildContainer
   /** Whether it holds every character, whatever its box (Tr2InteriorCell m_isUnbounded). */
   @type.boolean
   isUnbounded = false;
+
+  /** Its SH probes, a `.shp` file; empty for none (Tr2InteriorCell m_shProbeResPath). */
+  @type.path("Tr2SHProbeRes")
+  shProbeResPath = "";
+
+  /** Its SH probes, from `shProbeResPath` (Tr2InteriorCell m_shProbeResource). */
+  _shProbeResource = null;
 
   /** The store its statics' effects read `CellReflectionMap` from, over the global store (Tr2InteriorCell m_variableStore). */
   @type.object.ref("Tr2VariableStore")
@@ -66,25 +74,31 @@ export class CjsSpaceInteriorCell extends EveChildContainer
   static scratch = {
     mat4_0: mat4.create(),
     vec3_0: vec3.create(),
-    vec3_1: vec3.create()
+    vec3_1: vec3.create(),
+    set_0: { resolutionX: 0, resolutionY: 0, resolutionZ: 0, transform: mat4.create(), shData: null },
+    corners_0: new Int32Array(6),
+    probes_0: new Int32Array(8),
+    weights_0: new Float32Array(8)
   };
 
   /**
-   * Its container's initialization, then its reflection map loaded, as `Tr2InteriorCell::Initialize` loads it
-   * (Tr2InteriorCell.cpp:59-62 at trinity 24d033fa~1).
+   * Its container's initialization, then its SH probes and reflection map loaded, as `Tr2InteriorCell::Initialize`
+   * loads them (Tr2InteriorCell.cpp:59-62 at trinity 24d033fa~1).
    *
    * @returns {boolean} True.
    */
   Initialize()
   {
     super.Initialize();
+    this._SetSHProbeResource();
     this._SetReflectionMapPath();
     return true;
   }
 
   /**
-   * A change of `reflectionMapPath` loads the map again, as `Tr2InteriorCell::OnModified` does
-   * (Tr2InteriorCell.cpp:104-107 at trinity 24d033fa~1); every change then reaches its container.
+   * A change of `reflectionMapPath` loads the map again, and of `shProbeResPath` the probes, as
+   * `Tr2InteriorCell::OnModified` does (Tr2InteriorCell.cpp:104-111 at trinity 24d033fa~1); every change then reaches
+   * its container.
    *
    * @param {*} [value] The changed member.
    * @returns {boolean} True.
@@ -92,6 +106,7 @@ export class CjsSpaceInteriorCell extends EveChildContainer
   _OnNotifyMember(value = null)
   {
     if (IsMatch(value, "reflectionMapPath")) this._SetReflectionMapPath();
+    if (IsMatch(value, "shProbeResPath")) this._SetSHProbeResource();
     return super._OnNotifyMember(value);
   }
 
@@ -104,6 +119,135 @@ export class CjsSpaceInteriorCell extends EveChildContainer
   _SetReflectionMapPath()
   {
     this._reflectionMap = this.reflectionMapPath ? blue.resMan.GetResource(this.reflectionMapPath) : null;
+  }
+
+  /**
+   * Its SH probes from `shProbeResPath`, through resMan; none for an empty path. Modelled on:
+   * Tr2InteriorCell::SetSHProbeResource (Interior/Tr2InteriorCell.cpp:535-546 at trinity 24d033fa~1).
+   *
+   * @returns {void}
+   */
+  _SetSHProbeResource()
+  {
+    this._shProbeResource = this.shProbeResPath ? blue.resMan.GetResource(this.shProbeResPath) : null;
+  }
+
+  /**
+   * Whether its SH probes have loaded. Modelled on: Tr2InteriorCell::HasSHProbes
+   * (Interior/Tr2InteriorCell.cpp:252-255 at trinity 24d033fa~1).
+   *
+   * @returns {boolean}
+   */
+  HasSHProbes()
+  {
+    return this._shProbeResource !== null && this._shProbeResource.IsGood();
+  }
+
+  /**
+   * The SH matrices of its first probe set at a point in its interior's space, red, green and blue: the eight probes
+   * about the point blended trilinearly, the point clamped to the grid; zero with no probe set. Modelled on:
+   * Tr2InteriorCell::GetSHProbe (Interior/Tr2InteriorCell.cpp:257-310 at trinity 24d033fa~1).
+   *
+   * @adapted the point is first taken into the cell's own space, under the inverse of its transform, as Incarna's cells
+   *   had none.
+   * @param {vec3} position The point, in its interior's space.
+   * @param {mat4} red Receives the red matrix.
+   * @param {mat4} green Receives the green matrix.
+   * @param {mat4} blue Receives the blue matrix.
+   * @returns {void}
+   */
+  GetSHProbe(position, red, green, blue)
+  {
+    const resource = this._shProbeResource;
+    if (resource.GetProbeSetCount() === 0)
+    {
+      red.fill(0);
+      green.fill(0);
+      blue.fill(0);
+      return;
+    }
+
+    const { set_0, mat4_0, vec3_0, corners_0, probes_0, weights_0 } = CjsSpaceInteriorCell.scratch;
+    resource.GetProbeSet(0, set_0);
+    const sx = set_0.resolutionX, sy = set_0.resolutionY, sz = set_0.resolutionZ, shData = set_0.shData;
+    mat4.invert(mat4_0, this.localTransform);
+    vec3.transformMat4(vec3_0, position, mat4_0);
+    vec3.transformMat4(vec3_0, vec3_0, set_0.transform);
+    vec3_0[0] = (vec3_0[0] + 0.5) * sx;
+    vec3_0[1] = (vec3_0[1] + 0.5) * sy;
+    vec3_0[2] = (vec3_0[2] + 0.5) * sz;
+    CjsSpaceInteriorCell._clampProbeAxis(vec3_0, 0, sx, corners_0);
+    CjsSpaceInteriorCell._clampProbeAxis(vec3_0, 1, sy, corners_0);
+    CjsSpaceInteriorCell._clampProbeAxis(vec3_0, 2, sz, corners_0);
+
+    const fx = vec3_0[0], fy = vec3_0[1], fz = vec3_0[2], sxy = sx * sy;
+    for (let i = 0; i < 8; i++)
+    {
+      const x = corners_0[i & 1], y = corners_0[2 + ((i >> 1) & 1)], z = corners_0[4 + (i >> 2)];
+      probes_0[i] = x + y * sx + z * sxy;
+      weights_0[i] = (i & 1 ? fx : 1 - fx) * (i & 2 ? fy : 1 - fy) * (i & 4 ? fz : 1 - fz);
+    }
+    CjsSpaceInteriorCell._blendProbes(red, shData, probes_0, weights_0, 0);
+    CjsSpaceInteriorCell._blendProbes(green, shData, probes_0, weights_0, 1);
+    CjsSpaceInteriorCell._blendProbes(blue, shData, probes_0, weights_0, 2);
+  }
+
+  /**
+   * One axis of GetSHProbe's grid position: below the grid, the first probe twice and no fraction; past the last, the
+   * last probe twice and no fraction; otherwise the probe below and the next, and the fraction between them.
+   * Modelled on: Tr2InteriorCell::GetSHProbe's clamp (Interior/Tr2InteriorCell.cpp:275-290 at trinity 24d033fa~1).
+   *
+   * @param {vec3} local The grid position; the axis receives its fraction.
+   * @param {number} axis The axis.
+   * @param {number} count The axis's probe count.
+   * @param {Int32Array} corners Receives the axis's two probe indices at axis * 2.
+   * @returns {void}
+   */
+  static _clampProbeAxis(local, axis, count, corners)
+  {
+    const value = local[axis];
+    if (value < 0)
+    {
+      local[axis] = 0;
+      corners[axis * 2] = corners[axis * 2 + 1] = 0;
+    }
+    else if (value > count - 1)
+    {
+      local[axis] = 0;
+      corners[axis * 2] = corners[axis * 2 + 1] = count - 1;
+    }
+    else
+    {
+      corners[axis * 2] = Math.trunc(value);
+      corners[axis * 2 + 1] = corners[axis * 2] + 1;
+      local[axis] = value - Math.floor(value);
+    }
+  }
+
+  /**
+   * One channel's matrix as the weighted sum of eight probes' matrices for that channel, three per probe. Modelled on:
+   * Tr2InteriorCell::GetSHProbe's cubeLerp (Interior/Tr2InteriorCell.cpp:294-306 at trinity 24d033fa~1).
+   *
+   * @adapted a probe of weight 0 is left out: at exactly the last probe of an axis the clamp names the probe one past
+   *   it (Tr2InteriorCell.cpp:287-289), which Carbon reads and multiplies by 0, and past the end of the data JavaScript
+   *   reads undefined, which would make the sum NaN.
+   * @param {mat4} out Receives the matrix.
+   * @param {Float32Array} shData The set's matrices.
+   * @param {Int32Array} probes The eight probes.
+   * @param {Float32Array} weights Their weights.
+   * @param {number} channel 0 red, 1 green, 2 blue.
+   * @returns {void}
+   */
+  static _blendProbes(out, shData, probes, weights, channel)
+  {
+    out.fill(0);
+    for (let i = 0; i < 8; i++)
+    {
+      const weight = weights[i];
+      if (weight === 0) continue;
+      const start = (probes[i] * 3 + channel) * 16;
+      for (let k = 0; k < 16; k++) out[k] += weight * shData[start + k];
+    }
   }
 
   /**
