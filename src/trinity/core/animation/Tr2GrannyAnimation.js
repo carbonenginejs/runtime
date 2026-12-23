@@ -922,7 +922,8 @@ export class Tr2GrannyAnimation extends IInitialize
 
     const bones = sourceBones.map((sourceBone, index) => this._createBone(sourceBone, index));
     const boneByName = new Map(bones.map((bone, index) => [bone.name, index]));
-    this._runtimeModel = { source, model, skeleton, bones, boneByName };
+    const worldTransforms = bones.map(bone => bone.worldTransform);
+    this._runtimeModel = { source, model, skeleton, bones, boneByName, worldTransforms };
     this._boneList = bones.map(bone => bone.name);
     this._InitializeAnimationLayers();
     this._rebuildRestTransforms();
@@ -1019,7 +1020,8 @@ export class Tr2GrannyAnimation extends IInitialize
       return bone;
     });
     const boneByName = new Map(bones.map((bone, index) => [ bone.name, index ]));
-    this._runtimeModel = { source: data, model: skeleton, skeleton, bones, boneByName, cmf: true };
+    const worldTransforms = bones.map(bone => bone.worldTransform);
+    this._runtimeModel = { source: data, model: skeleton, skeleton, bones, boneByName, cmf: true, worldTransforms };
     this._boneList = bones.map(bone => bone.name);
 
     if (this._useMeshBinding)
@@ -2436,7 +2438,8 @@ export class Tr2GrannyAnimation extends IInitialize
   }
 
   /**
-   * Returns the current world transforms for every animation bone.
+   * Returns the current world transforms for every animation bone: the list the runtime model keeps, Carbon's
+   * m_worldTransforms (cpp:1859-1867), whose matrices each sample writes in place.
    *
    * @returns {mat4[]} The bones' live world transforms, in bone order.
    * @implemented
@@ -2444,7 +2447,7 @@ export class Tr2GrannyAnimation extends IInitialize
    */
   GetAnimationTransforms()
   {
-    return this._runtimeModel ? this._runtimeModel.bones.map(bone => bone.worldTransform) : [];
+    return this._runtimeModel ? this._runtimeModel.worldTransforms : [];
   }
 
   /**
