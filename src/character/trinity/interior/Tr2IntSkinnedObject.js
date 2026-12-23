@@ -199,11 +199,6 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
   }
 
   /**
-   * Scratch for transform decompositions, bounds, probe positions and cell intersection queries.
-   *
-   * @adapted Reuses vectors, quaternions and a matrix in place of Carbon's stack temporaries.
-   */
-  /**
    * The sort key `GetBatches` gives an object's transparent batches (Tr2IntSkinnedObject.cpp:205-218): the centre of its
    * local bounding box placed at `transform`, its distance from the view plus its depth offset over the frustum radius,
    * clamped to 0..1, computed in float as Carbon does.
@@ -234,6 +229,11 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
     return f32(f32(0xfffffff) * f32(1 - z)) >>> 0;
   }
 
+  /**
+   * Scratch for transform decompositions, bounds, probe positions and cell intersection queries.
+   *
+   * @adapted Reuses vectors, quaternions and a matrix in place of Carbon's stack temporaries.
+   */
   static scratch = { vec3_0: vec3.create(), vec3_1: vec3.create(), vec3_2: vec3.create(), vec3_3: vec3.create(), vec3_4: vec3.create(), quat_0: quat.create(), quat_1: quat.create(), mat4_0: mat4.create() };
 
   /**

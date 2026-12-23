@@ -40,7 +40,7 @@ const TEXTURE_TIERS = [ [ "4k", "_4k" ], [ "2k", "" ], [ "512", "_512" ], [ "256
  * Sources, cited per entry:
  * - Property names: the character effects' texture parameters (DiffuseMap,
  *   NormalMap, SpecularMap and CutMaskMap are the same names in every character effect that samples them; the fur
- *   shells bind `colorize_head_l` directly as `LengthTexture`, :1024, which is mesh binding, not composition).
+ *   shells bind `colorize_head_l` directly as `LengthTexture`, which is mesh binding, not composition).
  * - Channels and blends: the shipped compositing effects under `res:/graphics/effect/utility/compositing/` (their
  *   per-channel placement, blit arithmetic and states).
  * - Families, regions and suffixes: the file names under `res:/graphics/character/<sex>/paperdoll/` (resource
