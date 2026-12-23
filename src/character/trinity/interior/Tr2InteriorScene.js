@@ -106,7 +106,7 @@ const UV_ADJUST = mat4.fromValues(0.5, 0, 0, 0, 0, -0.5, 0, 0, 0, 0, 1, 0, 0.5, 
     [ be.METHOD, "Pick" ],
     [ be.METHOD, "PickObjectAndArea" ],
     [ be.METHOD, "PickPointAndObject" ],
-    [ be.METHOD, "PickObject", be.WRAP_OPTIONAL_ARGS, 1 ],
+    [ be.METHOD, "PickObject", be.WRAP_OPTIONAL_ARGS, 1, "PickObjectOnly" ],
     [ be.METHOD, "PickObjectUV", be.WRAP ],
     [ be.METHOD, "RebuildSceneData", be.WRAP ],
     [ be.METHOD, "AddLightSource", be.WRAP ],
@@ -471,7 +471,6 @@ export class Tr2InteriorScene extends IInitialize
    *
    * @adapted awaited, because the browser reads the pick buffer back
    *   asynchronously (ITr2PickableScene.PickObject).
-   * @renamed PickObjectOnly
    * @param {number} x Pixel column in the viewport.
    * @param {number} y Pixel row in the viewport.
    * @param {TriProjection} projection The camera projection.
@@ -480,10 +479,10 @@ export class Tr2InteriorScene extends IInitialize
    * @param {number} [_pickTypes=0] Carbon's optional Tr2PickTypes, unused by the donor.
    * @returns {Promise<object|null>} The picked object, or null.
    */
-  async PickObject(x, y, projection, view, viewport, _pickTypes = 0)
+  async PickObjectOnly(x, y, projection, view, viewport, _pickTypes = 0)
   {
     const results = { components: ITr2PickableScene.PickComponent.PICK_OBJECT, object: null };
-    await ITr2PickableScene.prototype.PickObject.call(this, Tr2RenderContext_GetMainThreadRenderContext(), x, y, projection, view, viewport, results);
+    await this.PickObject(Tr2RenderContext_GetMainThreadRenderContext(), x, y, projection, view, viewport, results);
     return results.object;
   }
 
@@ -557,7 +556,7 @@ export class Tr2InteriorScene extends IInitialize
   {
     const { PICK_OBJECT, PICK_AREA, PICK_POSITION, PICK_UV } = ITr2PickableScene.PickComponent;
     const results = { components, object: null, area: 0, position: null, uv: [ 0, 0 ] };
-    await ITr2PickableScene.prototype.PickObject.call(this, Tr2RenderContext_GetMainThreadRenderContext(), x, y, projection, view, viewport, results);
+    await this.PickObject(Tr2RenderContext_GetMainThreadRenderContext(), x, y, projection, view, viewport, results);
     const out = new Map();
     if (results.components & PICK_OBJECT) out.set(PICK_OBJECT, results.object ?? null);
     if (results.components & PICK_AREA)
@@ -610,7 +609,7 @@ export class Tr2InteriorScene extends IInitialize
   async PickObjectUV(x, y, projection, view, viewport)
   {
     const results = { components: ITr2PickableScene.PickComponent.PICK_UV, object: null, uv: [ 0, 0 ] };
-    await ITr2PickableScene.prototype.PickObject.call(this, Tr2RenderContext_GetMainThreadRenderContext(), x, y, projection, view, viewport, results);
+    await this.PickObject(Tr2RenderContext_GetMainThreadRenderContext(), x, y, projection, view, viewport, results);
     return results.uv;
   }
 
@@ -2037,6 +2036,26 @@ export class Tr2InteriorScene extends IInitialize
   GetBatches(objects, opaque, picking)
   {
     return ITr2PickableScene.prototype.GetBatches.call(this, objects, opaque, picking);
+  }
+
+  /**
+   * ITr2PickableScene's PickObject, which Tr2InteriorScene inherits from its second base (Tr2InteriorScene.h:50):
+   * renders the picking pass for one pixel and fills `results` with what it hit.
+   *
+   * @implemented
+   * @param {Tr2RenderContext} context The render context the pass records on.
+   * @param {number} x The pixel column.
+   * @param {number} y The pixel row.
+   * @param {TriProjection} projection The projection.
+   * @param {TriView} view The view.
+   * @param {TriViewport} viewport The viewport.
+   * @param {object} results The pick results, filled with the components they ask for.
+   * @returns {Promise<void>} Settles when the results are filled.
+   * @delegates ITr2PickableScene#PickObject
+   */
+  PickObject(context, x, y, projection, view, viewport, results)
+  {
+    return ITr2PickableScene.prototype.PickObject.call(this, context, x, y, projection, view, viewport, results);
   }
 
   /**
