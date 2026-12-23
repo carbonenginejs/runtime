@@ -43,19 +43,33 @@ export class BlueMemberIterator
     this.Reset();
   }
 
-  /** Carbon: BlueMemberIterator::Eof (BlueMemberIterator.cpp:52-55). */
+  /**
+   * Carbon: BlueMemberIterator::Eof (BlueMemberIterator.cpp:52-55).
+   *
+   * @returns {boolean} True when the walk has no table left, that is, it has passed the last row.
+   */
   Eof()
   {
     return this.mTable === null;
   }
 
-  /** The current row, `mEntry`. */
+  /**
+   * The current row, `mEntry`.
+   *
+   * @returns {object} The row at `mEntry` in the current table.
+   */
   Entry()
   {
     return this.mTable[this.mEntry];
   }
 
-  /** Carbon: BlueMemberIterator::Reset (BlueMemberIterator.cpp:58-72). */
+  /**
+   * Carbon: BlueMemberIterator::Reset (BlueMemberIterator.cpp:58-72).
+   *
+   * Restarts the walk at the first interesting row of the starting class or its parents.
+   *
+   * @returns {boolean} True when the walk stands on an interesting row, false when it has reached the end.
+   */
   Reset()
   {
     this.mTable = MemberTable(this.mType);
@@ -73,7 +87,14 @@ export class BlueMemberIterator
     return true;
   }
 
-  /** Carbon: BlueMemberIterator::Next (BlueMemberIterator.cpp:75-95). */
+  /**
+   * Carbon: BlueMemberIterator::Next (BlueMemberIterator.cpp:75-95).
+   *
+   * Moves forward by `n` interesting rows, climbing to the parent class each time a table runs out.
+   *
+   * @param {number} [n=1] How many interesting rows to move forward.
+   * @returns {boolean} True when the walk stands on a row, false when it has reached the end.
+   */
   Next(n = 1)
   {
     if (this.Eof())
@@ -96,7 +117,14 @@ export class BlueMemberIterator
     return true;
   }
 
-  /** Carbon: BlueMemberIterator::NextParent (BlueMemberIterator.cpp:99-117). */
+  /**
+   * Carbon: BlueMemberIterator::NextParent (BlueMemberIterator.cpp:99-117).
+   *
+   * Moves to the nearest parent class whose table has rows and points at its first row; sets the table to null when
+   * no parent is left.
+   *
+   * @returns {boolean} True when a parent with rows was found, false when the walk has ended.
+   */
   NextParent()
   {
     do
@@ -116,7 +144,12 @@ export class BlueMemberIterator
     return true;
   }
 
-  /** Carbon: BlueMemberIterator::IsInteresting (BlueMemberIterator.cpp:151-176). */
+  /**
+   * Carbon: BlueMemberIterator::IsInteresting (BlueMemberIterator.cpp:151-176).
+   *
+   * @returns {boolean} True when the walk keeps every row, or when the current row carries PERSIST (PERSIST or
+   *   RPERSIST when reading).
+   */
   IsInteresting()
   {
     if (!this.mPersist_only)
