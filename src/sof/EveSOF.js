@@ -10,6 +10,7 @@ import { GenerateBoosterLightPhase } from "#utils/boosterLightPhase";
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOF_Blue.cpp
 import { type, SettingCategory, SettingApplies } from "#schema";
 import { ClassInfo } from "#exposure/ClassInfo";
+import { GRAPH_METADATA_KEY } from "#exposure/graphTraits";
 import { mat4 } from "#math/mat4";
 import { quat } from "#math/quat";
 import { vec3 } from "#math/vec3";
@@ -1618,6 +1619,8 @@ export class EveSOF extends IRoot
           ? this.CreateArmorDamageEffect(document, dna)
           : null
       };
+      // Carbon EveSOF.cpp:398-402: in editor mode the part's object metadata records its DNA.
+      if (this.editorMode) childFields[GRAPH_METADATA_KEY] = { SofDna: dna.GetDnaString() };
       this.SetupDecalSets(document, childFields, dna);
       this.SetupAttachments(document, childFields, dna, [identityMatrix()], false);
       const childRef = document.AddNode("EveChildMesh", childFields);
@@ -2945,9 +2948,15 @@ export class EveSOF extends IRoot
               "SOIA_ENABLED"
             );
             childFields.instanceTransforms = containerTransforms;
-            childFields.sofDna = this.editorMode ? extensionDna.GetDnaString() : "";
-            childFields.sofParentHullName = this.editorMode ? dna.GetHullNames()[0] : "";
-            childFields.sofLocatorSetName = this.editorMode ? first.locatorSetName : "";
+            // Carbon EveSOF.cpp:4146-4152: in editor mode the child's object metadata records where it came from.
+            if (this.editorMode)
+            {
+              childFields[GRAPH_METADATA_KEY] = {
+                SofDna: extensionDna.GetDnaString(),
+                SofParentHullName: dna.GetHullNames()[0],
+                SofLocatorSetName: first.locatorSetName
+              };
+            }
             layoutFields.objects.push(document.AddNode("EveChildMesh", childFields));
           }
         }
@@ -2991,10 +3000,16 @@ export class EveSOF extends IRoot
             childFields.scaling = arrayValue(occurrence.randomizedScaling, [1, 1, 1]);
             childFields.rotation = Array.from(rotation);
             childFields.translation = Array.from(translation);
-            childFields.sofDna = this.editorMode ? extensionDna.GetDnaString() : "";
-            childFields.sofParentHullName = this.editorMode ? dna.GetHullNames()[0] : "";
-            childFields.sofLocatorSetName = this.editorMode ? first.locatorSetName : "";
-            childFields.sofLocatorIndex = this.editorMode ? String(occurrence.locatorIndex) : "";
+            // Carbon EveSOF.cpp:4008-4014: in editor mode the child's object metadata records where it came from.
+            if (this.editorMode)
+            {
+              childFields[GRAPH_METADATA_KEY] = {
+                SofDna: extensionDna.GetDnaString(),
+                SofParentHullName: dna.GetHullNames()[0],
+                SofLocatorSetName: first.locatorSetName,
+                SofLocatorIndex: String(occurrence.locatorIndex)
+              };
+            }
             const child = document.AddNode("EveChildMesh", childFields);
             if (needsPlacementContainer)
             {

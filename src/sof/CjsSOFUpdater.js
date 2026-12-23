@@ -4,6 +4,7 @@ import { BeClasses, getRegisteredConstructor } from "#exposure/registry";
 import { BlueClasses } from "#exposure/BlueClasses";
 import { BlueStructureList } from "#exposure/BlueStructureList";
 import { IBlueStructureList } from "#exposure/interfaces/IBlueStructureList";
+import { GRAPH_METADATA_KEY } from "#exposure/graphTraits";
 import { EveSOF } from "./EveSOF.js";
 import { EveSOFDNA } from "./EveSOFDNA.js";
 import { TriBatchType } from "#consts/graphics";
@@ -980,6 +981,13 @@ export class CjsSOFUpdater
     for (const [key, value] of Object.entries(desired))
     {
       if (key === "_type" || key === "_id") continue;
+      // The object metadata the build records in editor mode (EveSOF.cpp:398-402, 4008-4014, 4146-4152): SetValues
+      // takes it.
+      if (key === GRAPH_METADATA_KEY)
+      {
+        patch[key] = value;
+        continue;
+      }
       if (patterns !== null && live === patterns.root && key === "customMasks")
       {
         if (!this._CollectMasks(live, value, anchors, visited, owners, changes)) return false;
@@ -1045,7 +1053,7 @@ export class CjsSOFUpdater
         continue;
       }
       if ((type === "TriTextureParameter" && key === "resourcePath")
-        || (desired._type && (key === "dna" || key === "sofDna")))
+        || (desired._type && key === "dna"))
       {
         if (typeof value !== "string" || typeof live[key] !== "string") return false;
         patch[key] = value;

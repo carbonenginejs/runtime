@@ -21,7 +21,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 import { TriBatchType } from "../../../npm/dist/global/consts/graphics/index.js";
-import { blue, BlueResFileSystemForm, IBlueResFileSystem } from "../../../npm/dist/blue/index.js";
+import { blue, BeObjectMetadata, BlueResFileSystemForm, IBlueResFileSystem } from "../../../npm/dist/blue/index.js";
 import {
   CjsSofLibraryBuilder,
   EveSOF,
@@ -5741,23 +5741,35 @@ test("editor mode records Carbon placement metadata on layout children", async (
   const instanced = children.find(node => node.name === "Instanced Hull");
   assert.ok(ordinary);
   assert.ok(instanced);
-  assert.ok(ordinary.sofDna.startsWith("rifter2:minmatar:minmatar"));
-  assert.equal(ordinary.sofParentHullName, "rifter");
-  assert.equal(ordinary.sofLocatorSetName, "ordinary");
-  assert.equal(ordinary.sofLocatorIndex, "0");
-  assert.ok(instanced.sofDna.startsWith("rifter2:minmatar:minmatar"));
-  assert.equal(instanced.sofParentHullName, "rifter");
-  assert.equal(instanced.sofLocatorSetName, "instanced");
-  assert.equal("sofLocatorIndex" in fieldsOf(instanced), false);
+  // Carbon EveSOF.cpp:4008-4014 and 4146-4152: the object metadata, as the values' __bluemetadata__ bag.
+  const ordinaryMetadata = ordinary.__bluemetadata__, instancedMetadata = instanced.__bluemetadata__;
+  assert.ok(ordinaryMetadata.SofDna.startsWith("rifter2:minmatar:minmatar"));
+  assert.equal(ordinaryMetadata.SofParentHullName, "rifter");
+  assert.equal(ordinaryMetadata.SofLocatorSetName, "ordinary");
+  assert.equal(ordinaryMetadata.SofLocatorIndex, "0");
+  assert.ok(instancedMetadata.SofDna.startsWith("rifter2:minmatar:minmatar"));
+  assert.equal(instancedMetadata.SofParentHullName, "rifter");
+  assert.equal(instancedMetadata.SofLocatorSetName, "instanced");
+  assert.equal("SofLocatorIndex" in instancedMetadata, false);
+  for (const node of [ ordinary, instanced ]) assert.equal("sofDna" in fieldsOf(node), false, "no member carries it");
+
+  if (hasHydrationConsumerBundles)
+  {
+    // Built as objects, the metadata is the children's BeObjectMetadata, which GetSofSourceLocator reads
+    // (EveChildMesh.cpp:1936-1971).
+    const built = await editor.BuildFromDNA("rifter:minmatar:minmatar:layout?graph");
+    const layouts = Array.from(built.effectChildren).find(child => child.name === "layouts");
+    const hull = Array.from(layouts.objects).find(child => child.name === "Hull");
+    assert.deepEqual({ ...BeObjectMetadata.GetMetadata(hull) }, ordinaryMetadata);
+    assert.deepEqual(hull.GetSofSourceLocator(0), [ "rifter", "ordinary", 0 ]);
+  }
 
   const plain = new EveSOF();
   assert.equal(plain.dataMgr.SetData(makeData()), true);
   const plainChildren = layoutChildren((await plain.BuildValuesFromDNA("rifter:minmatar:minmatar:layout?graph")));
   for (const child of plainChildren)
   {
-    assert.equal(child.sofDna, "");
-    assert.equal(child.sofParentHullName, "");
-    assert.equal(child.sofLocatorSetName, "");
+    assert.equal("__bluemetadata__" in child, false, "no metadata outside editor mode");
   }
 });
 
