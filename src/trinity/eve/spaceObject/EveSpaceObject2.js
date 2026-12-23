@@ -1834,7 +1834,9 @@ export class EveSpaceObject2 extends IInitialize
   /**
    * Rebuilds the hull world transform for a frame from the ball position and rotation curves plus the optional model translation and rotation curves, applies modelScale as a uniform scale, then refreshes the inverse transform and the world bounds; the previous world transform is kept for motion vectors and the world velocity comes from the position curve's derivative.
    *
-   * @adapted static scratch replaces Carbon's stack locals, and the curves' Be::Time overloads have their own names.
+   * @adapted static scratch replaces Carbon's stack locals, and the curves' Be::Time overloads have their own names;
+   *   returns whether the transform was rebuilt where Carbon returns nothing; the outgoing transform is also kept in
+   *   lastWorldTransform, a member Carbon lacks.
    * @param {number} time Frame time; repeating the previous call's time is a no-op.
    * @returns {boolean} False when the transform had already been built for this time.
    * @carbon
@@ -2040,7 +2042,8 @@ export class EveSpaceObject2 extends IInitialize
   /**
    * Unregisters this hull as a secondary light source (EveSpaceObject2.cpp:516-519).
    *
-   * @adapted no raw pointers: a translation view of the world transform is the registration key.
+   * @adapted no raw pointers: a translation view of the world transform is the registration key; returns the manager's
+   *   result where Carbon returns nothing.
    * @param {import("../../core/lighting/Tr2ShLightingManager.js").Tr2ShLightingManager} manager The scene's manager.
    * @returns {boolean} Whether the manager removed it.
    * @carbon
@@ -3568,7 +3571,8 @@ export class EveSpaceObject2 extends IInitialize
    * is unported. Returns an inverted-empty { min, max } box when dynamic
    * bounds are disabled, as Carbon's BoundingBoxInitialize does.
    *
-   * @adapted not yet ported: the granny path; a { min, max } object stands in for std::pair.
+   * @adapted the WITH_GRANNY branch is not ported, so a geometry that is not CMF leaves the box inverted-empty; a {
+   *   min, max } object stands in for std::pair.
    * @param {mat4} transform The transform applied to the box corners.
    * @returns {object} The { min, max } box.
    */
@@ -3607,7 +3611,8 @@ export class EveSpaceObject2 extends IInitialize
    * sphere; granny path unported). Returns (0,0,0,-1) when dynamic bounds
    * are disabled.
    *
-   * @adapted not yet ported: the granny path; fills a caller-supplied vec4 where Carbon returns Vector4 by value.
+   * @adapted the WITH_GRANNY branch is not ported, so a geometry that is not CMF gives (0, 0, 0, -1); fills a
+   *   caller-supplied vec4 where Carbon returns Vector4 by value.
    * @param {vec4} out Receives the sphere as (x, y, z, radius).
    * @returns {vec4} out
    */
@@ -3645,7 +3650,8 @@ export class EveSpaceObject2 extends IInitialize
    * Rebuilds the locator sets visible on this object from its own authored sets
    * plus the sets owned by child meshes and nested child containers.
    *
-   * @adapted no pointer-and-count arrays: sets are copied and locators pushed through the array forms.
+   * @adapted no pointer-and-count arrays: sets are copied and locators pushed through the array forms; each locator's
+   *   partTag is coerced with Number() >>> 0, which Carbon does not do.
    * @carbon
    */
   EnsureChildLocatorMerged()
@@ -5090,7 +5096,8 @@ export class EveSpaceObject2 extends IInitialize
    * through the updater's FindBoneByName. JS writes Carbon's reference out
    * parameter to caller-owned indexOut.index only on success.
    *
-   * @adapted JavaScript has no reference parameters: the index is written to indexOut.index.
+   * @adapted JavaScript has no reference parameters: the updater's FindBoneByName returns the index, -1 for a miss, and
+   *   a found index is written to indexOut.index.
    * @param {string} name
    * @param {{index: number}} indexOut
    * @returns {boolean}
@@ -5725,7 +5732,9 @@ export class EveSpaceObject2 extends IInitialize
    * LocatorStructureList shape) or the same [position, rotation, boneIndex]
    * tuple shape it returns.
    *
-   * @adapted no Python objects: plain arrays stand in for the tuples and lists the script method parses and builds.
+   * @adapted no Python objects: plain arrays stand in for the tuples and lists the script method parses and builds;
+   *   Array.isArray takes each item as a tuple or a locator record, where Carbon picks one form for the whole argument;
+   *   boneIndex is coerced with Number(); a malformed item raises no TypeError.
    * @param {Array} locators Locator records or [position, rotation, boneIndex] tuples.
    * @returns {Array} One [position, rotation, boneIndex] tuple per locator.
    */
