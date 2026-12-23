@@ -42,8 +42,11 @@ const FLT_MAX = 3.4028234663852886e38;
 })
 export class Tr2SkinnedModel extends Tr2Model
 {
-  /** Identity fallback is consumed synchronously while building one area's palette. */
-  static scratch = { mat4_0: mat4.create() };
+  /**
+   * Scratch: the identity fallback, consumed while building one area's palette, and the box each mesh's bounds are
+   * read into (`GetDynamicBoundingBox`), Carbon's by-value AxisAlignedBox.
+   */
+  static scratch = { mat4_0: mat4.create(), box_0: { min: vec3.create(), max: vec3.create() } };
 
   /**
    * Carbon GetBatches (h:36, cpp:107-137), preserving authored mesh traversal.
@@ -456,9 +459,11 @@ export class Tr2SkinnedModel extends Tr2Model
     vec3.set(minBounds, FLT_MAX, FLT_MAX, FLT_MAX);
     vec3.set(maxBounds, -FLT_MAX, -FLT_MAX, -FLT_MAX);
 
-    for (const mesh of this.meshes)
+    // An indexed loop (a for...of over a BlueList allocates an iterator), each box read into scratch.
+    const meshes = this.meshes, box_0 = Tr2SkinnedModel.scratch.box_0;
+    for (let index = 0; index < meshes.length; index++)
     {
-      const aabb = mesh.GetBounds(boneTransforms);
+      const aabb = meshes[index].GetBounds(boneTransforms, null, 0, null, 0, box_0);
       if (aabb)
       {
         vec3.min(minBounds, minBounds, aabb.min);

@@ -343,8 +343,11 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
     {
       Tr2ClothingActor.gatherBatches(this.clothMeshes, batches, batchType, perObjectData, depth);
     }
-    for (const mesh of this.visualModel.GetMeshes())
+    // Indexed loops: a for...of over a BlueList allocates an iterator.
+    const meshes = this.visualModel.GetMeshes();
+    for (let meshIndexInModel = 0; meshIndexInModel < meshes.length; meshIndexInModel++)
     {
+      const mesh = meshes[meshIndexInModel];
       if (!mesh || !mesh.GetDisplay()) continue;
       const areas = mesh.GetAreas(batchType);
       if (!areas) continue;
@@ -354,8 +357,9 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
       if (meshIndex < 0 || meshIndex >= geometry.GetMeshCount()) continue;
       const lod = geometry.GetMeshLod__LodIndex(meshIndex, 0);
       if (!lod || !CreateLodAllocations(geometry, meshIndex, lod, Tr2RenderContext_GetMainThreadRenderContext())) continue;
-      for (const area of areas)
+      for (let areaIndex = 0; areaIndex < areas.length; areaIndex++)
       {
+        const area = areas[areaIndex];
         if (!area.GetDisplay() || !area.GetMaterialInterface()) continue;
         const count = area.GetJointCount();
         if (count > TR2_MAX_BONES_PER_MESHAREA) continue;
