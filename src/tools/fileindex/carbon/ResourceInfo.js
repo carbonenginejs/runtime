@@ -570,7 +570,7 @@ export class ResourceInfo
     /**
      * `GetDataStream` - not ported: needs Carbon's streams and CDN access.
      *
-     * @notImplemented
+     * @notImplemented not yet ported: needs Carbon's streams and CDN access
      * @carbon
      */
     GetDataStream()
@@ -581,7 +581,7 @@ export class ResourceInfo
     /**
      * `GetData` - not ported: needs Carbon's streams and CDN access.
      *
-     * @notImplemented
+     * @notImplemented not yet ported: needs Carbon's streams and CDN access
      * @carbon
      */
     GetData()
@@ -592,7 +592,7 @@ export class ResourceInfo
     /**
      * `PutDataStream` - not ported: needs Carbon's streams and CDN access.
      *
-     * @notImplemented
+     * @notImplemented not yet ported: needs Carbon's streams and CDN access
      * @carbon
      */
     PutDataStream()
@@ -603,7 +603,7 @@ export class ResourceInfo
     /**
      * `PutData` - not ported: needs Carbon's streams and CDN access.
      *
-     * @notImplemented
+     * @notImplemented not yet ported: needs Carbon's streams and CDN access
      * @carbon
      */
     PutData()
@@ -614,7 +614,7 @@ export class ResourceInfo
     /**
      * `SetParametersFromData` - not ported: needs hashing and compression of file contents.
      *
-     * @notImplemented
+     * @notImplemented not yet ported: needs hashing and compression of file contents
      * @carbon
      */
     SetParametersFromData()
@@ -625,7 +625,7 @@ export class ResourceInfo
     /**
      * `SetParametersFromSourceStream` - not ported: needs hashing and compression of file contents.
      *
-     * @notImplemented
+     * @notImplemented not yet ported: needs hashing and compression of file contents
      * @carbon
      */
     SetParametersFromSourceStream()
@@ -636,7 +636,7 @@ export class ResourceInfo
     /**
      * `GetDataLocalRelative` - not ported: it needs Carbon's streams and CDN access.
      *
-     * @notImplemented
+     * @notImplemented not yet ported: needs Carbon's streams and CDN access
      * @carbon
      */
     GetDataLocalRelative()
@@ -647,7 +647,7 @@ export class ResourceInfo
     /**
      * `GetDataLocalCdn` - not ported: it needs Carbon's streams and CDN access.
      *
-     * @notImplemented
+     * @notImplemented not yet ported: needs Carbon's streams and CDN access
      * @carbon
      */
     GetDataLocalCdn()
@@ -658,7 +658,7 @@ export class ResourceInfo
     /**
      * `GetDataRemoteCdn` - not ported: it needs Carbon's streams and CDN access.
      *
-     * @notImplemented
+     * @notImplemented not yet ported: needs Carbon's streams and CDN access
      * @carbon
      */
     GetDataRemoteCdn()
@@ -669,7 +669,7 @@ export class ResourceInfo
     /**
      * `GetDataStreamLocalRelative` - not ported: it needs Carbon's streams and CDN access.
      *
-     * @notImplemented
+     * @notImplemented not yet ported: needs Carbon's streams and CDN access
      * @carbon
      */
     GetDataStreamLocalRelative()
@@ -680,7 +680,7 @@ export class ResourceInfo
     /**
      * `GetDataStreamLocalCdn` - not ported: it needs Carbon's streams and CDN access.
      *
-     * @notImplemented
+     * @notImplemented not yet ported: needs Carbon's streams and CDN access
      * @carbon
      */
     GetDataStreamLocalCdn()
@@ -691,7 +691,7 @@ export class ResourceInfo
     /**
      * `GetDataStreamRemoteCdn` - not ported: it needs Carbon's streams and CDN access.
      *
-     * @notImplemented
+     * @notImplemented not yet ported: needs Carbon's streams and CDN access
      * @carbon
      */
     GetDataStreamRemoteCdn()
@@ -702,7 +702,7 @@ export class ResourceInfo
     /**
      * `PutDataLocalRelative` - not ported: it needs Carbon's streams and CDN access.
      *
-     * @notImplemented
+     * @notImplemented not yet ported: needs Carbon's streams and CDN access
      * @carbon
      */
     PutDataLocalRelative()
@@ -713,7 +713,7 @@ export class ResourceInfo
     /**
      * `PutDataLocalCdn` - not ported: it needs Carbon's streams and CDN access.
      *
-     * @notImplemented
+     * @notImplemented not yet ported: needs Carbon's streams and CDN access
      * @carbon
      */
     PutDataLocalCdn()
@@ -724,7 +724,7 @@ export class ResourceInfo
     /**
      * `PutDataStreamLocalRelative` - not ported: it needs Carbon's streams and CDN access.
      *
-     * @notImplemented
+     * @notImplemented not yet ported: needs Carbon's streams and CDN access
      * @carbon
      */
     PutDataStreamLocalRelative()
@@ -735,7 +735,7 @@ export class ResourceInfo
     /**
      * `PutDataStreamLocalCdn` - not ported: it needs Carbon's streams and CDN access.
      *
-     * @notImplemented
+     * @notImplemented not yet ported: needs Carbon's streams and CDN access
      * @carbon
      */
     PutDataStreamLocalCdn()
@@ -746,7 +746,7 @@ export class ResourceInfo
     /**
      * `PutDataStreamRemoteCdn` - not ported: it needs Carbon's streams and CDN access.
      *
-     * @notImplemented
+     * @notImplemented not yet ported: needs Carbon's streams and CDN access
      * @carbon
      */
     PutDataStreamRemoteCdn()
@@ -757,7 +757,7 @@ export class ResourceInfo
     /**
      * `PutDataRemoteCdn` - not ported: it needs Carbon's streams and CDN access.
      *
-     * @notImplemented
+     * @notImplemented not yet ported: needs Carbon's streams and CDN access
      * @carbon
      */
     PutDataRemoteCdn()
@@ -768,7 +768,7 @@ export class ResourceInfo
     /**
      * `GetDestinationPath` - not ported: needs Carbon's destination settings.
      *
-     * @notImplemented
+     * @notImplemented not yet ported: needs Carbon's destination settings
      * @carbon
      */
     GetDestinationPath()

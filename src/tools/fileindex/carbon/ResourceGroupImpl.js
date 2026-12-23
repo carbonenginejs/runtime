@@ -764,7 +764,7 @@ export class ResourceGroupImpl
     /**
      * `CreateFromDirectory` - not ported: needs a file system to walk and file hashing.
      *
-     * @notImplemented
+     * @notImplemented not yet ported: needs a file system to walk and file hashing
      */
     CreateFromDirectory()
     {
@@ -774,7 +774,7 @@ export class ResourceGroupImpl
     /**
      * `CreateBundle` - not ported: needs chunking and compression.
      *
-     * @notImplemented
+     * @notImplemented not yet ported: needs chunking and compression
      */
     CreateBundle()
     {
@@ -784,7 +784,7 @@ export class ResourceGroupImpl
     /**
      * `ConstructPatchResourceInfo` - not ported: the patch resource classes are not ported.
      *
-     * @notImplemented
+     * @notImplemented not yet ported: the patch resource classes are not ported
      */
     ConstructPatchResourceInfo()
     {
@@ -794,7 +794,7 @@ export class ResourceGroupImpl
     /**
      * `CreatePatch` - not ported: needs binary diffing.
      *
-     * @notImplemented
+     * @notImplemented not yet ported: needs binary diffing
      */
     CreatePatch()
     {
@@ -804,7 +804,7 @@ export class ResourceGroupImpl
     /**
      * `Diff` - not ported; DiffChangesAsLists walks the lists itself.
      *
-     * @notImplemented
+     * @notImplemented not yet ported: DiffChangesAsLists walks the lists itself
      */
     Diff()
     {
@@ -814,7 +814,7 @@ export class ResourceGroupImpl
     /**
      * `CreateFromFilter` - not ported: ResourceFilter is not ported.
      *
-     * @notImplemented
+     * @notImplemented not yet ported: ResourceFilter is not ported
      * @renamed CreateFromFilter
      */
     static createFromFilter()

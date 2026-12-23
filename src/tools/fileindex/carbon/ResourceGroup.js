@@ -87,7 +87,7 @@ export class ResourceGroup
     /**
      * `CreateBundle` - not ported: it needs chunking and compression.
      *
-     * @notImplemented
+     * @notImplemented not yet ported: needs chunking and compression
      * @carbon
      */
     CreateBundle()
@@ -98,7 +98,7 @@ export class ResourceGroup
     /**
      * `CreatePatch` - not ported: it needs binary diffing.
      *
-     * @notImplemented
+     * @notImplemented not yet ported: needs binary diffing
      * @carbon
      */
     CreatePatch()
@@ -156,7 +156,7 @@ export class ResourceGroup
     /**
      * `CreateFromDirectory` - not ported: it needs a file system to walk and file hashing.
      *
-     * @notImplemented
+     * @notImplemented not yet ported: needs a file system to walk and file hashing
      * @carbon
      */
     CreateFromDirectory()
@@ -167,7 +167,7 @@ export class ResourceGroup
     /**
      * `CreateFromFilter` - not ported: ResourceFilter is not ported.
      *
-     * @notImplemented
+     * @notImplemented not yet ported: ResourceFilter is not ported
      * @carbon
      */
     static createFromFilter()
