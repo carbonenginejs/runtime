@@ -122,7 +122,10 @@ export class Tr2Mesh extends Tr2MeshBase
    * through the resource manager and bind the result. Adapted: resource-local
    * completion substitutes for Carbon's queue-wide load/prepare fence.
    *
-   * @adapted a browser load is asynchronous: each resource's own completion stands in for Carbon's queue-wide load fence
+   * @adapted a browser load is asynchronous: the completion of the request Carbon puts its fence after stands in for
+   *   the queue-wide load fence, and a generation count drops a completion that belongs to an earlier call; an empty
+   *   path returns with both resources null and no fence, where Carbon requests it and puts a fence; m_geomResourceEx
+   *   is not passed to GetResource
    * @carbon
    */
   InitializeGeometryResource()
