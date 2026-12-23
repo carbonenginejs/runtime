@@ -140,7 +140,7 @@ export class Tr2RaytracingMesh
   /**
    * A typed-array view replaces the native Float4x3 pointer; packed bytes are copied without composition, and offset-only edits do not dirty the mesh (cpp:207-227).
    *
-   * @adapted
+   * @adapted no raw pointers: a typed-array view supplies the packed Float4x3 bytes.
    * @param {number} count The bone count; twelve floats each.
    * @param {ArrayBufferView} transforms The packed Float4x3 records, at least count records long.
    * @param {number} offset The transform allocation offset.
@@ -168,7 +168,7 @@ export class Tr2RaytracingMesh
   /**
    * Copies packed uint32-index/float-weight records (Tr2RingBuffer.h:10-17); a byte view replaces the native struct pointer.
    *
-   * @adapted
+   * @adapted no raw pointers: a byte view supplies the packed Tr2MorphTargetAnimationData records.
    * @param {number} count The record count; eight bytes each.
    * @param {ArrayBufferView} morphTargets The packed records, at least count records long.
    * @param {number} offset The morph animation data offset.
@@ -244,7 +244,7 @@ export class Tr2RaytracingMesh
   /**
    * Uses the explicit-index equivalent of Carbon's overloaded GetMeshLod (cpp:285-288).
    *
-   * @adapted
+   * @adapted no overloading: calls Carbon's GetMeshLod( mesh, lod ) overload by its suffixed name.
    * @returns {object|null} The selected LOD's data, or null.
    * @carbon
    */
@@ -256,7 +256,7 @@ export class Tr2RaytracingMesh
   /**
    * Selects LOD zero through the JS explicit-index overload (cpp:290-293).
    *
-   * @adapted
+   * @adapted no overloading: calls Carbon's GetMeshLod( mesh, lod ) overload by its suffixed name.
    * @returns {object|null} LOD zero's data, or null.
    * @carbon
    */
