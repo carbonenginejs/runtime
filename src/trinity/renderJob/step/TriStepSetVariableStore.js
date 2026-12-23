@@ -93,8 +93,7 @@ export class TriStepSetVariableStore extends TriRenderStep
    * that variable see it from this point in the job order onward.
    *
    * @adapted no typed union storage: derives the content type from the stored value where Carbon switches on m_type,
-   *   and registers through RegisterVariableInternal with it; an empty variableName registers nothing, a test Carbon
-   *   does not make.
+   *   and registers through RegisterVariableInternal with it.
    * @param {number} _realTime Real time in Blue ticks; unused.
    * @param {number} _simTime Simulation time in Blue ticks; unused.
    * @param {object} _renderContext The render context; unused.
@@ -103,7 +102,7 @@ export class TriStepSetVariableStore extends TriRenderStep
    */
   Execute(_realTime, _simTime, _renderContext)
   {
-    if (this.variableName && this.value !== null)
+    if (this.value !== null)
     {
       const contentType = TriStepSetVariableStore._ExtractVariableType(this.value);
       if (contentType !== TriVariableContentType.TRIVARIABLE_INVALID)
