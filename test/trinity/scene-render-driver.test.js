@@ -424,6 +424,44 @@ test("the subsurface scattering takes the opaque then the decal batches, with th
   assert.equal(driver._subsurfaceBatches.GetBatches().length, 0, "the scratch list holds nothing after the pass");
 });
 
+test("the main view's skin scattering picks the scene Tr2SSSSS, our skin scatter, or the skin scatter without its filter", t =>
+{
+  const context = StubContext();
+  const driver = driverOver([]);
+  const target = StubTarget();
+  const runs = [];
+  const shader = { GetTechniqueIndex: () => -1 };
+  const opaque = { GetBatches: () => [ { id: "body", shader } ], GetGdprBatches: () => [] };
+  driver.SetBatchManager({ Collect() {}, GetBatchMap: () => ({ GetAccumulator: type => type === OPAQUE ? opaque : null, Finalize() {} }) });
+  context.RenderBatchesInOrder = () => 0;
+  t.mock.method(driver.scene.subSurfaceScattering, "SetupScreenSpaceSubSurfaceScattering", () => runs.push("Tr2SSSSS"));
+  t.mock.method(driver.skinScatter, "SetupScreenSpaceSubSurfaceScattering", (_context, batches) =>
+  {
+    runs.push([ driver.skinScatter.filter ? "skin scatter" : "none", Array.from(driver.skinScatter.subSurfaceFrontScatterColor), batches.GetBatches().map(batch => batch.id) ]);
+  });
+  t.after(() =>
+  {
+    driver.Destruct();
+    target.Destroy();
+    context.Destruct();
+  });
+  driver.scene.subSurfaceScattering.subSurfaceFrontScatterColor.set([ 0.5, 0.25, 0.125, 1 ]);
+
+  const { NONE, TR2SSSSS, SKIN_SCATTER } = EveSpaceSceneRenderDriver.SubSurfaceScatteringMode;
+  assert.equal(driver.subSurfaceScatteringMode, TR2SSSSS, "Carbon's by default");
+  for (const mode of [ TR2SSSSS, SKIN_SCATTER, NONE ])
+  {
+    driver.subSurfaceScatteringMode = mode;
+    driver.Execute([ target ], null, 0, 0, rootTimer, context);
+  }
+
+  assert.deepEqual(runs, [
+    "Tr2SSSSS",
+    [ "skin scatter", [ 0.5, 0.25, 0.125, 1 ], [ "body" ] ],
+    [ "none", [ 0.5, 0.25, 0.125, 1 ], [ "body" ] ]
+  ]);
+});
+
 /**
  * One frame with a depth of field, over a transparent and an additive accumulator: each of their submissions with the
  * layer pass, coverage discard and depth access it drew under and the target it drew into; each depth-of-field run

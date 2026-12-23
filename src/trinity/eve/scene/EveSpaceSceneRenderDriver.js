@@ -44,6 +44,7 @@ import { GpuResourceHandle } from "../../core/Tr2GpuResourcePool/GpuResourceHand
 import { Tr2GpuResourcePool } from "../../core/Tr2GpuResourcePool/Tr2GpuResourcePool.js";
 import { TextureSize2D } from "../../core/Tr2GpuResourcePool/TextureSize2D.js";
 import { Tr2Renderer } from "../../core/Tr2Renderer.js";
+import { CjsSkinScatter } from "../../core/CjsSkinScatter.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../../core/context/Tr2RenderContext.js";
 // Tr2DeviceResource imports TriDevice, so TriDevice must never import this
 // file; it reaches scene classes by registered name for that reason.
@@ -92,6 +93,21 @@ const REFLECTION_CORRECTION_MAP_PATH = "res:/texture/reflectioncorrection/128x12
 
 /** The black texture registered in the lookup's place while reflection correction is off (cpp:163). */
 const BLACK_REFLECTION_CORRECTION_MAP_PATH = "res:/texture/global/black.dds";
+
+/**
+ * Ours: the skin scattering a driver draws (`subSurfaceScatteringMode`): none, where the skin's specular is
+ * recombined without a blur; Carbon's, the scene's Tr2SSSSS; or our skin scatter filter (CjsSkinScatter).
+ */
+const SubSurfaceScatteringMode = { NONE: 0, TR2SSSSS: 1, SKIN_SCATTER: 2 };
+
+// Ours, with no Carbon exposure: registered under its own name so a setting can name it (meta.setting `enum`).
+blue.enums.Create("SubSurfaceScatteringMode", SubSurfaceScatteringMode, {
+  members: [
+    { name: "NONE", value: SubSurfaceScatteringMode.NONE, description: "None: the skin's specular is recombined without a blur." },
+    { name: "TR2SSSSS", value: SubSurfaceScatteringMode.TR2SSSSS, description: "Carbon's Tr2SSSSS, the scene's." },
+    { name: "SKIN_SCATTER", value: SubSurfaceScatteringMode.SKIN_SCATTER, description: "Our skin scatter filter (CjsSkinScatter)." }
+  ]
+});
 
 /** GetEmptySSAO's white RGBA8 texel (EveSpaceSceneRenderDriver.cpp:46-47); the pool reads it only when it creates the texture. */
 const WHITE_RGBA8 = [ new Tr2SubresourceData(new Uint8Array([ 255, 255, 255, 255 ]), 4, 4) ]; // alloc: made once for the module
@@ -417,6 +433,17 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
   /** m_postProcess (Tr2PostProcessRendererPtr) [READ], created in the constructor (cpp:151). */
   @type.object.ref("Tr2PostProcessRenderer")
   postProcess = new Tr2PostProcessRenderer();
+
+  /**
+   * Ours: the skin scattering this driver draws (`SubSurfaceScatteringMode`), Carbon's scene Tr2SSSSS by default.
+   * Carbon has one, the scene's; the main view's graphics setting picks this.
+   */
+  @type.int32
+  subSurfaceScatteringMode = SubSurfaceScatteringMode.TR2SSSSS;
+
+  /** Ours: the pass for the other two skin scattering options, our skin scatter filter and none. */
+  @type.object.ref("CjsSkinScatter")
+  skinScatter = new CjsSkinScatter();
 
   /** m_settings.showFPS (bool) [READWRITE] */
   @type.boolean
@@ -1615,7 +1642,18 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
       if (offscreen && subsurfaceBatches)
       {
         renderContext.SetReadOnlyDepth(true);
-        this.scene.subSurfaceScattering.SetupScreenSpaceSubSurfaceScattering(renderContext, subsurfaceBatches, offscreen.color.Get(), opaque, offscreen.depth.Get(), this._gpuResourcePool);
+        const scattering = this.scene.subSurfaceScattering;
+        if (this.subSurfaceScatteringMode === SubSurfaceScatteringMode.TR2SSSSS)
+        {
+          scattering.SetupScreenSpaceSubSurfaceScattering(renderContext, subsurfaceBatches, offscreen.color.Get(), opaque, offscreen.depth.Get(), this._gpuResourcePool);
+        }
+        else
+        {
+          // Ours: the other two options, our skin scatter filter or none, at the scene Tr2SSSSS's strength.
+          this.skinScatter.filter = this.subSurfaceScatteringMode === SubSurfaceScatteringMode.SKIN_SCATTER;
+          vec4.copy(this.skinScatter.subSurfaceFrontScatterColor, scattering.subSurfaceFrontScatterColor);
+          this.skinScatter.SetupScreenSpaceSubSurfaceScattering(renderContext, subsurfaceBatches, offscreen.color.Get(), opaque, offscreen.depth.Get(), this._gpuResourcePool);
+        }
         renderContext.SetReadOnlyDepth(false);
         subsurfaceBatches.Clear();
       }
@@ -2384,6 +2422,9 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
 
   /** Carbon's `Tr2VolumerticQuality` (ITr2VolumetricRenderable.h:11). */
   static Tr2VolumerticQuality = Tr2VolumerticQuality;
+
+  /** Ours: the skin scattering `subSurfaceScatteringMode` picks. */
+  static SubSurfaceScatteringMode = SubSurfaceScatteringMode;
 
   static PixelFormat = PixelFormat;
 
