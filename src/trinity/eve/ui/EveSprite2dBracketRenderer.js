@@ -127,9 +127,8 @@ export class EveSprite2dBracketRenderer extends Tr2SpriteObject
    *
    * @adapted no raw pointers: vertices and indices are written through a DataView over the mapped bytes; every vertex
    *   is zeroed and its constant fields and clip rectangle written each frame, where Carbon writes them only when the
-   *   buffers are rebuilt (CE-131) and leaves the other fields unwritten; the bracket count is stored after the index
-   *   buffer is filled, where Carbon stores it before mapping; with no visible bracket it returns before SetTexture and
-   *   RenderTriangleVerts, which Carbon calls with zero counts; failures are not logged.
+   *   buffers are rebuilt (CE-131) and leaves the other fields unwritten; with no visible bracket it returns before
+   *   SetTexture and RenderTriangleVerts, which Carbon calls with zero counts; failures are not logged.
    * @carbon
    * @param {Tr2Sprite2dScene} renderer Supplies the parent translation and clip rectangle and receives the batch.
    */
@@ -143,19 +142,25 @@ export class EveSprite2dBracketRenderer extends Tr2SpriteObject
       const count = this.brackets.length;
 
       const context = Tr2RenderContext_GetMainThreadRenderContext();
+      let mapping;
       if (this._bracketCountInBuffers !== count)
       {
-        this._bracketCountInBuffers = 0;
         const usage = Tr2CpuUsage.READ | Tr2CpuUsage.WRITE;
         if (Failed(this._vertexBuffer.Create(Tr2BufferDescriptionAL.create__Stride(88, count * 4, Tr2GpuUsage.VERTEX_BUFFER, usage), null, context))) return;
         if (Failed(this._indexBuffer.Create(Tr2BufferDescriptionAL.create__Stride(2, count * 6, Tr2GpuUsage.INDEX_BUFFER, usage), null, context))) return;
 
-        const mapping = this._indexBuffer.MapForWriting(context);
+        // Bug (EveSprite2dBracketRenderer.cpp:60-77; Carbon known defect CE-436): the count is stored before either
+        // buffer is mapped, so after a failed map later frames take the buffers as filled; a failed index map returns
+        // with the vertex buffer still mapped.
+        this._bracketCountInBuffers = count;
+        mapping = this._vertexBuffer.MapForWriting(context);
         if (Failed(mapping.result)) return;
+        const indexMapping = this._indexBuffer.MapForWriting(context);
+        if (Failed(indexMapping.result)) return;
 
         try
         {
-          const indices = new DataView(mapping.data.buffer, mapping.data.byteOffset, mapping.data.byteLength);
+          const indices = new DataView(indexMapping.data.buffer, indexMapping.data.byteOffset, indexMapping.data.byteLength);
           // Bug (EveSprite2dBracketRenderer.cpp:97-103; Carbon known defect CE-425) the indices are unsigned short:
           // past 16384 brackets the vertex index wraps modulo 65536, so later brackets draw earlier brackets'
           // vertices. setUint16 wraps the same way.
@@ -174,15 +179,15 @@ export class EveSprite2dBracketRenderer extends Tr2SpriteObject
         {
           this._indexBuffer.UnmapForWriting(context);
         }
-        this._bracketCountInBuffers = count;
       }
-
-      const mapping = this._vertexBuffer.MapForWriting(context);
-      if (Failed(mapping.result)) return;
+      else
+      {
+        mapping = this._vertexBuffer.MapForWriting(context);
+        if (Failed(mapping.result)) return;
+      }
 
       let visible = 0;
       this.iconAtlas = null;
-      try
       {
         const data = new DataView(mapping.data.buffer, mapping.data.byteOffset, mapping.data.byteLength);
         const parent = renderer.GetTranslation(), clip = renderer.GetClipRectangle();
@@ -229,10 +234,7 @@ export class EveSprite2dBracketRenderer extends Tr2SpriteObject
           visible++;
         }
       }
-      finally
-      {
-        this._vertexBuffer.UnmapForWriting(context);
-      }
+      this._vertexBuffer.UnmapForWriting(context);
 
       if (!visible) return;
 
