@@ -96,6 +96,9 @@ const eveHighDetailObjects = new CcpStaticStatisticsEntry("Trinity/EveSpaceObjec
 const TRANSPARENT_AABB_MIN = vec3.create();
 const TRANSPARENT_AABB_MAX = vec3.create();
 const TRANSPARENT_CENTER = vec3.create();
+/** UpdateSyncronous's bounding-box corners for the secondary lighting radius (cpp:615). */
+const SECONDARY_AABB_MIN = vec3.create();
+const SECONDARY_AABB_MAX = vec3.create();
 const BOUNDING_CENTER_SCRATCH = vec3.create();
 
 /**
@@ -548,7 +551,8 @@ export class EveSpaceObject2 extends IInitialize
   update = true;
 
   /** m_secondaryLightingSphereRadius (float) [READ]
-   * Radius supplied to the secondary-lighting manager.
+   * Radius supplied to the secondary-lighting manager; UpdateSyncronous computes it from the mesh's bounding box
+   * while it is 0 (cpp:612-622).
    * @type {number}
    */
   @type.float32
@@ -2143,6 +2147,18 @@ export class EveSpaceObject2 extends IInitialize
     this.EnsureChildLocatorMerged();
     this.UpdateDamageLocatorFilter();
     if (this.impactOverlay) this.impactOverlay.UpdateSyncronous(updateContext, this);
+
+    // cpp:612-622: as a secondary light emitter the object is a sphere of its bounding box's volume.
+    if (this.secondaryLightingSphereRadius <= 0 && this.mesh)
+    {
+      const geometry = this.mesh.GetGeometryResource();
+      if (geometry && geometry.IsGood() && geometry.GetBoundingBox(this.mesh.GetMeshIndex(), SECONDARY_AABB_MIN, SECONDARY_AABB_MAX))
+      {
+        const boxVolume = (SECONDARY_AABB_MAX[0] - SECONDARY_AABB_MIN[0]) * (SECONDARY_AABB_MAX[1] - SECONDARY_AABB_MIN[1])
+          * (SECONDARY_AABB_MAX[2] - SECONDARY_AABB_MIN[2]);
+        this.secondaryLightingSphereRadius = Math.pow(boxVolume / 4 * 3 / Math.PI, 1 / 3);
+      }
+    }
     return true;
   }
 
