@@ -97,25 +97,34 @@ export class WodBakingScene extends ITr2Scene
   }
 
   /**
-   * Diagnostic visualization hook.
+   * Carbon RenderDebugInfo (WodBakingScene.cpp:127-129): draws nothing.
    *
-   * @notImplemented not yet ported: Carbon's body is empty (WodBakingScene.cpp:127-129); ours still throws.
+   * @implemented
+   * @param {Tr2RenderContext} renderContext The active render context; unused, as in Carbon.
+   * @returns {void}
    * @carbon
    */
-  RenderDebugInfo()
+  RenderDebugInfo(renderContext)
   {
-    throw new Error("WodBakingScene.RenderDebugInfo is engine-owned and not implemented in CarbonEngineJS.");
   }
 
   /**
-   * Native update hook that advances the owned skinned object before baking.
+   * Carbon Update (WodBakingScene.cpp:131-138): advances the avatar at the sim time, PrePhysicsUpdate then
+   * PostPhysicsUpdate with no cloth scene.
    *
-   * @notImplemented not yet ported: Carbon calls the skinned object's PrePhysicsUpdate, then PostPhysicsUpdate with no cloth scene (WodBakingScene.cpp:131-138).
+   * @implemented
+   * @param {number} realTime Wall-clock Blue time in ticks; unused, as in Carbon.
+   * @param {number} simTime Sim-clock Blue time in ticks.
+   * @returns {void}
    * @carbon
    */
-  Update()
+  Update(realTime, simTime)
   {
-    throw new Error("WodBakingScene.Update is engine-owned and not implemented in CarbonEngineJS.");
+    if (this.Avatar)
+    {
+      this.Avatar.PrePhysicsUpdate(simTime);
+      this.Avatar.PostPhysicsUpdate(simTime, null);
+    }
   }
 
 }

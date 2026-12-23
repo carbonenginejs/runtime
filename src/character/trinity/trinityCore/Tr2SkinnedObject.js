@@ -796,14 +796,17 @@ export class Tr2SkinnedObject extends IRoot
   }
 
   /**
-   * Carbon method GetBoundingBoxInLocalSpace (MAP_METHOD_AND_WRAP).
+   * Carbon GetBoundingBoxInLocalSpace (Tr2SkinnedObject.cpp:808-813, MAP_METHOD_AND_WRAP): the local box, zero when
+   * there is none.
    *
-   * @notImplemented not yet ported: Carbon returns GetLocalBoundingBox's min and max as one box (Tr2SkinnedObject.cpp:808-813).
-   * @param {...*} args Carbon's arguments; unused, the method throws.
+   * @adapted a min/max pair stands for Carbon's AxisAlignedBoundingBox, returned by value.
+   * @returns {{ min: vec3, max: vec3 }} A new box.
    */
-  GetBoundingBoxInLocalSpace(...args)
+  GetBoundingBoxInLocalSpace()
   {
-    throw new Error("Tr2SkinnedObject.GetBoundingBoxInLocalSpace is not implemented in CarbonEngineJS.");
+    const result = { min: vec3.create(), max: vec3.create() }; // alloc: Carbon returns the box by value
+    this.GetLocalBoundingBox(result.min, result.max);
+    return result;
   }
 
   /**
