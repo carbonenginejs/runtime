@@ -99,7 +99,12 @@ export class Tr2ControllerExpression
   /**
    * Compiles an expression against a state machine or controller.
    *
-   * @adapted no overloading: one method takes either source; parses to an AST program where CcpParser compiles bytecode.
+   * @adapted no overloading: one method takes either source and tells a state machine by DynamicCast; a state machine
+   *   with no controller stores null (`?? null`). Parses to an AST program where CcpParser compiles bytecode:
+   *   CreateParser's body is inline, the controller's variable view is not handed to the parser, no temp arena is
+   *   sized, an empty expression compiles to the constant 0 where Carbon's parse fails, and the variable mask is
+   *   recomputed on failure too, where Carbon leaves it. Retains the source text; returns the program's error where
+   *   Carbon returns ToString( parsed, expression ).
    * @param {string} expression Source expression.
    * @param {Tr2StateMachine|ITr2ActionController} source Native overload context.
    * @param {object} [functions] Extra JavaScript parser functions.
@@ -204,7 +209,9 @@ export class Tr2ControllerExpression
   /**
    * Gets expression term metadata from the linked controller.
    *
-   * @adapted the AST program's term table supplies plain records, not Tr2ExpressionTermInfo instances; returns the list.
+   * @adapted the AST program's term table supplies plain records, not Tr2ExpressionTermInfo instances; returns the
+   *   list. The records carry shortened descriptions and no parameter names, and a term already in the list by group
+   *   and name is skipped, where Carbon pushes all 25 on every call.
    * @param {Array} out] Output metadata list.
    * @returns {Array} The supplied list.
    * @carbon
