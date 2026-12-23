@@ -26,7 +26,7 @@ export class SpatialAudioSettings
   /** @carbon */
   _movementThreshold = 100;
 
-  /** @carbon */
+  /** @carbon Carbon's default before audio c829659; Carbon now has 5. */
   _numberOfPrimaryRays = 35;
 
   /** @carbon */
@@ -41,13 +41,13 @@ export class SpatialAudioSettings
   /** @carbon */
   _diffractionOnReflectionsOrder = 0;
 
-  /** @carbon */
+  /** @carbon Carbon's default before audio c829659; Carbon now has 30000. */
   _maxPathLength = 1000;
 
-  /** @carbon */
+  /** @carbon Carbon's default before audio c829659; Carbon now has 10. */
   _cpuLimitPercentage = 20;
 
-  /** @carbon */
+  /** @carbon Carbon's default before audio c829659; Carbon now has 9. */
   _loadBalancingSpread = 1;
 
   /** @carbon */
@@ -56,13 +56,13 @@ export class SpatialAudioSettings
   /** @carbon */
   _calcEmitterVirtualPosition = true;
 
-  /** @carbon */
+  /** @carbon Carbon's default before audio c829659; Carbon now has 1. */
   _transmissionLoss = Math.fround(0.7);
 
   /** @carbon */
   _enableDiffraction = true;
 
-  /** @carbon */
+  /** @carbon Carbon's default before audio c829659; Carbon now has false. */
   _enableDiffractionOnBoundaryEdges = true;
 
   /**
