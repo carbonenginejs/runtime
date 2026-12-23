@@ -18,6 +18,9 @@ import { quat } from "../../npm/dist/global/math/quat.js";
 import { toHalfFloat } from "../../npm/dist/global/math/num.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 
+/** Float32 values as the instance bytes AddQuads copies. */
+const bytesOf = values => new Uint8Array(new Float32Array(values).buffer);
+
 const OPAQUE = Tr2QuadRenderer.TriBatchType.TRIBATCHTYPE_OPAQUE;
 const ADDITIVE = Tr2QuadRenderer.TriBatchType.TRIBATCHTYPE_ADDITIVE;
 
@@ -31,10 +34,10 @@ test("Tr2QuadRenderer merges per-effect instances and emits instanced batches", 
   renderer.RegisterEffect("b", ADDITIVE, 16, 2, null, effect);
   renderer.RegisterEffect("a", ADDITIVE, 4, 1, null, effect); // duplicate key ignored
 
-  renderer.AddQuads("a", [1, 2], 1);
-  renderer.AddQuads("a", [3, 4, 5, 6], 2);
-  renderer.AddQuads("b", [7, 8, 9, 10], 1);
-  renderer.AddQuads("missing", [0], 1); // unknown key ignored
+  renderer.AddQuads("a", bytesOf([1, 2]), 1);
+  renderer.AddQuads("a", bytesOf([3, 4, 5, 6]), 2);
+  renderer.AddQuads("b", bytesOf([7, 8, 9, 10]), 1);
+  renderer.AddQuads("missing", bytesOf([0]), 1); // unknown key ignored
   assert.equal(renderer.bufferSize, 8 * 3 + 16);
 
   const quadCount = renderer.MergeBuffers();
@@ -70,8 +73,8 @@ test("Tr2QuadRenderer uploads into its ring and emits one instanced batch per li
 
   renderer.RegisterEffect("a", OPAQUE, 8, 1, definition, effect);
   renderer.RegisterEffect("b", ADDITIVE, 16, 2, definition, effect);
-  renderer.AddQuads("a", [ 1, 2, 3, 4, 5, 6 ], 3);
-  renderer.AddQuads("b", [ 7, 8, 9, 10 ], 1);
+  renderer.AddQuads("a", bytesOf([ 1, 2, 3, 4, 5, 6 ]), 3);
+  renderer.AddQuads("b", bytesOf([ 7, 8, 9, 10 ]), 1);
 
   // Nothing is emitted before BeginRendering uploads (cpp:299-302).
   const early = new TriRenderBatchAccumulator();

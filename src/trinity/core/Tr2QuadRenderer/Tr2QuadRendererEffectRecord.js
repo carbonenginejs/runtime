@@ -32,10 +32,10 @@ export class Tr2QuadRendererEffectRecord
   /** Number of instances merged this frame. */
   count = 0;
 
-  /** Per-frame accumulation (Carbon's per-thread TLS collapses to one list). */
-  pending = [];
+  /** PerThreadData::buffer: the instance bytes added this frame (Carbon's per-thread copies collapse to one), grown as Carbon's AddQuads grows it. */
+  buffer = new Uint8Array(0);
 
-  /** Bytes accumulated in pending. */
+  /** PerThreadData::addedSize: bytes accumulated in buffer. */
   addedSize = 0;
 
 }

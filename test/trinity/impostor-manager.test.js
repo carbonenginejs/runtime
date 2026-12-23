@@ -72,7 +72,7 @@ test('new objects consume the budget first, then existing objects compete by des
 
 test('billboards pack 36 bytes and reach the real quad upload and instanced batch path',t=>{
   const {manager,quad,context}=setup(t),m=manager();m.Create(4,4,2,2);m.BeginUpdate();m.Add(object(),hash());m.EndUpdate();
-  const record=quad.GetEffectRecords().get(m._effectKey),bytes=record.pending[0],view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+  const record=quad.GetEffectRecords().get(m._effectKey),bytes=record.buffer.subarray(0,record.instanceSize),view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
   assert.equal(bytes.byteLength,36);assert.deepEqual(Array.from({length:8},(_,i)=>view.getFloat32(i*4,true)),[1,2,3,4,5,6,7,8]);
   assert.equal(view.getUint16(32,true),0x3900);assert.equal(view.getUint16(34,true),0x3900);
   t.mock.method(record.effect,'GetShaderStateInterface',()=>({GetSortValue:()=>1}));t.mock.method(record.effect,'IsGood',()=>true);quad.BeginRendering(context);const batches=new TriRenderBatchAccumulator();quad.GetBatches(TriBatchType.TRIBATCHTYPE_OPAQUE,batches);
@@ -120,7 +120,7 @@ test('retirement unregisters managers, releases the effect, destroys wrappers on
 test('a source without bounds gets fresh zero sphere storage rather than the previous instance',t=>{
   const {manager,quad}=setup(t),m=manager();m.Create(8,8,4,4);m.BeginUpdate();m.Add(object(),hash());
   m.Add({GetImpostorBoundingSphere(){return false;},GetLastImpostorBoundingSphere(out){out[0]=9;}},hash());m.EndUpdate();
-  const bytes=quad.GetEffectRecords().get(m._effectKey).pending[1],view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+  const record=quad.GetEffectRecords().get(m._effectKey),bytes=record.buffer.subarray(record.instanceSize,2*record.instanceSize),view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
   assert.deepEqual(Array.from({length:8},(_,i)=>view.getFloat32(i*4,true)),[0,0,0,0,9,0,0,0]);
 });
 

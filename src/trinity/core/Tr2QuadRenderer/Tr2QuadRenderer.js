@@ -94,11 +94,11 @@ export class Tr2QuadRenderer extends IRoot
   _effects = new Map();
 
   /**
-   * m_buffer - the merged CPU instance bytes.
+   * m_buffer - the merged CPU instance bytes, grown when a frame needs more (cpp:142-145).
    *
    * @carbon
    */
-  _buffer = null;
+  _buffer = new Uint8Array(0);
 
   /**
    * m_quad - quad corner indices 0..4n-1 as floats; null until created.
@@ -227,11 +227,10 @@ export class Tr2QuadRenderer extends IRoot
    * Accumulates instance data for a registered effect (Carbon cpp:106-126).
    *
    * @adapted Carbon keeps a buffer per TBB thread; single-threaded JS keeps
-   *   one pending list per record. The bytes are copied raw, as Carbon's memcpy;
-   *   a number array is packed as float32, so a mixed-width record (float16
-   *   tails) is packed by its producer first.
+   *   one per record. The bytes are copied raw, as Carbon's memcpy. EveTacticalOverlay keeps its float streams as
+   *   number arrays where Carbon's are vectors of float structs, so a number array is packed as float32 first.
    * @param {number} effectKey The `EffectKey` of a registered effect; an unknown key is ignored.
-   * @param {ArrayBufferView|ArrayBuffer|Array<number>} sprites The instance data, copied raw; a number array is packed as float32.
+   * @param {Uint8Array|Array<number>} sprites The instance bytes, or a number array packed as float32; the first `count` instances are copied.
    * @param {number} [count=1] How many instances to copy, each `instanceSize` bytes.
    * @carbon
    */
@@ -244,12 +243,14 @@ export class Tr2QuadRenderer extends IRoot
     }
 
     const size = count * record.instanceSize;
-    if (!size)
+    const bytes = Array.isArray(sprites) ? new Uint8Array(Float32Array.from(sprites).buffer) : sprites;
+    if (record.buffer.byteLength < record.addedSize + size)
     {
-      return;
+      const buffer = new Uint8Array(Math.max(record.buffer.byteLength * 2, record.buffer.byteLength + Math.max(count, 512) * record.instanceSize));
+      buffer.set(record.buffer);
+      record.buffer = buffer;
     }
-
-    record.pending.push(Tr2QuadRenderer._CopyInstanceBytes(sprites, size));
+    record.buffer.set(bytes.byteLength === size ? bytes : bytes.subarray(0, size), record.addedSize);
     record.addedSize += size;
     this.bufferSize += size;
   }
@@ -272,27 +273,28 @@ export class Tr2QuadRenderer extends IRoot
       this.bufferSize += record.instanceSize;
     }
 
-    const merged = new Uint8Array(this.bufferSize);
+    if (this.bufferSize > this._buffer.byteLength)
+    {
+      this._buffer = new Uint8Array(this.bufferSize);
+    }
     let offset = 0;
     let quadCount = 0;
     for (const record of this._effects.values())
     {
-      offset = Align(offset, record.instanceSize || 1);
+      offset = Align(offset, record.instanceSize);
       record.bufferOffset = offset;
-      for (const chunk of record.pending)
+      if (record.addedSize > 0)
       {
-        merged.set(chunk, offset);
-        offset += chunk.byteLength;
+        this._buffer.set(record.buffer.subarray(0, record.addedSize), offset);
+        offset += record.addedSize;
+        record.addedSize = 0;
       }
-      record.pending.length = 0;
-      record.addedSize = 0;
-      record.count = record.instanceSize ? (offset - record.bufferOffset) / record.instanceSize : 0;
+      record.count = (offset - record.bufferOffset) / record.instanceSize;
       if (record.count)
       {
         quadCount = Math.max(quadCount, record.quadCount);
       }
     }
-    this._buffer = merged;
     TelemetryZone.end(zone);
     return quadCount;
   }
@@ -564,44 +566,6 @@ export class Tr2QuadRenderer extends IRoot
     return Tr2QuadRenderer._instance;
   }
 
-  /**
-   * Copies one AddQuads input as the exact bytes Carbon memcpy would receive.
-   *
-   * @param {ArrayBufferView|ArrayBuffer|Array<number>} source The input; a number array is packed as float32.
-   * @param {number} size How many bytes to copy.
-   * @returns {Uint8Array} A new array holding the first `size` bytes.
-   * @throws {TypeError} When `source` is not bytes or a number array.
-   * @throws {RangeError} When `source` holds fewer than `size` bytes.
-   */
-  static _CopyInstanceBytes(source, size)
-  {
-    let bytes;
-
-    if (ArrayBuffer.isView(source))
-    {
-      bytes = new Uint8Array(source.buffer, source.byteOffset, source.byteLength);
-    }
-    else if (source instanceof ArrayBuffer)
-    {
-      bytes = new Uint8Array(source);
-    }
-    else if (Array.isArray(source))
-    {
-      const floats = Float32Array.from(source);
-      bytes = new Uint8Array(floats.buffer, floats.byteOffset, floats.byteLength);
-    }
-    else
-    {
-      throw new TypeError("Tr2QuadRenderer.AddQuads requires terminal bytes or float32-compatible numeric data.");
-    }
-
-    if (bytes.byteLength < size)
-    {
-      throw new RangeError(`Tr2QuadRenderer.AddQuads expected ${size} bytes, received ${bytes.byteLength}.`);
-    }
-
-    return bytes.slice(0, size);
-  }
 
   static _instance = null;
 

@@ -138,7 +138,7 @@ test("real Breacher quad reaches the CPU renderer through displayed Stretch3", {
   stretch.RegisterWithQuadRenderer(paused);
   assert.equal([...paused.GetEffectRecords().values()][0].effect.GetHashValue(),quad.effect.GetHashValue(),"update=false does not gate registration");
   stretch.AddQuadsToQuadRenderer(frustum,renderer);
-  assert.equal(record.pending.length,1);assert.equal(record.addedSize,108);
+  assert.equal(record.addedSize,108);assert.equal(record.addedSize/record.instanceSize,1);
   stretch.display=false;
   const hidden=new Tr2QuadRenderer();
   stretch.RegisterWithQuadRenderer(hidden);

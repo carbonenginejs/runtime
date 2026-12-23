@@ -475,7 +475,7 @@ test("booster glows reach the quad renderer through EveShip2 (EveShip2.cpp:165-1
   ship.RegisterWithQuadRenderer(quads);
   const records = [ ...quads.GetEffectRecords().values() ];
   assert.equal(records.length, 1, "the glow sprite set registered its effect");
-  const glowQuads = () => records[0].pending.length;
+  const glowQuads = () => records[0].addedSize / records[0].instanceSize;
 
   assert.equal(set.UpdateVisibility(context), true);
   assert.equal(renderable.boostersVisible, true);
