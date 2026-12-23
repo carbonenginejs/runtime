@@ -114,7 +114,7 @@ export class Tr2LineGraph extends ICcpStatisticsAccumulator
    * (LINEGRAPH_EFFECT_PATH); none of that device path is ported for this class, and
    * Tr2LineGraph is not registered as a Tr2DeviceResource.
    *
-   * @notImplemented
+   * @notImplemented not yet ported: builds the line-list vertex buffer, the POSITION vertex declaration and the shared line-graph effect
    * @returns {boolean} Never returns.
    * @carbon
    */
@@ -129,7 +129,7 @@ export class Tr2LineGraph extends ICcpStatisticsAccumulator
    * Not implemented: it drops the vertex buffer and declaration that OnPrepareResources
    * would have made (see _OnPrepareResources).
    *
-   * @notImplemented
+   * @notImplemented not yet ported: drops the vertex buffer and declaration and clears m_isPrepared
    * @param {number} _storage A TriStorage value.
    * @returns {void}
    * @carbon
@@ -146,7 +146,7 @@ export class Tr2LineGraph extends ICcpStatisticsAccumulator
    * line vertices, Tr2Renderer::PrintfImmediate for the marker labels (unported), and the
    * effect's ApplyAllStateForPass / ApplyMaterialDataForPass with a line-list draw.
    *
-   * @notImplemented
+   * @notImplemented not yet ported: writes the line vertices, prints the marker labels and draws the line list with the line-graph effect
    * @param {number} _scale The vertical scale.
    * @param {object} _renderContext The Tr2RenderContext.
    * @returns {void}
