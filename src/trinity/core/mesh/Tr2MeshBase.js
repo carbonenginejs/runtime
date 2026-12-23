@@ -852,11 +852,11 @@ export class Tr2MeshBase extends IListNotify
     const lod = geometry ? geometry.GetMeshLod__ScreenSize(this.meshIndex, screenSize) : null;
 
     // The batch is built in one the mesh reuses: Commit copies it, as Carbon's copies its by-value batch.
-    const scratchBatch = Tr2MeshBase.scratch.batch_0;
+    const batch_0 = Tr2MeshBase.scratch.batch_0;
     for (let index = 0; index < areaList.length; index++)
     {
       const area = areaList[index];
-      const batch = this.CreateGeometryBatch(geometry, area, perObjectData, reverseWinding, lod, scratchBatch);
+      const batch = this.CreateGeometryBatch(geometry, area, perObjectData, reverseWinding, lod, batch_0);
       if (batch)
       {
         // Only GetBatches sets the picking data (Tr2MeshBase.cpp:414).

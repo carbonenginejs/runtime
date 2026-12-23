@@ -33,7 +33,7 @@ export class Tr2QuadRendererEffectRecord
   count = 0;
 
   /** PerThreadData::buffer: the instance bytes added this frame (Carbon's per-thread copies collapse to one), grown as Carbon's AddQuads grows it. */
-  buffer = new Uint8Array(0);
+  buffer = new Uint8Array(0); // alloc: kept, replaced only when the quads outgrow it.
 
   /** PerThreadData::addedSize: bytes accumulated in buffer. */
   addedSize = 0;

@@ -2068,12 +2068,12 @@ export class EveSpaceObject2 extends IInitialize
     // Carbon memsets the record and never assigns killCount on this path.
     out.killCount = 0;
     vec4.copy(out.shipData, this.spaceObjectShipData);
-    const lane = EveSpaceObject2.scratch.lane_0;
+    const lane_0 = EveSpaceObject2.scratch.lane_0;
     this._psData.Copy("clipSphereCenter", out.clipSphereCenter);
-    out.clipRadiusSq = this._psData.Copy("clipRadiusSq", lane)[0];
-    out.clipRadius2Sq = this._psData.Copy("clipRadius2Sq", lane)[0];
-    out.clipFactor = this._psData.Copy("clipSphereFactor", lane)[0];
-    out.clipFactor2 = this._psData.Copy("clipSphereFactor2", lane)[0];
+    out.clipRadiusSq = this._psData.Copy("clipRadiusSq", lane_0)[0];
+    out.clipRadius2Sq = this._psData.Copy("clipRadius2Sq", lane_0)[0];
+    out.clipFactor = this._psData.Copy("clipSphereFactor", lane_0)[0];
+    out.clipFactor2 = this._psData.Copy("clipSphereFactor2", lane_0)[0];
     out.shLighting = this._psShLighting;
     this._psData.Copy("customData", out.customData);
 
@@ -2774,12 +2774,12 @@ export class EveSpaceObject2 extends IInitialize
 
     sorted.sort((a, b) => b.distance - a.distance);
 
-    const scratchBatch = EveSpaceObject2.scratch.batch_0;
+    const batch_0 = EveSpaceObject2.scratch.batch_0;
     for (const entry of sorted)
     {
       const area = entry.area;
       if (!area.GetMaterialInterface()) continue;
-      const batch = this.mesh.CreateGeometryBatch(geometry, area, perObjectData, false, lod, scratchBatch);
+      const batch = this.mesh.CreateGeometryBatch(geometry, area, perObjectData, false, lod, batch_0);
       if (batch) batches.Commit(batch);
     }
   }
@@ -2958,7 +2958,7 @@ export class EveSpaceObject2 extends IInitialize
     const elements = geometry ? geometry.GetMeshVertexElements(meshIndex) : null;
     const carbonElements = CarbonVertexElements(elements);
     // Carbon builds a local batch per block and Commit copies it (cpp:1198-1208); this one is reused.
-    const scratchBatch = EveSpaceObject2.scratch.batch_0;
+    const batch_0 = EveSpaceObject2.scratch.batch_0;
 
     let committed = false;
     for (const collector of this._shadowMeshOpaqueAreas)
@@ -2969,7 +2969,7 @@ export class EveSpaceObject2 extends IInitialize
       if (!material.IsGood()) continue;
       for (const block of collector.areaBlockVector)
       {
-        const batch = scratchBatch.Copy(Tr2RenderBatch.DEFAULT);
+        const batch = batch_0.Copy(Tr2RenderBatch.DEFAULT);
         batch.SetMaterial(material);
         if (!batch.IsValid()) continue;
         batch.SetGeometrySource(geometry, meshIndex, block.startIndex, block.count, false);

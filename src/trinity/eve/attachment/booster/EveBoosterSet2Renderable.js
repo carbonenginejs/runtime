@@ -479,15 +479,15 @@ export class EveBoosterSet2Renderable extends ITr2Renderable
     ps.Set("trailIntensity", this.trailIntensity);
     ps.Set("warpIntensity", this._boosterSet.warpIntensity);
 
-    const lane = EveBoosterSet2Renderable.scratch.vec4_0;
+    const vec4_0 = EveBoosterSet2Renderable.scratch.vec4_0;
 
     for (let index = 0; index < this._trailsControlPositions.length; index++)
     {
       const position = this._trailsControlPositions[index];
       const normal = this._trailsControlNormals[index];
 
-      vs.SetIndex("trailsControlPositions", index, vec4.set(lane, position[0], position[1], position[2], this._trailsSequenceLength[index]));
-      vs.SetIndex("trailsControlNormals", index, vec4.set(lane, normal[0], normal[1], normal[2], this._trailsControlNormalsFactor[index]));
+      vs.SetIndex("trailsControlPositions", index, vec4.set(vec4_0, position[0], position[1], position[2], this._trailsSequenceLength[index]));
+      vs.SetIndex("trailsControlNormals", index, vec4.set(vec4_0, normal[0], normal[1], normal[2], this._trailsControlNormalsFactor[index]));
     }
 
     return { vs, ps };

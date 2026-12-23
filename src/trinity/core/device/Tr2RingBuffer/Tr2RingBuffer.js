@@ -144,7 +144,7 @@ export class Tr2RingBuffer extends ITr2GpuBuffer
   _mirror = new Uint8Array(0);
 
   /** The mirror's bytes as floats, for rows of floats, which copy in without a view per upload. */
-  _mirrorFloats = new Float32Array(0);
+  _mirrorFloats = new Float32Array(0); // alloc: kept, replaced only when the mirror grows.
 
   /**
    * m_buffer
@@ -470,7 +470,7 @@ export class Tr2RingBuffer extends ITr2GpuBuffer
     this._dirtyRegions[1] = { offset: 0, size: 0 };
     this._lockedRegions.length = 0;
     this._mirror = grown;
-    this._mirrorFloats = new Float32Array(grown.buffer, 0, grown.length >> 2);
+    this._mirrorFloats = new Float32Array(grown.buffer, 0, grown.length >> 2); // alloc: kept, one view per growth.
     this.head = previousSize;
     this.size = size;
     this.tail = size;

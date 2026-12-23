@@ -261,7 +261,7 @@ mat4.decomposeCarbon = function (m, rotation, translation, scaling)
 };
 
 // decomposeCarbon's unit basis, row by row; private to synchronous calls in this module.
-const ROTATION_BASIS = new Float64Array(9);
+const ROTATION_BASIS = new Float64Array(9); // alloc: module scratch, made once at load.
 
 // DecomposeMirrorAware's mirrored copy; private to synchronous calls in this module.
 const DECOMPOSE_MIRROR_AWARE_SCRATCH = glMat4.create();
