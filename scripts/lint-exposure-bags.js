@@ -17,8 +17,9 @@
 //   flags (as Carbon's EDITFLAGS values, so READ | WRITE is READWRITE);
 // - the JS key a row lands on: for an attribute, its exposed name (no m_);
 //   `_` plus its name only for a member private in Blue (HIDDEN); an index
-//   row on its array member's name; for a method, its exposed name, or an
-//   overload variant of it (`Name__Suffix`), not the C++ method it maps.
+//   row on its array member's name; for a method, the C++ method it maps,
+//   or its exposed name where that method is Python glue (PyX, _PyX,
+//   XFromScript, XPython), or an overload variant of either (`Name__Suffix`).
 //   A property is checked by exposed name only: it sits on an accessor or on
 //   the plain field that stores it under that name;
 // - the order of the member rows;
@@ -48,6 +49,12 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const baselinePath = path.join(root, "scripts", "exposure-bag-baseline.json");
 const defaultReports = path.resolve(root, "..", "tools-core", "scripts", "carbon-blue", "reports");
 const REPORT_FILES = [ "latest.json", "trinity-root-latest.json" ];
+
+/**
+ * A Python glue method's name: PyX or _PyX (py__init__ too, TriStepClear_Blue.cpp:80-82), XFromScript,
+ * or XPython (Tr2HostBitmap's CopyFromRenderTargetPython, Tr2HostBitmap_Blue.cpp:476-478).
+ */
+const GLUE_METHOD = /^_?[Pp]y(?=[A-Z_])|FromScript$|Python$/;
 
 /** Carbon's EDITFLAGS (blueexposure/include/BlueTypes.h:283-311). */
 export const EDIT_FLAGS = {
@@ -338,7 +345,7 @@ export function compareBag(bag, rows)
         if (carbon.numOptional !== undefined && member.mode === "WRAP_OPTIONAL_ARGS" && member.numOptional !== carbon.numOptional)
             findings.push({ key: `${carbon.label} numOptional`, detail: `Carbon's optional-argument count is ${carbon.numOptional} (${where}); the bag gives ${member.numOptional ?? "none"}.` });
         // An overload split (`Name__Discriminator`) carries the row on the variant the macro binds. A key that is Carbon's own name
-        // is kept whole, since exposed names can contain `__` themselves (AudEmitter's __init__, AudEmitter_Blue.cpp:52-55).
+        // is kept whole, since Carbon names can contain `__` themselves (AudEmitter's __init__, AudEmitter_Blue.cpp:52-55).
         const split = carbon.family === "METHOD" && member.key && !(carbon.keys ?? []).includes(member.key);
         const key = split ? member.key.replace(/__\w+$/, "") : member.key;
         if (carbon.keys && !asComponent && !carbon.keys.includes(key))
@@ -367,11 +374,15 @@ export function carbonRow(row)
     if (row.kind === "METHOD")
     {
         const mode = row.macro === "MAP_METHOD" ? null : Object.keys(METHOD_MODES).find(key => METHOD_MODES[key] === row.macro);
-        // A method lands on its exposed name, as an attribute does: RegisterResource, not the
-        // glue method PyRegisterResource it maps (TriDevice_Blue.cpp:353-355).
+        // A method lands on the C++ method that does the work, under its Carbon name (SetPosition for "SetPlacement",
+        // AudEmitter_Blue.cpp:88-91). JavaScript has no Python glue, so where Carbon maps a glue method it lands on the exposed name
+        // instead: RegisterResource, not PyRegisterResource (TriDevice_Blue.cpp:353-355).
+        const target = row.target ? row.target.split("::").pop() : null;
+        const glue = target !== null && GLUE_METHOD.test(target);
         return {
             family: "METHOD", kind: mode === undefined ? null : "METHOD", mode: mode ?? null, name: row.name, label: `method ${row.name}`,
-            keys: [ row.name ], source: "its exposed name", numOptional: row.numOptional
+            keys: target ? [ glue ? row.name : target ] : undefined,
+            source: glue ? `the exposed name, for glue method ${target}` : `method ${target}`, numOptional: row.numOptional
         };
     }
     const flags = (row.flags ?? []).reduce((value, flag) => value | (EDIT_FLAGS[flag] ?? NaN), 0);

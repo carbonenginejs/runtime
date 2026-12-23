@@ -28,7 +28,7 @@ const members = [
     "[ be.ATTR_CHOOSER, \"mode\", be.READ | be.WRITE | be.PERSIST | be.ENUM, FixtureMode ]",
     "[ be.ATTR, \"boosters\", be.PERSISTONLY, \"_boosters\" ]",
     "[ be.PROP, \"boosters\" ]",
-    "[ be.METHOD, \"IsReady\", be.WRAP ]",
+    "[ be.METHOD, \"IsReady\", be.WRAP, \"IsDataReady\" ]",
     "[ be.ICACHEABLE_METHODS ]"
 ];
 
@@ -107,22 +107,33 @@ test("a member's second exposed name lands on the key of its first", () =>
     assert.deepEqual(keys(source("tint"), rows), [ "attribute color key" ]);
 });
 
-test("a method lands on its exposed name, not the C++ method it maps", () =>
+test("a method lands on Carbon's C++ method name", () =>
 {
-    const rows = [ ...members.slice(0, 4), "[ be.METHOD, \"IsReady\", be.WRAP, \"IsDataReady\" ]", members[5] ];
+    const rows = [ ...members.slice(0, 4), "[ be.METHOD, \"IsReady\", be.WRAP ]", members[5] ];
     assert.deepEqual(keys(bagSource({ rows })), [ "method IsReady key" ]);
 });
 
-test("a method key may be an overload variant of the exposed name", () =>
+test("a method that maps Python glue lands on its exposed name", () =>
+{
+    const glue = target => [ row("METHOD", { name: "Register", target, macro: "MAP_METHOD_AND_WRAP" }) ];
+    const source = key => bagSource({ rows: [ `[ be.METHOD, "Register", be.WRAP${key ? `, "${key}"` : ""} ]` ], interfaces: "[]", chainTo: null });
+    for (const target of [ "PyRegister", "_PyRegister", "py__init__", "RegisterFromScript", "RegisterPython" ])
+    {
+        assert.deepEqual(keys(source(null), glue(target)), [], target);
+        assert.deepEqual(keys(source(target), glue(target)), [ "method Register key" ], target);
+    }
+});
+
+test("a method key may be an overload variant of the C++ name", () =>
 {
     const rows = name => [ ...members.slice(0, 4), `[ be.METHOD, "IsReady", be.WRAP, "${name}" ]`, members[5] ];
-    assert.deepEqual(keys(bagSource({ rows: rows("IsReady__Frame") })), []);
-    assert.deepEqual(keys(bagSource({ rows: rows("IsReadyNow") })), [ "method IsReady key" ]);
+    assert.deepEqual(keys(bagSource({ rows: rows("IsDataReady__Frame") })), []);
+    assert.deepEqual(keys(bagSource({ rows: rows("IsDataReadyNow") })), [ "method IsReady key" ]);
 });
 
 test("the macro and method mode must match", () =>
 {
-    const rows = [ ...members.slice(0, 4), "[ be.METHOD, \"IsReady\", undefined ]", members[5] ];
+    const rows = [ ...members.slice(0, 4), "[ be.METHOD, \"IsReady\", undefined, \"IsDataReady\" ]", members[5] ];
     assert.deepEqual(keys(bagSource({ rows })), [ "method IsReady kind" ]);
     const plain = [ members[0], "[ be.ATTR, \"mode\", be.READWRITE | be.PERSIST | be.ENUM ]", ...members.slice(2) ];
     assert.deepEqual(keys(bagSource({ rows: plain })), [ "attribute mode kind" ]);
