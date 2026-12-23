@@ -242,7 +242,37 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     /** The music engine the backend drives, or null. */
     _musicEngine = null;
 
-    /** Creates the Web Audio realization over an optional context and loaders. */
+    /**
+     * Creates the Web Audio realization over an optional context and loaders.
+     *
+     * @param {object} [options={}] Construction options; every one is optional.
+     * @param {AudioContext} [options.context] The Web Audio context; without one no voice realizes.
+     * @param {Function} [options.loadBuffer] Loads an SFX source's decoded buffer.
+     * @param {Function} [options.isLoop] Answers whether an event loops; false for every event when absent.
+     * @param {Function} [options.hasEventStops] Answers whether an event has authored Stop actions; false for every
+     *   event when absent.
+     * @param {Function} [options.hasSfxEvent] Answers whether an event is an SFX event.
+     * @param {Function} [options.resolveSfxProgram] Resolves an SFX event's program.
+     * @param {Function} [options.continueSfxProgram] Continues a continuous SFX program.
+     * @param {Function} [options.prepareSfxProgram] Prepares an SFX program's selections.
+     * @param {object} [options.stateTransitions] The State transition catalog.
+     * @param {number} [options.distanceScale] Scales emitter distances for attenuation; 1 when absent or zero.
+     * @param {object} [options.musicEngine] The music engine.
+     * @param {Function} [options.applyRTPC] Called when an RTPC is applied.
+     * @param {object} [options.busRtpcs] The buses' RTPC catalog.
+     * @param {object} [options.busStates] The buses' State catalog.
+     * @param {CjsBusDuckingController} [options.busDuckingController] The ducking controller.
+     * @param {object} [options.busEffects] The buses' effect catalog.
+     * @param {string} [options.wwiseDynamics="strict"] How Wwise dynamics effects are treated.
+     * @param {string} [options.wwiseDistortion="strict"] How Wwise distortion effects are treated.
+     * @param {string} [options.wwiseModulation="strict"] How Wwise modulation effects are treated.
+     * @param {string} [options.wwiseReverb="strict"] How Wwise reverb effects are treated.
+     * @param {string} [options.wwiseRoomVerb="strict"] How Wwise RoomVerb effects are treated.
+     * @param {string} [options.wwiseMeterFeedback="strict"] How Wwise Meter feedback is treated.
+     * @param {string} [options.wwiseObstructionOcclusion="strict"] How Wwise obstruction and occlusion are treated.
+     * @param {CjsBusGraphRuntime} [options.busGraphRuntime] The bus graph runtime.
+     * @param {CjsSharedBusMixer} [options.busMixer] The shared bus mixer.
+     */
     constructor({
         context,
         loadBuffer,
@@ -310,19 +340,31 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         this._musicEngine = musicEngine ?? null;
     }
 
-    /** The mix bus new output chains should connect into (music engine, meters). */
+    /**
+     * Returns the mix bus new output chains should connect into (music engine, meters).
+     *
+     * @returns {GainNode} The master gain.
+     */
     get masterGain()
     {
         return this._masterGain;
     }
 
-    /** Returns the effect-only bus feeding the master output. */
+    /**
+     * Returns the effect-only bus feeding the master output.
+     *
+     * @returns {GainNode} The effect gain.
+     */
     get sfxGain()
     {
         return this._sfxGain;
     }
 
-    /** Effect-bus volume (0..1); music is unaffected. */
+    /**
+     * Sets the effect-bus volume (0..1); music is unaffected.
+     *
+     * @param {number} value Volume, clamped to 0..1.
+     */
     SetSfxVolume(value)
     {
         const volume = Math.max(0, Math.min(1, Number(value) || 0));
@@ -331,19 +373,31 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         if (this._busMixer !== null) this._busMixer.SetCategoryVolume("sfx", volume);
     }
 
-    /** Attaches the system-owned shared Bus mixer before any voices realize. */
+    /**
+     * Attaches the system-owned shared Bus mixer before any voices realize.
+     *
+     * @param {CjsSharedBusMixer|null} mixer The mixer, or null for none.
+     */
     SetBusMixer(mixer)
     {
         this._busMixer = mixer ?? null;
     }
 
-    /** Returns the currently attached built-in or application music engine. */
+    /**
+     * Returns the currently attached built-in or application music engine.
+     *
+     * @returns {object|null} The music engine, or null.
+     */
     get musicEngine()
     {
         return this._musicEngine;
     }
 
-    /** Late attachment: the engine needs the master gain, which needs the context. */
+    /**
+     * Attaches the music engine late: the engine needs the master gain, which needs the context.
+     *
+     * @param {object|null} engine The music engine, or null for none.
+     */
     set musicEngine(engine)
     {
         this.SetMusicEngine(engine);
@@ -353,6 +407,8 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
      * Replaces the music engine without leaving voices owned by the previous
      * engine in backend bookkeeping. Disposal remains the composition root's
      * responsibility so an injected engine can choose its own lifecycle.
+     *
+     * @param {object|null} engine The new music engine, or null for none.
      */
     SetMusicEngine(engine)
     {
@@ -421,7 +477,11 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         return this._initialized;
     }
 
-    /** Registers the legacy emitter chain and storage for lazy exact-route branches. */
+    /**
+     * Registers the legacy emitter chain and storage for lazy exact-route branches.
+     *
+     * @param {number} gameObjID Game object.
+     */
     RegisterGameObj(gameObjID)
     {
         if (!this._context || this._emitterNodes.has(gameObjID))
@@ -477,6 +537,8 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     /**
      * Logically unregisters an emitter while allowing already-posted sounds to
      * finish on their retired node generation, matching Wwise.
+     *
+     * @param {number} gameObjID Game object.
      */
     UnregisterGameObj(gameObjID)
     {
@@ -588,7 +650,9 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         this._WarnSpatialGeometryNotPorted();
     }
 
-    /** Logs, once per backend, that spatial-audio geometry is not ported. */
+    /**
+     * Logs, once per backend, that spatial-audio geometry is not ported.
+     */
     _WarnSpatialGeometryNotPorted()
     {
         if (this._spatialGeometryWarned) return;
@@ -600,7 +664,11 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         );
     }
 
-    /** Permanently releases an emitter and every loaded or pending sound it owns. */
+    /**
+     * Permanently releases an emitter and every loaded or pending sound it owns.
+     *
+     * @param {number} gameObjID Game object.
+     */
     ReleaseGameObj(gameObjID)
     {
         this._CancelObjectRtpcTransitions(gameObjID);
@@ -652,7 +720,12 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
     }
 
-    /** Returns whether an installed authored program owns Stop execution. */
+    /**
+     * Returns whether an installed authored program owns Stop execution.
+     *
+     * @param {string} eventName Event name.
+     * @returns {boolean} Whether the backend owns the event's Stop execution.
+     */
     HandlesEventStops(eventName)
     {
         return this._hasEventStops(String(eventName)) === true;
@@ -663,6 +736,13 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
      *
      * An event owned by both the music engine and the SFX program starts both
      * sides under one playing ID and completes after both have ended.
+     *
+     * @param {number} eventID Event.
+     * @param {number} gameObjID Game object.
+     * @param {number} [additionalFlags] AkCallbackType flags.
+     * @param {object} [emitter] Receives `EventFinishedCallback(playingID)`.
+     * @param {string} [eventName] Event name.
+     * @returns {number} The playing ID, or 0 when nothing was posted.
      */
     PostEvent(eventID, gameObjID, additionalFlags, emitter, eventName)
     {
@@ -1065,6 +1145,10 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     /**
      * Direct host-facing music route. This intentionally bypasses Carbon's
      * event catalog so injected music engines can own arbitrary event names.
+     *
+     * @param {string} eventName Event name.
+     * @param {Function} [onFinished] Called with the playing ID when the event ends.
+     * @returns {number} The playing ID, or 0 when the music engine does not handle the event.
      */
     PostMusicEvent(eventName, onFinished)
     {
@@ -1080,7 +1164,13 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         });
     }
 
-    /** Stops a direct or emitter-routed music event. */
+    /**
+     * Stops a direct or emitter-routed music event.
+     *
+     * @param {number} playingID Playing ID.
+     * @param {number} [fadeOutDuration=1000] Fade in milliseconds.
+     * @returns {boolean} Whether a music event was stopped.
+     */
     StopMusicEvent(playingID, fadeOutDuration = 1000)
     {
         const record = this._playing.get(playingID);
@@ -1092,7 +1182,13 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         return true;
     }
 
-    /** Stop ("stop") fades then halts; break ("break") lets non-loops finish, halts loops at the fade. */
+    /**
+     * Stop ("stop") fades then halts; break ("break") lets non-loops finish, halts loops at the fade.
+     *
+     * @param {string} action `"stop"` or `"break"`; any other action stops as `"stop"` does.
+     * @param {number} playingID Playing ID.
+     * @param {number} [fadeOutDuration=1000] Fade in milliseconds.
+     */
     ExecuteActionOnPlayingID(action, playingID, fadeOutDuration = 1000)
     {
         this._CommitHeardCrossfadeTransactions();
@@ -1265,7 +1361,15 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
     }
 
-    /** Emitter placement -> panner. WebAudio is right-handed like Carbon's scene; Wwise's RH->LH flip does not apply. */
+    /**
+     * Maps emitter placement to the panner. WebAudio is right-handed like Carbon's scene; Wwise's RH->LH flip does not
+     * apply.
+     *
+     * @param {number} gameObjID Game object.
+     * @param {vec3} front Forward direction.
+     * @param {vec3} top Up direction.
+     * @param {vec3} position Position.
+     */
     SetPosition(gameObjID, front, top, position)
     {
         const nodes = this._emitterNodes.get(gameObjID);
@@ -1304,7 +1408,12 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
     }
 
-    /** Current source play position in milliseconds; -1 when invalid or finished. */
+    /**
+     * Returns the current source play position in milliseconds; -1 when invalid or finished.
+     *
+     * @param {number} playingID Playing ID.
+     * @returns {number} Milliseconds, or -1.
+     */
     GetSourcePlayPosition(playingID)
     {
         const record = this._playing.get(playingID);
@@ -1378,7 +1487,13 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         return Math.max(0, Math.round(seconds * 1000));
     }
 
-    /** Seeks one playing source by normalized duration. */
+    /**
+     * Seeks one playing source by normalized duration.
+     *
+     * @param {number} playingID Playing ID.
+     * @param {number} percentToSeek Position as a fraction of the duration.
+     * @returns {boolean} Whether the seek applied.
+     */
     SeekOnEventPercent(playingID, percentToSeek)
     {
         const value = Number(percentToSeek);
@@ -1389,7 +1504,13 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         return this._Seek(playingID, { kind: "percent", value });
     }
 
-    /** Seeks one playing source by elapsed milliseconds. */
+    /**
+     * Seeks one playing source by elapsed milliseconds.
+     *
+     * @param {number} playingID Playing ID.
+     * @param {number} msToSeek Position in milliseconds.
+     * @returns {boolean} Whether the seek applied.
+     */
     SeekOnEventMs(playingID, msToSeek)
     {
         const value = Number(msToSeek);
@@ -1400,7 +1521,14 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         return this._Seek(playingID, { kind: "ms", value });
     }
 
-    /** Listener pose -> context.listener. */
+    /**
+     * Maps the listener pose to context.listener.
+     *
+     * @param {number} gameObjID Listener game object; unused.
+     * @param {vec3} front Forward direction.
+     * @param {vec3} top Up direction.
+     * @param {vec3} position Position.
+     */
     SetListenerPosition(gameObjID, front, top, position)
     {
         const { listener } = this._context;
@@ -1431,7 +1559,13 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
     }
 
-    /** Attenuation scaling -> panner distance scaling. */
+    /**
+     * Maps attenuation scaling to panner distance scaling.
+     *
+     * @param {number} gameObjID Game object.
+     * @param {number} value Scaling factor; must be finite and positive.
+     * @returns {boolean} Whether the emitter is registered and the factor applied.
+     */
     SetScalingFactor(gameObjID, value)
     {
         const numeric = Number(value);
@@ -1460,6 +1594,11 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
      * Per-object RTPC store. Installed SFX gain curves update active voices;
      * applications may also inject applyRTPC for project-specific mappings
      * that are outside the portable SFX graph.
+     *
+     * @param {string} rtpcName RTPC name.
+     * @param {number} value Value; must be finite.
+     * @param {number} gameObjID Game object.
+     * @returns {boolean} Whether the value was stored.
      */
     SetRTPCValue(rtpcName, value, gameObjID)
     {
@@ -1497,7 +1636,13 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         return result;
     }
 
-    /** Per-object RTPC query for adapters, diagnostics, and tests. */
+    /**
+     * Returns a per-object RTPC value for adapters, diagnostics, and tests.
+     *
+     * @param {string} rtpcName RTPC name.
+     * @param {number} gameObjID Game object.
+     * @returns {number|undefined} The current value, or undefined when never set.
+     */
     GetRTPCValue(rtpcName, gameObjID)
     {
         const name = String(rtpcName);
@@ -1513,6 +1658,10 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     /**
      * Per-object switch store. Only the fixed music object steers the built-in
      * global music tree; ordinary scene emitters remain isolated.
+     *
+     * @param {string} switchGroup Switch group name.
+     * @param {string} switchState Switch state name.
+     * @param {number} gameObjID Game object.
      */
     SetSwitch(switchGroup, switchState, gameObjID)
     {
@@ -1541,7 +1690,13 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
     }
 
-    /** Per-object switch query for adapters, diagnostics, and tests. */
+    /**
+     * Returns a per-object switch value for adapters, diagnostics, and tests.
+     *
+     * @param {string} switchGroup Switch group name.
+     * @param {number} gameObjID Game object.
+     * @returns {string|undefined} The switch state, or undefined when never set.
+     */
     GetSwitchValue(switchGroup, gameObjID)
     {
         const values = this._objectSwitchValues.get(gameObjID);
@@ -1555,6 +1710,10 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
      * menu_main_music_level, ... - all 0..1 user settings); the known volume
      * levels are applied through authored Bus Volume curves when present,
      * with legacy master/music fallbacks for older library documents.
+     *
+     * @param {string} rtpcName RTPC name.
+     * @param {number} value Value; must be finite.
+     * @returns {boolean} Whether the value was stored.
      */
     SetGlobalRTPCValue(rtpcName, value)
     {
@@ -1586,7 +1745,12 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         return result;
     }
 
-    /** Global state group - feeds authored SFX and music tree arguments. */
+    /**
+     * Sets a global state group, which feeds authored SFX and music tree arguments.
+     *
+     * @param {string} stateGroup State group name.
+     * @param {string} stateName State name.
+     */
     SetGlobalState(stateGroup, stateName)
     {
         const catalogGroup = this._stateTransitionCatalog.get(
@@ -1653,7 +1817,12 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
     }
 
-    /** Global state query for authored SFX selection. */
+    /**
+     * Returns a global state for authored SFX selection.
+     *
+     * @param {string} stateGroup State group name.
+     * @returns {string|null|undefined} The state, or undefined when never set.
+     */
     GetGlobalState(stateGroup)
     {
         const catalogGroup = this._stateTransitionCatalog.get(
@@ -1665,7 +1834,14 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         );
     }
 
-    /** Returns the current weighted property mix for one global State group. */
+    /**
+     * Returns the current weighted property mix for one global State group.
+     *
+     * @param {string} stateGroup State group name.
+     * @param {number} [at] Context time to read at, in seconds; the current time when omitted.
+     * @returns {Array<{state: string, weight: number}>} The states and their weights; empty when the group has no
+     *   state.
+     */
     GetGlobalStatePropertyWeights(stateGroup, at = undefined)
     {
         return this._ReadStatePropertyWeights(
@@ -1676,7 +1852,12 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         );
     }
 
-    /** Returns future global State-property transition boundaries. */
+    /**
+     * Returns future global State-property transition boundaries.
+     *
+     * @param {number} [from] Context time to look from, in seconds; the current time when omitted.
+     * @returns {number[]} The boundary times, ascending and without duplicates.
+     */
     GetGlobalStateTransitionBoundaries(from = undefined)
     {
         const now = from === undefined
@@ -1695,7 +1876,14 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         return [ ...new Set(result) ].sort((left, right) => left - right);
     }
 
-    /** Returns the current weighted State-property mix for one State group. */
+    /**
+     * Returns the current weighted State-property mix for one State group.
+     *
+     * @param {string} stateGroup State group name.
+     * @param {number} at Context time to read at, in seconds.
+     * @returns {Array<{state: string, weight: number}>} The states and their weights; empty when the group has no
+     *   state.
+     */
     _ReadStatePropertyWeights(stateGroup, at)
     {
         const group = String(stateGroup);
@@ -1714,7 +1902,14 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             : [ { state, weight: 1 } ];
     }
 
-    /** Resolves one directed custom State duration, then the group default. */
+    /**
+     * Resolves one directed custom State duration, then the group default.
+     *
+     * @param {string} stateGroup State group name.
+     * @param {string|null} fromState The current state, or null for the group's none state.
+     * @param {string} toState The new state.
+     * @returns {number} The transition duration in milliseconds; 0 for a group with no catalog entry.
+     */
     _StateTransitionDuration(stateGroup, fromState, toState)
     {
         const group = this._stateTransitionCatalog.get(
@@ -1742,7 +1937,9 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             : custom.transitionMs;
     }
 
-    /** Collapses completed State-property blends onto their logical target. */
+    /**
+     * Collapses completed State-property blends onto their logical target.
+     */
     _ProcessStatePropertyTransitions()
     {
         const now = this._context.currentTime;
@@ -1759,7 +1956,13 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
     }
 
-    /** Monitored-parameter query source. */
+    /**
+     * Returns a global RTPC value; the monitored-parameter query source.
+     *
+     * @param {string} rtpcName RTPC name.
+     * @param {number} [at] Context time to read at, in seconds; the current time when omitted.
+     * @returns {number|undefined} The value, or undefined when never set.
+     */
     GetGlobalRTPCValue(rtpcName, at = undefined)
     {
         const name = String(rtpcName);
@@ -1774,7 +1977,12 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         );
     }
 
-    /** Returns future global Game Parameter transition boundaries. */
+    /**
+     * Returns future global Game Parameter transition boundaries.
+     *
+     * @param {number} [from] Context time to look from, in seconds; the current time when omitted.
+     * @returns {number[]} The boundary times, ascending and without duplicates.
+     */
     GetGlobalRTPCTransitionBoundaries(from = undefined)
     {
         const now = from === undefined
@@ -1795,24 +2003,38 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         return [ ...new Set(result) ].sort((left, right) => left - right);
     }
 
-    /** Banks are virtual on the catalog route: media resolves per event, so loads complete immediately. */
+    /**
+     * Banks are virtual on the catalog route: media resolves per event, so loads complete immediately.
+     *
+     * @param {string} name Bank name; unused.
+     * @param {Function} callback Called with true.
+     */
     LoadBank(name, callback)
     {
         callback(true);
     }
 
-    /** Virtual unload. */
+    /**
+     * Unloads a bank virtually.
+     *
+     * @param {string} name Bank name; unused.
+     * @param {Function} callback Called with no arguments.
+     */
     UnloadBank(name, callback)
     {
         callback();
     }
 
-    /** Virtual clear. */
+    /**
+     * Clears banks virtually; there is nothing to clear.
+     */
     ClearBanks()
     {
     }
 
-    /** WebAudio renders continuously; the tick drives music-engine lookahead scheduling. */
+    /**
+     * WebAudio renders continuously; the tick drives music-engine lookahead scheduling.
+     */
     RenderAudio()
     {
         if (this._busDuckingController !== null)
@@ -1828,7 +2050,9 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         if (this._musicEngine !== null) this._musicEngine.Process();
     }
 
-    /** Issues due Trigger Rate children from the Web Audio clock. */
+    /**
+     * Issues due Trigger Rate children from the Web Audio clock.
+     */
     _ProcessTriggerRateSlots()
     {
         const now = this._context.currentTime;
@@ -1869,7 +2093,11 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
     }
 
-    /** Arms the next Trigger Rate deadline from this batch's first action. */
+    /**
+     * Arms the next Trigger Rate deadline from this batch's first action.
+     *
+     * @param {object} slot The program slot.
+     */
     _ArmTriggerRateSlot(slot)
     {
         if (slot.advanceMode !== "trigger-rate"
@@ -1887,7 +2115,9 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             + slot.transitionDelayMs / 1000;
     }
 
-    /** Promotes due Crossfade successors and begins one-batch lookahead. */
+    /**
+     * Promotes due Crossfade successors and begins one-batch lookahead.
+     */
     _ProcessCrossfadeSlots()
     {
         const now = this._context.currentTime;
@@ -1952,13 +2182,19 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
     }
 
-    /** Active playing ids (introspection/tests). */
+    /**
+     * Returns the count of active playing IDs (introspection/tests).
+     *
+     * @returns {number} The count.
+     */
     GetPlayingCount()
     {
         return this._playing.size;
     }
 
-    /** Stops every backend-owned event, including direct music posts. */
+    /**
+     * Stops every backend-owned event, including direct music posts.
+     */
     StopAll()
     {
         for (const [ playingID, record ] of [ ...this._playing ])
@@ -1995,7 +2231,11 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
     }
 
-    /** Prevents another Continuous batch while the current object loops out. */
+    /**
+     * Prevents another Continuous batch while the current object loops out.
+     *
+     * @param {object} record The playing record.
+     */
     _BreakContinuousSlots(record)
     {
         const now = Number(this._context.currentTime) || 0;
@@ -2091,7 +2331,13 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
     }
 
-    /** Returns whether a physical voice belongs to a Continuous batch slot. */
+    /**
+     * Returns whether a physical voice belongs to a Continuous batch slot.
+     *
+     * @param {object} record The playing record.
+     * @param {object} voice The physical voice.
+     * @returns {boolean} Whether the voice's slot has a continuation.
+     */
     _IsContinuousProgramVoice(record, voice)
     {
         const slot = record.programSlots.get(voice.programSlotId);
@@ -2099,7 +2345,13 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         return slot !== undefined && Boolean(slot.continuation);
     }
 
-    /** Returns whether Wwise ignores Seek for this Continuous transition. */
+    /**
+     * Returns whether Wwise ignores Seek for this Continuous transition.
+     *
+     * @param {object} record The playing record.
+     * @param {object} voice The physical voice.
+     * @returns {boolean} Whether the voice's slot uses an overlapping advance mode.
+     */
     _IsRestrictedContinuousProgramVoice(record, voice)
     {
         const slot = record.programSlots.get(voice.programSlotId);
@@ -2151,6 +2403,9 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
      * 0 when the context has no analyser support or the emitter is unknown.
      * A UI/debug reading from main-thread analyser frames, not Wwise Meter
      * telemetry.
+     *
+     * @param {number} gameObjID Game object.
+     * @returns {number} The RMS level, or 0.
      */
     GetGameObjLevel(gameObjID)
     {
@@ -2208,6 +2463,12 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
      * anything else returns `false` so the manager retries. Values are
      * retained for routes created later. Under the default `"strict"` policy
      * the values are accepted without DSP.
+     *
+     * @param {number} gameObjID Game object.
+     * @param {number} listenerID Listener game object; only 4 is accepted.
+     * @param {number} obstruction Obstruction level.
+     * @param {number} occlusion Occlusion level.
+     * @returns {boolean} Whether the values were accepted.
      */
     SetObjectObstructionAndOcclusion(
         gameObjID,
@@ -2245,7 +2506,16 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         return true;
     }
 
-    /** Allocates and posts one event the active music engine handles. */
+    /**
+     * Allocates and posts one event the active music engine handles.
+     *
+     * @param {string} eventName Event name.
+     * @param {object} [options={}] Post options.
+     * @param {number} [options.gameObjID=3] The posting game object.
+     * @param {object|null} [options.emitter=null] Receives `EventFinishedCallback(playingID)`.
+     * @param {Function|null} [options.onFinished=null] Called with the playing ID when the event ends.
+     * @returns {number} The playing ID.
+     */
     _PostMusicEvent(eventName, { gameObjID = 3, emitter = null, onFinished = null } = {})
     {
         const playingID = this._nextPlayingID++;
@@ -2274,6 +2544,9 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     /**
      * Starts one music side of an authored event and defers a synchronous
      * custom-engine completion until the posting caller can retain its id.
+     *
+     * @param {number} playingID Playing ID.
+     * @param {object} record The playing record.
      */
     _StartMusicComponent(playingID, record)
     {
@@ -2319,7 +2592,13 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
     }
 
-    /** Applies or defers a millisecond/percentage seek for one playing id. */
+    /**
+     * Applies or defers a millisecond/percentage seek for one playing id.
+     *
+     * @param {number} playingID Playing ID.
+     * @param {{kind: string, value: number}} seek `kind` `"ms"` or `"percent"`, and the position.
+     * @returns {boolean} Whether the seek applied or was deferred.
+     */
     _Seek(playingID, seek)
     {
         const record = this._playing.get(playingID);
@@ -2375,7 +2654,14 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         return true;
     }
 
-    /** Reserves supported Sound caps before any asynchronous media request. */
+    /**
+     * Reserves supported Sound caps before any asynchronous media request.
+     *
+     * @param {object} record The playing record.
+     * @param {object[]} program The resolved operations.
+     * @throws {TypeError} When the program is not an array or names an unsupported voice limit.
+     * @returns {object[]} The operations, each Play selection marked with its reservation ID or as rejected.
+     */
     _ReserveSfxProgram(record, program)
     {
         if (!Array.isArray(program))
@@ -2461,7 +2747,12 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
     }
 
-    /** Releases reservations whose selected media never became a voice. */
+    /**
+     * Releases reservations whose selected media never became a voice.
+     *
+     * @param {object} record The playing record.
+     * @param {object[]} program The installed operations.
+     */
     _ReleasePendingSfxVoiceLimitReservations(record, program)
     {
         for (const operation of Array.isArray(program) ? program : [])
@@ -2478,7 +2769,12 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
     }
 
-    /** Aborts one slot and releases only tokens not yet bound to a voice. */
+    /**
+     * Aborts one slot and releases only tokens not yet bound to a voice.
+     *
+     * @param {object} record The playing record.
+     * @param {object} slot The program slot.
+     */
     _AbortSfxProgramSlot(record, slot)
     {
         this._voiceLimitLedger.ReleasePending(
@@ -2495,7 +2791,12 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         slot.Abort();
     }
 
-    /** Aborts one overlapping batch without retaining an unclaimed cap. */
+    /**
+     * Aborts one overlapping batch without retaining an unclaimed cap.
+     *
+     * @param {object} record The playing record.
+     * @param {object} batch The program batch.
+     */
     _AbortSfxProgramBatch(record, batch)
     {
         this._voiceLimitLedger.ReleasePending(
@@ -2505,7 +2806,15 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         batch.Abort();
     }
 
-    /** Installs one synchronously resolved authored SFX program. */
+    /**
+     * Installs one synchronously resolved authored SFX program.
+     *
+     * @param {number} playingID Playing ID.
+     * @param {object} record The playing record.
+     * @param {object[]} program The resolved operations.
+     * @throws {TypeError} When the record is not live or the program is not an array.
+     * @returns {object[]} The installed operations.
+     */
     _InstallSfxProgram(playingID, record, program)
     {
         if (!record
@@ -2767,7 +3076,9 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         return installedProgram;
     }
 
-    /** Executes every authored SFX action whose absolute time has arrived. */
+    /**
+     * Executes every authored SFX action whose absolute time has arrived.
+     */
     _ProcessScheduledSfxActions()
     {
         const now = this._context.currentTime;
@@ -2795,7 +3106,12 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
     }
 
-    /** Dispatches one due authored SFX operation. */
+    /**
+     * Dispatches one due authored SFX operation.
+     *
+     * @param {object} action The scheduled operation.
+     * @param {number} now Context time, in seconds.
+     */
     _ApplySfxProgramAction(action, now)
     {
         if (action.kind === "stop")
@@ -2847,7 +3163,11 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
     }
 
-    /** Applies one persistent Voice Volume property mutation. */
+    /**
+     * Applies one persistent Voice Volume property mutation.
+     *
+     * @param {object} action The Voice Volume operation.
+     */
     _ApplySfxVoiceVolume(action)
     {
         const targetId = String(action.targetId);
@@ -2879,7 +3199,11 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         this._RefreshSfxVoiceVolumes(action.gameObjID);
     }
 
-    /** Applies one persistent Wwise Bus Volume property mutation. */
+    /**
+     * Applies one persistent Wwise Bus Volume property mutation.
+     *
+     * @param {object} action The Bus Volume operation.
+     */
     _ApplySfxBusVolume(action)
     {
         if (action.scope === "global")
@@ -2920,6 +3244,8 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
      * every voice of that emitter reads the same map, including voices posted
      * by a later event. Each voice applies it on its own gain before the
      * route's Bus processing; it is Voice Volume, never Bus Volume.
+     *
+     * @param {object} action The Bus-target Voice Volume operation.
      */
     _ApplySfxBusVoiceVolume(action)
     {
@@ -2937,7 +3263,12 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         this._RefreshSfxBusVoiceVolumes(action.gameObjID);
     }
 
-    /** Applies one persistent Voice Pitch property mutation. */
+    /**
+     * Applies one persistent Voice Pitch property mutation.
+     *
+     * @param {object} action The Voice Pitch operation.
+     * @param {number} now Context time, in seconds.
+     */
     _ApplySfxVoicePitch(action, now)
     {
         const targetId = String(action.targetId);
@@ -2974,7 +3305,11 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         this._RefreshSfxVoicePitches(action.gameObjID);
     }
 
-    /** Applies one persistent Voice LPF or HPF property mutation. */
+    /**
+     * Applies one persistent Voice LPF or HPF property mutation.
+     *
+     * @param {object} action The Voice LPF or HPF operation.
+     */
     _ApplySfxVoiceFilter(action)
     {
         const lowPass = action.kind.endsWith("low-pass");
@@ -3013,7 +3348,14 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         this._RefreshSfxVoiceFilters(action.gameObjID);
     }
 
-    /** Applies one persistent Set or Reset Game Parameter mutation. */
+    /**
+     * Applies one persistent Set or Reset Game Parameter mutation.
+     *
+     * @param {object} action The Set or Reset Game Parameter operation.
+     * @param {number} now Context time, in seconds.
+     * @returns {boolean} Whether the value was written or a transition started; false when the emitter changed or the
+     *   target is not finite.
+     */
     _ApplySfxGameParameter(action, now)
     {
         const scope = action.scope;
@@ -3108,7 +3450,9 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         return true;
     }
 
-    /** Advances every live authored Game Parameter transition. */
+    /**
+     * Advances every live authored Game Parameter transition.
+     */
     _ProcessRtpcTransitions()
     {
         const now = this._context.currentTime;
@@ -3127,7 +3471,13 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
     }
 
-    /** Advances one transition and returns its current effective value. */
+    /**
+     * Advances one transition and returns its current effective value.
+     *
+     * @param {string} key The transition's map key.
+     * @param {number} now Context time, in seconds.
+     * @returns {number|undefined} The value, or undefined when no transition has the key.
+     */
     _AdvanceRtpcTransition(key, now)
     {
         const transition = this._rtpcTransitions.get(key);
@@ -3171,7 +3521,15 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         return value;
     }
 
-    /** Reads one RTPC value at a requested point on its active timeline. */
+    /**
+     * Reads one RTPC value at a requested point on its active timeline.
+     *
+     * @param {string} scope `"global"` or `"game-object"`.
+     * @param {string} name RTPC name.
+     * @param {number|undefined} gameObjID Game object, for the game-object scope.
+     * @param {number} at Context time to read at, in seconds.
+     * @returns {number|undefined} The value, or undefined when never set.
+     */
     _ReadRtpcValue(scope, name, gameObjID, at)
     {
         const transition = this._rtpcTransitions.get(
@@ -3191,7 +3549,13 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         return values === undefined ? undefined : values.get(name);
     }
 
-    /** Advances affected SFX voice transport before an RTPC mutation. */
+    /**
+     * Advances affected SFX voice transport before an RTPC mutation.
+     *
+     * @param {string} scope `"global"` or `"game-object"`.
+     * @param {number|undefined} gameObjID Game object, for the game-object scope.
+     * @param {number} at Context time, in seconds.
+     */
     _AdvanceRtpcVoices(scope, gameObjID, at)
     {
         for (const record of this._playing.values())
@@ -3214,7 +3578,13 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
     }
 
-    /** Returns the last relevant control-transition boundary for a record. */
+    /**
+     * Returns the last relevant control-transition boundary for a record.
+     *
+     * @param {object} record The playing record.
+     * @param {number} from Context time to look from, in seconds.
+     * @returns {number} The last boundary, or `from` when there is none.
+     */
     _RtpcTransitionEndForRecord(record, from)
     {
         return this._ControlTransitionBoundariesForRecord(
@@ -3223,7 +3593,13 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         ).at(-1) ?? (Number(from) || 0);
     }
 
-    /** Collects future State and RTPC transition boundaries for a record. */
+    /**
+     * Collects future State and RTPC transition boundaries for a record.
+     *
+     * @param {object} record The playing record.
+     * @param {number} from Context time to look from, in seconds.
+     * @returns {number[]} The boundary times, ascending.
+     */
     _ControlTransitionBoundariesForRecord(record, from)
     {
         const start = Number(from) || 0;
@@ -3265,7 +3641,14 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         return [ ...boundaries ].sort((left, right) => left - right);
     }
 
-    /** Creates the stable map key for one scoped RTPC transition. */
+    /**
+     * Creates the stable map key for one scoped RTPC transition.
+     *
+     * @param {string} scope `"global"` or `"game-object"`.
+     * @param {string} name RTPC name.
+     * @param {number|string} [gameObjID=""] Game object, for the game-object scope.
+     * @returns {string} The key.
+     */
     _RtpcTransitionKey(scope, name, gameObjID = "")
     {
         return scope === "global"
@@ -3273,7 +3656,13 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             : `o\0${String(gameObjID)}\0${name}`;
     }
 
-    /** Cancels one active scoped RTPC transition. */
+    /**
+     * Cancels one active scoped RTPC transition.
+     *
+     * @param {string} scope `"global"` or `"game-object"`.
+     * @param {string} name RTPC name.
+     * @param {number|string} [gameObjID=""] Game object, for the game-object scope.
+     */
     _CancelRtpcTransition(scope, name, gameObjID = "")
     {
         this._rtpcTransitions.delete(
@@ -3281,7 +3670,11 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         );
     }
 
-    /** Cancels every active RTPC transition for one game object. */
+    /**
+     * Cancels every active RTPC transition for one game object.
+     *
+     * @param {number} gameObjID Game object.
+     */
     _CancelObjectRtpcTransitions(gameObjID)
     {
         const objectID = String(gameObjID);
@@ -3296,7 +3689,15 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
     }
 
-    /** Writes one resolved RTPC value through its selected scope. */
+    /**
+     * Writes one resolved RTPC value through its selected scope.
+     *
+     * @param {string} scope `"global"` or `"game-object"`.
+     * @param {string} name RTPC name.
+     * @param {number} value Value.
+     * @param {number} gameObjID Game object, for the game-object scope.
+     * @returns {boolean} Always true.
+     */
     _WriteRtpcValue(scope, name, value, gameObjID)
     {
         return scope === "global"
@@ -3304,7 +3705,14 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             : this._WriteObjectRtpcValue(name, value, gameObjID);
     }
 
-    /** Stores one object RTPC value and refreshes affected realization. */
+    /**
+     * Stores one object RTPC value and refreshes affected realization.
+     *
+     * @param {string} name RTPC name.
+     * @param {number} value Value.
+     * @param {number} gameObjID Game object.
+     * @returns {boolean} Always true.
+     */
     _WriteObjectRtpcValue(name, value, gameObjID)
     {
         let values = this._objectRtpcValues.get(gameObjID);
@@ -3322,7 +3730,13 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         return true;
     }
 
-    /** Stores one global RTPC value and refreshes affected realization. */
+    /**
+     * Stores one global RTPC value and refreshes affected realization.
+     *
+     * @param {string} name RTPC name.
+     * @param {number} value Value.
+     * @returns {boolean} Always true.
+     */
     _WriteGlobalRtpcValue(name, value)
     {
         this._globalRtpcValues.set(name, value);
@@ -3349,7 +3763,13 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         return true;
     }
 
-    /** Advances matching voices before replacing their active pitch curve. */
+    /**
+     * Advances matching voices before replacing their active pitch curve.
+     *
+     * @param {object} nodes The emitter node generation.
+     * @param {string} targetId The pitch action's target id.
+     * @param {number} at Context time, in seconds.
+     */
     _AdvanceMatchingSfxVoices(nodes, targetId, at)
     {
         for (const record of this._playing.values())
@@ -3369,7 +3789,12 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
     }
 
-    /** Applies one authored Pause or Resume to matching live SFX instances. */
+    /**
+     * Applies one authored Pause or Resume to matching live SFX instances.
+     *
+     * @param {object} action The Pause or Resume operation.
+     * @param {number} now Context time, in seconds.
+     */
     _ApplySfxPlaybackControl(action, now)
     {
         const pausing = action.kind === "pause";
@@ -3465,7 +3890,16 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
     }
 
-    /** Adjusts one logical voice's stacked Wwise pause depth. */
+    /**
+     * Adjusts one logical voice's stacked Wwise pause depth.
+     *
+     * @param {number} playingID Playing ID.
+     * @param {object} record The playing record.
+     * @param {object} voice The logical voice.
+     * @param {object} action The Pause or Resume operation.
+     * @param {number} now Context time, in seconds.
+     * @param {boolean} pausing Whether the action pauses, rather than resumes.
+     */
     _ApplySfxVoicePauseDepth(
         playingID,
         record,
@@ -3497,7 +3931,13 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
     }
 
-    /** Stops one disposable WebAudio source while retaining its logical voice. */
+    /**
+     * Stops one disposable WebAudio source while retaining its logical voice.
+     *
+     * @param {object} voice The logical voice.
+     * @param {object} action The Pause operation.
+     * @param {number} now Context time, in seconds.
+     */
     _PauseSfxVoice(voice, action, now)
     {
         if (voice.stopping || voice.ended)
@@ -3558,7 +3998,12 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
     }
 
-    /** Finalizes a due pause without reporting EndOfEvent. */
+    /**
+     * Finalizes a due pause without reporting EndOfEvent.
+     *
+     * @param {object} voice The logical voice.
+     * @param {number} pauseTime Context time of the pause, in seconds.
+     */
     _FinalizeSfxVoicePause(voice, pauseTime)
     {
         if (voice.ended || voice.stopping || voice.paused)
@@ -3607,7 +4052,15 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         CjsAudioParamSchedule.holdAudioParam(voice.stopGain.gain, now, 0);
     }
 
-    /** Restarts one paused logical voice at its preserved media position. */
+    /**
+     * Restarts one paused logical voice at its preserved media position.
+     *
+     * @param {number} playingID Playing ID.
+     * @param {object} record The playing record.
+     * @param {object} voice The logical voice.
+     * @param {object} action The Resume operation.
+     * @param {number} now Context time, in seconds.
+     */
     _ResumeSfxVoice(playingID, record, voice, action, now)
     {
         if (voice.stopping || voice.ended || voice.pauseDepth > 0)
@@ -3692,7 +4145,9 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
     }
 
-    /** Finalizes scheduled Pause transitions even if a host delays onended. */
+    /**
+     * Finalizes scheduled Pause transitions even if a host delays onended.
+     */
     _FinalizeDueSfxPauses()
     {
         const now = this._context.currentTime;
@@ -3714,7 +4169,13 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
     }
 
-    /** Advances every live Continuous Switch session reading one game sync. */
+    /**
+     * Advances every live Continuous Switch session reading one game sync.
+     *
+     * @param {string} scope `"state"`, or anything else for `"switch"`.
+     * @param {string} group The game sync group.
+     * @param {number|null} [gameObjID=null] Game object whose sessions are advanced, for a switch.
+     */
     _AdvanceContinuousSwitchSlots(scope, group, gameObjID = null)
     {
         const normalizedScope = scope === "state" ? "state" : "switch";
@@ -3751,7 +4212,13 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
     }
 
-    /** Re-routes one live Continuous Switch without discarding fade tails. */
+    /**
+     * Re-routes one live Continuous Switch without discarding fade tails.
+     *
+     * @param {number} playingID Playing ID.
+     * @param {object} record The playing record.
+     * @param {object} slot The program slot.
+     */
     _AdvanceContinuousSwitchSlot(playingID, record, slot)
     {
         if (!slot.continuation
@@ -4043,7 +4510,12 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         });
     }
 
-    /** Applies one due Stop to eligible pending slots and live SFX voices. */
+    /**
+     * Applies one due Stop to eligible pending slots and live SFX voices.
+     *
+     * @param {object} stop The Stop operation.
+     * @param {number} now Context time, in seconds.
+     */
     _ApplySfxStop(stop, now)
     {
         const actionTime = Math.max(
@@ -4204,7 +4676,15 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
     }
 
-    /** Applies an authored Stop to a live or dormant Continuous Switch. */
+    /**
+     * Applies an authored Stop to a live or dormant Continuous Switch.
+     *
+     * @param {number} playingID Playing ID.
+     * @param {object} record The playing record.
+     * @param {object} slot The program slot.
+     * @param {object} stop The Stop operation.
+     * @param {number} actionTime Context time of the Stop, in seconds.
+     */
     _ApplyContinuousSwitchStop(
         playingID,
         record,
@@ -4301,7 +4781,14 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
     }
 
-    /** Applies one Stop across every overlapping Trigger Rate batch. */
+    /**
+     * Applies one Stop across every overlapping Trigger Rate batch.
+     *
+     * @param {object} record The playing record.
+     * @param {object} slot The program slot.
+     * @param {object} stop The Stop operation.
+     * @param {number} actionTime Context time of the Stop, in seconds.
+     */
     _ApplyTriggerRateStop(record, slot, stop, actionTime)
     {
         const batches = [ ...slot.batches.values() ];
@@ -4425,7 +4912,15 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         this._UpdateOverlappingSlotState(slot);
     }
 
-    /** Applies one authored fade/stop without changing live RTPC controls. */
+    /**
+     * Applies one authored fade/stop without changing live RTPC controls.
+     *
+     * @param {object} voice The logical voice.
+     * @param {number} actionTime Context time of the Stop, in seconds.
+     * @param {number} transitionMs Fade duration in milliseconds.
+     * @param {number} curve Wwise curve index.
+     * @param {number} [now=actionTime] Context time the fade is scheduled from, in seconds.
+     */
     _StopSfxProgramVoice(
         voice,
         actionTime,
@@ -4533,7 +5028,14 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         voice.source.stop(sourceStopTime);
     }
 
-    /** Applies a hierarchy-free Stop-All to one flat eventMedia record. */
+    /**
+     * Applies a hierarchy-free Stop-All to one flat eventMedia record.
+     *
+     * @param {number} playingID Playing ID.
+     * @param {object} record The playing record.
+     * @param {object} stop The Stop operation.
+     * @param {number} now Context time, in seconds.
+     */
     _StopFallbackRecord(playingID, record, stop, now)
     {
         if (!record.loaded)
@@ -4557,7 +5059,12 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
     }
 
-    /** Closes a program record only after slots and delayed actions settle. */
+    /**
+     * Closes a program record only after slots and delayed actions settle.
+     *
+     * @param {number} playingID Playing ID.
+     * @param {object} record The playing record.
+     */
     _MaybeFinishSfxProgram(playingID, record)
     {
         if (!record.sfxProgram
@@ -4579,7 +5086,15 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
     }
 
-    /** Creates live control readers for one emitter's authored SFX post. */
+    /**
+     * Creates live control readers for one emitter's authored SFX post.
+     *
+     * @param {number} gameObjID Game object.
+     * @param {AbortSignal|null} [signal=null] Aborts the post.
+     * @param {number} [playingID=0] Playing ID.
+     * @param {object|null} [record=null] The playing record.
+     * @returns {CjsAudioBackendSfxControls} The controls.
+     */
     _CreateSfxControls(
         gameObjID,
         signal = null,
@@ -4596,7 +5111,15 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         );
     }
 
-    /** An SFX post's object RTPC: its retired emitter's value once retired, else live. */
+    /**
+     * Returns an SFX post's object RTPC: its retired emitter's value once retired, else live.
+     *
+     * @param {object} record The playing record.
+     * @param {number} gameObjID Game object.
+     * @param {string} name RTPC name.
+     * @param {number} at Context time to read at, in seconds.
+     * @returns {number|undefined} The value, or undefined when never set.
+     */
     _ReadSfxObjectRtpc(record, gameObjID, name, at)
     {
         return record.emitterNodes.retiredRtpcValues !== null
@@ -4607,6 +5130,13 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     /**
      * An SFX post's live Voice property offset for the matched voices:
      * `volume` (dB), `pitch` (cents), `lowPass` or `highPass`.
+     *
+     * @param {string} property `"volume"`, `"pitch"`, `"lowPass"` or `"highPass"`.
+     * @param {object} record The playing record.
+     * @param {Array<string|number>} matchIds The ids the voice matches.
+     * @param {number} at Context time to read at, in seconds.
+     * @throws {TypeError} When the property is unknown.
+     * @returns {number} The offset.
      */
     _EvaluateSfxVoiceTargets(property, record, matchIds, at)
     {
@@ -4627,7 +5157,17 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
     }
 
-    /** The AbortSignal ending one program leaf: its selection's, else its slot's, else `signal`. */
+    /**
+     * Returns the AbortSignal ending one program leaf: its selection's, else its slot's, else `signal`.
+     *
+     * @param {object} record The playing record.
+     * @param {AbortSignal} signal The fallback signal.
+     * @param {string} programSlotId The program slot id.
+     * @param {number} actionIndex The action's position in the program.
+     * @param {number} leafIndex The leaf's position in the action.
+     * @param {string} [programBatchId] The batch id, for an overlapping slot.
+     * @returns {AbortSignal} The signal.
+     */
     _ReadSfxProgramSignal(
         record,
         signal,
@@ -4666,6 +5206,12 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
      * uses a separate flat branch. A qualified branch feeds its own analyser
      * and then the shared mixer entry; a blocked one feeds the emitter/SFX
      * destination.
+     *
+     * @param {object} emitterNodes The emitter node generation.
+     * @param {number} gameObjID Game object.
+     * @param {boolean} spatial Whether the voice is 3D.
+     * @param {object|null} busGraphRoute The resolved bus-graph route.
+     * @returns {object|null} The branch, or null when there is no route.
      */
     _GetEmitterRouteBranch(
         emitterNodes,
@@ -4796,7 +5342,14 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         return branch;
     }
 
-    /** Applies one host RTPC adapter update to the legacy and graph-backed routes. */
+    /**
+     * Applies one host RTPC adapter update to the legacy and graph-backed routes.
+     *
+     * @param {object|null} nodes The emitter node generation; nothing happens for null.
+     * @param {number} gameObjID Game object.
+     * @param {string} rtpcName RTPC name.
+     * @param {number} value Value.
+     */
     _ApplyRTPCToEmitterNodes(nodes, gameObjID, rtpcName, value)
     {
         if (!nodes)
@@ -4823,7 +5376,14 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
     }
 
-    /** Applies one host RTPC adapter update to the legacy emitter route. */
+    /**
+     * Applies one host RTPC adapter update to the legacy emitter route.
+     *
+     * @param {object} nodes The emitter node generation.
+     * @param {number} gameObjID Game object.
+     * @param {string} rtpcName RTPC name.
+     * @param {number} value Value.
+     */
     _ApplyRTPCToLegacyEmitterNodes(nodes, gameObjID, rtpcName, value)
     {
         if (this._applyRTPC === null) return;
@@ -4838,7 +5398,14 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         });
     }
 
-    /** Applies one host RTPC adapter update to one exact graph route branch. */
+    /**
+     * Applies one host RTPC adapter update to one exact graph route branch.
+     *
+     * @param {object} branch The route branch.
+     * @param {number} gameObjID Game object.
+     * @param {string} rtpcName RTPC name.
+     * @param {number} value Value.
+     */
     _ApplyRTPCToRouteBranch(branch, gameObjID, rtpcName, value)
     {
         if (this._applyRTPC === null) return;
@@ -4854,7 +5421,15 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         });
     }
 
-    /** Creates one decoded SFX voice and its independent gain stage. */
+    /**
+     * Creates one decoded SFX voice and its independent gain stage.
+     *
+     * @param {object} descriptor The voice descriptor: its `buffer`, `spatial` mode, bus route and path, fades, source
+     *   effects and filter readers.
+     * @param {object} emitterNodes The emitter node generation.
+     * @param {number} gameObjID Game object.
+     * @returns {object} The voice.
+     */
     _CreateVoice(descriptor, emitterNodes, gameObjID)
     {
         const busGraphRoute = this._busGraphRuntime === null
@@ -5165,7 +5740,15 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         return voice;
     }
 
-    /** Starts or restarts every decoded voice owned by one logical event. */
+    /**
+     * Starts or restarts every decoded voice owned by one logical event.
+     *
+     * @param {number} playingID Playing ID.
+     * @param {object} record The playing record.
+     * @param {object[]|null} [selectedVoices=null] The voices to start, or null for all of the record's voices.
+     * @param {number|null} [batchStartContextTime=null] Context time a Continuous batch starts at, or null to use the
+     *   post time.
+     */
     _StartVoices(
         playingID,
         record,
@@ -5300,7 +5883,15 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
     }
 
-    /** Creates or replaces one Web Audio buffer source. */
+    /**
+     * Creates or replaces one Web Audio buffer source.
+     *
+     * @param {number} playingID Playing ID.
+     * @param {object} record The playing record.
+     * @param {object} voice The logical voice.
+     * @param {{kind: string, value: number}|null} seek A pending seek to start at, or null.
+     * @param {number} startContextTime Context time to start at, in seconds.
+     */
     _StartVoice(
         playingID,
         record,
@@ -5493,7 +6084,13 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             );
     }
 
-    /** Marks one physical voice complete and closes its logical event at zero. */
+    /**
+     * Marks one physical voice complete and closes its logical event at zero.
+     *
+     * @param {number} playingID Playing ID.
+     * @param {object} record The playing record.
+     * @param {object} voice The physical voice.
+     */
     _VoiceEnded(playingID, record, voice)
     {
         // Source-owned effects share the disposable voice lifetime. In
@@ -5527,7 +6124,13 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
     }
 
-    /** Marks the logical slot behind one realized program voice complete. */
+    /**
+     * Marks the logical slot behind one realized program voice complete.
+     *
+     * @param {number} playingID Playing ID.
+     * @param {object} record The playing record.
+     * @param {object} voice The realized program voice.
+     */
     _SetSfxProgramSlotEnded(playingID, record, voice)
     {
         this._voiceLimitLedger.Release(
@@ -5614,7 +6217,16 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
     }
 
-    /** Loads and starts the next child batch of one Continuous slot. */
+    /**
+     * Loads and starts the next child batch of one Continuous slot.
+     *
+     * @param {number} playingID Playing ID.
+     * @param {object} record The playing record.
+     * @param {object} slot The program slot.
+     * @param {number} boundaryContextTime Context time the next batch starts at, in seconds.
+     * @param {boolean} [forceCompletionDelay=false] Whether a Trigger Rate or Crossfade slot advances on completion
+     *   delay here instead of through its own scheduler.
+     */
     _AdvanceSfxProgramSlot(
         playingID,
         record,
@@ -5920,7 +6532,14 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         });
     }
 
-    /** Loads one Trigger Rate child without serializing the authored clock. */
+    /**
+     * Loads one Trigger Rate child without serializing the authored clock.
+     *
+     * @param {number} playingID Playing ID.
+     * @param {object} record The playing record.
+     * @param {object} slot The program slot.
+     * @param {number} boundaryContextTime Context time the child starts at, in seconds.
+     */
     _AdvanceTriggerRateSlot(
         playingID,
         record,
@@ -6185,7 +6804,13 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         });
     }
 
-    /** Prefetches and schedules one duration-clamped Crossfade successor. */
+    /**
+     * Prefetches and schedules one duration-clamped Crossfade successor.
+     *
+     * @param {number} playingID Playing ID.
+     * @param {object} record The playing record.
+     * @param {object} slot The program slot.
+     */
     _PrepareCrossfadeSuccessor(
         playingID,
         record,
@@ -6517,7 +7142,13 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         });
     }
 
-    /** Removes a failed physical batch without touching earlier overlap tails. */
+    /**
+     * Removes a failed physical batch without touching earlier overlap tails.
+     *
+     * @param {object} record The playing record.
+     * @param {object} slot The program slot.
+     * @param {object} batch The failed batch.
+     */
     _DiscardTriggerRateBatch(record, slot, batch)
     {
         const now = Number(this._context.currentTime) || 0;
@@ -6554,7 +7185,11 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         this._DisposeEndedSlotVoices(record, slot);
     }
 
-    /** Cancels one Trigger Rate traversal after an acquisition failure. */
+    /**
+     * Cancels one Trigger Rate traversal after an acquisition failure.
+     *
+     * @param {object} slot The program slot.
+     */
     _FailOverlappingSlot(slot)
     {
         const record = this._playing.get(slot.playingID);
@@ -6588,7 +7223,11 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         this._UpdateOverlappingSlotState(slot);
     }
 
-    /** Derives logical Trigger Rate activity from cadence, loads, and tails. */
+    /**
+     * Derives logical Trigger Rate activity from cadence, loads, and tails.
+     *
+     * @param {object} slot The program slot.
+     */
     _UpdateOverlappingSlotState(slot)
     {
         const activeVoices = [ ...slot.voices ]
@@ -6611,7 +7250,14 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             : "ended";
     }
 
-    /** Restarts one qualified nested scheduler after every dry voice tail. */
+    /**
+     * Restarts one qualified nested scheduler after every dry voice tail.
+     *
+     * @param {number} playingID Playing ID.
+     * @param {object} record The playing record.
+     * @param {object} slot The program slot.
+     * @returns {boolean} Whether the scheduler restarted.
+     */
     _MaybeAdvanceNestedCompletionBarrier(playingID, record, slot)
     {
         if (!IsOverlappingAdvanceMode(slot.advanceMode)
@@ -6641,7 +7287,9 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         return true;
     }
 
-    /** Commits prefetched choices already heard by the Web Audio clock. */
+    /**
+     * Commits prefetched choices already heard by the Web Audio clock.
+     */
     _CommitHeardCrossfadeTransactions()
     {
         const now = this._context.currentTime;
@@ -6659,7 +7307,13 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
     }
 
-    /** Commits a heard Crossfade choice or rolls back an unheard discard. */
+    /**
+     * Commits a heard Crossfade choice or rolls back an unheard discard.
+     *
+     * @param {object|null} batch The Crossfade batch; nothing happens without a transaction.
+     * @param {number} [now] Context time, in seconds; the current time when omitted.
+     * @param {boolean} [rollbackUnheard=true] Whether an unheard choice is rolled back.
+     */
     _SettleCrossfadeBatchTransaction(
         batch,
         now = this._context.currentTime,
@@ -6688,7 +7342,11 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
     }
 
-    /** Stops scheduling one traversal while preserving audible overlap tails. */
+    /**
+     * Stops scheduling one traversal while preserving audible overlap tails.
+     *
+     * @param {object} slot The program slot.
+     */
     _ExhaustSfxProgramSlot(slot)
     {
         slot.continuation = null;
@@ -6707,7 +7365,12 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
     }
 
-    /** Disconnects completed voices before a long-running slot advances. */
+    /**
+     * Disconnects completed voices before a long-running slot advances.
+     *
+     * @param {object} record The playing record.
+     * @param {object} slot The program slot.
+     */
     _DisposeEndedSlotVoices(record, slot)
     {
         for (const voice of [ ...slot.voices ])
@@ -6751,7 +7414,12 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
     }
 
-    /** Re-evaluates authored live gain and playback-rate controls. */
+    /**
+     * Re-evaluates authored live gain and playback-rate controls.
+     *
+     * @param {number|null} [gameObjID=null] Game object whose voices are refreshed, or null for all.
+     * @param {number|null} [transitionEnd=null] An extra future transition boundary, in context seconds, or null.
+     */
     _RefreshSfxControls(gameObjID = null, transitionEnd = null)
     {
         if (this._deferSfxControlRefresh)
@@ -6803,7 +7471,11 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         if (this._busMixer !== null) this._busMixer.RefreshBusControls();
     }
 
-    /** Re-evaluates the live Voice Volume contribution during transitions. */
+    /**
+     * Re-evaluates the live Voice Volume contribution during transitions.
+     *
+     * @param {number|null} [gameObjID=null] Game object whose voices are refreshed, or null for all.
+     */
     _RefreshSfxVoiceVolumes(gameObjID = null)
     {
         if (this._deferSfxControlRefresh)
@@ -6828,7 +7500,11 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
     }
 
-    /** Re-evaluates Bus-target Voice Volume before shared Bus processing. */
+    /**
+     * Re-evaluates Bus-target Voice Volume before shared Bus processing.
+     *
+     * @param {number|null} [gameObjID=null] Game object whose voices are refreshed, or null for all.
+     */
     _RefreshSfxBusVoiceVolumes(gameObjID = null)
     {
         if (this._deferSfxControlRefresh)
@@ -6853,7 +7529,11 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
     }
 
-    /** Re-evaluates live Wwise Bus Volume contributions. */
+    /**
+     * Re-evaluates live Wwise Bus Volume contributions.
+     *
+     * @param {number|null} [gameObjID=null] Game object whose voices are refreshed, or null for all.
+     */
     _RefreshSfxBusVolumes(gameObjID = null)
     {
         if (this._deferSfxControlRefresh)
@@ -6878,7 +7558,11 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
     }
 
-    /** Re-evaluates the live Voice Pitch contribution during transitions. */
+    /**
+     * Re-evaluates the live Voice Pitch contribution during transitions.
+     *
+     * @param {number|null} [gameObjID=null] Game object whose voices are refreshed, or null for all.
+     */
     _RefreshSfxVoicePitches(gameObjID = null)
     {
         if (this._deferSfxControlRefresh)
@@ -6903,7 +7587,11 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
     }
 
-    /** Re-evaluates live Voice LPF and HPF action contributions. */
+    /**
+     * Re-evaluates live Voice LPF and HPF action contributions.
+     *
+     * @param {number|null} [gameObjID=null] Game object whose voices are refreshed, or null for all.
+     */
     _RefreshSfxVoiceFilters(gameObjID = null)
     {
         if (this._deferSfxControlRefresh)
@@ -6928,7 +7616,12 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
     }
 
-    /** Applies one voice descriptor's current safe linear gain. */
+    /**
+     * Applies one voice descriptor's current safe linear gain.
+     *
+     * @param {object} voice The voice.
+     * @param {boolean} [smoothDistance=false] Whether the distance gain change is smoothed.
+     */
     _ApplyVoiceGain(voice, smoothDistance = false)
     {
         const param = voice.gain.gain;
@@ -6985,7 +7678,12 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
     }
 
-    /** Re-evaluates per-voice distance gains after listener/emitter changes. */
+    /**
+     * Re-evaluates per-voice distance gains after listener/emitter changes.
+     *
+     * @param {object|null} [emitterNodes=null] The emitter node generation whose voices are refreshed, or null for all.
+     * @param {boolean} [smooth=true] Whether the change is smoothed.
+     */
     _RefreshDistanceGains(emitterNodes = null, smooth = true)
     {
         for (const record of this._playing.values())
@@ -7011,7 +7709,13 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
     }
 
-    /** Applies one spatial voice's authored or compatibility distance gain. */
+    /**
+     * Applies one spatial voice's authored or compatibility distance gain.
+     *
+     * @param {object} voice The voice.
+     * @param {object} emitterNodes The voice's emitter node generation.
+     * @param {boolean} [smooth=false] Whether the change is smoothed.
+     */
     _ApplyVoiceDistanceGain(voice, emitterNodes, smooth = false)
     {
         if (!voice.spatial)
@@ -7029,7 +7733,11 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         this._ApplyVoiceGain(voice, smooth);
     }
 
-    /** Applies the current authored Wwise bus contribution to one voice. */
+    /**
+     * Applies the current authored Wwise bus contribution to one voice.
+     *
+     * @param {object} voice The voice.
+     */
     _ApplyVoiceBusGain(voice)
     {
         if (!voice.busGain)
@@ -7053,7 +7761,11 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         );
     }
 
-    /** Applies Bus-target Voice Volume before Bus effects and faders. */
+    /**
+     * Applies Bus-target Voice Volume before Bus effects and faders.
+     *
+     * @param {object} voice The voice.
+     */
     _ApplyVoiceBusActionGain(voice)
     {
         if (!voice.busVoiceActionGain)
@@ -7067,7 +7779,11 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         );
     }
 
-    /** Applies Audio Bus Voice Volume RTPCs before Bus Volume/effects. */
+    /**
+     * Applies Audio Bus Voice Volume RTPCs before Bus Volume/effects.
+     *
+     * @param {object} voice The voice.
+     */
     _ApplyVoiceBusRtpcGain(voice)
     {
         if (!voice.busVoiceGain)
@@ -7088,7 +7804,9 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         );
     }
 
-    /** Reapplies duck envelopes after either engine changes bus activity. */
+    /**
+     * Reapplies duck envelopes after either engine changes bus activity.
+     */
     _RefreshBusDucking()
     {
         for (const record of this._playing.values())
@@ -7102,7 +7820,14 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         if (this._busMixer !== null) this._busMixer.RefreshBusControls();
     }
 
-    /** Settles one disposable source's bus activity exactly once. */
+    /**
+     * Settles one disposable source's bus activity exactly once.
+     *
+     * @param {object} voice The voice.
+     * @param {number} at Context time, in seconds.
+     * @param {boolean} [cancel=false] Whether the activity is cancelled instead of ended.
+     * @returns {boolean} Whether the activity settled now; false when the voice had none or it had already settled.
+     */
     _EndVoiceDucking(voice, at, cancel = false)
     {
         const activity = voice.duckActivity;
@@ -7112,7 +7837,11 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         return cancel ? activity.Cancel(at) : activity.End(at);
     }
 
-    /** Applies live Wwise LPF/HPF percentages to per-voice WebAudio filters. */
+    /**
+     * Applies live Wwise LPF/HPF percentages to per-voice WebAudio filters.
+     *
+     * @param {object} voice The voice.
+     */
     _ApplyVoiceFilters(voice)
     {
         const now = this._context.currentTime;
@@ -7162,7 +7891,12 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         );
     }
 
-    /** Applies live RTPC automation to qualified source-effect parameters. */
+    /**
+     * Applies live RTPC automation to qualified source-effect parameters.
+     *
+     * @param {object} voice The voice.
+     * @param {boolean} [smooth=false] Whether the change is smoothed.
+     */
     _ApplyVoiceSourceEffects(voice, smooth = false)
     {
         if (voice.sourceEffectRtpcLane !== null)
@@ -7174,7 +7908,12 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
     }
 
-    /** Advances one live voice's media and finite-repeat clocks to a context time. */
+    /**
+     * Advances one live voice's media and finite-repeat clocks to a context time.
+     *
+     * @param {object} voice The voice.
+     * @param {number} contextTime Context time, in seconds.
+     */
     _AdvanceSfxVoiceTransport(voice, contextTime)
     {
         const anchor = Number(voice.positionAnchorContextTime);
@@ -7231,7 +7970,11 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
     }
 
-    /** Applies one voice descriptor's current safe playback rate in place. */
+    /**
+     * Applies one voice descriptor's current safe playback rate in place.
+     *
+     * @param {object} voice The voice.
+     */
     _ApplyVoicePlaybackRate(voice)
     {
         if (!voice.getPlaybackRate)
@@ -7327,6 +8070,9 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
      * Freezes an in-progress authored Play fade before a Stop fade begins.
      * Otherwise the rising Play envelope would multiply the falling Stop
      * envelope and could become louder after the stop action.
+     *
+     * @param {object} voice The voice.
+     * @param {number} actionTime Context time of the Stop, in seconds.
      */
     _HoldVoiceFade(voice, actionTime)
     {
@@ -7354,7 +8100,12 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         CjsAudioParamSchedule.holdAudioParam(param, actionTime, value);
     }
 
-    /** Freezes one active Crossfade envelope before applying a Stop fade. */
+    /**
+     * Freezes one active Crossfade envelope before applying a Stop fade.
+     *
+     * @param {object} voice The voice.
+     * @param {number} actionTime Context time of the Stop, in seconds.
+     */
     _HoldVoiceTransitionFade(voice, actionTime)
     {
         if (voice.transitionGain === null) return;
@@ -7384,7 +8135,16 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         voice.transitionFadeScheduled = false;
     }
 
-    /** Schedules and records one Crossfade envelope for later Stop holds. */
+    /**
+     * Schedules and records one Crossfade envelope for later Stop holds.
+     *
+     * @param {object} voice The voice.
+     * @param {number} from Starting gain.
+     * @param {number} to Ending gain.
+     * @param {number} when Context time the envelope starts, in seconds.
+     * @param {number} duration Duration in seconds.
+     * @param {string} mode The Crossfade mode.
+     */
     _ScheduleVoiceCrossfade(
         voice,
         from,
@@ -7413,7 +8173,11 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
     }
 
-    /** Marks the SFX side complete and closes the shared id when music agrees. */
+    /**
+     * Marks the SFX side complete and closes the shared id when music agrees.
+     *
+     * @param {number} playingID Playing ID.
+     */
     _FinishSfxPlaying(playingID)
     {
         const record = this._playing.get(playingID);
@@ -7430,7 +8194,11 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
     }
 
-    /** Marks the music side complete and closes the shared id when SFX agrees. */
+    /**
+     * Marks the music side complete and closes the shared id when SFX agrees.
+     *
+     * @param {number} playingID Playing ID.
+     */
     _FinishMusicPlaying(playingID)
     {
         const record = this._playing.get(playingID);
@@ -7446,7 +8214,11 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
     }
 
-    /** Finalizes one playing record and delivers external callbacks unless cancelled. */
+    /**
+     * Finalizes one playing record and delivers external callbacks unless cancelled.
+     *
+     * @param {number} playingID Playing ID.
+     */
     _FinishPlaying(playingID)
     {
         const record = this._playing.get(playingID);
@@ -7509,7 +8281,12 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         }
     }
 
-    /** Disconnects one emitter generation once no current or playing record owns it. */
+    /**
+     * Disconnects one emitter generation once no current or playing record owns it.
+     *
+     * @param {number} gameObjID Game object.
+     * @param {object|null} nodes The emitter node generation.
+     */
     _ReleaseRetiredEmitterNodes(gameObjID, nodes)
     {
         if (!nodes
@@ -7522,7 +8299,11 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         this._DisconnectEmitterNodes(nodes);
     }
 
-    /** Disconnects a no-longer-used emitter node generation. */
+    /**
+     * Disconnects a no-longer-used emitter node generation.
+     *
+     * @param {object} nodes The emitter node generation.
+     */
     _DisconnectEmitterNodes(nodes)
     {
         for (const modes of nodes.routeBranches.values())

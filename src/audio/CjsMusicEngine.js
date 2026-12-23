@@ -96,7 +96,12 @@ import {
 //   MIDI clips through Synth One, so those layers are audible there and
 //   missing here.
 
-/** Returns an existing numeric id or delegates name hashing to the canonical BNK helper. */
+/**
+ * Returns an existing numeric id or delegates name hashing to the canonical BNK helper.
+ *
+ * @param {number|string} name A numeric id, or a name to hash.
+ * @returns {number} The unsigned 32-bit id.
+ */
 export function wwiseIdFromName(name)
 {
     if (typeof name === "number") return name >>> 0;
@@ -808,7 +813,25 @@ export class CjsMusicEngine extends ICjsMusicEngine
     /** Ends the ducking subscription, or null. */
     _unsubscribeBusDucking = null;
 
-    /** Creates a scheduler over a Web Audio context and an optional authored graph. */
+    /**
+     * Creates a scheduler over a Web Audio context and an optional authored graph.
+     *
+     * @param {object} options Construction options.
+     * @param {object} [options.graph] The authored music graph.
+     * @param {AudioContext} options.context The Web Audio context the music plays in.
+     * @param {Function} [options.loadMedia] Called as `loadMedia(sourceId, track)`; returns or resolves to a decoded
+     *   buffer.
+     * @param {AudioNode} [options.destination=context.destination] The node the music output connects to.
+     * @param {Function} [options.random] Returns a random number for playlist and subtrack choices.
+     * @param {object} [options.busRtpcs] The buses' RTPC catalog.
+     * @param {object} [options.busStates] The buses' State catalog.
+     * @param {object|null} [options.globalReaders=null] Reads global RTPC and State values and their transition
+     *   boundaries.
+     * @param {CjsBusDuckingController} [options.busDuckingController] The ducking controller the music ducks through.
+     * @param {object} [options.busEffects] The buses' effect catalog.
+     * @param {CjsBusGraphRuntime} [options.busGraphRuntime] The bus graph runtime music routes resolve through.
+     * @param {CjsSharedBusMixer} [options.busMixer] The shared mixer the music mixes through.
+     */
     constructor({
         graph,
         context,
@@ -863,13 +886,21 @@ export class CjsMusicEngine extends ICjsMusicEngine
         this._musicGain.connect(this._destination);
     }
 
-    /** Returns the Web Audio gain feeding the configured music destination. */
+    /**
+     * Returns the Web Audio gain feeding the configured music destination.
+     *
+     * @returns {GainNode} The music output gain.
+     */
     get musicGain()
     {
         return this._musicGain;
     }
 
-    /** Music-bus volume (0..1); effects are unaffected. */
+    /**
+     * Sets the music-bus volume (0..1); effects are unaffected.
+     *
+     * @param {number} value Volume, clamped to 0..1.
+     */
     SetMusicVolume(value)
     {
         const volume = Math.max(0, Math.min(1, Number(value) || 0));
@@ -882,6 +913,11 @@ export class CjsMusicEngine extends ICjsMusicEngine
      * Replaces the authored graph and optional loader. Active playback is
      * cancelled before the new graph becomes visible; stale async loads are
      * rejected by the engine epoch.
+     *
+     * @param {object|null} graph The new authored graph.
+     * @param {object} [options={}] Replacement options.
+     * @param {Function|null} [options.loadMedia] The new media loader; defaults to the current one.
+     * @returns {CjsMusicEngine} This engine.
      */
     SetGraph(graph, { loadMedia = this._loadMedia } = {})
     {
@@ -895,7 +931,11 @@ export class CjsMusicEngine extends ICjsMusicEngine
         return this;
     }
 
-    /** Stops every active music instance. */
+    /**
+     * Stops every active music instance.
+     *
+     * @param {number} [fadeOutDuration=0] Fade in milliseconds.
+     */
     StopAll(fadeOutDuration = 0)
     {
         const ms = Number(fadeOutDuration);
@@ -911,13 +951,22 @@ export class CjsMusicEngine extends ICjsMusicEngine
         }
     }
 
-    /** Releases one decoded-buffer promise from the source cache. */
+    /**
+     * Releases one decoded-buffer promise from the source cache.
+     *
+     * @param {string} sourceId Music source ID.
+     * @returns {boolean} Whether a cached entry was removed.
+     */
     ReleaseMedia(sourceId)
     {
         return this._buffers.delete(sourceId);
     }
 
-    /** Releases every decoded-buffer promise and returns the removed count. */
+    /**
+     * Releases every decoded-buffer promise and returns the removed count.
+     *
+     * @returns {number} How many entries were removed.
+     */
     ClearMedia()
     {
         const count = this._buffers.size;
@@ -925,13 +974,19 @@ export class CjsMusicEngine extends ICjsMusicEngine
         return count;
     }
 
-    /** Active decoded-media cache size. */
+    /**
+     * Returns the active decoded-media cache size.
+     *
+     * @returns {number} How many sources are cached.
+     */
     GetCachedMediaCount()
     {
         return this._buffers.size;
     }
 
-    /** Cancels playback and releases graph-owned WebAudio/cache state. Safe to call more than once. */
+    /**
+     * Cancels playback and releases graph-owned WebAudio/cache state. Safe to call more than once.
+     */
     Dispose()
     {
         this.StopAll(0);
@@ -957,13 +1012,20 @@ export class CjsMusicEngine extends ICjsMusicEngine
      * invalid position, as it did before this method was declared.
      *
      * @notImplemented
+     * @param {number} _playingID Playing ID; unused.
+     * @returns {number} Always -1.
      */
     GetSourcePlayPosition(_playingID)
     {
         return -1;
     }
 
-    /** True when this engine owns the event or one retained music program. */
+    /**
+     * Returns true when this engine owns the event or one retained music program.
+     *
+     * @param {string} eventName Event name.
+     * @returns {boolean} Whether the graph targets, stops, sets switches for, or holds a program for the event.
+     */
     HandlesEvent(eventName)
     {
         if (!this._graph) return false;
@@ -973,7 +1035,12 @@ export class CjsMusicEngine extends ICjsMusicEngine
             || this._GetProgram(eventName));
     }
 
-    /** Returns one event's authored Pause/Resume program, or undefined; a graph with none leaves them out. */
+    /**
+     * Returns one event's authored Pause/Resume program, or undefined; a graph with none leaves them out.
+     *
+     * @param {string} eventName Event name.
+     * @returns {object[]|undefined} The program's actions, or undefined.
+     */
     _GetProgram(eventName)
     {
         const { programs } = this._graph;
@@ -986,6 +1053,14 @@ export class CjsMusicEngine extends ICjsMusicEngine
      * Immediate setter events apply their values during the post. Fixed-delay
      * setters stay live on the AudioContext clock; play events start graph
      * playback. Returns true when the id stays live.
+     *
+     * @param {string} eventName Event name.
+     * @param {number} playingID The playing ID the caller allocated.
+     * @param {Function} [onFinished] Called once when the post completes.
+     * @param {object} [options={}] Post options.
+     * @param {Map|null} [options.busVolumeStates=null] The Bus Volume states the music's bus gains follow.
+     * @param {number} [options.gameObjID=3] The posting game object.
+     * @returns {boolean} Whether the playing ID stays live.
      */
     PostEvent(
         eventName,
@@ -1107,6 +1182,9 @@ export class CjsMusicEngine extends ICjsMusicEngine
      * boundary, timeline and future clips by the frozen interval, recreates
      * each source at its retained offset, and keeps the playlist iterator,
      * random/shuffle history and sequence positions.
+     *
+     * @param {object[]|undefined} program The program's actions; undefined applies nothing.
+     * @param {number} gameObjID The posting game object.
      */
     _ApplyMusicProgram(program, gameObjID)
     {
@@ -1143,7 +1221,12 @@ export class CjsMusicEngine extends ICjsMusicEngine
         }
     }
 
-    /** Starts an authored fade whose completion freezes the musical clock. */
+    /**
+     * Starts an authored fade whose completion freezes the musical clock.
+     *
+     * @param {MusicInstance} instance The instance to pause.
+     * @param {object} action The Pause action.
+     */
     _BeginAuthoredPause(instance, action)
     {
         const now = this._context.currentTime;
@@ -1174,7 +1257,12 @@ export class CjsMusicEngine extends ICjsMusicEngine
         }
     }
 
-    /** Returns how far ahead an instance is queued; a playlist's transitions can need more. */
+    /**
+     * Returns how far ahead an instance is queued; a playlist's transitions can need more.
+     *
+     * @param {MusicInstance} instance The instance.
+     * @returns {number} The lookahead in seconds.
+     */
     _ScheduleHorizon(instance)
     {
         const node = this._graph.nodes[instance.resolvedTargetId];
@@ -1184,7 +1272,11 @@ export class CjsMusicEngine extends ICjsMusicEngine
             : SCHEDULE_HORIZON_SECONDS;
     }
 
-    /** Extends one pausing playlist through its exact audible lookahead. */
+    /**
+     * Extends one pausing playlist through its exact audible lookahead.
+     *
+     * @param {MusicInstance} instance The pausing instance.
+     */
     _QueueThroughAuthoredPause(instance)
     {
         const pause = instance.authoredPause;
@@ -1201,7 +1293,12 @@ export class CjsMusicEngine extends ICjsMusicEngine
         }
     }
 
-    /** Freezes source offsets and invalidates preparations at the fade edge. */
+    /**
+     * Freezes source offsets and invalidates preparations at the fade edge.
+     *
+     * @param {MusicInstance} instance The instance.
+     * @param {number} pauseAt Context time of the fade edge, in seconds.
+     */
     _FreezeAuthoredPause(instance, pauseAt)
     {
         instance.authoredPause.phase = "paused";
@@ -1212,7 +1309,12 @@ export class CjsMusicEngine extends ICjsMusicEngine
         }
     }
 
-    /** Cancels a pending freeze or resumes the retained timeline in place. */
+    /**
+     * Cancels a pending freeze or resumes the retained timeline in place.
+     *
+     * @param {MusicInstance} instance The instance to resume.
+     * @param {object} action The Resume action.
+     */
     _ResumeAuthoredPause(instance, action)
     {
         const state = instance.authoredPause;
@@ -1271,7 +1373,15 @@ export class CjsMusicEngine extends ICjsMusicEngine
         this.Process();
     }
 
-    /** Schedules the instance-level Wwise curve on every output topology. */
+    /**
+     * Schedules the instance-level Wwise curve on every output topology.
+     *
+     * @param {MusicInstance} instance The instance.
+     * @param {number} to The target gain.
+     * @param {number} duration Fade duration in seconds.
+     * @param {number} curve Wwise curve index.
+     * @param {number} now Context time the fade starts, in seconds.
+     */
     _SetAuthoredOutputEnvelope(instance, to, duration, curve, now)
     {
         const from = EvaluateFadeEnvelope(instance.authoredOutputEnvelope, now);
@@ -1291,7 +1401,12 @@ export class CjsMusicEngine extends ICjsMusicEngine
         }
     }
 
-    /** Collects the active gain parameters controlled by authored fades. */
+    /**
+     * Collects the active gain parameters controlled by authored fades.
+     *
+     * @param {MusicInstance} instance The instance.
+     * @returns {AudioParam[]} The instance gain and its route mixer gains.
+     */
     _AuthoredOutputParams(instance)
     {
         return [
@@ -1301,7 +1416,12 @@ export class CjsMusicEngine extends ICjsMusicEngine
         ];
     }
 
-    /** Applies the current authored output envelope to a lazily created route. */
+    /**
+     * Applies the current authored output envelope to a lazily created route.
+     *
+     * @param {MusicInstance} instance The instance.
+     * @param {AudioParam} param The new route's gain parameter.
+     */
     _ApplyAuthoredOutputEnvelope(instance, param)
     {
         const envelope = instance.authoredOutputEnvelope;
@@ -1330,7 +1450,13 @@ export class CjsMusicEngine extends ICjsMusicEngine
         }
     }
 
-    /** Stops authored music; Wwise Break does not affect music objects. */
+    /**
+     * Stops authored music; Wwise Break does not affect music objects.
+     *
+     * @param {string} action The action; only `"stop"` has an effect.
+     * @param {number} playingID Playing ID.
+     * @param {number} [fadeOutDuration=1000] Fade in milliseconds.
+     */
     ExecuteAction(action, playingID, fadeOutDuration = 1000)
     {
         if (action !== "stop")
@@ -1370,6 +1496,10 @@ export class CjsMusicEngine extends ICjsMusicEngine
      * `false` when it had no applicable live authored item. `preparing`
      * reports a retained item still loading for resume. This is separate from
      * bank-authored music Pause/Resume actions handled by `PostEvent()`.
+     *
+     * @param {number} playingID Playing ID.
+     * @returns {{active: boolean, preparing: boolean, paused: boolean, canPause: boolean, canResume: boolean,
+     *   canPrevious: boolean, canNext: boolean, canRandom: boolean, choiceCount: number}} The capabilities.
      */
     GetTransportCapabilities(playingID)
     {
@@ -1414,6 +1544,10 @@ export class CjsMusicEngine extends ICjsMusicEngine
      * Soft-pauses one playing id while retaining its authored item.
      * `fadeOutDuration` is in milliseconds (default 30). Transport extension;
      * see `GetTransportCapabilities()`.
+     *
+     * @param {number} playingID Playing ID.
+     * @param {number} [fadeOutDuration=30] Fade in milliseconds.
+     * @returns {boolean} Whether any instance paused.
      */
     PauseTransport(playingID, fadeOutDuration = 30)
     {
@@ -1448,7 +1582,12 @@ export class CjsMusicEngine extends ICjsMusicEngine
         return changed;
     }
 
-    /** Resumes a soft-paused playing id at its retained authored item. */
+    /**
+     * Resumes a soft-paused playing id at its retained authored item.
+     *
+     * @param {number} playingID Playing ID.
+     * @returns {boolean} Whether any instance was queued to resume.
+     */
     ResumeTransport(playingID)
     {
         const queued = [];
@@ -1468,7 +1607,13 @@ export class CjsMusicEngine extends ICjsMusicEngine
         return queued.length > 0;
     }
 
-    /** Moves within the current authored playlist/track selection. */
+    /**
+     * Moves within the current authored playlist/track selection.
+     *
+     * @param {number} playingID Playing ID.
+     * @param {number} direction Negative steps back; anything else steps forward.
+     * @returns {boolean} Whether any instance changed its choice.
+     */
     StepTransport(playingID, direction)
     {
         const instances = this._GroupInstances(playingID);
@@ -1508,7 +1653,12 @@ export class CjsMusicEngine extends ICjsMusicEngine
         return changed;
     }
 
-    /** Chooses another item inside the current authored playlist/track. */
+    /**
+     * Chooses another item inside the current authored playlist/track.
+     *
+     * @param {number} playingID Playing ID.
+     * @returns {boolean} Whether any instance changed its choice.
+     */
     RandomTransport(playingID)
     {
         const instances = this._GroupInstances(playingID);
@@ -1554,25 +1704,42 @@ export class CjsMusicEngine extends ICjsMusicEngine
      * Switch input by name or id; music treats switches and states as tree
      * arguments. Music switches are global, so the posting game object is
      * not read.
+     *
+     * @param {number|string} group Switch group name or id.
+     * @param {number|string} value Switch value name or id.
      */
     SetSwitch(group, value)
     {
         this._SetValue(wwiseIdFromName(group), wwiseIdFromName(value));
     }
 
-    /** State input by name or id; states and switches share graph arguments. */
+    /**
+     * Sets a state input by name or id; states and switches share graph arguments.
+     *
+     * @param {number|string} group State group name or id.
+     * @param {number|string} value State name or id.
+     */
     SetState(group, value)
     {
         this._SetValue(wwiseIdFromName(group), wwiseIdFromName(value));
     }
 
-    /** Active instance count (introspection/tests). */
+    /**
+     * Returns the active instance count (introspection/tests).
+     *
+     * @returns {number} How many playing IDs are live.
+     */
     GetPlayingCount()
     {
         return this._groups.size;
     }
 
-    /** Currently resolved target node id of an instance (introspection/tests). */
+    /**
+     * Returns the currently resolved target node id of an instance (introspection/tests).
+     *
+     * @param {number} playingID Playing ID.
+     * @returns {number|null} The target node id, or null.
+     */
     GetResolvedTarget(playingID)
     {
         // A group that only waits on delayed setters has no instance.
@@ -1581,7 +1748,12 @@ export class CjsMusicEngine extends ICjsMusicEngine
         return instance === undefined ? null : instance.resolvedTargetId;
     }
 
-    /** Returns one playing id's instances, none when the id is not live. */
+    /**
+     * Returns one playing id's instances, none when the id is not live.
+     *
+     * @param {number} playingID Playing ID.
+     * @returns {MusicInstance[]} The instances.
+     */
     _GroupInstances(playingID)
     {
         const group = this._groups.get(playingID);
@@ -1643,7 +1815,11 @@ export class CjsMusicEngine extends ICjsMusicEngine
         }
     }
 
-    /** Freezes music instances whose authored Pause fade has completed. */
+    /**
+     * Freezes music instances whose authored Pause fade has completed.
+     *
+     * @param {number} now Context time, in seconds.
+     */
     _FinalizeDueAuthoredPauses(now)
     {
         for (const instance of this._instances.values())
@@ -1656,7 +1832,11 @@ export class CjsMusicEngine extends ICjsMusicEngine
         }
     }
 
-    /** Applies all due fixed-delay music setters in stable authored order. */
+    /**
+     * Applies all due fixed-delay music setters in stable authored order.
+     *
+     * @param {number} now Context time, in seconds.
+     */
     _ProcessScheduledSetters(now)
     {
         while (this._scheduledSetters.length
@@ -1691,7 +1871,11 @@ export class CjsMusicEngine extends ICjsMusicEngine
         }
     }
 
-    /** Applies one setter batch and reevaluates each live instance once. */
+    /**
+     * Applies one setter batch and reevaluates each live instance once.
+     *
+     * @param {object[]} setters The setters to apply.
+     */
     _ApplySetterBatch(setters)
     {
         for (const setter of setters)
@@ -1719,7 +1903,11 @@ export class CjsMusicEngine extends ICjsMusicEngine
         }
     }
 
-    /** Cancels every pending setter owned by one playing id. */
+    /**
+     * Cancels every pending setter owned by one playing id.
+     *
+     * @param {object} group The playing ID's group.
+     */
     _CancelScheduledSetters(group)
     {
         if (!group || group.pendingSetters <= 0) return;
@@ -1728,7 +1916,11 @@ export class CjsMusicEngine extends ICjsMusicEngine
         group.pendingSetters = 0;
     }
 
-    /** Completes a music post after both instances and setters settle. */
+    /**
+     * Completes a music post after both instances and setters settle.
+     *
+     * @param {object} group The playing ID's group.
+     */
     _MaybeFinishGroup(group)
     {
         if (!group || group.finished || group.instances.size
@@ -1744,6 +1936,9 @@ export class CjsMusicEngine extends ICjsMusicEngine
     /**
      * Drops segment graphs whose audible window and callback grace period
      * passed, including outgoing audio retained by an authored-silence state.
+     *
+     * @param {MusicInstance} instance The instance.
+     * @param {number} now Context time, in seconds.
      */
     _PruneScheduledSegments(instance, now)
     {
@@ -1775,6 +1970,8 @@ export class CjsMusicEngine extends ICjsMusicEngine
      * its prepared media loaded, a truthful lifecycle state, and realized,
      * audible, pending, failed, missed, and ended source counts for each
      * segment.
+     *
+     * @returns {object[]} One entry per playing instance.
      */
     GetStatus()
     {
@@ -1928,7 +2125,12 @@ export class CjsMusicEngine extends ICjsMusicEngine
         });
     }
 
-    /** Stores one switch/state argument and reevaluates every live instance. */
+    /**
+     * Stores one switch/state argument and reevaluates every live instance.
+     *
+     * @param {number} groupId Switch or state group id.
+     * @param {number} valueId Switch value or state id.
+     */
     _SetValue(groupId, valueId)
     {
         this._FinalizeDueAuthoredPauses(this._context.currentTime);
@@ -1958,7 +2160,12 @@ export class CjsMusicEngine extends ICjsMusicEngine
         }
     }
 
-    /** Returns one stored switch/state argument, defaulting to authored key zero. */
+    /**
+     * Returns one stored switch/state argument, defaulting to authored key zero.
+     *
+     * @param {number} groupId Switch or state group id.
+     * @returns {number} The stored value id, or 0.
+     */
     _GetValue(groupId)
     {
         return this._switchValues.get(groupId >>> 0) ?? 0;
@@ -1970,6 +2177,8 @@ export class CjsMusicEngine extends ICjsMusicEngine
      * Switch roots remain alive when their initial branch is silent or
      * unavailable because a later setter can recover them. Direct targets
      * have no alternate branch and finish when their media cannot sound.
+     *
+     * @param {MusicInstance} instance The new instance.
      */
     _BeginInitialTarget(instance)
     {
@@ -2089,6 +2298,11 @@ export class CjsMusicEngine extends ICjsMusicEngine
      * Resolves through nested switch containers and retains the exact path.
      * A null target means authored silence, an unmatched path, or content
      * absent from the installed graph.
+     *
+     * @param {number} rootId The node id to resolve from.
+     * @param {Function} [getValue] Returns the value id for a group id; defaults to the stored values.
+     * @returns {{targetId: number|null, route: object[], meter: object|null}} The target, the switch decisions on the
+     *   way, and the effective meter.
      */
     _ResolveTarget(rootId, getValue = groupId => this._GetValue(groupId))
     {
@@ -2132,6 +2346,10 @@ export class CjsMusicEngine extends ICjsMusicEngine
      * resolve to if this setter event were posted on top of the CURRENT
      * switch/state values. Null = that state has nothing to play - UIs use
      * this to hide unavailable music options, which shift with state.
+     *
+     * @param {string} eventName The setter event.
+     * @param {number} rootId The root node id.
+     * @returns {number|null} The target node id, or null when there is nothing to play.
      */
     PreviewSwitchEvent(eventName, rootId)
     {
@@ -2153,6 +2371,8 @@ export class CjsMusicEngine extends ICjsMusicEngine
      * Fading the outgoing music before the incoming buffers exist would leave
      * a silence gap exactly as long as the fetch/decode - so the musical
      * transition is computed only once the destination can actually sound.
+     *
+     * @param {MusicInstance} instance The instance.
      */
     _ReevaluateInstance(instance)
     {
@@ -2307,6 +2527,14 @@ export class CjsMusicEngine extends ICjsMusicEngine
      * Creates and preloads the exact bridge and destination plans that will
      * later be scheduled. Sequence-track positions are projected on a clone
      * and are committed only if the transition itself commits.
+     *
+     * @param {MusicInstance} instance The instance.
+     * @param {number} targetId The destination node id.
+     * @param {object|null} rule The transition rule, or null.
+     * @param {number} generation The instance's pending generation for this change.
+     * @param {object|null} targetMeter The destination's effective meter.
+     * @param {object|null} ruleMeter The meter the transition segment inherits.
+     * @returns {Promise<object|null>} The preparation, or null when it is stale.
      */
     _PrepareTransition(
         instance,
@@ -2333,6 +2561,15 @@ export class CjsMusicEngine extends ICjsMusicEngine
      * Builds, preloads, and validates one exact selection transaction.
      * Cursor or switch-track drift during loading causes a fresh plan under
      * the same event generation; stale target/graph work returns null.
+     *
+     * @param {MusicInstance} instance The instance.
+     * @param {number} targetId The destination node id.
+     * @param {number|null} transitionSegmentId The bridge segment id, or null.
+     * @param {number} generation The instance's pending generation for this change.
+     * @param {object|null} targetMeter The destination's effective meter.
+     * @param {object|null} ruleMeter The meter the bridge segment inherits.
+     * @returns {Promise<{available: boolean, destinationPlan: object|null, transitionPlan: object|null, transaction:
+     *   object}|null>} The preparation, or null when it is stale.
      */
     _PrepareSelection(
         instance,
@@ -2408,7 +2645,12 @@ export class CjsMusicEngine extends ICjsMusicEngine
         return attempt();
     }
 
-    /** Creates a draft over live sequence cursors and switch-track values. */
+    /**
+     * Creates a draft over live sequence cursors and switch-track values.
+     *
+     * @param {MusicInstance} instance The instance.
+     * @returns {object} The draft transaction.
+     */
     _CreateSelectionTransaction(instance)
     {
         return {
@@ -2421,7 +2663,13 @@ export class CjsMusicEngine extends ICjsMusicEngine
         };
     }
 
-    /** True when no live cursor or switch dependency changed during loading. */
+    /**
+     * Returns true when no live cursor or switch dependency changed during loading.
+     *
+     * @param {MusicInstance} instance The instance.
+     * @param {object} transaction The draft transaction.
+     * @returns {boolean} Whether the draft still matches the live state.
+     */
     _ValidateSelectionTransaction(instance, transaction)
     {
         for (const [ trackId, base ] of transaction.sequenceBases)
@@ -2442,7 +2690,9 @@ export class CjsMusicEngine extends ICjsMusicEngine
         return true;
     }
 
-    /** Reapplies live Bus Volume and filter state to scheduled routes. */
+    /**
+     * Reapplies live Bus Volume and filter state to scheduled routes.
+     */
     RefreshBusVolumeGains()
     {
         for (const instance of this._instances.values())
@@ -2494,25 +2744,36 @@ export class CjsMusicEngine extends ICjsMusicEngine
         }
     }
 
-    /** Reapplies dynamic Bus Volume RTPCs to every scheduled route. */
+    /**
+     * Reapplies dynamic Bus Volume RTPCs to every scheduled route.
+     */
     RefreshBusRtpcs()
     {
         this.RefreshBusVolumeGains();
     }
 
-    /** Reapplies dynamic Immediate Audio Bus States to scheduled routes. */
+    /**
+     * Reapplies dynamic Immediate Audio Bus States to scheduled routes.
+     */
     RefreshBusStates()
     {
         this.RefreshBusVolumeGains();
     }
 
-    /** Reapplies the shared SFX/music Audio Bus ducking envelopes. */
+    /**
+     * Reapplies the shared SFX/music Audio Bus ducking envelopes.
+     */
     RefreshBusDucking()
     {
         this.RefreshBusVolumeGains();
     }
 
-    /** Atomically applies draft sequence advances after successful prepare. */
+    /**
+     * Atomically applies draft sequence advances after successful prepare.
+     *
+     * @param {MusicInstance} instance The instance.
+     * @param {object} transaction The prepared transaction.
+     */
     _CommitSelectionTransaction(instance, transaction)
     {
         for (const [ trackId, advances ] of transaction.sequenceAdvances)
@@ -2530,6 +2791,10 @@ export class CjsMusicEngine extends ICjsMusicEngine
     /**
      * Finishes an exhausted iterator after its authored exit boundary and
      * every still-live clip tail. Ended sources cannot extend the instance.
+     *
+     * @param {MusicInstance} instance The instance.
+     * @param {number} now Context time, in seconds.
+     * @returns {boolean} Whether the instance finished.
      */
     _FinishExhaustedInstance(instance, now)
     {
@@ -2575,6 +2840,11 @@ export class CjsMusicEngine extends ICjsMusicEngine
     /**
      * Creates one target iterator and consumes its first exact segment,
      * pinning every selected random/sequence/switch subtrack for scheduling.
+     *
+     * @param {number} targetId The target node id.
+     * @param {object} transaction The draft transaction the selections are recorded in.
+     * @param {object|null} [effectiveMeter=null] The meter the target inherits.
+     * @returns {object|null} The plan, or null when the target is not in the graph.
      */
     _CreatePlaybackPlan(targetId, transaction, effectiveMeter = null)
     {
@@ -2643,7 +2913,13 @@ export class CjsMusicEngine extends ICjsMusicEngine
         };
     }
 
-    /** Preloads only the media selected by one pinned first-segment plan. */
+    /**
+     * Preloads only the media selected by one pinned first-segment plan.
+     *
+     * @param {object|null} plan The plan.
+     * @returns {Promise<boolean>} Whether the plan needs no media or at least one of its sources loaded; false for a
+     *   missing plan or segment.
+     */
     _PreparePlaybackPlan(plan)
     {
         if (!plan)
@@ -2705,7 +2981,12 @@ export class CjsMusicEngine extends ICjsMusicEngine
         });
     }
 
-    /** Enumerates authored segment and random/sequence subtrack choices. */
+    /**
+     * Enumerates authored segment and random/sequence subtrack choices.
+     *
+     * @param {MusicInstance} instance The instance.
+     * @returns {object[]} The choices, each `{ segmentId, subTracks }`.
+     */
     _GetTransportChoices(instance)
     {
         const cached = this._transportChoices.get(instance.resolvedTargetId);
@@ -2772,7 +3053,12 @@ export class CjsMusicEngine extends ICjsMusicEngine
         return choices;
     }
 
-    /** Stable comparison key for one internal authored transport choice. */
+    /**
+     * Returns a stable comparison key for one internal authored transport choice.
+     *
+     * @param {{segmentId: number, subTracks: Map}} choice The choice.
+     * @returns {string} The key.
+     */
     _TransportChoiceKey(choice)
     {
         return [
@@ -2782,7 +3068,13 @@ export class CjsMusicEngine extends ICjsMusicEngine
         ].join("|");
     }
 
-    /** Locates the audible/current scheduled item in the enumerated choices. */
+    /**
+     * Locates the audible/current scheduled item in the enumerated choices.
+     *
+     * @param {MusicInstance} instance The instance.
+     * @returns {{instance: MusicInstance, choices: object[], choice: object|null, index: number}} The choices, the
+     *   current one and its index.
+     */
     _GetTransportState(instance)
     {
         const choices = this._GetTransportChoices(instance);
@@ -2845,7 +3137,13 @@ export class CjsMusicEngine extends ICjsMusicEngine
         };
     }
 
-    /** Preloads every changed layer, then commits them at one context time. */
+    /**
+     * Preloads every changed layer, then commits them at one context time.
+     *
+     * @param {Array<{instance: MusicInstance, choice: object}>} selections The instances and their new choices.
+     * @param {object} [options={}] Queue options.
+     * @param {boolean} [options.resume=false] Whether the selections resume paused instances.
+     */
     _QueueTransportGroup(selections, { resume = false } = {})
     {
         if (!selections.length) return;
@@ -2918,7 +3216,13 @@ export class CjsMusicEngine extends ICjsMusicEngine
         }).catch(clearPending);
     }
 
-    /** Creates the pinned segment/subtrack plan for a transport selection. */
+    /**
+     * Creates the pinned segment/subtrack plan for a transport selection.
+     *
+     * @param {MusicInstance} instance The instance.
+     * @param {object} choice The selected choice.
+     * @returns {object|null} The plan, or null when the target or segment does not qualify.
+     */
     _CreateTransportPlan(instance, choice)
     {
         const targetId = instance.resolvedTargetId;
@@ -2959,7 +3263,16 @@ export class CjsMusicEngine extends ICjsMusicEngine
         };
     }
 
-    /** Restarts one live instance at an explicitly selected authored item. */
+    /**
+     * Restarts one live instance at an explicitly selected authored item.
+     *
+     * @param {MusicInstance} instance The instance.
+     * @param {object} choice The selected choice.
+     * @param {object|null} [plan] The plan; created from the choice when omitted.
+     * @param {number} [now] Context time to restart at; the current time when omitted.
+     * @param {boolean} [runProcess=true] Whether `Process()` runs afterwards.
+     * @returns {boolean} Whether the instance restarted.
+     */
     _RestartTransportChoice(
         instance,
         choice,
@@ -3011,6 +3324,10 @@ export class CjsMusicEngine extends ICjsMusicEngine
      * current segment's musical timeline. AkSyncType: 0 Immediate,
      * 1 NextGrid, 2 NextBar, 3 NextBeat; cue-synced types return null and
      * transition at the segment boundary instead.
+     *
+     * @param {MusicInstance} instance The instance.
+     * @param {object|null} rule The transition rule, or null.
+     * @returns {number|null} The context time, or null to transition at the segment boundary.
      */
     _TransitionTime(instance, rule)
     {
@@ -3047,6 +3364,9 @@ export class CjsMusicEngine extends ICjsMusicEngine
      *
      * Lookahead may already have queued later segments, so the last scheduled
      * segment is not necessarily the segment that owns the current sync point.
+     *
+     * @param {MusicInstance} instance The instance.
+     * @returns {object|null} The scheduled segment, or null.
      */
     _CurrentScheduledSegment(instance)
     {
@@ -3065,7 +3385,12 @@ export class CjsMusicEngine extends ICjsMusicEngine
         return current;
     }
 
-    /** Returns the current segment exit without using the lookahead frontier. */
+    /**
+     * Returns the current segment exit without using the lookahead frontier.
+     *
+     * @param {MusicInstance} instance The instance.
+     * @returns {number} The exit time, in context seconds.
+     */
     _CurrentSegmentBoundary(instance)
     {
         const current = this._CurrentScheduledSegment(instance);
@@ -3073,7 +3398,14 @@ export class CjsMusicEngine extends ICjsMusicEngine
         return current === null ? instance.boundary : current.endCtx;
     }
 
-    /** Selects the bottom-most matching Wwise transition rule. */
+    /**
+     * Selects the bottom-most matching Wwise transition rule.
+     *
+     * @param {object} node The container node holding the rules.
+     * @param {number|null} fromId The source node id.
+     * @param {number|null} toId The destination node id.
+     * @returns {object|null} The rule, or null when none matches.
+     */
     _FindRule(node, fromId, toId)
     {
         if (!node.rules) return null;
@@ -3101,7 +3433,16 @@ export class CjsMusicEngine extends ICjsMusicEngine
         return null;
     }
 
-    /** Applies one authored rule and schedules its bridge and destination. */
+    /**
+     * Applies one authored rule and schedules its bridge and destination.
+     *
+     * @param {MusicInstance} instance The instance.
+     * @param {object|null} rule The transition rule, or null.
+     * @param {number|null} target The destination node id.
+     * @param {object[]} route The switch decisions that reach the destination.
+     * @param {number} when Context time of the transition, in seconds.
+     * @param {object} preparation The preparation from `_PrepareTransition()`.
+     */
     _TransitionInstance(
         instance,
         rule,
@@ -3195,7 +3536,14 @@ export class CjsMusicEngine extends ICjsMusicEngine
         this.Process();
     }
 
-    /** Re-primes an instance iterator at a resolved graph target and time. */
+    /**
+     * Re-primes an instance iterator at a resolved graph target and time.
+     *
+     * @param {MusicInstance} instance The instance.
+     * @param {number|null} targetId The target node id.
+     * @param {number} startTime Context time to start at, in seconds.
+     * @param {object|null} [plan=null] A prepared plan for the target.
+     */
     _ResolveInstanceTo(instance, targetId, startTime, plan = null)
     {
         const node = this._graph.nodes[targetId];
@@ -3231,7 +3579,12 @@ export class CjsMusicEngine extends ICjsMusicEngine
         instance.playlistPreviousScheduled = null;
     }
 
-    /** Schedules one more segment at the instance boundary. False = done/starved. */
+    /**
+     * Schedules one more segment at the instance boundary. False = done/starved.
+     *
+     * @param {MusicInstance} instance The instance.
+     * @returns {boolean} Whether a segment was scheduled.
+     */
     _ScheduleNextSegment(instance)
     {
         let segmentId;
@@ -3330,7 +3683,25 @@ export class CjsMusicEngine extends ICjsMusicEngine
         return true;
     }
 
-    /** Creates one scheduled segment gain and queues all selected track clips. */
+    /**
+     * Creates one scheduled segment gain and queues all selected track clips.
+     *
+     * @param {MusicInstance} instance The instance.
+     * @param {object} segment The segment node.
+     * @param {number} segmentId The segment node id.
+     * @param {number} boundary Context time of the entry cue, in seconds.
+     * @param {number} entryCueMs Entry cue position, in milliseconds.
+     * @param {number} exitCueMs Exit cue position, in milliseconds.
+     * @param {object} [options={}] Scheduling options.
+     * @param {number|null} [options.targetId=instance.resolvedTargetId] The target the segment plays for.
+     * @param {boolean} [options.playPreEntry=true] Whether clip audio before the entry cue plays.
+     * @param {boolean} [options.playPostExit=true] Whether clip audio after the exit cue plays.
+     * @param {object|null} [options.meter=segment.meter] The segment's meter.
+     * @param {Map|null} [options.subTracks=null] Pinned subtrack indices, by track id.
+     * @param {Map|null} [options.preparedBuffers=null] Preloaded buffer promises, by source id.
+     * @param {number|null} [options.scheduleFloor=null] Context time used as now, or null for the current time.
+     * @returns {CjsMusicEngineScheduledSegment} The scheduled segment.
+     */
     _ScheduleSegmentClips(
         instance,
         segment,
@@ -3408,7 +3779,15 @@ export class CjsMusicEngine extends ICjsMusicEngine
         return scheduled;
     }
 
-    /** Selects the active subtrack for normal, random, or switch track modes. */
+    /**
+     * Selects the active subtrack for normal, random, or switch track modes.
+     *
+     * @param {number} trackId The track id.
+     * @param {object} track The track node.
+     * @param {Map} sequencePositions Sequence positions, by track id.
+     * @param {object|null} [transaction=null] A draft transaction that records the selection, or null.
+     * @returns {number} The subtrack index.
+     */
     _SelectSubTrack(
         trackId,
         track,
@@ -3455,7 +3834,22 @@ export class CjsMusicEngine extends ICjsMusicEngine
         return 0;
     }
 
-    /** Loads and schedules one clip within its allowed pre/post-entry window. */
+    /**
+     * Loads and schedules one clip within its allowed pre/post-entry window.
+     *
+     * @param {MusicInstance} instance The instance.
+     * @param {CjsMusicEngineScheduledSegment} scheduled The scheduled segment.
+     * @param {number} trackId The track id.
+     * @param {object} track The track node.
+     * @param {object} clip The clip.
+     * @param {number} boundary Context time of the entry cue, in seconds.
+     * @param {number} entryCueMs Entry cue position, in milliseconds.
+     * @param {number} exitCueMs Exit cue position, in milliseconds.
+     * @param {boolean} playPreEntry Whether clip audio before the entry cue plays.
+     * @param {boolean} playPostExit Whether clip audio after the exit cue plays.
+     * @param {Map|null} preparedBuffers Preloaded buffer promises, by source id.
+     * @param {number|null} scheduleFloor Context time used as now, or null for the current time.
+     */
     _ScheduleClip(
         instance,
         scheduled,
@@ -3544,6 +3938,13 @@ export class CjsMusicEngine extends ICjsMusicEngine
      * track ID, that feeds the bus route (or the segment gain when the track
      * has no bus path). Different tracks on one output route therefore keep
      * independent RTPC gains. This is a track-local stage, not a Bus Volume.
+     *
+     * @param {MusicInstance} instance The instance.
+     * @param {CjsMusicEngineScheduledSegment} scheduled The scheduled segment.
+     * @param {number} trackId The track id.
+     * @param {object} track The track node.
+     * @returns {AudioNode|null} The node the track's clips connect to, or null when the track has neither a bus path
+     *   nor RTPC curves.
      */
     _GetRouteGain(instance, scheduled, trackId, track)
     {
@@ -3631,6 +4032,12 @@ export class CjsMusicEngine extends ICjsMusicEngine
      * property. They follow the State timeline (see ScheduleMusicBusFilter).
      * Audio Bus Pitch is not read. The route exists before media loads, so
      * late buffers enter behind every scheduled fade.
+     *
+     * @param {MusicInstance} instance The instance.
+     * @param {CjsMusicEngineScheduledSegment} scheduled The scheduled segment.
+     * @param {number} trackId The track id.
+     * @param {object} track The track node.
+     * @returns {AudioNode} The route's input node.
      */
     _GetBusRouteGain(instance, scheduled, trackId, track)
     {
@@ -3779,7 +4186,14 @@ export class CjsMusicEngine extends ICjsMusicEngine
         return route.input;
     }
 
-    /** Gets one instance-local lane before a qualified shared music route. */
+    /**
+     * Gets one instance-local lane before a qualified shared music route.
+     *
+     * @param {MusicInstance} instance The instance.
+     * @param {object} busGraphRoute The resolved bus-graph route.
+     * @param {AudioNode} mixerInput The mixer input the lane feeds.
+     * @returns {GainNode} The lane's gain.
+     */
     _GetInstanceRouteGain(instance, busGraphRoute, mixerInput)
     {
         let gain = instance.routeMixerGains.get(busGraphRoute);
@@ -3799,7 +4213,13 @@ export class CjsMusicEngine extends ICjsMusicEngine
         return gain;
     }
 
-    /** Loads and retains one decoded music source, evicting failed results. */
+    /**
+     * Loads and retains one decoded music source, evicting failed results.
+     *
+     * @param {string} sourceId Music source ID.
+     * @param {object} track The track node the source belongs to.
+     * @returns {Promise<AudioBuffer|null>} The decoded buffer, or null when loading failed.
+     */
     _LoadBuffer(sourceId, track)
     {
         if (this._buffers.has(sourceId)) return this._buffers.get(sourceId);
@@ -3819,7 +4239,13 @@ export class CjsMusicEngine extends ICjsMusicEngine
         return pending;
     }
 
-    /** Applies an authored fade-in relative to a segment's entry cue. */
+    /**
+     * Applies an authored fade-in relative to a segment's entry cue.
+     *
+     * @param {CjsMusicEngineScheduledSegment} scheduledSegment The scheduled segment.
+     * @param {number} entryTime Context time of the entry cue, in seconds.
+     * @param {object|null} fade The authored fade, or null.
+     */
     _ApplyFadeIn(scheduledSegment, entryTime, fade)
     {
         const duration = FadeDuration(fade);
@@ -3857,7 +4283,15 @@ export class CjsMusicEngine extends ICjsMusicEngine
         });
     }
 
-    /** Applies an authored fade-out whose offset is relative to an exit cue. */
+    /**
+     * Applies an authored fade-out whose offset is relative to an exit cue.
+     *
+     * @param {CjsMusicEngineScheduledSegment} scheduledSegment The scheduled segment.
+     * @param {number} exitTime Context time of the exit cue, in seconds.
+     * @param {object|null} fade The authored fade, or null.
+     * @param {boolean} [allowPostExit=false] Whether audio after the exit cue may play.
+     * @param {boolean} [atExitCue=false] Whether the transition happens at the exit cue.
+     */
     _ApplySourceFade(
         scheduledSegment,
         exitTime,
@@ -3914,7 +4348,12 @@ export class CjsMusicEngine extends ICjsMusicEngine
         });
     }
 
-    /** Stops one live instance immediately or after an audible fade. */
+    /**
+     * Stops one live instance immediately or after an audible fade.
+     *
+     * @param {MusicInstance} instance The instance.
+     * @param {number} fadeSeconds Fade duration in seconds; 0 stops immediately.
+     */
     _StopInstance(instance, fadeSeconds)
     {
         if (instance.stopped) return;
@@ -3949,7 +4388,11 @@ export class CjsMusicEngine extends ICjsMusicEngine
         }
     }
 
-    /** Marks a naturally exhausted instance stopped and finalizes it. */
+    /**
+     * Marks a naturally exhausted instance stopped and finalizes it.
+     *
+     * @param {MusicInstance} instance The instance.
+     */
     _FinishInstance(instance)
     {
         if (instance.finished) return;
@@ -3958,7 +4401,11 @@ export class CjsMusicEngine extends ICjsMusicEngine
         this._FinalizeInstance(instance);
     }
 
-    /** Removes one instance, disconnects its gain, and fires completion once. */
+    /**
+     * Removes one instance, disconnects its gain, and fires completion once.
+     *
+     * @param {MusicInstance} instance The instance.
+     */
     _FinalizeInstance(instance)
     {
         if (instance.finished) return;

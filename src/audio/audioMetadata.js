@@ -13,7 +13,17 @@ import { finiteNumberOr } from "#utils/validation";
 //   eventsStoppedBy, essential flags. Missing enrichment degrades gracefully
 //   (radius 0, flags false - sound still plays; culling is less informed).
 
-/** Builds repository-ready audio metadata from raw SoundbanksInfo JSON, optionally merged with caller-supplied enrichment. */
+/**
+ * Builds repository-ready audio metadata from raw SoundbanksInfo JSON, optionally merged with caller-supplied
+ * enrichment.
+ *
+ * @param {object} soundbanksInfo The parsed SoundbanksInfo.json document, or its inner `SoundBanksInfo` object.
+ * @param {object|null} [enrichment=null] Plain-JSON audio metadata whose `Events`, `SoundBanks` and `WemFileIDs`
+ *   entries override and extend the built ones.
+ * @throws {TypeError} When the document has no `SoundBanks` array.
+ * @returns {{Events: object, SoundBanks: object, WemFileIDs: object}} The metadata, keyed by event name, bank file name
+ *   and wem ID.
+ */
 export function audioMetadataFromSoundbanksInfo(soundbanksInfo, enrichment = null)
 {
     const document = soundbanksInfo.SoundBanksInfo || soundbanksInfo;

@@ -109,6 +109,11 @@ export class CjsSfxEngine
 
     /**
      * Creates an interpreter for an installed, validated SFX graph.
+     *
+     * @param {object} [options={}] Construction options.
+     * @param {object} options.graph The installed SFX graph: `events`, `nodes` and optional `programs`.
+     * @param {Function} [options.random=carbonRandom.host] Returns a random number for container selection.
+     * @throws {TypeError} When the graph is not an object.
      */
     constructor({ graph, random = carbonRandom.host } = {})
     {
@@ -150,7 +155,12 @@ export class CjsSfxEngine
         }
     }
 
-    /** Returns whether the graph owns one event name. */
+    /**
+     * Returns whether the graph owns one event name.
+     *
+     * @param {string} eventName Event name.
+     * @returns {boolean} Whether the graph has roots or a program for the event.
+     */
     HandlesEvent(eventName)
     {
         const name = String(eventName);
@@ -159,7 +169,12 @@ export class CjsSfxEngine
             || Array.isArray(this._programs[name]);
     }
 
-    /** Returns whether one authored event program contains a Stop action. */
+    /**
+     * Returns whether one authored event program contains a Stop action.
+     *
+     * @param {string} eventName Event name.
+     * @returns {boolean} Whether the event's program has a Stop action.
+     */
     HasStopAction(eventName)
     {
         const program = this._programs[String(eventName)];
@@ -173,6 +188,10 @@ export class CjsSfxEngine
      *
      * Random history and step-sequence positions are isolated per game object.
      * Parallel roots and blend nodes may return multiple simultaneous leaves.
+     *
+     * @param {string} eventName Event name.
+     * @param {object} controls The post's controls: game object, switch, state and RTPC readers.
+     * @returns {object[]} The selected sound leaves of every Play operation.
      */
     ResolveEvent(eventName, controls)
     {
@@ -201,6 +220,11 @@ export class CjsSfxEngine
      *
      * Immediate SetSwitch, SetState, and Game Parameter actions execute in
      * their authored position so each later Play sees the updated controls.
+     *
+     * @param {string} eventName Event name.
+     * @param {object} controls The post's controls: game object, switch, state and RTPC readers and writers.
+     * @returns {object[]|null} The operations in authored order, or null when the event's roots or program are
+     *   malformed.
      */
     ResolveProgram(eventName, controls)
     {
@@ -498,6 +522,11 @@ export class CjsSfxEngine
      *
      * The opaque token comes from ResolveProgram and remains owned by this
      * interpreter. Backend code only retains it between physical batches.
+     *
+     * @param {object} token A continuation token from `ResolveProgram()`.
+     * @param {object} controls The post's controls.
+     * @throws {TypeError} When the token is unknown or invalidated.
+     * @returns {object[]} The next Play operation, or an empty array when the traversal is done.
      */
     ContinueProgram(token, controls)
     {
@@ -638,6 +667,12 @@ export class CjsSfxEngine
      * Resolves a continuation speculatively for Crossfade media prefetch.
      * Selection state is committed only when the prepared batch reaches its
      * audible boundary; cancellation leaves the traversal unchanged.
+     *
+     * @param {object} token A continuation token from `ResolveProgram()`.
+     * @param {object} controls The post's controls.
+     * @throws {TypeError} When the token is unknown, or belongs to a Continuous Switch or nested Trigger Rate session.
+     * @returns {{program: object[], commit: Function, rollback: Function}} The prepared operations, with `commit` to
+     *   apply their selection state and `rollback` to drop it.
      */
     PrepareProgram(token, controls)
     {
@@ -674,25 +709,44 @@ export class CjsSfxEngine
         });
     }
 
-    /** Captures one selection-state key before speculative mutation. */
+    /**
+     * Captures one selection-state key before speculative mutation.
+     *
+     * @param {Map} map The selection-state map about to change.
+     * @param {string} key The state key.
+     */
     _TrackSelectionMutation(map, key)
     {
         this._selectionLedger.TrackMutation(map, key);
     }
 
-    /** Records one mergeable selection effect for speculative commit. */
+    /**
+     * Records one mergeable selection effect for speculative commit.
+     *
+     * @param {object} operation The selection effect.
+     */
     _RecordSelectionOperation(operation)
     {
         this._selectionLedger.RecordOperation(operation);
     }
 
-    /** Returns speculative random children reserved on one state key. */
+    /**
+     * Returns speculative random children reserved on one state key.
+     *
+     * @param {string} key The state key.
+     * @returns {Set<number>} The reserved child indices.
+     */
     _ReservedRandomSelections(key)
     {
         return this._selectionLedger.ReservedRandomSelections(key);
     }
 
-    /** Samples one authored Continuous transition duration. */
+    /**
+     * Samples one authored Continuous transition duration.
+     *
+     * @param {object} token The Continuous traversal token.
+     * @returns {number} The duration in milliseconds.
+     */
     _SampleContinuousTransition(token)
     {
         return SampleRandomizedValue(
@@ -702,7 +756,12 @@ export class CjsSfxEngine
         );
     }
 
-    /** Returns whether a selected Continuous child has a successor. */
+    /**
+     * Returns whether a selected Continuous child has a successor.
+     *
+     * @param {object} token The Continuous traversal token.
+     * @returns {boolean} Whether another child follows in this pass or another pass remains.
+     */
     _ContinuousHasMore(token)
     {
         if (token.remainingInPass > 0)
@@ -716,6 +775,12 @@ export class CjsSfxEngine
 
     /**
      * Evaluates one resolved leaf's current linear gain from RTPC controls.
+     *
+     * @param {object} selection A resolved sound leaf.
+     * @param {object} controls The post's controls.
+     * @param {number} [voiceVolumeDb] Voice Volume in decibels; read from the controls when omitted.
+     * @param {number} [at] Control time to read at; the current time when omitted.
+     * @returns {number} The linear gain; 0 when inaudible.
      */
     EvaluateGain(
         selection,
@@ -769,7 +834,15 @@ export class CjsSfxEngine
         return linearGain * 10 ** (gainDb / 20);
     }
 
-    /** Evaluates one qualified source-effect RTPC curve at a control time. */
+    /**
+     * Evaluates one qualified source-effect RTPC curve at a control time.
+     *
+     * @param {object} curve The RTPC curve.
+     * @param {object} controls The post's controls.
+     * @param {number} [at] Control time to read at; the current time when omitted.
+     * @param {boolean} [readControl=false] Whether the raw control value is returned instead of the curve's output.
+     * @returns {number} The curve's output, or the control value.
+     */
     EvaluateSourceEffectRTPC(
         curve,
         controls,
@@ -784,7 +857,15 @@ export class CjsSfxEngine
             : EvaluateValueCurve(curve.points, value);
     }
 
-    /** Evaluates one resolved leaf's current playback rate from global states. */
+    /**
+     * Evaluates one resolved leaf's current playback rate from global states.
+     *
+     * @param {object} selection A resolved sound leaf.
+     * @param {object} controls The post's controls.
+     * @param {number} [voicePitchCents] Voice Pitch in cents; read from the controls when omitted.
+     * @param {number} [at] Control time to read at; the current time when omitted.
+     * @returns {number} The playback rate.
+     */
     EvaluatePlaybackRate(
         selection,
         controls,
@@ -845,7 +926,15 @@ export class CjsSfxEngine
             );
     }
 
-    /** Evaluates one resolved leaf's current Wwise low-pass percentage. */
+    /**
+     * Evaluates one resolved leaf's current Wwise low-pass percentage.
+     *
+     * @param {object} selection A resolved sound leaf.
+     * @param {object} controls The post's controls.
+     * @param {number} [at] Control time to read at; the current time when omitted.
+     * @param {number} [additionalPercent=0] Percentage added to the authored value.
+     * @returns {number} The low-pass percentage.
+     */
     EvaluateLowPass(
         selection,
         controls,
@@ -862,7 +951,15 @@ export class CjsSfxEngine
         );
     }
 
-    /** Evaluates one resolved leaf's current Wwise high-pass percentage. */
+    /**
+     * Evaluates one resolved leaf's current Wwise high-pass percentage.
+     *
+     * @param {object} selection A resolved sound leaf.
+     * @param {object} controls The post's controls.
+     * @param {number} [at] Control time to read at; the current time when omitted.
+     * @param {number} [additionalPercent=0] Percentage added to the authored value.
+     * @returns {number} The high-pass percentage.
+     */
     EvaluateHighPass(
         selection,
         controls,
@@ -879,7 +976,9 @@ export class CjsSfxEngine
         );
     }
 
-    /** Clears random history and step-sequence positions. */
+    /**
+     * Clears random history and step-sequence positions.
+     */
     Reset()
     {
         this._selectionGeneration++;
@@ -901,7 +1000,11 @@ export class CjsSfxEngine
         return generation;
     }
 
-    /** Releases object-scoped container state for one unregistered game object. */
+    /**
+     * Releases object-scoped container state for one unregistered game object.
+     *
+     * @param {number} gameObjID Game object.
+     */
     ReleaseGameObj(gameObjID)
     {
         const id = String(gameObjID);
@@ -910,7 +1013,19 @@ export class CjsSfxEngine
         this._selectionLedger.ReleaseGameObj(id);
     }
 
-    /** Resolves one child edge and its target node. */
+    /**
+     * Resolves one child edge and its target node.
+     *
+     * @param {string|object} child A node id, or an edge record with `nodeId`.
+     * @param {object} controls The post's controls.
+     * @param {object} inherited The properties accumulated from the levels above.
+     * @param {Set<string>} active The node ids on the current path, for cycle detection.
+     * @param {object[]} selections Receives the resolved sound leaves.
+     * @param {object[]} [continuousBranches=[]] Receives the Continuous traversals started.
+     * @param {boolean} [allowContinuous=true] Whether a Continuous container may start here.
+     * @param {object|null} [switchSession=null] The Continuous Switch session that records decisions, or null.
+     * @throws {Error} When the path revisits a node.
+     */
     _ResolveChild(
         child,
         controls,
@@ -1231,7 +1346,18 @@ export class CjsSfxEngine
         }
     }
 
-    /** Creates one live Continuous Switch topology session. */
+    /**
+     * Creates one live Continuous Switch topology session.
+     *
+     * @param {string} nodeID The switch node id.
+     * @param {object} node The switch node.
+     * @param {object} controls The post's controls.
+     * @param {object} terms The properties accumulated down to this node.
+     * @param {Set<string>} active The node ids on the current path.
+     * @param {object[]} continuousBranches Receives the new session.
+     * @param {boolean} allowContinuous Whether a Continuous container may start here.
+     * @throws {Error} When a Continuous container is not allowed here.
+     */
     _ResolveContinuousSwitch(
         nodeID,
         node,
@@ -1286,7 +1412,15 @@ export class CjsSfxEngine
         });
     }
 
-    /** Resolves the currently active nested path of one Continuous Switch. */
+    /**
+     * Resolves the currently active nested path of one Continuous Switch.
+     *
+     * @param {object} token The Continuous Switch session token.
+     * @param {object} controls The post's controls.
+     * @param {boolean} initial Whether the session's initial terms apply, rather than its continuation terms.
+     * @throws {Error} When the route reaches a non-switch Continuous container.
+     * @returns {{route: object[], selections: object[]}} The decisions taken and the leaves they reach.
+     */
     _ResolveContinuousSwitchRoute(token, controls, initial)
     {
         const selections = [];
@@ -1348,7 +1482,18 @@ export class CjsSfxEngine
         };
     }
 
-    /** Records and resolves one active decision inside a switch session. */
+    /**
+     * Records and resolves one active decision inside a switch session.
+     *
+     * @param {string} nodeID The switch node id.
+     * @param {object} node The switch node.
+     * @param {object} controls The post's controls.
+     * @param {object} terms The properties accumulated down to this node.
+     * @param {Set<string>} active The node ids on the current path.
+     * @param {object[]} selections Receives the resolved sound leaves.
+     * @param {object[]} continuousBranches Receives any Continuous traversals reached.
+     * @param {{route: object[]}} session The session whose route receives the decision.
+     */
     _ResolveContinuousSwitchDecision(
         nodeID,
         node,
@@ -1387,7 +1532,13 @@ export class CjsSfxEngine
         }
     }
 
-    /** Re-resolves one live Continuous Switch after a game-sync change. */
+    /**
+     * Re-resolves one live Continuous Switch after a game-sync change.
+     *
+     * @param {object} token The Continuous Switch session token.
+     * @param {object} controls The post's controls.
+     * @returns {object[]} The Play operation for the new route, or an empty array when nothing changed.
+     */
     _ContinueSwitchProgram(token, controls)
     {
         const resolved = this._ResolveContinuousSwitchRoute(
@@ -1458,7 +1609,18 @@ export class CjsSfxEngine
         ];
     }
 
-    /** Creates one per-post Continuous container traversal. */
+    /**
+     * Creates one per-post Continuous container traversal.
+     *
+     * @param {string} nodeID The Continuous container's node id.
+     * @param {object} node The Continuous container node.
+     * @param {object} controls The post's controls.
+     * @param {object} terms The properties accumulated down to this node.
+     * @param {Set<string>} active The node ids on the current path.
+     * @param {object[]} continuousBranches Receives the new traversal.
+     * @param {boolean} allowContinuous Whether a Continuous container may start here.
+     * @throws {Error} When a Continuous container is not allowed here or the nesting is unsupported.
+     */
     _ResolveContinuousNode(
         nodeID,
         node,
@@ -1567,7 +1729,13 @@ export class CjsSfxEngine
         });
     }
 
-    /** Identifies one qualified outer completion-Delay scheduler. */
+    /**
+     * Identifies one qualified outer completion-Delay scheduler.
+     *
+     * @param {object} node A container node.
+     * @returns {string|null} `"nested-trigger-rate-delay"`, `"nested-crossfade-delay"`, or null when the node does not
+     *   qualify.
+     */
     _NestedContinuousDelayKind(node)
     {
         const edge = node.children[0];
@@ -1638,7 +1806,13 @@ export class CjsSfxEngine
         return crossfade ? "nested-crossfade-delay" : null;
     }
 
-    /** Detects deeper Continuous descendants for the narrow nested gate. */
+    /**
+     * Detects deeper Continuous descendants for the narrow nested gate.
+     *
+     * @param {string} nodeID The node id to search from.
+     * @param {Set<string>} visited The node ids already searched.
+     * @returns {boolean} Whether a Continuous container lies below the node.
+     */
     _NodeContainsContinuous(nodeID, visited)
     {
         if (visited.has(nodeID))
@@ -1663,7 +1837,13 @@ export class CjsSfxEngine
             ));
     }
 
-    /** Describes the inner cadence or the outer physical-completion delay. */
+    /**
+     * Describes the inner cadence or the outer physical-completion delay.
+     *
+     * @param {object} token The nested traversal token.
+     * @param {boolean} hasMore Whether the inner container has another child.
+     * @returns {object} The continuation's `advance` and `delayMs`, and its completion fields when it has them.
+     */
     _DescribeNestedContinuation(token, hasMore)
     {
         const transition = token.node.continuous.transition;
@@ -1687,7 +1867,16 @@ export class CjsSfxEngine
         };
     }
 
-    /** Selects and resolves one child batch from an active traversal. */
+    /**
+     * Selects and resolves one child batch from an active traversal.
+     *
+     * @param {object} token The Continuous traversal token.
+     * @param {object} controls The post's controls.
+     * @param {boolean} initial Whether the token's initial terms apply, rather than its continuation terms.
+     * @param {object|null} [overrideTerms=null] Terms used in place of either.
+     * @throws {Error} When the child reaches another Continuous container.
+     * @returns {object[]|null} The resolved sound leaves, or null when the traversal is done.
+     */
     _ResolveContinuousBatch(
         token,
         controls,
@@ -1725,7 +1914,12 @@ export class CjsSfxEngine
         return selections;
     }
 
-    /** Advances one Continuous pass and returns its next playlist index. */
+    /**
+     * Advances one Continuous pass and returns its next playlist index.
+     *
+     * @param {object} token The Continuous traversal token.
+     * @returns {number} The child index, or -1 when the traversal is done.
+     */
     _SelectContinuousChild(token)
     {
         const node = token.node;
@@ -1784,7 +1978,14 @@ export class CjsSfxEngine
         return index;
     }
 
-    /** Reads the persisted next child for an interrupted Sequence traversal. */
+    /**
+     * Reads the persisted next child for an interrupted Sequence traversal.
+     *
+     * @param {string} nodeID The Sequence node id.
+     * @param {object} node The Sequence node.
+     * @param {number|null} gameObjID Game object, or null for global scope.
+     * @returns {number} The child index to start at.
+     */
     _InitialContinuousSequencePosition(nodeID, node, gameObjID)
     {
         if (node.continuous.resetPlaylistEachPlay !== false)
@@ -1798,7 +1999,13 @@ export class CjsSfxEngine
         return position % node.children.length;
     }
 
-    /** Accumulates one hierarchy level's static and randomized properties. */
+    /**
+     * Accumulates one hierarchy level's static and randomized properties.
+     *
+     * @param {object} base The accumulated properties.
+     * @param {object} value An edge or node record whose properties are added.
+     * @returns {object} The new accumulated properties.
+     */
     _AddNodeTerms(base, value)
     {
         return {
@@ -1854,7 +2061,14 @@ export class CjsSfxEngine
         };
     }
 
-    /** Resolves one action edge's probability, delay, and fade-in randomizers. */
+    /**
+     * Resolves one action edge's probability, delay, and fade-in randomizers.
+     *
+     * @param {object} edge The action edge.
+     * @param {object} inherited The properties accumulated from the levels above.
+     * @returns {{delayMs: number, fadeInMs: number, fadeCurve: number}|null} The timing, or null when the probability
+     *   roll skips the edge.
+     */
     _ResolveActionTiming(edge, inherited)
     {
         const probability = edge.probability === undefined
@@ -1900,7 +2114,13 @@ export class CjsSfxEngine
         };
     }
 
-    /** Samples one authored Stop, Pause, or Resume action once per post. */
+    /**
+     * Samples one authored Stop, Pause, or Resume action once per post.
+     *
+     * @param {object} action The authored action.
+     * @param {number} actionIndex The action's position in the program.
+     * @returns {object|null} The operation, or null when the probability roll skips it.
+     */
     _ResolvePlaybackControlAction(action, actionIndex)
     {
         const probability = action.probability === undefined
@@ -1948,7 +2168,13 @@ export class CjsSfxEngine
         };
     }
 
-    /** Samples one authored Voice Volume action once for this post. */
+    /**
+     * Samples one authored Voice Volume action once for this post.
+     *
+     * @param {object} action The authored action.
+     * @param {number} actionIndex The action's position in the program.
+     * @returns {object} The operation.
+     */
     _ResolveVoiceVolumeAction(action, actionIndex)
     {
         const setting = action.kind === "set-voice-volume"
@@ -1990,7 +2216,13 @@ export class CjsSfxEngine
         };
     }
 
-    /** Samples one authored Bus Volume action once for this post. */
+    /**
+     * Samples one authored Bus Volume action once for this post.
+     *
+     * @param {object} action The authored action.
+     * @param {number} actionIndex The action's position in the program.
+     * @returns {object} The operation.
+     */
     _ResolveBusVolumeAction(action, actionIndex)
     {
         const setting = action.kind === "set-bus-volume";
@@ -2038,7 +2270,13 @@ export class CjsSfxEngine
         };
     }
 
-    /** Samples one authored Voice Pitch action once for this post. */
+    /**
+     * Samples one authored Voice Pitch action once for this post.
+     *
+     * @param {object} action The authored action.
+     * @param {number} actionIndex The action's position in the program.
+     * @returns {object} The operation.
+     */
     _ResolveVoicePitchAction(action, actionIndex)
     {
         const setting = action.kind === "set-voice-pitch";
@@ -2079,7 +2317,13 @@ export class CjsSfxEngine
         };
     }
 
-    /** Samples one authored Voice LPF or HPF action once per post. */
+    /**
+     * Samples one authored Voice LPF or HPF action once per post.
+     *
+     * @param {object} action The authored action.
+     * @param {number} actionIndex The action's position in the program.
+     * @returns {object} The operation.
+     */
     _ResolveVoiceFilterAction(action, actionIndex)
     {
         const setting = action.kind.startsWith("set-");
@@ -2130,7 +2374,13 @@ export class CjsSfxEngine
         };
     }
 
-    /** Samples one authored Set or Reset Game Parameter action per post. */
+    /**
+     * Samples one authored Set or Reset Game Parameter action per post.
+     *
+     * @param {object} action The authored action.
+     * @param {number} actionIndex The action's position in the program.
+     * @returns {object} The operation.
+     */
     _ResolveGameParameterAction(action, actionIndex)
     {
         const setting = action.kind === "set-game-parameter";
@@ -2173,7 +2423,11 @@ export class CjsSfxEngine
         };
     }
 
-    /** Returns one finite random sample clamped to Wwise's [0, 1) domain. */
+    /**
+     * Returns one finite random sample clamped to Wwise's [0, 1) domain.
+     *
+     * @returns {number} The sample, or 0 when the source returns a non-finite value.
+     */
     _SampleUnit()
     {
         const sampled = Number(this._random());
@@ -2183,7 +2437,14 @@ export class CjsSfxEngine
             : 0;
     }
 
-    /** Selects one weighted random child with per-object repeat avoidance. */
+    /**
+     * Selects one weighted random child with per-object repeat avoidance.
+     *
+     * @param {string} nodeID The Random node id.
+     * @param {object} node The Random node.
+     * @param {number|null} gameObjID Game object, or null for global scope.
+     * @returns {number} The child index, or -1 when none is available.
+     */
     _SelectRandom(nodeID, node, gameObjID)
     {
         const key = StateKey(gameObjID, nodeID);
@@ -2294,7 +2555,14 @@ export class CjsSfxEngine
         return selected;
     }
 
-    /** Selects and advances one per-object step-sequence child. */
+    /**
+     * Selects and advances one per-object step-sequence child.
+     *
+     * @param {string} nodeID The Sequence node id.
+     * @param {object} node The Sequence node.
+     * @param {number|null} gameObjID Game object, or null for global scope.
+     * @returns {number} The child index, or -1 when a non-looping sequence has ended.
+     */
     _SelectSequence(nodeID, node, gameObjID)
     {
         const key = StateKey(gameObjID, nodeID);

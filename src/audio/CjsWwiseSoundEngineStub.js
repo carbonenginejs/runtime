@@ -36,7 +36,11 @@ export class CjsWwiseSoundEngineStub extends ICjsWwiseSoundEngine
     /** How many times RenderAudio has run. */
     _renderCount = 0;
 
-    /** Initializes; the stub is always usable. */
+    /**
+     * Initializes; the stub is always usable.
+     *
+     * @returns {boolean} Always true.
+     */
     Init()
     {
         this._initialized = true;
@@ -67,27 +71,43 @@ export class CjsWwiseSoundEngineStub extends ICjsWwiseSoundEngine
         this._initialized = false;
     }
 
-    /** Marks the bank loaded and reports success. */
+    /**
+     * Marks the bank loaded and reports success.
+     *
+     * @param {string} name Bank name.
+     * @param {Function} [callback] Called with true.
+     */
     LoadBank(name, callback)
     {
         this._banks.add(String(name));
         if (callback) callback(true);
     }
 
-    /** Marks the bank unloaded. */
+    /**
+     * Marks the bank unloaded.
+     *
+     * @param {string} name Bank name.
+     * @param {Function} [callback] Called with no arguments once the bank is removed.
+     */
     UnloadBank(name, callback)
     {
         this._banks.delete(String(name));
         if (callback) callback();
     }
 
-    /** Unloads every bank. */
+    /**
+     * Unloads every bank.
+     */
     ClearBanks()
     {
         this._banks.clear();
     }
 
-    /** Registers a game object once. */
+    /**
+     * Registers a game object once.
+     *
+     * @param {number} gameObjID Game object.
+     */
     RegisterGameObj(gameObjID)
     {
         if (this._gameObjects.has(gameObjID)) return;
@@ -101,7 +121,11 @@ export class CjsWwiseSoundEngineStub extends ICjsWwiseSoundEngine
         });
     }
 
-    /** Unregisters a game object; like Wwise, its playing events end. */
+    /**
+     * Unregisters a game object; like Wwise, its playing events end.
+     *
+     * @param {number} gameObjID Game object.
+     */
     UnregisterGameObj(gameObjID)
     {
         for (const [ playingID, entry ] of [ ...this._playing ])
@@ -138,7 +162,16 @@ export class CjsWwiseSoundEngineStub extends ICjsWwiseSoundEngine
         return false;
     }
 
-    /** Starts a playing ID on a registered game object; 0 when it is not registered. */
+    /**
+     * Starts a playing ID on a registered game object; 0 when it is not registered.
+     *
+     * @param {number} eventID Event.
+     * @param {number} gameObjID Game object.
+     * @param {number} [_additionalFlags] AkCallbackType flags; unused.
+     * @param {object} [emitter] Receives `EventFinishedCallback(playingID)` when the playing ID ends.
+     * @param {string} [eventName] Event name.
+     * @returns {number} The new playing ID, or 0 when the game object is not registered.
+     */
     PostEvent(eventID, gameObjID, _additionalFlags, emitter, eventName)
     {
         if (!this._gameObjects.has(gameObjID)) return 0;
@@ -155,7 +188,13 @@ export class CjsWwiseSoundEngineStub extends ICjsWwiseSoundEngine
         return playingID;
     }
 
-    /** "stop" and "break" end the playing ID; "pause" and "resume" hold or release it. */
+    /**
+     * "stop" and "break" end the playing ID; "pause" and "resume" hold or release it.
+     *
+     * @param {string} action "stop", "break", "pause" or "resume".
+     * @param {number} playingID Playing ID.
+     * @param {number} [_fadeOutDuration] Fade in milliseconds; unused.
+     */
     ExecuteActionOnPlayingID(action, playingID, _fadeOutDuration)
     {
         const entry = this._playing.get(playingID);
@@ -165,7 +204,13 @@ export class CjsWwiseSoundEngineStub extends ICjsWwiseSoundEngine
         else if (action === "resume") entry.paused = false;
     }
 
-    /** Moves a playing ID's position. */
+    /**
+     * Moves a playing ID's position.
+     *
+     * @param {number} playingID Playing ID.
+     * @param {number} msToSeek Position in milliseconds; negative or non-numeric values become 0.
+     * @returns {boolean} Whether the playing ID exists.
+     */
     SeekOnEventMs(playingID, msToSeek)
     {
         const entry = this._playing.get(playingID);
@@ -174,13 +219,26 @@ export class CjsWwiseSoundEngineStub extends ICjsWwiseSoundEngine
         return true;
     }
 
-    /** Accepts a fractional seek; with no media there is no duration to scale it by. */
+    /**
+     * Accepts a fractional seek; with no media there is no duration to scale it by.
+     *
+     * @param {number} playingID Playing ID.
+     * @param {number} _percentToSeek Position as a fraction of the duration; unused.
+     * @returns {boolean} Whether the playing ID exists.
+     */
     SeekOnEventPercent(playingID, _percentToSeek)
     {
         return this._playing.has(playingID);
     }
 
-    /** Records a registered game object's placement. */
+    /**
+     * Records a registered game object's placement.
+     *
+     * @param {number} gameObjID Game object.
+     * @param {vec3} front Forward direction.
+     * @param {vec3} top Up direction.
+     * @param {vec3} position Position.
+     */
     SetPosition(gameObjID, front, top, position)
     {
         const object = this._gameObjects.get(gameObjID);
@@ -188,14 +246,28 @@ export class CjsWwiseSoundEngineStub extends ICjsWwiseSoundEngine
         object.position = { front: Array.from(front), top: Array.from(top), position: Array.from(position) };
     }
 
-    /** Records the listener's pose. */
+    /**
+     * Records the listener's pose.
+     *
+     * @param {number} gameObjID Listener game object.
+     * @param {vec3} front Forward direction.
+     * @param {vec3} top Up direction.
+     * @param {vec3} position Position.
+     * @returns {boolean} Always true.
+     */
     SetListenerPosition(gameObjID, front, top, position)
     {
         this._listener = { gameObjID, front: Array.from(front), top: Array.from(top), position: Array.from(position) };
         return true;
     }
 
-    /** Records a registered game object's attenuation scaling. */
+    /**
+     * Records a registered game object's attenuation scaling.
+     *
+     * @param {number} gameObjID Game object.
+     * @param {number} value Attenuation scaling factor.
+     * @returns {boolean} Whether the game object is registered.
+     */
     SetScalingFactor(gameObjID, value)
     {
         const object = this._gameObjects.get(gameObjID);
@@ -204,14 +276,27 @@ export class CjsWwiseSoundEngineStub extends ICjsWwiseSoundEngine
         return true;
     }
 
-    /** Records a registered game object's switch. */
+    /**
+     * Records a registered game object's switch.
+     *
+     * @param {string} switchGroup Switch group name.
+     * @param {string} switchState Switch state name.
+     * @param {number} gameObjID Game object.
+     */
     SetSwitch(switchGroup, switchState, gameObjID)
     {
         const object = this._gameObjects.get(gameObjID);
         if (object) object.switches.set(String(switchGroup), String(switchState));
     }
 
-    /** Records a registered game object's RTPC. */
+    /**
+     * Records a registered game object's RTPC.
+     *
+     * @param {string} rtpcName RTPC name.
+     * @param {number} value Value.
+     * @param {number} gameObjID Game object.
+     * @returns {boolean} Whether the game object is registered.
+     */
     SetRTPCValue(rtpcName, value, gameObjID)
     {
         const object = this._gameObjects.get(gameObjID);
@@ -220,26 +305,51 @@ export class CjsWwiseSoundEngineStub extends ICjsWwiseSoundEngine
         return true;
     }
 
-    /** Records a global RTPC. */
+    /**
+     * Records a global RTPC.
+     *
+     * @param {string} rtpcName RTPC name.
+     * @param {number} value Value.
+     * @returns {boolean} Always true.
+     */
     SetGlobalRTPCValue(rtpcName, value)
     {
         this._globalRtpcs.set(String(rtpcName), Number(value));
         return true;
     }
 
-    /** A global RTPC's last value, or undefined. */
+    /**
+     * Returns a global RTPC's last value, or undefined.
+     *
+     * @param {string} rtpcName RTPC name.
+     * @param {number} [_at] Context time to read at; unused.
+     * @returns {number|undefined} The last value set, or undefined when never set.
+     */
     GetGlobalRTPCValue(rtpcName, _at)
     {
         return this._globalRtpcs.get(String(rtpcName));
     }
 
-    /** Records a global state. */
+    /**
+     * Records a global state.
+     *
+     * @param {string} stateGroup State group name.
+     * @param {string} stateName State name.
+     */
     SetGlobalState(stateGroup, stateName)
     {
         this._globalStates.set(String(stateGroup), String(stateName));
     }
 
-    /** Records a registered game object's obstruction and occlusion. */
+    /**
+     * Records a registered game object's obstruction and occlusion.
+     *
+     * @param {number} gameObjID Game object.
+     * @param {number} _listenerID Listener game object; unused.
+     * @param {number} obstruction Obstruction level.
+     * @param {number} occlusion Occlusion level.
+     * @returns {boolean} Whether the game object is registered.
+     */
     SetObjectObstructionAndOcclusion(gameObjID, _listenerID, obstruction, occlusion)
     {
         const object = this._gameObjects.get(gameObjID);
@@ -249,14 +359,21 @@ export class CjsWwiseSoundEngineStub extends ICjsWwiseSoundEngine
         return true;
     }
 
-    /** A playing ID's position, or -1 when it is not playing. */
+    /**
+     * Returns a playing ID's position, or -1 when it is not playing.
+     *
+     * @param {number} playingID Playing ID.
+     * @returns {number} The recorded position in milliseconds, or -1.
+     */
     GetSourcePlayPosition(playingID)
     {
         const entry = this._playing.get(playingID);
         return entry ? entry.positionMs : -1;
     }
 
-    /** Counts the tick; the stub renders nothing. */
+    /**
+     * Counts the tick; the stub renders nothing.
+     */
     RenderAudio()
     {
         this._renderCount++;
@@ -267,6 +384,8 @@ export class CjsWwiseSoundEngineStub extends ICjsWwiseSoundEngine
      * geometry after the backend was ported. Reports failure.
      *
      * @notImplemented
+     * @param {object} _settings AkSpatialAudioInitSettings values.
+     * @returns {boolean} Always false.
      */
     InitSpatialAudioGeometry(_settings)
     {
@@ -277,6 +396,9 @@ export class CjsWwiseSoundEngineStub extends ICjsWwiseSoundEngine
      * Not implemented (spatial-audio geometry, not ported).
      *
      * @notImplemented
+     * @param {number} _geometrySetId AkGeometrySetID.
+     * @param {object} _params AkGeometryParams values.
+     * @returns {boolean} Always false: the set is not registered.
      */
     SetGeometry(_geometrySetId, _params)
     {
@@ -287,6 +409,9 @@ export class CjsWwiseSoundEngineStub extends ICjsWwiseSoundEngine
      * Not implemented (spatial-audio geometry, not ported).
      *
      * @notImplemented
+     * @param {number} _geometryInstanceId AkGeometryInstanceID.
+     * @param {object} _params AkGeometryInstanceParams values.
+     * @returns {boolean} Always false: the instance is not placed.
      */
     SetGeometryInstance(_geometryInstanceId, _params)
     {
@@ -297,6 +422,7 @@ export class CjsWwiseSoundEngineStub extends ICjsWwiseSoundEngine
      * Not implemented (spatial-audio geometry, not ported).
      *
      * @notImplemented
+     * @param {number} _geometrySetId AkGeometrySetID.
      */
     RemoveGeometry(_geometrySetId)
     {
@@ -306,36 +432,61 @@ export class CjsWwiseSoundEngineStub extends ICjsWwiseSoundEngine
      * Not implemented (spatial-audio geometry, not ported).
      *
      * @notImplemented
+     * @param {number} _geometryInstanceId AkGeometryInstanceID.
      */
     RemoveGeometryInstance(_geometryInstanceId)
     {
     }
 
-    /** Whether a bank is loaded. */
+    /**
+     * Whether a bank is loaded.
+     *
+     * @param {string} name Bank name.
+     * @returns {boolean} Whether the bank is loaded.
+     */
     IsBankLoaded(name)
     {
         return this._banks.has(String(name));
     }
 
-    /** A registered game object's recorded state, or null. */
+    /**
+     * Returns a registered game object's recorded state, or null.
+     *
+     * @param {number} gameObjID Game object.
+     * @returns {object|null} The recorded `{ position, scalingFactor, switches, rtpcs, obstruction, occlusion }`, or
+     *   null.
+     */
     GetGameObject(gameObjID)
     {
         return this._gameObjects.get(gameObjID) ?? null;
     }
 
-    /** A global state group's current state, or null. */
+    /**
+     * Returns a global state group's current state, or null.
+     *
+     * @param {string} stateGroup State group name.
+     * @returns {string|null} The state name, or null when never set.
+     */
     GetGlobalState(stateGroup)
     {
         return this._globalStates.get(String(stateGroup)) ?? null;
     }
 
-    /** The playing IDs still playing. */
+    /**
+     * Returns the playing IDs still playing.
+     *
+     * @returns {number[]} The playing IDs.
+     */
     GetPlayingIDs()
     {
         return [ ...this._playing.keys() ];
     }
 
-    /** Ends a playing ID and delivers its emitter callback unless cancelled. */
+    /**
+     * Ends a playing ID and delivers its emitter callback unless cancelled.
+     *
+     * @param {number} playingID Playing ID.
+     */
     _End(playingID)
     {
         const entry = this._playing.get(playingID);

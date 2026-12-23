@@ -183,6 +183,37 @@ export class CjsAudMan
      * | `wwiseObstructionOcclusion` | `"approximate-web-audio"` | fixed blockage filter/attenuation on emitter routes | backend accepts updates without DSP; `AudManager` state still runs |
      * | `wwiseMeterFeedback` | `"omit-telemetry"` | static target-bearing Meter; no Game Parameter feedback produced | shared route blocked or source chain dry |
      * | `wwiseVoiceLimits` | `"ignore"` | routes whose only barrier is a dynamic Audio Bus `MaxNumInstances` RTPC; count is not enforced | route stays outside shared routing |
+     *
+     * @param {object|null} [library=null] A complete audio-library document to install now.
+     * @param {object} [options={}] Host runtime options.
+     * @param {object|null} [options.mediaProvider=null] Forwarded to `SetMediaProvider()`.
+     * @param {Function|null} [options.resourceLoader=null] Forwarded to `SetResourceLoader()`.
+     * @param {Function} [options.createContext=CreateBrowserAudioContext] Makes the AudioContext at enable time.
+     * @param {string} [options.delivery="auto"] The delivery constraint; see `SetDelivery()`.
+     * @param {string[]|null} [options.languages=null] Ordered language preferences; null takes the library's
+     *   event-media language.
+     * @param {string[]} [options.defaultSoundBanks=[]] Protected banks requested on every `Enable()`.
+     * @param {boolean} [options.cacheDecoded=true] Whether decoded media is retained after its last lease.
+     * @param {boolean} [options.cacheWholeBanks=true] Whether whole-bank bytes are retained after their last lease.
+     * @param {Function|null} [options.selectEventMedia=null] Called with `{ eventID, eventName, mediaIDs }` to choose
+     *   an event's media ID.
+     * @param {Function} [options.random=carbonRandom.host] Returns a random number for SFX container selection.
+     * @param {number} [options.distanceScale=1] Scales emitter distances for attenuation.
+     * @param {object|null} [options.musicEngine=null] A host music engine used in place of the built-in one.
+     * @param {Function|null} [options.createMusicEngine=null] Makes the music engine at enable time.
+     * @param {Function|null} [options.applyRTPC=null] Called when an RTPC is applied.
+     * @param {object|null} [options.musicLibrary=null] The jukebox's music-library catalog.
+     * @param {Function|null} [options.loadMusicTrack=null] The jukebox's track loader.
+     * @param {Function|null} [options.isMusicTrackAvailable=null] The jukebox's track-availability probe.
+     * @param {string} [options.wwiseDynamics="strict"] Dynamics effect policy.
+     * @param {string} [options.wwiseDistortion="strict"] Distortion effect policy.
+     * @param {string} [options.wwiseModulation="strict"] Modulation effect policy.
+     * @param {string} [options.wwiseReverb="strict"] Matrix Reverb effect policy.
+     * @param {string} [options.wwiseRoomVerb="strict"] RoomVerb effect policy.
+     * @param {string} [options.wwiseMeterFeedback="strict"] Meter feedback policy.
+     * @param {string} [options.wwiseObstructionOcclusion="strict"] Obstruction and occlusion policy.
+     * @param {string} [options.wwiseVoiceLimits="strict"] Voice-limit policy.
+     * @throws {TypeError} When a policy is neither `"strict"` nor its opt-in value.
      */
     constructor(library = null, {
         mediaProvider = null,
@@ -281,93 +312,150 @@ export class CjsAudMan
      * it. Each of the three is followed when it happens: a change here, the gesture, and `InstallLibrary`.
      *
      * @type {boolean}
+     * @returns {boolean} Whether the application wants audio.
      */
     get audioEnabled()
     {
         return this._audioEnabled;
     }
 
-    /** Stores the value and starts or stops audio to follow it. */
+    /**
+     * Stores the value and starts or stops audio to follow it.
+     *
+     * @param {boolean} value Whether the application wants audio.
+     */
     set audioEnabled(value)
     {
         this._audioEnabled = value;
         this.ApplyAudioEnabled(false);
     }
 
-    /** Returns the installed immutable audio-library document. */
+    /**
+     * Returns the installed immutable audio-library document.
+     *
+     * @returns {object|null} The document, or null when none is installed.
+     */
     get library()
     {
         return this._library;
     }
 
-    /** Returns the active low-level audio system, when a library is installed. */
+    /**
+     * Returns the active low-level audio system, when a library is installed.
+     *
+     * @returns {CjsAudioSystem|null} The system, or null.
+     */
     get system()
     {
         return this._system;
     }
 
-    /** Returns the Carbon audio manager, when a library is installed. */
+    /**
+     * Returns the Carbon audio manager, when a library is installed.
+     *
+     * @returns {AudManager|null} The manager, or null.
+     */
     get manager()
     {
         return this._system === null ? null : this._system.manager;
     }
 
-    /** Returns the installed static-data repository. */
+    /**
+     * Returns the installed static-data repository.
+     *
+     * @returns {AudStaticDataRepository|null} The repository, or null.
+     */
     get repository()
     {
         return this._system === null ? null : this._system.repository;
     }
 
-    /** Returns the manager-owned fixed Carbon listener. */
+    /**
+     * Returns the manager-owned fixed Carbon listener.
+     *
+     * @returns {AudListener|null} The listener, or null when no library is installed.
+     */
     get listener()
     {
         return this._listener;
     }
 
-    /** Returns Carbon's manager-owned, lazily created fixed music emitter. */
+    /**
+     * Returns Carbon's manager-owned, lazily created fixed music emitter.
+     *
+     * @returns {AudMusicPlayer} The music emitter.
+     */
     get musicPlayer()
     {
         return this.GetMusicPlayer();
     }
 
-    /** Returns the realized Web Audio backend after successful enablement. */
+    /**
+     * Returns the realized Web Audio backend after successful enablement.
+     *
+     * @returns {CjsWebAudioSoundEngine|null} The backend, or null.
+     */
     get backend()
     {
         return this._system === null ? null : this._system.backend;
     }
 
-    /** Returns the active built-in or injected music engine. */
+    /**
+     * Returns the active built-in or injected music engine.
+     *
+     * @returns {object|null} The music engine, or null.
+     */
     get musicEngine()
     {
         return this._system === null ? null : this._system.musicEngine;
     }
 
-    /** Returns the optional neutral playlist player. */
+    /**
+     * Returns the optional neutral playlist player.
+     *
+     * @returns {CjsJukebox|null} The jukebox, or null when none was configured.
+     */
     get jukebox()
     {
         return this._jukebox;
     }
 
-    /** Returns the active authored SFX interpreter, when installed. */
+    /**
+     * Returns the active authored SFX interpreter, when installed.
+     *
+     * @returns {CjsSfxEngine|null} The SFX engine, or null.
+     */
     get sfxEngine()
     {
         return this._sfxEngine;
     }
 
-    /** Returns the browser audio context after successful enablement. */
+    /**
+     * Returns the browser audio context after successful enablement.
+     *
+     * @returns {AudioContext|null} The context, or null.
+     */
     get context()
     {
         return this._context;
     }
 
 
-    /** Returns the protected default bank names in deterministic order. */
+    /**
+     * Returns the protected default bank names in deterministic order.
+     *
+     * @returns {string[]} The bank names, sorted.
+     */
     get defaultSoundBanks()
     {
         return [ ...this._defaultSoundBanks ].sort();
     }
 
-    /** Returns bank intents retained for the next successful enable. */
+    /**
+     * Returns bank intents retained for the next successful enable.
+     *
+     * @returns {string[]} The bank names, sorted.
+     */
     get banksWaitingToLoad()
     {
         return [ ...this._banksWaitingToLoad ].sort();
@@ -378,6 +466,10 @@ export class CjsAudMan
      *
      * Replacing an installed library is allowed only while audio is disabled;
      * the old system and its adopted emitters are disposed.
+     *
+     * @param {object} library The complete audio-library document.
+     * @throws {Error} When audio is enabled.
+     * @returns {object} The installed, frozen document.
      */
     InstallLibrary(library)
     {
@@ -490,14 +582,26 @@ export class CjsAudMan
         return installed;
     }
 
-    /** Supplies the object loader used to obtain a complete library document. */
+    /**
+     * Supplies the object loader used to obtain a complete library document.
+     *
+     * @param {Function|null} loader Called with the normalized library path; returns the document, a promise of it for
+     *   `LoadLibraryAsync()`, or a falsy value when there is none.
+     * @returns {CjsAudMan} This manager.
+     */
     SetResourceLoader(loader)
     {
         this._resourceLoader = loader;
         return this;
     }
 
-    /** Loads and installs a complete library through the configured synchronous loader. */
+    /**
+     * Loads and installs a complete library through the configured synchronous loader.
+     *
+     * @param {string} filePath Library path.
+     * @throws {TypeError} When the loader returns a promise.
+     * @returns {boolean} Whether a library was installed.
+     */
     LoadLibrary(filePath)
     {
         if (!this._resourceLoader)
@@ -524,7 +628,13 @@ export class CjsAudMan
         return true;
     }
 
-    /** Loads and installs one complete library while deduplicating equivalent in-flight paths. */
+    /**
+     * Loads and installs one complete library while deduplicating equivalent in-flight paths.
+     *
+     * @param {string} filePath Library path.
+     * @returns {Promise<boolean>} Whether a library was installed; false when there is no loader, no document, or a
+     *   newer install superseded this one.
+     */
     async LoadLibraryAsync(filePath)
     {
         const loader = this._resourceLoader;
@@ -581,6 +691,10 @@ export class CjsAudMan
      * metadata only when `options.audioMetadataReader` supplies a reader; a
      * prepared document through LoadLibraryAsync stays the fast path for
      * applications.
+     *
+     * @param {object} [options={}] Options for `CjsAudioLibraryBuilder.buildFromResources()`; without `source` or
+     *   `read`, the media provider's `Read` is the byte source.
+     * @returns {Promise<boolean>} Whether the library was installed; false when a newer install superseded this build.
      */
     async BuildLibraryFromResources(options = {})
     {
@@ -610,7 +724,12 @@ export class CjsAudMan
         return true;
     }
 
-    /** Installs or replaces the optional neutral music-library catalog. */
+    /**
+     * Installs or replaces the optional neutral music-library catalog.
+     *
+     * @param {object} library The music-library catalog.
+     * @returns {object} The installed catalog.
+     */
     InstallMusicLibrary(library)
     {
         this._jukebox ??= new CjsJukebox();
@@ -626,7 +745,12 @@ export class CjsAudMan
         return installed;
     }
 
-    /** Installs the caller-owned music-track acquisition function. */
+    /**
+     * Installs the caller-owned music-track acquisition function.
+     *
+     * @param {Function|null} loadTrack The jukebox's track loader.
+     * @returns {CjsJukebox} The jukebox.
+     */
     SetMusicTrackLoader(loadTrack)
     {
         this._jukebox ??= new CjsJukebox();
@@ -634,7 +758,12 @@ export class CjsAudMan
         return this._jukebox;
     }
 
-    /** Installs the caller-owned music-track availability probe. */
+    /**
+     * Installs the caller-owned music-track availability probe.
+     *
+     * @param {Function|null} isTrackAvailable The jukebox's track-availability probe.
+     * @returns {CjsJukebox} The jukebox.
+     */
     SetMusicTrackAvailabilityChecker(isTrackAvailable)
     {
         this._jukebox ??= new CjsJukebox();
@@ -647,6 +776,8 @@ export class CjsAudMan
      *
      * This emitter remains the authored Wwise event/switch/RTPC facade. The
      * neutral `jukebox` property is a separate direct-track player.
+     *
+     * @returns {AudMusicPlayer} The music emitter.
      */
     GetMusicPlayer()
     {
@@ -688,6 +819,9 @@ export class CjsAudMan
      * AudioBuffer-like value, or `{ channelData, sampleRate }` PCM. The
      * provider cannot change while audio is enabled; replacing it aborts every
      * pending acquisition and clears retained music media.
+     *
+     * @param {object} provider An object with `Read`, `ReadRange` or both.
+     * @returns {CjsAudMan} This manager.
      */
     SetMediaProvider(provider)
     {
@@ -720,6 +854,9 @@ export class CjsAudMan
      * reads, then whole-bank reads. `individual` excludes embedded media,
      * `whole` disables ranges, and `range` requires ranges for embedded media.
      * A change clears the decoded-media cache and retained music media.
+     *
+     * @param {string} delivery `"auto"`, `"individual"`, `"whole"` or `"range"`.
+     * @returns {CjsAudMan} This manager.
      */
     SetDelivery(delivery)
     {
@@ -737,6 +874,9 @@ export class CjsAudMan
     /**
      * Sets the ordered language preferences used for future selections. A
      * change clears the decoded-media cache and retained music media.
+     *
+     * @param {string|string[]|null} languages Language tags in preference order.
+     * @returns {CjsAudMan} This manager.
      */
     SetLanguages(languages)
     {
@@ -757,6 +897,14 @@ export class CjsAudMan
      *
      * The returned descriptor identifies the exact provider operation:
      * individual file, whole bank plus a local slice, or bank range.
+     *
+     * @param {number|string} mediaID Positive unsigned 32-bit media ID.
+     * @param {object} [options={}] Selection options.
+     * @param {string|string[]} [options.mediaTypes=[]] Accepted media types in preference order.
+     * @param {string|string[]|null} [options.languages] Language preferences; defaults to the manager's.
+     * @param {string} [options.delivery] Delivery constraint; defaults to the manager's.
+     * @throws {Error} When no library or provider is installed, or no representation matches.
+     * @returns {object} The best-ranked candidate, naming its `route` and the records to read.
      */
     ResolveMedia(mediaID, {
         mediaTypes = [],
@@ -818,6 +966,11 @@ export class CjsAudMan
      * pending operation. `options.signal` cancels only the caller's lease;
      * the provider is aborted after its final pending lease ends. Failed and
      * orphaned operations are always evicted for retry.
+     *
+     * @param {number|string} mediaID Positive unsigned 32-bit media ID.
+     * @param {object} [options={}] `ResolveMedia()` options plus `signal`, an AbortSignal for this caller's lease.
+     * @returns {Promise<AudioBuffer|object>} The decoded media, or the AudioBuffer-like value the provider returned;
+     *   rejects when the manager is not enabled or selection fails.
      */
     LoadMedia(mediaID, options = {})
     {
@@ -862,7 +1015,12 @@ export class CjsAudMan
         return entry.Subscribe(options.signal);
     }
 
-    /** Releases every retained decode variant for one media ID. */
+    /**
+     * Releases every retained decode variant for one media ID.
+     *
+     * @param {number|string} mediaID Positive unsigned 32-bit media ID.
+     * @returns {number} How many retained variants were released.
+     */
     ReleaseMedia(mediaID)
     {
         const id = NormalizeMediaID(mediaID);
@@ -881,7 +1039,11 @@ export class CjsAudMan
         return count;
     }
 
-    /** Releases all decoded media retained by the manager and music engine. */
+    /**
+     * Releases all decoded media retained by the manager and music engine.
+     *
+     * @returns {number} How many manager-retained entries were released.
+     */
     ClearMedia()
     {
         const count = this._decodedMedia.size;
@@ -891,7 +1053,11 @@ export class CjsAudMan
         return count;
     }
 
-    /** Releases whole-bank byte buffers retained for local embedded slicing. */
+    /**
+     * Releases whole-bank byte buffers retained for local embedded slicing.
+     *
+     * @returns {number} How many bank buffers were released.
+     */
     ClearSourceData()
     {
         const count = this._wholeBanks.size;
@@ -900,7 +1066,11 @@ export class CjsAudMan
         return count;
     }
 
-    /** Aborts every pending acquisition owned by an invalidated manager setup. */
+    /**
+     * Aborts every pending acquisition owned by an invalidated manager setup.
+     *
+     * @param {string} message The abort reason's message.
+     */
     _InvalidateAcquisitions(message)
     {
         const entries = new Set([
@@ -918,7 +1088,13 @@ export class CjsAudMan
         }
     }
 
-    /** Acquires shared complete-bank bytes under the caller's own lease. */
+    /**
+     * Acquires shared complete-bank bytes under the caller's own lease.
+     *
+     * @param {object} selection The selected media representation.
+     * @param {AbortSignal} [signal] Aborts this caller's lease.
+     * @returns {Promise<Uint8Array>} The complete bank bytes.
+     */
     _LoadWholeBank(selection, signal)
     {
         const bankKey = String(
@@ -957,7 +1133,11 @@ export class CjsAudMan
         return entry.Subscribe(signal);
     }
 
-    /** Attaches this manager to the static Carbon audio graph seams. */
+    /**
+     * Attaches this manager to the static Carbon audio graph seams.
+     *
+     * @returns {CjsAudioSystem} The system.
+     */
     Attach()
     {
         return this._RequireSystem().Attach();
@@ -968,6 +1148,9 @@ export class CjsAudMan
      *
      * Call this from a browser user gesture. The default context factory uses
      * global AudioContext only at this point.
+     *
+     * @param {string[]} [soundBanksToLoad=[]] Bank names to load with the defaults and pending intents.
+     * @returns {boolean} Whether audio enabled.
      */
     Enable(soundBanksToLoad = [])
     {
@@ -1114,7 +1297,12 @@ export class CjsAudMan
         }
     }
 
-    /** Adds and loads one protected default soundbank. */
+    /**
+     * Adds and loads one protected default soundbank.
+     *
+     * @param {string} soundBankName Bank name.
+     * @returns {string} The normalized bank name.
+     */
     AddAndLoadDefaultSoundBank(soundBankName)
     {
         const bank = NormalizeBankName(soundBankName);
@@ -1124,7 +1312,12 @@ export class CjsAudMan
         return bank;
     }
 
-    /** Removes and unloads one protected default soundbank. */
+    /**
+     * Removes and unloads one protected default soundbank.
+     *
+     * @param {string} soundBankName Bank name.
+     * @returns {boolean} Whether the bank was a default and is now unloaded.
+     */
     RemoveAndUnloadDefaultSoundBank(soundBankName)
     {
         const bank = NormalizeBankName(soundBankName);
@@ -1144,6 +1337,9 @@ export class CjsAudMan
      * `SwapSoundBanks()`, `ReloadSoundBanks()` and the default-bank helpers)
      * change desired state only. Backend banks are virtual, so none of them
      * reads library or media bytes; media is acquired per event.
+     *
+     * @param {string} soundBankName Bank name.
+     * @returns {string} The normalized bank name.
      */
     LoadSoundBank(soundBankName)
     {
@@ -1160,14 +1356,24 @@ export class CjsAudMan
         return bank;
     }
 
-    /** Loads several banks through the same desired-state facade. */
+    /**
+     * Loads several banks through the same desired-state facade.
+     *
+     * @param {Iterable<string>} soundBanks Bank names.
+     * @returns {string[]} The normalized bank names.
+     */
     LoadSoundBanks(soundBanks)
     {
         return NormalizeBankNames(soundBanks).map(bank =>
             this.LoadSoundBank(bank));
     }
 
-    /** Unloads one non-default bank or removes its pending load intent. */
+    /**
+     * Unloads one non-default bank or removes its pending load intent.
+     *
+     * @param {string} soundBankName Bank name.
+     * @returns {boolean} Whether the bank was unloaded; false for `Init.bnk` and defaults.
+     */
     UnloadSoundBank(soundBankName)
     {
         const bank = NormalizeBankName(soundBankName);
@@ -1183,14 +1389,24 @@ export class CjsAudMan
         return true;
     }
 
-    /** Unloads several non-default banks. */
+    /**
+     * Unloads several non-default banks.
+     *
+     * @param {Iterable<string>} soundBanks Bank names.
+     * @returns {string[]} The names that were unloaded.
+     */
     UnloadSoundBanks(soundBanks)
     {
         return NormalizeBankNames(soundBanks).filter(bank =>
             this.UnloadSoundBank(bank));
     }
 
-    /** Reconciles non-default banks with one caller-owned desired set. */
+    /**
+     * Reconciles non-default banks with one caller-owned desired set.
+     *
+     * @param {Iterable<string>} soundBanks The desired non-default bank names.
+     * @returns {{loaded: string[], unloaded: string[]}} The banks loaded and unloaded, sorted.
+     */
     SwapSoundBanks(soundBanks)
     {
         const requested = new Set(NormalizeBankNames(soundBanks));
@@ -1215,7 +1431,11 @@ export class CjsAudMan
         };
     }
 
-    /** Disables and re-enables while preserving the current desired banks. */
+    /**
+     * Disables and re-enables while preserving the current desired banks.
+     *
+     * @returns {boolean} Whether audio enabled again.
+     */
     ReloadSoundBanks()
     {
         const banks = this.GetLoadedSoundBanks();
@@ -1224,19 +1444,33 @@ export class CjsAudMan
         return this.Enable(banks);
     }
 
-    /** Returns loaded and in-flight bank names from the Carbon manager. */
+    /**
+     * Returns loaded and in-flight bank names from the Carbon manager.
+     *
+     * @returns {string[]} The bank names.
+     */
     GetLoadedSoundBanks()
     {
         return this._system === null ? [] : this._system.manager.GetLoadedSoundBanks();
     }
 
-    /** Returns Carbon's numeric uninitialized/disabled/enabled state. */
+    /**
+     * Returns Carbon's numeric uninitialized/disabled/enabled state.
+     *
+     * @returns {number} 0 uninitialized, 1 disabled or 2 enabled.
+     */
     GetState()
     {
         return this._system === null ? 0 : this._system.manager.GetStateValue();
     }
 
-    /** Sets one global RTPC when the audio manager is enabled. */
+    /**
+     * Sets one global RTPC when the audio manager is enabled.
+     *
+     * @param {string} rtpcName RTPC name.
+     * @param {number} value Value.
+     * @returns {boolean} Whether the manager applied it.
+     */
     SetGlobalRTPC(rtpcName, value)
     {
         if (rtpcName === "menu_main_music_level" && this._jukebox !== null)
@@ -1246,13 +1480,21 @@ export class CjsAudMan
         return this._system === null ? false : this._system.manager.SetGlobalRTPC(rtpcName, value);
     }
 
-    /** Sets one global authored state when the audio manager is enabled. */
+    /**
+     * Sets one global authored state when the audio manager is enabled.
+     *
+     * @param {string} stateGroup State group name.
+     * @param {string} stateName State name.
+     * @returns {boolean} Whether the manager applied it.
+     */
     SetState(stateGroup, stateName)
     {
         return this._system === null ? false : this._system.manager.SetState(stateGroup, stateName);
     }
 
-    /** Stops emitter-routed and directly posted backend playback. */
+    /**
+     * Stops emitter-routed and directly posted backend playback.
+     */
     StopAllPlayingSounds()
     {
         if (this._system !== null)
@@ -1272,25 +1514,45 @@ export class CjsAudMan
         if (this._system !== null) this._system.Process();
     }
 
-    /** Creates and adopts one Carbon audio emitter. */
+    /**
+     * Creates and adopts one Carbon audio emitter.
+     *
+     * @param {object} [descriptor={}] Emitter values; see `CjsAudioSystem.CreateEmitter()`.
+     * @returns {AudEmitter} The adopted emitter.
+     */
     CreateEmitter(descriptor = {})
     {
         return this._RequireSystem().CreateEmitter(descriptor);
     }
 
-    /** Adopts one existing Carbon audio game object. */
+    /**
+     * Adopts one existing Carbon audio game object.
+     *
+     * @param {AudGameObjResource} emitter The game object to adopt.
+     * @returns {AudGameObjResource} The emitter.
+     */
     AdoptEmitter(emitter)
     {
         return this._RequireSystem().AdoptEmitter(emitter);
     }
 
-    /** Adopts every audio game object reachable from a schema graph. */
+    /**
+     * Adopts every audio game object reachable from a schema graph.
+     *
+     * @param {object|null} root The graph root.
+     * @returns {object[]} The adopted objects, in visit order.
+     */
     AdoptGraph(root)
     {
         return this._RequireSystem().AdoptGraph(root);
     }
 
-    /** Stops and unregisters one adopted Carbon audio game object. */
+    /**
+     * Stops and unregisters one adopted Carbon audio game object.
+     *
+     * @param {AudGameObjResource} emitter The game object to release.
+     * @returns {boolean} Whether it was adopted and is now released.
+     */
     ReleaseEmitter(emitter)
     {
         const released = this._system !== null
@@ -1303,32 +1565,57 @@ export class CjsAudMan
         return released;
     }
 
-    /** Releases every adopted audio game object reachable from a graph. */
+    /**
+     * Releases every adopted audio game object reachable from a graph.
+     *
+     * @param {object|null} root The graph root.
+     * @returns {object[]} The released objects, in visit order.
+     */
     ReleaseGraph(root)
     {
         return this._system === null ? [] : this._system.ReleaseGraph(root);
     }
 
-    /** Replaces the optional host or built-in music engine. */
+    /**
+     * Replaces the optional host or built-in music engine.
+     *
+     * @param {object|null} engine The new music engine, or null for none.
+     * @param {object} [options] `{ disposePrevious }`; see `CjsAudioSystem.SetMusicEngine()`.
+     * @returns {object|null} The installed engine.
+     */
     SetMusicEngine(engine, options)
     {
         return this._RequireSystem().SetMusicEngine(engine, options);
     }
 
-    /** Posts an event directly to the active music engine. */
+    /**
+     * Posts an event directly to the active music engine.
+     *
+     * @param {string} eventName Event name.
+     * @param {Function} [onFinished] Called with the playing ID when the event ends.
+     * @returns {number} The playing ID, or 0 when nothing was posted.
+     */
     PostMusicEvent(eventName, onFinished)
     {
         return this._system === null ? 0 : this._system.PostMusicEvent(eventName, onFinished);
     }
 
-    /** Stops one directly posted or emitter-routed music event. */
+    /**
+     * Stops one directly posted or emitter-routed music event.
+     *
+     * @param {number} playingID Playing ID.
+     * @param {number} [fadeOutDuration=1000] Fade in milliseconds.
+     * @returns {boolean} Whether a music event was stopped.
+     */
     StopMusicEvent(playingID, fadeOutDuration = 1000)
     {
         return this._system !== null
             && this._system.StopMusicEvent(playingID, fadeOutDuration);
     }
 
-    /** Stops playback and releases graph, decode, and source-byte state. */
+    /**
+     * Stops playback and releases graph, decode, and source-byte state.
+     */
     Dispose()
     {
         if (this._jukebox !== null) this._jukebox.Dispose();
@@ -1348,13 +1635,23 @@ export class CjsAudMan
         );
     }
 
-    /** Whether the installed library has an SFX graph that owns an event. */
+    /**
+     * Whether the installed library has an SFX graph that owns an event.
+     *
+     * @param {string} eventName Event name.
+     * @returns {boolean} Whether the SFX engine owns the event.
+     */
     _HandlesSfxEvent(eventName)
     {
         return this._sfxEngine !== null && this._sfxEngine.HandlesEvent(eventName);
     }
 
-    /** Returns the installed lower-level system or rejects an uninstalled use. */
+    /**
+     * Returns the installed lower-level system or rejects an uninstalled use.
+     *
+     * @throws {Error} When no library is installed.
+     * @returns {CjsAudioSystem} The system.
+     */
     _RequireSystem()
     {
         if (!this._system)
@@ -1364,7 +1661,13 @@ export class CjsAudMan
         return this._system;
     }
 
-    /** Creates deterministic delivery candidates for one media identity. */
+    /**
+     * Creates deterministic delivery candidates for one media identity.
+     *
+     * @param {string} mediaID Normalized media ID.
+     * @param {string} delivery Normalized delivery constraint.
+     * @returns {object[]} The candidates.
+     */
     _CreateCandidates(mediaID, delivery)
     {
         const candidates = [];
@@ -1501,7 +1804,11 @@ export class CjsAudMan
         return candidates;
     }
 
-    /** Returns one constant-memory silent carrier for this audio context. */
+    /**
+     * Returns one constant-memory silent carrier for this audio context.
+     *
+     * @returns {AudioBuffer} The silent buffer.
+     */
     _GetTimedSilenceAudioBuffer()
     {
         this._timedSilenceBuffer ??=
@@ -1509,7 +1816,15 @@ export class CjsAudMan
         return this._timedSilenceBuffer;
     }
 
-    /** Selects and loads one media buffer for an event. */
+    /**
+     * Selects and loads one media buffer for an event.
+     *
+     * @param {number} eventID Event ID.
+     * @param {string} eventName Event name.
+     * @param {object} controls The backend's per-post controls, including `signal`.
+     * @param {Array<object>|null} [resolvedProgram=null] An SFX program already resolved and installed for this post.
+     * @returns {Promise<{voices: object[]}>} The voice descriptors to play.
+     */
     async _LoadEventBuffer(
         eventID,
         eventName,
@@ -1646,7 +1961,13 @@ export class CjsAudMan
         };
     }
 
-    /** Reads and decodes one selected media representation. */
+    /**
+     * Reads and decodes one selected media representation.
+     *
+     * @param {object} selection The selected media representation.
+     * @param {AbortSignal} signal Aborts the read.
+     * @returns {Promise<AudioBuffer|object>} The decoded media, or the AudioBuffer-like value the provider returned.
+     */
     async _ReadAndDecode(selection, signal)
     {
         throwIfAborted(signal, "Aborted");
@@ -1699,7 +2020,13 @@ export class CjsAudMan
         return decoded;
     }
 
-    /** Normalizes provider output and decodes it into an AudioBuffer-like value. */
+    /**
+     * Normalizes provider output and decodes it into an AudioBuffer-like value.
+     *
+     * @param {*} result The provider's read result.
+     * @param {string} mediaType The selected media type.
+     * @returns {Promise<AudioBuffer|object>} The decoded media, or the AudioBuffer-like value the provider returned.
+     */
     async _DecodeResult(result, mediaType)
     {
         RequireProviderResult(result);

@@ -128,6 +128,8 @@ export class ICjsWwiseSoundEngine
      * Seeks a playing ID by milliseconds (`AK::SoundEngine::SeekOnEvent`).
      *
      * @abstract
+     * @param {number} _playingID - Playing ID.
+     * @param {number} _msToSeek - Position in milliseconds.
      * @returns {boolean} Whether the seek applied.
      */
     SeekOnEventMs(_playingID, _msToSeek) {}
@@ -136,6 +138,8 @@ export class ICjsWwiseSoundEngine
      * Seeks a playing ID by fraction of its duration (`AK::SoundEngine::SeekOnEvent`).
      *
      * @abstract
+     * @param {number} _playingID - Playing ID.
+     * @param {number} _percentToSeek - Position as a fraction of the duration.
      * @returns {boolean} Whether the seek applied.
      */
     SeekOnEventPercent(_playingID, _percentToSeek) {}
@@ -144,6 +148,10 @@ export class ICjsWwiseSoundEngine
      * Places a game object (`AK::SoundEngine::SetPosition`).
      *
      * @abstract
+     * @param {number} _gameObjID - Game object.
+     * @param {vec3} _front - Forward direction.
+     * @param {vec3} _top - Up direction.
+     * @param {vec3} _position - Position.
      */
     SetPosition(_gameObjID, _front, _top, _position) {}
 
@@ -151,6 +159,10 @@ export class ICjsWwiseSoundEngine
      * Places the listener (`AK::SoundEngine::SetPosition` on the listener object).
      *
      * @abstract
+     * @param {number} _gameObjID - Listener game object.
+     * @param {vec3} _front - Forward direction.
+     * @param {vec3} _top - Up direction.
+     * @param {vec3} _position - Position.
      * @returns {boolean} Whether the pose was applied.
      */
     SetListenerPosition(_gameObjID, _front, _top, _position) {}
@@ -159,6 +171,8 @@ export class ICjsWwiseSoundEngine
      * Scales a game object's attenuation (`AK::SoundEngine::SetScalingFactor`).
      *
      * @abstract
+     * @param {number} _gameObjID - Game object.
+     * @param {number} _value - Attenuation scaling factor.
      * @returns {boolean} Whether the factor applied.
      */
     SetScalingFactor(_gameObjID, _value) {}
@@ -167,6 +181,9 @@ export class ICjsWwiseSoundEngine
      * Sets a game object's switch (`AK::SoundEngine::SetSwitch`).
      *
      * @abstract
+     * @param {string} _switchGroup - Switch group name.
+     * @param {string} _switchState - Switch state name.
+     * @param {number} _gameObjID - Game object.
      */
     SetSwitch(_switchGroup, _switchState, _gameObjID) {}
 
@@ -174,6 +191,9 @@ export class ICjsWwiseSoundEngine
      * Sets a game object's RTPC (`AK::SoundEngine::SetRTPCValue`).
      *
      * @abstract
+     * @param {string} _rtpcName - RTPC name.
+     * @param {number} _value - Value.
+     * @param {number} _gameObjID - Game object.
      * @returns {boolean} Whether the value applied.
      */
     SetRTPCValue(_rtpcName, _value, _gameObjID) {}
@@ -182,6 +202,8 @@ export class ICjsWwiseSoundEngine
      * Sets a global RTPC (`AK::SoundEngine::SetRTPCValue` on no game object).
      *
      * @abstract
+     * @param {string} _rtpcName - RTPC name.
+     * @param {number} _value - Value.
      * @returns {boolean} Whether the value applied.
      */
     SetGlobalRTPCValue(_rtpcName, _value) {}
@@ -190,6 +212,8 @@ export class ICjsWwiseSoundEngine
      * Reads a global RTPC (`AK::SoundEngine::Query::GetRTPCValue`).
      *
      * @abstract
+     * @param {string} _rtpcName - RTPC name.
+     * @param {number} [_at] - Context time in seconds to read at; the current time when omitted.
      * @returns {number|undefined} The value, or undefined when never set.
      */
     GetGlobalRTPCValue(_rtpcName, _at) {}
@@ -198,6 +222,8 @@ export class ICjsWwiseSoundEngine
      * Sets a global state (`AK::SoundEngine::SetState`).
      *
      * @abstract
+     * @param {string} _stateGroup - State group name.
+     * @param {string} _stateName - State name.
      */
     SetGlobalState(_stateGroup, _stateName) {}
 
@@ -206,6 +232,10 @@ export class ICjsWwiseSoundEngine
      * (`AK::SoundEngine::SetObjectObstructionAndOcclusion`).
      *
      * @abstract
+     * @param {number} _gameObjID - Game object.
+     * @param {number} _listenerID - Listener game object.
+     * @param {number} _obstruction - Obstruction level.
+     * @param {number} _occlusion - Occlusion level.
      * @returns {boolean} Whether the values applied.
      */
     SetObjectObstructionAndOcclusion(_gameObjID, _listenerID, _obstruction, _occlusion) {}
@@ -214,6 +244,7 @@ export class ICjsWwiseSoundEngine
      * A playing ID's position in milliseconds (`AK::SoundEngine::GetSourcePlayPosition`).
      *
      * @abstract
+     * @param {number} _playingID - Playing ID.
      * @returns {number} Milliseconds, or -1 when invalid or finished.
      */
     GetSourcePlayPosition(_playingID) {}
@@ -229,6 +260,7 @@ export class ICjsWwiseSoundEngine
      * Initializes spatial-audio geometry (`AK::SpatialAudio::Init`).
      *
      * @abstract
+     * @param {object} _settings - AkSpatialAudioInitSettings values.
      * @returns {boolean} Whether geometry is available.
      */
     InitSpatialAudioGeometry(_settings) {}
@@ -237,6 +269,8 @@ export class ICjsWwiseSoundEngine
      * Registers a geometry set (`AK::SpatialAudio::SetGeometry`).
      *
      * @abstract
+     * @param {number} _geometrySetId - AkGeometrySetID.
+     * @param {object} _params - AkGeometryParams values.
      * @returns {boolean} Whether the set was registered.
      */
     SetGeometry(_geometrySetId, _params) {}
@@ -245,6 +279,8 @@ export class ICjsWwiseSoundEngine
      * Places a geometry instance (`AK::SpatialAudio::SetGeometryInstance`).
      *
      * @abstract
+     * @param {number} _geometryInstanceId - AkGeometryInstanceID.
+     * @param {object} _params - AkGeometryInstanceParams values.
      * @returns {boolean} Whether the instance was placed.
      */
     SetGeometryInstance(_geometryInstanceId, _params) {}
@@ -253,6 +289,7 @@ export class ICjsWwiseSoundEngine
      * Removes a geometry set (`AK::SpatialAudio::RemoveGeometry`).
      *
      * @abstract
+     * @param {number} _geometrySetId - AkGeometrySetID.
      */
     RemoveGeometry(_geometrySetId) {}
 
@@ -260,6 +297,7 @@ export class ICjsWwiseSoundEngine
      * Removes a geometry instance (`AK::SpatialAudio::RemoveGeometryInstance`).
      *
      * @abstract
+     * @param {number} _geometryInstanceId - AkGeometryInstanceID.
      */
     RemoveGeometryInstance(_geometryInstanceId) {}
 

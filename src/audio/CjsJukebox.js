@@ -131,19 +131,31 @@ export class CjsJukebox
         }
     }
 
-    /** Returns the installed immutable music-library catalog. */
+    /**
+     * Returns the installed immutable music-library catalog.
+     *
+     * @returns {object|null} The catalog, or null when none is installed.
+     */
     get library()
     {
         return this._library;
     }
 
-    /** Returns the selected playlist, or null before a selection. */
+    /**
+     * Returns the selected playlist, or null before a selection.
+     *
+     * @returns {object|null} The selected playlist, or null.
+     */
     get currentPlaylist()
     {
         return this._playlist;
     }
 
-    /** Returns the selected song, or null before a selection. */
+    /**
+     * Returns the selected song, or null before a selection.
+     *
+     * @returns {object|null} The selected song, or null.
+     */
     get currentSong()
     {
         return this._playlist === null
@@ -151,37 +163,62 @@ export class CjsJukebox
             : this._playlist.songs[this._songIndex];
     }
 
-    /** Returns stopped, loading, playing, or paused. */
+    /**
+     * Returns stopped, loading, playing, or paused.
+     *
+     * @returns {string} `"stopped"`, `"loading"`, `"playing"` or `"paused"`.
+     */
     get state()
     {
         return this._state;
     }
 
-    /** Returns the current zero-based playlist position. */
+    /**
+     * Returns the current zero-based playlist position.
+     *
+     * @returns {number} The playlist position, or -1 before a selection.
+     */
     get songIndex()
     {
         return this._songIndex;
     }
 
-    /** Returns the current output level in the inclusive 0..1 range. */
+    /**
+     * Returns the current output level in the inclusive 0..1 range.
+     *
+     * @returns {number} The output level, 0 to 1.
+     */
     get volume()
     {
         return this._volume;
     }
 
-    /** Returns none, playlist, or song. */
+    /**
+     * Returns none, playlist, or song.
+     *
+     * @returns {string} `"none"`, `"playlist"` or `"song"`.
+     */
     get repeat()
     {
         return this._repeat;
     }
 
-    /** Returns the most recent asynchronous playback failure. */
+    /**
+     * Returns the most recent asynchronous playback failure.
+     *
+     * @returns {*} The rejected value of the last failed acquisition or decode, or null.
+     */
     get lastError()
     {
         return this._lastError;
     }
 
-    /** Installs a detached catalog and clears the previous selection. */
+    /**
+     * Installs a detached catalog and clears the previous selection.
+     *
+     * @param {object} library The music-library catalog to install; it is validated and copied.
+     * @returns {object} The installed catalog.
+     */
     InstallLibrary(library)
     {
         this.Stop();
@@ -198,14 +235,26 @@ export class CjsJukebox
         return this._library;
     }
 
-    /** Replaces the caller-owned track acquisition function. */
+    /**
+     * Replaces the caller-owned track acquisition function.
+     *
+     * @param {Function|null} loadTrack Called as `loadTrack(song, { signal, playlist, library })`; returns or resolves
+     *   to an AudioBuffer, ArrayBuffer, typed array or `{ bytes }`.
+     * @returns {CjsJukebox} This jukebox.
+     */
     SetTrackLoader(loadTrack)
     {
         this._loadTrack = loadTrack;
         return this;
     }
 
-    /** Replaces the optional asynchronous track-availability probe. */
+    /**
+     * Replaces the optional asynchronous track-availability probe.
+     *
+     * @param {Function|null} isTrackAvailable Called as `isTrackAvailable(song, { signal, playlist, library })`;
+     *   returns or resolves to whether the song is reachable.
+     * @returns {CjsJukebox} This jukebox.
+     */
     SetTrackAvailabilityChecker(isTrackAvailable)
     {
         this._isTrackAvailable = isTrackAvailable;
@@ -219,6 +268,11 @@ export class CjsJukebox
     /**
      * Probes one playlist or the complete catalog through the caller-owned
      * availability function. Probe errors mark a song unavailable.
+     *
+     * @param {string|null} [playlistID=null] The playlist to probe, or null for every playlist.
+     * @param {object} [options={}] Probe options.
+     * @param {AbortSignal|null} [options.signal=null] Aborts the probe.
+     * @returns {Promise<object[]>} The probed playlists' songs, each with its `availability`.
      */
     async RefreshAvailability(playlistID = null, { signal = null } = {})
     {
@@ -299,6 +353,11 @@ export class CjsJukebox
     /**
      * Returns playlist songs plus `availability`: available, unavailable, or
      * unknown. Callers choose whether known-unavailable songs stay visible.
+     *
+     * @param {string} playlistID Playlist id.
+     * @param {object} [options={}] Listing options.
+     * @param {boolean} [options.includeUnavailable=true] Whether songs known to be unavailable are kept.
+     * @returns {object[]} Copies of the songs, each with an `availability` field.
      */
     GetPlaylistSongs(playlistID, { includeUnavailable = true } = {})
     {
@@ -316,7 +375,16 @@ export class CjsJukebox
                 includeUnavailable || song.availability !== "unavailable");
     }
 
-    /** Returns available, unavailable, or unknown for one catalog song. */
+    /**
+     * Returns available, unavailable, or unknown for one catalog song.
+     *
+     * @param {string} songID Song id.
+     * @param {object} [options={}] Lookup options.
+     * @param {string|null} [options.playlistID=null] The playlist to look in, or null for the first playlist holding
+     *   the song.
+     * @throws {RangeError} When no searched playlist holds the song.
+     * @returns {string} `"available"`, `"unavailable"` or `"unknown"`.
+     */
     GetTrackAvailability(songID, { playlistID = null } = {})
     {
         const id = String(songID);
@@ -341,7 +409,12 @@ export class CjsJukebox
         throw new RangeError(`Unknown music-library song ${id}`);
     }
 
-    /** Replaces the optional state observer. */
+    /**
+     * Replaces the optional state observer.
+     *
+     * @param {Function|null} onChange Called with the `GetStatus()` snapshot after each state change.
+     * @returns {CjsJukebox} This jukebox.
+     */
     SetOnChange(onChange)
     {
         this._onChange = onChange;
@@ -351,6 +424,10 @@ export class CjsJukebox
     /**
      * Attaches to a realized browser AudioContext and destination mix bus.
      * Reattaching to the same pair is idempotent.
+     *
+     * @param {AudioContext} context The browser AudioContext.
+     * @param {AudioNode} [destination=context.destination] The mix bus the output gain connects to.
+     * @returns {CjsJukebox} This jukebox.
      */
     Attach(context, destination = context.destination)
     {
@@ -371,7 +448,9 @@ export class CjsJukebox
         return this;
     }
 
-    /** Stops playback and disconnects from the current browser mix bus. */
+    /**
+     * Stops playback and disconnects from the current browser mix bus.
+     */
     Detach()
     {
         this.Stop();
@@ -381,7 +460,14 @@ export class CjsJukebox
         this._context = null;
     }
 
-    /** Selects a playlist and starts at its requested zero-based index. */
+    /**
+     * Selects a playlist and starts at its requested zero-based index.
+     *
+     * @param {string} playlistID Playlist id.
+     * @param {object} [options={}] Playback options.
+     * @param {number} [options.index=0] Zero-based song index to start at.
+     * @returns {Promise<object|null>} The selected song once playback starts, or null when the selection is superseded.
+     */
     PlayPlaylist(playlistID, { index = 0 } = {})
     {
         const playlist = this._FindPlaylist(playlistID);
@@ -393,6 +479,13 @@ export class CjsJukebox
     /**
      * Selects a song by id. Supplying playlistID disambiguates duplicated song
      * ids in different playlists.
+     *
+     * @param {string} songID Song id.
+     * @param {object} [options={}] Playback options.
+     * @param {string|null} [options.playlistID=null] The playlist to look in, or null for the first playlist holding
+     *   the song.
+     * @returns {Promise<object|null>} The selected song once playback starts, or null when the selection is superseded;
+     *   rejects with a RangeError for an unknown song.
      */
     PlaySong(songID, { playlistID = null } = {})
     {
@@ -416,7 +509,11 @@ export class CjsJukebox
         );
     }
 
-    /** Starts or resumes the current selection, or the first library song. */
+    /**
+     * Starts or resumes the current selection, or the first library song.
+     *
+     * @returns {Promise<object|null>} The playing song, or null when the selection is superseded.
+     */
     Play()
     {
         if (this._state === "paused" && this._buffer)
@@ -449,7 +546,11 @@ export class CjsJukebox
             : this._SelectAndPlay(playlist, index);
     }
 
-    /** Pauses the current buffer while retaining its decoded data. */
+    /**
+     * Pauses the current buffer while retaining its decoded data.
+     *
+     * @returns {boolean} Whether playback was paused.
+     */
     Pause()
     {
         if (this._state !== "playing" || !this._source)
@@ -472,7 +573,11 @@ export class CjsJukebox
         return true;
     }
 
-    /** Resumes a paused selection without reacquiring it. */
+    /**
+     * Resumes a paused selection without reacquiring it.
+     *
+     * @returns {boolean} Whether playback resumed.
+     */
     Resume()
     {
         if (this._state !== "paused" || !this._buffer)
@@ -483,7 +588,9 @@ export class CjsJukebox
         return true;
     }
 
-    /** Stops current loading/playback while retaining the selected song. */
+    /**
+     * Stops current loading/playback while retaining the selected song.
+     */
     Stop()
     {
         this._CancelPending();
@@ -496,13 +603,22 @@ export class CjsJukebox
         }
     }
 
-    /** Advances to the next song under the current repeat policy. */
+    /**
+     * Advances to the next song under the current repeat policy.
+     *
+     * @returns {Promise<object|null>} The next song once it plays, or null when playback stops at the end.
+     */
     Next()
     {
         return this._Move(1, true);
     }
 
-    /** Returns to the previous song, or restarts after three elapsed seconds. */
+    /**
+     * Returns to the previous song, or restarts after three elapsed seconds.
+     *
+     * @returns {Promise<object|null>} The restarted or previous song once it plays, or null when playback stops at the
+     *   start.
+     */
     Previous()
     {
         if (this._state === "playing"
@@ -514,7 +630,13 @@ export class CjsJukebox
         return this._Move(-1, true);
     }
 
-    /** Sets the independent jukebox output level. */
+    /**
+     * Sets the independent jukebox output level.
+     *
+     * @param {number} value The level; clamped to 0..1.
+     * @throws {TypeError} When the value is not finite.
+     * @returns {number} The stored level.
+     */
     SetVolume(value)
     {
         const numeric = Number(value);
@@ -532,7 +654,13 @@ export class CjsJukebox
         return this._volume;
     }
 
-    /** Sets end-of-song behavior: none, playlist, or song. */
+    /**
+     * Sets end-of-song behavior: none, playlist, or song.
+     *
+     * @param {string} repeat `"none"`, `"playlist"` or `"song"`.
+     * @throws {TypeError} When the mode is not one of the three.
+     * @returns {string} The stored mode.
+     */
     SetRepeat(repeat)
     {
         const value = String(repeat);
@@ -548,7 +676,12 @@ export class CjsJukebox
         return value;
     }
 
-    /** Returns a stable, UI-friendly state snapshot. */
+    /**
+     * Returns a stable, UI-friendly state snapshot.
+     *
+     * @returns {{state: string, library: object|null, playlist: object|null, song: object|null, songIndex: number,
+     *   volume: number, repeat: string, error: *, availability: string}} The snapshot.
+     */
     GetStatus()
     {
         return {
@@ -569,7 +702,9 @@ export class CjsJukebox
         };
     }
 
-    /** Releases browser nodes and installed catalog references. */
+    /**
+     * Releases browser nodes and installed catalog references.
+     */
     Dispose()
     {
         this.Detach();
@@ -617,7 +752,13 @@ export class CjsJukebox
         return this._LoadAndPlay();
     }
 
-    /** Acquires, decodes, and starts the currently selected song. */
+    /**
+     * Acquires, decodes, and starts the currently selected song.
+     *
+     * @throws {Error} When no song is selected, the jukebox is detached, no track loader is set, or acquisition or
+     *   decoding fails.
+     * @returns {Promise<object|null>} The song once it starts, or null when a newer request superseded it.
+     */
     async _LoadAndPlay()
     {
         const song = this.currentSong;
@@ -819,7 +960,12 @@ export class CjsJukebox
         return playlist;
     }
 
-    /** Returns the installed library or throws when none is installed. */
+    /**
+     * Returns the installed library or throws when none is installed.
+     *
+     * @throws {Error} When no library is installed.
+     * @returns {object} The installed catalog.
+     */
     _RequireLibrary()
     {
         if (!this._library)
@@ -829,7 +975,9 @@ export class CjsJukebox
         return this._library;
     }
 
-    /** Aborts and invalidates the current track-acquisition request. */
+    /**
+     * Aborts and invalidates the current track-acquisition request.
+     */
     _CancelPending()
     {
         this._requestID++;
@@ -837,7 +985,9 @@ export class CjsJukebox
         this._abortController = null;
     }
 
-    /** Stops and disconnects the current browser source node. */
+    /**
+     * Stops and disconnects the current browser source node.
+     */
     _StopSource()
     {
         const source = this._source;
@@ -859,7 +1009,9 @@ export class CjsJukebox
         source.disconnect();
     }
 
-    /** Sends the current stable snapshot to the optional state observer. */
+    /**
+     * Sends the current stable snapshot to the optional state observer.
+     */
     _Notify()
     {
         if (!this._onChange)

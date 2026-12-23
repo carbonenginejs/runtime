@@ -50,6 +50,10 @@ export class CjsAudioSystem
      * loadMedia, ... }` and must return the engine, not a promise. Without a
      * factory or injected engine, a `musicGraph` selects the built-in
      * `CjsMusicEngine`.
+     *
+     * @param {object|null|undefined} engine The engine to check.
+     * @throws {TypeError} When the engine is a promise or lacks a required method.
+     * @returns {object|null} The engine, or null when none is given.
      */
     static ValidateMusicEngine(engine)
     {
@@ -187,7 +191,41 @@ export class CjsAudioSystem
     /** The curve set drivers adopted into the system. */
     _adoptedCurveSetDrivers = new Set();
 
-    /** Creates a headless-first audio composition with optional realization inputs. */
+    /**
+     * Creates a headless-first audio composition with optional realization inputs.
+     *
+     * @param {object} [options={}] Construction options; every one is optional.
+     * @param {Function} [options.createContext] Makes the AudioContext at `Enable()`.
+     * @param {Function} [options.loadBuffer] Loads an SFX source's decoded buffer.
+     * @param {Function} [options.hasEventStops] Answers whether an event has stop actions.
+     * @param {Function} [options.hasSfxEvent] Answers whether an event is an SFX event.
+     * @param {Function} [options.resolveSfxProgram] Resolves an SFX event's program.
+     * @param {Function} [options.continueSfxProgram] Continues a continuous SFX program.
+     * @param {Function} [options.prepareSfxProgram] Prepares an SFX program's selections.
+     * @param {object} [options.stateTransitions] The State transition catalog.
+     * @param {object} [options.audioMetadata] Event metadata the repository is initialized from.
+     * @param {number} [options.distanceScale] Scales emitter distances for attenuation; 1 when absent or zero.
+     * @param {object} [options.musicGraph] The music graph the built-in music engine plays.
+     * @param {Function} [options.loadMedia] Loads music media.
+     * @param {object} [options.musicEngine] A music engine used in place of making one.
+     * @param {Function} [options.createMusicEngine] Makes the music engine from the backend's options.
+     * @param {Function} [options.applyRTPC] Called when an RTPC is applied.
+     * @param {Function} [options.releaseGameObj] Called with the game object ID when an emitter's game object leaves
+     *   the manager.
+     * @param {object} [options.busRtpcs] The buses' RTPC catalog.
+     * @param {object} [options.busStates] The buses' State catalog.
+     * @param {object} [options.busDucking] The buses' ducking catalog.
+     * @param {object} [options.busEffects] The buses' effect catalog.
+     * @param {object} [options.busGraph] The bus graph catalog.
+     * @param {string} [options.wwiseDynamics="strict"] How Wwise dynamics effects are treated.
+     * @param {string} [options.wwiseDistortion="strict"] How Wwise distortion effects are treated.
+     * @param {string} [options.wwiseModulation="strict"] How Wwise modulation effects are treated.
+     * @param {string} [options.wwiseReverb="strict"] How Wwise reverb effects are treated.
+     * @param {string} [options.wwiseRoomVerb="strict"] How Wwise RoomVerb effects are treated.
+     * @param {string} [options.wwiseMeterFeedback="strict"] How Wwise Meter feedback is treated.
+     * @param {string} [options.wwiseObstructionOcclusion="strict"] How Wwise obstruction and occlusion are treated.
+     * @param {string} [options.wwiseVoiceLimits="strict"] How Wwise voice limits are treated.
+     */
     constructor({
         createContext,
         loadBuffer,
@@ -270,7 +308,12 @@ export class CjsAudioSystem
         }
     }
 
-    /** Wires the three AudGameObjResource seams to this system; a different owner must be disposed first. */
+    /**
+     * Wires the three AudGameObjResource seams to this system; a different owner must be disposed first.
+     *
+     * @throws {Error} When another audio system is attached.
+     * @returns {CjsAudioSystem} This system.
+     */
     Attach()
     {
         if (AudGameObjResource.manager && AudGameObjResource.manager !== this.manager)
@@ -291,6 +334,9 @@ export class CjsAudioSystem
      * tracked, posts return 0 and queue emitter-side for replay on a later
      * successful Enable's wake pass. This system must be attached before enabling;
      * engine Init belongs to its native manager and runs before JS music/bus composition.
+     *
+     * @param {string[]} [soundBanksToLoad=[]] Bank names to load on enable.
+     * @returns {boolean} Whether the engine enabled.
      */
     Enable(soundBanksToLoad = [])
     {
@@ -387,13 +433,23 @@ export class CjsAudioSystem
         return this.manager.enabled;
     }
 
-    /** Creates the backend's global RTPC and State readers once per enable. */
+    /**
+     * Creates the backend's global RTPC and State readers once per enable.
+     *
+     * @returns {CjsAudioBackendGlobalReaders} Readers over the backend.
+     */
     _CreateGlobalControlReaders()
     {
         return new CjsAudioBackendGlobalReaders(this.backend);
     }
 
-    /** Creates or validates the configured music engine for one backend. */
+    /**
+     * Creates or validates the configured music engine for one backend.
+     *
+     * @param {AudioContext} context The backend's AudioContext.
+     * @returns {object|null} The music engine, or null when neither an engine, a factory nor a music graph is
+     *   configured.
+     */
     _CreateMusicEngine(context)
     {
         if (this._providedMusicEngine)
@@ -428,7 +484,9 @@ export class CjsAudioSystem
             : null;
     }
 
-    /** Culls, clears banks, drops the engine to disabled. */
+    /**
+     * Culls, clears banks, drops the engine to disabled.
+     */
     Disable()
     {
         this.manager.Disable();
@@ -448,6 +506,11 @@ export class CjsAudioSystem
      * Replaces the optional music engine. Applications can inject an engine
      * backed by WebAudio buffers, HTMLMediaElement streaming, or another host
      * source as long as it implements the documented music-engine contract.
+     *
+     * @param {object|null} engine The new music engine, or null for none.
+     * @param {object} [options={}] Replacement options.
+     * @param {boolean} [options.disposePrevious=true] Whether the replaced engine is disposed.
+     * @returns {object|null} The installed engine.
      */
     SetMusicEngine(engine, { disposePrevious = true } = {})
     {
@@ -473,13 +536,23 @@ export class CjsAudioSystem
      *
      * Bypasses the Carbon event catalog, so application-owned event names need
      * no Wwise metadata. Returns 0 when the engine does not handle the event.
+     *
+     * @param {string} eventName Event name.
+     * @param {Function} [onFinished] Called with the playing ID when the event ends.
+     * @returns {number} The playing ID, or 0 when nothing was posted.
      */
     PostMusicEvent(eventName, onFinished)
     {
         return this.backend === null ? 0 : this.backend.PostMusicEvent(eventName, onFinished);
     }
 
-    /** Stops a directly posted or emitter-routed music event. */
+    /**
+     * Stops a directly posted or emitter-routed music event.
+     *
+     * @param {number} playingID Playing ID.
+     * @param {number} [fadeOutDuration=1000] Fade in milliseconds.
+     * @returns {boolean} Whether a music event was stopped.
+     */
     StopMusicEvent(playingID, fadeOutDuration = 1000)
     {
         return this.backend !== null && this.backend.StopMusicEvent(playingID, fadeOutDuration);
@@ -488,13 +561,20 @@ export class CjsAudioSystem
     /**
      * Releases one decoded source from the built-in music cache. Sources that
      * are still playing keep their buffer until they finish.
+     *
+     * @param {string} sourceId Music source ID.
+     * @returns {boolean} Whether a cached source was released.
      */
     ReleaseMusicMedia(sourceId)
     {
         return this.musicEngine !== null && this.musicEngine.ReleaseMedia(sourceId);
     }
 
-    /** Releases all inactive decoded sources retained by the music engine. */
+    /**
+     * Releases all inactive decoded sources retained by the music engine.
+     *
+     * @returns {number} How many sources were released.
+     */
     ClearMusicMedia()
     {
         return this.musicEngine === null ? 0 : this.musicEngine.ClearMedia();
@@ -504,6 +584,10 @@ export class CjsAudioSystem
      * Creates and adopts one Carbon AudEmitter from a plain descriptor. A
      * descriptor position places the emitter through SetPosition, the one call
      * that marks a Carbon game object as placed; `position` itself is READ.
+     *
+     * @param {object} [descriptor={}] AudEmitter values plus an optional `position`; `prefix` and
+     *   `attenuationScalingFactor` stand in for `eventPrefix` and `scalingFactor`.
+     * @returns {AudEmitter} The adopted emitter.
      */
     CreateEmitter(descriptor = {})
     {
@@ -526,6 +610,11 @@ export class CjsAudioSystem
     /**
      * Registers an emitter constructed before system attachment. Idempotent
      * for the same object and rejects a different object reusing its ID.
+     *
+     * @param {AudGameObjResource} emitter The emitter to register.
+     * @throws {TypeError} When the argument is not an AudGameObjResource.
+     * @throws {Error} When a different object holds the emitter's ID.
+     * @returns {AudGameObjResource} The emitter.
      */
     AdoptEmitter(emitter)
     {
@@ -552,7 +641,11 @@ export class CjsAudioSystem
         return emitter;
     }
 
-    /** Recovers one persisted Initialize-time event lost before graph seams existed. */
+    /**
+     * Recovers one persisted Initialize-time event lost before graph seams existed.
+     *
+     * @param {AudGameObjResource} emitter The adopted emitter.
+     */
     _RecoverInitialEvent(emitter)
     {
         if (!emitter.isUsed && emitter.eventName)
@@ -561,7 +654,13 @@ export class CjsAudioSystem
         }
     }
 
-    /** Registers a preconstructed audio curve-set driver. */
+    /**
+     * Registers a preconstructed audio curve-set driver.
+     *
+     * @param {AudioCurveSetDriver} driver The driver to register.
+     * @throws {TypeError} When the argument is not an AudioCurveSetDriver.
+     * @returns {AudioCurveSetDriver} The driver.
+     */
     AdoptCurveSetDriver(driver)
     {
         if (!(driver instanceof AudioCurveSetDriver))
@@ -606,7 +705,12 @@ export class CjsAudioSystem
         return adopted;
     }
 
-    /** Stops and unregisters an adopted emitter. */
+    /**
+     * Stops and unregisters an adopted emitter.
+     *
+     * @param {AudGameObjResource} emitter The emitter to release.
+     * @returns {boolean} Whether the emitter was adopted and is now released.
+     */
     ReleaseEmitter(emitter)
     {
         if (!(emitter instanceof AudGameObjResource)
@@ -623,7 +727,12 @@ export class CjsAudioSystem
         return true;
     }
 
-    /** Releases one adopted audio curve-set driver's monitored watcher. */
+    /**
+     * Releases one adopted audio curve-set driver's monitored watcher.
+     *
+     * @param {AudioCurveSetDriver} driver The driver to release.
+     * @returns {boolean} Whether the driver was adopted and is now released.
+     */
     ReleaseCurveSetDriver(driver)
     {
         if (!(driver instanceof AudioCurveSetDriver)
@@ -663,7 +772,9 @@ export class CjsAudioSystem
         return released;
     }
 
-    /** Ends the native manager/engine, releases system-owned music/buses and detaches graph seams. */
+    /**
+     * Ends the native manager/engine, releases system-owned music/buses and detaches graph seams.
+     */
     Dispose()
     {
         this.manager.Disable();
