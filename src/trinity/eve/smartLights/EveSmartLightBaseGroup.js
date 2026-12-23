@@ -6,6 +6,8 @@ import { IListNotify } from "#exposure/interfaces/IListNotify";
 import { IEveSmartLightGroup } from "./IEveSmartLightGroup.js";
 // Hand-maintained from Carbon source, promoted out of generated intake.
 import { type } from "#schema";
+// Registers trinity.SOFDataFactionColorChooser.ColorType, the chooser a row names.
+import "#consts/graphics/trinityEnums";
 import { color } from "#math/color";
 import { vec4 } from "#math/vec4";
 import { resolveFactionColor } from "../resolveFactionColor.js";
