@@ -77,6 +77,7 @@ import "./animation/CjsAvatarPoseModifier.js";
         "controllers"
     ],
     inherit: [ ITr2ControllerOwner, ITr2GrannyAnimationOwner, IBlueAsyncResNotifyTarget ],
+    interfaces: [ ITr2ControllerOwner, ITr2GrannyAnimationOwner ],
     chainTo: Tr2IntSkinnedObject
 })
 export class CjsAvatar extends Tr2IntSkinnedObject
