@@ -14,7 +14,7 @@ import { TriRenderStep } from "./TriRenderStep.js";
   inherit: [ TriRenderStep ],
   members: [
     [ be.ATTR, "object", be.READWRITE ],
-    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 1 ]
+    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 1, "SetUpdateable" ]
   ],
   chainTo: TriRenderStep
 })
@@ -27,11 +27,11 @@ export class TriStepUpdate extends TriRenderStep
   object = null;
 
   /**
-   * Carbon method __init__ -> SetUpdateable (MAP_METHOD_AND_WRAP_OPTIONAL_ARGS).
+   * Carbon's SetUpdateable, exposed as "__init__" (TriStepUpdate_Blue.cpp:14-17, MAP_METHOD_AND_WRAP_OPTIONAL_ARGS).
    *
    * @implemented
    */
-  __init__(object = null)
+  SetUpdateable(object = null)
   {
     this.object = object;
   }

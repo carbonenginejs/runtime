@@ -241,7 +241,7 @@ test("portable generated render steps initialize and emit backend-neutral work",
   assertEquals(compute.Execute(0, 0, context), TriRenderStep.RS_OK);
 
   const update = new TriStepUpdate();
-  update.__init__({ Update: (realTime, simTime) => events.push(["update", realTime, simTime]) });
+  update.SetUpdateable({ Update: (realTime, simTime) => events.push(["update", realTime, simTime]) });
   update.Execute(5, 6, context);
 
   const upscaling = new TriStepSetUpscalingContextID();
@@ -593,7 +593,7 @@ test("P0 render steps preserve Carbon null rules and emit backend-neutral intent
   const setDS = new TriStepSetDepthStencil();
   setDS.Execute(0, 0, context);
   assertEquals(context.GetDepthStencil(), null, "no depth stencil clears the binding");
-  setDS.__init__(depth);
+  setDS.SetDepthStencil(depth);
   setDS.Execute(0, 0, context);
   assertEquals(context.GetDepthStencil().Equals(depth.GetDepthStencil()), true);
 

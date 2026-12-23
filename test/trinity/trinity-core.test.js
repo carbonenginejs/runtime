@@ -905,7 +905,7 @@ test("TriRect uses int32 fields and preserves omitted SetRect components", () =>
   assertEquals(rect.right, 0);
   assertEquals(rect.bottom, 0);
 
-  rect.__init__(1, 2, 3, 4);
+  rect.SetDimentions(1, 2, 3, 4);
   rect.SetRect(undefined, 20, undefined, 40);
   assertEquals(rect.left, 1);
   assertEquals(rect.top, 20);

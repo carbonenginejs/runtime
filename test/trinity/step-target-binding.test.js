@@ -111,7 +111,7 @@ test("TriStepSetDepthStencil binds the surface's texture and fails on a released
 {
   const context = mainContext(t), target = depthStencil(t, context);
   const step = new TriStepSetDepthStencil();
-  step.__init__(target);
+  step.SetDepthStencil(target);
 
   TriDevice.activeTime += 5;
   assert.equal(step.Execute(0, 0, context), RS_OK);

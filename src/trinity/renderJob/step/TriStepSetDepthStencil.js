@@ -20,7 +20,7 @@ import { TriRenderStep } from "./TriRenderStep.js";
   interfaces: [ TriRenderStep ],
   members: [
     [ be.ATTR, "depthStencil", be.READWRITE ],
-    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 1 ]
+    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 1, "SetDepthStencil" ]
   ],
   chainTo: TriRenderStep
 })
@@ -31,11 +31,11 @@ export class TriStepSetDepthStencil extends TriRenderStep
   depthStencil = null;
 
   /**
-   * Stores the depth-stencil to bind.
+   * Carbon's SetDepthStencil, exposed as "__init__": stores the depth-stencil to bind.
    *
    * @adapted
    */
-  __init__(depthStencil = null)
+  SetDepthStencil(depthStencil = null)
   {
     this.depthStencil = depthStencil ?? null;
   }

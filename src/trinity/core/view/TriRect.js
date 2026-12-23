@@ -10,7 +10,7 @@ import { type } from "#schema";
 /**
  * An integer screen rectangle given by its left, top, right and bottom edges. Its first base is IPythonMethods, whose
  * four hooks it answers with Carbon's bodies (TriRect.cpp:11-32); its edges come from its second base, Tr2Rect.
- * TriRect_Blue.cpp:47-65 maps SetDimentions and PySetRect to the exposed names retained by the JS methods below.
+ * TriRect_Blue.cpp:47-65 maps SetDimentions as "__init__" and the Python glue PySetRect as "SetRect".
  */
 @be.define({
   name: "TriRect",
@@ -22,7 +22,7 @@ import { type } from "#schema";
     [be.ATTR, "top", be.READWRITE | be.PERSIST],
     [be.ATTR, "right", be.READWRITE | be.PERSIST],
     [be.ATTR, "bottom", be.READWRITE | be.PERSIST],
-    [be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 4],
+    [be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 4, "SetDimentions"],
     [be.METHOD, "SetRect", be.WRAP_OPTIONAL_ARGS, 4]
   ]
 })
@@ -47,14 +47,14 @@ export class TriRect extends IPythonMethods
   bottom = 0;
 
   /**
-   * Carbon's constructor (TriRect.cpp:35-38): `SetDimentions( 0, 0, 0, 0 )`, which `__init__` is here.
+   * Carbon's constructor (TriRect.cpp:35-38): `SetDimentions( 0, 0, 0, 0 )`.
    *
    * @implemented
    */
   constructor()
   {
     super();
-    this.__init__(0, 0, 0, 0);
+    this.SetDimentions(0, 0, 0, 0);
   }
 
   /**
@@ -109,13 +109,12 @@ export class TriRect extends IPythonMethods
   }
 
   /**
-   * Python-style constructor hook; assigns all four edges, each defaulting to
-   * zero. JavaScript defaults adapt the exposed native SetDimentions wrapper;
-   * direct assignments retain the existing JavaScript number representation.
+   * Carbon's SetDimentions, exposed as "__init__" (TriRect_Blue.cpp:47-56); Carbon's spelling. Assigns all four
+   * edges, each defaulting to zero.
    *
    * @adapted JavaScript defaults replace the native optional-argument wrapper.
    */
-  __init__(left = 0, top = 0, right = 0, bottom = 0)
+  SetDimentions(left = 0, top = 0, right = 0, bottom = 0)
   {
     this.left = left;
     this.top = top;

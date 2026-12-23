@@ -33,7 +33,7 @@ for (const [Type, className, values, query, Parent] of [
     assert.equal(VarEntry.typeNameOf(field), ["minZ", "maxZ"].includes(field.name) ? "float32" : "int32");
   }
   const methods = Type === TriRect
-    ? [["__init__", "MAP_METHOD_AND_WRAP_OPTIONAL_ARGS", 4], ["SetRect", "MAP_METHOD_AND_WRAP_OPTIONAL_ARGS", 4]]
+    ? [["SetDimentions", "MAP_METHOD_AND_WRAP_OPTIONAL_ARGS", 4], ["SetRect", "MAP_METHOD_AND_WRAP_OPTIONAL_ARGS", 4]]
     : [["__init__", "MAP_METHOD_AND_WRAP_OPTIONAL_ARGS", 6], ["GetAspectRatio", "MAP_METHOD_AND_WRAP", undefined]];
   // The class's own method rows come first in its method table; a parent's follow.
   const info = ClassInfo.exposeToBlue(Type), own = info.pyMethodTable.slice(0, methods.length);
@@ -59,12 +59,12 @@ test("rectangle exposed optional-argument adapters preserve untouched edges", ()
 {
   const rect = new TriRect();
   assert.deepEqual([rect.left, rect.top, rect.right, rect.bottom], [0, 0, 0, 0]);
-  rect.__init__(-10, 20, 60, 90);
+  rect.SetDimentions(-10, 20, 60, 90);
   rect.SetRect(undefined, 25, -5);
   assert.deepEqual([rect.left, rect.top, rect.right, rect.bottom], [-10, 25, -5, 90]);
   rect.SetRect();
   assert.equal(rect.bottom, 90);
-  rect.__init__();
+  rect.SetDimentions();
   assert.deepEqual([rect.left, rect.top, rect.right, rect.bottom], [0, 0, 0, 0]);
   assert.equal(exposedInterfaces(TriRect).has(TriRect), true);
 });
@@ -72,7 +72,7 @@ test("rectangle exposed optional-argument adapters preserve untouched edges", ()
 test("rectangle answers IPythonMethods with Carbon's TriRect bodies", () =>
 {
   const rect = new TriRect();
-  rect.__init__(-10, 20, 60, 90);
+  rect.SetDimentions(-10, 20, 60, 90);
   assert.equal(rect.Destroy(), undefined);
   assert.equal(rect.GetAttr("left"), null);
   assert.equal(rect.SetAttr("left", 5), false);
