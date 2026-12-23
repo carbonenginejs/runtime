@@ -107,4 +107,6 @@ export class IRoot extends ICjsGraphRoot
   }
 }
 
+// Carbon declares IRoot as an interface (BLUE_DECLARE_INTERFACE_NO_PTR_EXPORT, blueexposure/include/BlueTypes.h:481) and
+// gives it no exposure block. The define keeps our concrete root answering QueryInterface for itself.
 be.define({ name: "IRoot" })(IRoot);
