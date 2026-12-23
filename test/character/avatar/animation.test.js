@@ -392,11 +392,10 @@ test("a secondary reload keeps each layer's clip and base: the avatar plays the 
 
     Drive(device, scene, 4, 4);
     assert.equal(updater.IsInitialized(), true, "the rig is built again while the clips load");
-    // The avatar sets its layers up once its clips are prepared too: a play made while one reloads would wait on its
-    // layer for the next build of the rig, which the clip's arrival does not cause (Tr2GrannyAnimation.cpp:1487-1495,
-    // :519-546; CE-412).
+    // The avatar sets its layers up again at once, through Carbon's doors: a clip still reloading is queued on its layer
+    // by name (Tr2GrannyAnimation.cpp:1487-1495) and plays when it arrives.
     const queued = () => layers.map(name => updater.GetAnimationLayer(name)._animationQueue.length);
-    assert.deepEqual(queued(), layers.map(() => 0), "nothing is queued while the clips load");
+    assert.ok(queued().every(count => count > 0), "each layer's clip is queued while the clips load");
     assert.deepEqual(playing(), layers.map(() => []), "and nothing plays");
 
     let frame = 5;
