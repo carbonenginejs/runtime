@@ -168,7 +168,7 @@ test('background occlusion sees planet depth before the final depth clear', () =
   scene.RenderPlanets=()=>order.push('planets');
   scene.lensflares.push({RunBackgroundOcclusionQueries(){order.push('query');}});
   context.Clear=options=>{assert.equal(options.depth,0);order.push('clear');};
-  scene.RenderBackgroundPass(null,null,null,context,null);
+  scene.RenderBackgroundPass(null,null,null,context);
   assert.deepEqual(order,['planets','query','clear']);
 });
 

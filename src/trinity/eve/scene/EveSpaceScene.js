@@ -37,7 +37,6 @@ import { RenderingMode, TriBatchType, TriStorageFlags } from "#consts/graphics";
 import { Tr2DeviceResource } from "../../core/device/Tr2DeviceResource.js";
 import { Tr2DeviceResourceState } from "../../core/device/deviceResourceState.js";
 import { DefaultKeyGenerator, EffectKeyGenerator, TriRenderBatchAccumulator } from "../../core/batch/TriRenderBatch/index.js";
-import { TriRenderBatchMap } from "../../core/batch/TriRenderBatchMap.js";
 import { Tr2RenderUtils } from "../../core/Tr2RenderUtils.js";
 import { PER_FRAME_PS, PER_FRAME_VS, Tr2Renderer } from "../../core/Tr2Renderer.js";
 import { BackgroundRenderingReason } from "../../generated/eve/enums.js";
@@ -617,7 +616,7 @@ export class EveSpaceScene extends ITr2Scene
    * collecting the renderables' batches. Its draw side runs where Carbon's
    * does: GetBatches in GatherBatches, GetShadowBatches in the cascades and the
    * light atlas, GetPickingBatches in picking and ReportUsedScreenSizes in
-   * EndView. GetPickedObject has no body in current Carbon (h:101).
+   * EndView. GetPickedObject has no body in current Carbon (EveInstancedMeshManager.h:103).
    *
    * @carbon
    */
@@ -1749,7 +1748,7 @@ export class EveSpaceScene extends ITr2Scene
     const result = pending.framework === "objectId"
       // Waiting: EvePendingPickingReadback. Pre-92483097 cpp:3749-3754 decoded
       // an immediate instanced hit with the manager's GetPickedObject, which
-      // current Carbon declares (h:101) without a body; no manager is passed.
+      // current Carbon declares (EveInstancedMeshManager.h:103) without a body; no manager is passed.
       ? pending.DecodeResult__ObjectId(mainData, debugData, immediate, null)
       : mainData ? pending.DecodeResult(mainData) : [null, 0, 0];
     listener.UpdateResult(pending.pickedX, pending.pickedY, ...result);
@@ -3057,19 +3056,16 @@ export class EveSpaceScene extends ITr2Scene
    * loaded, if already written this frame), and the pass marks it dirty for
    * the main pass.
    *
-   * @adapted the renderer is an added argument, as for RenderShadows, because
-   *   DrawCameraSpaceScreenQuad is an instance method here where Carbon's is a
-   *   static. Carbon clears the velocity map with an explicit Clear after its
-   *   pass hint; here the hint's CLEAR does it, as in our main pass. Planet LOD and visibility preserve Carbon's order (cpp:2023-2048).
+   * @adapted Carbon clears the velocity map with an explicit Clear after its
+   *   pass hint; here the hint's CLEAR does it, as in our main pass. Planet LOD and visibility preserve Carbon's order (cpp:1943-1963).
    * @param {object|null} depthMap The scene depth.
    * @param {object|null} distortionMap The distortion map, if distortion is on.
    * @param {object|null} velocityMap The velocity map, if one is rendered.
    * @param {Tr2RenderContext} renderContext The frame's context.
-   * @param {Tr2Renderer} renderer The renderer that draws screen quads.
    * @returns {boolean} Whether any background distortion batches were drawn.
    * @carbon
    */
-  RenderBackgroundPass(depthMap, distortionMap, velocityMap, renderContext, renderer)
+  RenderBackgroundPass(depthMap, distortionMap, velocityMap, renderContext)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSpaceScene::RenderBackgroundPass");
     try
@@ -3128,7 +3124,7 @@ export class EveSpaceScene extends ITr2Scene
             new Tr2ColorAttachment(this._velocityMapDirty ? Tr2LoadAction.LOAD : Tr2LoadAction.CLEAR, Tr2StoreAction.STORE, 0),
             new Tr2DepthAttachment(Tr2LoadAction.LOAD, Tr2StoreAction.STORE)
           );
-          hasBackgroundDistortionBatches = this.RenderBackgroundPassObjects(depthMap, distortionMap, renderContext, renderer, EveSpaceScene.BackgroundRenderingReason.BACKGROUND_RENDER_COLOR);
+          hasBackgroundDistortionBatches = this.RenderBackgroundPassObjects(depthMap, distortionMap, renderContext, EveSpaceScene.BackgroundRenderingReason.BACKGROUND_RENDER_COLOR);
           this._velocityMapDirty = true;
         }
         finally
@@ -3142,7 +3138,7 @@ export class EveSpaceScene extends ITr2Scene
           new Tr2ColorAttachment(Tr2LoadAction.LOAD, Tr2StoreAction.STORE),
           new Tr2DepthAttachment(Tr2LoadAction.LOAD, Tr2StoreAction.STORE)
         );
-        hasBackgroundDistortionBatches = this.RenderBackgroundPassObjects(depthMap, distortionMap, renderContext, renderer, EveSpaceScene.BackgroundRenderingReason.BACKGROUND_RENDER_COLOR);
+        hasBackgroundDistortionBatches = this.RenderBackgroundPassObjects(depthMap, distortionMap, renderContext, EveSpaceScene.BackgroundRenderingReason.BACKGROUND_RENDER_COLOR);
       }
 
       if (this.planets.length) renderContext.Clear({ clearDepth: true, depth: 0 });
@@ -3156,7 +3152,7 @@ export class EveSpaceScene extends ITr2Scene
   }
 
   /**
-   * Carbon EveSpaceScene::UpdateImpostors (cpp:1578-1684): renders each queued
+   * Carbon EveSpaceScene::UpdateImpostors (cpp:1724-1831): renders each queued
    * impostor into its atlas tile. DepthMap points at the atlas item's depth
    * buffer; each object is captured from ten bounding radii out along the line
    * from the camera, with a perspective that just fits its sphere, then its
@@ -3215,7 +3211,7 @@ export class EveSpaceScene extends ITr2Scene
   }
 
   /**
-   * The per-impostor loop of Carbon UpdateImpostors (cpp:1636-1683).
+   * The per-impostor loop of Carbon UpdateImpostors (cpp:1780-1830).
    *
    * @param {*} manager The impostor manager whose render queue is captured.
    * @param {Tr2RenderContext} renderContext The render context the impostors are drawn with.
@@ -3335,8 +3331,7 @@ export class EveSpaceScene extends ITr2Scene
    * planet-scale frustum), ULTRA lens flares, then the visible dynamic objects
    * with depth, optional reflection shadows, fog and transparency.
    *
-   * @adapted - `renderer` is passed in, as RenderBackgroundPassObjects and
-   *   SetupCascadedShadows take it here.
+   * @adapted - `renderer` is passed in, as SetupCascadedShadows takes it here.
    *   - Raytraced shadows are unported, so the RAYTRACED quality
    *   draws no reflection shadows (Carbon's m_rtManager is absent).
    *   - Carbon locks the saved DepthMap provider while it is swapped out; a JS
@@ -3403,7 +3398,7 @@ export class EveSpaceScene extends ITr2Scene
 
           const currentFrustum = probe.GetFrustum(face, renderContext);
           this.updateContext.SetFrustum(currentFrustum);
-          this.RenderBackgroundPassObjects(null, null, renderContext, renderer, EveSpaceScene.BackgroundRenderingReason.BACKGROUND_RENDER_REFLECTION);
+          this.RenderBackgroundPassObjects(null, null, renderContext, EveSpaceScene.BackgroundRenderingReason.BACKGROUND_RENDER_REFLECTION);
 
           if (lensflares && this.lensflares.length)
           {
@@ -3541,22 +3536,20 @@ export class EveSpaceScene extends ITr2Scene
   }
 
   /**
-   * Carbon EveSpaceScene::RenderBackgroundPassObjects (cpp:2082-2195): the
+   * Carbon EveSpaceScene::RenderBackgroundPassObjects (cpp:1999-2112): the
    * nebula - the background effect drawn as a camera-space screen quad with
    * opaque states - then the starfield, background objects, planets and warp
    * tunnel. For a reflection render the nebula intensity is swapped for the
    * background reflection intensity around the draw.
    *
-   * @adapted the warp tunnel's distortion draw hands RenderDistortionBatches the secondary TriRenderBatchMap, whose accumulators are the Map the other steps read.
    * @param {object|null} depthMap The scene depth.
    * @param {object|null} distortionMap The distortion map.
    * @param {Tr2RenderContext} renderContext The frame's context.
-   * @param {Tr2Renderer} renderer The renderer that draws screen quads.
    * @param {number} reason An EveSpaceScene.BackgroundRenderingReason value.
    * @returns {boolean} Whether any background distortion batches were drawn.
    * @carbon
    */
-  RenderBackgroundPassObjects(depthMap, distortionMap, renderContext, renderer, reason)
+  RenderBackgroundPassObjects(depthMap, distortionMap, renderContext, reason)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSpaceScene::RenderBackgroundPassObjects");
     let hasBackgroundDistortionBatches = false;
@@ -3648,7 +3641,7 @@ export class EveSpaceScene extends ITr2Scene
       {
         if (distortionMap !== null)
         {
-          hasBackgroundDistortionBatches = this.RenderDistortionBatches(this._secondaryBatchMap, distortionMap, depthMap, renderContext);
+          hasBackgroundDistortionBatches = this.RenderDistortionBatches(this._secondaryBatches, distortionMap, depthMap, renderContext);
         }
       }
       this.ClearBatches(this._secondaryBatches);
@@ -3672,18 +3665,20 @@ export class EveSpaceScene extends ITr2Scene
   _render3DUIFrustum = new TriFrustum();
 
   /**
-   * Carbon m_secondaryBatches: effect-sorted except order-preserving transparency (TriRenderBatchMap's default
-   * accumulators).
+   * Carbon m_secondaryBatches, a BatchMap: the accumulators by TriBatchType, effect-sorted except the
+   * order-preserving transparent one (EveSpaceScene.cpp:230-235).
    *
+   * @type {Map<number, TriRenderBatchAccumulator>}
    * @carbon
    */
-  _secondaryBatchMap = new TriRenderBatchMap([
-    TriBatchType.TRIBATCHTYPE_OPAQUE, TriBatchType.TRIBATCHTYPE_DECAL, TriBatchType.TRIBATCHTYPE_ADDITIVE,
-    TriBatchType.TRIBATCHTYPE_DEPTH, TriBatchType.TRIBATCHTYPE_DISTORTION, TriBatchType.TRIBATCHTYPE_TRANSPARENT
+  _secondaryBatches = new Map([
+    [ TriBatchType.TRIBATCHTYPE_OPAQUE, new TriRenderBatchAccumulator(EffectKeyGenerator) ],
+    [ TriBatchType.TRIBATCHTYPE_DECAL, new TriRenderBatchAccumulator(EffectKeyGenerator) ],
+    [ TriBatchType.TRIBATCHTYPE_ADDITIVE, new TriRenderBatchAccumulator(EffectKeyGenerator) ],
+    [ TriBatchType.TRIBATCHTYPE_DISTORTION, new TriRenderBatchAccumulator(EffectKeyGenerator) ],
+    [ TriBatchType.TRIBATCHTYPE_TRANSPARENT, new TriRenderBatchAccumulator(DefaultKeyGenerator) ],
+    [ TriBatchType.TRIBATCHTYPE_DEPTH, new TriRenderBatchAccumulator(EffectKeyGenerator) ]
   ]);
-
-  /** The secondary batch map's accumulators by TriBatchType, as the scene's batch steps read them. */
-  _secondaryBatches = this._secondaryBatchMap.accumulators;
 
   /**
    * Scales view translation only (EveSpaceScene.cpp:3908-3915).
@@ -4217,14 +4212,14 @@ export class EveSpaceScene extends ITr2Scene
   }
 
   /**
-   * Carbon RenderDistortionBatches (EveSpaceScene.cpp:1230-1262): draws the
+   * Carbon RenderDistortionBatches (EveSpaceScene.cpp:1298-1325): draws the
    * DISTORTION batches additively into the distortion map, tested against the
    * scene depth. The map clears to Carbon's 0x007f7f00 (ARGB: red and green
    * 0x7f), the "no offset" value the Distortion.fx apply reads. The caller
    * holds the depth read-only, as Carbon's whole colour pass does.
    *
    * @implemented
-   * @param {object} batches The frame's batch map.
+   * @param {Map<number, TriRenderBatchAccumulator>} batches Carbon's BatchMap: the accumulators by TriBatchType.
    * @param {object} distortionMap The B8G8R8A8 target.
    * @param {object|null} depthMap The scene depth, or null.
    * @param {object} renderContext The frame's context.
@@ -4236,7 +4231,7 @@ export class EveSpaceScene extends ITr2Scene
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSpaceScene::RenderDistortionBatches");
     try
     {
-      const accumulator = batches.GetAccumulator(TriBatchType.TRIBATCHTYPE_DISTORTION);
+      const accumulator = batches.get(TriBatchType.TRIBATCHTYPE_DISTORTION);
       if (!accumulator.GetBatchCount()) return false;
 
       const esm = renderContext.GetEffectStateManager();

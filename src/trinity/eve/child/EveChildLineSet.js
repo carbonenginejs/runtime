@@ -689,7 +689,7 @@ export class EveChildLineSet extends EveSpaceObjectChild
   }
 
   /**
-   * Native Blue readonly property (EveChildLineSet_Blue.cpp:29).
+   * Native Blue readonly property (EveChildLineSet_Blue.cpp:30).
    *
    * @returns {boolean} The result of IsUpdating.
    */

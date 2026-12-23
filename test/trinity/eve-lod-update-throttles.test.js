@@ -81,7 +81,7 @@ test("the background pass visits and collects the background objects and the war
   scene.warpTunnel = space("warpTunnel");
 
   const context = Tr2RenderContext_GetMainThreadRenderContext();
-  scene.RenderBackgroundPassObjects(null, null, context, null, EveSpaceScene.BackgroundRenderingReason.BACKGROUND_RENDER_COLOR);
+  scene.RenderBackgroundPassObjects(null, null, context, EveSpaceScene.BackgroundRenderingReason.BACKGROUND_RENDER_COLOR);
   assert.deepEqual(calls, [
     "background.UpdateVisibility", "background.GetRenderables null",
     "warpTunnel.UpdateVisibility", "warpTunnel.GetRenderables null"

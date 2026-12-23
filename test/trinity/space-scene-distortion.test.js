@@ -10,7 +10,7 @@ composeStubResMan();
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { EveSpaceScene, EveSpaceSceneRenderDriver, TriRenderBatchMap, TriRenderBatchAccumulator } from "../../npm/dist/trinity/index.js";
+import { EveSpaceScene, EveSpaceSceneRenderDriver, TriRenderBatchAccumulator } from "../../npm/dist/trinity/index.js";
 import { RenderingMode, TriBatchType } from "../../npm/dist/global/consts/graphics/index.js";
 
 function recordingContext(calls)
@@ -36,7 +36,7 @@ test("distortion batches draw additively into a map cleared to Carbon's 0x007f7f
   scene.ApplyPerFrameData = () => calls.push([ "ApplyPerFrameData" ]);
   const calls = [];
   const accumulator = Object.assign(new TriRenderBatchAccumulator(), { GetBatchCount: () => 1 });
-  const batches = Object.assign(new TriRenderBatchMap([]), { GetAccumulator: type => (type === TriBatchType.TRIBATCHTYPE_DISTORTION ? accumulator : null) });
+  const batches = new Map([ [ TriBatchType.TRIBATCHTYPE_DISTORTION, accumulator ] ]);
 
   assert.equal(scene.RenderDistortionBatches(batches, "distortionMap", "depthMap", recordingContext(calls)), true);
   assert.deepEqual(calls, [
@@ -57,7 +57,7 @@ test("no distortion batches: nothing is bound and the driver does not apply (cpp
   const scene = new EveSpaceScene();
   const calls = [];
   const accumulator = new TriRenderBatchAccumulator();
-  const batches = Object.assign(new TriRenderBatchMap([]), { GetAccumulator: () => accumulator });
+  const batches = new Map([ [ TriBatchType.TRIBATCHTYPE_DISTORTION, accumulator ] ]);
 
   assert.equal(scene.RenderDistortionBatches(batches, "distortionMap", "depthMap", recordingContext(calls)), false);
   assert.deepEqual(calls, []);

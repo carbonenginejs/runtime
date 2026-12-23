@@ -78,10 +78,10 @@ test('starfield scene background submits actual additive indexed draws',t=>{
   scene.starfield=stars;stars.SetEffect(effect);assert.equal(stars.GetEffect(),effect);
   const modes=[],esm=context.GetEffectStateManager(),apply=esm.ApplyStandardStates.bind(esm);
   t.mock.method(esm,'ApplyStandardStates',mode=>{modes.push(mode);return apply(mode);});
-  scene.RenderBackgroundPassObjects(null,null,context,null,EveSpaceScene.BackgroundRenderingReason.BACKGROUND_RENDER_COLOR);
+  scene.RenderBackgroundPassObjects(null,null,context,EveSpaceScene.BackgroundRenderingReason.BACKGROUND_RENDER_COLOR);
   assert.equal(draws.length,1);assert.equal(draws[0][0],18);assert.equal(draws[0][1],1);
   assert.ok(modes.includes(RenderingMode.RM_ALPHA_ADDITIVE));assert.equal(scene._secondaryAdditiveBatches.GetBatches().length,0);
-  stars.display=false;scene.RenderBackgroundPassObjects(null,null,context,null,EveSpaceScene.BackgroundRenderingReason.BACKGROUND_RENDER_COLOR);assert.equal(draws.length,1);
+  stars.display=false;scene.RenderBackgroundPassObjects(null,null,context,EveSpaceScene.BackgroundRenderingReason.BACKGROUND_RENDER_COLOR);assert.equal(draws.length,1);
   stars.Destruct();assert.ok(!TriDevice.GetResourcesRegistered().includes(stars));
 });
 

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { EveSpaceScene, EveComponentRegistry, EveChildPostProcessVolume, EveComponentType, Tr2LightManager, TriRenderBatchMap, Tr2RenderContext, TriDevice, trinity } from "../../npm/dist/trinity/index.js";
+import { EveSpaceScene, EveComponentRegistry, EveChildPostProcessVolume, EveComponentType, Tr2LightManager, Tr2RenderContext, TriDevice, trinity } from "../../npm/dist/trinity/index.js";
 import { mat4 } from "../../npm/dist/global/math/index.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 
@@ -49,9 +49,7 @@ for (const method of ["UpdatePostProcessAttributes", "BlendLightingOverrides", "
 test("distortion rendering requires the batch map's accumulator", () =>
 {
   const scene = new EveSpaceScene();
-  const batches = new TriRenderBatchMap([]);
-  batches.GetAccumulator = () => null;
-  assert.throws(() => scene.RenderDistortionBatches(batches, null, null, new Tr2RenderContext()), TypeError);
+  assert.throws(() => scene.RenderDistortionBatches(new Map(), null, null, new Tr2RenderContext()), TypeError);
 });
 
 test("post-process owners must supply their attributes", () =>

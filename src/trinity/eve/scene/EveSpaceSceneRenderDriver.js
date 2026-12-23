@@ -981,7 +981,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
    * @adapted the scene's CPU gather is split across driver and scene methods;
    *   named outputs remain unported. A null destination is retained
    *   only for isolated legacy tests, and with none the camera is not handed to
-   *   the renderer and Render3DUI does not run (Carbon runs both, cpp:599-603).
+   *   the renderer and neither Render3DUI nor the tools scenes run (Carbon runs them all, cpp:599-612).
    *   JS returns a submission boolean. The
    *   reflection correction lookup is renewed (KeepAlive) where it is published.
    * @param {Array<Tr2TextureAL>|Tr2TextureAL|null} [destinations=null] The destination texture, or a list whose first entry is used.
@@ -1030,8 +1030,8 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
 
     this._PrepareContext(renderContext);
 
-    // cpp:444 - the white "EmptySSAO" until the SSAO pass replaces it; the main
-    // pass samples it when SSAO is off (RenderSSAO, cpp:360-381).
+    // cpp:533 - the white "EmptySSAO" until the SSAO pass replaces it; the main
+    // pass samples it when SSAO is off (RenderSSAO, cpp:445-463).
     this._RegisterSSAOMap(EveSpaceSceneRenderDriver.getEmptySSAO(this._gpuResourcePool));
 
     // THE SCENE RENDERS INTO ITS OWN COLOUR AND DEPTH (cpp:461, 471), and the
@@ -1103,8 +1103,8 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
         Tr2VariableStore.globalStore().RegisterVariableInternal("DepthMap", TriVariableContentType.TRIVARIABLE_TEXTURE_RES, this._depthMapReference);
       }
 
-      // The shadow globals start empty, with the white fallbacks: the shadow
-      // pass fills them for the main pass only (cpp:550, 557).
+      // The shadow globals start empty, with the white fallbacks, as Carbon's default ShadowResources
+      // (RenderView, cpp:746); the shadow pass fills them for the main pass only (cpp:771, 778).
       EveSpaceScene.registerWithVariableStore(EveSpaceSceneRenderDriver._noShadowResources, this._gpuResourcePool);
 
       // THE DISTORTION MAP (cpp:551-562): borrowed before the main pass, which
@@ -1164,7 +1164,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
         this._PostProcess(target, offscreen, renderContext);
         EveSpaceSceneRenderDriver._TimeSectionStop(this._timers.postProcess, postProcessSection, renderContext);
 
-        // Carbon runs these unconditionally (cpp:599-603); without a destination there is nothing to draw into.
+        // Carbon runs these unconditionally (cpp:599-612); without a destination there is nothing to draw into.
         this._SetCameraToRenderer(renderContext);
         const ui3dSection = EveSpaceSceneRenderDriver._TimeSection(this._timers.ui3d, "Render3dUI", rootTimer, renderContext);
         this.scene.Render3DUI(renderContext);
@@ -1269,7 +1269,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
       Tr2GpuUsage.SHADER_RESOURCE, WHITE_RGBA8);
   }
 
-  /** EveSpaceScene::ShadowResources with every texture empty: the shadow globals before and after the main pass (cpp:550, 557). */
+  /** EveSpaceScene::ShadowResources with every texture empty (RenderView, cpp:746): the shadow globals outside the main pass (cpp:778). */
   static _noShadowResources = {
     shadowMap: new GpuResourceHandle(),
     cascadedShadowDepth: new GpuResourceHandle(),
@@ -1433,7 +1433,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
     if (offscreen)
     {
       const backgroundSection = EveSpaceSceneRenderDriver._TimeSection(this._timers.background, "BackgroundPass", rootTimer, renderContext);
-      const hasBackgroundDistortionBatches = this.scene.RenderBackgroundPass(offscreen.depth.Get(), EveSpaceSceneRenderDriver._textureOf(offscreen.distortion), EveSpaceSceneRenderDriver._textureOf(offscreen.velocity), renderContext, this._renderer);
+      const hasBackgroundDistortionBatches = this.scene.RenderBackgroundPass(offscreen.depth.Get(), EveSpaceSceneRenderDriver._textureOf(offscreen.distortion), EveSpaceSceneRenderDriver._textureOf(offscreen.velocity), renderContext);
       EveSpaceSceneRenderDriver._TimeSectionStop(this._timers.background, backgroundSection, renderContext);
       if (this.enableDistortion && hasBackgroundDistortionBatches && offscreen.distortion)
       {
@@ -1484,7 +1484,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
       return false;
     }
 
-    // SHADOWS (cpp:529-532), after the depth pass: the cascaded shadow map and
+    // SHADOWS (RenderView, cpp:748-752), after the depth pass: the cascaded shadow map and
     // its screen-space factor, held until the frame ends.
     if (offscreen)
     {
@@ -1519,7 +1519,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
     const subsurfaceBatches = this._GetSubsurfaceBatches(map);
     if (offscreen) offscreen.opaque = this._GetOpaqueColorMapIfNeeded(offscreen.size, subsurfaceBatches);
 
-    // cpp:550 - the shadow pass's textures as globals, for the main pass.
+    // cpp:771 - the shadow pass's textures as globals, for the main pass.
     if (offscreen && offscreen.shadows) EveSpaceScene.registerWithVariableStore(offscreen.shadows, this._gpuResourcePool);
 
     const velocity = offscreen ? EveSpaceSceneRenderDriver._textureOf(offscreen.velocity) : null;
@@ -1627,12 +1627,12 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
           ? this._RenderDepthOfFieldLayers(map, offscreen, renderContext)
           : this._SubmitTransparent(map, renderContext)) || submitted;
 
-        // THE DISTORTION BATCHES (EveSpaceScene.cpp:2759-2765), into the distortion
+        // THE DISTORTION BATCHES (EveSpaceScene.cpp:2723-2726), into the distortion
         // map with the depth read-only, as Carbon's whole colour pass holds it.
         if (offscreen && offscreen.distortion && map)
         {
           renderContext.SetReadOnlyDepth(true);
-          offscreen.hasDistortion = this.scene.RenderDistortionBatches(map, offscreen.distortion.Get(), offscreen.depth.Get(), renderContext);
+          offscreen.hasDistortion = this.scene.RenderDistortionBatches(map.accumulators, offscreen.distortion.Get(), offscreen.depth.Get(), renderContext);
           renderContext.SetReadOnlyDepth(false);
         }
 
@@ -1660,7 +1660,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
     }
     EveSpaceSceneRenderDriver._TimeSectionStop(this._timers.mainPass, mainPassSection, renderContext);
 
-    // cpp:557 - the shadow globals are emptied after the main pass.
+    // cpp:778 - the shadow globals are emptied after the main pass.
     if (offscreen && offscreen.shadows) EveSpaceScene.registerWithVariableStore(EveSpaceSceneRenderDriver._noShadowResources, this._gpuResourcePool);
 
     return submitted;
@@ -2307,7 +2307,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
   /**
    * Puts this frame's projection and view onto the render context.
    *
-   * Carbon's SetCameraToRenderer (cpp:384-391) sets the projection then the view
+   * Carbon's SetCameraToRenderer (cpp:465-471) sets the projection then the view
    * transform.
    *
    * @param {object} renderContext Recording render context.
@@ -2316,7 +2316,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
    */
   _SetCameraToRenderer(renderContext)
   {
-    // Carbon (cpp:384-391): the camera's TriProjection and TriView when there
+    // Carbon (cpp:465-471): the camera's TriProjection and TriView when there
     // is a camera, else this driver's own pair - Validate guarantees one.
     const projection = this.camera ? this.camera.GetProjection() : this.projection;
     const view = (this.camera ? this.camera.GetViewMatrix() : this.view).GetTransform(mat4.create());
@@ -2328,8 +2328,9 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
   /**
    * Derives the frustum the scene culls against from the camera on the renderer, and stamps it onto the scene.
    *
-   * Ours: the driver step our own scene contract names, because Carbon derives the frustum inside BeginRender. It
-   * runs where BeginRender would, not again before the 3D UI, whose objects keep the scene's frustum as Carbon's do.
+   * Ours: the driver step our own scene contract names. Carbon derives the frustum when it builds the view's camera
+   * (EveSceneView.cpp:8-26) and stamps it in EveSpaceScene::SetCamera (EveSpaceScene.cpp:494-504). It runs once per
+   * frame, not again before the 3D UI, whose objects keep the scene's frustum as Carbon's do.
    *
    * @param {object} renderContext Recording render context.
    * @returns {void}
