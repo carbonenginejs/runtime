@@ -23,6 +23,9 @@ const ALL_ROWS = ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | Clas
  * @property {boolean} [skipInitialize=false] Creating: the objects made are not initialized.
  * @property {boolean} [isStrict=false] SetValues and ClassFrom: a key no selected row takes throws; by default it is
  *   logged as a warning and skipped. Carbon: YamlReader::m_isStrict (blue/src/YamlReader.h:196).
+ * @property {boolean} [listReplace=false] SetValues: each list the values name keeps only the items they match by
+ *   `_guid`, updated in place, plus the new ones they append; every other item is dropped through the destruction
+ *   manager. By default a list edit only patches, removing an item only for `{ _guid, _delete: true }`.
  */
 
 /**
@@ -109,7 +112,7 @@ export class CjsBlueClassesGraph
    * @adapted supplies the composed destruction manager to this update, independently of caller options.
    * @param {object} target The object written.
    * @param {object} values Plain-object values to write; the root's `_type` may be left out.
-   * @param {CjsBlueClassesGraphOptions} [options={}] `target`, `mask`, `skipInitialize` and `isStrict`.
+   * @param {CjsBlueClassesGraphOptions} [options={}] `source`, `mask`, `skipInitialize`, `isStrict` and `listReplace`.
    * @returns {boolean} True when a member of any object changed, else false.
    * @throws {TypeError} For a non-plain root, a target that is not built, or values a member refuses.
    */

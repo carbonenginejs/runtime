@@ -144,6 +144,25 @@ for (const target of ["values", "json"])
             assert.equal(b.IsDestructed(), false);
         }));
 
+        test(`${prefix}: listReplace keeps the items the values match, appends the new ones and drops the rest`, () => withRemovals(calls =>
+        {
+            const { owner, a, b, storage } = filled(key);
+            const values = { [key]: [{ _type: "ListDeleteLeaf", _guid: b.GetGuid(), value: 7 }, { _type: "ListDeleteLeaf", value: 9 }] };
+            assert.equal(owner.SetValues(values, { ...options, listReplace: true }), true);
+            assert.equal(owner[key], storage);
+            assert.deepEqual(Array.from(owner[key], leaf => leaf.value), [7, 9]);
+            assert.equal(owner[key][0], b);
+            assert.deepEqual(calls.map(call => [ call.item, call.skipNotify ]), [ [ a, true ] ]);
+            assert.deepEqual(owner.notices, [key]);
+            manager.ProcessAllPendingDeletes();
+            assert.equal(a.IsDestructed(), true);
+
+            // Without it the same values only patch: the unmatched item stays.
+            const patched = filled(key);
+            patched.owner.SetValues({ [key]: [{ _type: "ListDeleteLeaf", _guid: patched.b.GetGuid(), value: 7 }] }, options);
+            assert.deepEqual(Array.from(patched.owner[key], leaf => leaf.value), [1, 7]);
+        }));
+
         test(`${prefix}: two removals, an edit and an append share one notice of the list member`, () => withRemovals(calls =>
         {
             const { owner, a, b } = filled(key);

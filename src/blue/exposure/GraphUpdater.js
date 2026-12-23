@@ -102,6 +102,13 @@ export class GraphUpdater
   _isStrict = false;
 
   /**
+   * Ours: SetValues' `listReplace`: each list the values name keeps only the items they match by `_guid`, and every
+   * other held item is dropped (`_EditList`). Off by default, when a list edit only patches.
+   * @type {boolean}
+   */
+  _listReplace = false;
+
+  /**
    * Ours: whether the walk is copying an object (`CopyTo`, `CloneTo`), so the Copier's rules apply: every object
    * met is made anew, notification is off for a destination that initializes, OnModified goes for every changed
    * member, and each object is given its source's custom assignment and initialized (Copier.cpp:137-213).
@@ -497,9 +504,10 @@ export class GraphUpdater
    * @adapted partial JavaScript-keyed values use member converters with operation-scoped pointer retirement and return whether anything changed.
    * @param {object} object The object.
    * @param {object} values Its values, whole or partial, in `GetValues`' form.
-   * @param {{mask?: number, skipInitialize?: boolean, source?: string, isStrict?: boolean}} [options={}] The rows
-   *   walked (`ClassInfo.RowMask` bits), whether the objects made are left for the caller to initialize, the input
-   *   form (`CjsBlueClassesGraph.Target`), and whether a key no selected row takes throws (`_isStrict`).
+   * @param {{mask?: number, skipInitialize?: boolean, source?: string, isStrict?: boolean, listReplace?: boolean}} [options={}]
+   *   The rows walked (`ClassInfo.RowMask` bits), whether the objects made are left for the caller to initialize, the
+   *   input form (`CjsBlueClassesGraph.Target`), whether a key no selected row takes throws (`_isStrict`), and whether
+   *   each list the values name drops the held items they do not match (`_listReplace`).
    * @param {?import("./CjsBlueDesMan.js").CjsBlueDesMan} [desMan=null] Required when this update removes an existing pointer.
    * @returns {boolean} True when a member of any object changed; false when nothing changed or a container operation
    *   or OnModified answered false, which fails the update as it fails Carbon's attribute set (BluePyWrap.cpp:944-950).
@@ -511,6 +519,7 @@ export class GraphUpdater
     this.mask = options.mask ?? BLUE | BLUE_IMPOSTER;
     this._initialize = options.skipInitialize !== true;
     this._isStrict = options.isStrict === true;
+    this._listReplace = options.listReplace === true;
     this._jsonIn = options.source === CjsBlueClassesGraph.Target.JSON;
     try
     {
@@ -527,6 +536,7 @@ export class GraphUpdater
     finally
     {
       this._changed = false;
+      this._listReplace = false;
       this._ids.clear();
       this._definitions.clear();
       this._updateOperation = null;
@@ -1178,9 +1188,10 @@ export class GraphUpdater
    * Ours: edits a held list by GUID: an item without one is appended, an item with a held one is updated in place,
    * `{ _guid, _delete: true }` removes that item, and every omitted item keeps its place. A removal is
    * the destruction manager's DestructItem without a notice of its own; the owner hears of the list once, in the
-   * walk's final OnModified batch. Values that name every item the list holds after the edits also give its order: an
-   * item out of place is moved, a native list through its own Move (BlueListUtil.h:739-768); values that name only
-   * some items leave the order as it is.
+   * walk's final OnModified batch. With `listReplace` every held item the values do not match by `_guid` is removed
+   * the same way, so the list holds what the values name. Values that name every item the list holds after the edits
+   * also give its order: an item out of place is moved, a native list through its own Move (BlueListUtil.h:739-768);
+   * values that name only some items leave the order as it is.
    * @adapted Values item edits use session identity; Carbon supplies native Append admission and insertion notices
    *   (BlueListUtil.h:594-615). Plain arrays admit through the row's item interfaces, as _copyObjectList does; a
    *   reference array stores through its item row's converter, a list member's plain array by push.
@@ -1205,6 +1216,7 @@ export class GraphUpdater
     }
 
     const row = item ?? member, slot = BlueVariable.getBlueVariableFromVarType(VARTYPE.IROOTPTR), order = [];
+    const before = this._listReplace ? Array.from(list) : null, matched = new Set();
     let changed = false;
     for (let i = 0; i < values.length; i++)
     {
@@ -1217,6 +1229,7 @@ export class GraphUpdater
         {
           this._UpdateObject(held, value, values[i], names, member.key);
           order.push(held);
+          matched.add(held);
           continue;
         }
 
@@ -1245,6 +1258,19 @@ export class GraphUpdater
         order.push(admitted);
       }
       changed = true;
+    }
+
+    // listReplace: every held item the values did not match goes, as an explicit delete does.
+    if (before !== null)
+    {
+      for (const held of before)
+      {
+        if (matched.has(held)) continue;
+        const index = nativeList !== null ? nativeList.FindKey(held) : list.indexOf(held);
+        if (index === -1) continue;
+        this._updateOperation.desMan.DestructItem({ parent: object, member: member.key, item: held, index, skipNotify: true });
+        changed = true;
+      }
     }
 
     // Values naming every item give the list's order: each item out of place moves to its index, a native list by
