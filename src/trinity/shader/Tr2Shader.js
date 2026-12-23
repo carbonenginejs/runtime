@@ -252,7 +252,7 @@ export class Tr2Shader extends IRoot
    * Not implemented: `RegisterShaderProgramOverride` is absent from our
    * Tr2EffectStateManager (see its head comment), so there is nothing to combine with.
    *
-   * @notImplemented
+   * @notImplemented not yet ported: registers this pass's program with the override shader's through RegisterShaderProgramOverride and applies the combined program
    * @param {number} _techniqueIndex Technique index.
    * @param {number} _passIndex Pass index within the technique.
    * @param {Tr2Shader} _overrideShader The shader whose program overrides.
