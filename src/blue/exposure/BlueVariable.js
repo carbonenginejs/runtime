@@ -1007,8 +1007,8 @@ export class BlueVariable
    * Carbon: ConvertFromPython<IROOT> (blueexposure/BlueVariable.cpp:318-330): copies the given object into the
    * embedded member with a Copier.
    *
-   * @adapted The copy is the caller's Copier, passed as the fifth argument, since this layer cannot import Blue's
-   *   (blue/exposure sits below blue/exposure); the value is a live object, Carbon's unwrapped one.
+   * @adapted the copy is the caller's Copier, the fifth argument, where Carbon makes its own (:327-328): a parameter
+   *   from when BlueVariable sat in a layer below Copier's; the value is a live object, Carbon's unwrapped one.
    * @param {object} entry The row.
    * @param {object} holder The holder.
    * @param {string|number} key The slot.
