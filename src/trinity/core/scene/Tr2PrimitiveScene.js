@@ -501,6 +501,26 @@ export class Tr2PrimitiveScene extends ITr2Scene
   }
 
   /**
+   * ITr2PickableScene's PickObject, which Tr2PrimitiveScene inherits from its second base (Tr2PrimitiveScene.h:31):
+   * renders the picking pass for one pixel and fills `results` with what it hit.
+   *
+   * @implemented
+   * @param {Tr2RenderContext} context The render context the pass records on.
+   * @param {number} x The pixel column.
+   * @param {number} y The pixel row.
+   * @param {TriProjection} projection The projection.
+   * @param {TriView} view The view.
+   * @param {TriViewport} viewport The viewport.
+   * @param {object} results The pick results, filled with the components they ask for.
+   * @returns {Promise<void>} Settles when the results are filled.
+   * @delegates ITr2PickableScene#PickObject
+   */
+  PickObject(context, x, y, projection, view, viewport, results)
+  {
+    return ITr2PickableScene.prototype.PickObject.call(this, context, x, y, projection, view, viewport, results);
+  }
+
+  /**
    * Carbon PrepareResources (Tr2DeviceResource.cpp:21-33): creates the resource's device
    * objects through OnPrepareResources, but only while resource creation is
    * allowed - nothing is created in the middle of an attempted reset, and
