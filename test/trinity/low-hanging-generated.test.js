@@ -688,10 +688,10 @@ test("generated drone behavior controls follow Carbon's direct graph mutations",
 
   const cycling = new EveProceduralMethodCycling();
   cycling.parameters.push({}, {});
-  assert.equal(cycling.restart(), true);
+  assert.equal(cycling.SelectParameter(), true);
   assert.equal(cycling.selectedChild, 0);
   assert.equal(cycling._startTime, blue.os.GetCurrentFrameTime(), "restart stamps Blue's frame time (cpp:58)");
-  assert.equal(cycling.restart(), true);
+  assert.equal(cycling.SelectParameter(), true);
   assert.equal(cycling.selectedChild, 1);
 });
 
@@ -799,7 +799,7 @@ test("spline behavior helpers rebuild Carbon's CPU tunnel graph", () =>
   const group = new SplineTunnelGroup();
   group.curveSets.push(curve);
   group.breakPoints = 2;
-  const tunnels = group.createSplineTunnels();
+  const tunnels = group.CreateSplineTunnels();
   assert.equal(tunnels.length, 1);
   assert.equal(tunnels[0].splinePoints.length, 4);
   assert.deepEqual(Array.from(tunnels[0].splinePoints[0].pos), [0, 0, 0]);
@@ -814,7 +814,7 @@ test("spline behavior helpers rebuild Carbon's CPU tunnel graph", () =>
 
   const spawn = new SpawnDrones();
   spawn.regenerateDrones = false;
-  spawn.gridToggleReset();
+  spawn.GridToggleReset();
   assert.equal(spawn.regenerateDrones, true);
 });
 

@@ -50,7 +50,7 @@ test("cycling ads keep authored seconds on the Blue-tick frame clock", t =>
   // restart reads the frame clock less TimeFromDouble(startTimeOffset) (cpp:58).
   cycling.startTimeOffset = 1;
   frame = 2_000_000_000;
-  cycling.restart();
+  cycling.SelectParameter();
   const selected = cycling.selectedChild;
   update(210.99);
   assert.equal(cycling.selectedChild, selected);

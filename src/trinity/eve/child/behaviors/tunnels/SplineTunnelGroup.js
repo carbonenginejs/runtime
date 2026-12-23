@@ -34,7 +34,7 @@ const DEBUG_END = vec3.create();
     [ be.ATTR, "tunnelWidth", be.READWRITE | be.PERSIST | be.NOTIFY ],
     [ be.ATTR, "entrancePullSize", be.READWRITE | be.PERSIST | be.NOTIFY ],
     [ be.ATTR, "entrySize", be.READWRITE | be.PERSIST | be.NOTIFY ],
-    [ be.METHOD, "createSplineTunnels", be.WRAP ]
+    [ be.METHOD, "createSplineTunnels", be.WRAP, "CreateSplineTunnels" ]
   ]
 })
 export class SplineTunnelGroup extends IListNotify
@@ -131,17 +131,16 @@ export class SplineTunnelGroup extends IListNotify
   {
     this._changeSystemTunnelRegistry = callback;
     this._debugColor = color >>> 0;
-    this.createSplineTunnels();
+    this.CreateSplineTunnels();
   }
 
   /**
-   * Carbon method createSplineTunnels -> CreateSplineTunnels (cpp:37-79): one tunnel per curve, sampled at
+   * Carbon's CreateSplineTunnels, exposed as "createSplineTunnels" (cpp:37-79): one tunnel per curve, sampled at
    * breakPoints + 2 evenly spaced times, each point facing the next; then the registry callback, when one is set.
    *
    * @adapted the tunnels are returned.
-   * @renamed CreateSplineTunnels
    */
-  createSplineTunnels()
+  CreateSplineTunnels()
   {
     this.tunnels.length = 0;
     const breakPoints = this.GetNumBreakPoints();
@@ -191,7 +190,7 @@ export class SplineTunnelGroup extends IListNotify
     const maskedEvent = Number(event) & BLUELISTEVENT.BELIST_EVENTMASK;
     if ([BLUELISTEVENT.BELIST_INSERTED, BLUELISTEVENT.BELIST_REMOVED, BLUELISTEVENT.BELIST_LOADFINISHED].includes(maskedEvent))
     {
-      this.createSplineTunnels();
+      this.CreateSplineTunnels();
     }
   }
 
@@ -247,7 +246,7 @@ export class SplineTunnelGroup extends IListNotify
    */
   Initialize()
   {
-    this.createSplineTunnels();
+    this.CreateSplineTunnels();
     return true;
   }
 
@@ -261,7 +260,7 @@ export class SplineTunnelGroup extends IListNotify
    */
   _OnNotifyMember(_value = null)
   {
-    this.createSplineTunnels();
+    this.CreateSplineTunnels();
     return true;
   }
 

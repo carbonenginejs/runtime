@@ -26,7 +26,7 @@ const BELIST_LOADING = 0x10;
     [ be.ATTR, "randomizeOrder", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "parameters", be.READ | be.PERSIST ],
     [ be.ATTR, "debugVolumes", be.READ | be.PERSIST ],
-    [ be.METHOD, "restart", be.WRAP ]
+    [ be.METHOD, "restart", be.WRAP, "SelectParameter" ]
   ]
 })
 export class EveProceduralMethodCycling extends IEveProceduralSelectionMethod
@@ -74,7 +74,7 @@ export class EveProceduralMethodCycling extends IEveProceduralSelectionMethod
   }
 
   /**
-   * Carbon method restart -> SelectParameter (MAP_METHOD_AND_WRAP,
+   * Carbon's SelectParameter, exposed as "restart" (MAP_METHOD_AND_WRAP,
    * cpp:36-60): randomized order picks any OTHER index (the shifted draw);
    * Random draws delegate to the matching generator in global/math/random.js.
    * The start is Blue's frame time, read here as Carbon reads
@@ -82,7 +82,7 @@ export class EveProceduralMethodCycling extends IEveProceduralSelectionMethod
    *
    * @implemented
    */
-  restart()
+  SelectParameter()
   {
     const count = this.parameters.length;
     if (count === 0)
@@ -133,7 +133,7 @@ export class EveProceduralMethodCycling extends IEveProceduralSelectionMethod
   {
     if (list === this.parameters && (event & BELIST_LOADING) === 0)
     {
-      this.restart();
+      this.SelectParameter();
     }
   }
 
@@ -193,7 +193,7 @@ export class EveProceduralMethodCycling extends IEveProceduralSelectionMethod
   {
     if (this.selectedChild < 0 || this.selectedChild > this.parameters.length - 1)
     {
-      this.restart();
+      this.SelectParameter();
       return;
     }
 
@@ -204,7 +204,7 @@ export class EveProceduralMethodCycling extends IEveProceduralSelectionMethod
       // Both sides are float in Carbon: TimeAsFloat and the float GetDuration (cpp:100-101).
       if (elapsedTime >= Math.fround(param.GetDuration()))
       {
-        this.restart();
+        this.SelectParameter();
       }
     }
   }

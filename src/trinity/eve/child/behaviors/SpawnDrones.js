@@ -33,7 +33,7 @@ const NO_FORCES = [];
     [ be.ATTR, "gridInfo", be.READWRITE | be.PERSIST | be.NOTIFY ],
     [ be.ATTR, "gridSpacing", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "gridFullnessFactor", be.READWRITE | be.PERSIST | be.NOTIFY ],
-    [ be.METHOD, "gridToggleReset", be.WRAP ]
+    [ be.METHOD, "gridToggleReset", be.WRAP, "GridToggleReset" ]
   ]
 })
 export class SpawnDrones extends IBehavior
@@ -238,11 +238,11 @@ export class SpawnDrones extends IBehavior
   }
 
   /**
-   * Carbon method gridToggleReset -> GridToggleReset (MAP_METHOD_AND_WRAP).
+   * Carbon's GridToggleReset, exposed as "gridToggleReset" (MAP_METHOD_AND_WRAP).
    *
    * @implemented
    */
-  gridToggleReset()
+  GridToggleReset()
   {
     this.regenerateDrones = true;
   }

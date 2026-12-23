@@ -136,9 +136,9 @@ test("SplineTunnelGroup samples exact points and survives a failed rebuild", () 
   assert.equal(tunnel.tunnelGroupType, TunnelGroupType.ENTRANCE_TUNNELS);
 
   group.curveSets = [{ Length: () => 1, GetValue: () => { throw new Error("decode"); } }];
-  assert.throws(() => group.createSplineTunnels(), /decode/);
+  assert.throws(() => group.CreateSplineTunnels(), /decode/);
   group.curveSets = [createLinearCurve(1)];
-  assert.equal(group.createSplineTunnels().length, 1);
+  assert.equal(group.CreateSplineTunnels().length, 1);
 });
 
 
