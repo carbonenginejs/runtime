@@ -9,7 +9,10 @@ import { ITr2DebugRenderable } from "../../../blue/interfaces/ITr2DebugRenderabl
 import { ITr2Audio } from "../trinityAudioApi/ITr2Audio.js";
 import { AudEmitter } from "../audio/AudEmitter.js";
 import { AudGameObjResource } from "../audio/AudGameObjResource.js";
-import { StretchAudio } from "../audio/StretchAudio.js";
+
+/** The front and top every emitter is given (Tr2AudioStretchBase.cpp:40). */
+const FRONT = new Float32Array([ 0, 1, 0 ]);
+const TOP = new Float32Array([ 0, 0, 1 ]);
 
 /** Creates and updates the three Carbon emitters used by a Trinity audio stretch. */
 @be.define({
@@ -38,12 +41,6 @@ export class Tr2AudioStretchBase extends IInitialize
   /** m_sourceEmitter (ITr2AudEmitterPtr) [READWRITE, PERSIST] */
   @type.object.ref("ITr2AudEmitter")
   sourceEmitter = null;
-
-  /** Scratch for the emitter's front. */
-  _front = new Float32Array([ 0, 1, 0 ]);
-
-  /** Scratch for the emitter's top. */
-  _top = new Float32Array([ 0, 0, 1 ]);
 
   /**
    * Creates and initializes Carbon's three-emitter stretch-audio bridge.
@@ -82,32 +79,45 @@ export class Tr2AudioStretchBase extends IInitialize
   }
 
   /**
-   * Carbon method Update: position endpoints and project the listener onto the beam.
+   * Carbon method Update (Tr2AudioStretchBase.cpp:38-62): places the source and destination emitters at the ends and
+   * the stretch emitter between them, following the camera while it is between, every emitter facing a fixed front
+   * (0,1,0) and top (0,0,1).
    *
-   * @adapted Carbon reads Tr2Renderer's view position; the device-free audio graph uses the
-   *   registered audio listener position, or the source position before a listener
-   *   is registered. Present listeners must supply GetPosition. Carbon Update is
-   *   Tr2AudioStretchBase.cpp:38-62.
+   * Quirk (Tr2AudioStretchBase.cpp:56-59; Carbon known defect CE-388): the camera's offset along the beam is clamped
+   * only to the beam's length, not to its start, and the test that keeps it asks `Dot( dp, dest + offset ) > 0`, the
+   * offset point's world position, not the offset; so with the camera behind the source the emitter goes behind it
+   * or stays at it depending on where the beam is in the world. Reproduced.
+   *
+   * @adapted the audio listener's position stands in for Tr2Renderer::GetViewPosition (cpp:53), as the audio layer
+   *   does not import trinity; the source's position before a listener is registered
    * @carbon
    * @param {ArrayLike<number>} sourcePosition The source's world position.
    * @param {ArrayLike<number>} destPosition The destination's world position.
    */
   Update(sourcePosition, destPosition)
   {
-    StretchAudio.GetStretchOrientation(sourcePosition, destPosition, this._front, this._top);
-    if (this.sourceEmitter !== null) this.sourceEmitter.SetPosition(this._front, this._top, sourcePosition);
-    if (this.destinationEmitter !== null) this.destinationEmitter.SetPosition(this._front, this._top, destPosition);
+    if (this.sourceEmitter !== null) this.sourceEmitter.SetPosition(FRONT, TOP, sourcePosition);
+    if (this.destinationEmitter !== null) this.destinationEmitter.SetPosition(FRONT, TOP, destPosition);
 
     if (this.stretchEmitter !== null)
     {
       const manager = AudGameObjResource.manager;
       const listener = manager === null ? null : manager.GetListener();
-      const listenerPosition = listener === null ? sourcePosition : listener.GetPosition();
+      const cameraPos = listener === null ? sourcePosition : listener.GetPosition();
 
-      this.stretchEmitter.SetPosition(
-        this._front,
-        this._top,
-        Tr2AudioStretchBase._ProjectOntoSegment(listenerPosition, sourcePosition, destPosition));
+      // offset = Dot( sp, dp ) / Dot( dp, dp ) * dp, then ClampLength( offset, Length( dp ) ); a zero-length beam gives
+      // NaN, which the test below refuses, as Carbon's float arithmetic does.
+      const dp = [ destPosition[0] - sourcePosition[0], destPosition[1] - sourcePosition[1], destPosition[2] - sourcePosition[2] ];
+      const sp = [ cameraPos[0] - sourcePosition[0], cameraPos[1] - sourcePosition[1], cameraPos[2] - sourcePosition[2] ];
+      const dpLength = Math.hypot(dp[0], dp[1], dp[2]);
+      const scale = (sp[0] * dp[0] + sp[1] * dp[1] + sp[2] * dp[2]) / (dp[0] * dp[0] + dp[1] * dp[1] + dp[2] * dp[2]);
+      let offset = [ scale * dp[0], scale * dp[1], scale * dp[2] ];
+      const offsetLength = Math.hypot(offset[0], offset[1], offset[2]);
+      if (!(offsetLength <= dpLength)) offset = offset.map(value => value / offsetLength * dpLength);
+
+      const moved = [ sourcePosition[0] + offset[0], sourcePosition[1] + offset[1], sourcePosition[2] + offset[2] ];
+      const dest = dp[0] * moved[0] + dp[1] * moved[1] + dp[2] * moved[2] > 0 ? moved : [ sourcePosition[0], sourcePosition[1], sourcePosition[2] ];
+      this.stretchEmitter.SetPosition(FRONT, TOP, dest);
     }
   }
 
@@ -162,31 +172,6 @@ export class Tr2AudioStretchBase extends IInitialize
       const debug = BeClasses.DynamicCast(emitter, ITr2DebugRenderable);
       if (debug) debug.RenderDebugInfo(renderer);
     }
-  }
-
-  /**
-   * Projects one point onto the finite source-to-destination segment.
-   *
-   * @param {ArrayLike<number>} point The point to project.
-   * @param {ArrayLike<number>} source The segment's start.
-   * @param {ArrayLike<number>} destination The segment's end.
-   * @returns {number[]} The segment's closest point; the source when the segment is degenerate.
-   */
-  static _ProjectOntoSegment(point, source, destination)
-  {
-    const x = destination[0] - source[0];
-    const y = destination[1] - source[1];
-    const z = destination[2] - source[2];
-    const lengthSquared = x * x + y * y + z * z;
-    if (lengthSquared < 1e-6)
-    {
-      return [ source[0], source[1], source[2] ];
-    }
-    const offsetX = point[0] - source[0];
-    const offsetY = point[1] - source[1];
-    const offsetZ = point[2] - source[2];
-    const t = Math.max(0, Math.min(1, (offsetX * x + offsetY * y + offsetZ * z) / lengthSquared));
-    return [ source[0] + t * x, source[1] + t * y, source[2] + t * z ];
   }
 
 }

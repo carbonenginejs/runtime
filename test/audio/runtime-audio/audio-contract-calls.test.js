@@ -63,6 +63,41 @@ test("stretch audio projects the listener and retains its headless placement", t
   assert.deepEqual(positions, [ [ 4, 0, 0 ], [ 0, 0, 0 ] ]);
 });
 
+test("stretch audio faces every emitter a fixed front and top, and places the mid one with Carbon's arithmetic (CE-388)", t =>
+{
+  const previous = AudGameObjResource.manager;
+  t.after(() => { AudGameObjResource.manager = previous; });
+  const stretch = new Tr2AudioStretchBase(), listener = new AudListener(), placed = [];
+  for (const emitter of [ stretch.sourceEmitter, stretch.destinationEmitter, stretch.stretchEmitter ])
+    emitter.SetPosition = (front, top, position) => placed.push([ Array.from(front), Array.from(top), Array.from(position) ]);
+  const manager = new AudManager();
+  manager.GetListener = () => listener;
+  AudGameObjResource.manager = manager;
+
+  // Tr2AudioStretchBase.cpp:40: (0,1,0) and (0,0,1), whatever the beam's direction.
+  listener.GetPosition = () => [ 4, 3, 0 ];
+  stretch.Update([ 0, 0, 0 ], [ 10, 0, 0 ]);
+  assert.deepEqual(placed.map(([ front, top ]) => [ front, top ]), Array(3).fill([ [ 0, 1, 0 ], [ 0, 0, 1 ] ]));
+
+  // Behind the source the offset is kept or dropped by the offset point's world position (cpp:56-59).
+  placed.length = 0;
+  listener.GetPosition = () => [ 95, 0, 0 ];
+  stretch.Update([ 100, 0, 0 ], [ 110, 0, 0 ]);
+  listener.GetPosition = () => [ -5, 0, 0 ];
+  stretch.Update([ 0, 0, 0 ], [ 10, 0, 0 ]);
+  assert.deepEqual([ placed[2][2], placed[5][2] ], [ [ 95, 0, 0 ], [ 0, 0, 0 ] ]);
+});
+
+test("a stretch audio's destructor stops its emitters (StretchAudio.cpp:45-48)", async () =>
+{
+  const { StretchAudio } = await import("../../../npm/dist/audio/trinity/audio/StretchAudio.js");
+  const stretch = new StretchAudio(), stopped = [];
+  stretch.Initialize();
+  for (const emitter of [ stretch.sourceEmitter, stretch.destinationEmitter, stretch.stretchEmitter ]) emitter.StopAll = () => stopped.push(emitter.name);
+  stretch._Destructor();
+  assert.deepEqual(stopped, [ "stretch_source_sfx", "stretch_dest_sfx", "stretch_mid_sfx" ]);
+});
+
 test("stretch lookup requires its initialized emitter receivers", () =>
 {
   const stretch = new Tr2AudioStretchBase();

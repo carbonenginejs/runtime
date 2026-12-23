@@ -6,6 +6,7 @@ import { IInitialize } from "#exposure/interfaces/IInitialize";
 // Hand-owned since 2026-07-18 (behavior port); the generator skips this file.
 // Verify against audio/StretchAudio.json.
 import { type } from "#schema";
+import * as CcpLog from "#logging";
 import { vec3 } from "#math/vec3";
 import { IStretchAudio } from "../trinityAudioApi/IStretchAudio.js";
 import { AudEmitter } from "./AudEmitter.js";
@@ -133,6 +134,17 @@ export class StretchAudio extends IStretchAudio
   }
 
   /**
+   * Stops the three emitters' sounds.
+   *
+   * Carbon: ~StretchAudio (audio/src/Components/StretchAudio.cpp:45-48).
+   * @returns {void}
+   */
+  _Destructor()
+  {
+    this.Stop();
+  }
+
+  /**
    * Carbon method Update: position source/dest, project the listener onto the segment for the mid emitter. Events fire only in Start/Stop.
    *
    * @implemented
@@ -225,8 +237,9 @@ export class StretchAudio extends IStretchAudio
     if (!this._listener)
     {
       this._listener = AudGameObjResource.manager.GetListener();
-      if (!this._listener)
+      if (this._listener === null)
       {
+        CcpLog.CCP_LOGERR("No listener found for StretchAudio, cannot position stretch emitter.");
         return [0, 0, 0];
       }
     }
