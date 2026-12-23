@@ -488,7 +488,6 @@ export class SeekTarget extends IBehavior
         this._counter = 0;
       }
 
-      const repairing = this.repair === true && this.target !== null;
       for (let index = 0; index < agents.length; index++)
       {
         const agent = agents[index], data = scratchData[index];
@@ -552,7 +551,7 @@ export class SeekTarget extends IBehavior
         if (vec3.exactEquals(data.direction, ORIGIN)) vec3.set(data.direction, 0, 1, 0);
 
         const fakePoint = vec3.normalize(FAKE_POINT, data.direction);
-        if (repairing)
+        if (this.repair === true && this.target !== null)
         {
           this.target.GetShapeEllipsoid(ELLIPSOID_CENTER, ELLIPSOID_RADII);
           vec3.multiply(fakePoint, fakePoint, vec3.scale(ELLIPSOID_RADII, ELLIPSOID_RADII, 1.2));
