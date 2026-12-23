@@ -97,6 +97,6 @@ for (const entry of ["BlueResMan", "CjsLoadingObject", "BlueAsyncRes", "MotherLo
 import { blue } from ${JSON.stringify(holder)};
 if (!blue.resMan || blue.resMan.GetPendingLoads() !== 0) throw new Error("inert manager missing");`;
     const child = spawnSync(process.execPath, ["--input-type=module", "--eval", program], { encoding: "utf8", timeout: 10000, windowsHide: true });
-    assert.equal(child.status, 0, child.stderr || child.error?.message);
+    assert.equal(child.status, 0, child.stderr || (child.error ?? {}).message);
   });
 }

@@ -44,7 +44,7 @@ test("GetPersistedClassesReport walks the chained Blue rows with the write persi
   ] })(ReportChild);
 
   const report = blue.classes.GetPersistedClassesReport();
-  const section = title => report.match(new RegExp(`^${title}:\\n((?:-   [^\\n]+\\n(?:    -   [^\\n]+\\n)+)+)`, "m"))?.[1];
+  const section = title => (report.match(new RegExp(`^${title}:\\n((?:-   [^\\n]+\\n(?:    -   [^\\n]+\\n)+)+)`, "m")) ?? [])[1];
   // BlueClasses.cpp:607-669 and BlueMemberIterator.cpp:35-42,59-114,151-175 walk the child table first
   // and select PERSIST. Both rows named "shared" survive because each has its own table entry, and the parent's
   // "hidden" row is walked as well: a Carbon class cannot hide a row of the class it chains to.

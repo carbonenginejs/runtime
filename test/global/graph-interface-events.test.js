@@ -142,7 +142,7 @@ test("a list item without _guid is appended to the held plain array; Copier pres
     {
         items = [];
         events = [];
-        OnListModified(event, key, key2, item, list) { this.events.push([ event, key, item?.value ?? null, list.length ]); }
+        OnListModified(event, key, key2, item, list) { this.events.push([ event, key, (item ?? {}).value ?? null, list.length ]); }
     }
     defineEvents(Owner, "GraphInterfaceListOwner", [ IListNotify ], [ [ "items", type.list("GraphInterfaceListItem"), PERSISTED ] ]);
     const made = Owner.from({ items: [ { value: 1 } ] });

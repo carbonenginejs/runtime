@@ -29,7 +29,7 @@ test("generated definition registers without domain classes: " + module.file, ()
         const values = exports[selector.name], registration = module.registrations.find(r => r.exportName === selector.name);
         assert.equal(Object.isFrozen(values), true);
         assert.ok(Object.values(values).every(Number.isInteger));
-        assert.equal(blueEnums.GetEnumName(values), registration?.name ?? null);
+        assert.equal(blueEnums.GetEnumName(values), (registration ?? {}).name ?? null);
         if (registration) {
           assert.equal(blueEnums.Get(registration.name), values);
           assert.deepEqual(Reflect.ownKeys(values), Object.keys(values), "the name adds no property");

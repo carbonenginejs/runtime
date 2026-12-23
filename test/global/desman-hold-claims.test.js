@@ -53,7 +53,7 @@ function pendingLeaf(value = 0)
 function assertClaimed(leaf, label)
 {
   assert.equal(leaf.IsPendingDestruct(), false, label);
-  assert.equal(manager._pending.some(entry => entry?.object === leaf), false, label);
+  assert.equal(manager._pending.some(entry => (entry ?? {}).object === leaf), false, label);
 }
 
 test("each way an item enters a BlueList takes a pending item back (BlueListUtil.h:344-345, :565, :602)", t =>

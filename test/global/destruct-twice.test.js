@@ -26,7 +26,7 @@ const SKIP = new Map([
 ]);
 
 const owners = getClassRegistrations().filter(({ type }) =>
-  (Object.hasOwn(type.prototype, "OnDestruct") || Object.hasOwn(type.prototype, "_Destructor")) && !(((ClassInfo.getData(type)?.flags ?? 0) & 1) !== 0));
+  (Object.hasOwn(type.prototype, "OnDestruct") || Object.hasOwn(type.prototype, "_Destructor")) && !((((ClassInfo.getData(type) ?? {}).flags ?? 0) & 1) !== 0));
 
 test("discovery finds teardown hooks, and every skip names one", () =>
 {
@@ -42,7 +42,7 @@ test("every OnDestruct is resolved from the class record and calls super only wh
     if (type.prototype instanceof BlueAsyncRes && type.prototype.Destruct !== BlueAsyncRes.prototype.Destruct) resources.push(name);
     if (!("OnDestruct" in type.prototype)) continue;
     const record = ClassInfo.getData(type);
-    if (!record?.lifetime || !ClassInfoCompile.compileTeardown(record).onDestruct) lacking.push(name);
+    if (!(record ?? {}).lifetime || !ClassInfoCompile.compileTeardown(record).onDestruct) lacking.push(name);
     if (Object.hasOwn(type.prototype, "OnDestruct") && /\bsuper\.OnDestruct\(/.test(type.prototype.OnDestruct.toString())
       && !("OnDestruct" in Object.getPrototypeOf(type.prototype))) superless.push(name);
   }

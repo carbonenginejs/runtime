@@ -234,7 +234,7 @@ test("Traverse reads every typed row by default, Carbon's alone on request, and 
   const visited = [];
   const visit = (object, parent, row, index) =>
   {
-    visited.push([ object.name, parent?.name ?? null, row?.name ?? null, index ]);
+    visited.push([ object.name, (parent ?? {}).name ?? null, (row ?? {}).name ?? null, index ]);
     return object.name !== "child";
   };
 

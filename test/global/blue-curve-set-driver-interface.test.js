@@ -89,7 +89,7 @@ test("ICurveSetDriver imports and registers without domain evaluation or operati
       }
       const shared = await import("./npm/dist/blue/index.js");
       const { blue: probeBlue } = await import("./npm/dist/blue/index.js");
-      assert.equal(probeBlue.classes.GetClassRegistration("ICurveSetDriver")?.type ?? null, shared.ICurveSetDriver);
+      assert.equal((probeBlue.classes.GetClassRegistration("ICurveSetDriver") ?? {}).type ?? null, shared.ICurveSetDriver);
       assert.equal(shared.blue.classes.GetClassRegistration("ICurveSetDriver").type, shared.ICurveSetDriver);
       assert.equal(shared.blue.os.GetInfo().pumpTicksTotal, 0);
       assert.equal(shared.blue.resMan.GetPendingLoads(), 0);

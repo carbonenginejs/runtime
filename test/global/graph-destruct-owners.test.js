@@ -100,15 +100,15 @@ for (const [name, file] of owners)
     const Constructor = (await import(new URL(`../../npm/dist/${file}`, import.meta.url)))[name];
     assert.equal(typeof Constructor, "function");
     const record = ClassInfo.getData(Constructor);
-    assert.ok(record?.lifetime, "class registration must supply ancestry independent of value exposure");
-    const destructor = Object.getOwnPropertyDescriptor(Constructor.prototype, "_Destructor")?.value;
+    assert.ok((record ?? {}).lifetime, "class registration must supply ancestry independent of value exposure");
+    const destructor = (Object.getOwnPropertyDescriptor(Constructor.prototype, "_Destructor") ?? {}).value;
     if (destructor)
     {
       const { destructors } = ClassInfoCompile.compileTeardown(record);
       assert.equal(destructors.filter(value => value === destructor).length, 1, "own destructor appears once in the ancestry");
     }
     // One of ours: its cleanup is its OnDestruct, found by dispatch.
-    else assert.equal(typeof Object.getOwnPropertyDescriptor(Constructor.prototype, "OnDestruct")?.value, "function");
+    else assert.equal(typeof (Object.getOwnPropertyDescriptor(Constructor.prototype, "OnDestruct") ?? {}).value, "function");
     const entry = Constructor.prototype.Destruct;
     assert.equal(typeof entry, "function");
     if (entry !== IRoot.prototype.Destruct && entry !== ICjsGraphRoot.prototype.Destruct)

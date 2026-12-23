@@ -12,7 +12,7 @@ function setup(t, whole = false, onRequest = null)
   const paths = new BluePaths();
   paths.RegisterFileSystem(new CjsBlueResFileSystemFetch({paths:{res:"https://fixture.invalid/"}, fetch:async (url, options) =>
   {
-    const range = options.headers?.Range;
+    const range = (options.headers ?? {}).Range;
     calls.push(range ?? null);
     if (onRequest !== null) await onRequest(range ?? null);
     if (!range || whole) return new Response(source, {status:200});

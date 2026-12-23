@@ -396,7 +396,7 @@ class Listed
   plain = [];
   events = [];
 
-  OnListModified(event, key, key2, value, target) { this.events.push([ event, key, value?.name ?? null, target.length ]); }
+  OnListModified(event, key, key2, value, target) { this.events.push([ event, key, (value ?? {}).name ?? null, target.length ]); }
 }
 
 meta.decorateField(Listed, "name", type.string);

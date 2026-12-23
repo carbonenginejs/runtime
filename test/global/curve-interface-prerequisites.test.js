@@ -278,14 +278,14 @@ test("curve interfaces import inertly without pulling domain consumers or model 
       for (const name of ["ITriFunction", "ITriScalarFunction", "ITriVectorFunction", "ITriQuaternionFunction", "ITriColorFunction", "ITriCurveLength"])
       {
         assert.equal(typeof shared[name], "function");
-        assert.equal(probeBlue.classes.GetClassRegistration(name)?.type ?? null, shared[name]);
+        assert.equal((probeBlue.classes.GetClassRegistration(name) ?? {}).type ?? null, shared[name]);
         assert.equal(shared.blue.classes.GetClassRegistration(name).type, shared[name]);
       }
       const { ITriDuration } = await import("./npm/dist/trinity/curves/ITriDuration.js");
       const { ITr2ValueBinding } = await import("./npm/dist/trinity/curves/ITr2ValueBinding.js");
       for (const [name, Contract] of [["ITriDuration", ITriDuration], ["ITr2ValueBinding", ITr2ValueBinding]])
       {
-        assert.equal(probeBlue.classes.GetClassRegistration(name)?.type ?? null, Contract);
+        assert.equal((probeBlue.classes.GetClassRegistration(name) ?? {}).type ?? null, Contract);
         assert.equal(shared.blue.classes.GetClassRegistration(name).type, Contract);
       }
       assert.deepEqual(Array.from(trinityModules).sort(), ["ITr2ValueBinding", "ITriDuration"]);

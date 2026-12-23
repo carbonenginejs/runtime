@@ -42,7 +42,7 @@ const { ReleaseLeaf, ReleaseOwner } = await load(`
 `);
 
 const manager = blue.desMan;
-const entryOf = object => manager._pending.find(entry => entry?.object === object);
+const entryOf = object => manager._pending.find(entry => (entry ?? {}).object === object);
 
 test("Remove and Clear leave the item alive, in a boundary member's list too", () =>
 {
@@ -140,7 +140,7 @@ test("the desMan's DestructItem releases a list's item once, with its options", 
   assert.equal(manager.DestructItem(options), true);
   assert.equal(item.IsPendingDestruct(), true);
   assert.equal(entryOf(item).options, options);
-  assert.equal(manager._pending.filter(entry => entry?.object === item).length, 1);
+  assert.equal(manager._pending.filter(entry => (entry ?? {}).object === item).length, 1);
 });
 
 test("DestructItem on a boundary member ends the item once", () =>

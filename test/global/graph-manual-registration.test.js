@@ -34,5 +34,5 @@ test("importing Blue does not publish graph values for manual class registration
         assert.equal(ClassInfo.exposeToBlue(Standalone), info);
     `;
     const result = spawnSync(process.execPath, [ "--input-type=module", "--eval", source ], { encoding: "utf8" });
-    assert.equal(result.status, 0, result.stderr || result.error?.message);
+    assert.equal(result.status, 0, result.stderr || (result.error ?? {}).message);
 });

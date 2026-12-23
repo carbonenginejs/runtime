@@ -205,6 +205,6 @@ test("gzip helpers use the shared Web DecompressionStream behavior in Node", asy
     assert.equal(unchanged, plain);
     await assert.rejects(
         decompressGzip(compressed, { decompressionStreamClass: null }),
-        error => error?.code === "CJS_DECOMPRESSION_UNSUPPORTED"
+        error => (error ?? {}).code === "CJS_DECOMPRESSION_UNSUPPORTED"
     );
 });

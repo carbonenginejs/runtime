@@ -175,7 +175,7 @@ test("ICustomPersist import registers without domain evaluation or operational s
       }
       const shared = await import("./npm/dist/blue/index.js");
       const { blue: probeBlue } = await import("./npm/dist/blue/index.js");
-      assert.equal(probeBlue.classes.GetClassRegistration("ICustomPersist")?.type ?? null, shared.ICustomPersist);
+      assert.equal((probeBlue.classes.GetClassRegistration("ICustomPersist") ?? {}).type ?? null, shared.ICustomPersist);
       assert.equal(shared.blue.classes.GetClassRegistration("ICustomPersist").type, shared.ICustomPersist);
       assert.equal(shared.blue.os.GetInfo().pumpTicksTotal, 0);
       assert.equal(shared.blue.resMan.GetPendingLoads(), 0);

@@ -64,7 +64,7 @@ function read(bytes)
 
 await test("Trinity-only mesh areas hydrate ordinary effects without character registration", () =>
 {
-  assert.equal(blue.classes.GetClassRegistration("Tr2ShaderMaterial")?.type ?? null, null);
+  assert.equal((blue.classes.GetClassRegistration("Tr2ShaderMaterial") ?? {}).type ?? null, null);
   const area = read(areaBytes("Tr2Effect"));
   assert.equal(area.constructor, Tr2MeshArea);
   assert.equal(area.effect.constructor, Tr2Effect);

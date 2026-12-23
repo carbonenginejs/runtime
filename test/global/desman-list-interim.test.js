@@ -44,7 +44,7 @@ be.define({ name: "ListInterimBoundaryOwner", inherit: [IRoot], chainTo: IRoot, 
   members: [[be.ATTR, "items", be.PERSIST]] })(BoundaryListOwner);
 
 const manager = blue.desMan;
-const entryOf = object => manager._pending.find(entry => entry?.object === object);
+const entryOf = object => manager._pending.find(entry => (entry ?? {}).object === object);
 const leaves = count => Array.from({ length: count }, (_, value) => Object.assign(new InterimLeaf(), { value }));
 
 test("DestructItem and Replace hand the item to the desMan, with no parent; Clear does not", t =>

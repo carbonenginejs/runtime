@@ -191,10 +191,10 @@ test("Blue observer contracts import without domain evaluation or operational st
       }
       const shared = await import(${JSON.stringify(new URL("../../npm/dist/blue/index.js", import.meta.url).href)});
       const { blue: probeBlue } = shared;
-      assert.equal(probeBlue.classes.GetClassRegistration("IBlueEventListener")?.type ?? null, shared.IBlueEventListener);
-      assert.equal(probeBlue.classes.GetClassRegistration("IBluePlacementObserver")?.type ?? null, shared.IBluePlacementObserver);
-      assert.equal(probeBlue.classes.GetClassRegistration("IBlueMultiPlacementObserver")?.type ?? null, shared.IBlueMultiPlacementObserver);
-      assert.equal(probeBlue.classes.GetClassRegistration("PositionDescription")?.type ?? null, null);
+      assert.equal((probeBlue.classes.GetClassRegistration("IBlueEventListener") ?? {}).type ?? null, shared.IBlueEventListener);
+      assert.equal((probeBlue.classes.GetClassRegistration("IBluePlacementObserver") ?? {}).type ?? null, shared.IBluePlacementObserver);
+      assert.equal((probeBlue.classes.GetClassRegistration("IBlueMultiPlacementObserver") ?? {}).type ?? null, shared.IBlueMultiPlacementObserver);
+      assert.equal((probeBlue.classes.GetClassRegistration("PositionDescription") ?? {}).type ?? null, null);
       assert.equal(shared.blue.os.GetInfo().pumpTicksTotal, 0);
       assert.equal(shared.blue.resMan.GetPendingLoads(), 0);
       assert.equal(shared.blue.resMan.GetPendingPrepares(), 0);

@@ -273,7 +273,7 @@ test("cast falls back to instanceof, so brand contracts still answer", () =>
 
   class Branded
   {
-    static [Symbol.hasInstance](value) { return value?.[BRAND] === true; }
+    static [Symbol.hasInstance](value) { return value !== null && value !== undefined && value[BRAND] === true; }
   }
 
   const branded = { [BRAND]: true };
