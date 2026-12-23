@@ -64,7 +64,7 @@ export class TriStepSetVariableStore extends TriRenderStep
    * Sets the value this step writes, copying array and typed-array values so a
    * later mutation by the caller cannot change what the step publishes.
    *
-   * @adapted
+   * @adapted no PyObject argument extraction: stores the JavaScript value, copying arrays; Execute derives its type.
    * @param {*} value The value; an array or typed array is copied.
    * @carbon
    */
@@ -77,7 +77,7 @@ export class TriStepSetVariableStore extends TriRenderStep
    * Registers the named value on the global variable store, so shaders reading
    * that variable see it from this point in the job order onward.
    *
-   * @adapted
+   * @adapted no typed union storage: derives the content type from the stored value where Carbon switches on m_type.
    * @param {number} _realTime Real time in Blue ticks; unused.
    * @param {number} _simTime Simulation time in Blue ticks; unused.
    * @param {object} _renderContext The render context; unused.

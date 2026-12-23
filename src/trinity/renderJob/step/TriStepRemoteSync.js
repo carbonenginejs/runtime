@@ -38,7 +38,7 @@ export class TriStepRemoteSync extends TriRenderStep
    * Sets the synchronization event identifier (TriStepRemoteSync.h:27-30). Adapted: Carbon's parameter is an `int`, so a JavaScript
    * value that is not an integer is refused with a TypeError.
    *
-   * @adapted
+   * @adapted JavaScript has no int parameter type: a non-integer throws a TypeError.
    * @param {number} id The synchronization event identifier; must be an integer.
    * @carbon
    */
@@ -56,7 +56,7 @@ export class TriStepRemoteSync extends TriRenderStep
    * cannot be opened from a browser, so the step refuses rather than claiming
    * synchronization happened.
    *
-   * @adapted
+   * @adapted browsers cannot open the named process-wide events Carbon waits on: returns RS_FAILED.
    * @param {number} _realTime Real time in Blue ticks; unused.
    * @param {number} _simTime Simulation time in Blue ticks; unused.
    * @param {object} _renderContext The render context; unused.

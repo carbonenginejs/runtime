@@ -163,7 +163,7 @@ export class TriStepRenderDebug extends TriRenderStep
   /**
    * Carbon method Print3D (MAP_METHOD_AND_WRAP).
    *
-   * @adapted
+   * @adapted no varargs Printf: stores the entry itself, without Carbon's 1024-character vsnprintf buffer.
    * @param {vec3} position The world position the text is projected from.
    * @param {number} color The text colour as a packed 32-bit value.
    * @param {string} message The text.
@@ -176,7 +176,7 @@ export class TriStepRenderDebug extends TriRenderStep
   /**
    * Carbon method Print2D (MAP_METHOD_AND_WRAP).
    *
-   * @adapted
+   * @adapted not yet ported: the step's TriDebugTextRenderer; records the text with Printf's 1024 by 512 rectangle.
    * @param {number} x The text's left edge in pixels.
    * @param {number} y The text's top edge in pixels.
    * @param {number} color The text colour as a packed 32-bit value.
@@ -190,7 +190,7 @@ export class TriStepRenderDebug extends TriRenderStep
   /**
    * Carbon method Print2Df (MAP_METHOD_AND_WRAP).
    *
-   * @adapted
+   * @adapted not yet ported: the step's TriDebugTextRenderer; records the text and its rectangle.
    * @param {number} x The text rectangle's left edge in pixels.
    * @param {number} y The text rectangle's top edge in pixels.
    * @param {number} width The text rectangle's width in pixels.

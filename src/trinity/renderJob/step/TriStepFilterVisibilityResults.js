@@ -103,7 +103,7 @@ export class TriStepFilterVisibilityResults extends TriRenderStep
   /**
    * Filters the input visibility results into the output set using the event and object masks.
    *
-   * @adapted
+   * @implemented
    * @returns {number} RS_OK.
    * @carbon
    */

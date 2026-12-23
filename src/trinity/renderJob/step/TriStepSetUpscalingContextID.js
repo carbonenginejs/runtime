@@ -28,7 +28,7 @@ export class TriStepSetUpscalingContextID extends TriRenderStep
   /**
    * Selects the upscaling context subsequent steps resolve against.
    *
-   * @adapted
+   * @adapted not yet ported: Tr2Renderer::SetUpscalingContextID; the render context's setter stores nothing.
    * @param {number} _realTime Real time in Blue ticks; unused.
    * @param {number} _simTime Simulation time in Blue ticks; unused.
    * @param {object} renderContext The render context that takes the upscaling context ID.

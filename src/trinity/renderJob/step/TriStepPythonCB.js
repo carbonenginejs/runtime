@@ -35,7 +35,7 @@ export class TriStepPythonCB extends TriRenderStep
    * Carbon method SetCallback (MAP_METHOD_AND_WRAP): stores the script
    * callback, wrapping a function at the boundary (BlueScriptCallback.from).
    *
-   * @adapted
+   * @adapted no Blue argument conversion: a plain function is wrapped in a BlueScriptCallback here.
    * @param {Function|BlueScriptCallback|null} callback The callback the step invokes; a function is wrapped.
    */
   SetCallback(callback)
