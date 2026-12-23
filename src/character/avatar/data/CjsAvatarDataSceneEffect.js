@@ -3,7 +3,7 @@ import { ICjsGraphRoot } from "#exposure/graph/ICjsGraphRoot";
 
 /**
  * The entry an area draws in place of a shipped effect when its character is handed scene inputs that effect was not
- * written for (`CjsAvatar.sceneInputs`, `CjsAvatarDoll.SetSceneInputs`): by the shipped effect path, the entry an area
+ * written for (`CjsAvatar.sceneInputs`, `CjsAvatarBuildLayer.pickSceneEntries`): by the shipped effect path, the entry an area
  * draws, and the entry an area in its mesh's transparent list draws. The generic holds the V5 rows in `v5Effects`.
  *
  * Ours (the V5 character entries): Carbon draws characters only in its interior scene, on the shipped effects.

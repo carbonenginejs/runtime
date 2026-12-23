@@ -762,7 +762,7 @@ export class CjsAvatarDataGeneric extends IRoot
 
     /**
      * The V5 entry each shipped effect an area draws takes while the character is handed V5 scene inputs
-     * (`CjsAvatar.SceneInputs`, `CjsAvatarDoll.SetSceneInputs`), keyed by the shipped path after any swap above
+     * (`CjsAvatar.SceneInputs`, `CjsAvatarBuildLayer.pickSceneEntries`), keyed by the shipped path after any swap above
      * (`effect`); an area in its mesh's transparent list takes the row's `transparentEntry`. An effect no row keys keeps
      * its file.
      * @type {import("./CjsAvatarDataSceneEffect.js").CjsAvatarDataSceneEffect[]}
