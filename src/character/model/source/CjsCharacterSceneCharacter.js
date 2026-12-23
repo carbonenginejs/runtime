@@ -10,14 +10,14 @@ import { ICjsGraphRoot } from "#exposure/graph/ICjsGraphRoot";
 @meta.define({
   name: "CjsCharacterSceneCharacter",
   members: [
-    [ meta.ATTR, "animation_lipsync_audio", meta.READWRITE | meta.PERSIST ],
-    [ meta.ATTR, "animation_lipsync_audio_delay", meta.READWRITE | meta.PERSIST ],
-    [ meta.ATTR, "animation_path", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "animation_lipsync_audio", meta.READWRITE | meta.PERSIST, "animationLipsyncAudio" ],
+    [ meta.ATTR, "animation_lipsync_audio_delay", meta.READWRITE | meta.PERSIST, "animationLipsyncAudioDelay" ],
+    [ meta.ATTR, "animation_path", meta.READWRITE | meta.PERSIST, "animationPath" ],
     [ meta.ATTR, "curveset", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "gender", meta.READWRITE | meta.PERSIST ],
-    [ meta.ATTR, "position_path", meta.READWRITE | meta.PERSIST ],
-    [ meta.ATTR, "prs_name", meta.READWRITE | meta.PERSIST ],
-    [ meta.ATTR, "prs_path", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "position_path", meta.READWRITE | meta.PERSIST, "positionPath" ],
+    [ meta.ATTR, "prs_name", meta.READWRITE | meta.PERSIST, "prsName" ],
+    [ meta.ATTR, "prs_path", meta.READWRITE | meta.PERSIST, "prsPath" ],
     [ meta.ATTR, "custom", meta.READWRITE | meta.PERSIST ]
   ],
   chainTo: ICjsGraphRoot
@@ -27,15 +27,15 @@ export class CjsCharacterSceneCharacter extends ICjsGraphRoot
 
     /** Authored audio event name, not a resource path. */
     @type.string
-    animation_lipsync_audio = "";
+    animationLipsyncAudio = "";
 
     /** Authored string or integer; preserve the observed union without coercion. */
     @type.unknown
-    animation_lipsync_audio_delay = 0;
+    animationLipsyncAudioDelay = 0;
 
     /** Authored resource reference; resolution never replaces this string. */
     @type.path(".gsf")
-    animation_path = "";
+    animationPath = "";
 
     /** Authored curve-set paths in source order. */
     @type.array({ kind: "path", accepts: ["TriCurveSet"] })
@@ -47,15 +47,15 @@ export class CjsCharacterSceneCharacter extends ICjsGraphRoot
 
     /** Authored resource reference; resolution never replaces this string. */
     @type.path("CjsCharacterPosition")
-    position_path = "";
+    positionPath = "";
 
     /** Authored string, retained without normalization of spelling. */
     @type.string
-    prs_name = "";
+    prsName = "";
 
     /** Authored resource reference; resolution never replaces this string. */
     @type.path(".prs")
-    prs_path = "";
+    prsPath = "";
 
     /** Optional authored custom flag. */
     @type.boolean

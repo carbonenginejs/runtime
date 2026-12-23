@@ -10,15 +10,15 @@ import { CjsCharacterRecord } from "../CjsCharacterRecord.js";
 @meta.define({
   name: "CjsCharacterCurveSetMetadata",
   members: [
-    [ meta.ATTR, "cue_level", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "cue_level", meta.READWRITE | meta.PERSIST, "cueLevel" ],
     [ meta.ATTR, "curveset", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "description", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ],
-    [ meta.ATTR, "object_name", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "object_name", meta.READWRITE | meta.PERSIST, "objectName" ],
     [ meta.ATTR, "offset", meta.READWRITE | meta.PERSIST ],
-    [ meta.ATTR, "original_name", meta.READWRITE | meta.PERSIST ],
-    [ meta.ATTR, "parameter_name", meta.READWRITE | meta.PERSIST ],
-    [ meta.ATTR, "parameter_path", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "original_name", meta.READWRITE | meta.PERSIST, "originalName" ],
+    [ meta.ATTR, "parameter_name", meta.READWRITE | meta.PERSIST, "parameterName" ],
+    [ meta.ATTR, "parameter_path", meta.READWRITE | meta.PERSIST, "parameterPath" ],
     [ meta.ATTR, "path", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "type", meta.READWRITE | meta.PERSIST ]
   ],
@@ -29,7 +29,7 @@ export class CjsCharacterCurveSetMetadata extends CjsCharacterRecord
 
     /** Authored integer value. */
     @type.int32
-    cue_level = 0;
+    cueLevel = 0;
 
     /** Authored curve-set name, retained as written. */
     @type.string
@@ -45,7 +45,7 @@ export class CjsCharacterCurveSetMetadata extends CjsCharacterRecord
 
     /** Authored string, retained without normalization of spelling. */
     @type.string
-    object_name = "";
+    objectName = "";
 
     /** Authored numeric value, retained at JavaScript number precision. */
     @type.float64
@@ -53,15 +53,15 @@ export class CjsCharacterCurveSetMetadata extends CjsCharacterRecord
 
     /** Authored string, retained without normalization of spelling. */
     @type.string
-    original_name = "";
+    originalName = "";
 
     /** Authored string, retained without normalization of spelling. */
     @type.string
-    parameter_name = "";
+    parameterName = "";
 
     /** Authored member path, not a fetched resource. */
     @type.string
-    parameter_path = "";
+    parameterPath = "";
 
     /** Authored resource reference; resolution never replaces this string. */
     @type.path

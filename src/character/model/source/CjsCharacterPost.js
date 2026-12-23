@@ -14,9 +14,9 @@ import { CjsCharacterRecord } from "../CjsCharacterRecord.js";
   name: "CjsCharacterPost",
   members: [
     [ meta.ATTR, "lut", meta.READWRITE | meta.PERSIST ],
-    [ meta.ATTR, "lut_influence", meta.READWRITE | meta.PERSIST ],
-    [ meta.ATTR, "lut_path", meta.READWRITE | meta.PERSIST ],
-    [ meta.ATTR, "transmission_noise", meta.READWRITE | meta.PERSIST ]
+    [ meta.ATTR, "lut_influence", meta.READWRITE | meta.PERSIST, "lutInfluence" ],
+    [ meta.ATTR, "lut_path", meta.READWRITE | meta.PERSIST, "lutPath" ],
+    [ meta.ATTR, "transmission_noise", meta.READWRITE | meta.PERSIST, "transmissionNoise" ]
   ],
   chainTo: CjsCharacterRecord
 })
@@ -29,14 +29,14 @@ export class CjsCharacterPost extends CjsCharacterRecord
 
     /** Authored 4-component numeric tuple. Kept at the authored double precision. */
     @type.vec4d
-    lut_influence = new Float64Array(4); // alloc: field default, one per record
+    lutInfluence = new Float64Array(4); // alloc: field default, one per record
 
     /** Authored resource reference; resolution never replaces this string. */
     @type.path("TriTextureRes")
-    lut_path = "";
+    lutPath = "";
 
     /** Optional authored boolean in scene posts. The reader/writer preserves its absence. */
     @type.boolean
-    transmission_noise = false;
+    transmissionNoise = false;
 
 }
