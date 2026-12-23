@@ -163,6 +163,8 @@ const PROJECTION = mat4.perspective(mat4.create(), 1, 1, 0.1, 100);
 async function Frame({ device, context, jobs }, scene, frame)
 {
     device.animationTime = frame / 30;
+    // TriDevice.OnTick's frame step (TriDevice.cpp:805) and its resource preparation.
+    device.frameCounter++;
     TriDevice.resources._PreparePendingResources();
     scene.Update(frame * FRAME, frame * FRAME);
     Tr2Renderer.SetViewTransform(VIEW);

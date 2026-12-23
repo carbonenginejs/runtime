@@ -142,6 +142,9 @@ export class Tr2Effect extends Tr2Material
   /** Ours: the device frame (`GetCurrentFrameCounter`) IsGood last answered true in, or -1. */
   _isGoodFrame = -1;
 
+  /** Ours: the effect resource IsGood answered true for in `_isGoodFrame`, or null. */
+  _isGoodResource = null;
+
   /**
    * Subscribes the two native pointer lists (Tr2Effect.cpp:255-256).
    */
@@ -1173,8 +1176,10 @@ export class Tr2Effect extends Tr2Material
    * the resource; the effect answers false until the new resource is ready.
    *
    * It renews at most once a frame while it is good: the first ask in a frame that answers true renews, and every
-   * later ask in that frame, one from each pass that draws the effect, answers true without renewing again. A false
-   * answer is not kept, so a caller polling without frames sees the effect become good. A pick or capture drawn
+   * later ask in that frame, one from each pass that draws the effect, answers true without renewing again, while the
+   * effect keeps that resource and its shader: a released or replaced resource is asked again, so the answer is always
+   * what the walk would give. A false answer is not kept, so a caller polling without frames sees the effect become
+   * good. A pick or capture drawn
    * between two frames runs on the same frame counter, so it gets the frame's answer. Frames are the device's ticks,
    * so with no device every ask renews.
    *
@@ -1190,7 +1195,9 @@ export class Tr2Effect extends Tr2Material
     // Frames are the device's ticks; with no device there are none, and every ask renews.
     const device = trinity.device;
     const frame = device === null ? -1 : device.GetCurrentFrameCounter();
-    if (frame !== -1 && this._isGoodFrame === frame) return true;
+    // The true answer stands while what decided it does: the same resource, its shader still built. A released or
+    // replaced resource clears the shader (ReleaseCachedData), so the effect is asked again.
+    if (frame !== -1 && this._isGoodFrame === frame && this._isGoodResource === this.effectResource && this.shader !== null) return true;
 
     this.KeepAlive();
     for (let index = 0; index < this.resources.length; index++) this.resources[index].KeepAlive();
@@ -1205,6 +1212,7 @@ export class Tr2Effect extends Tr2Material
 
     // A good answer holds for the rest of the frame; a false one is asked again.
     this._isGoodFrame = isGood ? frame : -1;
+    this._isGoodResource = isGood ? this.effectResource : null;
     return isGood;
   }
 

@@ -331,6 +331,26 @@ test("with a device that does not tick, polling sees the effect become good: a f
   assert.equal(effect.IsGood(), true, "good with no frame passed");
 });
 
+
+test("in one frame, a good effect whose resource is released or replaced is asked again: the answer is the walk's", t =>
+{
+  withFrames(t, () => 3);
+  const effect = makeGood(new Tr2Effect());
+  const texture = addTexture(effect, "texture", "ready");
+  assert.equal(effect.IsGood(), true);
+
+  effect.ReleaseCachedData(effect.effectResource);
+  assert.equal(effect.IsGood(), false, "a released resource's shader is gone");
+  assert.equal(texture.count, 2, "and the effect walked again");
+
+  makeGood(effect);
+  assert.equal(effect.IsGood(), true);
+  const replacement = pendingResourceFixture(new Tr2EffectRes());
+  effect.effectResource = replacement;
+  blue.resMan.notify.Add(effect, replacement);
+  assert.equal(effect.IsGood(), false, "a replaced resource that is not ready");
+});
+
 let previousManager;
 beforeEach(() => { previousManager=blue.resMan; blue.resMan=new BlueResMan(); });
 afterEach(() => { try { blue.resMan.Clear(); } finally { blue.resMan=previousManager; } });
