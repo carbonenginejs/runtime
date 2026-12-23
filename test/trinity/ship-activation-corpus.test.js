@@ -8,7 +8,6 @@ import test from "node:test";
 import { blue } from "../../npm/dist/blue/index.js";
 import { num } from "../../npm/dist/global/math/num.js";
 import { getRegisteredClassName } from "../../npm/dist/blue/exposure/className.js";
-import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
 import { EveSOF } from "../../npm/dist/sof/index.js";
 import { EveUpdateContext } from "../../npm/dist/trinity/index.js";
 import { Tr2Lod } from "../../npm/dist/global/consts/trinity.js";
@@ -25,7 +24,8 @@ async function loadCatalog()
   const bytes=await readFile(join(corpus,"data.black"));
   assert.equal(bytes.length,184126948);
   assert.equal(createHash("md5").update(bytes).digest("hex"),"a800b64240ea16a7efba1d1b96df3365");
-  const data=CjsBlackFormat.readPayload(bytes).object;
+  // The catalogue as LoadObject builds it: SOF takes records.
+  const data=readBlack(bytes);
   const files=new Map([["res:/dx9/model/spaceobjectfactory/generic.black",data.generic]]);
   for(const [kind,dir] of Object.entries({hull:"hulls",faction:"factions",race:"races",material:"materials",pattern:"patterns",layout:"layouts"}))
   {

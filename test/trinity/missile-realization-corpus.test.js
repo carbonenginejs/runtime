@@ -13,7 +13,6 @@ import { classRows } from "../support/classRows.js";
 import { getRegisteredClassName } from "../../npm/dist/blue/exposure/className.js";
 import { BeClasses, getRegisteredConstructor } from "../../npm/dist/blue/exposure/registry.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
-import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
 import { TriGeometryRes } from "../../npm/dist/trinity/resources/geometry/TriGeometryRes.js";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
@@ -471,7 +470,8 @@ async function realSvipulTarget(t)
     const [black, hull] = await Promise.all([readFile(join(targetCorpus, "data.black")), readFile(join(targetCorpus, "mde3_t3.gr2"))]);
     assert.equal(createHash("sha256").update(black).digest("hex"), "b888ce85f9040a49e2cfff6357e9e7ab89905818562562c7ec06e786b165afec");
     assert.equal(createHash("sha256").update(hull).digest("hex"), "5cae1a039c579da77e1276fd084cc74bde8fea45ffd549a332c00be3b5287337");
-    return { catalog: CjsBlackFormat.readPayload(black).object, hull };
+    // The catalogue as LoadObject builds it: SOF takes records.
+    return { catalog: readBlack(black), hull };
   })();
   const { catalog, hull } = await svipulData;
   const files = new Map([["res:/dx9/model/spaceobjectfactory/generic.black", catalog.generic]]);

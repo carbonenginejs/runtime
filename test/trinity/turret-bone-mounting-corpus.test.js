@@ -6,7 +6,6 @@ import { clientResources } from "../support/clientResources.js";
 import test from "node:test";
 import { blue } from "../../npm/dist/blue/index.js";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
-import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
 import { TriGeometryRes } from "../../npm/dist/trinity/resources/geometry/TriGeometryRes.js";
 import { EveSOF } from "../../npm/dist/sof/index.js";
 import { EveTurretSet, EveUpdateContext, EveComponentRegistry, Tr2Controller, TriDevice, trinity, EveChildMesh, Tr2Mesh, Tr2MeshArea } from "../../npm/dist/trinity/index.js";
@@ -36,7 +35,8 @@ async function readCorpus()
     assert.equal(createHash("sha256").update(hullBytes).digest("hex"), "5cae1a039c579da77e1276fd084cc74bde8fea45ffd549a332c00be3b5287337");
     assert.equal(createHash("sha256").update(turretBytes).digest("hex"), "dc7be4c9cf75bd167b36f807837488ef04cab90a8c5479f86bbd7e34ae65fdd9");
     assert.equal(createHash("md5").update(turretGeometry).digest("hex"), "e5884e94bf4c8bec0d7998b32c3c2ae5");
-    return { catalog: CjsBlackFormat.readPayload(black).object, hullBytes, turretBytes, turretGeometry };
+    // The catalogue as LoadObject builds it: SOF takes records.
+    return { catalog: readBlack(black), hullBytes, turretBytes, turretGeometry };
   })();
   return corpusData;
 }

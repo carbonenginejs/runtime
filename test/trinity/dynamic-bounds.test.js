@@ -9,7 +9,7 @@ import {Tr2GrannyAnimation} from "../../npm/dist/trinity/index.js";
 import { TriGeometryRes } from "../../npm/dist/trinity/resources/index.js";
 import {CjsGr2Format} from "../../npm/dist/resource/formats/gr2/index.js";
 import {CjsCmfFormat} from "../../npm/dist/resource/formats/cmf/index.js";
-import {CjsBlackFormat} from "../../npm/dist/blue/formats/black/index.js";
+import { readBlack } from "../support/blackReader.js";
 import {EveSOF} from "../../npm/dist/sof/index.js";
 import {blue} from "../../npm/dist/blue/index.js";
 import "../../npm/dist/audio/index.js";
@@ -85,7 +85,8 @@ test("real Svipul dynamic bounds survive stance animation and GR2/CMF rebinding"
   assert.equal(createHash("md5").update(bytes).digest("hex"),"12c0293aa9d0c653e45455b40be2061a");
   const black=await readFile(join(corpus,"data.black"));
   assert.equal(createHash("md5").update(black).digest("hex"),"a800b64240ea16a7efba1d1b96df3365");
-  const catalog=CjsBlackFormat.readPayload(black).object;
+  // The catalogue as LoadObject builds it: SOF takes records.
+  const catalog=readBlack(black);
   const files=new Map([["res:/dx9/model/spaceobjectfactory/generic.black",catalog.generic]]);
   for(const [kind,dir] of Object.entries({hull:"hulls",faction:"factions",race:"races",material:"materials",pattern:"patterns",layout:"layouts"}))
     for(const item of catalog[kind]??[])files.set(`res:/dx9/model/spaceobjectfactory/${dir}/${item.name}.black`,item);

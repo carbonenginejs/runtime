@@ -1,7 +1,7 @@
 // Optional private-data proof. No game data ships in the package or tests.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsBlackFormat } from "../../../npm/dist/blue/formats/black/index.js";
+import { readBlack } from "../../support/blackReader.js";
 import { blue } from "../../../npm/dist/blue/index.js";
 import { EveSOF } from "../../../npm/dist/sof/index.js";
 import * as CcpLog from "../../../npm/dist/global/logging/ccpLog.js";
@@ -18,14 +18,15 @@ test("real Apocalypse Lavacore DNA builds with an absent authored material", {
 }, async t =>
 {
   const bytes = await sofData.Read("res:/dx9/model/spaceobjectfactory/data.black");
-  const data = CjsBlackFormat.readPayload(bytes).object;
+  // The catalogue as LoadObject builds it: SOF takes records.
+  const data = readBlack(bytes);
   const files = new Map([["res:/dx9/model/spaceobjectfactory/generic.black", data.generic]]);
   for (const [kind, directory] of Object.entries({hull: "hulls", faction: "factions", race: "races", material: "materials", pattern: "patterns", layout: "layouts"}))
   {
     for (const record of data[kind] ?? []) files.set(`res:/dx9/model/spaceobjectfactory/${directory}/${record.name}.black`, record);
   }
   const faction = data.faction.find(value => value.name === "lavatiger");
-  assert.ok(JSON.stringify(faction).includes(MISSING), "real authored name must remain unchanged");
+  assert.ok(JSON.stringify(faction.GetValues()).includes(MISSING), "real authored name must remain unchanged");
   const absentPath = `res:/dx9/model/spaceobjectfactory/materials/${MISSING}.black`;
   assert.equal(files.has(absentPath), false);
   assert.equal(files.has(absentPath.replace("lightgray", "lightgrey")), true);
