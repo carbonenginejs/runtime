@@ -400,7 +400,7 @@ export class Tr2AtlasTexture extends BlueAsyncRes
    * merely dropped is reclaimed by the atlas's `_ReclaimCollectedTextures`
    * (ours) at some later point instead.
    *
-   * @adapted
+   * @adapted JavaScript has no destructors: the caller calls this explicitly, where Carbon runs it at the last release
    * @returns {void}
    * @carbon
    */
@@ -453,7 +453,7 @@ export class Tr2AtlasTexture extends BlueAsyncRes
    * reclamation never frees it a second time. `CancelPendingLoad` is skipped:
    * no load can be pending until the load path is ported.
    *
-   * @adapted
+   * @adapted not yet ported: CancelPendingLoad; with no delete, the dropped area is marked by clearing its tex
    * @param {number} s A `TriStorageFlags` mask.
    * @returns {void}
    * @carbon
@@ -627,7 +627,7 @@ export class Tr2AtlasTexture extends BlueAsyncRes
    * parameters; JS has none, so the AL mapping record is returned on success
    * and null on failure.
    *
-   * @adapted
+   * @adapted JavaScript has no reference parameters: returns the mapping or null, where Carbon returns a bool
    * @returns {{result: number, data: Uint8Array, pitch: number}|null} The mapping, or null.
    */
   LockBuffer()
@@ -666,7 +666,7 @@ export class Tr2AtlasTexture extends BlueAsyncRes
    * is `LockBuffer`. Returns the mapping with `margin` added, or null; JS has
    * no reference parameters.
    *
-   * @adapted
+   * @adapted JavaScript has no reference parameters: returns the mapping with its margin, or null
    * @returns {{result: number, data: Uint8Array, pitch: number, margin: number}|null} The mapping, or null.
    */
   LockBufferAndMargin()

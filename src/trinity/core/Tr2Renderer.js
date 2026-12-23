@@ -174,7 +174,7 @@ export class Tr2Renderer
    * pixel stage has its own register and every other stage shares the vertex
    * one (`Tr2Renderer.h:65-81`).
    *
-   * @adapted
+   * @adapted JavaScript has no templates or overloads: the shader type is an argument
    * @param {number} shaderType A Carbon `ShaderType` value.
    * @returns {number} A constant-buffer register.
    * @carbon
@@ -222,7 +222,7 @@ export class Tr2Renderer
    * line set from native Shutdown (cpp:358-373).
    * Partial: the renderer-owned pool is still unported.
    *
-   * @adapted
+   * @adapted not yet ported: the Time variable unregister, the state manager shutdown and the pool allocator
    * @carbon
    */
   static shutdown()
@@ -841,7 +841,7 @@ export class Tr2Renderer
    * because JavaScript has no overloads. As in Carbon, the named form looks
    * the technique up before it checks the description is non-empty.
    *
-   * @adapted
+   * @adapted JavaScript has no overloads: a string second argument selects the named form; Ours: asks effect.IsGood first
    * @param {object} effect The `Tr2Material` holding the compute passes.
    * @param {...*} args `(groupDimX, groupDimY, groupDimZ, renderContext)` or
    *     `(techniqueName, groupDimX, groupDimY, groupDimZ, renderContext)`.
@@ -896,7 +896,7 @@ export class Tr2Renderer
    * buffer. Carbon's quirk kept: it answers true when no pass has a compute
    * stage, where `runComputeShader` answers false.
    *
-   * @adapted
+   * @adapted Ours: asks effect.IsGood before dispatching
    * @param {object} effect The `Tr2Material` holding the compute passes.
    * @param {object} indirectParams A `Tr2BufferAL` holding the group counts.
    * @param {number} offset Byte offset to them.

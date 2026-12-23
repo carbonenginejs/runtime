@@ -1467,7 +1467,7 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
    * Number of textures in the atlas (`Tr2TextureAtlas.cpp:957-960`). Entries
    * whose texture has been collected but not yet reclaimed are not counted.
    *
-   * @adapted
+   * @adapted garbage collection: the set holds WeakRefs, so collected textures are not counted
    * @returns {number} The count.
    * @carbon
    */
@@ -1482,7 +1482,7 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
    * Number of outsiders (`Tr2TextureAtlas.cpp:962-965`). Collected entries are
    * not counted, as for `GetTexturesInAtlasCount`.
    *
-   * @adapted
+   * @adapted garbage collection: the set holds WeakRefs, so collected textures are not counted
    * @returns {number} The count.
    * @carbon
    */
@@ -1637,7 +1637,7 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
    * between `S_OK` (no outsiders allowed), `E_DEVICELOST` and a creation
    * failure is not reported.
    *
-   * @adapted
+   * @adapted JavaScript has no out parameters: returns the texture or null, and the ALResult is not reported
    * @param {number} width Texture width.
    * @param {number} height Texture height.
    * @param {number} [type] A `Tr2TextureAtlas.AtlasTextureType` value.
@@ -1718,7 +1718,7 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
    * Live textures in the atlas (Python-only `GetTexturesInAtlas`,
    * `Tr2TextureAtlas.cpp:1167-1179`).
    *
-   * @adapted
+   * @adapted answers an Array where Carbon builds a Python list; the set holds WeakRefs, so collected textures are skipped
    * @returns {Tr2AtlasTexture[]} The textures.
    * @carbon
    */
@@ -1736,7 +1736,7 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
   /**
    * Live outsiders (`Tr2TextureAtlas.cpp:1181-1193`).
    *
-   * @adapted
+   * @adapted answers an Array where Carbon builds a Python list; the set holds WeakRefs, so collected textures are skipped
    * @returns {Tr2AtlasTexture[]} The textures.
    */
   GetTexturesOutsideAtlas()
@@ -2296,7 +2296,7 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
    * the `Tr2TextureAL` value itself is passed and compared by shared
    * implementation identity.
    *
-   * @adapted
+   * @adapted JavaScript has no addresses: the Tr2TextureAL is passed and compared with Equals
    * @param {number} type A `Tr2RenderContextEnum::ObjectType` value.
    * @param {Tr2TextureAL} object The AL object.
    * @returns {boolean} True when it is the atlas texture.

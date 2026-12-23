@@ -20,7 +20,7 @@ export class Tr2Event
    * @param {object} owner The listener object, held weakly.
    * @param {Function} method The member function called on `owner` at each broadcast.
    * @throws {Error} When called during a broadcast.
-   * @adapted
+   * @adapted JavaScript has no templates: the member function is an argument, and the assert throws
    * @carbon
    */
   RegisterListener(owner, method)
@@ -36,7 +36,7 @@ export class Tr2Event
    * @param {Function} [method] The member to remove; when omitted, every entry of `owner` is removed.
    * @returns {void} Nothing; the single-member path returns what `Unregister` returns, which is nothing.
    * @throws {Error} When called during a broadcast, or when no matching listener is registered.
-   * @adapted
+   * @adapted JavaScript has no templates or overloads: an optional member argument selects Carbon's three forms
    * @carbon
    */
   UnregisterListener(owner, method)
@@ -54,7 +54,7 @@ export class Tr2Event
    * Drops entries whose owner has been collected, then calls each remaining listener with the arguments.
    *
    * @param {...*} args The arguments passed to every listener.
-   * @adapted
+   * @adapted WeakRef stands in for BlueWeakRefBase; there is no Lock or Unlock, the dereferenced owner stays alive
    * @carbon
    */
   Broadcast(...args)
@@ -75,7 +75,7 @@ export class Tr2Event
    * @param {Function} method The member function to call.
    * @param {...*} args The arguments passed to the method.
    * @returns {*} What the method returns.
-   * @adapted
+   * @adapted JavaScript has no templates: the member function is an argument
    * @carbon
    */
   static methodWrapper(owner, method, ...args)
@@ -90,7 +90,7 @@ export class Tr2Event
    * @param {Function} method The member function to call.
    * @param {...*} args The arguments passed to the method.
    * @returns {*} What the method returns.
-   * @adapted
+   * @adapted JavaScript has no const methods or templates: the same call as methodWrapper
    * @carbon
    */
   static constMethodWrapper(owner, method, ...args)

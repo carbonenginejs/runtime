@@ -443,7 +443,7 @@ export class Tr2HostBitmap extends IRoot
    * The DDS encoder preserves source mips, uses MIT libsquish in place of
    * Carbon's LGPL realtime encoders and owns the corrected BC2/BC5 mappings.
    *
-   * @adapted
+   * @adapted a browser worker is asynchronous: returns a Promise; Ours: the shared DDS encoder (libsquish) keeps mips and emits BC2 and BC5
    * @param {number} compressionFormat Carbon compression mode.
    * @param {number} qualityLevel Carbon squish quality (or -1 for range fit).
    * @param {object} output TriTextureRes receiving the completed bitmap.
@@ -481,7 +481,7 @@ export class Tr2HostBitmap extends IRoot
    * Forced divergence: a Promise, as `CreateFromFile`. A Python `TypeError` is a thrown
    * `TypeError`; only a JavaScript string is a file path (no byte-string form exists).
    *
-   * @adapted
+   * @adapted a browser file read is asynchronous: returns a Promise; JavaScript has no byte-string path form
    * @param {string} file Res path or file path of an image.
    * @returns {Promise<{Width: number, Height: number, Depth: number, MipLevels: number, Format: number, ResourceType: number, ImageFileFormat: number}|null>}
    *   The image description, or null when the bitmap is not valid.
@@ -521,7 +521,7 @@ export class Tr2HostBitmap extends IRoot
    * protocol no file system serves are all Carbon's "Error opening file". The image is decoded by
    * `ImageIO.readImageAsync` with the handlers the host registered.
    *
-   * @adapted
+   * @adapted a browser file read and its decoders are asynchronous: returns a Promise, reading through blue.paths.GetStreamFromPath
    * @param {string} file Res path or file path of an image the registered handlers read.
    * @returns {Promise<boolean>} Whether the image was read into this bitmap.
    * @carbon
@@ -572,7 +572,7 @@ export class Tr2HostBitmap extends IRoot
    * silently skipped. With a sequence, a failing tuple makes Carbon return NULL without a Python
    * exception set (cpp:731), which Python reports as a SystemError; here it throws an `Error`.
    *
-   * @adapted
+   * @adapted JavaScript has no Python argument tuple or NULL return: rest arguments, and a tuple that is not written throws
    * @param {...*} args `x, y, value`, or one sequence of `[x, y, value]` tuples.
    * @returns {null} None.
    * @throws {TypeError} "Expected sequence of tuples" when the single argument is not a sequence.
@@ -614,7 +614,7 @@ export class Tr2HostBitmap extends IRoot
    * the 32-bit value whose bytes are copied in little-endian order, which is what memcpy of an `int`
    * stores on x86, the layout the Python wrapper passes (cpp:690-696).
    *
-   * @adapted
+   * @adapted JavaScript has no void pointer: data is the 32-bit value, stored little-endian; a typed array drops the overrun write
    * @param {number} x Column.
    * @param {number} y Row.
    * @param {number} data The 4-byte pixel value.
@@ -672,7 +672,7 @@ export class Tr2HostBitmap extends IRoot
    * Carbon: Tr2HostBitmap::SetPixelPy (trinity/trinity/Tr2HostBitmap.cpp:687-697; Tr2HostBitmap.h:59).
    * The tuple is parsed with "iii": three signed 32-bit integers.
    *
-   * @adapted
+   * @adapted JavaScript has no Python tuple parser: a bad tuple throws TypeError where Carbon returns false with an exception pending
    * @param {number[]} tuple `[x, y, value]`.
    * @returns {boolean} Whether the pixel was written.
    * @throws {TypeError} When the tuple is not three int32 values (a pending Python exception in C++).
@@ -691,7 +691,7 @@ export class Tr2HostBitmap extends IRoot
    * Carbon: Tr2HostBitmap::GetPixelPy (trinity/trinity/Tr2HostBitmap.cpp:699-708; Tr2HostBitmap.h:60).
    * The value is a signed Python int (`int val`), so a pixel with the top bit set is negative.
    *
-   * @adapted
+   * @adapted JavaScript has no Python tuple parser: a bad tuple throws TypeError where Carbon returns None with an exception pending
    * @param {number[]} tuple `[x, y]`.
    * @returns {number|null} The pixel as a signed 32-bit integer, or null (None).
    * @throws {TypeError} When the tuple is not two int32 values (a pending Python exception in C++).
@@ -713,7 +713,7 @@ export class Tr2HostBitmap extends IRoot
    * One argument is a sequence of tuples and answers a list of values; any other count is the two of
    * a single pixel.
    *
-   * @adapted
+   * @adapted JavaScript has no Python argument tuple: rest arguments, and the result list is an Array
    * @param {...*} args `x, y`, or one sequence of `[x, y]` tuples.
    * @returns {number|null|Array<number|null>} The value (null for None), or the list of values.
    * @throws {TypeError} "Expected sequence of tuples" when the single argument is not a sequence.
@@ -741,7 +741,7 @@ export class Tr2HostBitmap extends IRoot
    * read from the null result when it is omitted (cpp:803). Reproduced as a thrown `TypeError`, the
    * nearest to a crash that JavaScript has.
    *
-   * @adapted
+   * @adapted JavaScript has no Python argument parser or null object read: an omitted pixel sequence throws TypeError
    * @param {number} background The 32-bit value written to every pixel first.
    * @param {Array<number[]>} pixels `[x, y, value]` tuples; pixels outside the bitmap are skipped.
    * @param {*} [_discard] Parsed by Carbon and never read.
@@ -871,7 +871,7 @@ export class Tr2HostBitmap extends IRoot
    * the bytes of one row of 4x4 blocks, so Carbon's view is four times the data. Reproduced as the
    * request; a `Uint8Array` view clamps to the buffer.
    *
-   * @adapted
+   * @adapted JavaScript has no memoryview or static self: an instance method answering a Uint8Array view, which clamps to the buffer
    * @returns {boolean|Array} `false` when the bitmap is not valid, otherwise `[view, width, height, pitch]`.
    */
   _PyGetRawData()
@@ -891,7 +891,7 @@ export class Tr2HostBitmap extends IRoot
    * bug: a level past the chain gives `GetMipRawData` a null pointer, which Carbon wraps in a
    * memoryview unchecked (Tr2HostBitmap_Blue.cpp:104). Forced divergence: here it throws a `RangeError`.
    *
-   * @adapted
+   * @adapted JavaScript has no null pointer to wrap in a memoryview: a level outside the chain throws RangeError
    * @param {number} mipLevel The mip level.
    * @returns {boolean|Array} `false`, or `[view, width, height, pitch]` of that level.
    * @throws {RangeError} When the level is outside the mip chain.

@@ -26,7 +26,7 @@ export class Tr2DxtCompressControl
     /**
      * Abort the owned worker; a browser AbortController replaces TaskSystem.CancelTask.
      *
-     * @adapted
+     * @adapted a browser has no TaskSystem.CancelTask: an AbortController stops the worker
      * @carbon
      */
     Cancel()
