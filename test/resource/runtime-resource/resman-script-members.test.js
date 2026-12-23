@@ -78,3 +78,21 @@ test("ResetQueueStats resets both queues and SetLoadingThreadPriority sets the b
   assert.equal(background._threadPriority, 1);
   assert.notEqual(main._threadPriority, 1);
 });
+
+test("the background load memory budget counts reservations and limits nothing (BlueResMan.cpp:76-77, 402-433)", () =>
+{
+  const resMan = new BlueResMan();
+  const info = ClassInfo.exposeToBlue(BlueResMan);
+  assert.equal(info.GetEntry("backgroundLoadMemoryBudget").key, "backgroundLoadMemoryBudget");
+  assert.equal(info.GetEntry("backgroundLoadMemoryInUse").key, "backgroundLoadMemoryInUse");
+  assert.equal(resMan.backgroundLoadMemoryBudget, 256 * 1024 * 1024);
+
+  resMan.ReserveBackgroundLoadMemory(100);
+  resMan.ReserveBackgroundLoadMemory(resMan.backgroundLoadMemoryBudget);
+  assert.equal(resMan.backgroundLoadMemoryInUse, 100 + 256 * 1024 * 1024, "over budget, without a wait");
+
+  resMan.ReleaseBackgroundLoadMemory(resMan.backgroundLoadMemoryBudget);
+  assert.equal(resMan.backgroundLoadMemoryInUse, 100);
+  resMan.ReleaseBackgroundLoadMemory(500);
+  assert.equal(resMan.backgroundLoadMemoryInUse, 0, "a release past the reservations sets it to 0");
+});

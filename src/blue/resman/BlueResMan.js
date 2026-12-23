@@ -348,6 +348,15 @@ export class BlueResMan extends IBlueResMan
   _loadingThreadCount = this.maxConcurrentLoads;
 
   /**
+   * `m_backgroundLoadMemoryBudget( 256*1024*1024 )` (BlueResMan.cpp:76) [READWRITE]: the bytes background loads may
+   * reserve at once; it limits nothing until the scheduler manages it (ReserveBackgroundLoadMemory).
+   */
+  backgroundLoadMemoryBudget = 256 * 1024 * 1024;
+
+  /** `m_backgroundLoadMemoryInUse( 0 )` (BlueResMan.cpp:77) [READ]: the bytes background loads have reserved. */
+  backgroundLoadMemoryInUse = 0;
+
+  /**
    * `m_mainThreadTimeSlice( 0.005f )` (BlueResMan.cpp:78): the seconds `Update` spends running the main queue's
    * prepares each frame. The configuration's `maxPrepareTime` sets it.
    */
@@ -1101,32 +1110,37 @@ export class BlueResMan extends IBlueResMan
   }
 
   /**
-   * `ReserveBackgroundLoadMemory` (BlueResMan.cpp:402-419).
+   * `ReserveBackgroundLoadMemory` (BlueResMan.cpp:402-419): adds the size to the memory in use.
    *
-   * Deliberate no-op: Carbon reserves a file's size before loading it; in the
-   * browser that size is unknown or wrong (compressed transfers, decoded and
-   * converted results), so loads are limited by counts and time instead.
-   *
-   * Carbon's 256 MB budget (BlueResMan.cpp:76,402-419) is not a browser limit.
-   *
-   * @param {number} _size Bytes to reserve; unused.
+   * @adapted the budget limits nothing until the scheduler manages it, so the wait while over budget is left out
+   * @param {number} size Bytes to reserve.
+   * @returns {void}
    * @carbon
    */
-  ReserveBackgroundLoadMemory(_size)
+  ReserveBackgroundLoadMemory(size)
   {
+    this.backgroundLoadMemoryInUse += size;
   }
 
   /**
-   * `ReleaseBackgroundLoadMemory` (BlueResMan.cpp:421-433).
+   * `ReleaseBackgroundLoadMemory` (BlueResMan.cpp:421-433): takes the size off the memory in use, or sets it to 0 when
+   * the size is larger, as the bookkeeping must then be off.
    *
-   * Deliberate no-op paired with `ReserveBackgroundLoadMemory`; browser queue
-   * concurrency and scheduling remain independent of Carbon's byte budget.
-   *
-   * @param {number} _size Bytes to release; unused.
+   * @implemented
+   * @param {number} size Bytes to release.
+   * @returns {void}
    * @carbon
    */
-  ReleaseBackgroundLoadMemory(_size)
+  ReleaseBackgroundLoadMemory(size)
   {
+    if (this.backgroundLoadMemoryInUse < size)
+    {
+      this.backgroundLoadMemoryInUse = 0;
+    }
+    else
+    {
+      this.backgroundLoadMemoryInUse -= size;
+    }
   }
 
   /**
@@ -4960,12 +4974,10 @@ function createThreadQueues(loadingThreadCount, onBackgroundSlotFree)
 // The Cjs prefix identifies browser adaptations (workers, fetch and routes);
 // carbon metadata identifies the native service whose responsibility it carries.
 
-for (const method of [ "ReserveBackgroundLoadMemory", "ReleaseBackgroundLoadMemory" ])
-{
-  meta.decorateMethod(BlueResMan, method, meta.noop);
-}
 // Our two sweep tunables are doubles, so Blue reads their value and accepts a number; an untyped row reads null.
 meta.decorateField(BlueResMan, "loadObjectCache", type.object.ref("MotherLode"));
+meta.decorateField(BlueResMan, "backgroundLoadMemoryBudget", type.uint64);
+meta.decorateField(BlueResMan, "backgroundLoadMemoryInUse", type.uint64);
 for (const name of [ "mainThreadTimeSlice", "mainThreadMaxTime", "loadQueueTimeAverage", "loadQueueTimeMax", "prepareQueueTimeAverage",
   "prepareQueueTimeMax" ]) meta.decorateField(BlueResMan, name, type.float32);
 for (const name of [ "pendingLoads", "pendingPrepares", "preparesHandledLastTick", "preparesHandledPerTickMax", "preparesHandledTotal",
@@ -4978,12 +4990,14 @@ be.define({
   // BlueResMan.h:21-23: the C++ base list, in Carbon's order.
   inherit: [ IBlueResMan, IBlueEvents ],
   interfaces: [ IBlueResMan ],
-  // Left out: loadObjectCacheEnabled, loadObjectTimeSlice, backgroundLoadMemoryBudget and
-  // backgroundLoadMemoryInUse (BlueResMan_Blue.cpp:90-153), whose behaviour ours does not have.
+  // Left out: loadObjectCacheEnabled and loadObjectTimeSlice (BlueResMan_Blue.cpp:90-106), whose behaviour ours
+  // does not have.
   members: [
     [ be.ATTR, "loadObjectCache", be.READ ],
     [ be.ATTR, "mainThreadTimeSlice", be.READWRITE ],
     [ be.ATTR, "mainThreadMaxTime", be.READWRITE ],
+    [ be.ATTR, "backgroundLoadMemoryBudget", be.READWRITE ],
+    [ be.ATTR, "backgroundLoadMemoryInUse", be.READ ],
     [ be.ATTR, "pendingLoads", be.READ ],
     [ be.ATTR, "pendingPrepares", be.READ ],
     [ be.ATTR, "preparesHandledLastTick", be.READ ],
