@@ -480,7 +480,7 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
    * @param {object} description A `Tr2BufferDescriptionAL`.
    * @param {ArrayBufferView|null} [initialData] Initial contents.
    * @param {boolean} [implementationOnly=false] When true, returns `{ result, implementation }` with this backend's implementation, for a `Tr2BufferAL` handle to own; otherwise a created `Tr2BufferAL`.
-   * @returns {Tr2BufferALWebgl2|null} The buffer, or null when Create refused.
+   * @returns {Tr2BufferAL|object|null} The created buffer, or null when Create refused; with `implementationOnly`, `{ result, implementation }`.
    */
   CreateBuffer(description, initialData = null, implementationOnly = false)
   {
@@ -672,7 +672,7 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
    * @param {object} desc A `Tr2BitmapDimensions`.
    * @param {object} options `{ gpuUsage, cpuUsage, msaa, initialData }`.
    * @param {boolean} [implementationOnly=false] When true, returns `{ result, implementation }` with this backend's implementation, for a `Tr2TextureAL` handle to own; otherwise a created `Tr2TextureAL`.
-   * @returns {Tr2TextureALWebgl2|null} The texture, or null when Create refused.
+   * @returns {Tr2TextureAL|object|null} The created texture, or null when Create refused; with `implementationOnly`, `{ result, implementation }`.
    */
   CreateTexture(desc, options, implementationOnly = false)
   {

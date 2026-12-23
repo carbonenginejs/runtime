@@ -937,11 +937,11 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
 
   /**
    * Replaces one mip of one slice, Carbon's `UpdateSubresource`.
+   * Browser adaptation: external images copy into reusable storage with straight
+   * sRGB bytes, leaving transfer functions to ordinary shader-resource views.
    *
    * @adapted
    * @param {object} region A `Tr2TextureSubresource` naming one mip and slice.
-   * Browser adaptation: external images copy into reusable storage with straight
-   * sRGB bytes, leaving transfer functions to ordinary shader-resource views.
    * @param {ArrayBufferView|HTMLVideoElement} source The texels or browser frame.
    * @param {number} pitch Bytes per row.
    * @param {number} slicePitch Bytes per slice.

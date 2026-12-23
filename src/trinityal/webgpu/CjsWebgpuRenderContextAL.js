@@ -1199,7 +1199,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
    * still may; awaiting a non-promise costs nothing.
    *
    * @adapted
-   * @returns {number} An `ALResult`: whether the scene ended cleanly.
+   * @returns {number} `S_OK`, always.
    */
   EndScene()
   {
@@ -1334,7 +1334,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
    * @param {number} slot The slot.
    * @param {object|null} renderTarget A `Tr2TextureAL`, or null to detach.
    * @param {number} [slice] The array slice or cube face.
-   * @returns {number} `S_OK`.
+   * @returns {number} `E_INVALIDARG` for a slot at or past `MAX_RENDER_TARGET`; otherwise `S_OK`.
    */
   SetRenderTarget(slot, renderTarget, slice = 0)
   {

@@ -262,7 +262,8 @@ export class ProcessLifetime extends IBehavior
    * cpp:94-213).
    *
    * Random draws delegate to the matching generator in global/math/random.js.
-   * per-agent loop allocation-free.
+   * Debug force pairs are collected only when group.collectForces is set, to keep
+   * the per-agent loop allocation-free.
    *
    * @adapted
    * @param {Array} agents - DroneAgent records
@@ -663,7 +664,7 @@ export class ProcessLifetime extends IBehavior
   /**
    * Places the very first spawn at a random time along a random entrance tunnel's curve, ageing the agent by the fraction of the tunnel it skipped and setting the spline point it resumes from (Carbon FindInitialSpawnPoint, cpp:329-388). Prefers this behavior's own tunnel groups and falls back to the system-wide ones.
    * Random draws delegate to the matching generator in global/math/random.js.
-   * JavaScript output buffer and returns it. Native zero-length division is preserved;
+   * The curve's GetValue fills the caller's output buffer and returns it. Native zero-length division is preserved;
    * JavaScript NaN storage does not emulate C++ undefined float-to-int conversion.
    *
    * @param {object} drone - the agent being spawned; moved to the spawn position and aged

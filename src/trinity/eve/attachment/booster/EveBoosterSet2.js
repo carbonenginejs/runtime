@@ -1251,7 +1251,7 @@ export class EveBoosterSet2 extends IInitialize
 
   /**
    * Redistributes the five static trail control offsets evenly backwards along
-   * -Z across staticTrailLength and clears the staticTrailOffsets flag.
+   * -Z across staticTrailLength.
    *
    * @param {EveBoosterSet2} owner The set whose offsets are respaced.
    */

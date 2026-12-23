@@ -476,10 +476,10 @@ export class EveTurretTarget extends IRoot
 
   /**
    * Queues a hit/miss result for a future shot and stamps the shot time; the queue keeps at most four entries, dropping the oldest.
+   * The shot time is TimeAsDouble( BeOS->GetActualTime() ), read here as Carbon reads it (EveTurretTarget.cpp:404-414).
    *
    * @implemented
    * @param {boolean} missed Whether that shot will miss.
-   * The shot time is TimeAsDouble( BeOS->GetActualTime() ), read here as Carbon reads it (EveTurretTarget.cpp:404-414).
    */
   SetShotMissed(missed)
   {

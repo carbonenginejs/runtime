@@ -465,9 +465,8 @@ export class EveChildQuad extends EveSpaceObjectChild
    * Tr2VertexDefinition::Add(type, usage, usageIndex, stream, stepRate) calls.
    *
    * @returns {Tr2VertexDefinition} The shared quad vertex definition.
-   * @adapted Tr2VertexDefinition is a native layout builder; the same elements
-   *   are published as a frozen descriptor list though the draw itself is not
-   *   ported yet.
+   * @adapted the definition is built once when the class is defined, not on the
+   *   first call as Carbon's function-local static is.
    * @carbon
    */
   static GetQuadDefinition()

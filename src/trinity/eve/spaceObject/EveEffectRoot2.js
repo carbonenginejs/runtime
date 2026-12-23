@@ -558,7 +558,7 @@ export class EveEffectRoot2 extends IWorldPosition
    * Carbon EveEffectRoot2::GetModelCenterWorldPosition (EveEffectRoot2.cpp:410): the last model centre, without
    * advancing curves.
    *
-   * @adapted out defaults to a new vector and is returned.
+   * @adapted out is returned as well as written.
    * @carbon
    * @param {vec3} out Receives the model centre in world space.
    * @returns {vec3} out

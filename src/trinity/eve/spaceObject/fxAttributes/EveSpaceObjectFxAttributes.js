@@ -144,10 +144,9 @@ export class EveSpaceObjectFxAttributes extends IEveFxAttribute
 
   /**
    * Collects the space-object attributes used by effect bindings. Carbon's
-   * Blue casts are represented by the corresponding runtime constructors.
+   * BlueCastPtr checks are BeClasses.DynamicCast calls.
    *
-   * @adapted Carbon BlueCastPtr checks become JavaScript instanceof checks; native out
-   *   parameters are typed-array copy-outs.
+   * @adapted native out parameters are typed-array copy-outs.
    * @carbon
    * @param {EveUpdateContext} _updateContext Unused.
    * @param {EveChildUpdateParams} params The child update parameters; supplies the space-object parent.

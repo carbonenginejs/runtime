@@ -179,7 +179,9 @@ export class EveLineSet extends IInitialize
    * first use (IsGood) does, so a build that fails or is never drawn holds no
    * device objects.
    *
-   * @adapted Carbon Initialize (cpp:35-42): seeds the line capacity at 100 and prepares the resources. Carbon also reserves the line vector; a JavaScript array needs no reserve. Carbo
+   * @adapted Carbon Initialize (cpp:35-42): seeds the line capacity at 100 and prepares the resources. Carbon also reserves the line vector; a JavaScript array needs no reserve.
+   *   Carbon prepares here (EveLineSet::Initialize); here nothing prepares during a build: the first use (IsGood)
+   *   does, so a build that fails or is never drawn holds no device objects.
    * @carbon
    * @returns {boolean} Always true.
    */

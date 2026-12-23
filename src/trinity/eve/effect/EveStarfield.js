@@ -147,6 +147,7 @@ export class EveStarfield extends INotify
    * device objects.
    *
    * @adapted Initializes device storage when creation is allowed (cpp:98-102). Carbon prepares here (cpp:98-102); here nothing prepares during a build: the first use (IsGood) does, so
+   *   a build that fails or is never drawn holds no device objects.
    * @carbon
    * @returns {boolean} Always true.
    */
@@ -169,10 +170,11 @@ export class EveStarfield extends INotify
 
   /**
    * Generates the native packed sprite stream and uploads it (cpp:110-174).
-   * The AL description replaces the C++ stride/count overload. The local
-   * TriRand sequence preserves seeded stars without reseeding unrelated JS code.
+   * The AL description replaces the C++ stride/count overload. The stars are
+   * drawn from the shared TriSrand/TriRand stream, seeded as Carbon seeds it
+   * (cpp:142).
    *
-   * @adapted Generates the native packed sprite stream and uploads it (cpp:110-174). The AL description replaces the C++ stride/count overload. The local TriRand sequence preserves se
+   * @adapted Generates the native packed sprite stream and uploads it (cpp:110-174). The AL description replaces the C++ stride/count overload.
    * @carbon
    * @returns {boolean} True when the stream was uploaded or there are no stars; false when the vertex declaration or the buffer creation fails.
    */

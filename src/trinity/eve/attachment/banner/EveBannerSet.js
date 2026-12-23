@@ -219,10 +219,12 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
   {
   }
 
-  /** Carbon m_activationStrength (ctor 0, EveBannerSet.cpp:94). Lights are
+  /**
+   * Carbon m_activationStrength (ctor 0, EveBannerSet.cpp:94). Lights are
+   * BLACK until UpdateLights runs.
    *
    * @carbon
-   * BLACK until UpdateLights runs. */
+   */
   _activationStrength = 0;
 
   /**

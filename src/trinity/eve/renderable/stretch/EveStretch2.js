@@ -226,6 +226,7 @@ export class EveStretch2 extends IEveFiringEffectElement
    * device objects.
    *
    * @adapted Carbon Initialize (cpp:96-100): prepares the device half. Carbon prepares here (cpp:96-100); here nothing prepares during a build: the first use (IsGood) does, so a build
+   *   that fails or is never drawn holds no device objects.
    * @carbon
    * @returns {boolean} Always true.
    */
@@ -245,7 +246,8 @@ export class EveStretch2 extends IEveFiringEffectElement
    * the stretch as in use, since a quad-count edit is made to one being shown;
    * one edited and never drawn is still released by the sweep.
    *
-   * @adapted Carbon OnModified (cpp:102-111): a new quad count re-prepares. Carbon's CCP_ASSERT on more than MAX_QUAD_COUNT quads (cpp:106) is compiled out of shipping builds, so noth
+   * @adapted Carbon OnModified (cpp:102-111): a new quad count re-prepares. Carbon's CCP_ASSERT on more than MAX_QUAD_COUNT quads (cpp:106) is compiled out of shipping builds, so
+   *   nothing stops the count there.
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
@@ -333,7 +335,8 @@ export class EveStretch2 extends IEveFiringEffectElement
    *
    * Uses the shared CRT rand()/RAND_MAX stream (EveStretch2.cpp:137-152).
    *
-   * @adapted Begins a shot: reseeds the per-shot random value carried in the effect data, plays the start and loop sets from -delay and stops the end set. Uses the shared CRT rand()/R
+   * @adapted Begins a shot: reseeds the per-shot random value carried in the effect data, plays the start and loop sets from -delay and stops the end set. Uses the shared CRT
+   *   rand()/RAND_MAX stream (EveStretch2.cpp:137-152).
    * @param {number} [delay] - seconds the curve sets wait before reaching time zero
    * @carbon
    */
@@ -516,6 +519,7 @@ export class EveStretch2 extends IEveFiringEffectElement
    * result gates GetRenderables.
    *
    * @adapted Frustum-tests the beam's box (EveStretch2.cpp:303-315): boundingRadius sideways and the endpoint distance plus boundingRadius forwards in the source basis, transformed by
+   *   the source transform into its world-space bounds, so a beam stays visible while any of it is in view.
    * @param {EveUpdateContext} context Update context carrying the frustum.
    * @returns {boolean} Whether the stretch is in the frustum.
    * @carbon
@@ -631,7 +635,8 @@ export class EveStretch2 extends IEveFiringEffectElement
    * vertices and the renderer's quad-list index buffer, 6 indices a quad,
    * based at the allocation's first vertex.
    *
-   * @adapted Carbon GetBatches (cpp:339-360): one additive batch over the shared quad vertices and the renderer's quad-list index buffer, 6 indices a quad, based at the allocation's f
+   * @adapted Carbon GetBatches (cpp:339-360): one additive batch over the shared quad vertices and the renderer's quad-list index buffer, 6 indices a quad, based at the allocation's
+   *   first vertex.
    * @param {ITriRenderBatchAccumulator} batches Receives the batch.
    * @param {number} batchType The TriBatchType being drawn; only the additive pass draws.
    * @param {Tr2PerObjectData} perObjectData The per-object data set on the batch.

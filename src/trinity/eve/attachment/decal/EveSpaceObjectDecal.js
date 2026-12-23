@@ -572,8 +572,8 @@ export class EveSpaceObjectDecal extends IInitialize
   }
 
   /**
-   * Sets a shader option on the decal effect; returns false when no effect that
-   * accepts options is attached.
+   * Sets a shader option on the decal effect; does nothing when no effect is
+   * attached.
    *
    * @adapted
    * @carbon

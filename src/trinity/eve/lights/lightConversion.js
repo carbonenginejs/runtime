@@ -55,9 +55,10 @@ export function ReleaseLightRecord(record)
 }
 
 /** Carbon TriMatrixCopyFrom3x4 (Utilities/MatrixUtils.cpp:81-96): unpacks a
- * 12-float Float4x3 bone (elements[b*4+r], column-stride - skill gotcha 7)
- * into a mat4, leaving the 4th column untouched: gl m[0]=e[0], m[4]=e[1],
- * m[8]=e[2], m[12]=e[3], m[1]=e[4], m[5]=e[5], m[9]=e[6], m[13]=e[7],
+ * 12-float Float4x3 bone (elements[b*4+r], column-stride: packed row r fills
+ * m[r], m[r+4], m[r+8] and m[r+12]; copying it into consecutive elements would
+ * transpose the rotation block) into a mat4, leaving the 4th column untouched:
+ * gl m[0]=e[0], m[4]=e[1], m[8]=e[2], m[12]=e[3], m[1]=e[4], m[5]=e[5], m[9]=e[6], m[13]=e[7],
  * m[2]=e[8], m[6]=e[9], m[10]=e[10], m[14]=e[11]. `bones` is a flat
  * Float32Array with stride 12; `boneIndex` selects the bone.
  *

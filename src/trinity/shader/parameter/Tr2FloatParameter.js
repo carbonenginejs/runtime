@@ -204,8 +204,7 @@ export class Tr2FloatParameter extends ITriEffectParameter
   }
 
   /**
-   * Adds a binding to be notified whenever the destination is repointed;
-   * duplicates are ignored.
+   * Adds a binding to be notified whenever the destination is repointed.
    *
    * @adapted
    * @param {object} binding The value binding told of destination changes.

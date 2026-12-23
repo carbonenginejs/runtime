@@ -4,8 +4,9 @@
 // constant buffer was last uploaded to, held as two atomics so several threads
 // can publish into the same arena.
 //
-// CjsWebgpuConstantBufferAL carries it as `m_token = { frame, page, offset, size }`
-// and its comment cites Carbon's own `buffer.m_buffer->m_token`. The atomics are
+// CjsWebgpuConstantBufferAL carries it as `_token = { scene, page, offset, size }`,
+// `scene` in place of Carbon's `frame`, and its comment cites Carbon's own
+// `buffer.m_buffer->m_token`. The atomics are
 // plain numbers here because JavaScript uploads from one thread, which is the
 // whole reason the class did not need to come across.
 import { type } from "#schema";

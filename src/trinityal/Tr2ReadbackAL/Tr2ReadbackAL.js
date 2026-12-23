@@ -76,10 +76,8 @@ export class Tr2ReadbackAL
 
   /**
    * Explicit release replaces shared_ptr destruction; other copies remain valid.
-   *
-   *
-   * @adapted
    * Carbon: ~Tr2ReadbackAL (trinity/trinityal/dx11/Tr2TextureALDx11.cpp:338-341).
+   *
    * @adapted Existing JS cleanup runs through graph dispatch; ownership and callers are unchanged.
    */
   _Destructor()

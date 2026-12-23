@@ -294,8 +294,8 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
 
   /**
    * Carbon EveChildInstancedMeshes::UpdateVisibility (cpp:254-258) only caches
-   * the frame's camera frustum for later use; the JS port has no consumer for
-   * that cache, so the frame hook does nothing.
+   * the frame's camera frustum and inverse LOD factor; GetBatches reads them to
+   * cull overlay instances and pick their LOD.
    *
    * @param {object} updateContext Scene-wide EveUpdateContext; its frustum and inverse LOD factor are cached.
    * @adapted

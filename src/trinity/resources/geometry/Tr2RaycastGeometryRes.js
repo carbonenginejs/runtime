@@ -77,7 +77,7 @@ export class Tr2RaycastGeometryRes extends BlueAsyncRes
   }
 
   /**
-   * Appends ray intersections from the attached resident geometry.
+   * Writes the nearest ray intersection with the attached resident geometry into `result`.
    *
    * @param {vec3} position The ray origin.
    * @param {vec3} direction The ray direction.

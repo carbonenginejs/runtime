@@ -98,8 +98,8 @@ export class Tr2Vector2Parameter extends ITriEffectParameter
   }
 
   /**
-   * Writes component 0 and marks the parameter dirty, so the next apply carries
-   * the new value.
+   * Writes component 0 through SetValue, which refreshes the linear mirror and
+   * writes through to the reroute destination when one is set.
    *
    * @param {number} component The new value of component 0.
    */
@@ -121,8 +121,8 @@ export class Tr2Vector2Parameter extends ITriEffectParameter
   }
 
   /**
-   * Writes component 1 and marks the parameter dirty, so the next apply carries
-   * the new value.
+   * Writes component 1 through SetValue, which refreshes the linear mirror and
+   * writes through to the reroute destination when one is set.
    *
    * @param {number} component The new value of component 1.
    */
@@ -254,12 +254,12 @@ export class Tr2Vector2Parameter extends ITriEffectParameter
   // through (Tr2Vector2Parameter.cpp). JavaScript has no const reference,
   // so returning this.value would hand a caller a live handle on the
   // parameter's own state, and a stray write would change the parameter
-  // without marking it dirty or reaching the reroute destination. The caller
-  // gets a copy: their own buffer when they supply one, a fresh one otherwise.
+  // without refreshing the linear mirror or reaching the reroute destination.
+  // The caller gets a copy in the buffer they supply.
 
   /**
    * Refreshes from the reroute destination when one is set, then copies the
-   * components into `out`, allocating only when the caller supplies nothing.
+   * components into `out`.
    *
    * @adapted Carbon returns a const reference to its own value; JavaScript cannot express
    *   that, so this copies rather than exposing internal state.
@@ -380,8 +380,7 @@ export class Tr2Vector2Parameter extends ITriEffectParameter
   }
 
   /**
-   * Adds a binding to be notified whenever the destination is repointed;
-   * duplicates are ignored.
+   * Adds a binding to be notified whenever the destination is repointed.
    *
    * @adapted
    * @param {object} binding The value binding told of destination changes.

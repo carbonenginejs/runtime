@@ -251,8 +251,8 @@ export class Range extends IRoot
   }
 
   /**
-   * Sets the lower slider bound the exposed range points are clamped against,
-   * and re-clamps them.
+   * Stores the lower slider bound; the range point getters clamp against it
+   * when read.
    *
    * @adapted
    * @param {number} value The lower slider bound.
@@ -264,8 +264,8 @@ export class Range extends IRoot
   }
 
   /**
-   * Sets the upper slider bound the exposed range points are clamped against,
-   * and re-clamps them.
+   * Stores the upper slider bound; the range point getters clamp against it
+   * when read.
    *
    * @adapted
    * @param {number} value The upper slider bound.
