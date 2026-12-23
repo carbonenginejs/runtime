@@ -163,23 +163,25 @@ export class TriStepRenderDebug extends TriRenderStep
   /**
    * Carbon method Print3D (MAP_METHOD_AND_WRAP).
    *
-   * @adapted no varargs Printf: stores the entry itself, without Carbon's 1024-character vsnprintf buffer or its
-   *   reading of the message as a format string; the position is copied, the colour is coerced to a uint32 and the
-   *   message to a string.
+   * @adapted no varargs Printf: stores the entry itself, its message cut to 1023 characters as Carbon's 1024-character
+   *   buffer cuts it; the message is not read as a format string, as JavaScript has no varargs list for its conversions
+   *   to read (CE-431); the position is copied, the colour is coerced to a uint32 and the message to a string.
    * @param {vec3} position The world position the text is projected from.
    * @param {number} color The text colour as a packed 32-bit value.
    * @param {string} message The text.
    */
   Print3D(position, color, message)
   {
-    this.text3d.push({ position: vec3.clone(position), color: Number(color) >>> 0, message: String(message) });
+    // Bug (TriStepRenderDebug.cpp:171; Carbon known defect CE-431): the caller's text is vsnprintf_s's format string.
+    this.text3d.push({ position: vec3.clone(position), color: Number(color) >>> 0, message: String(message).slice(0, 1023) });
   }
 
   /**
    * Carbon method Print2D (MAP_METHOD_AND_WRAP).
    *
    * @adapted not yet ported: the step's TriDebugTextRenderer, whose Vprintf formats and queues the text; records the
-   *   text with Printf's 1024 by 512 rectangle as a width and a height and TRI_DFS_LEFT as format 0; x and y are
+   *   text with Printf's 1024 by 512 rectangle as a width and a height and TRI_DFS_LEFT as format 0; the message is not
+   *   read as a format string, as JavaScript has no varargs list for its conversions to read (CE-431); x and y are
    *   coerced to int32, the colour to a uint32 and the message to a string.
    * @param {number} x The text's left edge in pixels.
    * @param {number} y The text's top edge in pixels.
@@ -188,15 +190,17 @@ export class TriStepRenderDebug extends TriRenderStep
    */
   Print2D(x, y, color, message)
   {
+    // Bug (TriStepRenderDebug.cpp:150, 217; Carbon known defect CE-431): the caller's text is Vprintf's format string.
     this.text2d.push({ x: Number(x) | 0, y: Number(y) | 0, width: 1024, height: 512, format: 0, color: Number(color) >>> 0, message: String(message) });
   }
 
   /**
    * Carbon method Print2Df (MAP_METHOD_AND_WRAP).
    *
-   * @adapted not yet ported: the step's TriDebugTextRenderer; records the text with x, y, width, height, format and
-   *   colour as given, where Carbon puts w and h in the rectangle's right and bottom and passes the colour as Printf's
-   *   format and the format as its colour; x, y, width and height are coerced to int32, the format and colour to uint32
+   * @adapted not yet ported: the step's TriDebugTextRenderer; records what Carbon hands it, w and h as the rectangle's
+   *   right and bottom, so the width and height recorded are w - x and h - y, and the colour as the format and the
+   *   format as the colour (CE-430); the message is not read as a format string, as JavaScript has no varargs list for
+   *   its conversions to read (CE-431); x, y, width and height are coerced to int32, the format and colour to uint32
    *   and the message to a string.
    * @param {number} x The text rectangle's left edge in pixels.
    * @param {number} y The text rectangle's top edge in pixels.
@@ -208,7 +212,12 @@ export class TriStepRenderDebug extends TriRenderStep
    */
   Print2Df(x, y, width, height, format, color, message)
   {
-    this.text2d.push({ x: Number(x) | 0, y: Number(y) | 0, width: Number(width) | 0, height: Number(height) | 0, format: Number(format) >>> 0, color: Number(color) >>> 0, message: String(message) });
+    // Bug (TriStepRenderDebug.cpp:222-223; Carbon known defect CE-430): Tr2Rect is { left, top, right, bottom }, so w
+    // and h become its right and bottom, and Printf( rect, format, color ) is called with the colour and the format
+    // swapped.
+    // Bug (TriStepRenderDebug.cpp:159; Carbon known defect CE-431): the caller's text is Vprintf's format string.
+    const left = Number(x) | 0, top = Number(y) | 0;
+    this.text2d.push({ x: left, y: top, width: (Number(width) | 0) - left, height: (Number(height) | 0) - top, format: Number(color) >>> 0, color: Number(format) >>> 0, message: String(message) });
   }
 
   /**
