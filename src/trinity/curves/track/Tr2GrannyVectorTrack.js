@@ -59,8 +59,7 @@ export class Tr2GrannyVectorTrack extends Tr2GrannyTrack
    * Applies vector track handles.
    *
    * @adapted the Granny SDK is not available in JavaScript: finds the vector track and decodes its curve through
-   *   CjsGrannyCurves; when the curve does not decode it returns before setting the duration, where Carbon sets the
-   *   duration and the curve pointer for any named track.
+   *   CjsGrannyCurves. A curve that does not decode is null, which leaves TracksReady false.
    * @param {object} group The track group to find the named vector track in.
    * @param {number} duration The animation's duration in seconds.
    * @param {number} _timeStep The animation's time step in seconds; unused.
@@ -73,13 +72,8 @@ export class Tr2GrannyVectorTrack extends Tr2GrannyTrack
     {
       return;
     }
-    const valueCurve = CjsGrannyCurves.decodeGrannyCurve(track.valueCurve, 1);
-    if (!valueCurve)
-    {
-      return;
-    }
     this.duration = duration;
-    this._valueCurve = valueCurve;
+    this._valueCurve = CjsGrannyCurves.decodeGrannyCurve(track.valueCurve, 1);
     this.UpdateValue(0);
   }
 
@@ -89,8 +83,8 @@ export class Tr2GrannyVectorTrack extends Tr2GrannyTrack
    * (Tr2GrannyVectorTrack.cpp:21-32).
    *
    * @adapted the Granny SDK is not available in JavaScript: CjsGrannyCurves.sampleGrannyCurve stands in for
-   *   GrannyEvaluateCurveAtT and is passed `cycle`, where Carbon passes false for each flag; passes the time as a
-   *   double, where Carbon narrows it to float; getKeyFrameAtT clamps the end time to the last frame (CE-194).
+   *   GrannyEvaluateCurveAtT, passed false as Carbon passes each flag; passes the time as a double, where Carbon
+   *   narrows it to float; getKeyFrameAtT clamps the end time to the last frame (CE-194).
    * @param {number} time Track-local time in seconds.
    * @carbon
    */
@@ -102,7 +96,7 @@ export class Tr2GrannyVectorTrack extends Tr2GrannyTrack
     }
     else
     {
-      CjsGrannyCurves.sampleGrannyCurve(this._valueScratch, this._valueCurve, time, this.cycle, this.duration);
+      CjsGrannyCurves.sampleGrannyCurve(this._valueScratch, this._valueCurve, time, false, this.duration);
     }
     this.value = this._valueScratch[0];
   }

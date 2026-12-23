@@ -86,8 +86,7 @@ export class Tr2GrannyTransformTrack extends Tr2GrannyTrack
    *
    * @adapted the Granny SDK is not available in JavaScript: decodes the three curves through CjsGrannyCurves and never
    *   recompresses them (CompressCurve), so compressCurves is not read and a keyframed scale-shear curve stays
-   *   keyframed; when any curve does not decode it returns before setting the duration or a curve, where Carbon sets
-   *   the duration first and then each curve.
+   *   keyframed. A curve that does not decode is null, which leaves TracksReady false, as a null CompressCurve does.
    * @param {object} group The track group to find the named transform track in.
    * @param {number} duration The animation's duration in seconds.
    * @param {number} _timeStep The animation's time step in seconds; unused.
@@ -100,17 +99,10 @@ export class Tr2GrannyTransformTrack extends Tr2GrannyTrack
     {
       return;
     }
-    const positionCurve = CjsGrannyCurves.decodeGrannyCurve(track.position, 3);
-    const orientationCurve = CjsGrannyCurves.decodeGrannyCurve(track.orientation, 4);
-    const scaleCurve = CjsGrannyCurves.decodeGrannyCurve(track.scaleShear, 9);
-    if (!positionCurve || !orientationCurve || !scaleCurve)
-    {
-      return;
-    }
     this.duration = duration;
-    this._positionCurve = positionCurve;
-    this._orientationCurve = orientationCurve;
-    this._scaleCurve = scaleCurve;
+    this._positionCurve = CjsGrannyCurves.decodeGrannyCurve(track.position, 3);
+    this._orientationCurve = CjsGrannyCurves.decodeGrannyCurve(track.orientation, 4);
+    this._scaleCurve = CjsGrannyCurves.decodeGrannyCurve(track.scaleShear, 9);
     this.UpdateValue(0);
   }
 
@@ -121,9 +113,8 @@ export class Tr2GrannyTransformTrack extends Tr2GrannyTrack
    * (Tr2GrannyTransformTrack.cpp:27-53).
    *
    * @adapted the Granny SDK is not available in JavaScript: CjsGrannyCurves.sampleGrannyCurve stands in for
-   *   GrannyEvaluateCurveAtT and is passed `cycle`, where Carbon passes false for each flag; normalizes the rotation,
-   *   which Carbon does not; passes the time as a double, where Carbon narrows it to float; getKeyFrameAtT clamps the
-   *   end time to the last frame (CE-194).
+   *   GrannyEvaluateCurveAtT, passed false as Carbon passes each flag; passes the time as a double, where Carbon
+   *   narrows it to float; getKeyFrameAtT clamps the end time to the last frame (CE-194).
    * @param {number} time Track-local time in seconds.
    * @carbon
    */
@@ -135,7 +126,7 @@ export class Tr2GrannyTransformTrack extends Tr2GrannyTrack
     }
     else
     {
-      CjsGrannyCurves.sampleGrannyCurve(this.translation, this._positionCurve, time, this.cycle, this.duration);
+      CjsGrannyCurves.sampleGrannyCurve(this.translation, this._positionCurve, time, false, this.duration);
     }
     if (this._orientationCurve.keyframed)
     {
@@ -143,10 +134,9 @@ export class Tr2GrannyTransformTrack extends Tr2GrannyTrack
     }
     else
     {
-      CjsGrannyCurves.sampleGrannyCurve(this.rotation, this._orientationCurve, time, this.cycle, this.duration);
+      CjsGrannyCurves.sampleGrannyCurve(this.rotation, this._orientationCurve, time, false, this.duration);
     }
-    quat.normalize(this.rotation, this.rotation);
-    const scaleShear = CjsGrannyCurves.sampleGrannyCurve(this._scaleShearScratch, this._scaleCurve, time, this.cycle, this.duration);
+    const scaleShear = CjsGrannyCurves.sampleGrannyCurve(this._scaleShearScratch, this._scaleCurve, time, false, this.duration);
     this.scale[0] = Math.sqrt(scaleShear[0] * scaleShear[0] + scaleShear[1] * scaleShear[1] + scaleShear[2] * scaleShear[2]);
     this.scale[1] = Math.sqrt(scaleShear[3] * scaleShear[3] + scaleShear[4] * scaleShear[4] + scaleShear[5] * scaleShear[5]);
     this.scale[2] = Math.sqrt(scaleShear[6] * scaleShear[6] + scaleShear[7] * scaleShear[7] + scaleShear[8] * scaleShear[8]);
