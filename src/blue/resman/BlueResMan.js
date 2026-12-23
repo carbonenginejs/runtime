@@ -462,7 +462,8 @@ export class BlueResMan extends IBlueResMan
   /**
    * Seconds a failed resource that nothing uses is kept before the sweep forgets it, so the next request loads its file
    * again; 0 or less: never. An owner link or a pin keeps it however long. The setting `resManFailedResourceTime`.
-   * Ours: Carbon frees a failed resource with its last reference (MotherLode.cpp:360-390), which JavaScript cannot see.
+   * Ours: Carbon frees a failed geometry or texture, or an effect whose file did not open, with its last reference
+   * (MotherLode.cpp:360-390), which JavaScript cannot see; an effect whose bytes arrived stays (Tr2EffectRes.cpp:379-384).
    * The default, one sweep without use, is the nearest to that.
    *
    * @type {number}

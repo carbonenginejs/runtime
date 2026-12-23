@@ -1,8 +1,10 @@
-// A failed resource that nothing uses is forgotten, as Carbon frees one with its last reference (MotherLode.cpp:360-390).
+// A failed resource that nothing uses is forgotten, as Carbon frees a failed geometry with its last reference
+// (MotherLode.cpp:360-390).
 import assert from "node:assert/strict";
 import test from "node:test";
 import { blue, BlueResMan, IBlueAsyncResNotifyTarget } from "../../../npm/dist/blue/index.js";
 import { TriGeometryRes } from "../../../npm/dist/trinity/resources/index.js";
+import { CjsGr2Format } from "../../../npm/dist/resource/formats/gr2/index.js";
 import { failResourceFixture, pendingResourceFixture, prepareResourceFixture, resourceIdentityFixture } from "../../support/resourceFixtures.js";
 
 const KEY = "res:/hull.gr2";
@@ -44,6 +46,25 @@ test("a failed resource without an owner is forgotten after 1 second without use
   assert.equal(geometry.IsPrepared(), true);
   assert.equal(geometry.IsLoading(), false);
   assert.equal(manager.GetResourceStatus(geometry).error.message, "Failed to fetch");
+});
+
+test("the next request after it is forgotten makes a new handle that loads the file again", t =>
+{
+  const previous = blue.resMan;
+  const manager = blue.resMan = new BlueResMan({ source: { Read() { return new Promise(() => {}); } } });
+  t.after(() => { blue.resMan = previous; });
+  manager.RegisterExtension("gr2", TriGeometryRes, CjsGr2Format);
+  const geometry = resourceIdentityFixture(new TriGeometryRes(), KEY);
+  manager.motherLode.Insert(KEY, geometry);
+  fail(pendingResourceFixture(geometry));
+  geometry._lastUsedTime = 1000;
+  assert.deepEqual(manager.motherLode.PurgeInactive({ time: 2000, maxIdleMilliseconds: manager.autoPurgeMaxIdleMilliseconds }).purgedKeys, [ KEY ]);
+
+  const again = manager.GetResource(KEY);
+  assert.notEqual(again, geometry);
+  assert.equal(again.IsLoading(), true);
+  assert.equal(manager.motherLode.Lookup(KEY), again);
+  assert.equal(geometry.IsGood(), false, "the old handle stays failed");
 });
 
 test("the setting says how long, and 0 keeps a failed resource as long as any other", t =>
