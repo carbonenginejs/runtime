@@ -788,7 +788,7 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    *
    * @param {...*} args Carbon's arguments; unused, the method throws.
    * @throws {Error} Always.
-   * @notImplemented
+   * @notImplemented not yet ported: writes the instance data and its vertex declaration to a CMF file at the resolved path
    */
   SaveToCMF(...args)
   {
@@ -800,7 +800,7 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    *
    * @param {...*} args Carbon's arguments; unused, the method throws.
    * @throws {Error} Always.
-   * @notImplemented
+   * @notImplemented not yet ported: writes the instance data as a Granny mesh file through the Granny SDK
    */
   SaveToGranny(...args)
   {
