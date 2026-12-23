@@ -651,7 +651,7 @@ export class Tr2ParticleSystem extends IInitialize
   /**
    * Carbon method SaveToCMF (MAP_METHOD_AND_WRAP).
    *
-   * @notImplemented
+   * @notImplemented not yet ported: writes the live particles and their vertex declaration to a CMF file at the resolved path
    * @param {...*} args Not read; the method throws.
    */
   SaveToCMF(...args)
@@ -662,7 +662,7 @@ export class Tr2ParticleSystem extends IInitialize
   /**
    * Carbon method SaveToGranny (MAP_METHOD_AND_WRAP).
    *
-   * @notImplemented
+   * @notImplemented not yet ported: writes the live particles as a Granny mesh file through the Granny SDK
    * @param {...*} args Not read; the method throws.
    */
   SaveToGranny(...args)
