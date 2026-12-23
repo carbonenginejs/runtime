@@ -454,7 +454,7 @@ export class Tr2GrannyAnimationLayer
    *
    * @param {...*} _args Carbon's arguments; unused, the method throws.
    * @throws {Error} Always.
-   * @notImplemented
+   * @notImplemented not yet ported: finds the named animation, clears or extends the playing ones, and starts a sequencer player with the start time, loop count and speed
    * @carbon
    */
   PlayAnimation(..._args)
@@ -467,7 +467,7 @@ export class Tr2GrannyAnimationLayer
    *
    * @param {...*} _args Carbon's arguments; unused, the method throws.
    * @throws {Error} Always.
-   * @notImplemented
+   * @notImplemented not yet ported: appends an AnimationRequest with the arguments to m_animationQueue
    * @carbon
    */
   QueueAnimation(..._args)
@@ -480,7 +480,7 @@ export class Tr2GrannyAnimationLayer
    *
    * @param {...*} _args Carbon's arguments; unused, the method throws.
    * @throws {Error} Always.
-   * @notImplemented
+   * @notImplemented not yet ported: returns GetLayerAnimationTime plus GetAnimationRemainingTime
    * @carbon
    */
   GetAnimationChainCompleteTime(..._args)
@@ -526,7 +526,7 @@ export class Tr2GrannyAnimationLayer
    *
    * @param {...*} _args Carbon's arguments; unused, the method throws.
    * @throws {Error} Always.
-   * @notImplemented
+   * @notImplemented not yet ported: calls PlayAnimation for each entry of a copy of m_animationQueue, then clears the queue
    * @carbon
    */
   ConsumeAnimationQueue(..._args)
@@ -815,7 +815,7 @@ export class Tr2GrannyAnimationLayer
    *
    * @param {...*} _args Carbon's arguments; unused, the method throws.
    * @throws {Error} Always.
-   * @notImplemented
+   * @notImplemented not yet ported: sets m_paused and keeps m_pauseTime and m_totalPauseOffset from Tr2Renderer::GetAnimationTime
    * @carbon
    */
   TogglePauseAnimation(..._args)
@@ -826,7 +826,7 @@ export class Tr2GrannyAnimationLayer
   /**
    * Carbon private GetLayerAnimationTime (cpp:183-190). Not ported: no layer clock.
    *
-   * @notImplemented
+   * @notImplemented not yet ported: returns m_pauseTime while paused, else Tr2Renderer::GetAnimationTime less m_totalPauseOffset
    * @carbon
    */
   _GetLayerAnimationTime()
@@ -889,7 +889,7 @@ export class Tr2GrannyAnimationLayer
   /**
    * Carbon private IsUsingCMF. Not ported: one decoded-payload path only.
    *
-   * @notImplemented
+   * @notImplemented not yet ported: returns m_useCMF, always true in a build without Granny
    * @carbon
    */
   _IsUsingCMF()
@@ -900,7 +900,7 @@ export class Tr2GrannyAnimationLayer
   /**
    * Carbon private UpdateControlParam (cpp:1092-1125). Not ported: _advanceLayer skews it.
    *
-   * @notImplemented
+   * @notImplemented not yet ported: moves m_controlParam toward its target by m_skewRate times the elapsed animation time
    * @carbon
    */
   _UpdateControlParam()
@@ -911,7 +911,7 @@ export class Tr2GrannyAnimationLayer
   /**
    * Carbon private RegisterTextTracks (Granny-only). Not ported.
    *
-   * @notImplemented
+   * @notImplemented not yet ported: keeps a TextEventTrack for each Granny text track of the control's animation (WITH_GRANNY builds)
    * @carbon
    */
   _RegisterTextTracks()
@@ -974,7 +974,7 @@ export class Tr2GrannyAnimationLayer
   /**
    * Carbon private ClearTextTracks (Granny-only). Not ported.
    *
-   * @notImplemented
+   * @notImplemented not yet ported: erases the control's entry from m_controlTextTracks (WITH_GRANNY builds)
    * @carbon
    */
   _ClearTextTracks()
@@ -999,7 +999,7 @@ export class Tr2GrannyAnimationLayer
   /**
    * Carbon private SampleTextTracks (Granny-only). Not ported.
    *
-   * @notImplemented
+   * @notImplemented not yet ported: samples each Granny control's text tracks at its local clock and hands the events to the listener
    * @carbon
    */
   _SampleTextTracks()
