@@ -1,12 +1,14 @@
 import { IBlueDynamicResourceConstructor } from "#blue";
 import { meta } from "#schema";
+import { CjsGr2Format } from "#resource/formats/gr2";
+import { CjsCharacterClothBuilder } from "./CjsCharacterClothBuilder.js";
 import { Tr2ClothingRes } from "../trinity/resources/Tr2ClothingRes.js";
 
 /**
  * `dynamic:/cloth/<mesh>/<source>`: a garment's cloth data built in the browser from one mesh of a `.gr2` file, such as
  * `dynamic:/cloth/SkirtShape/res:/graphics/character/female/paperdoll/bottomouter/skirtmilf01/skirtmilf01.gr2`. The
- * resource reads the source through resMan and builds its document with `CjsCharacterClothBuilder`, so a garment
- * needs no cloth file; a `.json` document requested with `cloth` is the file form.
+ * resource reads the source through resMan, and its load has the document built here (`build`), so a garment needs
+ * no cloth file; a `.json` document requested with `cloth` is the file form.
  *
  * Kept in the cache after release: rebuilding means reading the source and building again.
  *
@@ -41,6 +43,19 @@ export class CjsCharacterClothConstructor extends IBlueDynamicResourceConstructo
     const resource = new Tr2ClothingRes();
     resource.Initialize(CjsCharacterClothConstructor.prefix + query, "");
     return resource;
+  }
+
+  /**
+   * A cloth document built from one mesh of a `.gr2` file's bytes (`CjsCharacterClothBuilder`), grid about the
+   * skeleton's follow bone.
+   * @param {Uint8Array} bytes The file's bytes.
+   * @param {string} meshName The cloth mesh's name.
+   * @returns {object|null} The document, or null when the file has no mesh of that name or its skeleton no follow bone.
+   */
+  static build(bytes, meshName)
+  {
+    const source = CjsCharacterClothBuilder.sourceFromGranny(CjsGr2Format.read(CjsGr2Format.readRaw(bytes), { emit: "json" }), meshName);
+    return source === null ? null : CjsCharacterClothBuilder.build(source);
   }
 
   /**

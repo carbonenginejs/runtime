@@ -675,6 +675,10 @@ export const genericDefaults = {
     // (2026-11-13). Each correction's tuning: mirrorTolerance (metres a mirror partner may sit from the mirrored
     // position), seamPrecision (the position key that joins a vertex's UV-seam copies), cell (metres, the mirror search
     // grid), carrySmoothing (metres of skin a riding mesh averages over).
+    // The garments simulated as cloth (CjsCharacterDataCloth: the model's .black and its cloth mesh's name). None by
+    // default: a garment simulates only where a row names it.
+    cloth: [],
+
     morphCorrections: [
         {
             name: "male-head-weight-face",

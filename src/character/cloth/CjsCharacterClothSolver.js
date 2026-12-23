@@ -2,9 +2,9 @@ import { meta } from "#schema";
 import { mat4 } from "#math/mat4";
 
 /**
- * The cloth solver: steps a garment's grid over typed arrays, and turns the grid into the helper joints the visible
- * garment is skinned to. It touches no engine object and allocates nothing per call. Its joint function serves every
- * setting: it ends the CPU step, and with the solver off it runs on the targets alone.
+ * The cloth solver over typed arrays: here its joint function, which turns a garment's grid into the helper joints
+ * the visible garment is skinned to. It touches no engine object and allocates nothing per call. The joint function
+ * serves every setting: with the solver off it runs on the targets alone.
  *
  * A helper joint is a frame at its particle: across, the direction from the particle before it in its row to the one
  * after (wrapping around); out, that direction crossed with the one from the particle below it in its column to the
@@ -86,7 +86,7 @@ export class CjsCharacterClothSolver
    */
   static jointsFromParticles(positions, columns, rows, helpers, bindInverse, out)
   {
-    const { mat4_0, mat4_1 } = CjsCharacterClothSolver.scratch;
+    const mat4_0 = CjsCharacterClothSolver.scratch.mat4_0, mat4_1 = CjsCharacterClothSolver.scratch.mat4_1;
     for (let h = 0; h < helpers.length; h++)
     {
       // Carbon row-vector order: the inverse bind frame first, then the frame now.

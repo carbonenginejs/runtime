@@ -1339,6 +1339,7 @@ export class TriGrannyRes extends BlueAsyncRes
     if (!geom.IsUsingCMF())
     {
       if (this._morphOffsetOverrides.size) throw new Error("Morph offset overrides require CMF geometry");
+      if (this._blendWeightOverrides.size) throw new Error("Blend weight overrides require CMF geometry");
       return this._BakeBlendshape__GrannyFile(meshIx, weights, geom);
     }
     const source = TriGeometryRes.canonicalMorphSource(this.GetGrannyFile()).meshes[meshIx];
@@ -1352,6 +1353,13 @@ export class TriGrannyRes extends BlueAsyncRes
     const destinationVertex = destinationLod ? destinationLod.vertex : null;
     if (!base.position || !destinationVertex || destinationVertex.position.length !== base.position.length) throw new Error("Blendshape destination layout mismatch");
     const vertex = Object.fromEntries(Object.entries(base).map(([key, value]) => [key, value.slice()]));
+    const blend = this._blendWeightOverrides.get(meshIx);
+    if (blend !== undefined)
+    {
+      if (blend.indices.length !== base.blendIndice.length || blend.weights.length !== base.blendWeight.length) throw new Error("Blend weight override does not match the mesh");
+      vertex.blendIndice = blend.indices;
+      vertex.blendWeight = blend.weights;
+    }
 
     for (let index = 0; index < weights.length; index++)
     {
@@ -1432,6 +1440,35 @@ export class TriGrannyRes extends BlueAsyncRes
   }
 
   /**
+   * Replaces one mesh's blend indices and weights for later bakes, in memory only: a cloth garment's mesh bakes
+   * skinned to its helper joints (`CjsAvatarBuildMorph.bakeMesh`).
+   *
+   * Carbon bakes shipped skin weights and has no way to replace them. The shipped data stays untouched.
+   *
+   * @param {number} meshIx Mesh index.
+   * @param {Float32Array} indices Four blend indices a vertex.
+   * @param {Float32Array} weights Four blend weights a vertex.
+   * @returns {void}
+   */
+  SetBlendWeightOverride(meshIx, indices, weights)
+  {
+    this._blendWeightOverrides.set(meshIx, { indices, weights });
+  }
+
+  /**
+   * Restores a mesh's shipped blend indices and weights for later bakes.
+   *
+   * Pair of `SetBlendWeightOverride`.
+   *
+   * @param {number} meshIx Mesh index.
+   * @returns {void}
+   */
+  ClearBlendWeightOverride(meshIx)
+  {
+    this._blendWeightOverrides.delete(meshIx);
+  }
+
+  /**
    * The CMF data.
    *
    * Carbon: TriGrannyRes::GetCMFData (trinity/trinity/Resources/TriGrannyRes.cpp:1809-1812;
@@ -1501,6 +1538,9 @@ export class TriGrannyRes extends BlueAsyncRes
   /** Morph offsets replaced in memory, by `meshIx:morphIx`. Ours; see `SetMorphTargetOffsets`. */
   _morphOffsetOverrides = new Map();
 
+  /** Blend indices and weights replaced in memory, by mesh index. Ours; see `SetBlendWeightOverride`. */
+  _blendWeightOverrides = new Map();
+
   /**
    * Drop the graph owned by Carbon's resource destructor.
    *
@@ -1511,6 +1551,7 @@ export class TriGrannyRes extends BlueAsyncRes
   {
     this._grannyFile = null;
     this._morphOffsetOverrides.clear();
+    this._blendWeightOverrides.clear();
     this._memoryUsage = 0;
   }
 }

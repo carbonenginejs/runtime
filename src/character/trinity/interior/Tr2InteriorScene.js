@@ -1041,7 +1041,7 @@ export class Tr2InteriorScene extends IInitialize
    */
   Render(renderContext)
   {
-    this.clothScene.PreRender(this._lastUpdateTime);
+    if (this.clothScene !== null) this.clothScene.PreRender(this._lastUpdateTime);
     this._RenderFullForward(renderContext);
     this.RenderDebugInfo__RenderContext(renderContext);
     this._activeLightSet.Clear();

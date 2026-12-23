@@ -28,6 +28,8 @@ import { Tr2Mesh } from "../../trinity/core/mesh/Tr2Mesh.js";
 import { CjsAvatarSources } from "./compose/CjsAvatarSources.js";
 import { CjsAvatarDataPartType } from "./data/CjsAvatarDataPartType.js";
 import { CjsAvatarDataSectionField } from "./data/CjsAvatarDataSectionField.js";
+import "./build/CjsAvatarBuildCloth.js";
+import { Tr2ClothingActor } from "../trinity/trinityCore/Tr2ClothingActor.js";
 
 /**
  * @typedef {import("./CjsAvatarDoll.js").CjsAvatarDoll} CjsAvatarDoll
@@ -211,6 +213,7 @@ import { CjsAvatarDataSectionField } from "./data/CjsAvatarDataSectionField.js";
  * @property {Array<{ name: string, value: number }>} defaultMorphs The sex's default morphs, in the bake's spelling
  *   (`GetDefaultMorphData`).
  * @property {Object<string, object>} morphCorrections The morph corrections, by name (`GetMorphCorrectionData`).
+ * @property {Object<string, string>} cloth The cloth mesh's name, by garment model path (`GetClothData`).
  * @property {{ maps: Object<string, string>, colors: Array<?Float32Array> }} lashes The sex's eyelash maps by use
  *   (`GetEyelashData`) and colours (`GetEyelashColorData`).
  * @property {Map<string, Tr2Effect[]>} consumers Each consumer group's effects, by the group's name, which the build
@@ -1772,11 +1775,11 @@ export class CjsAvatarFactory
      */
     async LoadModels(definition)
     {
-        let loaded = true;
+        let loaded = true, rules;
         const excluded = [];
         for (;;)
         {
-            const rules = this.ApplyRules(definition, excluded);
+            rules = this.ApplyRules(definition, excluded);
             if (!await this._dataMgr.LoadModelData(this._GetModelPaths(definition, rules))) loaded = false;
             const failed = this._GetFailedParts(definition, rules);
             if (failed.length === 0) break;
@@ -1789,6 +1792,16 @@ export class CjsAvatarFactory
         const generic = this._dataMgr.GetGenericData(), root = generic.sexes.find(value => value.name === definition.sex).root;
         const copies = this._GetMeshCopies(this._GetOptionFolders(definition), this._dataMgr.GetBodyCarrierData(definition.sex), root);
         await this._dataMgr.LoadMeshCopyData(copies.filter(copy => copy.share === null).map(copy => ({ model: copy.model, carrier: copy.carrierModel })));
+
+        // Each worn garment's cloth, built now, so its actor finds it prepared (`CjsAvatarBuildCloth`): an actor added
+        // while its resource loads would never make its garment (Carbon known defect CE-398, `Tr2ClothingActor`).
+        const cloth = [];
+        for (const read of this._GetPartPaths(definition, rules))
+        {
+            const path = this._dataMgr.GetClothPath(read.model);
+            if (path !== "") cloth.push(blue.resMan.Ready(blue.resMan.GetResource(path, { ex: Tr2ClothingActor.resourceEx })));
+        }
+        await Promise.allSettled(cloth);
         return loaded;
     }
 
@@ -2337,6 +2350,7 @@ export class CjsAvatarFactory
             morphTarget: this._dataMgr.GetArchetypeMorphName(sex.name, archetypePath),
             defaultMorphs: this._dataMgr.GetDefaultMorphData(sex.name),
             morphCorrections: this._dataMgr.GetMorphCorrectionData(),
+            cloth: this._dataMgr.GetClothData(),
             lashes: { maps: this._dataMgr.GetEyelashData(sex.name).maps, colors: this._dataMgr.GetEyelashColorData(sex.name) },
             consumers: new Map()
         };

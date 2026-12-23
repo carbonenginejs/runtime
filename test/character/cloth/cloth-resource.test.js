@@ -61,7 +61,8 @@ test("BindToRig maps the document's bones to the animation's by name; a bone the
   const document = {
     type: CjsClothFormat.documentType, version: CjsClothFormat.documentVersion,
     skinBones: [ "LeftUpLeg", "PelvisRoot" ], followBone: "Hips",
-    capsules: [ { bones: [ "Hips", "Spine1" ], radii: [ 0.1, 0.1 ] }, { bones: [ "LeftUpLeg", "Missing" ], radii: [ 0.1, 0.1 ] } ]
+    capsules: [ { bones: [ "Hips", "Spine1" ], radii: [ 0.1, 0.1 ] }, { bones: [ "LeftUpLeg", "Missing" ], radii: [ 0.1, 0.1 ] } ],
+    helperIndices: [], helperWeights: []
   };
   const { resource, result } = Load(new TextEncoder().encode(JSON.stringify(document)));
   assert.equal(result, BlueAsyncRes.LoadingResult.LR_SUCCESS);

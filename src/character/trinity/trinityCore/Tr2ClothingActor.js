@@ -8,14 +8,15 @@ import { mat4 } from "#math/mat4";
 import { TriBatchType } from "#consts/graphics";
 import { IBlueAsyncResNotifyTarget } from "../../../blue/interfaces/IBlueAsyncResNotifyTarget.js";
 import { CjsCharacterClothSolver } from "../../cloth/CjsCharacterClothSolver.js";
+import { Tr2PerAreaDataSkinned } from "./Tr2PerAreaDataSkinned.js";
 
 /**
  * The simulated garment an actor makes when it enters a cloth scene with its resource loaded, standing where Carbon's
  * actor held its APEX clothing actor: its grid's targets, three floats a particle; its helper joints, twelve floats a
- * joint; each helper's inverse bind frame; the resource's index of the bone the targets lean toward; and whether the
- * last update continued the one before.
+ * joint; each helper's inverse bind frame; the resource's index of the bone the targets lean toward; whether the
+ * last update continued the one before; the mesh it draws (`Tr2ClothingActor.SetMesh`); and each drawn area's data.
  * @typedef {{ targets: Float32Array, joints: Float32Array, bindInverse: mat4[], followBone: number,
- *   continuous: boolean }} CjsCharacterClothGarment
+ *   continuous: boolean, mesh: ?Tr2Mesh, areaData: Map<object, Tr2PerAreaDataSkinned> }} CjsCharacterClothGarment
  */
 
 /**
@@ -63,6 +64,9 @@ export class Tr2ClothingActor extends IInitialize
     IS_NOT_CONTINUOUS: 0,
     IS_CONTINUOUS: 1
   });
+
+  /** The suffix the actor requests its cloth data with, as Carbon's did (Apex/Tr2ClothingActor.cpp:72 at trinity dbc510a98~1). */
+  static resourceEx = "cloth";
 
   /** m_name (std::string) [READWRITE, PERSIST] */
   @type.string
@@ -143,6 +147,39 @@ export class Tr2ClothingActor extends IInitialize
   _lastBoundBoneList = null;
 
   /**
+   * The garment's mesh, skinned to the helper joints, which the simulated garment draws; set by whoever builds the
+   * garment (`SetMesh`). Ours: Carbon's APEX asset carried its own render meshes.
+   *
+   * @type {Tr2Mesh|null}
+   */
+  _mesh = null;
+
+  /**
+   * The garment's mesh, or null.
+   *
+   * Ours; see `SetMesh`.
+   * @returns {Tr2Mesh|null}
+   */
+  GetMesh()
+  {
+    return this._mesh;
+  }
+
+  /**
+   * Sets the mesh the simulated garment draws: a mesh whose vertices are weighted to the cloth's helper joints, in the
+   * document's vertex order.
+   *
+   * Ours: Carbon's APEX asset carried its own render meshes.
+   * @param {Tr2Mesh|null} mesh The mesh.
+   * @returns {void}
+   */
+  SetMesh(mesh)
+  {
+    this._mesh = mesh;
+    if (this._clothingActor !== null) this._clothingActor.mesh = mesh;
+  }
+
+  /**
    * The cloth document's path.
    * Carbon GetResPath (Apex/Tr2ClothingActor.cpp:222-225 at trinity dbc510a98~1).
    *
@@ -210,13 +247,39 @@ export class Tr2ClothingActor extends IInitialize
       this.clothingRes = null;
     }
 
-    this.clothingRes = this._resPath ? blue.resMan.GetResource(this._resPath, { ex: "cloth" }) : null;
+    this.clothingRes = this._resPath ? blue.resMan.GetResource(this._resPath, { ex: Tr2ClothingActor.resourceEx }) : null;
 
     if (this.clothingRes !== null)
     {
       this.clothingRes.AddNotifyTarget(this);
     }
     return true;
+  }
+
+  /**
+   * Holds a cloth resource handed in, in place of one loaded from `resPath`: a document a host built or holds, given
+   * to `Tr2ClothingRes.SetAsset`. It lets go of the simulated garment and of the resource it held, as `Initialize`
+   * does, and links the new one.
+   *
+   * Ours: Carbon's actor loaded its asset from its path only.
+   * @param {Tr2ClothingRes|null} resource The resource.
+   * @returns {void}
+   */
+  SetClothingRes(resource)
+  {
+    this.Cleanup();
+
+    if (this.clothingRes !== null)
+    {
+      this.clothingRes.RemoveNotifyTarget(this);
+    }
+
+    this.clothingRes = resource;
+
+    if (resource !== null)
+    {
+      resource.AddNotifyTarget(this);
+    }
   }
 
   /**
@@ -271,8 +334,27 @@ export class Tr2ClothingActor extends IInitialize
       joints: new Float32Array(12 * helpers.length), // alloc: once a garment
       bindInverse,
       followBone,
-      continuous: false
+      continuous: false,
+      mesh: this._mesh,
+      areaData: new Map() // alloc: once a garment
     };
+  }
+
+  /**
+   * Lets go of the simulated garment and of its resource's owner link.
+   * Carbon: ~Tr2ClothingActor (trinity/trinity/Apex/Tr2ClothingActor.cpp:51-60 at dbc510a98~1) is removed; its body:
+   * Cleanup, then RemoveNotifyTarget.
+   *
+   * @returns {void}
+   */
+  _Destructor()
+  {
+    this.Cleanup();
+
+    if (this.clothingRes !== null)
+    {
+      this.clothingRes.RemoveNotifyTarget(this);
+    }
   }
 
   /**
@@ -418,7 +500,8 @@ export class Tr2ClothingActor extends IInitialize
 
     // The targets: skinned, then leaned toward the follow bone's rigid move.
     const asset = this.clothingRes.GetAsset();
-    const { positions, skinIndices, skinWeights, follow } = asset, targets = garment.targets;
+    const positions = asset.positions, skinIndices = asset.skinIndices, skinWeights = asset.skinWeights, follow = asset.follow;
+    const targets = garment.targets;
     const pal = skinningMatrices, map = this._boneMap, f = 12 * map[garment.followBone];
     for (let i = 0, p = 0; p < targets.length; i++, p += 3)
     {
@@ -503,27 +586,64 @@ export class Tr2ClothingActor extends IInitialize
       const renderable = actor.GetApexRenderable();
       if (renderable !== null)
       {
-        Tr2ClothingActor.renderResource(renderable, batches, perObjectData, effect, reversedEffect, depth);
+        Tr2ClothingActor.renderResource(renderable, batches, batchType, perObjectData, effect, reversedEffect, depth);
       }
     }
   }
 
   /**
-   * Commits a simulated garment's batches: its skinned area data with its joints, then a batch for each effect.
+   * Commits a simulated garment's batches: each of its mesh's areas for the list, skinned with the helper joints in
+   * area data of its own, at the transparent depth. The decal and decal pre-pass lists draw the mesh's opaque areas, the
+   * others its areas of the same list. Nothing without a mesh or per-object data, as Carbon draws nothing without them.
    * Carbon Tr2ApexRenderer::renderResource (Apex/Tr2ApexRenderer.cpp:1060-1107 at trinity dbc510a98~1), which APEX called
-   * for each of the garment's meshes from `dispatchRenderResources` (Apex.cpp:662-671).
+   * for each of the garment's meshes from `dispatchRenderResources` (Apex.cpp:662-671); its skinned branch
+   * (cpp:1080-1101) set the area data's joints from the garment's bones and committed the mesh with the list's effect.
    *
-   * @notImplemented the garment's mesh comes with the avatar's cloth build, which is not ported yet.
-   * @param {CjsCharacterClothGarment} _renderable The simulated garment.
-   * @param {ITriRenderBatchAccumulator} _batches The accumulator.
-   * @param {Tr2PerObjectData|null} _perObjectData The object's per-object data.
+   * @adapted each area draws with its own effect, as a garment mesh's areas each carry one; the list's effects choose
+   *   which lists draw (`gatherBatches`). Each area keeps one area data from frame to frame, as
+   *   `Tr2IntSkinnedObject.GetBatches` does, where Carbon allocates one from the accumulator per commit.
+   * @param {CjsCharacterClothGarment} renderable The simulated garment.
+   * @param {ITriRenderBatchAccumulator} batches The accumulator.
+   * @param {number} batchType The `TriBatchType` being gathered.
+   * @param {Tr2PerObjectDataSkinned|null} perObjectData The object's per-object data.
    * @param {Tr2Material|null} _effect The effect for the list.
    * @param {Tr2Material|null} _reversedEffect The reversed-order effect for the list.
-   * @param {number} _depth The transparent sort key.
+   * @param {number} depth The transparent sort key.
    * @returns {void}
    */
-  static renderResource(_renderable, _batches, _perObjectData, _effect, _reversedEffect, _depth)
+  static renderResource(renderable, batches, batchType, perObjectData, _effect, _reversedEffect, depth)
   {
-    throw new Error("Tr2ClothingActor.renderResource is not implemented in CarbonEngineJS.");
+    const mesh = renderable.mesh;
+    if (mesh === null || perObjectData === null) return;
+
+    const list = batchType === TriBatchType.TRIBATCHTYPE_DECAL || batchType === TriBatchType.TRIBATCHTYPE_DECAL_PREPASS
+      ? TriBatchType.TRIBATCHTYPE_OPAQUE : batchType;
+    const areas = mesh.GetAreas(list);
+    if (!areas) return;
+    const geometry = mesh.GetGeometryResource();
+    if (!geometry || !geometry.IsGood()) return;
+    const meshIndex = mesh.GetMeshIndex();
+    const lod = geometry.GetMeshLod__LodIndex(meshIndex, 0);
+    // The morph step allocated the mesh's geometry when it baked it (`CjsAvatarBuildMorph.bakeMesh`).
+    if (!lod || !lod.allocationsValid) return;
+
+    const joints = renderable.joints, count = joints.length / 12;
+    for (const area of areas)
+    {
+      if (!area.GetDisplay() || !area.GetMaterialInterface()) continue;
+      let data = renderable.areaData.get(area);
+      if (data === undefined) renderable.areaData.set(area, data = new Tr2PerAreaDataSkinned()); // alloc: once an area
+      data.SetPickingPointer(perObjectData.GetPickingPointer());
+      data.SetUserData(perObjectData.GetUserData());
+      data.SetJointCount(count);
+      for (let joint = 0; joint < count; joint++) data.SetJointTransform(joint, joints, 12 * joint);
+      data.SetPerObjectData(perObjectData);
+      const batch = mesh.CreateGeometryBatch(geometry, area, data, false, lod);
+      if (batch)
+      {
+        batch.depth = depth;
+        batches.Commit(batch);
+      }
+    }
   }
 }

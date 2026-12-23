@@ -75,18 +75,21 @@ export class CjsCharacterClothBuilder
    * @param {object} json The decoded file.
    * @param {string} meshName The cloth mesh's name.
    * @param {string} [axisBone] The bone the grid stands about; the follow bone by default.
-   * @returns {CjsCharacterClothSource|null} The source, or null when the file has no mesh of that name.
+   * @returns {CjsCharacterClothSource|null} The source, or null when the file has no mesh of that name or its skeleton
+   *   no such bone.
    */
   static sourceFromGranny(json, meshName, axisBone = CjsCharacterClothBuilder.defaults.followBone)
   {
     const mesh = json.meshes.find(candidate => candidate.name === meshName);
     if (mesh === undefined) return null;
+    const axis = CjsCharacterClothBuilder.bindPosition(json.models[0].skeleton.bones, axisBone);
+    if (axis === null) return null;
     return {
       positions: mesh.vertex.position,
       boneNames: mesh.boneBindings.map(binding => binding.name),
       boneIndices: mesh.vertex.blendIndice,
       boneWeights: mesh.vertex.blendWeight,
-      axis: CjsCharacterClothBuilder.bindPosition(json.models[0].skeleton.bones, axisBone)
+      axis
     };
   }
 
@@ -96,12 +99,14 @@ export class CjsCharacterClothBuilder
    * @param {Array<{ name: string, parentIndex: number, position?: number[], orientation?: number[] }>} bones The
    *   skeleton's bones.
    * @param {string} name The bone.
-   * @returns {number[]} Its position, or the origin when the skeleton has no such bone.
+   * @returns {number[]|null} Its position, or null when the skeleton has no such bone.
    */
   static bindPosition(bones, name)
   {
+    const first = bones.findIndex(bone => bone.name === name);
+    if (first === -1) return null;
     const world = mat4.create(), local = mat4.create(), rotation = quat.create(); // alloc: once a garment
-    for (let i = bones.findIndex(bone => bone.name === name); i !== -1; i = bones[i].parentIndex)
+    for (let i = first; i !== -1; i = bones[i].parentIndex)
     {
       const bone = bones[i], orientation = bone.orientation ?? [ 0, 0, 0, 1 ];
       quat.set(rotation, orientation[0], orientation[1], orientation[2], orientation[3]);
@@ -218,7 +223,7 @@ export class CjsCharacterClothBuilder
       let angle = Math.atan2(dx, dz);
       if (angle < 0) angle += 2 * Math.PI;
       column.push(angle / (2 * Math.PI) * columns);
-      row.push(height > 0 ? (p[i + 1] - frame.hem) / height * (rows - 1) : 0);
+      row.push((p[i + 1] - frame.hem) / height * (rows - 1));
       radius.push(Math.sqrt(dx * dx + dz * dz));
     }
     return { column, row, radius };
@@ -271,7 +276,7 @@ export class CjsCharacterClothBuilder
 
   /**
    * An empty cell's distance from the axis: the mean of the nearest filled cells either way around its row, else of
-   * the nearest filled cells up and down its column, else 0.
+   * the nearest filled cells up and down its column; a mesh fills at least one cell.
    * @param {number[]} radius Each cell's distance, -1 where empty.
    * @param {number} row The cell's row.
    * @param {number} column The cell's column.
@@ -297,7 +302,6 @@ export class CjsCharacterClothBuilder
       if (below >= 0) return below;
       if (above >= 0) return above;
     }
-    return 0;
   }
 
   /**

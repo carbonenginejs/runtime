@@ -254,6 +254,25 @@ export class CjsAvatar extends Tr2IntSkinnedObject
             this.skinningMatrixCount = 0;
             this.UpdateBones(this._lastUpdateTime, null);
         }
+        this._ShowCloth(doll);
+    }
+
+    /**
+     * Shows a doll's cloth actors as `clothMeshes` (`CjsAvatarDoll.GetClothActors`), as it shows the doll's model as
+     * `visualModel`: where they differ from those shown, the list is emptied, which takes each out of its cloth scene, and
+     * filled with the doll's.
+     *
+     * Ours: Carbon's skinned objects take their `clothMeshes` as authored.
+     * @param {CjsAvatarDoll} doll The doll shown.
+     * @returns {void}
+     */
+    _ShowCloth(doll)
+    {
+        const actors = doll.GetClothActors([]);
+        const list = this.clothMeshes;
+        if (actors.length === list.length && actors.every((actor, i) => list[i] === actor)) return;
+        list.Remove(-1);
+        for (const actor of actors) list.Append(actor);
     }
 
     /**
@@ -281,6 +300,7 @@ export class CjsAvatar extends Tr2IntSkinnedObject
         this.ResetAnimationBindings();
         this.skinningMatrixCount = 0;
         this.UpdateBones(this._lastUpdateTime, null);
+        this._ShowCloth(doll);
     }
 
     /**

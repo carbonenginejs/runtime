@@ -6,6 +6,7 @@ import { vec4 } from "#math/vec4";
 import { CjsCharacterDataSex } from "./CjsCharacterDataSex.js";
 import { CjsCharacterDataShader } from "./CjsCharacterDataShader.js";
 import { CjsCharacterDataMorphCorrection } from "./CjsCharacterDataMorphCorrection.js";
+import "./CjsCharacterDataCloth.js";
 import { CjsAvatarDataBuildStep } from "./CjsAvatarDataBuildStep.js";
 import "./CjsAvatarDataOutput.js";
 import { CjsCharacterDataPartGroup } from "./CjsCharacterDataPartGroup.js";
@@ -127,6 +128,7 @@ import { CjsAvatarDataEffectSetup } from "./CjsAvatarDataEffectSetup.js";
         [ meta.ATTR, "archetypeMorphPattern", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "morphNameSuffix", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "morphCorrections", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "cloth", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "meshDependantVersionPattern", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "headSupportMaps", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "bodyMaps", meta.READWRITE | meta.PERSIST ],
@@ -601,6 +603,14 @@ export class CjsAvatarDataGeneric extends IRoot
      */
     @type.list("CjsCharacterDataMorphCorrection")
     morphCorrections = new BlueList();
+
+    /**
+     * The garments simulated as cloth, one per `model`: the garment's model and its cloth mesh. Today's generic's
+     * (`CjsCharacterGeneric.cloth`), read in place; empty by default.
+     * @type {CjsCharacterDataCloth[]}
+     */
+    @type.list("CjsCharacterDataCloth")
+    cloth = new BlueList();
 
     /**
      * The pattern whose first group in a dependant model's path, below its folder, is its version (`v1/tuck.black` is 1);

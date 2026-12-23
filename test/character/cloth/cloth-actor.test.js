@@ -6,7 +6,7 @@ import { BlueResMan, blue } from "../../../npm/dist/blue/index.js";
 import { mat4 } from "../../../npm/dist/global/math/mat4.js";
 import { quat } from "../../../npm/dist/global/math/quat.js";
 import { CjsGr2Format } from "../../../npm/dist/resource/formats/gr2/index.js";
-import { CjsCharacterClothBuilder, CjsCharacterClothScene, Tr2ClothingActor } from "../../../npm/dist/character/index.js";
+import { CjsCharacterClothBuilder, CjsCharacterClothConstructor, CjsCharacterClothScene, Tr2ClothingActor, Tr2ClothingRes } from "../../../npm/dist/character/index.js";
 import { configureResourceManager } from "../../support/configuredResMan.js";
 import { clientResources } from "../../support/clientResources.js";
 import "../../support/frameLoop.js";
@@ -158,4 +158,33 @@ test("Carbon known defect CE-398: an actor in the scene before its resource load
   actor.RemoveFromApexScene();
   actor.UpdateState(mat4.create(), Palette(BONES, () => mat4.create()), BONES.length, IS_CONTINUOUS, scene);
   assert.notEqual(actor.GetApexRenderable(), null, "leaving and entering again makes it");
+});
+
+test("an actor whose resPath is a dynamic:/cloth/ path loads the cloth built from the mesh and makes its garment", { skip: resources.skip ?? false, timeout: 120000 }, async t =>
+{
+  await Content(t, await SkirtDocument());
+  const actor = new Tr2ClothingActor();
+  actor.resPath = CjsCharacterClothConstructor.clothPath("SkirtShape", SKIRT);
+  await Loaded(actor);
+  assert.equal(actor.clothingRes.GetAsset().vertexCount, 802);
+
+  actor.BindToRig(BONES, BONES.length, true);
+  actor.UpdateState(mat4.create(), Palette(BONES, () => mat4.create()), BONES.length, IS_CONTINUOUS, new CjsCharacterClothScene());
+  assert.notEqual(actor.GetApexRenderable(), null);
+});
+
+test("a document handed in, with nothing read, makes an actor's garment (supply mode 2)", { skip: resources.skip ?? false, timeout: 120000 }, async t =>
+{
+  const document = await SkirtDocument();
+  const resource = new Tr2ClothingRes().SetAsset(document);
+  assert.equal(resource.IsGood(), true);
+  assert.equal(resource.numBones, resource.GetNumBones());
+
+  const actor = new Tr2ClothingActor();
+  actor.SetClothingRes(resource);
+  actor.BindToRig(BONES, BONES.length, true);
+  actor.UpdateState(mat4.create(), Palette(BONES, () => mat4.create()), BONES.length, IS_CONTINUOUS, new CjsCharacterClothScene());
+  const garment = actor.GetApexRenderable();
+  assert.notEqual(garment, null);
+  for (let i = 0; i < document.positions.length; i++) assert.ok(Math.abs(garment.targets[i] - document.positions[i]) < 1e-5);
 });

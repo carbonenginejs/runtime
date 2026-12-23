@@ -405,6 +405,11 @@ export class CjsAvatarBuildMorph
         }
         const correction = doll.morphCorrection ? morphs.corrections.get(meshIndex) : null;
         if (correction !== null) source.SetMorphTargetOffsets(meshIndex, correction.index, correction.position, correction.normal);
+
+        // A cloth garment's mesh bakes skinned to its helper joints (`CjsAvatarBuildCloth`), in place of its own weights.
+        const actor = doll.FindClothActor(mesh);
+        const helpers = actor !== null && actor.clothingRes !== null ? actor.clothingRes.GetVertexHelpers() : null;
+        if (helpers !== null) source.SetBlendWeightOverride(meshIndex, helpers.indices, helpers.weights);
         try
         {
             source.BakeBlendshapeFromScript(meshIndex, values, geometry);
@@ -412,6 +417,7 @@ export class CjsAvatarBuildMorph
         finally
         {
             if (correction !== null) source.ClearMorphTargetOffsets(meshIndex, correction.index);
+            if (helpers !== null) source.ClearBlendWeightOverride(meshIndex);
         }
 
         for (const index of baked)

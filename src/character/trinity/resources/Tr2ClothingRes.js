@@ -2,8 +2,6 @@ import { exposure as be } from "#be";
 import { BlueAsyncRes, IBlueResource, ICacheable, blue } from "#blue";
 import { meta, type } from "#schema";
 import { CjsClothFormat } from "#resource/formats/cloth";
-import { CjsGr2Format } from "#resource/formats/gr2";
-import { CjsCharacterClothBuilder } from "../../cloth/CjsCharacterClothBuilder.js";
 import { CjsCharacterClothConstructor } from "../../cloth/CjsCharacterClothConstructor.js";
 
 /**
@@ -15,7 +13,7 @@ import { CjsCharacterClothConstructor } from "../../cloth/CjsCharacterClothConst
  * Carbon removed the class with APEX in trinity dbc510a98. Its members and methods are those of
  * `Apex/Tr2ClothingRes.h` (:15-60), `.cpp` and `_Blue.cpp` (:16-50) at dbc510a98~1, where it held an APEX clothing
  * asset. Ours holds a document of ours. Not ported: the asset's graphical LODs, simulation budget, biggest maximum
- * distance and `SafeReload`, which were APEX's, and the `numBones` property (`GetNumBones` is here).
+ * distance and `SafeReload`, which were APEX's.
  */
 export class Tr2ClothingRes extends BlueAsyncRes
 {
@@ -33,6 +31,18 @@ export class Tr2ClothingRes extends BlueAsyncRes
    * the APEX asset for its used bones (`getNumUsedBones`, `getBoneName`).
    */
   _bones = [];
+
+  /** Each cloth vertex's four helper joint indices, from the document, for the bake (`GetVertexHelpers`). */
+  _helperIndices = null;
+
+  /** Each cloth vertex's four helper joint weights, from the document. */
+  _helperWeights = null;
+
+  /** Carbon's `numBones` [READ]: how many bones the document names, 0 until loaded (`GetNumBones`). */
+  numBones = 0;
+
+  /** A `dynamic:/cloth/` path's mesh and source, parsed once as the load opens it; null for a file. */
+  _dynamicRequest = null;
 
   /**
    * Carbon IsMemoryUsageKnown (Apex/Tr2ClothingRes.cpp:33-36 at trinity dbc510a98~1): known once loaded.
@@ -70,6 +80,7 @@ export class Tr2ClothingRes extends BlueAsyncRes
 
     const request = CjsCharacterClothConstructor.parseQuery(this.GetPath().slice(prefix.length));
     if (request === null) throw new Error("Invalid dynamic cloth path: " + this.GetPath());
+    this._dynamicRequest = request;
     const attempt = blue.resMan._GetResourceLoad(this);
     const data = await blue.resMan.ReadResource(request.path);
     blue.resMan._AssertResourceLoad(this, attempt);
@@ -79,8 +90,9 @@ export class Tr2ClothingRes extends BlueAsyncRes
 
   /**
    * Carbon DoLoad (Apex/Tr2ClothingRes.cpp:157-164 at trinity dbc510a98~1): reads the document with the cloth reader,
-   * which refuses another type or version; the load then fails. For a `dynamic:/cloth/` path it builds the document
-   * from the named mesh of the source file instead, failing when the file has no such mesh.
+   * which refuses another type or version; the load then fails. For a `dynamic:/cloth/` path its constructor builds the
+   * document from the named mesh of the source file instead (`CjsCharacterClothConstructor.build`), failing when the
+   * file has no such mesh: the source is read through resMan, which only a load can wait for.
    *
    * @adapted reads here, where the resource holds its bytes; Carbon read in DoPrepare unless its
    *   `clothingResAsyncLoad` setting, off by default, moved the read here (cpp:11-12, 166-173).
@@ -88,28 +100,52 @@ export class Tr2ClothingRes extends BlueAsyncRes
    */
   _DoLoad()
   {
-    const data = this._dataStream.data, prefix = CjsCharacterClothConstructor.prefix;
-    let asset;
-    if (this.GetPath().startsWith(prefix))
-    {
-      const request = CjsCharacterClothConstructor.parseQuery(this.GetPath().slice(prefix.length));
-      const source = CjsCharacterClothBuilder.sourceFromGranny(CjsGr2Format.read(CjsGr2Format.readRaw(data), { emit: "json" }), request.mesh);
-      asset = source === null ? null : CjsCharacterClothBuilder.build(source);
-    }
-    else
-    {
-      asset = CjsClothFormat.read(data);
-    }
+    const data = this._dataStream.data;
+    const asset = this._dynamicRequest !== null
+      ? CjsCharacterClothConstructor.build(data, this._dynamicRequest.mesh)
+      : CjsClothFormat.read(data);
     if (asset === null) return BlueAsyncRes.LoadingResult.LR_FAILED;
 
     this.dataSize = data.byteLength;
+    this._SetupAsset(asset);
+    return BlueAsyncRes.LoadingResult.LR_SUCCESS;
+  }
+
+  /**
+   * Takes a cloth document already built, with nothing read, and is good at once: a document a host built or holds is
+   * handed in, as Carbon's resources take prepared data (`TriGeometryRes::PrepareFromGrannyRes`,
+   * `TriTextureRes::SetTexture`).
+   *
+   * Ours: Carbon's APEX assets were always files.
+   * @param {object} asset A `carbonenginejs.cloth` document (`CjsCharacterClothBuilder.build`).
+   * @returns {Tr2ClothingRes} This resource.
+   */
+  SetAsset(asset)
+  {
+    this.dataSize = 0;
+    this._SetupAsset(asset);
+    this._SetPrepared(true);
+    this._SetGood(true);
+    return this;
+  }
+
+  /**
+   * Holds a document: its bones, each once (skin, follow, then the capsules'), and its helper weights as the bake packs
+   * them.
+   * @param {object} asset The document.
+   * @returns {void}
+   */
+  _SetupAsset(asset)
+  {
     this._asset = asset;
+    this._helperIndices = Float32Array.from(asset.helperIndices); // alloc: once a load
+    this._helperWeights = Float32Array.from(asset.helperWeights); // alloc: once a load
     this._bones = [];
     for (const name of [ ...asset.skinBones, asset.followBone, ...asset.capsules.flatMap(capsule => capsule.bones) ])
     {
       if (!this._bones.includes(name)) this._bones.push(name);
     }
-    return BlueAsyncRes.LoadingResult.LR_SUCCESS;
+    this.numBones = this._bones.length;
   }
 
   /**
@@ -136,6 +172,17 @@ export class Tr2ClothingRes extends BlueAsyncRes
   }
 
   /**
+   * Each cloth vertex's four helper joint indices and weights, as the bake packs blend indices and weights.
+   *
+   * Ours: Carbon's APEX asset skinned its render meshes itself.
+   * @returns {{ indices: Float32Array, weights: Float32Array }|null} Null until loaded.
+   */
+  GetVertexHelpers()
+  {
+    return this._asset === null ? null : { indices: this._helperIndices, weights: this._helperWeights };
+  }
+
+  /**
    * How many bones the document names.
    * Carbon GetNumBones (Apex/Tr2ClothingRes.cpp:215-223 at trinity dbc510a98~1).
    *
@@ -144,7 +191,7 @@ export class Tr2ClothingRes extends BlueAsyncRes
    */
   GetNumBones()
   {
-    return this._asset !== null ? this._bones.length : 0;
+    return this.numBones;
   }
 
   /**
@@ -187,6 +234,7 @@ export class Tr2ClothingRes extends BlueAsyncRes
 }
 
 meta.decorateField(Tr2ClothingRes, "dataSize", type.uint32);
+meta.decorateField(Tr2ClothingRes, "numBones", type.int32);
 
 be.define({
   name: "Tr2ClothingRes",
@@ -195,6 +243,7 @@ be.define({
   members: [
     [ be.ICACHEABLE_METHODS ],
     [ be.ATTR, "dataSize", be.READ ],
+    [ be.PROP_RO, "numBones" ],
     [ be.METHOD, "GetBoneName", be.WRAP ]
   ],
   inherit: [ BlueAsyncRes, ICacheable ]

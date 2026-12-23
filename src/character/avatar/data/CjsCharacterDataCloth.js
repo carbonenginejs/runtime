@@ -2,8 +2,8 @@ import { meta, type } from "#schema";
 import { ICjsGraphRoot } from "#exposure/graph/ICjsGraphRoot";
 
 /**
- * One garment simulated as cloth: its model and the mesh of it that is cloth, whose document the avatar builds from
- * the mesh (`dynamic:/cloth/`, `CjsCharacterClothBuilder`). The generic holds these in a list keyed by `model`
+ * One garment simulated as cloth: its model and the mesh of it that is cloth, whose document is built from the mesh
+ * (`dynamic:/cloth/`, `CjsCharacterClothBuilder`). The generic holds these in a list keyed by `model`
  * (`CjsCharacterGeneric.cloth`), empty by default, so no garment simulates until a row names it.
  *
  * Ours (no Carbon counterpart): Carbon's actors named an APEX asset (`Tr2ClothingActor.resPath`).
@@ -18,7 +18,7 @@ import { ICjsGraphRoot } from "#exposure/graph/ICjsGraphRoot";
 })
 export class CjsCharacterDataCloth extends ICjsGraphRoot
 {
-  /** The garment model's resource path, compared without case. */
+  /** The garment model's resource path, its `.black`, compared without case. */
   @type.string
   model = "";
 

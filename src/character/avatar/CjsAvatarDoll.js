@@ -7,6 +7,7 @@ import { BeClasses } from "#exposure/registry";
 import { TriRenderJob } from "../../trinity/renderJob/TriRenderJob.js";
 import { Tr2Mesh } from "../../trinity/core/mesh/Tr2Mesh.js";
 import { Tr2MeshArea } from "../../trinity/core/mesh/Tr2MeshArea.js";
+import { Tr2ClothingActor } from "../trinity/trinityCore/Tr2ClothingActor.js";
 import { ColorPrefix } from "../../trinity/resources/procedural/solidColorTexture.js";
 import { TriTextureParameter } from "../../trinity/shader/parameter/TriTextureParameter.js";
 import * as CcpLog from "#logging";
@@ -341,6 +342,44 @@ export class CjsAvatarDoll extends IRoot
     GetSlot(partType)
     {
         return CjsAvatarDoll.findNamed(this._slots, partType);
+    }
+
+    /**
+     * The cloth actors the drawn slots hold (`CjsAvatarBuildCloth`), in slot order, which the avatar shows as its
+     * `clothMeshes`.
+     * @param {Tr2ClothingActor[]} out Receives the actors.
+     * @returns {Tr2ClothingActor[]} out.
+     */
+    GetClothActors(out)
+    {
+        for (const slot of this._slots)
+        {
+            for (const item of slot.built)
+            {
+                const actor = BeClasses.DynamicCast(item, Tr2ClothingActor);
+                if (actor !== null) out.push(actor);
+            }
+        }
+        return out;
+    }
+
+    /**
+     * The cloth actor that draws a mesh, in the slots as the update in flight leaves them (`GetUpdateSlot`), for the
+     * bake (`CjsAvatarBuildMorph.bakeMesh`); null for a mesh no actor draws.
+     * @param {Tr2Mesh} mesh The mesh.
+     * @returns {Tr2ClothingActor|null}
+     */
+    FindClothActor(mesh)
+    {
+        for (const name of this.GetUpdateSlotNames())
+        {
+            for (const item of this.GetUpdateSlot(name).built)
+            {
+                const actor = BeClasses.DynamicCast(item, Tr2ClothingActor);
+                if (actor !== null && actor.GetMesh() === mesh) return actor;
+            }
+        }
+        return null;
     }
 
     /**
@@ -801,6 +840,9 @@ export class CjsAvatarDoll extends IRoot
                 }
                 area.Destruct();
             }
+
+            const actor = BeClasses.DynamicCast(item, Tr2ClothingActor);
+            if (actor !== null) actor.Destruct();
         }
 
         this._debugBinds = null;

@@ -73,12 +73,12 @@ test("the build order's rows name registered build classes, every part type once
     }
     assert.deepEqual([ ...seen.keys() ].sort(), [ ...partTypes ].sort(), "every part type is built by one step");
 
-    // Seven build classes; the body takes the archetype and the garment the accessories, in a step of
+    // Eight build classes, the cloth step before the morph step, which bakes its meshes; the body takes the archetype and the garment the accessories, in a step of
     // their own after hair, so the model's meshes, which are draw order within the character
     // (`Tr2IntSkinnedObject::GetBatches`, `Tr2IntSkinnedObject.cpp:195-230`), have the garments, hair, then accessories.
     assert.deepEqual(generic.buildOrder.map(step => step.buildClass), [
         "CjsAvatarBuildBody", "CjsAvatarBuildLayer", "CjsAvatarBuildDrape", "CjsAvatarBuildGarment", "CjsAvatarBuildHair",
-        "CjsAvatarBuildGarment", "CjsAvatarBuildBeard", "CjsAvatarBuildMorph"
+        "CjsAvatarBuildGarment", "CjsAvatarBuildBeard", "CjsAvatarBuildCloth", "CjsAvatarBuildMorph"
     ]);
     const stepOf = name => generic.buildOrder.findIndex(step => step.partTypes.includes(name));
     for (const name of partTypes.filter(value => mgr.GetPartTypeData(value).blend === "MESH")) assert.ok(stepOf(name) > stepOf("hair"), name + " builds after hair");

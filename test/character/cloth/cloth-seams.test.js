@@ -4,6 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { mat4 } from "../../../npm/dist/global/math/mat4.js";
 import { TriBatchType } from "../../../npm/dist/global/consts/graphics/index.js";
+import { BLUELISTEVENT } from "../../../npm/dist/blue/exposure/consts/index.js";
 import {
   CjsCharacterClothScene,
   Tr2ClothingActor,
@@ -200,7 +201,11 @@ test("A garment taken out of clothMeshes leaves the cloth scene and is neither u
   assert.equal(updates.length, 0);
   assert.deepEqual(GatheredTypes(t, object, removed), []);
 
+  const events = [];
+  const observe = object.OnListModified;
+  t.mock.method(object, "OnListModified", (event, ...rest) => { events.push(event); return observe.call(object, event, ...rest); });
   object.clothMeshes.Remove(-1);
+  assert.deepEqual(events, [ BLUELISTEVENT.BELIST_UNLOADSTART ], "emptying the list sends the unload event (cpp:880-890)");
   assert.equal(kept.isInScene, false, "emptying the list takes every garment out");
 });
 

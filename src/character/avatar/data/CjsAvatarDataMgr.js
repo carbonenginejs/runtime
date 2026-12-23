@@ -4,6 +4,7 @@ import { meta } from "#schema";
 import { LOADOBJECT_INIT_FLAG } from "#consts/blue";
 import { TriBatchType } from "#consts/graphics";
 import { normalizeResourcePath, normalizeResPath } from "#utils/path";
+import { CjsCharacterClothConstructor } from "../../cloth/CjsCharacterClothConstructor.js";
 import * as CcpLog from "#logging";
 import { Tr2Effect } from "../../../trinity/shader/Tr2Effect.js";
 import { Tr2SkinnedModel } from "../../trinity/trinityCore/Tr2SkinnedModel.js";
@@ -2205,6 +2206,37 @@ export class CjsAvatarDataMgr extends IRoot
     GetMorphCorrectionData()
     {
         return CjsAvatarModelData.morphCorrections(this._genericData);
+    }
+
+    /**
+     * The cloth path of a loaded model's cloth mesh (`CjsCharacterClothConstructor.clothPath`, its mesh's name and
+     * geometry), which the factory has resMan prepare before a build; "" for a model no cloth row names, one not
+     * loaded, or one without the named mesh.
+     *
+     * Ours: read from the catalogue's generic (`CjsAvatarDataGeneric.cloth`) and the model's values.
+     * @param {string} path The model's `res:` path.
+     * @returns {string}
+     */
+    GetClothPath(path)
+    {
+        const meshName = this.GetClothData()[normalizeResPath(path)];
+        if (meshName === undefined || !this.HasModelData(path)) return "";
+        const mesh = this._modelData.get(path).meshes.find(values => values.name === meshName);
+        return mesh === undefined ? "" : CjsCharacterClothConstructor.clothPath(meshName, mesh.geometryResPath);
+    }
+
+    /**
+     * The garments simulated as cloth, by model: each row's cloth mesh name under its model's path, normalised as Carbon
+     * normalises a res path (`normalizeResPath`). A new object per call.
+     *
+     * Ours: read from the catalogue's generic (`CjsAvatarDataGeneric.cloth`).
+     * @returns {Object<string, string>} The cloth mesh's name, by model path.
+     */
+    GetClothData()
+    {
+        const cloth = {};
+        for (const row of this._genericData.cloth) cloth[normalizeResPath(row.model)] = row.mesh;
+        return cloth;
     }
 
     /**
@@ -4447,7 +4479,7 @@ export class CjsAvatarDataMgr extends IRoot
                 textureRoles: genericDefaults.textureRoles, textureRegions: genericDefaults.textureRegions,
                 textureAtlas: genericDefaults.textureAtlas, textureAtlasTolerance: genericDefaults.textureAtlasTolerance,
                 textureGarmentMaps: genericDefaults.textureGarmentMaps,
-                areaShaders: genericDefaults.areaShaders, morphCorrections: genericDefaults.morphCorrections,
+                areaShaders: genericDefaults.areaShaders, morphCorrections: genericDefaults.morphCorrections, cloth: genericDefaults.cloth,
                 foundationMaps: genericDefaults.foundationMaps, foundationRequiredMaps: genericDefaults.foundationRequiredMaps,
                 foundationHeadModel: genericDefaults.foundationHeadModel, browSupportPrefix: genericDefaults.browSupportPrefix,
                 garmentRegion: genericDefaults.garmentRegion, garmentDiffuseMap: genericDefaults.garmentDiffuseMap,

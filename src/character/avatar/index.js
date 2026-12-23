@@ -47,6 +47,7 @@ export { CjsCharacterDataListFormPositional } from "./data/CjsCharacterDataListF
 export { CjsCharacterDataListFormRecords } from "./data/CjsCharacterDataListFormRecords.js";
 export { CjsCharacterDataMeshDependant } from "./data/CjsCharacterDataMeshDependant.js";
 export { CjsCharacterDataMirrorRegion } from "./data/CjsCharacterDataMirrorRegion.js";
+export { CjsCharacterDataCloth } from "./data/CjsCharacterDataCloth.js";
 export { CjsCharacterDataMorphCorrection } from "./data/CjsCharacterDataMorphCorrection.js";
 export { CjsCharacterDataMorphCorrectionMesh } from "./data/CjsCharacterDataMorphCorrectionMesh.js";
 export { CjsCharacterDataPartGroup } from "./data/CjsCharacterDataPartGroup.js";
@@ -63,6 +64,7 @@ export { CjsCharacterTextureRoles } from "./data/CjsCharacterTextureRoles.js";
 export { CjsAvatarBuildBeard } from "./build/CjsAvatarBuildBeard.js";
 export { CjsAvatarBuildBody } from "./build/CjsAvatarBuildBody.js";
 export { CjsAvatarBuildDrape } from "./build/CjsAvatarBuildDrape.js";
+export { CjsAvatarBuildCloth } from "./build/CjsAvatarBuildCloth.js";
 export { CjsAvatarBuildGarment } from "./build/CjsAvatarBuildGarment.js";
 export { CjsAvatarBuildHair } from "./build/CjsAvatarBuildHair.js";
 export { CjsAvatarBuildLayer } from "./build/CjsAvatarBuildLayer.js";
