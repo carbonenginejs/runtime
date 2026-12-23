@@ -451,6 +451,10 @@ export class EveSOFDataGeneric extends IRoot
    */
   static generateGenericData(generic)
   {
+    // Bug (EveSOFDataMgr.cpp:1907-1961, :2063-2072; Carbon known defect CE-368): Carbon fills the damage, hull damage,
+    // swarm behaviour and wreck material only when the record has them, over the GenericData an earlier install left, so
+    // a re-installed generic without them keeps the earlier values. Ours generates the data afresh each time; not
+    // reproduced.
     const genericData = {
       resPathDefaultAlliance: generic.resPathDefaultAlliance,
       resPathDefaultCorp: generic.resPathDefaultCorp,
