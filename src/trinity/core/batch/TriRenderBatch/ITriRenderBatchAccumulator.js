@@ -104,7 +104,7 @@ export class ITriRenderBatchAccumulator
    *
    * @param {Function} Constructor The class to construct.
    * @returns {object} A new instance of `Constructor`.
-   * @adapted
+   * @adapted garbage collection owns lifetime: the object is constructed where Carbon pool-allocates it
    * @carbon
    */
   Allocate(Constructor)
