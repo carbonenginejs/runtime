@@ -126,8 +126,8 @@ const BEQI_SILENT = 0x1;
  * @typedef {object} CjsMotherLodeStats
  * @property {number} count Compatibility identity count.
  * @property {number} size Canonical identity count.
- * @property {number} live Number of entries in use (not cached).
- * @property {number} cached Number of cached entries, pending ones included.
+ * @property {number} live Carbon's n_live: the cached entries, pending ones included (MotherLode.cpp:195-196; CE-387).
+ * @property {number} cached Carbon's n_cached: the entries in use (MotherLode.cpp:197-198; CE-387).
  * @property {number} locked Number of entries with at least one eviction lock.
  * @property {number} payloads Number of entries currently retaining a CPU payload.
  * @property {number} bytes Memory use reported by cached entries (Carbon's `c_mem`).
@@ -1033,14 +1033,17 @@ export class MotherLode extends IMotherLode
    * Byte totals include only caller-supplied estimates and do not measure
    * JavaScript reachability or trigger cache policy.
    *
-   * @adapted returns a snapshot object, where Carbon fills three out-parameters; its `live` counts entries in use, where Carbon's `n_live` counts the cached and pending ones (MotherLode.cpp:195-198)
+   * Bug (MotherLode.cpp:195-198; Carbon known defect CE-387): `n_live` counts the cached entries, pending ones
+   * included, and `n_cached` the entries in use, the two names swapped. Reproduced as `live` and `cached`.
+   *
+   * @adapted returns a snapshot object, where Carbon fills three out-parameters
    * @returns {CjsMotherLodeStats} Current identity, activity, state, and byte totals.
    */
   GetStats()
   {
     let bytes = 0;
     let cacheBytes = 0;
-    let cached = 0;
+    let cachedEntries = 0;
     let locked = 0;
     let payloads = 0;
     const paths = new Set();
@@ -1051,7 +1054,7 @@ export class MotherLode extends IMotherLode
       bytes += record.bytes;
       if (record.cached)
       {
-        cached += 1;
+        cachedEntries += 1;
         cacheBytes += record.bytes;
       }
       if (record.lockCount > 0) locked += 1;
@@ -1068,8 +1071,8 @@ export class MotherLode extends IMotherLode
     return {
       count: this._entries.size,
       size: this._entries.size,
-      live: this._entries.size - cached,
-      cached,
+      live: cachedEntries,
+      cached: this._entries.size - cachedEntries,
       locked,
       payloads,
       bytes,

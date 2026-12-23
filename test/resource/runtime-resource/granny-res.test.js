@@ -199,7 +199,8 @@ test("a loaded GR2 reports the sum of its expanded section sizes, and MotherLode
   const sweep = motherLode.PurgeInactive({ time: 10, maxIdleMilliseconds: 5 });
   assert.deepEqual(sweep.cachedKeys, [ key ]);
   assert.deepEqual(sweep.purgedKeys, []);
-  assert.equal(motherLode.GetStats().cached, 1);
+  // GetStats' live is Carbon's n_live, the cached count (CE-387).
+  assert.equal(motherLode.GetStats().live, 1);
   assert.equal(motherLode.GetStats().bytes, expected);
 });
 

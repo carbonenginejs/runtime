@@ -93,8 +93,9 @@ test("MotherLode exposes canonical identity and activity diagnostics", () =>
   const stats = motherLode.GetStats();
   assert.equal(stats.count, 1);
   assert.equal(stats.size, 1);
-  assert.equal(stats.live, 1);
-  assert.equal(stats.cached, 0);
+  // Carbon's names swap the counts (MotherLode.cpp:195-198; CE-387): cached is the one in use, live the cached ones.
+  assert.equal(stats.cached, 1);
+  assert.equal(stats.live, 0);
   assert.equal(stats.locked, 1);
   assert.equal(stats.bytes, 0);
   assert.equal(stats.cacheSize, 4096);
@@ -172,7 +173,7 @@ test("MotherLode clears cached entries and shuts down idempotently", () =>
   motherLode.Insert(getMotherLodeKey(live.GetPath()), live, { time: 10 });
   assert.deepEqual(expire(motherLode).cachedKeys, [ getMotherLodeKey(cached.GetPath()) ]);
 
-  assert.equal(motherLode.GetStats().cached, 1);
+  assert.equal(motherLode.GetStats().live, 1);
   assert.equal(motherLode.GetStats().bytes, 64);
   assert.equal(motherLode.ClearCached(), 1);
   assert.equal(cachedDestroyed, 1);
@@ -327,7 +328,7 @@ test("Lookup__Result answers Carbon's LookupResult and takes a cached entry back
   assert.equal(motherLode.GetStats().cacheBytes, 20);
   assert.equal(motherLode.Lookup__Result(entry.key, found), LOOKUP_CACHED);
   assert.equal(found.value, entry.resource);
-  assert.deepEqual([ motherLode.GetStats().cached, motherLode.GetStats().cacheBytes ], [ 0, 0 ]);
+  assert.deepEqual([ motherLode.GetStats().live, motherLode.GetStats().cacheBytes ], [ 0, 0 ]);
   assert.equal(motherLode.Lookup__Result(entry.key, found), LOOKUP_SUCCESS);
 });
 
@@ -340,7 +341,7 @@ test("MotherLode keeps an entry whose size is unknown pending until it is known"
   unwanted.resource.known = false;
 
   assert.deepEqual(expire(motherLode).cachedKeys, [ pending.key, unwanted.key ]);
-  assert.equal(motherLode.GetStats().cached, 2);
+  assert.equal(motherLode.GetStats().live, 2);
   assert.equal(motherLode.GetStats().bytes, 0);
   assert.equal(motherLode.TrimCache().evicted, 0);
 

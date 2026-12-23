@@ -361,7 +361,7 @@ test("LoadObject caches the reader itself: idle it stays at its size, a later ca
   assert.equal((await resMan.LoadObject(small)).text, "s".repeat(100));
   assert.deepEqual(reads, [ small ]);
   assert.equal(objectLoad(resMan, small), reader);
-  assert.equal(resMan.loadObjectCache.GetStats().cached, 0, "found, it is in use again");
+  assert.equal(resMan.loadObjectCache.GetStats().live, 0, "found, it is in use again");
 
   // The budget counts the readers' own sizes: one that holds both evicts neither, one byte less evicts the older.
   await resMan.LoadObject(large);
