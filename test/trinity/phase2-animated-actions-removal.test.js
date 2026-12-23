@@ -153,14 +153,14 @@ test("External preserves destination cache until notified and excludes its weak 
   const calls = [];
   const first = { IsDestructed: () => false, StartControllers: () => calls.push("start"), SetControllerVariable: (name, value) => calls.push([name, value]) };
   const second = { IsDestructed: () => false, SetControllerVariable: () => {} };
-  let roots = [["CHILD", first]];
-  const controller = { GetOwner: () => ({ GetBindingRoots: () => roots }), GetFloatVariableByName: () => 5 };
+  let roots = { CHILD: first };
+  const controller = { GetOwner: () => ({ GetBindingRoots: out => Object.assign(out, roots) }), GetFloatVariableByName: () => 5 };
   action.destinationOwner = "child";
   assert.equal(action.destinationIsValid, false);
   action.Link(controller);
   assert.equal(action.destinationIsValid, true);
   assert.equal(action.destination, first);
-  roots = [["CHILD", second]];
+  roots = { CHILD: second };
   new DictReader().ReadIRoot(action, { value: 2 });
   assert.equal(action.destination, first);
   action.startControllers = true;

@@ -299,7 +299,7 @@ test("a present controller must provide GetExpressionTermInfo for transition ter
   assert.throws(() => transition.GetExpressionTermInfo(), { name: "TypeError", message: /GetExpressionTermInfo/ });
 });
 
-test("null source, machine and controller retain the established JS inspection paths", t =>
+test("null source, machine and controller give Carbon's answers, and throw where Carbon dereferences", t =>
 {
   const transition = new Type();
   transition.condition = "1";
@@ -315,7 +315,8 @@ test("null source, machine and controller retain the established JS inspection p
   assert.equal(source.GetStateMachine(), null);
   assert.equal(transition.GetVariableMask(), 0n);
   assert.equal(transition.CanActivate(), true, "the current JS constant evaluator can inspect a source without a machine");
-  assert.ok(Array.isArray(transition.GetExpressionTermInfo()));
+  // Carbon dereferences the source's machine once a source exists (cpp:116-118).
+  assert.throws(() => transition.GetExpressionTermInfo(), TypeError);
   const machine = new Tr2StateMachine(), destination = State("target");
   machine.states.Append(source);
   machine.states.Append(destination);
@@ -328,7 +329,8 @@ test("null source, machine and controller retain the established JS inspection p
   assert.equal(transition.GetVariableMask(), 0n);
   assert.equal(transition.CanActivate(), true);
   assert.equal(transition.EvaluateExpression("2 + 3"), 5);
-  assert.ok(Array.isArray(transition.GetExpressionTermInfo()));
+  // ... and the machine's controller (cpp:117-118).
+  assert.throws(() => transition.GetExpressionTermInfo(), TypeError);
   transition.Unlink();
   assert.equal(transition.GetSource(), null);
   assert.equal(transition.GetDestination(), null);

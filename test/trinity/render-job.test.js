@@ -274,17 +274,37 @@ test("Tr2RenderNodeEffect groups Carbon source bindings and named outputs", () =
   assertEquals(node.sources[0].params[2].outputIndex, 0);
   assertEquals(node.inputNodes.length, 3);
   assertEquals(node.AddSource("Invalid", null), false);
+
+  // Carbon known defect: AddSource never assigns outputIndex (Tr2RenderNodeEffect.cpp:117-143), so a second
+  // named output of the same source keeps index 0 and Execute (cpp:84) would bind the first output to it.
+  assertEquals(node.AddSource("NormalMap", source, "Normal"), true);
+  assertEquals(node.sources[0].outputNames.join(","), "Depth,Normal");
+  assertEquals(node.sources[0].outputs.length, 2);
+  assertEquals(node.sources[0].params[3].outputIndex, 0);
 });
 
 test("portable generated resource steps initialize and emit render intents", () =>
 {
   const context = stubContext();
-  const buffer = {};
+  // TriStepClearUav.cpp:31-34 clears m_buffer->GetGpuBuffer( 0 ), and nothing when that is null.
+  const gpuBuffer = {};
+  let firstBuffer = gpuBuffer;
+  const buffer = { GetGpuBuffer: index => (index === 0 ? firstBuffer : null) };
+  const cleared = [];
+  context.ClearUav = (...args) => { cleared.push(args); };
   const clear = new TriStepClearUav();
   clear.buffer = buffer;
   clear.clearWithFloat = true;
   clear.floatValue.set([0.25, 0.5, 0.75, 1]);
   assertEquals(clear.Execute(0, 0, context), TriRenderStep.RS_OK);
+  assertEquals(cleared.length, 1);
+  assertEquals(cleared[0][0], gpuBuffer);
+  assertEquals(cleared[0][1], clear.floatValue);
+  assertEquals(cleared[0][2], true);
+  firstBuffer = null;
+  assertEquals(clear.Execute(0, 0, context), TriRenderStep.RS_OK);
+  assertEquals(cleared.length, 1);
+  delete context.ClearUav;
 
   // The atlas and line-graph drawing is NOT PORTED and refuses by name, in the
   // step that owns it. What each step still does - its bindings, and the line
@@ -414,15 +434,17 @@ test("callback, debug-renderer, and variable-store steps preserve Carbon behavio
   debug.renderer = renderer;
   debug.Execute(0, 0, context);
   // The step now sets the renderer on the context rather than recording it.
-  assertEquals(context.GetDebugRenderer?.() ?? renderer, renderer);
+  assertEquals(context.GetDebugRenderer(), renderer);
 
   const variable = new TriStepSetVariableStore();
   variable.SetName("renderStepTestValue");
-  variable.SetValue([1, 2, 3]);
-  const read = variable.GetValue();
-  read[0] = 9;
-  assertEquals(variable.GetValue()[0], 1);
+  const input = [1, 2, 3];
+  variable.SetValue(input);
+  input[0] = 9;
+  // Carbon known defect: GetValue reads every value type back as None (TriStepSetVariableStore_Blue.cpp:47-51, TODO).
+  assertEquals(variable.GetValue(), null);
   assertEquals(variable.Execute(0, 0, context), TriRenderStep.RS_OK);
+  assertEquals(Tr2VariableStore.globalStore().FindVariable("renderStepTestValue").GetValue()[0], 1, "SetValue copies its array");
   assertEquals(Tr2VariableStore.globalStore().FindVariable("renderStepTestValue").GetValue()[2], 3);
 });
 

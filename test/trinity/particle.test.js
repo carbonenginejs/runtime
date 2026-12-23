@@ -142,13 +142,23 @@ test("GPU emitter graph descriptors preserve Carbon CPU types and defaults", () 
 
 test("GPU emitter Setup projects CPU descriptors onto its authored model fields", () =>
 {
+  // Carbon memcpys both structs whole (Tr2GpuSharedEmitter.cpp:99-108), so the
+  // descriptors carry every member of Tr2GpuParticleSystem::Emitter and EmitterParams.
   const emitterData = {
+    position: [0, 0, 0],
     count: 7,
+    positionPrevious: [0, 0, 0],
     radius: 2,
+    direction: [0, 1, 0],
     angle: 0.75,
-    innerAngle: 0.25,
+    directionPrevious: [0, 1, 0],
+    emitterSeed: 0,
+    velocity: [0, 0, 0],
     minSpeed: 3,
-    maxSpeed: 9
+    velocityPrevious: [0, 0, 0],
+    maxSpeed: 9,
+    innerAngle: 0.25,
+    unused: [0, 0, 0]
   };
   const paramsData = {
     minLifeTime: 1,

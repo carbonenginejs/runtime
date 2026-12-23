@@ -47,17 +47,31 @@ export class TriStepSetVariableStore extends TriRenderStep
   }
 
   /**
-   * The value this step writes into the variable store.
+   * The value this step writes into the variable store, when it is a texture or a GPU buffer
+   * (TriStepSetVariableStore_Blue.cpp:29-52).
    *
-   * @adapted
-   * @returns {*} The stored value; an array or typed array is returned as a copy.
+   * Quirk (TriStepSetVariableStore_Blue.cpp:47-51; Carbon known defect CE-422) every value type (int, float,
+   * vectors, matrix, colour) reads back as None; the branch is marked TODO.
+   *
+   * @adapted no PyObject: SetValue stores the plain value, so the type is derived from it here where Carbon switches on m_type.
+   * @returns {*} The stored texture or GPU buffer, otherwise null.
    * @carbon
    */
   GetValue()
   {
-    if (ArrayBuffer.isView(this.value)) return this.value.slice();
-    if (Array.isArray(this.value)) return this.value.slice();
-    return this.value;
+    const type = TriStepSetVariableStore._ExtractVariableType(this.value);
+    if (type === TriVariableContentType.TRIVARIABLE_TEXTURE_RES)
+    {
+      return this.value;
+    }
+    else if (type === TriVariableContentType.TRIVARIABLE_GPUBUFFER)
+    {
+      return this.value;
+    }
+    else
+    {
+      return null;
+    }
   }
 
   /**

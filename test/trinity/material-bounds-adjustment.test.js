@@ -61,8 +61,19 @@ test("a rotating material replaces the box with the origin cube of its furthest 
 test("an empty box stays empty rather than growing out of nothing", () =>
 {
   const empty = box3.create();
-  const out = adjustment({ maxLocalScale: 4, maxLocalDisplacement: 9, rotatesVertices: true })
+  const out = adjustment({ maxLocalScale: 4, maxLocalDisplacement: 9 })
     .AdjustBounds(empty, box3.create());
 
-  assert.equal(box3.isEmpty(out), true);
+  // Scale and Grow skip Carbon's uninitialised box (AxisAlignedBox_inline.h:144-162).
+  assert.equal(box3.exactEquals(out, box3.create()), true);
+});
+
+test("Carbon known defect: a rotating material turns an empty box into an infinite one", () =>
+{
+  const out = adjustment({ maxLocalScale: 4, maxLocalDisplacement: 9, rotatesVertices: true })
+    .AdjustBounds(box3.create(), box3.create());
+
+  // The rotation branch does not skip the uninitialised box (Tr2MaterialBoundsAdjustment.cpp:12-20): its FLT_MAX
+  // corners overflow LengthSq to infinity.
+  assert.deepEqual(Array.from(out), [ -Infinity, -Infinity, -Infinity, Infinity, Infinity, Infinity ]);
 });

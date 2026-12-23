@@ -54,9 +54,11 @@ export class TriStepClearUav extends TriRenderStep
   bitValue3 = 0;
 
   /**
-   * Clears the bound unordered-access buffer to its configured value.
+   * Clears the bound buffer's first GPU buffer to its configured value, and does nothing when there is none
+   * (TriStepClearUav.cpp:27-44). The clear's result is ignored, as Carbon's release CR is the bare call
+   * (ALResult.h:93).
    *
-   * @adapted
+   * @adapted no overloads: one ClearUav call takes the float or integer clear as a flag.
    * @param {number} _realTime Real time in Blue ticks; unused.
    * @param {number} _simTime Simulation time in Blue ticks; unused.
    * @param {object} renderContext The render context the clear goes to.
@@ -65,12 +67,16 @@ export class TriStepClearUav extends TriRenderStep
    */
   Execute(_realTime, _simTime, renderContext)
   {
-    if (this.buffer)
+    if (this.buffer !== null)
     {
-      const value = this.clearWithFloat
-        ? this.floatValue
-        : [this.bitValue0, this.bitValue1, this.bitValue2, this.bitValue3];
-      renderContext.ClearUav(this.buffer, value, this.clearWithFloat);
+      const buffer = this.buffer.GetGpuBuffer(0);
+      if (buffer !== null)
+      {
+        const value = this.clearWithFloat
+          ? this.floatValue
+          : [this.bitValue0, this.bitValue1, this.bitValue2, this.bitValue3];
+        renderContext.ClearUav(buffer, value, this.clearWithFloat);
+      }
     }
     return TriRenderStep.Result.RS_OK;
   }

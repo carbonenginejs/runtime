@@ -250,8 +250,8 @@ export class Tr2StaticEmitter extends ITr2GenericEmitter
   }
 
   /**
-   * Both Carbon SpawnParticles overloads are empty for the static emitter -
-   * it only spawns once from Update (Tr2StaticEmitter.cpp:293-308).
+   * Carbon's SpawnParticles is empty for the static emitter - it only spawns
+   * once from Update; the start-end overload calls it (Tr2StaticEmitter.cpp:293-308).
    *
    * @implemented
    * @param {ITr2GenericEmitterUpdateArguments} _arguments The update arguments; not read.
@@ -265,19 +265,21 @@ export class Tr2StaticEmitter extends ITr2GenericEmitter
   }
 
   /**
-   * Carbon's start/end SpawnParticles overload; empty, as above.
+   * Carbon's start/end SpawnParticles overload (Tr2StaticEmitter.cpp:300-308): hands the segment end and the time
+   * step to the point overload.
    *
-   * @adapted no overloading: Carbon's start/end overload under a suffixed name; its call to the empty point overload is left out.
-   * @param {ITr2GenericEmitterUpdateArguments} _arguments The update arguments; not read.
+   * @adapted no overloading: Carbon's start/end overload under a suffixed name.
+   * @param {ITr2GenericEmitterUpdateArguments} arguments_ The update arguments.
    * @param {?vec3} _positionStart The segment start; not read.
-   * @param {?vec3} _positionEnd The segment end; not read.
+   * @param {?vec3} positionEnd The segment end, passed as the position.
    * @param {?vec3} _velocityStart The start velocity; not read.
-   * @param {?vec3} _velocityEnd The end velocity; not read.
-   * @param {number} _deltaTime The time step; not read.
+   * @param {?vec3} velocityEnd The end velocity, passed as the velocity.
+   * @param {number} deltaTime The time step, passed as the rate modifier.
    * @carbon
    */
-  SpawnParticles__StartEnd(_arguments, _positionStart, _positionEnd, _velocityStart, _velocityEnd, _deltaTime)
+  SpawnParticles__StartEnd(arguments_, _positionStart, positionEnd, _velocityStart, velocityEnd, deltaTime)
   {
+    this.SpawnParticles(arguments_, positionEnd, velocityEnd, deltaTime);
   }
 
   /**

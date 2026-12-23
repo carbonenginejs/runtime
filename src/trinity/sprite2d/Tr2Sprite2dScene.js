@@ -632,7 +632,8 @@ export class Tr2Sprite2dScene extends ITr2Scene
     const inverse = mat4.alloc();
     try
     {
-      if (!mat4.invert(inverse, parent.transform)) inverse.fill(NaN);
+      // Carbon Inverse returns the matrix itself when it is singular (math/src/Matrix.cpp:12-16).
+      mat4.inverseCarbon(inverse, parent.transform);
       this._TransformPoint(result, point, inverse);
       return result;
     }
@@ -1877,7 +1878,20 @@ export class Tr2Sprite2dScene extends ITr2Scene
         ["FLOAT32_1", "TEXCOORD", 3], ["UBYTE_4", "BLENDINDICES", 0], ["FLOAT32_4", "COLOR", 1], ["FLOAT32_1", "TEXCOORD", 4]]) declaration.Add(type, usage, index);
       this._vertexDecl = Tr2EffectStateManager.getVertexDeclarationHandle(declaration);
     }
-    if (!this._vertexBuffer.Create(this.maxSpriteCount * 4 * 88) || !this._indexBuffer.Create(this.maxSpriteCount * 6, 4)) return false;
+    if (!this._vertexBuffer.Create(this.maxSpriteCount * 4 * 88))
+    {
+      CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "%s", "Tr2Sprite2dScene::OnPrepareResources failed to create streaming vertex buffer");
+      return false;
+    }
+    this._vertexBuffer.SetName("UI Vertex Buffer");
+
+    if (!this._indexBuffer.Create(this.maxSpriteCount * 6, 4))
+    {
+      CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "%s", "Tr2Sprite2dScene::OnPrepareResources failed to create streaming index buffer");
+      return false;
+    }
+    this._indexBuffer.SetName("UI Index Buffer");
+
     this._vertexBytes = new Uint8Array(this.maxSpriteCount * 4 * 88); // alloc: retained geometry storage allocated only on preparation or capacity growth
     this._vertexView = new DataView(this._vertexBytes.buffer);
     this._indexData = new Uint32Array(this.maxSpriteCount * 6); // alloc: retained geometry storage allocated only on preparation or capacity growth
@@ -2109,11 +2123,23 @@ export class Tr2Sprite2dScene extends ITr2Scene
         const capacity = Math.min(capacities[i], counts[i] + Math.floor(counts[i] / 4));
         const description = Tr2BufferDescriptionAL.create__Stride(i ? 4 : 1, i ? capacity : capacity * 88,
           i ? Tr2GpuUsage.INDEX_BUFFER : Tr2GpuUsage.VERTEX_BUFFER, Tr2CpuUsage.WRITE);
-        if (Failed(list[key].Create(description, data[i], context)))
+        const hr = list[key].Create(description, data[i], context);
+        if (Failed(hr))
         {
+          if (i === 0)
+          {
+            CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "%s failed (%d) to create vertex buffer for %d vertices (%d KiB)",
+              "Tr2Sprite2dScene::EndCapture", hr, counts[0], Math.floor(capacity * 88 / 1024));
+          }
+          else
+          {
+            CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "%s failed to create index buffer (%d); ibSize=%d",
+              "Tr2Sprite2dScene::EndCapture", hr, capacity * 4);
+          }
           this._ResetCapture();
           return null;
         }
+        list[key].SetName(i === 0 ? "UI Captured Vertex Buffer" : "UI Captured Index Buffer");
       }
       this._captureDisplayList = null;
       this._ResetCapture();

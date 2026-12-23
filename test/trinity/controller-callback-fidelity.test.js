@@ -164,7 +164,7 @@ test("external variable action starts before sampling and forwards empty variabl
   const controller = {
     GetOwner()
     {
-      return { GetBindingRoots: () => [["Child", destination]] };
+      return { GetBindingRoots: out => Object.assign(out, { Child: destination }) };
     },
     GetFloatVariableByName()
     {
@@ -201,7 +201,7 @@ test("an ended destination reads as none, and Start links the destination owner 
   const first = make("first"), second = make("second");
   let current = first;
   const controller = {
-    GetOwner: () => ({ GetBindingRoots: () => [ [ "Child", current ] ] }),
+    GetOwner: () => ({ GetBindingRoots: out => Object.assign(out, { Child: current }) }),
     GetFloatVariableByName: () => undefined
   };
   const action = new Tr2ActionSetExternalControllerVariable();

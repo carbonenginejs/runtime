@@ -311,27 +311,27 @@ export class Tr2GpuSharedEmitter extends IInitialize
   }
 
   /**
-   * Sets the emission cone axis in place, treating a missing value as zero.
+   * Sets the emission cone axis in place (cpp:81-84).
    *
-   * @adapted
-   * @param {?vec3} value The local direction, copied.
+   * @implemented
+   * @param {vec3} value The local direction, copied.
    * @carbon
    */
   SetDirection(value)
   {
-    vec3.copy(this.direction, value || Tr2GpuSharedEmitter._zero3);
+    vec3.copy(this.direction, value);
   }
 
   /**
-   * Sets the emitter origin in place, treating a missing value as zero.
+   * Sets the emitter origin in place (cpp:90-93).
    *
-   * @adapted
-   * @param {?vec3} value The local position, copied.
+   * @implemented
+   * @param {vec3} value The local position, copied.
    * @carbon
    */
   SetPosition(value)
   {
-    vec3.copy(this.position, value || Tr2GpuSharedEmitter._zero3);
+    vec3.copy(this.position, value);
   }
 
   /**
@@ -688,67 +688,65 @@ export class Tr2GpuSharedEmitter extends IInitialize
   }
 
   /**
-   * Projects Carbon's emitter and particle-parameter structs onto the schema-backed fields in one event-free write, then copies native runtime structs and hashes them once.
+   * Copies Carbon's emitter and particle-parameter structs whole (cpp:99-108): the exposed members go onto the
+   * schema-backed fields in one event-free write and are projected into the native structs, the rest is copied
+   * into the native structs directly; then the structs are hashed once.
    *
-   * @adapted
+   * @adapted fields cannot alias struct members: the exposed members are copied onto the fields, then projected.
    * @param {number} rate The emission rate, in particles per second.
-   * @param {object} emitterData emission shape and speed range; missing members fall back to the current values
-   * @param {object} paramsData per-particle parameters; colors may be supplied either as a colors array or as color0..color3
-   * attractorStrength is only forwarded on subclasses that declare it.
+   * @param {object} emitterData The whole emitter struct (Tr2GpuParticleSystem::Emitter).
+   * @param {object} paramsData The whole parameter struct (Tr2GpuParticleSystem::EmitterParams); attractorStrength
+   *   is also written to the field on subclasses that expose it.
    * @carbon
    */
   Setup(rate, emitterData, paramsData)
   {
-    const emitter = emitterData || {};
-    const parameters = paramsData || {};
-    const colors = parameters.colors || [];
+    const colors = paramsData.colors;
     const values = {
       rate,
-      radius: emitter.radius,
-      angle: emitter.angle,
-      innerAngle: emitter.innerAngle,
-      minSpeed: emitter.minSpeed,
-      maxSpeed: emitter.maxSpeed,
-      minLifeTime: parameters.minLifeTime,
-      maxLifeTime: parameters.maxLifeTime,
-      textureIndex: parameters.textureIndex,
-      colorMidpoint: parameters.colorMidpoint ?? 0.5,
-      color0: colors[0] ?? parameters.color0,
-      color1: colors[1] ?? parameters.color1,
-      color2: colors[2] ?? parameters.color2,
-      color3: colors[3] ?? parameters.color3,
-      sizes: parameters.sizes,
-      sizeVariance: parameters.sizeVariance,
-      drag: parameters.drag,
-      turbulenceAmplitude: parameters.turbulenceAmplitude,
-      turbulenceFrequency: parameters.turbulenceFrequency ?? 1,
-      gravity: parameters.gravity,
-      velocityStretchRotation: parameters.velocityStretchRotation
+      radius: emitterData.radius,
+      angle: emitterData.angle,
+      innerAngle: emitterData.innerAngle,
+      minSpeed: emitterData.minSpeed,
+      maxSpeed: emitterData.maxSpeed,
+      minLifeTime: paramsData.minLifeTime,
+      maxLifeTime: paramsData.maxLifeTime,
+      textureIndex: paramsData.textureIndex,
+      colorMidpoint: paramsData.colorMidpoint,
+      color0: colors[0],
+      color1: colors[1],
+      color2: colors[2],
+      color3: colors[3],
+      sizes: paramsData.sizes,
+      sizeVariance: paramsData.sizeVariance,
+      drag: paramsData.drag,
+      turbulenceAmplitude: paramsData.turbulenceAmplitude,
+      turbulenceFrequency: paramsData.turbulenceFrequency,
+      gravity: paramsData.gravity,
+      velocityStretchRotation: paramsData.velocityStretchRotation
     };
     if ("attractorStrength" in this)
     {
-      values.attractorStrength = parameters.attractorStrength;
+      values.attractorStrength = paramsData.attractorStrength;
     }
 
     // Carbon memcpys both structs (Tr2GpuSharedEmitter.cpp:99-108); the exposed
     // fields stand in for them here, vectors copied into their existing storage.
     for (const [name, value] of Object.entries(values))
     {
-      if (value === undefined) continue;
       if (ArrayBuffer.isView(this[name])) this[name].set(value);
       else this[name] = value;
     }
     this._ReadParameters();
     for (const name of ["position", "positionPrevious", "direction", "directionPrevious", "velocity", "velocityPrevious", "unused"])
     {
-      if (emitter[name]) vec3.copy(this._emitter[name], emitter[name]);
+      vec3.copy(this._emitter[name], emitterData[name]);
     }
-    for (const name of ["count", "emitterSeed"])
-    {
-      if (emitter[name] !== undefined) this._emitter[name] = emitter[name];
-    }
-    if (parameters.attractorPosition) vec3.copy(this._params.attractorPosition, parameters.attractorPosition);
-    if (parameters.attractorStrength !== undefined) this._params.attractorStrength = parameters.attractorStrength;
+    this._emitter.count = emitterData.count;
+    this._emitter.emitterSeed = emitterData.emitterSeed;
+    vec3.copy(this._params.attractorPosition, paramsData.attractorPosition);
+    this._params.attractorStrength = paramsData.attractorStrength;
+
     this.UpdateHash();
     this.GenerateID();
   }
@@ -845,8 +843,6 @@ export class Tr2GpuSharedEmitter extends IInitialize
     out.velocityStretchRotation = value.velocityStretchRotation;
     return out;
   }
-
-  static _zero3 = vec3.create();
 }
 
 // Native Emit copies its inputs synchronously (Tr2GpuParticleSystem.cpp:716-729).

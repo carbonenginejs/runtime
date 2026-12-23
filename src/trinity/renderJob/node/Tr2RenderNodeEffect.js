@@ -105,7 +105,11 @@ export class Tr2RenderNodeEffect extends ITr2RenderNode
   }
 
   /**
-   * Carbon method AddSource (MAP_METHOD_AND_WRAP_OPTIONAL_ARGS).
+   * Carbon method AddSource (MAP_METHOD_AND_WRAP_OPTIONAL_ARGS), Tr2RenderNodeEffect.cpp:117-143.
+   *
+   * Bug (Tr2RenderNodeEffect.cpp:117-143; Carbon known defect CE-420) nothing assigns a parameter's outputIndex, so
+   * it keeps its default 0 and Execute (cpp:84) binds a source's first named output to every parameter that names
+   * an output of that source.
    *
    * @adapted
    * @param {string} name The name of the effect parameter the source feeds.
@@ -124,20 +128,18 @@ export class Tr2RenderNodeEffect extends ITr2RenderNode
     }
     const normalizedOutput = String(outputName ?? "");
     entry.params.push({ paramName: String(name), outputName: normalizedOutput, outputIndex: 0 });
+
     entry.outputNames.length = 0;
     entry.outputs.length = 0;
     for (const parameter of entry.params)
     {
-      if (!parameter.outputName) continue;
-      let outputIndex = entry.outputNames.indexOf(parameter.outputName);
-      if (outputIndex === -1)
+      if (parameter.outputName && !entry.outputNames.includes(parameter.outputName))
       {
-        outputIndex = entry.outputNames.length;
         entry.outputNames.push(parameter.outputName);
         entry.outputs.push({ name: parameter.outputName, texture: null });
       }
-      parameter.outputIndex = outputIndex;
     }
+
     this.inputNodes.push(source);
     return true;
   }

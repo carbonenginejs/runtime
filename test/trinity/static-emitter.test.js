@@ -133,3 +133,16 @@ test("an invalid mesh index logs and spawns nothing", t =>
 
   assert.equal(particles.aliveCount, 0);
 });
+
+test("the start/end SpawnParticles overload hands the segment end to the point overload", t =>
+{
+  // Tr2StaticEmitter.cpp:300-308: SpawnParticles( arguments, positionEnd, velocityEnd, deltaTime ).
+  const emitter = new Tr2StaticEmitter();
+  const spawn = t.mock.method(emitter, "SpawnParticles");
+  const args = {}, positionStart = [1, 0, 0], positionEnd = [2, 0, 0], velocityStart = [3, 0, 0], velocityEnd = [4, 0, 0];
+
+  emitter.SpawnParticles__StartEnd(args, positionStart, positionEnd, velocityStart, velocityEnd, 0.25);
+
+  assert.equal(spawn.mock.callCount(), 1);
+  assert.deepEqual(spawn.mock.calls[0].arguments, [ args, positionEnd, velocityEnd, 0.25 ]);
+});

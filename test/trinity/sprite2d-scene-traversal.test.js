@@ -24,6 +24,16 @@ test('Sprite2D nested matrix and translation stacks reverse Carbon composition a
   assert.equal(scene._transformStack.length, 0);
 });
 
+test('Sprite2D InverseTransformPoint under a singular transform uses the matrix itself, as Carbon Inverse does', () =>
+{
+  // Carbon Inverse returns m when its determinant is 0 (math/src/Matrix.cpp:12-16), so the point goes through m.
+  const scene = new Tr2Sprite2dScene(), matrix = mat4.create();
+  matrix[0] = 0;
+  scene.PushTransform(matrix);
+  near(scene.InverseTransformPoint([2, 3]), [0, 3]);
+  scene.PopTransform();
+});
+
 test('Sprite2D clipping intersects transformed bounds and preserves inclusive edges', () =>
 {
   const scene = new Tr2Sprite2dScene(), matrix = mat4.create();

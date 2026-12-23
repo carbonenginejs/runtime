@@ -3,6 +3,9 @@
 import { meta, type } from "#schema";
 import { box3 } from "#math/box3";
 
+// Carbon's default AxisAlignedBox (AxisAlignedBox_inline.h:12-16); IsInitialized compares a box against it (:43-46).
+const DEFAULT_BOX = box3.create();
+
 /**
  * How far a material's shader displaces vertices, and the bounds growth that
  * covers it. Native is a plain struct with Python tuple adapters, not a Blue
@@ -58,15 +61,18 @@ export class Tr2MaterialBoundsAdjustment
   //     corner can end up anywhere on that sphere.
   //
   // Carbon skips an uninitialised box in both Scale and Grow, so an empty box
-  // stays empty rather than growing out of nothing.
+  // stays empty rather than growing out of nothing; the rotation branch does
+  // not skip it (see the Bug line on AdjustBounds).
 
   /**
    * The bounds a renderable should cull against once this material's vertex
-   * displacement is accounted for, written into `out`. The optional output
-   * buffer replaces the native box value return. The existing JavaScript
-   * empty-box early return is retained, including when rotation is enabled.
+   * displacement is accounted for, written into `out` (cpp:7-22).
    *
-   * @adapted
+   * Bug (Tr2MaterialBoundsAdjustment.cpp:7-22; Carbon known defect CE-421) Scale and Grow skip an uninitialised box
+   * (AxisAlignedBox_inline.h:144-162) but the rotatesVertices branch does not: the default box's FLT_MAX corners
+   * overflow LengthSq to infinity, so an empty box comes back as an infinite one.
+   *
+   * @adapted no struct value returns: the box is written into out.
    * @param {box3} box The renderable's bounds.
    * @param {box3} out Receives the adjusted bounds.
    * @returns {box3} out.
@@ -75,16 +81,27 @@ export class Tr2MaterialBoundsAdjustment
   AdjustBounds(box, out)
   {
     box3.copy(out, box);
-
-    if (box3.isEmpty(out)) return out;
-
     const min = box3.$min(out);
     const max = box3.$max(out);
 
-    for (let axis = 0; axis < 3; axis++)
+    // bounds.Scale( maxLocalScale ) (AxisAlignedBox_inline.h:154-162).
+    if (!box3.exactEquals(out, DEFAULT_BOX))
     {
-      min[axis] = min[axis] * this.maxLocalScale - this.maxLocalDisplacement;
-      max[axis] = max[axis] * this.maxLocalScale + this.maxLocalDisplacement;
+      for (let axis = 0; axis < 3; axis++)
+      {
+        min[axis] *= this.maxLocalScale;
+        max[axis] *= this.maxLocalScale;
+      }
+    }
+
+    // bounds.Grow( maxLocalDisplacement ) (AxisAlignedBox_inline.h:144-152).
+    if (!box3.exactEquals(out, DEFAULT_BOX))
+    {
+      for (let axis = 0; axis < 3; axis++)
+      {
+        min[axis] -= this.maxLocalDisplacement;
+        max[axis] += this.maxLocalDisplacement;
+      }
     }
 
     if (!this.rotatesVertices) return out;

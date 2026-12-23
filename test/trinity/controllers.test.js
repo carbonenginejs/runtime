@@ -1462,11 +1462,11 @@ test("Tr2ActionSetExternalControllerVariable only relinks destination owner edit
     {
     }
   };
-  let roots = [["Child", firstDestination]];
+  let roots = { Child: firstDestination };
   const owner = {
-    GetBindingRoots()
+    GetBindingRoots(out)
     {
-      return roots;
+      return Object.assign(out, roots);
     }
   };
   const controller = {
@@ -1479,7 +1479,7 @@ test("Tr2ActionSetExternalControllerVariable only relinks destination owner edit
   action.destinationOwner = "child";
   action.Link(controller);
   assertEquals(action.destination, firstDestination);
-  roots = [["Child", secondDestination], ["Backup", secondDestination]];
+  roots = { Child: secondDestination, Backup: secondDestination };
 
   // A value-only settle keeps the cached link even though the roots moved.
   new DictReader().ReadIRoot(action, { value: 4 });
@@ -1797,9 +1797,9 @@ test("controller actions match Carbon reset and attenuation edge cases", () =>
     GetOwner()
     {
       return {
-        GetBindingRoots()
+        GetBindingRoots(out)
         {
-          return [["Child", destination]];
+          return Object.assign(out, { Child: destination });
         }
       };
     },

@@ -327,7 +327,9 @@ export class Tr2StateMachineTransition extends INotify
   }
 
   /**
-   * Gets expression term metadata known by the linked controller.
+   * Gets the evaluator's expression terms, then, once linked, one "Variables" term per variable of the source state
+   * machine's controller (cpp:111-126). Carbon dereferences the machine and its controller once a source exists, so
+   * a source without either throws here.
    *
    * @adapted
    * @returns {Array<object>} New collection of supported functions and linked variables.
@@ -336,12 +338,12 @@ export class Tr2StateMachineTransition extends INotify
   {
     const result = [];
     CjsControllerExpressionProgram.addControllerTermInfo(result);
-    // Carbon dereferences the machine and controller once a source exists (cpp:116-118); a source linked before its
-    // machine has none, so that state lists no controller variables here.
-    const stateMachine = this._source ? this._source.GetStateMachine() : null;
-    const controller = stateMachine ? stateMachine.GetController() : null;
-    if (controller)
+
+    if (this._source !== null)
     {
+      // Tr2Controller::GetExpressionTermInfo (Tr2Controller.cpp:324-330) pushes the same record per variable that
+      // Carbon's loop here pushes.
+      const controller = this._source.GetStateMachine().GetController();
       controller.GetExpressionTermInfo(result);
     }
     return result;

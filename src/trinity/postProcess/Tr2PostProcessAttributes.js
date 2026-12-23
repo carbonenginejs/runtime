@@ -1037,7 +1037,7 @@ export class Tr2PostProcessAttributes extends IRoot
   }
 
   /**
-   * Retains JavaScript optional getter calls, default/coercion handling and
+   * Retains JavaScript optional getter calls, coercion handling and
    * alternate bloom arrays for non-native graph shapes. These non-update
    * adapters leave the established extraction algorithm unchanged.
    * Captures an authored post-process graph as an attribute set, enabling only the attributes whose source effect passed its own availability gate; the LUT slot is taken from the highest-sorted available LUT.
@@ -1051,8 +1051,8 @@ export class Tr2PostProcessAttributes extends IRoot
   FromPostProcess(postProcess, priority, intensity)
   {
     this.Reset();
-    this.intensity = Number(intensity ?? 0);
-    this.priority = Number(priority ?? Tr2PostProcessAttributes.MEDIUM_PRIORITY) | 0;
+    this.intensity = Number(intensity);
+    this.priority = Number(priority) | 0;
     if (!postProcess) return;
 
     const set = (name, value) => Tr2PostProcessAttributes.CopyValue(this, name, value, true);

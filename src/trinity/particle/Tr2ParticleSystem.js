@@ -385,8 +385,8 @@ export class Tr2ParticleSystem extends IInitialize
 
   /**
    * Rebuilds particle storage at Carbon's capped particle count, clearing live
-   * particles. Typed arrays replace aligned CPU allocations; this retained
-   * JS setter returns the new capacity and clears its cached empty bounds.
+   * particles (cpp:187-193). Typed arrays replace aligned CPU allocations; this
+   * retained JS setter returns the new capacity.
    *
    * @adapted
    * @param {number} value The requested particle capacity, capped at MAX_PARTICLE_COUNT.
@@ -395,11 +395,10 @@ export class Tr2ParticleSystem extends IInitialize
    */
   SetMaxParticleCount(value)
   {
+    const maxParticleCount = Math.min(Tr2ParticleSystem.MAX_PARTICLE_COUNT, Number(value) >>> 0);
     this._DestroyBuffers();
-    this._maxParticleCount = Math.min(Number(value) >>> 0, Tr2ParticleSystem.MAX_PARTICLE_COUNT);
+    this._maxParticleCount = maxParticleCount;
     this._BuildBuffers();
-    vec3.set(this.aabbMin, 0, 0, 0);
-    vec3.set(this.aabbMax, 0, 0, 0);
     return this._maxParticleCount;
   }
 

@@ -194,8 +194,10 @@ export class Tr2ActionSetExternalControllerVariable extends ITr2ControllerAction
   }
 
   /**
-   * Resolves `destination` by case-insensitively matching destinationOwner
-   * against the owner's binding roots.
+   * Resolves `destination` (cpp:80-117): takes the first of the controller owner's binding roots whose name matches
+   * destinationOwner case-insensitively. Carbon also returns unless the owner and its root object cast to
+   * ITr2ControllerOwner, and skips a matching root that does not; here an owner without GetBindingRoots gives no
+   * roots, and a matching root is taken whatever it is.
    *
    * @adapted
    * @carbon
@@ -203,22 +205,21 @@ export class Tr2ActionSetExternalControllerVariable extends ITr2ControllerAction
   _LinkToDestinationOwner()
   {
     this.destination = null;
-    if (!this._controller)
+
+    if (this._controller === null)
     {
       return;
     }
-    const owner = ITr2ControllerAction.getOwner(this._controller);
-    const roots = Tr2ActionSetExternalControllerVariable._getBindingRoots(owner);
-    const destinationOwner = this.destinationOwner.toLowerCase();
-    if (!destinationOwner)
+    const bindingPathRoots = {};
+    const owner = this._controller.GetOwner();
+    ITr2ControllerAction.callTarget(owner, "GetBindingRoots", bindingPathRoots);
+    const destOwner = this.destinationOwner.toLowerCase();
+
+    for (const [name, root] of Object.entries(bindingPathRoots))
     {
-      return;
-    }
-    for (const [name, value] of roots)
-    {
-      if (name.toLowerCase() === destinationOwner)
+      if (name.toLowerCase() === destOwner)
       {
-        this.destination = value;
+        this.destination = root;
         return;
       }
     }
@@ -245,35 +246,6 @@ export class Tr2ActionSetExternalControllerVariable extends ITr2ControllerAction
       return true;
     }
     return false;
-  }
-
-  /**
-   * Normalizes an owner's binding roots into name/value pairs, accepting an
-   * array, a Map, a `bindingRoots` property or a plain object.
-   *
-   * @param {*} owner The owner whose GetBindingRoots is called.
-   * @returns {Array<Array>} The binding roots as name and value pairs.
-   */
-  static _getBindingRoots(owner)
-  {
-    const roots = ITr2ControllerAction.callTarget(owner, "GetBindingRoots", {});
-    if (Array.isArray(roots))
-    {
-      return roots.map(entry => [String(entry[0] ?? ""), entry[1]]);
-    }
-    if (roots instanceof Map)
-    {
-      return Array.from(roots.entries()).map(([name, value]) => [String(name), value]);
-    }
-    if (ITr2ControllerAction.hasProperty(owner, "bindingRoots"))
-    {
-      return Object.entries(owner.bindingRoots);
-    }
-    if (roots && typeof roots === "object")
-    {
-      return Object.entries(roots);
-    }
-    return [];
   }
 }
 
