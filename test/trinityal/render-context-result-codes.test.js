@@ -13,7 +13,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { Tr2ConstantBufferAL, Tr2RenderContextALStub, Tr2ShaderProgramAL, Tr2VertexLayoutAL } from "../../npm/dist/trinityal/index.js";
+import { Tr2BufferAL, Tr2ConstantBufferAL, Tr2RenderContextALStub, Tr2ShaderProgramAL, Tr2VertexLayoutAL } from "../../npm/dist/trinityal/index.js";
 import { CjsWebgpuRenderContextAL } from "../../npm/dist/trinityal/webgpu/internal.js";
 import { Tr2RenderContextALWebgl2 } from "../../npm/dist/trinityal/webgl2/index.js";
 import { ALResult } from "../../npm/dist/trinityal/ALResult.js";
@@ -43,7 +43,7 @@ const VERBS = [
   [ "PopDepthStencil" ],
   [ "SetViewport", { x: 0, y: 0, width: 1, height: 1 } ],
   [ "ClearUav" ],
-  [ "CopySubBuffer" ],
+  [ "CopySubBuffer", new Tr2BufferAL(), 0, new Tr2BufferAL(), 0, 0 ],
   [ "DrawIndexedInstancedIndirect" ],
   [ "DrawInstancedIndirect" ],
   [ "RunComputeShaderIndirect" ],

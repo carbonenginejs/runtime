@@ -1486,22 +1486,25 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   }
 
   /**
-   * Binds the depth-stencil target.
+   * Binds the depth-stencil target, returning at once for the bound one, as
+   * Metal's (`Tr2RenderContextMetal.mm:742-760`).
    *
-   * @adapted a WebGPU pipeline carries the depth format, so a change of depth target marks the pipeline dirty
+   * @adapted a WebGPU pipeline carries the depth format, so a new depth target marks the pipeline dirty; null detaches
    * @param {object|null} depthStencil A `Tr2TextureAL`, or null to detach.
    * @returns {number} `S_OK`.
    */
   SetDepthStencil(depthStencil)
   {
     if (depthStencil && !depthStencil.IsValid()) depthStencil = null;
+    if (this._SameTarget(this._depthStencil, depthStencil)) return ALResult.S_OK;
 
+    // Metal's E_INVALIDARG for a valid texture with no Metal texture has no case here: IsValid tests the texture.
     this._workQueue.SetDepthAttachment(depthStencil ? depthStencil.TrinityALImpl_GetObject() : null);
 
     // A sampled depth's float shadow is not copied at unbind: the work queue
     // copies it before the draw or dispatch that reads it, when the depth has
     // changed (CjsWebgpuWorkQueue._RefreshDepthShadows).
-    if (!this._SameTarget(this._depthStencil, depthStencil)) this._pipelineDirty = true;
+    this._pipelineDirty = true;
 
     const next = depthStencil ? new Tr2TextureAL({ copy: depthStencil }) : null;
     if (this._depthStencil) this._depthStencil.Destroy();
@@ -3495,19 +3498,15 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   }
 
   /**
-   * Inserts a one-off marker into the capture.
+   * A GPU crash marker. Carbon's DX11 and DX12 send it to their crash
+   * trackers; Metal's is empty (`Tr2RenderContextMetal.mm:1333-1335`), and so
+   * is this, since WebGPU has no crash tracker either.
    *
-   * Real, unlike the stub's empty body: `insertDebugMarker` is what a WebGPU
-   * capture tool shows, and this is the only reason Carbon's markers exist.
-   *
-   * @adapted the marker goes to WebGPU's insertDebugMarker, as DX11 sends it to its crash-marker context; Metal's is empty
-   * @param {string} marker The label.
+   * @implemented
+   * @param {string} _marker The label; unused.
    */
-  AddGpuMarker(marker)
+  AddGpuMarker(_marker)
   {
-    const target = this._MarkerTarget();
-
-    if (target) target.insertDebugMarker(String(marker));
   }
 
   /**
@@ -3882,23 +3881,24 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   /**
    * Copies a byte range between two buffers.
    *
-   * Real when a frame is open. As Metal's (`Tr2RenderContextMetal.mm:281-294`),
-   * it goes through the work queue, which ends an open render pass first:
-   * WebGPU refuses a copy while a pass is open on the encoder.
+   * As Metal's (`Tr2RenderContextMetal.mm:281-294`), it goes through the work
+   * queue, which ends an open render pass first: WebGPU refuses a copy while a
+   * pass is open on the encoder.
    *
-   * @adapted
+   * @adapted the work queue encodes only inside a frame, as WebGPU commands need an open command encoder
    * @param {object} destination The destination `Tr2BufferAL`.
    * @param {number} destinationOffset Byte offset into it.
    * @param {object} source The source `Tr2BufferAL`.
    * @param {number} sourceOffset Byte offset into it.
    * @param {number} size Bytes to copy.
-   * @returns {number} An `ALResult`: whether the copy was encoded.
+   * @returns {number} `E_INVALIDARG` for an invalid buffer, else `S_OK`.
    */
   CopySubBuffer(destination, destinationOffset, source, sourceOffset, size)
   {
-    if (!this._commandEncoder) return ALResult.E_FAIL;
-    if (!destination || !source || !destination.IsValid() || !source.IsValid()) return ALResult.E_FAIL;
-    if (size <= 0) return ALResult.E_FAIL;
+    if (!destination.IsValid() || !source.IsValid())
+    {
+      return ALResult.E_INVALIDARG;
+    }
 
     this._workQueue.CopyBufferToBuffer(
       destination.TrinityALImpl_GetObject().GetDeviceBuffer(),
@@ -4131,7 +4131,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   /**
    * The upscaling currently set up.
    *
-   * @adapted JavaScript has no out-parameters, so the four values come back as a record
+   * @adapted JavaScript has no out-parameters, so the four values come back as a record; there is no technique
    * @returns {object} "No upscaling", in the four fields Carbon fills.
    */
   GetUpscalingSetup()
@@ -4367,7 +4367,8 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
       primitiveCount,
       vertexStreamZeroData,
       vertexStreamZeroStride,
-      this
+      this,
+      CjsWebgpuRenderContextAL.GetPrimaryRenderContext()
     );
   }
 
@@ -4394,7 +4395,8 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
       indexData,
       vertexStreamZeroData,
       vertexStreamZeroStride,
-      this
+      this,
+      CjsWebgpuRenderContextAL.GetPrimaryRenderContext()
     );
   }
 

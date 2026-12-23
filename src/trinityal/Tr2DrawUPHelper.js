@@ -22,11 +22,10 @@
 // `Tr2BufferAL`; here the context's `CreateBuffer` hands back a fresh buffer of
 // the running backend's kind, because a shared file cannot name one.
 //
-// ONE SIGNATURE DIFFERENCE. Carbon's methods take the render context AND the
-// device, because its `Tr2BufferAL::Create` wants the device. Ours reaches the
-// device through the context, as every other buffer creation here does, so the
-// parameter is gone. Carbon's two indexed overloads differ only in index width;
-// this is one method that reads the width off the array it is given.
+// Carbon's methods take the render context AND the device: the device creates
+// the buffers and the render context fills, binds and draws them. Carbon's two
+// indexed overloads differ only in index width; this is one method that reads
+// the width off the array it is given.
 
 import { ALResult, Failed } from "./ALResult.js";
 import { Tr2BufferDescriptionAL } from "./stub/Tr2BufferALStub.js";
@@ -144,16 +143,17 @@ export class Tr2DrawUPHelper
    * @param {ArrayBufferView} vertexStreamZeroData The vertices.
    * @param {number} vertexStreamZeroStride Bytes per vertex.
    * @param {object} renderContext The render context to bind and draw through.
+   * @param {object} device The primary render context, which creates the ring buffers.
    * @returns {number} An `ALResult` value.
    * @carbon
    */
-  DrawPrimitiveUP(topology, primitiveCount, vertexStreamZeroData, vertexStreamZeroStride, renderContext)
+  DrawPrimitiveUP(topology, primitiveCount, vertexStreamZeroData, vertexStreamZeroStride, renderContext, device)
   {
     if (primitiveCount === 0) return ALResult.S_OK;
 
     const vertexCount = this._VertexCount(topology, primitiveCount);
     const slot = this._nextRingVB;
-    const filled = this._FillVertices(vertexCount, vertexStreamZeroData, vertexStreamZeroStride, slot, renderContext);
+    const filled = this._FillVertices(vertexCount, vertexStreamZeroData, vertexStreamZeroStride, slot, renderContext, device);
 
     if (Failed(filled)) return filled;
 
@@ -177,6 +177,7 @@ export class Tr2DrawUPHelper
    * @param {ArrayBufferView} vertexStreamZeroData The vertices.
    * @param {number} vertexStreamZeroStride Bytes per vertex.
    * @param {object} renderContext The render context to bind and draw through.
+   * @param {object} device The primary render context, which creates the ring buffers.
    * @returns {number} An `ALResult` value.
    * @carbon
    */
@@ -187,7 +188,8 @@ export class Tr2DrawUPHelper
     indexData,
     vertexStreamZeroData,
     vertexStreamZeroStride,
-    renderContext
+    renderContext,
+    device
   )
   {
     if (primitiveCount === 0) return ALResult.S_OK;
@@ -206,7 +208,8 @@ export class Tr2DrawUPHelper
       vertexStreamZeroData,
       vertexStreamZeroStride,
       vertexSlot,
-      renderContext
+      renderContext,
+      device
     );
 
     if (Failed(filled)) return filled;
@@ -219,7 +222,7 @@ export class Tr2DrawUPHelper
 
     const ring = bytesPerIndex === 2 ? this._indexUP16 : this._indexUP32;
     const indexSlot = bytesPerIndex === 2 ? this._nextRingIB16 : this._nextRingIB32;
-    const indices = this._FillIndices(indexCount, indexData, bytesPerIndex, ring, indexSlot, renderContext);
+    const indices = this._FillIndices(indexCount, indexData, bytesPerIndex, ring, indexSlot, renderContext, device);
 
     if (Failed(indices)) return indices;
 
@@ -258,11 +261,12 @@ export class Tr2DrawUPHelper
    * @param {ArrayBufferView} vertexStreamZeroData The vertices.
    * @param {number} vertexStreamZeroStride Bytes per vertex.
    * @param {number} slot Ring slot to fill.
-   * @param {object} renderContext The render context.
+   * @param {object} renderContext The render context, which fills the buffer.
+   * @param {object} device The primary render context, which creates the buffer.
    * @returns {number} An `ALResult` value.
    * @carbon
    */
-  _FillVertices(vertexCount, vertexStreamZeroData, vertexStreamZeroStride, slot, renderContext)
+  _FillVertices(vertexCount, vertexStreamZeroData, vertexStreamZeroStride, slot, renderContext, device)
   {
     const totalSize = vertexCount * vertexStreamZeroStride;
 
@@ -279,7 +283,7 @@ export class Tr2DrawUPHelper
       // elements, so the buffer is described in words whatever the vertex
       // stride is. The stride the DRAW uses comes from `SetStreamSource`, not
       // from the description, so the two never have to agree.
-      const created = renderContext.CreateBuffer(
+      const created = device.CreateBuffer(
         Tr2BufferDescriptionAL.create__Stride(
           4,
           Math.floor((totalSize + 3) / 4),
@@ -307,11 +311,12 @@ export class Tr2DrawUPHelper
    * @param {number} bytesPerIndex Index width in bytes.
    * @param {Array<object|null>} ring The ring for this width.
    * @param {number} slot Ring slot to fill.
-   * @param {object} renderContext The render context.
+   * @param {object} renderContext The render context, which fills the buffer.
+   * @param {object} device The primary render context, which creates the buffer.
    * @returns {number} An `ALResult` value.
    * @carbon
    */
-  _FillIndices(indexCount, indices, bytesPerIndex, ring, slot, renderContext)
+  _FillIndices(indexCount, indices, bytesPerIndex, ring, slot, renderContext, device)
   {
     const existing = ring[slot];
 
@@ -319,7 +324,7 @@ export class Tr2DrawUPHelper
     // (`:74,164`), which comes to the same thing while the width is fixed.
     if (!existing || existing.GetDesc().count < indexCount)
     {
-      const created = renderContext.CreateBuffer(
+      const created = device.CreateBuffer(
         Tr2BufferDescriptionAL.create__Stride(bytesPerIndex, indexCount, Tr2GpuUsage.INDEX_BUFFER, Tr2CpuUsage.WRITE_OFTEN)
       );
 
@@ -369,7 +374,7 @@ export class Tr2DrawUPHelper
 // straight from source by its tests - `#trinityal/...` resolves to `src/` - and
 // raw Node cannot parse decorator syntax, so a decorator here breaks every test
 // that reaches this file without a build first.
-// States, all adapted against Tr2DrawUPHelper.cpp:28-150 (the file header says why): the device parameter is gone, the two indexed
+// States, all adapted against Tr2DrawUPHelper.cpp:28-150 (the file header says why): the two indexed
 // overloads are one that reads the index width, Destroy destroys the ring buffers Carbon releases by assignment, and the fill helpers
 // recreate a buffer through the context.
 meta.define("Tr2DrawUPHelper")(Tr2DrawUPHelper);

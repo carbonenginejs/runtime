@@ -89,6 +89,8 @@ function composed()
     }
   });
 
+  // The primary context creates the helper's ring buffers, as Carbon's contexts pass GetPrimaryRenderContext().
+  al.SetAsPrimary();
   al.CreateDevice();
   al.BeginScene();
 

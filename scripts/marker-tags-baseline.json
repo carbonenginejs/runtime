@@ -121,7 +121,7 @@
     "src/trinityal/webgpu/CjsWebgpuCapsAL.js": 1,
     "src/trinityal/webgpu/CjsWebgpuConstantBufferAL.js": 4,
     "src/trinityal/webgpu/CjsWebgpuFenceAL.js": 1,
-    "src/trinityal/webgpu/CjsWebgpuRenderContextAL.js": 15,
+    "src/trinityal/webgpu/CjsWebgpuRenderContextAL.js": 14,
     "src/trinityal/webgpu/CjsWebgpuSamplerStateAL.js": 3,
     "src/trinityal/webgpu/CjsWebgpuShaderAL.js": 4,
     "src/trinityal/webgpu/CjsWebgpuShaderProgramAL.js": 3,

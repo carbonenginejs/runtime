@@ -52,6 +52,7 @@ const ready = () =>
 {
   const al = new CjsWebgpuRenderContextAL();
 
+  al.SetAsPrimary();
   al.CreateDevice();
   al.BeginScene();
   al.log = recordContextEvents(al);
@@ -601,12 +602,12 @@ test("debug markers pop on the encoder that pushed them", () =>
   al.SetIndices__Stride(deviceBuffer("indices"), 2);
   al.DrawIndexedInstanced(3, 1, 0, 0, 0);
 
-  // Now a pass is open, so markers reach it.
+  // Now a pass is open, so the debug groups reach it. AddGpuMarker is a crash marker, empty as Metal's.
   al.PushGpuMarker("hull");
   al.AddGpuMarker("pass0");
   al.PopGpuMarker();
 
-  assert.deepEqual(marks, [ "pass.push:hull", "pass.mark:pass0", "pass.pop" ]);
+  assert.deepEqual(marks, [ "pass.push:hull", "pass.pop" ]);
   assert.equal(log.includes("beginRenderPass"), true);
 });
 
@@ -677,9 +678,9 @@ test("CopySubBuffer encodes a real copy, and refuses outside a frame", () =>
   });
   const buffer = deviceBuffer;
 
-  // copyBufferToBuffer is a command-encoder verb, so it needs the encoder
-  // BeginScene creates and nothing else.
-  assert.ok(Failed(al.CopySubBuffer(buffer("dst"), 0, buffer("src"), 0, 64)));
+  // copyBufferToBuffer is a command-encoder verb, so the work queue refuses
+  // it before BeginScene creates the encoder.
+  assert.throws(() => al.CopySubBuffer(buffer("dst"), 0, buffer("src"), 0, 64), /CopyBufferToBuffer outside a frame/);
 
   al.CreateDevice();
   al.BeginScene();
@@ -687,10 +688,10 @@ test("CopySubBuffer encodes a real copy, and refuses outside a frame", () =>
   assert.equal(al.CopySubBuffer(buffer("dst"), 16, buffer("src"), 4, 64), ALResult.S_OK);
   assert.deepEqual(copies, [ [ "src", 4, "dst", 16, 64 ] ]);
 
-  // An invalid buffer or an empty range is a caller error a backend catches.
-  assert.ok(Failed(al.CopySubBuffer(buffer("dst"), 0, new Tr2BufferAL(), 0, 64)));
-  assert.ok(Failed(al.CopySubBuffer(buffer("dst"), 0, buffer("src"), 0, 0)));
-  assert.equal(copies.length, 1);
+  // An invalid buffer is refused and an empty range goes through, as Metal's (Tr2RenderContextMetal.mm:281-294).
+  assert.equal(al.CopySubBuffer(buffer("dst"), 0, new Tr2BufferAL(), 0, 64), ALResult.E_INVALIDARG);
+  assert.equal(al.CopySubBuffer(buffer("dst"), 0, buffer("src"), 0, 0), ALResult.S_OK);
+  assert.equal(copies.length, 2);
 
   // WebGPU refuses a copy while a render pass is open on the encoder, so the
   // copy ends the pass first, as Metal's work queue switches to a blit encoder.

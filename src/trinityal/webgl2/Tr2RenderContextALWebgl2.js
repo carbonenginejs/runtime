@@ -887,14 +887,14 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
   }
 
   /**
-   * The back buffer's pixel format (`Tr2PrimaryRenderContextDx11.cpp:505-508`).
+   * The back buffer's pixel format (`Tr2PrimaryRenderContextDx11.cpp:516-519`).
    *
    * @implemented
    * @returns {number} A `PixelFormat` value.
    */
   GetBackBufferFormat()
   {
-    return this._defaultBackBuffer.IsValid() ? this._defaultBackBuffer.GetFormat() : PixelFormat.PIXEL_FORMAT_UNKNOWN;
+    return this._defaultBackBuffer.GetFormat();
   }
 
   /**
@@ -2725,7 +2725,7 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
    */
   DrawIndexedPrimitiveUP(numVertices, primitiveCount, indexData, vertexStreamZeroData, vertexStreamZeroStride)
   {
-    return this._drawUP.DrawIndexedPrimitiveUP(this._topology, numVertices, primitiveCount, indexData, vertexStreamZeroData, vertexStreamZeroStride, this);
+    return this._drawUP.DrawIndexedPrimitiveUP(this._topology, numVertices, primitiveCount, indexData, vertexStreamZeroData, vertexStreamZeroStride, this, Tr2RenderContextALWebgl2.GetPrimaryRenderContext());
   }
 
   /**
@@ -2739,7 +2739,7 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
    */
   DrawPrimitiveUP(primitiveCount, vertexStreamZeroData, vertexStreamZeroStride)
   {
-    return this._drawUP.DrawPrimitiveUP(this._topology, primitiveCount, vertexStreamZeroData, vertexStreamZeroStride, this);
+    return this._drawUP.DrawPrimitiveUP(this._topology, primitiveCount, vertexStreamZeroData, vertexStreamZeroStride, this, Tr2RenderContextALWebgl2.GetPrimaryRenderContext());
   }
 
   /**
@@ -3213,7 +3213,7 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
   }
 }
 
-// States against dx11/Tr2RenderContextDx11.cpp and Tr2PrimaryRenderContextDx11.cpp (stub/Tr2RenderContextStub.cpp:325 for GetTotalVideoMemory, dx12/Tr2RenderContextDx12.h:159 for DestroyMainThreadRenderContext, metal/Tr2RenderContextMetal.h:230 for GetPresentParamaters, which only metal declares). Implemented: the dx11 checks, return codes and bookkeeping on the GL context. Adapted: IsValid (also fails on a lost GL context), BeginScene, GetBackBufferFormat (UNKNOWN before the back buffer exists), SetRenderTarget (slot first, as every AL port here), the out-parameter getters, and the calls whose binding the GL context defers to the draw (SetStreamSource, SetIndices__Stride, SetSrv and SetSampler), SetRenderStatesImpl (an array, not a pair pointer and count), the draw calls (no CCP_STATS counters), RenderPassHint and EndRenderPassHint (metal-only; GL has no render-pass object), EnableUpscaling (accepts any technique), ReleaseDeviceResources (dx11 does nothing) and Destroy. NotSupported: WebGL2 has no compute shaders or UAVs (ClearUav, RunComputeShader, RunComputeShaderIndirect) and no NVIDIA Aftermath (GetGpuStateMarker, GetGpuPageFaultResource, AddGpuMarker).
+// States against dx11/Tr2RenderContextDx11.cpp and Tr2PrimaryRenderContextDx11.cpp (stub/Tr2RenderContextStub.cpp:325 for GetTotalVideoMemory, dx12/Tr2RenderContextDx12.h:159 for DestroyMainThreadRenderContext, metal/Tr2RenderContextMetal.h:230 for GetPresentParamaters, which only metal declares). Implemented: the dx11 checks, return codes and bookkeeping on the GL context. Adapted: IsValid (also fails on a lost GL context), BeginScene, SetRenderTarget (slot first, as every AL port here), the out-parameter getters, and the calls whose binding the GL context defers to the draw (SetStreamSource, SetIndices__Stride, SetSrv and SetSampler), SetRenderStatesImpl (an array, not a pair pointer and count), the draw calls (no CCP_STATS counters), RenderPassHint and EndRenderPassHint (metal-only; GL has no render-pass object), EnableUpscaling (accepts any technique), ReleaseDeviceResources (dx11 does nothing) and Destroy. NotSupported: WebGL2 has no compute shaders or UAVs (ClearUav, RunComputeShader, RunComputeShaderIndirect) and no NVIDIA Aftermath (GetGpuStateMarker, GetGpuPageFaultResource, AddGpuMarker).
 meta.define({
   name: "Tr2RenderContextALWebgl2",
   inherit: [ Tr2RenderContextAL ]
