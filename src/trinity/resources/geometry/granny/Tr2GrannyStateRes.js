@@ -231,7 +231,7 @@ export class Tr2GrannyStateRes extends BlueAsyncRes
    *
    * @adapted the GState binding that sets m_anim_bound is not ported: answers whether a file is held and every
    *   referenced animation has a resource attached, without asking whether each is good, where Carbon returns
-   *   m_anim_bound
+   *   m_anim_bound; fixes Carbon known defect CE-443: a clip named twice counts once
    * @returns {boolean}
    * @carbon
    */
@@ -239,12 +239,18 @@ export class Tr2GrannyStateRes extends BlueAsyncRes
   {
     if (!this._gStateFile) return false;
 
-    // Quirk (Tr2GrannyStateRes.cpp:149-153; Carbon known defect CE-443): IsAllAnimGood, which gates m_anim_bound,
-    // compares the reference count, duplicates included, with the map's, so a GSF that names one clip twice never binds.
-    const animFiles = this.GetGStateAnimFileRefPaths();
-    if (animFiles.length !== this._animations.size) return false;
+    // Fix (Tr2GrannyStateRes.cpp:149-153; Carbon known defect CE-443): Carbon's IsAllAnimGood, which gates
+    // m_anim_bound, compares the reference count, duplicates included, with the map's, so a GSF that names one clip
+    // twice never binds; the port compares the distinct references.
+    const path = this.GetPath();
+    const animPaths = new Set(this.GetGStateAnimFileRefPaths().map(reference => Tr2GrannyStateRes.ResolveAnimPath(reference, path)));
+    if (animPaths.size !== this._animations.size) return false;
 
-    return animFiles.every(reference => this._animations.has(Tr2GrannyStateRes.ResolveAnimPath(reference, this.GetPath())));
+    for (const animPath of animPaths)
+    {
+      if (!this._animations.has(animPath)) return false;
+    }
+    return true;
   }
 
 
@@ -319,6 +325,9 @@ be.define({
   // IBlueAsyncResNotifyTarget is ported (blue/interfaces), but this class does not implement its ReleaseCachedData,
   // RebuildCachedData and RemoveCachedData (ours): listing it would install the interface's abstract throwers and make a cast
   // to it succeed.
+  // Fix (Tr2GrannyStateRes.cpp:215-234; Carbon known defect CE-343): Carbon's ReleaseCachedData runs Cleanup for any
+  // child's release, which unbinds the state machine and leaves every child's notify list until the state resource
+  // reloads; the port has no ReleaseCachedData, so a child's release unbinds nothing.
   inherit: [ BlueAsyncRes, ICacheable ],
 })(Tr2GrannyStateRes);
 // Tr2GrannyStateRes_Blue.cpp:25-26, in Carbon's order.
