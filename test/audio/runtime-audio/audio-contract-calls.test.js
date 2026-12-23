@@ -63,7 +63,7 @@ test("stretch audio projects the listener and retains its headless placement", t
   assert.deepEqual(positions, [ [ 4, 0, 0 ], [ 0, 0, 0 ] ]);
 });
 
-test("stretch audio faces every emitter a fixed front and top, and places the mid one with Carbon's arithmetic (CE-388)", t =>
+test("stretch audio faces every emitter a fixed front and top, and keeps the mid one at the source behind it (fixes CE-388)", t =>
 {
   const previous = AudGameObjResource.manager;
   t.after(() => { AudGameObjResource.manager = previous; });
@@ -79,13 +79,15 @@ test("stretch audio faces every emitter a fixed front and top, and places the mi
   stretch.Update([ 0, 0, 0 ], [ 10, 0, 0 ]);
   assert.deepEqual(placed.map(([ front, top ]) => [ front, top ]), Array(3).fill([ [ 0, 1, 0 ], [ 0, 0, 1 ] ]));
 
-  // Behind the source the offset is kept or dropped by the offset point's world position (cpp:56-59).
+  // Behind the source the emitter stays at the source wherever the beam is; between the ends it follows the camera.
   placed.length = 0;
   listener.GetPosition = () => [ 95, 0, 0 ];
   stretch.Update([ 100, 0, 0 ], [ 110, 0, 0 ]);
   listener.GetPosition = () => [ -5, 0, 0 ];
   stretch.Update([ 0, 0, 0 ], [ 10, 0, 0 ]);
-  assert.deepEqual([ placed[2][2], placed[5][2] ], [ [ 95, 0, 0 ], [ 0, 0, 0 ] ]);
+  listener.GetPosition = () => [ 104, 7, 0 ];
+  stretch.Update([ 100, 0, 0 ], [ 110, 0, 0 ]);
+  assert.deepEqual([ placed[2][2], placed[5][2], placed[8][2] ], [ [ 100, 0, 0 ], [ 0, 0, 0 ], [ 104, 0, 0 ] ]);
 });
 
 test("a stretch audio's destructor stops its emitters (StretchAudio.cpp:45-48)", async () =>

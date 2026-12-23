@@ -83,13 +83,14 @@ export class Tr2AudioStretchBase extends IInitialize
    * the stretch emitter between them, following the camera while it is between, every emitter facing a fixed front
    * (0,1,0) and top (0,0,1).
    *
-   * Quirk (Tr2AudioStretchBase.cpp:56-59; Carbon known defect CE-388): the camera's offset along the beam is clamped
-   * only to the beam's length, not to its start, and the test that keeps it asks `Dot( dp, dest + offset ) > 0`, the
-   * offset point's world position, not the offset; so with the camera behind the source the emitter goes behind it
-   * or stays at it depending on where the beam is in the world. Reproduced.
+   * Fix (Tr2AudioStretchBase.cpp:56-59; Carbon known defect CE-388): Carbon clamps the camera's offset along the beam
+   * only to the beam's length, not to its start, and keeps it when `Dot( dp, dest + offset ) > 0`, the offset point's
+   * world position, so with the camera behind the source the emitter goes behind it or stays at it by where the beam
+   * is in the world. The test here asks the offset itself, so behind the source the emitter stays at the source.
    *
-   * @adapted the audio listener's position stands in for Tr2Renderer::GetViewPosition (cpp:53), as the audio layer
-   *   does not import trinity; the source's position before a listener is registered
+   * @adapted fixes CE-388 (the offset is tested, not its world position); the audio listener's position stands in for
+   *   Tr2Renderer::GetViewPosition (cpp:53), as the audio layer does not import trinity; the source's position before a
+   *   listener is registered
    * @carbon
    * @param {ArrayLike<number>} sourcePosition The source's world position.
    * @param {ArrayLike<number>} destPosition The destination's world position.
@@ -116,7 +117,7 @@ export class Tr2AudioStretchBase extends IInitialize
       if (!(offsetLength <= dpLength)) offset = offset.map(value => value / offsetLength * dpLength);
 
       const moved = [ sourcePosition[0] + offset[0], sourcePosition[1] + offset[1], sourcePosition[2] + offset[2] ];
-      const dest = dp[0] * moved[0] + dp[1] * moved[1] + dp[2] * moved[2] > 0 ? moved : [ sourcePosition[0], sourcePosition[1], sourcePosition[2] ];
+      const dest = dp[0] * offset[0] + dp[1] * offset[1] + dp[2] * offset[2] > 0 ? moved : [ sourcePosition[0], sourcePosition[1], sourcePosition[2] ];
       this.stretchEmitter.SetPosition(FRONT, TOP, dest);
     }
   }
