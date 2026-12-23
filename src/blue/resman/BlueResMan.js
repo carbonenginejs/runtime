@@ -1096,7 +1096,7 @@ export class BlueResMan extends IBlueResMan
   /**
    * `ReserveBackgroundLoadMemory` (BlueResMan.cpp:402-419): adds the size to the memory in use.
    *
-   * @adapted the budget limits nothing until the scheduler manages it, so the wait while over budget is left out
+   * @adapted the budget limits nothing until the scheduler manages it: no wait while over budget, so no timeout that warns and adds nothing
    * @param {number} size Bytes to reserve.
    * @returns {void}
    * @carbon

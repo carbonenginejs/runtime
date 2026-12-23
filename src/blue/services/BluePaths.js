@@ -452,7 +452,7 @@ export class BluePaths extends IBluePaths
   async GetFileContentsWithYield(path)
   {
     const stream = await this.GetStreamFromPath(path);
-    if (stream === null) throw new Error(`Couldn't read ${path}`);
+    if (stream === null) throw new Error("Couldn't open file");
     return stream;
   }
 
