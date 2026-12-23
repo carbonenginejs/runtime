@@ -5,7 +5,7 @@ import * as CcpLog from "#logging";
 import { meta } from "#schema";
 import { blue } from "#blue";
 import { Tr2Blitter } from "./Tr2Blitter.js";
-import { TriDebugTextRenderer } from "./TriDebugTextRenderer.js";
+import { TriDebugFont, TriDebugFontStyle, TriDebugTextRenderer } from "./TriDebugTextRenderer.js";
 import { TriLineSet } from "./line/TriLineSet.js";
 import { Tr2RenderUtils } from "./Tr2RenderUtils.js";
 import { Tr2RenderContext, Tr2RenderContext_GetMainThreadRenderContext } from "./context/Tr2RenderContext.js";
@@ -51,6 +51,9 @@ const PLANE_SCRATCH = vec4.create();
 
 // Scratch for printfImmediate__Rect's colour, which the text renderer draws with at once.
 const COLOR_SCRATCH = vec4.create();
+
+/** printfImmediate__XY's Tr2Rect, refilled on every call. */
+const PRINT_RECT = { left: 0, top: 0, right: 0, bottom: 0 };
 
 // THERE WAS A REVERSE MAP HERE AND IT IS GONE. A register-number-to-name table
 // looked necessary because a caller reading a pipeline's DECLARED bindings has a
@@ -672,6 +675,50 @@ export class Tr2Renderer
       return;
     }
     Tr2Renderer._debugTextRenderer.VprintfImmediate(renderContext, font, rect, format, Tr2Renderer.colorToVec4(COLOR_SCRATCH, color), msg, args);
+  }
+
+  /**
+   * Carbon PrintfImmediate( renderContext, x, y, color, format, msg, ... ) (Tr2Renderer.cpp:640-669): formats the text
+   * and draws it at once in the small font, in a 1024 by 512 rectangle at x, y inside the viewport, ending at x when
+   * the format is right-aligned; nothing without a debug text renderer. The variadic arguments arrive as a rest array,
+   * which VprintfImmediate takes in place of the va_list.
+   *
+   * @implemented
+   * @param {Tr2RenderContext} renderContext The context to draw through.
+   * @param {number} x The text's left inside the viewport, or its right when right-aligned.
+   * @param {number} y The text's top inside the viewport.
+   * @param {number} color Packed ARGB.
+   * @param {number} format TriDebugFontStyle bits.
+   * @param {string} msg printf format.
+   * @param {...*} args Format arguments.
+   * @carbon
+   */
+  static printfImmediate__XY(renderContext, x, y, color, format, msg, ...args)
+  {
+    if (!Tr2Renderer._debugTextRenderer)
+    {
+      return;
+    }
+
+    const viewport = renderContext.GetViewport();
+
+    const rect = PRINT_RECT;
+    if (format & TriDebugFontStyle.TRI_DFS_RIGHT)
+    {
+      rect.top = y + Math.trunc(viewport.y);
+      rect.left = x + Math.trunc(viewport.x) - 1024;
+      rect.bottom = rect.top + 512;
+      rect.right = x + Math.trunc(viewport.x);
+    }
+    else
+    {
+      rect.top = y + Math.trunc(viewport.y);
+      rect.left = x + Math.trunc(viewport.x);
+      rect.bottom = rect.top + 512;
+      rect.right = rect.left + 1024;
+    }
+    Tr2Renderer._debugTextRenderer.VprintfImmediate(renderContext, TriDebugFont.TRI_DBG_FONT_SMALL, rect, format,
+      Tr2Renderer.colorToVec4(COLOR_SCRATCH, color), msg, args);
   }
 
   /**

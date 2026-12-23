@@ -346,6 +346,8 @@ test("portable generated resource steps initialize and emit render intents", () 
   graph.SetSize(2);
   graph.Add(12);
   graph.Add(3);
+  // m_maxValue is the maximum the last Render drew (Tr2LineGraph.cpp:206-209); nothing renders here, so it is set.
+  graph._maxValue = 12;
   let scaleChanges = 0;
   const renderGraphs = new TriStepRenderLineGraph();
   renderGraphs.lineGraphs.push(graph);

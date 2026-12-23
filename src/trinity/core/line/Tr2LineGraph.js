@@ -4,8 +4,34 @@ import { exposure as be } from "#be";
 // Hand-maintained from Carbon source, promoted out of generated intake.
 import { type } from "#schema";
 import { vec4 } from "#math/vec4";
+import { color as colorMath } from "#math/color";
+import { Failed, Tr2BufferAL } from "#trinityal";
+import { Topology, Tr2CpuUsage, Tr2GpuUsage } from "#consts/render-context";
 import { Tr2DeviceResource } from "../device/Tr2DeviceResource.js";
 import { Tr2DeviceResourceState } from "../device/deviceResourceState.js";
+import { Tr2Effect } from "../../shader/Tr2Effect.js";
+import { Tr2EffectStateManager } from "../../shader/Tr2EffectStateManager.js";
+import { Tr2VertexDefinition } from "../vertex/Tr2VertexDefinition/index.js";
+import { Tr2VariableStore } from "../variable/Tr2VariableStore.js";
+import { TriVariableContentType } from "../../generated/trinityCore/enums.js";
+import { Tr2RenderContext_GetMainThreadRenderContext } from "../context/Tr2RenderContext.js";
+import { Tr2Renderer } from "../Tr2Renderer.js";
+import { TriDebugFontStyle } from "../TriDebugTextRenderer.js";
+
+/** LINEGRAPH_EFFECT_PATH (Tr2LineGraph.cpp:19). */
+const LINEGRAPH_EFFECT_PATH = "res:/Graphics/Effect/Utility/LineGraph.fx";
+
+/** sizeof( LineGraphVertex ): one Vector2 position (cpp:10-13). */
+const VERTEX_STRIDE = 8;
+
+/** s_lineGraphEffect (cpp:15): the effect every graph draws with, made by the first prepare. */
+let lineGraphEffect = null;
+
+/** s_lineGraphScale (cpp:16): the global lineGraphScale variable. */
+let lineGraphScale = null;
+
+/** s_lineGraphColor (cpp:17): the global lineGraphColor variable. */
+let lineGraphColor = null;
 
 /** A rolling sample history with named markers and running statistics, drawn as a line graph. */
 @be.define({
@@ -33,6 +59,27 @@ export class Tr2LineGraph extends ICcpStatisticsAccumulator
 
   /** @carbon */
   _markers = [];
+
+  /** m_primitiveCount (unsigned int): the line list's lines, one fewer than the samples. @carbon */
+  _primitiveCount = 0;
+
+  /** m_isPrepared (bool) @carbon */
+  _isPrepared = false;
+
+  /** m_maxValue (float): the largest sample the last Render drew. @carbon */
+  _maxValue = 0;
+
+  /** m_vertexBuffer (Tr2BufferAL): the line list's two positions per line. @carbon */
+  _vertexBuffer = new Tr2BufferAL();
+
+  /** m_vertexDeclaration: UNINITIALIZED_DECLARATION until the first prepare. @carbon */
+  _vertexDeclaration = Tr2EffectStateManager.Unknown;
+
+  /** Ours: the positions Render writes before copying them into the mapping, which hands out bytes. */
+  _vertices = new Float32Array(0); // alloc: empty until the first Render sizes it
+
+  /** Ours: `_vertices` as bytes, for the copy. */
+  _vertexBytes = new Uint8Array(0); // alloc: empty until the first Render sizes it
 
   /** m_name (std::string) [READWRITE, PERSIST] */
   @type.string
@@ -105,61 +152,244 @@ export class Tr2LineGraph extends ICcpStatisticsAccumulator
   }
 
   /**
-   * Carbon: Tr2LineGraph::OnPrepareResources (Tr2LineGraph.cpp:41-106), private, the
-   * Tr2DeviceResource hook.
+   * Carbon: Tr2LineGraph::OnPrepareResources (Tr2LineGraph.cpp:41-106), private, the Tr2DeviceResource hook: the
+   * FLOAT32_2 POSITION vertex declaration, the WRITE_OFTEN line-list vertex buffer of (size - 1) * 2 positions, and the
+   * shared line-graph effect with its lineGraphScale and lineGraphColor global variables; prepared once the effect has
+   * a shader state interface.
    *
-   * Not implemented. It builds the line-list vertex buffer (Tr2BufferAL, WRITE_OFTEN), the
-   * FLOAT32_2 POSITION vertex declaration handle (Tr2EffectStateManager), and the shared
-   * line-graph effect with the lineGraphScale / lineGraphColor global variables
-   * (LINEGRAPH_EFFECT_PATH); none of that device path is ported for this class, and
-   * Tr2LineGraph is not registered as a Tr2DeviceResource.
-   *
-   * @notImplemented not yet ported: clears m_isPrepared; with no data sets m_primitiveCount to 0 and answers true;
-   *   otherwise builds the FLOAT32_2 POSITION vertex declaration, the WRITE_OFTEN line-list vertex buffer of (size - 1)
-   *   * 2 vertices and the shared line-graph effect with its lineGraphScale and lineGraphColor global variables, and
-   *   sets m_isPrepared once the effect has a shader state interface
-   * @returns {boolean} Never returns.
+   * @implemented
+   * @returns {boolean} False when the vertex declaration cannot be made, otherwise true, prepared or not.
    * @carbon
    */
   _OnPrepareResources()
   {
-    throw new Error("Tr2LineGraph._OnPrepareResources requires the unported line-graph vertex buffer, vertex declaration and effect path.");
+    this._isPrepared = false;
+
+    if (this._data.length === 0)
+    {
+      this._primitiveCount = 0;
+      return true;
+    }
+
+    if (this._vertexDeclaration === Tr2EffectStateManager.Unknown)
+    {
+      const vd = new Tr2VertexDefinition();
+      vd.Add("FLOAT32_2", "POSITION");
+      this._vertexDeclaration = Tr2EffectStateManager.getVertexDeclarationHandle(vd);
+      if (this._vertexDeclaration === Tr2EffectStateManager.Unknown)
+      {
+        return false;
+      }
+    }
+
+    if (!this._vertexBuffer.IsValid())
+    {
+      this._primitiveCount = this._data.length - 1;
+
+      // Data sets are rendered as line lists, rather than strips, to allow one draw call for all data sets.
+      const vbSize = this._primitiveCount * 2 * VERTEX_STRIDE;
+      if (vbSize)
+      {
+        const renderContext = Tr2RenderContext_GetMainThreadRenderContext();
+        const created = this._vertexBuffer.Create__Stride(1, vbSize, Tr2GpuUsage.VERTEX_BUFFER, Tr2CpuUsage.WRITE_OFTEN, null,
+          renderContext);
+        if (Failed(created))
+        {
+          return true;
+        }
+      }
+    }
+
+    if (lineGraphEffect === null)
+    {
+      const store = Tr2VariableStore.globalStore();
+      lineGraphScale = store.RegisterVariableInternal("lineGraphScale", TriVariableContentType.TRIVARIABLE_FLOAT, 1);
+      const white = vec4.fromValues(1, 1, 1, 1); // alloc: once, with the shared effect
+      lineGraphColor = store.RegisterVariableInternal("lineGraphColor", TriVariableContentType.TRIVARIABLE_COLOR, white);
+
+      lineGraphEffect = new Tr2Effect();
+      lineGraphEffect.SetEffectPathName(LINEGRAPH_EFFECT_PATH);
+    }
+
+    if (!this._vertexBuffer.IsValid() || this._vertexDeclaration === Tr2EffectStateManager.Unknown
+      || lineGraphEffect === null)
+    {
+      return true;
+    }
+
+    const effectRes = lineGraphEffect.GetShaderStateInterface();
+    if (!effectRes)
+    {
+      return true;
+    }
+
+    this._isPrepared = true;
+    return true;
   }
 
   /**
-   * Carbon: Tr2LineGraph::ReleaseResources (Tr2LineGraph.cpp:108-114), the ITriDeviceResource hook.
+   * Carbon: Tr2LineGraph::ReleaseResources (Tr2LineGraph.cpp:108-114), the ITriDeviceResource hook: drops the vertex
+   * buffer and declaration and clears m_isPrepared.
    *
-   * Not implemented: it drops the vertex buffer and declaration that OnPrepareResources
-   * would have made (see _OnPrepareResources).
-   *
-   * @notImplemented not yet ported: drops the vertex buffer and declaration and clears m_isPrepared
-   * @param {number} _storage A TriStorage value.
+   * @adapted JavaScript has no destructors: the buffer is destroyed where Carbon assigns an empty one
+   * @param {number} _storage A TriStorage value; unused, as in Carbon.
    * @returns {void}
    * @carbon
    */
   ReleaseResources(_storage)
   {
-    throw new Error("Tr2LineGraph.ReleaseResources requires the unported line-graph vertex buffer and declaration.");
+    this._vertexBuffer.Destroy();
+    this._vertexDeclaration = Tr2EffectStateManager.Unknown;
+
+    this._isPrepared = false;
   }
 
   /**
-   * Carbon: Tr2LineGraph::Render (Tr2LineGraph.cpp:175-306).
+   * Carbon: Tr2LineGraph::Render (Tr2LineGraph.cpp:175-306): prepares when not prepared and returns if that fails,
+   * writes the line list from the circular data while recording m_maxValue, prints the marker labels, sets the
+   * lineGraphScale and lineGraphColor variables and draws the line list with the line-graph effect.
    *
-   * Not implemented. It needs _OnPrepareResources (see there), the buffer map/write of the
-   * line vertices, Tr2Renderer::PrintfImmediate for the marker labels (unported), and the
-   * effect's ApplyAllStateForPass / ApplyMaterialDataForPass with a line-list draw.
-   *
-   * @notImplemented not yet ported: prepares when not prepared and returns if that fails, writes the line vertices from
-   *   the circular data while recording m_maxValue, prints the marker labels, sets the lineGraphScale and
-   *   lineGraphColor variables and draws the line list with the line-graph effect
-   * @param {number} _scale The vertical scale.
-   * @param {object} _renderContext The Tr2RenderContext.
+   * @adapted the mapping hands out bytes, so the positions are written to a retained Float32Array and copied in
+   * @param {number} scale The vertical scale.
+   * @param {object} renderContext The Tr2RenderContext.
    * @returns {void}
    * @carbon
    */
-  Render(_scale, _renderContext)
+  Render(scale, renderContext)
   {
-    throw new Error("Tr2LineGraph.Render requires the unported line-graph device path and Tr2Renderer.PrintfImmediate.");
+    if (this._isPrepared && (lineGraphEffect === null || !lineGraphEffect.GetShaderStateInterface()))
+    {
+      this._isPrepared = false;
+    }
+
+    if (!this._isPrepared)
+    {
+      this.PrepareResources();
+
+      if (!this._isPrepared)
+      {
+        return;
+      }
+    }
+
+    const mapped = this._vertexBuffer.MapForWriting(renderContext);
+    if (Failed(mapped.result))
+    {
+      return;
+    }
+
+    if (this._vertices.length !== this._primitiveCount * 4)
+    {
+      this._vertices = new Float32Array(this._primitiveCount * 4); // alloc: retained staging, resized only with the data
+      this._vertexBytes = new Uint8Array(this._vertices.buffer); // alloc: the staging's bytes, made with it
+    }
+    const verts = this._vertices;
+    let v = 0;
+
+    const data = this._data;
+    const count = data.length;
+
+    const step = Math.fround(2 / (count - 1));
+
+    let x = -1;
+
+    this._maxValue = 0;
+
+    // Data is stored in a circular buffer - start at the oldest one,
+    // where the current index is and the next item would go.
+    let p = this._currentIndex;
+    for (let i = this._currentIndex; i < count - 1; ++i)
+    {
+      if (data[p] > this._maxValue)
+      {
+        this._maxValue = data[p];
+      }
+
+      verts[v++] = x;
+      verts[v++] = data[p];
+
+      verts[v++] = x + step;
+      verts[v++] = data[p + 1];
+
+      ++p;
+      x = Math.fround(x + step);
+    }
+
+    // Then take the ones from the start of the buffer up the current index.
+    if (this._currentIndex > 0)
+    {
+      verts[v++] = x;
+      verts[v++] = data[p];
+
+      p = 0;
+      verts[v++] = x + step;
+      verts[v++] = data[p];
+
+      // Don't increment p - it was set to what would have been p+1 in the loop.
+      x = Math.fround(x + step);
+
+      for (let i = 0; i < this._currentIndex - 1; ++i)
+      {
+        if (data[p] > this._maxValue)
+        {
+          this._maxValue = data[p];
+        }
+
+        verts[v++] = x;
+        verts[v++] = data[p];
+
+        verts[v++] = x + step;
+        verts[v++] = data[p + 1];
+
+        ++p;
+        x = Math.fround(x + step);
+      }
+    }
+
+    mapped.data.set(this._vertexBytes);
+    this._vertexBuffer.UnmapForWriting(renderContext);
+
+    if (this._markers.length > 0)
+    {
+      const viewport = renderContext.GetViewport();
+
+      const yiTop = Math.trunc(Math.fround(Math.fround(0.1) * viewport.height));
+      const yiBottom = Math.trunc(Math.fround(Math.fround(0.95) * viewport.height));
+      let yi = yiTop;
+
+      const color = colorMath.toARGB(this.color);
+      for (const marker of this._markers)
+      {
+        const markerX = Math.fround(-1 + Math.fround(marker.ticksLeft * step));
+
+        const xi = Math.trunc(Math.fround(Math.fround(Math.fround(markerX + 1) * 0.5) * viewport.width));
+        for (const value of marker.values)
+        {
+          // Bug (Tr2LineGraph.cpp:285; Carbon known defect CE-452): the marker text is the printf format, as CE-431's is;
+          // a conversion in it throws for want of an argument, where Carbon's reads past its va_list.
+          Tr2Renderer.printfImmediate__XY(renderContext, xi, yi, color, TriDebugFontStyle.TRI_DFS_LEFT, value);
+          yi += 10;
+
+          if (yi > yiBottom)
+          {
+            yi = yiTop;
+          }
+        }
+      }
+    }
+
+    const effectRes = lineGraphEffect.GetShaderStateInterface();
+    lineGraphScale.SetValue(scale);
+    lineGraphColor.SetValue(this.color);
+
+    effectRes.ApplyAllStateForPass(0, 0, renderContext);
+    lineGraphEffect.ApplyMaterialDataForPass(0, 0, renderContext);
+
+    const esm = renderContext.GetEffectStateManager();
+    esm.ApplyVertexDeclaration(this._vertexDeclaration);
+    esm.ApplyStreamSource(0, this._vertexBuffer, 0, VERTEX_STRIDE);
+    renderContext.SetTopology(Topology.TOP_LINES);
+    renderContext.DrawPrimitive(0, this._primitiveCount);
   }
 
   /**
@@ -198,9 +428,8 @@ export class Tr2LineGraph extends ICcpStatisticsAccumulator
    * Carbon method SetSize (MAP_METHOD_AND_WRAP).
    *
    * @param {number} size How many samples to retain; truncated and at least 0. New samples are 0.
-   * @notImplemented not yet ported: resets the vertex buffer to an empty one and clears m_isPrepared, neither of which
-   *   this class holds. The body resizes the data with zeros and resets the current index as Carbon does, and coerces
-   *   size to a non-negative integer where Carbon takes an unsigned int
+   * @adapted coerces size to a non-negative integer where Carbon takes an unsigned int, and destroys the vertex buffer
+   *   where Carbon assigns an empty one, as JavaScript has no destructors
    */
   SetSize(size)
   {
@@ -214,6 +443,10 @@ export class Tr2LineGraph extends ICcpStatisticsAccumulator
       while (this._data.length < length) this._data.push(0);
     }
     this._currentIndex = 0;
+
+    // Vertex buffer must reflect new data set size
+    this._vertexBuffer.Destroy();
+    this._isPrepared = false;
   }
 
   /**
@@ -250,20 +483,15 @@ export class Tr2LineGraph extends ICcpStatisticsAccumulator
   }
 
   /**
-   * The largest sample currently in the history.
+   * Carbon: Tr2LineGraph::GetMaxValue (Tr2LineGraph.cpp:328-331): the largest sample the last Render drew.
    *
-   * @returns {number} The largest sample, or 0 when none is above 0.
+   * @returns {number} m_maxValue.
    * @implemented
    * @carbon
    */
   GetMaxValue()
   {
-    let maximum = 0;
-    for (const value of this._data)
-    {
-      if (value > maximum) maximum = value;
-    }
-    return maximum;
+    return this._maxValue;
   }
 
 

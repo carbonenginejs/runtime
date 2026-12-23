@@ -103,6 +103,8 @@ function graphStep()
   const graph = new Tr2LineGraph();
   graph.SetSize(2);
   graph.Add(12);
+  // m_maxValue is the maximum the last Render drew (Tr2LineGraph.cpp:206-209); nothing renders here, so it is set.
+  graph._maxValue = 12;
   const step = new TriStepRenderLineGraph();
   step.lineGraphs.push(graph);
   return step;

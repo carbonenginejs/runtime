@@ -25,8 +25,7 @@ await ImportAllDistModules();
 const SKIP = new Map([
   [ "Tr2DeviceResource", "the base itself; its _OnPrepareResources is abstract" ],
   [ "Tr2ReflectionProbe", "the stub has no compute stage; refusal and target rebuild are covered in swapchain-probe-device-resource.test.js" ],
-  [ "EveLineSet", "bare set has no line effect, so it never prepares (before or after release)" ],
-  [ "Tr2LineGraph", "_OnPrepareResources is @notImplemented (line-graph vertex buffer unported)" ]
+  [ "EveLineSet", "bare set has no line effect, so it never prepares (before or after release)" ]
 ]);
 
 /** Classes whose constructor takes what their release needs (Tr2Sprite2dDisplayList.cpp:52 dirties its owner). */
