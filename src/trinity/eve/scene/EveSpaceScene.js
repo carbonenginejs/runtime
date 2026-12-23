@@ -2823,9 +2823,11 @@ export class EveSpaceScene extends ITr2Scene
    *   split colouring (cpp:2862-2868), over the frame;
    * - the instanced mesh manager's ReportUsedScreenSizes (cpp:2870).
    *
-   * @adapted Carbon's secondary transparent and additive draw (cpp:2803-2818)
-   *   draws an empty list, and its primary batch clearing (cpp:2845-2846)
-   *   belongs to the driver's batch manager here.
+   * @adapted Ours, until the view split: this is EndView for the main view only (EveSceneView.cpp:28-42), so its cull
+   *   mode is CULLMODE_CW, BeginManagedRendering's default, and view.temporal and view.lensflares are on: the
+   *   last-frame store and the lens flares always run. Carbon's secondary transparent and additive draw
+   *   (cpp:2803-2818) draws an empty list, and its primary batch clearing (cpp:2845-2846) belongs to the driver's
+   *   batch manager here.
    * @param {Tr2RenderContext} renderContext The frame's context.
    * @returns {void}
    */
