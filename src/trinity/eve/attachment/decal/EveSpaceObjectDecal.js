@@ -903,7 +903,10 @@ export class EveSpaceObjectDecal extends IInitialize
    * itself in the list and the renderer asks it for batches later, which is why
    * everything expensive happens here and GetBatches only submits.
    *
-   * @adapted Ours: asks IsGood first, which renews the device resource; one _BuildGeometry builds the index buffers.
+   * @adapted Ours: asks IsGood first, which renews the device resource. One _BuildGeometry stands for
+   *   CreateStaticIndexBuffers and CreateDecalIndexBuffers; without static lists it selects triangles whether or not
+   *   buildDecalBuffers is set, where Carbon selects only when it is; a failed build clears _decalGeometry, where
+   *   Carbon's static builder leaves the previous one. Returns whether the decal was added, where Carbon returns void.
    * @param {Array} out Renderable list.
    * @param {object} _meshCache Carbon's DecalMeshCache, only used by the
    *   selection path to avoid re-mapping hull buffers; unused here because a
@@ -1060,7 +1063,8 @@ export class EveSpaceObjectDecal extends IInitialize
    * passes author no cull mode, so RM_DECAL's CULLMODE_CW applies (Tr2EffectStateManager.cpp:54-56) and every triangle
    * of a decal on a mirrored part is culled: the decal is not seen.
    *
-   * @adapted Ours: asks the effect IsGood too; the declaration handle is computed from the mesh's elements.
+   * @adapted Ours: asks the effect IsGood too; the declaration handle is computed from the mesh's elements; the
+   *   decalDPCount statistic is not counted.
    * @param {object} batches The accumulator batches are committed to.
    * @param {number} batchType The batch type being collected.
    * @param {object} perObjectData This decal's per-object data.
