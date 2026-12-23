@@ -271,7 +271,8 @@ test("mesh queries answer the output and throw Carbon's result messages (cpp:102
   assert.deepEqual(resource.GetAllMeshMorphNamesNoDigits(0), [ "smile", "frown_left" ]);
 
   assert.throws(() => resource.GetMeshName(2), /^Error: Mesh index out of range$/u);
-  assert.throws(() => resource.GetMeshAreaCount(-1), /Mesh index out of range/u);
+  // Carbon compares the index as a signed granny_int32x, so -1 (0xffffffff) passes and reads past the list (CE-409).
+  assert.throws(() => resource.GetMeshAreaCount(-1), TypeError);
   assert.throws(() => resource.GetMeshMorphName(0, 2), /Morph target index out of range/u);
   // An unloaded resource keeps the constructor's m_useCMF true (cpp:153), so Carbon's CMF branch refuses it.
   assert.throws(() => new TriGrannyRes().GetMeshName(0), /Tried to use an invalid CMF file/u);

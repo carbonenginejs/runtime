@@ -622,10 +622,14 @@ export class TriGrannyRes extends BlueAsyncRes
    * The mesh a query is about, or the reason there is none.
    *
    * The checks the Granny branch of each mesh query opens with (TriGrannyRes.cpp:1038-1046,
-   * repeated in every query). Adapted: the failure message is thrown.
+   * repeated in every query).
    *
-   * @adapted
-   * @param {number} meshIx Mesh index.
+   * Bug (TriGrannyRes.cpp:1044, :1084, :1120, :1161, :1206, :1244, :1286, :1349; Carbon known defect CE-409): the
+   * unsigned index is compared as a signed granny_int32x, so an index of 2^31 or more passes and reads past the mesh
+   * list; here that read gives undefined and the query throws.
+   *
+   * @adapted JavaScript has no Be::Result: the failure message is thrown.
+   * @param {number} meshIx Mesh index, an unsigned 32-bit integer.
    * @returns {object} The projected mesh.
    * @throws {Error} "Tried to get file info on an invalid Granny file" or "Mesh index out of range".
    */
@@ -635,9 +639,9 @@ export class TriGrannyRes extends BlueAsyncRes
 
     if (!fi) throw new Error("Tried to get file info on an invalid Granny file");
 
-    if (meshIx >>> 0 >= fi.meshes.length) throw new Error("Mesh index out of range");
+    if ((meshIx | 0) >= fi.meshes.length) throw new Error("Mesh index out of range");
 
-    return fi.meshes[meshIx];
+    return fi.meshes[meshIx >>> 0];
   }
 
   /**
