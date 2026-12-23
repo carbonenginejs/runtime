@@ -352,7 +352,7 @@ export class Tr2ImpostorManager extends IInitialize
    * highest-priority recaptures. JS Map order breaks equal-priority ties;
    * native unordered-map iteration does not promise an ordering.
    *
-   * @adapted
+   * @adapted a Map iterates in insertion order where Carbon's unordered map promises none; the quad vertex is packed into a DataView
    * @carbon
    */
   EndUpdate()
@@ -423,7 +423,7 @@ export class Tr2ImpostorManager extends IInitialize
    * capture strip. JS context options replace native Clear bit flags.
    *
    * @param {object} renderContext The context to bind and clear through.
-   * @adapted
+   * @adapted the context's Clear takes an options object where Carbon passes clear flags
    * @carbon
    */
   BeginUpdateAtlas(renderContext)
@@ -451,7 +451,7 @@ export class Tr2ImpostorManager extends IInitialize
    * wrapper has null storage, represented by the native empty AL value here.
    *
    * @param {object} renderContext The context to restore targets and copy through.
-   * @adapted
+   * @adapted JavaScript has no conversion operators: GetRenderTarget names the copy source, and an empty AL texture stands for a failed one
    * @carbon
    */
   EndUpdateAtlas(renderContext)
@@ -479,7 +479,7 @@ export class Tr2ImpostorManager extends IInitialize
    * @param {number} index The capture queue position; selects that tile of the capture strip as the viewport.
    * @param {object} renderContext The context whose viewport is set.
    * @returns {ITr2ImpostorSource|null} The queued object to render, or null for an invalid atlas or index.
-   * @adapted
+   * @adapted an index equal to the queue length answers null; Carbon reads past the queue there, which JavaScript cannot reproduce
    * @carbon
    */
   BeginImpostorUpdate(index, renderContext)
