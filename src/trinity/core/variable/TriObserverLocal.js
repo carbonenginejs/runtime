@@ -125,7 +125,8 @@ export class TriObserverLocal extends ITriObserverLocal
    * JavaScript returns a boolean and leases invocation-local pooled vectors,
    * released even on nested calls or failure; the native method returns void.
    *
-   * @adapted JavaScript has no stack vectors: the three temporaries are leased from the pool and returned in a finally
+   * @adapted JavaScript has no stack vectors: the three temporaries are leased from the pool and returned in a finally,
+   *   two of them tested for null first. Answers whether an observer was updated where Carbon returns nothing
    * @param {Float32Array} worldTransform World matrix.
    * @returns {boolean} Whether an observer was updated.
    * @carbon
@@ -285,7 +286,9 @@ export class TriObserverLocal extends ITriObserverLocal
    * returns a change flag; a registered nominal audio contract replaces native
    * dynamic_cast without loading the optional audio module.
    *
-   * @adapted Ours: the emitter class is found by its registered name, so the optional audio layer is not imported
+   * @adapted Ours: the emitter class is found by its registered name, so the optional audio layer is not imported, and
+   *   no emitter is found when the name is not registered. The argument is coerced to a boolean, and the answer is
+   *   whether the stored state changed where Carbon returns nothing
    * @param {boolean} mute Desired state.
    * @returns {boolean} Whether the stored state changed.
    * @carbon
