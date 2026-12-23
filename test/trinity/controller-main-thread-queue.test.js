@@ -357,9 +357,9 @@ test("a missing transition destination logs Carbon's CCP_LOGERR text (Tr2StateMa
   assert.deepEqual(reports, ["Invalid destination state name nowhere for state machine transition"]);
 
   // Linking a source with no state machine resolves nothing and logs nothing
-  // (Tr2StateMachineTransition.cpp:43-47), then compiles the condition against
-  // the missing machine (cpp:48), which throws here.
+  // (Tr2StateMachineTransition.cpp:43-47). Carbon then compiles the condition
+  // against the missing machine (cpp:48); ours leaves it uncompiled (CE-445, fixed).
   reports.length = 0;
-  assert.throws(() => new Tr2StateMachineTransition().Link({ GetStateMachine: () => null }), TypeError);
+  new Tr2StateMachineTransition().Link({ GetStateMachine: () => null });
   assert.deepEqual(reports, []);
 });

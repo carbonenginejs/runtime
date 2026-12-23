@@ -82,11 +82,12 @@ export class Tr2StateMachineTransition extends INotify
    * Links this transition to its source state: resolves the destination when the source has a state machine, then
    * compiles the condition against that machine.
    *
-   * Bug (Tr2StateMachineTransition.cpp:44-48; Carbon known defect CE-445): the destination is resolved only when the
-   * source has a state machine, but the condition is compiled against it untested. With no machine, or a machine
-   * with no controller, Carbon dereferences null; here SetExpr throws reading the variable view.
+   * Fix (Tr2StateMachineTransition.cpp:44-48; Carbon known defect CE-445): Carbon resolves the destination only when
+   * the source has a state machine, but compiles the condition against it untested, and dereferences null with no
+   * machine or a machine with no controller. Ours compiles only when both exist, so until then the condition is empty
+   * and the transition cannot activate.
    *
-   * @implemented
+   * @adapted fixes CE-445: the condition is compiled only when the source's machine and its controller exist
    * @param {Tr2StateMachineState} state Source state whose machine owns the transition.
    * @returns {void}
    * @carbon
@@ -96,11 +97,16 @@ export class Tr2StateMachineTransition extends INotify
     this.Unlink();
 
     this._source = state;
-    if (this._source.GetStateMachine())
+    const stateMachine = this._source.GetStateMachine();
+    if (stateMachine)
     {
       this._UpdateDestination();
     }
-    this._evaluator.SetExpr(this.condition, this._source.GetStateMachine());
+    // Fix (Tr2StateMachineTransition.cpp:48; Carbon known defect CE-445): Carbon compiles against the machine untested.
+    if (stateMachine && stateMachine.GetController())
+    {
+      this._evaluator.SetExpr(this.condition, stateMachine);
+    }
   }
 
   /**
@@ -126,7 +132,8 @@ export class Tr2StateMachineTransition extends INotify
    * @param {string} propertyName Exposed authored member name.
    * @returns {boolean} True after the notification is handled.
    * @carbon
-   * @adapted the graph root's OnModified dispatches to this per-member body.
+   * @adapted the graph root's OnModified dispatches to this per-member body; fixes CE-445: a condition edit compiles
+   *   only when the source's machine and its controller exist, and otherwise leaves the condition empty
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
    */
   _OnNotifyMember(propertyName)
@@ -138,7 +145,16 @@ export class Tr2StateMachineTransition extends INotify
 
     if (IsMatch(propertyName, "condition"))
     {
-      this._evaluator.SetExpr(this.condition, this._source.GetStateMachine());
+      // Fix (Tr2StateMachineTransition.cpp:26; Carbon known defect CE-445): Carbon compiles against the machine untested.
+      const stateMachine = this._source.GetStateMachine();
+      if (stateMachine && stateMachine.GetController())
+      {
+        this._evaluator.SetExpr(this.condition, stateMachine);
+      }
+      else
+      {
+        this._evaluator.Clear();
+      }
       if (this._source)
       {
         this._source.UpdateVariableMask();
@@ -252,12 +268,13 @@ export class Tr2StateMachineTransition extends INotify
   /**
    * Evaluates an arbitrary expression against the source's state machine in a local evaluator (cpp:128-147).
    *
-   * Bug (Tr2StateMachineTransition.cpp:134-135; Carbon known defect CE-445): the source's state machine and its
-   * controller are used untested. With either missing Carbon dereferences null; here SetExpr throws reading the
-   * variable view.
+   * Fix (Tr2StateMachineTransition.cpp:134-135; Carbon known defect CE-445): Carbon uses the source's state machine
+   * and its controller untested, and dereferences null with either missing. Ours refuses as Carbon does without a
+   * source.
    *
    * @adapted no reference out-parameter: returns the value, and throws each BlueStdResult error as a
-   *   CjsControllerExpressionEvaluateError carrying Carbon's message, without its BLUE_STD_RESULT code.
+   *   CjsControllerExpressionEvaluateError carrying Carbon's message, without its BLUE_STD_RESULT code; fixes CE-445:
+   *   a source without a machine or controller is refused as no source is.
    * @param {string} expression Expression to evaluate.
    * @returns {number} The value.
    * @throws {CjsControllerExpressionEvaluateError} With no source, for an expression that does not parse, or when the
@@ -269,8 +286,14 @@ export class Tr2StateMachineTransition extends INotify
     {
       throw new CjsControllerExpressionEvaluateError({ expression, reason: "controller needs to be running when evaluating expressions" });
     }
+    // Fix (Tr2StateMachineTransition.cpp:135; Carbon known defect CE-445): Carbon uses the machine untested.
+    const stateMachine = this._source.GetStateMachine();
+    if (!stateMachine || !stateMachine.GetController())
+    {
+      throw new CjsControllerExpressionEvaluateError({ expression, reason: "controller needs to be running when evaluating expressions" });
+    }
     const expr = new Tr2ControllerExpression();
-    const error = expr.SetExpr(expression, this._source.GetStateMachine());
+    const error = expr.SetExpr(expression, stateMachine);
     if (error !== "")
     {
       throw new CjsControllerExpressionEvaluateError({ expression, reason: error });

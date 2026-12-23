@@ -293,7 +293,7 @@ test("a present controller must provide GetExpressionTermInfo for transition ter
   assert.throws(() => transition.GetExpressionTermInfo(), { name: "TypeError", message: /GetExpressionTermInfo/ });
 });
 
-test("null source, machine and controller give Carbon's answers, and throw where Carbon dereferences", t =>
+test("null source, machine and controller give Carbon's answers, or CE-445's fixed ones", t =>
 {
   const transition = new Type();
   transition.condition = "1";
@@ -304,25 +304,29 @@ test("null source, machine and controller give Carbon's answers, and throw where
     { name: "CjsControllerExpressionEvaluateError", message: /controller needs to be running when evaluating expressions/ });
   assert.ok(Array.isArray(transition.GetExpressionTermInfo()));
   const source = State("source");
-  // Link tests the machine for the destination, then compiles against it untested (cpp:44-48).
-  assert.throws(() => transition.Link(source), TypeError);
+  // CE-445, fixed: Carbon compiles against the machine untested (cpp:44-48); ours leaves the condition empty.
+  transition.Link(source);
+  assert.equal(transition.CanActivate(0n), false);
   assert.equal(transition.GetSource(), source);
   assert.equal(transition.GetDestination(), null);
   assert.equal(source.GetStateMachine(), null);
-  // Carbon dereferences the source's machine once a source exists (cpp:116-118, :135).
+  // Carbon dereferences the source's machine once a source exists (cpp:116-118); EvaluateExpression refuses (CE-445).
   assert.throws(() => transition.GetExpressionTermInfo(), TypeError);
-  assert.throws(() => transition.EvaluateExpression("2 + 3"), TypeError);
+  assert.throws(() => transition.EvaluateExpression("2 + 3"),
+    { name: "CjsControllerExpressionEvaluateError", message: /controller needs to be running when evaluating expressions/ });
   const machine = new Tr2StateMachine(), destination = State("target");
   machine.states.Append(source);
   machine.states.Append(destination);
   source.Link(machine);
   transition.name = "target";
-  // ... and the machine's controller (Tr2ControllerExpression.cpp:546).
-  assert.throws(() => transition.Link(source), TypeError);
+  // ... and without the machine's controller (Tr2ControllerExpression.cpp:546), fixed as CE-445.
+  transition.Link(source);
   t.after(() => { transition.Unlink(); source.Unlink(); ExecuteMainThreadActions(); });
   assert.equal(machine.GetController(), null);
   assert.equal(transition.GetDestination(), destination);
-  assert.throws(() => transition.EvaluateExpression("2 + 3"), TypeError);
+  assert.equal(transition.CanActivate(0n), false);
+  assert.throws(() => transition.EvaluateExpression("2 + 3"),
+    { name: "CjsControllerExpressionEvaluateError", message: /controller needs to be running when evaluating expressions/ });
   assert.throws(() => transition.GetExpressionTermInfo(), TypeError);
   transition.Unlink();
   assert.equal(transition.GetSource(), null);

@@ -177,9 +177,11 @@ test("clip reset acts on an EveSpaceObject2 owner through Carbon's mode switch",
   action.locatorIndex = -1;
   action.Start(controller);
   assert.deepEqual(Array.from(calls.at(-1)), positions[1].position);
-  // CE-56: Carbon takes rand() % 0 on an empty set with a negative index; the NaN index throws here.
+  // CE-56, fixed: Carbon takes rand() % 0 on an empty set with a negative index; ours does nothing.
   owner.GetLocatorsForSet = () => [];
-  assert.throws(() => action.Start(controller), TypeError);
+  const beforeEmpty = calls.length;
+  action.Start(controller);
+  assert.equal(calls.length, beforeEmpty);
   const before = calls.length;
   action.resetBehavior = ResetBehavior.OBJECT_CENTER;
   action.Start({ GetOwner: () => ({ ResetClipSphereCenter() { calls.push("plain"); } }) });
