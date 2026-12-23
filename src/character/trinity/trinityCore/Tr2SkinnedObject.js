@@ -356,7 +356,7 @@ export class Tr2SkinnedObject extends IRoot
    * bounding box in world space, tightened against the camera frustum.
    * Carbon's five output vectors become the returned Obb.
    *
-   * @adapted
+   * @adapted returns the Obb, or null without local bounds, where Carbon fills five output vectors and returns a bool.
    * @param {mat4} localToWorld The skinning transform.
    * @param {TriFrustum|null} cameraFrustum Frustum to clip against, or null.
    * @returns {Obb|null} The box, or null without local bounds.

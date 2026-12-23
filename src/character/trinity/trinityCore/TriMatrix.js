@@ -431,9 +431,9 @@ export class TriMatrix extends IRoot
   }
 
   /**
-   * IPythonMethods::Destroy (IPythonMethods.h:14): there is no Python wrapper to release.
+   * IPythonMethods::Destroy (IPythonMethods.h:14): empty, as Carbon's TriMatrix::Destroy is (TriMatrix.cpp:14-17).
    *
-   * @notSupported
+   * @implemented
    * @carbon
    */
   Destroy()
@@ -441,9 +441,10 @@ export class TriMatrix extends IRoot
   }
 
   /**
-   * IPythonMethods::GetAttr (IPythonMethods.h:17): there is no Python host, so no attribute is handled.
+   * IPythonMethods::GetAttr (IPythonMethods.h:17): no attribute, as Carbon's TriMatrix::GetAttr returns none
+   * (TriMatrix.cpp:20-25).
    *
-   * @notSupported
+   * @implemented
    * @param {string} name The attribute name.
    * @returns {null} Not handled.
    * @carbon
@@ -456,7 +457,7 @@ export class TriMatrix extends IRoot
   /**
    * IPythonMethods::SetAttr (IPythonMethods.h:22): there is no Python host, so no assignment is handled.
    *
-   * @notSupported
+   * @notSupported no Python host assigns attributes; Carbon's TriMatrix::SetAttr returns true (TriMatrix.cpp:28-34).
    * @param {string} name The attribute name.
    * @param {*} value The value.
    * @returns {boolean} False: not handled.
@@ -470,7 +471,7 @@ export class TriMatrix extends IRoot
   /**
    * IPythonMethods::Repr (IPythonMethods.h:26): there is no Python host, so no repr is supplied.
    *
-   * @notSupported
+   * @notSupported no Python host asks for a repr; Carbon's formats the sixteen values (TriMatrix.cpp:37-60).
    * @returns {null} Not handled.
    * @carbon
    */

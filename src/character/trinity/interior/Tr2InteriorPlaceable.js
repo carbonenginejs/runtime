@@ -389,15 +389,15 @@ export class Tr2InteriorPlaceable extends IRoot
   }
 
   /**
-   * Starts the native resource load after persisted fields have been populated.
+   * Starts the native resource load after persisted fields have been populated, as Carbon's Initialize does
+   * (Interior/Tr2InteriorPlaceable.cpp:287-291); the load is `LoadPlaceableRes`'s.
    *
-   * @adapted
+   * @implemented
    * @returns {boolean} Always true; the load completes later.
    * @carbon
    */
   Initialize()
   {
-    // Adapted: the installed resource manager loads objects asynchronously.
     this.LoadPlaceableRes();
     return true;
   }
@@ -490,9 +490,9 @@ export class Tr2InteriorPlaceable extends IRoot
   }
 
   /**
-   * Assigns the path and starts loading, as the native direct setter does.
+   * Assigns the path and starts loading, as the native direct setter does (Interior/Tr2InteriorPlaceable.cpp:404-408).
    *
-   * @adapted
+   * @implemented
    * @param {string} path The placeable resource path.
    * @returns {void}
    * @carbon
@@ -500,7 +500,6 @@ export class Tr2InteriorPlaceable extends IRoot
   SetPlaceableResPath(path)
   {
     this.placeableResPath = path;
-    // Adapted: publication follows asynchronous LoadObject completion.
     this.LoadPlaceableRes();
   }
 

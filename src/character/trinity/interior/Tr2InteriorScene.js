@@ -1299,7 +1299,7 @@ export class Tr2InteriorScene extends IInitialize
   /**
    * Carbon ConstructKey (h:241, cpp:1276-1283); BigInt retains all 64 bits.
    *
-   * @adapted
+   * @adapted a JavaScript number keeps 53 integer bits, so the int64 key is a BigInt wrapped to 64 signed bits.
    * @param {number} objectGroup The object group, in bits 48 and up.
    * @param {number} batchGroup The `Tr2InteriorBatchGroup`, from bit 32.
    * @returns {bigint} The 64-bit signed sort key.
