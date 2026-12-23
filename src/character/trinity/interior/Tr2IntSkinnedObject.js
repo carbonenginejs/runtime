@@ -22,6 +22,7 @@ import { quat } from "#math/quat";
 import { vec4 } from "#math/vec4";
 import { vec3 } from "#math/vec3";
 import { mat4 } from "#math/mat4";
+import { box3 } from "#math/box3";
 import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
 import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTelemetryCategory.js";
 
@@ -498,9 +499,7 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    * Utilities/BoundingBox.cpp:211-265 does. A single matrix has the same byte
    * layout in the row-vector donor and column-vector runtime convention.
    *
-   * @adapted one retained vec3 scratch replaces the temporary corner array.
-   *   Matrix_inline.h:560-576 TransformCoord requires float32 intermediates and
-   *   a zero result when homogeneous W is zero; gl-matrix's W fallback differs.
+   * @implemented
    * @param {vec3} min Receives the world minimum.
    * @param {vec3} max Receives the world maximum.
    * @returns {boolean} Whether local bounds were available.
@@ -510,43 +509,7 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
   {
     if (!this.GetLocalBoundingBox(min, max)) return false;
 
-    const minX = min[0], minY = min[1], minZ = min[2];
-    const maxX = max[0], maxY = max[1], maxZ = max[2];
-    const transform = this.GetSkinningTransform();
-    const { vec3_2 } = Tr2IntSkinnedObject.scratch;
-    const f32 = Math.fround;
-
-    for (let i = 0; i < 8; i++)
-    {
-      const x = i & 1 ? maxX : minX;
-      const y = i & 2 ? maxY : minY;
-      const z = i & 4 ? maxZ : minZ;
-      const norm = f32(f32(f32(f32(transform[3] * x) + f32(transform[7] * y)) + f32(transform[11] * z)) + transform[15]);
-
-      if (norm === 0)
-      {
-        vec3.set(vec3_2, 0, 0, 0);
-      }
-      else
-      {
-        for (let axis = 0; axis < 3; axis++)
-        {
-          const coordinate = f32(f32(f32(f32(x * transform[axis]) + f32(y * transform[axis + 4])) + f32(z * transform[axis + 8])) + transform[axis + 12]);
-          vec3_2[axis] = f32(coordinate / norm);
-        }
-      }
-
-      if (i === 0)
-      {
-        vec3.copy(min, vec3_2);
-        vec3.copy(max, vec3_2);
-      }
-      else
-      {
-        vec3.min(min, min, vec3_2);
-        vec3.max(max, max, vec3_2);
-      }
-    }
+    box3.bounds.boundingBoxTransformCarbon(min, max, this.GetSkinningTransform());
     return true;
   }
 

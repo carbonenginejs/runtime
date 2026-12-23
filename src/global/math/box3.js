@@ -1402,8 +1402,62 @@ box3.bounds.intersectAxisAlignedBoxRayCarbon = function (out, minBounds, maxBoun
     return minT < maxT;
 };
 
+/**
+ * Carbon: BoundingBoxTransform (trinity/trinity/Utilities/BoundingBox.cpp:211-265)
+ *
+ * Replaces the bounds with the axis-aligned bounds of their eight corners after the transform. Each corner goes
+ * through TransformCoord in float32 (Matrix_inline.h:560-576): a zero homogeneous W gives the zero point, where
+ * gl-matrix's W fallback differs.
+ *
+ * @param {vec3} min The bounds' minimum; receives the transformed minimum.
+ * @param {vec3} max The bounds' maximum; receives the transformed maximum.
+ * @param {mat4} transform The transform; a single matrix ports with Carbon's byte layout.
+ * @returns {void}
+ */
+box3.bounds.boundingBoxTransformCarbon = function (min, max, transform)
+{
+    const minX = min[0], minY = min[1], minZ = min[2];
+    const maxX = max[0], maxY = max[1], maxZ = max[2];
+    const corner = vec3_1;
+    const f32 = Math.fround;
+
+    for (let i = 0; i < 8; i++)
+    {
+        const x = i & 1 ? maxX : minX;
+        const y = i & 2 ? maxY : minY;
+        const z = i & 4 ? maxZ : minZ;
+        const norm = f32(f32(f32(f32(transform[3] * x) + f32(transform[7] * y)) + f32(transform[11] * z)) + transform[15]);
+
+        if (norm === 0)
+        {
+            vec3.set(corner, 0, 0, 0);
+        }
+        else
+        {
+            for (let axis = 0; axis < 3; axis++)
+            {
+                const coordinate = f32(f32(f32(f32(x * transform[axis]) + f32(y * transform[axis + 4])) + f32(z * transform[axis + 8])) + transform[axis + 12]);
+                corner[axis] = f32(coordinate / norm);
+            }
+        }
+
+        if (i === 0)
+        {
+            vec3.copy(min, corner);
+            vec3.copy(max, corner);
+        }
+        else
+        {
+            vec3.min(min, min, corner);
+            vec3.max(max, max, corner);
+        }
+    }
+};
+
 // box3.bounds.intersectAxisAlignedBoxRayCarbon scratch for the degenerate-bounds branch.
 const vec3_0 = vec3.create();
+// box3.bounds.boundingBoxTransformCarbon scratch: the corner being transformed.
+const vec3_1 = vec3.create();
 
 export const {
     bounds,

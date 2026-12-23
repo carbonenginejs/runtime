@@ -485,3 +485,19 @@ test("packed tangent goldens match runtime-resource GR2 shader inputs", () =>
         [ 0.5, 0.25, 0.25, 0.75 ]
     );
 });
+
+test("box3.bounds.boundingBoxTransformCarbon bounds the eight transformed corners, as Carbon's BoundingBoxTransform", () =>
+{
+    // A quarter turn about z then a move along x: x goes to y and y to -x (Utilities/BoundingBox.cpp:211-265).
+    const transform = mat4.fromZRotation(mat4.create(), Math.PI / 2);
+    transform[12] = 10;
+    const min = Float32Array.of(-1, -2, -3), max = Float32Array.of(1, 2, 3);
+    box3.bounds.boundingBoxTransformCarbon(min, max, transform);
+    const expected = [ [ 8, -1, -3 ], [ 12, 1, 3 ] ];
+    [ min, max ].forEach((value, i) => value.forEach((component, axis) => assert.ok(Math.abs(component - expected[i][axis]) < 1e-5)));
+
+    // A zero homogeneous W gives the zero point for every corner (Matrix_inline.h:560-576).
+    const flat = new Float32Array(16);
+    box3.bounds.boundingBoxTransformCarbon(min, max, flat);
+    assert.deepEqual([ ...min, ...max ], [ 0, 0, 0, 0, 0, 0 ]);
+});
