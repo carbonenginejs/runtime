@@ -158,7 +158,7 @@ export class EveProceduralMethodRandom extends IEveProceduralSelectionMethod
    * and pick the first cumulative threshold above it. Carbon uses
    * srand((int)m_seed) + rand() % totalWeight on the shared CRT stream.
    *
-   * @adapted
+   * @adapted JavaScript has no integer division fault: a zero total weight returns early where Carbon's rand() % 0 faults.
    * @carbon
    */
   SelectARandomParameter()

@@ -62,7 +62,7 @@ export class IEveProceduralSelectionMethod extends IRoot
    *
    * @param {string} _name The variable name; unused by the default.
    * @param {number} _value The variable value; unused by the default.
-   * @adapted
+   * @implemented
    * @carbon
    */
   SetProceduralMethodVariable(_name, _value)
