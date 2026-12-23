@@ -479,6 +479,7 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
    *
    * @param {object} description A `Tr2BufferDescriptionAL`.
    * @param {ArrayBufferView|null} [initialData] Initial contents.
+   * @param {boolean} [implementationOnly=false] When true, returns `{ result, implementation }` with this backend's implementation, for a `Tr2BufferAL` handle to own; otherwise a created `Tr2BufferAL`.
    * @returns {Tr2BufferALWebgl2|null} The buffer, or null when Create refused.
    */
   CreateBuffer(description, initialData = null, implementationOnly = false)
@@ -670,6 +671,7 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
    *
    * @param {object} desc A `Tr2BitmapDimensions`.
    * @param {object} options `{ gpuUsage, cpuUsage, msaa, initialData }`.
+   * @param {boolean} [implementationOnly=false] When true, returns `{ result, implementation }` with this backend's implementation, for a `Tr2TextureAL` handle to own; otherwise a created `Tr2TextureAL`.
    * @returns {Tr2TextureALWebgl2|null} The texture, or null when Create refused.
    */
   CreateTexture(desc, options, implementationOnly = false)
@@ -929,7 +931,11 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
     return this.SetRenderTarget(0, this._defaultBackBuffer);
   }
 
-  /** dx11's frame fence put, reusing a collected fence slot (`:598-622`). */
+  /**
+   * dx11's frame fence put, reusing a collected fence slot (`:598-622`).
+   *
+   * Replaces the slot's old sync with a new GPU fence and records the frame being recorded on it.
+   */
   _PutFrameFence()
   {
     const gl = this._gl;
@@ -946,7 +952,11 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
     fence.recordedFrame = this._recordingFrame;
   }
 
-  /** dx11's frame fence collection (`:635-646`): a signalled fence's frame is rendered. */
+  /**
+   * dx11's frame fence collection (`:635-646`): a signalled fence's frame is rendered.
+   *
+   * Raises the rendered frame to the newest signalled fence's frame and frees that fence's slot.
+   */
   _CollectFrameFences()
   {
     const gl = this._gl;
@@ -1238,7 +1248,11 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
     this._ApplyDepthReadOnly();
   }
 
-  /** Makes the flag current: writes follow it, and the next sample takes a fresh copy. */
+  /**
+   * Makes the flag current: writes follow it, and the next sample takes a fresh copy.
+   *
+   * Drops the depth copy's source and marks the depth-stencil state dirty.
+   */
   _ApplyDepthReadOnly()
   {
     this._isDepthReadOnly = this._readOnlyDepth;
@@ -1374,7 +1388,14 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
     if (changed) gl.drawBuffers(this._drawBuffers);
   }
 
-  /** Attaches what is wanted and detaches whatever was attached before and is not. */
+  /**
+   * Attaches what is wanted and detaches whatever was attached before and is not.
+   *
+   * An attachment already bound with the same texture and slice is left alone.
+   *
+   * @param {WebGL2RenderingContext} gl The context's GL.
+   * @param {Map<number, {texture: Tr2TextureAL, slice: number}>} wanted Attachment point to texture and slice; it becomes the attached set.
+   */
   _Attach(gl, wanted)
   {
     for (const [ point ] of this._attached)
@@ -1787,6 +1808,7 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
    * @param {Tr2ConstantBufferAL} buffer The constant buffer.
    * @param {number} constantType A `ShaderType`.
    * @param {number} registerIndex The constant-buffer register.
+   * @param {number} [_unusedArgument=0] Carbon's `unusedArgument`; ignored.
    * @returns {number} An `ALResult` value.
    */
   SetConstants(buffer, constantType, registerIndex, _unusedArgument = 0)
@@ -2083,6 +2105,9 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
    * Sets the emitter's clip-space flip uniform (`ssyf`) so every target is
    * stored top-down; see the head comment. A program translated without
    * `clipYFlip` has no such uniform.
+   *
+   * @param {Tr2ShaderProgramALWebgl2} program The bound program; the key its uniform location is cached under.
+   * @param {WebGLProgram} native The program's GL object, to look the uniform up in.
    */
   _ApplyClipFlip(program, native)
   {
@@ -2100,6 +2125,8 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
    * (`Tr2VertexLayoutALWebgl2.GetCurrentPlan`), or sets a constant zero for
    * one nothing feeds, and disables what the plan does not use.
    *
+   * @param {number} baseVertex Vertices skipped at the start of each per-vertex stream.
+   * @param {number} startInstance First instance; an instanced stream skips `startInstance / divisor` elements.
    * @returns {boolean} True.
    */
   _ApplyVertexAttributes(baseVertex, startInstance)
@@ -2147,7 +2174,11 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
     return true;
   }
 
-  /** The GL primitive mode of the bound topology; a fan is points, as in dx11. */
+  /**
+   * The GL primitive mode of the bound topology; a fan is points, as in dx11.
+   *
+   * @returns {number|null} A GL primitive mode, or null for an unknown topology.
+   */
   _PrimitiveMode()
   {
     const gl = this._gl;
@@ -2296,7 +2327,12 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
     return ALResult.S_OK;
   }
 
-  /** One blend field, dirtying the blend state when it changes. */
+  /**
+   * One blend field, dirtying the blend state when it changes.
+   *
+   * @param {string} field The blend state field to set.
+   * @param {number|boolean} value Its new value.
+   */
   _SetBlend(field, value)
   {
     if (this._blend[field] === value) return;
@@ -2304,7 +2340,12 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
     this._dirty.blend = true;
   }
 
-  /** One depth-stencil field, dirtying the depth-stencil state when it changes. */
+  /**
+   * One depth-stencil field, dirtying the depth-stencil state when it changes.
+   *
+   * @param {string} field The depth-stencil state field to set.
+   * @param {number|boolean} value Its new value.
+   */
   _SetDepthStencil(field, value)
   {
     if (this._depthStencilState[field] === value) return;
@@ -2312,7 +2353,12 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
     this._dirty.depthStencil = true;
   }
 
-  /** One rasterizer field, dirtying the rasterizer state when it changes. */
+  /**
+   * One rasterizer field, dirtying the rasterizer state when it changes.
+   *
+   * @param {string} field The rasterizer state field to set.
+   * @param {number|boolean} value Its new value.
+   */
   _SetRasterizer(field, value)
   {
     if (this._rasterizer[field] === value) return;
@@ -2504,7 +2550,12 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
     this._ResetRenderStates();
   }
 
-  /** dx11's defaults (`:42-82`) and an unknown value for every state (`:872-874`). */
+  /**
+   * dx11's defaults (`:42-82`) and an unknown value for every state (`:872-874`).
+   *
+   * Every recorded state becomes 0xffffffff except sRGB write, which becomes 0; the blend,
+   * depth-stencil and rasterizer states return to their defaults and are all marked dirty.
+   */
   _ResetRenderStates()
   {
     this._allRenderStates = new Uint32Array(RenderState.RS_MAX_STATE).fill(0xffffffff);
@@ -2519,6 +2570,9 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
   /**
    * A D3D11 blend factor as WebGL2's, or null for one it lacks. The two
    * second-source factors need `WEBGL_blend_func_extended`.
+   *
+   * @param {number} factor A `D3D11_BLEND` value.
+   * @returns {number|null} The GL blend factor, or null when WebGL2 has none.
    */
   _BlendFactor(factor)
   {
@@ -2660,6 +2714,11 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
    * Draws indexed from caller memory, through the shared helper (`:1122-1148`).
    *
    * @adapted
+   * @param {number} numVertices Vertices the index data spans.
+   * @param {number} primitiveCount Primitives to draw.
+   * @param {Uint16Array|Uint32Array} indexData The indices.
+   * @param {ArrayBufferView} vertexStreamZeroData The vertices.
+   * @param {number} vertexStreamZeroStride Bytes per vertex.
    * @returns {number} An `ALResult` value.
    */
   DrawIndexedPrimitiveUP(numVertices, primitiveCount, indexData, vertexStreamZeroData, vertexStreamZeroStride)
@@ -2671,6 +2730,9 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
    * Draws from caller memory, through the shared helper (`:1114-1120`).
    *
    * @implemented
+   * @param {number} primitiveCount Primitives to draw.
+   * @param {ArrayBufferView} vertexStreamZeroData The vertices.
+   * @param {number} vertexStreamZeroStride Bytes per vertex.
    * @returns {number} An `ALResult` value.
    */
   DrawPrimitiveUP(primitiveCount, vertexStreamZeroData, vertexStreamZeroStride)
@@ -2682,6 +2744,8 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
    * Refused: WebGL2 has no indirect draw.
    *
    * @adapted
+   * @param {Tr2BufferAL} _params The indirect argument buffer; unused.
+   * @param {number} _offset Byte offset of the arguments; unused.
    * @returns {number} `E_FAIL`.
    */
   DrawIndexedInstancedIndirect(_params, _offset)
@@ -2693,6 +2757,8 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
    * Refused: WebGL2 has no indirect draw.
    *
    * @adapted
+   * @param {Tr2BufferAL} _params The indirect argument buffer; unused.
+   * @param {number} _offset Byte offset of the arguments; unused.
    * @returns {number} `E_FAIL`.
    */
   DrawInstancedIndirect(_params, _offset)
@@ -2703,6 +2769,12 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
   /**
    * The indexed draw every indexed verb comes to.
    * @adapted Combined vertex/index buffers have a separate WebGL2 index allocation.
+   * @param {number} indexCount Indices per instance.
+   * @param {number} instanceCount Instances.
+   * @param {number} startIndex First index read from the index buffer.
+   * @param {number} baseVertex Vertices skipped at the start of each per-vertex stream.
+   * @param {number} startInstance First instance.
+   * @returns {number} An `ALResult` value: `E_FAIL` when the states, topology, index buffer or bindings refuse the draw, else `S_OK`.
    */
   _DrawIndexed(indexCount, instanceCount, startIndex, baseVertex, startInstance)
   {
@@ -2732,7 +2804,11 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
     return this._drawCount;
   }
 
-  /** @returns {number} Zero; clears are not counted on a device. */
+  /**
+   * How many clears reached the device; this backend does not count them.
+   *
+   * @returns {number} Zero; clears are not counted on a device.
+   */
   GetClearCount()
   {
     return 0;
@@ -2831,6 +2907,7 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
    * dx11's is empty (`:2414-2420`).
    *
    * @adapted
+   * @param {...object} _attachments The colour attachments and the depth attachment; unused.
    */
   RenderPassHint(..._attachments)
   {
@@ -2849,14 +2926,18 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
    * A marker for a GPU debugger; WebGL2 has none to name.
    *
    * @notSupported
+   * @param {string} _marker The marker text; unused.
    */
   AddGpuMarker(_marker)
   {
   }
 
   /**
+   * Opens a GPU debugger marker scope; does nothing here.
+   *
    * @implemented
    * @see AddGpuMarker
+   * @param {string} _marker The marker text; unused.
    */
   PushGpuMarker(_marker)
   {
@@ -2889,7 +2970,12 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
   }
 
   /**
+   * Declares bindless resources a pass will use; nothing to do here.
+   *
    * @implemented
+   * @param {number} _destination A `Tr2UseResourceDestination` value; unused.
+   * @param {number} _usage A `Tr2GpuUsage` bit set; unused.
+   * @param {object} _resources The bindless resources; unused.
    * @returns {number} `S_OK`: a residency hint with nothing to do here.
    */
   UseResources(_destination, _usage, _resources)
@@ -2898,7 +2984,10 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
   }
 
   /**
+   * Declares a ray-tracing acceleration structure a pass will use; nothing to do here.
+   *
    * @implemented
+   * @param {object} _tlas The top-level acceleration structure; unused.
    * @returns {number} `S_OK`, as the stub answers.
    */
   UseAccelerationStructure(_tlas)
@@ -2937,6 +3026,7 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
    * A profiler frame event; nothing records it here.
    *
    * @implemented
+   * @param {number} _frameEvent A `FrameEvent` value; unused.
    */
   MarkFrameEvent(_frameEvent)
   {

@@ -247,6 +247,7 @@ export class Tr2RenderContextALStub extends Tr2RenderContextAL
    *
    * @param {object} description A `Tr2BufferDescriptionAL`.
    * @param {ArrayBufferView|null} [initialData] Initial contents, if any.
+   * @param {boolean} [implementationOnly=false] When true, returns `{ result, implementation }` with this backend's implementation, for a `Tr2BufferAL` handle to own; otherwise a created `Tr2BufferAL`.
    * @returns {object|null} The created buffer, or null when Create refused.
    */
   CreateBuffer(description, initialData = null, implementationOnly = false)
@@ -434,6 +435,7 @@ export class Tr2RenderContextALStub extends Tr2RenderContextAL
    *
    * @param {object} desc A `Tr2BitmapDimensions`.
    * @param {object} options `{ gpuUsage, cpuUsage, msaa, initialData }`.
+   * @param {boolean} [implementationOnly=false] When true, returns `{ result, implementation }` with this backend's implementation, for a `Tr2TextureAL` handle to own; otherwise a created `Tr2TextureAL`.
    * @returns {object|null} The texture, or null when Create refused.
    */
   CreateTexture(desc, options, implementationOnly = false)
@@ -696,6 +698,7 @@ export class Tr2RenderContextALStub extends Tr2RenderContextAL
    * Carbon's Destroy clears the bound targets and drops validity (cpp:62-69).
    *
    * @adapted
+   * @returns {boolean} True.
    */
   Destroy()
   {
@@ -720,6 +723,7 @@ export class Tr2RenderContextALStub extends Tr2RenderContextAL
    * Whether a device was created. Resource creation depends on this.
    *
    * @implemented
+   * @returns {boolean} True from `CreateDevice` until `Destroy`.
    */
   IsValid()
   {
@@ -732,6 +736,7 @@ export class Tr2RenderContextALStub extends Tr2RenderContextAL
    * @adapted
    * @param {number} slot Target slot.
    * @param {object|null} renderTarget The target.
+   * @param {number} [slice=0] The array slice or cube face; recorded for the slot.
    * @returns {number} `S_OK`.
    */
   SetRenderTarget(slot, renderTarget, slice = 0)
@@ -840,7 +845,11 @@ export class Tr2RenderContextALStub extends Tr2RenderContextAL
     return ALResult.S_OK;
   }
 
-  /** The bound depth-stencil surface. */
+  /**
+   * The bound depth-stencil surface.
+   *
+   * @returns {Tr2TextureAL|null} The context's own copy of the bound surface, or null.
+   */
   GetDepthStencil()
   {
     return this._depthStencil;
@@ -883,6 +892,7 @@ export class Tr2RenderContextALStub extends Tr2RenderContextAL
    * Carbon's GetStackSizeDS.
    *
    * @adapted
+   * @returns {number} How many depth-stencils are saved.
    */
   GetStackSizeDS()
   {
@@ -907,6 +917,7 @@ export class Tr2RenderContextALStub extends Tr2RenderContextAL
    * The current viewport.
    *
    * @adapted
+   * @returns {object|null} The viewport `SetViewport` stored, or null.
    */
   GetViewport()
   {
@@ -927,7 +938,11 @@ export class Tr2RenderContextALStub extends Tr2RenderContextAL
     return ALResult.S_OK;
   }
 
-  /** How many clears the context asked for. @returns {number} */
+  /**
+   * How many clears the context asked for.
+   *
+   * @returns {number} The clear count.
+   */
   GetClearCount()
   {
     return this._clearCount;
@@ -961,8 +976,11 @@ export class Tr2RenderContextALStub extends Tr2RenderContextAL
   }
 
   /**
+   * Closes the device's scene; Carbon's stub accepts it and does nothing.
+   *
    * @implemented
    * @see BeginScene
+   * @returns {number} `S_OK`.
    */
   EndScene()
   {
@@ -1376,7 +1394,11 @@ export class Tr2RenderContextALStub extends Tr2RenderContextAL
     return ALResult.S_OK;
   }
 
-  /** The setup last applied, with the overrides it carried. */
+  /**
+   * The setup last applied, with the overrides it carried.
+   *
+   * @returns {{setup: object|null, overrides: object|null}} A new object holding the stored setup and overrides.
+   */
   GetRenderStates()
   {
     return { setup: this._renderStateSetup, overrides: this._renderStateOverrides };
@@ -1412,6 +1434,11 @@ export class Tr2RenderContextALStub extends Tr2RenderContextAL
    * frame reached the point of drawing.
    *
    * @adapted
+   * @param {number} _indexCountPerInstance Indices per instance; unused.
+   * @param {number} _instanceCount Instances; unused.
+   * @param {number} _startIndexLocation First index; unused.
+   * @param {number} _baseVertexLocation Added to every index; unused.
+   * @param {number} _startInstanceLocation First instance; unused.
    * @returns {number} `S_OK`.
    */
   DrawIndexedInstanced(_indexCountPerInstance, _instanceCount, _startIndexLocation, _baseVertexLocation, _startInstanceLocation)
@@ -1422,8 +1449,15 @@ export class Tr2RenderContextALStub extends Tr2RenderContextAL
   }
 
   /**
+   * Counts an instanced draw; Carbon's stub returns success and does nothing.
+   *
    * @adapted
    * @see DrawIndexedInstanced
+   * @param {number} _vertexCountPerInstance Vertices per instance; unused.
+   * @param {number} _instanceCount Instances; unused.
+   * @param {number} _startVertexLocation First vertex; unused.
+   * @param {number} _startInstanceLocation First instance; unused.
+   * @returns {number} `S_OK`.
    */
   DrawInstanced(_vertexCountPerInstance, _instanceCount, _startVertexLocation, _startInstanceLocation)
   {
@@ -1531,7 +1565,11 @@ export class Tr2RenderContextALStub extends Tr2RenderContextAL
     return ALResult.E_FAIL;
   }
 
-  /** How many draws this context was asked for. */
+  /**
+   * How many draws this context was asked for.
+   *
+   * @returns {number} The draw count.
+   */
   GetDrawCount()
   {
     return this._drawCount;

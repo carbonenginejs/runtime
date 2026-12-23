@@ -54,7 +54,11 @@ export class Tr2BaseDeviceResourceAL
   /** Whether the resource is in the AL's resource set, which the constructor joins as Carbon's does; Unregister leaves it once. */
   _registered = false;
 
-  /** Registers the resource, as Carbon's constructor does. */
+  /**
+   * Registers the resource, as Carbon's constructor does.
+   *
+   * Adds it to the resource registry and marks it registered.
+   */
   constructor()
   {
     ALL_RESOURCES.add(this);
@@ -120,7 +124,11 @@ export class Tr2BaseDeviceResourceAL
     resourcesMutated = true;
   }
 
-  /** Whether this resource is still in the registry. */
+  /**
+   * Whether this resource is still in the registry.
+   *
+   * @returns {boolean} True from construction until `Destroy`.
+   */
   IsRegistered()
   {
     return this._registered;
@@ -142,7 +150,11 @@ export class Tr2BaseDeviceResourceAL
     for (const resource of [ ...ALL_RESOURCES ]) operation(resource);
   }
 
-  /** How many resources are live. Not Carbon's; the registry is otherwise opaque. */
+  /**
+   * How many resources are live. Not Carbon's; the registry is otherwise opaque.
+   *
+   * @returns {number} The number of registered resources.
+   */
   static GetResourceCount()
   {
     return ALL_RESOURCES.size;

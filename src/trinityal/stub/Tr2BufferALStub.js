@@ -90,7 +90,11 @@ export class Tr2BufferALStub extends Tr2DeviceResourceAL
     return ALResult.S_OK;
   }
 
-  /** Carbon's impl `Destroy`: empties without unregistering. */
+  /**
+   * Carbon's impl `Destroy`: empties without unregistering.
+   *
+   * Takes the buffer off the memory counters, zeroes the description's count and drops the bytes.
+   */
   _Reset()
   {
     // Carbon Tr2BufferALDx11.cpp:185, Tr2TextureALDx11.cpp:833: released storage leaves the counters.
@@ -188,12 +192,14 @@ export class Tr2BufferALStub extends Tr2DeviceResourceAL
   /**
    * Maps the whole buffer, or a range of it, for reading.
    *
+   * Both overloads' body; ranged selects Carbon's offset/size form.
+   *
    * @param {object} renderContext The context to map against.
+   * @param {boolean} ranged True for the offset/size form; false maps the whole buffer and ignores `offset` and `size`.
    * @param {number} [offset] Byte offset of the range.
    * @param {number} [size] Bytes in the range; the whole buffer when omitted.
    * @returns {{result: number, data: Uint8Array|null}} The mapping.
    */
-  /** Both overloads' body; ranged selects Carbon's offset/size form. */
   _MapForReading(renderContext, ranged, offset, size)
   {
     if (!renderContext.IsValid() || !this.IsValid()) return { result: ALResult.E_INVALIDCALL, data: null };

@@ -98,7 +98,11 @@ export class CjsWebgpuSamplerStateAL
     return this._sampler;
   }
 
-  /** The authored description, normalised. @returns {object|null} */
+  /**
+   * The authored description, normalised.
+   *
+   * @returns {object|null} The description, or null before Create and after Destroy.
+   */
   GetDescription()
   {
     return this._description;
@@ -108,6 +112,7 @@ export class CjsWebgpuSamplerStateAL
    * Whether the state holds a `GPUSampler`.
    *
    * @implemented
+   * @returns {boolean} True while it holds one.
    */
   IsValid()
   {
@@ -118,6 +123,7 @@ export class CjsWebgpuSamplerStateAL
    * No descriptor heap here, as the stub answers.
    *
    * @adapted
+   * @returns {number} Carbon's "no index", 0xffffffff.
    */
   GetIndexInHeap()
   {
@@ -141,6 +147,7 @@ export class CjsWebgpuSamplerStateAL
    * Where the sampler lives, which is managed memory rather than the device.
    *
    * @implemented
+   * @returns {number} `Tr2ALMemoryType.AL_MEMORY_MANAGED`.
    */
   GetMemoryClass()
   {

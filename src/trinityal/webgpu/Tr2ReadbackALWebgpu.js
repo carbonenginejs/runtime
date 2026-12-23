@@ -25,6 +25,10 @@ export class Tr2ReadbackALWebgpu extends Tr2DeviceResourceAL
   /**
    * Mapping starts after the owning context submits the copy. Unlike Metal,
    * WebGPU cannot block; the completion resolves even when mapping fails.
+   *
+   * @param {GPUBuffer} buffer The staging buffer the texture is copied into; mapped for reading after the copy submits.
+   * @param {number} rowPitch Bytes per row in the buffer.
+   * @param {object} context The render context whose `ReleaseLater` starts the map and releases the buffer.
    */
   constructor(buffer, rowPitch, context)
   {
@@ -53,6 +57,8 @@ export class Tr2ReadbackALWebgpu extends Tr2DeviceResourceAL
    * True only after this copy's actual map completes, without a frame estimate.
    *
    * @adapted
+   * @param {object} _renderContext The primary context; unused.
+   * @returns {boolean} True when valid and mapped.
    */
   IsReady(_renderContext)
   {
@@ -63,6 +69,7 @@ export class Tr2ReadbackALWebgpu extends Tr2DeviceResourceAL
    * A destroyed or failed staging buffer cannot yield a result.
    *
    * @implemented
+   * @returns {boolean} True while the staging buffer is held.
    */
   IsValid()
   {
@@ -73,6 +80,8 @@ export class Tr2ReadbackALWebgpu extends Tr2DeviceResourceAL
    * Ready maps return directly; pending maps await this request, never an older one.
    *
    * @adapted
+   * @param {object} renderContext The primary context, passed on to `IsReady`.
+   * @returns {{result: number, data: Uint8Array|null, pitch: number}|Promise<{result: number, data: Uint8Array|null, pitch: number}>} The mapping, or a promise of it while the map is pending; `E_INVALIDCALL` when invalid.
    */
   Map(renderContext)
   {
@@ -99,6 +108,7 @@ export class Tr2ReadbackALWebgpu extends Tr2DeviceResourceAL
    * Like the native readback, contributes no additional inventory fields.
    *
    * @implemented
+   * @param {object} _description The description to fill in; left unchanged.
    */
   Describe(_description)
   {
@@ -108,6 +118,7 @@ export class Tr2ReadbackALWebgpu extends Tr2DeviceResourceAL
    * Matches native staging storage's managed memory class.
    *
    * @implemented
+   * @returns {number} `Tr2ALMemoryType.AL_MEMORY_MANAGED`.
    */
   GetMemoryClass()
   {

@@ -132,7 +132,11 @@ export class Tr2FenceALWebgl2 extends Tr2DeviceResourceAL
     return ALResult.S_OK;
   }
 
-  /** Carbon's impl `Destroy` (`:33-36`), before the registry is left. */
+  /**
+   * Carbon's impl `Destroy` (`:33-36`), before the registry is left.
+   *
+   * Deletes the GL sync and clears the valid and finished flags.
+   */
   _Reset()
   {
     if (this._sync) this._gl.deleteSync(this._sync);

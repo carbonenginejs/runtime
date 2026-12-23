@@ -182,7 +182,11 @@ export class Tr2SamplerStateALWebgl2 extends Tr2DeviceResourceAL
     return ALResult.S_OK;
   }
 
-  /** Carbon's impl `Destroy`, before the registry is left. */
+  /**
+   * Carbon's impl `Destroy`, before the registry is left.
+   *
+   * Deletes the sampler and its two depth samplers, and forgets the description.
+   */
   _Reset()
   {
     if (this._gl && this._samplerState) this._gl.deleteSampler(this._samplerState);

@@ -180,7 +180,11 @@ export class Tr2VertexLayoutALWebgl2 extends Tr2DeviceResourceAL
     return ALResult.S_OK;
   }
 
-  /** Carbon's impl `Destroy` (`:101-105`): clears the definition and every cached plan. */
+  /**
+   * Carbon's impl `Destroy` (`:101-105`): clears the definition and every cached plan.
+   *
+   * Also drops the items and the current plan.
+   */
   _Reset()
   {
     this._layout = new Map();

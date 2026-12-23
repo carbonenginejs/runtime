@@ -22,7 +22,12 @@ export class Tr2BufferAL
    */
   _buffer = null;
 
-  /** Explicit copy construction replaces C++ implicit value copies. Plain JS assignment aliases. */
+  /**
+   * Explicit copy construction replaces C++ implicit value copies. Plain JS assignment aliases.
+   *
+   * @param {object} [options] Construction options.
+   * @param {Tr2BufferAL|null} [options.copy=null] A value whose implementation this one shares and adds an owner to; null makes an uncreated value.
+   */
   constructor({ copy = null } = {})
   {
     this._buffer = copy ? copy._buffer : null;
@@ -34,6 +39,10 @@ export class Tr2BufferAL
    *
    * @adapted
    * @carbon
+   * @param {Tr2BufferDescriptionAL} description The buffer description; its fields are copied onto a fresh description.
+   * @param {ArrayBufferView|null} initialData Initial contents, if any.
+   * @param {object} renderContext A Trinity render context or the AL context to create against.
+   * @returns {number} An `ALResult` value; on failure this value stays uncreated.
    */
   Create(description, initialData, renderContext)
   {
@@ -49,6 +58,7 @@ export class Tr2BufferAL
    *
    * @implemented
    * @carbon
+   * @returns {boolean} True when an implementation exists and reports itself valid.
    */
   IsValid()
   {
@@ -60,6 +70,7 @@ export class Tr2BufferAL
    *
    * @implemented
    * @carbon
+   * @returns {number} A `Tr2ALMemoryType` value.
    */
   GetMemoryClass()
   {
@@ -71,6 +82,7 @@ export class Tr2BufferAL
    *
    * @implemented
    * @carbon
+   * @returns {Tr2BufferDescriptionAL} The implementation's description, or a shared empty one.
    */
   GetDesc()
   {
@@ -82,6 +94,7 @@ export class Tr2BufferAL
    *
    * @implemented
    * @carbon
+   * @returns {number} `count * stride`, in bytes.
    */
   GetSize()
   {
@@ -94,6 +107,8 @@ export class Tr2BufferAL
    * @adapted
    * @renamed operator==
    * @carbon
+   * @param {Tr2BufferAL} other The value to compare with.
+   * @returns {boolean} Whether both share one implementation.
    */
   Equals(other)
   {
@@ -105,6 +120,8 @@ export class Tr2BufferAL
    *
    * @implemented
    * @carbon
+   * @param {object} renderContext The context to map against.
+   * @returns {{result: number, data: Uint8Array|null}} The mapping; `E_INVALIDCALL` and null data for an uncreated value.
    */
   MapForReading(renderContext)
   {
@@ -116,6 +133,10 @@ export class Tr2BufferAL
    *
    * @implemented
    * @carbon
+   * @param {object} renderContext The context to map against.
+   * @param {number} offset Byte offset of the range.
+   * @param {number} size Bytes in the range.
+   * @returns {{result: number, data: Uint8Array|null}} The mapping; `E_INVALIDCALL` and null data for an uncreated value.
    */
   MapForReading__OffsetSize(renderContext, offset, size)
   {
@@ -127,6 +148,8 @@ export class Tr2BufferAL
    *
    * @implemented
    * @carbon
+   * @param {object} renderContext The context the map was made against.
+   * @returns {void}
    */
   UnmapForReading(renderContext)
   {
@@ -138,6 +161,8 @@ export class Tr2BufferAL
    *
    * @implemented
    * @carbon
+   * @param {object} renderContext The context to map against.
+   * @returns {{result: number, data: Uint8Array|null}} The mapping; `E_INVALIDCALL` and null data for an uncreated value.
    */
   MapForWriting(renderContext)
   {
@@ -149,6 +174,8 @@ export class Tr2BufferAL
    *
    * @implemented
    * @carbon
+   * @param {object} renderContext The context the map was made against.
+   * @returns {void}
    */
   UnmapForWriting(renderContext)
   {
@@ -166,6 +193,7 @@ export class Tr2BufferAL
    * @param {number} offset Byte offset of the written range.
    * @param {number} size Bytes written.
    * @param {object} renderContext The context the map was made against.
+   * @returns {void}
    */
   UnmapForWriting__WrittenRange(offset, size, renderContext)
   {
@@ -177,6 +205,11 @@ export class Tr2BufferAL
    *
    * @implemented
    * @carbon
+   * @param {number} offset Byte offset to write at.
+   * @param {number} size Bytes to write.
+   * @param {ArrayBufferView} data The bytes to write.
+   * @param {object} renderContext The context to write through.
+   * @returns {number} An `ALResult` value; `E_INVALIDCALL` for an uncreated value.
    */
   UpdateBuffer(offset, size, data, renderContext)
   {
@@ -188,6 +221,7 @@ export class Tr2BufferAL
    *
    * @implemented
    * @carbon
+   * @returns {number} The shader-resource view's descriptor heap index, or 0xffffffff for an uncreated value.
    */
   GetSrvIndexInHeap()
   {
@@ -199,6 +233,7 @@ export class Tr2BufferAL
    *
    * @implemented
    * @carbon
+   * @returns {number} The unordered-access view's descriptor heap index, or 0xffffffff for an uncreated value.
    */
   GetUavIndexInHeap()
   {
@@ -210,6 +245,8 @@ export class Tr2BufferAL
    *
    * @implemented
    * @carbon
+   * @param {string} name The debug name.
+   * @returns {number} An `ALResult` value: `E_INVALIDCALL` when invalid, `E_INVALIDARG` without a name, else the implementation's result.
    */
   SetName(name)
   {
@@ -223,13 +260,18 @@ export class Tr2BufferAL
    *
    * @implemented
    * @carbon
+   * @returns {object|null} The backend implementation, or null for an uncreated value.
    */
   TrinityALImpl_GetObject()
   {
     return this._buffer ? this._buffer.implementation : null;
   }
 
-  /** Releases this value explicitly because JavaScript has no deterministic scope destructor. Copies remain valid until their own final release. */
+  /**
+   * Releases this value explicitly because JavaScript has no deterministic scope destructor. Copies remain valid until their own final release.
+   *
+   * The last owner to release destroys the implementation.
+   */
   Destroy()
   {
     const owned = this._buffer;

@@ -240,6 +240,7 @@ export class CjsWebgpuBufferAL extends Tr2DeviceResourceAL
    * Whether the buffer holds anything.
    *
    * @implemented
+   * @returns {boolean} True while it holds a device buffer.
    */
   IsValid()
   {
@@ -250,19 +251,28 @@ export class CjsWebgpuBufferAL extends Tr2DeviceResourceAL
    * The description this buffer was created from, or null.
    *
    * @implemented
+   * @returns {Tr2BufferDescriptionAL|null} The description, or null before Create.
    */
   GetDesc()
   {
     return this._desc;
   }
 
-  /** The buffer's size in bytes, as the description gives it. */
+  /**
+   * The buffer's size in bytes, as the description gives it.
+   *
+   * @returns {number} Bytes, or zero before Create.
+   */
   GetSizeInBytes()
   {
     return this._desc ? this._desc.GetSizeInBytes() : 0;
   }
 
-  /** The `GPUBuffer`, for binding it to a draw. */
+  /**
+   * The `GPUBuffer`, for binding it to a draw.
+   *
+   * @returns {GPUBuffer|null} The current handle's buffer, or null before Create.
+   */
   GetDeviceBuffer()
   {
     return this._handle ? this._webgpu.GetDeviceBuffer(this._handle) : null;
@@ -439,7 +449,12 @@ export class CjsWebgpuBufferAL extends Tr2DeviceResourceAL
     super.Destroy();
   }
 
-  /** Retires storage while retaining the implementation registry entry. */
+  /**
+   * Retires storage while retaining the implementation registry entry.
+   *
+   * Takes the buffer off the memory counters, drops cached bind groups that use its device buffers,
+   * queues every device buffer for release, and clears every created field.
+   */
   _Reset()
   {
     // Carbon Tr2BufferALDx11.cpp:185, Tr2TextureALDx11.cpp:833: released storage leaves the counters.
@@ -479,6 +494,7 @@ export class CjsWebgpuBufferAL extends Tr2DeviceResourceAL
    * This is Carbon's whole-buffer MapForReading( data, renderContext ).
    *
    * @adapted
+   * @param {object} _renderContext The context to map against; unused.
    * @returns {{result: number, data: Uint8Array|null}} The bytes, or null.
    */
   MapForReading(_renderContext)
@@ -491,6 +507,7 @@ export class CjsWebgpuBufferAL extends Tr2DeviceResourceAL
    * one frame late as MapForReading; an empty span is E_INVALIDARG.
    *
    * @adapted
+   * @param {object} _renderContext The context to map against; unused.
    * @param {number} offset Byte offset.
    * @param {number} size Byte count.
    * @returns {{result: number, data: Uint8Array|null}} The bytes, or null.
@@ -500,7 +517,15 @@ export class CjsWebgpuBufferAL extends Tr2DeviceResourceAL
     return this._MapForReading(offset, size);
   }
 
-  /** Both overloads' body over an explicit byte span. */
+  /**
+   * Both overloads' body over an explicit byte span.
+   *
+   * Starts a fresh readback each call and answers from the last one that completed.
+   *
+   * @param {number} offset Byte offset of the span.
+   * @param {number} span Bytes in the span.
+   * @returns {{result: number, data: Uint8Array|null}} A copy of the span from the last completed readback; `E_INVALIDCALL` without storage or CPU read, `E_INVALIDARG` for a bad span, `E_FAIL` before a first readback completes.
+   */
   _MapForReading(offset, span)
   {
     if (!this._handle || !this._desc) return { result: ALResult.E_INVALIDCALL, data: null };
@@ -526,7 +551,13 @@ export class CjsWebgpuBufferAL extends Tr2DeviceResourceAL
   }
 
 
-  /** Copies the whole buffer into a staging buffer and maps it, once at a time. */
+  /**
+   * Copies the whole buffer into a staging buffer and maps it, once at a time.
+   *
+   * Does nothing while a readback is pending; when the map completes, its bytes become the readback copy.
+   *
+   * @param {number} total The buffer's size in bytes, copied whole.
+   */
   _StartReadback(total)
   {
     if (this._readbackPending) return;

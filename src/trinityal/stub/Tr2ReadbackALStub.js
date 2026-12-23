@@ -16,7 +16,12 @@ export class Tr2ReadbackALStub extends Tr2DeviceResourceAL
   /** Ours: the bytes per row of _data. */
   _rowPitch = 0;
 
-  /** Copies bytes instead of retaining a mutable texture mapping. */
+  /**
+   * Copies bytes instead of retaining a mutable texture mapping.
+   *
+   * @param {Uint8Array} data The bytes read back; copied.
+   * @param {number} rowPitch Bytes per row of `data`.
+   */
   constructor(data, rowPitch)
   {
     super();
@@ -28,6 +33,8 @@ export class Tr2ReadbackALStub extends Tr2DeviceResourceAL
    * Native stub copies complete during construction.
    *
    * @implemented
+   * @param {object} _renderContext The primary context; unused.
+   * @returns {boolean} True.
    */
   IsReady(_renderContext)
   {
@@ -38,6 +45,8 @@ export class Tr2ReadbackALStub extends Tr2DeviceResourceAL
    * Native out-parameters become a borrowed mapping record.
    *
    * @adapted
+   * @param {object} _renderContext The primary context; unused.
+   * @returns {{result: number, data: Uint8Array|null, pitch: number}} `S_OK` with the copied bytes and their row pitch.
    */
   Map(_renderContext)
   {
@@ -59,6 +68,7 @@ export class Tr2ReadbackALStub extends Tr2DeviceResourceAL
    * Native stub readbacks contribute no description fields.
    *
    * @implemented
+   * @param {object} _description The description to fill in; left unchanged.
    */
   Describe(_description)
   {
@@ -68,6 +78,7 @@ export class Tr2ReadbackALStub extends Tr2DeviceResourceAL
    * Native readbacks are managed device resources.
    *
    * @implemented
+   * @returns {number} `Tr2ALMemoryType.AL_MEMORY_MANAGED`.
    */
   GetMemoryClass()
   {
@@ -78,6 +89,7 @@ export class Tr2ReadbackALStub extends Tr2DeviceResourceAL
    * Mirrors the native nonempty CPU buffer check.
    *
    * @implemented
+   * @returns {boolean} True while the copied bytes are held and not empty.
    */
   IsValid()
   {

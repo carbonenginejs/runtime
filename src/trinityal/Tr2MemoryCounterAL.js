@@ -166,6 +166,7 @@ export class Tr2MemoryCounterAL
    * @param {number} memoryType A `MemoryType` value.
    * @param {number|object} sizeOrBitmap Bytes, or a `Tr2BitmapDimensions`.
    * @param {Tr2MsaaDesc} [msaa] The multisample description, with a bitmap.
+   * @returns {void}
    */
   Set(memoryType, sizeOrBitmap, msaa)
   {

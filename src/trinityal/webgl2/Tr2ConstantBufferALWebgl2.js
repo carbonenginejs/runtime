@@ -145,7 +145,11 @@ export class Tr2ConstantBufferALWebgl2 extends Tr2DeviceResourceAL
     return ALResult.S_OK;
   }
 
-  /** Carbon's impl `Destroy`, before the registry is left. */
+  /**
+   * Carbon's impl `Destroy`, before the registry is left.
+   *
+   * Deletes the GL buffer and returns the mirror, usage and size to their uncreated values.
+   */
   _Reset()
   {
     if (this._gl && this._buffer) this._gl.deleteBuffer(this._buffer);

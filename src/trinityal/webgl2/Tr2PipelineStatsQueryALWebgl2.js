@@ -57,6 +57,7 @@ export class Tr2PipelineStatsQueryALWebgl2 extends Tr2DeviceResourceAL
    * dx11's answer for a query never created (`:40-51`).
    *
    * @notSupported
+   * @param {object} _renderContext The context to query on; unused.
    * @returns {number} `E_INVALIDARG`.
    */
   Begin(_renderContext)
@@ -68,6 +69,7 @@ export class Tr2PipelineStatsQueryALWebgl2 extends Tr2DeviceResourceAL
    * dx11's answer for a query never created (`:53-64`).
    *
    * @notSupported
+   * @param {object} _renderContext The context to query on; unused.
    * @returns {number} `E_INVALIDARG`.
    */
   End(_renderContext)
@@ -79,6 +81,7 @@ export class Tr2PipelineStatsQueryALWebgl2 extends Tr2DeviceResourceAL
    * dx11's answer for a query never created (`:66-77`).
    *
    * @adapted
+   * @param {object} _renderContext The context to query on; unused.
    * @returns {{result: number, data: Tr2PipelineStatsDataALWebgl2}} dx11's out argument comes back here.
    */
   GetStats(_renderContext)

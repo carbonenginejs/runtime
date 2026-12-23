@@ -396,7 +396,11 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
    */
   _depthShadow = null;
 
-  /** Makes the float shadow and the row-aligned buffer the copy passes through. */
+  /**
+   * Makes the float shadow and the row-aligned buffer the copy passes through.
+   *
+   * The shadow is an r32float texture the size of mip zero; the buffer's rows are padded to 256 bytes.
+   */
   _CreateDepthShadow()
   {
     const device = this._webgpu.GetDevice();
@@ -455,6 +459,10 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
    * ceiling before writeTexture can poison subsequent command submissions.
    *
    * @adapted
+   * @param {Tr2SubresourceData[]} initialData Initial subresource data, indexed `mip + layer * mipCount`; a missing entry or one without `sysMem` is skipped.
+   * @param {number} mipCount Mips per layer.
+   * @param {number} type A `TextureType` value; a 3D texture has one layer and per-mip depth.
+   * @param {Function|null} [convert=null] Converts a subresource's bytes before upload, or null to upload them as they are.
    */
   _Upload(initialData, mipCount, type, convert = null)
   {
@@ -624,7 +632,11 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
     return this._format;
   }
 
-  /** The `GPUTexture`; Metal's `GetMetalTexture` under this backend's name. */
+  /**
+   * The `GPUTexture`; Metal's `GetMetalTexture` under this backend's name.
+   *
+   * @returns {GPUTexture|null} The texture, or null before Create.
+   */
   GetDeviceTexture()
   {
     return this._texture;
@@ -634,6 +646,7 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
    * Whether the texture holds a `GPUTexture`.
    *
    * @adapted
+   * @returns {boolean} True when it holds one; a video texture also needs the device ready and on the generation it was made in.
    */
   IsValid()
   {
@@ -645,6 +658,7 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
    * Shared textures need a native handle WebGPU does not expose; always fails.
    *
    * @implemented
+   * @returns {number} `E_FAIL`, always.
    */
   OpenShared()
   {
@@ -655,6 +669,7 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
    * The `Tr2BitmapDimensions` this texture was created from, or null.
    *
    * @implemented
+   * @returns {object|null} The description, or null before Create.
    */
   GetDesc()
   {
@@ -665,6 +680,7 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
    * The multisample description; this backend creates single-sampled textures.
    *
    * @implemented
+   * @returns {Tr2MsaaDesc} The multisample description.
    */
   GetMsaaDesc()
   {
@@ -675,6 +691,7 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
    * The `Tr2GpuUsage` flags it was created with.
    *
    * @implemented
+   * @returns {number} A `Tr2GpuUsage` bit set.
    */
   GetGpuUsage()
   {
@@ -685,55 +702,88 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
    * The `Tr2CpuUsage` flags it was created with.
    *
    * @implemented
+   * @returns {number} A `Tr2CpuUsage` bit set.
    */
   GetCpuUsage()
   {
     return this._cpuUsage;
   }
 
-  /** Width in texels of mip zero, or zero before Create. */
+  /**
+   * Width in texels of mip zero, or zero before Create.
+   *
+   * @returns {number} Width in texels.
+   */
   GetWidth()
   {
     return this._desc ? this._desc.GetWidth() : 0;
   }
 
-  /** Height in texels of mip zero, or zero before Create. */
+  /**
+   * Height in texels of mip zero, or zero before Create.
+   *
+   * @returns {number} Height in texels.
+   */
   GetHeight()
   {
     return this._desc ? this._desc.GetHeight() : 0;
   }
 
-  /** Depth in texels of mip zero, which is one unless the texture is 3D. */
+  /**
+   * Depth in texels of mip zero, which is one unless the texture is 3D.
+   *
+   * @returns {number} Depth in texels, or zero before Create.
+   */
   GetDepth()
   {
     return this._desc ? this._desc.GetDepth() : 0;
   }
 
-  /** The mip count requested at creation, which may be zero for a full chain. */
+  /**
+   * The mip count requested at creation, which may be zero for a full chain.
+   *
+   * @returns {number} The requested mip count, or zero before Create.
+   */
   GetMipCount()
   {
     return this._desc ? this._desc.GetMipCount() : 0;
   }
 
-  /** The mip count actually created, with a requested zero resolved. */
+  /**
+   * The mip count actually created, with a requested zero resolved.
+   *
+   * @returns {number} The created mip count, or zero before Create.
+   */
   GetTrueMipCount()
   {
     return this._desc ? this._desc.GetTrueMipCount() : 0;
   }
 
-  /** The Carbon `PixelFormat`, or `PIXEL_FORMAT_UNKNOWN` before Create. */
+  /**
+   * The Carbon `PixelFormat`, or `PIXEL_FORMAT_UNKNOWN` before Create.
+   *
+   * @returns {number} A `PixelFormat` value.
+   */
   GetFormat()
   {
     return this._desc ? this._desc.GetFormat() : PixelFormat.PIXEL_FORMAT_UNKNOWN;
   }
 
-  /** The Carbon `TextureType`, or `TEX_TYPE_INVALID` before Create. */
+  /**
+   * The Carbon `TextureType`, or `TEX_TYPE_INVALID` before Create.
+   *
+   * @returns {number} A `TextureType` value.
+   */
   GetType()
   {
     return this._desc ? this._desc.GetType() : TextureType.TEX_TYPE_INVALID;
   }
 
-  /** The layer count, which for a cube counts its six faces. */
+  /**
+   * The layer count, which for a cube counts its six faces.
+   *
+   * @returns {number} The layer count, or zero before Create.
+   */
   GetArraySize()
   {
     return this._desc ? this._desc.GetArraySize() : 0;
@@ -756,6 +806,9 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
    * Compressed, depth, volume, or physically substituted formats are unsupported.
    *
    * @adapted
+   * @param {Tr2TextureSubresource} region One subresource to read back, valid for this texture.
+   * @param {object} renderContext A Trinity render context or the AL context to copy through.
+   * @returns {Tr2ReadbackALWebgpu|null} The readback, or null when the texture lacks CPU read, is invalid, or the region or format is unsupported.
    */
   CreateReadback(region, renderContext)
   {
@@ -773,6 +826,9 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
    * the returned bytes are detached from staging storage before it is released.
    *
    * @adapted
+   * @param {Tr2TextureSubresource} region One subresource to read.
+   * @param {object} renderContext A Trinity render context or the AL context to copy through.
+   * @returns {Promise<{result: number, data: Uint8Array|null, pitch: number}>} The mapping, with its own copy of the bytes; `E_INVALIDCALL` when no readback could be made.
    */
   async MapForReading(region, renderContext)
   {
@@ -793,6 +849,8 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
    * Mapping returns an owned CPU copy; no backend mapping remains to release.
    *
    * @adapted
+   * @param {object} _renderContext The context the map was made against; unused.
+   * @returns {number} `S_OK`.
    */
   UnmapForReading(_renderContext)
   {
@@ -887,6 +945,7 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
    * @param {ArrayBufferView|HTMLVideoElement} source The texels or browser frame.
    * @param {number} pitch Bytes per row.
    * @param {number} slicePitch Bytes per slice.
+   * @param {object} _renderContext The context to write through; unused, the device queue writes.
    * @returns {number} An `ALResult` value.
    */
   UpdateSubresource(region, source, pitch, slicePitch, _renderContext)
@@ -1026,6 +1085,7 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
    * The native shared handle, which WebGPU does not expose.
    *
    * @notSupported
+   * @returns {null} Null, always.
    */
   GetSharedHandle()
   {
@@ -1036,6 +1096,7 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
    * The descriptor-heap slot, which only the D3D12 backend has.
    *
    * @adapted
+   * @returns {number} Carbon's "no index", 0xffffffff.
    */
   GetSrvIndexInHeap()
   {
@@ -1046,6 +1107,7 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
    * The descriptor-heap slot, which only the D3D12 backend has.
    *
    * @adapted
+   * @returns {number} Carbon's "no index", 0xffffffff.
    */
   GetUavIndexInHeap()
   {
@@ -1085,7 +1147,12 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
     super.Destroy();
   }
 
-  /** Retires platform storage after queued commands have been submitted. */
+  /**
+   * Retires platform storage after queued commands have been submitted.
+   *
+   * Takes the texture off the memory counters, drops its video sampler and cached bind groups,
+   * queues the texture and depth shadow for release, and clears every created field.
+   */
   _Reset()
   {
     // Carbon Tr2BufferALDx11.cpp:185, Tr2TextureALDx11.cpp:833: released storage leaves the counters.
@@ -1120,6 +1187,7 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
    * Where the texture lives, which for this backend is always video memory.
    *
    * @adapted
+   * @returns {number} `Tr2ALMemoryType.AL_MEMORY_VIDEO`.
    */
   GetMemoryClass()
   {
@@ -1162,6 +1230,7 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
    * The name given by `SetName`.
    *
    * @implemented
+   * @returns {string} The name; empty until one is set.
    */
   GetName()
   {

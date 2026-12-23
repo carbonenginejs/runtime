@@ -195,7 +195,11 @@ export class Tr2TextureALStub extends Tr2DeviceResourceAL
     return ALResult.E_FAIL;
   }
 
-  /** Carbon's impl `Destroy`: clears the description without unregistering. */
+  /**
+   * Carbon's impl `Destroy`: clears the description without unregistering.
+   *
+   * Also takes the texture off the memory counters and resets its usages, multisample description and CPU storage.
+   */
   _Reset()
   {
     // Carbon Tr2BufferALDx11.cpp:185, Tr2TextureALDx11.cpp:833: released storage leaves the counters.
@@ -406,6 +410,9 @@ export class Tr2TextureALStub extends Tr2DeviceResourceAL
    * Carbon CreateReadback copies the selected stub storage into an owned snapshot.
    *
    * @implemented
+   * @param {Tr2TextureSubresource} region The subresource to read back.
+   * @param {object} renderContext The context to map against.
+   * @returns {Tr2ReadbackALStub|null} The snapshot, or null when `MapForReading` refuses.
    */
   CreateReadback(region, renderContext)
   {
@@ -461,7 +468,12 @@ export class Tr2TextureALStub extends Tr2DeviceResourceAL
     this._ReleaseUnlessKept();
   }
 
-  /** Sizes the CPU buffer to one mip of the region and hands it back. */
+  /**
+   * Sizes the CPU buffer to one mip of the region and hands it back.
+   *
+   * @param {Tr2TextureSubresource} region The subresource; its `startMipLevel` picks the mip.
+   * @returns {{result: number, data: Uint8Array|null, pitch: number}} The mapping; `E_FAIL` when the mip has no bytes.
+   */
   _Allocate(region)
   {
     const pitch = this._desc.GetMipPitch(region.startMipLevel);
@@ -476,7 +488,11 @@ export class Tr2TextureALStub extends Tr2DeviceResourceAL
     return { result: ALResult.S_OK, data: this._data, pitch };
   }
 
-  /** Carbon keeps the buffer only when the usage says mapping is frequent. */
+  /**
+   * Carbon keeps the buffer only when the usage says mapping is frequent.
+   *
+   * Drops the CPU storage unless the CPU usage has `READ_OFTEN` or `WRITE_OFTEN`.
+   */
   _ReleaseUnlessKept()
   {
     if (!HasFlag(this._cpuUsage, Tr2CpuUsage.READ_OFTEN) && !HasFlag(this._cpuUsage, Tr2CpuUsage.WRITE_OFTEN))

@@ -133,6 +133,7 @@ export class CjsWebgpuConstantBufferAL
    * for the bind.
    *
    * @adapted
+   * @param {object} _renderContext The context the lock was made against; unused.
    * @returns {number} `S_OK`.
    */
   Unlock(_renderContext)
@@ -171,6 +172,7 @@ export class CjsWebgpuConstantBufferAL
    * Whether the buffer has a shadow copy, which `Create` gives it.
    *
    * @implemented
+   * @returns {boolean} True while the shadow copy is not empty.
    */
   IsValid()
   {
@@ -181,6 +183,7 @@ export class CjsWebgpuConstantBufferAL
    * The requested size, as Carbon's `GetSize` reports it.
    *
    * @implemented
+   * @returns {number} Bytes; zero before Create and after Destroy.
    */
   GetSize()
   {
@@ -204,6 +207,7 @@ export class CjsWebgpuConstantBufferAL
    * Where the buffer lives, which is managed memory, not the device.
    *
    * @implemented
+   * @returns {number} `Tr2ALMemoryType.AL_MEMORY_MANAGED`.
    */
   GetMemoryClass()
   {
@@ -231,6 +235,7 @@ export class CjsWebgpuConstantBufferAL
    * Nothing device-side carries a label; the arena pages are shared.
    *
    * @adapted
+   * @param {string} _name The debug name; unused.
    * @returns {number} `S_OK`.
    */
   SetName(_name)

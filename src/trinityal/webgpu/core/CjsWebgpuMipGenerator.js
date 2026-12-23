@@ -99,7 +99,12 @@ export class CjsWebgpuMipGenerator
     }
   }
 
-  /** The downsample pipeline for one render format, made on first use. */
+  /**
+   * The downsample pipeline for one render format, made on first use.
+   *
+   * @param {string} format The `GPUTextureFormat` the pipeline renders to.
+   * @returns {GPURenderPipeline} The cached pipeline for that format.
+   */
   _Pipeline(format)
   {
     let pipeline = this._pipelines.get(format);

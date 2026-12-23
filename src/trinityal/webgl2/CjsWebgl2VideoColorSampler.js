@@ -293,7 +293,11 @@ export class CjsWebgl2VideoColorSampler
     return this._mip;
   }
 
-  /** Deletes the approximation's GL objects. */
+  /**
+   * Deletes the approximation's GL objects.
+   *
+   * Deletes the mip texture, both framebuffers and the pack buffer, then forgets the mip and its size.
+   */
   _ReleaseMip()
   {
     const gl = this._gl, mip = this._mip;

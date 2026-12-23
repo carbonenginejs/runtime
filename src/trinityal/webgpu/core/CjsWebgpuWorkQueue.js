@@ -141,13 +141,21 @@ export class CjsWebgpuWorkQueue
     return this._currentEncoderType;
   }
 
-  /** Render passes begun this frame. @returns {number} */
+  /**
+   * Render passes begun this frame.
+   *
+   * @returns {number} The pass count.
+   */
   GetPassCount()
   {
     return this._passCount;
   }
 
-  /** Whether a hint is waiting to be folded in. @returns {boolean} */
+  /**
+   * Whether a hint is waiting to be folded in.
+   *
+   * @returns {boolean} True while a render-pass hint is pending.
+   */
   HasPendingRenderPassHint()
   {
     return this._pendingRenderPassHint !== null;
@@ -419,6 +427,16 @@ export class CjsWebgpuWorkQueue
    * Waiting is owned by Tr2ReadbackALWebgpu because WebGPU cannot block.
    *
    * @adapted
+   * @param {GPUTexture} texture The texture to copy from.
+   * @param {GPUBuffer} destBuffer The buffer to copy into.
+   * @param {number} bytesPerRow Bytes per row in the buffer.
+   * @param {number} bytesPerSlice Bytes per slice in the buffer; divided by `bytesPerRow` for rows per image.
+   * @param {{x: number, y: number, z: number}} origin Where the copy starts in the texture.
+   * @param {{width: number, height: number, depthOrArrayLayers: number}} size The extent to copy.
+   * @param {number} mipLevel The mip level to copy.
+   * @param {boolean} waitForData Must be false; true throws, because WebGPU cannot wait.
+   * @param {GPUDevice} device Supplies an encoder, and submits it, when no frame encoder is open.
+   * @returns {object[]} The transitions this required.
    */
   CopyTextureToMTLBuffer(texture, destBuffer, bytesPerRow, bytesPerSlice, origin, size, mipLevel, waitForData, device)
   {
@@ -921,6 +939,7 @@ export class CjsWebgpuWorkQueue
    * Metal's `EmitRenderEncoderState`: bind what differs from the encoder's.
    *
    * @adapted
+   * @param {boolean} indexed Whether the draw is indexed; only then is the index buffer bound.
    */
   _EmitRenderEncoderState(indexed)
   {
@@ -1191,7 +1210,12 @@ export class CjsWebgpuWorkQueue
     return this._renderPass;
   }
 
-  /** Carbon's `GetRenderEncoder`: the current one, or a new one. */
+  /**
+   * Carbon's `GetRenderEncoder`: the current one, or a new one.
+   *
+   * Throws outside a frame. Refreshes stale depth shadows first, opens a render pass when none is open
+   * or a hint is pending, then marks the attached depth's shadow stale when the pending pipeline writes depth.
+   */
   _RequireRenderEncoder()
   {
     if (!this._inFrame) fail("a draw outside a frame");
@@ -1263,7 +1287,11 @@ export class CjsWebgpuWorkQueue
     this._currentEncoderType = EncoderType.NONE;
   }
 
-  /** Takes the recorded events, leaving the queue's list empty. */
+  /**
+   * Takes the recorded events, leaving the queue's list empty.
+   *
+   * @returns {object[]} The transitions recorded since the last drain.
+   */
   _Drain()
   {
     const events = this._events;

@@ -39,7 +39,11 @@ export class ShaderResourceMask
   @type.unknown
   textureTypes = null;
 
-  /** Clears the four bind masks; textureTypes is left alone, as in Carbon. */
+  /**
+   * Clears the four bind masks; textureTypes is left alone, as in Carbon.
+   *
+   * Sets the constant-buffer, buffer, texture and sampler masks to zero.
+   */
   ResetMasks()
   {
     this.constantBufferMask = 0;

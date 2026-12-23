@@ -141,7 +141,11 @@ export class Tr2GpuTimerALWebgl2 extends Tr2DeviceResourceAL
     return this._lastTime;
   }
 
-  /** Carbon's impl `Destroy` (`:51-58`), before the registry is left. */
+  /**
+   * Carbon's impl `Destroy` (`:51-58`), before the registry is left.
+   *
+   * Deletes the GL query, drops the timer extension, and returns the state to uninitialized with no last time.
+   */
   _Reset()
   {
     if (this._query) this._gl.deleteQuery(this._query);

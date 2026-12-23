@@ -322,13 +322,21 @@ export class CjsWebgpuShaderAL
     return this._outputs;
   }
 
-  /** This stage's bind-group declarations. @returns {object[]} */
+  /**
+   * This stage's bind-group declarations.
+   *
+   * @returns {object[]} The declarations.
+   */
   GetBindings()
   {
     return this._bindings;
   }
 
-  /** The vertex inputs this stage reads. @returns {object[]} */
+  /**
+   * The vertex inputs this stage reads.
+   *
+   * @returns {object[]} The inputs.
+   */
   GetInputs()
   {
     return this._inputs;
@@ -343,6 +351,7 @@ export class CjsWebgpuShaderAL
    * link and resolve `GetModuleFor` against.
    *
    * @implemented
+   * @returns {boolean} True with a module and a stage.
    */
   IsValid()
   {
@@ -353,6 +362,7 @@ export class CjsWebgpuShaderAL
    * The stage this shader was created for.
    *
    * @implemented
+   * @returns {number} A `ShaderType` value; `INVALID_SHADER` until Create succeeds.
    */
   GetType()
   {
@@ -363,6 +373,7 @@ export class CjsWebgpuShaderAL
    * The WGSL this was compiled from, as bytes, matching the stub's contract.
    *
    * @adapted
+   * @returns {Uint8Array} A new UTF-8 encoding of the WGSL source; empty before Create.
    */
   GetBytecode()
   {
@@ -373,13 +384,18 @@ export class CjsWebgpuShaderAL
    * The reflected signature.
    *
    * @implemented
+   * @returns {object|null} The signature given at creation, or null.
    */
   GetSignature()
   {
     return this._signature;
   }
 
-  /** The `GPUShaderModule`, for a pipeline to reference. */
+  /**
+   * The `GPUShaderModule`, for a pipeline to reference.
+   *
+   * @returns {GPUShaderModule|null} The module, or null before Create.
+   */
   GetModule()
   {
     return this._module;

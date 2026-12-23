@@ -37,6 +37,7 @@ export class Tr2ShaderProgramALStub extends Tr2DeviceResourceAL
    * Returns the register map that Carbon's stub deliberately leaves empty.
    *
    * @implemented
+   * @returns {Tr2RegisterMapAL} The empty register map.
    */
   GetRegisterMap()
   {
@@ -79,7 +80,11 @@ export class Tr2ShaderProgramALStub extends Tr2DeviceResourceAL
     return ALResult.S_OK;
   }
 
-  /** Carbon's impl `Destroy`: drops validity without unregistering. */
+  /**
+   * Carbon's impl `Destroy`: drops validity without unregistering.
+   *
+   * Also forgets the linked shaders.
+   */
   _Reset()
   {
     this._isValid = false;

@@ -98,7 +98,12 @@ const CANONICAL_BC = new Map([
   [ PixelFormat.PIXEL_FORMAT_BC7_TYPELESS, "bc7-rgba-unorm" ]
 ]);
 
-/** Swaps the R and B bytes of every four-byte pixel, into a new array. */
+/**
+ * Swaps the R and B bytes of every four-byte pixel, into a new array.
+ *
+ * @param {Uint8Array} source Four-byte pixels.
+ * @returns {Uint8Array} A new array of the same length with bytes 0 and 2 of each pixel swapped.
+ */
 export function SwapRedBlue(source)
 {
   const out = new Uint8Array(source.length); // alloc: the swapped copy uploaded in the source's place
@@ -398,7 +403,13 @@ export class Tr2TextureALWebgl2 extends Tr2DeviceResourceAL
     return layout ? { ...layout, compressed: false, decompressed: false } : null;
   }
 
-  /** The GL texture target for a description. */
+  /**
+   * The GL texture target for a description.
+   *
+   * @param {WebGL2RenderingContext} gl The context.
+   * @param {Tr2BitmapDimensions} desc The description.
+   * @returns {number} `TEXTURE_CUBE_MAP`, `TEXTURE_3D`, `TEXTURE_2D_ARRAY` for more than one layer, else `TEXTURE_2D`.
+   */
   _TargetOf(gl, desc)
   {
     switch (desc.GetType())
@@ -416,6 +427,9 @@ export class Tr2TextureALWebgl2 extends Tr2DeviceResourceAL
    * @adapted WebGL texture completeness also applies to samplerless texelFetch. Set
    *   nearest defaults so depth, integer and non-filterable float textures remain
    *   readable without an authored sampler; bound sampler objects override these.
+   * @param {WebGL2RenderingContext} gl The context.
+   * @param {object} layout The layout `_ResolveLayout` chose.
+   * @param {Tr2SubresourceData[]|null} initialData Initial subresource data, indexed `mip + slice * mipCount`, or null.
    * @returns {WebGLTexture|null} The texture.
    */
   _CreateStorage(gl, layout, initialData)
@@ -468,7 +482,13 @@ export class Tr2TextureALWebgl2 extends Tr2DeviceResourceAL
     return texture;
   }
 
-  /** The `getParameter` name of a target's binding. */
+  /**
+   * The `getParameter` name of a target's binding.
+   *
+   * @param {WebGL2RenderingContext} gl The context.
+   * @param {number} target A GL texture target.
+   * @returns {number} The matching `TEXTURE_BINDING_*` name; `TEXTURE_BINDING_2D` for any other target.
+   */
   _BindingOf(gl, target)
   {
     switch (target)
@@ -629,7 +649,11 @@ export class Tr2TextureALWebgl2 extends Tr2DeviceResourceAL
     return ALResult.E_FAIL;
   }
 
-  /** Carbon's impl `Destroy`, before the registry is left. */
+  /**
+   * Carbon's impl `Destroy`, before the registry is left.
+   *
+   * Takes the texture off the memory counters, deletes its GL objects, and returns every field to its uncreated value.
+   */
   _Reset()
   {
     // Carbon Tr2BufferALDx11.cpp:185, Tr2TextureALDx11.cpp:833: released storage leaves the counters.
@@ -681,6 +705,7 @@ export class Tr2TextureALWebgl2 extends Tr2DeviceResourceAL
    * Whether the texture exists on the device.
    *
    * @implemented
+   * @returns {boolean} True when it holds a texture or a renderbuffer.
    */
   IsValid()
   {
@@ -691,6 +716,7 @@ export class Tr2TextureALWebgl2 extends Tr2DeviceResourceAL
    * Which memory class this texture occupies.
    *
    * @implemented
+   * @returns {number} `Tr2ALMemoryType.AL_MEMORY_MANAGED`.
    */
   GetMemoryClass()
   {
@@ -701,6 +727,7 @@ export class Tr2TextureALWebgl2 extends Tr2DeviceResourceAL
    * The texture description.
    *
    * @implemented
+   * @returns {Tr2BitmapDimensions} The description.
    */
   GetDesc()
   {
@@ -711,6 +738,7 @@ export class Tr2TextureALWebgl2 extends Tr2DeviceResourceAL
    * The multisample description.
    *
    * @implemented
+   * @returns {Tr2MsaaDesc} The multisample description.
    */
   GetMsaaDesc()
   {
@@ -721,6 +749,7 @@ export class Tr2TextureALWebgl2 extends Tr2DeviceResourceAL
    * The GPU usage.
    *
    * @implemented
+   * @returns {number} A `Tr2GpuUsage` bit set.
    */
   GetGpuUsage()
   {
@@ -731,55 +760,88 @@ export class Tr2TextureALWebgl2 extends Tr2DeviceResourceAL
    * The CPU usage.
    *
    * @implemented
+   * @returns {number} A `Tr2CpuUsage` bit set.
    */
   GetCpuUsage()
   {
     return this._cpuUsage;
   }
 
-  /** Width of the top mip. */
+  /**
+   * Width of the top mip.
+   *
+   * @returns {number} Width in pixels.
+   */
   GetWidth()
   {
     return this._desc.GetWidth();
   }
 
-  /** Height of the top mip. */
+  /**
+   * Height of the top mip.
+   *
+   * @returns {number} Height in pixels.
+   */
   GetHeight()
   {
     return this._desc.GetHeight();
   }
 
-  /** Depth of the top mip. */
+  /**
+   * Depth of the top mip.
+   *
+   * @returns {number} Depth in pixels.
+   */
   GetDepth()
   {
     return this._desc.GetDepth();
   }
 
-  /** Mip count as described. */
+  /**
+   * Mip count as described.
+   *
+   * @returns {number} The description's mip count.
+   */
   GetMipCount()
   {
     return this._desc.GetMipCount();
   }
 
-  /** Mip count as allocated. */
+  /**
+   * Mip count as allocated.
+   *
+   * @returns {number} The description's true mip count.
+   */
   GetTrueMipCount()
   {
     return this._desc.GetTrueMipCount();
   }
 
-  /** The pixel format. */
+  /**
+   * The pixel format.
+   *
+   * @returns {number} A `PixelFormat` value.
+   */
   GetFormat()
   {
     return this._desc.GetFormat();
   }
 
-  /** The texture type. */
+  /**
+   * The texture type.
+   *
+   * @returns {number} A `TextureType` value.
+   */
   GetType()
   {
     return this._desc.GetType();
   }
 
-  /** Array size, six for a cube. */
+  /**
+   * Array size, six for a cube.
+   *
+   * @returns {number} The layer count.
+   */
   GetArraySize()
   {
     return this._desc.GetArraySize();
@@ -799,6 +861,9 @@ export class Tr2TextureALWebgl2 extends Tr2DeviceResourceAL
   /**
    * A framebuffer with one subresource of this texture attached for reading.
    *
+   * @param {WebGL2RenderingContext} gl The context.
+   * @param {number} mip Mip level to attach.
+   * @param {number} slice Array slice or cube face to attach.
    * @returns {WebGLFramebuffer} The framebuffer, bound to `READ_FRAMEBUFFER`.
    */
   _BindForRead(gl, mip, slice)
@@ -980,6 +1045,13 @@ export class Tr2TextureALWebgl2 extends Tr2DeviceResourceAL
    * Binds the texture and uploads one subresource. The binding is left as it
    * is: every draw binds all of its units (`_ApplyTextureUnits`), and reading
    * the old binding back would wait for the GPU process.
+   *
+   * @param {number} slice Array slice or cube face.
+   * @param {number} mip Mip level.
+   * @param {object|null} box `{left, top, front, right, bottom, back}`, or null for the whole level.
+   * @param {ArrayBufferView} source The pixels.
+   * @param {number} pitch Bytes per row (per block row for compressed data).
+   * @param {number} slicePitch Bytes per depth slice.
    */
   _Upload(slice, mip, box, source, pitch, slicePitch)
   {
@@ -1276,6 +1348,7 @@ export class Tr2TextureALWebgl2 extends Tr2DeviceResourceAL
    * The debug name.
    *
    * @implemented
+   * @returns {string} The name `SetName` stored; empty until one is set.
    */
   GetName()
   {

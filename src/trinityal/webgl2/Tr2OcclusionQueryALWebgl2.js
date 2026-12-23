@@ -132,7 +132,11 @@ export class Tr2OcclusionQueryALWebgl2 extends Tr2DeviceResourceAL
     return { result: ALResult.S_OK, count: gl.getQueryParameter(this._query, gl.QUERY_RESULT) ? 1 : 0 };
   }
 
-  /** Carbon's impl `Destroy` (`:44-47`), before the registry is left. */
+  /**
+   * Carbon's impl `Destroy` (`:44-47`), before the registry is left.
+   *
+   * Deletes the GL query.
+   */
   _Reset()
   {
     if (this._query) this._gl.deleteQuery(this._query);

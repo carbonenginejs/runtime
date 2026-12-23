@@ -160,7 +160,11 @@ export class CjsWebgpuUtils
   /** Carbon's pixel format to `GPUTextureFormat`, indexed by format; null is refused. */
   _pixelFormatConversionTable = new Array(PIXEL_FORMAT_SENTINEL).fill(null);
 
-  /** Builds the tables, as `MetalUtils::MetalUtils` does (`MetalUtils.mm:353-357`). */
+  /**
+   * Builds the tables, as `MetalUtils::MetalUtils` does (`MetalUtils.mm:353-357`).
+   *
+   * Fills the pixel format conversion table.
+   */
   constructor()
   {
     this.SetupPixelFormatConversionTable();

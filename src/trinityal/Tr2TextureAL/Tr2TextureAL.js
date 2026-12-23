@@ -26,7 +26,12 @@ export class Tr2TextureAL
    */
   _texture = null;
 
-  /** Explicit copy construction replaces C++ implicit value copies. Plain JS assignment aliases. */
+  /**
+   * Explicit copy construction replaces C++ implicit value copies. Plain JS assignment aliases.
+   *
+   * @param {object} [options] Construction options.
+   * @param {Tr2TextureAL|null} [options.copy=null] A value whose implementation this one shares and adds an owner to; null makes an uncreated value.
+   */
   constructor({ copy = null } = {})
   {
     this._texture = copy ? copy._texture : null;
@@ -156,6 +161,10 @@ export class Tr2TextureAL
    *
    * @notSupported
    * @carbon
+   * @param {number} _handle The shared texture handle; unused.
+   * @param {number} _gpuUsage A `Tr2GpuUsage` bit set; unused.
+   * @param {object} _renderContext The context to open against; unused.
+   * @returns {number} `E_FAIL`, always.
    */
   OpenShared(_handle, _gpuUsage, _renderContext)
   {
@@ -185,6 +194,7 @@ export class Tr2TextureAL
    *
    * @implemented
    * @carbon
+   * @returns {boolean} True when an implementation exists and reports itself valid.
    */
   IsValid()
   {
@@ -196,6 +206,7 @@ export class Tr2TextureAL
    *
    * @implemented
    * @carbon
+   * @returns {number} A `Tr2ALMemoryType` value.
    */
   GetMemoryClass()
   {
@@ -207,6 +218,7 @@ export class Tr2TextureAL
    *
    * @implemented
    * @carbon
+   * @returns {BitmapDimensions} The implementation's description, or a shared empty one.
    */
   GetDesc()
   {
@@ -218,6 +230,7 @@ export class Tr2TextureAL
    *
    * @implemented
    * @carbon
+   * @returns {Tr2MsaaDesc} The implementation's multisample description, or a shared empty one.
    */
   GetMsaaDesc()
   {
@@ -229,6 +242,7 @@ export class Tr2TextureAL
    *
    * @implemented
    * @carbon
+   * @returns {number} A `Tr2GpuUsage` bit set; 0 for an uncreated value.
    */
   GetGpuUsage()
   {
@@ -240,6 +254,7 @@ export class Tr2TextureAL
    *
    * @implemented
    * @carbon
+   * @returns {number} A `Tr2CpuUsage` bit set; 0 for an uncreated value.
    */
   GetCpuUsage()
   {
@@ -251,6 +266,7 @@ export class Tr2TextureAL
    *
    * @implemented
    * @carbon
+   * @returns {number} Width in pixels.
    */
   GetWidth()
   {
@@ -262,6 +278,7 @@ export class Tr2TextureAL
    *
    * @implemented
    * @carbon
+   * @returns {number} Height in pixels.
    */
   GetHeight()
   {
@@ -273,6 +290,7 @@ export class Tr2TextureAL
    *
    * @implemented
    * @carbon
+   * @returns {number} Depth in pixels.
    */
   GetDepth()
   {
@@ -284,6 +302,7 @@ export class Tr2TextureAL
    *
    * @implemented
    * @carbon
+   * @returns {number} The description's mip count.
    */
   GetMipCount()
   {
@@ -295,6 +314,7 @@ export class Tr2TextureAL
    *
    * @implemented
    * @carbon
+   * @returns {number} The description's true mip count.
    */
   GetTrueMipCount()
   {
@@ -306,6 +326,7 @@ export class Tr2TextureAL
    *
    * @implemented
    * @carbon
+   * @returns {number} A `PixelFormat` value.
    */
   GetFormat()
   {
@@ -317,6 +338,7 @@ export class Tr2TextureAL
    *
    * @implemented
    * @carbon
+   * @returns {number} A `TextureType` value.
    */
   GetType()
   {
@@ -328,6 +350,7 @@ export class Tr2TextureAL
    *
    * @implemented
    * @carbon
+   * @returns {number} The array layer count.
    */
   GetArraySize()
   {
@@ -339,6 +362,8 @@ export class Tr2TextureAL
    *
    * @implemented
    * @carbon
+   * @param {number} mip The mip level.
+   * @returns {number} The level's size in bytes, as the description computes it.
    */
   GetMipSize(mip)
   {
@@ -351,6 +376,8 @@ export class Tr2TextureAL
    * @adapted
    * @renamed operator==
    * @carbon
+   * @param {Tr2TextureAL} other The value to compare with.
+   * @returns {boolean} Whether both share one implementation.
    */
   Equals(other)
   {
@@ -362,6 +389,9 @@ export class Tr2TextureAL
    *
    * @adapted
    * @carbon
+   * @param {Tr2TextureSubresource} region The subresource region to read back.
+   * @param {object} renderContext The context to copy through.
+   * @returns {Tr2ReadbackAL} A readback value; it holds no implementation when this value is uncreated.
    */
   CreateReadback(region, renderContext)
   {
@@ -374,6 +404,9 @@ export class Tr2TextureAL
    *
    * @implemented
    * @carbon
+   * @param {Tr2TextureSubresource} region The subresource region to map.
+   * @param {object} renderContext The context to map against.
+   * @returns {{result: number, data: Uint8Array|null, pitch: number}} The mapping; `E_INVALIDCALL`, null data and pitch 0 for an uncreated value.
    */
   MapForReading(region, renderContext)
   {
@@ -385,6 +418,8 @@ export class Tr2TextureAL
    *
    * @implemented
    * @carbon
+   * @param {object} renderContext The context the map was made against.
+   * @returns {void}
    */
   UnmapForReading(renderContext)
   {
@@ -396,6 +431,9 @@ export class Tr2TextureAL
    *
    * @implemented
    * @carbon
+   * @param {Tr2TextureSubresource} region The subresource region to map.
+   * @param {object} renderContext The context to map against.
+   * @returns {{result: number, data: Uint8Array|null, pitch: number}} The mapping; `E_INVALIDCALL`, null data and pitch 0 for an uncreated value.
    */
   MapForWriting(region, renderContext)
   {
@@ -407,6 +445,8 @@ export class Tr2TextureAL
    *
    * @implemented
    * @carbon
+   * @param {object} renderContext The context the map was made against.
+   * @returns {void}
    */
   UnmapForWriting(renderContext)
   {
@@ -418,6 +458,12 @@ export class Tr2TextureAL
    *
    * @implemented
    * @carbon
+   * @param {Tr2TextureSubresource} region The subresource region to write.
+   * @param {ArrayBufferView} source The source bytes.
+   * @param {number} pitch Bytes per source row.
+   * @param {number} slicePitch Bytes per source depth slice.
+   * @param {object} renderContext The context to write through.
+   * @returns {number} An `ALResult` value; `E_INVALIDCALL` for an uncreated value.
    */
   UpdateSubresource(region, source, pitch, slicePitch, renderContext)
   {
@@ -429,6 +475,11 @@ export class Tr2TextureAL
    *
    * @implemented
    * @carbon
+   * @param {Tr2TextureSubresource} destinationRegion The region of this texture to write.
+   * @param {Tr2TextureAL} source The texture to copy from.
+   * @param {Tr2TextureSubresource} sourceRegion The region of the source to read.
+   * @param {object} renderContext The context to copy through.
+   * @returns {number} An `ALResult` value: `E_INVALIDCALL` when this value or the context is invalid, `E_INVALIDARG` for an invalid source, else the implementation's result.
    */
   CopySubresourceRegion(destinationRegion, source, sourceRegion, renderContext)
   {
@@ -442,6 +493,9 @@ export class Tr2TextureAL
    *
    * @implemented
    * @carbon
+   * @param {Tr2TextureAL} destination The texture to resolve into.
+   * @param {object} renderContext The context to resolve through.
+   * @returns {number} An `ALResult` value; a texture with one sample is copied whole instead.
    */
   Resolve(destination, renderContext)
   {
@@ -459,6 +513,7 @@ export class Tr2TextureAL
    *
    * @implemented
    * @carbon
+   * @returns {number} The implementation's shared handle, or 0 for an uncreated value.
    */
   GetSharedHandle()
   {
@@ -470,6 +525,8 @@ export class Tr2TextureAL
    *
    * @implemented
    * @carbon
+   * @param {number} [colorSpace=0] A `ColorSpace` value; 0 is linear, Carbon's default.
+   * @returns {number} The shader-resource view's descriptor heap index, or 0xffffffff for an uncreated value.
    */
   GetSrvIndexInHeap(colorSpace = 0)
   {
@@ -481,6 +538,8 @@ export class Tr2TextureAL
    *
    * @implemented
    * @carbon
+   * @param {number} mip The mip level of the view.
+   * @returns {number} The unordered-access view's descriptor heap index, or 0xffffffff for an uncreated value.
    */
   GetUavIndexInHeap(mip)
   {
@@ -492,6 +551,8 @@ export class Tr2TextureAL
    *
    * @implemented
    * @carbon
+   * @param {object} renderContext The context to generate through.
+   * @returns {number} An `ALResult` value: `E_INVALIDCALL` when invalid or BGR, `S_OK` with one mip, else the implementation's result.
    */
   GenerateMipMaps(renderContext)
   {
@@ -506,6 +567,8 @@ export class Tr2TextureAL
    *
    * @implemented
    * @carbon
+   * @param {string} name The debug name.
+   * @returns {number} An `ALResult` value: `E_INVALIDCALL` when invalid, `E_INVALIDARG` without a name, else the implementation's result.
    */
   SetName(name)
   {
@@ -519,6 +582,7 @@ export class Tr2TextureAL
    *
    * @implemented
    * @carbon
+   * @returns {string|null} The implementation's name, or null when invalid.
    */
   GetName()
   {
@@ -530,13 +594,18 @@ export class Tr2TextureAL
    *
    * @implemented
    * @carbon
+   * @returns {object|null} The backend implementation, or null for an uncreated value.
    */
   TrinityALImpl_GetObject()
   {
     return this._texture ? this._texture.implementation : null;
   }
 
-  /** Releases this value explicitly because JavaScript has no deterministic scope destructor. Copies remain valid until their own final release. */
+  /**
+   * Releases this value explicitly because JavaScript has no deterministic scope destructor. Copies remain valid until their own final release.
+   *
+   * The last owner to release destroys the implementation.
+   */
   Destroy()
   {
     const owned = this._texture;

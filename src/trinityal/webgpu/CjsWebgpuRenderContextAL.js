@@ -404,7 +404,11 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
     this._psoDescription.topology = this._topology;
   }
 
-  /** Whether this backend can actually draw. @returns {boolean} */
+  /**
+   * Whether this backend can actually draw.
+   *
+   * @returns {boolean} True once a device has been composed in.
+   */
   IsComposed()
   {
     return this._webgpu !== null;
@@ -433,6 +437,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
    *
    * @param {object} description A `Tr2BufferDescriptionAL`.
    * @param {ArrayBufferView|null} [initialData] Initial contents, if any.
+   * @param {boolean} [implementationOnly=false] When true, returns `{ result, implementation }` with this backend's implementation, for a `Tr2BufferAL` handle to own; otherwise a created `Tr2BufferAL`.
    * @returns {object|null} The created buffer, or null when Create refused.
    */
   CreateBuffer(description, initialData = null, implementationOnly = false)
@@ -1076,6 +1081,8 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
    * applies load and store actions only when a hint is pending and otherwise
    * leaves the backend's own defaults alone. Ours are the render target's.
    * @adapted Converts Carbon packed ARGB (Tr2RenderContextDx11.cpp Clear) to GPUColor at the canvas boundary.
+   * @param {{colors: object[], depth: object|null}|null} attachments The pending hint's colour and depth attachments, or null.
+   * @returns {object} A `GPURenderPassDescriptor`: the canvas frame's, or the bound textures' when the pass is not the canvas's.
    */
   _Descriptor(attachments)
   {
@@ -1101,6 +1108,9 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
    * (`MetalWorkQueue.mm:2000-2096`). Unhinted attachments LOAD and STORE, the
    * backend default the canvas path also keeps. The hint's colours are the
    * bound slots in order, which is how `Clear` builds them.
+   *
+   * @param {{colors: object[], depth: object|null}|null} attachments The pending hint's colour and depth attachments, or null.
+   * @returns {object} A `GPURenderPassDescriptor` with a colour attachment per bound slot and the bound depth stencil, if any.
    */
   _TextureDescriptor(attachments)
   {
@@ -1147,18 +1157,6 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
     return descriptor;
   }
 
-  /**
-   * Closes the frame's last pass and submits the command buffer.
-   *
-   * SYNCHRONOUS, AS CARBON'S IS. The first version awaited the dispatcher's
-   * preparation here, because the backend had been handed batches it still had
-   * to turn into pipelines. It is handed verbs now, every draw resolved inside
-   * the verb that issued it, and there is nothing left to wait for: `finish()`
-   * and `queue.submit()` are synchronous calls. A caller that awaits this
-   * still may; awaiting a non-promise costs nothing.
-   *
-   * @returns {number} An `ALResult`: whether the scene ended cleanly.
-   */
   /** Releases platform storage after queued commands have been submitted. */
   _pendingResourceReleases = [];
 
@@ -1168,6 +1166,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
    * or an engine buffer handle without retaining a cleared AL value.
    *
    * @adapted
+   * @param {Function} release Destroys the storage; run after the frame's submit while an encoder is open, otherwise now.
    */
   ReleaseLater(release)
   {
@@ -1175,7 +1174,11 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
     else release();
   }
 
-  /** Drains storage releases after submission or after abandoning the encoder. */
+  /**
+   * Drains storage releases after submission or after abandoning the encoder.
+   *
+   * Runs every queued release once and empties the queue.
+   */
   _ReleaseSubmittedResources()
   {
     const pending = this._pendingResourceReleases;
@@ -1186,7 +1189,17 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   /**
    * Closes and submits the current frame before releasing retired API storage.
    *
+   * Closes the frame's last pass and submits the command buffer.
+   *
+   * SYNCHRONOUS, AS CARBON'S IS. The first version awaited the dispatcher's
+   * preparation here, because the backend had been handed batches it still had
+   * to turn into pipelines. It is handed verbs now, every draw resolved inside
+   * the verb that issued it, and there is nothing left to wait for: `finish()`
+   * and `queue.submit()` are synchronous calls. A caller that awaits this
+   * still may; awaiting a non-promise costs nothing.
+   *
    * @adapted
+   * @returns {number} An `ALResult`: whether the scene ended cleanly.
    */
   EndScene()
   {
@@ -1275,30 +1288,33 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   }
 
   /**
-   * Binds a colour target at one slot.
+   * The value a slot retains for a bound target: the canvas render target as it is, any other target as an owned copy.
    *
-   * RESETS THE VIEWPORT TO THE NEW TARGET, which Carbon does here in the
-   * backend (`Tr2RenderContextMetal.mm:762-766`) whenever slot zero changes.
-   * Leaving it alone is the defect where a 2048 shadow pass leaves the viewport
-   * at 2048 for the rest of the frame.
-   *
-   * @param {number} slot The slot.
-   * @param {object|null} renderTarget A `Tr2TextureAL`, or null to detach.
-   * @param {number} [slice] The array slice or cube face.
-   * @returns {number} `S_OK`.
+   * @param {Tr2TextureAL|object|null} target A `Tr2TextureAL`, the canvas render target, or null.
+   * @returns {Tr2TextureAL|object|null} The canvas render target, a new `Tr2TextureAL` sharing the target's implementation, or null.
    */
   _CopyTarget(target)
   {
     return target === this._renderTarget ? target : (target ? new Tr2TextureAL({ copy: target }) : null);
   }
 
-  /** Drops an owned AL attachment; the canvas adapter belongs to the context. */
+  /**
+   * Drops an owned AL attachment; the canvas adapter belongs to the context.
+   *
+   * @param {Tr2TextureAL|object|null} target A retained `Tr2TextureAL`, the canvas render target, or null.
+   */
   _ReleaseTarget(target)
   {
     if (target && target !== this._renderTarget) target.Destroy();
   }
 
-  /** Compares attachment implementation identity, including the canvas adapter. */
+  /**
+   * Compares attachment implementation identity, including the canvas adapter.
+   *
+   * @param {Tr2TextureAL|object|null} a One attachment: a `Tr2TextureAL`, the canvas render target, or null.
+   * @param {Tr2TextureAL|object|null} b The other attachment.
+   * @returns {boolean} True when both are the same object or both empty, or two texture values share one implementation; false when only one is the canvas render target.
+   */
   _SameTarget(a, b)
   {
     if (a === b || (!a && !b)) return true;
@@ -1309,7 +1325,16 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   /**
    * Binds a retained texture value at one color slot.
    *
+   * RESETS THE VIEWPORT TO THE NEW TARGET, which Carbon does here in the
+   * backend (`Tr2RenderContextMetal.mm:762-766`) whenever slot zero changes.
+   * Leaving it alone is the defect where a 2048 shadow pass leaves the viewport
+   * at 2048 for the rest of the frame.
+   *
    * @adapted
+   * @param {number} slot The slot.
+   * @param {object|null} renderTarget A `Tr2TextureAL`, or null to detach.
+   * @param {number} [slice] The array slice or cube face.
+   * @returns {number} `S_OK`.
    */
   SetRenderTarget(slot, renderTarget, slice = 0)
   {
@@ -1431,7 +1456,11 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
     return ALResult.S_OK;
   }
 
-  /** @returns {object|null} The bound depth-stencil target. */
+  /**
+   * The depth-stencil target `SetDepthStencil` bound.
+   *
+   * @returns {object|null} The bound depth-stencil target.
+   */
   GetDepthStencil()
   {
     return this._depthStencil;
@@ -1971,7 +2000,11 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
     return ALResult.S_OK;
   }
 
-  /** The setup, overrides and single states a pipeline should be resolved from. */
+  /**
+   * The setup, overrides and single states a pipeline should be resolved from.
+   *
+   * @returns {{setup: object|null, overrides: object|null, states: Map<number, number>}} The context's own render-state setup, overrides and single `RenderState` values, not copies.
+   */
   GetRenderStateInputs()
   {
     return {
@@ -1981,7 +2014,11 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
     };
   }
 
-  /** Whether the pipeline description changed since it was last resolved. */
+  /**
+   * Whether the pipeline description changed since it was last resolved.
+   *
+   * @returns {boolean} The dirty flag.
+   */
   IsPipelineDirty()
   {
     return this._pipelineDirty;
@@ -2302,6 +2339,8 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
    * Metal's dummy vertex buffer (the METAL_VERTEX_STREAM_DUMMY stream): 16
    * zero bytes, the widest dummy element, read by every missing input.
    * WebGPU zero-fills a new buffer.
+   *
+   * @returns {GPUBuffer} The dummy vertex buffer, made on first use.
    */
   _DummyVertexBuffer()
   {
@@ -2641,7 +2680,11 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   /** Carbon's `ConstantBufferAllocator`, owned by the context (`MetalContext.h:104`). */
   _constantArena = null;
 
-  /** The frame's constant arena, made on first use. */
+  /**
+   * The frame's constant arena, made on first use.
+   *
+   * @returns {CjsWebgpuConstantArena} The arena.
+   */
   _Arena()
   {
     this._constantArena ??= new CjsWebgpuConstantArena(this._webgpu);
@@ -2756,7 +2799,14 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
    * there is nothing to make resident.
    */
 
-  /** The constant buffer `SetConstants` bound for a uniform binding, by any visible stage. */
+  /**
+   * The constant buffer `SetConstants` bound for a uniform binding, by any visible stage.
+   *
+   * Stages are tried vertex, pixel, then compute; a buffer no longer valid is skipped.
+   *
+   * @param {object} binding A program binding with `visibility` stage bits and a `registerIndex`.
+   * @returns {CjsWebgpuConstantBufferAL|null} The first valid bound buffer, or null.
+   */
   _ConstantBufferFor(binding)
   {
     for (const [ bit, stage ] of [ [ 1, ShaderType.VERTEX_SHADER ], [ 2, ShaderType.PIXEL_SHADER ], [ 4, ShaderType.COMPUTE_SHADER ] ])
@@ -2813,7 +2863,13 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   /** A byte view of _addressModeValues, copied into the locked buffer. */
   _addressModeBytes = null;
 
-  /** Metal's dummy for a slot no set filled; `storageIndex` picks a storage dummy of its own. */
+  /**
+   * Metal's dummy for a slot no set filled; `storageIndex` picks a storage dummy of its own.
+   *
+   * @param {object} binding A program binding; its `sampler`, `texture`, `storageTexture` or `buffer` entry picks the dummy.
+   * @param {number} [storageIndex=0] Which storage-texture dummy to use, so two storage slots do not share one.
+   * @returns {object} A dummy sampler, texture view or storage texture view, or `{ buffer }` holding a null storage buffer.
+   */
   _DummyFor(binding, storageIndex = 0)
   {
     if (binding.sampler) return this.GetDummySampler(binding.sampler.type);
@@ -2963,6 +3019,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
    *
    * @param {object} desc A `Tr2BitmapDimensions`.
    * @param {object} options `{ gpuUsage, cpuUsage, msaa, initialData }`.
+   * @param {boolean} [implementationOnly=false] When true, returns `{ result, implementation }` with this backend's implementation, for a `Tr2TextureAL` handle to own; otherwise a created `Tr2TextureAL`.
    * @returns {object|null} The texture, or null when Create refused.
    */
   CreateTexture(desc, options, implementationOnly = false)
@@ -2987,7 +3044,12 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
     return Failed(value.Create(desc, msaa, gpuUsage, cpuUsage, initialData, this)) ? null : value;
   }
 
-  /** Records why a draw cannot proceed and says no. */
+  /**
+   * Records why a draw cannot proceed and says no.
+   *
+   * @param {string} reason What the draw lacks, kept as the pipeline failure.
+   * @returns {boolean} False.
+   */
   _RefusePipeline(reason)
   {
     this._pipelineFailure = reason;
@@ -3000,6 +3062,10 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
    *
    * A program without a pixel stage is a depth-only pipeline, which WebGPU
    * spells by omitting `fragment` - Carbon's shadow passes are exactly this.
+   *
+   * @param {object} program The bound shader program implementation: its stage modules, pipeline layout and identity.
+   * @param {object} recipe What the pipeline description built: vertex buffers, primitive, depth-stencil, multisample and fragment targets.
+   * @returns {GPURenderPipeline} The pipeline; one that writes depth is also noted as depth-writing.
    */
   _CreateRenderPipeline(program, recipe)
   {
@@ -3094,6 +3160,8 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
    * Whether the next pass is the canvas's: the canvas render target at slot
    * zero, or nothing bound at all (the canvas stays the pass of last resort,
    * as it was before textures could be targets).
+   *
+   * @returns {boolean} Whether the next pass draws to the canvas.
    */
   _IsCanvasPass()
   {
@@ -3301,7 +3369,11 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
    */
   _markerStack = [];
 
-  /** The encoder debug markers should go to: the open pass, else the frame. */
+  /**
+   * The encoder debug markers should go to: the open pass, else the frame.
+   *
+   * @returns {GPURenderPassEncoder|GPUCommandEncoder|null} The open render pass, else the frame's command encoder, or null outside a frame.
+   */
   _MarkerTarget()
   {
     return this._workQueue.GetRenderPass() ?? this._commandEncoder;
@@ -3513,7 +3585,11 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
     return true;
   }
 
-  /** Drops every resolved pipeline; the next draw resolves afresh. */
+  /**
+   * Drops every resolved pipeline; the next draw resolves afresh.
+   *
+   * Also clears the cached bind groups and queues every dummy texture and buffer for release.
+   */
   _ReleasePipelines()
   {
     this._pipelines.clear();

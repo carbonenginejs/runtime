@@ -10,7 +10,13 @@ export class Tr2ReadbackAL
   /** m_readback (std::shared_ptr<TrinityALImpl::Tr2ReadbackAL>) @carbon */
   _readback = null;
 
-  /** Explicit ownership replaces native shared_ptr construction and copying. */
+  /**
+   * Explicit ownership replaces native shared_ptr construction and copying.
+   *
+   * @param {object} [options] Construction options.
+   * @param {object|null} [options.implementation=null] A backend readback this value takes the first share of; null makes an empty value.
+   * @param {Tr2ReadbackAL|null} [options.copy=null] A value whose readback this one shares and adds an owner to; wins over `implementation`.
+   */
   constructor({ implementation = null, copy = null } = {})
   {
     this._readback = copy ? copy._readback : implementation ? { implementation, owners: 0 } : null;
@@ -21,6 +27,8 @@ export class Tr2ReadbackAL
    * True only once this snapshot can be mapped without waiting.
    *
    * @implemented
+   * @param {object} renderContext The primary context, passed on to the implementation.
+   * @returns {boolean} False for an empty value, else the implementation's answer.
    */
   IsReady(renderContext)
   {
@@ -31,6 +39,7 @@ export class Tr2ReadbackAL
    * An empty, released, or device-lost readback is invalid.
    *
    * @implemented
+   * @returns {boolean} False for an empty value, else the implementation's answer.
    */
   IsValid()
   {
@@ -43,6 +52,8 @@ export class Tr2ReadbackAL
    * The bytes remain owned by this readback until its last owner releases it.
    *
    * @adapted
+   * @param {object} renderContext The primary context, passed on to the implementation.
+   * @returns {{result: number, data: Uint8Array|null, pitch: number}|Promise<{result: number, data: Uint8Array|null, pitch: number}>} The mapping, or a promise of it while a WebGPU map is pending; `E_INVALIDCALL` when invalid.
    */
   Map(renderContext)
   {

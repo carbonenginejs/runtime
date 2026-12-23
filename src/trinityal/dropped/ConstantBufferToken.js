@@ -26,13 +26,21 @@ export class ConstantBufferToken
   @type.unknown
   frame = 0;
 
-  /** frame-- : marks the region stale without releasing it. */
+  /**
+   * frame-- : marks the region stale without releasing it.
+   *
+   * Decrements `frame` by one.
+   */
   Invalidate()
   {
     this.frame -= 1;
   }
 
-  /** Returns the token to its unused state. */
+  /**
+   * Returns the token to its unused state.
+   *
+   * Sets `frame` and `offset` to zero.
+   */
   Reset()
   {
     this.frame = 0;

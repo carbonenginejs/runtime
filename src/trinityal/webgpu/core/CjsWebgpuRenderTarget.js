@@ -169,7 +169,11 @@ export class CjsWebgpuRenderTarget
     this._extraUsage = options.extraUsage ?? 0;
   }
 
-  /** The presentation format the canvas is configured with. */
+  /**
+   * The presentation format the canvas is configured with.
+   *
+   * @returns {string|null} A `GPUTextureFormat`, or null before one is chosen.
+   */
   GetFormat()
   {
     return this._format;
@@ -191,7 +195,11 @@ export class CjsWebgpuRenderTarget
     return this._depthFormat;
   }
 
-  /** The current attachment size. */
+  /**
+   * The current attachment size.
+   *
+   * @returns {{width: number, height: number}} A new object with the width and height in pixels.
+   */
   GetSize()
   {
     return { width: this._width, height: this._height };
@@ -205,13 +213,21 @@ export class CjsWebgpuRenderTarget
   // wrapped at every call site, and the first one that forgets gets a viewport
   // left at the previous pass's size - the 2048 shadow-map defect.
 
-  /** The bound width, as `Tr2TextureAL::GetWidth` answers it. @returns {number} */
+  /**
+   * The bound width, as `Tr2TextureAL::GetWidth` answers it.
+   *
+   * @returns {number} Width in pixels.
+   */
   GetWidth()
   {
     return this._width;
   }
 
-  /** The bound height, as `Tr2TextureAL::GetHeight` answers it. @returns {number} */
+  /**
+   * The bound height, as `Tr2TextureAL::GetHeight` answers it.
+   *
+   * @returns {number} Height in pixels.
+   */
   GetHeight()
   {
     return this._height;
@@ -233,19 +249,31 @@ export class CjsWebgpuRenderTarget
     return Tr2BitmapDimensions.create__WidthHeightMipCountFormat(this._width, this._height, 1, CANVAS_PIXEL_FORMAT[this._format]);
   }
 
-  /** Whether a frame's canvas texture is held, as `Tr2TextureAL::IsValid` answers. @returns {boolean} */
+  /**
+   * Whether a frame's canvas texture is held, as `Tr2TextureAL::IsValid` answers.
+   *
+   * @returns {boolean} True while the acquired frame is still valid.
+   */
   IsValid()
   {
     return this._frame !== null && this._frame.valid;
   }
 
-  /** `TEX_TYPE_2D`, as `Tr2TextureAL::GetType` answers. @returns {number} */
+  /**
+   * `TEX_TYPE_2D`, as `Tr2TextureAL::GetType` answers.
+   *
+   * @returns {number} `TextureType.TEX_TYPE_2D`.
+   */
   GetType()
   {
     return TextureType.TEX_TYPE_2D;
   }
 
-  /** One mip, as `Tr2TextureAL::GetTrueMipCount` answers. @returns {number} */
+  /**
+   * One mip, as `Tr2TextureAL::GetTrueMipCount` answers.
+   *
+   * @returns {number} 1.
+   */
   GetTrueMipCount()
   {
     return 1;
@@ -282,7 +310,11 @@ export class CjsWebgpuRenderTarget
     return false;
   }
 
-  /** The multisample count every attachment is created with. */
+  /**
+   * The multisample count every attachment is created with.
+   *
+   * @returns {number} The sample count; `Configure` accepts only 1 or 4.
+   */
   GetSampleCount()
   {
     return this._sampleCount;
@@ -374,6 +406,8 @@ export class CjsWebgpuRenderTarget
    *
    * A new frame invalidates the previous one. The returned record is the only
    * legal source of a view for the frame it belongs to.
+   *
+   * @returns {{valid: boolean, generation: number, texture: GPUTexture, colorView: GPUTextureView, resolveView: GPUTextureView|null, depthView: GPUTextureView|null}} A copy of the frame record; with multisampling `colorView` is the multisample attachment and `resolveView` the canvas.
    */
   AcquireFrame()
   {
@@ -412,6 +446,14 @@ export class CjsWebgpuRenderTarget
    * which is how a second pass over the same target composites. The divergence
    * decision prefers attachment load operations to an explicit clear operation,
    * so clearing is expressed here and never as a separate draw.
+   *
+   * @param {object} frame A frame record `AcquireFrame` returned for the current frame.
+   * @param {object} [options] Pass options.
+   * @param {string} [options.label] The pass label.
+   * @param {object} [options.clearColor] A `GPUColor` to clear to; omitted loads.
+   * @param {number} [options.clearDepth] A depth to clear to; omitted loads. Throws on a target without depth.
+   * @param {boolean} [options.discardDepth] Discards depth at the end of the pass instead of storing it.
+   * @returns {object} A `GPURenderPassDescriptor`.
    */
   CreateRenderPassDescriptor(frame, options = {})
   {
@@ -456,6 +498,12 @@ export class CjsWebgpuRenderTarget
    * Both default to the whole target. WebGPU treats these as encoder state
    * inside a pass rather than as context state, so they are applied per pass
    * and never persist across one.
+   *
+   * @param {GPURenderPassEncoder} pass The open pass.
+   * @param {object} [options] The rectangles.
+   * @param {object} [options.viewport] `{x, y, width, height, minDepth, maxDepth}` inside the target; the whole target when omitted.
+   * @param {object} [options.scissor] `{x, y, width, height}` inside the target; the whole target when omitted.
+   * @returns {this} The target.
    */
   ApplyViewport(pass, options = {})
   {
@@ -492,7 +540,11 @@ export class CjsWebgpuRenderTarget
     return this;
   }
 
-  /** Generic lifetime dispatch while retaining the existing fluent public return. */
+  /**
+   * Generic lifetime dispatch while retaining the existing fluent public return.
+   *
+   * @returns {this} The target.
+   */
   Destruct()
   {
     BeClasses.graph.desMan._End(this);
@@ -516,7 +568,14 @@ export class CjsWebgpuRenderTarget
     if (this._context !== null) this._context.unconfigure();
   }
 
-  /** Creates owned multisample and depth attachments for the current size. */
+  /**
+   * Creates owned multisample and depth attachments for the current size.
+   *
+   * The multisample attachment exists only above one sample, the depth only with a depth format.
+   *
+   * @param {GPUDevice} device The device to create them on.
+   * @param {object} usage The `GPUTextureUsage` flags.
+   */
   _CreateAttachments(device, usage)
   {
     if (this._sampleCount > 1)
@@ -546,7 +605,11 @@ export class CjsWebgpuRenderTarget
     }
   }
 
-  /** Destroys and forgets every owned attachment. */
+  /**
+   * Destroys and forgets every owned attachment.
+   *
+   * The depth and multisample textures are destroyed and their fields cleared.
+   */
   _ReleaseAttachments()
   {
     if (this._depth !== null) this._depth.texture.destroy();
@@ -555,7 +618,11 @@ export class CjsWebgpuRenderTarget
     this._multisample = null;
   }
 
-  /** Gets the validated texture-usage vocabulary supplied by the host. */
+  /**
+   * Gets the validated texture-usage vocabulary supplied by the host.
+   *
+   * @returns {object} The `GPUTextureUsage` flags; throws when `RENDER_ATTACHMENT` is not an integer.
+   */
   _RequireUsage()
   {
     const usage = this._textureUsage;
@@ -566,7 +633,11 @@ export class CjsWebgpuRenderTarget
     return usage;
   }
 
-  /** Throws when this target has already been destroyed. */
+  /**
+   * Throws when this target has already been destroyed.
+   *
+   * Returns quietly otherwise.
+   */
   _AssertLive()
   {
     if (this._destroyed) fail("the render target is destroyed");
@@ -575,7 +646,11 @@ export class CjsWebgpuRenderTarget
   // Ordered so the message names the actual problem. A frame invalidated by a
   // later acquire, a resize or a device loss is STALE, and saying "no frame" of
   // one the caller is holding sends them looking in the wrong place.
-  /** Validates that a frame belongs to the target's current generation. */
+  /**
+   * Validates that a frame belongs to the target's current generation.
+   *
+   * @param {object} frame A frame record from `AcquireFrame`; throws unless it is the current, valid frame.
+   */
   _AssertFrame(frame)
   {
     if (!frame || typeof frame !== "object") fail("a frame acquired from this target is required");
@@ -587,7 +662,12 @@ export class CjsWebgpuRenderTarget
     }
   }
 
-  /** Validates that one viewport or scissor rectangle lies inside the target. */
+  /**
+   * Validates that one viewport or scissor rectangle lies inside the target.
+   *
+   * @param {{x: number, y: number, width: number, height: number}} rect The rectangle; throws on a negative, non-finite or outside bound.
+   * @param {string} name What the rectangle is, for the error message.
+   */
   _AssertInside(rect, name)
   {
     const values = [ rect.x, rect.y, rect.width, rect.height ];

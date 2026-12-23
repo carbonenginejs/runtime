@@ -81,14 +81,26 @@ const VIEW_DIMENSIONS = new Map([
 ]);
 
 
-/** A mip level's size in texels, floored at one. */
+/**
+ * A mip level's size in texels, floored at one.
+ *
+ * @param {number} size The top level's size along one axis.
+ * @param {number} level The mip level.
+ * @returns {number} `size >> level`, at least 1.
+ */
 export function MipSize(size, level)
 {
   return Math.max(1, size >> level);
 }
 
 
-/** The number of mip levels a full chain has for a given size. */
+/**
+ * The number of mip levels a full chain has for a given size.
+ *
+ * @param {number} width Top level width in texels.
+ * @param {number} height Top level height in texels.
+ * @returns {number} `floor(log2(max(width, height))) + 1`.
+ */
 export function FullMipLevelCount(width, height)
 {
   return Math.floor(Math.log2(Math.max(width, height))) + 1;
@@ -98,6 +110,12 @@ export function FullMipLevelCount(width, height)
 /**
  * Describes one mip level of one layer: where its bytes start, how they are
  * strided, and how many there are.
+ *
+ * @param {{blockWidth: number, blockHeight: number, blockBytes: number}} format A `TEXTURE_FORMATS` entry.
+ * @param {number} width Top level width in texels.
+ * @param {number} height Top level height in texels.
+ * @param {number} level The mip level.
+ * @returns {{level: number, width: number, height: number, copyWidth: number, copyHeight: number, bytesPerRow: number, rowsPerImage: number, byteLength: number}} The level's logical size, its size in whole blocks, and its byte layout.
  */
 export function LevelLayout(format, width, height, level)
 {
@@ -138,6 +156,15 @@ export function LevelLayout(format, width, height, level)
  * from, so reading them in any other order would need a repack for no reason.
  * It does mean one mip level across layers is not contiguous, hence one write
  * per layer per level rather than one per level.
+ *
+ * @param {object} [options] The texture to plan; throws on anything unsupported or inconsistent.
+ * @param {string} options.format A `TEXTURE_FORMATS` key.
+ * @param {number} options.width Top level width in texels.
+ * @param {number} options.height Top level height in texels.
+ * @param {number} [options.layers=1] Array layers; six per cube.
+ * @param {string} [options.viewDimension] `"2d"`, `"2d-array"`, `"cube"` or `"cube-array"`; `"2d-array"` for more than one layer, else `"2d"`.
+ * @param {number} [options.mipLevelCount=1] Mip levels per layer, at most a full chain.
+ * @returns {{format: object, formatName: string, width: number, height: number, layers: number, viewDimension: string, mipLevelCount: number, byteLength: number, writes: object[]}} The plan: one write per layer per level, layer-major, each a `LevelLayout` with its `layer` and byte `offset`.
  */
 export function PlanTextureUpload(options = {})
 {
@@ -206,6 +233,10 @@ export function PlanTextureUpload(options = {})
  * Checked before creating anything, so a device without BC support is told what
  * it is missing rather than left to fail inside `createTexture` with a message
  * about an unsupported format that does not say which feature to request.
+ *
+ * @param {object} plan A `PlanTextureUpload` result.
+ * @param {GPUDevice} device The device to check.
+ * @returns {boolean} True; throws when the device lacks the format's feature.
  */
 export function AssertFormatFeature(plan, device)
 {

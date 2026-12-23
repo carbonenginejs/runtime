@@ -210,6 +210,7 @@ export class CjsWebgpuConstantArena
    * Bytes allocated this frame so far.
    *
    * @implemented
+   * @returns {number} Bytes used in the pages already left this frame, plus the current page's offset.
    */
   GetTotalUploadedSize()
   {

@@ -56,7 +56,12 @@ export class CjsWebgpuVideoColorSampler
   /** The two bind groups; set by the constructor, null after Destruct. */
   _bindings = null;
 
-  /** Allocate reusable reductions and bind groups once for this texture's lifetime. */
+  /**
+   * Allocate reusable reductions and bind groups once for this texture's lifetime.
+   *
+   * @param {GPUDevice} device The device the reductions run on; its compute pipelines are made once and shared.
+   * @param {GPUTexture} texture The video texture to average, viewed as `rgba8unorm`.
+   */
   constructor(device, texture)
   {
     this._device = device;
@@ -84,7 +89,11 @@ export class CjsWebgpuVideoColorSampler
     ];
   }
 
-  /** Return one pending readback, or null when busy/disposed; never queue samples. */
+  /**
+   * Return one pending readback, or null when busy/disposed; never queue samples.
+   *
+   * @returns {Promise<Float32Array|null>|null} The mean RGBA once the reduction is read back, or null when one is pending or the sampler is destroyed.
+   */
   Request()
   {
     if (this._pending || this._destroyed) return null;
@@ -106,7 +115,11 @@ export class CjsWebgpuVideoColorSampler
     catch (error) { this._pending = false; throw error; }
   }
 
-  /** Copy only the four completed channel means; destruction invalidates a pending map. */
+  /**
+   * Copy only the four completed channel means; destruction invalidates a pending map.
+   *
+   * @returns {Promise<Float32Array|null>} A copy of the four channel means, or null when destroyed while mapping.
+   */
   async _Read()
   {
     try

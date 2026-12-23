@@ -28,7 +28,20 @@ export class Tr2RegisterMapAL
   /** @carbon */
   samplers = Array.from({ length: ShaderType.SHADER_TYPE_COUNT }, () => new Uint8Array(MAX_RESOURCES_IN_STAGE).fill(255));
 
-  /** JS adaptation: named selectors replace C++ constructor overloads. */
+  /**
+   * JS adaptation: named selectors replace C++ constructor overloads.
+   *
+   * Each signature's registers are numbered in input order: an SRV, UAV or sampler register takes the next
+   * index of its kind at its stage and slot.
+   *
+   * @param {object} [options] Which overload to build from; with none, an empty map.
+   * @param {number|null} [options.stage=null] The `ShaderType` of `signature`.
+   * @param {object|null} [options.signature=null] One stage's shader signature; used with `stage`.
+   * @param {object[]|null} [options.shaders=null] Shaders whose `GetType` and `GetSignature` give the stages and signatures.
+   * @param {number[]} [options.stages=[]] One `ShaderType` per entry of `signatures`.
+   * @param {object[]} [options.signatures=[]] Shader signatures; a missing one is skipped.
+   * @param {Tr2RegisterMapAL|null} [options.copy=null] A map to copy; wins over every other option.
+   */
   constructor({ stage = null, signature = null, shaders = null, stages = [], signatures = [], copy = null } = {})
   {
     // Deterministic 255 replaces uninitialized default arrays. Carbon only
@@ -76,6 +89,8 @@ export class Tr2RegisterMapAL
    * @adapted JavaScript spells the C++ equality operator as a method.
    * @renamed operator==
    * @carbon
+   * @param {Tr2RegisterMapAL} other The map to compare with.
+   * @returns {boolean} True when the counts match and, for each kind with a nonzero count, every slot matches.
    */
   equals(other)
   {

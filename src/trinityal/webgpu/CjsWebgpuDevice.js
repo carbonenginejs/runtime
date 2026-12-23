@@ -120,6 +120,14 @@ export class CjsWebgpuDevice
   /**
    * Requests or accepts a WebGPU adapter and device, then returns a ready
    * engine boundary.
+   *
+   * @param {object} [options] Device options, also handed to the constructor.
+   * @param {GPU|null} [options.gpu] The GPU provider; `navigator.gpu` when the key is absent.
+   * @param {GPUAdapter} [options.adapter] An adapter to use instead of requesting one.
+   * @param {GPUDevice} [options.device] A device to use instead of requesting one.
+   * @param {object} [options.adapterOptions] Passed to `requestAdapter`.
+   * @param {object} [options.deviceDescriptor] Passed to `requestDevice`.
+   * @returns {Promise<CjsWebgpuDevice>} The ready boundary; rejects when no adapter or device can be had.
    */
   static async Request(options = {})
   {
@@ -145,6 +153,15 @@ export class CjsWebgpuDevice
 
   /**
    * Creates a ready engine boundary around an already-acquired GPU device.
+   *
+   * @param {object} [options] Device options.
+   * @param {GPUDevice} options.device The device; throws without one.
+   * @param {GPU|null} [options.gpu] The GPU provider, kept for `Recreate`.
+   * @param {GPUAdapter|null} [options.adapter] The adapter the device came from.
+   * @param {object|null} [options.adapterOptions] Kept for `Recreate`.
+   * @param {object|null} [options.deviceDescriptor] Kept for `Recreate`.
+   * @param {object} [options.bufferUsage] The `GPUBufferUsage` table; the global one by default.
+   * @param {object} [options.textureUsage] The `GPUTextureUsage` table; the global one by default.
    */
   constructor(options = {})
   {
@@ -162,6 +179,8 @@ export class CjsWebgpuDevice
 
   /**
    * Returns the adapter associated with the boundary, when known.
+   *
+   * @returns {GPUAdapter|null} The adapter, or null.
    */
   GetAdapter()
   {
@@ -170,6 +189,8 @@ export class CjsWebgpuDevice
 
   /**
    * Returns the ready native GPU device.
+   *
+   * @returns {GPUDevice} The device; throws unless the boundary is ready.
    */
   GetDevice()
   {
@@ -204,6 +225,8 @@ export class CjsWebgpuDevice
   /**
    * Returns the generation used to reject objects from earlier device
    * lifecycles.
+   *
+   * @returns {number} The generation; `Recreate` advances it.
    */
   GetGeneration()
   {
@@ -212,6 +235,8 @@ export class CjsWebgpuDevice
 
   /**
    * Returns the most recently accepted device-loss record, if any.
+   *
+   * @returns {GPUDeviceLostInfo|null} The loss record, or null.
    */
   GetLostInfo()
   {
@@ -220,6 +245,8 @@ export class CjsWebgpuDevice
 
   /**
    * Reports whether the boundary is currently in the lost state.
+   *
+   * @returns {boolean} True when lost.
    */
   IsLost()
   {
@@ -228,6 +255,8 @@ export class CjsWebgpuDevice
 
   /**
    * Reports whether the boundary currently has a usable device.
+   *
+   * @returns {boolean} True when ready.
    */
   IsReady()
   {
@@ -325,6 +354,8 @@ export class CjsWebgpuDevice
 
   /**
    * Submits command buffers to the ready device queue.
+   *
+   * @param {GPUCommandBuffer[]} commandBuffers The finished command buffers.
    */
   Submit(commandBuffers)
   {
@@ -344,6 +375,14 @@ export class CjsWebgpuDevice
   /**
    * Acquires or accepts a replacement adapter/device and advances the device
    * generation.
+   *
+   * @param {object} [options] Replacement options; each falls back to what this boundary kept.
+   * @param {GPU} [options.gpu] The GPU provider.
+   * @param {GPUAdapter} [options.adapter] An adapter to use instead of requesting one.
+   * @param {GPUDevice} [options.device] A device to use instead of requesting one.
+   * @param {object} [options.adapterOptions] Passed to `requestAdapter`.
+   * @param {object} [options.deviceDescriptor] Passed to `requestDevice`.
+   * @returns {Promise<CjsWebgpuDevice>} This boundary, ready on the new device; rejects when destroyed or superseded by a later lifecycle change.
    */
   async Recreate(options = {})
   {

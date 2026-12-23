@@ -432,12 +432,14 @@ export class Tr2BufferALWebgl2 extends Tr2DeviceResourceAL
    * JavaScript has no out-parameter, so the mapped bytes come back beside the
    * result rather than through `data`, as every backend here returns them.
    *
+   * Both overloads' body; ranged selects Carbon's offset/size form.
+   *
    * @param {object} renderContext The context to map against.
+   * @param {boolean} ranged True for the offset/size form; false maps the whole buffer and ignores `offset` and `size`.
    * @param {number} [offset] Byte offset of the range.
    * @param {number} [size] Bytes in the range; the whole buffer when omitted.
    * @returns {{result: number, data: Uint8Array|null}} The mapping.
    */
-  /** Both overloads' body; ranged selects Carbon's offset/size form. */
   _MapForReading(renderContext, ranged, offset, size)
   {
     const al = RenderContextALOf(renderContext);
@@ -869,7 +871,12 @@ export class Tr2BufferALWebgl2 extends Tr2DeviceResourceAL
     view.index = view.data = view.indexWords = view.dataWords = view.tail = null;
   }
 
-  /** Rebuilds the data texture from `_writeLockMemory`. */
+  /**
+   * Rebuilds the data texture from `_writeLockMemory`.
+   *
+   * The bytes are zero-padded to whole rows of the data texture and uploaded as float, int or uint texels
+   * by the view layout; the shader-resource view is then clean.
+   */
   _UploadShaderResource()
   {
     const gl = this._gl;

@@ -90,6 +90,7 @@ export class CjsWebgpuShaderProgramAL
    * Returns the dense register map built from the linked shader signatures.
    *
    * @implemented
+   * @returns {Tr2RegisterMapAL} The register map; empty until created and after destruction.
    */
   GetRegisterMap()
   {
@@ -278,6 +279,7 @@ export class CjsWebgpuShaderProgramAL
    * Whether the program linked.
    *
    * @implemented
+   * @returns {boolean} True while it holds shaders.
    */
   IsValid()
   {
@@ -304,7 +306,11 @@ export class CjsWebgpuShaderProgramAL
     return this._id ? `program:${this._id}` : null;
   }
 
-  /** The merged bind-group declarations, sorted by group then binding. */
+  /**
+   * The merged bind-group declarations, sorted by group then binding.
+   *
+   * @returns {object[]} One entry per `(group, binding)` slot.
+   */
   GetBindings()
   {
     return this._bindings;
@@ -314,6 +320,7 @@ export class CjsWebgpuShaderProgramAL
    * Metal's `GetInputs`: the vertex stage's pipeline inputs.
    *
    * @implemented
+   * @returns {object[]} The vertex shader's inputs; empty without a vertex stage.
    */
   GetInputs()
   {
@@ -346,7 +353,11 @@ export class CjsWebgpuShaderProgramAL
     return pixel ? pixel.GetUnormTargetOverrides() : [];
   }
 
-  /** Whether the pixel stage declares the coverage-discard override. */
+  /**
+   * Whether the pixel stage declares the coverage-discard override.
+   *
+   * @returns {boolean} False without a pixel stage.
+   */
   HasCoverageDiscardOverride()
   {
     const pixel = this._shaders.find(shader => shader.GetType() === ShaderType.PIXEL_SHADER);
@@ -354,19 +365,31 @@ export class CjsWebgpuShaderProgramAL
     return pixel ? pixel.HasCoverageDiscardOverride() : false;
   }
 
-  /** One `GPUBindGroupLayout` per group, contiguous from zero. */
+  /**
+   * One `GPUBindGroupLayout` per group, contiguous from zero.
+   *
+   * @returns {GPUBindGroupLayout[]} The layouts, indexed by group.
+   */
   GetBindGroupLayouts()
   {
     return this._bindGroupLayouts;
   }
 
-  /** The `GPUPipelineLayout` a pipeline built from this program takes. */
+  /**
+   * The `GPUPipelineLayout` a pipeline built from this program takes.
+   *
+   * @returns {GPUPipelineLayout|null} The layout, or null before Create.
+   */
   GetPipelineLayout()
   {
     return this._pipelineLayout;
   }
 
-  /** The linked shaders, in the order they were given. */
+  /**
+   * The linked shaders, in the order they were given.
+   *
+   * @returns {CjsWebgpuShaderAL[]} The shaders.
+   */
   GetShaders()
   {
     return this._shaders;

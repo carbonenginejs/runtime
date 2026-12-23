@@ -445,6 +445,9 @@ export class Tr2ShaderProgramALWebgl2 extends Tr2DeviceResourceAL
    *
    * @adapted WebGL2 has sampler uniforms instead of native resource views;
    *   preserve the packed-light layout from the backend block for the resource bindings' Commit.
+   * @param {WebGL2RenderingContext} gl The context.
+   * @param {WebGLProgram} program The linked program; bound while its sampler uniforms are set, then the previous program is restored.
+   * @param {Map<number, object>} stages The shader implementations, keyed by `ShaderType`; a stage without a backend block is skipped.
    */
   _LayOutBindings(gl, program, stages)
   {
