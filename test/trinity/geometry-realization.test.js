@@ -3,6 +3,7 @@ import test from "node:test";
 
 import { Tr2RenderBatch, Tr2RenderContext } from "../../npm/dist/trinity/core/index.js";
 import { Tr2SuballocatedBuffer } from "../../npm/dist/trinity/core/device/Tr2SuballocatedBuffer/Tr2SuballocatedBuffer.js";
+import { Tr2SuballocatedBufferAllocation } from "../../npm/dist/trinity/core/device/Tr2SuballocatedBuffer/Tr2SuballocatedBufferAllocation.js";
 import { CreateLodAllocations, RealizeBatchGeometry, SharedGeometryBuffer } from "../../npm/dist/trinity/core/mesh/TriGeometryResAllocations.js";
 import { TriGeometryRes } from "../../npm/dist/trinity/resources/geometry/index.js";
 import { TriGrannyRes } from "../../npm/dist/trinity/resources/index.js";
@@ -88,6 +89,11 @@ test("the suballocated buffer hands out element-aligned regions of one block, an
   buffer.ReleaseResources();
   assert.equal(first.IsValid(), false);
   assert.equal(buffer.GetBlocks().length, 0);
+});
+
+test("an allocation with no stride starts at element 0, where Carbon divides by zero (Tr2SuballocatedBuffer.cpp:214; fixes Carbon known defect CE-415)", () =>
+{
+  assert.equal(new Tr2SuballocatedBufferAllocation().GetStartIndex(), 0);
 });
 
 test("a LOD's allocations are made once, with a reversed index copy, and the batch gets buffers and offsets", () =>

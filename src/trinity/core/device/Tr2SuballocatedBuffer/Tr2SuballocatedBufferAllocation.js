@@ -126,15 +126,16 @@ export class Tr2SuballocatedBufferAllocation
   /**
    * `m_offset / m_stride` (Tr2SuballocatedBuffer.cpp:212-215): the first element, which the draw arguments add.
    *
-   * Bug (Tr2SuballocatedBuffer.cpp:214; Carbon known defect CE-415): a zero stride divides by zero; here the quotient
-   * is NaN for offset 0 and Infinity otherwise.
+   * Fix (Tr2SuballocatedBuffer.cpp:214; Carbon known defect CE-415): Carbon divides by the stride, which divides by
+   * zero for a zero stride; the port answers 0 then.
    *
-   * @returns {number} The first element index.
-   * @adapted JavaScript has no integer division: the quotient is floored
+   * @returns {number} The first element index, or 0 with no stride.
+   * @adapted JavaScript has no integer division: the quotient is floored; fixes Carbon known defect CE-415: a zero
+   *   stride answers 0
    */
   GetStartIndex()
   {
-    return Math.floor(this._offset / this._stride);
+    return this._stride === 0 ? 0 : Math.floor(this._offset / this._stride);
   }
 
   /**
@@ -172,5 +173,6 @@ meta.decorateField(Tr2SuballocatedBufferAllocation, "_offset", type.uint32);
 meta.decorateField(Tr2SuballocatedBufferAllocation, "_size", type.uint32);
 meta.decorateField(Tr2SuballocatedBufferAllocation, "_stride", type.uint32);
 // States: Tr2SuballocatedBuffer.cpp:192-231. GetBuffer, GetStartIndex and Update are adapted: the buffer is held on the allocation rather than read through
-// m_parent, the start index floors the quotient, and Update folds the two overloads into one with the bounds assert dropped.
+// m_parent, the start index floors the quotient and answers 0 for a zero stride (the fix of Carbon known defect CE-415), and Update folds the two
+// overloads into one with the bounds assert dropped.
 meta.define(Tr2SuballocatedBufferAllocation, { name: "Tr2SuballocatedBufferAllocation", carbon: "Tr2SuballocatedBuffer::Allocation" });
