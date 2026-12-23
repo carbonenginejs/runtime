@@ -98,6 +98,43 @@ test("a stretch audio's destructor stops its emitters (StretchAudio.cpp:45-48)",
   assert.deepEqual(stopped, [ "stretch_source_sfx", "stretch_dest_sfx", "stretch_mid_sfx" ]);
 });
 
+test("a read stretch audio keeps only its read emitters registered (StretchAudio.cpp:35-43)", async t =>
+{
+  const { StretchAudio } = await import("../../../npm/dist/audio/trinity/audio/StretchAudio.js");
+  const { DictReader } = await import("../../../npm/dist/blue/formats/graph/DictReader.js");
+  const { CjsBlueDesMan } = await import("../../../npm/dist/blue/exposure/CjsBlueDesMan.js");
+  const { CjsBlueTraversal } = await import("../../../npm/dist/blue/services/CjsBlueTraversal.js");
+  const { CjsBlueScheduler } = await import("../../../npm/dist/blue/services/CjsBlueScheduler.js");
+  const { BeClasses } = await import("../../../npm/dist/blue/exposure/registry.js");
+  const previous = [ AudGameObjResource.manager, AudGameObjResource.backend, BeClasses.graph.desMan ];
+  t.after(() => { [ AudGameObjResource.manager, AudGameObjResource.backend, BeClasses.graph.desMan ] = previous; });
+  const live = new Set();
+  AudGameObjResource.backend = WwiseSoundEngineStubWith({ RegisterGameObj: id => live.add(id), UnregisterGameObj: id => live.delete(id) });
+  AudGameObjResource.manager = AudioManagerWith({ enabled: true });
+  const desMan = new CjsBlueDesMan();
+  desMan.maxTimeForPendingDeletes = 0;
+  const traversal = new CjsBlueTraversal(), scheduler = new CjsBlueScheduler();
+  scheduler.traversal = traversal;
+  await desMan.Initialize({ traversal, scheduler, scenes: [] });
+  BeClasses.graph.desMan = desMan;
+
+  // The constructor's Initialize makes three named emitters, which register with the engine.
+  assert.equal(new StretchAudio().stretchEmitter.name, "stretch_mid_sfx");
+  live.clear();
+  const read = new DictReader().CreateObject({
+    _type: "StretchAudio",
+    sourceEmitter: { _type: "AudEmitter", name: "read_source" },
+    destinationEmitter: { _type: "AudEmitter", name: "read_dest" },
+    stretchEmitter: { _type: "AudEmitter", name: "read_mid" }
+  });
+  desMan.BeginClaimsWalk(); desMan.EndClaimsWalk(); desMan.ProcessPendingDeletes();
+  const kept = [ read.sourceEmitter, read.destinationEmitter, read.stretchEmitter ];
+  assert.deepEqual(kept.map(emitter => emitter.name), [ "read_source", "read_dest", "read_mid" ]);
+  // The constructor's three were released by the reader and ended, so they left the engine; the read ones stay.
+  assert.deepEqual([ ...live ].sort((x, y) => x - y), kept.map(emitter => emitter.ID).sort((x, y) => x - y));
+  assert.ok(kept.every(emitter => !emitter.IsDestructed()));
+});
+
 test("stretch lookup requires its initialized emitter receivers", () =>
 {
   const stretch = new Tr2AudioStretchBase();

@@ -74,6 +74,16 @@ export class StretchAudio extends IStretchAudio
   _top = vec3.fromValues(0, 0, 1);
 
   /**
+   * Carbon: StretchAudio::StretchAudio (audio/src/Components/StretchAudio.cpp:35-43): the event names empty, then
+   * Initialize creates the three named emitters. A reader that then sets the persisted emitters releases these.
+   */
+  constructor()
+  {
+    super();
+    this.Initialize();
+  }
+
+  /**
    * Carbon method Initialize: create the three named emitters when absent.
    *
    * @implemented
