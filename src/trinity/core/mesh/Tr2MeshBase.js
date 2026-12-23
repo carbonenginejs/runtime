@@ -395,11 +395,10 @@ export class Tr2MeshBase extends IListNotify
 
     if (this.rotatesVertices)
     {
-      const radius = Math.hypot(
-        Math.max(Math.abs(min[0]), Math.abs(max[0])),
-        Math.max(Math.abs(min[1]), Math.abs(max[1])),
-        Math.max(Math.abs(min[2]), Math.abs(max[2]))
-      );
+      const x = Math.max(Math.abs(min[0]), Math.abs(max[0]));
+      const y = Math.max(Math.abs(min[1]), Math.abs(max[1]));
+      const z = Math.max(Math.abs(min[2]), Math.abs(max[2]));
+      const radius = Math.sqrt(x * x + y * y + z * z);
       vec3.set(min, -radius, -radius, -radius);
       vec3.set(max, radius, radius, radius);
     }

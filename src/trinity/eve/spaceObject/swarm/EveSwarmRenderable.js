@@ -413,11 +413,10 @@ export class EveSwarmRenderable extends ITr2Renderable
   GetSortValue()
   {
     const viewPosition = Tr2Renderer.GetViewPosition();
-    return Math.hypot(
-      viewPosition[0] - this.worldTransform[12],
-      viewPosition[1] - this.worldTransform[13],
-      viewPosition[2] - this.worldTransform[14]
-    );
+    const x = viewPosition[0] - this.worldTransform[12];
+    const y = viewPosition[1] - this.worldTransform[13];
+    const z = viewPosition[2] - this.worldTransform[14];
+    return Math.sqrt(x * x + y * y + z * z);
   }
 
   /**
