@@ -1441,22 +1441,76 @@ export class Tr2DebugRenderer extends ITr2DebugRenderer2
   }
 
   /**
-   * Carbon Pick (cpp:747-817) draws every owner's primitives with
-   * DebugPrimitivePicking.fx, keyed by the owner's object pointer split into
-   * two 32-bit words.
+   * Carbon Pick (cpp:747-817): draws the queued lines, then the triangles, with DebugPrimitivePicking.fx in its first
+   * pass, one draw per owner with the owner's picking word and area, and adds each owner to the readback's objects.
    *
-   * Not supported: JavaScript objects have no address to encode into the
-   * picking target.
-   *
-   * @param {*} _readback Carbon's readback target; unused, the method throws.
-   * @param {object} _renderContext Carbon's render context; unused, the method throws.
-   * @throws {Error} Always.
-   * @notImplemented
+   * @adapted JavaScript objects have no address for the picking word, so the readback's RetainObject gives the owner's index and request sequence in its place.
+   * @param {EvePendingPickingReadback} readback The picking request the owners are added to.
+   * @param {Tr2RenderContext} renderContext The context to draw through.
    * @carbon
    */
-  Pick(_readback, _renderContext)
+  Pick(readback, renderContext)
   {
-    throw new Error("Tr2DebugRenderer.Pick is not implemented: Carbon encodes object pointers, which JavaScript does not have.");
+    // As EndRender: the JS effect must pull its resource changes before the shader is read.
+    if (!this._pickingEffect.IsGood()) return;
+    const shader = this._pickingEffect.GetShaderStateInterface();
+    if (!shader)
+    {
+      return;
+    }
+    if (this._objectLineOffsets.length === 0 && this._objectTriangleOffsets.length === 0)
+    {
+      return;
+    }
+    if (!this._vertexBuffer.IsValid() && !this._vertexBuffer.Create(VERTEX_BUFFER_INITIAL_SIZE))
+    {
+      return;
+    }
+
+    const esm = renderContext.GetEffectStateManager();
+    const handle = GetVertexDeclarationHandle();
+
+    shader.ApplyAllStateForPass(0, 0, renderContext);
+    esm.ApplyVertexDeclaration(handle);
+
+    const draw = (geometry, topology, verticesPerPrimitive, objectOffsets) =>
+    {
+      if (objectOffsets.length === 0)
+      {
+        return;
+      }
+
+      const data = PackVertices(geometry);
+      const { result, offset } = this._vertexBuffer.PutData(data, data.byteLength, 4, renderContext);
+      if (result === ALResult.S_OK)
+      {
+        esm.ApplyStreamSource(0, this._vertexBuffer.GetBuffer(), offset, VERTEX_STRIDE);
+        renderContext.SetTopology(topology);
+
+        for (let i = 0; i < objectOffsets.length; ++i)
+        {
+          const object = objectOffsets[i].owner;
+          if (!object.IsValid())
+          {
+            continue;
+          }
+
+          const pointer = readback.RetainObject(object.object);
+          this._pickingEffect.SetParameter__UInt32("PickingPointerLowBits", Number(pointer & 0xffffffffn));
+          this._pickingEffect.SetParameter__UInt32("PickingPointerHighBits", Number(pointer >> 32n));
+          this._pickingEffect.SetParameter__UInt32("PickingArea", object.area);
+          this._pickingEffect.ApplyMaterialDataForPass(0, 0, renderContext);
+
+          const begin = objectOffsets[i].offset;
+          const end = i + 1 < objectOffsets.length ? objectOffsets[i + 1].offset : geometry.length;
+          renderContext.DrawPrimitive(begin, Math.floor((end - begin) / verticesPerPrimitive));
+        }
+      }
+      this._vertexBuffer.DoneUsingData(renderContext);
+    };
+
+    draw(this._lines, Topology.TOP_LINES, 2, this._objectLineOffsets);
+    draw(this._triangles, Topology.TOP_TRIANGLES, 3, this._objectTriangleOffsets);
   }
 
   /**

@@ -1475,7 +1475,7 @@ export class EveSpaceScene extends ITr2Scene
     {
       const pixel = screenToProjection(x, y, viewport);
       this.SetupTransformsForPicking(pixel.x, pixel.y, projection, view, viewport, renderContext);
-      if (this.debugRenderer) this.debugRenderer.Pick(request, immediate, renderContext);
+      if (this.debugRenderer) this.debugRenderer.Pick(request, renderContext);
       const visible = this.GetPickingObjectsToRender(renderContext);
       for (const renderable of visible)
       {
