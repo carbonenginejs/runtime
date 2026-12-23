@@ -79,7 +79,14 @@ const AUDIO_LIBRARY_VERSION = 2;
  * @property {object} [busGraph]
  */
 
-/** Validates one complete plain audio-library document. */
+/**
+ * Validates one complete plain audio-library document.
+ *
+ * A TypeError is thrown at the first rule the document breaks.
+ *
+ * @param {CjsAudioLibraryDocument} value Document to check.
+ * @returns {boolean} True once every rule has passed.
+ */
 export function validateAudioLibraryDocument(value)
 {
     RequireRecord(value, "Audio library");
@@ -804,6 +811,9 @@ function SfxPrograms(sfx)
  * Applications may obtain the input through an API, a packaged module, a
  * download, or the optional library builder. Runtime-audio never discovers
  * or acquires those inputs.
+ *
+ * @param {CjsAudioLibraryDocument} value Document to validate and normalize.
+ * @returns {CjsAudioLibraryDocument} Detached JSON clone with `sfx` and `busGraph` normalized and SFX loop metadata applied.
  */
 export function installAudioLibraryDocument(value)
 {

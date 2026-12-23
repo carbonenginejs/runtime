@@ -42,6 +42,9 @@ const MUSIC_LIBRARY_VERSION = 1;
  * Track `url` and `path` values are acquisition hints. Runtime-audio never
  * resolves or fetches them; the caller-supplied track loader decides what they
  * mean.
+ *
+ * @param {CjsMusicLibraryDocument} value Catalog to check; a TypeError is thrown at the first rule it breaks.
+ * @returns {boolean} True once every rule has passed.
  */
 export function validateMusicLibrary(value)
 {
@@ -139,6 +142,9 @@ export function validateMusicLibrary(value)
  *
  * Only JSON-compatible catalogs are accepted so the same object may be
  * supplied as imported JavaScript, downloaded JSON, or an API response.
+ *
+ * @param {CjsMusicLibraryDocument} value Catalog, validated by validateMusicLibrary.
+ * @returns {CjsMusicLibraryDocument} Detached JSON clone.
  */
 export function installMusicLibrary(value)
 {

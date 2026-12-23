@@ -139,6 +139,13 @@ const PLAYBACK_CONTROL_MODES = new Set([ "all", "all-except", "element" ]);
 
 /**
  * Validates one browser-portable authored SFX graph against installed media.
+ *
+ * Throws a TypeError at the first rule the graph breaks.
+ *
+ * @param {CjsSfxGraph} graph Authored SFX graph.
+ * @param {Object<string, *>} [media={}] Library media keyed by media ID; a `sound` node's `mediaId` must be a truthy entry here or in `embeddedMedia`.
+ * @param {Object<string, *>} [embeddedMedia={}] Bank-embedded media keyed by media ID.
+ * @returns {boolean} True once every rule has passed.
  */
 export function validateSfxGraph(
     graph,
@@ -574,6 +581,13 @@ function ValidateBusVoiceVolumeTargets(programs, nodes)
 
 /**
  * Returns one deterministic plain-JSON SFX graph after validation.
+ *
+ * Nodes are sorted by numeric ID, events and programs by name.
+ *
+ * @param {CjsSfxGraph} graph Authored SFX graph.
+ * @param {Object<string, *>} [media={}] Library media keyed by media ID, passed to validateSfxGraph.
+ * @param {Object<string, *>} [embeddedMedia={}] Bank-embedded media keyed by media ID, passed to validateSfxGraph.
+ * @returns {CjsSfxGraph} New normalized graph.
  */
 export function normalizeSfxGraph(graph, media = {}, embeddedMedia = {})
 {
@@ -1249,7 +1263,15 @@ function NormalizeStateProperties(value)
     };
 }
 
-/** Normalizes one validated portable Wwise State-transition catalog. */
+/**
+ * Normalizes one validated portable Wwise State-transition catalog.
+ *
+ * Groups are sorted by `groupId`, States by `stateId` and transitions by
+ * `fromId` then `toId`; IDs become numbers and names are trimmed.
+ *
+ * @param {Array<CjsAudioStateTransitionGroup>} value Validated catalog.
+ * @returns {Array<CjsAudioStateTransitionGroup>} New sorted catalog.
+ */
 export function NormalizeStateTransitions(value)
 {
     return [ ...value ]
@@ -3206,7 +3228,15 @@ function ValidateStateProperties(value, label)
  *   overrides; may be empty. `transitionMs` is an unsigned 32-bit integer.
  */
 
-/** Validates one optional portable Wwise State-transition catalog. */
+/**
+ * Validates one optional portable Wwise State-transition catalog.
+ *
+ * Undefined passes; anything else must be a non-empty array of valid groups,
+ * or a TypeError is thrown.
+ *
+ * @param {Array<CjsAudioStateTransitionGroup>|undefined} value Catalog to check.
+ * @param {string} label Prefix for error messages.
+ */
 export function ValidateStateTransitions(value, label)
 {
     if (value === undefined)

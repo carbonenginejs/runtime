@@ -98,6 +98,8 @@ export class CjsAudioLibrary
      * Creates a library from one validated schema-v2 document. Each known
      * section is copied onto its field; a top-level key the schema does not
      * define is not kept.
+     *
+     * @param {CjsAudioLibraryDocument} values Audio-library document, validated and normalized by installAudioLibraryDocument.
      */
     constructor(values)
     {
@@ -126,7 +128,16 @@ export class CjsAudioLibrary
         this.generatedAt = document.generatedAt ?? null;
     }
 
-    /** Loads plain or gzip-compressed JSON bytes, reading a path through blue.resMan unless a source is given. */
+    /**
+     * Loads plain or gzip-compressed JSON bytes, reading a path through blue.resMan unless a source is given.
+     *
+     * @param {string|ArrayBuffer|ArrayBufferView|object} source Resource path to read, or bytes, a byte wrapper or a fetch response.
+     * @param {object} [options={}] Reader options.
+     * @param {Function|object} [options.source] Injected reader used for a path instead of blue.resMan.
+     * @param {AbortSignal|null} [options.signal] Signal passed to the reader.
+     * @param {object} [options.compression] Options passed to decompressGzipIfNeeded.
+     * @returns {Promise<CjsAudioLibrary>} New library built from the parsed document.
+     */
     static async load(source, options = {})
     {
         const bytes = typeof source === "string"
