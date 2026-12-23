@@ -484,7 +484,7 @@ test("dynamic graph classes live only in maintained human-readable trees", () =>
     assert.equal(existsSync(new URL(path, import.meta.url)), false, path);
   }
   assert.equal(MarkerTag("Tr2DynamicBinding", "Link"), "adapted");
-  assert.equal(MarkerTag("EveMultiEffect", "UpdateAsyncronous"), "adapted");
+  assert.equal(MarkerTag("EveMultiEffect", "UpdateAsyncronous"), "implemented");
   const sourceProperty = propertyRows(TriValueBinding).find(field => field.name === "sourceObject");
   const sourceMember = memberRows(TriValueBinding).find(field => field.name === "sourceObject");
   assert.notEqual(((sourceProperty.editFlags & EDITFLAGS.PERSIST) !== 0), true);
