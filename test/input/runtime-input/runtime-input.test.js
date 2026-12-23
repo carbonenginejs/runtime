@@ -139,15 +139,15 @@ test("Tr2MainWindow tracks browser input and exposes honest host limitations", a
         repeat: false,
         getModifierState: () => false
     });
-    assert.equal(mainWindow.Key("KeyW"), true);
+    assert.equal(mainWindow.IsKeyPressed("KeyW"), true);
     assert.deepEqual(keys, [ 87 ]);
     windowTarget.dispatch("keyup", { code: "KeyW", key: "w", keyCode: 87 });
-    assert.equal(mainWindow.Key("KeyW"), false);
+    assert.equal(mainWindow.IsKeyPressed("KeyW"), false);
 
     element.dispatch("pointermove", { clientX: 42, clientY: 19, movementX: 2, movementY: -1 });
     assert.deepEqual(mainWindow.GetCursorPos(), [ 42, 19 ]);
     assert.equal(mainWindow.SetCursorPos(10, 10), false);
-    assert.equal(mainWindow.GetHwndAsLong(), 0);
+    assert.equal(mainWindow.GetHwnd(), 0);
     assert.equal(mainWindow.SetWindowsMessageFilter(true, [ 1 ]), false);
 
     assert.equal(mainWindow.SetWindowTitle("CarbonEngineJS"), true);
@@ -224,7 +224,7 @@ test("Tr2MainWindow emits only changed state intent from the input layer", () =>
         onWindowStateChange: state => headlessChanges.push(state)
     });
     assert.deepEqual({ ...headless.GetDefaultState() }, { ...new Tr2MainWindowState() });
-    assert.equal(headless.SetWindowState(headless.GetWindowState()), true);
+    assert.equal(headless.SetStateScript(headless.GetStateScript()), true);
     assert.equal(headlessChanges.length, 0);
 
     const windowTarget = new FakeTarget();
@@ -247,12 +247,12 @@ test("Tr2MainWindow emits only changed state intent from the input layer", () =>
 
     assert.equal(Object.hasOwn(mainWindow, "onBeforeSwapChainChange"), false);
     assert.equal(Object.hasOwn(mainWindow, "onSwapChainChange"), false);
-    assert.equal(mainWindow.SetWindowState(mainWindow.GetWindowState()), true);
+    assert.equal(mainWindow.SetStateScript(mainWindow.GetStateScript()), true);
     assert.equal(changes.length, 0);
 
-    const changed = mainWindow.GetWindowState();
+    const changed = mainWindow.GetStateScript();
     changed.width = 900;
-    assert.equal(mainWindow.SetWindowState(changed), true);
+    assert.equal(mainWindow.SetStateScript(changed), true);
     assert.equal(changes.length, 1);
     assert.equal(changes[0].width, 900);
 });

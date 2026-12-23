@@ -39,12 +39,12 @@ test("constructor and GetWindowState retain detached copies via the root door", 
 {
     const source = state();
     const window = new Tr2MainWindow({ state: source });
-    const snapshot = window.GetWindowState();
+    const snapshot = window.GetStateScript();
     assert.deepEqual(values(snapshot), values(source));
     source.width = 1;
     snapshot.height = 2;
-    assert.equal(window.GetWindowState().width, 1280);
-    assert.equal(window.GetWindowState().height, 720);
+    assert.equal(window.GetStateScript().width, 1280);
+    assert.equal(window.GetStateScript().height, 720);
 });
 
 test("SetWindowState retains sanitizing, notification and detached state", () =>
@@ -52,15 +52,15 @@ test("SetWindowState retains sanitizing, notification and detached state", () =>
     const calls = [];
     const window = new Tr2MainWindow({ onWindowStateChange: value => calls.push(value) });
     const source = state();
-    assert.equal(window.SetWindowState(source), true);
+    assert.equal(window.SetStateScript(source), true);
     assert.equal(source.adapter, 3);
-    assert.equal(window.GetWindowState().adapter, 0);
+    assert.equal(window.GetStateScript().adapter, 0);
     assert.equal(calls.length, 1);
     assert.notEqual(calls[0], source);
-    assert.deepEqual(values(calls[0]), values(window.GetWindowState()));
+    assert.deepEqual(values(calls[0]), values(window.GetStateScript()));
     calls[0].width = 8;
-    assert.equal(window.GetWindowState().width, 1280);
-    assert.equal(window.SetWindowState(source), true);
+    assert.equal(window.GetStateScript().width, 1280);
+    assert.equal(window.SetStateScript(source), true);
     assert.equal(calls.length, 1);
 });
 

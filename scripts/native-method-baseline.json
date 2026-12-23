@@ -17,7 +17,6 @@
     "MethodName",
     "RegisterForTicks",
     "ResourceMonitorCallback",
-    "StopTrackingSoundBank",
     "UnloadBankCallback"
   ],
   "AudStaticDataRepository": [
@@ -46,9 +45,6 @@
     "OnStructureListModified",
     "SetInheritProperties"
   ],
-  "EveChildInstancedMeshes": [
-    "ReleaseCachedData"
-  ],
   "EveChildMesh": [
     "DisplayDecals",
     "GetAllBakedMorphTargetStates",
@@ -60,7 +56,6 @@
     "PrepareMorphBuffers",
     "RegisterAudioGeometry",
     "ReleaseBvhVisualization",
-    "SetAnimationController",
     "SetBakedMorphTarget",
     "ShouldReflect",
     "UnregisterAudioGeometry",
@@ -98,9 +93,6 @@
   "EvePlanet": [
     "CalcRequiredTextureSize",
     "OnPrepareResources"
-  ],
-  "EveProceduralMethodCycling": [
-    "SelectParameter"
   ],
   "EveSOF": [
     "CreateBoosterEffect",
@@ -143,30 +135,16 @@
     "OnListModified"
   ],
   "EveSpaceObject2": [
-    "AddCurveSet",
-    "AddCustomMask",
-    "AddExternalParameter",
-    "AddLocator",
-    "AddToChildrenList",
     "AreOccludersReadyForRaycasts",
     "CacheAllAreasCastShadow",
     "CollectOccluders",
-    "EnableDynamicBoundingSphere",
-    "GetDamageLocatorDirectionLocal",
-    "GetEffectChildren",
     "GetEstimatedPixelDiameter",
-    "GetEveLocatorTransform",
     "GetLocatorSets",
     "GetModelWorldPosition",
     "GetPerObjectDataSize",
     "GetPositionFunction",
     "NextAudioInstanceId",
-    "PlayAnimationOnce",
     "RegisterAudioGeometry",
-    "SetCastsShadow",
-    "SetDnaString",
-    "SetReflectionMode",
-    "SetShapeEllipsoid",
     "UnregisterAudioGeometry",
     "UpdatePerObjectBuffer",
     "UpdateRtMesh",
@@ -184,12 +162,10 @@
     "GetDepthBatchesFromRenderables",
     "GetOpaqueBatchesFromRenderables",
     "GetReprojectionMatrix",
-    "GetTransparentBatchesFromRenderables",
     "IsMeshUnloadingEnabled",
     "Objects",
     "PrepareRaytracedShadows",
     "ProcessOutdatedRTAnimations",
-    "Render3DUI",
     "RenderDistortion",
     "RenderTransparentBatches2"
   ],
@@ -261,9 +237,6 @@
     "mutex",
     "visitor"
   ],
-  "SpawnDrones": [
-    "GridToggleReset"
-  ],
   "Tr2ConstantBufferAL": [
     "Describe",
     "GetDataPtr",
@@ -272,9 +245,6 @@
   ],
   "Tr2ControllerExpression": [
     "CreateParser"
-  ],
-  "Tr2DepthStencil": [
-    "GetSharedHandle"
   ],
   "Tr2Effect": [
     "AddLoddable",
@@ -366,18 +336,9 @@
   ],
   "Tr2InteriorPlaceable": [
     "AddReflectionMap",
-    "CalculateBoundingBox",
     "CalculateCameraDistance",
-    "GetLocalBoundingBox",
-    "GetPosition",
-    "GetRotation",
-    "GetScaling",
     "GetTransform",
-    "RebuildVolume",
-    "RemoveReflectionMap",
-    "SetPosition",
-    "SetRotation",
-    "SetScaling"
+    "RemoveReflectionMap"
   ],
   "Tr2InteriorScene": [
     "USE_MAIN_THREAD_RENDER_CONTEXT"
@@ -390,8 +351,6 @@
     "AdjustWindow",
     "CreateOSWindow",
     "DestroyOSWindow",
-    "GetBackBufferHeight",
-    "GetBackBufferWidth",
     "GetClientSize",
     "GetDesktopRect",
     "GetLargestWindowSize",
@@ -473,7 +432,6 @@
     "IncrementJitter"
   ],
   "Tr2ParticleSystem": [
-    "UpdateSimulationScript",
     "constraint",
     "globalSeed"
   ],
@@ -535,9 +493,6 @@
     "RenderGdprBatches",
     "RenderSortedBatches"
   ],
-  "Tr2RenderTarget": [
-    "GetSharedHandle"
-  ],
   "Tr2Renderer": [
     "AddMipLevelSkipExclusionDirectory",
     "DisableFallbackTextureDebugging",
@@ -577,10 +532,6 @@
     "ApplyConstBuffer",
     "PerformPass"
   ],
-  "Tr2SSSSS": [
-    "SetupScreenSpaceSubSurfaceScattering",
-    "UpdateSubSurfaceFrontScatterData"
-  ],
   "Tr2SamplerStateAL": [
     "Describe",
     "GetMetalSamplerState"
@@ -617,9 +568,6 @@
     "ClearBoneInfo",
     "FreeSkinningMatrices",
     "ResetSkinningMatrices",
-    "SetPosition",
-    "SetRotation",
-    "SetScaling",
     "SetSkinningMatrixFrameDelay"
   ],
   "Tr2SkinnedObjectLod": [
@@ -702,15 +650,12 @@
     "GetGeometryLoadDisabled",
     "GetMipLevelSkipCount",
     "GetTextureLoadDisabled",
-    "GetThrottling",
     "LogAllLiveResources",
     "PythonCreateDeviceHelper",
     "SetAsyncLoadDisabled",
     "SetEffectLoadDisabled",
     "SetGeometryLoadDisabled",
-    "SetTextureLoadDisabled",
-    "SetThrottling",
-    "ShouldSkipFrame"
+    "SetTextureLoadDisabled"
   ],
   "TriGeometryRes": [
     "ClearCMFData",
@@ -739,8 +684,7 @@
   "TriRect": [
     "CopyRect",
     "GetRect",
-    "Rect",
-    "SetDimentions"
+    "Rect"
   ],
   "TriRenderBatchAccumulator": [
     "Tr2GdprBatchFullPartition",
@@ -765,14 +709,8 @@
     "DrawPointCloud",
     "Printf"
   ],
-  "TriStepSetDepthStencil": [
-    "SetDepthStencil"
-  ],
   "TriStepSetVariableStore": [
     "sizeof"
-  ],
-  "TriStepUpdate": [
-    "SetUpdateable"
   ],
   "TriTextureParameter": [
     "CacheTexture"

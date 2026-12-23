@@ -40,7 +40,9 @@ function FrameTimeEntry()
 const CALLBACK_FIELDS = Object.freeze([
     "onKeyDown", "onKeyUp", "onChar", "onMouseDown", "onMouseUp",
     "onMouseMove", "onMouseWheel", "onClose", "onFocusChange",
-    "onWindowStateChange", "onPointerCancel", "onCompositionStart"
+    "onWindowStateChange", "onPointerCancel", "onCompositionStart", "onBeforeSwapChainChange",
+    "onSwapChainChange", "onWindowsMessage", "onInsertTextIME_MacOS", "onSetMarkedTextIME_MacOS",
+    "onKeyboardLayoutChange_MacOS"
 ]);
 
 // An unset callback field still holds a nominal target. Carbon spells that as a
@@ -347,6 +349,132 @@ export class Tr2MainWindow extends IRoot
     }
 
     /**
+     * Carbon's m_onBeforeSwapChainChange (Tr2MainWindow_Blue.cpp:232), called before the swap chain changes; a browser canvas has none, so nothing here calls it. Reads return the assigned value; writes normalize it once.
+     * @type {*}
+     * @returns {*} The assigned callback value, or null.
+     */
+    get onBeforeSwapChainChange()
+    {
+        return this._callbackValues.get("onBeforeSwapChainChange");
+    }
+
+    /**
+     * Assigns the onBeforeSwapChainChange callback through the host callback normalizer.
+     *
+     * @param {*} value Host callback or null.
+     * @returns {void}
+     */
+    set onBeforeSwapChainChange(value)
+    {
+        this._setCallback("onBeforeSwapChainChange", value);
+    }
+
+    /**
+     * Carbon's m_onSwapChainChange (Tr2MainWindow_Blue.cpp:239), called after the swap chain changes; a browser canvas has none, so nothing here calls it. Reads return the assigned value; writes normalize it once.
+     * @type {*}
+     * @returns {*} The assigned callback value, or null.
+     */
+    get onSwapChainChange()
+    {
+        return this._callbackValues.get("onSwapChainChange");
+    }
+
+    /**
+     * Assigns the onSwapChainChange callback through the host callback normalizer.
+     *
+     * @param {*} value Host callback or null.
+     * @returns {void}
+     */
+    set onSwapChainChange(value)
+    {
+        this._setCallback("onSwapChainChange", value);
+    }
+
+    /**
+     * Carbon's m_onWindowsMessage (Tr2MainWindow_Blue.cpp:320), a `_WIN32` build's raw message callback; browsers send no Windows messages, so nothing here calls it. Reads return the assigned value; writes normalize it once.
+     * @type {*}
+     * @returns {*} The assigned callback value, or null.
+     */
+    get onWindowsMessage()
+    {
+        return this._callbackValues.get("onWindowsMessage");
+    }
+
+    /**
+     * Assigns the onWindowsMessage callback through the host callback normalizer.
+     *
+     * @param {*} value Host callback or null.
+     * @returns {void}
+     */
+    set onWindowsMessage(value)
+    {
+        this._setCallback("onWindowsMessage", value);
+    }
+
+    /**
+     * Carbon's m_onInsertTextIME_MacOS (Tr2MainWindow_Blue.cpp:343), an `__APPLE__` build's IME callback; the browser handles IME, so nothing here calls it. Reads return the assigned value; writes normalize it once.
+     * @type {*}
+     * @returns {*} The assigned callback value, or null.
+     */
+    get onInsertTextIME_MacOS()
+    {
+        return this._callbackValues.get("onInsertTextIME_MacOS");
+    }
+
+    /**
+     * Assigns the onInsertTextIME_MacOS callback through the host callback normalizer.
+     *
+     * @param {*} value Host callback or null.
+     * @returns {void}
+     */
+    set onInsertTextIME_MacOS(value)
+    {
+        this._setCallback("onInsertTextIME_MacOS", value);
+    }
+
+    /**
+     * Carbon's m_onSetMarkedTextIME_MacOS (Tr2MainWindow_Blue.cpp:349), an `__APPLE__` build's IME callback; the browser handles IME, so nothing here calls it. Reads return the assigned value; writes normalize it once.
+     * @type {*}
+     * @returns {*} The assigned callback value, or null.
+     */
+    get onSetMarkedTextIME_MacOS()
+    {
+        return this._callbackValues.get("onSetMarkedTextIME_MacOS");
+    }
+
+    /**
+     * Assigns the onSetMarkedTextIME_MacOS callback through the host callback normalizer.
+     *
+     * @param {*} value Host callback or null.
+     * @returns {void}
+     */
+    set onSetMarkedTextIME_MacOS(value)
+    {
+        this._setCallback("onSetMarkedTextIME_MacOS", value);
+    }
+
+    /**
+     * Carbon's m_onKeyboardLayoutChange_MacOS (Tr2MainWindow_Blue.cpp:361), an `__APPLE__` build's layout callback; nothing here calls it. Reads return the assigned value; writes normalize it once.
+     * @type {*}
+     * @returns {*} The assigned callback value, or null.
+     */
+    get onKeyboardLayoutChange_MacOS()
+    {
+        return this._callbackValues.get("onKeyboardLayoutChange_MacOS");
+    }
+
+    /**
+     * Assigns the onKeyboardLayoutChange_MacOS callback through the host callback normalizer.
+     *
+     * @param {*} value Host callback or null.
+     * @returns {void}
+     */
+    set onKeyboardLayoutChange_MacOS(value)
+    {
+        this._setCallback("onKeyboardLayoutChange_MacOS", value);
+    }
+
+    /**
      * Creates a browser main-window adapter and optionally attaches host listeners.
      *
      * Every callback field starts null; each callback field present in `options` (`onKeyDown` through
@@ -425,7 +553,7 @@ export class Tr2MainWindow extends IRoot
         this._listen(this._target, "pointercancel", event => this._invokeVoid("onPointerCancel", event));
         this._listen(this._target, "lostpointercapture", event => this._invokeVoid("onPointerCancel", event));
         this._listen(this._target, "wheel", event => this._invokeVoid("onMouseWheel", event.deltaY, event));
-        this._listen(this._document, "visibilitychange", event => this._invokeVoid("onFocusChange", !this.IsHidden(), event));
+        this._listen(this._document, "visibilitychange", event => this._invokeVoid("onFocusChange", !this.IsMinimized(), event));
         return this;
     }
 
@@ -450,19 +578,6 @@ export class Tr2MainWindow extends IRoot
         this._listeners.length = 0;
         this._pressed.clear();
         return this;
-    }
-
-    /**
-     * Reports whether the adapted window is active.
-     *
-     * @implemented
-     * @renamed HasFocus
-     * @carbon
-     * @returns {boolean} The result of HasFocus.
-     */
-    IsActive()
-    {
-        return this.HasFocus();
     }
 
     /**
@@ -492,14 +607,90 @@ export class Tr2MainWindow extends IRoot
     }
 
     /**
+     * width (MAP_PROPERTY_READONLY): Carbon's property over GetBackBufferWidth (Tr2MainWindow_Blue.cpp:163).
+     *
+     * @implemented
+     * @returns {number} The result of GetBackBufferWidth.
+     */
+    get width()
+    {
+        return this.GetBackBufferWidth();
+    }
+
+    /**
+     * height (MAP_PROPERTY_READONLY): Carbon's property over GetBackBufferHeight (Tr2MainWindow_Blue.cpp:164).
+     *
+     * @implemented
+     * @returns {number} The result of GetBackBufferHeight.
+     */
+    get height()
+    {
+        return this.GetBackBufferHeight();
+    }
+
+    /**
+     * title (MAP_PROPERTY): Carbon's property over GetWindowTitle (Tr2MainWindow_Blue.cpp:165).
+     *
+     * @implemented
+     * @returns {string} The result of GetWindowTitle.
+     */
+    get title()
+    {
+        return this.GetWindowTitle();
+    }
+
+    /**
+     * title (MAP_PROPERTY): Carbon's property over SetWindowTitle (Tr2MainWindow_Blue.cpp:165).
+     *
+     * @implemented
+     * @param {string} value The title.
+     */
+    set title(value)
+    {
+        this.SetWindowTitle(value);
+    }
+
+    /**
+     * mouseCursor (MAP_PROPERTY): Carbon's property over GetMouseCursor (Tr2MainWindow_Blue.cpp:173).
+     *
+     * @implemented
+     * @returns {Tr2MouseCursor|null} The result of GetMouseCursor.
+     */
+    get mouseCursor()
+    {
+        return this.GetMouseCursor();
+    }
+
+    /**
+     * mouseCursor (MAP_PROPERTY): Carbon's property over SetMouseCursor (Tr2MainWindow_Blue.cpp:173).
+     *
+     * @implemented
+     * @param {Tr2MouseCursor|null} value The cursor, or null.
+     */
+    set mouseCursor(value)
+    {
+        this.SetMouseCursor(value);
+    }
+
+    /**
+     * hwnd (MAP_PROPERTY_READONLY): Carbon's property over GetHwnd (Tr2MainWindow_Blue.cpp:313).
+     *
+     * @implemented
+     * @returns {number} The result of GetHwnd.
+     */
+    get hwnd()
+    {
+        return this.GetHwnd();
+    }
+
+    /**
      * Reports whether the adapted document or window state is hidden.
      *
      * @adapted also true while the document is hidden, where Carbon reads only the MINIMIZED show state
-     * @renamed IsMinimized
      * @carbon
      * @returns {boolean} True when the document is hidden or the window state's show state is MINIMIZED.
      */
-    IsHidden()
+    IsMinimized()
     {
         return (this._document !== null && this._document.hidden === true)
             || this._state.showState === Tr2WindowShowState.MINIMIZED;
@@ -526,12 +717,11 @@ export class Tr2MainWindow extends IRoot
      *
      * @adapted stores the state and emits onWindowStateChange only; there is no OS window or device to change, so the
      *   swap-chain callbacks Carbon's SetState fires do not exist
-     * @renamed SetStateScript
      * @carbon
      * @param {Tr2MainWindowState} state The requested state; the window stores a sanitized clone.
      * @returns {boolean} Always true.
      */
-    SetWindowState(state)
+    SetStateScript(state)
     {
         const next = state.Clone();
         this.SanitizeState(next);
@@ -545,11 +735,10 @@ export class Tr2MainWindow extends IRoot
      * Returns a detached snapshot of the current window state.
      *
      * @implemented
-     * @renamed GetStateScript
      * @carbon
      * @returns {Tr2MainWindowState} A clone of the current state.
      */
-    GetWindowState()
+    GetStateScript()
     {
         return this._state.Clone();
     }
@@ -559,14 +748,12 @@ export class Tr2MainWindow extends IRoot
      *
      * @adapted clamps the size between the minimum and the screen size, where Carbon matches display modes, desktop
      *   rects, adapters and present intervals
-     * @renamed SanitizeStateScript
      * @carbon
-     * @param {Tr2MainWindowState} state The state to clamp in place; anything else throws TypeError.
+     * @param {Tr2MainWindowState} state The state to clamp in place.
      * @returns {Tr2MainWindowState} The same state, changed.
      */
     SanitizeState(state)
     {
-        if (!(state instanceof Tr2MainWindowState)) throw new TypeError("Tr2MainWindow.SanitizeState requires Tr2MainWindowState.");
         const screen = this._screen ?? {};
         const view = this._window ?? {};
         const maximumWidth = Number(screen.availWidth ?? screen.width ?? view.innerWidth) || 0;
@@ -577,6 +764,19 @@ export class Tr2MainWindow extends IRoot
         state.left = Math.trunc(Number(state.left) || 0);
         state.top = Math.trunc(Number(state.top) || 0);
         return state;
+    }
+
+    /**
+     * Carbon SanitizeStateScript (Tr2MainWindow.cpp:528-531), exposed as "SanitizeState": sanitizes a state object in place.
+     *
+     * @adapted the state object is its own state, where Carbon hands SanitizeState the object's m_state; returns it
+     * @carbon
+     * @param {Tr2MainWindowState} state The state to clamp in place.
+     * @returns {Tr2MainWindowState} The same state, changed.
+     */
+    SanitizeStateScript(state)
+    {
+        return this.SanitizeState(state);
     }
 
     /**
@@ -743,13 +943,12 @@ export class Tr2MainWindow extends IRoot
      * Reports whether one browser or Carbon key is currently pressed.
      *
      * @adapted reads the keys the keydown and keyup listeners recorded, where Carbon asks GetKeyState
-     * @renamed IsKeyPressed
      * @carbon
      * @param {UIScancode|number|string} value A scancode, Carbon key value, browser code or Carbon key name; an
      *   unknown value is compared as a string.
      * @returns {boolean} True when the key is down.
      */
-    Key(value)
+    IsKeyPressed(value)
     {
         const scancode = GetUIScancode(value);
         return this._pressed.has(scancode ? scancode.browserCode : String(value));
@@ -773,12 +972,11 @@ export class Tr2MainWindow extends IRoot
      * Returns the maintained display text for one key.
      *
      * @adapted reads the scancode table's description, where Carbon asks the OS through GetKeyNameTextW
-     * @renamed GetKeyName
      * @carbon
      * @param {UIScancode|number|string} value A scancode, Carbon key value, browser code or Carbon key name.
      * @returns {string} The scancode's description, or the value as a string when it maps to no scancode.
      */
-    GetKeyNameText(value)
+    GetKeyName(value)
     {
         const scancode = GetUIScancode(value);
         return scancode ? scancode.mDescription : String(value ?? "");
@@ -796,14 +994,37 @@ export class Tr2MainWindow extends IRoot
     }
 
     /**
+     * Carbon GetBackBufferWidth (Tr2MainWindow.cpp:337-340): the window state's width.
+     *
+     * @implemented
+     * @carbon
+     * @returns {number} The state's width.
+     */
+    GetBackBufferWidth()
+    {
+        return this._state.width;
+    }
+
+    /**
+     * Carbon GetBackBufferHeight (Tr2MainWindow.cpp:342-345): the window state's height.
+     *
+     * @implemented
+     * @carbon
+     * @returns {number} The state's height.
+     */
+    GetBackBufferHeight()
+    {
+        return this._state.height;
+    }
+
+    /**
      * Returns 0: browser windows expose no native HWND.
      *
      * @adapted returns 0, where Carbon returns its HWND
-     * @renamed GetHwnd
      * @carbon
      * @returns {number} Always 0.
      */
-    GetHwndAsLong()
+    GetHwnd()
     {
         return 0;
     }
@@ -1056,39 +1277,70 @@ meta.decorateField(Tr2MainWindow, "onClose", type.scriptCallback);
 meta.decorateField(Tr2MainWindow, "onFocusChange", type.scriptCallback);
 meta.decorateField(Tr2MainWindow, "onWindowStateChange", type.scriptCallback);
 meta.decorateField(Tr2MainWindow, "imeState_MacOS", type.int32);
+meta.decorateField(Tr2MainWindow, "onBeforeSwapChainChange", type.scriptCallback);
+meta.decorateField(Tr2MainWindow, "onSwapChainChange", type.scriptCallback);
+meta.decorateField(Tr2MainWindow, "onWindowsMessage", type.scriptCallback);
+meta.decorateField(Tr2MainWindow, "onInsertTextIME_MacOS", type.scriptCallback);
+meta.decorateField(Tr2MainWindow, "onSetMarkedTextIME_MacOS", type.scriptCallback);
+meta.decorateField(Tr2MainWindow, "onKeyboardLayoutChange_MacOS", type.scriptCallback);
 meta.decorateField(Tr2MainWindow, "active", type.boolean);
+meta.decorateField(Tr2MainWindow, "width", type.uint32);
+meta.decorateField(Tr2MainWindow, "height", type.uint32);
+meta.decorateField(Tr2MainWindow, "title", type.string);
+meta.decorateField(Tr2MainWindow, "mouseCursor", type.object.ref("Tr2MouseCursor"));
+meta.decorateField(Tr2MainWindow, "hwnd", type.uint64);
 be.define({
     name: "Tr2MainWindow",
     // Tr2MainWindow.h:93: the C++ base list, in Carbon's order.
     inherit: [ IRoot, IBlueEvents ],
+    // Tr2MainWindow_Blue.cpp:84-365, in Carbon's order; the _WIN32 and __APPLE__ rows (:318-363) too.
     members: [
+        [ be.METHOD, "SetWindowState", be.WRAP, "SetStateScript" ],
+        [ be.METHOD, "GetWindowState", be.WRAP, "GetStateScript" ],
+        [ be.METHOD, "SanitizeState", be.WRAP, "SanitizeStateScript" ],
+        [ be.METHOD, "GetDefaultState", be.WRAP ],
+        [ be.METHOD, "HasFocus", be.WRAP ],
+        [ be.METHOD, "IsActive", be.WRAP, "HasFocus" ],
+        [ be.METHOD, "SetMinimumSize", be.WRAP ],
+        [ be.METHOD, "GetWindowTitle", be.WRAP ],
+        [ be.METHOD, "SetWindowTitle", be.WRAP ],
+        [ be.METHOD, "GetBackBufferFormat", be.WRAP ],
+        [ be.METHOD, "GetWindowSizeOptions", be.WRAP ],
+        [ be.METHOD, "StoreStateSettings", be.WRAP ],
+        [ be.PROP_RO, "width" ],
+        [ be.PROP_RO, "height" ],
+        [ be.PROP, "title" ],
+        [ be.PROP_RO, "active" ],
+        [ be.METHOD, "IsHidden", be.WRAP, "IsMinimized" ],
+        [ be.PROP, "mouseCursor" ],
+        [ be.METHOD, "GetCursorPos", be.WRAP ],
+        [ be.METHOD, "SetCursorPos", be.WRAP ],
+        [ be.METHOD, "ClipCursor", be.WRAP ],
+        [ be.METHOD, "UnclipCursor", be.WRAP ],
+        [ be.METHOD, "Key", be.WRAP, "IsKeyPressed" ],
+        [ be.METHOD, "IsKeyToggled", be.WRAP ],
+        [ be.METHOD, "GetKeyNameText", be.WRAP, "GetKeyName" ],
+        [ be.METHOD, "ProcessMessages", be.WRAP ],
+        [ be.ATTR, "onWindowStateChange", be.READWRITE ],
+        [ be.ATTR, "onBeforeSwapChainChange", be.READWRITE ],
+        [ be.ATTR, "onSwapChainChange", be.READWRITE ],
+        [ be.ATTR, "onMouseMove", be.READWRITE ],
+        [ be.ATTR, "onMouseDown", be.READWRITE ],
+        [ be.ATTR, "onMouseUp", be.READWRITE ],
+        [ be.ATTR, "onMouseWheel", be.READWRITE ],
         [ be.ATTR, "onKeyDown", be.READWRITE ],
         [ be.ATTR, "onKeyUp", be.READWRITE ],
         [ be.ATTR, "onChar", be.READWRITE ],
-        [ be.ATTR, "onMouseDown", be.READWRITE ],
-        [ be.ATTR, "onMouseUp", be.READWRITE ],
-        [ be.ATTR, "onMouseMove", be.READWRITE ],
-        [ be.ATTR, "onMouseWheel", be.READWRITE ],
-        [ be.ATTR, "onClose", be.READWRITE ],
         [ be.ATTR, "onFocusChange", be.READWRITE ],
-        [ be.ATTR, "onWindowStateChange", be.READWRITE ],
-        [ be.ATTR, "imeState_MacOS", be.READWRITE ],
-        [ be.METHOD, "IsActive", be.WRAP, "HasFocus" ],
-        [ be.PROP_RO, "active" ],
-        [ be.METHOD, "SetMinimumSize", be.WRAP ],
-        [ be.METHOD, "GetDefaultState", be.WRAP ],
-        [ be.METHOD, "StoreStateSettings", be.WRAP ],
-        [ be.METHOD, "GetWindowSizeOptions", be.WRAP ],
-        [ be.METHOD, "SetWindowTitle", be.WRAP ],
-        [ be.METHOD, "GetWindowTitle", be.WRAP ],
-        [ be.METHOD, "ClipCursor", be.WRAP ],
-        [ be.METHOD, "UnclipCursor", be.WRAP ],
-        [ be.METHOD, "GetCursorPos", be.WRAP ],
-        [ be.METHOD, "SetCursorPos", be.WRAP ],
-        [ be.METHOD, "IsKeyToggled", be.WRAP ],
-        [ be.METHOD, "GetBackBufferFormat", be.WRAP ],
-        [ be.METHOD, "SetWindowsMessageFilter", be.WRAP ],
+        [ be.ATTR, "onClose", be.READWRITE ],
+        [ be.PROP_RO, "hwnd" ],
+        [ be.METHOD, "GetHwndAsLong", be.WRAP, "GetHwnd" ],
+        [ be.ATTR, "onWindowsMessage", be.READWRITE ],
         [ be.METHOD, "GetWindowsMessageFilter", be.WRAP ],
-        [ be.METHOD, "ProcessMessages", be.WRAP ]
+        [ be.METHOD, "SetWindowsMessageFilter", be.WRAP ],
+        [ be.ATTR, "onInsertTextIME_MacOS", be.READWRITE ],
+        [ be.ATTR, "onSetMarkedTextIME_MacOS", be.READWRITE ],
+        [ be.ATTR, "imeState_MacOS", be.READWRITE ],
+        [ be.ATTR, "onKeyboardLayoutChange_MacOS", be.READWRITE ]
     ]
 })(Tr2MainWindow);
