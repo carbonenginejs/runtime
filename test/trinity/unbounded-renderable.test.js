@@ -18,7 +18,10 @@ import { EveSpaceScene } from "../../npm/dist/trinity/eve/scene/EveSpaceScene.js
 test("IEveUnboundedRenderable declares Carbon's two pure virtuals (h:16-17) and its component name (h:20)", () =>
 {
   assert.equal(EveComponentType.UnboundedRenderable, "UnboundedRenderable");
-  assert.deepEqual(EveComponentRequiredMethods.UnboundedRenderable, [ "GetUnboundedRenderables", "AddUnboundedQuads" ]);
+  // Admission is nominal: an object with both methods but without the interface is refused.
+  assert.equal(Object.hasOwn(EveComponentRequiredMethods, "UnboundedRenderable"), false);
+  assert.throws(() => new EveComponentRegistry().RegisterComponent(EveComponentType.UnboundedRenderable,
+    { GetUnboundedRenderables() {}, AddUnboundedQuads() {} }), TypeError);
 
   const unbounded = new IEveUnboundedRenderable();
   assert.throws(() => unbounded.GetUnboundedRenderables([]));

@@ -11,6 +11,8 @@ import { ITr2FroxelFogSettings } from "../../child/ITr2FroxelFogSettings.js";
 import { ITr2Renderable } from "../../../core/ITr2Renderable.js";
 import { ITr2VolumetricRenderable } from "../../../core/ITr2VolumetricRenderable.js";
 import { ITr2PostProcessOwner } from "../../../postProcess/ITr2PostProcessOwner.js";
+import { IEveInstanceMeshProvider } from "../../instancedMeshManager/IEveInstanceMeshProvider.js";
+import { IEveUnboundedRenderable } from "../../IEveUnboundedRenderable.js";
 import { TelemetryZone } from "../../../../global/statistics/TelemetryZone.js";
 import { TrinityTelemetryCategory } from "../../../../global/statistics/trinityTelemetryCategory.js";
 
@@ -257,6 +259,22 @@ export class EveComponentRegistry extends IRoot
       {
         throw new TypeError(
           `EveComponentRegistry.RegisterComponent("${componentName}") expects an ITr2FroxelFogSettings.`);
+      }
+    }
+    else if (componentName === EveComponentType.InstancedMeshProvider)
+    {
+      if (!BeClasses.DynamicCast(entity, IEveInstanceMeshProvider))
+      {
+        throw new TypeError(
+          `EveComponentRegistry.RegisterComponent("${componentName}") expects an IEveInstanceMeshProvider.`);
+      }
+    }
+    else if (componentName === EveComponentType.UnboundedRenderable)
+    {
+      if (!BeClasses.DynamicCast(entity, IEveUnboundedRenderable))
+      {
+        throw new TypeError(
+          `EveComponentRegistry.RegisterComponent("${componentName}") expects an IEveUnboundedRenderable.`);
       }
     }
     // Interfaces without a promoted nominal root still fail closed against

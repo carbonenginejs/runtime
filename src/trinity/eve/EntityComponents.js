@@ -67,30 +67,22 @@ export const EveComponentType = Object.freeze({
  * ITr2Renderable::IsVisible, ITr2LightOwner::AddLight/ClearLights,
  * IEveShadowCaster::PushRtGeometry/MarkRtDirty/IsShadowCastingDirty and the
  * sphere-overload IsCastingShadow - are not required). ITr2Renderable,
- * ITr2VolumetricRenderable, ITr2PostProcessOwner and ITr2FroxelFogSettings
- * are enforced nominally by EveComponentRegistry.
+ * ITr2VolumetricRenderable, ITr2PostProcessOwner, ITr2FroxelFogSettings,
+ * IEveInstanceMeshProvider and IEveUnboundedRenderable are enforced nominally
+ * by EveComponentRegistry.
  */
 export const EveComponentRequiredMethods = {
   /** ITr2MeshMorph.h:11. */
   MeshMorph: ["UpdateMeshMorphs"],
 
-  /** Eve/EveInstancedMeshManager.h:299. */
-  InstancedMeshProvider: ["AddMeshesToManager"],
-
   /** Lights/ITr2LightOwner.h:13. */
   LightOwner: ["GetLights"],
-
-  /** Tr2VolumetricsRenderer.h:55. */
-  FroxelFogSettings: ["GetFroxelFogSettings"],
 
   /** Eve/IEveShadowCaster.h:143-149 pure virtuals. */
   ShadowCaster: ["IsCastingShadow__ShadowFrustum", "GetShadowBatches", "GetShadowPerObjectData"],
 
   /** EveChildLightingOverride.h:31. */
-  EveLightingOverride: ["GetOverrides"],
-
-  /** Eve/IEveUnboundedRenderable.h:16-17. */
-  UnboundedRenderable: ["GetUnboundedRenderables", "AddUnboundedQuads"]
+  EveLightingOverride: ["GetOverrides"]
 };
 
 /** Reflection helpers matching Carbon's EntityComponents namespace. */

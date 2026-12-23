@@ -17,7 +17,8 @@ test("EveComponentType carries the ten Carbon component-name strings verbatim", 
   assert.equal(EveComponentType.EveLightingOverride, "EveLightingOverride");
   assert.equal(EveComponentType.UnboundedRenderable, "UnboundedRenderable");
   assert.equal(Object.keys(EveComponentType).length, 10);
-  const NOMINAL = [ EveComponentType.ReflectionRenderable, EveComponentType.VolumetricRenderable, EveComponentType.PostProcessOwner ];
+  const NOMINAL = [ EveComponentType.ReflectionRenderable, EveComponentType.VolumetricRenderable, EveComponentType.PostProcessOwner,
+    EveComponentType.FroxelFogSettings, EveComponentType.InstancedMeshProvider, EveComponentType.UnboundedRenderable ];
   for (const name of Object.values(EveComponentType))
   {
     // These are checked nominally (BeClasses.DynamicCast on their interface), not by a method list.

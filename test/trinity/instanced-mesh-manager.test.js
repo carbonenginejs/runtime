@@ -31,6 +31,7 @@ import {
 } from "../../npm/dist/trinity/index.js";
 import { Tr2VariableStore } from "../../npm/dist/trinity/core/index.js";
 import { Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
+import { IEveInstanceMeshProvider } from "../../npm/dist/trinity/eve/instancedMeshManager/IEveInstanceMeshProvider.js";
 
 
 const INVALID = 0xFFFFFFFF;
@@ -309,6 +310,8 @@ test("CollectMeshes drives InstancedMeshProvider components and uploads their pe
     }
   };
   provider.data.GetData()[0] = 42;
+  // Admission is nominal (IEveInstanceMeshProvider), as the component's C++ type is.
+  Object.setPrototypeOf(provider, IEveInstanceMeshProvider.prototype);
   registry.RegisterComponent("InstancedMeshProvider", provider);
 
   const manager = new EveInstancedMeshManager();
