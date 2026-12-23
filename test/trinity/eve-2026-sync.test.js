@@ -555,8 +555,11 @@ test("TriGeometryRes raycast sessions expose parametric hit distance", () =>
 
   geometry.ResetRayCaster();
   assert.equal(geometry.IsRayCasterReady(), false);
-  assert.throws(() => geometry.GetIntersectionPoints(
-    [ 0, 0, 1 ], [ 0, 0, -1 ], {}), /prepared raycast session/);
+  // Without raycast geometry Carbon walks the CPU geometry on the main thread (TriGeometryRes.cpp:1637-1645).
+  const fallback = {};
+  assert.equal(geometry.GetIntersectionPoints([ 0, 0, 1 ], [ 0, 0, -2 ], fallback, 0, 1), true);
+  assert.ok(Math.abs(fallback.distance - 0.5) <= EPSILON);
+  assertVectorClose(fallback.position, [ 0, 0, 0 ], "the fallback finds the same hit");
 });
 
 

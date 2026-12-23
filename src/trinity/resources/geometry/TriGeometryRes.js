@@ -2012,22 +2012,24 @@ export class TriGeometryRes extends BlueAsyncRes
   }
 
   /**
-   * Public Carbon query; requires a matching active raycast session.
+   * Carbon TriGeometryRes::GetIntersectionPoints (cpp:1635-1699): the nearest ray hit, through the raycast geometry
+   * when one is prepared, and otherwise by walking the CPU geometry, as Carbon does on the main thread when its BVH
+   * geometry is not ready (cpp:1637-1645).
    *
-   * @adapted
+   * @adapted Ours: the raycast geometry walks the same resident CPU geometry (Tr2RaycastGeometryRes), not a BVH.
    * @param {vec3} position The ray origin.
    * @param {vec3} direction The ray direction.
    * @param {object} result Receives the hit's distance, point, normals and indices.
    * @param {number} [areaIndex=-1] The area to test, or -1 for all.
    * @param {number} [rayLength=Infinity] The longest distance that counts as a hit.
-   * @returns {boolean} True on a hit; throws without a raycast session.
+   * @returns {boolean} True on a hit.
    * @carbon
    */
   GetIntersectionPoints(position, direction, result, areaIndex = -1, rayLength = Infinity)
   {
-    if (!this._raycastGeometry)
+    if (this._raycastGeometry === null)
     {
-      throw new Error("TriGeometryRes.GetIntersectionPoints requires a prepared raycast session.");
+      return this._IntersectRaycastGeometry(position, direction, result, areaIndex, rayLength);
     }
     return this._raycastGeometry.GetIntersectionPoints(
       position, direction, result, areaIndex, rayLength);
