@@ -4,6 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsGr2Format } from "../../../npm/dist/resource/formats/gr2/index.js";
+import { mat4 } from "../../../npm/dist/global/math/mat4.js";
 import {
   CjsCharacterClothBuilder, CjsCharacterClothLayout, CjsCharacterClothScene, CjsCharacterClothSolver, Tr2InteriorScene
 } from "../../../npm/dist/character/index.js";
@@ -87,7 +88,7 @@ test("the clothSolver setting defaults to cpu; off leaves the garment on its tar
   assert.equal(CjsCharacterClothScene.clothSolver, "cpu");
   const { layout, asset } = await Skirt();
   const scene = new CjsCharacterClothScene();
-  const garment = { layout, continuous: true, helpers: asset.helpers, bindInverse: [], joints: new Float32Array(12 * asset.helpers.length) };
+  const garment = { layout, continuous: true, helpers: asset.helpers, bindInverse: [], objectFromWorld: mat4.create(), joints: new Float32Array(12 * asset.helpers.length) };
   CjsCharacterClothSolver.bindInverses(asset.positions, asset.columns, asset.rows, asset.helpers, garment.bindInverse = asset.helpers.map(() => new Float32Array(16)));
   const actor = { GetApexRenderable: () => garment };
   scene.AddActor(actor);

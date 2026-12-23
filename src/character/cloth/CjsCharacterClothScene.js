@@ -79,12 +79,12 @@ export class CjsCharacterClothScene extends IRoot
       if (cpu)
       {
         CjsCharacterClothSolver.step(layout);
-        CjsCharacterClothSolver.jointsFromParticles(layout.x, layout.columns, layout.rows, garment.helpers, garment.bindInverse, garment.joints);
+        CjsCharacterClothSolver.jointsFromParticles(layout.x, layout.columns, layout.rows, garment.helpers, garment.bindInverse, garment.objectFromWorld, garment.joints);
       }
       else
       {
         layout.prev.set(layout.target);
-        CjsCharacterClothSolver.jointsFromParticles(layout.target, layout.columns, layout.rows, garment.helpers, garment.bindInverse, garment.joints);
+        CjsCharacterClothSolver.jointsFromParticles(layout.target, layout.columns, layout.rows, garment.helpers, garment.bindInverse, garment.objectFromWorld, garment.joints);
       }
     }
   }

@@ -15,7 +15,9 @@ import { CjsCharacterClothLayout } from "./CjsCharacterClothLayout.js";
  * A helper joint is a frame at its particle: across, the direction from the particle before it in its row to the one
  * after (wrapping around); out, that direction crossed with the one from the particle below it in its column to the
  * one above (clamped at the hem and the waist); and up, out crossed with across. Its joint matrix takes a point from the
- * frame at the bind pose to the frame now, so a grid that moves rigidly moves the garment rigidly.
+ * frame at the bind pose to the frame now, so a grid that moves rigidly moves the garment rigidly. The grid steps in
+ * world space, as Carbon's actor was handed the object's world transform with the palette; the joints are taken back
+ * to the object's space, where the garment is skinned.
  *
  * Ours: Carbon's cloth was stepped inside APEX (`Tr2ApexScene`, removed with APEX in trinity dbc510a98).
  */
@@ -226,23 +228,26 @@ export class CjsCharacterClothSolver
 
   /**
    * The helper joints' matrices from the grid's positions, packed as a skinning palette: three rows of four floats a
-   * joint, as the skinned objects' palettes are.
-   * @param {ArrayLike<number>} positions Three floats a particle.
+   * joint, as the skinned objects' palettes are. The grid is in world space and the palette in the object's, so each
+   * joint ends with the world-to-object transform.
+   * @param {ArrayLike<number>} positions Three floats a particle, in world space.
    * @param {number} columns The grid's columns.
    * @param {number} rows The grid's rows.
    * @param {number[]} helpers Each helper joint's particle.
    * @param {mat4[]} bindInverse Each helper joint's inverse bind frame (`bindInverses`).
+   * @param {mat4} objectFromWorld The inverse of the object's world transform.
    * @param {Float32Array} out Receives twelve floats a helper joint.
    * @returns {Float32Array} out.
    */
-  static jointsFromParticles(positions, columns, rows, helpers, bindInverse, out)
+  static jointsFromParticles(positions, columns, rows, helpers, bindInverse, objectFromWorld, out)
   {
     const mat4_0 = CjsCharacterClothSolver.scratch.mat4_0, mat4_1 = CjsCharacterClothSolver.scratch.mat4_1;
     for (let h = 0; h < helpers.length; h++)
     {
-      // Carbon row-vector order: the inverse bind frame first, then the frame now.
+      // Carbon row-vector order: the inverse bind frame first, then the frame now, then world to object.
       CjsCharacterClothSolver.jointFrame(positions, columns, rows, helpers[h], mat4_0);
       mat4.multiply(mat4_1, mat4_0, bindInverse[h]);
+      mat4.multiply(mat4_1, objectFromWorld, mat4_1);
 
       const o = 12 * h, m = mat4_1;
       out[o] = m[0]; out[o + 1] = m[4]; out[o + 2] = m[8]; out[o + 3] = m[12];

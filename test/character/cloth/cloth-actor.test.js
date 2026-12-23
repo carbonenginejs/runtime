@@ -123,6 +123,88 @@ test("under a rigid palette the targets and every helper joint move rigidly, so 
   assert.equal(actor.resetCloth, false);
 });
 
+/** A rotated, translated world transform. */
+function World()
+{
+  const axis = [ 0.2, 1, -0.4 ], length = Math.hypot(...axis);
+  return mat4.fromRotationTranslation(mat4.create(), quat.setAxisAngle(quat.create(), axis.map(v => v / length), 1.1), [ 3, 0.5, -2 ]);
+}
+
+test("the object's world transform places the targets and capsules in the world, and the joints come back to the object's space (Apex/Tr2ClothingActor.cpp:313, 354-358 at trinity dbc510a98~1)", { skip: resources.skip ?? false, timeout: 120000 }, async t =>
+{
+  const document = await SkirtDocument();
+  await Content(t, document);
+  const actor = new Tr2ClothingActor();
+  actor.resPath = DOCUMENT;
+  await Loaded(actor);
+
+  const world = World(), scene = new CjsCharacterClothScene();
+  actor.BindToRig(BONES, BONES.length, true);
+  actor.UpdateState(world, Palette(BONES, () => mat4.create()), BONES.length, IS_NOT_CONTINUOUS, scene);
+  const garment = actor.GetApexRenderable();
+  JointsFromTargets(t, scene);
+
+  const worldPalette = Palette([ "world" ], () => world);
+  for (let p = 0; p < document.positions.length; p += 3)
+  {
+    const expected = Apply(worldPalette, 0, document.positions.slice(p, p + 3));
+    for (let c = 0; c < 3; c++) assert.ok(Math.abs(garment.layout.target[p + c] - expected[c]) < 1e-5, `target ${p / 3}`);
+  }
+  for (let c = 0; c < document.capsules.length; c++)
+  {
+    for (let e = 0; e < 2; e++)
+    {
+      const expected = Apply(worldPalette, 0, document.capsules[c].ends.slice(3 * e, 3 * e + 3));
+      for (let k = 0; k < 3; k++) assert.ok(Math.abs(garment.layout.capsules[8 * c + 4 * e + k] - expected[k]) < 1e-5, `capsule ${c} end ${e}`);
+    }
+  }
+  const identity = [ 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0 ];
+  for (let j = 0; j < garment.joints.length; j++) assert.ok(Math.abs(garment.joints[j] - identity[j % 12]) < 1e-4, `joint float ${j}`);
+});
+
+test("swaying the object 15 cm moves the particles, and a teleport puts them on their targets", { skip: resources.skip ?? false, timeout: 120000 }, async t =>
+{
+  const document = await SkirtDocument();
+  await Content(t, document);
+  const actor = new Tr2ClothingActor();
+  actor.resPath = DOCUMENT;
+  await Loaded(actor);
+  assert.equal(CjsCharacterClothScene.clothSolver, "cpu");
+
+  const scene = new CjsCharacterClothScene(), palette = Palette(BONES, () => mat4.create()), world = mat4.create();
+  actor.BindToRig(BONES, BONES.length, true);
+  const Frame = (x, flag) =>
+  {
+    mat4.fromTranslation(world, [ x, 0, 0 ]);
+    actor.UpdateState(world, palette, BONES.length, flag, scene);
+    scene.PostUpdate(0);
+  };
+  Frame(0, IS_NOT_CONTINUOUS);
+  for (let i = 0; i < 60; i++) Frame(0, IS_CONTINUOUS);
+  const layout = actor.GetApexRenderable().layout, rest = Float32Array.from(layout.x);
+
+  // 15 cm along x over a quarter second, half a cycle of a sway.
+  for (let i = 1; i <= 15; i++) Frame(0.15 * (1 - Math.cos(Math.PI * i / 15)) / 2, IS_CONTINUOUS);
+  let moved = 0, fastest = 0;
+  for (let p = 0; p < layout.count; p++)
+  {
+    moved += (layout.x[3 * p] - rest[3 * p]) / layout.count;
+    fastest = Math.max(fastest, Math.abs(layout.v[3 * p]));
+  }
+  assert.ok(moved > 0.1, `the particles moved ${moved} m along x`);
+  assert.ok(fastest > 0.1, `the particles move at ${fastest} m/s`);
+
+  // A 2 m teleport: the particles start again on their targets, so the frame's step leaves them within the capsules'
+  // push of them, the waist on them.
+  Frame(2.15, IS_NOT_CONTINUOUS);
+  const waist = (layout.rows - 1) * layout.columns;
+  for (let p = 0; p < layout.count; p++)
+  {
+    const off = Math.hypot(layout.x[3 * p] - layout.target[3 * p], layout.x[3 * p + 1] - layout.target[3 * p + 1], layout.x[3 * p + 2] - layout.target[3 * p + 2]);
+    assert.ok(p < waist ? off < 0.1 : off === 0, `particle ${p} is ${off} m from its target after the teleport`);
+  }
+});
+
 test("a particle's target leans by its follow from its skin toward the follow bone's rigid move", { skip: resources.skip ?? false, timeout: 120000 }, async t =>
 {
   const document = await SkirtDocument();
