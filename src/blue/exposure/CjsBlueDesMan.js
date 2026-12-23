@@ -556,6 +556,10 @@ export class CjsBlueDesMan
    *   An entry taken off leaves null until the pass compacts the list, so taking one off costs the same at any size.
    * @adapted Carbon counts PerformedDeletes as each object's memory is freed (BlueInternalFreeObject, :710); this
    *   counts the objects a pass ends, not those ended at once (a boundary, Destruct).
+   * @adapted a budget of 0 or less is no time limit, still waiting for claims, as JavaScript has no reference count to
+   *   tell that nothing else uses an object. Quirk (BlueClasses.cpp:522-525; Carbon known defect CE-394): Carbon's
+   *   calls ProcessAllPendingDeletes and then, with no return, runs its timed loop over the list it emptied; with no
+   *   ProcessAllPendingDeletes call here, the quirk has no site.
    * @returns {void}
    */
   ProcessPendingDeletes()
