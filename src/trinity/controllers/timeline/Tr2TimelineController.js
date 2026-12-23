@@ -179,7 +179,7 @@ export class Tr2TimelineController extends ITr2ActionController
   /**
    * Links actions, variables, and event handlers to an owner.
    *
-   * @adapted
+   * @adapted no raw pointers: each variable takes the Float32Array and its index where Carbon hands it a float*.
    * @param {object} owner The object the controller is linked to.
    * @carbon
    */
@@ -271,7 +271,7 @@ export class Tr2TimelineController extends ITr2ActionController
   /**
    * Starts actions already active at the current time.
    *
-   * @adapted
+   * @adapted no ScopedBlockTrap or controller mutex; JavaScript runs actions on one thread.
    */
   Start()
   {
@@ -294,7 +294,7 @@ export class Tr2TimelineController extends ITr2ActionController
   /**
    * Stops currently active actions and resets timeline time.
    *
-   * @adapted
+   * @adapted no controller mutex; JavaScript runs actions on one thread.
    */
   Stop()
   {
@@ -491,7 +491,7 @@ export class Tr2TimelineController extends ITr2ActionController
   /**
    * Gets named roots for controller binding paths.
    *
-   * @adapted
+   * @adapted no raw root pointers: each pair holds the variable itself where Carbon stores its GetRawRoot().
    * @returns {Array<Array>} Name and object pairs: Owner, then each variable by name.
    * @carbon
    */
@@ -895,7 +895,7 @@ export class Tr2TimelineController extends ITr2ActionController
   /**
    * Enables or disables a track.
    *
-   * @adapted
+   * @adapted no controller mutex; the disabled tracks are a Set where Carbon searches a vector.
    * @param {number} trackID The track.
    * @param {boolean} enable Whether to enable it.
    */
@@ -933,7 +933,7 @@ export class Tr2TimelineController extends ITr2ActionController
   /**
    * Registers a callback.
    *
-   * @adapted
+   * @implemented
    * @param {string} name The callback name.
    * @param {Function} callback The function called by Callback.
    */
@@ -970,7 +970,7 @@ export class Tr2TimelineController extends ITr2ActionController
   /**
    * Sets current timeline time and toggles action activity.
    *
-   * @adapted
+   * @adapted no controller mutex; the action loop is in _SetTime, which Update shares.
    * @param {number} time The timeline time in seconds; ignored unless playing.
    * @carbon
    */
