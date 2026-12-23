@@ -78,7 +78,7 @@ export class Tr2ManipulationTool extends IRoot
    * Carbon method SetMoveCallback (MAP_METHOD_AND_WRAP).
    *
    * @param {Function|object} callback The move veto callback, wrapped as a `BlueScriptCallback`.
-   * @adapted
+   * @adapted JavaScript has no implicit conversion: the callable is wrapped with BlueScriptCallback.from
    */
   SetMoveCallback(callback)
   {
@@ -223,7 +223,7 @@ export class Tr2ManipulationTool extends IRoot
    * @param {mat4} currentTransform The current transform.
    * @param {mat4} nextTransform The proposed transform.
    * @returns {boolean} False only when the callback returns false; true without a callback.
-   * @adapted
+   * @adapted JavaScript has no reference parameters: the callback's return value is read, and only false vetoes
    * @carbon
    */
   OnMoveCallback(currentTransform, nextTransform)
@@ -266,7 +266,7 @@ export class Tr2ManipulationTool extends IRoot
    * @param {mat4} view The view transform.
    * @param {mat4} projection The projection transform.
    * @returns {vec3} The movement between the two plane intersections.
-   * @adapted
+   * @adapted JavaScript has no reference parameters: ScreenCoordinatesToRay answers a {start, ray} record
    * @carbon
    */
   MovePointOnPlane(x1, y1, x2, y2, point, normal, viewport, view, projection)
@@ -286,7 +286,7 @@ export class Tr2ManipulationTool extends IRoot
    * @param {vec3} point A point on the plane.
    * @param {vec3} normal The plane normal.
    * @returns {vec3} A new vector holding the intersection, or a copy of `start` for a parallel ray.
-   * @adapted
+   * @adapted JavaScript has no value types: the answer is a newly allocated vector
    * @carbon
    */
   RayToPlaneIntersection(start, direction, point, normal)
@@ -306,7 +306,7 @@ export class Tr2ManipulationTool extends IRoot
    * @param {vec3} ray The ray direction.
    * @param {Array<number>} out Receives the ray parameters of the roots.
    * @returns {number} The number of roots: 0, 1 or 2.
-   * @adapted
+   * @implemented
    * @carbon
    */
   RayToSphereIntersection(center, radius, start, ray, out)
@@ -338,7 +338,7 @@ export class Tr2ManipulationTool extends IRoot
    * @param {mat4} projection The projection transform.
    * @returns {{start: vec3, ray: vec3}} The world-space ray start and direction; the direction is not normalized.
    * @throws {RangeError} When either matrix cannot be inverted.
-   * @adapted
+   * @adapted JavaScript has no reference parameters: answers a {start, ray} record; gl-matrix answers null for a singular matrix, which throws
    * @carbon
    */
   ScreenCoordinatesToRay(x, y, viewport, view, projection)
@@ -383,7 +383,7 @@ export class Tr2ManipulationTool extends IRoot
    * @param {mat4} view The view transform.
    * @param {mat4} projection The projection transform.
    * @returns {Array<number>} The screen `[x, y]`.
-   * @adapted
+   * @adapted JavaScript has no reference parameters: answers the [x, y] pair
    * @carbon
    */
   PointToScreenCoordinates(point, viewport, view, projection)
@@ -410,7 +410,7 @@ export class Tr2ManipulationTool extends IRoot
    * @param {vec3} end The line end.
    * @param {number} radius The prism's radius around the line.
    * @returns {Array<vec3>} The triangle corners, three per triangle.
-   * @adapted
+   * @adapted JavaScript has no new[] array or out count: answers an Array whose length is Carbon's numVectors
    * @carbon
    */
   static getTrianglesAroundLine(start, end, radius)
@@ -458,7 +458,7 @@ export class Tr2ManipulationTool extends IRoot
    * @param {number} width The base radius.
    * @param {number} subdivisions The number of segments around the base.
    * @returns {Array<Array<number>>} The triangle corners, three per triangle.
-   * @adapted
+   * @adapted JavaScript has no new[] array or out count: answers an Array whose length is Carbon's numVectors
    * @carbon
    */
   static getConeTriangles(height, width, subdivisions)
@@ -479,7 +479,7 @@ export class Tr2ManipulationTool extends IRoot
    * @param {vec3} min The box's minimum corner.
    * @param {vec3} max The box's maximum corner.
    * @returns {Array<Array<number>>} The triangle corners, three per triangle.
-   * @adapted
+   * @adapted JavaScript has no new[] array or out count: answers an Array whose length is Carbon's numVectors
    * @carbon
    */
   static getBoxTriangles(min, max)
@@ -495,7 +495,7 @@ export class Tr2ManipulationTool extends IRoot
    * @param {number} radius The circle radius.
    * @param {number} subdivisions The number of segments.
    * @returns {Array<Array<number>>} The triangle corners, three per triangle.
-   * @adapted
+   * @adapted JavaScript has no new[] array or out count: answers an Array whose length is Carbon's numVectors
    * @carbon
    */
   static getCircleTriangles(radius, subdivisions)
@@ -511,7 +511,7 @@ export class Tr2ManipulationTool extends IRoot
    * @param {number} radius The circle radius.
    * @param {number} subdivisions The number of segments.
    * @returns {Array<Array<number>>} The segment end points, two per segment.
-   * @adapted
+   * @adapted JavaScript has no new[] array or out count: answers an Array whose length is Carbon's numVectors
    * @carbon
    */
   static getCirclePoints(radius, subdivisions)

@@ -61,7 +61,7 @@ export class Tr2RotationTool extends Tr2ManipulationTool
    * @param {object} viewport The viewport: x, y, width and height.
    * @param {mat4} view The view transform.
    * @param {mat4} projection The projection transform.
-   * @adapted
+   * @adapted JavaScript has no reference parameters or stack vectors: rays come back as records and temporaries are leased from the pool
    * @carbon
    */
   Move(x, y, dx, dy, viewport, view, projection)
@@ -144,7 +144,7 @@ export class Tr2RotationTool extends Tr2ManipulationTool
    * Native rotation prepends in Carbon and therefore postmultiplies here.
    *
    * @param {object} context The render context; not read by this body.
-   * @adapted
+   * @adapted JavaScript has no stack matrices: temporaries are leased from the pool and returned in a finally
    * @carbon
    */
   Update(context)
@@ -187,7 +187,7 @@ export class Tr2RotationTool extends Tr2ManipulationTool
   /**
    * Native circular arcs, screen ring, arcball disk and thick picking prisms.
    *
-   * @adapted
+   * @adapted JavaScript has no CreateInstance failure or delete[]: the primitives are built in loops over arrays
    * @carbon
    */
   GenLineSets()

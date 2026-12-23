@@ -89,7 +89,7 @@ export class Tr2TranslationTool extends Tr2ManipulationTool
    * Native callback veto and world/local transform propagation.
    *
    * @param {object} context The render context; not read by this body.
-   * @adapted
+   * @adapted JavaScript has no stack matrices: temporaries are leased from the pool and returned in a finally
    * @carbon
    */
   Update(context)
@@ -129,7 +129,7 @@ export class Tr2TranslationTool extends Tr2ManipulationTool
   /**
    * Carbon's three cones, axis lines and view-oriented centre ring.
    *
-   * @adapted
+   * @adapted JavaScript has no CreateInstance failure or delete[]: the three axes are built in one loop over arrays
    * @carbon
    */
   GenLineSets()

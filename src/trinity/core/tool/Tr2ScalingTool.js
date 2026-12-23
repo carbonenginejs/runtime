@@ -105,7 +105,7 @@ export class Tr2ScalingTool extends Tr2ManipulationTool
    * Native initialization separates the tool's scale from its display transform.
    *
    * @param {mat4} transform The transform whose translation and rotation become the tool's local transform.
-   * @adapted
+   * @adapted gl-matrix getTranslation, getScaling and getRotation stand in for Carbon's Decompose; temporaries are leased from the pool
    * @carbon
    */
   Init(transform)
@@ -145,7 +145,7 @@ export class Tr2ScalingTool extends Tr2ManipulationTool
    * @param {object} viewport The viewport: x, y, width and height.
    * @param {mat4} view The view transform.
    * @param {mat4} projection The projection transform.
-   * @adapted
+   * @adapted JavaScript has no reference parameters or stack vectors: rays and screen points come back as values and temporaries are leased from the pool
    * @carbon
    */
   Move(_mouseX, _mouseY, dx, dy, viewport, view, projection)
@@ -244,7 +244,7 @@ export class Tr2ScalingTool extends Tr2ManipulationTool
    * Native primitive transforms and guide refresh.
    *
    * @param {object} context The render context; not read by this body.
-   * @adapted
+   * @adapted JavaScript has no stack matrices: the temporary is leased from the pool and returned in a finally
    * @carbon
    */
   Update(context)
@@ -284,7 +284,7 @@ export class Tr2ScalingTool extends Tr2ManipulationTool
   /**
    * Native axis boxes, centre box and unpickable guide lines.
    *
-   * @adapted
+   * @adapted JavaScript has no CreateInstance failure or delete[]: the primitives are built in loops over arrays
    * @carbon
    */
   GenLineSets()
@@ -329,7 +329,7 @@ export class Tr2ScalingTool extends Tr2ManipulationTool
   /**
    * Carbon method ResetPrimitives (MAP_METHOD_AND_WRAP).
    *
-   * @adapted
+   * @implemented
    */
   ResetPrimitives()
   {
