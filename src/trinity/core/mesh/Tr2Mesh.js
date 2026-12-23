@@ -387,20 +387,6 @@ export class Tr2Mesh extends Tr2MeshBase
   }
 
   /**
-   * Reads the selected geometry resource path, including the low-detail stand-in.
-   * Source: trinity/trinity/Tr2MeshBase.cpp:425-434
-   *
-   * @returns {string} The selected resource's path, or "" without one.
-   * @implemented
-   */
-  GetGeometryResPath()
-  {
-    const resource = this.GetGeometryResource();
-    if (!resource) return "";
-    return resource.GetPath();
-  }
-
-  /**
    * The fixed number of mesh-area lists a mesh carries (14).
    *
    * @returns {number} Always 14.
@@ -412,10 +398,10 @@ export class Tr2Mesh extends Tr2MeshBase
   }
 
   /**
-   * Rebuilds indexed morph state from LOD-0 target names while preserving matching serialized weights.
+   * Carbon Tr2Mesh::InitializeMorphTargets (Tr2Mesh.cpp:140-183): rebuilds indexed morph state from LOD-0 target
+   * names while preserving matching serialized weights.
    *
    * @returns {number} The number of morph targets, or 0 without geometry.
-   * @throws {TypeError} When a serialized weight is not finite.
    * @adapted
    * @carbon
    */
@@ -449,14 +435,7 @@ export class Tr2Mesh extends Tr2MeshBase
     // Keep every serialized slot and geometry index; authored names need not be unique.
     names.forEach((name, index) =>
     {
-      const weight = Number(this.serializedMorphAnimations[index].weight);
-
-      if (!Number.isFinite(weight))
-      {
-        throw new TypeError(`Tr2Mesh morph target "${name}" weight must be finite`);
-      }
-
-      this._morphAnimations.set(name, { index, weight });
+      this._morphAnimations.set(name, { index, weight: this.serializedMorphAnimations[index].weight });
     });
 
     return names.length;

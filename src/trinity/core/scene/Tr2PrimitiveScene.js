@@ -155,7 +155,9 @@ export class Tr2PrimitiveScene extends ITr2Scene
   }
 
   /**
-   * Native back-to-front primitive draw, inside the caller's render context.
+   * Carbon Tr2PrimitiveScene::Render (Tr2PrimitiveScene.cpp:50-113): native back-to-front primitive draw, inside the
+   * caller's render context. The depth-test inversion is cleared and managed rendering ended afterwards, whatever
+   * they were before.
    *
    * @param {object} context The render context to draw through.
    * @throws {Error} When the scene has text labels, which are not ported.
@@ -167,28 +169,27 @@ export class Tr2PrimitiveScene extends ITr2Scene
     if (this.textLabels.length) throw new Error("Tr2PrimitiveText rendering is not ported.");
     const objects = this.GetPickingObjectsToRender(null, context);
     objects.sort((a, b) => b.GetSortValue() - a.GetSortValue());
+
     this.SetupPerFrameData(context);
-    const esm = context.GetEffectStateManager(), inverted = esm.IsDepthTestInverted(), managed = esm.IsManagedRendering();
+    const esm = context.GetEffectStateManager();
     esm.BeginManagedRendering();
-    try
+
+    this._opaqueBatches.SetTriPoolAllocator(this._allocator);
+    for (const object of objects)
     {
-      this._opaqueBatches.SetTriPoolAllocator(this._allocator);
-      for (const object of objects)
-      {
-        object.GetBatches(this._opaqueBatches, TriBatchType.TRIBATCHTYPE_OPAQUE, object.GetPerObjectData(this._opaqueBatches));
-      }
-      this._opaqueBatches.Finalize();
-      esm.SetInvertedDepthTest(true);
-      esm.ApplyStandardStates(RenderingMode.RM_OPAQUE);
-      context.RenderBatches(this._opaqueBatches);
+      object.GetBatches(this._opaqueBatches, TriBatchType.TRIBATCHTYPE_OPAQUE, object.GetPerObjectData(this._opaqueBatches));
     }
-    finally
-    {
-      this._opaqueBatches.Clear();
-      this._allocator.Clear();
-      esm.SetInvertedDepthTest(inverted);
-      if (!managed) esm.EndManagedRendering();
-    }
+    this._opaqueBatches.Finalize();
+
+    esm.SetInvertedDepthTest(true);
+    esm.ApplyStandardStates(RenderingMode.RM_OPAQUE);
+    context.RenderBatches(this._opaqueBatches);
+    esm.SetInvertedDepthTest(false);
+
+    this._opaqueBatches.Clear();
+    this._allocator.Clear();
+
+    esm.EndManagedRendering();
   }
 
   /**
@@ -451,37 +452,40 @@ export class Tr2PrimitiveScene extends ITr2Scene
   }
 
   /**
-   * Native primitive pass draws dedicated picking geometry only.
+   * Carbon Tr2PrimitiveScene::RenderPicking (Tr2PrimitiveScene.cpp:208-250): the native primitive pass draws dedicated
+   * picking geometry only. Carbon's scope guard clears the depth-test inversion on every exit.
    *
    * @param {ITriRenderBatchAccumulator} _opaque The opaque picking batches; ignored.
    * @param {ITriRenderBatchAccumulator|null} picking The picking-area batches, or null.
    * @param {number} pass The `PickComponents` bits this pass queries.
    * @param {object} context The render context to draw through.
-   * @returns {boolean} False when the pick buffer cannot begin rendering.
-   * @adapted JavaScript has no scope guards: try and finally restore the depth test and end the pick buffer; the context is an argument
+   * @returns {boolean} False when the pick buffer cannot begin or end rendering.
+   * @adapted JavaScript has no scope guards: a finally clears the depth-test inversion; the context is an argument
    * @carbon
    */
   RenderPicking(_opaque, picking, pass, context)
   {
-    const esm = context.GetEffectStateManager(), inverted = esm.IsDepthTestInverted();
+    const esm = context.GetEffectStateManager();
     esm.SetInvertedDepthTest(true);
-    Tr2VariableStore.globalStore().RegisterVariableInternal("PickingComponents", TriVariableContentType.TRIVARIABLE_FLOAT4, [pass & 1 ? 1 : 0, pass & 2 ? 1 : 0, pass & 4 ? 1 : 0, pass & 8 ? 1 : 0]);
     try
     {
+      Tr2VariableStore.globalStore().RegisterVariableInternal("PickingComponents", TriVariableContentType.TRIVARIABLE_FLOAT4, [pass & 1 ? 1 : 0, pass & 2 ? 1 : 0, pass & 4 ? 1 : 0, pass & 8 ? 1 : 0]);
+
       if (!this._pickBuffer.BeginRendering(0, context)) return false;
-      try
+
+      if (picking && this.RenderPickingAreasForComponents(pass))
       {
-        if (picking && this.RenderPickingAreasForComponents(pass))
-        {
-          picking.Finalize();
-          esm.ApplyStandardStates(RenderingMode.RM_PICKING);
-          context.RenderBatchesForPicking__ObjectId(picking, "Main");
-        }
-        return true;
+        picking.Finalize();
+        esm.ApplyStandardStates(RenderingMode.RM_PICKING);
+        context.RenderBatchesForPicking__ObjectId(picking, "Main");
       }
-      finally { this._pickBuffer.EndRendering(context); }
+
+      return this._pickBuffer.EndRendering(context);
     }
-    finally { esm.SetInvertedDepthTest(inverted); }
+    finally
+    {
+      esm.SetInvertedDepthTest(false);
+    }
   }
 
   /**

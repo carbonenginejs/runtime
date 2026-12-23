@@ -134,20 +134,18 @@ export class TriRigidOrientation extends ITriQuaternionFunction
   /**
    * Selects the key covering a time, matching Carbon's cursor reuse: the
    * cached key is kept when it still brackets the time, and only a miss walks
-   * the list. The JS helper returns the cursor (native returns void) and
-   * handles an empty list with -1; native callers guard before invoking Seek.
+   * the list. The JS helper returns the cursor (native returns void). Callers
+   * exclude an empty list before calling, as Carbon's do (TriRigidOrientation.cpp:67, 102).
    * Carbon declaration: TriRigidOrientation::Seek (trinity/trinity/TriRigidOrientation.h:108).
    *
    * @param {number} time Seconds from the start.
-   * @returns {number} The index of the key covering the time, or -1 with no keys.
+   * @returns {number} The index of the key covering the time.
    * @adapted
    * @carbon
    */
   Seek(time)
   {
     const count = this.states.length;
-
-    if (!count) return -1;
 
     if (time >= this.states[count - 1].time)
     {

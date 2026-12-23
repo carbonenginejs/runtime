@@ -69,10 +69,9 @@ test("a fresh batch is invalid; SetMaterial with a shader makes it valid", () =>
   assert.equal(batch.shader, shader);
   assert.equal(batch.material, shaded);
 
-  // A null material is invalid too.
+  // Carbon dereferences the material (TriRenderBatch.cpp:75-79); a null one throws.
   const unset = new Tr2RenderBatch();
-  unset.SetMaterial(null);
-  assert.equal(unset.IsValid(), false);
+  assert.throws(() => unset.SetMaterial(null), TypeError);
 });
 
 test("SetPickingData supports the direct and (meshIndex, areaIndex) forms", () =>

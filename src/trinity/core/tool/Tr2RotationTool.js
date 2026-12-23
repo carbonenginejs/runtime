@@ -52,12 +52,14 @@ export class Tr2RotationTool extends Tr2ManipulationTool
   }
 
   /**
-   * Native axis/view/arcball rotation from consecutive plane intersections.
+   * Carbon Tr2RotationTool::Move (Tr2RotationTool.cpp:19-129): native axis/view/arcball rotation from consecutive
+   * plane intersections. Inverses are Carbon's Inverse, which answers a singular matrix unchanged; an axis other
+   * than w, ww, x or y takes the z branch.
    *
    * @param {number} x The current screen x.
    * @param {number} y The current screen y.
    * @param {number} dx The screen x movement since the last call.
-   * @param {number} dy The screen y movement since the last call; with `dx` zero, nothing happens.
+   * @param {number} dy The screen y movement since the last call.
    * @param {object} viewport The viewport: x, y, width and height.
    * @param {mat4} view The view transform.
    * @param {mat4} projection The projection transform.
@@ -73,7 +75,6 @@ export class Tr2RotationTool extends Tr2ManipulationTool
     const mat4_1 = mat4.alloc();
     try
     {
-      if (!dx && !dy) return;
       const position = vec3.set(vec3_0, this.localTransform[12], this.localTransform[13], this.localTransform[14]);
       const current = this.ScreenCoordinatesToRay(x, y, viewport, view, projection);
       const normal = this.GetDesiredPlaneNormal(current.ray, view, Tr2RotationTool._normal);
@@ -85,8 +86,6 @@ export class Tr2RotationTool extends Tr2ManipulationTool
       let dot = vec3.dot(start, end), sign = 1;
       if (1 - dot < 1.1920928955078125e-7) return;
       const cross = vec3.cross(vec3.zero(vec3_1), start, end);
-      const inverse = mat4.invert(mat4.identity(mat4_0), this.localTransform);
-      if (!inverse) return;
       const transformNormal = (out, input, matrix) =>
       {
         const vec4_0 = vec4.alloc();
@@ -104,7 +103,7 @@ export class Tr2RotationTool extends Tr2ManipulationTool
       if (this.selectedAxis === "w")
       {
         const viewDirection = [view[2], view[6], view[10]];
-        transformNormal(this._movement, viewDirection, inverse);
+        transformNormal(this._movement, viewDirection, mat4.inverseCarbon(mat4_0, this.localTransform));
         const rdot = vec3.dot(this._movement, viewDirection), ddot = vec3.dot(cross, this._movement);
         if (ddot < 0 && rdot > 0 || ddot > 0 && rdot < 0) sign = -1;
       }
@@ -113,21 +112,18 @@ export class Tr2RotationTool extends Tr2ManipulationTool
         const currentPoint = this.Hemisphere(x, y, viewport, view, projection, Tr2RotationTool._currentPoint);
         const previousPoint = this.Hemisphere(x - dx, y - dy, viewport, view, projection, Tr2RotationTool._previousPoint);
         const axis = vec3.cross(vec3.zero(vec3_2), previousPoint, currentPoint);
-        const inverseView = mat4.invert(mat4.identity(mat4_1), view);
-        if (!inverseView) return;
-        transformNormal(axis, axis, inverseView);
-        transformNormal(this._movement, axis, inverse);
+        transformNormal(axis, axis, mat4.inverseCarbon(mat4_1, view));
+        transformNormal(this._movement, axis, mat4.inverseCarbon(mat4_0, this.localTransform));
         dot = vec3.dot(currentPoint, previousPoint);
       }
       else
       {
-        const index = ["x", "y", "z"].indexOf(this.selectedAxis);
-        if (index < 0) return;
+        const index = this.selectedAxis === "x" ? 0 : this.selectedAxis === "y" ? 1 : 2;
         const axis = this.GetBaseVectors(Tr2RotationTool._xAxis, Tr2RotationTool._yAxis, Tr2RotationTool._zAxis)[index];
         vec3.copy(this._movement, this.GetUnTransformedBaseVectors(Tr2RotationTool._localX, Tr2RotationTool._localY, Tr2RotationTool._localZ)[index]);
         if (vec3.dot(cross, axis) < 0) sign = -1;
       }
-      this._angle = Math.acos(Math.max(-1, Math.min(1, dot))) * sign * this.precision;
+      this._angle = Math.acos(dot) * sign * this.precision;
       this._moved = true;
     }
     finally

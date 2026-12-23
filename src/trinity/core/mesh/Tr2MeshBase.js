@@ -802,13 +802,20 @@ export class Tr2MeshBase extends IListNotify
   }
 
   /**
-   * Empty at this level; Tr2Mesh overrides it with the real geometry path.
+   * Carbon Tr2MeshBase::GetGeometryResPath (Tr2MeshBase.cpp:425-434): the path of the geometry resource in use,
+   * which may be the low-detail stand-in, or "" without one.
    *
-   * @adapted
+   * @returns {string} The selected resource's path, or "" without one.
+   * @implemented
    */
   GetGeometryResPath()
   {
-    return "";
+    const currentRes = this.GetGeometryResource();
+    if (!currentRes)
+    {
+      return "";
+    }
+    return currentRes.GetPath();
   }
 
   // Emits one batch per displayed area into the accumulator. `areas` may be a

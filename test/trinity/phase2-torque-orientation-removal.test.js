@@ -87,7 +87,7 @@ test("empty and before-key sampling preserve outputs while zero drag keeps nativ
 {
   const curve = new TriRigidOrientation();
   const out = new Float32Array(4), velocity = new Float32Array(3);
-  assert.equal(curve.Seek(0), -1);
+  assert.throws(() => curve.Seek(0), TypeError, "Carbon's callers exclude an empty list before Seek");
   assert.equal(curve.GetValueAt(0, out), out);
   assert.deepEqual(Array.from(out), [0, 0, 0, 1]);
   const key = new TriTorque();

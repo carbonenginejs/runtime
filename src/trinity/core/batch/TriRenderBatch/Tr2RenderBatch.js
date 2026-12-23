@@ -294,30 +294,19 @@ export class Tr2RenderBatch
   /** A default-constructed batch, which Copy from resets a batch that is reused. Never written. */
   static DEFAULT = new Tr2RenderBatch();
 
-  // Sets material and derives the shader key from it. Normally the shader is the
-  // material's shader-state interface; before one is resolved the material
-  // (effect) itself stands in as the shader key. Either way the shader is both the validity key (see IsValid) and
-  // the primary bin/sort key, so effect-equal batches still group together.
-
   /**
-   * Sets the material and derives the shader key from it, falling back to the
-   * material itself when no shader-state interface is resolved yet; that key is
-   * both the validity test and the primary bin/sort key, so effect-equal batches
-   * still group together.
+   * Carbon Tr2RenderBatch::SetMaterial (TriRenderBatch.cpp:75-79): sets the material and takes the shader key from
+   * its shader-state interface. That key is both the validity test (see IsValid) and the primary bin/sort key; it is
+   * null while the effect is still loading, which makes the batch invalid and keeps it out of the accumulator.
    *
-   * @param {Tr2Effect|null} material The material; its shader-state interface becomes the shader key.
-   * @adapted
+   * @param {Tr2Effect} material The material; its shader-state interface becomes the shader key.
+   * @implemented
    * @carbon
    */
   SetMaterial(material)
   {
-    this.material = material ?? null;
-    // Carbon: m_shader = material->GetShaderStateInterface() (TriRenderBatch.cpp:
-    // 75-79) - null while the effect is still loading, which makes the batch
-    // invalid and keeps it out of the accumulator. Falling back to the material
-    // itself put a Tr2Effect where the draw walk expects a shader
-    // ("shader.GetTechniqueIndex is not a function" on a SOF ship's first frame).
-    this.shader = material ? material.GetShaderStateInterface() : null;
+    this.material = material;
+    this.shader = material.GetShaderStateInterface();
   }
 
   /**

@@ -88,7 +88,7 @@ test('atlas capture clears once, restores targets, selects viewports and copies 
   m.BeginUpdateAtlas(context);assert.equal(clear.mock.callCount(),0);assert.equal(m._atlasDirty,true);
   const a=object();m.BeginUpdate();m.Add(a,hash(7));m.EndUpdate();m.BeginUpdateAtlas(context);
   assert.equal(clear.mock.callCount(),2);assert.equal(clear.mock.calls[1].arguments[0].depth,0);
-  assert.equal(m.BeginImpostorUpdate(0,context),a);assert.equal(m.BeginImpostorUpdate(1,context),null);assert.equal(m.BeginImpostorUpdate(-1,context),null);
+  assert.equal(m.BeginImpostorUpdate(0,context),a);assert.equal(m.BeginImpostorUpdate(1,context),null);
   assert.equal(context.GetEffectStateManager().GetViewport().width,32);m.EndImpostorUpdate(0,context);m.EndUpdateAtlas(context);
   assert.equal(copy.mock.callCount(),1);assert.equal(copy.mock.calls[0].result,0);
   const [dst,source,src]=copy.mock.calls[0].arguments;assert.equal(dst.box.left,9951,'native half rounding shifts this non-power-of-two destination');assert.equal(dst.box.right,9983);assert.equal(dst.box.top,0);assert.equal(source,m._itemRt.GetRenderTarget());assert.equal(src.box.left,0);assert.equal(src.box.right,32);

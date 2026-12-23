@@ -13,6 +13,9 @@ import { Tr2Renderer } from "../Tr2Renderer.js";
 import { TriVariableContentType } from "../../generated/trinityCore/enums.js";
 import { mat4 } from "#math/mat4";
 
+/** Carbon HUGE_NUMBER (blue/include/ITriConstants.h:46). */
+const HUGE_NUMBER = 1.0e36;
+
 /**
  * Native picking algorithm with nested result records and virtual scene hooks.
  *
@@ -50,7 +53,8 @@ export class ITr2PickableScene
     if (!context.IsValid()) return;
     const pixel = screenToProjection(x, y, viewport);
     const { mat4_0, mat4_1 } = ITr2PickableScene.scratch;
-    const ray = convertProjectionCoordToWorldPickRay(pixel.x, pixel.y, projection.GetMatrixWithoutViewAdjustment(mat4_0), view.GetTransform(mat4_1));
+    // Carbon's projTransform is a default-constructed Matrix, identity (ITr2PickableScene.cpp:63-64).
+    const ray = convertProjectionCoordToWorldPickRay(pixel.x, pixel.y, projection.GetMatrixWithoutViewAdjustment(mat4.identity(mat4_0)), view.GetTransform(mat4_1));
     if (!ray) return;
     const start = vec3.clone(ray.start), direction = vec3.clone(ray.direction); // alloc: request-owned ray retained across asynchronous readbacks.
     const esm = context.GetEffectStateManager();
@@ -192,32 +196,43 @@ export class ITr2PickableScene
   }
 
   /**
-   * The native generic opaque/picking pass; primitives override its draw choice.
+   * Carbon ITr2PickableScene::RenderPicking (ITr2PickableScene.cpp:272-322): the generic opaque/picking pass;
+   * primitives override its draw choice. The pick buffer clears to the depth of HUGE_NUMBER between the clip
+   * planes, held to 0-1, and each accumulator is finalized again before it draws.
    *
    * @param {ITriRenderBatchAccumulator} opaque The opaque picking batches.
    * @param {ITriRenderBatchAccumulator|null} picking The picking-area batches, or null.
    * @param {number} pass The `PickComponents` bits this pass queries.
    * @param {object} context The render context to draw through.
-   * @returns {boolean} False when the pick buffer cannot begin rendering.
+   * @returns {boolean} False when the pick buffer cannot begin or end rendering.
    * @adapted Ours: the objectId picking form draws through RenderBatchesForPicking__ObjectId; the context is an argument
    * @carbon
    */
   RenderPicking(opaque, picking, pass, context)
   {
     Tr2VariableStore.globalStore().RegisterVariableInternal("PickingComponents", TriVariableContentType.TRIVARIABLE_FLOAT4, [pass & 1 ? 1 : 0, pass & 2 ? 1 : 0, pass & 4 ? 1 : 0, pass & 8 ? 1 : 0]);
-    const target = this.GetPickBuffer();
-    if (!target.BeginRendering(1, context)) return false;
-    try
+
+    const frontClip = Tr2Renderer.GetFrontClip();
+    const initialDepth = Math.max(0, Math.min(1, (HUGE_NUMBER - frontClip) / (Tr2Renderer.GetBackClip() - frontClip)));
+
+    const pickBuffer = this.GetPickBuffer();
+    if (!pickBuffer.BeginRendering(initialDepth, context)) return false;
+
+    if (opaque.GetBatchCount())
     {
-      context.ApplyStandardStates(RenderingMode.RM_PICKING);
-      if (opaque.GetBatchCount()) context.RenderBatchesForPicking__ObjectId(opaque, "Picking");
-      if (picking && this.RenderPickingAreasForComponents(pass)) context.RenderBatchesForPicking__ObjectId(picking, "Main");
-      return true;
+      opaque.Finalize();
+      context.GetEffectStateManager().ApplyStandardStates(RenderingMode.RM_PICKING);
+      context.RenderBatchesForPicking__ObjectId(opaque, "Picking");
     }
-    finally
+
+    if (picking && this.RenderPickingAreasForComponents(pass))
     {
-      target.EndRendering(context);
+      picking.Finalize();
+      context.GetEffectStateManager().ApplyStandardStates(RenderingMode.RM_PICKING);
+      context.RenderBatchesForPicking__ObjectId(picking, "Main");
     }
+
+    return pickBuffer.EndRendering(context);
   }
 
   /**

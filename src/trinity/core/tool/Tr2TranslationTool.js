@@ -55,7 +55,7 @@ export class Tr2TranslationTool extends Tr2ManipulationTool
    * @param {object} viewport The viewport: x, y, width and height.
    * @param {mat4} view The view transform.
    * @param {mat4} projection The projection transform.
-   * @adapted
+   * @adapted JavaScript has no stack vectors: the position is leased from the pool and returned in a finally
    * @carbon
    */
   Move(_x, _y, dx, dy, viewport, view, projection)

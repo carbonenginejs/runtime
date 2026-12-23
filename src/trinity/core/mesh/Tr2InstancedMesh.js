@@ -451,18 +451,18 @@ export class Tr2InstancedMesh extends Tr2Mesh
   }
 
   /**
-   * Sets the static bounds used when boundsMethod is STATIC; a missing vector is
-   * treated as the origin.
+   * Carbon Tr2InstancedMesh::SetBoundingBox (Tr2InstancedMesh.cpp:396-400): sets the static bounds used when
+   * boundsMethod is STATIC.
    *
-   * @param {vec3|null} minBounds The minimum corner.
-   * @param {vec3|null} maxBounds The maximum corner.
-   * @adapted
+   * @param {vec3} minBounds The minimum corner.
+   * @param {vec3} maxBounds The maximum corner.
+   * @implemented
    * @carbon
    */
   SetBoundingBox(minBounds, maxBounds)
   {
-    vec3.copy(this.minBounds, minBounds ?? Tr2InstancedMesh._zero);
-    vec3.copy(this.maxBounds, maxBounds ?? Tr2InstancedMesh._zero);
+    vec3.copy(this.minBounds, minBounds);
+    vec3.copy(this.maxBounds, maxBounds);
   }
 
   /**
@@ -569,25 +569,23 @@ export class Tr2InstancedMesh extends Tr2Mesh
   }
 
   /**
-   * Bounding box of a single instance - the mesh's own geometry bounds.
+   * Carbon Tr2InstancedMesh::GetInstanceBounds (Tr2InstancedMesh.cpp:346-355): the bounding box of a single
+   * instance, the mesh's own geometry box. Without one it is a default-constructed CcpMath::AxisAlignedBox, min
+   * FLT_MAX and max -FLT_MAX (AxisAlignedBox_inline.h:12-16).
    *
-   * @returns {{min: vec3, max: vec3}} A copy of the geometry's bounds, or a zero box.
+   * @returns {{min: vec3, max: vec3}} A new box: the geometry's, or the default empty box.
    * @adapted JavaScript has no value types or out parameters: answers a {min, max} copy of the geometry's box
    * @carbon
    */
   GetInstanceBounds()
   {
-    // Carbon: geometryResource && geometryResource->GetBoundingBox( m_meshIndex, ... ) (Tr2InstancedMesh.cpp:350).
-    const geometry = this.GetGeometryResource();
-    const bounds = geometry ? geometry.GetBoundingBox(this.meshIndex) : null;
-    if (!bounds)
+    const geometryResource = this.GetGeometryResource();
+    const instance = Tr2InstancedMesh._cloneBounds(Tr2InstancedMesh._emptyMin, Tr2InstancedMesh._emptyMax);
+    if (geometryResource && geometryResource.GetBoundingBox(this.meshIndex, instance.min, instance.max))
     {
-      return Tr2InstancedMesh._cloneBounds(Tr2InstancedMesh._zero, Tr2InstancedMesh._zero);
+      return instance;
     }
-    return {
-      min: vec3.clone(bounds.min ?? bounds.minBounds ?? Tr2InstancedMesh._zero),
-      max: vec3.clone(bounds.max ?? bounds.maxBounds ?? Tr2InstancedMesh._zero)
-    };
+    return Tr2InstancedMesh._cloneBounds(Tr2InstancedMesh._emptyMin, Tr2InstancedMesh._emptyMax);
   }
 
   /**
@@ -772,6 +770,12 @@ export class Tr2InstancedMesh extends Tr2Mesh
   }
 
   static _zero = [0, 0, 0];
+
+  /** A default-constructed CcpMath::AxisAlignedBox's min: FLT_MAX on each axis (AxisAlignedBox_inline.h:13). */
+  static _emptyMin = [ 3.4028234663852886e38, 3.4028234663852886e38, 3.4028234663852886e38 ];
+
+  /** A default-constructed CcpMath::AxisAlignedBox's max: -FLT_MAX on each axis (AxisAlignedBox_inline.h:14). */
+  static _emptyMax = [ -3.4028234663852886e38, -3.4028234663852886e38, -3.4028234663852886e38 ];
 
   // RenderDebugInfo scratch (debug drawing is single-threaded).
   static _debugInverseWorld = mat4.create();

@@ -517,7 +517,10 @@ export class TriDevice extends ITriDevice
 
   /**
    * Returns Carbon's script-facing `[rayDirection, rayStart]` pair for a screen
-   * pixel under the supplied viewport and view/projection matrices.
+   * pixel under the supplied viewport and view/projection matrices
+   * (TriDevice.cpp:1124-1130; TriDevice_Blue.cpp:32-74). When a matrix cannot be
+   * inverted no ray is written, and both vectors stay zero, as Carbon's
+   * default-constructed Vector3 locals do (TriDevice_Blue.cpp:63-64).
    *
    * The returned vectors are detached from the picking helper's reusable
    * scratch storage, so a later query cannot mutate an earlier result.
@@ -527,18 +530,21 @@ export class TriDevice extends ITriDevice
    * @param {object} viewport The viewport the pixel lies in.
    * @param {mat4} view The view transform.
    * @param {mat4} projection The projection transform.
-   * @returns {Array<Float32Array>|null} `[rayDirection, rayStart]`, or null when no ray can be built.
+   * @returns {Array<Float32Array>} `[rayDirection, rayStart]`.
    * @adapted JavaScript has no reference parameters: answers [rayDirection, rayStart], as Carbon's script form does
    */
   GetPickRayFromViewport(x, y, viewport, view, projection)
   {
+    const pRay = new Float32Array(3);
+    const pStart = new Float32Array(3);
     const projected = screenToProjection(x, y, viewport);
     const ray = convertProjectionCoordToWorldPickRay(projected.x, projected.y, projection, view);
-    if (!ray)
+    if (ray !== null)
     {
-      return null;
+      pRay.set(ray.direction);
+      pStart.set(ray.start);
     }
-    return [ new Float32Array(ray.direction), new Float32Array(ray.start) ];
+    return [ pRay, pStart ];
   }
 
   /**

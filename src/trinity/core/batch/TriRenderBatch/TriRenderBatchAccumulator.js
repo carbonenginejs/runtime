@@ -253,7 +253,7 @@ export class TriRenderBatchAccumulator extends ITriRenderBatchAccumulator
 meta.decorateField(TriRenderBatchAccumulator, "batches", type.array("Tr2RenderBatch"));
 meta.decorateField(TriRenderBatchAccumulator, "gdprBatches", type.array("Tr2RenderBatch"));
 // States: TriRenderBatch.h:319-410. Commit is adapted: it returns whether the batch was accepted. Finalize is
-// adapted: one partition routine serves both sort types and Array.sort is always stable, where Carbon picks sort or stable_sort.
+// adapted: the sort type is read at run time and Array.sort is always stable, where Carbon picks sort or stable_sort.
 meta.define({
   name: "TriRenderBatchAccumulator",
   chainTo: ITriRenderBatchAccumulator

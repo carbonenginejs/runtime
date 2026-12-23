@@ -262,7 +262,9 @@ export class TriProjection extends IRoot
   }
 
   /**
-   * Rebuilds the projection matrix from the stored parameters, without any view-dependent adjustment; an unset projection type yields identity.
+   * Carbon TriProjection::GetMatrixWithoutViewAdjustment (TriProjection.cpp:130-151): rebuilds the projection matrix
+   * from the stored parameters, without any view-dependent adjustment. An unset projection type leaves `out`
+   * untouched.
    *
    * @adapted
    * @param {mat4} out Caller-owned destination.
@@ -274,20 +276,24 @@ export class TriProjection extends IRoot
     switch (this.projectionType)
     {
       case TriProjection.FOV:
-        return TriProjection._perspectiveFov(out, this.fov, this.aspect, this.zn, this.zf);
+        TriProjection._perspectiveFov(out, this.fov, this.aspect, this.zn, this.zf);
+        break;
       case TriProjection.OFF_CENTER:
-        return TriProjection._perspectiveOffCenter(out, this.left, this.right, this.bottom, this.top, this.zn, this.zf);
+        TriProjection._perspectiveOffCenter(out, this.left, this.right, this.bottom, this.top, this.zn, this.zf);
+        break;
       case TriProjection.ORTHO:
-        return TriProjection._ortho(out, this.left, this.top, this.zn, this.zf);
+        TriProjection._ortho(out, this.left, this.top, this.zn, this.zf);
+        break;
       case TriProjection.CUSTOM:
-        return mat4.copy(out, this.customTransform);
-      default:
-        return mat4.identity(out);
+        mat4.copy(out, this.customTransform);
+        break;
     }
+    return out;
   }
 
   /**
-   * The projection matrix without view adjustment (TriProjection.cpp:153-158).
+   * The projection matrix without view adjustment (TriProjection.cpp:153-158). `out` starts as identity, as
+   * Carbon's default-constructed Matrix does (Matrix_inline.h:7-12), so an unset projection type answers identity.
    *
    * @adapted writes into out where Carbon returns the matrix by value.
    * @param {mat4} out Receives the projection matrix.
@@ -296,7 +302,9 @@ export class TriProjection extends IRoot
    */
   GetTransform(out)
   {
-    return this.GetMatrixWithoutViewAdjustment(out);
+    mat4.identity(out);
+    this.GetMatrixWithoutViewAdjustment(out);
+    return out;
   }
 
   /**

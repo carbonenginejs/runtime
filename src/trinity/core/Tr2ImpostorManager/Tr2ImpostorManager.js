@@ -474,7 +474,8 @@ export class Tr2ImpostorManager extends IInitialize
   }
 
   /**
-   * Native viewport selection; rejects index equal to length instead of native out-of-bounds access.
+   * Native viewport selection (Tr2ImpostorManager.cpp:450-458); rejects index equal to length instead of native
+   * out-of-bounds access.
    *
    * @param {number} index The capture queue position; selects that tile of the capture strip as the viewport.
    * @param {object} renderContext The context whose viewport is set.
@@ -484,7 +485,7 @@ export class Tr2ImpostorManager extends IInitialize
    */
   BeginImpostorUpdate(index, renderContext)
   {
-    if (!this.atlas.IsValid() || index < 0 || index >= this._renderQueue.length || !Number.isInteger(index)) return null;
+    if (!this.atlas.IsValid() || index >= this._renderQueue.length) return null;
     renderContext.GetEffectStateManager().SetViewport({ width: this.itemWidth, height: this.itemHeight, x: index * this.itemWidth, y: 0, minZ: 0, maxZ: 1 });
     return this._renderQueue[index];
   }
