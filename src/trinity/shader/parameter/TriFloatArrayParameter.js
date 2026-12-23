@@ -72,7 +72,8 @@ export class TriFloatArrayParameter extends ITriEffectParameter
   /**
    * Content hash: each row's vec4 bytes, then name.
    *
-   * @adapted JavaScript has no interned name pointer to hash, so the name's characters are hashed.
+   * @adapted JavaScript has no interned name pointer to hash, so the name's characters are hashed; startingHash
+   *   defaults to the FNV-1 initial value, where Carbon's parameter has no default.
    * @param {number} [startingHash] The hash to continue from; the FNV-1 initial value by default.
    * @returns {number} The hash.
    * @carbon

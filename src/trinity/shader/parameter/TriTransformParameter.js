@@ -89,7 +89,10 @@ export class TriTransformParameter extends ITriEffectParameter
    * Content hash: transform base + translation/scaling/rotation bytes, then
    * name (Carbon hashes the contiguous transform-state struct region).
    *
-   * @adapted no struct memory or name pointer to hash, so members and name characters are hashed; not yet ported: rotationCenter and the world transform.
+   * @adapted no struct memory or name pointer to hash, so members and name characters are hashed: transformBase as a
+   *   float, then translation, scaling and rotation, where Carbon's bytes run transformBase as an int, then scaling,
+   *   rotationCenter, rotation, translation and worldTransform; not yet ported: rotationCenter and the world transform.
+   *   startingHash defaults to the FNV-1 initial value, where Carbon's parameter has no default.
    * @param {number} [startingHash] The hash to continue from; the FNV-1 initial value by default.
    * @returns {number} The hash.
    * @carbon
@@ -119,7 +122,10 @@ export class TriTransformParameter extends ITriEffectParameter
    * inverse view only); when ported it must swap per the convention.
    * Carbon declaration: TriTransformParameter::CopyValueToEffect (trinity/trinity/Shader/Parameter/TriTransformParameter.h:28).
    *
-   * @adapted not yet ported: the TRITB_OBJECT branch's object world matrix; a Float32Array view replaces the byte pointer.
+   * @adapted not yet ported: the TRITB_OBJECT branch's inverse object world matrix; a Float32Array view replaces the
+   *   byte pointer, so whole floats are written. size defaults to 64 and context to null, where Carbon's parameters
+   *   have no defaults; a size under 4 or one that is not a number writes all 16 floats, where Carbon writes size
+   *   bytes, and the count is clamped to the view's length.
    * @param {number} _inputType The shader stage; unused.
    * @param {Float32Array} dest Receives the transposed matrix.
    * @param {number} [size] The destination's size in bytes; at most 16 floats are written.

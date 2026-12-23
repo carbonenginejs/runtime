@@ -82,7 +82,8 @@ export class Tr2FloatParameter extends ITriEffectParameter
   /**
    * Content hash: value bytes then name (Carbon hashes the interned name pointer).
    *
-   * @adapted JavaScript has no interned name pointer to hash, so the name's characters are hashed.
+   * @adapted JavaScript has no interned name pointer to hash, so the name's characters are hashed; startingHash
+   *   defaults to the FNV-1 initial value, where Carbon's parameter has no default.
    * @param {number} [startingHash] The hash to continue from; the FNV-1 initial value by default.
    * @returns {number} The hash.
    * @carbon
@@ -164,7 +165,8 @@ export class Tr2FloatParameter extends ITriEffectParameter
   /**
    * Points the parameter at an external float view and seeds it with the current value; a target under 4 bytes clears the reroute instead. Bindings are notified of the effective destination either way.
    *
-   * @adapted a Float32Array view replaces Carbon's raw destination pointer.
+   * @adapted a Float32Array view replaces Carbon's raw destination pointer; size defaults to 4, where Carbon's
+   *   parameter has no default.
    * @param {Float32Array|null} dest The external float view; ignored when size is under 4.
    * @param {number} [size] destination capacity in bytes
    * @carbon
@@ -273,7 +275,8 @@ export class Tr2FloatParameter extends ITriEffectParameter
    * (Tr2FloatParameter.cpp:35-46).
    * Carbon declaration: Tr2FloatParameter::CopyValueToEffect (trinity/trinity/Shader/Parameter/Tr2FloatParameter.h:31).
    *
-   * @adapted a Float32Array view replaces the byte pointer, so one whole float is written and the size clamp is gone.
+   * @adapted a Float32Array view replaces the byte pointer, so one whole float is written and the size clamp is gone;
+   *   Carbon's size and render-context parameters are not taken.
    * @param {number} _inputType The shader stage; unused.
    * @param {Float32Array} out Receives the value.
    * @carbon
