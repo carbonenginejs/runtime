@@ -82,7 +82,7 @@ test("the combined manifest exposes focused tools without a tools-core dependenc
 {
     const manifest = JSON.parse(await fs.readFile(path.join(packageRoot, "package.json"), "utf8"));
 
-    assert.equal(manifest.dependencies?.["@carbonenginejs/tools-core"], undefined);
+    assert.equal(manifest.dependencies ? manifest.dependencies["@carbonenginejs/tools-core"] : undefined, undefined);
     assert.equal(manifest.exports["./tools/fileindex"], "./src/tools/fileindex/index.js");
     assert.equal(Object.hasOwn(manifest, "sideEffects"), false);
 
