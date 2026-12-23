@@ -82,6 +82,17 @@ export class CjsSpaceInteriorCell extends EveChildContainer
   };
 
   /**
+   * Its store holds its map's variable from the start, empty, so an effect that binds before the cell's first update
+   * finds it, as `Tr2InteriorCell`'s constructor registers its maps' variables (Interior/Tr2InteriorCell.cpp:34-37 at
+   * trinity 24d033fa~1).
+   */
+  constructor()
+  {
+    super();
+    this.variableStore.RegisterVariableInternal("CellReflectionMap", TriVariableContentType.TRIVARIABLE_TEXTURE_RES, null);
+  }
+
+  /**
    * Its container's initialization, then its SH probes and reflection map loaded and its store handed to every static
    * it holds, as `Tr2InteriorCell::Initialize` loads them and sets itself as each static's cell
    * (Tr2InteriorCell.cpp:59-67 at trinity 24d033fa~1): a load fills its list without the list's insert.

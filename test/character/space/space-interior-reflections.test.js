@@ -118,6 +118,14 @@ test("a cell's own reflection map takes the place of its interior's, and its sta
   }
 });
 
+test("a new cell's store holds an empty CellReflectionMap before any update, so an effect that binds first finds it (Interior/Tr2InteriorCell.cpp:34-37 at trinity 24d033fa~1)", () =>
+{
+  const cell = new CjsSpaceInteriorCell();
+  const variable = cell.variableStore.FindVariable("CellReflectionMap");
+  assert.notEqual(variable, null);
+  assert.equal(variable.GetValue(), null);
+});
+
 test("a cell filled without the list's insert, as a load fills it, hands its store to its statics' effects when initialized (Interior/Tr2InteriorCell.cpp:64-67 at trinity 24d033fa~1)", t =>
 {
   const cell = new CjsSpaceInteriorCell();
