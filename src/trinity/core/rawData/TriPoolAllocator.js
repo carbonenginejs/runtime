@@ -37,10 +37,10 @@ import { meta } from "#schema";
 // indexes the Float32 and Uint32 views).
 //
 // Allocation is an ARENA (bump), not a free-list:
-//   - Allocate(name) bumps a cursor and returns a view ("snip off what you
-//     need") into the active pool, growing through GetMoreSystemMemory.
-//   - Clear() frees every slot at once, O(1), and adapts the pool's footprint
-//     to the frame that just ended (Carbon cpp:49-95).
+//   - Allocate(name) bumps the current chunk's offset and returns a view ("snip
+//     off what you need") into it, adding a chunk when it does not fit.
+//   - Clear() frees every slot at once and adapts the pool's footprint to the
+//     frame that just ended (Carbon cpp:93-137).
 //   - There is no Unalloc: transient slots live until their batch dispatches,
 //     so Clear is the only free. Permanent per-object data is not Allocate'd -
 //     a static placeable constructs its own RawData and owns it across frames.
@@ -148,32 +148,39 @@ function tightLayout(normalized)
 }
 
 
+/**
+ * Carbon TriPoolAllocator::Chunk (TriPoolAllocator.h:43-49): its memory, and where the free part begins and ends, as
+ * byte offsets into it.
+ *
+ * @typedef {object} TriPoolAllocatorChunk
+ * @property {Float32Array} memory The chunk's memory.
+ * @property {Uint32Array} uints The same memory as raw bits.
+ * @property {number} end The byte offset of the memory's end.
+ * @property {number} size The chunk's bytes.
+ * @property {number} current The byte offset of the next allocation.
+ */
+
 /** Registers constant-data struct shapes and leases packed payloads from a per-engine arena. */
 export class TriPoolAllocator
 {
   /** Registered layouts: name -> { fields, stride, defaults }. */
   _layouts = new Map();
 
-  // Carbon's pool shape (TriPoolAllocator.h:38-49): ONE active pool, a list of
-  // overflow pools from mid-frame growth, and an adaptive chunk size. Ours in
-  // floats rather than bytes; the Uint32 alias view rides the same buffer so
-  // payload fields can be written as floats or raw bits.
+  // Carbon's pool shape (TriPoolAllocator.h:43-62): the chunks of the frame, the one allocations are taken from, and an
+  // adaptive chunk size, in bytes as Carbon counts them. A chunk's memory is a Float32Array with a Uint32 alias on the
+  // same buffer, so payload fields can be written as floats or raw bits.
 
-  /** m_pool - the active arena (null until first use, and after a resize). */
-  _pool = null;
+  /** m_totalSystemMemoryAllocated: the bytes of every chunk held (cpp:18). */
+  _totalSystemMemoryAllocated = 0;
 
-  _poolUints = null;
+  /** m_chunkSize: the bytes a new chunk asks for, adapted by Clear (cpp:19). */
+  _chunkSize = 256 * 1024;
 
-  /** m_previousPools - overflow pools; retained so leased views stay alive. */
-  _previousPools = [];
+  /** m_chunk: the chunk allocations are taken from, or null (cpp:20). */
+  _chunk = null;
 
-  /** m_chunkSize (ctor 256KB, cpp:12) - adaptive; ours defaults smaller. */
-  _chunkFloats = 8192;
-
-  _cursor = 0;
-
-  /** m_totalBytesAllocated, in floats; drives Clear's resize policy. */
-  _totalFloatsAllocated = 0;
+  /** m_chunks: every chunk of the frame, in the order they were added. */
+  _chunks = [];
 
   /**
    * The records Allocate leased since the pool was last freed, in lease order. A lease at the same place in the same
@@ -183,18 +190,6 @@ export class TriPoolAllocator
 
   /** How many records Allocate has leased since the last Clear. */
   _leases = 0;
-
-  /**
-   * @param {object} [options]
-   * @param {number} [options.chunkFloats] - initial arena chunk size in floats.
-   */
-  constructor(options = {})
-  {
-    if (Number.isInteger(options.chunkFloats) && options.chunkFloats > 0)
-    {
-      this._chunkFloats = options.chunkFloats;
-    }
-  }
 
   /**
    * Ends this object, once: its C++ destruction, level by level.
@@ -210,15 +205,14 @@ export class TriPoolAllocator
   }
 
   /**
-   * Carbon: ~TriPoolAllocator (trinity/trinity/TriPoolAllocator.cpp:54-62): frees previous/current pools.
-   * @adapted Dropping both typed-array views releases JS backing storage; GC replaces CCP_FREE without detaching retained external views.
+   * Carbon: ~TriPoolAllocator (trinity/trinity/TriPoolAllocator.cpp:54-62): frees every chunk.
+   * @adapted Dropping a chunk releases its memory to the collector, which replaces CCP_FREE and leaves a retained view alive.
    */
   _Destructor()
   {
-    this._previousPools.length = 0;
-    this._pool = this._poolUints = null;
+    this._chunks.length = 0;
+    this._chunk = null;
     this._records.length = 0;
-    this._cursor = 0;
   }
 
   // C++ needs no registration step: Allocate<T>() resolves the layout from the
@@ -318,7 +312,7 @@ export class TriPoolAllocator
     // Carbon's declared offsets win: its members sit on float4 boundaries, so
     // tight-packing them would drift the moment a struct carries a FLOAT.
     // No size gate here: a struct larger than the chunk is served by
-    // GetMoreSystemMemory requesting whole chunk multiples (cpp:102-107).
+    // AddChunk requesting whole chunk multiples (cpp:141-145).
     const resolved = catalogLayout(name) ?? tightLayout(normalized);
 
     const defaults = [];
@@ -354,17 +348,16 @@ export class TriPoolAllocator
 
   /**
    * Lease a TRANSIENT payload for a registered struct - Carbon Allocate
-   * (TriPoolAllocator.cpp:26-47, plus the typed Allocate<T> wrapper at
-   * h:19-30; the layout registry stands in for the C++ type system). Aligns
-   * the slot to 16 bytes exactly as Carbon aligns every size, bumps the
-   * cursor, grows through GetMoreSystemMemory on overflow, and accrues
-   * m_totalBytesAllocated for Clear's resize policy. The returned RawData
-   * view has declared defaults applied and is valid until the next Clear().
+   * (TriPoolAllocator.cpp:64-91, plus the typed Allocate<T> wrapper at
+   * h:26-36; the layout registry stands in for the C++ type system). Aligns
+   * the size to 16 bytes, takes it from the current chunk, and adds a chunk
+   * when it does not fit. The returned RawData view has declared defaults
+   * applied and is valid until the next Clear().
    *
    * @param {string} name The registered struct name.
    * @returns {RawData} The leased record.
    * @throws {Error} When the struct is not registered.
-   * @adapted Carbon hands out raw memory; ours hands out a RawData view of it, the same record each frame for the same slot.
+   * @adapted one thread allocates and a JavaScript allocation cannot fail, so the compare-exchange loop and the null return go; a RawData view of the memory is returned, the same record each frame for the same slot.
    */
   Allocate(name)
   {
@@ -375,23 +368,22 @@ export class TriPoolAllocator
       throw new Error(`TriPoolAllocator: struct "${name}" is not registered on this store (call Register/RegisterStruct first)`);
     }
 
-    // CCP_ALIGN(size, 16) (cpp:30): 16 bytes is 4 floats, and an aligned base
-    // plus aligned sizes keeps every slot aligned.
-    const stride = (layout.stride + 3) & ~3;
+    // CCP_ALIGN(size, 16) (cpp:68): chunks start aligned, so every allocation is.
+    const size = (layout.stride * 4 + 15) & ~15;
 
-    if (!this._pool || this._cursor + stride > this._pool.length)
+    let chunk = this._chunk;
+    if (chunk === null || chunk.end - chunk.current < size)
     {
-      this._GetMoreSystemMemory(stride);
+      chunk = this._AddChunk(size);
     }
 
-    const start = this._cursor;
-    this._cursor += stride;
-    this._totalFloatsAllocated += stride;
+    const start = chunk.current / 4;
+    chunk.current += size;
 
     let record = this._records[this._leases];
-    if (record === undefined || record.GetLayout() !== layout || record.GetData().buffer !== this._pool.buffer || record.GetData().byteOffset !== start * 4)
+    if (record === undefined || record.GetLayout() !== layout || record.GetData().buffer !== chunk.memory.buffer || record.GetData().byteOffset !== start * 4)
     {
-      record = new RawData(layout, this._pool.subarray(start, start + layout.stride), this._poolUints.subarray(start, start + layout.stride), name);
+      record = new RawData(layout, chunk.memory.subarray(start, start + layout.stride), chunk.uints.subarray(start, start + layout.stride), name);
       this._records[this._leases] = record;
     }
     else
@@ -415,13 +407,10 @@ export class TriPoolAllocator
   }
 
   /**
-   * Frame-end clear - Carbon Clear (TriPoolAllocator.cpp:49-95), the
-   * load-bearing half of the allocator: free the overflow pools, then ADAPT.
-   * A frame that used less than half the active pool frees it and halves the
-   * chunk size; one that outgrew the chunk frees it and grows the chunk to
-   * the frame's total; a right-sized pool is kept and merely rewound. Both
-   * resize arms round the new chunk size up past the next 256-byte multiple
-   * with Carbon's exact >>=8; +=1; <<=8 arithmetic.
+   * Frame-end clear - Carbon Clear (TriPoolAllocator.cpp:93-137): every chunk but the last is freed, then the pool
+   * ADAPTS to the frame's used bytes. A frame that used less than half the last chunk frees it and halves the chunk
+   * size; one that used more than the chunk size frees it and grows the chunk size to the frame's total; otherwise the
+   * last chunk is kept and rewound. Both resize arms round the new chunk size up past the next 256-byte multiple.
    *
    * Consequence callers rely on: only the KEEP arm preserves the backing
    * buffer (and therefore last frame's stale bytes); after a resize the next
@@ -432,74 +421,92 @@ export class TriPoolAllocator
    */
   Clear()
   {
-    this._previousPools.length = 0;
-
-    const currentChunkFloats = this._pool ? this._pool.length : 0;
-
-    if (this._totalFloatsAllocated < currentChunkFloats / 2)
+    let totalBytesAllocated = 0;
+    for (const chunk of this._chunks)
     {
-      // Pool is too large - free it and shrink the chunk size (cpp:63-73).
-      this._pool = this._poolUints = null;
-      this._records.length = 0;
-      this._chunkFloats = TriPoolAllocator._RoundChunkFloats(currentChunkFloats / 2);
+      totalBytesAllocated += TriPoolAllocator._UsedBytes(chunk);
     }
-    else if (this._totalFloatsAllocated > this._chunkFloats)
+
+    // FreeChunk: a chunk let go of is the collector's.
+    const last = this._chunks.length === 0 ? null : this._chunks[this._chunks.length - 1];
+    this._chunks.length = 0;
+    this._chunk = null;
+    this._totalSystemMemoryAllocated = 0;
+    this._leases = 0;
+
+    if (last === null)
     {
-      // Pool is too small - free it and grow the chunk size (cpp:74-84).
-      this._pool = this._poolUints = null;
+      return;
+    }
+
+    if (totalBytesAllocated < last.size / 2)
+    {
+      // Pool is too large - free it and shrink the chunk size.
+      this._chunkSize = TriPoolAllocator._RoundChunkSize(Math.floor(last.size / 2));
       this._records.length = 0;
-      this._chunkFloats = TriPoolAllocator._RoundChunkFloats(this._totalFloatsAllocated);
+    }
+    else if (totalBytesAllocated > this._chunkSize)
+    {
+      // Pool is too small - free it and grow the chunk size.
+      this._chunkSize = TriPoolAllocator._RoundChunkSize(totalBytesAllocated);
+      this._records.length = 0;
     }
     else
     {
-      // Right-sized: rewind and reuse (cpp:85-92).
-      this._cursor = 0;
+      // Pool seems to be of the right size.
+      last.current = 0;
+      this._chunks.push(last);
+      this._chunk = last;
+      this._totalSystemMemoryAllocated = last.size;
     }
-
-    this._totalFloatsAllocated = 0;
-    this._leases = 0;
   }
 
   /**
-   * Carbon GetMoreSystemMemory (TriPoolAllocator.cpp:97-127): retire the
-   * active pool to the overflow list and allocate whole chunk-size multiples
-   * until the request fits. JS allocation does not fail, so Carbon's
-   * null-pool arm has nothing to port.
+   * Carbon AddChunk (TriPoolAllocator.cpp:139-161): a chunk of whole chunk-size multiples with room for size plus 16
+   * bytes, made the current one.
    *
-   * @param {number} strideFloats The slot size in floats that must fit.
-   * @adapted JavaScript allocation does not answer null: Carbon's failed-allocation arm is absent, and the pool is a Float32Array
+   * @param {number} size The aligned bytes that must fit.
+   * @returns {TriPoolAllocatorChunk} The new chunk.
+   * @adapted a JavaScript allocation cannot fail, so the null return goes; the memory is a Float32Array
    */
-  _GetMoreSystemMemory(strideFloats)
+  _AddChunk(size)
   {
-    if (this._pool)
+    let sizeToRequest = this._chunkSize;
+    while (sizeToRequest < size + 16)
     {
-      this._previousPools.push(this._pool);
+      sizeToRequest += this._chunkSize;
     }
 
-    let request = this._chunkFloats;
-    while (request < strideFloats)
-    {
-      request += this._chunkFloats;
-    }
-
-    this._pool = new Float32Array(request);
-    this._poolUints = new Uint32Array(this._pool.buffer);
-    this._cursor = 0;
+    const memory = new Float32Array(sizeToRequest / 4);
+    const chunk = { memory, uints: new Uint32Array(memory.buffer), end: sizeToRequest, size: sizeToRequest, current: 0 };
+    this._chunks.push(chunk);
+    this._totalSystemMemoryAllocated += sizeToRequest;
+    this._chunk = chunk;
+    return chunk;
   }
 
   /**
-   * Carbon's chunk-size rounding (cpp:68-71): in bytes, shift out the low
-   * eight bits, add one, shift back - always rounding UP past the next
-   * 256-byte boundary. Floored at one 256-byte step.
+   * Carbon UsedBytes (TriPoolAllocator.cpp:163-166): the bytes taken from a chunk.
    *
-   * @param {number} floats The requested size in floats.
-   * @returns {number} The rounded size in floats.
+   * @param {TriPoolAllocatorChunk} chunk The chunk.
+   * @returns {number} Its used bytes.
+   * @implemented
    */
-  static _RoundChunkFloats(floats)
+  static _UsedBytes(chunk)
   {
-    let bytes = Math.max(0, Math.floor(floats)) * 4;
-    bytes = ((bytes >> 8) + 1) << 8;
-    return bytes / 4;
+    return chunk.current;
+  }
+
+  /**
+   * Carbon's RoundChunkSize (TriPoolAllocator.cpp:8-14): shift out the low eight bits, add one, shift back - always
+   * rounding UP past the next 256-byte boundary.
+   *
+   * @param {number} size The requested size in bytes.
+   * @returns {number} The rounded size in bytes.
+   */
+  static _RoundChunkSize(size)
+  {
+    return (Math.floor(size / 256) + 1) * 256;
   }
 
   /** The field encoding kinds (packing directives). */
@@ -604,7 +611,7 @@ export class TriPoolAllocator
 
 }
 
-// States: Clear is TriPoolAllocator.cpp:49-95 statement for statement (shrink under half, grow past one chunk, else rewind). Allocate is adapted:
-// Carbon's Allocate<T> sizes the block from the type, this takes a registered struct-layout name (cpp:26-47). _GetMoreSystemMemory is adapted:
-// the arena is a Float32Array chunk, not malloc, and a failed allocation has nothing to port (cpp:97-127).
+// States: Clear is TriPoolAllocator.cpp:93-137 statement for statement (shrink under half, grow past one chunk, else rewind). Allocate is adapted:
+// Carbon's Allocate<T> sizes the block from the type, this takes a registered struct-layout name (cpp:64-91). _AddChunk is adapted:
+// the chunk is a Float32Array, not malloc, and a failed allocation has nothing to port (cpp:139-161).
 meta.define({ name: "TriPoolAllocator", carbon: "TriPoolAllocator" })(TriPoolAllocator);

@@ -44,9 +44,11 @@ function MakeWorld()
 }
 
 // A store with one ad hoc struct resolved by Trinity's tight-layout fallback.
-function MakeStore(name, def, options)
+/** A store with one struct; `chunkSize` replaces Carbon's 256 KB m_chunkSize, in bytes. */
+function MakeStore(name, def, chunkSize = 256 * 1024)
 {
-  const store = new TriPoolAllocator(options);
+  const store = new TriPoolAllocator();
+  store._chunkSize = chunkSize;
   store.RegisterStruct(name, def);
   return store;
 }
@@ -159,14 +161,14 @@ test("Copy writes OUT into a caller buffer and is NOT a live reference", () =>
 
 test("defaults are applied on Allocate; unwritten non-default fields are arena garbage", () =>
 {
-  // chunkFloats matches the frame's usage so Clear takes Carbon's KEEP arm
-  // (cpp:85-92) - the only arm that preserves the backing buffer and its
-  // stale bytes. A resize arm hands out fresh zeroed memory, which is equally
-  // valid "garbage" under the write-what-you-rely-on contract.
+  // The 32-byte chunk size matches the frame's usage so Clear takes Carbon's
+  // KEEP arm (cpp:129-136) - the only arm that preserves the backing buffer and
+  // its stale bytes. A resize arm hands out fresh zeroed memory, which is
+  // equally valid "garbage" under the write-what-you-rely-on contract.
   const store = MakeStore("VS", [
     { name: "shipData", size: [0, 1, 0, 1], encoding: Type.VECTOR }, // size-as-defaults
     { name: "extra",    size: 4, encoding: Type.VECTOR }
-  ], { chunkFloats: 8 });
+  ], 32);
 
   const a = store.Allocate("VS");
   assert.deepEqual(Array.from(a.GetData().subarray(0, 4)), [0, 1, 0, 1], "defaults applied");
@@ -180,7 +182,7 @@ test("defaults are applied on Allocate; unwritten non-default fields are arena g
 
 test("arena: consecutive Allocates get non-overlapping slots; Clear's keep arm rewinds and reuses", () =>
 {
-  const store = MakeStore("VS", [{ name: "v", size: 4, encoding: Type.VECTOR }], { chunkFloats: 8 });
+  const store = MakeStore("VS", [{ name: "v", size: 4, encoding: Type.VECTOR }], 32);
 
   const a = store.Allocate("VS");
   const b = store.Allocate("VS");
@@ -195,22 +197,23 @@ test("arena: consecutive Allocates get non-overlapping slots; Clear's keep arm r
   assert.equal(c.GetData().byteOffset, a.GetData().byteOffset, "c reuses a's slot");
 });
 
-test("Clear adapts the pool: an oversized pool shrinks, an outgrown chunk grows (cpp:63-84)", () =>
+test("Clear adapts the pool: an oversized pool shrinks, an outgrown chunk grows (cpp:117-128)", () =>
 {
-  // Frame uses 4 of 8192 floats: the shrink arm frees the pool and halves the
-  // chunk, rounding up past the next 256-byte multiple.
+  // Frame uses 16 of 262144 bytes: the shrink arm frees the chunk and halves the
+  // chunk size, rounding up past the next 256-byte multiple.
   const shrink = MakeStore("VS", [{ name: "v", size: 4, encoding: Type.VECTOR }]);
   const before = shrink.Allocate("VS");
   shrink.Clear();
   const after = shrink.Allocate("VS");
   assert.notEqual(after.GetData().buffer, before.GetData().buffer, "shrink arm reallocates");
+  assert.equal(shrink._chunkSize, 131328, "half of 256 KB, rounded up past the next 256 bytes");
 
-  // Frame overflows the chunk: the grow arm resizes to the frame's total, so
-  // the next frame fits in ONE pool.
-  const grow = MakeStore("VS", [{ name: "v", size: 4, encoding: Type.VECTOR }], { chunkFloats: 4 });
+  // Frame overflows the chunk: a 48-byte chunk holds one 32-byte struct (AddChunk wants room for 16 bytes more,
+  // cpp:141-145), so the second spills; the grow arm resizes to the frame's total, so the next frame fits in ONE chunk.
+  const grow = MakeStore("VS", [{ name: "v", size: 4, encoding: Type.VECTOR }, { name: "w", size: 4, encoding: Type.VECTOR }], 48);
   const first = grow.Allocate("VS");
   const spilled = grow.Allocate("VS");
-  assert.notEqual(first.GetData().buffer, spilled.GetData().buffer, "second alloc overflowed into a new pool");
+  assert.notEqual(first.GetData().buffer, spilled.GetData().buffer, "second alloc overflowed into a new chunk");
   grow.Clear();
   const a = grow.Allocate("VS");
   const b = grow.Allocate("VS");
@@ -219,7 +222,7 @@ test("Clear adapts the pool: an oversized pool shrinks, an outgrown chunk grows 
 
 test("arena grows into new chunks without invalidating earlier views", () =>
 {
-  const store = MakeStore("Big", [{ name: "v", size: 4, encoding: Type.VECTOR }], { chunkFloats: 8 });
+  const store = MakeStore("Big", [{ name: "v", size: 4, encoding: Type.VECTOR }], 32);
 
   const a = store.Allocate("Big");
   a.Set("v", [1, 2, 3, 4]);
@@ -364,12 +367,12 @@ test("per-element Set writes ONE slot; the unwritten tail keeps its arena bytes"
 {
   // Carbon fills m_turretTranslation[turretIndex] for VISIBLE turrets only
   // (EveTurretSet.cpp:2323-2341); slots past the visible count stay garbage.
-  // chunkFloats matches the frame so Clear keeps the buffer (the KEEP arm is
-  // the one that preserves previous-tenant bytes).
+  // A 128-byte chunk size matches the frame so Clear keeps the buffer (the KEEP
+  // arm is the one that preserves previous-tenant bytes).
   const store = MakeStore("TurretVS", [
     { name: "turretTranslation", size: 4, elements: 4, encoding: Type.VECTOR },
     { name: "turretRotation",    size: 4, elements: 4, encoding: Type.VECTOR }
-  ], { chunkFloats: 32 });
+  ], 128);
 
   // First tenant dirties the arena so the tail is detectably non-zero.
   const first = store.Allocate("TurretVS");

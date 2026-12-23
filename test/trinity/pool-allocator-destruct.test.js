@@ -7,8 +7,13 @@ test("pool destruction releases active and overflow storage while preserving ret
   skip: typeof globalThis.gc !== "function" && "requires node --expose-gc"
 }, async () =>
 {
-  const pool = new TriPoolAllocator({ chunkFloats: 4 });
-  pool.RegisterStruct("Value", [{ name: "value", size: 4, encoding: TriPoolAllocator.Type.VECTOR }]);
+  // A 48-byte chunk holds one 32-byte struct (AddChunk wants room for 16 bytes more), so each lease takes its own chunk.
+  const pool = new TriPoolAllocator();
+  pool._chunkSize = 48;
+  pool.RegisterStruct("Value", [
+    { name: "value", size: 4, encoding: TriPoolAllocator.Type.VECTOR },
+    { name: "other", size: 4, encoding: TriPoolAllocator.Type.VECTOR }
+  ]);
   const records = Array.from({ length: 3 }, () => new WeakRef(pool.Allocate("Value").GetData().buffer));
   const retained = pool.Allocate("Value").GetData();
   retained.fill(7);
@@ -24,6 +29,6 @@ test("pool destruction releases active and overflow storage while preserving ret
     globalThis.gc();
   }
   assert.ok(records.every(record => record.deref() === undefined), "destroyed pool retains no active or overflow backing buffers");
-  assert.deepEqual(Array.from(retained), [7, 7, 7, 7]);
+  assert.deepEqual(Array.from(retained), [7, 7, 7, 7, 7, 7, 7, 7]);
   assert.equal(pool.Has("Value"), true, "layout policy is unchanged and the pool itself is still strongly held");
 });
