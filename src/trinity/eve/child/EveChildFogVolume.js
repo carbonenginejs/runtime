@@ -280,13 +280,16 @@ export class EveChildFogVolume extends EveSpaceObjectChild
   /**
    * Carbon EveChildFogVolume::RebuildBoundingSphere (EveChildFogVolume.cpp:36-68): the union of the child volumes'
    * spheres, skipping a volume whose sphere is not initialized (a negative radius); returns whether any volume
-   * contributed.
+   * contributed. With none, the sphere is a point at the local origin.
    *
-   * Bug (EveChildFogVolume.cpp:38, :51; Carbon known defect CE-439): the sphere starts as an initialized point at the
-   * local origin, so it always encloses the origin; a volume away from it is merged with that point rather than copied.
+   * Fix (EveChildFogVolume.cpp:38, :51; Carbon known defect CE-439): Carbon starts the sphere as an initialized point
+   * at the local origin, so it always encloses the origin and a volume away from it is merged with that point rather
+   * than copied; the port copies the first contributing volume's sphere, so the sphere is the union of the volumes'
+   * spheres only.
    *
    * @returns {boolean} Whether any volume contributed to the sphere.
-   * @adapted
+   * @adapted returns whether any volume contributed, where Carbon returns nothing; fixes Carbon known defect CE-439:
+   *   the sphere is the union of the volumes' spheres only
    * @carbon
    */
   RebuildBoundingSphere()
@@ -302,12 +305,12 @@ export class EveChildFogVolume extends EveSpaceObjectChild
       {
         continue;
       }
-      contributed = true;
 
-      if (!(this.boundingSphereRadius >= 0) || EveChildFogVolume._IsSphereInside(volumeSphere.center, volumeSphere.radius, this.boundingSphereCenter, this.boundingSphereRadius))
+      if (!contributed || EveChildFogVolume._IsSphereInside(volumeSphere.center, volumeSphere.radius, this.boundingSphereCenter, this.boundingSphereRadius))
       {
         vec3.copy(this.boundingSphereCenter, volumeSphere.center);
         this.boundingSphereRadius = volumeSphere.radius;
+        contributed = true;
         continue;
       }
       if (EveChildFogVolume._IsSphereInside(this.boundingSphereCenter, this.boundingSphereRadius, volumeSphere.center, volumeSphere.radius))

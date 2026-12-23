@@ -211,7 +211,7 @@ test("fog volumes expose Carbon settings, bounds, and camera intensity", () =>
   assertEquals(VarEntry.typeNameOf(fieldRow(EveChildFogVolume, "fogColor")), "color");
 });
 
-test("a fog volume's bounding sphere always encloses its origin (EveChildFogVolume.cpp:38, :51; Carbon known defect CE-439)", () =>
+test("a fog volume's bounding sphere is the union of its volumes' spheres only (EveChildFogVolume.cpp:38, :51; fixes Carbon known defect CE-439)", () =>
 {
   const volume = new EveSphereVolume();
   vec3.set(volume.position, 10, 0, 0);
@@ -220,9 +220,9 @@ test("a fog volume's bounding sphere always encloses its origin (EveChildFogVolu
   fog.volumes.push(volume);
   fog.RebuildBoundingSphere();
 
-  // The volume is merged with the starting point at the origin: centre 0.5 * (1 + 2 / 10) * 10, radius (2 + 10) / 2.
-  assertEquals(fog.boundingSphereCenter[0], 6);
-  assertEquals(fog.boundingSphereRadius, 6);
+  // Carbon merges the volume with a starting point at the origin, centre 6 and radius 6; the port copies the volume.
+  assertEquals(fog.boundingSphereCenter[0], 10);
+  assertEquals(fog.boundingSphereRadius, 2);
 });
 
 test("promoted Eve data classes expose source-backed metadata and defaults", async () =>
