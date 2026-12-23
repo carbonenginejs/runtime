@@ -201,3 +201,14 @@ test("invalid UTF-8 from the host reader is FAILED_TO_OPEN_FILE", async () =>
     const result = await group.ImportFromFile({ filename: "index.txt", read: () => new Uint8Array([ 0xff, 0xfe ]) });
     assert.equal(result.type, ResultType.FAILED_TO_OPEN_FILE);
 });
+
+test("CreateResourceFromResource copies a Resource, refuses the unported patch and bundle types, and copies nothing else", () =>
+{
+    // ResourceGroupImpl.cpp:1465-1530: any type it does not test gives success and no copy.
+    const group = new ResourceGroupImpl();
+    const typed = value => ({ GetType: out => { out.value = value; return { type: ResultType.SUCCESS }; } });
+    for (const type of [ "BinaryPatch", "BinaryChunk" ]) assert.throws(() => group.CreateResourceFromResource(typed(type), {}), /is not ported/);
+    const out = { value: new ResourceInfo() };
+    assert.equal(group.CreateResourceFromResource(typed("ResourceGroup"), out).type, ResultType.SUCCESS);
+    assert.equal(out.value, null);
+});

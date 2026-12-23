@@ -512,21 +512,29 @@ export class ResourceGroupImpl
      * `CreateResourceFromResource` (ResourceGroupImpl.cpp:1465-1532): a copy
      * through SetParametersFromResource at the group's version.
      *
-     * @adapted throws for every type but Resource, where Carbon also copies patch and bundle
-     *   resources and returns success with no copy for any other type.
-     * @throws {Error} For any type but Resource, including the patch and bundle resource types, which are not ported.
+     * Any other type gives success and no copy. Carbon's fourth branch tests the bundle type a second time (cpp:1503),
+     * so it never runs.
+     *
+     * @adapted throws for the patch (BinaryPatch) and bundle (BinaryChunk) resources, which Carbon copies and which are not ported
+     * @throws {Error} For a patch or bundle resource.
      * @param {ResourceInfo} resource The resource to copy.
-     * @param {{value?: ResourceInfo}} out Receives the copy.
-     * @returns {Result} The failure from reading the resource's type, or the result of SetParametersFromResource.
+     * @param {{value?: ResourceInfo|null}} out Receives the copy, or null.
+     * @returns {Result} The failure from reading the resource's type, the result of SetParametersFromResource, or
+     *   success.
      */
     CreateResourceFromResource(resource, out)
     {
+        out.value = null;
         const type = {};
         const result = resource.GetType(type);
         if (result.type !== ResultType.SUCCESS) return result;
-        if (type.value !== ResourceInfo.typeId()) throw new Error(`ResourceGroupImpl: resource type ${type.value} is not ported.`);
-        out.value = new ResourceInfo();
-        return out.value.SetParametersFromResource(resource, this._versionParameter.GetValue());
+        if (type.value === ResourceInfo.typeId())
+        {
+            out.value = new ResourceInfo();
+            return out.value.SetParametersFromResource(resource, this._versionParameter.GetValue());
+        }
+        if (type.value === "BinaryPatch" || type.value === "BinaryChunk") throw new Error(`ResourceGroupImpl: resource type ${type.value} is not ported.`);
+        return new Result();
     }
 
     /**
