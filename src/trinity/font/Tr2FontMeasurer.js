@@ -193,7 +193,7 @@ export class Tr2FontMeasurer extends IRoot
    * Selects the CSS family for subsequently added text. A new family clears the current face and its ascender and
    * descender, so the next AddText resolves them again.
    *
-   * @adapted
+   * @adapted no FreeType face handle: m_currentFtFace has no counterpart to clear.
    * @param {string} value The family name.
    * @carbon
    */
@@ -680,7 +680,7 @@ export class Tr2FontMeasurer extends IRoot
   /**
    * Writes to a mapped texture and always releases the mapping.
    *
-   * @adapted
+   * @adapted no out-parameters or scope guards: MapForWriting returns a mapping record, and finally unmaps.
    * @param {object} resource The TriTextureRes; nothing is drawn when it is missing or its texture is invalid or not
    *   four bytes per pixel.
    */
@@ -707,7 +707,7 @@ export class Tr2FontMeasurer extends IRoot
   /**
    * Draws through the native atlas lock contract, expressed as a JS result record.
    *
-   * @adapted
+   * @adapted no out-parameters: LockBuffer returns a mapping record, and finally unlocks.
    * @param {object} texture The Tr2AtlasTexture; nothing is drawn when it is missing or cannot be locked.
    */
   DrawToAtlasTexture(texture)

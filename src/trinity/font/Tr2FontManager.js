@@ -146,7 +146,7 @@ export class Tr2FontManager extends IRoot
    * m_glyphCacheBudget (size_t) [READWRITE], default 512 KiB (Tr2FontManager.cpp:101).
    * Browser meaning: the byte budget of the CPU sbit cache (see TrimGlyphCache).
    *
-   * @adapted
+   * @adapted the browser rasterizer keeps a CPU sbit cache: this is its byte budget.
    */
   @type.uint64
   glyphCacheBudget = 524288;
@@ -156,7 +156,7 @@ export class Tr2FontManager extends IRoot
    * CFF glyphs are always hinted as with Carbon's default, FT_LOAD_DEFAULT,
    * and Canvas2D has no equivalent of the other flags.
    *
-   * @adapted
+   * @adapted no FreeType load flags in the browser rasterizer: the value is stored and has no effect.
    */
   @type.int32
   loadFlag = 0;
@@ -165,7 +165,7 @@ export class Tr2FontManager extends IRoot
    * m_totalGlyphsCachedSize (size_t) [READ].
    * Browser meaning: bytes held by the CPU sbit cache (see TrimGlyphCache).
    *
-   * @adapted
+   * @adapted the browser rasterizer keeps a CPU sbit cache: this counts the bytes it holds.
    */
   @type.uint64
   totalGlyphsCachedSize = 0;
@@ -1046,7 +1046,7 @@ export class Tr2FontManager extends IRoot
   /**
    * Blue "numGlyphsInUse" [READ] (Tr2FontManager_Blue.cpp:154-157).
    *
-   * @adapted
+   * @implemented
    * @returns {number} Glyphs in use.
    */
   @type.int32
@@ -1058,7 +1058,7 @@ export class Tr2FontManager extends IRoot
   /**
    * Blue "numGlyphsCached" [READ] (Tr2FontManager_Blue.cpp:159-162).
    *
-   * @adapted
+   * @implemented
    * @returns {number} Glyphs cached.
    */
   @type.int32
