@@ -10,3 +10,4 @@ export * from "./Tr2InteriorPlaceable.js";
 export * from "./Tr2InteriorScene.js";
 export * from "./ITr2Interior.js";
 export * from "./ITr2InteriorDynamic.js";
+export * from "./Tr2SHProbeRes.js";

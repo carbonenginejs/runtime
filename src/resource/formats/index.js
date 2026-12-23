@@ -36,6 +36,7 @@ export { CjsPickleFormat } from "./pickle/index.js";
 export { CjsPngFormat } from "./png/index.js";
 export { CjsPsdFormat } from "./psd/index.js";
 export { CjsSchemaBoundFormat } from "./schemabound/index.js";
+export { CjsShpFormat } from "./shp/index.js";
 export { CjsSqliteFormat } from "./sqlite/index.js";
 export { CjsStaticFormat, CJS_STATIC_FAMILIES } from "./static/index.js";
 export { CjsStlFormat } from "./stl/index.js";

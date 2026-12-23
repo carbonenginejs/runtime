@@ -1,6 +1,7 @@
 import { CjsPngFormat } from "#resource/formats/png";
 import { CjsVtaFormat } from "#resource/formats/vta";
 import { CjsGr2Format } from "#resource/formats/gr2";
+import { CjsShpFormat } from "#resource/formats/shp";
 import { TriTextureRes } from "../trinity/resources/texture/TriTextureRes.js";
 import { Tr2ImageRes } from "../trinity/resources/texture/Tr2ImageRes.js";
 import { TriGeometryRes } from "../trinity/resources/geometry/TriGeometryRes.js";
@@ -13,6 +14,7 @@ import { CjsIESFormat } from "#resource/formats/ies";
 import { Tr2LightProfileRes } from "../trinity/resources/Tr2LightProfileRes.js";
 import { TriGrannyRes } from "../trinity/resources/geometry/granny/TriGrannyRes.js";
 import { Tr2GrannyStateRes } from "../trinity/resources/geometry/granny/Tr2GrannyStateRes.js";
+import { Tr2SHProbeRes } from "../character/trinity/interior/Tr2SHProbeRes.js";
 import { BCN_CALLBACK_MODULES } from "#resource/codecs/bcn";
 import { IMAGE_DECODE_CALLBACK_MODULES } from "#resource/imageio/decode-callbacks";
 
@@ -55,7 +57,11 @@ export const DefaultConfiguration = {
     ieslp: { Handler: Tr2LightProfileRes, Format: CjsIESFormat, defaults: { emit: "lightProfile" } },
 
     // Carbon: Tr2GrannyStateRes_Blue.cpp:18. A Granny State graph, requested on ex "raw" (Tr2GStateAnimation.cpp:206).
-    gsfraw: Tr2GrannyStateRes
+    gsfraw: Tr2GrannyStateRes,
+
+    // Carbon: Tr2SHProbeRes_Blue.cpp:15 at trinity 848a0e725~1, BLUE_REGISTER_RESOURCE_EXTENSION(L"shp"). An Incarna
+    // cell's SH probes; the resource's load calls the .shp reader itself, which the route names as resMan requires one.
+    shp: { Handler: Tr2SHProbeRes, Format: CjsShpFormat }
   },
 
   objectLoaders: {
