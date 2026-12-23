@@ -29,9 +29,6 @@ export const PER_FRAME_VS = 1;
 /** perFramePS, owned by the scene. */
 export const PER_FRAME_PS = 2;
 
-/** The effect's own constants. */
-export const EFFECT_CONSTANTS = 0;
-
 /** perObjectVS, owned by the object being drawn. */
 export const PER_OBJECT_VS = 3;
 

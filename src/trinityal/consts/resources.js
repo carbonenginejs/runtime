@@ -26,6 +26,9 @@ export const Tr2GpuUsage = {
     SHARED: 512
 };
 
+/** The constant-buffer slot an effect's own parameters bind to (`Tr2RenderContextEnum.h:406`). */
+export const CONSTANT_BUFFER_FOR_EFFECT_PARAMETERS = 0;
+
 
 // Carbon declares these inside the same namespaces as the flags they test
 // (`Tr2RenderContextEnum.h:455-514`), so they belong beside them here.

@@ -4,12 +4,11 @@ import { IRoot } from "#exposure/IRoot";
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
 import { type } from "#schema";
 import { Tr2Shader } from "./Tr2Shader.js";
-import { ShaderType, CompareFunc } from "#consts/render-context";
+import { ShaderType, CompareFunc, CONSTANT_BUFFER_FOR_EFFECT_PARAMETERS } from "#consts/render-context";
 import { Failed } from "../../trinityal/ALResult.js";
 import { RenderContextALOf } from "../../trinityal/renderContextAL.js";
 import { Tr2ConstantUsageAL, Tr2SamplerStateAL } from "../../trinityal/index.js";
 import { Tr2EffectParameterAnnotation } from "#resource/shader";
-import { EFFECT_CONSTANTS } from "../core/Tr2Renderer.js";
 import { SAMPLER_LOD_UNBOUNDED } from "../../trinityal/Tr2HalHelperStructures/Tr2SamplerDescription.js";
 
 
@@ -223,7 +222,7 @@ export class Tr2Material extends IRoot
 
     this.UpdateConstants(shaderType, input, hasReroutables, renderContext);
 
-    return !Failed(renderContext.SetConstants(input.constantBuffer, shaderType, EFFECT_CONSTANTS));
+    return !Failed(renderContext.SetConstants(input.constantBuffer, shaderType, CONSTANT_BUFFER_FOR_EFFECT_PARAMETERS));
   }
 
   /**
