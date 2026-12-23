@@ -105,8 +105,8 @@ export class Tr2ScalingTool extends Tr2ManipulationTool
    * Native initialization separates the tool's scale from its display transform.
    *
    * @param {mat4} transform The transform whose translation and rotation become the tool's local transform.
-   * @adapted gl-matrix getTranslation, getScaling and getRotation are called where Carbon calls Decompose; temporaries
-   *   are leased from the pool and returned in a finally. Carbon's unused read of the x box's centre of mass is absent
+   * @adapted JavaScript has no stack values: temporaries are leased from the pool and returned in a finally. Carbon's
+   *   unused read of the x box's centre of mass is absent
    * @carbon
    */
   Init(transform)
@@ -117,9 +117,9 @@ export class Tr2ScalingTool extends Tr2ManipulationTool
     const mat4_0 = mat4.alloc();
     try
     {
-      const position = mat4.getTranslation(vec3.zero(vec3_0), transform);
-      const scale = mat4.getScaling(vec3.zero(vec3_1), transform);
-      const rotation = mat4.getRotation(quat.identity(quat_0), transform);
+      // Decompose( scaling, rotation, pos, initialTransform ) (Tr2ScalingTool.cpp:488).
+      const position = vec3_0, scale = vec3_1, rotation = quat_0;
+      mat4.decomposeCarbon(transform, rotation, position, scale);
       mat4.fromRotationTranslation(this.localTransform, rotation, position);
       mat4.multiply(this.worldTransform, mat4.fromTranslation(mat4.identity(mat4_0), this.pivot), this.localTransform);
       this.ResetPrimitives();
@@ -186,7 +186,6 @@ export class Tr2ScalingTool extends Tr2ManipulationTool
         }
       };
       if (this._initialLength < 0) this._initialLength = vec3.distance(position, transformPoint([1, 0, 0], this.xBox));
-      if (!this._initialLength) return;
       const screen = this.PointToScreenCoordinates(position, viewport, view, projection);
       const x = Math.trunc(screen[0]), y = Math.trunc(screen[1]);
       const ray = this.ScreenCoordinatesToRay(x, y, viewport, view, projection);
@@ -205,6 +204,8 @@ export class Tr2ScalingTool extends Tr2ManipulationTool
       center[selected] = 1;
       const world = [this.worldTransform[12], this.worldTransform[13], this.worldTransform[14]];
       const difference = vec3.subtract(vec3.zero(vec3_1), world, transformPoint(center, boxes[selected]));
+      // Bug (Tr2ScalingTool.cpp:136, :217; Carbon known defect CE-426): the length is divided by m_initialLength with no
+      // test, so a zero initial length gives an infinite or NaN scale.
       let ratio = vec3.length(difference) / this._initialLength;
       if (vec3.dot(difference, axes[selected]) >= 0) ratio = -ratio;
       const next = vec3.copy(vec3_2, this.scale);
