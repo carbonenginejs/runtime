@@ -69,12 +69,12 @@ export class Tr2MaterialStageInput
   constantBuffer = new Tr2ConstantBufferAL();
 
   /**
-   * m_constantMirror (CcpMallocBuffer)
+   * m_constantMirror (CcpMallocBuffer): empty until AllocateConstants sizes it.
    *
    * @carbon
    */
   @type.uint8Array
-  constantMirror = null;
+  constantMirror = new Uint8Array(0); // alloc: kept, the empty mirror until AllocateConstants sizes it.
 
   /**
    * Releases the native stage's constant-buffer value member.
@@ -93,7 +93,7 @@ export class Tr2MaterialStageInput
   // shares a GPU buffer.
 
   /**
-   * Allocates the CPU-side constant mirror rounded up to a 16-byte multiple and marks it dirty; a zero size clears the mirror instead. No GPU buffer is created.
+   * Allocates the CPU-side constant mirror rounded up to a 16-byte multiple and marks it dirty; a zero size empties the mirror instead. No GPU buffer is created.
    *
    * @adapted
    * @param size requested mirror size in bytes
@@ -103,12 +103,12 @@ export class Tr2MaterialStageInput
   {
     const byteSize = Math.max(0, Number(size) || 0);
     const alignedSize = byteSize % 16 ? byteSize + 16 - byteSize % 16 : byteSize;
-    this.constantMirror = alignedSize ? new Uint8Array(alignedSize) : null;
+    this.constantMirror = new Uint8Array(alignedSize);
     this.constantBufferDirty = alignedSize > 0;
   }
 
   /**
-   * Replaces the constant mirror with a copy of already-built buffer contents and clears the dirty flag; a zero size clears the mirror instead.
+   * Replaces the constant mirror with a copy of already-built buffer contents and clears the dirty flag; a zero size empties the mirror instead.
    *
    * @adapted
    * @param {ArrayBuffer|ArrayBufferView|ArrayLike<number>} contents The buffer contents.
@@ -118,7 +118,7 @@ export class Tr2MaterialStageInput
   GetSharedConstantBuffer(contents, size)
   {
     const byteSize = Math.max(0, Number(size) || 0);
-    this.constantMirror = byteSize ? Tr2MaterialStageInput.copyBytes(contents, byteSize) : null;
+    this.constantMirror = byteSize ? Tr2MaterialStageInput.copyBytes(contents, byteSize) : new Uint8Array(0); // alloc: kept, the empty mirror.
     this.constantBufferDirty = false;
   }
 

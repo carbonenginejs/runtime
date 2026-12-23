@@ -102,7 +102,7 @@ export class EveChildPostProcessVolume extends EveSpaceObjectChild
 
   /** m_boundingSphere.radius (CcpMath::Sphere) [READ] */
   @type.float32
-  boundingSphereRadius = null;
+  boundingSphereRadius = 0;
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
   @type.sharedString

@@ -205,7 +205,7 @@ export class Tr2Material extends IRoot
 
     // Carbon's test is `cb.GetSize()` (`Tr2Material.cpp:261`): a stage with no
     // constants binds nothing.
-    if (!mirror) return false;
+    if (mirror.length === 0) return false;
 
     // CREATED ON FIRST APPLY, NOT AT ALLOCATION. Carbon's
     // `AllocateConstants` creates the buffer through a process-wide
@@ -278,9 +278,10 @@ export class Tr2Material extends IRoot
     if (!input.constantBuffer.GetSize()) return false;
     if (!input.constantBufferDirty && !hasReroutables && !input.shaderParameters.length) return false;
 
+    // Carbon reads the mirror's get(), null while it is empty (cpp:275).
     const mirror = input.constantMirror;
 
-    if (!mirror) return false;
+    if (mirror.length === 0) return false;
 
     // Two loops, as Carbon's (cpp:326-337), rather than spreading both lists
     // into a new array on every apply of every material.
