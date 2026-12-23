@@ -87,7 +87,7 @@ export class Tr2ActionResetClipSphereCenter extends ITr2ControllerAction
    * set when the index is negative, a division by zero (CE-56); an empty set
    * does nothing here.
    *
-   * @adapted
+   * @adapted JavaScript cannot reproduce `rand() % 0`, undefined behaviour in Carbon (CE-56): an empty set returns.
    * @param {EveSpaceObject2} owner
    * @param {string} locatorSetName
    * @param {number} locatorIndex

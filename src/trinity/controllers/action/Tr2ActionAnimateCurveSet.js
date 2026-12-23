@@ -44,7 +44,7 @@ export class Tr2ActionAnimateCurveSet extends ITr2ControllerAction
   /**
    * Live readonly validity of the retained expression evaluator.
    *
-   * @adapted
+   * @adapted reads the retained AST program where Carbon asks m_evaluator, which holds CcpParser bytecode.
    * @returns {boolean} Whether a compiled program is held and valid.
    */
   @type.boolean
