@@ -103,6 +103,8 @@ function captureContext(t)
         IsValid() { return this.alive; },
         GetDesc: () => desc,
         UpdateBuffer(offset, size, data) { this.bytes.set(new Uint8Array(data.buffer, data.byteOffset, size), offset); this.updates++; return 0; },
+        // Carbon's buffer names itself for debugging (Tr2BufferAL::SetName); the stub's answers S_OK and keeps nothing.
+        SetName() { return 0; },
         Destroy() { this.alive = false; }
       };
       buffer.bytes.set(new Uint8Array(initialData.buffer, initialData.byteOffset, buffer.bytes.length));
