@@ -2551,10 +2551,10 @@ export class EveChildMesh extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon BakeMorphs runs the merge-morphs GPU compute pass; GPU-owned.
+   * Carbon BakeMorphs creates the merge-morphs effect and asks for the bake.
    *
    * @param {...*} _args Carbon's arguments; unused, the method throws.
-   * @notImplemented
+   * @notImplemented not yet ported: registers this as an ITr2MeshMorph component, creates the MorphBaking effect and sets m_bakeMorphs
    * @carbon
    */
   BakeMorphs(..._args)
@@ -2563,10 +2563,10 @@ export class EveChildMesh extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon UnbakeMorphs releases the baked-morph GPU allocation; GPU-owned.
+   * Carbon UnbakeMorphs clears the baked flag and marks the runtime mesh dirty.
    *
    * @param {...*} _args Carbon's arguments; unused, the method throws.
-   * @notImplemented
+   * @notImplemented not yet ported: clears m_isMorphsBaked and marks the mesh's runtime mesh dirty
    * @carbon
    */
   UnbakeMorphs(..._args)
@@ -2575,10 +2575,10 @@ export class EveChildMesh extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon IsMeshBaked reads the baked-morph GPU allocation state; GPU-owned.
+   * Carbon IsMeshBaked reports whether a bake was asked for.
    *
    * @param {...*} _args Carbon's arguments; unused, the method throws.
-   * @notImplemented
+   * @notImplemented not yet ported: returns m_bakeMorphs
    * @carbon
    */
   IsMeshBaked(..._args)

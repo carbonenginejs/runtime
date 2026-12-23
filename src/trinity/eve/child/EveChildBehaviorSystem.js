@@ -798,7 +798,7 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
    * Not implemented: the name is carried so the declaration is present; there
    * is no Carbon body to port, so a call throws.
    *
-   * @notImplemented
+   * @notImplemented Carbon declares it and defines it nowhere, so there is no body to port
    * @returns {boolean}
    * @carbon
    */
@@ -829,7 +829,7 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
    * Not implemented: the name is carried so the declaration is present; there
    * is no Carbon body to port, so a call throws.
    *
-   * @notImplemented
+   * @notImplemented Carbon declares it and defines it nowhere, so there is no body to port
    * @param {number} _bufferIndex The instance buffer.
    * @returns {number}
    * @carbon

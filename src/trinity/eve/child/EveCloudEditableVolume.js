@@ -397,7 +397,7 @@ export class EveCloudEditableVolume extends IInitialize
    * Tr2Renderer::DrawOrientedBox / Tr2Renderer::DrawSphere, which have no
    * JavaScript port.
    *
-   * @notImplemented
+   * @notImplemented not yet ported: under m_renderDebugInfo, draws an oriented box and a sphere per ball with Tr2Renderer::DrawOrientedBox and DrawSphere
    * @param {mat4} _world
    * @param {Tr2RenderContext} _renderContext
    * @carbon
