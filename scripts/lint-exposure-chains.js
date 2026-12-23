@@ -70,6 +70,9 @@ const RETIRED_BLOCKS = new Map([
     [ "Tr2InteriorFlare", { chainTo: null, at: "trinity 71329945~1 Interior/Tr2InteriorFlare_Blue.cpp:10" } ],
     [ "Tr2InteriorFlareData", { chainTo: null, at: "trinity 71329945~1 Interior/Tr2InteriorFlareData_Blue.cpp:9" } ],
     [ "Tr2InteriorParticleObject", { chainTo: null, at: "trinity 71329945~1 Interior/Tr2InteriorParticleObject_Blue.cpp:15" } ],
+    [ "Tr2ClothingActor", { chainTo: null, at: "trinity dbc510a98~1 Apex/Tr2ClothingActor_Blue.cpp:48" } ],
+    [ "Tr2ClothingRes", { chainTo: "BlueAsyncRes", at: "trinity dbc510a98~1 Apex/Tr2ClothingRes_Blue.cpp:20" } ],
+    [ "Tr2SHProbeRes", { chainTo: "BlueAsyncRes", at: "trinity 848a0e725~1 Tr2SHProbeRes_Blue.cpp:19" } ],
 ]);
 
 /**

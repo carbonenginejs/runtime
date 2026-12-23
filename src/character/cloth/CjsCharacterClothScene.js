@@ -17,7 +17,8 @@ import { CjsCharacterClothSolver } from "./CjsCharacterClothSolver.js";
  * resource budget it was handed are not ported.
  */
 @meta.define({
-  name: "CjsCharacterClothScene"
+  name: "CjsCharacterClothScene",
+  interfaces: [ IRoot ]
 })
 export class CjsCharacterClothScene extends IRoot
 {

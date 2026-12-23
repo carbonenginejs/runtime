@@ -108,7 +108,7 @@ test('interior list notifications update shadows and maintain pending dynamics',
   assert.equal(shadows, 0, 'the next shadow pass rebuilds them (cpp:716-719)');
   const dynamic = new TestDynamic();
   let additions = 0, removals = 0;
-  dynamic.AddToScene = physics => { assert.equal(physics, scene._apexScene); additions++; return false; };
+  dynamic.AddToScene = physics => { assert.equal(physics, scene.clothScene); additions++; return false; };
   dynamic.RemoveFromScene = () => { removals++; };
   assert.equal(scene.dynamics.Append(dynamic), true);
   assert.equal(additions, 1);
