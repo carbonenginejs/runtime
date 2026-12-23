@@ -1674,7 +1674,6 @@ export class BlueResMan extends IBlueResMan
    */
   _GetLoadingObject(path, options = {})
   {
-    if (typeof path !== "string" || !path) throw new TypeError("Resource path must be non-empty.");
     const key = normalizeResourcePath(path);
     const ex = this.GetResourceVariant(options);
     const cacheKey = getMotherLodeKey(key, ex);
