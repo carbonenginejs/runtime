@@ -54,7 +54,8 @@ function DispatchSize(tileSize, totalSize)
  *
  * Carbon has two filters. CORTAO is the one it runs (`m_cortaoEnabled` is set
  * in the constructor, `Tr2SSAO.cpp:20`) and the one ported here; CACAO
- * (`PerformPass`, AMD's FidelityFX CACAO) is not.
+ * (`PerformPass`, AMD's FidelityFX CACAO) is not, so content that turns
+ * CORTAO off gets no ambient occlusion.
  */
 @be.define({
   name: "Tr2SSAO",
@@ -250,7 +251,7 @@ export class Tr2SSAO extends IRoot
    * CORTAO's effects and lookup table are made on the first call, as Carbon's
    * are. Carbon's GPU regions are not ported.
    *
-   * @adapted
+   * @adapted the CACAO pass (PerformPass, cpp:125-533) is not ported; with CORTAO off this answers the disabled layer's empty handle.
    * @param {object} depthBuffer The scene depth, a `Tr2TextureAL`.
    * @param {object} normalBuffer The depth pass's normal map, a `Tr2TextureAL`.
    * @param {object} gpuResourcePool The driver's `Tr2GpuResourcePool`.
@@ -258,17 +259,14 @@ export class Tr2SSAO extends IRoot
    * @param {boolean} temporal Whether a temporal pass (TAA or a temporal
    *   upscaler) follows, which reseeds the sampling every frame.
    * @returns {GpuResourceHandle} The SSAO texture, or an empty handle.
-   * @throws {Error} When CORTAO is off: the CACAO path is not ported.
    * @carbon
    */
   Filter(depthBuffer, normalBuffer, gpuResourcePool, renderContext, temporal)
   {
     if (!this.enabled) return new GpuResourceHandle();
 
-    if (!this.cortaoEnabled)
-    {
-      throw new Error("Tr2SSAO.Filter: the CACAO path (PerformPass) is not ported; CORTAO is.");
-    }
+    // CACAO (cpp:117-121) is not ported: no ambient occlusion, as with the layer disabled (cpp:87-90).
+    if (!this.cortaoEnabled) return new GpuResourceHandle();
 
     if (!this._cortaoInitialized)
     {

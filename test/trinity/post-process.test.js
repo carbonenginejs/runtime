@@ -301,10 +301,11 @@ test("maintained SSAO owns Carbon quality state and leaves filtering explicit", 
   // Disabled: Carbon's empty texture (Tr2SSAO.cpp:87-90).
   assertEquals(ssao.Filter(null, null, null, null, false).IsValid(), false);
 
-  // CORTAO off is the CACAO path, which is refused rather than skipped.
+  // CORTAO off is the CACAO path, not ported: the disabled layer's empty texture, every frame.
   ssao.Enable(true);
   ssao.cortaoEnabled = false;
-  nodeAssert.throws(() => ssao.Filter(null, null, null, null, false), /CACAO path \(PerformPass\) is not ported/u);
+  assertEquals(ssao.Filter(null, null, null, null, false).IsValid(), false);
+  assertEquals(ssao.Filter(null, null, null, null, false).IsValid(), false);
 });
 
 test("CORTAO's constants follow Carbon's lock block (Tr2SSAO.cpp:569-636)", () =>
