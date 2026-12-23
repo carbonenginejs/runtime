@@ -98,7 +98,8 @@ export class Tr2PickBuffer extends Tr2DeviceResource
   /**
    * Releases both owned attachment values.
    *
-   * @adapted JavaScript has no destructors: both textures are destroyed explicitly where Carbon assigns empty ones
+   * @adapted JavaScript has no destructors: both textures are destroyed explicitly where Carbon assigns empty ones;
+   *   Carbon's unused TriStorage parameter is not declared
    */
   ReleaseResources()
   {
@@ -169,7 +170,9 @@ export class Tr2PickBuffer extends Tr2DeviceResource
    *
    * @param {object} context The render context the readback is made on.
    * @returns {Promise<object>} The mapping, with a copy of its data, or null data.
-   * @adapted a WebGPU readback is asynchronous: returns a Promise of the mapping with a copy of its data
+   * @adapted a WebGPU readback is asynchronous: returns a Promise of the mapping with a copy of its data where Carbon
+   *   answers a bool and writes data and pitch through reference parameters. The readback is made and destroyed inside
+   *   the call, and Carbon's false answer for a pick target that is not valid is absent
    */
   async MapForReading(context)
   {
