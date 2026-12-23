@@ -39,7 +39,7 @@ import { Tr2PrimitiveText } from "../../generated/trinityCore/Tr2PrimitiveText.j
     [ be.ATTR, "primitives", be.READ | be.PERSIST ],
     [ be.ATTR, "textLabels", be.READ | be.PERSIST ],
     [ be.ATTR, "manipulator", be.READWRITE ],
-    [ be.METHOD, "PickObject", be.WRAP_OPTIONAL_ARGS, 1, "PickObjectOnly" ],
+    [ be.METHOD, "PickObject", be.WRAP_OPTIONAL_ARGS, 1, "_PickObjectOnly" ],
     [ be.METHOD, "PickPointAndObject" ]
   ]
 })
@@ -129,7 +129,7 @@ export class Tr2PrimitiveScene extends ITr2Scene
    * @param {number} [_flags=0] Carbon's flags; ignored.
    * @returns {Promise<object|null>} The picked object, or null.
    */
-  async PickObjectOnly(x, y, projection, view, viewport, _flags = 0)
+  async _PickObjectOnly(x, y, projection, view, viewport, _flags = 0)
   {
     const result = { components: 1, object: null };
     await ITr2PickableScene.prototype.PickObject.call(this, Tr2RenderContext_GetMainThreadRenderContext(), x, y, projection, view, viewport, result);

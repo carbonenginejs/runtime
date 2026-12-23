@@ -71,7 +71,7 @@ const USAGE_INDEX_COUNT = 8;
     [ be.METHOD, "SaveToCMF", be.WRAP ],
     [ be.METHOD, "SaveToGranny", be.WRAP ],
     [ be.METHOD, "RebindConstraints", be.WRAP ],
-    [ be.METHOD, "UpdateSimulation", be.WRAP, "UpdateSimulationScript" ]
+    [ be.METHOD, "UpdateSimulation", be.WRAP, "_UpdateSimulationScript" ]
   ]
 })
 export class Tr2ParticleSystem extends IInitialize
@@ -917,7 +917,7 @@ export class Tr2ParticleSystem extends IInitialize
    * @adapted the default arguments are one shared instance, where Carbon builds them per call.
    * @param {number} dt Seconds to advance.
    */
-  UpdateSimulationScript(dt)
+  _UpdateSimulationScript(dt)
   {
     this.UpdateSimulation(dt, Tr2ParticleSystem._defaultUpdateArguments);
   }

@@ -17,8 +17,8 @@ import { BlueList, LIST_READONLY } from "#blue";
   inherit: [ IRoot ],
   members: [
     [ be.ATTR, "atlases", be.READ ],
-    [ be.METHOD, "AddAtlas", be.WRAP, "AddAtlasWrap" ],
-    [ be.METHOD, "RemoveAtlas", be.WRAP, "RemoveAtlasWrap" ]
+    [ be.METHOD, "AddAtlas", be.WRAP, "_AddAtlasWrap" ],
+    [ be.METHOD, "RemoveAtlas", be.WRAP, "_RemoveAtlasWrap" ]
   ]
 })
 export class Tr2TextureAtlasMan extends IRoot
@@ -105,7 +105,7 @@ export class Tr2TextureAtlasMan extends IRoot
    * @returns {void}
    * @carbon
    */
-  AddAtlasWrap(fmt, width, height)
+  _AddAtlasWrap(fmt, width, height)
   {
     this.AddAtlas(fmt, width, height);
   }
@@ -120,7 +120,7 @@ export class Tr2TextureAtlasMan extends IRoot
    * @returns {void}
    * @carbon
    */
-  RemoveAtlasWrap(fmt)
+  _RemoveAtlasWrap(fmt)
   {
     this.RemoveAtlas(fmt);
   }

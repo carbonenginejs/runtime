@@ -128,7 +128,7 @@ for (const mode of ["translation", "rotation", "scaling"])
     const local = mat4.create();
     gizmo.SetTarget({ readLocal: out => mat4.copy(out, local), writeLocal: () => assert.fail("pan must not transform"),
       readParentWorld: out => mat4.identity(out) }).Install(input);
-    const pick = t.mock.method(gizmo.scene, "PickObjectOnly", async () => gizmo.tool.primitives.find(item => item.name === "x"));
+    const pick = t.mock.method(gizmo.scene, "_PickObjectOnly", async () => gizmo.tool.primitives.find(item => item.name === "x"));
     gizmo.pickObject = () => assert.fail("pan must not select");
     for (const modifiers of [{ shift: true }, { button: 1 }])
     {
@@ -153,7 +153,7 @@ for (const axis of ["x", "y", "z"])
     const gizmo = setupGizmo(t, "scaling"), local = mat4.create();
     gizmo.SetTarget({ readLocal: out => mat4.copy(out, local), writeLocal: value => mat4.copy(local, value),
       readParentWorld: out => mat4.identity(out) });
-    t.mock.method(gizmo.scene, "PickObjectOnly", async () => gizmo.tool.primitives.find(item => item.name === `_${axis}`));
+    t.mock.method(gizmo.scene, "_PickObjectOnly", async () => gizmo.tool.primitives.find(item => item.name === `_${axis}`));
     assert.equal(await gizmo.HandleInput(pointer("pointerdown")), TnyInputMan.Result.CAPTURE);
     assert.equal(gizmo.tool.selectedAxis, axis);
     assert.equal(await gizmo.HandleInput(pointer("pointerup")), TnyInputMan.Result.RELEASE);
@@ -239,7 +239,7 @@ test("off destroys handles, rolls back a drag and keeps object selection active"
   const target = { readLocal: out => mat4.copy(out, local), writeLocal: value => mat4.copy(local, value),
     readParentWorld: out => mat4.identity(out) };
   gizmo.SetTarget(target).Install(input);
-  t.mock.method(gizmo.scene, "PickObjectOnly", async () => gizmo.tool.primitives[0]);
+  t.mock.method(gizmo.scene, "_PickObjectOnly", async () => gizmo.tool.primitives[0]);
   const tool = gizmo.tool, destroy = t.mock.method(tool, "Destruct");
   input.Enqueue(pointer("pointerdown"));
   await input.Update();
@@ -251,7 +251,7 @@ test("off destroys handles, rolls back a drag and keeps object selection active"
   assert.equal(gizmo.scene.manipulator, null);
   assert.equal(gizmo.tool, null);
   assert.equal(input._owner, null);
-  t.mock.method(gizmo.scene, "PickObjectOnly", () => assert.fail("off must not pick handles"));
+  t.mock.method(gizmo.scene, "_PickObjectOnly", () => assert.fail("off must not pick handles"));
   gizmo.pickObject = async () => selected;
   let selections = 0;
   gizmo.onSelect = object => { assert.equal(object, selected); selections++; gizmo.SetTarget(target); };
@@ -293,7 +293,7 @@ test("switching off invalidates an outstanding handle pick", async t =>
   gizmo.SetTarget({ readLocal: out => mat4.copy(out, local), writeLocal: value => mat4.copy(local, value),
     readParentWorld: out => mat4.identity(out) });
   const handle = gizmo.tool.primitives[0];
-  t.mock.method(gizmo.scene, "PickObjectOnly", () => pick.promise);
+  t.mock.method(gizmo.scene, "_PickObjectOnly", () => pick.promise);
   const pending = gizmo.HandleInput(pointer("pointerdown"));
   gizmo.SetMode("off");
   pick.resolve(handle);
@@ -406,7 +406,7 @@ for (const mode of ["translation", "rotation", "scaling"])
     const initial = mat4.clone(local), initialWorld = mat4.multiply(mat4.create(), parent, local);
     gizmo.SetTarget({ readLocal: out => mat4.copy(out, local), readParentWorld: out => mat4.copy(out, parent), writeLocal: value => mat4.copy(local, value) });
     close(local, initial);
-    t.mock.method(gizmo.scene, "PickObjectOnly", async () => gizmo.tool.primitives[0]);
+    t.mock.method(gizmo.scene, "_PickObjectOnly", async () => gizmo.tool.primitives[0]);
     assert.equal(await gizmo.HandleInput(pointer("pointerdown")), TnyInputMan.Result.CAPTURE);
     const current = mode === "scaling" ? mat4.create() : mat4.clone(gizmo.tool.localTransform);
     const delta = mode === "translation" ? mat4.fromTranslation(mat4.create(), [7, -2, 5])
@@ -432,7 +432,7 @@ test("a cancelled gizmo pick cannot attach to a replacement target", async t =>
   const gizmo = setupGizmo(t, "translation"), pick = deferred(), local = mat4.create();
   const target = { readLocal: out => mat4.copy(out, local), readParentWorld: out => mat4.identity(out), writeLocal: value => mat4.copy(local, value) };
   gizmo.SetTarget(target);
-  t.mock.method(gizmo.scene, "PickObjectOnly", () => pick.promise);
+  t.mock.method(gizmo.scene, "_PickObjectOnly", () => pick.promise);
   const pending = gizmo.HandleInput(pointer("pointerdown"));
   gizmo.SetTarget(null);
   pick.resolve(gizmo.tool.primitives[0]);
@@ -450,7 +450,7 @@ for (const mode of ["off", "translation"])
     const target = { readLocal: out => mat4.copy(out, local), writeLocal: value => mat4.copy(local, value),
       readParentWorld: out => mat4.identity(out) };
     gizmo.SetTarget(target);
-    t.mock.method(gizmo.scene, "PickObjectOnly", async () => null);
+    t.mock.method(gizmo.scene, "_PickObjectOnly", async () => null);
     gizmo.pickObject = async () => null;
     const selections = [];
     gizmo.onSelect = object => { selections.push(object); gizmo.SetTarget(object); };

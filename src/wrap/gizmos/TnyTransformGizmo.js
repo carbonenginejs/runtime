@@ -1,4 +1,5 @@
 import { BeClasses } from "#exposure/registry";
+import { BlueWrapper } from "#exposure/BlueWrapper";
 import { meta } from "#schema";
 import { mat4 } from "#math/mat4";
 import { vec3 } from "#math/vec3";
@@ -320,7 +321,10 @@ export class TnyTransformGizmo
       const generation = this._generation;
       const view = this.getView();
       this.Sync();
-      const handle = this.target && this.tool ? await this.scene.PickObjectOnly(event.x, event.y, view.projection, view.view, view.viewport) : null;
+      // Carbon gives script PickObjectOnly only through the "PickObject" row (Tr2PrimitiveScene_Blue.cpp:76-77).
+      const handle = this.target && this.tool
+        ? await BlueWrapper.create(this.scene).PyGetAttr("PickObject")(event.x, event.y, view.projection, view.view, view.viewport)
+        : null;
       if (generation !== this._generation) return result.CONSUME;
       if (handle && this.tool.primitives.includes(handle))
       {
