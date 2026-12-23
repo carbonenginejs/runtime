@@ -59,9 +59,9 @@ export class AudActionRecordSetSwitch extends AudActionRecord
   }
 
   /**
-   * Returns Carbon's Python-bridge tuple as a JavaScript array.
+   * Returns the record as Carbon's Python-bridge tuple.
    *
-   * @adapted
+   * @adapted a JavaScript array stands in for the Python tuple Carbon builds with Py_BuildValue.
    * @carbon
    * @returns {Array<string|number>} The record type's name, then the time, emitter ID, switch group and state.
    */

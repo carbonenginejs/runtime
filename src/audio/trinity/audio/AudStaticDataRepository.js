@@ -111,7 +111,7 @@ export class AudStaticDataRepository extends IRoot
   /**
    * Carbon GetData<DataType> (h:68-78): the named record, or null.
    *
-   * @adapted
+   * @adapted takes the map first and no mutex, where Carbon takes (name, dataMap, mutex).
    * @carbon
    * @param {Map<string, object>} map The records by name.
    * @param {string} name The record's name.
@@ -126,7 +126,7 @@ export class AudStaticDataRepository extends IRoot
    * Carbon GetAttribute<DataType, AttrType> (h:82-91): one field of the
    *  named record, or the default when the record is absent.
    *
-   * @adapted
+   * @adapted the attribute is a field name, not a pointer to member; the map comes first and there is no mutex.
    * @carbon
    * @param {Map<string, object>} map The records by name.
    * @param {string} name The record's name.

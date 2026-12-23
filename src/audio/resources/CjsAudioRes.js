@@ -404,9 +404,9 @@ export class CjsAudioRes extends BlueAsyncRes
 
     /**
      * Use the existing physical byte owner instead of opening the logical audio
-     * identifier as a second file. This class is a browser audio adapter.
+     * identifier as a second file. This class is a browser audio adapter. Ours.
      *
-     * @adapted
+     * @implemented
      * @returns {boolean} Whether a backing source is bound.
      */
     _DoOpenStream()
@@ -415,9 +415,9 @@ export class CjsAudioRes extends BlueAsyncRes
     }
 
     /**
-     * Wait for the physical resource without retaining another bank byte view.
+     * Wait for the physical resource without retaining another bank byte view. Ours.
      *
-     * @adapted
+     * @implemented
      * @returns {Promise<number>} Native asynchronous-load result.
      */
     async _DoLoad()
@@ -427,9 +427,9 @@ export class CjsAudioRes extends BlueAsyncRes
     }
 
     /**
-     * The logical file is usable once its backing load has completed.
+     * The logical file is usable once its backing load has completed. Ours.
      *
-     * @adapted
+     * @implemented
      * @returns {boolean} Whether its backing source remains bound.
      */
     _DoPrepare()

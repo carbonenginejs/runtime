@@ -156,9 +156,9 @@ export class CjsAudioBufferRes extends BlueAsyncRes
     _bytes = null;
 
     /**
-     * Adopt the audio reader's bytes after cancellation checks.
+     * Adopt the audio reader's bytes after cancellation checks. Ours.
      *
-     * @adapted
+     * @implemented
      * @returns {Promise<number>} Native success code after adopting the physical bytes.
      */
     async _DoLoad()
@@ -169,9 +169,9 @@ export class CjsAudioBufferRes extends BlueAsyncRes
     }
 
     /**
-     * Audio decoding is performed by its consuming playback layer.
+     * Audio decoding is performed by its consuming playback layer. Ours.
      *
-     * @adapted
+     * @implemented
      * @returns {boolean} Whether physical bytes are resident.
      */
     _DoPrepare()

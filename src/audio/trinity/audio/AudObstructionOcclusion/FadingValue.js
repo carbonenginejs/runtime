@@ -22,7 +22,7 @@ export class FadingValue
   /**
    * Clamps and stores the next fade target.
    *
-   * @adapted
+   * @implemented
    * @param {number} target The target, clamped to 0..1.
    */
   SetTarget(target)
@@ -33,7 +33,7 @@ export class FadingValue
   /**
    * Advances linearly by one clock delta and reports a live-value change.
    *
-   * @adapted
+   * @adapted clamps to the target only; std::clamp's old-value bound (cpp:379, 383) acts only on a negative step.
    * @param {number} deltaSeconds The elapsed time in seconds.
    * @param {number} fadeRate The fade speed in value units per second; 0 or less snaps to the target.
    * @returns {boolean} Whether the current value changed.
@@ -67,7 +67,7 @@ export class FadingValue
   /**
    * Applies the target immediately for a newly tracked emitter.
    *
-   * @adapted
+   * @implemented
    */
   SnapToTarget()
   {

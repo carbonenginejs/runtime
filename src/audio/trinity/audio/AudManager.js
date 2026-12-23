@@ -193,7 +193,7 @@ export class AudManager extends IRoot
   /**
    * Carbon method GetState.
    *
-   * @adapted
+   * @adapted the state is a string, where Carbon returns the AudioState enum (AudManager.h:38-43, 97).
    * @carbon
    * @returns {string} The state: "uninitialized", "disabled" or "enabled".
    */
@@ -2556,9 +2556,9 @@ export class AudManager extends IRoot
   };
 
   /**
-   * Native Wwise output-device replacement has no WebAudio equivalent.
+   * Carbon method EnableSpatialAudio (AudManager.cpp:1149): switches Wwise's output to the spatial audio device.
    *
-   * @notSupported
+   * @notSupported Web Audio has no Wwise output-device replacement (AK::SoundEngine::ReplaceOutput).
    * @returns {boolean} False.
    */
   EnableSpatialAudio()
@@ -2567,9 +2567,9 @@ export class AudManager extends IRoot
   }
 
   /**
-   * Native Wwise output-device replacement has no WebAudio equivalent.
+   * Carbon method DisableSpatialAudio (AudManager.cpp:1047): switches Wwise's output to the stereo audio device.
    *
-   * @notSupported
+   * @notSupported Web Audio has no Wwise output-device replacement (AK::SoundEngine::ReplaceOutput).
    * @returns {boolean} False.
    */
   DisableSpatialAudio()
@@ -2578,9 +2578,9 @@ export class AudManager extends IRoot
   }
 
   /**
-   * OS/Wwise spatial-output support cannot be inferred from a WebAudio panner.
+   * Carbon method SpatialAudioIsSupported (AudManager.cpp:721-724): whether the output device supports spatial audio.
    *
-   * @notSupported
+   * @notSupported Web Audio does not report it; Carbon asks Wwise (AK::SoundEngine::GetDeviceSpatialAudioSupport).
    * @returns {boolean} False.
    */
   SpatialAudioIsSupported()
@@ -2589,9 +2589,10 @@ export class AudManager extends IRoot
   }
 
   /**
-   * Native audio-device callbacks have no owned browser equivalent.
+   * Carbon method RegisterAudioDeviceChangeCallback (AudManager.cpp:1310-1314): the callback hears, after each Wwise
+   * audio-device change, whether the device supports spatial audio.
    *
-   * @notSupported
+   * @notSupported Web Audio reports no Wwise audio-device status or spatial-audio support.
    * @param {*} callback The device-change callback; not stored.
    * @returns {boolean} False.
    */
@@ -2601,9 +2602,9 @@ export class AudManager extends IRoot
   }
 
   /**
-   * Native Wwise profiler capture is unavailable in WebAudio.
+   * Carbon method StartProfilerCapture (AudManager.cpp:1588): starts a Wwise profiler capture to a file.
    *
-   * @notSupported
+   * @notSupported there is no Wwise profiler in the browser (AK::SoundEngine::StartProfilerCapture).
    * @returns {boolean} False.
    */
   StartProfilerCapture()
@@ -2612,9 +2613,9 @@ export class AudManager extends IRoot
   }
 
   /**
-   * Native Wwise profiler capture is unavailable in WebAudio.
+   * Carbon method StopProfilerCapture (AudManager.cpp:1629): stops the Wwise profiler capture.
    *
-   * @notSupported
+   * @notSupported there is no Wwise profiler in the browser (AK::SoundEngine::StopProfilerCapture).
    * @returns {boolean} False.
    */
   StopProfilerCapture()
@@ -2623,9 +2624,9 @@ export class AudManager extends IRoot
   }
 
   /**
-   * Native Wwise profiler capture is unavailable in WebAudio.
+   * Carbon method IsProfilerCapturing (AudManager.cpp:1652-1655): whether a Wwise profiler capture is running.
    *
-   * @notSupported
+   * @notSupported there is no Wwise profiler in the browser, so no capture runs.
    * @returns {boolean} False.
    */
   IsProfilerCapturing()

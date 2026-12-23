@@ -37,11 +37,9 @@ export class AudActionLogCB extends IAudActionLog
   /**
    * Registers the callback used by Flush; null unregisters without clearing records.
    *
-   * Carbon stores a BlueScriptCallback (audio/src/AudActionLog.cpp:131-134); a
-   * function is wrapped at the boundary (BlueScriptCallback.from), anything else
-   * throws, and undefined also unregisters the callback.
+   * Carbon stores a BlueScriptCallback (audio/src/AudActionLog.cpp:131-134).
    *
-   * @adapted
+   * @adapted a function is wrapped by BlueScriptCallback.from, anything else throws, and undefined also unregisters.
    * @param {Function|BlueScriptCallback|null|undefined} callback Record recipient.
    * @returns {void}
    * @throws {TypeError} If the callback cannot be invoked.

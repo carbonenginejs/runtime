@@ -147,7 +147,7 @@ export class AudObstructionOcclusion
   /**
    * Sets the obstruction and occlusion targets for a registered emitter.
    *
-   * @adapted
+   * @adapted snaps only a newly tracked emitter; Carbon snaps a culled or silent one (cpp:112-125, h:119-129).
    * @carbon
    * @param {number} emitterID The emitter's game-object ID.
    * @param {number} obstruction The obstruction target, clamped to 0..1.
@@ -191,7 +191,7 @@ export class AudObstructionOcclusion
   /**
    * Maps caller-supplied blockage to Carbon's acoustics-aware targets.
    *
-   * @adapted
+   * @adapted OcclusionForBlockage (cpp:135-141) is inlined, as the sightline pass that shares it is not ported.
    * @carbon
    * @param {number} emitterID The emitter's game-object ID.
    * @param {number} blockage The blockage: the occlusion target, or 0 while spatial-audio geometry is enabled.
@@ -212,7 +212,7 @@ export class AudObstructionOcclusion
   /**
    * Returns the live, mid-fade occlusion value for one emitter.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {number} emitterID The emitter's game-object ID.
    * @returns {number} The current occlusion, or 0 when the emitter is not tracked.
@@ -239,7 +239,7 @@ export class AudObstructionOcclusion
   /**
    * Drops one emitter immediately when its game object is unregistered.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {number} emitterID The emitter's game-object ID.
    */
@@ -252,7 +252,7 @@ export class AudObstructionOcclusion
   /**
    * Forgets every emitter and resets the fade clock.
    *
-   * @adapted
+   * @adapted no m_hasRefreshed to clear (cpp:313): it belongs to the sightline pass, which is not ported.
    * @carbon
    */
   Reset()
@@ -266,7 +266,7 @@ export class AudObstructionOcclusion
   /**
    * Fades every tracked emitter back to clear.
    *
-   * @adapted
+   * @implemented
    * @carbon
    */
   ClearAll()
@@ -282,7 +282,7 @@ export class AudObstructionOcclusion
   /**
    * Returns whether new caller-supplied targets are accepted.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @returns {boolean} Whether new targets are accepted.
    */
@@ -294,7 +294,7 @@ export class AudObstructionOcclusion
   /**
    * Enables target input or fades every existing target to clear.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {boolean} value Whether new targets are accepted.
    */
@@ -316,7 +316,7 @@ export class AudObstructionOcclusion
   /**
    * Returns the linear fade speed in value units per second.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @returns {number} The fade rate in value units per second.
    */
@@ -328,7 +328,7 @@ export class AudObstructionOcclusion
   /**
    * Stores Carbon's nonnegative linear fade speed.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @param {number} value The fade rate in value units per second; a negative value stores 0.
    */
@@ -340,7 +340,7 @@ export class AudObstructionOcclusion
   /**
    * Delivers one live value to the installed ICjsWwiseSoundEngine backend, if any.
    *
-   * @adapted
+   * @adapted the passed backend stands in for AK::SoundEngine::SetObjectObstructionAndOcclusion (cpp:290-298).
    * @renamed SendToWwise
    * @carbon
    * @param {?object} backend The sound-engine backend, or null.
