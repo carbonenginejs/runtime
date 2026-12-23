@@ -193,7 +193,10 @@ export class Tr2PlaneConstraint extends ITr2GenericParticleConstraint
   /**
    * Resolves the position, velocity and radius elements and binds the attached generators, marking the constraint valid only when all of them resolve.
    *
-   * @adapted element records stand for Carbon's copied structs, null for offset -1; returns the validity set in m_isValid.
+   * @adapted element records stand for Carbon's copied structs, null for offset -1; returns the validity set in
+   *   m_isValid. Renormalizes the plane, which Carbon's Bind does not. Writes neither of Carbon's two error logs.
+   *   Resolves the radius component by map key, custom name or semantic name, where Carbon looks up a CUSTOM name.
+   *   Fails only on a generator Bind that returns exactly false.
    * @param {Tr2ParticleSystem} particleSystem The owning particle system.
    * @returns {boolean} True when the constraint is valid.
    * @carbon
@@ -226,7 +229,10 @@ export class Tr2PlaneConstraint extends ITr2GenericParticleConstraint
   /**
    * Pushes particles that crossed the plane back to its surface, reflects their velocity with elasticity, friction and noise, and fires the generators and on-collision emitters.
    *
-   * @adapted no particle pointers: reads the bound element views, not particles and strides; returns the collision count.
+   * @adapted no particle pointers: reads the bound element views, not particles and strides; returns the collision
+   *   count. The radius dot reads only the radius element's own components, where Carbon reads four floats. A NaN
+   *   plane distance or velocity dot counts as a collision, where Carbon's test skips the particle. The reflection
+   *   noise draws z, y, x, an order C++ leaves unspecified.
    * @param {object} arguments_ Arguments for the on-collision emitters.
    * @param {Array<Float32Array>} _buffers Particle data, one array per element; not read, the bound element views are
    *   used.

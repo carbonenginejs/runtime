@@ -165,7 +165,9 @@ export class Tr2SphereConstraint extends ITr2GenericParticleConstraint
   /**
    * Resolves the position, velocity and radius elements and binds the attached generators, marking the constraint valid only when all of them resolve.
    *
-   * @adapted element records stand for Carbon's copied structs, null for offset -1; returns the validity set in m_isValid.
+   * @adapted element records stand for Carbon's copied structs, null for offset -1; returns the validity set in
+   *   m_isValid. Writes neither of Carbon's two error logs. Resolves the radius component by map key, custom name or
+   *   semantic name, where Carbon looks up a CUSTOM name. Fails only on a generator Bind that returns exactly false.
    * @param {Tr2ParticleSystem} particleSystem The owning particle system.
    * @returns {boolean} True when the constraint is valid.
    * @carbon
