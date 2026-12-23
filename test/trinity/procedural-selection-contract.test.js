@@ -4,6 +4,7 @@ import {
   EveChildRef, EveProceduralMethodAttributeMapParameter, EveProceduralMethodCyclingParameter,
   EveProceduralMethodRandomParameter, EveProceduralMethodThresholdParameter
 } from "../../npm/dist/trinity/index.js";
+import { EveProceduralMethodRandom } from "../../npm/dist/trinity/eve/child/procedural/selection/EveProceduralMethodRandom.js";
 
 const cases = [
   [EveProceduralMethodAttributeMapParameter, "EveProceduralMethodAttributeMapParameter.cpp:57-63"],
@@ -69,4 +70,20 @@ test("cycling parameters retain the loaded restart and explicit reload branches"
   parameter.reloadRequired = true;
   parameter.Load();
   assert.deepEqual(calls, [["reload", true]], "EveProceduralMethodCyclingParameter.cpp:78-82");
+});
+
+test("EveProceduralMethodRandom divides by a zero total weight, so a loaded zero weighting selects no child (EveProceduralMethodRandom.cpp:58-75; CE-414)", () =>
+{
+  const method = new EveProceduralMethodRandom();
+  const parameter = new EveProceduralMethodRandomParameter();
+  // A loaded weighting is not clamped; only a changed one is (EveProceduralMethodRandomParameter.cpp:37-40).
+  parameter.weighting = 0;
+  method.parameters.Append(parameter);
+  method.GenerateParameterMapping();
+  assert.equal(method.totalWeight, 0);
+
+  method.selectedChild = 0;
+  method.SelectARandomParameter();
+  assert.equal(method.selectedChild, -1);
+  assert.equal(method.IsSelectedChildModified(), true);
 });
