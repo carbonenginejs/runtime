@@ -15,7 +15,7 @@ import {
   EveSOFDataRace
 } from "../../../npm/dist/sof/index.js";
 import { getRegisteredClassName } from "../../../npm/dist/blue/exposure/className.js";
-import { installSofResMan, sofCatalogue } from "../../support/sofResMan.js";
+import { genericRecord, installSofResMan, sofCatalogue } from "../../support/sofResMan.js";
 // The object build needs every class the SOF names registered, as CjsLibrary's Blue has them.
 import "../../../npm/dist/trinity/index.js";
 import "../../../npm/dist/audio/trinity/index.js";
@@ -41,7 +41,7 @@ function primaryArea(material)
 function files()
 {
   return {
-    [`${BASE}/generic.black`]: () => ({ genericWreckMaterial: { material1: "wreck" } }),
+    [`${BASE}/generic.black`]: () => genericRecord({ genericWreckMaterial: { material1: "wreck" } }),
     [`${BASE}/hulls/test.black`]: () => record(EveSOFDataHull, { name: "test", buildClass: 0, opaqueAreas: [], boundingSphere: [0, 0, 0, 1] }),
     [`${BASE}/hulls/unused.black`]: () => record(EveSOFDataHull, { name: "unused", buildClass: 0, opaqueAreas: [], boundingSphere: [0, 0, 0, 1] }),
     [`${BASE}/hulls/pod.black`]: () => record(EveSOFDataHull, { name: "pod", buildClass: 0, opaqueAreas: [], boundingSphere: [0, 0, 0, 1] }),
@@ -110,7 +110,7 @@ function fullDoor()
 function catalogue()
 {
   return sofCatalogue({
-    generic: {},
+    generic: genericRecord({}),
     hull: [ record(EveSOFDataHull, { name: "test", buildClass: 0, opaqueAreas: [], boundingSphere: [0, 0, 0, 1] }) ],
     faction: [ record(EveSOFDataFaction, { name: "neutral" }) ],
     race: [ record(EveSOFDataRace, { name: "neutral" }) ],
@@ -166,7 +166,7 @@ test("lazy LoadData with an unreadable generic.black installs nothing and reads 
   await sof.LoadData();
   assert.deepEqual(reads, [`${BASE}/generic.black`]);
   assert.equal(sof.factory.dataMgr.HasGenericData(), false);
-  assert.equal(sof.factory.dataMgr.GetGenericData().genericWreckMaterialData.materialNames.size, 0);
+  assert.equal(sof.factory.dataMgr.GetGenericData().genericWreckMaterial, null);
 
   await sof.LoadData();
   assert.deepEqual(reads, [`${BASE}/generic.black`, `${BASE}/generic.black`]);

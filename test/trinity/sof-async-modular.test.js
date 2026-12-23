@@ -4,7 +4,7 @@ import { setImmediate as nextTurn } from "node:timers/promises";
 import { composeStubResMan } from "../support/stubResMan.js";
 import { blue } from "../../npm/dist/blue/index.js";
 import { EveSOF } from "../../npm/dist/sof/index.js";
-import { factionRecord, hullRecord, installSofResMan, race, sofCatalogue } from "../support/sofResMan.js";
+import { factionRecord, genericRecord, hullRecord, installSofResMan, race, sofCatalogue } from "../support/sofResMan.js";
 import { EveStation2, EveChildPartData, EveChildMesh, EveModularObjectModifier, CreateModularObject } from "../../npm/dist/trinity/eve/index.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import { quat } from "../../npm/dist/global/math/quat.js";
@@ -19,7 +19,7 @@ function deferred()
 function data()
 {
   return {
-    generic: {},
+    generic: genericRecord({}),
     hull: [hullRecord({ name: "part", buildClass: 0, opaqueAreas: [], boundingSphere: [0, 0, 0, 2] })],
     faction: [factionRecord({ name: "neutral" })], race: [race({ name: "neutral" })], material: [], pattern: [], layout: []
   };

@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { setImmediate as nextTurn } from "node:timers/promises";
 import { EveSOF } from "../../../npm/dist/sof/index.js";
 import { getRegisteredClassName } from "../../../npm/dist/blue/exposure/className.js";
-import { factionRecord, hullRecord, installSofResMan, material, race, sofCatalogue } from "../../support/sofResMan.js";
+import { areaMaterialRecord, factionRecord, genericRecord, hullRecord, installSofResMan, material, race, sofCatalogue } from "../../support/sofResMan.js";
 // The object builds (Fetch, BuildFromDNA, Build) need every class the SOF names registered, as
 // CjsLibrary's Blue has them; the values builds need none.
 import "../../../npm/dist/trinity/index.js";
@@ -16,7 +16,7 @@ const BASE_PATH = "res:/dx9/model/spaceobjectfactory";
 function catalog()
 {
   return sofCatalogue({
-    generic: {},
+    generic: genericRecord({}),
     hull: [hullRecord({ name: "test", buildClass: 0, opaqueAreas: [], boundingSphere: [0, 0, 0, 1] })],
     faction: [factionRecord({ name: "neutral" })],
     race: [race({ name: "neutral" })],
@@ -109,7 +109,7 @@ test("changing the monolithic data path invalidates readiness and rejects supers
 async function lazyFactory(source)
 {
   const data = catalog();
-  data.generic.genericWreckMaterial = { material1: "wreck" };
+  data.generic.genericWreckMaterial = areaMaterialRecord({ material1: "wreck" });
   const records = new Map([
     [`${BASE_PATH}/generic.black`, data.generic],
     // The record resMan builds: FetchHull answers its values.
@@ -227,7 +227,7 @@ for (const delayed of ["generic.black", "materials/wreck.black"])
     const old = assert.rejects(builder.EnsureGeneric(), /catalog replaced while loading/);
     await started.promise;
     const replacement = catalog();
-    replacement.generic.genericWreckMaterial = { material1: "replacement" };
+    replacement.generic.genericWreckMaterial = areaMaterialRecord({ material1: "replacement" });
     replacement.material = [material({ name: "replacement", parameters: [] })];
     builder.SetData(replacement);
     await builder.EnsureGeneric();
@@ -261,7 +261,7 @@ test("failed lazy catalog replacement invalidates readiness before manager table
   const { sof, reads } = (await lazyFactory(async () => {}));
   const builder = (await sof.GetSofLibraryBuilder());
   await builder.EnsureGeneric();
-  assert.throws(() => builder.SetData({ generic: {}, hull: [null] }), /could not install/);
+  assert.throws(() => builder.SetData({ generic: genericRecord({}), hull: [null] }), /could not install/);
   assert.equal(sof.dataMgr.HasGenericData(), false);
   await builder.EnsureGeneric();
   assert.equal(sof.dataMgr.HasGenericData(), true);
@@ -272,7 +272,7 @@ test("failed lazy catalog replacement invalidates readiness before manager table
 test("ordinary readiness retries a failed forced material refresh instead of accepting stale material", async () => {
   let materialReads = 0;
   const sof = (await new EveSOF().Register({ lazyData: { source: async path => {
-    if (path.endsWith("/generic.black")) return { genericWreckMaterial: { material1: "wreck" } };
+    if (path.endsWith("/generic.black")) return genericRecord({ genericWreckMaterial: { material1: "wreck" } });
     assert.ok(path.endsWith("/materials/wreck.black"));
     materialReads++;
     if (materialReads === 2) throw new Error("forced material temporarily unavailable");
@@ -291,7 +291,7 @@ test("ordinary readiness retries the generic record after a forced generic read 
   const sof = (await new EveSOF().Register({ lazyData: { source: async () => {
     genericReads++;
     if (genericReads === 2) throw new Error("forced generic temporarily unavailable");
-    return { areaShaderLocation: `res:/generation${genericReads}` };
+    return genericRecord({ areaShaderLocation: `res:/generation${genericReads}` });
   } } }));
   const builder = (await sof.GetSofLibraryBuilder());
   await builder.EnsureGeneric();

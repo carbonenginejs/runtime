@@ -12,6 +12,7 @@ import { EveSOFDataBooster } from "../../npm/dist/sof/shared/EveSOFDataBooster.j
 import { EveSOFDataBoosterShape } from "../../npm/dist/sof/shared/EveSOFDataBoosterShape.js";
 import { EveSOFDataRace } from "../../npm/dist/sof/race/EveSOFDataRace.js";
 import { EveSOFDataMgr } from "../../npm/dist/sof/EveSOFDataMgr.js";
+import { EveSOFDataGeneric } from "../../npm/dist/sof/generic/EveSOFDataGeneric.js";
 /** An object's persisted members as Graph's writer writes them, defaults included: Carbon's names, `_type`, `_id` and `_ref`. */
 function Written(object)
 {
@@ -78,7 +79,7 @@ test("Race owner hydration and copying preserve shared shapes and manager projec
   assert.notEqual(copy.booster.shape0.noiseAmplitureStart, race.booster.shape0.noiseAmplitureStart);
   const manager = new EveSOFDataMgr();
   copy.booster.warpShape0 = null;
-  assert.equal(manager.SetData({ hull: [], faction: [], race: [copy], material: [], pattern: [], layout: [], generic: {} }), true);
+  assert.equal(manager.SetData({ hull: [], faction: [], race: [copy], material: [], pattern: [], layout: [], generic: new EveSOFDataGeneric() }), true);
   // Bug (EveSOFDataMgr.cpp:1446-1458; Carbon known defect CE-416): copyShape reads a null shape unchecked; ours throws.
   assert.throws(() => manager.GetRaceData(copy.name), TypeError);
   copy.booster.warpShape0 = new EveSOFDataBoosterShape();

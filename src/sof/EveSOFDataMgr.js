@@ -10,20 +10,11 @@ import { ClassInfo } from "#exposure/ClassInfo";
 import { blue } from "#blue";
 import * as CcpLog from "#logging";
 import { EveSOFData } from "./EveSOFData.js";
-import { EveSOFDataFactionColorSet } from "./faction/EveSOFDataFactionColorSet.js";
 import { EveSOFDataMaterial } from "./shared/EveSOFDataMaterial.js";
 import { EveSOFDataRace } from "./race/EveSOFDataRace.js";
+import { EveSOFDataGeneric } from "./generic/EveSOFDataGeneric.js";
 import { EveSOFDataPattern } from "./pattern/EveSOFDataPattern.js";
 import { EveSOFUtils } from "./shared/EveSOFUtils.js";
-
-// CARBON'S DEFAULTS FOR ABSENT COLOUR TYPES. A .black record stores only the
-// fields that differ from the class default, so a missing colour type means
-// the constructor's value, never 0 (Primary): EveSOFDataAreaMaterial's glow
-// is Hull (EveSOFData.cpp:32), EveSOFDataRace's heat glows Booster and
-// Reactor (EveSOFData.cpp:356-357). Falling back to 0 gave every hull area
-// the faction's Primary colour as its glow - an ordinary colour where an HDR
-// glow belongs, about ten times too dark.
-const { TYPE_HULL } = EveSOFDataFactionColorSet.ColorType;
 
 
 /**
@@ -96,8 +87,12 @@ export class EveSOFDataMgr extends IRoot
   /** @carbon */
   _layoutData = new Map();
 
-  /** @carbon */
-  _genericData = createGenericData(null);
+  /**
+   * The generic record; a default one until generic data is installed.
+   * @type {EveSOFDataGeneric}
+   * @carbon
+   */
+  _genericData = new EveSOFDataGeneric();
 
   /** Ours: whether generic catalog data has been installed (HasGenericData). */
   _hasGenericData = false;
@@ -177,7 +172,7 @@ export class EveSOFDataMgr extends IRoot
     if (!indexNamed(data.pattern, this._patternData, null)) return false;
     if (!indexNamed(data.layout, this._layoutData, null)) return false;
     if (!data.generic) return false;
-    this._genericData = createGenericData(data.generic);
+    this._genericData = data.generic;
     this._hasGenericData = true;
     return true;
   }
@@ -380,11 +375,10 @@ export class EveSOFDataMgr extends IRoot
   }
 
   /**
-   * Exposes the current normalized generic projection used by DNA and SOF
-   * assembly.
+   * Returns the generic record.
    *
-   * @implemented
-   * @returns {object} The generic projection; an empty one until generic data is installed.
+   * @adapted Returns the generic record, which callers read directly; Carbon returns the GenericData it generated at load (EveSOFDataGeneric.generateGenericData).
+   * @returns {EveSOFDataGeneric} The generic record; a default one until generic data is installed.
    * @carbon
    */
   GetGenericData()
@@ -617,24 +611,22 @@ export class EveSOFDataMgr extends IRoot
   }
 
   /**
-   * Rejects a missing value, otherwise replaces the manager's normalized generic
-   * projection.
+   * Rejects a missing value, otherwise replaces the manager's generic record.
    *
    * @implemented
-   * @param {object} value The generic record.
+   * @param {EveSOFDataGeneric} value The generic record.
    * @returns {boolean} True when installed; false when `value` is missing.
    */
   UpdateGeneric(value)
   {
     if (!value) return false;
-    this._genericData = createGenericData(value);
+    this._genericData = value;
     this._hasGenericData = true;
     return true;
   }
 
   /**
-   * Empties every named projection table and restores an empty normalized
-   * generic record.
+   * Empties every named record table and restores a default generic record.
    */
   _clear()
   {
@@ -644,7 +636,7 @@ export class EveSOFDataMgr extends IRoot
     this._materialData.clear();
     this._patternData.clear();
     this._layoutData.clear();
-    this._genericData = createGenericData(null);
+    this._genericData = new EveSOFDataGeneric();
     this._hasGenericData = false;
   }
 
@@ -892,303 +884,6 @@ function projectHull(value)
     audioPosition: copyArray(value.audioPosition, [0, 0, 0]),
     defaultPattern: EveSOFUtils.generatePatternProjectionData(value.defaultPattern ? value.defaultPattern.transformLayer1 : null)
   };
-}
-
-function projectTextureMap(values)
-{
-  const result = new Map();
-  for (const value of Array.isArray(values) ? values : [])
-  {
-    if (value) result.set(String(value.name ?? ""), { resFilePath: String(value.resFilePath ?? "") });
-  }
-  return new Map([...result].sort(([a], [b]) => a.localeCompare(b)));
-}
-
-/**
- * The manager's generic projection of a generic record. With no record it is Carbon's default-constructed
- * GenericData (EveSOFDataMgr.h:802-831): every member empty, strings "". Carbon leaves turretAreaType uninitialized;
- * it takes EveSOFDataGeneric's default, 0.
- *
- * @param {?object} value The generic record, or null.
- * @returns {object} The projection.
- */
-function createGenericData(value)
-{
-  if (!value)
-  {
-    return {
-      resPathDefaultAlliance: "",
-      resPathDefaultCorp: "",
-      resPathDefaultCeo: "",
-      shaderPrefix: "",
-      shaderPrefixAnimated: "",
-      areaShaderLocation: "",
-      decalShaderLocation: "",
-      materialPrefixes: [],
-      patternMaterialPrefixes: [],
-      variants: new Map(),
-      areaShaderData: new Map(),
-      decalShaderData: new Map(),
-      decalMinScreenSize: [0, 0, 0, 0, 0, 0, 0],
-      categoryData: new Map(),
-      genericWreckMaterialData: createAreaMaterialData(),
-      damage: projectGenericDamage(null),
-      hullDamage: projectGenericHullDamage(null),
-      swarmBehavior: projectSwarmBehavior(null),
-      bannerShader: null,
-      turretAreaType: 0
-    };
-  }
-
-  const materialPrefixes = (Array.isArray(value.materialPrefixes) ? value.materialPrefixes : [])
-    .map(item => typeof item === "string" ? item : String(item.str ?? ""));
-  const patternMaterialPrefixes = (Array.isArray(value.patternMaterialPrefixes) ? value.patternMaterialPrefixes : [])
-    .map(item => typeof item === "string" ? item : String(item.str ?? ""));
-  const areaShaderData = new Map();
-  for (const shader of Array.isArray(value.areaShaders) ? value.areaShaders : [])
-  {
-    if (shader) areaShaderData.set(String(shader.shader), projectGenericShader(shader));
-  }
-  const decalShaderData = new Map();
-  for (const shader of Array.isArray(value.decalShaders) ? value.decalShaders : [])
-  {
-    if (shader) decalShaderData.set(String(shader.shader), {
-      parameters: (Array.isArray(shader.parameters) ? shader.parameters : [])
-        .map(item => typeof item === "string" ? item : String(item.str ?? "")),
-      defaultTextures: projectTextureMap(shader.defaultTextures),
-      parentTextures: (Array.isArray(shader.parentTextures) ? shader.parentTextures : [])
-        .map(item => typeof item === "string" ? item : String(item.str ?? "")),
-      additive: shader.additive === true
-    });
-  }
-  const variants = new Map();
-  for (const variant of Array.isArray(value.variants) ? value.variants : [])
-  {
-    if (!variant.hullArea) continue;
-    variants.set(String(variant.name), {
-      ...variant,
-      hullAreaData: variant.hullArea
-    });
-  }
-  const categoryData = new Map();
-  for (const category of Array.isArray(value.hullCategoriesData) ? value.hullCategoriesData : [])
-  {
-    if (category.name) categoryData.set(String(category.name), Number(category.reflectionMode ?? 0));
-  }
-  return {
-    ...value,
-    materialPrefixes,
-    patternMaterialPrefixes,
-    areaShaderData,
-    decalShaderData,
-    categoryData,
-    decalMinScreenSize: [
-      Number(value.decalMinScreenSizeSTANDARD ?? 0),
-      Number(value.decalMinScreenSizeKILLCOUNTER ?? 0),
-      Number(value.decalMinScreenSizeHOLE ?? 0),
-      Number(value.decalMinScreenSizeCYLINDRICAL ?? 0),
-      Number(value.decalMinScreenSizeGLOWCYLINDRICAL ?? 0),
-      Number(value.decalMinScreenSizeGLOWSTANDARD ?? 0),
-      Number(value.decalMinScreenSizeLOGO ?? 0)
-    ],
-    genericWreckMaterialData: projectSingleAreaMaterial(value.genericWreckMaterial, 5),
-    damage: projectGenericDamage(value.damage),
-    hullDamage: projectGenericHullDamage(value.hullDamage),
-    swarmBehavior: projectSwarmBehavior(value.swarm),
-    variants,
-    bannerShader: value.bannerShader ? projectGenericShader(value.bannerShader) : null
-  };
-}
-
-function projectSwarmBehavior(value)
-{
-  if (!value) value = {};
-  return {
-    mass: 1,
-    speedMultiplier: Number(value.speedMultiplier ?? 1.1),
-    speedMinimum: Number(value.speedMinimum ?? 10),
-    agility: 2,
-    maxDistance0: Number(value.maxDistance0 ?? 500),
-    maxDistance1: Number(value.maxDistance1 ?? 125),
-    timeMultiplier: 1,
-    maxTime: Number(value.maxTime ?? 0.2),
-    speed0: Number(value.speed0 ?? 700),
-    speed1: Number(value.speed1 ?? 1000),
-    weightCohesion: Number(value.weightCohesion ?? 0.1),
-    weightSeparation: Number(value.weightSeparation ?? 0.1),
-    separationDistance: Number(value.separationDistance ?? 250),
-    weightAlign: Number(value.weightAlign ?? 50),
-    weightWander: Number(value.weightWander ?? 0.33),
-    wanderFluctuation: Number(value.wanderFluctuation ?? 0.05),
-    wanderDistance: Number(value.wanderDistance ?? 100),
-    wanderRadius: Number(value.wanderRadius ?? 80),
-    weightAnchor: Number(value.weightAnchor ?? 0.5),
-    anchorRadius0: Number(value.anchorRadius0 ?? 75),
-    anchorRadius1: Number(value.anchorRadius1 ?? 250),
-    weightDecelerate: Number(value.weightDeceleration ?? 0.1),
-    maxDeceleration: Number(value.maxDeceleration ?? 200),
-    weightFormation: Number(value.weightFormation ?? 1),
-    formationDistance: Number(value.formationDistance ?? 50)
-  };
-}
-
-function projectGenericDamage(value)
-{
-  if (!value)
-  {
-    value = {};
-  }
-  return {
-    flickerPerlinSpeed: Number(value.flickerPerlinSpeed ?? 0),
-    flickerPerlinAlpha: Number(value.flickerPerlinAlpha ?? 0),
-    flickerPerlinBeta: Number(value.flickerPerlinBeta ?? 0),
-    flickerPerlinN: Number(value.flickerPerlinN ?? 0),
-    armorParticleRate: Number(value.armorParticleRate ?? 0),
-    armorParticleAngle: Number(value.armorParticleAngle ?? 0),
-    armorParticleMinMaxSpeed: copyArray(value.armorParticleMinMaxSpeed, [0, 0]),
-    armorParticleMinMaxLifeTime: copyArray(value.armorParticleMinMaxLifeTime, [0, 0]),
-    armorParticleSizes: copyArray(value.armorParticleSizes, [0, 0, 0, 0]),
-    armorParticleColors: [
-      copyVector(value.armorParticleColor0),
-      copyVector(value.armorParticleColor1),
-      copyVector(value.armorParticleColor2),
-      copyVector(value.armorParticleColor3)
-    ],
-    armorParticleTextureIndex: Number(value.armorParticleTextureIndex ?? 0),
-    armorParticleVelocityStretchRotation: Number(value.armorParticleVelocityStretchRotation ?? 0),
-    armorParticleDrag: Number(value.armorParticleDrag ?? 0),
-    armorParticleTurbulenceAmplitude: Number(value.armorParticleTurbulenceAmplitude ?? 0),
-    armorParticleTurbulenceFrequency: Number(value.armorParticleTurbulenceFrequency ?? 0),
-    armorParticleColorMidPoint: Number(value.armorParticleColorMidPoint ?? 0),
-    armorShader: String(value.armorShader ?? ""),
-    shieldShaderEllipsoid: String(value.shieldShaderEllipsoid ?? ""),
-    shieldShaderHull: String(value.shieldShaderHull ?? ""),
-    shieldGeometryResFilePath: String(value.shieldGeometryResFilePath ?? "")
-  };
-}
-
-function projectGenericHullDamage(value)
-{
-  if (!value)
-  {
-    value = {};
-  }
-  return {
-    hullParticleRate: Number(value.hullParticleRate ?? 0),
-    hullParticleAngle: Number(value.hullParticleAngle ?? 0),
-    hullParticleInnerAngle: Number(value.hullParticleInnerAngle ?? 0),
-    hullParticleColorMidpoint: Number(value.hullParticleColorMidpoint ?? 0),
-    hullParticleMinMaxSpeed: copyArray(value.hullParticleMinMaxSpeed, [0, 0]),
-    hullParticleMinMaxLifeTime: copyArray(value.hullParticleMinMaxLifeTime, [0, 0]),
-    hullParticleSizes: copyArray(value.hullParticleSizes, [0, 0, 0, 0]),
-    hullParticleColors: [
-      copyVector(value.hullParticleColor0),
-      copyVector(value.hullParticleColor1),
-      copyVector(value.hullParticleColor2),
-      copyVector(value.hullParticleColor3)
-    ],
-    hullParticleTextureIndex: Number(value.hullParticleTextureIndex ?? 0),
-    hullParticleVelocityStretchRotation: Number(value.hullParticleVelocityStretchRotation ?? 0),
-    hullParticleDrag: Number(value.hullParticleDrag ?? 0),
-    hullParticleTurbulenceAmplitude: Number(value.hullParticleTurbulenceAmplitude ?? 0),
-    hullParticleTurbulenceFrequency: Number(value.hullParticleTurbulenceFrequency ?? 0)
-  };
-}
-
-function projectGenericShader(value)
-{
-  const defaultTextures = new Map();
-  for (const texture of Array.isArray(value.defaultTextures) ? value.defaultTextures : [])
-  {
-    if (texture) defaultTextures.set(String(texture.name), { resFilePath: String(texture.resFilePath ?? "") });
-  }
-  const defaultParameters = new Map();
-  for (const parameter of Array.isArray(value.defaultParameters) ? value.defaultParameters : [])
-  {
-    if (parameter) defaultParameters.set(String(parameter.name), flattenParameterValue(parameter));
-  }
-  const parameters = (Array.isArray(value.parameters) ? value.parameters : [])
-    .map(item => typeof item === "string" ? item : String(item.str ?? ""));
-  return {
-    shader: String(value.shader ?? ""),
-    parameters,
-    defaultParameters,
-    defaultTextures,
-    transparencyTextureName: String(value.transparencyTextureName ?? ""),
-    doGenerateDepthArea: value.doGenerateDepthArea !== false
-  };
-}
-
-function createAreaMaterialData()
-{
-  return {
-    materialNames: new Map(),
-    glowColor: new Map()
-  };
-}
-
-function projectSingleAreaMaterial(value, areaType)
-{
-  const result = createAreaMaterialData();
-  mergeAreaMaterial(result, value, areaType);
-  return result;
-}
-
-function mergeAreaMaterial(result, value, areaType)
-{
-  if (!value) return;
-  [
-    areaMaterialName(value.material1, "material1"),
-    areaMaterialName(value.material2, "material2"),
-    areaMaterialName(value.material3, "material3"),
-    areaMaterialName(value.material4, "material4")
-  ].forEach((name, materialIndex) => {
-    if (name) result.materialNames.set(`${areaType}:${materialIndex}`, name);
-  });
-  result.glowColor.set(`${areaType}:GeneralGlowColor`, Number(value.colorType ?? TYPE_HULL));
-}
-
-/**
- * Carbon's m_material[N] is a plain string, but the decoded data.black record
- * wraps each slot in its own single-key object ({ material1: "name" }).
- * Stringifying that wrapper produced "[object Object]" material names, so no
- * material record was ever found.
- */
-function areaMaterialName(value, key)
-{
-  if (!value) return "";
-  if (typeof value === "string") return value;
-  return String(value[key] ?? value.name ?? value.str ?? "");
-}
-
-function copyVector(value)
-{
-  return value ? Array.from(value) : [0, 0, 0, 0];
-}
-
-/**
- * Flattens one authored parameter record to a shader vec4 the way Carbon's
- * virtual EveSOFDataParameter::GetValue does (EveSOFData.cpp:85-102): typed
- * records answer through GetValue when they are live class instances, and
- * plain data flattens by value shape - booleans and numbers broadcast to all
- * four components, two-component values zero-pad z and w, three-component
- * values zero-pad w (0, not 1), four-component values copy through.
- */
-function flattenParameterValue(parameter)
-{
-  // SOF accepts plain data and real objects by design.
-  if (parameter.GetValue) return Array.from(parameter.GetValue());
-  const value = parameter.value;
-  if (typeof value === "boolean")
-  {
-    const scalar = value ? 1 : 0;
-    return [scalar, scalar, scalar, scalar];
-  }
-  if (typeof value === "number") return [value, value, value, value];
-  if (!value) return [0, 0, 0, 0];
-  if (value.length === 2) return [Number(value[0]), Number(value[1]), 0, 0];
-  if (value.length === 3) return [Number(value[0]), Number(value[1]), Number(value[2]), 0];
-  return copyArray(value, [0, 0, 0, 0]);
 }
 
 function copyArray(value, fallback)

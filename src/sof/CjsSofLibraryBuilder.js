@@ -2,6 +2,7 @@ import { meta } from "#schema";
 import { normalizeResourcePath } from "#utils/path";
 import { EveSOFData } from "./EveSOFData.js";
 import { EveSOFDataFaction } from "./faction/EveSOFDataFaction.js";
+import { EveSOFDataGeneric } from "./generic/EveSOFDataGeneric.js";
 import * as CcpLog from "#logging";
 import { blue } from "#blue";
 
@@ -693,9 +694,9 @@ export class CjsSofLibraryBuilder
    */
   async _EnsureGenericDependencies(options)
   {
-    const generic = this._dataMgr.GetGenericData();
+    const { genericWreckMaterialData } = EveSOFDataGeneric.generateGenericData(this._dataMgr.GetGenericData());
     await Promise.all(freezeNames([
-      ...generic.genericWreckMaterialData.materialNames.values()
+      ...genericWreckMaterialData.materialNames.values()
     ]).map(name => this._FetchNamed("material", name, options, false)));
   }
 

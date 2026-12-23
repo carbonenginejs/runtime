@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { EveSOF } from "../../../npm/dist/sof/index.js";
 import { LogType, RegisterLogEcho, UnregisterLogEcho } from "../../../npm/dist/global/logging/ccpLog.js";
-import { factionRecord, hullRecord, layoutRecord, locatorSet, race } from "../../support/sofResMan.js";
+import { factionRecord, genericRecord, hullRecord, layoutRecord, locatorSet, race } from "../../support/sofResMan.js";
 
 const base = "res:/dx9/model/spaceobjectfactory";
 const missing = base + "/hulls/missing.black";
@@ -12,7 +12,7 @@ async function fixture({ indexed = false } = {})
 {
   const hull = name => hullRecord({ name, buildClass: 0, geometryResFilePath: "res:/" + name + ".gr2", opaqueAreas: [] });
   const records = new Map([
-    [base + "/generic.black", { materialPrefixes: [], variants: [] }],
+    [base + "/generic.black", genericRecord({ materialPrefixes: [], variants: [] })],
     [base + "/hulls/root.black", { ...hull("root"), locatorSets: [locatorSet({ name: "spots", locators: [
       { position: [1, 0, 0], rotation: [0, 0, 0, 1], scaling: [1, 1, 1], boneIndex: -1 }
     ] })] }],

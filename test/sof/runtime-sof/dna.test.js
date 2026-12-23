@@ -7,7 +7,9 @@ import {
   hullController, hullRecord, hullSoundEmitter, installSofResMan, instancedMesh, lightSet, locatorSet, locatorSetGroup,
   material, race, raceBooster, raceDamage,
   factionAreaTypes, factionChild, factionColorSet, factionLogoSet, factionPlaneSet, factionRecord, factionSpotlightSet,
-  factionVisibilityGroupSet, patternLayerRecord, patternRecord, layoutRecord, placementRecord, depletionCounterRecord,
+  factionVisibilityGroupSet, genericRecord, genericShader, genericDecalShader, genericDamage, genericHullDamage,
+  areaMaterialRecord, patternLayerRecord, patternRecord, layoutRecord, placementRecord,
+  depletionCounterRecord,
   planeSet, sofCatalogue, spotlightSet, spriteLineSet, spriteSet,
 } from "../../support/sofResMan.js";
 import { EDITFLAGS, LOADOBJECT_INIT_FLAG } from "../../../npm/dist/blue/exposure/consts/index.js";
@@ -33,6 +35,7 @@ import {
   CjsSofLibraryBuilder,
   EveSOF,
   EveSOFDNA,
+  EveSOFDataGeneric,
   EveSOFDataMgr,
 } from "../../../npm/dist/sof/index.js";
 import { EveSOFDataArea } from "../../../npm/dist/sof/shared/EveSOFDataArea.js";
@@ -122,10 +125,10 @@ function createData()
     ],
     pattern: [patternRecord({ name: "stripes" })],
     layout: [layoutRecord({ name: "antennae" }), layoutRecord({ name: "cargo" })],
-    generic: {
+    generic: genericRecord({
       materialPrefixes: [{ str: "Mtl1" }, { str: "Mtl2" }],
       variants: [{ name: "transparent", isTransparent: true, hullArea: { shader: "glass" } }],
-    },
+    }),
   };
 }
 
@@ -186,8 +189,9 @@ test("EveSOFDataMgr indexes every top-level SOF catalog", () => {
     manager.GetLayoutData__Vector(["cargo", "missing", "antennae", "cargo"]).map(value => value.name),
     ["cargo", "antennae", "cargo"],
   );
-  assert.deepEqual(manager.GetGenericData().materialPrefixes, ["Mtl1", "Mtl2"]);
-  assert.equal(manager.GetGenericData().variants.has("transparent"), true);
+  const generic = EveSOFDataGeneric.generateGenericData(manager.GetGenericData());
+  assert.deepEqual(generic.materialPrefixes, ["Mtl1", "Mtl2"]);
+  assert.equal(generic.variants.has("transparent"), true);
 });
 
 // Carbon validates CMD_MESH as one argument and reads it nowhere (EveSOFDNA.cpp:136-142); materials come only from
@@ -215,7 +219,7 @@ test("lazy SOF data boots generic and publishes each requested catalog record on
       Primary: { material1: "factioncoat" },
     }),
   });
-  data.generic.genericWreckMaterial = { material1: "wreckcoat" };
+  data.generic.genericWreckMaterial = areaMaterialRecord({ material1: "wreckcoat" });
   data.material.push(
     material({ name: "factioncoat", parameters: [] }),
     material({ name: "wreckcoat", parameters: [] }),
@@ -442,7 +446,7 @@ test("an unknown faction logs Carbon's error naming the faction, and the build r
 });
 
 test("a fresh EveSOFDataMgr exposes Carbon zero-valued damage records", () => {
-  const generic = new EveSOFDataMgr().GetGenericData();
+  const generic = EveSOFDataGeneric.generateGenericData(new EveSOFDataMgr().GetGenericData());
   assert.equal(generic.damage.armorParticleColorMidPoint, 0);
   assert.equal(generic.damage.armorParticleTurbulenceFrequency, 0);
   assert.equal(generic.hullDamage.hullParticleColorMidpoint, 0);
@@ -477,17 +481,18 @@ test("EveSOFDataMgr and EveSOFDNA preserve Carbon swarm behavior defaults", () =
     weightFormation: 1,
     formationDistance: 50,
   };
-  assert.deepEqual(new EveSOFDataMgr().GetGenericData().swarmBehavior, expected);
+  assert.deepEqual(EveSOFDataGeneric.generateGenericData(new EveSOFDataMgr().GetGenericData()).swarmBehavior, expected);
 
   const data = createData();
-  data.generic.swarm = {
+  data.generic.swarm = documentObject({
+    _type: "EveSOFDataGenericSwarm",
     speedMultiplier: 2.5,
     weightDeceleration: 0.75,
     formationDistance: 125,
-  };
+  });
   const manager = new EveSOFDataMgr();
   assert.equal(manager.SetData(data), true);
-  const behavior = manager.GetGenericData().swarmBehavior;
+  const behavior = EveSOFDataGeneric.generateGenericData(manager.GetGenericData()).swarmBehavior;
   assert.deepEqual(behavior, {
     ...expected,
     speedMultiplier: 2.5,
@@ -499,7 +504,7 @@ test("EveSOFDataMgr and EveSOFDNA preserve Carbon swarm behavior defaults", () =
   const dna = new EveSOFDNA();
   dna.Setup("rifter:minmatar:minmatar", manager);
   assert.equal(dna.IsValid(), true);
-  assert.equal(dna.GetGenericSwarmProperties(), behavior);
+  assert.deepEqual(dna.GetGenericSwarmProperties(), behavior);
 });
 
 test("EveSOF emits and hydrates Carbon swarm behavior on the EveShip2-derived root", {
@@ -507,11 +512,12 @@ test("EveSOF emits and hydrates Carbon swarm behavior on the EveShip2-derived ro
 }, async () => {
   const data = createData();
   data.hull[0].buildClass = EveSOFDataHull.BuildClass.BUILDCLASS_SWARM;
-  data.generic.swarm = {
+  data.generic.swarm = documentObject({
+    _type: "EveSOFDataGenericSwarm",
     speedMultiplier: 2.5,
     weightDeceleration: 0.75,
     formationDistance: 125,
-  };
+  });
 
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
@@ -527,7 +533,7 @@ test("EveSOF emits and hydrates Carbon swarm behavior on the EveShip2-derived ro
   assert.equal(root.formationDistance, 125);
   assert.equal(root.boosters, null);
 
-  const behavior = sof.dataMgr.GetGenericData().swarmBehavior;
+  const behavior = EveSOFDataGeneric.generateGenericData(sof.dataMgr.GetGenericData()).swarmBehavior;
   assert.equal(Object.keys(behavior).length, 25);
   for (const [key, value] of Object.entries(behavior))
   {
@@ -572,19 +578,21 @@ test("EveSOFDNA variants construct fresh Carbon custom hull records", () => {
     })],
     booster: hullBooster({ items: [{ transform: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 7, 8, 9, 1] }] }),
   });
-  data.generic.variants[0].hullArea = {
+  data.generic.variants[0].hullArea = documentObject({
+    _type: "EveSOFDataHullArea",
     shader: "glass.fx",
     blockedMaterials: 7,
     textures: [{ name: "DiffuseMap", resFilePath: "res:/glass_d.dds" }],
-    parameters: [documentObject({ _type: "EveSOFDataParameter", name: "GlowColor", value: [1, 2, 3, 4] })],
-  };
-  data.generic.variants.push({ name: "missing-area", isTransparent: false });
+    parameters: [{ _type: "EveSOFDataParameter", name: "GlowColor", value: [1, 2, 3, 4] }],
+  });
+  data.generic.variants.push(documentObject({ _type: "EveSOFDataGenericVariant", name: "missing-area", isTransparent: false }));
 
   const manager = new EveSOFDataMgr();
   assert.equal(manager.SetData(data), true);
-  assert.equal(manager.GetGenericData().variants.has("missing-area"), false);
+  const generic = EveSOFDataGeneric.generateGenericData(manager.GetGenericData());
+  assert.equal(generic.variants.has("missing-area"), false);
   const source = manager.GetHullData("rifter");
-  const variant = manager.GetGenericData().variants.get("transparent");
+  const variant = generic.variants.get("transparent");
   const dna = new EveSOFDNA();
   dna.Setup("rifter:minmatar:minmatar:variant?transparent", manager);
   assert.equal(dna.IsValid(), true);
@@ -1165,7 +1173,7 @@ test("SOF emits and hydrates non-instanced, instanced, and shared layout placeme
     defaultTextures: [],
     doGenerateDepthArea: false,
     transparencyTextureName: "",
-  }];
+  }].map(genericShader);
   data.faction[0].visibilityGroupSet = factionVisibilityGroupSet({ visibilityGroups: [{ str: "primary" }] });
   data.layout = [layoutRecord({
     name: "graph",
@@ -1981,7 +1989,7 @@ test("SOF async builds resolve selected direct documents and existence probes de
     defaultTextures: [],
     doGenerateDepthArea: false,
     transparencyTextureName: "",
-  }];
+  }].map(genericShader);
 
   const childDocument = {
     _type: "EveTransform",
@@ -2190,7 +2198,7 @@ test("SOF async builds isolate concurrent descriptor and existence results", asy
     defaultTextures: [],
     doGenerateDepthArea: false,
     transparencyTextureName: "",
-  }];
+  }].map(genericShader);
 
   let documentCall = 0;
   let existenceCall = 0;
@@ -2341,7 +2349,7 @@ test("synchronous existence resolution rejects promise results", async () => {
     defaultTextures: [],
     doGenerateDepthArea: false,
     transparencyTextureName: "",
-  }];
+  }].map(genericShader);
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
   (await sof.SetResourceExistsResolver(() => Promise.resolve(true)));
@@ -2758,7 +2766,7 @@ test("SOF emits and hydrates Carbon decal sets with uint32 static indices", {
     defaultTextures: [],
     doGenerateDepthArea: false,
     transparencyTextureName: "",
-  }];
+  }].map(genericShader);
   data.generic.decalShaders = [{
     shader: "decalglowcylindricv5.fx",
     parameters: [],
@@ -2768,7 +2776,7 @@ test("SOF emits and hydrates Carbon decal sets with uint32 static indices", {
     ],
     parentTextures: [{ str: "ParentMap" }],
     additive: true,
-  }];
+  }].map(genericDecalShader);
 
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
@@ -3523,7 +3531,7 @@ test("SOF emits and hydrates legacy banners with external texture bindings", {
     position: [4, 5, 6],
   })];
   data.faction[0].visibilityGroupSet = factionVisibilityGroupSet({ visibilityGroups: [{ str: "primary" }] });
-  data.generic.bannerShader = {
+  data.generic.bannerShader = genericShader({
     shader: "res:/banner.fx",
     defaultParameters: [
       { name: "Zed", value: [9, 8, 7, 6] },
@@ -3533,7 +3541,7 @@ test("SOF emits and hydrates legacy banners with external texture bindings", {
       { name: "ZMap", resFilePath: "res:/z.dds" },
       { name: "AMap", resFilePath: "res:/a.dds" },
     ],
-  };
+  });
 
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
@@ -3608,7 +3616,7 @@ test("SOF6 banner sets group usages numerically and preserve optional lights", {
     banners: [],
   })];
   data.faction[0].visibilityGroupSet = factionVisibilityGroupSet({ visibilityGroups: [{ str: "primary" }] });
-  data.generic.bannerShader = { shader: "res:/banner6.fx", defaultParameters: [], defaultTextures: [] };
+  data.generic.bannerShader = genericShader({ shader: "res:/banner6.fx", defaultParameters: [], defaultTextures: [] });
 
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
@@ -3755,7 +3763,7 @@ test("SOF emits and hydrates Carbon impact overlays and preserves the HULL shiel
   })];
   data.generic.areaShaderLocation = "res:/effect";
   data.generic.shaderPrefix = "static_";
-  data.generic.damage = {
+  data.generic.damage = genericDamage({
     flickerPerlinSpeed: 1.25,
     flickerPerlinAlpha: 1.5,
     flickerPerlinBeta: 2.5,
@@ -3779,8 +3787,8 @@ test("SOF emits and hydrates Carbon impact overlays and preserves the HULL shiel
     shieldShaderEllipsoid: "shield_ellipsoid.fx",
     shieldShaderHull: "shield_hull.fx",
     shieldGeometryResFilePath: "res:/shield.gr2",
-  };
-  data.generic.hullDamage = {
+  });
+  data.generic.hullDamage = genericHullDamage({
     hullParticleRate: 11,
     hullParticleAngle: 0.7,
     hullParticleInnerAngle: 0.1,
@@ -3797,7 +3805,7 @@ test("SOF emits and hydrates Carbon impact overlays and preserves the HULL shiel
     hullParticleDrag: 0.9,
     hullParticleTurbulenceAmplitude: 1.1,
     hullParticleTurbulenceFrequency: 12,
-  };
+  });
   data.race[0].damage = raceDamage({
     armorImpactParameters: [{ name: "ArmorP", value: [1, 2, 3, 4] }],
     armorImpactTextures: [{ name: "ArmorMap", resFilePath: "res:/armor.dds" }],
@@ -3822,8 +3830,9 @@ test("SOF emits and hydrates Carbon impact overlays and preserves the HULL shiel
   assert.deepEqual(armorEmitterNode.sizes, [1, 2, 3]);
   assert.equal(armorEmitterNode.raw, undefined);
   const hullEmitterNode = referencedNode(document, overlayNode.hullImpactEmitter);
-  assert.equal(hullEmitterNode.innerAngle, 0.1);
-  assert.equal(hullEmitterNode.colorMidpoint, 0.65);
+  // The damage records hold C++ floats.
+  assert.equal(hullEmitterNode.innerAngle, Math.fround(0.1));
+  assert.equal(hullEmitterNode.colorMidpoint, Math.fround(0.65));
   assert.equal(hullEmitterNode.raw, undefined);
   const flicker = referencedNode(document, overlayNode.hullDamageFlickerCurve);
   assert.deepEqual(fieldsOf(flicker), { alpha: 1.5, beta: 2.5, N: 4, speed: 1.25, offset: 1, scale: 0 });
@@ -3866,7 +3875,7 @@ test("EveSOFDataMgr normalizes impact damage records and DNA selectors", () => {
   const data = createData();
   const armorColor0 = [1, 0, 0, 1];
   data.hull[0].impactEffectType = EveSOFDataHull.ImpactEffectType.IMPACTEFFECT_ELLIPSOID;
-  data.generic.damage = {
+  data.generic.damage = genericDamage({
     flickerPerlinSpeed: 1.25,
     flickerPerlinAlpha: 1.5,
     flickerPerlinBeta: 2.5,
@@ -3890,8 +3899,8 @@ test("EveSOFDataMgr normalizes impact damage records and DNA selectors", () => {
     shieldShaderEllipsoid: "shield_ellipsoid.fx",
     shieldShaderHull: "shield_hull.fx",
     shieldGeometryResFilePath: "res:/shield.gr2",
-  };
-  data.generic.hullDamage = {
+  });
+  data.generic.hullDamage = genericHullDamage({
     hullParticleRate: 11,
     hullParticleAngle: 0.7,
     hullParticleInnerAngle: 0.1,
@@ -3908,7 +3917,7 @@ test("EveSOFDataMgr normalizes impact damage records and DNA selectors", () => {
     hullParticleDrag: 0.9,
     hullParticleTurbulenceAmplitude: 1.1,
     hullParticleTurbulenceFrequency: 12,
-  };
+  });
   data.race[0].damage = raceDamage({
     armorImpactParameters: [
       { name: "ArmorB", value: [9, 10, 11, 12] },
@@ -3928,12 +3937,12 @@ test("EveSOFDataMgr normalizes impact damage records and DNA selectors", () => {
 
   const damage = dna.GetGenericDamageData();
   assert.equal(damage.flickerPerlinSpeed, 1.25);
-  assert.equal(damage.armorParticleColorMidPoint, 0.6);
+  assert.equal(damage.armorParticleColorMidPoint, Math.fround(0.6));
   assert.deepEqual(damage.armorParticleColors[0], [1, 0, 0, 1]);
   assert.equal(damage.armorParticleColors.length, 4);
   assert.equal(damage.shieldGeometryResFilePath, "res:/shield.gr2");
   const hullDamage = dna.GetGenericHullDamageData();
-  assert.equal(hullDamage.hullParticleColorMidpoint, 0.65);
+  assert.equal(hullDamage.hullParticleColorMidpoint, Math.fround(0.65));
   assert.deepEqual(hullDamage.hullParticleMinMaxSpeed, [4, 9]);
   assert.equal(hullDamage.hullParticleColors.length, 4);
 
@@ -4069,7 +4078,7 @@ test("EveSOF stamps Carbon mesh-area shadow, depth, and LOD state", async () => 
       shader, parameters: [], defaultParameters: [], defaultTextures: [],
       doGenerateDepthArea: shader === "glass.fx", transparencyTextureName: "",
     });
-    data.generic.areaShaders = [shaderData("ship.fx"), shaderData("glass.fx")];
+    data.generic.areaShaders = [shaderData("ship.fx"), shaderData("glass.fx")].map(genericShader);
     return data;
   };
 
@@ -4148,7 +4157,7 @@ test("EveSOF composes multi-hull bounds, mesh indices, and locator graphs", asyn
     defaultTextures: [],
     doGenerateDepthArea: false,
     transparencyTextureName: "",
-  }];
+  }].map(genericShader);
 
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
@@ -4253,7 +4262,7 @@ test("EveSOF emits mesh areas, effects, parameters, resources, and depth clones"
       doGenerateDepthArea: false,
       transparencyTextureName: "AlbedoMap",
     },
-  ];
+  ].map(genericShader);
 
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
@@ -4316,7 +4325,7 @@ test("EveSOF routes all five Carbon hull-area batches", async () => {
     defaultTextures: [],
     doGenerateDepthArea: false,
     transparencyTextureName: "",
-  }));
+  })).map(genericShader);
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
   const document = (await sof.BuildValues("rifter", "minmatar", "minmatar"));
@@ -4468,7 +4477,7 @@ test("EveSOF emits SOF6 PPT resources and Carbon sampler overrides", async () =>
     defaultTextures: [{ name: "PatternMask", resFilePath: "res:/default.dds" }],
     doGenerateDepthArea: false,
     transparencyTextureName: "",
-  }];
+  }].map(genericShader);
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
   const document = (await sof.BuildValues("rifter", "minmatar", "minmatar"));
@@ -4567,7 +4576,7 @@ test("EveSOF emits and hydrates Carbon's extension-root placement branch", {
     defaultTextures: [],
     doGenerateDepthArea: false,
     transparencyTextureName: "",
-  }];
+  }].map(genericShader);
   data.layout = [layoutRecord({
     name: "extension-layout",
     seed: 1,
@@ -4708,7 +4717,7 @@ test("EveSOF degrades missing generic shaders to partial meshes with diagnostics
       shader: "glass.fx", parameters: [], defaultParameters: [], defaultTextures: [],
       doGenerateDepthArea: true, transparencyTextureName: "",
     },
-  ];
+  ].map(genericShader);
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
   const document = (await sof.BuildValues("rifter", "minmatar", "minmatar"));
@@ -5042,9 +5051,8 @@ test("faction turret materials read generic turretAreaType for ship and child tu
   (await sof.SetupChildTurretMaterialFromFaction(new EveChildTurret(), "minmatar"));
   assert.deepEqual(Array.from(opaqueEffect.parameter.value), [9, 9, 9, 9]);
 
-  // Negative control: without the generic override the default area is Primary.
+  // Negative control: the generic record's default turret area type is Primary.
   const defaults = createTurretData();
-  delete defaults.generic.turretAreaType;
   const defaultSof = new EveSOF();
   assert.equal(defaultSof.dataMgr.SetData(defaults), true);
   const defaultSet = new EveTurretSet();
@@ -5163,7 +5171,7 @@ test("SOF emits and hydrates Carbon instanced attachments with public CPU instan
     ],
     doGenerateDepthArea: false,
     transparencyTextureName: "",
-  }];
+  }].map(genericShader);
 
   const sof = new EveSOF();
   (await sof.SetResourceExistsResolver(path => path.includes("/insert/")));
@@ -5526,7 +5534,7 @@ function configureTestTextureInsert(data)
     defaultTextures: [],
     doGenerateDepthArea: false,
     transparencyTextureName: "",
-  }];
+  }].map(genericShader);
   return data;
 }
 
@@ -5596,7 +5604,7 @@ test("SOF values hydrate through the sibling Trinity and audio consumers", {
     defaultTextures: [],
     doGenerateDepthArea: false,
     transparencyTextureName: "AlbedoMap",
-  }];
+  }].map(genericShader);
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
   const document = (await sof.BuildValues("rifter", "minmatar", "minmatar"));
@@ -5647,7 +5655,7 @@ test("DNA parent-bound accessors copy Carbon parent values", () => {
 test("banners only attach to space-object roots, never layout children", async () => {
   const data = createData();
   data.faction[0].visibilityGroupSet = factionVisibilityGroupSet({ visibilityGroups: [{ str: "primary" }] });
-  data.generic.bannerShader = { shader: "res:/banner.fx", defaultParameters: [], defaultTextures: [] };
+  data.generic.bannerShader = genericShader({ shader: "res:/banner.fx", defaultParameters: [], defaultTextures: [] });
   data.hull[0].banners = [banner({ usage: 3, visibilityGroup: "primary" })];
   data.hull[0].locatorSets = [locatorSet({
     name: "spots",
@@ -5702,7 +5710,7 @@ test("editor mode records Carbon placement metadata on layout children", async (
       defaultTextures: [],
       doGenerateDepthArea: false,
       transparencyTextureName: "",
-    }];
+    }].map(genericShader);
     data.hull[1].geometryResFilePath = "res:/model/child.gr2";
     data.hull[1].isSkinned = false;
     data.hull[1].opaqueAreas = [{
@@ -5900,7 +5908,7 @@ test("BuildChild composes modular values with transformed bounds and part tags",
     defaultTextures: [],
     doGenerateDepthArea: false,
     transparencyTextureName: "",
-  }];
+  }].map(genericShader);
 
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
@@ -6343,7 +6351,7 @@ test("EveSOF.Create instantiates from the catalog object only", async () => {
       defaultTextures: [],
       doGenerateDepthArea: false,
       transparencyTextureName: "",
-    }];
+    }].map(genericShader);
     return data;
   };
 
@@ -6398,7 +6406,7 @@ test("resPathInsert existence goes through BePaths, as Carbon's FileExists does"
       defaultTextures: [],
       doGenerateDepthArea: false,
       transparencyTextureName: "",
-    }];
+    }].map(genericShader);
     return data;
   };
   const files = new Set([ "res:/x/insert/ship_insert_d.dds", "res:/x/named/ship_named_d.dds" ]);
@@ -6498,7 +6506,7 @@ test("a faction's area materials, colors, and logos reach its FactionData", () =
     race: [race({ name: "caldari" })],
     pattern: [],
     layout: [],
-    generic: {},
+    generic: genericRecord({}),
     material: [
       material({
         name: "blue_darknavy_enamel",
@@ -6548,10 +6556,10 @@ test("mesh area parameters resolve faction materials into Mtl shader values", as
     material: [
       material({ name: "rust", parameters: [{ name: "DiffuseColor", value: [0.4, 0.2, 0.1, 1] }] }),
     ],
-    generic: {
+    generic: genericRecord({
       materialPrefixes: [{ str: "Mtl1" }, { str: "Mtl2" }],
       areaShaders: [{ shader: "quadv5.fx", parameters: [{ str: "Mtl1DiffuseColor" }] }],
-    },
+    }),
   }), true);
 
   const document = (await sof.BuildValuesFromDNA("rifter:minmatar:minmatar"));
@@ -6593,7 +6601,7 @@ test("DNA visibility groups report what a faction turns on and off", async () =>
     material: [],
     pattern: [],
     layout: [],
-    generic: {},
+    generic: genericRecord({}),
   }), true);
 
   const standard = (await sof.GetDnaVisibilityGroups("rifter:minmatar:minmatar"));

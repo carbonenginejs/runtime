@@ -6,7 +6,8 @@ import { BeClasses, getRegisteredConstructor } from "../../../npm/dist/blue/expo
 import { EveShip2, TriTextureParameter } from "../../../npm/dist/trinity/index.js";
 import { composeStubResMan } from "../../support/stubResMan.js";
 import {
-  banner, bannerSet, decalSet, factionRecord, hazeSet, hullBooster, hullRecord, installSofResMan, lightSet, locatorSet,
+  banner, bannerSet, decalSet, factionRecord, genericRecord, hazeSet, hullBooster, hullRecord, installSofResMan, lightSet,
+  locatorSet,
   layoutRecord, material, patternRecord, planeSet, race, spotlightSet, spriteLineSet, spriteSet
 } from "../../support/sofResMan.js";
 import { random as carbonRandom } from "../../../npm/dist/global/math/random.js";
@@ -758,6 +759,7 @@ async function Fixture(configure = null, dna = originalDna)
   options.data.layout = options.data.layout.map(layoutRecord);
   options.data.material = options.data.material.map(material);
   options.data.race = options.data.race.map(race);
+  options.data.generic = genericRecord(options.data.generic);
   const sof = await EveSOF.Create(options);
   await sof.Register({ editorMode: options.editorMode === true });
   const before = await sof.BuildValuesFromDNA(dna);

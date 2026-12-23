@@ -179,7 +179,7 @@ test("actual manager projects typed parameter vec4s and generic wreck material s
   const manager = new EveSOFDataMgr(); assert.equal(manager.SetData(data), true);
   const projected = manager.GetMaterialData("testMaterial");
   cases.forEach(([, , , value], index) => assert.deepEqual(Array.from(projected.parameters.get("P" + index)), value));
-  const wreck = manager.GetGenericData().genericWreckMaterialData;
+  const wreck = EveSOFDataGeneric.generateGenericData(manager.GetGenericData()).genericWreckMaterialData;
   assert.deepEqual([...wreck.materialNames], [["5:0", "steel"], ["5:1", "paint"], ["5:2", "glass"], ["5:3", "trim"]]);
   assert.equal(wreck.glowColor.get("5:GeneralGlowColor"), 0);
 });

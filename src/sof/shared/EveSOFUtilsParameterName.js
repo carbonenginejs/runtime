@@ -109,7 +109,8 @@ export class EveSOFUtilsParameterName
    * generic material prefix and updates the stored index (EveSOFUtils.cpp:65-72).
    *
    * @implemented
-   * @param {object} genericData The manager's generic projection, whose `materialPrefixes` supplies the prefix.
+   * @param {import("../generic/EveSOFDataGeneric.js").GenericData} genericData The GenericData, whose `materialPrefixes`
+   *   supplies the prefix.
    * @param {number} index The new zero-based material prefix index.
    * @carbon
    */

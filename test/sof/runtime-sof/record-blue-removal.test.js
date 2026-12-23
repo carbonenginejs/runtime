@@ -129,7 +129,7 @@ test("SOF texture composition reuses records and catalog projection accepts mode
   const prefix=new StringRecord();prefix.str="Material1";
   const data=new EveSOFData();data.generic=new EveSOFDataGeneric();data.generic.materialPrefixes.push(prefix);
   const manager=new EveSOFDataMgr();assert.equal(manager.SetData(data),true);
-  assert.deepEqual(manager.GetGenericData().materialPrefixes,["Material1"]);
+  assert.deepEqual(EveSOFDataGeneric.generateGenericData(manager.GetGenericData()).materialPrefixes,["Material1"]);
 });
 
 test("decal custom persistence methods preserve their established JavaScript buffer contract", () =>

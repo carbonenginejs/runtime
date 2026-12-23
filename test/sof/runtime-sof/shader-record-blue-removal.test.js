@@ -153,11 +153,13 @@ test("actual manager projects area, banner and decal records with declared defau
 {
   const {shader, decal} = records(), data = new EveSOFData(); data.generic = new EveSOFDataGeneric();
   data.generic.areaShaders.push(shader); data.generic.decalShaders.push(decal); new Copier().CopyTo(shader, data.generic.bannerShader);
-  const manager = new EveSOFDataMgr(); assert.equal(manager.SetData(data), true); const generic = manager.GetGenericData();
-  for (const area of [generic.areaShaderData.get("area.fx"), generic.bannerShader])
+  const manager = new EveSOFDataMgr(); assert.equal(manager.SetData(data), true);
+  const generic = EveSOFDataGeneric.generateGenericData(manager.GetGenericData()), area = generic.areaShaderData.get("area.fx");
+  assert.deepEqual(area.parameters, ["Paint", "Fallback"]); assert.equal(area.transparencyTextureName, "AlphaMap"); assert.equal(area.doGenerateDepthArea, false);
+  // Carbon's GenericBannerShaderData keeps the shader and its default parameters and textures (EveSOFDataMgr.h:795-800).
+  for (const shaderData of [area, generic.bannerShader])
   {
-    assert.deepEqual(area.parameters, ["Paint", "Fallback"]); assert.equal(area.transparencyTextureName, "AlphaMap"); assert.equal(area.doGenerateDepthArea, false);
-    assert.deepEqual(area.defaultParameters.get("Default"), [1, 2, 3, 4]); assert.equal(area.defaultTextures.get("AlbedoMap").resFilePath, "res:/albedo.dds");
+    assert.deepEqual(shaderData.defaultParameters.get("Default"), [1, 2, 3, 4]); assert.equal(shaderData.defaultTextures.get("AlbedoMap").resFilePath, "res:/albedo.dds");
   }
   const projected = generic.decalShaderData.get("decal.fx"); assert.equal(projected.additive, true);
   assert.deepEqual(projected.parameters, ["DecalPaint", "Fallback"]); assert.deepEqual(projected.parentTextures, ["NormalMap", "MissingMap"]);

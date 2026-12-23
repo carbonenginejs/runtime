@@ -5,7 +5,7 @@
 // client has `rock_lightgrey_sand`.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CjsSofLibraryBuilder, EveSOFDataMgr } from "../../../npm/dist/sof/index.js";
+import { CjsSofLibraryBuilder, EveSOFDataGeneric, EveSOFDataMgr } from "../../../npm/dist/sof/index.js";
 
 const MISSING = "rock_lightgray_sand";
 const LISTED = "rock_lightgrey_sand";
@@ -14,7 +14,7 @@ const LISTED = "rock_lightgrey_sand";
 function builder({ exists = null, reads = [] } = {})
 {
   const dataMgr = new EveSOFDataMgr();
-  assert.equal(dataMgr.SetData({ generic: {} }), true);
+  assert.equal(dataMgr.SetData({ generic: new EveSOFDataGeneric() }), true);
   const source = path =>
   {
     reads.push(path);

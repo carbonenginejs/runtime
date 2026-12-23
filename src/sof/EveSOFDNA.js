@@ -12,6 +12,7 @@ import { EveSOFDataMgr } from "./EveSOFDataMgr.js";
 import { StringUtils } from "./StringUtils.js";
 import { EveSOFDataHull } from "./hull/EveSOFDataHull.js";
 import { EveSOFDataFaction } from "./faction/EveSOFDataFaction.js";
+import { EveSOFDataGeneric } from "./generic/EveSOFDataGeneric.js";
 import { EveSOFDataPattern } from "./pattern/EveSOFDataPattern.js";
 import { EveSOFDataLayout } from "./layout/EveSOFDataLayout.js";
 import { EveSOFDataArea } from "./shared/EveSOFDataArea.js";
@@ -103,7 +104,12 @@ export class EveSOFDNA extends IRoot
   /** @carbon */
   raceData = null;
 
-  /** @carbon */
+  /**
+   * Ours: the generic record's GenericData, generated at setup; Carbon's DNA points at the one its data manager
+   * generated at load.
+   * @type {import("./generic/EveSOFDataGeneric.js").GenericData|null}
+   * @carbon
+   */
   genericData = null;
 
   /** @carbon */
@@ -666,10 +672,10 @@ export class EveSOFDNA extends IRoot
   }
 
   /**
-   * Returns the resolved generic catalog's banner-shader data, or null.
+   * Returns the resolved generic catalog's banner-shader data.
    *
    * @implemented
-   * @returns {object|null} The banner shader data, or null when the generic data has none.
+   * @returns {import("./generic/EveSOFDataGeneric.js").GenericBannerShaderData} The banner shader data.
    * @carbon
    */
   GetGenericBannerShaderData()
@@ -687,7 +693,7 @@ export class EveSOFDNA extends IRoot
    */
   GetDecalMinScreenSize(usage)
   {
-    return this.genericData.decalMinScreenSize[Number(usage)];
+    return this.genericData.decalMinScreenSize[usage];
   }
 
   /**
@@ -854,7 +860,7 @@ export class EveSOFDNA extends IRoot
    */
   GetAreaShaderLocationResPath()
   {
-    return this.genericData.areaShaderLocation ?? "";
+    return this.genericData.areaShaderLocation;
   }
 
   /**
@@ -867,7 +873,7 @@ export class EveSOFDNA extends IRoot
    */
   GetDecalShaderLocationResPath()
   {
-    return this.genericData.decalShaderLocation ?? "";
+    return this.genericData.decalShaderLocation;
   }
 
   /**
@@ -905,7 +911,7 @@ export class EveSOFDNA extends IRoot
    */
   GetShaderPrefix(isAnimated)
   {
-    return (isAnimated ? this.genericData.shaderPrefixAnimated : this.genericData.shaderPrefix) ?? "";
+    return isAnimated ? this.genericData.shaderPrefixAnimated : this.genericData.shaderPrefix;
   }
 
   /**
@@ -937,7 +943,7 @@ export class EveSOFDNA extends IRoot
    */
   GetGenericAreaShaderData(shaderName)
   {
-    return this.genericData.areaShaderData.get(String(shaderName)) ?? null;
+    return this.genericData.areaShaderData.get(shaderName) ?? null;
   }
 
   /**
@@ -951,7 +957,7 @@ export class EveSOFDNA extends IRoot
    */
   GetGenericDecalShaderData(shaderName)
   {
-    return this.genericData.decalShaderData.get(String(shaderName)) ?? null;
+    return this.genericData.decalShaderData.get(shaderName) ?? null;
   }
 
   /**
@@ -1308,10 +1314,7 @@ export class EveSOFDNA extends IRoot
       // renamed parameter then finds nothing.
       info.ChangeMaterialIdx(this.genericData, this.factionData.materialUsageList[info.GetMaterialIdx()]);
     }
-    return this.GetMeshAreaParameter(
-      Number(this.genericData.turretAreaType ?? EveSOFDataArea.AreaType.TYPE_PRIMARY),
-      info.GetFullName()
-    );
+    return this.GetMeshAreaParameter(this.genericData.turretAreaType, info.GetFullName());
   }
 
   /**
@@ -1861,7 +1864,7 @@ export class EveSOFDNA extends IRoot
       const records = dataMgr.GetLayoutData__Vector(layouts);
       this.layoutData = records.map(layout => EveSOFDataLayout.generateLayoutData(layout));
     }
-    this.genericData = dataMgr.GetGenericData();
+    this.genericData = EveSOFDataGeneric.generateGenericData(dataMgr.GetGenericData());
 
     if (this.HasDnaCommand(EveSOFDNA.DnaCommand.CMD_VARIANT)) this._SetupCustomData();
     this.parentBoundingSphere = this.GetHullBoundingSphere();
@@ -1956,7 +1959,7 @@ export class EveSOFDNA extends IRoot
       const records = dataMgr.GetLayoutData__Vector(layouts);
       this.layoutData = records.map(layout => EveSOFDataLayout.generateLayoutData(layout));
     }
-    this.genericData = dataMgr.GetGenericData();
+    this.genericData = EveSOFDataGeneric.generateGenericData(dataMgr.GetGenericData());
     if (this.HasDnaCommand(EveSOFDNA.DnaCommand.CMD_VARIANT)) this._SetupCustomData();
 
     this.dna = `${descriptor.hull}:${this.factionName}:${this.raceName}`;
@@ -2076,30 +2079,24 @@ export class EveSOFDNA extends IRoot
 // (EveSOFDataHull.getBoosters).
 function createCustomHullData(source, variant)
 {
-  const shapeCenter = copyArrayValue(
-    source.shapeEllipsoid.center,
-    [0, 0, 0]
-  );
-  const shapeRadius = copyArrayValue(
-    source.shapeEllipsoid.radius,
-    [-1, -1, -1]
-  );
+  const shapeCenter = Array.from(source.shapeEllipsoid.center);
+  const shapeRadius = Array.from(source.shapeEllipsoid.radius);
   const result = {
-    buildClass: Number(source.buildClass ?? 0),
-    geometryResFilePath: String(source.geometryResFilePath ?? ""),
-    boundingSphere: copyArrayValue(source.boundingSphere, [0, 0, 0, 0]),
+    buildClass: source.buildClass,
+    geometryResFilePath: source.geometryResFilePath,
+    boundingSphere: Array.from(source.boundingSphere),
     shapeEllipsoidCenter: shapeCenter.slice(),
     shapeEllipsoidRadius: shapeRadius.slice(),
     shapeEllipsoid: {
       center: shapeCenter,
       radius: shapeRadius
     },
-    isSkinned: source.isSkinned === true,
+    isSkinned: source.isSkinned,
     isUsingDecalSets: false,
-    enableDynamicBoundingSphere: source.enableDynamicBoundingSphere === true,
-    castShadow: source.castShadow !== false,
+    enableDynamicBoundingSphere: source.enableDynamicBoundingSphere,
+    castShadow: source.castShadow,
     sof6: false,
-    audioPosition: copyArrayValue(source.audioPosition, [0, 0, 0]),
+    audioPosition: Array.from(source.audioPosition),
     spriteSets: [],
     spotlightSets: [],
     planeSets: [],
@@ -2160,11 +2157,6 @@ function cloneVariantHullArea(value, sourceArea)
     textures: Array.from(value.textures),
     parameters: Array.from(value.parameters)
   };
-}
-
-function copyArrayValue(value, fallback)
-{
-  return value && typeof value.length === "number" ? Array.from(value) : fallback.slice();
 }
 
 function commandName(command)

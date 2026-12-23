@@ -1,4 +1,4 @@
-import { factionRecord, layoutRecord, material, patternRecord, race } from "../../support/sofResMan.js";
+import { factionRecord, genericRecord, layoutRecord, material, patternRecord, race } from "../../support/sofResMan.js";
 import { getRegisteredClassName } from "../../../npm/dist/blue/exposure/className.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -949,7 +949,7 @@ test("SOF manager projections copy authored vectors and per-application layers",
       ],
     })],
     layout: [],
-    generic: { materialPrefixes: [{ str: "Mtl1" }], variants: [] },
+    generic: genericRecord({ materialPrefixes: [{ str: "Mtl1" }], variants: [] }),
   };
   const manager = new EveSOFDataMgr();
   assert.equal(manager.SetData(data), true);
@@ -1014,7 +1014,7 @@ test("SOF manager lists names as keyed and projects one pattern's hull applicati
       }),
     ],
     layout: [layoutRecord({ name: "ANTENNAE" })],
-    generic: { materialPrefixes: [], variants: [] },
+    generic: genericRecord({ materialPrefixes: [], variants: [] }),
   };
   const manager = new EveSOFDataMgr();
 
@@ -1068,7 +1068,7 @@ test("the library builder's Fetch[Kind] answers a record's values, detached from
   const reads = [];
   const builder = new CjsSofLibraryBuilder({
     dataMgr,
-    data: { faction: [faction], material: [material], generic: { materialPrefixes: [], variants: [] } },
+    data: { faction: [faction], material: [material], generic: genericRecord({ materialPrefixes: [], variants: [] }) },
     source: async path => { reads.push(path); return null; },
   });
 

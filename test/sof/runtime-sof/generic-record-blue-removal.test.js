@@ -163,9 +163,9 @@ test("actual manager projects hull reflection and damage from model-free catalog
   const data = new EveSOFData(); data.generic = new EveSOFDataGeneric();
   data.generic.visibilityGroups.push(visibility); data.generic.hullCategoriesData.push(category); data.generic.hullDamage = damage;
   const manager = new EveSOFDataMgr(); assert.equal(manager.SetData(data), true);
-  const generic = manager.GetGenericData();
+  const generic = EveSOFDataGeneric.generateGenericData(manager.GetGenericData());
   assert.equal(generic.categoryData.get("frigate"), ReflectionMode.REFLECT_HIGH);
-  assert.equal(generic.visibilityGroups[0].description, "Engine geometry");
+  assert.equal(manager.GetGenericData().visibilityGroups[0].description, "Engine geometry");
   for (const [name, value] of Object.entries(damageValues))
   {
     const color = /^hullParticleColor([0-3])$/.exec(name);

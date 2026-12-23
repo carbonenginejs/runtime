@@ -24,6 +24,7 @@ import { EveSOFDataHullLightSetItem } from "./hull/EveSOFDataHullLightSetItem.js
 import { EveSOFDataHullPlaneSet } from "./hull/EveSOFDataHullPlaneSet.js";
 import { EveSOFDataHull } from "./hull/EveSOFDataHull.js";
 import { EveSOFDataFaction } from "./faction/EveSOFDataFaction.js";
+import { EveSOFDataGeneric } from "./generic/EveSOFDataGeneric.js";
 import { EveSOFDataArea } from "./shared/EveSOFDataArea.js";
 import { EveSOFDataInstancedMesh } from "./shared/EveSOFDataInstancedMesh.js";
 import { EveSOFDataParameter } from "./shared/EveSOFDataParameter.js";
@@ -4874,10 +4875,10 @@ export class EveSOF extends IRoot
   }
 
   /**
-   * Acquires generic data before returning its normalized projection.
-   * @adapted JavaScript awaits catalog acquisition before reading Carbon's data-manager projection.
+   * Acquires generic data before returning the data manager's generic record.
+   * @adapted JavaScript awaits catalog acquisition before reading the data manager's record.
    * @param {object} [options={}] Catalog readiness options.
-   * @returns {Promise<object>} The data manager's generic projection.
+   * @returns {Promise<EveSOFDataGeneric>} The data manager's generic record.
    */
   async GetGenericData(options = {})
   {
@@ -5099,7 +5100,8 @@ export class EveSOF extends IRoot
     const faction = await this.GetFactionData(factionName, options);
     if (faction === null) return;
     const factionData = EveSOFDataFaction.generateFactionData(faction);
-    this._ApplyFactionToTurretShader(turretSet, this.dataMgr.GetGenericData(), factionData);
+    const genericData = EveSOFDataGeneric.generateGenericData(this.dataMgr.GetGenericData());
+    this._ApplyFactionToTurretShader(turretSet, genericData, factionData);
   }
 
   /**
@@ -5109,7 +5111,8 @@ export class EveSOF extends IRoot
    *   ApplySofTurretMaterial method, keeping SOF independent of Trinity classes
    *   (EveSOF.cpp:4201-4254).
    * @param {object} turret Turret exposing ApplySofTurretMaterial.
-   * @param {object} genericData Generic turret material configuration.
+   * @param {import("./generic/EveSOFDataGeneric.js").GenericData} genericData The GenericData
+   *   (EveSOFDataGeneric.generateGenericData).
    * @param {import("./faction/EveSOFDataFaction.js").FactionData} factionData The faction's FactionData
    *   (EveSOFDataFaction.generateFactionData).
    * @param {object} [options={}] Catalog readiness options; `catalog` goes to the library builder.
@@ -5131,11 +5134,10 @@ export class EveSOF extends IRoot
    *
    * @adapted the SOF layer cannot import the Trinity layer: takes the turret in place of its Tr2Effect and hands its
    *   ApplySofTurretMaterial a lookup from parameter name to the faction's value; the null-shader return and the walk
-   *   over the effect's constant or vector parameters are there. The lookup takes TYPE_PRIMARY for a missing
-   *   turretAreaType and converts it to a number.
+   *   over the effect's constant or vector parameters are there.
    * @param {object} turret Turret exposing ApplySofTurretMaterial, which it calls with a lookup from parameter
    *   name to the faction's value.
-   * @param {object} genericData Generic turret material configuration.
+   * @param {import("./generic/EveSOFDataGeneric.js").GenericData} genericData The GenericData.
    * @param {import("./faction/EveSOFDataFaction.js").FactionData} factionData The faction's FactionData.
    * @carbon
    */
@@ -5164,7 +5166,8 @@ export class EveSOF extends IRoot
     const faction = await this.GetFactionData(factionName, options);
     if (!childTurret || faction === null) return;
     const factionData = EveSOFDataFaction.generateFactionData(faction);
-    this._ApplyFactionToTurretShader(childTurret, this.dataMgr.GetGenericData(), factionData);
+    const genericData = EveSOFDataGeneric.generateGenericData(this.dataMgr.GetGenericData());
+    this._ApplyFactionToTurretShader(childTurret, genericData, factionData);
   }
 
   /**
@@ -5197,13 +5200,12 @@ function findTurretFactionParameter(dataMgr, genericData, factionData, parameter
     // renamed parameter then finds nothing.
     info.ChangeMaterialIdx(genericData, factionData.materialUsageList[info.GetMaterialIdx()]);
   }
-  // Carbon EveSOF.cpp:4223 and :4243 read the generic turret area type
-  // (default TYPE_PRIMARY) since trinity bc9cb374.
+  // EveSOF.cpp:4223 and :4243 read the generic turret area type.
   return findTurretAreaParameter(
     dataMgr,
     factionData.colorData.colors,
     factionData.areaMaterials,
-    Number(genericData.turretAreaType ?? EveSOFDataArea.AreaType.TYPE_PRIMARY),
+    genericData.turretAreaType,
     info
   );
 }
@@ -5604,11 +5606,7 @@ function addBannerItem(document, source, hullOffset, offset)
 
 function addBannerSet(document, rootFields, dna, usage, banners, lights, usageCount)
 {
-  const shader = dna.GetGenericBannerShaderData() ?? {
-    shader: "",
-    defaultParameters: new Map(),
-    defaultTextures: new Map()
-  };
+  const shader = dna.GetGenericBannerShaderData();
   const constParameters = sortedKeys(shader.defaultParameters).map(name => document.AddNode("Tr2ConstantEffectParameter", {
     name,
     value: arrayValue(shader.defaultParameters.get(name), [0, 0, 0, 0])
@@ -5623,7 +5621,7 @@ function addBannerSet(document, rootFields, dna, usage, banners, lights, usageCo
   });
   resources.push(imageMap);
   const effect = document.AddNode("Tr2Effect", {
-    effectFilePath: String(shader.shader ?? ""),
+    effectFilePath: shader.shader,
     constParameters,
     parameters: [],
     resources

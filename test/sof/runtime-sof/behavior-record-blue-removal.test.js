@@ -175,7 +175,7 @@ test("actual manager projects authored swarm aliases and damage fields without m
   const {swarm, damage} = records(), data = new EveSOFData(); data.generic = new EveSOFDataGeneric();
   data.generic.swarm = swarm; data.generic.damage = damage;
   const manager = new EveSOFDataMgr(); assert.equal(manager.SetData(data), true);
-  const generic = manager.GetGenericData();
+  const generic = EveSOFDataGeneric.generateGenericData(manager.GetGenericData());
   for (const [name, value] of Object.entries(swarmValues)) assert.equal(generic.swarmBehavior[name === "weightDeceleration" ? "weightDecelerate" : name], value);
   for (const [name, value] of Object.entries(damageValues))
   {
@@ -190,7 +190,7 @@ test("actual manager projects a model-free variant and omits variants without hu
   const {variant} = records(), absent = new Variant(); absent.name = "absent";
   const data = new EveSOFData(); data.generic = new EveSOFDataGeneric(); data.generic.variants.push(variant, absent);
   const manager = new EveSOFDataMgr(); assert.equal(manager.SetData(data), true);
-  const variants = manager.GetGenericData().variants;
+  const variants = EveSOFDataGeneric.generateGenericData(manager.GetGenericData()).variants;
   assert.equal(variants.has("absent"), false);
   const selected = variants.get("damaged");
   assert.equal(selected.isTransparent, true); assert.equal(selected.hullAreaData.name, "overlay");

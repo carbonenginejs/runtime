@@ -147,6 +147,56 @@ export function race(values)
 }
 
 /**
+ * A generic record, as resMan reads one from generic.black; its shaders' default parameters get the class their value
+ * has.
+ *
+ * @param {object} values The generic fields.
+ * @returns {object} The EveSOFDataGeneric.
+ */
+export function genericRecord(values)
+{
+  const fields = { _type: "EveSOFDataGeneric", ...values };
+  if (values.areaShaders) fields.areaShaders = values.areaShaders.map(genericShaderValues);
+  if (values.bannerShader) fields.bannerShader = genericShaderValues(values.bannerShader);
+  return documentObject(fields);
+}
+
+function genericShaderValues(values)
+{
+  return values.defaultParameters ? { ...values, defaultParameters: values.defaultParameters.map(parameterValues) } : values;
+}
+
+/** A generic area or banner shader record; its default parameters get the class their value has. @param {object} values @returns {object} */
+export function genericShader(values)
+{
+  return documentObject({ _type: "EveSOFDataGenericShader", ...genericShaderValues(values) });
+}
+
+/** A generic decal shader record. @param {object} values @returns {object} */
+export function genericDecalShader(values)
+{
+  return documentObject({ _type: "EveSOFDataGenericDecalShader", ...values });
+}
+
+/** A generic damage record. @param {object} values @returns {object} */
+export function genericDamage(values)
+{
+  return documentObject({ _type: "EveSOFDataGenericDamage", ...values });
+}
+
+/** A generic hull damage record. @param {object} values @returns {object} */
+export function genericHullDamage(values)
+{
+  return documentObject({ _type: "EveSOFDataGenericHullDamage", ...values });
+}
+
+/** An area material record, as the generic wreck material or a faction's area type holds one. @param {object} values @returns {object} */
+export function areaMaterialRecord(values)
+{
+  return documentObject({ _type: "EveSOFDataAreaMaterial", ...values });
+}
+
+/**
  * A faction record, as resMan reads one from a faction file. Its sets take the values a values bag gives them: colours
  * and logos by type name, area materials by area name.
  *

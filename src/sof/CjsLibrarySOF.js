@@ -4,6 +4,7 @@ import { EveSOF } from "./EveSOF.js";
 import { EveSOFDNA } from "./EveSOFDNA.js";
 import { CjsSOFUpdater } from "./CjsSOFUpdater.js";
 import { EveSOFDataFaction } from "./faction/EveSOFDataFaction.js";
+import { EveSOFDataGeneric } from "./generic/EveSOFDataGeneric.js";
 import { BeClasses } from "#exposure/registry";
 import { EveSOFDataHullExtensionBucket } from "./layout/EveSOFDataHullExtensionBucket.js";
 import { EveSOFDataHullExtensionPlacement } from "./layout/EveSOFDataHullExtensionPlacement.js";
@@ -122,7 +123,8 @@ export class CjsLibrarySOF
 
     const dataMgr = this.factory.dataMgr;
     if (!dataMgr.HasGenericData()) dataMgr.UpdateGeneric(await this._LoadObject(`${BASE_PATH}/generic.black`));
-    await Promise.all(Array.from(dataMgr.GetGenericData().genericWreckMaterialData.materialNames.values(),
+    const { genericWreckMaterialData } = EveSOFDataGeneric.generateGenericData(dataMgr.GetGenericData());
+    await Promise.all(Array.from(genericWreckMaterialData.materialNames.values(),
       name => this._Need("material", name)));
   }
 
