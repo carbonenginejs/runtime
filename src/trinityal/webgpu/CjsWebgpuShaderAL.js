@@ -372,7 +372,7 @@ export class CjsWebgpuShaderAL
   /**
    * The WGSL this was compiled from, as bytes, matching the stub's contract.
    *
-   * @adapted the shader keeps WGSL text, so its bytes are encoded afresh and returned in place of the out-parameter
+   * @adapted
    * @returns {Uint8Array} A new UTF-8 encoding of the WGSL source; empty before Create.
    */
   GetBytecode()

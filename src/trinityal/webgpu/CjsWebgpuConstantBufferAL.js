@@ -115,7 +115,7 @@ export class CjsWebgpuConstantBufferAL
   /**
    * Hands back the shadow to write into, and invalidates the token.
    *
-   * @adapted JavaScript has no out-parameters, so the shadow comes back in a { result, data } record
+   * @adapted
    * @param {object} [_renderContext] Unused.
    * @returns {{result: number, data: Uint8Array|null}} The shadow.
    */

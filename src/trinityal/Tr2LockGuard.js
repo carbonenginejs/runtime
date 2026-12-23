@@ -104,7 +104,7 @@ export class Tr2LockGuard
    * again (the C++ warns, then frees and reallocates); a zero size still
    * produces an (empty) block.
    *
-   * @adapted the scratch is a Uint8Array, and Carbon's warnings are not logged (the AL has no log channel); the control flow is Carbon's
+   * @adapted
    * @param {number} size Bytes.
    * @param {Uint8Array} originalMemory The real memory written on unlock.
    */
@@ -124,7 +124,7 @@ export class Tr2LockGuard
    * anything (the C++ warns); in the second case the scratch is kept, as in
    * Carbon.
    *
-   * @adapted Carbon's warnings are not logged (the AL has no log channel); the early returns are Carbon's
+   * @adapted
    */
   Unlock()
   {

@@ -151,7 +151,7 @@ export class CjsWebgpuCapsAL
    * `GPUCanvasContext.configure`, and the frame is shown when the turn ends.
    * There is no chain for Trinity to create, resize or flip.
    *
-   * @adapted the page presents through its canvas, so the backend has no swap chain of its own to create
+   * @adapted
    * @returns {boolean} False.
    */
   SupportsStandaloneSwapChain()

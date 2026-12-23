@@ -48,7 +48,7 @@ export class CjsWebgpuSamplerStateAL
   /**
    * Creates the sampler.
    *
-   * @adapted WebGPU samplers have no border or mirror-once mode, so those fold to clamp-to-edge and the shader emulates them
+   * @adapted
    * @param {object} description A `Tr2SamplerDescription`, either spelling.
    * @param {object} renderContext The WebGPU render context AL.
    * @returns {number} An `ALResult` value.

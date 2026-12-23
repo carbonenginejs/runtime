@@ -430,7 +430,7 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
    * it and applies the present parameters, validity first, because creating
    * the back buffer asks this context whether it is valid.
    *
-   * @adapted The page owns the WebGL2 context, so CreateDevice checks it and applies the present parameters.
+   * @adapted
    * @param {object} [presentParameters] `{ mode: { width, height } }`.
    * @returns {number} An `ALResult` value.
    */
@@ -1049,7 +1049,7 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
    * Binds a render target to a slot (`Tr2RenderContextDx11.cpp:1431-1458`),
    * refusing a texture made without render-target usage.
    *
-   * @adapted JavaScript has no implicit handle copies, so the slot owns an explicit copy and releases the old one.
+   * @adapted
    * @param {number} slot The slot.
    * @param {object|null} renderTarget A `Tr2TextureALWebgl2`, or null to unbind.
    * @param {number} [slice] The array slice or cube face.
@@ -1206,7 +1206,7 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
   /**
    * The size of the target at a slot (`:2227-2252`).
    *
-   * @adapted JavaScript has no out-parameters, so the size is a record; WebGL2 has no secondary swap chain to ask.
+   * @adapted
    * @param {number} [slot] The slot.
    * @returns {{result: number, width: number, height: number}} dx11's out arguments come back here.
    */
@@ -1478,7 +1478,7 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
   /**
    * The viewport last set.
    *
-   * @adapted JavaScript has no out-parameters, and reading GL state back waits on the GPU process: a copy of the recorded viewport.
+   * @adapted
    * @returns {object|null} A copy of it.
    */
   GetViewport()
@@ -2713,7 +2713,7 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
   /**
    * Draws indexed from caller memory, through the shared helper (`:1122-1148`).
    *
-   * @adapted JavaScript has no overloads, so the index array's type picks dx11's 16- or 32-bit form.
+   * @adapted
    * @param {number} numVertices Vertices the index data spans.
    * @param {number} primitiveCount Primitives to draw.
    * @param {Uint16Array|Uint32Array} indexData The indices.
@@ -2743,7 +2743,7 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
   /**
    * Refused: WebGL2 has no indirect draw.
    *
-   * @adapted WebGL2 has no indirect draws, so the draw is refused.
+   * @notSupported WebGL2 has no indirect draws, so the draw is refused.
    * @param {Tr2BufferAL} _params The indirect argument buffer; unused.
    * @param {number} _offset Byte offset of the arguments; unused.
    * @returns {number} `E_FAIL`.
@@ -2756,7 +2756,7 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
   /**
    * Refused: WebGL2 has no indirect draw.
    *
-   * @adapted WebGL2 has no indirect draws, so the draw is refused.
+   * @notSupported WebGL2 has no indirect draws, so the draw is refused.
    * @param {Tr2BufferAL} _params The indirect argument buffer; unused.
    * @param {number} _offset Byte offset of the arguments; unused.
    * @returns {number} `E_FAIL`.

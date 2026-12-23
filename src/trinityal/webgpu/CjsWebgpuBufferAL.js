@@ -284,7 +284,7 @@ export class CjsWebgpuBufferAL extends Tr2DeviceResourceAL
    * Carbon returns `{ result, data }` from its stub and a raw pointer from the
    * backends; the stub's shape is the one Trinity callers already read.
    *
-   * @adapted JavaScript has no out-parameters, so the shadow comes back in a { result, data } record
+   * @adapted
    * @param {object} _renderContext Unused; the device came from Create.
    * @returns {{result: number, data: Uint8Array|null}} The shadow.
    */
@@ -401,7 +401,7 @@ export class CjsWebgpuBufferAL extends Tr2DeviceResourceAL
    * partial write. Ours never moves: the retained shadow is written and the
    * range uploaded, the same result as the map path.
    *
-   * @adapted WebGPU writes a buffer only through queue.writeBuffer, so the range goes into the shadow and uploads from it
+   * @adapted
    * @param {number} offset Byte offset of the range.
    * @param {number} size Bytes in the range.
    * @param {ArrayBufferView} data The bytes.

@@ -137,7 +137,7 @@ export class Tr2BaseDeviceResourceAL
   /**
    * Runs an operation over every live resource.
    *
-   * @adapted a page has one thread, so the walk runs over a copy of the set where Carbon holds a mutex
+   * @adapted
    * @param {Function} operation Called with each resource.
    * @carbon
    */

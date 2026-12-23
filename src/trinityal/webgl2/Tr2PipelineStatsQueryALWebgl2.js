@@ -30,7 +30,7 @@ export class Tr2PipelineStatsQueryALWebgl2 extends Tr2DeviceResourceAL
    * `E_FAIL` either way: dx11 answers it for an invalid context and for a device
    * that refuses the query, and every WebGL2 device refuses this one.
    *
-   * @adapted WebGL2 has no pipeline statistics query, so Create always fails.
+   * @notSupported WebGL2 has no pipeline statistics query, so Create always fails.
    * @param {object} renderContext The primary context.
    * @returns {number} An `ALResult` value.
    */
@@ -80,7 +80,7 @@ export class Tr2PipelineStatsQueryALWebgl2 extends Tr2DeviceResourceAL
   /**
    * dx11's answer for a query never created (`:66-77`).
    *
-   * @adapted WebGL2 has no pipeline statistics query: dx11's never-created answer, returned in a record.
+   * @notSupported WebGL2 has no pipeline statistics query: dx11's never-created answer, returned in a record.
    * @param {object} _renderContext The context to query on; unused.
    * @returns {{result: number, data: Tr2PipelineStatsDataALWebgl2}} dx11's out argument comes back here.
    */
@@ -93,7 +93,7 @@ export class Tr2PipelineStatsQueryALWebgl2 extends Tr2DeviceResourceAL
    * How many values a statistics record holds: none on WebGL2 (dx11 answers
    * its fixed field table's size, `:79-82`).
    *
-   * @adapted WebGL2 has no pipeline statistics, so a record holds no values.
+   * @notSupported WebGL2 has no pipeline statistics, so a record holds no values.
    * @param {Array} _data A statistics record.
    * @returns {number} Zero.
    */
@@ -105,7 +105,7 @@ export class Tr2PipelineStatsQueryALWebgl2 extends Tr2DeviceResourceAL
   /**
    * A value's label (`:84-87`); there are no values.
    *
-   * @adapted WebGL2 has no pipeline statistics, so there is no label to return.
+   * @notSupported WebGL2 has no pipeline statistics, so there is no label to return.
    * @param {Array} _data A statistics record.
    * @param {number} _index The value index.
    * @returns {string} The empty string.
@@ -118,7 +118,7 @@ export class Tr2PipelineStatsQueryALWebgl2 extends Tr2DeviceResourceAL
   /**
    * A value's description (`:89-92`); there are no values.
    *
-   * @adapted WebGL2 has no pipeline statistics, so there is no description to return.
+   * @notSupported WebGL2 has no pipeline statistics, so there is no description to return.
    * @param {Array} _data A statistics record.
    * @param {number} _index The value index.
    * @returns {string} The empty string.
@@ -131,7 +131,7 @@ export class Tr2PipelineStatsQueryALWebgl2 extends Tr2DeviceResourceAL
   /**
    * A value (`:94-97`); there are no values.
    *
-   * @adapted WebGL2 has no pipeline statistics, so there is no value to return.
+   * @notSupported WebGL2 has no pipeline statistics, so there is no value to return.
    * @param {Array} _data A statistics record.
    * @param {number} _index The value index.
    * @returns {number} Zero.

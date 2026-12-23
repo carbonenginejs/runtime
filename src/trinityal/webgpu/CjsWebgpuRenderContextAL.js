@@ -1535,7 +1535,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   /**
    * The size of the target at one slot.
    *
-   * @adapted JavaScript has no out-parameters, so the size comes back in a { result, width, height } record
+   * @adapted
    * @param {number} [slot] The slot.
    * @returns {object} `{ result, width, height }`.
    */
@@ -1567,7 +1567,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   }
 
   /**
-   * @adapted JavaScript has no out-parameters, so the viewport itself comes back, as a copy
+   * @adapted
    * @returns {object|null} The current viewport.
    */
   GetViewport()
@@ -1815,7 +1815,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   /**
    * Sets the primitive topology following draws use.
    *
-   * @adapted WebGPU fixes the topology in the pipeline, so a change marks the pipeline dirty
+   * @adapted
    * @param {number} topology A `Topology` value.
    * @returns {number} An `ALResult`: whether the AL knows it.
    */
@@ -1866,7 +1866,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   /**
    * Binds one vertex stream.
    *
-   * @adapted WebGPU puts the stride in the pipeline's vertex layout, so a changed stride marks the pipeline dirty
+   * @adapted
    * @param {number} stream The slot.
    * @param {object} buffer A `Tr2BufferAL`.
    * @param {number} offset Byte offset.
@@ -1956,7 +1956,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
    * would be the mistake this whole lane exists to undo. This stores the inputs
    * and marks the pipeline dirty, as Carbon's setters do.
    *
-   * @adapted WebGPU folds render state into the pipeline, so the setup is held and projected when the pipeline is made
+   * @adapted
    * @param {object} setup A `Tr2RenderStateSetup`.
    * @param {object} [overrides] The state manager's render-state overrides.
    * @returns {number} An `ALResult`: whether a setup was supplied.
@@ -4296,7 +4296,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
    * so the helper IS the implementation rather than a detail of it, and the
    * port is shared rather than written again here.
    *
-   * @implemented
+   * @adapted
    * @param {number} primitiveCount Primitives to draw.
    * @param {ArrayBufferView} vertexStreamZeroData The vertices.
    * @param {number} vertexStreamZeroStride Bytes per vertex.
@@ -4319,7 +4319,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
    * The same helper, staging indices as well as vertices. Carbon has an
    * overload per index width; the width is read off the array here instead.
    *
-   * @adapted JavaScript has no overloads, so the index width is read from the typed array
+   * @adapted
    * @param {number} numVertices Vertices the index data spans.
    * @param {number} primitiveCount Primitives to draw.
    * @param {Uint16Array|Uint32Array} indexData The indices.

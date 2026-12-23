@@ -865,7 +865,7 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
    * WebGPU cannot block on mapping. The immediate mapping awaits its own copy;
    * the returned bytes are detached from staging storage before it is released.
    *
-   * @adapted a page cannot block on a GPU map, so the map returns a promise of its own copy of the bytes
+   * @adapted
    * @param {Tr2TextureSubresource} region One subresource to read.
    * @param {object} renderContext A Trinity render context or the AL context to copy through.
    * @returns {Promise<{result: number, data: Uint8Array|null, pitch: number}>} The mapping, with its own copy of the bytes; `E_INVALIDCALL` when no readback could be made.

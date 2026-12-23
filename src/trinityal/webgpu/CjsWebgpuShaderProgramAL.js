@@ -134,7 +134,7 @@ export class CjsWebgpuShaderProgramAL
    * array does, and each one's implementation is read as Metal reads
    * `shader->m_shader` (`Tr2ShaderProgramALMetal.mm:63-70`).
    *
-   * @adapted WebGPU pipelines need explicit bind-group and pipeline layouts, so Create builds them from the stages' merged bindings
+   * @adapted
    * @param {object[]} values The `Tr2ShaderAL` stages to link.
    * @param {number} count How many of them to link.
    * @param {object} renderContext The context to link against.
