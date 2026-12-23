@@ -1,7 +1,8 @@
 {
-  "audio/src/SpatialAudioSettings.cpp#SpatialAudioSettings.m_cpuLimitPercentage": "src/audio/trinity/audio/SpatialAudioSettings.js: m_cpuLimitPercentage: Carbon 10, JS 20",
-  "audio/src/SpatialAudioSettings.cpp#SpatialAudioSettings.m_enableDiffractionOnBoundaryEdges": "src/audio/trinity/audio/SpatialAudioSettings.js: m_enableDiffractionOnBoundaryEdges: Carbon false, JS true",
-  "audio/src/SpatialAudioSettings.cpp#SpatialAudioSettings.m_loadBalancingSpread": "src/audio/trinity/audio/SpatialAudioSettings.js: m_loadBalancingSpread: Carbon 9, JS 1",
-  "audio/src/SpatialAudioSettings.cpp#SpatialAudioSettings.m_maxPathLength": "src/audio/trinity/audio/SpatialAudioSettings.js: m_maxPathLength: Carbon 30000, JS 1000",
-  "audio/src/SpatialAudioSettings.cpp#SpatialAudioSettings.m_numberOfPrimaryRays": "src/audio/trinity/audio/SpatialAudioSettings.js: m_numberOfPrimaryRays: Carbon 5, JS 35"
+  "audio/src/SpatialAudioSettings.cpp#SpatialAudioSettings.m_cpuLimitPercentage": "src/audio/trinity/audio/SpatialAudioSettings.js: m_cpuLimitPercentage: Carbon 10, JS 20 Upstream: audio c829659 (Wwise 2025.1 settings) changed this default; the port has the value before it, until that change is taken.",
+  "audio/src/SpatialAudioSettings.cpp#SpatialAudioSettings.m_enableDiffractionOnBoundaryEdges": "src/audio/trinity/audio/SpatialAudioSettings.js: m_enableDiffractionOnBoundaryEdges: Carbon false, JS true Upstream: audio c829659 (Wwise 2025.1 settings) changed this default; the port has the value before it, until that change is taken.",
+  "audio/src/SpatialAudioSettings.cpp#SpatialAudioSettings.m_loadBalancingSpread": "src/audio/trinity/audio/SpatialAudioSettings.js: m_loadBalancingSpread: Carbon 9, JS 1 Upstream: audio c829659 (Wwise 2025.1 settings) changed this default; the port has the value before it, until that change is taken.",
+  "audio/src/SpatialAudioSettings.cpp#SpatialAudioSettings.m_maxPathLength": "src/audio/trinity/audio/SpatialAudioSettings.js: m_maxPathLength: Carbon 30000, JS 1000 Upstream: audio c829659 (Wwise 2025.1 settings) changed this default; the port has the value before it, until that change is taken.",
+  "audio/src/SpatialAudioSettings.cpp#SpatialAudioSettings.m_numberOfPrimaryRays": "src/audio/trinity/audio/SpatialAudioSettings.js: m_numberOfPrimaryRays: Carbon 5, JS 35 Upstream: audio c829659 (Wwise 2025.1 settings) changed this default; the port has the value before it, until that change is taken.",
+  "audio/src/SpatialAudioSettings.cpp#SpatialAudioSettings.m_transmissionLoss": "src/audio/trinity/audio/SpatialAudioSettings.js: m_transmissionLoss: Carbon 1, JS 0.7 Upstream: audio c829659 (Wwise 2025.1 settings) changed this default; the port has the value before it, until that change is taken."
 }

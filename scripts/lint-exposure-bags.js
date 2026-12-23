@@ -18,14 +18,15 @@
 // - the JS key a row lands on: for an attribute, its exposed name (no m_);
 //   `_` plus its name only for a member private in Blue (HIDDEN); an index
 //   row on its array member's name; for a method, the C++ method it maps
-//   (`_` first when private), or also its exposed name where that method is
-//   Python glue (PyX, _PyX, XFromScript, XPython), or an overload variant of
-//   any of them (`Name__Suffix`).
+//   (`_` first when private), or, where that method is Python glue (PyX, _PyX,
+//   XFromScript, XPython), its exposed name, or also the glue's own name when
+//   a C++ method of the exposed name exists; or an overload variant of any of
+//   them (`Name__Suffix`).
 //   A property is checked by exposed name only: it sits on an accessor or on
 //   the plain field that stores it under that name;
 // - the order of the member rows;
 // - interfaces and chainTo, as sets. Carbon's MAP_INTERFACE of IRoot or of
-//   the class itself is implied by the bag and not listed in it.
+//   the class itself is implied by the bag, which may list its own class.
 // A MAPFLOATARRAYSIZE row, or a MAP_ATTRIBUTE over one field of an array
 // element (m_x[i].field), is satisfied by a property row on a getter under its
 // exposed name: PROP_RO for READ, PROP_PERSISTED for READWRITE | PERSIST.

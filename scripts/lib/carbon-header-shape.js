@@ -75,7 +75,7 @@ export function jsProvenance(source)
 {
     const ast = parse(source, { sourceType: "module", plugins: [ [ "decorators", { version: "2023-11" } ] ] });
     const firstDeclaration = ast.program.body.find(node => node.type !== "ImportDeclaration");
-    const end = firstDeclaration?.start ?? source.length;
+    const end = firstDeclaration === undefined ? source.length : firstDeclaration.start;
     return ast.comments.filter(comment => comment.type === "CommentLine" && comment.end <= end)
         .map(comment => `//${comment.value}`).join("\n");
 }
@@ -286,6 +286,12 @@ export function compareInitializers(defaults, unchecked, jsClass, cppConstants =
         else if (fieldType === "UnaryExpression" && field.operator === "-" && field.argument.type === "NumericLiteral") actual = { known: true, value: -field.argument.value };
         else if (fieldType === "MemberExpression" && !field.computed) actual = literalValue(`${field.object.name}.${field.property.name}`, jsConstants);
         else if (fieldType === "Identifier") actual = literalValue(field.name, jsConstants);
+        // A float field written Math.fround(literal) compares its literal, as Carbon's 0.7f compares 0.7.
+        else if (fieldType === "CallExpression" && field.callee.type === "MemberExpression" && field.callee.object.name === "Math"
+            && field.callee.property.name === "fround" && field.arguments.length === 1 && field.arguments[0].type === "NumericLiteral")
+        {
+            actual = { known: true, value: field.arguments[0].value };
+        }
         if (!expected.known || !actual.known)
         {
             unchecked.push(`${nativeName}: ${expression || "value initialization"}; JS ${fieldType}`);
@@ -461,8 +467,8 @@ export function memberDeclarations(type, name)
             {
                 const close = closing(body, match.index + token.length - 1, "(", ")");
                 const tail = body.slice(close + 1).match(/^[^{;=]*?(?:([{;])|=\s*(0)\b|=)/);
-                const inline = tail?.[1] === "{" || /^[^{;=]*:(?!:)/.test(body.slice(close + 1, close + 1 + (tail?.[0].length ?? 0)));
-                result.push({ access: top.access, nested: top.nested, inline, pure: tail?.[2] === "0" });
+                const inline = tail !== null && (tail[1] === "{" || /^[^{;=]*:(?!:)/.test(body.slice(close + 1, close + 1 + tail[0].length)));
+                result.push({ access: top.access, nested: top.nested, inline, pure: tail !== null && tail[2] === "0" });
             }
             parens++;
             pendingType = null;

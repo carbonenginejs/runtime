@@ -6,6 +6,11 @@ import { meta } from "#schema";
  * Retains Carbon spatial-audio initialization defaults and getter/setter
  * semantics for manager and injected-backend use.
  *
+ * Six defaults are Carbon's before audio c829659 (Wwise 2025.1 settings), which is
+ * not taken yet: numberOfPrimaryRays 35, maxPathLength 1000, cpuLimitPercentage 20,
+ * loadBalancingSpread 1, transmissionLoss 0.7 and enableDiffractionOnBoundaryEdges
+ * true, where Carbon now has 5, 30000, 10, 9, 1 and false.
+ *
  * @carbon
  */
 @meta.define("SpatialAudioSettings")

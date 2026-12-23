@@ -194,3 +194,12 @@ test("an attribute row exposing a member under another name gives its JS key", (
     assert.deepEqual(result.checked, [ "m_cacheContentsHint" ]);
     assert.deepEqual(result.mismatches, []);
 });
+
+test("a float field written Math.fround(literal) compares its literal", () =>
+{
+    // SpatialAudioSettings.cpp:51 initialises m_transmissionLoss with 1.0f.
+    const defaults = new Map([ [ "m_transmissionLoss", "1.0f" ], [ "m_gain", "0.7f" ] ]);
+    const result = compareInitializers(defaults, [], jsClasses("class Settings { _transmissionLoss = Math.fround(0.7); gain = Math.fround(0.7); }")[0]);
+    assert.deepEqual(result.checked, [ "m_transmissionLoss", "m_gain" ]);
+    assert.deepEqual(result.mismatches, [ "m_transmissionLoss: Carbon 1, JS 0.7" ]);
+});
