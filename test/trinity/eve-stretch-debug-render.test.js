@@ -1,0 +1,162 @@
+// RenderDebugInfo ports of the stretches, the virtual camera and its system: each drives a fake ITr2DebugRenderer2 or
+// records which children the renderer is handed to.
+import assert from "node:assert/strict";
+import test from "node:test";
+import { mat4 } from "../../npm/dist/global/math/mat4.js";
+import { vec3 } from "../../npm/dist/global/math/vec3.js";
+import { ITr2DebugRenderable } from "../../npm/dist/blue/interfaces/ITr2DebugRenderable.js";
+import { ITr2DebugRenderer2 } from "../../npm/dist/blue/interfaces/ITr2DebugRenderer2.js";
+import { EveStretch, EveStretch2, EveStretch3, EveVirtualCamera, EveVirtualCameraSystem } from "../../npm/dist/trinity/index.js";
+import { TriDebugFont } from "../../npm/dist/trinity/core/index.js";
+
+/** A renderer recording each call as [method, ...args], typed arrays copied; `enabled` lists the options. */
+function fakeRenderer(enabled, variants)
+{
+  const calls = [];
+  const renderer = { calls, HasOption: (_owner, option) => enabled.includes(option) };
+  for (const variant of variants)
+  {
+    renderer[variant] = (...args) => calls.push([ variant, ...args.map(arg => ArrayBuffer.isView(arg) ? Array.from(arg) : arg) ]);
+  }
+  return renderer;
+}
+
+/** A debug renderable that records the renderer it is handed, under a name. */
+function renderable(calls, name)
+{
+  class Renderable extends ITr2DebugRenderable
+  {
+    RenderDebugInfo(renderer) { calls.push([ name, renderer ]); }
+  }
+  return new Renderable();
+}
+
+/** An object that is not a debug renderable; handing it the renderer fails. */
+const plain = { RenderDebugInfo: () => assert.fail("not a debug renderable") };
+
+test("EveStretch hands the renderer to the audio, then the stretch audio, when each is a debug renderable (cpp:593-604)", () =>
+{
+  const stretch = new EveStretch();
+  const calls = [];
+  const renderer = {};
+
+  stretch.RenderDebugInfo(renderer);
+  stretch.audio = plain;
+  stretch.stretchAudio = plain;
+  stretch.RenderDebugInfo(renderer);
+  assert.deepEqual(calls, []);
+
+  stretch.audio = renderable(calls, "audio");
+  stretch.stretchAudio = renderable(calls, "stretchAudio");
+  stretch.RenderDebugInfo(renderer);
+  assert.deepEqual(calls, [ [ "audio", renderer ], [ "stretchAudio", renderer ] ]);
+});
+
+test("EveStretch3 draws nothing while hidden, else its renderable components and then its audio (cpp:859-882)", () =>
+{
+  const stretch = new EveStretch3();
+  const calls = [];
+  const renderer = {};
+  stretch._sourceObject = renderable(calls, "source");
+  stretch._destObject = plain;
+  stretch._stretchObject = renderable(calls, "stretch");
+  stretch.audio = renderable(calls, "audio");
+  stretch.stretchAudio = renderable(calls, "stretchAudio");
+
+  stretch.display = false;
+  stretch.RenderDebugInfo(renderer);
+  assert.deepEqual(calls, []);
+
+  stretch.display = true;
+  stretch.RenderDebugInfo(renderer);
+  assert.deepEqual(calls.map(call => call[0]), [ "source", "stretch", "audio", "stretchAudio" ]);
+  assert.ok(calls.every(call => call[1] === renderer));
+});
+
+test("EveStretch2 draws its bounds in source space and as the world box holding them, under its option (cpp:425-435)", () =>
+{
+  const stretch = new EveStretch2();
+  stretch.boundingRadius = 2;
+  stretch._source.set([ 0, 0, 0 ]);
+  stretch._destination.set([ 0, 0, 5 ]);
+  mat4.fromTranslation(stretch._sourceTransform, [ 10, 0, 0 ]);
+
+  const off = fakeRenderer([], [ "DrawBox__Transform", "DrawBox__MinMax" ]);
+  stretch.RenderDebugInfo(off);
+  assert.deepEqual(off.calls, []);
+
+  const renderer = fakeRenderer([ "Stretch bounds" ], [ "DrawBox__Transform", "DrawBox__MinMax" ]);
+  stretch.RenderDebugInfo(renderer);
+
+  const [ local, world ] = renderer.calls;
+  assert.equal(local[0], "DrawBox__Transform");
+  assert.equal(local[1].object, stretch);
+  assert.deepEqual(local[2], Array.from(stretch._sourceTransform));
+  assert.deepEqual(local.slice(3, 5), [ [ -2, -2, -2 ], [ 2, 2, 7 ] ]);
+  assert.equal(local[5], ITr2DebugRenderer2.Effect.Wireframe);
+
+  assert.equal(world[0], "DrawBox__MinMax");
+  assert.equal(world[1].object, stretch);
+  assert.deepEqual(world.slice(2, 4), [ [ 8, -2, -2 ], [ 12, 2, 7 ] ]);
+  assert.equal(world[4], ITr2DebugRenderer2.Effect.Wireframe);
+  assert.equal(world[5], local[6]);
+  assert.equal(renderer.calls.length, 2);
+});
+
+test("EveVirtualCameraSystem hands the renderer to every camera (cpp:169-175)", () =>
+{
+  const system = new EveVirtualCameraSystem();
+  const calls = [];
+  const renderer = {};
+  system.cameras.push({ RenderDebugInfo: r => calls.push([ "first", r ]) });
+  system.cameras.push({ RenderDebugInfo: r => calls.push([ "second", r ]) });
+
+  system.RenderDebugInfo(renderer);
+  assert.deepEqual(calls, [ [ "first", renderer ], [ "second", renderer ] ]);
+});
+
+test("EveVirtualCamera draws its gizmo and point of interest under its option, sized by the anchor radius (cpp:407-433)", () =>
+{
+  const camera = new EveVirtualCamera();
+  camera.name = "Cam";
+  camera.position.set([ 0, 0, -50 ]);
+  camera.pointOfInterest.set([ 0, 0, 0 ]);
+  const variants = [ "DrawCylinder__TransformHeight", "DrawCone__TransformRadius", "DrawBox__Transform", "DrawText", "DrawSphere__CenterRadius" ];
+
+  const off = fakeRenderer([], variants);
+  camera.RenderDebugInfo(off);
+  assert.deepEqual(off.calls, []);
+  assert.equal(camera.positionAnchorRadius, 0);
+
+  const renderer = fakeRenderer([ "Virtual Cameras" ], variants);
+  camera.RenderDebugInfo(renderer);
+
+  // No anchors: both radii are 1000, so the gizmo is 10 across (DEBUG_SCALAR 0.01).
+  assert.equal(camera.positionAnchorRadius, 1000);
+  assert.equal(camera._pointOfInterestAnchorRadius, 1000);
+  const { Lit } = ITr2DebugRenderer2.Effect;
+  const [ reel1, reel2, cone, box, name, poiName, sphere ] = renderer.calls;
+  assert.deepEqual(renderer.calls.map(call => call[0]), [
+    "DrawCylinder__TransformHeight", "DrawCylinder__TransformHeight", "DrawCone__TransformRadius", "DrawBox__Transform", "DrawText", "DrawText", "DrawSphere__CenterRadius"
+  ]);
+  assert.deepEqual([ reel1[3], reel1[4], reel1[5], reel1[6] ], [ 10, 2.5, 12, Lit ]);
+  assert.deepEqual([ reel2[3], reel2[4], reel2[5] ], [ 10 / 1.5, 2.5, 12 ]);
+  assert.deepEqual([ cone[3], cone[4], cone[5], cone[6] ], [ -10, 10, 12, Lit ]);
+
+  // Each part is placed by TransformationMatrix(...) * inverse(view): its local offset carried into world space.
+  const invView = mat4.invert(mat4.create(), camera.GetViewMatrix(mat4.create()));
+  const placed = local => Array.from(vec3.transformMat4(vec3.create(), local, invView));
+  const near = (actual, expected) => expected.forEach((value, i) => assert.ok(Math.abs(actual[i] - value) < 1e-4, `${actual} vs ${expected}`));
+  near(cone[2].slice(12, 15), placed([ 0, 0, 5.1 ]));
+  near(reel1[2].slice(12, 15), placed([ 0, 20, 20 ]));
+  near(reel2[2].slice(12, 15), placed([ 0, 16.75, 35.5 ]));
+
+  assert.deepEqual(box[2], Array.from(invView));
+  near(box[3], [ 10 / 1.5, 10, 10.1 ]);
+  near(box[4], [ -10 / 1.5, -10, 40 ]);
+
+  assert.deepEqual([ name[1], name[4] ], [ TriDebugFont.TRI_DBG_FONT_LARGE, "Cam" ]);
+  near(name[2], [ 0, 0, -70 ]);
+  assert.deepEqual([ poiName[2], poiName[4] ], [ [ 0, 0, 0 ], "Cam POI" ]);
+  assert.deepEqual([ sphere[2], sphere[3], sphere[4], sphere[5] ], [ [ 0, 0, 0 ], 10, 16, Lit ]);
+});

@@ -12,10 +12,25 @@ import { BlueList } from "#blue";
 import { EveVirtualCameraBehaviourFloatBase } from "./behaviour/EveVirtualCameraBehaviourFloatBase.js";
 import { EveVirtualCameraBehaviourVector3Base } from "./behaviour/EveVirtualCameraBehaviourVector3Base.js";
 import { IEveSpaceObject2 } from "../IEveSpaceObject2.js";
+import { ITr2DebugRenderer2 } from "../../../blue/interfaces/ITr2DebugRenderer2.js";
+import { Tr2DebugColor } from "../../../blue/interfaces/Tr2DebugColor.js";
+import { Tr2DebugObjectReference } from "../../../blue/interfaces/Tr2DebugObjectReference.js";
+import { TriDebugFont } from "../../core/TriDebugTextRenderer.js";
+import { color } from "#math/color";
 
 
 const SCRUB_INCREMENT_DT = 1 / 60;
 const SCRUB_MAX_ITERATIONS = 20;
+
+// The debug gizmo's axes, size and colours (EveVirtualCamera.cpp:16-26). The border keeps the gizmo out of view when
+// looking through the camera, whatever the near clip.
+const RIGHT = vec3.fromValues(1, 0, 0);
+const FORWARD = vec3.fromValues(0, 0, 1);
+const DEBUG_SCALAR = 0.01;
+const DEBUG_COLOR_SUCCESS = 0xffaa9911;
+const DEBUG_COLOR_FAIL = 0xffff0000;
+const DEBUG_COLOR = Tr2DebugColor.create__Uint32ZFail(DEBUG_COLOR_SUCCESS, DEBUG_COLOR_FAIL);
+const DEBUG_BORDER_SIZE = 0.1;
 
 /**
  * Cinematic camera defined by a position, a point of interest, a field of view
@@ -710,7 +725,23 @@ export class EveVirtualCamera extends ITr2DebugRenderable
     }
     vec3.set(center, x / anchors.length, y / anchors.length, z / anchors.length);
     vec3.set(forward, 0, 0, 1);
-    // GetAnchorsBoundingSphereRadius: only anchors with a valid sphere count; none gives 1000.
+    return EveVirtualCamera.getAnchorsBoundingSphereRadius(anchors, center);
+  }
+
+  /**
+   * Carbon GetAnchorsBoundingSphereRadius (EveVirtualCamera.cpp:48-79), a free function there: the radius around
+   * `center` that holds every anchor's bounding sphere. Only anchors with a sphere count; with none, or no anchors, it
+   * is 1000, so behaviours relative to the radius work in kilometres.
+   *
+   * @implemented
+   * @param {Iterable<IEveSpaceObject2>} anchors The anchors.
+   * @param {vec3} center The centre the radius is measured from.
+   * @returns {number} The radius.
+   * @carbon
+   */
+  static getAnchorsBoundingSphereRadius(anchors, center)
+  {
+    const { vec3_0, vec4_0 } = EveVirtualCamera.scratch;
     let radius = 0;
     for (const anchor of anchors)
     {
@@ -724,6 +755,19 @@ export class EveVirtualCamera extends ITr2DebugRenderable
   }
 
   static scratch = { vec3_0: vec3.create(), vec4_0: vec4.create() };
+
+  /** RenderDebugInfo's working values, apart from those getAnchorsBoundingSphereRadius uses. */
+  static debugScratch = {
+    mat4_0: mat4.create(),
+    mat4_1: mat4.create(),
+    mat4_2: mat4.create(),
+    mat4_3: mat4.create(),
+    quat_0: quat.create(),
+    vec3_0: vec3.create(),
+    vec3_1: vec3.create(),
+    vec3_2: vec3.create(),
+    color_0: color.create()
+  };
 
   /**
    * Carbon: EveVirtualCamera::GetDebugOptions (trinity/trinity/Eve/VirtualCamera/EveVirtualCamera.h:67), `void GetDebugOptions( Tr2DebugRendererOptions& options ) override`.
@@ -739,15 +783,46 @@ export class EveVirtualCamera extends ITr2DebugRenderable
   }
 
   /**
-   * Carbon: EveVirtualCamera::RenderDebugInfo (trinity/trinity/Eve/VirtualCamera/EveVirtualCamera.h:68), `void RenderDebugInfo( ITr2DebugRenderer2& renderer ) override`.
+   * Carbon RenderDebugInfo (EveVirtualCamera.cpp:407-433): with the "Virtual Cameras" option, refreshes both anchor
+   * radii, then draws a camera gizmo sized by the position anchors' radius (two film reels, a lens cone and a body box,
+   * placed in the inverse view), the camera's name behind it, and a labelled sphere at the point of interest.
    *
-   * @notImplemented
+   * @implemented
    * @param {ITr2DebugRenderer2} renderer Debug renderer to draw into.
-   * @throws {Error} Always.
    * @carbon
    */
   RenderDebugInfo(renderer)
   {
-    throw new Error("EveVirtualCamera.RenderDebugInfo is not implemented in CarbonEngineJS.");
+    if (renderer.HasOption(this, "Virtual Cameras"))
+    {
+      this.positionAnchorRadius = EveVirtualCamera.getAnchorsBoundingSphereRadius(this.positionAnchors, this.positionAnchorCenter);
+      this._pointOfInterestAnchorRadius = EveVirtualCamera.getAnchorsBoundingSphereRadius(this.pointOfInterestAnchors, this._pointOfInterestAnchorCenter);
+
+      const coneSize = Math.max(this.positionAnchorRadius * DEBUG_SCALAR, 1);
+      const poiSize = Math.max(this._pointOfInterestAnchorRadius * DEBUG_SCALAR, 1);
+
+      const { mat4_0, mat4_1, mat4_2, mat4_3, quat_0, vec3_0, vec3_1, vec3_2, color_0 } = EveVirtualCamera.debugScratch;
+      const invView = mat4.invert(mat4_0, this.GetViewMatrix(mat4_0));
+      // Carbon TransformationMatrix( 1, rotation, translation ) * invView.
+      const coneTransform = mat4.multiply(mat4_1, invView, mat4.fromRotationTranslation(mat4_1, quat.setAxisAngle(quat_0, RIGHT, Math.PI / 2), vec3.set(vec3_0, 0, 0, coneSize / 2 + DEBUG_BORDER_SIZE)));
+      quat.setAxisAngle(quat_0, FORWARD, Math.PI / 2);
+      const filmReel1Transform = mat4.multiply(mat4_2, invView, mat4.fromRotationTranslation(mat4_2, quat_0, vec3.set(vec3_0, 0, coneSize * 2, coneSize * 2)));
+      const filmReel2Transform = mat4.multiply(mat4_3, invView, mat4.fromRotationTranslation(mat4_3, quat_0, vec3.set(vec3_0, 0, coneSize * 1.675, coneSize * 3.55)));
+
+      const owner = Tr2DebugObjectReference.create__Object(this);
+      const { Lit } = ITr2DebugRenderer2.Effect;
+      const textColor = color.fromARGB(color_0, DEBUG_COLOR_SUCCESS);
+
+      // The camera.
+      renderer.DrawCylinder__TransformHeight(owner, filmReel1Transform, coneSize, coneSize / 4, 12, Lit, DEBUG_COLOR);
+      renderer.DrawCylinder__TransformHeight(owner, filmReel2Transform, coneSize / 1.5, coneSize / 4, 12, Lit, DEBUG_COLOR);
+      renderer.DrawCone__TransformRadius(owner, coneTransform, -coneSize, coneSize, 12, Lit, DEBUG_COLOR);
+      renderer.DrawBox__Transform(owner, invView, vec3.set(vec3_0, coneSize / 1.5, coneSize, coneSize + DEBUG_BORDER_SIZE), vec3.set(vec3_1, -coneSize / 1.5, -coneSize, coneSize * 4), Lit, DEBUG_COLOR);
+      renderer.DrawText(TriDebugFont.TRI_DBG_FONT_LARGE, vec3.scaleAndAdd(vec3_2, this.position, this.GetForwardDirection(vec3_2), coneSize * -2), textColor, this.name);
+
+      // The point of interest.
+      renderer.DrawText(TriDebugFont.TRI_DBG_FONT_LARGE, this.pointOfInterest, textColor, `${this.name} POI`);
+      renderer.DrawSphere__CenterRadius(owner, this.pointOfInterest, poiSize, 16, Lit, DEBUG_COLOR);
+    }
   }
 }

@@ -928,16 +928,20 @@ export class EveStretch extends IEveFiringEffectElement
   }
 
   /**
-   * Carbon: EveStretch::RenderDebugInfo (trinity/trinity/Eve/Renderable/Stretch/EveStretch.h:127), `void RenderDebugInfo( ITr2DebugRenderer2& renderer )`.
+   * Carbon RenderDebugInfo (EveStretch.cpp:593-604): hands the renderer to the audio, then the stretch audio, each
+   * when it is a debug renderable.
    *
-   * @notImplemented
+   * @implemented
    * @param {ITr2DebugRenderer2} renderer Debug renderer to draw into.
-   * @throws {Error} Always.
    * @carbon
    */
   RenderDebugInfo(renderer)
   {
-    throw new Error("EveStretch.RenderDebugInfo is not implemented in CarbonEngineJS.");
+    const audio = BeClasses.DynamicCast(this.audio, ITr2DebugRenderable);
+    if (audio) audio.RenderDebugInfo(renderer);
+
+    const stretchAudio = BeClasses.DynamicCast(this.stretchAudio, ITr2DebugRenderable);
+    if (stretchAudio) stretchAudio.RenderDebugInfo(renderer);
   }
 
   /**

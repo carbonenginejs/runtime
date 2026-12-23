@@ -272,15 +272,17 @@ export class EveVirtualCameraSystem extends IInitialize
   }
 
   /**
-   * Carbon: EveVirtualCameraSystem::RenderDebugInfo (trinity/trinity/Eve/VirtualCamera/EveVirtualCameraSystem.h:46), `void RenderDebugInfo( ITr2DebugRenderer2& renderer ) override`.
+   * Carbon RenderDebugInfo (EveVirtualCameraSystem.cpp:169-175): hands the renderer to every camera.
    *
-   * @notImplemented
+   * @implemented
    * @param {ITr2DebugRenderer2} renderer Debug renderer to draw into.
-   * @throws {Error} Always.
    * @carbon
    */
   RenderDebugInfo(renderer)
   {
-    throw new Error("EveVirtualCameraSystem.RenderDebugInfo is not implemented in CarbonEngineJS.");
+    for (const camera of this.cameras)
+    {
+      camera.RenderDebugInfo(renderer);
+    }
   }
 }

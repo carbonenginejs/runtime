@@ -11,6 +11,9 @@ import { mat4 } from "#math/mat4";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
 import { box3 } from "#math/box3";
+import { ITr2DebugRenderer2 } from "../../../../blue/interfaces/ITr2DebugRenderer2.js";
+import { Tr2DebugColor } from "../../../../blue/interfaces/Tr2DebugColor.js";
+import { Tr2DebugObjectReference } from "../../../../blue/interfaces/Tr2DebugObjectReference.js";
 import { TriBatchType } from "#consts/graphics";
 import { type } from "#schema";
 import { IEveFiringEffectElement } from "../../IEveFiringEffectElement.js";
@@ -787,16 +790,27 @@ export class EveStretch2 extends IEveFiringEffectElement
   }
 
   /**
-   * Carbon: EveStretch2::RenderDebugInfo (trinity/trinity/Eve/Renderable/Stretch/EveStretch2.h:78), `void RenderDebugInfo( ITr2DebugRenderer2& renderer ) override`.
+   * Carbon RenderDebugInfo (EveStretch2.cpp:425-435): with the "Stretch bounds" option, draws the bounds UpdateVisibility
+   * tests, once as a box in the source's space and once as the world-space box that holds it.
    *
-   * @notImplemented
+   * @implemented
    * @param {ITr2DebugRenderer2} renderer Debug renderer to draw into.
-   * @throws {Error} Always.
    * @carbon
    */
   RenderDebugInfo(renderer)
   {
-    throw new Error("EveStretch2.RenderDebugInfo is not implemented in CarbonEngineJS.");
+    if (renderer.HasOption(this, "Stretch bounds"))
+    {
+      const { box3_0, vec3_0, vec3_1 } = EveStretch2.scratch;
+      const owner = Tr2DebugObjectReference.create__Object(this);
+      const color = Tr2DebugColor.create__Uint32ZFail(0xff00ffff, 0x2200ffff);
+      const radius = this.boundingRadius;
+      box3.set(box3_0, -radius, -radius, -radius, radius, radius, vec3.distance(this._destination, this._source) + radius);
+
+      renderer.DrawBox__Transform(owner, this._sourceTransform, box3.getMin(vec3_0, box3_0), box3.getMax(vec3_1, box3_0), ITr2DebugRenderer2.Effect.Wireframe, color);
+      box3.transformMat4(box3_0, box3_0, this._sourceTransform);
+      renderer.DrawBox__MinMax(owner, box3.getMin(vec3_0, box3_0), box3.getMax(vec3_1, box3_0), ITr2DebugRenderer2.Effect.Wireframe, color);
+    }
   }
 
   /**
