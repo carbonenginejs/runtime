@@ -91,20 +91,20 @@ export class Tr2RuntimeTextureParameter extends ITriEffectResourceParameter
   /**
    * Carbon Tr2RuntimeTextureParameter::GetHashValue (cpp:96-99): a content hash over the texture provider.
    *
-   * Bug (Tr2RuntimeTextureParameter.cpp:98; Carbon known defect CE-402): Carbon passes the provider pointer as the
+   * Fix (Tr2RuntimeTextureParameter.cpp:98; Carbon known defect CE-402): Carbon passes the provider pointer as the
    * data to hash, so it hashes the provider object's first pointer-size bytes, its vtable pointer: every provider of
-   * one class hashes the same, and a null provider is dereferenced. Here the provider's class stands for its vtable,
-   * and a null provider throws.
+   * one class hashes the same, so effects that differ only in their provider hash alike, and a null provider is
+   * dereferenced; the port hashes the provider itself, and a null provider hashes as 0.
    *
-   * @adapted JavaScript has no object bytes to hash; a stable identity number for the provider's class stands in for
-   *   its vtable pointer.
+   * @adapted JavaScript has no object addresses; a stable identity number for the provider stands in for its pointer.
+   *   Fixes Carbon known defect CE-402: each provider hashes apart.
    * @param {number} [startingHash] The hash to continue from; the FNV-1 initial value by default.
    * @returns {number} The hash.
    * @carbon
    */
   GetHashValue(startingHash = FNV1_INITIAL)
   {
-    return hashFnv1Identity(this.texture.constructor, startingHash);
+    return hashFnv1Identity(this.texture, startingHash);
   }
 
   /**
