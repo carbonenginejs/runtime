@@ -5192,10 +5192,11 @@ function findTurretFactionParameter(dataMgr, genericData, factionData, parameter
   const info = new EveSOFUtilsParameterName(prefixes, parameterName);
   if (info.IsMaterialIdxValid())
   {
-    // Bug (EveSOF.cpp:4242, :4262; Carbon known defect CE-437): the four-entry materialUsageList (EveSOFDataMgr.h:628)
-    // is indexed with no bound test, so a material index past 3 reads past its end. Ours reads undefined, and the
-    // renamed parameter then finds nothing.
-    info.ChangeMaterialIdx(genericData, factionData.materialUsageList[info.GetMaterialIdx()]);
+    // Fix (EveSOF.cpp:4242, :4262; Carbon known defect CE-437): Carbon indexes the four-entry materialUsageList
+    // (EveSOFDataMgr.h:628) with no bound test, so a material index past 3 reads past its end; ours keeps such an
+    // index as it is.
+    const materialIndex = info.GetMaterialIdx();
+    info.ChangeMaterialIdx(genericData, factionData.materialUsageList[materialIndex] ?? materialIndex);
   }
   // EveSOF.cpp:4223 and :4243 read the generic turret area type.
   return findTurretAreaParameter(

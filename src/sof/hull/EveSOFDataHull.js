@@ -426,8 +426,8 @@ export class EveSOFDataHull extends IRoot
    */
   static getBoosters(hull)
   {
-    // Bug (EveSOFDataMgr.h:207-215; Carbon known defect CE-374): a hull with no booster keeps a default HullBoosterData
-    // whose alwaysOn and hasTrails are never initialized. Ours takes the booster record's defaults.
+    // Fix (EveSOFDataMgr.h:207-215; Carbon known defect CE-374): Carbon gives a hull with no booster a default
+    // HullBoosterData whose alwaysOn and hasTrails are never initialized; ours takes the booster record's defaults.
     const booster = hull.booster !== null ? hull.booster : new EveSOFDataHullBooster();
     const items = [];
     for (let index = 0; index < booster.items.length; index++)

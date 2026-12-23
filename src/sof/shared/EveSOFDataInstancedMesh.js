@@ -101,9 +101,9 @@ export class EveSOFDataInstancedMesh extends IRoot
     {
       const item = mesh.instances[index];
       const matrix = mat4.fromRotationTranslationScale(mat4_0, item.rotation, item.translation, item.scaling);
-      // Bug (EveSOFDataMgr.cpp:1126, :1137; Carbon known defect CE-352): Carbon transforms the box by the matrix it
-      // transposed for the shader rows, so the box loses the translation and inverts the rotation. Not reproduced yet:
-      // ours transforms by the untransposed matrix.
+      // Fix (EveSOFDataMgr.cpp:1126, :1137; Carbon known defect CE-352): Carbon transforms the box by the matrix it
+      // transposed for the shader rows, so the box loses the translation and inverts the rotation; ours transforms it by
+      // the untransposed matrix.
       includeTransformedScalingBounds(bounds, matrix, item.scaling, vec3_0, vec3_1);
       const transform0 = [ matrix[0], matrix[4], matrix[8], matrix[12] ];
       const transform1 = [ matrix[1], matrix[5], matrix[9], matrix[13] ];
@@ -126,21 +126,22 @@ export class EveSOFDataInstancedMesh extends IRoot
       shader: mesh.shader,
       textures: EveSOFDataTexture.getTextureDataByName(mesh.textures),
       instances,
-      // Bug (EveSOFDataMgr.cpp:1122, :1148; Carbon known defect CE-357): a mesh with no instances keeps Carbon's
-      // default box, min +FLT_MAX and max -FLT_MAX. Not reproduced yet: ours gives a zero box at the origin.
-      bounds: bounds.populated ? { min: bounds.min, max: bounds.max } : { min: [ 0, 0, 0 ], max: [ 0, 0, 0 ] }
+      // Bug (EveSOFDataMgr.cpp:1122, :1148; Carbon known defect CE-357): a mesh with no instances keeps the empty box,
+      // min +FLT_MAX and max -FLT_MAX, inverted.
+      bounds
     };
   }
 
 }
 
+// C's FLT_MAX, the largest float.
+const FLT_MAX = 3.4028234663852886e38;
+
+// Carbon's AxisAlignedBox(), the box GenerateHullData starts each mesh from (EveSOFDataMgr.cpp:1122): min +FLT_MAX,
+// max -FLT_MAX.
 function createEmptyBounds()
 {
-  return {
-    min: [ Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY ],
-    max: [ Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY ],
-    populated: false
-  };
+  return { min: [ FLT_MAX, FLT_MAX, FLT_MAX ], max: [ -FLT_MAX, -FLT_MAX, -FLT_MAX ] };
 }
 
 // Carbon's AxisAlignedBox( -scaling, scaling ) transformed by the instance's matrix and included
@@ -159,7 +160,6 @@ function includeTransformedScalingBounds(bounds, matrix, scaling, vec3_0, vec3_1
       bounds.max[axis] = Math.max(bounds.max[axis], point[axis]);
     }
   }
-  bounds.populated = true;
 }
 
 // Native chooser labels and selection; the enum object retains all C++ members.

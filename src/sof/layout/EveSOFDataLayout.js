@@ -85,9 +85,9 @@ export class EveSOFDataLayout extends IRoot
 // EveSOFDataMgr.cpp:1621-1696.
 function unpackPlacementData(placementOrGroup)
 {
-  // Bug (EveSOFDataMgr.cpp:1625, :1671; Carbon known defect CE-358): a bucket's exposure maps only its own interface
+  // Fix (EveSOFDataMgr.cpp:1625, :1671; Carbon known defect CE-358): a bucket's exposure maps only its own interface
   // (EveSOFData_Blue2.cpp:313-319), so both of Carbon's casts fail and it becomes a value-initialized placement:
-  // disabled, unnamed, not a group. Not reproduced yet: ours unpacks it as a group.
+  // disabled, unnamed, not a group, and its placements are lost. Ours unpacks it as a group.
   const bucket = BeClasses.DynamicCast(placementOrGroup, EveSOFDataHullExtensionBucket);
   if (bucket !== null) return unpackGroupData(bucket);
 
@@ -122,8 +122,8 @@ function unpackPlacement(placement)
 {
   const descriptor = placement.descriptor;
   if (descriptor === null) CcpLog.CCP_LOGERR("Layout placement (%s) has no dna descriptor", placement.name);
-  // Bug (EveSOFDataMgr.cpp:1630-1637; Carbon known defect CE-359): after logging a missing descriptor Carbon reads
-  // through it. Not reproduced yet: ours takes an empty descriptor.
+  // Fix (EveSOFDataMgr.cpp:1630-1637; Carbon known defect CE-359): after logging a missing descriptor Carbon reads
+  // through the null; ours takes an empty descriptor.
   else if (descriptor.hull === "") CcpLog.CCP_LOGERR("Layout placement (%s) has no hull", placement.name);
 
   const conditions = [];
@@ -247,8 +247,8 @@ function generateDistributionConditionData(condition)
   const parentMatch = BeClasses.DynamicCast(condition, EveSOFDataHullExtensionPlacementDistributionParentMatch);
   if (parentMatch !== null)
   {
-    // Bug (EveSOFDataMgr.cpp:1750-1767; Carbon known defect CE-360): Carbon makes it a parent match only with a parent
-    // descriptor, so one without stays a random chance of 0. Not reproduced yet: ours makes it a parent match.
+    // Fix (EveSOFDataMgr.cpp:1750-1767; Carbon known defect CE-360): Carbon makes it a parent match only with a parent
+    // descriptor, so one without stays a random chance of 0 and is never placed; ours makes it a parent match.
     data.distributionType = DistributionMethod.PARENT_MATCH;
     data.spaceObjectParentDescriptor = generateDNADescriptorData(parentMatch.parentDescriptor);
     return data;

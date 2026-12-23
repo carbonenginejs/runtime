@@ -5,6 +5,7 @@ import { IRoot } from "#exposure/IRoot";
 import { type } from "#schema";
 import { EveSOFDataFactionColorSet } from "../faction/EveSOFDataFactionColorSet.js";
 import { EveSOFDataBooster } from "../shared/EveSOFDataBooster.js";
+import { EveSOFDataBoosterShape } from "../shared/EveSOFDataBoosterShape.js";
 import { EveSOFDataRaceDamage } from "./EveSOFDataRaceDamage.js";
 import { EveSOFDataParameter } from "../shared/EveSOFDataParameter.js";
 import { EveSOFDataTexture } from "../shared/EveSOFDataTexture.js";
@@ -139,17 +140,19 @@ function generateRaceBoosterData(booster)
 }
 
 // Carbon's copyShape (EveSOFDataMgr.cpp:1446-1458).
-// Bug (EveSOFDataMgr.cpp:1446-1458; Carbon known defect CE-416): it reads through the shape pointer unchecked, so a
-// booster whose file sets a shape to null faults there; ours throws. A booster record constructs all four shapes.
+// Fix (EveSOFDataMgr.cpp:1446-1458; Carbon known defect CE-416): Carbon reads through each shape pointer unchecked, so
+// a booster whose file sets a shape to null faults; ours reads a null shape as a default shape. A booster record
+// constructs all four shapes.
 function generateRaceBoosterShape(shape)
 {
+  const source = shape !== null ? shape : new EveSOFDataBoosterShape();
   return {
-    noiseFunction: shape.noiseFunction,
-    noiseSpeed: shape.noiseSpeed,
-    noiseAmplitureStart: Array.from(shape.noiseAmplitureStart),
-    noiseAmplitureEnd: Array.from(shape.noiseAmplitureEnd),
-    noiseFrequency: Array.from(shape.noiseFrequency),
-    color: Array.from(shape.color)
+    noiseFunction: source.noiseFunction,
+    noiseSpeed: source.noiseSpeed,
+    noiseAmplitureStart: Array.from(source.noiseAmplitureStart),
+    noiseAmplitureEnd: Array.from(source.noiseAmplitureEnd),
+    noiseFrequency: Array.from(source.noiseFrequency),
+    color: Array.from(source.color)
   };
 }
 
