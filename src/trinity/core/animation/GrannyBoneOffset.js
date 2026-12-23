@@ -146,15 +146,15 @@ export class GrannyBoneOffset extends IInitialize
 
   /**
    * Carbon GrannyBoneOffset::BindToRig (GrannyBoneOffset.cpp:107-123): caches the named offsets in the rig's bone
-   * order so Apply can index them by joint. The slot list is resized to the bone count, new slots null, and only the
-   * joints that have an offset are written.
+   * order so Apply can index them by joint. The slot list is sized to the bone count, a joint with no offset null.
    *
-   * Bug (GrannyBoneOffset.cpp:114-121; Carbon known defect CE-438): the resize keeps the slots below the old size, so
-   * after a rebind a joint with no offset keeps the previous rig's offset at its index.
+   * Fix (GrannyBoneOffset.cpp:114-122; Carbon known defect CE-438): Carbon's resize keeps the slots below the old size
+   * and writes only the joints that have an offset, so after a rebind a joint with no offset keeps the previous rig's
+   * offset at its index; the port rebuilds every slot.
    *
    * @param {Array<string>} bones The rig's bone names in joint order.
    * @param {number} numBones How many bones to bind; zero does nothing.
-   * @implemented
+   * @adapted fixes Carbon known defect CE-438: every slot is rebuilt, null for a joint with no offset
    * @carbon
    */
   BindToRig(bones, numBones)
@@ -162,12 +162,10 @@ export class GrannyBoneOffset extends IInitialize
     if (!bones || !numBones) return;
 
     const riggedTransforms = this._riggedTransforms;
-    if (riggedTransforms.length > numBones) riggedTransforms.length = numBones;
-    while (riggedTransforms.length < numBones) riggedTransforms.push(null);
+    riggedTransforms.length = numBones;
     for (let i = 0; i !== numBones; ++i)
     {
-      const transform = this._transforms.get(String(bones[i]));
-      if (transform !== undefined) riggedTransforms[i] = transform;
+      riggedTransforms[i] = this._transforms.get(String(bones[i])) ?? null;
     }
   }
 
