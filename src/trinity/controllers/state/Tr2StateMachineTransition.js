@@ -217,7 +217,8 @@ export class Tr2StateMachineTransition extends INotify
   /**
    * Gets the source state.
    *
-   * @adapted no raw root pointers: returns the source state itself where Carbon returns its GetRawRoot().
+   * @adapted no raw root pointers: returns the source state itself where Carbon returns its GetRawRoot(); while
+   *   unlinked returns null, where Carbon dereferences the null m_source.
    * @returns {Tr2StateMachineState|null} Source state, or null while unlinked.
    */
   GetSource()
@@ -242,7 +243,10 @@ export class Tr2StateMachineTransition extends INotify
    * when the condition calls an impure function or references a variable that is
    * missing or beyond the 64-bit mask.
    *
-   * @adapted no link-time evaluator: builds the mask per call from the AST program's variable names, as a BigInt.
+   * @adapted no link-time evaluator: builds the mask per call from the AST program's variable names, as a BigInt,
+   *   where Carbon returns the m_variableMask its SetExpr stored; returns 0n for no source, no state machine, no
+   *   controller, a condition that does not compile or a name the controller's variables lack, where Carbon returns
+   *   the mask of the last expression that parsed.
    * @returns {bigint} Relevant variable bits, or zero when evaluation cannot be skipped.
    * @carbon
    */
@@ -302,7 +306,10 @@ export class Tr2StateMachineTransition extends INotify
   /**
    * Evaluates an arbitrary expression against this transition's current context.
    *
-   * @adapted no BlueStdResult or out-parameter: returns the number, and 0 where Carbon returns an error result.
+   * @adapted no reference out-parameter: returns the number, passed through Number(), and 0 where Carbon returns an
+   *   error result: a runtime error with no source, a value error for an expression that does not parse, the empty
+   *   expression included; a source with no state machine or controller evaluates against a null controller, where
+   *   Carbon dereferences the state machine; Carbon's runtime error for a failed Eval has no counterpart.
    * @param {string} expression Expression to evaluate in the current JS context.
    * @returns {number} Evaluated number, or the retained zero result for invalid compilation.
    */
