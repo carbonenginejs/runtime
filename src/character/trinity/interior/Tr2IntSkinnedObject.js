@@ -373,7 +373,8 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
   }
 
   /**
-   * Carbon INotify hook delegates to Tr2SkinnedObject and accepts all changes.
+   * Carbon OnModified (Tr2IntSkinnedObject.cpp:57-66): Tr2SkinnedObject's first; a change it does not take goes to
+   * the LOD helper. Every change is accepted.
    *
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
@@ -382,7 +383,8 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    */
   _OnNotifyMember(propertyName)
   {
-    super._OnNotifyMember(propertyName);
+    if (super._OnNotifyMember(propertyName)) return true;
+
     this.lod.OnModified(propertyName);
     return true;
   }

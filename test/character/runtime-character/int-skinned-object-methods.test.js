@@ -69,3 +69,14 @@ test("Tr2IntSkinnedObject reflection maps and apex scene membership", () =>
   assert.equal(object.AddToScene(null), false);
   assert.doesNotThrow(() => object.PostPhysicsUpdate(0, null), "the base update returns early without a visual model");
 });
+
+test("a change Tr2SkinnedObject takes does not reach the LOD helper (Tr2IntSkinnedObject.cpp:57-66)", () =>
+{
+  const object = new Tr2IntSkinnedObject();
+  const seen = [];
+  const forward = object.lod.OnModified;
+  object.lod.OnModified = name => { seen.push(name); return forward.call(object.lod, name); };
+  object.OnModified("visualModel");
+  object.OnModified("highDetailModel");
+  assert.deepEqual(seen, [ "highDetailModel" ]);
+});
