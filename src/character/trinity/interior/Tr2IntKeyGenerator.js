@@ -11,9 +11,13 @@ export class Tr2IntKeyGenerator
 {
 
   /**
-   * Carbon static comparator for interior render batches.
+   * Carbon static comparator for interior render batches: a lower rendering mode sorts first, and within the
+   * alpha mode (4) a lower depth sorts first; other equal modes keep their order.
    *
    * @implemented
+   * @param {Tr2RenderBatch} batch1 A batch.
+   * @param {Tr2RenderBatch} batch2 The batch it is compared with.
+   * @returns {boolean} Whether batch1 sorts before batch2.
    * @carbon
    */
   static Less(batch1, batch2)
@@ -27,6 +31,7 @@ export class Tr2IntKeyGenerator
    * Carbon requests stable sorting so authored decal order is preserved.
    *
    * @implemented
+   * @returns {number} 2, `RENDERBATCHSORTTYPE_STABLE_SORT`.
    * @carbon
    */
   static GetSortType()

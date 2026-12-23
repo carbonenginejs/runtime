@@ -2604,9 +2604,12 @@ export class CjsAvatarFactory
 
     /**
      * One mesh dependant a build draws, its shown version made real for its category (`_CreateModel`), to build.
-     * @param {{ entry: CjsAvatarMeshDependant, shown: boolean, version: ?{ index: number, name: string, model: string } }} dependant
-     *   The dependant, with its state (`_GetDependants`).
-     * @returns {CjsAvatarBuildDependant}
+     * @param {object} dependant The dependant, with its state (`_GetDependants`).
+     * @param {CjsAvatarMeshDependant} dependant.entry Its catalogue entry.
+     * @param {boolean} dependant.shown Whether the rules show it.
+     * @param {?{ index: number, name: string, model: string }} dependant.version The version its state picks; null when
+     *   hidden.
+     * @returns {CjsAvatarBuildDependant} The dependant to build: its path and model "" and null when hidden.
      */
     _CreateDependant({ entry, shown, version })
     {

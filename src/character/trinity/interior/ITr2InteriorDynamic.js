@@ -10,6 +10,9 @@ export class ITr2InteriorDynamic extends ITr2Interior
    * Writes the world bounding box.
    *
    * @abstract
+   * @param {vec3} min Receives the box's minimum corner.
+   * @param {vec3} max Receives the box's maximum corner.
+   * @returns {boolean} Whether the box was written.
    * @carbon
    */
   @be.abstract
@@ -28,6 +31,8 @@ export class ITr2InteriorDynamic extends ITr2Interior
    * Updates the dynamic before physics.
    *
    * @abstract
+   * @param {number} time Blue time in ticks.
+   * @returns {void}
    * @carbon
    */
   @be.abstract
@@ -37,6 +42,9 @@ export class ITr2InteriorDynamic extends ITr2Interior
    * Updates the dynamic after physics.
    *
    * @abstract
+   * @param {number} time Blue time in ticks.
+   * @param {object|null} apexScene The physics scene.
+   * @returns {void}
    * @carbon
    */
   @be.abstract
@@ -46,6 +54,8 @@ export class ITr2InteriorDynamic extends ITr2Interior
    * Adds the dynamic to the physics scene, reporting readiness.
    *
    * @abstract
+   * @param {object|null} apexScene The physics scene.
+   * @returns {boolean} Whether the dynamic was ready and was added.
    * @carbon
    */
   @be.abstract
@@ -169,6 +179,8 @@ export class ITr2InteriorDynamic extends ITr2Interior
    * Selects the dynamic level of detail.
    *
    * @abstract
+   * @param {TriFrustum|null} frustum The view frustum the level of detail is chosen for.
+   * @returns {void}
    * @carbon
    */
   @be.abstract

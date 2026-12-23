@@ -58,6 +58,7 @@ export class WodPlaceableRes extends IRoot
    * Returns the squared near fade distance.
    *
    * @implemented
+   * @returns {number} The squared near fade distance (`nearFadeDistance`).
    * @carbon
    */
   GetNearFadeDistance()
@@ -69,6 +70,7 @@ export class WodPlaceableRes extends IRoot
    * Returns the squared far fade distance.
    *
    * @implemented
+   * @returns {number} The squared far fade distance (`farFadeDistance`).
    * @carbon
    */
   GetFarFadeDistance()
@@ -80,6 +82,7 @@ export class WodPlaceableRes extends IRoot
    * Returns the visual model.
    *
    * @implemented
+   * @returns {Tr2Model|null} The visual model, or null when none is assigned.
    * @carbon
    */
   GetVisualModel()
@@ -91,6 +94,7 @@ export class WodPlaceableRes extends IRoot
    * Returns the live curve set collection.
    *
    * @implemented
+   * @returns {BlueList} The `curveSets` list itself.
    * @carbon
    */
   GetCurveSets()
@@ -102,6 +106,7 @@ export class WodPlaceableRes extends IRoot
    * Returns the native shadow-caster flag.
    *
    * @implemented
+   * @returns {boolean} Whether this resource casts shadows (`isShadowCaster`).
    * @carbon
    */
   IsShadowCaster()
@@ -114,6 +119,11 @@ export class WodPlaceableRes extends IRoot
    * Carbon declaration: WodPlaceableRes::GetBatches (trinity/trinity/Wod/WodPlaceableRes.h:35).
    *
    * @implemented
+   * @param {ITriRenderBatchAccumulator} batches The accumulator the batches are committed to.
+   * @param {number} batchType The `TriBatchType` to gather.
+   * @param {mat4} matrix The world matrix the model is drawn with.
+   * @param {Tr2PerObjectData} data The per-object data set on every batch.
+   * @returns {void}
    * @carbon
    */
   GetBatches(batches, batchType, matrix, data)
@@ -125,6 +135,7 @@ export class WodPlaceableRes extends IRoot
    * Reports transparent areas, including hidden meshes as Carbon does.
    *
    * @implemented
+   * @returns {boolean} The visual model's `HasTransparency`; false without a visual model.
    * @carbon
    */
   HasTransparency()
@@ -138,6 +149,7 @@ export class WodPlaceableRes extends IRoot
    * Subsequent calls retain the native cache even if visualModel changes.
    *
    * @implemented
+   * @returns {boolean} True once the bounds are cached; false while the visual model has no bounding box.
    * @carbon
    */
   IsReady()
@@ -152,6 +164,9 @@ export class WodPlaceableRes extends IRoot
    * Copies cached bounds, attempting readiness first as in the native header.
    *
    * @implemented
+   * @param {vec3} min Receives the cached minimum corner.
+   * @param {vec3} max Receives the cached maximum corner.
+   * @returns {void}
    * @carbon
    */
   GetBoundingBox(min, max)

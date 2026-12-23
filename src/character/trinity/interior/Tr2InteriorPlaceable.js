@@ -356,6 +356,7 @@ export class Tr2InteriorPlaceable extends IRoot
    * Starts the native resource load after persisted fields have been populated.
    *
    * @adapted
+   * @returns {boolean} Always true; the load completes later.
    * @carbon
    */
   Initialize()
@@ -372,6 +373,8 @@ export class Tr2InteriorPlaceable extends IRoot
    *   branch retains precedence when a single notification contains both names.
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
+   * @param {string} propertyName The modified member, by exposed name.
+   * @returns {boolean} Always true.
    */
   _OnNotifyMember(propertyName)
   {
@@ -442,6 +445,7 @@ export class Tr2InteriorPlaceable extends IRoot
    * Returns the authored resource path.
    *
    * @implemented
+   * @returns {string} The placeable resource path.
    * @carbon
    */
   GetPlaceableResPath()
@@ -453,6 +457,8 @@ export class Tr2InteriorPlaceable extends IRoot
    * Assigns the path and starts loading, as the native direct setter does.
    *
    * @adapted
+   * @param {string} path The placeable resource path.
+   * @returns {void}
    * @carbon
    */
   SetPlaceableResPath(path)
@@ -466,6 +472,7 @@ export class Tr2InteriorPlaceable extends IRoot
    * Reports whether the loaded visual model contains transparent areas.
    *
    * @implemented
+   * @returns {boolean} The resource's `HasTransparency`; false while no resource is loaded.
    * @carbon
    */
   HasTransparentBatches()
@@ -490,6 +497,8 @@ export class Tr2InteriorPlaceable extends IRoot
    * Carbon method GetBoundingBoxInLocalSpace (MAP_METHOD_AND_WRAP).
    *
    * @notImplemented
+   * @param {...*} args Ignored; Carbon's method takes none.
+   * @throws {Error} Always.
    */
   GetBoundingBoxInLocalSpace(...args)
   {
@@ -500,6 +509,8 @@ export class Tr2InteriorPlaceable extends IRoot
    * Carbon method GetBoundingBoxInWorldSpace (MAP_METHOD_AND_WRAP).
    *
    * @notImplemented
+   * @param {...*} args Ignored; Carbon's method takes none.
+   * @throws {Error} Always.
    */
   GetBoundingBoxInWorldSpace(...args)
   {
@@ -510,6 +521,8 @@ export class Tr2InteriorPlaceable extends IRoot
    * Carbon method BoundingBoxOverride (MAP_METHOD_AND_WRAP).
    *
    * @notImplemented
+   * @param {...*} args Ignored; Carbon's method takes the box's minimum and maximum corners.
+   * @throws {Error} Always.
    */
   BoundingBoxOverride(...args)
   {
@@ -520,6 +533,8 @@ export class Tr2InteriorPlaceable extends IRoot
    * Carbon method BoundingBoxReset (MAP_METHOD_AND_WRAP).
    *
    * @notImplemented
+   * @param {...*} args Ignored; Carbon's method takes none.
+   * @throws {Error} Always.
    */
   BoundingBoxReset(...args)
   {

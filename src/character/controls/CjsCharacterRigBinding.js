@@ -37,7 +37,16 @@ export class CjsCharacterRigBinding
     /** Scratch for `Update`'s per-bone product. */
     static scratch = { mat4_0: mat4.create() };
 
-    /** Binds exact animation-bone names to render joints and resets the palette to bind pose. */
+    /**
+     * Binds exact animation-bone names to render joints and resets the palette to bind pose. Each animation bone maps
+     * to the render joint of the same name, or -1 where the render rig has none. A bind with the joints and names
+     * already bound changes nothing.
+     * @param {Array<{ name: string, inverseWorldTransform: ArrayLike<number> }>} renderJoints The render rig's joints,
+     *   each with its name and inverse world transform (`readRenderJoints`).
+     * @param {string[]} animationBoneNames The animation rig's bone names, in the order its transforms come.
+     * @returns {boolean} True when the binding changed; false when it was already bound to the same joints and names.
+     * @throws {TypeError|Error} For joints or names that `readRenderJoints` or `readBoneNames` refuses.
+     */
     Bind(renderJoints, animationBoneNames)
     {
         const nextRenderJoints = CjsCharacterRigBinding.readRenderJoints(renderJoints);
@@ -67,6 +76,10 @@ export class CjsCharacterRigBinding
     /**
      * Writes the palette from animation-rig world transforms, one per animation bone in `Bind`'s order, or the bind
      * pose for null. An unmapped bone keeps its bind pose.
+     * @param {Array<mat4>|null} animationTransforms Each animation bone's world transform, in `Bind`'s order; null
+     *   sets every entry to the bind pose.
+     * @returns {void}
+     * @throws {Error} Before `Bind` has run, or after `Reset`.
      */
     Update(animationTransforms)
     {
@@ -93,25 +106,37 @@ export class CjsCharacterRigBinding
         }
     }
 
-    /** Returns the held 3x4 palette, one entry per animation-rig bone; `Update` rewrites it in place. */
+    /**
+     * Returns the held 3x4 palette, one entry per animation-rig bone; `Update` rewrites it in place.
+     * @returns {Float32Array} The palette itself, 12 floats per bone; empty before `Bind` and after `Reset`.
+     */
     GetPalette()
     {
         return this._palette;
     }
 
-    /** Returns detached animation-rig to render-rig joint indices; -1 means unmapped. */
+    /**
+     * Returns detached animation-rig to render-rig joint indices; -1 means unmapped.
+     * @returns {Int32Array} A copy of the mapping, one render-joint index per animation bone.
+     */
     GetAnimationToRenderMapping()
     {
         return new Int32Array(this._mapping);
     }
 
-    /** Returns a value that changes only when the rig binding changes or is reset. */
+    /**
+     * Returns a value that changes only when the rig binding changes or is reset.
+     * @returns {number} The revision, raised by each `Bind` that changes the binding and each `Reset` that clears one.
+     */
     GetRevision()
     {
         return this._revision;
     }
 
-    /** Clears the rig binding and palette. */
+    /**
+     * Clears the rig binding and palette.
+     * @returns {boolean} True when a binding was cleared; false when none was bound.
+     */
     Reset()
     {
         if (!this._bound)

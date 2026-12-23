@@ -72,6 +72,8 @@ export class ITr2InteriorLight extends ITr2InteriorCullable
    * Copies light parameters into the caller's per-object light data.
    *
    * @abstract
+   * @param {Tr2InteriorPerObjectLightData} lightData The per-object light data to fill.
+   * @returns {void}
    * @carbon
    */
   @be.abstract
@@ -81,6 +83,8 @@ export class ITr2InteriorLight extends ITr2InteriorCullable
    * Advances light animation to the supplied time.
    *
    * @abstract
+   * @param {number} time The current time, in Blue ticks.
+   * @returns {void}
    * @carbon
    */
   @be.abstract

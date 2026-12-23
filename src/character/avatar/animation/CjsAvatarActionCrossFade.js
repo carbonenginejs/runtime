@@ -162,7 +162,9 @@ export class CjsAvatarActionCrossFade extends ITr2ControllerAction
      * kept pose's root bones to the avatar's place now and gives them the sampled roots' rotations (`_MoveRoots`).
      * @param {{ parents: number[] }} skeleton The skeleton the updater passes: each bone's parent, -1 or past the last
      *   bone for a root.
-     * @param {{ boneTransforms: Array<{ position: Float32Array, rotation: Float32Array }> }} pose The pose, in place.
+     * @param {object} pose The pose, in place.
+     * @param {Array<{ position: Float32Array, rotation: Float32Array }>} pose.boneTransforms Each bone's position and
+     *   rotation, blended in place.
      * @returns {void}
      */
     ModifyPose(skeleton, pose)

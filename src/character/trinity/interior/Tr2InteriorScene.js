@@ -254,6 +254,12 @@ export class Tr2InteriorScene extends IInitialize
    * Carbon Tr2InteriorScene.cpp:229-284 updates lights and dynamic membership.
    *
    * @adapted array identity search replaces FindKey; JS has no QI reference unlock.
+   * @param {number} event The list event flags (`BLUELISTEVENT`).
+   * @param {number} [_key=0] The changed index; unused.
+   * @param {number} [_key2=0] The second index of a swap or move; unused.
+   * @param {object|null} [value=null] The item inserted or removed.
+   * @param {BlueList|null} [list=null] The list that changed: `lights`, `cells` or `dynamics`.
+   * @returns {void}
    * @carbon
    */
   OnListModified(event, _key = 0, _key2 = 0, value = null, list = null)
@@ -567,6 +573,8 @@ export class Tr2InteriorScene extends IInitialize
    * Carbon method PickObjectAndArea -> PyPickObjectAndArea (MAP_METHOD).
    *
    * @notImplemented
+   * @param {...*} args Ignored; Carbon's takes the pixel's x and y, the projection, the view and the viewport.
+   * @throws {Error} Always.
    */
   PickObjectAndArea(...args)
   {
@@ -577,6 +585,8 @@ export class Tr2InteriorScene extends IInitialize
    * Carbon method PickPointAndObject -> PyInteriorPickPointAndObject (MAP_METHOD).
    *
    * @notImplemented
+   * @param {...*} args Ignored; Carbon's takes the pixel's x and y, the projection, the view and the viewport.
+   * @throws {Error} Always.
    */
   PickPointAndObject(...args)
   {
@@ -1002,6 +1012,8 @@ export class Tr2InteriorScene extends IInitialize
    * Carbon Render (h:76, cpp:488-500): forward, debug, then clear active lights.
    *
    * @implemented
+   * @param {Tr2RenderContext} renderContext The frame's context.
+   * @returns {void}
    * @carbon
    */
   Render(renderContext)
@@ -1015,6 +1027,9 @@ export class Tr2InteriorScene extends IInitialize
    * Carbon RenderPass (h:81, cpp:885-898) only renders the main pass.
    *
    * @implemented
+   * @param {number} pass The pass to render (`ITr2MultiPassScene.PassType`); only `RP_MAIN_RENDER` draws.
+   * @param {Tr2RenderContext} renderContext The frame's context.
+   * @returns {number} `ITr2MultiPassScene.RenderPassResult.PASS_RESULT_OK`, for every pass.
    * @carbon
    */
   RenderPass(pass, renderContext)
@@ -1027,6 +1042,8 @@ export class Tr2InteriorScene extends IInitialize
    * Carbon SetRenderBackgroundCubeMap (h:104, cpp:901-904).
    *
    * @implemented
+   * @param {boolean} renderBackgroundCubeMap Whether the forward pass draws the background effect.
+   * @returns {void}
    * @carbon
    */
   SetRenderBackgroundCubeMap(renderBackgroundCubeMap)
@@ -1051,6 +1068,10 @@ export class Tr2InteriorScene extends IInitialize
    * Carbon VisibilityQuery (h:83, cpp:511-560): choose LOD before culling.
    *
    * @implemented
+   * @param {Tr2VisibilityResults|null} results The result set the query fills and the scene keeps; null logs an
+   *   error and runs no query.
+   * @param {Tr2RenderContext} renderContext The frame's context, whose viewport the LOD frustum uses.
+   * @returns {void}
    * @carbon
    */
   VisibilityQuery(results, renderContext)
@@ -1089,6 +1110,10 @@ export class Tr2InteriorScene extends IInitialize
    * Carbon ResolveVisibility (h:144, cpp:562-585); maxDepth is unused natively.
    *
    * @implemented
+   * @param {mat4} view The view transform.
+   * @param {mat4} projection The projection transform.
+   * @param {number|boolean} _maxDepth Unused.
+   * @returns {void}
    * @carbon
    */
   _ResolveVisibility(view, projection, _maxDepth)
@@ -1156,6 +1181,9 @@ export class Tr2InteriorScene extends IInitialize
    * Carbon OnInstanceVisible (h:129, cpp:1041-1061), copying the native matrix value.
    *
    * @implemented
+   * @param {ITr2InteriorCullable} cullable The visible object.
+   * @param {mat4} objectToWorld Its object-to-world matrix, copied into the event.
+   * @returns {void}
    * @carbon
    */
   _OnInstanceVisible(cullable, objectToWorld)
@@ -1177,6 +1205,8 @@ export class Tr2InteriorScene extends IInitialize
    * Carbon DoQueryBegin (h:135, cpp:1077-1090) includes every scene light.
    *
    * @implemented
+   * @param {Tr2VisibilityEvent} _event The query-begin event; unused.
+   * @returns {void}
    * @carbon
    */
   _DoQueryBegin(_event)
@@ -1191,6 +1221,8 @@ export class Tr2InteriorScene extends IInitialize
    * Carbon DoInstanceVisible (h:137, cpp:1104-1132): opaque, decal, then blend.
    *
    * @implemented
+   * @param {Tr2VisibilityEvent} event The instance-visible event: the object and its object-to-world matrix.
+   * @returns {void}
    * @carbon
    */
   _DoInstanceVisible(event)
@@ -1225,6 +1257,9 @@ export class Tr2InteriorScene extends IInitialize
    * Carbon GatherFullForwardBatches (h:140, cpp:1144-1171).
    *
    * @implemented
+   * @param {Tr2VisibilityResults|null} results The visibility results whose events are gathered; null gathers
+   *   nothing.
+   * @returns {void}
    * @carbon
    */
   _GatherFullForwardBatches(results)
@@ -1241,6 +1276,9 @@ export class Tr2InteriorScene extends IInitialize
    * Carbon ConstructKey (h:241, cpp:1252-1259); BigInt retains all 64 bits.
    *
    * @adapted
+   * @param {number} objectGroup The object group, in bits 48 and up.
+   * @param {number} batchGroup The `Tr2InteriorBatchGroup`, from bit 32.
+   * @returns {bigint} The 64-bit signed sort key.
    * @carbon
    */
   _ConstructKey(objectGroup, batchGroup)
@@ -1252,6 +1290,9 @@ export class Tr2InteriorScene extends IInitialize
    * Carbon PopulatePerFrameVSData (h:245, cpp:1261-1271).
    *
    * @implemented
+   * @param {RawData} data The per-frame vertex data (`Tr2PerFrameVSData`): the frame's transforms and the sun
+   *   direction.
+   * @returns {void}
    * @carbon
    */
   _PopulatePerFrameVSData(data)
@@ -1265,6 +1306,9 @@ export class Tr2InteriorScene extends IInitialize
    *
    * @adapted gl-matrix reverses composition; the ESM exposes target dimensions
    *   as fields. Viewport arithmetic rounds at native float operation boundaries.
+   * @param {RawData} data The per-frame pixel data (`Tr2PerFramePSData`), zeroed and then filled.
+   * @param {Tr2RenderContext} renderContext The frame's context, whose viewport and target size are read.
+   * @returns {void}
    * @carbon
    */
   _PopulatePerFramePSData(data, renderContext)
@@ -1307,6 +1351,8 @@ export class Tr2InteriorScene extends IInitialize
    * @adapted Rendering renews JS device residency; the allocator belongs to the active JS context, so bind it here.
    *   Profiling markers are omitted; shadows retain their explicit unported gate. Carbon's variable-store line
    *   (cpp:599) is `_UpdateVariableStore`, which also publishes our names and renews the cube's owner link.
+   * @param {Tr2RenderContext} renderContext The frame's context.
+   * @returns {void}
    * @carbon
    */
   _RenderFullForward(renderContext)
@@ -1532,6 +1578,10 @@ export class Tr2InteriorScene extends IInitialize
    * Carbon RenderGeometry (h:222, cpp:811-829) submits through the normal context.
    *
    * @implemented
+   * @param {Tr2Material|null} overrideEffect The material every batch draws with in place of its own; null for
+   *   none.
+   * @param {Tr2RenderContext} renderContext The frame's context.
+   * @returns {void}
    * @carbon
    */
   _RenderGeometry(overrideEffect, renderContext)
@@ -1576,6 +1626,8 @@ export class Tr2InteriorScene extends IInitialize
    * @adapted also registers the variables of our `backgroundCubemapVariableNames` when they change.
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
+   * @param {string} name The modified member, by exposed name.
+   * @returns {boolean} Always true.
    */
   _OnNotifyMember(name)
   {
@@ -1595,6 +1647,8 @@ export class Tr2InteriorScene extends IInitialize
    * @adapted the scene lets go of the old map and holds the new one through an owner link on the resMan it loads
    *   from, in place of Carbon's `Unlock` and smart pointer, and clears the variables publishing the old map until the
    *   next frame publishes the new one (`_UpdateVariableStore`).
+   * @param {BlueResMan} [resMan=blue.resMan] The resource manager the map loads from.
+   * @returns {void}
    * @carbon
    */
   SetBackgroundCubemapResPath(resMan = blue.resMan)
@@ -1856,7 +1910,8 @@ export class Tr2InteriorScene extends IInitialize
    * argument and throws when it is neither.
    *
    * @implemented
-   * @param {Tr2RenderContext|ITr2DebugRenderer2} contextOrRenderer
+   * @param {Tr2RenderContext|ITr2DebugRenderer2} contextOrRenderer The frame's context or the debug renderer.
+   * @returns {void}
    * @carbon
    */
   RenderDebugInfo(contextOrRenderer)

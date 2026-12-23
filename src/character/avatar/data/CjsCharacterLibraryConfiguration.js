@@ -173,28 +173,52 @@ export class CjsCharacterLibraryConfiguration
         return this._shipped;
     }
 
-    /** The shipped `roots`. @returns {string[]} */
+    /**
+     * The shipped `roots`: the `res:` roots the library indexes.
+     * @returns {string[]} The roots.
+     */
     static get roots() { return this.shipped().roots; }
 
-    /** The shipped `excludes`. @returns {string[]} */
+    /**
+     * The shipped `excludes`: the patterns below the roots the library never indexes.
+     * @returns {string[]} The patterns.
+     */
     static get excludes() { return this.shipped().excludes; }
 
-    /** The shipped `kinds`. @returns {Object<string, object>} */
+    /**
+     * The shipped `kinds`: each source type's declaration, by name.
+     * @returns {Object<string, object>} The declarations.
+     */
     static get kinds() { return this.shipped().kinds; }
 
-    /** The shipped `rows`. @returns {Array<{ match: string, kind: string }>} */
+    /**
+     * The shipped `rows`: the path rows, without the black-resource and static-file rows `getRows` adds.
+     * @returns {Array<{ match: string, kind: string }>} The rows.
+     */
     static get rows() { return this.shipped().rows; }
 
-    /** The shipped `blackPatterns`. @returns {string[]} */
+    /**
+     * The shipped `blackPatterns`: the `.black`/`.red` resource patterns indexed by path, without their extension.
+     * @returns {string[]} The patterns.
+     */
     static get blackPatterns() { return this.shipped().blackPatterns; }
 
-    /** The shipped `staticNames`. @returns {string[]} */
+    /**
+     * The shipped `staticNames`: the names of the `res:/staticdata/<name>.fsdbinary` files indexed by path.
+     * @returns {string[]} The names.
+     */
     static get staticNames() { return this.shipped().staticNames; }
 
-    /** The shipped `sourceLists`. @returns {Object<string, Object<string, (string[]|object)>>} */
+    /**
+     * The shipped `sourceLists`: each record class's list forms, by file key.
+     * @returns {Object<string, Object<string, (string[]|object)>>} The list forms.
+     */
     static get sourceLists() { return this.shipped().sourceLists; }
 
-    /** The shipped `tagNames`. @returns {Object<string, string>} */
+    /**
+     * The shipped `tagNames`: the registered name each content-only Python class tag reads as, by tag class.
+     * @returns {Object<string, string>} The names.
+     */
     static get tagNames() { return this.shipped().tagNames; }
 
     /**

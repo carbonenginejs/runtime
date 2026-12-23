@@ -239,6 +239,9 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    * Carbon GetPerObjectData (h:75, cpp:184-191): display-gated local lighting.
    *
    * @implemented
+   * @param {ITriRenderBatchAccumulator} accumulator The batch accumulator the data is leased from.
+   * @returns {Tr2PerObjectDataSkinned|null} The object's skinned data, lit by its own light set and placed by its
+   *   skinning transform; null without a visual model or while not displayed.
    * @carbon
    */
   GetPerObjectData(accumulator)
@@ -252,6 +255,10 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    * Carbon per-instance override (h:56-59, cpp:387-398), independent of display.
    *
    * @implemented
+   * @param {ITriRenderBatchAccumulator} accumulator The batch accumulator the data is leased from.
+   * @param {Tr2InteriorLightSet|null} lightSet The lights illuminating this instance.
+   * @param {mat4} objectToWorldMatrix The transform that places this instance in world space.
+   * @returns {Tr2PerObjectDataSkinned|null} The instance's skinned data; null without a visual model.
    * @carbon
    */
   GetPerObjectDataWithPerInstanceLighting(accumulator, lightSet, objectToWorldMatrix)
@@ -265,6 +272,11 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    * @adapted the existing per-object allocator leases the uploadable RawData,
    *   removing the native stack-struct memcpy. Explicit zeroing preserves memset,
    *   including unused light slots and non-identity unused spotlight matrices.
+   * @param {ITriRenderBatchAccumulator} accumulator The batch accumulator the data is leased from.
+   * @param {Tr2InteriorLightSet|null} lightSet The lights whose records fill the pixel data; null leaves them zero.
+   * @param {mat4} objectToWorldMatrix The world matrix the data carries.
+   * @returns {Tr2PerObjectDataSkinned} The leased data: the skinning palette, the world matrix, an identity mirror
+   *   matrix and the pixel data.
    * @carbon
    */
   GetPerObjectDataGpuSkinning(accumulator, lightSet, objectToWorldMatrix)
@@ -291,6 +303,11 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    *   picking revision did (92483097^, cpp:272): our objectId picking reads it
    *   (Tr2RenderContext.eveSpacePickingFramework), so without it every skinned
    *   object picked as candidate 0.
+   * @param {ITriRenderBatchAccumulator} batches The accumulator the batches are committed to.
+   * @param {number} batchType The `TriBatchType` whose areas are drawn.
+   * @param {Tr2PerObjectDataSkinned} perObjectData The object's per-object data, which each area's data refers to.
+   * @param {number} _reason The render reason; unused, as in Carbon.
+   * @returns {void}
    * @carbon
    */
   GetBatches(batches, batchType, perObjectData, _reason)
@@ -346,6 +363,7 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    *
    * @adapted JS exposes the native protected LOD member as lod; the owner model accessors
    *   alias its proxy storage.
+   * @returns {boolean} Always true.
    * @carbon
    */
   Initialize()
@@ -359,6 +377,8 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    *
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
+   * @param {string} propertyName The modified member, by exposed name.
+   * @returns {boolean} Always true.
    */
   _OnNotifyMember(propertyName)
   {
@@ -617,6 +637,7 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    * Carbon IsBoundingBoxReady (h:93, cpp:150-154): query the world box.
    *
    * @implemented
+   * @returns {boolean} Whether the world box could be computed, which needs the local box.
    * @carbon
    */
   IsBoundingBoxReady()
@@ -984,6 +1005,8 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    * Carbon override delegates LOD selection to Tr2SkinnedObject.
    *
    * @implemented
+   * @param {TriFrustum|null} frustum The view frustum the level of detail is chosen for.
+   * @returns {void}
    * @carbon
    */
   SetLOD(frustum)

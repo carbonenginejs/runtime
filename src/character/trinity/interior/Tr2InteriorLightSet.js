@@ -21,6 +21,9 @@ export class Tr2InteriorLightSet
    * Adds one native light identity to the transient active-light set.
    *
    * @implemented
+   * @param {ITr2InteriorLight} lightSource The light source to add.
+   * @param {vec3} _viewPosition The view position; unused, as in Carbon.
+   * @returns {void}
    * @carbon
    */
   AddLight(lightSource, _viewPosition)
@@ -68,6 +71,7 @@ export class Tr2InteriorLightSet
    * Returns the source-backed active-light count.
    *
    * @implemented
+   * @returns {number} The number of light instances in the set.
    * @carbon
    */
   GetNumOfActiveLights()
@@ -82,6 +86,9 @@ export class Tr2InteriorLightSet
    *   stack struct copied afterwards. Cached records retain native field order.
    *   Native lightCount is the full list size even when only ten records fit.
    *   The first four viewProjection matrices are already packed: copy raw.
+   * @param {RawData} perObjectPSData The per-object pixel data (`Tr2InteriorPerObjectPSData`) to fill: the light
+   *   count, the first four lights' spotlight view-projections and the first ten lights' records.
+   * @returns {void}
    * @carbon
    */
   PopulateLightData(perObjectPSData)

@@ -125,7 +125,10 @@ export class CjsCharacterObjectBuilder
         return this._reader.document;
     }
 
-    /** Returns the logical source identity without normalizing authored field values. */
+    /**
+     * Returns the logical source identity without normalizing authored field values.
+     * @returns {string} The source's logical path, as resMan gave it.
+     */
     GetPath()
     {
         return this._path;
@@ -143,8 +146,9 @@ export class CjsCharacterObjectBuilder
      * The extensions a configuration's text kinds register under: each kind's own extension (`color`, `type`,
      * `proj`, ...), each one the character format reads (`CjsCharacterYamlFormat.extensions`), and `.yaml` + `ex` for
      * the `.yaml` kinds and the files without an extension.
-     * @param {{ kinds: Object<string, object>, getRows: function(): Array<{match: string, kind: string}> }} configuration
-     *   The kinds and their path rows (`CjsCharacterLibraryConfiguration`).
+     * @param {object} configuration The kinds and their path rows (`CjsCharacterLibraryConfiguration`).
+     * @param {Object<string, object>} configuration.kinds The kind declarations, by name.
+     * @param {function(): Array<{match: string, kind: string}>} configuration.getRows Returns the path rows.
      * @returns {string[]} Normalized registration extensions.
      * @throws {TypeError} For a text kind whose extension the character format does not read.
      */
@@ -197,8 +201,13 @@ export class CjsCharacterObjectBuilder
      *
      * @param {object} resMan The resource manager.
      * @param {function(string): (string|null)} kindOf A canonical source path's configured kind, or null.
-     * @param {{ kinds: Object<string, object>, sourceLists: Object<string, Object<string, (string|string[]|object)>>, getRows: function(): Array<{match: string, kind: string}> }} configuration
-     *   The kinds, their list forms and their path rows (`CjsCharacterLibraryConfiguration`).
+     * @param {object} configuration The kinds, their list forms and their path rows (`CjsCharacterLibraryConfiguration`).
+     * @param {Object<string, object>} configuration.kinds The kind declarations, by name.
+     * @param {Object<string, Object<string, (string|string[]|object)>>} configuration.sourceLists Each record class's
+     *   list forms, by file key.
+     * @param {Object<string, string>} configuration.tagNames The registered name of each content-only Python class
+     *   tag, which each builder reads.
+     * @param {function(): Array<{match: string, kind: string}>} configuration.getRows Returns the path rows.
      * @returns {void}
      */
     static registerObjectBuilders(resMan, kindOf, configuration)

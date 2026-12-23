@@ -657,7 +657,9 @@ export class CjsAvatarRules
     /**
      * The utility shapes a worn part's dependants add to its fitting (the tuck rule): every dependant's utility-shape
      * requests and its occlusions.
-     * @param {Array<{ shapes: { requests: object[], occlusions: object[] } }>} dependants The dependants, decoded.
+     * @param {object[]} dependants The dependants, decoded.
+     * @param {{ requests: object[], occlusions: object[] }} dependants[].shapes Each dependant's utility-shape requests
+     *   and occlusions.
      * @returns {{ requests: object[], occlusions: object[] }} The shapes to add.
      */
     static dependantShapes(dependants)
@@ -708,7 +710,10 @@ export class CjsAvatarRules
      * @adapted an occlusion carries no protected owner: every occlusion subtracts (`resolveUtilityShapes`).
      * @param {string} owner The wearing part type or carrier part.
      * @param {string} category The item's category.
-     * @param {{ path: string, occludes: string[], utility: { requests: object[], occlusions: object[] } }} record The worn option or carrier.
+     * @param {object} record The worn option or carrier.
+     * @param {string} record.path Its folder below the sex's root.
+     * @param {string[]} record.occludes What it occludes, cut to paths.
+     * @param {{ requests: object[], occlusions: object[] }} record.utility Its own utility-shape requests and occlusions.
      * @param {?{ requests: object[], occlusions: object[] }} [promoted] The shapes of every dependant the item lists.
      * @returns {{ owner: string, category: string, path: string, occludes: string[], requests: object[], occlusions: object[] }} The fitting item.
      */

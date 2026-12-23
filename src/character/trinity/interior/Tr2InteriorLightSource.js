@@ -347,6 +347,7 @@ export class Tr2InteriorLightSource extends INotify
    * Carbon method IsSpotLight (MAP_METHOD_AND_WRAP, h:90-93).
    *
    * @implemented
+   * @returns {boolean} True when the outer cone angle is under 89 degrees.
    */
   IsSpotLight()
   {
@@ -401,6 +402,7 @@ export class Tr2InteriorLightSource extends INotify
    * Carbon Initialize (cpp:59-63): derive the world box from position ± radius.
    *
    * @implemented
+   * @returns {boolean} Always true.
    * @carbon
    */
   Initialize()
@@ -521,7 +523,11 @@ export class Tr2InteriorLightSource extends INotify
     return frustum.IsBoxVisible__BoundsMinMax(this._boundsMin, this._boundsMax);
   }
 
-  /** cpp:61 / cpp:81-91: the axis-aligned box at position ± radius, raw radius. */
+  /**
+   * cpp:61 / cpp:81-91: the axis-aligned box at position ± radius, raw radius. Writes the world bounding box
+   * corners `_boundsMin` and `_boundsMax`.
+   * @returns {void}
+   */
   _RebuildWorldBoundingBox()
   {
     const r = this.radius;

@@ -82,8 +82,8 @@ export class CjsAvatarSculptOverlay
      *
      * Ours: its literals are the generic's.
      * @param {CjsAvatarDataGeneric} generic The generic.
-     * @param {{ regions: Array<{ name: string, pattern: string }> }} sculpt The sculpt zones for the avatar's sex
-     *   (`CjsAvatarDataMgr.GetSculptData`): each region's pattern, by its name.
+     * @param {object} sculpt The sculpt zones for the avatar's sex (`CjsAvatarDataMgr.GetSculptData`).
+     * @param {Array<{ name: string, pattern: string }>} sculpt.regions Each region's pattern, by its name.
      * @returns {void}
      */
     Setup(generic, sculpt)

@@ -275,8 +275,12 @@ export class CjsAvatarBuildLayer
      * Ours: the client's baked characters draw a hair style's areas in other batches than its
      * `.black` authors (`res:/graphics/character/unique/characterselect/<name>/unique.black`); the catalogue gives
      * each area's batch from its part type's `areaBatches` rows (`CjsAvatarDataMgr.GetAreaBatchData`).
-     * @param {Array<{ mesh: Tr2Mesh, area: import("../../../trinity/core/mesh/Tr2MeshArea.js").Tr2MeshArea, record: { batchType: number }, drawBatchType: number }>} areas
-     *   The built areas, each with its catalogue record and the batch type it is drawn in (`CjsAvatarFactory._CreateModel`).
+     * @param {object[]} areas The built areas, each with its catalogue record and the batch type it is drawn in
+     *   (`CjsAvatarFactory._CreateModel`).
+     * @param {Tr2Mesh} areas[].mesh The area's mesh.
+     * @param {import("../../../trinity/core/mesh/Tr2MeshArea.js").Tr2MeshArea} areas[].area The area.
+     * @param {{ batchType: number }} areas[].record Its catalogue record: the batch type it authors.
+     * @param {number} areas[].drawBatchType The batch type it is drawn in.
      * @returns {void}
      */
     static drawAreas(areas)
@@ -298,8 +302,11 @@ export class CjsAvatarBuildLayer
      * Ours: its region lists and batch split are data.
      * @param {CjsAvatarBuildData} data What the factory read for the build: its `consumers`.
      * @param {import("../data/CjsAvatarDataAreaConsumer.js").CjsAvatarDataAreaConsumer[]} rows The part type's rows.
-     * @param {Array<{ area: import("../../../trinity/core/mesh/Tr2MeshArea.js").Tr2MeshArea, record: { region: string }, drawBatchType: number }>} areas
-     *   The built areas, each with its catalogue record and the batch type it is drawn in (`CjsAvatarFactory._CreateModel`).
+     * @param {object[]} areas The built areas, each with its catalogue record and the batch type it is drawn in
+     *   (`CjsAvatarFactory._CreateModel`).
+     * @param {import("../../../trinity/core/mesh/Tr2MeshArea.js").Tr2MeshArea} areas[].area The area.
+     * @param {{ region: string }} areas[].record Its catalogue record: its atlas region.
+     * @param {number} areas[].drawBatchType The batch type it is drawn in.
      * @returns {void}
      */
     static addAreaConsumers(data, rows, areas)
