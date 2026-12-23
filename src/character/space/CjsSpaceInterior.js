@@ -1,5 +1,5 @@
 import { blue, BlueList, IsMatch } from "#blue";
-import { meta, type } from "#schema";
+import { meta, type, SettingApplies, SettingCategory } from "#schema";
 import { BLUELISTEVENT } from "#consts/blue";
 import { IInitialize } from "#exposure/interfaces/IInitialize";
 import { IListNotify } from "#exposure/interfaces/IListNotify";
@@ -175,10 +175,23 @@ export class CjsSpaceInterior extends IEveSpaceObject2
   indexInRegistry = -1;
 
   /**
-   * `CharacterSpaceSceneData`: x, the cull direction, 1 as `Tr2InteriorScene` fills it (Tr2InteriorScene.cpp:1331);
-   * y unused; z, the sun scale; w unused.
+   * Whether hair casts into the sun cascades where its map's alpha passes a 4x4 Bayer threshold in shadow-map pixels, so
+   * a card casts as much as it covers, in place of the shipped Shadow stage's 2x2 checkerboard, which casts half of
+   * every pixel it covers. Off by default, so hair casts as shipped. Each interior writes it as
+   * `CharacterSpaceSceneData.y` every update. Ours.
    */
-  _sceneData = vec4.fromValues(1, 1, 1, 0);
+  @meta.setting({
+    name: "characterHairShadowDither",
+    category: SettingCategory.CHARACTERS,
+    applies: SettingApplies.ALWAYS
+  })
+  static characterHairShadowDither = false;
+
+  /**
+   * `CharacterSpaceSceneData`: x, the cull direction, 1 as `Tr2InteriorScene` fills it (Tr2InteriorScene.cpp:1331);
+   * y, 1 with the hair shadow dither on (`characterHairShadowDither`); z, the sun scale; w unused.
+   */
+  _sceneData = vec4.fromValues(1, 0, 1, 0);
 
   /**
    * Its estimated size on screen in pixels, from `UpdateVisibility`, as `EveSpaceObject2::m_estimatedPixelDiameterWithChildren`
@@ -377,6 +390,7 @@ export class CjsSpaceInterior extends IEveSpaceObject2
     // global store as Carbon registers such values (EveOccluder.cpp:158, Tr2InteriorScene.cpp:169). One value serves
     // every interior: two with different sun scales share the last one registered, as Carbon's interior scenes share
     // their globals.
+    this._sceneData[1] = CjsSpaceInterior.characterHairShadowDither ? 1 : 0;
     this._sceneData[2] = this.sunScale;
     Tr2VariableStore.globalStore().RegisterVariableInternal("CharacterSpaceSceneData", TriVariableContentType.TRIVARIABLE_FLOAT4, this._sceneData);
 

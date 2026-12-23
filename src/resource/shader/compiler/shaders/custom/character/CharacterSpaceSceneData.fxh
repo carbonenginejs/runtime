@@ -3,20 +3,22 @@
 // (include/Carbon/SpaceScene/PerSceneData.fxh). The interior scene gives x in its
 // own per-frame buffer (Tr2PerFramePSData, Tr2ConstantBufferFormats.h:84); z,
 // the sun scale, is ours, so an interior scene can keep the space
-// scene's sun from its characters.
+// scene's sun from its characters; y, the hair shadow dither, is ours.
 //
 // An AutoRegister variable, as Carbon's scene values outside the per-frame
 // buffers are (OcclusionBufferOffset, include/Carbon/SpaceScene/EveOccluder.fxh:11,
 // registered by EveOccluder.cpp:158; PickingComponents, registered by
 // Tr2InteriorScene.cpp:169). CjsSpaceInterior registers it on the global store.
-// Where no store holds it, the default is an unmirrored view and the full sun.
+// Where no store holds it, the default is an unmirrored view, the shipped hair
+// shadow and the full sun.
 
 #ifndef CHARACTERSPACESCENEDATA_FXH
 #define CHARACTERSPACESCENEDATA_FXH
 
 // x - cullDirection: 1, or -1 where the view is mirrored (Tr2InteriorScene.cpp:1331 fills 1)
-// y - unused: the V5 entries' Shadow is the sun-cascade caster, which takes no radius
+// y - hair shadow dither: 1 where hair casts by its map's alpha (CjsSpaceInterior's characterHairShadowDither), 0 for
+//     the shipped checkerboard
 // z - sun scale: what the sun's radiance is multiplied by, 1, or 0 where the interior keeps the sun from its characters
-float4 CharacterSpaceSceneData <bool AutoRegister = true;> = float4( 1.0, 1.0, 1.0, 0.0 );
+float4 CharacterSpaceSceneData <bool AutoRegister = true;> = float4( 1.0, 0.0, 1.0, 0.0 );
 
 #endif // CHARACTERSPACESCENEDATA_FXH

@@ -85,20 +85,43 @@ float4 GetAvatarHairDetailedBlendedOutput( float3 color, float alpha, float eyeD
 
 // The sun cascades' caster: depth only. It cuts as the shipped Shadow stage
 // does: half the pixels in a 2x2-pixel checkerboard, so the hair casts a
-// partial shadow, and, where DecalClip is above 0.5, every pixel whose alpha,
+// partial shadow (with the hair shadow dither on, a 4x4 threshold on the map's
+// alpha instead, below), and, where DecalClip is above 0.5, every pixel whose alpha,
 // DiffuseMap.a times MaterialDiffuseColor.a combined with the cut mask by
 // CutMaskInfluence (a blend below 1, their overlap at 1 and above), is under
 // 0.98; it writes 0 as the quad v5 caster does.
 // Departure: no caster distance and slope in the colour, which the shipped stage wrote for interior shadow maps.
+// Ours: one 2x2 Bayer rank, 0 to 3, of a pixel's low or high position bits.
+float HairBayerRank( float2 bits )
+{
+    return 2.0 * abs( bits.x - bits.y ) + bits.y;
+}
+
 float4 AvatarHairDetailedShadowPS( SkinShadowVSOutput input ) : SV_Target0
 {
-    float2 dither = frac( ( input.position.xy - 0.5 ) * 0.5 ) - 0.25;
-    if( dither.x * dither.y < 0.0 )
+    float textureAlpha = DiffuseMap.Sample( DiffuseMapSampler, input.texCoord.xy ).a;
+    // Ours: with the hair shadow dither on (CharacterSpaceSceneData.y, CjsSpaceInterior's characterHairShadowDither
+    // setting), a pixel casts where the map's alpha passes its 4x4 Bayer threshold in shadow-map pixels, so a card casts
+    // as much as it covers; off, the shipped 2x2 checkerboard.
+    if( CharacterSpaceSceneData.y > 0.5 )
     {
-        discard;
+        float2 pixel = floor( input.position.xy );
+        float rank = 4.0 * HairBayerRank( 2.0 * frac( pixel * 0.5 ) ) + HairBayerRank( floor( 2.0 * frac( pixel * 0.25 ) ) );
+        if( textureAlpha < ( rank + 0.5 ) / 16.0 )
+        {
+            discard;
+        }
+    }
+    else
+    {
+        float2 dither = frac( ( input.position.xy - 0.5 ) * 0.5 ) - 0.25;
+        if( dither.x * dither.y < 0.0 )
+        {
+            discard;
+        }
     }
 
-    float baseAlpha = DiffuseMap.Sample( DiffuseMapSampler, input.texCoord.xy ).a * MaterialDiffuseColor.a;
+    float baseAlpha = textureAlpha * MaterialDiffuseColor.a;
     // As shipped (res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarhair_detailed):
     // the vertex stage writes 0 in TEXCOORD0.zw, so the cut-mask read samples a
     // corner of the map; no content sets the influence.

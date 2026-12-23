@@ -112,16 +112,24 @@ test("culling tests the character's box at the placement", () =>
     assert.deepEqual(interior.GetRenderables__Impostors([], null), [ interior.renderables[0] ], "moved back, seen at the origin");
 });
 
-test("the update registers CharacterSpaceSceneData on the global store, its sun scale in z", () =>
+test("the update registers CharacterSpaceSceneData on the global store, the hair shadow dither in y and its sun scale in z", () =>
 {
     const { interior } = Placed();
     const value = () => Array.from(Tr2VariableStore.globalStore().FindLocalVariable("CharacterSpaceSceneData").GetValue());
 
     assert.equal(interior.sunScale, 1, "the full sun by default");
     interior.UpdateSyncronous(Context([ 0, 0, 10 ], [ 0, 0, 0 ]));
-    assert.deepEqual(value(), [ 1, 1, 1, 0 ], "unmirrored, full sun");
+    assert.deepEqual(value(), [ 1, 0, 1, 0 ], "unmirrored, the shipped hair shadow, full sun");
 
     interior.sunScale = 0;
     interior.UpdateSyncronous(Context([ 0, 0, 10 ], [ 0, 0, 0 ]));
-    assert.deepEqual(value(), [ 1, 1, 0, 0 ], "the sun kept from its characters");
+    assert.deepEqual(value(), [ 1, 0, 0, 0 ], "the sun kept from its characters");
+
+    CjsSpaceInterior.characterHairShadowDither = true;
+    try
+    {
+        interior.UpdateSyncronous(Context([ 0, 0, 10 ], [ 0, 0, 0 ]));
+        assert.deepEqual(value(), [ 1, 1, 0, 0 ], "the hair shadow dither on");
+    }
+    finally { CjsSpaceInterior.characterHairShadowDither = false; }
 });
