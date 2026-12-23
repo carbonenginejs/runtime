@@ -170,6 +170,14 @@ export class TriGrannyRes extends BlueAsyncRes
   static className = "TriGrannyRes";
 
   /**
+   * Ours: the reader the load reads the granny file with, set to rebuild missing bounds. The load reads
+   * `this.constructor.format`, so a subclass may carry other options.
+   *
+   * @type {CjsGr2Format}
+   */
+  static format = new CjsGr2Format({ rebuildMissingBounds: true });
+
+  /**
    * m_memoryUsage: the sum of the file's expanded section sizes, set once the
    * Granny file is read (TriGrannyRes.cpp:253-258), so MotherLode can cache
    * the resource by size. A `.cmf` would take the stream's size (:213), but a
@@ -205,20 +213,6 @@ export class TriGrannyRes extends BlueAsyncRes
   }
 
   /**
-   * Check application registration before opening the source through resMan.
-   *
-   * @implemented
-   * @adapted
-   * @returns {Promise<boolean>} Whether the configured source opened.
-   * @throws {Error} When the source extension has no registered reader.
-   */
-  _DoOpenStream()
-  {
-    blueService.resMan.GetResourceFormat(this);
-    return super._DoOpenStream();
-  }
-
-  /**
    * Carbon DoLoad (TriGrannyRes.cpp:200-260). Browser reads may use a worker;
    * retain the decoded Granny projection after the manager checks cancellation.
    *
@@ -240,7 +234,7 @@ export class TriGrannyRes extends BlueAsyncRes
     this._curveTolerance = tolerance === null ? 0 : Number(tolerance[1]);
     const resMan = blueService.resMan;
     const attempt = resMan._GetResourceLoad(this);
-    const descriptor = blueService.resMan.GetResourceFormat(this);
+    const descriptor = this.constructor.format;
     // The section array is read from the header first: the read may transfer the bytes to a worker.
     const sections = CjsGr2Format.readSections(this._dataStream.data);
     const payload = await resMan.ReadFormatOnce(this, descriptor, this._dataStream.data,
