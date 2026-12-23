@@ -435,7 +435,7 @@ export class Tr2AtlasTexture extends BlueAsyncRes
    *
    * Not implemented: it needs the `BlueAsyncRes` load path, see `_DoLoad`.
    *
-   * @notImplemented
+   * @notImplemented not yet ported: unless prepared or loading, reloads through BlueAsyncRes Initialize with the path and extension
    * @returns {boolean} Never returns.
    * @carbon
    */
@@ -489,7 +489,7 @@ export class Tr2AtlasTexture extends BlueAsyncRes
    * asynchronous, so the read moves into a loader as it does for
    * `Tr2ImageRes`. The atlas side (`Tr2TextureAtlas._DoPrepare`) is ported.
    *
-   * @notImplemented
+   * @notImplemented not yet ported: reads the data stream into m_loadedBitmap with ImageIO::ReadImage and converts it to B8G8R8A8_UNORM
    * @returns {number} Never returns.
    * @carbon
    */
@@ -502,7 +502,7 @@ export class Tr2AtlasTexture extends BlueAsyncRes
    * Places the loaded bitmap in an atlas or a texture of its own
    * (`Tr2AtlasTexture.cpp:207-268`). Not implemented; see `_DoLoad`.
    *
-   * @notImplemented
+   * @notImplemented not yet ported: places m_loadedBitmap in the format's atlas, or creates a texture of its own and registers as an outsider
    * @returns {boolean} Never returns.
    * @carbon
    */

@@ -851,7 +851,7 @@ export class Tr2HostBitmap extends IRoot
    *
    * @param {...*} args Carbon's arguments; unused, the method throws.
    * @throws {Error} Always.
-   * @notImplemented
+   * @notImplemented not yet ported: resamples the height data to the bitmap size with cubic interpolation and writes it as 8-bit values
    */
   CreateFromHeightData(...args)
   {
@@ -1124,7 +1124,7 @@ export class Tr2HostBitmap extends IRoot
    * MAP_METHOD_AND_WRAP). Not implemented: it calls `CopyFaceFromRenderTarget`.
    *
    * @param {...*} args Carbon's arguments; unused, the method throws.
-   * @notImplemented
+   * @notImplemented not yet ported: returns false without a render target, else calls CopyFaceFromRenderTarget for the face
    * @throws {Error} Always.
    */
   _CopyFaceFromRenderTargetPython(...args)
@@ -1260,7 +1260,7 @@ export class Tr2HostBitmap extends IRoot
    * which the browser only offers asynchronously.
    *
    * @param {...*} args Carbon's arguments; unused, the method throws.
-   * @notImplemented
+   * @notImplemented not yet ported: checks the type and format match, then maps each face and mip for reading and copies its rows
    * @throws {Error} Always.
    * @carbon
    */
@@ -1277,7 +1277,7 @@ export class Tr2HostBitmap extends IRoot
    * MAP_METHOD_AND_WRAP). Not implemented: it calls `CopyFromTextureRes`.
    *
    * @param {...*} args Carbon's arguments; unused, the method throws.
-   * @notImplemented
+   * @notImplemented not yet ported: returns false without a texture resource, else calls CopyFromTextureRes
    * @throws {Error} Always.
    */
   _CopyFromTextureResPython(...args)
@@ -1292,7 +1292,7 @@ export class Tr2HostBitmap extends IRoot
    * Tr2HostBitmap.h:34). Not implemented: it reads the texture back to the CPU.
    *
    * @param {...*} args Carbon's arguments; unused, the method throws.
-   * @notImplemented
+   * @notImplemented not yet ported: checks the type and format match, then maps each face and mip of the texture or wrapped render target and copies its rows
    * @throws {Error} Always.
    * @carbon
    */

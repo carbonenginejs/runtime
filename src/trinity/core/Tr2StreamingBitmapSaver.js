@@ -217,7 +217,7 @@ export class Tr2StreamingBitmapSaver extends IRoot
    *
    * @param {...*} args Carbon's arguments; unused, the method throws.
    * @throws {Error} Always.
-   * @notImplemented
+   * @notImplemented not yet ported: clips the rectangle to the batch window, maps the render target for reading and copies its rows into m_data
    */
   CopyFromRenderTargetRegion(...args)
   {
@@ -229,7 +229,7 @@ export class Tr2StreamingBitmapSaver extends IRoot
    *
    * @param {...*} args Carbon's arguments; unused, the method throws.
    * @throws {Error} Always.
-   * @notImplemented
+   * @notImplemented not yet ported: returns E_INVALIDARG when not saving, else unlocks the output stream and clears m_data
    */
   EndSaving(...args)
   {
@@ -241,7 +241,7 @@ export class Tr2StreamingBitmapSaver extends IRoot
    *
    * @param {...*} args Carbon's arguments; unused, the method throws.
    * @throws {Error} Always.
-   * @notImplemented
+   * @notImplemented not yet ported: writes the batch rows with ImageIO::Tga::SaveRows and zeroes m_rowsPerBatch
    */
   FlushBatch(...args)
   {
@@ -253,7 +253,7 @@ export class Tr2StreamingBitmapSaver extends IRoot
    *
    * @param {...*} args Carbon's arguments; unused, the method throws.
    * @throws {Error} Always.
-   * @notImplemented
+   * @notImplemented not yet ported: flushes a started batch, moves the window up by rowsPerBatch and sizes m_data for the batch
    */
   StartBatch(...args)
   {
