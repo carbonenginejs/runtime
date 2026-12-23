@@ -425,7 +425,7 @@ registerSetting(cjs.audio, "audioEnabled", { name: "audioEnabled", category: Set
 
 // The main view's graphics settings, each a member of the library's graphics. Ray-traced shadows are not ported, and
 // Quality.COUNT is not a quality.
-const { AntiAliasingQuality, AmbientOcclusionQuality, Quality, ShadowQuality, Tr2VolumerticQuality } = EveSpaceSceneRenderDriver;
+const { AntiAliasingQuality, AmbientOcclusionQuality, Quality, ShadowQuality, SubSurfaceScatteringMode, Tr2VolumerticQuality } = EveSpaceSceneRenderDriver;
 for (const bag of [
   { name: "antiAliasingQuality", enum: AntiAliasingQuality },
   { name: "volumetricQuality", enum: Tr2VolumerticQuality },
@@ -433,6 +433,8 @@ for (const bag of [
   { name: "shadowQuality", enum: ShadowQuality, values: [ ShadowQuality.SHADOW_DISABLED, ShadowQuality.SHADOW_LOW, ShadowQuality.SHADOW_HIGH ] },
   { name: "shadowSplitMode", enum: Tr2ShadowMap.ShadowSplitMode, values: [ Tr2ShadowMap.ShadowSplitMode.STATIC, Tr2ShadowMap.ShadowSplitMode.DYNAMIC ] },
   { name: "subSurfaceScatteringWidth" },
+  { name: "subSurfaceScatteringMode", enum: SubSurfaceScatteringMode },
+  { name: "skinScatterWidth" },
   { name: "postProcessingQuality", enum: Quality, values: [ Quality.LOW, Quality.MEDIUM, Quality.HIGH ] },
   { name: "enableDistortion" },
   { name: "liveReflections", backend: Backend.WEBGPU },

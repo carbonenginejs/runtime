@@ -22,7 +22,7 @@ function restore(t)
   t.after(() =>
   {
     cjs.graphics.Shutdown();
-    for (const name of [ ...Object.keys(DRIVER_SETTINGS), "liveReflections", "shadowSplitMode", "subSurfaceScatteringWidth" ]) cjs.settings.SetValue(name, cjs.settings.GetDefault(name));
+    for (const name of [ ...Object.keys(DRIVER_SETTINGS), "liveReflections", "shadowSplitMode", "subSurfaceScatteringWidth", "subSurfaceScatteringMode", "skinScatterWidth" ]) cjs.settings.SetValue(name, cjs.settings.GetDefault(name));
   });
 }
 
@@ -209,4 +209,33 @@ test("the skin blur width reaches the main scene's Tr2SSSSS, at 0.0015 by defaul
   cjs.settings.SetValue("subSurfaceScatteringWidth", 0.01);
   assert.equal(Math.fround(main.scene.subSurfaceScattering.subSurfaceScatteringWidth), Math.fround(0.01));
   assert.equal(other.scene.subSurfaceScattering.subSurfaceScatteringWidth, 0.1277, "another driver's scene takes none");
+});
+
+test("the skin scattering choice and our filter's width reach the main driver, Tr2SSSSS and 0.003 m by default", t =>
+{
+  restore(t);
+  const { NONE, TR2SSSSS, SKIN_SCATTER } = EveSpaceSceneRenderDriver.SubSurfaceScatteringMode;
+  const mode = cjs.settings.GetSettingInfo("subSurfaceScatteringMode");
+  assert.equal(mode.category, SettingCategory.GRAPHICS);
+  assert.equal(mode.enum, EveSpaceSceneRenderDriver.SubSurfaceScatteringMode);
+  assert.equal(mode.default, TR2SSSSS);
+  assert.equal(cjs.settings.GetSettingInfo("skinScatterWidth").default, 0.003);
+
+  const main = new EveSpaceSceneRenderDriver(), other = new EveSpaceSceneRenderDriver();
+  main.scene = new EveSpaceScene();
+  other.scene = new EveSpaceScene();
+  cjs.settings.SetValue("subSurfaceScatteringMode", SKIN_SCATTER);
+  cjs.settings.SetValue("skinScatterWidth", 0.005);
+  assert.equal(main.subSurfaceScatteringMode, TR2SSSSS, "nothing reaches a driver before it is the main one");
+
+  cjs.graphics.SetMainDriver(main);
+  assert.equal(main.subSurfaceScatteringMode, SKIN_SCATTER);
+  assert.equal(Math.fround(main.skinScatter.width), Math.fround(0.005));
+
+  cjs.settings.SetValue("subSurfaceScatteringMode", NONE);
+  cjs.settings.SetValue("skinScatterWidth", 0.002);
+  assert.equal(main.subSurfaceScatteringMode, NONE);
+  assert.equal(Math.fround(main.skinScatter.width), Math.fround(0.002));
+  assert.equal(other.subSurfaceScatteringMode, TR2SSSSS, "another driver takes none");
+  assert.equal(Math.fround(other.skinScatter.width), Math.fround(0.003));
 });

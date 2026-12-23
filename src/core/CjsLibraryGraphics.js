@@ -34,6 +34,12 @@ export class CjsLibraryGraphics
   /** The value of `subSurfaceScatteringWidth`. */
   _subSurfaceScatteringWidth = 0.0015;
 
+  /** The value of `subSurfaceScatteringMode`. */
+  _subSurfaceScatteringMode = EveSpaceSceneRenderDriver.SubSurfaceScatteringMode.TR2SSSSS;
+
+  /** The value of `skinScatterWidth`. */
+  _skinScatterWidth = 0.003;
+
   /** The main view's driver; null while there is none. */
   _driver = null;
 
@@ -174,6 +180,55 @@ export class CjsLibraryGraphics
   }
 
   /**
+   * The main view's skin scattering (`EveSpaceSceneRenderDriver.SubSurfaceScatteringMode`): Carbon's Tr2SSSSS, the
+   * default; our skin scatter filter (CjsSkinScatter); or none, which still adds the skin's highlights back. Both
+   * scatter at the scene Tr2SSSSS's front scatter colour.
+   * Ours: Carbon scatters with the scene's Tr2SSSSS alone.
+   *
+   * @type {number}
+   * @returns {number} The stored value.
+   */
+  get subSurfaceScatteringMode()
+  {
+    return this._subSurfaceScatteringMode;
+  }
+
+  /**
+   * Stores the value and puts it on the main driver.
+   *
+   * @param {number} value The new value.
+   */
+  set subSurfaceScatteringMode(value)
+  {
+    this._subSurfaceScatteringMode = value;
+    if (this._driver !== null) this._driver.subSurfaceScatteringMode = value;
+  }
+
+  /**
+   * The main view's skin scatter width in metres (`CjsSkinScatter.width`), how far from a pixel our filter's widest
+   * taps reach in the world; 0.003 by default. A different unit from `subSurfaceScatteringWidth`, Tr2SSSSS's.
+   * Ours: Carbon has no such filter.
+   *
+   * @type {number}
+   * @returns {number} The stored value.
+   */
+  get skinScatterWidth()
+  {
+    return this._skinScatterWidth;
+  }
+
+  /**
+   * Stores the value and puts it on the main driver's skin scatter.
+   *
+   * @param {number} value The new value.
+   */
+  set skinScatterWidth(value)
+  {
+    this._skinScatterWidth = value;
+    if (this._driver !== null) this._driver.skinScatter.width = value;
+  }
+
+  /**
    * The main view's post-processing quality (`EveSpaceSceneRenderDriver.Quality`).
    *
    * @type {number}
@@ -253,6 +308,8 @@ export class CjsLibraryGraphics
     this._ApplyLiveReflections();
     this._ApplyShadowSplitMode();
     driver.scene.subSurfaceScattering.subSurfaceScatteringWidth = this._subSurfaceScatteringWidth;
+    driver.subSurfaceScatteringMode = this._subSurfaceScatteringMode;
+    driver.skinScatter.width = this._skinScatterWidth;
   }
 
   /**
