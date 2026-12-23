@@ -1443,8 +1443,9 @@ export class EveSpaceScene extends ITr2Scene
    * Browser readback readiness replaces native frame-number synchronization.
    * Instanced meshes are not picked in this framework: current Carbon picks
    * them only through the readback framework (EveInstancedMeshManager.h:100,
-   * 279), and the pre-92483097 manager bodies are not ported. The debug renderer's
-   * Pick entry is an explicit unported obligation, not silently skipped.
+   * 279), and the pre-92483097 manager bodies are not ported. Nor is this framework's
+   * debug Pick, which drew into the debug target (pre-92483097 Tr2DebugRenderer.cpp:747-770);
+   * current Carbon's Pick runs in PerformPicking__Pointer.
    *
    * @adapted
    * @carbon
@@ -1475,7 +1476,6 @@ export class EveSpaceScene extends ITr2Scene
     {
       const pixel = screenToProjection(x, y, viewport);
       this.SetupTransformsForPicking(pixel.x, pixel.y, projection, view, viewport, renderContext);
-      if (this.debugRenderer) this.debugRenderer.Pick(request, renderContext);
       const visible = this.GetPickingObjectsToRender(renderContext);
       for (const renderable of visible)
       {
@@ -1562,7 +1562,7 @@ export class EveSpaceScene extends ITr2Scene
    * Carbon 92483097's regular-object GPU pass. Call between scene renders. Submission and
    * state restoration finish synchronously before any WebGPU readback is awaited.
    * Instanced meshes come from the manager's GetPickingBatches (cpp:3643-3661).
-   * Skinned, interior and debug-renderer picking remain separate ports.
+   * Skinned and interior picking remain separate ports.
    *
    * @adapted Carbon gathers the instanced batches before it checks the pick
    *   buffers; here they are gathered once the buffers exist, inside the block
@@ -1655,6 +1655,10 @@ export class EveSpaceScene extends ITr2Scene
             batches.Finalize();
             esm.ApplyStandardStates(RenderingMode.RM_PICKING);
             renderContext.RenderBatchesForPicking__Pointer(batches, "Picking");
+
+            // The debug renderer's primitives pick into the same buffer over a cleared depth (cpp:3693-3699).
+            renderContext.Clear({ clearDepth: true, color: 0, depth: 0 });
+            if (this.debugRenderer) this.debugRenderer.Pick(request, renderContext);
           }
           finally
           {

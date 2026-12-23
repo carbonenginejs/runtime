@@ -159,6 +159,27 @@ test("failed picking draws restore context state and remove the failed request",
   listener.Destruct();
 });
 
+test("the debug renderer picks in the pointer pass, after the batches and over a cleared depth (EveSpaceScene.cpp:3690-3699)", async t =>
+{
+  const h = setup(t), order = [];
+  t.mock.method(h.context, "RenderBatchesForPicking__Pointer", () => order.push("batches"));
+  t.mock.method(h.context, "Clear", options => order.push(`clear depth ${options.clearDepth} to ${options.depth}`));
+  h.scene.debugRenderer = { Pick: (request, context) => order.push([ "pick", request.framework, context === h.context ]) };
+
+  const pending = h.scene.PickObject(...h.args);
+  h.snapshots[0].complete();
+  assert.equal(await pending, h.object);
+  assert.deepEqual(order.slice(order.indexOf("batches")), [ "batches", "clear depth true to 0", [ "pick", "pointer", true ] ]);
+
+  // Negative control: the objectId framework's own debug Pick is not ported, so it calls none.
+  order.length = 0;
+  Tr2RenderContext.eveSpacePickingFramework = "objectId";
+  const legacy = h.scene.PickObject(...h.args);
+  h.snapshots[1].complete();
+  await legacy;
+  assert.equal(order.some(entry => Array.isArray(entry)), false);
+});
+
 test("legacy EVE picks use retained collision indices and BGRA request-owned attachments", async t =>
 {
   const h = setup(t, "objectId"), listener = new EvePickingContext();
