@@ -155,6 +155,8 @@ export class Tr2SphereShapeAttributeGenerator extends ITr2AttributeGenerator
    * Uses the shared particle RNG for cone sampling, rotation and distribution-exponent order.
    *
    * @adapted no particle pointers: takes the particle's index and writes through the bound elements' typed arrays.
+   *   Writes three components where Carbon stores four lanes, one float past each element. Tests the bound elements
+   *   and not m_controlPosition or m_controlVelocity, so a flag cleared after Bind still writes its element.
    * @param {?vec3} parentPosition The spawn position, added to the position written; zero when null.
    * @param {?vec3} parentVelocity The spawn velocity, scaled by parentVelocityFactor and added to the velocity
    *   written; zero when null.

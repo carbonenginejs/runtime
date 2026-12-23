@@ -107,6 +107,7 @@ export class Tr2ConsecutiveIntegerAttributeGenerator extends ITr2AttributeGenera
    * Advances and wraps a per-component running counter and writes it into the particle's element slot.
    *
    * @adapted no particle pointers: takes the particle's index and writes through the bound element's typed array.
+   *   Clamps a negative range to 0 and writes minRange, where Carbon converts the float difference to uint32_t.
    * @param {?vec3} position The spawn position; not read.
    * @param {?vec3} velocity The spawn velocity; not read.
    * @param {number} index The particle whose element slot is written.
