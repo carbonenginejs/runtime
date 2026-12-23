@@ -130,6 +130,9 @@ export class Tr2Blitter extends Tr2DeviceResource
   /** The quad staged on the CPU before it goes into the buffer. */
   _quad = new Float32Array(SCREEN_QUAD_FLOATS);
 
+  /** The quad's bytes, the view the mapped buffer copies from. */
+  _quadBytes = new Uint8Array(this._quad.buffer);
+
   /**
    * m_blitEffect / m_blitFilteredEffect.
    *
@@ -339,7 +342,7 @@ export class Tr2Blitter extends Tr2DeviceResource
     const mapped = this._vertexBuffer.MapForWriting(renderContext);
     if (!mapped.data) return false;
 
-    new Float32Array(mapped.data.buffer, mapped.data.byteOffset, SCREEN_QUAD_FLOATS).set(this._quad);
+    mapped.data.set(this._quadBytes);
     this._vertexBuffer.UnmapForWriting(renderContext);
 
     const esm = renderContext.GetEffectStateManager();
