@@ -56,7 +56,7 @@ export class EveChildCloudPerObjectData extends Tr2PerObjectData
   /**
    * Native indirect draw requires the currently unported Tr2IndirectDrawBufferWriter.
    *
-   * @notImplemented
+   * @notImplemented not yet ported: sets m_data as the vertex and geometry shader per-object data on the Tr2IndirectDrawBufferWriter
    */
   ApplyConstantBuffers()
   {

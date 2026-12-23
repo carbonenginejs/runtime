@@ -131,7 +131,7 @@ export class Tr2PerObjectDataStandard extends Tr2PerObjectDataPSBuffer
    * Adapted: Tr2IndirectDrawBufferWriter is unported and nothing on this path draws
    * indirectly.
    *
-   * @notImplemented
+   * @notImplemented not yet ported: sets both float constant buffers as the vertex and pixel shader per-object data on the Tr2IndirectDrawBufferWriter
    * @carbon
    */
   ApplyConstantBuffers()
