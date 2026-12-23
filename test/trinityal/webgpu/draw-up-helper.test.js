@@ -91,7 +91,6 @@ function composed()
 
   al.CreateDevice();
   al.BeginScene();
-  al.DrainTransitions();
 
   // The declaration and the program, with no stream and no indices: the helper
   // is what must supply those.

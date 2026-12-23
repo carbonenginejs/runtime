@@ -4,6 +4,7 @@ import test from "node:test";
 import { CjsWebgpuWorkQueue, DEPTH_WRITING_PIPELINES, EncoderType } from "../../../npm/dist/trinityal/webgpu/internal.js";
 import { Tr2ColorAttachment, Tr2DepthAttachment } from "../../../npm/dist/trinityal/index.js";
 import { Tr2LoadAction, Tr2StoreAction } from "../../../npm/dist/trinityal/consts/index.js";
+import { recordQueueEvents } from "../../support/webgpuEvents.js";
 
 const clear = () => new Tr2ColorAttachment(Tr2LoadAction.CLEAR, Tr2StoreAction.STORE, 0);
 const keep = () => new Tr2ColorAttachment(Tr2LoadAction.LOAD, Tr2StoreAction.STORE, 0);
@@ -11,10 +12,19 @@ const keep = () => new Tr2ColorAttachment(Tr2LoadAction.LOAD, Tr2StoreAction.STO
 const started = () =>
 {
   const queue = new CjsWebgpuWorkQueue();
+  queue.log = recordQueueEvents(queue);
 
   queue.BeginFrame();
 
   return queue;
+};
+
+/** The events one verb made, which the verbs used to return: drained before and after it. */
+const during = (queue, verb) =>
+{
+  queue.log.drain();
+  verb();
+  return queue.log.drain();
 };
 
 test("a render pass opens on the work that needs one, not before", () =>
@@ -29,7 +39,7 @@ test("a render pass opens on the work that needs one, not before", () =>
   assert.equal(queue.GetPassCount(), 0);
   assert.equal(queue.HasPendingRenderPassHint(), true);
 
-  const events = queue.SetCurrentEncoder(EncoderType.RENDER);
+  const events = during(queue, () => queue.SetCurrentEncoder(EncoderType.RENDER));
 
   assert.equal(queue.GetCurrentEncoderType(), EncoderType.RENDER);
   assert.equal(queue.GetPassCount(), 1);
@@ -46,8 +56,8 @@ test("consecutive draws share one pass", () =>
   const queue = started();
 
   queue.SetCurrentEncoder(EncoderType.RENDER);
-  const second = queue.SetCurrentEncoder(EncoderType.RENDER);
-  const third = queue.SetCurrentEncoder(EncoderType.RENDER);
+  const second = during(queue, () => queue.SetCurrentEncoder(EncoderType.RENDER));
+  const third = during(queue, () => queue.SetCurrentEncoder(EncoderType.RENDER));
 
   assert.deepEqual(second, [], "already open, nothing to do");
   assert.deepEqual(third, []);
@@ -63,7 +73,7 @@ test("a hint arriving mid-pass cuts a new one", () =>
   queue.SetCurrentEncoder(EncoderType.RENDER);
   queue.RenderPassHint([ keep() ]);
 
-  const events = queue.SetCurrentEncoder(EncoderType.RENDER);
+  const events = during(queue, () => queue.SetCurrentEncoder(EncoderType.RENDER));
 
   assert.equal(queue.GetPassCount(), 2);
   assert.deepEqual(events.map(event => event.type), [ "close", "open" ]);
@@ -90,7 +100,7 @@ test("compute may not happen inside a render pass", () =>
 
   queue.SetCurrentEncoder(EncoderType.RENDER);
 
-  const events = queue.SetCurrentEncoder(EncoderType.COMPUTE);
+  const events = during(queue, () => queue.SetCurrentEncoder(EncoderType.COMPUTE));
 
   assert.deepEqual(events.map(event => event.type), [ "close", "open" ]);
   assert.equal(events[0].encoderType, EncoderType.RENDER);
@@ -118,7 +128,7 @@ test("ending the frame flushes a pending hint and commits once", () =>
   queue.SetCurrentEncoder(EncoderType.RENDER);
   queue.RenderPassHint([ clear() ]);
 
-  const events = queue.EndFrame();
+  const events = during(queue, () => queue.EndFrame());
 
   assert.equal(queue.GetPassCount(), 2, "the trailing hint still ran");
   assert.deepEqual(events.map(event => event.type), [ "close", "open", "close", "commit" ]);
@@ -131,7 +141,7 @@ test("an absent hint leaves the descriptor alone", () =>
   // caller relies on.
   const queue = started();
 
-  const events = queue.SetCurrentEncoder(EncoderType.RENDER);
+  const events = during(queue, () => queue.SetCurrentEncoder(EncoderType.RENDER));
 
   assert.equal(events[0].attachments, null);
 });
@@ -139,6 +149,7 @@ test("an absent hint leaves the descriptor alone", () =>
 test("the frame boundary is enforced", () =>
 {
   const queue = new CjsWebgpuWorkQueue();
+  queue.log = recordQueueEvents(queue);
 
   assert.throws(() => queue.SetCurrentEncoder(EncoderType.RENDER), /outside a frame/);
 
@@ -163,6 +174,7 @@ test("with a command encoder attached, opening an encoder opens a real pass", ()
   };
 
   const queue = new CjsWebgpuWorkQueue();
+  queue.log = recordQueueEvents(queue);
 
     // describePass is handed NULL when no hint was declared - Carbon only
   // applies load/store actions for a pending hint.
@@ -196,6 +208,7 @@ test("a pass hint closes the open pass and opens the next one", () =>
   };
 
   const queue = new CjsWebgpuWorkQueue();
+  queue.log = recordQueueEvents(queue);
 
   queue.SetCommandEncoder(commandEncoder, () => ({}));
   queue.BeginFrame();
@@ -214,15 +227,17 @@ test("a pass hint closes the open pass and opens the next one", () =>
   assert.deepEqual(ended, [ 1, 2 ]);
 });
 
-test("with no command encoder the queue still reports transitions and draws nothing", () =>
+test("with no command encoder the queue still runs its rules and draws nothing", () =>
 {
   const queue = new CjsWebgpuWorkQueue();
+  queue.log = recordQueueEvents(queue);
 
   queue.BeginFrame();
 
   assert.equal(queue.RequireRenderPass(), null, "no device, no pass");
 
-  const events = queue.EndFrame();
+  queue.EndFrame();
+  const events = queue.log.drain();
 
   assert.ok(events.some(event => event.type === "open"), "the rules still ran");
 });
@@ -247,7 +262,7 @@ test("a dispatch opens a compute pass, binds its pipeline and groups, and closes
   queue.SetCommandEncoder(commandEncoder, () => ({}));
   queue.SetComputePipeline("pipeline");
   queue.SetBindGroup(0, "group0");
-  const events = queue.DispatchThreadgroups(32, 32, 6);
+  const events = during(queue, () => queue.DispatchThreadgroups(32, 32, 6));
 
   assert.equal(queue.GetCurrentEncoderType(), EncoderType.COMPUTE);
   assert.deepEqual(events.map(event => event.type), [ "open", "dispatch" ]);
@@ -279,7 +294,7 @@ test("an indirect dispatch binds like a dispatch and reads its group counts from
   queue.SetCommandEncoder({ beginComputePass: () => computePass, beginRenderPass: () => ({ end() {} }) }, () => ({}));
   queue.SetComputePipeline("pipeline");
   queue.SetBindGroup(0, "group0");
-  const events = queue.DispatchThreadgroupsIndirect("args", 12);
+  const events = during(queue, () => queue.DispatchThreadgroupsIndirect("args", 12));
 
   assert.deepEqual(events.map(event => event.type), [ "open", "dispatch" ]);
   assert.equal(events[1].indirect, true);
@@ -306,7 +321,7 @@ test("generating mips ends the open pass first, then encodes the chain", () =>
   queue.SetCommandEncoder(commandEncoder, () => ({}));
   queue.SetComputePipeline("pipeline");
   queue.DispatchThreadgroups(1, 1, 1);
-  const events = queue.GenerateMipMaps("cube", generator);
+  const events = during(queue, () => queue.GenerateMipMaps("cube", generator));
 
   assert.deepEqual(calls, [ "compute.end", [ "encode", true, "cube" ] ]);
   assert.deepEqual(events.map(event => event.type), [ "close", "generate-mips" ]);
@@ -324,6 +339,7 @@ test("a texture copy closes the open pass and records on the command encoder", (
     copyTextureToTexture: (source, destination, size) => calls.push({ source, destination, size })
   };
   const queue = new CjsWebgpuWorkQueue();
+  queue.log = recordQueueEvents(queue);
 
   queue.SetCommandEncoder(commandEncoder, () => ({}));
   queue.BeginFrame();
@@ -331,7 +347,7 @@ test("a texture copy closes the open pass and records on the command encoder", (
 
   const src = { id: "src" };
   const dst = { id: "dst" };
-  const events = queue.CopyTextureToTexture(src, 2, 1, { x: 4, y: 5, z: 0 }, { width: 8, height: 9, depthOrArrayLayers: 1 }, dst, 3, 0, { x: 0, y: 0, z: 0 });
+  const events = during(queue, () => queue.CopyTextureToTexture(src, 2, 1, { x: 4, y: 5, z: 0 }, { width: 8, height: 9, depthOrArrayLayers: 1 }, dst, 3, 0, { x: 0, y: 0, z: 0 }));
 
   assert.equal(calls[0], "end", "the render pass ended before the copy");
   assert.deepEqual(calls[1], {
@@ -358,7 +374,7 @@ test("a clear runs on the attachments bound when it was made, before they change
   queue.ClearAttachment([ clear() ], new Tr2DepthAttachment(Tr2LoadAction.CLEAR, Tr2StoreAction.STORE, 0));
   assert.equal(queue.GetPassCount(), 0, "a clear on its own encodes nothing");
 
-  const events = queue.SetRenderAttachments(normal, 0);
+  const events = during(queue, () => queue.SetRenderAttachments(normal, 0));
   const opened = events.find(event => event.type === "open");
 
   assert.equal(queue.GetPassCount(), 1, "the clear ran in a pass of its own");
@@ -366,7 +382,7 @@ test("a clear runs on the attachments bound when it was made, before they change
   assert.ok(events.findIndex(event => event.type === "close") > events.indexOf(opened));
 
   // The normal map's pass loads: the clear was consumed.
-  const next = queue.SetCurrentEncoder(EncoderType.RENDER);
+  const next = during(queue, () => queue.SetCurrentEncoder(EncoderType.RENDER));
   assert.equal(next.find(event => event.type === "open").attachments, null);
 });
 
@@ -379,8 +395,8 @@ test("detaching an empty slot changes nothing, so the open pass goes on", () =>
   queue.SetRenderAttachments({ id: "colour" }, 0);
   queue.SetCurrentEncoder(EncoderType.RENDER);
 
-  assert.deepEqual(queue.SetRenderAttachments(null, 1), []);
-  assert.deepEqual(queue.SetDepthAttachment(null), []);
+  assert.deepEqual(during(queue, () => queue.SetRenderAttachments(null, 1)), []);
+  assert.deepEqual(during(queue, () => queue.SetDepthAttachment(null)), []);
   assert.equal(queue.GetCurrentEncoderType(), EncoderType.RENDER);
 });
 
@@ -412,7 +428,7 @@ test("a clear is ignored while a hint is pending, and a hint survives an attachm
   assert.equal(queue.GetPassCount(), 0, "no clear to flush");
   assert.equal(queue.HasPendingRenderPassHint(), true);
 
-  const opened = queue.SetCurrentEncoder(EncoderType.RENDER).find(event => event.type === "open");
+  const opened = during(queue, () => queue.SetCurrentEncoder(EncoderType.RENDER)).find(event => event.type === "open");
   assert.equal(opened.attachments.colors[0].loadOp, "load");
 });
 
@@ -429,6 +445,7 @@ test("a viewport reaches the pass at the next draw, again in every new pass, cut
   });
   const atlas = { GetWidth: () => 4096, GetHeight: () => 1024 };
   const queue = new CjsWebgpuWorkQueue();
+  queue.log = recordQueueEvents(queue);
 
   queue.SetCommandEncoder({ beginRenderPass: pass }, () => ({}));
   queue.BeginFrame();
@@ -705,6 +722,7 @@ test("a timestamp sample ends the open pass and writes from an empty compute pas
     }
   };
   const queue = new CjsWebgpuWorkQueue();
+  queue.log = recordQueueEvents(queue);
   const querySet = { id: "timer" };
 
   queue.SetCommandEncoder(commandEncoder, () => ({}));
@@ -727,6 +745,7 @@ test("a timestamp sample opens a pending hinted pass first, as Metal's render en
     beginComputePass: () => { calls.push("compute"); return { end: () => calls.push("end compute") }; }
   };
   const queue = new CjsWebgpuWorkQueue();
+  queue.log = recordQueueEvents(queue);
 
   queue.SetCommandEncoder(commandEncoder, () => ({}));
   queue.BeginFrame();
@@ -749,6 +768,7 @@ test("a timestamp sample before the frame makes the command buffer the frame rec
     }
   };
   const queue = new CjsWebgpuWorkQueue();
+  queue.log = recordQueueEvents(queue);
   const querySet = { id: "root zone" };
   let made = 0;
 
@@ -781,6 +801,7 @@ test("resolving a timer's timestamps runs on the command encoder, outside any pa
     copyBufferToBuffer: (source, sourceOffset, destination, destinationOffset, size) => calls.push([ "copy", source, sourceOffset, destination, destinationOffset, size ])
   };
   const queue = new CjsWebgpuWorkQueue();
+  queue.log = recordQueueEvents(queue);
   const querySet = {}, resolve = {}, read = {};
 
   queue.SetCommandEncoder(commandEncoder, () => ({}));

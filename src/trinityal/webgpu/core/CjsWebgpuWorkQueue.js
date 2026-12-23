@@ -88,8 +88,8 @@ export const DEPTH_WRITING_PIPELINES = new WeakSet();
  * Owns the encoder lifetime for one frame, as Carbon's `MetalWorkQueue` does.
  *
  * DEVICE-FREE, for the reason Carbon's stub backend is: the rules are the part
- * worth testing, and they need no GPU. A caller applies the transitions this
- * reports to a real command encoder.
+ * worth testing, and they need no GPU. With a command encoder it encodes as it
+ * goes.
  *
  * Modelled on: MetalWorkQueue (trinity/trinityal/metal/MetalWorkQueue.h:173)
  */
@@ -106,9 +106,6 @@ export class CjsWebgpuWorkQueue
    * descriptor (`ClearAttachment`), in the hint's `{ colors, depth }` form.
    */
   _pendingClear = null;
-
-  /** Transitions since the last drain, in order. */
-  _events = [];
 
   /** Render passes begun this frame. */
   _passCount = 0;
@@ -164,11 +161,8 @@ export class CjsWebgpuWorkQueue
   /**
    * Opens the frame's command buffer. Carbon's `BeginFrame`.
    *
-   * Returns its transitions like every other verb here, so a caller drains one
-   * list per call and never carries events into the next one.
-   *
    * @adapted
-   * @returns {object[]} The transitions this required.
+   * @returns {void}
    */
   BeginFrame()
   {
@@ -179,9 +173,6 @@ export class CjsWebgpuWorkQueue
     this._pendingClear = null;
     // Nothing named last frame is wanted this frame until a verb names it.
     this._pending = { pipeline: null, vertexBuffers: [], indexBuffer: null, bindGroups: [] };
-    this._events.push({ type: "begin-frame" });
-
-    return this._Drain();
   }
 
   /**
@@ -189,7 +180,7 @@ export class CjsWebgpuWorkQueue
    * `CommitCommandBuffer`.
    *
    * @adapted
-   * @returns {object[]} The transitions this required, in order.
+   * @returns {void}
    */
   EndFrame()
   {
@@ -199,9 +190,6 @@ export class CjsWebgpuWorkQueue
 
     this._ReleaseEncoder();
     this._inFrame = false;
-    this._events.push({ type: "commit" });
-
-    return this._Drain();
   }
 
   /**
@@ -238,15 +226,13 @@ export class CjsWebgpuWorkQueue
    * (`MetalWorkQueue.mm:3293-3300`).
    *
    * @adapted
-   * @returns {object[]} The transitions this required.
+   * @returns {void}
    */
   EndRenderPassHint()
   {
     if (this._pendingRenderPassHint || this._pendingClear) this._GetRenderEncoder(false);
 
     this._ReleaseEncoder();
-
-    return this._Drain();
   }
 
   /**
@@ -262,16 +248,14 @@ export class CjsWebgpuWorkQueue
    * @adapted
    * @param {object[]} colors `Tr2ColorAttachment`s for the bound slots, in order.
    * @param {object|null} depth A `Tr2DepthAttachment`, or null.
-   * @returns {object[]} The transitions this required.
+   * @returns {void}
    */
   ClearAttachment(colors, depth = null)
   {
-    if (this._pendingRenderPassHint) return this._Drain();
+    if (this._pendingRenderPassHint) return;
 
     this._FlushOutstandingOperations();
     this._pendingClear = { colors, depth };
-
-    return this._Drain();
   }
 
   /**
@@ -297,15 +281,13 @@ export class CjsWebgpuWorkQueue
   }
 
   /**
-   * Carbon's `EndCurrentRenderPass`. @returns {object[]} The transitions.
+   * Carbon's `EndCurrentRenderPass`.
    *
    * @adapted
    */
   EndCurrentRenderPass()
   {
     if (this._currentEncoderType === EncoderType.RENDER) this._ReleaseEncoder();
-
-    return this._Drain();
   }
 
   /**
@@ -313,7 +295,7 @@ export class CjsWebgpuWorkQueue
    *
    * @adapted
    * @param {string} encoderType An `EncoderType` other than NONE.
-   * @returns {object[]} The transitions this required, in order.
+   * @returns {void}
    */
   SetCurrentEncoder(encoderType)
   {
@@ -333,19 +315,18 @@ export class CjsWebgpuWorkQueue
     {
       // A pending hint describes the NEXT pass, so an open render encoder is
       // still the wrong one to keep drawing into.
-      if (encoderType !== EncoderType.RENDER || !this._pendingRenderPassHint) return this._Drain();
+      if (encoderType !== EncoderType.RENDER || !this._pendingRenderPassHint) return;
     }
 
     if (encoderType === EncoderType.RENDER)
     {
       this._GetRenderEncoder();
 
-      return this._Drain();
+      return;
     }
 
     this._ReleaseEncoder();
     this._currentEncoderType = encoderType;
-    this._events.push({ type: "open", encoderType });
 
     // Metal's compute encoder (`MetalWorkQueue.mm` GetComputeEncoder): a
     // compute pass on the frame's command encoder, starting with nothing bound.
@@ -354,8 +335,6 @@ export class CjsWebgpuWorkQueue
       this._computePass = this._commandEncoder.beginComputePass({ label: "Tr2RenderContextAL compute" });
       this._encoderState = { pipeline: null, vertexBuffers: [], indexBuffer: null, bindGroups: [] };
     }
-
-    return this._Drain();
   }
 
   /** The open compute pass, or null. */
@@ -369,18 +348,15 @@ export class CjsWebgpuWorkQueue
    * @adapted
    * @param {GPUTexture} texture The texture.
    * @param {CjsWebgpuMipGenerator} generator The context's generator.
-   * @returns {object[]} The transitions this required.
+   * @returns {void}
    */
   GenerateMipMaps(texture, generator)
   {
     if (!this._inFrame) fail("GenerateMipMaps outside a frame");
 
     this._ReleaseEncoder();
-    this._events.push({ type: "generate-mips" });
 
     if (this._commandEncoder) generator.Encode(this._commandEncoder, texture);
-
-    return this._Drain();
   }
 
   /**
@@ -400,14 +376,13 @@ export class CjsWebgpuWorkQueue
    * @param {number} destinationSlice The destination array layer.
    * @param {number} destinationMip The destination mip level.
    * @param {{x: number, y: number, z: number}} destinationOrigin The destination origin.
-   * @returns {object[]} The transitions this required.
+   * @returns {void}
    */
   CopyTextureToTexture(source, sourceSlice, sourceMip, sourceOrigin, size, destination, destinationSlice, destinationMip, destinationOrigin)
   {
     if (!this._inFrame) fail("CopyTextureToTexture outside a frame");
 
     this._ReleaseEncoder();
-    this._events.push({ type: "copy-texture" });
 
     if (this._commandEncoder)
     {
@@ -417,8 +392,6 @@ export class CjsWebgpuWorkQueue
         size
       );
     }
-
-    return this._Drain();
   }
 
   /**
@@ -436,7 +409,7 @@ export class CjsWebgpuWorkQueue
    * @param {number} mipLevel The mip level to copy.
    * @param {boolean} waitForData Must be false; true throws, because WebGPU cannot wait.
    * @param {GPUDevice} device Supplies an encoder, and submits it, when no frame encoder is open.
-   * @returns {object[]} The transitions this required.
+   * @returns {void}
    */
   CopyTextureToMTLBuffer(texture, destBuffer, bytesPerRow, bytesPerSlice, origin, size, mipLevel, waitForData, device)
   {
@@ -447,7 +420,6 @@ export class CjsWebgpuWorkQueue
     encoder.copyTextureToBuffer({ texture, mipLevel, origin },
       { buffer: destBuffer, bytesPerRow, rowsPerImage: bytesPerSlice / bytesPerRow }, size);
     if (!this._commandEncoder) device.queue.submit([encoder.finish()]);
-    return this._Drain();
   }
 
   /**
@@ -460,18 +432,15 @@ export class CjsWebgpuWorkQueue
    *
    * @adapted
    * @param {GPUBuffer} buffer The buffer to zero, whole.
-   * @returns {object[]} The transitions this required.
+   * @returns {void}
    */
   ClearBuffer(buffer)
   {
     if (!this._inFrame) fail("ClearBuffer outside a frame");
 
     this._ReleaseEncoder();
-    this._events.push({ type: "clear-buffer" });
 
     if (this._commandEncoder) this._commandEncoder.clearBuffer(buffer);
-
-    return this._Drain();
   }
   /**
    * Samples a GPU timer's timestamp into a query set (MetalWorkQueue.mm:3224-3260). Metal samples inside the open
@@ -496,7 +465,6 @@ export class CjsWebgpuWorkQueue
       this._ReleaseEncoder();
     }
     this._ReleaseEncoder();
-    this._events.push({ type: "sample-counter", index });
 
     if (this._commandEncoder)
     {
@@ -520,7 +488,6 @@ export class CjsWebgpuWorkQueue
     if (!this._inFrame) fail("ResolveCounters outside a frame");
 
     this._ReleaseEncoder();
-    this._events.push({ type: "resolve-counters" });
 
     if (this._commandEncoder)
     {
@@ -545,17 +512,15 @@ export class CjsWebgpuWorkQueue
    * must refresh one outright.
    *
    * @param {object} texture The depth `Tr2TextureAL` to copy.
-   * @returns {object[]} The transitions this required.
+   * @returns {void}
    */
   CopyDepthShadow(texture)
   {
-    if (!this._inFrame || !this._commandEncoder) return this._Drain();
+    if (!this._inFrame || !this._commandEncoder) return;
 
     if (this._pendingRenderPassHint || this._pendingClear) this._GetRenderEncoder(false);
     this._ReleaseEncoder();
     this._EncodeDepthShadowCopy(texture);
-
-    return this._Drain();
   }
 
   /**
@@ -619,7 +584,7 @@ export class CjsWebgpuWorkQueue
    */
   _EncodeDepthShadowCopy(texture)
   {
-    if (texture.EncodeDepthShadowCopy(this._commandEncoder)) this._events.push({ type: "copy-depth-shadow" });
+    texture.EncodeDepthShadowCopy(this._commandEncoder);
     this._freshDepthShadows.add(texture);
   }
 
@@ -651,15 +616,13 @@ export class CjsWebgpuWorkQueue
    * @param {number} x Thread groups along x.
    * @param {number} y Thread groups along y.
    * @param {number} z Thread groups along z.
-   * @returns {object[]} The transitions this required.
+   * @returns {void}
    */
   DispatchThreadgroups(x, y, z)
   {
-    const pass = this._EmitComputeEncoderState({ type: "dispatch", x, y, z });
+    const pass = this._EmitComputeEncoderState();
 
     if (pass) pass.dispatchWorkgroups(x, y, z);
-
-    return this._Drain();
   }
 
   /**
@@ -672,34 +635,29 @@ export class CjsWebgpuWorkQueue
    * @renamed Dispatch
    * @param {object} indirectBuffer A `GPUBuffer` with INDIRECT usage.
    * @param {number} offset Byte offset of the arguments, a multiple of 4.
-   * @returns {object[]} The transitions this required.
+   * @returns {void}
    */
   DispatchThreadgroupsIndirect(indirectBuffer, offset)
   {
-    const pass = this._EmitComputeEncoderState({ type: "dispatch", indirect: true, offset });
+    const pass = this._EmitComputeEncoderState();
 
     if (pass) pass.dispatchWorkgroupsIndirect(indirectBuffer, offset);
-
-    return this._Drain();
   }
 
   /**
    * Metal's `EmitComputeEncoderState`: opens the compute encoder if another is
-   * current, records the event, and binds the pending pipeline and bind groups.
+   * current, and binds the pending pipeline and bind groups.
    *
    * @adapted
-   * @param {object} event The dispatch event to record.
-   * @returns {object|null} The live compute pass, or null when recording only.
+   * @returns {object|null} The live compute pass, or null without a command encoder.
    */
-  _EmitComputeEncoderState(event)
+  _EmitComputeEncoderState()
   {
     if (!this._inFrame) fail("a dispatch outside a frame");
 
     this._RefreshDepthShadows();
 
-    const events =this._currentEncoderType === EncoderType.COMPUTE ? [] : this.SetCurrentEncoder(EncoderType.COMPUTE);
-
-    this._events.push(...events, event);
+    if (this._currentEncoderType !== EncoderType.COMPUTE) this.SetCurrentEncoder(EncoderType.COMPUTE);
 
     const pass = this._computePass;
 
@@ -735,7 +693,7 @@ export class CjsWebgpuWorkQueue
    * @param {object|null} texture The target, or null to detach.
    * @param {number} [index] The slot.
    * @param {number} [slice] The array slice or cube face.
-   * @returns {object[]} The transitions this required.
+   * @returns {void}
    */
   SetRenderAttachments(texture, index = 0, slice = 0)
   {
@@ -743,15 +701,13 @@ export class CjsWebgpuWorkQueue
 
     const current = this._colorAttachments[index];
 
-    if (current === null ? !texture : current.texture === texture && current.slice === slice) return this._Drain();
+    if (current === null ? !texture : current.texture === texture && current.slice === slice) return;
 
     this._FlushOutstandingOperations();
 
     this._colorAttachments[index] = texture
       ? { texture, slice, loadOp: "load", storeOp: "store" }
       : null;
-
-    return this._Drain();
   }
 
   /**
@@ -760,17 +716,15 @@ export class CjsWebgpuWorkQueue
    * @adapted
    * @renamed SetDepthStencilAttachment
    * @param {object|null} texture The depth target, or null to detach.
-   * @returns {object[]} The transitions this required.
+   * @returns {void}
    */
   SetDepthAttachment(texture)
   {
-    if (this._depthAttachment === null ? !texture : this._depthAttachment.texture === texture) return this._Drain();
+    if (this._depthAttachment === null ? !texture : this._depthAttachment.texture === texture) return;
 
     this._FlushOutstandingOperations();
 
     this._depthAttachment = texture ? { texture, loadOp: "load", storeOp: "store" } : null;
-
-    return this._Drain();
   }
 
   /**
@@ -802,28 +756,17 @@ export class CjsWebgpuWorkQueue
    * @param {number} startIndex First index.
    * @param {number} baseVertex Value added to every index.
    * @param {number} startInstance First instance id.
-   * @returns {object[]} The transitions this required, in order.
+   * @returns {void}
    */
   DrawIndexedPrimitives(indexCount, instanceCount, startIndex, baseVertex, startInstance)
   {
     this._RequireRenderEncoder();
-    this._events.push({
-      type: "draw",
-      indexed: true,
-      indexCount,
-      instanceCount,
-      startIndex,
-      baseVertex,
-      startInstance
-    });
 
     if (this._renderPass)
     {
       this._EmitRenderEncoderState(true);
       this._renderPass.drawIndexed(indexCount, instanceCount, startIndex, baseVertex, startInstance);
     }
-
-    return this._Drain();
   }
 
   /**
@@ -836,20 +779,17 @@ export class CjsWebgpuWorkQueue
    * @renamed DrawIndexedPrimitives
    * @param {object} indirectBuffer A `GPUBuffer` with INDIRECT usage.
    * @param {number} offset Byte offset of the arguments, a multiple of 4.
-   * @returns {object[]} The transitions this required, in order.
+   * @returns {void}
    */
   DrawIndexedPrimitivesIndirect(indirectBuffer, offset)
   {
     this._RequireRenderEncoder();
-    this._events.push({ type: "draw", indexed: true, indirect: true, offset });
 
     if (this._renderPass)
     {
       this._EmitRenderEncoderState(true);
       this._renderPass.drawIndexedIndirect(indirectBuffer, offset);
     }
-
-    return this._Drain();
   }
 
   // THE BINDINGS A DRAW NEEDS, HELD UNTIL THE DRAW. Metal's setters write
@@ -1057,27 +997,17 @@ export class CjsWebgpuWorkQueue
    * @param {number} instanceCount Instances to draw.
    * @param {number} startVertex First vertex.
    * @param {number} startInstance First instance id.
-   * @returns {object[]} The transitions this required, in order.
+   * @returns {void}
    */
   DrawPrimitives(vertexCount, instanceCount, startVertex, startInstance)
   {
     this._RequireRenderEncoder();
-    this._events.push({
-      type: "draw",
-      indexed: false,
-      vertexCount,
-      instanceCount,
-      startVertex,
-      startInstance
-    });
 
     if (this._renderPass)
     {
       this._EmitRenderEncoderState(false);
       this._renderPass.draw(vertexCount, instanceCount, startVertex, startInstance);
     }
-
-    return this._Drain();
   }
 
   /**
@@ -1091,20 +1021,17 @@ export class CjsWebgpuWorkQueue
    * @renamed DrawPrimitives
    * @param {object} indirectBuffer A `GPUBuffer` with INDIRECT usage.
    * @param {number} offset Byte offset of the arguments, a multiple of 4.
-   * @returns {object[]} The transitions this required, in order.
+   * @returns {void}
    */
   DrawPrimitivesIndirect(indirectBuffer, offset)
   {
     this._RequireRenderEncoder();
-    this._events.push({ type: "draw", indexed: false, indirect: true, offset });
 
     if (this._renderPass)
     {
       this._EmitRenderEncoderState(false);
       this._renderPass.drawIndirect(indirectBuffer, offset);
     }
-
-    return this._Drain();
   }
 
   // THE DEVICE IS OPTIONAL AND THAT IS THE WHOLE DESIGN. Everything above is
@@ -1113,8 +1040,7 @@ export class CjsWebgpuWorkQueue
   // Carbon ships a stub backend at all. What follows lets a real command
   // encoder ride along with the rules rather than reimplement them.
   //
-  // Without one this queue reports transitions and draws nothing, exactly as
-  // before. With one, opening an encoder also calls `beginRenderPass` and
+  // Without one this queue draws nothing. With one, opening an encoder also calls `beginRenderPass` and
   // closing it calls `end`, so a caller can hand the live pass to the batch
   // dispatcher. That is what stops the queue being a second recording layer.
 
@@ -1204,13 +1130,11 @@ export class CjsWebgpuWorkQueue
    * after a refused draw lands on a pass encoder.
    *
    * @adapted
-   * @returns {object[]} The transitions this required, in order.
+   * @returns {void}
    */
   GetRenderEncoder()
   {
     this._RequireRenderEncoder();
-
-    return this._Drain();
   }
 
   /**
@@ -1267,7 +1191,6 @@ export class CjsWebgpuWorkQueue
     this._pendingClear = null;
     this._passCount += 1;
     this._currentEncoderType = EncoderType.RENDER;
-    this._events.push({ type: "open", encoderType: EncoderType.RENDER, attachments });
 
     // A depth clear changes the depth, so its float shadow is out of date (_RefreshDepthShadows).
     if (this._depthAttachment && attachments && attachments.depth && attachments.depth.loadOp === "clear") this._freshDepthShadows.delete(this._depthAttachment.texture);
@@ -1288,8 +1211,6 @@ export class CjsWebgpuWorkQueue
   {
     if (this._currentEncoderType === EncoderType.NONE) return;
 
-    // The pass ends BEFORE the close event, so a caller draining events after
-    // a close can rely on the pass already being finished rather than racing it.
     if (this._renderPass)
     {
       this._renderPass.end();
@@ -1302,23 +1223,9 @@ export class CjsWebgpuWorkQueue
       this._computePass = null;
     }
 
-    this._events.push({ type: "close", encoderType: this._currentEncoderType });
     this._currentEncoderType = EncoderType.NONE;
   }
 
-  /**
-   * Takes the recorded events, leaving the queue's list empty.
-   *
-   * @returns {object[]} The transitions recorded since the last drain.
-   */
-  _Drain()
-  {
-    const events = this._events;
-
-    this._events = [];
-
-    return events;
-  }
 }
 
 
@@ -1458,5 +1365,5 @@ function LoadOp(action)
 // that reaches this file without a build first. `meta.define` is the same
 // metadata through the door the schema already provides for exactly this, and
 // it keeps the layer free of the decorator chain it has never carried.
-// Donor: metal/MetalWorkQueue.h and MetalWorkQueue.mm. All 25 stamped methods are adapted: the encoder state machine (pending render-pass hint, pending clear, current encoder type, dirty state, per-draw state emission) is Metal's, run over a WebGPU GPUCommandEncoder with the frame's events recorded and drained, where Metal drives MTLCommandBuffer encoders directly. Notable differences: the render-pass hint takes a colour array and depth, ClearAttachment/SetRenderAttachments hold WebGPU attachment descriptors, a texture-to-buffer copy refuses waitForData (readback is awaited through its readback object), ClearBuffer uses clearBuffer rather than a compute kernel, and the dispatches and indirect draws use the WebGPU pass methods.
+// Donor: metal/MetalWorkQueue.h and MetalWorkQueue.mm. All 25 stamped methods are adapted: the encoder state machine (pending render-pass hint, pending clear, current encoder type, dirty state, per-draw state emission) is Metal's, run over a WebGPU GPUCommandEncoder, where Metal drives MTLCommandBuffer encoders directly. Notable differences: the render-pass hint takes a colour array and depth, ClearAttachment/SetRenderAttachments hold WebGPU attachment descriptors, a texture-to-buffer copy refuses waitForData (readback is awaited through its readback object), ClearBuffer uses clearBuffer rather than a compute kernel, and the dispatches and indirect draws use the WebGPU pass methods.
 meta.define(CjsWebgpuWorkQueue, { name: "CjsWebgpuWorkQueue" });

@@ -10,6 +10,7 @@ import { Tr2BufferAL, Tr2BitmapDimensions, Tr2BufferDescriptionAL } from "../../
 import { ALResult, Failed, Tr2ShaderProgramAL } from "../../../npm/dist/trinityal/index.js";
 import { CONST_PAGE_SIZE } from "../../../npm/dist/trinityal/webgpu/core/CjsWebgpuConstantArena.js";
 import "../../../npm/dist/blue/index.js";
+import { recordContextEvents } from "../../support/webgpuEvents.js";
 
 // A draw verb resolves its pipeline from BOUND STATE, inside the verb, the way
 // Metal's EmitRenderPipelineState (MetalWorkQueue.mm:1595-1747) and DX12's
@@ -110,7 +111,7 @@ function composed()
 
   al.CreateDevice();
   al.BeginScene();
-  al.DrainTransitions();
+  al.log = recordContextEvents(al);
 
   return { al, log, viewports, pipelines, bindGroups, created };
 }
@@ -172,7 +173,7 @@ test("a draw resolves a pipeline from bound state once, and the next draw reuses
   assert.equal(al.DrawIndexedInstanced(36, 1, 0, 0, 0), ALResult.S_OK);
   assert.equal(al._pipelineFailure, null);
 
-  const events = al.DrainTransitions();
+  const events = al.log.drain();
 
   // Metal opens the encoder before it asks whether it can draw
   // (MetalWorkQueue.mm:2922-2944), so the pass opens first.
@@ -238,7 +239,7 @@ test("a state change dirties the pipeline and the next draw resolves a second on
   al.SetTopology(Topology.TOP_TRIANGLES);
   al.DrawIndexedInstanced(36, 1);
   assert.equal(pipelines.length, 2);
-  assert.equal(al.DrainTransitions().filter(event => event.type === "pipeline").map(event => event.created).join(","), "true,true,false");
+  assert.equal(al.log.drain().filter(event => event.type === "pipeline").map(event => event.created).join(","), "true,true,false");
 });
 
 test("read-only depth dirties the pipeline and the next draw writes no depth", () =>
@@ -263,7 +264,7 @@ test("read-only depth dirties the pipeline and the next draw writes no depth", (
   assert.equal(al.IsPipelineDirty(), true);
   al.DrawIndexedInstanced(36, 1);
   assert.equal(pipelines.length, 2);
-  assert.equal(al.DrainTransitions().filter(event => event.type === "pipeline").map(event => event.created).join(","), "true,true,false");
+  assert.equal(al.log.drain().filter(event => event.type === "pipeline").map(event => event.created).join(","), "true,true,false");
 });
 
 test("a forced hash collision still resolves each state to its own pipeline", () =>
@@ -291,7 +292,7 @@ test("a forced hash collision still resolves each state to its own pipeline", ()
   al.DrawIndexedInstanced(36, 1);
 
   assert.equal(pipelines.length, 2, "both found again in the shared bucket");
-  assert.deepEqual(al.DrainTransitions().filter(event => event.type === "pipeline").map(event => event.created), [ true, true, false, false ]);
+  assert.deepEqual(al.log.drain().filter(event => event.type === "pipeline").map(event => event.created), [ true, true, false, false ]);
   assert.equal(al._pipelines.get(7).length, 2);
 });
 

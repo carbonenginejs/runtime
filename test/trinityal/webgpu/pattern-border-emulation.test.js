@@ -129,7 +129,6 @@ function composed()
 
   al.CreateDevice();
   al.BeginScene();
-  al.DrainTransitions();
 
   return { al, bindGroups, samplers };
 }

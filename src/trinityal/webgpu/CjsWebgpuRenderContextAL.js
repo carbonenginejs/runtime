@@ -364,9 +364,6 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   /** A copy of the viewport set last, or null for the whole target. */
   _viewport = null;
 
-  /** Everything the work queue reported, for a caller that encodes it. */
-  _transitions = [];
-
   // THE DEVICE HALF, AND WHY IT IS OPTIONAL. Composed, this backend draws:
   // `BeginScene` opens a command encoder, the work queue turns it into real
   // render passes, the draw verbs resolve a pipeline and bind groups from the
@@ -933,20 +930,6 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   }
 
   /**
-   * Everything the work queue has reported since the last drain.
-   *
-   * @returns {object[]} Transitions and draws, in order.
-   */
-  DrainTransitions()
-  {
-    const transitions = this._transitions;
-
-    this._transitions = [];
-
-    return transitions;
-  }
-
-  /**
    * Creates the device. Carbon gates every resource create on this.
    *
    * After a device loss this is Carbon's `CreateDeviceInt` on the recovery
@@ -1069,7 +1052,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
       this.CreateCommandBuffer();
     }
 
-    this._Record(this._workQueue.BeginFrame());
+    this._workQueue.BeginFrame();
 
     // dx11 begins the frame timer after Present (Tr2PrimaryRenderContextDx11.cpp:703), which is the next frame's
     // start; WebGPU records only between BeginScene and EndScene, so it begins here.
@@ -1223,7 +1206,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   {
     // dx11 ends the frame timer at Present (Tr2PrimaryRenderContextDx11.cpp:567); the frame is submitted here.
     this._frameTimer.End(this);
-    this._Record(this._workQueue.EndFrame());
+    this._workQueue.EndFrame();
 
     // UNBINDS WHAT THE FRAME BOUND, AS CARBON DOES
     // (`Tr2RenderContextMetal.mm:880-889`): vertex layout, resource bindings and
@@ -1302,7 +1285,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
    */
   EndRenderPassHint()
   {
-    this._Record(this._workQueue.EndRenderPassHint());
+    this._workQueue.EndRenderPassHint();
   }
 
   /**
@@ -1359,7 +1342,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
     if (renderTarget && renderTarget !== this._renderTarget && !renderTarget.IsValid()) renderTarget = null;
     if (slot >= MAX_RENDER_TARGET) return ALResult.E_INVALIDARG;
 
-    this._Record(this._workQueue.SetRenderAttachments(renderTarget === this._renderTarget ? renderTarget : (renderTarget ? renderTarget.TrinityALImpl_GetObject() : null), slot, slice));
+    this._workQueue.SetRenderAttachments(renderTarget === this._renderTarget ? renderTarget : (renderTarget ? renderTarget.TrinityALImpl_GetObject() : null), slot, slice);
 
     // The attachment formats are part of the pipeline; DX12 dirties its PSO
     // here too (`Tr2RenderContextDx12.cpp:456`).
@@ -1460,7 +1443,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   {
     if (depthStencil && !depthStencil.IsValid()) depthStencil = null;
 
-    this._Record(this._workQueue.SetDepthAttachment(depthStencil ? depthStencil.TrinityALImpl_GetObject() : null));
+    this._workQueue.SetDepthAttachment(depthStencil ? depthStencil.TrinityALImpl_GetObject() : null);
 
     // A sampled depth's float shadow is not copied at unbind: the work queue
     // copies it before the draw or dispatch that reads it, when the depth has
@@ -1618,7 +1601,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
         : new Tr2DepthAttachment(Tr2LoadAction.LOAD, Tr2StoreAction.STORE))
       : null;
 
-    this._Record(this._workQueue.ClearAttachment(colors, depth));
+    this._workQueue.ClearAttachment(colors, depth);
 
     return ALResult.S_OK;
   }
@@ -1642,7 +1625,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   {
     if (!this._webgpu || !this._EmitComputeState()) return ALResult.E_FAIL;
 
-    this._Record(this._workQueue.DispatchThreadgroups(x, y, z));
+    this._workQueue.DispatchThreadgroups(x, y, z);
 
     return ALResult.S_OK;
   }
@@ -1726,7 +1709,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
 
     if (!this._webgpu || !buffer || !this._EmitComputeState()) return ALResult.E_FAIL;
 
-    this._Record(this._workQueue.DispatchThreadgroupsIndirect(buffer, offset));
+    this._workQueue.DispatchThreadgroupsIndirect(buffer, offset);
 
     return ALResult.S_OK;
   }
@@ -1764,7 +1747,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
       if (!Object.is(Number(value[index]), 0)) return ALResult.E_FAIL;
     }
 
-    this._Record(this._workQueue.ClearBuffer(buffer));
+    this._workQueue.ClearBuffer(buffer);
 
     return ALResult.S_OK;
   }
@@ -2204,7 +2187,6 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
     this._pipeline = pipeline;
     this._pipelineDirty = false;
     this._pipelineFailure = null;
-    this._Record([ { type: "pipeline", key, created } ]);
     this._workQueue.SetRenderPipeline(pipeline);
 
     return true;
@@ -3868,11 +3850,11 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
     if (!buffer) return ALResult.E_INVALIDARG;
     if (!this._shaderProgram) return ALResult.E_FAIL;
 
-    this._Record(this._workQueue.GetRenderEncoder());
+    this._workQueue.GetRenderEncoder();
 
     if (!this.EmitRenderEncoderState(false)) return ALResult.E_FAIL;
 
-    this._Record(this._workQueue.DrawPrimitivesIndirect(buffer, offset));
+    this._workQueue.DrawPrimitivesIndirect(buffer, offset);
     this._drawnBatchCount += 1;
 
     return ALResult.S_OK;
@@ -3900,11 +3882,11 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
     if (!buffer) return ALResult.E_INVALIDARG;
     if (!this._shaderProgram) return ALResult.E_FAIL;
 
-    this._Record(this._workQueue.GetRenderEncoder());
+    this._workQueue.GetRenderEncoder();
 
     if (!this.EmitRenderEncoderState(true)) return ALResult.E_FAIL;
 
-    this._Record(this._workQueue.DrawIndexedPrimitivesIndirect(buffer, offset));
+    this._workQueue.DrawIndexedPrimitivesIndirect(buffer, offset);
     this._drawnBatchCount += 1;
 
     return ALResult.S_OK;
@@ -4166,7 +4148,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
     // `if( EmitRenderEncoderState() ) { [renderEncoder drawIndexed...] }`. The
     // pass opens whether or not the draw can proceed. DX12 is
     // `CR_RETURN_HR( SetAllState() )` at the top of the verb.
-    this._Record(this._workQueue.GetRenderEncoder());
+    this._workQueue.GetRenderEncoder();
 
     if (!this.EmitRenderEncoderState(true)) return ALResult.E_FAIL;
 
@@ -4174,13 +4156,13 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
     g_ccpStatistics_vertexCount.Add(indexCountPerInstance * instanceCount);
     g_ccpStatistics_sceneDrawcallCount.Inc();
 
-    this._Record(this._workQueue.DrawIndexedPrimitives(
+    this._workQueue.DrawIndexedPrimitives(
       indexCountPerInstance,
       instanceCount,
       startIndexLocation,
       baseVertexLocation,
       startInstanceLocation
-    ));
+    );
     this._drawnBatchCount += 1;
 
     return ALResult.S_OK;
@@ -4222,7 +4204,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   {
     if (!this._shaderProgram) return ALResult.E_FAIL;
 
-    this._Record(this._workQueue.GetRenderEncoder());
+    this._workQueue.GetRenderEncoder();
 
     if (!this.EmitRenderEncoderState(false)) return ALResult.E_FAIL;
 
@@ -4230,12 +4212,12 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
     g_ccpStatistics_vertexCount.Add(vertexCountPerInstance * instanceCount);
     g_ccpStatistics_sceneDrawcallCount.Inc();
 
-    this._Record(this._workQueue.DrawPrimitives(
+    this._workQueue.DrawPrimitives(
       vertexCountPerInstance,
       instanceCount,
       startVertexLocation,
       startInstanceLocation
-    ));
+    );
     this._drawnBatchCount += 1;
 
     return ALResult.S_OK;
@@ -4355,15 +4337,6 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
     };
   }
 
-  /**
-   * Keeps the work queue's reported encoder transitions for the tests to read.
-   *
-   * @param {object[]} events The events reported, none or more.
-   */
-  _Record(events)
-  {
-    if (events.length) this._transitions.push(...events);
-  }
 }
 
 // DECLARED AS A CALL, NOT A DECORATOR, for the reason recorded in

@@ -5,7 +5,7 @@ export { CjsWebgpuRenderTarget } from "./core/CjsWebgpuRenderTarget.js";
 export { CjsWebgpuUtils } from "./core/CjsWebgpuUtils.js";
 export { CarbonSamplerDescriptor, IsEmulatedAddressMode, EMULATED_ADDRESS_MODES } from "./core/samplerDescriptor.js";
 
-export { CjsWebgpuWorkQueue, EncoderType, ApplyRenderPassHint, DEPTH_WRITING_PIPELINES } from "./core/CjsWebgpuWorkQueue.js";
+export { CjsWebgpuWorkQueue, EncoderType, ApplyRenderPassHint, MergeHintOverClear, DEPTH_WRITING_PIPELINES } from "./core/CjsWebgpuWorkQueue.js";
 export { CjsWebgpuRenderContextAL } from "./CjsWebgpuRenderContextAL.js";
 export { CjsWebgpuBufferAL } from "./CjsWebgpuBufferAL.js";
 export { CjsWebgpuConstantBufferAL } from "./CjsWebgpuConstantBufferAL.js";

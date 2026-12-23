@@ -8,6 +8,7 @@ import { PixelFormat, Tr2CpuUsage, Tr2GpuUsage, Topology, Tr2LoadAction, Tr2Stor
 import { Failed } from "../../../npm/dist/trinityal/index.js";
 // ClearUav casts through BeClasses, which BlueClasses installs when it loads.
 import "../../../npm/dist/blue/index.js";
+import { recordContextEvents } from "../../support/webgpuEvents.js";
 
 /** A stand-in `Tr2ShaderProgramAL` value: valid, holding the given implementation. */
 const programValue = implementation => ({ IsValid: () => true, TrinityALImpl_GetObject: () => implementation });
@@ -53,7 +54,7 @@ const ready = () =>
 
   al.CreateDevice();
   al.BeginScene();
-  al.DrainTransitions();
+  al.log = recordContextEvents(al);
 
   return al;
 };
@@ -76,7 +77,7 @@ test("the batch-to-draw sequence records one pass and one draw", () =>
   geometry(al);
   assert.equal(al.DrawIndexedInstanced(36, 1, 0, 0, 0), ALResult.S_OK);
 
-  const events = al.DrainTransitions();
+  const events = al.log.drain();
 
   assert.deepEqual(events.map(event => event.type), [ "open", "draw" ]);
   assert.equal(al.GetWorkQueue().GetPassCount(), 1, "the draw opened the pass");
@@ -92,7 +93,7 @@ test("an indexed draw with nothing to index is refused", () =>
   al.SetShaderProgram(programValue({ id: "program" }));
 
   assert.ok(Failed(al.DrawIndexedInstanced(36, 1)), "no index buffer");
-  assert.deepEqual(al.DrainTransitions(), [], "and nothing was recorded");
+  assert.deepEqual(al.log.drain(), [], "and nothing was recorded");
 
   al.SetIndices__Stride(deviceBuffer("indices"), 2);
 
@@ -114,7 +115,7 @@ test("a declared clear becomes the pass load operation", () =>
   geometry(al);
   al.DrawIndexedInstanced(3, 1);
 
-  const events = al.DrainTransitions();
+  const events = al.log.drain();
   const open = events.find(event => event.type === "open");
 
   assert.deepEqual(open.attachments.colors, [ { loadOp: "clear", storeOp: "store", clearValue: 0 } ]);
@@ -172,11 +173,11 @@ test("ending the scene closes the pass and commits once", () =>
 
   geometry(al);
   al.DrawIndexedInstanced(3, 1);
-  al.DrainTransitions();
+  al.log.drain();
 
   al.EndScene();
 
-  assert.deepEqual(al.DrainTransitions().map(event => event.type), [ "close", "commit" ]);
+  assert.deepEqual(al.log.drain().map(event => event.type), [ "close", "commit" ]);
 });
 
 test("the bound state is what a following draw would encode", () =>
@@ -337,14 +338,14 @@ test("a clear becomes the next pass's load operation", () =>
 
   al.SetRenderTarget(0, target(64, 64));
   al.SetDepthStencil(target(64, 64));
-  al.DrainTransitions();
+  al.log.drain();
 
   al.Clear({ color: 0xff00ff00, depth: 1 });
 
   geometry(al);
   al.DrawIndexedInstanced(3, 1);
 
-  const open = al.DrainTransitions().find(event => event.type === "open");
+  const open = al.log.drain().find(event => event.type === "open");
 
   assert.equal(open.attachments.colors[0].loadOp, "clear");
   assert.equal(open.attachments.colors[0].clearValue, 0xff00ff00);
@@ -357,7 +358,7 @@ test("compute refuses, because nothing dispatches", () =>
 
   geometry(al);
   al.DrawIndexedInstanced(3, 1);
-  al.DrainTransitions();
+  al.log.drain();
 
   // THIS USED TO SWITCH THE ENCODER AND RETURN TRUE. Switching an encoder is
   // not a dispatch: there is no dispatchWorkgroups anywhere in this backend, so
@@ -368,7 +369,7 @@ test("compute refuses, because nothing dispatches", () =>
   assert.ok(Failed(al.RunComputeShader(1, 1, 1)));
 
   // And nothing is recorded, so the render pass it was in stays open.
-  assert.deepEqual(al.DrainTransitions(), []);
+  assert.deepEqual(al.log.drain(), []);
 });
 
 test("the target size is refused when nothing is bound", () =>
@@ -1062,6 +1063,7 @@ test("ClearUav zeroes a buffer with clearBuffer, outside any pass, and refuses w
 test("unbinding a sampled depth stencil copies nothing: a read refreshes its float shadow", () =>
 {
   const { al, passes } = composedWithPasses();
+  al.log = recordContextEvents(al);
   const log = [];
   const depth = boundTexture("depthBuffer", "depth32float");
   Object.assign(depth.TrinityALImpl_GetObject(), {
@@ -1082,13 +1084,14 @@ test("unbinding a sampled depth stencil copies nothing: a read refreshes its flo
 
   // CjsWebgpuWorkQueue._RefreshDepthShadows copies before the draw that binds it.
   assert.deepEqual(log, []);
-  assert.equal(al.DrainTransitions().some(event => event.type === "copy-depth-shadow"), false);
+  assert.equal(al.log.drain().some(event => event.type === "copy-depth-shadow"), false);
   assert.equal(passes.length, 1);
 });
 
 test("turning read-only depth on copies nothing: a read refreshes the float shadow", () =>
 {
   const { al, passes } = composedWithPasses();
+  al.log = recordContextEvents(al);
   const log = [];
   const depth = boundTexture("depthBuffer", "depth32float");
   Object.assign(depth.TrinityALImpl_GetObject(), {
