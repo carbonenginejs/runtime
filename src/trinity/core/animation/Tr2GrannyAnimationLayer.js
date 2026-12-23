@@ -1043,14 +1043,14 @@ export class Tr2GrannyAnimationLayer
    * Carbon private UpdateControlParam (cpp:1092-1125): moves the control parameter toward its target by the skew rate
    * times the animation time elapsed. SampleAnimation runs it before it samples.
    *
-   * Bug (Tr2GrannyAnimationLayer.cpp:1104-1121; Carbon known defect CE-410): the increment is the signed
+   * Fix (Tr2GrannyAnimationLayer.cpp:1105-1120; Carbon known defect CE-410): Carbon's increment is the signed
    * `timeIncrement * m_skewRate`, so with a negative skew rate the parameter moves away from its target and never
-   * reaches it.
+   * reaches it; the port steps by the absolute increment, so a negative skew rate still reaches its target.
    *
    * The time since the last update is _timeSinceControlUpdate. While the parameter sits at its target the update
    * returns before it spends that time, so the first step toward a new target spans the whole wait.
    *
-   * @implemented
+   * @adapted fixes Carbon known defect CE-410: the step is the absolute increment
    * @returns {void}
    * @carbon
    */
@@ -1060,7 +1060,7 @@ export class Tr2GrannyAnimationLayer
     if (this._timeSinceControlUpdate === 0) return;
 
     const timeIncrement = this._timeSinceControlUpdate;
-    const controlIncrement = timeIncrement * this.controlParamSkewRate;
+    const controlIncrement = Math.abs(timeIncrement * this.controlParamSkewRate);
     if (this.controlParamSkewRate === 0 || Math.abs(this.controlParamTarget - this.controlParam) <= controlIncrement)
     {
       this.controlParam = this.controlParamTarget;

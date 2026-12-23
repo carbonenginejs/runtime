@@ -312,3 +312,20 @@ test("a control parameter steps by the skew rate, and its first step toward a ne
   animation.Update(0.5);
   closeVector(local(animation, 1), [ 0, 2, 0 ], "3.5 s at 0.25 a second covers the 0.5 to the new target in one step");
 });
+
+
+test("a negative skew rate still reaches its target (Tr2GrannyAnimationLayer.cpp:1105-1120; fixes Carbon known defect CE-410)", () =>
+{
+  const animation = createAnimation({
+    Lift: { Child: [ 0, 2, 0, 0, 4, 0 ] }
+  });
+  animation.PlayAnimation("Lift", true, 0, 0, 1, false);
+  animation.SetLayerControlParam("", 0.5);
+  animation.SetLayerControlParamSkewRate("", -0.25);
+
+  // Carbon's signed increment would move the parameter to -0.25, away from its target; the port steps by 0.25.
+  animation.Update(1);
+  closeVector(local(animation, 1), [ 0, 2.5, 0 ], "one second moves the parameter to 0.25, toward its target");
+  animation.Update(1);
+  closeVector(local(animation, 1), [ 0, 3, 0 ], "it reaches its target, 0.5");
+});
