@@ -1194,7 +1194,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
    * WebGPU destroy is safe after submit; a callback captures either a texture
    * or an engine buffer handle without retaining a cleared AL value.
    *
-   * @adapted
+   * @adapted WebGPU keeps storage alive for work already submitted, so a release waits for the submit, not the GPU
    * @param {Function} release Destroys the storage; run after the frame's submit while an encoder is open, otherwise now.
    */
   ReleaseLater(release)
@@ -1429,7 +1429,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
    * Restores the target saved for one slot, at the slice it was saved with
    * (Tr2RenderContextMetal.mm:1248-1268).
    *
-   * @adapted
+   * @adapted JavaScript has no destructors, so the saved copy is released by hand once it is bound again
    * @param {number} [slot] The slot.
    * @returns {number} `SetRenderTarget`'s result, `E_FAIL` when nothing was saved, or `E_INVALIDARG` for a slot past the last.
    */
@@ -1463,7 +1463,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   /**
    * Binds the depth-stencil target.
    *
-   * @adapted
+   * @adapted a WebGPU pipeline carries the depth format, so a change of depth target marks the pipeline dirty
    * @param {object|null} depthStencil A `Tr2TextureAL`, or null to detach.
    * @returns {number} `S_OK`.
    */
@@ -1535,7 +1535,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   /**
    * The size of the target at one slot.
    *
-   * @adapted
+   * @adapted JavaScript has no out-parameters, so the size comes back in a { result, width, height } record
    * @param {number} [slot] The slot.
    * @returns {object} `{ result, width, height }`.
    */
@@ -1551,7 +1551,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   /**
    * Sets the viewport following draws use.
    *
-   * @adapted
+   * @adapted the viewport is a plain record, so absent depth bounds take Tr2Viewport's defaults, 0 and 1
    * @param {object} viewport `{ x, y, width, height }`.
    * @returns {number} `S_OK`.
    */
@@ -1567,7 +1567,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   }
 
   /**
-   * @adapted
+   * @adapted JavaScript has no out-parameters, so the viewport itself comes back, as a copy
    * @returns {object|null} The current viewport.
    */
   GetViewport()
@@ -1815,7 +1815,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   /**
    * Sets the primitive topology following draws use.
    *
-   * @adapted
+   * @adapted WebGPU fixes the topology in the pipeline, so a change marks the pipeline dirty
    * @param {number} topology A `Topology` value.
    * @returns {number} An `ALResult`: whether the AL knows it.
    */
@@ -1866,7 +1866,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   /**
    * Binds one vertex stream.
    *
-   * @adapted
+   * @adapted WebGPU puts the stride in the pipeline's vertex layout, so a changed stride marks the pipeline dirty
    * @param {number} stream The slot.
    * @param {object} buffer A `Tr2BufferAL`.
    * @param {number} offset Byte offset.
@@ -1904,7 +1904,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   /**
    * Carbon's SetIndices( buffer, stride ): binds the index buffer.
    *
-   * @adapted
+   * @adapted WebGPU takes the index format when the draw binds the buffer, so this only records buffer and stride
    * @param {object} buffer A `Tr2BufferAL`.
    * @param {number} stride Bytes per index.
    * @returns {number} `S_OK`.
@@ -1956,7 +1956,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
    * would be the mistake this whole lane exists to undo. This stores the inputs
    * and marks the pipeline dirty, as Carbon's setters do.
    *
-   * @adapted
+   * @adapted WebGPU folds render state into the pipeline, so the setup is held and projected when the pipeline is made
    * @param {object} setup A `Tr2RenderStateSetup`.
    * @param {object} [overrides] The state manager's render-state overrides.
    * @returns {number} An `ALResult`: whether a setup was supplied.
@@ -3444,7 +3444,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
    * Real, unlike the stub's empty body: `insertDebugMarker` is what a WebGPU
    * capture tool shows, and this is the only reason Carbon's markers exist.
    *
-   * @adapted
+   * @adapted the marker goes to WebGPU's insertDebugMarker, as DX11 sends it to its crash-marker context; Metal's is empty
    * @param {string} marker The label.
    */
   AddGpuMarker(marker)
@@ -3495,7 +3495,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   /**
    * Tears the device down, dropping every piece of bound state.
    *
-   * @adapted
+   * @adapted JavaScript has no destructors, so Destroy also releases what Metal's destructor frees with the device objects
    * @returns {boolean} True.
    */
   Destroy()
@@ -3624,7 +3624,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
    * by identity; their GPU objects are created again when the device is
    * (CreateDevice).
    *
-   * @adapted
+   * @adapted a new GPUDevice cannot use objects made by the old one, so everything made from the device goes too
    * @returns {boolean} True.
    */
   ReleaseDeviceResources()
@@ -3688,7 +3688,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   /**
    * The back buffer's pixel format, as a Carbon `PixelFormat`.
    *
-   * @adapted
+   * @adapted the back buffer is the canvas, whose format is a WebGPU format name, so it is mapped to a PixelFormat
    * @returns {number} The format, or `PIXEL_FORMAT_UNKNOWN` before composition
    *   or for a canvas format outside the four the spec allows.
    */
@@ -3706,7 +3706,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
    * already exists and is reconfigured instead, which is the same act against a
    * surface the page owns rather than one the backend allocates.
    *
-   * @adapted
+   * @adapted the page owns the canvas, so present parameters resize it; there is no swap chain or vsync to set
    * @param {object} presentParameters Carbon's `Tr2PresentParametersAL`.
    * @returns {number} An `ALResult` value.
    */
@@ -3955,7 +3955,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   /**
    * Dispatches rays.
    *
-   * @notSupported
+   * @notSupported WebGPU has no ray-tracing pipeline
    * @returns {number} `E_FAIL`; WebGPU has no ray-tracing pipeline.
    */
   DispatchRays()
@@ -4073,7 +4073,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   /**
    * The upscaling currently set up.
    *
-   * @adapted
+   * @adapted JavaScript has no out-parameters, so the four values come back as a record
    * @returns {object} "No upscaling", in the four fields Carbon fills.
    */
   GetUpscalingSetup()
@@ -4093,7 +4093,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   /**
    * Records the primary render context.
    *
-   * @adapted
+   * @implemented
    * @param {object} renderContext The context to make primary.
    */
   static SetPrimaryRenderContext(renderContext)
@@ -4296,7 +4296,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
    * so the helper IS the implementation rather than a detail of it, and the
    * port is shared rather than written again here.
    *
-   * @adapted
+   * @implemented
    * @param {number} primitiveCount Primitives to draw.
    * @param {ArrayBufferView} vertexStreamZeroData The vertices.
    * @param {number} vertexStreamZeroStride Bytes per vertex.
@@ -4319,7 +4319,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
    * The same helper, staging indices as well as vertices. Carbon has an
    * overload per index width; the width is read off the array here instead.
    *
-   * @adapted
+   * @adapted JavaScript has no overloads, so the index width is read from the typed array
    * @param {number} numVertices Vertices the index data spans.
    * @param {number} primitiveCount Primitives to draw.
    * @param {Uint16Array|Uint32Array} indexData The indices.

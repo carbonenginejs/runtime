@@ -79,7 +79,7 @@ export class CjsWebgpuConstantBufferAL
   /**
    * Creates the buffer.
    *
-   * @adapted
+   * @adapted WebGPU uniform bindings are sized in 16-byte steps, so the shadow is rounded up to a multiple of 16
    * @param {number} size Bytes requested.
    * @param {number} usage A `Tr2ConstantUsageAL`.
    * @param {ArrayBufferView|null} initialData Initial contents, if any.
@@ -115,7 +115,7 @@ export class CjsWebgpuConstantBufferAL
   /**
    * Hands back the shadow to write into, and invalidates the token.
    *
-   * @adapted
+   * @adapted JavaScript has no out-parameters, so the shadow comes back in a { result, data } record
    * @param {object} [_renderContext] Unused.
    * @returns {{result: number, data: Uint8Array|null}} The shadow.
    */
@@ -132,7 +132,7 @@ export class CjsWebgpuConstantBufferAL
    * Carbon's is a no-op on Metal and a token bump on DX12; the upload waits
    * for the bind.
    *
-   * @adapted
+   * @adapted Lock already invalidated the token, as on Metal, so Unlock only answers S_OK, as DX12's does
    * @param {object} _renderContext The context the lock was made against; unused.
    * @returns {number} `S_OK`.
    */

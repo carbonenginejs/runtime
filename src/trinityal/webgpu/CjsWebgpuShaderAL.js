@@ -235,7 +235,7 @@ export class CjsWebgpuShaderAL
   /**
    * Compiles the shader.
    *
-   * @adapted
+   * @adapted the bytecode is WGSL text and WGSL binds by group and binding, so the layout comes from the pass's backend block
    * @param {number} type A Carbon `ShaderType` value.
    * @param {ArrayBufferView|string} bytecode WGSL source.
    * @param {object|null} signature The reflected signature.
@@ -372,7 +372,7 @@ export class CjsWebgpuShaderAL
   /**
    * The WGSL this was compiled from, as bytes, matching the stub's contract.
    *
-   * @adapted
+   * @adapted the shader keeps WGSL text, so its bytes are encoded afresh and returned in place of the out-parameter
    * @returns {Uint8Array} A new UTF-8 encoding of the WGSL source; empty before Create.
    */
   GetBytecode()

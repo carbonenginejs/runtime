@@ -174,7 +174,7 @@ export class CjsWebgpuUtils
    * The `GPUTextureFormat` for a Carbon pixel format, as
    * `MetalUtils::GetMTLPixelFormat` (`MetalUtils.mm:124-133`).
    *
-   * @adapted
+   * @implemented
    * @renamed GetMTLPixelFormat
    * @param {number} pixelFormat A Carbon `PixelFormat`.
    * @returns {string|null} The format, or null when WebGPU has none.
@@ -229,7 +229,7 @@ export class CjsWebgpuUtils
   /**
    * Fills the pixel format table (`MetalUtils.mm:12-121`).
    *
-   * @adapted
+   * @adapted WebGPU's format set differs, so 16-bit UNORM formats take float stand-ins and formats it lacks stay unmapped
    */
   SetupPixelFormatConversionTable()
   {

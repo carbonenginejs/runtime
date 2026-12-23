@@ -122,7 +122,7 @@ export class CjsWebgpuFenceAL
   /**
    * Metal's `Describe` (`mm:71-75`): the type and the name.
    *
-   * @adapted
+   * @implemented
    * @param {object} description The description to fill.
    * @returns {object} The description, filled.
    */

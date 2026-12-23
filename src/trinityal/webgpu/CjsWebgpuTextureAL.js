@@ -494,7 +494,7 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
    * bytes; refuse a whole-mip staging footprint beyond the negotiated buffer
    * ceiling before writeTexture can poison subsequent command submissions.
    *
-   * @adapted
+   * @adapted WebGPU uploads a subresource with queue.writeTexture, so each goes up in one call, converted when its format is substituted
    * @param {Tr2SubresourceData[]} initialData Initial subresource data, indexed `mip + layer * mipCount`; a missing entry or one without `sysMem` is skipped.
    * @param {number} mipCount Mips per layer.
    * @param {number} type A `TextureType` value; a 3D texture has one layer and per-mip depth.
@@ -685,7 +685,7 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
   /**
    * Whether the texture holds a `GPUTexture`.
    *
-   * @adapted
+   * @adapted a lost WebGPU device takes a copied browser frame with it, so a video texture is valid only on the device generation that wrote it
    * @returns {boolean} True when it holds one; a video texture also needs the device ready and on the generation it was made in.
    */
   IsValid()
@@ -865,7 +865,7 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
    * WebGPU cannot block on mapping. The immediate mapping awaits its own copy;
    * the returned bytes are detached from staging storage before it is released.
    *
-   * @adapted
+   * @adapted a page cannot block on a GPU map, so the map returns a promise of its own copy of the bytes
    * @param {Tr2TextureSubresource} region One subresource to read.
    * @param {object} renderContext A Trinity render context or the AL context to copy through.
    * @returns {Promise<{result: number, data: Uint8Array|null, pitch: number}>} The mapping, with its own copy of the bytes; `E_INVALIDCALL` when no readback could be made.
@@ -888,7 +888,7 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
   /**
    * Mapping returns an owned CPU copy; no backend mapping remains to release.
    *
-   * @adapted
+   * @adapted the map hands out its own copy, so there is nothing to release
    * @param {object} _renderContext The context the map was made against; unused.
    * @returns {number} `S_OK`.
    */
@@ -1221,7 +1221,7 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
    * `Tr2TextureALDx11.cpp:1183-1186`); this backend has no multisampled
    * textures, so the multisample arm fails.
    *
-   * @adapted
+   * @adapted Create makes no multisampled texture, so only Carbon's one-sample copy arm is ported
    * @param {CjsWebgpuTextureAL} destination The texture to resolve into.
    * @param {object} renderContext The context whose work queue records it.
    * @returns {number} An `ALResult` value.
@@ -1239,7 +1239,7 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
   /**
    * The native shared handle, which WebGPU does not expose.
    *
-   * @notSupported
+   * @notSupported WebGPU exposes no native shared handle
    * @returns {null} Null, always.
    */
   GetSharedHandle()
@@ -1250,7 +1250,7 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
   /**
    * The descriptor-heap slot, which only the D3D12 backend has.
    *
-   * @adapted
+   * @implemented
    * @returns {number} Carbon's "no index", 0xffffffff.
    */
   GetSrvIndexInHeap()
@@ -1261,7 +1261,7 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
   /**
    * The descriptor-heap slot, which only the D3D12 backend has.
    *
-   * @adapted
+   * @implemented
    * @returns {number} Carbon's "no index", 0xffffffff.
    */
   GetUavIndexInHeap()

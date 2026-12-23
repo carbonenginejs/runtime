@@ -122,7 +122,7 @@ export class CjsWebgpuCapsAL
    * caller that emits f16 on a promise, against a device that turns out to lack
    * the feature, gets a shader that fails to compile rather than a slow one.
    *
-   * @adapted
+   * @adapted shader-f16 is an optional WebGPU feature, so the device is asked where Carbon answers true
    * @returns {boolean} Whether the device has `shader-f16`.
    */
   SupportsFloat16()
@@ -151,7 +151,7 @@ export class CjsWebgpuCapsAL
    * `GPUCanvasContext.configure`, and the frame is shown when the turn ends.
    * There is no chain for Trinity to create, resize or flip.
    *
-   * @adapted
+   * @adapted the page presents through its canvas, so the backend has no swap chain of its own to create
    * @returns {boolean} False.
    */
   SupportsStandaloneSwapChain()

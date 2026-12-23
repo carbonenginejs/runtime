@@ -56,7 +56,7 @@ export class Tr2ReadbackALWebgpu extends Tr2DeviceResourceAL
   /**
    * True only after this copy's actual map completes, without a frame estimate.
    *
-   * @adapted
+   * @adapted WebGPU reports a copy's completion only through mapAsync, so ready means this copy's map has completed
    * @param {object} _renderContext The primary context; unused.
    * @returns {boolean} True when valid and mapped.
    */
@@ -79,7 +79,7 @@ export class Tr2ReadbackALWebgpu extends Tr2DeviceResourceAL
   /**
    * Ready maps return directly; pending maps await this request, never an older one.
    *
-   * @adapted
+   * @adapted a page cannot block, so a map still pending returns a promise of the result
    * @param {object} renderContext The primary context, passed on to `IsReady`.
    * @returns {{result: number, data: Uint8Array|null, pitch: number}|Promise<{result: number, data: Uint8Array|null, pitch: number}>} The mapping, or a promise of it while the map is pending; `E_INVALIDCALL` when invalid.
    */
@@ -93,7 +93,7 @@ export class Tr2ReadbackALWebgpu extends Tr2DeviceResourceAL
   /**
    * Cancels pending mapping and releases storage after queued copy commands submit.
    *
-   * @adapted
+   * @adapted a WebGPU buffer destroyed before its copy is submitted voids the submit, so destruction waits for the submit
    */
   Destroy()
   {

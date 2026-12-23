@@ -169,7 +169,7 @@ export class CjsWebgpuBufferAL extends Tr2DeviceResourceAL
   /**
    * Creates the buffer against a device.
    *
-   * @adapted
+   * @adapted a WebGPU buffer the CPU can map cannot be bound to a draw, so Create also keeps a CPU shadow
    * @param {Tr2BufferDescriptionAL} desc The description.
    * @param {ArrayBufferView|null} initialData Initial contents, if any.
    * @param {object} renderContext The WebGPU render context AL.
@@ -284,7 +284,7 @@ export class CjsWebgpuBufferAL extends Tr2DeviceResourceAL
    * Carbon returns `{ result, data }` from its stub and a raw pointer from the
    * backends; the stub's shape is the one Trinity callers already read.
    *
-   * @adapted
+   * @adapted JavaScript has no out-parameters, so the shadow comes back in a { result, data } record
    * @param {object} _renderContext Unused; the device came from Create.
    * @returns {{result: number, data: Uint8Array|null}} The shadow.
    */
@@ -401,7 +401,7 @@ export class CjsWebgpuBufferAL extends Tr2DeviceResourceAL
    * partial write. Ours never moves: the retained shadow is written and the
    * range uploaded, the same result as the map path.
    *
-   * @adapted
+   * @adapted WebGPU writes a buffer only through queue.writeBuffer, so the range goes into the shadow and uploads from it
    * @param {number} offset Byte offset of the range.
    * @param {number} size Bytes in the range.
    * @param {ArrayBufferView} data The bytes.
@@ -493,7 +493,7 @@ export class CjsWebgpuBufferAL extends Tr2DeviceResourceAL
    *
    * This is Carbon's whole-buffer MapForReading( data, renderContext ).
    *
-   * @adapted
+   * @adapted a page cannot wait for the GPU, so the read answers from the last completed copy, one frame late
    * @param {object} _renderContext The context to map against; unused.
    * @returns {{result: number, data: Uint8Array|null}} The bytes, or null.
    */
@@ -506,7 +506,7 @@ export class CjsWebgpuBufferAL extends Tr2DeviceResourceAL
    * Carbon's MapForReading( data, offset, size, renderContext ): a byte range,
    * one frame late as MapForReading; an empty span is E_INVALIDARG.
    *
-   * @adapted
+   * @adapted a page cannot wait for the GPU, so the read answers from the last completed copy, one frame late
    * @param {object} _renderContext The context to map against; unused.
    * @param {number} offset Byte offset.
    * @param {number} size Byte count.
@@ -544,7 +544,7 @@ export class CjsWebgpuBufferAL extends Tr2DeviceResourceAL
   /**
    * Nothing to release: MapForReading hands out a copy.
    *
-   * @adapted
+   * @adapted the read hands out a copy, so there is no staging storage to release
    */
   UnmapForReading()
   {
@@ -662,7 +662,7 @@ export class CjsWebgpuBufferAL extends Tr2DeviceResourceAL
    * sentinel, as the stub does. It is not a gap to be filled later; there is
    * nothing for it to number.
    *
-   * @adapted
+   * @implemented
    * @returns {number} `NO_HEAP_INDEX`.
    */
   GetSrvIndexInHeap()
@@ -673,7 +673,7 @@ export class CjsWebgpuBufferAL extends Tr2DeviceResourceAL
   /**
    * The buffer's index in an unordered-access descriptor heap.
    *
-   * @adapted
+   * @implemented
    * @returns {number} `NO_HEAP_INDEX`; see `GetSrvIndexInHeap`.
    */
   GetUavIndexInHeap()
