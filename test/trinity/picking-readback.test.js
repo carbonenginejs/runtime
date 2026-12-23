@@ -84,7 +84,6 @@ test("request identity validates both words and releases retained roots", () =>
   const data = new Tr2PerObjectData();
   data.SetPickingPointer(0xfedcba9876543210n);
   assert.equal(data.GetPickingPointer(), 0xfedcba9876543210n);
-  assert.throws(() => data.SetPickingPointer(42), TypeError);
   const bytes = new Uint8Array(16), view = new DataView(bytes.buffer);
   view.setUint32(0, Number(identity & 0xffffffffn), true);
   view.setUint32(4, Number(identity >> 32n), true);

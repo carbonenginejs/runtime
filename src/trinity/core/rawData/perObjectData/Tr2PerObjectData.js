@@ -143,14 +143,11 @@ export class Tr2PerObjectData
    * Native uint64_t, held exactly as BigInt; callers encode request-local identity.
    *
    * @param {bigint} pickingPointer The picking identity, kept to 64 unsigned bits.
-   * @throws {TypeError} When the value is not a BigInt.
-   * @adapted a JavaScript number holds 53 integer bits: the uint64 is a BigInt wrapped to 64 unsigned bits, and an
-   *   explicit type test throws for any other type
+   * @adapted a JavaScript number holds 53 integer bits: the uint64 is a BigInt wrapped to 64 unsigned bits
    * @carbon
    */
   SetPickingPointer(pickingPointer)
   {
-    if (typeof pickingPointer !== "bigint") throw new TypeError("Picking pointers require a BigInt.");
     // BigInt.asUintN makes a new BigInt at every call, and this runs for every drawn area: a value already in 64
     // unsigned bits is kept as it is.
     this.pickingPointer = pickingPointer >= 0n && pickingPointer <= 0xffffffffffffffffn
