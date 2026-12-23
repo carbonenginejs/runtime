@@ -350,6 +350,12 @@ export class IRootWriter extends IRoot
         this._WriteMemberName(entry.name);
       }
 
+      // Ours: a member of a type Carbon has none for (above VARTYPE_MAX) is the format's to write; Carbon's follow.
+      if (entry.type > VARTYPE.VARTYPE_MAX && this._WriteMemberOfOurType(entry, holder[key]))
+      {
+        continue;
+      }
+
       let ok = true;
       switch (entry.type)
       {
@@ -486,6 +492,19 @@ export class IRootWriter extends IRoot
       }
     }
     defaultInstance.Unlock();
+  }
+
+  /**
+   * Ours: writes a member of a type Carbon has none for (above VARTYPE_MAX), such as a std::vector. Black and Red hold
+   * none, so they write nothing and the member falls to WriteMembers' error; Graph's writer writes its std::vector rows.
+   *
+   * @param {object} _entry The member's row.
+   * @param {*} _value The stored value.
+   * @returns {boolean} Whether the member was written.
+   */
+  _WriteMemberOfOurType(_entry, _value)
+  {
+    return false;
   }
 
   /**

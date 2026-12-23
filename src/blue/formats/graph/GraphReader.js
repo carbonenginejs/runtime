@@ -24,7 +24,8 @@ import { ClassInfoCompile } from "#exposure/ClassInfoCompile";
 import { BlueStructureDefinition } from "#exposure/BlueStructureDefinition";
 import { BlueVariable } from "#exposure/BlueVariable";
 import { meta, type } from "#schema";
-import { BLUELISTEVENT, BlueStructureDataType, VARTYPE } from "#consts/blue";
+import { BLUELISTEVENT, BlueStructureDataType, EDITFLAGS, VARTYPE } from "#consts/blue";
+import { beMapMemberOffset } from "#exposure/blueUtil";
 import * as CcpLog from "#logging";
 import { IRootReaderBase } from "../../format/IRootReaderBase.js";
 import { IRootReaderException } from "../../format/IRootReaderException.js";
@@ -48,6 +49,9 @@ const YAML_SCALAR_EVENT = 6;
 const YAML_SEQUENCE_START_EVENT = 7;
 const YAML_SEQUENCE_END_EVENT = 8;
 const YAML_MAPPING_START_EVENT = 9;
+
+/** The item types a std::vector holds objects of: written and read as the file's objects. */
+const OBJECT_ITEM_TYPES = new Set([ VARTYPE.IROOT, VARTYPE.IROOTPTR, VARTYPE.IROOTWEAKREF ]);
 const YAML_MAPPING_END_EVENT = 10;
 
 // libyaml's `yaml_scalar_style_t`.
@@ -2622,16 +2626,75 @@ export class GraphReader extends IBlueObjectBuilder
    *
    * Carbon: IRootReaderBase::HandleAttribute (blue/src/IRootReader.cpp:57-119)
    *
-   * @adapted IRootReaderBase's method with its adaptations, declared here because IRootReaderBase is not the JavaScript parent
+   * @adapted IRootReaderBase's method with its adaptations, declared here because IRootReaderBase is not the JavaScript
+   *   parent; ours, a std::vector row (VARTYPE.STD_VECTOR, above the VARTYPE_MAX IRootReaderBase refuses) is read as
+   *   a sequence (`_ReadVector`) and stored through the row's `ConvertFromJSON`, its error and notification as a
+   *   handler's
    * @param {string} attributeName The attribute's name.
    * @param {object} instance The object.
    * @param {object|null} notify The object's INotify, or null.
    * @returns {void}
-   * @delegates IRootReaderBase#_HandleAttribute
    */
   _HandleAttribute(attributeName, instance, notify)
   {
-    return IRootReaderBase.prototype._HandleAttribute.call(this, attributeName, instance, notify);
+    const entry = this._FindEntry(attributeName, ClassInfo.exposeToBlue(instance.constructor));
+    if (entry === null || entry.type !== VARTYPE.STD_VECTOR)
+    {
+      return IRootReaderBase.prototype._HandleAttribute.call(this, attributeName, instance, notify);
+    }
+
+    try
+    {
+      this._Store(entry, beMapMemberOffset(instance, entry), entry.slot, this._ReadVector(entry.item));
+    }
+    catch (exc)
+    {
+      if (!(exc instanceof IRootReaderException)) throw exc;
+      throw new IRootReaderException(attributeName + ": " + exc.message);
+    }
+
+    if (notify !== null && (entry.editFlags & EDITFLAGS.NOTIFY))
+    {
+      notify.OnModified(entry.key);
+    }
+  }
+
+  /**
+   * Ours: a std::vector's items, for its row's `ConvertFromJSON`: null as null, an object item as the file's object
+   * (`_ReadIRootClass`), a vector item as a vector, any other as its JSON value.
+   *
+   * @param {object} item The vector's item row.
+   * @returns {Array} The items, in the JSON form.
+   * @throws {IRootReaderException} When the value is not a sequence.
+   */
+  _ReadVector(item)
+  {
+    if (!this._ReadVectorBegin()) throw new IRootReaderException("Error reading vector");
+
+    const values = [];
+    while (this._ReadVectorNext())
+    {
+      if (OBJECT_ITEM_TYPES.has(item.type))
+      {
+        values.push(this._ReadIRootClass());
+        continue;
+      }
+
+      this._GetNextEvent();
+      if (item.type === VARTYPE.STD_VECTOR && this._eventType !== YAML_SCALAR_EVENT)
+      {
+        this._PushEvent();
+        values.push(this._ReadVector(item.item));
+        continue;
+      }
+
+      // The node is the item's JSON value whole; the reader steps past what it holds.
+      values.push(this._event);
+      if (this._eventType === YAML_SEQUENCE_START_EVENT) this._ParseUntilMatchingSequenceEnd();
+      else if (this._eventType === YAML_MAPPING_START_EVENT) this._ParseUntilMatchingMappingEnd();
+    }
+    this._ReadVectorEnd();
+    return values;
   }
 
   /**

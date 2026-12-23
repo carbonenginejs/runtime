@@ -18,6 +18,9 @@ import { IRootWriter } from "../../format/IRootWriter.js";
 import { Base64 } from "../../format/Base64.js";
 import "../../io/MemStream.js";
 
+/** The item types a std::vector holds objects of: written and read as the file's objects. */
+const OBJECT_ITEM_TYPES = new Set([ VARTYPE.IROOT, VARTYPE.IROOTPTR, VARTYPE.IROOTWEAKREF ]);
+
 const {
   DT_INT8, DT_INT16, DT_INT32, DT_FLOAT16, DT_FLOAT32, DT_SHAREDSTRING, DT_FLOAT32x4, DT_BOOL8,
   DT_TYPE_MASK, DT_UNSIGNED_BIT, DT_SIZE_OFFSET, DT_SIZE_MASK
@@ -907,6 +910,42 @@ export class GraphWriter extends IRootWriter
   {
     // The FLOATARRAY variable is the type system's storage form for a wrapped row.
     this._AddScalarEvent(BlueVariable.getBlueVariableFromVarType(VARTYPE.FLOATARRAY).ConvertToJSON(entry, member));
+  }
+
+  /**
+   * Ours, IRootWriter's: a std::vector row (VARTYPE.STD_VECTOR) written as a sequence of the items its JSON pair
+   * (`ConvertToJSON`) gives.
+   *
+   * @param {object} entry The member's row.
+   * @param {*} value The stored array.
+   * @returns {boolean} Whether the member was written: true for a std::vector row, false for any other.
+   */
+  _WriteMemberOfOurType(entry, value)
+  {
+    if (entry.type !== VARTYPE.STD_VECTOR) return false;
+    this._WriteVector(entry.item, this._ConvertToFormat(entry, value));
+    return true;
+  }
+
+  /**
+   * Ours: a std::vector's items as a sequence: null as null, an object item as the file's object (`_WriteIRoot`: an
+   * alias when it was written before), a vector item as a sequence, any other as its JSON value.
+   *
+   * @param {object} item The vector's item row.
+   * @param {Array} values The items, in the JSON form.
+   * @returns {void}
+   */
+  _WriteVector(item, values)
+  {
+    this._WriteVectorBegin(values.length);
+    for (const value of values)
+    {
+      if (value === null) this._AddScalarEvent(null);
+      else if (item.type === VARTYPE.STD_VECTOR) this._WriteVector(item.item, value);
+      else if (OBJECT_ITEM_TYPES.has(item.type)) this._WriteIRoot(value);
+      else this._AddScalarEvent(value);
+    }
+    this._WriteVectorEnd(values.length);
   }
 
   /**

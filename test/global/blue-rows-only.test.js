@@ -89,8 +89,8 @@ test("a Carbon row without Carbon's PERSIST is not Blue's, even when our values 
   assert.equal(parse(new GraphWriter().WriteObjectToString(value)).readOnly, 4);
 });
 
-// A ported std::vector is ours (VARTYPE.STD_VECTOR): the Graph reader reads one of objects, and a vector of values
-// still has no Blue form.
+// A ported std::vector is ours (VARTYPE.STD_VECTOR): Graph writes and reads it through the row's JSON pair, its objects
+// as the file's objects. Black and Red have no form for it.
 class BlueVectorItem extends IRoot { value = 0; }
 meta.decorateField(BlueVectorItem, "value", type.int32);
 meta.define(BlueVectorItem, { name: "BlueRowsOnlyVectorItem", inherit: [ IRoot ], members: [
@@ -104,7 +104,7 @@ meta.define(BlueVectorOwner, { name: "BlueRowsOnlyVectorOwner", inherit: [ IRoot
     [ meta.ATTR, "numbers", 19 ]
   ] });
 
-test("the Graph reader reads a std::vector of objects, and refuses one of values", () =>
+test("Graph writes and reads a std::vector of objects and one of values", () =>
 {
   const info = ClassInfo.exposeToBlue(BlueVectorOwner);
   assert.equal(info.GetEntry("items", EDITFLAGS.PERSIST, OURS).type, VARTYPE.STD_VECTOR);
@@ -113,7 +113,20 @@ test("the Graph reader reads a std::vector of objects, and refuses one of values
   const read = new GraphReader().CreateObjectFromString("{\"_type\": \"BlueRowsOnlyVectorOwner\", \"items\": [{\"_type\": \"BlueRowsOnlyVectorItem\", \"value\": 2}, {\"_type\": \"BlueRowsOnlyVectorItem\", \"value\": 3}]}");
   assert.deepEqual(read.items.map(item => item.value), [ 2, 3 ]);
 
-  assert.throws(() => new GraphReader().CreateObjectFromString("{\"_type\": \"BlueRowsOnlyVectorOwner\", \"numbers\": [1, 2]}"), { message: "Invalid attribute type: numbers" }, "Carbon's own message, unwrapped");
+  assert.deepEqual(new GraphReader().CreateObjectFromString("{\"_type\": \"BlueRowsOnlyVectorOwner\", \"numbers\": [1, 2]}").numbers, [ 1, 2 ]);
+
+  // The writer gives the same file back; an object met twice is an alias.
+  const shared = read.items[0];
+  read.items.push(shared);
+  read.numbers = [ 7, 8 ];
+  const written = JSON.parse(new GraphWriter().WriteObjectToString(read));
+  assert.deepEqual(written.numbers, [ 7, 8 ]);
+  assert.equal(written.items.length, 3);
+  assert.deepEqual(written.items[2], { _ref: written.items[0]._id });
+  const again = new GraphReader().CreateObjectFromString(JSON.stringify(written));
+  assert.deepEqual(again.items.map(item => item.value), [ 2, 3, 2 ]);
+  assert.equal(again.items[0], again.items[2], "the alias is the same object");
+  assert.deepEqual(again.numbers, [ 7, 8 ]);
 });
 
 class BlueRowsChild extends IRoot { static resourceHandlerMode = ResourceHandlerMode.RESOURCE; }
