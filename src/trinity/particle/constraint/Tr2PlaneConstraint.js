@@ -379,7 +379,11 @@ export class Tr2PlaneConstraint extends ITr2GenericParticleConstraint
   }
 
   /**
-   * Recomputes the cached unit-normal plane, falling back to the default up plane when the normal is degenerate.
+   * Recomputes the cached unit-normal plane (Tr2PlaneConstraint.cpp:50, :69).
+   *
+   * Fix (Tr2PlaneConstraint.cpp:50, :69, Plane_inline.h:112-120; Carbon known defect CE-454): Carbon's Normalize divides
+   * by the normal's length unguarded, so a zero plane becomes NaN and the constraint never acts; here a zero normal
+   * gives the up plane, the default.
    */
   _normalizePlane()
   {
@@ -408,22 +412,25 @@ export class Tr2PlaneConstraint extends ITr2GenericParticleConstraint
   }
 
   /**
-   * The effective particle radius: four floats from the radius element's offset dotted with the radius coefficient.
+   * The effective particle radius: the radius element's components dotted with the radius coefficient.
    *
-   * Bug (Tr2PlaneConstraint.cpp:122, 130; Carbon known defect CE-434): the radius is read through a four-float stream whatever the element's
-   * dimension, so a smaller element reads the floats after it; here those are the next floats of the buffer, and past
-   * the end of the buffer they read undefined and the radius is NaN.
+   * Fix (Tr2PlaneConstraint.cpp:122, 130; Carbon known defect CE-434): Carbon reads four floats whatever the element's dimension, so a
+   * smaller element takes in the floats after it; here only the element's own components are read.
    *
    * @param {number} index The particle.
-   * @returns {number} The dot product of four floats with particleRadiusCoefficient.
+   * @returns {number} The dot product of the element's components with particleRadiusCoefficient.
    */
   _dotRadius(index)
   {
     const element = this._radiusElement;
     const offset = element.startOffset + index * element.instanceStride;
     const coefficient = this.particleRadiusCoefficient;
-    return element.buffer[offset] * coefficient[0] + element.buffer[offset + 1] * coefficient[1]
-      + element.buffer[offset + 2] * coefficient[2] + element.buffer[offset + 3] * coefficient[3];
+    let radius = 0;
+    for (let component = 0; component < element.dimension; component++)
+    {
+      radius += element.buffer[offset + component] * coefficient[component];
+    }
+    return radius;
   }
 
   /**

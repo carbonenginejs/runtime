@@ -61,7 +61,7 @@ test("an atlas texture with no atlas of its format gets a texture of its own, co
   assert.equal(texture.GetMemoryUsage(), 5 * 3 * 4);
 });
 
-test("CE-448: each prepare adds the texture's size to the memory usage again", async t =>
+test("CE-448: an own texture's memory usage is its own size, however often it reloads", async t =>
 {
   MainStubContext();
   const resMan = await withPng(t, 4, 2);
@@ -72,7 +72,7 @@ test("CE-448: each prepare adds the texture's size to the memory usage again", a
   await resMan.Ready(texture);
 
   assert.equal(texture.IsGood(), true);
-  assert.equal(texture.GetMemoryUsage(), 64, "Create2DTexture adds to m_memoryUsage (Tr2ImageIOHelpers.cpp:124)");
+  assert.equal(texture.GetMemoryUsage(), 32, "Carbon's Create2DTexture would add again (Tr2ImageIOHelpers.cpp:124)");
 });
 
 test("SetResPath asks resMan for the atlas texture and listens to it", async t =>

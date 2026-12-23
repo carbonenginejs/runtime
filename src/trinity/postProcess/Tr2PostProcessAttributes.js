@@ -1576,12 +1576,18 @@ export class Tr2PostProcessAttributes extends IRoot
           }
           else if (count < 4)
           {
-            // Bug (PriorityBlend.h:117-122; Carbon known defect CE-447): all four slots are sorted, the empty ones
-            // included, so with a weight of 0 or less an empty slot can sort inside the count and a kept entry past it.
+            // Fix (PriorityBlend.h:117-122; Carbon known defect CE-447): Carbon sorts all four slots, the empty ones
+            // included, so with a weight of 0 or less an empty slot can sort inside the count and a kept entry past
+            // it; here only the filled slots are sorted.
             values[count].value = source.lutPath;
             values[count].weight = weight;
             count++;
-            values.sort((a, b) => b.weight - a.weight);
+            for (let i = count - 1; i > 0 && values[i].weight > values[i - 1].weight; i--)
+            {
+              const swap = values[i];
+              values[i] = values[i - 1];
+              values[i - 1] = swap;
+            }
           }
           else
           {
@@ -1602,7 +1608,7 @@ export class Tr2PostProcessAttributes extends IRoot
       }
       first = last;
     }
-    // GetResult (PriorityBlend.h:147-163): the total takes all four slots (CE-447).
+    // GetResult (PriorityBlend.h:147-163): the total takes all four slots; the empty ones hold 0.
     const total = values[0].weight + values[1].weight + values[2].weight + values[3].weight;
     if (total > 0) for (const item of values) item.weight /= total;
     const result = values.slice(0, count);

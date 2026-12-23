@@ -122,9 +122,10 @@ export class Tr2ConsecutiveIntegerAttributeGenerator extends ITr2AttributeGenera
     for (let component = 0; component < this._element.dimension; component++)
     {
       this._currentValues[component]++;
-      // Bug (Tr2ConsecutiveIntegerAttributeGenerator.cpp:56; Carbon known defect CE-433): a negative or too large
-      // difference converts to uint32_t out of range, which is undefined; here it wraps modulo 2^32.
-      const range = (this.maxRange[component] - this.minRange[component]) >>> 0;
+      // Fix (Tr2ConsecutiveIntegerAttributeGenerator.cpp:56; Carbon known defect CE-433): Carbon converts a negative or
+      // too large difference to uint32_t, which is undefined; a negative difference here is an empty range, and every
+      // value is minRange.
+      const range = Math.max(0, Math.trunc(this.maxRange[component] - this.minRange[component]));
       this._element.buffer[offset + component] = range
         ? this.minRange[component] + this._currentValues[component] % range
         : this.minRange[component];

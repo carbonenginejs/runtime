@@ -528,13 +528,12 @@ export class Tr2AtlasTexture extends BlueAsyncRes
   /**
    * Places the loaded bitmap in an atlas or a texture of its own (`Tr2AtlasTexture.cpp:207-268`).
    *
-   * Bug (Tr2AtlasTexture.cpp:235, :241, Tr2ImageIOHelpers.cpp:124; Carbon known defect CE-448): Create2DTexture adds
-   * the mip sizes to the memory usage it is given and never sets it, so an outsider reports the atlas estimate plus
-   * its own size, and each reload adds again.
+   * Fix (Tr2AtlasTexture.cpp:235, :241, Tr2ImageIOHelpers.cpp:124; Carbon known defect CE-448): Carbon's Create2DTexture
+   * adds the mip sizes to the memory usage it is given and never sets it, so an outsider reports the atlas estimate
+   * plus its own size and each reload adds again; here an own texture's usage is its own size.
    *
    * @adapted JavaScript has no value assignment: the own texture is destroyed in place where Carbon assigns an empty
-   *   Tr2TextureAL, and CreateTextureFromBitmap answers a new texture where Create2DTexture fills m_texture; a bitmap
-   *   with a missing mip adds no memory usage, where Carbon adds the mips before it.
+   *   Tr2TextureAL, and CreateTextureFromBitmap answers a new texture where Create2DTexture fills m_texture.
    * @returns {boolean} Whether the bitmap was placed in the atlas or given a texture of its own.
    * @carbon
    */
@@ -573,12 +572,11 @@ export class Tr2AtlasTexture extends BlueAsyncRes
       if (!isOK)
       {
         const renderContext = Tr2RenderContext_GetMainThreadRenderContext();
-        const described = DescribeBitmap(this._loadedBitmap);
-        if (described !== null) this._memoryUsage += described.memoryUse;
         const texture = CreateTextureFromBitmap(this._loadedBitmap, renderContext);
         if (texture)
         {
           this._texture = texture;
+          this._memoryUsage = DescribeBitmap(this._loadedBitmap).memoryUse;
           this.x = 0;
           this.y = 0;
           this.width = this._loadedBitmap.GetWidth();
