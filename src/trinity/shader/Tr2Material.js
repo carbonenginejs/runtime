@@ -300,7 +300,9 @@ export class Tr2Material extends IRoot
 
     if (!Failed(result) && data)
     {
-      data.set(mirror.subarray(0, Math.min(mirror.length, data.length)));
+      // The mirror is the buffer's size, so it is copied whole; a view is taken only of one longer than the mapping.
+      if (mirror.length <= data.length) data.set(mirror);
+      else data.set(mirror.subarray(0, data.length));
       input.constantBuffer.Unlock(renderContext);
     }
 
