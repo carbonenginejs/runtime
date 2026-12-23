@@ -296,6 +296,10 @@ export class TriCurveSet extends IInitialize
   /**
    * Plays a named range if present.
    *
+   * Quirk (TriCurveSet.cpp:196-214; Carbon known defect CE-339): Carbon's `Stop` for an unknown name is unreachable, so
+   * the range already playing goes on. Reproduced: the names come from the callers' PlayCurveSet, and stopping would
+   * change what an unmatched name shows.
+   *
    * @implemented
    * @param {string} name Authored range name.
    * @returns {void}
