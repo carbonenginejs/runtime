@@ -187,7 +187,7 @@ const BY_CODE = new Map(SCANCODES.map(scancode => [ scancode.browserCode, scanco
  */
 export function GetUIScancode(value)
 {
-    if (value instanceof UIScancode) return value;
+    if (typeof value === "object" && value !== null) return value;
     if (typeof value === "number") return BY_VALUE.get(value & 0xff) ?? null;
     if (typeof value === "string") return BY_CODE.get(value) ?? BY_NAME.get(value) ?? null;
     return null;

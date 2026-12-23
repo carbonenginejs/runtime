@@ -41,11 +41,7 @@ export class CjsFileIndex
         this.kind = options.kind ?? `${this.root}fileindex`;
         this.name = normalizeName(options.name ?? (this.root === "app" ? "app" : "main"));
         this.sourceURL = normalizeSourceURL(options.sourceURL);
-        this.entries = Array.from(entries, entry =>
-            entry instanceof CjsFileIndexEntry
-                ? entry
-                : new CjsFileIndexEntry({ ...entry, root: this.root })
-        );
+        this.entries = Array.from(entries);
         this.count = this.entries.length;
         this._entriesByPath = new Map();
 
@@ -297,7 +293,7 @@ export class CjsFileIndex
      */
     static discoverResFileIndexes(appFileIndex)
     {
-        if (!(appFileIndex instanceof CjsFileIndex) || appFileIndex.root !== "app")
+        if (appFileIndex.root !== "app")
         {
             throw new TypeError("discoverResFileIndexes requires an appfileindex.");
         }

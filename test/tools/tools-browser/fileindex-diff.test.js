@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { CjsFileIndex, CjsFileIndexDiff } from "../../../src/tools/fileindex/index.js";
+import { CjsFileIndex, CjsFileIndexDiff, CjsFileIndexEntry } from "../../../src/tools/fileindex/index.js";
 
 // Rows in the shape a real resfileindex uses: a content-addressed location for
 // build resources, and a plain path for a local overlay row.
@@ -9,7 +9,7 @@ const ADDRESSED = "bc/bce582ba34593376_29ef35b9a16668fd0eabfcc9641633d0";
 const ADDRESSED_V2 = "bc/bce582ba34593376_00000000000000000000000000000000";
 
 const Index = rows => new CjsFileIndex(rows.map(([ logicalPath, location, checksum = null ]) =>
-    ({ logicalPath, location, checksum })));
+    new CjsFileIndexEntry({ logicalPath, location, checksum })));
 
 test("an unchanged address is proven unchanged", () =>
 {

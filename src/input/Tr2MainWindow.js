@@ -868,7 +868,6 @@ export class Tr2MainWindow extends IRoot
      */
     SetMouseCursor(cursor)
     {
-        if (cursor !== null && !(cursor instanceof Tr2MouseCursor)) throw new TypeError("Tr2MainWindow cursor must be a Tr2MouseCursor.");
         this._cursor = cursor;
         return cursor ? cursor.Apply(this._target) : true;
     }

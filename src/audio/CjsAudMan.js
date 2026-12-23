@@ -786,12 +786,6 @@ export class CjsAudMan
 
         if (existing)
         {
-            if (!(existing instanceof AudMusicPlayer))
-            {
-                throw new Error(
-                    "Audio game-object ID 3 is not an AudMusicPlayer",
-                );
-            }
             this._musicPlayer = existing;
             return existing;
         }

@@ -32,7 +32,7 @@ export class CjsFileIndexOverlay
         this.name = CjsFileIndexOverlay.normalizeName(name);
         this.mode = CjsFileIndexOverlay.normalizeMode(mode);
 
-        if (!(index instanceof CjsFileIndex) || index.root !== "res")
+        if (index.root !== "res")
         {
             throw new TypeError("File-index overlays require a resfileindex.");
         }

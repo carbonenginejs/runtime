@@ -618,10 +618,6 @@ export class CjsAudioSystem
      */
     AdoptEmitter(emitter)
     {
-        if (!(emitter instanceof AudGameObjResource))
-        {
-            throw new TypeError("CjsAudioSystem.AdoptEmitter requires an AudGameObjResource.");
-        }
         const existing = this.manager.GetAudioEmitter(emitter.ID);
         if (existing && existing !== emitter)
         {
@@ -663,12 +659,6 @@ export class CjsAudioSystem
      */
     AdoptCurveSetDriver(driver)
     {
-        if (!(driver instanceof AudioCurveSetDriver))
-        {
-            throw new TypeError(
-                "CjsAudioSystem.AdoptCurveSetDriver requires an AudioCurveSetDriver.",
-            );
-        }
         if (!this._adoptedCurveSetDrivers.has(driver))
         {
             driver.Initialize();
@@ -713,8 +703,7 @@ export class CjsAudioSystem
      */
     ReleaseEmitter(emitter)
     {
-        if (!(emitter instanceof AudGameObjResource)
-            || this._adoptedEmitters.get(emitter.ID) !== emitter
+        if (this._adoptedEmitters.get(emitter.ID) !== emitter
             || this.manager.GetAudioEmitter(emitter.ID) !== emitter)
         {
             return false;
@@ -735,8 +724,7 @@ export class CjsAudioSystem
      */
     ReleaseCurveSetDriver(driver)
     {
-        if (!(driver instanceof AudioCurveSetDriver)
-            || !this._adoptedCurveSetDrivers.has(driver))
+        if (!this._adoptedCurveSetDrivers.has(driver))
         {
             return false;
         }

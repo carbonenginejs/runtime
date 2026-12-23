@@ -50,7 +50,7 @@ export class CjsFileIndexLibrary
      */
     constructor({ provider, buildReference, appIndex, resFileIndexes, overlays = [], sources = [] })
     {
-        if (!(appIndex instanceof CjsFileIndex) || appIndex.root !== "app")
+        if (appIndex.root !== "app")
         {
             throw new TypeError("CjsFileIndexLibrary requires an appfileindex.");
         }
@@ -60,14 +60,10 @@ export class CjsFileIndexLibrary
         this.build = buildReference.build ?? null;
         this.appIndex = appIndex;
         this.resFileIndexes = Array.from(resFileIndexes, normalizeLoadedIndex);
-        this.overlays = Array.from(overlays, overlay =>
-            overlay instanceof CjsFileIndexOverlay ? overlay : new CjsFileIndexOverlay(overlay)
-        );
+        this.overlays = Array.from(overlays, overlay => new CjsFileIndexOverlay(overlay));
         this.sources = [
             new CjsFileIndexSource({ id: "default", baseURL: this.provider.remote.resBaseURL }),
-            ...Array.from(sources, source =>
-                source instanceof CjsFileIndexSource ? source : new CjsFileIndexSource(source)
-            )
+            ...Array.from(sources, source => new CjsFileIndexSource(source))
         ];
         this.indexNames = this.resFileIndexes.map(item => item.name);
         this.overlayNames = this.overlays.map(item => item.name);
@@ -393,7 +389,7 @@ export class CjsFileIndexLibrary
 
 function normalizeLoadedIndex(value)
 {
-    if (!value || !(value.index instanceof CjsFileIndex) || value.index.root !== "res")
+    if (value.index.root !== "res")
     {
         throw new TypeError("CjsFileIndexLibrary resFileIndexes must contain resfileindexes.");
     }

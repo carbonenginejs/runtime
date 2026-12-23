@@ -67,10 +67,6 @@ test("Tr2MainWindowState retains Carbon defaults and reset comparison", () =>
     windowed.showState = Tr2MainWindowState.Tr2WindowShowState.MAXIMIZED;
     assert.equal(windowed.ToString(), "windowed on adapter 0 1280x720, present interval one, position (-12, 34), maximized");
     assert.equal(windowed.RequiresDeviceReset(state), true);
-    assert.throws(
-        () => windowed.RequiresDeviceReset({ ...state }),
-        /requires Tr2MainWindowState/u
-    );
 });
 
 test("Tr2MainWindowState exposes Carbon's eight attributes with Blue-registered enums", () =>
