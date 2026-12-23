@@ -221,7 +221,7 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * Native acquisition requires the atlas modifier and a live Tr2AtlasTexture
    * resource owner. Neither is implemented; a plain texture is not a substitute.
    *
-   * @notImplemented
+   * @notImplemented not yet ported: stores the path, swaps change notification to the atlas texture fetched from the resource manager and marks dirty
    * @param {string} _path The resource path; not read, as the method throws.
    * @carbon
    */
