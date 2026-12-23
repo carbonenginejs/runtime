@@ -181,7 +181,7 @@ export class CjsWebgpuUtils
    */
   GetGPUTextureFormat(pixelFormat)
   {
-    return pixelFormat >= 0 && pixelFormat < PIXEL_FORMAT_SENTINEL
+    return pixelFormat < PIXEL_FORMAT_SENTINEL
       ? this._pixelFormatConversionTable[pixelFormat]
       : null;
   }

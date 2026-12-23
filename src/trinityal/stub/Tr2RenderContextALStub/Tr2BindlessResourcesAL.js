@@ -19,19 +19,16 @@ import { meta } from "#schema";
 export class Tr2BindlessResourcesAL
 {
   /**
-   * Carbon's bare `Add`, for literal ports. No overload is more native than
-   * the others and all three take one of our own classes, which JavaScript
-   * cannot tell apart without the `instanceof` the port forbids, so this
-   * throws and names the specific methods. Engine code calls those.
+   * Carbon's bare `Add`, for literal ports. Carbon's three overloads are all
+   * empty in the stub (Tr2RenderContextStub.h:34-42), so the bare name does
+   * what each of them does. Engine code calls the specific methods.
    *
-   * @notSupported JavaScript cannot see which overload a call means, so the bare Add throws and names the typed methods
+   * @implemented
    * @param {object} _resource The resource to make resident.
-   * @throws {TypeError} Always.
    * @carbon
    */
   Add(_resource)
   {
-    throw new TypeError("Tr2BindlessResourcesAL.Add cannot tell its overloads apart: call Add__TextureAL, Add__BufferAL or Add__BindlessResourcesAL.");
   }
 
   /**
