@@ -345,15 +345,19 @@ async function ReadJavaScriptClasses(directory, includeDropped = false)
         }
         // A browser wrapper can keep its Blue name while declaring its C++
         // original, just as the native-method audit already resolves aliases.
+        // A private body (`_Name`) is not such a wrapper: its spelling already
+        // names what it ports, and crediting its @renamed original would hide
+        // the public door it sits behind (the graph root's OnModified, which
+        // calls each class's _OnNotifyMember).
         const renamed = [];
-        for (const decorator of member.decorators ?? [])
+        if (!privateOf) for (const decorator of member.decorators ?? [])
         {
           const call = decorator.expression;
           if (call?.type !== "CallExpression" || !isCarbonDecorator(call, "renamed")) continue;
           const original = call.arguments[0];
           if (original?.type === "StringLiteral") renamed.push(original.value);
         }
-        for (const comment of member.leadingComments ?? [])
+        if (!privateOf) for (const comment of member.leadingComments ?? [])
         {
           for (const tag of comment.value.matchAll(/@renamed\s+(\w+)/gu)) renamed.push(tag[1]);
         }
