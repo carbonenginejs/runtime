@@ -108,16 +108,15 @@ export class TriRect extends IPythonMethods
   }
 
   /**
-   * Carbon's SetDimentions, which its Python construction calls (TriRect_Blue.cpp:47-56); Carbon's spelling. Assigns all four
-   * edges, each defaulting to zero.
+   * Carbon's SetDimentions (TriRect.cpp:44-50); Carbon's spelling. Assigns all four edges.
    *
-   * @adapted JavaScript defaults replace the native optional-argument wrapper.
-   * @param {number} [left=0] The left edge.
-   * @param {number} [top=0] The top edge.
-   * @param {number} [right=0] The right edge.
-   * @param {number} [bottom=0] The bottom edge.
+   * @implemented
+   * @param {number} left The left edge.
+   * @param {number} top The top edge.
+   * @param {number} right The right edge.
+   * @param {number} bottom The bottom edge.
    */
-  SetDimentions(left = 0, top = 0, right = 0, bottom = 0)
+  SetDimentions(left, top, right, bottom)
   {
     this.left = left;
     this.top = top;

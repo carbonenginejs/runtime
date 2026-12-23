@@ -30,14 +30,14 @@ export class TriStepSetDepthStencil extends TriRenderStep
   depthStencil = null;
 
   /**
-   * Carbon's SetDepthStencil, which its Python construction calls: stores the depth-stencil to bind.
+   * Carbon's SetDepthStencil (TriStepSetDepthStencil.h:25-28): stores the depth-stencil to bind.
    *
-   * @adapted
-   * @param {Tr2DepthStencil|null} [depthStencil] The depth-stencil to bind; null unbinds.
+   * @implemented
+   * @param {Tr2DepthStencil|null} depthStencil The depth-stencil to bind; null unbinds.
    */
-  SetDepthStencil(depthStencil = null)
+  SetDepthStencil(depthStencil)
   {
-    this.depthStencil = depthStencil ?? null;
+    this.depthStencil = depthStencil;
   }
 
   /**

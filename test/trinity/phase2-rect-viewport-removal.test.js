@@ -64,7 +64,7 @@ test("rectangle exposed optional-argument adapters preserve untouched edges", ()
   assert.deepEqual([rect.left, rect.top, rect.right, rect.bottom], [-10, 25, -5, 90]);
   rect.SetRect();
   assert.equal(rect.bottom, 90);
-  rect.SetDimentions();
+  rect.SetDimentions(0, 0, 0, 0);
   assert.deepEqual([rect.left, rect.top, rect.right, rect.bottom], [0, 0, 0, 0]);
   assert.equal(exposedInterfaces(TriRect).has(TriRect), true);
 });

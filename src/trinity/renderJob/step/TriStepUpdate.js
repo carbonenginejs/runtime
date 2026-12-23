@@ -26,12 +26,12 @@ export class TriStepUpdate extends TriRenderStep
   object = null;
 
   /**
-   * Carbon's SetUpdateable, which its Python construction calls (TriStepUpdate_Blue.cpp:14-17).
+   * Carbon's SetUpdateable (TriStepUpdate.cpp:14-17).
    *
    * @implemented
-   * @param {ITr2Updateable|null} [object] The object the step updates.
+   * @param {ITr2Updateable|null} object The object the step updates.
    */
-  SetUpdateable(object = null)
+  SetUpdateable(object)
   {
     this.object = object;
   }
