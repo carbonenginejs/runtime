@@ -5198,8 +5198,8 @@ function arrayValue(value, fallback)
 function boosterScale(transform)
 {
   return Math.max(
-    Math.hypot(transform[0], transform[1], transform[2]),
-    Math.hypot(transform[4], transform[5], transform[6])
+    Math.sqrt(transform[0] * transform[0] + transform[1] * transform[1] + transform[2] * transform[2]),
+    Math.sqrt(transform[4] * transform[4] + transform[5] * transform[5] + transform[6] * transform[6])
   );
 }
 
@@ -5972,7 +5972,7 @@ function includeLayoutSphere(current, next)
   const dx = next[0] - current[0];
   const dy = next[1] - current[1];
   const dz = next[2] - current[2];
-  const distance = Math.hypot(dx, dy, dz);
+  const distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
   if (current[3] >= distance + next[3]) return current;
   if (next[3] >= distance + current[3]) return next.slice();
   const radius = (distance + current[3] + next[3]) * 0.5;

@@ -560,7 +560,12 @@ export class CjsAvatarBuildMorph
     static regionWeight(region, x, y, z)
     {
         const bounds = region.right ?? region;
-        const distance = region.right ? -x : Math.hypot(x - region.center[0], y - region.center[1], z - region.center[2]);
+        let distance = -x;
+        if (!region.right)
+        {
+            const dx = x - region.center[0], dy = y - region.center[1], dz = z - region.center[2];
+            distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        }
         const t = region.right
             ? Math.min(1, Math.max(0, (distance - bounds.outer) / (bounds.inner - bounds.outer)))
             : Math.min(1, Math.max(0, (bounds.outer - distance) / (bounds.outer - bounds.inner)));
@@ -595,7 +600,8 @@ export class CjsAvatarBuildMorph
                     {
                         for (const other of grid.get(`${cell(x) + a},${cell(y) + b},${cell(z) + c}`) ?? [])
                         {
-                            const distance = Math.hypot(base[other * 3] - x, base[other * 3 + 1] - y, base[other * 3 + 2] - z);
+                            const dx = base[other * 3] - x, dy = base[other * 3 + 1] - y, dz = base[other * 3 + 2] - z;
+                            const distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
                             if (distance < best)
                             {
                                 best = distance;

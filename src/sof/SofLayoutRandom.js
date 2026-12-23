@@ -473,7 +473,7 @@ function distributeLocators(distribution, locators, managed, context, layoutPlan
       locators.sort((a, b) => squaredLength(a.position) - squaredLength(b.position) || a.sourceOrder - b.sourceOrder);
       locators.forEach((locator, index) => { ranks.get(locator.uniqueID)[3] = index; });
     }
-    const biasAmount = Math.hypot(...bias) + Math.abs(centerBias);
+    const biasAmount = Math.sqrt(bias[0] * bias[0] + bias[1] * bias[1] + bias[2] * bias[2]) + Math.abs(centerBias);
     const randomFactor = Math.max(1 - biasAmount, 0);
     for (const locator of locators)
     {
