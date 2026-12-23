@@ -430,7 +430,7 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
    * it and applies the present parameters, validity first, because creating
    * the back buffer asks this context whether it is valid.
    *
-   * @adapted
+   * @adapted The page owns the WebGL2 context, so CreateDevice checks it and applies the present parameters.
    * @param {object} [presentParameters] `{ mode: { width, height } }`.
    * @returns {number} An `ALResult` value.
    */
@@ -450,7 +450,7 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
   /**
    * Whether a device was created and is still usable.
    *
-   * @adapted
+   * @adapted The browser can lose a WebGL2 context at any time, so validity also asks isContextLost.
    * @returns {boolean} The flag.
    */
   IsValid()
@@ -887,7 +887,7 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
   /**
    * The back buffer's pixel format (`Tr2PrimaryRenderContextDx11.cpp:505-508`).
    *
-   * @adapted
+   * @implemented
    * @returns {number} A `PixelFormat` value.
    */
   GetBackBufferFormat()
@@ -997,7 +997,7 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
    * Opens a scene (`Tr2RenderContextDx11.cpp:891-900`): the bound program and
    * its resource bindings are forgotten, so the scene binds its own.
    *
-   * @adapted
+   * @adapted WebGL2 binds units and samplers at each draw, so none are unbound here; the bone-block upload cache is cleared.
    * @returns {number} `S_OK`.
    */
   BeginScene()
@@ -1049,7 +1049,7 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
    * Binds a render target to a slot (`Tr2RenderContextDx11.cpp:1431-1458`),
    * refusing a texture made without render-target usage.
    *
-   * @adapted
+   * @adapted JavaScript has no implicit handle copies, so the slot owns an explicit copy and releases the old one.
    * @param {number} slot The slot.
    * @param {object|null} renderTarget A `Tr2TextureALWebgl2`, or null to unbind.
    * @param {number} [slice] The array slice or cube face.
@@ -1206,7 +1206,7 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
   /**
    * The size of the target at a slot (`:2227-2252`).
    *
-   * @adapted
+   * @adapted JavaScript has no out-parameters, so the size is a record; WebGL2 has no secondary swap chain to ask.
    * @param {number} [slot] The slot.
    * @returns {{result: number, width: number, height: number}} dx11's out arguments come back here.
    */
@@ -1478,7 +1478,7 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
   /**
    * The viewport last set.
    *
-   * @adapted
+   * @adapted JavaScript has no out-parameters, and reading GL state back waits on the GPU process: a copy of the recorded viewport.
    * @returns {object|null} A copy of it.
    */
   GetViewport()
@@ -1544,7 +1544,7 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
   /**
    * Refused: no WebGL2 resource has unordered access.
    *
-   * @notSupported
+   * @notSupported WebGL2 has no unordered-access resources.
    * @returns {number} `E_FAIL`.
    */
   ClearUav()
@@ -1612,7 +1612,7 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
   /**
    * Binds a vertex stream (`:1493-1506`).
    *
-   * @adapted
+   * @adapted WebGL2 vertex attributes are bound at the draw, so the stream is recorded.
    * @param {number} stream The slot.
    * @param {object} buffer A `Tr2BufferALWebgl2`.
    * @param {number} offset Byte offset.
@@ -1641,7 +1641,7 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
   /**
    * Carbon's SetIndices( buffer, stride ) (`:1514-1518`): binds the index buffer.
    *
-   * @adapted
+   * @adapted WebGL2 binds the index buffer into the vertex array at the draw, so it is recorded with its stride.
    * @param {object} buffer A `Tr2BufferALWebgl2`.
    * @param {number} stride Bytes per index.
    * @returns {number} `S_OK`.
@@ -2266,7 +2266,7 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
    * already at its value is skipped; each change marks its description dirty.
    * Stencil and the depth-clip flag are carried as dx11 carries them.
    *
-   * @adapted
+   * @adapted WebGL2 has no texture views, so RS_SRGBWRITEENABLE is recorded and changes nothing.
    * @param {number[]} pairs Flat `[state, value, ...]`.
    * @returns {number} `S_OK`.
    */
@@ -2373,7 +2373,7 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
    * dx11's remap table, defect and all (`ALPHA_BLEND_REMAP`). The blend
    * constant is always (1, 1, 1, 1), as dx11 sets it.
    *
-   * @adapted
+   * @adapted WebGL2 has no state objects, so the fields are set on the context; a factor WebGL2 lacks fails the draw.
    * @returns {boolean} False when a factor has no WebGL2 equivalent.
    */
   ApplyBlendState()
@@ -2454,7 +2454,7 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
    * specification leaves to the implementation as D3D's are left to the
    * format. Turning depth clip off needs `EXT_depth_clamp`.
    *
-   * @adapted
+   * @adapted WebGL2 has no state objects or wireframe fill: fields are set on the context, and non-solid fill fails the draw.
    * @returns {boolean} False for a fill mode other than solid, which WebGL2
    *   cannot rasterize.
    */
@@ -2503,7 +2503,7 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
    * (`:960-969`). sRGB writes change nothing here, so only read-only depth
    * can rebind the targets.
    *
-   * @adapted
+   * @adapted WebGL2 has no texture views, so sRGB writes change nothing and only read-only depth is re-applied.
    */
   ApplyReadOnlyDepth()
   {
@@ -2518,7 +2518,7 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
    * the dirty blend, depth-stencil and rasterizer states. dx11 also switches
    * the topology to patches for a hull shader; WebGL2 has none.
    *
-   * @adapted
+   * @adapted WebGL2 has no input-layout object or hull stage: the layout plan is selected and the states applied per draw.
    * @returns {boolean} Whether the draw can proceed.
    */
   ApplyShadowRenderStates()
@@ -2713,7 +2713,7 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
   /**
    * Draws indexed from caller memory, through the shared helper (`:1122-1148`).
    *
-   * @adapted
+   * @adapted JavaScript has no overloads, so the index array's type picks dx11's 16- or 32-bit form.
    * @param {number} numVertices Vertices the index data spans.
    * @param {number} primitiveCount Primitives to draw.
    * @param {Uint16Array|Uint32Array} indexData The indices.
@@ -2743,7 +2743,7 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
   /**
    * Refused: WebGL2 has no indirect draw.
    *
-   * @adapted
+   * @adapted WebGL2 has no indirect draws, so the draw is refused.
    * @param {Tr2BufferAL} _params The indirect argument buffer; unused.
    * @param {number} _offset Byte offset of the arguments; unused.
    * @returns {number} `E_FAIL`.
@@ -2756,7 +2756,7 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
   /**
    * Refused: WebGL2 has no indirect draw.
    *
-   * @adapted
+   * @adapted WebGL2 has no indirect draws, so the draw is refused.
    * @param {Tr2BufferAL} _params The indirect argument buffer; unused.
    * @param {number} _offset Byte offset of the arguments; unused.
    * @returns {number} `E_FAIL`.
@@ -2817,7 +2817,7 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
   /**
    * Refused until compute is lowered to fragment passes.
    *
-   * @notSupported
+   * @notSupported WebGL2 has no compute shaders.
    * @returns {number} `E_FAIL`.
    */
   RunComputeShader()
@@ -2826,7 +2826,7 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
   }
 
   /**
-   * @notSupported
+   * @notSupported WebGL2 has no compute shaders or indirect dispatch.
    * @returns {number} `E_FAIL`; see `RunComputeShader`.
    */
   RunComputeShaderIndirect()
@@ -2916,7 +2916,7 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
   /**
    * The stub's counterpart of `RenderPassHint`; nothing to end.
    *
-   * @adapted
+   * @adapted Metal declares it; dx11 has no render passes to end, so it does nothing.
    */
   EndRenderPassHint()
   {
@@ -2925,7 +2925,7 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
   /**
    * A marker for a GPU debugger; WebGL2 has none to name.
    *
-   * @notSupported
+   * @notSupported WebGL2 has no GPU debugger markers.
    * @param {string} _marker The marker text; unused.
    */
   AddGpuMarker(_marker)
@@ -3005,7 +3005,7 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
   }
 
   /**
-   * @notSupported
+   * @notSupported WebGL2 has no GPU crash markers; this is dx11's answer without Aftermath.
    * @returns {number} `E_FAIL`; WebGL2 reports context loss with no marker.
    */
   GetGpuStateMarker()
@@ -3014,7 +3014,7 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
   }
 
   /**
-   * @notSupported
+   * @notSupported WebGL2 reports no GPU page faults; this is dx11's answer without Aftermath.
    * @returns {number} `E_FAIL`; see `GetGpuStateMarker`.
    */
   GetGpuPageFaultResource()
@@ -3101,7 +3101,7 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
   }
 
   /**
-   * @adapted
+   * @adapted JavaScript has no out-parameters, so the setup comes back as a record; there is no technique.
    * @returns {object} "No upscaling".
    */
   GetUpscalingSetup()

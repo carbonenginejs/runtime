@@ -46,7 +46,7 @@ export class Tr2FenceALWebgl2 extends Tr2DeviceResourceAL
    * query here; a sync object exists only once put, so WebGL2 creates nothing
    * until `PutFence`.
    *
-   * @adapted
+   * @adapted A WebGL2 sync object exists only once put, so Create makes nothing until PutFence.
    * @param {object} renderContext The primary context.
    * @returns {number} An `ALResult` value.
    */
@@ -66,7 +66,7 @@ export class Tr2FenceALWebgl2 extends Tr2DeviceResourceAL
    * Puts the fence into the command stream (`:43-54`), replacing any earlier
    * one, as ending a D3D query again re-issues it.
    *
-   * @adapted
+   * @adapted A WebGL2 sync object cannot be re-issued, so each put replaces it with a new one.
    * @param {object} renderContext The context.
    * @returns {number} An `ALResult` value.
    */
@@ -90,7 +90,7 @@ export class Tr2FenceALWebgl2 extends Tr2DeviceResourceAL
    * Whether the GPU has passed the fence (`:56-69`), without flushing. A
    * fence never put has nothing outstanding and answers true.
    *
-   * @adapted
+   * @adapted JavaScript has no out-parameters, so the answer is a record; with no sync object yet it is true.
    * @param {object} renderContext The context.
    * @returns {{result: number, isReached: boolean}} dx11's out argument comes back here.
    */
@@ -112,7 +112,7 @@ export class Tr2FenceALWebgl2 extends Tr2DeviceResourceAL
    * a sync object; this finishes the context, which is the same wait taken
    * over every command rather than up to the fence. See the head comment.
    *
-   * @adapted
+   * @adapted WebGL2 cannot block on a sync object, so Wait finishes the whole context.
    * @param {object} renderContext The context.
    * @returns {number} An `ALResult` value.
    */
@@ -195,7 +195,7 @@ export class Tr2FenceALWebgl2 extends Tr2DeviceResourceAL
   /**
    * Names the fence. WebGL has no debug names, so it is kept for `Describe`.
    *
-   * @adapted
+   * @adapted WebGL2 has no debug names, so the name is kept for Describe only.
    * @param {string} name The name.
    * @returns {number} An `ALResult` value.
    */

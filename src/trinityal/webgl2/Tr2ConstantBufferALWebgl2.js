@@ -53,7 +53,7 @@ export class Tr2ConstantBufferALWebgl2 extends Tr2DeviceResourceAL
   /**
    * Creates the constant buffer.
    *
-   * @adapted
+   * @adapted A uniform buffer cannot be mapped, so every usage keeps the CPU mirror.
    * @param {number} size Bytes.
    * @param {number} usage A `Tr2ConstantUsageAL` value.
    * @param {ArrayBufferView|null} initialData Initial contents, if any.
@@ -103,7 +103,7 @@ export class Tr2ConstantBufferALWebgl2 extends Tr2DeviceResourceAL
    * a discarded dynamic mapping otherwise. A uniform buffer cannot be mapped,
    * so both hand back the mirror here.
    *
-   * @adapted
+   * @adapted A uniform buffer cannot be mapped, and JavaScript has no out-parameters: the mirror comes back in a record.
    * @param {object} _renderContext The context to lock against.
    * @returns {{result: number, data: Uint8Array|null}} The locked memory.
    */
@@ -124,7 +124,7 @@ export class Tr2ConstantBufferALWebgl2 extends Tr2DeviceResourceAL
    * Closes the constants. A `ONE_SHOT` buffer stays on the CPU; the others
    * upload the mirror, orphaning the previous storage as `WRITE_DISCARD` does.
    *
-   * @adapted
+   * @adapted A uniform buffer cannot be mapped, so the unlock uploads the mirror with bufferData.
    * @param {object} _renderContext The context the lock was made against.
    * @returns {number} An `ALResult` value.
    */
@@ -234,7 +234,7 @@ export class Tr2ConstantBufferALWebgl2 extends Tr2DeviceResourceAL
   /**
    * Names the buffer. WebGL has no debug names, so it is kept for `Describe`.
    *
-   * @adapted
+   * @adapted WebGL2 has no debug names, so the name is kept for Describe only.
    * @param {string} name The name.
    * @returns {number} An `ALResult` value.
    */

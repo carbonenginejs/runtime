@@ -93,7 +93,7 @@ export class Tr2CapsALWebgl2
    * WebGL2 samples half-float textures in core but renders into them only
    * with a colour-buffer extension, so the device is asked.
    *
-   * @adapted
+   * @adapted WebGL2 renders to half floats only with a colour-buffer extension, so the device is asked.
    * @returns {boolean} Whether half-float render targets work.
    */
   SupportsFloat16()
@@ -119,7 +119,7 @@ export class Tr2CapsALWebgl2
    * Whether a swap chain can exist apart from the device's own. dx11 says
    * yes; a WebGL2 context draws to the one canvas it was created on.
    *
-   * @adapted
+   * @adapted A WebGL2 context draws only to the canvas it was created on.
    * @returns {boolean} False.
    */
   SupportsStandaloneSwapChain()

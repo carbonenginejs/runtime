@@ -262,7 +262,7 @@ export class Tr2SamplerStateALWebgl2 extends Tr2DeviceResourceAL
   /**
    * Names the sampler. WebGL has no debug names, so it is kept for `Describe`.
    *
-   * @adapted
+   * @adapted WebGL2 has no debug names, so the name is kept for Describe only.
    * @param {string} name The name.
    * @returns {number} An `ALResult` value.
    */

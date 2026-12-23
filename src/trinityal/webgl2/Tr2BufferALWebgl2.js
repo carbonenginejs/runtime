@@ -398,7 +398,7 @@ export class Tr2BufferALWebgl2 extends Tr2DeviceResourceAL
   /**
    * Carbon's MapForReading( data, renderContext ): maps the whole buffer.
    *
-   * @adapted
+   * @adapted JavaScript has no out-parameters, so the mapping comes back as a record.
    * @param {object} renderContext The context to map against.
    * @returns {{result: number, data: Uint8Array|null}} The mapping.
    */
@@ -411,7 +411,7 @@ export class Tr2BufferALWebgl2 extends Tr2DeviceResourceAL
    * Carbon's MapForReading( data, offset, size, renderContext ): maps a byte
    * range; an empty or out-of-range span is E_INVALIDARG.
    *
-   * @adapted
+   * @adapted JavaScript has no overloads or out-parameters: a named overload that returns a record.
    * @param {object} renderContext The context to map against.
    * @param {number} offset Byte offset of the range.
    * @param {number} size Bytes in the range.
@@ -470,7 +470,7 @@ export class Tr2BufferALWebgl2 extends Tr2DeviceResourceAL
    * one to the whole buffer rather than to `size`, so a later whole read reuses
    * it. The staging copy is CPU memory here: `getBufferSubData` reads into it.
    *
-   * @adapted
+   * @adapted WebGL2 cannot map a GPU buffer, so the staging copy is CPU memory.
    * @param {number} size Bytes the read needs.
    * @param {object} _renderContext The context the read is made against.
    * @returns {number} An `ALResult` value.
@@ -506,7 +506,7 @@ export class Tr2BufferALWebgl2 extends Tr2DeviceResourceAL
    * dynamic mapping, `WRITE` the write-lock copy. WebGL2 cannot map device
    * memory, so both get `_writeLockMemory` and the upload happens at unmap.
    *
-   * @adapted
+   * @adapted WebGL2 cannot map device memory, so both routes return the CPU copy, uploaded at unmap.
    * @param {object} renderContext The context to map against.
    * @returns {{result: number, data: Uint8Array|null}} The mapping.
    */
@@ -673,7 +673,7 @@ export class Tr2BufferALWebgl2 extends Tr2DeviceResourceAL
    * Names the buffer. WebGL has no debug names, so the name is kept for
    * `Describe` only.
    *
-   * @adapted
+   * @adapted WebGL2 has no debug names, so the name is kept for Describe only.
    * @param {string} name The name.
    * @returns {number} An `ALResult` value.
    */

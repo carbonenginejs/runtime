@@ -145,7 +145,7 @@ export class Tr2VertexLayoutALWebgl2 extends Tr2DeviceResourceAL
    * WebGL2 has none, so the plan becomes current and the render context
    * applies it against its bound streams at the draw.
    *
-   * @adapted
+   * @adapted WebGL2 has no input-layout object, so the attribute plan is made current for the draw to apply.
    * @param {import("./Tr2ShaderALWebgl2.js").Tr2ShaderALWebgl2} vertexShader The vertex stage.
    * @param {object} renderContext The context.
    * @returns {number} An `ALResult` value.
@@ -241,7 +241,7 @@ export class Tr2VertexLayoutALWebgl2 extends Tr2DeviceResourceAL
   /**
    * Names the layout. WebGL has no debug names, so it is kept for `Describe`.
    *
-   * @adapted
+   * @adapted WebGL2 has no debug names, so the name is only stored.
    * @param {string} name The name.
    * @returns {number} An `ALResult` value.
    */

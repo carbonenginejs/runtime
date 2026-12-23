@@ -168,7 +168,7 @@ export class Tr2ShaderProgramALWebgl2 extends Tr2DeviceResourceAL
    * (`trinityal/src/Tr2ShaderProgramAL.cpp:34-43`); WebGL2 has no indirect
    * draws at all.
    *
-   * @notSupported
+   * @implemented
    * @param {object} _bufferLayout The indirect buffer layout.
    * @param {object} _renderContext The context.
    * @returns {number} `E_FAIL`.

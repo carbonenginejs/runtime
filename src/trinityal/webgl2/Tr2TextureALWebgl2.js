@@ -332,7 +332,7 @@ export class Tr2TextureALWebgl2 extends Tr2DeviceResourceAL
    * first request from the initial data kept here; see the head comment and
    * `GetShaderResourceTexture`.
    *
-   * @adapted
+   * @adapted WebGL2 has no texture views, so only the sRGB twin's source data is kept here.
    * @param {WebGLTexture} _texture The texture the views are over.
    * @param {Tr2BitmapDimensions} desc The description.
    * @param {Tr2MsaaDesc} _msaa The multisample description.
@@ -641,7 +641,7 @@ export class Tr2TextureALWebgl2 extends Tr2DeviceResourceAL
    * Adopts a texture shared by another device. WebGL2 cannot share textures
    * between contexts.
    *
-   * @notSupported
+   * @notSupported WebGL2 cannot share textures between contexts.
    * @returns {number} An `ALResult` value.
    */
   OpenShared()
@@ -927,7 +927,7 @@ export class Tr2TextureALWebgl2 extends Tr2DeviceResourceAL
    * GPU as dx11's `Map(READ)` does. A compressed texture has no framebuffer
    * attachment and is refused.
    *
-   * @adapted
+   * @adapted WebGL2 cannot map a texture, so readPixels copies the pixels into a record; compressed ones cannot be read.
    * @param {Tr2TextureSubresource} region The subresource to map.
    * @param {object} renderContext The context to map against.
    * @returns {{result: number, data: Uint8Array|null, pitch: number}} The mapping.
@@ -1026,7 +1026,7 @@ export class Tr2TextureALWebgl2 extends Tr2DeviceResourceAL
    * Ends a write mapping by uploading the staging bytes, dx11's
    * `UpdateSubresource` at unmap (`:1008-1050`).
    *
-   * @adapted
+   * @adapted WebGL2 cannot map a texture, so every write map uploads its staging bytes here.
    * @param {object} renderContext The context the map was made against.
    */
   UnmapForWriting(renderContext)
@@ -1064,7 +1064,7 @@ export class Tr2TextureALWebgl2 extends Tr2DeviceResourceAL
    * Writes pixels into one subresource (`:1052-1097`). Browser video is uploaded
    * directly with straight alpha; GL unpack state is left at WebGL's defaults.
    *
-   * @adapted
+   * @adapted A browser video frame is an element, not bytes, so it uploads directly, to the sRGB twin as well.
    * @param {Tr2TextureSubresource} region The subresource to write.
    * @param {ArrayBufferView} source The pixels.
    * @param {number} pitch Bytes per row in the source.
@@ -1231,7 +1231,7 @@ export class Tr2TextureALWebgl2 extends Tr2DeviceResourceAL
    * With one sample it is a plain copy, as on dx11. Otherwise the
    * renderbuffer is blitted into the destination's top mip.
    *
-   * @adapted
+   * @adapted WebGL2 resolves a multisampled renderbuffer with blitFramebuffer.
    * @param {Tr2TextureALWebgl2} destination The texture to resolve into.
    * @param {object} renderContext The context to resolve against.
    * @returns {number} An `ALResult` value.
@@ -1270,7 +1270,7 @@ export class Tr2TextureALWebgl2 extends Tr2DeviceResourceAL
   /**
    * The handle another device could open this texture by.
    *
-   * @notSupported
+   * @notSupported WebGL2 cannot share textures between contexts, so there is no handle.
    * @returns {number} Always zero; WebGL2 shares nothing.
    */
   GetSharedHandle()
@@ -1334,7 +1334,7 @@ export class Tr2TextureALWebgl2 extends Tr2DeviceResourceAL
    * Names the texture. WebGL has no debug names, so it is kept for `Describe`
    * and `GetName`.
    *
-   * @adapted
+   * @adapted WebGL2 has no debug names, so the name is kept for Describe and GetName only.
    * @param {string} name The name.
    * @returns {number} An `ALResult` value.
    */

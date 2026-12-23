@@ -70,7 +70,7 @@ export class Tr2OcclusionQueryALWebgl2 extends Tr2DeviceResourceAL
    * Begins counting (`:53-65`). Refused while another occlusion query is
    * active, which WebGL2 does not allow; see the head comment.
    *
-   * @adapted
+   * @adapted WebGL2 allows one active query per target, so Begin is refused while another runs.
    * @param {object} renderContext The context.
    * @returns {number} An `ALResult` value.
    */
@@ -91,7 +91,7 @@ export class Tr2OcclusionQueryALWebgl2 extends Tr2DeviceResourceAL
   /**
    * Ends counting (`:71-83`).
    *
-   * @adapted
+   * @adapted WebGL2 ends a query by target, so End is refused unless this query is the active one.
    * @param {object} renderContext The context.
    * @returns {number} An `ALResult` value.
    */
@@ -114,7 +114,7 @@ export class Tr2OcclusionQueryALWebgl2 extends Tr2DeviceResourceAL
    * `S_FALSE` while it is not yet available, whatever the wait mode. See the
    * head comment.
    *
-   * @adapted
+   * @adapted WebGL2 cannot count samples or wait: the count is 1 or 0, S_FALSE until ready, in a record.
    * @param {object} renderContext The context.
    * @param {number} [_waitMode] A `WaitMode`; WebGL2 cannot wait.
    * @returns {{result: number, count: number}} dx11's out argument comes back here.
@@ -193,7 +193,7 @@ export class Tr2OcclusionQueryALWebgl2 extends Tr2DeviceResourceAL
   /**
    * Names the query. WebGL has no debug names, so it is kept for `Describe`.
    *
-   * @adapted
+   * @adapted WebGL2 has no debug names, so the name is kept for Describe only.
    * @param {string} name The name.
    * @returns {number} An `ALResult` value.
    */

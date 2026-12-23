@@ -210,7 +210,7 @@ export class Tr2ShaderALWebgl2 extends Tr2DeviceResourceAL
   /**
    * The stored bytecode, GLSL text as UTF-8 bytes.
    *
-   * @adapted
+   * @adapted JavaScript has no out-parameters, so the bytecode comes back in a record.
    * @returns {{result: number, bytecode: Uint8Array|null}} The bytecode.
    */
   GetBytecode()
@@ -256,7 +256,7 @@ export class Tr2ShaderALWebgl2 extends Tr2DeviceResourceAL
   /**
    * Names the shader. WebGL has no debug names, so it is kept for `Describe`.
    *
-   * @adapted
+   * @adapted WebGL2 has no debug names, so the name is kept for Describe only.
    * @param {string} name The name.
    * @returns {number} An `ALResult` value.
    */

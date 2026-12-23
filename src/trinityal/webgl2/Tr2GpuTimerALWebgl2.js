@@ -58,7 +58,7 @@ export class Tr2GpuTimerALWebgl2 extends Tr2DeviceResourceAL
   /**
    * Creates the timer (`Tr2GpuTimerALDx11.cpp:22-49`).
    *
-   * @adapted
+   * @adapted WebGL2 times only through EXT_disjoint_timer_query_webgl2, so one elapsed-time query replaces dx11's three.
    * @param {object} renderContext The primary context.
    * @returns {number} An `ALResult` value.
    */
@@ -87,7 +87,7 @@ export class Tr2GpuTimerALWebgl2 extends Tr2DeviceResourceAL
    * Starts timing (`:65-75`). False when not ready, or while another timer
    * is running; see the head comment.
    *
-   * @adapted
+   * @adapted WebGL2 allows one active elapsed-time query, so Begin fails while another timer runs.
    * @param {object} _renderContext The context.
    * @returns {boolean} Whether timing started.
    */
@@ -107,7 +107,7 @@ export class Tr2GpuTimerALWebgl2 extends Tr2DeviceResourceAL
   /**
    * Stops timing (`:77-86`).
    *
-   * @adapted
+   * @adapted Ends the one elapsed-time query in place of dx11's end timestamp and disjoint query.
    * @param {object} _renderContext The context.
    */
   End(_renderContext)
@@ -123,7 +123,7 @@ export class Tr2GpuTimerALWebgl2 extends Tr2DeviceResourceAL
    * arrived (`:88-145`). A disjoint period discards the measurement and keeps
    * the previous time, as dx11 does; -1 until a time has arrived.
    *
-   * @adapted
+   * @adapted The elapsed-time query answers nanoseconds, and disjointness is the extension's GPU_DISJOINT_EXT flag.
    * @param {object} _renderContext The context.
    * @returns {number} The time in seconds.
    */
@@ -205,7 +205,7 @@ export class Tr2GpuTimerALWebgl2 extends Tr2DeviceResourceAL
   /**
    * Names the timer. WebGL has no debug names, so it is kept for `Describe`.
    *
-   * @adapted
+   * @adapted WebGL2 has no debug names, so the name is kept for Describe only.
    * @param {string} name The name.
    * @returns {number} An `ALResult` value.
    */
