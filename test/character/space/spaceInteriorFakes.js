@@ -87,7 +87,12 @@ export function Dynamic(meshes, { palette = new Float32Array(12), transform = ma
         GetSkinningTransform: () => dynamic.transform,
         GetSkinningMatrices: () => dynamic.palette,
         HasTransparentBatches: () => true,
-        GetID: () => dynamic
+        GetID: () => dynamic,
+        // No garments; it enters and leaves its interior's cloth scene at once.
+        clothMeshes: [],
+        lod: { IsSimulatingCloth: () => true },
+        AddToScene: () => true,
+        RemoveFromScene() {}
     };
     return dynamic;
 }

@@ -22,6 +22,8 @@ import { Tr2PerObjectDataSkinned, TR2_MAX_BONES_PER_MESHAREA } from "../trinity/
 import { CjsSpaceInteriorPerAreaData } from "./CjsSpaceInteriorPerAreaData.js";
 import { CjsSpaceInteriorPerObjectData } from "./CjsSpaceInteriorPerObjectData.js";
 import { Tr2IntSkinnedObject } from "../trinity/interior/Tr2IntSkinnedObject.js";
+import { Tr2SkinnedObject } from "../trinity/trinityCore/Tr2SkinnedObject.js";
+import { Tr2ClothingActor } from "../trinity/trinityCore/Tr2ClothingActor.js";
 
 /** The technique the space depth pass draws (EveSpaceScene's depth pass renders its lists with "Depth"). */
 const DEPTH_TECHNIQUE = "Depth";
@@ -42,7 +44,9 @@ const SHADOW_TECHNIQUE = "Shadow";
  * and last frame's pose rides with this frame's for the velocity map. The holder advances it once per update
  * (`UpdateSyncronous`), so every pass of a frame draws the same pair of poses, and hands it the SH lighting it received
  * (`SetShaderData`). Its batches reverse their winding while that world transform is mirrored. It walks the model's
- * areas itself, as `Tr2IntSkinnedObject::GetBatches` does with its own per-area data (Tr2IntSkinnedObject.cpp:195-313).
+ * areas itself, as `Tr2IntSkinnedObject::GetBatches` does with its own per-area data (Tr2IntSkinnedObject.cpp:195-313),
+ * and the areas of the dynamic's simulated garments (`clothMeshes`), which its holder's cloth scene steps, as that
+ * method gathered them (`_CommitCloth`).
  *
  * It does two more things the dynamic does not do itself:
  * - Each character's transparent batches are committed in the reverse of the order of its areas, the legacy Incarna
@@ -296,6 +300,72 @@ export class CjsSpaceInteriorDynamicRenderable extends EveSpaceObjectChild
           data.SetJointCount(TR2_MAX_BONES_PER_MESHAREA);
           for (let joint = 0; joint < TR2_MAX_BONES_PER_MESHAREA; joint++) data.SetJointTransform(joint, unbound, unbound, 0);
         }
+        data.SetPerObjectData(perObjectData);
+
+        const batch = mesh.CreateGeometryBatch(geometry, area, data, this._reverseWinding, lod, batch_0);
+        if (batch)
+        {
+          batch.depth = depth;
+          batches.Commit(batch);
+        }
+      }
+    }
+
+    this._CommitCloth(batches, batchType, perObjectData, depth);
+  }
+
+  /**
+   * Commits the dynamic's simulated garments in one list, as `Tr2IntSkinnedObject::GetBatches` gathered them while it
+   * simulated cloth, in the decal, decal pre-pass, transparent, depth-normal and depth lists (Interior/
+   * Tr2IntSkinnedObject.cpp:236-246 at trinity dbc510a98~1): each garment's areas for the list
+   * (`Tr2ClothingActor.areaList`), skinned with its helper joints, as `Tr2ApexRenderer::renderResource` commits a
+   * garment that has bones (Apex/Tr2ApexRenderer.cpp:1078-1102 at trinity dbc510a98~1).
+   *
+   * @adapted each area's data is the space pair the V5 entries read, as `_CommitAreas` commits the model's, where
+   *   `Tr2ClothingActor.renderResource` commits the interior's; a garment keeps no joints from the frame before, so
+   *   its helper joints stand for last frame's too and the velocity map carries the object's motion, not the cloth's
+   *   own. The winding follows the world transform, as the model's areas do.
+   * @param {TriRenderBatchAccumulator} batches The accumulator.
+   * @param {number} batchType A TriBatchType.
+   * @param {CjsSpaceInteriorPerObjectData} perObjectData This renderable's per-object data.
+   * @param {number} depth The transparent sort key.
+   * @returns {void}
+   */
+  _CommitCloth(batches, batchType, perObjectData, depth)
+  {
+    const dynamic = this.dynamic, clothMeshes = dynamic.clothMeshes;
+    if (clothMeshes.length === 0 || !dynamic.lod.IsSimulatingCloth(Tr2SkinnedObject.maxClothLod)) return;
+    if (batchType !== TriBatchType.TRIBATCHTYPE_DECAL
+      && batchType !== TriBatchType.TRIBATCHTYPE_DECAL_PREPASS
+      && batchType !== TriBatchType.TRIBATCHTYPE_TRANSPARENT
+      && batchType !== TriBatchType.TRIBATCHTYPE_DEPTHNORMAL
+      && batchType !== TriBatchType.TRIBATCHTYPE_DEPTH) return;
+
+    const batch_0 = CjsSpaceInteriorDynamicRenderable.scratch.batch_0;
+    for (let i = 0; i < clothMeshes.length; i++)
+    {
+      const actor = clothMeshes[i], garment = actor.GetApexRenderable();
+      const list = Tr2ClothingActor.areaList(actor, batchType);
+      if (garment === null || list === null || garment.mesh === null) continue;
+      const mesh = garment.mesh, areas = mesh.GetAreas(list);
+      if (!areas) continue;
+      const geometry = mesh.GetGeometryResource();
+      if (!geometry || !geometry.IsGood()) continue;
+      const lod = geometry.GetMeshLod__LodIndex(mesh.GetMeshIndex(), 0);
+      // The morph step allocated the mesh's geometry when it baked it (`CjsAvatarBuildMorph.bakeMesh`).
+      if (!lod || !lod.allocationsValid) continue;
+
+      const joints = garment.joints, count = joints.length / 12;
+      for (let areaIndex = 0; areaIndex < areas.length; areaIndex++)
+      {
+        const area = areas[areaIndex];
+        if (!area.GetDisplay() || !area.GetMaterialInterface()) continue;
+        let data = this._areaData.get(area);
+        if (data === undefined) this._areaData.set(area, data = new CjsSpaceInteriorPerAreaData());
+        data.SetPickingPointer(perObjectData.GetPickingPointer());
+        data.SetUserData(perObjectData.GetUserData());
+        data.SetJointCount(count);
+        for (let joint = 0; joint < count; joint++) data.SetJointTransform(joint, joints, joints, 12 * joint);
         data.SetPerObjectData(perObjectData);
 
         const batch = mesh.CreateGeometryBatch(geometry, area, data, this._reverseWinding, lod, batch_0);

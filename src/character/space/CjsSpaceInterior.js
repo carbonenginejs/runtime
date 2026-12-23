@@ -20,6 +20,7 @@ import { Tr2VariableStore } from "../../trinity/core/variable/Tr2VariableStore.j
 import { TriVariableContentType } from "../../trinity/generated/trinityCore/enums.js";
 import { ITr2InteriorDynamic } from "../trinity/interior/ITr2InteriorDynamic.js";
 import { CjsAvatar } from "../avatar/CjsAvatar.js";
+import { CjsCharacterClothScene } from "../cloth/CjsCharacterClothScene.js";
 import { CjsSpaceInteriorCell } from "./CjsSpaceInteriorCell.js";
 import { CjsSpaceInteriorDynamicRenderable } from "./CjsSpaceInteriorDynamicRenderable.js";
 
@@ -59,6 +60,12 @@ import { CjsSpaceInteriorDynamicRenderable } from "./CjsSpaceInteriorDynamicRend
  * `castShadow` is on it registers each renderable as a shadow caster in its registry when it joins one and when it adds a
  * dynamic, and unregisters it when it leaves and when it removes the dynamic (EveSwarm.cpp:912-924, :946-963,
  * :1000-1030). `sunScale` keeps the sun's light from its characters; `castShadow` keeps their shadows.
+ *
+ * It holds one cloth scene (`CjsCharacterClothScene`), made with it as `Tr2InteriorScene` makes its own
+ * (Interior/Tr2InteriorScene.cpp:174-178 at trinity dbc510a98~1): a dynamic is handed it as it enters
+ * (`AddToScene`, retried each update while the dynamic is not ready) and at each post-physics update, so its garments
+ * (`clothMeshes`) join it, and it steps them after the dynamics' updates; each dynamic's renderable draws them. An
+ * interior with no garments steps nothing.
  *
  * Everything else is `IEveSpaceObject2`'s default.
  *
@@ -227,6 +234,16 @@ export class CjsSpaceInterior extends IEveSpaceObject2
   renderables = new BlueList();
 
   /**
+   * The cloth simulation of its dynamics' garments, as `Tr2InteriorScene::m_apexScene` (Tr2InteriorScene.h:211), made
+   * with the interior as Carbon's constructor made that one (Interior/Tr2InteriorScene.cpp:174-178 at trinity
+   * dbc510a98~1). Runtime-only.
+   */
+  clothScene = new CjsCharacterClothScene();
+
+  /** The dynamics whose `AddToScene` has not yet succeeded, as `Tr2InteriorScene::m_dynamicsPendingLoad`. */
+  _dynamicsPendingLoad = [];
+
+  /**
    * Listens to its cells, as `EveSpaceObject2` listens to its effect children (EveSpaceObject2.cpp:219).
    */
   constructor()
@@ -300,12 +317,11 @@ export class CjsSpaceInterior extends IEveSpaceObject2
   }
 
   /**
-   * Adds a dynamic once. Modelled on: Tr2InteriorScene::AddDynamic (Tr2InteriorScene.cpp:995-1015). Its renderable is
-   * made, bound and registered as a caster as `EveSwarm::AddSwarmer` makes one per vehicle (EveSwarm.cpp:912-924), and
-   * it is handed the V5 scene inputs the interior supplies (`CjsAvatar.sceneInputs`).
+   * Adds a dynamic once. Modelled on: Tr2InteriorScene::AddDynamic (Tr2InteriorScene.cpp:995-1015): the dynamic enters
+   * the interior's cloth scene (`AddToScene`), or waits in the pending-load list until its update finds it ready. Its
+   * renderable is made, bound and registered as a caster as `EveSwarm::AddSwarmer` makes one per vehicle
+   * (EveSwarm.cpp:912-924), and it is handed the V5 scene inputs the interior supplies (`CjsAvatar.sceneInputs`).
    *
-   * @adapted there is no physics scene in space, so the dynamic is not added to one (`AddToScene`) and there is no
-   *   pending-load list.
    * @adapted the dynamic is handed V5 scene inputs; Tr2InteriorScene hands none, as its characters read the interior's.
    * @param {ITr2InteriorDynamic|null} dynamic The dynamic to add.
    * @returns {void}
@@ -320,6 +336,7 @@ export class CjsSpaceInterior extends IEveSpaceObject2
 
     if (this.dynamics.FindKey(dynamic) !== -1) return;
 
+    if (!dynamic.AddToScene(this.clothScene) && !this._dynamicsPendingLoad.includes(dynamic)) this._dynamicsPendingLoad.push(dynamic);
     this.dynamics.Insert(-1, dynamic);
     dynamic.sceneInputs = CjsAvatar.SceneInputs.SCENE_INPUTS_V5;
     const renderable = new CjsSpaceInteriorDynamicRenderable();
@@ -330,12 +347,11 @@ export class CjsSpaceInterior extends IEveSpaceObject2
   }
 
   /**
-   * Removes a dynamic it holds. Modelled on: Tr2InteriorScene::RemoveDynamic (Tr2InteriorScene.cpp:1026-1046). Its
-   * renderable is unbound, unregistered and dropped as `EveSwarm::RemoveSwarmer` drops a vehicle's (EveSwarm.cpp:946-963),
-   * and it is handed back the interior scene's inputs, which `Tr2InteriorScene` leaves.
+   * Removes a dynamic it holds. Modelled on: Tr2InteriorScene::RemoveDynamic (Tr2InteriorScene.cpp:1026-1046): the
+   * dynamic leaves the cloth scene (`RemoveFromScene`) and the pending-load list. Its renderable is unbound,
+   * unregistered and dropped as `EveSwarm::RemoveSwarmer` drops a vehicle's (EveSwarm.cpp:946-963), and it is handed back
+   * the interior scene's inputs, which `Tr2InteriorScene` leaves.
    *
-   * @adapted there is no physics scene in space, so the dynamic leaves none (`RemoveFromScene`) and there is no
-   *   pending-load list.
    * @adapted the dynamic is handed back the interior's scene inputs, the default Tr2InteriorScene leaves.
    * @param {ITr2InteriorDynamic|null} dynamic The dynamic to remove.
    * @returns {void}
@@ -349,7 +365,10 @@ export class CjsSpaceInterior extends IEveSpaceObject2
       return;
     }
 
+    dynamic.RemoveFromScene();
     this.dynamics.Remove(index);
+    const pending = this._dynamicsPendingLoad.indexOf(dynamic);
+    if (pending !== -1) this._dynamicsPendingLoad.splice(pending, 1);
     dynamic.sceneInputs = CjsAvatar.SceneInputs.SCENE_INPUTS_INTERIOR;
     const renderable = this.renderables[index];
     renderable.InitializeRenderable(null, null);
@@ -360,9 +379,10 @@ export class CjsSpaceInterior extends IEveSpaceObject2
 
   /**
    * Updates the dynamics in the Incarna `Tr2InteriorScene::Update`'s order (Interior/Tr2InteriorScene.cpp: 309-442 at
-   * trinity 24d033fa~1): every dynamic's pre-physics update (:402-410), then every dynamic's post-physics update
-   * (:418-427), with no physics scene as `Tr2SkinnedObject::SetLOD` passes none (Tr2SkinnedObject.cpp:804); then its
-   * cells' synchronous pass, as `EveSpaceObject2::UpdateSyncronous` runs its effect children's with params naming
+   * trinity 24d033fa~1): the dynamics still waiting retry `AddToScene` (Tr2InteriorScene.cpp:430-447), then every
+   * dynamic's pre-physics update (:402-410 at 24d033fa~1), then every dynamic's post-physics update (:418-427), handed
+   * the cloth scene, which then steps their garments, as at trinity dbc510a98~1 (Interior/Tr2InteriorScene.cpp:395-398);
+   * then its cells' synchronous pass, as `EveSpaceObject2::UpdateSyncronous` runs its effect children's with params naming
    * itself the space object parent (EveSpaceObject2.cpp:582-601). The time is the update context's, as
    * `EveTransform::UpdateAsyncronous` takes it (EveTransform.cpp:118).
    *
@@ -407,8 +427,17 @@ export class CjsSpaceInterior extends IEveSpaceObject2
       for (let j = 0; j < cells.length; j++) dynamics[i].TestCellIntersectionAndAdd(cells[j]);
     }
 
+    // Tr2InteriorScene.cpp:430-447: a dynamic that was not ready to enter the scene tries again.
+    const pending = this._dynamicsPendingLoad;
+    for (let i = 0; i < pending.length;)
+    {
+      if (pending[i].AddToScene(this.clothScene)) pending.splice(i, 1);
+      else i++;
+    }
+
     for (let i = 0; i < dynamics.length; i++) dynamics[i].PrePhysicsUpdate(simTime);
-    for (let i = 0; i < dynamics.length; i++) dynamics[i].PostPhysicsUpdate(simTime, null);
+    for (let i = 0; i < dynamics.length; i++) dynamics[i].PostPhysicsUpdate(simTime, this.clothScene);
+    this.clothScene.PostUpdate(simTime);
 
     const params = this._syncParams.Copy(CjsSpaceInterior._freshParams);
     params.spaceObjectParent = this;

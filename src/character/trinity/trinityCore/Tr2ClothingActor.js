@@ -576,11 +576,40 @@ export class Tr2ClothingActor extends IInitialize
   }
 
   /**
-   * Gathers the batches of a skinned object's garments for one batch list: the depth and pre-pass lists draw each
-   * garment that has an effect for them; the decal and decal pre-pass lists draw those that do not use transparent
-   * batches, the transparent list those that do.
-   * Carbon Tr2Apex::ApexGatherBatches (Apex/Apex.cpp:615-678 at trinity dbc510a98~1), a method of APEX's module object,
-   * which is not ported: a static here.
+   * Which of a garment's mesh areas draw in one batch list, or null when the garment draws nothing there. The depth and
+   * pre-pass lists draw a garment that has an effect for them, Carbon's choice in Tr2Apex::ApexGatherBatches
+   * (Apex/Apex.cpp:626-660 at trinity dbc510a98~1); the decal and decal pre-pass lists draw those that do not use
+   * transparent batches, with the mesh's opaque areas, the transparent list those that do. Each list's areas are its
+   * own otherwise.
+   *
+   * @adapted a list of areas where Carbon chose the list's effect: each garment area draws with its own effect, so the
+   *   effects only decide which lists draw.
+   * @param {Tr2ClothingActor} actor The garment.
+   * @param {number} batchType The `TriBatchType` being gathered.
+   * @returns {number|null} The `TriBatchType` of the areas drawn, or null.
+   */
+  static areaList(actor, batchType)
+  {
+    if (batchType === TriBatchType.TRIBATCHTYPE_DEPTHNORMAL)
+    {
+      return actor.depthNormalEffect === null || actor.depthNormalEffect.GetShaderStateInterface() === null ? null : batchType;
+    }
+    if (batchType === TriBatchType.TRIBATCHTYPE_DEPTH)
+    {
+      return actor.depthEffect === null || actor.depthEffect.GetShaderStateInterface() === null ? null : batchType;
+    }
+    if (batchType === TriBatchType.TRIBATCHTYPE_DECAL || batchType === TriBatchType.TRIBATCHTYPE_DECAL_PREPASS)
+    {
+      return actor.useTransparentBatches ? null : TriBatchType.TRIBATCHTYPE_OPAQUE;
+    }
+    if (batchType === TriBatchType.TRIBATCHTYPE_TRANSPARENT && !actor.useTransparentBatches) return null;
+    return batchType;
+  }
+
+  /**
+   * Gathers the batches of a skinned object's garments for one batch list, each garment's areas for it
+   * (`areaList`). Carbon Tr2Apex::ApexGatherBatches (Apex/Apex.cpp:615-678 at trinity dbc510a98~1), a method of APEX's
+   * module object, which is not ported: a static here.
    *
    * @adapted draws every garment: Carbon's `apexVisualizeOnly` debug setting (Apex.cpp:37-38, :662), which draws
    *   none, is not ported.
@@ -596,75 +625,40 @@ export class Tr2ClothingActor extends IInitialize
     for (let i = 0; i < clothMeshes.length; i++)
     {
       const actor = clothMeshes[i];
-      let effect, reversedEffect;
-
-      if (batchType === TriBatchType.TRIBATCHTYPE_DEPTHNORMAL)
-      {
-        if (actor.depthNormalEffect === null || actor.depthNormalEffect.GetShaderStateInterface() === null)
-        {
-          continue;
-        }
-        effect = actor.depthNormalEffect;
-        reversedEffect = actor.depthNormalEffectReversed;
-      }
-      else if (batchType === TriBatchType.TRIBATCHTYPE_DEPTH)
-      {
-        if (actor.depthEffect === null || actor.depthEffect.GetShaderStateInterface() === null)
-        {
-          continue;
-        }
-        effect = actor.depthEffect;
-        reversedEffect = actor.depthEffectReversed;
-      }
-      else
-      {
-        if ((batchType === TriBatchType.TRIBATCHTYPE_DECAL || batchType === TriBatchType.TRIBATCHTYPE_DECAL_PREPASS) && actor.useTransparentBatches)
-        {
-          continue;
-        }
-        if (batchType === TriBatchType.TRIBATCHTYPE_TRANSPARENT && !actor.useTransparentBatches)
-        {
-          continue;
-        }
-        effect = actor.effect;
-        reversedEffect = actor.effectReversed;
-      }
+      const list = Tr2ClothingActor.areaList(actor, batchType);
+      if (list === null) continue;
 
       const renderable = actor.GetApexRenderable();
       if (renderable !== null)
       {
-        Tr2ClothingActor.renderResource(renderable, batches, batchType, perObjectData, effect, reversedEffect, depth);
+        Tr2ClothingActor.renderResource(renderable, batches, list, perObjectData, depth);
       }
     }
   }
 
   /**
-   * Commits a simulated garment's batches: each of its mesh's areas for the list, skinned with the helper joints in
-   * area data of its own, at the transparent depth. The decal and decal pre-pass lists draw the mesh's opaque areas, the
-   * others its areas of the same list. Nothing without a mesh or per-object data, as Carbon draws nothing without them.
+   * Commits a simulated garment's batches: each of its mesh's areas of one list (`areaList`), skinned with the helper
+   * joints in area data of its own, at the transparent depth. Nothing without a mesh or per-object data, as Carbon draws
+   * nothing without them.
    * Carbon Tr2ApexRenderer::renderResource (Apex/Tr2ApexRenderer.cpp:1060-1107 at trinity dbc510a98~1), which APEX called
    * for each of the garment's meshes from `dispatchRenderResources` (Apex.cpp:662-671); its skinned branch
    * (cpp:1080-1101) set the area data's joints from the garment's bones and committed the mesh with the list's effect.
    *
-   * @adapted each area draws with its own effect, as a garment mesh's areas each carry one; the list's effects choose
-   *   which lists draw (`gatherBatches`). Each area keeps one area data from frame to frame, as
+   * @adapted each area draws with its own effect, as a garment mesh's areas each carry one, so it takes the areas' list
+   *   in place of the list's effects (`areaList`). Each area keeps one area data from frame to frame, as
    *   `Tr2IntSkinnedObject.GetBatches` does, where Carbon allocates one from the accumulator per commit.
    * @param {CjsCharacterClothGarment} renderable The simulated garment.
    * @param {ITriRenderBatchAccumulator} batches The accumulator.
-   * @param {number} batchType The `TriBatchType` being gathered.
+   * @param {number} list The `TriBatchType` of the areas drawn (`areaList`).
    * @param {Tr2PerObjectDataSkinned|null} perObjectData The object's per-object data.
-   * @param {Tr2Material|null} _effect The effect for the list.
-   * @param {Tr2Material|null} _reversedEffect The reversed-order effect for the list.
    * @param {number} depth The transparent sort key.
    * @returns {void}
    */
-  static renderResource(renderable, batches, batchType, perObjectData, _effect, _reversedEffect, depth)
+  static renderResource(renderable, batches, list, perObjectData, depth)
   {
     const mesh = renderable.mesh;
     if (mesh === null || perObjectData === null) return;
 
-    const list = batchType === TriBatchType.TRIBATCHTYPE_DECAL || batchType === TriBatchType.TRIBATCHTYPE_DECAL_PREPASS
-      ? TriBatchType.TRIBATCHTYPE_OPAQUE : batchType;
     const areas = mesh.GetAreas(list);
     if (!areas) return;
     const geometry = mesh.GetGeometryResource();

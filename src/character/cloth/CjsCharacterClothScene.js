@@ -3,12 +3,12 @@ import { meta, SettingApplies, SettingCategory } from "#schema";
 import { CjsCharacterClothSolver } from "./CjsCharacterClothSolver.js";
 
 /**
- * The cloth simulation of one interior scene: the scene makes one, hands it to each dynamic that enters, and runs it
- * each frame. A cloth actor's garment enters it when the actor makes the garment (`Tr2ClothingActor.AddToApexScene`)
- * and leaves it when the actor lets the garment go. Its `PostUpdate`, after the dynamics have handed their actors the
+ * The cloth simulation of one interior scene, or of one space interior (`CjsSpaceInterior`): its holder makes one, hands
+ * it to each dynamic that enters, and runs it each frame. A cloth actor's garment enters it when the actor makes the
+ * garment (`Tr2ClothingActor.AddToApexScene`) and leaves it when the actor lets the garment go. Its `PostUpdate`, after the dynamics have handed their actors the
  * pose, steps each garment with the CPU solver (`clothSolver` `cpu`), or leaves it on its targets (`off`), and computes
- * its helper joints; a garment whose actor teleported starts again on its targets. Its `PreRender`, before the scene's
- * passes, does nothing on the CPU.
+ * its helper joints; a garment whose actor teleported starts again on its targets. Its `PreRender`, before the interior
+ * scene's passes, does nothing on the CPU, and a space interior does not call it.
  *
  * Its Carbon counterpart is `Tr2ApexScene`, removed with APEX in trinity dbc510a98 (`Apex/Tr2ApexScene.h:21-136`,
  * `.cpp` at dbc510a98~1): `Tr2InteriorScene` made one and called its `PostUpdate` and `PreRender` at the same points
