@@ -147,7 +147,7 @@ export class AudioGameObject extends IWorldPosition
   PlayAudioEvent(eventName)
   {
     if (!this.audioEmitter || !eventName) return 0;
-    return this.audioEmitter.SendEvent(String(eventName)) ?? 0;
+    return this.audioEmitter.SendEvent(String(eventName));
   }
 
   /**
