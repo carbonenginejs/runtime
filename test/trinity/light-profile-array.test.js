@@ -138,6 +138,20 @@ test("a prepared profile resource holds its slice and packs its slice index bias
     assert.equal(resource.GetTextureIndex(), index);
 });
 
+test("a profile the array refused packs 1 and samples slice 0, as Carbon does (Tr2Light.cpp:145; CE-408)", () =>
+{
+    const manager = new Tr2LightManager();
+    const resource = resourceIdentityFixture(new Tr2LightProfileRes(), "res:/lights/refused.ies");
+    resource._DoPrepare();
+    prepareResourceFixture(resource);
+
+    manager.AddLight(lightWith(resource));
+    manager.ResolveLightData();
+
+    assert.equal(resource.GetTextureIndex(), 0, "a refused element reads 0");
+    assert.equal(packedProfileSlot(manager), 1, "index + 1, the slot of slice 0");
+});
+
 test("unloading a profile releases its slice for reuse", () =>
 {
     const array = Tr2LightManager.getLightProfileArray();
@@ -151,7 +165,7 @@ test("unloading a profile releases its slice for reuse", () =>
     assert.equal(array.GetElementCount(), before + 1);
 
     resource.Shutdown();
-    assert.equal(resource.GetTextureIndex(), -1, "unload releases the slice");
+    assert.equal(resource.GetTextureIndex(), 0, "unload releases the slice; with no element the index reads 0, as Carbon (CE-408)");
     assert.equal(array.GetElementCount(), before + 1, "the released slot is still counted (cpp:91-94)");
     assert.equal(array.GetElement(index), null, "but it holds nothing");
 

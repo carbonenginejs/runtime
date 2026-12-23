@@ -251,7 +251,7 @@ test("a runtime texture parameter renews a cached texture it binds; a texture re
 });
 
 
-test("the light manager asks a profile IsGood where it packs it, and packs none while it loads", async () =>
+test("the light manager asks a profile IsGood where it packs it, and packs slice 0 while it loads, as Carbon (CE-408)", async () =>
 {
   const { Tr2LightManager } = await import("../../npm/dist/trinity/index.js");
   const { Tr2LightProfileRes } = await import("../../npm/dist/trinity/resources/index.js");
@@ -261,7 +261,7 @@ test("the light manager asks a profile IsGood where it packs it, and packs none 
   let renewals = 0;
   profile.KeepAlive = () => { renewals += 1; };
 
-  assert.equal(manager._ProfileSlot(profile), 0, "loading: no profile");
+  assert.equal(manager._ProfileSlot(profile), 1, "loading: no element yet, so index 0 + 1, the slot of slice 0 (Tr2Light.cpp:145; CE-408)");
   // Readiness renews use; repeated checks remain safe.
   assert.equal(renewals, 1, "and asking renewed it once");
 });

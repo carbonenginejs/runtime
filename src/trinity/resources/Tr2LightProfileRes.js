@@ -160,21 +160,16 @@ export class Tr2LightProfileRes extends BlueAsyncRes
   }
 
   /**
-   * The texture-array slice this profile occupies, or -1 when unregistered.
+   * Carbon Tr2LightProfileRes::GetTextureIndex (cpp:63-66): the texture-array slice this profile occupies. An element
+   * not yet taken, or one the array refused, reports 0 (Tr2TextureArrayElement::GetElementIndex), the same as slice 0.
    *
-   * Carbon returns the raw element index and an INVALID handle reports 0
-   * (Tr2TextureArrayElement, cpp:216-219) - indistinguishable from slot 0,
-   * with the +1 bias left to consumers. The -1 sentinel here is deliberate
-   * (matching the proven ccpwgl port): the consumer maps negative to the
-   * biased 0, and an unloaded profile can never alias slot 0.
-   *
-   * @adapted
-   * @returns {number} Slice index, or -1.
+   * @implemented
+   * @returns {number} Slice index.
    * @carbon
    */
   GetTextureIndex()
   {
-    return this._element !== null && this._element.IsValid() ? this._element.GetElementIndex() : -1;
+    return this._element === null ? 0 : this._element.GetElementIndex();
   }
 
 

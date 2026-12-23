@@ -1727,20 +1727,20 @@ export class Tr2LightManager extends Tr2DeviceResource
    * (Tr2LightProfileRes.cpp:95-99). The profile is Carbon's m_lightProfile, a
    * Tr2LightProfileRes.
    *
-   * @adapted Ours: a profile that is not good, or has no slice, packs 0 (no profile); Carbon packs its element
-   *   index + 1, and an element not yet taken reports 0, so it would sample slice 0.
+   * Bug (Tr2Light.cpp:145; Carbon known defect CE-408): a profile whose element is not yet taken, or was refused,
+   * reports index 0 and packs 1, so it samples slice 0 until it has its own.
+   *
+   * @adapted Ours: the manager packs the slot from the record's profile (Tr2Light.cpp:145 packs it into the record),
+   *   and asks the profile IsGood there, which renews it.
    * @param {Tr2LightProfileRes|null} profile Resource bound to this light.
    * @returns {number} Packed profile slot, or zero while unavailable.
    */
   _ProfileSlot(profile)
   {
     if (!profile) return 0;
-    // Asked where it is used, once per packed light per frame: renews the
-    // profile and packs "no profile" while it is not good, which is what a
-    // loading profile without a bitmap already packed (BlueAsyncRes.IsGood).
-    if (!profile.IsGood()) return 0;
-    const index = profile.GetTextureIndex();
-    return index >= 0 ? index + 1 : 0;
+    // Asked where it is used, once per packed light per frame: renews the profile (resource lifecycle).
+    profile.IsGood();
+    return profile.GetTextureIndex() + 1;
   }
 
   /**
