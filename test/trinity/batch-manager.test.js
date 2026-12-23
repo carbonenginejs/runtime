@@ -155,7 +155,7 @@ test("undeclared renderables fall back to Carbon-style GetBatches per batch type
   assert.equal(batchMap.GetAccumulator(OPAQUE).GetBatchCount(), 1);
 });
 
-test("scene-global collectors run after the per-renderable pass", () =>
+test("scene-global collectors run before the per-renderable pass, where Carbon commits the quads (EveSpaceScene.cpp:1571-1575)", () =>
 {
   const order = [];
   const producer = {
@@ -179,7 +179,7 @@ test("scene-global collectors run after the per-renderable pass", () =>
   manager.Initialize();
 
   const batchMap = manager.Collect([ makeRenderable({ batchProducerType: "geometry" }) ]);
-  assert.deepEqual(order, [ "build", "collector" ]);
+  assert.deepEqual(order, [ "collector", "build" ]);
   assert.equal(batchMap.GetAccumulator(TRANSPARENT).GetBatchCount(), 1);
 
   assert.throws(

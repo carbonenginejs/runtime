@@ -108,12 +108,13 @@ export class CjsBatchManager
     return this;
   }
 
-  // Registers a scene-global collector (e.g. the quad or instanced-mesh family):
-  // Collect(renderables, batchMap, reason) runs once per frame after the
-  // per-renderable pass (Carbon precedent: Tr2QuadRenderer, EveInstancedMeshManager).
+  // Registers a scene-global collector (the quad renderer's batches):
+  // Collect(renderables, batchMap, reason) runs once per frame before the
+  // per-renderable pass, where Carbon's GatherBatches commits the quad
+  // renderer's batches (EveSpaceScene.cpp:1571-1575).
 
   /**
-   * Registers a scene-global collector whose Collect runs once per frame after
+   * Registers a scene-global collector whose Collect runs once per frame before
    * the per-renderable pass; must also be called before Initialize.
    *
    * @param {string} name The collector's unique name.
@@ -179,15 +180,16 @@ export class CjsBatchManager
   //    fresh per-object data from the TRANSPARENT accumulator per renderable -
   //    insertion order IS the draw order (order-preserving accumulator).
   //
-  // Scene-global collectors run after; Finalize sorts/group-counts every
+  // Scene-global collectors run first, before the renderables, as Carbon's
+  // GatherBatches commits the quads (cpp:1571-1575); Finalize sorts/group-counts every
   // accumulator. renderContext supplies the relocated view position (Carbon
   // reads a renderer global). Returns the finalized batch map.
 
   /**
    * Runs the per-frame CPU collection over pre-culled renderables - prepare,
-   * per-renderable build into every non-transparent type, then a back-to-front
-   * transparent pass, then the scene-global collectors - and returns the
-   * finalized batch map.
+   * the scene-global collectors, per-renderable build into every non-transparent
+   * type, then a back-to-front transparent pass - and returns the finalized batch
+   * map.
    *
    * @param {Iterable<ITr2Renderable>|null} renderables The pre-culled renderables; null entries are skipped.
    * @param {number} [reason] The `Tr2RenderReason`; defaults to `TR2RENDERREASON_NORMAL`.
@@ -208,6 +210,11 @@ export class CjsBatchManager
     // it; without a store, an eager-fill renderable throws (setup error).
     const store = renderContext ? renderContext.GetTriPoolAllocator() : null;
     if (store) batchMap.SetTriPoolAllocator(store);
+
+    for (const collector of this._collectors.values())
+    {
+      collector.Collect(renderables ?? [], batchMap, reason);
+    }
 
     const collectsTransparent = this._batchTypes.includes(TRANSPARENT);
     const transparents = [];
@@ -260,11 +267,6 @@ export class CjsBatchManager
         const perObjectData = renderable.GetPerObjectData(transparentAccumulator);
         renderable.GetBatches(transparentAccumulator, TRANSPARENT, perObjectData, reason);
       }
-    }
-
-    for (const collector of this._collectors.values())
-    {
-      collector.Collect(renderables ?? [], batchMap, reason);
     }
 
     batchMap.Finalize();
