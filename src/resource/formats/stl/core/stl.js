@@ -108,7 +108,7 @@ function readFloat32(view, offset)
 
 function isZeroNormal(normal)
 {
-    return Math.hypot(normal[0], normal[1], normal[2]) <= 1e-20;
+    return Math.sqrt(normal[0] * normal[0] + normal[1] * normal[1] + normal[2] * normal[2]) <= 1e-20;
 }
 
 /**

@@ -1101,8 +1101,11 @@ function resampleCubicSpline(knots, controls, dimension, label, normalize = fals
                 const actual = local === 0.5 ? middle.value : sample(segment, probeAmount);
                 error = Math.max(error, normalize
                     ? quaternionInterpolationError(actual, left.value, right.value, local, label)
-                    : Math.hypot(...actual.map((value, index) =>
-                        value - (left.value[index] + (right.value[index] - left.value[index]) * local))));
+                    : Math.sqrt(actual.reduce((sum, value, index) =>
+                    {
+                        const difference = value - (left.value[index] + (right.value[index] - left.value[index]) * local);
+                        return sum + difference * difference;
+                    }, 0)));
             }
             if (error <= tolerance)
             {
@@ -1163,7 +1166,9 @@ function validateSamplerInterpolation(interpolation)
 
 function normalizeVector(value, label)
 {
-    const length = Math.hypot(...value);
+    let lengthSq = 0;
+    for (const component of value) lengthSq += component * component;
+    const length = Math.sqrt(lengthSq);
     if (!(length > 0) || !Number.isFinite(length))
     {
         throw new Error(`CjsGltfFormat: CUBICSPLINE ${label} produced a zero or non-finite quaternion`);

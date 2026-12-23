@@ -173,11 +173,10 @@ export function maxMorphDisplacement(position = [], basePosition = [])
     let maximum = 0;
     for (let index = 0; index < position.length; index += 3)
     {
-        maximum = Math.max(maximum, Math.hypot(
-            (position[index] ?? 0) - (basePosition[index] ?? 0),
-            (position[index + 1] ?? 0) - (basePosition[index + 1] ?? 0),
-            (position[index + 2] ?? 0) - (basePosition[index + 2] ?? 0)
-        ));
+        const dx = (position[index] ?? 0) - (basePosition[index] ?? 0);
+        const dy = (position[index + 1] ?? 0) - (basePosition[index + 1] ?? 0);
+        const dz = (position[index + 2] ?? 0) - (basePosition[index + 2] ?? 0);
+        maximum = Math.max(maximum, Math.sqrt(dx * dx + dy * dy + dz * dz));
     }
     return maximum;
 }

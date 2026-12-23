@@ -3178,11 +3178,10 @@ function computeMaxDisplacement(basePositions, targetPositions)
     let maxDisplacement = 0;
     for (let i = 0; i < Math.min(basePositions.length, targetPositions.length); i += 3)
     {
-        maxDisplacement = Math.max(maxDisplacement, Math.hypot(
-            targetPositions[i] - basePositions[i],
-            targetPositions[i + 1] - basePositions[i + 1],
-            targetPositions[i + 2] - basePositions[i + 2]
-        ));
+        const dx = targetPositions[i] - basePositions[i];
+        const dy = targetPositions[i + 1] - basePositions[i + 1];
+        const dz = targetPositions[i + 2] - basePositions[i + 2];
+        maxDisplacement = Math.max(maxDisplacement, Math.sqrt(dx * dx + dy * dy + dz * dz));
     }
     return cleanFloat(maxDisplacement);
 }
@@ -5664,9 +5663,9 @@ function decomposeMatrix4(matrix)
 {
     const
         scale = [
-            Math.hypot(matrix[0], matrix[4], matrix[8]) || 1,
-            Math.hypot(matrix[1], matrix[5], matrix[9]) || 1,
-            Math.hypot(matrix[2], matrix[6], matrix[10]) || 1
+            Math.sqrt(matrix[0] * matrix[0] + matrix[4] * matrix[4] + matrix[8] * matrix[8]) || 1,
+            Math.sqrt(matrix[1] * matrix[1] + matrix[5] * matrix[5] + matrix[9] * matrix[9]) || 1,
+            Math.sqrt(matrix[2] * matrix[2] + matrix[6] * matrix[6] + matrix[10] * matrix[10]) || 1
         ],
         rotationMatrix = [
             matrix[0] / scale[0], matrix[1] / scale[1], matrix[2] / scale[2],
@@ -6041,7 +6040,7 @@ function transformVectorMatrix4(vector, matrix)
  */
 function normalizeVector3(vector)
 {
-    const length = Math.hypot(vector[0], vector[1], vector[2]);
+    const length = Math.sqrt(vector[0] * vector[0] + vector[1] * vector[1] + vector[2] * vector[2]);
     if (length === 0)
     {
         return [ 0, 0, 0 ];
@@ -6057,7 +6056,7 @@ function normalizeVector3(vector)
  */
 function normalizeQuaternion(quaternion)
 {
-    const length = Math.hypot(quaternion[0], quaternion[1], quaternion[2], quaternion[3]);
+    const length = Math.sqrt(quaternion[0] * quaternion[0] + quaternion[1] * quaternion[1] + quaternion[2] * quaternion[2] + quaternion[3] * quaternion[3]);
     if (length === 0)
     {
         return [ 0, 0, 0, 1 ];
