@@ -220,7 +220,8 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    * non-blinking sprite of one scale. Named after scale, the parameter that
    * carries its meaning (docs 22d1237). Adapted: returns the new item.
    *
-   * @adapted JavaScript has no overloads, so the Add( pos, scale, ... ) overload is named; returns the new item.
+   * @adapted JavaScript has no overloads, so the Add( pos, scale, ... ) overload is named; returns the new item, and
+   *   calls _AddItem where Carbon calls the blink overload.
    * @param {vec3} pos The sprite position.
    * @param {number} scale The sprite scale, used as both the minimum and maximum scale.
    * @param {vec4} color The sprite colour.
@@ -239,6 +240,8 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    * blink parameters that carry its meaning. Adapted: returns the new item.
    *
    * @adapted JavaScript has no overloads, so the Add( pos, blinkRate, ... ) overload is named; returns the new item.
+   *   The item is built and appended by _AddItem, which converts the five scalars with Number() and pushes to the list
+   *   where Carbon calls Add( item ).
    * @param {vec3} pos The sprite position.
    * @param {number} blinkRate The blink rate.
    * @param {number} blinkPhase The blink phase.
