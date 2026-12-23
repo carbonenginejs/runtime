@@ -651,7 +651,9 @@ export class EveTurretSet extends IInitialize
    * Allocates float IDs0..23 (EveTurretSet.cpp:296-313). JS explicitly frees
    * the previous allocation before replacing the native value-owned handle.
    *
-   * @adapted no destructors: the previous allocation is freed explicitly before it is replaced.
+   * @adapted the shared buffer answers a new allocation where Carbon's fills m_instanceBuffer in place, so it is
+   *   assigned only when the allocation succeeds. Added: a valid previous allocation is freed first, through its own
+   *   parent; Carbon allocates over it without freeing it.
    * @carbon
    */
   InitializeInstanceBuffer()
@@ -1063,7 +1065,8 @@ export class EveTurretSet extends IInitialize
    * The native dynamic cast resolves through optional Audio type registration;
    * animation controls retain the existing sampler adaptation.
    *
-   * @adapted JavaScript has no dynamic_cast, so the emitter interface is looked up by its registered name.
+   * @adapted SendEventToAudEmitter's body is written out here, with the emitter interface looked up by its registered
+   *   name and skipped when none is registered; the PlayAnimation loops run through _playAll.
    */
   EnterStateIdle()
   {
@@ -1173,7 +1176,8 @@ export class EveTurretSet extends IInitialize
    * active, then its current muzzle joint (EveTurretSet.cpp:1535-1561).
    * The optional JS output array avoids a native matrix return allocation.
    *
-   * @adapted JavaScript has no value types, so the matrix is written into a caller-owned out.
+   * @adapted JavaScript has no value types, so the matrix is written into a caller-owned out. GetClosestTurret stands
+   *   for the turret output of GetClosestTurretAndLocator.
    * @param {number} muzzle The muzzle index; 0 by default.
    * @param {mat4} out Receives the transform.
    * @returns {mat4} out
@@ -1416,7 +1420,8 @@ export class EveTurretSet extends IInitialize
    * Caches every mesh on skeleton zero in skeleton-bone order (cpp:524-592).
    * The decoder's plain CMF data replaces native cmf records; corners retain native order.
    *
-   * @adapted no CMF SDK here: reads the decoder's plain CMF records.
+   * @adapted no CMF SDK here: reads the decoder's plain CMF records, and the bone names from the resource's skeleton
+   *   record. The CCP_ASSERT that the resource uses CMF is left out.
    * @carbon
    * @param {object|null} cmfData The decoded CMF data; read from the geometry resource when null.
    * @param {object|null} skeleton The skeleton; this set's skeleton when null.
@@ -1465,7 +1470,9 @@ export class EveTurretSet extends IInitialize
    * The GR2 decoder exposes mesh indices, minBounds/maxBounds and plain joint names;
    * the existing CPU sequencer supplies the native model-instance readiness gate.
    *
-   * @adapted no Granny SDK here: reads the decoder's plain Granny records.
+   * @adapted no Granny SDK here: reads the decoder's plain Granny records. The first turret's sequencer stands for its
+   *   grnModelInstance as the readiness test, the set's skeleton record for its grnSkeleton, and FindJoint for
+   *   GrannyFindBoneByName. The CCP_ASSERT that the resource does not use CMF is left out.
    * @carbon
    * @param {object|null} fi The Granny shared info; read from the geometry resource when null.
    * @param {object|null} skeleton The skeleton; this set's skeleton when null.
@@ -1510,7 +1517,10 @@ export class EveTurretSet extends IInitialize
    * The existing JS sequencer supplies both GR2 and CMF world matrices; GR2 retains
    * model-zero initial-placement translation. No inverse-bind palette or mount transform is applied.
    *
-   * @adapted no Granny or CMF SDK here: the JS sampler supplies the world matrices of both formats.
+   * @adapted no Granny or CMF SDK here: the JS sampler supplies the world matrices of both formats, so one loop and one
+   *   sequencer test stand for Carbon's two branches. The box starts at +/-Infinity where Carbon uses +/-FLT_MAX;
+   *   BoundingSphereUpdate is written out; the CCP_ASSERT on the world transforms is left out. The Granny placement is
+   *   added when model 0 has one, where Carbon tests ModelCount.
    * @carbon
    * @param {object} turret The turret record.
    * @param {vec4|null} boundingSphere Receives the bounding sphere when given.
@@ -1701,7 +1711,9 @@ export class EveTurretSet extends IInitialize
    * (EveTurretSet.cpp:459-521). The JS sampler owns the decoded pose storage
    * in place of native CMF/Granny allocations.
    *
-   * @adapted no Granny or CMF SDK here: drops the JS sampler's pose in place of the native allocations.
+   * @adapted no Granny or CMF SDK here: drops the JS sampler's pose in place of the native allocations, after stopping
+   *   the sampler's animations and unbinding its geometry, and drops the turret's control entries. Added: the vertex
+   *   declaration handle and the element list are reset, which Carbon's Cleanup leaves.
    * @carbon
    */
   Cleanup()
@@ -1734,7 +1746,10 @@ export class EveTurretSet extends IInitialize
    * The shared JS sampler replaces native CMF/Granny allocations. The existing
    * CarbonVertexElements bridge translates decoded CMF usage names for the AL.
    *
-   * @adapted no Granny or CMF SDK here: the JS sampler and decoded records replace the native allocations.
+   * @adapted no Granny or CMF SDK here: the JS sampler and decoded records replace the native allocations. The
+   *   declaration is built from the mesh's decoded elements where Carbon reads the mesh's declaration handle, and the
+   *   skeleton record is kept here where Carbon's InitializeAnimation takes it. Added: returns while the resource is
+   *   not prepared, calls Cleanup first, and calls InitializeFiringEffect whether or not a skeleton was found.
    * @carbon
    * @param {TriGeometryRes} resource The geometry that finished loading.
    */
@@ -1780,7 +1795,10 @@ export class EveTurretSet extends IInitialize
    * updater's existing modifier phase runs native aiming after sampling and
    * before world composition; current-pitch queries reuse its hierarchy solver.
    *
-   * @adapted no Granny or CMF SDK here: Tr2GrannyAnimation samples both formats; aiming runs as its pose modifier.
+   * @adapted no Granny or CMF SDK here: Tr2GrannyAnimation samples both formats; aiming runs as its pose modifier,
+   *   which returns when the turret's world matrix has no inverse. It runs on every call, giving a sampler to each
+   *   record without one and rebuilding the bone mapping and dynamic bounds, where Carbon runs once, while the mapping
+   *   is empty; the skeleton comes from RebuildCachedData. Added: returns while the resource is not prepared.
    * @carbon
    */
   InitializeAnimation()
@@ -1853,7 +1871,10 @@ export class EveTurretSet extends IInitialize
    * on an absolute clock. Both names are resolved before stopping old playback.
    * This models the inspected CMF scheduler, not Granny SDK blend parity.
    *
-   * @adapted no Granny or CMF SDK here: JS control entries stand in for the native animation controls.
+   * @adapted no Granny or CMF SDK here: JS control entries stand in for the native animation controls, timed on the
+   *   set's own _animationTime where Carbon reads Tr2Renderer::GetAnimationTime. The names are looked up through the
+   *   turret's sampler, so an index out of range or a turret without a sampler returns before StopAnimation, where
+   *   Carbon calls StopAnimation first, which clears the animation queue.
    * @carbon
    * @param {number} turretIndex The turret index.
    * @param {string} animName The one-shot animation; empty for none.
@@ -1895,7 +1916,8 @@ export class EveTurretSet extends IInitialize
    * buffered requests (EveTurretSet.cpp:2657-2700). JS control metadata replaces
    * CMF player handles; a positive delay preserves playback until that time.
    *
-   * @adapted no Granny or CMF SDK here: JS control entries stand in for the native player handles.
+   * @adapted no Granny or CMF SDK here: JS control entries stand in for the native player handles, timed on the set's
+   *   own _animationTime where Carbon reads Tr2Renderer::GetAnimationTime.
    * @carbon
    * @param {number} turretIndex The turret index.
    * @param {number} delay The delay before playback stops.
@@ -1936,7 +1958,9 @@ export class EveTurretSet extends IInitialize
    * composes full joint transforms. Its sampled-pose snapshot prevents aiming
    * from accumulating when a stationary frame is repeated.
    *
-   * @adapted no Granny or CMF SDK here: the JS sampler is given the first eligible control and sampled.
+   * @adapted no Granny or CMF SDK here: the JS sampler is given the first eligible control and sampled, timed on the
+   *   set's own _animationTime where Carbon reads Tr2Renderer::GetAnimationTime; the system-bone aiming runs in the
+   *   sampler's pose modifier (InitializeAnimation), and GetAiming copies the tuning fields to the aiming object first.
    * @carbon
    */
   UpdateSingleTurrets()
@@ -2058,7 +2082,9 @@ export class EveTurretSet extends IInitialize
    * Boolean acceptance return; target admission remains owned by EveTurretTarget.
    * Audio dispatch resolves the native nominal cast through optional registration.
    *
-   * @adapted JavaScript has no dynamic_cast, so the emitter interface is looked up by its registered name.
+   * @adapted SendEventToAudEmitter's body is written out here, with the emitter interface looked up by its registered
+   *   name and skipped when none is registered. Returns what SetTargetable returns, or false for null, where Carbon
+   *   returns void.
    * @carbon
    * @param {ITriTargetable|null} object The object to target; null keeps the current target.
    * @returns {boolean} Whether the target accepted the object; false for null.
@@ -2121,7 +2147,9 @@ export class EveTurretSet extends IInitialize
    * get their sequencer from InitializeAnimation rather than Carbon's per-branch
    * CMF/Granny allocation; no second transform convention is used.
    *
-   * @adapted no Granny or CMF SDK here: a new turret record gets its sampler from InitializeAnimation.
+   * @adapted no Granny or CMF SDK here: a new turret record gets its sampler from InitializeAnimation, called for each
+   *   record added. The index is coerced with Number(turretIndex) >>> 0; returns false for an index at or above
+   *   MAX_TURRETS_PER_SET and true otherwise, where Carbon returns void. Added: visibleCount is set to the record count
    * @carbon
    * @param {number} turretIndex The turret index, read as an unsigned 32-bit integer.
    * @param {mat4} localMatrix The locator matrix.
@@ -2521,7 +2549,8 @@ export class EveTurretSet extends IInitialize
    * decoding cannot reach the AL. The explicit two-stream batch prevents
    * generic realization from overwriting its instance data. Returns commit status.
    *
-   * @adapted Ours: asks the effect IsGood too and creates the LOD's allocations at first draw.
+   * @adapted Ours: asks the effect IsGood too and creates the LOD's allocations at first draw. Returns false when
+   *   nothing is drawn and otherwise what Commit returns, where Carbon returns void.
    * @carbon
    * @param {ITriRenderBatchAccumulator} batches The accumulator that receives the batch.
    * @param {number} batchType A TriBatchType value; only opaque draws.
@@ -2620,7 +2649,8 @@ export class EveTurretSet extends IInitialize
    * size. JS realizes cold geometry through the shared Trinity allocator and
    * returns commit status; native commits without the opaque validity check.
    *
-   * @adapted Ours: asks the effect IsGood too and creates the LOD's allocations at first draw.
+   * @adapted Ours: asks the effect IsGood too and creates the LOD's allocations at first draw. Returns false when
+   *   nothing is drawn and otherwise what Commit returns, where Carbon returns void.
    * @carbon
    * @param {ITriRenderBatchAccumulator} batches The accumulator that receives the batch.
    * @param {Tr2PerObjectData|null} perObjectData The per-object data set on the batch.
@@ -2658,7 +2688,10 @@ export class EveTurretSet extends IInitialize
    * JS uses canonical RawData records and concatenates the existing sampler
    * palettes into the shared Float4x3 ring, with one upload per frame.
    *
-   * @adapted JavaScript has no structs, so the constants are set by name on RawData records.
+   * @adapted JavaScript has no structs, so the constants are set by name on RawData records. The palette is a retained
+   *   Float32Array sized for the visible turrets, filled from the sampler's mesh-bone matrices, where Carbon allocates
+   *   from the accumulator for every turret and multiplies inverse bind by world per bone. Ours: where the backend has
+   *   bone blocks the record carries the palette as one and both bone offsets are 0.
    * @carbon
    * @param {ITriRenderBatchAccumulator} accumulator The accumulator the constant data is allocated from.
    * @returns {object|null} The { vs, ps } record, with the bone block when one is used; null without good geometry.
