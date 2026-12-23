@@ -1,5 +1,5 @@
 import { CjsAvatarModelData } from "../CjsAvatarModelData.js";
-import { blue, IRoot } from "#blue";
+import { blue, BluePaths, IRoot } from "#blue";
 import { meta } from "#schema";
 import { LOADOBJECT_INIT_FLAG } from "#consts/blue";
 import { TriBatchType } from "#consts/graphics";
@@ -3906,29 +3906,25 @@ export class CjsAvatarDataMgr extends IRoot
     /**
      * Indexes every configured character source's kind through `blue.paths`, once per `SetData`, sorts the paths for the
      * listing doors (`_ListSources`), and registers the character object builders on Blue's resMan with this index
-     * answering each path's kind (`_RegisterBuilders`).
+     * answering each path's kind (`_RegisterBuilders`). Each root is listed once (`BluePaths.Filter`) and every file in
+     * it is matched against the excludes and the rows in memory (`BluePaths.filterGlob`), in place of one walk per
+     * pattern; where two rows match a file, the later row's kind is the file's.
      * @returns {void}
      */
     _IndexSources()
     {
         if (this._sourceKinds !== null) return;
         const configuration = CjsCharacterLibraryConfiguration.shipped();
-
-        const excluded = new Set();
-        for (const root of configuration.roots)
-        {
-            for (const pattern of configuration.excludes)
-            {
-                for (const path of blue.paths.Filter(root, pattern)) excluded.add(path);
-            }
-        }
+        const rows = configuration.getRows().map(row => ({ kind: row.kind, match: BluePaths.filterGlob(row.match) }));
 
         const sourceKinds = new Map();
-        for (const row of configuration.getRows())
+        for (const root of configuration.roots)
         {
-            for (const path of blue.paths.Filter(row.match))
+            const excludes = configuration.excludes.map(pattern => BluePaths.filterGlob(root + pattern));
+            for (const path of blue.paths.Filter(root, () => true))
             {
-                if (!excluded.has(path)) sourceKinds.set(path, row.kind);
+                if (excludes.some(exclude => exclude.test(path))) continue;
+                for (const row of rows) if (row.match.test(path)) sourceKinds.set(path, row.kind);
             }
         }
         this._sourceKinds = sourceKinds;
