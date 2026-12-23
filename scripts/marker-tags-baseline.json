@@ -20,7 +20,7 @@
     "src/trinity/core/batch/TriRenderBatch/Tr2RenderBatch.js": 3,
     "src/trinity/core/device/Tr2GpuBuffer.js": 1,
     "src/trinity/core/device/Tr2GpuStructuredBuffer.js": 1,
-    "src/trinity/core/lighting/Tr2LightManager.js": 1,
+    "src/trinity/core/lighting/Tr2LightManager.js": 2,
     "src/trinity/core/line/Tr2BoundingLineSet.js": 1,
     "src/trinity/core/line/Tr2CurveLineSet.js": 1,
     "src/trinity/core/line/Tr2LineGraph.js": 1,

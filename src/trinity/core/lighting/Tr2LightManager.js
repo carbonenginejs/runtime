@@ -1730,7 +1730,7 @@ export class Tr2LightManager extends Tr2DeviceResource
    * first pack instead; same array, same first-fit slot, one seam later.
    * The profile is Carbon's m_lightProfile, a Tr2LightProfileRes.
    *
-   * @adapted Ours: the manager registers a profile's bitmap in the profile array, as the resource layer cannot import trinity
+   * @adapted
    * @param {Tr2LightProfileRes|null} profile Resource bound to this light.
    * @returns {number} Packed profile slot, or zero while unavailable.
    */
