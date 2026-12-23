@@ -83,10 +83,12 @@ export const RawDataType = Object.freeze({
 });
 
 /**
- * Encoders: (floats, uints, field, value) -> void. `field` is the resolved
- * layout entry { offset, size, elements, encoding } with offset RELATIVE to
- * the slice start (the views are already sliced to this struct's slot).
- * `size` is the DESTINATION footprint in floats per element.
+ * Encoders: (floats, uints, field, value, offset, elements) -> void. `field` is
+ * the resolved layout entry { offset, size, elements, encoding }; `offset` is
+ * where the write starts, RELATIVE to the slice start (the views are already
+ * sliced to this struct's slot), and `elements` how many elements it covers -
+ * the whole field, or one element of an array field. `size` is the
+ * DESTINATION footprint in floats per element.
  */
 // Module scratch for wrapping a scalar write. Written and consumed inside one
 // synchronous encoder call, so it never outlives the statement that filled it.
@@ -102,14 +104,14 @@ function SCALAR_SCRATCH_SET(value)
 
 
 export const RawDataEncoders = Object.freeze({
-  [RawDataType.MATRIX](floats, _uints, field, value)
+  [RawDataType.MATRIX](floats, _uints, field, value, offset, elements)
   {
     const n = Math.sqrt(field.size);
 
-    for (let element = 0; element < field.elements; element++)
+    for (let element = 0; element < elements; element++)
     {
       const source = element * field.size;
-      const destination = field.offset + element * field.size;
+      const destination = offset + element * field.size;
 
       // Transpose on the shared byte layout: buffer(r,c) = value(c,r). This is
       // exactly Carbon's `= Transpose(m)` staging fill.
@@ -123,46 +125,55 @@ export const RawDataEncoders = Object.freeze({
     }
   },
 
-  [RawDataType.VECTOR](floats, _uints, field, value)
+  [RawDataType.VECTOR](floats, _uints, field, value, offset, elements)
   {
-    const total = field.size * field.elements;
+    const total = field.size * elements;
+
+    // A whole value copies in one call; an element read from the many value types written here would box.
+    if (value.length === total) return void floats.set(value, offset);
 
     for (let index = 0; index < total; index++)
     {
-      floats[field.offset + index] = value[index];
+      floats[offset + index] = value[index];
     }
   },
 
-  [RawDataType.UINT](_floats, uints, field, value)
+  [RawDataType.UINT](_floats, uints, field, value, offset, elements)
   {
-    const total = field.size * field.elements;
+    const total = field.size * elements;
+
+    // A Uint32Array stores ToUint32 of each value, as `>>> 0` does.
+    if (value.length === total) return void uints.set(value, offset);
 
     for (let index = 0; index < total; index++)
     {
-      uints[field.offset + index] = value[index] >>> 0;
+      uints[offset + index] = value[index] >>> 0;
     }
   },
 
-  [RawDataType.INT](_floats, uints, field, value)
+  [RawDataType.INT](_floats, uints, field, value, offset, elements)
   {
-    const total = field.size * field.elements;
+    const total = field.size * elements;
 
     // Uint32 assignment stores the two's-complement bit pattern, which is
-    // exactly what a signed lane needs (-1 -> 0xFFFFFFFF).
+    // exactly what a signed lane needs (-1 -> 0xFFFFFFFF); ToUint32 of the value
+    // and of its `| 0` are the same bits.
+    if (value.length === total) return void uints.set(value, offset);
+
     for (let index = 0; index < total; index++)
     {
-      uints[field.offset + index] = value[index] | 0;
+      uints[offset + index] = value[index] | 0;
     }
   },
 
-  [RawDataType.MATRIX_3X4](floats, _uints, field, value)
+  [RawDataType.MATRIX_3X4](floats, _uints, field, value, offset, elements)
   {
     // Column-stride pack of a 16-float mat4 into 12 floats (size must be 12):
     // rows come from (v0,v4,v8,v12) / (v1,v5,v9,v13) / (v2,v6,v10,v14).
-    for (let element = 0; element < field.elements; element++)
+    for (let element = 0; element < elements; element++)
     {
       const source = element * 16;
-      const destination = field.offset + element * field.size;
+      const destination = offset + element * field.size;
 
       for (let row = 0; row < 3; row++)
       {
@@ -234,17 +245,13 @@ export class RawData extends CjsConstantPayload
   }
 
   /**
-   * Resolve a field, optionally narrowed to ONE element of an array field.
-   * The narrowed view shifts the offset by element * size and clamps
-   * elements to 1, so every verb writes exactly one slot and the unwritten
-   * tail keeps its arena bytes (Carbon's visible-turrets-only fill).
+   * Resolve a field by name.
    *
    * @param {string} name The field name.
-   * @param {number} [element] The array element to narrow to; omitted for the whole field.
-   * @returns {object} The field, or a one-element view of it.
+   * @returns {object} The layout field { offset, size, elements, encoding }.
    * @throws {Error} For an unknown field.
    */
-  _Field(name, element)
+  _Field(name)
   {
     const field = this._layout.fields[name];
 
@@ -253,9 +260,26 @@ export class RawData extends CjsConstantPayload
       throw new Error(`RawData: unknown field "${name}"`);
     }
 
+    return field;
+  }
+
+  /**
+   * Where a verb starts in a field: the field itself, or ONE element of an
+   * array field, shifted by element * size. A narrowed verb covers exactly one
+   * slot, so the unwritten tail keeps its arena bytes (Carbon's
+   * visible-turrets-only fill).
+   *
+   * @param {object} field The resolved field.
+   * @param {string} name The field name, used in error messages.
+   * @param {number} [element] The array element; omitted for the whole field.
+   * @returns {number} The lane offset.
+   * @throws {Error} For an element out of range.
+   */
+  static _Offset(field, name, element)
+  {
     if (element === undefined)
     {
-      return field;
+      return field.offset;
     }
 
     if (!Number.isInteger(element) || element < 0 || element >= field.elements)
@@ -263,12 +287,7 @@ export class RawData extends CjsConstantPayload
       throw new Error(`RawData: element ${element} is out of range for field "${name}" (elements: ${field.elements})`);
     }
 
-    return {
-      offset: field.offset + element * field.size,
-      size: field.size,
-      elements: 1,
-      encoding: field.encoding
-    };
+    return field.offset + element * field.size;
   }
 
   /**
@@ -284,7 +303,7 @@ export class RawData extends CjsConstantPayload
   Set(name, value, element)
   {
     this._NotMatrix(name, "Set");
-    this._Write(this._Field(name, element), name, value);
+    this._Write(this._Field(name), name, value, element);
   }
 
   /**
@@ -299,12 +318,13 @@ export class RawData extends CjsConstantPayload
    */
   Copy(name, out, element)
   {
-    const field = this._Field(name, element);
-    const total = field.size * field.elements;
+    const field = this._Field(name);
+    const offset = RawData._Offset(field, name, element);
+    const total = field.size * (element === undefined ? field.elements : 1);
 
     for (let index = 0; index < total; index++)
     {
-      out[index] = this._floats[field.offset + index];
+      out[index] = this._floats[offset + index];
     }
 
     return out;
@@ -328,7 +348,7 @@ export class RawData extends CjsConstantPayload
   SetAndTranspose(name, value)
   {
     this._AssertMatrix(name);
-    this._Write(this._Field(name, undefined), name, value);
+    this._Write(this._Field(name), name, value);
   }
 
   /**
@@ -342,7 +362,7 @@ export class RawData extends CjsConstantPayload
   SetAndTransposeIndex(name, index, value)
   {
     this._AssertMatrix(name);
-    this._Write(this._Field(name, index), name, value);
+    this._Write(this._Field(name), name, value, index);
   }
 
   /**
@@ -359,7 +379,7 @@ export class RawData extends CjsConstantPayload
   SetWithoutTransposing(name, value)
   {
     this._AssertMatrix(name);
-    this._CopyMatrix(this._Field(name, undefined), name, value);
+    this._CopyMatrix(this._Field(name), name, value);
   }
 
   /**
@@ -373,7 +393,7 @@ export class RawData extends CjsConstantPayload
   SetWithoutTransposingIndex(name, index, value)
   {
     this._AssertMatrix(name);
-    this._CopyMatrix(this._Field(name, index), name, value);
+    this._CopyMatrix(this._Field(name), name, value, index);
   }
 
   /**
@@ -381,17 +401,18 @@ export class RawData extends CjsConstantPayload
    *
    * @param {object} field The resolved field.
    * @param {string} name The field name, used in error messages.
-   * @param {ArrayLike<number>} value The values; the length must equal the field's lane count.
+   * @param {ArrayLike<number>} value The values; the length must equal the lane count written.
+   * @param {number} [element] The array element; omitted for the whole field.
    * @throws {Error} When the length differs.
    */
-  _CopyMatrix(field, name, value)
+  _CopyMatrix(field, name, value, element)
   {
-    const count = field.size * field.elements;
+    const count = field.size * (element === undefined ? field.elements : 1);
     if (!value || value.length !== count)
     {
       throw new Error(`RawData: field "${name}" requires exactly ${count} matrix lanes`);
     }
-    this._floats.set(value, field.offset);
+    this._floats.set(value, RawData._Offset(field, name, element));
     this._dirty = true;
   }
 
@@ -406,7 +427,7 @@ export class RawData extends CjsConstantPayload
   SetIndex(name, index, value)
   {
     this._NotMatrix(name, "SetIndex");
-    this._Write(this._Field(name, index), name, value);
+    this._Write(this._Field(name), name, value, index);
   }
 
   /**
@@ -415,9 +436,10 @@ export class RawData extends CjsConstantPayload
    * @param {object} field The resolved field.
    * @param {string} name The field name, used in error messages.
    * @param {number|ArrayLike<number>} value The logical value.
+   * @param {number} [element] The array element to write; omitted for the whole field.
    * @throws {Error} When the field's encoding has no encoder.
    */
-  _Write(field, name, value)
+  _Write(field, name, value, element)
   {
     const encoder = RawDataEncoders[field.encoding];
 
@@ -426,7 +448,8 @@ export class RawData extends CjsConstantPayload
       throw new Error(`RawData: no encoder for encoding "${field.encoding}" (field "${name}")`);
     }
 
-    encoder(this._floats, this._uints, field, this._Normalize(field, name, value));
+    const elements = element === undefined ? field.elements : 1;
+    encoder(this._floats, this._uints, field, this._Normalize(field, name, value, elements), RawData._Offset(field, name, element), elements);
 
     // DELIBERATE DEVIATION: a write marks the record dirty, where Carbon relies
     // on the owner calling InvalidateBufferData once per frame.
@@ -460,17 +483,18 @@ export class RawData extends CjsConstantPayload
    * @param {object} field The resolved field.
    * @param {string} name The field name, used in error messages.
    * @param {number|ArrayLike<number>} value The value.
+   * @param {number} elements How many elements the write covers.
    * @returns {ArrayLike<number>} An indexable value; a scalar comes back wrapped in a shared scratch array.
-   * @throws {Error} When a number is given for a field wider than one lane.
+   * @throws {Error} When a number is given for a write wider than one lane.
    */
-  _Normalize(field, name, value)
+  _Normalize(field, name, value, elements)
   {
     if (typeof value === "number")
     {
-      if (field.size * field.elements !== 1)
+      if (field.size * elements !== 1)
       {
         throw new Error(
-          `RawData: field "${name}" is ${field.size * field.elements} lanes wide `
+          `RawData: field "${name}" is ${field.size * elements} lanes wide `
           + "and needs an indexable value, not a number"
         );
       }
@@ -496,7 +520,9 @@ export class RawData extends CjsConstantPayload
    */
   Get(name)
   {
-    return this._View(this._Field(name, undefined));
+    const field = this._Field(name);
+
+    return this._View(field.offset, field.size * field.elements);
   }
 
   /**
@@ -508,7 +534,9 @@ export class RawData extends CjsConstantPayload
    */
   GetIndex(name, index)
   {
-    return this._View(this._Field(name, index));
+    const field = this._Field(name);
+
+    return this._View(RawData._Offset(field, name, index), field.size);
   }
 
   /**
@@ -580,16 +608,15 @@ export class RawData extends CjsConstantPayload
   }
 
   /**
-   * A Float32 view over one field's lanes, sharing the record's bytes.
+   * A Float32 view over lanes of the record, sharing its bytes.
    *
-   * @param {object} field The resolved field.
+   * @param {number} offset The first lane.
+   * @param {number} total How many lanes.
    * @returns {Float32Array} The view.
    */
-  _View(field)
+  _View(offset, total)
   {
-    const total = field.size * field.elements;
-
-    return this._floats.subarray(field.offset, field.offset + total);
+    return this._floats.subarray(offset, offset + total);
   }
 
   /**
@@ -600,7 +627,7 @@ export class RawData extends CjsConstantPayload
    */
   _AssertMatrix(name)
   {
-    const field = this._Field(name, undefined);
+    const field = this._Field(name);
 
     if (field.encoding !== RawDataType.MATRIX)
     {
@@ -619,7 +646,7 @@ export class RawData extends CjsConstantPayload
    */
   _NotMatrix(name, verb)
   {
-    const field = this._Field(name, undefined);
+    const field = this._Field(name);
 
     if (field.encoding === RawDataType.MATRIX)
     {
