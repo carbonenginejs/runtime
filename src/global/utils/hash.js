@@ -63,12 +63,16 @@ export function ccpHashFnv1(input, hash = FNV1_INITIAL)
 {
   const bytes = typeof input === "string" ? new TextEncoder().encode(input) : input;
 
+  // Kept a signed 32-bit integer through the loop and made unsigned once: Math.imul and ^ read the same bits either
+  // way, and an unsigned value past 2^31 would be boxed at every byte.
+  let value = hash | 0;
+
   for (let index = 0; index < bytes.length; index++)
   {
-    hash = (Math.imul(hash, PRIME) ^ (bytes[index] << 24 >> 24)) >>> 0;
+    value = Math.imul(value, PRIME) ^ (bytes[index] << 24 >> 24);
   }
 
-  return hash >>> 0;
+  return value >>> 0;
 }
 
 /**
