@@ -28,7 +28,7 @@ import { exposedInterfaces } from "../support/exposedInterfaces.js";
 
 import { TriGeometryRes } from "../../npm/dist/trinity/resources/index.js";
 import { Tr2Effect } from "../../npm/dist/trinity/shader/Tr2Effect.js";
-import { GrannyBoneOffset, Tr2DepthStencil, Tr2DirectInstanceData, Tr2ExpressionTermInfo, Tr2GpuBuffer, Tr2InstancedMesh, Tr2Mesh, Tr2MeshArea, Tr2MeshBase, Tr2PrimaryRenderContext, Tr2RenderContext, Tr2RenderTarget, Tr2RuntimeGpuBuffer, Tr2RuntimeInstanceData, Tr2SwapChain, Tr2VariableStore, Tr2VisibilityResults, TriDevice, TriObserverLocal, TriProjection, TriRect, TriSettings, TriVariable, TriView, TriViewport } from "../../npm/dist/trinity/core/index.js";
+import { GrannyBoneOffset, Tr2DepthStencil, Tr2DirectInstanceData, Tr2ExpressionTermInfo, Tr2GpuBuffer, Tr2InstancedMesh, Tr2Mesh, Tr2MeshArea, Tr2MeshBase, Tr2PrimaryRenderContext, Tr2RenderContext, Tr2RenderTarget, Tr2RuntimeGpuBuffer, Tr2RuntimeInstanceData, Tr2SwapChain, Tr2VariableStore, Tr2VisibilityEvent, Tr2VisibilityResults, TriDevice, TriObserverLocal, TriProjection, TriRect, TriSettings, TriVariable, TriView, TriViewport } from "../../npm/dist/trinity/core/index.js";
 import { trinity } from "../../npm/dist/trinity/index.js";
 import { Tr2PresentParameters } from "../../npm/dist/trinity/ui/index.js";
 import { TriBatchType } from "../../npm/dist/global/consts/graphics/index.js";
@@ -854,7 +854,7 @@ test("Tr2DirectInstanceData retains detached CPU bounds", t =>
 test("Tr2VisibilityResults keeps native events transient", () =>
 {
   const results = new Tr2VisibilityResults();
-  const event = { eventType: 128, userData: { id: 7 } };
+  const event = Object.assign(new Tr2VisibilityEvent(), { eventType: 128, userData: { id: 7 } });
   results.AddVisibilityEvent(event);
   assertEquals(results.GetNumVisibilityEvents(), 1);
   assert.deepEqual(results.GetEvents(), [event]);

@@ -8,7 +8,7 @@ import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 import { VarEntry } from "../../npm/dist/blue/exposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
 import { getRegisteredConstructor } from "../../npm/dist/blue/exposure/registry.js";
-import { ITr2Scene, ITr2MultiPassScene, ITr2VisualizationModeRenderer, Tr2RenderContext, Tr2RenderContext_GetMainThreadRenderContext, Tr2VariableStore, Tr2VisibilityResults, TriProjection } from "../../npm/dist/trinity/core/index.js";
+import { ITr2Scene, ITr2MultiPassScene, ITr2VisualizationModeRenderer, Tr2RenderContext, Tr2RenderContext_GetMainThreadRenderContext, Tr2VariableStore, Tr2VisibilityEvent, Tr2VisibilityResults, TriProjection } from "../../npm/dist/trinity/core/index.js";
 import { ALResult, Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
 import { Tr2RenderTarget } from "../../npm/dist/trinity/core/device/Tr2RenderTarget.js";
 import { Tr2DepthStencil } from "../../npm/dist/trinity/core/device/Tr2DepthStencil.js";
@@ -359,9 +359,10 @@ test("TriStepFilterVisibilityResults applies Carbon event and object masks", () 
   const output = new Tr2VisibilityResults();
   const excluded = {};
   const kept = {};
-  input.AddVisibilityEvent({ eventType: 1, userData: excluded });
-  input.AddVisibilityEvent({ eventType: 1, userData: kept });
-  input.AddVisibilityEvent({ eventType: 2, userData: null });
+  const event = (eventType, userData) => Object.assign(new Tr2VisibilityEvent(), { eventType, userData });
+  input.AddVisibilityEvent(event(1, excluded));
+  input.AddVisibilityEvent(event(1, kept));
+  input.AddVisibilityEvent(event(2, null));
   const filter = TriStepFilterVisibilityResults.from({
     inputResults: input,
     outputResults: output,
