@@ -576,12 +576,12 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
      * Initializes Wwise Spatial Audio for geometry (`AK::SpatialAudio::Init`,
      * reached from AudManager::InitSpatialAudioGeometry, AudManager.cpp:448-466).
      *
-     * Not implemented: Carbon added spatial-audio geometry after this backend
-     * was ported; not ported yet. Reports failure, as a failed
+     * Not implemented: spatial-audio geometry is not ported. Reports failure,
+     * as a failed
      * `AK::SpatialAudio::Init` does, so the manager treats geometry as
      * unavailable.
      *
-     * @notImplemented not yet ported: Carbon added spatial-audio geometry after this backend was ported
+     * @notImplemented Wwise spatial-audio geometry is not ported to WebAudio
      * @param {object} _settings - AkSpatialAudioInitSettings values.
      * @returns {boolean} Always false.
      */
@@ -593,10 +593,10 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
 
     /**
      * Registers a geometry set (`AK::SpatialAudio::SetGeometry`,
-     * AudGeometry.cpp:76-118). Not implemented: Carbon added spatial-audio
-     * geometry after this backend was ported; not ported yet.
+     * AudGeometry.cpp:76-118). Not implemented: spatial-audio geometry is not
+     * ported.
      *
-     * @notImplemented not yet ported: Carbon added spatial-audio geometry after this backend was ported
+     * @notImplemented Wwise spatial-audio geometry is not ported to WebAudio
      * @param {number} _geometrySetId - AkGeometrySetID.
      * @param {object} _params - AkGeometryParams values.
      * @returns {boolean} Always false: the set is not registered.
@@ -609,10 +609,10 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
 
     /**
      * Places an instance of a geometry set (`AK::SpatialAudio::SetGeometryInstance`,
-     * AudGeometry.cpp:127, :151). Not implemented: Carbon added spatial-audio
-     * geometry after this backend was ported; not ported yet.
+     * AudGeometry.cpp:127, :151). Not implemented: spatial-audio geometry is not
+     * ported.
      *
-     * @notImplemented not yet ported: Carbon added spatial-audio geometry after this backend was ported
+     * @notImplemented Wwise spatial-audio geometry is not ported to WebAudio
      * @param {number} _geometryInstanceId - AkGeometryInstanceID.
      * @param {object} _params - AkGeometryInstanceParams values.
      * @returns {boolean} Always false: the instance is not placed.
@@ -625,11 +625,11 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
 
     /**
      * Removes a geometry set (`AK::SpatialAudio::RemoveGeometry`,
-     * AudGeometry.cpp:160-175). Not implemented: Carbon added spatial-audio
-     * geometry after this backend was ported; not ported yet. Nothing was
+     * AudGeometry.cpp:160-175). Not implemented: spatial-audio geometry is not
+     * ported. Nothing was
      * registered, so there is nothing to remove.
      *
-     * @notImplemented not yet ported: Carbon added spatial-audio geometry after this backend was ported
+     * @notImplemented Wwise spatial-audio geometry is not ported to WebAudio
      * @param {number} _geometrySetId - AkGeometrySetID.
      */
     RemoveGeometry(_geometrySetId)
@@ -639,10 +639,10 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
 
     /**
      * Removes a geometry instance (`AK::SpatialAudio::RemoveGeometryInstance`,
-     * AudGeometry.cpp:170). Not implemented: Carbon added spatial-audio
-     * geometry after this backend was ported; not ported yet.
+     * AudGeometry.cpp:170). Not implemented: spatial-audio geometry is not
+     * ported.
      *
-     * @notImplemented not yet ported: Carbon added spatial-audio geometry after this backend was ported
+     * @notImplemented Wwise spatial-audio geometry is not ported to WebAudio
      * @param {number} _geometryInstanceId - AkGeometryInstanceID.
      */
     RemoveGeometryInstance(_geometryInstanceId)
