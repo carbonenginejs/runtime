@@ -1,10 +1,15 @@
 import { meta, type } from "#schema";
 import { mat4 } from "#math/mat4";
+import { sph3 } from "#math/sph3";
 import { vec3 } from "#math/vec3";
 import { TriBatchType } from "#consts/graphics";
 import { Tr2PickType } from "#consts/graphics/tr2PickType";
 import { ITr2Renderable } from "../../trinity/core/ITr2Renderable.js";
 import { ITr2Pickable } from "../../trinity/core/ITr2Pickable.js";
+import { IEveShadowCaster } from "../../trinity/eve/IEveShadowCaster.js";
+import { EveEntity } from "../../trinity/eve/EveEntity.js";
+import { EveComponentType } from "../../trinity/eve/EntityComponents.js";
+import { Tr2RenderReason } from "../../trinity/generated/trinityCore/enums.js";
 import { Tr2Renderer } from "../../trinity/core/Tr2Renderer.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../../trinity/core/context/Tr2RenderContext.js";
 import { CreateLodAllocations } from "../../trinity/core/mesh/TriGeometryResAllocations.js";
@@ -16,6 +21,9 @@ import { Tr2IntSkinnedObject } from "../trinity/interior/Tr2IntSkinnedObject.js"
 
 /** The technique the space depth pass draws (EveSpaceScene's depth pass renders its lists with "Depth"). */
 const DEPTH_TECHNIQUE = "Depth";
+
+/** The technique the sun cascades draw their casters with. */
+const SHADOW_TECHNIQUE = "Shadow";
 
 /**
  * The renderable `CjsSpaceInterior` hands the space scene for one dynamic (an avatar) it holds, as `EveSwarm` hands
@@ -39,6 +47,9 @@ const DEPTH_TECHNIQUE = "Depth";
  * - Ours (`_CommitDepthTechniqueTransparents`): the depth list also takes the transparent areas whose effect has a
  *   Depth technique, so hair's solid pixels write depth in space, where Carbon's interior writes it in its colour pass.
  *
+ * It casts into the sun cascades as `EveSwarmRenderable` does: an `IEveShadowCaster` and an `EveEntity` whose
+ * `RegisterComponents` registers it as a shadow caster, registered by its holder (EveSwarm.cpp:242-313, :914-924).
+ *
  * Ours: Carbon has no interior in space.
  *
  * Modelled on: EveSwarmRenderable (trinity/trinity/Eve/SpaceObject/EveSwarm.h:19-95)
@@ -46,12 +57,27 @@ const DEPTH_TECHNIQUE = "Depth";
  */
 @meta.define({
   name: "CjsSpaceInteriorDynamicRenderable",
-  inherit: [ ITr2Renderable, ITr2Pickable ],
-  interfaces: [ ITr2Renderable, ITr2Pickable ],
+  inherit: [ ITr2Renderable, ITr2Pickable, IEveShadowCaster, EveEntity ],
+  interfaces: [ ITr2Renderable, ITr2Pickable, IEveShadowCaster, EveEntity ],
   members: []
 })
 export class CjsSpaceInteriorDynamicRenderable extends ITr2Renderable
 {
+
+  /** `EveEntity::m_registry`, runtime-only. */
+  registry = null;
+
+  /** `EveEntity::m_componentIndexLookup`, runtime-only. */
+  _componentIndexLookup = new Map();
+
+  /** `EveEntity::m_indexInRegistry`, runtime-only. */
+  indexInRegistry = -1;
+
+  /** The holder it draws for, as `EveSwarmRenderable::m_owner` (EveSwarm.h:79); null once unbound. */
+  _owner = null;
+
+  /** This frame's world sphere: the dynamic's box under the holder's transform; a radius of 0 when it has none. */
+  _worldBoundingSphere = sph3.create();
 
   /** The dynamic it draws, as `EveSwarmRenderable::m_mesh` is the mesh it draws (EveSwarm.h:78). */
   @type.object.ref("ITr2InteriorDynamic")
@@ -64,14 +90,16 @@ export class CjsSpaceInteriorDynamicRenderable extends ITr2Renderable
   _reverseWinding = false;
 
   /**
-   * Binds the dynamic it draws; null unbinds it. Its next update starts both frames of the pose afresh. Modelled on:
-   * EveSwarmRenderable::InitializeRenderable (EveSwarm.cpp:109-113).
+   * Binds its holder and the dynamic it draws; nulls unbind them. Its next update starts both frames of the pose
+   * afresh. Modelled on: EveSwarmRenderable::InitializeRenderable (EveSwarm.cpp:109-113).
    *
+   * @param {CjsSpaceInterior|null} owner The holder.
    * @param {ITr2InteriorDynamic|null} dynamic The dynamic.
    * @returns {void}
    */
-  InitializeRenderable(dynamic)
+  InitializeRenderable(owner, dynamic)
   {
+    this._owner = owner;
     this.dynamic = dynamic;
     this._perObjectData.ResetPose();
   }
@@ -90,6 +118,15 @@ export class CjsSpaceInteriorDynamicRenderable extends ITr2Renderable
     const dynamic = this.dynamic;
     this._perObjectData.Update(parentTransform, dynamic.GetSkinningTransform(), dynamic.GetSkinningMatrices());
     this._reverseWinding = mat4.determinant(this._perObjectData.worldTransform) < 0;
+
+    // The sphere the shadow test takes: the dynamic's box, in the holder's space, under the holder's transform.
+    const { vec3_0, vec3_1 } = CjsSpaceInteriorDynamicRenderable.scratch, sphere = this._worldBoundingSphere;
+    if (dynamic.GetWorldBoundingBox(vec3_0, vec3_1))
+    {
+      sph3.fromBounds(sphere, vec3_0, vec3_1);
+      sph3.transformMat4(sphere, sphere, parentTransform);
+    }
+    else sphere[3] = 0;
   }
 
   /**
@@ -302,6 +339,295 @@ export class CjsSpaceInteriorDynamicRenderable extends ITr2Renderable
       this.GetBatches(batches, TriBatchType.TRIBATCHTYPE_TRANSPARENT, perObjectData);
       this.GetBatches(batches, TriBatchType.TRIBATCHTYPE_ADDITIVE, perObjectData);
     }
+  }
+
+  /**
+   * Whether it casts into a sun cascade: not in reflections, and only while its world sphere is in the shadow frustum
+   * and larger there than its holder's `shadowSizeThreshold` in pixels, which it writes as its size in the shadow.
+   * Modelled on: EveSwarmRenderable::IsCastingShadow (EveSwarm.cpp:242-267).
+   *
+   * @adapted the sphere is the dynamic's box under its holder's transform, where a swarmer takes its owner's sphere at
+   *   its own translation; the threshold is the holder's, where the swarmer hard-codes 15 (EveSwarm.cpp:264); a
+   *   length-one array stands for Carbon's float& sizeInShadow.
+   * @param {TriFrustum} cameraFrustum The camera frustum.
+   * @param {IEveShadowFrustum} shadowFrustum The cascade's frustum.
+   * @param {number} renderReason A Tr2RenderReason.
+   * @param {number[]} sizeInShadow Receives its size in the shadow map, in pixels, at index 0.
+   * @returns {boolean}
+   */
+  IsCastingShadow__ShadowFrustum(cameraFrustum, shadowFrustum, renderReason, sizeInShadow)
+  {
+    if (this._owner === null) return false;
+    if (renderReason === Tr2RenderReason.TR2RENDERREASON_REFLECTION) return false;
+
+    const sphere = this._worldBoundingSphere;
+    if (sphere[3] <= 0) return false;
+
+    sizeInShadow[0] = 0;
+    if (shadowFrustum.IsVisible(cameraFrustum, sphere)) sizeInShadow[0] = shadowFrustum.GetSizeInShadow(sphere);
+    return sizeInShadow[0] > this._owner.shadowSizeThreshold;
+  }
+
+  /**
+   * Commits what casts into a cascade's list, which the cascades draw with each effect's `Shadow` technique: every
+   * displayed opaque area, as Carbon's swarmer commits, and also the decal areas and the transparent areas that write
+   * depth and cast. Modelled on: EveSwarmRenderable::GetShadowBatches (EveSwarm.cpp:269-298).
+   *
+   * @adapted the areas are committed as `GetBatches` commits them, at the model's one level of detail; a swarmer
+   *   takes its mesh's level for the shadow's pixel size.
+   * @adapted the decal areas (a head is one) cast, and so do the transparent areas whose effect has both a Depth and a
+   *   Shadow technique (hair, whose solid pixels write depth); Carbon's swarmer casts its opaque areas alone. Lashes,
+   *   brows, eye wetness and glass lie on a surface and have no Depth technique, so they cast nothing.
+   * @param {TriRenderBatchAccumulator} batches The cascade's accumulator.
+   * @param {CjsSpaceInteriorPerObjectData} perObjectData What `GetShadowPerObjectData` gave.
+   * @param {number} _shadowPixelSize Its size in the shadow map; unused.
+   * @returns {void}
+   */
+  GetShadowBatches(batches, perObjectData, _shadowPixelSize)
+  {
+    this._CommitAreas(batches, TriBatchType.TRIBATCHTYPE_OPAQUE, perObjectData);
+    this._CommitAreas(batches, TriBatchType.TRIBATCHTYPE_DECAL, perObjectData);
+
+    const { accumulator_0 } = CjsSpaceInteriorDynamicRenderable.scratch;
+    this._CommitAreas(accumulator_0, TriBatchType.TRIBATCHTYPE_TRANSPARENT, perObjectData);
+    const list = accumulator_0.GetBatches();
+    for (let i = 0; i < list.length; i++)
+    {
+      const shader = list[i].shader;
+      if (shader.GetTechniqueIndex(DEPTH_TECHNIQUE) >= 0 && shader.GetTechniqueIndex(SHADOW_TECHNIQUE) >= 0) batches.Commit(list[i]);
+    }
+    accumulator_0.Clear();
+  }
+
+  /**
+   * Its per-object data for a cascade: the one it draws with. Modelled on: EveSwarmRenderable::GetShadowPerObjectData
+   * (EveSwarm.cpp:300-303).
+   *
+   * @param {TriRenderBatchAccumulator} accumulator The cascade's accumulator.
+   * @returns {CjsSpaceInteriorPerObjectData|null}
+   */
+  GetShadowPerObjectData(accumulator)
+  {
+    return this.GetPerObjectData(accumulator);
+  }
+
+  /**
+   * Registers itself as a shadow caster in its registry. Modelled on: EveSwarmRenderable::RegisterComponents
+   * (EveSwarm.cpp:306-313).
+   *
+   * @returns {void}
+   */
+  RegisterComponents()
+  {
+    const registry = this.GetComponentRegistry();
+    if (registry) registry.RegisterComponent(EveComponentType.ShadowCaster, this);
+  }
+
+  /**
+   * Carbon's bare IsCastingShadow, routing to the shadow-frustum or the position form (IEveShadowCaster.h:144-145).
+   *
+   * @implemented
+   * @param {TriFrustum} cameraFrustum The camera frustum.
+   * @param {*} second A shadow frustum, or a position.
+   * @param {*} third The render reason, or a radius.
+   * @param {*} fourth The size-in-shadow out value, or the render reason.
+   * @returns {boolean}
+   * @carbon
+   * @delegates IEveShadowCaster#IsCastingShadow
+   */
+  IsCastingShadow(cameraFrustum, second, third, fourth)
+  {
+    return IEveShadowCaster.prototype.IsCastingShadow.call(this, cameraFrustum, second, third, fourth);
+  }
+
+  /**
+   * Carbon's IsCastingShadow( cameraFrustum, position, radius, renderReason ) (IEveShadowCaster.h:145): false, as the
+   * swarmer does not override it.
+   *
+   * @implemented
+   * @param {TriFrustum} cameraFrustum The camera frustum.
+   * @param {vec3} position The sphere centre.
+   * @param {number} radius The sphere radius.
+   * @param {number} renderReason A Tr2RenderReason.
+   * @returns {boolean}
+   * @carbon
+   * @delegates IEveShadowCaster#IsCastingShadow__PositionRadius
+   */
+  IsCastingShadow__PositionRadius(cameraFrustum, position, radius, renderReason)
+  {
+    return IEveShadowCaster.prototype.IsCastingShadow__PositionRadius.call(this, cameraFrustum, position, radius, renderReason);
+  }
+
+  /**
+   * Carbon's PushRtGeometry (IEveShadowCaster.h:152): nothing, as the swarmer does not override it.
+   *
+   * @implemented
+   * @param {Tr2RaytracingManager} raytracingManager The raytracing manager.
+   * @returns {void}
+   * @carbon
+   * @delegates IEveShadowCaster#PushRtGeometry
+   */
+  PushRtGeometry(raytracingManager)
+  {
+    return IEveShadowCaster.prototype.PushRtGeometry.call(this, raytracingManager);
+  }
+
+  /**
+   * Carbon's MarkRtDirty (IEveShadowCaster.h:155): nothing, as the swarmer does not override it.
+   *
+   * @implemented
+   * @returns {void}
+   * @carbon
+   * @delegates IEveShadowCaster#MarkRtDirty
+   */
+  MarkRtDirty()
+  {
+    return IEveShadowCaster.prototype.MarkRtDirty.call(this);
+  }
+
+  /**
+   * Carbon's IsShadowCastingDirty (IEveShadowCaster.h:158): false, as the swarmer does not override it.
+   *
+   * @implemented
+   * @returns {boolean}
+   * @carbon
+   * @delegates IEveShadowCaster#IsShadowCastingDirty
+   */
+  IsShadowCastingDirty()
+  {
+    return IEveShadowCaster.prototype.IsShadowCastingDirty.call(this);
+  }
+
+  /**
+   * Whether it belongs to a component registry.
+   * Carbon: EveEntity::IsInRegistry (EveEntity.cpp:52-55), inherited unchanged.
+   *
+   * @implemented
+   * @returns {boolean}
+   * @carbon
+   * @delegates EveEntity#IsInRegistry
+   */
+  IsInRegistry()
+  {
+    return EveEntity.prototype.IsInRegistry.call(this);
+  }
+
+  /**
+   * Joins a component registry, leaving the previous one first.
+   * Carbon: EveEntity::Register (EveEntity.cpp:59-78), inherited unchanged.
+   *
+   * @implemented
+   * @param {EveComponentRegistry|null} registry The registry to join.
+   * @returns {void}
+   * @carbon
+   * @delegates EveEntity#Register
+   */
+  Register(registry)
+  {
+    return EveEntity.prototype.Register.call(this, registry);
+  }
+
+  /**
+   * Leaves the given registry when it is the one it is in.
+   * Carbon: EveEntity::UnRegister (EveEntity.cpp:82-95), inherited unchanged.
+   *
+   * @implemented
+   * @param {EveComponentRegistry|null} registry The registry to leave.
+   * @returns {void}
+   * @carbon
+   * @delegates EveEntity#UnRegister
+   */
+  UnRegister(registry)
+  {
+    return EveEntity.prototype.UnRegister.call(this, registry);
+  }
+
+  /**
+   * Asks its registry to re-evaluate its components.
+   * Carbon: EveEntity::ReRegister (EveEntity.cpp:97-103), inherited unchanged.
+   *
+   * @implemented
+   * @returns {void}
+   * @carbon
+   * @delegates EveEntity#ReRegister
+   */
+  ReRegister()
+  {
+    return EveEntity.prototype.ReRegister.call(this);
+  }
+
+  /**
+   * Releases the components it published itself: none.
+   * Carbon: EveEntity::UnRegisterComponents (EveEntity.h:49), inherited unchanged.
+   *
+   * @implemented
+   * @returns {void}
+   * @carbon
+   * @delegates EveEntity#UnRegisterComponents
+   */
+  UnRegisterComponents()
+  {
+    return EveEntity.prototype.UnRegisterComponents.call(this);
+  }
+
+  /**
+   * The registry it belongs to, or null.
+   * Carbon: EveEntity::GetComponentRegistry (EveEntity.cpp:105-108), inherited unchanged.
+   *
+   * @implemented
+   * @returns {EveComponentRegistry|null}
+   * @carbon
+   * @delegates EveEntity#GetComponentRegistry
+   */
+  GetComponentRegistry()
+  {
+    return EveEntity.prototype.GetComponentRegistry.call(this);
+  }
+
+  /**
+   * The registry slot index recorded for a component bit.
+   * Carbon: EveEntity::GetComponentIndex (EveEntity.cpp:110-117), inherited unchanged.
+   *
+   * @implemented
+   * @param {number} componentBit The component bit.
+   * @returns {number|undefined}
+   * @carbon
+   * @delegates EveEntity#GetComponentIndex
+   */
+  GetComponentIndex(componentBit)
+  {
+    return EveEntity.prototype.GetComponentIndex.call(this, componentBit);
+  }
+
+  /**
+   * Records the slot index a registry assigned for a component bit.
+   * Carbon: EveEntity::SetComponentState (EveEntity.cpp:119-133), inherited unchanged.
+   *
+   * @implemented
+   * @param {number} componentBit The component bit.
+   * @param {number} index The slot index.
+   * @returns {void}
+   * @carbon
+   * @delegates EveEntity#SetComponentState
+   */
+  SetComponentState(componentBit, index)
+  {
+    return EveEntity.prototype.SetComponentState.call(this, componentBit, index);
+  }
+
+  /**
+   * Drops the recorded slot index for a component bit.
+   * Carbon: EveEntity::RemoveComponentState (EveEntity.cpp:135-142), inherited unchanged.
+   *
+   * @implemented
+   * @param {number} componentBit The component bit.
+   * @returns {void}
+   * @carbon
+   * @delegates EveEntity#RemoveComponentState
+   */
+  RemoveComponentState(componentBit)
+  {
+    return EveEntity.prototype.RemoveComponentState.call(this, componentBit);
   }
 
   /** Scratch: the accumulator a character's transparent batches are gathered in before the reversed commit. */

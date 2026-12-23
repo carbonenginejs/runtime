@@ -49,7 +49,7 @@ function End(scene, interiors)
 {
     for (const interior of interiors)
     {
-        for (const renderable of interior.renderables) renderable.InitializeRenderable(null);
+        for (const renderable of interior.renderables) renderable.InitializeRenderable(null, null);
     }
     scene.Destruct();
 }

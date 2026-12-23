@@ -30,7 +30,7 @@ const IDENTITY = [ 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0 ];
 function Renderable(dynamic)
 {
     const renderable = new CjsSpaceInteriorDynamicRenderable();
-    renderable.InitializeRenderable(dynamic);
+    renderable.InitializeRenderable(null, dynamic);
     return renderable;
 }
 
@@ -110,7 +110,7 @@ test("the palette is copied each frame; a new rig starts both frames from its ow
     assert.deepEqual(joints(Upload(Collect(renderable, OPAQUE)[0], VS_BIT).floats(VS)), [ Array.from(Palette(2, 500)), Array.from(Palette(2, 500)) ],
         "the new rig has no last frame of the old one");
 
-    renderable.InitializeRenderable(dynamic);
+    renderable.InitializeRenderable(null, dynamic);
     dynamic.palette.set(Palette(2, 900));
     renderable.Update(mat4.create());
     assert.deepEqual(joints(Upload(Collect(renderable, OPAQUE)[0], VS_BIT).floats(VS)), [ Array.from(Palette(2, 900)), Array.from(Palette(2, 900)) ],

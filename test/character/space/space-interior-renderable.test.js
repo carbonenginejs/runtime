@@ -22,7 +22,7 @@ test("a transparent batch's sort key is Tr2IntSkinnedObject's, its box placed at
     const dynamic = Dynamic([ Mesh({ [TRANSPARENT]: [ Area("hair") ] }) ], { transform: mat4.fromTranslation(mat4.create(), [ 3, 4, -40 ]) });
     dynamic.depthOffset = 0.25;
     const renderable = new CjsSpaceInteriorDynamicRenderable();
-    renderable.InitializeRenderable(dynamic);
+    renderable.InitializeRenderable(null, dynamic);
     renderable.Update(mat4.fromTranslation(mat4.create(), [ 0, 0, -10 ]));
 
     const accumulator = new TriRenderBatchAccumulator();
@@ -38,10 +38,10 @@ test("a pick resolved after its dynamic was removed finds no owner", () =>
 {
     const dynamic = Dynamic([ Mesh({ [OPAQUE]: [ Area("body") ] }) ]);
     const renderable = new CjsSpaceInteriorDynamicRenderable();
-    renderable.InitializeRenderable(dynamic);
+    renderable.InitializeRenderable(null, dynamic);
     assert.equal(renderable.GetID(0), dynamic);
 
     // CjsSpaceInterior.RemoveDynamic unbinds the renderable so.
-    renderable.InitializeRenderable(null);
+    renderable.InitializeRenderable(null, null);
     assert.equal(renderable.GetID(0), null);
 });

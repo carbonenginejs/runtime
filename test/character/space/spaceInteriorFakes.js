@@ -68,6 +68,13 @@ export function Dynamic(meshes, { palette = new Float32Array(12), transform = ma
             max.set([ 1, 1, 1 ]);
             return true;
         },
+        // Its world box, in its holder's space: a 2 m cube about the origin.
+        GetWorldBoundingBox(min, max)
+        {
+            min.set([ -1, -1, -1 ]);
+            max.set([ 1, 1, 1 ]);
+            return true;
+        },
         GetSkinningTransform: () => dynamic.transform,
         GetSkinningMatrices: () => dynamic.palette,
         HasTransparentBatches: () => true,

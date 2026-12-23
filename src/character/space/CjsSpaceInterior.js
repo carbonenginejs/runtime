@@ -1,4 +1,4 @@
-import { BlueList } from "#blue";
+import { BlueList, IsMatch } from "#blue";
 import { meta, type } from "#schema";
 import { box3 } from "#math/box3";
 import { mat4 } from "#math/mat4";
@@ -10,6 +10,8 @@ import * as CcpLog from "#logging";
 import { IEveSpaceObject2 } from "../../trinity/eve/IEveSpaceObject2.js";
 import { EveSpaceObject2 } from "../../trinity/eve/spaceObject/EveSpaceObject2.js";
 import { ITr2ShLightingReceiver } from "../../trinity/core/lighting/ITr2ShLightingReceiver.js";
+import { INotify } from "#exposure/interfaces/INotify";
+import { EveEntity } from "../../trinity/eve/EveEntity.js";
 import { Tr2VariableStore } from "../../trinity/core/variable/Tr2VariableStore.js";
 import { TriVariableContentType } from "../../trinity/generated/trinityCore/enums.js";
 import { ITr2InteriorDynamic } from "../trinity/interior/ITr2InteriorDynamic.js";
@@ -41,6 +43,11 @@ import { CjsSpaceInteriorDynamicRenderable } from "./CjsSpaceInteriorDynamicRend
  * interior, and hands each renderable the coefficients every update, as `EveSwarm` hands each `EveSwarmRenderable` its
  * pixel data (EveSwarm.cpp:463, :483); they stay zero while the scene has no SH manager.
  *
+ * Its characters cast into the sun cascades as `EveSwarm`'s swarmers do: it is an `EveEntity`, and while
+ * `castShadow` is on it registers each renderable as a shadow caster in its registry when it joins one and when it adds a
+ * dynamic, and unregisters it when it leaves and when it removes the dynamic (EveSwarm.cpp:912-924, :946-963,
+ * :1000-1030). `sunScale` keeps the sun's light from its characters; `castShadow` keeps their shadows.
+ *
  * Everything else is `IEveSpaceObject2`'s default.
  *
  * Ours: Carbon has no interior in space.
@@ -51,8 +58,8 @@ import { CjsSpaceInteriorDynamicRenderable } from "./CjsSpaceInteriorDynamicRend
  */
 @meta.define({
   name: "CjsSpaceInterior",
-  inherit: [ IEveSpaceObject2, ITr2ShLightingReceiver ],
-  interfaces: [ IEveSpaceObject2, ITr2ShLightingReceiver ],
+  inherit: [ IEveSpaceObject2, ITr2ShLightingReceiver, INotify, EveEntity ],
+  interfaces: [ IEveSpaceObject2, ITr2ShLightingReceiver, INotify, EveEntity ],
   members: [
     [ meta.ATTR, "dynamics", meta.READ | meta.PERSIST ],
     [ meta.ATTR, "cells", meta.READWRITE | meta.PERSIST ],
@@ -60,6 +67,8 @@ import { CjsSpaceInteriorDynamicRenderable } from "./CjsSpaceInteriorDynamicRend
     [ meta.ATTR, "rotation", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "translation", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "sunScale", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "castShadow", meta.READWRITE | meta.NOTIFY | meta.PERSIST ],
+    [ meta.ATTR, "shadowSizeThreshold", meta.READWRITE | meta.PERSIST ],
     [ meta.METHOD, "AddDynamic", meta.WRAP ],
     [ meta.METHOD, "RemoveDynamic", meta.WRAP ]
   ]
@@ -98,6 +107,29 @@ export class CjsSpaceInterior extends IEveSpaceObject2
   sunScale = 1;
 
   /**
+   * Whether its characters cast into the sun cascades, as `EveSpaceObject2.castShadow` (EveSpaceObject2_Blue.cpp:233-234);
+   * on by default. A change registers its renderables again.
+   */
+  @type.boolean
+  castShadow = true;
+
+  /**
+   * The size in a cascade's shadow map, in pixels, a character must pass to cast there: Carbon's swarmer hard-codes 15
+   * (EveSwarm.cpp:264); each interior can tune it.
+   */
+  @type.float32
+  shadowSizeThreshold = 15;
+
+  /** `EveEntity::m_registry`, runtime-only. */
+  registry = null;
+
+  /** `EveEntity::m_componentIndexLookup`, runtime-only. */
+  _componentIndexLookup = new Map();
+
+  /** `EveEntity::m_indexInRegistry`, runtime-only. */
+  indexInRegistry = -1;
+
+  /**
    * `CharacterSpaceSceneData`: x, the cull direction, 1 as `Tr2InteriorScene` fills it (Tr2InteriorScene.cpp:1331);
    * y unused; z, the sun scale; w unused.
    */
@@ -127,8 +159,8 @@ export class CjsSpaceInterior extends IEveSpaceObject2
 
   /**
    * Adds a dynamic once. Modelled on: Tr2InteriorScene::AddDynamic (Tr2InteriorScene.cpp:995-1015). Its renderable is
-   * made and bound as `EveSwarm::AddSwarmer` makes one per vehicle (EveSwarm.cpp:916-926), and it is handed the V5 scene
-   * inputs the interior supplies (`CjsAvatar.sceneInputs`).
+   * made, bound and registered as a caster as `EveSwarm::AddSwarmer` makes one per vehicle (EveSwarm.cpp:912-924), and
+   * it is handed the V5 scene inputs the interior supplies (`CjsAvatar.sceneInputs`).
    *
    * @adapted there is no physics scene in space, so the dynamic is not added to one (`AddToScene`) and there is no
    *   pending-load list.
@@ -149,14 +181,16 @@ export class CjsSpaceInterior extends IEveSpaceObject2
     this.dynamics.Insert(-1, dynamic);
     dynamic.sceneInputs = CjsAvatar.SceneInputs.SCENE_INPUTS_V5;
     const renderable = new CjsSpaceInteriorDynamicRenderable();
-    renderable.InitializeRenderable(dynamic);
+    renderable.InitializeRenderable(this, dynamic);
+    const registry = this.GetComponentRegistry();
+    if (registry && this.castShadow) renderable.Register(registry);
     this.renderables.Append(renderable);
   }
 
   /**
    * Removes a dynamic it holds. Modelled on: Tr2InteriorScene::RemoveDynamic (Tr2InteriorScene.cpp:1026-1046). Its
-   * renderable is unbound and dropped as `EveSwarm::RemoveSwarmer` drops a vehicle's (EveSwarm.cpp:958-965), and it is
-   * handed back the interior scene's inputs, which `Tr2InteriorScene` leaves.
+   * renderable is unbound, unregistered and dropped as `EveSwarm::RemoveSwarmer` drops a vehicle's (EveSwarm.cpp:946-963),
+   * and it is handed back the interior scene's inputs, which `Tr2InteriorScene` leaves.
    *
    * @adapted there is no physics scene in space, so the dynamic leaves none (`RemoveFromScene`) and there is no
    *   pending-load list.
@@ -176,7 +210,9 @@ export class CjsSpaceInterior extends IEveSpaceObject2
     this.dynamics.Remove(index);
     dynamic.sceneInputs = CjsAvatar.SceneInputs.SCENE_INPUTS_INTERIOR;
     const renderable = this.renderables[index];
-    renderable.InitializeRenderable(null);
+    renderable.InitializeRenderable(null, null);
+    const registry = this.GetComponentRegistry();
+    if (registry) renderable.UnRegister(registry);
     this.renderables.DestructItem(renderable);
   }
 
@@ -316,6 +352,166 @@ export class CjsSpaceInterior extends IEveSpaceObject2
   ClearShLighting()
   {
     this._shLightingCoefficients.fill(0);
+  }
+
+  /**
+   * Registers each renderable as a shadow caster in its registry while `castShadow` is on, and nothing of its own: it
+   * is a container. Modelled on: EveSwarm::RegisterComponents (EveSwarm.cpp:1000-1017).
+   *
+   * @returns {void}
+   */
+  RegisterComponents()
+  {
+    const registry = this.GetComponentRegistry();
+    if (!registry || !this.castShadow) return;
+
+    const renderables = this.renderables;
+    for (let i = 0; i < renderables.length; i++) renderables[i].Register(registry);
+  }
+
+  /**
+   * Unregisters each renderable from its registry. Modelled on: EveSwarm::UnRegisterComponents (EveSwarm.cpp:1019-1030).
+   *
+   * @returns {void}
+   */
+  UnRegisterComponents()
+  {
+    const registry = this.GetComponentRegistry();
+    if (!registry) return;
+
+    const renderables = this.renderables;
+    for (let i = 0; i < renderables.length; i++) renderables[i].UnRegister(registry);
+  }
+
+  /**
+   * A change of `castShadow` registers it again, so its renderables join or leave the casters. Modelled on:
+   * EveSpaceObject2::OnModified (EveSpaceObject2.cpp:2470-2473).
+   *
+   * @param {string} propertyName The changed member.
+   * @returns {boolean} True.
+   */
+  _OnNotifyMember(propertyName)
+  {
+    if (IsMatch(propertyName, "castShadow")) this.ReRegister();
+    return true;
+  }
+
+  /**
+   * Whether it belongs to a component registry.
+   * Carbon: EveEntity::IsInRegistry (EveEntity.cpp:52-55), inherited unchanged.
+   *
+   * @implemented
+   * @returns {boolean}
+   * @carbon
+   * @delegates EveEntity#IsInRegistry
+   */
+  IsInRegistry()
+  {
+    return EveEntity.prototype.IsInRegistry.call(this);
+  }
+
+  /**
+   * Joins a component registry, leaving the previous one first.
+   * Carbon: EveEntity::Register (EveEntity.cpp:59-78), inherited unchanged.
+   *
+   * @implemented
+   * @param {EveComponentRegistry|null} registry The registry to join.
+   * @returns {void}
+   * @carbon
+   * @delegates EveEntity#Register
+   */
+  Register(registry)
+  {
+    return EveEntity.prototype.Register.call(this, registry);
+  }
+
+  /**
+   * Leaves the given registry when it is the one it is in.
+   * Carbon: EveEntity::UnRegister (EveEntity.cpp:82-95), inherited unchanged.
+   *
+   * @implemented
+   * @param {EveComponentRegistry|null} registry The registry to leave.
+   * @returns {void}
+   * @carbon
+   * @delegates EveEntity#UnRegister
+   */
+  UnRegister(registry)
+  {
+    return EveEntity.prototype.UnRegister.call(this, registry);
+  }
+
+  /**
+   * Asks its registry to re-evaluate its components.
+   * Carbon: EveEntity::ReRegister (EveEntity.cpp:97-103), inherited unchanged.
+   *
+   * @implemented
+   * @returns {void}
+   * @carbon
+   * @delegates EveEntity#ReRegister
+   */
+  ReRegister()
+  {
+    return EveEntity.prototype.ReRegister.call(this);
+  }
+
+  /**
+   * The registry it belongs to, or null.
+   * Carbon: EveEntity::GetComponentRegistry (EveEntity.cpp:105-108), inherited unchanged.
+   *
+   * @implemented
+   * @returns {EveComponentRegistry|null}
+   * @carbon
+   * @delegates EveEntity#GetComponentRegistry
+   */
+  GetComponentRegistry()
+  {
+    return EveEntity.prototype.GetComponentRegistry.call(this);
+  }
+
+  /**
+   * The registry slot index recorded for a component bit.
+   * Carbon: EveEntity::GetComponentIndex (EveEntity.cpp:110-117), inherited unchanged.
+   *
+   * @implemented
+   * @param {number} componentBit The component bit.
+   * @returns {number|undefined}
+   * @carbon
+   * @delegates EveEntity#GetComponentIndex
+   */
+  GetComponentIndex(componentBit)
+  {
+    return EveEntity.prototype.GetComponentIndex.call(this, componentBit);
+  }
+
+  /**
+   * Records the slot index a registry assigned for a component bit.
+   * Carbon: EveEntity::SetComponentState (EveEntity.cpp:119-133), inherited unchanged.
+   *
+   * @implemented
+   * @param {number} componentBit The component bit.
+   * @param {number} index The slot index.
+   * @returns {void}
+   * @carbon
+   * @delegates EveEntity#SetComponentState
+   */
+  SetComponentState(componentBit, index)
+  {
+    return EveEntity.prototype.SetComponentState.call(this, componentBit, index);
+  }
+
+  /**
+   * Drops the recorded slot index for a component bit.
+   * Carbon: EveEntity::RemoveComponentState (EveEntity.cpp:135-142), inherited unchanged.
+   *
+   * @implemented
+   * @param {number} componentBit The component bit.
+   * @returns {void}
+   * @carbon
+   * @delegates EveEntity#RemoveComponentState
+   */
+  RemoveComponentState(componentBit)
+  {
+    return EveEntity.prototype.RemoveComponentState.call(this, componentBit);
   }
 
   /**

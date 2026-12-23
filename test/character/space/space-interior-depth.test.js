@@ -22,7 +22,7 @@ const { TRIBATCHTYPE_OPAQUE: OPAQUE, TRIBATCHTYPE_TRANSPARENT: TRANSPARENT, TRIB
 function Renderable(lists)
 {
     const renderable = new CjsSpaceInteriorDynamicRenderable();
-    renderable.InitializeRenderable(Dynamic([ Mesh(lists) ]));
+    renderable.InitializeRenderable(null, Dynamic([ Mesh(lists) ]));
     renderable.Update(mat4.create());
     return renderable;
 }
