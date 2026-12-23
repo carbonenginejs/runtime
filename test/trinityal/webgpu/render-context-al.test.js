@@ -648,11 +648,11 @@ test("present parameters reconfigure the canvas rather than allocating a buffer"
     renderTarget: { GetFormat: () => "bgra8unorm", Configure: options => sizes.push(options) }
   });
 
-  assert.equal(al.SetPresentParameters({ mode: { width: 1280, height: 720 } }), ALResult.S_OK);
+  assert.equal(al.SetPresentParameters(0, { mode: { width: 1280, height: 720 } }), ALResult.S_OK);
   assert.deepEqual(sizes, [ { width: 1280, height: 720 } ]);
 
-  assert.equal(al.SetPresentParameters({}), ALResult.E_INVALIDARG);
-  assert.equal(ready().SetPresentParameters({ mode: { width: 1, height: 1 } }), ALResult.E_INVALIDCALL);
+  assert.equal(al.SetPresentParameters(0, {}), ALResult.E_INVALIDARG);
+  assert.equal(ready().SetPresentParameters(0, { mode: { width: 1, height: 1 } }), ALResult.E_INVALIDCALL);
 });
 
 test("CopySubBuffer encodes a real copy, and refuses outside a frame", () =>
@@ -814,7 +814,7 @@ test("SetAsPrimary registers this context, and present parameters read back", ()
   assert.equal(al.GetPresentParamaters(), null);
 
   const parameters = { mode: { width: 640, height: 480 } };
-  al.SetPresentParameters(parameters);
+  al.SetPresentParameters(0, parameters);
   assert.equal(al.GetPresentParamaters(), parameters);
 });
 

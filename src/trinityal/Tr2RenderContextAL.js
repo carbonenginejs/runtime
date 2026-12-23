@@ -718,12 +718,13 @@ export class Tr2RenderContextAL
    * Carbon: Tr2RenderContextAL::SetPresentParameters (trinity/trinityal/stub/Tr2RenderContextStub.h:67). Each backend overrides it.
    *
    * @abstract
+   * @param {number} _adapter Which adapter.
    * @param {object} _presentParameters `{ mode: { width, height } }`.
    * @returns {number} An `ALResult` value.
    * @carbon
    */
   @meta.abstract
-  SetPresentParameters(_presentParameters)
+  SetPresentParameters(_adapter, _presentParameters)
   {
   }
 

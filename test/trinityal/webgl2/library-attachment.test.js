@@ -64,7 +64,7 @@ test("a selected WebGL2 AL starts Trinity with its GLSL policy and survives resi
         for (const [width, height] of [[64, 32], [96, 48]])
         {
             depth.Destroy();
-            assert.equal(al.SetPresentParameters({ mode: { width, height } }), ALResult.S_OK);
+            assert.equal(al.SetPresentParameters(0, { mode: { width, height } }), ALResult.S_OK);
             depth = new Tr2TextureAL();
             assert.equal(depth.Create__GpuUsage(
                 Tr2BitmapDimensions.create__WidthHeightMipCountFormat(width, height, 1, PixelFormat.PIXEL_FORMAT_D32_FLOAT),

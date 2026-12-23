@@ -101,7 +101,7 @@ test("creation fills the viewport and the present parameters from its arguments"
 });
 
 
-test("SetPresentParameters hands the render context only the present parameters", () =>
+test("SetPresentParameters hands the render context the adapter and the present parameters", () =>
 {
   const context = Tr2RenderContext_GetMainThreadRenderContext();
   const previous = context.GetRenderContextAL();
@@ -113,7 +113,7 @@ test("SetPresentParameters hands the render context only the present parameters"
   {
     const presentParameters = { software: false };
     assert.equal(new TriDevice().SetPresentParameters(2, presentParameters), true);
-    assert.deepEqual(calls, [ [ presentParameters ] ]);
+    assert.deepEqual(calls, [ [ 2, presentParameters ] ]);
   }
   finally
   {

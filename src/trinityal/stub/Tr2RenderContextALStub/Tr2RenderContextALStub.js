@@ -227,7 +227,8 @@ export class Tr2RenderContextALStub extends Tr2RenderContextAL
   {
     this._isValid = true;
 
-    if (presentParameters) this.SetPresentParameters(presentParameters);
+    // CreateDevice takes no adapter here; a page has the one, adapter 0.
+    if (presentParameters) this.SetPresentParameters(0, presentParameters);
 
     return ALResult.S_OK;
   }
@@ -593,11 +594,12 @@ export class Tr2RenderContextALStub extends Tr2RenderContextAL
    * (`Tr2RenderContextStub.cpp:249-260`), and the create is checked: a mode
    * with no size produces no back buffer rather than a zero-sized one.
    *
-   * @adapted takes no adapter argument: the stub ignores it and a page has no adapter index
+   * @implemented
+   * @param {number} _adapter Which adapter; the stub does not read it, as Carbon's does not.
    * @param {object} presentParameters `{ mode: { width, height } }`.
    * @returns {number} An `ALResult` value.
    */
-  SetPresentParameters(presentParameters)
+  SetPresentParameters(_adapter, presentParameters)
   {
     const { mode } = presentParameters;
 

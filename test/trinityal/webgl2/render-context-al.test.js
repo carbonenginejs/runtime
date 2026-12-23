@@ -184,7 +184,7 @@ test("EndScene publishes after drawing and resize without adding frame fences", 
     assert.equal(calledWith(calls, "fenceSync").length, 0);
 
     context.Present();
-    context.SetPresentParameters({ mode: { width: 96, height: 48 } });
+    context.SetPresentParameters(0, { mode: { width: 96, height: 48 } });
     context.BeginScene();
     calls.length = 0;
     context.Clear({ color: 0xff00ff00 });

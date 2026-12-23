@@ -3707,10 +3707,11 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
    * surface the page owns rather than one the backend allocates.
    *
    * @adapted
+   * @param {number} _adapter Which adapter; not read, as a page has the one.
    * @param {object} presentParameters Carbon's `Tr2PresentParametersAL`.
    * @returns {number} An `ALResult` value.
    */
-  SetPresentParameters(presentParameters)
+  SetPresentParameters(_adapter, presentParameters)
   {
     if (!presentParameters || !presentParameters.mode) return ALResult.E_INVALIDARG;
     if (!this._renderTarget) return ALResult.E_INVALIDCALL;

@@ -444,7 +444,8 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
     this._caps = new Tr2CapsALWebgl2(gl);
     this._isValid = true;
 
-    return presentParameters ? this.SetPresentParameters(presentParameters) : ALResult.S_OK;
+    // CreateDevice takes no adapter here; a page has the one, adapter 0.
+    return presentParameters ? this.SetPresentParameters(0, presentParameters) : ALResult.S_OK;
   }
 
   /**
@@ -827,10 +828,11 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
    * as the stub creates its own, `B8G8R8A8_UNORM` with one mip.
    *
    * @adapted
+   * @param {number} _adapter Which adapter; not read, as a page has the one.
    * @param {object} presentParameters `{ mode: { width, height } }`.
    * @returns {number} An `ALResult` value.
    */
-  SetPresentParameters(presentParameters)
+  SetPresentParameters(_adapter, presentParameters)
   {
     if (!presentParameters || !presentParameters.mode) return ALResult.E_INVALIDARG;
     if (!this.IsValid()) return ALResult.E_FAIL;
