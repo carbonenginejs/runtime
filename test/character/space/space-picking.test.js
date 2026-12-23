@@ -256,24 +256,25 @@ async function HeldAvatar(t)
 
 /**
  * Picks the centre pixel, recording the constants the walk sets for each batch it draws, and reading back the bytes
- * the space entries' Picking writes for the last of them.
+ * the space entries' Picking writes for the batch `choose` names, the last drawn by default.
  * @param {import("node:test").TestContext} t The test.
  * @param {{ gpu: object, scene: EveSpaceScene }} held The scene.
+ * @param {(drawn: object[]) => object} [choose] The drawn batch whose bytes the readback returns.
  * @returns {Promise<{ picked: Array, drawn: object[] }>} The pick's result (object, area, extra) and each batch drawn.
  */
-async function Pick(t, { gpu, scene })
+async function Pick(t, { gpu, scene }, choose = drawn => drawn.at(-1))
 {
     const store = Tr2VariableStore.globalStore(), drawn = [];
     const value = name => store.FindLocalVariable(name).GetValue();
     const submit = gpu.context.SubmitGeometry;
     const submitted = t.mock.method(gpu.context, "SubmitGeometry", function(batch)
     {
-        drawn.push({ objectData: batch.objectData, objectId: value("objectId"), areaId: value("areaId") });
+        drawn.push({ objectData: batch.objectData, material: batch.material, objectId: value("objectId"), areaId: value("areaId") });
         return submit.call(this, batch);
     });
     const readback = t.mock.method(Tr2TextureAL.prototype, "CreateReadback", () =>
     {
-        const last = drawn.at(-1);
+        const last = choose(drawn);
         const data = Uint8Array.from([ ...SpacePickingBytes(last.objectId, last.areaId), ...new Array(12).fill(0) ]);
         const mapped = () => ({ result: ALResult.S_OK, data, pitch: 16 });
         return new Tr2ReadbackAL({ implementation: { IsReady: () => true, IsValid: () => true, Map: mapped, Destroy() {} } });
@@ -307,5 +308,15 @@ test("the avatar's batches carry its candidate index, and the space Picking's by
     {
         assert.deepEqual(drawn.map(batch => batch.areaId), new Array(drawn.length).fill(0), "each batch's areaId");
         assert.equal(picked[1], 0, "decoded: the area");
+    });
+
+    // An opaque pick takes the decal list too, as EveChildMesh's (EveChildMesh.cpp:935-939), so the head picks.
+    await t.test("a pick on a decal-list area, the head, decodes to the avatar", async () =>
+    {
+        const decals = new Set(held.avatar.visualModel.meshes.flatMap(mesh => mesh.decalAreas.map(area => area.GetMaterialInterface())));
+        assert.ok(decals.size > 0, "the avatar has decal-list areas");
+        const onDecal = await Pick(t, held, list => list.findLast(batch => decals.has(batch.material)));
+        assert.ok(onDecal.drawn.some(batch => decals.has(batch.material)), "the walk drew the decal-list areas");
+        assert.equal(onDecal.picked[0], held.avatar, "decoded: the avatar");
     });
 });

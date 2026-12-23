@@ -327,9 +327,12 @@ export class CjsSpaceInteriorDynamicRenderable extends ITr2Renderable
   }
 
   /**
-   * The dynamic's picking categories, drawn with this renderable's batches, as `Tr2IntSkinnedObject::GetPickingBatches`
-   * chooses them (Tr2IntSkinnedObject.cpp:502-517).
+   * The dynamic's picking categories, drawn with this renderable's batches, as `EveChildMesh::GetPickingBatches`
+   * chooses them (EveChildMesh.cpp:929-955): an opaque pick takes the opaque and decal lists, so a click on a
+   * decal-list area such as the head picks the character. `Tr2IntSkinnedObject::GetPickingBatches`
+   * (Tr2IntSkinnedObject.cpp:513-528) takes only the opaque list.
    *
+   * @adapted the character is an Eve child in a space scene, so it picks as EveChildMesh does.
    * @param {TriRenderBatchAccumulator} batches The accumulator.
    * @param {number} pickTypes Tr2PickType bits.
    * @param {CjsSpaceInteriorPerObjectData} perObjectData This renderable's per-object data.
@@ -344,6 +347,7 @@ export class CjsSpaceInteriorDynamicRenderable extends ITr2Renderable
     if ((pickTypes & Tr2PickType.PICK_TYPE_OPAQUE) !== 0)
     {
       this.GetBatches(batches, TriBatchType.TRIBATCHTYPE_OPAQUE, perObjectData);
+      this.GetBatches(batches, TriBatchType.TRIBATCHTYPE_DECAL, perObjectData);
     }
     if ((pickTypes & Tr2PickType.PICK_TYPE_TRANSPARENT) !== 0)
     {
