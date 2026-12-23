@@ -32,7 +32,15 @@ export class CjsAudioRes extends BlueAsyncRes
     /** Where the file starts within the backing, in bytes. */
     _offset = 0;
 
-    /** Creates an unregistered semantic audio resource with optional metadata. */
+    /**
+     * Creates an unregistered semantic audio resource with optional metadata.
+     *
+     * The metadata is `values.info` when present, otherwise `values` itself.
+     * When `values.backing` is set, the backing and its `offset`/`byteLength`
+     * window are bound through SetBackingResource.
+     *
+     * @param {object|null} [values=null] Metadata and optional backing window.
+     */
     constructor(values = null)
     {
         super();
@@ -48,7 +56,12 @@ export class CjsAudioRes extends BlueAsyncRes
         }
     }
 
-    /** Replaces immutable semantic metadata before the resource is registered. */
+    /**
+     * Replaces immutable semantic metadata before the resource is registered.
+     *
+     * @param {object|null} [values=null] Metadata to copy shallowly; a missing value, non-object or array throws a TypeError.
+     * @returns {CjsAudioRes} This resource.
+     */
     SetAudioInfo(values = null)
     {
         if (!values || typeof values !== "object" || Array.isArray(values))
@@ -60,7 +73,11 @@ export class CjsAudioRes extends BlueAsyncRes
         return this;
     }
 
-    /** Returns immutable media, language, source, and path metadata. */
+    /**
+     * Returns immutable media, language, source, and path metadata.
+     *
+     * @returns {object} The stored metadata object.
+     */
     GetAudioInfo()
     {
         return this._audioInfo;
@@ -139,19 +156,31 @@ export class CjsAudioRes extends BlueAsyncRes
         return this;
     }
 
-    /** Returns the shared physical source resource. */
+    /**
+     * Returns the shared physical source resource.
+     *
+     * @returns {CjsAudioBufferRes|null} The bound backing, or null before one is bound.
+     */
     GetBackingResource()
     {
         return this._backing;
     }
 
-    /** Returns this file's offset within the shared physical source. */
+    /**
+     * Returns this file's offset within the shared physical source.
+     *
+     * @returns {number} Byte offset.
+     */
     GetSourceOffset()
     {
         return this._offset;
     }
 
-    /** Returns the declared file length, or null when it is source-sized. */
+    /**
+     * Returns the declared file length, or null when it is source-sized.
+     *
+     * @returns {number|null} Byte length, or null for the rest of the backing from the offset.
+     */
     GetByteLength()
     {
         return this._byteLength;
@@ -162,6 +191,12 @@ export class CjsAudioRes extends BlueAsyncRes
      *
      * A temporary child/backing lock covers loading and copying. The returned
      * ArrayBuffer cannot keep a complete bank payload alive accidentally.
+     *
+     * @param {object} [options={}] Range and backing load options.
+     * @param {number} [options.offset=0] Byte offset within this file.
+     * @param {number|null} [options.byteLength=null] Byte count, or null for the rest of the file.
+     * @param {...*} [options.loadOptions] Remaining keys, passed to the backing's GetByteView.
+     * @returns {Promise<object>} This resource's metadata spread with `bytes`, `offset`, `byteLength`, `totalByteLength` and `complete`.
      */
     async GetBytes({
         offset = 0,
@@ -230,14 +265,23 @@ export class CjsAudioRes extends BlueAsyncRes
         }
     }
 
-    /** Loads this semantic resource and resolves to the resource handle. */
+    /**
+     * Loads this semantic resource and resolves to the resource handle.
+     *
+     * @param {object} [options={}] Options passed to GetBytes.
+     * @returns {Promise<CjsAudioRes>} This resource once its bytes have been read.
+     */
     async GetObject(options = {})
     {
         await this.GetBytes(options);
         return this;
     }
 
-    /** Renews both the child identity and its shared backing identity. */
+    /**
+     * Renews both the child identity and its shared backing identity.
+     *
+     * @returns {CjsAudioRes} This resource.
+     */
     KeepAlive()
     {
         super.KeepAlive();
@@ -305,7 +349,13 @@ export class CjsAudioRes extends BlueAsyncRes
         return count;
     }
 
-    /** Normalizes one safe integer used by audio byte windows. */
+    /**
+     * Normalizes one safe integer used by audio byte windows.
+     *
+     * @param {*} value Value to coerce.
+     * @param {string} label Name quoted in the error when the value is not a non-negative safe integer.
+     * @returns {number} The coerced integer.
+     */
     static normalizeNonNegativeInteger(value, label)
     {
         // Byte-identical to the shared coercion, message included. Kept as a
@@ -313,7 +363,16 @@ export class CjsAudioRes extends BlueAsyncRes
         return coerceNonNegativeInteger(value, label);
     }
 
-    /** Normalizes a requested range within one semantic audio file. */
+    /**
+     * Normalizes a requested range within one semantic audio file.
+     *
+     * Throws a RangeError when the range runs past the file's end.
+     *
+     * @param {*} offsetValue Requested byte offset.
+     * @param {*} byteLengthValue Requested byte count, or null/undefined for the rest of the file.
+     * @param {number} totalByteLength File length in bytes.
+     * @returns {{offset: number, byteLength: number}} The validated range.
+     */
     static normalizeRange(offsetValue, byteLengthValue, totalByteLength)
     {
         const offset = this.normalizeNonNegativeInteger(

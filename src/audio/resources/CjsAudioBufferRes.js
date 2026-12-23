@@ -15,14 +15,26 @@ export class CjsAudioBufferRes extends BlueAsyncRes
     /** The media metadata given at construction or set later, read through its getter. */
     _audioInfo = {};
 
-    /** Creates an unregistered physical audio resource with optional metadata. */
+    /**
+     * Creates an unregistered physical audio resource with optional metadata.
+     *
+     * @param {object|null} [values=null] Physical-source metadata, copied through SetAudioInfo.
+     */
     constructor(values = null)
     {
         super();
         this.SetAudioInfo(values);
     }
 
-    /** Replaces immutable physical-source metadata before the resource loads. */
+    /**
+     * Replaces immutable physical-source metadata before the resource loads.
+     *
+     * Null or undefined clears the metadata to an empty object; any other
+     * non-object value or an array throws a TypeError.
+     *
+     * @param {object|null} [values=null] Metadata to copy shallowly.
+     * @returns {CjsAudioBufferRes} This resource.
+     */
     SetAudioInfo(values = null)
     {
         if (values === null || values === undefined)
@@ -39,7 +51,11 @@ export class CjsAudioBufferRes extends BlueAsyncRes
         return this;
     }
 
-    /** Returns immutable physical-source metadata supplied by an audio library. */
+    /**
+     * Returns immutable physical-source metadata supplied by an audio library.
+     *
+     * @returns {object} The stored metadata object.
+     */
     GetAudioInfo()
     {
         return this._audioInfo;
@@ -90,7 +106,17 @@ export class CjsAudioBufferRes extends BlueAsyncRes
         }
     }
 
-    /** Extracts bytes from raw reader payloads used by registered audio formats. */
+    /**
+     * Extracts bytes from raw reader payloads used by registered audio formats.
+     *
+     * A Uint8Array is returned as is, an ArrayBuffer or other view is wrapped
+     * without copying, and an object with a `bytes` member is unwrapped
+     * recursively. Anything else throws CJS_AUDIO_BYTES_UNAVAILABLE.
+     *
+     * @param {*} value Reader payload.
+     * @param {string} [path=""] Resource path quoted in the error.
+     * @returns {Uint8Array} View over the payload's bytes.
+     */
     static toUint8Array(value, path = "")
     {
         if (value instanceof Uint8Array)
