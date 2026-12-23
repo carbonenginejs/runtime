@@ -614,3 +614,19 @@ test("a depth texture under a filtering sampler binds the nearest one, colour ke
 
     assert.deepEqual(calledWith(calls, "bindSampler").slice(-3), [[0, nearest], [0, authored], [0, authored]]);
 });
+
+test("an absent ShadowMapAtlas binds no texture under its comparison sampler, which WebGL2 accepts", () =>
+{
+    // Measured in Chrome (ANGLE, WebGL2), 2026-12-23: a sampler2DShadow unit with no texture and a
+    // COMPARE_REF_TO_TEXTURE sampler draws without error and reads 0, as dx11's null view; a 1x1 RGBA8
+    // stand-in under the same sampler is refused with INVALID_OPERATION, so no colour dummy goes there.
+    const { gl, calls, context } = device();
+    const compare = { name: "ShadowMapAtlasSampler" };
+    const unit = { unit: 3, resource: null, colorSpace: 0, isBuffer: false, samplerConflict: false, sampler: { GetGpuResource: () => compare } };
+    calls.length = 0;
+
+    context._ApplyTextureUnits({ GetUnits: () => [unit] });
+
+    assert.deepEqual(calledWith(calls, "bindTexture"), [[gl.TEXTURE_2D, null], [gl.TEXTURE_2D_ARRAY, null], [gl.TEXTURE_CUBE_MAP, null], [gl.TEXTURE_3D, null]]);
+    assert.deepEqual(calledWith(calls, "bindSampler"), [[3, compare]]);
+});
