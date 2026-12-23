@@ -109,7 +109,7 @@ test("Tr2VolumetricsRenderer is maintained with Carbon defaults and scene owners
 
   const carbonMethods = new Map([
     [ "RenderVolumetrics", "adapted" ],
-    [ "getEmptyVolumetricTexture", "adapted" ],
+    [ "getEmptyVolumetricTexture", "implemented" ],
     [ "UpdateFogSettings", "adapted" ],
     [ "HasFog", "implemented" ],
     [ "RenderFog", "implemented" ],

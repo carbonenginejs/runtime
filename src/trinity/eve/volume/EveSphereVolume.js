@@ -137,7 +137,7 @@ export class EveSphereVolume extends IEveVolume
 
         const a = Math.PI * 2 * carbonRandom.triFloatRandom01();
         const z = carbonRandom.triFloatRandom01() * 2 - 1;
-        points.push(vec3.fromValues(
+        points.push(vec3.fromValues( // alloc: a point the caller's array keeps, as Carbon's vector copies one
           Math.sqrt(1 - z * z) * Math.cos(a) * dist,
           Math.sqrt(1 - z * z) * Math.sin(a) * dist,
           z * dist
@@ -163,7 +163,7 @@ export class EveSphereVolume extends IEveVolume
 
         const a = Math.PI * 2 * carbonRandom.triFloatRandom01();
         const z = carbonRandom.triFloatRandom01() * 2 - 1;
-        points.push(vec3.fromValues(
+        points.push(vec3.fromValues( // alloc: a point the caller's array keeps, as Carbon's vector copies one
           Math.sqrt(1 - z * z) * Math.cos(a) * dist,
           Math.sqrt(1 - z * z) * Math.sin(a) * dist,
           z * dist
