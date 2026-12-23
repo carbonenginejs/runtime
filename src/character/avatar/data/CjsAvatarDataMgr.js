@@ -3382,7 +3382,7 @@ export class CjsAvatarDataMgr extends IRoot
     /**
      * One map as resMan's CPU image: `Tr2ImageRes`, requested on `ex` "raw" as Carbon requests a CPU pick image
      * (`BeResMan->GetResource(path, L"raw", ...)`, `Tr2Sprite2dPickingMask.cpp:29`), its texels decoded with their native
-     * channels and its cutout kept (`Tr2ImageRes.cutout`). Null, logged, for a map that does not load.
+     * channels. Null, logged, for a map that does not load.
      * @adapted resMan's FetchResource answers a promise in the browser, so this does too.
      * @param {string} path The map's `res:` path.
      * @returns {Promise<Tr2ImageRes|null>} The resource, good.
