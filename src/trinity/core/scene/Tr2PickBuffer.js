@@ -123,24 +123,28 @@ export class Tr2PickBuffer extends Tr2DeviceResource
   }
 
   /**
-   * Binds, clears and selects the full pick-target viewport.
+   * Carbon Tr2PickBuffer::BeginRendering (cpp:51-67): binds the pick target and depth buffer, clears them and selects
+   * the full pick-target viewport.
    *
+   * Bug (Tr2PickBuffer.cpp:59-62; Carbon known defect CE-405): a failed clear returns false with both still pushed,
+   * and the callers return without EndRendering (ITr2PickableScene.cpp:295-298, Tr2PrimitiveScene.cpp:231-234).
+   *
+   * @implemented
    * @param {number} initialDepth The depth to clear to.
    * @param {object} context The render context to bind on.
-   * @returns {boolean} False when the textures are not valid or the clear fails.
-   * @adapted
+   * @returns {boolean} False when the pick target is not valid or the clear fails.
+   * @carbon
    */
   BeginRendering(initialDepth, context)
   {
-    if (!this._pickTarget.IsValid() || !this._depthBuffer.IsValid()) return false;
+    if (!this._pickTarget.IsValid()) return false;
+
     const esm = context.GetEffectStateManager();
     esm.PushRenderTarget__TextureAL(this._pickTarget);
     esm.PushDepthStencilBuffer__TextureAL(this._depthBuffer);
-    if (Failed(context.Clear({ clearColor: true, clearDepth: true, color: this._clearColor, depth: initialDepth })))
-    {
-      this.EndRendering(context);
-      return false;
-    }
+
+    if (Failed(context.Clear({ clearColor: true, clearDepth: true, color: this._clearColor, depth: initialDepth }))) return false;
+
     esm.SetFullScreenViewport();
     return true;
   }
