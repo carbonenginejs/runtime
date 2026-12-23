@@ -821,6 +821,8 @@ export class EveSpaceObject2 extends IInitialize
     if (this._geometryResFromMesh) this._geometryResFromMesh.RemoveNotifyTarget(this);
     this._UnregisterAudioGeometry();
     for (const controller of this.controllers) controller.Unlink(UnlinkReason.DELETING);
+    // Quirk (EveSpaceObject2.cpp:242, 249; Carbon known defect CE-393): the audio geometry is released a second time,
+    // after the controllers unlink; the first release left the occluder empty, so this one does nothing.
     this._UnregisterAudioGeometry();
     for (const child of this.effectChildren) child.SetOwner(null);
     this.controllers.SetNotify(null);
