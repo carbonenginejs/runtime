@@ -43,7 +43,8 @@ export class Tr2ParticleAttractorForce extends ITr2ParticleForce
   /**
    * Applies a constant-magnitude force toward the configured origin.
    *
-   * @adapted no XMVECTOR value returns: writes the force into the caller's out vector; Math.fround keeps Carbon's float steps.
+   * @adapted no XMVECTOR value returns: writes the force into the caller's out vector; Math.fround keeps Carbon's float
+   *   steps. No RSQRTPS: the reciprocal length estimate is read from vec3.reciprocalLengthEstSse's captured table.
    * @param {vec3} position The particle position.
    * @param {vec3} _velocity The particle velocity; not read.
    * @param {number} _dt Frame time; not read.

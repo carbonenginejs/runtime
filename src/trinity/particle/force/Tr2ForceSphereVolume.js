@@ -65,7 +65,8 @@ export class Tr2ForceSphereVolume extends ITr2ParticleForce
    * Child-force aggregation with (1 - d/r)^exponent falloff inside the sphere
    * (Tr2ForceSphereVolume.cpp:38-59).
    *
-   * @adapted no XMVECTOR value returns: writes the force into the caller's out vector, each child's into a scratch.
+   * @adapted no XMVECTOR value returns: writes the force into the caller's out vector, each child's into a scratch
+   *   that is zeroed before each child.
    * @param {vec3} position The particle position.
    * @param {vec3} velocity The particle velocity, passed to the contained forces.
    * @param {number} dt Frame time, passed to the contained forces.
