@@ -87,14 +87,17 @@ export function ValidateConfiguration(configuration)
     }
   }
 
-  // A resource class reads its own extension's bytes, so an object loader for that extension would never run.
+  // A resource class reads its own extension's bytes, so an object loader or builder for that extension would never run.
   const routes = new Map(Object.entries({ ...DefaultConfiguration.extensions, ...configuration.extensions })
     .map(([ key, Handler ]) => [ normalizeResourceExtension(key), Handler ]));
-  for (const key of Object.keys(configuration.objectLoaders || {}))
+  for (const section of [ "objectLoaders", "objectBuilders" ])
   {
-    const Handler = routes.get(normalizeResourceExtension(key));
-    if (Handler !== undefined && Handler !== CjsLoadingObject)
-      throw new TypeError(`Invalid configuration entry: objectLoaders.${key}, which ${Handler.name} reads itself`);
+    for (const key of Object.keys(configuration[section] || {}))
+    {
+      const Handler = routes.get(normalizeResourceExtension(key));
+      if (Handler !== undefined && Handler !== CjsLoadingObject)
+        throw new TypeError(`Invalid configuration entry: ${section}.${key}, which ${Handler.name} reads itself`);
+    }
   }
 }
 
