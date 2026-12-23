@@ -448,6 +448,18 @@ export class CjsCmfFormat extends CjsFormat
     }
 
     /**
+     * Packs a channel-carrying graph's vertex and index data into fresh buffers, so a graph from `read`
+     * or `loadShared` can be passed to `write` as `{ ...graph, buffers }`.
+     *
+     * @param {import("./core/helpers.js").CmfGraph} graph CMF-native graph carrying `vertex`/`indices` channel data.
+     * @returns {{ graph: import("./core/helpers.js").CmfGraph, buffers: Array<import("./core/helpers.js").CmfBufferRecord|null> }} The repacked graph and its buffers.
+     */
+    static packGraphBuffers(graph)
+    {
+        return packGraphBuffers(graph);
+    }
+
+    /**
      * Static one-shot read to shared geometry.
      *
      * @param {Uint8Array|Buffer|ArrayBuffer|object} input Raw .cmf bytes or an existing raw read result.

@@ -314,8 +314,10 @@ function validateBufferView(view, label, graph, options)
         invalid(`${label} size and offset must be multiples of stride`, options);
     }
 
+    // On read, a view indexes the file's section table (utils.cpp:69-100). On write it indexes the supplied
+    // buffers: the writer builds a new table (writer.cpp:115-181), so a table carried from a read is stale.
     const sections = graph.sections;
-    if (Array.isArray(sections))
+    if (options.phase !== "write" && Array.isArray(sections))
     {
         if (index >= sections.length) invalid(`${label} references section ${index} outside the header`, options);
         const section = sections[index];

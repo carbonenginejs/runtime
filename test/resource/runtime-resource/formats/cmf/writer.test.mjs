@@ -434,3 +434,48 @@ test("writes empty graphs and empty spans", () =>
         animations: []
     }), /declaration is empty|has no LODs/u);
 });
+
+function sharedTriangles()
+{
+    return {
+        metadata: { entries: [ { key: "tool", value: "round-trip" } ] },
+        meshes: [
+            { name: "quad", vertex: { position: [ 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0 ] }, indices: [ { name: "a", bytesPerIndex: 2, faces: [ 0, 1, 2, 2, 1, 3 ] } ] },
+            { name: "tri", vertex: { position: [ 0, 0, 0, 2, 0, 0, 0, 2, 0 ] }, indices: [ { name: "a", bytesPerIndex: 2, faces: [ 0, 1, 2 ] } ] }
+        ]
+    };
+}
+
+function writePacked(graph)
+{
+    const packed = CjsCmfFormat.packGraphBuffers(graph);
+    return CjsCmfFormat.write({ ...packed.graph, buffers: packed.buffers });
+}
+
+test("a read graph writes back after packing, whatever section table it carries", () =>
+{
+    const source = sharedTriangles();
+    const bytes = CjsCmfFormat.writeShared({ metadata: source.metadata, meshes: [ source.meshes[0] ] });
+    const graph = CjsCmfFormat.read(bytes);
+    assert.deepEqual(graph.sections.map((section) => section.type), [ "Data", "GpuBuffer", "GpuBuffer", "Metadata" ]);
+
+    const back = CjsCmfFormat.read(writePacked(graph));
+    assert.deepEqual(back.meshes[0].indices, graph.meshes[0].indices);
+    assert.deepEqual(Array.from(back.meshes[0].vertex.position), Array.from(graph.meshes[0].vertex.position));
+
+    // A second mesh packs into buffer 3, which the table from the read holds as Metadata.
+    const grown = { ...graph, meshes: [ ...graph.meshes, CjsCmfFormat.loadShared({ meshes: [ source.meshes[1] ] }).meshes[0] ] };
+    const grownBack = CjsCmfFormat.read(writePacked(grown));
+    assert.deepEqual(grownBack.meshes.map((mesh) => mesh.name), [ "quad", "tri" ]);
+    assert.deepEqual(Array.from(grownBack.meshes[1].vertex.position), [ 0, 0, 0, 2, 0, 0, 0, 2, 0 ]);
+});
+
+test("a loadShared graph, whose section table is empty, writes after packing", () =>
+{
+    const graph = CjsCmfFormat.loadShared(sharedTriangles());
+    assert.deepEqual(graph.sections, []);
+
+    const back = CjsCmfFormat.read(writePacked(graph));
+    assert.deepEqual(back.meshes.map((mesh) => mesh.name), [ "quad", "tri" ]);
+    assert.deepEqual(Array.from(back.meshes[0].indices[0].faces), [ 0, 1, 2, 2, 1, 3 ]);
+});
