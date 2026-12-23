@@ -37,7 +37,7 @@ test("mirror partners are found within the rule's tolerance, and a far vertex ha
 test("a region takes the mirrored offset, seam copies agree, and the input stays intact", () =>
 {
     const original = position.slice();
-    const result = correctOffsets({ base, position, normal: null }, REGION, parameters);
+    const result = correctOffsets({ base, position, normal: null }, REGION, parameters, findMirrorPartners(base, parameters));
     for (const vertex of [ 0, 2 ]) assert.deepEqual(Array.from(result.position.slice(vertex * 3, vertex * 3 + 3)), [ position[3] * -1, position[4], position[5] ].map(Math.fround));
     for (const vertex of [ 1, 3 ]) assert.deepEqual(Array.from(result.position.slice(vertex * 3, vertex * 3 + 3)), Array.from(position.slice(vertex * 3, vertex * 3 + 3)));
     assert.equal(result.changed, 2);
@@ -58,7 +58,7 @@ test("an attached mesh takes the smoothed skin change", () =>
 test("a right region mirrors the right half from the left and leaves the left untouched", () =>
 {
     const base = Float32Array.of(-.01, 0, 0, .01, 0, 0), position = Float32Array.of(0, -.003, 0, -.0002, -.0001, 0);
-    const { position: repaired } = correctOffsets({ base, position, normal: null }, [ { name: "right", right: { inner: .004, outer: .0005 } } ], parameters);
+    const { position: repaired } = correctOffsets({ base, position, normal: null }, [ { name: "right", right: { inner: .004, outer: .0005 } } ], parameters, findMirrorPartners(base, parameters));
     assert.deepEqual(Array.from(repaired.slice(0, 3), value => +value.toFixed(6)), [ .0002, -.0001, 0 ]);
     assert.deepEqual(Array.from(repaired.slice(3)), Array.from(position.slice(3)));
 });
@@ -90,9 +90,9 @@ test("offsetsFor applies a rule in force to its model and mesh only", () =>
     // The bake hands the path normalised (`normalizeResPath`), as the catalogue normalises each correction's model.
     const path = "res:/graphics/character/male/paperdoll/head/head_generic/head_generic.gr2";
     const rules = Rules(fileRules());
-    assert.ok(CjsAvatarBuildMorph.offsetsFor(source, path, 0, 0, rules).changed > 0);
-    assert.equal(CjsAvatarBuildMorph.offsetsFor(source, "res:/other.gr2", 0, 0, rules), null);
-    assert.equal(CjsAvatarBuildMorph.offsetsFor(source, path, 0, 0, []), null);
+    assert.ok(CjsAvatarBuildMorph.offsetsFor(source, path, 0, 0, rules, new Map()).changed > 0);
+    assert.equal(CjsAvatarBuildMorph.offsetsFor(source, "res:/other.gr2", 0, 0, rules, new Map()), null);
+    assert.equal(CjsAvatarBuildMorph.offsetsFor(source, path, 0, 0, [], new Map()), null);
 });
 
 test("a correction that would compute nothing throws instead: tuning not above 0, or a mesh with neither carry nor region", () =>

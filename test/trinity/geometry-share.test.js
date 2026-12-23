@@ -261,7 +261,7 @@ test("an avatar head: two geometries bake different weights independently, and t
     nameSuffix: /(?!)/u,
     corrections: []
   };
-  const morphs = { slot: null, meshes: [ mesh ], weights, corrections: new Map(), indices: new Map() };
+  const morphs = { slot: null, meshes: [ mesh ], weights, corrections: new Map(), found: new Map(), indices: new Map() };
   const lodB = b.GetMeshLod__LodIndex(meshIndex, 0), uploadB = uploads.get(lodB.vertexAllocation);
   CjsAvatarBuildMorph.bakeMesh(doll, granny, a, mesh, morphs, context);
   assert.ok(mesh.geometry === a, "the mesh draws a");

@@ -35,6 +35,14 @@ import { CreateLodAllocations } from "../../../trinity/core/mesh/TriGeometryResA
  */
 
 /**
+ * What one correction found once for every mesh it covers (`CjsAvatarBuildMorph.offsetsFor`): each mesh's mirror
+ * partners by mesh index, which its base positions alone decide; and each skin a riding mesh carries from, its shipped
+ * data and corrected position offsets, by skin mesh and morph index.
+ * @typedef {{ partners: Map<number, Int32Array>,
+ *   skins: Map<string, { skin: {base: Float32Array, position: Float32Array, normal: ?Float32Array}, position: Float32Array }> }} CjsAvatarMorphFound
+ */
+
+/**
  * One correction a mesh's bake applies (`CjsAvatarBuildMorph.correctionFor`): the morph target it corrects and that
  * target's corrected offsets.
  * @typedef {{ index: number, position: Float32Array, normal: ?Float32Array }} CjsAvatarMorphCorrection
@@ -43,10 +51,12 @@ import { CreateLodAllocations } from "../../../trinity/core/mesh/TriGeometryResA
 /**
  * What a doll bakes from one source (`CjsAvatarDoll.SetMorphBake`): the source's slot, whose `built` holds the geometry
  * baked for this doll; the doll's meshes that draw the source; the doll's weights; each mesh's correction by mesh
- * index, found at its first bake with corrections on (null for none); and each mesh's target indices by mesh index,
- * found at their first use, as a weight edit does not change the targets.
+ * index, found at its first bake with corrections on (null for none); what each correction found once for the meshes
+ * it covers (`CjsAvatarMorphFound`), by correction; and each mesh's target indices by mesh index, found at their first
+ * use, as a weight edit does not change the targets.
  * @typedef {{ slot: CjsAvatarDollSlot, meshes: Tr2Mesh[], weights: CjsAvatarMorphWeights,
- *   corrections: Map<number, ?CjsAvatarMorphCorrection>, indices: Map<number, CjsAvatarMorphTargetIndices> }} CjsAvatarMorphBake
+ *   corrections: Map<number, ?CjsAvatarMorphCorrection>, found: Map<object, CjsAvatarMorphFound>,
+ *   indices: Map<number, CjsAvatarMorphTargetIndices> }} CjsAvatarMorphBake
  */
 
 
@@ -319,7 +329,7 @@ export class CjsAvatarBuildMorph
     {
         const held = doll.GetSlot(path), slot = held ?? new CjsAvatarDollSlot();
         if (held === null) slot.SetGeometry(path, CjsAvatarBuildMorph.sourceEx);
-        doll.SetMorphBake(path, { slot, meshes, weights, corrections: new Map(), indices: new Map() }, CjsAvatarBuildMorph.sourceEx);
+        doll.SetMorphBake(path, { slot, meshes, weights, corrections: new Map(), found: new Map(), indices: new Map() }, CjsAvatarBuildMorph.sourceEx);
         if (held === null)
         {
             doll.SetSlot(path, slot);
@@ -401,7 +411,7 @@ export class CjsAvatarBuildMorph
 
         if (doll.morphCorrection && !morphs.corrections.has(meshIndex))
         {
-            morphs.corrections.set(meshIndex, CjsAvatarBuildMorph.correctionFor(source, mesh, targets.length, weights.corrections));
+            morphs.corrections.set(meshIndex, CjsAvatarBuildMorph.correctionFor(source, mesh, targets.length, weights.corrections, morphs.found));
         }
         const correction = doll.morphCorrection ? morphs.corrections.get(meshIndex) : null;
         if (correction !== null) source.SetMorphTargetOffsets(meshIndex, correction.index, correction.position, correction.normal);
@@ -502,14 +512,15 @@ export class CjsAvatarBuildMorph
      * @param {Tr2Mesh} mesh The mesh.
      * @param {number} count Its target count.
      * @param {CjsAvatarMorphCorrectionRule[]} corrections The morph corrections (`CjsAvatarMorphWeights`).
+     * @param {Map<object, CjsAvatarMorphFound>} found What the bake's corrections found (`CjsAvatarMorphBake`).
      * @returns {?CjsAvatarMorphCorrection}
      */
-    static correctionFor(source, mesh, count, corrections)
+    static correctionFor(source, mesh, count, corrections, found)
     {
         const path = normalizeResPath(mesh.geometryResPath);
         for (let index = 0; index < count; index++)
         {
-            const offsets = CjsAvatarBuildMorph.offsetsFor(source, path, mesh.meshIndex, index, corrections);
+            const offsets = CjsAvatarBuildMorph.offsetsFor(source, path, mesh.meshIndex, index, corrections, found);
             if (offsets !== null) return { index, position: offsets.position, normal: offsets.normal };
         }
         return null;
@@ -529,10 +540,12 @@ export class CjsAvatarBuildMorph
      * @param {number} meshIndex The mesh.
      * @param {number} morphIndex The morph target.
      * @param {CjsAvatarMorphCorrectionRule[]} corrections The morph corrections (`CjsAvatarMorphWeights`).
+     * @param {Map<object, CjsAvatarMorphFound>} found What the bake's corrections found, by correction: each mesh's
+     *   mirror partners and each carried skin, worked out once for every mesh and morph that needs them.
      * @returns {?{ position: Float32Array, normal: ?Float32Array, changed: number }} New offsets, or null when none applies.
      * @throws {Error} For a carry from a mesh or morph the source does not hold.
      */
-    static offsetsFor(source, path, meshIndex, morphIndex, corrections)
+    static offsetsFor(source, path, meshIndex, morphIndex, corrections, found)
     {
         const name = source.GetMeshName(meshIndex), morphName = source.GetMeshMorphName(meshIndex, morphIndex);
         for (const { correction, morph } of corrections)
@@ -542,14 +555,28 @@ export class CjsAvatarBuildMorph
             if (!rule || !morph.test(morphName)) continue;
             const own = source.GetMorphTargetOffsets(meshIndex, morphIndex);
             const { parameters } = correction;
-            if (rule.mirror) return CjsAvatarBuildMorph.correctOffsets(own, rule.mirror, parameters);
+            let once = found.get(correction);
+            if (once === undefined) found.set(correction, once = { partners: new Map(), skins: new Map() });
+            const partnersOf = (mesh, base) =>
+            {
+                let partners = once.partners.get(mesh);
+                if (partners === undefined) once.partners.set(mesh, partners = CjsAvatarBuildMorph.findMirrorPartners(base, parameters));
+                return partners;
+            };
+            if (rule.mirror) return CjsAvatarBuildMorph.correctOffsets(own, rule.mirror, parameters, partnersOf(meshIndex, own.base));
             const skinIndex = Array.from({ length: source.GetMeshCount() }, (_, mesh) => source.GetMeshName(mesh)).indexOf(rule.carry);
             const skinMorph = Array.from({ length: source.GetMeshMorphCount(skinIndex) }, (_, morph) => source.GetMeshMorphName(skinIndex, morph))
                 .findIndex(other => morph.test(other));
             if (skinIndex === -1 || skinMorph === -1) throw new Error("Morph correction carries from a missing mesh or morph: " + rule.carry);
-            const skin = source.GetMorphTargetOffsets(skinIndex, skinMorph);
-            const repaired = CjsAvatarBuildMorph.correctOffsets(skin, correction.meshes[rule.carry].mirror, parameters);
-            return CjsAvatarBuildMorph.carryOffsets(skin, repaired.position, own, parameters);
+            const key = skinIndex + ":" + skinMorph;
+            let carried = once.skins.get(key);
+            if (carried === undefined)
+            {
+                const skin = source.GetMorphTargetOffsets(skinIndex, skinMorph);
+                const position = CjsAvatarBuildMorph.correctOffsets(skin, correction.meshes[rule.carry].mirror, parameters, partnersOf(skinIndex, skin.base)).position;
+                once.skins.set(key, carried = { skin, position });
+            }
+            return CjsAvatarBuildMorph.carryOffsets(carried.skin, carried.position, own, parameters);
         }
         return null;
     }
@@ -626,11 +653,12 @@ export class CjsAvatarBuildMorph
      * @param {{base: Float32Array, position: Float32Array, normal: ?Float32Array}} offsets The shipped data.
      * @param {object[]} regions The mesh's regions.
      * @param {{ mirrorTolerance: number, seamPrecision: number, cell: number }} parameters The correction's parameters.
+     * @param {Int32Array} partners Each vertex's mirror partner (`findMirrorPartners`).
      * @returns {{position: Float32Array, normal: ?Float32Array, changed: number}} New arrays; the input is not written.
      */
-    static correctOffsets({ base, position, normal }, regions, parameters)
+    static correctOffsets({ base, position, normal }, regions, parameters, partners)
     {
-        const partners = CjsAvatarBuildMorph.findMirrorPartners(base, parameters), count = base.length / 3;
+        const count = base.length / 3;
         const precision = parameters.seamPrecision;
         const correctedPosition = position.slice(), correctedNormal = normal ? normal.slice() : null;
         const seams = new Map();
