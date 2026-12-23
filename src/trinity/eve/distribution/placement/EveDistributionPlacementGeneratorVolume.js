@@ -104,9 +104,10 @@ export class EveDistributionPlacementGeneratorVolume extends IEveDistributionPla
   /**
    * Appends one placement per point sampled from the assigned volume, translated by the volume's bounding-sphere centre and oriented so +Y points along the sampled radial direction; appends nothing when no volume is assigned.
    *
-   * @adapted JavaScript has no reference parameters: trackingID is a mutable { value } object. The rotation comes
-   *   from gl-matrix quat.rotationTo where Carbon calls TriQuaternionRotationArc, and initialScale, boneIndex and
-   *   lifeTime keep the record's defaults where Carbon assigns them.
+   * Carbon EveDistributionPlacementGeneratorVolume::GetInitialPlacements
+   * (EveDistributionPlacementGeneratorVolume.cpp:34-64).
+   *
+   * @adapted JavaScript has no reference parameters: trackingID is a mutable { value } object.
    * @param placements Caller-owned pool array that is appended to.
    * @param trackingID Mutable counter shared across all generators; each placement consumes one unique id from it.
    * @carbon
@@ -128,9 +129,12 @@ export class EveDistributionPlacementGeneratorVolume extends IEveDistributionPla
     {
       const data = new PlacementDataWithIdentifier();
       vec3.add(data.initialTranslation, offset, point);
-      vec3.normalize(direction, point);
-      quat.rotationTo(data.initialRotation, up, direction);
+      vec3.normalizeCarbon(direction, point);
+      quat.rotationArcCarbon(data.initialRotation, up, direction);
+      vec3.set(data.initialScale, 1, 1, 1);
+      data.boneIndex = -1;
       data.uniqueID = trackingID.value++;
+      data.lifeTime = 0;
 
       const placement = new InitialPlacement();
       placement.placement = data;
