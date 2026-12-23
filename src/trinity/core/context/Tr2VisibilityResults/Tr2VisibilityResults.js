@@ -39,7 +39,7 @@ export class Tr2VisibilityResults extends IRoot
    * Adds the value-like visibility event emitted by a visibility executor.
    *
    * @param {object} event The visibility event to append.
-   * @adapted
+   * @adapted JavaScript has no value types: the event is stored by reference where Carbon copies it
    * @carbon
    */
   AddVisibilityEvent(event)
@@ -51,7 +51,7 @@ export class Tr2VisibilityResults extends IRoot
    * Returns a detached container view of the current visibility events.
    *
    * @returns {Array<object>} A copy of the event list.
-   * @adapted
+   * @adapted JavaScript has no const references: answers a copy of the list
    * @carbon
    */
   GetEvents()
