@@ -34,7 +34,7 @@ test('impostor constructor registers distinct effects, native globals and interf
   assert.deepEqual(record.definition.items.map(x=>[x.type,x.offset,x.stream,x.instanceStepRate]),[['FLOAT32_1',0,0,0],['FLOAT32_4',0,1,1],['FLOAT32_4',16,1,1],['FLOAT16_2',32,1,1]]);
   const store=Tr2VariableStore.globalStore();assert.equal(store.FindVariable('ImposterAtlasMap').GetValue(),other.atlas);
   assert.deepEqual([...store.FindVariable('ImposterItemSize').GetValue()],[0,0,0,0]);
-  m.__init__();assert.equal(m.itemWidth,16);assert.equal(m.atlas.IsValid(),true);
+  m.Create();assert.equal(m.itemWidth,16);assert.equal(m.atlas.IsValid(),true);
 });
 
 test('each size edit resets and allocates native surfaces; update budget alone has no notification',t=>{

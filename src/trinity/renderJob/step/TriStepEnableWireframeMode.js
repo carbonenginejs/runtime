@@ -11,8 +11,7 @@ import { TriRenderStep } from "./TriRenderStep.js";
   // TriStepEnableWireframeMode.h:20-21: the C++ base list, in Carbon's order.
   inherit: [ TriRenderStep ],
   members: [
-    [ be.ATTR, "enableWireframe", be.READWRITE ],
-    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 1 ]
+    [ be.ATTR, "enableWireframe", be.READWRITE ]
   ],
   chainTo: TriRenderStep
 })
@@ -22,17 +21,6 @@ export class TriStepEnableWireframeMode extends TriRenderStep
   /** m_enableWireframe (bool) [READWRITE] */
   @type.boolean
   enableWireframe = false;
-
-  /**
-   * Stores the wireframe flag, defaulting to off.
-   *
-   * @adapted
-   * @param {boolean} [value] Whether wireframe rendering is turned on.
-   */
-  __init__(value = false)
-  {
-    this.enableWireframe = !!value;
-  }
 
   /**
    * Forwards the flag to the render context; nothing restores the previous mode, so a

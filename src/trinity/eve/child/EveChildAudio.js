@@ -30,7 +30,6 @@ import { ITr2DebugRenderable } from "../../../blue/interfaces/ITr2DebugRenderabl
     [ be.ATTR, "mute", be.READWRITE | be.NOTIFY ],
     [ be.ATTR, "audioEmitter", be.READ | be.PERSIST ],
     [ be.METHOD, "SetEmitterName", be.WRAP ],
-    [ be.METHOD, "__init__", be.WRAP ],
     [ be.PROP_RO, "partTag" ],
     [ be.METHOD, "GetParent", be.WRAP ],
     [ be.METHOD, "GetOwner", be.WRAP ]
@@ -110,17 +109,6 @@ export class EveChildAudio extends EveSpaceObjectChild
     this.audioEmitter.Initialize__WithParameters(this.name || "audio_object", "", position);
     // The ITr2AudParentBall cast to m_parentBall (cpp:41) is not ported.
     return true;
-  }
-
-  /**
-   * Construction hook; forwards to Initialize.
-   *
-   * @returns {boolean} The result of Initialize.
-   * @adapted
-   */
-  __init__()
-  {
-    return this.Initialize();
   }
 
   /**

@@ -146,8 +146,7 @@ test("TriDevice exposes the loader switches and screen-space math", () =>
   assert.equal(device.disableGeometryLoad, false);
   assert.equal(device.minimumModelLOD, 0);
 
-  device.viewport = new TriViewport();
-  device.viewport.__init__(0, 0, 4, 4);
+  device.viewport = TriViewport.from({ x: 0, y: 0, width: 4, height: 4 });
   assert.equal(device.AspectRatio(), 1);
   // DX pixel-centre mapping: for four pixels, pixel 3 -> +1 and pixel 0 -> -1.
   const projected = device.ScreenToProjection(3, 0);
@@ -160,8 +159,7 @@ test("TriDevice exposes the loader switches and screen-space math", () =>
 
 test("Vec3TransformByViewport maps clip space into the viewport", () =>
 {
-  const viewport = new TriViewport();
-  viewport.__init__(10, 20, 100, 50);
+  const viewport = TriViewport.from({ x: 10, y: 20, width: 100, height: 50 });
   const point = vec3.fromValues(0, 0, 0.5);
   Vec3TransformByViewport(point, viewport);
   assert.deepEqual(Array.from(point), [60, 45, 0.5]);

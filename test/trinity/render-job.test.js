@@ -162,20 +162,20 @@ test("TriStepToggleCubemap applies Carbon's interior scene toggle", () =>
     }
   };
   const toggle = new TriStepToggleCubemap();
-  toggle.__init__(false, scene);
-  assertEquals(toggle.showCubemap, false);
+  toggle.showCubemap = false;
+  toggle._scene = scene;
   assertEquals(toggle.Execute(0, 0, null), TriRenderStep.RS_OK);
   assertEquals(calls.join(","), "false");
 
-  toggle.__init__();
-  assertEquals(toggle.showCubemap, true);
+  toggle.showCubemap = true;
+  toggle._scene = null;
   assertEquals(toggle.Execute(0, 0, null), TriRenderStep.RS_OK);
 });
 
 test("TriStepRemoteSync preserves its graph identity and fails unsupported browser synchronization", () =>
 {
   const remote = new TriStepRemoteSync();
-  remote.__init__(7);
+  remote.SetId(7);
   assertEquals(remote.GetId(), 7);
   assertEquals(remote.Execute(0, 0, null), TriRenderStep.RS_FAILED);
   assertEquals(fieldRow(TriStepRemoteSync, "id"), null);
@@ -195,15 +195,16 @@ test("portable generated render steps initialize and emit backend-neutral work",
   });
 
   const renderScene = new TriStepRenderScene();
-  renderScene.__init__(scene);
+  renderScene.scene = scene;
   assertEquals(renderScene.Execute(0, 0, context), TriRenderStep.RS_OK);
 
   const renderDebug = new TriStepRenderSceneDebug();
-  renderDebug.__init__(scene);
+  renderDebug.scene = scene;
   assertEquals(renderDebug.Execute(0, 0, context), TriRenderStep.RS_OK);
 
   const renderPass = new TriStepRenderPass();
-  renderPass.__init__(multiPassScene, TriStepRenderPass.PassType.RP_DEPTH_PASS);
+  renderPass.scene = multiPassScene;
+  renderPass.passType = TriStepRenderPass.PassType.RP_DEPTH_PASS;
   assertEquals(renderPass.Execute(0, 0, context), TriRenderStep.RS_TERMINATE);
 
   // TriStepRenderObject does its own work now (Carbon cpp:42-70): it owns four
@@ -211,10 +212,10 @@ test("portable generated render steps initialize and emit backend-neutral work",
   // type. The stub records which types it was asked for.
   const collectedTypes = [];
   const renderObject = new TriStepRenderObject();
-  renderObject.__init__({
+  renderObject.renderable = {
     GetPerObjectData: () => ({ name: "per-object" }),
     GetBatches: (_accumulator, batchType) => collectedTypes.push(batchType)
-  });
+  };
   assertEquals(renderObject.renderOpaque, true);
   renderObject.Execute(0, 0, context);
   assertEquals(collectedTypes.join(","), "0,1,2,4");
@@ -226,18 +227,19 @@ test("portable generated render steps initialize and emit backend-neutral work",
   const effectOrder = [];
   Tr2Renderer.prepareDeviceResources();
   const renderEffect = new TriStepRenderEffect();
-  renderEffect.__init__(
-    // The draw attempt is the blitter asking IsGood; it still comes after the buffer.
-    { name: "effect", IsGood: () => { effectOrder.push("draw"); return false; }, GetShaderStateInterface: () => null },
-    { ApplyBuffer: () => effectOrder.push("buffer") }
-  );
+  // The draw attempt is the blitter asking IsGood; it still comes after the buffer.
+  renderEffect.effect = { name: "effect", IsGood: () => { effectOrder.push("draw"); return false; }, GetShaderStateInterface: () => null };
+  renderEffect.shaderBuffer = { ApplyBuffer: () => effectOrder.push("buffer") };
   renderEffect.Execute(0, 0, context);
   assertEquals(effectOrder.join(","), "buffer,draw");
 
   const compute = new TriStepRunComputeShader();
   // A material with no shader resolved: Tr2Renderer.runComputeShader binds
   // nothing and dispatches nothing, and the step still reports RS_OK.
-  compute.__init__({ name: "compute", IsGood: () => false, GetShaderStateInterface: () => null }, 2, 3, 4);
+  compute.effect = { name: "compute", IsGood: () => false, GetShaderStateInterface: () => null };
+  compute.groupDimX = 2;
+  compute.groupDimY = 3;
+  compute.groupDimZ = 4;
   assertEquals(compute.Execute(0, 0, context), TriRenderStep.RS_OK);
 
   const update = new TriStepUpdate();
@@ -245,7 +247,6 @@ test("portable generated render steps initialize and emit backend-neutral work",
   update.Execute(5, 6, context);
 
   const upscaling = new TriStepSetUpscalingContextID();
-  upscaling.__init__();
   assertEquals(upscaling.upscalingContextID, 0xffffffff);
   upscaling.Execute(0, 0, context);
 
@@ -280,8 +281,9 @@ test("portable generated resource steps initialize and emit render intents", () 
   const context = stubContext();
   const buffer = {};
   const clear = new TriStepClearUav();
-  clear.__init__(buffer, new Float32Array([0.25, 0.5, 0.75, 1]));
-  assertEquals(clear.clearWithFloat, true);
+  clear.buffer = buffer;
+  clear.clearWithFloat = true;
+  clear.floatValue.set([0.25, 0.5, 0.75, 1]);
   assertEquals(clear.Execute(0, 0, context), TriRenderStep.RS_OK);
 
   // The atlas and line-graph drawing is NOT PORTED and refuses by name, in the
@@ -290,7 +292,8 @@ test("portable generated resource steps initialize and emit render intents", () 
   const atlas = {};
   const focus = {};
   const renderAtlas = new TriStepRenderAtlas();
-  renderAtlas.__init__(atlas, focus);
+  renderAtlas.SetAtlas(atlas);
+  renderAtlas.SetFocus(focus);
   let atlasRefusal = null;
   try { renderAtlas.Execute(0, 0, context); } catch (error) { atlasRefusal = error.message; }
   assertEquals(/TriStepRenderAtlas.Execute is not ported/u.test(atlasRefusal), true);
@@ -303,7 +306,7 @@ test("portable generated resource steps initialize and emit render intents", () 
   graph.Add(3);
   let scaleChanges = 0;
   const renderGraphs = new TriStepRenderLineGraph();
-  renderGraphs.__init__([graph]);
+  renderGraphs.lineGraphs.push(graph);
   renderGraphs.scaleChangeCallback = () => scaleChanges++;
   let graphRefusal = null;
   try { renderGraphs.Execute(0, 0, context); } catch (error) { graphRefusal = error.message; }
@@ -320,7 +323,7 @@ test("portable generated resource steps initialize and emit render intents", () 
   // the step ran the real path.
   const texture = renderTarget(context, 64, 32);
   const renderTexture = new TriStepRenderTexture();
-  renderTexture.__init__(texture);
+  renderTexture.SetTexture__TextureProvider(texture);
   renderTexture.Execute(0, 0, context);
   assertEquals(renderTexture.textureSize[0], 0);
   assertEquals(renderTexture.textureSize[1], 0);
@@ -339,8 +342,12 @@ test("TriStepFilterVisibilityResults applies Carbon event and object masks", () 
   input.AddVisibilityEvent({ eventType: 1, userData: excluded });
   input.AddVisibilityEvent({ eventType: 1, userData: kept });
   input.AddVisibilityEvent({ eventType: 2, userData: null });
-  const filter = new TriStepFilterVisibilityResults();
-  filter.__init__(input, output, 1, TriStepFilterVisibilityResults.FilterType.EXCLUDE_OBJECTS_IN_LIST);
+  const filter = TriStepFilterVisibilityResults.from({
+    inputResults: input,
+    outputResults: output,
+    eventFilter: 1,
+    filterType: TriStepFilterVisibilityResults.FilterType.EXCLUDE_OBJECTS_IN_LIST
+  });
   filter.objects.push(excluded);
   assertEquals(filter.Execute(), TriRenderStep.RS_OK);
   assertEquals(output.GetNumVisibilityEvents(), 1);
@@ -386,10 +393,10 @@ test("callback, debug-renderer, and variable-store steps preserve Carbon behavio
   const context = stubContext();
   let callbackCount = 0;
   const callback = new TriStepPythonCB();
-  callback.__init__(() => callbackCount++);
+  callback.SetCallback(() => callbackCount++);
   assertEquals(callback.Execute(0, 0, context), TriRenderStep.RS_OK);
   assertEquals(callbackCount, 1);
-  callback.__init__(() => { throw new Error("callback failed"); });
+  callback.SetCallback(() => { throw new Error("callback failed"); });
   // Carbon reports the failure (TriStepPythonCB.cpp:31-35); it is logged as an error with its stack.
   const reports = [];
   const sink = (channel, type, userData, message) => reports.push(message);
@@ -404,13 +411,14 @@ test("callback, debug-renderer, and variable-store steps preserve Carbon behavio
 
   const renderer = { name: "debug" };
   const debug = new TriStepSetDebugRenderer();
-  debug.__init__(renderer);
+  debug.renderer = renderer;
   debug.Execute(0, 0, context);
   // The step now sets the renderer on the context rather than recording it.
   assertEquals(context.GetDebugRenderer?.() ?? renderer, renderer);
 
   const variable = new TriStepSetVariableStore();
-  variable.__init__("renderStepTestValue", [1, 2, 3]);
+  variable.SetName("renderStepTestValue");
+  variable.SetValue([1, 2, 3]);
   const read = variable.GetValue();
   read[0] = 9;
   assertEquals(variable.GetValue()[0], 1);
@@ -549,21 +557,15 @@ test("Carbon push/pop steps mutate only backend-neutral context intent stacks", 
   const context = stubContext();
   const { target, depth } = preparedTargets(t, context);
   const pushRT = new TriStepPushRenderTarget();
-  pushRT.__init__(target, 0);
+  pushRT.renderTarget = target;
+  pushRT.slot = 0;
   const pushDS = new TriStepPushDepthStencil();
-  pushDS.__init__(depth);
+  pushDS.depthStencil = depth;
   const job = new TriRenderJob();
   job.steps.push(pushRT, pushDS, new TriStepPopDepthStencil(), new TriStepPopRenderTarget());
   assertEquals(job.Run(0, 0, context), TriRenderJob.Status.RJ_DONE);
   assertEquals(context.GetStackSizeRT(), 0);
   assertEquals(context.GetStackSizeDS(), 0);
-
-  const current = new TriStepPushDepthStencil();
-  current.__init__();
-  assertEquals(current.pushCurrent, true);
-  const disabled = new TriStepPushDepthStencil();
-  disabled.__init__(null);
-  assertEquals(disabled.pushCurrent, false);
 });
 
 test("P0 render steps preserve Carbon null rules and emit backend-neutral intents", t =>
@@ -586,7 +588,7 @@ test("P0 render steps preserve Carbon null rules and emit backend-neutral intent
   al.SetRenderTarget = (slot, value) => { binds++; return bind(slot, value); };
   setRT.Execute(0, 0, context);
   assertEquals(binds, 0, "null render target is a no-op");
-  setRT.__init__(target);
+  setRT.renderTarget = target;
   setRT.Execute(0, 0, context);
   assertEquals(context.GetRenderTarget(0).Equals(target.GetRenderTarget()), true);
 
@@ -602,7 +604,7 @@ test("P0 render steps preserve Carbon null rules and emit backend-neutral intent
   // No viewport set means full screen, which now RESOLVES against the bound
   // target rather than deferring as its own intent.
   assertEquals(context.GetEffectStateManager().GetViewport().width, 64);
-  setViewport.__init__({ x: 0, y: 0, width: 64, height: 32 });
+  setViewport.viewport = { x: 0, y: 0, width: 64, height: 32 };
   setViewport.Execute(0, 0, context);
   // The step authors through the state manager, which normalises the six
   // members and derives the device viewport the context is handed - so the
@@ -610,8 +612,7 @@ test("P0 render steps preserve Carbon null rules and emit backend-neutral intent
   assertEquals(context.GetEffectStateManager().GetViewport().width, 64);
   assertEquals(context.GetViewport().height, 32);
 
-  const setProjection = new TriStepSetProjection();
-  setProjection.__init__(projection);
+  const setProjection = TriStepSetProjection.from({ projection });
   setProjection.Execute(0, 0, context);
   assertEquals(
     Array.from(Tr2Renderer.GetProjectionTransform()).join(","),
@@ -619,7 +620,7 @@ test("P0 render steps preserve Carbon null rules and emit backend-neutral intent
   );
 });
 
-test("TriStepClear preserves raw defaults, optional initializer rules, and color clamps", () =>
+test("TriStepClear preserves raw defaults and color clamps", () =>
 {
   const context = stubContext();
   const clear = new TriStepClear();
@@ -628,11 +629,10 @@ test("TriStepClear preserves raw defaults, optional initializer rules, and color
   assertEquals(clear.isDepthCleared, true);
   assertEquals(clear.isStencilCleared, false);
 
-  clear.__init__();
-  assertEquals(clear.isColorCleared, false);
-  assertEquals(clear.isDepthCleared, false);
-  assertEquals(clear.isStencilCleared, false);
-  clear.__init__([-1, 0.25, 2, 4], 0.5, 7);
+  clear.color.set([-1, 0.25, 2, 4]);
+  clear.depth = 0.5;
+  clear.stencil = 7;
+  clear.isStencilCleared = true;
 
   // The clamp is the step's, so read what the step hands the backend.
   let cleared = null;
@@ -657,11 +657,11 @@ test("TriStepSetView gives view precedence and updates camera before emitting in
     GetViewMatrix: () => cameraTransform
   };
   const setView = new TriStepSetView();
-  setView.__init__(view, camera);
+  setView.SetViewCameraParent(view, camera);
   setView.Execute(0, 12, context);
   assertEquals(cameraUpdates, 0);
   assertEquals(Array.from(Tr2Renderer.GetViewTransform()).join(), viewTransform.join());
-  setView.__init__(null, camera);
+  setView.SetViewCameraParent(null, camera);
   setView.Execute(0, 13, context);
   assertEquals(cameraUpdates, 1);
   assertEquals(camera.time, 13);
@@ -670,17 +670,12 @@ test("TriStepSetView gives view precedence and updates camera before emitting in
   assertEquals(Array.from(Tr2Renderer.GetViewTransform()).join(), cameraTransform.join());
 });
 
-test("render-state steps preserve Carbon initialization, enums, and ignored backend results", () =>
+test("render-state steps preserve Carbon enums and ignored backend results", () =>
 {
   const context = stubContext();
 
   const state = new TriStepSetRenderState();
-  state.__init__();
-  let rejectedPartial = false;
-  try { state.__init__(7); }
-  catch (err) { rejectedPartial = err.message === "You must set both the state and the value."; }
-  assertEquals(rejectedPartial, true);
-  state.__init__(7, 42);
+  state.SetStateAndValue(7, 42);
   assertEquals(state.Execute(0, 0, context), TriRenderJob.StepResult.RS_OK);
 
   const standard = new TriStepSetStdRndStates();
@@ -692,7 +687,7 @@ test("render-state steps preserve Carbon initialization, enums, and ignored back
   assertEquals(standard.Execute(0, 0, context), TriRenderJob.StepResult.RS_OK);
 
   const wireframe = new TriStepEnableWireframeMode();
-  wireframe.__init__(true);
+  wireframe.enableWireframe = true;
   assertEquals(wireframe.Execute(0, 0, context), TriRenderJob.StepResult.RS_OK);
   // apply-standard-states goes to the state manager that owns it. It used to
   // record, and the planner then FAILED on it - "requires a WebGPU
@@ -722,7 +717,8 @@ test("TriStepSetVisualizationMode remains a CPU object-graph command", () =>
   const object = Object.assign(new ITr2VisualizationModeRenderer(), { SetVisualizationMode: mode => { calls.push(mode); return false; } });
   const step = new TriStepSetVisualizationMode();
   assertEquals(step.Execute(), TriRenderJob.StepResult.RS_OK);
-  step.__init__(object, 5);
+  step.SetObject(object);
+  step.SetVisualizationMode(5);
   assertEquals(step.Execute(), TriRenderJob.StepResult.RS_OK);
   assertEquals(calls.join(","), "5");
   assertEquals(step instanceof TriRenderStep, true);
@@ -747,7 +743,8 @@ test("resolve, mipmap, and present steps preserve Carbon result observation rule
   const source = renderTarget(context);
   const destination = renderTarget(context);
   const resolve = new TriStepResolve();
-  resolve.__init__(destination, source);
+  resolve.destination = destination;
+  resolve.source = source;
   resolve.generateMipmap = true;
   const mipped = [];
   destination.GetRenderTarget().GenerateMipMaps = rc => { mipped.push(rc); return ALResult.S_OK; };
@@ -767,7 +764,7 @@ test("resolve, mipmap, and present steps preserve Carbon result observation rule
   const target = renderTarget(context);
   let generated = 0;
   target.GetRenderTarget().GenerateMipMaps = () => { generated += 1; return ALResult.S_OK; };
-  mips.__init__(target);
+  mips.renderTarget = target;
   assertEquals(mips.Execute(0, 0, context), TriRenderJob.StepResult.RS_OK);
   assertEquals(generated, 1);
 
@@ -778,7 +775,7 @@ test("resolve, mipmap, and present steps preserve Carbon result observation rule
   // (TriStepPresentSwapChain.cpp:12-15).
   let presented = null;
   const swapChain = { Present: ctx => { presented = ctx; return true; } };
-  present.__init__(swapChain);
+  present.swapChain = swapChain;
   assertEquals(present.Execute(0, 0, context), TriRenderJob.StepResult.RS_OK);
   assertEquals(presented, context);
 
@@ -806,8 +803,9 @@ test("TriStepCopyRenderTarget computes Carbon's copy rectangles", () =>
   };
   destination.GetRenderTarget().CopySubresourceRegion = record;
   const copy = new TriStepCopyRenderTarget();
-  copy.__init__(destination, source, { x: -10, y: -5 });
-  assertEquals(copy.Destination, destination, "a render target casts to the render-target destination");
+  copy.Destination = destination;
+  copy.Source = source;
+  copy.destinationViewport = { x: -10, y: -5 };
   assertEquals(copy.Execute(0, 0, context), TriRenderJob.StepResult.RS_OK);
   assertEquals(JSON.stringify(copies[0].dest), JSON.stringify([ 0, 0, 90, 45 ]));
   assertEquals(copies[0].src, source.GetRenderTarget());
@@ -832,8 +830,10 @@ test("TriStepCopyRenderTarget computes Carbon's copy rectangles", () =>
     return ALResult.E_FAIL;
   } });
   const textureCopy = new TriStepCopyRenderTarget();
-  textureCopy.__init__(texture, source, { x: -2, y: -3 }, { x: 1, y: 2, width: 3, height: 4 });
-  assertEquals(textureCopy.destinationTexture, texture, "a texture resource casts to the texture destination");
+  textureCopy.destinationTexture = texture;
+  textureCopy.Source = source;
+  textureCopy.destinationViewport = { x: -2, y: -3 };
+  textureCopy.sourceViewport = { x: 1, y: 2, width: 3, height: 4 };
   // A failed copy is RS_FAILED: the step observes the backend's result.
   assertEquals(textureCopy.Execute(0, 0, context), TriRenderJob.StepResult.RS_FAILED);
   assertEquals(JSON.stringify([ textureCopies[0].dest.left, textureCopies[0].dest.top ]), JSON.stringify([ -2, -3 ]));
@@ -905,7 +905,7 @@ test("render steps require the owned render-context contract", () =>
   assert.throws(() => new TriStepClear().Execute(0, 0, {}), /Clear/);
   assert.throws(() => new TriStepSetViewport().Execute(0, 0, {}), /GetEffectStateManager/);
   const callback = new TriStepPythonCB();
-  callback.__init__(() => { throw new Error("callback failed"); });
+  callback.SetCallback(() => { throw new Error("callback failed"); });
   assert.throws(() => callback.Execute(0, 0, null), /AddDiagnostic/);
 });
 

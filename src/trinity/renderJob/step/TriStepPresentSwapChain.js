@@ -19,8 +19,7 @@ import { TriRenderStep } from "./TriRenderStep.js";
   inherit: [ TriRenderStep ],
   interfaces: [ TriRenderStep ],
   members: [
-    [ be.ATTR, "swapChain", be.READWRITE ],
-    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 1 ]
+    [ be.ATTR, "swapChain", be.READWRITE ]
   ],
   chainTo: TriRenderStep
 })
@@ -29,17 +28,6 @@ export class TriStepPresentSwapChain extends TriRenderStep
   /** m_swapChain (Tr2SwapChainPtr) [READWRITE] */
   @type.object.ref("Tr2SwapChain")
   swapChain = null;
-
-  /**
-   * Stores the swap chain to present.
-   *
-   * @adapted
-   * @param {Tr2SwapChain|null} [swapChain] The swap chain to present.
-   */
-  __init__(swapChain = null)
-  {
-    this.swapChain = swapChain ?? null;
-  }
 
   /**
    * Asks the swap chain to present itself; with none set the step is a no-op.

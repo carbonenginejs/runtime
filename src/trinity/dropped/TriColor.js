@@ -27,17 +27,6 @@ export class TriColor
   a = 0;
 
   /**
-   * Carbon method __init__ -> Py__init__ (MAP_METHOD_AND_WRAP_OPTIONAL_ARGS).
-   *
-   * @notImplemented
-   * @param {...*} args Not read; the method throws.
-   */
-  __init__(...args)
-  {
-    throw new Error("TriColor.__init__ is not implemented in CarbonEngineJS.");
-  }
-
-  /**
    * Carbon method SetRGB -> PySetRGB (MAP_METHOD_AND_WRAP_OPTIONAL_ARGS).
    *
    * @notImplemented

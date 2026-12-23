@@ -16,8 +16,7 @@ import { TriRenderJob } from "../TriRenderJob.js";
   inherit: [ TriRenderStep ],
   interfaces: [ TriRenderStep ],
   members: [
-    [ be.ATTR, "slot", be.READWRITE ],
-    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 1 ]
+    [ be.ATTR, "slot", be.READWRITE ]
   ],
   chainTo: TriRenderStep
 })
@@ -26,17 +25,6 @@ export class TriStepPopRenderTarget extends TriRenderStep
   /** m_slot (uint32_t) [READWRITE] */
   @type.uint32
   slot = 0;
-
-  /**
-   * Stores the render-target slot to pop.
-   *
-   * @adapted
-   * @param {number} [slot] The render-target slot to pop; stored as an unsigned integer.
-   */
-  __init__(slot = 0)
-  {
-    this.slot = Number(slot) >>> 0;
-  }
 
   /**
    * Pops the recorded slot; the matching push must occur earlier in the same job

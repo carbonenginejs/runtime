@@ -25,8 +25,7 @@ import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTele
   members: [
     [ be.ATTR, "source", be.READWRITE ],
     [ be.ATTR, "destination", be.READWRITE ],
-    [ be.ATTR, "generateMipmap", be.READWRITE ],
-    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 2 ]
+    [ be.ATTR, "generateMipmap", be.READWRITE ]
   ],
   chainTo: TriRenderStep
 })
@@ -43,19 +42,6 @@ export class TriStepResolve extends TriRenderStep
   /** m_destination (Tr2RenderTargetPtr) [READWRITE] */
   @type.object.ref("Tr2RenderTarget")
   destination = null;
-
-  /**
-   * Stores the resolve operands in Carbon's destination-first argument order.
-   *
-   * @adapted
-   * @param {Tr2RenderTarget|null} [destination] The render target resolved into.
-   * @param {Tr2RenderTarget|null} [source] The render target resolved from.
-   */
-  __init__(destination = null, source = null)
-  {
-    this.destination = destination ?? null;
-    this.source = source ?? null;
-  }
 
   /**
    * Carbon Execute (TriStepResolve.cpp:13-33): resolve the source's texture

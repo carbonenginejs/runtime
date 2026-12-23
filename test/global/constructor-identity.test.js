@@ -25,10 +25,9 @@ test("render texture __init__ takes renamed render-target and depth-stencil subc
     for (const [source, field] of [[new a(), "renderTarget"], [new b(), "depthStencil"]])
     {
         const step = new TriStepRenderTexture();
-        step.__init__(source);
+        step.SetTexture__TextureProvider(source);
         // Both cast to SetTexture's provider overload, which sets m_texture (TriStepRenderTexture_Blue.cpp:23-37).
         assert.equal(step.texture, source);
-        step.__init__();
         assert.equal(step.texture, source, "no value leaves the texture (TriStepRenderTexture_Blue.cpp:23)");
         assert.equal(getRegisteredClassName(source.constructor), field === "renderTarget" ? "Tr2RenderTarget" : "Tr2DepthStencil");
     }

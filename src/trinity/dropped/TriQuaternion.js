@@ -27,17 +27,6 @@ export class TriQuaternion
   w = null;
 
   /**
-   * Carbon method __init__ -> Py__init__ (MAP_METHOD_AND_WRAP_OPTIONAL_ARGS).
-   *
-   * @notImplemented
-   * @param {...*} args Not read; the method throws.
-   */
-  __init__(...args)
-  {
-    throw new Error("TriQuaternion.__init__ is not implemented in CarbonEngineJS.");
-  }
-
-  /**
    * Carbon method GetYawPitchRoll -> PyGetYawPitchRoll (MAP_METHOD_AND_WRAP).
    *
    * @notImplemented

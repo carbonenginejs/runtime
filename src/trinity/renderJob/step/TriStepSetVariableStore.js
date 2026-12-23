@@ -18,7 +18,6 @@ import { TriTextureRes } from "#trinity/resources/texture";
   inherit: [ TriRenderStep ],
   interfaces: [ TriRenderStep ],
   members: [
-    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 2 ],
     [ be.ATTR, "value", be.READWRITE ],
     [ be.ATTR, "variableName", be.READWRITE | be.PERSIST ]
   ],
@@ -34,19 +33,6 @@ export class TriStepSetVariableStore extends TriRenderStep
   /** Carbon's "value" property (GetValue/SetValue, _Blue.cpp:136), held here as one TriVariableValue. */
   @type.rawStruct("TriVariableValue")
   value = null;
-
-  /**
-   * Carbon method __init__ -> py__init__ (MAP_METHOD_AND_WRAP_OPTIONAL_ARGS).
-   *
-   * @adapted
-   * @param {string} [name] The name of the variable the step writes.
-   * @param {*} [value] The value the step writes; omitted or null leaves the value unset.
-   */
-  __init__(name = undefined, value = undefined)
-  {
-    if (name !== undefined) this.SetName(name);
-    if (value !== undefined && value !== null) this.SetValue(value);
-  }
 
   /**
    * Sets the name of the variable this step writes.

@@ -14,8 +14,7 @@ import { blue } from "#blue";
   interfaces: [ TriRenderStep ],
   members: [
     [ be.ATTR, "scene", be.READWRITE | be.PERSIST ],
-    [ be.ATTR_CHOOSER, "passType", be.READWRITE | be.PERSIST | be.ENUM, "trinity.ITr2MultiPassScene.PassType" ],
-    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 2 ]
+    [ be.ATTR_CHOOSER, "passType", be.READWRITE | be.PERSIST | be.ENUM, "trinity.ITr2MultiPassScene.PassType" ]
   ],
   chainTo: TriRenderStep
 })
@@ -33,19 +32,6 @@ export class TriStepRenderPass extends TriRenderStep
   /** m_scene (ITr2MultiPassScenePtr) [READWRITE, PERSIST] */
   @type.object.ref("ITr2MultiPassScene")
   scene = null;
-
-  /**
-   * Carbon method __init__ -> py__init__ (MAP_METHOD_AND_WRAP_OPTIONAL_ARGS).
-   *
-   * @implemented
-   * @param {ITr2MultiPassScene|null} [scene] The multi-pass scene to render.
-   * @param {number} [passType] The PassType value of the pass to render.
-   */
-  __init__(scene = null, passType = 0)
-  {
-    this.scene = scene;
-    this.passType = Number(passType) | 0;
-  }
 
   /**
    * Renders a present multi-pass scene directly and observes its terminate result.

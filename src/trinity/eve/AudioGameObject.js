@@ -42,8 +42,7 @@ import { Tr2ExternalParameter } from "../core/binding/Tr2ExternalParameter.js";
     [ be.ATTR, "audioEmitter", be.READWRITE | be.PERSIST ],
     [ be.METHOD, "GetAudioEmitter", be.WRAP ],
     [ be.METHOD, "SetEmitterName", be.WRAP ],
-    [ be.METHOD, "PlayAudioEvent", be.WRAP ],
-    [ be.METHOD, "__init__", be.WRAP ]
+    [ be.METHOD, "PlayAudioEvent", be.WRAP ]
   ]
 })
 export class AudioGameObject extends IWorldPosition
@@ -112,17 +111,6 @@ export class AudioGameObject extends IWorldPosition
     this.audioEmitter.Initialize__WithParameters(this.name || "audio_object", "", position);
     this._SetEmitterPosition(position);
     return true;
-  }
-
-  /**
-   * Post-hydration hook; runs Initialize.
-   *
-   * @adapted
-   * @returns {boolean} What Initialize returns.
-   */
-  __init__()
-  {
-    return this.Initialize();
   }
 
   /**

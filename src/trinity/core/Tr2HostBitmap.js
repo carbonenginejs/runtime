@@ -87,7 +87,6 @@ function parseIntTuple(tuple, count)
     [ be.ATTR, "imageType", be.READ ],
     [ be.ATTR_CHOOSER, "format", be.READ, "trinity.ImageIO.PixelFormat" ],
     [ be.PROP_RO, "isValid" ],
-    [ be.METHOD, "__init__" ],
     [ be.METHOD, "Save" ],
     [ be.METHOD, "SaveAsync" ],
     [ be.METHOD, "CountPixelsOfValue", be.WRAP ],
@@ -857,18 +856,6 @@ export class Tr2HostBitmap extends IRoot
   CreateFromHeightData(...args)
   {
     throw new Error("Tr2HostBitmap.CreateFromHeightData is not implemented in CarbonEngineJS.");
-  }
-
-  /**
-   * Carbon method __init__ -> PyInit (MAP_METHOD).
-   *
-   * @param {...*} args Carbon's arguments; unused, the method throws.
-   * @throws {Error} Always.
-   * @notImplemented
-   */
-  __init__(...args)
-  {
-    throw new Error("Tr2HostBitmap.__init__ is not implemented in CarbonEngineJS.");
   }
 
   /**

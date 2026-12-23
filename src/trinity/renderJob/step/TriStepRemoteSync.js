@@ -14,27 +14,13 @@ import { TriRenderStep } from "./TriRenderStep.js";
   // TriStepRemoteSync.h:9-10: the C++ base list, in Carbon's order.
   inherit: [ TriRenderStep ],
   interfaces: [ TriRenderStep ],
-  members: [
-    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 1 ]
-  ],
+  members: [],
   chainTo: TriRenderStep
 })
 export class TriStepRemoteSync extends TriRenderStep
 {
   /** @carbon */
   _id = -1;
-
-  /**
-   * Blue's initializer: stores the identifier of the synchronization event the step would wait on (TriStepRemoteSync.cpp:48-51).
-   * The platform limit, a Windows event primitive a browser does not have, belongs to `Execute`.
-   *
-   * @implemented
-   * @param {number} [id] The synchronization event identifier; -1 when none.
-   */
-  __init__(id = -1)
-  {
-    this.SetId(id);
-  }
 
   /**
    * Returns the synchronization event identifier, -1 when none was set (TriStepRemoteSync.h:23-26).

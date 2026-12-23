@@ -17,8 +17,7 @@ import { TriRenderStep } from "./TriRenderStep.js";
   // TriStepSetViewport_Blue.cpp:12-26, in Carbon's order.
   interfaces: [ TriRenderStep ],
   members: [
-    [ be.ATTR, "viewport", be.READWRITE | be.PERSIST ],
-    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 1, "SetViewport" ]
+    [ be.ATTR, "viewport", be.READWRITE | be.PERSIST ]
   ],
   chainTo: TriRenderStep
 })
@@ -27,17 +26,6 @@ export class TriStepSetViewport extends TriRenderStep
   /** m_viewport (TriViewportPtr) [READWRITE, PERSIST] */
   @type.object.ref("TriViewport")
   viewport = null;
-
-  /**
-   * Stores the viewport this step installs.
-   *
-   * @adapted
-   * @param {TriViewport|null} [viewport] The viewport to set; null selects the full-screen viewport.
-   */
-  __init__(viewport = null)
-  {
-    this.SetViewport(viewport);
-  }
 
   /**
    * Replaces the viewport; null selects the full-screen viewport instead of

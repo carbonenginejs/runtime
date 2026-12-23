@@ -1,10 +1,6 @@
 // Source: trinity/trinity/RenderJob/TriStepRenderTexture.h
 import { exposure as be } from "#be";
-import { BeClasses } from "#exposure/registry";
-import { ITr2TextureProvider } from "../../core/ITr2TextureProvider.js";
 import { Tr2AtlasTexture } from "../../core/Tr2AtlasTexture.js";
-import { Tr2DepthStencil } from "../../core/device/Tr2DepthStencil.js";
-import { Tr2RenderTarget } from "../../core/device/Tr2RenderTarget.js";
 // Hand-maintained from Carbon source, promoted out of generated intake.
 import { type } from "#schema";
 import { TriRenderStep } from "./TriRenderStep.js";
@@ -28,8 +24,7 @@ import { Tr2Renderer } from "../../core/Tr2Renderer.js";
     [ be.ATTR, "tlTexCoord", be.READWRITE ],
     [ be.ATTR, "brTexCoord", be.READWRITE ],
     [ be.ATTR, "textureSize", be.READ ],
-    [ be.ATTR, "failClearColor", be.READWRITE ],
-    [ be.METHOD, "__init__" ]
+    [ be.ATTR, "failClearColor", be.READWRITE ]
   ],
   chainTo: TriRenderStep
 })
@@ -61,33 +56,6 @@ export class TriStepRenderTexture extends TriRenderStep
    * @carbon
    */
   _atlasTexture = null;
-
-  /**
-   * Carbon method __init__ -> py__init__ (MAP_METHOD, TriStepRenderTexture_Blue.cpp:12-54): with no value, or None, it
-   * leaves the step as it is; a render target, a depth stencil or any texture provider goes to SetTexture's provider
-   * overload, an atlas texture to its atlas overload.
-   *
-   * @adapted any other value throws the TypeError Python raises, as a JS TypeError.
-   * @param {object|null} [source=null] What the step draws.
-   * @returns {void}
-   * @throws {TypeError} When the value is none of those.
-   */
-  __init__(source = null)
-  {
-    if (source === null) return;
-
-    if (BeClasses.DynamicCast(source, Tr2RenderTarget) || BeClasses.DynamicCast(source, Tr2DepthStencil) || BeClasses.DynamicCast(source, ITr2TextureProvider))
-    {
-      this.SetTexture__TextureProvider(source);
-      return;
-    }
-    if (BeClasses.DynamicCast(source, Tr2AtlasTexture))
-    {
-      this.SetTexture__AtlasTexture(source);
-      return;
-    }
-    throw new TypeError("Expected a Tr2RenderTarget, Tr2AtlasTexture, or TriTextureRes");
-  }
 
   /**
    * Carbon: TriStepRenderTexture::SetTexture( ITr2TextureProvider* ) (TriStepRenderTexture.cpp:31-35).

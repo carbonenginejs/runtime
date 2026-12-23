@@ -36,7 +36,6 @@ blueEnums.Create("trinity.Tr2GpuBufferFlags", CreationFlags, {
   inherit: [ ITr2GpuBuffer, INotify, IInitialize, Tr2DeviceResource ],
   interfaces: [ INotify, IInitialize, ITr2GpuBuffer ],
   members: [
-    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 3 ],
     [ be.ATTR, "count", be.READWRITE | be.PERSIST | be.NOTIFY ],
     [ be.ATTR_CHOOSER, "format", be.READWRITE | be.ENUM | be.PERSIST | be.NOTIFY, "trinity.ImageIO.PixelFormat" ],
     [ be.ATTR_CHOOSER, "creationFlags", be.READWRITE | be.PERSIST | be.NOTIFY, "trinity.Tr2GpuBufferFlags" ],
@@ -307,18 +306,6 @@ export class Tr2GpuBuffer extends ITr2GpuBuffer
   GetCount()
   {
     return this._buffer ? this._buffer.GetDesc().count : 0;
-  }
-
-  /**
-   * Carbon method __init__ (MAP_METHOD_AND_WRAP_OPTIONAL_ARGS).
-   *
-   * @param {...*} args Carbon's arguments; unused, the method throws.
-   * @throws {Error} Always.
-   * @notImplemented
-   */
-  __init__(...args)
-  {
-    throw new Error("Tr2GpuBuffer.__init__ is not implemented in CarbonEngineJS.");
   }
 
   /**

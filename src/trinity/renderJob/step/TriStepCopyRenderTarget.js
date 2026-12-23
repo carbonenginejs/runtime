@@ -1,4 +1,3 @@
-import { BeClasses } from "#exposure/registry";
 // Source: trinity/trinity/RenderJob/TriStepCopyRenderTarget.h
 // Source: trinity/trinity/RenderJob/TriStepCopyRenderTarget.cpp
 // Source: trinity/trinity/RenderJob/TriStepCopyRenderTarget_Blue.cpp
@@ -7,7 +6,6 @@ import { type } from "#schema";
 import { TriRenderJob } from "../TriRenderJob.js";
 import { TriRenderStep } from "./TriRenderStep.js";
 import { ALResult, Failed, Tr2TextureSubresource } from "#trinityal";
-import { TriTextureRes } from "#trinity/resources";
 import { Tr2RenderTarget } from "../../core/device/Tr2RenderTarget.js";
 
 
@@ -30,8 +28,7 @@ import { Tr2RenderTarget } from "../../core/device/Tr2RenderTarget.js";
     [ be.ATTR, "destinationTexture", be.READWRITE ],
     [ be.ATTR, "Source", be.READWRITE ],
     [ be.ATTR, "sourceViewport", be.READWRITE ],
-    [ be.ATTR, "destinationViewport", be.READWRITE ],
-    [ be.METHOD, "__init__" ]
+    [ be.ATTR, "destinationViewport", be.READWRITE ]
   ],
   chainTo: TriRenderStep
 })
@@ -96,33 +93,6 @@ export class TriStepCopyRenderTarget extends TriRenderStep
   set source(value)
   {
     this.Source = value ?? null;
-  }
-
-  /**
-   * Carbon PyInitLowLevel (TriStepCopyRenderTarget_Blue.cpp:14-70): the
-   * destination is cast to a render target, else to a texture resource.
-   *
-   * @implemented
-   * @param {Tr2RenderTarget|TriTextureRes|null} [destination] The render target or texture resource copied into.
-   * @param {Tr2RenderTarget|null} [source] The render target copied from.
-   * @param {TriViewport|null} [destinationViewport] Where in the destination the copy lands.
-   * @param {TriViewport|null} [sourceViewport] The region of the source that is copied; null copies all of it.
-   */
-  __init__(destination = null, source = null, destinationViewport = null, sourceViewport = null)
-  {
-    if (destination)
-    {
-      const renderTarget = BeClasses.DynamicCast(destination, Tr2RenderTarget);
-      if (renderTarget) this.Destination = renderTarget;
-      else
-      {
-        const texture = BeClasses.DynamicCast(destination, TriTextureRes);
-        if (texture) this.destinationTexture = texture;
-      }
-    }
-    this.Source = source ?? null;
-    this.destinationViewport = destinationViewport ?? null;
-    this.sourceViewport = sourceViewport ?? null;
   }
 
   /**

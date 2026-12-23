@@ -14,8 +14,7 @@ import { TriRenderStep } from "./TriRenderStep.js";
   inherit: [ TriRenderStep ],
   // TriStepSetDebugRenderer_Blue.cpp:11-21, in Carbon's order.
   members: [
-    [ be.ATTR, "renderer", be.READWRITE ],
-    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 1, "SetDebugRenderer" ]
+    [ be.ATTR, "renderer", be.READWRITE ]
   ],
   chainTo: TriRenderStep
 })
@@ -26,17 +25,6 @@ export class TriStepSetDebugRenderer extends TriRenderStep
   /** m_debugRenderer (ITr2DebugRendererPtr) [READWRITE] */
   @type.object.ref("ITr2DebugRenderer")
   renderer = null;
-
-  /**
-   * Carbon method __init__ -> SetDebugRenderer (MAP_METHOD_AND_WRAP_OPTIONAL_ARGS).
-   *
-   * @implemented
-   * @param {ITr2DebugRenderer|null} [renderer] The debug renderer the step installs.
-   */
-  __init__(renderer = null)
-  {
-    this.SetDebugRenderer(renderer);
-  }
 
   /**
    * Binds the debug renderer this step installs; null detaches it.

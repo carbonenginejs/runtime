@@ -67,8 +67,7 @@ function sweep()
 test("TriStepSetRenderTarget binds the target's texture, renews it, and fails on a released target (cpp:25-32)", t =>
 {
   const context = mainContext(t), target = renderTarget(t, context);
-  const step = new TriStepSetRenderTarget();
-  step.__init__(target);
+  const step = TriStepSetRenderTarget.from({ renderTarget: target });
 
   TriDevice.activeTime += 5;
   assert.equal(step.Execute(0, 0, context), RS_OK);
@@ -90,7 +89,8 @@ test("TriStepPushRenderTarget pushes the target's texture and fails before pushi
 {
   const context = mainContext(t), target = renderTarget(t, context);
   const step = new TriStepPushRenderTarget();
-  step.__init__(target, 0);
+  step.renderTarget = target;
+  step.slot = 0;
   const depth = context.GetStackSizeRT();
 
   TriDevice.activeTime += 5;
@@ -129,7 +129,7 @@ test("TriStepPushDepthStencil pushes the surface's texture and fails before push
 {
   const context = mainContext(t), target = depthStencil(t, context);
   const step = new TriStepPushDepthStencil();
-  step.__init__(target);
+  step.depthStencil = target;
   const depth = context.GetStackSizeDS();
 
   TriDevice.activeTime += 5;

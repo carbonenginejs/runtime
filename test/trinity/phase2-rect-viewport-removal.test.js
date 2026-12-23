@@ -33,8 +33,8 @@ for (const [Type, className, values, query, Parent] of [
     assert.equal(VarEntry.typeNameOf(field), ["minZ", "maxZ"].includes(field.name) ? "float32" : "int32");
   }
   const methods = Type === TriRect
-    ? [["SetDimentions", "MAP_METHOD_AND_WRAP_OPTIONAL_ARGS", 4], ["SetRect", "MAP_METHOD_AND_WRAP_OPTIONAL_ARGS", 4]]
-    : [["__init__", "MAP_METHOD_AND_WRAP_OPTIONAL_ARGS", 6], ["GetAspectRatio", "MAP_METHOD_AND_WRAP", undefined]];
+    ? [["SetRect", "MAP_METHOD_AND_WRAP_OPTIONAL_ARGS", 4]]
+    : [["GetAspectRatio", "MAP_METHOD_AND_WRAP", undefined]];
   // The class's own method rows come first in its method table; a parent's follow.
   const info = ClassInfo.exposeToBlue(Type), own = info.pyMethodTable.slice(0, methods.length);
   assert.deepEqual(info.memberTable.map(row => row.name), Object.keys(values));
@@ -89,24 +89,30 @@ test("viewport adapters retain defaults, signed window coordinates and unguarded
 {
   const viewport = new TriViewport();
   assert.deepEqual([viewport.x, viewport.y, viewport.width, viewport.height, viewport.minZ, viewport.maxZ], [0, 0, 1, 1, 0, 1]);
-  viewport.__init__(-100, -50, 200, 100, 0.25, 0.75);
+  viewport.x = -100;
+  viewport.y = -50;
+  viewport.width = 200;
+  viewport.height = 100;
+  viewport.minZ = 0.25;
+  viewport.maxZ = 0.75;
   assert.equal(viewport.GetAspectRatio(), 2);
   const point = new Float32Array([1, -1, 0.5]);
   assert.equal(Vec3TransformByViewport(point, viewport), point);
   assert.deepEqual(Array.from(point), [100, 50, 0.5]);
-  viewport.__init__(0, 0, 3, 0);
+  viewport.x = 0;
+  viewport.y = 0;
+  viewport.width = 3;
+  viewport.height = 0;
+  viewport.minZ = 0;
+  viewport.maxZ = 1;
   assert.equal(viewport.GetAspectRatio(), Infinity);
   viewport.width = 0;
   assert.ok(Number.isNaN(viewport.GetAspectRatio()));
-  viewport.__init__();
-  assert.equal(viewport.maxZ, 1);
-  assert.equal(viewport.GetAspectRatio(), 1);
 });
 
 test("existing viewport step preserves identity through the plain child and legacy owner graph", () =>
 {
-  const viewport = new TriViewport(), step = new TriStepSetViewport(), calls = [];
-  step.__init__(viewport);
+  const viewport = new TriViewport(), step = TriStepSetViewport.from({ viewport }), calls = [];
   const context = {GetEffectStateManager() { return {SetViewport(value) { calls.push(value); }}; }, SetFullScreenViewport() {calls.push(null);}};
   step.Execute(0, 0, context);
   assert.equal(calls[0], viewport);

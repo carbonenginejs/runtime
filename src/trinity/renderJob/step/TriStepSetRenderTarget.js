@@ -19,8 +19,7 @@ import { TriRenderStep } from "./TriRenderStep.js";
   inherit: [ TriRenderStep ],
   interfaces: [ TriRenderStep ],
   members: [
-    [ be.ATTR, "renderTarget", be.READWRITE | be.PERSIST ],
-    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 1 ]
+    [ be.ATTR, "renderTarget", be.READWRITE | be.PERSIST ]
   ],
   chainTo: TriRenderStep
 })
@@ -30,17 +29,6 @@ export class TriStepSetRenderTarget extends TriRenderStep
   /** m_renderTarget (Tr2RenderTargetPtr) [READWRITE, PERSIST] */
   @type.object.ref("Tr2RenderTarget")
   renderTarget = null;
-
-  /**
-   * Stores the render target to bind.
-   *
-   * @adapted
-   * @param {Tr2RenderTarget|null} [renderTarget] The render target to bind.
-   */
-  __init__(renderTarget = null)
-  {
-    this.renderTarget = renderTarget ?? null;
-  }
 
   /**
    * Binds the target's texture to slot 0, Carbon's `*m_renderTarget` conversion

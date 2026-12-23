@@ -47,8 +47,7 @@ function MakeFixture({ width = 1280, height = 800 } = {})
 {
   const view = mat4.lookAt(mat4.create(), EYE, TARGET, UP);
   const projection = mat4.perspectiveZO(mat4.create(), FOVY, ASPECT, NEAR, FAR);
-  const viewport = new TriViewport();
-  viewport.__init__(0, 0, width, height);
+  const viewport = TriViewport.from({ x: 0, y: 0, width, height });
   const frustum = new TriFrustum();
   frustum.DeriveFrustum(view, EYE, projection, viewport);
   const forward = vec3.normalize(vec3.create(), vec3.subtract(vec3.create(), TARGET, EYE));
@@ -647,8 +646,7 @@ test("TriShadowFrustum delegates to its perspective shadow frustum", () =>
   const lightEye = vec3.fromValues(120, 80, -40);
   const lightView = mat4.lookAt(mat4.create(), lightEye, [10, 2, 4], [0, 1, 0]);
   const lightProjection = mat4.perspectiveZO(mat4.create(), 1.1, 1, 1, 800);
-  const lightViewport = new TriViewport();
-  lightViewport.__init__(0, 0, 1024, 1024);
+  const lightViewport = TriViewport.from({ x: 0, y: 0, width: 1024, height: 1024 });
   const lightFrustum = new TriFrustum();
   lightFrustum.DeriveFrustum(lightView, lightEye, lightProjection, lightViewport);
 

@@ -29,8 +29,7 @@ import { Tr2DeviceResource } from "../../core/device/Tr2DeviceResource.js";
   members: [
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "texture", be.READWRITE | be.PERSIST | be.NOTIFY ],
-    [ be.ATTR, "uavMipLevel", be.READWRITE | be.PERSIST ],
-    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 3, "Create" ]
+    [ be.ATTR, "uavMipLevel", be.READWRITE | be.PERSIST ]
   ]
 })
 export class Tr2RuntimeTextureParameter extends ITriEffectResourceParameter
@@ -50,20 +49,6 @@ export class Tr2RuntimeTextureParameter extends ITriEffectResourceParameter
 
   /** @carbon */
   _materials = [];
-
-  /**
-   * Blue construction form: forwards the name, provider and UAV mip level to
-   * Create.
-   *
-   * @adapted
-   * @param {string} [name] The shader resource name.
-   * @param {ITr2TextureProvider|null} [texture] The texture provider.
-   * @param {number} [uavMipLevel] The mip level used when bound as an unordered-access view.
-   */
-  __init__(name = "", texture = null, uavMipLevel = 0)
-  {
-    this.Create(name, texture, uavMipLevel);
-  }
 
   /**
    * Assigns name, texture provider and UAV mip level together, notifying only

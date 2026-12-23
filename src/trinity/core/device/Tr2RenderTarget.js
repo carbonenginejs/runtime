@@ -69,7 +69,6 @@ function GetUsage(msaaType, flags)
   inherit: [ ITr2TextureProvider, Tr2DeviceResource ],
   interfaces: [ ITr2TextureProvider ],
   members: [
-    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 8 ],
     [ be.METHOD, "Create", be.WRAP_OPTIONAL_ARGS, 4 ],
     [ be.METHOD, "CreateArray", be.WRAP_OPTIONAL_ARGS, 5, "Create" ],
     [ be.METHOD, "GenerateMipMaps", be.WRAP ],
@@ -153,27 +152,6 @@ export class Tr2RenderTarget extends ITr2TextureProvider
 
   /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) before which a failed prepare is not tried again. */
   _retryAt = 0;
-
-  /**
-   * Carbon `py__init__` (`cpp:59-74`): creates when given a size and a format.
-   *
-   * @param {number} [width=0] Width in pixels.
-   * @param {number} [height=0] Height in pixels.
-   * @param {number} [mipCount=1] Mip level count.
-   * @param {number} [format] The `PixelFormat`; unknown by default, which creates nothing.
-   * @param {number} [msaaType=1] MSAA sample count.
-   * @param {number} [msaaQuality=0] MSAA quality.
-   * @param {number} [flags] `ExFlag` bits; none by default.
-   * @param {number} [type] The `TextureType`; 2D by default.
-   * @implemented
-   */
-  __init__(width = 0, height = 0, mipCount = 1, format = PixelFormat.PIXEL_FORMAT_UNKNOWN, msaaType = 1, msaaQuality = 0, flags = ExFlag.EX_NONE, type = TextureType.TEX_TYPE_2D)
-  {
-    if (width && height && format)
-    {
-      this.Create(width, height, mipCount, format, msaaType, msaaQuality, flags, type);
-    }
-  }
 
   /**
    * Carbon `Create` (`cpp:76-128`): a single render target, 2D by default.

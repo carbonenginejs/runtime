@@ -57,8 +57,7 @@ function MakeCamera({ eye = EYE, target = TARGET, up = [0, 1, 0] } = {})
 {
   const view = mat4.lookAt(mat4.create(), eye, target, up);
   const projection = mat4.perspectiveZO(mat4.create(), 0.9, 1.6, 2, 500);
-  const viewport = new TriViewport();
-  viewport.__init__(0, 0, 1280, 800);
+  const viewport = TriViewport.from({ x: 0, y: 0, width: 1280, height: 800 });
   const frustum = new TriFrustum();
   frustum.DeriveFrustum(view, eye, projection, viewport);
   Tr2Renderer.SetViewTransform(view);

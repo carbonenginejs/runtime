@@ -18,8 +18,7 @@ import { TriRenderStep } from "./TriRenderStep.js";
   inherit: [ TriRenderStep ],
   members: [
     [ be.ATTR, "object", be.READWRITE ],
-    [ be.ATTR, "mode", be.READWRITE ],
-    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 2 ]
+    [ be.ATTR, "mode", be.READWRITE ]
   ],
   chainTo: TriRenderStep
 })
@@ -33,19 +32,6 @@ export class TriStepSetVisualizationMode extends TriRenderStep
   /** m_mode (int) [READWRITE] */
   @type.int32
   mode = 0;
-
-  /**
-   * Stores the target object and the visualization mode to apply to it.
-   *
-   * @adapted
-   * @param {ITr2VisualizationModeRenderer|null} [object] The renderer whose visualization mode is set.
-   * @param {number} [mode] The visualization mode.
-   */
-  __init__(object = null, mode = 0)
-  {
-    this.SetObject(object);
-    this.SetVisualizationMode(mode);
-  }
 
   /**
    * Sets the renderer whose visualization mode this step changes.

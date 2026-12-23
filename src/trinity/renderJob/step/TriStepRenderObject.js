@@ -24,8 +24,7 @@ import { TriRenderStep } from "./TriRenderStep.js";
     [ be.ATTR, "renderOpaque", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "renderDecal", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "renderTransparent", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "renderAdditive", be.READWRITE | be.PERSIST ],
-    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 1 ]
+    [ be.ATTR, "renderAdditive", be.READWRITE | be.PERSIST ]
   ],
   chainTo: TriRenderStep
 })
@@ -89,17 +88,6 @@ export class TriStepRenderObject extends TriRenderStep
   // are scratch that Execute fills and empties within the one call.
   /** @carbon */
   _batches = null;
-
-  /**
-   * Carbon method __init__ -> py__init__ (MAP_METHOD_AND_WRAP_OPTIONAL_ARGS).
-   *
-   * @implemented
-   * @param {ITr2Renderable|null} [renderable] The renderable the step draws.
-   */
-  __init__(renderable = null)
-  {
-    this.renderable = renderable;
-  }
 
   /**
    * Whether each of Carbon's four batch types is enabled, in `allTypes` order.

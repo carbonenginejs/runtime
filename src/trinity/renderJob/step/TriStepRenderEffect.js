@@ -20,8 +20,7 @@ import { Tr2Renderer } from "../../core/Tr2Renderer.js";
     [ be.ATTR, "effect", be.READWRITE ],
     [ be.ATTR, "shaderBuffer", be.READWRITE ],
     [ be.ATTR, "tlTexCoord", be.READWRITE ],
-    [ be.ATTR, "brTexCoord", be.READWRITE ],
-    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 2 ]
+    [ be.ATTR, "brTexCoord", be.READWRITE ]
   ],
   chainTo: TriRenderStep
 })
@@ -43,19 +42,6 @@ export class TriStepRenderEffect extends TriRenderStep
   /** m_tlTexCoord (Vector2) [READWRITE] */
   @type.vec2
   tlTexCoord = vec2.create();
-
-  /**
-   * Carbon method __init__ -> py__init__ (MAP_METHOD_AND_WRAP_OPTIONAL_ARGS).
-   *
-   * @implemented
-   * @param {Tr2Effect|null} [effect] The effect drawn over the screen quad.
-   * @param {Tr2ShaderBuffer|null} [shaderBuffer] The shader buffer applied before the draw.
-   */
-  __init__(effect = null, shaderBuffer = null)
-  {
-    this.effect = effect;
-    this.shaderBuffer = shaderBuffer;
-  }
 
   /**
    * Applies the shader buffer, then draws the effect over a screen quad.

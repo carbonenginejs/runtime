@@ -54,8 +54,7 @@ function copyHash(out, value)
     [ be.ATTR, "maxUpdates", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "atlas", be.READ ],
     [ be.ATTR, "effect", be.READ ],
-    [ be.PROP_RO, "count" ],
-    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 4, "Create" ]
+    [ be.PROP_RO, "count" ]
   ]
 })
 export class Tr2ImpostorManager extends IInitialize
@@ -250,20 +249,6 @@ export class Tr2ImpostorManager extends IInitialize
     this._ds.Create(width, this.itemHeight, depthFormat, 1, 0, 0, renderContext);
     this._atlasDirty = true;
     return true;
-  }
-
-  /**
-   * Native script constructor alias; its tile default differs from the C++ constructor.
-   *
-   * @param {number} [width=1024] Atlas width in pixels.
-   * @param {number} [height=1024] Atlas height in pixels.
-   * @param {number} [itemWidth=16] Impostor tile width in pixels.
-   * @param {number} [itemHeight=16] Impostor tile height in pixels.
-   * @implemented
-   */
-  __init__(width = 1024, height = 1024, itemWidth = 16, itemHeight = 16)
-  {
-    this.Create(width, height, itemWidth, itemHeight);
   }
 
   /**

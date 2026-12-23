@@ -868,7 +868,7 @@ test("Tr2VisibilityResults keeps native events transient", () =>
   assertEquals(existsSync(new URL("../../src/trinity/generated/trinityCore/Tr2VisibilityResults.js", import.meta.url)), false);
 });
 
-test("TriViewport preserves Carbon defaults, initialization, and aspect ratios", () =>
+test("TriViewport preserves Carbon defaults and aspect ratios", () =>
 {
   const viewport = new TriViewport();
   assertEquals(viewport.x, 0);
@@ -881,18 +881,21 @@ test("TriViewport preserves Carbon defaults, initialization, and aspect ratios",
   assertEquals(VarEntry.typeNameOf(fieldRow(TriViewport, "width")), "int32");
   assertEquals(VarEntry.typeNameOf(fieldRow(TriViewport, "maxZ")), "float32");
 
-  viewport.__init__(10, 20, 1920, 1080, 0.25);
-  assertEquals(viewport.x, 10);
-  assertEquals(viewport.y, 20);
-  assertEquals(viewport.width, 1920);
-  assertEquals(viewport.height, 1080);
-  assertEquals(viewport.minZ, 0.25);
-  assertEquals(viewport.maxZ, 1);
+  viewport.x = 10;
+  viewport.y = 20;
+  viewport.width = 1920;
+  viewport.height = 1080;
+  viewport.minZ = 0.25;
+  viewport.maxZ = 1;
   assertAlmostEquals(viewport.GetAspectRatio(), 16 / 9);
 
-  viewport.__init__(0, 0, 4, 0, 0, 0.75);
+  viewport.x = 0;
+  viewport.y = 0;
+  viewport.width = 4;
+  viewport.height = 0;
+  viewport.minZ = 0;
+  viewport.maxZ = 0.75;
   assertEquals(viewport.GetAspectRatio(), Infinity);
-  assertEquals(viewport.maxZ, 0.75);
 });
 
 test("TriRect uses int32 fields and preserves omitted SetRect components", () =>

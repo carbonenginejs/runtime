@@ -14,8 +14,7 @@ import { TriRenderStep } from "./TriRenderStep.js";
   // TriStepSetProjection_Blue.cpp:11-25, in Carbon's order.
   interfaces: [ TriRenderStep ],
   members: [
-    [ be.ATTR, "projection", be.READWRITE | be.PERSIST ],
-    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 1, "SetProjection" ]
+    [ be.ATTR, "projection", be.READWRITE | be.PERSIST ]
   ],
   chainTo: TriRenderStep
 })
@@ -24,17 +23,6 @@ export class TriStepSetProjection extends TriRenderStep
   /** m_projection (TriProjectionPtr) [READWRITE, PERSIST] */
   @type.object.ref("TriProjection")
   projection = null;
-
-  /**
-   * Stores the projection this step installs.
-   *
-   * @adapted
-   * @param {TriProjection|null} [projection] The projection the step sets.
-   */
-  __init__(projection = null)
-  {
-    this.SetProjection(projection);
-  }
 
   /**
    * Replaces the projection; null makes the step a no-op rather than clearing

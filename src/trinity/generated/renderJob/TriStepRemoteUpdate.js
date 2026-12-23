@@ -4,15 +4,16 @@ import { exposure as be } from "#be";
 import { type } from "#schema";
 import { TriRenderStep } from "../../renderJob/step/TriRenderStep.js";
 
-/** Carries the view, projection, viewport, and shared-memory handles for a render step that publishes remote frame updates. */
+/**
+ * Carries the view, projection, viewport, and shared-memory handles for a render step that publishes remote frame updates.
+ * The shared-memory feed the step runs on is `_WIN32` only (Windows pipe and event handles), so only SetData is ported.
+ */
 @be.define({
   name: "TriStepRemoteUpdate",
   // TriStepRemoteUpdate.h:13-14: the C++ base list, in Carbon's order.
   inherit: [ TriRenderStep ],
   interfaces: [ TriRenderStep ],
-  members: [
-    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 1 ]
-  ],
+  members: [],
   chainTo: TriRenderStep
 })
 export class TriStepRemoteUpdate extends TriRenderStep
@@ -89,22 +90,6 @@ export class TriStepRemoteUpdate extends TriRenderStep
    */
   @type.int32
   id = -1;
-
-  /**
-   * Carbon method __init__ -> py__init__ (MAP_METHOD_AND_WRAP_OPTIONAL_ARGS, TriStepRemoteUpdate.cpp:31-38): Blue's initializer,
-   * which hands its arguments to SetData. The shared-memory feed the step runs on is `_WIN32` only (Windows pipe and event
-   * handles), so nothing else here is ported.
-   *
-   * @implemented
-   * @param {TriView} view The view the step publishes.
-   * @param {TriProjection} projection The projection it publishes.
-   * @param {TriViewport} viewport The viewport it publishes.
-   * @param {number} [id] The shared-memory instance id; Carbon's default is -1.
-   */
-  __init__(view, projection, viewport, id = -1)
-  {
-    this.SetData(view, projection, viewport, id);
-  }
 
   /**
    * Stores the feed's sources (TriStepRemoteUpdate.cpp:95-101).

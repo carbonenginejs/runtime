@@ -19,7 +19,6 @@ import { ITr2GpuBuffer } from "../ITr2GpuBuffer.js";
   inherit: [ ITr2GpuBuffer, INotify, IInitialize, Tr2DeviceResource ],
   interfaces: [ INotify, IInitialize, ITr2GpuBuffer ],
   members: [
-    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 3 ],
     [ be.ATTR, "count", be.READWRITE | be.PERSIST | be.NOTIFY ],
     [ be.ATTR, "stride", be.READWRITE | be.PERSIST | be.NOTIFY ],
     [ be.ATTR, "creationFlags", be.READWRITE | be.PERSIST | be.NOTIFY ],
@@ -276,18 +275,6 @@ export class Tr2GpuStructuredBuffer extends ITr2GpuBuffer
   GetCount()
   {
     return this._buffer ? this._buffer.GetDesc().count : 0;
-  }
-
-  /**
-   * Carbon method __init__ -> py__init__ (MAP_METHOD_AND_WRAP_OPTIONAL_ARGS).
-   *
-   * @param {...*} args Carbon's arguments; unused, the method throws.
-   * @throws {Error} Always.
-   * @notImplemented
-   */
-  __init__(...args)
-  {
-    throw new Error("Tr2GpuStructuredBuffer.__init__ is not implemented in CarbonEngineJS.");
   }
 
   /**

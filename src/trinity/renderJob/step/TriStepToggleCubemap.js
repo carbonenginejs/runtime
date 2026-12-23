@@ -10,8 +10,7 @@ import { TriRenderStep } from "./TriRenderStep.js";
   // TriStepToggleCubemap.h:21-22: the C++ base list, in Carbon's order.
   inherit: [ TriRenderStep ],
   members: [
-    [ be.ATTR, "m_showCubemap", be.READWRITE, "showCubemap" ],
-    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 2 ]
+    [ be.ATTR, "m_showCubemap", be.READWRITE, "showCubemap" ]
   ],
   chainTo: TriRenderStep
 })
@@ -29,19 +28,6 @@ export class TriStepToggleCubemap extends TriRenderStep
   /** m_showCubemap (bool) [READWRITE]; Carbon exposes the member name itself (TriStepToggleCubemap_Blue.cpp:17). */
   @type.boolean
   showCubemap = true;
-
-  /**
-   * Carbon method __init__ -> py__init__ (MAP_METHOD_AND_WRAP_OPTIONAL_ARGS).
-   *
-   * @implemented
-   * @param {boolean} [showCubemap] Whether the background cubemap is shown.
-   * @param {object|null} [scene] The interior scene whose background cubemap is toggled.
-   */
-  __init__(showCubemap = true, scene = null)
-  {
-    this.showCubemap = Boolean(showCubemap);
-    this._scene = scene;
-  }
 
   /**
    * Enables or disables the interior scene's background cubemap.

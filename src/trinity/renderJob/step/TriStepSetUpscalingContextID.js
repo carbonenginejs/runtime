@@ -14,8 +14,7 @@ import { TriRenderStep } from "./TriRenderStep.js";
   inherit: [ TriRenderStep ],
   interfaces: [ TriRenderStep ],
   members: [
-    [ be.ATTR, "upscalingContextID", be.READ ],
-    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 1 ]
+    [ be.ATTR, "upscalingContextID", be.READ ]
   ],
   chainTo: TriRenderStep
 })
@@ -25,17 +24,6 @@ export class TriStepSetUpscalingContextID extends TriRenderStep
   /** m_upscalingContextID (uint32_t) [READ] */
   @type.uint32
   upscalingContextID = 0xffffffff;
-
-  /**
-   * Carbon method __init__ -> py__init__ (MAP_METHOD_AND_WRAP_OPTIONAL_ARGS).
-   *
-   * @implemented
-   * @param {number} [upscalingContextID] The upscaling context ID; stored as an unsigned integer, 0xffffffff by default.
-   */
-  __init__(upscalingContextID = 0xffffffff)
-  {
-    this.upscalingContextID = Number(upscalingContextID) >>> 0;
-  }
 
   /**
    * Selects the upscaling context subsequent steps resolve against.

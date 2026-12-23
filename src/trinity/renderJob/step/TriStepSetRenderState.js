@@ -18,8 +18,7 @@ import { RenderState } from "#consts/render-context";
   interfaces: [ TriRenderStep ],
   members: [
     [ be.ATTR_CHOOSER, "state", be.READWRITE | be.PERSIST | be.ENUM, "blue.TriD3DRenderState" ],
-    [ be.ATTR, "value", be.READWRITE | be.PERSIST ],
-    [ be.METHOD, "__init__" ]
+    [ be.ATTR, "value", be.READWRITE | be.PERSIST ]
   ],
   chainTo: TriRenderStep
 })
@@ -34,28 +33,6 @@ export class TriStepSetRenderState extends TriRenderStep
   /** m_value (uint32_t) [READWRITE, PERSIST] */
   @type.uint32
   value = 0;
-
-  /**
-   * Accepts either no arguments or both a state and a value; supplying only one
-   * of the pair throws.
-   *
-   * @adapted
-   * @param {number} [state] The TriD3DRenderState value to set.
-   * @param {number} [value] The value for that state.
-   */
-  __init__(state, value)
-  {
-    const hasState = arguments.length > 0 && state !== undefined;
-    const hasValue = arguments.length > 1 && value !== undefined;
-    if (hasState !== hasValue)
-    {
-      throw new Error("You must set both the state and the value.");
-    }
-    if (hasState)
-    {
-      this.SetStateAndValue(state, value);
-    }
-  }
 
   /**
    * Sets the state selector and its value together, both coerced to unsigned

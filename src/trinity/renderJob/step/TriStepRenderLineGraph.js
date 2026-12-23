@@ -19,8 +19,7 @@ import { Tr2LineGraph } from "../../core/line/Tr2LineGraph.js";
     [ be.ATTR, "maxLegend", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "scale", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "legendScale", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "scaleChangeCallback", be.READWRITE ],
-    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 4 ]
+    [ be.ATTR, "scaleChangeCallback", be.READWRITE ]
   ],
   chainTo: TriRenderStep
 })
@@ -77,23 +76,6 @@ export class TriStepRenderLineGraph extends TriRenderStep
   set scaleChangeCallback(value)
   {
     this._scaleChangeCallback = BlueScriptCallback.from(value);
-  }
-
-  /**
-   * Carbon method __init__ -> py__init__ (MAP_METHOD_AND_WRAP_OPTIONAL_ARGS).
-   *
-   * @implemented
-   * @param {Tr2LineGraph[]} [graphs] The line graphs added to the step.
-   * @param {number} [legendScale] The legend scale; omitted keeps the current one.
-   * @param {number} [scale] The graph scale; omitted keeps the current one.
-   * @param {boolean} [autoScale] Whether Execute derives the scale from the graphs; omitted keeps the current setting.
-   */
-  __init__(graphs = [], legendScale = undefined, scale = undefined, autoScale = undefined)
-  {
-    this.lineGraphs.push(...graphs);
-    if (legendScale !== undefined) this.legendScale = Number(legendScale);
-    if (scale !== undefined) this.scale = Number(scale);
-    if (autoScale !== undefined) this.autoScale = !!autoScale;
   }
 
   /**

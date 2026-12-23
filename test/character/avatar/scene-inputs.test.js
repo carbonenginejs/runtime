@@ -106,8 +106,7 @@ function Camera(eye, target)
 {
     const view = mat4.lookAt(mat4.create(), eye, target, [ 0, 1, 0 ]);
     const projection = mat4.perspectiveZO(mat4.create(), 0.9, 1, 0.1, 100);
-    const viewport = new TriViewport();
-    viewport.__init__(0, 0, 64, 64);
+    const viewport = TriViewport.from({ x: 0, y: 0, width: 64, height: 64 });
     const frustum = new TriFrustum();
     frustum.DeriveFrustum(view, vec3.fromValues(eye[0], eye[1], eye[2]), projection, viewport);
     return { view, projection, frustum };

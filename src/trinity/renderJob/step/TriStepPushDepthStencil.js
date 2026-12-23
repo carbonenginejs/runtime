@@ -20,8 +20,7 @@ import { TriRenderJob } from "../TriRenderJob.js";
   interfaces: [ TriRenderStep ],
   members: [
     [ be.ATTR, "depthStencil", be.READWRITE ],
-    [ be.ATTR, "pushCurrent", be.READWRITE ],
-    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 1 ]
+    [ be.ATTR, "pushCurrent", be.READWRITE ]
   ],
   chainTo: TriRenderStep
 })
@@ -34,20 +33,6 @@ export class TriStepPushDepthStencil extends TriRenderStep
   /** m_depthStencil (Tr2DepthStencilPtr) [READWRITE] */
   @type.object.ref("Tr2DepthStencil")
   depthStencil = null;
-
-  /**
-   * Constructing with no arguments selects push-current mode, meaning re-push
-   * whatever is bound at execution time; passing an argument - including null -
-   * pushes that value instead.
-   *
-   * @adapted
-   * @param {Tr2DepthStencil|null} [depthStencil] The depth-stencil to push; omitted selects push-current mode.
-   */
-  __init__(depthStencil)
-  {
-    this.pushCurrent = arguments.length === 0;
-    this.depthStencil = this.pushCurrent ? null : depthStencil ?? null;
-  }
 
   /**
    * Pushes the depth-stencil in Carbon's order (TriStepPushDepthStencil.cpp:36-50):

@@ -75,7 +75,6 @@ const TRI_PI = Math.fround(3.141592654);
     [ be.ATTR, "ellipses", be.READ | be.PERSIST ],
     [ be.METHOD, "ClearEllipses", be.WRAP ],
     [ be.METHOD, "AddEllipse", be.WRAP ],
-    [ be.METHOD, "__init__", be.WRAP ],
     [ be.PROP_RO, "partTag" ],
     [ be.METHOD, "GetParent", be.WRAP ],
     [ be.METHOD, "GetOwner", be.WRAP ]
@@ -340,23 +339,25 @@ export class EveEllipseSet extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon py__init__ (EveEllipseSet.cpp:189-198), exposed as `__init__`
-   * (EveEllipseSet_Blue.cpp:36): without an assigned effect, and when the
-   * `ellipseRibbonEffectPath` setting names one, creates the ribbon effect
-   * from that path. An assigned effect is kept.
+   * A set as Python constructs it: Carbon py__init__ (EveEllipseSet.cpp:189-198, mapped as `__init__` at
+   * EveEllipseSet_Blue.cpp:36). When the `ellipseRibbonEffectPath` setting names one, the ribbon effect is created
+   * from that path. py__init__ skips a set that already has an effect; a new set has none.
    *
    * @implemented
-   * @returns {void}
+   * @returns {EveEllipseSet} The set.
+   * @carbon
    */
-  __init__()
+  static create__RibbonEffect()
   {
-    if (!this.effect && EveEllipseSet.ellipseRibbonEffectPath !== "")
+    const set = new EveEllipseSet();
+    if (EveEllipseSet.ellipseRibbonEffectPath !== "")
     {
-      this.effect = new Tr2Effect();
-      this.effect.StartUpdate();
-      this.effect.SetEffectPathName(EveEllipseSet.ellipseRibbonEffectPath);
-      this.effect.EndUpdate();
+      set.effect = new Tr2Effect();
+      set.effect.StartUpdate();
+      set.effect.SetEffectPathName(EveEllipseSet.ellipseRibbonEffectPath);
+      set.effect.EndUpdate();
     }
+    return set;
   }
 
   /**
@@ -1039,8 +1040,8 @@ export class EveEllipseSet extends EveSpaceObjectChild
 
   /**
    * g_ellipseRibbonEffectPath (EveEllipseSet.cpp:67-68, TRI_REGISTER_SETTING
-   * "ellipseRibbonEffectPath"): the effect __init__ creates for a set with
-   * none; empty by default, so no effect is created.
+   * "ellipseRibbonEffectPath"): the effect create__RibbonEffect creates for a
+   * new set; empty by default, so no effect is created.
    */
   @be.setting({
     name: "ellipseRibbonEffectPath",

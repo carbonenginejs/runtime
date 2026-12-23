@@ -43,8 +43,7 @@ import { blue, ITriVectorFunction } from "#blue";
     [ be.ATTR, "locatorIndex", be.READWRITE ],
     [ be.ATTR, "positionOffset", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "damageLocatorIndex", be.READ ],
-    [ be.ATTR, "impactSize", be.READWRITE ],
-    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 1, "SetBehavior" ]
+    [ be.ATTR, "impactSize", be.READWRITE ]
   ]
 })
 export class EveLocalPositionCurve extends ITriVectorFunction
@@ -104,17 +103,6 @@ export class EveLocalPositionCurve extends ITriVectorFunction
 
   /** @carbon */
   _impactEffectIndex = -1;
-
-  /**
-   * Post-construction hook that selects the behaviour, defaulting to POS_NONE.
-   *
-   * @implemented
-   * @param {number} [behavior=POS_NONE] The LocalPositionBehavior value to select.
-   */
-  __init__(behavior = EveLocalPositionCurve.LocalPositionBehavior.POS_NONE)
-  {
-    this.SetBehavior(behavior);
-  }
 
   /**
    * Selects which of the LocalPositionBehavior calculations this curve

@@ -19,8 +19,7 @@ import "#consts/graphics/trinityEnums";
   inherit: [ TriRenderStep ],
   interfaces: [ TriRenderStep ],
   members: [
-    [ be.ATTR_CHOOSER, "renderingMode", be.READWRITE | be.PERSIST | be.ENUM, "trinity.Tr2EffectStateManager.RenderingMode" ],
-    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 1 ]
+    [ be.ATTR_CHOOSER, "renderingMode", be.READWRITE | be.PERSIST | be.ENUM, "trinity.Tr2EffectStateManager.RenderingMode" ]
   ],
   chainTo: TriRenderStep
 })
@@ -48,18 +47,6 @@ export class TriStepSetStdRndStates extends TriRenderStep
   @type.int32
   @type.enum("trinity.Tr2EffectStateManager.RenderingMode")
   renderingMode = TriStepSetStdRndStates.RM_OPAQUE;
-
-  /**
-   * Sets the rendering mode when one is supplied, otherwise leaves the default
-   * opaque mode in place.
-   *
-   * @adapted
-   * @param {number} [state] The RenderingMode value to set.
-   */
-  __init__(state)
-  {
-    if (arguments.length && state !== undefined) this.SetState(state);
-  }
 
   /**
    * Sets the rendering mode, silently ignoring values at or above RM_COUNT.

@@ -30,8 +30,7 @@ import { vec4 } from "#math/vec4";
     [ be.ATTR, "showUsed", be.READWRITE ],
     [ be.ATTR, "borderColour", be.READWRITE ],
     [ be.ATTR, "focusColour", be.READWRITE ],
-    [ be.ATTR, "freeColour", be.READWRITE ],
-    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 2 ]
+    [ be.ATTR, "freeColour", be.READWRITE ]
   ],
   chainTo: TriRenderStep
 })
@@ -73,20 +72,6 @@ export class TriStepRenderAtlas extends TriRenderStep
   /** m_tlTexCoord (Vector2) [READWRITE] */
   @type.vec2
   tlTexCoord = vec2.create();
-
-  /**
-   * Carbon method __init__ -> py__init__ (MAP_METHOD_AND_WRAP_OPTIONAL_ARGS);
-   *  the donor body is exactly the two setter calls (TriStepRenderAtlas.cpp:29).
-   *
-   * @implemented
-   * @param {Tr2TextureAtlas|null} [atlas] The atlas the step draws.
-   * @param {Tr2AtlasTexture|null} [focus] The highlighted atlas entry.
-   */
-  __init__(atlas = null, focus = null)
-  {
-    this.SetAtlas(atlas);
-    this.SetFocus(focus);
-  }
 
   /**
    * Carbon SetAtlas (TriStepRenderAtlas.cpp:104): selects the atlas the step draws.

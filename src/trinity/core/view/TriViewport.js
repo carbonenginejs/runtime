@@ -9,8 +9,6 @@ import { type } from "#schema";
  * A screen viewport rectangle in pixels together with its minimum and maximum
  * depth. Native IRoot contributes no JavaScript storage or lifecycle services;
  * native exposure explicitly maps this concrete class, with implicit IRoot.
- * TriViewport_Blue.cpp:46-56 maps py__init__ to the exposed __init__ name
- * retained by the JS method below.
  */
 @be.define({
   name: "TriViewport",
@@ -23,7 +21,6 @@ import { type } from "#schema";
     [be.ATTR, "height", be.READWRITE | be.PERSIST],
     [be.ATTR, "minZ", be.READWRITE | be.PERSIST],
     [be.ATTR, "maxZ", be.READWRITE | be.PERSIST],
-    [be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 6],
     [be.METHOD, "GetAspectRatio", be.WRAP]
   ]
 })
@@ -52,30 +49,6 @@ export class TriViewport extends IRoot
   /** Maximum viewport depth. */
   @type.float32
   maxZ = 1;
-
-  /**
-   * Python-style constructor hook; assigns origin, size and depth range,
-   * defaulting to a 1x1 viewport over the full zero-to-one depth range.
-   * JavaScript default arguments replace the native optional Python wrapper;
-   * direct field assignments preserve the existing JavaScript number adapter.
-   *
-   * @adapted JavaScript defaults replace the native optional-argument wrapper.
-   * @param {number} [x=0] The left edge in pixels.
-   * @param {number} [y=0] The top edge in pixels.
-   * @param {number} [width=1] The width in pixels.
-   * @param {number} [height=1] The height in pixels.
-   * @param {number} [minZ=0] The near depth.
-   * @param {number} [maxZ=1] The far depth.
-   */
-  __init__(x = 0, y = 0, width = 1, height = 1, minZ = 0, maxZ = 1)
-  {
-    this.x = x;
-    this.y = y;
-    this.width = width;
-    this.height = height;
-    this.minZ = minZ;
-    this.maxZ = maxZ;
-  }
 
   /**
    * Pixel width divided by pixel height; a zero height is not guarded against.

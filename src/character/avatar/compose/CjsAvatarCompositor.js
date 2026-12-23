@@ -518,12 +518,11 @@ export class CjsAvatarCompositor
         {
             // A layer's steps are its current job's.
             layer.steps.length = 0;
-            const viewport = new TriStepSetViewport();
-            viewport.__init__(layer.viewport);
+            const viewport = TriStepSetViewport.from({ viewport: layer.viewport });
             const states = new TriStepSetStdRndStates();
-            states.__init__(RenderingMode[output.renderingMode === "" ? layer.operation.renderingMode : output.renderingMode]);
+            states.SetState(RenderingMode[output.renderingMode === "" ? layer.operation.renderingMode : output.renderingMode]);
             const draw = new TriStepRenderEffect();
-            draw.__init__(layer.effect);
+            draw.effect = layer.effect;
             layer.steps.push(viewport, states, draw);
             job.steps.push(viewport, states, draw);
         }
@@ -531,8 +530,7 @@ export class CjsAvatarCompositor
 
         if (output.mips)
         {
-            const mips = new TriStepGenerateMipMaps();
-            mips.__init__(texture.wrappedRenderTarget);
+            const mips = TriStepGenerateMipMaps.from({ renderTarget: texture.wrappedRenderTarget });
             job.steps.push(mips);
         }
         return job;
@@ -549,13 +547,10 @@ export class CjsAvatarCompositor
     static pushTarget(job, texture, clearColor)
     {
         const target = new TriStepPushRenderTarget();
-        target.__init__(texture.wrappedRenderTarget);
+        target.renderTarget = texture.wrappedRenderTarget;
         const depth = new TriStepPushDepthStencil();
-        depth.__init__(null);
         const viewport = new TriStepSetViewport();
-        viewport.__init__(null);
-        const clear = new TriStepClear();
-        clear.__init__(clearColor);
+        const clear = TriStepClear.from({ color: clearColor, isDepthCleared: false });
         job.steps.push(target, depth, viewport, clear);
     }
 

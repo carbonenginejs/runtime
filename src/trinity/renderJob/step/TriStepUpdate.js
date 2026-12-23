@@ -13,8 +13,7 @@ import { TriRenderStep } from "./TriRenderStep.js";
   // TriStepUpdate.h:12-13: the C++ base list, in Carbon's order.
   inherit: [ TriRenderStep ],
   members: [
-    [ be.ATTR, "object", be.READWRITE ],
-    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 1, "SetUpdateable" ]
+    [ be.ATTR, "object", be.READWRITE ]
   ],
   chainTo: TriRenderStep
 })
@@ -27,7 +26,7 @@ export class TriStepUpdate extends TriRenderStep
   object = null;
 
   /**
-   * Carbon's SetUpdateable, exposed as "__init__" (TriStepUpdate_Blue.cpp:14-17, MAP_METHOD_AND_WRAP_OPTIONAL_ARGS).
+   * Carbon's SetUpdateable, which its Python construction calls (TriStepUpdate_Blue.cpp:14-17).
    *
    * @implemented
    * @param {ITr2Updateable|null} [object] The object the step updates.

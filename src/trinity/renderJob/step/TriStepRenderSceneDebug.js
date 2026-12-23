@@ -14,8 +14,7 @@ import { TriRenderStep } from "./TriRenderStep.js";
   inherit: [ TriRenderStep ],
   interfaces: [ TriRenderStep ],
   members: [
-    [ be.ATTR, "scene", be.READWRITE ],
-    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 1 ]
+    [ be.ATTR, "scene", be.READWRITE ]
   ],
   chainTo: TriRenderStep
 })
@@ -25,17 +24,6 @@ export class TriStepRenderSceneDebug extends TriRenderStep
   /** m_scene (ITr2ScenePtr) [READWRITE] */
   @type.object.ref("ITr2Scene")
   scene = null;
-
-  /**
-   * Carbon method __init__ -> py__init__ (MAP_METHOD_AND_WRAP_OPTIONAL_ARGS).
-   *
-   * @implemented
-   * @param {ITr2Scene|null} [scene] The scene whose debug information is rendered.
-   */
-  __init__(scene = null)
-  {
-    this.scene = scene;
-  }
 
   /**
    * Renders the bound scene through its debug representation and reports the step complete.

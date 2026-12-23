@@ -23,8 +23,7 @@ import { TriRenderStep } from "./TriRenderStep.js";
     [ be.ATTR, "stencil", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "isColorCleared", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "isDepthCleared", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "isStencilCleared", be.READWRITE | be.PERSIST ],
-    [ be.METHOD, "__init__" ]
+    [ be.ATTR, "isStencilCleared", be.READWRITE | be.PERSIST ]
   ],
   chainTo: TriRenderStep
 })
@@ -59,25 +58,6 @@ export class TriStepClear extends TriRenderStep
   /** m_isStencilCleared (bool) [READWRITE, PERSIST] */
   @type.boolean
   isStencilCleared = false;
-
-  /**
-   * Enables each clear channel according to whether its argument was supplied
-   * and non-null, so constructing with a colour alone clears colour only.
-   *
-   * @adapted
-   * @param {vec4} [color] The clear colour; omitted or null leaves colour uncleared.
-   * @param {number} [depth] The clear depth; omitted or null leaves depth uncleared.
-   * @param {number} [stencil] The clear stencil value; omitted or null leaves stencil uncleared.
-   */
-  __init__(color, depth, stencil)
-  {
-    this.isColorCleared = arguments.length >= 1 && color != null;
-    this.isDepthCleared = arguments.length >= 2 && depth != null;
-    this.isStencilCleared = arguments.length >= 3 && stencil != null;
-    if (this.isColorCleared) vec4.copy(this.color, color);
-    if (this.isDepthCleared) this.depth = Number(depth) || 0;
-    if (this.isStencilCleared) this.stencil = Number(stencil) >>> 0;
-  }
 
   /**
    * Hands the render context a clear description with the colour clamped to 0..1 and

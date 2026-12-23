@@ -15,8 +15,7 @@ import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTele
   inherit: [ TriRenderStep ],
   // TriStepRunJob_Blue.cpp:11-27, in Carbon's order.
   members: [
-    [ be.ATTR, "job", be.READWRITE | be.PERSIST ],
-    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 1, "SetRenderJob" ]
+    [ be.ATTR, "job", be.READWRITE | be.PERSIST ]
   ],
   chainTo: TriRenderStep
 })
@@ -26,17 +25,6 @@ export class TriStepRunJob extends TriRenderStep
   /** m_job (TriRenderJobPtr) [READWRITE, PERSIST] */
   @type.object.ref("TriRenderJob")
   job = null;
-
-  /**
-   * Stores the nested job this step runs.
-   *
-   * @adapted
-   * @param {TriRenderJob|null} [job] The nested job the step runs.
-   */
-  __init__(job = null)
-  {
-    this.SetRenderJob(job);
-  }
 
   /**
    * Replaces the nested job; null makes the step a no-op.

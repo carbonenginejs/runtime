@@ -22,8 +22,7 @@ import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTele
     [ be.ATTR, "groupDimY", be.READWRITE ],
     [ be.ATTR, "groupDimZ", be.READWRITE ],
     [ be.ATTR, "indirectionBuffer", be.READWRITE ],
-    [ be.ATTR, "offsetForArgs", be.READWRITE ],
-    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 4 ]
+    [ be.ATTR, "offsetForArgs", be.READWRITE ]
   ],
   chainTo: TriRenderStep
 })
@@ -53,23 +52,6 @@ export class TriStepRunComputeShader extends TriRenderStep
   /** m_offsetForArgs (uint32_t) [READWRITE] */
   @type.uint32
   offsetForArgs = 0;
-
-  /**
-   * Carbon method __init__ -> py__init__ (MAP_METHOD_AND_WRAP_OPTIONAL_ARGS).
-   *
-   * @implemented
-   * @param {Tr2Material|null} [effect] The compute effect to dispatch.
-   * @param {number} [groupDimX] The thread-group count along X.
-   * @param {number} [groupDimY] The thread-group count along Y.
-   * @param {number} [groupDimZ] The thread-group count along Z.
-   */
-  __init__(effect = null, groupDimX = 1, groupDimY = 1, groupDimZ = 1)
-  {
-    this.effect = effect;
-    this.groupDimX = Number(groupDimX) >>> 0;
-    this.groupDimY = Number(groupDimY) >>> 0;
-    this.groupDimZ = Number(groupDimZ) >>> 0;
-  }
 
   /**
    * Carbon Execute (TriStepRunComputeShader.cpp:37-55): dispatches through

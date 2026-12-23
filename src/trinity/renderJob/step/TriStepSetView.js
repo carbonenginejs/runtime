@@ -20,8 +20,7 @@ import { mat4 } from "#math/mat4";
   interfaces: [ TriRenderStep ],
   members: [
     [ be.ATTR, "view", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "camera", be.READWRITE | be.PERSIST ],
-    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 2, "SetViewCameraParent" ]
+    [ be.ATTR, "camera", be.READWRITE | be.PERSIST ]
   ],
   chainTo: TriRenderStep
 })
@@ -34,18 +33,6 @@ export class TriStepSetView extends TriRenderStep
   /** m_camera (EveCameraPtr) [READWRITE, PERSIST] */
   @type.object.ref("EveCamera")
   camera = null;
-
-  /**
-   * Stores the view and camera the step chooses between at execution time.
-   *
-   * @adapted
-   * @param {TriView|null} [view] The view whose transform is set.
-   * @param {EveCamera|null} [camera] The camera used when no view is set.
-   */
-  __init__(view = null, camera = null)
-  {
-    this.SetViewCameraParent(view, camera);
-  }
 
   /**
    * Replaces both operands; either may be null, and the view takes precedence

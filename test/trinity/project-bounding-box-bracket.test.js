@@ -111,8 +111,7 @@ test("Tr2ProjectBoundingBoxBracket reverses Carbon view-projection composition",
 {
   const view = mat4.lookAt(mat4.create(), [ 3, 5, -7 ], [ 10, 2, 4 ], [ 0, 1, 0 ]);
   const projection = mat4.perspectiveZO(mat4.create(), 0.9, 1.6, 2, 500);
-  const viewport = new TriViewport();
-  viewport.__init__(0, 0, 1280, 800, 0, 1);
+  const viewport = TriViewport.from({ x: 0, y: 0, width: 1280, height: 800, minZ: 0, maxZ: 1 });
   makeContext(view, projection, viewport);
   const bracket = new Tr2ProjectBoundingBoxBracket();
   bracket.integerCoordinates = false;
@@ -131,8 +130,7 @@ test("Tr2ProjectBoundingBoxBracket reverses Carbon view-projection composition",
 
 test("camera-inside projection publishes the margin-inset viewport directly", () =>
 {
-  const viewport = new TriViewport();
-  viewport.__init__(10, 20, 100, 50, 0.25, 1);
+  const viewport = TriViewport.from({ x: 10, y: 20, width: 100, height: 50, minZ: 0.25, maxZ: 1 });
   makeContext(mat4.create(), mat4.create(), viewport);
   const bracket = new Tr2ProjectBoundingBoxBracket();
   const sprite = new Tr2SpriteObjectBase();
@@ -159,8 +157,7 @@ test("camera-inside projection publishes the margin-inset viewport directly", ()
 
 test("projection clipping, sizing, and empty-state behavior match Carbon", () =>
 {
-  const viewport = new TriViewport();
-  viewport.__init__(0, 0, 100, 100, 0, 1);
+  const viewport = TriViewport.from({ x: 0, y: 0, width: 100, height: 100, minZ: 0, maxZ: 1 });
   makeContext(mat4.create(), mat4.create(), viewport);
   const bracket = new Tr2ProjectBoundingBoxBracket();
   bracket.integerCoordinates = false;

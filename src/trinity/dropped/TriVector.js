@@ -111,17 +111,6 @@ export class TriVector
   }
 
   /**
-   * Carbon method __init__ -> SetXYZ (MAP_METHOD_AND_WRAP_OPTIONAL_ARGS).
-   *
-   * @notImplemented
-   * @param {...*} args Not read; the method throws.
-   */
-  __init__(...args)
-  {
-    throw new Error("TriVector.__init__ is not implemented in CarbonEngineJS.");
-  }
-
-  /**
    * Carbon method Add -> PyAdd (MAP_METHOD_AND_WRAP).
    *
    * @notImplemented

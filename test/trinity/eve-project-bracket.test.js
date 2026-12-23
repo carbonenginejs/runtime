@@ -32,8 +32,8 @@ function makeContext({ animationTime = 0, viewport = [ 0, 0, 100, 100 ] } = {})
   const context = freshMainContext();
   Tr2Renderer.SetViewTransform(mat4.create());
   Tr2Renderer.SetProjectionTransform(mat4.create());
-  const activeViewport = new TriViewport();
-  activeViewport.__init__(...viewport);
+  const [ x, y, width, height ] = viewport;
+  const activeViewport = TriViewport.from({ x, y, width, height });
   context.GetEffectStateManager().SetViewport(activeViewport);
   // The bracket reads the animation clock off the device, as Carbon's reads
   // it off BeOS - so the clock is set on the device, not on the context.
@@ -153,8 +153,7 @@ test("EveProjectBracket applies a non-identity view and perspective divide in or
     1, 0, 1, -1,
     0, 0, 0, 0
   );
-  const viewport = new TriViewport();
-  viewport.__init__(10, 20, 200, 80, 0.25, 0.75);
+  const viewport = TriViewport.from({ x: 10, y: 20, width: 200, height: 80, minZ: 0.25, maxZ: 0.75 });
   Tr2Renderer.SetViewTransform(view);
   Tr2Renderer.SetProjectionTransform(projection);
   context.GetEffectStateManager().SetViewport(viewport);

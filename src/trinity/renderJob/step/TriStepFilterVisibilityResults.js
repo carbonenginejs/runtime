@@ -17,8 +17,7 @@ import "../../core/context/Tr2VisibilityResults/Tr2VisibilityEvent.js";
     [ be.ATTR_CHOOSER, "filterType", be.READWRITE | be.PERSIST | be.ENUM, "trinity.TriStepFilterVisibilityResults.FilterType" ],
     [ be.ATTR, "objects", be.READ | be.PERSIST ],
     [ be.ATTR, "inputResults", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "outputResults", be.READWRITE | be.PERSIST ],
-    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 4 ]
+    [ be.ATTR, "outputResults", be.READWRITE | be.PERSIST ]
   ],
   chainTo: TriRenderStep
 })
@@ -52,23 +51,6 @@ export class TriStepFilterVisibilityResults extends TriRenderStep
   /** m_outputResults (Tr2VisibilityResultsPtr) [READWRITE, PERSIST] */
   @type.object.ref("Tr2VisibilityResults")
   outputResults = null;
-
-  /**
-   * Carbon method __init__ -> py__init__ (MAP_METHOD_AND_WRAP_OPTIONAL_ARGS).
-   *
-   * @implemented
-   * @param {Tr2VisibilityResults|null} [input] The visibility results read from.
-   * @param {Tr2VisibilityResults|null} [output] The visibility results written to.
-   * @param {number} [eventFilter] The event-type bitfield; omitted keeps the current one.
-   * @param {number} [filter] The FilterType value; omitted keeps the current one.
-   */
-  __init__(input = null, output = null, eventFilter = undefined, filter = undefined)
-  {
-    this.SetInputResults(input);
-    this.SetOutputResults(output);
-    if (eventFilter !== undefined) this.SetEventFilter(eventFilter);
-    if (filter !== undefined) this.SetFilterType(filter);
-  }
 
   /**
    * Carbon SetEventFilter (cpp:98): the event-type bitfield Execute masks by.

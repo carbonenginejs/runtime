@@ -17,8 +17,7 @@ import { TriRenderJob } from "../TriRenderJob.js";
   interfaces: [ TriRenderStep ],
   members: [
     [ be.ATTR, "renderTarget", be.READWRITE ],
-    [ be.ATTR, "slot", be.READWRITE ],
-    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 2 ]
+    [ be.ATTR, "slot", be.READWRITE ]
   ],
   chainTo: TriRenderStep
 })
@@ -31,19 +30,6 @@ export class TriStepPushRenderTarget extends TriRenderStep
   /** m_renderTarget (Tr2RenderTargetPtr) [READWRITE] */
   @type.object.ref("Tr2RenderTarget")
   renderTarget = null;
-
-  /**
-   * Stores the render target and the slot it is pushed for.
-   *
-   * @adapted
-   * @param {Tr2RenderTarget|null} [renderTarget] The render target to push; null pushes the slot alone.
-   * @param {number} [slot] The render-target slot; stored as an unsigned integer.
-   */
-  __init__(renderTarget = null, slot = 0)
-  {
-    this.renderTarget = renderTarget ?? null;
-    this.slot = Number(slot) >>> 0;
-  }
 
   /**
    * Pushes the target's texture for its slot, Carbon's `*m_renderTarget`

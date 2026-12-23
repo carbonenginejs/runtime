@@ -22,7 +22,7 @@ import { box3 } from "../../npm/dist/global/math/box3.js";
  * The three-method-tier wave-1 ports, each pinned to its donor body.
  */
 
-test("TriStepRenderAtlas setters, and __init__ forwards through them (cpp:29,104,109)", () =>
+test("TriStepRenderAtlas setters (cpp:104,109)", () =>
 {
   const step = new TriStepRenderAtlas();
   const atlas = {};
@@ -32,11 +32,6 @@ test("TriStepRenderAtlas setters, and __init__ forwards through them (cpp:29,104
   step.SetFocus(focus);
   assert.equal(step.atlas, atlas);
   assert.equal(step.focus, focus);
-
-  const initialized = new TriStepRenderAtlas();
-  initialized.__init__(atlas, focus);
-  assert.equal(initialized.atlas, atlas);
-  assert.equal(initialized.focus, focus);
 });
 
 test("TriRenderJob.Steps returns the mutable list itself (h:34-37)", () =>

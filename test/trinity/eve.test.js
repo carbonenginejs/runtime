@@ -116,7 +116,7 @@ test("scene audio wrappers delegate through an optional runtime-audio emitter", 
   const object = new AudioGameObject();
   object.audioEmitter = emitter;
   vec3.set(object.translation, 1, 2, 3);
-  assertEquals(object.__init__(), true);
+  object.Initialize();
   assertEquals(object.GetAudioEmitter(), emitter);
   object.SetEmitterName("beacon");
   assertEquals(object.PlayAudioEvent("play_beacon"), 42);

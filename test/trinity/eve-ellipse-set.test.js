@@ -353,12 +353,14 @@ test("UpdateAsyncronous places the set under its parent, and the bounds and per-
   assert.ok(Math.abs(data.vs.GetData()[1] + 2) < 1e-4, "vs WorldMat transposed: basis element _21 at [1]");
 });
 
-test("__init__ creates the configured ribbon effect only for a set without one", (t) =>
+test("create__RibbonEffect creates the configured ribbon effect", (t) =>
 {
-  const { make } = setup(t);
+  setup(t);
   const prior = EveEllipseSet.ellipseRibbonEffectPath;
+  const sets = [];
   t.after(() =>
   {
+    for (const set of sets) set.Destruct();
     EveEllipseSet.ellipseRibbonEffectPath = prior;
   });
 
@@ -366,23 +368,17 @@ test("__init__ creates the configured ribbon effect only for a set without one",
   assert.equal(settings.FindSetting("ellipseRibbonEffectPath").owner, EveEllipseSet, "TRI_REGISTER_SETTING( \"ellipseRibbonEffectPath\" ), cpp:67-68");
   assert.equal(settings.GetSettingInfo("ellipseRibbonEffectPath").carbon, true);
 
-  const unconfigured = make();
   EveEllipseSet.ellipseRibbonEffectPath = "";
-  unconfigured.__init__();
+  const unconfigured = EveEllipseSet.create__RibbonEffect();
+  sets.push(unconfigured);
   assert.equal(unconfigured.effect, null, "an empty path creates nothing");
 
   EveEllipseSet.ellipseRibbonEffectPath = "res:/Graphics/Effect/Managed/Space/UI/EllipseRibbon.fx";
-  const created = make();
-  created.__init__();
+  const created = EveEllipseSet.create__RibbonEffect();
+  sets.push(created);
   assert.ok(created.effect, "the configured effect is created");
   assert.equal(created.effect.GetEffectPathName(), "res:/Graphics/Effect/Managed/Space/UI/EllipseRibbon.fx");
   assert.equal(created.effect.insideStartUpdate, false, "the update batch is closed");
-
-  const assigned = make();
-  const effect = new Tr2Effect();
-  assigned.effect = effect;
-  assigned.__init__();
-  assert.equal(assigned.effect, effect, "an assigned effect is retained");
 });
 
 test("the list binds, and Destruct unbinds, the definitions' dirty callbacks", (t) =>

@@ -1199,7 +1199,12 @@ export class TriDevice extends ITriDevice
   {
     if (!this.DeviceExists()) return false;
 
-    this.viewport.__init__(0, 0, this.width, this.height, 0, 1);
+    this.viewport.x = 0;
+    this.viewport.y = 0;
+    this.viewport.width = this.width;
+    this.viewport.height = this.height;
+    this.viewport.minZ = 0;
+    this.viewport.maxZ = 1;
 
     this._deviceLost = false;
     this._hasDevice = true;

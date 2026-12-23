@@ -10,7 +10,7 @@ import { type } from "#schema";
 /**
  * An integer screen rectangle given by its left, top, right and bottom edges. Its first base is IPythonMethods, whose
  * four hooks it answers with Carbon's bodies (TriRect.cpp:11-32); its edges come from its second base, Tr2Rect.
- * TriRect_Blue.cpp:47-65 maps SetDimentions as "__init__" and the Python glue PySetRect as "SetRect".
+ * TriRect_Blue.cpp:47-65 maps the Python glue PySetRect as "SetRect"; its Python construction calls SetDimentions.
  */
 @be.define({
   name: "TriRect",
@@ -22,7 +22,6 @@ import { type } from "#schema";
     [be.ATTR, "top", be.READWRITE | be.PERSIST],
     [be.ATTR, "right", be.READWRITE | be.PERSIST],
     [be.ATTR, "bottom", be.READWRITE | be.PERSIST],
-    [be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 4, "SetDimentions"],
     [be.METHOD, "SetRect", be.WRAP_OPTIONAL_ARGS, 4]
   ]
 })
@@ -109,7 +108,7 @@ export class TriRect extends IPythonMethods
   }
 
   /**
-   * Carbon's SetDimentions, exposed as "__init__" (TriRect_Blue.cpp:47-56); Carbon's spelling. Assigns all four
+   * Carbon's SetDimentions, which its Python construction calls (TriRect_Blue.cpp:47-56); Carbon's spelling. Assigns all four
    * edges, each defaulting to zero.
    *
    * @adapted JavaScript defaults replace the native optional-argument wrapper.
