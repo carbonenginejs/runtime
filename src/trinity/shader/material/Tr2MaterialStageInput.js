@@ -95,7 +95,7 @@ export class Tr2MaterialStageInput
   /**
    * Allocates the CPU-side constant mirror rounded up to a 16-byte multiple and marks it dirty; a zero size empties the mirror instead. No GPU buffer is created.
    *
-   * @adapted
+   * @adapted not yet ported: the GPU constant buffer and the shared-buffer key release; only the mirror is sized.
    * @param size requested mirror size in bytes
    * @carbon
    */
@@ -110,7 +110,7 @@ export class Tr2MaterialStageInput
   /**
    * Replaces the constant mirror with a copy of already-built buffer contents and clears the dirty flag; a zero size empties the mirror instead.
    *
-   * @adapted
+   * @adapted not yet ported: the shared constant-buffer table; the mirror keeps a copy of the contents where Carbon clears it and takes a shared GPU buffer.
    * @param {ArrayBuffer|ArrayBufferView|ArrayLike<number>} contents The buffer contents.
    * @param size byte count to copy
    * @carbon
