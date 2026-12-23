@@ -15,6 +15,7 @@ import { Tr2LightProfileRes } from "../trinity/resources/Tr2LightProfileRes.js";
 import { TriGrannyRes } from "../trinity/resources/geometry/granny/TriGrannyRes.js";
 import { Tr2GrannyStateRes } from "../trinity/resources/geometry/granny/Tr2GrannyStateRes.js";
 import { Tr2SHProbeRes } from "../character/trinity/interior/Tr2SHProbeRes.js";
+import { Tr2ClothingRes } from "../character/trinity/resources/Tr2ClothingRes.js";
 import { BCN_CALLBACK_MODULES } from "#resource/codecs/bcn";
 import { IMAGE_DECODE_CALLBACK_MODULES } from "#resource/imageio/decode-callbacks";
 
@@ -61,7 +62,12 @@ export const DefaultConfiguration = {
 
     // Carbon: Tr2SHProbeRes_Blue.cpp:15 at trinity 848a0e725~1, BLUE_REGISTER_RESOURCE_EXTENSION(L"shp"). An Incarna
     // cell's SH probes; the resource's load calls the .shp reader itself.
-    shp: { Handler: Tr2SHProbeRes, Format: CjsShpFormat }
+    shp: { Handler: Tr2SHProbeRes, Format: CjsShpFormat },
+
+    // A garment's cloth document, a .json file requested with "cloth" as Carbon's actor requested its APEX asset
+    // (Apex/Tr2ClothingActor.cpp:72; Tr2ClothingRes_Blue.cpp:16 registered apbcloth, at trinity dbc510a98~1). The
+    // resource's load calls the cloth reader itself.
+    jsoncloth: Tr2ClothingRes
   },
 
   objectLoaders: {},

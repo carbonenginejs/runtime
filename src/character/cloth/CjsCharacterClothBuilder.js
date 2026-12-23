@@ -1,4 +1,5 @@
 import { meta } from "#schema";
+import { CjsClothFormat } from "#resource/formats/cloth";
 
 /**
  * A garment's cloth mesh as the builder takes it: its base positions, three floats a vertex; its skin, four bone
@@ -13,7 +14,7 @@ import { meta } from "#schema";
  */
 
 /**
- * A garment's cloth document, `carbonenginejs.cloth` version 1, which `Tr2ClothingRes` holds. The grid is `columns`
+ * A garment's cloth document, `carbonenginejs.cloth` version 1 (`CjsClothFormat`), which `Tr2ClothingRes` holds. The grid is `columns`
  * around by `rows` down, particle `row * columns + column`, row 0 the hem and the last row the waist. Each particle has
  * its bind position, its skin (four bones and weights into `skinBones`), its pin (1 held to its target), its tether
  * length down its column from the waist, and its follow (how far its target leans toward `followBone` from its skin).
@@ -39,12 +40,6 @@ import { meta } from "#schema";
 @meta.define("CjsCharacterClothBuilder")
 export class CjsCharacterClothBuilder
 {
-  /** The document's type name. */
-  static documentType = "carbonenginejs.cloth";
-
-  /** The document's version. */
-  static documentVersion = 1;
-
   /**
    * The library's cloth numbers, which a garment's catalogue row may override: the grid's size; each link kind's
    * stiffness (stretch, shear, bend); the pins of the top rows, waist first; how far the targets lean toward
@@ -117,8 +112,8 @@ export class CjsCharacterClothBuilder
     const weights = CjsCharacterClothBuilder.weightVertices(places, vertexCount, columns, options.helperColumns, options.helperRows);
 
     return {
-      type: CjsCharacterClothBuilder.documentType,
-      version: CjsCharacterClothBuilder.documentVersion,
+      type: CjsClothFormat.documentType,
+      version: CjsClothFormat.documentVersion,
       columns,
       rows,
       positions,
