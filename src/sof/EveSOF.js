@@ -3228,10 +3228,10 @@ export class EveSOF extends IRoot
       const hullOffset = [0, 0, 0];
       for (let hullIndex = 0; hullIndex < dna.GetMultiHullCount(); hullIndex++)
       {
-        const hull = dna.GetHullBoosterData(hullIndex) ?? { alwaysOn: false, hasTrails: true, items: [] };
+        const hull = dna.GetHullBoosterData(hullIndex);
         alwaysOn = hull.alwaysOn === true;
         hasTrails ||= hull.hasTrails === true;
-        for (const item of hull.items ?? [])
+        for (const item of hull.items)
         {
           const transform = arrayValue(item.transform, identityMatrix());
           transform[12] += hullOffset[0];
@@ -3412,7 +3412,7 @@ export class EveSOF extends IRoot
       if (dna.GetHullBoosterCount() === 0) return null;
       const race = dna.GetRaceBoosterData();
       if (!race) return null;
-      const hull0 = dna.GetHullBoosterData(0) ?? {};
+      const hull0 = dna.GetHullBoosterData(0);
 
       // EveChildBoosterSet.DEFAULT_DRIVE_NAME / DEFAULT_EFFECT_PATH
       // (EveChildBoosterSet.h:94-96); SOF stays import-free of trinity.
@@ -3448,8 +3448,8 @@ export class EveSOF extends IRoot
       const hullOffset = [0, 0, 0];
       for (let hullIndex = 0; hullIndex < dna.GetMultiHullCount(); hullIndex++)
       {
-        const hull = dna.GetHullBoosterData(hullIndex) ?? { items: [] };
-        for (const item of hull.items ?? [])
+        const hull = dna.GetHullBoosterData(hullIndex);
+        for (const item of hull.items)
         {
           const transform = arrayValue(item.transform, identityMatrix());
           transform[12] += hullOffset[0];
