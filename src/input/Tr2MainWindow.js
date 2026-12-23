@@ -391,7 +391,10 @@ export class Tr2MainWindow extends IRoot
     }
 
     /**
-     * Carbon's m_onWindowsMessage (Tr2MainWindow_Blue.cpp:320), a `_WIN32` build's raw message callback; browsers send no Windows messages, so nothing here calls it. Reads return the assigned value; writes normalize it once.
+     * Carbon's m_onWindowsMessage (Tr2MainWindow_Blue.cpp:320), a raw message callback. Reads return the assigned value;
+     * writes normalize it once.
+     *
+     * @notSupported `_WIN32` build only; browsers send no Windows messages, so nothing calls it
      * @type {*}
      * @returns {*} The assigned callback value, or null.
      */
@@ -412,7 +415,10 @@ export class Tr2MainWindow extends IRoot
     }
 
     /**
-     * Carbon's m_onInsertTextIME_MacOS (Tr2MainWindow_Blue.cpp:343), an `__APPLE__` build's IME callback; the browser handles IME, so nothing here calls it. Reads return the assigned value; writes normalize it once.
+     * Carbon's m_onInsertTextIME_MacOS (Tr2MainWindow_Blue.cpp:343), an IME callback. Reads return the assigned value;
+     * writes normalize it once.
+     *
+     * @notSupported `__APPLE__` build only; the browser handles IME, so nothing calls it
      * @type {*}
      * @returns {*} The assigned callback value, or null.
      */
@@ -433,7 +439,10 @@ export class Tr2MainWindow extends IRoot
     }
 
     /**
-     * Carbon's m_onSetMarkedTextIME_MacOS (Tr2MainWindow_Blue.cpp:349), an `__APPLE__` build's IME callback; the browser handles IME, so nothing here calls it. Reads return the assigned value; writes normalize it once.
+     * Carbon's m_onSetMarkedTextIME_MacOS (Tr2MainWindow_Blue.cpp:349), an IME callback. Reads return the assigned value;
+     * writes normalize it once.
+     *
+     * @notSupported `__APPLE__` build only; the browser handles IME, so nothing calls it
      * @type {*}
      * @returns {*} The assigned callback value, or null.
      */
@@ -454,7 +463,10 @@ export class Tr2MainWindow extends IRoot
     }
 
     /**
-     * Carbon's m_onKeyboardLayoutChange_MacOS (Tr2MainWindow_Blue.cpp:361), an `__APPLE__` build's layout callback; nothing here calls it. Reads return the assigned value; writes normalize it once.
+     * Carbon's m_onKeyboardLayoutChange_MacOS (Tr2MainWindow_Blue.cpp:361), a keyboard layout callback. Reads return the
+     * assigned value; writes normalize it once.
+     *
+     * @notSupported `__APPLE__` build only; the browser reports no layout change, so nothing calls it
      * @type {*}
      * @returns {*} The assigned callback value, or null.
      */
@@ -715,8 +727,8 @@ export class Tr2MainWindow extends IRoot
      * Applies changed sanitized window state and emits input-layer state intent.
      * Re-applying a state equal to the current one emits nothing.
      *
-     * @adapted stores the state and emits onWindowStateChange only; there is no OS window or device to change, so the
-     *   swap-chain callbacks Carbon's SetState fires do not exist
+     * @adapted stores the state and emits onWindowStateChange only; there is no OS window or device to reset, so it
+     *   never fires onBeforeSwapChainChange or onSwapChainChange
      * @carbon
      * @param {Tr2MainWindowState} state The requested state; the window stores a sanitized clone.
      * @returns {boolean} Always true.
@@ -1285,7 +1297,7 @@ meta.decorateField(Tr2MainWindow, "onKeyboardLayoutChange_MacOS", type.scriptCal
 meta.decorateField(Tr2MainWindow, "active", type.boolean);
 meta.decorateField(Tr2MainWindow, "width", type.uint32);
 meta.decorateField(Tr2MainWindow, "height", type.uint32);
-meta.decorateField(Tr2MainWindow, "title", type.string);
+meta.decorateField(Tr2MainWindow, "title", type.wstring);
 meta.decorateField(Tr2MainWindow, "mouseCursor", type.object.ref("Tr2MouseCursor"));
 meta.decorateField(Tr2MainWindow, "hwnd", type.uint64);
 be.define({
