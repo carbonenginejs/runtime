@@ -118,4 +118,35 @@ export class Tr2VisibilityEvent
 
   static EventType = EventType;
 
+  /** Ours: a default-constructed event, which a producer copies into the event it reuses before it fills it. */
+  static DEFAULT = new Tr2VisibilityEvent();
+
+  /**
+   * Copies another event's members into this one: the struct's implicit copy assignment, which Carbon's
+   * `AddVisibilityEvent` and its producers' copies use.
+   *
+   * @adapted JavaScript has no operator overloading, so operator= is a method
+   * @renamed operator=
+   * @carbon
+   * @param {Tr2VisibilityEvent} other The event to copy.
+   * @returns {Tr2VisibilityEvent} This event.
+   */
+  Assign(other)
+  {
+    this.userData = other.userData;
+    mat4.copy(this.objectToWorldMatrix, other.objectToWorldMatrix);
+    vec4.copy(this.clipPlane, other.clipPlane);
+    this.scissorRect.left = other.scissorRect.left;
+    this.scissorRect.top = other.scissorRect.top;
+    this.scissorRect.right = other.scissorRect.right;
+    this.scissorRect.bottom = other.scissorRect.bottom;
+    this.stencilWrite = other.stencilWrite;
+    this.stencilTest = other.stencilTest;
+    this.mirrorIndex = other.mirrorIndex;
+    this.eventType = other.eventType;
+    this.useClipPlane = other.useClipPlane;
+    this.isMirroredInLeftHandedSpace = other.isMirroredInLeftHandedSpace;
+    return this;
+  }
+
 }

@@ -1,5 +1,6 @@
 import { IRoot } from "#exposure/IRoot";
 import { exposure as be } from "#be";
+import { Tr2VisibilityEvent } from "./Tr2VisibilityEvent.js";
 // Source: trinity/trinity/Tr2VisibilityResults.h
 //   trinity/trinity/Tr2VisibilityResults.cpp
 //   trinity/trinity/Tr2VisibilityResults_Blue.cpp
@@ -23,8 +24,15 @@ export class Tr2VisibilityResults extends IRoot
 {
 
   // Carbon's m_events is private transient execution state, not Blue data.
-  /** @carbon */
+  /**
+   * m_events: the event records, the first `_eventCount` of them in the set. Clear keeps them, as the vector's clear
+   * keeps its storage, and the next adds copy into them.
+   * @carbon
+   */
   _events = [];
+
+  /** Ours: how many of `_events` are in the set (the vector's size). */
+  _eventCount = 0;
 
   /**
    * Carbon: ~Tr2VisibilityResults (trinity/trinity/Tr2VisibilityResults.cpp:12-16): clears the event set.
@@ -36,15 +44,19 @@ export class Tr2VisibilityResults extends IRoot
   }
 
   /**
-   * Adds the value-like visibility event emitted by a visibility executor.
+   * Adds a copy of a visibility event a visibility executor emits (`m_events.push_back( event )`), into the next kept
+   * record or a new one.
    *
-   * @param {object} event The visibility event to append.
-   * @adapted JavaScript has no value types: the event is stored by reference where Carbon copies it
+   * @implemented
+   * @param {Tr2VisibilityEvent} event The visibility event to append.
    * @carbon
    */
   AddVisibilityEvent(event)
   {
-    this._events.push(event);
+    let record = this._events[this._eventCount];
+    if (record === undefined) this._events.push(record = new Tr2VisibilityEvent()); // alloc: a record the set keeps
+    record.Assign(event);
+    this._eventCount++;
   }
 
   /**
@@ -56,7 +68,7 @@ export class Tr2VisibilityResults extends IRoot
    */
   GetEvents()
   {
-    return this._events.slice();
+    return this._events.slice(0, this._eventCount);
   }
 
   /**
@@ -66,7 +78,7 @@ export class Tr2VisibilityResults extends IRoot
    */
   Clear()
   {
-    this._events.length = 0;
+    this._eventCount = 0;
   }
 
   /**
@@ -77,7 +89,7 @@ export class Tr2VisibilityResults extends IRoot
    */
   GetNumVisibilityEvents()
   {
-    return this._events.length;
+    return this._eventCount;
   }
 
 }

@@ -1181,10 +1181,12 @@ export class Tr2InteriorScene extends IInitialize
     for (const cell of this.cells)
       for (const interiorStatic of cell.statics)
         if (interiorStatic.IsInFrustum(frustum_1, mat4_1)) this._OnInstanceVisible(interiorStatic, mat4_1);
-    for (const dynamic of this.dynamics)
-      if (dynamic.IsInFrustum(frustum_1, mat4_1)) this._OnInstanceVisible(dynamic, mat4_1);
-    for (const light of this.lights)
-      if (light.IsInFrustum(frustum_1, mat4_1)) this._OnInstanceVisible(light, mat4_1);
+    // Indexed: a for...of over a BlueList allocates an iterator.
+    const dynamics = this.dynamics, lights = this.lights;
+    for (let i = 0; i < dynamics.length; i++)
+      if (dynamics[i].IsInFrustum(frustum_1, mat4_1)) this._OnInstanceVisible(dynamics[i], mat4_1);
+    for (let i = 0; i < lights.length; i++)
+      if (lights[i].IsInFrustum(frustum_1, mat4_1)) this._OnInstanceVisible(lights[i], mat4_1);
   }
 
   /**
@@ -1195,7 +1197,8 @@ export class Tr2InteriorScene extends IInitialize
    */
   _OnQueryBegin()
   {
-    const event = new Tr2VisibilityEvent();
+    // Carbon's event is a default-constructed value the results copy (cpp:1056-1062): one scratch event, reset.
+    const event = Tr2InteriorScene.scratch.event_0.Assign(Tr2VisibilityEvent.DEFAULT);
     event.eventType = Tr2VisibilityEvent.EventType.QUERY_BEGIN;
     if (this._visibilityQueryType === VisibilityQueryType.PRIMARY_QUERY)
       this.visibilityResults.AddVisibilityEvent(event);
@@ -1211,7 +1214,7 @@ export class Tr2InteriorScene extends IInitialize
    */
   _OnQueryEnd()
   {
-    const event = new Tr2VisibilityEvent();
+    const event = Tr2InteriorScene.scratch.event_0.Assign(Tr2VisibilityEvent.DEFAULT);
     event.eventType = Tr2VisibilityEvent.EventType.QUERY_END;
     if (this._visibilityQueryType === VisibilityQueryType.PRIMARY_QUERY)
       this.visibilityResults.AddVisibilityEvent(event);
@@ -1242,7 +1245,7 @@ export class Tr2InteriorScene extends IInitialize
    */
   _OnInstanceVisible(cullable, objectToWorld)
   {
-    const event = new Tr2VisibilityEvent();
+    const event = Tr2InteriorScene.scratch.event_0.Assign(Tr2VisibilityEvent.DEFAULT);
     event.eventType = Tr2VisibilityEvent.EventType.INSTANCE_VISIBLE;
     event.userData = cullable;
     mat4.copy(event.objectToWorldMatrix, objectToWorld);
@@ -2072,7 +2075,8 @@ export class Tr2InteriorScene extends IInitialize
   static scratch = {
     mat4_0: mat4.create(), mat4_1: mat4.create(), mat4_2: mat4.create(),
     vec3_0: vec3.create(), vec3_1: vec3.create(), vec4_0: vec4.create(),
-    frustum_0: new TriFrustum(), frustum_1: new TriFrustum(), viewport_0: new TriViewport()
+    frustum_0: new TriFrustum(), frustum_1: new TriFrustum(), viewport_0: new TriViewport(),
+    event_0: new Tr2VisibilityEvent()
   };
 
 
