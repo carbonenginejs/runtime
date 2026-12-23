@@ -6,7 +6,7 @@ import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import { ITr2DebugRenderable } from "../../npm/dist/blue/interfaces/ITr2DebugRenderable.js";
 import { ITr2DebugRenderer2 } from "../../npm/dist/blue/interfaces/ITr2DebugRenderer2.js";
-import { EveStretch, EveStretch2, EveStretch3, EveVirtualCamera, EveVirtualCameraSystem } from "../../npm/dist/trinity/index.js";
+import { EveStretch, EveStretch2, EveStretch3, EveVirtualCamera, EveVirtualCameraSystem, EveShip2, EveSwarm, EveMissile, EveMissileWarhead, EveChildTurret, EveSpaceObject2, EveChildMesh } from "../../npm/dist/trinity/index.js";
 import { TriDebugFont } from "../../npm/dist/trinity/core/index.js";
 
 /** A renderer recording each call as [method, ...args], typed arrays copied; `enabled` lists the options. */
@@ -197,4 +197,50 @@ test("EveVirtualCamera draws its gizmo and point of interest under its option, s
   near(name[2], [ 0, 0, -70 ]);
   assert.deepEqual([ poiName[2], poiName[4] ], [ [ 0, 0, 0 ], "Cam POI" ]);
   assert.deepEqual([ sphere[2], sphere[3], sphere[4], sphere[5] ], [ [ 0, 0, 0 ], 10, 16, Lit ]);
+});
+
+test("ships, swarms, missiles and turrets add Carbon's debug options and draw or forward under them", t =>
+{
+  // Their bases' RenderDebugInfo, which each calls first, is not ported yet: these test the overrides' own work.
+  t.mock.method(EveSpaceObject2.prototype, "RenderDebugInfo", () => {});
+  t.mock.method(EveChildMesh.prototype, "RenderDebugInfo", () => {});
+  // EveShip2.cpp:204-224, EveMobile.cpp:300-320, EveSwarm.cpp:689-735, EveMissile.cpp:258-293,
+  // EveMissileWarhead.cpp:643-680, EveChildTurret.cpp:99-126.
+  const optionsOf = object =>
+  {
+    const options = new Set();
+    object.GetDebugOptions(options);
+    return options;
+  };
+  const variants = [ "DrawLine", "DrawSphere__CenterRadius", "DrawSphere__Sphere", "DrawSphere__TransformRadius", "DrawBox__MinMax", "DrawText" ];
+
+  const ship = optionsOf(new EveShip2());
+  assert.ok(ship.has("Boosters"), "a ship offers its boosters");
+  const swarmOptions = optionsOf(new EveSwarm());
+  for (const option of [ "Boosters", "Vehicles", "Forces", "Swarm Bounds" ]) assert.ok(swarmOptions.has(option), option);
+
+  const swarm = new EveSwarm();
+  swarm.vehicles.push({ position: vec3.fromValues(1, 2, 3), velocity: vec3.fromValues(1, 0, 0), acceleration: vec3.fromValues(0, 1, 0) });
+  const vehicles = fakeRenderer([ "Vehicles" ], variants);
+  swarm.RenderDebugInfo(vehicles);
+  assert.deepEqual(vehicles.calls.map(call => call[0]), [ "DrawSphere__CenterRadius", "DrawLine", "DrawLine" ]);
+  assert.deepEqual(vehicles.calls[1][2], [ 1, 2, 3 ]);
+  assert.deepEqual(vehicles.calls[1][3], [ 2, 2, 3 ], "the velocity line ends at position + velocity");
+
+  const missile = new EveMissile();
+  missile.warheads.push(new EveMissileWarhead());
+  assert.ok(optionsOf(missile).has("Missiles"));
+  const missiles = fakeRenderer([ "Missiles" ], variants);
+  missile.RenderDebugInfo(missiles);
+  assert.deepEqual(missiles.calls.map(call => call[0]), [ "DrawSphere__TransformRadius", "DrawLine", "DrawLine", "DrawText" ]);
+  assert.equal(missiles.calls[3][4], "STATE_DELAYED", "a new warhead is delayed");
+  assert.deepEqual(fakeRenderer([], variants).calls, [], "nothing without the option");
+
+  const turret = new EveChildTurret();
+  const forwarded = [];
+  turret._firingEffect = { GetDebugOptions: options => options.add("firing"), RenderDebugInfo: renderer => forwarded.push(renderer) };
+  assert.ok(optionsOf(turret).has("firing"), "a turret forwards to its firing effect");
+  const none = fakeRenderer([], variants);
+  turret.RenderDebugInfo(none);
+  assert.deepEqual(forwarded, [ none ]);
 });

@@ -556,6 +556,33 @@ export class EveShip2 extends EveMobile
     return this.spaceObjectShipData;
   }
 
+
+  /**
+   * Carbon: EveShip2::GetDebugOptions (EveShip2.cpp:204-208).
+   *
+   * @implemented
+   * @param {Tr2DebugRendererOptions} options Debug options to fill.
+   * @carbon
+   */
+  GetDebugOptions(options)
+  {
+    super.GetDebugOptions(options);
+    options.add("Boosters");
+  }
+
+  /**
+   * Carbon: EveShip2::RenderDebugInfo (EveShip2.cpp:214-224): the boosters under their option, then the mobile's.
+   *
+   * @implemented
+   * @param {ITr2DebugRenderer2} renderer Debug renderer to draw into.
+   * @carbon
+   */
+  RenderDebugInfo(renderer)
+  {
+    const boosters = this.boosters;
+    if (boosters !== null && renderer.HasOption(this, "Boosters")) boosters.RenderDebugInfo(renderer);
+    super.RenderDebugInfo(renderer);
+  }
 }
 
 // EveShip2_Blue.cpp: native exposure.

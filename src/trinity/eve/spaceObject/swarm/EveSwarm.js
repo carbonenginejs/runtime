@@ -1,5 +1,8 @@
 import { BeClasses } from "#exposure/registry";
 import { exposure as be } from "#be";
+import { Tr2DebugObjectReference } from "../../../../blue/interfaces/Tr2DebugObjectReference.js";
+import { Tr2DebugColor } from "../../../../blue/interfaces/Tr2DebugColor.js";
+import { ITr2DebugRenderer2 } from "../../../../blue/interfaces/ITr2DebugRenderer2.js";
 import { random as carbonRandom } from "#math/random";
 import { IEveShadowCaster } from "../../IEveShadowCaster.js";
 import { EveEntity } from "../../EveEntity.js";
@@ -1500,4 +1503,80 @@ export class EveSwarm extends EveShip2
     mat4_1: mat4.create()
   };
 
+
+  /**
+   * Carbon: EveSwarm::GetDebugOptions (EveSwarm.cpp:689-695).
+   *
+   * @implemented
+   * @param {Tr2DebugRendererOptions} options Debug options to fill.
+   * @carbon
+   */
+  GetDebugOptions(options)
+  {
+    super.GetDebugOptions(options);
+    options.add("Vehicles");
+    options.add("Forces");
+    options.add("Swarm Bounds");
+  }
+
+  /**
+   * Carbon: EveSwarm::RenderDebugInfo (EveSwarm.cpp:701-735): the ship's, then each vehicle and its forces under their
+   * options, then the swarm's bounds.
+   *
+   * @implemented
+   * @param {ITr2DebugRenderer2} renderer Debug renderer to draw into.
+   * @carbon
+   */
+  RenderDebugInfo(renderer)
+  {
+    super.RenderDebugInfo(renderer);
+
+    const scratch = EveSwarm.scratch, vec3_0 = scratch.vec3_0;
+    const owner = Tr2DebugObjectReference.create__Object(this);
+    const wireframe = ITr2DebugRenderer2.Effect.Wireframe;
+    const colors = EveSwarm._debugColors;
+    const vehicles = this.vehicles;
+    for (let index = 0; index < vehicles.length; index++)
+    {
+      const vehicle = vehicles[index];
+      const position = vehicle.position;
+      if (renderer.HasOption(this, "Vehicles"))
+      {
+        renderer.DrawSphere__CenterRadius(owner, position, this._debugSize, 4, wireframe, colors.vehicle);
+        renderer.DrawLine(owner, position, vec3.add(vec3_0, position, vehicle.velocity), colors.vehicle);
+        renderer.DrawLine(owner, position, vec3.add(vec3_0, position, vehicle.acceleration), colors.acceleration);
+      }
+      if (renderer.HasOption(this, "Forces") && this._debugInfo.length > index)
+      {
+        const forces = this._debugInfo[index];
+        renderer.DrawLine(owner, position, vec3.add(vec3_0, position, forces.alignment), colors.alignment);
+        renderer.DrawLine(owner, position, vec3.add(vec3_0, position, forces.anchor), colors.anchor);
+        renderer.DrawLine(owner, position, vec3.add(vec3_0, position, forces.cohesion), colors.cohesion);
+        renderer.DrawLine(owner, position, vec3.add(vec3_0, position, forces.separation), colors.separation);
+        renderer.DrawLine(owner, position, vec3.add(vec3_0, position, forces.wander), colors.wander);
+        renderer.DrawLine(owner, position, vec3.add(vec3_0, position, forces.formation), colors.formation);
+      }
+    }
+
+    if (renderer.HasOption(this, "Swarm Bounds"))
+    {
+      const vec4_0 = scratch.vec4_0, vec3_1 = scratch.vec3_1;
+      this.GetBoundingSphere(vec4_0);
+      this.GetLocalBoundingBox(vec3_0, vec3_1);
+      renderer.DrawSphere__Sphere(owner, vec4_0, 6, wireframe, colors.vehicle);
+      renderer.DrawBox__MinMax(owner, vec3_0, vec3_1, wireframe, colors.vehicle);
+    }
+  }
+
+  /** The debug colours Carbon passes as literals (EveSwarm.cpp:709-731). */
+  static _debugColors = {
+    vehicle: Tr2DebugColor.create__Uint32(0xffff00ff),
+    acceleration: Tr2DebugColor.create__Uint32(0xff0000ff),
+    alignment: Tr2DebugColor.create__Uint32(0xff7f7f00),
+    anchor: Tr2DebugColor.create__Uint32(0xff007f7f),
+    cohesion: Tr2DebugColor.create__Uint32(0xff00007f),
+    separation: Tr2DebugColor.create__Uint32(0xff007f00),
+    wander: Tr2DebugColor.create__Uint32(0xff7f0000),
+    formation: Tr2DebugColor.create__Uint32(0xff7f7f7f)
+  };
 }

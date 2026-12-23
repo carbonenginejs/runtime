@@ -606,6 +606,34 @@ export class EveMobile extends EveSpaceObject2
   static _locatorTransform = mat4.create();
   static _boundsMin = vec3.create();
   static _boundsMax = vec3.create();
+
+  /**
+   * Carbon: EveMobile::GetDebugOptions (EveMobile.cpp:311-320): the space object's options, then each turret set's.
+   *
+   * @implemented
+   * @param {Tr2DebugRendererOptions} options Debug options to fill.
+   * @carbon
+   */
+  GetDebugOptions(options)
+  {
+    super.GetDebugOptions(options);
+    const turretSets = this.turretSets;
+    for (let index = 0; index < turretSets.length; index++) turretSets[index].GetDebugOptions(options);
+  }
+
+  /**
+   * Carbon: EveMobile::RenderDebugInfo (EveMobile.cpp:300-309): the space object's, then each turret set's.
+   *
+   * @implemented
+   * @param {ITr2DebugRenderer2} renderer Debug renderer to draw into.
+   * @carbon
+   */
+  RenderDebugInfo(renderer)
+  {
+    super.RenderDebugInfo(renderer);
+    const turretSets = this.turretSets;
+    for (let index = 0; index < turretSets.length; index++) turretSets[index].RenderDebugInfo(renderer);
+  }
 }
 
 // Native exposure maps the concrete class explicitly.

@@ -1,6 +1,9 @@
 // Source: trinity/trinity/Eve/SpaceObject/EveMissile.h
 // Source: trinity/trinity/Eve/SpaceObject/EveMissile.cpp
 import { exposure as be } from "#be";
+import { Tr2DebugObjectReference } from "../../../blue/interfaces/Tr2DebugObjectReference.js";
+import { Tr2DebugColor } from "../../../blue/interfaces/Tr2DebugColor.js";
+import { ITr2DebugRenderer2 } from "../../../blue/interfaces/ITr2DebugRenderer2.js";
 
 import { mat4 } from "#math/mat4";
 import { quat } from "#math/quat";
@@ -305,6 +308,50 @@ export class EveMissile extends EveSpaceObject2
   static _localSphere = vec4.create();
   static _warheadSphere = vec4.create();
   static _mergedSphere = vec4.create();
+
+  /**
+   * Carbon: EveMissile::GetDebugOptions (EveMissile.cpp:258-266): the space object's options, "Missiles", then each
+   * warhead's.
+   *
+   * @implemented
+   * @param {Tr2DebugRendererOptions} options Debug options to fill.
+   * @carbon
+   */
+  GetDebugOptions(options)
+  {
+    super.GetDebugOptions(options);
+    options.add("Missiles");
+    const warheads = this.warheads;
+    for (let index = 0; index < warheads.length; index++) warheads[index].GetDebugOptions(options);
+  }
+
+  /**
+   * Carbon: EveMissile::RenderDebugInfo (EveMissile.cpp:274-293): the space object's, then under "Missiles" a sphere at
+   * the missile and each warhead's path from it, and under "Children" each warhead's own.
+   *
+   * @implemented
+   * @param {ITr2DebugRenderer2} renderer Debug renderer to draw into.
+   * @carbon
+   */
+  RenderDebugInfo(renderer)
+  {
+    super.RenderDebugInfo(renderer);
+
+    const warheads = this.warheads;
+    if (renderer.HasOption(this, "Missiles"))
+    {
+      const owner = Tr2DebugObjectReference.create__Object(this);
+      renderer.DrawSphere__TransformRadius(owner, this.worldTransform, 50, 10, ITr2DebugRenderer2.Effect.Wireframe, EveMissile._debugColor);
+      for (let index = 0; index < warheads.length; index++) warheads[index].RenderDebugInfoFromParent(renderer, this.worldTransform);
+    }
+    if (renderer.HasOption(this, "Children"))
+    {
+      for (let index = 0; index < warheads.length; index++) warheads[index].RenderDebugInfo(renderer);
+    }
+  }
+
+  /** The missile sphere's colour, a literal in Carbon (EveMissile.cpp:280). */
+  static _debugColor = Tr2DebugColor.create__Uint32(0xff4444ff);
 }
 
 // Native concrete exposure chains EveSpaceObject2.

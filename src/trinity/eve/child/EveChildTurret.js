@@ -1491,6 +1491,36 @@ export class EveChildTurret extends EveChildMesh
 
   static MUZZLECOUNT_MAX = EveTurretFiringFX.MUZZLE_COUNT_MAX;
 
+
+  /**
+   * Carbon: EveChildTurret::GetDebugOptions (EveChildTurret.cpp:99-111): the mesh's options, then the firing effect's
+   * and the movement observer's.
+   *
+   * @implemented
+   * @param {Tr2DebugRendererOptions} options Debug options to fill.
+   * @carbon
+   */
+  GetDebugOptions(options)
+  {
+    super.GetDebugOptions(options);
+    if (this._firingEffect !== null) this._firingEffect.GetDebugOptions(options);
+    if (this.turretMovementObserver !== null) this.turretMovementObserver.GetDebugOptions(options);
+  }
+
+  /**
+   * Carbon: EveChildTurret::RenderDebugInfo (EveChildTurret.cpp:113-126): the mesh's, then the firing effect's, then
+   * the movement observer's while it plays its sound.
+   *
+   * @implemented
+   * @param {ITr2DebugRenderer2} renderer Debug renderer to draw into.
+   * @carbon
+   */
+  RenderDebugInfo(renderer)
+  {
+    super.RenderDebugInfo(renderer);
+    if (this._firingEffect !== null) this._firingEffect.RenderDebugInfo(renderer);
+    if (this.turretMovementObserver !== null && this.playMovementSound) this.turretMovementObserver.RenderDebugInfo(renderer);
+  }
 }
 
 // EveChildTurret_Blue.cpp: native exposure.

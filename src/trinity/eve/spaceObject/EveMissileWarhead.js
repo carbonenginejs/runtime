@@ -1,5 +1,10 @@
 import { BeClasses } from "#exposure/registry";
 import { exposure as be } from "#be";
+import { OrderOf } from "../../core/batch/TriRenderBatch/Tr2RenderBatch.js";
+import { color } from "#math/color";
+import { TriDebugFont } from "../../core/TriDebugTextRenderer.js";
+import { Tr2DebugObjectReference } from "../../../blue/interfaces/Tr2DebugObjectReference.js";
+import { Tr2DebugColor } from "../../../blue/interfaces/Tr2DebugColor.js";
 import { random as carbonRandom } from "#math/random";
 // Source: trinity/trinity/Eve/SpaceObject/EveMissileWarhead.h
 // Source: trinity/trinity/Eve/SpaceObject/EveMissileWarhead.cpp
@@ -706,6 +711,39 @@ export class EveMissileWarhead extends EveTransform
   static _translation = vec3.create();
   static _orientationNow = quat.create();
   static _orientationMatrix = mat4.create();
+
+  /**
+   * Carbon: EveMissileWarhead::RenderDebugInfoFromParent (EveMissileWarhead.cpp:643-680): a line from the missile to
+   * the warhead in a colour drawn from the CRT stream seeded by the warhead, a grey line on to its current end offset,
+   * and its state's name as text ("UNKNOWN" for a state Carbon does not name).
+   *
+   * @adapted the CRT is seeded with the warhead's stable ordinal (OrderOf), where Carbon seeds it with the warhead's address.
+   * @param {ITr2DebugRenderer2} renderer Debug renderer to draw into.
+   * @param {mat4} transform The missile's world transform.
+   * @carbon
+   */
+  RenderDebugInfoFromParent(renderer, transform)
+  {
+    carbonRandom.crtSrand(OrderOf(this));
+    const argb = (0xff000000 + carbonRandom.crtRand() % 0x00ffffff) >>> 0;
+
+    const scratch = EveMissileWarhead.scratch, vec3_0 = scratch.vec3_0, vec3_1 = scratch.vec3_1, color_0 = scratch.color_0;
+    const owner = Tr2DebugObjectReference.create__Object(this);
+    const position = this.GetWorldPosition(vec3_0);
+    renderer.DrawLine(owner, mat4.getTranslation(vec3_1, transform), position, Tr2DebugColor.create__Uint32(argb));
+    renderer.DrawLine(owner, position, vec3.transformMat4(vec3_1, this._currentEndOffset, transform), EveMissileWarhead._debugGrey);
+    renderer.DrawText(TriDebugFont.TRI_DBG_FONT_MEDIUM, position, color.fromARGB(color_0, argb), EveMissileWarhead._stateNames[this._state] ?? "UNKNOWN");
+  }
+
+  /** The names Carbon's RenderDebugInfoFromParent prints, by state (EveMissileWarhead.cpp:650-676). */
+  static _stateNames = [ "STATE_DELAYED", "STATE_LAUNCH", "STATE_EJECTING", "STATE_START_TRACKING", "STATE_TRACKING_SPREAD",
+    "STATE_TRACKING_FINAL", "STATE_EXPLODED" ];
+
+  /** The end-offset line's colour, a literal in Carbon (EveMissileWarhead.cpp:648). */
+  static _debugGrey = Tr2DebugColor.create__Uint32(0xff999999);
+
+  /** Scratch: the warhead's position, a missile point, and the text colour. */
+  static scratch = { vec3_0: vec3.create(), vec3_1: vec3.create(), color_0: color.create() };
 }
 
 /** Clamps a numeric flight fraction to the unit interval. */
