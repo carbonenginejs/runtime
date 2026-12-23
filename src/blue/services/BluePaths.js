@@ -229,7 +229,6 @@ export class BluePaths extends IBluePaths
    * deduplicated across file systems. Names are as GetDirectoryContents reports
    * them; the remote file system lists stored .black as .red (Carbon).
    *
-   * @implemented
    * @param {string} path Rooted glob, or literal res:/ directory when matcher is supplied.
    * @param {string|RegExp|function(string):*|null} [matcher=null] Relative glob, regex or predicate.
    * @returns {string[]} Canonical lowercase res:/ file paths.
@@ -284,7 +283,7 @@ export class BluePaths extends IBluePaths
       root = pattern.slice(0, pattern.lastIndexOf("/", wildcard === -1 ? pattern.length : wildcard) + 1);
       const tail = pattern.slice(root.length);
       if (!tail.includes("**")) maxDepth = tail.split("/").length - 1;
-      const regex = BluePaths._filterGlob(pattern);
+      const regex = BluePaths.filterGlob(pattern);
       test = value => regex.test(value);
     }
 
@@ -548,14 +547,18 @@ export class BluePaths extends IBluePaths
   }
 
   /**
-   * Compiles the private *, ** and ? glob grammar, escaping every other regex character.
-   * The expression matches the whole path, case-insensitively.
+   * Ours: Filter's glob grammar, compiled, for a caller that lists a directory once and matches many globs in memory.
+   * `*` and `?` stay within a segment, `**` crosses segments, and a `**` segment followed by a slash also matches no
+   * directory; every other character is literal. The glob is canonicalized as Filter's is.
    *
-   * @param {string} pattern The glob.
-   * @returns {RegExp} The compiled expression.
+   * @param {string} glob A rooted res:/ glob.
+   * @returns {RegExp} An expression matching a whole canonical path, case-insensitively.
+   * @throws {TypeError} When the glob is not a rooted res:/ path.
+   * @example BluePaths.filterGlob("res:/graphics/character/**\/*.prs").test(path)
    */
-  static _filterGlob(pattern)
+  static filterGlob(glob)
   {
+    const pattern = BluePaths._filterResPath(glob);
     let source = "^";
     for (let index = 0; index < pattern.length; index++)
     {

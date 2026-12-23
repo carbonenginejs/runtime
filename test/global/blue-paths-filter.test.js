@@ -139,3 +139,13 @@ test("Filter refuses unrooted/invalid requests and propagates predicate errors",
   const error = new Error("predicate failure");
   assert.throws(() => paths.Filter(ROOT, () => { throw error; }), value => value === error);
 });
+
+test("filterGlob compiles Filter's grammar for matching a listing in memory", () =>
+{
+  const regex = BluePaths.filterGlob("res:/Graphics//Character/**/*.prs");
+  assert.equal(regex.test("res:/graphics/character/female/head.prs"), true);
+  assert.equal(regex.test("res:/graphics/character/head.prs"), true, "a globstar segment also matches no directory");
+  assert.equal(regex.test("res:/graphics/character/female/head.prs.bak"), false);
+  assert.equal(BluePaths.filterGlob("res:/a/?.red").test("res:/a/bb.red"), false, "? is one character within a segment");
+  assert.throws(() => BluePaths.filterGlob("graphics/*.prs"), TypeError);
+});
