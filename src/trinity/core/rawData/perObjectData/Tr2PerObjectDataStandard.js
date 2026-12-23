@@ -116,7 +116,8 @@ export class Tr2PerObjectDataStandard extends Tr2PerObjectDataPSBuffer
    */
   SetPerObjectDataToDevice(buffers, constantTypeMask, renderContext)
   {
-    return Tr2PerObjectData.setPerObjectDataToDevice(this, buffers, constantTypeMask, renderContext);
+    const mask = constantTypeMask >>> 0;
+    return Tr2PerObjectData._setPayloadToDevice(this.vs, buffers, mask, renderContext) + Tr2PerObjectData._setPayloadToDevice(this.ps, buffers, mask, renderContext);
   }
 
   /**

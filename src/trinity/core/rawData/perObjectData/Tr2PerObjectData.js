@@ -310,36 +310,77 @@ export class Tr2PerObjectData
    */
   static setPerObjectDataToDevice(objectData, buffers, constantTypeMask, renderContext)
   {
+    const mask = constantTypeMask >>> 0;
+
+    if (!objectData || !mask) return 0;
+
+    if (objectData instanceof CjsConstantPayload) return Tr2PerObjectData._setPayloadToDevice(objectData, buffers, mask, renderContext);
+
     let uploaded = 0;
+    const owned = BeClasses.DynamicCast(objectData, Tr2PerObjectData);
 
-    for (const record of Tr2PerObjectData.getConstantRecords(objectData, constantTypeMask))
+    if (owned)
     {
-      // A shared payload still needs two register addresses: native sphere
-      // pins bind VS at b3 and PS at b4 (EveSpherePin.cpp:415-425). Upload the
-      // shared bytes once, then bind that buffer at each family's own register.
-      const pixelMask = record.stageMask & Tr2PerObjectData.StageBits.ps;
-      const vertexMask = record.stageMask & ~Tr2PerObjectData.StageBits.ps;
-      const buffer = buffers[vertexMask ? ShaderType.VERTEX_SHADER : ShaderType.PIXEL_SHADER];
-
-      if (!buffer) continue;
-
-      const bound = Tr2RenderUtils.fillAndSetConstants(
-        buffer,
-        record.data,
-        record.data.byteLength,
-        vertexMask || pixelMask,
-        vertexMask ? PER_OBJECT_VS : PER_OBJECT_PS,
-        renderContext
-      );
-
-      if (bound)
-      {
-        if (vertexMask && pixelMask) Tr2RenderUtils.setConstants(buffer, pixelMask, PER_OBJECT_PS, renderContext);
-        uploaded += 1;
-      }
+      for (const payload of owned.GetPayloads()) uploaded += Tr2PerObjectData._setPayloadToDevice(payload, buffers, mask, renderContext);
+      return uploaded;
     }
 
+    if (objectData.vs) uploaded += Tr2PerObjectData._setPayloadToDevice(objectData.vs, buffers, mask, renderContext);
+    if (objectData.ps) uploaded += Tr2PerObjectData._setPayloadToDevice(objectData.ps, buffers, mask, renderContext);
     return uploaded;
+  }
+
+  /**
+   * Uploads one payload and binds it at the per-object registers of the stages it shares with the technique's mask.
+   *
+   * A shared payload still needs two register addresses: native sphere pins bind VS at b3 and PS at b4
+   * (EveSpherePin.cpp:415-425). The shared bytes go up once, and that buffer is bound at each family's own register.
+   *
+   * @param {object} payload A constant payload.
+   * @param {Array<object>} buffers A `Tr2ConstantBufferAL` per `ShaderType`.
+   * @param {number} mask The technique's shader-type mask.
+   * @param {object} renderContext The context to upload and bind against.
+   * @returns {number} 1 when the payload was uploaded, else 0.
+   */
+  static _setPayloadToDevice(payload, buffers, mask, renderContext)
+  {
+    const stageMask = Tr2PerObjectData._stageMaskOf(payload, mask);
+    const pixelMask = stageMask & Tr2PerObjectData.StageBits.ps;
+    const vertexMask = stageMask & ~Tr2PerObjectData.StageBits.ps;
+    const buffer = buffers[vertexMask ? ShaderType.VERTEX_SHADER : ShaderType.PIXEL_SHADER];
+
+    if (!stageMask || !buffer) return 0;
+
+    const data = payload.GetData();
+    if (!Tr2RenderUtils.fillAndSetConstants(buffer, data, data.byteLength, vertexMask || pixelMask, vertexMask ? PER_OBJECT_VS : PER_OBJECT_PS, renderContext)) return 0;
+
+    if (vertexMask && pixelMask) Tr2RenderUtils.setConstants(buffer, pixelMask, PER_OBJECT_PS, renderContext);
+    return 1;
+  }
+
+  /**
+   * The stages a payload's layout declares, as shader-type bits, that the technique's mask also has.
+   *
+   * @param {object} payload A constant payload.
+   * @param {number} mask The technique's shader-type mask.
+   * @returns {number} The shared stage bits; 0 for a layout that declares none.
+   */
+  static _stageMaskOf(payload, mask)
+  {
+    const stages = payload.GetLayout().stages;
+
+    if (!stages) return 0;
+
+    let declared = 0;
+
+    for (const stage of stages)
+    {
+      declared |= stage === "vs"
+        ? Tr2PerObjectData.VertexFamilyMask
+        : (Tr2PerObjectData.StageBits[stage] ?? 0);
+    }
+
+    return declared & mask;
   }
 
   /**
@@ -362,20 +403,7 @@ export class Tr2PerObjectData
 
     for (const payload of Tr2PerObjectData._payloadsOf(objectData))
     {
-      const stages = payload.GetLayout().stages;
-
-      if (!stages) continue;
-
-      let declared = 0;
-
-      for (const stage of stages)
-      {
-        declared |= stage === "vs"
-          ? Tr2PerObjectData.VertexFamilyMask
-          : (Tr2PerObjectData.StageBits[stage] ?? 0);
-      }
-
-      const stageMask = declared & mask;
+      const stageMask = Tr2PerObjectData._stageMaskOf(payload, mask);
 
       if (stageMask)
       {
