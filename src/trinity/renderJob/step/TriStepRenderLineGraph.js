@@ -5,6 +5,10 @@ import { type } from "#schema";
 import { TriRenderStep } from "./TriRenderStep.js";
 import { BlueScriptCallback, BlueList } from "#blue";
 import { Tr2LineGraph } from "../../core/line/Tr2LineGraph.js";
+import { Tr2Renderer } from "../../core/Tr2Renderer.js";
+import { TriDebugFontStyle } from "../../core/TriDebugTextRenderer.js";
+import { color } from "#math/color";
+import { vec4 } from "#math/vec4";
 
 /** A render step that draws a set of line graphs with a shared scale and legend. */
 @be.define({
@@ -79,20 +83,18 @@ export class TriStepRenderLineGraph extends TriRenderStep
   }
 
   /**
-   * Updates the graphs' scale, as Carbon does, then refuses: drawing them is
-   * not ported (it needs Tr2Renderer::PrintfImmediate and fonts). Carbon
-   * TriStepRenderLineGraph.cpp:98-106 calls a present Blue callback directly.
-   * Adapted: A supplied JavaScript function is also accepted as a callback.
+   * Updates the graphs' scale under autoScale, renders each graph at it, and under showLegend prints each graph's name
+   * in its colour down the left edge and five scale labels up the right edge (TriStepRenderLineGraph.cpp:50-148).
+   * The scale-change callback is called directly, as Carbon calls its Blue callback (cpp:98-106).
    *
-   * @notImplemented not yet ported: after the scale update, which is ported in double arithmetic, renders each graph at
-   *   the scale and, under m_showLegend, prints each graph's name in its colour down the left edge and five scale
-   *   labels up the right edge with Tr2Renderer::PrintfImmediate, then returns RS_OK
+   * @adapted the scale update runs in double arithmetic, where Carbon's is float.
    * @param {number} _realTime Real time in Blue ticks; unused.
    * @param {number} _simTime Simulation time in Blue ticks; unused.
-   * @param {object} _renderContext The render context; unused.
+   * @param {object} renderContext The render context to draw through.
+   * @returns {number} RS_OK.
    * @carbon
    */
-  Execute(_realTime, _simTime, _renderContext)
+  Execute(_realTime, _simTime, renderContext)
   {
     if (this.autoScale)
     {
@@ -122,7 +124,49 @@ export class TriStepRenderLineGraph extends TriRenderStep
         if (this.scaleChangeCallback) this.scaleChangeCallback.CallVoid();
       }
     }
-    throw new Error("TriStepRenderLineGraph.Execute is not ported yet; drawing the graphs needs Tr2Renderer::PrintfImmediate and fonts.");
+
+    let y = 0;
+    for (const graph of this.lineGraphs)
+    {
+      graph.Render(this.scale, renderContext);
+
+      y += 10;
+    }
+
+    if (this.showLegend)
+    {
+      let x = 2;
+      y = 0;
+      for (const graph of this.lineGraphs)
+      {
+        const graphColor = color.toARGB(graph.GetColor(TriStepRenderLineGraph.scratch.vec4_0));
+        Tr2Renderer.printfImmediate__XY(renderContext, x, y, (graphColor | 0xff000000) >>> 0, TriDebugFontStyle.TRI_DFS_LEFT, graph.GetName());
+
+        y += 10;
+      }
+
+      const viewport = renderContext.GetViewport();
+
+      const kNumLabels = 5;
+      x = ((viewport.width >>> 0) - 20) | 0;
+      const step = Math.trunc((((viewport.height >>> 0) - 10) >>> 0) / (kNumLabels - 1)) | 0;
+      y = ((viewport.height >>> 0) - 10) | 0;
+      let label = 0;
+      const labelStep = 1 / (kNumLabels - 1);
+      for (let i = 0; i < kNumLabels; ++i)
+      {
+        const labelValue = label / this.scale * this.legendScale + 0.5;
+        const intLabelValue = Math.trunc(labelValue);
+        Tr2Renderer.printfImmediate__XY(renderContext, x, y, 0xffffffff, TriDebugFontStyle.TRI_DFS_RIGHT, "%d", intLabelValue);
+        label += labelStep;
+        y -= step;
+      }
+    }
+
+    return TriRenderStep.Result.RS_OK;
   }
+
+  /** Execute's colour of the graph whose name it prints. */
+  static scratch = { vec4_0: vec4.create() };
 
 }

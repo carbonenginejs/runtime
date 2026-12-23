@@ -105,6 +105,9 @@ function graphStep()
   graph.Add(12);
   // m_maxValue is the maximum the last Render drew (Tr2LineGraph.cpp:206-209); nothing renders here, so it is set.
   graph._maxValue = 12;
+  // Tr2LineGraph's own Render is covered with its class; here the step's call to it is recorded.
+  graph.rendered = [];
+  graph.Render = (scale, context) => graph.rendered.push([ scale, context ]);
   const step = new TriStepRenderLineGraph();
   step.lineGraphs.push(graph);
   return step;
@@ -118,15 +121,43 @@ test("line-graph scaling requires a present Blue callback's CallVoid", () =>
   assert.throws(() => step.Execute(0, 0, new Tr2RenderContext()), /CallVoid/);
 });
 
-test("line-graph scaling preserves function, Blue and absent callbacks before its drawing refusal", () =>
+test("line-graph scaling preserves function, Blue and absent callbacks, then renders each graph at the scale", () =>
 {
   let called = 0;
   for (const callback of [() => called++, new BlueScriptCallback(() => called++), null])
   {
     const step = graphStep();
     step.scaleChangeCallback = callback;
-    assert.throws(() => step.Execute(0, 0, new Tr2RenderContext()), /drawing the graphs needs/);
+    step.showLegend = false;
+    const context = new Tr2RenderContext();
+    assert.equal(step.Execute(0, 0, context), TriRenderStep.Result.RS_OK);
     assert.equal(step.scale, 0.05);
+    assert.deepEqual(step.lineGraphs[0].rendered, [ [ 0.05, context ] ]);
   }
   assert.equal(called, 2);
+});
+
+test("the line-graph legend prints each name in its opaque colour and five labels up the right edge (TriStepRenderLineGraph.cpp:116-145)", t =>
+{
+  const step = graphStep();
+  const graph = step.lineGraphs[0];
+  graph.name = "fps";
+  graph.color.set([ 0, 1, 0, 0.5 ]);
+  const printed = [];
+  const printf = Tr2Renderer.printfImmediate__XY;
+  Tr2Renderer.printfImmediate__XY = (context, x, y, color, format, msg, ...args) => printed.push([ x, y, color, format, msg, ...args ]);
+  t.after(() => { Tr2Renderer.printfImmediate__XY = printf; });
+  const context = { GetViewport: () => ({ x: 0, y: 0, width: 200, height: 90, minZ: 0, maxZ: 1 }) };
+
+  assert.equal(step.Execute(0, 0, context), TriRenderStep.Result.RS_OK);
+
+  // TRI_DFS_LEFT is 0 and TRI_DFS_RIGHT 2 (ITr2DebugRenderer2.h:26-34); the scale is 0.05, so the labels run 0 to 20.
+  assert.deepEqual(printed, [
+    [ 2, 0, 0xff00ff00, 0, "fps" ],
+    [ 180, 80, 0xffffffff, 2, "%d", 0 ],
+    [ 180, 60, 0xffffffff, 2, "%d", 5 ],
+    [ 180, 40, 0xffffffff, 2, "%d", 10 ],
+    [ 180, 20, 0xffffffff, 2, "%d", 15 ],
+    [ 180, 0, 0xffffffff, 2, "%d", 20 ]
+  ]);
 });
