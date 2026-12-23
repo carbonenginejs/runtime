@@ -1319,7 +1319,7 @@ export class Tr2TextureALWebgl2 extends Tr2DeviceResourceAL
   RequestAverageColor(modes, video)
   {
     const mode = modes.webgl2, al = this._videoContext;
-    if (mode === Webgl2LightAveraging.OFF || !this.IsValid() || !al.IsValid() || !video) return null;
+    if (mode === Webgl2LightAveraging.OFF || !this.IsValid() || al === null || !al.IsValid() || !video) return null;
     this._videoSampler ??= new CjsWebgl2VideoColorSampler();
     if (mode === Webgl2LightAveraging.WEB_CODEC)
     {

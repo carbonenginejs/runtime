@@ -119,7 +119,7 @@ export class Tr2OcclusionQueryALWebgl2 extends Tr2DeviceResourceAL
    * @param {number} [_waitMode] A `WaitMode`; WebGL2 cannot wait.
    * @returns {{result: number, count: number}} dx11's out argument comes back here.
    */
-  GetPixelCount(renderContext, _waitMode = Tr2OcclusionQueryALWebgl2.WaitMode.WAIT)
+  GetPixelCount(renderContext, _waitMode = Tr2OcclusionQueryALWebgl2.WaitMode.DO_NOT_WAIT)
   {
     if (!this._query) return { result: ALResult.E_INVALIDARG, count: 0 };
 
