@@ -1568,11 +1568,13 @@ export class Tr2PostProcessRenderer extends IRoot
    * Carbon RenderUpscaling (cpp:1287-1390).
    * Carbon declaration: Tr2PostProcessRenderer::RenderUpscaling (trinity/trinity/PostProcess/Tr2PostProcessRenderer.h:213).
    *
-   * @notImplemented not yet ported: applies the fullscreen states, takes a display-size output texture in a
-   *   UAV-compatible format from the pool, sets up the exposure conversion, builds the exposure, reactive and
-   *   transparency inputs the context's dispatch requirements ask for, fills the camera, projection, reprojection,
-   *   clip, field-of-view and frame-time dispatch parameters, dispatches the upscaling context, logs a result that is
-   *   not OK and differs from the last one, and returns the output texture; Carbon's nine parameters are not taken
+   * @notImplemented the AL has no upscaling contexts: no backend creates one (Tr2PrimaryRenderContextDx11.h:50-52), and
+   *   Tr2UpscalingContextAL (Tr2UpscalingAL.h:164-190) is not ported. Not yet ported: applies the fullscreen states,
+   *   takes a display-size output texture in a UAV-compatible format from the pool, sets up the exposure conversion,
+   *   builds the exposure, reactive and transparency inputs the context's dispatch requirements ask for, fills the
+   *   camera, projection, reprojection, clip, field-of-view and frame-time dispatch parameters, dispatches the
+   *   upscaling context, logs a result that is not OK and differs from the last one, and returns the output texture;
+   *   Carbon's nine parameters are not taken
    * @carbon
    */
   RenderUpscaling()
