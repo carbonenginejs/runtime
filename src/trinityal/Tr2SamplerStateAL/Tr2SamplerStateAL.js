@@ -140,6 +140,22 @@ export class Tr2SamplerStateAL
   }
 
   /**
+   * Shares another value's implementation and lets go of this one's: C++'s implicit copy assignment. It takes the
+   * other's share before releasing its own, so a value assigned to itself keeps it.
+   *
+   * @adapted JavaScript has no operator overloading, so operator= is a method
+   * @renamed operator=
+   * @carbon
+   * @param {Tr2SamplerStateAL} other The value to share.
+   * @returns {Tr2SamplerStateAL} This value.
+   */
+  Assign(other)
+  {
+    this._sampler = other._sampler;
+    return this;
+  }
+
+  /**
    * The shared backend implementation, which the resource bindings bind
    * (`Tr2SamplerStateAL.cpp:50-53`); `nullSampler` when uncreated.
    *

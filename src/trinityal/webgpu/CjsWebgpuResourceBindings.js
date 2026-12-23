@@ -11,15 +11,24 @@ import { ShaderType } from "#consts/render-context";
 /** @import { CjsWebgpuShaderProgramAL } from "./CjsWebgpuShaderProgramAL.js" */
 
 /**
- * One resource or sampler slot: Carbon's Resource or Sampler (Tr2ResourceBindingsMetal.h:59-90).
+ * One resource or sampler slot: Carbon's Resource or Sampler (Tr2ResourceBindingsMetal.h:59-90), which hold their
+ * handles by value. A slot is made once per register and kept; a setter assigns into it and Clear empties it.
  * @typedef {object} BindingSlot
- * @property {number} type 1 for a buffer or sampler, 2 for a texture (Carbon's Type).
- * @property {Tr2BufferAL|Tr2TextureAL|Tr2SamplerStateAL|null} handle The copied handle.
- * @property {Tr2BufferAL|null} [buffer] The handle, for a buffer.
- * @property {Tr2TextureAL|null} [texture] The handle, for a texture.
- * @property {Tr2SamplerStateAL|null} [sampler] The handle, for a sampler.
+ * @property {number} type 0 for an empty slot, 1 for a buffer or sampler, 2 for a texture (Carbon's Type).
+ * @property {Tr2BufferAL} buffer The slot's buffer.
+ * @property {Tr2TextureAL} texture The slot's texture.
+ * @property {Tr2SamplerStateAL} sampler The slot's sampler, for a sampler slot.
  * @property {number} colorSpace An SRV's `Tr2ColorSpace`, or a UAV's mip.
  */
+
+/**
+ * An empty slot, Carbon's Resource() or Sampler(): no type, and empty handles.
+ * @returns {BindingSlot}
+ */
+function createSlot()
+{
+  return { type: 0, buffer: new Tr2BufferAL(), texture: new Tr2TextureAL(), sampler: new Tr2SamplerStateAL(), colorSpace: 0 };
+}
 
 const REGISTER_GROUPS = {
   srv: { indices: "srvs", size: "srvCount" },
@@ -209,7 +218,7 @@ export class CjsWebgpuResourceBindings
   /**
    * m_srvs, m_uavs and m_samplers: each register space's slots in the
    * program's dense order.
-   * @type {{ srv: Array<BindingSlot|null>, uav: Array<BindingSlot|null>, sampler: Array<BindingSlot|null> }}
+   * @type {{ srv: Array<BindingSlot|undefined>, uav: Array<BindingSlot|undefined>, sampler: Array<BindingSlot|undefined> }}
    */
   _records = { srv: [], uav: [], sampler: [] };
 
@@ -317,9 +326,10 @@ export class CjsWebgpuResourceBindings
   }
 
   /**
-   * Releases the handle copies in one register space and empties it: one
-   * space of Carbon's Tr2ResourceBindings::Clear (Tr2ResourceBindingsMetal.mm:23-33).
-   * @param {Array<BindingSlot|null>} records The register space's slots.
+   * Empties each slot in one register space, releasing its handles, as Carbon fills them with Resource() and
+   * Sampler(): one space of Carbon's Tr2ResourceBindings::Clear (Tr2ResourceBindingsMetal.mm:23-33). The slots are kept
+   * for the next setters.
+   * @param {Array<BindingSlot|undefined>} records The register space's slots.
    * @returns {void}
    */
   _Clear(records)
@@ -327,9 +337,13 @@ export class CjsWebgpuResourceBindings
     for (let i = 0; i < records.length; ++i)
     {
       const slot = records[i];
-      if (slot && slot.handle) slot.handle.Destroy();
+      if (slot === undefined) continue;
+      slot.type = 0;
+      slot.buffer.Destroy();
+      slot.texture.Destroy();
+      slot.sampler.Destroy();
+      slot.colorSpace = 0;
     }
-    records.length = 0;
   }
 
   /**
@@ -360,7 +374,7 @@ export class CjsWebgpuResourceBindings
    */
   SetSrv__BufferAL(stage, registerIndex, buffer)
   {
-    return this._Set("srv", stage, registerIndex, buffer, Tr2BufferAL, "buffer", 1, 0);
+    return this._Set("srv", stage, registerIndex, buffer, "buffer", 1, 0);
   }
 
   /**
@@ -375,7 +389,7 @@ export class CjsWebgpuResourceBindings
    */
   SetSrv__TextureAL(stage, registerIndex, texture, colorSpace = 0)
   {
-    return this._Set("srv", stage, registerIndex, texture, Tr2TextureAL, "texture", 2, colorSpace);
+    return this._Set("srv", stage, registerIndex, texture, "texture", 2, colorSpace);
   }
 
   /**
@@ -389,7 +403,7 @@ export class CjsWebgpuResourceBindings
    */
   SetUav__BufferAL(stage, registerIndex, buffer)
   {
-    return this._Set("uav", stage, registerIndex, buffer, Tr2BufferAL, "buffer", 1, 0);
+    return this._Set("uav", stage, registerIndex, buffer, "buffer", 1, 0);
   }
 
   /**
@@ -404,7 +418,7 @@ export class CjsWebgpuResourceBindings
    */
   SetUav__TextureAL(stage, registerIndex, texture, mip = 0)
   {
-    return this._Set("uav", stage, registerIndex, texture, Tr2TextureAL, "texture", 2, mip);
+    return this._Set("uav", stage, registerIndex, texture, "texture", 2, mip);
   }
 
   /**
@@ -460,7 +474,7 @@ export class CjsWebgpuResourceBindings
    */
   SetSampler(stage, registerIndex, sampler)
   {
-    return this._Set("sampler", stage, registerIndex, sampler, Tr2SamplerStateAL, "sampler", 1, 0);
+    return this._Set("sampler", stage, registerIndex, sampler, "sampler", 1, 0);
   }
 
   /**
@@ -471,14 +485,13 @@ export class CjsWebgpuResourceBindings
    * @param {"srv"|"uav"|"sampler"} kind The register space.
    * @param {number} stage The `ShaderType` stage.
    * @param {number} registerIndex The register in that stage.
-   * @param {Tr2BufferAL|Tr2TextureAL|Tr2SamplerStateAL|null} value The handle.
-   * @param {typeof Tr2BufferAL|typeof Tr2TextureAL|typeof Tr2SamplerStateAL} Handle The handle class the copy is made with.
-   * @param {"buffer"|"texture"|"sampler"} field The slot field that holds the copy.
+   * @param {Tr2BufferAL|Tr2TextureAL|Tr2SamplerStateAL|null} value The handle; null empties the slot's handle.
+   * @param {"buffer"|"texture"|"sampler"} field The slot field the value is assigned to.
    * @param {number} type The slot's Carbon `Type`.
    * @param {number} viewParameter An SRV's `Tr2ColorSpace`, or a UAV's mip.
    * @returns {number} `E_INVALIDARG` for a register out of range, otherwise `S_OK`.
    */
-  _Set(kind, stage, registerIndex, value, Handle, field, type, viewParameter)
+  _Set(kind, stage, registerIndex, value, field, type, viewParameter)
   {
     stage >>>= 0;
     registerIndex >>>= 0;
@@ -489,11 +502,16 @@ export class CjsWebgpuResourceBindings
     if (index < 0) return ALResult.S_OK;
 
     const records = this._records[kind];
-    const handle = value ? new Handle({ copy: value }) : null;
-    const old = records[index];
-    if (old && old.handle) old.handle.Destroy();
+    let slot = records[index];
+    if (slot === undefined) records[index] = slot = createSlot(); // alloc: the register's slot, kept
+    // Carbon assigns the slot's handle of the value's kind and resets the other (Tr2ResourceBindingsMetal.mm:119-179).
+    if (value) slot[field].Assign(value);
+    else slot[field].Destroy();
+    if (field === "buffer") slot.texture.Destroy();
+    else if (field === "texture") slot.buffer.Destroy();
+    slot.type = type;
     // Metal’s Resource union holds SRV color space or UAV mip.
-    records[index] = { type, handle, [field]: handle, colorSpace: viewParameter };
+    slot.colorSpace = viewParameter;
     return ALResult.S_OK;
   }
 

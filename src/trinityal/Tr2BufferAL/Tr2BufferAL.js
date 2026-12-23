@@ -116,6 +116,25 @@ export class Tr2BufferAL
   }
 
   /**
+   * Shares another value's implementation and lets go of this one's: C++'s implicit copy assignment. It takes the
+   * other's share before releasing its own, so a value assigned to itself keeps it.
+   *
+   * @adapted JavaScript has no operator overloading, so operator= is a method
+   * @renamed operator=
+   * @carbon
+   * @param {Tr2BufferAL} other The value to share.
+   * @returns {Tr2BufferAL} This value.
+   */
+  Assign(other)
+  {
+    const buffer = other._buffer;
+    if (buffer) buffer.owners += 1;
+    this.Destroy();
+    this._buffer = buffer;
+    return this;
+  }
+
+  /**
    * Forwards MapForReading to the implementation, preserving the empty-value result.
    *
    * @implemented

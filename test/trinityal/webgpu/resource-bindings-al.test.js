@@ -324,10 +324,13 @@ test("Discard drops the bindings and the program, as EndScene and Destroy ask (T
   al.SetSampler(ShaderType.PIXEL_SHADER, 2, sampler);
   const bindings = al._resourceBindings;
   assert.equal(bindings.Commit(al), ALResult.S_OK);
-  assert.equal(bindings._records.sampler.filter(Boolean).length, 1);
+  assert.equal(bindings._records.sampler.filter(slot => slot !== undefined && slot.type !== 0).length, 1);
 
   bindings.Discard();
   assert.equal(bindings._program, null);
-  assert.deepEqual([ bindings._records.srv.length, bindings._records.uav.length, bindings._records.sampler.length ], [ 0, 0, 0 ]);
+  // The slots stay, emptied as Carbon fills them with Resource() and Sampler() (Tr2ResourceBindingsMetal.mm:23-33).
+  const slots = [ ...bindings._records.srv, ...bindings._records.uav, ...bindings._records.sampler ].filter(slot => slot !== undefined);
+  assert.ok(slots.length > 0);
+  assert.ok(slots.every(slot => slot.type === 0 && !slot.sampler.IsValid() && !slot.texture.IsValid() && !slot.buffer.IsValid()), "every slot is empty");
   assert.equal(bindings._entries, null, "nothing stays committed");
 });

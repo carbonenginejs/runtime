@@ -385,6 +385,25 @@ export class Tr2TextureAL
   }
 
   /**
+   * Shares another value's implementation and lets go of this one's: C++'s implicit copy assignment. It takes the
+   * other's share before releasing its own, so a value assigned to itself keeps it.
+   *
+   * @adapted JavaScript has no operator overloading, so operator= is a method
+   * @renamed operator=
+   * @carbon
+   * @param {Tr2TextureAL} other The value to share.
+   * @returns {Tr2TextureAL} This value.
+   */
+  Assign(other)
+  {
+    const texture = other._texture;
+    if (texture) texture.owners += 1;
+    this.Destroy();
+    this._texture = texture;
+    return this;
+  }
+
+  /**
    * Creates an independently owned snapshot, retaining native empty-value semantics.
    *
    * @adapted an uncreated value holds no implementation where Carbon holds a null one, so it gives an empty readback
