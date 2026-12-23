@@ -359,9 +359,7 @@ export class TriValueBinding extends INotify
       if (reroutable)
       {
         reroutable.RegisterBinding(this);
-        this._reroutableDestination = this.isWeak && typeof WeakRef === "function"
-          ? new WeakRef(destinationObject)
-          : destinationObject;
+        this._reroutableDestination = this.isWeak ? new WeakRef(destinationObject) : destinationObject;
         const { dest, size } = reroutable.GetDestination();
         if (size >= this._copyPlan.requiredBytes)
         {
@@ -596,8 +594,8 @@ export class TriValueBinding extends INotify
     this.isWeak = true;
     this._sourceObject = null;
     this._destinationObject = null;
-    this._sourceObjectWeak = source && typeof WeakRef === "function" ? new WeakRef(source) : { deref: () => source };
-    this._destinationObjectWeak = destination && typeof WeakRef === "function" ? new WeakRef(destination) : { deref: () => destination };
+    this._sourceObjectWeak = source ? new WeakRef(source) : { deref: () => source };
+    this._destinationObjectWeak = destination ? new WeakRef(destination) : { deref: () => destination };
     this.sourceAttribute = String(sourceAttribute ?? "");
     this.destinationAttribute = String(destinationAttribute ?? "");
     this.scale = Number(scale);
@@ -670,9 +668,7 @@ export class TriValueBinding extends INotify
   {
     if (this.isWeak)
     {
-      this._sourceObjectWeak = sourceObject && typeof WeakRef === "function"
-        ? new WeakRef(sourceObject)
-        : { deref: () => sourceObject ?? null };
+      this._sourceObjectWeak = sourceObject ? new WeakRef(sourceObject) : { deref: () => sourceObject ?? null };
     }
     else
     {
@@ -708,9 +704,7 @@ export class TriValueBinding extends INotify
     this._reroutableDestination = null;
     if (this.isWeak)
     {
-      this._destinationObjectWeak = destinationObject && typeof WeakRef === "function"
-        ? new WeakRef(destinationObject)
-        : { deref: () => destinationObject ?? null };
+      this._destinationObjectWeak = destinationObject ? new WeakRef(destinationObject) : { deref: () => destinationObject ?? null };
     }
     else
     {

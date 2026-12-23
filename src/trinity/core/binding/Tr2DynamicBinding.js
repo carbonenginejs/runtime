@@ -447,12 +447,12 @@ export class Tr2DynamicBinding extends INotify
    * unavailable; null for anything that is not a reference.
    * Custom: implements the existing portable value, path or endpoint adapter.
    * @param {*} value Incoming value.
-   * @returns {WeakRef|object|null} Binding result.
+   * @returns {WeakRef|null} Binding result.
    */
   static _makeWeakRef(value)
   {
     if (!value || (typeof value !== "object" && typeof value !== "function")) return null;
-    return typeof WeakRef === "function" ? new WeakRef(value) : { deref: () => value };
+    return new WeakRef(value);
   }
 
   /**
