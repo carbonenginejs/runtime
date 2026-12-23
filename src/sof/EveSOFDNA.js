@@ -1371,6 +1371,8 @@ export class EveSOFDNA extends IRoot
    * synthesizes a fresh legacy default wrapper.
    *
    * @adapted garbage collection: a fresh default application needs no delete flag, so Carbon's out-parameter goes.
+   *   The default is a plain record whose one { layer, projection } entry refers to the faction's layer and the
+   *   hull's projection, where Carbon copies both into a std::pair in a new PatternApplicationData.
    * @returns {object|null} The pattern command's application, the faction default's on SOF6, or otherwise a new
    *   application of the faction's default layer and the first hull's default projection; null when none is found.
    * @carbon

@@ -1458,6 +1458,14 @@ export class EveSOF extends IRoot
    * model values instead of constructing Trinity objects.
    *
    * @adapted Ours: builds the model values SOF's values output carries, where Carbon constructs the Trinity objects.
+   *   Takes an options argument for the layout planner and the values projection, read as options.layout or as
+   *   options itself, and clears the build diagnostics. SetupConsts's and SetupMesh's setters and the swarm behaviour
+   *   are written as root fields; SetInheritProperties, SetBehavior and Initialize are not called. An extension goes
+   *   through SetupExtensionBuild in place of Carbon's fake placement and CreatePlacement, with the root's other
+   *   fields at fixed values. SetupAttachments gets no offsets or build filter, and the armor damage effect cache,
+   *   the shared meshes, the layout container and the part tag are not passed. Returns null when CreateMesh gives no
+   *   mesh, takes [0, 0, 0, -1] for a missing bounding sphere and the fallback for a missing shape ellipsoid, and
+   *   converts the radius to a number.
    * @param {string} dnaString The DNA string.
    * @param {object} options Layout options (directly or under `layout`) and values-projection options.
    * @returns {object|null} The model-values root, or null when the DNA is invalid, its build class maps to no
@@ -5119,7 +5127,10 @@ export class EveSOF extends IRoot
   /**
    * Applies already-resolved native faction material parameters synchronously.
    *
-   * @adapted Ours: SOF builds no Trinity objects; the turret applies a parameter lookup SOF hands it.
+   * @adapted the SOF layer cannot import the Trinity layer: takes the turret in place of its Tr2Effect and hands its
+   *   ApplySofTurretMaterial a lookup from parameter name to the faction's value; the null-shader return and the walk
+   *   over the effect's constant or vector parameters are there. The lookup takes the material index itself for a
+   *   missing materialUsageList entry and TYPE_PRIMARY for a missing turretAreaType, and converts both to numbers.
    * @param {object} turret Turret exposing ApplySofTurretMaterial, which it calls with a lookup from parameter
    *   name to the faction's value.
    * @param {object} genericData Generic turret material configuration.
