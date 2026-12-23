@@ -282,6 +282,22 @@ export class CjsFxOutputWGSL
                     lines.push(`@group(0) @binding(${binding}) var<storage, read> ${name} : ${wgsl};`);
                     break;
                 }
+                case "u":
+                {
+                    // A UAV: the RWStructuredBuffer or RWBuffer Metal's register pass
+                    // gives one (EffectCompilerMetal.cpp:2155-2157), or one with an
+                    // HLSL `register(uN)`; a read-write storage buffer.
+                    const name = this._nameOf(symbol);
+                    if (type.builtInType !== T.OP_RWSTRUCTUREDBUFFER && type.builtInType !== T.OP_RWBUFFER)
+                    {
+                        throw new Error(`CjsFxOutputWGSL: ${symbol.name.ToString()} is a ${type.ToString()}; the read-write bindings are RWStructuredBuffer and RWBuffer`);
+                    }
+                    const wgsl = CjsFxWgslTypes.wgslType(type, s => this._nameOf(s));
+                    const binding = this._bind({ symbol, kind: "storage-resource", registerIndex: reg.registerNumber, type: wgsl, name, structureStride: structuredStride(type) });
+                    this._moduleScopeParams.add(symbol);
+                    lines.push(`@group(0) @binding(${binding}) var<storage, read_write> ${name} : ${wgsl};`);
+                    break;
+                }
                 case "i":
                 case "v":
                     break;
@@ -1950,6 +1966,18 @@ export class CjsFxOutputWGSL
             }
             case "f16tof32":
                 return this._f16tof32(args[0]);
+            // @adapted WGSL's storageBarrier orders storage memory within the workgroup; D3D's device barrier, all groups.
+            case "GroupMemoryBarrierWithGroupSync":
+                return "workgroupBarrier()";
+            case "DeviceMemoryBarrierWithGroupSync":
+                return "storageBarrier()";
+            case "AllMemoryBarrierWithGroupSync":
+                return this._allMemoryBarrierWithGroupSync();
+            case "GroupMemoryBarrier":
+            case "DeviceMemoryBarrier":
+            case "AllMemoryBarrier":
+                // Refused, as the DXBC translator refuses a sync without threads_in_group.
+                throw new Error(`CjsFxOutputWGSL: ${name} has no WGSL form: every WGSL barrier also synchronises the workgroup`);
             case "smoothstep":
                 return this._smoothstep(args.map(sameAs), type);
             case "acos":
@@ -1969,6 +1997,19 @@ export class CjsFxOutputWGSL
             throw new Error(`CjsFxOutputWGSL: intrinsic ${name} is not supported yet`);
         }
         return `${wgsl}(${args.map(sameAs).join(", ")})`;
+    }
+
+    /**
+     * HLSL's `AllMemoryBarrierWithGroupSync`: group-shared and storage memory,
+     * the two barriers the DXBC translator gives the same sync.
+     *
+     * @returns {string} The call.
+     */
+    _allMemoryBarrierWithGroupSync()
+    {
+        const name = "cjs_AllMemoryBarrierWithGroupSync";
+        this._helpers.set(name, `fn ${name}()\n{\n    workgroupBarrier();\n    storageBarrier();\n}\n`);
+        return `${name}()`;
     }
 
     /**
