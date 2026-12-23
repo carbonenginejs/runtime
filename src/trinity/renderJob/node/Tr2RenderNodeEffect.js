@@ -149,7 +149,11 @@ export class Tr2RenderNodeEffect extends ITr2RenderNode
   /**
    * Carbon: Tr2RenderNodeEffect::Execute (trinity/trinity/Tr2RenderNodeEffect.h:20), `void Execute( const Span<const Tr2TextureAL>& destinations, const Span<TempOutput>& outputs, Be::Time realTime, Be::Time simTime, const Tr2ProfileTimer& rootTimer, Tr2RenderContext& renderContext ) override`.
    *
-   * @notImplemented not yet ported: executes each source node into a temporary texture, binds those to the effect and draws it to the destinations
+   * @notImplemented not yet ported: for each source takes a temporary texture in the first destination's format, sized
+   *   by the viewport or else by that destination, executes the source node into it and sets each of the source's
+   *   effect parameters to it or to the source's named output; binds the destinations as render targets with no depth
+   *   buffer, sets the full-screen viewport or the node's own, applies the rendering mode's standard states and draws
+   *   the effect; then clears those parameters and the sources' output textures
    * @param {Tr2TextureAL[]} destinations Destination textures.
    * @param {object[]} outputs Temporary outputs (TempOutput).
    * @param {number} realTime Real time (Be::Time).
