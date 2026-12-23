@@ -1,7 +1,7 @@
 // Tr2SSSSS's blur and recombine (custom/managed/space/spaceobject/v5/pbr/global/), reconstructed from EVE Frontier's
 // shipped effects, compile for both targets at every tier in both SCENE_COLOR_SPACE options, and each container, read
 // back as the runtime reads it, has one Main pass with no render states, as shipped, and the parameters Tr2SSSSS sets
-// (cpp:113-173).
+// (cpp:112-184).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { CompileEffectFile } from "../../src/resource/shader/compiler/core/ShaderCompiler/shaderCompiler.js";
@@ -28,16 +28,16 @@ const EFFECTS = [
   {
     name: "SSSSSBlur",
     effect: "/custom/managed/space/spaceobject/v5/pbr/global/sssssblur.fx",
-    // SetParameter( "SSSWidth" ), ( "SSSDirection" ) (cpp:125-126, 145-146).
+    // SetParameter( "SSSWidth" ), ( "SSSDirection" ) (cpp:133-134, 152-153).
     constants: [ "SSSWidth", "SSSDirection" ],
-    // BlitCurrent, DepthMap, SeprableSpecularMap (cpp:127-129, 147-149) and the kernel buffer (cpp:118).
+    // BlitCurrent, DepthMap, SeprableSpecularMap (cpp:135-137, 154-156) and the kernel buffer (cpp:123).
     resources: [ "BlitCurrent", "DepthMap", "SeprableSpecularMap", "SubSurfaceFrontScatterColorBuffer" ]
   },
   {
     name: "SSSSSRecombine",
     effect: "/custom/managed/space/spaceobject/v5/pbr/global/sssssrecombine.fx",
     constants: [],
-    // BlitCurrent and SeprableSpecularMap (cpp:170-171).
+    // BlitCurrent and SeprableSpecularMap (cpp:180-181).
     resources: [ "BlitCurrent", "SeprableSpecularMap" ]
   }
 ];

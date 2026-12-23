@@ -1,8 +1,8 @@
 // Matches the behaviour of EVE Frontier's
 // res:/graphics/effect.dx11/managed/space/spaceobject/v5/pbr/global/sssssrecombine.sm_depth (build 3585403). This is
 // the last step Tr2SSSSS loads as
-// res:/Graphics/Effect/Managed/Space/SpaceObject/V5/PBR/Global/SSSSSRecombine.fx (Tr2SSSSS.cpp:167) and draws into
-// the scene colour with the blurred opaque copy as BlitCurrent (Tr2SSSSS.cpp:170-173). Carbon's tree has no source for
+// res:/Graphics/Effect/Managed/Space/SpaceObject/V5/PBR/Global/SSSSSRecombine.fx (Tr2SSSSS.cpp:176) and draws into
+// the scene colour with the blurred opaque copy as BlitCurrent (Tr2SSSSS.cpp:180-182). Carbon's tree has no source for
 // it and no EVE build ships it.
 //
 // It adds the specular the skin wrote to SeprableSpecularMap back onto the blurred colour, keeping the colour's alpha.

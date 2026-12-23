@@ -1,8 +1,8 @@
 // Matches the behaviour of EVE Frontier's
 // res:/graphics/effect.dx11/managed/space/spaceobject/v5/pbr/global/sssssblur.sm_depth (build 3585403). This is the
 // blur Tr2SSSSS loads as
-// res:/Graphics/Effect/Managed/Space/SpaceObject/V5/PBR/Global/SSSSSBlur.fx (Tr2SSSSS.cpp:117) and draws twice, along
-// x and then y (Tr2SSSSS.cpp:121-158). Carbon's tree has no source for it and no EVE build ships it.
+// res:/Graphics/Effect/Managed/Space/SpaceObject/V5/PBR/Global/SSSSSBlur.fx (Tr2SSSSS.cpp:122) and draws twice, along
+// x and then y (Tr2SSSSS.cpp:131-139, 142-164). Carbon's tree has no source for it and no EVE build ships it.
 //
 // SeprableSpecularMap's alpha marks the pixels: 2 for skin that scatters, 1 for skin its mask leaves out, 0 (the
 // cleared target) for anything else. A pixel under 1.5 is passed through. Otherwise the colour is blurred along

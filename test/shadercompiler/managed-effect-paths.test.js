@@ -18,7 +18,7 @@ test("an effect under managed/ compiles to its managed path; every other keeps c
     "graphics/effect.webgpu/cjs/interior/skinnedavatarbrdfsinglepassskin_single.sm_lo");
 });
 
-test("Tr2SSSSS's mixed-case effect paths (Tr2SSSSS.cpp:117, :167) resolve to the compiled managed files", () =>
+test("Tr2SSSSS's mixed-case effect paths (Tr2SSSSS.cpp:122, :176) resolve to the compiled managed files", () =>
 {
   for (const [ platformName, tree ] of [ [ "webgpu", "effect.webgpu" ], [ "webgl", "effect.webgl" ] ])
   {

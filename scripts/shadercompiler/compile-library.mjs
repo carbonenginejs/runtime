@@ -108,7 +108,7 @@ function effectFiles(directory)
  * The logical path a library effect is written to for one tree and tier: under `cjs/`, except an effect in the
  * library's `managed/` folder, which keeps that managed path. Those are effects Carbon's own C++ loads by a fixed
  * `res:/graphics/effect/managed/...` path and that no build ships, such as Tr2SSSSS's blur and recombine
- * (Tr2SSSSS.cpp:117, :167).
+ * (Tr2SSSSS.cpp:122, :176).
  *
  * @param {string} tree The tree, `effect.webgpu` or `effect.webgl`.
  * @param {string} effect The `.fx` path relative to the library.
