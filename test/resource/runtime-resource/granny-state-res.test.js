@@ -117,12 +117,10 @@ test("authored references resolve against the GSF's own directory", () =>
   // Backslashes are authoring-tool output, not a different meaning.
   assert.equal(resolve("..\\anim\\back.gr2"), "res:/graphics/character/male/anim/back.gr2");
 
-  // An absolute reference cannot have meant anything relative.
-  assert.equal(resolve("res:/abs/x.gr2"), "res:/abs/x.gr2");
-
-  // Carbon erases three characters after matching only "..", which would
-  // corrupt a name that merely starts with two dots. This does not.
-  assert.equal(resolve("..oddname.gr2"), "res:/graphics/character/male/gstate/..oddname.gr2");
+  // Carbon tests only the dots, then erases three characters for ".." and two for ".", so a name that begins with
+  // dots loses its first characters (cpp:83-93; Carbon known defect CE-442).
+  assert.equal(resolve("..oddname.gr2"), "res:/graphics/character/male/ddname.gr2");
+  assert.equal(resolve(".hidden.gr2"), "res:/graphics/character/male/gstate/idden.gr2");
 });
 
 
@@ -144,7 +142,10 @@ test("a GState is fully loaded only once every referenced animation has arrived"
   resource.SetAnimationResource(paths[0], {name: "idle"});
   assert.equal(resource.IsFullyLoaded(), false);
   resource.SetAnimationResource(paths[1], {name: "walk"});
-  assert.equal(resource.IsFullyLoaded(), true);
+  // Three references, idle twice, against two animations: Carbon's count test never passes (cpp:149-153; CE-443).
+  assert.equal(resource.IsFullyLoaded(), false);
+  resource._gStateFile.animationSets[1].sourceFileReferences = [];
+  assert.equal(resource.IsFullyLoaded(), true, "without the duplicate every reference has arrived");
   assert.deepEqual(resource.GetAnimationResource(paths[0]), {name: "idle"});
   assert.equal(resource.GetAnimationResource("res:/nope.gr2"), null);
 });

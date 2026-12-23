@@ -163,12 +163,12 @@ export class Tr2GrannyStateRes extends BlueAsyncRes
   }
 
   /**
-   * Resolve one authored reference against the GSF's own directory.
+   * Carbon's free GetFullAnimPath (Tr2GrannyStateRes.cpp:78-101): resolves one authored reference against the GSF's
+   * own directory. It drops the file name, walks up one directory per leading `..`, drops a leading `.`, joins, and
+   * turns backslashes into slashes.
    *
-   * Ported from Carbon `Tr2GrannyStateRes.cpp:80-103`: drop the file name, walk
-   * up one directory per leading `..`, drop a leading `.`, join, and normalize
-   * separators. An absolute `res:/` reference is returned as-is, since nothing
-   * relative can be meant by it.
+   * Quirk (Tr2GrannyStateRes.cpp:83-93; Carbon known defect CE-442): it tests only the dots and then erases three
+   * characters for `..` and two for `.`, so a name that begins with dots loses its first characters.
    *
    * @param {string} reference Authored, usually relative, reference.
    * @param {string} owner Path of the `.gsf` that carries it.
@@ -176,27 +176,22 @@ export class Tr2GrannyStateRes extends BlueAsyncRes
    */
   static ResolveAnimPath(reference, owner)
   {
-    let value = String(reference || "").replace(/\\/gu, "/");
-    if (!value) return "";
-    if (/^[a-z]+:\//iu.test(value)) return value;
+    let sourceFilenameString = String(reference);
+    let dirPath = String(owner);
+    dirPath = dirPath.slice(0, Math.max(dirPath.lastIndexOf("/"), dirPath.lastIndexOf("\\")));
 
-    let directory = String(owner || "").replace(/\\/gu, "/");
-    const cut = directory.lastIndexOf("/");
-    directory = cut === -1 ? "" : directory.slice(0, cut);
-
-    // Carbon tests `substr(0, 2) == ".."` and then erases three characters,
-    // which mangles a file whose NAME begins with two dots. Matching the
-    // separator too cannot break a legitimate relative path and cannot corrupt
-    // a name, so the guard is tightened rather than ported verbatim.
-    while (value.startsWith("../"))
+    while (sourceFilenameString.startsWith(".."))
     {
-      value = value.slice(3);
-      const up = directory.lastIndexOf("/");
-      directory = up === -1 ? "" : directory.slice(0, up);
+      sourceFilenameString = sourceFilenameString.slice(3);
+      dirPath = dirPath.slice(0, Math.max(dirPath.lastIndexOf("/"), dirPath.lastIndexOf("\\")));
     }
-    if (value.startsWith("./")) value = value.slice(2);
 
-    return directory ? `${directory}/${value}` : value;
+    if (sourceFilenameString.startsWith("."))
+    {
+      sourceFilenameString = sourceFilenameString.slice(2);
+    }
+
+    return (dirPath + "/" + sourceFilenameString).replace(/\\/gu, "/");
   }
 
   /**
@@ -243,7 +238,13 @@ export class Tr2GrannyStateRes extends BlueAsyncRes
   IsFullyLoaded()
   {
     if (!this._gStateFile) return false;
-    return this.GetGStateAnimFileRefPaths().every(reference => this._animations.has(Tr2GrannyStateRes.ResolveAnimPath(reference, this.GetPath())));
+
+    // Quirk (Tr2GrannyStateRes.cpp:149-153; Carbon known defect CE-443): IsAllAnimGood, which gates m_anim_bound,
+    // compares the reference count, duplicates included, with the map's, so a GSF that names one clip twice never binds.
+    const animFiles = this.GetGStateAnimFileRefPaths();
+    if (animFiles.length !== this._animations.size) return false;
+
+    return animFiles.every(reference => this._animations.has(Tr2GrannyStateRes.ResolveAnimPath(reference, this.GetPath())));
   }
 
 
