@@ -310,7 +310,7 @@ export class CjsSpaceInterior extends IEveSpaceObject2
   {
     const frustum = updateContext.GetFrustum();
     const cells = this.cells, dynamics = this.dynamics, visible = this._visibleObjects;
-    const { box3_0, sph3_0, vec3_0, vec3_1 } = CjsSpaceInterior.scratch;
+    const { box3_0, mat4_0, sph3_0, vec3_0, vec3_1 } = CjsSpaceInterior.scratch;
 
     for (let i = 0; i < dynamics.length; i++) dynamics[i].SetLOD(frustum);
 
@@ -327,7 +327,9 @@ export class CjsSpaceInterior extends IEveSpaceObject2
       const statics = cells[i].statics;
       for (let j = 0; j < statics.length; j++)
       {
-        if (statics[j].IsInFrustum(frustum, this._lastUpdateMatrix)) visible.push(statics[j]);
+        // A static writes its own transform into the matrix it is handed, which the interior scene gives as a local
+        // (Tr2InteriorScene.cpp:566-570; Tr2InteriorPlaceable.cpp:636-645).
+        if (statics[j].IsInFrustum(frustum, mat4_0)) visible.push(statics[j]);
       }
     }
     for (let i = 0; i < dynamics.length; i++)
