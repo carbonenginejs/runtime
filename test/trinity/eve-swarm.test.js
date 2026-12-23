@@ -84,7 +84,7 @@ test("EveSwarm re-bases damage locators into the target swarmer's space", async 
   mat4.fromTranslation(swarm.renderables[0].worldTransform, [ 10, 0, 0 ]);
   const position = swarm.GetDamageLocator(0, vec3.create());
   assert.deepEqual(Array.from(position), [ 11, 0, 0 ]);
-  const direction = swarm.GetDamageLocatorDirection(0, vec3.create());
+  const direction = swarm.GetDamageLocatorDirectionLocal(0, vec3.create());
   assert.deepEqual(Array.from(direction), [ 0, 1, 0 ]);
 });
 

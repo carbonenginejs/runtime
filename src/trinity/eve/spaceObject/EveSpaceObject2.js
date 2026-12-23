@@ -168,7 +168,7 @@ const BOUNDING_CENTER_SCRATCH = vec3.create();
     [ be.METHOD, "CalculateSkinnedBoundingBoxFromTransform", be.WRAP ],
     [ be.METHOD, "RebuildBoundingSphereInformation", be.WRAP ],
     [ be.METHOD, "GetLocalBoundingBox", be.WRAP ],
-    [ be.METHOD, "PlayAnimation", be.WRAP ],
+    [ be.METHOD, "PlayAnimation", be.WRAP, "PlayAnimationOnce" ],
     [ be.METHOD, "PlayAnimationEx", be.WRAP_OPTIONAL_ARGS, 1 ],
     [ be.METHOD, "ChainAnimation", be.WRAP ],
     [ be.METHOD, "ChainAnimationEx", be.WRAP ],
@@ -188,7 +188,7 @@ const BOUNDING_CENTER_SCRATCH = vec3.create();
     [ be.METHOD, "GetDamageLocatorCount", be.WRAP ],
     [ be.METHOD, "GetLocatorCount", be.WRAP ],
     [ be.METHOD, "GetDamageLocator", be.WRAP ],
-    [ be.METHOD, "GetDamageLocatorDirection", be.WRAP ],
+    [ be.METHOD, "GetDamageLocatorDirection", be.WRAP, "GetDamageLocatorDirectionLocal" ],
     [ be.METHOD, "GetTransformedDamageLocator", be.WRAP ],
     [ be.METHOD, "RunDamageLocatorFilter", be.WRAP ],
     [ be.METHOD, "SetImpactDamageState", be.WRAP ],
@@ -211,7 +211,7 @@ const BOUNDING_CENTER_SCRATCH = vec3.create();
     [ be.METHOD, "HandleControllerEvent", be.WRAP ],
     [ be.METHOD, "StartControllers", be.WRAP ],
     [ be.METHOD, "GetControllerVariables", be.WRAP ],
-    [ be.METHOD, "GetLocatorTransform", be.WRAP ],
+    [ be.METHOD, "GetLocatorTransform", be.WRAP, "GetEveLocatorTransform" ],
     [ be.METHOD, "GetLastUsedMeshLod", be.WRAP ],
     [ be.METHOD, "SetProceduralContainerVariable", be.WRAP ],
     [ be.METHOD, "TransformLocators" ],
@@ -4023,27 +4023,45 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * Gets the local direction of an indexed damage locator, (0,0,0) for
-   * indices out of range (Carbon script GetDamageLocatorDirection maps to
-   * GetDamageLocatorDirectionLocal).
+   * Carbon's GetDamageLocatorDirection (EveSpaceObject2.cpp:2951-2954), the ITriTargetable query: the direction of an
+   * indexed damage locator, in world space when asked, or (0,1,0) and false for an index out of range.
    *
-   * @adapted
+   * @adapted CarbonEngineJS keeps output parameters last (ITriTargetable).
+   * @param {number} index The damage locator index.
+   * @param {boolean} inWorldSpace Whether to rotate the direction into world space.
+   * @param {vec3} out The direction.
+   * @returns {boolean} Whether the index names a damage locator.
    */
-  GetDamageLocatorDirection(index, inWorldSpaceOrOut, out)
+  GetDamageLocatorDirection(index, inWorldSpace, out)
   {
-    const targetableCall = typeof inWorldSpaceOrOut === "boolean";
-    const inWorldSpace = targetableCall && inWorldSpaceOrOut;
-    if (!targetableCall) out = inWorldSpaceOrOut;
     const locators = this.GetLocatorsForSet(EveSpaceObject2._damageLocatorSetName);
     if (!locators || !(index >= 0 && index < locators.length))
     {
-      vec3.set(out, 0, targetableCall ? 1 : 0, 0);
-      return targetableCall ? false : out;
+      vec3.set(out, 0, 1, 0);
+      return false;
     }
     const position = vec3.create();
     this.GetLocatorInObjectSpace(position, out, locators[index], index);
     if (inWorldSpace) EveSpaceObject2._TransformNormal(out, out, this.worldTransform);
-    return targetableCall ? true : out;
+    return true;
+  }
+
+  /**
+   * Carbon's GetDamageLocatorDirectionLocal (EveSpaceObject2.cpp:3741-3752), exposed as "GetDamageLocatorDirection":
+   * the object-space direction of an indexed damage locator, (0,0,0) for an index out of range.
+   *
+   * @adapted it writes into out, where Carbon returns a Vector3 by value.
+   * @param {number} index The damage locator index.
+   * @param {vec3} out The direction.
+   * @returns {vec3} out.
+   */
+  GetDamageLocatorDirectionLocal(index, out)
+  {
+    const locators = this.GetLocatorsForSet(EveSpaceObject2._damageLocatorSetName);
+    if (!locators || !(index >= 0 && index < locators.length)) return vec3.set(out, 0, 0, 0);
+    const position = vec3.create();
+    this.GetLocatorInObjectSpace(position, out, locators[index], index);
+    return out;
   }
 
   /**
@@ -4574,12 +4592,11 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * Plays an animation once, replacing the current one
-   * (Carbon script PlayAnimation maps to PlayAnimationOnce).
+   * Carbon's PlayAnimationOnce, exposed as "PlayAnimation": plays an animation once, replacing the current one.
    *
    * @adapted
    */
-  PlayAnimation(animName)
+  PlayAnimationOnce(animName)
   {
     this._PlayAnimation(animName, true, 1, 0, 1, true);
   }
@@ -4776,45 +4793,47 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * Copies a locator transform by name or by LocatorType and index.
-   * JS combines native typed GetLocatorTransform with script GetEveLocatorTransform
-   * under this existing method name, dispatching by the first argument's type.
-   * It copies the native matrix value/pointer into a supplied or newly allocated
-   * matrix instead of returning a borrowed pointer.
-   * The named script form (GetEveLocatorTransform) requires an authored locator
-   * before a matching bone can override it; unknown names return the identity.
-   * The numeric form returns null on miss without changing out. As a JS bounds
-   * adaptation, invalid indices and out-of-range authored indices return null;
-   * Carbon's authored path indexes unchecked. JS indices are not coerced into
-   * Carbon's unsigned index.
+   * Carbon's GetLocatorTransform (EveSpaceObject2.cpp:1270-1321): a locator transform by LocatorType and index.
+   * It returns null on a miss without changing out. As a JS bounds adaptation, invalid indices and out-of-range
+   * authored indices return null; Carbon's authored path indexes unchecked. JS indices are not coerced into Carbon's
+   * unsigned index.
    *
-   * @adapted
-   * @param {string|number} nameOrType Name or EveSpaceObject2.LocatorType.
-   * @param {mat4|number} [indexOrOut] Named output matrix or numeric locator index.
-   * @param {mat4} [out] Output matrix for the numeric overload.
-   * @returns {mat4|null}
+   * @adapted it copies into out, or a new matrix, where Carbon returns a borrowed pointer.
+   * @param {number} lt An EveSpaceObject2.LocatorType.
+   * @param {number} lix The locator index.
+   * @param {mat4} [out] The output matrix.
+   * @returns {mat4|null} The transform, or null on a miss.
    */
-  GetLocatorTransform(nameOrType, indexOrOut, out)
+  GetLocatorTransform(lt, lix, out)
   {
-    if (typeof nameOrType === "number")
+    if (!Number.isInteger(lix) || lix < 0) return null;
+    switch (lt)
     {
-      const index = indexOrOut;
-      if (!Number.isInteger(index) || index < 0) return null;
-      switch (nameOrType)
-      {
-        case EveSpaceObject2.LocatorType.ELT_TRANSFORM:
-          if (index >= this.locators.length) return null;
-          return mat4.copy(out ?? mat4.create(), this.locators[index].GetTransform()); // alloc: With no output supplied, the returned matrix belongs to the caller.
-        case EveSpaceObject2.LocatorType.ELT_JOINT:
-          if (!this.animationUpdater) return null;
-          return this.animationUpdater.GetBoneTransform(index, out ?? mat4.create()) || null; // alloc: With no output supplied, the returned matrix belongs to the caller.
-        default:
-          return null;
-      }
+      case EveSpaceObject2.LocatorType.ELT_TRANSFORM:
+        if (lix >= this.locators.length) return null;
+        return mat4.copy(out ?? mat4.create(), this.locators[lix].GetTransform()); // alloc: With no output supplied, the returned matrix belongs to the caller.
+      case EveSpaceObject2.LocatorType.ELT_JOINT:
+        if (!this.animationUpdater) return null;
+        return this.animationUpdater.GetBoneTransform(lix, out ?? mat4.create()) || null; // alloc: With no output supplied, the returned matrix belongs to the caller.
+      default:
+        return null;
     }
+  }
 
-    const result = indexOrOut ?? mat4.create(); // alloc: With no output supplied, the returned matrix belongs to the caller.
-    const target = String(nameOrType ?? "");
+  /**
+   * Carbon's GetEveLocatorTransform (EveSpaceObject2.cpp:1068-1095), exposed as "GetLocatorTransform": a locator
+   * transform by name. It needs an authored locator before a matching bone can override it; an unknown name gives the
+   * identity.
+   *
+   * @adapted it copies into out, or a new matrix, where Carbon returns a Matrix by value.
+   * @param {string} name The locator name.
+   * @param {mat4} [out] The output matrix.
+   * @returns {mat4} The transform.
+   */
+  GetEveLocatorTransform(name, out)
+  {
+    const result = out ?? mat4.create(); // alloc: With no output supplied, the returned matrix belongs to the caller.
+    const target = name;
     let locator = null;
     for (const candidate of this.locators)
     {

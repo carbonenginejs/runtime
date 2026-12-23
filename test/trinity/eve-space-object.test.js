@@ -878,9 +878,9 @@ test("EveSpaceObject2 answers Carbon locator set queries in object and world spa
   assertVecNear(object.GetDamageLocator(7, vec3.create()), [0, 0, 0]);
   // Direction is +Y rotated by the authored quaternion: identity keeps +Y,
   // the second rotates +Y onto +Z (90 degrees around +X).
-  assertVecNear(object.GetDamageLocatorDirection(0, vec3.create()), [0, 1, 0]);
-  assertVecNear(object.GetDamageLocatorDirection(1, vec3.create()), [0, 0, 1]);
-  assertVecNear(object.GetDamageLocatorDirection(-1, vec3.create()), [0, 0, 0]);
+  assertVecNear(object.GetDamageLocatorDirectionLocal(0, vec3.create()), [0, 1, 0]);
+  assertVecNear(object.GetDamageLocatorDirectionLocal(1, vec3.create()), [0, 0, 1]);
+  assertVecNear(object.GetDamageLocatorDirectionLocal(-1, vec3.create()), [0, 0, 0]);
 
   mat4.fromTranslation(object.worldTransform, [10, 20, 30]);
   mat4.invert(object.inverseWorldTransform, object.worldTransform);
@@ -923,10 +923,10 @@ test("EveSpaceObject2 locator transforms resolve by name with animated-bone prio
   mat4.fromTranslation(locator.transform, [4, 5, 6]);
   object.locators.push(locator);
 
-  const transform = object.GetLocatorTransform("locator_attach_a01");
+  const transform = object.GetEveLocatorTransform("locator_attach_a01");
   assertVecNear(Array.from(transform).slice(12, 15), [4, 5, 6]);
   // Unknown names answer with the identity, as Carbon does.
-  assertVecNear(Array.from(object.GetLocatorTransform("missing")), Array.from(mat4.create()));
+  assertVecNear(Array.from(object.GetEveLocatorTransform("missing")), Array.from(mat4.create()));
   // An animation updater that resolves the name wins over the authored
   // transform; one that does not falls back to it.
   object.animationUpdater = {
@@ -937,14 +937,14 @@ test("EveSpaceObject2 locator transforms resolve by name with animated-bone prio
       return true;
     }
   };
-  assertVecNear(Array.from(object.GetLocatorTransform("locator_attach_a01")).slice(12, 15), [7, 8, 9]);
+  assertVecNear(Array.from(object.GetEveLocatorTransform("locator_attach_a01")).slice(12, 15), [7, 8, 9]);
   object.animationUpdater = {
     GetBoneWorldTransform()
     {
       return false;
     }
   };
-  assertVecNear(Array.from(object.GetLocatorTransform("locator_attach_a01")).slice(12, 15), [4, 5, 6]);
+  assertVecNear(Array.from(object.GetEveLocatorTransform("locator_attach_a01")).slice(12, 15), [4, 5, 6]);
 });
 
 // The same CPU resource shape exercised in granny-animation.test.js, with mesh
@@ -1129,12 +1129,12 @@ test("EveSpaceObject2 typed locator transforms use current skeleton world matric
   assert.ok(Math.abs(palette[3] - 2) < 1e-5, "mesh binding zero is the shared joint's bind-relative matrix");
   assert.ok(Math.abs(palette[15] - 5) < 1e-5, "mesh binding one is the root, not skeleton joint one");
 
-  assert.equal(object.GetLocatorTransform("shared", out), out);
+  assert.equal(object.GetEveLocatorTransform("shared", out), out);
   assertVecNear(out, expectedWorld(-4), 1e-5);
-  assertVecNear(object.GetLocatorTransform("static_only"), authored);
+  assertVecNear(object.GetEveLocatorTransform("static_only"), authored);
   // GetEveLocatorTransform requires an authored locator even when a bone exists.
-  assertVecNear(object.GetLocatorTransform("joint_only"), mat4.create());
-  assertVecNear(object.GetLocatorTransform("missing"), mat4.create());
+  assertVecNear(object.GetEveLocatorTransform("joint_only"), mat4.create());
+  assertVecNear(object.GetEveLocatorTransform("missing"), mat4.create());
   out[12] = 777;
   assertVecNear(object.GetLocatorTransform(ELT_JOINT, 1), expectedWorld(-4), 1e-5);
 });
@@ -1379,7 +1379,7 @@ test("EveSpaceObject2 delegates animation playback with Carbon wrapper constants
 {
   const object = new EveSpaceObject2();
   // An updater with no file bound: every playback call queues or is a no-op.
-  object.PlayAnimation("gate");
+  object.PlayAnimationOnce("gate");
   object.EndAnimation();
   object.ClearAnimations();
 
@@ -1398,7 +1398,7 @@ test("EveSpaceObject2 delegates animation playback with Carbon wrapper constants
       calls.push(["clear"]);
     }
   };
-  object.PlayAnimation("open");
+  object.PlayAnimationOnce("open");
   object.PlayAnimationEx("spool", 3, 0.5, 2);
   object.PlayAnimationEx("spool", 3, 0.5, 2, false);
   object.ChainAnimation("close");
@@ -1537,7 +1537,7 @@ test("merged damage locators resolve against the owning child's skeleton, not th
   // Bone 1 poses in the CHILD's skeleton first, then lifts into object
   // space - the parent's own (absent) skeleton never applies.
   assertVecNear(object.GetDamageLocator(2, vec3.create()), [ 6, 2, 0 ]);
-  assertVecNear(object.GetDamageLocatorDirection(2, vec3.create()), [ 0, 1, 0 ]);
+  assertVecNear(object.GetDamageLocatorDirectionLocal(2, vec3.create()), [ 0, 1, 0 ]);
 
   // The bind position ignores the child's animation entirely.
   const bind = new Float32Array(3);
