@@ -156,15 +156,14 @@ export class CjsAudioBufferRes extends BlueAsyncRes
     _bytes = null;
 
     /**
-     * Adopt the audio reader's bytes after cancellation checks. Ours.
+     * Adopts the stream's bytes: the buffer is the file, which its playback layer decodes. Ours.
      *
      * @implemented
      * @returns {Promise<number>} Native success code after adopting the physical bytes.
      */
     async _DoLoad()
     {
-        const value = await blue.resMan.ReadResourceObjectPayload(this, this._dataStream.data);
-        this._bytes = CjsAudioBufferRes.toUint8Array(value, this.GetPath());
+        this._bytes = CjsAudioBufferRes.toUint8Array(this._dataStream.data, this.GetPath());
         return BlueAsyncRes.LoadingResult.LR_SUCCESS;
     }
 

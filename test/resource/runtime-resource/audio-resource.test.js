@@ -12,7 +12,6 @@ async function backingFor(t, bytes)
   const manager = new BlueResMan({source: {Read: () => new Uint8Array(bytes)}});
   blue.resMan = manager;
   t.after(() => { try { manager.Clear(); } finally { blue.resMan = previous; } });
-  manager.RegisterObjectLoader("bin", data => data);
   manager.RegisterExtension("bin", CjsAudioBufferRes);
   const backing = await manager.FetchResource("res:/audio/source.bin");
   return {manager, backing};
