@@ -92,7 +92,7 @@ export class CjsSpaceInterior extends IEveSpaceObject2
   sunScale = 1;
 
   /**
-   * `CharacterSpaceSceneData`: x, the cull direction, 1 as `Tr2InteriorScene` fills it (Tr2InteriorScene.cpp:1330);
+   * `CharacterSpaceSceneData`: x, the cull direction, 1 as `Tr2InteriorScene` fills it (Tr2InteriorScene.cpp:1331);
    * y unused; z, the sun scale; w unused.
    */
   _sceneData = vec4.fromValues(1, 1, 1, 0);
@@ -230,7 +230,7 @@ export class CjsSpaceInterior extends IEveSpaceObject2
   {
     const frustum = updateContext.GetFrustum();
     const cells = this.cells, dynamics = this.dynamics, visible = this._visibleObjects;
-    const { mat4_0, box3_0, vec3_0, vec3_1 } = CjsSpaceInterior.scratch;
+    const { box3_0, vec3_0, vec3_1 } = CjsSpaceInterior.scratch;
 
     for (let i = 0; i < dynamics.length; i++) dynamics[i].SetLOD(frustum);
 
@@ -240,7 +240,7 @@ export class CjsSpaceInterior extends IEveSpaceObject2
       const statics = cells[i].statics;
       for (let j = 0; j < statics.length; j++)
       {
-        if (statics[j].IsInFrustum(frustum, mat4_0)) visible.push(statics[j]);
+        if (statics[j].IsInFrustum(frustum, this._lastUpdateMatrix)) visible.push(statics[j]);
       }
     }
     for (let i = 0; i < dynamics.length; i++)
@@ -324,17 +324,20 @@ export class CjsSpaceInterior extends IEveSpaceObject2
   }
 
   /**
-   * Writes the model centre: the centre of its members' box, or the origin when no member has one. Modelled on:
-   * EveEffectRoot2::UpdateModelCenterWorldPosition (EveEffectRoot2.cpp:403-412), its bounds' centre.
+   * Writes the model centre: the centre of its members' box, or the local origin when no member has one, through the
+   * transform its scaling, rotation and translation make now. Modelled on: EveEffectRoot2::UpdateModelCenterWorldPosition
+   * (EveEffectRoot2.cpp:403-412), which rebuilds that transform rather than using the last update's.
    *
-   * @adapted nothing is updated: the interior has no ball or curves to move it.
+   * @adapted the interior has no world transform to update (no ball or curves), so the transform is its placement alone.
    * @param {vec3} position Receives the position.
    * @param {number} _time Blue time in ticks.
    * @returns {void}
    */
   UpdateModelCenterWorldPosition(position, _time)
   {
-    this.GetModelCenterWorldPosition(position);
+    const { mat4_0 } = CjsSpaceInterior.scratch;
+    mat4.fromRotationTranslationScale(mat4_0, this.rotation, this.translation, this.scaling);
+    this._ModelCenterAt(position, mat4_0);
   }
 
   /**
@@ -347,6 +350,18 @@ export class CjsSpaceInterior extends IEveSpaceObject2
    */
   GetModelCenterWorldPosition(position)
   {
+    this._ModelCenterAt(position, this._lastUpdateMatrix);
+  }
+
+  /**
+   * Writes the centre of the members' box, or the local origin when no member has one, through a transform.
+   *
+   * @param {vec3} position Receives the position.
+   * @param {mat4} transform The local-to-world transform.
+   * @returns {void}
+   */
+  _ModelCenterAt(position, transform)
+  {
     const scratch = CjsSpaceInterior.scratch, vec3_4 = scratch.vec3_4, vec3_5 = scratch.vec3_5;
     if (this.GetLocalBoundingBox(vec3_4, vec3_5))
     {
@@ -354,7 +369,7 @@ export class CjsSpaceInterior extends IEveSpaceObject2
       vec3.scale(position, vec3_4, 0.5);
     }
     else vec3.set(position, 0, 0, 0);
-    vec3.transformMat4(position, position, this._lastUpdateMatrix);
+    vec3.transformMat4(position, position, transform);
   }
 
   /**

@@ -62,7 +62,7 @@ function Upload(batch, mask)
 
 test("the world transform is the holder's times the dynamic's skinning transform, and last frame's follows it", () =>
 {
-    const skinning = mat4.fromTranslation(mat4.create(), [ 0, 1.8, 0 ]);
+    const skinning = mat4.fromTranslation(mat4.create(), [ 0.5, 1.8, 0 ]);
     const dynamic = Dynamic([ Mesh({ [OPAQUE]: [ Area("body", { mapping: Uint32Array.of(0) }) ] }) ], { transform: skinning });
     const renderable = Renderable(dynamic);
 
@@ -70,7 +70,8 @@ test("the world transform is the holder's times the dynamic's skinning transform
     renderable.Update(parent);
     const first = mat4.multiply(mat4.create(), parent, skinning);
     const head = vec3.transformMat4(vec3.create(), [ 0, 0, 0 ], first);
-    assert.deepEqual(Array.from(head), [ 100, Math.fround(1.8), -50 ], "the skinning offset under the holder's rotation and translation");
+    // The quarter turn about y takes the offset's x to -z; with the operands swapped it would stay on x.
+    assert.ok(vec3.distance(head, [ 100, 1.8, -50.5 ]) < 1e-5, "the skinning offset under the holder's rotation and translation");
 
     const { floats } = Upload(Collect(renderable, OPAQUE)[0], VS_BIT);
     assert.deepEqual(Array.from(floats(VS).subarray(WORLD, WORLD + 16)), Array.from(new Float32Array(first)), "world at register 207");
@@ -84,7 +85,7 @@ test("the world transform is the holder's times the dynamic's skinning transform
     assert.deepEqual(Array.from(second.subarray(WORLD_LAST, WORLD_LAST + 16)), Array.from(new Float32Array(first)), "last world at register 423");
 
     const eye = Tr2Renderer.GetViewPosition();
-    const distance = Math.hypot(eye[0] - 110, eye[1] - Math.fround(1.8), eye[2] + 50);
+    const distance = Math.hypot(eye[0] - 110.5, eye[1] - Math.fround(1.8), eye[2] + 50);
     assert.ok(Math.abs(renderable.GetSortValue() - distance) < 1e-9, "sorted by the camera's distance, as ships are");
 });
 

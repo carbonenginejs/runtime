@@ -24,10 +24,10 @@ export class CjsSpaceInteriorPerAreaData extends Tr2PerObjectData
   _jointCount = 0;
 
   /** This frame's joints, twelve floats each. */
-  _jointTransforms = new Float32Array(TR2_MAX_BONES_PER_MESHAREA * 12); // alloc: retained area palette
+  _jointTransforms = new Float32Array(TR2_MAX_BONES_PER_MESHAREA * 12); // alloc: per area per gather; Carbon's comes from the batch accumulator
 
   /** Last frame's joints, twelve floats each. */
-  _jointTransformsLast = new Float32Array(TR2_MAX_BONES_PER_MESHAREA * 12); // alloc: retained area palette
+  _jointTransformsLast = new Float32Array(TR2_MAX_BONES_PER_MESHAREA * 12); // alloc: per area per gather; Carbon's comes from the batch accumulator
 
   /** The object's data, which holds the world transforms and the pixel block. */
   _perObjectDataPtr = null;
