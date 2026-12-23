@@ -1,5 +1,7 @@
 import { BlueList, IsMatch } from "#blue";
 import { meta, type } from "#schema";
+import { BLUELISTEVENT } from "#consts/blue";
+import { IListNotify } from "#exposure/interfaces/IListNotify";
 import { box3 } from "#math/box3";
 import { mat4 } from "#math/mat4";
 import { quat } from "#math/quat";
@@ -12,6 +14,8 @@ import { EveSpaceObject2 } from "../../trinity/eve/spaceObject/EveSpaceObject2.j
 import { ITr2ShLightingReceiver } from "../../trinity/core/lighting/ITr2ShLightingReceiver.js";
 import { INotify } from "#exposure/interfaces/INotify";
 import { EveEntity } from "../../trinity/eve/EveEntity.js";
+import { EveChildUpdateParams } from "../../trinity/eve/EveChildUpdateParams.js";
+import { RawData } from "../../trinity/core/rawData/RawData.js";
 import { Tr2VariableStore } from "../../trinity/core/variable/Tr2VariableStore.js";
 import { TriVariableContentType } from "../../trinity/generated/trinityCore/enums.js";
 import { ITr2InteriorDynamic } from "../trinity/interior/ITr2InteriorDynamic.js";
@@ -21,11 +25,18 @@ import { CjsSpaceInteriorDynamicRenderable } from "./CjsSpaceInteriorDynamicRend
 
 /**
  * Characters and Incarna cells in a space scene: an `IEveSpaceObject2` that sits in `EveSpaceScene.objects` and holds
- * dynamics (avatars) and cells as `Tr2InteriorScene` holds them. It updates them in the interior scene's order, culls
- * them against the space scene's frustum, and hands the scene the visible statics and, for each visible dynamic, the
- * renderable it holds for it, so their batches join the space scene's own lists. It is placed as `EveEffectRoot2` is:
- * its scaling, rotation and translation make its local-to-world transform each update (EveEffectRoot2.cpp:197-205),
- * and its members are placed in its local space.
+ * dynamics (avatars) as `Tr2InteriorScene` holds them, and cells as `EveSpaceObject2` holds its effect children. It
+ * updates its dynamics in the interior scene's order, culls them against the space scene's frustum, and hands the scene,
+ * for each visible dynamic, the renderable it holds for it, so their batches join the space scene's own lists. It is
+ * placed as `EveEffectRoot2` is: its scaling, rotation and translation make its local-to-world transform each update
+ * (EveEffectRoot2.cpp:197-205), and its members are placed in its local space.
+ *
+ * Its cells (`CjsSpaceInteriorCell`, Eve child containers whose children are the statics as `EveChildMesh`) take
+ * the parent part of `EveSpaceObject2`'s: each update it fills its space per-object records, its world transforms and
+ * the SH it received, and hands each cell update params naming itself as the space object parent
+ * (EveSpaceObject2.cpp:582-601, :706-725), so every child mesh copies those records (`GetPerObjectStructs`,
+ * `GetParentData`; EveChildMesh.cpp:995-997); it culls the cells with its world transform and adds their renderables
+ * (EveSpaceObject2.cpp:1559-1567), and registers them in its registry (EveSpaceObject2.cpp:318-366).
  *
  * As `EveSwarm` holds one `EveSwarmRenderable` per member and hands the scene those rather than the members
  * (EveSwarm.cpp:916-926, :1000-1014), it holds one `CjsSpaceInteriorDynamicRenderable` per dynamic, made in
@@ -56,11 +67,12 @@ import { CjsSpaceInteriorDynamicRenderable } from "./CjsSpaceInteriorDynamicRend
  * Modelled on: EveTransform (trinity/trinity/Eve/EveTransform.h:33-42)
  * Modelled on: EveEffectRoot2 (trinity/trinity/Eve/EveEffectRoot2.h:38-235)
  * Modelled on: Tr2InteriorScene (trinity/trinity/Interior/Tr2InteriorScene.h:45-53)
+ * Modelled on: EveSpaceObject2 (trinity/trinity/Eve/SpaceObject/EveSpaceObject2.h:221-240)
  */
 @meta.define({
   name: "CjsSpaceInterior",
-  inherit: [ IEveSpaceObject2, ITr2ShLightingReceiver, INotify, EveEntity ],
-  interfaces: [ IEveSpaceObject2, ITr2ShLightingReceiver, INotify, EveEntity ],
+  inherit: [ IEveSpaceObject2, ITr2ShLightingReceiver, INotify, IListNotify, EveEntity ],
+  interfaces: [ IEveSpaceObject2, ITr2ShLightingReceiver, INotify, IListNotify, EveEntity ],
   members: [
     [ meta.ATTR, "dynamics", meta.READ | meta.PERSIST ],
     [ meta.ATTR, "cells", meta.READWRITE | meta.PERSIST ],
@@ -82,7 +94,7 @@ export class CjsSpaceInterior extends IEveSpaceObject2
   @type.list("ITr2InteriorDynamic")
   dynamics = new BlueList();
 
-  /** The cells it holds, as `Tr2InteriorScene.cells`; placeholders until our own cell class exists. */
+  /** The cells it holds, its Eve child containers, as `EveSpaceObject2.effectChildren` (EveSpaceObject2_Blue.cpp). */
   @type.list("CjsSpaceInteriorCell")
   cells = new BlueList();
 
@@ -162,18 +174,77 @@ export class CjsSpaceInterior extends IEveSpaceObject2
   /** The radius of its members' sphere in its own space, from `UpdateVisibility`, as `EveSpaceObject2::m_boundingSphereRadius`. */
   _boundingSphereRadius = 0;
 
-  /** The SH lighting it received, seven coefficients, as `EveSpaceObject2`'s `m_psData.shLightingCoefficients`. */
-  _shLightingCoefficients = new Float32Array(7 * 4); // alloc: retained pixel constant block
+  /** Its space per-object vertex record, which its cells' meshes copy, as `EveSpaceObject2::m_vsData`. */
+  _vsData = RawData.create("EveSpaceObjectVSData");
+
+  /** Its space per-object pixel record, which its cells' meshes copy, as `EveSpaceObject2::m_psData`. */
+  _psData = RawData.create("EveSpaceObjectPSData");
+
+  /** The SH lighting it received, seven coefficients: its pixel record's `shLightingCoefficients`, as `EveSpaceObject2`'s. */
+  _shLightingCoefficients = this._psData.Get("shLightingCoefficients");
+
+  /** The local-to-world transform of the update before the last, its pixel and vertex records' `worldTransformLast`. */
+  _previousUpdateMatrix = mat4.create();
+
+  /** The update params its synchronous pass hands its cells, refilled each frame. */
+  _syncParams = new EveChildUpdateParams();
+
+  /** The update params its asynchronous pass hands its cells, refilled each frame. */
+  _asyncParams = new EveChildUpdateParams();
+
+  /** Never written: the fresh params each pass's own are reset to, as `EveSpaceObject2._freshParams`. */
+  static _freshParams = new EveChildUpdateParams();
 
   /** One renderable per dynamic, in the order of `dynamics`, as `EveSwarm::m_renderables` (EveSwarm.h:275). */
   @type.list("CjsSpaceInteriorDynamicRenderable")
   renderables = new BlueList();
 
-  /**
-   * The statics, and the dynamics' renderables, that `UpdateVisibility` found in the frustum, which
-   * `GetRenderables__Impostors` hands out.
-   */
+  /** The dynamics' renderables that `UpdateVisibility` found in the frustum, which `GetRenderables__Impostors` hands out. */
   _visibleObjects = [];
+
+  /** Listens to its cells, as `EveSpaceObject2` listens to its effect children (EveSpaceObject2.cpp:219). */
+  constructor()
+  {
+    super();
+    this.cells.SetNotify(this);
+  }
+
+  /**
+   * A cell inserted takes this interior as its owner and joins its registry; one removed leaves both, as
+   * `EveSpaceObject2::OnListModified` handles its effect children (EveSpaceObject2.cpp:318-366). A load sends nothing:
+   * the cells join when the interior registers its components.
+   *
+   * @param {number} event The list event and its flags.
+   * @param {number} [_key] The first index.
+   * @param {number} [_key2] The second index.
+   * @param {object|null} [value] The cell.
+   * @param {BlueList|null} [list] The list.
+   * @returns {void}
+   */
+  OnListModified(event, _key = 0, _key2 = 0, value = null, list = null)
+  {
+    if (list !== this.cells || (event & BLUELISTEVENT.BELIST_LOADING) !== 0) return;
+    const masked = event & BLUELISTEVENT.BELIST_EVENTMASK;
+    const registry = this.IsInRegistry() ? this.GetComponentRegistry() : null;
+    if (masked === BLUELISTEVENT.BELIST_INSERTED)
+    {
+      value.SetOwner(this);
+      if (registry) value.Register(registry);
+    }
+    else if (masked === BLUELISTEVENT.BELIST_REMOVED)
+    {
+      if (registry) value.UnRegister(registry);
+      value.SetOwner(null);
+    }
+    else if (masked === BLUELISTEVENT.BELIST_UNLOADSTART)
+    {
+      for (const cell of this.cells)
+      {
+        if (registry) cell.UnRegister(registry);
+        cell.SetOwner(null);
+      }
+    }
+  }
 
   /**
    * Adds a dynamic once. Modelled on: Tr2InteriorScene::AddDynamic (Tr2InteriorScene.cpp:995-1015). Its renderable is
@@ -235,10 +306,11 @@ export class CjsSpaceInterior extends IEveSpaceObject2
   }
 
   /**
-   * Updates the cells and dynamics in the Incarna `Tr2InteriorScene::Update`'s order (Interior/Tr2InteriorScene.cpp:
-   * 309-442 at trinity 24d033fa~1): each cell's box (:357-364), each cell's statics and maps (:393-400), every
-   * dynamic's pre-physics update (:402-410), then every dynamic's post-physics update (:418-427), with no physics scene
-   * as `Tr2SkinnedObject::SetLOD` passes none (Tr2SkinnedObject.cpp:804). The time is the update context's, as
+   * Updates the dynamics in the Incarna `Tr2InteriorScene::Update`'s order (Interior/Tr2InteriorScene.cpp: 309-442 at
+   * trinity 24d033fa~1): every dynamic's pre-physics update (:402-410), then every dynamic's post-physics update
+   * (:418-427), with no physics scene as `Tr2SkinnedObject::SetLOD` passes none (Tr2SkinnedObject.cpp:804); then its
+   * cells' synchronous pass, as `EveSpaceObject2::UpdateSyncronous` runs its effect children's with params naming
+   * itself the space object parent (EveSpaceObject2.cpp:582-601). The time is the update context's, as
    * `EveTransform::UpdateAsyncronous` takes it (EveTransform.cpp:118).
    *
    * @adapted writes none of the interior scene's globals (sun, ambient, eye position), as the space scene owns the
@@ -248,6 +320,7 @@ export class CjsSpaceInterior extends IEveSpaceObject2
    *   ball or curves to move it. It registers `CharacterSpaceSceneData`, its sun scale included, on the global store.
    *   Each renderable then takes its posed dynamic, so the frame's passes share one pair of poses, and the SH it
    *   received, as `EveSwarm` hands its renderables its pixel data after updating its vehicles (EveSwarm.cpp:463, :483).
+   *   Its cells' params carry no speed, bones or ball, which it has none of.
    * @param {object} updateContext The frame's EveUpdateContext.
    * @returns {void}
    */
@@ -256,6 +329,7 @@ export class CjsSpaceInterior extends IEveSpaceObject2
     const simTime = updateContext.GetTime();
     const cells = this.cells, dynamics = this.dynamics;
 
+    mat4.copy(this._previousUpdateMatrix, this._lastUpdateMatrix);
     mat4.fromRotationTranslationScale(this._lastUpdateMatrix, this.rotation, this.translation, this.scaling);
 
     // Ours: the scene values the V5 character entries read outside the space per-frame buffers, registered on the
@@ -264,9 +338,6 @@ export class CjsSpaceInterior extends IEveSpaceObject2
     // their globals.
     this._sceneData[2] = this.sunScale;
     Tr2VariableStore.globalStore().RegisterVariableInternal("CharacterSpaceSceneData", TriVariableContentType.TRIVARIABLE_FLOAT4, this._sceneData);
-
-    for (let i = 0; i < cells.length; i++) cells[i].UpdateBoundingBox();
-    for (let i = 0; i < cells.length; i++) cells[i].Update(simTime);
 
     for (let i = 0; i < dynamics.length; i++) dynamics[i].PrePhysicsUpdate(simTime);
     for (let i = 0; i < dynamics.length; i++) dynamics[i].PostPhysicsUpdate(simTime, null);
@@ -279,29 +350,98 @@ export class CjsSpaceInterior extends IEveSpaceObject2
       renderables[i].Update(this._lastUpdateMatrix);
       if (perInterior) renderables[i].SetShaderData(this._shLightingCoefficients);
     }
+
+    const params = this._syncParams.Copy(CjsSpaceInterior._freshParams);
+    params.spaceObjectParent = this;
+    mat4.copy(params.localToWorldTransform, this._lastUpdateMatrix);
+    for (let i = 0; i < cells.length; i++) cells[i].UpdateSyncronous(updateContext, params);
   }
 
   /**
-   * Does nothing: all of its update is synchronous.
+   * Fills its space per-object records, then runs its cells' asynchronous pass with params naming itself the space
+   * object parent, as `EveSpaceObject2::UpdateAsyncronous` invalidates and fills its records and then runs its effect
+   * children's (EveSpaceObject2.cpp:650-680, :706-725). Each cell's meshes copy the records there
+   * (EveChildContainer.cpp:560-567; EveChildMesh.cpp:995-997).
    *
-   * @param {object} _updateContext The frame's EveUpdateContext.
+   * @adapted the records hold its world transforms and the SH it received; it has no ship data, clip spheres, custom
+   *   data, shape ellipsoid or custom masks, so those keep their defaults.
+   * @param {object} updateContext The frame's EveUpdateContext.
    * @returns {void}
    */
-  UpdateAsyncronous(_updateContext)
+  UpdateAsyncronous(updateContext)
   {
+    const vsData = this._vsData, psData = this._psData, { mat4_0 } = CjsSpaceInterior.scratch;
+    vsData.Invalidate();
+    psData.Invalidate();
+    mat4.invert(mat4_0, this._lastUpdateMatrix);
+    vsData.SetAndTranspose("worldTransform", this._lastUpdateMatrix);
+    vsData.SetAndTranspose("invWorldTransform", mat4_0);
+    vsData.SetAndTranspose("worldTransformLast", this._previousUpdateMatrix);
+    psData.SetAndTranspose("worldTransform", this._lastUpdateMatrix);
+    psData.SetAndTranspose("invWorldTransform", mat4_0);
+    psData.SetAndTranspose("worldTransformLast", this._previousUpdateMatrix);
+
+    const params = this._asyncParams.Copy(CjsSpaceInterior._freshParams);
+    params.spaceObjectParent = this;
+    mat4.copy(params.localToWorldTransform, this._lastUpdateMatrix);
+    const cells = this.cells;
+    for (let i = 0; i < cells.length; i++) cells[i].UpdateAsyncronous(updateContext, params);
   }
 
   /**
-   * Picks each dynamic's model for the frame, then keeps what is in the frustum: each cell's statics, then each
-   * dynamic (its renderable), as `Tr2InteriorScene::VisibilityQuery` and `ResolveVisibility` do
-   * (Tr2InteriorScene.cpp:507-581; the statics first at trinity 24d033fa~1, Interior/Tr2InteriorScene.cpp:576-626).
-   * The frustum is the update context's, as `EveTransform::UpdateVisibility` takes it (EveTransform.cpp:302-368).
+   * Hands a child copies of its space per-object records, the vertex record's custom data taken from the pixel
+   * record's, as `EveSpaceObject2::GetPerObjectStructs` does (EveSpaceObject2.cpp:1468-1473).
+   *
+   * @implemented
+   * @param {RawData} vsData Receives a copy of the vertex record.
+   * @param {RawData} psData Receives a copy of the pixel record.
+   * @returns {{vs: RawData, ps: RawData}} The two copies.
+   */
+  GetPerObjectStructs(vsData, psData)
+  {
+    vsData.CopyFrom(this._vsData);
+    psData.CopyFrom(this._psData);
+    vsData.Set("customData", this._psData.Get("customData"));
+    return { vs: vsData, ps: psData };
+  }
+
+  /**
+   * Fills a child's parent data, as `EveSpaceObject2::GetParentData` does (EveSpaceObject2.cpp:1859-1871): its world
+   * transform and its pixel record's values, the SH a live view into the record. It has no ship data or clip spheres,
+   * so those are the record's defaults.
+   *
+   * @implemented
+   * @param {object} out The parent data, refreshed in place.
+   * @returns {object} out
+   */
+  GetParentData(out)
+  {
+    const psData = this._psData;
+    mat4.copy(out.transform, this._lastUpdateMatrix);
+    out.killCount = 0;
+    vec4.copy(out.shipData, psData.Get("shipData"));
+    vec3.copy(out.clipSphereCenter, psData.Get("clipSphereCenter"));
+    out.clipRadiusSq = psData.Get("clipRadiusSq")[0];
+    out.clipRadius2Sq = psData.Get("clipRadius2Sq")[0];
+    out.clipFactor = psData.Get("clipSphereFactor")[0];
+    out.clipFactor2 = psData.Get("clipSphereFactor2")[0];
+    out.shLighting = this._shLightingCoefficients;
+    vec4.copy(out.customData, psData.Get("customData"));
+    return out;
+  }
+
+  /**
+   * Picks each dynamic's model for the frame, then keeps each dynamic (its renderable) in the frustum, as
+   * `Tr2InteriorScene::VisibilityQuery` and `ResolveVisibility` do (Tr2InteriorScene.cpp:507-581), and runs its cells'
+   * visibility with its world transform, as `EveSpaceObject2::UpdateVisibility` runs its effect children's
+   * (EveSpaceObject2.cpp:1694-1697). The frustum is the update context's, as `EveTransform::UpdateVisibility` takes it
+   * (EveTransform.cpp:302-368).
    *
    * @adapted one frustum, the space scene's, serves the LOD choice and the test; the interior scene derives each from
    *   the renderer's view and projection. A dynamic's box is in this object's space, so it is tested after this
    *   object's local-to-world transform, in place of the dynamic's own `IsInFrustum`. Its size on screen is estimated
    *   from its members' sphere under that transform, as `EveSpaceObject2::UpdateVisibility` estimates its own
-   *   (EveSpaceObject2.cpp:1641-1645).
+   *   (EveSpaceObject2.cpp:1641-1645). Its cells take the high LOD, as it has no LOD of its own.
    * @param {object} updateContext The frame's EveUpdateContext.
    * @param {mat4} _parentTransform The parent's world transform; unused, as the scene is its parent.
    * @returns {void}
@@ -310,7 +450,7 @@ export class CjsSpaceInterior extends IEveSpaceObject2
   {
     const frustum = updateContext.GetFrustum();
     const cells = this.cells, dynamics = this.dynamics, visible = this._visibleObjects;
-    const { box3_0, mat4_0, sph3_0, vec3_0, vec3_1 } = CjsSpaceInterior.scratch;
+    const { box3_0, sph3_0, vec3_0, vec3_1 } = CjsSpaceInterior.scratch;
 
     for (let i = 0; i < dynamics.length; i++) dynamics[i].SetLOD(frustum);
 
@@ -322,16 +462,6 @@ export class CjsSpaceInterior extends IEveSpaceObject2
     }
 
     visible.length = 0;
-    for (let i = 0; i < cells.length; i++)
-    {
-      const statics = cells[i].statics;
-      for (let j = 0; j < statics.length; j++)
-      {
-        // A static writes its own transform into the matrix it is handed, which the interior scene gives as a local
-        // (Tr2InteriorScene.cpp:566-570; Tr2InteriorPlaceable.cpp:636-645).
-        if (statics[j].IsInFrustum(frustum, mat4_0)) visible.push(statics[j]);
-      }
-    }
     for (let i = 0; i < dynamics.length; i++)
     {
       if (!dynamics[i].GetWorldBoundingBox(vec3_0, vec3_1)) continue;
@@ -339,6 +469,7 @@ export class CjsSpaceInterior extends IEveSpaceObject2
       box3.transformMat4(box3_0, box3_0, this._lastUpdateMatrix);
       if (frustum.IsBoxVisible(box3_0)) visible.push(this.renderables[i]);
     }
+    for (let i = 0; i < cells.length; i++) cells[i].UpdateVisibility(updateContext, this._lastUpdateMatrix);
   }
 
   /**
@@ -390,21 +521,29 @@ export class CjsSpaceInterior extends IEveSpaceObject2
 
   /**
    * Registers each renderable as a shadow caster in its registry while `castShadow` is on, and nothing of its own: it
-   * is a container. Modelled on: EveSwarm::RegisterComponents (EveSwarm.cpp:1000-1017).
+   * is a container. Modelled on: EveSwarm::RegisterComponents (EveSwarm.cpp:1000-1017). Its cells join the registry
+   * as `EveSpaceObject2::RegisterComponents` registers its effect children (EveSpaceObject2.cpp:4104-4111), and their
+   * meshes cast by their own `castShadow`.
    *
    * @returns {void}
    */
   RegisterComponents()
   {
     const registry = this.GetComponentRegistry();
-    if (!registry || !this.castShadow) return;
+    if (!registry) return;
+
+    const cells = this.cells;
+    for (let i = 0; i < cells.length; i++) cells[i].Register(registry);
+    if (!this.castShadow) return;
 
     const renderables = this.renderables;
     for (let i = 0; i < renderables.length; i++) renderables[i].Register(registry);
   }
 
   /**
-   * Unregisters each renderable from its registry. Modelled on: EveSwarm::UnRegisterComponents (EveSwarm.cpp:1019-1030).
+   * Unregisters each renderable and cell from its registry. Modelled on: EveSwarm::UnRegisterComponents
+   * (EveSwarm.cpp:1019-1030), and `EveSpaceObject2::UnRegisterComponents` for its effect children
+   * (EveSpaceObject2.cpp:4133-4140).
    *
    * @returns {void}
    */
@@ -413,6 +552,8 @@ export class CjsSpaceInterior extends IEveSpaceObject2
     const registry = this.GetComponentRegistry();
     if (!registry) return;
 
+    const cells = this.cells;
+    for (let i = 0; i < cells.length; i++) cells[i].UnRegister(registry);
     const renderables = this.renderables;
     for (let i = 0; i < renderables.length; i++) renderables[i].UnRegister(registry);
   }
@@ -549,8 +690,9 @@ export class CjsSpaceInterior extends IEveSpaceObject2
   }
 
   /**
-   * Appends the statics and the dynamics' renderables that `UpdateVisibility` kept, as `EveTransform::GetRenderables`
-   * pushes what it draws (EveTransform.cpp:272-300).
+   * Appends the dynamics' renderables that `UpdateVisibility` kept, as `EveTransform::GetRenderables` pushes what it
+   * draws (EveTransform.cpp:272-300), then its cells' renderables, as `EveSpaceObject2` adds its effect children's
+   * (EveSpaceObject2.cpp:1559-1567).
    *
    * @param {Array} out Collected renderables.
    * @param {object|null} _impostors The impostor manager; unused, as nothing here is impostored.
@@ -558,14 +700,15 @@ export class CjsSpaceInterior extends IEveSpaceObject2
    */
   GetRenderables__Impostors(out, _impostors)
   {
-    const visible = this._visibleObjects;
+    const visible = this._visibleObjects, cells = this.cells;
     for (let i = 0; i < visible.length; i++) out.push(visible[i]);
+    for (let i = 0; i < cells.length; i++) cells[i].GetRenderables(out);
     return out;
   }
 
   /**
-   * Writes the union of its members' world boxes: each cell's box (the union of its statics', in world space as a
-   * cell has no transform) and each dynamic's world box, both in this object's space. Modelled on:
+   * Writes the union of its members' boxes in this object's space: each cell's world sphere, brought into this space
+   * by the inverse of the last update's transform, and each dynamic's world box. Modelled on:
    * EveTransform::GetLocalBoundingBox (EveTransform.cpp:375-383).
    *
    * @param {vec3} min Receives the minimum corner.
@@ -576,14 +719,19 @@ export class CjsSpaceInterior extends IEveSpaceObject2
   {
     const scratch = CjsSpaceInterior.scratch;
     const vec3_0 = scratch.vec3_0, vec3_1 = scratch.vec3_1, vec3_2 = scratch.vec3_2, vec3_3 = scratch.vec3_3;
+    const { mat4_1, sph3_1 } = scratch;
     const cells = this.cells, dynamics = this.dynamics;
     let valid = false;
 
     vec3.set(vec3_2, Infinity, Infinity, Infinity);
     vec3.set(vec3_3, -Infinity, -Infinity, -Infinity);
+    if (cells.length) mat4.invert(mat4_1, this._lastUpdateMatrix);
     for (let i = 0; i < cells.length; i++)
     {
-      if (!cells[i].GetBoundingBox(vec3_0, vec3_1)) continue;
+      if (!cells[i].GetBoundingSphere(sph3_1)) continue;
+      sph3.transformMat4(sph3_1, sph3_1, mat4_1);
+      vec3.set(vec3_0, sph3_1[0] - sph3_1[3], sph3_1[1] - sph3_1[3], sph3_1[2] - sph3_1[3]);
+      vec3.set(vec3_1, sph3_1[0] + sph3_1[3], sph3_1[1] + sph3_1[3], sph3_1[2] + sph3_1[3]);
       vec3.min(vec3_2, vec3_2, vec3_0);
       vec3.max(vec3_3, vec3_3, vec3_1);
       valid = true;
@@ -684,7 +832,9 @@ export class CjsSpaceInterior extends IEveSpaceObject2
   static scratch = {
     box3_0: box3.create(),
     sph3_0: sph3.create(),
+    sph3_1: sph3.create(),
     mat4_0: mat4.create(),
+    mat4_1: mat4.create(),
     vec3_0: vec3.create(),
     vec3_1: vec3.create(),
     vec3_2: vec3.create(),

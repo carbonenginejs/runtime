@@ -387,8 +387,10 @@ export class Tr2InteriorScene extends IInitialize
    * the scene draws them through their cells.
    *
    * Incarna: retired from current Carbon. Donor: Interior/Tr2InteriorScene_Blue.cpp:410
-   * at trinity 24d033fa~1, removed in 24d033fa with Tr2InteriorCell. The cells are
-   * CjsSpaceInteriorCell placeholders until our own cell class exists.
+   * at trinity 24d033fa~1, removed in 24d033fa with Tr2InteriorCell. The list is typed
+   * by the space interior's cell, the registered cell class, as Tr2InteriorCell (ours
+   * under character/incarna) is not exported; a space cell has none of
+   * Tr2InteriorCell's methods, so nothing appends one here.
    */
   @type.list("CjsSpaceInteriorCell")
   cells = new BlueList();
