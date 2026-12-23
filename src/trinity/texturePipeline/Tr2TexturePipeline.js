@@ -59,7 +59,7 @@ export class Tr2TexturePipeline extends IRoot
    * `std::vector`. `GetResourceDependencies` already returns that sorted list here, so
    * this returns its call.
    *
-   * @adapted
+   * @adapted no std::set to copy: GetResourceDependencies already returns the sorted array.
    * @returns {string[]} Resource dependency paths, sorted.
    */
   GetResourceDependenciesFromScript()
@@ -87,7 +87,7 @@ export class Tr2TexturePipeline extends IRoot
    * Carbon's "out of memory" results (cpp:68, 82) are an unregistered `Tr2HostBitmap`. `Execute` here stops at the first
    * failing step (its own divergence, marked there).
    *
-   * @adapted
+   * @adapted browser file reads are asynchronous: returns a Promise of the bitmap and throws where Carbon returns a Be::Result.
    * @param {number} [maxWidth=0] Max resulting texture width; 0 for none.
    * @param {number} [maxHeight=0] Max resulting texture height; 0 for none.
    * @returns {Promise<object>} The resulting `Tr2HostBitmap`.
