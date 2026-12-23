@@ -82,6 +82,17 @@ test("legacy Python tags normalize values or remain inert tagged data", async ()
     assert.equal(raw.metadata.$yamlValue.category, "hair");
 });
 
+test("the Python tags the reader converts raise no warning; on another node they still do", () =>
+{
+    const yaml = new CjsYamlFormat();
+    const known = yaml.Inspect("tuple: !!python/tuple [1, 2]\nunicode: !!python/unicode 'capsuleer'\n");
+    assert.deepEqual(known.warnings, []);
+    assert.deepEqual(known.tags.map(entry => entry.tag), [ "tag:yaml.org,2002:python/tuple", "tag:yaml.org,2002:python/unicode" ]);
+
+    const misplaced = yaml.Inspect("value: !!python/tuple not-a-sequence\n");
+    assert.deepEqual(misplaced.warnings.map(warning => warning.code), [ "TAG_RESOLVE_FAILED" ]);
+});
+
 test("unknown tags support preserve, reject, allowlist, and explicit handlers", () =>
 {
     const source = "value: !units/metres 12\n";

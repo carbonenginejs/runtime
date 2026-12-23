@@ -21,6 +21,14 @@ const TAG_PREFIX = "tag:yaml.org,2002:";
 const PYTHON_TUPLE = `${TAG_PREFIX}python/tuple`;
 const PYTHON_UNICODE = `${TAG_PREFIX}python/unicode`;
 
+// The Python tags `Convert` reads itself, made known to the parser: it resolves them to the same nodes, tag kept, where
+// an unknown tag costs it a TAG_RESOLVE_FAILED warning, an error with its stack, at every use. The tuple is known on a
+// sequence and the unicode on a scalar only, so either tag on another node is still reported.
+const PYTHON_TAGS = [
+    { tag: PYTHON_TUPLE, collection: "seq" },
+    { tag: PYTHON_UNICODE, resolve: value => value }
+];
+
 const STANDARD_TAGS = new Set([
     "binary", "bool", "float", "int", "map", "merge", "null", "omap",
     "pairs", "seq", "set", "str", "timestamp"
@@ -101,7 +109,8 @@ export class CjsYamlReader extends CjsReader
             prettyErrors: true,
             strict: true,
             uniqueKeys: this.options.uniqueKeys,
-            intAsBigInt: this.options.intAsBigInt
+            intAsBigInt: this.options.intAsBigInt,
+            customTags: PYTHON_TAGS
         });
         this.inventory = this.BuildInventory();
     }
@@ -526,6 +535,8 @@ export class CjsYamlReader extends CjsReader
         {
             if (!node || typeof node !== "object") return;
             const tag = this.CustomTag(node);
+            // Only a tagged, anchored or alias node is listed, so only one is located.
+            if (!tag && !node.anchor && !isAlias(node)) return;
             const location = tag ? this.TagLocation(node) : this.Location(node);
             if (tag) tags.push({ tag, kind: this.NodeKind(node), location });
             if (node.anchor) anchors.push({ name: node.anchor, kind: this.NodeKind(node), location });
