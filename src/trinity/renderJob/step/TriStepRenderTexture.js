@@ -149,7 +149,7 @@ export class TriStepRenderTexture extends TriRenderStep
       atlas.CalcSubTextureWindow(vec4_0, tl[0] * width, tl[1] * height, (br[0] - tl[0]) * width, (br[1] - tl[1]) * height);
       vec2.set(vec2_0, vec4_0[0], vec4_0[1]);
       vec2.set(vec2_1, vec4_0[0] + vec4_0[2], vec4_0[1] + vec4_0[3]);
-      // Bug (TriStepRenderTexture.cpp:70; Carbon known defect CE-395): the atlas branch draws from m_texture, which
+      // Bug (TriStepRenderTexture.cpp:69; Carbon known defect CE-395): the atlas branch draws from m_texture, which
       // SetTexture( Tr2AtlasTexture* ) has just cleared (cpp:37-41), so it dereferences null; here it throws.
       const drawn = Tr2Renderer.drawTexture(renderContext, this.texture.GetTexture(), { tlTexCoord: vec2_0, brTexCoord: vec2_1 });
       return this.ClearIfFail(drawn, renderContext);
