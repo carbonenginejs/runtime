@@ -266,7 +266,8 @@ export class Tr2CurveScalarExpression extends ITriScalarFunction
   /**
    * Gets this curve's random constant.
    *
-   * @implemented
+   * @notImplemented not yet ported: returns 0.21 when g_expressionCurveFakeRandom is set, else m_randomConstant; the
+   *   body returns the constant only.
    * @returns {number} The random constant, in [0, 1).
    * @carbon
    */

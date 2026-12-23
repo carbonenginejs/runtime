@@ -800,7 +800,8 @@ export class Tr2CurveScalar extends ITriScalarFunction
   /**
    * Converts caller time into the authored key range according to extrapolation.
    *
-   * @adapted JavaScript has no modf: the wrap is in getWrappedLocalTime, where a zero-length key range returns the first key time.
+   * @adapted JavaScript has no modf: the wrap is in getWrappedLocalTime, where a zero-length key range returns the
+   *   first key time; the result stays a double, where Carbon narrows it to float.
    * @param {number} time Time in seconds.
    * @returns {number} The curve result.
    * @carbon

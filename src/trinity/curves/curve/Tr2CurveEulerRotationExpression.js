@@ -328,7 +328,10 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
    * Compiles nonempty source before committing it; invalid source preserves the old
    * source/program and empty source retains the old program. Uses the existing JS parser.
    *
-   * @adapted CcpParser's bytecode program and temp arena are an AST program in JavaScript; not yet ported: the error log on an invalid expression.
+   * @adapted CcpParser's bytecode program and temp arena are an AST program in JavaScript; the compile is given no
+   *   externals, so the shared default functions and constants and any variable name parse, where Carbon's Parse
+   *   takes this class's functions, variables and constants; records the compiled source in _sources for Compile;
+   *   not yet ported: the error log on an invalid expression.
    * @param {number} index Component index.
    * @param {string} expression Source text.
    * @returns {void}
@@ -459,7 +462,8 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
    * ResetRandomConstant is called so `randomConstant` expressions are stable
    * over time. Native fake-random override is not implemented.
    *
-   * @adapted not yet ported: the g_expressionCurveFakeRandom override, which returns 0.21.
+   * @notImplemented not yet ported: returns 0.21 when g_expressionCurveFakeRandom is set, else m_randomConstant; the
+   *   body returns the constant only.
    * @returns {number} Cached random constant.
    * @carbon
    */
@@ -496,7 +500,9 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
    * Compiles and evaluates an arbitrary expression against this curve's current arguments
    * (the time of the last sample and the inputs), changing nothing, returning 0 when it does not compile; uses the JavaScript parser.
    *
-   * @adapted JavaScript has no reference out-parameter: returns the value; not yet ported: the value-error result for an expression that does not parse, which returns 0.
+   * @adapted JavaScript has no reference out-parameter: returns the value, passed through Number(); the compile is
+   *   given no externals, so the shared default functions and constants and any variable name parse; not yet ported:
+   *   the value-error result for an expression that does not parse, the empty expression included, which returns 0.
    * @param {string} expression Source text.
    * @returns {number} Evaluation result, NaN included, or zero when it does not compile.
    */

@@ -212,7 +212,9 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
   /**
    * Updates and returns the vector value.
    *
-   * @adapted JavaScript cannot overload on argument type: one method serves Carbon's Color and Vector3 forms, zeroing alpha when `out` has a fourth component.
+   * @adapted JavaScript cannot overload on argument type: one method serves Carbon's Color and Vector3 forms, zeroing
+   *   alpha when `out` has a fourth component; takes time first and the output last, where Carbon takes the output
+   *   pointer first.
    * @param {number} time Time in seconds.
    * @param {vec3} out Receives the value; a fourth component, when present, is set to 0.
    * @returns {vec3} out.
@@ -232,7 +234,9 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
   /**
    * Gets the vector value at a time.
    *
-   * @adapted JavaScript cannot overload on argument type: one method serves Carbon's Color and Vector3 forms, zeroing alpha when `out` has a fourth component.
+   * @adapted JavaScript cannot overload on argument type: one method serves Carbon's Color and Vector3 forms, zeroing
+   *   alpha when `out` has a fourth component; takes time first and the output last, where Carbon takes the output
+   *   pointer first.
    * @param {number} time Time in seconds.
    * @param {vec3} out Receives the value; a fourth component, when present, is set to 0.
    * @returns {vec3} out.
@@ -483,7 +487,8 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    * ResetRandomConstant is called so `randomConstant` expressions are stable
    * over time.
    *
-   * @implemented
+   * @notImplemented not yet ported: returns 0.21 when g_expressionCurveFakeRandom is set, else m_randomConstant; the
+   *   body returns the constant only.
    * @returns {number} The random constant, in [0, 1).
    * @carbon
    */
@@ -518,7 +523,9 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    * Compiles and evaluates an arbitrary expression against this curve's current arguments
    * (the time of the last sample and the inputs), changing nothing, returning 0 when it does not compile.
    *
-   * @adapted JavaScript has no reference out-parameter: returns the value; not yet ported: the value-error result for an expression that does not parse, which returns 0.
+   * @adapted JavaScript has no reference out-parameter: returns the value, passed through Number(); the compile is
+   *   given no externals, so the shared default functions and constants and any variable name parse; not yet ported:
+   *   the value-error result for an expression that does not parse, the empty expression included, which returns 0.
    * @param {string} expression The expression source.
    * @returns {number} The result, NaN included; 0 when it does not compile.
    */

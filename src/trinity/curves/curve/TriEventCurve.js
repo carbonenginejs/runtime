@@ -374,7 +374,8 @@ export class TriEventCurve extends ITriFunction
   /**
    * Returns a JavaScript callable instead of a Python object.
    *
-   * @adapted no Python objects in JavaScript: returns the stored function, and null where Carbon returns None.
+   * @adapted no Python objects in JavaScript: returns the stored function, and null where Carbon returns None; a key
+   *   with no callable also gives null, where Carbon returns its null m_callable.
    * @param {number} index Key index.
    * @returns {Function|null}
    */
@@ -387,7 +388,8 @@ export class TriEventCurve extends ITriFunction
   /**
    * Returns JavaScript arguments instead of a Python tuple.
    *
-   * @adapted no Python objects in JavaScript: returns the stored argument array, and null where Carbon returns None.
+   * @adapted no Python objects in JavaScript: returns the stored argument array, and null where Carbon returns None;
+   *   a key with no arguments also gives null, where Carbon returns its null m_callableArgs.
    * @param {number} index Key index.
    * @returns {*}
    */
