@@ -158,7 +158,7 @@ export class CjsLibraryGraphics
    * The main view's skin blur width (`Tr2SSSSS.subSurfaceScatteringWidth`), the sample radius of the one screen pass
    * that blurs every skin pixel in view. 0.0015 by default, where Carbon's class default is 0.1277 (Tr2SSSSS.cpp:61):
    * at 0.1277 a character's face and torso blur to streaks, at 0.0015 they keep their detail.
-   * Ours: Carbon has no such setting; it is the scene's Tr2SSSSS's own member (EveSpaceScene::m_subSurfaceScattering).
+   * Ours: Carbon has no such setting; it is the scene's Tr2SSSSS's own member (EveSpaceScene::m_sssss, exposed as subSurfaceScattering).
    *
    * @type {number}
    * @returns {number} The stored value.

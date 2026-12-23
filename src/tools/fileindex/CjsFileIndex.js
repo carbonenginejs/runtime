@@ -28,10 +28,10 @@ export class CjsFileIndex
     _entriesByPath = null;
 
     /**
-     * Normalizes the entries and indexes them by logical path, rejecting a duplicate
-     * logical path or an entry whose root disagrees with the index root; entries
-     * keep their declaration order and plain objects are upgraded to entries.
-     * @param {Iterable} entries CjsFileIndexEntry instances or entry option objects.
+     * Indexes the entries by logical path, rejecting a duplicate logical path or an
+     * entry whose root disagrees with the index root; entries keep their declaration
+     * order.
+     * @param {Iterable<CjsFileIndexEntry>} entries The entries.
      * @param {object} options root (default "res"), kind, name and sourceURL; name
      * defaults to "app" for an app root and "main" otherwise.
      */
