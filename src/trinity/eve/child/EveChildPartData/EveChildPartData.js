@@ -47,6 +47,7 @@ export class EveChildPartData extends EveSpaceObjectChild
   /**
    * Returns the first monotonically available positive Carbon part tag.
    *
+   * @returns {number} One more than the largest part ID in use, and at least 1.
    * @carbon
    */
   GetUnusedPartID()

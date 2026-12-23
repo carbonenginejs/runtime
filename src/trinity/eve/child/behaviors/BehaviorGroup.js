@@ -277,6 +277,7 @@ export class BehaviorGroup extends IInitialize
   /**
    * Carbon BehaviorGroup::Initialize (cpp:45-57).
    *
+   * @returns {boolean} Always true.
    * @adapted the vertex declaration comes through the effect-state manager, and the agent scratch and flare storage
    *   are the group's own arrays.
    * @carbon
@@ -299,6 +300,8 @@ export class BehaviorGroup extends IInitialize
    * Carbon BehaviorGroup::OnModified (cpp:59-71): a mesh change refreshes the vertex declaration and a booster change
    * re-syncs the flare count.
    *
+   * @param {*} [value] The changed member, matched against "mesh" and "boosters" with IsMatch.
+   * @returns {boolean} Always true.
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
@@ -320,6 +323,11 @@ export class BehaviorGroup extends IInitialize
    * Carbon BehaviorGroup.cpp:77-118: maintain behavior scratch slots, then
    * regenerate agents on every list notification, including load completion.
    *
+   * @param {number} event BLUELISTEVENT bits describing the change.
+   * @param {number} [key] List index of the change.
+   * @param {number} [key2] Second list index of the change.
+   * @param {*} [_value] The inserted or removed item; unused.
+   * @param {BlueList|null} [list] The list that changed; behaviors changes move the scratch slots.
    * @adapted per-agent records replace native scratch-memory byte buffers.
    *   Carbon declaration: BehaviorGroup::OnListModified (trinity/trinity/Eve/SpaceObject/Children/Behaviors/BehaviorGroup.h:47).
    * @carbon
@@ -384,6 +392,7 @@ export class BehaviorGroup extends IInitialize
   /**
    * Carbon BehaviorGroup::SetVertexFunctionReferance (cpp:142-145).
    *
+   * @param {Function} callback Called when the group's instance count changes.
    * @implemented
    * @carbon
    */
@@ -395,6 +404,7 @@ export class BehaviorGroup extends IInitialize
   /**
    * Carbon BehaviorGroup::GetSize (cpp:151-154).
    *
+   * @returns {number} The number of agents.
    * @implemented
    * @carbon
    */
@@ -406,6 +416,7 @@ export class BehaviorGroup extends IInitialize
   /**
    * Carbon BehaviorGroup::GetCount (cpp:160-163).
    *
+   * @returns {number} The actual agent count.
    * @implemented
    * @carbon
    */
@@ -417,6 +428,7 @@ export class BehaviorGroup extends IInitialize
   /**
    * Carbon method CreateAgentTree (cpp:169-177).
    *
+   * @returns {EveKDdroneManagementTree} The new tree built over the agents.
    * @implemented
    */
   CreateAgentTree()
@@ -429,6 +441,8 @@ export class BehaviorGroup extends IInitialize
   /**
    * Carbon BehaviorGroup::GetBehaviorByName (cpp:187-197).
    *
+   * @param {string} name The behavior name; null or undefined is the empty string.
+   * @returns {IBehavior|null} The first behavior with that name, or null.
    * @implemented
    * @carbon
    */
@@ -469,6 +483,7 @@ export class BehaviorGroup extends IInitialize
   /**
    * Carbon BehaviorGroup::GetMesh (cpp:227-230).
    *
+   * @returns {object|null} The group's mesh.
    * @implemented
    * @carbon
    */
@@ -480,6 +495,7 @@ export class BehaviorGroup extends IInitialize
   /**
    * Carbon BehaviorGroup::GetMaxVelocity (cpp:236-239).
    *
+   * @returns {number} The maximum agent velocity.
    * @implemented
    * @carbon
    */
@@ -491,6 +507,7 @@ export class BehaviorGroup extends IInitialize
   /**
    * Carbon BehaviorGroup::SetGroupIndexIndicator (cpp:254-257).
    *
+   * @param {number} index The group's index in the system's instance offsets, stored as an integer.
    * @implemented
    * @carbon
    */
@@ -502,6 +519,7 @@ export class BehaviorGroup extends IInitialize
   /**
    * Carbon BehaviorGroup::GetGroupIndexIndicator (cpp:263-266).
    *
+   * @returns {number} The group's index in the system's instance offsets.
    * @implemented
    * @carbon
    */
@@ -577,7 +595,7 @@ export class BehaviorGroup extends IInitialize
    * record aligned (Carbon RemoveSpecificAgent, cpp:432-452).
    *
    * @implemented
-   * @param {Number} index
+   * @param {number} index
    * @carbon
    */
   RemoveSpecificAgent(index)
@@ -609,6 +627,7 @@ export class BehaviorGroup extends IInitialize
   /**
    * Carbon method SetCount (cpp:350-368).
    *
+   * @param {number} count The desired agent count; a negative or non-finite value is ignored.
    * @implemented
    */
   SetCount(count)
@@ -641,7 +660,7 @@ export class BehaviorGroup extends IInitialize
    * (Carbon UpdateAgents, cpp:521-626).
    *
    * @implemented
-   * @param {Number} dt - delta time in seconds
+   * @param {number} dt - delta time in seconds
    * @param {Object} system - owning EveChildBehaviorSystem
    * @carbon
    */
@@ -810,6 +829,7 @@ export class BehaviorGroup extends IInitialize
   /**
    * Carbon BehaviorGroup::IsGroupVisible (cpp:683-686).
    *
+   * @returns {boolean} True when the screen size reaches the render threshold.
    * @implemented
    * @carbon
    */
@@ -822,6 +842,7 @@ export class BehaviorGroup extends IInitialize
    * 1 if every agent lodded out to a sprite, 0 if every agent is a mesh,
    * -1 when mixed or empty (Carbon AllTheSame, cpp:397-409).
    *
+   * @returns {number} 1 when every agent is a sprite, 0 when every agent is a mesh, -1 when mixed or empty.
    * @implemented
    * @carbon
    */
@@ -847,6 +868,9 @@ export class BehaviorGroup extends IInitialize
    * as three float4 rows. The optional float offset replaces a native pointer.
    * Parent placement is deliberately left to the per-object constants.
    *
+   * @param {Float32Array} data The ship instance stream to fill.
+   * @param {mat4} _parentWorldLocation The parent's world transform; unused.
+   * @param {number} [offset] Float offset in data where this group's rows start.
    * @adapted
    * @carbon
    */
@@ -894,6 +918,9 @@ export class BehaviorGroup extends IInitialize
    * uses Carbon's shared CRT stream and preserves srand's effect on later callers.
    * A float offset replaces native byte-pointer arithmetic.
    *
+   * @param {Float32Array} data The booster instance stream to fill.
+   * @param {mat4} parentWorldLocation The parent's world transform, used for the lights and flares.
+   * @param {number} [offset] Float offset in data where this group's rows start.
    * @adapted
    * @carbon
    */
@@ -979,6 +1006,7 @@ export class BehaviorGroup extends IInitialize
   /**
    * Carbon BehaviorGroup.h returns the merged vertex declaration handle.
    *
+   * @returns {number} The merged vertex declaration handle.
    * @implemented
    * @carbon
    */
@@ -990,6 +1018,8 @@ export class BehaviorGroup extends IInitialize
   /**
    * Carbon BehaviorGroup::GetRenderables (cpp:871-877): PlayFX effects only.
    *
+   * @param {Array} renderables Receives the PlayFX behavior's renderables.
+   * @returns {Array} The same renderables array.
    * @implemented
    * @carbon
    */
@@ -1005,6 +1035,7 @@ export class BehaviorGroup extends IInitialize
   /**
    * Carbon BehaviorGroup::UpdateAsyncronous (cpp:883-894): PlayFX fan-out.
    *
+   * @param {EveUpdateContext} updateContext Scene-wide update context, passed to the PlayFX behavior.
    * @implemented
    * @carbon
    */
@@ -1025,6 +1056,8 @@ export class BehaviorGroup extends IInitialize
    * Carbon BehaviorGroup::UpdateSyncronous (cpp:901-925): deferred tree
    * rebuild, PlayFX sync update, and parent capture.
    *
+   * @param {EveUpdateContext} updateContext Scene-wide update context, passed to the PlayFX behavior.
+   * @param {object} params EveChildUpdateParams; supplies the space-object parent.
    * @implemented
    * @carbon
    */
@@ -1054,6 +1087,7 @@ export class BehaviorGroup extends IInitialize
   /**
    * Carbon BehaviorGroup::GetParent (cpp:927-930).
    *
+   * @returns {object|null} The parent EveSpaceObject2, or null.
    * @implemented
    * @carbon
    */
@@ -1092,6 +1126,7 @@ export class BehaviorGroup extends IInitialize
   /**
    * Carbon BehaviorGroup::GetBoundingSphereRadius (cpp:953-956).
    *
+   * @returns {number} The bounding sphere radius times the scale.
    * @implemented
    * @carbon
    */
@@ -1103,6 +1138,7 @@ export class BehaviorGroup extends IInitialize
   /**
    * Carbon BehaviorGroup::GetKDTree (cpp:958-961).
    *
+   * @returns {EveKDdroneManagementTree|null} The agent tree.
    * @implemented
    * @carbon
    */
@@ -1114,6 +1150,7 @@ export class BehaviorGroup extends IInitialize
   /**
    * Carbon BehaviorGroup::GetBooster (cpp:963-966).
    *
+   * @returns {BehaviorGroupBooster|null} The group's booster.
    * @implemented
    * @carbon
    */
@@ -1175,6 +1212,7 @@ export class BehaviorGroup extends IInitialize
   /**
    * ITr2LightOwner::AddLight - intentionally empty in Carbon (h:116).
    *
+   * @param {object} _light The light; unused.
    * @adapted
    * @carbon
    */
@@ -1235,6 +1273,7 @@ export class BehaviorGroup extends IInitialize
    * Carbon BehaviorGroup::RegisterWithQuadRenderer (cpp:1029-1040): CPU
    * fan-out to the booster and PlayFX quad owners.
    *
+   * @param {object} quadRenderer The Tr2QuadRenderer, passed to the booster and the PlayFX behavior.
    * @implemented
    * @carbon
    */
@@ -1255,6 +1294,8 @@ export class BehaviorGroup extends IInitialize
    * Carbon BehaviorGroup::AddQuadsToQuadRenderer (cpp:1043-1059): CPU
    * fan-out, gated on display and group visibility.
    *
+   * @param {object} frustum The TriFrustum, passed to the booster and the PlayFX behavior.
+   * @param {object} quadRenderer The Tr2QuadRenderer, passed to the booster and the PlayFX behavior.
    * @implemented
    * @carbon
    */
@@ -1401,6 +1442,7 @@ export class BehaviorGroup extends IInitialize
   /**
    * Returns the portable DroneAgent records in stable instance order.
    *
+   * @returns {Array<object>} The agent records.
    * @adapted
    */
   GetAgents()
@@ -1411,6 +1453,7 @@ export class BehaviorGroup extends IInitialize
   /**
    * Returns the collected debug force pairs (Carbon m_forces).
    *
+   * @returns {Array} The collected debug force pairs.
    * @adapted
    */
   GetForces()
@@ -1422,6 +1465,7 @@ export class BehaviorGroup extends IInitialize
   /**
    * The reciprocal of the mesh-to-sprite blend screen-size range, used to interpolate an agent's crossfade.
    *
+   * @returns {number} One over the blend screen-size range, with the range at least 0.0001.
    * @carbon
    */
   _GetBlendModifier()
@@ -1474,6 +1518,8 @@ export class BehaviorGroup extends IInitialize
   // (Carbon InitializeScratch over the raw buffer at size * agentIndex).
   /**
    * Initialises the scratch record for one agent index in every behaviour that uses scratch storage.
+   *
+   * @param {number} agentIndex Index of the agent.
    */
   _InitializeScratchForAgent(agentIndex)
   {
@@ -1512,6 +1558,7 @@ export class BehaviorGroup extends IInitialize
   /**
    * Appends agents until the group reaches the requested count, initialising scratch records for each.
    *
+   * @param {number} count The agent count to reach.
    * @carbon
    */
   _AddAgentsByCount(count)
@@ -1533,6 +1580,7 @@ export class BehaviorGroup extends IInitialize
   /**
    * Truncates the agent list and every behaviour's scratch array down to the requested count.
    *
+   * @param {number} count The agent count to keep.
    * @carbon
    */
   _RemoveAgentsByCount(count)
@@ -1550,6 +1598,8 @@ export class BehaviorGroup extends IInitialize
 
   /**
    * Creates an agent with default motion, rendering and lifetime state at the group's current spawn position.
+   *
+   * @returns {object} The new agent record.
    */
   _createAgent()
   {

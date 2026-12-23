@@ -51,7 +51,7 @@ export class EveChildModifierStretch extends IEveChildTransformModifier
    *
    * @implemented
    * @param {Float32Array} transform - source (read only)
-   * @param {Number} [_boneCount] - Carbon signature parity, unused
+   * @param {number} [_boneCount] - Carbon signature parity, unused
    * @param {Float32Array} [_bones] - Carbon signature parity, unused
    * @param {Float32Array} out - caller-owned; receives the result
    * @returns {Float32Array} out
@@ -85,6 +85,7 @@ export class EveChildModifierStretch extends IEveChildTransformModifier
    * endpoint; a nullish value clears it and leaves the SetDestPosition fallback
    * in effect.
    *
+   * @param {object|null} dest The vector function sampled for the endpoint; undefined stores null.
    * @implemented
    * @carbon
    */
@@ -97,6 +98,7 @@ export class EveChildModifierStretch extends IEveChildTransformModifier
    * Copies the fallback stretch endpoint used when no destination vector
    * function is bound, or before one yields a value.
    *
+   * @param {vec3} destPosition The fallback endpoint, copied.
    * @implemented
    * @carbon
    */

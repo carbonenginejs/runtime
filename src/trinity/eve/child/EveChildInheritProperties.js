@@ -606,6 +606,7 @@ export class EveChildInheritProperties extends IRoot
    * property order; a nullish set is ignored, and the set must hold at least as
    * many entries as there are properties.
    *
+   * @param {Array<vec4>|null} colorSet The colors in SOF property order; null or undefined is ignored.
    * @implemented
    * @carbon
    */
@@ -623,6 +624,7 @@ export class EveChildInheritProperties extends IRoot
    * are this object's live storage, not copies, so writes through it change the
    * inherited colours.
    *
+   * @returns {Array<vec4>} The color vectors in SOF property order.
    * @implemented
    * @carbon
    */

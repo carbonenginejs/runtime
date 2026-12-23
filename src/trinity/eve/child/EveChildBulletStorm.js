@@ -107,6 +107,9 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
   /**
    * Carbon EveChildBulletStorm.cpp:70: only instance-source edits rebuild the swarm.
    *
+   * @param {*} names The changed member, matched against "multiplier", "sourceObject" and "sourceLocatorSet" with
+   *   IsMatch.
+   * @returns {boolean} Always true.
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
@@ -226,6 +229,7 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
   /**
    * Carbon method CanChangeState (MAP_METHOD_AND_WRAP).
    *
+   * @returns {boolean} True while the clip sphere is not animating.
    * @implemented
    */
   CanChangeState()
@@ -236,6 +240,7 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
   /**
    * Carbon EveChildBulletStorm::Initialize (cpp:60-64): a loaded storm prepares its resources.
    *
+   * @returns {boolean} Always true.
    * @adapted only a prepared storm prepares again; one not yet used is prepared
    *   by its first use.
    * @carbon
@@ -275,6 +280,7 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
    * PerInstanceVertex on stream 1), the four-corner buffer, the per-instance buffer, and two quads of the shared
    * quad-list index buffer. Adapted: the AL description replaces the native stride/count overload.
    *
+   * @returns {boolean} True when the declaration and the buffers were created.
    * @adapted
    * @carbon
    */
@@ -301,6 +307,8 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
    * Random draws delegate to the matching generator in global/math/random.js.
    * CPU instances are retained; GPU buffers are created only while resource creation is allowed.
    *
+   * @returns {boolean} False without a source object or its locator set, or when the per-instance buffer of a prepared
+   *   storm could not be created; otherwise true.
    * @adapted the CPU instances are built always; the per-instance buffer only for a
    *   prepared storm, and otherwise by _OnPrepareResources, so a build allocates
    *   nothing.
@@ -364,6 +372,8 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
   /**
    * Carbon EveChildBulletStorm::GetRenderables (cpp:84-91): once updated and displayed. Adapted: returns the array.
    *
+   * @param {Array} renderables Receives this storm once it is displayed and updated.
+   * @returns {Array} The same renderables array.
    * @adapted
    * @carbon
    */
@@ -376,6 +386,9 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
   /**
    * Carbon EveChildBulletStorm::GetBoundingSphere (cpp:209-212): reports a sphere without writing one - the storm may be huge.
    *
+   * @param {vec4} _sphere Receives the bounding sphere; not written.
+   * @param {number} [_query] The bounding-sphere query type; unused.
+   * @returns {boolean} Always true.
    * @implemented
    * @carbon
    */
@@ -424,6 +437,7 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
   /**
    * Carbon EveChildBulletStorm::HasTransparentBatches is always false.
    *
+   * @returns {boolean} Always false.
    * @implemented
    * @carbon
    */
@@ -435,6 +449,7 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
   /**
    * Carbon EveChildBulletStorm::GetSortValue is the constant zero.
    *
+   * @returns {number} Always 0.
    * @implemented
    * @carbon
    */
@@ -448,6 +463,10 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
    * instance from stream 1 over the shared quad-list index buffer. Adapted: the effect is asked IsGood before drawing,
    * as the other instanced draws do.
    *
+   * @param {object} batches The batch accumulator that receives the batch.
+   * @param {number} batchType The TriBatchType being collected; only the additive pass draws.
+   * @param {object} perObjectData Per-object data set on the batch.
+   * @param {number} _reason Render reason; unused.
    * @adapted
    * @carbon
    */
@@ -482,6 +501,8 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
    * target blob. Slots past targetBlobs.length are NEVER written - the
    * per-element writes keep Carbon's arena-garbage tail. VS-only payload.
    *
+   * @param {object} accumulator The batch accumulator the record is allocated from.
+   * @returns {object} The filled EveChildBulletStormPerObjectData record.
    * @implemented
    * @carbon
    */
@@ -512,6 +533,8 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
    * sphere is still animating - advances it at the storm's travel speed over the
    * total reach, clamped to -1..1.
    *
+   * @param {object} updateContext Scene-wide EveUpdateContext; supplies the frame delta time.
+   * @param {object} [params] EveChildUpdateParams; supplies the space-object parent.
    * @adapted
    * @carbon
    */
@@ -544,7 +567,11 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
     this._hasUpdated = true;
   }
 
-  /** Carbon's static s_spriteVertexDecl (cpp:113-121). */
+  /**
+   * Carbon's static s_spriteVertexDecl (cpp:113-121).
+   *
+   * @returns {Tr2VertexDefinition} The shared vertex definition, filled on first use.
+   */
   static _VertexDefinition()
   {
     const definition = EveChildBulletStorm._vertexDefinition;

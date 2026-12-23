@@ -57,6 +57,11 @@ export class PlayFX extends IBehavior
    * Carbon PlayFX.cpp:166-200 maintains firing-effect registry membership.
    * Carbon declaration: PlayFX::OnListModified (trinity/trinity/Eve/SpaceObject/Children/Behaviors/PlayFX.h:62).
    *
+   * @param {number} event BLUELISTEVENT bits describing the change.
+   * @param {number} [_key] List key of the change; unused.
+   * @param {number} [_key2] Second list key of the change; unused.
+   * @param {*} [value] The inserted or removed firing effect.
+   * @param {BlueList|null} [list] The list that changed; only generatedFiringEffects is handled.
    * @implemented
    * @carbon
    */
@@ -88,7 +93,9 @@ export class PlayFX extends IBehavior
     }
   }
 
-  /** Installs Carbon's constructor-owned list observers. */
+  /**
+   * Installs Carbon's constructor-owned list observers.
+   */
   constructor()
   {
     super();
@@ -134,6 +141,7 @@ export class PlayFX extends IBehavior
   /**
    * Carbon PlayFX::GetProcessPriority (cpp:25-28).
    *
+   * @returns {number} The behavior priority.
    * @implemented
    * @carbon
    */
@@ -156,6 +164,7 @@ export class PlayFX extends IBehavior
   /**
    * Per-agent scratch record count (Carbon sizeof(PlayFXData)).
    *
+   * @returns {number} Always 1: one scratch record per agent.
    * @adapted Carbon returns a byte size; the JS port models scratch as one plain record per
    *   agent, so any non-zero value means 'has scratch'.
    * @carbon
@@ -168,6 +177,7 @@ export class PlayFX extends IBehavior
   /**
    * Fresh per-agent scratch record (Carbon PlayFXData placement init).
    *
+   * @returns {{effectPlaying: boolean, droneArrived: boolean, oldTarget: vec3}} A fresh scratch record.
    * @adapted Carbon initializes caller-provided raw memory; the JS port returns the fresh
    *   record instead.
    * @carbon
@@ -184,6 +194,7 @@ export class PlayFX extends IBehavior
   /**
    * Carbon IBehavior::UpdateState override (h:55-58).
    *
+   * @param {boolean} state Whether the effects are stopped.
    * @implemented
    * @carbon
    */
@@ -202,7 +213,7 @@ export class PlayFX extends IBehavior
    *   an absent scratch record has no agent state to update.
    * @param {Array} agents - DroneAgent records
    * @param {Array} scratchData - per-agent PlayFXData records
-   * @param {Number} _deltaTime
+   * @param {number} _deltaTime
    * @param {Object} group - owning BehaviorGroup
    * @param {Object} system - owning EveChildBehaviorSystem
    * @param {Array} _dronesInSearchRadius - unused
@@ -317,6 +328,8 @@ export class PlayFX extends IBehavior
   /**
    * Carbon PlayFX::UpdateAsyncronous (cpp:141-148).
    *
+   * @param {object} updateContext Scene-wide EveUpdateContext, passed to each generated effect.
+   * @param {mat4} parentTransform The parent's world transform, passed to each effect's visibility update.
    * @implemented
    * @carbon
    */
@@ -332,6 +345,7 @@ export class PlayFX extends IBehavior
   /**
    * Carbon PlayFX::UpdateSyncronous (cpp:150-156).
    *
+   * @param {object} updateContext Scene-wide EveUpdateContext, passed to each generated effect.
    * @implemented
    * @carbon
    */
@@ -346,6 +360,8 @@ export class PlayFX extends IBehavior
   /**
    * Carbon PlayFX::GetRenderables (cpp:158-164).
    *
+   * @param {Array} renderables Receives each generated effect's renderables.
+   * @returns {Array} The same renderables array.
    * @implemented
    * @carbon
    */
@@ -435,6 +451,7 @@ export class PlayFX extends IBehavior
    * method on the authored effect. A failed clone leaves the count unchanged.
    * Adapted: CloneTo returns the copy or null instead of bool plus an out pointer.
    *
+   * @param {number} agentSize The agent count the effect list is grown or shrunk to.
    * @carbon
    */
   _CheckCount(agentSize)

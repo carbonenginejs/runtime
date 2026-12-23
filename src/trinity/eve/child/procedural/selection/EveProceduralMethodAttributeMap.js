@@ -55,6 +55,8 @@ export class EveProceduralMethodAttributeMap extends IEveProceduralSelectionMeth
    * change reselects. The value argument follows the repo's OnModified duck
    * (field name or field value).
    *
+   * @param {*} [value] The changed member, matched against "seed_temp" with IsMatch.
+   * @returns {boolean} Always true.
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
@@ -101,6 +103,7 @@ export class EveProceduralMethodAttributeMap extends IEveProceduralSelectionMeth
    * Carbon EveProceduralMethodAttributeMap::IsSelectedChildModified
    * (cpp:49-52).
    *
+   * @returns {boolean} Whether the selection changed since GetSelectedChild last ran.
    * @implemented
    * @carbon
    */
@@ -115,6 +118,8 @@ export class EveProceduralMethodAttributeMap extends IEveProceduralSelectionMeth
    * parameter's child ref after loading it - only when it carries a res
    * path.
    *
+   * @returns {object|null} The selected parameter's EveChildRef once loaded, or null when the index is out of range or
+   *   the child has no resource path.
    * @implemented
    * @carbon
    */
@@ -145,6 +150,8 @@ export class EveProceduralMethodAttributeMap extends IEveProceduralSelectionMeth
    * reselect once any parameter reports itself modified, clearing the flags
    * on the way.
    *
+   * @param {object} _updateContext Scene-wide EveUpdateContext; unused.
+   * @param {object} _params EveChildUpdateParams; unused.
    * @implemented
    * @carbon
    */
@@ -168,6 +175,7 @@ export class EveProceduralMethodAttributeMap extends IEveProceduralSelectionMeth
   /**
    * Carbon returns the owned volume vector by reference (cpp:93-96).
    *
+   * @returns {Array} The debug volumes.
    * @implemented
    * @carbon
    */

@@ -205,7 +205,11 @@ export class EveChildExplosion extends EveChildContainer
   @type.float32
   localDuration = 0;
 
-  /** Blue read-only alias for m_objects (EveChildExplosion_Blue.cpp:108): the spawned explosions. */
+  /**
+   * Blue read-only alias for m_objects (EveChildExplosion_Blue.cpp:108): the spawned explosions.
+   *
+   * @returns {BlueList} The objects list holding the spawned explosions.
+   */
   @type.list("EveSpaceObjectChild")
   get generatedLocalExplosions()
   {

@@ -158,6 +158,7 @@ export class EveChildQuad extends EveSpaceObjectChild
    * Caches the effect key and rebuilds static local transforms
    * (EveChildQuad.cpp:53-65).
    *
+   * @returns {boolean} Always true.
    * @implemented
    * @carbon
    */
@@ -180,6 +181,7 @@ export class EveChildQuad extends EveSpaceObjectChild
   /**
    * The quad's name.
    *
+   * @returns {string} The quad name.
    * @implemented
    */
   GetName()
@@ -190,6 +192,7 @@ export class EveChildQuad extends EveSpaceObjectChild
   /**
    * Sets the quad's name, coercing the value to a string.
    *
+   * @param {string} name The new name; null or undefined stores an empty string.
    * @implemented
    */
   SetName(name)
@@ -217,6 +220,7 @@ export class EveChildQuad extends EveSpaceObjectChild
   /**
    * Registers the effect bucket with a quad renderer (EveChildQuad.cpp:87-93).
    *
+   * @param {Tr2QuadRenderer} quadRenderer The quad renderer the effect is registered with.
    * @implemented
    * @carbon
    */
@@ -238,6 +242,8 @@ export class EveChildQuad extends EveSpaceObjectChild
   /**
    * Submits the current instance record when visible (EveChildQuad.cpp:95-101).
    *
+   * @param {object} _frustum The TriFrustum; unused.
+   * @param {Tr2QuadRenderer} quadRenderer The quad renderer that receives the packed instance record.
    * @adapted Trinity packs Carbon's mixed float32/float16 record into terminal
    *   bytes before direct submission to the injected renderer.
    * @carbon
@@ -253,6 +259,8 @@ export class EveChildQuad extends EveSpaceObjectChild
   /**
    * Quads render through the quad renderer, never as renderables (EveChildQuad.cpp:103-105).
    *
+   * @param {Array} renderables The renderables array, left unchanged.
+   * @returns {Array} The same renderables array.
    * @adapted
    */
   GetRenderables(renderables)
@@ -264,6 +272,9 @@ export class EveChildQuad extends EveSpaceObjectChild
    * Unit quad bound: sphere (0,0,0,sqrt(2)) transformed by the world transform
    * (EveChildQuad.cpp:107-112).
    *
+   * @param {vec4} out Receives the world centre in xyz and radius in w.
+   * @param {number} [_query] The bounding-sphere query type; unused.
+   * @returns {boolean} Always true.
    * @implemented
    * @carbon
    */
@@ -277,6 +288,7 @@ export class EveChildQuad extends EveSpaceObjectChild
   /**
    * Always false: a quad renders only through the quad renderer, never as a transparent batch.
    *
+   * @returns {boolean} Always false.
    * @implemented
    * @carbon
    */
@@ -288,6 +300,11 @@ export class EveChildQuad extends EveSpaceObjectChild
   /**
    * Carbon's batch hook is empty - quads only draw through the quad renderer (EveChildQuad.cpp:119-121).
    *
+   * @param {object} _batches The batch accumulator; unused.
+   * @param {number} _batchType The TriBatchType; unused.
+   * @param {object} _perObjectData Per-object data; unused.
+   * @param {number} _reason Render reason; unused.
+   * @returns {boolean} Always false.
    * @adapted
    * @carbon
    */
@@ -299,6 +316,7 @@ export class EveChildQuad extends EveSpaceObjectChild
   /**
    * Distance from the view position to the world translation (EveChildQuad.cpp:123-128).
    *
+   * @returns {number} Distance from the view position to the world translation.
    * @implemented
    * @carbon
    */
@@ -315,6 +333,8 @@ export class EveChildQuad extends EveSpaceObjectChild
    * Edit-mode effect-key refresh (EveChildQuad.cpp:131-149): when the effect
    * hash changes the quad re-registers its renderer bucket.
    *
+   * @param {EveUpdateContext} _updateContext Scene-wide update context; unused.
+   * @param {object} _params EveChildUpdateParams; unused.
    * @implemented
    * @carbon
    */
@@ -346,6 +366,8 @@ export class EveChildQuad extends EveSpaceObjectChild
    * D3D-row-major / GL-column-major byte layout is the column-stride pattern
    * (m[0],m[4],m[8],m[12]) etc. - matching the Carbon Float4x3 packing rule.
    *
+   * @param {EveUpdateContext} _updateContext Scene-wide update context; unused.
+   * @param {object} params EveChildUpdateParams; supplies localToWorldTransform.
    * @implemented
    * @carbon
    */
@@ -370,6 +392,9 @@ export class EveChildQuad extends EveSpaceObjectChild
    * Frustum/screen-size visibility for the unit quad bound
    * (EveChildQuad.cpp:173-196).
    *
+   * @param {EveUpdateContext} updateContext Scene-wide update context; supplies the frustum and LOD factor.
+   * @param {mat4} _parentTransform Parent-to-world transform; unused.
+   * @param {number} _parentLod LOD of the owner space object; unused.
    * @implemented
    * @carbon
    */
@@ -413,6 +438,7 @@ export class EveChildQuad extends EveSpaceObjectChild
   /**
    * Carbon declares ChangeLOD inline empty (EveChildQuad.h:40).
    *
+   * @param {number} _lod The owner's new LOD; unused.
    * @adapted
    */
   ChangeLOD(_lod)
@@ -422,6 +448,8 @@ export class EveChildQuad extends EveSpaceObjectChild
   /**
    * Quads carry no per-object data (EveChildQuad.cpp:203-206).
    *
+   * @param {object} _accumulator The batch accumulator; unused.
+   * @returns {null} Always null.
    * @implemented
    * @carbon
    */
@@ -436,6 +464,7 @@ export class EveChildQuad extends EveSpaceObjectChild
    * half4 color and a half2 brightness. Element records mirror the Carbon
    * Tr2VertexDefinition::Add(type, usage, usageIndex, stream, stepRate) calls.
    *
+   * @returns {Tr2VertexDefinition} The shared quad vertex definition.
    * @adapted Tr2VertexDefinition is a native layout builder; the same elements
    *   are published as a frozen descriptor list though the draw itself is not
    *   ported yet.

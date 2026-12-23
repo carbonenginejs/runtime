@@ -84,6 +84,7 @@ export class EveProceduralMethodRandom extends IEveProceduralSelectionMethod
   /**
    * Carbon EveProceduralMethodRandom::Initialize (cpp:21-25).
    *
+   * @returns {boolean} Always true.
    * @implemented
    * @carbon
    */
@@ -97,6 +98,8 @@ export class EveProceduralMethodRandom extends IEveProceduralSelectionMethod
    * Carbon EveProceduralMethodRandom::OnModified (cpp:27-35): a seed change
    * reselects. The value argument follows the repo's OnModified duck.
    *
+   * @param {*} [value] The changed member, matched against "seed_temp" with IsMatch.
+   * @returns {boolean} Always true.
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
@@ -115,6 +118,11 @@ export class EveProceduralMethodRandom extends IEveProceduralSelectionMethod
    * Carbon EveProceduralMethodRandom::OnListModified (cpp:37-43): a
    * non-loading change to the parameter list regenerates the weight map.
    *
+   * @param {number} event BLUELISTEVENT bits describing the change.
+   * @param {number} _key List key of the change; unused.
+   * @param {number} _key2 Second list key of the change; unused.
+   * @param {*} _value The inserted or removed item; unused.
+   * @param {BlueList} list The list that changed; only parameters is handled.
    * @implemented
    * @carbon
    */
@@ -183,6 +191,7 @@ export class EveProceduralMethodRandom extends IEveProceduralSelectionMethod
   /**
    * Carbon EveProceduralMethodRandom::IsSelectedChildModified (cpp:84-87).
    *
+   * @returns {boolean} Whether the selection changed since GetSelectedChild last ran.
    * @implemented
    * @carbon
    */
@@ -197,6 +206,8 @@ export class EveProceduralMethodRandom extends IEveProceduralSelectionMethod
    * parameter's child ref after loading it - only when it carries a res
    * path.
    *
+   * @returns {object|null} The selected parameter's EveChildRef once loaded, or null when the index is out of range or
+   *   the child has no resource path.
    * @implemented
    * @carbon
    */
@@ -227,6 +238,8 @@ export class EveProceduralMethodRandom extends IEveProceduralSelectionMethod
    * regenerate the weight map and reselect once any parameter reports itself
    * modified, clearing the flags on the way.
    *
+   * @param {object} _updateContext Scene-wide EveUpdateContext; unused.
+   * @param {object} _params EveChildUpdateParams; unused.
    * @implemented
    * @carbon
    */
@@ -251,6 +264,7 @@ export class EveProceduralMethodRandom extends IEveProceduralSelectionMethod
   /**
    * Carbon returns the owned volume vector by reference (cpp:129-132).
    *
+   * @returns {Array} The debug volumes.
    * @implemented
    * @carbon
    */
@@ -264,6 +278,8 @@ export class EveProceduralMethodRandom extends IEveProceduralSelectionMethod
    * (cpp:134-144): only the named seed variable is accepted; a changed value
    * reselects.
    *
+   * @param {string} name The variable name; only seedName is accepted.
+   * @param {number} value The seed value; a change reselects.
    * @implemented
    * @carbon
    */
@@ -284,6 +300,7 @@ export class EveProceduralMethodRandom extends IEveProceduralSelectionMethod
    * Carbon EveProceduralMethodRandom::GetProceduralMethodVariable
    * (cpp:146-154).
    *
+   * @returns {string} The seed variable name, or "nameMissing" when it is empty.
    * @implemented
    * @carbon
    */

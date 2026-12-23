@@ -35,7 +35,7 @@ export class EveChildModifierHalo extends IEveChildTransformModifier
    *
    * @implemented
    * @param {Float32Array} transform - source (read only)
-   * @param {Number} [boneCount] - Carbon signature parity, unused
+   * @param {number} [boneCount] - Carbon signature parity, unused
    * @param {Float32Array} [bones] - Carbon signature parity, unused
    * @param {Float32Array} out - caller-owned; receives the result
    * @returns {Float32Array} out

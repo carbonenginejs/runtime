@@ -109,7 +109,7 @@ export class EveKDdroneManagementTree extends IRoot
    *
    * @implemented
    * @param {Array} agents - DroneAgent records
-   * @param {Number} numberOfBehaviors
+   * @param {number} numberOfBehaviors
    * @carbon
    */
   CreateTree(agents, numberOfBehaviors)
@@ -150,7 +150,7 @@ export class EveKDdroneManagementTree extends IRoot
    * invariant broke (Carbon UpdateTree, cpp:44-55).
    *
    * @implemented
-   * @param {Number} dt - delta time in seconds
+   * @param {number} dt - delta time in seconds
    * @carbon
    */
   UpdateTree(dt)
@@ -200,8 +200,8 @@ export class EveKDdroneManagementTree extends IRoot
    *
    * @implemented
    * @param {Array} agents - DroneAgent records
-   * @param {Array<Number>} ranges - per-behavior search radii (-1 = don't care)
-   * @param {Number} behaviorGroupBoundingSphereRadius
+   * @param {Array<number>} ranges - per-behavior search radii (-1 = don't care)
+   * @param {number} behaviorGroupBoundingSphereRadius
    * @returns {Array} groupSearchReturnInfoBlock
    * Carbon declaration: EveKDdroneManagementTree::FindDronesInRange (trinity/trinity/Eve/SpaceObject/Children/Behaviors/EveKDdroneManagementTree.h:23).
    * @carbon
@@ -259,6 +259,10 @@ export class EveKDdroneManagementTree extends IRoot
    * active range for each agent and run the recursive helper with the
    * agent's running index into the neighbour buckets.
    *
+   * @param {Array} infoBlock The result lists, indexed by behavior and agent.
+   * @param {object|null} node The tree root.
+   * @param {Array} agents The agents to search for.
+   * @param {Array} searchRanges The search ranges, sorted by descending radius.
    * @carbon
    */
   _SearchThroughTree(infoBlock, node, agents, searchRanges)
@@ -275,6 +279,7 @@ export class EveKDdroneManagementTree extends IRoot
   /**
    * Rebuilds the node shells, with default plane, bounds and null children, over the current live agents.
    *
+   * @param {Array} agents The live agents.
    * @carbon
    */
   _ChangeAgentsIntoAgentRefs(agents)
@@ -299,6 +304,10 @@ export class EveKDdroneManagementTree extends IRoot
   /**
    * Recursively median-splits a range of agent references along an axis, building the tree node by node and cycling the split axis at each level.
    *
+   * @param {number} b First index of the range.
+   * @param {number} e Last index of the range, inclusive.
+   * @param {number} planeType The PlaneType axis to split on.
+   * @returns {object|null} The subtree's root node, or null for an empty range.
    * @carbon
    */
   _SplitSort(b, e, planeType)
@@ -338,6 +347,10 @@ export class EveKDdroneManagementTree extends IRoot
   /**
    * Stamps the given split plane on a subrange of agent references and sorts that subrange along that axis.
    *
+   * @param {Array} refs The node references.
+   * @param {number} b First index of the subrange.
+   * @param {number} endExclusive One past the last index of the subrange.
+   * @param {number} planeType The PlaneType axis to sort along.
    * @carbon
    */
   _SortByAxis(refs, b, endExclusive, planeType)
@@ -361,6 +374,8 @@ export class EveKDdroneManagementTree extends IRoot
   /**
    * Recursively checks a node's split invariant against its children and re-splits that subtree from scratch when it no longer holds.
    *
+   * @param {object|null} node The subtree root.
+   * @returns {object|null} The subtree root, re-split when its invariant broke; null for null.
    * @carbon
    */
   _CompareNodeToChildren(node)
@@ -391,6 +406,10 @@ export class EveKDdroneManagementTree extends IRoot
   /**
    * Whether a node and its relevant subtree all sit at or below a coordinate on an axis.
    *
+   * @param {object|null} node The subtree root.
+   * @param {number} n The coordinate to compare against.
+   * @param {number} planeType The PlaneType axis.
+   * @returns {boolean} True when the subtree sits at or below n on the axis.
    * @carbon
    */
   _IsBiggestOnAxis(node, n, planeType)
@@ -414,6 +433,10 @@ export class EveKDdroneManagementTree extends IRoot
   /**
    * Whether a node and its relevant subtree all sit at or above a coordinate on an axis.
    *
+   * @param {object|null} node The subtree root.
+   * @param {number} n The coordinate to compare against.
+   * @param {number} planeType The PlaneType axis.
+   * @returns {boolean} True when the subtree sits at or above n on the axis.
    * @carbon
    */
   _IsSmallestOnAxis(node, n, planeType)
@@ -438,6 +461,9 @@ export class EveKDdroneManagementTree extends IRoot
   /**
    * Recursively searches for the agent closest to a position, pruning subtrees that cannot beat the current best distance.
    *
+   * @param {vec3} pos The position to search from.
+   * @param {object|null} node The subtree root.
+   * @param {{agent: object, rangeBetween: number}} closest The best match so far, updated in place.
    * @carbon
    */
   _FindClosestAgentRecursive(pos, node, closest)
@@ -480,6 +506,11 @@ export class EveKDdroneManagementTree extends IRoot
   /**
    * Recursively collects one agent's neighbours into the per-behaviour result lists for each configured radius, narrowing the active range as the widest one fills.
    *
+   * @param {Array} closeAgents The result lists, indexed by behavior and agent.
+   * @param {object|null} node The subtree root.
+   * @param {object} agent The agent whose neighbours are collected.
+   * @param {Array} ranges The search ranges, sorted by descending radius.
+   * @param {number} c Index of the agent in the result lists.
    * @carbon
    */
   _SearchThroughTreeHelperFunction(closeAgents, node, agent, ranges, c)
@@ -533,6 +564,10 @@ export class EveKDdroneManagementTree extends IRoot
   // Descending-radius ordering (Carbon compareRef for SearchRange, h:81-84).
   /**
    * Orders search ranges by descending radius.
+   *
+   * @param {{radius: number}} lhs The first search range.
+   * @param {{radius: number}} rhs The second search range.
+   * @returns {number} Positive when rhs has the larger radius.
    */
   static _CompareSearchRanges(lhs, rhs)
   {
@@ -544,6 +579,12 @@ export class EveKDdroneManagementTree extends IRoot
   /**
    * Appends a found neighbour to every behaviour's result list whose radius it still falls within, stopping at the first it falls outside.
    *
+   * @param {Array} closeAgents The result lists, indexed by behavior and agent.
+   * @param {object} node The node holding the found agent.
+   * @param {number} dist Squared distance to the found agent.
+   * @param {Array} ranges The search ranges, sorted by descending radius.
+   * @param {number} activeRange Index of the first range to test.
+   * @param {number} agentNbr Index of the searching agent in the result lists.
    * @carbon
    */
   static _AddAgentToSearchLists(closeAgents, node, dist, ranges, activeRange, agentNbr)
@@ -691,6 +732,8 @@ export class EveKDdroneManagementTree extends IRoot
   /**
    * Cycles the split axis in the order X, Y, Z and back to X.
    *
+   * @param {number} planeType The current PlaneType axis.
+   * @returns {number} The next PlaneType axis.
    * @carbon
    */
   static _FindNextSplitAxis(planeType)

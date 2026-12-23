@@ -281,6 +281,7 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
   /**
    * Rebuilds static local transforms (EveChildParticleSystem.cpp:43-50).
    *
+   * @returns {boolean} Always true.
    * @implemented
    * @carbon
    */
@@ -297,6 +298,8 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
    * Carbon re-registers the renderable component when m_reflectionMode or
    * m_display change (EveChildParticleSystem.cpp:71-78).
    *
+   * @param {*} value The changed member, matched against "reflectionMode" and "display" with IsMatch.
+   * @returns {boolean} Always true.
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
@@ -313,6 +316,7 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
   /**
    * The particle system child's name.
    *
+   * @returns {string} The child name.
    * @implemented
    */
   GetName()
@@ -323,6 +327,7 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
   /**
    * Sets the particle system child's name, coercing the value to a string.
    *
+   * @param {string} name The new name; null or undefined stores an empty string.
    * @implemented
    */
   SetName(name)
@@ -352,6 +357,9 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
    * sphere, then per-system view-dependent updates
    * (EveChildParticleSystem.cpp:100-121).
    *
+   * @param {object} updateContext Scene-wide EveUpdateContext; supplies the frustum and LOD factor.
+   * @param {mat4} _parentTransform Parent-to-world transform; unused.
+   * @param {number} _parentLod LOD of the owner space object; unused.
    * @implemented
    * @carbon
    */
@@ -381,6 +389,8 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
    * Stateless visibility probe used by the entity layer
    * (EveChildParticleSystem.cpp:123-127).
    *
+   * @param {object} updateContext Scene-wide EveUpdateContext; supplies the frustum and LOD factor.
+   * @returns {boolean} True when the bounding sphere is in the frustum and the LOD sphere is large enough on screen.
    * @implemented
    * @carbon
    */
@@ -395,6 +405,8 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
    * Sorts particles and publishes this child as a renderable when visible
    * (EveChildParticleSystem.cpp:130-143).
    *
+   * @param {Array} renderables Receives this child while it is visible.
+   * @returns {Array} The same renderables array.
    * @adapted returns the caller-owned array for JS chaining; Carbon returns void.
    * @carbon
    */
@@ -415,6 +427,9 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
   /**
    * Copies the world-space mesh bound when built (EveChildParticleSystem.cpp:145-153).
    *
+   * @param {vec4} out Receives the world centre in xyz and radius in w.
+   * @param {number} [_query] The bounding-sphere query type; unused.
+   * @returns {boolean} False before the sphere is built, otherwise true.
    * @implemented
    * @carbon
    */
@@ -431,6 +446,7 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
   /**
    * Whether the assigned mesh has transparent areas, when the child is displayed and a mesh is set.
    *
+   * @returns {boolean} True when displayed and the mesh has transparent areas.
    * @implemented
    * @carbon
    */
@@ -447,6 +463,11 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
    * Delegates the selected mesh areas at Carbon's maximum screen size, reversing
    * winding for reflection renders (EveChildParticleSystem.cpp:155-161).
    *
+   * @param {object} batches The batch accumulator, passed to the mesh.
+   * @param {number} batchType The TriBatchType whose mesh areas are drawn.
+   * @param {object} perObjectData Per-object data, passed to the mesh.
+   * @param {number} [reason] The Tr2RenderReason; reflection reverses the winding.
+   * @returns {boolean} Whether the mesh committed a batch.
    * @adapted Returns whether JavaScript mesh delegation committed a batch; Carbon's void
    *   method exposes no result.
    * @carbon
@@ -476,6 +497,7 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
   /**
    * Distance from the view position to the world translation (EveChildParticleSystem.cpp:173-178).
    *
+   * @returns {number} Distance from the view position to the world translation.
    * @implemented
    * @carbon
    */
@@ -491,6 +513,8 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
   /**
    * Carbon method GetPerObjectData (EveChildParticleSystem.cpp:180-195).
    *
+   * @param {object} accumulator The batch accumulator the record is allocated from.
+   * @returns {object} The filled EveBasicPerObjectData record.
    * @adapted Carbon's transient EveBasicPerObjectData fill (cpp:182-194): world/worldLast
    *   transposed, worldInverse = Inverse(world). Trinity Allocs the record from the
    *   accumulator's store and Sets logical values by name (the store transposes per the engine
@@ -514,6 +538,8 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
   /**
    * Carbon's synchronous pass is empty (EveChildParticleSystem.cpp:197-199).
    *
+   * @param {object} _updateContext Scene-wide EveUpdateContext; unused.
+   * @param {object} _params EveChildUpdateParams; unused.
    * @adapted
    * @carbon
    */
@@ -528,6 +554,8 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
    * Adapted: Renderer-global frustum state is read from the update context, and
    * emitter/system updates use the backend-neutral argument record.
    *
+   * @param {object} updateContext Scene-wide EveUpdateContext; supplies the frustum and time.
+   * @param {object} params EveChildUpdateParams; supplies localToWorldTransform and the bones.
    * @adapted the existing JS particle update-argument record uses seconds.
    *   Convert the raw context ticks only at that boundary; GetTime retains its
    *   native tick contract. Native consumers instead convert the tick difference
@@ -631,6 +659,7 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
    * Clamps each system's particle budget when the parent's LOD changed
    * (EveChildParticleSystem.cpp:295-318).
    *
+   * @param {number} lod The owner's new LOD.
    * @implemented
    * @carbon
    */
@@ -702,6 +731,7 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
   /**
    * Carbon method AddTransformModifier (EveChildParticleSystem.cpp:344-347).
    *
+   * @param {object} modifier The transform modifier to append.
    * @implemented
    * @carbon
    */

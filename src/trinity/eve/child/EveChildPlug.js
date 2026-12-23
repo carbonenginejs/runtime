@@ -165,6 +165,7 @@ export class EveChildPlug extends EveSpaceObjectChild
   /**
    * Registers hydrated children and links hydrated controllers.
    *
+   * @returns {boolean} Always true.
    * @implemented
    * @carbon
    */
@@ -206,6 +207,11 @@ export class EveChildPlug extends EveSpaceObjectChild
    * child-registration helper and, while this plug is in a registry, register
    * or unregister as entities.
    *
+   * @param {number} event BLUELISTEVENT bits describing the change.
+   * @param {number} [_key] List key of the change; unused.
+   * @param {number} [_key2] Second list key of the change; unused.
+   * @param {*} [value] The inserted or removed item.
+   * @param {BlueList|null} [list] The list that changed: controllers or objects.
    * @implemented
    * @carbon
    */
@@ -314,6 +320,7 @@ export class EveChildPlug extends EveSpaceObjectChild
   /**
    * Propagates the owning space object through the plugged subtree.
    *
+   * @param {object|null} owner The owner space object.
    * @implemented
    * @carbon
    */
@@ -327,6 +334,7 @@ export class EveChildPlug extends EveSpaceObjectChild
   /**
    * Propagates a modular part tag through the plugged subtree.
    *
+   * @param {number} tag The part tag, stored as an unsigned 32-bit value.
    * @implemented
    * @carbon
    */
@@ -341,6 +349,7 @@ export class EveChildPlug extends EveSpaceObjectChild
   /**
    * Carbon method HandleControllerEvent (MAP_METHOD_AND_WRAP).
    *
+   * @param {string} name Controller event name, sent to every controller.
    * @implemented
    */
   HandleControllerEvent(name)
@@ -351,6 +360,8 @@ export class EveChildPlug extends EveSpaceObjectChild
   /**
    * Carbon method SetControllerVariable (MAP_METHOD_AND_WRAP).
    *
+   * @param {string} name Controller variable name.
+   * @param {number} value Controller variable value, recorded and set on the controllers and objects.
    * @implemented
    */
   SetControllerVariable(name, value)
@@ -405,6 +416,8 @@ export class EveChildPlug extends EveSpaceObjectChild
   /**
    * Carbon EveChildPlug::PlayCurveSet (cpp:294-303).
    *
+   * @param {string} name Name of the curve sets to play.
+   * @param {string} [rangeName] Name of the range to play; empty plays the whole set.
    * @implemented
    * @carbon
    */
@@ -420,6 +433,7 @@ export class EveChildPlug extends EveSpaceObjectChild
   /**
    * Carbon EveChildPlug::StopCurveSet (cpp:305-314).
    *
+   * @param {string} name Name of the curve sets to stop.
    * @implemented
    * @carbon
    */
@@ -435,6 +449,8 @@ export class EveChildPlug extends EveSpaceObjectChild
   /**
    * Carbon EveChildPlug::UpdateCurveSet (cpp:316-325).
    *
+   * @param {string} name Name of the curve sets to sample.
+   * @param {number} time The time to sample at.
    * @implemented
    * @carbon
    */
@@ -450,6 +466,8 @@ export class EveChildPlug extends EveSpaceObjectChild
   /**
    * Carbon EveChildPlug::GetCurveSetDuration (cpp:327-339): the longest over the curve-set-owning objects.
    *
+   * @param {string} name Name of the curve sets to measure.
+   * @returns {number} The longest duration over the objects, or 0.
    * @implemented
    * @carbon
    */
@@ -467,6 +485,9 @@ export class EveChildPlug extends EveSpaceObjectChild
   /**
    * Carbon EveChildPlug::GetRangeDuration (cpp:341-353): the longest over the curve-set-owning objects.
    *
+   * @param {string} name Name of the curve sets to measure.
+   * @param {string} rangeName Name of the range to measure.
+   * @returns {number} The longest range duration over the objects, or 0.
    * @implemented
    * @carbon
    */
@@ -798,6 +819,8 @@ export class EveChildPlug extends EveSpaceObjectChild
   /**
    * Carbon GetEffectChildByName (EveChildPlug.cpp:422-433): the first object with that name.
    *
+   * @param {string} name The child name to find.
+   * @returns {EveSpaceObjectChild|null} The first object with that name, or null.
    * @implemented
    * @carbon
    */
@@ -873,6 +896,8 @@ export class EveChildPlug extends EveSpaceObjectChild
   /**
    * Carbon EveChildPlug::FindSoundEmitter (cpp:486-500): the first child emitter of that name.
    *
+   * @param {string} name The emitter name to find.
+   * @returns {object|null} The first matching emitter of a child, or null.
    * @implemented
    * @carbon
    */

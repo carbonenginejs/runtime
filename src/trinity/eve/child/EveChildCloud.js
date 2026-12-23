@@ -231,6 +231,7 @@ export class EveChildCloud extends ITr2Renderable
   /**
    * Recreates native geometry; explicit destruction replaces C++ buffer assignment.
    *
+   * @returns {boolean} Always true.
    * @adapted explicit destruction replaces C++ buffer assignment, and only a
    *   prepared cloud prepares again; one not yet used is prepared by its first
    *   use.
@@ -247,6 +248,8 @@ export class EveChildCloud extends ITr2Renderable
    * Carbon OnModified (cpp:200-209): a new tessellation level drops the vertex
    * and index buffers and prepares them again. The vertex declaration is kept.
    *
+   * @param {*} [value] The changed member, matched against "preTesselationLevel" with IsMatch.
+   * @returns {boolean} Always true.
    * @adapted only a prepared cloud prepares again; one not yet used is prepared
    *   by its first use.
    * @carbon
@@ -296,6 +299,7 @@ export class EveChildCloud extends ITr2Renderable
   /**
    * Builds Carbon's staggered float2 grid and uint16 LODs (cpp:280-350).
    *
+   * @returns {boolean} False when a buffer or the vertex declaration could not be created, otherwise true.
    * @adapted the AL description replaces the native stride/count overload.
    *   Native quirks retained: LODs stop ABOVE 16, and uint16 indices wrap.
    * @carbon
@@ -363,6 +367,7 @@ export class EveChildCloud extends ITr2Renderable
   /**
    * Collects only visible, updated clouds with prepared geometry (cpp:218-230).
    *
+   * @param {Array} renderables Receives this cloud when it is visible, updated and its geometry is prepared.
    * @implemented
    * @carbon
    */
@@ -377,6 +382,7 @@ export class EveChildCloud extends ITr2Renderable
   /**
    * Distance from the renderer's view, less the scaled sorting radius (cpp:247-252).
    *
+   * @returns {number} Distance from the view position to the cloud, less the scaling length times sortingModifier.
    * @implemented
    * @carbon
    */
@@ -392,6 +398,9 @@ export class EveChildCloud extends ITr2Renderable
    * Carbon creates a local batch and Commit copies it (TriRenderBatch.h:333-349).
    * The JS accumulator retains ownership, so each submission needs a fresh batch.
    *
+   * @param {object} batches The batch accumulator that receives the batch.
+   * @param {number} batchType The TriBatchType being collected; only the transparent pass draws.
+   * @param {object} perObjectData Per-object data set on the batch.
    * @adapted
    * @carbon
    */
@@ -414,6 +423,8 @@ export class EveChildCloud extends ITr2Renderable
   /**
    * Fills the native 19-register VS block and selects grid LOD (cpp:352-407).
    *
+   * @param {object} accumulator The batch accumulator the record is allocated from.
+   * @returns {object|null} The filled per-object record, or null when none could be allocated.
    * @adapted RawData owns the single GPU transpose. Empty clipped bounds use a zero-area rectangle,
    *   replacing the donor's uninitialized points[0] read when every point is clipped.
    * @carbon
@@ -511,6 +522,8 @@ export class EveChildCloud extends ITr2Renderable
   /**
    * Advances the editable volume, composes local SRT with its live parent and refreshes bounds.
    *
+   * @param {object} updateContext Scene-wide EveUpdateContext; supplies the time for the editable volume.
+   * @param {object} params EveChildUpdateParams; supplies the child or space-object parent.
    * @implemented
    * @carbon
    */
@@ -541,6 +554,8 @@ export class EveChildCloud extends ITr2Renderable
   /**
    * Refreshes bounds from the transform finalized by the sync pass.
    *
+   * @param {object} _updateContext Scene-wide EveUpdateContext; unused.
+   * @param {object} _params EveChildUpdateParams; unused.
    * @implemented
    * @carbon
    */
@@ -552,6 +567,9 @@ export class EveChildCloud extends ITr2Renderable
   /**
    * Applies Carbon's display, frustum and minimum-screen-size visibility gate.
    *
+   * @param {object} updateContext Scene-wide EveUpdateContext; supplies the frustum and LOD factor.
+   * @param {mat4} _parentTransform Parent-to-world transform; unused.
+   * @param {number} _parentLod LOD of the owner space object; unused.
    * @implemented
    * @carbon
    */
@@ -568,6 +586,9 @@ export class EveChildCloud extends ITr2Renderable
   /**
    * Copies the current world-space sphere and always reports it available.
    *
+   * @param {vec4} out Receives the world centre in xyz and radius in w.
+   * @param {number} [_query] The bounding-sphere query type; unused.
+   * @returns {boolean} Always true.
    * @implemented
    * @carbon
    */
@@ -580,6 +601,8 @@ export class EveChildCloud extends ITr2Renderable
   /**
    * Copies the transform composed during the last sync pass.
    *
+   * @param {mat4} out Receives the world transform.
+   * @returns {mat4} The out matrix.
    * @implemented
    * @carbon
    */
@@ -591,6 +614,7 @@ export class EveChildCloud extends ITr2Renderable
   /**
    * Carbon always routes this legacy cloud through transparent rendering.
    *
+   * @returns {boolean} Always true.
    * @implemented
    * @carbon
    */
@@ -602,6 +626,10 @@ export class EveChildCloud extends ITr2Renderable
   /**
    * Projects the clipped cube to screen bounds (EveChildCloud.cpp:69-160).
    *
+   * @param {vec4} out Receives the screen bounds as minX, minY, maxX, maxY in -1..1.
+   * @param {mat4} worldView The world-view transform applied to the unit cube corners.
+   * @param {mat4} projection The projection applied to the clipped points.
+   * @param {object} scratch Scratch vectors: vec4_0 and vec3_1 to vec3_8.
    * @adapted visit the 12 unique edges instead of duplicated per-face edges;
    *   repeated candidates cannot change extrema. The all-points-clipped native
    *   bug reads uninitialized points[0]; use an explicit zero-area rectangle.

@@ -318,6 +318,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * Carbon MAP_PROPERTY "lightmapDirty" over IsLightmapDirty/MarkLightmapDirty
    * (EveChildCloud2_Blue.cpp:38): setting it also zeroes the dirty offset.
    *
+   * @returns {boolean} Whether the lightmap is dirty.
    * @implemented
    */
   @type.boolean
@@ -329,6 +330,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
   /**
    * Marks the lightmap dirty or clean and restarts the slice offset.
    *
+   * @param {boolean} value Whether the lightmap is dirty.
    * @implemented
    */
   set lightmapDirty(value)
@@ -504,6 +506,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
   /**
    * Rebinds effects and resets the vertex buffer (EveChildCloud2.cpp:165-180).
    *
+   * @returns {boolean} Always true.
    * @adapted only a prepared cloud prepares again; one not yet used is prepared
    *   by its first use.
    * @carbon
@@ -522,6 +525,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * (EveChildCloud2.cpp:435-514). Adapted: descriptions express the AL overload.
    * Carbon does not check either buffer creation result; preserve that flow.
    *
+   * @returns {boolean} Always true; buffer creation results are not checked.
    * @adapted
    * @carbon
    */
@@ -550,6 +554,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * Carbon: trinity/Eve/SpaceObject/Children/EveChildCloud2.cpp:408-508;
    *   lightmaps rebuild at cpp:268-289, 302-376 and 603-655.
    *
+   * @param {number} [storage] TriStorageFlags being released; managed memory also zeroes lightmapWidth.
    * @adapted idle release also destroys cube buffers and lightmaps retained by
    *   Carbon; explicit AL destruction frees registered storage without member RAII.
    * @carbon
@@ -588,6 +593,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
   /**
    * Creates Carbon's sampled 1x1x1 RG8 fallback (cpp:268-289).
    *
+   * @param {object} [context] The render context the texture is created on; the main-thread context by default.
    * @adapted AL options express the native Create overload.
    * @carbon
    */
@@ -604,6 +610,11 @@ export class EveChildCloud2 extends EveSpaceObjectChild
   /**
    * Maintains light-owner membership on native list events (cpp:124-146).
    *
+   * @param {number} event BLUELISTEVENT bits describing the change.
+   * @param {number} _key List key of the change; unused.
+   * @param {number} _key2 Second list key of the change; unused.
+   * @param {*} _value The inserted or removed item; unused.
+   * @param {BlueList} list The list that changed; only the lights list is handled.
    * @implemented
    * @carbon
    */
@@ -684,6 +695,8 @@ export class EveChildCloud2 extends EveSpaceObjectChild
   /**
    * Native EveChildCloud2.cpp:182-204: refresh affected registrations and effects.
    *
+   * @param {*} names The changed member, matched with IsMatch against the members that need a refresh.
+   * @returns {boolean} Always true.
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
@@ -747,6 +760,8 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * re-stamped by the volumetric batch path (GetVolumetricBatches cpp:283),
    * deliberately NOT by the reflection path.
    *
+   * @param {object} updateContext Scene-wide EveUpdateContext; supplies the time for the texture animation.
+   * @param {object} _params EveChildUpdateParams; unused.
    * @adapted
    * @carbon
    */
@@ -820,6 +835,8 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * kept verbatim: the .z offset scrolls by mapTiling.y, cpp:703); adjusted
    * min screen size (cpp:706); hasUpdated stamp (cpp:707).
    *
+   * @param {object} updateContext Scene-wide EveUpdateContext.
+   * @param {object} params EveChildUpdateParams; supplies localToWorldTransform.
    * @implemented
    * @carbon
    */
@@ -880,6 +897,9 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * (center, radius) cloud sphere, unconditionally true. IEveSpaceObjectChild
    * override - parent bounds unions consume it optional-chained.
    *
+   * @param {vec4} out Receives the centre in xyz and radius in w.
+   * @param {number} [_query] The bounding-sphere query type; unused.
+   * @returns {boolean} Always true.
    * @implemented
    * @carbon
    */
@@ -913,6 +933,8 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * defaulted ITr2Renderable::IsVisible (h:47-50 returns true) - without it
    * the reflection gather would treat the cloud as always visible.
    *
+   * @param {object} updateContext Scene-wide EveUpdateContext; supplies the frustum and LOD factor.
+   * @returns {boolean} True when displayed, in the frustum and at least the minimum screen size.
    * @implemented
    * @carbon
    */
@@ -937,6 +959,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * Carbon EveChildCloud2::HasValidTransform (cpp:309-317): determinant is
    * nonzero and finite.
    *
+   * @returns {boolean} True when the world transform's determinant is nonzero and finite.
    * @implemented
    * @carbon
    */
@@ -949,6 +972,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
   /**
    * Carbon EveChildCloud2::IsLightmapDirty (cpp:730-733).
    *
+   * @returns {boolean} Whether the lightmap is dirty.
    * @implemented
    * @carbon
    */
@@ -962,6 +986,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * dirty offset (contrast SetSceneInformation's scale-change path, which
    * sets the flag WITHOUT resetting the offset - cpp:398-402).
    *
+   * @param {boolean} dirty Whether the lightmap is dirty.
    * @implemented
    * @carbon
    */
@@ -980,6 +1005,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * Carbon composes boneTransform * transform (Tr2Light.cpp:132) - that swap
    * belongs to the Tr2Light port, not here.
    *
+   * @param {object} lightManager The light manager each light is added to.
    * @implemented
    * @carbon
    */
@@ -1005,6 +1031,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * Carbon's ITr2Renderable GetSortValue() (cpp:896): float32 max (finite,
    * NOT Infinity), so the transparent reflection pass sorts the cloud to draw first.
    *
+   * @returns {number} The largest float32 value.
    * @implemented
    * @carbon
    */
@@ -1019,6 +1046,8 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * volumetric renderer's DESCENDING stable sort (farthest first,
    * Tr2VolumetricsRenderer.cpp:276-287).
    *
+   * @param {object} frustum The view frustum; supplies viewPos.
+   * @returns {number} View distance less the scaling length times sortingModifier.
    * @implemented
    * @carbon
    */
@@ -1042,6 +1071,9 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * Stamps renderedLastFrame (cpp:283) - the texture-animation keep-alive.
    * Returns whether a batch was committed (JS addition; Carbon returns void).
    *
+   * @param {object} frustum The view frustum used for the visibility and screen-size gates.
+   * @param {object} batches The batch accumulator that receives the batch.
+   * @returns {boolean} Whether a batch was committed.
    * @adapted
    * @carbon
    */
@@ -1099,6 +1131,8 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * lightmapDirtyOffset by slices; reaching scaledWidth completes the map
    * (dirty false, offset 0); failure resets the offset and returns false.
    *
+   * @param {object} renderContext The render context the lightmap is updated on.
+   * @returns {boolean} True when this cloud used the frame's lightmap budget.
    * @adapted
    * @carbon
    */
@@ -1170,6 +1204,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * threshold is ~1.59 degrees, not 5 (cpp:408); stamps target dims; flips
    * the two cloud-shadow effect options (cpp:417-423).
    *
+   * @param {object} sceneInformation Scene data: quality, depth slices, sun direction, target size and shadow flags.
    * @implemented
    * @carbon
    */
@@ -1232,6 +1267,8 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * data (cpp:778-784). Does NOT stamp renderedLastFrame. Returns whether the
    * batch was committed (JS addition).
    *
+   * @param {object} batches The batch accumulator that receives the shadow batch.
+   * @returns {boolean} Whether the batch was committed.
    * @adapted The 'Shadow' technique gate applies only when a shader-state interface is present, and the batch is
    *   dropped otherwise; NULL_DECLARATION maps to declaration 0.
    * @carbon
@@ -1269,6 +1306,9 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * shadow-camera package before rendering casters into the cloud shadow map
    * (EveSpaceScene.cpp:2355-2371).
    *
+   * @param {object} shadowInfo Receives the shadow camera data.
+   * @param {vec3} sunDir The sun direction.
+   * @returns {object} The shadowInfo object.
    * @implemented
    * @carbon
    */
@@ -1291,6 +1331,9 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * (cpp:900-901); outputs aabbMax / lightViewProj copy / shadowFrustum /
    * shadowMapSize (cpp:903-906).
    *
+   * @param {object} shadowInfo Receives aabbMax, lightViewProj, shadowFrustum and shadowMapSize.
+   * @param {vec3} sunDir The sun direction.
+   * @returns {object} The shadowInfo object.
    * @implemented
    * @carbon
    */
@@ -1341,6 +1384,8 @@ export class EveChildCloud2 extends EveSpaceObjectChild
   /**
    * Prepares the native D32F shadow target (EveChildCloud2.cpp:774-808).
    *
+   * @param {object} [renderContext] The render context; the main-thread context by default.
+   * @returns {boolean} False when the cloud does not receive shadows, otherwise true.
    * @adapted pass the explicit context to Tr2DepthStencil.Create; the AL owns
    *   the surface. The caller restores the three pushed states after rendering.
    * @carbon
@@ -1402,6 +1447,11 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * renderedLastFrame - reflection-only rendering does not keep texture
    * animations alive. Returns whether a batch was committed (JS addition).
    *
+   * @param {object} batches The batch accumulator that receives the batch.
+   * @param {number} batchType The TriBatchType being collected; only transparent draws.
+   * @param {object} _perObjectData Per-object data; unused, the cloud fills its own.
+   * @param {number} [reason] The Tr2RenderReason; only the reflection reason draws.
+   * @returns {boolean} Whether a batch was committed.
    * @adapted
    * @carbon
    */
@@ -1440,6 +1490,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * unconditionally true - the reflection gather always routes the cloud
    * through the transparent leg that feeds GetBatches' type/reason filter.
    *
+   * @returns {boolean} Always true.
    * @implemented
    * @carbon
    */
@@ -1452,6 +1503,8 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * Carbon's ITr2Renderable GetPerObjectData( accumulator ): the cloud struct
    * filled with screen size 1 (cpp:901).
    *
+   * @param {object} accumulator The batch accumulator the record is allocated from.
+   * @returns {object|null} The filled record with screen size 1, or null when none could be allocated.
    * @implemented
    * @carbon
    */
@@ -1464,6 +1517,9 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * Carbon's GetPerObjectData( accumulator, screenSize ): allocates and fills the
    * concrete cloud struct (cpp:516).
    *
+   * @param {object} accumulator The batch accumulator the record is allocated from.
+   * @param {number} screenSize The screen size written into the record.
+   * @returns {object|null} The filled record, or null when none could be allocated.
    * @implemented
    * @carbon
    */
@@ -1478,6 +1534,9 @@ export class EveChildCloud2 extends EveSpaceObjectChild
   /**
    * Fills Cloud2's native struct (cpp:526-601), including integer bit patterns.
    *
+   * @param {object} data The per-object data block to fill.
+   * @param {number} [screenSize] The screen size written into the block.
+   * @returns {object} The data block.
    * @adapted RawData transposes matrices once.
    *   Noise offsets use CRT rand; zero noise size retains the existing zero guard.
    * @carbon

@@ -93,7 +93,7 @@ export class EveChildModifierTransformCommon
    * @param {Float32Array} transform - child local transform (read only)
    * @param {Float32Array} outAlignMat - receives the change-of-basis matrix
    * @param {Float32Array} outD - receives camPos - transform translation (not normalized)
-   * @returns {Number} distCenter - parent-space, scale-corrected distance to the camera
+   * @returns {number} distCenter - parent-space, scale-corrected distance to the camera
    */
   static distanceBase(transform, outAlignMat, outD)
   {

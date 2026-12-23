@@ -237,6 +237,7 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
   /**
    * Replaces the two native AL values, then allocates their current count.
    *
+   * @returns {boolean} True when both instance buffers are valid after the rebuild.
    * @adapted
    * @carbon
    */
@@ -253,6 +254,11 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
    * Carbon EveChildBehaviorSystem.cpp:88-185: wire groups, tunnels and registry membership.
    * Carbon declaration: EveChildBehaviorSystem::OnListModified (trinity/trinity/Eve/SpaceObject/Children/EveChildBehaviorSystem.h:60).
    *
+   * @param {number} event BLUELISTEVENT bits describing the change.
+   * @param {number} [_key] List key of the change; unused.
+   * @param {number} [_key2] Second list key of the change; unused.
+   * @param {*} [value] The inserted or removed item.
+   * @param {BlueList|null} [list] The list that changed: behaviorGroups or splineTunnels.
    * @implemented
    * @carbon
    */
@@ -310,6 +316,7 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
   /**
    * Carbon EveChildBehaviorSystem::Initialize (cpp:67-77).
    *
+   * @returns {boolean} Always true.
    * @implemented
    * @carbon
    */
@@ -328,6 +335,8 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
   /**
    * Carbon EveChildBehaviorSystem::OnModified (cpp:79-86): a display change re-registers the components.
    *
+   * @param {*} [value] The changed member, matched against "display" with IsMatch.
+   * @returns {boolean} Always true.
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
@@ -420,6 +429,7 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
    * @adapted
    * @param {Object} updateContext - frame context (EveUpdateContext)
    * @param {Object} params - EveChildUpdateParams (localToWorldTransform)
+   * @returns {mat4} The updated world transform.
    * @carbon
    */
   UpdateAsyncronous(updateContext, params)
@@ -478,6 +488,10 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
   /**
    * Carbon EveChildBehaviorSystem::UpdateVisibility (cpp:646-657).
    *
+   * @param {object} updateContext Scene-wide EveUpdateContext, passed to each group.
+   * @param {mat4|null} [_parentTransform] Parent-to-world transform; unused, the groups get this system's world
+   *   transform.
+   * @param {number|null} [_parentLod] LOD of the owner space object; unused.
    * @implemented
    * @carbon
    */
@@ -498,6 +512,8 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
    * Publishes the updated system, fills both AL streams, then its PlayFX
    * renderables (Carbon GetRenderables). Mapping remains on the render thread.
    *
+   * @param {Array} renderables Receives this system and its groups' renderables.
+   * @returns {Array} The same renderables array.
    * @adapted Waits for device-tick preparation before publishing or mapping streams.
    * @carbon
    */
@@ -529,6 +545,7 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
   /**
    * Carbon's body is empty (EveChildBehaviorSystem.cpp:664-666): the argument is left as it was.
    *
+   * @param {mat4|null} [_transform] Left unchanged.
    * @adapted
    * @carbon
    */
@@ -592,6 +609,7 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
   /**
    * Carbon EveChildBehaviorSystem::RegisterWithQuadRenderer (cpp:695-701).
    *
+   * @param {object} quadRenderer The Tr2QuadRenderer, passed to each behavior group.
    * @implemented
    * @carbon
    */
@@ -606,6 +624,8 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
   /**
    * Carbon EveChildBehaviorSystem::AddQuadsToQuadRenderer (cpp:703-714).
    *
+   * @param {object} frustum The TriFrustum, passed to each behavior group.
+   * @param {object} quadRenderer The Tr2QuadRenderer, passed to each behavior group.
    * @implemented
    * @carbon
    */
@@ -625,6 +645,7 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
   /**
    * Carbon EveChildBehaviorSystem::GetWorldTransform (cpp:716-719).
    *
+   * @returns {mat4} The system's world transform.
    * @implemented
    * @carbon
    */
@@ -718,6 +739,7 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
   /**
    * Carbon EveChildBehaviorSystem::GetTunnels (cpp:498-501).
    *
+   * @returns {Array} The tunnel registry.
    * @implemented
    * @carbon
    */
@@ -729,6 +751,7 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
   /**
    * Carbon EveChildBehaviorSystem::GetSplineTunnels (cpp:503-506).
    *
+   * @returns {BlueList} The splineTunnels list.
    * @implemented
    * @carbon
    */
@@ -787,6 +810,7 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
   /**
    * Carbon EveChildBehaviorSystem::GetInstanceBufferCount (cpp:206-209).
    *
+   * @returns {number} Always 1.
    * @implemented
    * @carbon
    */
@@ -818,6 +842,8 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
   /**
    * Carbon EveChildBehaviorSystem::GetInstanceBufferVertexCount (cpp:221-229).
    *
+   * @param {number} [_bufferIndex] Instance buffer index; unused.
+   * @returns {number} The sum of every behavior group's size.
    * @implemented
    * @carbon
    */
@@ -834,6 +860,10 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
   /**
    * Carbon EveChildBehaviorSystem::GetInstanceBufferBoundingBox (cpp:659-662).
    *
+   * @param {number} _bufferIndex Instance buffer index; unused.
+   * @param {vec3} _minBounds Receives the minimum corner; not written.
+   * @param {vec3} _maxBounds Receives the maximum corner; not written.
+   * @returns {boolean} Always false.
    * @implemented
    * @carbon
    */
@@ -845,6 +875,7 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
   /**
    * Carbon EveChildBehaviorSystem::HasTransparentBatches (cpp:424-441).
    *
+   * @returns {boolean} True when the system is displayed and a group mesh has transparent areas.
    * @implemented
    * @carbon
    */
@@ -867,6 +898,7 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
   /**
    * No transparency, no sorting (cpp:447-450).
    *
+   * @returns {number} Always 0.
    * @implemented
    * @carbon
    */
@@ -878,6 +910,10 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
   /**
    * Carbon GetBatches: hide unready systems and mesh groups fully at sprite LOD.
    *
+   * @param {object} batches The batch accumulator that receives the batches.
+   * @param {number} batchType The TriBatchType being collected.
+   * @param {object} perObjectData Per-object data set on every batch.
+   * @param {number} [_reason] Render reason; unused.
    * @implemented
    * @carbon
    */
@@ -896,6 +932,11 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
   /**
    * Carbon GetGroupBatches binds the group's mesh and the shared ship stream.
    *
+   * @param {object} batches The batch accumulator that receives the batches.
+   * @param {number} batchType The TriBatchType whose mesh areas are drawn.
+   * @param {object} perObjectData Per-object data set on every batch.
+   * @param {object|null} mesh The group's mesh.
+   * @param {BehaviorGroup} group The behavior group being drawn.
    * @adapted realize cold geometry through Trinity's existing allocation seam
    *   before binding; a deferred geometry descriptor would overwrite instancing.
    * @carbon
@@ -935,6 +976,10 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
   /**
    * Carbon GetGroupBoosterBatches submits boosters only to the additive pass.
    *
+   * @param {object} batches The batch accumulator that receives the booster batch.
+   * @param {number} batchType The TriBatchType being collected; only the additive pass draws boosters.
+   * @param {object} perObjectData Per-object data set on the booster batch.
+   * @param {BehaviorGroup} group The behavior group whose booster is drawn.
    * @implemented
    * @carbon
    */
@@ -953,6 +998,8 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
    * Carbon EveChildBehaviorSystem::GetPerObjectData (cpp:456-468): a handle
    * over this system PERSISTENT record pair.
    *
+   * @param {object|null} [_accumulator] The batch accumulator; unused.
+   * @returns {{vs: object, ps: object}} The system's vertex and pixel per-object records.
    * @implemented
    * @carbon
    */
@@ -964,6 +1011,7 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
   /**
    * Carbon method GetVertexElementAddedThroughCode (MAP_METHOD_AND_WRAP).
    *
+   * @returns {Array<Array<number>>} Usage and usage-index pairs of the instance vertex elements.
    * @adapted returns Carbon's numeric Tr2VertexDefinition usage/index pairs rather than a renderer declaration.
    */
   GetVertexElementAddedThroughCode()
@@ -973,7 +1021,7 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
 
   /**
    * Advances every behaviour group's agents by one step (Carbon cpp:287-293).
-   * @param {Number} dt - elapsed seconds
+   * @param {number} dt - elapsed seconds
    * @carbon
    */
   _UpdateAgents(dt)
@@ -989,6 +1037,7 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
    * Float views and offsets replace native byte-pointer arithmetic; finally
    * blocks preserve the native scope-exit unmaps, including packing failures.
    *
+   * @param {object} renderContext The render context the instance buffers are mapped on.
    * @adapted
    * @carbon
    */

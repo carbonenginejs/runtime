@@ -109,6 +109,7 @@ export class SplineTunnelGroup extends IListNotify
   /**
    * Carbon SplineTunnelGroup::GetTunnelGroupType (cpp:24-27).
    *
+   * @returns {number} The TunnelGroupType of the group.
    * @implemented
    * @carbon
    */
@@ -124,7 +125,7 @@ export class SplineTunnelGroup extends IListNotify
    *
    * @implemented
    * @param {Function} callback
-   * @param {Number} color - debug color (retained for parity; debug rendering is omitted)
+   * @param {number} color - debug color (retained for parity; debug rendering is omitted)
    * @carbon
    */
   SetSystemTunnelFunctionReferenceAndColor(callback, color = 0xffffff00)
@@ -138,6 +139,7 @@ export class SplineTunnelGroup extends IListNotify
    * Carbon's CreateSplineTunnels, exposed as "createSplineTunnels" (cpp:37-79): one tunnel per curve, sampled at
    * breakPoints + 2 evenly spaced times, each point facing the next; then the registry callback, when one is set.
    *
+   * @returns {Array} The rebuilt tunnel records.
    * @adapted the tunnels are returned.
    */
   CreateSplineTunnels()
@@ -181,6 +183,11 @@ export class SplineTunnelGroup extends IListNotify
   /**
    * Carbon SplineTunnelGroup::OnListModified.
    *
+   * @param {number} event BLUELISTEVENT bits describing the change.
+   * @param {number} [_key] List key of the change; unused.
+   * @param {number} [_key2] Second list key of the change; unused.
+   * @param {*} [_value] The inserted or removed curve set; unused.
+   * @param {BlueList|null} [list] The list that changed; only curveSets is handled.
    * @implemented
    * @carbon
    */
@@ -197,6 +204,7 @@ export class SplineTunnelGroup extends IListNotify
   /**
    * Returns the tunnel records (Carbon GetTunnels, cpp:81-84).
    *
+   * @returns {Array} The tunnel records.
    * @implemented
    * @carbon
    */
@@ -208,6 +216,7 @@ export class SplineTunnelGroup extends IListNotify
   /**
    * Carbon SplineTunnelGroup::GetCurveSets (cpp:86-89).
    *
+   * @returns {BlueList} The curve sets the tunnels are sampled from.
    * @implemented
    * @carbon
    */
@@ -219,6 +228,7 @@ export class SplineTunnelGroup extends IListNotify
   /**
    * Carbon SplineTunnelGroup::SetNumBreakPoints (cpp:91-94).
    *
+   * @param {number} value The number of break points, stored as an integer.
    * @implemented
    * @carbon
    */
@@ -230,6 +240,7 @@ export class SplineTunnelGroup extends IListNotify
   /**
    * Carbon SplineTunnelGroup::GetNumBreakPoints (cpp:96-99).
    *
+   * @returns {number} The number of break points, at least 0.
    * @implemented
    * @carbon
    */
@@ -241,6 +252,7 @@ export class SplineTunnelGroup extends IListNotify
   /**
    * Carbon SplineTunnelGroup::Initialize (cpp:104-107).
    *
+   * @returns {boolean} Always true.
    * @implemented
    * @carbon
    */
@@ -254,6 +266,8 @@ export class SplineTunnelGroup extends IListNotify
    * Carbon SplineTunnelGroup::OnModified (cpp:112-117): any property change
    * rebuilds the tunnels.
    *
+   * @param {*} [_value] The changed member; unused, any change rebuilds the tunnels.
+   * @returns {boolean} Always true.
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.

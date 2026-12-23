@@ -76,6 +76,7 @@ export class InclusionVolume extends IBehavior
   /**
    * Carbon InclusionVolume::GetProcessPriority (cpp:21-24).
    *
+   * @returns {number} The behavior priority.
    * @implemented
    * @carbon
    */
@@ -94,7 +95,7 @@ export class InclusionVolume extends IBehavior
    *   allocation-free.
    * @param {Array} agents - DroneAgent records
    * @param {Array|null} _scratchData - unused (no scratch)
-   * @param {Number} _deltaTime
+   * @param {number} _deltaTime
    * @param {Object} group - owning BehaviorGroup
    * @param {Object} _system - owning EveChildBehaviorSystem
    * @param {Array} _dronesInSearchRadius - unused

@@ -10,6 +10,10 @@ export const QUAD_INSTANCE_SIZE = 108;
  *
  * The six transform rows are float32, followed by a half4 color and half2
  * brightness. The quad renderer copies these bytes without interpreting them.
+ *
+ * @param {object} record The quad record: six float4 transform rows, a color and a brightness pair.
+ * @param {Uint8Array} out Receives the packed bytes; must hold at least QUAD_INSTANCE_SIZE bytes.
+ * @returns {Uint8Array} out, or a view of its first QUAD_INSTANCE_SIZE bytes when it is longer.
  */
 export function packQuadInstanceData(record, out)
 {

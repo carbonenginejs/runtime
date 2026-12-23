@@ -79,6 +79,8 @@ export class EveChildLink extends EveChildMesh
    * Resolves the link direction and distance from the parent's model center to
    * the target function (EveChildLink.cpp:40-68).
    *
+   * @param {object} updateContext Scene-wide EveUpdateContext; supplies the time the target is sampled at.
+   * @param {object} params EveChildUpdateParams; supplies the space-object parent the link starts from.
    * @adapted Omits the base EveChildMesh::UpdateSyncronous call; only link
    *   targeting runs here.
    * @carbon
@@ -113,6 +115,8 @@ export class EveChildLink extends EveChildMesh
    * (EveChildLink.cpp:74-152). Replaces (does not call) the EveChildMesh
    * async update, as Carbon does.
    *
+   * @param {object} _updateContext Scene-wide EveUpdateContext; unused.
+   * @param {object} params EveChildUpdateParams; supplies the parent world transform.
    * @adapted Per-object GPU buffer invalidation (cpp:143-144) is not ported
    *   yet; the vs/ps records are the backend-neutral value classes.
    * @carbon
@@ -207,6 +211,9 @@ export class EveChildLink extends EveChildMesh
    * HOTFIX visibility from Carbon: never LOD out the tethering effect - a
    * present mesh is always visible (EveChildLink.cpp:154-169).
    *
+   * @param {object} _updateContext Scene-wide EveUpdateContext; unused.
+   * @param {mat4} _parentTransform Parent-to-world transform; unused.
+   * @param {number} _parentLod LOD of the owner space object; unused.
    * @implemented
    * @carbon
    */
@@ -228,6 +235,9 @@ export class EveChildLink extends EveChildMesh
    * Sphere at the center of the link: (direction, 1) * distance / 2
    * transformed by the world matrix (EveChildLink.cpp:171-178).
    *
+   * @param {vec4} out Receives the world centre in xyz and radius in w.
+   * @param {number} [_query] The bounding-sphere query type; unused.
+   * @returns {boolean} Always true.
    * @implemented
    * @carbon
    */
@@ -248,6 +258,11 @@ export class EveChildLink extends EveChildMesh
   /**
    * Links never cast shadows (EveChildLink.cpp:180-183).
    *
+   * @param {object} _cameraFrustum The camera frustum; unused.
+   * @param {object} _shadowFrustum The shadow frustum; unused.
+   * @param {number} _renderReason The Tr2RenderReason; unused.
+   * @param {Array<number>|null} _sizeInShadow Receives the size in shadow; not written.
+   * @returns {boolean} Always false.
    * @implemented
    * @carbon
    */

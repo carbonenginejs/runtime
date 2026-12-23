@@ -137,6 +137,8 @@ export class EveChildInstancedMesh
    * Returns the geometry resource backing this mesh, or null while none has been
    * assigned; the mesh does not register with the manager until it is present
    * and good.
+   *
+   * @returns {object|null} The geometry resource, or null.
    */
   GetGeometryResource()
   {
@@ -146,6 +148,8 @@ export class EveChildInstancedMesh
   /**
    * Assigns the geometry resource this mesh renders from; a nullish value clears
    * it. Runtime state, deliberately not persisted.
+   *
+   * @param {object|null} resource The geometry resource; undefined stores null.
    */
   SetGeometryResource(resource)
   {

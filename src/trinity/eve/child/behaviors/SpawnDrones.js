@@ -172,7 +172,7 @@ export class SpawnDrones extends IBehavior
    * @adapted
    * @param {Array} _agents - DroneAgent records (unused)
    * @param {Array|null} _scratchData - unused (no scratch)
-   * @param {Number} deltaTime
+   * @param {number} deltaTime
    * @param {Object} group - owning BehaviorGroup
    * @param {Object} _system - owning EveChildBehaviorSystem
    * @param {Array} _dronesInSearchRadius - unused
@@ -251,6 +251,9 @@ export class SpawnDrones extends IBehavior
   // the spawn position (spawn-event allocation, not the per-frame path).
   /**
    * Builds an array of cloned copies of one spawn position, ready to be added as new agents.
+   *
+   * @param {vec3} position The spawn position to copy.
+   * @returns {Array<vec3>} count copies of the position.
    */
   _MakeSpawnPoints(position)
   {

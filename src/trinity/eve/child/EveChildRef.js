@@ -167,6 +167,7 @@ export class EveChildRef extends EveSpaceObjectChild
   /**
    * Carbon EveChildRef::GetResPath (cpp:22-25).
    *
+   * @returns {string} The resource path of the referenced child.
    * @implemented
    * @carbon
    */
@@ -178,6 +179,7 @@ export class EveChildRef extends EveSpaceObjectChild
   /**
    * Carbon EveChildRef::SetResPath (cpp:27-37): set, then load when automatic.
    *
+   * @param {string} resPath The resource path; null or undefined stores an empty string.
    * @implemented
    * @carbon
    */
@@ -190,6 +192,7 @@ export class EveChildRef extends EveSpaceObjectChild
   /**
    * Carbon EveChildRef::Reload (cpp:39-45).
    *
+   * @param {boolean} [bypassAutoLoadBlocker] Load even when automatic loading is blocked.
    * @implemented
    */
   Reload(bypassAutoLoadBlocker = false)
@@ -200,6 +203,7 @@ export class EveChildRef extends EveSpaceObjectChild
   /**
    * Carbon EveChildRef::SetAutoLoadBlocker (cpp:47-50).
    *
+   * @param {boolean} shouldBlockAutoLoad Whether automatic loading is blocked.
    * @implemented
    * @carbon
    */
@@ -211,6 +215,7 @@ export class EveChildRef extends EveSpaceObjectChild
   /**
    * Carbon EveChildRef::Initialize (cpp:52-60).
    *
+   * @returns {boolean} Always true.
    * @implemented
    * @carbon
    */
@@ -223,6 +228,8 @@ export class EveChildRef extends EveSpaceObjectChild
   /**
    * Carbon EveChildRef::OnModified (cpp:62-76).
    *
+   * @param {*} [propertyName] The changed member, matched against "resPath" and "display" with IsMatch.
+   * @returns {boolean} Always true.
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
@@ -351,6 +358,8 @@ export class EveChildRef extends EveSpaceObjectChild
   /**
    * Carbon EveChildRef::GetEffectChildByName (cpp:100-107).
    *
+   * @param {string} name The child name to find.
+   * @returns {EveSpaceObjectChild|null} The referenced child's answer, or null when it owns no effect children.
    * @implemented
    * @carbon
    */
@@ -363,6 +372,7 @@ export class EveChildRef extends EveSpaceObjectChild
   /**
    * Carbon EveChildRef::AddToEffectChildrenList (cpp:109-115).
    *
+   * @param {EveSpaceObjectChild} child The child, passed to the referenced child; queued while it loads.
    * @adapted kept for the child while it loads: Carbon's load returns before anyone can call, ours does not.
    * @carbon
    */
@@ -380,6 +390,7 @@ export class EveChildRef extends EveSpaceObjectChild
   /**
    * Carbon EveChildRef::RemoveFromEffectChildrenList (cpp:117-123).
    *
+   * @param {EveSpaceObjectChild} child The child, passed to the referenced child; queued while it loads.
    * @adapted kept for the child while it loads: Carbon's load returns before anyone can call, ours does not.
    * @carbon
    */
@@ -397,6 +408,8 @@ export class EveChildRef extends EveSpaceObjectChild
   /**
    * Carbon EveChildRef::SetProceduralContainerVariable (cpp:125-131).
    *
+   * @param {string} name Procedural container variable name.
+   * @param {number} value Procedural container variable value; queued while the child loads.
    * @adapted kept for the child while it loads: Carbon's load returns before anyone can call, ours does not.
    * @carbon
    */
@@ -413,6 +426,9 @@ export class EveChildRef extends EveSpaceObjectChild
   /**
    * Carbon EveChildRef::UpdateVisibility (cpp:133-143).
    *
+   * @param {object} updateContext Scene-wide EveUpdateContext, passed to the referenced child.
+   * @param {mat4} parentTransform Parent-to-world transform, passed to the referenced child.
+   * @param {number} parentLod LOD of the owner space object, passed to the referenced child.
    * @implemented
    * @carbon
    */
@@ -425,6 +441,7 @@ export class EveChildRef extends EveSpaceObjectChild
   /**
    * Carbon EveChildRef::GetRenderables (cpp:145-151).
    *
+   * @param {Array} renderables Receives the referenced child's renderables while displayed.
    * @implemented
    * @carbon
    */
@@ -437,6 +454,9 @@ export class EveChildRef extends EveSpaceObjectChild
    * Carbon EveChildRef::GetBoundingSphere (cpp:153-163): the child's normal
    * bounds, whatever query was asked.
    *
+   * @param {vec4} sphere Receives the referenced child's bounding sphere.
+   * @param {number} _query The bounding-sphere query type; unused, the normal query is passed.
+   * @returns {boolean} The referenced child's answer, or false without a child.
    * @implemented
    * @carbon
    */
@@ -448,6 +468,7 @@ export class EveChildRef extends EveSpaceObjectChild
   /**
    * Carbon EveChildRef::RegisterWithQuadRenderer (cpp:165-171).
    *
+   * @param {object} quadRenderer The Tr2QuadRenderer, passed to the referenced child; queued while it loads.
    * @adapted kept for the child while it loads: Carbon's load returns before anyone can call, ours does not.
    * @carbon
    */
@@ -464,6 +485,8 @@ export class EveChildRef extends EveSpaceObjectChild
   /**
    * Carbon EveChildRef::AddQuadsToQuadRenderer (cpp:173-179).
    *
+   * @param {object} frustum The TriFrustum, passed to the referenced child.
+   * @param {object} quadRenderer The Tr2QuadRenderer, passed to the referenced child.
    * @implemented
    * @carbon
    */
@@ -475,6 +498,8 @@ export class EveChildRef extends EveSpaceObjectChild
   /**
    * Carbon EveChildRef::UpdateSyncronous (cpp:181-192).
    *
+   * @param {object} updateContext Scene-wide EveUpdateContext, passed to the referenced child.
+   * @param {object} params EveChildUpdateParams, rebased for the referenced child.
    * @implemented
    * @carbon
    */
@@ -487,6 +512,9 @@ export class EveChildRef extends EveSpaceObjectChild
   /**
    * Carbon EveChildRef::UpdateAsyncronous (cpp:194-209): the transform first, then the child.
    *
+   * @param {object} updateContext Scene-wide EveUpdateContext, passed to the referenced child.
+   * @param {object} params EveChildUpdateParams; supplies localToWorldTransform and is rebased for the referenced
+   *   child.
    * @implemented
    * @carbon
    */
@@ -515,6 +543,8 @@ export class EveChildRef extends EveSpaceObjectChild
   /**
    * Carbon EveChildRef::GetLocalToWorldTransform (cpp:211-214).
    *
+   * @param {mat4} transform Receives the world transform.
+   * @returns {mat4} The transform matrix.
    * @implemented
    * @carbon
    */
@@ -527,6 +557,8 @@ export class EveChildRef extends EveSpaceObjectChild
   /**
    * Carbon EveChildRef::PlayCurveSet (cpp:216-222).
    *
+   * @param {string} name Name of the curve sets to play.
+   * @param {string} [rangeName] Name of the range to play; empty plays the whole set.
    * @adapted kept for the child while it loads: Carbon's load returns before anyone can call, ours does not.
    * @carbon
    */
@@ -544,6 +576,7 @@ export class EveChildRef extends EveSpaceObjectChild
   /**
    * Carbon EveChildRef::StopCurveSet (cpp:224-230).
    *
+   * @param {string} name Name of the curve sets to stop.
    * @adapted kept for the child while it loads: Carbon's load returns before anyone can call, ours does not.
    * @carbon
    */
@@ -561,6 +594,8 @@ export class EveChildRef extends EveSpaceObjectChild
   /**
    * Carbon EveChildRef::UpdateCurveSet (cpp:232-238).
    *
+   * @param {string} name Name of the curve sets to sample.
+   * @param {number} time The time to sample at.
    * @adapted kept for the child while it loads: Carbon's load returns before anyone can call, ours does not.
    * @carbon
    */
@@ -580,6 +615,8 @@ export class EveChildRef extends EveSpaceObjectChild
    * written: Carbon calls the child and discards its result, so this is
    * always 0.
    *
+   * @param {string} name Name of the curve sets, passed to the referenced child.
+   * @returns {number} Always 0.
    * @implemented
    * @carbon
    */
@@ -593,6 +630,9 @@ export class EveChildRef extends EveSpaceObjectChild
   /**
    * Carbon EveChildRef::GetRangeDuration (cpp:249-256). Same quirk: always 0.
    *
+   * @param {string} name Name of the curve sets, passed to the referenced child.
+   * @param {string} rangeName Name of the range, passed to the referenced child.
+   * @returns {number} Always 0.
    * @implemented
    * @carbon
    */
@@ -623,6 +663,8 @@ export class EveChildRef extends EveSpaceObjectChild
   /**
    * Carbon EveChildRef::SetShaderOption (cpp:266-272).
    *
+   * @param {string} name Shader option name.
+   * @param {string} value Shader option value; queued while the child loads.
    * @adapted kept for the child while it loads: Carbon's load returns before anyone can call, ours does not.
    * @carbon
    */
@@ -656,6 +698,7 @@ export class EveChildRef extends EveSpaceObjectChild
   /**
    * Carbon EveChildRef::ChangeLOD (cpp:279-285).
    *
+   * @param {number} lod The owner's new LOD, passed to the referenced child; queued while it loads.
    * @adapted kept for the child while it loads: Carbon's load returns before anyone can call, ours does not.
    * @carbon
    */
@@ -672,6 +715,8 @@ export class EveChildRef extends EveSpaceObjectChild
   /**
    * Carbon EveChildRef::SetControllerVariable (cpp:287-293).
    *
+   * @param {string} name Controller variable name.
+   * @param {number} value Controller variable value; queued while the child loads.
    * @adapted kept for the child while it loads: Carbon's load returns before anyone can call, ours does not.
    */
   SetControllerVariable(name, value)
@@ -687,6 +732,7 @@ export class EveChildRef extends EveSpaceObjectChild
   /**
    * Carbon EveChildRef::HandleControllerEvent (cpp:295-301).
    *
+   * @param {string} name Controller event name, passed to the referenced child; queued while it loads.
    * @adapted kept for the child while it loads: Carbon's load returns before anyone can call, ours does not.
    */
   HandleControllerEvent(name)
@@ -702,6 +748,7 @@ export class EveChildRef extends EveSpaceObjectChild
   /**
    * Carbon EveChildRef::SetInheritProperties (cpp:303-312).
    *
+   * @param {object} colorSet The color set, passed to the referenced child; queued while it loads.
    * @adapted kept for the child while it loads: Carbon's load returns before anyone can call, ours does not.
    * @carbon
    */
@@ -734,6 +781,8 @@ export class EveChildRef extends EveSpaceObjectChild
   /**
    * Carbon EveChildRef::FindSoundEmitter (cpp:362-369).
    *
+   * @param {string} name The emitter name to find.
+   * @returns {object|null} The referenced child's emitter, or null.
    * @implemented
    * @carbon
    */
@@ -746,6 +795,7 @@ export class EveChildRef extends EveSpaceObjectChild
   /**
    * Carbon EveChildRef::SetOwner (cpp:371-381).
    *
+   * @param {object|null} owner The owner space object.
    * @implemented
    * @carbon
    */
@@ -759,6 +809,7 @@ export class EveChildRef extends EveSpaceObjectChild
   /**
    * Carbon EveChildRef::SetPartTag (cpp:383-393).
    *
+   * @param {number} tag The part tag, stored as an unsigned 32-bit value.
    * @implemented
    * @carbon
    */

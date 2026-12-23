@@ -20,6 +20,8 @@ export class IEveLineSetPath extends IRoot
   /**
    * Updates the authored line path for the current child context.
    *
+   * @param {object} _updateContext Scene-wide EveUpdateContext.
+   * @param {object} _params EveChildUpdateParams.
    * @abstract
    * @carbon
    */
@@ -32,6 +34,10 @@ export class IEveLineSetPath extends IRoot
    * Writes instance transforms to a mutable { view: DataView, offset: bytes }
    * cursor. The cursor replaces Carbon's advancing uint8_t*&; stride is bytes.
    *
+   * @param {object} _renderContext The render context.
+   * @param {{view: DataView, offset: number}} _cursor The write cursor.
+   * @param {mat4} _transform The line set's world transform.
+   * @param {number} _stride Bytes per instance record.
    * @abstract
    * @carbon
    */
@@ -43,6 +49,7 @@ export class IEveLineSetPath extends IRoot
   /**
    * Regenerates the path points beneath the supplied transform.
    *
+   * @param {mat4} _transform The parent transform.
    * @abstract
    * @carbon
    */
@@ -65,6 +72,10 @@ export class IEveLineSetPath extends IRoot
   /**
    * Adds this path's lines to a maintained curve-line set.
    *
+   * @param {object} _lineSet The line set that receives the lines.
+   * @param {vec4} _color The line color.
+   * @param {vec4} _animationColor The animation color.
+   * @param {number} _scrollSpeed The line animation speed.
    * @abstract
    * @carbon
    */
@@ -76,6 +87,8 @@ export class IEveLineSetPath extends IRoot
   /**
    * Recalculates the path's bounding sphere.
    *
+   * @param {number} [_radius] The mesh size added to the radius.
+   * @param {boolean} [_updateLines] Whether child paths recalculate first.
    * @abstract
    * @carbon
    */
@@ -87,6 +100,7 @@ export class IEveLineSetPath extends IRoot
   /**
    * Writes the path's current bounding sphere.
    *
+   * @param {vec4} _out Receives the bounding sphere.
    * @abstract
    * @carbon
    */
@@ -98,6 +112,9 @@ export class IEveLineSetPath extends IRoot
   /**
    * Updates path visibility for the current frustum and LOD.
    *
+   * @param {object} _frustum The TriFrustum.
+   * @param {number} _lod LOD of the owner space object.
+   * @param {mat4} _parentTransform The line set's world transform.
    * @abstract
    * @carbon
    */
@@ -109,6 +126,7 @@ export class IEveLineSetPath extends IRoot
   /**
    * Adds line-path debug controls.
    *
+   * @param {Set<string>} _options The caller's option set.
    * @abstract
    * @carbon
    */
@@ -120,6 +138,8 @@ export class IEveLineSetPath extends IRoot
   /**
    * Renders line-path debug information.
    *
+   * @param {object} _renderer The debug renderer.
+   * @param {mat4} _parentTransform The line set's world transform.
    * @abstract
    * @carbon
    */
@@ -136,6 +156,11 @@ export class IEveLineSetPath extends IRoot
  * Native IEveLineSetPath.h:28-72 preliminary sphere: average centers plus the
  * maximum center distance and maximum radius. Empty input leaves out unchanged.
  * Scratch is used only after recursive child recalculation has completed.
+ *
+ * @param {vec4} out Receives the sphere; left unchanged when lines is empty.
+ * @param {Array<IEveLineSetPath>} lines The paths to bound.
+ * @param {boolean} reCalculateChildren Whether each path recalculates its own bounds first.
+ * @param {number} meshSize The mesh size passed to each path's recalculation.
  */
 export function CalculateBoundingSphereForLineSetPaths(out, lines, reCalculateChildren, meshSize)
 {

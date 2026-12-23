@@ -167,6 +167,7 @@ export class EveChildSocket extends EveSpaceObjectChild
   /**
    * Carbon EveChildSocket.cpp:431-437 forwards an event.
    *
+   * @param {string} name Controller event name, passed to the plug; queued while it loads.
    * @adapted kept for the plug while it loads: Carbon's load returns before anyone can call, ours does not.
    */
   HandleControllerEvent(name)
@@ -354,6 +355,7 @@ export class EveChildSocket extends EveSpaceObjectChild
   /**
    * Carbon Initialize (cpp:185-191) always succeeds.
    *
+   * @returns {boolean} Always true; the plug loads afterwards.
    * @adapted binding, propagation and the kept calls follow once the plug has loaded; Carbon's load returns first.
    * @carbon
    */
@@ -376,6 +378,7 @@ export class EveChildSocket extends EveSpaceObjectChild
   /**
    * Carbon EveChildSocket.cpp:28-31 returns the authored plug path.
    *
+   * @returns {string} The plug's resource path.
    * @implemented
    * @carbon
    */
@@ -387,6 +390,7 @@ export class EveChildSocket extends EveSpaceObjectChild
   /**
    * Carbon cpp:33-40 reloads only a changed path, without binding parameters.
    *
+   * @param {string} path The plug's resource path; the plug reloads only when it changes.
    * @adapted forward calls made during the asynchronous load after arrival;
    *   unlike Initialize, this setter does not bind or propagate parameters.
    * @carbon
@@ -419,6 +423,8 @@ export class EveChildSocket extends EveSpaceObjectChild
   /**
    * Carbon EveChildSocket.cpp:194-206 reacts to path and display changes.
    *
+   * @param {*} [propertyName] The changed member, matched against "resPath" and "display" with IsMatch.
+   * @returns {boolean} Always true.
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
@@ -446,6 +452,7 @@ export class EveChildSocket extends EveSpaceObjectChild
   /**
    * Carbon EveChildSocket.cpp:479-497 replaces its plug through typed LoadObject.
    *
+   * @returns {Promise<boolean>} Resolves true when a plug was loaded, false otherwise.
    * @adapted LoadObject is asynchronous in JS. End a plug whose load was cancelled,
    *   let the caller finish native binding and deferred forwarding. The promise
    *   resolves to the native success boolean; failure logs and leaves no plug.
@@ -484,6 +491,7 @@ export class EveChildSocket extends EveSpaceObjectChild
   /**
    * Propagates the owning space object to the loaded plug.
    *
+   * @param {object|null} owner The owner space object.
    * @implemented
    * @carbon
    */
@@ -497,6 +505,7 @@ export class EveChildSocket extends EveSpaceObjectChild
   /**
    * Propagates a modular part tag to the loaded plug.
    *
+   * @param {number} tag The part tag, stored as an unsigned 32-bit value.
    * @implemented
    * @carbon
    */
@@ -511,6 +520,8 @@ export class EveChildSocket extends EveSpaceObjectChild
   /**
    * Carbon cpp:423-429 forwards a variable.
    *
+   * @param {string} name Controller variable name.
+   * @param {number} value Controller variable value; queued while the plug loads.
    * @adapted kept for the plug while it loads: Carbon's load returns before anyone can call, ours does not.
    */
   SetControllerVariable(name, value)
@@ -557,6 +568,8 @@ export class EveChildSocket extends EveSpaceObjectChild
   /**
    * Carbon cpp:360-366 forwards to the plug.
    *
+   * @param {string} name Name of the curve sets to play.
+   * @param {string} [rangeName] Name of the range to play; empty plays the whole set.
    * @adapted kept for the plug while it loads: Carbon's load returns before anyone can call, ours does not.
    * @carbon
    */
@@ -569,6 +582,7 @@ export class EveChildSocket extends EveSpaceObjectChild
   /**
    * Carbon cpp:368-374 forwards to the plug.
    *
+   * @param {string} name Name of the curve sets to stop.
    * @adapted kept for the plug while it loads: Carbon's load returns before anyone can call, ours does not.
    * @carbon
    */
@@ -581,6 +595,8 @@ export class EveChildSocket extends EveSpaceObjectChild
   /**
    * Carbon cpp:376-382 forwards a sample to the plug.
    *
+   * @param {string} name Name of the curve sets to sample.
+   * @param {number} time The time to sample at.
    * @adapted kept for the plug while it loads: Carbon's load returns before anyone can call, ours does not.
    * @carbon
    */
@@ -593,6 +609,8 @@ export class EveChildSocket extends EveSpaceObjectChild
   /**
    * Carbon cpp:384-391: the plug's duration, 0 without one.
    *
+   * @param {string} name Name of the curve sets to measure.
+   * @returns {number} The plug's duration, or 0 without a plug.
    * @implemented
    * @carbon
    */
@@ -604,6 +622,9 @@ export class EveChildSocket extends EveSpaceObjectChild
   /**
    * Carbon cpp:393-400: the plug's range duration, 0 without one.
    *
+   * @param {string} name Name of the curve sets to measure.
+   * @param {string} rangeName Name of the range to measure.
+   * @returns {number} The plug's range duration, or 0 without a plug.
    * @implemented
    * @carbon
    */
@@ -646,6 +667,8 @@ export class EveChildSocket extends EveSpaceObjectChild
   /**
    * Carbon GetEffectChildByName (EveChildSocket.cpp:239-246): asks the plug.
    *
+   * @param {string} name The child name to find.
+   * @returns {EveSpaceObjectChild|null} The plug's answer, or null without a plug.
    * @implemented
    * @carbon
    */
@@ -658,6 +681,7 @@ export class EveChildSocket extends EveSpaceObjectChild
   /**
    * Carbon AddToEffectChildrenList (EveChildSocket.cpp:248-250): does nothing.
    *
+   * @param {object} _child The child; unused.
    * @implemented
    * @carbon
    */
@@ -668,6 +692,7 @@ export class EveChildSocket extends EveSpaceObjectChild
   /**
    * Carbon RemoveFromEffectChildrenList (EveChildSocket.cpp:252-254): does nothing.
    *
+   * @param {object} _child The child; unused.
    * @implemented
    * @carbon
    */
@@ -956,6 +981,8 @@ export class EveChildSocket extends EveSpaceObjectChild
   /**
    * Carbon EveChildSocket::FindSoundEmitter (cpp:499-506): the plug's emitter.
    *
+   * @param {string} name The emitter name to find.
+   * @returns {object|null} The plug's emitter, or null without a plug.
    * @implemented
    * @carbon
    */

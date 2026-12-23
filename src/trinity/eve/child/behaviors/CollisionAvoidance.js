@@ -66,6 +66,7 @@ export class CollisionAvoidance extends IBehavior
   /**
    * Carbon CollisionAvoidance::GetProcessPriority (cpp:18-21).
    *
+   * @returns {number} The behavior priority.
    * @implemented
    * @carbon
    */
@@ -82,7 +83,7 @@ export class CollisionAvoidance extends IBehavior
    * @implemented
    * @param {Array} agents - DroneAgent records
    * @param {Array|null} _scratchData - unused (no scratch)
-   * @param {Number} _deltaTime
+   * @param {number} _deltaTime
    * @param {Object} _group - owning BehaviorGroup
    * @param {Object} _system - owning EveChildBehaviorSystem
    * @param {Array} _dronesInSearchRadius - unused

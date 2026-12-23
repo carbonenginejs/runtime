@@ -46,6 +46,7 @@ export class EveProceduralMethodRandomParameter extends INotify
    * Carbon EveProceduralMethodRandomParameter::Initialize (cpp:26-33):
    * lazily create the child ref.
    *
+   * @returns {boolean} Always true.
    * @implemented
    * @carbon
    */
@@ -64,6 +65,8 @@ export class EveProceduralMethodRandomParameter extends INotify
    * assignment blocks its auto-load. The value argument follows the repo's
    * OnModified duck.
    *
+   * @param {*} [value] The changed member, matched against "weighting" and "child" with IsMatch.
+   * @returns {boolean} Always true.
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
@@ -90,6 +93,7 @@ export class EveProceduralMethodRandomParameter extends INotify
   /**
    * Carbon method GetName (cpp:16-19).
    *
+   * @returns {string} The parameter name.
    * @implemented
    * @carbon
    */
@@ -101,6 +105,7 @@ export class EveProceduralMethodRandomParameter extends INotify
   /**
    * Carbon method SetName (cpp:21-24).
    *
+   * @param {string} name The new name; null or undefined stores an empty string.
    * @implemented
    * @carbon
    */
@@ -112,6 +117,7 @@ export class EveProceduralMethodRandomParameter extends INotify
   /**
    * Carbon method SetModified (cpp:54-57).
    *
+   * @param {boolean} isModified Whether the parameter is modified.
    * @implemented
    * @carbon
    */
@@ -123,6 +129,7 @@ export class EveProceduralMethodRandomParameter extends INotify
   /**
    * Carbon method IsModified (cpp:59-62).
    *
+   * @returns {boolean} Whether the parameter is modified.
    * @implemented
    * @carbon
    */
@@ -134,6 +141,7 @@ export class EveProceduralMethodRandomParameter extends INotify
   /**
    * Carbon method GetWeighting (cpp:64-67).
    *
+   * @returns {number} The selection weighting.
    * @implemented
    * @carbon
    */
@@ -145,6 +153,7 @@ export class EveProceduralMethodRandomParameter extends INotify
   /**
    * Carbon method GetChild (cpp:69-72).
    *
+   * @returns {EveChildRef|null} The child reference.
    * @implemented
    * @carbon
    */

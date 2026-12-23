@@ -63,6 +63,8 @@ export class EveCloudVolumeBall extends INotify
   /**
    * Native cpp:26-33 forwards every edit; JavaScript WeakRef replaces BlueWeakRef ownership.
    *
+   * @param {*} _names The changed member; unused, every change is forwarded to the owner.
+   * @returns {boolean} Always true.
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.

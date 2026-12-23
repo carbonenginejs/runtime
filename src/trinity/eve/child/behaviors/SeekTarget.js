@@ -198,6 +198,7 @@ export class SeekTarget extends IBehavior
   /**
    * Carbon method SetTarget (MAP_METHOD_AND_WRAP).
    *
+   * @param {object|null} target The repair target.
    * @implemented
    */
   SetTarget(target)
@@ -222,6 +223,7 @@ export class SeekTarget extends IBehavior
   /**
    * Carbon method SetBehaviorWeight (MAP_METHOD_AND_WRAP).
    *
+   * @param {number} value The behavior weight.
    * @implemented
    */
   SetBehaviorWeight(value)
@@ -232,6 +234,7 @@ export class SeekTarget extends IBehavior
   /**
    * Carbon method SetExit (MAP_METHOD_AND_WRAP).
    *
+   * @param {boolean} value The exit flag.
    * @implemented
    */
   SetExit(value)
@@ -242,6 +245,7 @@ export class SeekTarget extends IBehavior
   /**
    * Carbon method SetTotalRepairTime (MAP_METHOD_AND_WRAP).
    *
+   * @param {number} seconds The total repair time in seconds.
    * @implemented
    */
   SetTotalRepairTime(seconds)
@@ -272,6 +276,7 @@ export class SeekTarget extends IBehavior
    * - Carbon counts boxes as int( largest ) / int( desiredLength ) with no last-box clamp; here the count rounds and
    *   the last box ends at the box maximum.
    *
+   * @returns {boolean} False without a target, a bounding box or a positive longest side; otherwise true.
    * @adapted
    */
   SplitBoundingBox()
@@ -389,6 +394,7 @@ export class SeekTarget extends IBehavior
   /**
    * A shallow copy of the locator index buckets produced by splitting the target's bounding box, one array per slice.
    *
+   * @returns {Array<Array<number>>} A copy of the locator index buckets, one per slice.
    * @implemented
    */
   GetLocatorBucketIndices()
@@ -399,6 +405,7 @@ export class SeekTarget extends IBehavior
   /**
    * Carbon SeekTarget::GetProcessPriority (cpp:37-40).
    *
+   * @returns {number} The behavior priority.
    * @implemented
    * @carbon
    */
@@ -411,6 +418,7 @@ export class SeekTarget extends IBehavior
    * Carbon SeekTarget::GetScratchMemorySize (cpp:43-46). Adapted: scratch is one plain record per agent, so any
    * non-zero answer means "has scratch", as for the other behaviors.
    *
+   * @returns {number} Always 1: one scratch record per agent.
    * @adapted
    * @carbon
    */
@@ -422,6 +430,7 @@ export class SeekTarget extends IBehavior
   /**
    * Carbon SeekTarget::InitializeScratch (cpp:48-51) and SeekTargetData's defaults (SeekTarget.h:13-34). Adapted: returns the record.
    *
+   * @returns {object} A fresh SeekTargetData record.
    * @adapted
    * @carbon
    */
@@ -446,6 +455,13 @@ export class SeekTarget extends IBehavior
    * weight; the force applies behaviorWeight on top of that.
    * Random draws delegate to the matching generator in global/math/random.js.
    *
+   * @param {Array} agents The group's agents.
+   * @param {Array} scratchData The agents' SeekTargetData records.
+   * @param {number} deltaTime Elapsed seconds.
+   * @param {object} group The owning BehaviorGroup.
+   * @param {object} _system The owning EveChildBehaviorSystem; unused.
+   * @param {Array} _dronesInSearchRadius Per-agent neighbour lists; unused.
+   * @returns {Array} The force pairs collected this frame.
    * @adapted
    * @carbon
    */
@@ -682,7 +698,12 @@ export class SeekTarget extends IBehavior
     }
   }
 
-  /** One reusable vector of the returned force pairs, grown as the agent count does. */
+  /**
+   * One reusable vector of the returned force pairs, grown as the agent count does.
+   *
+   * @param {number} index Index in the pool.
+   * @returns {vec3} The pooled vector.
+   */
   _PooledForce(index)
   {
     while (this._forcePool.length <= index) this._forcePool.push(vec3.create());
@@ -692,6 +713,8 @@ export class SeekTarget extends IBehavior
   /**
    * Carbon SeekTarget::GetLocatorsForSet (cpp:283-290): this behavior's own set when its name matches.
    *
+   * @param {string} setName The locator set name.
+   * @returns {Array|null} The own locator set's locators when its name matches, otherwise null.
    * @carbon
    */
   _GetLocatorsForSet(setName)
@@ -702,6 +725,8 @@ export class SeekTarget extends IBehavior
   /**
    * Carbon SeekTarget::FindSpawnPoint (cpp:337-355): a random locator from the own set, else from the group's space object.
    *
+   * @param {vec3} out Receives the spawn position.
+   * @returns {vec3} The out vector; zero when no locator is found.
    * @carbon
    */
   _FindSpawnPoint(out)

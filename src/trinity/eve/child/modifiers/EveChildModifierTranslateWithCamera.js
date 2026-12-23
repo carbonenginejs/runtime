@@ -34,7 +34,7 @@ export class EveChildModifierTranslateWithCamera extends IEveChildTransformModif
    *
    * @implemented
    * @param {Float32Array} transform - source (read only)
-   * @param {Number} [_boneCount] - Carbon signature parity, unused
+   * @param {number} [_boneCount] - Carbon signature parity, unused
    * @param {Float32Array} [_bones] - Carbon signature parity, unused
    * @param {Float32Array} out - caller-owned; receives the result
    * @returns {Float32Array} out

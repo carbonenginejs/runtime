@@ -180,6 +180,7 @@ export class EveBezierCurve extends IEveLineSetPath
   /**
    * Marks the point chain dirty so the first update regenerates it.
    *
+   * @returns {boolean} Always true.
    * @implemented
    * @carbon
    */
@@ -193,6 +194,8 @@ export class EveBezierCurve extends IEveLineSetPath
    * Clamps completeness to 0..2, segments to 1..128 and segmentOffset to 0..1,
    * then marks the point chain dirty.
    *
+   * @param {*} propertyName The changed member, matched with IsMatch against the clamped fields.
+   * @returns {boolean} Always true.
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
@@ -211,6 +214,9 @@ export class EveBezierCurve extends IEveLineSetPath
    * (wrapped into 0..1) and, when the points are dirty, regenerates them and the
    * bounding sphere; returns whether a regeneration ran.
    *
+   * @param {object} updateContext Scene-wide EveUpdateContext; supplies the frame delta time.
+   * @param {object|null} [_params] EveChildUpdateParams; unused.
+   * @returns {boolean} Whether the points were regenerated.
    * @adapted
    * @carbon
    */
@@ -276,6 +282,7 @@ export class EveBezierCurve extends IEveLineSetPath
   /**
    * Number of generated points; zero until GeneratePoints has run.
    *
+   * @returns {number} The number of generated points.
    * @adapted
    * @carbon
    */
@@ -288,7 +295,8 @@ export class EveBezierCurve extends IEveLineSetPath
    * Recomputes the local bounding sphere around the three control points, padded by the mesh size of the billboard objects riding the path.
    *
    * @adapted
-   * @param {Number} [meshSize] - a non-zero value is remembered and reused on later zero-argument calls
+   * @param {number} [meshSize] - a non-zero value is remembered and reused on later zero-argument calls
+   * @param {boolean} [_reCalculateChildren] - unused; a single path has no children
    * @carbon
    */
   CalculateBoundingSphere(meshSize = 0, _reCalculateChildren = true)
@@ -328,6 +336,9 @@ export class EveBezierCurve extends IEveLineSetPath
    * system location, against the frustum and stores the result in isVisible; a
    * non-displayed path returns early and keeps its previous flag.
    *
+   * @param {object} frustum The TriFrustum the sphere is tested against.
+   * @param {number|null} [_parentLod] LOD of the owner space object; unused.
+   * @param {mat4} [systemLocation] The line set's world transform, composed with the local transform.
    * @adapted
    * @carbon
    */
@@ -350,6 +361,10 @@ export class EveBezierCurve extends IEveLineSetPath
    * is skipped while completeness is below 1, and the last segment ends exactly
    * on point2 rather than on an interpolated sample.
    *
+   * @param {object} lineSet The line set that receives the lines.
+   * @param {vec4} color The line color.
+   * @param {vec4} animColor The animation color, used when scrollSpeed is not 0.
+   * @param {number} [scrollSpeed] The line animation speed; 0 adds no animation.
    * @adapted
    * @carbon
    */
@@ -390,6 +405,10 @@ export class EveBezierCurve extends IEveLineSetPath
    * products reverse Carbon's row-vector operands; packing transposes once.
    * JS scalar intermediates are not claimed SIMD/libm byte-identical.
    *
+   * @param {object} renderContext The render context; unused.
+   * @param {{view: DataView, offset: number}} cursor The write cursor; advanced by stride per point.
+   * @param {mat4} systemLocation The line set's world transform.
+   * @param {number} stride Bytes per instance record.
    * @adapted
    * @carbon
    */
@@ -472,6 +491,7 @@ export class EveBezierCurve extends IEveLineSetPath
   /**
    * Carbon declares no Bezier-specific debug options (cpp:292-295).
    *
+   * @param {Set<string>} _options The caller's option set; unused.
    * @adapted
    * @carbon
    */
@@ -526,6 +546,8 @@ export class EveBezierCurve extends IEveLineSetPath
   /**
    * Rounded segment count, scaled down by how far completeness is from a full
    * sweep when scaleSegmentsByCompleteness is set.
+   *
+   * @returns {number} The segment count.
    */
   _getSegmentCount()
   {
@@ -550,6 +572,9 @@ export class EveBezierCurve extends IEveLineSetPath
 
   /**
    * Reads the native frame delta without replacing nonfinite values.
+   *
+   * @param {object} context The EveUpdateContext.
+   * @returns {number} The frame delta time.
    */
   static _getDeltaT(context)
   {
@@ -559,6 +584,10 @@ export class EveBezierCurve extends IEveLineSetPath
   /**
    * Returns a newly allocated vector holding the point moved through the given
    * transform.
+   *
+   * @param {vec3} point The point to transform.
+   * @param {mat4} transform The transform.
+   * @returns {vec3} A new vector holding the transformed point.
    */
   static _transformPoint(point, transform)
   {

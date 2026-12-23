@@ -80,6 +80,7 @@ export class EveProceduralMethodCycling extends IEveProceduralSelectionMethod
    * The start is Blue's frame time, read here as Carbon reads
    * BeOS->GetCurrentFrameTime(), less TimeFromDouble(startTimeOffset) (cpp:58).
    *
+   * @returns {boolean} False when there are no parameters, otherwise true.
    * @implemented
    */
   SelectParameter()
@@ -113,6 +114,8 @@ export class EveProceduralMethodCycling extends IEveProceduralSelectionMethod
    * Carbon EveProceduralMethodCycling::OnModified (cpp:23-26) is an
    * intentional no-op notify.
    *
+   * @param {*} [_value] The changed member; unused.
+   * @returns {boolean} Always true.
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
@@ -126,6 +129,11 @@ export class EveProceduralMethodCycling extends IEveProceduralSelectionMethod
    * Carbon EveProceduralMethodCycling::OnListModified (cpp:28-34): a
    * non-loading change to the parameter list reselects.
    *
+   * @param {number} event BLUELISTEVENT bits describing the change.
+   * @param {number} _key List key of the change; unused.
+   * @param {number} _key2 Second list key of the change; unused.
+   * @param {*} _value The inserted or removed item; unused.
+   * @param {BlueList} list The list that changed; only parameters is handled.
    * @implemented
    * @carbon
    */
@@ -141,6 +149,7 @@ export class EveProceduralMethodCycling extends IEveProceduralSelectionMethod
    * Carbon EveProceduralMethodCycling::IsSelectedChildModified
    * (cpp:62-65).
    *
+   * @returns {boolean} Whether the selection changed since GetSelectedChild last ran.
    * @implemented
    * @carbon
    */
@@ -155,6 +164,8 @@ export class EveProceduralMethodCycling extends IEveProceduralSelectionMethod
    * parameter's child ref after loading it - only when it carries a res
    * path.
    *
+   * @returns {object|null} The selected parameter's EveChildRef once loaded, or null when the index is out of range or
+   *   the child has no resource path.
    * @implemented
    * @carbon
    */
@@ -186,6 +197,8 @@ export class EveProceduralMethodCycling extends IEveProceduralSelectionMethod
    * duration has elapsed on the frame clock: TimeAsFloat of
    * BeOS->GetCurrentFrameTime() less the start (cpp:100).
    *
+   * @param {object} _updateContext Scene-wide EveUpdateContext; unused.
+   * @param {object} _params EveChildUpdateParams; unused.
    * @implemented
    * @carbon
    */
@@ -212,6 +225,7 @@ export class EveProceduralMethodCycling extends IEveProceduralSelectionMethod
   /**
    * Carbon returns the owned volume vector by reference (cpp:108-111).
    *
+   * @returns {Array} The debug volumes.
    * @implemented
    * @carbon
    */

@@ -40,7 +40,7 @@ export class EveChildModifierCameraOrientedRotationConstrained extends IEveChild
    * (the shared byte layout - row i occupies flat [i*4 .. i*4+3]).
    * @param {Float32Array} out
    * @param {Float32Array} axis - normalized internally
-   * @param {Number} angle - radians
+   * @param {number} angle - radians
    * @returns {Float32Array} out
    */
   static rotationMatrixAxisAngle(out, axis, angle)
@@ -84,7 +84,7 @@ export class EveChildModifierCameraOrientedRotationConstrained extends IEveChild
    *
    * @implemented
    * @param {Float32Array} transform - source (read only)
-   * @param {Number} [boneCount] - Carbon signature parity, unused
+   * @param {number} [boneCount] - Carbon signature parity, unused
    * @param {Float32Array} [bones] - Carbon signature parity, unused
    * @param {Float32Array} out - caller-owned; receives the result
    * @returns {Float32Array} out

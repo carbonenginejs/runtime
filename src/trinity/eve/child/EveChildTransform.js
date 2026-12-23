@@ -216,7 +216,15 @@ export class EveChildTransform
     mat4.multiply(this.worldTransform, mat4_0, this.localTransform);
   }
 
-  /** Builds a transform matrix from a scale, rotation and translation triple. */
+  /**
+   * Builds a transform matrix from a scale, rotation and translation triple.
+   *
+   * @param {mat4} out Receives the transform.
+   * @param {vec3} scale The scale.
+   * @param {quat} rotation The rotation.
+   * @param {vec3} translation The translation.
+   * @returns {mat4} The out matrix.
+   */
   static _compose(out, scale, rotation, translation)
   {
     return mat4.fromRotationTranslationScale(out, rotation, translation, scale);
@@ -244,7 +252,7 @@ const modifierFoldScratch = mat4.create();
  * module scratch buffer so no modifier reads and writes the same matrix), kept a
  * free function rather than a method so it stays off the Carbon method surface.
  * @param {EveChildTransform} child - owns transformModifiers + worldTransform
- * @param {Number} boneCount
+ * @param {number} boneCount
  * @param {Float32Array|null} bones
  * @returns {Float32Array} child.worldTransform
  */

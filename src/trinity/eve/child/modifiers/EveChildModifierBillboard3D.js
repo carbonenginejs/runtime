@@ -38,7 +38,7 @@ export class EveChildModifierBillboard3D extends IEveChildTransformModifier
    *
    * @implemented
    * @param {Float32Array} transform - source (read only)
-   * @param {Number} [_boneCount] - Carbon signature parity, unused
+   * @param {number} [_boneCount] - Carbon signature parity, unused
    * @param {Float32Array} [_bones] - Carbon signature parity, unused
    * @param {Float32Array} out - caller-owned; receives the result
    * @returns {Float32Array} out
@@ -76,6 +76,10 @@ export class EveChildModifierBillboard3D extends IEveChildTransformModifier
   /**
    * Carbon's Billboard3D free function: camera-facing basis at the given
    * transform's position (right = up x toObject fallback (1,0,0)).
+   *
+   * @param {mat4} out Receives the camera-facing rotation basis; its translation is zero.
+   * @param {mat4} transform The transform whose translation the camera direction is taken from.
+   * @returns {mat4} The out matrix.
    */
   static _Billboard3D(out, transform)
   {

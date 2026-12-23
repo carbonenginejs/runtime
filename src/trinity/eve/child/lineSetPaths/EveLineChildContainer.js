@@ -110,6 +110,8 @@ export class EveLineChildContainer extends IEveLineSetPath
   /**
    * Carbon invalidates generated points and bounds for every authored change.
    *
+   * @param {*} [_value] The changed member; unused, any change marks the points for regeneration.
+   * @returns {boolean} Always true.
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
@@ -123,6 +125,11 @@ export class EveLineChildContainer extends IEveLineSetPath
   /**
    * Carbon invalidates generated points and bounds for every line-list change.
    *
+   * @param {number} [_event] BLUELISTEVENT bits; unused.
+   * @param {number} [_key] List key of the change; unused.
+   * @param {number} [_key2] Second list key of the change; unused.
+   * @param {*} [_value] The inserted or removed item; unused.
+   * @param {BlueList|null} [_list] The list that changed; unused.
    * @implemented
    * @carbon
    */
@@ -134,6 +141,9 @@ export class EveLineChildContainer extends IEveLineSetPath
   /**
    * Updates every child and rebuilds points or aggregate bounds when required.
    *
+   * @param {object} updateContext Scene-wide EveUpdateContext, passed to each child path.
+   * @param {object} params EveChildUpdateParams, passed to each child path.
+   * @returns {boolean} Whether the bounds were updated.
    * @implemented
    * @carbon
    */
@@ -164,6 +174,7 @@ export class EveLineChildContainer extends IEveLineSetPath
   /**
    * Regenerates child points beneath this container's composed world transform.
    *
+   * @param {mat4} [parentTransform] The parent transform; identity reuses the stored one.
    * @implemented
    * @carbon
    */
@@ -191,6 +202,10 @@ export class EveLineChildContainer extends IEveLineSetPath
    * data pointer to every child unchanged. The mutable byte cursor replaces
    * uint8_t*&; no extra container transform is applied (cpp:58-83).
    *
+   * @param {object} renderContext The render context, passed to each child path.
+   * @param {{view: DataView, offset: number}} cursor The write cursor, passed to each child path.
+   * @param {mat4} systemLocation The line set's world transform, passed to each child path.
+   * @param {number} stride Bytes per instance record.
    * @adapted
    * @carbon
    */
@@ -215,6 +230,7 @@ export class EveLineChildContainer extends IEveLineSetPath
   /**
    * Returns the sum of every child path's generated-point count.
    *
+   * @returns {number} The sum of the child paths' point counts.
    * @implemented
    * @carbon
    */
@@ -232,6 +248,8 @@ export class EveLineChildContainer extends IEveLineSetPath
    * Rebuilds Carbon's intentionally loose preliminary sphere: the mean child
    * centre plus the largest centre distance and largest child radius.
    *
+   * @param {number} [meshSize] A non-zero value is remembered and reused on later zero-argument calls.
+   * @param {boolean} [reCalculateChildren] Whether each child path recalculates its own bounds first.
    * @implemented
    * @carbon
    */
@@ -288,6 +306,8 @@ export class EveLineChildContainer extends IEveLineSetPath
   /**
    * Writes the aggregate sphere after applying this container's local transform.
    *
+   * @param {vec4} out Receives the sphere in the container's parent space.
+   * @returns {vec4} The out vector.
    * @implemented
    * @carbon
    */
@@ -299,6 +319,9 @@ export class EveLineChildContainer extends IEveLineSetPath
   /**
    * Culls the container before forwarding visibility to every child path.
    *
+   * @param {object} frustum The TriFrustum the sphere is tested against.
+   * @param {number} parentLod LOD of the owner space object, passed to each child path.
+   * @param {mat4} systemLocation The line set's world transform, passed to each child path.
    * @implemented
    * @carbon
    */
@@ -326,6 +349,10 @@ export class EveLineChildContainer extends IEveLineSetPath
   /**
    * Forwards line emission while both authored and computed visibility permit it.
    *
+   * @param {object} lineSet The line set, passed to each child path.
+   * @param {vec4} color The line color.
+   * @param {vec4} animationColor The animation color.
+   * @param {number} scrollSpeed The line animation speed.
    * @implemented
    * @carbon
    */
@@ -344,6 +371,7 @@ export class EveLineChildContainer extends IEveLineSetPath
   /**
    * Carbon declares no container-specific debug options (cpp:170-173).
    *
+   * @param {Set<string>} _options The caller's option set; unused.
    * @adapted
    * @carbon
    */

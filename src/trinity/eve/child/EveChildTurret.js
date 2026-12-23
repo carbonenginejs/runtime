@@ -186,6 +186,7 @@ export class EveChildTurret extends EveChildMesh
    * (EveChildTurret_Blue.cpp:43): the setter transfers registration and binds
    * the muzzle joints.
    *
+   * @returns {EveTurretFiringFX|null} The firing effect, from GetFiringEffect.
    * @implemented
    */
   @type.rootRef("EveTurretFiringFX")
@@ -197,6 +198,7 @@ export class EveChildTurret extends EveChildMesh
   /**
    * Transfers registration and binds the replacement's authored muzzle joints.
    *
+   * @param {EveTurretFiringFX|null} value The replacement firing effect, passed to SetFiringEffect.
    * @implemented
    */
   set firingEffect(value)
@@ -208,6 +210,7 @@ export class EveChildTurret extends EveChildMesh
    * Carbon MAP_PROPERTY "targetObject" over GetTargetObject/SetTargetObject
    * (EveChildTurret_Blue.cpp:22); validation stays with EveTurretTarget.
    *
+   * @returns {object|null} The tracked targetable, from GetTargetObject.
    * @implemented
    */
   @type.rootRef("ITriTargetable")
@@ -219,6 +222,7 @@ export class EveChildTurret extends EveChildMesh
   /**
    * Offers the replacement to the turret target and leaves a firing state on clear.
    *
+   * @param {object|null} value The replacement targetable, passed to SetTargetObject.
    * @implemented
    */
   set targetObject(value)
@@ -305,7 +309,9 @@ export class EveChildTurret extends EveChildMesh
   /** State calls made while a firing-effect load is in flight, replayed once it installs; null when none is loading. */
   _pendingFiringEffectCalls = null;
 
-  /** Enables target fading when the turret's locator changes. */
+  /**
+   * Enables target fading when the turret's locator changes.
+   */
   constructor()
   {
     super();
@@ -317,6 +323,7 @@ export class EveChildTurret extends EveChildMesh
   /**
    * The turret's target tracker (Carbon exposes it as the READ attribute "target").
    *
+   * @returns {EveTurretTarget} The target tracker.
    * @implemented
    */
   GetTarget()
@@ -328,6 +335,7 @@ export class EveChildTurret extends EveChildMesh
    * The shared sysbone aiming math, synced from this turret's flat tuning
    * fields - the same object shape EveTurretSet.GetAiming returns.
    *
+   * @returns {EveTurretAiming} The aiming object, synced from this turret's fields.
    * @adapted Carbon's by-value embed becomes an accessor; the flat Blue schema is preserved
    *   on this class.
    */
@@ -354,6 +362,7 @@ export class EveChildTurret extends EveChildMesh
    * (Carbon EveChildTurret.cpp:48-60). Adapted: JS LoadObject completes
    * asynchronously; calls needing the new effect wait for that completion.
    *
+   * @returns {boolean} The result of EveChildMesh.Initialize.
    * @adapted
    * @carbon
    */
@@ -372,6 +381,8 @@ export class EveChildTurret extends EveChildMesh
    * the notifying fields change (Carbon cpp:61-72; the path reload has no
    * inline-effect guard, unlike Initialize). A cleared path does nothing.
    *
+   * @param {*} [value] The changed member, matched with IsMatch against the impact fields and firingEffectResPath.
+   * @returns {boolean} The result of EveChildMesh._OnNotifyMember.
    * @adapted the firing effect loads asynchronously (_LoadFiringEffectFromPath)
    *   where Carbon's LoadObject is synchronous.
    * @carbon
@@ -474,6 +485,9 @@ export class EveChildTurret extends EveChildMesh
    * target tracker fed from the effect's start position (or this world
    * translation), and the movement observer following the world transform.
    *
+   * @param {object} updateContext Scene-wide EveUpdateContext; supplies the frame delta time.
+   * @param {object} params EveChildUpdateParams, passed to the mesh update.
+   * @returns {undefined} The result of EveChildMesh.UpdateSyncronous, which returns nothing.
    * @implemented
    * @carbon
    */
@@ -529,6 +543,9 @@ export class EveChildTurret extends EveChildMesh
    * transforms and target end position onto the firing effect - with the
    * late muzzle fallback to the turret root until geometry loads.
    *
+   * @param {object} updateContext Scene-wide EveUpdateContext; supplies the frame delta time.
+   * @param {object} params EveChildUpdateParams, passed to the mesh update.
+   * @returns {Float32Array} The world transform returned by EveChildMesh.UpdateAsyncronous.
    * @implemented
    * @carbon
    */
@@ -607,6 +624,10 @@ export class EveChildTurret extends EveChildMesh
   /**
    * Forwards visibility to the firing effect when displayed (Carbon cpp:264-272).
    *
+   * @param {object} updateContext Scene-wide EveUpdateContext, passed to the mesh and the firing effect.
+   * @param {mat4} parentTransform Parent-to-world transform, passed to the mesh.
+   * @param {number} parentLod LOD of the owner space object, passed to the mesh.
+   * @returns {boolean} The mesh's visibility from EveChildMesh.UpdateVisibility.
    * @implemented
    * @carbon
    */
@@ -700,6 +721,7 @@ export class EveChildTurret extends EveChildMesh
    * muzzle bones, hooks the animation and forces the idle animation for the
    * current state (Carbon cpp:314-334; the sequencing is behavior).
    *
+   * @param {object} geometryRes The geometry resource whose skeleton holds the system bones.
    * @implemented
    * @carbon
    */
@@ -908,6 +930,7 @@ export class EveChildTurret extends EveChildMesh
    * locator search uses THIS turret's world translation; the tracker's fire
    * source deliberately uses the PARENT transform's translation.
    *
+   * @returns {boolean} False while the turret is deactivated, otherwise true.
    * @implemented
    * @carbon
    */
@@ -1054,6 +1077,9 @@ export class EveChildTurret extends EveChildMesh
    * The world transform of a muzzle's firing bone, falling back to this
    * turret's world transform without a mesh or effect (Carbon cpp:643-659).
    *
+   * @param {number} muzzle Index of the muzzle.
+   * @param {mat4} out Receives the world transform.
+   * @returns {mat4} The out matrix.
    * @implemented
    */
   GetFiringBoneWorldTransform(muzzle, out)
@@ -1164,6 +1190,8 @@ export class EveChildTurret extends EveChildMesh
    * null for the pitch localTransform - only EveTurretSet uses the
    * behind-the-arm flip.
    *
+   * @param {object} _skeleton The skeleton; unused.
+   * @param {object} pose The pose whose system bones are aimed.
    * @implemented
    * @carbon
    */
@@ -1197,6 +1225,9 @@ export class EveChildTurret extends EveChildMesh
    * boneLocal * worldTransform, gl multiply(out, worldTransform, boneWorld)
    * (Carbon cpp:757-770).
    *
+   * @param {number} boneID Index of the bone.
+   * @param {mat4} out Receives the bone's world transform; the turret's world transform without an animation updater.
+   * @returns {mat4} The out matrix.
    * @implemented
    * @carbon
    */
@@ -1217,6 +1248,7 @@ export class EveChildTurret extends EveChildMesh
   /**
    * The mesh's geometry resource, or null (Carbon cpp:772-775).
    *
+   * @returns {object|null} The mesh's geometry resource, or null.
    * @implemented
    * @carbon
    */
@@ -1230,6 +1262,10 @@ export class EveChildTurret extends EveChildMesh
    * once on the base layer and the idle loop forever after it; returns the
    * action animation's duration (Carbon cpp:777-800).
    *
+   * @param {string} animName The action animation, played once.
+   * @param {string} animNameIdle The idle animation, looped after the action.
+   * @param {number} [delay] Seconds before running animations stop.
+   * @returns {number} The action animation's duration, or 0.
    * @implemented
    * @carbon
    */
@@ -1279,6 +1315,7 @@ export class EveChildTurret extends EveChildMesh
   /**
    * The firing effect module (Carbon cpp:815-818).
    *
+   * @returns {EveTurretFiringFX|null} The firing effect.
    * @implemented
    * @carbon
    */
@@ -1292,6 +1329,7 @@ export class EveChildTurret extends EveChildMesh
    * its muzzle bones (Carbon cpp:820-833). Adapted: an explicit setter also
    * supersedes pending JS IO and resumes calls deferred by that IO.
    *
+   * @param {EveTurretFiringFX|null} firingEffect The replacement firing effect.
    * @adapted
    * @carbon
    */
@@ -1315,6 +1353,8 @@ export class EveChildTurret extends EveChildMesh
    * controllers itself (Carbon EveChildTurret.cpp:661-667). Adapted: preserve
    * call order until the asynchronous JS resource load installs the effect.
    *
+   * @param {string} name Controller variable name.
+   * @param {number} value Controller variable value, passed to the firing effect; queued while it loads.
    * @adapted
    */
   SetControllerVariable(name, value)
@@ -1336,7 +1376,7 @@ export class EveChildTurret extends EveChildMesh
    * of Carbon's EveSOF method sits on the turret that owns the mesh.
    *
    * @param {Function} resolveParameter - parameter name -> vec4 or null
-   * @returns {Boolean} false when there is no mesh or no opaque area
+   * @returns {boolean} false when there is no mesh or no opaque area
    */
   ApplySofTurretMaterial(resolveParameter)
   {
@@ -1374,6 +1414,7 @@ export class EveChildTurret extends EveChildMesh
    * idle or switching targets. Null clears the target, dropping a targeting
    * or firing turret back to idle (Carbon EveChildTurret.cpp:835-862).
    *
+   * @param {object|null} target The targetable to track; null clears the target.
    * @implemented
    * @carbon
    */
@@ -1405,6 +1446,7 @@ export class EveChildTurret extends EveChildMesh
   /**
    * The tracked targetable, or null (Carbon cpp:864-867).
    *
+   * @returns {object|null} The tracked targetable, or null.
    * @implemented
    * @carbon
    */
@@ -1427,7 +1469,11 @@ export class EveChildTurret extends EveChildMesh
     }
   }
 
-  /** Sends a movement audio event through the observer's emitter (the EveTurretSet seam). */
+  /**
+   * Sends a movement audio event through the observer's emitter (the EveTurretSet seam).
+   *
+   * @param {string} eventName The audio event to send.
+   */
   _SendMovementAudioEvent(eventName)
   {
     SendEventToAudEmitter(this.turretMovementObserver, eventName);

@@ -143,6 +143,9 @@ export class EveChildInstanceMeshRenderer extends EveChildMesh
   /**
    * Distribution-local bound, valid whenever mesh and distribution exist.
    *
+   * @param {vec4} out Receives the distribution-local centre in xyz and radius in w.
+   * @param {number} [_query] The bounding-sphere query type; unused.
+   * @returns {boolean} False without a mesh or distribution, otherwise true.
    * @implemented
    * @carbon
    */
@@ -159,6 +162,8 @@ export class EveChildInstanceMeshRenderer extends EveChildMesh
   /**
    * Distribution sphere culling before the full EveChildMesh visibility pass.
    *
+   * @param {EveUpdateContext} updateContext Scene-wide update context; supplies the frustum and visibility threshold.
+   * @returns {boolean} True when there are placements and their sphere is in the frustum and large enough on screen.
    * @adapted Carbon reads the active renderer frustum through EveUpdateContext; the CPU
    *   sphere and threshold policy are unchanged.
    * @carbon
@@ -182,6 +187,11 @@ export class EveChildInstanceMeshRenderer extends EveChildMesh
    * Carbon's shadow-frustum overload. The optional final one-element array is
    * the JavaScript form of float& sizeInShadow.
    *
+   * @param {object} cameraFrustum The camera frustum, used to test the shadow frustum's visibility.
+   * @param {object} shadowFrustum The shadow frustum the sphere is tested and measured against.
+   * @param {number} renderReason The Tr2RenderReason; reflection checks the reflection mode.
+   * @param {Array<number>|null} [sizeInShadowOut] One-element array that receives the size in shadow.
+   * @returns {boolean} True when the renderer casts a shadow larger than 5 pixels.
    * @adapted The float& sizeInShadow output is an optional one-element array; all culling
    *   and >5-pixel policy are ported.
    * @carbon
@@ -243,6 +253,10 @@ export class EveChildInstanceMeshRenderer extends EveChildMesh
   /**
    * Two-stage cull: the distribution sphere first, then EveChildMesh.
    *
+   * @param {EveUpdateContext} updateContext Scene-wide update context.
+   * @param {mat4} parentTransform Parent-to-world transform, passed to EveChildMesh.
+   * @param {number} parentLod LOD of the owner space object, passed to EveChildMesh.
+   * @returns {boolean} Whether the placements are visible.
    * @implemented
    * @carbon
    */
@@ -263,6 +277,8 @@ export class EveChildInstanceMeshRenderer extends EveChildMesh
   /**
    * Updates the distribution and republishes instance bytes when required.
    *
+   * @param {EveUpdateContext} updateContext Scene-wide update context, passed to the mesh and distribution.
+   * @param {object} params EveChildUpdateParams, passed to the mesh and distribution.
    * @adapted Tr2RuntimeInstanceData replaces Carbon's GPU-backed Tr2DirectInstanceData;
    *   logical transform production and refresh policy remain Trinity-owned.
    * @carbon
@@ -318,6 +334,8 @@ export class EveChildInstanceMeshRenderer extends EveChildMesh
   /**
    * Async mesh update followed by distribution lifetime work.
    *
+   * @param {EveUpdateContext} updateContext Scene-wide update context, passed to the mesh and distribution.
+   * @param {object} params EveChildUpdateParams, passed to the mesh and distribution.
    * @implemented
    * @carbon
    */
@@ -333,6 +351,8 @@ export class EveChildInstanceMeshRenderer extends EveChildMesh
   /**
    * Creates the canonical CPU transform-stream provider and binds it.
    *
+   * @returns {Tr2RuntimeInstanceData|null} The new provider bound to the instanced mesh, or null when the mesh is not
+   *   instanced.
    * @adapted The engine realizes the bound Tr2RuntimeInstanceData; Trinity owns its
    *   canonical transform layout and bytes.
    * @carbon
@@ -353,6 +373,7 @@ export class EveChildInstanceMeshRenderer extends EveChildMesh
   /**
    * Number of live placements in the owned distribution.
    *
+   * @returns {number} The distribution's placement count, or 0 without a distribution.
    * @implemented
    * @carbon
    */
@@ -376,6 +397,9 @@ export class EveChildInstanceMeshRenderer extends EveChildMesh
    * Builds logical current/previous matrices, publishes their canonical 3x4
    * bytes and stores the same logical matrices for ray/filter consumers.
    *
+   * @param {Array<object>} placements The distribution's placement records.
+   * @param {number} size Number of placements to publish.
+   * @returns {boolean} False when the renderer is hidden or below its minimum screen size, otherwise true.
    * @adapted Carbon packs Tr2DirectInstanceData and stores transposed auxiliary
    *   matrices; JS keeps auxiliary ray/filter transforms logical and delegates row
    *   packing to Tr2RuntimeInstanceData. The camera is the renderer's (cpp:243).
@@ -509,6 +533,9 @@ export class EveChildInstanceMeshRenderer extends EveChildMesh
   /**
    * Recomputes the distribution-local bounding sphere.
    *
+   * @param {Array<object>} placements The distribution's placement records.
+   * @param {object|null} distribution The distribution; supplies the placement centre.
+   * @returns {boolean} False without a mesh or distribution, otherwise true.
    * @adapted The bounding calculation is unchanged; JS reads the same mesh sphere through
    *   TriGeometryRes's maintained geometry facade.
    * @carbon
@@ -563,6 +590,8 @@ export class EveChildInstanceMeshRenderer extends EveChildMesh
   /**
    * Publishes transform rows and updates the instanced mesh's dynamic scale.
    *
+   * @param {Array} instances The instance transforms to publish.
+   * @returns {boolean} False when the mesh is not instanced, otherwise true.
    * @adapted Reconfigures when the resource is not a Tr2RuntimeInstanceData, where Carbon reconfigures when IsInstanceDataReady fails (cpp:360-364) then skips a resource that is not Tr2DirectInstanceData (cpp:366).
    *   Tr2RuntimeInstanceData owns the canonical CPU transform packing while engines
    *   own physical instance-buffer realization.
@@ -588,7 +617,14 @@ export class EveChildInstanceMeshRenderer extends EveChildMesh
     return true;
   }
 
-  /** Carbon TriVectorRotateQuaternion, including non-unit quaternion scale. */
+  /**
+   * Carbon TriVectorRotateQuaternion, including non-unit quaternion scale.
+   *
+   * @param {vec3} out Receives the rotated vector.
+   * @param {vec3} value The vector to rotate.
+   * @param {quat} quaternion The rotation; a non-unit quaternion also scales.
+   * @returns {vec3} The out vector.
+   */
   static _RotateVectorQuaternion(out, value, quaternion)
   {
     const x = value[0];
@@ -615,7 +651,13 @@ export class EveChildInstanceMeshRenderer extends EveChildMesh
     return out;
   }
 
-  /** Carbon CcpMath::RotationQuaternion(Matrix), including raw matrix scale. */
+  /**
+   * Carbon CcpMath::RotationQuaternion(Matrix), including raw matrix scale.
+   *
+   * @param {quat} out Receives the rotation.
+   * @param {mat4} matrix The matrix, read without removing its scale.
+   * @returns {quat} The out quaternion.
+   */
   static _RotationQuaternionRaw(out, matrix)
   {
     const trace = matrix[0] + matrix[5] + matrix[10] + 1;
@@ -652,7 +694,14 @@ export class EveChildInstanceMeshRenderer extends EveChildMesh
   }
 
 
-  /** Carbon's literal Matrix * Vector4(w=0) row-dot operation. */
+  /**
+   * Carbon's literal Matrix * Vector4(w=0) row-dot operation.
+   *
+   * @param {vec3} out Receives the transformed direction.
+   * @param {mat4} matrix The matrix whose rows are dotted with the direction.
+   * @param {vec3} direction The direction, with w taken as 0.
+   * @returns {vec3} The out vector.
+   */
   static _TransformMatrixTimesDirection(out, matrix, direction)
   {
     const x = direction[0];

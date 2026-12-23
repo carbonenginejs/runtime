@@ -321,6 +321,7 @@ export class EveChildContainer extends EveSpaceObjectChild
    * (EveChildContainer_Blue.cpp:60): whether the children render under the
    * current display filter and shader settings.
    *
+   * @returns {boolean} The result of IsRendering.
    * @implemented
    */
   @type.boolean
@@ -334,6 +335,7 @@ export class EveChildContainer extends EveSpaceObjectChild
    * (EveChildContainer_Blue.cpp:61): whether the children update under the
    * current display filter and shader settings.
    *
+   * @returns {boolean} The result of IsUpdating.
    * @implemented
    */
   @type.boolean
@@ -346,6 +348,7 @@ export class EveChildContainer extends EveSpaceObjectChild
    * Links every authored controller that is not already linked to this
    * container, so controller variables and events reach them.
    *
+   * @returns {boolean} Always true.
    * @adapted
    * @carbon
    */
@@ -367,6 +370,8 @@ export class EveChildContainer extends EveSpaceObjectChild
    * changes re-register with the scene component registry; a mute notification
    * fans out to children and observers.
    *
+   * @param {*} [value] The changed member, matched against "display", "displayFilter" and "mute" with IsMatch.
+   * @returns {boolean} Always true.
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
@@ -405,6 +410,7 @@ export class EveChildContainer extends EveSpaceObjectChild
    * Returns the authored container name, which GetEffectChildByName matches
    * against on the parent side.
    *
+   * @returns {string} The container name.
    * @implemented
    */
   GetName()
@@ -415,6 +421,7 @@ export class EveChildContainer extends EveSpaceObjectChild
   /**
    * Sets the authored container name, coercing nullish to the empty string.
    *
+   * @param {string} name The new name; null or undefined stores an empty string.
    * @implemented
    */
   SetName(name)
@@ -426,6 +433,7 @@ export class EveChildContainer extends EveSpaceObjectChild
    * Records whether this container's placement was authored in space or by SOF
    * (the Origin enum).
    *
+   * @param {number} origin An EveSpaceObjectChild.Origin value, stored as an integer.
    * @implemented
    * @carbon
    */
@@ -437,6 +445,7 @@ export class EveChildContainer extends EveSpaceObjectChild
   /**
    * Stores the always-on flag that IsAlwaysOn reports to the owner.
    *
+   * @param {boolean} alwaysOn Whether the container is always on.
    * @implemented
    * @carbon
    */
@@ -448,6 +457,7 @@ export class EveChildContainer extends EveSpaceObjectChild
   /**
    * Reports the authored always-on flag.
    *
+   * @returns {boolean} The always-on flag.
    * @implemented
    * @carbon
    */
@@ -461,6 +471,7 @@ export class EveChildContainer extends EveSpaceObjectChild
    * model against, which in turn gates every update and render path on this
    * container.
    *
+   * @param {number} filter A DisplayQualityModifier value, stored as an integer.
    * @implemented
    * @carbon
    */
@@ -473,6 +484,7 @@ export class EveChildContainer extends EveSpaceObjectChild
    * Sets the mute flag and, only when it changes, pushes it down to the
    * contained children and local observers.
    *
+   * @param {boolean} mute Whether the container is muted.
    * @implemented
    * @carbon
    */
@@ -509,6 +521,7 @@ export class EveChildContainer extends EveSpaceObjectChild
    * Appends a transform modifier; modifiers fold over the container's world
    * transform in insertion order on each async update.
    *
+   * @param {object} modifier The transform modifier to append.
    * @implemented
    * @carbon
    */
@@ -521,6 +534,7 @@ export class EveChildContainer extends EveSpaceObjectChild
    * Appends a local audio observer, which is re-placed from the container's
    * world transform on every sync update.
    *
+   * @param {object} observer The audio observer to append.
    * @implemented
    * @carbon
    */
@@ -533,6 +547,7 @@ export class EveChildContainer extends EveSpaceObjectChild
    * Appends a controller, links it to this container, and replays every
    * controller variable set so far onto it so it starts in sync.
    *
+   * @param {object} controller The controller to append.
    * @adapted
    * @carbon
    */
@@ -547,6 +562,8 @@ export class EveChildContainer extends EveSpaceObjectChild
    * container, and recurses into the contained children; the recorded value is
    * also replayed onto controllers and children added later.
    *
+   * @param {string} name Controller variable name; null or undefined is the empty string.
+   * @param {number} value Controller variable value.
    * @implemented
    */
   SetControllerVariable(name, value)
@@ -568,6 +585,7 @@ export class EveChildContainer extends EveSpaceObjectChild
    * Fires a named controller event on every controller here and recurses into
    * the contained children.
    *
+   * @param {string} name Controller event name; null or undefined is the empty string.
    * @implemented
    */
   HandleControllerEvent(name)
@@ -604,6 +622,8 @@ export class EveChildContainer extends EveSpaceObjectChild
    * Forwards a procedural container variable to the contained children; a plain
    * container holds none of its own.
    *
+   * @param {string} name Procedural container variable name.
+   * @param {number} value Procedural container variable value.
    * @implemented
    */
   SetProceduralContainerVariable(name, value)
@@ -618,6 +638,8 @@ export class EveChildContainer extends EveSpaceObjectChild
    * Returns the first direct child whose GetName()/name matches, or null; the
    * search does not recurse into nested containers.
    *
+   * @param {string} name The child name to find; null or undefined is the empty string.
+   * @returns {EveSpaceObjectChild|null} The first direct child with that name, or null.
    * @implemented
    * @carbon
    */
@@ -644,6 +666,11 @@ export class EveChildContainer extends EveSpaceObjectChild
    * register or unregister as entities; attachments do the entity half only.
    * A newly inserted object also receives the inherited properties.
    *
+   * @param {number} event BLUELISTEVENT bits describing the change.
+   * @param {number} [_key] List key of the change; unused.
+   * @param {number} [_key2] Second list key of the change; unused.
+   * @param {*} [value] The inserted or removed item.
+   * @param {BlueList|null} [list] The list that changed: controllers, objects, attachments or lights.
    * @implemented
    * @carbon
    */
@@ -719,6 +746,10 @@ export class EveChildContainer extends EveSpaceObjectChild
   /**
    * Carbon cpp:148-177 and cpp:180-210, identical for objects and attachments:
    * entity registration only matters while this container is itself registered.
+   *
+   * @param {number} masked The masked BLUELISTEVENT value.
+   * @param {*} value The inserted or removed item.
+   * @param {Iterable} members Every item of the list, unregistered on unload.
    */
   _NotifyEntityRegistration(masked, value, members)
   {
@@ -751,6 +782,8 @@ export class EveChildContainer extends EveSpaceObjectChild
    * Appends a child. The registration, the variable replay and the inherited
    * properties are the INSERTED arm's, reached through the list's notify.
    *
+   * @param {EveSpaceObjectChild} child The child to append.
+   * @returns {EveSpaceObjectChild} The child.
    * @adapted the controller variables are replayed by OnListModified's `objects` arm, on every append, where Carbon
    *   replays them only here (EveChildContainer.cpp:984-990) and its arm does not (cpp:144-177)
    * @carbon
@@ -764,6 +797,7 @@ export class EveChildContainer extends EveSpaceObjectChild
   /**
    * Removes a child by identity; the unregistration is the REMOVED arm's.
    *
+   * @param {EveSpaceObjectChild} child The child to remove; nothing happens when it is not in the list.
    * @adapted the unregistration is left to OnListModified's REMOVED arm, where Carbon also unregisters the child here
    *   before the Remove (EveChildContainer.cpp:993-1007)
    * @carbon
@@ -778,6 +812,8 @@ export class EveChildContainer extends EveSpaceObjectChild
    * Forwards a shader option to every contained child and attachment; the
    * container compiles nothing itself.
    *
+   * @param {string} name Shader option name.
+   * @param {string} value Shader option value.
    * @implemented
    * @carbon
    */
@@ -798,6 +834,7 @@ export class EveChildContainer extends EveSpaceObjectChild
    * Stores the Granny animation owner supplied by SOF placement; its controller's bone list replaces the
    * params' in the async pass and feeds the attachments' lights.
    *
+   * @param {object|null} animationOwner The animation owner; undefined stores null.
    * @implemented
    * @carbon
    */
@@ -811,6 +848,7 @@ export class EveChildContainer extends EveSpaceObjectChild
    * persisted for interchange parity, with no consumer inside the container
    * itself.
    *
+   * @param {boolean} isPlacementRoot Whether the container is a placement root.
    * @implemented
    * @carbon
    */
@@ -823,6 +861,7 @@ export class EveChildContainer extends EveSpaceObjectChild
    * Appends an attachment; attachments are the only thing a container renders
    * itself (HasRenderables) and the only thing GetBatches submits.
    *
+   * @param {object} attachment The attachment to append.
    * @implemented
    * @carbon
    */
@@ -848,6 +887,7 @@ export class EveChildContainer extends EveSpaceObjectChild
    * Reports whether the container owns nothing at all - no children, lights,
    * attachments, controllers, curve sets, transform modifiers or observers.
    *
+   * @returns {boolean} True when every owned list is empty.
    * @implemented
    * @carbon
    */
@@ -1029,8 +1069,8 @@ export class EveChildContainer extends EveSpaceObjectChild
    * @implemented
    * @param {EveUpdateContext} updateContext - frame context
    * @param {Float32Array} parentTransform
-   * @param {Number} parentLod - parent Tr2Lod level
-   * @returns {Boolean} whether the fan-out ran
+   * @param {number} parentLod - parent Tr2Lod level
+   * @returns {boolean} whether the fan-out ran
    * @carbon
    */
   UpdateVisibility(updateContext, parentTransform = null, parentLod = Tr2Lod.TR2_LOD_HIGH)
@@ -1068,6 +1108,8 @@ export class EveChildContainer extends EveSpaceObjectChild
    * Carbon EveChildContainer::GetRenderables (cpp:412-432): the container
    * itself renders only when it owns attachments; children always recurse.
    *
+   * @param {Array} out Receives this container when it has attachments, then the children's renderables.
+   * @returns {Array} The same out array.
    * @implemented
    * @carbon
    */
@@ -1142,6 +1184,7 @@ export class EveChildContainer extends EveSpaceObjectChild
    * Carbon EveChildContainer::RegisterWithQuadRenderer (cpp:448-458): the
    * children's quad effects, then the attachments'.
    *
+   * @param {object} quadRenderer The Tr2QuadRenderer, passed to the children and attachments.
    * @implemented
    * @carbon
    */
@@ -1162,6 +1205,8 @@ export class EveChildContainer extends EveSpaceObjectChild
    * children add theirs, then the attachments in world space at full
    * activation, posed by the animation owner's bones.
    *
+   * @param {object} frustum The TriFrustum, passed to the children.
+   * @param {object} quadRenderer The Tr2QuadRenderer that receives the quads.
    * @implemented
    * @carbon
    */
@@ -1205,6 +1250,7 @@ export class EveChildContainer extends EveSpaceObjectChild
   /**
    * Carbon EveChildContainer::ChangeLOD (cpp:649-655): fan-out only.
    *
+   * @param {number} lod The owner's new LOD, passed to the children.
    * @implemented
    * @carbon
    */
@@ -1222,6 +1268,7 @@ export class EveChildContainer extends EveSpaceObjectChild
    * ((|X| + |Y| + |Z|) / 3 of the world basis rows - single-matrix reads, no
    * composition). Lights are submitted through the supplied manager.
    *
+   * @param {object} lightManager The light manager each light is added to.
    * @implemented
    * @carbon
    */
@@ -1255,6 +1302,11 @@ export class EveChildContainer extends EveSpaceObjectChild
    * strength. Returns whether any batch was committed (JS addition; Carbon
    * returns void).
    *
+   * @param {object} batches The batch accumulator, passed to the attachments.
+   * @param {number} batchType The TriBatchType being collected.
+   * @param {object} perObjectData Per-object data, passed to the attachments.
+   * @param {number} [reason] The Tr2RenderReason; only the normal reason draws.
+   * @returns {boolean} Whether any attachment committed a batch.
    * @implemented
    * @carbon
    */
@@ -1277,6 +1329,7 @@ export class EveChildContainer extends EveSpaceObjectChild
   /**
    * Carbon EveChildContainer::HasTransparentBatches (cpp:1145-1148).
    *
+   * @returns {boolean} Always false.
    * @implemented
    * @carbon
    */
@@ -1288,6 +1341,7 @@ export class EveChildContainer extends EveSpaceObjectChild
   /**
    * Carbon EveChildContainer::GetSortValue (cpp:1150-1153).
    *
+   * @returns {number} Always 0.
    * @implemented
    * @carbon
    */
@@ -1304,6 +1358,8 @@ export class EveChildContainer extends EveSpaceObjectChild
    * INVALID_OFFSET, Carbon's no-draw state. Adapted: Carbon allocates a pooled
    * handle where this port wraps the persistent payloads in a per-gather picking record.
    *
+   * @param {object|null} [_accumulator] The batch accumulator; unused.
+   * @returns {Tr2PerObjectDataStandard} A record over this container's vertex and pixel data.
    * @adapted
    * @carbon
    */
@@ -1339,6 +1395,7 @@ export class EveChildContainer extends EveSpaceObjectChild
    * Carbon EveChildContainer::HasRenderables (cpp:1150-1153): the container
    * renders only for its attachments.
    *
+   * @returns {boolean} True when the container has attachments.
    * @implemented
    * @carbon
    */
@@ -1388,6 +1445,7 @@ export class EveChildContainer extends EveSpaceObjectChild
   /**
    * Carbon EveChildContainer::IsUpdating (cpp:364-367).
    *
+   * @returns {boolean} Whether the children update under the display flags and display filter.
    * @implemented
    * @carbon
    */
@@ -1461,6 +1519,8 @@ export class EveChildContainer extends EveSpaceObjectChild
    * Carbon EveChildContainer::PlayCurveSet (cpp:682-712): named own sets play
    * (or play a named range); curve-set-owning children are asked too.
    *
+   * @param {string} name Name of the curve sets to play.
+   * @param {string} [rangeName] Name of the range to play; empty plays the whole set.
    * @implemented
    * @carbon
    */
@@ -1499,6 +1559,7 @@ export class EveChildContainer extends EveSpaceObjectChild
   /**
    * Carbon EveChildContainer::StopCurveSet (cpp:746-768).
    *
+   * @param {string} name Name of the curve sets to stop.
    * @implemented
    * @carbon
    */
@@ -1529,6 +1590,8 @@ export class EveChildContainer extends EveSpaceObjectChild
    * Carbon EveChildContainer::UpdateCurveSet (cpp:770-786): samples matching
    * own and child sets at an explicit time (both clocks, as Carbon does).
    *
+   * @param {string} name Name of the curve sets to sample.
+   * @param {number} time The time to sample at, used for both clocks.
    * @implemented
    * @carbon
    */
@@ -1593,6 +1656,8 @@ export class EveChildContainer extends EveSpaceObjectChild
    * Carbon EveChildContainer::GetCurveSetDuration (cpp:788-813): maximum
    * GetMaxCurveDuration over matching own and child sets.
    *
+   * @param {string} name Name of the curve sets to measure.
+   * @returns {number} The longest duration, or 0 while the container is not updating.
    * @implemented
    * @carbon
    */
@@ -1625,6 +1690,9 @@ export class EveChildContainer extends EveSpaceObjectChild
    * Carbon EveChildContainer::GetRangeDuration (cpp:809-834): maximum named
    * range duration over matching own and child sets.
    *
+   * @param {string} name Name of the curve sets to measure.
+   * @param {string} rangeName Name of the range to measure.
+   * @returns {number} The longest range duration, or 0 while the container is not updating.
    * @implemented
    * @carbon
    */
@@ -1659,6 +1727,8 @@ export class EveChildContainer extends EveSpaceObjectChild
    * null when no action controller exposes the named float variable. The native
    * ITr2ActionController cast filters controllers before the required getter call.
    *
+   * @param {string} name The float variable name; null or undefined is the empty string.
+   * @returns {number|null} The first action controller's value for the variable, or null.
    * @adapted The bool + float& out-param pair collapses to value-or-null in JS.
    * @carbon
    */
@@ -1681,6 +1751,8 @@ export class EveChildContainer extends EveSpaceObjectChild
   /**
    * Carbon EveChildContainer::GetWorldVelocity (cpp:1012-1015).
    *
+   * @param {vec3} out Receives the world velocity.
+   * @returns {vec3} The out vector.
    * @implemented
    * @carbon
    */
@@ -1692,6 +1764,7 @@ export class EveChildContainer extends EveSpaceObjectChild
   /**
    * Carbon EveChildContainer::GetOwnerMaxSpeed (cpp:1073-1076).
    *
+   * @returns {number} The owner's maximum speed.
    * @implemented
    * @carbon
    */
@@ -1703,6 +1776,7 @@ export class EveChildContainer extends EveSpaceObjectChild
   /**
    * Propagates the owning space object through the complete child subtree.
    *
+   * @param {object|null} owner The owner space object.
    * @implemented
    * @carbon
    */
@@ -1716,6 +1790,7 @@ export class EveChildContainer extends EveSpaceObjectChild
   /**
    * Propagates a modular part tag through the complete child subtree.
    *
+   * @param {number} tag The part tag, stored as an unsigned 32-bit value.
    * @implemented
    * @carbon
    */
@@ -1731,6 +1806,8 @@ export class EveChildContainer extends EveSpaceObjectChild
    * Carbon EveChildContainer::CollectOwnedLocatorSets (EveChildContainer.cpp:1237-1245): collects locator sets owned by
    * nested children in object-local space; the local transform is computed, not written.
    *
+   * @param {mat4} parentTransform The parent's transform, composed with this container's local transform.
+   * @param {Array} out Receives the children's locator-set records.
    * @implemented
    * @carbon
    */
@@ -1745,6 +1822,10 @@ export class EveChildContainer extends EveSpaceObjectChild
    * Carbon EveChildContainer::CollectOwnedGeometry (EveChildContainer.cpp:1247-1255): collects geometry owned by nested
    * children in object-local space; the local transform is computed, not written.
    *
+   * @param {number} type The TriBatchType of geometry to collect.
+   * @param {mat4} parentTransform The parent's transform, composed with this container's local transform.
+   * @param {Array} out Receives the children's geometry records.
+   * @param {Array} areaPool Receives the areas of the collected geometry.
    * @implemented
    * @carbon
    */
@@ -1760,6 +1841,7 @@ export class EveChildContainer extends EveSpaceObjectChild
    * creates the property holder, then fans the color set out to children and
    * lights.
    *
+   * @param {object} colorSet The color set passed to the property holder, the children and the lights.
    * @implemented
    * @carbon
    */

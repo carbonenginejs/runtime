@@ -137,6 +137,7 @@ export class ProcessLifetime extends IBehavior
   /**
    * Carbon ProcessLifetime::Initialize (cpp:33-38).
    *
+   * @returns {boolean} Always true.
    * @implemented
    * @carbon
    */
@@ -154,6 +155,11 @@ export class ProcessLifetime extends IBehavior
    * Carbon quirk, reproduced (ProcessLifetime.cpp:53-58): the REMOVED group is handed the callback again, so a group
    * taken out of the list keeps rebuilding this behavior's tunnel registry.
    *
+   * @param {number} event BLUELISTEVENT bits describing the change.
+   * @param {number} [_key] List key of the change; unused.
+   * @param {number} [_key2] Second list key of the change; unused.
+   * @param {*} [value] The inserted or removed tunnel group.
+   * @param {BlueList|null} [list] The list that changed; only splineTunnels is handled.
    * @implemented
    * @carbon
    */
@@ -177,6 +183,8 @@ export class ProcessLifetime extends IBehavior
   /**
    * Carbon ProcessLifetime::OnModified (cpp:27-31).
    *
+   * @param {*} [_value] The changed member; unused, any change rebuilds the tunnel registry.
+   * @returns {boolean} Always true.
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
@@ -190,6 +198,7 @@ export class ProcessLifetime extends IBehavior
   /**
    * Carbon ProcessLifetime::GetProcessPriority (cpp:74-77).
    *
+   * @returns {number} The behavior priority.
    * @implemented
    * @carbon
    */
@@ -212,6 +221,7 @@ export class ProcessLifetime extends IBehavior
   /**
    * Per-agent scratch record count (Carbon sizeof(ProcessLifetimeData)).
    *
+   * @returns {number} Always 1: one scratch record per agent.
    * @adapted Carbon returns a byte size; scratch here is one record per agent, so any non-zero value means it has one.
    * @carbon
    */
@@ -223,6 +233,7 @@ export class ProcessLifetime extends IBehavior
   /**
    * Fresh per-agent scratch record (Carbon ProcessLifetimeData placement init).
    *
+   * @returns {ProcessLifetimeData} A fresh scratch record.
    * @adapted Carbon initializes caller-provided raw memory; here the fresh record is returned.
    * @carbon
    */
@@ -234,6 +245,7 @@ export class ProcessLifetime extends IBehavior
   /**
    * Carbon IBehavior::UpdateState override (h:59-62).
    *
+   * @param {boolean} state Whether the agents exit.
    * @implemented
    * @carbon
    */
@@ -249,17 +261,17 @@ export class ProcessLifetime extends IBehavior
    * removes it, and optionally respawns it (Carbon CalculateBehavior,
    * cpp:94-213).
    *
+   * Random draws delegate to the matching generator in global/math/random.js.
+   * per-agent loop allocation-free.
+   *
    * @adapted
    * @param {Array} agents - DroneAgent records
    * @param {Array} scratchData - per-agent ProcessLifetimeData records
-   * @param {Number} deltaTime
+   * @param {number} deltaTime
    * @param {Object} group - owning BehaviorGroup
    * @param {Object} system - owning EveChildBehaviorSystem
    * @param {Array} _dronesInSearchRadius - unused
    * @returns {Array} debug force pairs when group.collectForces is on
-   *
-   * Random draws delegate to the matching generator in global/math/random.js.
-   * per-agent loop allocation-free.
    * @carbon
    */
   CalculateBehavior(agents, scratchData, deltaTime, group, system, _dronesInSearchRadius)
@@ -443,6 +455,7 @@ export class ProcessLifetime extends IBehavior
    * First positions of every entrance tunnel; used by SpawnDrones to pick
    * timed spawn points (Carbon GetEntrancePoints, cpp:428-444).
    *
+   * @returns {Array<vec3>} Copies of the first spline point of every entrance tunnel.
    * @implemented
    * @carbon
    */
@@ -472,6 +485,7 @@ export class ProcessLifetime extends IBehavior
    * reassignment flag - the IDs agent scratch records store are indices into
    * exactly this list.
    *
+   * @param {object} system The behavior system whose tunnels are prepended.
    * @carbon
    */
   _ReassignTunnelIDsAndAddSystemTunnels(system)
@@ -498,6 +512,11 @@ export class ProcessLifetime extends IBehavior
    * tunnel's last point. Mutates the agent's scratch tunnelPoint and the
    * behavior's shared desired vector.
    *
+   * @param {object} agent The agent in the tunnel.
+   * @param {object} tunnel The tunnel the agent follows.
+   * @param {ProcessLifetimeData} data The agent's scratch record; its tunnelPoint advances.
+   * @param {number} boundingSphere The group's bounding sphere radius.
+   * @returns {boolean} True once the agent has passed the tunnel's last point.
    * @carbon
    */
   _ProcessTunnel(agent, tunnel, data, boundingSphere)
@@ -605,6 +624,8 @@ export class ProcessLifetime extends IBehavior
    * or marks the exit as already used when no exit tunnel exists so the agent is
    * removed instead (Carbon FindAndAssignAnExitTunnel, cpp:301-327).
    *
+   * @param {object} agent The agent leaving.
+   * @param {ProcessLifetimeData} data The agent's scratch record; receives the exit tunnel.
    * @carbon
    */
   _FindAndAssignAnExitTunnel(agent, data)
@@ -644,8 +665,12 @@ export class ProcessLifetime extends IBehavior
    * Random draws delegate to the matching generator in global/math/random.js.
    * JavaScript output buffer and returns it. Native zero-length division is preserved;
    * JavaScript NaN storage does not emulate C++ undefined float-to-int conversion.
+   *
+   * @param {object} drone - the agent being spawned; moved to the spawn position and aged
+   * @param {ProcessLifetimeData} data - the agent's scratch record; receives the spline point to resume from
    * @param {Float32Array} pos - caller-owned; receives the chosen spawn position
-   * @returns {Boolean} false when no entrance tunnel with loaded curves is available
+   * @param {Array} systemTunnels - the system-wide tunnel groups, used when this behavior has none
+   * @returns {boolean} false when no entrance tunnel with loaded curves is available
    * @carbon
    */
   _FindInitialSpawnPoint(drone, data, pos, systemTunnels)
@@ -718,6 +743,9 @@ export class ProcessLifetime extends IBehavior
    * cpp:390-426); the candidate lists are allocated here because this is a
    * respawn event, not the steady per-frame path.
    *
+   * @param {object} agent The respawning agent.
+   * @param {ProcessLifetimeData} data The agent's scratch record; receives the entrance tunnel.
+   * @param {object} group The owning BehaviorGroup; its spawn position moves to the chosen point.
    * @carbon
    */
   _FindASpawnPoint(agent, data, group)

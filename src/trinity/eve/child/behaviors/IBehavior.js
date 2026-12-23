@@ -87,6 +87,7 @@ export class IBehavior extends IRoot
   /**
    * Debug-renderer options; none by default (h:57-59).
    *
+   * @param {Set<string>} _options The caller's option set; unused.
    * @implemented
    * @carbon
    */
@@ -97,6 +98,9 @@ export class IBehavior extends IRoot
   /**
    * Debug drawing; nothing by default (h:60-62).
    *
+   * @param {object} _renderer The debug renderer; unused.
+   * @param {Array} _agents The group's agents; unused.
+   * @param {mat4} _parentWorldLocation The parent's world transform; unused.
    * @implemented
    * @carbon
    */

@@ -46,6 +46,7 @@ export class EveProceduralMethodThresholdParameter extends INotify
    * Carbon EveProceduralMethodThresholdParameter::Initialize (cpp:16-23):
    * lazily create the child ref.
    *
+   * @returns {boolean} Always true.
    * @implemented
    * @carbon
    */
@@ -64,6 +65,8 @@ export class EveProceduralMethodThresholdParameter extends INotify
    * assignment blocks its auto-load. The value argument follows the repo's
    * OnModified duck.
    *
+   * @param {*} [value] The changed member, matched against "threshold" and "child" with IsMatch.
+   * @returns {boolean} Always true.
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
@@ -90,6 +93,7 @@ export class EveProceduralMethodThresholdParameter extends INotify
   /**
    * Carbon method SetModified (cpp:44-47).
    *
+   * @param {boolean} isModified Whether the parameter is modified.
    * @implemented
    * @carbon
    */
@@ -101,6 +105,7 @@ export class EveProceduralMethodThresholdParameter extends INotify
   /**
    * Carbon method IsModified (cpp:49-52).
    *
+   * @returns {boolean} Whether the parameter is modified.
    * @implemented
    * @carbon
    */
@@ -112,6 +117,7 @@ export class EveProceduralMethodThresholdParameter extends INotify
   /**
    * Carbon method GetThreshold (cpp:54-57).
    *
+   * @returns {number} The threshold.
    * @implemented
    * @carbon
    */
@@ -123,6 +129,7 @@ export class EveProceduralMethodThresholdParameter extends INotify
   /**
    * Carbon method GetChild (cpp:59-62).
    *
+   * @returns {EveChildRef|null} The child reference.
    * @implemented
    * @carbon
    */

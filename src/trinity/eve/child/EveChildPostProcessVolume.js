@@ -200,6 +200,7 @@ export class EveChildPostProcessVolume extends EveSpaceObjectChild
   /**
    * The volume's name.
    *
+   * @returns {string} The volume name.
    * @implemented
    */
   GetName()
@@ -210,6 +211,7 @@ export class EveChildPostProcessVolume extends EveSpaceObjectChild
   /**
    * Sets the volume's name, coercing the value to a string.
    *
+   * @param {string} name The new name; null or undefined stores an empty string.
    * @implemented
    */
   SetName(name)
@@ -220,6 +222,9 @@ export class EveChildPostProcessVolume extends EveSpaceObjectChild
   /**
    * Copies the object-space bound (EveChildPostProcessVolume.cpp:78-84).
    *
+   * @param {vec4} out Receives the object-space centre in xyz and radius in w.
+   * @param {number} [_query] The bounding-sphere query type; unused.
+   * @returns {boolean} Always true.
    * @implemented
    * @carbon
    */
@@ -331,6 +336,7 @@ export class EveChildPostProcessVolume extends EveSpaceObjectChild
   /**
    * Carbon's implementation is empty (EveChildPostProcessVolume.cpp:159-161): the argument is left as it was.
    *
+   * @param {mat4|null} [_out] Left unchanged.
    * @adapted
    * @carbon
    */
@@ -358,6 +364,7 @@ export class EveChildPostProcessVolume extends EveSpaceObjectChild
   /**
    * Always true: the volume stays active regardless of where the camera is.
    *
+   * @returns {boolean} Always true.
    * @implemented
    * @carbon
    */
@@ -369,6 +376,7 @@ export class EveChildPostProcessVolume extends EveSpaceObjectChild
   /**
    * Builds the initial bound (EveChildPostProcessVolume.cpp:176-180).
    *
+   * @returns {boolean} Always true.
    * @adapted The Carbon constructor's attribute-instance creation (cpp:11-21) is deferred to
    *   first use because the generated field default stays null.
    * @carbon
@@ -472,6 +480,7 @@ export class EveChildPostProcessVolume extends EveSpaceObjectChild
   /**
    * Returns the owned attribute record (EveChildPostProcessVolume.cpp:216-219).
    *
+   * @returns {Tr2PostProcessAttributes} The owned attribute record, created on first use.
    * @implemented
    * @carbon
    */
@@ -497,6 +506,8 @@ export class EveChildPostProcessVolume extends EveSpaceObjectChild
   /**
    * Lazily creates the attribute record the Carbon constructor allocates with
    * zero intensity (EveChildPostProcessVolume.cpp:11-21).
+   *
+   * @returns {Tr2PostProcessAttributes} The attribute record.
    */
   _EnsureAttributes()
   {
@@ -508,7 +519,9 @@ export class EveChildPostProcessVolume extends EveSpaceObjectChild
     return this.postProcessAttributes;
   }
 
-  /** Refreshes the schema's read-only center/radius mirrors from the packed bound. */
+  /**
+   * Refreshes the schema's read-only center/radius mirrors from the packed bound.
+   */
   _MirrorBoundingSphere()
   {
     vec3.set(this.boundingSphereCenter, this._boundingSphere[0], this._boundingSphere[1], this._boundingSphere[2]);

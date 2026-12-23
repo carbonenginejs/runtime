@@ -92,6 +92,7 @@ export class EveChildAudio extends EveSpaceObjectChild
    * Creates an emitter from the schema registry when none was authored, using the inherited world position.
    * Returns false when no AudEmitter class is registered, and true when an emitter already exists.
    *
+   * @returns {boolean} False when no AudEmitter class is registered, otherwise true.
    * @notImplemented ITr2AudParentBall is not ported (cpp:23, 41)
    * @carbon
    */
@@ -114,6 +115,7 @@ export class EveChildAudio extends EveSpaceObjectChild
   /**
    * Construction hook; forwards to Initialize.
    *
+   * @returns {boolean} The result of Initialize.
    * @adapted
    */
   __init__()
@@ -124,6 +126,7 @@ export class EveChildAudio extends EveSpaceObjectChild
   /**
    * Renames the underlying emitter without touching this child's own name field.
    *
+   * @param {string} name The new emitter name; nothing happens without an emitter.
    * @implemented
    */
   SetEmitterName(name)
@@ -134,6 +137,7 @@ export class EveChildAudio extends EveSpaceObjectChild
   /**
    * Returns the authored child name, which is also the emitter's default name.
    *
+   * @returns {string} The child name.
    * @implemented
    */
   GetName()
@@ -145,6 +149,7 @@ export class EveChildAudio extends EveSpaceObjectChild
    * Sets the authored child name; the emitter only picks it up through
    * OnModified or an explicit SetEmitterName.
    *
+   * @param {string} name The new name; null or undefined stores an empty string.
    * @implemented
    */
   SetName(name)
@@ -158,6 +163,8 @@ export class EveChildAudio extends EveSpaceObjectChild
    * value argument follows the repo's OnModified duck of field name or field
    * value.
    *
+   * @param {*} [value] The changed member, matched against "mute" and "name" with IsMatch.
+   * @returns {boolean} Always true.
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
@@ -185,6 +192,8 @@ export class EveChildAudio extends EveSpaceObjectChild
    * else identity; the parent's return value is unused. While unmuted, sets the emitter's position and orientation
    * from that transform after handing the params' ball position to its ITr2AudParentBall cast.
    *
+   * @param {object} _updateContext Scene-wide EveUpdateContext; unused.
+   * @param {object} params EveChildUpdateParams; supplies the child or space-object parent and the ball position.
    * @notImplemented ITr2AudParentBall is not ported, so _parentBall stays null and SetParentBall never runs
    * @carbon
    */

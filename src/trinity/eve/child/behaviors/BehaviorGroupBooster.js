@@ -327,6 +327,7 @@ export class BehaviorGroupBooster extends IInitialize
   /**
    * Carbon BehaviorGroupBooster::GetDisplay (cpp:254-257).
    *
+   * @returns {boolean} Whether the booster is displayed.
    * @implemented
    * @carbon
    */
@@ -338,6 +339,7 @@ export class BehaviorGroupBooster extends IInitialize
   /**
    * Carbon BehaviorGroupBooster::GetLightSize (cpp:259-266).
    *
+   * @returns {number} The light radius while displayed, otherwise 0.
    * @implemented
    * @carbon
    */
@@ -353,6 +355,7 @@ export class BehaviorGroupBooster extends IInitialize
   /**
    * Carbon BehaviorGroupBooster::GetOffset (cpp:268-271).
    *
+   * @returns {vec3} The booster offset.
    * @implemented
    * @carbon
    */
@@ -364,6 +367,7 @@ export class BehaviorGroupBooster extends IInitialize
   /**
    * Carbon BehaviorGroupBooster::GetAtlasIndex0 (cpp:273-276).
    *
+   * @returns {number} The first texture atlas index.
    * @implemented
    * @carbon
    */
@@ -375,6 +379,7 @@ export class BehaviorGroupBooster extends IInitialize
   /**
    * Carbon BehaviorGroupBooster::GetAtlasIndex1 (cpp:278-281).
    *
+   * @returns {number} The second texture atlas index.
    * @implemented
    * @carbon
    */
@@ -386,6 +391,7 @@ export class BehaviorGroupBooster extends IInitialize
   /**
    * Carbon BehaviorGroupBooster::GetEffect (cpp:365-368).
    *
+   * @returns {object|null} The booster effect.
    * @implemented
    * @carbon
    */
@@ -397,6 +403,7 @@ export class BehaviorGroupBooster extends IInitialize
   /**
    * Resizes the authored flare lists after an agent-count change.
    *
+   * @param {number} count The flare count, at least 0, stored as an integer.
    * @implemented
    * @carbon
    */
@@ -523,8 +530,8 @@ export class BehaviorGroupBooster extends IInitialize
    *   light through the supplied manager's AddPointLight method.
    * @param {Object} lightManager
    * @param {Float32Array} position - light position (xyz read)
-   * @param {Number} radiusModifier
-   * @param {Number} agentIndex - phase-offsets the noise
+   * @param {number} radiusModifier
+   * @param {number} agentIndex - phase-offsets the noise
    * @param {Float32Array} _parentTransform - unused (as Carbon)
    * @carbon
    */
@@ -546,6 +553,7 @@ export class BehaviorGroupBooster extends IInitialize
    * rebuilds the flare templates, then builds the booster declaration and
    * reserves the shared quad indices.
    *
+   * @returns {boolean} Always true.
    * @implemented
    * @carbon
    */
@@ -568,6 +576,12 @@ export class BehaviorGroupBooster extends IInitialize
    * Existing quad packing handles float16 storage; Blue ticks convert once to
    * seconds for noise. The halo modifier receives the owning render context.
    *
+   * @param {mat4} agentTransform The agent's world transform.
+   * @param {number} lod The agent's mesh-to-sprite blend factor; shapes the halo and ambient brightness.
+   * @param {number} intensity The agent's booster intensity.
+   * @param {number} agentIndex Index of the agent's flare; also offsets the noise phase.
+   * @param {number} shipBoundingSphereRadius The group's bounding sphere radius; sizes the far ambient flare.
+   * @param {number} groupScale The group's scale.
    * @adapted
    * @carbon
    */
@@ -615,7 +629,12 @@ export class BehaviorGroupBooster extends IInitialize
     }
   }
 
-  /** Writes Carbon Quad's three parent rows using the shared matrix byte layout. */
+  /**
+   * Writes Carbon Quad's three parent rows using the shared matrix byte layout.
+   *
+   * @param {object} quad The quad record whose parentTransform0..2 rows are written.
+   * @param {mat4} transform The transform whose columns become the rows.
+   */
   static _setParentRows(quad, transform)
   {
     for (let row = 0; row < 3; row++)
@@ -628,6 +647,7 @@ export class BehaviorGroupBooster extends IInitialize
   /**
    * Carbon GetVertexDeclaration returns the combined box/instance declaration.
    *
+   * @returns {number} The booster vertex declaration handle.
    * @implemented
    * @carbon
    */
@@ -639,6 +659,11 @@ export class BehaviorGroupBooster extends IInitialize
   /**
    * Carbon GetBatch binds the shared box and the owning system's instance stream.
    *
+   * @param {object} instanceBuffer The owning system's booster instance buffer.
+   * @param {number} startInstance The group's first instance in the buffer.
+   * @param {number} instanceDataStride Bytes per instance.
+   * @param {number} count Number of instances to draw.
+   * @returns {Tr2RenderBatch} The batch; left empty when the booster cannot draw.
    * @adapted
    * @carbon
    */
@@ -677,6 +702,7 @@ export class BehaviorGroupBooster extends IInitialize
    * by its hash and registers it, in the child-quad layout, with the given
    * quad renderer.
    *
+   * @param {object} quadRenderer The Tr2QuadRenderer the flare effects are registered with.
    * @implemented
    * @carbon
    */
@@ -707,6 +733,8 @@ export class BehaviorGroupBooster extends IInitialize
    * reaches only the global renderer, and another view's renderer drops its
    * quads until the booster is registered with it again.
    *
+   * @param {object} _frustum The TriFrustum; unused.
+   * @param {object} quadRenderer The Tr2QuadRenderer that receives the flare quads.
    * @adapted Carbon copies m_flareCount Quad structs in one AddQuads; ours
    *   packs each Quad record into its instance bytes and adds them one at a
    *   time, which accumulates the same bytes.

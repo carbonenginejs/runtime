@@ -39,6 +39,7 @@ export class EveProceduralMethodAttributeMapParameter extends INotify
    * Carbon EveProceduralMethodAttributeMapParameter::Initialize (cpp:15-22):
    * lazily create the child ref.
    *
+   * @returns {boolean} Always true.
    * @implemented
    * @carbon
    */
@@ -56,6 +57,8 @@ export class EveProceduralMethodAttributeMapParameter extends INotify
    * a child assignment blocks its auto-load until the map selects it. The
    * value argument follows the repo's OnModified duck.
    *
+   * @param {*} [value] The changed member, matched against "child" with IsMatch.
+   * @returns {boolean} Always true.
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
@@ -76,6 +79,7 @@ export class EveProceduralMethodAttributeMapParameter extends INotify
   /**
    * Carbon method SetModified (cpp:37-40).
    *
+   * @param {boolean} isModified Whether the parameter is modified.
    * @implemented
    * @carbon
    */
@@ -87,6 +91,7 @@ export class EveProceduralMethodAttributeMapParameter extends INotify
   /**
    * Carbon method IsModified (cpp:42-45).
    *
+   * @returns {boolean} Whether the parameter is modified.
    * @implemented
    * @carbon
    */
@@ -98,6 +103,7 @@ export class EveProceduralMethodAttributeMapParameter extends INotify
   /**
    * Carbon method GetName (cpp:47-50).
    *
+   * @returns {string} The parameter name.
    * @implemented
    * @carbon
    */
@@ -109,6 +115,7 @@ export class EveProceduralMethodAttributeMapParameter extends INotify
   /**
    * Carbon method GetChild (cpp:52-55).
    *
+   * @returns {EveChildRef|null} The child reference.
    * @implemented
    * @carbon
    */

@@ -138,6 +138,7 @@ export class BackAndForth extends IBehavior
   /**
    * Carbon BackAndForth::GetProcessPriority (cpp:31-34).
    *
+   * @returns {number} The behavior priority.
    * @implemented
    * @carbon
    */
@@ -160,6 +161,7 @@ export class BackAndForth extends IBehavior
   /**
    * Per-agent scratch record count (Carbon sizeof(BackAndForthData)).
    *
+   * @returns {number} Always 1: one scratch record per agent.
    * @adapted Carbon returns a byte size; the JS port models scratch as one plain record per agent, so any non-zero
    *   value means 'has scratch'.
    * @carbon
@@ -172,6 +174,8 @@ export class BackAndForth extends IBehavior
   /**
    * Fresh per-agent scratch record (Carbon BackAndForthData placement init).
    *
+   * @returns {object} A fresh scratch record: locator target, direction and index, and the seek, deliver, arrived and
+   *   time state.
    * @adapted Carbon initializes caller-provided raw memory; the JS port returns the fresh record instead.
    * @carbon
    */
@@ -193,16 +197,16 @@ export class BackAndForth extends IBehavior
    * with arrival slow-down, facing snap, and PlayFX triggering (Carbon
    * CalculateBehavior, cpp:51-194).
    *
+   * Random draws delegate to the matching generator in global/math/random.js.
+   *
    * @adapted
    * @param {Array} agents - DroneAgent records
    * @param {Array} scratchData - per-agent BackAndForthData records
-   * @param {Number} deltaTime
+   * @param {number} deltaTime
    * @param {Object} group - owning BehaviorGroup
    * @param {Object} system - owning EveChildBehaviorSystem
    * @param {Array} _dronesInSearchRadius - unused
    * @returns {Array} empty (as Carbon)
-   *
-   * Random draws delegate to the matching generator in global/math/random.js.
    * @carbon
    */
   CalculateBehavior(agents, scratchData, deltaTime, group, system, _dronesInSearchRadius)
@@ -538,6 +542,7 @@ export class BackAndForth extends IBehavior
   /**
    * Carbon BackAndForth::SetParent (cpp:348-354).
    *
+   * @param {object|null} parent The parent whose locators the agents shuttle from; undefined stores null.
    * @implemented
    * @carbon
    */
@@ -550,6 +555,8 @@ export class BackAndForth extends IBehavior
   /**
    * The locators of the first locator set matching a name, or null when none matches.
    *
+   * @param {string} setName The locator set name.
+   * @returns {Array|null} The locators of the first matching set, or null.
    * @carbon
    */
   _GetLocatorsForSet(setName)
@@ -569,6 +576,9 @@ export class BackAndForth extends IBehavior
    * the parent, then the world position and direction of its indexed locator
    * from the behaviour's named set, into the caller's two out-vectors.
    *
+   * @param {number} locatorIndex Index of the locator.
+   * @param {vec3} outPosition Receives the locator's world position.
+   * @param {vec3} outDirection Receives the locator's world direction.
    * @implemented
    * @carbon
    */
@@ -580,6 +590,9 @@ export class BackAndForth extends IBehavior
   /**
    * Carbon GetTargetLocatorPosition (cpp:365-372): the target twin.
    *
+   * @param {number} locatorIndex Index of the locator.
+   * @param {vec3} outPosition Receives the locator's world position.
+   * @param {vec3} outDirection Receives the locator's world direction.
    * @implemented
    * @carbon
    */
@@ -588,7 +601,14 @@ export class BackAndForth extends IBehavior
     this._ReadOwnerLocator(this.target, locatorIndex, outPosition, outDirection);
   }
 
-  /** The shared body of the pair above: Carbon's GetLocatorPosition and GetLocatorDirection on the owner (cpp:360-370). */
+  /**
+   * The shared body of the pair above: Carbon's GetLocatorPosition and GetLocatorDirection on the owner (cpp:360-370).
+   *
+   * @param {object|null} owner The parent or target; nothing is written without one.
+   * @param {number} locatorIndex Index of the locator.
+   * @param {vec3} outPosition Receives the locator's world position.
+   * @param {vec3} outDirection Receives the locator's world direction.
+   */
   _ReadOwnerLocator(owner, locatorIndex, outPosition, outDirection)
   {
     if (owner)
@@ -600,6 +620,9 @@ export class BackAndForth extends IBehavior
 
   /**
    * Reads the world position and forward direction of an owner's currently indexed locator into the agent's scratch record.
+   *
+   * @param {object|null} owner The parent or target.
+   * @param {object} data The agent's scratch record; receives locatorTarget and locatorDirection.
    */
   _GetOwnerLocatorPosition(owner, data)
   {

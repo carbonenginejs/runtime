@@ -42,6 +42,8 @@ export class EveCloudVolumeTextureParameter extends ITriEffectResourceParameter
    * per-object id on first hash - same object, same hash, for the life of
    * the process, which is exactly what the pointer bought Carbon.
    *
+   * @param {number} [startingHash] The incoming hash the volume's identity is folded into.
+   * @returns {number} The combined FNV1 hash.
    * @adapted Carbon hashes the volume pointer's bytes; the parameter library's identity hash
    *   gives the same same-object-same-hash contract.
    * @carbon
@@ -54,6 +56,7 @@ export class EveCloudVolumeTextureParameter extends ITriEffectResourceParameter
   /**
    * Carbon GetParameterName (cpp:394-397).
    *
+   * @returns {string} The parameter name.
    * @implemented
    * @carbon
    */
@@ -70,6 +73,7 @@ export class EveCloudVolumeTextureParameter extends ITriEffectResourceParameter
    * TriTextureParameter convention (donor checks resources only, not
    * constants).
    *
+   * @param {object|null} effectRes The effect resource probed for a resource of this name.
    * @implemented
    * @carbon
    */

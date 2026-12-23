@@ -124,6 +124,7 @@ export class Formation extends IBehavior
   /**
    * Carbon Formation::GetProcessPriority (cpp:43-46).
    *
+   * @returns {number} The behavior priority.
    * @implemented
    * @carbon
    */
@@ -146,6 +147,7 @@ export class Formation extends IBehavior
   /**
    * Per-agent scratch record count (Carbon sizeof(FormationData)).
    *
+   * @returns {number} Always 1: one scratch record per agent.
    * @adapted Carbon returns a byte size; the JS port models scratch as one plain record per
    *   agent, so any non-zero value means 'has scratch'.
    * @carbon
@@ -158,6 +160,7 @@ export class Formation extends IBehavior
   /**
    * Fresh per-agent scratch record (Carbon FormationData placement init).
    *
+   * @returns {{assignedSlot: number}} A fresh scratch record.
    * @adapted Carbon initializes caller-provided raw memory; the JS port returns the fresh
    *   record instead.
    * @carbon
@@ -172,6 +175,7 @@ export class Formation extends IBehavior
   /**
    * Carbon Formation::InFormation (cpp:53-56).
    *
+   * @returns {boolean} Whether the group is in formation.
    * @implemented
    * @carbon
    */
@@ -200,7 +204,7 @@ export class Formation extends IBehavior
    * @implemented
    * @param {Array} agents - DroneAgent records
    * @param {Array} scratchData - per-agent FormationData records
-   * @param {Number} deltaTime
+   * @param {number} deltaTime
    * @param {Object} group - owning BehaviorGroup
    * @param {Object} _system - owning EveChildBehaviorSystem
    * @param {Array} _dronesInSearchRadius - unused
@@ -287,6 +291,9 @@ export class Formation extends IBehavior
   /**
    * Whether the agents' accelerations, or once formed their pull toward their assigned slots, agree on a common direction.
    *
+   * @param {Array} agents The group's agents.
+   * @param {Array} scratchData The agents' scratch records.
+   * @returns {boolean} True when the agents agree on a direction.
    * @carbon
    */
   _CheckIfFormalizing(agents, scratchData)
@@ -345,6 +352,9 @@ export class Formation extends IBehavior
   /**
    * Computes the group's centre from the agent positions, builds the slot grid, assigns each agent a slot, and marks the group in formation.
    *
+   * @param {Array} agents The group's agents.
+   * @param {Array} scratchData The agents' scratch records.
+   * @param {number} radius The spacing radius of the slot grid.
    * @carbon
    */
   _InitializeFormation(agents, scratchData, radius)
@@ -377,6 +387,9 @@ export class Formation extends IBehavior
   /**
    * Builds a square grid of slot offsets around the formation centre, oriented to face the group's average pull direction.
    *
+   * @param {Array} agents The group's agents; their count sizes the grid.
+   * @param {vec3} targetDir The group's average pull direction; normalized in place.
+   * @param {number} radius The spacing radius of the slot grid.
    * @carbon
    */
   _CreateFormationGrid(agents, targetDir, radius)
@@ -410,6 +423,8 @@ export class Formation extends IBehavior
   /**
    * Assigns each agent to its nearest unreserved formation slot.
    *
+   * @param {Array} agents The group's agents.
+   * @param {Array} scratchData The agents' scratch records; receive the assigned slots.
    * @carbon
    */
   _AssignSlots(agents, scratchData)
@@ -465,6 +480,8 @@ export class Formation extends IBehavior
   /**
    * Advances the formation centre each frame as if it were a single ship, applying inertia to its acceleration and clamping its speed.
    *
+   * @param {number} deltaTime Elapsed seconds.
+   * @param {BehaviorGroup} group The owning behavior group; supplies the maximum velocity.
    * @carbon
    */
   _UpdateFormation(deltaTime, group)
@@ -484,6 +501,8 @@ export class Formation extends IBehavior
   /**
    * Limits the formation's turn rate by rotating its acceleration toward the previous frame's direction, rotating the slot grid with it.
    *
+   * @param {vec3} acceleration The formation acceleration, turned in place.
+   * @param {number} deltaTime Elapsed seconds.
    * @adapted
    * @carbon
    */
@@ -524,6 +543,9 @@ export class Formation extends IBehavior
   /**
    * Damps each agent's incoming acceleration, pulls it toward its assigned slot, and slows it as it nears that slot.
    *
+   * @param {Array} agents The group's agents.
+   * @param {Array} scratchData The agents' scratch records.
+   * @param {number} radius The slot radius within which agents slow down.
    * @carbon
    */
   _UpdateAgents(agents, scratchData, radius)

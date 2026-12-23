@@ -35,7 +35,7 @@ export class EveChildModifierAttachToBone extends IEveChildTransformModifier
    *
    * @implemented
    * @param {Float32Array} transform - source (read only)
-   * @param {Number} boneCount
+   * @param {number} boneCount
    * @param {Float32Array|Array} bones - Float4x3 palette, 12 floats per bone
    * @param {Float32Array} out - caller-owned; receives the result
    * @returns {Float32Array} out
@@ -73,6 +73,7 @@ export class EveChildModifierAttachToBone extends IEveChildTransformModifier
    * index, or one past the palette length, leaves the incoming transform
    * untouched.
    *
+   * @param {number} index Index of the bone in the parent palette, stored as an integer.
    * @implemented
    * @carbon
    */

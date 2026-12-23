@@ -175,6 +175,7 @@ export class EveChildEffectPropagator extends EveChildContainer
    * (EveChildEffectPropagator_Blue.cpp:38): the setter moves component and
    * child registration to the replacement container.
    *
+   * @returns {object|null} The propagated EveChildInstanceContainer, from GetEffect.
    * @implemented
    */
   @type.rootRef("EveChildInstanceContainer")
@@ -186,6 +187,7 @@ export class EveChildEffectPropagator extends EveChildContainer
   /**
    * Re-registers the propagated effect container with the child hierarchy.
    *
+   * @param {object|null} value The replacement EveChildInstanceContainer, passed to SetEffect.
    * @implemented
    */
   set effect(value)
@@ -342,6 +344,7 @@ export class EveChildEffectPropagator extends EveChildContainer
   /**
    * Carbon EveChildEffectPropagator::Initialize (cpp:131-138).
    *
+   * @returns {boolean} The result of the base container's Initialize.
    * @implemented
    * @carbon
    */
@@ -357,6 +360,8 @@ export class EveChildEffectPropagator extends EveChildContainer
    * the playTime re-anchor on frequency changes. The value argument follows
    * the repo's OnModified duck (field name or field value).
    *
+   * @param {*} [value] The changed member, matched with IsMatch against the members that need handling.
+   * @returns {boolean} The result of the base container's _OnNotifyMember.
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
@@ -511,6 +516,7 @@ export class EveChildEffectPropagator extends EveChildContainer
    * end of the curve (skip cleanup, delayed replay with re-randomized locator
    * sizes, or stop).
    *
+   * @param {object} updateContext Scene-wide EveUpdateContext; supplies the frame delta time.
    * @implemented
    * @carbon
    */
@@ -562,6 +568,7 @@ export class EveChildEffectPropagator extends EveChildContainer
    * plus paced deletion of expired instances (PopFront) until the loop
    * drains.
    *
+   * @param {object} updateContext Scene-wide EveUpdateContext; supplies the frame delta time.
    * @implemented
    * @carbon
    */
@@ -623,6 +630,7 @@ export class EveChildEffectPropagator extends EveChildContainer
    *
    * Random draws delegate to the matching generator in global/math/random.js.
    *
+   * @returns {number} An index into the processed locators.
    * @adapted
    * @carbon
    */
@@ -686,6 +694,9 @@ export class EveChildEffectPropagator extends EveChildContainer
    * Carbon EveChildEffectPropagator::UpdateVisibility (cpp:389-395): the
    * effect container alone receives the visibility tick (no base fan-out).
    *
+   * @param {object} updateContext Scene-wide EveUpdateContext, passed to the effect container.
+   * @param {mat4|null} [parentTransform] Parent-to-world transform, passed to the effect container.
+   * @param {number} [parentLod] LOD of the owner space object, passed to the effect container.
    * @implemented
    * @carbon
    */
@@ -699,6 +710,8 @@ export class EveChildEffectPropagator extends EveChildContainer
    * renders until the first trigger fired; then the effect container
    * contributes its instances.
    *
+   * @param {Array} out Receives the effect container's renderables once the first trigger has fired.
+   * @returns {Array} The same out array.
    * @implemented
    * @carbon
    */
@@ -717,6 +730,8 @@ export class EveChildEffectPropagator extends EveChildContainer
    * Carbon EveChildEffectPropagator::AddQuadsToQuadRenderer (cpp:370-381):
    * only the propagated effect adds quads, not the container's objects.
    *
+   * @param {object} frustum The TriFrustum, passed to the effect container.
+   * @param {object} quadRenderer The Tr2QuadRenderer, passed to the effect container.
    * @implemented
    * @carbon
    */
@@ -732,6 +747,7 @@ export class EveChildEffectPropagator extends EveChildContainer
   /**
    * Carbon EveChildEffectPropagator::RegisterWithQuadRenderer (cpp:383-389).
    *
+   * @param {object} quadRenderer The Tr2QuadRenderer, passed to the effect container.
    * @implemented
    * @carbon
    */
@@ -794,6 +810,7 @@ export class EveChildEffectPropagator extends EveChildContainer
    * the instance to that bone, as the instance container's own locator path
    * does (EveChildInstanceContainer.cpp:211, :265-273).
    *
+   * @param {object|null} parent The parent; when it is an EveSpaceObject2 its locator set and bounding sphere are read.
    * @adapted
    * @carbon
    */
@@ -893,6 +910,7 @@ export class EveChildEffectPropagator extends EveChildContainer
    * the processed-locator list for the selected propagation type, stop when
    * nothing survived the completeness gate, then distance-sort.
    *
+   * @param {object|null} [parent] The parent, used by the locator-set-by-reference propagation type.
    * @implemented
    * @carbon
    */
@@ -967,6 +985,7 @@ export class EveChildEffectPropagator extends EveChildContainer
   /**
    * Carbon EveChildEffectPropagator::GetEffect (cpp:642-645).
    *
+   * @returns {object|null} The propagated EveChildInstanceContainer.
    * @implemented
    * @carbon
    */
@@ -980,6 +999,7 @@ export class EveChildEffectPropagator extends EveChildContainer
    * the current effect from both the component registry and child hierarchy,
    * installs the replacement, then registers it with both owners.
    *
+   * @param {object|null} effect The replacement EveChildInstanceContainer; undefined stores null.
    * @implemented
    * @carbon
    */
@@ -996,6 +1016,8 @@ export class EveChildEffectPropagator extends EveChildContainer
    * Carbon EveChildEffectPropagator::SetControllerVariable (cpp:656-662):
    * the effect container alone receives the variable (no base fan-out).
    *
+   * @param {string} name Controller variable name, passed to the effect container.
+   * @param {number} value Controller variable value, passed to the effect container.
    * @implemented
    * @carbon
    */

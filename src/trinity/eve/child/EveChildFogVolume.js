@@ -282,6 +282,7 @@ export class EveChildFogVolume extends EveSpaceObjectChild
    * spheres, skipping volumes with a missing centre or a non-finite/negative
    * radius; returns whether any volume contributed.
    *
+   * @returns {boolean} Whether any volume contributed to the sphere.
    * @adapted
    * @carbon
    */
@@ -310,6 +311,7 @@ export class EveChildFogVolume extends EveSpaceObjectChild
    * The authored name, persisted with the volume and used to identify it in the
    * parent graph.
    *
+   * @returns {string} The volume name.
    * @implemented
    */
   GetName()
@@ -320,6 +322,7 @@ export class EveChildFogVolume extends EveSpaceObjectChild
   /**
    * Sets the authored volume name, coercing nullish to the empty string.
    *
+   * @param {string} name The new name; null or undefined stores an empty string.
    * @implemented
    */
   SetName(name)
@@ -330,7 +333,7 @@ export class EveChildFogVolume extends EveSpaceObjectChild
   /**
    * Copies the cached local-space bounding sphere into out and always reports success, even before any volume has contributed (in which case it is the zero-radius sphere at the origin).
    * @param {Float32Array} out - caller-owned; receives (x, y, z, radius)
-   * @returns {Boolean} always true
+   * @returns {boolean} always true
    * @carbon
    */
   GetBoundingSphere(out)
@@ -342,6 +345,8 @@ export class EveChildFogVolume extends EveSpaceObjectChild
   /**
    * No-op: a fog volume carries no sync-side frame work.
    *
+   * @param {object} _updateContext Scene-wide EveUpdateContext; unused.
+   * @param {object} _params EveChildUpdateParams; unused.
    * @implemented
    */
   UpdateSyncronous(_updateContext, _params)
@@ -353,6 +358,7 @@ export class EveChildFogVolume extends EveSpaceObjectChild
    * volume ignores its own local offset chain and adopts the parent's world
    * matrix verbatim - the override that makes fog volumes track parents.
    *
+   * @param {object} params EveChildUpdateParams; its localToWorldTransform becomes the world transform.
    * @implemented
    * @carbon
    */
@@ -369,6 +375,8 @@ export class EveChildFogVolume extends EveSpaceObjectChild
    * (short-circuiting at 1) is scaled by the authored intensity - a camera
    * outside leaves the intensity at zero.
    *
+   * @param {object} updateContext Scene-wide EveUpdateContext.
+   * @param {object} params EveChildUpdateParams; supplies localToWorldTransform.
    * @adapted
    * @carbon
    */
@@ -512,6 +520,7 @@ export class EveChildFogVolume extends EveSpaceObjectChild
   /**
    * Returns true unconditionally - a fog volume reports itself as always on.
    *
+   * @returns {boolean} Always true.
    * @carbon
    */
   IsAlwaysOn()
@@ -523,6 +532,7 @@ export class EveChildFogVolume extends EveSpaceObjectChild
    * Builds the initial bounding sphere from the authored volumes so the first
    * frame can already reject an outside camera.
    *
+   * @returns {boolean} Always true.
    * @carbon
    */
   Initialize()
@@ -612,6 +622,7 @@ export class EveChildFogVolume extends EveSpaceObjectChild
    * place so per-frame fog blending neither allocates nor loses Carbon's
    * `fogNoiseMovementSpeed` and derived `logThickness` attributes.
    *
+   * @returns {object} The refreshed froxel fog settings record.
    * @adapted
    * @carbon
    */
@@ -650,6 +661,9 @@ export class EveChildFogVolume extends EveSpaceObjectChild
   /**
    * No-op: a fog volume is not renderable and keeps no visibility state.
    *
+   * @param {object} _updateContext Scene-wide EveUpdateContext; unused.
+   * @param {mat4} _parentTransform Parent-to-world transform; unused.
+   * @param {number} _parentLod LOD of the owner space object; unused.
    * @implemented
    */
   UpdateVisibility(_updateContext, _parentTransform, _parentLod)
@@ -659,6 +673,7 @@ export class EveChildFogVolume extends EveSpaceObjectChild
   /**
    * No-op: a fog volume contributes settings, never renderables.
    *
+   * @param {Array} _renderables Renderables array; unused.
    * @implemented
    */
   GetRenderables(_renderables)
@@ -668,6 +683,7 @@ export class EveChildFogVolume extends EveSpaceObjectChild
   /**
    * No-op: a fog volume has no LOD levels.
    *
+   * @param {number} _lod The owner's new LOD; unused.
    * @implemented
    */
   ChangeLOD(_lod)
@@ -681,6 +697,8 @@ export class EveChildFogVolume extends EveSpaceObjectChild
    * Grows the accumulated bounding sphere so it also encloses the given sphere,
    * short-circuiting when either sphere already contains the other and handling
    * coincident centres.
+   *
+   * @param {{center: vec3, radius: number}} sphere The sphere to enclose.
    */
   _UnionSphere(sphere)
   {

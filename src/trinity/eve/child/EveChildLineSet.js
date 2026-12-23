@@ -300,6 +300,8 @@ export class EveChildLineSet extends EveSpaceObjectChild
   /**
    * Updates additive selection immediately and defers regeneration until collection.
    *
+   * @param {*} name The changed member; "additiveBatches" updates the line set's additive flag at once.
+   * @returns {boolean} Always true.
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
@@ -346,6 +348,7 @@ export class EveChildLineSet extends EveSpaceObjectChild
    * previous bound; native's helper leaves an uninitialized local output there.
    * The resource's existing sphere accessor replaces its native inline field.
    *
+   * @param {boolean} [reCalculateChildren] Whether each path recalculates its own bounds first.
    * @adapted
    * @carbon
    */
@@ -368,6 +371,9 @@ export class EveChildLineSet extends EveSpaceObjectChild
   /**
    * Uses gl-matrix sphere transformation for Carbon's world cull and local pixel-size threshold.
    *
+   * @param {object} updateContext Scene-wide EveUpdateContext; supplies the frustum.
+   * @param {mat4} _parentTransform Parent-to-world transform; unused.
+   * @param {number} parentLod LOD of the owner space object, passed to each path.
    * @adapted
    * @carbon
    */
@@ -390,6 +396,8 @@ export class EveChildLineSet extends EveSpaceObjectChild
   /**
    * Consumes pending regeneration only once an update and visibility allow collection.
    *
+   * @param {Array} renderables Receives this child for object rendering and the line set's renderables for line
+   *   rendering.
    * @implemented
    * @carbon
    */
@@ -409,6 +417,9 @@ export class EveChildLineSet extends EveSpaceObjectChild
   /**
    * Writes the aggregate bound transformed into world space using gl-matrix layout.
    *
+   * @param {vec4} out Receives the world centre in xyz and radius in w.
+   * @param {number} [_query] The bounding-sphere query type; unused.
+   * @returns {boolean} Always true.
    * @adapted
    * @carbon
    */
@@ -424,6 +435,8 @@ export class EveChildLineSet extends EveSpaceObjectChild
    * Bug (EveChildLineSet.cpp:258-292; Carbon known defect CE-379): the lines are added by each path's last visibility
    * answer, which a pick since the last frame has replaced with that of its one-pixel frustum.
    *
+   * @param {object} updateContext Scene-wide EveUpdateContext, passed to each path.
+   * @param {object} params EveChildUpdateParams, passed to each path; supplies ownerMaxSpeed.
    * @implemented
    * @carbon
    */
@@ -448,6 +461,8 @@ export class EveChildLineSet extends EveSpaceObjectChild
    * inverse-of-transpose is encoded as transpose-of-inverse. A singular JS
    * inverse writes nonfinite data instead of reusing an unrelated scratch value.
    *
+   * @param {object} _updateContext Scene-wide EveUpdateContext; unused.
+   * @param {object} params EveChildUpdateParams; supplies the parent transform and the space-object parent.
    * @adapted
    * @carbon
    */
@@ -476,6 +491,7 @@ export class EveChildLineSet extends EveSpaceObjectChild
    * Maps the owned AL buffer and passes one advancing DataView cursor through
    * all paths. The cursor replaces uint8_t*&; finally unmaps if a JS path throws.
    *
+   * @param {object} renderContext The render context the instance buffer is created and mapped on.
    * @adapted
    * @carbon
    */
@@ -553,6 +569,10 @@ export class EveChildLineSet extends EveSpaceObjectChild
    * JS realizes its geometry descriptor before setting stream 1 and instance
    * count, otherwise deferred preparation would overwrite those native fields.
    *
+   * @param {object} batches The batch accumulator that receives the batches.
+   * @param {number} batchType The TriBatchType whose mesh areas are drawn.
+   * @param {object} perObjectData Per-object data set on every batch.
+   * @param {number} _reason Render reason; unused.
    * @adapted
    * @carbon
    */
@@ -585,6 +605,8 @@ export class EveChildLineSet extends EveSpaceObjectChild
   /**
    * Borrows persistent owner constants; JS constructs the native pooled wrapper.
    *
+   * @param {object} _accumulator The batch accumulator; unused.
+   * @returns {EveChildLineSetPerObjectData} A record over this child's vertex and pixel data.
    * @adapted
    * @carbon
    */
@@ -599,6 +621,7 @@ export class EveChildLineSet extends EveSpaceObjectChild
   /**
    * Reports transparent mesh areas only when display is enabled.
    *
+   * @returns {boolean} True when displayed and the mesh has transparent areas.
    * @implemented
    * @carbon
    */
@@ -615,6 +638,7 @@ export class EveChildLineSet extends EveSpaceObjectChild
    * line objects, so it is made here, when the device prepares, and grown where it is filled when
    * invalid or too small (UpdateBuffer, cpp:304-312).
    *
+   * @returns {boolean} True when the instance buffer was created.
    * @adapted
    * @carbon
    */
@@ -643,6 +667,7 @@ export class EveChildLineSet extends EveSpaceObjectChild
   /**
    * Copies the child's current world transform into caller-owned storage.
    *
+   * @param {mat4} out Receives the world transform.
    * @implemented
    * @carbon
    */
@@ -654,6 +679,7 @@ export class EveChildLineSet extends EveSpaceObjectChild
   /**
    * Returns Carbon's authored activation bypass.
    *
+   * @returns {boolean} The always-on flag.
    * @implemented
    * @carbon
    */
@@ -662,7 +688,11 @@ export class EveChildLineSet extends EveSpaceObjectChild
     return this.alwaysOn;
   }
 
-  /** Native Blue readonly property (EveChildLineSet_Blue.cpp:29). */
+  /**
+   * Native Blue readonly property (EveChildLineSet_Blue.cpp:29).
+   *
+   * @returns {boolean} The result of IsUpdating.
+   */
   @type.boolean
   get isUpdating()
   {
@@ -672,6 +702,7 @@ export class EveChildLineSet extends EveSpaceObjectChild
   /**
    * Returns whether both display and the last visibility test allow updates.
    *
+   * @returns {boolean} True when displayed and visible at the last visibility test.
    * @implemented
    * @carbon
    */
@@ -700,6 +731,7 @@ export class EveChildLineSet extends EveSpaceObjectChild
   /**
    * Returns the mesh assigned to object rendering.
    *
+   * @returns {object|null} The mesh used for object rendering.
    * @implemented
    * @carbon
    */
@@ -711,6 +743,7 @@ export class EveChildLineSet extends EveSpaceObjectChild
   /**
    * Returns the owner's most recently supplied speed.
    *
+   * @returns {number} The owner's maximum speed from the last sync update.
    * @implemented
    * @carbon
    */
@@ -722,6 +755,7 @@ export class EveChildLineSet extends EveSpaceObjectChild
   /**
    * Copies the native world velocity (zero until another owner changes it).
    *
+   * @param {vec3} out Receives the world velocity.
    * @implemented
    * @carbon
    */
@@ -733,6 +767,7 @@ export class EveChildLineSet extends EveSpaceObjectChild
   /**
    * Native child-line objects have a constant sort value.
    *
+   * @returns {number} Always 0.
    * @implemented
    * @carbon
    */
@@ -744,6 +779,8 @@ export class EveChildLineSet extends EveSpaceObjectChild
   /**
    * Native shader-option hook is empty.
    *
+   * @param {string} _name Shader option name; unused.
+   * @param {string} _value Shader option value; unused.
    * @adapted
    * @carbon
    */
@@ -754,6 +791,7 @@ export class EveChildLineSet extends EveSpaceObjectChild
   /**
    * Native child-line LOD hook is empty.
    *
+   * @param {number} _lod The owner's new LOD; unused.
    * @adapted
    * @carbon
    */
@@ -812,6 +850,7 @@ export class EveChildLineSet extends EveSpaceObjectChild
   /**
    * Returns native numeric TEXCOORD usage/index pairs in JS tuples.
    *
+   * @returns {Array<Array<number>>} Usage and usage-index pairs of the instance vertex elements.
    * @adapted
    */
   GetVertexElementAddedThroughCode()

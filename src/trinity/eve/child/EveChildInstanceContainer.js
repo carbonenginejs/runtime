@@ -225,6 +225,7 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
    * (EveChildInstanceContainer_Blue.cpp:59): the setter moves child ownership
    * and the source's edit-mode registration to the replacement.
    *
+   * @returns {IEveSpaceObjectChild|null} The source template, from GetSource.
    * @implemented
    */
   @type.rootRef("IEveSpaceObjectChild")
@@ -236,6 +237,7 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
   /**
    * Transfers child ownership and edit-mode registration to the replacement.
    *
+   * @param {IEveSpaceObjectChild|null} value The replacement source template, passed to SetSource.
    * @implemented
    */
   set source(value)
@@ -251,6 +253,7 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
   /**
    * Carbon EveChildInstanceContainer::GetOwnerMaxSpeed (cpp:362-365).
    *
+   * @returns {number} The owner's maximum speed from the last sync update.
    * @implemented
    * @carbon
    */
@@ -262,6 +265,7 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
   /**
    * Propagates the owning space object to the source and live instances.
    *
+   * @param {object|null} owner The owner space object.
    * @implemented
    * @carbon
    */
@@ -276,6 +280,7 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
   /**
    * Propagates a modular part tag to the source and live instances.
    *
+   * @param {number} tag The part tag, stored as an unsigned 32-bit value.
    * @implemented
    * @carbon
    */
@@ -291,6 +296,11 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
   /**
    * Carbon EveChildInstanceContainer.cpp:160-166: modifiers invalidate distributed instances.
    *
+   * @param {number} _event BLUELISTEVENT bits describing the change; unused.
+   * @param {number} [_key] List key of the change; unused.
+   * @param {number} [_key2] Second list key of the change; unused.
+   * @param {*} [_value] The inserted or removed item; unused.
+   * @param {BlueList|null} [list] The list that changed; a transformModifiers change sets reset.
    * @implemented
    * @carbon
    */
@@ -327,6 +337,7 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
   /**
    * Replaces the source and requests native instance recreation (cpp:116).
    *
+   * @param {IEveSpaceObjectChild|null} sourceEffect The replacement source template.
    * @implemented
    * @carbon
    */
@@ -339,6 +350,7 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
   /**
    * Returns the authored source (cpp:122).
    *
+   * @returns {IEveSpaceObjectChild|null} The source template.
    * @implemented
    * @carbon
    */
@@ -351,6 +363,7 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
    * Transfers child ownership and the source's edit-mode registration (cpp:127-144). The old and new sources go
    * through Carbon's BlueCastPtr<EveEntity> (cpp:130, 139), a silent QueryThisInterface that answers null for null.
    *
+   * @param {IEveSpaceObjectChild|null} source The replacement source template.
    * @implemented
    * @carbon
    */
@@ -372,6 +385,10 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
   /**
    * Retains an authored transform and immediately creates its instance (cpp:146).
    *
+   * @param {vec3} scale Instance scale, copied.
+   * @param {quat} rotation Instance rotation, copied.
+   * @param {vec3} translation Instance translation, copied.
+   * @param {number} [boneIndex] Bone the instance follows; -1 for none.
    * @implemented
    * @carbon
    */
@@ -390,6 +407,7 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
   /**
    * Recreates locator instances first, followed by authored transforms (cpp:194).
    *
+   * @param {object|null} parent The parent; when it is an EveSpaceObject2 its locator set places instances.
    * @implemented
    * @carbon
    */
@@ -411,6 +429,8 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
   /**
    * Carbon GetEffectChildByName (cpp:513-517): none; the instances are not named children.
    *
+   * @param {string} _name The child name; unused.
+   * @returns {null} Always null.
    * @implemented
    * @carbon
    */
@@ -422,6 +442,7 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
   /**
    * Carbon AddToEffectChildrenList (cpp:519-522): does nothing.
    *
+   * @param {object} _child The child; unused.
    * @implemented
    * @carbon
    */
@@ -432,6 +453,7 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
   /**
    * Carbon RemoveFromEffectChildrenList (cpp:524-527): does nothing.
    *
+   * @param {object} _child The child; unused.
    * @implemented
    * @carbon
    */
@@ -442,6 +464,10 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
   /**
    * Copies the source with Blue's copier, retaining native wrapper/registration order (cpp:234).
    *
+   * @param {vec3} scale Instance scale, set on the instance's translation parent.
+   * @param {quat} rotation Instance rotation, set on the instance's translation parent.
+   * @param {vec3} translation Instance translation, set on the instance's translation parent.
+   * @param {number} [boneIndex] Bone the instance follows; -1 for none.
    * @implemented
    * @carbon
    */
@@ -477,6 +503,10 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
   /**
    * Updates an existing root; an absent list entry is ignored (cpp:301).
    *
+   * @param {number} index Index of the instance to update.
+   * @param {vec3} scale New instance scale.
+   * @param {quat} rotation New instance rotation.
+   * @param {vec3} translation New instance translation.
    * @implemented
    * @carbon
    */
@@ -527,6 +557,7 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
   /**
    * Selects whether an empty container exposes its source (cpp:333).
    *
+   * @param {boolean} disable Whether edit mode is disabled.
    * @implemented
    * @carbon
    */
@@ -539,6 +570,9 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
   /**
    * Sets one instance variable, preserving the donor boundary bug (cpp:557-566).
    *
+   * @param {number} index Index of the instance.
+   * @param {string} name Controller variable name.
+   * @param {number} value Controller variable value.
    * @adapted
    * @carbon
    */
@@ -553,6 +587,8 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
   /**
    * Sends one instance event; JS throws at the donor's invalid size boundary (cpp:568-577).
    *
+   * @param {number} index Index of the instance.
+   * @param {string} name Controller event name.
    * @adapted
    * @carbon
    */
@@ -567,6 +603,7 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
   /**
    * Carbon method HandleControllerEvent (MAP_METHOD_AND_WRAP).
    *
+   * @param {string} name Controller event name, sent to every instance.
    * @implemented
    */
   HandleControllerEvent(name)
@@ -577,6 +614,8 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
   /**
    * Carbon method SetControllerVariable (MAP_METHOD_AND_WRAP).
    *
+   * @param {string} name Controller variable name.
+   * @param {number} value Controller variable value, recorded and set on the source and every instance.
    * @implemented
    */
   SetControllerVariable(name, value)
@@ -601,6 +640,8 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
   /**
    * Carbon EveChildInstanceContainer::PlayCurveSet (cpp:579-588): every curve-set-owning instance plays it.
    *
+   * @param {string} name Name of the curve sets to play.
+   * @param {string} [rangeName] Name of the range to play; empty plays the whole set.
    * @implemented
    * @carbon
    */
@@ -615,6 +656,7 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
   /**
    * Carbon EveChildInstanceContainer::StopCurveSet (cpp:590-600).
    *
+   * @param {string} name Name of the curve sets to stop.
    * @implemented
    * @carbon
    */
@@ -629,6 +671,8 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
   /**
    * Carbon EveChildInstanceContainer::UpdateCurveSet (cpp:602-611).
    *
+   * @param {string} name Name of the curve sets to sample.
+   * @param {number} time The time to sample at.
    * @implemented
    * @carbon
    */
@@ -643,6 +687,8 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
   /**
    * Carbon EveChildInstanceContainer::GetCurveSetDuration (cpp:613-623): the source template answers.
    *
+   * @param {string} name Name of the curve sets to measure.
+   * @returns {number} The source template's duration, or 0 when it owns no curve sets.
    * @implemented
    * @carbon
    */
@@ -655,6 +701,9 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
   /**
    * Carbon EveChildInstanceContainer::GetRangeDuration (cpp:625-635): the source template answers.
    *
+   * @param {string} name Name of the curve sets to measure.
+   * @param {string} rangeName Name of the range to measure.
+   * @returns {number} The source template's range duration, or 0 when it owns no curve sets.
    * @implemented
    * @carbon
    */
@@ -706,11 +755,14 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
     this._RunOnInstances(instance => instance.SetShaderOption(name, value));
   }
 
-  /** Carbon EveChildInstanceContainer::RunOnInstances (cpp:318-331): with no
+  /**
+   * Carbon EveChildInstanceContainer::RunOnInstances (cpp:318-331): with no
    * instances, the source template stands in - but only while edit mode is
+   * enabled.
    *
+   * @param {Function} func Called with each instance, or with the source template.
    * @carbon
-   * enabled. */
+   */
   _RunOnInstances(func)
   {
     if (!this.instances.length && this._source && !this.disableEditMode)
@@ -727,6 +779,8 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
   /**
    * Recreates pending instances, captures owner speed, and forwards native child params (cpp:388-410).
    *
+   * @param {object} updateContext Scene-wide EveUpdateContext, passed to the instances.
+   * @param {EveChildUpdateParams} params The owner and parent update parameters.
    * @implemented
    * @carbon
    */
@@ -772,6 +826,8 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
    * definition - it exists only to un-hide the base overload under C++ name
    * hiding, so JS ports ONE method.
    *
+   * @param {object} updateContext Scene-wide EveUpdateContext, passed to the instances.
+   * @param {EveChildUpdateParams} params The owner and parent update parameters; supplies localToWorldTransform.
    * @implemented
    * @carbon
    */
@@ -832,6 +888,9 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
    * display gate, then the parent transform and LOD pass through UNCHANGED -
    * unlike the update pair, which rebase onto this container's transform.
    *
+   * @param {object} updateContext Scene-wide EveUpdateContext, passed to the instances.
+   * @param {mat4|null} [parentTransform] Parent-to-world transform, passed unchanged.
+   * @param {number} [parentLod] LOD of the owner space object, passed unchanged.
    * @implemented
    * @carbon
    */
@@ -847,6 +906,8 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
    * display AND a completed async update; the std::vector& out-param becomes
    * the returned array.
    *
+   * @param {Array} out Receives the instances' renderables.
+   * @returns {Array} The same out array.
    * @implemented
    * @carbon
    */
@@ -887,6 +948,7 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
    * Carbon EveChildInstanceContainer::RegisterWithQuadRenderer (cpp:467-473):
    * the shared source registers once for every instance.
    *
+   * @param {Tr2QuadRenderer} quadRenderer The quad renderer, passed to the source template.
    * @implemented
    * @carbon
    */
@@ -898,6 +960,8 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
   /**
    * Carbon EveChildInstanceContainer::AddQuadsToQuadRenderer (cpp:475-478).
    *
+   * @param {object} frustum The TriFrustum, passed to the instances.
+   * @param {Tr2QuadRenderer} quadRenderer The quad renderer, passed to the instances.
    * @implemented
    * @carbon
    */

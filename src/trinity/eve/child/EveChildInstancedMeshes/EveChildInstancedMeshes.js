@@ -273,6 +273,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * The authored name, persisted with the child and used to identify it in the
    * parent graph.
    *
+   * @returns {string} The child name.
    * @implemented
    */
   GetName()
@@ -283,6 +284,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   /**
    * Sets the authored child name, coercing nullish to the empty string.
    *
+   * @param {string} name The new name; null or undefined stores an empty string.
    * @implemented
    */
   SetName(name)
@@ -295,6 +297,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * the frame's camera frustum for later use; the JS port has no consumer for
    * that cache, so the frame hook does nothing.
    *
+   * @param {object} updateContext Scene-wide EveUpdateContext; its frustum and inverse LOD factor are cached.
    * @adapted
    * @carbon
    */
@@ -309,6 +312,8 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * hull draws through the instanced mesh manager, so this child is a
    * renderable only for overlay draws - inherited, own, or part damage.
    *
+   * @param {Array} renderables Receives this child when it has overlay draws.
+   * @returns {Array} The same renderables array.
    * @implemented
    * @carbon
    */
@@ -328,6 +333,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * returns false - the child publishes no bounds of its own, because each mesh
    * registers its own sphere group with the manager.
    *
+   * @returns {boolean} Always false.
    * @implemented
    * @carbon
    */
@@ -342,6 +348,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * inherits, flattened into ONE struct - EveSpacePerObjectData carries both
    * the VS and PS halves because the manager uploads it as a single instance.
    * @param {Object} parent - the space-object parent, when there is one
+   * @returns {{vs: object, ps: object}} The parent's vertex and pixel records, or fresh empty records without a parent.
    */
   _UpdatePerObjectData(parent)
   {
@@ -408,6 +415,8 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * per-instance cull sphere the async pass builds is derived from the world
    * transform.
    *
+   * @param {object} updateContext Scene-wide EveUpdateContext; supplies the time for the overlay effects.
+   * @param {object} params EveChildUpdateParams; supplies localToWorldTransform and the space-object parent.
    * @implemented
    * @carbon
    */
@@ -442,6 +451,8 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * (cpp:362-376), a live SetSphereGroupBounds refresh on registered handles
    * (cpp:378-384), and the hasUpdated stamp (cpp:433).
    *
+   * @param {object} updateContext Scene-wide EveUpdateContext.
+   * @param {object} params EveChildUpdateParams; supplies the space-object parent.
    * @adapted Trinity fills the CPU per-object data; the raytracing mesh build is not ported.
    *   Bounds are read through GetMeshData, and entries without minBounds or maxBounds are
    *   skipped.
@@ -598,6 +609,10 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   /**
    * Builds one persistent VS/PS record pair per authored instance.
    *
+   * @param {object} updateContext Scene-wide EveUpdateContext.
+   * @param {object} parentVs The parent's vertex per-object record.
+   * @param {object} parentPs The parent's pixel per-object record.
+   * @param {mat4} previousWorldTransform The child's world transform from the previous frame.
    * @carbon
    */
   _UpdateOverlayInstanceData(updateContext, parentVs, parentPs, previousWorldTransform)
@@ -673,6 +688,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   /**
    * Reports whether any instanced mesh owns an overlay effect.
    *
+   * @returns {boolean} True when any mesh owns an overlay effect.
    * @carbon
    */
   _HasAnyOwnOverlayEffects()
@@ -683,6 +699,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   /**
    * Reports whether any instanced mesh inherits its parent's overlays.
    *
+   * @returns {boolean} True when any mesh inherits overlay effects.
    * @carbon
    */
   _AnyMeshInheritsOverlayEffects()
@@ -693,6 +710,8 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   /**
    * Reports whether one mesh has an own or inherited overlay path.
    *
+   * @param {EveChildInstancedMesh} mesh The mesh to test.
+   * @returns {boolean} True when the mesh owns overlays, or inherits them while the parent has some.
    * @carbon
    */
   _MeshHasActiveOverlayEffects(mesh)
@@ -705,7 +724,9 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * Finds the mesh holding an instance of a part, and that instance's index
    * (Carbon FindMeshByPartTag, cpp:1201-1218; the size_t* out-param becomes
    * the returned record).
-   * @returns {{mesh: EveChildInstancedMesh, instanceIndex: Number}|null}
+   *
+   * @param {number} partTag The part tag to find.
+   * @returns {{mesh: EveChildInstancedMesh, instanceIndex: number}|null}
    * @carbon
    */
   _FindMeshByPartTag(partTag)
@@ -721,6 +742,8 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   /**
    * Returns a part's damage overlay, or null (Carbon FindPartDamageOverlay, cpp:1220-1228).
    *
+   * @param {number} partTag The part tag.
+   * @returns {EveDamageOverlay|null} The part's damage overlay, or null.
    * @carbon
    */
   _FindPartDamageOverlay(partTag)
@@ -731,6 +754,8 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   /**
    * Reports whether any instance of a mesh belongs to a damaged part (Carbon cpp:1230-1244).
    *
+   * @param {EveChildInstancedMesh} mesh The mesh to test.
+   * @returns {boolean} True when an instance of the mesh belongs to a part with a damage overlay.
    * @carbon
    */
   _MeshHasDamageOverlays(mesh)
@@ -742,6 +767,8 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   /**
    * Reports whether a mesh needs per-instance overlay pods (Carbon cpp:1246-1249).
    *
+   * @param {EveChildInstancedMesh} mesh The mesh to test.
+   * @returns {boolean} True when the mesh has active overlays or damage overlays.
    * @carbon
    */
   _MeshNeedsOverlayPods(mesh)
@@ -799,6 +826,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * child whose overlays use bounding spheres is not hidden by its owner's
    * visibility gating.
    *
+   * @returns {boolean} Always true.
    * @implemented
    * @carbon
    */
@@ -814,6 +842,8 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * re-register with the NEW effectHash on the next AddMeshesToManager pass.
    * Sphere/per-object handles deliberately stay registered.
    *
+   * @param {string} name Shader option name, set on every area effect.
+   * @param {string} value Shader option value.
    * @adapted Handle invalidation after manager removal is explicit in JavaScript; the option
    *   write, hash refresh and registration lifecycle otherwise follow Carbon.
    * @carbon
@@ -841,12 +871,18 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * Carbon AddMesh (cpp:510-669). Instances join an existing mesh with the same geometry, mesh index, shadow and reflection flags, areas (effect path, hash, batch type and range), SOF hull and locator set, and locator-set ownership (cpp:531-606): they are appended after its instances, the mesh's manager registrations are dropped, and the latch clears so they re-register. Otherwise a mesh is appended: the area ducks are normalized, the instance transforms copied with each instance's sphere index, mirroring and picking indices (cpp:625-636), CASTS_SHADOW plus one flag bit per area batch type stamped (cpp:651-667), and the latch cleared.
    *
    * @adapted
+   * @param {string} geometryPath - path of the geometry resource the mesh renders from
+   * @param {boolean} castsShadow - whether the mesh casts shadows
+   * @param {number} reflectionMode - the EntityComponents reflection mode
+   * @param {number} meshIndex - index of the mesh within the geometry resource
    * @param {Iterable} areas - area ducks ({effect, batchType, areaIndex, areaCount})
    * @param {Iterable<Float32Array>} instanceTransforms - 16-value matrices; copied, not retained
-   * @param {Number} partTag - modular owner shared by every appended instance
+   * @param {string} [sofHullName] - SOF hull the instances came from, for picking
+   * @param {string} [sofLocatorSetName] - SOF locator set the instances came from, for picking
+   * @param {number} partTag - modular owner shared by every appended instance
    * @param {Iterable} ownedLocatorSets - the part's hull-local EveLocatorSets, merged by the owner per instance
    * @param {Object|null} armorDamageShader - the part's armour damage Tr2Effect
-   * @returns {Boolean} false when no areas or no instances were supplied (nothing is added)
+   * @returns {boolean} false when no areas or no instances were supplied (nothing is added)
    * Carbon declaration: EveChildInstancedMeshes::AddMesh (trinity/trinity/Eve/SpaceObject/Children/EveChildInstancedMeshes.h:88).
    * @carbon
    */
@@ -1054,6 +1090,8 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * Removes every instance owned by a modular part, dropping empty meshes and
    * invalidating manager registrations.
    *
+   * @param {number} partTag The part tag whose instances are removed.
+   * @returns {boolean} Whether any instance was removed.
    * @adapted JavaScript explicitly nulls manager handles after removal; Carbon invalidates
    *   them by reference.
    * @carbon
@@ -1138,6 +1176,10 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * nothing. Carbon row-vector instanceTransform * parentTransform maps to
    * gl-matrix multiply(out, parentTransform, instanceTransform).
    *
+   * @param {number} type The TriBatchType of the areas to collect.
+   * @param {mat4} parentTransform The parent's transform, composed with each instance transform.
+   * @param {Array} out Receives one geometry record per instance.
+   * @param {Array} areaPool Receives each mesh's matching areas once.
    * @implemented
    * @carbon
    */
@@ -1177,6 +1219,8 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * Carbon row-vector instanceTransform * parentTransform maps to gl-matrix
    * multiply(out, parentTransform, instanceTransform).
    *
+   * @param {mat4} parentTransform The parent's transform, composed with each instance transform.
+   * @param {Array} out Receives one locator-set record per instance and owned set.
    * @implemented
    * @carbon
    */
@@ -1200,6 +1244,8 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   /**
    * Returns a part's damage overlay, or null while it has none (Carbon cpp:1585-1588).
    *
+   * @param {number} partTag The part tag.
+   * @returns {EveDamageOverlay|null} The part's damage overlay, or null.
    * @implemented
    * @carbon
    */
@@ -1211,6 +1257,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   /**
    * Creates a part's damage overlay when it does not yet exist (Carbon cpp:1590-1597).
    *
+   * @param {number} partTag The part tag.
    * @implemented
    * @carbon
    */
@@ -1225,6 +1272,8 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   /**
    * Returns the armour damage shader of the mesh carrying a part (Carbon cpp:1599-1606).
    *
+   * @param {number} partTag The part tag.
+   * @returns {object|null} The armor damage shader of the mesh carrying the part, or null.
    * @implemented
    * @carbon
    */
@@ -1239,6 +1288,11 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * instances carry no skeleton, so the pose is the authored one (Carbon
    * cpp:1608-1622 passes a null animation updater).
    *
+   * @param {number} partTag The part tag.
+   * @param {number} index Index of the locator in the part's damage locators.
+   * @param {vec3} position Receives the part-local locator position.
+   * @param {vec3} direction Receives the part-local locator direction.
+   * @returns {boolean} True when the pose was written.
    * @implemented
    * @carbon
    */
@@ -1260,6 +1314,10 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * invalidates the owner's merged set. The per-part filter lives HERE, not at
    * the call site (the shared child carries many parts' instances).
    *
+   * @param {number} partTag The part tag whose instances are moved.
+   * @param {vec3} translation The new translation.
+   * @param {quat} rotation The new rotation.
+   * @param {vec3} scale The new scale.
    * @implemented
    * @carbon
    */
@@ -1296,6 +1354,8 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * each comes from DecomposeMirrorAware on the instance's world transform
    * (cpp:962), so a mirrored instance answers a negative X scale.
    *
+   * @param {number} meshId Index of the mesh.
+   * @returns {Array<{translation: vec3, rotation: quat, scale: vec3}>} One decomposition per instance.
    * @adapted Returns {translation, rotation, scale} objects for Carbon's Python tuples and throws RangeError for IndexError.
    */
   GetInstancesTransforms(meshId)
@@ -1333,7 +1393,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * Decodes a picking area id back to the SOF locator it came from.
    *
    * @implemented
-   * @param {Number} areaId - mesh ordinal in the high 16 bits, locator index in the low 16 (the pairing AddMeshesToManager registers)
+   * @param {number} areaId - mesh ordinal in the high 16 bits, locator index in the low 16 (the pairing AddMeshesToManager registers)
    * @returns {Array|null} [sofHullName, sofLocatorSetName, locatorIndex], or null when the mesh is unknown or carries no SOF hull name
    */
   GetSofSourceLocator(areaId)
@@ -1350,6 +1410,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   /**
    * Number of meshes currently held.
    *
+   * @returns {number} The number of meshes.
    * @implemented
    */
   GetMeshCount()
@@ -1361,7 +1422,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * Reports one mesh's authoring state as a positional tuple (Carbon's multiple out-params).
    *
    * @adapted
-   * @param {Number} meshId - mesh index; RangeError when out of range
+   * @param {number} meshId - mesh index; RangeError when out of range
    * @returns {Array} [geometryPath, geometryResource, meshIndex, castsShadow, reflectionMode, areaCount, instanceCount]
    */
   GetMeshInfo(meshId)
@@ -1382,8 +1443,8 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * Reports one area of one mesh as a positional tuple (Carbon's multiple out-params).
    *
    * @adapted
-   * @param {Number} meshId - mesh index; RangeError when out of range
-   * @param {Number} areaId - area index within that mesh; RangeError when out of range
+   * @param {number} meshId - mesh index; RangeError when out of range
+   * @param {number} areaId - area index within that mesh; RangeError when out of range
    * @returns {Array} [effect, batchType, areaIndex, areaCount] - the effect is the live reference
    */
   GetAreaInfo(meshId, areaId)
@@ -1402,6 +1463,8 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * Whether the given mesh is currently displayed; throws RangeError for an
    * unknown mesh index.
    *
+   * @param {number} meshId Index of the mesh.
+   * @returns {boolean} Whether the mesh is displayed.
    * @adapted
    */
   GetMeshDisplay(meshId)
@@ -1415,6 +1478,8 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * mesh-group handles - which is why AddMeshesToManager's display-off skip
    * does NOT clear the latch (the handles are already gone).
    *
+   * @param {number} meshId Index of the mesh.
+   * @param {boolean} display Whether the mesh is displayed.
    * @adapted Handle invalidation after removal is explicit (Carbon's DataHandle is
    *   invalidated by the manager by reference).
    */
@@ -1449,6 +1514,8 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   /**
    * Returns whether one instanced mesh inherits parent overlay effects.
    *
+   * @param {number} meshId Index of the mesh.
+   * @returns {boolean} Whether the mesh inherits parent overlay effects.
    * @implemented
    */
   GetMeshInheritOverlayEffects(meshId)
@@ -1459,6 +1526,8 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   /**
    * Enables or disables parent-overlay inheritance for one mesh.
    *
+   * @param {number} meshId Index of the mesh.
+   * @param {boolean} inherit Whether the mesh inherits parent overlay effects.
    * @implemented
    */
   SetMeshInheritOverlayEffects(meshId, inherit)
@@ -1480,6 +1549,8 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   /**
    * Adds an overlay effect owned by one instanced mesh.
    *
+   * @param {number} meshId Index of the mesh.
+   * @param {object} overlayEffect The overlay effect to add; null throws.
    * @implemented
    */
   AddMeshOverlayEffect(meshId, overlayEffect)
@@ -1491,6 +1562,8 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   /**
    * Removes an overlay effect owned by one instanced mesh.
    *
+   * @param {number} meshId Index of the mesh.
+   * @param {object} overlayEffect The overlay effect to remove.
    * @implemented
    */
   RemoveMeshOverlayEffect(meshId, overlayEffect)
@@ -1503,6 +1576,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   /**
    * Removes every overlay effect owned by one instanced mesh.
    *
+   * @param {number} meshId Index of the mesh.
    * @implemented
    */
   ClearMeshOverlayEffects(meshId)
@@ -1513,6 +1587,8 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   /**
    * Returns the number of overlay effects owned by one instanced mesh.
    *
+   * @param {number} meshId Index of the mesh.
+   * @returns {number} The number of overlay effects the mesh owns.
    * @implemented
    */
   GetMeshOverlayEffectCount(meshId)
@@ -1525,6 +1601,8 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * shallow-copied, geometry resource shared by reference - so callers can read
    * it without touching live registration state.
    *
+   * @param {number} meshId Index of the mesh.
+   * @returns {object} A detached copy of the mesh.
    * @adapted
    */
   GetMeshData(meshId)
@@ -1538,6 +1616,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * SetMeshDisplay, SetShaderOption), for consumers caching
    * derived data.
    *
+   * @returns {number} The structural revision counter.
    * @implemented
    */
   GetRevision()
@@ -1548,6 +1627,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   /**
    * Reports whether any active own or inherited overlay has a transparent pass.
    *
+   * @returns {boolean} True when an active overlay has a transparent area.
    * @implemented
    * @carbon
    */
@@ -1570,6 +1650,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   /**
    * Returns the squared camera distance used to sort transparent overlays.
    *
+   * @returns {number} Distance from the view position to the child's world position.
    * @adapted
    * @carbon
    */
@@ -1585,6 +1666,8 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   /**
    * Exposes stable per-instance CPU record pairs for this frame's overlay batches.
    *
+   * @param {object|null} [_accumulator] The batch accumulator; unused.
+   * @returns {{vs: object, ps: object}|null} The first overlay pod's records, or null when there are no overlay draws.
    * @adapted
    * @carbon
    */
@@ -1614,6 +1697,11 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   /**
    * Emits child-owned then inherited overlays per visible instance and LOD.
    *
+   * @param {object} batches The batch accumulator that receives the overlay batches.
+   * @param {number} batchType The TriBatchType being collected.
+   * @param {object|null} [_perObjectData] Per-object data; unused, each instance uses its own pod.
+   * @param {number} [reason] The Tr2RenderReason.
+   * @returns {boolean} Whether any batch was committed.
    * @adapted
    * @carbon
    */
@@ -1923,6 +2011,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * pickingOwnerIndex is the mesh ordinal (pairs with GetSofSourceLocator's
    * meshIndex<<16 decode).
    *
+   * @param {object} manager The EveInstancedMeshManager the meshes register with.
    * @adapted Collection renews JS device residency. Manager allocation returns opaque handles instead of filling native output
    *   parameters, and the JavaScript object is the picking owner.
    * @carbon
@@ -2038,6 +2127,8 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * returns false (instanced shadows cull per instance group); presence
    * satisfies the "ShadowCaster" duck contract.
    *
+   * @param {...*} _args Shadow query arguments; unused.
+   * @returns {boolean} Always false.
    * @implemented
    * @carbon
    */
@@ -2050,6 +2141,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * Carbon EveChildInstancedMeshes::GetShadowBatches (cpp:160-162) is an
    * intentional no-op (the instanced mesh manager emits the batches).
    *
+   * @param {...*} _args Shadow batch arguments; unused.
    * @adapted
    * @carbon
    */
@@ -2061,6 +2153,8 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * Carbon EveChildInstancedMeshes::GetShadowPerObjectData (cpp:164-167)
    * returns null (per-object data flows through the mesh manager).
    *
+   * @param {...*} _args Shadow per-object data arguments; unused.
+   * @returns {null} Always null.
    * @implemented
    * @carbon
    */
@@ -2077,6 +2171,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * Carbon's static EveChildInstancedMeshes::RebuildOverlayAreaBlocks( Mesh& ) (cpp:1336-1360):
    * rebuilds the mesh's own two cached overlay block lists from its authored area descriptors.
    *
+   * @param {EveChildInstancedMesh} mesh The mesh whose overlay area blocks are rebuilt.
    * @carbon
    */
   static rebuildOverlayAreaBlocks(mesh)
@@ -2125,6 +2220,9 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   /**
    * Builds an area record from a plain duck, defaulting areaCount to 1 and
    * caching the effect hash the manager registers the mesh group under.
+   *
+   * @param {object|null} value The area description: effect, batchType, areaIndex, areaCount, alphaCutout and reversed.
+   * @returns {EveChildInstancedMeshArea} The new area record.
    */
   static _CreateArea(value)
   {
@@ -2236,6 +2334,9 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   /**
    * Deep-copies a mesh into a plain object for GetMeshData: instance transforms
    * cloned, areas spread-copied, the geometry resource shared by reference.
+   *
+   * @param {EveChildInstancedMesh} mesh The mesh to copy.
+   * @returns {object} The detached copy.
    */
   static _CloneMesh(mesh)
   {
@@ -2263,6 +2364,9 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   /**
    * Reads an owned effect's stable registration hash; null areas retain the
    * Carbon zero hash until their effect arrives.
+   *
+   * @param {object|null} effect The effect.
+   * @returns {number} The effect's hash value, or 0 without an effect.
    */
   static _GetEffectHash(effect)
   {

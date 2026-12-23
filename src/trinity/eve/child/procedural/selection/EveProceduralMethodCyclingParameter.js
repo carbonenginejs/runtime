@@ -58,6 +58,7 @@ export class EveProceduralMethodCyclingParameter extends INotify
    * Carbon EveProceduralMethodCyclingParameter::Initialize (cpp:19-26):
    * lazily create the child ref.
    *
+   * @returns {boolean} Always true.
    * @implemented
    * @carbon
    */
@@ -75,6 +76,8 @@ export class EveProceduralMethodCyclingParameter extends INotify
    * child assignment blocks its auto-load until the cycle selects it. The
    * value argument follows the repo's OnModified duck.
    *
+   * @param {*} [value] The changed member, matched against "child" with IsMatch.
+   * @returns {boolean} Always true.
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
@@ -95,6 +98,7 @@ export class EveProceduralMethodCyclingParameter extends INotify
   /**
    * Carbon method SetModified (cpp:41-44).
    *
+   * @param {boolean} isModified Whether the parameter is modified.
    * @implemented
    * @carbon
    */
@@ -106,6 +110,7 @@ export class EveProceduralMethodCyclingParameter extends INotify
   /**
    * Carbon method IsModified (cpp:46-49).
    *
+   * @returns {boolean} Whether the parameter is modified.
    * @implemented
    * @carbon
    */
@@ -117,6 +122,7 @@ export class EveProceduralMethodCyclingParameter extends INotify
   /**
    * Carbon method GetName (cpp:51-54).
    *
+   * @returns {string} The parameter name.
    * @implemented
    * @carbon
    */
@@ -128,6 +134,7 @@ export class EveProceduralMethodCyclingParameter extends INotify
   /**
    * Carbon method GetChild (cpp:56-59).
    *
+   * @returns {EveChildRef|null} The child reference.
    * @implemented
    * @carbon
    */
@@ -139,6 +146,7 @@ export class EveProceduralMethodCyclingParameter extends INotify
   /**
    * Carbon method GetDuration (cpp:61-64).
    *
+   * @returns {number} The play duration in seconds.
    * @implemented
    * @carbon
    */

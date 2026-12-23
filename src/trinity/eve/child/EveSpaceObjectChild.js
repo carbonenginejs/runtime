@@ -11,7 +11,7 @@ import { IEveSpaceObjectChild } from "./IEveSpaceObjectChild.js";
  * EveCollectAreas, EveSpaceObjectChild.cpp:157-181; the EveChildGeometryArea
  * POD is EveSpaceObjectChild.h:31-37).
  *
- * @param {Number} type - a TriBatchType
+ * @param {number} type - a TriBatchType
  * @param {Tr2MeshBase|null} mesh - mesh supplying GetAreas(type)
  * @param {Array} areaPool - the pool records are appended to
  */
@@ -77,6 +77,7 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
   /**
    * Returns the authored child name.
    *
+   * @returns {string} The child name.
    * @carbon
    */
   GetName()
@@ -87,6 +88,7 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
   /**
    * Sets the authored child name.
    *
+   * @param {string} name The new name; null or undefined stores an empty string.
    * @carbon
    */
   SetName(name)
@@ -97,6 +99,9 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
   /**
    * Provides the Carbon default no-op visibility update.
    *
+   * @param {object} _updateContext Scene-wide EveUpdateContext; unused by the base.
+   * @param {mat4} _parentTransform Parent-to-world transform; unused by the base.
+   * @param {number} _parentLod LOD of the owner space object; unused by the base.
    * @carbon
    */
   UpdateVisibility(_updateContext, _parentTransform, _parentLod)
@@ -106,6 +111,7 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
   /**
    * Provides the Carbon default no-op renderable collection.
    *
+   * @param {Array} _renderables Receives the child's renderables; unused by the base.
    * @carbon
    */
   GetRenderables(_renderables)
@@ -115,6 +121,9 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
   /**
    * Reports that the base child has no bounding sphere.
    *
+   * @param {vec4} _sphere Receives the sphere centre in xyz and radius in w; unused by the base.
+   * @param {number} _query The bounding-sphere query type; unused by the base.
+   * @returns {boolean} Always false: the base child has no bounding sphere.
    * @carbon
    */
   GetBoundingSphere(_sphere, _query)
@@ -125,6 +134,7 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
   /**
    * Provides the Carbon default no-op quad-effect registration.
    *
+   * @param {object} _quadRenderer The Tr2QuadRenderer to register effects with; unused by the base.
    * @carbon
    */
   RegisterWithQuadRenderer(_quadRenderer)
@@ -134,6 +144,8 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
   /**
    * Provides the Carbon default no-op quad submission.
    *
+   * @param {object} _frustum The TriFrustum used for culling; unused by the base.
+   * @param {object} _quadRenderer The Tr2QuadRenderer that receives quads; unused by the base.
    * @carbon
    */
   AddQuadsToQuadRenderer(_frustum, _quadRenderer)
@@ -143,6 +155,8 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
   /**
    * Provides the Carbon default no-op synchronous update.
    *
+   * @param {object} _updateContext Scene-wide EveUpdateContext; unused by the base.
+   * @param {object} _params EveChildUpdateParams from the owner and parent; unused by the base.
    * @carbon
    */
   UpdateSyncronous(_updateContext, _params)
@@ -152,6 +166,8 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
   /**
    * Provides the Carbon default no-op asynchronous update.
    *
+   * @param {object} _updateContext Scene-wide EveUpdateContext; unused by the base.
+   * @param {object} _params EveChildUpdateParams from the owner and parent; unused by the base.
    * @carbon
    */
   UpdateAsyncronous(_updateContext, _params)
@@ -161,6 +177,7 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
   /**
    * Provides the Carbon default no-op local-to-world query.
    *
+   * @param {mat4} _transform Receives the local-to-world transform; the base leaves it unchanged.
    * @carbon
    */
   GetLocalToWorldTransform(_transform)
@@ -170,6 +187,7 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
   /**
    * Reports that the base child is not forced visible.
    *
+   * @returns {boolean} Always false.
    * @carbon
    */
   IsAlwaysOn()
@@ -180,6 +198,10 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
   /**
    * Provides the Carbon default no-op child setup.
    *
+   * @param {vec3|null} _scale Scale for the child transform; unused by the base.
+   * @param {quat|null} _rotation Rotation for the child transform; unused by the base.
+   * @param {vec3|null} _translation Translation for the child transform; unused by the base.
+   * @param {number} _lowestLodVisible Lowest owner LOD at which the child is visible; unused by the base.
    * @carbon
    */
   Setup(_scale, _rotation, _translation, _lowestLodVisible)
@@ -189,6 +211,7 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
   /**
    * Provides the Carbon default no-op LOD change.
    *
+   * @param {number} _lod The owner's new LOD; unused by the base.
    * @carbon
    */
   ChangeLOD(_lod)
@@ -198,6 +221,8 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
   /**
    * Provides the Carbon default no-op controller-variable update.
    *
+   * @param {string} _name Controller variable name; unused by the base.
+   * @param {number} _value Controller variable value; unused by the base.
    * @carbon
    */
   SetControllerVariable(_name, _value)
@@ -207,6 +232,7 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
   /**
    * Provides the Carbon default no-op controller-event handler.
    *
+   * @param {string} _name Controller event name; unused by the base.
    * @carbon
    */
   HandleControllerEvent(_name)
@@ -225,6 +251,8 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
   /**
    * Provides the Carbon default no-op procedural-variable update.
    *
+   * @param {string} _name Procedural container variable name; unused by the base.
+   * @param {number} _value Procedural container variable value; unused by the base.
    * @carbon
    */
   SetProceduralContainerVariable(_name, _value)
@@ -234,6 +262,8 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
   /**
    * Provides the Carbon default no-op shader-option update.
    *
+   * @param {string} _name Shader option name; unused by the base.
+   * @param {string} _value Shader option value; unused by the base.
    * @carbon
    */
   SetShaderOption(_name, _value)
@@ -243,6 +273,7 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
   /**
    * Provides the Carbon default no-op origin update.
    *
+   * @param {number} _origin An EveSpaceObjectChild.Origin value; unused by the base.
    * @carbon
    */
   SetOrigin(_origin)
@@ -252,6 +283,7 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
   /**
    * Provides the Carbon default no-op transform-modifier attachment.
    *
+   * @param {object} _modifier The transform modifier to add; unused by the base.
    * @carbon
    */
   AddTransformModifier(_modifier)
@@ -261,6 +293,7 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
   /**
    * Provides the Carbon default no-op mute update.
    *
+   * @param {boolean} _isMuted Whether owned audio emitters are muted; unused by the base.
    * @carbon
    */
   SetMute(_isMuted)
@@ -270,6 +303,7 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
   /**
    * Returns the child part tag.
    *
+   * @returns {number} The part tag, or NO_PART_TAG.
    * @carbon
    */
   GetPartTag()
@@ -280,6 +314,7 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
   /**
    * Sets the child part tag as an unsigned 32-bit value.
    *
+   * @param {number} tag The part tag, stored as an unsigned 32-bit value.
    * @carbon
    */
   SetPartTag(tag)
@@ -290,6 +325,7 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
   /**
    * Returns the owning space object.
    *
+   * @returns {object|null} The owner space object, or null when not attached.
    * @implemented
    */
   GetOwner()
@@ -300,6 +336,7 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
   /**
    * Sets the owning space object.
    *
+   * @param {object|null} owner The owner space object; undefined stores null.
    * @carbon
    */
   SetOwner(owner)
@@ -310,6 +347,7 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
   /**
    * Returns the parent child node.
    *
+   * @returns {EveSpaceObjectChild|null} The parent child, or null when not attached.
    * @implemented
    */
   GetParent()
@@ -320,6 +358,7 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
   /**
    * Sets the parent child node.
    *
+   * @param {EveSpaceObjectChild|null} parent The parent child; undefined stores null.
    * @carbon
    */
   SetParent(parent)
@@ -330,6 +369,8 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
   /**
    * Provides the Carbon default no-op locator-set collection.
    *
+   * @param {mat4} _parentTransform Parent transform to apply to the locators; unused by the base.
+   * @param {Array} _out Receives the collected locator-set records; unused by the base.
    * @carbon
    */
   CollectOwnedLocatorSets(_parentTransform, _out)
@@ -342,6 +383,10 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
    * {geometry, childToObject, areaStart, areaCount} and their areas in the
    * shared `areaPool`.
    *
+   * @param {number} _type The TriBatchType of geometry to collect; unused by the base.
+   * @param {mat4} _parentTransform Parent transform to apply; unused by the base.
+   * @param {Array} _out Receives the geometry records; unused by the base.
+   * @param {Array} _areaPool Receives the areas of the collected geometry; unused by the base.
    * @carbon
    */
   CollectOwnedGeometry(_type, _parentTransform, _out, _areaPool)
@@ -352,6 +397,8 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
    * Returns the damage overlay of one part of this child, or null while the
    * part has none (Carbon EveSpaceObjectChild.cpp:138-141 base default).
    *
+   * @param {number} _partTag Part tag of the part on this child; unused by the base.
+   * @returns {null} Always null.
    * @implemented
    * @carbon
    */
@@ -363,6 +410,7 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
   /**
    * Creates the damage overlay of one part (Carbon cpp:143-145 base no-op).
    *
+   * @param {number} _partTag Part tag of the part on this child; unused by the base.
    * @implemented
    * @carbon
    */
@@ -374,6 +422,8 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
    * Returns the armour damage shader of one part, or null when the child has
    * none (Carbon cpp:147-150 base default).
    *
+   * @param {number} _partTag Part tag of the part on this child; unused by the base.
+   * @returns {null} Always null.
    * @implemented
    * @carbon
    */
@@ -386,6 +436,11 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
    * Writes the animated child-local pose of one of a part's damage locators;
    * the base child owns none, so nothing is written (Carbon cpp:152-155).
    *
+   * @param {number} _partTag Part tag of the part on this child; unused by the base.
+   * @param {number} _index Index of the locator in the part's damage locator set; unused by the base.
+   * @param {vec3} _position Receives the child-local locator position; not written by the base.
+   * @param {vec3} _direction Receives the child-local locator direction; not written by the base.
+   * @returns {boolean} Always false: nothing was written.
    * @implemented
    * @carbon
    */
@@ -397,6 +452,7 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
   /**
    * Attaches one child and propagates owner and nonzero part-tag state.
    *
+   * @param {EveSpaceObjectChild|null} child The child to register; null or undefined does nothing.
    * @carbon
    */
   RegisterChild(child)
@@ -418,6 +474,7 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
   /**
    * Detaches one child while retaining its part tag.
    *
+   * @param {EveSpaceObjectChild|null} child The child to unregister; null or undefined does nothing.
    * @carbon
    */
   UnregisterChild(child)
@@ -440,6 +497,7 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
   /**
    * Attaches every child in an iterable.
    *
+   * @param {Iterable<EveSpaceObjectChild>} children The children to register.
    * @carbon
    */
   RegisterChildren(children)
@@ -453,6 +511,7 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
   /**
    * Detaches every child in an iterable.
    *
+   * @param {Iterable<EveSpaceObjectChild>} children The children to unregister.
    * @carbon
    */
   UnregisterChildren(children)

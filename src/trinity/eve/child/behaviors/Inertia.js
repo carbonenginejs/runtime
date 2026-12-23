@@ -76,6 +76,7 @@ export class Inertia extends IBehavior
   /**
    * Carbon Inertia::GetProcessPriority (cpp:20-23).
    *
+   * @returns {number} The behavior priority.
    * @implemented
    * @carbon
    */
@@ -87,6 +88,7 @@ export class Inertia extends IBehavior
   /**
    * Per-agent scratch record count (Carbon sizeof(InertiaData)).
    *
+   * @returns {number} Always 1: one scratch record per agent.
    * @adapted Carbon returns a byte size; the JS port models scratch as one plain record per
    *   agent, so any non-zero value means 'has scratch'.
    * @carbon
@@ -99,6 +101,7 @@ export class Inertia extends IBehavior
   /**
    * Fresh per-agent scratch record (Carbon InertiaData placement init).
    *
+   * @returns {{agentAccel: vec3, inertiaWeight: number}} A fresh scratch record.
    * @adapted Carbon initializes caller-provided raw memory; the JS port returns the fresh
    *   record instead.
    * @carbon
@@ -121,7 +124,7 @@ export class Inertia extends IBehavior
    *   allocation-free.
    * @param {Array} agents - DroneAgent records
    * @param {Array} scratchData - per-agent InertiaData records
-   * @param {Number} deltaTime
+   * @param {number} deltaTime
    * @param {Object} group - owning BehaviorGroup
    * @param {Object} _system - owning EveChildBehaviorSystem
    * @param {Array} _dronesInSearchRadius - unused

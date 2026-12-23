@@ -75,6 +75,8 @@ export class EveChildSpherePin extends EveChildMesh
    * Carbon EveChildSpherePin.cpp:30-38 updates the mesh first, then reads the
    * required context clock and advances every attached curve set.
    *
+   * @param {object} updateContext Scene-wide EveUpdateContext, passed to the mesh update; supplies the time.
+   * @param {object} params EveChildUpdateParams, passed to the mesh update.
    * @implemented
    * @carbon
    */
@@ -94,6 +96,8 @@ export class EveChildSpherePin extends EveChildMesh
    * The struct registers with stages ["vs", "ps"]: the SAME bytes are bound
    * to both per-object slots (cpp:68-75).
    *
+   * @param {object} accumulator The batch accumulator the record is allocated from.
+   * @returns {object} The filled EveChildSpherePinPerObjectData record.
    * @implemented
    * @carbon
    */

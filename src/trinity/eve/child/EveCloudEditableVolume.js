@@ -103,7 +103,9 @@ export class EveCloudEditableVolume extends IInitialize
   /** @carbon */
   _updating = false;
 
-  /** Installs the native single observer on the owned ball list (cpp:35-51). */
+  /**
+   * Installs the native single observer on the owned ball list (cpp:35-51).
+   */
   constructor()
   {
     super();
@@ -128,6 +130,7 @@ export class EveCloudEditableVolume extends IInitialize
   /**
    * Begins the initial volume snapshot (cpp:64-68).
    *
+   * @returns {boolean} Always true.
    * @implemented
    * @carbon
    */
@@ -140,6 +143,8 @@ export class EveCloudEditableVolume extends IInitialize
   /**
    * Any notified volume property schedules regeneration (cpp:70-74).
    *
+   * @param {*} _names The changed member; unused, any change schedules regeneration.
+   * @returns {boolean} Always true.
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
@@ -153,6 +158,7 @@ export class EveCloudEditableVolume extends IInitialize
   /**
    * Joins and publishes the current snapshot, then starts a dirty successor.
    *
+   * @returns {Tr2HostBitmap} The published bitmap.
    * @adapted JavaScript cannot synchronously join a browser thread, so the
    *   pending iterator is drained here. Like native cpp:76-97 this explicit call
    *   can block, and returns the current snapshot without waiting for a successor.
@@ -176,6 +182,7 @@ export class EveCloudEditableVolume extends IInitialize
    * Native status remains DataReady after publication: subsequent Updates
    * republish the bitmap until a new job changes that status.
    *
+   * @param {number} time The time the curve sets are updated to, for both clocks.
    * @implemented
    * @carbon
    */
@@ -193,6 +200,11 @@ export class EveCloudEditableVolume extends IInitialize
   /**
    * Preserves native loading/unloading owner assignment and regeneration (cpp:119-170).
    *
+   * @param {number} event BLUELISTEVENT bits describing the change.
+   * @param {number} _key List key of the change; unused.
+   * @param {number} _key2 Second list key of the change; unused.
+   * @param {*} value The inserted or removed ball.
+   * @param {BlueList} _list The list that changed; unused, only balls is observed.
    * @adapted JavaScript WeakRef stores the native BlueWeakRef owner.
    *   Carbon declaration: EveCloudEditableVolume::OnListModified (trinity/trinity/Eve/SpaceObject/Children/EveCloudEditableVolume.h:77).
    * @carbon
@@ -287,6 +299,7 @@ export class EveCloudEditableVolume extends IInitialize
   /**
    * Returns the owned texture, whose bitmap is adopted at publication (cpp:357-360).
    *
+   * @returns {TriTextureRes} The owned texture.
    * @implemented
    * @carbon
    */
@@ -295,7 +308,9 @@ export class EveCloudEditableVolume extends IInitialize
     return this.texture;
   }
 
-  /** Runs bounded CPU slices without moving the native publication point into the job. */
+  /**
+   * Runs bounded CPU slices without moving the native publication point into the job.
+   */
   _RunRasterization()
   {
     this._timer = null;
@@ -309,7 +324,9 @@ export class EveCloudEditableVolume extends IInitialize
     this._timer = setTimeout(() => this._RunRasterization(), 0);
   }
 
-  /** Shared native publication body from Rasterize/Update; texture realization stays in the AL. */
+  /**
+   * Shared native publication body from Rasterize/Update; texture realization stays in the AL.
+   */
   _PublishRasterization()
   {
     const params = this._currentParams;
@@ -393,6 +410,8 @@ export class EveCloudEditableVolume extends IInitialize
   /**
    * Native worker entry (cpp:232-237); iterator suspension replaces its OS thread.
    *
+   * @param {object} params The rasterization job: dimensions, balls, pixels and status.
+   * @yields {undefined} Nothing; each yield is a scheduling point. The generator returns 0.
    * @adapted
    * @carbon
    */
@@ -405,6 +424,8 @@ export class EveCloudEditableVolume extends IInitialize
   /**
    * Native animated worker entry (cpp:239-243); iterator suspension replaces its OS thread.
    *
+   * @param {object} params The rasterization job: dimensions, balls per frame, pixels and status.
+   * @yields {undefined} Nothing; each yield is a scheduling point. The generator returns 0.
    * @adapted
    * @carbon
    */
@@ -417,6 +438,8 @@ export class EveCloudEditableVolume extends IInitialize
   /**
    * Native cpp:244-267; yields between rows and conversion blocks for portable scheduling.
    *
+   * @param {object} params The rasterization job; its pixels receive the gamma-encoded result.
+   * @yields {undefined} Nothing; each yield is a scheduling point.
    * @adapted
    * @carbon
    */
@@ -439,6 +462,8 @@ export class EveCloudEditableVolume extends IInitialize
   /**
    * Native cpp:270-294 packs four opacity frames into R,G,B,A; yields replace worker execution.
    *
+   * @param {object} params The rasterization job; its pixels receive four opacity frames in the color channels.
+   * @yields {undefined} Nothing; each yield is a scheduling point.
    * @adapted
    * @carbon
    */
@@ -466,6 +491,10 @@ export class EveCloudEditableVolume extends IInitialize
   /**
    * Native cpp:297-337 accumulates BGRA illumination/opacity over truncated bounds.
    *
+   * @param {EveCloudVolumeBall} ball The ball to rasterize.
+   * @param {object} params The rasterization job; supplies the dimensions and status.
+   * @param {Float32Array} pixels Accumulates the ball's BGRA illumination and opacity.
+   * @yields {undefined} Nothing; each yield is a scheduling point.
    * @adapted row yields permit cooperative cancellation; the existing gamma
    *   helpers and arithmetic use JavaScript intermediates while accumulated
    *   channels round to float32; native floating-point byte identity is not claimed.

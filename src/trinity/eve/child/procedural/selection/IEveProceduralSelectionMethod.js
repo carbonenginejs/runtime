@@ -14,6 +14,7 @@ export class IEveProceduralSelectionMethod extends IRoot
   /**
    * Updates the procedural selection method during the asynchronous phase.
    *
+   * @param {object} _updateContext Scene-wide EveUpdateContext.
    * @abstract
    * @carbon
    */
@@ -36,6 +37,7 @@ export class IEveProceduralSelectionMethod extends IRoot
   /**
    * Returns the volumes used to visualize this selection method.
    *
+   * @param {*} _out Not in Carbon's signature, which takes no argument.
    * @abstract
    * @carbon
    */
@@ -58,6 +60,8 @@ export class IEveProceduralSelectionMethod extends IRoot
   /**
    * Accepts an optional procedural-selection variable.
    *
+   * @param {string} _name The variable name; unused by the default.
+   * @param {number} _value The variable value; unused by the default.
    * @adapted
    * @carbon
    */
@@ -68,6 +72,8 @@ export class IEveProceduralSelectionMethod extends IRoot
   /**
    * Returns Carbon's default procedural-selection variable result.
    *
+   * @param {*} _name Not in Carbon's signature, which takes no argument.
+   * @returns {string} Always "not Implemented".
    * @implemented
    * @carbon
    */

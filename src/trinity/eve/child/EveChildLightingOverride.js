@@ -166,6 +166,8 @@ export class EveChildLightingOverride extends EveSpaceObjectChild
    * blend intensity resolved by the last async update, and the sun
    * colour/intensity plus background and reflection intensities to blend toward.
    *
+   * @returns {{priority: number, intensity: number, value: object}} The priority, the resolved intensity and the sun,
+   *   background and reflection values.
    * @implemented
    * @carbon
    */
@@ -187,6 +189,7 @@ export class EveChildLightingOverride extends EveSpaceObjectChild
    * The authored name, persisted with the override and used to identify it in
    * the parent graph.
    *
+   * @returns {string} The override name.
    * @implemented
    */
   GetName()
@@ -197,6 +200,7 @@ export class EveChildLightingOverride extends EveSpaceObjectChild
   /**
    * Sets the authored override name, coercing nullish to the empty string.
    *
+   * @param {string} name The new name; null or undefined stores an empty string.
    * @implemented
    */
   SetName(name)
@@ -209,7 +213,7 @@ export class EveChildLightingOverride extends EveSpaceObjectChild
    *
    * @adapted
    * @param {Float32Array} out - caller-owned; receives (x, y, z, radius)
-   * @returns {Boolean} always true
+   * @returns {boolean} always true
    * @carbon
    */
   GetBoundingSphere(out)
@@ -226,6 +230,8 @@ export class EveChildLightingOverride extends EveSpaceObjectChild
    * (short-circuiting at 1) is scaled by the authored intensity - a camera
    * outside leaves the strength at zero (EveChildLightingOverride.cpp:101-134).
    *
+   * @param {object} updateContext Scene-wide EveUpdateContext.
+   * @param {object} params EveChildUpdateParams; supplies localToWorldTransform.
    * @adapted the bound is a { center, radius, initialized } record; a singular world transform or an empty bound keeps the override off
    * @carbon
    */
@@ -292,6 +298,7 @@ export class EveChildLightingOverride extends EveSpaceObjectChild
    * Returns true unconditionally - a lighting override reports itself as always
    * on.
    *
+   * @returns {boolean} Always true.
    * @carbon
    */
   IsAlwaysOn()
@@ -303,6 +310,7 @@ export class EveChildLightingOverride extends EveSpaceObjectChild
    * Builds the initial bounding sphere from the authored volumes so the first
    * frame can already reject an outside camera.
    *
+   * @returns {boolean} Always true.
    * @carbon
    */
   Initialize()
@@ -393,6 +401,9 @@ export class EveChildLightingOverride extends EveSpaceObjectChild
    * Grows the target sphere in place so it also encloses the given sphere,
    * short-circuiting when either already contains the other and handling
    * coincident centres.
+   *
+   * @param {{center: vec3, radius: number}} target The sphere grown in place.
+   * @param {{center: vec3, radius: number}} sphere The sphere to enclose.
    */
   static _UnionSphere(target, sphere)
   {

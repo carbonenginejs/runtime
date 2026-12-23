@@ -162,6 +162,7 @@ export class EveChildParticleSphere extends EveSpaceObjectChild
   /**
    * Carbon method Refresh (MAP_METHOD_AND_WRAP).
    *
+   * @returns {boolean} True when every generator bound to the particle system.
    * @adapted Browser attribute generators bind to the CPU particle-system declaration while
    *   retaining Carbon's shared element-claim validation.
    */
@@ -216,6 +217,8 @@ export class EveChildParticleSphere extends EveSpaceObjectChild
    * Whether the particle system and generators match: Carbon's
    * MAP_PROPERTY_READONLY "isValid" over CheckBinding
    * (EveChildParticleSphere_Blue.cpp:18), so reading it binds on first use.
+   *
+   * @returns {boolean} The result of CheckBinding.
    */
   @type.boolean
   get isValid()
@@ -226,6 +229,7 @@ export class EveChildParticleSphere extends EveSpaceObjectChild
   /**
    * Carbon EveChildParticleSphere::CheckBinding (cpp:233-240): binds on first use.
    *
+   * @returns {boolean} True when the particle system and generators are bound.
    * @implemented
    * @carbon
    */
@@ -238,6 +242,8 @@ export class EveChildParticleSphere extends EveSpaceObjectChild
   /**
    * Carbon EveChildParticleSphere::GetRenderables (cpp:72-79): sorts and publishes once updated; no frustum gate.
    *
+   * @param {Array} renderables Receives this child once it is displayed and updated with a mesh and particle system.
+   * @returns {Array} The same renderables array.
    * @adapted returns the caller-owned array, as the sibling EveChildParticleSystem does.
    * @carbon
    */
@@ -254,6 +260,9 @@ export class EveChildParticleSphere extends EveSpaceObjectChild
   /**
    * Carbon EveChildParticleSphere::UpdateVisibility (cpp:82-90): view-dependent particle data only while the sphere is in view.
    *
+   * @param {object} updateContext Scene-wide EveUpdateContext; supplies the frustum.
+   * @param {mat4} _parentTransform Parent-to-world transform; unused.
+   * @param {number} _parentLod LOD of the owner space object; unused.
    * @implemented
    * @carbon
    */
@@ -269,6 +278,9 @@ export class EveChildParticleSphere extends EveSpaceObjectChild
   /**
    * Carbon EveChildParticleSphere::GetBoundingSphere (cpp:93-97).
    *
+   * @param {vec4} out Receives the world centre in xyz and radius in w.
+   * @param {number} [_query] The bounding-sphere query type; unused.
+   * @returns {boolean} Always true.
    * @implemented
    * @carbon
    */
@@ -281,6 +293,8 @@ export class EveChildParticleSphere extends EveSpaceObjectChild
   /**
    * Carbon EveChildParticleSphere::UpdateSyncronous (cpp:100-112): binds, then reads the ego velocity from the ballpark.
    *
+   * @param {object} updateContext Scene-wide EveUpdateContext; supplies the ballpark and time.
+   * @param {object} _params EveChildUpdateParams; unused.
    * @implemented
    * @carbon
    */
@@ -297,6 +311,8 @@ export class EveChildParticleSphere extends EveSpaceObjectChild
    * Carbon EveChildParticleSphere::UpdateAsyncronous (cpp:115-127): the sphere follows the parent's translation only,
    * never its rotation or scale.
    *
+   * @param {object} updateContext Scene-wide EveUpdateContext, passed to the particle update.
+   * @param {object} params EveChildUpdateParams; supplies localToWorldTransform.
    * @implemented
    * @carbon
    */
@@ -326,6 +342,10 @@ export class EveChildParticleSphere extends EveSpaceObjectChild
   /**
    * Carbon EveChildParticleSphere::Setup (cpp:136-138) is empty.
    *
+   * @param {vec3|null} [_scale] Scale; unused.
+   * @param {quat|null} [_rotation] Rotation; unused.
+   * @param {vec3|null} [_translation] Translation; unused.
+   * @param {number|null} [_lowestLodVisible] Lowest visible owner LOD; unused.
    * @adapted
    * @carbon
    */
@@ -336,6 +356,10 @@ export class EveChildParticleSphere extends EveSpaceObjectChild
   /**
    * Carbon EveChildParticleSphere::GetBatches (cpp:141-152).
    *
+   * @param {object} batches The batch accumulator, passed to the mesh.
+   * @param {number} batchType The TriBatchType whose mesh areas are drawn.
+   * @param {object} perObjectData Per-object data, passed to the mesh.
+   * @param {number} [_reason] Render reason; unused.
    * @implemented
    * @carbon
    */
@@ -349,6 +373,7 @@ export class EveChildParticleSphere extends EveSpaceObjectChild
   /**
    * Carbon EveChildParticleSphere::HasTransparentBatches (cpp:155-163).
    *
+   * @returns {boolean} True when there is a particle system and the mesh has transparent areas.
    * @implemented
    * @carbon
    */
@@ -361,6 +386,7 @@ export class EveChildParticleSphere extends EveSpaceObjectChild
   /**
    * Carbon EveChildParticleSphere::GetSortValue (cpp:166-169).
    *
+   * @returns {number} Always 0.
    * @implemented
    * @carbon
    */
@@ -373,6 +399,8 @@ export class EveChildParticleSphere extends EveSpaceObjectChild
    * Carbon EveChildParticleSphere::GetPerObjectData (cpp:172-186): the vertex record holds the transposed world matrix
    * and the untransposed inverse, which the shader's row-major read sees as the inverse transpose.
    *
+   * @param {object} accumulator The batch accumulator the record is allocated from.
+   * @returns {object} The filled EveChildParticleSpherePerObjectData record.
    * @implemented
    * @carbon
    */
@@ -389,6 +417,8 @@ export class EveChildParticleSphere extends EveSpaceObjectChild
    * Carbon EveChildParticleSphere::Update (cpp:189-230): moves the particles against the clamped, scaled origin shift,
    * tracks the normalized position shift, refills particles that left the sphere and tops it up, then steps the system.
    *
+   * @param {object} updateContext Scene-wide EveUpdateContext; supplies the delta time, origin shift, time and particle
+   *   system.
    * @carbon
    */
   _Update(updateContext)
@@ -443,6 +473,8 @@ export class EveChildParticleSphere extends EveSpaceObjectChild
    * takes its squared distance over the squared radius as its age and the ego direction as its velocity, and is
    * regenerated once it reaches the sphere's edge. Adapted: an element the system does not declare is skipped.
    *
+   * @param {vec3} previousReferencePosition The previous frame's origin in sphere-local space.
+   * @param {vec3} velocityDirection The normalized ego velocity.
    * @carbon
    */
   _ApplyConstraint(previousReferencePosition, velocityDirection)
@@ -485,6 +517,9 @@ export class EveChildParticleSphere extends EveSpaceObjectChild
    * kept out of the volume the previous frame's sphere already covered when it can be (ten tries).
    * Random draws delegate to the matching generator in global/math/random.js.
    *
+   * @param {number} index Index of the particle to fill.
+   * @param {vec3} previousReferencePosition The previous frame's origin in sphere-local space.
+   * @param {vec3} velocityDirection The normalized ego velocity.
    * @carbon
    */
   _FillParticleData(index, previousReferencePosition, velocityDirection)
@@ -546,6 +581,8 @@ export class EveChildParticleSphere extends EveSpaceObjectChild
   /**
    * Carbon EveChildParticleSphere::AddParticles (cpp:402-421): fills every free slot.
    *
+   * @param {vec3} previousReferencePosition The previous frame's origin in sphere-local space.
+   * @param {vec3} velocityDirection The normalized ego velocity.
    * @carbon
    */
   _AddParticles(previousReferencePosition, velocityDirection)

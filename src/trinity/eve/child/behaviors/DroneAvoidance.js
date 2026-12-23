@@ -81,6 +81,7 @@ export class DroneAvoidance extends IBehavior
   /**
    * Carbon DroneAvoidance::GetProcessPriority (cpp:22-25).
    *
+   * @returns {number} The behavior priority.
    * @implemented
    * @carbon
    */
@@ -98,7 +99,7 @@ export class DroneAvoidance extends IBehavior
    *   the per-agent loop allocation-free.
    * @param {Array} agents - DroneAgent records
    * @param {Array|null} _scratchData - unused (no scratch)
-   * @param {Number} _deltaTime
+   * @param {number} _deltaTime
    * @param {Object} group - owning BehaviorGroup
    * @param {Object} _system - owning EveChildBehaviorSystem
    * @param {Array} dronesInSearchRadius - per-agent neighbour lists
@@ -232,6 +233,7 @@ export class DroneAvoidance extends IBehavior
   /**
    * Carbon DroneAvoidance::GetBehaviorSearchRadius (cpp:132-144).
    *
+   * @returns {number} The vision range on a refresh frame, otherwise -1.
    * @implemented
    * @carbon
    */
@@ -294,6 +296,9 @@ export class DroneAvoidance extends IBehavior
   // Reuses (or grows) the cached pull-force slot for one agent index.
   /**
    * The cached pull-force vector for an agent index, created on first use.
+   *
+   * @param {number} index Index of the agent.
+   * @returns {vec3} The agent's cached pull force.
    */
   _PullForceAt(index)
   {

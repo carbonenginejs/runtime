@@ -142,6 +142,7 @@ export class FollowASpline extends IBehavior
   /**
    * Carbon FollowASpline::GetProcessPriority (cpp:32-35).
    *
+   * @returns {number} The behavior priority.
    * @implemented
    * @carbon
    */
@@ -153,6 +154,8 @@ export class FollowASpline extends IBehavior
   /**
    * Carbon FollowASpline::OnModified (cpp:26-30).
    *
+   * @param {*} [_value] The changed member; unused, any change rebuilds the tunnel registry.
+   * @returns {boolean} Always true.
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
@@ -174,6 +177,11 @@ export class FollowASpline extends IBehavior
    * ProcessLifetime, this handler never rebuilds the registry, so a loaded
    * behavior holds only system tunnels until remapTunnels runs.
    *
+   * @param {number} event BLUELISTEVENT bits describing the change.
+   * @param {number} _key List key of the change; unused.
+   * @param {number} _key2 Second list key of the change; unused.
+   * @param {*} value The inserted or removed tunnel group.
+   * @param {BlueList} theList The list that changed; only splineTunnels is handled.
    * @implemented
    * @carbon
    */
@@ -195,6 +203,7 @@ export class FollowASpline extends IBehavior
   /**
    * Per-agent scratch record count (Carbon sizeof(FollowASplineData)).
    *
+   * @returns {number} Always 1: one scratch record per agent.
    * @adapted Carbon returns a byte size; the JS port models scratch as one plain record per agent, so any non-zero
    *   value means 'has scratch'.
    * @carbon
@@ -207,6 +216,7 @@ export class FollowASpline extends IBehavior
   /**
    * Fresh per-agent scratch record (Carbon FollowASplineData placement init).
    *
+   * @returns {{tunnelLock: number, tunnelPoint: number}} A fresh scratch record.
    * @adapted Carbon initializes caller-provided raw memory; the JS port returns the fresh record instead.
    * @carbon
    */
@@ -227,7 +237,7 @@ export class FollowASpline extends IBehavior
    *   allocation-free.
    * @param {Array} agents - DroneAgent records
    * @param {Array} scratchData - per-agent FollowASplineData records
-   * @param {Number} _deltaTime
+   * @param {number} _deltaTime
    * @param {Object} group - owning BehaviorGroup
    * @param {Object} system - owning EveChildBehaviorSystem
    * @param {Array} _dronesInSearchRadius - unused
@@ -376,6 +386,7 @@ export class FollowASpline extends IBehavior
   /**
    * Blue exposure "remapTunnels" of UpdateTunnelRegistry (FollowASpline_Blue.cpp:37).
    *
+   * @returns {Array} The rebuilt private tunnel list.
    * @adapted
    */
   remapTunnels()
@@ -389,6 +400,7 @@ export class FollowASpline extends IBehavior
   /**
    * Prepends the system-wide tunnels to the private tunnel list and reassigns every tunnel a sequential identifier.
    *
+   * @param {object} system The behavior system whose tunnels are prepended.
    * @carbon
    */
   _ReassignTunnelIDsAndAddSystemTunnels(system)
@@ -428,6 +440,10 @@ export class FollowASpline extends IBehavior
   /**
    * Tests an unassigned agent against each tunnel's entrance sphere, locking it to a tunnel once inside the point-of-no-return radius and otherwise building a pull force as it nears.
    *
+   * @param {object} agent The unassigned agent.
+   * @param {Array} tunnels The tunnels to test.
+   * @param {object} data The agent's scratch record; receives the tunnel lock.
+   * @returns {number} The ramping pull factor in 0..1: 0 for a tunnel of another group type, 1 when no pull applies.
    * @carbon
    */
   _ProcessTunnelEntrances(agent, tunnels, data)
@@ -476,6 +492,11 @@ export class FollowASpline extends IBehavior
   /**
    * Steers a locked agent toward its current spline point, blending toward the next for smooth cornering, and advances or releases the lock as it arrives or drifts away.
    *
+   * @param {object} agent The locked agent.
+   * @param {Array} tunnels The tunnels.
+   * @param {BehaviorGroup} group The owning behavior group.
+   * @param {object} data The agent's scratch record.
+   * @returns {boolean} True when the agent advanced to the next point or its lock was released.
    * @carbon
    */
   _ProcessAssignedTunnel(agent, tunnels, group, data)
@@ -592,6 +613,12 @@ export class FollowASpline extends IBehavior
   /**
    * Locks every agent to the same tunnel and tunnel point while the group's formation behaviour is active, so the group advances as a unit.
    *
+   * @param {Array} agents The group's agents.
+   * @param {BehaviorGroup} group The owning behavior group.
+   * @param {Array} scratchData The agents' scratch records.
+   * @param {number} tunnel The tunnel to lock every agent to.
+   * @param {number} tunnelPoint The tunnel point to lock every agent to.
+   * @returns {boolean} True when the group is in formation and every agent was updated.
    * @carbon
    */
   _CheckForAndUpdateFormation(agents, group, scratchData, tunnel, tunnelPoint)
@@ -657,6 +684,9 @@ export class FollowASpline extends IBehavior
   // Reuses (or grows) the cached pull-force slot for one agent index.
   /**
    * The cached pull-force vector for an agent index, created on first use.
+   *
+   * @param {number} index Index of the agent.
+   * @returns {vec3} The agent's cached pull force.
    */
   _PullForceAt(index)
   {
