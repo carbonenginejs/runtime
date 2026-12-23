@@ -447,7 +447,7 @@ export class AudEmitter extends AudGameObjResource
    * Carbon quirk (cpp:209): the built string is passed as DrawText's printf format, so a
    * name holding `%` is read as a conversion. Reproduced.
    *
-   * @adapted
+   * @implemented
    * @param {ITr2DebugRenderer2} renderer The renderer to draw with.
    * @carbon
    */
@@ -461,7 +461,7 @@ export class AudEmitter extends AudGameObjResource
     }
 
     const debugName = `${this.name}(${this.ID})`;
-    renderer.DrawText(TRI_DBG_FONT_SMALL, this.position, colorMath.toARGB(this._debugColor), debugName);
+    renderer.DrawText(TRI_DBG_FONT_SMALL, this.position, this._debugColor, debugName);
   }
 
 }
