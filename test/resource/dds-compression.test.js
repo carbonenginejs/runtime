@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import test, { after } from "node:test";
 import { readFileSync } from "node:fs";
 import { Worker } from "node:worker_threads";
+// The Trinity index hands TriDevice the classes a texture's preparation reaches (TriDevice.registerClasses).
+import "../../npm/dist/trinity/index.js";
 import { compressMasked } from "../../npm/dist/resource/codecs/bcn/core/libsquish.js";
 import { CjsDdsFormat as DDS } from "../../npm/dist/resource/formats/dds/index.js";
 import * as BCN from "../../npm/dist/resource/codecs/bcn/index.js";

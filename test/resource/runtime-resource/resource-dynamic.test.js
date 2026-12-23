@@ -1,3 +1,5 @@
+// The Trinity index hands TriDevice the classes a texture's preparation reaches (TriDevice.registerClasses).
+import "../../../npm/dist/trinity/index.js";
 import { BeClasses } from "../../../npm/dist/blue/exposure/registry.js";
 import { blue } from "../../../npm/dist/blue/index.js";
 import { PixelFormat } from "../../../npm/dist/trinityal/consts/index.js";

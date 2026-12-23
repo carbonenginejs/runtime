@@ -6,19 +6,20 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { CreateTexture, CreateTextureFromBitmap, RealizeTexture } from "../../npm/dist/trinity/core/Tr2ImageIOHelpers.js";
-import { Tr2RenderContext } from "../../npm/dist/trinity/core/index.js";
+import { Tr2RenderContext, Tr2RenderContext_GetMainThreadRenderContext } from "../../npm/dist/trinity/core/index.js";
 import { TriTextureParameter, Tr2Effect } from "../../npm/dist/trinity/index.js";
 import { withMethods } from "../support/withMethods.js";
 import { ResourceFlags } from "../../npm/dist/trinity/shader/index.js";
 import { TriTextureRes } from "../../npm/dist/trinity/resources/texture/TriTextureRes.js";
-import { Tr2TextureAL, Tr2TextureALStub } from "../../npm/dist/trinityal/index.js";
+import { Tr2RenderContextALStub, Tr2TextureAL, Tr2TextureALStub } from "../../npm/dist/trinityal/index.js";
 import { PixelFormat, Tr2ColorSpace, Tr2CpuUsage } from "../../npm/dist/trinityal/consts/index.js";
 
 // Carbon's TriTextureRes creates its Tr2TextureAL in DoPrepare from the decoded
 // bitmap (TriTextureRes.cpp:662-705) through Tr2ImageIOHelpers::CreateTexture,
 // one Tr2SubresourceData per (mip, layer) indexed mip + layer * mipCount
 // (Tr2ImageIOHelpers.cpp:104-128), and stores it with SetTexture. Ours makes it
-// at first bind through the binding context and stores it in the same place.
+// in CreateFromHostBitmap through the main-thread context while resources may be
+// created (TriTextureRes.cpp:960-978), and otherwise at first bind.
 
 /** The same image as a HostBitmap, which is what a resource holds. */
 function bc1Bitmap()
@@ -70,6 +71,26 @@ test("RealizeTexture makes the resource's texture once it is prepared, and store
   resource.Shutdown();
   assert.equal(resource.GetTexture(), null);
   assert.equal(CreateTexture(new TriTextureRes(), context), null);
+});
+
+test("while resources may not be created, CreateFromHostBitmap keeps the bitmap and the first bind makes the texture", t =>
+{
+  // Carbon's CreateFromHostBitmap creates nothing then (TriTextureRes.cpp:964); ours keeps the bitmap for the bind.
+  const main = Tr2RenderContext_GetMainThreadRenderContext(), previous = main.GetRenderContextAL();
+  main.SetRenderContextAL(new Tr2RenderContextALStub());
+  t.after(() => main.SetRenderContextAL(previous));
+  const resource = new TriTextureRes();
+  const bitmap = bc1Bitmap();
+
+  assert.equal(resource.CreateFromHostBitmap(bitmap), true);
+  assert.equal(resource.GetTexture(), null, "no texture without a device");
+  assert.equal(resource.GetBitmap(), bitmap, "the bitmap is kept for it");
+
+  const context = new Tr2RenderContext();
+  context.GetRenderContextAL().CreateDevice();
+  const texture = RealizeTexture(resource, context);
+  assert.equal(texture.IsValid(), true, "the first bind makes it");
+  assert.equal(resource.GetTexture(), texture);
 });
 
 test("a texture parameter replaces its empty SRV with the prepared texture on the applying context", () =>

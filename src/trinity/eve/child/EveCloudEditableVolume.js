@@ -325,7 +325,7 @@ export class EveCloudEditableVolume extends IInitialize
   }
 
   /**
-   * Shared native publication body from Rasterize/Update; texture realization stays in the AL.
+   * Shared native publication body from Rasterize/Update (cpp:88, :107); CreateFromHostBitmap makes the texture.
    */
   _PublishRasterization()
   {

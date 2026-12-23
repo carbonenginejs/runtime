@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { test, beforeEach, afterEach } from "node:test";
+// The Trinity index hands TriDevice the classes a texture's preparation reaches (TriDevice.registerClasses).
+import "../../../npm/dist/trinity/index.js";
 import { TriTextureRes } from "../../../npm/dist/trinity/resources/texture/TriTextureRes.js";
 import { MotherLode } from "../../../npm/dist/blue/resman/MotherLode.js";
 import { blue, BlueResMan, CjsLoadingObject } from "../../../npm/dist/blue/index.js";

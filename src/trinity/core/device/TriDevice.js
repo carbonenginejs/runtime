@@ -222,6 +222,17 @@ export class TriDevice extends ITriDevice
   }
 
   /**
+   * The Tr2RenderContext_GetMainThreadRenderContext the Trinity index supplied, for TriTextureRes.CreateFromHostBitmap
+   * (Carbon's USE_MAIN_THREAD_RENDER_CONTEXT, Tr2RenderContext.h:163), which cannot import it either.
+   *
+   * @returns {Tr2RenderContext_GetMainThreadRenderContextFunction} The function.
+   */
+  static get Tr2RenderContext_GetMainThreadRenderContext()
+  {
+    return Tr2RenderContext_GetMainThreadRenderContext;
+  }
+
+  /**
    * mPresentParam.presentInterval (Tr2PresentParametersAL - enum Tr2PresentParametersAL) [READWRITE, NOTIFY, PERSIST, ENUM]
    * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/TriDevice_Blue.cpp:214); chooser Tr2RenderContextEnum_PresentInterval_Chooser (trinity/trinity/Tr2RenderContext_Blue.cpp:277).
    */

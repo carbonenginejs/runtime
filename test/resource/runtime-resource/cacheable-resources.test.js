@@ -1,3 +1,5 @@
+// The Trinity index hands TriDevice the classes a texture's preparation reaches (TriDevice.registerClasses).
+import "../../../npm/dist/trinity/index.js";
 import { BeClasses } from "../../../npm/dist/blue/exposure/registry.js";
 // Every resource class Carbon makes ICacheable maps it here too, and reports the
 // memory use Carbon's GetMemoryUsage does, so MotherLode can size it.

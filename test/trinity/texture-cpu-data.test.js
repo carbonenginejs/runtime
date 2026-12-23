@@ -1,6 +1,6 @@
 // TriTextureRes.textureCpuDataMode (ours; Carbon keeps m_loadedBitmap, TriTextureRes.cpp:606). Under ON_REQUEST a
-// texture with a path lets go of its bitmap once RealizeTexture has made the GPU texture, GetBitmap loads it again for
-// a CPU reader, and the bitmap then stays until the texture shuts down. ALWAYS keeps it.
+// texture with a path lets go of its bitmap at the first GetTexture that finds its GPU texture, GetBitmap loads it
+// again for a CPU reader, and the bitmap then stays until the texture shuts down. ALWAYS keeps it.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { HostBitmap } from "../../npm/dist/resource/imageio/index.js";
@@ -137,6 +137,38 @@ test("a device change loads a texture without its bitmap again, as Carbon's OnPr
   assert.equal(texture.GetBitmap(), null);
   assert.equal(loads.length, 1, "a reader asking during that load starts no second one");
   assert.equal(texture._cpuDataRequested, true, "and the bitmap that load brings stays for it");
+});
+
+test("a load makes the texture in resMan's prepare, a bind makes none, and a device change makes it again (TriTextureRes.cpp:960-978)", async t =>
+{
+  mode(t, CpuDataMode.ON_REQUEST);
+  const context = stubContext(t);
+  const created = t.mock.method(context, "CreateTexture");
+  const previous = blue.resMan;
+  const resMan = new BlueResMan();
+  blue.resMan = resMan;
+  t.after(() => { resMan.motherLode.Clear(); blue.resMan = previous; });
+  resMan.Register({ source: { Read: () => Promise.resolve(legacyDds()) } });
+  await configureResourceManager(resMan);
+
+  const texture = resMan.GetResource("res:/test/prepare.dds");
+  await resMan.Ready(texture);
+  const made = texture.texture;
+  assert.equal(created.mock.callCount(), 1, "the load made the texture");
+  assert.equal(made.IsValid(), true);
+  assert.notEqual(texture.loadedBitmap, null, "and kept the bitmap until the texture is used");
+
+  assert.equal(RealizeTexture(texture, context), made, "a bind uses that texture");
+  assert.equal(created.mock.callCount(), 1, "and makes none");
+  assert.equal(texture.loadedBitmap, null, "the first use lets the bitmap go");
+
+  const device = new TriDevice();
+  device.ReleaseDeviceResources();
+  assert.equal(texture.GetTexture(), null);
+  device.PrepareDeviceResources();
+  await resMan.Ready(texture);
+  assert.equal(created.mock.callCount(), 2, "the reload a device change starts makes the texture in its prepare");
+  assert.equal(texture.texture.IsValid(), true);
 });
 
 test("a real load: drop, request, reload, the requested bitmap kept, and the purge letting go of it", async t =>

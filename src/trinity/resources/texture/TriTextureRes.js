@@ -2,8 +2,8 @@ import { BeClasses } from "#exposure/registry";
 import { color } from "#math/color";
 import { GradientPrefix, RasterizeGradient } from "../procedural/gradientTexture.js";
 import { Tr2DeviceResource } from "../../core/device/Tr2DeviceResource.js";
-import { Tr2RenderContext_GetMainThreadRenderContext } from "../../core/context/Tr2RenderContext.js";
 import { RealizeTexture } from "../../core/Tr2ImageIOHelpers.js";
+import { TriDevice } from "../../core/device/TriDevice.js";
 import { Tr2DeviceResourceState } from "../../core/device/deviceResourceState.js";
 import { blue as blueService } from "#blue/blue";
 import { CjsGifFormat } from "#resource/formats/gif";
@@ -747,8 +747,9 @@ export class TriTextureRes extends BlueAsyncRes
   }
 
   /**
-   * Ours: lets go of the loaded bitmap once RealizeTexture has made the GPU texture from it, under textureCpuDataMode
-   * ON_REQUEST, unless a CPU reader asked for it. A texture without a path keeps it: nothing could load it again.
+   * Ours: lets go of the loaded bitmap at the first GetTexture that finds the GPU texture made from it, under
+   * textureCpuDataMode ON_REQUEST, unless a CPU reader asked for it. A texture without a path keeps it: nothing could
+   * load it again.
    *
    * @returns {void}
    */
@@ -887,10 +888,11 @@ export class TriTextureRes extends BlueAsyncRes
     this._isGood = this._isPrepared = true;
     this._isLoading = false;
 
-    // cpp:972-976: the texture, through the main-thread context, while it can create resources (what
-    // Tr2Renderer.IsResourceCreationAllowed asks); SetTexture tells the listeners.
-    const context = Tr2RenderContext_GetMainThreadRenderContext();
-    if (context.IsValid() && RealizeTexture(this, context)) return true;
+    // cpp:964, :972-976: the texture, through the main-thread context, while resources may be created; SetTexture
+    // tells the listeners. TriDevice hands both over, as for Tr2DeviceResource.PrepareResources: importing them
+    // would close a cycle back to this module.
+    const context = TriDevice.Tr2RenderContext_GetMainThreadRenderContext();
+    if (TriDevice.Tr2Renderer.IsResourceCreationAllowed() && RealizeTexture(this, context)) return true;
     this._onTextureChange.Broadcast();
     return true;
   }
@@ -1451,7 +1453,7 @@ export class TriTextureRes extends BlueAsyncRes
    * Carbon: TriTextureRes::OnPrepareResources (trinity/trinity/Resources/TriTextureRes.cpp:452-463).
    *
    * @adapted The protected native callback uses the existing device-base _OnPrepareResources spelling.
-   * @adapted A resource that kept its image uses it again, and the next bind makes the texture; Carbon loads the file again.
+   * @adapted A resource that kept its image makes the texture from it again (CreateFromHostBitmap); Carbon loads the file again.
    * @returns {boolean} True, including when loading has just been requested.
    * @carbon
    */
