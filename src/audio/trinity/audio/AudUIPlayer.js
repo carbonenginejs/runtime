@@ -119,11 +119,11 @@ export class AudUIPlayer extends AudEmitter
    * Posts an event whose completion calls m_callback with the event's name (AudUIPlayer.cpp:33-48). Without a
    * callback it logs and posts nothing.
    *
-   * Quirk (AudUIPlayer.cpp:37-40, AudGameObjResource.cpp:184, 610-619; Carbon known defect CE-325): the name is
-   * prepared here and again by PostEvent, so a nonempty prefix is applied twice, the posted name differs from
-   * m_callbackEventName, and the completion callback does not run.
+   * Fix (AudUIPlayer.cpp:37-40, AudGameObjResource.cpp:184, 610-619; Carbon known defect CE-325): Carbon prepares the
+   * name here and again in PostEvent, so a nonempty prefix is applied twice, the posted event is not the one asked
+   * for, and the completion callback does not run. Here the prepared name is posted with the prefix bypassed.
    *
-   * @implemented
+   * @adapted fixes CE-325 (the prepared name is posted without a second prefix)
    * @param {string} name Event name.
    * @returns {number} Playing identifier, or zero when not posted.
    * @carbon
@@ -136,7 +136,7 @@ export class AudUIPlayer extends AudEmitter
       this._callbackEventName = this.PrepareEvent(name, false);
       if (this._eventSenderCallback)
       {
-        return this.PostEvent(this._callbackEventName, false, 0);
+        return this.PostEvent(this._callbackEventName, true, 0);
       }
       CcpLog.CCP_LOGERR("SendEventWithCallback called without any callback function set");
     }

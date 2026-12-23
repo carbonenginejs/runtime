@@ -12,10 +12,10 @@ function Player(t, prefix = "")
   AudGameObjResource.manager = Object.assign(new AudManager(), { _state: "enabled" });
   player.eventPrefix = prefix;
   let nextID = 17;
-  player.PostEvent = name =>
+  player.PostEvent = (name, bypassPrefix) =>
   {
     const playingID = nextID++;
-    player._playingEvents.set(playingID, player.PrepareEvent(name, false));
+    player._playingEvents.set(playingID, player.PrepareEvent(name, bypassPrefix));
     return playingID;
   };
   return player;
@@ -40,15 +40,15 @@ test("UI completion calls the callback with the prepared name of the event poste
   assert.deepEqual(completed, [ "authored" ]);
 });
 
-test("a nonempty prefix is applied twice, so the completion callback does not run (Carbon's quirk)", async t =>
+test("a nonempty prefix is applied once, so the completion callback runs (fixes CE-325)", async t =>
 {
   const player = Player(t, "p_");
   const completed = [];
   player.eventSenderCallback = name => completed.push(name);
   const playingID = player.SendEventWithCallback("event");
   assert.equal(player._callbackEventName, "p_event");
-  assert.equal(player._playingEvents.get(playingID), "p_p_event");
+  assert.equal(player._playingEvents.get(playingID), "p_event");
   player.EventFinishedCallback(playingID);
   await new Promise(resolve => queueMicrotask(resolve));
-  assert.deepEqual(completed, []);
+  assert.deepEqual(completed, [ "p_event" ]);
 });
