@@ -1529,9 +1529,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * and the existing optional debug-observer interface.
    *
    * @adapted no templates: PriorityBlend's Accumulate with MaxNWeightsAccumulator<BlueSharedString, 4> is written out
-   *   for LUT paths; returns only the kept entries where Carbon returns four slots and a count; while fewer than four
-   *   are kept it sorts only those, where Carbon sorts all four slots; each source's intensity is coerced with
-   *   Number(), which Carbon does not do.
+   *   for LUT paths; returns the first count slots where Carbon returns four slots and a count; Array.sort is stable
+   *   where std::sort leaves equal weights in no set order; each source's intensity is coerced with Number(), which
+   *   Carbon does not do.
    * @param {Array} sources The sources, ordered by priority; runs of equal priority are one band.
    * @param {?object} [observer=null] The debug observer, or null.
    * @returns {Array<{value: string, weight: number}>} the kept paths, weights renormalized to sum to 1
@@ -1539,7 +1539,10 @@ export class Tr2PostProcessAttributes extends IRoot
   static AccumulateLuts(sources, observer = null)
   {
     let remainingWeight = 1;
-    const values = [];
+    // MaxNWeightsAccumulator<BlueSharedString, 4> (PriorityBlend.h:89-167): four slots, empty paths of weight 0,
+    // and a count.
+    const values = [ { value: "", weight: 0 }, { value: "", weight: 0 }, { value: "", weight: 0 }, { value: "", weight: 0 } ];
+    let count = 0;
     Tr2PostProcessAttributes.BeginDebug(observer, "lutPath");
     for (let first = 0; first < sources.length;)
     {
@@ -1558,21 +1561,39 @@ export class Tr2PostProcessAttributes extends IRoot
           const source = sources[index];
           if (!source.lutPathEnabled) continue;
           const weight = Number(source.intensity) * normalization;
-          const existing = values.find(item => item.value === source.lutPath);
-          if (existing)
+          let existing = -1;
+          for (let i = 0; i < count; i++)
           {
-            existing.weight += weight;
+            if (values[i].value === source.lutPath)
+            {
+              existing = i;
+              break;
+            }
           }
-          else if (values.length < 4)
+          if (existing !== -1)
           {
-            values.push({ value: source.lutPath, weight });
+            values[existing].weight += weight;
+          }
+          else if (count < 4)
+          {
+            // Bug (PriorityBlend.h:117-122; Carbon known defect CE-447): all four slots are sorted, the empty ones
+            // included, so with a weight of 0 or less an empty slot can sort inside the count and a kept entry past it.
+            values[count].value = source.lutPath;
+            values[count].weight = weight;
+            count++;
             values.sort((a, b) => b.weight - a.weight);
           }
           else
           {
-            const insertAt = values.findIndex(item => weight > item.weight);
-            if (insertAt !== -1) values.splice(insertAt, 0, { value: source.lutPath, weight });
-            values.length = 4;
+            for (let i = 0; i < count; i++)
+            {
+              if (weight > values[i].weight)
+              {
+                for (let j = 3; j > i; j--) values[j] = values[j - 1];
+                values[i] = { value: source.lutPath, weight };
+                break;
+              }
+            }
           }
           Tr2PostProcessAttributes.DebugInfluence(observer, source, weight);
         }
@@ -1581,10 +1602,12 @@ export class Tr2PostProcessAttributes extends IRoot
       }
       first = last;
     }
-    const total = values.reduce((sum, item) => sum + item.weight, 0);
+    // GetResult (PriorityBlend.h:147-163): the total takes all four slots (CE-447).
+    const total = values[0].weight + values[1].weight + values[2].weight + values[3].weight;
     if (total > 0) for (const item of values) item.weight /= total;
-    Tr2PostProcessAttributes.EndDebug(observer, values);
-    return values;
+    const result = values.slice(0, count);
+    Tr2PostProcessAttributes.EndDebug(observer, result);
+    return result;
   }
 
   /**
