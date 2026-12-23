@@ -35,6 +35,9 @@ export class EveSOFUtilsParameterName
   /**
    * Parses a parameter name against case-insensitive material prefixes,
    * retaining its full name, unprefixed suffix, and matched index.
+   *
+   * @param {string[]} [prefixes=[]] The material prefixes, tried in order.
+   * @param {string} [parameterName=""] The parameter name to parse.
    */
   constructor(prefixes = [], parameterName = "")
   {
@@ -57,6 +60,7 @@ export class EveSOFUtilsParameterName
    * Reports whether construction matched one of the supplied material prefixes (EveSOFUtils.cpp:32-35).
    *
    * @implemented
+   * @returns {boolean} True when a prefix matched.
    * @carbon
    */
   IsMaterialIdxValid()
@@ -68,6 +72,7 @@ export class EveSOFUtilsParameterName
    * Returns the zero-based matched prefix position, or -1 when none matched (EveSOFUtils.cpp:41-44).
    *
    * @implemented
+   * @returns {number} The matched prefix's index, or -1.
    * @carbon
    */
   GetMaterialIdx()
@@ -79,6 +84,7 @@ export class EveSOFUtilsParameterName
    * Returns the currently qualified material parameter name (EveSOFUtils.cpp:56-59).
    *
    * @implemented
+   * @returns {string} The full parameter name, prefix included.
    * @carbon
    */
   GetFullName()
@@ -90,6 +96,7 @@ export class EveSOFUtilsParameterName
    * Returns the parameter suffix remaining after its recognized material prefix (EveSOFUtils.cpp:50-53).
    *
    * @implemented
+   * @returns {string} The name without its material prefix; the full name when no prefix matched.
    * @carbon
    */
   GetShortName()
@@ -102,6 +109,8 @@ export class EveSOFUtilsParameterName
    * generic material prefix and updates the stored index (EveSOFUtils.cpp:65-72).
    *
    * @implemented
+   * @param {object} genericData The manager's generic projection, whose `materialPrefixes` supplies the prefix.
+   * @param {number} index The new zero-based material prefix index.
    * @carbon
    */
   ChangeMaterialIdx(genericData, index)

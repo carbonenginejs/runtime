@@ -34,6 +34,7 @@ export class EveSOFDataParameterFloat extends EveSOFDataParameter
    * Returns a new vector containing the numeric value in all four components.
    *
    * @implemented
+   * @returns {vec4} A new vector holding the value in all four components.
    */
   GetValue()
   {

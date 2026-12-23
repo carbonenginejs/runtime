@@ -91,6 +91,7 @@ export class EveSOFDataHullBanner extends IRoot
    * corrects one axis to keep the usage's target aspect ratio.
    *
    * @implemented
+   * @returns {vec3} A copy of the scale.
    */
   @type.vec3
   get scaling()
@@ -102,6 +103,7 @@ export class EveSOFDataHullBanner extends IRoot
    * Stores the scale and corrects one axis when aspect preservation is on.
    *
    * @implemented
+   * @param {vec3} value The new scale.
    */
   set scaling(value)
   {
@@ -123,6 +125,7 @@ export class EveSOFDataHullBanner extends IRoot
    * rescales the vertical axis when aspect preservation is on.
    *
    * @implemented
+   * @returns {number} The horizontal curve angle, in degrees.
    */
   @type.float32
   get angleX()
@@ -134,6 +137,7 @@ export class EveSOFDataHullBanner extends IRoot
    * Stores the horizontal curve angle and rescales the vertical axis when aspect preservation is on.
    *
    * @implemented
+   * @param {number} value The horizontal curve angle, in degrees.
    */
   set angleX(value)
   {
@@ -155,6 +159,7 @@ export class EveSOFDataHullBanner extends IRoot
    * rescales the horizontal axis when aspect preservation is on.
    *
    * @implemented
+   * @returns {number} The vertical curve angle, in degrees.
    */
   @type.float32
   get angleY()
@@ -166,6 +171,7 @@ export class EveSOFDataHullBanner extends IRoot
    * Stores the vertical curve angle and rescales the horizontal axis when aspect preservation is on.
    *
    * @implemented
+   * @param {number} value The vertical curve angle, in degrees.
    */
   set angleY(value)
   {
@@ -200,6 +206,8 @@ export class EveSOFDataHullBanner extends IRoot
    * Maps the banner usage to its authored width-to-height target, defaulting
    * unknown usages to square.
    *
+   * @returns {number} 0.25 for vertical banners, 3/4 for the publicity poster, 4 for horizontal banners and
+   *   the target system status, 1 for any other usage.
    * @carbon
    */
   GetTargetAspectRatio()
@@ -227,6 +235,7 @@ export class EveSOFDataHullBanner extends IRoot
    * Measures the current width-to-height ratio after scaling and horizontal or
    * vertical curvature are applied.
    *
+   * @returns {number} The width divided by the height, measured along any curve.
    * @carbon
    */
   GetAspectRatio()
@@ -243,6 +252,7 @@ export class EveSOFDataHullBanner extends IRoot
   /**
    * Reads the authored horizontal curvature angle in degrees.
    *
+   * @returns {number} The horizontal curve angle, in degrees.
    * @carbon
    */
   GetAngleX()
@@ -254,6 +264,7 @@ export class EveSOFDataHullBanner extends IRoot
    * Stores the horizontal curvature angle and adjusts vertical scale when
    * target-ratio preservation is enabled.
    *
+   * @param {number} angle The horizontal curve angle, in degrees.
    * @carbon
    */
   SetAngleX(angle)
@@ -268,6 +279,7 @@ export class EveSOFDataHullBanner extends IRoot
   /**
    * Reads the authored vertical curvature angle in degrees.
    *
+   * @returns {number} The vertical curve angle, in degrees.
    * @carbon
    */
   GetAngleY()
@@ -279,6 +291,7 @@ export class EveSOFDataHullBanner extends IRoot
    * Stores the vertical curvature angle and adjusts horizontal scale when
    * target-ratio preservation is enabled.
    *
+   * @param {number} angle The vertical curve angle, in degrees.
    * @carbon
    */
   SetAngleY(angle)
@@ -297,6 +310,7 @@ export class EveSOFDataHullBanner extends IRoot
   /**
    * Returns a detached copy of the banner's three-axis scale.
    *
+   * @returns {vec3} A copy of the scale.
    * @carbon
    */
   GetScaling()
@@ -308,6 +322,7 @@ export class EveSOFDataHullBanner extends IRoot
    * Copies a new three-axis scale and corrects one axis to preserve the
    * usage-specific target ratio.
    *
+   * @param {vec3} scaling The new scale, copied in.
    * @carbon
    */
   SetScaling(scaling)
@@ -334,6 +349,10 @@ export class EveSOFDataHullBanner extends IRoot
    * Ported from EveBannerSet::GetBannerAspectRatio
    * (trinity/trinity/Eve/SpaceObject/Attachments/Sets/EveBannerSet.cpp).
    * `banner` carries EveBannerItem's position/rotation/scaling/angleX/angleY.
+   *
+   * @param {object} banner The banner's `position`, `rotation`, `scaling`, `angleX` and `angleY`.
+   * @returns {number} Its width divided by its height: the scale's x over y when flat, otherwise measured along
+   *   the curved axis or axes.
    */
   static GetBannerAspectRatio(banner)
   {
@@ -357,6 +376,9 @@ export class EveSOFDataHullBanner extends IRoot
   /**
    * Composes the banner rotation, position, and scaling into the matrix used for
    * curved-length sampling.
+   *
+   * @param {object} banner The banner's `position`, `rotation` and `scaling`.
+   * @returns {mat4} A new matrix from the banner's rotation, position and scaling.
    */
   static _GetBannerTransform(banner)
   {
@@ -366,6 +388,9 @@ export class EveSOFDataHullBanner extends IRoot
   /**
    * Samples the vertically curved centerline after world scaling to derive width
    * divided by arc length.
+   *
+   * @param {object} banner The banner's `position`, `rotation`, `scaling` and `angleY`.
+   * @returns {number} The x scale divided by the vertical arc length.
    */
   static _GetVerticalCurvedBannerAspectRatio(banner)
   {
@@ -403,6 +428,9 @@ export class EveSOFDataHullBanner extends IRoot
   /**
    * Samples the horizontally curved centerline after world scaling to derive arc
    * length divided by height.
+   *
+   * @param {object} banner The banner's `position`, `rotation`, `scaling` and `angleX`.
+   * @returns {number} The horizontal arc length divided by the y scale.
    */
   static _GetHorizontalCurvedBannerAspectRatio(banner)
   {
@@ -440,6 +468,9 @@ export class EveSOFDataHullBanner extends IRoot
   /**
    * Samples both curved centerlines with a shared depth radius and returns their
    * arc-length ratio.
+   *
+   * @param {object} banner The banner's `position`, `rotation`, `scaling`, `angleX` and `angleY`.
+   * @returns {number} The horizontal arc length divided by the vertical arc length.
    */
   static _GetCurvedBannerAspectRatio(banner)
   {

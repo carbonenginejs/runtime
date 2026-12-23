@@ -14,7 +14,17 @@ const DEFAULT_SHADER_MODEL = 4;
 /** Module scratch for `createPlacementOccurrence`, whose matrices are copied out before it returns. */
 const scratch = { mat4_0: mat4.create(), mat4_1: mat4.create() };
 
-/** Builds a detached, deterministic CPU plan for Carbon layout placement. */
+/**
+ * Builds a detached, deterministic CPU plan for Carbon layout placement: every invocation, layout, placement and
+ * skipped placement the DNA's layouts produce, nested layouts included, with diagnostics and the final random
+ * state.
+ *
+ * @param {EveSOFDNA} dna The parsed DNA whose layouts are planned.
+ * @param {object} [options={}] Planning options: `seedOverwrite`, `scrambleSeedOffset`, `initialRandomState`,
+ *   `shaderModel` (or `graphicsQuality`), `maxDepth`, `offsets` and `containerOffsets`.
+ * @returns {object} The plan: `schemaVersion`, `dna`, the normalized `options`, `invocations`, `layouts`,
+ *   `placements`, `skipped`, `diagnostics` and `finalRandomState`.
+ */
 export function planSofLayouts(dna, options = {})
 {
   const diagnostics = [];
@@ -70,6 +80,8 @@ class SofLayoutRandom
   /**
    * Initializes deterministic layout random state and draw accounting from the
    * supplied seed.
+   *
+   * @param {number} seed The starting seed.
    */
   constructor(seed)
   {
@@ -79,6 +91,8 @@ class SofLayoutRandom
   /**
    * Converts the supplied seed to unsigned 32-bit form and reduces it modulo
    * 714025 without changing the draw count.
+   *
+   * @param {number} seed The new seed.
    */
   srand(seed)
   {
@@ -88,6 +102,8 @@ class SofLayoutRandom
   /**
    * Advances the integer recurrence, increments the draw count, and emits its
    * Math.fround-normalized fraction.
+   *
+   * @returns {number} The new state divided by 714025, at single precision: a fraction from 0 up to 1.
    */
   next()
   {

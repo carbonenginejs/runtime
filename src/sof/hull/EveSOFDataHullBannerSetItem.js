@@ -89,6 +89,7 @@ export class EveSOFDataHullBannerSetItem extends IRoot
    * corrects one axis to keep the usage's target aspect ratio.
    *
    * @implemented
+   * @returns {vec3} A copy of the scale.
    */
   @type.vec3
   get scaling()
@@ -100,6 +101,7 @@ export class EveSOFDataHullBannerSetItem extends IRoot
    * Stores the scale and corrects one axis when aspect preservation is on.
    *
    * @implemented
+   * @param {vec3} value The new scale.
    */
   set scaling(value)
   {
@@ -121,6 +123,7 @@ export class EveSOFDataHullBannerSetItem extends IRoot
    * rescales the vertical axis when aspect preservation is on.
    *
    * @implemented
+   * @returns {number} The horizontal curve angle, in degrees.
    */
   @type.float32
   get angleX()
@@ -132,6 +135,7 @@ export class EveSOFDataHullBannerSetItem extends IRoot
    * Stores the horizontal curve angle and rescales the vertical axis when aspect preservation is on.
    *
    * @implemented
+   * @param {number} value The horizontal curve angle, in degrees.
    */
   set angleX(value)
   {
@@ -153,6 +157,7 @@ export class EveSOFDataHullBannerSetItem extends IRoot
    * rescales the horizontal axis when aspect preservation is on.
    *
    * @implemented
+   * @returns {number} The vertical curve angle, in degrees.
    */
   @type.float32
   get angleY()
@@ -164,6 +169,7 @@ export class EveSOFDataHullBannerSetItem extends IRoot
    * Stores the vertical curve angle and rescales the horizontal axis when aspect preservation is on.
    *
    * @implemented
+   * @param {number} value The vertical curve angle, in degrees.
    */
   set angleY(value)
   {
@@ -193,6 +199,8 @@ export class EveSOFDataHullBannerSetItem extends IRoot
   /**
    * Maps this banner usage to Carbon's canonical target width-to-height ratio.
    *
+   * @returns {number} 0.25 for vertical banners, 3/4 for the publicity poster, 4 for horizontal banners and
+   *   the target system status, 1 for any other usage.
    * @carbon
    */
   GetTargetAspectRatio()
@@ -220,6 +228,7 @@ export class EveSOFDataHullBannerSetItem extends IRoot
    * Computes the curved banner's current width-to-height ratio from its scale
    * and bend angles.
    *
+   * @returns {number} The width divided by the height, measured along any curve.
    * @carbon
    */
   GetAspectRatio()
@@ -236,6 +245,7 @@ export class EveSOFDataHullBannerSetItem extends IRoot
   /**
    * Reads the horizontal bend angle stored for this banner placement.
    *
+   * @returns {number} The horizontal curve angle, in degrees.
    * @carbon
    */
   GetAngleX()
@@ -247,6 +257,7 @@ export class EveSOFDataHullBannerSetItem extends IRoot
    * Updates the horizontal bend and rescales the vertical axis when ratio
    * preservation is enabled.
    *
+   * @param {number} angle The horizontal curve angle, in degrees.
    * @carbon
    */
   SetAngleX(angle)
@@ -261,6 +272,7 @@ export class EveSOFDataHullBannerSetItem extends IRoot
   /**
    * Reads the vertical bend angle stored for this banner placement.
    *
+   * @returns {number} The vertical curve angle, in degrees.
    * @carbon
    */
   GetAngleY()
@@ -272,6 +284,7 @@ export class EveSOFDataHullBannerSetItem extends IRoot
    * Updates the vertical bend and rescales the horizontal axis when ratio
    * preservation is enabled.
    *
+   * @param {number} angle The vertical curve angle, in degrees.
    * @carbon
    */
   SetAngleY(angle)
@@ -290,6 +303,7 @@ export class EveSOFDataHullBannerSetItem extends IRoot
   /**
    * Returns a detached copy of this banner placement's three-axis scale.
    *
+   * @returns {vec3} A copy of the scale.
    * @carbon
    */
   GetScaling()
@@ -301,6 +315,7 @@ export class EveSOFDataHullBannerSetItem extends IRoot
    * Copies a three-axis scale into this placement and corrects one axis to
    * preserve its target ratio.
    *
+   * @param {vec3} scaling The new scale, copied in.
    * @carbon
    */
   SetScaling(scaling)

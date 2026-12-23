@@ -44,6 +44,7 @@ export class EveSOFDataHullController extends IRoot
    * this class; the getter derives it.
    *
    * @implemented
+   * @returns {string} The controller path's file name without its extension; empty when the path has no `/`.
    */
   @type.string
   get name()
@@ -55,6 +56,7 @@ export class EveSOFDataHullController extends IRoot
    * Derives the controller resource's basename without its extension when a
    * forward-slash-qualified path is available.
    *
+   * @returns {string} The controller path's file name without its extension; empty when the path has no `/`.
    * @carbon
    */
   GetName()

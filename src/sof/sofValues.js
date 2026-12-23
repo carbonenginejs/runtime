@@ -11,7 +11,12 @@
 // never appear in the JSON output.
 export const VALUES_LITERAL_DOLLAR_REF = Symbol("values-literal-dollar-ref");
 
-/** Tests whether a value is an object with a nonempty model type tag. */
+/**
+ * Tests whether a value is an object with a nonempty model type tag.
+ *
+ * @param {*} value The value to test.
+ * @returns {boolean} True for a non-array object with an own, non-empty string `_type`.
+ */
 export function IsModelValuesRoot(value)
 {
   return Boolean(value)
@@ -22,7 +27,12 @@ export function IsModelValuesRoot(value)
     && value._type.length > 0;
 }
 
-/** Tests whether a value is an object with a model reference tag. */
+/**
+ * Tests whether a value is an object with a model reference tag.
+ *
+ * @param {*} value The value to test.
+ * @returns {boolean} True for a non-array object with an own `_ref`.
+ */
 export function IsModelValuesReference(value)
 {
   return Boolean(value)
@@ -37,6 +47,10 @@ const CHILD_LIST_KEYS = Object.freeze([ "effectChildren", "objects" ]);
 /**
  * A copy of SOF values without the children's `partTag`, which no reader takes (Carbon's row is READONLY);
  * `ApplyChildPartTags` sets it by call once the object exists. Interim, until values can force a write through a setter.
+ *
+ * @param {object} values The SOF values.
+ * @returns {object} A shallow copy without `partTag`, its `effectChildren` and `objects` children copied the same
+ *   way.
  */
 export function WithoutChildPartTags(values)
 {
@@ -52,6 +66,9 @@ export function WithoutChildPartTags(values)
 /**
  * Sets each built child's part tag from its values with Carbon's SetPartTag, as Carbon's SOF does
  * (EveSOF.cpp:370, :396, :4006). The object's child lists hold the values' children in the same order.
+ *
+ * @param {object} values The values the object was built from.
+ * @param {object} object The built object, whose child lists hold the values' children in the same order.
  */
 export function ApplyChildPartTags(values, object)
 {
@@ -99,6 +116,9 @@ export function AddSharedMeshes(values, object, before = null)
 /**
  * Copies each child's `partTag` from SOF values onto the same child in other values of the same graph, such as
  * `GetValues` output, which leaves the READONLY row out.
+ *
+ * @param {object} source The SOF values carrying the part tags.
+ * @param {object} target Values of the same graph, written in place.
  */
 export function CopyChildPartTags(source, target)
 {

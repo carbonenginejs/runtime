@@ -30,6 +30,10 @@ export class ErrSOFProjectionNotFound extends Error
   /**
    * Creates a projection lookup error carrying both the pattern and hull names
    * with a stable error code.
+   *
+   * @param {object} [details] The failed lookup.
+   * @param {string} [details.pattern=""] The pattern's name.
+   * @param {string} [details.projection=""] The projection (hull) name that was asked for.
    */
   constructor({ pattern = "", projection = "" } = {})
   {

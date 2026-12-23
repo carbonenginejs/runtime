@@ -35,6 +35,7 @@ export class EveSOFDataParameterVector2 extends EveSOFDataParameter
    * Returns a new four-component vector with zero-filled z and w components.
    *
    * @implemented
+   * @returns {vec4} A new vector holding the value's x and y, with z and w zero.
    */
   GetValue()
   {

@@ -59,6 +59,12 @@ export class EveSOFDataRace extends IRoot
   /**
    * Composes the name, heat-color selectors, booster, and damage from base and
    * nonempty overrides into a reusable race record.
+   *
+   * @param {EveSOFDataRace|null} base The base race, or null.
+   * @param {EveSOFDataRace|null} overrides The overriding race, or null; its null, undefined or empty values do not
+   *   override.
+   * @param {EveSOFDataRace|null} [out=null] The race to write into; null creates one.
+   * @returns {EveSOFDataRace} `out`; its booster and damage are null when neither race has one.
    */
   static combine(base, overrides, out = null)
   {

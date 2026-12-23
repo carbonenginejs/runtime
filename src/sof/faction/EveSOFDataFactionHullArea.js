@@ -32,6 +32,9 @@ export class EveSOFDataFactionHullArea extends IRoot
   /**
    * Performs a case-insensitive search for a nonempty parameter name and returns
    * the matching record or null.
+   *
+   * @param {string} name The parameter's name.
+   * @returns {EveSOFDataParameter|null} The first parameter of that name, or null for none or an empty name.
    */
   FindParameter(name)
   {

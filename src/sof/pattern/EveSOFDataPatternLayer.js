@@ -94,7 +94,11 @@ export class EveSOFDataPatternLayer extends IRoot
   @type.boolean
   isTargetMtl4 = true;
 
-  /** Creates a pattern layer associated with the supplied texture parameter name. */
+  /**
+   * Creates a pattern layer associated with the supplied texture parameter name.
+   *
+   * @param {string} [textureName=""] The texture parameter name the layer writes.
+   */
   constructor(textureName = "")
   {
     super();
@@ -104,6 +108,8 @@ export class EveSOFDataPatternLayer extends IRoot
   /**
    * Disables every material target and restores repeat projection, primary
    * material source, and a blank texture path.
+   *
+   * @returns {this} This layer.
    */
   Empty()
   {
@@ -121,6 +127,12 @@ export class EveSOFDataPatternLayer extends IRoot
   /**
    * Copies a texture parameter's resource path and translates its sampler
    * override into U and V projection modes.
+   *
+   * @param {object} textureParameter The texture parameter: its `resourcePath`, and its `overrides` when
+   *   `useAllOverrides` is set; a missing parameter throws.
+   * @param {object|null} [samplerOverride=null] Sampler state whose `addressUMode` and `addressVMode` set the
+   *   projection; null uses the parameter's own overrides, if any.
+   * @returns {this} This layer.
    */
   SetFromTexture(textureParameter, samplerOverride = null)
   {
@@ -145,6 +157,10 @@ export class EveSOFDataPatternLayer extends IRoot
   /**
    * Maps a custom mask's material targets, source index, texture path, and
    * sampler policy onto this layer, or clears it for null.
+   *
+   * @param {object|null} customMask The custom mask: `targetMaterials`, `materialIndex` and
+   *   `parameters.PatternMaskMap`; null empties the layer.
+   * @returns {this} This layer.
    */
   SetFromCustomMask(customMask)
   {
@@ -161,6 +177,9 @@ export class EveSOFDataPatternLayer extends IRoot
   /**
    * Translates a SOF projection enum to sampler address-mode constants 1, 3, or
    * 4.
+   *
+   * @param {number} projectionType An `EveSOFDataPatternLayer.ProjectionType` value.
+   * @returns {number} 4 for border, 3 for clamp, 1 for anything else.
    */
   static ToAddressMode(projectionType)
   {
@@ -178,6 +197,9 @@ export class EveSOFDataPatternLayer extends IRoot
   /**
    * Translates sampler constants 3 and 4 to clamp and border projection, using
    * repeat otherwise.
+   *
+   * @param {number} addressMode A sampler address mode.
+   * @returns {number} `PROJECTION_BORDER` for 4, `PROJECTION_CLAMP` for 3, `PROJECTION_REPEAT` otherwise.
    */
   static FromAddressMode(addressMode)
   {

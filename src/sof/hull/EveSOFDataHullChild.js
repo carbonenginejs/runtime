@@ -75,6 +75,7 @@ export class EveSOFDataHullChild extends IRoot
    * this class; the getter derives it.
    *
    * @implemented
+   * @returns {string} The red file path's file name without its extension; empty when the path has no `/`.
    */
   @type.string
   get name()
@@ -86,6 +87,7 @@ export class EveSOFDataHullChild extends IRoot
    * Extracts the final path component without its extension when the resource
    * path contains a forward slash; otherwise returns empty.
    *
+   * @returns {string} The red file path's file name without its extension; empty when the path has no `/`.
    * @carbon
    */
   GetName()

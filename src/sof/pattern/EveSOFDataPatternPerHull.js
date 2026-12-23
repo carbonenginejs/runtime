@@ -36,6 +36,8 @@ export class EveSOFDataPatternPerHull extends IRoot
   /**
    * Creates a per-hull pattern transform pair identified by the supplied hull
    * name.
+   *
+   * @param {string} [name=""] The hull's name.
    */
   constructor(name = "")
   {
@@ -46,6 +48,8 @@ export class EveSOFDataPatternPerHull extends IRoot
   /**
    * Clears each present layer transform while preserving the transform objects
    * for reuse.
+   *
+   * @returns {this} This projection.
    */
   Empty()
   {
@@ -54,14 +58,25 @@ export class EveSOFDataPatternPerHull extends IRoot
     return this;
   }
 
-  /** Swaps the first and second layer transform references in place. */
+  /**
+   * Swaps the first and second layer transform references in place.
+   *
+   * @returns {this} This projection.
+   */
   Flip()
   {
     [this.transformLayer1, this.transformLayer2] = [this.transformLayer2, this.transformLayer1];
     return this;
   }
 
-  /** Routes the two custom masks into their matching per-hull transform layers. */
+  /**
+   * Routes the two custom masks into their matching per-hull transform layers.
+   *
+   * @param {object|null} customMask1 The first transform's custom mask (`translation`, `scaling`, `rotation`,
+   *   `isMirrored`); null removes the transform.
+   * @param {object|null} customMask2 The second transform's custom mask; null removes the transform.
+   * @returns {this} This projection.
+   */
   SetFromCustomMasks(customMask1, customMask2)
   {
     this.SetTransformLayer1FromCustomMask(customMask1);
@@ -72,6 +87,9 @@ export class EveSOFDataPatternPerHull extends IRoot
   /**
    * Clears the first transform for a null mask, otherwise creating or reusing it
    * from that mask.
+   *
+   * @param {object|null} customMask The custom mask (`translation`, `scaling`, `rotation`, `isMirrored`), or null.
+   * @returns {this} This projection.
    */
   SetTransformLayer1FromCustomMask(customMask)
   {
@@ -82,6 +100,9 @@ export class EveSOFDataPatternPerHull extends IRoot
   /**
    * Clears the second transform for a null mask, otherwise creating or reusing
    * it from that mask.
+   *
+   * @param {object|null} customMask The custom mask (`translation`, `scaling`, `rotation`, `isMirrored`), or null.
+   * @returns {this} This projection.
    */
   SetTransformLayer2FromCustomMask(customMask)
   {

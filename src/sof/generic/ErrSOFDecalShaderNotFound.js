@@ -24,6 +24,9 @@ export class ErrSOFDecalShaderNotFound extends Error
   /**
    * Creates a decal-shader lookup error carrying the requested shader name and
    * stable error code.
+   *
+   * @param {object} [details] The failed lookup.
+   * @param {string} [details.name=""] The decal shader name that was asked for.
    */
   constructor({ name = "" } = {})
   {

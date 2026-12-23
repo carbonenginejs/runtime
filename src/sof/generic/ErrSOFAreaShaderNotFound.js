@@ -24,6 +24,9 @@ export class ErrSOFAreaShaderNotFound extends Error
   /**
    * Creates an area-shader lookup error carrying the requested shader name and
    * stable error code.
+   *
+   * @param {object} [details] The failed lookup.
+   * @param {string} [details.name=""] The area shader name that was asked for.
    */
   constructor({ name = "" } = {})
   {

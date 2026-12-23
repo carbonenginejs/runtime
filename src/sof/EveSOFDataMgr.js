@@ -149,6 +149,9 @@ export class EveSOFDataMgr extends IRoot
    *   result: a page that builds a dozen ships should not prepare thousands of
    *   records. Generic data is still prepared here, as every build reads it.
    *   Callers get the same prepared records as before.
+   * @param {EveSOFData} data The hydrated catalogue graph.
+   * @returns {boolean} True when every table was rebuilt; false when `data` is missing, a record is missing or
+   *   repeats a name already stored, or the generic record is absent.
    */
   SetData(data)
   {
@@ -171,6 +174,8 @@ export class EveSOFDataMgr extends IRoot
    * Tests the exact hull key in the manager's normalized projection table.
    *
    * @implemented
+   * @param {string} name The hull's name.
+   * @returns {boolean} True when a hull record is stored under that name.
    */
   HasHullData(name)
   {
@@ -183,6 +188,8 @@ export class EveSOFDataMgr extends IRoot
    *
    * @adapted the record is prepared on its first request and the result kept
    *   (see `SetData`); Carbon prepared it at load.
+   * @param {string} name The hull's name.
+   * @returns {object|null} The prepared hull projection, or null when no hull has that name.
    * @carbon
    */
   GetHullData(name)
@@ -207,6 +214,8 @@ export class EveSOFDataMgr extends IRoot
    * Tests the exact faction key in the manager's normalized projection table.
    *
    * @implemented
+   * @param {string} name The faction's name.
+   * @returns {boolean} True when a faction record is stored under that name.
    */
   HasFactionData(name)
   {
@@ -219,6 +228,8 @@ export class EveSOFDataMgr extends IRoot
    *
    * @adapted the record is prepared on its first request and the result kept
    *   (see `SetData`); Carbon prepared it at load.
+   * @param {string} name The faction's name.
+   * @returns {object|null} The prepared faction projection, or null when no faction has that name.
    * @carbon
    */
   GetFactionData(name)
@@ -230,6 +241,8 @@ export class EveSOFDataMgr extends IRoot
    * Tests the exact race key in the manager's normalized projection table.
    *
    * @implemented
+   * @param {string} name The race's name.
+   * @returns {boolean} True when a race record is stored under that name.
    */
   HasRaceData(name)
   {
@@ -242,6 +255,8 @@ export class EveSOFDataMgr extends IRoot
    *
    * @adapted the record is prepared on its first request and the result kept
    *   (see `SetData`); Carbon prepared it at load.
+   * @param {string} name The race's name.
+   * @returns {object|null} The prepared race projection, or null when no race has that name.
    * @carbon
    */
   GetRaceData(name)
@@ -253,6 +268,8 @@ export class EveSOFDataMgr extends IRoot
    * Tests the exact material key in the manager's normalized projection table.
    *
    * @implemented
+   * @param {string} name The material's name.
+   * @returns {boolean} True when a material record is stored under that name.
    */
   HasMaterialData(name)
   {
@@ -265,6 +282,8 @@ export class EveSOFDataMgr extends IRoot
    *
    * @adapted the record is prepared on its first request and the result kept
    *   (see `SetData`); Carbon prepared it at load.
+   * @param {string} name The material's name.
+   * @returns {object|null} The prepared material projection, or null when no material has that name.
    * @carbon
    */
   GetMaterialData(name)
@@ -276,6 +295,8 @@ export class EveSOFDataMgr extends IRoot
    * Tests the exact pattern key in the manager's normalized projection table.
    *
    * @implemented
+   * @param {string} name The pattern's name.
+   * @returns {boolean} True when a pattern record is stored under that name.
    */
   HasPatternData(name)
   {
@@ -288,6 +309,8 @@ export class EveSOFDataMgr extends IRoot
    *
    * @adapted the record is prepared on its first request and the result kept
    *   (see `SetData`); Carbon prepared it at load.
+   * @param {string} name The pattern's name.
+   * @returns {object|null} The prepared pattern projection, or null when no pattern has that name.
    * @carbon
    */
   GetPatternData(name)
@@ -299,6 +322,8 @@ export class EveSOFDataMgr extends IRoot
    * Tests the exact layout key in the manager's normalized projection table.
    *
    * @implemented
+   * @param {string} name The layout's name.
+   * @returns {boolean} True when a layout record is stored under that name.
    * @carbon
    */
   HasLayoutData(name)
@@ -311,6 +336,8 @@ export class EveSOFDataMgr extends IRoot
    *
    * @adapted the record is prepared on its first request and the result kept
    *   (see `SetData`); Carbon prepared it at load.
+   * @param {string} name The layout's name.
+   * @returns {object|null} The prepared layout projection, or null when no layout has that name.
    * @carbon
    */
   GetLayoutData(name)
@@ -344,6 +371,7 @@ export class EveSOFDataMgr extends IRoot
    * assembly.
    *
    * @implemented
+   * @returns {object} The generic projection; an empty one until generic data is installed.
    * @carbon
    */
   GetGenericData()
@@ -351,7 +379,11 @@ export class EveSOFDataMgr extends IRoot
     return this._genericData;
   }
 
-  /** Reports whether generic catalog data has been installed. */
+  /**
+   * Reports whether generic catalog data has been installed, by `SetData` or `UpdateGeneric`.
+   *
+   * @returns {boolean} True once generic data is installed; false after a clear.
+   */
   HasGenericData()
   {
     return this._hasGenericData;
@@ -361,6 +393,8 @@ export class EveSOFDataMgr extends IRoot
    * Lists hull names for read-only catalog consumers, as the records are keyed, so a listed name looks up
    * as given: every installed record and, with a partial catalogue, every record file its builder's folder
    * holds (CjsSofLibraryBuilder.ListRecordNames).
+   *
+   * @returns {string[]} The hull names, sorted.
    */
   ListHullDataNames()
   {
@@ -371,6 +405,8 @@ export class EveSOFDataMgr extends IRoot
    * Lists faction names for read-only catalog consumers, as the records are keyed, so a listed name looks up
    * as given: every installed record and, with a partial catalogue, every record file its builder's folder
    * holds (CjsSofLibraryBuilder.ListRecordNames).
+   *
+   * @returns {string[]} The faction names, sorted.
    */
   ListFactionDataNames()
   {
@@ -381,6 +417,8 @@ export class EveSOFDataMgr extends IRoot
    * Lists race names for read-only catalog consumers, as the records are keyed, so a listed name looks up
    * as given: every installed record and, with a partial catalogue, every record file its builder's folder
    * holds (CjsSofLibraryBuilder.ListRecordNames).
+   *
+   * @returns {string[]} The race names, sorted.
    */
   ListRaceDataNames()
   {
@@ -391,6 +429,8 @@ export class EveSOFDataMgr extends IRoot
    * Lists material names for read-only catalog consumers, as the records are keyed, so a listed name looks up
    * as given: every installed record and, with a partial catalogue, every record file its builder's folder
    * holds (CjsSofLibraryBuilder.ListRecordNames).
+   *
+   * @returns {string[]} The material names, sorted.
    */
   ListMaterialDataNames()
   {
@@ -401,6 +441,8 @@ export class EveSOFDataMgr extends IRoot
    * Lists pattern names for read-only catalog consumers, as the records are keyed, so a listed name looks up
    * as given: every installed record and, with a partial catalogue, every record file its builder's folder
    * holds (CjsSofLibraryBuilder.ListRecordNames).
+   *
+   * @returns {string[]} The pattern names, sorted.
    */
   ListPatternDataNames()
   {
@@ -410,6 +452,9 @@ export class EveSOFDataMgr extends IRoot
   /**
    * Lists the pattern names, as the records are keyed, with an application for one known hull, named exactly.
    * The stored records answer, so listing prepares no pattern.
+   *
+   * @param {string} hullName The hull's name, as keyed.
+   * @returns {string[]|null} The pattern names, sorted, or null when no hull has that name.
    */
   ListPatternDataNamesForHull(hullName)
   {
@@ -429,6 +474,8 @@ export class EveSOFDataMgr extends IRoot
    * Lists layout names for read-only catalog consumers, as the records are keyed, so a listed name looks up
    * as given: every installed record and, with a partial catalogue, every record file its builder's folder
    * holds (CjsSofLibraryBuilder.ListRecordNames).
+   *
+   * @returns {string[]} The layout names, sorted.
    */
   ListLayoutDataNames()
   {
@@ -453,7 +500,15 @@ export class EveSOFDataMgr extends IRoot
     return [...listed].sort((left, right) => left.localeCompare(right));
   }
 
-  /** Returns only one pattern's detached application for one hull. */
+  /**
+   * Returns only one pattern's detached application for one hull, as plain JSON values. Both names match
+   * without regard to case or surrounding spaces.
+   *
+   * @param {string} patternName The pattern's name.
+   * @param {string} hullName The hull's name.
+   * @returns {object|null} The application's JSON copy, or null when the pattern or its application for the
+   *   hull is missing.
+   */
   GetPatternHullDataJson(patternName, hullName)
   {
     const pattern = getCatalogValue(this._patternData, patternName);
@@ -467,6 +522,9 @@ export class EveSOFDataMgr extends IRoot
    * requested key.
    *
    * @implemented
+   * @param {string} name The key to store it under.
+   * @param {object} value The hull record.
+   * @returns {boolean} True when stored; false when `value` is missing.
    */
   UpdateHull(name, value)
   {
@@ -478,6 +536,9 @@ export class EveSOFDataMgr extends IRoot
    * requested key.
    *
    * @implemented
+   * @param {string} name The key to store it under.
+   * @param {object} value The faction record.
+   * @returns {boolean} True when stored; false when `value` is missing.
    */
   UpdateFaction(name, value)
   {
@@ -489,6 +550,9 @@ export class EveSOFDataMgr extends IRoot
    * requested key.
    *
    * @implemented
+   * @param {string} name The key to store it under.
+   * @param {object} value The race record.
+   * @returns {boolean} True when stored; false when `value` is missing.
    */
   UpdateRace(name, value)
   {
@@ -500,6 +564,9 @@ export class EveSOFDataMgr extends IRoot
    * requested key.
    *
    * @implemented
+   * @param {string} name The key to store it under.
+   * @param {object} value The material record.
+   * @returns {boolean} True when stored; false when `value` is missing.
    */
   UpdateMaterial(name, value)
   {
@@ -511,6 +578,9 @@ export class EveSOFDataMgr extends IRoot
    * projection.
    *
    * @implemented
+   * @param {string} name The key to store it under.
+   * @param {object} value The pattern record.
+   * @returns {boolean} True when stored; false when `value` is missing.
    */
   UpdatePattern(name, value)
   {
@@ -523,6 +593,9 @@ export class EveSOFDataMgr extends IRoot
    * projection.
    *
    * @implemented
+   * @param {string} name The key to store it under.
+   * @param {object} value The layout record.
+   * @returns {boolean} True when stored; false when `value` is missing.
    */
   UpdateLayout(name, value)
   {
@@ -535,6 +608,8 @@ export class EveSOFDataMgr extends IRoot
    * projection.
    *
    * @implemented
+   * @param {object} value The generic record.
+   * @returns {boolean} True when installed; false when `value` is missing.
    */
   UpdateGeneric(value)
   {

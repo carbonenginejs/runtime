@@ -40,6 +40,9 @@ export class EveSOFDataPatternMaterialOverride extends IRoot
   /**
    * Writes the four material-target flags into the caller's array and returns
    * that array.
+   *
+   * @param {Array<boolean>} out The array to fill.
+   * @returns {Array<boolean>} `out`, holding `isTargetMtl1` to `isTargetMtl4` in order.
    */
   GetTargets(out)
   {

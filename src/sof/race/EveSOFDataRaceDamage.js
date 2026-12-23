@@ -43,6 +43,9 @@ export class EveSOFDataRaceDamage extends IRoot
   /**
    * Ensures output maps exist and writes the race's armor-impact parameters and
    * texture paths into them.
+   *
+   * @param {object} out The target; its `parameters` and `textures` maps are created when absent.
+   * @returns {object} `out`, with the armor-impact parameters and textures written in.
    */
   AssignArmor(out)
   {
@@ -56,6 +59,9 @@ export class EveSOFDataRaceDamage extends IRoot
   /**
    * Ensures output maps exist and writes the race's shield-impact parameters and
    * texture paths into them.
+   *
+   * @param {object} out The target; its `parameters` and `textures` maps are created when absent.
+   * @returns {object} `out`, with the shield-impact parameters and textures written in.
    */
   AssignShield(out)
   {
@@ -69,6 +75,12 @@ export class EveSOFDataRaceDamage extends IRoot
   /**
    * Merges base and override armor and shield parameter and texture lists by
    * authored name into a reusable damage record.
+   *
+   * @param {EveSOFDataRaceDamage|null} base The base record, or null for an empty one.
+   * @param {EveSOFDataRaceDamage|null} overrides The overriding record, or null for an empty one.
+   * @param {EveSOFDataRaceDamage|null} [out=null] The record to write into; null creates one.
+   * @returns {EveSOFDataRaceDamage} `out`: one entry per base parameter and texture, valued from the override of
+   *   the same name when there is one.
    */
   static combine(base, overrides, out = null)
   {

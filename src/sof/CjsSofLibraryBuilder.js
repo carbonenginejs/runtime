@@ -114,7 +114,11 @@ export class CjsSofLibraryBuilder
   /** Failed source reads, keyed by their resource paths; cleared on successful retry. */
   _loadErrors = new Map();
 
-  /** Returns resource failures without changing the source resource's error state. */
+  /**
+   * Returns resource failures without changing the source resource's error state.
+   *
+   * @returns {Array<{path: string, error: *}>} One entry per failed read on record: its res path and its error.
+   */
   GetLoadErrors()
   {
     return Array.from(this._loadErrors, ([path, error]) => ({ path, error }));
@@ -193,7 +197,11 @@ export class CjsSofLibraryBuilder
   /** The mutable partial source catalog: installed by SetData, handed out by GetData. */
   data = null;
 
-  /** Returns the exact manager receiving normalized catalog updates. */
+  /**
+   * Returns the exact manager receiving normalized catalog updates.
+   *
+   * @returns {EveSOFDataMgr} The manager given at construction.
+   */
   GetDataManager()
   {
     return this._dataMgr;
@@ -203,6 +211,9 @@ export class CjsSofLibraryBuilder
    * Replaces the partial source catalog and rebuilds the manager from it.
    * Custom: async readiness is rechecked because a partial source may omit
    * materials referenced by generic data.
+   *
+   * @param {object} data An EveSOFData-shaped catalogue: an array per record kind and a `generic` record.
+   * @returns {this} This builder.
    */
   SetData(data)
   {
@@ -256,7 +267,13 @@ export class CjsSofLibraryBuilder
     return this.data.GetValues({ skipGUIDs: true, ...options });
   }
 
-  /** Loads generic.black once and publishes it as the manager's generic data. */
+  /**
+   * Loads generic.black once and publishes it as the manager's generic data, with its material dependencies
+   * (`EnsureGeneric`).
+   *
+   * @param {CjsSofLoadOptions} [options={}] How the generic record is loaded.
+   * @returns {Promise<this>} This builder, once generic data is ready.
+   */
   async InitializeAsync(options = {})
   {
     await this.EnsureGeneric(options);
@@ -267,6 +284,9 @@ export class CjsSofLibraryBuilder
    * Ensures generic.black and its material dependencies are ready together.
    * Custom: Carbon loads one monolithic catalog; per-file JS acquisition must
    * join the complete dependency operation and retry failed material reads.
+   *
+   * @param {CjsSofLoadOptions} [options={}] How the generic record is loaded; `force` reads it again.
+   * @returns {Promise<object>} The generic record, once it and its materials are ready.
    */
   EnsureGeneric(options = {})
   {
@@ -316,7 +336,15 @@ export class CjsSofLibraryBuilder
     return operation;
   }
 
-  /** Ensures the complete named-catalog closure required by one DNA string. */
+  /**
+   * Ensures the complete named-catalog closure required by one DNA string: generic data, the DNA's hulls,
+   * faction, race, materials and pattern, the faction's materials and default pattern, then each layout the DNA
+   * names with every record its placements name.
+   *
+   * @param {string} dnaString The SOF DNA string.
+   * @param {CjsSofLoadOptions} [options={}] How the records are loaded.
+   * @returns {Promise<this>} This builder, once every record is fetched.
+   */
   async EnsureFromDNA(dnaString, options = {})
   {
     await this.EnsureGeneric(options);
@@ -451,7 +479,15 @@ export class CjsSofLibraryBuilder
     return names;
   }
 
-  /** Parses catalog names from DNA without requiring any catalog to be loaded. */
+  /**
+   * Parses catalog names from DNA without requiring any catalog to be loaded. The DNA is trimmed and lowercased;
+   * a DNA without a hull, faction and race, or with a malformed command, throws.
+   *
+   * @param {string} dnaString The SOF DNA string.
+   * @returns {object} `{ dna, hulls, faction, race, materials, patterns, layouts }`: the lowercased DNA, then the
+   *   names it needs. `materials` holds the `material` command's names and the `pattern` command's material
+   *   names, `patterns` the pattern command's first name; every list drops empty names, `none` and repeats.
+   */
   static ParseDnaRequirements(dnaString)
   {
     const dna = String(dnaString ?? "").trim().toLowerCase();
@@ -550,7 +586,16 @@ export class CjsSofLibraryBuilder
     return this._ResolveNamedOperation(operation, request.path, options);
   }
 
-  /** Applies optionality per caller, never to the shared pending source read. */
+  /**
+   * Applies optionality per caller, never to the shared pending source read: for an optional layout request
+   * whose source read of `path` failed, and was not aborted, it logs the error and answers null; any other
+   * failure is rethrown.
+   *
+   * @param {Promise<object|null>} operation The shared fetch.
+   * @param {string} path The record file's res path.
+   * @param {CjsSofLoadOptions} options The caller's load options.
+   * @returns {Promise<object|null>} The fetched record, or null.
+   */
   async _ResolveNamedOperation(operation, path, options)
   {
     try
@@ -570,6 +615,12 @@ export class CjsSofLibraryBuilder
   /**
    * Validates one fetched named record and updates the source and manager, under the record's own name.
    * Asked for a file's name that holds another record, it answers null and remembers the record's name.
+   *
+   * @param {string} kind A catalogue kind: hull, faction, race, material, pattern or layout.
+   * @param {{name: string, path: string, isPath: boolean}} request The name asked for, the file's res path, and
+   *   whether the request was a path.
+   * @param {object} value The record the file holds.
+   * @returns {object|null} The record; null when a name was asked for and the record carries another.
    */
   _PublishNamed(kind, request, value)
   {
@@ -611,6 +662,10 @@ export class CjsSofLibraryBuilder
   /**
    * Acquires dependencies of the exact projection passed to turret assembly.
    * Custom: callers can supply edited projections independently of the catalog.
+   *
+   * @param {object} managedFaction A faction projection, as `EveSOFDataMgr.GetFactionData` returns it.
+   * @param {CjsSofLoadOptions} options How the records are loaded.
+   * @returns {Promise<void>} Resolves once its materials and default pattern are fetched.
    */
   async _EnsureFactionProjectionDependencies(managedFaction, options)
   {
@@ -630,6 +685,9 @@ export class CjsSofLibraryBuilder
    * internal fetch bypasses the generic readiness join to avoid waiting on
    * its own operation; external named fetches always join the complete boot.
    * Custom: per-file acquisition replaces Carbon's monolithic catalog read.
+   *
+   * @param {CjsSofLoadOptions} options How the materials are loaded.
+   * @returns {Promise<void>} Resolves once the materials are fetched.
    */
   async _EnsureGenericDependencies(options)
   {
@@ -644,6 +702,12 @@ export class CjsSofLibraryBuilder
    * an error on its own path, while the planner skips invalid extension DNA
    * and retains available siblings. Root requirements never use this policy.
    * Custom: Carbon's monolithic catalog needs no asynchronous per-file boundary.
+   *
+   * @param {string} layoutName The layout's name.
+   * @param {{faction: string, race: string}} context The faction and race a placement uses when it names none.
+   * @param {Set<string>} visited Layouts already walked, keyed `layout:faction:race`; a repeat is skipped.
+   * @param {CjsSofLoadOptions} options How the records are loaded.
+   * @returns {Promise<void>} Resolves once the layout and every record its placements name are fetched.
    */
   async _EnsureLayout(layoutName, context, visited, options)
   {
@@ -687,7 +751,15 @@ export class CjsSofLibraryBuilder
     }
   }
 
-  /** Reads one source result and normalizes decoded objects or Black bytes. */
+  /**
+   * Reads one file through the source and checks what it gave (`normalizeSofObject`): an object, or null for a
+   * file it could not read; bytes are refused. A failure is recorded under the path (`GetLoadErrors`) and a
+   * success clears it, unless the catalogue was replaced meanwhile.
+   *
+   * @param {string} path The file's res path.
+   * @param {object} context Passed to the source with the read: kind, name, role and abort signal.
+   * @returns {Promise<object|null>} The object the file holds, or null.
+   */
   async _Read(path, context)
   {
     const revision = this._dataRevision;

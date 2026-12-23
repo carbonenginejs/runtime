@@ -34,6 +34,7 @@ export class EveSOFDataParameterColor extends EveSOFDataParameter
    * Returns a copy of the four-component color value.
    *
    * @implemented
+   * @returns {vec4} A copy of the colour.
    */
   GetValue()
   {

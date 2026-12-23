@@ -70,6 +70,10 @@ export class EveSOFDataHullArea extends IRoot
   /**
    * Populates a mesh-area configuration with this record's authored texture and
    * parameter values.
+   *
+   * @param {object} [config={}] The mesh-area configuration to fill; its `textures` and `parameters` maps are
+   *   created when absent.
+   * @returns {object} `config`, with this record's textures and parameters written in.
    */
   Assign(config = {})
   {
@@ -78,14 +82,24 @@ export class EveSOFDataHullArea extends IRoot
     return config;
   }
 
-  /** Writes every authored mesh-area parameter into the supplied map. */
+  /**
+   * Writes every authored mesh-area parameter into the supplied map.
+   *
+   * @param {object} out The parameter map, keyed by parameter name.
+   * @returns {object} `out`, with each parameter written by its own `Assign`.
+   */
   AssignParameters(out)
   {
     for (const parameter of this.parameters) parameter.Assign(out);
     return out;
   }
 
-  /** Writes every authored mesh-area texture path into the supplied map. */
+  /**
+   * Writes every authored mesh-area texture path into the supplied map.
+   *
+   * @param {object} out The texture map, keyed by texture name.
+   * @returns {object} `out`, with each texture written by its own `Assign`.
+   */
   AssignTextures(out)
   {
     for (const texture of this.textures) texture.Assign(out);

@@ -125,6 +125,9 @@ export class EveSOFDataPatternLayerProperties extends IRoot
   /**
    * Honors an explicitly false named or enum-resolved area flag and treats
    * missing or unmapped slots as applicable.
+   *
+   * @param {number|string} areaType An area type index into `AreaTypes`, or the area flag's name.
+   * @returns {boolean} False only when the named flag is false; true for a missing or unmapped slot.
    */
   IsApplicableToArea(areaType)
   {

@@ -114,6 +114,9 @@ export class EveSOFDataFaction extends IRoot
   /**
    * Tests whether the faction visibility table contains the requested group
    * name.
+   *
+   * @param {string} name The visibility group's name.
+   * @returns {boolean} True when the faction's visibility group set holds it; false without a set.
    */
   HasVisibilityGroup(name)
   {
@@ -123,6 +126,9 @@ export class EveSOFDataFaction extends IRoot
   /**
    * Applies the faction visibility table to an object's visibility-group
    * membership.
+   *
+   * @param {object} value A SOF object record carrying a `visibilityGroup`.
+   * @returns {boolean} True when the faction's visibility group set holds the object's group; false without a set.
    */
   IsObjectVisible(value)
   {
@@ -132,6 +138,9 @@ export class EveSOFDataFaction extends IRoot
   /**
    * Selects the first authored plane-set override with the requested group
    * index, or null.
+   *
+   * @param {number} groupIndex The group index to match.
+   * @returns {EveSOFDataFactionPlaneSet|null} The first plane set with that group index, or null.
    */
   FindPlaneSetByGroupIndex(groupIndex)
   {
@@ -141,6 +150,9 @@ export class EveSOFDataFaction extends IRoot
   /**
    * Selects the first authored spotlight-set override with the requested group
    * index, or null.
+   *
+   * @param {number} groupIndex The group index to match.
+   * @returns {EveSOFDataFactionSpotlightSet|null} The first spotlight set with that group index, or null.
    */
   FindSpotlightSetByGroupIndex(groupIndex)
   {

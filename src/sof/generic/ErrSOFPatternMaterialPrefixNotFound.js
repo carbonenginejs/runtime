@@ -27,6 +27,9 @@ export class ErrSOFPatternMaterialPrefixNotFound extends Error
   /**
    * Creates a pattern-material-prefix lookup error carrying the requested
    * one-based index and stable error code.
+   *
+   * @param {object} [details] The failed lookup.
+   * @param {number} [details.index=-1] The one-based pattern material prefix index that was asked for.
    */
   constructor({ index = -1 } = {})
   {

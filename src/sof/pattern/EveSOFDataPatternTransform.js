@@ -40,7 +40,12 @@ export class EveSOFDataPatternTransform extends IRoot
   @type.boolean
   isMirrored = false;
 
-  /** Clears the projection transform while retaining its value objects. */
+  /**
+   * Clears the projection transform while retaining its value objects: position and scaling become
+   * zero, rotation identity, and mirroring off.
+   *
+   * @returns {this} This transform.
+   */
   Empty()
   {
     vec3.set(this.position, 0, 0, 0);
@@ -50,7 +55,13 @@ export class EveSOFDataPatternTransform extends IRoot
     return this;
   }
 
-  /** Copies the transform state retained by a Trinity custom mask. */
+  /**
+   * Copies the transform state retained by a Trinity custom mask.
+   *
+   * @param {object|null} customMask The custom mask's `translation`, `scaling`, `rotation` and `isMirrored`; null
+   *   empties the transform.
+   * @returns {this} This transform.
+   */
   SetFromCustomMask(customMask)
   {
     if (!customMask) return this.Empty();
@@ -61,7 +72,12 @@ export class EveSOFDataPatternTransform extends IRoot
     return this;
   }
 
-  /** Composes the Carbon position/rotation/scaling fields into a matrix. */
+  /**
+   * Composes the Carbon position/rotation/scaling fields into a matrix.
+   *
+   * @param {mat4} out The matrix to write.
+   * @returns {mat4} `out`, built from rotation, position and scaling.
+   */
   GetTransform(out)
   {
     return mat4.fromRotationTranslationScale(out, this.rotation, this.position, this.scaling);

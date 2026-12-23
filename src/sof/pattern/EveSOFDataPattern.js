@@ -52,7 +52,12 @@ export class EveSOFDataPattern extends IRoot
   @type.boolean
   sof6 = false;
 
-  /** Tests for a case-insensitive hull projection within this pattern. */
+  /**
+   * Tests for a case-insensitive hull projection within this pattern.
+   *
+   * @param {string} hullName The hull's name.
+   * @returns {boolean} True when a projection carries that name, case ignored.
+   */
   Has(hullName)
   {
     return this.IndexOfProjection(hullName) !== -1;
@@ -61,6 +66,11 @@ export class EveSOFDataPattern extends IRoot
   /**
    * Returns the pattern's shared layers and hull-specific transforms, or rejects
    * a missing projection.
+   *
+   * @param {string} hullName The hull's name, case ignored.
+   * @returns {{name: string, layer1: EveSOFDataPatternLayer|null, layer2: EveSOFDataPatternLayer|null, transformLayer1: EveSOFDataPatternTransform|null, transformLayer2: EveSOFDataPatternTransform|null}}
+   *   The pattern's name and layers with the hull projection's two transforms; a missing projection throws
+   *   ErrSOFProjectionNotFound.
    */
   Get(hullName)
   {
@@ -82,6 +92,9 @@ export class EveSOFDataPattern extends IRoot
   /**
    * Locates a hull projection case-insensitively and returns its array index or
    * -1.
+   *
+   * @param {string} hullName The hull's name.
+   * @returns {number} The index of the first projection with that name, case ignored, or -1.
    */
   IndexOfProjection(hullName)
   {
@@ -92,6 +105,8 @@ export class EveSOFDataPattern extends IRoot
   /**
    * Clears authored texture and material state from each existing layer while
    * retaining the layer objects.
+   *
+   * @returns {this} This pattern.
    */
   EmptyLayers()
   {
@@ -100,7 +115,11 @@ export class EveSOFDataPattern extends IRoot
     return this;
   }
 
-  /** Swaps the first and second authored layer references in place. */
+  /**
+   * Swaps the first and second authored layer references in place.
+   *
+   * @returns {this} This pattern.
+   */
   FlipLayers()
   {
     [this.layer1, this.layer2] = [this.layer2, this.layer1];
@@ -110,6 +129,8 @@ export class EveSOFDataPattern extends IRoot
   /**
    * Mirrors the paired transforms in every hull projection without exchanging
    * the shared layers.
+   *
+   * @returns {this} This pattern.
    */
   FlipTransformLayers()
   {
@@ -122,6 +143,8 @@ export class EveSOFDataPattern extends IRoot
   /**
    * Exchanges both shared layers and each projection's paired transforms as one
    * in-place operation.
+   *
+   * @returns {this} This pattern.
    */
   Flip()
   {
@@ -133,6 +156,11 @@ export class EveSOFDataPattern extends IRoot
   /**
    * Creates, updates, or clears the two pattern layers from caller-supplied
    * custom-mask descriptors.
+   *
+   * @param {object|null} customMask1 The first layer's custom mask (`targetMaterials`, `materialIndex`,
+   *   `parameters.PatternMaskMap`); null removes the layer.
+   * @param {object|null} customMask2 The second layer's custom mask; null removes the layer.
+   * @returns {this} This pattern.
    */
   SetLayersFromCustomMasks(customMask1, customMask2)
   {
@@ -144,6 +172,12 @@ export class EveSOFDataPattern extends IRoot
   /**
    * Creates or reuses the requested hull projection, copies both custom-mask
    * transforms into it, and returns that projection.
+   *
+   * @param {string} hullName The hull's name, case ignored when matching; an empty name throws.
+   * @param {object|null} customMask1 The first transform's custom mask (`translation`, `scaling`, `rotation`,
+   *   `isMirrored`); null removes the transform.
+   * @param {object|null} customMask2 The second transform's custom mask; null removes the transform.
+   * @returns {EveSOFDataPatternPerHull} The hull's projection, added to `projections` when it was new.
    */
   SetHullProjectionFromCustomMasks(hullName, customMask1, customMask2)
   {

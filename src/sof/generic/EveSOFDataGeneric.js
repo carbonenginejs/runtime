@@ -178,6 +178,8 @@ export class EveSOFDataGeneric extends IRoot
   /**
    * Reports whether any decal shader declares NormalMap as a parent texture
    * requiring unpacked data.
+   *
+   * @returns {boolean} True when a decal shader lists NormalMap among its parent textures.
    */
   HasUnpackedTextures()
   {
@@ -189,6 +191,10 @@ export class EveSOFDataGeneric extends IRoot
   /**
    * Tests a usage key against the named decal or area shader, preferring the
    * decal catalog when both contain it.
+   *
+   * @param {string} shaderName The shader's name.
+   * @param {string} key The usage key.
+   * @returns {boolean} The shader's answer for the key; false for an empty key or an unknown shader.
    */
   HasShaderUsage(shaderName, key)
   {
@@ -202,6 +208,9 @@ export class EveSOFDataGeneric extends IRoot
   /**
    * Selects the animated or static filename prefix from the generic SOF
    * settings.
+   *
+   * @param {boolean} [isAnimated=false] Whether the animated prefix is wanted.
+   * @returns {string} `shaderPrefixAnimated` when animated, otherwise `shaderPrefix`.
    */
   GetShaderPrefix(isAnimated = false)
   {
@@ -211,6 +220,10 @@ export class EveSOFDataGeneric extends IRoot
   /**
    * Inserts the selected SOF prefix before a shader filename while preserving
    * its directory.
+   *
+   * @param {string} shader The shader's file path; a leading `/` is added when missing.
+   * @param {boolean} [isAnimated=false] Whether the animated prefix is used.
+   * @returns {string} The path with the prefix before its file name.
    */
   GetShaderPath(shader, isAnimated = false)
   {
@@ -225,6 +238,10 @@ export class EveSOFDataGeneric extends IRoot
   /**
    * Builds an area-effect resource path from the configured area location and
    * prefixed shader filename.
+   *
+   * @param {string} shader The shader's file path.
+   * @param {boolean} [isAnimated=false] Whether the animated prefix is used.
+   * @returns {string} `areaShaderLocation` followed by the prefixed shader path.
    */
   GetAreaShaderPath(shader, isAnimated = false)
   {
@@ -234,6 +251,10 @@ export class EveSOFDataGeneric extends IRoot
   /**
    * Builds a decal-effect resource path from the configured decal location and
    * prefixed shader filename.
+   *
+   * @param {string} shader The shader's file path.
+   * @param {boolean} [isAnimated=false] Whether the animated prefix is used.
+   * @returns {string} `decalShaderLocation` followed by the prefixed shader path.
    */
   GetDecalShaderPath(shader, isAnimated = false)
   {
@@ -243,13 +264,21 @@ export class EveSOFDataGeneric extends IRoot
   /**
    * Reports whether the area-shader catalog contains an entry with the requested
    * name.
+   *
+   * @param {string} name The area shader's name.
+   * @returns {boolean} True when an area shader has that name.
    */
   HasAreaShader(name)
   {
     return Boolean(findShader(this.areaShaders, name));
   }
 
-  /** Returns the named area-shader definition or throws ErrSOFAreaShaderNotFound. */
+  /**
+   * Returns the named area-shader definition or throws ErrSOFAreaShaderNotFound.
+   *
+   * @param {string} name The area shader's name.
+   * @returns {EveSOFDataGenericShader} The first area shader of that name.
+   */
   GetAreaShader(name)
   {
     const shader = findShader(this.areaShaders, name);
@@ -260,6 +289,9 @@ export class EveSOFDataGeneric extends IRoot
   /**
    * Reports whether the decal-shader catalog contains an entry with the
    * requested name.
+   *
+   * @param {string} name The decal shader's name.
+   * @returns {boolean} True when a decal shader has that name.
    */
   HasDecalShader(name)
   {
@@ -269,6 +301,9 @@ export class EveSOFDataGeneric extends IRoot
   /**
    * Returns the named decal-shader definition or throws
    * ErrSOFDecalShaderNotFound.
+   *
+   * @param {string} name The decal shader's name.
+   * @returns {EveSOFDataGenericDecalShader} The first decal shader of that name.
    */
   GetDecalShader(name)
   {
@@ -280,6 +315,8 @@ export class EveSOFDataGeneric extends IRoot
   /**
    * Projects the authored material-prefix records into an ordered array of
    * strings.
+   *
+   * @returns {string[]} The material prefixes, in authored order.
    */
   GetMaterialPrefixes()
   {
@@ -289,6 +326,8 @@ export class EveSOFDataGeneric extends IRoot
   /**
    * Projects the authored pattern-material-prefix records into their ordered
    * string values.
+   *
+   * @returns {string[]} The pattern material prefixes, in authored order.
    */
   GetPatternMaterialPrefixes()
   {
@@ -298,6 +337,9 @@ export class EveSOFDataGeneric extends IRoot
   /**
    * Returns the one-based material prefix, rejecting indices absent from the
    * authored catalog.
+   *
+   * @param {number} index The one-based prefix index.
+   * @returns {string} The prefix; an index with no prefix throws ErrSOFMaterialPrefixNotFound.
    */
   GetMaterialPrefix(index)
   {
@@ -309,6 +351,9 @@ export class EveSOFDataGeneric extends IRoot
   /**
    * Returns the one-based pattern-material prefix, rejecting indices absent from
    * its catalog.
+   *
+   * @param {number} index The one-based prefix index.
+   * @returns {string} The prefix; an index with no prefix throws ErrSOFPatternMaterialPrefixNotFound.
    */
   GetPatternMaterialPrefix(index)
   {

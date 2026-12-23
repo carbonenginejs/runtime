@@ -27,6 +27,9 @@ export class EveSOFDataFactionVisibilityGroupSet extends IRoot
   /**
    * Accepts a SOF object record and tests its visibilityGroup through this set's
    * normalization rules.
+   *
+   * @param {object} value A SOF object record carrying a `visibilityGroup`.
+   * @returns {boolean} True when this set holds the object's group; false for a missing or non-object value.
    */
   IsObjectVisible(value)
   {
@@ -37,6 +40,9 @@ export class EveSOFDataFactionVisibilityGroupSet extends IRoot
   /**
    * Normalizes an empty group to PRIMARY and matches case-insensitively against
    * string or wrapped-string entries.
+   *
+   * @param {string} visibilityGroup The group's name; empty means PRIMARY.
+   * @returns {boolean} True when the set holds the group; false when it does not or the name is not a string.
    */
   Has(visibilityGroup)
   {

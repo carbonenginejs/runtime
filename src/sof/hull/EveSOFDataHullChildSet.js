@@ -35,6 +35,7 @@ export class EveSOFDataHullChildSet extends IRoot
    * this class; the getter derives it.
    *
    * @implemented
+   * @returns {string} The visibility group.
    */
   @type.string
   get name()
@@ -45,6 +46,7 @@ export class EveSOFDataHullChildSet extends IRoot
   /**
    * Uses the child set's visibility group as its externally comparable name.
    *
+   * @returns {string} The visibility group.
    * @carbon
    */
   GetName()

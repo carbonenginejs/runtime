@@ -216,7 +216,13 @@ export class SofValuesBuilder
     return populated;
   }
 
-  /** Counts how many times each node is reached from `value`. */
+  /**
+   * Counts how many times each node is reached from `value`, walking handles, arrays and objects; a node's own
+   * values are walked on its first visit only.
+   *
+   * @param {*} value The value to walk.
+   * @param {Map<number, number>} visits Visit counts by node id, added to in place.
+   */
   _CountVisits(value, visits)
   {
     if (value && value[VALUES_LITERAL_DOLLAR_REF])
@@ -255,6 +261,13 @@ export class SofValuesBuilder
   /**
    * Emits one value. `emitted` maps a node id to the `_id` it was given on
    * first emission, so a later occurrence becomes `{ _ref }`.
+   *
+   * @param {*} value The value to emit: a handle, array, object or plain value.
+   * @param {Map<number, number>} visits Visit counts by node id, from `_CountVisits`.
+   * @param {Map<number, number>} emitted The `_id` each node already emitted was given, by node id.
+   * @param {{nextId: number}} state The next `_id` to allocate, advanced in place.
+   * @returns {*} A node as its `_type` and values, with an `_id` when it is reached more than once; a repeat as
+   *   `{ _ref }`; arrays and objects emitted item by item; anything else unchanged.
    */
   _EmitValue(value, visits, emitted, state)
   {

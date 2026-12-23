@@ -42,6 +42,9 @@ export class EveSOFDataPatternApplicationGroup extends IRoot
   /**
    * Locates a hull projection by case-insensitive hull name and returns null
    * when absent.
+   *
+   * @param {string} hullName The hull's name.
+   * @returns {EveSOFDataPatternPerHull|null} The first projection with that name, case ignored, or null.
    */
   FindProjection(hullName)
   {

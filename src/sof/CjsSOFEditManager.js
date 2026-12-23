@@ -18,7 +18,12 @@ export class CjsSOFEditManager
   /** One direct receiver, or null when only mutation results are needed. */
   _receive = null;
 
-  /** Creates an edit manager with an optional receipt callback. */
+  /**
+   * Creates an edit manager with an optional receipt callback.
+   *
+   * @param {object} [options] Construction options.
+   * @param {Function|null} [options.receive=null] Called with each reported edit, or null for none.
+   */
   constructor({ receive = null } = {})
   {
     if (receive !== null && typeof receive !== "function") throw new TypeError("SOF edit receiver must be a function.");
@@ -110,7 +115,13 @@ export class CjsSOFEditManager
     return result;
   }
 
-  /** Reports a newly admitted root without inventing field changes. */
+  /**
+   * Reports a newly admitted root without inventing field changes: the receiver, if any, gets an `addRoot`
+   * operation with no changes.
+   *
+   * @param {object} target The root that was added.
+   * @param {*} context Caller-owned record context, passed on untouched.
+   */
   Added(target, context = null)
   {
     if (this._receive) this._receive({ target, context, operation: "addRoot", changes: [] });
@@ -141,7 +152,13 @@ export class CjsSOFEditManager
     return field;
   }
 
-  /** Snapshots direct values; list items remain object identities, never cloned graphs. */
+  /**
+   * Snapshots direct values; list items remain object identities, never cloned graphs.
+   *
+   * @param {object} target The edited object.
+   * @param {import("#exposure/VarEntry").VarEntry} field The row to read.
+   * @returns {*} The row's value; an array or typed array comes back as a new array, a Map as a new Map.
+   */
   _Read(target, field)
   {
     const stored = target[field.key];
@@ -151,7 +168,14 @@ export class CjsSOFEditManager
     return value;
   }
 
-  /** Compares scalar/vector values and collection membership/order. */
+  /**
+   * Compares scalar/vector values and collection membership/order.
+   *
+   * @param {*} a One snapshot.
+   * @param {*} b The other snapshot.
+   * @returns {boolean} True when both are the same value, or are Maps or arrays holding the same entries in the
+   *   same order.
+   */
   _Equal(a, b)
   {
     if (Object.is(a, b)) return true;

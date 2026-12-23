@@ -38,7 +38,11 @@ export class EveSOFDataHullExtensionBucket extends EveSOFDataHullExtensionPlacem
   @type.list("EveSOFDataHullExtensionPlacement")
   placements = new BlueList();
 
-  /** Carbon bucket/group-like discriminator used by the JavaScript runtime. */
+  /**
+   * Carbon bucket/group-like discriminator used by the JavaScript runtime.
+   *
+   * @returns {boolean} Always true.
+   */
   IsBucket()
   {
     return true;

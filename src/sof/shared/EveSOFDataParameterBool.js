@@ -35,6 +35,7 @@ export class EveSOFDataParameterBool extends EveSOFDataParameter
    * zero-or-one components.
    *
    * @implemented
+   * @returns {vec4} A new vector holding 1 for true or 0 for false in all four components.
    */
   GetValue()
   {
