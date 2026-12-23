@@ -984,6 +984,35 @@ export class TriTextureRes extends BlueAsyncRes
   }
 
   /**
+   * Carbon TriTextureRes::UpdateLodRequest (cpp:723-773): refreshes this texture's LOD request for the manager's tick,
+   * which Tr2TextureLodManager.OnTick calls for each registered texture.
+   *
+   * @notImplemented the texture LOD streaming it feeds is not ported; nothing registers a texture with the manager.
+   * @param {Tr2TextureLodUpdateRequest} _request The request to refresh.
+   * @param {Tr2TextureLodManager} _manager The manager ticking it.
+   * @returns {void}
+   * @carbon
+   */
+  UpdateLodRequest(_request, _manager)
+  {
+    throw new Error("TriTextureRes.UpdateLodRequest is not ported.");
+  }
+
+  /**
+   * Carbon TriTextureRes::ProcessLodRequest (cpp:775-812): applies a LOD request the manager has scheduled.
+   *
+   * @notImplemented the texture LOD streaming it feeds is not ported; nothing registers a texture with the manager.
+   * @param {Tr2TextureLodUpdateRequest} _request The request to apply.
+   * @param {Tr2TextureLodManager} _manager The manager that scheduled it.
+   * @returns {void}
+   * @carbon
+   */
+  ProcessLodRequest(_request, _manager)
+  {
+    throw new Error("TriTextureRes.ProcessLodRequest is not ported.");
+  }
+
+  /**
    * Carbon RequestResolution (TriTextureRes.cpp:712-721): keeps the finest
    * (smallest) mip requested since the last LOD update. A texture with no
    * original resolution takes no request.

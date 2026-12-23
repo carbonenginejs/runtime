@@ -182,9 +182,8 @@ export class Tr2TextureLodManager extends IRoot
    * Asks every texture for its LOD request, orders the requests (shrinks first, then most
    * recently asked first), and processes up to the per-tick budget of changes and loads.
    *
-   * It drives TriTextureRes.UpdateLodRequest and TriTextureRes.ProcessLodRequest, which
-   * TriTextureRes does not carry yet; the loop is Carbon's and is empty while nothing is
-   * registered.
+   * It drives TriTextureRes.UpdateLodRequest and TriTextureRes.ProcessLodRequest, both
+   * @notImplemented there; the loop is Carbon's and is empty while nothing is registered.
    *
    * @implemented
    * @param {number} _realTime Real time in ticks.
