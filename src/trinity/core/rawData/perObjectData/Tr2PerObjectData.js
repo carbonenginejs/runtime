@@ -129,7 +129,7 @@ export class Tr2PerObjectData
    *
    * @param {bigint} pickingPointer The picking identity, kept to 64 unsigned bits.
    * @throws {TypeError} When the value is not a BigInt.
-   * @adapted
+   * @adapted a JavaScript number holds 53 integer bits: the uint64 is a BigInt, and any other type throws
    * @carbon
    */
   SetPickingPointer(pickingPointer)
@@ -142,7 +142,7 @@ export class Tr2PerObjectData
    * Returns all 64 bits without conversion through a JavaScript Number.
    *
    * @returns {bigint} The picking identity.
-   * @adapted
+   * @adapted a JavaScript number holds 53 integer bits: the uint64 is answered as a BigInt
    * @carbon
    */
   GetPickingPointer()

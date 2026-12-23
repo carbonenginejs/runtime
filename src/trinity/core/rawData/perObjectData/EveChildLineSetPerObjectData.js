@@ -35,7 +35,7 @@ export class EveChildLineSetPerObjectData extends Tr2PerObjectData
    * @param {number} constantTypeMask The technique's shader-type mask.
    * @param {object} renderContext The context to upload and bind against.
    * @returns {number} What `Tr2PerObjectData.setPerObjectDataToDevice` returns: how many payloads were uploaded.
-   * @adapted
+   * @adapted Carbon uploads the vertex and pixel payloads unconditionally; ours uploads only the stages the technique's mask declares
    */
   SetPerObjectDataToDevice(buffers, constantTypeMask, renderContext)
   {

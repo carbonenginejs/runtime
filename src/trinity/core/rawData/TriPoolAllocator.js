@@ -467,7 +467,7 @@ export class TriPoolAllocator
    * null-pool arm has nothing to port.
    *
    * @param {number} strideFloats The slot size in floats that must fit.
-   * @adapted
+   * @adapted JavaScript allocation does not answer null: Carbon's failed-allocation arm is absent, and the pool is a Float32Array
    */
   _GetMoreSystemMemory(strideFloats)
   {
