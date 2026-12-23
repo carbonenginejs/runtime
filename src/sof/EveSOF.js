@@ -5130,8 +5130,8 @@ export class EveSOF extends IRoot
    *
    * @adapted the SOF layer cannot import the Trinity layer: takes the turret in place of its Tr2Effect and hands its
    *   ApplySofTurretMaterial a lookup from parameter name to the faction's value; the null-shader return and the walk
-   *   over the effect's constant or vector parameters are there. The lookup takes the material index itself for a
-   *   missing materialUsageList entry and TYPE_PRIMARY for a missing turretAreaType, and converts both to numbers.
+   *   over the effect's constant or vector parameters are there. The lookup takes TYPE_PRIMARY for a missing
+   *   turretAreaType and converts it to a number.
    * @param {object} turret Turret exposing ApplySofTurretMaterial, which it calls with a lookup from parameter
    *   name to the faction's value.
    * @param {object} genericData Generic turret material configuration.
@@ -5191,11 +5191,10 @@ function findTurretFactionParameter(dataMgr, genericData, factionData, parameter
   const info = new EveSOFUtilsParameterName(prefixes, parameterName);
   if (info.IsMaterialIdxValid())
   {
-    const materialIndex = info.GetMaterialIdx();
-    const usageIndex = Number(
-      factionData.materialUsageList[materialIndex] ?? materialIndex
-    );
-    info.ChangeMaterialIdx(genericData, usageIndex);
+    // Bug (EveSOF.cpp:4242, :4262; Carbon known defect CE-437): the four-entry materialUsageList (EveSOFDataMgr.h:628)
+    // is indexed with no bound test, so a material index past 3 reads past its end. Ours reads undefined, and the
+    // renamed parameter then finds nothing.
+    info.ChangeMaterialIdx(genericData, factionData.materialUsageList[info.GetMaterialIdx()]);
   }
   // Carbon EveSOF.cpp:4223 and :4243 read the generic turret area type
   // (default TYPE_PRIMARY) since trinity bc9cb374.

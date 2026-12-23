@@ -1294,11 +1294,10 @@ export class EveSOFDNA extends IRoot
     );
     if (info.IsMaterialIdxValid())
     {
-      const materialIndex = info.GetMaterialIdx();
-      const usageIndex = Number(
-        this.factionData.materialUsageList[materialIndex] ?? materialIndex
-      );
-      info.ChangeMaterialIdx(this.genericData, usageIndex);
+      // Bug (EveSOFDNA.cpp:1378; Carbon known defect CE-437): the four-entry materialUsageList (EveSOFDataMgr.h:628)
+      // is indexed with no bound test, so a material index past 3 reads past its end. Ours reads undefined, and the
+      // renamed parameter then finds nothing.
+      info.ChangeMaterialIdx(this.genericData, this.factionData.materialUsageList[info.GetMaterialIdx()]);
     }
     return this.GetMeshAreaParameter(
       Number(this.genericData.turretAreaType ?? EveSOFDataArea.AreaType.TYPE_PRIMARY),
