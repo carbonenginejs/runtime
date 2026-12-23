@@ -113,16 +113,17 @@ test("the actual curve-set owner updates removed scalar and quaternion classes b
     assert.equal(copied,true);
 });
 
-test("constant declarations expose the same native storage in native order", () =>
+test("constant declarations expose m_value as currentValue, and value, its second name, reads and writes it", () =>
 {
-    const fields=memberRows(Tr2CurveConstant);
+    const fields=ClassInfo.exposeToBlue(Tr2CurveConstant).GetEntries(ClassInfo.allEditFlags, ClassInfo.RowMask.BLUE);
     assert.deepEqual(fields.map(field=>[field.name,field.key]),[
-        ["name","name"],["currentValue","value"],["value","value"]
+        ["name","name"],["currentValue","currentValue"],["value","value"]
     ]);
     assert.equal(fields[1].editFlags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ);
     const curve=new Tr2CurveConstant();
     new DictReader().ReadIRoot(curve, {value:[4,3,2,1]});
-    assert.deepEqual(Array.from(curve.value),[4,3,2,1]);
+    assert.deepEqual(Array.from(curve.currentValue),[4,3,2,1]);
+    assert.equal(curve.value,curve.currentValue);
 });
 
 test("key updates retain list and row identities with stable equal-time ordering", () =>

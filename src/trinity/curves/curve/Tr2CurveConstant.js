@@ -22,7 +22,7 @@ import { type } from "#schema";
   interfaces: [ ITriScalarFunction, ITriVectorFunction, ITriQuaternionFunction, ITriColorFunction, ITriFunction ],
   members: [
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "currentValue", be.READ, "value" ],
+    [ be.ATTR, "currentValue", be.READ ],
     [ be.ATTR, "value", be.READWRITE | be.PERSIST ]
   ]
 })
@@ -37,12 +37,36 @@ export class Tr2CurveConstant extends ITriScalarFunction
   name = "";
 
   /**
-   * Authored constant Vector4 storage; scalar sampling reads x, and the "currentValue" row targets it too.
-   * Carbon maps m_value twice: "value" READWRITE | PERSIST and "currentValue" READ (Tr2CurveConstant_Blue.cpp:27, 33).
+   * m_value (Vector4) [READ], exposed as "currentValue" (Tr2CurveConstant_Blue.cpp:27): the constant; scalar sampling
+   * reads x.
    * @type {Float32Array|number[]}
    */
   @type.vec4
-  value = vec4.create();
+  currentValue = vec4.create();
+
+  /**
+   * Carbon's second name for m_value, "value" [READWRITE, PERSIST] (Tr2CurveConstant_Blue.cpp:33): reads and writes
+   * currentValue.
+   *
+   * @implemented
+   * @returns {Float32Array|number[]} The constant.
+   */
+  @type.vec4
+  get value()
+  {
+    return this.currentValue;
+  }
+
+  /**
+   * Writes currentValue under Carbon's second name, "value" (Tr2CurveConstant_Blue.cpp:33).
+   *
+   * @implemented
+   * @param {Float32Array|number[]} value The constant.
+   */
+  set value(value)
+  {
+    this.currentValue = value;
+  }
 
   /**
    * Carbon no-op retained for function interface compatibility.
@@ -69,10 +93,10 @@ export class Tr2CurveConstant extends ITriScalarFunction
   {
     if (out === undefined)
     {
-      return this.value[0];
+      return this.currentValue[0];
     }
     void time;
-    return Tr2CurveConstant._copyValue(out, this.value);
+    return Tr2CurveConstant._copyValue(out, this.currentValue);
   }
 
   /**
@@ -88,10 +112,10 @@ export class Tr2CurveConstant extends ITriScalarFunction
   {
     if (out === undefined)
     {
-      return this.value[0];
+      return this.currentValue[0];
     }
     void time;
-    return Tr2CurveConstant._copyValue(out, this.value);
+    return Tr2CurveConstant._copyValue(out, this.currentValue);
   }
 
   /**
@@ -175,7 +199,7 @@ export class Tr2CurveConstant extends ITriScalarFunction
    */
   InterpolatedPosition(_time, out)
   {
-    return vec3.copy(out, this.value);
+    return vec3.copy(out, this.currentValue);
   }
 
   /**

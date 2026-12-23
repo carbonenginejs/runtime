@@ -1076,8 +1076,9 @@ test("Tr2CurveConstant serves scalar, vector, quaternion, and color functions", 
   const derivativeOut = vec3.fromValues(1, 1, 1);
   curve.GetValueDoubleDotAt(5, derivativeOut);
   assertEquals(derivativeOut[0], 0);
-  assertEquals((memberRows(Tr2CurveConstant).find(field => field.name === "value") && VarEntry.typeNameOf(memberRows(Tr2CurveConstant).find(field => field.name === "value"))), "vec4");
-  assertEquals((memberRows(Tr2CurveConstant).find(field => field.name === "currentValue") && VarEntry.typeNameOf(memberRows(Tr2CurveConstant).find(field => field.name === "currentValue"))), "vec4");
+  const constantRows = ClassInfo.exposeToBlue(Tr2CurveConstant).GetEntries(ClassInfo.allEditFlags, ClassInfo.RowMask.BLUE);
+  assertEquals(VarEntry.typeNameOf(constantRows.find(field => field.name === "value")), "vec4");
+  assertEquals(VarEntry.typeNameOf(constantRows.find(field => field.name === "currentValue")), "vec4");
 });
 test("Tr2QuaternionLerpCurve blends child quaternion functions", () =>
 {
