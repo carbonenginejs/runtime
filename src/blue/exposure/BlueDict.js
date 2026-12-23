@@ -30,12 +30,12 @@ import { IBlueDict } from "./IBlueDict.js";
   inherit: [ IBlueDict, ICopierCustomAssignment ],
   interfaces: [ IBlueDict, ICopierCustomAssignment ],
   members: [
-    [ be.METHOD, "clear", undefined, "PyClear" ],
-    [ be.METHOD, "iterkeys", undefined, "PyIterKeys" ],
-    [ be.METHOD, "get", undefined, "PyGet" ],
-    [ be.METHOD, "items", undefined, "PyItems" ],
-    [ be.METHOD, "keys", undefined, "PyKeys" ],
-    [ be.METHOD, "values", undefined, "PyValues" ]
+    [ be.METHOD, "clear" ],
+    [ be.METHOD, "iterkeys" ],
+    [ be.METHOD, "get" ],
+    [ be.METHOD, "items" ],
+    [ be.METHOD, "keys" ],
+    [ be.METHOD, "values" ]
   ]
 })
 export class BlueDict extends IBlueDict
@@ -150,6 +150,8 @@ export class BlueDict extends IBlueDict
    * `clear()`: unlocks each object, then empties the entries and the iterator cache.
    *
    * Carbon: BlueDict::clear (blueexposure/include/BlueDict.h:67-76)
+   *
+   * Also the script `clear`: Carbon maps it to the glue `PyClear` (:170-177, :287-292), which only calls this.
    *
    * Bug (BlueDict.h:71; Carbon known defect CE-301): Unlock is called on a stored null; here it throws
    * before the dictionary or iterator cache is cleared.
@@ -317,21 +319,6 @@ export class BlueDict extends IBlueDict
   }
 
   /**
-   * The script `clear`.
-   *
-   * Carbon: BlueDict::PyClear (blueexposure/include/BlueDict.h:170-177)
-   *
-   * @adapted Carbon's static Python thunk takes the dictionary as `self`; here it is the receiver, and None is null.
-   * @returns {null} Null.
-   */
-  PyClear()
-  {
-    this.clear();
-
-    return null;
-  }
-
-  /**
    * The script `iterkeys`: `PySeqIter_New( self )`, an iterator that asks the dictionary for item 0, 1, and so on,
    * which Blue's wrapper answers with `GetKey`, until there is no key (BluePyWrap.cpp:1693-1705).
    *
@@ -340,7 +327,7 @@ export class BlueDict extends IBlueDict
    * @adapted the receiver stands in for `self`, and a JavaScript generator for Python's sequence iterator.
    * @returns {Generator<string>} The keys.
    */
-  *PyIterKeys()
+  *iterkeys()
   {
     for (let index = 0; ; index++)
     {
@@ -369,7 +356,7 @@ export class BlueDict extends IBlueDict
    * @param {*} [defaultValue=null] What a missing name gives.
    * @returns {*} The object, or `defaultValue`.
    */
-  PyGet(key, defaultValue = null)
+  get(key, defaultValue = null)
   {
     const p = this.Subscript(key);
     if (p !== null)
@@ -388,7 +375,7 @@ export class BlueDict extends IBlueDict
    * @adapted the receiver stands in for `self`; a Python list or tuple is an array and a wrapped object the object
    * @returns {Array<Array<*>>} One `[key, value]` per entry.
    */
-  PyItems()
+  items()
   {
     const len = this.GetLength();
     const returnValue = new Array(len);
@@ -412,7 +399,7 @@ export class BlueDict extends IBlueDict
    * @adapted the receiver stands in for `self`; a Python list is an array
    * @returns {string[]} The keys.
    */
-  PyKeys()
+  keys()
   {
     const len = this.GetLength();
     const returnValue = new Array(len);
@@ -434,7 +421,7 @@ export class BlueDict extends IBlueDict
    * @adapted the receiver stands in for `self`; a Python list is an array and a wrapped object the object
    * @returns {IRoot[]} The objects.
    */
-  PyValues()
+  values()
   {
     const len = this.GetLength();
     const returnValue = new Array(len);

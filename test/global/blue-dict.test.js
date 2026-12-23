@@ -36,10 +36,10 @@ test("Dict is registered at load, created by name, and answers IBlueDict and ICo
   const other = transform(1);
   assert.equal(BeClasses.QueryThisInterface(other, IBlueDict, other.constructor, BEQI_SILENT), null);
 
-  // MAP_METHOD rows, in Carbon's order, each on Carbon's Python thunk (BlueDict.h:287-325).
+  // MAP_METHOD rows, in Carbon's order (BlueDict.h:287-325). Each maps Python glue, so each lands on its exposed name.
   assert.deepEqual(dict.ClassType().pyMethodTable.map(method => [ method.name, method.key ]), [
-    [ "clear", "PyClear" ], [ "iterkeys", "PyIterKeys" ], [ "get", "PyGet" ],
-    [ "items", "PyItems" ], [ "keys", "PyKeys" ], [ "values", "PyValues" ]
+    [ "clear", "clear" ], [ "iterkeys", "iterkeys" ], [ "get", "get" ],
+    [ "items", "items" ], [ "keys", "keys" ], [ "values", "values" ]
   ]);
 });
 
@@ -146,9 +146,9 @@ test("AssignTo gives the destination a copy of every object, through Blue's copi
   const copy = BeClasses.CopyTo(source, null);
   assert.equal(copy.constructor, BlueDict);
   assert.notEqual(copy, source);
-  assert.deepEqual(copy.PyKeys(), [ "a", "b", "c" ]);
+  assert.deepEqual(copy.keys(), [ "a", "b", "c" ]);
   assert.notEqual(copy.Subscript("a"), shared);
-  assert.deepEqual(copy.PyValues().map(value => value.visibilityThreshold), [ 1, 2, 1 ]);
+  assert.deepEqual(copy.values().map(value => value.visibilityThreshold), [ 1, 2, 1 ]);
   // One copy keeps the topology: an object under two names is copied once (Copier.cpp:72-94).
   assert.equal(copy.Subscript("c"), copy.Subscript("a"));
 
@@ -157,11 +157,11 @@ test("AssignTo gives the destination a copy of every object, through Blue's copi
   dest.AssignSubscript("old", transform(9));
   dest.GetKey(0);
   assert.equal(source.AssignTo(dest, BeClasses.CreateInstance("Copier")), true);
-  assert.deepEqual(dest.PyKeys(), [ "a", "b", "c" ]);
+  assert.deepEqual(dest.keys(), [ "a", "b", "c" ]);
   assert.equal(dest.Subscript("old"), null);
 });
 
-test("The Python methods take and give plain JavaScript values", () =>
+test("The script methods take and give plain JavaScript values", () =>
 {
   const dict = BeClasses.CreateInstance("Dict");
   const a = transform(1);
@@ -169,20 +169,20 @@ test("The Python methods take and give plain JavaScript values", () =>
   dict.AssignSubscript("a", a);
   dict.AssignSubscript("b", b);
 
-  assert.deepEqual(dict.PyKeys(), [ "a", "b" ]);
-  assert.deepEqual(dict.PyValues(), [ a, b ]);
-  assert.deepEqual(dict.PyItems(), [ [ "a", a ], [ "b", b ] ]);
-  assert.deepEqual(Array.from(dict.PyIterKeys()), [ "a", "b" ]);
+  assert.deepEqual(dict.keys(), [ "a", "b" ]);
+  assert.deepEqual(dict.values(), [ a, b ]);
+  assert.deepEqual(dict.items(), [ [ "a", a ], [ "b", b ] ]);
+  assert.deepEqual(Array.from(dict.iterkeys()), [ "a", "b" ]);
 
-  assert.equal(dict.PyGet("a"), a);
-  assert.equal(dict.PyGet("a", 5), a);
-  assert.equal(dict.PyGet("missing"), null);
-  assert.equal(dict.PyGet("missing", 5), 5);
+  assert.equal(dict.get("a"), a);
+  assert.equal(dict.get("a", 5), a);
+  assert.equal(dict.get("missing"), null);
+  assert.equal(dict.get("missing", 5), 5);
 
-  assert.equal(dict.PyClear(), null);
+  dict.clear();
   assert.equal(dict.GetLength(), 0);
-  assert.deepEqual(dict.PyItems(), []);
-  assert.deepEqual(Array.from(dict.PyIterKeys()), []);
+  assert.deepEqual(dict.items(), []);
+  assert.deepEqual(Array.from(dict.iterkeys()), []);
 });
 
 test("existing class creation and the exact IBlueDict interface dependency work before promotion", () =>
@@ -243,7 +243,7 @@ test("AssignTo skips a failed child copy and clears the old destination first", 
   };
   assert.equal(source.AssignTo(dest, copier), true);
   assert.deepEqual(calls, [ "clear", a, b ]);
-  assert.deepEqual(dest.PyItems(), [ [ "b", copied ] ]);
+  assert.deepEqual(dest.items(), [ [ "b", copied ] ]);
 });
 
 test("CE-301: replacing a stored null throws after cache invalidation and before storing the object", () =>
