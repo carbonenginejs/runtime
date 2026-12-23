@@ -80,15 +80,8 @@ float3 GetSkinDoubleTransparentSpaceColor( SkinDoubleSurface surface, float3 wor
     return ApplyMaterialGlow( color, surface.glow );
 }
 
-// The colour fogged by the distance to the eye, raised to the scene's gamma
-// brightness and encoded as sRGB, as a space object writes it, and the shipped
-// alpha, the cut-mask alpha, which the transparent list blends the colour by
-// (RM_ALPHA: SRCALPHA, INVSRCALPHA; Tr2EffectStateManager.cpp:113-140).
-// Departure: fog, gamma brightness and the sRGB encode, as a space object writes them.
-// Departure: none of the shipped stage's own output: its filmic curve, saturate and power of 1 / 2.2.
-// Colour only: Carbon binds only the back buffer while it draws the transparent
-// list (EveSpaceSceneRenderDriver.cpp:707; the velocity map is pushed for the
-// opaque batches alone, EveSpaceScene.cpp:2666-2677), so a velocity target would go nowhere.
+// The colour as a transparent-list area writes it, with the shipped alpha, the
+// cut-mask alpha (GetAvatarSpaceTransparentOutput).
 float4 SkinDoubleTransparentMainPS( SkinVSOutput input ) : SV_Target0
 {
     SkinDoubleSurface surface = GetSkinDoubleSurface( input.texCoord, input.normal, input.tangent, input.binormal, input.eyeOffset, CharacterSpaceSceneData.x );
@@ -97,8 +90,7 @@ float4 SkinDoubleTransparentMainPS( SkinVSOutput input ) : SV_Target0
     float alpha = CombineCutMaskAlpha( surface.baseAlpha, CutMaskMap.Sample( GlowMapSampler, input.texCoord.zw ).r );
     ClipCutMask( alpha, DecalClip > 0.5 );
 
-    color = ApplyFog( color, GetFogFactor( input.eyeOffset.w, PerFramePS ), PerFramePS );
-    return float4( LinearToSRGB( ApplyGammaBrightness( color, PerFramePS ) ), alpha );
+    return GetAvatarSpaceTransparentOutput( color, input.eyeOffset.w, alpha );
 }
 
 // --------------------------------------------------------------------------------------------------

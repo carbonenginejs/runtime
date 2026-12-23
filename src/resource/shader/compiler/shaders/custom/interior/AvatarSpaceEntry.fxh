@@ -45,7 +45,7 @@ struct AvatarSpaceOutput
 // the velocity from the pixel and its position last frame.
 // Departure: fog, gamma brightness and the sRGB encode, as a space object writes them.
 // Departure: none of the shipped stage's own output: its filmic curve or saturate, and its power of 1 / 2.2 where it has one.
-// Departure: alpha 1, in place of the shipped alpha (the cut-mask alpha, where the effect has one).
+// Departure: alpha 1, in place of the shipped alpha (the cut-mask alpha, where the effect has one), because Tr2SSSSS's blur reads the opaque alpha; a transparent-list area takes its effect's transparent entry, which writes the shipped alpha (GetAvatarSpaceTransparentOutput).
 AvatarSpaceOutput GetAvatarSpaceOutput( float3 color, float eyeDistance, float2 vpos, float4 lastClipPosition )
 {
     color = ApplyFog( color, GetFogFactor( eyeDistance, PerFramePS ), PerFramePS );
@@ -53,6 +53,22 @@ AvatarSpaceOutput GetAvatarSpaceOutput( float3 color, float eyeDistance, float2 
     output.color = float4( LinearToSRGB( ApplyGammaBrightness( color, PerFramePS ) ), 1.0 );
     output.velocity = float4( GetVelocity( vpos, lastClipPosition, PerFramePS ), 0.0, 1.0 );
     return output;
+}
+
+// The output of a lit colour in a character's transparent list: fog by the
+// distance to the eye, gamma brightness and the sRGB encode, as a space object
+// writes them, and the shipped alpha, the cut-mask alpha, which the
+// transparent list blends the colour by (RM_ALPHA: SRCALPHA, INVSRCALPHA;
+// Tr2EffectStateManager.cpp:113-140).
+// Colour only: Carbon binds only the back buffer while it draws the transparent
+// list (EveSpaceSceneRenderDriver.cpp:707; the velocity map is pushed for the
+// opaque batches alone, EveSpaceScene.cpp:2666-2677), so a velocity target would go nowhere.
+// Departure: fog, gamma brightness and the sRGB encode, as a space object writes them.
+// Departure: none of the shipped stage's own output: its filmic curve or saturate, and its power of 1 / 2.2 where it has one.
+float4 GetAvatarSpaceTransparentOutput( float3 color, float eyeDistance, float alpha )
+{
+    color = ApplyFog( color, GetFogFactor( eyeDistance, PerFramePS ), PerFramePS );
+    return float4( LinearToSRGB( ApplyGammaBrightness( color, PerFramePS ) ), alpha );
 }
 
 #endif // AVATAR_SPACE_ENTRY_FXH

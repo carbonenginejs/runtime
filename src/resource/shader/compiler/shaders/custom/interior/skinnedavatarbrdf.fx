@@ -21,6 +21,9 @@
 // vertex stages are byte-identical to the linear BRDF's, so SkinVertex.fxh serves this effect
 // too. Picking's vertex stage is the skins' (SkinVertex.fxh) and its pixel stage the shipped
 // space V5 Picking's (SkinPicking.fxh).
+//
+// For the effect's areas outside a character's transparent list: Main writes alpha 1 (AvatarSpaceEntry.fxh),
+// which Tr2SSSSS reads. Its transparent-list areas take skinnedavatarbrdf_transparent.fx, which writes the shipped alpha.
 
 #include "../../carbon/include/Carbon/SpaceScene/PerSceneData.fxh"
 #include "../../carbon/include/Carbon/Math.fxh"
@@ -40,6 +43,7 @@ CharacterObjectDataPS PerObjectPS;
 #include "SkinVertex.fxh"
 #include "SkinPicking.fxh"
 #include "AvatarSpaceEntry.fxh"
+#include "AvatarBrdfShadow.fxh"
 
 // --------------------------------------------------------------------------------------------------
 // Main
@@ -112,22 +116,6 @@ float4 AvatarBrdfDepthPS( SkinDepthVSOutput input ) : SV_Target0
     float alpha = CombineCutMaskAlpha( DiffuseMap.Sample( DiffuseMapSampler, input.texCoord.xy ).a, CutMaskMap.Sample( GlowMapSampler, input.texCoord.zw ).r );
     ClipCutMask( alpha, DecalClip > 0.5 );
     return float4( normal * 0.5 + 0.5, 1.0 );
-}
-
-// --------------------------------------------------------------------------------------------------
-// Shadow
-// --------------------------------------------------------------------------------------------------
-
-// The sun cascades' caster: depth only. It cuts as the shipped Shadow stage
-// does, the cut mask alone combined with an alpha of 1 (no DiffuseMap),
-// discarded below 0.753 where DecalClip is above 0.5, and writes 0 as the
-// quad v5 caster does.
-// Departure: no caster distance and slope in the colour, which the shipped stage wrote for interior shadow maps.
-float4 AvatarBrdfShadowPS( SkinShadowVSOutput input ) : SV_Target0
-{
-    float alpha = CombineCutMaskAlpha( 1.0, CutMaskMap.Sample( GlowMapSampler, input.texCoord.zw ).r );
-    ClipCutMask( alpha, DecalClip > 0.5 );
-    return float4( 0.0, 0.0, 0.0, 0.0 );
 }
 
 // --------------------------------------------------------------------------------------------------

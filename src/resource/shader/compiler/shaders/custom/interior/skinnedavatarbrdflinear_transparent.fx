@@ -1,0 +1,138 @@
+// Not in Carbon: the V5 space version of the linear avatar BRDF,
+// res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarbrdflinear,
+// for its areas in a character's transparent list, drawn in a space scene's
+// transparent list: headwear, which the cut-mask alpha blends over what is
+// behind it. Its other areas take skinnedavatarbrdflinear.fx, which writes
+// alpha 1 for the scene's subsurface scattering to read.
+//
+// It matches the shipped effect's BRDF, its cube reflection and every shipped
+// material input (AvatarMaterial.fxh, AvatarCutoutGlow.fxh, AvatarLinearSurface.fxh),
+// its Main's alpha and its Main's states, and changes only the light source and
+// the colour: a pixel is lit as the shipped quad v5 space objects are
+// (res:/graphics/effect.dx11/managed/space/spaceobject/v5/quad/quadv5.sm_depth),
+// by the scene's ambient, environment map and SH, the sun and the tile's
+// transparent-list local lights, and writes fogged sRGB colour.
+//
+// Techniques: Main, with the shipped Main's alpha and states; Picking, as the
+// shipped space V5 Picking; Shadow, the sun cascades' caster, as the opaque
+// entry's. No Depth technique: Carbon's space depth pass draws only the opaque,
+// decal and depth lists (EveSpaceScene.cpp:2196-2201).
+
+#include "../../carbon/include/Carbon/SpaceScene/PerSceneData.fxh"
+#include "../../carbon/include/Carbon/Math.fxh"
+#include "SpaceObjectLighting.fxh"
+#include "SpaceObjectOutput.fxh"
+#include "SpaceObjectShadow.fxh"
+#include "CharacterSpaceObjectData.fxh"
+#include "../character/CharacterSpaceSceneData.fxh"
+#include "AvatarLinearSurface.fxh"
+
+EveSpaceSceneDataVS PerFrameVS;
+EveSpaceSceneDataPS PerFramePS;
+CharacterSkinnedObjectDataVS PerObjectVS;
+CharacterObjectDataPS PerObjectPS;
+
+// The vertex stages (SkinVertex.fxh) and AvatarSpaceEntry.fxh read the per-frame and per-object data declared above.
+#include "SkinVertex.fxh"
+#include "SkinPicking.fxh"
+#include "AvatarSpaceEntry.fxh"
+#include "AvatarLinearShadow.fxh"
+
+// --------------------------------------------------------------------------------------------------
+// Main
+// --------------------------------------------------------------------------------------------------
+
+// The surface's colour before fog and output: the ambient, the sun, the
+// tile's transparent-list local lights and the cube reflection; then the glow.
+float3 GetAvatarLinearTransparentSpaceColor( AvatarLinearSurface surface, float3 worldPosition, float2 vpos )
+{
+    // The shipped stage multiplies its ambient by the albedo alone, without
+    // FresnelLookupMap's blue, and so does this.
+    float3 ambient = GetAvatarSpaceAmbient( surface.normal );
+    float3 color = surface.albedo * ambient;
+
+    // The sun is one more light, scaled by the interior's sun scale.
+    // Departure: the sun added, with its shadow.
+    // Not taken: the quad v5 stage's horizon factor on its sun; characters keep their BRDF.
+    float3 sunColor = PerFramePS.SunDiffuseColor.rgb * GetSunShadow( vpos ) * CharacterSpaceSceneData.z;
+    color += GetAvatarLinearLight( surface, PerFramePS.SunDirection.xyz, sunColor );
+
+    // A transparent-list area is not in the depth the opaque lists are built
+    // from; the transparent list is Carbon's list for that case, and it chains
+    // into the opaque one (ComputeLightLists.fx:324-329), so it holds every
+    // light of the tile's opaque list too (DynamicLighting.fxh, LIGHT_LIST_TYPE_TRANSPARENT).
+    // Departure: local lights from the transparent tile list, unshadowed, in place of the interior's ten lights, their falloff and cone, their four spot shadow maps and noise map.
+    ShadowData shadowData = GetShadowData( vpos, PerFramePS );
+    for( uint node = GetDynamicLightingListHead( uint2( vpos ), uint( PerFramePS.RenderTargetData.x ), LIGHT_LIST_TYPE_TRANSPARENT ); node != 0; node = LightIndexBuffer[node + 1] )
+    {
+        ComputedDynamicLight light;
+        if( GetQuadV5DynamicLight( shadowData, LightIndexBuffer[node], worldPosition, PerFramePS, light ) )
+        {
+            color += GetAvatarLinearLight( surface, light.lightDirection, light.lightColor );
+        }
+    }
+
+    // The material's own reflection, as shipped: not the scene's environment map.
+    if( MaterialCubeReflection.x > 0.0 )
+    {
+        color += GetAvatarLinearReflection( surface );
+    }
+
+    // No ambient occlusion: SSAO comes from the opaque depth, which a transparent
+    // surface is not in, and the shipped space transparent shaders read none
+    // (res:/graphics/effect.dx11/managed/space/spaceobject/v5/quad/quadglassv5).
+    return ApplyMaterialGlow( color, surface.glow );
+}
+
+// The colour as a transparent-list area writes it, with the shipped alpha, the
+// cut-mask alpha (GetAvatarSpaceTransparentOutput).
+float4 AvatarLinearTransparentMainPS( SkinVSOutput input ) : SV_Target0
+{
+    AvatarLinearSurface surface = GetAvatarLinearSurface( input.texCoord, input.normal, input.tangent, input.binormal, input.eyeOffset, CharacterSpaceSceneData.x );
+    float3 color = GetAvatarLinearTransparentSpaceColor( surface, input.worldPosition, input.position.xy );
+
+    float alpha = CombineCutMaskAlpha( surface.baseAlpha, CutMaskMap.Sample( GlowMapSampler, input.texCoord.zw ).r );
+    ClipCutMask( alpha, DecalClip > 0.5 );
+
+    return GetAvatarSpaceTransparentOutput( color, input.eyeOffset.w, alpha );
+}
+
+// --------------------------------------------------------------------------------------------------
+// techniques
+// --------------------------------------------------------------------------------------------------
+technique Main
+{
+    // The shipped pass's states: a separate additive alpha blend, ONE/ONE; the
+    // colour blends as the list's standard states say.
+    pass P0
+    {
+        SeparateAlphaBlendEnable = true;
+        SrcBlendAlpha = ONE;
+        DestBlendAlpha = ONE;
+        VertexShader = compile vs_5_0 SkinVS();
+        PixelShader = compile ps_5_0 AvatarLinearTransparentMainPS();
+    }
+}
+
+technique Picking
+{
+    pass P0
+    {
+        VertexShader = compile vs_5_0 SkinPickingVS();
+        PixelShader = compile ps_5_0 SkinPickingPS();
+    }
+}
+
+// Departure: the quad v5 Shadow pass's states, where the shipped pass sets none.
+technique Shadow
+{
+    pass P0
+    {
+        CullMode = CW;
+        ColorWriteEnable = 0;
+        DepthBias = 1.0;
+        SlopeScaleDepthBias = 1.0;
+        VertexShader = compile vs_5_0 SkinShadowVS();
+        PixelShader = compile ps_5_0 AvatarLinearShadowPS();
+    }
+}

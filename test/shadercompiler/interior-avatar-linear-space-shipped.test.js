@@ -15,6 +15,10 @@
 // - The clip: Main and Depth discard the pixels the shipped Main discards, and Shadow those the shipped Shadow does.
 // - The vertex stages are the skins' (SkinVertex.fxh), whose shipped bytecode is this effect's too, and the skin
 //   double's test covers them. Picking (SkinPicking.fxh) is the shipped space V5 Picking's; its own test covers it.
+// - The transparent entry (custom/interior/skinnedavatarbrdflinear_transparent.fx): its colour, here without tile
+//   lights or SSAO, matches the shipped stage's as ours does; its Main discards the pixels the shipped Main discards
+//   and writes the shipped Main's alpha, the cut-mask alpha, where ours writes 1; its Shadow discards as the shipped
+//   Shadow.
 //
 // Game files are never committed: the shipped container is read through tools-core's service and the file skips when
 // it is not running (CJS_TOOLS_SERVER, default http://127.0.0.1:5510).
@@ -23,7 +27,7 @@ import assert from "node:assert/strict";
 import { releaseDevice } from "./support/dawn.js";
 import {
     W, H, SENTINEL, DIFFUSE_TOLERANCE, LIGHTS, direction, hash, texture, skinMaps, makeRecords, setup, drawLit, litCase,
-    draw, uniformBuffer, registers, localConstants, shippedResources, oursResources
+    draw, pipeline, uniformBuffer, registers, localConstants, shippedResources, oursResources, compileOurs, recordOursVS
 } from "./support/skinSpaceDawn.js";
 
 after(releaseDevice);
@@ -121,6 +125,62 @@ const SHIPPED_TEXTURES = [ "NormalMap", "SpecularMap", "DiffuseMap", "ClothingRe
 // SkinGlowColor is the shipped Main pixel stage's cb0 register 8.
 const { skip, shipped, ours, pipelines } = await setup({ shipped: SHIPPED, path: EFFECT, lit: "Main", source: SOURCE, glowRegister: 8, material: MATERIAL, shippedTextures: SHIPPED_TEXTURES, makeMaps });
 const measured = [];
+
+const TRANSPARENT = "/custom/interior/interior-avatar-linear-transparent-space-tap.fx";
+
+// Our transparent entry, plus a technique whose pixel stage writes the colour Main has before fog and output.
+const TRANSPARENT_SOURCE = `
+#include "skinnedavatarbrdflinear_transparent.fx"
+
+float4 AvatarLinearTransparentTapPS( SkinVSOutput input ) : SV_Target0
+{
+    AvatarLinearSurface surface = GetAvatarLinearSurface( input.texCoord, input.normal, input.tangent, input.binormal, input.eyeOffset, CharacterSpaceSceneData.x );
+    return float4( GetAvatarLinearTransparentSpaceColor( surface, input.worldPosition, input.position.xy ), 1.0 );
+}
+
+technique Tap
+{
+    pass P0
+    {
+        VertexShader = compile vs_5_0 SkinVS();
+        PixelShader = compile ps_5_0 AvatarLinearTransparentTapPS();
+    }
+}
+`;
+
+// The transparent entry's Tap, Main and Shadow, each with its record pipeline.
+const transparent = {};
+if (!skip)
+{
+    const techniques = compileOurs(TRANSPARENT, TRANSPARENT_SOURCE);
+    for (const name of [ "Tap", "Main", "Shadow" ])
+    {
+        const technique = techniques.get(name);
+        transparent[name] = { technique, pipeline: await pipeline(recordOursVS(technique.pixel), technique.pixel, { records: true }) };
+    }
+}
+
+/**
+ * Two colour targets compared over their colour channels.
+ *
+ * @param {Float32Array} a One colour.
+ * @param {Float32Array} b The other.
+ * @returns {{ cases: number, nonFinite: number, maxAbs: number, maxRel: number }} The comparison.
+ */
+function differences(a, b)
+{
+    const r = { cases: 0, nonFinite: 0, maxAbs: 0, maxRel: 0 };
+    for (let i = 0; i < W * H * 4; i++)
+    {
+        if (i % 4 === 3) continue;
+        r.cases++;
+        if (!Number.isFinite(a[i]) || !Number.isFinite(b[i])) { r.nonFinite++; continue; }
+        const d = Math.abs(a[i] - b[i]), m = Math.max(Math.abs(a[i]), Math.abs(b[i]));
+        r.maxAbs = Math.max(r.maxAbs, d);
+        if (m > 1e-4) r.maxRel = Math.max(r.maxRel, d / m);
+    }
+    return r;
+}
 
 /**
  * A lit case whose normals lean away from the light, so most pixels have the light behind them.
@@ -278,6 +338,70 @@ test("Main and Depth discard the pixels the shipped Main discards, and Shadow th
     }
     measured.push([ "coverage", 606, totals ]);
     for (const [ name, value ] of Object.entries(totals)) assert.ok(value > 1000, `${name} ${value}`);
+});
+
+test("the transparent entry's colour matches the shipped stage's to 2e-5 relative, in front and behind, with glow, a UV transform and the cube reflection", { skip }, async () =>
+{
+    for (const [ seed, make, options ] of [ ...LIT_CASES, [ 505, litCase, { light: LIGHTS[0], cull: 1, material: REFLECTION } ] ])
+    {
+        const c = make(seed, options);
+        const { a } = await drawLit(c);
+        const [ t ] = await draw(transparent.Tap.pipeline, oursResources(transparent.Tap.technique, c), { records: c.records });
+        const r = differences(a, t);
+        measured.push([ "transparent entry", seed, r ]);
+        assert.equal(r.nonFinite, 0);
+        assert.ok(r.maxRel <= 2e-5 && r.maxAbs <= 1e-5, `largest differences ${r.maxRel} relative, ${r.maxAbs} absolute`);
+    }
+});
+
+test("the transparent entry's Main discards the pixels the shipped Main discards and writes its alpha where ours writes 1, and its Shadow discards as the shipped Shadow", { skip }, async () =>
+{
+    const { maps } = makeMaps(606);
+    const records = makeRecords(606, direction(LIGHTS[0]));
+    const covered = target => Array.from({ length: W * H }, (_, p) => target[p * 4] !== SENTINEL);
+    const count = mask => mask.filter(Boolean).length;
+    // Over all the settings, how many pixels the clipped draws kept, discarded and blended, so the comparisons are not
+    // empty.
+    const totals = { mainKept: 0, mainDiscarded: 0, mainPartial: 0, shadowKept: 0, shadowDiscarded: 0 };
+    // The largest difference between the transparent entry's Main alpha and the shipped Main's where both drew; and
+    // the smallest alpha ours writes.
+    let alphaError = 0, oursAlpha = 1;
+    for (const DecalClip of [ 0, 1 ])
+    {
+        for (const CutMaskInfluence of [ 0, 0.35, 1, 1.4 ])
+        {
+            const material = { DecalClip: [ DecalClip ], CutMaskInfluence: [ CutMaskInfluence ] };
+            const c = { light: LIGHTS[0], cull: 1, maps, material };
+            const label = `DecalClip ${DecalClip}, CutMaskInfluence ${CutMaskInfluence}`;
+
+            const [ shippedMain ] = await draw(pipelines.shippedMain, shippedResources(shipped.get("Main"), c), { records });
+            const [ oursMain ] = await draw(pipelines.oursMain, oursResources(ours.get("Main"), c), { records });
+            const [ transparentMain ] = await draw(transparent.Main.pipeline, oursResources(transparent.Main.technique, c), { records });
+            assert.deepEqual(covered(transparentMain), covered(shippedMain), `Main, ${label}`);
+            for (let p = 0; p < W * H; p++)
+            {
+                if (shippedMain[p * 4] === SENTINEL) continue;
+                alphaError = Math.max(alphaError, Math.abs(transparentMain[p * 4 + 3] - shippedMain[p * 4 + 3]));
+                oursAlpha = Math.min(oursAlpha, oursMain[p * 4 + 3]);
+                if (shippedMain[p * 4 + 3] < 0.99) totals.mainPartial++;
+            }
+            const kept = count(covered(shippedMain));
+            totals.mainKept += kept;
+            totals.mainDiscarded += W * H - kept;
+
+            const shadowBound = { "pixel:cb0": uniformBuffer(localConstants(shipped.get("Shadow"), shipped.get("Shadow").pixel, material)), cb2: uniformBuffer(registers(15, { 14: [ 0, 0, 1, 10 ] })), t0: maps.CutMaskMap };
+            const [ shippedShadow ] = await draw(pipelines.shippedShadow, shadowBound, { records });
+            const [ transparentShadow ] = await draw(transparent.Shadow.pipeline, oursResources(transparent.Shadow.technique, c), { records });
+            assert.deepEqual(covered(transparentShadow), covered(shippedShadow), `Shadow, ${label}`);
+            const cast = count(covered(shippedShadow));
+            totals.shadowKept += cast;
+            totals.shadowDiscarded += W * H - cast;
+        }
+    }
+    measured.push([ "transparent coverage", 606, totals ], [ "transparent Main alpha", 606, alphaError ], [ "our smallest Main alpha", 606, oursAlpha ]);
+    for (const [ name, value ] of Object.entries(totals)) assert.ok(value > 1000, `${name} ${value}`);
+    assert.ok(alphaError <= 1e-6, `Main alpha differs by ${alphaError}`);
+    assert.equal(oursAlpha, 1);
 });
 
 test("report the measured differences", { skip }, () =>

@@ -2,8 +2,9 @@
 // (custom/interior/skinnedavatarbrdfsinglepassskin_double.fx, and for its transparent-list areas
 // custom/interior/skinnedavatarbrdfsinglepassskin_double_transparent.fx) and the single-material
 // (custom/interior/skinnedavatarbrdfsinglepassskin_single.fx), of the linear BRDF
-// (custom/interior/skinnedavatarbrdflinear.fx), of the gamma BRDF (custom/interior/skinnedavatarbrdf.fx), of the
-// portrait BRDF (custom/interior/portraitbasic.fx), of the eye
+// (custom/interior/skinnedavatarbrdflinear.fx, and for its transparent-list areas
+// custom/interior/skinnedavatarbrdflinear_transparent.fx), of the gamma BRDF (custom/interior/skinnedavatarbrdf.fx, and
+// for its transparent-list areas custom/interior/skinnedavatarbrdf_transparent.fx), of the portrait BRDF (custom/interior/portraitbasic.fx), of the eye
 // shader (custom/interior/eyeshader.fx), of the glass (custom/interior/glassshader.fx), of the eye wetness's two
 // effects (custom/interior/eyewetnessshader.fx and custom/interior/eyewetnessshader_dxt5n.fx), of the detailed
 // hair's two (custom/interior/skinnedavatarhair_detailed.fx and custom/interior/skinnedavatarhair_detailed_dxt5n.fx) and
@@ -490,6 +491,38 @@ const BRDF = {
     lit: "Main",
     srgbPin: "MaterialSpecularColor"
 };
+
+/**
+ * A BRDF's transparent entry: the BRDF's inputs, with Main, Picking and Shadow, and Main's shipped states.
+ *
+ * @param {SkinEffectTable} table The BRDF.
+ * @param {string} name The entry's name.
+ * @param {string} effect The entry's library path.
+ * @returns {SkinEffectTable} The entry.
+ */
+function transparentEntry(table, name, effect)
+{
+    return {
+        ...table,
+        name,
+        effect,
+        // No Depth: a transparent entry has none.
+        techniques: [ "Main", "Picking", "Shadow" ],
+        // Its Main pixel stage binds 14 texture units, the BRDF's but the SSAO map: a transparent entry applies none.
+        pixelResources: { Main: table.pixelResources.Main.filter(r => r !== "SSAOMap"), Picking: [], Shadow: table.pixelResources.Shadow },
+        stageSamplers: { Main: table.stageSamplers.Main, Picking: [], Shadow: table.stageSamplers.Shadow },
+        renderStates: {
+            title: "Main takes the shipped Main's states (SeparateAlphaBlendEnable 1, SrcBlendAlpha ONE, DestBlendAlpha ONE), Shadow the quad v5 caster's, Picking none",
+            states: { Main: DOUBLE_MAIN_STATES, Picking: [], Shadow: CASTER_STATES.states.Shadow }
+        }
+    };
+}
+
+/** @type {SkinEffectTable} */
+const LINEAR_TRANSPARENT = transparentEntry(LINEAR, "the space transparent linear BRDF", "/custom/interior/skinnedavatarbrdflinear_transparent.fx");
+
+/** @type {SkinEffectTable} */
+const BRDF_TRANSPARENT = transparentEntry(BRDF, "the space transparent gamma BRDF", "/custom/interior/skinnedavatarbrdf_transparent.fx");
 
 const PORTRAIT_CONSTANTS = {
     TransformUV0: [ 4, [ 0, 0, 1, 1 ], false ],
@@ -1026,7 +1059,7 @@ for (const [ tier, shaderModel ] of TIERS)
     });
 }
 
-for (const table of [ DOUBLE, DOUBLE_TRANSPARENT, SINGLE, LINEAR, BRDF, PORTRAIT, EYE, GLASS, EYE_WETNESS, EYE_WETNESS_DXT5N, HAIR, HAIR_DXT5N, PLAIN_HAIR ])
+for (const table of [ DOUBLE, DOUBLE_TRANSPARENT, SINGLE, LINEAR, LINEAR_TRANSPARENT, BRDF, BRDF_TRANSPARENT, PORTRAIT, EYE, GLASS, EYE_WETNESS, EYE_WETNESS_DXT5N, HAIR, HAIR_DXT5N, PLAIN_HAIR ])
 {
     const { name, effect } = table;
 
