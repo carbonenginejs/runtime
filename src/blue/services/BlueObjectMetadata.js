@@ -181,7 +181,7 @@ export class BlueObjectMetadata extends IBlueObjectMetadata
    * Carbon finds the source's IRoot interfaces by member walk (`FindInterface`);
    * nothing here needs it yet.
    *
-   * @notImplemented
+   * @notImplemented not yet ported: nothing needs Carbon's member walk (FindInterface) yet
    * @param {object} _source The object whose graph is copied from.
    * @param {object} _target The object whose graph is copied to.
    * @throws {Error} Always.

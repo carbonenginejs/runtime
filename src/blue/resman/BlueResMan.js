@@ -1029,7 +1029,7 @@ export class BlueResMan extends IBlueResMan
    * Not implemented: writing goes through a host file system, and nothing
    * here saves objects yet.
    *
-   * @notImplemented
+   * @notImplemented not yet ported: writing goes through a host file system, and nothing saves objects yet
    * @param {object} _object The object.
    * @param {string} _path File path.
    * @returns {never}

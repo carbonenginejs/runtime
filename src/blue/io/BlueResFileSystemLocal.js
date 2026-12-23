@@ -32,7 +32,7 @@ export class BlueResFileSystemLocal extends IBlueResFileSystem
   /**
    * `FileExists` - whether a search path holds the file (cpp).
    *
-   * @notImplemented
+   * @notImplemented a page has no disk: a Node or Electron host's subclass implements it
    * @param {string} _filename Res path.
    */
   FileExists(_filename) { return BlueResFileSystemLocal._noDisk("FileExists"); }
@@ -40,7 +40,7 @@ export class BlueResFileSystemLocal extends IBlueResFileSystem
   /**
    * `IsDirectory` - whether a search path holds a directory at the path.
    *
-   * @notImplemented
+   * @notImplemented a page has no disk: a Node or Electron host's subclass implements it
    * @param {string} _dir Res path of the directory.
    */
   IsDirectory(_dir) { return BlueResFileSystemLocal._noDisk("IsDirectory"); }
@@ -48,7 +48,7 @@ export class BlueResFileSystemLocal extends IBlueResFileSystem
   /**
    * `GetDirectoryContents` - adds the entries every search path holds for the directory.
    *
-   * @notImplemented
+   * @notImplemented a page has no disk: a Node or Electron host's subclass implements it
    * @param {string} _dir Res path of the directory.
    * @param {Set<string>} _results Entry names, added to.
    * @carbon
@@ -58,7 +58,7 @@ export class BlueResFileSystemLocal extends IBlueResFileSystem
   /**
    * `GetStreamFromPathW` - the file's bytes from the first search path that holds it.
    *
-   * @notImplemented
+   * @notImplemented a page has no disk: a Node or Electron host's subclass implements it
    * @param {string} _resPath Res path.
    * @param {import("../interfaces/IBlueResFileSystem.js").BlueResFileSystemRequest} _request The form to answer in, and a signal.
    * @renamed GetStreamFromPathW
@@ -73,7 +73,7 @@ export class BlueResFileSystemLocal extends IBlueResFileSystem
    * whether it did; the output parameter is the return value here, and
    * `null` is Carbon's false.
    *
-   * @notImplemented
+   * @notImplemented a page has no disk: a Node or Electron host's subclass implements it
    * @param {string} _path Res path.
    * @returns {string|null} The absolute disk path, or `null`.
    * @carbon
@@ -98,7 +98,7 @@ export class BlueResFileSystemLocal extends IBlueResFileSystem
   /**
    * `Initialize` - records the initial working directory and sets the default search paths.
    *
-   * @notImplemented
+   * @notImplemented a page has no disk: a Node or Electron host's subclass implements it
    * @param {string} _initialPath The initial working directory.
    * @carbon
    */
@@ -107,7 +107,7 @@ export class BlueResFileSystemLocal extends IBlueResFileSystem
   /**
    * `InitializeStdAppPaths` - ensures the standard app paths exist, with defaults.
    *
-   * @notImplemented
+   * @notImplemented a page has no disk: a Node or Electron host's subclass implements it
    */
   InitializeStdAppPaths() { return BlueResFileSystemLocal._noDisk("InitializeStdAppPaths"); }
 
@@ -173,7 +173,7 @@ export class BlueResFileSystemLocal extends IBlueResFileSystem
   /**
    * `ClearSearchPaths` - removes every search path.
    *
-   * @notImplemented
+   * @notImplemented a page has no disk: a Node or Electron host's subclass implements it
    */
   ClearSearchPaths() { return BlueResFileSystemLocal._noDisk("ClearSearchPaths"); }
 
@@ -240,7 +240,7 @@ export class BlueResFileSystemLocal extends IBlueResFileSystem
   /**
    * `GetExpandedSearchPaths()` - every protocol's expanded search path.
    *
-   * @notImplemented
+   * @notImplemented a page has no disk: a Node or Electron host's subclass implements it
    * @returns {Map<string, string[]>} Expanded folders by lower-case protocol.
    * @carbon
    */
@@ -251,7 +251,7 @@ export class BlueResFileSystemLocal extends IBlueResFileSystem
    * path. Carbon appends it to the caller's `paths` output parameter; the
    * output parameter is the return value here, a new array.
    *
-   * @notImplemented
+   * @notImplemented a page has no disk: a Node or Electron host's subclass implements it
    * @param {string} _key Protocol, compared lower-case.
    * @returns {string[]} The protocol's expanded folders; empty when it has none.
    * @carbon
@@ -261,7 +261,7 @@ export class BlueResFileSystemLocal extends IBlueResFileSystem
   /**
    * `LogPaths` - writes the search paths to the log.
    *
-   * @notImplemented
+   * @notImplemented a page has no disk: a Node or Electron host's subclass implements it
    * @carbon
    */
   LogPaths() { return BlueResFileSystemLocal._noDisk("LogPaths"); }
@@ -269,7 +269,7 @@ export class BlueResFileSystemLocal extends IBlueResFileSystem
   /**
    * `GetInitialWorkingDirectory` - the working directory when the file system was initialized.
    *
-   * @notImplemented
+   * @notImplemented a page has no disk: a Node or Electron host's subclass implements it
    * @carbon
    */
   GetInitialWorkingDirectory() { return BlueResFileSystemLocal._noDisk("GetInitialWorkingDirectory"); }
@@ -278,7 +278,7 @@ export class BlueResFileSystemLocal extends IBlueResFileSystem
    * initialWorkingDirectory (MAP_PROPERTY_READONLY): Carbon's property over GetInitialWorkingDirectory, which the macro calls.
    * Carbon: MAP_PROPERTY_READONLY (blue/src/BlueResFileSystemLocal_Blue.cpp:14).
    *
-   * @notImplemented
+   * @notImplemented a page has no disk: a Node or Electron host's subclass implements it
    * @returns {string} The value of `GetInitialWorkingDirectory`.
    */
   get initialWorkingDirectory()
@@ -289,7 +289,7 @@ export class BlueResFileSystemLocal extends IBlueResFileSystem
   /**
    * `GetAllSearchPaths` - every protocol's search path as set.
    *
-   * @notImplemented
+   * @notImplemented a page has no disk: a Node or Electron host's subclass implements it
    */
   GetAllSearchPaths() { return BlueResFileSystemLocal._noDisk("GetAllSearchPaths"); }
 
@@ -310,7 +310,7 @@ export class BlueResFileSystemLocal extends IBlueResFileSystem
    * `listdir` - a directory's entries, for script: Carbon's glue ListDirFromScript, which takes the exposed name as no
    * other method has it.
    *
-   * @notImplemented
+   * @notImplemented a page has no disk: a Node or Electron host's subclass implements it
    * @renamed ListDirFromScript
    * @param {string} _dir Res path of the directory.
    */
