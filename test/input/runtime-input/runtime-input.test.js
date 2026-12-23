@@ -96,7 +96,7 @@ test("Tr2MainWindowState exposes Carbon's eight attributes with Blue-registered 
 
 test("Tr2MouseCursor realizes browser CSS cursor state without native handles", () =>
 {
-    const cursor = new Tr2MouseCursor("res:/ui/cursor.png", 4, 7);
+    const cursor = Tr2MouseCursor.create__Bitmap("res:/ui/cursor.png", 4, 7);
     const target = new FakeTarget();
 
     assert.equal(cursor.IsValid(), true);

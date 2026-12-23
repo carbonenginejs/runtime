@@ -24,9 +24,9 @@ test("cursor teardown revokes owned URLs once and preserves borrowed URLs and pe
     });
     const blob = new Blob(["cursor"]);
     const external = create(blob);
-    const owner = new Tr2MouseCursor(blob);
-    const peer = new Tr2MouseCursor(blob);
-    const borrowed = new Tr2MouseCursor(external);
+    const owner = Tr2MouseCursor.create__Bitmap(blob);
+    const peer = Tr2MouseCursor.create__Bitmap(blob);
+    const borrowed = Tr2MouseCursor.create__Bitmap(external);
     t.after(() =>
     {
         for (const url of created) revoke(url);

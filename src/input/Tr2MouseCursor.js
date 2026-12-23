@@ -57,36 +57,22 @@ export class Tr2MouseCursor extends IRoot
     _objectUrl = null;
 
     /**
-     * Creates an optional browser CSS cursor from one or more representations.
+     * A cursor created from `bitmap`: Carbon's Python construction `py__init__` (Tr2MouseCursor.cpp:40-46, mapped as
+     * `__init__` at Tr2MouseCursor_Blue.cpp:15-23), which runs Create only when there is a bitmap.
      *
-     * Runs Create when `bitmap` is not null; otherwise the cursor stays empty.
-     *
-     * @param {string|object|null} [bitmap=null] The preferred representation, as Create accepts it.
+     * @implemented
+     * @param {string|object|null} bitmap The preferred representation, as Create accepts it, or null for an empty cursor.
      * @param {number} [hotspotX=0] Hotspot x offset in pixels.
      * @param {number} [hotspotY=0] Hotspot y offset in pixels.
      * @param {Array<string|object>} [representations=[]] Alternate representations, tried in order.
-     */
-    constructor(bitmap = null, hotspotX = 0, hotspotY = 0, representations = [])
-    {
-        super();
-        if (bitmap !== null) this.Create(bitmap, hotspotX, hotspotY, representations);
-    }
-
-    /**
-     * Initializes this cursor using Carbon's constructor-style method name.
-     *
-     * @adapted calls Create even for a null bitmap, so an alternate representation can still resolve, where Carbon
-     *   skips Create without a bitmap
-     * @renamed py__init__
+     * @returns {Tr2MouseCursor} The cursor.
      * @carbon
-     * @param {string|object|null} bitmap The preferred representation, as Create accepts it.
-     * @param {number} [hotspotX=0] Hotspot x offset in pixels.
-     * @param {number} [hotspotY=0] Hotspot y offset in pixels.
-     * @param {Array<string|object>} [representations=[]] Alternate representations, tried in order.
      */
-    __init__(bitmap, hotspotX = 0, hotspotY = 0, representations = [])
+    static create__Bitmap(bitmap, hotspotX = 0, hotspotY = 0, representations = [])
     {
-        this.Create(bitmap, hotspotX, hotspotY, representations);
+        const cursor = new Tr2MouseCursor();
+        if (bitmap !== null) cursor.Create(bitmap, hotspotX, hotspotY, representations);
+        return cursor;
     }
 
     /**
