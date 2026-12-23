@@ -73,6 +73,9 @@ export class Tr2MainWindowState extends IRoot
      * Reports whether applying another state requires device reconfiguration:
      * window mode, adapter, width, height or present interval differ. Throws
      * TypeError unless `other` is a Tr2MainWindowState.
+     *
+     * @param {Tr2MainWindowState} other The state to compare with.
+     * @returns {boolean} True when any of those fields differ.
      */
     RequiresDeviceReset(other)
     {
@@ -90,6 +93,8 @@ export class Tr2MainWindowState extends IRoot
      *
      * @renamed ToString
      * @carbon
+     * @returns {string} Window mode, adapter, size and present interval, plus position and show state outside full
+     *   screen.
      */
     __str__()
     {
@@ -101,14 +106,22 @@ export class Tr2MainWindowState extends IRoot
         return result;
     }
 
-    /** Returns the human-readable state description. */
+    /**
+     * Returns the human-readable state description.
+     *
+     * @returns {string} The result of __str__.
+     */
     toString()
     {
         return this.__str__();
     }
 
-    /** Carbon ToString (Tr2MainWindow.cpp:161/:191) - the same description
-     *  under Carbon's own method name; __str__ and toString ride it. */
+    /**
+     * Carbon ToString (Tr2MainWindow.cpp:161/:191) - the same description
+     * under Carbon's own method name; __str__ and toString ride it.
+     *
+     * @returns {string} The result of __str__.
+     */
     ToString()
     {
         return this.__str__();

@@ -97,6 +97,7 @@ export class Tr2MainWindow extends IRoot
     /**
      * Key-down callback. Reads return the assigned value; writes normalize it once.
      * @type {*}
+     * @returns {*} The assigned callback value, or null.
      */
     get onKeyDown()
     {
@@ -117,6 +118,7 @@ export class Tr2MainWindow extends IRoot
     /**
      * Key-up callback. Reads return the assigned value; writes normalize it once.
      * @type {*}
+     * @returns {*} The assigned callback value, or null.
      */
     get onKeyUp()
     {
@@ -137,6 +139,7 @@ export class Tr2MainWindow extends IRoot
     /**
      * Character-input callback. Reads return the assigned value; writes normalize it once.
      * @type {*}
+     * @returns {*} The assigned callback value, or null.
      */
     get onChar()
     {
@@ -157,6 +160,7 @@ export class Tr2MainWindow extends IRoot
     /**
      * Mouse-button-down callback. Reads return the assigned value; writes normalize it once.
      * @type {*}
+     * @returns {*} The assigned callback value, or null.
      */
     get onMouseDown()
     {
@@ -177,6 +181,7 @@ export class Tr2MainWindow extends IRoot
     /**
      * Mouse-button-up callback. Reads return the assigned value; writes normalize it once.
      * @type {*}
+     * @returns {*} The assigned callback value, or null.
      */
     get onMouseUp()
     {
@@ -197,6 +202,7 @@ export class Tr2MainWindow extends IRoot
     /**
      * Mouse-move callback. Reads return the assigned value; writes normalize it once.
      * @type {*}
+     * @returns {*} The assigned callback value, or null.
      */
     get onMouseMove()
     {
@@ -217,6 +223,7 @@ export class Tr2MainWindow extends IRoot
     /**
      * Mouse-wheel callback. Reads return the assigned value; writes normalize it once.
      * @type {*}
+     * @returns {*} The assigned callback value, or null.
      */
     get onMouseWheel()
     {
@@ -237,6 +244,7 @@ export class Tr2MainWindow extends IRoot
     /**
      * Close callback; a literal false return cancels beforeunload. Reads return the assigned value; writes normalize it once.
      * @type {*}
+     * @returns {*} The assigned callback value, or null.
      */
     get onClose()
     {
@@ -257,6 +265,7 @@ export class Tr2MainWindow extends IRoot
     /**
      * Focus-change callback. Reads return the assigned value; writes normalize it once.
      * @type {*}
+     * @returns {*} The assigned callback value, or null.
      */
     get onFocusChange()
     {
@@ -277,6 +286,7 @@ export class Tr2MainWindow extends IRoot
     /**
      * Window-state-change callback. Reads return the assigned value; writes normalize it once.
      * @type {*}
+     * @returns {*} The assigned callback value, or null.
      */
     get onWindowStateChange()
     {
@@ -297,6 +307,7 @@ export class Tr2MainWindow extends IRoot
     /**
      * Pointer-cancel callback (browser capture ended without a mouse-up). Reads return the assigned value; writes normalize it once.
      * @type {*}
+     * @returns {*} The assigned callback value, or null.
      */
     get onPointerCancel()
     {
@@ -317,6 +328,7 @@ export class Tr2MainWindow extends IRoot
     /**
      * IME composition-start callback. Reads return the assigned value; writes normalize it once.
      * @type {*}
+     * @returns {*} The assigned callback value, or null.
      */
     get onCompositionStart()
     {
@@ -334,7 +346,20 @@ export class Tr2MainWindow extends IRoot
         this._setCallback("onCompositionStart", value);
     }
 
-    /** Creates a browser main-window adapter and optionally attaches host listeners. */
+    /**
+     * Creates a browser main-window adapter and optionally attaches host listeners.
+     *
+     * Every callback field starts null; each callback field present in `options` (`onKeyDown` through
+     * `onCompositionStart`) is then assigned. When `options` carries a window, document or target, the adapter
+     * attaches through Attach(options).
+     *
+     * @param {object} [options={}] Construction options; also passed to Attach.
+     * @param {Tr2MainWindowState} [options.state] Initial window state; the adapter keeps a clone.
+     * @param {*} [options.backBufferFormat] Token GetBackBufferFormat returns; null when absent.
+     * @param {Window} [options.window] Host window; its presence triggers Attach.
+     * @param {Document} [options.document] Host document; its presence triggers Attach.
+     * @param {EventTarget} [options.target] Pointer and focus event target; its presence triggers Attach.
+     */
     constructor(options = {})
     {
         super();
@@ -348,7 +373,20 @@ export class Tr2MainWindow extends IRoot
         if (options.window || options.document || options.target) this.Attach(options);
     }
 
-    /** Attaches keyboard, pointer, window, and visibility listeners to injected hosts. */
+    /**
+     * Attaches keyboard, pointer, window, and visibility listeners to injected hosts.
+     *
+     * Detaches any earlier listeners first and clears the closed flag. A host that resolves to null gets no listeners.
+     *
+     * @param {object} [options={}] Hosts to listen on.
+     * @param {Window} [options.window] Host window; defaults to `globalThis.window`, or null.
+     * @param {Document} [options.document] Host document; defaults to the window's document, or null.
+     * @param {EventTarget} [options.target] Pointer and focus event target; defaults to the document's root element,
+     *   else the window.
+     * @param {Screen} [options.screen] Screen whose size bounds the window state; defaults to the window's screen, or
+     *   null.
+     * @returns {Tr2MainWindow} This window.
+     */
     Attach(options = {})
     {
         this.Detach();
@@ -401,7 +439,11 @@ export class Tr2MainWindow extends IRoot
         this.Detach();
     }
 
-    /** Removes attached host listeners and clears pressed-key state. */
+    /**
+     * Removes attached host listeners and clears pressed-key state.
+     *
+     * @returns {Tr2MainWindow} This window.
+     */
     Detach()
     {
         for (const [ target, type, listener ] of this._listeners) target.removeEventListener(type, listener);
@@ -416,6 +458,7 @@ export class Tr2MainWindow extends IRoot
      * @adapted
      * @renamed HasFocus
      * @carbon
+     * @returns {boolean} The result of HasFocus.
      */
     IsActive()
     {
@@ -426,6 +469,8 @@ export class Tr2MainWindow extends IRoot
      * Reports whether the adapted document currently has focus.
      *
      * @adapted
+     * @returns {boolean} False after Close; otherwise the document's `hasFocus()`, or true when the document cannot
+     *   report focus.
      */
     HasFocus()
     {
@@ -438,6 +483,7 @@ export class Tr2MainWindow extends IRoot
      * Carbon: MAP_PROPERTY_READONLY (trinity/trinity/UI/Tr2MainWindow_Blue.cpp:166).
      *
      * @adapted
+     * @returns {boolean} The result of HasFocus.
      */
     get active()
     {
@@ -450,6 +496,7 @@ export class Tr2MainWindow extends IRoot
      * @adapted
      * @renamed IsMinimized
      * @carbon
+     * @returns {boolean} True when the document is hidden or the window state's show state is MINIMIZED.
      */
     IsHidden()
     {
@@ -461,6 +508,9 @@ export class Tr2MainWindow extends IRoot
      * Sets the minimum sanitized browser window dimensions.
      *
      * @adapted
+     * @param {number} width Minimum width; truncated to an integer and clamped at 0.
+     * @param {number} height Minimum height; truncated to an integer and clamped at 0.
+     * @returns {Tr2MainWindow} This window.
      */
     SetMinimumSize(width, height)
     {
@@ -476,6 +526,8 @@ export class Tr2MainWindow extends IRoot
      * @adapted
      * @renamed SetStateScript
      * @carbon
+     * @param {Tr2MainWindowState} state The requested state; the window stores a sanitized clone.
+     * @returns {boolean} Always true.
      */
     SetWindowState(state)
     {
@@ -493,6 +545,7 @@ export class Tr2MainWindow extends IRoot
      * @adapted
      * @renamed GetStateScript
      * @carbon
+     * @returns {Tr2MainWindowState} A clone of the current state.
      */
     GetWindowState()
     {
@@ -505,6 +558,8 @@ export class Tr2MainWindow extends IRoot
      * @adapted
      * @renamed SanitizeStateScript
      * @carbon
+     * @param {Tr2MainWindowState} state The state to clamp in place; anything else throws TypeError.
+     * @returns {Tr2MainWindowState} The same state, changed.
      */
     SanitizeState(state)
     {
@@ -525,6 +580,9 @@ export class Tr2MainWindow extends IRoot
      * Creates the default sanitized state for one window mode.
      *
      * @adapted
+     * @param {number} [windowMode=Tr2WindowMode.FULL_SCREEN] The Tr2WindowMode; full screen takes the screen size,
+     *   other modes the window's inner size.
+     * @returns {Tr2MainWindowState} A new sanitized state.
      */
     GetDefaultState(windowMode = Tr2WindowMode.FULL_SCREEN)
     {
@@ -541,6 +599,8 @@ export class Tr2MainWindow extends IRoot
      * Stores a detached state snapshot for its window mode.
      *
      * @adapted
+     * @param {Tr2MainWindowState} state The state to store; the window keeps a clone keyed by its window mode.
+     * @returns {Tr2MainWindow} This window.
      */
     StoreStateSettings(state)
     {
@@ -552,6 +612,8 @@ export class Tr2MainWindow extends IRoot
      * Returns unique browser window and screen size options; native display modes are not enumerated.
      *
      * @adapted
+     * @returns {Array<Array<number>>} `[width, height]` pairs for the window's inner size, the screen's available
+     *   size and the screen size, without zero sizes or repeats.
      */
     GetWindowSizeOptions()
     {
@@ -569,6 +631,8 @@ export class Tr2MainWindow extends IRoot
      * Sets the adapted document title when a document is available.
      *
      * @adapted
+     * @param {*} title The title, converted to a string; null or undefined becomes an empty string.
+     * @returns {boolean} True when a document took the title, false without a document.
      */
     SetWindowTitle(title)
     {
@@ -581,6 +645,7 @@ export class Tr2MainWindow extends IRoot
      * Returns the adapted document title.
      *
      * @adapted
+     * @returns {string} The document title, or an empty string without a document.
      */
     GetWindowTitle()
     {
@@ -592,6 +657,8 @@ export class Tr2MainWindow extends IRoot
      *
      * @adapted
      * @carbon
+     * @param {Tr2MouseCursor|null} cursor The cursor to apply, or null to clear; anything else throws TypeError.
+     * @returns {boolean} The cursor's Apply result, or true when clearing.
      */
     SetMouseCursor(cursor)
     {
@@ -605,6 +672,7 @@ export class Tr2MainWindow extends IRoot
      *
      * @adapted
      * @carbon
+     * @returns {Tr2MouseCursor|null} The cursor, or null when none is set.
      */
     GetMouseCursor()
     {
@@ -617,6 +685,8 @@ export class Tr2MainWindow extends IRoot
      * true; the browser may still require a user gesture or reject.
      *
      * @adapted
+     * @returns {boolean|Promise<boolean>} False without pointer-lock support; otherwise true, or a promise that resolves
+     *   true.
      */
     ClipCursor()
     {
@@ -629,6 +699,7 @@ export class Tr2MainWindow extends IRoot
      * Exits browser pointer lock when supported.
      *
      * @adapted
+     * @returns {boolean} True when the document exited pointer lock, false without support.
      */
     UnclipCursor()
     {
@@ -641,6 +712,7 @@ export class Tr2MainWindow extends IRoot
      * Returns the last observed pointer position.
      *
      * @adapted
+     * @returns {number[]} A new `[x, y]` array in client coordinates.
      */
     GetCursorPos()
     {
@@ -651,6 +723,7 @@ export class Tr2MainWindow extends IRoot
      * Returns false: browsers cannot warp the system cursor.
      *
      * @adapted
+     * @returns {boolean} Always false.
      */
     SetCursorPos()
     {
@@ -664,6 +737,9 @@ export class Tr2MainWindow extends IRoot
      * @adapted
      * @renamed IsKeyPressed
      * @carbon
+     * @param {UIScancode|number|string} value A scancode, Carbon key value, browser code or Carbon key name; an
+     *   unknown value is compared as a string.
+     * @returns {boolean} True when the key is down.
      */
     Key(value)
     {
@@ -675,6 +751,9 @@ export class Tr2MainWindow extends IRoot
      * Reports whether one toggle key is currently active.
      *
      * @adapted
+     * @param {UIScancode|number|string} value A scancode, Carbon key value, browser code or Carbon key name; an
+     *   unknown value is compared as a string.
+     * @returns {boolean} True when the toggle key (CapsLock, NumLock or ScrollLock) was on at the last key-down.
      */
     IsKeyToggled(value)
     {
@@ -688,6 +767,8 @@ export class Tr2MainWindow extends IRoot
      * @adapted
      * @renamed GetKeyName
      * @carbon
+     * @param {UIScancode|number|string} value A scancode, Carbon key value, browser code or Carbon key name.
+     * @returns {string} The scancode's description, or the value as a string when it maps to no scancode.
      */
     GetKeyNameText(value)
     {
@@ -699,6 +780,7 @@ export class Tr2MainWindow extends IRoot
      * Returns the caller-supplied back-buffer format token.
      *
      * @adapted
+     * @returns {*} The `backBufferFormat` construction option, or null.
      */
     GetBackBufferFormat()
     {
@@ -711,6 +793,7 @@ export class Tr2MainWindow extends IRoot
      * @adapted
      * @renamed GetHwnd
      * @carbon
+     * @returns {number} Always 0.
      */
     GetHwndAsLong()
     {
@@ -721,6 +804,7 @@ export class Tr2MainWindow extends IRoot
      * Returns false: browsers expose no Windows message filter.
      *
      * @notSupported `_WIN32` build only; there is no window handle to filter messages on.
+     * @returns {boolean} Always false.
      */
     SetWindowsMessageFilter()
     {
@@ -731,6 +815,7 @@ export class Tr2MainWindow extends IRoot
      * Returns the explicit unsupported Windows message-filter result, `[false, []]`.
      *
      * @notSupported `_WIN32` build only; there is no window handle to filter messages on.
+     * @returns {Array<*>} A new `[false, []]` array.
      */
     GetWindowsMessageFilter()
     {
@@ -741,6 +826,7 @@ export class Tr2MainWindow extends IRoot
      * Returns true until Close(); the browser owns and drains its event loop.
      *
      * @adapted
+     * @returns {boolean} True while the window is open, false after Close.
      */
     ProcessMessages()
     {
@@ -752,6 +838,9 @@ export class Tr2MainWindow extends IRoot
      * Requests browser fullscreen mode on the configured target. Returns false
      * when unsupported, otherwise the host's result (normally a promise the
      * browser may reject).
+     *
+     * @param {FullscreenOptions} [options] Options passed to the target's `requestFullscreen`.
+     * @returns {boolean|Promise<void>} False without support, otherwise the target's `requestFullscreen` result.
      */
     RequestFullscreen(options)
     {
@@ -759,7 +848,11 @@ export class Tr2MainWindow extends IRoot
         return this._target.requestFullscreen(options);
     }
 
-    /** Exits browser fullscreen mode when supported. */
+    /**
+     * Exits browser fullscreen mode when supported.
+     *
+     * @returns {boolean|Promise<void>} False without support, otherwise the document's `exitFullscreen` result.
+     */
     ExitFullscreen()
     {
         if (!this._document || !this._document.exitFullscreen) return false;
@@ -770,6 +863,8 @@ export class Tr2MainWindow extends IRoot
      * Requests closure, then marks the adapter closed and detaches listeners
      * unless vetoed. Returns false when `onClose` returns literal false, and
      * true after closing or when already closed.
+     *
+     * @returns {boolean} False when `onClose` vetoed the close, true otherwise.
      */
     Close()
     {
@@ -780,7 +875,15 @@ export class Tr2MainWindow extends IRoot
         return true;
     }
 
-    /** Registers one host listener for deterministic teardown. */
+    /**
+     * Registers one host listener for deterministic teardown.
+     *
+     * Does nothing when `target` is null. A wheel listener is registered as not passive, so it can cancel scrolling.
+     *
+     * @param {EventTarget|null} target The host to listen on.
+     * @param {string} type The event type.
+     * @param {Function} listener The event handler.
+     */
     _listen(target, type, listener)
     {
         if (!target) return;
@@ -789,7 +892,15 @@ export class Tr2MainWindow extends IRoot
         this._listeners.push([ target, type, listener ]);
     }
 
-    /** Normalizes one external callback assignment at its boundary. */
+    /**
+     * Normalizes one external callback assignment at its boundary.
+     *
+     * Stores the raw value (null when absent) for the field's getter, and the normalized BlueScriptCallback, or an
+     * empty one, for dispatch.
+     *
+     * @param {string} field The callback field name.
+     * @param {*} value A function, a BlueScriptCallback, an object with `Call` and `CallVoid`, or null.
+     */
     _setCallback(field, value)
     {
         const callback = BlueScriptCallback.from(value);
@@ -797,19 +908,34 @@ export class Tr2MainWindow extends IRoot
         this._callbacks.set(field, callback ?? EMPTY_CALLBACK);
     }
 
-    /** Directly invokes one notification callback through its nominal target. */
+    /**
+     * Directly invokes one notification callback through its nominal target.
+     *
+     * @param {string} field The callback field name.
+     * @param {...*} args Arguments passed to the callback's `CallVoid`.
+     */
     _invokeVoid(field, ...args)
     {
         this._callbacks.get(field).CallVoid(...args);
     }
 
-    /** Directly invokes one return-bearing callback through its nominal target. */
+    /**
+     * Directly invokes one return-bearing callback through its nominal target.
+     *
+     * @param {string} field The callback field name.
+     * @param {...*} args Arguments passed to the callback's `Call`.
+     * @returns {*} What the callback's `Call` returns.
+     */
     _invokeCall(field, ...args)
     {
         return this._callbacks.get(field).Call(...args);
     }
 
-    /** Applies browser close-cancellation semantics to a beforeunload event. */
+    /**
+     * Applies browser close-cancellation semantics to a beforeunload event.
+     *
+     * @param {BeforeUnloadEvent} event The event; cancelled when `onClose` returns literal false.
+     */
     _onBeforeUnload(event)
     {
         if (this._invokeCall("onClose", event) !== false) return;
@@ -817,7 +943,11 @@ export class Tr2MainWindow extends IRoot
         event.returnValue = "";
     }
 
-    /** Updates pressed and toggled keys before forwarding a key-down event. */
+    /**
+     * Updates pressed and toggled keys before forwarding a key-down event.
+     *
+     * @param {KeyboardEvent} event The browser key-down event.
+     */
     _onKeyDown(event)
     {
         const scancode = UIScancode.fromKeyboardEvent(event);
@@ -831,7 +961,11 @@ export class Tr2MainWindow extends IRoot
         this._invokeVoid("onKeyDown", scancode.mDIK, event.repeat === true, event);
     }
 
-    /** Clears one pressed key before forwarding its key-up event. */
+    /**
+     * Clears one pressed key before forwarding its key-up event.
+     *
+     * @param {KeyboardEvent} event The browser key-up event.
+     */
     _onKeyUp(event)
     {
         const scancode = UIScancode.fromKeyboardEvent(event);
@@ -839,7 +973,11 @@ export class Tr2MainWindow extends IRoot
         this._invokeVoid("onKeyUp", scancode.mDIK, event);
     }
 
-    /** Records and forwards one browser pointer movement. */
+    /**
+     * Records and forwards one browser pointer movement.
+     *
+     * @param {PointerEvent} event The browser pointer-move event.
+     */
     _onPointerMove(event)
     {
         this._cursorPosition[0] = Number(event.clientX) || 0;
@@ -847,7 +985,11 @@ export class Tr2MainWindow extends IRoot
         this._invokeVoid("onMouseMove", this._cursorPosition[0], this._cursorPosition[1], Number(event.movementX) || 0, Number(event.movementY) || 0, event);
     }
 
-    /** Synchronizes the window state with one browser resize. */
+    /**
+     * Synchronizes the window state with one browser resize.
+     *
+     * @param {Event} event The browser resize event, forwarded to `onWindowStateChange`.
+     */
     _onResize(event)
     {
         this._state.width = Number(this._window.innerWidth) || this._state.width;

@@ -120,7 +120,14 @@ export class UIScancode
      */
     browserCode = null;
 
-    /** Creates a Carbon-compatible keyboard scancode record. */
+    /**
+     * Creates a Carbon-compatible keyboard scancode record.
+     *
+     * @param {number} [mDIK=0] Key value; an integer keeps its low byte, anything else becomes 0.
+     * @param {string} [mName=""] Carbon key name; a falsy value becomes an empty string.
+     * @param {string} [mDescription=""] Human-readable key description; a falsy value becomes an empty string.
+     * @param {string|null} [browserCode=null] The browser KeyboardEvent.code; a falsy value becomes null.
+     */
     constructor(mDIK = 0, mName = "", mDescription = "", browserCode = null)
     {
         this.mDIK = Number.isInteger(mDIK) ? mDIK & 0xff : 0;
@@ -133,6 +140,9 @@ export class UIScancode
      * Creates a scancode from a KeyboardEvent-like object. An unmapped
      * `event.code` yields a fallback record built from `keyCode`/`which` and
      * the event's code or key.
+     *
+     * @param {KeyboardEvent|object} event The keyboard event; a non-object throws TypeError.
+     * @returns {UIScancode} A new scancode record.
      */
     static fromKeyboardEvent(event)
     {
@@ -171,6 +181,9 @@ const BY_CODE = new Map(SCANCODES.map(scancode => [ scancode.browserCode, scanco
  * Resolves a scancode by record, numeric value (low byte), browser code, or
  * Carbon name, or returns null. Where several codes share a value or name, the
  * first mapped record wins.
+ *
+ * @param {*} value A UIScancode, a key value, a browser code or a Carbon key name.
+ * @returns {UIScancode|null} The record, or null when nothing matches.
  */
 export function GetUIScancode(value)
 {

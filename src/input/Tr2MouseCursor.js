@@ -56,7 +56,16 @@ export class Tr2MouseCursor extends IRoot
      */
     _objectUrl = null;
 
-    /** Creates an optional browser CSS cursor from one or more representations. */
+    /**
+     * Creates an optional browser CSS cursor from one or more representations.
+     *
+     * Runs Create when `bitmap` is not null; otherwise the cursor stays empty.
+     *
+     * @param {string|object|null} [bitmap=null] The preferred representation, as Create accepts it.
+     * @param {number} [hotspotX=0] Hotspot x offset in pixels.
+     * @param {number} [hotspotY=0] Hotspot y offset in pixels.
+     * @param {Array<string|object>} [representations=[]] Alternate representations, tried in order.
+     */
     constructor(bitmap = null, hotspotX = 0, hotspotY = 0, representations = [])
     {
         super();
@@ -69,6 +78,10 @@ export class Tr2MouseCursor extends IRoot
      * @adapted
      * @renamed py__init__
      * @carbon
+     * @param {string|object|null} bitmap The preferred representation, as Create accepts it.
+     * @param {number} [hotspotX=0] Hotspot x offset in pixels.
+     * @param {number} [hotspotY=0] Hotspot y offset in pixels.
+     * @param {Array<string|object>} [representations=[]] Alternate representations, tried in order.
      */
     __init__(bitmap, hotspotX = 0, hotspotY = 0, representations = [])
     {
@@ -88,6 +101,11 @@ export class Tr2MouseCursor extends IRoot
      * releases m_cursor before building the new one (Tr2MouseCursor.cpp:274-279).
      *
      * @adapted
+     * @param {string|object|null} bitmap The preferred representation.
+     * @param {number} [hotspotX=0] Hotspot x offset in pixels; truncated to an integer and clamped at 0.
+     * @param {number} [hotspotY=0] Hotspot y offset in pixels; truncated to an integer and clamped at 0.
+     * @param {Array<string|object>} [representations=[]] Alternate representations, tried in order after `bitmap`.
+     * @returns {boolean} True when a representation resolved, false when none did.
      */
     Create(bitmap, hotspotX = 0, hotspotY = 0, representations = [])
     {
@@ -123,6 +141,7 @@ export class Tr2MouseCursor extends IRoot
      * Reports whether this cursor has a usable CSS value.
      *
      * @adapted
+     * @returns {boolean} True when `cssCursor` is a non-empty string.
      */
     IsValid()
     {
@@ -134,6 +153,7 @@ export class Tr2MouseCursor extends IRoot
      * Carbon: MAP_PROPERTY_READONLY (trinity/trinity/UI/Tr2MouseCursor_Blue.cpp:40).
      *
      * @adapted
+     * @returns {boolean} The result of IsValid.
      */
     get isValid()
     {
@@ -145,6 +165,10 @@ export class Tr2MouseCursor extends IRoot
      *
      * @adapted
      * @carbon
+     * @param {{style: CSSStyleDeclaration}|null} [target] The element to style; defaults to the document's root
+     *   element, or null without a document.
+     * @returns {boolean} True when the target's `style.cursor` was set, false when the cursor is not valid or the
+     *   target has no style.
      */
     Apply(target = globalThis.document ? globalThis.document.documentElement : null)
     {
@@ -166,7 +190,16 @@ export class Tr2MouseCursor extends IRoot
         this.cssCursor = null;
     }
 
-    /** Resolves one cursor representation to a CSS-compatible source. */
+    /**
+     * Resolves one cursor representation to a CSS-compatible source.
+     *
+     * A string gives a CSS keyword, the URL inside `url(...)`, or itself; an object gives its `toDataURL()`, its `url`,
+     * `src` or `dataURL` string, or a new object URL for its `blob` (or itself), which this cursor records in
+     * `_objectUrl`.
+     *
+     * @param {string|object|null} bitmap The representation.
+     * @returns {string|null} The source, or null when the representation does not resolve.
+     */
     _resolveSource(bitmap)
     {
         if (typeof bitmap === "string")
