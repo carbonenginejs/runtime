@@ -137,7 +137,7 @@ export class AudGameObjResource extends IInitialize
 
   /** m_ID (AkGameObjectID) [READ] */
   @type.uint64
-  ID = null;
+  ID = 0;
 
   /** m_parameters (PAudParameterVector) [READ, PERSIST] */
   @type.list("AudParameter")
