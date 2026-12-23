@@ -68,9 +68,10 @@ export class Tr2PipelineStatsQueryALStub extends Tr2DeviceResourceAL
    * The collected statistics.
    *
    * @adapted JavaScript has no out-parameters, so the empty data set comes back with the result as { result, data }
+   * @param {object} _renderContext The context; unused, as Carbon's stub leaves it.
    * @returns {object} `{ result, data }` with an empty data set.
    */
-  GetStats()
+  GetStats(_renderContext)
   {
     return { result: ALResult.S_OK, data: [] };
   }

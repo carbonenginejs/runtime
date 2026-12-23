@@ -99,9 +99,10 @@ export class Tr2FenceALStub extends Tr2DeviceResourceAL
    * outstanding.
    *
    * @adapted JavaScript has no out-parameters, so the flag comes back with the result as { result, isReached }
+   * @param {object} _renderContext The context; unused, as Carbon's stub leaves it.
    * @returns {object} `{ result, isReached }`.
    */
-  IsReached()
+  IsReached(_renderContext)
   {
     if (!this._isValid) return { result: ALResult.E_FAIL, isReached: false };
 

@@ -78,9 +78,10 @@ export class Tr2ConstantBufferALStub extends Tr2DeviceResourceAL
    * Hands back the shadow copy to write into.
    *
    * @adapted JavaScript has no out-parameters, so the locked storage comes back with the result as { result, data }
+   * @param {object} _renderContext The context; unused, as Carbon's stub leaves it.
    * @returns {{result: number, data: Uint8Array|null}} The locked storage.
    */
-  Lock()
+  Lock(_renderContext)
   {
     if (this._shadowCopy.length === 0) return { result: ALResult.E_FAIL, data: null };
 

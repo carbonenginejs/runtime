@@ -37,7 +37,7 @@ export class Tr2BufferAL
   /**
    * Creates a fresh implementation, preserving existing copies. Context allocation replaces compile-time backend selection.
    *
-   * @adapted the backend is picked at run time, so the render context makes the implementation; an owner count stands in for shared_ptr; the format and stride overloads (cpp:75-95) are not ported
+   * @adapted the backend is picked at run time, so the render context makes the implementation; an owner count stands in for shared_ptr
    * @carbon
    * @param {Tr2BufferDescriptionAL} description The buffer description; its fields are copied onto a fresh description.
    * @param {ArrayBufferView|null} initialData Initial contents, if any.
@@ -51,6 +51,42 @@ export class Tr2BufferAL
     const { result, implementation } = RenderContextALOf(renderContext).CreateBuffer(description, initialData, true);
     if (!Failed(result)) this._buffer = { implementation, owners: 1 };
     return result;
+  }
+
+  /**
+   * Carbon's format overload of Create (`Tr2BufferAL.cpp:75-84`): describes the buffer by pixel format and creates it.
+   *
+   * @implemented
+   * @carbon
+   * @param {number} format A `PixelFormat` value.
+   * @param {number} count Element count.
+   * @param {number} gpuUsage A `Tr2GpuUsage` mask.
+   * @param {number} cpuUsage A `Tr2CpuUsage` mask.
+   * @param {ArrayBufferView|null} initialData Initial contents, if any.
+   * @param {object} renderContext A Trinity render context or the AL context to create against.
+   * @returns {number} An `ALResult` value.
+   */
+  Create__Format(format, count, gpuUsage, cpuUsage, initialData, renderContext)
+  {
+    return this.Create(Tr2BufferDescriptionAL.create__Format(format, count, gpuUsage, cpuUsage), initialData, renderContext);
+  }
+
+  /**
+   * Carbon's stride overload of Create (`Tr2BufferAL.cpp:86-95`): describes the buffer by element stride and creates it.
+   *
+   * @implemented
+   * @carbon
+   * @param {number} stride Bytes per element.
+   * @param {number} count Element count.
+   * @param {number} gpuUsage A `Tr2GpuUsage` mask.
+   * @param {number} cpuUsage A `Tr2CpuUsage` mask.
+   * @param {ArrayBufferView|null} initialData Initial contents, if any.
+   * @param {object} renderContext A Trinity render context or the AL context to create against.
+   * @returns {number} An `ALResult` value.
+   */
+  Create__Stride(stride, count, gpuUsage, cpuUsage, initialData, renderContext)
+  {
+    return this.Create(Tr2BufferDescriptionAL.create__Stride(stride, count, gpuUsage, cpuUsage), initialData, renderContext);
   }
 
   /**
