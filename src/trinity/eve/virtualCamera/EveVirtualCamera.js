@@ -204,25 +204,23 @@ export class EveVirtualCamera extends ITr2DebugRenderable
   }
 
   /**
-   * Builds a D3D-handed look-at view matrix from the current position, point of
-   * interest and roll-adjusted up direction.
+   * Carbon EveVirtualCamera::GetViewMatrix (EveVirtualCamera.cpp:134-137): LookAtMatrix from the current position,
+   * point of interest and roll-adjusted up direction.
    *
-   * @adapted Carbon returns Matrix by value; JavaScript fills a caller-supplied mat4. Built with mat4.lookAtD3D, which
-   *   leaves the right and forward axes un-negated and substitutes an axis when one is degenerate, where Carbon's
-   *   LookAtMatrix negates both and normalizes a degenerate axis to zero; the up direction is a new vec3.
+   * @adapted Carbon returns Matrix by value; JavaScript fills a caller-supplied mat4, and the up direction is a new vec3.
    * @param {mat4} out Receives the view matrix.
    * @returns {mat4} `out`.
    */
   GetViewMatrix(out)
   {
-    return mat4.lookAtD3D(out, this.position, this.pointOfInterest, this.GetUpDirection(vec3.create()));
+    return mat4.lookAtCarbon(out, this.position, this.pointOfInterest, this.GetUpDirection(vec3.create()));
   }
 
   /**
-   * Builds a zero-to-one depth perspective projection from the camera's field of view and the supplied framing values.
+   * Carbon EveVirtualCamera::GetProjectionMatrix (EveVirtualCamera.cpp:139-142): PerspectiveFovMatrix from the camera's
+   * field of view and the supplied framing values.
    *
-   * @adapted Carbon returns Matrix by value; JavaScript fills a caller-supplied mat4. Built with mat4.perspectiveZO,
-   *   which gives a finite matrix for a null or infinite far plane where Carbon's PerspectiveFovMatrix does not.
+   * @adapted Carbon returns Matrix by value; JavaScript fills a caller-supplied mat4.
    * @param {number} aspectRatio
    * @param {number} frontClip Near plane distance
    * @param {number} backClip Far plane distance
@@ -231,7 +229,7 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    */
   GetProjectionMatrix(aspectRatio, frontClip, backClip, out)
   {
-    return mat4.perspectiveZO(out, this.fov, aspectRatio, frontClip, backClip);
+    return mat4.perspectiveFovCarbon(out, this.fov, aspectRatio, frontClip, backClip);
   }
 
   /**
@@ -730,8 +728,40 @@ export class EveVirtualCamera extends ITr2DebugRenderable
       z += vec3_0[2];
     }
     vec3.set(center, x / anchors.length, y / anchors.length, z / anchors.length);
-    vec3.set(forward, 0, 0, 1);
+    EveVirtualCamera.getForwardDirectionOfAnchors(anchors, forward);
     return EveVirtualCamera.getAnchorsBoundingSphereRadius(anchors, center);
+  }
+
+  /**
+   * Carbon GetForwardDirectionOfAnchors (EveVirtualCamera.cpp:81-102), a free function there: the mean of the anchors'
+   * forward directions, each its world rotation applied to +Z and normalized, summed in double precision, then flattened
+   * onto the XZ plane and normalized. With no anchors it is +Z.
+   *
+   * @implemented
+   * @param {Array<IEveSpaceObject2>} anchors The anchors.
+   * @param {vec3} out Receives the direction.
+   * @returns {vec3} `out`.
+   * @carbon
+   */
+  static getForwardDirectionOfAnchors(anchors, out)
+  {
+    if (anchors.length === 0)
+    {
+      return vec3.set(out, 0, 0, 1);
+    }
+
+    const { mat4_0, quat_0, vec3_0 } = EveVirtualCamera.scratch;
+    let x = 0, z = 0;
+    for (const anchor of anchors)
+    {
+      anchor.GetLocalToWorldTransform(mat4.identity(mat4_0));
+      quat.fromRotationMatrixCarbon(quat_0, mat4_0);
+      vec3.transformQuat(vec3_0, FORWARD, quat_0);
+      vec3.normalizeCarbon(vec3_0, vec3_0);
+      x += vec3_0[0];
+      z += vec3_0[2];
+    }
+    return vec3.normalizeCarbon(out, vec3.set(out, x / anchors.length, 0, z / anchors.length));
   }
 
   /**
@@ -760,7 +790,7 @@ export class EveVirtualCamera extends ITr2DebugRenderable
     return radius === 0 ? 1000 : radius;
   }
 
-  static scratch = { vec3_0: vec3.create(), vec4_0: vec4.create() };
+  static scratch = { vec3_0: vec3.create(), vec4_0: vec4.create(), mat4_0: mat4.create(), quat_0: quat.create() };
 
   /** RenderDebugInfo's working values, apart from those getAnchorsBoundingSphereRadius uses. */
   static debugScratch = {
@@ -807,7 +837,8 @@ export class EveVirtualCamera extends ITr2DebugRenderable
       const poiSize = Math.max(this._pointOfInterestAnchorRadius * DEBUG_SCALAR, 1);
 
       const { mat4_0, mat4_1, mat4_2, mat4_3, quat_0, vec3_0, vec3_1, vec3_2, color_0 } = EveVirtualCamera.debugScratch;
-      const invView = mat4.invert(mat4_0, this.GetViewMatrix(mat4_0));
+      // Carbon Inverse( GetViewMatrix() ) (cpp:417).
+      const invView = mat4.inverseCarbon(mat4_0, this.GetViewMatrix(mat4_0));
       // Carbon TransformationMatrix( 1, rotation, translation ) * invView.
       const coneTransform = mat4.multiply(mat4_1, invView, mat4.fromRotationTranslation(mat4_1, quat.setAxisAngle(quat_0, RIGHT, Math.PI / 2), vec3.set(vec3_0, 0, 0, coneSize / 2 + DEBUG_BORDER_SIZE)));
       quat.setAxisAngle(quat_0, FORWARD, Math.PI / 2);

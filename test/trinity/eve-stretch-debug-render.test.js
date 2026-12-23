@@ -182,7 +182,8 @@ test("EveVirtualCamera draws its gizmo and point of interest under its option, s
   assert.deepEqual([ cone[3], cone[4], cone[5], cone[6] ], [ -10, 10, 12, Lit ]);
 
   // Each part is placed by TransformationMatrix(...) * inverse(view): its local offset carried into world space.
-  const invView = mat4.invert(mat4.create(), camera.GetViewMatrix(mat4.create()));
+  // Carbon Inverse( GetViewMatrix() ), LookAtMatrix inverted as Carbon inverts it (EveVirtualCamera.cpp:417).
+  const invView = mat4.inverseCarbon(mat4.create(), camera.GetViewMatrix(mat4.create()));
   const placed = local => Array.from(vec3.transformMat4(vec3.create(), local, invView));
   const near = (actual, expected) => expected.forEach((value, i) => assert.ok(Math.abs(actual[i] - value) < 1e-4, `${actual} vs ${expected}`));
   near(cone[2].slice(12, 15), placed([ 0, 0, 5.1 ]));
