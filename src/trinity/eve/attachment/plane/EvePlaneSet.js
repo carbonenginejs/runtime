@@ -239,7 +239,7 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
    * skipping any plane whose colour is fully zero, which contributes nothing -
    * and marks the packed geometry stale.
    *
-   * @adapted
+   * @adapted typed arrays for views: the PlaneVertex items are packed into one Uint8Array.
    */
   Rebuild()
   {
@@ -381,7 +381,7 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
    * immediately when planes are already authored because the id is packed into
    * it.
    *
-   * @adapted
+   * @adapted JavaScript numbers have no uint8_t, so the id is masked to its low eight bits.
    * @carbon
    * @param {number} pickBufferID The pick buffer id; only the low eight bits are kept.
    */
