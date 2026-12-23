@@ -1,4 +1,4 @@
-import { EveSpaceSceneRenderDriverSettings, Tr2ReflectionProbe } from "../trinity/index.js";
+import { EveSpaceSceneRenderDriverSettings, Tr2ReflectionProbe, Tr2ShadowMap } from "../trinity/index.js";
 
 /** The settings that are the driver's own members (EveSpaceSceneRenderDriver_Blue.cpp:148-241). */
 const DRIVER_SETTINGS = [ "antiAliasingQuality", "volumetricQuality", "aoQuality", "shadowQuality", "postProcessingQuality",
@@ -27,6 +27,9 @@ export class CjsLibraryGraphics
 
   /** The value of `liveReflections`. */
   _liveReflections = false;
+
+  /** The value of `shadowSplitMode`. */
+  _shadowSplitMode = Tr2ShadowMap.ShadowSplitMode.DYNAMIC;
 
   /** The main view's driver; null while there is none. */
   _driver = null;
@@ -113,6 +116,33 @@ export class CjsLibraryGraphics
   set shadowQuality(value)
   {
     this._SetDriverSetting("shadowQuality", value);
+    if (this._driver !== null) this._ApplyShadowSplitMode();
+  }
+
+  /**
+   * How the main view's sun cascades split the view (`Tr2ShadowMap.ShadowSplitMode`). DYNAMIC, the default, spaces
+   * the splits between the camera's clip planes (Tr2ShadowMap.cpp:100-118), so the near cascade fits what is near the
+   * camera: a character at a few metres gets millimetre texels, where STATIC's fixed 25 m first split gives it
+   * centimetre ones. STATIC keeps Carbon's fixed splits. Its near detail needs a front clip plane near the camera.
+   * Ours: Carbon has no such setting; it is the scene's shadow map's own member.
+   *
+   * @type {number}
+   * @returns {number} The stored value.
+   */
+  get shadowSplitMode()
+  {
+    return this._shadowSplitMode;
+  }
+
+  /**
+   * Stores the value and puts it on the main driver's scene's cascaded shadow map.
+   *
+   * @param {number} value The new value.
+   */
+  set shadowSplitMode(value)
+  {
+    this._shadowSplitMode = value;
+    if (this._driver !== null) this._ApplyShadowSplitMode();
   }
 
   /**
@@ -193,6 +223,7 @@ export class CjsLibraryGraphics
     this._driver = driver;
     for (const name of DRIVER_SETTINGS) driver[name] = this._settings[name];
     this._ApplyLiveReflections();
+    this._ApplyShadowSplitMode();
   }
 
   /**
@@ -216,6 +247,25 @@ export class CjsLibraryGraphics
   {
     this._settings[name] = value;
     if (this._driver !== null) this._driver[name] = value;
+  }
+
+  /**
+   * Gives the main driver's scene a cascaded shadow map in `shadowSplitMode` when it has none, and puts the mode on
+   * the one it has, as a change from outside reaches a shadow map (Tr2ShadowMap::OnModified, Tr2ShadowMap.cpp:66-93).
+   * The driver keeps a map its scene has while shadows are on and drops it while they are off
+   * (EveSpaceSceneRenderDriver.cpp:241-262), so the map it draws with has the mode from its first frame.
+   *
+   * @returns {void}
+   */
+  _ApplyShadowSplitMode()
+  {
+    const scene = this._driver.scene;
+    if (scene.cascadedShadowMap === null) scene.cascadedShadowMap = new Tr2ShadowMap();
+
+    const map = scene.cascadedShadowMap;
+    if (map.shadowSplitMode === this._shadowSplitMode) return;
+    map.shadowSplitMode = this._shadowSplitMode;
+    map.OnModified("shadowSplitMode");
   }
 
   /**

@@ -8,7 +8,7 @@ import { CjsLibraryGraphics } from "./CjsLibraryGraphics.js";
 import { DefaultConfiguration } from "./configuration.js";
 import { ImageIO } from "#imageio";
 import { Tr2EffectRes } from "../trinity/shader/Tr2EffectRes.js";
-import { trinity, TriDevice, Tr2Renderer, Tr2RenderContext_GetMainThreadRenderContext, EveSpaceSceneRenderDriver } from "../trinity/index.js";
+import { trinity, TriDevice, Tr2Renderer, Tr2RenderContext_GetMainThreadRenderContext, EveSpaceSceneRenderDriver, Tr2ShadowMap } from "../trinity/index.js";
 import { TR2SHADERMODEL } from "../global/consts/graphics/trinityEnums.js";
 import { SetEffectPathDefaults } from "#utils/effectPath";
 import { CjsAudMan } from "../audio/CjsAudMan.js";
@@ -431,6 +431,7 @@ for (const bag of [
   { name: "volumetricQuality", enum: Tr2VolumerticQuality },
   { name: "aoQuality", enum: AmbientOcclusionQuality },
   { name: "shadowQuality", enum: ShadowQuality, values: [ ShadowQuality.SHADOW_DISABLED, ShadowQuality.SHADOW_LOW, ShadowQuality.SHADOW_HIGH ] },
+  { name: "shadowSplitMode", enum: Tr2ShadowMap.ShadowSplitMode, values: [ Tr2ShadowMap.ShadowSplitMode.STATIC, Tr2ShadowMap.ShadowSplitMode.DYNAMIC ] },
   { name: "postProcessingQuality", enum: Quality, values: [ Quality.LOW, Quality.MEDIUM, Quality.HIGH ] },
   { name: "enableDistortion" },
   { name: "liveReflections", backend: Backend.WEBGPU },

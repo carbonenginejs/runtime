@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { cjs } from "../../../npm/dist/core/CjsLibrary.js";
-import { EveSpaceScene, EveSpaceSceneRenderDriver, EveSpaceSceneRenderDriverSettings, Tr2ReflectionProbe, Tr2Renderer } from "../../../npm/dist/trinity/index.js";
+import { EveSpaceScene, EveSpaceSceneRenderDriver, EveSpaceSceneRenderDriverSettings, Tr2ReflectionProbe, Tr2Renderer, Tr2ShadowMap } from "../../../npm/dist/trinity/index.js";
 import { Backend, SettingApplies, SettingCategory } from "../../../npm/dist/blue/exposure/meta.js";
 
 const { AntiAliasingQuality, AmbientOcclusionQuality, Quality, ShadowQuality, Tr2VolumerticQuality } = EveSpaceSceneRenderDriver;
@@ -22,7 +22,7 @@ function restore(t)
   t.after(() =>
   {
     cjs.graphics.Shutdown();
-    for (const name of [ ...Object.keys(DRIVER_SETTINGS), "liveReflections" ]) cjs.settings.SetValue(name, cjs.settings.GetDefault(name));
+    for (const name of [ ...Object.keys(DRIVER_SETTINGS), "liveReflections", "shadowSplitMode" ]) cjs.settings.SetValue(name, cjs.settings.GetDefault(name));
   });
 }
 
@@ -39,6 +39,12 @@ test("the main view's graphics settings are registered before there is a driver,
   }
   assert.equal(cjs.settings.GetSettingInfo("liveReflections").backend, Backend.WEBGPU, "the probe needs compute shaders");
   assert.equal(cjs.settings.GetDefault("liveReflections"), false);
+
+  const split = cjs.settings.GetSettingInfo("shadowSplitMode");
+  assert.equal(split.category, SettingCategory.GRAPHICS);
+  assert.equal(split.enum, Tr2ShadowMap.ShadowSplitMode);
+  assert.deepEqual(split.values, [ Tr2ShadowMap.ShadowSplitMode.STATIC, Tr2ShadowMap.ShadowSplitMode.DYNAMIC ]);
+  assert.equal(split.default, Tr2ShadowMap.ShadowSplitMode.DYNAMIC, "the near cascade fits what is near the camera");
 
   const shaderModel = cjs.settings.GetSettingInfo("shaderModel");
   assert.deepEqual(shaderModel.values, [ "low", "medium", "high" ]);
@@ -123,4 +129,47 @@ test("after Shutdown a change reaches no driver", t =>
   cjs.graphics.Shutdown();
   cjs.settings.SetValue("enableDistortion", false);
   assert.equal(main.enableDistortion, true);
+});
+
+test("the split mode reaches the main scene's cascaded shadow map, a new one when the scene has none", t =>
+{
+  restore(t);
+  const { STATIC, DYNAMIC } = Tr2ShadowMap.ShadowSplitMode;
+  const main = new EveSpaceSceneRenderDriver();
+  main.scene = new EveSpaceScene();
+  assert.equal(main.scene.cascadedShadowMap, null);
+
+  cjs.graphics.SetMainDriver(main);
+  const map = main.scene.cascadedShadowMap;
+  assert.notEqual(map, null, "the scene is given a map");
+  assert.equal(map.shadowSplitMode, DYNAMIC);
+
+  cjs.settings.SetValue("shadowSplitMode", STATIC);
+  assert.equal(main.scene.cascadedShadowMap, map, "the same map");
+  assert.equal(map.shadowSplitMode, STATIC);
+  assert.equal(map.splitValues[0], 25, "its OnModified puts Carbon's static splits back");
+
+  // The driver drops the map while shadows are off; turning them on again gives the scene a map in the mode.
+  cjs.settings.SetValue("shadowSplitMode", DYNAMIC);
+  main.scene.cascadedShadowMap = null;
+  cjs.settings.SetValue("shadowQuality", ShadowQuality.SHADOW_HIGH);
+  assert.notEqual(main.scene.cascadedShadowMap, null);
+  assert.equal(main.scene.cascadedShadowMap.shadowSplitMode, DYNAMIC);
+
+  const other = new EveSpaceSceneRenderDriver();
+  other.scene = new EveSpaceScene();
+  cjs.settings.SetValue("shadowSplitMode", STATIC);
+  assert.equal(other.scene.cascadedShadowMap, null, "another driver's scene takes none");
+});
+
+test("a scene with its own cascaded shadow map keeps it and takes the mode", t =>
+{
+  restore(t);
+  const main = new EveSpaceSceneRenderDriver();
+  main.scene = new EveSpaceScene();
+  const own = new Tr2ShadowMap();
+  main.scene.cascadedShadowMap = own;
+  cjs.graphics.SetMainDriver(main);
+  assert.equal(main.scene.cascadedShadowMap, own);
+  assert.equal(own.shadowSplitMode, Tr2ShadowMap.ShadowSplitMode.DYNAMIC);
 });
