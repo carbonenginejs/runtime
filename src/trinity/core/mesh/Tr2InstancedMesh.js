@@ -406,7 +406,7 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * Carbon prepares at resource load; our resource layer cannot import Trinity,
    * so preparation happens at first use, for loaded and assigned providers.
    *
-   * @adapted Ours: the instance declaration is prepared here at first use, as the resource layer cannot import trinity; elements keep the decoded mesh's type names
+   * @adapted
    * @carbon
    */
   CreateVertexDeclaration()

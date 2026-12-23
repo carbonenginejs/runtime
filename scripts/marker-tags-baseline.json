@@ -25,7 +25,7 @@
     "src/trinity/core/line/Tr2CurveLineSet.js": 1,
     "src/trinity/core/line/Tr2LineGraph.js": 1,
     "src/trinity/core/mesh/Tr2DirectInstanceData.js": 2,
-    "src/trinity/core/mesh/Tr2InstancedMesh.js": 4,
+    "src/trinity/core/mesh/Tr2InstancedMesh.js": 5,
     "src/trinity/core/mesh/Tr2Mesh.js": 1,
     "src/trinity/core/mesh/Tr2MeshArea.js": 9,
     "src/trinity/core/mesh/Tr2MeshBase.js": 2,
