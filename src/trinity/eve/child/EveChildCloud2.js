@@ -526,8 +526,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * Carbon does not check either buffer creation result; preserve that flow.
    *
    * @returns {boolean} Always true; buffer creation results are not checked.
-   * @adapted JavaScript has no overloads, so both buffers are created from AL descriptions. Ours: destroys the index
-   *   buffer before creating it, which Carbon does not and Create does itself.
+   * @adapted JavaScript has no overloads, so both buffers are created from AL descriptions.
    * @carbon
    */
   _OnPrepareResources()
@@ -537,7 +536,6 @@ export class EveChildCloud2 extends EveSpaceObjectChild
     {
       this._vertexBuffer.Create(Tr2BufferDescriptionAL.create__Stride(
         12, 8, Tr2GpuUsage.VERTEX_BUFFER, Tr2CpuUsage.NONE), EveChildCloud2._vertices, context);
-      this._indexBuffer.Destroy();
       this._indexBuffer.Create(Tr2BufferDescriptionAL.create__Stride(
         2, 36, Tr2GpuUsage.INDEX_BUFFER, Tr2CpuUsage.NONE), EveChildCloud2._indices, context);
     }
