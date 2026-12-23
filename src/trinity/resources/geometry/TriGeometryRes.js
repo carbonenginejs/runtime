@@ -1,4 +1,4 @@
-import { getResourceExtension } from "#utils/path";
+import { getResourceExtension, normalizeResourceExtension } from "#utils/path";
 import { CjsMeshConstructor, MeshPrefix } from "./CjsMeshConstructor.js";
 import { Tr2DeviceResource } from "../../core/device/Tr2DeviceResource.js";
 import { Tr2DeviceResourceState } from "../../core/device/deviceResourceState.js";
@@ -177,6 +177,22 @@ export class TriGeometryRes extends BlueAsyncRes
     applies: SettingApplies.LOAD
   })
   static eveAudioOcclusionLodFallback = true;
+
+  /**
+   * Ours: the reader the load reads a granny file with, set to read its file info, as Carbon's load does
+   * (GrannyGetFileInfo). The load reads `this.constructor.format`, so a subclass may carry other options.
+   *
+   * @type {CjsGr2Format}
+   */
+  static format = new CjsGr2Format({ grannyFileInfo: true });
+
+  /**
+   * Ours: the reader the load reads a `.cmf` file with, as Carbon's DoLoad reads one with ReadCMFFile
+   * (TriGeometryRes.cpp:571-596). The load reads `this.constructor.cmfFormat`.
+   *
+   * @type {CjsCmfFormat}
+   */
+  static cmfFormat = new CjsCmfFormat();
 
   /**
    * The CMF data each Granny payload reads as, keyed by the payload, so a replaced or released payload never reuses
@@ -2853,7 +2869,8 @@ export class TriGeometryRes extends BlueAsyncRes
   }
 
   /**
-   * Decode the native file, or the existing dynamic single-mesh projection.
+   * Decode the native file, or the existing dynamic single-mesh projection. A `.cmf` path reads with the CMF reader
+   * and any other with Granny's, as Carbon's DoLoad chooses (TriGeometryRes.cpp:571-603).
    *
    * @adapted
    * @returns {Promise<number>} A `BlueAsyncRes.LoadingResult`: LR_SUCCESS or LR_FAILED.
@@ -2873,7 +2890,7 @@ export class TriGeometryRes extends BlueAsyncRes
       {
         const resMan = blueService.resMan;
         const attempt = resMan._GetResourceLoad(this);
-        const format = resMan.GetFormat(getResourceExtension(request.path));
+        const format = this.constructor.format;
         const options = resMan._GetResourceRequest(this);
         const shared = await resMan.ReadFormatOnce(this, format, bytes, {
           ...options, formatOptions: { ...options.formatOptions, meshIndex: request.meshIndex }
@@ -2886,9 +2903,10 @@ export class TriGeometryRes extends BlueAsyncRes
     {
       const resMan = blueService.resMan;
       const attempt = resMan._GetResourceLoad(this);
-      const descriptor = blueService.resMan.GetResourceFormat(this);
-      data = await resMan.ReadFormatOnce(this, descriptor, this._dataStream.data,
-        resMan._GetResourceRequest(this));
+      const request = resMan._GetResourceRequest(this);
+      const format = normalizeResourceExtension(request.ext || getResourceExtension(this.GetPath())) === "cmf"
+        ? this.constructor.cmfFormat : this.constructor.format;
+      data = await resMan.ReadFormatOnce(this, format, this._dataStream.data, request);
       resMan._AssertResourceLoad(this, attempt);
     }
     const loaded = data.grannyFileInfo || data.grannyFileFormatRevision !== undefined
@@ -2971,7 +2989,6 @@ export class TriGeometryRes extends BlueAsyncRes
   {
     if (!this.GetPath().startsWith(MeshPrefix))
     {
-      blueService.resMan.GetResourceFormat(this);
       return super._DoOpenStream();
     }
     const request = CjsMeshConstructor.parseQuery(this.GetPath().slice(MeshPrefix.length));
