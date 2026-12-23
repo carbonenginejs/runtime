@@ -108,7 +108,8 @@ test("locator distributions rebuild and consume Carbon placement pools", () =>
 
   distribution.SetControllerVariable("Intensity", 0.5);
   assert.deepEqual(calls.at(-1), ["variable", "Intensity", 0.5]);
-  assert.equal(distribution.GetInitialPlacementData(99), null);
+  // Carbon tests only index >= size, so an unknown id (index -1) reads before the list (cpp:432; CE-403).
+  assert.throws(() => distribution.GetInitialPlacementData(99), TypeError);
   assert.equal(MarkerTag("EveBaseDistributionMethod", "AddEntity"), "implemented");
   assert.equal(MarkerTag("EveBaseDistributionMethod", "RegeneratePlacementData"), "adapted");
 });
