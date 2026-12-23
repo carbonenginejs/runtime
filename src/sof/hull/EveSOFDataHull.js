@@ -341,6 +341,9 @@ export class EveSOFDataHull extends IRoot
       let set = setIndices.get(sourceBanner.usage);
       if (set === undefined)
       {
+        // Bug (EveSOFDataMgr.h:382, EveSOFDataMgr.cpp:860-902; Carbon known defect CE-367): HullBannerData declares a
+        // visibilityGroup that GenerateHullData never writes, so it is indeterminate; nothing reads it, and ours leaves
+        // it out. Each banner item carries its own (cpp:891).
         set = { items: [], usage: sourceBanner.usage };
         setIndices.set(sourceBanner.usage, set);
         result.push(set);
@@ -408,8 +411,8 @@ export class EveSOFDataHull extends IRoot
    */
   static getBoosters(hull)
   {
-    // Latent bug (EveSOFDataMgr.h HullBoosterData; Carbon known defect CE-374): a hull with no booster keeps a default
-    // HullBoosterData whose alwaysOn and hasTrails are never initialized. Ours takes the booster record's defaults.
+    // Bug (EveSOFDataMgr.h:207-215; Carbon known defect CE-374): a hull with no booster keeps a default HullBoosterData
+    // whose alwaysOn and hasTrails are never initialized. Ours takes the booster record's defaults.
     const booster = hull.booster !== null ? hull.booster : new EveSOFDataHullBooster();
     const items = [];
     for (let index = 0; index < booster.items.length; index++)
@@ -479,7 +482,9 @@ export class EveSOFDataHull extends IRoot
           rotation: Array.from(locator.rotation),
           scaling: Array.from(locator.scaling),
           boneIndex: locator.boneIndex,
-          uniqueID: uniqueID++
+          uniqueID: uniqueID++,
+          // EveSOFDataMgr.h:41: EveSpaceObjectChild::NO_PART_TAG; SetupLocatorSets gives a part's locators its tag.
+          partTag: 0
         });
       }
       return uniqueID;

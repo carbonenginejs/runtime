@@ -79,6 +79,9 @@ test("Race owner hydration and copying preserve shared shapes and manager projec
   const manager = new EveSOFDataMgr();
   copy.booster.warpShape0 = null;
   assert.equal(manager.SetData({ hull: [], faction: [], race: [copy], material: [], pattern: [], layout: [], generic: {} }), true);
+  // Bug (EveSOFDataMgr.cpp:1446-1458; Carbon known defect CE-416): copyShape reads a null shape unchecked; ours throws.
+  assert.throws(() => manager.GetRaceData(copy.name), TypeError);
+  copy.booster.warpShape0 = new EveSOFDataBoosterShape();
   const projected = manager.GetRaceData(copy.name).boosters;
   assert.deepEqual(Array.from(projected.warpHaloColor), [1, 2, 3, 4]);
   assert.deepEqual(Array.from(projected.shape0.noiseAmplitureStart), [4, 5, 6, 7]);
@@ -87,6 +90,7 @@ test("Race owner hydration and copying preserve shared shapes and manager projec
   assert.equal(projected.gradient0ResPath, "res:/test/gradient.dds");
   assert.deepEqual(Array.from(projected.warpShape0.color), [0, 0, 0, 0]);
   assert.notEqual(projected.shape0.noiseAmplitureStart, copy.booster.shape0.noiseAmplitureStart);
+  copy.booster.warpShape0 = null;
   const bag = Written(copy);
   const restored = new DictReader().CreateObject({ _type: "EveSOFDataRace", ...bag });
   assert.equal(restored.booster.shape0, restored.booster.shape1);

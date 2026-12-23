@@ -46,4 +46,22 @@ export class EveSOFDataHullLightSetSpotLight extends EveSOFDataHullLightSetItem
   @type.float32
   outerAngle = 0;
 
+  /**
+   * The item's light data (EveSOFDataHullLightSetItem.getData) with the spot light's rotation and angles, and the type
+   * its constructor sets (EveSOFData.cpp:1021-1025).
+   *
+   * Ours: Carbon keeps m_data on the item; ours exposes its fields on the item.
+   * @param {EveSOFDataHullLightSetSpotLight} item The spot light item.
+   * @returns {import("./EveSOFDataHullLightSetItem.js").HullLightSetItemData} Its light data.
+   */
+  static getData(item)
+  {
+    const data = super.getData(item);
+    data.rotation = Array.from(item.rotation);
+    data.innerAngle = item.innerAngle;
+    data.outerAngle = item.outerAngle;
+    data.type = EveSOFDataHullLightSetItem.LightType.SPOT_LIGHT;
+    return data;
+  }
+
 }

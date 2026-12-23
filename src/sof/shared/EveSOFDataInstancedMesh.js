@@ -115,7 +115,7 @@ export class EveSOFDataInstancedMesh extends IRoot
         lastTransform0: transform0.slice(),
         lastTransform1: transform1.slice(),
         lastTransform2: transform2.slice(),
-        boneIndex: item.boneIndex | 0
+        boneIndex: item.boneIndex
       });
     }
     return {

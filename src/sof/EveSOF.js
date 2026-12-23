@@ -2650,7 +2650,7 @@ export class EveSOF extends IRoot
   {
     for (const controller of dna.GetHullControllers())
     {
-      if (((Number(controller.buildFilter) >>> 0) & (Number(buildFlags) >>> 0)) === 0) continue;
+      if ((controller.buildFilter & buildFlags) === 0) continue;
 
       // Bug (EveSOF.cpp:2252; Carbon known defect CE-397): a controller's group defaults to "primary"
       // (EveSOFData.cpp:300-302), and this filter runs for every hull, with no UsingSof6 gate as the spotlight and
@@ -4049,8 +4049,8 @@ export class EveSOF extends IRoot
             const blinkData = [
               item.blinkRate,
               item.blinkPhase,
-              Number(item.dutyCycle ?? 1),
-              Number(item.blinkMode ?? 0)
+              item.dutyCycle,
+              item.blinkMode
             ];
             planes.push(document.AddNode("EvePlaneSetItem", {
               boneIndex: Number(item.boneIndex ?? -1),
@@ -4105,7 +4105,7 @@ export class EveSOF extends IRoot
                   saturation: Number(light.saturation ?? 1),
                   index,
                   lightProfilePath: String(light.lightProfilePath ?? ""),
-                  fadeType: Number(item.blinkMode ?? 0),
+                  fadeType: item.blinkMode,
                   blinkPhase: item.blinkPhase,
                   blinkRate: item.blinkRate
                 }));
@@ -4611,7 +4611,8 @@ export class EveSOF extends IRoot
         if (!dna.IsInVisibilityData(EveSOFDataMgr.getVisibilityGroupHash(lightSet.visibilityGroup))) continue;
         for (const item of lightSet.items)
         {
-          const data = EveSOFDataHullLightSetItem.getData(item);
+          // Each light class writes its own data, as each one's constructor does (EveSOFData.cpp:1014-1025).
+          const data = item.constructor.getData(item);
           const lightKind = getLightKind(data.type);
           const color = dna.GetColorSet()[data.lightColor];
           if (!lightKind || !color) continue;
@@ -6166,21 +6167,19 @@ function propagateInstancedMeshInstances(sourceInstances, requestedOffsets)
 function clonePackedInstance(source)
 {
   return {
-    transform0: arrayValue(source.transform0, [1, 0, 0, 0]),
-    transform1: arrayValue(source.transform1, [0, 1, 0, 0]),
-    transform2: arrayValue(source.transform2, [0, 0, 1, 0]),
-    lastTransform0: arrayValue(source.lastTransform0, source.transform0 ?? [1, 0, 0, 0]),
-    lastTransform1: arrayValue(source.lastTransform1, source.transform1 ?? [0, 1, 0, 0]),
-    lastTransform2: arrayValue(source.lastTransform2, source.transform2 ?? [0, 0, 1, 0]),
-    boneIndex: Number(source.boneIndex ?? 0) | 0
+    transform0: source.transform0.slice(),
+    transform1: source.transform1.slice(),
+    transform2: source.transform2.slice(),
+    lastTransform0: source.lastTransform0.slice(),
+    lastTransform1: source.lastTransform1.slice(),
+    lastTransform2: source.lastTransform2.slice(),
+    boneIndex: source.boneIndex
   };
 }
 
 function unpackInstanceMatrix(source)
 {
-  const t0 = arrayValue(source.transform0, [1, 0, 0, 0]);
-  const t1 = arrayValue(source.transform1, [0, 1, 0, 0]);
-  const t2 = arrayValue(source.transform2, [0, 0, 1, 0]);
+  const t0 = source.transform0, t1 = source.transform1, t2 = source.transform2;
   return new Float32Array([
     t0[0], t1[0], t2[0], 0,
     t0[1], t1[1], t2[1], 0,

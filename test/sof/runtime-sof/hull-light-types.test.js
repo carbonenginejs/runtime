@@ -43,7 +43,7 @@ test("plain decoded hull-light identities retain point, textured point and spot 
     new EveSOFDataHullLightSetSpotLight()
   ];
   const { hull, nodes, live } = buildLights({ lightSets: [ lightSet({ items }) ] });
-  assert.deepEqual(hull.lightSets[0].items.map(value => EveSOFDataHullLightSetItem.getData(value).type), [ 0, 1, 2, 2, 2 ],
+  assert.deepEqual(hull.lightSets[0].items.map(value => value.constructor.getData(value).type), [ 0, 1, 2, 2, 2 ],
     "EveSOFData.cpp:1014-1025: each class's constructor sets the type, which no authored key overrides");
   assert.deepEqual(nodes.map(node => node.kind), [ "Tr2PointLight", "Tr2TexturedPointLight", "Tr2SpotLight", "Tr2SpotLight", "Tr2SpotLight" ]);
   assert.deepEqual(live.map(value => value.type), [ 1, 1, 2, 2, 2 ], "EveSOF.cpp:2809-2825 selects runtime light classes");
@@ -65,7 +65,7 @@ test("real cl1_t1 retains its eight SPOT and eight POINT lights through projecti
   assert.equal(raw.filter(isSpot).length, 8);
   assert.equal(raw.length, 16);
   const { hull, nodes, live } = buildLights(rawHull);
-  const projected = hull.lightSets.flatMap(value => value.items).map(EveSOFDataHullLightSetItem.getData);
+  const projected = hull.lightSets.flatMap(value => value.items).map(value => value.constructor.getData(value));
   assert.equal(projected.filter(value => value.type === 2).length, 8, "EveSOFDataMgr.cpp:1006 retains each constructor-derived type");
   assert.equal(projected.filter(value => value.type === 0).length, 8);
   assert.equal(nodes.filter(value => value.kind === "Tr2SpotLight").length, 8);

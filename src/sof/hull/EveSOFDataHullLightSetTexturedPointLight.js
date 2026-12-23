@@ -35,4 +35,20 @@ export class EveSOFDataHullLightSetTexturedPointLight extends EveSOFDataHullLigh
   @type.wpath("TriTextureRes")
   texturePath = "";
 
+  /**
+   * The item's light data (EveSOFDataHullLightSetItem.getData) with its texture, and the type its constructor sets
+   * (EveSOFData.cpp:1014-1018).
+   *
+   * Ours: Carbon keeps m_data on the item; ours exposes its fields on the item.
+   * @param {EveSOFDataHullLightSetTexturedPointLight} item The textured point light item.
+   * @returns {import("./EveSOFDataHullLightSetItem.js").HullLightSetItemData} Its light data.
+   */
+  static getData(item)
+  {
+    const data = super.getData(item);
+    data.texturePath = item.texturePath;
+    data.type = EveSOFDataHullLightSetItem.LightType.TEXTURED_POINT_LIGHT;
+    return data;
+  }
+
 }
