@@ -2,6 +2,7 @@ import { BeClasses, createInstance } from "#exposure/registry";
 // The readers GetReaderForStream makes through Blue's class factory (BlueResMan.cpp:802-803, :827-828).
 import "../formats/black/BlackReader.js";
 import "../formats/yaml/YamlReader.js";
+import "../formats/yaml/YamlWriter.js";
 import { StreamType } from "#consts/media";
 // Source: blue/src/BlueResMan.h
 // Source: blue/src/BlueResMan.cpp
@@ -182,7 +183,7 @@ let nextLocalValueIdentity = 1;
  *
  * @typedef {object} CjsResManUpdateOptions
  * @property {{maxTime?: number, now?: Function}} [prepare] The prepare loop's time slice in seconds (default
- *   `maxPrepareTime`) and a millisecond clock.
+ *   `mainThreadTimeSlice`) and a millisecond clock.
  * @property {boolean} [cache=true] `false` skips recorded-byte housekeeping for this update.
  * @property {false|CjsResManAutoPurgePumpOptions} [purge] `false` skips this update's automatic sweep; otherwise supplies its timestamp.
  */
@@ -293,8 +294,6 @@ export class BlueResMan extends IBlueResMan
    * the same load lock and revival. It reads
    * `motherLode`'s clock, because the manager stamps one activity time on
    * every handle (`activityTime`). Created in the constructor; null before.
-   *
-   * @carbon
    */
   loadObjectCache = null;
 
@@ -349,87 +348,65 @@ export class BlueResMan extends IBlueResMan
   _loadingThreadCount = this.maxConcurrentLoads;
 
   /**
-   * Main-thread prepare time slice in seconds. The value of Carbon's
-   * `m_mainThreadTimeSlice( 0.005f )` (BlueResMan.cpp:78).
+   * `m_mainThreadTimeSlice( 0.005f )` (BlueResMan.cpp:78): the seconds `Update` spends running the main queue's
+   * prepares each frame. The configuration's `maxPrepareTime` sets it.
    */
-  maxPrepareTime = 0.005;
+  mainThreadTimeSlice = 0.005;
 
   /**
    * `m_maxAllowedInPrepareQueue( 256 )` (BlueResMan.cpp:85): `Update` keeps
    * preparing past its time slice while more than this many are waiting
    * (BlueResMan.cpp:464).
-   *
-   * @carbon
    */
   maxAllowedInPrepareQueue = 256;
 
   /**
    * `m_pendingLoads` (BlueResMan.cpp:80): the background queue's size at the last `Update`.
-   *
-   * @carbon
    */
   pendingLoads = 0;
 
   /**
    * `m_pendingPrepares` (BlueResMan.cpp:81): the main queue's size at the last `Update`.
-   *
-   * @carbon
    */
   pendingPrepares = 0;
 
   /**
    * `m_loadQueueTimeAverage` (BlueResMan.cpp:86): seconds, from the background queue at the last `Update`.
-   *
-   * @carbon
    */
   loadQueueTimeAverage = 0;
 
   /**
    * `m_loadQueueTimeMax` (BlueResMan.cpp:87): seconds, from the background queue at the last `Update`.
-   *
-   * @carbon
    */
   loadQueueTimeMax = 0;
 
   /**
    * `m_prepareQueueTimeAverage` (BlueResMan.cpp:88): seconds, from the main queue at the last `Update`.
-   *
-   * @carbon
    */
   prepareQueueTimeAverage = 0;
 
   /**
    * `m_prepareQueueTimeMax` (BlueResMan.cpp:89): seconds, from the main queue at the last `Update`.
-   *
-   * @carbon
    */
   prepareQueueTimeMax = 0;
 
   /**
    * `m_preparesHandledLastTick` (BlueResMan.cpp:82): prepares the last `Update` ran.
-   *
-   * @carbon
    */
   preparesHandledLastTick = 0;
 
   /**
    * `m_preparesHandledPerTickMax` (BlueResMan.cpp:83): the most prepares one `Update` has run.
-   *
-   * @carbon
    */
   preparesHandledPerTickMax = 0;
 
   /**
    * `m_preparesHandledTotal` (BlueResMan.cpp:84): prepares run by every `Update`.
-   *
-   * @carbon
    */
   preparesHandledTotal = 0;
 
   /**
    * `m_mainThreadMaxTime` (BlueResMan.cpp:79): the longest prepare loop of one `Update`, in seconds.
-   *
-   * @carbon
    */
   mainThreadMaxTime = 0;
 
@@ -659,7 +636,7 @@ export class BlueResMan extends IBlueResMan
       maxPrepareTime: value =>
       {
         assertNonNegativeNumber(value, "BlueResMan maxPrepareTime");
-        this.maxPrepareTime = value;
+        this.mainThreadTimeSlice = value;
       },
       maxAllowedInPrepareQueue: value =>
       {
@@ -945,6 +922,30 @@ export class BlueResMan extends IBlueResMan
   }
 
   /**
+   * `ResetQueueStats` (BlueResMan.cpp:500-504): resets the background and main queues' wait statistics.
+   *
+   * @implemented
+   * @returns {void}
+   */
+  ResetQueueStats()
+  {
+    this._threadQueues[BlueResManQueue.BRMQ_BACKGROUND].ResetQueueStats();
+    this._threadQueues[BlueResManQueue.BRMQ_MAIN].ResetQueueStats();
+  }
+
+  /**
+   * `SetLoadingThreadPriority` (BlueResMan.cpp:516-519): sets the background queue's priority.
+   *
+   * @implemented
+   * @param {number} prio Positive for higher than normal, negative for lower.
+   * @returns {void}
+   */
+  SetLoadingThreadPriority(prio)
+  {
+    this._threadQueues[BlueResManQueue.BRMQ_BACKGROUND].SetPriority(prio);
+  }
+
+  /**
    * `SetLoadingThreadCount` (BlueResMan.cpp:521-529) - how many loads the
    * background queue runs at once, at least one.
    *
@@ -953,7 +954,6 @@ export class BlueResMan extends IBlueResMan
    *   count applies to the next loads without a stop, and the queue is pumped
    *   in case the count rose.
    * @param {number} n The count; below 1 becomes 1.
-   * @carbon
    */
   SetLoadingThreadCount(n) {
     if (n < 1) n = 1;
@@ -1059,6 +1059,45 @@ export class BlueResMan extends IBlueResMan
    */
   SaveObjectW(_object, _path) {
     throw new Error("BlueResMan.SaveObjectW is not implemented.");
+  }
+
+  /**
+   * Carbon `PySaveObjectToYamlString` (BlueResMan_Blue.cpp:51-81), exposed as SaveObjectToYamlString: the object
+   * written as YAML text, the contents of the .red file SaveObject writes. Python's argument check is left out.
+   *
+   * @implemented
+   * @param {object} obj The object.
+   * @returns {string} The text.
+   */
+  SaveObjectToYamlString(obj)
+  {
+    return createInstance("YamlWriter").WriteObjectToString(obj);
+  }
+
+  /**
+   * Carbon `LoadObjectWithoutInitializeFromScript` (BlueResMan.cpp:1010-1014), exposed as
+   * LoadObjectWithoutInitialize: LoadObject with `LDOBJ_DONT_INITIALIZE`.
+   *
+   * @implemented
+   * @param {string} path Resource path.
+   * @returns {Promise<?object>} The object, or null.
+   */
+  LoadObjectWithoutInitialize(path)
+  {
+    return this.LoadObject(path, LOADOBJECT_INIT_FLAG.LDOBJ_DONT_INITIALIZE);
+  }
+
+  /**
+   * Carbon `PyLoadObjectFromYamlString` (BlueResMan.cpp:845-883), exposed as LoadObjectFromYamlString: the object
+   * the YAML text describes, read from a memory stream, or null. Python's argument check is left out.
+   *
+   * @implemented
+   * @param {string} yaml YAML text.
+   * @returns {?object} The object, or null.
+   */
+  LoadObjectFromYamlString(yaml)
+  {
+    return createInstance("YamlReader").ReadFromStream(new TextEncoder().encode(yaml));
   }
 
   /**
@@ -3671,14 +3710,14 @@ export class BlueResMan extends IBlueResMan
    * `Update` reads its count and time for Carbon's statistics; `Wait` runs
    * it too. Nothing else runs prepare work.
    *
-   * @param {object} [options={}] `maxTime` (seconds, default `maxPrepareTime`) and a `now` clock in milliseconds.
+   * @param {object} [options={}] `maxTime` (seconds, default `mainThreadTimeSlice`) and a `now` clock in milliseconds.
    * @returns {{processed: number, elapsed: number}} Entries run, and milliseconds spent.
    */
   _RunMainThreadQueue(options = {}) {
     const main = this._threadQueues[BlueResManQueue.BRMQ_MAIN];
     const background = this._threadQueues[BlueResManQueue.BRMQ_BACKGROUND];
     const now = typeof options.now === "function" ? options.now : BlueResMan._defaultQueueNow;
-    const timeSlice = (options.maxTime ?? this.maxPrepareTime) * 1000;
+    const timeSlice = (options.maxTime ?? this.mainThreadTimeSlice) * 1000;
     const startedAt = now();
     let processed = 0;
     let elapsed = 0;
@@ -4926,6 +4965,11 @@ for (const method of [ "ReserveBackgroundLoadMemory", "ReleaseBackgroundLoadMemo
   meta.decorateMethod(BlueResMan, method, meta.noop);
 }
 // Our two sweep tunables are doubles, so Blue reads their value and accepts a number; an untyped row reads null.
+meta.decorateField(BlueResMan, "loadObjectCache", type.object.ref("MotherLode"));
+for (const name of [ "mainThreadTimeSlice", "mainThreadMaxTime", "loadQueueTimeAverage", "loadQueueTimeMax", "prepareQueueTimeAverage",
+  "prepareQueueTimeMax" ]) meta.decorateField(BlueResMan, name, type.float32);
+for (const name of [ "pendingLoads", "pendingPrepares", "preparesHandledLastTick", "preparesHandledPerTickMax", "preparesHandledTotal",
+  "maxAllowedInPrepareQueue" ]) meta.decorateField(BlueResMan, name, type.uint32);
 meta.decorateField(BlueResMan, "autoPurgeIntervalMilliseconds", type.float64);
 meta.decorateField(BlueResMan, "autoPurgeMaxIdleMilliseconds", type.float64);
 // Carbon's method rows: BlueResMan_Blue.cpp:236-356.
@@ -4934,14 +4978,35 @@ be.define({
   // BlueResMan.h:21-23: the C++ base list, in Carbon's order.
   inherit: [ IBlueResMan, IBlueEvents ],
   interfaces: [ IBlueResMan ],
+  // Left out: loadObjectCacheEnabled, loadObjectTimeSlice, backgroundLoadMemoryBudget and
+  // backgroundLoadMemoryInUse (BlueResMan_Blue.cpp:90-153), whose behaviour ours does not have.
   members: [
+    [ be.ATTR, "loadObjectCache", be.READ ],
+    [ be.ATTR, "mainThreadTimeSlice", be.READWRITE ],
+    [ be.ATTR, "mainThreadMaxTime", be.READWRITE ],
+    [ be.ATTR, "pendingLoads", be.READ ],
+    [ be.ATTR, "pendingPrepares", be.READ ],
+    [ be.ATTR, "preparesHandledLastTick", be.READ ],
+    [ be.ATTR, "preparesHandledPerTickMax", be.READWRITE ],
+    [ be.ATTR, "preparesHandledTotal", be.READ ],
+    [ be.ATTR, "maxAllowedInPrepareQueue", be.READWRITE ],
+    [ be.ATTR, "loadQueueTimeAverage", be.READ ],
+    [ be.ATTR, "loadQueueTimeMax", be.READ ],
+    [ be.ATTR, "prepareQueueTimeAverage", be.READ ],
+    [ be.ATTR, "prepareQueueTimeMax", be.READ ],
     [ be.METHOD, "GetResource", be.WRAP_OPTIONAL_ARGS, 1 ],
     [ be.METHOD, "GetResourceW", be.WRAP ],
     [ be.METHOD, "LoadObject", be.WRAP ],
     [ be.METHOD, "SaveObject" ],
+    [ be.METHOD, "SaveObjectToYamlString" ],
+    [ be.METHOD, "LoadObjectWithoutInitialize", be.WRAP ],
+    [ be.METHOD, "LoadObjectFromYamlString" ],
     [ be.METHOD, "Wait", be.WRAP ],
     [ be.METHOD, "WaitUrgent", be.WRAP ],
     [ be.METHOD, "SetUrgentResourceLoads", be.WRAP ],
+    [ be.METHOD, "ResetQueueStats", be.WRAP ],
+    [ be.METHOD, "SetLoadingThreadPriority", be.WRAP ],
+    [ be.METHOD, "SetLoadingThreadCount", be.WRAP ],
     [ be.METHOD, "RegisterResourceConstructor", be.WRAP ],
     [ be.METHOD, "UnregisterResourceConstructor", be.WRAP ],
     [ meta.ATTR, "autoPurgeIntervalMilliseconds", meta.READWRITE ],

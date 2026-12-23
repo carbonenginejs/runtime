@@ -135,7 +135,7 @@ test("resMan's budgets are settings on blue.resMan, and its Update applies a cha
   {
     blue.settings.SetValues({ resources: { resManMaxConcurrentLoads: 3, resManCacheSize: 1024, resManLoadObjectCacheSize: 2048, resManUseWorkerLoading: false, resManMaxPrepareTime: 0.01 } });
     assert.equal(resMan.maxConcurrentLoads, 3);
-    assert.equal(resMan.maxPrepareTime, 0.01, "a plain member applies at once");
+    assert.equal(resMan.mainThreadTimeSlice, 0.01, "a plain member applies at once");
     assert.notEqual(resMan.motherLode.GetCacheSize(), 1024, "a setter-applied one waits for Update");
     resMan.Update({ purge: false });
     assert.equal(resMan.motherLode.GetCacheSize(), 1024);

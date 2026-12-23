@@ -170,7 +170,7 @@ blue.callbackMan = BeCallbackMan;
 // an instance, so each is one registerSetting. Update applies a change that goes through a setter.
 import { registerSetting, SettingCategory } from "#exposure/meta";
 for (const [ name, key ] of [
-  [ "resManMaxPrepareTime", "maxPrepareTime" ],
+  [ "resManMaxPrepareTime", "mainThreadTimeSlice" ],
   [ "resManMaxAllowedInPrepareQueue", "maxAllowedInPrepareQueue" ],
   [ "resManUrgentResourceLoads", "urgentResourceLoads" ],
   [ "resManMaxConcurrentLoads", "maxConcurrentLoads" ],
