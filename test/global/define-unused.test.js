@@ -40,8 +40,7 @@ test("a name cannot be both unused and defined", () =>
 test("the BlueClasses stubs are unused, not notImplemented", () =>
 {
   const classes = new BlueClasses();
-  for (const name of [ "FindVariable", "UpdateObjectCount", "ProcessPendingDeletes",
-    "SetPendingDeletesEnabled", "IsPendingDeletesEnabled", "RegisterThunker" ])
+  for (const name of [ "FindVariable", "UpdateObjectCount", "ProcessPendingDeletes", "RegisterThunker" ])
   {
     assert.throws(() => classes[name](), CjsUnusedMethodError, name);
   }

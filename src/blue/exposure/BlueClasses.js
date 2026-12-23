@@ -36,7 +36,7 @@ import { exposure as be } from "#be";
 // blueexposure/TypeInfo.cpp:66-190 (PyGetTypeInfo), blueexposure/Find.cpp:147-246
 // (FindSingle, PyFindImpl).
 import { createInstance, unregisterClass, getClassRegistration, getClassRegistrations, getRegisteredConstructor, BeClasses, setBeClasses } from "./registry.js";
-import { meta } from "#schema";
+import { meta, type } from "#schema";
 import { IBlueClasses } from "./interfaces/IBlueClasses.js";
 import { BlueRttiType } from "./BlueRttiType.js";
 import { Copier } from "./Copier.js";
@@ -410,6 +410,77 @@ export class BlueClasses extends IBlueClasses
    */
   ProcessAllPendingDeletes()
   {
+  }
+
+  /**
+   * `m_maxTimeForPendingDeletes( 1.0f )` (BlueClasses.cpp:241) [READWRITE]: the milliseconds a frame spends ending
+   * pending deletes, held by the desMan, which ends them here (`CjsBlueDesMan.maxTimeForPendingDeletes`).
+   *
+   * @type {number}
+   */
+  get maxTimeForPendingDeletes()
+  {
+    return this.graph.desMan.maxTimeForPendingDeletes;
+  }
+
+  set maxTimeForPendingDeletes(value)
+  {
+    this.graph.desMan.maxTimeForPendingDeletes = value;
+  }
+
+  /**
+   * `m_maxPendingDeletes( 10000 )` (BlueClasses.cpp:242) [READWRITE]: above this many waiting, a frame keeps ending
+   * past its time; held by the desMan (`CjsBlueDesMan.maxPendingDeletes`).
+   *
+   * @type {number}
+   */
+  get maxPendingDeletes()
+  {
+    return this.graph.desMan.maxPendingDeletes;
+  }
+
+  set maxPendingDeletes(value)
+  {
+    this.graph.desMan.maxPendingDeletes = value;
+  }
+
+  /**
+   * `SetPendingDeletesEnabled` (BlueClasses.cpp:563-566): whether objects end at the end of the frame rather than at
+   * once.
+   *
+   * @adapted JavaScript has no reference count to tell that nothing else uses an object, so deletion always waits for the claims walk
+   * @param {boolean} _b Ignored.
+   * @returns {void}
+   */
+  SetPendingDeletesEnabled(_b)
+  {
+  }
+
+  /**
+   * `IsPendingDeletesEnabled` (BlueClasses.cpp:568-571): true, as deletion always waits.
+   *
+   * @adapted JavaScript has no reference count to tell that nothing else uses an object, so deletion always waits for the claims walk
+   * @returns {boolean} True.
+   */
+  IsPendingDeletesEnabled()
+  {
+    return true;
+  }
+
+  /**
+   * Blue's `pendingDeletesEnabled` property (BlueClasses_Blue.cpp:391-398), over IsPendingDeletesEnabled and
+   * SetPendingDeletesEnabled.
+   *
+   * @type {boolean}
+   */
+  get pendingDeletesEnabled()
+  {
+    return this.IsPendingDeletesEnabled();
+  }
+
+  set pendingDeletesEnabled(value)
+  {
+    this.SetPendingDeletesEnabled(value);
   }
 
   /**
@@ -1074,6 +1145,9 @@ export class BlueClasses extends IBlueClasses
 
 
 // Carbon's exposure: BlueClasses_Blue.cpp:311-444.
+meta.decorateField(BlueClasses, "maxTimeForPendingDeletes", type.float32);
+meta.decorateField(BlueClasses, "maxPendingDeletes", type.uint32);
+meta.decorateField(BlueClasses, "pendingDeletesEnabled", type.boolean);
 be.define({
   name: "BlueClasses",
   // BlueClasses.h:23: the C++ base list, in Carbon's order.
@@ -1081,7 +1155,6 @@ be.define({
   unused: [
     "FindVariable", "UpdateObjectCount",
     "ProcessPendingDeletes",
-    "SetPendingDeletesEnabled", "IsPendingDeletesEnabled",
     "RegisterThunker"
   ],
   interfaces: [ IBlueClasses ],
@@ -1093,6 +1166,9 @@ be.define({
     [ be.METHOD, "GetWrapperList" ],
     [ be.METHOD, "LiveList" ],
     [ be.METHOD, "ProcessAllPendingDeletes", be.WRAP ],
+    [ be.ATTR, "maxTimeForPendingDeletes", be.READWRITE ],
+    [ be.ATTR, "maxPendingDeletes", be.READWRITE ],
+    [ be.PROP, "pendingDeletesEnabled" ],
     [ be.METHOD, "Copy" ],
     [ be.METHOD, "Find" ],
     [ be.METHOD, "GetTypeInfo" ],
