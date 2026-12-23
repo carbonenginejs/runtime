@@ -27,7 +27,7 @@ const RECOMBINE_EFFECT_PATH = "res:/Graphics/Effect/Managed/Space/SpaceObject/V5
  *
  * Modelled on: Tr2SSSSS (trinity/trinity/Tr2SSSSS.cpp:66-185)
  */
-@meta.define({ name: "CjsSkinScatter", inherit: [ IRoot ] })
+@meta.define({ name: "CjsSkinScatter", inherit: [ IRoot ], interfaces: [ IRoot ] })
 export class CjsSkinScatter extends IRoot
 {
 
