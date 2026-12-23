@@ -211,7 +211,8 @@ export class EveEllipsoidVolume extends IEveVolume
    * Appends random points expressed in ellipsoid-local space, centred on the ellipsoid rather than offset by its position, split between the inner ellipsoid and the shell by their volume ratio biased with fallOffFactor.
    *
    * @adapted JavaScript has no C rand(): carbonRandom.triFloatRandom01 supplies the 0..1 draws; the count is truncated
-   *   to an integer.
+   *   to a non-negative integer. The direction and each point are new vec3s, and the arithmetic is in doubles with
+   *   Math.PI where Carbon uses float TRI_2PI.
    * @param points Caller-owned array the new points are pushed onto.
    * @param {number} howManyToAdd How many points to append; truncated to an integer.
    * @param excludeInnerVolume Keeps every point in the shell between the inner and outer shapes.

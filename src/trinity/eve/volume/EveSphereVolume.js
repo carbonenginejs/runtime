@@ -116,7 +116,8 @@ export class EveSphereVolume extends IEveVolume
    * Appends random points expressed relative to the sphere centre rather than offset by its position, spread in direction uniformly over the sphere and in distance between the inner and outer radius as shaped by fallOffFactor.
    *
    * @adapted JavaScript has no C rand(): carbonRandom.triFloatRandom01 supplies the 0..1 draws; the count is truncated
-   *   to an integer.
+   *   to a non-negative integer. One loop tests excludeInnerVolume per point where Carbon has a loop for each case,
+   *   each point is a new vec3, and the arithmetic is in doubles with Math.PI where Carbon uses float TRI_2PI.
    * @param points Caller-owned array the new points are pushed onto.
    * @param {number} howManyToAdd How many points to append; truncated to an integer.
    * @param excludeInnerVolume Keeps every point outside the inner radius.
