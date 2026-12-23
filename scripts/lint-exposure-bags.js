@@ -31,6 +31,9 @@
 // exposed name: PROP_RO for READ, PROP_PERSISTED for READWRITE | PERSIST.
 // MAP_FUNCTION rows are skipped: they register module functions
 // (BlueRegistration.h:226-230), not members of the enclosing class.
+// Python construction rows are skipped on both sides: the exposed name
+// `__init__`, or a row mapping `__init__`, `Py__init__` or `py__init__`.
+// Construction has no JavaScript method, so its row goes with the method.
 //
 // Classes with no bag are not read. Findings are a shrink-only baseline
 // (exposure-bag-baseline.json): a new one fails, and one that is fixed must be
@@ -52,10 +55,25 @@ const defaultReports = path.resolve(root, "..", "tools-core", "scripts", "carbon
 const REPORT_FILES = [ "latest.json", "trinity-root-latest.json" ];
 
 /**
- * A Python glue method's name: PyX or _PyX (py__init__ too, TriStepClear_Blue.cpp:80-82), XFromScript,
- * or XPython (Tr2HostBitmap's CopyFromRenderTargetPython, Tr2HostBitmap_Blue.cpp:476-478).
+ * A Python glue method's name: PyX or _PyX (py__init__ too, TriStepClear_Blue.cpp:80-82), XFromScript, or XPython
+ * (Tr2HostBitmap's CopyFromRenderTargetPython, Tr2HostBitmap_Blue.cpp:476-478).
  */
 export const GLUE_METHOD = /^_?[Pp]y(?=[A-Z_])|FromScript$|Python$/;
+
+/** The C++ methods Python construction maps (AudEmitter_Blue.cpp:52-55, TriStepClear_Blue.cpp:80-82, Tr2GpuBuffer.h:74). */
+const PYTHON_CONSTRUCTION = new Set([ "__init__", "Py__init__", "py__init__" ]);
+
+/**
+ * Whether a method row is Python construction: exposed as `__init__`, or mapping one of construction's C++ methods.
+ *
+ * @param {string} name The exposed name.
+ * @param {string|null|undefined} method The C++ method or JS key the row maps.
+ * @returns {boolean} True for a construction row, which no bag is expected to carry.
+ */
+export function isPythonConstruction(name, method)
+{
+    return name === "__init__" || (typeof method === "string" && PYTHON_CONSTRUCTION.has(method.split("::").pop()));
+}
 
 /** Carbon's EDITFLAGS (blueexposure/include/BlueTypes.h:283-311). */
 export const EDIT_FLAGS = {
@@ -307,7 +325,9 @@ export function compareBag(bag, rows)
         findings.push({ key: `chainTo ${bag.chainTo} extra`, detail: `the bag chains to ${bag.chainTo}; Carbon does not.` });
 
     // Member rows, paired by family and exposed name, in order of occurrence.
-    const carbonMembers = rows.filter(row => [ "ATTR", "PROP", "METHOD", "ICACHEABLE" ].includes(row.kind)).map(row => ({ ...carbonRow(row), row }));
+    const carbonMembers = rows
+        .filter(row => [ "ATTR", "PROP", "METHOD", "ICACHEABLE" ].includes(row.kind) && !(row.kind === "METHOD" && isPythonConstruction(row.name, row.target)))
+        .map(row => ({ ...carbonRow(row), row }));
     for (const carbon of carbonMembers) if (carbon.family === "ATTR") carbon.keys = attributeKeys(carbon);
     // One member under a second exposed name (EveChildSpherePin m_pinColor as "pinColor", then "color": _Blue.cpp:17-18) lands on the
     // key of the member's first row.
@@ -320,6 +340,7 @@ export function compareBag(bag, rows)
     const pairs = [];
     for (const member of bag.members)
     {
+        if (member.kind === "METHOD" && isPythonConstruction(member.name, member.key)) continue;
         const index = unpaired.findIndex(carbon => carbon.family === family(member.kind) && carbon.name === member.name);
         if (index === -1)
         {

@@ -117,7 +117,7 @@ test("a method that maps Python glue lands on the glue, or on its exposed name",
 {
     const glue = target => [ row("METHOD", { name: "Register", target, macro: "MAP_METHOD_AND_WRAP" }) ];
     const source = key => bagSource({ rows: [ `[ be.METHOD, "Register", be.WRAP${key ? `, "${key}"` : ""} ]` ], interfaces: "[]", chainTo: null });
-    for (const target of [ "PyRegister", "_PyRegister", "py__init__", "RegisterFromScript", "RegisterPython" ])
+    for (const target of [ "PyRegister", "_PyRegister", "RegisterFromScript", "RegisterPython" ])
     {
         assert.deepEqual(keys(source(null), glue(target)), [], target);
         assert.deepEqual(keys(source(target), glue(target)), [], target);
@@ -164,6 +164,18 @@ test("interfaces and chainTo compare as sets; MAP_INTERFACE of IRoot or the clas
 test("MAP_FUNCTION rows are module functions and never expected in a bag", () =>
 {
     assert.ok(!keys(bagSource()).some(key => key.includes("MakeFixture")));
+});
+
+test("Python construction rows are ignored on both sides, so a bag is clean with or without them", () =>
+{
+    const withInit = [
+        ...fixtureRows(),
+        row("METHOD", { name: "__init__", target: "Fixture::Py__init__", macro: "MAP_METHOD_AND_WRAP" }),
+        row("METHOD", { name: "__init__", target: "Fixture::SetBehavior", macro: "MAP_METHOD_AND_WRAP_OPTIONAL_ARGS", numOptional: 1 })
+    ];
+    assert.deepEqual(keys(bagSource(), withInit), []);
+    assert.deepEqual(keys(bagSource({ rows: [ ...members, "[ be.METHOD, \"__init__\", be.WRAP ]" ] }), withInit), []);
+    assert.deepEqual(keys(bagSource({ rows: [ "[ be.METHOD, \"__init__\", be.WRAP, \"py__init__\" ]", ...members ] })), []);
 });
 
 test("an indexed member is ATTR_INDEX, keyed by the array member's name", () =>

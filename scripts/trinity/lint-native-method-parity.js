@@ -67,7 +67,8 @@ const C_MEMORY = /^(memcpy|memset|memmove|memcmp|CCP_MALLOC|CCP_FREE|CCP_NEW)$/;
 // method a port can own.
 const CPP_ALLOCATION = /^(new|delete|reset)$/;
 
-const NON_METHOD = /^(~|operator\b|EXPOSE_TO_BLUE$|TYPEDEF_|BLUE_|Py__|PyNew$|bool$|void$|throw$)/;
+// `__init__` is Python construction (Tr2GpuBuffer.h:74), which has no JavaScript method, as `Py__` covers Py__init__.
+const NON_METHOD = /^(~|operator\b|EXPOSE_TO_BLUE$|TYPEDEF_|BLUE_|Py__|PyNew$|__init__$|bool$|void$|throw$)/;
 
 // Python glue (PyX, XFromScript, XPython) is not a method a port owns: where Carbon maps glue, the exposed
 // method takes the exposed name and the glue's body less its argument unpacking, and lint-exposure-bags checks that
