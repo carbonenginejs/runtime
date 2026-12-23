@@ -28,7 +28,7 @@ import { perlin1DCarbon } from "#math/noise";
     [ be.ATTR, "alpha", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "speed", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "beta", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "N", be.READWRITE | be.PERSIST, "n" ]
+    [ be.ATTR, "N", be.READWRITE | be.PERSIST ]
   ]
 })
 export class TriPerlinCurve extends ITriScalarFunction
@@ -84,11 +84,9 @@ export class TriPerlinCurve extends ITriScalarFunction
   @type.float32
   beta = 2;
 
-  /** Native mN exposed as N; n retains the existing JavaScript storage spelling. */
-
-
+  /** mN (int) [READWRITE, PERSIST], exposed as "N" (TriSequencer_Blue.cpp:173). */
   @type.int32
-  n = 3;
+  N = 3;
 
   /**
    * Native mLastUpdated cache sentinel; Update(-1) initially retains mValue.
@@ -156,7 +154,7 @@ export class TriPerlinCurve extends ITriScalarFunction
       position = (position + this._startOffset) * this.speed;
     }
 
-    const noise = TriPerlinCurve.PerlinNoise1D(position, this.alpha, this.beta, this.n);
+    const noise = TriPerlinCurve.PerlinNoise1D(position, this.alpha, this.beta, this.N);
     return ((noise + 1) / 2) * this.scale + this.offset;
   }
 

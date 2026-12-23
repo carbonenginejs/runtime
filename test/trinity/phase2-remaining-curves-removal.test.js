@@ -39,12 +39,12 @@ for (const [Type, values, query] of [
   assert.equal(list.GetAt(0), clone);
 });
 
-test("Perlin canonical N roundtrips through n storage while phase and cache remain private", () =>
+test("Perlin canonical N roundtrips through its storage while phase and cache remain private", () =>
 {
   assert.deepEqual(memberRows(TriPerlinCurve).map(field => field.name),
     ["name", "value", "offset", "scale", "alpha", "speed", "beta", "N"]);
   const curve = new DictReader().CreateObject({ _type: "TriPerlinCurve", N: 5 });
-  assert.equal(curve.n, 5);
+  assert.equal(curve.N, 5);
   curve.value = 123;
   assert.equal(curve.Update(-1), 123);
   curve.Update(2);
@@ -52,7 +52,7 @@ test("Perlin canonical N roundtrips through n storage while phase and cache rema
   assert.equal(curve.Update(2), 456);
   assert.notEqual(curve.Update(3), 456);
   const clone = new Copier().CloneTo(curve);
-  assert.equal(clone.n, 5);
+  assert.equal(clone.N, 5);
   assert.equal(clone._lastUpdated, -1);
   const written = clone.GetValues();
   assert.equal(written.N, 5);
@@ -133,7 +133,7 @@ test("Bone native time gates precede Carbon's Interpolate on a skinned object", 
 test("child damage overlay clones plain Perlin authored values through Blue Copier", () =>
 {
   const parent = new EveSpaceObject2(), source = new TriPerlinCurve();
-  source.n = 7;
+  source.N = 7;
   source.name = "flicker";
   source.offset = 2;
   source.Update(2);
@@ -150,7 +150,7 @@ test("child damage overlay clones plain Perlin authored values through Blue Copi
   assert.equal(parent.EnsureChildDamageOverlay({ owner, partTag: 1, count: 0, start: 0 }), overlay);
   assert.ok(clone instanceof TriPerlinCurve);
   assert.notEqual(clone, source);
-  assert.equal(clone.n, 7);
+  assert.equal(clone.N, 7);
   assert.equal(clone.name, "flicker");
   assert.equal(clone.offset, 2);
   assert.equal(clone._lastUpdated, -1);

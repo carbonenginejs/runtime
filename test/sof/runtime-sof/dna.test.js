@@ -3834,7 +3834,7 @@ test("SOF emits and hydrates Carbon impact overlays and preserves the HULL shiel
   assertValueKeys(document);
   const hydrated = { root: await sof.BuildObjectFromValues(document) };
   const overlay = hydrated.root.impactOverlay;
-  assert.equal(overlay.GetDamageOverlay().GetHullDamageFlickerCurve().n, 4);
+  assert.equal(overlay.GetDamageOverlay().GetHullDamageFlickerCurve().N, 4);
   assert.equal(overlay.GetDamageOverlay().damageLocatorCount, 2, "Carbon keeps the count on the damage overlay");
   assert.equal(overlay.HasShieldEllipsoid(), true);
   assert.equal(overlay.mesh.geometryResPath, "res:/shield.gr2");
