@@ -193,7 +193,10 @@ export class Tr2Denoiser extends INotify
    * renderContext ) (cpp:59-162), named by its inserted index parameter: renders
    * into array slice index of the result. Same adaptations as Apply.
    *
-   * @adapted JavaScript has no overloads or destructors: named by its index argument, and pass handles are freed explicitly
+   * @adapted JavaScript has no overloads or destructors: named by its index argument, pass handles are freed explicitly
+   *   in a finally block that also pops the render target and depth buffer, and an invalid source or depth returns null
+   *   where Carbon returns an empty handle; takes an unused renderer argument, treats a null normals as Carbon's
+   *   invalid Tr2TextureAL, and omits the GPU_REGION markers
    * @param {object} source The noisy texture, as a pool handle.
    * @param {object} depth The scene depth buffer.
    * @param {object|null} normals Optional normals; absence selects a permutation.

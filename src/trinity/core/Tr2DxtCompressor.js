@@ -36,7 +36,12 @@ export class Tr2DxtCompressor
      * @param {boolean} [cancel=false] When true, nothing is encoded and false is returned.
      * @param {number} [quality=2] The `Tr2DxtCompressionSquishQuality` passed to the encoder.
      * @returns {boolean} Whether the surface was encoded into `output`.
-     * @adapted synchronous JavaScript cannot see a cancel flag change mid-call; Ours: libsquish encodes the realtime modes, and output is published only when the encode completes
+     * @adapted synchronous JavaScript cannot see a cancel flag change mid-call: cancel is a value, and a true cancel
+     *   returns false before encoding where Carbon's encoders stop early and it still returns true; cancel and quality
+     *   have defaults Carbon lacks; any encoder error, an unknown quality among them, returns false where Carbon falls
+     *   back to range fit; Ours: libsquish encodes the realtime modes and the KBC4 and KBC5 modes Carbon returns false
+     *   for, every mode writes its block rows at outputPitch, partial blocks clamp their source reads, the YCoCg mode
+     *   leaves the input unchanged, and output is published only when the encode completes
      */
     static Tr2DxtCompressSurface(format, input, width, height, output, outputPitch, cancel = false, quality = 2)
     {
@@ -79,7 +84,12 @@ export class Tr2DxtCompressor
      * @param {number} [quality=-1] The squish quality; -1 is `COMPRESS_SQUISH_QUALITY_DEFAULT`.
      * @param {object} [options={}] Extra encode inputs: `sourceFormat` and `inputPitch`.
      * @returns {Promise<boolean>} Resolves to whether the surface was encoded into `output`.
-     * @adapted a browser worker is asynchronous: returns a Promise; Ours: libsquish encodes the realtime modes, and output is published only when the encode completes
+     * @adapted a browser worker is asynchronous: returns a Promise where Carbon yields the tasklet until the control is
+     *   done, and there is no CanYield test; a control with a task running throws, one already cancelling resolves
+     *   false without queueing, and the control's done flag is reset at the start; quality defaults to -1 and an
+     *   options argument carries sourceFormat and inputPitch, neither in Carbon; a failed or cancelled encode resolves
+     *   false where Carbon's result can be uninitialized, and a missing BeCallbackMan runner rethrows; Ours: libsquish
+     *   encodes the realtime modes, and output is published only when the encode completes
      */
     static async Tr2DxtCompressSurfaceAsync(format, input, width, height, output, outputPitch, control, quality = -1, options = {})
     {

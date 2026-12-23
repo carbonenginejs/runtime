@@ -1637,7 +1637,9 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
    * between `S_OK` (no outsiders allowed), `E_DEVICELOST` and a creation
    * failure is not reported.
    *
-   * @adapted JavaScript has no out parameters or raw pointers: returns the texture or null, the ALResult is not reported, and the area holds the texture through a WeakRef
+   * @adapted JavaScript has no out parameters or raw pointers: returns the texture or null, the ALResult is not
+   *   reported, and the area holds the texture through a WeakRef; type defaults to ATT_DEFAULT where Carbon's has no
+   *   default
    * @param {number} width Texture width.
    * @param {number} height Texture height.
    * @param {number} [type] A `Tr2TextureAtlas.AtlasTextureType` value.

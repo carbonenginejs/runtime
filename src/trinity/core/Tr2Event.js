@@ -20,7 +20,9 @@ export class Tr2Event
    * @param {object} owner The listener object, held weakly.
    * @param {Function} method The member function called on `owner` at each broadcast.
    * @throws {Error} When called during a broadcast.
-   * @adapted JavaScript has no templates: the member function is an argument, and the assert throws
+   * @adapted JavaScript has no templates: the member function is an argument, one method serves Carbon's const and
+   *   non-const forms, the member function itself is registered where Carbon registers a MethodWrapper instantiation,
+   *   and the assert throws
    * @carbon
    */
   RegisterListener(owner, method)
@@ -36,7 +38,9 @@ export class Tr2Event
    * @param {Function} [method] The member to remove; when omitted, every entry of `owner` is removed.
    * @returns {void} Nothing; the single-member path returns what `Unregister` returns, which is nothing.
    * @throws {Error} When called during a broadcast, or when no matching listener is registered.
-   * @adapted JavaScript has no templates or overloads: an optional member argument selects Carbon's three forms
+   * @adapted JavaScript has no templates or overloads: an optional member argument selects Carbon's three forms; the
+   *   asserts throw, and the owner-only form throws when nothing was removed without Carbon's exemption for an owner
+   *   whose reference count is 0
    * @carbon
    */
   UnregisterListener(owner, method)
@@ -54,7 +58,9 @@ export class Tr2Event
    * Drops entries whose owner has been collected, then calls each remaining listener with the arguments.
    *
    * @param {...*} args The arguments passed to every listener.
-   * @adapted WeakRef stands in for BlueWeakRefBase; there is no Lock or Unlock, the dereferenced owner stays alive
+   * @adapted WeakRef stands in for BlueWeakRefBase; there is no Lock or Unlock, the dereferenced owner stays alive;
+   *   inBroadcast is set in every build where Carbon sets it only with asserts enabled, and each stored member function
+   *   is called through methodWrapper where Carbon calls the stored wrapper
    * @carbon
    */
   Broadcast(...args)
@@ -75,7 +81,8 @@ export class Tr2Event
    * @param {Function} method The member function to call.
    * @param {...*} args The arguments passed to the method.
    * @returns {*} What the method returns.
-   * @adapted JavaScript has no templates: the member function is an argument
+   * @adapted JavaScript has no templates: the member function is an argument, and its result is returned where Carbon's
+   *   wrapper returns nothing
    * @carbon
    */
   static methodWrapper(owner, method, ...args)
@@ -90,7 +97,8 @@ export class Tr2Event
    * @param {Function} method The member function to call.
    * @param {...*} args The arguments passed to the method.
    * @returns {*} What the method returns.
-   * @adapted JavaScript has no const methods or templates: the same call as methodWrapper
+   * @adapted JavaScript has no const methods or templates: the same call as methodWrapper, the member function an
+   *   argument and its result returned where Carbon's wrapper returns nothing
    * @carbon
    */
   static constMethodWrapper(owner, method, ...args)

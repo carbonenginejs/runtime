@@ -435,7 +435,8 @@ export class Tr2AtlasTexture extends BlueAsyncRes
    *
    * Not implemented: it needs the `BlueAsyncRes` load path, see `_DoLoad`.
    *
-   * @notImplemented not yet ported: unless prepared or loading, reloads through BlueAsyncRes Initialize with the path and extension
+   * @notImplemented not yet ported: returns true at once when prepared or loading, else reloads through BlueAsyncRes
+   *   Initialize with the path and extension and returns true
    * @returns {boolean} Never returns.
    * @carbon
    */
@@ -453,7 +454,9 @@ export class Tr2AtlasTexture extends BlueAsyncRes
    * reclamation never frees it a second time. `CancelPendingLoad` is skipped:
    * no load can be pending until the load path is ported.
    *
-   * @adapted not yet ported: CancelPendingLoad; with no delete, the dropped area is marked by clearing its tex
+   * @adapted omits Carbon's CancelPendingLoad call; JavaScript has no delete or value assignment: the dropped area is
+   *   marked by clearing its tex, and the own texture is destroyed in place where Carbon assigns a fresh Tr2TextureAL;
+   *   _isPrepared is cleared directly where Carbon calls SetPrepared( false )
    * @param {number} s A `TriStorageFlags` mask.
    * @returns {void}
    * @carbon
@@ -489,7 +492,9 @@ export class Tr2AtlasTexture extends BlueAsyncRes
    * asynchronous, so the read moves into a loader as it does for
    * `Tr2ImageRes`. The atlas side (`Tr2TextureAtlas._DoPrepare`) is ported.
    *
-   * @notImplemented not yet ported: reads the data stream into m_loadedBitmap with ImageIO::ReadImage and converts it to B8G8R8A8_UNORM
+   * @notImplemented not yet ported: returns LR_FAILED without a data stream, else reads the stream into m_loadedBitmap
+   *   with ImageIO::ReadImage, converts it to B8G8R8A8_UNORM and returns LR_SUCCESS; a failed read is warned and
+   *   returns LR_FAILED
    * @returns {number} Never returns.
    * @carbon
    */
@@ -502,7 +507,11 @@ export class Tr2AtlasTexture extends BlueAsyncRes
    * Places the loaded bitmap in an atlas or a texture of its own
    * (`Tr2AtlasTexture.cpp:207-268`). Not implemented; see `_DoLoad`.
    *
-   * @notImplemented not yet ported: places m_loadedBitmap in the format's atlas, or creates a texture of its own and registers as an outsider
+   * @notImplemented not yet ported: removes itself from the atlas it has, or finds the atlas of the bitmap's format
+   *   when it has none; clears m_texture and returns false while resource creation is not allowed; places
+   *   m_loadedBitmap in the atlas unless stand-alone, estimating 4 bytes per pixel, or creates a 2D texture of its own
+   *   and registers as an outsider; then calls FinalizePrepare and SetGood, drops the bitmap and returns whether it was
+   *   placed or created
    * @returns {boolean} Never returns.
    * @carbon
    */

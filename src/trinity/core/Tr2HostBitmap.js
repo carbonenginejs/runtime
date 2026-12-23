@@ -443,7 +443,11 @@ export class Tr2HostBitmap extends IRoot
    * The DDS encoder preserves source mips, uses MIT libsquish in place of
    * Carbon's LGPL realtime encoders and owns the corrected BC2/BC5 mappings.
    *
-   * @adapted a browser worker is asynchronous: returns a Promise; Ours: the shared DDS encoder (libsquish) keeps mips and emits BC2 and BC5
+   * @adapted a browser worker is asynchronous: returns a Promise; an options argument Carbon lacks carries the worker
+   *   options and an abort signal, and an aborted or failed encode resolves false; there is no compressionFormat >=
+   *   TR2DXT_COMPRESS_COUNT test, an unknown format fails in the encoder; the result of output.CreateFromHostBitmap is
+   *   returned where Carbon ignores it and returns true; a missing metadata is replaced by an empty one; a missing
+   *   BeCallbackMan runner rethrows; Ours: the shared DDS encoder (libsquish) keeps mips and emits BC2 and BC5
    * @param {number} compressionFormat Carbon compression mode.
    * @param {number} qualityLevel Carbon squish quality (or -1 for range fit).
    * @param {object} output TriTextureRes receiving the completed bitmap.
@@ -521,7 +525,9 @@ export class Tr2HostBitmap extends IRoot
    * protocol no file system serves are all Carbon's "Error opening file". The image is decoded by
    * `ImageIO.readImageAsync` with the handlers the host registered.
    *
-   * @adapted a browser file read and its decoders are asynchronous: returns a Promise, reading through blue.paths.GetStreamFromPath
+   * @adapted a browser file read and its decoders are asynchronous: returns a Promise, reading through
+   *   blue.paths.GetStreamFromPath and decoding with ImageIO.readImageAsync; a read that throws is logged and answered
+   *   as Carbon's open failure
    * @param {string} file Res path or file path of an image the registered handlers read.
    * @returns {Promise<boolean>} Whether the image was read into this bitmap.
    * @carbon
@@ -572,7 +578,8 @@ export class Tr2HostBitmap extends IRoot
    * silently skipped. With a sequence, a failing tuple makes Carbon return NULL without a Python
    * exception set (cpp:731), which Python reports as a SystemError; here it throws an `Error`.
    *
-   * @adapted JavaScript has no Python argument tuple or NULL return: rest arguments, and a tuple that is not written throws
+   * @adapted JavaScript has no Python argument tuple or NULL return: rest arguments, a tuple that is not written
+   *   throws, and only an Array is taken as the sequence where Carbon takes any Python sequence
    * @param {...*} args `x, y, value`, or one sequence of `[x, y, value]` tuples.
    * @returns {null} None.
    * @throws {TypeError} "Expected sequence of tuples" when the single argument is not a sequence.
@@ -713,7 +720,8 @@ export class Tr2HostBitmap extends IRoot
    * One argument is a sequence of tuples and answers a list of values; any other count is the two of
    * a single pixel.
    *
-   * @adapted JavaScript has no Python argument tuple: rest arguments, and the result list is an Array
+   * @adapted JavaScript has no Python argument tuple: rest arguments, the result is an Array where Carbon builds a
+   *   tuple, and only an Array is taken as the sequence where Carbon takes any Python sequence
    * @param {...*} args `x, y`, or one sequence of `[x, y]` tuples.
    * @returns {number|null|Array<number|null>} The value (null for None), or the list of values.
    * @throws {TypeError} "Expected sequence of tuples" when the single argument is not a sequence.
@@ -741,7 +749,10 @@ export class Tr2HostBitmap extends IRoot
    * read from the null result when it is omitted (cpp:803). Reproduced as a thrown `TypeError`, the
    * nearest to a crash that JavaScript has.
    *
-   * @adapted JavaScript has no Python argument parser or null object read: an omitted pixel sequence throws TypeError
+   * @adapted JavaScript has no Python argument parser or null object read: an omitted pixel sequence throws TypeError;
+   *   a pixels argument that is not an Array throws after the background fill where Carbon fails before it; a tuple
+   *   value outside 0 to 0xffffffff throws where Carbon's "I" format takes it unchecked, and x and y are not
+   *   range-checked as int32
    * @param {number} background The 32-bit value written to every pixel first.
    * @param {Array<number[]>} pixels `[x, y, value]` tuples; pixels outside the bitmap are skipped.
    * @param {*} [_discard] Parsed by Carbon and never read.
@@ -851,7 +862,9 @@ export class Tr2HostBitmap extends IRoot
    *
    * @param {...*} args Carbon's arguments; unused, the method throws.
    * @throws {Error} Always.
-   * @notImplemented not yet ported: resamples the height data to the bitmap size with cubic interpolation and writes it as 8-bit values
+   * @notImplemented not yet ported: returns false unless the bitmap is valid, uncompressed and 1 or 4 bytes per pixel;
+   *   else resamples the height data to the bitmap size with cubic interpolation, source rows clamped to width - 1 and
+   *   columns wrapped, writes each value as an 8-bit value (in all four bytes of a 4-byte pixel) and returns true
    */
   CreateFromHeightData(...args)
   {
@@ -891,7 +904,9 @@ export class Tr2HostBitmap extends IRoot
    * bug: a level past the chain gives `GetMipRawData` a null pointer, which Carbon wraps in a
    * memoryview unchecked (Tr2HostBitmap_Blue.cpp:104). Forced divergence: here it throws a `RangeError`.
    *
-   * @adapted JavaScript has no null pointer to wrap in a memoryview: a level outside the chain throws RangeError
+   * @adapted JavaScript has no null pointer to wrap in a memoryview: a level outside the chain throws RangeError; a
+   *   negative level answers false where Carbon reads it as an unsigned level outside the chain; an instance method
+   *   where Carbon's is a static taking self
    * @param {number} mipLevel The mip level.
    * @returns {boolean|Array} `false`, or `[view, width, height, pitch]` of that level.
    * @throws {RangeError} When the level is outside the mip chain.
@@ -1260,7 +1275,9 @@ export class Tr2HostBitmap extends IRoot
    * which the browser only offers asynchronously.
    *
    * @param {...*} args Carbon's arguments; unused, the method throws.
-   * @notImplemented not yet ported: checks the type and format match, then maps each face and mip for reading and copies its rows
+   * @notImplemented not yet ported: returns false for an invalid texture, one that is not 2D or cube, or a type or
+   *   format mismatch (CheckForMatch); then maps each face and mip for reading and copies its rows, writing 0xFF alpha
+   *   when CheckForMatch asks for the alpha conversion, and returns false when a map fails
    * @throws {Error} Always.
    * @carbon
    */
@@ -1292,7 +1309,10 @@ export class Tr2HostBitmap extends IRoot
    * Tr2HostBitmap.h:34). Not implemented: it reads the texture back to the CPU.
    *
    * @param {...*} args Carbon's arguments; unused, the method throws.
-   * @notImplemented not yet ported: checks the type and format match, then maps each face and mip of the texture or wrapped render target and copies its rows
+   * @notImplemented not yet ported: returns false for a resource with no texture, one that is not 2D or cube, an
+   *   invalid texture or a type or format mismatch (CheckForMatch); then maps each face and mip of the wrapped render
+   *   target, else the texture, copies its rows, writing 0xFF alpha when CheckForMatch asks for the alpha conversion,
+   *   and returns false when a map fails
    * @throws {Error} Always.
    * @carbon
    */

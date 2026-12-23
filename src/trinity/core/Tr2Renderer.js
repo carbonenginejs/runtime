@@ -174,7 +174,8 @@ export class Tr2Renderer
    * pixel stage has its own register and every other stage shares the vertex
    * one (`Tr2Renderer.h:65-81`).
    *
-   * @adapted JavaScript has no templates or overloads: the shader type is an argument
+   * @adapted JavaScript has no templates or overloads: the shader type is an argument; an instance method where
+   *   Carbon's is static
    * @param {number} shaderType A Carbon `ShaderType` value.
    * @returns {number} A constant-buffer register.
    * @carbon
@@ -222,7 +223,9 @@ export class Tr2Renderer
    * line set from native Shutdown (cpp:358-373).
    * Partial: the renderer-owned pool is still unported.
    *
-   * @adapted not yet ported: the Time variable unregister, the state manager shutdown and the pool allocator
+   * @adapted omits Carbon's Time variable unregister and effect state manager Shutdown, and has no pool allocator to
+   *   delete; garbage collection owns lifetime: the blitter goes through blue.desMan.FinalDelete, and the debug text
+   *   renderer and line set are dropped where Carbon deletes the one and unlocks the other
    * @carbon
    */
   static shutdown()

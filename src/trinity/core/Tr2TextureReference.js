@@ -289,7 +289,10 @@ export class Tr2TextureReference extends ITr2TextureProvider
    *
    * @param {...*} _args Carbon's arguments; unused, the method throws.
    * @throws {Error} Always.
-   * @notImplemented not yet ported: maps the texture for reading, copies its rows into an ImageIO::HostBitmap and saves that through a ResFile with ImageIO::SaveImage
+   * @notImplemented not yet ported: returns a value error for an invalid texture and a runtime error when the map
+   *   fails; else maps the texture for reading, copies its rows into an ImageIO::HostBitmap, and saves that with
+   *   ImageIO::SaveImage through a ResFile opened at the path resolved for writing, or returns an OS error when the
+   *   file cannot be opened
    */
   Save(..._args)
   {
