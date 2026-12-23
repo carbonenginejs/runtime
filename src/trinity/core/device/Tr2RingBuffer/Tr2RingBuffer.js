@@ -143,6 +143,9 @@ export class Tr2RingBuffer extends ITr2GpuBuffer
   @type.uint8Array
   _mirror = new Uint8Array(0);
 
+  /** The mirror's bytes as floats, for rows of floats, which copy in without a view per upload. */
+  _mirrorFloats = new Float32Array(0);
+
   /**
    * m_buffer
    *
@@ -354,7 +357,9 @@ export class Tr2RingBuffer extends ITr2GpuBuffer
 
     if (this.head < this.tail && this.head + count >= this.tail) this.Resize(this.size * 2);
 
-    this._mirror.set(new Uint8Array(data.buffer, data.byteOffset, bytes), this.head * this.stride);
+    // Rows of floats, the whole array, copy in as floats; anything else through a byte view of what it holds.
+    if (data instanceof Float32Array && data.byteLength === bytes) this._mirrorFloats.set(data, this.head * this.stride >> 2);
+    else this._mirror.set(new Uint8Array(data.buffer, data.byteOffset, bytes), this.head * this.stride);
 
     // The two regions exist so a wrap can be described without a third: one run
     // ends at the head, or the other does. Neither means the head moved without
@@ -465,6 +470,7 @@ export class Tr2RingBuffer extends ITr2GpuBuffer
     this._dirtyRegions[1] = { offset: 0, size: 0 };
     this._lockedRegions.length = 0;
     this._mirror = grown;
+    this._mirrorFloats = new Float32Array(grown.buffer, 0, grown.length >> 2);
     this.head = previousSize;
     this.size = size;
     this.tail = size;

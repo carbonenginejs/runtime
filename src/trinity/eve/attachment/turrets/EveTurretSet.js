@@ -565,7 +565,7 @@ export class EveTurretSet extends IInitialize
    */
   _boneOffsets = new Tr2RingBufferOffsets();
 
-  /** Retained CPU packing storage, grown only when mount/binding capacity grows. */
+  /** The bone palette packed for the ring, `count` rows, remade only when the count changes. */
   _boneTransforms = null;
 
   /** Default bones per turret when no skeleton mapping is present (cpp:2334). */
@@ -2712,8 +2712,8 @@ export class EveTurretSet extends IInitialize
       if (this._boneOffsets.GetCurrentFrameOffset() === Tr2RingBufferOffsets.INVALID_OFFSET && turretIndex)
       {
         const count = turretIndex * boneCount;
-        if (!this._boneTransforms || this._boneTransforms.length < count * 12)
-          this._boneTransforms = new Float32Array(count * 12); // alloc: retained data-sized palette capacity, reused across frames
+        if (!this._boneTransforms || this._boneTransforms.length !== count * 12)
+          this._boneTransforms = new Float32Array(count * 12); // alloc: the palette, reused while the bone count is unchanged
         let offset = 0;
         for (const turret of this._turrets)
         {
@@ -2732,7 +2732,7 @@ export class EveTurretSet extends IInitialize
           offset += boneCount * 12;
         }
         const ring = Tr2RingBuffer.GetInstance("Float4x3", 48, Tr2RenderContext_GetMainThreadRenderContext());
-        this._boneOffsets.UploadTransforms(ring, this._boneTransforms.subarray(0, count * 12), count);
+        this._boneOffsets.UploadTransforms(ring, this._boneTransforms, count);
       }
       // A bone block is per object, so both palettes read from its start.
       const blockCapacity = Tr2RenderContext_GetMainThreadRenderContext().GetCaps().BONE_BLOCK_CAPACITY;
