@@ -1,3 +1,4 @@
+import * as CcpLog from "#logging";
 import { BeClasses } from "#exposure/registry";
 import { exposure as be } from "#be";
 import { random as carbonRandom } from "#math/random";
@@ -166,8 +167,8 @@ export class Tr2SphereConstraint extends ITr2GenericParticleConstraint
    * Resolves the position, velocity and radius elements and binds the attached generators, marking the constraint valid only when all of them resolve.
    *
    * @adapted element records stand for Carbon's copied structs, null for offset -1; returns the validity set in
-   *   m_isValid. Writes neither of Carbon's two error logs. Resolves the radius component by map key, custom name or
-   *   semantic name, where Carbon looks up a CUSTOM name. Fails only on a generator Bind that returns exactly false.
+   *   m_isValid. Resolves the radius component by map key, custom name or semantic name, where Carbon looks up a CUSTOM
+   *   name.
    * @param {Tr2ParticleSystem} particleSystem The owning particle system.
    * @returns {boolean} True when the constraint is valid.
    * @carbon
@@ -175,19 +176,35 @@ export class Tr2SphereConstraint extends ITr2GenericParticleConstraint
   Bind(particleSystem)
   {
     this.isValid = false;
-    this._positionElement = particleSystem.GetElement(Tr2ParticleElementDeclaration.Type.POSITION);
-    this._velocityElement = particleSystem.GetElement(Tr2ParticleElementDeclaration.Type.VELOCITY);
-    this._radiusElement = this.particleRadiusComponent
-      ? particleSystem.GetElement(this.particleRadiusComponent)
-      : null;
-    if (!this._positionElement || (this.particleRadiusComponent && !this._radiusElement))
+    const position = particleSystem.GetElement(Tr2ParticleElementDeclaration.Type.POSITION);
+    if (!position)
     {
+      CcpLog.CCP_LOGERR("Tr2SphereConstraint needs POSITION particle element in the system");
       return false;
     }
+    this._positionElement = position;
+
+    this._velocityElement = particleSystem.GetElement(Tr2ParticleElementDeclaration.Type.VELOCITY);
+
+    if (this.particleRadiusComponent)
+    {
+      const radius = particleSystem.GetElement(this.particleRadiusComponent);
+      if (!radius)
+      {
+        CcpLog.CCP_LOGERR("Tr2SphereConstraint can not find particle size component \"%s\" in thesystem", this.particleRadiusComponent);
+        return false;
+      }
+      this._radiusElement = radius;
+    }
+    else
+    {
+      this._radiusElement = null;
+    }
+
     const boundElements = new Set();
     for (const generator of this.generators)
     {
-      if (generator.Bind(particleSystem, boundElements) === false)
+      if (!generator.Bind(particleSystem, boundElements))
       {
         return false;
       }
