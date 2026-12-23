@@ -112,9 +112,10 @@ export class CjsWebgpuConstantArena
    * @adapted
    * @param {Uint8Array} bytes The constants; may be shorter than `size`.
    * @param {number} size Bytes to reserve, at least the bytes' length.
+   * @param {{page: number, offset: number, size: number}} [out] Receives the region; a new one when omitted.
    * @returns {{page: number, offset: number, size: number}} The region.
    */
-  Allocate(bytes, size = bytes.byteLength)
+  Allocate(bytes, size = bytes.byteLength, out = { page: 0, offset: 0, size: 0 })
   {
     const reserved = Math.ceil(Math.max(size, bytes.byteLength, 1) / this._alignment) * this._alignment;
 
@@ -143,7 +144,10 @@ export class CjsWebgpuConstantArena
     this._dirtyEnd[this._page] = offset + length;
     g_ccpStatistics_bufferBytesWritten.Add(length);
 
-    return { page: this._page, offset, size: reserved };
+    out.page = this._page;
+    out.offset = offset;
+    out.size = reserved;
+    return out;
   }
 
   /**

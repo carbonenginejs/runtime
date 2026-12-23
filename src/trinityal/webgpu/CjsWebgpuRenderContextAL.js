@@ -246,6 +246,10 @@ let primaryRenderContext = null;
 // CONSTANT_BUFFER_REGISTERS (Metal's `METAL_CONST_BUFFER_COUNT`) is declared beside
 // the constant buffer, whose `SetConstants` keys the bound table with it too.
 
+// The stages a uniform binding's visibility bits name, in the order _ConstantBufferFor tries them.
+const CONSTANT_STAGE_BITS = [ 1, 2, 4 ];
+const CONSTANT_STAGES = [ ShaderType.VERTEX_SHADER, ShaderType.PIXEL_SHADER, ShaderType.COMPUTE_SHADER ];
+
 /** WebGPU behind the abstraction layer, holding a work queue as Metal does.
  *
  * Carbon: Tr2RenderContextAL (trinity/trinityal/metal/Tr2RenderContextMetal.h:55)
@@ -2424,8 +2428,9 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
       let unchanged = state.entry !== null;
       // Each storage dummy in the group its own (GetDummyStorageTexture).
       let storageDummies = 0;
+      // Written by index: emptying the array would drop its storage, and every draw would allocate it again.
+      let dynamicCount = 0;
 
-      dynamicOffsets.length = 0;
       for (let s = 0; s < slots.length; s += 1)
       {
         const binding = slots[s];
@@ -2448,14 +2453,14 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
           {
             const region = this._UploadConstants(constantBuffer._shadowCopy, state.sizes[s], constantBuffer._token);
 
-            dynamicOffsets.push(region.offset);
+            dynamicOffsets[dynamicCount++] = region.offset;
             input = region.page;
           }
           else
           {
             // DX12 substitutes a null CB for an unbound root CBV
             // (`DescriptorStateCacheDx12.cpp:234-242`).
-            dynamicOffsets.push(0);
+            dynamicOffsets[dynamicCount++] = 0;
             input = -1;
           }
         }
@@ -2485,6 +2490,8 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
           inputs[at + 2] = size;
         }
       }
+
+      dynamicOffsets.length = dynamicCount;
 
       if (unchanged && this._bindGroups.get(state.key) === state.entry)
       {
@@ -2779,12 +2786,8 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
 
     if (token.scene !== sceneNo || token.size < wanted)
     {
-      const region = this._Arena().Allocate(constantBuffer, wanted);
-
+      this._Arena().Allocate(constantBuffer, wanted, token);
       token.scene = sceneNo;
-      token.page = region.page;
-      token.offset = region.offset;
-      token.size = region.size;
     }
 
     return token;
@@ -2809,11 +2812,11 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
    */
   _ConstantBufferFor(binding)
   {
-    for (const [ bit, stage ] of [ [ 1, ShaderType.VERTEX_SHADER ], [ 2, ShaderType.PIXEL_SHADER ], [ 4, ShaderType.COMPUTE_SHADER ] ])
+    for (let index = 0; index < CONSTANT_STAGES.length; index++)
     {
-      if ((binding.visibility & bit) === 0) continue;
+      if ((binding.visibility & CONSTANT_STAGE_BITS[index]) === 0) continue;
 
-      const buffer = this._constantBuffers.get(stage * CONSTANT_BUFFER_REGISTERS + binding.registerIndex) ?? null;
+      const buffer = this._constantBuffers.get(CONSTANT_STAGES[index] * CONSTANT_BUFFER_REGISTERS + binding.registerIndex) ?? null;
 
       // Only this backend's implementations reach the table (SetConstants
       // filters by kind). One destroyed since its bind is skipped, and the slot
@@ -3120,37 +3123,43 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
     // `GetFormat` is Carbon's PixelFormat number, not a GPUTextureFormat, and a
     // UAV texture may have been created in a substitute (`GetDeviceFormat`).
     //
-    // Filled in place: this runs on every dirty draw, and the arrays are only
-    // read to hash and, on a miss, to build the recipe.
+    // Filled in place, by index: this runs on every dirty draw, and emptying
+    // the arrays would drop their storage. They are only read to hash and, on a
+    // miss, to build the recipe.
     const description = this._psoDescription;
     const formats = description.colorFormats;
     const unorm = description.unormTargets;
 
-    formats.length = 0;
-    unorm.length = 0;
-
     if (this._IsCanvasPass())
     {
+      unorm.length = 0;
       if (!this._renderTarget)
       {
+        formats.length = 0;
         description.depthFormat = null;
         description.sampleCount = 1;
         return;
       }
 
-      formats.push(this._renderTarget.GetFormat());
+      formats[0] = this._renderTarget.GetFormat();
+      formats.length = 1;
       description.depthFormat = this._renderTarget.GetDepthFormat();
       description.sampleCount = this._renderTarget.GetSampleCount();
       return;
     }
 
-    for (const target of this._boundRenderTargets)
+    const targets = this._boundRenderTargets;
+    for (let slot = 0; slot < targets.length; slot++)
     {
-      formats.push(target ? target.TrinityALImpl_GetObject().GetDeviceFormat() : null);
-      unorm.push(Boolean(target && target.TrinityALImpl_GetObject().IsUnormSubstitute()));
+      const target = targets[slot];
+      formats[slot] = target ? target.TrinityALImpl_GetObject().GetDeviceFormat() : null;
+      unorm[slot] = Boolean(target && target.TrinityALImpl_GetObject().IsUnormSubstitute());
     }
+    unorm.length = targets.length;
 
-    while (formats.length && !formats[formats.length - 1]) formats.pop();
+    let length = targets.length;
+    while (length && !formats[length - 1]) length--;
+    formats.length = length;
 
     description.depthFormat = this._depthStencil ? this._depthStencil.TrinityALImpl_GetObject().GetDeviceFormat() : null;
     description.sampleCount = 1;

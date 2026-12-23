@@ -578,12 +578,15 @@ export class CjsWebgpuWorkQueue
   {
     let stale = null;
 
-    for (const entry of this._pending.bindGroups)
+    const groups = this._pending.bindGroups;
+    for (let index = 0; index < groups.length; index++)
     {
+      const entry = groups[index];
       if (!entry || entry.depthShadows === null) continue;
 
-      for (const texture of entry.depthShadows)
+      for (let shadow = 0; shadow < entry.depthShadows.length; shadow++)
       {
+        const texture = entry.depthShadows[shadow];
         if (!this._freshDepthShadows.has(texture)) (stale ??= new Set()).add(texture);
       }
     }
@@ -594,8 +597,9 @@ export class CjsWebgpuWorkQueue
     if (this._depthAttachment && pending && pending.depth && pending.depth.load === Tr2LoadAction.CLEAR)
     {
       const depth = this._depthAttachment.texture;
-      for (const entry of this._pending.bindGroups)
+      for (let index = 0; index < groups.length; index++)
       {
+        const entry = groups[index];
         if (entry && entry.depthShadows !== null && entry.depthShadows.includes(depth)) (stale ??= new Set()).add(depth);
       }
     }
@@ -894,11 +898,11 @@ export class CjsWebgpuWorkQueue
    */
   SetBindGroup(index, bindGroup, dynamicOffsets = null, depthShadows = null)
   {
-    this._pending.bindGroups[index] = {
-      bindGroup,
-      dynamicOffsets: dynamicOffsets !== null && dynamicOffsets.length ? dynamicOffsets.slice() : null,
-      depthShadows: depthShadows !== null && depthShadows.length ? depthShadows : null
-    };
+    // Metal's pending state is a struct the setters write by value; each group's record is kept and refilled.
+    const entry = this._pending.bindGroups[index] ?? (this._pending.bindGroups[index] = NewBindGroupRecord());
+    entry.bindGroup = bindGroup;
+    entry.dynamicOffsets = CopyOffsets(dynamicOffsets, entry);
+    entry.depthShadows = depthShadows !== null && depthShadows.length ? depthShadows : null;
   }
 
   /**
@@ -920,7 +924,9 @@ export class CjsWebgpuWorkQueue
    */
   SetVertexBuffer(slot, buffer, offset = 0)
   {
-    this._pending.vertexBuffers[slot] = { buffer, offset };
+    const entry = this._pending.vertexBuffers[slot] ?? (this._pending.vertexBuffers[slot] = { buffer: null, offset: 0 });
+    entry.buffer = buffer;
+    entry.offset = offset;
   }
 
   /**
@@ -932,7 +938,10 @@ export class CjsWebgpuWorkQueue
    */
   SetIndexBuffer(buffer, format, offset = 0)
   {
-    this._pending.indexBuffer = { buffer, format, offset };
+    const entry = this._pending.indexBuffer ?? (this._pending.indexBuffer = { buffer: null, format: null, offset: 0 });
+    entry.buffer = buffer;
+    entry.format = format;
+    entry.offset = offset;
   }
 
   /**
@@ -959,34 +968,41 @@ export class CjsWebgpuWorkQueue
       live.viewport = this._viewport;
     }
 
-    want.bindGroups.forEach((entry, index) =>
+    // The encoder's state holds copies, as Metal's struct does, so a pending record refilled in place still differs.
+    for (let index = 0; index < want.bindGroups.length; index++)
     {
-      if (!entry) return;
+      const entry = want.bindGroups[index];
+      if (!entry) continue;
 
       const bound = live.bindGroups[index];
 
       // Metal re-sets only the OFFSET when the page is unchanged
       // (`setVertexBufferOffset:`); WebGPU has no such call, so a changed
       // offset re-sets the group with its offsets.
-      if (bound && bound.bindGroup === entry.bindGroup && sameOffsets(bound.dynamicOffsets, entry.dynamicOffsets)) return;
+      if (bound && bound.bindGroup === entry.bindGroup && sameOffsets(bound.dynamicOffsets, entry.dynamicOffsets)) continue;
 
       if (entry.dynamicOffsets) pass.setBindGroup(index, entry.bindGroup, entry.dynamicOffsets);
       else pass.setBindGroup(index, entry.bindGroup);
 
-      live.bindGroups[index] = entry;
-    });
+      const copy = bound ?? (live.bindGroups[index] = NewBindGroupRecord());
+      copy.bindGroup = entry.bindGroup;
+      copy.dynamicOffsets = CopyOffsets(entry.dynamicOffsets, copy);
+    }
 
-    want.vertexBuffers.forEach((entry, slot) =>
+    for (let slot = 0; slot < want.vertexBuffers.length; slot++)
     {
-      if (!entry) return;
+      const entry = want.vertexBuffers[slot];
+      if (!entry) continue;
 
       const bound = live.vertexBuffers[slot];
 
-      if (bound && bound.buffer === entry.buffer && bound.offset === entry.offset) return;
+      if (bound && bound.buffer === entry.buffer && bound.offset === entry.offset) continue;
 
       pass.setVertexBuffer(slot, entry.buffer, entry.offset);
-      live.vertexBuffers[slot] = entry;
-    });
+      const copy = bound ?? (live.vertexBuffers[slot] = { buffer: null, offset: 0 });
+      copy.buffer = entry.buffer;
+      copy.offset = entry.offset;
+    }
 
     if (!indexed || !want.indexBuffer) return;
 
@@ -996,7 +1012,10 @@ export class CjsWebgpuWorkQueue
     if (bound && bound.buffer === entry.buffer && bound.format === entry.format && bound.offset === entry.offset) return;
 
     pass.setIndexBuffer(entry.buffer, entry.format, entry.offset);
-    live.indexBuffer = entry;
+    const copy = bound ?? (live.indexBuffer = { buffer: null, format: null, offset: 0 });
+    copy.buffer = entry.buffer;
+    copy.format = entry.format;
+    copy.offset = entry.offset;
   }
 
   /**
@@ -1304,6 +1323,34 @@ export class CjsWebgpuWorkQueue
 
 
 /** Whether two dynamic-offset lists bind the same regions. */
+/**
+ * A bind group record, pending or bound: the group, its dynamic offsets or null, the array those are kept in, and
+ * the depth textures whose shadow it reads.
+ *
+ * @returns {{bindGroup: object|null, dynamicOffsets: number[]|null, offsets: number[], depthShadows: object[]|null}} The record.
+ */
+function NewBindGroupRecord()
+{
+  return { bindGroup: null, dynamicOffsets: null, offsets: [], depthShadows: null };
+}
+
+/**
+ * Copies dynamic offsets into a record's own array.
+ *
+ * @param {number[]|null} source The offsets, or null.
+ * @param {{offsets: number[]}} record The record that keeps them.
+ * @returns {number[]|null} The record's array holding the copy, or null for none.
+ */
+function CopyOffsets(source, record)
+{
+  if (source === null || !source.length) return null;
+
+  const offsets = record.offsets;
+  for (let index = 0; index < source.length; index++) offsets[index] = source[index];
+  offsets.length = source.length;
+  return offsets;
+}
+
 function sameOffsets(first, second)
 {
   if (first === second) return true;
