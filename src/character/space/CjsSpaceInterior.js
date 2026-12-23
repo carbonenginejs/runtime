@@ -39,9 +39,10 @@ import { CjsSpaceInteriorDynamicRenderable } from "./CjsSpaceInteriorDynamicRend
  * nothing, so its characters keep their shipped effects. It also supplies the scene values those entries read outside
  * the space per-frame buffers, `CharacterSpaceSceneData`, among them its `sunScale`.
  *
- * It receives the scene's SH lighting as `EveSpaceObject2` does (`ITr2ShLightingReceiver`), one sample for the whole
- * interior, and hands each renderable the coefficients every update, as `EveSwarm` hands each `EveSwarmRenderable` its
- * pixel data (EveSwarm.cpp:463, :483); they stay zero while the scene has no SH manager.
+ * It receives the scene's SH lighting as `EveSpaceObject2` does (`ITr2ShLightingReceiver`). By default
+ * (`shLightingSampling`) it takes one sample for the whole interior and hands each renderable the coefficients every
+ * update, as `EveSwarm` hands each `EveSwarmRenderable` its pixel data (EveSwarm.cpp:463, :483); or it has each
+ * renderable take its own at its character's world sphere. They stay zero while the scene has no SH manager.
  *
  * Its characters cast into the sun cascades as `EveSwarm`'s swarmers do: it is an `EveEntity`, and while
  * `castShadow` is on it registers each renderable as a shadow caster in its registry when it joins one and when it adds a
@@ -69,6 +70,7 @@ import { CjsSpaceInteriorDynamicRenderable } from "./CjsSpaceInteriorDynamicRend
     [ meta.ATTR, "sunScale", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "castShadow", meta.READWRITE | meta.NOTIFY | meta.PERSIST ],
     [ meta.ATTR, "shadowSizeThreshold", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "shLightingSampling", meta.READWRITE | meta.PERSIST ],
     [ meta.METHOD, "AddDynamic", meta.WRAP ],
     [ meta.METHOD, "RemoveDynamic", meta.WRAP ]
   ]
@@ -119,6 +121,22 @@ export class CjsSpaceInterior extends IEveSpaceObject2
    */
   @type.float32
   shadowSizeThreshold = 15;
+
+  /**
+   * Where the scene's SH lighting is sampled for its characters (`shLightingSampling`). `SH_LIGHTING_PER_INTERIOR`:
+   * once for the whole interior, at its translation, as `EveSwarm` samples once for its swarmers.
+   * `SH_LIGHTING_PER_CHARACTER`: once per character, at its world sphere, so characters across a room take the light
+   * where they stand. Ours.
+   */
+  static ShLightingSampling = {
+    SH_LIGHTING_PER_INTERIOR: 0,
+    SH_LIGHTING_PER_CHARACTER: 1
+  };
+
+  /** Where the scene's SH lighting is sampled for its characters (`ShLightingSampling`); once per interior by default. */
+  @type.int32
+  @type.enum("ShLightingSampling")
+  shLightingSampling = CjsSpaceInterior.ShLightingSampling.SH_LIGHTING_PER_INTERIOR;
 
   /** `EveEntity::m_registry`, runtime-only. */
   registry = null;
@@ -255,10 +273,11 @@ export class CjsSpaceInterior extends IEveSpaceObject2
 
     // Ours: each renderable takes the posed dynamic under this object's world transform, once a frame for all passes.
     const renderables = this.renderables;
+    const perInterior = this.shLightingSampling === CjsSpaceInterior.ShLightingSampling.SH_LIGHTING_PER_INTERIOR;
     for (let i = 0; i < renderables.length; i++)
     {
       renderables[i].Update(this._lastUpdateMatrix);
-      renderables[i].SetShaderData(this._shLightingCoefficients);
+      if (perInterior) renderables[i].SetShaderData(this._shLightingCoefficients);
     }
   }
 
@@ -322,10 +341,13 @@ export class CjsSpaceInterior extends IEveSpaceObject2
 
   /**
    * Samples the scene's SH lighting for the whole interior, faded in across the low-detail threshold by its size on
-   * screen. Modelled on: EveSpaceObject2::UpdateShLighting (EveSpaceObject2.cpp:1394-1404).
+   * screen; or, under `SH_LIGHTING_PER_CHARACTER`, has each renderable sample at its character's world sphere and
+   * keeps none of its own. Modelled on: EveSpaceObject2::UpdateShLighting (EveSpaceObject2.cpp:1394-1404).
    *
    * @adapted the sample is at its translation, its world position, as `EveEffectRoot2` is placed; the radius is its
    *   members' sphere's.
+   * @adapted under SH_LIGHTING_PER_CHARACTER each character takes its own sample, where Carbon's swarm takes one for
+   *   all its swarmers.
    * @param {Tr2ShLightingManager} manager The scene's manager.
    * @param {object} updateContext The frame's EveUpdateContext.
    * @returns {void}
@@ -334,6 +356,13 @@ export class CjsSpaceInterior extends IEveSpaceObject2
   {
     const coefficients = this._shLightingCoefficients;
     coefficients.fill(0);
+
+    if (this.shLightingSampling === CjsSpaceInterior.ShLightingSampling.SH_LIGHTING_PER_CHARACTER)
+    {
+      const renderables = this.renderables;
+      for (let i = 0; i < renderables.length; i++) renderables[i].SampleShLighting(manager, updateContext);
+      return;
+    }
 
     const low = updateContext.GetLowDetailThreshold();
     if (this._estimatedPixelDiameterWithChildren > low)
@@ -345,13 +374,16 @@ export class CjsSpaceInterior extends IEveSpaceObject2
   }
 
   /**
-   * Drops the SH lighting it received. Modelled on: EveSpaceObject2::ClearShLighting (EveSpaceObject2.cpp:1406-1409).
+   * Drops the SH lighting it received, its own and each renderable's. Modelled on: EveSpaceObject2::ClearShLighting
+   * (EveSpaceObject2.cpp:1406-1409).
    *
    * @returns {void}
    */
   ClearShLighting()
   {
-    this._shLightingCoefficients.fill(0);
+    const coefficients = this._shLightingCoefficients, renderables = this.renderables;
+    coefficients.fill(0);
+    for (let i = 0; i < renderables.length; i++) renderables[i].SetShaderData(coefficients);
   }
 
   /**

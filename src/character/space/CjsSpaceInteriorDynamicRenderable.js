@@ -10,6 +10,7 @@ import { IEveShadowCaster } from "../../trinity/eve/IEveShadowCaster.js";
 import { EveEntity } from "../../trinity/eve/EveEntity.js";
 import { EveComponentType } from "../../trinity/eve/EntityComponents.js";
 import { Tr2RenderReason } from "../../trinity/generated/trinityCore/enums.js";
+import { EveSpaceObject2 } from "../../trinity/eve/spaceObject/EveSpaceObject2.js";
 import { Tr2Renderer } from "../../trinity/core/Tr2Renderer.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../../trinity/core/context/Tr2RenderContext.js";
 import { CreateLodAllocations } from "../../trinity/core/mesh/TriGeometryResAllocations.js";
@@ -338,6 +339,34 @@ export class CjsSpaceInteriorDynamicRenderable extends ITr2Renderable
     {
       this.GetBatches(batches, TriBatchType.TRIBATCHTYPE_TRANSPARENT, perObjectData);
       this.GetBatches(batches, TriBatchType.TRIBATCHTYPE_ADDITIVE, perObjectData);
+    }
+  }
+
+  /**
+   * Samples the scene's SH lighting at its character's world sphere into its per-object pixel block, faded in across
+   * the low-detail threshold by the sphere's size on screen, for a holder that samples per character
+   * (`CjsSpaceInterior.ShLightingSampling`). Modelled on: EveSpaceObject2::UpdateShLighting
+   * (EveSpaceObject2.cpp:1394-1404).
+   *
+   * @adapted the position, the size on screen and the cutoff radius are its world sphere's, where a space object takes
+   *   its world position, its estimate with children and its local radius.
+   * @param {Tr2ShLightingManager} manager The scene's manager.
+   * @param {object} updateContext The frame's EveUpdateContext.
+   * @returns {void}
+   */
+  SampleShLighting(manager, updateContext)
+  {
+    const coefficients = this._perObjectData.shLighting, sphere = this._worldBoundingSphere;
+    coefficients.fill(0);
+    if (sphere[3] <= 0) return;
+
+    const diameter = updateContext.GetFrustum().GetPixelSizeAccrossEst(sphere);
+    const low = updateContext.GetLowDetailThreshold();
+    if (diameter > low)
+    {
+      const intensityFadeRadius = (updateContext.GetMediumDetailThreshold() - low) * 0.25;
+      const intensity = Math.min(Math.max((diameter - low) / intensityFadeRadius, 0), 1);
+      manager.GetLighting(sphere, intensity, sphere[3] * EveSpaceObject2.secondaryLightingRadiusCutoffFactor, coefficients);
     }
   }
 

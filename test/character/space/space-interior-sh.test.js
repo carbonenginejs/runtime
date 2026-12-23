@@ -216,3 +216,68 @@ test("a mirrored placement reverses the renderable's winding; an unmirrored one 
     interior.UpdateSyncronous({ GetTime: () => 0 });
     assert.equal(winding(), false, "two negative axes are a rotation");
 });
+
+test("per character, each renderable samples at its character's world sphere; the interior keeps none and its update leaves them", t =>
+{
+    const scene = LitScene([ 0, 0, 8 ]);
+    const { interior } = Interior([ 0, 0, 0 ]);
+    interior.AddDynamic(Object.assign(Dynamic([ Mesh({ [OPAQUE]: [ Area("second", { mapping: Uint32Array.of(0) }) ] }) ]), {
+        PrePhysicsUpdate() {},
+        PostPhysicsUpdate() {},
+        GetWorldBoundingBox(min, max)
+        {
+            min.set([ 5, -1, 1 ]);
+            max.set([ 7, 1, 3 ]);
+            return true;
+        }
+    }));
+    t.after(() => End(scene, [ interior ]));
+    assert.equal(interior.shLightingSampling, CjsSpaceInterior.ShLightingSampling.SH_LIGHTING_PER_INTERIOR, "once per interior by default");
+
+    interior.shLightingSampling = CjsSpaceInterior.ShLightingSampling.SH_LIGHTING_PER_CHARACTER;
+    interior.UpdateSyncronous(scene.updateContext);
+    const context = {
+        GetFrustum: () => ({ GetPixelSizeAccrossEst: () => 100 }),
+        GetLowDetailThreshold: () => 10,
+        GetMediumDetailThreshold: () => 50
+    };
+    interior.UpdateShLighting(scene.shLightingManager, context);
+
+    const samples = Array.from(interior.renderables, renderable => Array.from(renderable._perObjectData.shLighting));
+    const expected = centre =>
+    {
+        const out = new Float32Array(28);
+        scene.shLightingManager.GetLighting(vec3.fromValues(...centre), 1, Math.sqrt(3) * 0.3, out);
+        return Array.from(out);
+    };
+    assert.deepEqual(samples[0], expected([ 0, 0, 0 ]), "the first at its sphere's centre");
+    assert.deepEqual(samples[1], expected([ 6, 0, 2 ]), "the second at its own");
+    assert.notDeepEqual(samples[0], samples[1]);
+    assert.deepEqual(Array.from(interior._shLightingCoefficients), new Array(28).fill(0), "the interior keeps no sample of its own");
+
+    interior.UpdateSyncronous(scene.updateContext);
+    assert.deepEqual(Array.from(interior.renderables, renderable => Array.from(renderable._perObjectData.shLighting)), samples,
+        "the interior's update leaves the characters' samples");
+    assert.deepEqual(UploadedSh(interior), samples[0], "and the first uploads its own");
+
+    interior.ClearShLighting();
+    for (const renderable of interior.renderables)
+    {
+        assert.deepEqual(Array.from(renderable._perObjectData.shLighting), new Array(28).fill(0), "ClearShLighting clears each character's");
+    }
+});
+
+test("per character, a character too small on screen takes no SH", t =>
+{
+    const scene = LitScene([ 0, 0, 8 ]);
+    const { interior } = Interior([ 0, 0, 0 ]);
+    t.after(() => End(scene, [ interior ]));
+    interior.shLightingSampling = CjsSpaceInterior.ShLightingSampling.SH_LIGHTING_PER_CHARACTER;
+    interior.UpdateSyncronous(scene.updateContext);
+    interior.UpdateShLighting(scene.shLightingManager, {
+        GetFrustum: () => ({ GetPixelSizeAccrossEst: () => 5 }),
+        GetLowDetailThreshold: () => 10,
+        GetMediumDetailThreshold: () => 50
+    });
+    assert.deepEqual(Array.from(interior.renderables[0]._perObjectData.shLighting), new Array(28).fill(0));
+});
