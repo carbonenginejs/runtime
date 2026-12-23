@@ -35,7 +35,7 @@ export class ITr2CurveSetOwner extends IRoot
   /**
    * Leaves explicit curve-set updates to owners that override this native default.
    *
-   * @adapted
+   * @implemented
    * @param {string} _name The curve set name.
    * @param {number} _time The time supplied by the caller.
    * @returns {void}
@@ -73,7 +73,7 @@ export class ITr2CurveSetOwner extends IRoot
   /**
    * Leaves starting all curve sets to owners that override this native default.
    *
-   * @adapted
+   * @implemented
    * @returns {void}
    * @carbon
    */
@@ -84,7 +84,7 @@ export class ITr2CurveSetOwner extends IRoot
   /**
    * Leaves stopping all curve sets to owners that override this native default.
    *
-   * @adapted
+   * @implemented
    * @returns {void}
    * @carbon
    */
