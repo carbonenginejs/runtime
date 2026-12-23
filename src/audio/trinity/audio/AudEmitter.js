@@ -74,8 +74,8 @@ function GenerateDebugColor(minRange, maxRange)
     [ be.ATTR, "maxNormalizedScalingFactor", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "minNormalizedValue", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "minNormalizedScalingFactor", be.READWRITE | be.PERSIST ],
-    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 1, "Py__init__" ],
-    [ be.METHOD, "SendEvent", be.WRAP_OPTIONAL_ARGS, 2 ],
+    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 1 ],
+    [ be.METHOD, "SendEvent", be.WRAP_OPTIONAL_ARGS, 2, "PostEvent" ],
     [ be.METHOD, "SetPlacement", be.WRAP, "SetPosition" ]
   ],
   chainTo: AudGameObjResource
@@ -145,21 +145,22 @@ export class AudEmitter extends AudGameObjResource
   _simulationColor = colorMath.fromARGB(colorMath.create(), 0xff00ff00);
 
   /**
-   * Carbon `Py__init__` (AudEmitter_Blue.cpp:12-16), the Python constructor Blue maps as
-   * `__init__` (:37): sets the name, then runs the no-argument `Initialize()`.
+   * The script `__init__`: Carbon maps it to the glue `Py__init__` (AudEmitter_Blue.cpp:12-16, :53-56), the Python
+   * constructor: sets the name, then runs the no-argument `Initialize()`.
    *
    * @implemented
    * @param {string} [name] Emitter name; Carbon defaults it to empty.
    * @returns {void}
    */
-  Py__init__(name = "")
+  __init__(name = "")
   {
     this.name = name;
     this.Initialize();
   }
 
   /**
-   * Carbon method SendEvent -> PostEvent (ITr2AudEmitter).
+   * Carbon method SendEvent (ITr2AudEmitter.h:18; AudEmitter.cpp:81-84): posts the event. The script "SendEvent" maps
+   * PostEvent directly (AudEmitter_Blue.cpp:61-64).
    *
    * @implemented
    */

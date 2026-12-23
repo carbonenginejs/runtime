@@ -312,7 +312,7 @@ export class AudEventCurve extends ITriFunction
     }
 
     const audioEmitter = new AudEmitter();
-    audioEmitter.Py__init__(this.name);
+    audioEmitter.__init__(this.name);
     this.sourceTriObserver.SetObserver(audioEmitter);
     this.audioEmitter = audioEmitter;
   }
