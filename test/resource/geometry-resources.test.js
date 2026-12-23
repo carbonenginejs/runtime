@@ -15,7 +15,8 @@ import { DefaultConfiguration } from "../../npm/dist/core/index.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { TriGeometryRes, TriGrannyRes } from "../../npm/dist/trinity/resources/index.js";
+import { TriGeometryRes, TriGrannyRes, GrannyDeprecationLevel } from "../../npm/dist/trinity/resources/index.js";
+import * as CcpLog from "../../npm/dist/global/logging/ccpLog.js";
 import { CjsGr2Format } from "../../npm/dist/resource/formats/gr2/index.js";
 import { CjsCmfFormat } from "../../npm/dist/resource/formats/cmf/index.js";
 
@@ -37,6 +38,31 @@ function WithStubbedReaders(t)
   });
   return seen;
 }
+
+test("HandleGrannyDeprecation logs each Granny load at Carbon's default level and is silent at DO_NOTHING (TriGeometryRes.cpp:31-32, :45-65)", (t) =>
+{
+  const lines = [];
+  const sink = (channel, type, userData, message) => { lines.push(String(message)); };
+  CcpLog.RegisterLogEcho(sink, CcpLog.LogType.LOGTYPE_ERR);
+  const level = TriGeometryRes.grannyDeprecationLevel;
+  t.after(() =>
+  {
+    CcpLog.UnregisterLogEcho(sink);
+    TriGeometryRes.grannyDeprecationLevel = level;
+  });
+
+  TriGeometryRes.grannyDeprecationLevel = GrannyDeprecationLevel.LOG_ERROR_AND_ASSERT;
+  TriGeometryRes.HandleGrannyDeprecation("res:/a.gr2");
+  TriGeometryRes.grannyDeprecationLevel = GrannyDeprecationLevel.LOG_ERROR;
+  TriGeometryRes.HandleGrannyDeprecation("res:/b.gr2");
+  TriGeometryRes.grannyDeprecationLevel = GrannyDeprecationLevel.DO_NOTHING;
+  TriGeometryRes.HandleGrannyDeprecation("res:/c.gr2");
+
+  assert.deepEqual(lines.filter(line => line.startsWith("Don't load granny!")), [
+    "Don't load granny! Use CMF! Tried to load: res:/a.gr2",
+    "Don't load granny! Use CMF! Tried to load: res:/b.gr2"
+  ]);
+});
 
 test("the .gr2 route retains Granny provenance and its raw reader rebuilds missing bounds", (t) =>
 {

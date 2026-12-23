@@ -9,6 +9,7 @@ import { CjsWwiseSoundEngineStub } from "../../../npm/dist/audio/CjsWwiseSoundEn
 import { Tr2PostProcessRenderer, Tr2Renderer } from "../../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
 import { CjsAvatarDollPublisher } from "../../../npm/dist/character/index.js";
+import { TriGeometryRes, GrannyDeprecationLevel } from "../../../npm/dist/trinity/resources/index.js";
 // Registers the backend-categorised settings (webgpuMaxBufferSize, webgl2LightAveraging).
 import "../../../npm/dist/core/platform/Tr2PlatformInfo.js";
 
@@ -227,3 +228,22 @@ for (const [ backend, on ] of [ [ "webgpu", false ], [ null, false ], [ "webgl2"
     assert.equal(library.GetSettingAvailability("characterPublishSrgb").available, backend === "webgl2");
   });
 }
+
+test("the library reports no Granny load unless a host sets grannyDeprecationLevel (TriGeometryRes.cpp:31-32)", async t =>
+{
+  const previous = TriGeometryRes.grannyDeprecationLevel;
+  t.after(() => { TriGeometryRes.grannyDeprecationLevel = previous; });
+  assert.equal(blue.settings.GetSettingInfo("grannyDeprecationLevel").default, GrannyDeprecationLevel.LOG_ERROR_AND_ASSERT, "Carbon's class default");
+  // A class static: a library started earlier in this realm left it at the library's value.
+  TriGeometryRes.grannyDeprecationLevel = GrannyDeprecationLevel.LOG_ERROR_AND_ASSERT;
+
+  const library = cjs;
+  t.after(() => library.Shutdown());
+  RealizeAs(t, null);
+  await library.Initialize();
+  assert.equal(TriGeometryRes.grannyDeprecationLevel, GrannyDeprecationLevel.DO_NOTHING, "the library reads Granny by design");
+  library.Shutdown();
+
+  await library.Initialize({ grannyDeprecationLevel: GrannyDeprecationLevel.LOG_ERROR });
+  assert.equal(TriGeometryRes.grannyDeprecationLevel, GrannyDeprecationLevel.LOG_ERROR, "a host's value wins");
+});

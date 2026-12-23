@@ -9,6 +9,7 @@ import { DefaultConfiguration } from "./configuration.js";
 import { ImageIO } from "#imageio";
 import { Tr2EffectRes } from "../trinity/shader/Tr2EffectRes.js";
 import { trinity, TriDevice, Tr2Renderer, Tr2RenderContext_GetMainThreadRenderContext, EveSpaceSceneRenderDriver, Tr2ShadowMap } from "../trinity/index.js";
+import { GrannyDeprecationLevel } from "../trinity/resources/geometry/grannyDeprecationLevel.js";
 import { TR2SHADERMODEL } from "../global/consts/graphics/trinityEnums.js";
 import { SetEffectPathDefaults } from "#utils/effectPath";
 import { CjsAudMan } from "../audio/CjsAudMan.js";
@@ -104,6 +105,8 @@ export class CjsLibrary
   async AcquireBackend({ library = {}, ...settings } = {})
   {
     const acquisition = LibraryAcquisition(library);
+    // The library reads Granny geometry by design, so Carbon's report of each Granny load is off unless a host sets it.
+    blue.settings.SetValue("grannyDeprecationLevel", GrannyDeprecationLevel.DO_NOTHING);
     blue.settings.SetValues(settings);
     await this.backend.Acquire(acquisition);
     return this.backend;
@@ -134,6 +137,8 @@ export class CjsLibrary
   {
     // The library is validated before anything is applied; the settings are written before the backend is made.
     const acquisition = LibraryAcquisition(library);
+    // The library reads Granny geometry by design, so Carbon's report of each Granny load is off unless a host sets it.
+    blue.settings.SetValue("grannyDeprecationLevel", GrannyDeprecationLevel.DO_NOTHING);
     blue.settings.SetValues(settings);
     const configured = await this.backend.Acquire(acquisition);
     this._ApplyConfiguration(configured);

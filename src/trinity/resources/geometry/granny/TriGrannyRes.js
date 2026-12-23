@@ -218,8 +218,6 @@ export class TriGrannyRes extends BlueAsyncRes
    *
    * @adapted the read may run on a worker, so the load awaits it and keeps the Granny projection once the attempt is
    *   still current. Ours: the ?tolerance query.
-   * @notImplemented HandleGrannyDeprecation (cpp:220, :263), which at its default level logs an error for every
-   *   Granny load.
    * @returns {Promise<number>} Native LoadingResult.
    * @carbon
    */
@@ -227,6 +225,8 @@ export class TriGrannyRes extends BlueAsyncRes
   {
     this._useCMF = this.GetFilePath().endsWith(".cmf");
     if (this._useCMF) return BlueAsyncRes.LoadingResult.LR_FAILED;
+    // cpp:220.
+    TriGeometryRes.HandleGrannyDeprecation(this.GetPath());
     // Ours: the curve tolerance, read as Carbon's resources read their query (FindFirstQueryArgumentByName).
     const tolerance = this._FindFirstQueryArgumentByName("tolerance");
     // Digits only: Number() would also take "", "0x10", "1e1" and " 5".

@@ -22,6 +22,7 @@ import { Tr2RaycastGeometryRes } from "./Tr2RaycastGeometryRes.js";
 import { CjsGr2Format } from "#resource/formats/gr2";
 import { CjsCmfFormat } from "#resource/formats/cmf";
 import { TriGeometryResMeshData } from "./TriGeometryResMeshData.js";
+import { GrannyDeprecationLevel } from "./grannyDeprecationLevel.js";
 import { TriGeometryResLodData } from "./TriGeometryResLodData.js";
 import { TriGeometryResAreaData } from "./TriGeometryResAreaData.js";
 import { TriGeometryResSkeletonData } from "./TriGeometryResSkeletonData.js";
@@ -177,6 +178,41 @@ export class TriGeometryRes extends BlueAsyncRes
     applies: SettingApplies.LOAD
   })
   static eveAudioOcclusionLodFallback = true;
+
+  /**
+   * g_grannyDeprecationLevel (TriGeometryRes.cpp:31-32): how HandleGrannyDeprecation reports a Granny load, a
+   * GrannyDeprecationLevel. The "grannyDeprecationLevel" setting.
+   */
+  @be.setting({
+    name: "grannyDeprecationLevel",
+    category: SettingCategory.RESOURCES
+  })
+  static grannyDeprecationLevel = GrannyDeprecationLevel.LOG_ERROR_AND_ASSERT;
+
+  /**
+   * Carbon's free HandleGrannyDeprecation (TriGeometryRes.cpp:45-65): reports a Granny load at the
+   * "grannyDeprecationLevel" setting's level.
+   *
+   * @adapted CCP_ASSERT_M is a debug-build check, compiled out of the release build, so LOG_ERROR_AND_ASSERT logs as
+   *   LOG_ERROR does and an unknown level does nothing.
+   * @param {string} path The resource path.
+   * @returns {void}
+   * @carbon
+   */
+  static HandleGrannyDeprecation(path)
+  {
+    switch (TriGeometryRes.grannyDeprecationLevel)
+    {
+      case GrannyDeprecationLevel.DO_NOTHING:
+        break;
+      case GrannyDeprecationLevel.LOG_ERROR:
+      case GrannyDeprecationLevel.LOG_ERROR_AND_ASSERT:
+        CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "Don't load granny! Use CMF! Tried to load: %s", path);
+        break;
+      default:
+        break;
+    }
+  }
 
   /**
    * Ours: the reader the load reads a granny file with, set to read its file info, as Carbon's load does
@@ -2909,6 +2945,8 @@ export class TriGeometryRes extends BlueAsyncRes
       const request = resMan._GetResourceRequest(this);
       const format = normalizeResourceExtension(request.ext || getResourceExtension(this.GetPath())) === "cmf"
         ? this.constructor.cmfFormat : this.constructor.format;
+      // cpp:598: a Granny file is reported before it is read.
+      if (format === this.constructor.format) TriGeometryRes.HandleGrannyDeprecation(this.GetPath());
       data = await resMan.ReadFormatOnce(this, format, this._dataStream.data, request);
       resMan._AssertResourceLoad(this, attempt);
     }
