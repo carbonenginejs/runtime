@@ -133,7 +133,8 @@ export class Tr2VertexDefinition
    * @param {string|number} usage The usage name or code.
    * @param {number} usageIndex The usage index.
    * @returns {object|null} The first matching item, or null.
-   * @adapted JavaScript has no overloads: the usage-index form has its own name
+   * @adapted JavaScript has no overloads: the usage-index form has its own name. The usage is taken as its code or as
+   *   its name, told apart by type, where Carbon takes the UsageCode
    * @carbon
    */
   Find__UsageIndex(usage, usageIndex)
@@ -319,7 +320,10 @@ export class Tr2VertexDefinition
    * @param {Tr2VertexDefinition|Array<object>} firstDefinition A definition or element array.
    * @param {Tr2VertexDefinition|Array<object>} secondDefinition A definition or element array.
    * @returns {boolean} True when both describe the same declaration.
-   * @adapted JavaScript has no operator overloading: Carbon's operator== is a named static
+   * @adapted JavaScript has no operator overloading: Carbon's operator== is a named static taking both sides. Either
+   *   side may be a plain element array, the offset ledgers are compared only when both sides have one, a missing item
+   *   list answers false, and a missing stream or instanceStepRate counts as 0; Carbon compares all four ledger entries
+   *   and all six item fields of two definitions
    * @renamed operator==
    * @carbon
    */
