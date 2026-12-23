@@ -322,7 +322,6 @@ be.define({
   inherit: [ IRoot ],
   members: [
     [ be.ATTR, "DEFAULT_ADAPTER", be.READ ],
-    [ be.METHOD, "Refresh", be.WRAP, "RefreshData" ],
     [ be.METHOD, "GetAdapterCount", be.WRAP ],
     [ be.METHOD, "GetAdapterInfo", be.WRAP ],
     [ be.METHOD, "GetCurrentDisplayMode", be.WRAP ],
@@ -330,6 +329,7 @@ be.define({
     [ be.METHOD, "GetDisplayMode", be.WRAP ],
     [ be.METHOD, "SupportsBackBufferFormat", be.WRAP ],
     [ be.METHOD, "SupportsRenderTargetFormat", be.WRAP ],
-    [ be.METHOD, "GetMaxTextureSize", be.WRAP ]
+    [ be.METHOD, "GetMaxTextureSize", be.WRAP ],
+    [ be.METHOD, "Refresh", be.WRAP, "RefreshData" ]
   ]
 })(Tr2VideoAdapters);

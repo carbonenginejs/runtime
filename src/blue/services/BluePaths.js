@@ -87,7 +87,7 @@ export class BluePaths extends IBluePaths
   _existingFiles = new Set();
 
   /** m_cacheFileExistance (bool) [READWRITE] */
-  _cacheFileExistance = true;
+  cacheFileExistance = true;
 
   /**
    * Installs the local file system, at the front of the list where Carbon
@@ -343,11 +343,11 @@ export class BluePaths extends IBluePaths
     {
       if (fileSystem !== this._localFileSystem && fileSystem.FileExists(filename)) return true;
     }
-    if (this._cacheFileExistance && this._existingFiles.has(filename)) return true;
+    if (this.cacheFileExistance && this._existingFiles.has(filename)) return true;
     if (this._localFileSystem === null) return false;
 
     const exists = this._localFileSystem.FileExists(filename);
-    if (exists && this._cacheFileExistance) this._existingFiles.add(filename);
+    if (exists && this.cacheFileExistance) this._existingFiles.add(filename);
     return exists;
   }
 
@@ -364,19 +364,19 @@ export class BluePaths extends IBluePaths
    */
   FileExistsLocally(filename)
   {
-    if (this._cacheFileExistance && this._existingFiles.has(filename)) return true;
+    if (this.cacheFileExistance && this._existingFiles.has(filename)) return true;
 
     if (this._remoteFileCache !== null
       && this._remoteFileCache.FileExists(filename)
       && this._remoteFileCache.IsCachedLocally(filename))
     {
-      if (this._cacheFileExistance) this._existingFiles.add(filename);
+      if (this.cacheFileExistance) this._existingFiles.add(filename);
       return true;
     }
 
     if (this._localFileSystem !== null && this._localFileSystem.FileExists(filename))
     {
-      if (this._cacheFileExistance) this._existingFiles.add(filename);
+      if (this.cacheFileExistance) this._existingFiles.add(filename);
       return true;
     }
 
@@ -581,7 +581,7 @@ export class BluePaths extends IBluePaths
   }
 }
 
-meta.decorateField(BluePaths, "_cacheFileExistance", type.boolean);
+meta.decorateField(BluePaths, "cacheFileExistance", type.boolean);
 // Carbon's rows: BluePaths_Blue.cpp:28-36 (cacheFileExistance) and the method rows :123-192.
 be.define({
   name: "BluePaths",
@@ -589,7 +589,7 @@ be.define({
   inherit: [ IBluePaths ],
   interfaces: [ IBluePaths ],
   members: [
-    [ be.ATTR, "cacheFileExistance", be.READWRITE, "_cacheFileExistance" ],
+    [ be.ATTR, "cacheFileExistance", be.READWRITE ],
     [ be.METHOD, "isdir", be.WRAP, "IsDirectory" ],
     [ be.METHOD, "exists", be.WRAP, "FileExists" ],
     [ be.METHOD, "FileExistsLocally", be.WRAP ],

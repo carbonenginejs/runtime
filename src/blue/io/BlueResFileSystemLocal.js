@@ -307,12 +307,14 @@ export class BlueResFileSystemLocal extends IBlueResFileSystem
   }
 
   /**
-   * `ListDirFromScript` (Blue name `listdir`) - a directory's entries, for script.
+   * `listdir` - a directory's entries, for script: Carbon's glue ListDirFromScript, which takes the exposed name as no
+   * other method has it.
    *
    * @notImplemented
+   * @renamed ListDirFromScript
    * @param {string} _dir Res path of the directory.
    */
-  ListDirFromScript(_dir) { return BlueResFileSystemLocal._noDisk("ListDirFromScript"); }
+  listdir(_dir) { return BlueResFileSystemLocal._noDisk("listdir"); }
 
   /**
    * Throws the "no disk" error for one member.
@@ -335,18 +337,18 @@ be.define({
   inherit: [ IBlueResFileSystem ],
   interfaces: [ IBlueResFileSystem ],
   members: [
-    [ be.METHOD, "exists", be.WRAP, "FileExists" ],
-    [ be.METHOD, "isdir", be.WRAP, "IsDirectory" ],
-    [ be.METHOD, "ResolvePath", be.WRAP ],
+    [ be.PROP_RO, "initialWorkingDirectory" ],
     [ be.METHOD, "InitializeStdAppPaths", be.WRAP ],
     [ be.METHOD, "SetSearchPath", be.WRAP, "SetSearchPathW" ],
     [ be.METHOD, "GetSearchPath", be.WRAP, "GetSearchPathW" ],
     [ be.METHOD, "ClearSearchPaths", be.WRAP ],
+    [ be.METHOD, "ResolvePath", be.WRAP ],
     [ be.METHOD, "ResolvePathForWriting", be.WRAP, "ResolvePathForWritingW" ],
     [ be.METHOD, "ResolvePathToRoot", be.WRAP, "ResolvePathToRootW" ],
-    [ be.PROP_RO, "initialWorkingDirectory" ],
     [ be.METHOD, "GetAllSearchPaths", be.WRAP ],
     [ be.METHOD, "GetExpandedSearchPaths", be.WRAP, "GetExpandedSearchPathsAsDict" ],
-    [ be.METHOD, "listdir", be.WRAP, "ListDirFromScript" ]
+    [ be.METHOD, "listdir", be.WRAP ],
+    [ be.METHOD, "isdir", be.WRAP, "IsDirectory" ],
+    [ be.METHOD, "exists", be.WRAP, "FileExists" ]
   ]
 })(BlueResFileSystemLocal);

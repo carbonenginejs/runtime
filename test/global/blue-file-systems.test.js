@@ -85,7 +85,7 @@ test("BlueResFileSystemLocal keeps Carbon's members and throws in a browser", as
   for (const member of [ "FileExists", "IsDirectory", "ResolvePathW", "ResolvePath", "SetSearchPath", "GetSearchPath", "ClearSearchPaths",
     "ResolvePathForWriting", "ResolvePathToRoot", "SetSearchPathW", "GetSearchPathW", "ResolvePathForWritingW", "ResolvePathToRootW", "GetExpandedSearchPaths", "GetExpandedSearchPaths__Key",
     "InitializeStdAppPaths", "LogPaths", "GetInitialWorkingDirectory", "GetAllSearchPaths", "GetExpandedSearchPathsAsDict",
-    "ListDirFromScript", "Initialize", "GetDirectoryContents" ])
+    "listdir", "Initialize", "GetDirectoryContents" ])
   {
     assert.throws(() => local[member]("res:/a"), /a browser has no disk/u, member);
   }

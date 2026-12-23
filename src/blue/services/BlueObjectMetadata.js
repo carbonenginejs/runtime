@@ -213,13 +213,13 @@ be.define({
   interfaces: [ IBlueObjectMetadata ],
   members: [
     [ be.METHOD, "Set", be.WRAP ],
-    [ be.METHOD, "GetKeys", be.WRAP ],
+    [ be.METHOD, "Get", be.WRAP ],
     [ be.METHOD, "Delete", be.WRAP ],
     [ be.METHOD, "DeleteObject", be.WRAP ],
-    [ be.METHOD, "CopyDeep", be.WRAP ],
-    [ be.METHOD, "Get", be.WRAP ],
-    [ be.METHOD, "CopyShallow", be.WRAP ],
     [ be.METHOD, "Index", be.WRAP ],
-    [ be.METHOD, "GetItems", be.WRAP ]
+    [ be.METHOD, "GetKeys", be.WRAP ],
+    [ be.METHOD, "GetItems", be.WRAP ],
+    [ be.METHOD, "CopyShallow", be.WRAP ],
+    [ be.METHOD, "CopyDeep", be.WRAP ]
   ]
 })(BlueObjectMetadata);

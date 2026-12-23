@@ -33,8 +33,8 @@ test("MemStream starts empty and exposes the native size and position fields", (
     assert.equal(object.GetMemoryUsage(), 0);
     assert.equal(object.IsMemoryUsageKnown(), true);
     const info = ClassInfo.exposeToBlue(object.constructor);
-    assert.equal(info.GetEntries().find(row => row.name === "size").key, "_size");
-    assert.equal(info.GetEntries().find(row => row.name === "pos").key, "_position");
+    assert.equal(info.GetEntries().find(row => row.name === "size").key, "size");
+    assert.equal(info.GetEntries().find(row => row.name === "pos").key, "pos");
 });
 
 test("MemStream grows, reads to EOF and preserves an unwritten suffix", () =>

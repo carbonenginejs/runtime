@@ -30,7 +30,7 @@ export class MemStream extends IBlueMemStream
    *
    * @type {number}
    */
-  _size = 0;
+  size = 0;
 
   /**
    * `mAllocSize`: the buffer's size, or 0 when the buffer is not the stream's own.
@@ -44,7 +44,7 @@ export class MemStream extends IBlueMemStream
    *
    * @type {number}
    */
-  _position = 0;
+  pos = 0;
 
   /**
    * `mLocked`: whether `LockData` holds the buffer.
@@ -89,9 +89,9 @@ export class MemStream extends IBlueMemStream
     }
 
     this._data = ptr;
-    this._size = size;
+    this.size = size;
     this._allocSize = own ? size : 0;
-    this._position = 0;
+    this.pos = 0;
     this._locked = false;
     return true;
   }
@@ -143,13 +143,13 @@ export class MemStream extends IBlueMemStream
    */
   Read(dest, count)
   {
-    if (count < 0 || this._position + count > this._size)
+    if (count < 0 || this.pos + count > this.size)
     {
-      count = this._size - this._position;
+      count = this.size - this.pos;
     }
     // CCP_ASSERT( count >= 0 ) is compiled out of the release build.
-    dest.set(this._data.subarray(this._position, this._position + count));
-    this._position += count;
+    dest.set(this._data.subarray(this.pos, this.pos + count));
+    this.pos += count;
     return count;
   }
 
@@ -165,16 +165,16 @@ export class MemStream extends IBlueMemStream
    */
   Write(source, count)
   {
-    const newPos = this._position + count;
-    if (newPos > this._size && !this._Grow(newPos))
+    const newPos = this.pos + count;
+    if (newPos > this.size && !this._Grow(newPos))
     {
       return -1;
     }
-    this._data.set(source.subarray(0, count), this._position);
-    this._position = newPos;
-    if (this._size < this._position)
+    this._data.set(source.subarray(0, count), this.pos);
+    this.pos = newPos;
+    if (this.size < this.pos)
     {
-      this._size = this._position;
+      this.size = this.pos;
     }
     return count;
   }
@@ -202,29 +202,29 @@ export class MemStream extends IBlueMemStream
     }
     else if (method === IBlueStream.SeekOrigin.SO_CURRENT)
     {
-      pos = this._position + distance;
+      pos = this.pos + distance;
     }
     else
     {
-      pos = this._size - distance;
+      pos = this.size - distance;
     }
 
-    if (pos > this._size)
+    if (pos > this.size)
     {
       if (!this._Grow(pos))
       {
         return -1;
       }
-      this._size = pos;
+      this.size = pos;
     }
-    if (pos > this._size)
+    if (pos > this.size)
     {
-      CcpLog.CCP_LOGERR("Seeking past EOF, size=%d, seekpos=%d.", this._size, pos);
+      CcpLog.CCP_LOGERR("Seeking past EOF, size=%d, seekpos=%d.", this.size, pos);
       return -1;
     }
 
-    this._position = pos;
-    return this._position;
+    this.pos = pos;
+    return this.pos;
   }
 
   /**
@@ -243,14 +243,14 @@ export class MemStream extends IBlueMemStream
       CcpLog.CCP_LOGERR("Cannot resize locked stream.");
       return false;
     }
-    if (newsize > this._size && !this._Grow(newsize))
+    if (newsize > this.size && !this._Grow(newsize))
     {
       return false;
     }
-    this._size = newsize;
-    if (this._position > this._size)
+    this.size = newsize;
+    if (this.pos > this.size)
     {
-      this._position = this._size;
+      this.pos = this.size;
     }
     return true;
   }
@@ -281,7 +281,7 @@ export class MemStream extends IBlueMemStream
    */
   GetPosition()
   {
-    return this._position;
+    return this.pos;
   }
 
   /**
@@ -294,7 +294,7 @@ export class MemStream extends IBlueMemStream
    */
   GetSize()
   {
-    return this._size;
+    return this.size;
   }
 
   /**
@@ -355,14 +355,14 @@ export class MemStream extends IBlueMemStream
 
 // size_t is INT64 (BlueTypeTraits.h:84).
 // size_t, uint64_t on the platforms Carbon builds for: UINT64 (BlueTypeTraits.h:51, :82-86).
-meta.decorateField(MemStream, "_size", type.uint64);
-meta.decorateField(MemStream, "_position", type.uint64);
+meta.decorateField(MemStream, "size", type.uint64);
+meta.decorateField(MemStream, "pos", type.uint64);
 be.define({
   name: "MemStream",
   inherit: [ IBlueMemStream, ICacheable ],
   interfaces: [ MemStream, IBlueMemStream, IBlueStream, ICacheable ],
   members: [
-    [ be.ATTR, "size", be.READ, "_size" ],
-    [ be.ATTR, "pos", be.READ, "_position" ]
+    [ be.ATTR, "size", be.READ ],
+    [ be.ATTR, "pos", be.READ ]
   ]
 })(MemStream);

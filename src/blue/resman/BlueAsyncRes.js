@@ -856,10 +856,10 @@ be.define({
     [ be.PROP_RO, "isGood" ],
     [ be.PROP_RO, "isPrepared" ],
     [ be.PROP_RO, "isLoading" ],
-    [ be.METHOD, "Reload", be.WRAP ],
     [ be.METHOD, "IsLoading", be.WRAP ],
     [ be.METHOD, "IsPrepared", be.WRAP ],
-    [ be.METHOD, "IsGood", be.WRAP ]
+    [ be.METHOD, "IsGood", be.WRAP ],
+    [ be.METHOD, "Reload", be.WRAP ]
   ],
   // BlueAsyncRes.h:30-31: the C++ base list, in Carbon's order.
   inherit: [ IBlueResource ],
