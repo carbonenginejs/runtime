@@ -56,10 +56,11 @@ const defaultReports = path.resolve(root, "..", "tools-core", "scripts", "carbon
 const REPORT_FILES = [ "latest.json", "trinity-root-latest.json" ];
 
 /**
- * A Python glue method's name: PyX or _PyX (py__init__ too, TriStepClear_Blue.cpp:80-82), XFromScript, or XPython
- * (Tr2HostBitmap's CopyFromRenderTargetPython, Tr2HostBitmap_Blue.cpp:476-478).
+ * A Python glue method's name: PyX or _PyX, X in either case (MotherLode's Pyitems and PynWeak, MotherLode_Blue.cpp:60,
+ * 75; py__init__ too, TriStepClear_Blue.cpp:80-82), XFromScript, or XPython (Tr2HostBitmap's CopyFromRenderTargetPython,
+ * Tr2HostBitmap_Blue.cpp:476-478).
  */
-export const GLUE_METHOD = /^_?[Pp]y(?=[A-Z_])|FromScript$|Python$/;
+export const GLUE_METHOD = /^_?[Pp]y(?=[A-Za-z_])|FromScript$|Python$/;
 
 /** The C++ methods Python construction maps (AudEmitter_Blue.cpp:52-55, TriStepClear_Blue.cpp:80-82, Tr2GpuBuffer.h:74). */
 const PYTHON_CONSTRUCTION = new Set([ "__init__", "Py__init__", "py__init__" ]);
