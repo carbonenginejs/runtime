@@ -46,22 +46,6 @@ export class Tr2EffectRes extends BlueAsyncRes
     [...Tr2EffectRes.extensions, ...Tr2EffectRes.additionalExtensions].map(extension => [extension, CjsCarbonEffectFormat])
   );
 
-  /**
-   * Carbon: Tr2EffectRes::DoLoad (trinity/trinity/Resources/Tr2EffectRes.cpp:137-243).
-   * Our LOADING adapter passes bytes unchanged; DoLoad retains the reader to
-   * decode permutation bodies on demand. Pre-decoding here loses that lifetime.
-   *
-   * @adapted
-   * @param {Uint8Array|ArrayBuffer} bytes Compiled effect container.
-   * @returns {Uint8Array|ArrayBuffer} The same bytes.
-   */
-  static readShaderResource(bytes)
-  {
-    return bytes;
-  }
-
-
-
   /** @carbon */
   _shaders = new Map();
 

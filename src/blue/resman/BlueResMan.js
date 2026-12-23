@@ -1436,12 +1436,15 @@ export class BlueResMan extends IBlueResMan
    * Re-registration replaces the complete route for future uncached handles.
    * Existing handles retain the route snapshot captured at construction.
    *
+   * A resource class reads its own bytes in `_DoLoad`, as Carbon's DoLoad does (TriTextureRes.cpp:575-645), so its
+   * route may name the class alone; an object route needs a reader.
+   *
    * @implemented
    * @param {string} extension Input extension with or without a leading dot.
    * @param {Function} Handler IBlueResource-compatible handler constructor.
    * @param {Function|Function[]|object} [formatOrFormatsOrOptions={}] Reader configuration.
    * @returns {BlueResMan} This resource manager.
-   * @throws {TypeError} If the extension, handler or formats are invalid.
+   * @throws {TypeError} If the extension, handler or formats are invalid, or an object route has no reader.
    */
   RegisterExtension(extension, Handler, formatOrFormatsOrOptions = {})
   {
@@ -1495,7 +1498,7 @@ export class BlueResMan extends IBlueResMan
         options.defaults || {},
         `Formats[${index}]`
       ));
-    if (!instance && !loader && formats.length === 0)
+    if (!instance && !loader && formats.length === 0 && resourceHandlerMode !== ResourceHandlerMode.RESOURCE)
     {
       throw new TypeError(`BlueResMan extension .${ext} requires a Format, Formats, or registered reader.`);
     }

@@ -34,13 +34,12 @@ async function Load(path)
   return [ ...calls ];
 }
 
-test("the loader passes shipped bytes through and takes no translation options", async () =>
+test("an effect route names Tr2EffectRes alone: the resource reads its own bytes", async () =>
 {
   const resourceManager = await configureResourceManager(new BlueResMan());
-  const loader = resourceManager.GetObjectLoader("sm_hi");
 
-  assert.equal(loader(SHIPPED, {}), SHIPPED);
-  assert.equal(Tr2EffectRes.readShaderResource.length, 1);
+  assert.equal(resourceManager.GetObjectLoader("sm_hi"), null);
+  assert.equal(resourceManager.GetExtensionRoute("sm_hi").Handler, Tr2EffectRes);
 });
 
 test("a shipped effect.dx11 path is translated on load, told its own path", async () =>

@@ -67,7 +67,6 @@ export const DefaultConfiguration = {
   objectLoaders: {
     ...Object.fromEntries([...textureExtensions, ...imageExtensions, "ddslp"]
       .map(extension => [extension, TriTextureRes.readImageResource])),
-    ...Object.fromEntries(shaderExtensions.map(extension => [extension, Tr2EffectRes.readShaderResource])),
     gsfraw: Tr2GrannyStateRes.readGStateResource
   },
 
