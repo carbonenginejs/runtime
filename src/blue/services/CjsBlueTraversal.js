@@ -1,5 +1,4 @@
 import { ClassInfo } from "#exposure/ClassInfo";
-import { ResourceHandlerMode } from "../../global/consts/resourceHandlerMode.js";
 import { ICjsGraphRoot } from "#exposure/graph/ICjsGraphRoot";
 import { CjsGraphState } from "#exposure/graph/CjsGraphState";
 import { CjsBlueTraversalPlan } from "./CjsBlueTraversalPlan.js";
@@ -41,11 +40,11 @@ const ENDED_STOP_STATES = [ CjsGraphState.State.DESTRUCTED ];
  * Whether a class's instances are resources: what the GetResources plan visits.
  *
  * @param {ClassInfo} info The class.
- * @returns {boolean} Whether its handler mode is RESOURCE.
+ * @returns {boolean} Whether it is a BlueAsyncRes: a class the default plan does not enter.
  */
 function IsResource(info)
 {
-  return info.ctor.resourceHandlerMode === ResourceHandlerMode.RESOURCE;
+  return !CjsBlueTraversalPlan.EntersClass(info);
 }
 
 /**

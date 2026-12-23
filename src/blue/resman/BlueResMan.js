@@ -37,7 +37,6 @@ import {
   normalizeResourcePath
 } from "#utils/path";
 
-import { ResourceHandlerMode } from "../../global/consts/resourceHandlerMode.js";
 import { BlueCallbackMan } from "../services/BlueCallbackMan.js";
 import {
   CjsResManMainThreadLoader
@@ -1335,7 +1334,7 @@ export class BlueResMan extends IBlueResMan
    * @param {string} extension Input extension with or without a leading dot.
    * @param {Function} Handler The resource or object class.
    * @returns {BlueResMan} This resource manager.
-   * @throws {TypeError} If the extension is empty or the class declares no resourceHandlerMode.
+   * @throws {TypeError} If the extension is empty.
    */
   RegisterExtension(extension, Handler)
   {
@@ -1344,15 +1343,7 @@ export class BlueResMan extends IBlueResMan
     {
       throw new TypeError("BlueResMan.RegisterExtension requires an extension.");
     }
-    const resourceHandlerMode = Handler.resourceHandlerMode;
-    if (!Object.values(ResourceHandlerMode).includes(resourceHandlerMode))
-    {
-      throw new TypeError(
-        "BlueResMan.RegisterExtension Handler.resourceHandlerMode must be ResourceHandlerMode.RESOURCE or ResourceHandlerMode.OBJECT."
-      );
-    }
-
-    this._extensionRoutes.set(ext, { extension: ext, Handler, resourceHandlerMode });
+    this._extensionRoutes.set(ext, { extension: ext, Handler });
     return this;
   }
 
@@ -1511,7 +1502,7 @@ export class BlueResMan extends IBlueResMan
 
       const ext = normalizeResourceExtension((options.ext || getResourceExtension(key)) + ex);
       const route = this.GetExtensionRoute(ext);
-      if (route === null || route.resourceHandlerMode !== ResourceHandlerMode.RESOURCE)
+      if (route === null || route.Handler === CjsLoadingObject)
       {
         CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("blue"), "No factory found for extension (%s, %s)", path, ex);
         return null;
@@ -1719,7 +1710,7 @@ export class BlueResMan extends IBlueResMan
     let Constructor = null;
     if (route)
     {
-      if (route.resourceHandlerMode !== ResourceHandlerMode.OBJECT)
+      if (route.Handler !== CjsLoadingObject)
       {
         throw new TypeError(`BlueResMan.LoadObject: ${path} is a resource, not an object; get it with GetResource(path).`);
       }
@@ -1921,7 +1912,7 @@ export class BlueResMan extends IBlueResMan
       ? this._resourceExtensionRoutes.get(existing) || null
       : this.GetExtensionRoute(ext);
     const buildsObjects = route
-      ? route.resourceHandlerMode === ResourceHandlerMode.OBJECT
+      ? route.Handler === CjsLoadingObject
       : CjsLoadingObject.isObjectBuilder(CjsLoadingObject.getObjectLoader(ext));
     return buildsObjects ? this.FetchObject(path, options) : this.FetchResource(path, options);
   }
@@ -4020,12 +4011,12 @@ export class BlueResMan extends IBlueResMan
    * Whether a handle is the load's result (a resource) rather than the carrier
    * of a LoadObject read, whose result is its retained payload.
    *
-   * @param {BlueAsyncRes} resource Handle whose class declares its resourceHandlerMode.
-   * @returns {boolean} True for a RESOURCE handler.
+   * @param {BlueAsyncRes} resource The handle.
+   * @returns {boolean} True for any handle but a loading object.
    */
   static _isResourceResult(resource)
   {
-    return resource.constructor.resourceHandlerMode === ResourceHandlerMode.RESOURCE;
+    return BeClasses.DynamicCast(resource, CjsLoadingObject) === null;
   }
 
   /**

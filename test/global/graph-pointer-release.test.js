@@ -4,7 +4,7 @@ import { blue, IRoot, INotify, ClassInfo, DictReader, IRootReaderBase } from "..
 import { GraphUpdater } from "../../npm/dist/blue/exposure/GraphUpdater.js";
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
 import { meta, type, be } from "../../npm/dist/blue/exposure/index.js";
-import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandlerMode.js";
+import { BlueAsyncRes } from "../../npm/dist/blue/resman/BlueAsyncRes.js";
 
 // Its _Destructor makes its ending not empty, so a release waits for claims.
 class ChildBase extends INotify
@@ -36,11 +36,11 @@ class WrongChild extends IRoot
   _Destructor() {}
 }
 be.define({ name: "PointerReleaseWrong", inherit: [IRoot], chainTo: IRoot })(WrongChild);
+// A child that is also a resource: BlueAsyncRes is its second base.
 class ResourceChild extends ChildBase
 {
-  static resourceHandlerMode = ResourceHandlerMode.RESOURCE;
 }
-be.define({ name: "PointerReleaseResource", inherit: [ChildBase], chainTo: ChildBase })(ResourceChild);
+be.define({ name: "PointerReleaseResource", inherit: [ChildBase, BlueAsyncRes], chainTo: ChildBase })(ResourceChild);
 
 class Owner extends INotify
 {

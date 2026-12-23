@@ -27,7 +27,7 @@ test("the resource manager's worker is a Blue subpath", () => {
 
 test("the resource entry points export none of Blue's manager classes", () => {
   for (const name of [
-    "CjsLoadingObject", "BlueAsyncRes", "ResourceHandlerMode", "MotherLode",
+    "CjsLoadingObject", "BlueAsyncRes", "MotherLode",
     "getMotherLodeKey", "CjsResManMainThreadLoader", "CjsResManWorkerLoader", "BlueResManQueue", "BlueResMan"
   ]) {
     assert.ok(name in Blue, name);

@@ -1,4 +1,3 @@
-import { ResourceHandlerMode } from "../../global/consts/resourceHandlerMode.js";
 import { CjsGraphState } from "./graph/CjsGraphState.js";
 import { ClassInfo } from "./ClassInfo.js";
 import { BlueList } from "./BlueList.js";
@@ -245,7 +244,7 @@ export class CjsBlueDesMan
    */
   FinalDelete(object)
   {
-    if (object.constructor.resourceHandlerMode === ResourceHandlerMode.RESOURCE) return false;
+    if (this._IsResource(object)) return false;
     if (object.__cjs != null && object.__cjs.state === CjsGraphState.State.PENDING) this.Claim(object);
     return this._FinalDelete(object, false, null);
   }
@@ -388,6 +387,32 @@ export class CjsBlueDesMan
   }
 
   /**
+   * Ours: BlueAsyncRes, looked up by name once it is registered, when the desMan asks whether an object is a resource,
+   * as layers.json keeps blue/exposure from importing blue/resman.
+   *
+   * @type {?Function}
+   */
+  _asyncResClass = null;
+
+  /**
+   * Ours: whether an object is a resource, a BlueAsyncRes, which its manager ends and the desMan never does.
+   *
+   * @param {object} object The object.
+   * @returns {boolean} Whether it is a resource.
+   */
+  _IsResource(object)
+  {
+    if (this._asyncResClass === null)
+    {
+      // Exposure loaded without Blue's resource manager has no resources.
+      const info = ClassInfo.getData("BlueAsyncRes");
+      if (info === null) return false;
+      this._asyncResClass = info.ctor;
+    }
+    return BeClasses.DynamicCast(object, this._asyncResClass) !== null;
+  }
+
+  /**
    * Records a released reference after its holder has let go. Shared members are not ended until claimed or checked.
    * @param {object} child The released target.
    * @param {?object} options Arguments retained for residual cleanup.
@@ -396,7 +421,7 @@ export class CjsBlueDesMan
    */
   _QueueDelete(child, options, boundary = null)
   {
-    if (child.constructor.resourceHandlerMode === ResourceHandlerMode.RESOURCE) return;
+    if (this._IsResource(child)) return;
     const state = child.__cjs ??= new CjsGraphState();
     if (state.state !== CjsGraphState.State.ACTIVE) return;
     state.state = CjsGraphState.State.PENDING;
@@ -644,7 +669,7 @@ export class CjsBlueDesMan
    */
   _End(object, options, immediate = false, boundary = null)
   {
-    if (object.constructor.resourceHandlerMode === ResourceHandlerMode.RESOURCE) return false;
+    if (this._IsResource(object)) return false;
     const state = object.__cjs;
     if (state != null)
     {

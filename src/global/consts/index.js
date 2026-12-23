@@ -16,7 +16,6 @@ export * from "./shader/index.js";
 export * from "./d3d/index.js";
 export * from "#consts/blue";
 
-export * from "./resourceHandlerMode.js";
 export * from "./trinity.js";
 export * from "./effectPaths.js";
 export { LogType, LogEchoPrivilege } from "#logging";

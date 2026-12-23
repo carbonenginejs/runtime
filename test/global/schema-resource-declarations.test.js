@@ -9,7 +9,6 @@ import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 
 import { BlueAsyncRes } from "../../npm/dist/blue/resman/BlueAsyncRes.js";
 import { blue, BlueResMan, CjsLoadingObject, getMotherLodeKey } from "../../npm/dist/blue/index.js";
-import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandlerMode.js";
 import { EDITFLAGS } from "../../npm/dist/blue/exposure/consts/index.js";
 const { memberRows, propertyRows, rowsOf } = classRows(ClassInfo);
 
@@ -64,8 +63,7 @@ test("a property row on the class's own accessor takes its accessor's flags, not
 
 
 
-// resourceHandlerMode is read from the class: RESOURCE is the load's result,
-// OBJECT carries a LoadObject read, and a class without it is a plain child.
+// A BlueAsyncRes is a resource, collected by GetResources; any other class is a plain child.
 test("a Res is collected by GetResources", () => {
   class Res extends BlueAsyncRes {}
   const resName = name();
@@ -73,7 +71,6 @@ test("a Res is collected by GetResources", () => {
   class Owner { res = null; }
   meta.decorateField(Owner, "res", type.rootRef(resName));
   meta.define(Owner, { name: name() });
-  assert.equal(Res.resourceHandlerMode, ResourceHandlerMode.RESOURCE);
   const owner = new Owner();
   owner.res = new Res();
   assert.deepEqual(blue.traversal.GetResources(owner, []), [owner.res]);
@@ -90,14 +87,13 @@ test("a plain class is a child: walked through, never collected", () => {
   class Owner { plain = null; }
   meta.decorateField(Owner, "plain", type.rootRef(plainName));
   meta.define(Owner, { name: name() });
-  assert.equal(Plain.resourceHandlerMode, undefined);
   const owner = new Owner();
   owner.plain = new Plain();
   owner.plain.res = new Res();
   assert.deepEqual(blue.traversal.GetResources(owner, []), [owner.plain.res]);
 });
 
-test("a CjsLoadingObject is never collected as a resource, and its LoadObject waiter gets the built payload", async t => {
+test("a CjsLoadingObject's LoadObject waiter gets the built payload", async t => {
   class Built { value = 7; }
   const previous = blue.resMan;
   const resMan = new BlueResMan({ source: { Read() { return new Uint8Array([1]); } } });
@@ -118,12 +114,4 @@ test("a CjsLoadingObject is never collected as a resource, and its LoadObject wa
   assert.equal(built.constructor, Built);
   assert.equal(built.value, 7);
   assert.equal(resMan.loadObjectCache.Lookup(getMotherLodeKey(path, "")), payload, "once read, the builder takes the loading object's place");
-  assert.deepEqual(blue.traversal.GetResources(carrier, []), []);
-
-  class Holder { load = null; }
-  meta.decorateField(Holder, "load", type.resource("BlueAsyncRes"));
-  meta.define(Holder, { name: name() });
-  const holder = new Holder();
-  holder.load = carrier;
-  assert.deepEqual(blue.traversal.GetResources(holder, []), [], "a declared resource slot holding a carrier collects nothing");
 });

@@ -8,7 +8,7 @@ import { GraphReader } from "../../npm/dist/blue/formats/graph/GraphReader.js";
 import { GraphWriter } from "../../npm/dist/blue/formats/graph/GraphWriter.js";
 import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 import { EDITFLAGS, VARTYPE } from "../../npm/dist/blue/exposure/consts/index.js";
-import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandlerMode.js";
+import { BlueAsyncRes } from "../../npm/dist/blue/resman/BlueAsyncRes.js";
 import { exposure as be } from "../../npm/dist/blue/exposure/be.js";
 import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 
@@ -129,8 +129,8 @@ test("Graph writes and reads a std::vector of objects and one of values", () =>
   assert.deepEqual(again.numbers, [ 7, 8 ]);
 });
 
-class BlueRowsChild extends IRoot { static resourceHandlerMode = ResourceHandlerMode.RESOURCE; }
-meta.define(BlueRowsChild, { name: "BlueRowsOnlyChild", inherit: [ IRoot ] });
+class BlueRowsChild extends BlueAsyncRes {}
+meta.define(BlueRowsChild, { name: "BlueRowsOnlyChild" });
 
 class BlueRowsParent extends IRoot { carbon = null; ours = null; }
 meta.decorateField(BlueRowsParent, "carbon", type.rootRef("BlueRowsOnlyChild"));

@@ -7,7 +7,7 @@ import { CjsBlueDesMan } from "../../npm/dist/blue/exposure/CjsBlueDesMan.js";
 import { blue, IRoot, BlueList, IListNotify, INotify } from "../../npm/dist/blue/index.js";
 import { BeClasses } from "../../npm/dist/blue/exposure/registry.js";
 import "../../npm/dist/blue/exposure/Copier.js";
-import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandlerMode.js";
+import { BlueAsyncRes } from "../../npm/dist/blue/resman/BlueAsyncRes.js";
 
 import { CjsBlueTraversal } from "../../npm/dist/blue/services/CjsBlueTraversal.js";
 import { CjsBlueScheduler } from "../../npm/dist/blue/services/CjsBlueScheduler.js";
@@ -329,7 +329,7 @@ test("scalar removal calls the holder's setter before marking and passes the rem
 
 test("resource targets leave their holder slot without entering the destruction manager", async () =>
 {
-  class Resource extends Child { static resourceHandlerMode = ResourceHandlerMode.RESOURCE; }
+  class Resource extends BlueAsyncRes {}
   const manager = await makeManager(), parent = new Holder(), child = parent.child = new Resource();
   child.OnDestruct = () => { throw new Error("resource cleanup must not run"); };
   assert.equal(manager.DestructItem({parent, member: "child", item: child}), true);
@@ -445,7 +445,7 @@ test("a scalar boundary ends before notification and notification failure restor
 
 test("resource removal still notifies scalar and list holders without ending the resource", async () =>
 {
-  class Resource extends Child { static resourceHandlerMode = ResourceHandlerMode.RESOURCE; }
+  class Resource extends BlueAsyncRes {}
   const manager = await makeManager(), parent = new NotifyHolder(), resource = parent.child = new Resource();
   resource.OnDestruct = () => { throw new Error("resource ending is not the manager's"); };
   assert.equal(manager.DestructItem({parent, member: "child", item: resource}), true);
@@ -664,10 +664,7 @@ test("skipNotify cannot bypass a throwing actual scalar setter", async () =>
 
 test("skipNotify suppresses resource holder notice without queueing or ending the resource", async () =>
 {
-  class Resource extends Child
-  {
-    static resourceHandlerMode = ResourceHandlerMode.RESOURCE;
-  }
+  class Resource extends BlueAsyncRes {}
   const manager = await makeManager(), parent = new NotifyHolder(), child = parent.child = new Resource();
   child.OnDestruct = () =>
   {
@@ -820,10 +817,7 @@ test("indexed removal preserves the declared row's weak ownership", async () =>
 
 test("an indexed resource link clears without ending or queueing its target", async () =>
 {
-  class IndexedResource extends Child
-  {
-    static resourceHandlerMode = ResourceHandlerMode.RESOURCE;
-  }
+  class IndexedResource extends BlueAsyncRes {}
   const manager = await makeManager(), parent = new IndexedDestructHolder(), child = parent.slots[0] = new IndexedResource();
   child.OnDestruct = () =>
   {

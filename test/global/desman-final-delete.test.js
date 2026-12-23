@@ -7,7 +7,7 @@ import { IRoot, BlueList } from "../../npm/dist/blue/index.js";
 import { be } from "../../npm/dist/blue/exposure/index.js";
 import { blue } from "../../npm/dist/blue/blue.js";
 import { CjsBlueResManNotify } from "../../npm/dist/blue/resman/CjsBlueResManNotify.js";
-import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandlerMode.js";
+import { BlueAsyncRes } from "../../npm/dist/blue/resman/BlueAsyncRes.js";
 import { BlueWeakHelper } from "../../npm/dist/blue/exposure/BlueWeakHelper.js";
 import { BlueWrapper } from "../../npm/dist/blue/exposure/BlueWrapper.js";
 import { BlueStructureList } from "../../npm/dist/blue/exposure/BlueStructureList.js";
@@ -187,9 +187,8 @@ test("ending leaves resource notification links to their owners and the registry
   service.notify = new CjsBlueResManNotify(service);
   blue.resMan = service;
   const owner = leaf("resource owner"), other = leaf("other owner");
-  class Resource extends DeleteLeaf
+  class Resource extends BlueAsyncRes
   {
-    static resourceHandlerMode = ResourceHandlerMode.RESOURCE;
     IsPrepared() { return false; }
   }
   meta.define({ name: "DesManResource" })(Resource);

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { be, meta, type } from "../../npm/dist/blue/exposure/index.js";
 import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
-import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandlerMode.js";
+import { BlueAsyncRes } from "../../npm/dist/blue/resman/BlueAsyncRes.js";
 import { BlueOS } from "../../npm/dist/blue/services/BlueOS.js";
 import { CjsBlueTraversal } from "../../npm/dist/blue/services/CjsBlueTraversal.js";
 import { CjsBlueTraversalPlan } from "../../npm/dist/blue/services/CjsBlueTraversalPlan.js";
@@ -33,9 +33,8 @@ meta.struct.define({ size: 4 })(TravPlainRecord);
 meta.define({ name: "CjsTravPlainRecord" })(TravPlainRecord);
 
 /** A resource. */
-class TravResource
+class TravResource extends BlueAsyncRes
 {
-  static resourceHandlerMode = ResourceHandlerMode.RESOURCE;
   KeepAlive() { TravResource.renewed.push(this); }
   static renewed = [];
 }
@@ -194,9 +193,8 @@ test("no walk follows weak or notOwned members; a resource held by ref is found 
 test("every walk visits a resource and never enters it; claims and keep-alive stop differently, so they do not merge", () =>
 {
   /** A resource that holds an object. */
-  class TravHoldingResource extends ICjsGraphRoot
+  class TravHoldingResource extends BlueAsyncRes
   {
-    static resourceHandlerMode = ResourceHandlerMode.RESOURCE;
     child = null;
   }
   meta.decorateField(TravHoldingResource, "child", type.object.ref("CjsTravNode"));
@@ -473,9 +471,8 @@ test("a plan's stop states are its own", () =>
 test("the claims walk neither visits nor enters a resource, and the desMan never takes one", () =>
 {
   /** A resource with graph state that holds an object. */
-  class TravGraphResource extends ICjsGraphRoot
+  class TravGraphResource extends BlueAsyncRes
   {
-    static resourceHandlerMode = ResourceHandlerMode.RESOURCE;
     child = null;
   }
   meta.decorateField(TravGraphResource, "child", type.object.ref("CjsTravNode"));

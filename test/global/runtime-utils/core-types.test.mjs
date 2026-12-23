@@ -17,7 +17,7 @@ function preorder(root)
     if (root) visit(root);
     return visited;
 }
-import { ResourceHandlerMode } from "../../../npm/dist/global/consts/resourceHandlerMode.js";
+import { BlueAsyncRes } from "../../../npm/dist/blue/resman/BlueAsyncRes.js";
 
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -153,7 +153,7 @@ test("a field-less model exports and clones inside a graph", () => {
 });
 
 test("EnumerateChildren walks are cycle-safe and GetResources visits every model", () => {
-    class GraphResource { static resourceHandlerMode = ResourceHandlerMode.RESOURCE; }
+    class GraphResource extends BlueAsyncRes {}
     meta.define(GraphResource, { name: "CoreTypesGraphResource" });
     // Every declared member has its default: the graph's walk reads each one.
     class GraphModel { _geometryRes = null; _textureRes = null; _sharedRes = null; children = []; peer = null; }

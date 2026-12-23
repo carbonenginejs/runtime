@@ -24,7 +24,7 @@ function preorder(root)
     return visited;
 }
 import { EDITFLAGS } from "../../npm/dist/blue/exposure/consts/index.js";
-import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandlerMode.js";
+import { BlueAsyncRes } from "../../npm/dist/blue/resman/BlueAsyncRes.js";
 import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 
 let fixtureId = 0;
@@ -90,9 +90,8 @@ function fixture()
     meta.define(Plain, { name: `${prefix}Plain`, members: [
     [ be.ATTR, "child", 3 ]
   ] });
-    class Resource
+    class Resource extends BlueAsyncRes
     {
-        static resourceHandlerMode = ResourceHandlerMode.RESOURCE;
         name = "resource";
         dependency = null;
         Initialize() { assert.fail("resources must not enter legacy initialization"); }

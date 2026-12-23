@@ -8,7 +8,7 @@ import { BeClasses, getRegisteredConstructor } from "../../npm/dist/blue/exposur
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { Copier, DictReader, IInitialize, IRoot } from "../../npm/dist/blue/index.js";
 import { blue } from "../../npm/dist/blue/index.js";
-import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandlerMode.js";
+import { BlueAsyncRes } from "../../npm/dist/blue/resman/BlueAsyncRes.js";
 import { Tr2ExpressionTermInfo, TriFloat, TriVariable, Tr2VariableStore } from "../../npm/dist/trinity/index.js";
 import { ITr2EffectValue, ResourceFlags } from "../../npm/dist/trinity/shader/index.js";
 import { Tr2ColorSpace } from "../../npm/dist/trinityal/consts/index.js";
@@ -136,7 +136,7 @@ test("variable constant copying preserves matrix transposition and byte limits",
 
 test("variable resource adapter preserves binding while its discovery gap remains explicit", () =>
 {
-  class Provider { static resourceHandlerMode = ResourceHandlerMode.RESOURCE; GetTexture() { return texture; } }
+  class Provider extends BlueAsyncRes { GetTexture() { return texture; } }
   const variable = new TriVariable(), texture = {}, provider = new Provider();
   variable.contentType = TriVariable.ContentType.TRIVARIABLE_TEXTURE_RES;
   variable.SetValue(provider);

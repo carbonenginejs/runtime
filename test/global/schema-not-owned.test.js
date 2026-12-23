@@ -9,7 +9,7 @@ import { BlueClasses } from "../../npm/dist/blue/exposure/BlueClasses.js";
 import { CjsBlueTraversal } from "../../npm/dist/blue/services/CjsBlueTraversal.js";
 import { CjsBlueTraversalPlan } from "../../npm/dist/blue/services/CjsBlueTraversalPlan.js";
 import { blue } from "../../npm/dist/blue/index.js";
-import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandlerMode.js";
+import { BlueAsyncRes } from "../../npm/dist/blue/resman/BlueAsyncRes.js";
 
 const ALL = ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS;
 let sequence = 0;
@@ -65,7 +65,7 @@ test("inherited/remapped rows keep ownership, and an own typed redeclaration sup
 
 test("resource collection skips notOwned and weak resource holders while retaining owned resources", () =>
 {
-  class Resource extends IRoot { static resourceHandlerMode = ResourceHandlerMode.RESOURCE; }
+  class Resource extends BlueAsyncRes {}
   be.define({ name: unique("Resource") })(Resource);
   class Holder extends IRoot { owned = null; borrowed = null; weak = null; items = []; }
   meta.decorateField(Holder, "owned", type.object.ref(Resource));

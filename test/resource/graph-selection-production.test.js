@@ -12,7 +12,8 @@ import assert from "node:assert/strict";
 import { cjs } from "../../npm/dist/core/CjsLibrary.js";
 import { AllReferences, BlueResMan, MotherLode, blue } from "../../npm/dist/blue/index.js";
 import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
-import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandlerMode.js";
+import { BlueAsyncRes } from "../../npm/dist/blue/resman/BlueAsyncRes.js";
+import { BeClasses } from "../../npm/dist/blue/exposure/registry.js";
 import { CjsAvatarDataMgr, CjsAvatarDoll, CjsAvatarDollSlot } from "../../npm/dist/character/index.js";
 // Registers the audio classes the explosions and hangars name (AudEmitter, AudEventCurve).
 import "../../npm/dist/audio/index.js";
@@ -58,7 +59,7 @@ let library = null, manager = null, previous = null;
 function FullMatches(root)
 {
   const found = [];
-  blue.traversal.Traverse(root, object => { if (object.constructor.resourceHandlerMode === ResourceHandlerMode.RESOURCE) found.push(object); });
+  blue.traversal.Traverse(root, object => { if (BeClasses.DynamicCast(object, BlueAsyncRes) !== null) found.push(object); });
   return found;
 }
 

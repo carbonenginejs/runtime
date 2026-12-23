@@ -9,7 +9,7 @@ import { BeClasses, getRegisteredConstructor } from "../../npm/dist/blue/exposur
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { Copier, DictReader } from "../../npm/dist/blue/index.js";
 import { blue } from "../../npm/dist/blue/index.js";
-import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandlerMode.js";
+import { BlueAsyncRes } from "../../npm/dist/blue/resman/BlueAsyncRes.js";
 import { ITr2InstanceDataInstanceData, ITr2ImpostorSourceImpostorHash, ITr2InstanceData, ITr2ImpostorSource, Tr2RuntimeInstanceData } from "../../npm/dist/trinity/core/index.js";
 // The Trinity index hands TriDevice its classes, as a host that builds a device loads it.
 import "../../npm/dist/trinity/index.js";
@@ -46,7 +46,7 @@ test("instance record defaults and borrowed opaque storage survive model removal
 {
   const record = new ITr2InstanceDataInstanceData();
   assert.deepEqual([record.buffer, record.offset, record.stride, record.count], [null, 0, 0, 0]);
-  const borrowed = new (class { static resourceHandlerMode = ResourceHandlerMode.RESOURCE; })();
+  const borrowed = new (class extends BlueAsyncRes {})();
   record.buffer = borrowed;
   record.count = 3;
   assert.equal(record.buffer, borrowed);

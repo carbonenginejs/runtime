@@ -3,7 +3,7 @@ import test from "node:test";
 import { meta, type, be } from "../../npm/dist/blue/exposure/index.js";
 
 import { blue } from "../../npm/dist/blue/index.js";
-import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandlerMode.js";
+import { BlueAsyncRes } from "../../npm/dist/blue/resman/BlueAsyncRes.js";
 import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 
 class Graph
@@ -210,13 +210,12 @@ test("Carbon's stack walk handles a deep graph without recursion", () =>
 
 // GetResources walks the declared graph and visits a resource without entering it. The resource fixture declares
 // edges to itself, which GetResources therefore never follows.
-class Resource
+class Resource extends BlueAsyncRes
 {
-    static resourceHandlerMode = ResourceHandlerMode.RESOURCE;
     child = null;
     list = [];
 
-    constructor(name) { this.name = name; }
+    constructor(name) { super(); this.name = name; }
 }
 meta.decorateField(Resource, "child", type.rootRef(Resource));
 meta.decorateField(Resource, "list", type.list("BlueTraversalResource"));

@@ -7,7 +7,6 @@ import { BeClasses, getRegisteredConstructor } from "../../npm/dist/blue/exposur
 import * as CcpLog from "../../npm/dist/global/logging/ccpLog.js";
 import * as classRegistry from "../../npm/dist/blue/exposure/registry.js";
 import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
-import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandlerMode.js";
 
 const { getClassRegistrationRevision } = classRegistry;
 

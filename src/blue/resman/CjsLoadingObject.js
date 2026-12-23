@@ -1,7 +1,6 @@
 import { blue } from "../blue.js";
 import { BlueAsyncRes } from "./BlueAsyncRes.js";
 import { BlueResMan } from "./BlueResMan.js";
-import { ResourceHandlerMode } from "../../global/consts/resourceHandlerMode.js";
 import { meta } from "#schema";
 import { getResourceExtension, normalizeResourceExtension } from "#utils/path";
 
@@ -20,16 +19,6 @@ import { getResourceExtension, normalizeResourceExtension } from "#utils/path";
  */
 export class CjsLoadingObject extends BlueAsyncRes
 {
-  /**
-   * Carries the object read rather than being the result; object routes
-   * construct independently for each LoadObject caller.
-   *
-   * Forced divergence: see BlueAsyncRes.resourceHandlerMode.
-   *
-   * @type {string}
-   */
-  static resourceHandlerMode = ResourceHandlerMode.OBJECT;
-
   /**
    * Ours: the object readers by input extension. Each takes the file's bytes and a read context (the load's request,
    * with the resource, its path and resMan) and returns plain values or, for a builder, an IBlueObjectBuilder.

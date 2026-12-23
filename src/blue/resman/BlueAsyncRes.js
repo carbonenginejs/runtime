@@ -3,7 +3,6 @@
 // Source: blue/src/BlueAsyncRes_Blue.cpp
 import { exposure as be } from "#be";
 import { type, meta } from "#schema";
-import { ResourceHandlerMode } from "../../global/consts/resourceHandlerMode.js";
 import { blue } from "../blue.js";
 import { getRegisteredClassName } from "#exposure/className";
 import { IBlueCallbackMan } from "../interfaces/IBlueCallbackMan.js";
@@ -812,20 +811,6 @@ export class BlueAsyncRes extends IBlueResource
     return null;
   }
 
-
-  /**
-   * Whether a BlueAsyncRes is the result (RESOURCE) or carries one (OBJECT).
-   * Carbon's LoadObject blocks and returns the built object. Ours is
-   * asynchronous, so the in-flight object read is carried by CjsLoadingObject,
-   * which extends BlueAsyncRes to reuse resMan's pipeline and overrides this
-   * with OBJECT. Resource discovery (GetResources, the schema's resources
-   * bucket) and resMan's handle-or-payload choice read it from the class.
-   *
-   * Forced divergence: an asynchronous LoadObject needs a carrier that Carbon's blocking read does not.
-   *
-   * @type {string}
-   */
-  static resourceHandlerMode = ResourceHandlerMode.RESOURCE;
 
   /** Browser renewal timestamp, read by MotherLode without allocating per frame. */
   _lastUsedTime = 0;

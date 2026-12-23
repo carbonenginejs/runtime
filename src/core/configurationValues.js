@@ -1,5 +1,6 @@
 import { BeClasses } from "#exposure/registry";
-import { ResourceHandlerMode } from "#consts/resourceHandlerMode";
+import { BlueAsyncRes } from "../blue/resman/BlueAsyncRes.js";
+import { CjsLoadingObject } from "../blue/resman/CjsLoadingObject.js";
 import { IBlueResFileSystem } from "../blue/interfaces/IBlueResFileSystem.js";
 import { ICjsBlueResOutput } from "../blue/interfaces/ICjsBlueResOutput.js";
 import { IBlueDynamicResourceConstructor } from "../blue/interfaces/IBlueDynamicResourceConstructor.js";
@@ -59,7 +60,8 @@ export function ValidateConfiguration(configuration)
       if (!key || ["__proto__", "prototype", "constructor"].includes(key)) throw new TypeError("Invalid configuration entry name.");
       let valid = true;
       if (["objectLoaders", "objectBuilders"].includes(section)) valid = typeof value === "function";
-      else if (section === "extensions") valid = typeof value === "function" && !!value.resourceHandlerMode;
+      else if (section === "extensions")
+        valid = typeof value === "function" && (value === CjsLoadingObject || BeClasses.DynamicCast(value.prototype, BlueAsyncRes) !== null);
       else if (section === "imageHandlers") valid = typeof value === "function";
       else if (section === "resourceConstructors") valid = typeof value === "function" || !!BeClasses.DynamicCast(value, IBlueDynamicResourceConstructor);
       else if (section === "fileSources")
@@ -91,7 +93,7 @@ export function ValidateConfiguration(configuration)
   for (const key of Object.keys(configuration.objectLoaders || {}))
   {
     const Handler = routes.get(normalizeResourceExtension(key));
-    if (Handler !== undefined && Handler.resourceHandlerMode === ResourceHandlerMode.RESOURCE)
+    if (Handler !== undefined && Handler !== CjsLoadingObject)
       throw new TypeError(`Invalid configuration entry: objectLoaders.${key}, which ${Handler.name} reads itself`);
   }
 }

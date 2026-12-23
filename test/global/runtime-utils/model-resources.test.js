@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { type, meta } from "../../../npm/dist/blue/exposure/index.js";
-import { ResourceHandlerMode } from "../../../npm/dist/global/consts/resourceHandlerMode.js";
+import { BlueAsyncRes } from "../../../npm/dist/blue/resman/BlueAsyncRes.js";
 
 
 function createResource(name)
@@ -41,13 +41,12 @@ meta.decorateField(BranchHolder, "res", type.resource("TestRes"));
 meta.define(BranchHolder, { name: "BranchHolder" });
 
 
-/** Stands in for a Res class: what marks it is the static, as BlueAsyncRes does. */
-class TestRes
+/** Stands in for a Res class. */
+class TestRes extends BlueAsyncRes
 {
-  static resourceHandlerMode = ResourceHandlerMode.RESOURCE;
-
   constructor(name)
   {
+    super();
     this.name = name;
   }
 }

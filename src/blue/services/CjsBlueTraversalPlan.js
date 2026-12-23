@@ -1,6 +1,7 @@
 import { ClassInfo } from "#exposure/ClassInfo";
 import { VARTYPE } from "#consts/blue";
-import { ResourceHandlerMode } from "../../global/consts/resourceHandlerMode.js";
+import { BeClasses } from "#exposure/registry";
+import { BlueAsyncRes } from "../resman/BlueAsyncRes.js";
 import { CjsGraphState } from "#exposure/graph/CjsGraphState";
 
 /**
@@ -188,11 +189,12 @@ export class CjsBlueTraversalPlan
    * The default `enter`: every class but a resource.
    *
    * @param {ClassInfo} info The class.
-   * @returns {boolean} Whether its handler mode is not RESOURCE.
+   * @returns {boolean} Whether it is not a BlueAsyncRes. The class's prototype stands for its instances, and BlueAsyncRes
+   *   itself is asked by name, as its prototype is no instance of it.
    */
   static EntersClass(info)
   {
-    return info.ctor.resourceHandlerMode !== ResourceHandlerMode.RESOURCE;
+    return info.ctor !== BlueAsyncRes && BeClasses.DynamicCast(info.ctor.prototype, BlueAsyncRes) === null;
   }
 
   /**

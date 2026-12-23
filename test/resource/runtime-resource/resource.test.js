@@ -19,7 +19,7 @@ import { LOADOBJECT_INIT_FLAG } from "../../../npm/dist/blue/exposure/consts/ind
 import * as runtimeResource from "../../../npm/dist/resource/index.js";
 import { Tr2ImageRes, TriGeometryRes, TriTextureRes, Tr2GrannyStateRes, Tr2LightProfileRes, TriGrannyRes } from "../../../npm/dist/trinity/resources/index.js";
 import { CjsResourceProbe } from "../../../npm/dist/resource/index.js";
-import { MotherLode, CjsLoadingObject, BlueResMan, BlueAsyncRes, ResourceHandlerMode, getMotherLodeKey } from "../../../npm/dist/blue/index.js";
+import { MotherLode, CjsLoadingObject, BlueResMan, BlueAsyncRes, getMotherLodeKey } from "../../../npm/dist/blue/index.js";
 import { Tr2EffectRes } from "../../../npm/dist/trinity/shader/index.js";
 import { LoadData } from "../../support/loadData.js";
 import { RegisterDataFormat, RegisterDataLoader, TestDataRes } from "../../support/testDataRes.js";
@@ -89,8 +89,6 @@ test("BlueResMan maps an extension to its class alone", async () =>
   const resMan = new BlueResMan({ source });
   blue.resMan = resMan;
 
-  assert.equal(BlueAsyncRes.resourceHandlerMode, ResourceHandlerMode.RESOURCE);
-  assert.equal(CjsLoadingObject.resourceHandlerMode, ResourceHandlerMode.OBJECT);
   assert.equal("isResource" in new CjsLoadingObject(), false);
   assert.equal(resMan.RegisterExtension(".RoUtE", TestRouteResource), resMan);
   const route = resMan.GetExtensionRoute(".ROUTE");
@@ -103,12 +101,6 @@ test("BlueResMan maps an extension to its class alone", async () =>
   // LoadObject returns objects only (BlueResMan.cpp:724-785): a resource is GetResource's.
   await assert.rejects(resMan.LoadObject("res:/data/one.route"), /is a resource, not an object/u);
 
-  class MissingMode extends TestValueResource {}
-  MissingMode.resourceHandlerMode = "other";
-  assert.throws(
-    () => resMan.RegisterExtension("bad", MissingMode),
-    /Handler\.resourceHandlerMode/u
-  );
 });
 
 test("LoadObject reads .red and .black by content: a Black header gets BlackReader, anything else YamlReader", async () =>
