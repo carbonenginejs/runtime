@@ -56,6 +56,17 @@ test("a be row's method lands on the C++ method Carbon maps, or on its exposed n
         class Example { __init__(){} DoWork(){} PyOther(){} }`, "src/Example.js", facts)), [ "PyOther" ]);
 });
 
+test("a bag's name finds Carbon's method rows when the donor line names another class, and _Destructor is ~Class", () =>
+{
+    const facts = readCarbonReports([ report(header("Native", [ "~Native" ]), { ...header("Exposed", []), blue: { exposures: [ {} ], properties: [], rows: [
+        { kind: "METHOD", name: "keys", target: "Native::PyKeys" }
+    ] } }) ]);
+    assert.deepEqual(origin(inspect(`import {exposure as be} from '#be';
+        /** Carbon: Native (native/Native.h:1) */
+        @be.define({ name: "Exposed", members: [ [ be.METHOD, "keys" ] ] })
+        class Example { keys(){} /** @carbon */ _Destructor(){} }`, "src/Example.js", facts)), []);
+});
+
 test("a base named with its namespace is found under its class name", () =>
 {
     const facts = readCarbonReports([ report(header("Native", [], [ "Ns::Base" ]), header("Base", [ "Inherited" ])) ]);

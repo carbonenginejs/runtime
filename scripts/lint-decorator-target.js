@@ -137,6 +137,7 @@ export function auditDecorators(inventory, carbon, { accessorBodies = false } = 
 
         const exposed = blueRowKeys(c);
         const rowNames = methodRowNames(c);
+        const bagNames = c.definitions.filter(d => (d.namespace === "blue" || d.namespace === "exposure") && d.value !== null && typeof d.value === "object" && typeof d.value.name === "string").map(d => d.value.name);
         for (const m of c.members)
         {
             const ds = m.decorators ?? [];
@@ -146,14 +147,17 @@ export function auditDecorators(inventory, carbon, { accessorBodies = false } = 
             const name = m.name.replace(/^[_#]/, "").split("__")[0];
             const candidates = [ m.name, name, ...ds.filter(d => d.name === "meta.renamed").map(d => d.args[0]) ];
             if (m.static) candidates.push(name[0]?.toUpperCase() + name.slice(1));
-            if (name === "Destruct") for (const n of native) candidates.push("~" + n.split("::").at(-1));
+            // Destruct, and _Destructor (the C++ destructor's body), are the scan's ~Class.
+            if (name === "Destruct" || name === "Destructor") for (const n of native) candidates.push("~" + n.split("::").at(-1));
             // A constructor overload is create__Discriminator and an assignment operator is Assign__Discriminator;
             // the scan records a constructor under the class name and an operator with its symbol.
             if (name === "create") for (const n of native) candidates.push(n.split("::").at(-1));
             if (name === "Assign") candidates.push("operator=");
             // A be row's method: the C++ method Carbon's row maps, or the exposed name where that method is glue.
             const exposedName = rowNames.get(m.name);
-            const mapsRow = exposedName !== undefined && native.some(n =>
+            // Carbon's rows are found under the class's Carbon names or its bag's name (BlueDict's rows are the template's,
+            // exposed as Dict).
+            const mapsRow = exposedName !== undefined && [ ...native, ...bagNames ].some(n =>
             {
                 const mapped = carbon.methods.has(n) ? carbon.methods.get(n).get(exposedName) : undefined;
                 return mapped !== undefined && m.name === (GLUE_METHOD.test(mapped) ? exposedName : mapped);
