@@ -1311,7 +1311,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
    * per-frame blocks, and the opaque family's submission.
    *
    * With an off-screen target it also borrows the TAA maps, as Carbon's
-   * Execute does around BeginRender and RenderMainPass (cpp:501, 549): the
+   * RenderView does around BeginView and RenderMainPass (cpp:720, 769): the
    * velocity map after BeginRender, the opaque colour copy only when the main
    * pass runs. They land on `offscreen` so the post process receives them and
    * an early exit frees them.
@@ -1329,14 +1329,14 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
     const beginRenderSection = EveSpaceSceneRenderDriver._TimeSection(this._timers.beginRender, "BeginRender", rootTimer, renderContext);
 
     // BeginRender's CPU half, in the order EveSpaceScene's own contract gives.
-    // Carbon returns from the whole of BeginRender for an undisplayed scene
-    // (EveSpaceScene.cpp:1306-1310); the scene-side tail checks it again.
+    // Carbon's BeginFrame and BeginView return for an undisplayed scene
+    // (EveSpaceScene.cpp:1349-1352, 1398-1401); the scene-side tail checks it again.
     let map = null;
     let lightManager = null;
     if (this.scene.display)
     {
       // Carbon refreshes directional and source SH data before publishing textures
-      // (EveSpaceScene.cpp:1319-1327). This is the CPU sun direction, not the
+      // (EveSpaceScene.cpp:1365-1373). This is the CPU sun direction, not the
       // oppositely signed GPU Sun.DirWorld; Carbon supplies unit white here.
       if (this.scene.shLightingManager)
       {
@@ -1347,23 +1347,23 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
 
 
       // BeginRender jitters the camera's projection and draws with the result
-      // (EveSpaceScene.cpp:1329-1331).
+      // (EveSpaceScene.cpp:1388-1390 at trinity 2387352d; current Carbon jitters the view's camera).
       this.scene.Jitter(renderContext);
       Tr2Renderer.SetProjectionTransform(this.scene.jitteredProjection);
       this.scene.BlendLightingOverrides();
-      // Carbon's volumetrics block (EveSpaceScene.cpp:1374-1379): the fog settings, the scene's variable store, then
+      // Carbon's volumetrics block (BeginFrame, EveSpaceScene.cpp:1380-1385): the fog settings, the scene's variable store, then
       // the fog's Mie environment map.
       this.scene.UpdateFogSettings();
       this.scene.UpdateVariableStore();
       this.scene.volumetricsRenderer.UpdateFogEnvironmentMap(renderContext);
 
-      // The light manager exists only while dynamic lighting is on
-      // (EveSpaceScene.cpp:1378-1388), and publishes its buffers before the gather.
+      // The light manager exists only while dynamic lighting is on, and publishes its buffers before the gather
+      // (EveSpaceSceneRenderDriver.cpp:492-503 at trinity 2387352d; current Carbon binds them per view, cpp:682-689).
       if (EveSpaceScene.eveSpaceSceneDynamicLighting)
       {
         const instance = Tr2LightManager.getOrCreateInstance(COMPUTE_LIGHT_LISTS_EFFECT_PATH);
         instance.SetVariableStore();
-        // Carbon PrepareLightManager (EveSpaceSceneRenderDriver.cpp:919-932).
+        // Carbon PrepareLightManager (EveSpaceSceneRenderDriver.cpp:919-933).
         instance.SetLightingQuality(this.lightingQuality);
         instance.SetReflectionQuality(this.reflectionQuality);
       }
@@ -1374,7 +1374,8 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
       this.scene.UpdateVisibility(Tr2Renderer.GetInverseViewTransform());
 
       map = this._Collect(this.scene.GetRenderables([], renderContext), renderContext);
-      // Carbon GatherBatches (EveSpaceScene.cpp:1525-1531): after the
+      // Carbon GatherBatches (EveSpaceScene.cpp:1569-1575 at trinity 2387352d; current Carbon collects the
+      // providers in BeginFrame, cpp:1375, and commits them in GatherBatches, cpp:1578-1586): after the
       // renderables' batches, the instanced mesh manager collects its
       // providers, commits its batches into the primary accumulators and
       // reports its screen sizes; then the batches are finalized.
@@ -1395,7 +1396,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
       this.scene.instancedMeshManager.ReportUsedScreenSizes();
       if (map) map.Finalize();
       // Carbon's allObjects is the scene list plus camera parent, not flattened
-      // renderables or planets. Dispatch after FinalizeBatches (cpp:1470-1527).
+      // renderables or planets. Dispatch after FinalizeBatches (cpp:1586-1588).
       if (this.scene.shLightingManager)
       {
         this.scene.UpdateShLighting([...this.scene.objects, this.scene.cameraAttachmentParent]);
@@ -1403,10 +1404,11 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
 
       // After the gather, the scene's global textures - the nebula and the
       // reflection - go through the variable store (UpdateVariableStore,
-      // EveSpaceScene.cpp:1390-1397).
+      // BeginView, EveSpaceScene.cpp:1426).
       this.scene.UpdateVariableStore();
 
-      // The dynamic lights, after the gather (EveSpaceScene.cpp:1398-1416).
+      // The dynamic lights, after the gather (EveSpaceScene.cpp:1446-1466 at trinity 2387352d; current Carbon
+      // gathers them once per frame before the views, GatherDynamicLights, cpp:1489-1514).
       lightManager = Tr2LightManager.getInstance();
 
       if (lightManager) this.scene.GatherLights(lightManager, renderContext);
@@ -1414,21 +1416,21 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
 
     if (offscreen) offscreen.velocity = this._GetVelocityMapIfNeeded(offscreen.size);
 
-    // BeginRender's tail, which lives on the scene (EveSpaceScene.cpp:1427-1436):
+    // BeginRender's tail, which lives on the scene (BeginView, EveSpaceScene.cpp:1428-1432):
     // the lensflare pre-render update, then the per-frame fills and their apply,
     // after the gather and lights and BEFORE the batches are drawn. RenderBatches
     // draws immediately - Carbon's shape - so the blocks must be bound here.
     this.scene.BeginRender(this.enableDistortion, renderContext);
     EveSpaceSceneRenderDriver._TimeSectionStop(this._timers.beginRender, beginRenderSection, renderContext);
 
-    // The reflection probe's cube faces, right after BeginRender (cpp:491-494). Lens flares go into them at ULTRA
+    // The reflection probe's cube faces, right after BeginRender (cpp:575-579). Lens flares go into them at ULTRA
     // quality (cpp:846).
     const lensflares = EveSpaceScene.lensflaresInReflections && this.reflectionQuality === ReflectionQuality.ULTRA;
     const reflectionsSection = EveSpaceSceneRenderDriver._TimeSection(this._timers.reflections, "RenderReflections", rootTimer, renderContext);
     this.scene.RenderReflectionPass(this._gpuResourcePool, renderContext, this._renderer, lensflares);
     EveSpaceSceneRenderDriver._TimeSectionStop(this._timers.reflections, reflectionsSection, renderContext);
 
-    // THE BACKGROUND PASS (cpp:502-511): the nebula and the rest of the
+    // THE BACKGROUND PASS (RenderView, cpp:723-733): the nebula and the rest of the
     // background, into the scene colour before the depth pass, with the
     // velocity map in slot 1 when there is one. Background distortion is
     // applied at once, and the depth buffer rebound.
@@ -1444,7 +1446,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
       }
     }
 
-    // THE DEPTH PASS (cpp:514-521): depth and, when AO or a forced map wants
+    // THE DEPTH PASS (RenderView, cpp:736-741): depth and, when AO or a forced map wants
     // it, the normal map, plus the custom stencil when its format is set,
     // before shadows and SSAO read them. The depth buffer stays bound; the
     // scene colour is back in slot 0 afterwards.
@@ -1460,16 +1462,16 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
     this._normalMapReference.SetTexture(offscreen ? EveSpaceSceneRenderDriver._textureOf(offscreen.normal) : null);
     Tr2VariableStore.globalStore().RegisterVariableInternal("SpaceSceneNormalMap", TriVariableContentType.TRIVARIABLE_TEXTURE_RES, this._normalMapReference);
 
-    // cpp:522-523: the custom stencil is a global until Execute returns, when
+    // cpp:538-539 at trinity 2387352d: the custom stencil is a global until Execute returns, when
     // Carbon's ON_BLOCK_EXIT empties it (Execute's finally, here).
     this._customStencilReference.SetTexture(offscreen ? EveSpaceSceneRenderDriver._textureOf(offscreen.customStencil) : null);
     Tr2VariableStore.globalStore().RegisterVariableInternal("SpaceSceneCustomStencil", TriVariableContentType.TRIVARIABLE_TEXTURE_RES, this._customStencilReference);
 
     // Carbon gates the main pass on the scene's display flag AND this switch
-    // (cpp:527).
+    // (RenderView, cpp:747).
     if (!this.mainPassRenderingEnabled || this.scene.display === false)
     {
-      // EveSpaceSceneRenderDriver.cpp:567-578: TAA may still need a colour
+      // RenderView (cpp:788-799): TAA may still need a colour
       // copy when the main pass is skipped. It precedes the scene overlay.
       if (offscreen)
       {
@@ -1495,7 +1497,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
       EveSpaceSceneRenderDriver._TimeSectionStop(this._timers.shadows, shadowsSection, renderContext);
     }
 
-    // SSAO (cpp:534-537), after the shadows and before the main pass samples
+    // SSAO (RenderView, cpp:753-757), after the shadows and before the main pass samples
     // SSAOMap.
     if (offscreen)
     {
@@ -1505,7 +1507,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
       this._RegisterSSAOMap(ssao);
     }
 
-    // The light lists, against this frame's depth read-only (cpp:539-546).
+    // The light lists, against this frame's depth read-only (RenderView, cpp:759-767).
     if (offscreen && lightManager)
     {
       // TRINITY_STATS_SCOPED_TIME (cpp:763).
@@ -1532,24 +1534,24 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
     // The main pass's section (cpp:569-572 at trinity 2387352d), around EveSpaceScene::RenderMainPass.
     const mainPassSection = EveSpaceSceneRenderDriver._TimeSection(this._timers.mainPass, "MainPass", rootTimer, renderContext);
 
-    // EveSpaceScene::RenderMainPass's managed-rendering span (cpp:2713, :2789),
+    // EveSpaceScene::RenderMainPass's managed-rendering span (cpp:2649, :2739),
     // around the whole main pass as Carbon's is.
     const renderMainPassZone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSpaceScene::RenderMainPass");
     esm.BeginManagedRendering();
     try
     {
 
-      // THE VELOCITY SCOPE (EveSpaceScene.cpp:2715-2735): the velocity map is
+      // THE VELOCITY SCOPE (EveSpaceScene.cpp:2666-2682): the velocity map is
       // colour slot 1 for the opaque family, cleared by the pass hint to (0, 0)
       // unless the background pass already wrote it this frame
       // (m_velocityMapDirty), in which case it loads; slot 0 and depth load and
-      // store. Carbon's extra ClearRenderTargetIfNoBatches (cpp:2721-2724) is
+      // store. Carbon's extra ClearRenderTargetIfNoBatches (cpp:2668-2671) is
       // for platforms that drop the hint's clear when nothing is drawn; ours
       // always honours the hint, so it is not ported. Shaders that do not write
       // SV_Target1 leave it alone (the AL masks the target off).
       //
       // Without velocity Carbon hints the colour LOAD/STORE and the depth
-      // LOAD/DONT_CARE (cpp:2733); that hint is not ported, because this frame's
+      // LOAD/DONT_CARE (cpp:2680); that hint is not ported, because this frame's
       // post process still reads the depth the pass would discard.
       if (velocity)
       {
@@ -1574,7 +1576,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
         submitted = this._Submit(map, renderContext);
       }
 
-      // THE OPAQUE COLOUR COPY (EveSpaceScene.cpp:2738-2750): the scene colour
+      // THE OPAQUE COLOUR COPY (EveSpaceScene.cpp:2686-2697): the scene colour
       // after the opaque family, which TAA reads as CurrentFrameOpaque and
       // transparent shaders read as the global EveSpaceSceneOpaqueMap.
       if (opaque)
@@ -1610,7 +1612,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
         subsurfaceBatches.Clear();
       }
 
-      // EveSpaceScene.cpp:2754-2774: cloud composition precedes transparency;
+      // EveSpaceScene.cpp:2704-2735: cloud composition precedes transparency;
       // both sampled volumes stay alive through distortion and GPU particles.
       Tr2Renderer.SetProjectionTransform(this.scene.jitteredProjection);
       this.scene.PopulateAndApplyPerFrameData(renderContext);
@@ -1638,7 +1640,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
           renderContext.SetReadOnlyDepth(false);
         }
 
-        // THE GPU PARTICLES (EveSpaceScene.cpp:2766-2771), after the transparent
+        // THE GPU PARTICLES (EveSpaceScene.cpp:2728-2732), after the transparent
         // and distortion batches.
         const gpuParticleSystem = this.scene.GetGpuParticleSystem();
         if (gpuParticleSystem) gpuParticleSystem.Render(renderContext);
@@ -1669,7 +1671,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
   }
 
   /**
-   * Carbon: EveSpaceSceneRenderDriver::PropagateSettings (trinity/trinity/Eve/EveSpaceSceneRenderDriver.cpp:212-325)
+   * Carbon: EveSpaceSceneRenderDriver::PropagateSettings (trinity/trinity/Eve/EveSpaceSceneRenderDriver.cpp:220-327)
    * Applies anti-aliasing, shadow, ambient-occlusion, post and volumetric quality, and sets the reflection quality
    * from eveReflectionSetting.
    * Debug visualizations force LOW post quality; normal rendering uses the setting.
