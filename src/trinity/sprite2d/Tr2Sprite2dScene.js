@@ -540,7 +540,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
   /**
    * Returns the current native translation slot, or zero outside traversal.
    *
-   * @adapted
+   * @adapted no const references: an empty stack returns a new [0, 0] where Carbon returns a static zero; no CCP_ASSERT.
    * @returns {vec2|number[]|null} The top stack entry's translation (null for a matrix entry), or [0, 0] when the
    *   stack is empty.
    * @carbon
@@ -612,7 +612,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
   /**
    * Returns a point in local coordinates; matrices use the native non-perspective transform.
    *
-   * @adapted
+   * @adapted no stack values: a pooled scratch matrix holds the inverse, and the point returned is a new vec2.
    * @param {vec2} point The point in absolute coordinates.
    * @returns {vec2} A new point in the current local coordinates.
    * @carbon
@@ -1436,7 +1436,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
   /**
    * Native scene resource release; explicit Destroy replaces AL value destruction.
    *
-   * @adapted
+   * @adapted no destructors: Destroy and OnShutdown are called where Carbon's assignments drop the last reference.
    * @param {number} storage TriStorageFlags bits; TRISTORAGE_MANAGEDMEMORY also drops the vertex declaration.
    * @carbon
    */
@@ -1666,7 +1666,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
   /**
    * Native scene debug rendering is empty. @param {Tr2RenderContext} _renderContext Active context. @returns {void}
    *
-   * @adapted
+   * @implemented
    * @carbon
    */
   RenderDebugInfo(_renderContext)
@@ -1856,7 +1856,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
   /**
    * Creates native ring buffers, the 88-byte vertex declaration and diagnostic texture.
    *
-   * @adapted
+   * @adapted typed arrays are the vertex and index mirrors where Carbon resizes aligned memory; LockBuffer returns a record.
    * @returns {boolean} False when a ring buffer cannot be created; otherwise true.
    * @carbon
    */
@@ -2026,7 +2026,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
   /**
    * Native doubling growth; typed-array allocation/copy replaces aligned realloc.
    *
-   * @adapted
+   * @adapted a typed array cannot be resized: allocates the new capacity and copies where Carbon reallocates.
    * @param {number} vertexCount The vertices about to be added; the capacity grows to at least the current size
    *   plus this.
    * @carbon
@@ -2044,7 +2044,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
   /**
    * Native doubling growth; typed-array allocation/copy replaces aligned realloc.
    *
-   * @adapted
+   * @adapted a typed array cannot be resized: allocates the new capacity and copies where Carbon reallocates.
    * @param {number} indexCount The indices about to be added; the capacity grows to at least the current size plus
    *   this.
    * @carbon
@@ -2063,7 +2063,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Uploads capture storage, reusing previous native buffers when their size fits.
    * Explicit AL ownership transfer replaces C++ value assignment.
    *
-   * @adapted
+   * @adapted no value assignment of AL buffers: a reused buffer object moves to the new list and a fresh Tr2BufferAL replaces it.
    * @param {?Tr2Sprite2dDisplayList} previousDisplayList The list whose buffers may be reused, or null.
    * @returns {?Tr2Sprite2dDisplayList} The captured list, or null when nothing was captured or a buffer could not be
    *   created.
@@ -2121,7 +2121,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
   /**
    * Native capture cancellation/restoration; JS keeps direct and capture arrays separately.
    *
-   * @adapted
+   * @adapted no pointer swap: the direct and capture arrays stay separate, so counters reset where Carbon restores pointers.
    * @carbon
    */
   _ResetCapture()

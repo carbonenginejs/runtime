@@ -239,7 +239,7 @@ export class Tr2SpriteObjectBase extends ITr2SpriteObject
   /**
    * Carbon's base container notification is intentionally a no-op.
    *
-   * @adapted
+   * @implemented
    * @param {ITr2SpriteObject|null} _child Changed child.
    * @returns {void}
    * @carbon
