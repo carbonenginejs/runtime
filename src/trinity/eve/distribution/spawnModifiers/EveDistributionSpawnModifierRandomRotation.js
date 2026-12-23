@@ -68,7 +68,8 @@ export class EveDistributionSpawnModifierRandomRotation extends IEveDistribution
    * maxRotation, then either replaces the placement's initial rotation or
    * combines it with the authored one.
    *
-   * @adapted JavaScript has no std::minstd_rand: the seed and the draws come from the CjsDistributionRandom helpers.
+   * @adapted JavaScript has no std::minstd_rand: the seed and the draws come from the CjsDistributionRandom helpers,
+   *   and its setYawPitchRoll stands in for RotationQuaternion( yaw, pitch, roll ).
    * @carbon
    * @param {PlacementDataWithIdentifier} placement The spawning placement whose initial rotation is replaced or combined; its unique id seeds the draw.
    * @param {number} _numPlacements The pool size; unused.
