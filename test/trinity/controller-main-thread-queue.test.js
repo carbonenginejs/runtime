@@ -349,14 +349,17 @@ test("a missing transition destination logs Carbon's CCP_LOGERR text (Tr2StateMa
   });
   const transition = new Tr2StateMachineTransition();
   transition.name = "nowhere";
-  const source = { GetStateMachine: () => ({ GetStateByName: () => null }) };
+  const machine = new Tr2StateMachine();
+  machine.Link(new Tr2Controller());
+  const source = { GetStateMachine: () => machine };
   transition.Link(source);
   assert.equal(transition.GetDestination(), null);
   assert.deepEqual(reports, ["Invalid destination state name nowhere for state machine transition"]);
 
   // Linking a source with no state machine resolves nothing and logs nothing
-  // (Tr2StateMachineTransition.cpp:43-47).
+  // (Tr2StateMachineTransition.cpp:43-47), then compiles the condition against
+  // the missing machine (cpp:48), which throws here.
   reports.length = 0;
-  new Tr2StateMachineTransition().Link({ GetStateMachine: () => null });
+  assert.throws(() => new Tr2StateMachineTransition().Link({ GetStateMachine: () => null }), TypeError);
   assert.deepEqual(reports, []);
 });

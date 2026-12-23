@@ -66,7 +66,7 @@ function ObserveNotifications(transition, source)
   {
     const result = original.call(this, name);
     calls.push({ receiver: this, name, destination: this._destination, condition: this.condition,
-      programSource: this._programSource, mask: source._transitionVariableMask, source: this._source });
+      programSource: this._evaluator.program.source, mask: source._transitionVariableMask, source: this._source });
     return result;
   };
   return calls;
@@ -97,47 +97,45 @@ test("model-free Transition retains its exact query contract and native stored-m
   assert.equal(((property.editFlags & EDITFLAGS.READ) !== 0), true);
   for (const flag of ["write", "persist", "persistOnly", "rpersist", "notify"])
     assert.notEqual(((property.editFlags & EDITFLAGS[flag === "persistOnly" ? "PERSISTONLY" : flag.toUpperCase()]) !== 0), true, flag);
-  assert.equal(MarkerTag(getRegisteredClassName(Type), "isConditionValid"), "adapted");
+  assert.equal(MarkerTag(getRegisteredClassName(Type), "isConditionValid"), "implemented");
 });
 
-test("isConditionValid is a live getter delegating to the retained lazy JS validity method", () =>
+test("isConditionValid is a live getter over the evaluator that Link and condition edits set", t =>
 {
   const descriptor = Object.getOwnPropertyDescriptor(Type.prototype, "isConditionValid");
-  assert.equal(typeof descriptor?.get, "function");
+  assert.equal(typeof descriptor.get, "function");
   assert.equal(descriptor.set, undefined);
-  const transition = new Type(), original = transition.IsConditionValid;
+  const unlinked = new Type(), original = unlinked.IsConditionValid;
   let calls = 0;
-  transition.IsConditionValid = function() { calls++; return original.call(this); };
-  assert.equal(transition._program, null);
-  assert.equal(transition.GetSource(), null);
-  transition.condition = "1";
-  assert.equal(transition._program, null, "direct assignment retains the existing lazy compilation");
-  assert.equal(transition.isConditionValid, true);
+  unlinked.IsConditionValid = function() { calls++; return original.call(this); };
+  unlinked.condition = "1";
+  // m_evaluator compiles m_condition only in Link and OnModified (Tr2StateMachineTransition.cpp:17-49).
+  assert.equal(unlinked.isConditionValid, false);
   assert.equal(calls, 1);
-  const validProgram = transition._program;
-  assert.notEqual(validProgram, null);
+  const { transition } = LinkedTransition(t);
+  assert.equal(transition.isConditionValid, true);
   transition.condition = "(";
-  assert.equal(transition._program, validProgram, "assignment alone does not eagerly recompile");
+  assert.equal(transition.isConditionValid, true, "assignment alone does not recompile");
+  transition.OnModified("condition");
   assert.equal(transition.isConditionValid, false);
-  assert.equal(calls, 2);
-  assert.notEqual(transition._program, validProgram);
   transition.condition = "   ";
+  transition.OnModified("condition");
   assert.equal(transition.isConditionValid, false);
   transition.condition = "2 > 1";
+  transition.OnModified("condition");
   assert.equal(transition.isConditionValid, true);
-  assert.equal(calls, 4);
   assert.equal(Object.hasOwn(transition, "isConditionValid"), false);
-  // This qualifies the existing lazy JS behavior, not native eager Link.SetExpr.
 });
 
-test("IsExpressionValid accepts its ignored attribute argument and retains no-argument calls", () =>
+test("IsExpressionValid accepts its ignored attribute argument and retains no-argument calls", t =>
 {
-  const transition = new Type();
+  const { transition } = LinkedTransition(t);
   assert.equal(Type.prototype.IsExpressionValid.length, 1);
   const ignored = { toString() { assert.fail("attribute argument must not be read or coerced"); } };
   for (const [condition, expected] of [["1", true], ["(", false], ["", false]])
   {
     transition.condition = condition;
+    transition.OnModified("condition");
     assert.equal(transition.IsExpressionValid(), expected);
     assert.equal(transition.IsExpressionValid("condition"), expected);
     assert.equal(transition.IsExpressionValid(ignored), expected);
@@ -162,11 +160,12 @@ test("the READ-only property has no assignment route and dictionary input refuse
   assert.equal(destinationReads, 0);
   assert.equal(notifications, 0);
   assert.equal(transition.condition, "1");
-  assert.equal(transition._program, null);
+  assert.equal(transition._evaluator.program, null);
   assert.throws(() => new DictReader().CreateObject({ name: "from", condition: "1", isConditionValid: false }, Type), /Invalid attribute/);
   const created = new DictReader().CreateObject({ name: "from", condition: "1" }, Type);
   assert.equal(created.name, "from");
-  assert.equal(created.isConditionValid, true);
+  // Unlinked, m_evaluator holds no program (Tr2StateMachineTransition.cpp:39-49, 101-104).
+  assert.equal(created.isConditionValid, false);
   assert.equal(Object.hasOwn(created, "isConditionValid"), false);
 });
 
@@ -175,15 +174,12 @@ test("unrestricted values carry the stored declarations but not the unpersisted 
   const transition = new Type();
   transition.name = "values";
   transition.condition = "1";
-  assert.equal(transition._program, null);
   const values = transition.GetValues();
   // Only a persisted property is written (BlueMemberIterator.cpp:150-177).
   assert.equal(Object.hasOwn(values, "isConditionValid"), false);
   assert.equal(values.name, "values");
   assert.equal(values.condition, "1");
-  assert.equal(transition._program, null, "the unpersisted getter is never invoked");
-  assert.equal(transition.isConditionValid, true);
-  transition.condition = "(";
+  assert.equal(transition._evaluator.program, null);
   assert.equal(transition.isConditionValid, false);
 });
 
@@ -201,7 +197,7 @@ test("values omit the computed property before reading its getter", () =>
   assert.equal(values.condition, "1");
   assert.equal(Object.hasOwn(values, "isConditionValid"), false);
   assert.equal(reads, 0);
-  assert.equal(transition._program, null);
+  assert.equal(transition._evaluator.program, null);
 });
 
 test("Copier copies the two stored values without reading or writing live validity properties", () =>
@@ -221,14 +217,14 @@ test("Copier copies the two stored values without reading or writing live validi
   assert.equal(destination.condition, "1");
   assert.equal(reads, 0);
   assert.equal(writes, 0);
-  assert.equal(source._program, null);
-  assert.equal(destination._program, null);
+  assert.equal(source._evaluator.program, null);
+  assert.equal(destination._evaluator.program, null);
 });
 
 test("linked Copier notifies name before condition and leaves destination, source and program consistent", t =>
 {
   const { source, first, second, transition } = LinkedTransition(t);
-  const originalProgram = transition._program;
+  const originalProgram = transition._evaluator.program;
   const edited = new Type();
   edited.name = "second";
   edited.condition = "beta > 0";
@@ -249,27 +245,22 @@ test("linked Copier notifies name before condition and leaves destination, sourc
   assert.equal(calls[1].condition, "beta > 0");
   assert.equal(calls[1].programSource, "beta > 0");
   assert.equal(calls[1].mask, 2n);
-  assert.notEqual(transition._program, originalProgram);
+  assert.notEqual(transition._evaluator.program, originalProgram);
   assert.equal(transition.GetDestination(), second);
   assert.equal(transition.GetSource(), source);
   assert.equal(source._transitionVariableMask, 2n);
   assert.equal(transition.CanActivate(2n), true);
   assert.equal(transition.CanActivate(1n), false);
   assert.equal(edited.GetSource(), null);
-  assert.equal(edited._program, null);
+  assert.equal(edited._evaluator.program, null);
 });
 
-test("metadata distinguishes custom JS helpers from renamed native UpdateDestination", () =>
+test("metadata marks the renamed native UpdateDestination and the GetState wrapper", t =>
 {
-  for (const name of ["Compile", "GetVariableNames", "GetFunctionNames", "_getExpressionContext", "_dirtyMaskMatches"])
-  {
-    const method = methodRow(Type, name);
-  }
   const update = methodRow(Type, "_UpdateDestination");
   assert.equal(MarkerTag(getRegisteredClassName(Type), "_UpdateDestination"), "adapted");
   assert.equal(MarkerTag(getRegisteredClassName(Type), "GetState"), "adapted");
-  const transition = new Type(), source = State("source");
-  transition.Link(source);
+  const { source, transition } = LinkedTransition(t);
   assert.equal(transition.GetState(), source);
   assert.equal(transition.GetSource(), source);
 });
@@ -278,18 +269,21 @@ test("present malformed sources cannot silently omit required GetStateMachine ca
 {
   const { source, transition } = LinkedTransition(t);
   source.GetStateMachine = undefined;
-  for (const [method, args] of [["CanActivate", [1n]], ["GetVariableMask", []],
-    ["EvaluateExpression", ["1"]], ["GetExpressionTermInfo", []]])
+  // CanActivate and GetVariableMask read only m_evaluator (Tr2StateMachineTransition.cpp:72-94).
+  assert.equal(transition.GetVariableMask(), 1n);
+  assert.equal(transition.CanActivate(1n), true);
+  for (const [method, args] of [["EvaluateExpression", ["1"]], ["GetExpressionTermInfo", []]])
   {
     assert.throws(() => transition[method](...args), { name: "TypeError", message: /GetStateMachine/ }, method);
   }
 });
 
-test("a present controller must provide GetVariableView for transition masks", t =>
+test("a present controller must provide GetVariableView when the condition compiles", t =>
 {
-  const { controller, transition } = LinkedTransition(t);
+  const { controller, source, transition } = LinkedTransition(t);
   controller.GetVariableView = undefined;
-  assert.throws(() => transition.GetVariableMask(), { name: "TypeError", message: /GetVariableView/ });
+  // CreateParser reads the view before it parses (Tr2ControllerExpression.cpp:546).
+  assert.throws(() => transition.Link(source), { name: "TypeError", message: /GetVariableView/ });
 });
 
 test("a present controller must provide GetExpressionTermInfo for transition term queries", t =>
@@ -303,54 +297,48 @@ test("null source, machine and controller give Carbon's answers, and throw where
 {
   const transition = new Type();
   transition.condition = "1";
-  assert.equal(transition.CanActivate(), false);
+  assert.equal(transition.CanActivate(0n), false);
   assert.equal(transition.GetVariableMask(), 0n);
   // Carbon refuses without a source: "controller needs to be running when evaluating expressions" (cpp:130-133).
-  assert.equal(transition.EvaluateExpression("2 + 3"), 0);
+  assert.throws(() => transition.EvaluateExpression("2 + 3"),
+    { name: "CjsControllerExpressionEvaluateError", message: /controller needs to be running when evaluating expressions/ });
   assert.ok(Array.isArray(transition.GetExpressionTermInfo()));
   const source = State("source");
-  transition.Link(source);
+  // Link tests the machine for the destination, then compiles against it untested (cpp:44-48).
+  assert.throws(() => transition.Link(source), TypeError);
   assert.equal(transition.GetSource(), source);
   assert.equal(transition.GetDestination(), null);
   assert.equal(source.GetStateMachine(), null);
-  assert.equal(transition.GetVariableMask(), 0n);
-  assert.equal(transition.CanActivate(), true, "the current JS constant evaluator can inspect a source without a machine");
-  // Carbon dereferences the source's machine once a source exists (cpp:116-118).
+  // Carbon dereferences the source's machine once a source exists (cpp:116-118, :135).
   assert.throws(() => transition.GetExpressionTermInfo(), TypeError);
+  assert.throws(() => transition.EvaluateExpression("2 + 3"), TypeError);
   const machine = new Tr2StateMachine(), destination = State("target");
   machine.states.Append(source);
   machine.states.Append(destination);
   source.Link(machine);
   transition.name = "target";
-  transition.Link(source);
+  // ... and the machine's controller (Tr2ControllerExpression.cpp:546).
+  assert.throws(() => transition.Link(source), TypeError);
   t.after(() => { transition.Unlink(); source.Unlink(); ExecuteMainThreadActions(); });
   assert.equal(machine.GetController(), null);
   assert.equal(transition.GetDestination(), destination);
-  assert.equal(transition.GetVariableMask(), 0n);
-  assert.equal(transition.CanActivate(), true);
-  assert.equal(transition.EvaluateExpression("2 + 3"), 5);
-  // ... and the machine's controller (cpp:117-118).
+  assert.throws(() => transition.EvaluateExpression("2 + 3"), TypeError);
   assert.throws(() => transition.GetExpressionTermInfo(), TypeError);
   transition.Unlink();
   assert.equal(transition.GetSource(), null);
   assert.equal(transition.GetDestination(), null);
-  assert.equal(transition.CanActivate(), false);
+  assert.equal(transition.CanActivate(0n), false);
 });
 
-test("the optional JS expression-context helper retains delegation and its fallback record", () =>
+test("EvaluateExpression compiles in a local evaluator and throws Carbon's error results", t =>
 {
-  const transition = new Type(), controller = new Tr2Controller(), machine = new Tr2StateMachine(), owner = {};
-  const delegated = transition._getExpressionContext(controller, owner, machine);
-  assert.equal(delegated.controller, controller);
-  assert.equal(delegated.owner, owner);
-  assert.equal(delegated.stateMachine, machine);
-  controller.GetExpressionContext = undefined;
-  const fallback = transition._getExpressionContext(controller, owner, machine);
-  assert.equal(fallback.controller, controller);
-  assert.equal(fallback.owner, owner);
-  assert.equal(fallback.stateMachine, machine);
-  const unlinked = transition._getExpressionContext(null, null, null);
-  assert.equal(unlinked.controller, undefined);
-  assert.equal(unlinked.owner, undefined);
-  assert.equal(unlinked.stateMachine, null);
+  const { transition } = LinkedTransition(t);
+  // Tr2StateMachineTransition.cpp:134-146: a local Tr2ControllerExpression bound to the source's state machine.
+  assert.equal(transition.EvaluateExpression("alpha + beta"), 2);
+  // BLUE_STD_RESULT_VALUE_ERROR with SetExpr's text, the empty expression included (parser/tests/basic.cpp:26).
+  for (const expression of ["(", ""])
+  {
+    assert.throws(() => transition.EvaluateExpression(expression), { name: "CjsControllerExpressionEvaluateError" }, expression);
+  }
+  assert.equal(transition.GetVariableMask(), 1n, "the transition's own evaluator is untouched");
 });

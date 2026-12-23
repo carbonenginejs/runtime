@@ -42,17 +42,16 @@ export class Tr2ActionAnimateCurveSet extends ITr2ControllerAction
   curveSet = null;
 
   /**
-   * Live readonly validity of the retained expression evaluator.
+   * Live readonly validity of the retained expression evaluator, which Carbon maps to IsExpressionValid
+   * (Tr2ActionAnimateCurveSet_Blue.cpp:20).
    *
-   * @adapted holds Carbon's IsExpressionValid body as the property getter; the method of that name here compiles
-   *   before it answers. Reads the retained AST program from `_runtime` where Carbon asks m_evaluator, which holds
-   *   CcpParser bytecode.
+   * @implemented
    * @returns {boolean} Whether a compiled program is held and valid.
    */
   @type.boolean
   get isExpressionValid()
   {
-    return this._runtime.program !== null && this._runtime.program.IsValid();
+    return this.IsExpressionValid();
   }
 
   /** AST evaluator cache and timestamps replace native evaluator storage. */
@@ -182,16 +181,17 @@ export class Tr2ActionAnimateCurveSet extends ITr2ControllerAction
   }
 
   /**
-   * Checks whether the value expression compiles.
+   * Checks whether the value expression compiled when Link or a value edit last set it; null stands for Carbon's
+   * empty program before Link and after Unlink.
    *
-   * @adapted retains the JS explicit lazy-compilation helper. The live property
-   *   observes the retained evaluator without compiling, as native does.
-   * @returns {boolean} Whether the value expression compiles.
+   * @adapted reads the retained AST program from `_runtime` where Carbon asks m_evaluator, which holds CcpParser
+   *   bytecode.
+   * @returns {boolean} Whether a compiled program is held and valid.
    * @carbon
    */
   IsExpressionValid()
   {
-    return this.CompileExpression().IsValid();
+    return this._runtime.program !== null && this._runtime.program.IsValid();
   }
 
   /**

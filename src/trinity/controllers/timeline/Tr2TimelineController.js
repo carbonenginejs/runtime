@@ -179,9 +179,8 @@ export class Tr2TimelineController extends ITr2ActionController
   /**
    * Links actions, variables, and event handlers to an owner.
    *
-   * @adapted no raw pointers: each variable takes the Float32Array and its index where Carbon hands it a float*. One
-   *   loop fills the view and the buffers where Carbon runs two; each view entry carries the variable's index where
-   *   Carbon's carries buffer 0; the owner is stored before the variables are set up, where Carbon stores it after.
+   * @adapted no raw pointers: the variable data is a Float32Array of the byte size, and each variable takes it and its
+   *   element index (the byte offset over 4) where Carbon hands it a float*.
    * @param {object} owner The object the controller is linked to.
    * @carbon
    */
@@ -194,20 +193,24 @@ export class Tr2TimelineController extends ITr2ActionController
     const stopwatchStart = CcpStatisticsStopwatch.begin();
 
     this.Unlink();
-    this._owner = owner;
+
+    let offset = 0;
     this._variableView = [];
-    this._variableData = new Float32Array(this.variables.length);
-    for (let i = 0; i < this.variables.length; i++)
+    for (const variable of this.variables)
     {
-      const variable = this.variables[i];
-      this._variableView.push({
-        name: variable.GetName(),
-        index: i,
-        offset: i * Float32Array.BYTES_PER_ELEMENT
-      });
-      variable.SetDestinationBuffer(this._variableData, i);
+      this._variableView.push({ name: variable.GetName(), buffer: 0, offset });
+      offset += Float32Array.BYTES_PER_ELEMENT;
+    }
+    this._variableData = new Float32Array(offset / Float32Array.BYTES_PER_ELEMENT);
+    offset = 0;
+    for (const variable of this.variables)
+    {
+      variable.SetDestinationBuffer(this._variableData, offset / Float32Array.BYTES_PER_ELEMENT);
+      offset += Float32Array.BYTES_PER_ELEMENT;
       variable.SetDirtyMask(null, 0);
     }
+
+    this._owner = owner;
     for (const action of this.actions)
     {
       action.Link(this);
@@ -273,9 +276,7 @@ export class Tr2TimelineController extends ITr2ActionController
   /**
    * Starts actions already active at the current time.
    *
-   * @adapted no ScopedBlockTrap or controller mutex; JavaScript runs actions on one thread. Tests IsActionEnabled
-   *   before the range where Carbon tests the range first, and reads the entry through _entryAt, which throws on a
-   *   missing entry where Carbon indexes m_entries unchecked.
+   * @adapted no ScopedBlockTrap or controller mutex; JavaScript runs actions on one thread.
    */
   Start()
   {
@@ -285,12 +286,14 @@ export class Tr2TimelineController extends ITr2ActionController
     }
     this.isPlaying = true;
     this._lastUpdateTime = blue.os.GetCurrentFrameTime();
+
     for (let i = 0; i < this.actions.length; i++)
     {
-      const entry = this._entryAt(i);
-      if (this.IsActionEnabled(i) && Tr2TimelineController._inRange(this._time, entry))
+      const action = this.actions[i];
+      const entry = this.entries[i];
+      if (Tr2TimelineController._inRange(this._time, entry) && this.IsActionEnabled(i))
       {
-        this.actions[i].Start(this);
+        action.Start(this);
       }
     }
   }
@@ -298,9 +301,7 @@ export class Tr2TimelineController extends ITr2ActionController
   /**
    * Stops currently active actions and resets timeline time.
    *
-   * @adapted no controller mutex; JavaScript runs actions on one thread. Tests IsActionEnabled before the range where
-   *   Carbon tests the range first, and reads the entry through _entryAt, which throws on a missing entry where
-   *   Carbon indexes m_entries unchecked.
+   * @adapted no controller mutex; JavaScript runs actions on one thread.
    */
   Stop()
   {
@@ -310,10 +311,11 @@ export class Tr2TimelineController extends ITr2ActionController
     }
     for (let i = 0; i < this.actions.length; i++)
     {
-      const entry = this._entryAt(i);
-      if (this.IsActionEnabled(i) && Tr2TimelineController._inRange(this._time, entry))
+      const action = this.actions[i];
+      const entry = this.entries[i];
+      if (Tr2TimelineController._inRange(this._time, entry) && this.IsActionEnabled(i))
       {
-        this.actions[i].Stop(this);
+        action.Stop(this);
       }
     }
     this.isPlaying = false;
@@ -555,7 +557,7 @@ export class Tr2TimelineController extends ITr2ActionController
    * Gets expression variable metadata.
    *
    * @implemented
-   * @returns {object[]} Each variable's name, index and byte offset.
+   * @returns {object[]} Each variable's name, buffer (0) and byte offset, as Link writes them.
    * @carbon
    */
   GetVariableView()
@@ -901,37 +903,50 @@ export class Tr2TimelineController extends ITr2ActionController
   /**
    * Enables or disables a track.
    *
-   * @adapted no controller mutex; the disabled tracks are a Set where Carbon searches a vector. Carbon's early return
-   *   for a track already in the asked state is the `wasEnabled !== enable` test on the action loop; the entry is
-   *   read through _entryAt, which throws on a missing entry where Carbon indexes m_entries unchecked.
+   * @adapted no controller mutex; the disabled tracks are a Set where Carbon searches a vector.
    * @param {number} trackID The track.
    * @param {boolean} enable Whether to enable it.
    */
   EnableTrack(trackID, enable)
   {
-    const wasEnabled = this.IsTrackEnabled(trackID);
+    const found = this._disabledTracks.has(trackID);
     if (enable)
     {
-      this._disabledTracks.delete(trackID);
+      if (found)
+      {
+        this._disabledTracks.delete(trackID);
+      }
+      else
+      {
+        return;
+      }
     }
     else
     {
-      this._disabledTracks.add(trackID);
+      if (!found)
+      {
+        this._disabledTracks.add(trackID);
+      }
+      else
+      {
+        return;
+      }
     }
-    if (this.isPlaying && wasEnabled !== enable)
+    if (this.isPlaying)
     {
       for (let i = 0; i < this.actions.length; i++)
       {
-        const entry = this._entryAt(i);
+        const action = this.actions[i];
+        const entry = this.entries[i];
         if (Tr2TimelineController._inRange(this._time, entry) && entry.trackID === trackID)
         {
           if (enable)
           {
-            this.actions[i].Start(this);
+            action.Start(this);
           }
           else
           {
-            this.actions[i].Stop(this);
+            action.Stop(this);
           }
         }
       }

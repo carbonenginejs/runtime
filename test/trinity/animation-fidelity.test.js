@@ -186,13 +186,18 @@ test("missing transition destinations stay cached until linking or a name notifi
 {
   const transition = new Tr2StateMachineTransition();
   transition.name = "later";
-  const states = [];
-  const machine = { GetStateByName: name => states.find(state => state.name === name) ?? null };
-  const source = { GetStateMachine: () => machine };
-  transition.Link(source);
+  // Link compiles the condition against the machine's controller (Tr2StateMachineTransition.cpp:44-48).
+  const source = new Tr2StateMachineState();
+  source.transitions = [transition];
+  const machine = new Tr2StateMachine();
+  machine.states = [source];
+  const controller = new Tr2Controller();
+  controller.stateMachines = [machine];
+  controller.Link({});
   assert.equal(transition.GetDestination(), null);
-  const destination = { name: "later" };
-  states.push(destination);
+  const destination = new Tr2StateMachineState();
+  destination.name = "later";
+  machine.states.push(destination);
   assert.equal(transition.GetDestination(), null);
   transition.OnModified("name");
   assert.equal(transition.GetDestination(), destination);

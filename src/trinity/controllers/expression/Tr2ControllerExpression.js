@@ -93,18 +93,13 @@ export class Tr2ControllerExpression
   @type.uint64
   variableMask = 0n;
 
-  /** Source text retained by the JavaScript parser adapter. */
-  _source = "";
-
   /**
    * Compiles an expression against a state machine or controller.
    *
    * @adapted no overloading: one method takes either source and tells a state machine by DynamicCast; a state machine
    *   with no controller stores null (`?? null`). Parses to an AST program where CcpParser compiles bytecode:
-   *   CreateParser's body is inline, the controller's variable view is not handed to the parser, no temp arena is
-   *   sized, an empty expression compiles to the constant 0 where Carbon's parse fails, and the variable mask is
-   *   recomputed on failure too, where Carbon leaves it. Retains the source text; returns the program's error where
-   *   Carbon returns ToString( parsed, expression ).
+   *   CreateParser's body is inline, the variable view it reads is not handed to the parser, no temp arena is sized,
+   *   and a failed parse returns the AST parser's error where Carbon returns ToString( parsed, expression ).
    * @param {string} expression Source expression.
    * @param {Tr2StateMachine|ITr2ActionController} source Native overload context.
    * @param {object} [functions] Extra JavaScript parser functions.
@@ -114,7 +109,6 @@ export class Tr2ControllerExpression
   SetExpr(expression, source, functions)
   {
     this.Clear();
-    this._source = expression;
     if (Tr2ControllerExpression._isStateMachine(source))
     {
       this.stateMachine = source;
@@ -122,15 +116,21 @@ export class Tr2ControllerExpression
     }
     else
     {
-      this.controller = source;
       this.stateMachine = null;
+      this.controller = source;
     }
-    this.program = CjsControllerExpressionProgram.Compile(expression, {
-      emptyValue: 0,
-      functions
-    });
-    this.variableMask = Tr2ControllerExpression._getVariableMask(this.program, this.controller);
-    return this.program.IsValid() ? "" : this.program.error;
+
+    const variableView = this.controller.GetVariableView();
+    this.program = CjsControllerExpressionProgram.Compile(expression, { allowEmpty: false, functions });
+    if (this.program.IsValid())
+    {
+      this.variableMask = Tr2ControllerExpression._getVariableMask(this.program, variableView);
+      return "";
+    }
+    else
+    {
+      return this.program.error;
+    }
   }
 
   /**
@@ -143,26 +143,20 @@ export class Tr2ControllerExpression
    */
   Eval(extra = null)
   {
-    if (!this.program || !this.controller)
+    if (!this.controller || !this.IsExpressionValid())
     {
       return [false, 0];
     }
-    try
-    {
-      const owner = this.controller.GetOwner() ?? null;
-      const runtime = this.controller;
-      const context = runtime.GetExpressionContext ? runtime.GetExpressionContext(owner, this.stateMachine, extra ?? {}) : {
-        ...(extra ?? {}),
-        controller: this.controller,
-        owner,
-        stateMachine: this.stateMachine
-      };
-      return [true, Number(this.program.Evaluate(context)) || 0];
-    }
-    catch (_err)
-    {
-      return [false, 0];
-    }
+
+    const owner = this.controller.GetOwner() ?? null;
+    const runtime = this.controller;
+    const context = runtime.GetExpressionContext ? runtime.GetExpressionContext(owner, this.stateMachine, extra ?? {}) : {
+      ...(extra ?? {}),
+      controller: this.controller,
+      owner,
+      stateMachine: this.stateMachine
+    };
+    return [true, Number(this.program.Evaluate(context))];
   }
 
   /**
@@ -179,7 +173,6 @@ export class Tr2ControllerExpression
     this.stateMachine = null;
     this.controller = null;
     this.variableMask = 0n;
-    this._source = "";
   }
 
   /**
@@ -209,10 +202,9 @@ export class Tr2ControllerExpression
   /**
    * Gets expression term metadata from the linked controller.
    *
-   * @adapted the AST program's term table supplies plain records, not Tr2ExpressionTermInfo instances; returns the
-   *   list. The records carry shortened descriptions and no parameter names, and a term already in the list by group
-   *   and name is skipped, where Carbon pushes all 25 on every call.
-   * @param {Array} out] Output metadata list.
+   * @adapted CjsControllerExpressionProgram's term table supplies plain records, not Tr2ExpressionTermInfo instances;
+   *   returns the list.
+   * @param {Array} out Output metadata list.
    * @returns {Array} The supplied list.
    * @carbon
    */
@@ -223,27 +215,21 @@ export class Tr2ControllerExpression
   }
 
   /**
-   * Computes the bitmask of controller variables the program reads; returns 0
-   * when the program calls an impure function or references a variable that is
-   * missing or beyond bit 63, and -1 when the controller exposes no variable
-   * view at all.
+   * The ParserObserver's mask (cpp:486-516): one bit per variable of the view the program reads, at its place in
+   * the view; 0 when the program calls an impure function or reads a variable beyond bit 63. A name missing from the
+   * view also gives 0: Carbon's parse refuses it, and ours, given no view, accepts it.
    * Custom: inspects the retained JavaScript AST adapter instead of native parser bytecode.
    * @param {CjsControllerExpressionProgram} program Compiled program.
-   * @param {ITr2ActionController|null} controller Bound controller.
+   * @param {Array<{name: string}>} variableView The controller's variable view.
    * @returns {bigint} Cached dependency mask.
    * @carbon
    */
-  static _getVariableMask(program, controller)
+  static _getVariableMask(program, variableView)
   {
-    const view = controller ? controller.GetVariableView() : null;
-    if (!Array.isArray(view))
-    {
-      return program.HasNonPureFunctions() ? 0n : -1n;
-    }
     let mask = 0n;
     for (const name of program.GetVariableNames())
     {
-      const index = view.findIndex(entry => !!entry && typeof entry === "object" && "name" in entry && entry.name === name);
+      const index = variableView.findIndex(entry => entry.name === name);
       if (index < 0 || index >= 64)
       {
         return 0n;

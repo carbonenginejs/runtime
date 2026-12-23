@@ -752,19 +752,18 @@ test("mapped Transition INotify makes Copier recompile the real linked condition
   const edited = new Tr2StateMachineTransition();
   edited.condition = "beta > 0";
   edited.name = "second";
-  const oldProgram = transition._program, calls = [];
+  const oldProgram = transition._evaluator.program, calls = [];
   Spy(transition, "OnModified", calls);
   assert.equal(new Copier().CopyTo(edited, transition), transition);
-  // Check eager notification results before calling methods that can Compile.
   assert.deepEqual(calls, [["OnModified", "name"], ["OnModified", "condition"]]);
-  assert.notEqual(transition._program, oldProgram);
+  assert.notEqual(transition._evaluator.program, oldProgram);
   assert.equal(source._transitionVariableMask, 2n);
   assert.equal(transition.GetDestination(), second);
   assert.equal(transition.GetSource(), source);
   assert.equal(transition.CanActivate(2n), true);
   assert.equal(transition.CanActivate(1n), false);
   assert.equal(edited.GetSource(), null);
-  assert.equal(edited._program, null);
+  assert.equal(edited._evaluator.program, null);
 });
 
 test("model-free State labels native GetNextState and retained custom helpers", () =>

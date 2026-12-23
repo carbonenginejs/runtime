@@ -23,33 +23,50 @@ import { CcpTime } from "#blue";
 import { CjsControllerExpressionParser } from "./CjsControllerExpressionParser.js";
 import { DaysSinceServerTime, EvaluateNode, GetExternalControllerVariable, HasFunction, HasProperty, IsFunctionPure, ToBoolean, ToNumber } from "./expressionRuntime.js";
 import { meta } from "#schema";
+// Tr2ControllerExpression::GetExpressionTermInfo (Tr2ControllerExpression.cpp:597-627), in its order and words; a
+// Tr2ExpressionTermInfo::StringFunction term is kind "stringFunction" (Tr2ExpressionTermInfo.h:12-17).
+const SERVER_TIME_ARGUMENTS = "year, month, day, hour, minute, second";
+const SERVER_TIME_DESCRIPTION = "args are: ( yyyy, mm, dd, hh, mm, ss )  use '-1' to ignore specific args";
 const CONTROLLER_EXPRESSION_TERMS = [
-  ["Controller", "StateTime", "time in seconds the current state is running"],
-  ["Controller", "AnimationTime", "geometry animation duration for the given name"],
-  ["Controller", "CurveSetTime", "duration in seconds of the named curve set"],
-  ["Controller", "GetExternalControllerVariable", "external controller variable lookup"],
-  ["Controller", "IsAnimationPlaying", "returns 1 if the named animation layer is playing"],
-  ["Controller", "ShipSpeed", "owning ship speed"],
-  ["Controller", "ShipMaxSpeed", "owning ship maximum speed"],
-  ["Controller", "ShipBoosterIntensity", "owning ship booster intensity"],
-  ["Controller", "Random", "random integer from min to max - 1"],
-  ["Controller", "KillCount", "owning ship kill count"],
-  ["Controller", "BoundingSphereRadius", "owning object's bounding sphere radius"],
-  ["GraphicSettings", "ShaderQuality", "user shader quality setting"],
-  ["DateTime", "IsWeekend", "returns 1 on Saturday or Sunday"],
-  ["DateTime", "ServerYear", "current server year"],
-  ["DateTime", "ServerMonth", "current server month"],
-  ["DateTime", "ServerDay", "current server day of month"],
-  ["DateTime", "ServerDayOfWeek", "current server day of week"],
-  ["DateTime", "ServerHour", "current server hour"],
-  ["DateTime", "ServerMinute", "current server minute"],
-  ["DateTime", "ServerSecond", "current server second"],
-  ["DateTime", "ServerTimePhase", "seconds phase in a server-time period"],
-  ["DateTime", "ServerTimeGreaterThan", "server-time comparison"],
-  ["DateTime", "ServerTimeLessThanOrEqual", "server-time comparison"],
-  ["DateTime", "ServerTimeEqual", "server-time equality comparison"],
-  ["DateTime", "DaysSinceServerTime", "days since the supplied server date"]
-].map(([group, name, description]) => ({ group, name, description, kind: "function" }));
+  ["Controller", "StateTime", "function", null, "time in seconds the current state is running"],
+  ["Controller", "AnimationTime", "stringFunction", "name",
+    "geometry animation duration (in seconds) for the given name"],
+  ["Controller", "CurveSetTime", "stringFunction", "name",
+    "duration (in seconds) of the curve set with the given name"],
+  ["Controller", "GetExternalControllerVariable", "function", "name, defaultValue",
+    "Peek into another controller and get the value, if value is not found returns the default value"],
+  ["Controller", "IsAnimationPlaying", "stringFunction", "name",
+    "return 1 if the geometry animation in the given layer is playing; 0 otheriwise"],
+  ["Controller", "ShipSpeed", "function", null, "owning ship speed"],
+  ["Controller", "ShipMaxSpeed", "function", null, "owning ship maximum speed"],
+  ["Controller", "ShipBoosterIntensity", "function", null, "Owning ships boosters intensity"],
+  ["Controller", "Random", "function", "min, max", "returns a random from 'min'-'max-1' "],
+  ["Controller", "KillCount", "function", null, "Owning ship kill count"],
+  ["Controller", "BoundingSphereRadius", "function", null, "Owning object's bounding sphere radius"],
+  ["GraphicSettings", "ShaderQuality", "function", null,
+    "User shader quality setting, low = 0, medium = 1, high = 2"],
+  ["DateTime", "IsWeekend", "function", null, "is it the weekend (output: 1.0 = yes, 0.0 = no)"],
+  ["DateTime", "ServerYear", "function", null, "returns a year for current server time"],
+  ["DateTime", "ServerMonth", "function", null, "returns a month (1-12) for current server time"],
+  ["DateTime", "ServerDay", "function", null, "returns a day of month (1-31) for current server time"],
+  ["DateTime", "ServerDayOfWeek", "function", null, "returns a day of week (1-7) for current server time"],
+  ["DateTime", "ServerHour", "function", null, "returns an hour (0-23) for current server time"],
+  ["DateTime", "ServerMinute", "function", null, "returns a minute (0-60) for current server time"],
+  ["DateTime", "ServerSecond", "function", null, "returns a second (0-60) for current server time"],
+  ["DateTime", "ServerTimePhase", "function", "period",
+    "returns seconds phase in a server time period of the given length"],
+  ["DateTime", "ServerTimeGreaterThan", "function", SERVER_TIME_ARGUMENTS, SERVER_TIME_DESCRIPTION],
+  ["DateTime", "ServerTimeLessThanOrEqual", "function", SERVER_TIME_ARGUMENTS, SERVER_TIME_DESCRIPTION],
+  ["DateTime", "ServerTimeEqual", "function", SERVER_TIME_ARGUMENTS, SERVER_TIME_DESCRIPTION],
+  ["DateTime", "DaysSinceServerTime", "function", "year, month, day",
+    "(yyyy, mm, dd). usable before and after event. -bigNumb = invalid date, -1 to default to current server-Y/M/D"]
+].map(([group, name, kind, parameters, description]) => ({
+  group,
+  name,
+  kind,
+  ...(parameters ? { parameters } : {}),
+  description
+}));
 const CURVE_EXPRESSION_TERMS = [
   ["Random", "fractal", "function", "x, alpha, beta, n", "fractal noise"],
   ["Random", "noise", "function", "x", "simple one-octave noise"],
@@ -342,9 +359,10 @@ export class CjsControllerExpressionProgram
   }
 
   /**
-   * Appends the controller, graphics-setting and server-date expression terms to
-   * an editor term list, skipping group/name pairs already present and adding
-   * the `Curve` term only when the caller declares a curve.
+   * Appends a fresh record of each controller, graphics-setting and server-date
+   * expression term to an editor term list, as Carbon pushes all 25 on every call
+   * (Tr2ControllerExpression.cpp:597-627), then the `Curve` term when the caller
+   * declares a curve (Tr2ActionAnimateValue.cpp:159).
    *
    * @param {object[]} out The term list appended to.
    * @param {object} [options] Set curve to add the Curve term.
@@ -353,18 +371,16 @@ export class CjsControllerExpressionProgram
   {
     for (const term of CONTROLLER_EXPRESSION_TERMS)
     {
-      if (!out.some(item => item.group === term.group && item.name === term.name))
-      {
-        out.push(term);
-      }
+      out.push({ ...term });
     }
-    if (options.curve && !out.some(item => item.group === "Controller" && item.name === "Curve"))
+    if (options.curve)
     {
       out.push({
         group: "Controller",
         name: "Curve",
-        description: "action curve value at time x",
-        kind: "function"
+        kind: "function",
+        parameters: "x",
+        description: "action curve value at time x"
       });
     }
   }

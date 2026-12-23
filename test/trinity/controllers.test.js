@@ -68,7 +68,7 @@ test("controller methods expose source-backed Carbon metadata", () =>
   new Tr2ActionSetExternalControllerVariable();
   new Tr2BindingPoint();
   new Tr2ControllerExpression();
-  const sourceBackedMethods = [[Tr2Controller, "OnListModified", "adapted"], [Tr2Controller, "Link", "adapted"], [Tr2Controller, "Unlink", "implemented"], [Tr2Controller, "ReLink", "implemented"], [Tr2Controller, "IsLinked", "implemented"], [Tr2Controller, "Start", "implemented"], [Tr2Controller, "Stop", "implemented"], [Tr2Controller, "Update", "adapted"], [Tr2Controller, "SetVariable", "implemented"], [Tr2Controller, "HandleEvent", "implemented"], [Tr2Controller, "GetOwner", "implemented"], [Tr2Controller, "GetVariableByName", "implemented"], [Tr2Controller, "GetFloatVariableByName", "adapted"], [Tr2Controller, "GetExpressionTermInfo", "adapted"], [Tr2Controller, "GetVariables", "implemented"], [Tr2Controller, "GetVariableView", "adapted"], [Tr2Controller, "GetVariableBuffer", "adapted"], [Tr2Controller, "EnsureTempArenaSize", "adapted"], [Tr2Controller, "GetTempArena", "adapted"], [Tr2Controller, "GetBindingPathRoots", "adapted"], [Tr2Controller, "RegisterUpdateable", "implemented"], [Tr2Controller, "UnRegisterUpdateable", "implemented"], [Tr2Controller, "Callback", "adapted"], [Tr2Controller, "RegisterCallback", "adapted"], [Tr2Controller, "ClearCallbacks", "implemented"], [Tr2ControllerEventHandler, "OnListModified", "implemented"], [Tr2ControllerEventHandler, "Link", "implemented"], [Tr2ControllerEventHandler, "Unlink", "implemented"], [Tr2ControllerEventHandler, "GetName", "implemented"], [Tr2ControllerEventHandler, "Execute", "implemented"], [Tr2ControllerFloatVariable, "Initialize", "implemented"], [Tr2ControllerFloatVariable, "_OnNotifyMember", "adapted"], [Tr2ControllerFloatVariable, "GetName", "implemented"], [Tr2ControllerFloatVariable, "GetValue", "implemented"], [Tr2ControllerFloatVariable, "SetValue", "implemented"], [Tr2ControllerFloatVariable, "SetDestinationBuffer", "adapted"], [Tr2ControllerFloatVariable, "SetDirtyMask", "adapted"], [Tr2StateMachine, "OnListModified", "adapted"], [Tr2StateMachine, "_OnNotifyMember", "adapted"], [Tr2StateMachine, "OnSimClockRebase", "implemented"], [Tr2StateMachine, "Link", "implemented"], [Tr2StateMachine, "Unlink", "implemented"], [Tr2StateMachine, "Start", "adapted"], [Tr2StateMachine, "Stop", "implemented"], [Tr2StateMachine, "Update", "adapted"], [Tr2StateMachine, "GetController", "implemented"], [Tr2StateMachine, "GetStateByName", "implemented"], [Tr2StateMachine, "GetMachineRunTime", "implemented"], [Tr2StateMachine, "GetStateRunTime", "implemented"], [Tr2StateMachineState, "_OnNotifyMember", "adapted"], [Tr2StateMachineState, "OnListModified", "adapted"], [Tr2StateMachineState, "Link", "adapted"], [Tr2StateMachineState, "Unlink", "implemented"], [Tr2StateMachineState, "Start", "adapted"], [Tr2StateMachineState, "Stop", "adapted"], [Tr2StateMachineState, "Update", "adapted"], [Tr2StateMachineState, "RebaseSimTime", "implemented"], [Tr2StateMachineState, "GetStateMachine", "implemented"], [Tr2StateMachineState, "GetName", "implemented"], [Tr2StateMachineState, "UpdateVariableMask", "implemented"], [Tr2StateMachineTransition, "_OnNotifyMember", "adapted"], [Tr2StateMachineTransition, "Link", "adapted"], [Tr2StateMachineTransition, "Unlink", "adapted"], [Tr2StateMachineTransition, "CanActivate", "adapted"], [Tr2StateMachineTransition, "GetVariableMask", "adapted"], [Tr2StateMachineTransition, "GetDestination", "implemented"], [Tr2StateMachineTransition, "GetSource", "adapted"], [Tr2StateMachineTransition, "GetState", "adapted"], [Tr2StateMachineTransition, "IsConditionValid", "adapted"], [Tr2StateMachineTransition, "IsExpressionValid", "implemented"], [Tr2StateMachineTransition, "EvaluateExpression", "adapted"], [Tr2StateMachineTransition, "GetExpressionTermInfo", "adapted"]];
+  const sourceBackedMethods = [[Tr2Controller, "OnListModified", "adapted"], [Tr2Controller, "Link", "adapted"], [Tr2Controller, "Unlink", "implemented"], [Tr2Controller, "ReLink", "implemented"], [Tr2Controller, "IsLinked", "implemented"], [Tr2Controller, "Start", "implemented"], [Tr2Controller, "Stop", "implemented"], [Tr2Controller, "Update", "adapted"], [Tr2Controller, "SetVariable", "implemented"], [Tr2Controller, "HandleEvent", "implemented"], [Tr2Controller, "GetOwner", "implemented"], [Tr2Controller, "GetVariableByName", "implemented"], [Tr2Controller, "GetFloatVariableByName", "adapted"], [Tr2Controller, "GetExpressionTermInfo", "adapted"], [Tr2Controller, "GetVariables", "implemented"], [Tr2Controller, "GetVariableView", "adapted"], [Tr2Controller, "GetVariableBuffer", "adapted"], [Tr2Controller, "EnsureTempArenaSize", "adapted"], [Tr2Controller, "GetTempArena", "adapted"], [Tr2Controller, "GetBindingPathRoots", "adapted"], [Tr2Controller, "RegisterUpdateable", "implemented"], [Tr2Controller, "UnRegisterUpdateable", "implemented"], [Tr2Controller, "Callback", "adapted"], [Tr2Controller, "RegisterCallback", "adapted"], [Tr2Controller, "ClearCallbacks", "implemented"], [Tr2ControllerEventHandler, "OnListModified", "implemented"], [Tr2ControllerEventHandler, "Link", "implemented"], [Tr2ControllerEventHandler, "Unlink", "implemented"], [Tr2ControllerEventHandler, "GetName", "implemented"], [Tr2ControllerEventHandler, "Execute", "implemented"], [Tr2ControllerFloatVariable, "Initialize", "implemented"], [Tr2ControllerFloatVariable, "_OnNotifyMember", "adapted"], [Tr2ControllerFloatVariable, "GetName", "implemented"], [Tr2ControllerFloatVariable, "GetValue", "implemented"], [Tr2ControllerFloatVariable, "SetValue", "implemented"], [Tr2ControllerFloatVariable, "SetDestinationBuffer", "adapted"], [Tr2ControllerFloatVariable, "SetDirtyMask", "adapted"], [Tr2StateMachine, "OnListModified", "adapted"], [Tr2StateMachine, "_OnNotifyMember", "adapted"], [Tr2StateMachine, "OnSimClockRebase", "implemented"], [Tr2StateMachine, "Link", "implemented"], [Tr2StateMachine, "Unlink", "implemented"], [Tr2StateMachine, "Start", "adapted"], [Tr2StateMachine, "Stop", "implemented"], [Tr2StateMachine, "Update", "adapted"], [Tr2StateMachine, "GetController", "implemented"], [Tr2StateMachine, "GetStateByName", "implemented"], [Tr2StateMachine, "GetMachineRunTime", "implemented"], [Tr2StateMachine, "GetStateRunTime", "implemented"], [Tr2StateMachineState, "_OnNotifyMember", "adapted"], [Tr2StateMachineState, "OnListModified", "adapted"], [Tr2StateMachineState, "Link", "adapted"], [Tr2StateMachineState, "Unlink", "implemented"], [Tr2StateMachineState, "Start", "adapted"], [Tr2StateMachineState, "Stop", "adapted"], [Tr2StateMachineState, "Update", "adapted"], [Tr2StateMachineState, "RebaseSimTime", "implemented"], [Tr2StateMachineState, "GetStateMachine", "implemented"], [Tr2StateMachineState, "GetName", "implemented"], [Tr2StateMachineState, "UpdateVariableMask", "implemented"], [Tr2StateMachineTransition, "_OnNotifyMember", "adapted"], [Tr2StateMachineTransition, "Link", "implemented"], [Tr2StateMachineTransition, "Unlink", "implemented"], [Tr2StateMachineTransition, "CanActivate", "implemented"], [Tr2StateMachineTransition, "GetVariableMask", "implemented"], [Tr2StateMachineTransition, "GetDestination", "implemented"], [Tr2StateMachineTransition, "GetSource", "adapted"], [Tr2StateMachineTransition, "GetState", "adapted"], [Tr2StateMachineTransition, "IsConditionValid", "implemented"], [Tr2StateMachineTransition, "IsExpressionValid", "implemented"], [Tr2StateMachineTransition, "EvaluateExpression", "adapted"], [Tr2StateMachineTransition, "GetExpressionTermInfo", "adapted"]];
   for (const [ctor, methodName, status] of sourceBackedMethods)
   {
     assertCarbonMethod(ctor, methodName, status);
@@ -87,10 +87,6 @@ test("controller methods expose source-backed Carbon metadata", () =>
     const method = methodRow(Tr2StateMachine, name);
   }
   const stateConvenience = methodRow(Tr2StateMachineState, "CanTransition");
-  for (const methodName of ["Compile", "GetVariableNames", "GetFunctionNames", "_getExpressionContext", "_dirtyMaskMatches"])
-  {
-    const method = methodRow(Tr2StateMachineTransition, methodName);
-  }
   assertEquals(VarEntry.typeNameOf(fieldRow(Tr2ActionSetExternalControllerVariable, "destination")), "rootWeak");
   assertEquals(fieldRow(Tr2ControllerExpression, "OWNER_BUFFER_INDEX"), null);
   assertEquals(Tr2ControllerExpression.OWNER_BUFFER_INDEX, 1);
@@ -378,6 +374,11 @@ test("controller expression actions expose Carbon local term info", () =>
   const setTerms = new Set(setValue.GetExpressionTermInfo().map(term => term.name));
   assert(setTerms.has("StateTime"));
   assert(!setTerms.has("Curve"));
+  // Tr2ControllerExpression.cpp:597-627: every call pushes all 25 terms, with Carbon's argument names.
+  const expressionTerms = new Tr2ControllerExpression().GetExpressionTermInfo([]);
+  assertEquals(new Tr2ControllerExpression().GetExpressionTermInfo(expressionTerms).length, 50);
+  assertEquals(expressionTerms.find(term => term.name === "Random").parameters, "min, max");
+  assertEquals(expressionTerms.find(term => term.name === "AnimationTime").kind, "stringFunction");
 });
 test("Tr2ControllerEventHandler links and executes controller actions", () =>
 {
@@ -607,19 +608,12 @@ test("controller expression dirty masks respect Carbon function purity", () =>
   assertEquals(expression.GetVariableMask(), 0n);
   let sourceMaskUpdates = 0;
   const transition = new Tr2StateMachineTransition();
+  const machine = new Tr2StateMachine();
+  machine.Link(controller);
   const source = {
     GetStateMachine()
     {
-      return {
-        GetController()
-        {
-          return controller;
-        },
-        GetStateByName()
-        {
-          return null;
-        }
-      };
+      return machine;
     },
     UpdateVariableMask()
     {
@@ -627,12 +621,15 @@ test("controller expression dirty masks respect Carbon function purity", () =>
     }
   };
   transition.Link(source);
+  // m_evaluator compiles the condition in Link and OnModified only (Tr2StateMachineTransition.cpp:17-49).
   transition.condition = "sin(speed) > 0";
+  assertEquals(transition.GetVariableMask(), 0n);
+  transition.OnModified("condition");
   assertEquals(transition.GetVariableMask(), 1n);
   transition.condition = "speed + StateTime() > 0";
   transition.OnModified("condition");
   assertEquals(transition.GetVariableMask(), 0n);
-  assertEquals(sourceMaskUpdates, 1);
+  assertEquals(sourceMaskUpdates, 2);
 });
 test("Tr2StateMachineTransition evaluates live expression state", () =>
 {

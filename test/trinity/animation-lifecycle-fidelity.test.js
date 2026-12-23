@@ -1,7 +1,7 @@
 import { prepareResourceFixture } from "../support/resourceFixtures.js";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { Tr2StateMachine, Tr2StateMachineState, Tr2StateMachineTransition, Tr2GrannyAnimation, Tr2TextureAnimationParameter, CjsControllerExpressionProgram } from "../../npm/dist/trinity/index.js";
+import { Tr2Controller, Tr2StateMachine, Tr2StateMachineState, Tr2StateMachineTransition, Tr2GrannyAnimation, Tr2TextureAnimationParameter, CjsControllerExpressionProgram } from "../../npm/dist/trinity/index.js";
 import { blue } from "../../npm/dist/blue/index.js";
 import { TriGeometryRes, TriGrannyRes } from "../../npm/dist/trinity/resources/index.js";
 import { StubResMan } from "../support/stubResMan.js";
@@ -9,15 +9,17 @@ import { StubResMan } from "../support/stubResMan.js";
 test("blank transition conditions are invalid without changing other expression defaults", () =>
 {
   assert.equal(CjsControllerExpressionProgram.Compile("").IsValid(), true);
-  for (const condition of ["", "   "])
+  const machine = new Tr2StateMachine();
+  machine.Link(new Tr2Controller());
+  const source = { GetStateMachine: () => machine };
+  for (const [condition, expected] of [["", false], ["   ", false], ["1", true]])
   {
     const transition = new Tr2StateMachineTransition();
     transition.condition = condition;
-    assert.equal(transition.IsConditionValid(), false);
+    // m_evaluator compiles the condition at Link (Tr2StateMachineTransition.cpp:48).
+    transition.Link(source);
+    assert.equal(transition.IsConditionValid(), expected, condition);
   }
-  const transition = new Tr2StateMachineTransition();
-  transition.condition = "1";
-  assert.equal(transition.IsConditionValid(), true);
 });
 
 test("state unlink clears the accumulated transition mask", () =>

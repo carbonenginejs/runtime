@@ -6,7 +6,8 @@ import { exposure as be } from "#be";
 import * as CcpLog from "#logging";
 import { IsMatch, INotify } from "#blue";
 import { type } from "#schema";
-import { CjsControllerExpressionProgram } from "../expression/CjsControllerExpressionProgram.js";
+import { CjsControllerExpressionEvaluateError } from "../expression/CjsControllerExpressionEvaluateError.js";
+import { Tr2ControllerExpression } from "../expression/Tr2ControllerExpression.js";
 
 
 /**
@@ -52,11 +53,11 @@ export class Tr2StateMachineTransition extends INotify
   condition = "";
 
   /**
-   * Reads condition validity through the native read-only property.
+   * Reads condition validity through the native read-only property, which Carbon maps to IsConditionValid
+   * (Tr2StateMachineTransition_Blue.cpp:20).
    *
-   * @adapted delegates to the existing lazy JavaScript validity check; reading
-   *   this property does not introduce native eager evaluator binding.
-   * @returns {boolean} Whether the current condition compiles successfully.
+   * @implemented
+   * @returns {boolean} Whether the condition compiled when Link or a condition edit last set it.
    */
   @type.boolean
   get isConditionValid()
@@ -70,25 +71,22 @@ export class Tr2StateMachineTransition extends INotify
   /** @carbon */
   _destination = null;
 
-  /** m_evaluator's compiled program (Tr2ControllerExpression::m_program). */
-  _program = null;
-
-  /** The condition text _program was compiled from. */
-  _programSource = null;
-
-  /** The variable names _program references. */
-  _variableNames = [];
-
-  /** The function names _program references. */
-  _functionNames = [];
-
-  /** Whether m_condition compiled. */
-  _isConditionValid = false;
+  /**
+   * m_evaluator: the condition, compiled against the source's state machine by Link and by a condition edit.
+   *
+   * @carbon
+   */
+  _evaluator = new Tr2ControllerExpression();
 
   /**
-   * Links this transition to its source state.
+   * Links this transition to its source state: resolves the destination when the source has a state machine, then
+   * compiles the condition against that machine.
    *
-   * @adapted no m_evaluator.SetExpr at link: the AST program compiles in Compile on first use.
+   * Bug (Tr2StateMachineTransition.cpp:44-48; Carbon known defect CE-445): the destination is resolved only when the
+   * source has a state machine, but the condition is compiled against it untested. With no machine, or a machine
+   * with no controller, Carbon dereferences null; here SetExpr throws reading the variable view.
+   *
+   * @implemented
    * @param {Tr2StateMachineState} state Source state whose machine owns the transition.
    * @returns {void}
    * @carbon
@@ -96,17 +94,19 @@ export class Tr2StateMachineTransition extends INotify
   Link(state)
   {
     this.Unlink();
+
     this._source = state;
     if (this._source.GetStateMachine())
     {
       this._UpdateDestination();
     }
+    this._evaluator.SetExpr(this.condition, this._source.GetStateMachine());
   }
 
   /**
-   * Unlinks this transition from its source state.
+   * Unlinks this transition from its source state and clears the evaluator.
    *
-   * @adapted clears the cached AST program and its names where Carbon clears m_evaluator.
+   * @implemented
    * @returns {void}
    * @carbon
    */
@@ -114,19 +114,15 @@ export class Tr2StateMachineTransition extends INotify
   {
     this._source = null;
     this._destination = null;
-    this._program = null;
-    this._programSource = null;
-    this._variableNames = [];
-    this._functionNames = [];
+    this._evaluator.Clear();
   }
 
   /**
-   * Carbon OnModified (Tr2StateMachineTransition.cpp:17-37): refreshes the
-   * condition or the cached destination. Blue's `name` is m_destinationName.
+   * Carbon OnModified (Tr2StateMachineTransition.cpp:17-37): recompiles the
+   * condition against the source's state machine and refreshes the source's
+   * variable mask, or refreshes the cached destination. Blue's `name` is
+   * m_destinationName.
    *
-   * @adapted on a condition change Carbon calls m_evaluator.SetExpr bound to the
-   *   source state machine; ours clears the cached program and names, compiles
-   *   through CjsControllerExpressionProgram, and updates the variable mask.
    * @param {string} propertyName Exposed authored member name.
    * @returns {boolean} True after the notification is handled.
    * @carbon
@@ -135,71 +131,51 @@ export class Tr2StateMachineTransition extends INotify
    */
   _OnNotifyMember(propertyName)
   {
-    if (!this._source) return true;
+    if (!this._source)
+    {
+      return true;
+    }
+
     if (IsMatch(propertyName, "condition"))
     {
-      this._program = null;
-      this._programSource = null;
-      this._variableNames = [];
-      this._functionNames = [];
-      this.Compile();
-      this._source.UpdateVariableMask();
+      this._evaluator.SetExpr(this.condition, this._source.GetStateMachine());
+      if (this._source)
+      {
+        this._source.UpdateVariableMask();
+      }
     }
-    if (IsMatch(propertyName, "name")) this._UpdateDestination();
-    return true;
-  }
-
-  /**
-   * Compiles and caches the transition condition.
-   * Custom: the JavaScript AST cache recompiles after direct condition edits.
-   * @returns {CjsControllerExpressionProgram} Cached condition program.
-   */
-  Compile()
-  {
-    if (!this._program || this._programSource !== this.condition)
+    else if (IsMatch(propertyName, "name"))
     {
-      this._program = CjsControllerExpressionProgram.Compile(this.condition, {
-        allowEmpty: false
-      });
-      this._programSource = this.condition;
-      this._variableNames = this._program.GetVariableNames();
-      this._functionNames = this._program.GetFunctionNames();
-      this._isConditionValid = this._program.IsValid();
+      this._UpdateDestination();
     }
-    return this._program;
+    return true;
   }
 
   /**
    * Evaluates a linked transition when its referenced variables may have changed.
    *
-   * @adapted Uses the runtime AST evaluator and BigInt dirty masks in place of
-   *   Carbon's bytecode evaluator and uint64 mask.
-   * @param {bigint|number} [variableDirtyMask=0] Changed controller variable bits.
+   * @implemented
+   * @param {bigint} variableDirtyMask Changed controller variable bits.
    * @returns {boolean} Whether the current linked condition activates.
    * @carbon
    */
-  CanActivate(variableDirtyMask = 0)
+  CanActivate(variableDirtyMask)
   {
     if (!this._source)
     {
       return false;
     }
-    // Carbon binds its evaluator to the state machine at Link and CanActivate reads only the evaluator, so a source
-    // without a machine, or a machine without a controller, still activates; the context here is built per call.
-    const stateMachine = this._source.GetStateMachine();
-    const controller = stateMachine ? stateMachine.GetController() : null;
-    const owner = controller ? controller.GetOwner() : null;
-    const program = this.Compile();
-    if (!program.IsValid())
+    const variableMask = this._evaluator.GetVariableMask();
+    if (variableMask !== 0n && (variableMask & variableDirtyMask) === 0n)
     {
       return false;
     }
-    if (!Tr2StateMachineTransition._dirtyMaskMatches(this.GetVariableMask(), variableDirtyMask))
+    const result = this._evaluator.Eval();
+    if (!result[0])
     {
       return false;
     }
-    const context = this._getExpressionContext(controller, owner, stateMachine);
-    return program.EvaluateBoolean(context);
+    return result[1] !== 0;
   }
 
   /**
@@ -217,8 +193,7 @@ export class Tr2StateMachineTransition extends INotify
   /**
    * Gets the source state.
    *
-   * @adapted no raw root pointers: returns the source state itself where Carbon returns its GetRawRoot(); while
-   *   unlinked returns null, where Carbon dereferences the null m_source.
+   * @adapted no raw root pointers: returns the source state itself where Carbon returns its GetRawRoot().
    * @returns {Tr2StateMachineState|null} Source state, or null while unlinked.
    */
   GetSource()
@@ -238,57 +213,28 @@ export class Tr2StateMachineTransition extends INotify
   }
 
   /**
-   * Gets the bitmask of controller variables this condition reads, so the owning
-   * state can skip evaluation when none of them changed; returns 0 (never skip)
-   * when the condition calls an impure function or references a variable that is
-   * missing or beyond the 64-bit mask.
+   * Gets the bitmask of controller variables the condition reads, as the evaluator's SetExpr stored it, so the owning
+   * state can skip evaluation when none of them changed; 0 means never skip.
    *
-   * @adapted no link-time evaluator: builds the mask per call from the AST program's variable names, as a BigInt,
-   *   where Carbon returns the m_variableMask its SetExpr stored; returns 0n for no source, no state machine, no
-   *   controller, a condition that does not compile or a name the controller's variables lack, where Carbon returns
-   *   the mask of the last expression that parsed.
+   * @implemented
    * @returns {bigint} Relevant variable bits, or zero when evaluation cannot be skipped.
    * @carbon
    */
   GetVariableMask()
   {
-    const program = this.Compile();
-    if (program.HasNonPureFunctions())
-    {
-      return 0n;
-    }
-    // Carbon reads the mask from its link-time evaluator; with no controller to bind variables there is none.
-    const stateMachine = this._source ? this._source.GetStateMachine() : null;
-    const controller = stateMachine ? stateMachine.GetController() : null;
-    if (!controller)
-    {
-      return 0n;
-    }
-    const variableView = controller.GetVariableView();
-    let mask = 0n;
-    for (const name of this._variableNames)
-    {
-      const variable = variableView.find(value => value.name === name);
-      if (variable === undefined || variable.index >= 64)
-      {
-        return 0n;
-      }
-      mask |= 1n << BigInt(variable.index);
-    }
-    return mask;
+    return this._evaluator.GetVariableMask();
   }
 
   /**
-   * Checks whether the condition is valid.
+   * Checks whether the condition compiled when Link or a condition edit last set it.
    *
-   * @adapted retains the lazy JavaScript compilation check, including unlinked
-   *   inspection, rather than introducing native eager evaluator lifetime here.
-   * @returns {boolean} Whether the authored condition compiles successfully.
+   * @implemented
+   * @returns {boolean} Whether the evaluator holds a valid program.
    * @carbon
    */
   IsConditionValid()
   {
-    return this.Compile().IsValid();
+    return this._evaluator.IsExpressionValid();
   }
 
   /**
@@ -304,33 +250,37 @@ export class Tr2StateMachineTransition extends INotify
   }
 
   /**
-   * Evaluates an arbitrary expression against this transition's current context.
+   * Evaluates an arbitrary expression against the source's state machine in a local evaluator (cpp:128-147).
    *
-   * @adapted no reference out-parameter: returns the number, passed through Number(), and 0 where Carbon returns an
-   *   error result: a runtime error with no source, a value error for an expression that does not parse, the empty
-   *   expression included; a source with no state machine or controller evaluates against a null controller, where
-   *   Carbon dereferences the state machine; Carbon's runtime error for a failed Eval has no counterpart.
-   * @param {string} expression Expression to evaluate in the current JS context.
-   * @returns {number} Evaluated number, or the retained zero result for invalid compilation.
+   * Bug (Tr2StateMachineTransition.cpp:134-135; Carbon known defect CE-445): the source's state machine and its
+   * controller are used untested. With either missing Carbon dereferences null; here SetExpr throws reading the
+   * variable view.
+   *
+   * @adapted no reference out-parameter: returns the value, and throws each BlueStdResult error as a
+   *   CjsControllerExpressionEvaluateError carrying Carbon's message, without its BLUE_STD_RESULT code.
+   * @param {string} expression Expression to evaluate.
+   * @returns {number} The value.
+   * @throws {CjsControllerExpressionEvaluateError} With no source, for an expression that does not parse, or when the
+   *   evaluation fails.
    */
   EvaluateExpression(expression)
   {
-    // Carbon reports "controller needs to be running when evaluating expressions" without a source (cpp:130-133).
     if (!this._source)
     {
-      return 0;
+      throw new CjsControllerExpressionEvaluateError({ expression, reason: "controller needs to be running when evaluating expressions" });
     }
-    const stateMachine = this._source.GetStateMachine();
-    const controller = stateMachine ? stateMachine.GetController() : null;
-    const owner = controller ? controller.GetOwner() : null;
-    const program = CjsControllerExpressionProgram.Compile(expression, {
-      emptyValue: 0
-    });
-    if (!program.IsValid())
+    const expr = new Tr2ControllerExpression();
+    const error = expr.SetExpr(expression, this._source.GetStateMachine());
+    if (error !== "")
     {
-      return 0;
+      throw new CjsControllerExpressionEvaluateError({ expression, reason: error });
     }
-    return Number(program.Evaluate(this._getExpressionContext(controller, owner, stateMachine)));
+    const result = expr.Eval();
+    if (!result[0])
+    {
+      throw new CjsControllerExpressionEvaluateError({ expression, reason: "error evaluating expression" });
+    }
+    return result[1];
   }
 
   /**
@@ -338,13 +288,14 @@ export class Tr2StateMachineTransition extends INotify
    * machine's controller (cpp:111-126). Carbon dereferences the machine and its controller once a source exists, so
    * a source without either throws here.
    *
-   * @adapted
+   * @adapted plain term records, not Tr2ExpressionTermInfo instances; the controller's GetExpressionTermInfo pushes the
+   *   per-variable records Carbon's loop over GetVariables pushes.
    * @returns {Array<object>} New collection of supported functions and linked variables.
    */
   GetExpressionTermInfo()
   {
     const result = [];
-    CjsControllerExpressionProgram.addControllerTermInfo(result);
+    this._evaluator.GetExpressionTermInfo(result);
 
     if (this._source !== null)
     {
@@ -354,49 +305,6 @@ export class Tr2StateMachineTransition extends INotify
       controller.GetExpressionTermInfo(result);
     }
     return result;
-  }
-
-  /**
-   * Gets variable names referenced by the compiled condition.
-   * @returns {Array<string>} Copy of the condition's referenced variable names.
-   */
-  GetVariableNames()
-  {
-    this.Compile();
-    return this._variableNames.slice();
-  }
-
-  /**
-   * Gets function names referenced by the compiled condition.
-   * @returns {Array<string>} Copy of the condition's referenced function names.
-   */
-  GetFunctionNames()
-  {
-    this.Compile();
-    return this._functionNames.slice();
-  }
-
-  /**
-   * Builds the condition evaluation context, delegating to the controller's own
-   * GetExpressionContext when it has one and otherwise assembling controller,
-   * owner and state machine directly.
-   * @param {Tr2Controller|null|undefined} controller Linked expression controller.
-   * @param {object|null|undefined} owner Controller owner available to expressions.
-   * @param {Tr2StateMachine|null|undefined} stateMachine Linked state-machine context.
-   * @returns {object} Context for the JavaScript evaluator.
-   */
-  _getExpressionContext(controller, owner, stateMachine)
-  {
-    const runtime = controller;
-    if (runtime && runtime.GetExpressionContext)
-    {
-      return runtime.GetExpressionContext(owner, stateMachine);
-    }
-    return {
-      controller: runtime ?? undefined,
-      owner: owner ?? undefined,
-      stateMachine: stateMachine
-    };
   }
 
   /**
@@ -417,23 +325,6 @@ export class Tr2StateMachineTransition extends INotify
     {
       CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "%s", `Invalid destination state name ${this.name} for state machine transition`);
     }
-  }
-
-  /**
-   * Checks whether any variable this condition reads is dirty; an empty variable
-   * mask means the condition must always be evaluated.
-   * @param {bigint} variableMask Variables referenced by the condition.
-   * @param {bigint|number} dirtyVariables Changed controller variable bits.
-   * @returns {boolean} Whether the condition must be evaluated.
-   */
-  static _dirtyMaskMatches(variableMask, dirtyVariables)
-  {
-    if (variableMask === 0n)
-    {
-      return true;
-    }
-    const dirtyMask = typeof dirtyVariables === "bigint" ? dirtyVariables : BigInt(dirtyVariables);
-    return (variableMask & dirtyMask) !== 0n;
   }
 }
 

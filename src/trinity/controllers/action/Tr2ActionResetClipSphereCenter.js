@@ -84,11 +84,11 @@ export class Tr2ActionResetClipSphereCenter extends ITr2ControllerAction
    * index picks one at random, an index past the set does nothing.
    *
    * Random draws delegate to the matching generator in global/math/random.js.
-   * set when the index is negative, a division by zero (CE-56); an empty set
-   * does nothing here.
    *
-   * @adapted an empty set with a negative index returns without moving the clip sphere, where Carbon takes `rand() %
-   *   0`, undefined behaviour (CE-56).
+   * Bug (Tr2ActionResetClipSphereCenter.cpp:18-25; Carbon known defect CE-56): an empty set with a negative index
+   * takes `rand() % 0`, undefined behaviour in Carbon; here the index is NaN and reading the locator throws.
+   *
+   * @implemented
    * @param {EveSpaceObject2} owner
    * @param {string} locatorSetName
    * @param {number} locatorIndex
@@ -102,9 +102,9 @@ export class Tr2ActionResetClipSphereCenter extends ITr2ControllerAction
     {
       if (locatorIndex < 0)
       {
-        if (!locators.length) return;
-        locatorIndex = (carbonRandom.crtRand() % (locators.length));
+        locatorIndex = carbonRandom.crtRand() % locators.length;
       }
+
       owner.ResetClipSphereCenterToPos(locators[locatorIndex].position);
     }
   }

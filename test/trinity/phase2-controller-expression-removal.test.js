@@ -116,6 +116,9 @@ test("real controller and state-machine overloads preserve expression execution 
   assert.deepEqual(expression.Eval(), [true, 7]);
   variable.SetValue(8);
   assert.deepEqual(expression.Eval(), [true, 10]);
+  // parser.y:27 `program ::= expr`: an empty expression does not parse (Tr2ControllerExpression.cpp:551-562).
+  assert.notEqual(expression.SetExpr("", controller), "");
+  assert.equal(expression.IsExpressionValid(), false);
   const machine = new Tr2StateMachine();
   machine.Link(controller);
   assert.equal(expression.SetExpr("speed + 1", machine), "");
