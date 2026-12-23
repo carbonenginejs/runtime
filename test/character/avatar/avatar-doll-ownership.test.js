@@ -1,8 +1,8 @@
 // The avatar owns the doll it shows (`CjsAvatar._front`, a described member): the desMan's claims pass, which walks
 // Blue's scene list, reaches through an avatar in an interior scene to the doll and what its slots built, so an object
 // only a slot holds is not ended when a list lets it go; the doll still ends what a slot built when the slot leaves,
-// and the avatar's ending ends the doll through member release. A composed output's render target, which only its
-// texture holds, outlives the render job that drew it.
+// and the avatar's ending ends the doll through member release. The doll ends the render jobs it handed out once they
+// have run; a composed output's render target, which only its texture holds, outlives them.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { blue, IRoot, BlueList } from "../../../npm/dist/blue/index.js";
@@ -74,7 +74,7 @@ test("the doll's model is the avatar's (visualModel): ending the doll leaves it,
     assert.equal(model.IsDestructed(), true, "the avatar's visualModel ends it");
 });
 
-test("a composed output's render target outlives the job that drew it, with mips or without", () =>
+test("the doll ends its jobs once they have run, and a composed output's render target outlives them, with mips or without", () =>
 {
     const scene = new Tr2InteriorScene();
     const avatar = new CjsAvatar();
@@ -91,11 +91,18 @@ test("a composed output's render target outlives the job that drew it, with mips
         doll.SetTarget(output.name, CjsAvatarCompositor.createTarget(64, 64, mips));
         jobs.push(CjsAvatarCompositor.getJob(doll, generic, output, [], []));
         once.Append(jobs.at(-1));
+        doll.AddRunningJob(jobs.at(-1));
     }
     const steps = jobs.flatMap(job => job.steps.slice());
 
-    // A job that has run ends, then its steps, then what they own.
-    once.DestructAllItems();
+    // The jobs run, and the render jobs let go of them, as Tr2RenderJobs.Run does (Tr2RenderJobs.cpp:47-69).
+    for (const job of jobs) job.status = TriRenderJob.Status.RJ_DONE;
+    once.Remove(-1);
+    assert.equal(jobs.some(job => job.IsDestructed()), false, "letting go of a job does not end it");
+
+    // The doll, their last holder, ends them once none is still to run; their steps, then what they own, follow.
+    doll.IsComposed();
+    assert.equal(jobs.every(job => job.IsDestructed()), true, "the doll ends the jobs that have run");
     runDesManUntil(blue.desMan, () => blue.desMan._pendingCount > 0);
     assert.equal(steps.every(step => step.IsDestructed()), true, "the jobs' steps have ended");
     for (const texture of doll.targets) assert.equal(texture.wrappedRenderTarget.IsDestructed(), false, `the ${texture.name} output's target stays`);

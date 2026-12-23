@@ -161,8 +161,9 @@ export class CjsAvatarDoll extends IRoot
     _composedOutputs = new Map();
 
     /**
-     * @type {TriRenderJob[]} The composition's jobs handed to the device's one-off render jobs that have not run yet.
-     *   The device keeps a job only until it has run (`Tr2RenderJobs.cpp:47-69`), and so does the doll.
+     * @type {TriRenderJob[]} The composition's jobs handed to the device's one-off render jobs. The device lets go of a
+     *   job once it has run (`Tr2RenderJobs.cpp:47-69`), which leaves the doll its last holder: the doll ends its jobs when
+     *   none of them is still to run (`_EndJobs`).
      */
     _runningJobs = [];
 
@@ -1339,26 +1340,48 @@ export class CjsAvatarDoll extends IRoot
     }
 
     /**
-     * An output's job that is still to run (`isRunning`). A job that has run, or was disabled, is let go here.
+     * An output's job that is still to run (`isRunning`).
      * @param {string} name The output's name.
      * @returns {TriRenderJob|null} The job, or null when none waits to run.
      */
     GetRunningJob(name)
     {
         const running = this._runningJobs;
-        for (let i = running.length - 1; i >= 0; i--) if (!CjsAvatarDoll.isRunning(running[i])) running.splice(i, 1);
-        for (let i = 0; i < running.length; i++) if (running[i].name === name) return running[i];
+        for (let i = 0; i < running.length; i++) if (running[i].name === name && CjsAvatarDoll.isRunning(running[i])) return running[i];
         return null;
     }
 
     /**
-     * Notes a job handed to the device's one-off render jobs (`CjsAvatarCompositor.schedule`), until it has run.
+     * Notes a job handed to the device's one-off render jobs (`CjsAvatarCompositor.schedule`); the doll ends it once
+     * none of its jobs is still to run (`_EndJobs`).
      * @param {TriRenderJob} job The job.
      * @returns {void}
      */
     AddRunningJob(job)
     {
         this._runningJobs.push(job);
+    }
+
+    /**
+     * Ends the composition's jobs, none of which is still to run. The device has let go of each that ran; one that was
+     * disabled before it ran (`CjsAvatarCompositor.releaseOutput`) may wait in its one-off render jobs until their next
+     * run, which reads only its `enabled` and drops it (TriRenderJob.cpp:22, Tr2RenderJobs.cpp:47-69). Each layer's bake,
+     * which a job draws with and the layer keeps for the next composition, is taken out of the job's steps first.
+     * @returns {void}
+     */
+    _EndJobs()
+    {
+        for (const job of this._runningJobs)
+        {
+            for (const entry of this.layers)
+            {
+                if (entry.bake === null) continue;
+                const index = job.steps.indexOf(entry.bake);
+                if (index !== -1) job.steps.Remove(index);
+            }
+            job.Destruct();
+        }
+        this._runningJobs.length = 0;
     }
 
     /**
@@ -1388,8 +1411,8 @@ export class CjsAvatarDoll extends IRoot
     /**
      * Drops what a composition built, output by output as the compositor drops one it composes again
      * (`CjsAvatarCompositor.releaseOutput`): a job that has not run yet (disabled, so it runs no step), its layers'
-     * effects, their bakes and the bakes' targets; then its layers, the full-colour copies' among them, and what it was
-     * composed with (`SetComposition`). The composed outputs' targets stay.
+     * effects, their bakes and the bakes' targets; then its jobs (`_EndJobs`), its layers, the full-colour copies' among
+     * them, and what it was composed with (`SetComposition`). The composed outputs' targets stay.
      * @returns {void}
      */
     ReleaseComposition()
@@ -1398,7 +1421,7 @@ export class CjsAvatarDoll extends IRoot
         for (const name of this._composedOutputs.keys()) CjsAvatarCompositor.releaseOutput(this, name, this.layers.filter(entry => entry.output === name));
         this._composedOutputs = new Map();
         this._compositionGeneric = null;
-        this._runningJobs.length = 0;
+        this._EndJobs();
         this.layers.Remove(-1);
         this.readers.length = 0;
         this.marked.clear();
@@ -1520,8 +1543,8 @@ export class CjsAvatarDoll extends IRoot
     /**
      * Whether every composed output is drawn: no output is marked to compose, and no job the doll handed to the
      * device's one-off render jobs is still to run (`isRunning`); the device keeps a job until it has run
-     * (`Tr2RenderJobs.cpp:47-69`). `IsGood` answers only that the targets exist; a doll shown before this answers true
-     * would draw a target its job has not drawn yet.
+     * (`Tr2RenderJobs.cpp:47-69`); when none is, the doll ends them (`_EndJobs`). `IsGood` answers only that the targets
+     * exist; a doll shown before this answers true would draw a target its job has not drawn yet.
      *
      * A doll that makes sRGB copies also waits for each output's copy to settle at the output's current revision
      * (`CjsAvatarDollPublisher.IsComposed`). So an update never goes in drawing the previous revision's copy
@@ -1533,7 +1556,7 @@ export class CjsAvatarDoll extends IRoot
         if (this.marked.size > 0) return false;
         const running = this._runningJobs;
         for (let i = 0; i < running.length; i++) if (CjsAvatarDoll.isRunning(running[i])) return false;
-        running.length = 0;
+        this._EndJobs();
         return this._publisher.IsComposed();
     }
 

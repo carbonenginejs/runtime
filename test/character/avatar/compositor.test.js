@@ -85,6 +85,13 @@ function Setup(t)
     return { device, context, al, jobs, at: seconds => { TriDevice.activeTime = (1000 + seconds) * SECOND; } };
 }
 
+/** Whether a device resource is registered: an entry at its current generation (CjsTriDeviceResources.Unregister leaves a stale one). */
+function Registered(resource)
+{
+    const { _resourcesRegistered: entries, _registeredGenerations: generations } = TriDevice.resources;
+    return entries.some((entry, i) => entry === resource && generations[i] === resource._generation);
+}
+
 /** One device tick: its preparation of pending resources, then the frame bracket around the render jobs (`TriDevice.Render`). */
 function RenderFrame(context, jobs)
 {
@@ -511,7 +518,11 @@ test("outside editor mode a drawn composition is released: its layers, their eff
     const { context, jobs } = Setup(t);
     const doll = await FlatComposed(t, generic, context, jobs, false);
     const effects = doll.layers.map(entry => entry.effect), targets = doll.targets.slice();
+    // The render jobs let go of each job once it ran (Tr2RenderJobs.cpp:47-69); the job is still a device resource.
+    const ran = doll._runningJobs.slice();
+    assert.ok(ran.length > 0 && jobs.once.length === 0 && ran.every(Registered));
     assert.ok(effects.length > 0 && doll.IsComposed(), "composed, and kept until the next update");
+    assert.ok(ran.every(job => job.IsDestructed() && !Registered(job)), "the doll, their last holder, ends the jobs that ran");
 
     doll.Update(0);
     assert.equal(doll.layers.length, 0, "the layers go");
@@ -520,6 +531,27 @@ test("outside editor mode a drawn composition is released: its layers, their eff
     assert.equal(doll.GetCompositionGeneric(), null);
     assert.deepEqual(doll.targets, targets, "the composed targets stay");
     assert.ok(targets.every(texture => texture.wrappedRenderTarget !== null));
+});
+
+test("a composition released before its jobs run disables and ends them; the render jobs drop them at their next run", { skip: resources.skip ?? false, timeout: 600000 }, async t =>
+{
+    const { generic } = await Catalogue(t);
+    const { context, jobs } = Setup(t);
+    const flat = { DiffuseMap: "dynamic:/color/0.5,0.5,0.5,1", NormalMap: "dynamic:/color/0.5,0.5,1,1", SpecularMap: "dynamic:/color/0,0,0,1" };
+    const layers = CjsAvatarSources.getBaseLayers({ targets: generic.targetOrder, foundation: { head: flat, body: flat, eyes: flat } });
+    const doll = new CjsAvatarDoll();
+    t.after(() => doll.Destruct());
+    CjsAvatarCompositor.compose(doll, generic, layers, [], new Set(Outputs(generic).keys()));
+    TriDevice.resources._PreparePendingResources();
+    doll.Update(0);
+    const scheduled = jobs.once.slice();
+    assert.ok(scheduled.length > 0, "the jobs wait in the render jobs");
+
+    doll.ReleaseComposition();
+    assert.ok(scheduled.every(job => !job.enabled && job.IsDestructed()), "released, they are disabled and ended");
+    RenderFrame(context, jobs);
+    assert.equal(jobs.once.length, 0, "the render jobs drop them, running no step");
+    assert.equal(doll._runningJobs.length, 0, "the doll keeps none of them");
 });
 
 test("in editor mode the composition stays; turning editor mode off releases it at the next update", { skip: resources.skip ?? false, timeout: 600000 }, async t =>
