@@ -116,4 +116,15 @@ float3 GetEnvironmentDiffuse( float3 direction, EveSpaceSceneDataPS perFramePS )
     return EveSpaceSceneEnvMap.SampleLevel( EveSpaceSceneEnvMapSampler, direction, envMip ).rgb;
 }
 
+// Not in Carbon: the ambient light our space entries take along the shading
+// normal: AmbientColor plus the environment map's diffuse light (weighted by
+// AmbientColor.a) plus the SH the parent space object hands its children, over
+// pi. The last two are the quad v5 stage's diffuse ambient; AmbientColor.rgb it
+// does not read. The caller multiplies it by what its surface takes ambient by.
+// Departure: ambient from V5, in place of the interior scene's ambient colour.
+float3 GetSpaceAmbient( float3 normal, float4 shLighting[7], EveSpaceSceneDataPS perFramePS )
+{
+    return perFramePS.AmbientColor.rgb + GetEnvironmentDiffuse( normal, perFramePS ) * perFramePS.AmbientColor.a + EvaluateShLighting( shLighting, float4( normal, 1.0 ) ) * ( 1.0 / PI );
+}
+
 #endif // SPACEOBJECTLIGHTING_FXH

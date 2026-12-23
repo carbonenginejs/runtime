@@ -14,15 +14,12 @@
 #ifndef AVATAR_SPACE_ENTRY_FXH
 #define AVATAR_SPACE_ENTRY_FXH
 
-// Ambient light:
-// AmbientColor plus the environment map (weighted by AmbientColor.a) plus the
-// SH, each looked up with the shading normal. The last two are the quad v5
-// stage's diffuse ambient; AmbientColor.rgb it does not read. The caller
-// multiplies it by what its shipped stage multiplies its ambient by.
-// Departure: ambient from V5, in place of the interior scene's ambient colour.
+// Ambient light: the space ambient (GetSpaceAmbient, SpaceObjectLighting.fxh)
+// with the character's SH. The caller multiplies it by what its shipped stage
+// multiplies its ambient by.
 float3 GetAvatarSpaceAmbient( float3 normal )
 {
-    return PerFramePS.AmbientColor.rgb + GetEnvironmentDiffuse( normal, PerFramePS ) * PerFramePS.AmbientColor.a + EvaluateShLighting( PerObjectPS.ShLighting, float4( normal, 1.0 ) ) * ( 1.0 / PI );
+    return GetSpaceAmbient( normal, PerObjectPS.ShLighting, PerFramePS );
 }
 
 // The whole lit colour times the ambient occlusion, as the quad v5 stage

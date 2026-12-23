@@ -5,9 +5,11 @@
 // defaults and sRGB flags (res:/graphics/shaders/compiled/dx11/incarnadetailed,
 // incarnasimple, simple, incarnadetailedtransparent, incarnasimpletransparent
 // .fxt, each library's first row, which is the row Carbon's Tr2EffectRes keeps).
-// Their lighting is ours: the sun and the V5 local lights, the SH, and a
-// single specular lobe. Ours: no environment map and no baked or prepass light
-// (the shipped IrradianceMap and LightAccumulationMap are an interior scene's).
+// Their lighting is ours: the sun and the V5 local lights with a single
+// specular lobe, and the avatar entries' ambient (GetSpaceAmbient:
+// AmbientColor, the environment map's diffuse light and the parent's SH). Ours:
+// no reflection and no baked or prepass light (the shipped IrradianceMap and
+// LightAccumulationMap are an interior scene's).
 #include "../../carbon/include/Carbon/SpaceScene/PerSceneData.fxh"
 #include "../../carbon/include/Carbon/Math.fxh"
 #include "../cbuffers/EveSpaceObject.fxh"
@@ -199,9 +201,8 @@ InteriorOutput InteriorPS( InteriorVertex input )
     sun *= GetSunShadow( pixel );
 #endif
     float3 color = InteriorLight( surface, view, PerFramePS.SunDirection.xyz, sun );
-    // The SH the parent space object hands its children, as the avatar entries take it (GetAvatarSpaceAmbient):
-    // diffuse times irradiance over pi.
-    color += surface.diffuse * EvaluateShLighting( PerObjectPS.shLightingCoefficients, float4( surface.normal, 1.0 ) ) * ( 1.0 / PI );
+    // The ambient the avatar entries take, with the SH the parent space object hands its children.
+    color += surface.diffuse * GetSpaceAmbient( surface.normal, PerObjectPS.shLightingCoefficients, PerFramePS );
     ShadowData shadows = GetShadowData( pixel, PerFramePS );
     for( uint node = GetDynamicLightingListHead( uint2( pixel ), uint( PerFramePS.RenderTargetData.x ), list ); node != 0; node = LightIndexBuffer[node + 1] )
     {
