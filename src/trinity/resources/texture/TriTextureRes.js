@@ -888,7 +888,7 @@ export class TriTextureRes extends BlueAsyncRes
     this._isGood = this._isPrepared = true;
     this._isLoading = false;
 
-    // cpp:964, :972-976: the texture, through the main-thread context, while resources may be created; SetTexture
+    // cpp:962, :966, :972-976: the texture, through the main-thread context, while resources may be created; SetTexture
     // tells the listeners. TriDevice hands both over, as for Tr2DeviceResource.PrepareResources: importing them
     // would close a cycle back to this module.
     const context = TriDevice.Tr2RenderContext_GetMainThreadRenderContext();

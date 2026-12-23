@@ -3,7 +3,7 @@ import test, { beforeEach, afterEach } from "node:test";
 import { cjs } from "../../../npm/dist/core/CjsLibrary.js";
 import { blue } from "../../../npm/dist/blue/index.js";
 import { EveShip2 } from "../../../npm/dist/trinity/eve/spaceObject/EveShip2.js";
-import { hullRecord } from "../../support/sofResMan.js";
+import { hullRecord, race } from "../../support/sofResMan.js";
 
 test("the library routes DNA to its SOF door and everything else to resMan, preserving results", async t =>
 {
@@ -58,7 +58,7 @@ test("the library's SOF loads nothing at Initialize and creates independent live
     [`${base}/generic.black`, {}],
     [`${base}/hulls/test.black`, hullRecord({ name: "test", buildClass: 0, opaqueAreas: [], boundingSphere: [0, 0, 0, 1] })],
     [`${base}/factions/neutral.black`, { name: "neutral" }],
-    [`${base}/races/neutral.black`, { name: "neutral" }]
+    [`${base}/races/neutral.black`, race({ name: "neutral" })]
   ]);
   const reads = [];
   // The SOF reads each record file through resMan, as Carbon's reads data.black (EveSOFDataMgr.cpp:592-605).

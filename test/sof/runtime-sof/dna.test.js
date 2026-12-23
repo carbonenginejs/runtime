@@ -5,7 +5,7 @@ import { composeStubResMan } from "../../support/stubResMan.js";
 import {
   banner, bannerSet, child as hullChild, childSet, decalSet, documentObject, hazeSet, hullAnimation, hullBooster,
   hullController, hullRecord, hullSoundEmitter, installSofResMan, instancedMesh, lightSet, locatorSet, locatorSetGroup,
-  material,
+  material, race, raceBooster, raceDamage,
   planeSet, sofCatalogue, spotlightSet, spriteLineSet, spriteSet,
 } from "../../support/sofResMan.js";
 import { EDITFLAGS, LOADOBJECT_INIT_FLAG } from "../../../npm/dist/blue/exposure/consts/index.js";
@@ -111,7 +111,7 @@ function createData()
       hullRecord({ name: "rifter2", buildClass: 1, isSkinned: true, sof6: true, opaqueAreas: [] }),
     ],
     faction: [{ name: "minmatar", visibilityGroupSet: { visibilityGroups: [{ str: "primary" }] } }],
-    race: [{ name: "minmatar" }],
+    race: [race({ name: "minmatar" })],
     material: [
       material({ name: "rust", parameters: [] }),
       material({ name: "paint", parameters: [] }),
@@ -1904,7 +1904,7 @@ test("SOF booster trails take the injected volumetric trail path", async () => {
   const makeData = () => {
     const data = createData();
     data.hull[0].booster = hullBooster({ hasTrails: true, alwaysOn: false, items: [{}] });
-    data.race[0].booster = { trailSize: [1, 2, 3, 4], trailColor: [5, 6, 7, 8] };
+    data.race[0].booster = raceBooster({ trailSize: [1, 2, 3, 4], trailColor: [5, 6, 7, 8] });
     return data;
   };
   const findTrails = document => {
@@ -3808,12 +3808,12 @@ test("SOF emits and hydrates Carbon impact overlays and preserves the HULL shiel
     hullParticleTurbulenceAmplitude: 1.1,
     hullParticleTurbulenceFrequency: 12,
   };
-  data.race[0].damage = {
+  data.race[0].damage = raceDamage({
     armorImpactParameters: [{ name: "ArmorP", value: [1, 2, 3, 4] }],
     armorImpactTextures: [{ name: "ArmorMap", resFilePath: "res:/armor.dds" }],
     shieldImpactParameters: [{ name: "ShieldP", value: [5, 6, 7, 8] }],
     shieldImpactTextures: [{ name: "ShieldMap", resFilePath: "res:/shield.dds" }],
-  };
+  });
 
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
@@ -3919,7 +3919,7 @@ test("EveSOFDataMgr normalizes impact damage records and DNA selectors", () => {
     hullParticleTurbulenceAmplitude: 1.1,
     hullParticleTurbulenceFrequency: 12,
   };
-  data.race[0].damage = {
+  data.race[0].damage = raceDamage({
     armorImpactParameters: [
       { name: "ArmorB", value: [9, 10, 11, 12] },
       { name: "ArmorA", value: [1, 2, 3, 4] },
@@ -3928,7 +3928,7 @@ test("EveSOFDataMgr normalizes impact damage records and DNA selectors", () => {
     armorImpactTextures: [{ name: "ArmorMap", resFilePath: "res:/armor.dds" }],
     shieldImpactParameters: [{ name: "ShieldA", value: [13, 14, 15, 16] }],
     shieldImpactTextures: [{ name: "ShieldMap", resFilePath: "res:/shield.dds" }],
-  };
+  });
 
   const manager = new EveSOFDataMgr();
   assert.equal(manager.SetData(data), true);
@@ -3947,12 +3947,12 @@ test("EveSOFDataMgr normalizes impact damage records and DNA selectors", () => {
   assert.deepEqual(hullDamage.hullParticleMinMaxSpeed, [4, 9]);
   assert.equal(hullDamage.hullParticleColors.length, 4);
 
-  const raceDamage = dna.GetRaceDamageData();
-  assert.deepEqual([...raceDamage.armorDamageParameters.keys()], ["ArmorA", "ArmorB"]);
-  assert.deepEqual(raceDamage.armorDamageParameters.get("ArmorA"), [5, 6, 7, 8]);
-  assert.deepEqual(raceDamage.armorDamageTextures.get("ArmorMap"), { resFilePath: "res:/armor.dds" });
-  assert.deepEqual(raceDamage.shieldDamageParameters.get("ShieldA"), [13, 14, 15, 16]);
-  assert.deepEqual(raceDamage.shieldDamageTextures.get("ShieldMap"), { resFilePath: "res:/shield.dds" });
+  const raceDamageData = dna.GetRaceDamageData();
+  assert.deepEqual([...raceDamageData.armorDamageParameters.keys()], ["ArmorA", "ArmorB"]);
+  assert.deepEqual(raceDamageData.armorDamageParameters.get("ArmorA"), [5, 6, 7, 8]);
+  assert.deepEqual(raceDamageData.armorDamageTextures.get("ArmorMap"), { resFilePath: "res:/armor.dds" });
+  assert.deepEqual(raceDamageData.shieldDamageParameters.get("ShieldA"), [13, 14, 15, 16]);
+  assert.deepEqual(raceDamageData.shieldDamageTextures.get("ShieldMap"), { resFilePath: "res:/shield.dds" });
   assert.equal(dna.GetImpactEffectType(), EveSOFDataHull.ImpactEffectType.IMPACTEFFECT_ELLIPSOID);
   assert.equal(dna.GetImpactShieldShader(), "shield_ellipsoid.fx");
 
@@ -5312,7 +5312,7 @@ test("SOF projects, emits, and hydrates multi-hull Carbon boosters", {
     noiseFrequency: [9, 10, 11, 12],
     color,
   });
-  data.race[0].booster = {
+  data.race[0].booster = raceBooster({
     scale: [2, 3, 4, 5],
     glowScale: 6,
     glowColor: [0.1, 0.2, 0.3, 0.4],
@@ -5340,13 +5340,14 @@ test("SOF projects, emits, and hydrates multi-hull Carbon boosters", {
     lightFlickerFrequency: 18,
     lightColor: [0.4, 0.5, 0.6, 0.7],
     lightWarpColor: [0.7, 0.8, 0.9, 1],
-  };
+  });
 
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
   const dna = (await sof.CreateDna("rifter;rifter2:minmatar:minmatar"));
   assert.equal(dna.GetHullBoosterCount(), 2);
-  assert.deepEqual(dna.GetRaceBoosterData().warpHaloColor, [0.6, 0.7, 0.8, 0.9]);
+  // The race booster record keeps Carbon's float Vector4.
+  assert.deepEqual(dna.GetRaceBoosterData().warpHaloColor, [0.6, 0.7, 0.8, 0.9].map(Math.fround));
   assert.equal(dna.GetHullBoosterData(1).items[0].atlasIndex1, 7);
   // Per-hull booster overrides (Carbon EveSOFData.h:1088-1092) project
   // through; the scalar parameter broadcasts like the typed GetValue does,
@@ -5362,7 +5363,7 @@ test("SOF projects, emits, and hydrates multi-hull Carbon boosters", {
   assert.equal(dna.GetHullBoosterData(0).parameters.size, 0);
 
   data.race[0].booster.glowColor[0] = 99;
-  assert.equal(dna.GetRaceBoosterData().glowColor[0], 0.1);
+  assert.equal(dna.GetRaceBoosterData().glowColor[0], Math.fround(0.1));
   // The hull booster data is built from the record on each call and holds copies, so editing it leaves the record.
   dna.GetHullBoosterData(0).items[0].transform[12] = 99;
   assert.equal(dna.GetHullBoosterData(0).items[0].transform[12], 1);
@@ -5373,7 +5374,7 @@ test("SOF projects, emits, and hydrates multi-hull Carbon boosters", {
   assert.equal(booster._type, "EveBoosterSet2");
   assert.equal(booster.alwaysOn, false);
   assert.equal(booster.glowScale, 6);
-  assert.deepEqual(booster.warpHaloColor, [0.6, 0.7, 0.8, 0.9]);
+  assert.deepEqual(booster.warpHaloColor, [0.6, 0.7, 0.8, 0.9].map(Math.fround));
   assert.equal(booster._singleBoosters.length, 2);
   const singleBoosters = booster._singleBoosters.map(ref => referencedNode(document, ref));
   assert.deepEqual(singleBoosters.map(node => node._type), ["EveBoosterSet2::SingleBoosterData", "EveBoosterSet2::SingleBoosterData"]);
@@ -6508,7 +6509,7 @@ test("faction area materials, colors, and logos survive the decoded data.black s
   const manager = new EveSOFDataMgr();
   assert.equal(manager.SetData({
     hull: [hullRecord({ name: "rifter", opaqueAreas: [] })],
-    race: [{ name: "caldari" }],
+    race: [race({ name: "caldari" })],
     pattern: [],
     layout: [],
     generic: {},
@@ -6564,7 +6565,7 @@ test("faction area materials, colors, and logos survive the decoded data.black s
   const declared = new EveSOFDataMgr();
   assert.equal(declared.SetData({
     hull: [hullRecord({ name: "rifter", opaqueAreas: [] })],
-    race: [{ name: "minmatar" }],
+    race: [race({ name: "minmatar" })],
     material: [],
     pattern: [],
     layout: [],
@@ -6605,7 +6606,7 @@ test("mesh area parameters resolve faction materials into Mtl shader values", as
         },
       },
     ],
-    race: [{ name: "minmatar" }],
+    race: [race({ name: "minmatar" })],
     material: [
       material({ name: "rust", parameters: [{ name: "DiffuseColor", value: [0.4, 0.2, 0.1, 1] }] }),
     ],
@@ -6650,7 +6651,7 @@ test("DNA visibility groups report what a faction turns on and off", async () =>
       },
       { name: "police", visibilityGroupSet: { visibilityGroups: [{ str: "police" }] } },
     ],
-    race: [{ name: "minmatar" }],
+    race: [race({ name: "minmatar" })],
     material: [],
     pattern: [],
     layout: [],
@@ -6760,7 +6761,7 @@ test("BuildChildValues emits the child booster set into the placement container"
     noiseFrequency: [9, 10, 11, 12],
     color,
   });
-  data.race[0].booster = {
+  data.race[0].booster = raceBooster({
     scale: [1, 1, 1, 1],
     glowScale: 2,
     glowColor: [0.1, 0.2, 0.3, 0.4],
@@ -6787,7 +6788,7 @@ test("BuildChildValues emits the child booster set into the placement container"
     lightFlickerFrequency: 4,
     lightColor: [1, 0, 0, 1],
     lightWarpColor: [0, 0, 1, 1],
-  };
+  });
 
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
@@ -6829,7 +6830,7 @@ test("BuildChildValues emits the child booster set into the placement container"
 test("absent glow and heat colour types project to Carbon's defaults: Hull, Booster, Reactor", () => {
   const data = createData();
   data.faction = [{ name: "gallentebase", areaTypes: { materials: { primary: { material1: "rust" }, glass: { colorType: 13 } } } }];
-  data.race = [{ name: "gallente" }];
+  data.race = [race({ name: "gallente" })];
   const manager = new EveSOFDataMgr();
   assert.equal(manager.SetData(data), true);
 
@@ -6837,9 +6838,9 @@ test("absent glow and heat colour types project to Carbon's defaults: Hull, Boos
   assert.equal(faction.get("0:GeneralGlowColor"), 12, "primary area without colorType glows Hull");
   assert.equal(faction.get("1:GeneralGlowColor"), 13, "an authored colorType is kept");
 
-  const race = manager.GetRaceData("gallente").areaMaterials.glowColor;
-  assert.equal(race.get("0:GeneralHeatGlowColor"), 16, "primary heat defaults to Booster");
-  assert.equal(race.get("3:GeneralHeatGlowColor"), 14, "reactor heat defaults to Reactor");
+  const raceGlow = manager.GetRaceData("gallente").areaMaterials.glowColor;
+  assert.equal(raceGlow.get("0:GeneralHeatGlowColor"), 16, "primary heat defaults to Booster");
+  assert.equal(raceGlow.get("3:GeneralHeatGlowColor"), 14, "reactor heat defaults to Reactor");
 });
 
 // EveSOFDataHull defaults m_castShadow to true (EveSOFData.cpp:347). A hull

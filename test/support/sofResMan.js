@@ -133,6 +133,41 @@ export function material(values)
   });
 }
 
+/**
+ * A race record, as resMan reads one from a race file; its damage parameters get the class their value has.
+ *
+ * @param {object} values The race's name, heat colour types, booster and damage.
+ * @returns {object} The EveSOFDataRace.
+ */
+export function race(values)
+{
+  const fields = { _type: "EveSOFDataRace", ...values };
+  if (values.damage) fields.damage = raceDamageValues(values.damage);
+  return documentObject(fields);
+}
+
+/** A race booster record, as a race file holds one. @param {object} values @returns {object} */
+export function raceBooster(values)
+{
+  return documentObject({ _type: "EveSOFDataBooster", ...values });
+}
+
+/** A race damage record, as a race file holds one. @param {object} values @returns {object} */
+export function raceDamage(values)
+{
+  return documentObject(raceDamageValues(values));
+}
+
+function raceDamageValues(values)
+{
+  return {
+    _type: "EveSOFDataRaceDamage",
+    ...values,
+    armorImpactParameters: (values.armorImpactParameters ?? []).map(parameterValues),
+    shieldImpactParameters: (values.shieldImpactParameters ?? []).map(parameterValues)
+  };
+}
+
 /** A hull animation record, as resMan reads one from a hull file. @param {object} values @returns {object} */
 export function hullAnimation(values)
 {

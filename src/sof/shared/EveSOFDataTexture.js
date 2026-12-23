@@ -45,9 +45,11 @@ export class EveSOFDataTexture extends IRoot
 
   /**
    * A texture list as Carbon's data manager keys it, by name, a later texture of a name replacing an earlier one
-   * (`textures[m_name] = ...`, EveSOFDataMgr.cpp:625-632), in list order.
+   * (`textures[m_name] = ...`, EveSOFDataMgr.cpp:625-632), in name order.
    *
    * Ours: Carbon's data manager copies the list into this map once (LoadHullAreaData); ours reads the record's own list.
+   * The order is localeCompare's; Carbon's std::map orders by character code, which differs where names differ in case
+   * or punctuation.
    * @param {ArrayLike<EveSOFDataTexture>} textures A record's texture list.
    * @returns {Map<string, EveSOFDataTexture>} The textures by name.
    */
@@ -55,7 +57,26 @@ export class EveSOFDataTexture extends IRoot
   {
     const result = new Map();
     for (let index = 0; index < textures.length; index++) result.set(textures[index].name, textures[index]);
-    return result;
+    return new Map([ ...result ].sort(([ left ], [ right ]) => left.localeCompare(right)));
+  }
+
+  /**
+   * A texture list as Carbon's data manager keeps it, each texture's TextureData (its resource path) by name, a later
+   * texture of a name replacing an earlier one, in name order (EveSOFDataMgr.cpp:704-709, :1493-1500).
+   *
+   * Ours: Carbon's data manager copies the list into this map once; ours reads the record's own list. The order is
+   * localeCompare's, as getMapByName's.
+   * @param {ArrayLike<EveSOFDataTexture>} textures A record's texture list.
+   * @returns {Map<string, {resFilePath: string}>} Each texture's resource path by name.
+   */
+  static getTextureDataByName(textures)
+  {
+    const result = new Map();
+    for (let index = 0; index < textures.length; index++)
+    {
+      result.set(textures[index].name, { resFilePath: textures[index].resFilePath });
+    }
+    return new Map([ ...result ].sort(([ left ], [ right ]) => left.localeCompare(right)));
   }
 
   /**

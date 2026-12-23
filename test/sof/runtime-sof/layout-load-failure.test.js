@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { EveSOF } from "../../../npm/dist/sof/index.js";
 import { LogType, RegisterLogEcho, UnregisterLogEcho } from "../../../npm/dist/global/logging/ccpLog.js";
-import { hullRecord, locatorSet } from "../../support/sofResMan.js";
+import { hullRecord, locatorSet, race } from "../../support/sofResMan.js";
 
 const base = "res:/dx9/model/spaceobjectfactory";
 const missing = base + "/hulls/missing.black";
@@ -19,7 +19,7 @@ async function fixture({ indexed = false } = {})
     [base + "/hulls/before.black", hull("before")],
     [base + "/hulls/after.black", hull("after")],
     [base + "/factions/faction.black", { name: "faction" }],
-    [base + "/races/race.black", { name: "race" }],
+    [base + "/races/race.black", race({ name: "race" })],
     [base + "/layouts/hangar.black", { name: "hangar", seed: 1, placements:
       ["before", "missing", "after"].map(name => ({ name, locatorSetName: "spots", descriptor: { hull: name }, isInstanced: false, isShared: false })) }]
   ]);

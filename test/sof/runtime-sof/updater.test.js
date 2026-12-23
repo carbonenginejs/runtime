@@ -7,7 +7,7 @@ import { EveShip2, TriTextureParameter } from "../../../npm/dist/trinity/index.j
 import { composeStubResMan } from "../../support/stubResMan.js";
 import {
   banner, bannerSet, decalSet, hazeSet, hullBooster, hullRecord, installSofResMan, lightSet, locatorSet, material,
-  planeSet, spotlightSet, spriteLineSet, spriteSet
+  planeSet, race, spotlightSet, spriteLineSet, spriteSet
 } from "../../support/sofResMan.js";
 import { random as carbonRandom } from "../../../npm/dist/global/math/random.js";
 
@@ -754,6 +754,7 @@ async function Fixture(configure = null, dna = originalDna)
     booster: hull.booster ? hullBooster(hull.booster) : null
   }));
   options.data.material = options.data.material.map(material);
+  options.data.race = options.data.race.map(race);
   const sof = await EveSOF.Create(options);
   await sof.Register({ editorMode: options.editorMode === true });
   const before = await sof.BuildValuesFromDNA(dna);

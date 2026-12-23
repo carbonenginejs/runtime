@@ -4,7 +4,7 @@ import { setImmediate as nextTurn } from "node:timers/promises";
 import { composeStubResMan } from "../support/stubResMan.js";
 import { blue } from "../../npm/dist/blue/index.js";
 import { EveSOF } from "../../npm/dist/sof/index.js";
-import { hullRecord, installSofResMan, sofCatalogue } from "../support/sofResMan.js";
+import { hullRecord, installSofResMan, race, sofCatalogue } from "../support/sofResMan.js";
 import { EveStation2, EveChildPartData, EveChildMesh, EveModularObjectModifier, CreateModularObject } from "../../npm/dist/trinity/eve/index.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import { quat } from "../../npm/dist/global/math/quat.js";
@@ -21,7 +21,7 @@ function data()
   return {
     generic: {},
     hull: [hullRecord({ name: "part", buildClass: 0, opaqueAreas: [], boundingSphere: [0, 0, 0, 2] })],
-    faction: [{ name: "neutral" }], race: [{ name: "neutral" }], material: [], pattern: [], layout: []
+    faction: [{ name: "neutral" }], race: [race({ name: "neutral" })], material: [], pattern: [], layout: []
   };
 }
 const POSITION = [0, 0, 0], ROTATION = [0, 0, 0, 1], SCALE = [1, 1, 1];

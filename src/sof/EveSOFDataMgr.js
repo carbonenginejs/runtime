@@ -12,6 +12,7 @@ import * as CcpLog from "#logging";
 import { EveSOFData } from "./EveSOFData.js";
 import { EveSOFDataFactionColorSet } from "./faction/EveSOFDataFactionColorSet.js";
 import { EveSOFDataMaterial } from "./shared/EveSOFDataMaterial.js";
+import { EveSOFDataRace } from "./race/EveSOFDataRace.js";
 
 // CARBON'S DEFAULTS FOR ABSENT COLOUR TYPES. A .black record stores only the
 // fields that differ from the class default, so a missing colour type means
@@ -20,7 +21,7 @@ import { EveSOFDataMaterial } from "./shared/EveSOFDataMaterial.js";
 // Reactor (EveSOFData.cpp:356-357). Falling back to 0 gave every hull area
 // the faction's Primary colour as its glow - an ordinary colour where an HDR
 // glow belongs, about ten times too dark.
-const { TYPE_HULL, TYPE_BOOSTER, TYPE_REACTOR } = EveSOFDataFactionColorSet.ColorType;
+const { TYPE_HULL } = EveSOFDataFactionColorSet.ColorType;
 
 const LOGO_KEYS = Object.freeze(["Primary", "Secondary", "Tertiary", "Marking_01", "Marking_02"]);
 
@@ -171,7 +172,7 @@ export class EveSOFDataMgr extends IRoot
     this._clear();
     if (!indexNamed(data.hull, this._hullData, projectHull)) return false;
     if (!indexNamed(data.faction, this._factionData, projectFaction)) return false;
-    if (!indexNamed(data.race, this._raceData, projectRace)) return false;
+    if (!indexNamed(data.race, this._raceData, null)) return false;
     if (!indexNamed(data.material, this._materialData, null)) return false;
     if (!indexNamed(data.pattern, this._patternData, projectPattern)) return false;
     if (!indexNamed(data.layout, this._layoutData, projectLayout)) return false;
@@ -261,18 +262,18 @@ export class EveSOFDataMgr extends IRoot
   }
 
   /**
-   * Returns the normalized race projection for an exact key, or null when
-   * absent.
+   * Returns the RaceData of the race with an exact key, or null when absent.
    *
-   * @adapted the record is prepared on its first request and the result kept
-   *   (see `SetData`); Carbon prepared it at load.
+   * @adapted Carbon generates it for each race at load and returns the stored one; ours generates it from the race
+   *   record on each request (EveSOFDataRace.generateRaceData).
    * @param {string} name The race's name.
-   * @returns {object|null} The prepared race projection, or null when no race has that name.
+   * @returns {object|null} The race's boosters, areaMaterials and damage, or null when no race has that name.
    * @carbon
    */
   GetRaceData(name)
   {
-    return getProjection(this._raceData.get(String(name)));
+    const entry = this._raceData.get(String(name));
+    return entry !== undefined ? EveSOFDataRace.generateRaceData(entry.record) : null;
   }
 
   /**
@@ -568,7 +569,7 @@ export class EveSOFDataMgr extends IRoot
    */
   UpdateRace(name, value)
   {
-    return updateNamed(this._raceData, name, value, projectRace);
+    return updateNamed(this._raceData, name, value, null);
   }
 
   /**
@@ -967,89 +968,6 @@ function projectFaction(value)
     defaultPatternLayer2MaterialName: String(value.defaultPatternLayer2MaterialName ?? ""),
     defaultPatternName: String(value.defaultPatternName ?? "")
   };
-}
-
-function projectRace(value)
-{
-  const areaMaterials = createAreaMaterialData();
-  areaMaterials.glowColor.set("0:GeneralHeatGlowColor", Number(value.hullPrimaryHeatColorType ?? TYPE_BOOSTER));
-  areaMaterials.glowColor.set("3:GeneralHeatGlowColor", Number(value.hullReactorHeatColorType ?? TYPE_REACTOR));
-  return {
-    ...value,
-    areaMaterials,
-    boosters: projectRaceBooster(value.booster),
-    damage: projectRaceDamage(value.damage)
-  };
-}
-
-function projectRaceBooster(value)
-{
-  // Bug (EveSOFDataMgr.cpp:1414, :1432; Carbon known defect CE-386): a race with no booster leaves RaceBoosterData's
-  // scalar members uninitialized, and SetupBoosters reads them (EveSOF.cpp:2966). Here they take these defaults.
-  if (!value) value = {};
-  return {
-    scale: copyArray(value.scale, [1, 1, 1, 1]),
-    glowScale: Number(value.glowScale ?? 1),
-    glowColor: copyArray(value.glowColor, [0, 0, 0, 0]),
-    warpGlowColor: copyArray(value.warpGlowColor, [0, 0, 0, 0]),
-    symHaloScale: Number(value.symHaloScale ?? 1),
-    haloScaleX: Number(value.haloScaleX ?? 1),
-    haloScaleY: Number(value.haloScaleY ?? 1),
-    haloColor: copyArray(value.haloColor, [0, 0, 0, 0]),
-    warpHaloColor: copyArray(value.warpHaloColor ?? value.warpHalpColor, [0, 0, 0, 0]),
-    trailColor: copyArray(value.trailColor, [0, 0, 0, 0]),
-    trailSize: copyArray(value.trailSize, [0, 0, 0, 0]),
-    shape0: projectRaceBoosterShape(value.shape0),
-    shape1: projectRaceBoosterShape(value.shape1),
-    warpShape0: projectRaceBoosterShape(value.warpShape0),
-    warpShape1: projectRaceBoosterShape(value.warpShape1),
-    shapeAtlasResPath: String(value.shapeAtlasResPath ?? ""),
-    gradient0ResPath: String(value.gradient0ResPath ?? ""),
-    gradient1ResPath: String(value.gradient1ResPath ?? ""),
-    shapeAtlasHeight: Number(value.shapeAtlasHeight ?? 0) >>> 0,
-    shapeAtlasCount: Number(value.shapeAtlasCount ?? 0) >>> 0,
-    lightOffset: Number(value.lightOffset ?? 0),
-    lightRadius: Number(value.lightRadius ?? 0),
-    lightWarpRadius: Number(value.lightWarpRadius ?? 0),
-    lightFlickerAmplitude: Number(value.lightFlickerAmplitude ?? 0),
-    lightFlickerFrequency: Number(value.lightFlickerFrequency ?? 0),
-    lightColor: copyArray(value.lightColor, [0, 0, 0, 0]),
-    lightWarpColor: copyArray(value.lightWarpColor, [0, 0, 0, 0])
-  };
-}
-
-function projectRaceBoosterShape(value)
-{
-  if (!value) value = {};
-  return {
-    noiseFunction: Number(value.noiseFunction ?? 0),
-    noiseSpeed: Number(value.noiseSpeed ?? 0),
-    noiseAmplitureStart: copyArray(value.noiseAmplitureStart, [0, 0, 0, 0]),
-    noiseAmplitureEnd: copyArray(value.noiseAmplitureEnd, [0, 0, 0, 0]),
-    noiseFrequency: copyArray(value.noiseFrequency, [0, 0, 0, 0]),
-    color: copyArray(value.color, [0, 0, 0, 0])
-  };
-}
-
-function projectRaceDamage(value)
-{
-  if (!value) value = {};
-  return {
-    armorDamageParameters: projectParameterMap(value.armorImpactParameters),
-    armorDamageTextures: projectTextureMap(value.armorImpactTextures),
-    shieldDamageParameters: projectParameterMap(value.shieldImpactParameters),
-    shieldDamageTextures: projectTextureMap(value.shieldImpactTextures)
-  };
-}
-
-function projectParameterMap(values)
-{
-  const result = new Map();
-  for (const value of Array.isArray(values) ? values : [])
-  {
-    if (value) result.set(String(value.name ?? ""), flattenParameterValue(value));
-  }
-  return new Map([...result].sort(([a], [b]) => a.localeCompare(b)));
 }
 
 function projectTextureMap(values)

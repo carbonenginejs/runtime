@@ -6,6 +6,9 @@ import { type } from "#schema";
 import { EveSOFDataFactionColorSet } from "../faction/EveSOFDataFactionColorSet.js";
 import { EveSOFDataBooster } from "../shared/EveSOFDataBooster.js";
 import { EveSOFDataRaceDamage } from "./EveSOFDataRaceDamage.js";
+import { EveSOFDataBoosterShape } from "../shared/EveSOFDataBoosterShape.js";
+import { EveSOFDataParameter } from "../shared/EveSOFDataParameter.js";
+import { EveSOFDataTexture } from "../shared/EveSOFDataTexture.js";
 
 /** Names a race, stores its heat color, and combines race-level booster and damage configuration. */
 @be.define({
@@ -79,6 +82,96 @@ export class EveSOFDataRace extends IRoot
     return out;
   }
 
+  /**
+   * Carbon: EveSOFDataMgr::GenerateRaceData (EveSOFDataMgr.cpp:1429-1516). The race's RaceData: its booster data, the
+   * heat glow colour types of its primary and reactor areas, and its impact damage parameters and textures by name.
+   *
+   * Ours: Carbon's data manager keeps this for each race from load; ours generates it on each request.
+   * @param {EveSOFDataRace} race The race record.
+   * @returns {{boosters: object, areaMaterials: object, damage: object}} The race's data.
+   */
+  static generateRaceData(race)
+  {
+    // The primary (0) and reactor (3) area types' heat glow (EveSOFDataMgr.cpp:1475-1478).
+    const areaMaterials = { materialNames: new Map(), glowColor: new Map() };
+    areaMaterials.glowColor.set("0:GeneralHeatGlowColor", race.hullPrimaryHeatColorType);
+    areaMaterials.glowColor.set("3:GeneralHeatGlowColor", race.hullReactorHeatColorType);
+    return { boosters: generateRaceBoosterData(race.booster), areaMaterials, damage: generateRaceDamageData(race.damage) };
+  }
+
+}
+
+// EveSOFDataMgr.cpp:1431-1472.
+function generateRaceBoosterData(booster)
+{
+  // Bug (EveSOFDataMgr.cpp:1414, :1432; Carbon known defect CE-386): a race with no booster leaves RaceBoosterData's
+  // scalar members uninitialized, and SetupBoosters reads them (EveSOF.cpp:2966). Ours takes the booster record's
+  // defaults.
+  const source = booster !== null ? booster : new EveSOFDataBooster();
+  return {
+    scale: Array.from(source.scale),
+    glowScale: source.glowScale,
+    glowColor: Array.from(source.glowColor),
+    warpGlowColor: Array.from(source.warpGlowColor),
+    symHaloScale: source.symHaloScale,
+    haloScaleX: source.haloScaleX,
+    haloScaleY: source.haloScaleY,
+    haloColor: Array.from(source.haloColor),
+    warpHaloColor: Array.from(source.warpHalpColor),
+    trailColor: Array.from(source.trailColor),
+    trailSize: Array.from(source.trailSize),
+    shape0: generateRaceBoosterShape(source.shape0),
+    shape1: generateRaceBoosterShape(source.shape1),
+    warpShape0: generateRaceBoosterShape(source.warpShape0),
+    warpShape1: generateRaceBoosterShape(source.warpShape1),
+    shapeAtlasResPath: source.shapeAtlasResPath,
+    gradient0ResPath: source.gradient0ResPath,
+    gradient1ResPath: source.gradient1ResPath,
+    shapeAtlasHeight: source.shapeAtlasHeight,
+    shapeAtlasCount: source.shapeAtlasCount,
+    lightOffset: source.lightOffset,
+    lightRadius: source.lightRadius,
+    lightWarpRadius: source.lightWarpRadius,
+    lightFlickerAmplitude: source.lightFlickerAmplitude,
+    lightFlickerFrequency: source.lightFlickerFrequency,
+    lightColor: Array.from(source.lightColor),
+    lightWarpColor: Array.from(source.lightWarpColor)
+  };
+}
+
+// Carbon's copyShape (EveSOFDataMgr.cpp:1446-1458), which reads through the shape pointer; a shape the record leaves
+// null reads as a default shape.
+function generateRaceBoosterShape(shape)
+{
+  const source = shape !== null ? shape : new EveSOFDataBoosterShape();
+  return {
+    noiseFunction: source.noiseFunction,
+    noiseSpeed: source.noiseSpeed,
+    noiseAmplitureStart: Array.from(source.noiseAmplitureStart),
+    noiseAmplitureEnd: Array.from(source.noiseAmplitureEnd),
+    noiseFrequency: Array.from(source.noiseFrequency),
+    color: Array.from(source.color)
+  };
+}
+
+// EveSOFDataMgr.cpp:1480-1515: each impact list by name; a race with no damage record has empty maps.
+function generateRaceDamageData(damage)
+{
+  if (damage === null)
+  {
+    return {
+      armorDamageParameters: new Map(),
+      armorDamageTextures: new Map(),
+      shieldDamageParameters: new Map(),
+      shieldDamageTextures: new Map()
+    };
+  }
+  return {
+    armorDamageParameters: EveSOFDataParameter.getMapByName(damage.armorImpactParameters),
+    armorDamageTextures: EveSOFDataTexture.getTextureDataByName(damage.armorImpactTextures),
+    shieldDamageParameters: EveSOFDataParameter.getMapByName(damage.shieldImpactParameters),
+    shieldDamageTextures: EveSOFDataTexture.getTextureDataByName(damage.shieldImpactTextures)
+  };
 }
 
 function selectValue(base, overrides, name, fallback)

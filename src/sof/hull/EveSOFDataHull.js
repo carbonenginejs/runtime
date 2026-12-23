@@ -31,6 +31,7 @@ import { BeClasses } from "#exposure/registry";
 import { ccpHashFnv1 } from "#utils";
 import { EveSOFDataHullBooster } from "./EveSOFDataHullBooster.js";
 import { EveSOFDataParameter } from "../shared/EveSOFDataParameter.js";
+import { EveSOFDataTexture } from "../shared/EveSOFDataTexture.js";
 
 /**
  * One locator as Carbon's data manager keeps it: the fields LoadLocatorData fills
@@ -423,19 +424,13 @@ export class EveSOFDataHull extends IRoot
         lightScale: item.lightScale
       });
     }
-    // Each texture as Carbon's TextureData, its resource path.
-    const textures = new Map();
-    for (let index = 0; index < booster.textures.length; index++)
-    {
-      textures.set(booster.textures[index].name, { resFilePath: booster.textures[index].resFilePath });
-    }
     return {
       alwaysOn: booster.alwaysOn,
       hasTrails: booster.hasTrails,
       driveName: booster.driveName,
       effectPath: booster.effectPath,
-      parameters: sortByName(EveSOFDataParameter.getMapByName(booster.parameters)),
-      textures: sortByName(textures),
+      parameters: EveSOFDataParameter.getMapByName(booster.parameters),
+      textures: EveSOFDataTexture.getTextureDataByName(booster.textures),
       items
     };
   }
@@ -501,12 +496,6 @@ export class EveSOFDataHull extends IRoot
     return uniqueID;
   }
 
-}
-
-// A by-name map in key order, as Carbon's std::map keeps it.
-function sortByName(map)
-{
-  return new Map([ ...map ].sort(([ left ], [ right ]) => left.localeCompare(right)));
 }
 
 // Native chooser labels and selection; the enum object retains all C++ members.

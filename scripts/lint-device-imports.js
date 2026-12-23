@@ -47,6 +47,7 @@ const IMPORT_ALLOWED = new Set([
   "trinity/eve/scene/EveSpaceSceneRenderDriver.js", // EveSpaceSceneRenderDriver.h:29
   "trinity/eve/ui/EveSprite2dBracketRenderer.js", // EveSprite2dBracketRenderer.h:16
   "trinity/particle/Tr2GpuParticleSystem.js", // Tr2GpuParticleSystem.h:29
+  "trinity/resources/texture/TriTextureRes.js", // TriTextureRes.h:32; reads Tr2Renderer.IsResourceCreationAllowed and the main-thread context through TriDevice in CreateFromHostBitmap (TriTextureRes.cpp:962-966), which it cannot import
   "trinity/shader/Tr2DataTextureManager.js", // Tr2DataTextureManager.h:12
   // Holders of a device resource that is not a graph root end it with TriDevice.UnregisterResource, where Carbon's
   // member or delete runs ~Tr2DeviceResource (Tr2DeviceResource.cpp:15-18), which unregisters it.
