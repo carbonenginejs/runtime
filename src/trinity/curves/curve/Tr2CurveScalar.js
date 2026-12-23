@@ -48,7 +48,7 @@ export class Tr2CurveScalar extends ITriScalarFunction
    * and outgoing secant slopes; a zero-length interval on either side
    * contributes a slope of 0.
    *
-   * @adapted
+   * @implemented
    * @param {number} prevTime Curve parameter.
    * @param {number} prevValue Curve parameter.
    * @param {number} time Time in seconds.
@@ -600,7 +600,7 @@ export class Tr2CurveScalar extends ITriScalarFunction
   /**
    * Sorts keys and recomputes automatic tangents after key edits.
    *
-   * @adapted
+   * @implemented
    * @returns {void}
    */
   OnKeysChanged()
@@ -697,7 +697,7 @@ export class Tr2CurveScalar extends ITriScalarFunction
   /**
    * Applies a compact curve definition and refreshes derived key state.
    *
-   * @adapted
+   * @adapted JavaScript has no memcpy over structs: copies each key field into the resized list.
    * @param {{keys: Tr2CurveScalarKey[], keyCount: number, extrapolationBefore: number, extrapolationAfter: number}} definition Authored key range and extrapolation.
    * @returns {void}
    * @carbon
@@ -725,7 +725,7 @@ export class Tr2CurveScalar extends ITriScalarFunction
   /**
    * Gets a compact curve definition using the current key list.
    *
-   * @adapted
+   * @adapted JavaScript has no raw pointers: the definition holds the key list itself, where Carbon holds a pointer to the first key, null when empty.
    * @returns {{keys: Tr2CurveScalarKey[], keyCount: number, extrapolationBefore: number, extrapolationAfter: number}} The curve result.
    * @carbon
    */
@@ -742,7 +742,7 @@ export class Tr2CurveScalar extends ITriScalarFunction
   /**
    * Samples the curve into numeric storage with Carbon Float_16 rounding.
    *
-   * @adapted
+   * @adapted the destination is numeric typed-array storage, where Carbon's holds Float_16: each value is rounded through a half float.
    * @param {{width: number, stride: number, data: Float32Array|number[]}} destination Raster output and stride.
    * @returns {void}
    * @carbon
@@ -771,7 +771,7 @@ export class Tr2CurveScalar extends ITriScalarFunction
   /**
    * Converts caller time into the authored key range according to extrapolation.
    *
-   * @adapted
+   * @adapted JavaScript has no modf: the wrap is in getWrappedLocalTime, where a zero-length key range returns the first key time.
    * @param {number} time Time in seconds.
    * @returns {number} The curve result.
    * @carbon
@@ -791,7 +791,7 @@ export class Tr2CurveScalar extends ITriScalarFunction
   /**
    * One-shot static rasterization helper for compact curve definitions.
    *
-   * @adapted
+   * @adapted Ours: statics are camelCase, so this forwards to rasterize, which holds Carbon's body.
    * @param {{width: number, stride: number, data: Float32Array|number[]}} destination Raster output and stride.
    * @param {{keys: Tr2CurveScalarKey[], keyCount: number, extrapolationBefore: number, extrapolationAfter: number}} definition Authored key range and extrapolation.
    * @returns {void}

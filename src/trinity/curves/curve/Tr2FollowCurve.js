@@ -160,7 +160,7 @@ export class Tr2FollowCurve extends ITriVectorFunction
   /**
    * Native first-derivative no-op leaves output untouched; JS keeps time first.
    *
-   * @adapted
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
    * @param {number} _time Time in seconds; unused.
    * @param {vec3} out Left untouched.
    * @returns {vec3} out.
@@ -174,7 +174,7 @@ export class Tr2FollowCurve extends ITriVectorFunction
   /**
    * Native second-derivative no-op leaves output untouched; JS keeps time first.
    *
-   * @adapted
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
    * @param {number} _time Time in seconds; unused.
    * @param {vec3} out Left untouched.
    * @returns {vec3} out.
@@ -190,7 +190,7 @@ export class Tr2FollowCurve extends ITriVectorFunction
    * Carbon declares only the Be::Time overload (Tr2FollowCurve.h:34, cpp:155-158), so
    * the bare name takes Blue 100ns ticks.
    *
-   * @adapted
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
    * @param {number} _time Time in Blue 100ns ticks; unused.
    * @param {vec3} out Left untouched.
    * @returns {vec3} out.

@@ -115,7 +115,7 @@ export class Tr2TranslationAdapter extends ITriVectorFunction
    * Updates the cache and copies the vector into the output buffer.
    * JavaScript retains the native double-time path with seconds first and output last; Update__Ticks is the Be::Time overload.
    *
-   * @adapted
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
    * @param {number} time Time in seconds.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.
@@ -139,7 +139,7 @@ export class Tr2TranslationAdapter extends ITriVectorFunction
    * Samples the child in local time, or copies the authored fallback value.
    * JavaScript retains the native double-time path with seconds first and output last.
    *
-   * @adapted
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
    * @param {number} time Time in seconds.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.
@@ -158,7 +158,7 @@ export class Tr2TranslationAdapter extends ITriVectorFunction
    * Computes Carbon's backward finite difference without rotation offset.
    * JavaScript retains the native double-time path with seconds first and output last.
    *
-   * @adapted
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
    * @param {number} time Time in seconds.
    * @param {Float32Array} out Destination derivative.
    * @returns {Float32Array} The destination.
@@ -181,7 +181,7 @@ export class Tr2TranslationAdapter extends ITriVectorFunction
    * Carbon's GetValueDotAt(Be::Time): latches the start, then the backward difference at local time (cpp:102-117).
    * JavaScript cannot overload on argument type, so the Be::Time overload has its own name.
    *
-   * @adapted
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array} out Destination derivative.
    * @returns {Float32Array} The destination.
@@ -205,7 +205,7 @@ export class Tr2TranslationAdapter extends ITriVectorFunction
    * Writes the native zero second derivative.
    * JavaScript combines native overloads as time-first/output-last calls.
    *
-   * @adapted
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
    * @param {number} _time Unused time.
    * @param {Float32Array} out Destination derivative.
    * @returns {Float32Array} The destination.
@@ -220,7 +220,7 @@ export class Tr2TranslationAdapter extends ITriVectorFunction
    * Copies the cached position without sampling the child.
    * JavaScript uses a caller-owned array with time first instead of the native output pointer.
    *
-   * @adapted
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
    * @param {number} _time Unused time.
    * @param {Float32Array|Float64Array} out Destination position.
    * @returns {Float32Array|Float64Array} The destination.
@@ -286,7 +286,7 @@ export class Tr2TranslationAdapter extends ITriVectorFunction
    * Carbon's GetLocalTime(Be::Time): ticks since the latched start plus the offset, in scaled seconds (Tr2TranslationAdapter.cpp:186-189).
    * JavaScript cannot overload on argument type, so the Be::Time overload has its own name.
    *
-   * @adapted
+   * @implemented
    * @param {number} time Scene time in Blue 100ns ticks.
    * @returns {number} Local time in seconds.
    * @carbon
@@ -300,7 +300,7 @@ export class Tr2TranslationAdapter extends ITriVectorFunction
    * Carbon's Update(Be::Time): latches the start on first use, then updates from local time and applies the rotation offset.
    * JavaScript cannot overload on argument type, so the Be::Time overload has its own name.
    *
-   * @adapted
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.
@@ -325,7 +325,7 @@ export class Tr2TranslationAdapter extends ITriVectorFunction
    * Carbon's GetValueAt(Be::Time): latches the start on first use and samples the child at local time.
    * JavaScript cannot overload on argument type, so the Be::Time overload has its own name.
    *
-   * @adapted
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.

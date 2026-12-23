@@ -100,7 +100,7 @@ export class Tr2CurveQuaternion extends ITriQuaternionFunction
   /**
    * Updates the cached value and copies it into `out`.
    *
-   * @adapted
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
    * @param {number} time Time in seconds.
    * @param {Float32Array|number[]} out Caller-owned output storage.
    * @returns {Float32Array|number[]} The caller-owned quaternion output.
@@ -221,7 +221,7 @@ export class Tr2CurveQuaternion extends ITriQuaternionFunction
   /**
    * Borrows the live cached value; Carbon returns a quaternion value copy.
    *
-   * @adapted
+   * @adapted JavaScript has no by-value structs: returns the cached quaternion itself where Carbon returns a copy.
    * @returns {Float32Array|number[]} The live cached quaternion storage.
    * @carbon
    */
@@ -233,7 +233,7 @@ export class Tr2CurveQuaternion extends ITriQuaternionFunction
   /**
    * Sorts keys by authored time after key edits.
    *
-   * @adapted
+   * @implemented
    * @returns {void}
    */
   OnKeysChanged()
@@ -244,7 +244,7 @@ export class Tr2CurveQuaternion extends ITriQuaternionFunction
   /**
    * Adds a quaternion key and refreshes key ordering.
    *
-   * @adapted
+   * @implemented
    * @param {number} time Time in seconds.
    * @param {Float32Array|number[]} value Curve parameter.
    * @param {number} [interpolation = Tr2CurveInterpolation.LINEAR] Curve parameter.

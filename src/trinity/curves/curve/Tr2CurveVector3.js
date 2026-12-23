@@ -98,7 +98,7 @@ export class Tr2CurveVector3 extends ITriCurveLength
   /**
    * Gets the vector value at `time` into `out`.
    *
-   * @adapted
+   * @adapted JavaScript has no by-value structs: writes the caller's `out` where Carbon returns a Vector3 by value.
    * @param {number} time Time in seconds.
    * @param {Float32Array|number[]} out Caller-owned output.
    * @returns {Float32Array|number[]} The caller-owned output.
@@ -134,7 +134,7 @@ export class Tr2CurveVector3 extends ITriCurveLength
    * Native right-tangent selection is gated by left-tangent presence. JavaScript
    * also treats a missing right array as zero; right-only input remains ignored.
    *
-   * @adapted
+   * @adapted Be::Optional has no JavaScript form: an omitted tangent array stands for unassigned, and an omitted right tangent is zero.
    * @param {number} time Time in seconds.
    * @param {Float32Array|number[]} value Authored component values.
    * @param {number} [interpolation = Tr2CurveInterpolation.HERMITE] Interpolation for the following segment.
@@ -168,7 +168,7 @@ export class Tr2CurveVector3 extends ITriCurveLength
   /**
    * Updates the cached value and copies it into `out`.
    *
-   * @adapted
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
    * @param {number} time Time in seconds.
    * @param {Float32Array|number[]} out Caller-owned output.
    * @returns {Float32Array|number[]} The caller-owned output.
@@ -183,7 +183,7 @@ export class Tr2CurveVector3 extends ITriCurveLength
   /**
    * Gets the vector value at `time` into `out`.
    *
-   * @adapted
+   * @adapted Ours: time first and output last; writes in `out` what Carbon's GetValue returns by value.
    * @param {number} time Time in seconds.
    * @param {Float32Array|number[]} out Caller-owned output.
    * @returns {Float32Array|number[]} The caller-owned output.
@@ -200,7 +200,7 @@ export class Tr2CurveVector3 extends ITriCurveLength
   /**
    * Native derivative operation leaves the supplied output unchanged.
    *
-   * @adapted
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
    * @param {number} _time Time in seconds.
    * @param {Float32Array|number[]} out Caller-owned output.
    * @returns {Float32Array|number[]} The caller-owned output.
@@ -214,7 +214,7 @@ export class Tr2CurveVector3 extends ITriCurveLength
   /**
    * Native second derivative leaves the supplied output unchanged.
    *
-   * @adapted
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
    * @param {number} _time Time in seconds.
    * @param {Float32Array|number[]} out Caller-owned output.
    * @returns {Float32Array|number[]} The caller-owned output.
@@ -228,7 +228,7 @@ export class Tr2CurveVector3 extends ITriCurveLength
   /**
    * Native position interpolation leaves the supplied output unchanged.
    *
-   * @adapted
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
    * @param {number} _time Time in seconds.
    * @param {Float32Array|number[]} out Caller-owned output.
    * @returns {Float32Array|number[]} The caller-owned output.

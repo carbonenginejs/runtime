@@ -103,7 +103,7 @@ export class Tr2CurveEulerRotation extends ITriCurveLength
   /**
    * Leaves the caller's derivative output unchanged, as Carbon does.
    *
-   * @adapted
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
    * @param {number} _time Unused source time in seconds.
    * @param {Float32Array|number[]} out Caller-owned quaternion.
    * @returns {Float32Array|number[]} The unchanged output buffer.
@@ -117,7 +117,7 @@ export class Tr2CurveEulerRotation extends ITriCurveLength
   /**
    * Leaves the caller's second-derivative output unchanged, as Carbon does.
    *
-   * @adapted
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
    * @param {number} _time Unused source time in seconds.
    * @param {Float32Array|number[]} out Caller-owned quaternion.
    * @returns {Float32Array|number[]} The unchanged output buffer.

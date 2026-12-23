@@ -212,7 +212,7 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
   /**
    * Updates and returns the vector value.
    *
-   * @adapted
+   * @adapted JavaScript cannot overload on argument type: one method serves Carbon's Color and Vector3 forms, zeroing alpha when `out` has a fourth component.
    * @param {number} time Time in seconds.
    * @param {vec3} out Receives the value; a fourth component, when present, is set to 0.
    * @returns {vec3} out.
@@ -232,7 +232,7 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
   /**
    * Gets the vector value at a time.
    *
-   * @adapted
+   * @adapted JavaScript cannot overload on argument type: one method serves Carbon's Color and Vector3 forms, zeroing alpha when `out` has a fourth component.
    * @param {number} time Time in seconds.
    * @param {vec3} out Receives the value; a fourth component, when present, is set to 0.
    * @returns {vec3} out.
@@ -264,7 +264,7 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
   /**
    * Derivatives are not represented by Carbon expression curves.
    *
-   * @adapted
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
    * @param {number} _time Time in seconds; unused.
    * @param {vec3} out Left untouched.
    * @returns {vec3} out.
@@ -278,7 +278,7 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
   /**
    * Derivatives are not represented by Carbon expression curves.
    *
-   * @adapted
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
    * @param {number} _time Time in seconds; unused.
    * @param {vec3} out Left untouched.
    * @returns {vec3} out.
@@ -293,7 +293,7 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    * Carbon's ITriVectorFunction GetValueDotAt(Be::Time); the class extends ITriColorFunction, so the vector-only
    * tick overloads are declared here. Like the double overload, it leaves out untouched.
    *
-   * @adapted
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
    * @param {number} _time Unused Blue ticks.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} out
@@ -307,7 +307,7 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
   /**
    * Carbon's ITriVectorFunction GetValueDoubleDotAt(Be::Time); leaves out untouched, like the double overload.
    *
-   * @adapted
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
    * @param {number} _time Unused Blue ticks.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} out
@@ -321,7 +321,7 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
   /**
    * Expression curves do not have segment interpolation state.
    *
-   * @adapted
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
    * @param {number} _time Time in seconds; unused.
    * @param {vec3} out Left untouched.
    * @returns {vec3} out.
@@ -517,7 +517,7 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    * Compiles and evaluates an arbitrary expression against this curve's context
    * at time 0, returning 0 when it does not compile.
    *
-   * @adapted
+   * @adapted JavaScript has no reference out-parameter: returns the value; not yet ported: the value-error result for an expression that does not parse, which returns 0.
    * @param {string} expression The expression source.
    * @returns {number} The result; 0 when it does not compile or evaluates to NaN.
    */

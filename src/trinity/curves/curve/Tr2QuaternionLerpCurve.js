@@ -97,7 +97,7 @@ export class Tr2QuaternionLerpCurve extends ITriQuaternionFunction
    * Updates the cache and copies it into the caller-owned output.
    * JavaScript combines native time overloads with seconds first and output last.
    *
-   * @adapted
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
    * @param {number} time Time in seconds.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.
@@ -137,7 +137,7 @@ export class Tr2QuaternionLerpCurve extends ITriQuaternionFunction
    * Carbon's Update(Be::Time): samples through the Be::Time GetValueAt into the cache (Tr2QuaternionLerpCurve.cpp:21-28).
    * JavaScript cannot overload on argument type, so the Be::Time overload has its own name.
    *
-   * @adapted
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.
@@ -154,7 +154,7 @@ export class Tr2QuaternionLerpCurve extends ITriQuaternionFunction
    * sample through their Be::Time overloads (cpp:41-59).
    * JavaScript cannot overload on argument type, so the Be::Time overload has its own name.
    *
-   * @adapted
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.
@@ -176,7 +176,7 @@ export class Tr2QuaternionLerpCurve extends ITriQuaternionFunction
   /**
    * Retains the native no-op first derivative, leaving output unchanged.
    *
-   * @adapted
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
    * @param {number} _time Unused time in seconds.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The unchanged destination.
@@ -190,7 +190,7 @@ export class Tr2QuaternionLerpCurve extends ITriQuaternionFunction
   /**
    * Retains the native no-op second derivative, leaving output unchanged.
    *
-   * @adapted
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
    * @param {number} _time Unused time in seconds.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The unchanged destination.

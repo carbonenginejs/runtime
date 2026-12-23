@@ -209,7 +209,7 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
    * Replays nonempty stored source through setters after clearing each backing field.
    * Uses the existing JavaScript parser; a failed compile retains its old program.
    *
-   * @adapted
+   * @implemented
    * @returns {boolean} True.
    * @carbon
    */
@@ -243,7 +243,7 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
   /**
    * Updates the cache and copies to a caller destination using the JavaScript output convention.
    *
-   * @adapted
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
    * @param {number} time Time in seconds.
    * @param {Float32Array} out Destination.
    * @returns {Float32Array} The destination.
@@ -258,7 +258,7 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
   /**
    * Preserves the native GetValueAt alias via the JavaScript caller-output convention.
    *
-   * @adapted
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
    * @param {number} time Time in seconds.
    * @param {Float32Array} out Destination.
    * @returns {Float32Array} The destination.
@@ -288,7 +288,7 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
   /**
    * Retains the native no-op first derivative.
    *
-   * @adapted
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
    * @param {number} _time Unused time.
    * @param {Float32Array} out Destination.
    * @returns {Float32Array} Unchanged destination.
@@ -302,7 +302,7 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
   /**
    * Retains the native no-op second derivative.
    *
-   * @adapted
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
    * @param {number} _time Unused time.
    * @param {Float32Array} out Destination.
    * @returns {Float32Array} Unchanged destination.
@@ -328,7 +328,7 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
    * Compiles nonempty source before committing it; invalid source preserves the old
    * source/program and empty source retains the old program. Uses the existing JS parser.
    *
-   * @adapted
+   * @adapted CcpParser's bytecode program and temp arena are an AST program in JavaScript; not yet ported: the error log on an invalid expression.
    * @param {number} index Component index.
    * @param {string} expression Source text.
    * @returns {void}
@@ -385,7 +385,7 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
   /**
    * Sets the yaw expression through the adapted parser/commit contract.
    *
-   * @adapted
+   * @implemented
    * @param {string} expression Source text.
    * @returns {void}
    * @carbon
@@ -398,7 +398,7 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
   /**
    * Sets the pitch expression through the adapted parser/commit contract.
    *
-   * @adapted
+   * @implemented
    * @param {string} expression Source text.
    * @returns {void}
    * @carbon
@@ -411,7 +411,7 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
   /**
    * Sets the roll expression through the adapted parser/commit contract.
    *
-   * @adapted
+   * @implemented
    * @param {string} expression Source text.
    * @returns {void}
    * @carbon
@@ -438,7 +438,7 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
   /**
    * Carbon's GetInputValue( index, time ): the n-th input sampled at time.
    *
-   * @adapted
+   * @adapted JavaScript has no int parameter: truncates the index here, and an index outside the list reads undefined where Carbon compares it with the size.
    * @param {number} index Input index.
    * @param {number} time Sample time.
    * @returns {number}
@@ -455,7 +455,7 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
    * ResetRandomConstant is called so `randomConstant` expressions are stable
    * over time. Native fake-random override is not implemented.
    *
-   * @adapted
+   * @adapted not yet ported: the g_expressionCurveFakeRandom override, which returns 0.21.
    * @returns {number} Cached random constant.
    * @carbon
    */
@@ -467,7 +467,7 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
   /**
    * Draws from the shared native-compatible CRT stream. @returns {void}
    *
-   * @adapted
+   * @implemented
    */
   ResetRandomConstant()
   {
@@ -492,7 +492,7 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
    * Compiles and evaluates an arbitrary expression against this curve's context
    * at time 0, returning 0 when it does not compile; uses the JavaScript parser.
    *
-   * @adapted
+   * @adapted JavaScript has no reference out-parameter: returns the value; not yet ported: the value-error result for an expression that does not parse, which returns 0.
    * @param {string} expression Source text.
    * @returns {number} Evaluation result or zero.
    */

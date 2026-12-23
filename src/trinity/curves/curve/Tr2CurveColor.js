@@ -99,7 +99,7 @@ export class Tr2CurveColor extends ITriCurveLength
   /**
    * Updates the cached color value by updating each scalar component curve.
    *
-   * @adapted
+   * @implemented
    * @param {number} time Time in seconds.
    * @returns {void}
    * @carbon
@@ -123,7 +123,7 @@ export class Tr2CurveColor extends ITriCurveLength
   /**
    * Updates the cached value and copies it into `out`.
    *
-   * @adapted
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
    * @param {number} time Time in seconds.
    * @param {Float32Array|number[]} out Caller-owned output.
    * @returns {Float32Array|number[]} The caller-owned output.
@@ -215,7 +215,7 @@ export class Tr2CurveColor extends ITriCurveLength
   /**
    * Gets the color value at `time` into `out`.
    *
-   * @adapted
+   * @adapted JavaScript has no by-value structs: writes the caller's `out` where Carbon returns a Color by value.
    * @param {number} time Time in seconds.
    * @param {Float32Array|number[]} out Caller-owned output.
    * @returns {Float32Array|number[]} The caller-owned output.
@@ -230,7 +230,7 @@ export class Tr2CurveColor extends ITriCurveLength
    * Native right-tangent selection is gated by left-tangent presence. JavaScript
    * also treats a missing right array as zero; right-only input remains ignored.
    *
-   * @adapted
+   * @adapted Be::Optional has no JavaScript form: an omitted tangent array stands for unassigned, and an omitted right tangent is zero.
    * @param {number} time Time in seconds.
    * @param {Float32Array|number[]} value Authored component values.
    * @param {number} [interpolation = Tr2CurveInterpolation.HERMITE] Interpolation for the following segment.

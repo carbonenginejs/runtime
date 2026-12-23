@@ -242,7 +242,7 @@ export class TriEventCurve extends ITriFunction
    * Normalize arguments before storage, as Carbon does when creating its tuple.
    * JavaScript functions and argument arrays replace Python objects; omitted arguments remain an empty array.
    *
-   * @adapted
+   * @adapted no Python objects in JavaScript: a function and an argument array stand for Carbon's PyObject callable and tuple.
    * @param {number} time Key time in seconds.
    * @param {Function} callable Function to queue.
    * @param {*} args Callable arguments.
@@ -364,7 +364,7 @@ export class TriEventCurve extends ITriFunction
   /**
    * Returns a JavaScript callable instead of a Python object.
    *
-   * @adapted
+   * @adapted no Python objects in JavaScript: returns the stored function, and null where Carbon returns None.
    * @param {number} index Key index.
    * @returns {Function|null}
    */
@@ -377,7 +377,7 @@ export class TriEventCurve extends ITriFunction
   /**
    * Returns JavaScript arguments instead of a Python tuple.
    *
-   * @adapted
+   * @adapted no Python objects in JavaScript: returns the stored argument array, and null where Carbon returns None.
    * @param {number} index Key index.
    * @returns {*}
    */

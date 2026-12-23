@@ -113,7 +113,7 @@ export class Tr2CurveVector3Lerp extends ITriVectorFunction
   /**
    * Copies the native returned vector into a caller-owned output buffer.
    *
-   * @adapted
+   * @adapted JavaScript has no by-value structs: writes the caller's `out` where Carbon returns a Vector3 by value.
    * @param {number} time Time in seconds.
    * @param {Float32Array} out Destination vector.
    * @returns {Float32Array} The destination.
@@ -127,7 +127,7 @@ export class Tr2CurveVector3Lerp extends ITriVectorFunction
    * Updates the cache and copies it into the caller-owned output.
    * JavaScript combines native time overloads with seconds first and output last.
    *
-   * @adapted
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
    * @param {number} time Time in seconds.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.
@@ -143,7 +143,7 @@ export class Tr2CurveVector3Lerp extends ITriVectorFunction
    * Samples into the caller-owned output without updating the cache.
    * JavaScript combines native time overloads with seconds first and output last.
    *
-   * @adapted
+   * @adapted Ours: time first and output last; computes in `out` what Carbon's GetValue returns by value.
    * @param {number} time Time in seconds.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.
@@ -165,7 +165,7 @@ export class Tr2CurveVector3Lerp extends ITriVectorFunction
   /**
    * Retains the native no-op first derivative, leaving output unchanged.
    *
-   * @adapted
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
    * @param {number} _time Unused time in seconds.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The unchanged destination.
@@ -179,7 +179,7 @@ export class Tr2CurveVector3Lerp extends ITriVectorFunction
   /**
    * Retains the native no-op second derivative, leaving output unchanged.
    *
-   * @adapted
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
    * @param {number} _time Unused time in seconds.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The unchanged destination.
@@ -193,7 +193,7 @@ export class Tr2CurveVector3Lerp extends ITriVectorFunction
   /**
    * Retains the native no-op position interpolation, leaving output unchanged.
    *
-   * @adapted
+   * @adapted Ours: time first and caller-owned output last, where Carbon takes the output pointer first.
    * @param {number} _time Unused time in seconds.
    * @param {Float32Array|Float64Array} out Destination position.
    * @returns {Float32Array|Float64Array} The unchanged destination.

@@ -175,7 +175,7 @@ export class TriPerlinCurve extends ITriScalarFunction
    * Carbon's Update(Be::Time) (TriSequencer.cpp:440-452): caches on the tick time in seconds and samples the Be::Time
    * overload. JavaScript cannot overload on argument type, so the Be::Time overload has its own name.
    *
-   * @adapted
+   * @implemented
    * @param {number} time Scene time in Blue 100ns ticks.
    * @returns {number} The cached value.
    * @carbon
@@ -240,7 +240,7 @@ export class TriPerlinCurve extends ITriScalarFunction
    * linear-congruential TriRand state, reproducing its 32-bit integer truncation
    * so offsets match that sequence. The state is shared with other TriRand callers, as in Carbon.
    *
-   * @adapted
+   * @adapted Ours: constructor defaults live on fields, so the mStartOffset field default calls this, which holds Carbon's constructor line.
    * @returns {number} TriRandInt for the limit 10000000000 truncated to a 32-bit integer.
    */
   static _nextStartOffset()
