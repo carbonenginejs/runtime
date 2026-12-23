@@ -1236,37 +1236,67 @@ export class Tr2SkinnedObject extends IRoot
     mat4.fromRotationTranslationScale(this.transform, quat_0, vec3_3, scaleVec);
   }
 
-  /** MAP_PROPERTY "translation" (Tr2SkinnedObject_Blue.cpp:42): GetPosition and SetPosition. */
+  /**
+   * MAP_PROPERTY "translation" (Tr2SkinnedObject_Blue.cpp:42): GetPosition and SetPosition.
+   *
+   * @type {vec3}
+   * @returns {Float32Array} A view of the transform's translation.
+   */
   @type.vec3
   get translation()
   {
     return this.GetPosition();
   }
 
+  /**
+   * Moves the object, through SetPosition.
+   *
+   * @param {vec3} value The position.
+   */
   set translation(value)
   {
     this.SetPosition(value);
   }
 
-  /** MAP_PROPERTY "rotation" (Tr2SkinnedObject_Blue.cpp:43): GetRotation and SetRotation. */
+  /**
+   * MAP_PROPERTY "rotation" (Tr2SkinnedObject_Blue.cpp:43): GetRotation and SetRotation.
+   *
+   * @type {quat}
+   * @returns {quat} The decomposed rotation, independent of later calls.
+   */
   @type.quat
   get rotation()
   {
     return this.GetRotation();
   }
 
+  /**
+   * Turns the object, through SetRotation.
+   *
+   * @param {quat} value The rotation.
+   */
   set rotation(value)
   {
     this.SetRotation(value);
   }
 
-  /** MAP_PROPERTY "scaling" (Tr2SkinnedObject_Blue.cpp:44): GetScaling and SetScaling. */
+  /**
+   * MAP_PROPERTY "scaling" (Tr2SkinnedObject_Blue.cpp:44): GetScaling and SetScaling.
+   *
+   * @type {vec3}
+   * @returns {vec3} A new vector holding the scale.
+   */
   @type.vec3
   get scaling()
   {
     return this.GetScaling(vec3.create()); // alloc: Carbon's by-value scale
   }
 
+  /**
+   * Scales the object, through SetScaling.
+   *
+   * @param {vec3} value The scale.
+   */
   set scaling(value)
   {
     this.SetScaling(value);
