@@ -179,7 +179,9 @@ export class Tr2TimelineController extends ITr2ActionController
   /**
    * Links actions, variables, and event handlers to an owner.
    *
-   * @adapted no raw pointers: each variable takes the Float32Array and its index where Carbon hands it a float*.
+   * @adapted no raw pointers: each variable takes the Float32Array and its index where Carbon hands it a float*. One
+   *   loop fills the view and the buffers where Carbon runs two; each view entry carries the variable's index where
+   *   Carbon's carries buffer 0; the owner is stored before the variables are set up, where Carbon stores it after.
    * @param {object} owner The object the controller is linked to.
    * @carbon
    */
@@ -271,7 +273,9 @@ export class Tr2TimelineController extends ITr2ActionController
   /**
    * Starts actions already active at the current time.
    *
-   * @adapted no ScopedBlockTrap or controller mutex; JavaScript runs actions on one thread.
+   * @adapted no ScopedBlockTrap or controller mutex; JavaScript runs actions on one thread. Tests IsActionEnabled
+   *   before the range where Carbon tests the range first, and reads the entry through _entryAt, which throws on a
+   *   missing entry where Carbon indexes m_entries unchecked.
    */
   Start()
   {
@@ -294,7 +298,9 @@ export class Tr2TimelineController extends ITr2ActionController
   /**
    * Stops currently active actions and resets timeline time.
    *
-   * @adapted no controller mutex; JavaScript runs actions on one thread.
+   * @adapted no controller mutex; JavaScript runs actions on one thread. Tests IsActionEnabled before the range where
+   *   Carbon tests the range first, and reads the entry through _entryAt, which throws on a missing entry where
+   *   Carbon indexes m_entries unchecked.
    */
   Stop()
   {
@@ -895,7 +901,9 @@ export class Tr2TimelineController extends ITr2ActionController
   /**
    * Enables or disables a track.
    *
-   * @adapted no controller mutex; the disabled tracks are a Set where Carbon searches a vector.
+   * @adapted no controller mutex; the disabled tracks are a Set where Carbon searches a vector. Carbon's early return
+   *   for a track already in the asked state is the `wasEnabled !== enable` test on the action loop; the entry is
+   *   read through _entryAt, which throws on a missing entry where Carbon indexes m_entries unchecked.
    * @param {number} trackID The track.
    * @param {boolean} enable Whether to enable it.
    */
