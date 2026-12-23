@@ -352,7 +352,11 @@ export class Tr2ImpostorManager extends IInitialize
    * highest-priority recaptures. JS Map order breaks equal-priority ties;
    * native unordered-map iteration does not promise an ordering.
    *
-   * @adapted a Map iterates in insertion order where Carbon's unordered map promises none; the quad vertex is packed into a DataView
+   * @adapted a Map iterates in insertion order where Carbon's unordered map promises none, and an unused entry is
+   *   deleted while iterating where Carbon erases after the loop; Array.sort is stable where std::sort is not; the
+   *   quad vertex is packed into a DataView; RegisterVariableInternal on the global store stands for the two
+   *   Tr2Variable locals, and the item size is kept in _itemSize; the cached _quadRenderer stands for
+   *   Tr2QuadRenderer::Instance()
    * @carbon
    */
   EndUpdate()
@@ -423,7 +427,9 @@ export class Tr2ImpostorManager extends IInitialize
    * capture strip. JS context options replace native Clear bit flags.
    *
    * @param {object} renderContext The context to bind and clear through.
-   * @adapted the context's Clear takes an options object where Carbon passes clear flags
+   * @adapted the context's Clear takes an options object where Carbon passes clear flags; null stands for the empty
+   *   Tr2TextureAL Carbon pushes as the depth stencil; JavaScript has no conversion operators, so GetRenderTarget and
+   *   GetDepthStencil name the targets
    * @carbon
    */
   BeginUpdateAtlas(renderContext)
@@ -451,7 +457,8 @@ export class Tr2ImpostorManager extends IInitialize
    * wrapper has null storage, represented by the native empty AL value here.
    *
    * @param {object} renderContext The context to restore targets and copy through.
-   * @adapted JavaScript has no conversion operators: GetRenderTarget names the copy source, and an empty AL texture stands for a failed one
+   * @adapted JavaScript has no conversion operators: GetRenderTarget names the copy source, and an empty AL texture
+   *   stands for a failed one
    * @carbon
    */
   EndUpdateAtlas(renderContext)
@@ -480,7 +487,9 @@ export class Tr2ImpostorManager extends IInitialize
    * @param {number} index The capture queue position; selects that tile of the capture strip as the viewport.
    * @param {object} renderContext The context whose viewport is set.
    * @returns {ITr2ImpostorSource|null} The queued object to render, or null for an invalid atlas or index.
-   * @adapted an index equal to the queue length answers null; Carbon reads past the queue there, which JavaScript cannot reproduce
+   * @adapted an index equal to the queue length answers null with no viewport set, where Carbon tests index > size,
+   *   sets the viewport and reads one element past the queue (Tr2ImpostorManager.cpp:452-457); SetViewport takes an
+   *   object where Carbon passes six arguments
    * @carbon
    */
   BeginImpostorUpdate(index, renderContext)
