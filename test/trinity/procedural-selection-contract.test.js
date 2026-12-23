@@ -72,7 +72,7 @@ test("cycling parameters retain the loaded restart and explicit reload branches"
   assert.deepEqual(calls, [["reload", true]], "EveProceduralMethodCyclingParameter.cpp:78-82");
 });
 
-test("EveProceduralMethodRandom divides by a zero total weight, so a loaded zero weighting selects no child (EveProceduralMethodRandom.cpp:58-75; CE-414)", () =>
+test("EveProceduralMethodRandom keeps its selection for a zero total weight, where Carbon divides by zero (EveProceduralMethodRandom.cpp:66; fixes Carbon known defect CE-414)", () =>
 {
   const method = new EveProceduralMethodRandom();
   const parameter = new EveProceduralMethodRandomParameter();
@@ -84,6 +84,6 @@ test("EveProceduralMethodRandom divides by a zero total weight, so a loaded zero
 
   method.selectedChild = 0;
   method.SelectARandomParameter();
-  assert.equal(method.selectedChild, -1);
-  assert.equal(method.IsSelectedChildModified(), true);
+  assert.equal(method.selectedChild, 0);
+  assert.equal(method.IsSelectedChildModified(), false);
 });
