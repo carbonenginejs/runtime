@@ -708,8 +708,7 @@ export class Tr2FontMeasurer extends IRoot
   /**
    * Draws through the native atlas lock contract, expressed as a JS result record.
    *
-   * @adapted no out-parameters: LockBuffer returns a mapping record. Unlocks in a finally, where Carbon unlocks after
-   *   DrawToBuffer with no scope guard.
+   * @adapted no out-parameters: LockBuffer returns a mapping record.
    * @param {object} texture The Tr2AtlasTexture; nothing is drawn when it is missing or cannot be locked.
    */
   DrawToAtlasTexture(texture)
@@ -720,8 +719,8 @@ export class Tr2FontMeasurer extends IRoot
       if (!texture) return;
       const mapping = texture.LockBuffer();
       if (!mapping) return;
-      try { this._DrawToBuffer(texture.GetWidth(), texture.GetHeight(), mapping.data, mapping.pitch); }
-      finally { texture.UnlockBuffer(); }
+      this._DrawToBuffer(texture.GetWidth(), texture.GetHeight(), mapping.data, mapping.pitch);
+      texture.UnlockBuffer();
     }
     finally
     {
