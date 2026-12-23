@@ -5,7 +5,7 @@ import { ITr2DebugRenderable } from "../../blue/interfaces/ITr2DebugRenderable.j
 import { IWorldPosition } from "../core/IWorldPosition.js";
 // Source: trinity/trinity/Eve/AudioGameObject.h
 // Source: trinity/trinity/Eve/AudioGameObject.cpp
-import { IsMatch, BlueList } from "#blue";
+import { IsMatch, BlueList, blue } from "#blue";
 import { IInitialize } from "#exposure/interfaces/IInitialize";
 import { mat4 } from "#math/mat4";
 import { IEveSpaceObject2 } from "./IEveSpaceObject2.js";
@@ -33,10 +33,10 @@ import { Tr2ExternalParameter } from "../core/binding/Tr2ExternalParameter.js";
   members: [
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "mute", be.READWRITE | be.NOTIFY ],
-    [ be.ATTR, "rotation", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "translation", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "translationCurve", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "rotationCurve", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "rotation", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "translation", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "translationCurve", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "rotationCurve", be.READWRITE | be.PERSIST | be.NOTIFY ],
     [ be.ATTR, "display", be.READWRITE ],
     [ be.ATTR, "externalParameters", be.READ | be.PERSIST ],
     [ be.ATTR, "audioEmitter", be.READWRITE | be.PERSIST ],
@@ -94,8 +94,9 @@ export class AudioGameObject extends IWorldPosition
 
   /**
    * Creates the emitter from the registered AudEmitter class if there is not one
-   * already, places it at the object's current world position, and reports
-   * whether the emitter accepted initialization.
+   * already, initializes it at the object's world position for the current frame,
+   * and sends it the placement when the object has a translation or a translation
+   * curve, as upstream trinity 43bcc9caf does (AudioGameObject.cpp:24-45 there).
    *
    * @carbon
    * @returns {boolean} True once the object has an emitter; false when no AudEmitter class is registered.
@@ -106,10 +107,15 @@ export class AudioGameObject extends IWorldPosition
     const Emitter = getRegisteredConstructor("AudEmitter");
     if (!Emitter) return false;
     this.audioEmitter = new Emitter();
-    this.UpdateWorldTransform(0);
+    this.UpdateWorldTransform(blue.os.GetCurrentFrameTime());
     const position = this.GetWorldPosition(vec3.create());
     this.audioEmitter.Initialize__WithParameters(this.name || "audio_object", "", position);
-    this._SetEmitterPosition(position);
+
+    const translation = this.translation;
+    if (this.translationCurve || translation[0] !== 0 || translation[1] !== 0 || translation[2] !== 0)
+    {
+      this.SendPlacementToEmitter();
+    }
     return true;
   }
 
@@ -151,7 +157,9 @@ export class AudioGameObject extends IWorldPosition
   }
 
   /**
-   * Applies a changed mute flag or name to the emitter after a model update.
+   * Applies a changed mute flag or name to the emitter after a model update, and
+   * sends a changed translation, rotation or curve to it at once, as upstream
+   * trinity 43bcc9caf does (AudioGameObject.cpp:229-233 there).
    *
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
@@ -173,6 +181,11 @@ export class AudioGameObject extends IWorldPosition
     {
       this.SetEmitterName(this.name || "audio_object");
     }
+    if (IsMatch(value, "translation") || IsMatch(value, "rotation") || IsMatch(value, "translationCurve") || IsMatch(value, "rotationCurve"))
+    {
+      this.UpdateWorldTransform(blue.os.GetCurrentFrameTime());
+      this.SendPlacementToEmitter();
+    }
     return true;
   }
 
@@ -186,10 +199,7 @@ export class AudioGameObject extends IWorldPosition
   UpdateSyncronous(updateContext = null)
   {
     this.UpdateWorldTransform(updateContext.GetTime());
-    if (this.audioEmitter && !this.mute)
-    {
-      this._SetEmitterPosition(this.GetWorldPosition(AudioGameObject.scratch.vec3_0));
-    }
+    this.SendPlacementToEmitter();
   }
 
   /**
@@ -418,19 +428,24 @@ export class AudioGameObject extends IWorldPosition
   }
 
   /**
-   * Pushes a position to the emitter together with the object's front and top
-   * axes rotated into world space, which is what gives the sound its
-   * orientation.
+   * Sends the world position to the emitter, with the object's front and top axes
+   * rotated into world space, unless there is no emitter or the object is muted
+   * (AudioGameObject.cpp:63-74 at upstream trinity 43bcc9caf).
    *
-   * @param {vec3} position The world position to send.
+   * @implemented
+   * @carbon
+   * @returns {void}
    */
-  _SetEmitterPosition(position)
+  SendPlacementToEmitter()
   {
-    const { quat_0, vec3_1, vec3_2 } = AudioGameObject.scratch;
+    if (!this.audioEmitter || this.mute) return;
+
+    const { vec3_0, quat_0, vec3_1, vec3_2 } = AudioGameObject.scratch;
+    this.GetWorldPosition(vec3_0);
     this.GetWorldRotation(quat_0);
     vec3.transformQuat(vec3_1, AudioGameObject.FRONT, quat_0);
     vec3.transformQuat(vec3_2, AudioGameObject.TOP, quat_0);
-    this.audioEmitter.SetPosition(vec3_1, vec3_2, position);
+    this.audioEmitter.SetPosition(vec3_1, vec3_2, vec3_0);
   }
 
   static FRONT = Object.freeze([0, 1, 0]);

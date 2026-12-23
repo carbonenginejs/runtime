@@ -128,6 +128,13 @@ test("scene audio wrappers delegate through an optional runtime-audio emitter", 
   assert(calls.includes("position:1,2,3"));
   assert(calls.includes("mute"));
 
+  // Upstream trinity 43bcc9caf: a changed translation reaches an unmuted emitter at once.
+  object.mute = false;
+  calls.length = 0;
+  vec3.set(object.translation, 4, 5, 6);
+  object.OnModified("translation");
+  assertEquals(calls.join(" "), "position:4,5,6");
+
   const child = new EveChildAudio();
   assertEquals(new EveChildAudio().name, "EveChildAudio");
   child.audioEmitter = emitter;
