@@ -16,10 +16,14 @@ import { WodPlaceableRes } from "../wod/WodPlaceableRes.js";
 import { mat4 } from "#math/mat4";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
+import { box3 } from "#math/box3";
 import { ITr2Renderable } from "../../../trinity/core/ITr2Renderable.js";
 // The transform member is Carbon's PTriMatrix, whose class translates it on read and write.
 import "../trinityCore/TriMatrix.js";
 import { TriBatchType, Tr2PickType } from "#consts/graphics";
+
+/** Carbon BoundingBoxInitialize's FLT_MAX (Utilities/BoundingBox.cpp:118-127). */
+const FLT_MAX = 3.4028234663852886e38;
 
 /** Interior placeable with typed resource loading and native uniqueness notifications. */
 @be.define({
@@ -84,6 +88,15 @@ export class Tr2InteriorPlaceable extends IRoot
 
   /** A view onto boundingSphere's xyz, made once; the sphere is written in place and never replaced. */
   _boundingSphereCenter = this.boundingSphere.subarray(0, 3);
+
+  /** m_minBounds (h:189): the overriding box's minimum; BoundingBoxInitialize's empty box (cpp:49) until overridden. */
+  _minBounds = vec3.fromValues(FLT_MAX, FLT_MAX, FLT_MAX);
+
+  /** m_maxBounds (h:190): the overriding box's maximum; BoundingBoxInitialize's empty box (cpp:49) until overridden. */
+  _maxBounds = vec3.fromValues(-FLT_MAX, -FLT_MAX, -FLT_MAX);
+
+  /** m_isBoundingBoxModified (h:191, cpp:33): whether BoundingBoxOverride set the box. */
+  _isBoundingBoxModified = false;
 
   /**
    * The bounding sphere's centre: the first three floats of boundingSphere.
@@ -494,51 +507,131 @@ export class Tr2InteriorPlaceable extends IRoot
   }
 
   /**
-   * Carbon method GetBoundingBoxInLocalSpace (MAP_METHOD_AND_WRAP).
+   * Carbon GetBoundingBoxInLocalSpace (cpp:615-620): the local box, zero when there is none.
    *
-   * @notImplemented
-   * @param {...*} args Ignored; Carbon's method takes none.
-   * @throws {Error} Always.
+   * @adapted a min/max pair stands for Carbon's AxisAlignedBoundingBox, returned by value.
+   * @returns {{ min: vec3, max: vec3 }} A new box.
    */
-  GetBoundingBoxInLocalSpace(...args)
+  GetBoundingBoxInLocalSpace()
   {
-    throw new Error("Tr2InteriorPlaceable.GetBoundingBoxInLocalSpace is not implemented in CarbonEngineJS.");
+    const result = { min: vec3.create(), max: vec3.create() };
+    this.GetLocalBoundingBox(result.min, result.max);
+    return result;
   }
 
   /**
-   * Carbon method GetBoundingBoxInWorldSpace (MAP_METHOD_AND_WRAP).
+   * Carbon GetBoundingBoxInWorldSpace (cpp:629-634): the world box, zero when there is none.
    *
-   * @notImplemented
-   * @param {...*} args Ignored; Carbon's method takes none.
-   * @throws {Error} Always.
+   * @adapted a min/max pair stands for Carbon's AxisAlignedBoundingBox, returned by value.
+   * @returns {{ min: vec3, max: vec3 }} A new box.
    */
-  GetBoundingBoxInWorldSpace(...args)
+  GetBoundingBoxInWorldSpace()
   {
-    throw new Error("Tr2InteriorPlaceable.GetBoundingBoxInWorldSpace is not implemented in CarbonEngineJS.");
+    const result = { min: vec3.create(), max: vec3.create() };
+    this.GetWorldBoundingBox(result.min, result.max);
+    return result;
   }
 
   /**
-   * Carbon method BoundingBoxOverride (MAP_METHOD_AND_WRAP).
+   * Carbon BoundingBoxOverride (cpp:105-112): the given box stands for the placeable's own.
    *
-   * @notImplemented
-   * @param {...*} args Ignored; Carbon's method takes the box's minimum and maximum corners.
-   * @throws {Error} Always.
+   * @implemented
+   * @param {vec3} min The box's minimum.
+   * @param {vec3} max The box's maximum.
+   * @returns {void}
    */
-  BoundingBoxOverride(...args)
+  BoundingBoxOverride(min, max)
   {
-    throw new Error("Tr2InteriorPlaceable.BoundingBoxOverride is not implemented in CarbonEngineJS.");
+    vec3.copy(this._minBounds, min);
+    vec3.copy(this._maxBounds, max);
+    this._isBoundingBoxModified = true;
+
+    this.RebuildVolume();
   }
 
   /**
-   * Carbon method BoundingBoxReset (MAP_METHOD_AND_WRAP).
+   * Carbon GetLocalBoundingBox (cpp:81-96): the overriding box, else the placeable resource's once it is ready.
    *
-   * @notImplemented
-   * @param {...*} args Ignored; Carbon's method takes none.
-   * @throws {Error} Always.
+   * @implemented
+   * @param {vec3} min Receives the minimum.
+   * @param {vec3} max Receives the maximum.
+   * @returns {boolean} Whether a box was written.
+   * @carbon
    */
-  BoundingBoxReset(...args)
+  GetLocalBoundingBox(min, max)
   {
-    throw new Error("Tr2InteriorPlaceable.BoundingBoxReset is not implemented in CarbonEngineJS.");
+    if (this._isBoundingBoxModified)
+    {
+      vec3.copy(min, this._minBounds);
+      vec3.copy(max, this._maxBounds);
+      return true;
+    }
+    if (this.placeableRes !== null && this.placeableRes.IsReady())
+    {
+      this.placeableRes.GetBoundingBox(min, max);
+      return true;
+    }
+    return false;
+  }
+
+  /**
+   * Carbon CalculateBoundingBox (cpp:496-501): grows the given bounds by the local box.
+   *
+   * @implemented
+   * @param {vec3} minBounds The bounds' minimum, grown in place.
+   * @param {vec3} maxBounds The bounds' maximum, grown in place.
+   * @returns {void}
+   * @carbon
+   */
+  CalculateBoundingBox(minBounds, maxBounds)
+  {
+    const { vec3_2, vec3_3 } = Tr2InteriorPlaceable.scratch;
+    this.GetLocalBoundingBox(vec3_2, vec3_3);
+    box3.bounds.union(minBounds, maxBounds, minBounds, maxBounds, vec3_2, vec3_3);
+  }
+
+  /**
+   * Carbon RebuildVolume (cpp:503-521): works out the placeable's box, from the override or its resource.
+   *
+   * Quirk (Tr2InteriorPlaceable.cpp:503-521; Carbon known defect CE-383): the box goes into locals and nothing is
+   * kept, so boundingSphere, behind boundingSphereRadius and boundingSphereCenter, stays zero.
+   *
+   * @implemented
+   * @returns {void}
+   * @carbon
+   */
+  RebuildVolume()
+  {
+    const { vec3_0: minBounds, vec3_1: maxBounds } = Tr2InteriorPlaceable.scratch;
+    vec3.set(minBounds, FLT_MAX, FLT_MAX, FLT_MAX);
+    vec3.set(maxBounds, -FLT_MAX, -FLT_MAX, -FLT_MAX);
+
+    if (!this.IsBoundingBoxReady()) return;
+
+    if (this._isBoundingBoxModified)
+    {
+      vec3.copy(minBounds, this._minBounds);
+      vec3.copy(maxBounds, this._maxBounds);
+    }
+    else
+    {
+      this.CalculateBoundingBox(minBounds, maxBounds);
+    }
+  }
+
+  /**
+   * Carbon BoundingBoxReset (cpp:118-124): drops the override; the placeable resource's box is used again.
+   *
+   * @implemented
+   * @returns {void}
+   */
+  BoundingBoxReset()
+  {
+    this._isBoundingBoxModified = false;
+    vec3.set(this._minBounds, FLT_MAX, FLT_MAX, FLT_MAX);
+    vec3.set(this._maxBounds, -FLT_MAX, -FLT_MAX, -FLT_MAX);
+
+    this.RebuildVolume();
   }
 
 
@@ -674,51 +767,48 @@ export class Tr2InteriorPlaceable extends IRoot
   }
 
   /**
-   * Declares the unported concrete Carbon override.
+   * Carbon GetWorldBoundingBox (cpp:126-137): the local box through the transform's eight corners.
    *
-   * Carbon: Tr2InteriorPlaceable::GetWorldBoundingBox (trinity/trinity/Interior/Tr2InteriorPlaceable.cpp:126).
-   *
-   * @notImplemented The native local-bounds query and override storage are not ported.
-   * @param {vec3} min Minimum output.
-   * @param {vec3} max Maximum output.
-   * @returns {boolean}
-   * @throws {Error} Until the concrete override is ported.
+   * @implemented
+   * @param {vec3} min Receives the world minimum.
+   * @param {vec3} max Receives the world maximum.
+   * @returns {boolean} Whether a local box was there.
    * @carbon
    */
   GetWorldBoundingBox(min, max)
   {
-    throw new Error("Tr2InteriorPlaceable.GetWorldBoundingBox is not implemented: The native local-bounds query and override storage are not ported.");
+    if (!this.GetLocalBoundingBox(min, max)) return false;
+
+    box3.bounds.boundingBoxTransformCarbon(min, max, this.transform);
+    return true;
   }
 
   /**
-   * Declares the unported concrete Carbon override.
+   * Carbon IsBoundingBoxReady (cpp:149-152): whether a box is overriding or the placeable resource is ready.
    *
-   * Carbon: Tr2InteriorPlaceable::IsBoundingBoxReady (trinity/trinity/Interior/Tr2InteriorPlaceable.cpp:149).
-   *
-   * @notImplemented The native bounding-box override state is not ported.
-   * @returns {boolean}
-   * @throws {Error} Until the concrete override is ported.
+   * @implemented
+   * @returns {boolean} Whether the placeable has a box.
    * @carbon
    */
   IsBoundingBoxReady()
   {
-    throw new Error("Tr2InteriorPlaceable.IsBoundingBoxReady is not implemented: The native bounding-box override state is not ported.");
+    return this._isBoundingBoxModified || (this.placeableRes !== null && this.placeableRes.IsReady());
   }
 
   /**
-   * Declares the unported concrete Carbon override.
+   * Carbon AddToScene (cpp:65-75): refuses until the placeable has a box, then works out its volume.
    *
-   * Carbon: Tr2InteriorPlaceable::AddToScene (trinity/trinity/Interior/Tr2InteriorPlaceable.cpp:65).
-   *
-   * @notImplemented The native bounding readiness and RebuildVolume path are not ported.
-   * @param {Tr2ApexScene} apexScene Physics scene.
-   * @returns {boolean}
-   * @throws {Error} Until the concrete override is ported.
+   * @implemented
+   * @param {Tr2ApexScene|null} _apexScene The cloth scene; unused, as in Carbon.
+   * @returns {boolean} Whether the placeable joined.
    * @carbon
    */
-  AddToScene(apexScene)
+  AddToScene(_apexScene)
   {
-    throw new Error("Tr2InteriorPlaceable.AddToScene is not implemented: The native bounding readiness and RebuildVolume path are not ported.");
+    if (!this.IsBoundingBoxReady()) return false;
+
+    this.RebuildVolume();
+    return true;
   }
 
   /**
@@ -740,20 +830,24 @@ export class Tr2InteriorPlaceable extends IRoot
   }
 
   /**
-   * Declares the unported concrete Carbon override.
+   * Carbon IsInFrustum (cpp:636-645): tests the world box, writing the transform only when there is a box.
    *
-   * Carbon: Tr2InteriorPlaceable::IsInFrustum (trinity/trinity/Interior/Tr2InteriorPlaceable.cpp:636).
-   *
-   * @notImplemented The native world-bounds query is not ported.
-   * @param {TriFrustum} frustum Visibility query.
-   * @param {mat4} objectToWorld Transform output.
-   * @returns {boolean}
-   * @throws {Error} Until the concrete override is ported.
+   * @implemented
+   * @param {TriFrustum} frustum The frustum to test against.
+   * @param {mat4} objectToWorld Receives the transform.
+   * @returns {boolean} Whether the box is visible.
    * @carbon
    */
   IsInFrustum(frustum, objectToWorld)
   {
-    throw new Error("Tr2InteriorPlaceable.IsInFrustum is not implemented: The native world-bounds query is not ported.");
+    const { vec3_0, vec3_1 } = Tr2InteriorPlaceable.scratch;
+    if (!this.GetWorldBoundingBox(vec3_0, vec3_1)) return false;
+
+    mat4.copy(objectToWorld, this.transform);
+    return frustum.IsBoxVisible__BoundsMinMax(vec3_0, vec3_1);
   }
+
+  /** Scratch slots, written before they are read. */
+  static scratch = { vec3_0: vec3.create(), vec3_1: vec3.create(), vec3_2: vec3.create(), vec3_3: vec3.create() };
 }
 
