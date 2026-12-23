@@ -23,6 +23,7 @@ import { EveSOFDataHullHazeSet } from "./hull/EveSOFDataHullHazeSet.js";
 import { EveSOFDataHullLightSetItem } from "./hull/EveSOFDataHullLightSetItem.js";
 import { EveSOFDataHullPlaneSet } from "./hull/EveSOFDataHullPlaneSet.js";
 import { EveSOFDataHull } from "./hull/EveSOFDataHull.js";
+import { EveSOFDataFaction } from "./faction/EveSOFDataFaction.js";
 import { EveSOFDataArea } from "./shared/EveSOFDataArea.js";
 import { EveSOFDataInstancedMesh } from "./shared/EveSOFDataInstancedMesh.js";
 import { EveSOFDataParameter } from "./shared/EveSOFDataParameter.js";
@@ -840,7 +841,11 @@ export class EveSOF extends IRoot
     const dna = await this.CreateDna(dnaString, options);
     if (dna === null) return null;
 
-    const declared = [...new Set(dna.factionData.visibilityGroups)];
+    // The faction record names its groups; the DNA's FactionData keeps only their hashes.
+    const { visibilityGroupSet } = this.dataMgr.GetFactionData(dna.factionName);
+    const declared = visibilityGroupSet !== null
+      ? [...new Set(Array.from(visibilityGroupSet.visibilityGroups, group => group.str))]
+      : [];
     const declaredSet = new Set(declared);
     const sets = [];
     for (let hullIndex = 0; hullIndex < dna.GetMultiHullCount(); hullIndex++)
@@ -4910,11 +4915,12 @@ export class EveSOF extends IRoot
   }
 
   /**
-   * Acquires the faction catalog before returning its normalized projection.
-   * @adapted JavaScript awaits catalog acquisition before reading Carbon's data-manager projection.
+   * Acquires the faction catalog before returning the faction record; EveSOFDataFaction.generateFactionData gives its
+   * FactionData.
+   * @adapted JavaScript awaits catalog acquisition before reading the data manager's faction record.
    * @param {string} name The faction's name.
    * @param {object} [options={}] Catalog readiness options.
-   * @returns {Promise<object|null>} The faction projection, or null for an unknown faction.
+   * @returns {Promise<EveSOFDataFaction|null>} The faction record, or null for an unknown faction.
    */
   async GetFactionData(name, options = {})
   {
@@ -5074,8 +5080,9 @@ export class EveSOF extends IRoot
    */
   async SetupTurretMaterialFromFaction(turretSet, factionName, options = {})
   {
-    const factionData = await this.GetFactionData(factionName, options);
-    if (!factionData) return;
+    const faction = await this.GetFactionData(factionName, options);
+    if (faction === null) return;
+    const factionData = EveSOFDataFaction.generateFactionData(faction);
     this._ApplyFactionToTurretShader(turretSet, this.dataMgr.GetGenericData(), factionData);
   }
 
@@ -5087,7 +5094,8 @@ export class EveSOF extends IRoot
    *   (EveSOF.cpp:4201-4254).
    * @param {object} turret Turret exposing ApplySofTurretMaterial.
    * @param {object} genericData Generic turret material configuration.
-   * @param {object} factionData Faction material and color configuration.
+   * @param {import("./faction/EveSOFDataFaction.js").FactionData} factionData The faction's FactionData
+   *   (EveSOFDataFaction.generateFactionData).
    * @param {object} [options={}] Catalog readiness options; `catalog` goes to the library builder.
    * @returns {Promise<void>} Resolves after materials have been applied.
    * @carbon
@@ -5109,7 +5117,7 @@ export class EveSOF extends IRoot
    * @param {object} turret Turret exposing ApplySofTurretMaterial, which it calls with a lookup from parameter
    *   name to the faction's value.
    * @param {object} genericData Generic turret material configuration.
-   * @param {object} factionData Faction material and color configuration.
+   * @param {import("./faction/EveSOFDataFaction.js").FactionData} factionData The faction's FactionData.
    * @carbon
    */
   _ApplyFactionToTurretShader(turret, genericData, factionData)
@@ -5134,8 +5142,9 @@ export class EveSOF extends IRoot
    */
   async SetupChildTurretMaterialFromFaction(childTurret, factionName, options = {})
   {
-    const factionData = await this.GetFactionData(factionName, options);
-    if (!childTurret || !factionData) return;
+    const faction = await this.GetFactionData(factionName, options);
+    if (!childTurret || faction === null) return;
+    const factionData = EveSOFDataFaction.generateFactionData(faction);
     this._ApplyFactionToTurretShader(childTurret, this.dataMgr.GetGenericData(), factionData);
   }
 

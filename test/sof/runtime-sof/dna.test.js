@@ -6,6 +6,8 @@ import {
   banner, bannerSet, child as hullChild, childSet, decalSet, documentObject, hazeSet, hullAnimation, hullBooster,
   hullController, hullRecord, hullSoundEmitter, installSofResMan, instancedMesh, lightSet, locatorSet, locatorSetGroup,
   material, race, raceBooster, raceDamage,
+  factionAreaTypes, factionChild, factionColorSet, factionLogoSet, factionPlaneSet, factionRecord, factionSpotlightSet,
+  factionVisibilityGroupSet, patternLayerRecord,
   planeSet, sofCatalogue, spotlightSet, spriteLineSet, spriteSet,
 } from "../../support/sofResMan.js";
 import { EDITFLAGS, LOADOBJECT_INIT_FLAG } from "../../../npm/dist/blue/exposure/consts/index.js";
@@ -36,6 +38,7 @@ import {
 import { EveSOFDataArea } from "../../../npm/dist/sof/shared/EveSOFDataArea.js";
 import { EveSOFDataDecalIndexBuffer } from "../../../npm/dist/sof/shared/EveSOFDataDecalIndexBuffer.js";
 import { EveSOFDataHull } from "../../../npm/dist/sof/hull/EveSOFDataHull.js";
+import { EveSOFDataFaction } from "../../../npm/dist/sof/faction/EveSOFDataFaction.js";
 import { EveSOFDataTexture } from "../../../npm/dist/sof/shared/EveSOFDataTexture.js";
 import { EveSOFDataParameter } from "../../../npm/dist/sof/shared/EveSOFDataParameter.js";
 import { EveSOFDataHullArea } from "../../../npm/dist/sof/hull/EveSOFDataHullArea.js";
@@ -110,7 +113,7 @@ function createData()
       }),
       hullRecord({ name: "rifter2", buildClass: 1, isSkinned: true, sof6: true, opaqueAreas: [] }),
     ],
-    faction: [{ name: "minmatar", visibilityGroupSet: { visibilityGroups: [{ str: "primary" }] } }],
+    faction: [factionRecord({ name: "minmatar", visibilityGroupSet: { visibilityGroups: [{ str: "primary" }] } })],
     race: [race({ name: "minmatar" })],
     material: [
       material({ name: "rust", parameters: [] }),
@@ -207,9 +210,9 @@ test("lazy SOF data boots generic and publishes each requested catalog record on
   Object.assign(data.faction[0], {
     defaultPatternName: "stripes",
     defaultPatternLayer1MaterialName: "paint",
-    areaTypes: {
+    areaTypes: factionAreaTypes({
       Primary: { material1: "factioncoat" },
-    },
+    }),
   });
   data.generic.genericWreckMaterial = { material1: "wreckcoat" };
   data.material.push(
@@ -1180,7 +1183,7 @@ test("SOF emits and hydrates non-instanced, instanced, and shared layout placeme
     doGenerateDepthArea: false,
     transparencyTextureName: "",
   }];
-  data.faction[0].visibilityGroupSet = { visibilityGroups: [{ str: "primary" }] };
+  data.faction[0].visibilityGroupSet = factionVisibilityGroupSet({ visibilityGroups: [{ str: "primary" }] });
   data.layout = [{
     name: "graph",
     seed: 7,
@@ -1606,8 +1609,8 @@ test("SOF applies Carbon row transforms to placed attachments, audio, and instan
       isShared: false,
     }],
   }];
-  data.faction[0].visibilityGroupSet = { visibilityGroups: [{ str: "primary" }] };
-  data.faction[0].colorSet = { Primary: [1, 1, 1, 1] };
+  data.faction[0].visibilityGroupSet = factionVisibilityGroupSet({ visibilityGroups: [{ str: "primary" }] });
+  data.faction[0].colorSet = factionColorSet({ Primary: [1, 1, 1, 1] });
 
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
@@ -1676,15 +1679,15 @@ test("SOF applies Carbon row transforms to placed attachments, audio, and instan
 
 test("EveSOFDataMgr indexes faction colors by Carbon enum value", () => {
   const data = createData();
-  data.faction[0].colorSet = {
+  data.faction[0].colorSet = factionColorSet({
     Killmark: [17, 0, 0, 1],
     Primary: [0, 1, 2, 3],
     PrimaryForcefield: [31, 0, 0, 1],
     PrimaryDockedFX: [43, 0, 0, 1],
-  };
+  });
   const manager = new EveSOFDataMgr();
   assert.equal(manager.SetData(data), true);
-  const colors = manager.GetFactionData("minmatar").colorData.colors;
+  const colors = EveSOFDataFaction.generateFactionData(manager.GetFactionData("minmatar")).colorData.colors;
   assert.equal(colors.length, 44);
   assert.deepEqual(colors[0], [0, 1, 2, 3]);
   assert.deepEqual(colors[17], [17, 0, 0, 1]);
@@ -1784,7 +1787,7 @@ test("SOF projects first-hull legacy children, faction visibility, and animation
     { groupIndex: 10, name: "first", isVisible: false },
     { groupIndex: 10, name: "last-wins", isVisible: true },
     { groupIndex: 11, name: "hidden", isVisible: false },
-  ];
+  ].map(factionChild);
 
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
@@ -1792,7 +1795,8 @@ test("SOF projects first-hull legacy children, faction visibility, and animation
   assert.equal(dna.GetHullChildren().length, 3);
   assert.equal(dna.GetHullAnimations().length, 2);
   assert.equal(dna.GetFactionChildData(-1), null);
-  assert.equal(dna.GetFactionChildData(10).name, "last-wins");
+  // Group 10's later child replaces the earlier, hidden one.
+  assert.deepEqual(dna.GetFactionChildData(10), { isVisible: true });
   assert.equal(dna.GetFactionChildData(99), null);
 
   const resolved = [];
@@ -1849,7 +1853,7 @@ test("SOF6 child sets apply primary visibility and standalone filters", async ()
   ];
   data.hull[0].children = [hullChild({ redFilePath: "res:/legacy-ignored.red" })];
   data.hull[0].animations = [hullAnimation({ name: "legacy-animation-ignored" })];
-  data.faction[0].visibilityGroupSet = { visibilityGroups: [{ str: "primary" }] };
+  data.faction[0].visibilityGroupSet = factionVisibilityGroupSet({ visibilityGroups: [{ str: "primary" }] });
 
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
@@ -1884,7 +1888,7 @@ test("SOF child sets hash authored empty visibility groups like Carbon", async (
     childSet({ visibilityGroup: "", items: [{ redFilePath: "res:/empty-group.red" }] }),
     childSet({ items: [{ redFilePath: "res:/default-group.red" }] }),
   ];
-  data.faction[0].visibilityGroupSet = { visibilityGroups: [{ str: "" }] };
+  data.faction[0].visibilityGroupSet = factionVisibilityGroupSet({ visibilityGroups: [{ str: "" }] });
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
   const resolved = [];
@@ -1969,7 +1973,7 @@ test("SOF async builds resolve selected direct documents and existence probes de
     hullChild({ redFilePath: "res:/x/insert/ship_insert_d.dds" }),
     hullChild({ redFilePath: "res:/hidden.red", groupIndex: 9 }),
   ];
-  data.faction[0].children = [{ groupIndex: 9, isVisible: false }];
+  data.faction[0].children = [{ groupIndex: 9, isVisible: false }].map(factionChild);
   data.hull[0].controllers = [
     hullController({ path: "RES:\\CONTROLLER.RED" }),
     hullController({ path: "res:/filtered-controller.red", buildFilter: EveSOFDataHull.BuildFilter.NON_INSTANCED_PLACEMENT }),
@@ -2153,7 +2157,7 @@ test("SOF enforces Carbon resource interfaces at the resolver boundary", async (
     childSet({ items: [{ redFilePath: "res:/wrong.red" }] }),
     childSet({ items: [{ redFilePath: "res:/valid.red" }] }),
   ];
-  sof6Data.faction[0].visibilityGroupSet = { visibilityGroups: [{ str: "primary" }] };
+  sof6Data.faction[0].visibilityGroupSet = factionVisibilityGroupSet({ visibilityGroups: [{ str: "primary" }] });
   const sof6 = new EveSOF();
   assert.equal(sof6.dataMgr.SetData(sof6Data), true);
   (await sof6.SetChildResourceResolver(path => path === "res:/wrong.red"
@@ -2320,7 +2324,7 @@ test("SOF async collection skips hidden, build-filtered, and unplaced-layout dep
   })];
   data.hull[1].childSets = [childSet({ items: [{ redFilePath: "res:/unplaced.red" }] })];
   data.hull[0].locatorSets = [locatorSet({ name: "empty", locators: [] })];
-  data.faction[0].visibilityGroupSet = { visibilityGroups: [{ str: "primary" }] };
+  data.faction[0].visibilityGroupSet = factionVisibilityGroupSet({ visibilityGroups: [{ str: "primary" }] });
   data.layout = [{
     name: "skip",
     seed: 1,
@@ -2659,7 +2663,7 @@ test("SOF controllers are filtered by their visibility group, primary by default
     hullController({ path: "res:/other-controller.red", visibilityGroup: "other" }),
   ];
   const built = async groups => {
-    data.faction[0].visibilityGroupSet = { visibilityGroups: groups.map(str => ({ str })) };
+    data.faction[0].visibilityGroupSet = factionVisibilityGroupSet({ visibilityGroups: groups.map(str => ({ str })) });
     const sof = new EveSOF();
     assert.equal(sof.dataMgr.SetData(data), true);
     const resolved = [];
@@ -2754,13 +2758,13 @@ test("SOF emits and hydrates Carbon decal sets with uint32 static indices", {
       multiHullIndexBuffers: [],
     }],
   })];
-  data.faction[0].colorSet = { Killmark: [0.25, 0.5, 0.75, 1] };
-  data.faction[0].logoSet = {
+  data.faction[0].colorSet = factionColorSet({ Killmark: [0.25, 0.5, 0.75, 1] });
+  data.faction[0].logoSet = factionLogoSet({
     Primary: {
       textures: [{ name: "LogoMap", resFilePath: "res:/logo.dds" }],
     },
-  };
-  data.faction[0].visibilityGroupSet = { visibilityGroups: [{ str: "primary" }] };
+  });
+  data.faction[0].visibilityGroupSet = factionVisibilityGroupSet({ visibilityGroups: [{ str: "primary" }] });
   data.generic.areaShaderLocation = "res:/area";
   data.generic.decalShaderLocation = "res:/decal";
   data.generic.shaderPrefix = "static_";
@@ -2842,7 +2846,7 @@ test("SOF selects multi-hull decal indices by the lowercased combined geometry p
       },
     ],
   })];
-  data.faction[0].visibilityGroupSet = { visibilityGroups: [{ str: "primary" }] };
+  data.faction[0].visibilityGroupSet = factionVisibilityGroupSet({ visibilityGroups: [{ str: "primary" }] });
   data.generic.decalShaderLocation = "res:/decal";
   data.generic.decalShaders = [];
   const sof = new EveSOF();
@@ -2902,8 +2906,8 @@ test("SOF emits and hydrates Carbon sprite sets with SOF6 light metadata", {
     visibilityGroup: "primary",
     items: [{ position: [1, 0, 0], colorType: 0 }],
   })];
-  data.faction[0].visibilityGroupSet = { visibilityGroups: [{ str: "primary" }] };
-  data.faction[0].colorSet = { Primary: [1, 0, 0, 1] };
+  data.faction[0].visibilityGroupSet = factionVisibilityGroupSet({ visibilityGroups: [{ str: "primary" }] });
+  data.faction[0].colorSet = factionColorSet({ Primary: [1, 0, 0, 1] });
 
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
@@ -3022,8 +3026,8 @@ test("SOF emits and hydrates Carbon SOF6 spotlight sets with public typed lights
       ],
     }],
   })];
-  data.faction[0].visibilityGroupSet = { visibilityGroups: [{ str: "primary" }] };
-  data.faction[0].colorSet = { Hull: [2, 1, 0, 1] };
+  data.faction[0].visibilityGroupSet = factionVisibilityGroupSet({ visibilityGroups: [{ str: "primary" }] });
+  data.faction[0].colorSet = factionColorSet({ Hull: [2, 1, 0, 1] });
 
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
@@ -3106,7 +3110,7 @@ test("SOF legacy spotlight sets use faction groups without SOF6 visibility filte
     coneColor: [1, 2, 3, 4],
     flareColor: [2, 3, 4, 5],
     spriteColor: [3, 4, 5, 6],
-  }];
+  }].map(factionSpotlightSet);
 
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
@@ -3179,8 +3183,8 @@ test("SOF emits and hydrates Carbon SOF6 plane sets with public typed blink and 
     visibilityGroup: "primary",
     items: [{ position: [1, 0, 0], colorType: 0 }],
   })];
-  data.faction[0].visibilityGroupSet = { visibilityGroups: [{ str: "primary" }] };
-  data.faction[0].colorSet = { Primary: [1, 0, 0, 1] };
+  data.faction[0].visibilityGroupSet = factionVisibilityGroupSet({ visibilityGroups: [{ str: "primary" }] });
+  data.faction[0].colorSet = factionColorSet({ Primary: [1, 0, 0, 1] });
 
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
@@ -3251,7 +3255,7 @@ test("SOF legacy hangar-video plane sets use faction colors without SOF6 visibil
     visibilityGroup: "not-enabled",
     items: [{ groupIndex: 7, color: [1, 1, 1, 1] }],
   })];
-  data.faction[0].planeSets = [{ groupIndex: 7, color: [2, 3, 4, 5] }];
+  data.faction[0].planeSets = [{ groupIndex: 7, color: [2, 3, 4, 5] }].map(factionPlaneSet);
 
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
@@ -3311,8 +3315,8 @@ test("SOF emits Carbon sprite-line sets with shared effects and per-sprite SOF6 
     visibilityGroup: "hidden",
     items: [{ colorType: 0 }],
   })];
-  data.faction[0].visibilityGroupSet = { visibilityGroups: [{ str: "primary" }] };
-  data.faction[0].colorSet = { Primary: [1, 0, 0, 1] };
+  data.faction[0].visibilityGroupSet = factionVisibilityGroupSet({ visibilityGroups: [{ str: "primary" }] });
+  data.faction[0].colorSet = factionColorSet({ Primary: [1, 0, 0, 1] });
 
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
@@ -3362,7 +3366,7 @@ test("SOF applies sprite-line visibility filtering to legacy hulls", async () =>
     visibilityGroup: "hidden",
     items: [{ colorType: 0 }],
   })];
-  data.faction[0].colorSet = { Primary: [1, 1, 1, 1] };
+  data.faction[0].colorSet = factionColorSet({ Primary: [1, 1, 1, 1] });
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
   const document = (await sof.BuildValuesFromDNA("rifter:minmatar:minmatar"));
@@ -3419,8 +3423,8 @@ test("SOF emits and operationally hydrates Carbon haze sets with SOF6 lights", {
     visibilityGroup: "hidden",
     items: [{}],
   })];
-  data.faction[0].visibilityGroupSet = { visibilityGroups: [{ str: "primary" }] };
-  data.faction[0].colorSet = { Primary: [0.2, 0.6, 1, 1] };
+  data.faction[0].visibilityGroupSet = factionVisibilityGroupSet({ visibilityGroups: [{ str: "primary" }] });
+  data.faction[0].colorSet = factionColorSet({ Primary: [0.2, 0.6, 1, 1] });
 
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
@@ -3441,16 +3445,19 @@ test("SOF emits and operationally hydrates Carbon haze sets with SOF6 lights", {
   assert.deepEqual(haze.scaling, [2, 4, 3]);
   assert.deepEqual(haze.hazeData, [8, 0.5, 3, 1]);
   assert.equal(haze.boneIndex, 7);
-  assert.ok(Math.abs(haze.color[0] - 1.052) < 1e-12);
-  assert.ok(Math.abs(haze.color[1] - 1.052) < 1e-12);
-  assert.ok(Math.abs(haze.color[2] - 1.052) < 1e-12);
+  // The colour set holds float32 colours.
+  const intensity = Math.fround(0.2) * 0.299 + Math.fround(0.6) * 0.587 + 0.114;
+  const grey = intensity * 2;
+  assert.ok(Math.abs(haze.color[0] - grey) < 1e-12);
+  assert.ok(Math.abs(haze.color[1] - grey) < 1e-12);
+  assert.ok(Math.abs(haze.color[2] - grey) < 1e-12);
   assert.equal(haze.color[3], 2);
 
   const lights = attachments[0].lights.map(ref => referencedNode(document, ref));
   assert.equal(lights.length, 1);
   assert.equal(lights[0]._type, "EveHazeSetLight");
   assert.deepEqual(lights[0].lightData.position, [2, 2, 3]);
-  assert.deepEqual(lights[0].lightData.color, [0.526, 0.526, 0.526, 1]);
+  assert.deepEqual(lights[0].lightData.color, [intensity, intensity, intensity, 1]);
   assert.equal(lights[0].lightData.innerRadius, 4);
   assert.equal(lights[0].lightData.radius, 8);
   assert.equal(lights[0].lightData.brightness, 5);
@@ -3495,7 +3502,7 @@ test("SOF applies haze visibility filtering to legacy hulls", async () => {
     visibilityGroup: "hidden",
     items: [{ colorType: 0 }],
   })];
-  data.faction[0].colorSet = { Primary: [1, 1, 1, 1] };
+  data.faction[0].colorSet = factionColorSet({ Primary: [1, 1, 1, 1] });
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
   const document = (await sof.BuildValuesFromDNA("rifter:minmatar:minmatar"));
@@ -3532,7 +3539,7 @@ test("SOF emits and hydrates legacy banners with external texture bindings", {
     visibilityGroup: "primary",
     position: [4, 5, 6],
   })];
-  data.faction[0].visibilityGroupSet = { visibilityGroups: [{ str: "primary" }] };
+  data.faction[0].visibilityGroupSet = factionVisibilityGroupSet({ visibilityGroups: [{ str: "primary" }] });
   data.generic.bannerShader = {
     shader: "res:/banner.fx",
     defaultParameters: [
@@ -3617,7 +3624,7 @@ test("SOF6 banner sets group usages numerically and preserve optional lights", {
     visibilityGroup: "primary",
     banners: [],
   })];
-  data.faction[0].visibilityGroupSet = { visibilityGroups: [{ str: "primary" }] };
+  data.faction[0].visibilityGroupSet = factionVisibilityGroupSet({ visibilityGroups: [{ str: "primary" }] });
   data.generic.bannerShader = { shader: "res:/banner6.fx", defaultParameters: [], defaultTextures: [] };
 
   const sof = new EveSOF();
@@ -3705,8 +3712,8 @@ test("SOF emits and hydrates visible Carbon hull light types with cumulative hul
     visibilityGroup: "primary",
     items: [{ type: 0, position: [1, 0, 0], lightColor: 18 }],
   })];
-  data.faction[0].visibilityGroupSet = { visibilityGroups: [{ str: "primary" }] };
-  data.faction[0].colorSet = { PrimaryLight: [0.25, 0.5, 0.75, 1] };
+  data.faction[0].visibilityGroupSet = factionVisibilityGroupSet({ visibilityGroups: [{ str: "primary" }] });
+  data.faction[0].colorSet = factionColorSet({ PrimaryLight: [0.25, 0.5, 0.75, 1] });
 
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
@@ -4369,7 +4376,7 @@ test("EveSOFDataMgr and EveSOFDNA resolve legacy and SOF6 pattern applications",
     projections: [{ name: "rifter", transformLayer1: transform, transformLayer2: null }],
     applicationGroups: [],
   }];
-  data.faction[0].defaultPattern = layer;
+  data.faction[0].defaultPattern = patternLayerRecord(layer);
   data.hull[0].defaultPattern = { transformLayer1: transform, transformLayer2: null };
   const manager = new EveSOFDataMgr();
   assert.equal(manager.SetData(data), true);
@@ -4599,12 +4606,12 @@ test("EveSOF emits and hydrates Carbon's extension-root placement branch", {
       extendsShieldEllipsoid: false,
     }],
   }];
-  data.faction[0].colorSet = {
+  data.faction[0].colorSet = factionColorSet({
     Primary: [1, 0, 0, 1],
     PrimaryHologram: [22, 122, 222, 1],
     PrimarySpotlight: [36, 136, 236, 1],
     PrimaryDockedFX: [0, 1, 0, 1],
-  };
+  });
   data.pattern = [{
     name: "legacy",
     sof6: false,
@@ -4898,9 +4905,9 @@ test("EveSOFDNA resolves explicit and faction material parameters in Carbon orde
     material({ name: "explicit", parameters: [{ name: "Diffuse", value: [1, 0, 0, 1] }] }),
     material({ name: "faction", parameters: [{ name: "Diffuse", value: [0, 1, 0, 1] }] }),
   );
-  data.faction[0].areaTypes = {
+  data.faction[0].areaTypes = factionAreaTypes({
     Primary: { material1: "faction", material2: "", material3: "", material4: "", colorType: 0 },
-  };
+  });
   const manager = new EveSOFDataMgr();
   assert.equal(manager.SetData(data), true);
   const dna = new EveSOFDNA();
@@ -4921,9 +4928,9 @@ test("EveSOFDNA remaps turret material slots through faction usage", () => {
     material({ name: "faction1", parameters: [{ name: "Diffuse", value: [0, 0, 1, 1] }] }),
   );
   data.faction[0].materialUsageMtl1 = 1;
-  data.faction[0].areaTypes = {
+  data.faction[0].areaTypes = factionAreaTypes({
     Primary: { material1: "", material2: "faction1", material3: "", material4: "", colorType: 0 },
-  };
+  });
   const manager = new EveSOFDataMgr();
   assert.equal(manager.SetData(data), true);
 
@@ -4948,9 +4955,9 @@ test("EveSOF applies faction and DNA turret materials to both effect parameter p
     material({ name: "faction1", parameters: [{ name: "Diffuse", value: [0, 0, 1, 1] }] }),
   );
   data.faction[0].materialUsageMtl1 = 1;
-  data.faction[0].areaTypes = {
+  data.faction[0].areaTypes = factionAreaTypes({
     Primary: { material1: "", material2: "faction1", material3: "", material4: "", colorType: 0 },
-  };
+  });
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
 
@@ -5003,10 +5010,10 @@ test("faction turret materials read generic turretAreaType for ship and child tu
       material({ name: "turret1", parameters: [{ name: "Diffuse", value: [1, 1, 0, 1] }] }),
     );
     data.faction[0].materialUsageMtl1 = 1;
-    data.faction[0].areaTypes = {
+    data.faction[0].areaTypes = factionAreaTypes({
       Primary: { material1: "", material2: "primary1", material3: "", material4: "", colorType: 0 },
       Turret: { material1: "", material2: "turret1", material3: "", material4: "", colorType: 0 },
-    };
+    });
     return data;
   };
   const createConstantEffect = () => {
@@ -5656,7 +5663,7 @@ test("DNA parent-bound accessors copy Carbon parent values", () => {
 
 test("banners only attach to space-object roots, never layout children", async () => {
   const data = createData();
-  data.faction[0].visibilityGroupSet = { visibilityGroups: [{ str: "primary" }] };
+  data.faction[0].visibilityGroupSet = factionVisibilityGroupSet({ visibilityGroups: [{ str: "primary" }] });
   data.generic.bannerShader = { shader: "res:/banner.fx", defaultParameters: [], defaultTextures: [] };
   data.hull[0].banners = [banner({ usage: 3, visibilityGroup: "primary" })];
   data.hull[0].locatorSets = [locatorSet({
@@ -5819,8 +5826,8 @@ test("values build with no registry, because SOF emits JSON and JSON needs no cl
     spriteSet({ visibilityGroup: "primary", items: [{ position: [1, 0, 0], colorType: 0 }] }),
     spriteSet({ visibilityGroup: "primary", items: [{ position: [2, 0, 0], colorType: 0 }] }),
   ];
-  data.faction[0].visibilityGroupSet = { visibilityGroups: [{ str: "primary" }] };
-  data.faction[0].colorSet = { Primary: [1, 0, 0, 1] };
+  data.faction[0].visibilityGroupSet = factionVisibilityGroupSet({ visibilityGroups: [{ str: "primary" }] });
+  data.faction[0].colorSet = factionColorSet({ Primary: [1, 0, 0, 1] });
 
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
@@ -6065,8 +6072,8 @@ test("BuildChild builds a part's attachments, sounds and effects inside its plac
       ],
     })],
   });
-  data.faction[0].visibilityGroupSet = { visibilityGroups: [{ str: "primary" }] };
-  data.faction[0].colorSet = { Primary: [1, 0, 0, 1] };
+  data.faction[0].visibilityGroupSet = factionVisibilityGroupSet({ visibilityGroups: [{ str: "primary" }] });
+  data.faction[0].colorSet = factionColorSet({ Primary: [1, 0, 0, 1] });
 
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
@@ -6109,8 +6116,8 @@ test("a mirrored placement keeps its mirroring apart from a proper rotation", as
       }],
     })],
   });
-  data.faction[0].visibilityGroupSet = { visibilityGroups: [{ str: "primary" }] };
-  data.faction[0].colorSet = { Primary: [1, 0, 0, 1] };
+  data.faction[0].visibilityGroupSet = factionVisibilityGroupSet({ visibilityGroups: [{ str: "primary" }] });
+  data.faction[0].colorSet = factionColorSet({ Primary: [1, 0, 0, 1] });
   data.layout = [{
     name: "mirrored",
     placements: [{ name: "part", locatorSetName: "mirrored", descriptor: { hull: "rifter2" }, isInstanced: true, isShared: false }],
@@ -6217,8 +6224,8 @@ test("BuildValuesFromDNA emits plain model values that hydrate with shared ident
     spriteSet({ visibilityGroup: "primary", items: [{ position: [1, 0, 0], colorType: 0 }] }),
     spriteSet({ visibilityGroup: "primary", items: [{ position: [2, 0, 0], colorType: 0 }] }),
   ];
-  data.faction[0].visibilityGroupSet = { visibilityGroups: [{ str: "primary" }] };
-  data.faction[0].colorSet = { Primary: [1, 0, 0, 1] };
+  data.faction[0].visibilityGroupSet = factionVisibilityGroupSet({ visibilityGroups: [{ str: "primary" }] });
+  data.faction[0].colorSet = factionColorSet({ Primary: [1, 0, 0, 1] });
 
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
@@ -6471,7 +6478,7 @@ test("SOF stamps the injected buildTime on nested light data, and leaves hull li
       visibilityGroup: "primary",
       items: [{ name: "p1", type: 0, position: [0, 1, 0], radius: 5, brightness: 1, flags: 1 }],
     })];
-    data.faction[0].visibilityGroupSet = { visibilityGroups: [{ str: "primary" }] };
+    data.faction[0].visibilityGroupSet = factionVisibilityGroupSet({ visibilityGroups: [{ str: "primary" }] });
     return data;
   };
 
@@ -6501,11 +6508,7 @@ test("SOF stamps the injected buildTime on nested light data, and leaves hull li
   assert.ok(stamped.every(([, value]) => value === 42.5), JSON.stringify(stamped));
 });
 
-test("faction area materials, colors, and logos survive the decoded data.black shape", () => {
-  // data.black delivers these records as a single lowercase-keyed child map
-  // instead of Carbon's declared per-slot properties, and wraps each material
-  // name in its own single-key object. Reading only the declared names left
-  // every Mtl1-4 shader parameter and every faction color unresolved.
+test("a faction's area materials, colors, and logos reach its FactionData", () => {
   const manager = new EveSOFDataMgr();
   assert.equal(manager.SetData({
     hull: [hullRecord({ name: "rifter", opaqueAreas: [] })],
@@ -6523,64 +6526,24 @@ test("faction area materials, colors, and logos survive the decoded data.black s
       }),
     ],
     faction: [
-      {
+      factionRecord({
         name: "caldarinavy",
-        areaTypes: {
-          _type: "EveSOFDataArea",
-          materials: {
-            primary: {
-              _type: "EveSOFDataAreaMaterial",
-              colorType: 4,
-              material1: { material1: "blue_darknavy_enamel" },
-            },
-          },
-        },
-        colorSet: {
-          _type: "EveSOFDataFactionColorSet",
-          colors: { primary: [0.2, 0.3, 0.5, 1] },
-        },
-        logoSet: {
-          _type: "EveSOFDataLogoSet",
-          logos: {
-            primary: {
-              _type: "EveSOFDataLogo",
-              textures: [{ name: "DecalAlbedoMap", resFilePath: "res:/logo_a.dds" }],
-            },
-          },
-        },
-      },
+        areaTypes: { Primary: { colorType: 4, material1: "blue_darknavy_enamel" } },
+        colorSet: { Primary: [0.2, 0.3, 0.5, 1] },
+        logoSet: { Primary: { textures: [{ name: "DecalAlbedoMap", resFilePath: "res:/logo_a.dds" }] } },
+      }),
     ],
   }), true);
 
-  const faction = manager.GetFactionData("caldarinavy");
+  const faction = EveSOFDataFaction.generateFactionData(manager.GetFactionData("caldarinavy"));
   assert.equal(faction.areaMaterials.materialNames.get("0:0"), "blue_darknavy_enamel");
   assert.equal(faction.areaMaterials.glowColor.get("0:GeneralGlowColor"), 4);
-  assert.deepEqual(faction.colorData.colors[0], [0.2, 0.3, 0.5, 1]);
+  // The colour set holds float32 colours.
+  assert.deepEqual(faction.colorData.colors[0], [0.2, 0.3, 0.5, 1].map(Math.fround));
   assert.equal(
     faction.logoSetData.logos[0].textures.get("DecalAlbedoMap").resFilePath,
     "res:/logo_a.dds",
   );
-
-  // The declared per-slot shape must keep working alongside it.
-  const declared = new EveSOFDataMgr();
-  assert.equal(declared.SetData({
-    hull: [hullRecord({ name: "rifter", opaqueAreas: [] })],
-    race: [race({ name: "minmatar" })],
-    material: [],
-    pattern: [],
-    layout: [],
-    generic: {},
-    faction: [
-      {
-        name: "minmatar",
-        areaTypes: { Primary: { material1: "rust", colorType: 2 } },
-        colorSet: { Primary: [1, 0, 0, 1] },
-      },
-    ],
-  }), true);
-  const flat = declared.GetFactionData("minmatar");
-  assert.equal(flat.areaMaterials.materialNames.get("0:0"), "rust");
-  assert.deepEqual(flat.colorData.colors[0], [1, 0, 0, 1]);
 });
 
 test("mesh area parameters resolve faction materials into Mtl shader values", async () => {
@@ -6596,15 +6559,7 @@ test("mesh area parameters resolve faction materials into Mtl shader values", as
       }),
     ],
     faction: [
-      {
-        name: "minmatar",
-        areaTypes: {
-          _type: "EveSOFDataArea",
-          materials: {
-            primary: { _type: "EveSOFDataAreaMaterial", material1: { material1: "rust" } },
-          },
-        },
-      },
+      factionRecord({ name: "minmatar", areaTypes: { Primary: { material1: "rust" } } }),
     ],
     race: [race({ name: "minmatar" })],
     material: [
@@ -6645,11 +6600,11 @@ test("DNA visibility groups report what a faction turns on and off", async () =>
       }),
     ],
     faction: [
-      {
+      factionRecord({
         name: "minmatar",
         visibilityGroupSet: { visibilityGroups: [{ str: "primary" }, { str: "unused" }] },
-      },
-      { name: "police", visibilityGroupSet: { visibilityGroups: [{ str: "police" }] } },
+      }),
+      factionRecord({ name: "police", visibilityGroupSet: { visibilityGroups: [{ str: "police" }] } }),
     ],
     race: [race({ name: "minmatar" })],
     material: [],
@@ -6829,12 +6784,14 @@ test("BuildChildValues emits the child booster set into the placement container"
 // faction's Primary colour as its glow - an ordinary colour, not the HDR one.
 test("absent glow and heat colour types project to Carbon's defaults: Hull, Booster, Reactor", () => {
   const data = createData();
-  data.faction = [{ name: "gallentebase", areaTypes: { materials: { primary: { material1: "rust" }, glass: { colorType: 13 } } } }];
+  data.faction = [
+    factionRecord({ name: "gallentebase", areaTypes: { Primary: { material1: "rust" }, Glass: { colorType: 13 } } }),
+  ];
   data.race = [race({ name: "gallente" })];
   const manager = new EveSOFDataMgr();
   assert.equal(manager.SetData(data), true);
 
-  const faction = manager.GetFactionData("gallentebase").areaMaterials.glowColor;
+  const faction = EveSOFDataFaction.generateFactionData(manager.GetFactionData("gallentebase")).areaMaterials.glowColor;
   assert.equal(faction.get("0:GeneralGlowColor"), 12, "primary area without colorType glows Hull");
   assert.equal(faction.get("1:GeneralGlowColor"), 13, "an authored colorType is kept");
 
@@ -6848,7 +6805,7 @@ test("absent glow and heat colour types project to Carbon's defaults: Hull, Boos
 test("a hull that leaves castShadow out casts shadows, as Carbon's default", () => {
   const data = createData();
   data.hull = [hullRecord({ name: "defaulted", opaqueAreas: [] }), hullRecord({ name: "authored", castShadow: false, opaqueAreas: [] })];
-  data.faction = [{ name: "minmatar" }];
+  data.faction = [factionRecord({ name: "minmatar" })];
   const manager = new EveSOFDataMgr();
   assert.equal(manager.SetData(data), true);
 

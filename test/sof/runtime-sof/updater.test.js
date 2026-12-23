@@ -6,8 +6,8 @@ import { BeClasses, getRegisteredConstructor } from "../../../npm/dist/blue/expo
 import { EveShip2, TriTextureParameter } from "../../../npm/dist/trinity/index.js";
 import { composeStubResMan } from "../../support/stubResMan.js";
 import {
-  banner, bannerSet, decalSet, hazeSet, hullBooster, hullRecord, installSofResMan, lightSet, locatorSet, material,
-  planeSet, race, spotlightSet, spriteLineSet, spriteSet
+  banner, bannerSet, decalSet, factionRecord, hazeSet, hullBooster, hullRecord, installSofResMan, lightSet, locatorSet,
+  material, planeSet, race, spotlightSet, spriteLineSet, spriteSet
 } from "../../support/sofResMan.js";
 import { random as carbonRandom } from "../../../npm/dist/global/math/random.js";
 
@@ -156,7 +156,7 @@ function FactionDecals(options)
     parameters: [], defaultTextures: [{ name: "NormalMap", resFilePath: "res:/normal.dds" }], parentTextures: [] }));
   data.faction.forEach((faction, index) =>
   {
-    faction.logoSet = { logos: { primary: { textures: [{ name: "PatternMask", resFilePath: index ? "res:/two.dds" : "res:/one.dds" }] } } };
+    faction.logoSet = { Primary: { textures: [{ name: "PatternMask", resFilePath: index ? "res:/two.dds" : "res:/one.dds" }] } };
   });
 }
 
@@ -753,6 +753,7 @@ async function Fixture(configure = null, dna = originalDna)
     bannerSets: (hull.bannerSets ?? []).map(bannerSet),
     booster: hull.booster ? hullBooster(hull.booster) : null
   }));
+  options.data.faction = options.data.faction.map(factionRecord);
   options.data.material = options.data.material.map(material);
   options.data.race = options.data.race.map(race);
   const sof = await EveSOF.Create(options);

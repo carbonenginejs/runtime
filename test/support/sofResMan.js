@@ -146,6 +146,66 @@ export function race(values)
   return documentObject(fields);
 }
 
+/**
+ * A faction record, as resMan reads one from a faction file. Its sets take the values a values bag gives them: colours
+ * and logos by type name, area materials by area name.
+ *
+ * @param {object} values The faction's fields.
+ * @returns {object} The EveSOFDataFaction.
+ */
+export function factionRecord(values)
+{
+  return documentObject({ _type: "EveSOFDataFaction", ...values });
+}
+
+/** A faction colour set record, its colours by type name. @param {object} values @returns {object} */
+export function factionColorSet(values)
+{
+  return documentObject({ _type: "EveSOFDataFactionColorSet", ...values });
+}
+
+/** A faction logo set record, its logos by type name. @param {object} values @returns {object} */
+export function factionLogoSet(values)
+{
+  return documentObject({ _type: "EveSOFDataLogoSet", ...values });
+}
+
+/** A faction visibility group set record. @param {object} values @returns {object} */
+export function factionVisibilityGroupSet(values)
+{
+  return documentObject({ _type: "EveSOFDataFactionVisibilityGroupSet", ...values });
+}
+
+/** A faction's area types record, its area materials by area name. @param {object} values @returns {object} */
+export function factionAreaTypes(values)
+{
+  return documentObject({ _type: "EveSOFDataArea", ...values });
+}
+
+/** A faction spotlight set record. @param {object} values @returns {object} */
+export function factionSpotlightSet(values)
+{
+  return documentObject({ _type: "EveSOFDataFactionSpotlightSet", ...values });
+}
+
+/** A faction plane set record. @param {object} values @returns {object} */
+export function factionPlaneSet(values)
+{
+  return documentObject({ _type: "EveSOFDataFactionPlaneSet", ...values });
+}
+
+/** A pattern layer record, as a faction's default pattern holds one. @param {object} values @returns {object} */
+export function patternLayerRecord(values)
+{
+  return documentObject({ _type: "EveSOFDataPatternLayer", ...values });
+}
+
+/** A faction child record. @param {object} values @returns {object} */
+export function factionChild(values)
+{
+  return documentObject({ _type: "EveSOFDataFactionChild", ...values });
+}
+
 /** A race booster record, as a race file holds one. @param {object} values @returns {object} */
 export function raceBooster(values)
 {

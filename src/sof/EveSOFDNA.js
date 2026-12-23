@@ -11,6 +11,7 @@ import { TrinityTelemetryCategory } from "../global/statistics/trinityTelemetryC
 import { EveSOFDataMgr } from "./EveSOFDataMgr.js";
 import { StringUtils } from "./StringUtils.js";
 import { EveSOFDataHull } from "./hull/EveSOFDataHull.js";
+import { EveSOFDataFaction } from "./faction/EveSOFDataFaction.js";
 import { EveSOFDataArea } from "./shared/EveSOFDataArea.js";
 import { EveSOFDataTexture } from "./shared/EveSOFDataTexture.js";
 import { EveSOFDataInstancedMesh } from "./shared/EveSOFDataInstancedMesh.js";
@@ -636,15 +637,15 @@ export class EveSOFDNA extends IRoot
    *
    * @implemented
    * @param {number} groupIndex The child's group index; -1 means none.
-   * @returns {object|null} The faction's group index, name and visibility for the child, or null for -1 or a group
-   *   the faction does not list.
+   * @returns {{isVisible: boolean}|null} The faction's visibility for the child, or null for -1 or a group the faction
+   *   does not list.
    * @carbon
    */
   GetFactionChildData(groupIndex)
   {
     const index = Number(groupIndex);
     if (index === -1) return null;
-    return this.factionData.factionChildren.get(index) ?? null;
+    return this.factionData.childData.get(index) ?? null;
   }
 
   /**
@@ -1815,8 +1816,10 @@ export class EveSOFDNA extends IRoot
     }
 
     // Carbon's faction and race messages give only the DNA; ours also name the
-    // part that was not found.
-    this.factionData = dataMgr.GetFactionData(this.factionName);
+    // part that was not found. The manager gives the faction record, from which
+    // the DNA keeps FactionData, as Carbon's does.
+    const faction = dataMgr.GetFactionData(this.factionName);
+    this.factionData = faction !== null ? EveSOFDataFaction.generateFactionData(faction) : null;
     if (!this.factionData)
     {
       CcpLog.CCP_LOGERR_CH(channel, "Couldn't find the requested faction %s: %s", this.factionName, dnaString);
@@ -1884,7 +1887,9 @@ export class EveSOFDNA extends IRoot
 
     this.factionName = descriptor.faction || parent.factionName;
     this.raceName = descriptor.race || parent.raceName;
-    this.factionData = dataMgr.GetFactionData(this.factionName);
+    // The manager gives the faction record, from which the DNA keeps FactionData, as Carbon's does.
+    const faction = dataMgr.GetFactionData(this.factionName);
+    this.factionData = faction !== null ? EveSOFDataFaction.generateFactionData(faction) : null;
     if (!this.factionData)
     {
       this._setupError = ["Couldn't find the requested faction: %s for layout: %s", this.factionName, layoutName];

@@ -3,6 +3,7 @@ import { blue } from "#blue";
 import { EveSOF } from "./EveSOF.js";
 import { EveSOFDNA } from "./EveSOFDNA.js";
 import { CjsSOFUpdater } from "./CjsSOFUpdater.js";
+import { EveSOFDataFaction } from "./faction/EveSOFDataFaction.js";
 
 
 /** The space-object-factory folder: data.black, generic.black and one folder of record files per kind. */
@@ -463,11 +464,12 @@ export class CjsLibrarySOF
     const faction = this.factory.dataMgr.GetFactionData(name);
     if (faction === null) return;
 
+    const { areaMaterials } = EveSOFDataFaction.generateFactionData(faction);
     await Promise.all([
       this._Need("pattern", faction.defaultPatternName),
       this._Need("material", faction.defaultPatternLayer1MaterialName),
       this._Need("material", faction.defaultPatternLayer2MaterialName),
-      ...Array.from(faction.areaMaterials.materialNames.values(), material => this._Need("material", material))
+      ...Array.from(areaMaterials.materialNames.values(), material => this._Need("material", material))
     ]);
   }
 

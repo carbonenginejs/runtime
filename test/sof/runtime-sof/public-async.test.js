@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { setImmediate as nextTurn } from "node:timers/promises";
-import { EveSOF } from "../../../npm/dist/sof/index.js";
-import { child, hullRecord, installSofResMan, material, race, sofCatalogue } from "../../support/sofResMan.js";
+import { EveSOF, EveSOFDataFaction } from "../../../npm/dist/sof/index.js";
+import { child, factionRecord, hullRecord, installSofResMan, material, race, sofCatalogue } from "../../support/sofResMan.js";
 import * as CcpLog from "../../../npm/dist/global/logging/ccpLog.js";
 // The object builds (Build, BuildFromDNA) need every class the SOF names registered, as CjsLibrary's Blue has
 // them; the values builds need none.
@@ -17,7 +17,7 @@ function data()
   return {
     generic: { materialPrefixes: [{ str: "Mtl1" }] },
     hull: [hullRecord({ name: "test", buildClass: 0, opaqueAreas: [], boundingSphere: [0, 0, 0, 2] })],
-    faction: [{ name: "neutral", areaTypes: { Primary: { material1: "paint" } } }],
+    faction: [factionRecord({ name: "neutral", areaTypes: { Primary: { material1: "paint" } } })],
     race: [race({ name: "neutral" })],
     material: [material({ name: "paint", parameters: [{ name: "Diffuse", value: [1, 2, 3, 4] }] })],
     pattern: [{ name: "pattern" }], layout: [{ name: "layout" }]
@@ -100,7 +100,8 @@ for (const method of ["SetupTurretMaterialFromFaction", "SetupChildTurretMateria
     const reference = new EveSOF();
     reference.dataMgr.SetData(catalog);
     const pending = method === "ApplyFactionToTurretShader"
-      ? sof[method](turret, reference.dataMgr.GetGenericData(), reference.dataMgr.GetFactionData("neutral"))
+      ? sof[method](turret, reference.dataMgr.GetGenericData(),
+        EveSOFDataFaction.generateFactionData(reference.dataMgr.GetFactionData("neutral")))
       : sof[method](turret, method.endsWith("DNA") ? DNA : "neutral");
     await started.promise;
     assert.deepEqual(applied, [], "no parameter callback before material acquisition");
@@ -147,7 +148,8 @@ test("supplied faction projections acquire their own material overrides", async 
   const catalog = data();
   const reference = new EveSOF();
   const edited = data();
-  edited.faction[0].areaTypes.Primary.material1 = "override";
+  // The primary area (type 0) of the faction record.
+  edited.faction[0].areaTypes.materials[0].material1 = "override";
   reference.dataMgr.SetData(edited);
   const materialGate = gate(), entered = gate();
   const paths = [];
@@ -164,7 +166,7 @@ test("supplied faction projections acquire their own material overrides", async 
   } } }));
   const applied = [];
   const pending = sof.ApplyFactionToTurretShader({ ApplySofTurretMaterial: resolve => applied.push(resolve("Mtl1Diffuse")) },
-    reference.dataMgr.GetGenericData(), reference.dataMgr.GetFactionData("neutral"));
+    reference.dataMgr.GetGenericData(), EveSOFDataFaction.generateFactionData(reference.dataMgr.GetFactionData("neutral")));
   assert.equal(await Promise.race([entered.promise.then(() => true), pending.then(() => false)]), true,
     "supplied projection material must be acquired before applying parameters");
   assert.deepEqual(applied, []);

@@ -1,6 +1,7 @@
 import { meta } from "#schema";
 import { normalizeResourcePath } from "#utils/path";
 import { EveSOFData } from "./EveSOFData.js";
+import { EveSOFDataFaction } from "./faction/EveSOFDataFaction.js";
 import * as CcpLog from "#logging";
 import { blue } from "#blue";
 
@@ -654,16 +655,17 @@ export class CjsSofLibraryBuilder
    */
   async _EnsureFactionDependencies(name, options)
   {
-    const managedFaction = this._dataMgr.GetFactionData(name);
-    if (!managedFaction) return;
-    await this._EnsureFactionProjectionDependencies(managedFaction, options);
+    const faction = this._dataMgr.GetFactionData(name);
+    if (faction === null) return;
+    await this._EnsureFactionProjectionDependencies(EveSOFDataFaction.generateFactionData(faction), options);
   }
 
   /**
-   * Acquires dependencies of the exact projection passed to turret assembly.
-   * Custom: callers can supply edited projections independently of the catalog.
+   * Acquires dependencies of the exact FactionData passed to turret assembly.
+   * Custom: callers can supply edited FactionData independently of the catalog.
    *
-   * @param {object} managedFaction A faction projection, as `EveSOFDataMgr.GetFactionData` returns it.
+   * @param {import("./faction/EveSOFDataFaction.js").FactionData} managedFaction A faction's FactionData
+   *   (`EveSOFDataFaction.generateFactionData`).
    * @param {CjsSofLoadOptions} options How the records are loaded.
    * @returns {Promise<void>} Resolves once its materials and default pattern are fetched.
    */

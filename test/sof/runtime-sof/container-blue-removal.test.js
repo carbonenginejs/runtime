@@ -170,7 +170,7 @@ test("actual manager consumes model-free material and faction area containers", 
   const material = manager.GetMaterialData("testMaterial");
   assert.deepEqual(material.parameters.get("Paint"), [1, 2, 3, 4]); assert.deepEqual(material.parameters.get("Scale"), [2, 3, 0, 0]);
   assert.deepEqual(material.parameters.get("Roughness"), [0.5, 0.5, 0.5, 0.5]);
-  const area = manager.GetFactionData("testFaction").areaMaterials;
+  const area = EveSOFDataFaction.generateFactionData(manager.GetFactionData("testFaction")).areaMaterials;
   assert.equal(area.materialNames.get("0:0"), "testMaterial"); assert.equal(area.materialNames.get("0:1"), "paint");
   assert.equal(area.materialNames.get("10:3"), "trim"); assert.equal(area.glowColor.get("0:GeneralGlowColor"), 0);
   assert.equal(area.materialNames.has("5:0"), false);

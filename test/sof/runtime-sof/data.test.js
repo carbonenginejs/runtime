@@ -1,4 +1,4 @@
-import { material, race } from "../../support/sofResMan.js";
+import { factionRecord, material, race } from "../../support/sofResMan.js";
 import { getRegisteredClassName } from "../../../npm/dist/blue/exposure/className.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -937,7 +937,7 @@ test("SOF manager projections copy authored vectors and per-application layers",
   const { EveSOFDataMgr } = await import("../../../npm/dist/sof/EveSOFDataMgr.js");
   const data = {
     hull: [{ name: "rifter", geometryResFilePath: "res:/model/rifter.gr2", opaqueAreas: [] }],
-    faction: [{ name: "minmatar" }],
+    faction: [factionRecord({ name: "minmatar" })],
     race: [race({ name: "minmatar" })],
     material: [material({ name: "rust", parameters: [{ name: "PaintColor", value: [1, 2, 3, 4] }] })],
     pattern: [{
@@ -982,8 +982,8 @@ test("SOF manager lists names as keyed and projects one pattern's hull applicati
       { name: "Ab1_T1", opaqueAreas: [], typed: new Uint16Array([7, 8]), model },
     ],
     faction: [
-      { name: "Amarr" },
-      { name: "amarr" },
+      factionRecord({ name: "Amarr" }),
+      factionRecord({ name: "amarr" }),
     ],
     race: [race({ name: "Amarr" })],
     material: [material({

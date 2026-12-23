@@ -4,9 +4,36 @@ import { IRoot } from "#exposure/IRoot";
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
 import { type } from "#schema";
 import { BlueList } from "#blue";
+import { ccpHashFnv1 } from "#utils";
 import { EveSOFDataFactionChild } from "./EveSOFDataFactionChild.js";
+import { EveSOFDataFactionColorSet } from "./EveSOFDataFactionColorSet.js";
 import { EveSOFDataFactionPlaneSet } from "./EveSOFDataFactionPlaneSet.js";
 import { EveSOFDataFactionSpotlightSet } from "./EveSOFDataFactionSpotlightSet.js";
+import { EveSOFDataArea } from "../shared/EveSOFDataArea.js";
+import { EveSOFDataLogoSet } from "../shared/EveSOFDataLogoSet.js";
+import { EveSOFDataTexture } from "../shared/EveSOFDataTexture.js";
+import { EveSOFUtils } from "../shared/EveSOFUtils.js";
+
+/**
+ * A faction as the SOF data manager keeps it (Carbon EveSOFDataMgr::FactionData, EveSOFDataMgr.h).
+ *
+ * @typedef {object} FactionData
+ * @property {string} resPathInsert The faction's res path insert.
+ * @property {number[]} materialUsageList The material slot each of the four materials uses.
+ * @property {{colors: number[][]}} colorData One colour per colour type.
+ * @property {{logos: Array<{textures: Map<string, {resFilePath: string}>}>}} logoSetData One logo per logo type.
+ * @property {Set<number>} visibilityData The FNV1 hash of each visibility group the faction shows.
+ * @property {Map<number, {coneColor: number[], flareColor: number[], spriteColor: number[]}>} spotlightSetsColors
+ *   Spotlight set colours by group index.
+ * @property {Map<number, {color: number[]}>} planeSetsColors Plane set colours by group index.
+ * @property {Map<number, {isVisible: boolean}>} childData Child visibility by group index.
+ * @property {{materialNames: Map<string, string>, glowColor: Map<string, number>}} areaMaterials Each area's material
+ *   names by `area:slot` and its glow colour type by `area:GeneralGlowColor`.
+ * @property {import("../shared/EveSOFUtils.js").PatternLayerData} defaultPatternInfo The default pattern layer.
+ * @property {string} defaultPatternLayer1MaterialName The default pattern's first layer material.
+ * @property {string} defaultPatternLayer2MaterialName The default pattern's second layer material.
+ * @property {string} defaultPatternName The default pattern's name.
+ */
 
 /** Aggregates a faction's area, color, logo, pattern, material-slot, visibility, plane, spotlight, child, and resource-path configuration. */
 @be.define({
@@ -159,4 +186,108 @@ export class EveSOFDataFaction extends IRoot
     return this.spotlightSets.find(value => value.groupIndex === groupIndex) ?? null;
   }
 
+  /**
+   * Carbon: EveSOFDataMgr::GenerateFactionData (EveSOFDataMgr.cpp:1266-1393). The faction's FactionData: its res path
+   * insert and material usage, its colours and logos by type, its visibility group hashes, its spotlight and plane set
+   * colours and child visibility by group index, its area materials and its default pattern.
+   *
+   * Ours: Carbon's data manager keeps this for each faction from load; ours generates it when a caller asks.
+   * @param {EveSOFDataFaction} faction The faction record.
+   * @returns {FactionData} The faction's data.
+   */
+  static generateFactionData(faction)
+  {
+    // cpp:1277-1286: zeros unless the faction has a colour set.
+    const { ColorType } = EveSOFDataFactionColorSet;
+    const colors = new Array(ColorType.TYPE_MAX);
+    for (let type = 0; type < ColorType.TYPE_MAX; type++)
+    {
+      colors[type] = faction.colorSet !== null ? Array.from(faction.colorSet.colors[type]) : [ 0, 0, 0, 0 ];
+    }
+
+    // cpp:1288-1312: every logo type, with the textures of those the set has.
+    const { LogoType } = EveSOFDataLogoSet;
+    const logos = new Array(LogoType.TYPE_MAX);
+    for (let type = 0; type < LogoType.TYPE_MAX; type++)
+    {
+      const logo = faction.logoSet !== null ? faction.logoSet.logos[type] : null;
+      logos[type] = { textures: logo !== null ? EveSOFDataTexture.getTextureDataByName(logo.textures) : new Map() };
+    }
+
+    // cpp:1314-1324.
+    const visibilityData = new Set();
+    if (faction.visibilityGroupSet !== null)
+    {
+      const groups = faction.visibilityGroupSet.visibilityGroups;
+      for (let index = 0; index < groups.length; index++) visibilityData.add(ccpHashFnv1(groups[index].str));
+    }
+
+    // cpp:1326-1361: a later set or child of a group index replaces an earlier one.
+    const spotlightSetsColors = new Map();
+    for (let index = 0; index < faction.spotlightSets.length; index++)
+    {
+      const set = faction.spotlightSets[index];
+      spotlightSetsColors.set(set.groupIndex, {
+        coneColor: Array.from(set.coneColor),
+        flareColor: Array.from(set.flareColor),
+        spriteColor: Array.from(set.spriteColor)
+      });
+    }
+    const planeSetsColors = new Map();
+    for (let index = 0; index < faction.planeSets.length; index++)
+    {
+      const set = faction.planeSets[index];
+      planeSetsColors.set(set.groupIndex, { color: Array.from(set.color) });
+    }
+    const childData = new Map();
+    for (let index = 0; index < faction.children.length; index++)
+    {
+      const child = faction.children[index];
+      childData.set(child.groupIndex, { isVisible: child.isVisible });
+    }
+
+    return {
+      resPathInsert: faction.resPathInsert,
+      materialUsageList: [
+        faction.materialUsageMtl1,
+        faction.materialUsageMtl2,
+        faction.materialUsageMtl3,
+        faction.materialUsageMtl4
+      ],
+      colorData: { colors },
+      logoSetData: { logos },
+      visibilityData,
+      spotlightSetsColors,
+      planeSetsColors,
+      childData,
+      areaMaterials: generateAreaMaterials(faction.areaTypes),
+      // cpp:1388-1392.
+      defaultPatternInfo: EveSOFUtils.generatePatternLayerData(faction.defaultPattern, null),
+      defaultPatternLayer1MaterialName: faction.defaultPatternLayer1MaterialName,
+      defaultPatternLayer2MaterialName: faction.defaultPatternLayer2MaterialName,
+      defaultPatternName: faction.defaultPatternName
+    };
+  }
+
+}
+
+// EveSOFDataMgr.cpp:1363-1386: each area's named materials by area and slot, and its glow colour type.
+function generateAreaMaterials(areaTypes)
+{
+  const areaMaterials = { materialNames: new Map(), glowColor: new Map() };
+  if (areaTypes === null) return areaMaterials;
+
+  for (let areaType = 0; areaType < EveSOFDataArea.AreaType.TYPE_MAX; areaType++)
+  {
+    const areaMaterial = areaTypes.materials[areaType];
+    if (areaMaterial === null) continue;
+
+    const names = [ areaMaterial.material1, areaMaterial.material2, areaMaterial.material3, areaMaterial.material4 ];
+    for (let slot = 0; slot < names.length; slot++)
+    {
+      if (names[slot] !== "") areaMaterials.materialNames.set(`${areaType}:${slot}`, names[slot]);
+    }
+    areaMaterials.glowColor.set(`${areaType}:GeneralGlowColor`, areaMaterial.colorType);
+  }
+  return areaMaterials;
 }

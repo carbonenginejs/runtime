@@ -23,8 +23,6 @@ import { EveSOFDataRace } from "./race/EveSOFDataRace.js";
 // glow belongs, about ten times too dark.
 const { TYPE_HULL } = EveSOFDataFactionColorSet.ColorType;
 
-const LOGO_KEYS = Object.freeze(["Primary", "Secondary", "Tertiary", "Marking_01", "Marking_02"]);
-
 
 /**
  * Owns the CPU-side SOF lookup tables consumed by EveSOFDNA and EveSOF.
@@ -171,7 +169,7 @@ export class EveSOFDataMgr extends IRoot
 
     this._clear();
     if (!indexNamed(data.hull, this._hullData, projectHull)) return false;
-    if (!indexNamed(data.faction, this._factionData, projectFaction)) return false;
+    if (!indexNamed(data.faction, this._factionData, null)) return false;
     if (!indexNamed(data.race, this._raceData, null)) return false;
     if (!indexNamed(data.material, this._materialData, null)) return false;
     if (!indexNamed(data.pattern, this._patternData, projectPattern)) return false;
@@ -235,18 +233,18 @@ export class EveSOFDataMgr extends IRoot
   }
 
   /**
-   * Returns the normalized faction projection for an exact key, or null when
-   * absent.
+   * Returns the faction record with an exact key, or null when absent.
    *
-   * @adapted the record is prepared on its first request and the result kept
-   *   (see `SetData`); Carbon prepared it at load.
+   * @adapted Returns the faction record, which callers read directly; Carbon returns the FactionData it generated at load (EveSOFDataFaction.generateFactionData).
    * @param {string} name The faction's name.
-   * @returns {object|null} The prepared faction projection, or null when no faction has that name.
+   * @returns {import("./faction/EveSOFDataFaction.js").EveSOFDataFaction|null} The faction record, or null when no
+   *   faction has that name.
    * @carbon
    */
   GetFactionData(name)
   {
-    return getProjection(this._factionData.get(String(name)));
+    const entry = this._factionData.get(String(name));
+    return entry !== undefined ? entry.record : null;
   }
 
   /**
@@ -555,7 +553,7 @@ export class EveSOFDataMgr extends IRoot
    */
   UpdateFaction(name, value)
   {
-    return updateNamed(this._factionData, name, value, projectFaction);
+    return updateNamed(this._factionData, name, value, null);
   }
 
   /**
@@ -898,76 +896,6 @@ function getStableClassName(value)
 {
   const info = ClassInfo.getData(value.constructor);
   return info !== null ? info.classId : String(value._sourceClassName ?? "");
-}
-
-function projectFaction(value)
-{
-  const logos = LOGO_KEYS.map((key, type) =>
-  {
-    const logo = selectNamedSlot(value.logoSet, key, "logos", type);
-    return { textures: projectTextureMap(logo ? logo.textures : null) };
-  });
-  const visibilityGroups = (value.visibilityGroupSet && Array.isArray(value.visibilityGroupSet.visibilityGroups)
-    ? value.visibilityGroupSet.visibilityGroups
-    : []).map(item => String(item.str ?? ""));
-  const visibilityData = new Set(visibilityGroups.map(name => ccpHashFnv1(name)));
-  const spotlightSetsColors = new Map();
-  for (const set of Array.isArray(value.spotlightSets) ? value.spotlightSets : [])
-  {
-    if (!set) continue;
-    spotlightSetsColors.set(Number(set.groupIndex ?? -1), {
-      coneColor: copyArray(set.coneColor, [0, 0, 0, 0]),
-      flareColor: copyArray(set.flareColor, [0, 0, 0, 0]),
-      spriteColor: copyArray(set.spriteColor, [0, 0, 0, 0])
-    });
-  }
-  const planeSetsColors = new Map();
-  for (const set of Array.isArray(value.planeSets) ? value.planeSets : [])
-  {
-    if (!set) continue;
-    planeSetsColors.set(Number(set.groupIndex ?? -1), {
-      color: copyArray(set.color, [0, 0, 0, 0])
-    });
-  }
-  const factionChildren = new Map();
-  for (const child of Array.isArray(value.children) ? value.children : [])
-  {
-    if (!child) continue;
-    factionChildren.set(Number(child.groupIndex ?? -1), {
-      groupIndex: Number(child.groupIndex ?? -1),
-      name: String(child.name ?? ""),
-      isVisible: child.isVisible === true
-    });
-  }
-  return {
-    ...value,
-    colorData: {
-      colors: value.colorSet
-        ? FACTION_COLOR_KEYS.map((key, index) =>
-        {
-          const color = selectNamedSlot(value.colorSet, key, "colors", index);
-          return isVector4(color) ? copyVector(color) : factionColorDefault(index);
-        })
-        : FACTION_COLOR_KEYS.map(() => [0, 0, 0, 0])
-    },
-    areaMaterials: projectAreaMaterials(value.areaTypes),
-    visibilityGroups,
-    logoSetData: { logos },
-    visibilityData,
-    spotlightSetsColors,
-    planeSetsColors,
-    factionChildren,
-    materialUsageList: [
-      value.materialUsageMtl1 ?? 0,
-      value.materialUsageMtl2 ?? 1,
-      value.materialUsageMtl3 ?? 2,
-      value.materialUsageMtl4 ?? 3
-    ],
-    defaultPatternInfo: projectPatternLayer(value.defaultPattern, null),
-    defaultPatternLayer1MaterialName: String(value.defaultPatternLayer1MaterialName ?? ""),
-    defaultPatternLayer2MaterialName: String(value.defaultPatternLayer2MaterialName ?? ""),
-    defaultPatternName: String(value.defaultPatternName ?? "")
-  };
 }
 
 function projectTextureMap(values)
@@ -1451,134 +1379,12 @@ function projectGenericShader(value)
   };
 }
 
-const AREA_MATERIAL_KEYS = Object.freeze([
-  "Primary",
-  "Glass",
-  "Sails",
-  "Reactor",
-  "Darkhull",
-  "Wreck",
-  "Rock",
-  "Monument",
-  "Ornament",
-  "SimplePrimary",
-  "Turret"
-]);
-
-const FACTION_COLOR_KEYS = Object.freeze([
-  "Primary",
-  "Secondary",
-  "Tertiary",
-  "Black",
-  "White",
-  "Yellow",
-  "Orange",
-  "Red",
-  "Blue",
-  "Green",
-  "Cyan",
-  "Fire",
-  "Hull",
-  "Glass",
-  "Reactor",
-  "Darkhull",
-  "Booster",
-  "Killmark",
-  "PrimaryLight",
-  "SecondaryLight",
-  "TertiaryLight",
-  "WhiteLight",
-  "PrimaryHologram",
-  "SecondaryHologram",
-  "TertiaryHologram",
-  "State0",
-  "State1",
-  "State2",
-  "State3",
-  "StateVulnerable",
-  "StateInvulnerable",
-  "PrimaryForcefield",
-  "SecondaryForcefield",
-  "PrimaryBanner",
-  "PrimaryFx",
-  "SecondaryFx",
-  "PrimarySpotlight",
-  "SecondarySpotlight",
-  "TertiarySpotlight",
-  "PrimaryBillboard",
-  "PrimaryWarpFx",
-  "PrimaryAttackFX",
-  "PrimarySiegeFX",
-  "PrimaryDockedFX"
-]);
-
-function factionColorDefault(index)
-{
-  switch (index)
-  {
-    case 39: return [2.5, 2.5, 2.5, 2.5];
-    case 40: return [1, 99 / 255, 51 / 255, 1];
-    case 41: return [1, 24 / 255, 11 / 255, 1];
-    case 42: return [1, 94 / 255, 45 / 255, 1];
-    case 43: return [76 / 255, 130 / 255, 226 / 255, 1];
-    default: return [0, 0, 0, 1];
-  }
-}
-
 function createAreaMaterialData()
 {
   return {
     materialNames: new Map(),
     glowColor: new Map()
   };
-}
-
-function projectAreaMaterials(areaTypes)
-{
-  const result = createAreaMaterialData();
-  if (!areaTypes) return result;
-  AREA_MATERIAL_KEYS.forEach((key, areaType) =>
-    mergeAreaMaterial(result, selectNamedSlot(areaTypes, key, "materials", areaType), areaType));
-  return result;
-}
-
-/**
- * Reads one type-indexed slot (an area material, faction colour or logo) from
- * any of the three shapes that reach these projections:
- * - a class instance stores Carbon's array (`m_materials[TYPE_MAX]` and the
- *   like), indexed by the type enum, as Carbon reads it (EveSOFDataMgr.cpp:1284-1371);
- * - an exported values bag carries the exposed slot names ("Primary", "Glass");
- * - the decoded data.black payload carries a lowercase-keyed child map.
- *
- * @param {object|null} container Area, colour or logo set in any shape.
- * @param {string} key Exposed slot name.
- * @param {string} mapName Storage member name ("materials", "colors", "logos").
- * @param {number} index Type enum value.
- * @returns {*} The slot value, or null.
- */
-function selectNamedSlot(container, key, mapName, index)
-{
-  if (!container) return null;
-  if (container[key] !== undefined && container[key] !== null) return container[key];
-  const slots = container[mapName];
-  if (!slots) return null;
-  if (Array.isArray(slots)) return slots[index] ?? null;
-  const lowercase = key.toLowerCase();
-  const direct = slots instanceof Map ? slots.get(lowercase) ?? slots.get(key) : slots[lowercase] ?? slots[key];
-  if (direct !== undefined && direct !== null) return direct;
-
-  // CASE-INSENSITIVE AGAINST THE SLOT KEYS. Carbon indexes a colour set by
-  // the type enum (EveSOF.cpp:1103-1108, 1287), so a name's casing never
-  // mattered there. Here the slot keys are camelCase ("primarySpotlight")
-  // and the requested names mix PascalCase and acronyms ("PrimarySpotlight",
-  // "PrimaryFx", "PrimaryAttackFX"); lower-casing only the request found
-  // single-word types and sent every multi-word one to the black default.
-  const entries = slots instanceof Map ? slots.entries() : Object.entries(slots);
-  for (const [ slotKey, value ] of entries)
-  {
-    if (String(slotKey).toLowerCase() === lowercase) return value ?? null;
-  }
-  return null;
 }
 
 function projectSingleAreaMaterial(value, areaType)
@@ -1613,11 +1419,6 @@ function areaMaterialName(value, key)
   if (!value) return "";
   if (typeof value === "string") return value;
   return String(value[key] ?? value.name ?? value.str ?? "");
-}
-
-function isVector4(value)
-{
-  return value && typeof value !== "string" && typeof value.length === "number" && value.length === 4;
 }
 
 function copyVector(value)

@@ -22,4 +22,5 @@ export { EveSOFDataSpotLightAttachment } from "./EveSOFDataSpotLightAttachment.j
 export { EveSOFDataTexture } from "./EveSOFDataTexture.js";
 export { EveSOFDataTransform } from "./EveSOFDataTransform.js";
 export { EveSofDataMeshInstance } from "./EveSofDataMeshInstance.js";
+export { EveSOFUtils } from "./EveSOFUtils.js";
 export { EveSOFUtilsParameterName } from "./EveSOFUtilsParameterName.js";
