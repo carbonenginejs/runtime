@@ -1485,19 +1485,23 @@ test("GetGoodDamageLocatorIndex keeps Carbon's 0/0 distance fit for equidistant 
 test("EveSpaceObject2 transforms locator records and freezes high detail meshes", () =>
 {
   const object = new EveSpaceObject2();
-  const authored = [
-    { position: [1, 0, 0], direction: [0, 0, 0, 1], boneIndex: 0 },
-    [[0, 2, 0], [0, 0, 0, 1], 5]
-  ];
-  // Locator records and (position, rotation, boneIndex) tuples are both
-  // accepted; results are always tuples, as the Carbon script surface emits.
-  const passthrough = object.TransformLocators(authored);
-  assert.equal(passthrough.length, 2);
-  assertVecNear(passthrough[0][0], [1, 0, 0]);
-  assertVecNear(passthrough[1][0], [0, 2, 0]);
-  assertVecNear(passthrough[0][1], [0, 0, 0, 1]);
-  assert.equal(passthrough[0][2], 0);
-  assert.equal(passthrough[1][2], 5);
+  // Carbon picks the form once, for the whole argument (EveSpaceObject2_Blue.cpp:68-144): a Locator structure
+  // list, or a sequence of (position, rotation, boneIndex) tuples. Results are always tuples.
+  const records = new EveLocatorSets();
+  records.Set("authored", [ { position: [1, 0, 0], direction: [0, 0, 0, 1], boneIndex: 0 } ]);
+  const fromList = object.TransformLocators(records.GetLocators());
+  assert.equal(fromList.length, 1);
+  assertVecNear(fromList[0][0], [1, 0, 0]);
+  assertVecNear(fromList[0][1], [0, 0, 0, 1]);
+  assert.equal(fromList[0][2], 0);
+  const fromTuples = object.TransformLocators([ [[0, 2, 0], [0, 0, 0, 1], 5] ]);
+  assert.equal(fromTuples.length, 1);
+  assertVecNear(fromTuples[0][0], [0, 2, 0]);
+  assert.equal(fromTuples[0][2], 5);
+  // A plain array is the tuple form, so a locator record in it is not read as one.
+  assert.throws(
+    () => object.TransformLocators([ { position: [1, 0, 0], direction: [0, 0, 0, 1], boneIndex: 0 } ]),
+    TypeError);
 
   // Model transform: translation adds, then rotation spins position and
   // pre-multiplies the record rotation (sampled at the time origin).
@@ -1514,7 +1518,7 @@ test("EveSpaceObject2 transforms locator records and freezes high detail meshes"
       out.set([0, 0.7071067811865476, 0, 0.7071067811865476]);
     }
   };
-  const moved = object.TransformLocators([{ position: [1, 0, 0], direction: [0, 0, 0, 1], boneIndex: 0 }]);
+  const moved = object.TransformLocators(records.GetLocators());
   assertVecNear(moved[0][0], [3, 0, -1], 1e-6);
   assertVecNear(moved[0][1], [0, 0.7071067811865476, 0, 0.7071067811865476], 1e-6);
 

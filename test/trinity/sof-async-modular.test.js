@@ -46,7 +46,6 @@ test("concurrent modular sessions retain both parts and allocate distinct IDs af
   const a = add(first), b = add(second);
   await nextTurn();
   assert.equal(parts(owner).length, 0, "no edits while data is pending");
-  assert.throws(() => first.Create(new EveStation2(), sof), /edit is pending/);
   ready.resolve();
   assert.deepEqual(await Promise.all([a, b]), [1, 2]);
   assert.deepEqual(parts(owner).map(part => part.partId), [1, 2]);

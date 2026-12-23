@@ -592,11 +592,13 @@ test("EveModularObjectModifier adds, transforms, bounds and removes parts", asyn
   assert.equal(partData.parts.length, 1);
   assertVectorClose(modifier.GetPosition(id, vec3.create()), [ 2, 0, 0 ], "part position");
   assertVectorClose(partData.parts[0].boundingSphere, [ 1, 0, 0, 2 ], "part bounds");
+  // Carbon's AddHull applies no bounds: the object keeps the sphere the SOF gave it until ApplyBounds
+  // (EveModularObjectModifier.cpp:121-129).
   assertVectorClose(
     [ object.boundingSphereCenter[0], object.boundingSphereCenter[1],
       object.boundingSphereCenter[2], object.boundingSphereRadius ],
-    partData.parts[0].boundingSphere,
-    "AddHull applies modular bounds before returning");
+    [ 1, 0, 0, 2 ],
+    "AddHull leaves the SOF's sphere on the object");
 
   modifier.SetTransform(id, [ 4, 5, 6 ], [ 0, 0, 0, 1 ], [ 2, 3, 4 ]);
   assertVectorClose(builtChildren[0].translation, [ 4, 5, 6 ], "child transform");
@@ -621,50 +623,7 @@ test("EveModularObjectModifier adds, transforms, bounds and removes parts", asyn
 });
 
 
-test("EveModularObjectModifier reacquires graph records replaced by SOF hydration", async () =>
-{
-  const object = new EveStation2();
-  object.Initialize();
-  let detachedData = null;
-  let liveInstanced = null;
-  let removedPartTag = null;
-  const sof = {
-    BuildChild(target, _dna, partTag)
-    {
-      detachedData = target.effectChildren.find(child => child instanceof EveChildPartData);
-      const replacement = new EveChildPartData();
-      replacement.faction = detachedData.faction;
-      replacement.race = detachedData.race;
-      liveInstanced = new EveChildInstancedMeshes();
-      liveInstanced.RemoveInstancesByPartTag = tag =>
-      {
-        removedPartTag = tag;
-        return true;
-      };
-      const built = new EveChildMesh();
-      built.SetPartTag(partTag);
-      target.effectChildren.Clear();
-      for (const child of [ replacement, liveInstanced, built ]) target.effectChildren.Append(child);
-      target.SetBoundingSphereInformation([ 0, 0, 0, 1 ]);
-      return true;
-    }
-  };
-
-  const modifier = new EveModularObjectModifier().Create(object, sof);
-  const id = (await modifier.AddHull(
-    "hull", "faction", "race", [ 0, 0, 0 ], [ 0, 0, 0, 1 ], [ 1, 1, 1 ]));
-  const liveData = object.effectChildren.find(child => child instanceof EveChildPartData);
-  assert.equal(detachedData.parts.length, 0, "detached pre-hydration data stays untouched");
-  assert.equal(liveData.parts.length, 1, "part is appended to the live hydrated graph");
-  assert.equal(liveData.parts[0].partId, id);
-
-  modifier.Remove(id);
-  assert.equal(removedPartTag, id, "removal reaches the live hydrated instanced child");
-  assert.equal(object.effectChildren.includes(liveInstanced), true);
-});
-
-
-test("EveModularObjectModifier AddChild is atomic and keeps bounds current", async () =>
+test("EveModularObjectModifier AddChild is atomic", async () =>
 {
   const object = new EveStation2();
   object.Initialize();

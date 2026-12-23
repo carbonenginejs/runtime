@@ -66,9 +66,7 @@ export class EveModularObjectModifier extends IRoot
   /**
    * Opens an edit session and creates persistent part data when absent.
    *
-   * @adapted edits queue behind async loads, so replacing a session with one pending throws; returns this where Carbon
-   *   returns nothing; part data and instanced meshes the object lacks are cleared, where Carbon keeps the ones an
-   *   earlier Create found.
+   * @adapted returns this where Carbon returns nothing.
    * @carbon
    * @param {EveSpaceObject2} object The object to edit.
    * @param {EveSOF} sof The SOF service that builds hulls.
@@ -76,20 +74,31 @@ export class EveModularObjectModifier extends IRoot
    */
   Create(object, sof)
   {
-    if (this._object && EveModularObjectModifier._pendingEdits.has(this._object))
-    {
-      throw new Error("Cannot replace a modular edit session while an edit is pending.");
-    }
     this._object = object;
     this._sof = sof;
-    this._data = object.effectChildren.find(child => BeClasses.DynamicCast(child, EveChildPartData) !== null) ?? null;
+    for (const child of object.effectChildren)
+    {
+      const partData = BeClasses.DynamicCast(child, EveChildPartData);
+      if (partData)
+      {
+        this._data = partData;
+        break;
+      }
+    }
     if (!this._data)
     {
       this._data = new EveChildPartData();
       object.AddToEffectChildrenList(this._data);
     }
-    this._instancedMeshes = object.effectChildren.find(
-      child => BeClasses.DynamicCast(child, EveChildInstancedMeshes) !== null) ?? null;
+    for (const child of object.effectChildren)
+    {
+      const instancedMeshes = BeClasses.DynamicCast(child, EveChildInstancedMeshes);
+      if (instancedMeshes)
+      {
+        this._instancedMeshes = instancedMeshes;
+        break;
+      }
+    }
     return this;
   }
 
@@ -118,10 +127,8 @@ export class EveModularObjectModifier extends IRoot
   /**
    * Completes one serialized native hull edit after awaiting its SOF build.
    *
-   * @adapted browser loads are async, so the SOF build is awaited, under AddHull's queue; the part data and instanced
-   *   meshes are both reacquired after it, where Carbon looks only for instanced meshes it does not have; BuildChild is
-   *   given no armor damage effect cache; _AssertReady throws without a Create; ApplyBounds runs after the edit where
-   *   Carbon applies bounds in its destructor.
+   * @adapted browser loads are async, so the SOF build is awaited, under AddHull's queue; BuildChild is given no armor
+   *   damage effect cache.
    * @carbon
    * @param {string} hullName The SOF hull name.
    * @param {string} factionName The SOF faction; empty uses the part data's faction.
@@ -133,7 +140,6 @@ export class EveModularObjectModifier extends IRoot
    */
   async _AddHull(hullName, factionName, raceName, position, rotation, scale)
   {
-    this._AssertReady();
     const id = this._AllocatePartId();
     const dna = `${hullName}:${factionName || this._data.faction}:${raceName || this._data.race}`;
     if (!await this._sof.BuildChild(this._object, dna, id, scale, rotation, position))
@@ -142,19 +148,27 @@ export class EveModularObjectModifier extends IRoot
     }
 
     // Carbon registers every effect child with the quad renderer after the
-    // build (EveModularObjectModifier.cpp:102-105).
+    // build (EveModularObjectModifier.cpp:104-107).
     for (const child of this._object.effectChildren)
     {
       child.RegisterWithQuadRenderer(Tr2QuadRenderer.Instance());
     }
 
-    // Runtime SOF composes through GetValues/SetValues and may replace the
-    // whole child list. Reacquire graph-owned records before mutating them.
-    this._data = this._object.effectChildren.find(
-      child => BeClasses.DynamicCast(child, EveChildPartData) !== null) ?? null;
-    this._instancedMeshes = this._object.effectChildren.find(
-      child => BeClasses.DynamicCast(child, EveChildInstancedMeshes) !== null) ?? null;
+    if (!this._instancedMeshes)
+    {
+      for (const child of this._object.effectChildren)
+      {
+        const instancedMesh = BeClasses.DynamicCast(child, EveChildInstancedMeshes);
+        if (instancedMesh)
+        {
+          this._instancedMeshes = instancedMesh;
+          break;
+        }
+      }
+    }
 
+    // The SOF set the object's sphere to the part's (cpp:121-123): the part keeps it, and ApplyBounds recalculates
+    // the object's bounds from all the parts.
     const part = new EveChildPartDataPartData();
     part.partId = id;
     vec3.copy(part.position, position);
@@ -168,7 +182,6 @@ export class EveModularObjectModifier extends IRoot
     this._data.parts.push(part);
     this._object.InvalidateMergedLocators("structure");
     this._UpdateImpactOverlayLocatorCount();
-    this.ApplyBounds();
     return id;
   }
 
@@ -194,11 +207,10 @@ export class EveModularObjectModifier extends IRoot
   }
 
   /**
-   * Completes one serialized child load before updating tags, records and bounds.
+   * Completes one serialized child load before updating tags and records.
    *
    * @adapted browser loads are async, so the child load is awaited before the part is recorded, under AddChild's queue;
-   *   the loaded object is cast afterwards where LoadObject<EveSpaceObjectChild> casts; _AssertReady throws without a
-   *   Create; ApplyBounds runs after the edit where Carbon applies bounds in its destructor.
+   *   the loaded object is cast afterwards where LoadObject<EveSpaceObjectChild> casts.
    * @carbon
    * @param {string} resourcePath The child's file.
    * @param {ArrayLike<number>} position The part's position (vec3).
@@ -208,7 +220,6 @@ export class EveModularObjectModifier extends IRoot
    */
   async _AddChild(resourcePath, position, rotation, scale)
   {
-    this._AssertReady();
     const child = BeClasses.DynamicCast(await blue.resMan.LoadObject(resourcePath), EveSpaceObjectChild);
     if (!child) return EveModularObjectModifier.INVALID_PART_TAG;
 
@@ -226,7 +237,6 @@ export class EveModularObjectModifier extends IRoot
     vec3.copy(part.scale, scale);
     this._data.parts.push(part);
     this._object.InvalidateMergedLocators("structure");
-    this.ApplyBounds();
     return id;
   }
 

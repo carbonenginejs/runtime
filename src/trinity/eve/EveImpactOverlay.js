@@ -1115,9 +1115,9 @@ export class EveImpactOverlay extends IInitialize
   /**
    * Ages shield impacts and rebuilds the shared damage rows.
    *
-   * @adapted a reused owner record and stored callback stand in for Carbon's per-call OwnerInfo and lambda; reads the
-   *   parent's estimatedPixelDiameter field where Carbon calls GetEstimatedPixelDiameter; the impacts are a Map walked
-   *   in insertion order where Carbon's std::map walks in index order.
+   * @adapted a reused owner record and stored callback stand in for Carbon's per-call OwnerInfo and lambda; the impacts
+   *   are a Map walked in insertion order where Carbon's std::map walks in index order, the same order because
+   *   AllocateImpactIndex hands indices out rising.
    * @carbon
    * @param {EveUpdateContext} updateContext The frame's update context.
    * @param {EveSpaceObject2} parent The space object this overlay belongs to.
@@ -1136,7 +1136,7 @@ export class EveImpactOverlay extends IInitialize
 
     const info = this._ownerInfo;
     parent.GetBoundingSphere(info.boundingSphere);
-    info.estimatedPixelDiameter = parent.estimatedPixelDiameter;
+    info.estimatedPixelDiameter = parent.GetEstimatedPixelDiameter();
     info.isInFrustum = parent.IsInFrustum();
     this._ownerParent = parent;
     info.getDamageLocatorPositionOS = this._getOwnerDamageLocatorPositionOS;

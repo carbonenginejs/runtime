@@ -72,6 +72,7 @@ import { EveCollectAreas } from "../child/EveSpaceObjectChild.js";
 import { EveGetLocatorPose, EveLocatorSets } from "../locator/EveLocatorSets.js";
 import { Locator } from "../locator/Locator.js";
 import { Copier } from "#exposure/Copier";
+import { BlueStructureList } from "#exposure/BlueStructureList";
 import { ITr2Renderable } from "../../core/ITr2Renderable.js";
 import { Tr2RenderReason } from "../../generated/trinityCore/enums.js";
 import { IEveEffectChildrenOwner } from "../child/IEveEffectChildrenOwner.js";
@@ -5383,6 +5384,19 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
+   * The estimated on-screen pixel diameter, a number even when the object is not in the frustum
+   * (EveSpaceObject2.cpp:3847-3855).
+   *
+   * @implemented
+   * @carbon
+   * @returns {number} The estimated pixel diameter.
+   */
+  GetEstimatedPixelDiameter()
+  {
+    return this.estimatedPixelDiameter;
+  }
+
+  /**
    * Gets the bounding sphere center, preferring the dynamic skinned sphere
    * when one is published.
    *
@@ -5725,28 +5739,42 @@ export class EveSpaceObject2 extends IInitialize
   /**
    * Applies bone and model transforms to locators and returns
    * [position, rotation, boneIndex] tuples, as the Carbon script surface
-   * does (TransformLocators maps to PyTransformLocators). Accepts either
-   * locator records ({ position, direction, boneIndex }, Carbon's
-   * LocatorStructureList shape) or the same [position, rotation, boneIndex]
-   * tuple shape it returns.
+   * does (TransformLocators maps to PyTransformLocators,
+   * EveSpaceObject2_Blue.cpp:68-144). Takes a locator structure list
+   * (Carbon's LocatorStructureList) or a sequence of the same
+   * [position, rotation, boneIndex] tuples it returns; the form is chosen
+   * once, for the whole argument.
    *
-   * @adapted no Python objects: plain arrays stand in for the tuples and lists the script method parses and builds;
-   *   Array.isArray takes each item as a tuple or a locator record, where Carbon picks one form for the whole argument;
-   *   boneIndex is coerced with Number(); a malformed item raises no TypeError.
-   * @param {Array} locators Locator records or [position, rotation, boneIndex] tuples.
+   * @adapted no Python objects: a BlueStructureList stands for the LocatorStructureList, and plain arrays for the
+   *   Python sequence and the tuples it reads and builds; boneIndex is coerced with Number(); a malformed tuple raises
+   *   no TypeError of Carbon's.
+   * @param {BlueStructureList|Array} locators A Locator structure list, or [position, rotation, boneIndex] tuples.
    * @returns {Array} One [position, rotation, boneIndex] tuple per locator.
    */
   TransformLocators(locators)
   {
     const result = [];
-    for (const locator of locators)
+    if (BeClasses.DynamicCast(locators, BlueStructureList))
     {
-      const record = Array.isArray(locator)
-        ? { position: locator[0], rotation: locator[1], boneIndex: locator[2] }
-        : { position: locator.position, rotation: locator.direction, boneIndex: locator.boneIndex };
-      const position = vec3.clone(record.position);
-      const rotation = quat.clone(record.rotation);
-      const boneIndex = Number(record.boneIndex);
+      for (const locator of locators)
+      {
+        const position = vec3.clone(locator.position);
+        const rotation = quat.clone(locator.direction);
+        const boneIndex = Number(locator.boneIndex);
+        this._TransformLocator(position, rotation, boneIndex);
+        if (this.modelTranslationCurve || this.modelRotationCurve)
+        {
+          this._ApplyModelTransform(position, rotation);
+        }
+        result.push([position, rotation, boneIndex]);
+      }
+      return result;
+    }
+    for (const item of locators)
+    {
+      const position = vec3.clone(item[0]);
+      const rotation = quat.clone(item[1]);
+      const boneIndex = Number(item[2]);
       this._TransformLocator(position, rotation, boneIndex);
       if (this.modelTranslationCurve || this.modelRotationCurve)
       {

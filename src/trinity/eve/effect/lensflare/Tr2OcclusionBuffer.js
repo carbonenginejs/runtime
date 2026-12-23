@@ -157,14 +157,14 @@ export class Tr2OcclusionBuffer extends Tr2DeviceResource
    * back on the free list.
    *
    * @adapted no shared_ptr deleter: called explicitly on the instance with the slot base, where Carbon's is a static
-   *   taking the handle's pointer; an empty handle (null) frees nothing, and neither does undefined.
+   *   taking the handle's pointer; an empty handle (null) frees nothing.
    * @param {number|null} offset A slot base from AllocateOffset.
    * @returns {void}
    * @carbon
    */
   DestroyOffset(offset)
   {
-    if (offset !== null && offset !== undefined) this.free.push(offset);
+    if (offset !== null) this.free.push(offset);
   }
 
   /**

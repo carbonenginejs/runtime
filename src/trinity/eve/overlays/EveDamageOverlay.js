@@ -629,8 +629,7 @@ export class EveDamageOverlay extends IInitialize
   /**
    * Requests or releases this overlay's shared data-texture block.
    *
-   * @adapted no raw pointers: passes the header and row arrays where Carbon passes first-element pointers, and an
-   *   empty row array where Carbon passes nullptr.
+   * @adapted no raw pointers: passes the header and row arrays where Carbon passes first-element pointers.
    * @carbon
    * @param {Tr2DataTextureManager} dataTextureManager The manager that holds the shared data texture.
    * @param {boolean} hasActivity False releases the block; true requests it.
@@ -645,7 +644,7 @@ export class EveDamageOverlay extends IInitialize
 
     this._dataTextureOffset = dataTextureManager.GetTextureOffset(this.dataTextureBlockID);
     this.dataTextureBlockID = dataTextureManager.RequestBlockData(
-      this._header, this._texelRows.length, this._texelRows, this.renderPriority);
+      this._header, this._texelRows.length, this._texelRows.length === 0 ? null : this._texelRows, this.renderPriority);
   }
 
   /**
