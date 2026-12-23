@@ -54,9 +54,9 @@ test("an uncomposed paths service answers rather than refusing", () =>
   // what Tr2Mesh's low-detail probe is already written for.
   assert.equal(blue.paths.FileExistsLocally("res:/model/ship.gr2"), false);
 
-  // What it genuinely cannot do without a file system is still refused.
-  assert.throws(() => blue.paths.ResolvePathW("res:/model/ship.gr2"),
-    /^Error: BluePaths does not implement IBluePaths\.ResolvePathW\(path\)\.$/u);
+  // What it genuinely cannot do without a file system is still refused: ResolvePathW ends at the local file system
+  // (BluePaths.cpp:81-99), and there is none.
+  assert.throws(() => blue.paths.ResolvePathW("res:/model/ship.gr2"), TypeError);
 });
 
 test("an isolated resource implementation retains concrete operations and abstract refusals", () =>

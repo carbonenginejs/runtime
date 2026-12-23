@@ -198,6 +198,265 @@ export class BluePaths extends IBluePaths
   }
 
   /**
+   * `RegisterFileSystemBeforeLocal` (cpp:354-357): a file system asked before the local one.
+   *
+   * @adapted takes the instance, as RegisterFileSystem does.
+   * @param {import("../interfaces/IBlueResFileSystem.js").IBlueResFileSystem} fileSystem File system.
+   * @returns {BluePaths} This service.
+   */
+  RegisterFileSystemBeforeLocal(fileSystem)
+  {
+    return this.RegisterFileSystem(fileSystem, BluePathsBeforeOrAfter.BEFORE);
+  }
+
+  /**
+   * `RegisterFileSystemAfterLocal` (cpp:359-362): a file system asked after the local one.
+   *
+   * @adapted takes the instance, as RegisterFileSystem does.
+   * @param {import("../interfaces/IBlueResFileSystem.js").IBlueResFileSystem} fileSystem File system.
+   * @returns {BluePaths} This service.
+   */
+  RegisterFileSystemAfterLocal(fileSystem)
+  {
+    return this.RegisterFileSystem(fileSystem, BluePathsBeforeOrAfter.AFTER);
+  }
+
+  /**
+   * `GetInitialWorkingDirectory` (BluePaths.h:86): the local file system's.
+   *
+   * @implemented
+   * @returns {string} The directory.
+   */
+  GetInitialWorkingDirectory()
+  {
+    return this._localFileSystem.GetInitialWorkingDirectory();
+  }
+
+  /**
+   * initialWorkingDirectory (MAP_PROPERTY_READONLY over GetInitialWorkingDirectory, BluePaths_Blue.cpp:21-27).
+   *
+   * @implemented
+   * @returns {string} The directory.
+   */
+  get initialWorkingDirectory()
+  {
+    return this.GetInitialWorkingDirectory();
+  }
+
+  /**
+   * `InitializeStdAppPaths` (cpp:349-352): the local file system's standard application search paths.
+   *
+   * @implemented
+   * @returns {void}
+   */
+  InitializeStdAppPaths()
+  {
+    return this._localFileSystem.InitializeStdAppPaths();
+  }
+
+  /**
+   * `SetSearchPathW` (cpp:66-69): binds a search-path key, through the local file system.
+   *
+   * @implemented
+   * @param {string} key Search-path key.
+   * @param {string} value Semicolon separated locations.
+   * @returns {?string} Carbon's `Be::Result<std::string>`: null on success, else its message.
+   */
+  SetSearchPathW(key, value)
+  {
+    return this._localFileSystem.SetSearchPathW(key, value);
+  }
+
+  /**
+   * IBluePaths' `SetSearchPath`: SetSearchPathW.
+   *
+   * @renamed SetSearchPathW
+   * @param {string} key Search-path key.
+   * @param {string} value Semicolon separated locations.
+   * @returns {?string} Null on success, else the message.
+   */
+  SetSearchPath(key, value)
+  {
+    return this.SetSearchPathW(key, value);
+  }
+
+  /**
+   * `GetSearchPathW` (cpp:71-74): the locations bound to a search-path key, from the local file system.
+   *
+   * @implemented
+   * @param {string} key Search-path key.
+   * @returns {string} The locations.
+   */
+  GetSearchPathW(key)
+  {
+    return this._localFileSystem.GetSearchPathW(key);
+  }
+
+  /**
+   * IBluePaths' `GetSearchPath`: GetSearchPathW.
+   *
+   * @renamed GetSearchPathW
+   * @param {string} key Search-path key.
+   * @returns {string} The locations.
+   */
+  GetSearchPath(key)
+  {
+    return this.GetSearchPathW(key);
+  }
+
+  /**
+   * `ClearSearchPaths` (cpp:76-79): the local file system's.
+   *
+   * @implemented
+   * @returns {void}
+   */
+  ClearSearchPaths()
+  {
+    return this._localFileSystem.ClearSearchPaths();
+  }
+
+  /**
+   * `ResolvePathW` (cpp:81-94): where the first registered file system that resolves the path keeps it, else where a
+   * write would go.
+   *
+   * @implemented
+   * @param {string} path Res path.
+   * @returns {string} The resolved path.
+   */
+  ResolvePathW(path)
+  {
+    for (const fileSystem of this._resFileSystems)
+    {
+      const result = fileSystem.ResolvePathW(path);
+      if (result !== null) return result;
+    }
+    return this.ResolvePathForWritingW(path);
+  }
+
+  /**
+   * `ResolvePathForWritingW` (cpp:96-99): the local file system's.
+   *
+   * @implemented
+   * @param {string} path Res path.
+   * @returns {string} The resolved path.
+   */
+  ResolvePathForWritingW(path)
+  {
+    return this._localFileSystem.ResolvePathForWritingW(path);
+  }
+
+  /**
+   * `ResolvePathToRootW` (cpp:101-104): the local file system's.
+   *
+   * @implemented
+   * @param {string} root The root's search-path key.
+   * @param {string} path File-system path.
+   * @returns {string} The res path under the root.
+   */
+  ResolvePathToRootW(root, path)
+  {
+    return this._localFileSystem.ResolvePathToRootW(root, path);
+  }
+
+  /**
+   * IBluePaths' `GetExpandedSearchPaths( key, paths )`: the local file system's locations for a key.
+   *
+   * @implemented
+   * @param {string} key Search-path key.
+   * @returns {string[]} The locations.
+   */
+  GetExpandedSearchPaths(key)
+  {
+    return this._localFileSystem.GetExpandedSearchPaths__Key(key);
+  }
+
+  /**
+   * `GetAllSearchPathsAsDict` (cpp:132-135): every search-path key and its locations, from the local file system.
+   *
+   * @implemented
+   * @returns {object} Locations by key.
+   */
+  GetAllSearchPathsAsDict()
+  {
+    return this._localFileSystem.GetAllSearchPaths();
+  }
+
+  /**
+   * `GetExpandedSearchPathsAsDict` (cpp:138-141): every key's expanded locations, from the local file system.
+   *
+   * @implemented
+   * @returns {object} Location lists by key.
+   */
+  GetExpandedSearchPathsAsDict()
+  {
+    return this._localFileSystem.GetExpandedSearchPaths();
+  }
+
+  /**
+   * IBluePaths' `LogPaths`: the local file system's.
+   *
+   * @implemented
+   * @returns {void}
+   */
+  LogPaths()
+  {
+    return this._localFileSystem.LogPaths();
+  }
+
+  /**
+   * Carbon `ListDirFromScript` (cpp:271-280), exposed as listdir: the directory's contents in the order Carbon's
+   * `std::set<std::wstring>` keeps them, by UTF-16 code unit.
+   *
+   * @implemented
+   * @param {string} dir Directory.
+   * @returns {string[]} The names.
+   */
+  listdir(dir)
+  {
+    const results = new Set();
+    this.GetDirectoryContents(dir, results);
+    return [ ...results ].sort();
+  }
+
+  /**
+   * `Open` (cpp:282-321): the file as a stream. Mode "w" creates it and "a" opens it to append, each through a file
+   * stream on disk; any other mode reads it through the file systems.
+   *
+   * @adapted the read is asynchronous, as browser I/O is; a browser has no disk, so "w" and "a" fail as Carbon's do when
+   *   the file stream cannot be made.
+   * @param {string} filename File name.
+   * @param {string} [mode] Open mode.
+   * @returns {Promise<object>} The stream.
+   * @throws {Error} Carbon's `Be::Result` message: "Couldn't create file", "Couldn't open file".
+   */
+  async Open(filename, mode = undefined)
+  {
+    if (mode !== undefined && mode.length > 0)
+    {
+      if (mode[0] === "w") throw new Error("Couldn't create file");
+      if (mode[0] === "a") throw new Error("Couldn't open file");
+    }
+    const stream = await this.GetStreamFromPath(filename);
+    if (stream === null) throw new Error("Couldn't open file");
+    return stream;
+  }
+
+  /**
+   * `GetFileContentsWithYield` (cpp:323-347): the file's contents, read in the background while the caller waits.
+   *
+   * @adapted asynchronous, as browser I/O is, where Carbon yields the calling tasklet to a background reader.
+   * @param {string} path Res path.
+   * @returns {Promise<object>} The contents, as a stream.
+   * @throws {Error} The read's failure.
+   */
+  async GetFileContentsWithYield(path)
+  {
+    const stream = await this.GetStreamFromPath(path);
+    if (stream === null) throw new Error(`Couldn't read ${path}`);
+    return stream;
+  }
+
+  /**
    * `GetDirectoryContents` - every file system's entries for the directory
    * (cpp:111-117).
    *
@@ -585,17 +844,32 @@ export class BluePaths extends IBluePaths
 }
 
 meta.decorateField(BluePaths, "cacheFileExistance", type.boolean);
-// Carbon's rows: BluePaths_Blue.cpp:28-36 (cacheFileExistance) and the method rows :123-192.
+// Carbon's rows: BluePaths_Blue.cpp:21-198.
 be.define({
   name: "BluePaths",
   // BluePaths.h:13: the C++ base list, in Carbon's order.
   inherit: [ IBluePaths ],
   interfaces: [ IBluePaths ],
   members: [
+    [ be.PROP_RO, "initialWorkingDirectory" ],
     [ be.ATTR, "cacheFileExistance", be.READWRITE ],
+    [ be.METHOD, "InitializeStdAppPaths", be.WRAP ],
+    [ be.METHOD, "SetSearchPath", be.WRAP, "SetSearchPathW" ],
+    [ be.METHOD, "GetSearchPath", be.WRAP, "GetSearchPathW" ],
+    [ be.METHOD, "ClearSearchPaths", be.WRAP ],
+    [ be.METHOD, "ResolvePath", be.WRAP, "ResolvePathW" ],
+    [ be.METHOD, "ResolvePathForWriting", be.WRAP, "ResolvePathForWritingW" ],
+    [ be.METHOD, "ResolvePathToRoot", be.WRAP, "ResolvePathToRootW" ],
+    [ be.METHOD, "GetAllSearchPaths", be.WRAP, "GetAllSearchPathsAsDict" ],
+    [ be.METHOD, "GetExpandedSearchPaths", be.WRAP, "GetExpandedSearchPathsAsDict" ],
+    [ be.METHOD, "listdir", be.WRAP ],
     [ be.METHOD, "isdir", be.WRAP, "IsDirectory" ],
     [ be.METHOD, "exists", be.WRAP, "FileExists" ],
+    [ be.METHOD, "open", be.WRAP_OPTIONAL_ARGS, 1, "Open" ],
+    [ be.METHOD, "GetFileContentsWithYield", be.WRAP ],
     [ be.METHOD, "FileExistsLocally", be.WRAP ],
+    [ be.METHOD, "RegisterFileSystemBeforeLocal", be.WRAP ],
+    [ be.METHOD, "RegisterFileSystemAfterLocal", be.WRAP ],
     [ be.METHOD, "UnregisterFileSystem", be.WRAP ],
     [ be.METHOD, "IsFileSystemRegistered", be.WRAP ]
   ]
