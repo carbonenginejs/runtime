@@ -63,7 +63,10 @@ export class Tr2RotationTool extends Tr2ManipulationTool
    * @param {object} viewport The viewport: x, y, width and height.
    * @param {mat4} view The view transform.
    * @param {mat4} projection The projection transform.
-   * @adapted JavaScript has no reference parameters or stack vectors: rays come back as records and temporaries are leased from the pool
+   * @adapted JavaScript has no reference parameters or stack vectors: rays come back as records and temporaries are
+   *   leased from the pool; the current ray is cast once and used twice where Carbon casts it twice, GetBaseVectors is
+   *   called only in the axis branch, TransformNormal is a local function, and the vectors RayToPlaneIntersection
+   *   answers are normalized in place
    * @carbon
    */
   Move(x, y, dx, dy, viewport, view, projection)
@@ -140,7 +143,10 @@ export class Tr2RotationTool extends Tr2ManipulationTool
    * Native rotation prepends in Carbon and therefore postmultiplies here.
    *
    * @param {object} context The render context; not read by this body.
-   * @adapted JavaScript has no stack matrices: temporaries are leased from the pool and returned in a finally
+   * @adapted JavaScript has no stack matrices: temporaries are leased from the pool and returned in a finally; takes
+   *   the frame context its base declares, unread, where Carbon's Update takes nothing; gl-matrix's fromRotation
+   *   answers null for an axis shorter than its epsilon, and the move is then dropped without the callback, where
+   *   Carbon's RotationMatrix normalizes a zero axis to zero and applies the matrix it gets
    * @carbon
    */
   Update(context)
@@ -183,7 +189,10 @@ export class Tr2RotationTool extends Tr2ManipulationTool
   /**
    * Native circular arcs, screen ring, arcball disk and thick picking prisms.
    *
-   * @adapted JavaScript has no CreateInstance failure or delete[]: the primitives are built in loops over arrays
+   * @adapted JavaScript has no CreateInstance failure or delete[]: the five rings are built in one loop over arrays;
+   *   only m_wwLine is kept as a member, where Carbon also keeps m_xLine, m_yLine, m_zLine and m_wLine; each ring's
+   *   name, flags and effects are set before its lines are added, where Carbon sets them after SubmitChanges; the
+   *   matrices are leased from the pool and returned in a finally
    * @carbon
    */
   GenLineSets()
