@@ -68,7 +68,8 @@ export class Tr2RenderNodeSprite2dScene extends ITr2RenderNode
   /**
    * Carbon: Tr2RenderNodeSprite2dScene::Execute (trinity/trinity/Tr2RenderNodeSprite2dScene.h:17), `void Execute( const Span<const Tr2TextureAL>& destinations, const Span<TempOutput>& outputs, Be::Time realTime, Be::Time simTime, const Tr2ProfileTimer& rootTimer, Tr2RenderContext& renderContext ) override`.
    *
-   * @notImplemented not yet ported: executes the background, binds the first destination, then updates and renders the scene
+   * @notImplemented not yet ported: executes the background with no outputs, binds the first destination as render
+   *   target 0, unbinds the depth-stencil buffer, sets the full-screen viewport, then updates and renders the scene
    * @param {Tr2TextureAL[]} destinations Destination textures.
    * @param {object[]} outputs Temporary outputs (TempOutput).
    * @param {number} realTime Real time (Be::Time).
