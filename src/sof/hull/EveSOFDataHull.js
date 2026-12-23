@@ -30,6 +30,7 @@ import { EveSOFDataHullLocatorSetGroup } from "./EveSOFDataHullLocatorSetGroup.j
 import { BeClasses } from "#exposure/registry";
 import { ccpHashFnv1 } from "#utils";
 import { EveSOFDataHullBooster } from "./EveSOFDataHullBooster.js";
+import { EveSOFUtils } from "../shared/EveSOFUtils.js";
 import { EveSOFDataParameter } from "../shared/EveSOFDataParameter.js";
 import { EveSOFDataTexture } from "../shared/EveSOFDataTexture.js";
 
@@ -284,6 +285,20 @@ export class EveSOFDataHull extends IRoot
   /** m_castShadow (bool) [READWRITE, PERSIST] */
   @type.boolean
   castShadow = true;
+
+  /**
+   * The hull's default pattern projection, as Carbon's data manager generates it from the default pattern's first
+   * layer transform (EveSOFDataMgr.cpp:940-943); EveSOFDNA reads it (EveSOFDNA.cpp:1506, :1581).
+   *
+   * Ours: Carbon's data manager stores this in its prepared copy; ours generates it from the hull's own record.
+   * @param {EveSOFDataHull} hull The hull.
+   * @returns {import("../shared/EveSOFUtils.js").PatternProjectionData} The projection; disabled when the hull has no
+   *   default pattern.
+   */
+  static getDefaultPattern(hull)
+  {
+    return EveSOFUtils.generatePatternProjectionData(hull.defaultPattern !== null ? hull.defaultPattern.transformLayer1 : null);
+  }
 
   /**
    * Each opaque area's mesh index mapped to its place in the hull's opaque area list, as Carbon's data manager keys

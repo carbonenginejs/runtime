@@ -53,14 +53,15 @@ export function documentObject(values)
 }
 
 /**
- * A hull record holding `values`; the fields not given keep EveSOFDataHull's defaults, as a loaded record has them.
+ * A hull record built from `values` as resMan builds one from a hull file: its lists typed, a plain entry as the list's
+ * class and a built record as it is; the fields not given keep EveSOFDataHull's defaults.
  *
  * @param {object} values The hull's authored fields.
  * @returns {object} The EveSOFDataHull.
  */
 export function hullRecord(values)
 {
-  return Object.assign(new (getRegisteredConstructor("EveSOFDataHull"))(), values);
+  return getRegisteredConstructor("EveSOFDataHull").from(values);
 }
 
 /**

@@ -1140,7 +1140,7 @@ export class EveSOF extends IRoot
    * @param {number} partTag The part tag, validated as a uint32.
    * @param {{scale: number[], rotation: number[], translation: number[], transform: number[]}} placement
    *   The part's scale, rotation, translation and composed transform.
-   * @param {object} options Layout options (directly or under `layout`) and values-projection options.
+   * @param {object} options Layout and values-projection options.
    * @returns {object|null} New values, or null for invalid DNA.
    * @throws {TypeError|RangeError} A TypeError if the owner is not a space-object values root; a RangeError if the
    *   part tag is not a uint32.
@@ -1173,7 +1173,7 @@ export class EveSOF extends IRoot
       dna,
       tag,
       placement,
-      options.layout ?? options
+      options
     );
     return document.ToValues(options);
   }
@@ -1402,8 +1402,8 @@ export class EveSOF extends IRoot
   }
 
   /**
-   * Carbon's DNA build: the space object. Layout options may be passed directly
-   * or under an `options.layout` object. `BuildValuesFromDNA` gives the values.
+   * Carbon's DNA build: the space object, with the layout options passed directly. `BuildValuesFromDNA` gives the
+   * values.
    *
    * The object build needs the whole of Blue: every class the values name registered, and resMan, as
    * CjsLibrary composes them. A standalone SOF gives values only; an unregistered class throws here, and a
@@ -1459,16 +1459,14 @@ export class EveSOF extends IRoot
    * model values instead of constructing Trinity objects.
    *
    * @adapted Ours: builds the model values SOF's values output carries, where Carbon constructs the Trinity objects.
-   *   Takes an options argument for the layout planner and the values projection, read as options.layout or as
-   *   options itself, and clears the build diagnostics. SetupConsts's and SetupMesh's setters and the swarm behaviour
-   *   are written as root fields; SetInheritProperties, SetBehavior and Initialize are not called. An extension goes
-   *   through SetupExtensionBuild in place of Carbon's fake placement and CreatePlacement, with the root's other
-   *   fields at fixed values. SetupAttachments gets no offsets or build filter, and the armor damage effect cache,
-   *   the shared meshes, the layout container and the part tag are not passed. Returns null when CreateMesh gives no
-   *   mesh, takes [0, 0, 0, -1] for a missing bounding sphere and the fallback for a missing shape ellipsoid, and
-   *   converts the radius to a number.
+   *   Takes an options argument for the layout planner and the values projection, and clears the build diagnostics.
+   *   SetupConsts's and SetupMesh's setters and the swarm behaviour are written as root fields; SetInheritProperties,
+   *   SetBehavior and Initialize are not called. An extension goes through SetupExtensionBuild in place of Carbon's
+   *   fake placement and CreatePlacement, with the root's other fields at fixed values. SetupAttachments gets no
+   *   offsets or build filter, and the armor damage effect cache, the shared meshes, the layout container and the part
+   *   tag are not passed.
    * @param {string} dnaString The DNA string.
-   * @param {object} options Layout options (directly or under `layout`) and values-projection options.
+   * @param {object} options Layout and values-projection options.
    * @returns {object|null} The model-values root, or null when the DNA is invalid, its build class maps to no
    *   space-object type, or the extension build fails.
    * @carbon
@@ -1482,8 +1480,8 @@ export class EveSOF extends IRoot
     const buildClass = dna.GetBuildClass();
     const typeName = BUILD_CLASS_TYPES[buildClass];
     if (!typeName) return null;
-    const hull = dna.hullDatas[0];
-    const sphere = dna.GetHullBoundingSphere() ?? [0, 0, 0, -1];
+    const sphere = dna.GetHullBoundingSphere();
+    const ellipsoid = dna.GetHullShapeEllipsoid();
     const document = new SofValuesBuilder();
     const isExtension = buildClass === EveSOFDataHull.BuildClass.BUILDCLASS_EXTENSION;
     const hasShipInterface = typeName === "EveShip2" || typeName === "EveSwarm";
@@ -1491,13 +1489,12 @@ export class EveSOF extends IRoot
       ? createSwarmBehaviorFields(dna.GetGenericSwarmProperties())
       : null;
     const mesh = isExtension ? document.AddNode("Tr2Mesh", {}) : this.CreateMesh(dna, document);
-    if (!mesh) return null;
     const rootFields = {
       dna: dna.GetDnaString(),
-      boundingSphereCenter: Array.from(sphere).slice(0, 3),
-      boundingSphereRadius: Number(sphere[3] ?? -1),
-      shapeEllipsoidCenter: isExtension ? [0, 0, 0] : arrayValue(hull.shapeEllipsoidCenter, [0, 0, 0]),
-      shapeEllipsoidRadius: isExtension ? [-1, -1, -1] : arrayValue(hull.shapeEllipsoidRadius, [-1, -1, -1]),
+      boundingSphereCenter: sphere.slice(0, 3),
+      boundingSphereRadius: sphere[3],
+      shapeEllipsoidCenter: isExtension ? [0, 0, 0] : Array.from(ellipsoid.center),
+      shapeEllipsoidRadius: isExtension ? [-1, -1, -1] : Array.from(ellipsoid.radius),
       dynamicBoundingSphereEnabled: isExtension ? false : dna.DynamicBoundingSphereEnabled(),
       castShadow: isExtension ? false : dna.CastShadow(),
       isAnimated: isExtension ? false : dna.IsHullAnimated(),
@@ -1523,7 +1520,7 @@ export class EveSOF extends IRoot
     if (swarmBehavior) Object.assign(rootFields, swarmBehavior);
     if (isExtension)
     {
-      this.SetupExtensionBuild(document, rootFields, dna, options.layout ?? options);
+      this.SetupExtensionBuild(document, rootFields, dna, options);
       const root = document.AddNode(typeName, rootFields);
       document.AddRoot("default", root);
       return document.ToValues(options);
@@ -1539,7 +1536,7 @@ export class EveSOF extends IRoot
     this.SetupControllers(document, rootFields, dna, EveSOFDataHull.BuildFilter.STANDALONE);
     this.SetupModelCurves(document, rootFields, dna);
     this.SetupInstancedMeshes(document, rootFields, dna, [identityMatrix()]);
-    this.SetupLayout(document, rootFields, dna, options.layout ?? options);
+    this.SetupLayout(document, rootFields, dna, options);
     if (hasShipInterface) this.SetupBoosters(document, rootFields, dna);
     const root = document.AddNode(typeName, rootFields);
     document.AddRoot("default", root);

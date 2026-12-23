@@ -101,7 +101,7 @@ test("changing the monolithic data path invalidates readiness and rejects supers
   gate.resolve(catalog());
   await rejected;
   assert.ok(await replacing);
-  assert.deepEqual(sof.dataMgr.GetHullData("test").boundingSphere, [1, 2, 3, 4]);
+  assert.deepEqual(Array.from(sof.dataMgr.GetHullData("test").boundingSphere), [1, 2, 3, 4]);
   assert.ok(await sof.Fetch(DNA));
   assert.equal(replacements, 1);
 });

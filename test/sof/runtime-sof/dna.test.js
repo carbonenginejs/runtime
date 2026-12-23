@@ -309,7 +309,7 @@ test("lazy SOF data boots generic and publishes each requested catalog record on
   records.set("res:/dx9/model/spaceobjectfactory/hulls/rifter.black", replacement);
   assert.deepEqual(await builder.FetchHull("rifter"), rifter.GetValues({ skipGUIDs: true }));
   assert.deepEqual(await builder.FetchHull("rifter", { force: true }), replacement.GetValues({ skipGUIDs: true }));
-  assert.deepEqual(sof.dataMgr.GetHullData("rifter").boundingSphere, [9, 8, 7, 6]);
+  assert.deepEqual(Array.from(sof.dataMgr.GetHullData("rifter").boundingSphere), [9, 8, 7, 6]);
   assert.equal(counts.get("res:/dx9/model/spaceobjectfactory/generic.black"), 1);
 });
 
@@ -602,8 +602,9 @@ test("EveSOFDNA variants construct fresh Carbon custom hull records", () => {
   assert.notEqual(custom, source);
   assert.equal(custom.buildClass, source.buildClass);
   assert.equal(custom.geometryResFilePath, source.geometryResFilePath);
-  assert.deepEqual(custom.boundingSphere, source.boundingSphere);
-  assert.deepEqual(custom.shapeEllipsoid, source.shapeEllipsoid);
+  assert.deepEqual(custom.boundingSphere, Array.from(source.boundingSphere));
+  assert.deepEqual(custom.shapeEllipsoidCenter, Array.from(source.shapeEllipsoidCenter));
+  assert.deepEqual(custom.shapeEllipsoidRadius, Array.from(source.shapeEllipsoidRadius));
   assert.deepEqual(custom.audioPosition, [11, 12, 13]);
   assert.equal(custom.enableDynamicBoundingSphere, source.enableDynamicBoundingSphere);
   assert.equal(custom.castShadow, source.castShadow);
@@ -617,7 +618,7 @@ test("EveSOFDNA variants construct fresh Carbon custom hull records", () => {
   assert.equal(custom.category, "");
   assert.equal(custom.sof6, false);
   assert.equal(custom.name, undefined);
-  assert.deepEqual(custom.defaultPattern.rotation, [0, 0, 0, 1]);
+  assert.equal(EveSOFDataHull.getDefaultPattern(custom).enabled, false);
 
   assert.deepEqual(
     custom.transparentAreas.map(area => [area.index, area.count, area.shader, area.blockedMaterials]),

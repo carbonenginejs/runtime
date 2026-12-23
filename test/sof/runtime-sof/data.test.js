@@ -1,4 +1,4 @@
-import { factionRecord, genericRecord, layoutRecord, material, patternRecord, race } from "../../support/sofResMan.js";
+import { factionRecord, genericRecord, hullRecord, layoutRecord, material, patternRecord, race } from "../../support/sofResMan.js";
 import { getRegisteredClassName } from "../../../npm/dist/blue/exposure/className.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -936,7 +936,7 @@ test("SOF manager projections copy authored vectors and per-application layers",
   // may alias its authored source or share records across applications.
   const { EveSOFDataMgr } = await import("../../../npm/dist/sof/EveSOFDataMgr.js");
   const data = {
-    hull: [{ name: "rifter", geometryResFilePath: "res:/model/rifter.gr2", opaqueAreas: [] }],
+    hull: [hullRecord({ name: "rifter", geometryResFilePath: "res:/model/rifter.gr2", opaqueAreas: [] })],
     faction: [factionRecord({ name: "minmatar" })],
     race: [race({ name: "minmatar" })],
     material: [material({ name: "rust", parameters: [{ name: "PaintColor", value: [1, 2, 3, 4] }] })],
@@ -954,9 +954,8 @@ test("SOF manager projections copy authored vectors and per-application layers",
   const manager = new EveSOFDataMgr();
   assert.equal(manager.SetData(data), true);
 
-  // Asking for the build class prepares no hull, and a record that stores none is a ship (EveSOFData.cpp:346).
-  for (const name of manager.ListHullDataNames()) assert.equal(manager.GetHullBuildClass(name), data.hull.find(hull => hull.name === name).buildClass ?? 0);
-  assert.ok([ ...manager._hullData.values() ].every(entry => entry.projection === null), "no hull is prepared");
+  // A record that stores no build class is a ship (EveSOFData.cpp:346).
+  for (const name of manager.ListHullDataNames()) assert.equal(manager.GetHullBuildClass(name), 0);
   assert.equal(manager.GetHullBuildClass("nohull"), null);
 
   // A material's MaterialData is generated from its record on each request (EveSOFDataMgr.GetMaterialData, adapted):
@@ -978,8 +977,8 @@ test("SOF manager lists names as keyed and projects one pattern's hull applicati
   model.position.set([3, 4, 5]);
   const data = {
     hull: [
-      { name: "Zeta", opaqueAreas: [] },
-      { name: "Ab1_T1", opaqueAreas: [], typed: new Uint16Array([7, 8]), model },
+      hullRecord({ name: "Zeta", opaqueAreas: [] }),
+      hullRecord({ name: "Ab1_T1", opaqueAreas: [], typed: new Uint16Array([7, 8]), model }),
     ],
     faction: [
       factionRecord({ name: "Amarr" }),
@@ -1037,8 +1036,6 @@ test("SOF manager lists names as keyed and projects one pattern's hull applicati
   );
   assert.equal(manager.ListPatternDataNamesForHull("AB1_t1"), null, "a hull name looks up exactly");
   assert.equal(manager.ListPatternDataNamesForHull("missing"), null);
-  const prepared = [...manager._patternData.values()].filter(entry => entry.projection !== null);
-  assert.equal(prepared.length, 0, "listing patterns, for a hull or in all, prepares none of them");
   assert.deepEqual(manager.ListLayoutDataNames(), ["ANTENNAE"]);
 
   const application = manager.GetPatternHullDataJson("STRIPES", "ab1_t1");

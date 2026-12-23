@@ -14,14 +14,13 @@ import { EveSOFDataMaterial } from "./shared/EveSOFDataMaterial.js";
 import { EveSOFDataRace } from "./race/EveSOFDataRace.js";
 import { EveSOFDataGeneric } from "./generic/EveSOFDataGeneric.js";
 import { EveSOFDataPattern } from "./pattern/EveSOFDataPattern.js";
-import { EveSOFUtils } from "./shared/EveSOFUtils.js";
 
 
 /**
- * Owns the CPU-side SOF lookup tables consumed by EveSOFDNA and EveSOF.
+ * Owns the CPU-side SOF lookup tables consumed by EveSOFDNA and EveSOF: each SOF record by name.
  *
- * Carbon declares its many projection records as nested C++ structs. They are
- * plain JavaScript records here; they are not persisted fields on the manager.
+ * Carbon keeps the data it generates from each record, as nested C++ structs; ours keeps the records, and callers
+ * generate that data with the SOF data classes' statics.
  */
 @be.define({
   name: "EveSOFDataMgr",
@@ -150,35 +149,80 @@ export class EveSOFDataMgr extends IRoot
    * `SetData` (EveSOFDataMgr.cpp:514-589) - rebuilds the manager's lookup
    * tables from a hydrated EveSOFData graph.
    *
-   * @adapted Carbon prepares every record here (`LoadHullData` and the rest,
-   *   `GenerateHullData` per hull, :645-1203). Ours stores each record by name and
-   *   prepares it on its first request (`GetHullData` and the rest), keeping the
-   *   result: a page that builds a dozen ships should not prepare thousands of
-   *   records. Generic data is still prepared here, as every build reads it.
-   *   Callers get the same prepared records as before.
+   * Quirk (EveSOFDataMgr.cpp:522-526; Carbon known defect CE-353): Carbon clears the hulls, factions, races and
+   * materials first, not the patterns or layouts, so a second SetData naming a pattern or layout already held fails
+   * as a duplicate (:1806-1810, :1834-1838). Ours clears every table; not yet reproduced.
+   *
+   * @adapted Stores each record by name, where Carbon stores the data it generates from each (`GenerateHullData` and
+   *   the rest, :645-1203); callers generate that data from the record.
    * @param {EveSOFData} data The hydrated catalogue graph.
    * @returns {boolean} True when every table was rebuilt; false when `data` is missing, a record is missing or
    *   repeats a name already stored, or the generic record is absent.
    */
   SetData(data)
   {
-    if (!data) return false;
+    if (!data)
+    {
+      CcpLog.CCP_LOGERR("No data passed to EveSOFDataMgr::SetData");
+      return false;
+    }
 
     this._clear();
-    if (!indexNamed(data.hull, this._hullData, projectHull)) return false;
-    if (!indexNamed(data.faction, this._factionData, null)) return false;
-    if (!indexNamed(data.race, this._raceData, null)) return false;
-    if (!indexNamed(data.material, this._materialData, null)) return false;
-    if (!indexNamed(data.pattern, this._patternData, null)) return false;
-    if (!indexNamed(data.layout, this._layoutData, null)) return false;
-    if (!data.generic) return false;
+    if (!indexNamed(data.hull, this._hullData, "hull"))
+    {
+      CcpLog.CCP_LOGERR("Error loading hull data!");
+      return false;
+    }
+    CcpLog.CCP_LOGNOTICE("SOF: loaded %zu hulls", this._hullData.size);
+
+    if (!indexNamed(data.faction, this._factionData, "faction"))
+    {
+      CcpLog.CCP_LOGERR("Error loading faction data!");
+      return false;
+    }
+    CcpLog.CCP_LOGNOTICE("SOF: loaded %zu factions", this._factionData.size);
+
+    if (!indexNamed(data.race, this._raceData, "race"))
+    {
+      CcpLog.CCP_LOGERR("Error loading race data!");
+      return false;
+    }
+    CcpLog.CCP_LOGNOTICE("SOF: loaded %zu races", this._raceData.size);
+
+    if (!indexNamed(data.material, this._materialData, "material"))
+    {
+      CcpLog.CCP_LOGERR("Error loading material data!");
+      return false;
+    }
+    CcpLog.CCP_LOGNOTICE("SOF: loaded %zu materials", this._materialData.size);
+
+    if (!indexNamed(data.pattern, this._patternData, "pattern"))
+    {
+      CcpLog.CCP_LOGERR("Error loading pattern data!");
+      return false;
+    }
+    CcpLog.CCP_LOGNOTICE("SOF: loaded %zu patterns", this._patternData.size);
+
+    if (!indexNamed(data.layout, this._layoutData, "layout"))
+    {
+      CcpLog.CCP_LOGERR("Error loading layout data!");
+      return false;
+    }
+    CcpLog.CCP_LOGNOTICE("SOF: loaded %zu layouts", this._layoutData.size);
+
+    if (!data.generic)
+    {
+      CcpLog.CCP_LOGERR("Error loading generic data!");
+      return false;
+    }
     this._genericData = data.generic;
     this._hasGenericData = true;
+    CcpLog.CCP_LOGNOTICE("SOF: loaded generics");
     return true;
   }
 
   /**
-   * Tests the exact hull key in the manager's normalized projection table.
+   * Tests the exact hull key in the manager's record table.
    *
    * @implemented
    * @param {string} name The hull's name.
@@ -190,35 +234,33 @@ export class EveSOFDataMgr extends IRoot
   }
 
   /**
-   * Returns the normalized hull projection for an exact key, or null when
-   * absent.
+   * Returns the hull record with an exact key, or null when absent.
    *
-   * @adapted the record is prepared on its first request and the result kept
-   *   (see `SetData`); Carbon prepared it at load.
+   * @adapted Returns the hull record, which callers read directly; Carbon returns the HullData it generated at load (EveSOFDataHull's statics, getLocatorSets and the rest).
    * @param {string} name The hull's name.
-   * @returns {object|null} The prepared hull projection, or null when no hull has that name.
+   * @returns {import("./hull/EveSOFDataHull.js").EveSOFDataHull|null} The hull record, or null when no hull has that
+   *   name.
    * @carbon
    */
   GetHullData(name)
   {
-    return getProjection(this._hullData.get(String(name)));
+    return this._hullData.get(String(name)) ?? null;
   }
 
   /**
-   * Ours: an exact hull's build class, read from its stored record. Asking
-   * every hull for it prepares none of them, which `GetHullData` would.
+   * Ours: an exact hull's build class, read from its record.
    *
    * @param {string} name The hull's name, as listed.
    * @returns {number|null} An `EveSOFDataHull.BuildClass` value, or null for an unknown hull.
    */
   GetHullBuildClass(name)
   {
-    const entry = this._hullData.get(String(name));
-    return entry === undefined ? null : readBuildClass(entry.record);
+    const hull = this._hullData.get(String(name));
+    return hull === undefined ? null : hull.buildClass;
   }
 
   /**
-   * Tests the exact faction key in the manager's normalized projection table.
+   * Tests the exact faction key in the manager's record table.
    *
    * @implemented
    * @param {string} name The faction's name.
@@ -240,12 +282,11 @@ export class EveSOFDataMgr extends IRoot
    */
   GetFactionData(name)
   {
-    const entry = this._factionData.get(String(name));
-    return entry !== undefined ? entry.record : null;
+    return this._factionData.get(String(name)) ?? null;
   }
 
   /**
-   * Tests the exact race key in the manager's normalized projection table.
+   * Tests the exact race key in the manager's record table.
    *
    * @implemented
    * @param {string} name The race's name.
@@ -267,12 +308,12 @@ export class EveSOFDataMgr extends IRoot
    */
   GetRaceData(name)
   {
-    const entry = this._raceData.get(String(name));
-    return entry !== undefined ? EveSOFDataRace.generateRaceData(entry.record) : null;
+    const race = this._raceData.get(String(name));
+    return race !== undefined ? EveSOFDataRace.generateRaceData(race) : null;
   }
 
   /**
-   * Tests the exact material key in the manager's normalized projection table.
+   * Tests the exact material key in the manager's record table.
    *
    * @implemented
    * @param {string} name The material's name.
@@ -295,12 +336,12 @@ export class EveSOFDataMgr extends IRoot
    */
   GetMaterialData(name)
   {
-    const entry = this._materialData.get(String(name));
-    return entry !== undefined ? EveSOFDataMaterial.generateMaterialData(entry.record) : null;
+    const material = this._materialData.get(String(name));
+    return material !== undefined ? EveSOFDataMaterial.generateMaterialData(material) : null;
   }
 
   /**
-   * Tests the exact pattern key in the manager's normalized projection table.
+   * Tests the exact pattern key in the manager's record table.
    *
    * @implemented
    * @param {string} name The pattern's name.
@@ -321,12 +362,11 @@ export class EveSOFDataMgr extends IRoot
    */
   GetPatternData(name)
   {
-    const entry = this._patternData.get(String(name));
-    return entry !== undefined ? entry.record : null;
+    return this._patternData.get(String(name)) ?? null;
   }
 
   /**
-   * Tests the exact layout key in the manager's normalized projection table.
+   * Tests the exact layout key in the manager's record table.
    *
    * @implemented
    * @param {string} name The layout's name.
@@ -349,8 +389,7 @@ export class EveSOFDataMgr extends IRoot
    */
   GetLayoutData(name)
   {
-    const entry = this._layoutData.get(String(name));
-    return entry !== undefined ? entry.record : null;
+    return this._layoutData.get(String(name)) ?? null;
   }
 
   /**
@@ -458,7 +497,7 @@ export class EveSOFDataMgr extends IRoot
 
   /**
    * Lists the pattern names, as the records are keyed, with an application for one known hull, named exactly.
-   * The stored records answer, so listing prepares no pattern.
+   * The stored records answer.
    *
    * @param {string} hullName The hull's name, as keyed.
    * @returns {string[]|null} The pattern names, sorted, or null when no hull has that name.
@@ -467,9 +506,9 @@ export class EveSOFDataMgr extends IRoot
   {
     if (!this._hullData.has(String(hullName))) return null;
     const result = [];
-    for (const [name, entry] of this._patternData)
+    for (const [name, pattern] of this._patternData)
     {
-      if (name && patternAppliesToHull(entry.record, hullName))
+      if (name && patternAppliesToHull(pattern, hullName))
       {
         result.push(name);
       }
@@ -491,7 +530,7 @@ export class EveSOFDataMgr extends IRoot
 
   /**
    * One collection's names, as keyed and sorted: the installed records, merged with the builder's record
-   * files when the catalogue is partial. No record is read or prepared to answer.
+   * files when the catalogue is partial. No record is read to answer.
    *
    * @param {Map<string, object>} values The installed records.
    * @param {string} kind The builder's catalogue kind (`hull`, `faction`, ...).
@@ -525,8 +564,7 @@ export class EveSOFDataMgr extends IRoot
   }
 
   /**
-   * Normalizes a supplied hull graph and stores its projection under the
-   * requested key.
+   * Stores a supplied hull record under the requested key.
    *
    * @implemented
    * @param {string} name The key to store it under.
@@ -535,12 +573,11 @@ export class EveSOFDataMgr extends IRoot
    */
   UpdateHull(name, value)
   {
-    return updateNamed(this._hullData, name, value, projectHull);
+    return updateNamed(this._hullData, name, value);
   }
 
   /**
-   * Normalizes a supplied faction graph and stores its projection under the
-   * requested key.
+   * Stores a supplied faction record under the requested key.
    *
    * @implemented
    * @param {string} name The key to store it under.
@@ -549,12 +586,11 @@ export class EveSOFDataMgr extends IRoot
    */
   UpdateFaction(name, value)
   {
-    return updateNamed(this._factionData, name, value, null);
+    return updateNamed(this._factionData, name, value);
   }
 
   /**
-   * Normalizes a supplied race graph and stores its projection under the
-   * requested key.
+   * Stores a supplied race record under the requested key.
    *
    * @implemented
    * @param {string} name The key to store it under.
@@ -563,12 +599,11 @@ export class EveSOFDataMgr extends IRoot
    */
   UpdateRace(name, value)
   {
-    return updateNamed(this._raceData, name, value, null);
+    return updateNamed(this._raceData, name, value);
   }
 
   /**
-   * Normalizes a supplied material graph and stores its projection under the
-   * requested key.
+   * Stores a supplied material record under the requested key.
    *
    * @implemented
    * @param {string} name The key to store it under.
@@ -577,12 +612,11 @@ export class EveSOFDataMgr extends IRoot
    */
   UpdateMaterial(name, value)
   {
-    return updateNamed(this._materialData, name, value, null);
+    return updateNamed(this._materialData, name, value);
   }
 
   /**
-   * Rejects a missing value, otherwise normalizes and replaces the keyed pattern
-   * projection.
+   * Rejects a missing value, otherwise stores the pattern record under the requested key.
    *
    * @implemented
    * @param {string} name The key to store it under.
@@ -592,12 +626,11 @@ export class EveSOFDataMgr extends IRoot
   UpdatePattern(name, value)
   {
     if (!value) return false;
-    return updateNamed(this._patternData, name, value, null);
+    return updateNamed(this._patternData, name, value);
   }
 
   /**
-   * Rejects a missing value, otherwise normalizes and replaces the keyed layout
-   * projection.
+   * Rejects a missing value, otherwise stores the layout record under the requested key.
    *
    * @implemented
    * @param {string} name The key to store it under.
@@ -607,7 +640,7 @@ export class EveSOFDataMgr extends IRoot
   UpdateLayout(name, value)
   {
     if (!value) return false;
-    return updateNamed(this._layoutData, name, value, null);
+    return updateNamed(this._layoutData, name, value);
   }
 
   /**
@@ -644,40 +677,21 @@ export class EveSOFDataMgr extends IRoot
 
 
 
-function indexNamed(values, target, projector)
+// Carbon's Load*Data (EveSOFDataMgr.cpp:645-665 and the rest): each record under its name; a repeated name is logged
+// and fails the load.
+function indexNamed(values, target, kind)
 {
   for (const value of Array.isArray(values) ? values : [])
   {
-    if (!value || target.has(String(value.name))) return false;
-    target.set(String(value.name), createRecordEntry(value, projector));
+    if (!value) return false;
+    if (target.has(String(value.name)))
+    {
+      CcpLog.CCP_LOGERR(`Found a duplicate ${kind} name: %s`, value.name);
+      return false;
+    }
+    target.set(String(value.name), value);
   }
   return true;
-}
-
-/**
- * One stored record: the authored record, how to prepare it, and the prepared
- * projection once a caller has asked for it.
- *
- * @param {object} record Authored SOF record.
- * @param {(record: object) => object} projector Its prepare step (`projectHull` and the rest).
- * @returns {{record: object, projector: Function, projection: ?object}} The entry.
- */
-function createRecordEntry(record, projector)
-{
-  return { record, projector, projection: null };
-}
-
-/**
- * The prepared projection of a stored record, preparing it on first request.
- *
- * @param {{record: object, projector: Function, projection: ?object}|undefined} entry The stored record.
- * @returns {object|null} The projection, or null when there is no record.
- */
-function getProjection(entry)
-{
-  if (entry === undefined) return null;
-  if (entry.projection === null) entry.projection = entry.projector(entry.record);
-  return entry.projection;
 }
 
 /**
@@ -696,9 +710,9 @@ function getCatalogValue(values, name)
 {
   const requested = normalizeCatalogName(name);
   if (!requested) return null;
-  for (const [key, entry] of values)
+  for (const [key, record] of values)
   {
-    if (normalizeCatalogName(key) === requested) return entry.record;
+    if (normalizeCatalogName(key) === requested) return record;
   }
   return null;
 }
@@ -842,63 +856,11 @@ function compareJsonValues(left, right)
   return JSON.stringify(left).localeCompare(JSON.stringify(right));
 }
 
-function updateNamed(target, name, value, projector)
+function updateNamed(target, name, value)
 {
   if (!value) return false;
-  target.set(String(name), createRecordEntry(value, projector));
+  target.set(String(name), value);
   return true;
-}
-
-/**
- * A hull record's build class. A record that stores none has EveSOFDataHull's default, BUILDCLASS_SHIP
- * (EveSOFData.cpp:346); Carbon copies it at EveSOFDataMgr.cpp:677.
- *
- * @param {object} record Authored hull record.
- * @returns {number} An `EveSOFDataHull.BuildClass` value.
- */
-function readBuildClass(record)
-{
-  return Number(record.buildClass ?? 0);
-}
-
-function projectHull(value)
-{
-  return {
-    ...value,
-    buildClass: readBuildClass(value),
-    impactEffectType: Number(value.impactEffectType ?? 0),
-    geometryResFilePath: String(value.geometryResFilePath ?? ""),
-    boundingSphere: copyArray(value.boundingSphere, [0, 0, 0, 0]),
-    shapeEllipsoidCenter: copyArray(value.shapeEllipsoidCenter, [0, 0, 0]),
-    shapeEllipsoidRadius: copyArray(value.shapeEllipsoidRadius, [-1, -1, -1]),
-    shapeEllipsoid: {
-      center: copyArray(value.shapeEllipsoidCenter, [0, 0, 0]),
-      radius: copyArray(value.shapeEllipsoidRadius, [-1, -1, -1])
-    },
-    modelRotationCurvePath: String(value.modelRotationCurvePath ?? ""),
-    modelTranslationCurvePath: String(value.modelTranslationCurvePath ?? ""),
-    locatorTurrets: (Array.isArray(value.locatorTurrets) ? value.locatorTurrets : []).map(locator => ({
-      name: String(locator.name ?? ""),
-      transform: copyArray(locator.transform, identityMatrix())
-    })),
-    audioPosition: copyArray(value.audioPosition, [0, 0, 0]),
-    defaultPattern: EveSOFUtils.generatePatternProjectionData(value.defaultPattern ? value.defaultPattern.transformLayer1 : null)
-  };
-}
-
-function copyArray(value, fallback)
-{
-  return value && typeof value.length === "number" ? Array.from(value) : fallback.slice();
-}
-
-function identityMatrix()
-{
-  return [
-    1, 0, 0, 0,
-    0, 1, 0, 0,
-    0, 0, 1, 0,
-    0, 0, 0, 1
-  ];
 }
 
 

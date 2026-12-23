@@ -1341,7 +1341,7 @@ export class EveSOFDNA extends IRoot
       const application = this.GetFactionalPatternApplicationData();
       return application !== null ? application.layerAndProjection.length : 0;
     }
-    return this.hullDatas[0].defaultPattern.enabled ? 1 : 0;
+    return EveSOFDataHull.getDefaultPattern(this.hullDatas[0]).enabled ? 1 : 0;
   }
 
   /**
@@ -1393,7 +1393,8 @@ export class EveSOFDNA extends IRoot
     if (!this.HasDnaCommand(EveSOFDNA.DnaCommand.CMD_PATTERN))
     {
       if (this.UsingSof6()) return this.GetFactionalPatternApplicationData();
-      return { layerAndProjection: [{ layer: this.factionData.defaultPatternInfo, projection: this.hullDatas[0].defaultPattern }] };
+      const projection = EveSOFDataHull.getDefaultPattern(this.hullDatas[0]);
+      return { layerAndProjection: [{ layer: this.factionData.defaultPatternInfo, projection }] };
     }
     return this.GetHullPatternApplicationData();
   }
@@ -1491,35 +1492,32 @@ export class EveSOFDNA extends IRoot
 
   /**
    * Returns a newly allocated sphere enclosing every selected hull after
-   * applying chained next-subsystem offsets, or null.
+   * applying chained next-subsystem offsets.
    *
    * @implemented
-   * @returns {Array<number>|null} A new [x, y, z, radius] sphere, or null when no hull has a sphere with a
-   *   non-negative radius.
+   * @returns {Array<number>} A new [x, y, z, radius] sphere; [0, 0, 0, -1], Carbon's uninitialized sphere
+   *   (Sphere_inline.h:9-13), when no hull has a sphere with a non-negative radius.
    * @carbon
    */
   GetHullBoundingSphere()
   {
-    let result = null;
+    let result = [0, 0, 0, -1];
     const hullOffset = [0, 0, 0];
     for (let hullIndex = 0; hullIndex < this.hullDatas.length; hullIndex++)
     {
       const source = this.hullDatas[hullIndex].boundingSphere;
-      if (source.length >= 4)
-      {
-        result = includeSphere(result, [
-          Number(source[0] ?? 0) + hullOffset[0],
-          Number(source[1] ?? 0) + hullOffset[1],
-          Number(source[2] ?? 0) + hullOffset[2],
-          Number(source[3] ?? -1)
-        ]);
-      }
+      result = includeSphere(result, [
+        source[0] + hullOffset[0],
+        source[1] + hullOffset[1],
+        source[2] + hullOffset[2],
+        source[3]
+      ]);
       const next = this.GetHullNextSubsystemOffset(hullIndex);
       if (next)
       {
-        hullOffset[0] += Number(next[0] ?? 0);
-        hullOffset[1] += Number(next[1] ?? 0);
-        hullOffset[2] += Number(next[2] ?? 0);
+        hullOffset[0] += next[0];
+        hullOffset[1] += next[1];
+        hullOffset[2] += next[2];
       }
     }
     return result;
@@ -1527,21 +1525,16 @@ export class EveSOFDNA extends IRoot
 
   /**
    * Returns a fresh descriptor referencing the first resolved hull's live
-   * ellipsoid vectors, or null.
+   * ellipsoid vectors.
    *
    * @implemented
-   * @returns {object|null} A new object whose center and radius are the first hull's vectors, or null when there is
-   *   no hull.
+   * @returns {{center: vec3, radius: vec3}} A new object whose center and radius are the first hull's vectors.
    * @carbon
    */
   GetHullShapeEllipsoid()
   {
     const hull = this.hullDatas[0];
-    if (!hull) return null;
-    return {
-      center: hull.shapeEllipsoidCenter ?? null,
-      radius: hull.shapeEllipsoidRadius ?? null
-    };
+    return { center: hull.shapeEllipsoidCenter, radius: hull.shapeEllipsoidRadius };
   }
 
   /**
@@ -1617,10 +1610,7 @@ export class EveSOFDNA extends IRoot
   static _CopyEllipsoid(ellipsoid)
   {
     if (!ellipsoid) return null;
-    return {
-      center: ellipsoid.center ? Array.from(ellipsoid.center) : null,
-      radius: ellipsoid.radius ? Array.from(ellipsoid.radius) : null
-    };
+    return { center: Array.from(ellipsoid.center), radius: Array.from(ellipsoid.radius) };
   }
 
   /**
@@ -2075,22 +2065,17 @@ export class EveSOFDNA extends IRoot
 // Bug (EveSOFDNA.cpp:489-531; Carbon known defect CE-366): Carbon's SetupCustomData copies only the build class,
 // geometry, bounds, skinning, shadow and audio fields; the mesh-index lookup stays empty, the locator sets empty, and
 // sof6, isUsingDecalSets, impactEffectType, defaultPattern and the booster flags are never written. Ours gives the
-// first four their zero values and the hull no booster, whose flags then read as the booster record's defaults
-// (EveSOFDataHull.getBoosters).
+// first three their zero values, the hull no default pattern (a disabled projection, EveSOFDataHull.getDefaultPattern)
+// and no booster, whose flags then read as the booster record's defaults (EveSOFDataHull.getBoosters). The variant
+// hull has a hull record's fields, as the DNA's other hulls are records.
 function createCustomHullData(source, variant)
 {
-  const shapeCenter = Array.from(source.shapeEllipsoid.center);
-  const shapeRadius = Array.from(source.shapeEllipsoid.radius);
   const result = {
     buildClass: source.buildClass,
     geometryResFilePath: source.geometryResFilePath,
     boundingSphere: Array.from(source.boundingSphere),
-    shapeEllipsoidCenter: shapeCenter.slice(),
-    shapeEllipsoidRadius: shapeRadius.slice(),
-    shapeEllipsoid: {
-      center: shapeCenter,
-      radius: shapeRadius
-    },
+    shapeEllipsoidCenter: Array.from(source.shapeEllipsoidCenter),
+    shapeEllipsoidRadius: Array.from(source.shapeEllipsoidRadius),
     isSkinned: source.isSkinned,
     isUsingDecalSets: false,
     enableDynamicBoundingSphere: source.enableDynamicBoundingSphere,
@@ -2107,13 +2092,7 @@ function createCustomHullData(source, variant)
     decalSets: [],
     lightSets: [],
     childSets: [],
-    defaultPattern: {
-      enabled: false,
-      position: [0, 0, 0],
-      scaling: [0, 0, 0],
-      rotation: [0, 0, 0, 1],
-      isMirrored: false
-    },
+    defaultPattern: null,
     impactEffectType: EveSOFDataHull.ImpactEffectType.IMPACTEFFECT_NONE,
     opaqueAreas: [],
     decalAreas: [],
@@ -2178,10 +2157,11 @@ function splitCarbon(value, separator)
   return result;
 }
 
+// Sphere::IncludeSphere (math/include/Sphere_inline.h:72-95).
 function includeSphere(current, next)
 {
-  if (!next || next[3] < 0) return current;
-  if (!current || current[3] < 0) return next.slice();
+  if (next[3] < 0) return current;
+  if (current[3] < 0) return next.slice();
   const dx = next[0] - current[0];
   const dy = next[1] - current[1];
   const dz = next[2] - current[2];

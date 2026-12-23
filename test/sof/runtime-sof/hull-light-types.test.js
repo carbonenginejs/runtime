@@ -14,10 +14,10 @@ import { hullRecord, lightSet } from "../../support/sofResMan.js";
 // The client's SOF data.black through BePaths; its bytes change per build, so none are pinned.
 const sofData = await clientResources();
 
-function buildLights(rawHull)
+function buildLights(record)
 {
   const sof = new EveSOF();
-  sof.dataMgr.UpdateHull("fixture", hullRecord(rawHull));
+  sof.dataMgr.UpdateHull("fixture", record);
   const hull = sof.dataMgr.GetHullData("fixture");
   const dna = new EveSOFDNA();
   dna.hullDatas = [ hull ];
@@ -42,7 +42,7 @@ test("plain decoded hull-light identities retain point, textured point and spot 
     { _type: "EveSOFDataHullLightSetSpotLight", type: 0 },
     new EveSOFDataHullLightSetSpotLight()
   ];
-  const { hull, nodes, live } = buildLights({ lightSets: [ lightSet({ items }) ] });
+  const { hull, nodes, live } = buildLights(hullRecord({ lightSets: [ lightSet({ items }) ] }));
   assert.deepEqual(hull.lightSets[0].items.map(value => value.constructor.getData(value).type), [ 0, 1, 2, 2, 2 ],
     "EveSOFData.cpp:1014-1025: each class's constructor sets the type, which no authored key overrides");
   assert.deepEqual(nodes.map(node => node.kind), [ "Tr2PointLight", "Tr2TexturedPointLight", "Tr2SpotLight", "Tr2SpotLight", "Tr2SpotLight" ]);
