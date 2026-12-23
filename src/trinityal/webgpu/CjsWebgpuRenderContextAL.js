@@ -142,6 +142,34 @@ const BIND_GROUP_SWEEP_SCENES = 60;
 /** The dummy texture format per binding sample type; float and unfilterable-float use rgba8unorm. */
 const DUMMY_TEXTURE_FORMAT = { uint: "r8uint", sint: "r8sint", depth: "depth32float" };
 
+// The dummy textures' keys, `viewDimension:sampleType`, made once each: every unfilled slot of every draw asks.
+const DUMMY_TEXTURE_KEYS = new Map();
+
+/**
+ * The dummy-texture cache key for a view dimension and sample type, made once.
+ *
+ * @param {string} viewDimension A `GPUTextureViewDimension`.
+ * @param {string} sampleType A `GPUTextureSampleType`.
+ * @returns {string} The key.
+ */
+function DummyTextureKey(viewDimension, sampleType)
+{
+  let keys = DUMMY_TEXTURE_KEYS.get(viewDimension);
+  if (keys === undefined)
+  {
+    keys = new Map();
+    DUMMY_TEXTURE_KEYS.set(viewDimension, keys);
+  }
+
+  let key = keys.get(sampleType);
+  if (key === undefined)
+  {
+    key = `${viewDimension}:${sampleType}`;
+    keys.set(sampleType, key);
+  }
+  return key;
+}
+
 /**
  * The `GPUBuffer` behind a bound stream, or null.
  *
@@ -2924,7 +2952,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
    */
   GetDummyTexture(viewDimension = "2d", sampleType = "float")
   {
-    const key = `${viewDimension}:${sampleType}`;
+    const key = DummyTextureKey(viewDimension, sampleType);
     const existing = this._dummies.textures.get(key);
 
     if (existing) return existing.view;
