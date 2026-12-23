@@ -60,6 +60,7 @@ export class Tr2TextureAnimationParameter extends ITriEffectResourceParameter
    * Content hash: the animation object's identity (Carbon hashes its pointer).
    *
    * @adapted JavaScript has no object address to hash; a stable per-object identity number stands in for the pointer.
+   *   Added: startingHash defaults to the FNV-1 initial value, where Carbon's argument is required.
    * @param {number} [startingHash] The hash to continue from; the FNV-1 initial value by default.
    * @returns {number} The hash.
    * @carbon

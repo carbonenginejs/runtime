@@ -276,7 +276,9 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
   /**
    * Content hash: authored value bytes then name.
    *
-   * @adapted JavaScript has no interned name pointer to hash, so the name's characters are hashed.
+   * @adapted JavaScript has no interned name pointer to hash, so the name's characters are hashed; the value is folded
+   *   through hashFnv1Floats, which reads NaN and -0 as 0 where Carbon hashes the raw bytes. Added: startingHash
+   *   defaults to the FNV-1 initial value, where Carbon's argument is required.
    * @param {number} [startingHash] The hash to continue from; the FNV-1 initial value by default.
    * @returns {number} The hash.
    * @carbon
@@ -371,7 +373,8 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
   /**
    * Points the parameter at an external destination and seeds it with the current value; a target smaller than 16 bytes, not writable as four components, or belonging to an sRGB constant clears the reroute instead. Registered bindings are notified of the effective destination either way.
    *
-   * @adapted a Float32Array view replaces Carbon's raw destination pointer.
+   * @adapted a Float32Array view replaces Carbon's raw destination pointer. Added: size defaults to 16, where Carbon's
+   *   argument is required.
    * @param {Float32Array|null} dest The external destination, written as four components.
    * @param {number} [size] destination capacity in bytes, not components
    * @carbon
@@ -499,7 +502,8 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
    * destination.
    * Carbon declaration: Tr2Vector4Parameter::CopyValueToEffect (trinity/trinity/Shader/Parameter/Tr2Vector4Parameter.h:40).
    *
-   * @adapted a Float32Array view replaces the byte pointer, so four whole components are written and the size clamp is gone.
+   * @adapted a Float32Array view replaces the byte pointer, so four whole components are written and the size clamp is
+   *   gone; Carbon's size and renderContext arguments are not taken.
    * @param {number} _inputType The shader stage; unused.
    * @param {Float32Array} out Receives the four components.
    * @carbon
