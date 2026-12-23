@@ -239,7 +239,10 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
    * skipping any plane whose colour is fully zero, which contributes nothing -
    * and marks the packed geometry stale.
    *
-   * @adapted typed arrays for views: the PlaneVertex items are packed into one Uint8Array.
+   * @adapted JavaScript has no struct vectors: the PlaneVertex items are packed into one new Uint8Array through a
+   *   DataView, whose transform, color, index and pickBufferID bytes are zero where Carbon leaves them unset;
+   *   m_volatileData is a new array of EvePlaneSetVolatileData objects; CreateBoundingBoxes is not a method here, its
+   *   body being the shared CreateItemSetBoundingBoxes over the planes that are not fully transparent
    */
   Rebuild()
   {
@@ -381,7 +384,8 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
    * immediately when planes are already authored because the id is packed into
    * it.
    *
-   * @adapted JavaScript numbers have no uint8_t, so the id is masked to its low eight bits.
+   * @adapted JavaScript numbers have no uint8_t, so the id is masked to its low eight bits; Number() converts the
+   *   argument first
    * @carbon
    * @param {number} pickBufferID The pick buffer id; only the low eight bits are kept.
    */
