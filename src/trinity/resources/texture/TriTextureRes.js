@@ -388,8 +388,12 @@ export class TriTextureRes extends BlueAsyncRes
   /** Diagnostic for the currently published bitmap's optional load compression. */
   compression = null;
 
-  format = null;
-  type = null;
+  /** m_format, from the Tr2BitmapDimensions base: PIXEL_FORMAT_UNKNOWN until loaded (BitmapDimensions.h:85-92). */
+  format = P.PIXEL_FORMAT_UNKNOWN;
+
+  /** m_type, from the Tr2BitmapDimensions base: TEX_TYPE_INVALID until loaded (BitmapDimensions.h:85-92). */
+  type = T.TEX_TYPE_INVALID;
+
   averageColor = color.create();
   depth = 0;
   cutoutHeight = 1;
@@ -846,6 +850,7 @@ export class TriTextureRes extends BlueAsyncRes
     }
     this._memoryUse = TriTextureRes.EstimateMemoryUse(bitmap);
     textureResBytes.Add(this._memoryUse);
+    this.type = bitmap.GetType();
     this.format = bitmap.GetFormat();
     this.width = bitmap.GetWidth();
     this.height = bitmap.GetHeight();
