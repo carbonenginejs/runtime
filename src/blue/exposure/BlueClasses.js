@@ -37,6 +37,7 @@ import { exposure as be } from "#be";
 // (FindSingle, PyFindImpl).
 import { createInstance, unregisterClass, getClassRegistration, getClassRegistrations, getRegisteredConstructor, BeClasses, setBeClasses } from "./registry.js";
 import { meta, type } from "#schema";
+import { setSettingValue } from "./meta.js";
 import { IBlueClasses } from "./interfaces/IBlueClasses.js";
 import { BlueRttiType } from "./BlueRttiType.js";
 import { Copier } from "./Copier.js";
@@ -414,7 +415,9 @@ export class BlueClasses extends IBlueClasses
 
   /**
    * `m_maxTimeForPendingDeletes( 1.0f )` (BlueClasses.cpp:241) [READWRITE]: the milliseconds a frame spends ending
-   * pending deletes, held by the desMan, which ends them here (`CjsBlueDesMan.maxTimeForPendingDeletes`).
+   * pending deletes. Reading gives the desMan's, which ends them here (`CjsBlueDesMan.maxTimeForPendingDeletes`);
+   * writing records the wish in the setting `desManMaxTimeForPendingDeletes`, in the same milliseconds, which the
+   * scheduler gives the desMan each Tick, so the scheduler stays the one writer.
    *
    * @type {number}
    */
@@ -425,7 +428,7 @@ export class BlueClasses extends IBlueClasses
 
   set maxTimeForPendingDeletes(value)
   {
-    this.graph.desMan.maxTimeForPendingDeletes = value;
+    setSettingValue("desManMaxTimeForPendingDeletes", value);
   }
 
   /**

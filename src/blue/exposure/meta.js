@@ -343,6 +343,21 @@ export function initializeSettings(settings)
 }
 
 /**
+ * Writes one setting through its value owner's `SetValue`, as `blue.settings.SetValue` does. It exists for a class the
+ * Blue holder imports, such as BlueClasses, which cannot import the holder without a cycle: a row such a class exposes
+ * records the user's wish in the setting, whose owner applies it.
+ *
+ * @param {string} name The setting's name.
+ * @param {*} value The value.
+ * @returns {void}
+ * @throws {TypeError} When the value is not of the setting's type.
+ */
+export function setSettingValue(name, value)
+{
+    settingsOwner.SetValue(name, value);
+}
+
+/**
  * Registers one setting in the metadata views, then delivers it to the value owner when that owner exists.
  * The one door for `meta.setting` and `be.setting`; Carbon's is TriSettingsRegistrar's constructor
  * (TriSettingsRegistrar.h:19-23), which records only the name and the value's address.

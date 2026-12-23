@@ -13,18 +13,25 @@ test("maxTimeForPendingDeletes and maxPendingDeletes read and write the desMan's
   assert.equal(info.GetEntry("pendingDeletesEnabled").key, "pendingDeletesEnabled");
 
   const desMan = blue.desMan;
-  const { maxTimeForPendingDeletes, maxPendingDeletes } = desMan;
+  const slice = blue.settings.GetValues().resources.desManMaxTimeForPendingDeletes, { maxPendingDeletes } = desMan;
   try
   {
     assert.equal(blue.classes.maxTimeForPendingDeletes, desMan.maxTimeForPendingDeletes);
-    blue.classes.maxTimeForPendingDeletes = 3;
     blue.classes.maxPendingDeletes = 20;
-    assert.equal(desMan.maxTimeForPendingDeletes, 3);
     assert.equal(desMan.maxPendingDeletes, 20);
+
+    // The write is the setting's, which the scheduler gives the desMan each Tick, so the next Tick keeps it.
+    blue.classes.maxTimeForPendingDeletes = 3;
+    assert.equal(blue.settings.GetValues().resources.desManMaxTimeForPendingDeletes, 3);
+    blue.scheduler.Tick();
+    assert.equal(desMan.maxTimeForPendingDeletes, 3);
+    blue.scheduler.Tick();
+    assert.equal(blue.classes.maxTimeForPendingDeletes, 3, "the row write survives the next Tick");
   }
   finally
   {
-    desMan.maxTimeForPendingDeletes = maxTimeForPendingDeletes;
+    blue.settings.SetValue("desManMaxTimeForPendingDeletes", slice);
+    blue.scheduler.Tick();
     desMan.maxPendingDeletes = maxPendingDeletes;
   }
 });
