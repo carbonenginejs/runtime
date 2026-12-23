@@ -27,11 +27,11 @@ test("during-life generic spawn receives pre-force and post-integration endpoint
   setup(t);const p=system(t),calls=[];
   p.forces.push({Update(){},GetForce(_p,_v,_dt,_m,out){out.set([2,0,-2]);return out;}});
   const record=(...args)=>{calls.push(args.map(value=>ArrayBuffer.isView(value)?Array.from(value):value));};p.emitParticleDuringLifeEmitter={SpawnParticles:record,SpawnParticles__StartEnd:record};
-  const args=new ITr2GenericEmitterUpdateArguments();p.UpdateSimulation(0.5,args);
+  const args=new ITr2GenericEmitterUpdateArguments();p._UpdateSimulation(args, 0.5);
   assert.equal(calls[0].length,6,"Tr2ParticleSystem.cpp:699-706 six-argument generic overload");
   assert.equal(calls[0][0],args);
   assert.deepEqual(calls[0].slice(1),[[1,2,3],[2.5,4,5.5],[2,4,6],[3,4,5],0.5]);
-  p.updateSimulation=false;p.UpdateSimulation(0.25,args);
+  p.updateSimulation=false;p._UpdateSimulation(args, 0.25);
   assert.deepEqual(calls[1].slice(1),[[2.5,4,5.5],[3,4,5],0.25],"cpp:790 stationary/missing-element branch retains point form");
 });
 
@@ -64,7 +64,7 @@ test("real VDS fire during-life smoke reaches GPU Emit with distinct segment end
   p.ClearParticles();p.SpawnParticle({position:[1,2,3],velocity:[40,5,-7],lifetime:[0,100],sizeDynamic:[1,1],rotation:0,rotationVelocity:[0,0]});
   const args=new ITr2GenericEmitterUpdateArguments(),requests=[];
   args.system={Emit(e){requests.push({count:e.count,start:Array.from(e.positionPrevious),end:Array.from(e.position),v0:Array.from(e.velocityPrevious),v1:Array.from(e.velocity)});}};
-  for(let frame=0;frame<30;frame++)p.UpdateSimulation(1/60,args);
+  for(let frame=0;frame<30;frame++)p._UpdateSimulation(args, 1/60);
   assert.ok(requests.length>=2,"native segment carry emits at a sub-one-particle per-frame rate");
   assert.ok(requests.every(r=>r.count>0&&r.start.some((v,i)=>v!==r.end[i])),"real fire motion spans distinct endpoints");
   assert.ok(requests.every(r=>r.start.every(Number.isFinite)&&r.end.every(Number.isFinite)));

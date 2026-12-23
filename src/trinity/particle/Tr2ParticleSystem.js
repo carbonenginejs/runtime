@@ -788,19 +788,16 @@ export class Tr2ParticleSystem extends IInitialize
   }
 
   /**
-   * Advances aging, forces, movement, emitters, constraints and bounds.
-   * JS uses typed-array views in place of native particle pointers and takes
-   * dt first for the existing script caller; dirty and previous-data flags
-   * follow Tr2ParticleSystem.cpp:615,713-726. Retained scratch replaces native
-   * stack copies of pre-integration position/velocity for segment emission.
+   * Carbon's private UpdateSimulation (Tr2ParticleSystem.h:177, cpp:555): advances aging, forces, movement, emitters,
+   * constraints and bounds. Dirty and previous-data flags follow Tr2ParticleSystem.cpp:615,713-726. Retained scratch
+   * replaces native stack copies of pre-integration position/velocity for segment emission.
    *
-   * @adapted
+   * @adapted typed-array views stand for the particle pointers, and it returns the alive count, where Carbon returns void.
+   * @param {ITr2GenericEmitterUpdateArguments} updateArguments The arguments passed to emitters and constraints.
    * @param {number} dt Seconds to advance.
-   * @param {ITr2GenericEmitterUpdateArguments} [updateArguments] The arguments passed to emitters and constraints;
-   *   a shared default record when omitted.
    * @returns {number} The alive particle count, or 0 when the system is not valid.
    */
-  UpdateSimulation(dt, updateArguments = Tr2ParticleSystem._defaultUpdateArguments)
+  _UpdateSimulation(updateArguments, dt)
   {
     if (!this.isValid)
     {
@@ -919,7 +916,7 @@ export class Tr2ParticleSystem extends IInitialize
    */
   _UpdateSimulationScript(dt)
   {
-    this.UpdateSimulation(dt, Tr2ParticleSystem._defaultUpdateArguments);
+    this._UpdateSimulation(Tr2ParticleSystem._defaultUpdateArguments, dt);
   }
 
   /**
@@ -982,7 +979,7 @@ export class Tr2ParticleSystem extends IInitialize
       // Carbon compares the float dt with float literals (Tr2ParticleSystem.cpp:534-541).
       if (dt > Math.fround(0.035) && this._sortingAllowed) this._sortingAllowed = false;
       else if (!this._sortingAllowed && dt < Math.fround(0.02)) this._sortingAllowed = true;
-      return this.UpdateSimulation(dt, argumentsValue);
+      return this._UpdateSimulation(argumentsValue, dt);
     }
     finally
     {

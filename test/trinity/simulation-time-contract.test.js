@@ -35,9 +35,9 @@ test("particle aging consumes negative and NaN deltas", t =>
   t.after(() => system.ReleaseResources());
   const index = system.SpawnParticle({ lifetime: [0.5, 2] });
   assert.equal(index, 0);
-  system.UpdateSimulation(-0.25);
+  system._UpdateSimulationScript(-0.25);
   assert.equal(system.GetParticleElement(index, Tr2ParticleElementDeclaration.Type.LIFETIME)[0], 0.375);
-  system.UpdateSimulation(NaN);
+  system._UpdateSimulationScript(NaN);
   assert.ok(Number.isNaN(system.GetParticleElement(index, Tr2ParticleElementDeclaration.Type.LIFETIME)[0]));
 });
 

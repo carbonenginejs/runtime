@@ -86,7 +86,7 @@ test("sorting gates preserve native camera threshold, invisible order, and faile
   system.UpdateViewDependentData(null, mat4.create()); system.SortParticles();
   assert.equal(state.maps, 2);
   system.SetParticleElement(0, "tag", 11);
-  system.UpdateSimulation(0); // refresh bounds
+  system._UpdateSimulationScript(0); // refresh bounds
   system.UpdateViewDependentData({IsSphereVisible: () => false}, mat4.create());
   system.SortParticles();
   assert.deepEqual(tags(system, state), [11, 30, 20], "cpp:1125 invisible dirty systems upload unsorted");

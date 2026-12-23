@@ -1040,11 +1040,11 @@ test("CPU particle declarations, emitters, simulation, and bounds follow Carbon 
   assert.equal(system.aliveCount, 1);
   assert.equal(emitter.GetEmittedParticleCount(), 1);
 
-  system.UpdateSimulation(0.5);
+  system._UpdateSimulationScript(0.5);
   assert.deepEqual(Array.from(system.GetParticleElement(0, Tr2ParticleElementDeclaration.Type.POSITION)), [1, 0, 0]);
   assert.deepEqual(Array.from(system.aabbMin), [1, 0, 0]);
   assert.deepEqual(Array.from(system.aabbMax), [1, 0, 0]);
-  system.UpdateSimulation(2);
+  system._UpdateSimulationScript(2);
   assert.equal(system.aliveCount, 0);
 
 });
@@ -1095,7 +1095,7 @@ test("authored particle generators and element constraints bind to CPU declarati
   assert.ok(Math.abs(generatedVelocity[1]) < 1e-6);
   assert.ok(Math.abs(generatedVelocity[2]) < 1e-6);
   assert.deepEqual(Array.from(system.GetParticleElement(0, "heat")), [4]);
-  system.UpdateSimulation(0);
+  system._UpdateSimulationScript(0);
   assert.deepEqual(Array.from(system.GetParticleElement(0, "heat")), [9]);
   assert.equal(VarEntry.typeNameOf(fieldRow(Tr2RandomUniformAttributeGenerator, "customName")), "string");
 });
@@ -1234,7 +1234,7 @@ test("CPU particle forces use Carbon's GetForce contract and volume attenuation"
   system.forces.push(direct);
   system.UpdateElementDeclaration();
   system.SpawnParticle({ position: [0, 0, 0], velocity: [0, 0, 0] });
-  system.UpdateSimulation(1);
+  system._UpdateSimulationScript(1);
   assert.deepEqual(Array.from(system.GetParticleElement(0, "velocity")), [2, 0, 0]);
   assert.deepEqual(Array.from(system.GetParticleElement(0, "position")), [2, 0, 0]);
 });
@@ -1258,7 +1258,7 @@ test("CPU plane and sphere constraints resolve penetrations and reflect velocity
   const plane = new Tr2PlaneConstraint();
   const planeSystem = createSystem(plane);
   planeSystem.SpawnParticle({ position: [0, -1, 0], velocity: [0, -2, 0] });
-  planeSystem.UpdateSimulation(0);
+  planeSystem._UpdateSimulationScript(0);
   assert.deepEqual(Array.from(planeSystem.GetParticleElement(0, "position")), [0, 0, 0]);
   assert.deepEqual(Array.from(planeSystem.GetParticleElement(0, "velocity")), [0, 2, 0]);
 
@@ -1266,7 +1266,7 @@ test("CPU plane and sphere constraints resolve penetrations and reflect velocity
   sphere.radius = 2;
   const sphereSystem = createSystem(sphere);
   sphereSystem.SpawnParticle({ position: [1, 0, 0], velocity: [-3, 0, 0] });
-  sphereSystem.UpdateSimulation(0);
+  sphereSystem._UpdateSimulationScript(0);
   assert.deepEqual(Array.from(sphereSystem.GetParticleElement(0, "position")), [2, 0, 0]);
   assert.deepEqual(Array.from(sphereSystem.GetParticleElement(0, "velocity")), [3, 0, 0]);
 });
