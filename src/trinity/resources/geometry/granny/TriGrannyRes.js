@@ -358,11 +358,14 @@ export class TriGrannyRes extends BlueAsyncRes
    *
    * Carbon: TriGrannyRes::GetGrannyMesh (trinity/trinity/Resources/TriGrannyRes.cpp:277-302;
    * TriGrannyRes.h:57). It logs and answers null with no file, no file info or an index that is too
-   * high (a negative index is not checked).
+   * high.
+   *
+   * Bug (TriGrannyRes.cpp:293-299; Carbon known defect CE-411): a negative index passes the `MeshCount <= meshIx` test
+   * and reads before the mesh list; here that read gives undefined.
    *
    * @adapted the file is the payload and the mesh is its projected mesh record, not a `granny_mesh`.
    * @param {number} meshIx Mesh index.
-   * @returns {object|null} The projected mesh, or null.
+   * @returns {object|null|undefined} The projected mesh, null, or undefined for a negative index.
    * @carbon
    */
   GetGrannyMesh(meshIx)
@@ -381,7 +384,7 @@ export class TriGrannyRes extends BlueAsyncRes
       return null;
     }
 
-    return payload.meshes[meshIx] ?? null;
+    return payload.meshes[meshIx];
   }
 
   /**
