@@ -451,7 +451,7 @@ export class EvePlanet extends EveEffectRoot2
   /**
    * Out-last JS miss position is always the planet center (cpp:341-344).
    *
-   * @adapted Ours: the output vector is the last parameter and is returned; Carbon returns void.
+   * @adapted returns out, where Carbon returns void.
    * @carbon
    * @param {vec3} _hit Unused.
    * @param {vec3} _source Unused.
