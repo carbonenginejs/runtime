@@ -2158,8 +2158,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Native capture cancellation/restoration; JS keeps direct and capture arrays separately.
    *
    * @adapted no pointer swap: the direct and capture arrays stay separate, so Carbon's pointer restores have no
-   *   counterpart; a display list is deleted through blue.desMan.FinalDelete; the vertex, index and transform counters
-   *   are also zeroed, which Carbon's ResetCapture does not do.
+   *   counterpart; a display list is deleted through blue.desMan.FinalDelete.
    * @carbon
    */
   _ResetCapture()
@@ -2167,7 +2166,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
     if (this._captureDisplayList) blue.desMan.FinalDelete(this._captureDisplayList);
     this._captureDisplayList = null;
     this._captureVertexDataSize = this._captureIndexDataSize = 0;
-    this._vertexCount = this._indexCount = this._transformCurrent = 0;
   }
 
   /**
