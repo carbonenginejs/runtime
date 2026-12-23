@@ -3825,8 +3825,9 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   /**
    * Copies a byte range between two buffers.
    *
-   * Real when a frame is open: `copyBufferToBuffer` is a command-encoder verb,
-   * so it needs the encoder `BeginScene` created and nothing else.
+   * Real when a frame is open. As Metal's (`Tr2RenderContextMetal.mm:281-294`),
+   * it goes through the work queue, which ends an open render pass first:
+   * WebGPU refuses a copy while a pass is open on the encoder.
    *
    * @adapted
    * @param {object} destination The destination `Tr2BufferAL`.
@@ -3842,11 +3843,11 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
     if (!destination || !source || !destination.IsValid() || !source.IsValid()) return ALResult.E_FAIL;
     if (size <= 0) return ALResult.E_FAIL;
 
-    this._commandEncoder.copyBufferToBuffer(
-      source.TrinityALImpl_GetObject().GetDeviceBuffer(),
-      sourceOffset,
+    this._workQueue.CopyBufferToBuffer(
       destination.TrinityALImpl_GetObject().GetDeviceBuffer(),
       destinationOffset,
+      source.TrinityALImpl_GetObject().GetDeviceBuffer(),
+      sourceOffset,
       size
     );
 

@@ -454,6 +454,30 @@ export class CjsWebgpuWorkQueue
   }
 
   /**
+   * Copies a byte range between two buffers, in order with the frame's draws:
+   * Metal's `MetalWorkQueue::CopyBufferToBuffer` (`MetalWorkQueue.mm:1038-1048`),
+   * which records a blit and releases the encoder. WebGPU copies on the command
+   * encoder itself, so the open pass is released first, as
+   * `CopyTextureToTexture` does.
+   *
+   * @adapted WebGPU copies on the command encoder, so the open pass ends first.
+   * @param {GPUBuffer} dest The buffer to write.
+   * @param {number} destOffset Byte offset into it.
+   * @param {GPUBuffer} src The buffer to read.
+   * @param {number} srcOffset Byte offset into it.
+   * @param {number} size Bytes to copy.
+   * @returns {void}
+   */
+  CopyBufferToBuffer(dest, destOffset, src, srcOffset, size)
+  {
+    if (!this._inFrame) fail("CopyBufferToBuffer outside a frame");
+
+    this._ReleaseEncoder();
+
+    if (this._commandEncoder) this._commandEncoder.copyBufferToBuffer(src, srcOffset, dest, destOffset, size);
+  }
+
+  /**
    * Fills a buffer with zeros: the fast path of Metal's
    * `MetalWorkQueue::ClearBuffer` (`MetalWorkQueue.mm:1216-1225`), a blit
    * `fillBuffer` that then releases the encoder. WebGPU's `clearBuffer` is on
@@ -1402,5 +1426,5 @@ function LoadOp(action)
 // that reaches this file without a build first. `meta.define` is the same
 // metadata through the door the schema already provides for exactly this, and
 // it keeps the layer free of the decorator chain it has never carried.
-// Donor: metal/MetalWorkQueue.h and MetalWorkQueue.mm. All 26 stamped methods are adapted: the encoder state machine (pending render-pass hint, pending clear, current encoder type, dirty state, per-draw state emission) is Metal's, run over a WebGPU GPUCommandEncoder, where Metal drives MTLCommandBuffer encoders directly. Notable differences: the render-pass hint takes a colour array and depth, ClearAttachment/SetRenderAttachments hold WebGPU attachment descriptors, a texture-to-buffer copy refuses waitForData (readback is awaited through its readback object), a texture upload outside a frame records into an encoder of its own, ClearBuffer uses clearBuffer rather than a compute kernel, and the dispatches and indirect draws use the WebGPU pass methods.
+// Donor: metal/MetalWorkQueue.h and MetalWorkQueue.mm. All 27 stamped methods are adapted: the encoder state machine (pending render-pass hint, pending clear, current encoder type, dirty state, per-draw state emission) is Metal's, run over a WebGPU GPUCommandEncoder, where Metal drives MTLCommandBuffer encoders directly. Notable differences: the render-pass hint takes a colour array and depth, ClearAttachment/SetRenderAttachments hold WebGPU attachment descriptors, a texture-to-buffer copy refuses waitForData (readback is awaited through its readback object), a texture upload outside a frame records into an encoder of its own, ClearBuffer uses clearBuffer rather than a compute kernel, and the dispatches and indirect draws use the WebGPU pass methods.
 meta.define(CjsWebgpuWorkQueue, { name: "CjsWebgpuWorkQueue" });

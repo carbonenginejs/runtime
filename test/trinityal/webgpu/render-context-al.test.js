@@ -658,14 +658,22 @@ test("present parameters reconfigure the canvas rather than allocating a buffer"
 test("CopySubBuffer encodes a real copy, and refuses outside a frame", () =>
 {
   const copies = [];
+  const order = [];
   const commandEncoder = {
-    copyBufferToBuffer(...args) { copies.push(args); },
-    beginRenderPass: () => ({ end() {} }),
+    copyBufferToBuffer(...args) { copies.push(args); order.push("copy"); },
+    beginRenderPass: () => { order.push("begin"); return { end() { order.push("end"); } }; },
     finish: () => "command-buffer"
   };
   const al = new CjsWebgpuRenderContextAL({
     webgpu: { IsLost: () => false, GetGeneration: () => 1, GetDevice: () => ({ features: new Set(), createCommandEncoder: () => commandEncoder }), Submit() {} },
-    renderTarget: { GetFormat: () => "bgra8unorm", Configure: () => {}, GetWidth: () => 8, GetHeight: () => 8 }
+    renderTarget: {
+      GetFormat: () => "bgra8unorm",
+      Configure: () => {},
+      GetWidth: () => 8,
+      GetHeight: () => 8,
+      AcquireFrame: () => ({ id: "frame" }),
+      CreateRenderPassDescriptor: () => ({ label: "descriptor" })
+    }
   });
   const buffer = deviceBuffer;
 
@@ -683,6 +691,14 @@ test("CopySubBuffer encodes a real copy, and refuses outside a frame", () =>
   assert.ok(Failed(al.CopySubBuffer(buffer("dst"), 0, new Tr2BufferAL(), 0, 64)));
   assert.ok(Failed(al.CopySubBuffer(buffer("dst"), 0, buffer("src"), 0, 0)));
   assert.equal(copies.length, 1);
+
+  // WebGPU refuses a copy while a render pass is open on the encoder, so the
+  // copy ends the pass first, as Metal's work queue switches to a blit encoder.
+  order.length = 0;
+  al.GetWorkQueue().RequireRenderPass();
+  assert.equal(al.CopySubBuffer(buffer("dst"), 0, buffer("src"), 0, 64), ALResult.S_OK);
+  assert.deepEqual(order, [ "begin", "end", "copy" ]);
+  assert.equal(al.GetWorkQueue().GetRenderPass(), null, "the copy left no pass open");
 });
 
 test("Destroy drops every piece of bound state", () =>
