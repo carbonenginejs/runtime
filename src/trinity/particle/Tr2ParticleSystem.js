@@ -523,7 +523,7 @@ export class Tr2ParticleSystem extends IInitialize
    * Carbon allocates an insertion mutex; JavaScript simulation is single
    * threaded, so the contract is an exact no-op at this layer.
    *
-   * @adapted
+   * @adapted no threads: Carbon's insertion mutex is never created.
    * @carbon
    */
   SetThreadSafeFlag()
@@ -679,7 +679,7 @@ export class Tr2ParticleSystem extends IInitialize
    * A custom element with the name of an earlier one replaces it; the earlier
    * one's floats stay in the buffer (Tr2ParticleSystem.cpp:1209-1226).
    *
-   * @adapted
+   * @adapted typed arrays replace Carbon's aligned buffers; returns m_isValid's value, and prepares only a prepared system.
    * @returns {boolean} True when the declaration was built; false when there are no elements, an element type is out
    *   of range, a semantic repeats, or a GPU custom element's usage index is out of range or repeats.
    */
@@ -1085,7 +1085,7 @@ export class Tr2ParticleSystem extends IInitialize
    * JS uses the context factory and explicitly releases the prior handle;
    * null represents the AL's failed/default buffer value.
    *
-   * @adapted
+   * @adapted no value-type AL buffer: the context creates the buffer object, and the previous one is destroyed explicitly.
    * @returns {boolean} False when the AL could not create the buffer; otherwise true, also when there is nothing to
    *   allocate.
    * @carbon
@@ -1112,7 +1112,7 @@ export class Tr2ParticleSystem extends IInitialize
    * JS sorts the element values because Map preserves insertion order rather
    * than Carbon's type/name key order, and uses the AL's named data types.
    *
-   * @adapted
+   * @adapted a Map iterates in insertion order: sorts the elements into the type and name order of Carbon's std::map.
    * @carbon
    */
   RebuildDeclaration()
@@ -1177,7 +1177,7 @@ export class Tr2ParticleSystem extends IInitialize
   /**
    * Shifts offsets at or after start; semantic and map entries share the same JS record.
    *
-   * @adapted
+   * @adapted object references: the map and the semantic table share one record, so Carbon's second write has no counterpart.
    * @param {number} bufferType The buffer index whose elements move.
    * @param {number} start The first float offset that moves.
    * @param {number} shift Floats added to each moved offset; negative moves back.
@@ -1197,7 +1197,7 @@ export class Tr2ParticleSystem extends IInitialize
   /**
    * Returns the current particle bounds, or Carbon's zero box when empty.
    *
-   * @adapted
+   * @adapted no value returns for math types: fills and returns a reused bounds record.
    * @param {number} [_bufferIndex=0] The instance buffer index; unused.
    * @returns {object} The reused bounds record, its min and max vec3 filled.
    * @carbon
@@ -1385,7 +1385,7 @@ export class Tr2ParticleSystem extends IInitialize
    * Carbon DoneInsertingParticle (Tr2ParticleSystem.cpp:1323-1329) releases the insertion mutex taken by
    * InsertParticle. JS never creates that mutex (see SetThreadSafeFlag), so there is nothing to release.
    *
-   * @adapted
+   * @adapted no threads: there is no insertion mutex to release.
    * @carbon
    */
   DoneInsertingParticle()
@@ -1534,7 +1534,7 @@ export class Tr2ParticleSystem extends IInitialize
    * sorting visibility state from the current CPU bounds. JS uses gl-matrix
    * vectors with Carbon-identical single-transform layout.
    *
-   * @adapted
+   * @adapted Ours: also calls IsGood, which registers and renews the device resource.
    * @param {?object} frustum The view frustum; without one the visibility test is skipped.
    * @param {mat4} worldTransform The owner's world transform, copied.
    * @carbon
@@ -1599,7 +1599,7 @@ export class Tr2ParticleSystem extends IInitialize
    * gl-matrix returns null for a singular inverse, so NaNs explicitly retain
    * invalid coordinates instead of reusing a stale inverse.
    *
-   * @adapted
+   * @adapted no threads: Tr2ParallelSort is a synchronous Array.sort; finally unmaps where Carbon uses ON_BLOCK_EXIT.
    * @carbon
    */
   SortParticles()
