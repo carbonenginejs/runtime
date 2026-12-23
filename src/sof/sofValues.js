@@ -178,8 +178,8 @@ export function ApplyInstanceData(object, taken)
   {
     let target = object;
     for (const step of path) target = typeof step === "number" ? target.GetAt(step) : target[step];
-    target.SetElementLayout(layout);
-    target.SetData(rows);
+    target.PySetElementLayout(layout);
+    target.PySetData(rows);
     target.UpdateData();
   }
 }

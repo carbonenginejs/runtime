@@ -1022,7 +1022,7 @@ export class CjsSOFUpdater
         && Array.isArray(value) && value.length === 0 && Array.isArray(live.sprites)) continue;
       // The layout and rows the SOF stores on instance data for the build's calls (sofValues.js TakeInstanceData) are
       // not members, so the values door cannot write them: the SOF's one instance layout needs no check, and rows
-      // that differ ask for a rebuild. The live rows are read with Carbon's exposed GetItem
+      // that differ ask for a rebuild. The live rows are read with Carbon's script GetItem, the glue PyGetItem
       // (Tr2RuntimeInstanceData_Blue.cpp:424-480), in layout order.
       if (type === "Tr2RuntimeInstanceData" && key === "layout") continue;
       if (type === "Tr2RuntimeInstanceData" && key === "rows")
@@ -1032,7 +1032,7 @@ export class CjsSOFUpdater
         if (live.GetCount() !== rows.length) return false;
         for (let index = 0; index < rows.length; index++)
         {
-          const item = live.GetItem(index);
+          const item = live.PyGetItem(index);
           for (let element = 0; element < item.length; element++)
           {
             const stored = item[element], wanted = rows[index][element];

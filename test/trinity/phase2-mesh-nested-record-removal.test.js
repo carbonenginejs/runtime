@@ -74,8 +74,8 @@ test("runtime instance-data owner reuses its plain borrowed record after CPU pub
   const empty = owner.GetInstanceData();
   assert.equal(empty.constructor, ITr2InstanceDataInstanceData);
   assert.deepEqual([empty.buffer, empty.offset, empty.stride, empty.count], [null, 0, 0, 0]);
-  owner.SetElementLayout([[4, 0, 4]]);
-  owner.SetData([[[1, 2, 3, 4]], [[5, 6, 7, 8]]]);
+  owner.PySetElementLayout([[4, 0, 4]]);
+  owner.PySetData([[[1, 2, 3, 4]], [[5, 6, 7, 8]]]);
   owner.UpdateData();
   const data = owner.GetInstanceData();
   assert.equal(data, empty, "owner returns its existing record");

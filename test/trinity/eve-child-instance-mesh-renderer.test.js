@@ -294,7 +294,7 @@ test("instance transforms preserve logical matrices and pack provider TEXCOORD0 
   assert.equal(provider.IsInstanceDataReady(), false, "CPU publication alone is not AL readiness");
   assert.equal(mesh.boundsMethod, Tr2InstancedMesh.BoundsMethod.DYNAMIC_SCALED);
 
-  const row = provider.GetItem(0);
+  const row = provider.PyGetItem(0);
   assertArrayClose(row[0], expectedRows[0]);
   assertArrayClose(row[1], expectedRows[1]);
   assertArrayClose(row[2], expectedRows[2]);
@@ -334,7 +334,7 @@ test("billboard and Z-locked constraints retain Carbon's nonuniform-scale math",
   for (const [constraint, expected] of fixtures)
   {
     const { provider } = publishConstraint(constraint);
-    const row = provider.GetItem(0);
+    const row = provider.PyGetItem(0);
     assertArrayClose(row[0], expected[0]);
     assertArrayClose(row[1], expected[1]);
     assertArrayClose(row[2], expected[2]);

@@ -57,7 +57,7 @@ for (const operation of ["Rebuild", "ClearClusters"])
   });
 }
 
-for (const method of ["SetElementLayout", "SetData", "UpdateBoundingBox", "UpdateData", "GetBoundingBox"])
+for (const method of ["PySetElementLayout", "PySetData", "UpdateBoundingBox", "UpdateData", "GetBoundingBox"])
 {
   test(`particle rebuild requires ${method} on its runtime instance data`, t =>
   {
