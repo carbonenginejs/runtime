@@ -1042,7 +1042,7 @@ export class Tr2PostProcessAttributes extends IRoot
    * adapters leave the established extraction algorithm unchanged.
    * Captures an authored post-process graph as an attribute set, enabling only the attributes whose source effect passed its own availability gate; the LUT slot is taken from the highest-sorted available LUT.
    *
-   * @adapted
+   * @adapted Ours: also carries the depth-of-field layers member and, behind its setting, the foreground blur flag (CE-230).
    * @param {object} postProcess source graph, read through its Get*IfAvailable accessors; null leaves a reset attribute set
    * @param {number} priority the priority band this volume competes in
    * @param {number} intensity this volume's weight within its band
@@ -1526,7 +1526,7 @@ export class Tr2PostProcessAttributes extends IRoot
    * Adapts the native PriorityBlend LUT accumulator to JavaScript value records
    * and the existing optional debug-observer interface.
    *
-   * @adapted
+   * @adapted no templates: PriorityBlend's MaxNWeightsAccumulator<BlueSharedString, 4> accumulation is written out for LUT paths.
    * @param {Array} sources The sources, ordered by priority; runs of equal priority are one band.
    * @param {?object} [observer=null] The debug observer, or null.
    * @returns {Array<{value: string, weight: number}>} the kept paths, weights renormalized to sum to 1

@@ -811,7 +811,7 @@ export class Tr2PostProcessRenderer extends IRoot
    * Tonemapping (cpp:1531-1583): stamps every effect of the post process onto
    * the tonemapping shader, picks the method, and draws it into `dest`.
    *
-   * @adapted
+   * @adapted not yet ported: GPU regions; the renderer whose blitter draws is a parameter where Carbon's Tr2Renderer is static.
    * @param {object} dest The texture to render into.
    * @param {Tr2PostProcess2|null} postprocess The active post process.
    * @param {Tr2RenderContext} renderContext The context to render with.
@@ -917,7 +917,7 @@ export class Tr2PostProcessRenderer extends IRoot
   /**
    * Film grain over the final image (cpp:1392-1404).
    *
-   * @adapted
+   * @adapted not yet ported: GPU regions; takes a renderer parameter the body does not read.
    * @param {object} dest The texture the grain shader reads as its input.
    * @param {Tr2RenderContext} renderContext The context to render with.
    * @param {Tr2PPFilmGrainEffect} filmGrain The film grain settings.
@@ -943,7 +943,7 @@ export class Tr2PostProcessRenderer extends IRoot
   /**
    * Signal loss over the final image (cpp:1173-1179).
    *
-   * @adapted
+   * @adapted not yet ported: GPU regions; takes a renderer parameter the body does not read.
    * @param {object} dest The texture drawn through the signal loss effect.
    * @param {Tr2RenderContext} renderContext The context to render with.
    * @param {Tr2PPSignalLossEffect} signalLoss The signal loss settings; its strength sets the noise strength.
@@ -1067,7 +1067,7 @@ export class Tr2PostProcessRenderer extends IRoot
    * Takes ownership of `src` and frees it after the first pass, as Carbon's
    * `src = {}` does (cpp:940).
    *
-   * @adapted
+   * @adapted no scope guards: finally clears each TEMP_PARAM and releases the pool textures; GPU regions are not yet ported.
    * @param {GpuResourceHandle} src The texture to blur, owned from here on.
    * @param {Tr2GpuResourcePool} gpuResourcePool The frame's pool.
    * @param {Tr2RenderContext} renderContext The context to render with.
@@ -1443,7 +1443,7 @@ export class Tr2PostProcessRenderer extends IRoot
   /**
    * Half-resolution R32_FLOAT depth (cpp:948-954).
    *
-   * @adapted
+   * @adapted no scope guards: finally clears the TEMP_PARAM Carbon's destructor restores.
    * @param {object} depth The scene depth.
    * @param {Tr2GpuResourcePool} gpuResourcePool The frame's pool.
    * @param {Tr2RenderContext} renderContext The context to render with.
@@ -1480,7 +1480,7 @@ export class Tr2PostProcessRenderer extends IRoot
    * exposure buffer towards the target at the increase/decrease speeds.
    * Tonemapping (and exposure-dependent bloom) read that buffer.
    *
-   * @adapted
+   * @adapted no scope guards: finally clears each TEMP_PARAM and releases the pool buffers; GPU regions are not yet ported.
    * @param {object} source The scene colour texture.
    * @param {Tr2GpuResourcePool} gpuResourcePool The frame's pool.
    * @param {Tr2RenderContext} renderContext The context to render with.

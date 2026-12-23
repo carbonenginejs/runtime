@@ -298,7 +298,7 @@ export class Tr2SSAO extends IRoot
    * the render context, which holds Tr2Renderer's camera state in this
    * runtime. Carbon's GPU regions are not ported.
    *
-   * @adapted
+   * @adapted not yet ported: GPU regions; view, projection and clip planes come from the render context.
    * @param {object} depthBuffer The scene depth.
    * @param {object} normalBuffer The normal map.
    * @param {object} gpuResourcePool The driver's pool.
