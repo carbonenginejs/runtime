@@ -444,7 +444,8 @@ export class BlueList extends Array
   {
     const removed = key === -1 ? Array.from(this) : [ this[key] ];
     if (!this.Remove(key)) return false;
-    for (const old of removed) if (old) BlueList._release(this, old);
+    // The replacement stays alive across its own removal, as the caller's reference keeps it in Carbon.
+    for (const old of removed) if (old && old !== value) BlueList._release(this, old);
     return this.Insert(key, value);
   }
 

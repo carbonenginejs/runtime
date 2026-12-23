@@ -192,6 +192,25 @@ test("copying into a held list hands what it held to the desMan, where Carbon's 
   assert.notEqual(target.roots.GetAt(0), kept);
 });
 
+test("Replace keeps its replacement alive when the replacement is one of the items it removes", async () =>
+{
+  // Carbon's Replace is Remove then Insert (BlueListUtil.h:273-279); the caller's reference keeps the value alive.
+  ended.length = 0;
+  await makeManager();
+  const owner = new BoundaryOwner();
+  const kept = node("kept"), other = node("other");
+  owner.roots.Append(kept);
+  owner.roots.Append(other);
+  assert.equal(owner.roots.Replace(-1, kept), true);
+  assert.deepEqual(Array.from(owner.roots), [ kept ]);
+  assert.deepEqual(ended, [ "other" ], "only the items the replacement is not end");
+  assert.equal(kept.IsDestructed(), false);
+
+  assert.equal(owner.roots.Replace(0, kept), true);
+  assert.equal(kept.IsDestructed(), false, "replacing an item with itself does not end it");
+  assert.deepEqual(ended, [ "other" ]);
+});
+
 test("a boundary child ends its owned tree immediately, including an alias cycle, but not borrowed targets", async () =>
 {
   ended.length = 0;
