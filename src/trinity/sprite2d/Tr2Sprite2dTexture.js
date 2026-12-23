@@ -123,6 +123,7 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * Every mapped transform edit invalidates listeners, regardless of its name.
    *
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
    */
   _OnNotifyMember(_name)

@@ -197,6 +197,7 @@ export class Tr2ActionBindRTPC extends ITr2ControllerAction
    * Recompiles when the authored value receives its notification.
    *
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
    */
   _OnNotifyMember(propertyName)

@@ -156,6 +156,7 @@ export class Tr2ActionAnimateCurveSet extends ITr2ControllerAction
    * Recompiles when the expression changes.
    *
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
    */
   _OnNotifyMember(propertyName)

@@ -331,6 +331,7 @@ export class Tr2Denoiser extends INotify
    *
    * @returns {boolean} True, as Carbon's does.
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
    */
   _OnNotifyMember()

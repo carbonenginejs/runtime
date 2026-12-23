@@ -48,6 +48,7 @@ export class Tr2PrimitiveSet extends ITr2Renderable
    * Carbon Tr2PrimitiveSet.cpp:170: propagate edited color through the virtual setter.
    *
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
    */
   _OnNotifyMember(names)

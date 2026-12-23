@@ -404,6 +404,7 @@ export class Tr2SolidSet extends IInitialize
    * @returns {boolean} True.
    * @delegates Tr2PrimitiveSet#OnModified
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
    */
   _OnNotifyMember(names)

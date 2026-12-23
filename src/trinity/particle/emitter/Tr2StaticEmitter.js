@@ -219,6 +219,7 @@ export class Tr2StaticEmitter extends ITr2GenericEmitter
    * @param {string|null} [propertyName=null] The modified member, by exposed name.
    * @returns {boolean} Always true.
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
    */
   _OnNotifyMember(propertyName = null)

@@ -176,6 +176,7 @@ export class Tr2ActionSetValue extends ITr2ControllerAction
    * Relinks or recompiles when authored fields change.
    *
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
    */
   _OnNotifyMember(propertyName)

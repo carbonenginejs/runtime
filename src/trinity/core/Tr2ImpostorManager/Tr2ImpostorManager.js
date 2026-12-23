@@ -195,6 +195,7 @@ export class Tr2ImpostorManager extends IInitialize
    * Every native member notification performs one complete initialization.
    *
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
    */
   _OnNotifyMember()

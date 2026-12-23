@@ -384,6 +384,7 @@ export class EveEllipseSet extends EveSpaceObjectChild
    * @param {*} [_value] The modified member.
    * @returns {boolean} Always true.
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
    */
   _OnNotifyMember(_value = null)

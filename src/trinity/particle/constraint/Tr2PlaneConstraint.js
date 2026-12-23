@@ -150,6 +150,7 @@ export class Tr2PlaneConstraint extends ITr2GenericParticleConstraint
    * Renormalises the cached plane whenever the plane property changes.
    *
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
    */
   _OnNotifyMember(propertyName)

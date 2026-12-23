@@ -271,6 +271,7 @@ export class EveTrailsSet extends IInitialize
    * Carbon OnModified (cpp:175-183): a new mesh path reloads.
    *
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
    */
   _OnNotifyMember(propertyName)
