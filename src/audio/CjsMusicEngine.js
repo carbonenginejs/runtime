@@ -1011,7 +1011,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
      * Music play positions are not tracked, so a music id reports -1, the
      * invalid position, as it did before this method was declared.
      *
-     * @notImplemented
+     * @notImplemented not yet ported: music play positions are not tracked, so a music id reports -1
      * @param {number} _playingID Playing ID; unused.
      * @returns {number} Always -1.
      */

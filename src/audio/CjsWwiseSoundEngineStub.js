@@ -384,7 +384,7 @@ export class CjsWwiseSoundEngineStub extends ICjsWwiseSoundEngine
      * Not implemented, as on the Web Audio backend: Carbon added spatial-audio
      * geometry after the backend was ported. Reports failure.
      *
-     * @notImplemented
+     * @notImplemented not yet ported: spatial-audio geometry, as on the Web Audio backend
      * @param {object} _settings AkSpatialAudioInitSettings values.
      * @returns {boolean} Always false.
      */
@@ -396,7 +396,7 @@ export class CjsWwiseSoundEngineStub extends ICjsWwiseSoundEngine
     /**
      * Not implemented (spatial-audio geometry, not ported).
      *
-     * @notImplemented
+     * @notImplemented not yet ported: spatial-audio geometry, as on the Web Audio backend
      * @param {number} _geometrySetId AkGeometrySetID.
      * @param {object} _params AkGeometryParams values.
      * @returns {boolean} Always false: the set is not registered.
@@ -409,7 +409,7 @@ export class CjsWwiseSoundEngineStub extends ICjsWwiseSoundEngine
     /**
      * Not implemented (spatial-audio geometry, not ported).
      *
-     * @notImplemented
+     * @notImplemented not yet ported: spatial-audio geometry, as on the Web Audio backend
      * @param {number} _geometryInstanceId AkGeometryInstanceID.
      * @param {object} _params AkGeometryInstanceParams values.
      * @returns {boolean} Always false: the instance is not placed.
@@ -422,7 +422,7 @@ export class CjsWwiseSoundEngineStub extends ICjsWwiseSoundEngine
     /**
      * Not implemented (spatial-audio geometry, not ported).
      *
-     * @notImplemented
+     * @notImplemented not yet ported: spatial-audio geometry, as on the Web Audio backend
      * @param {number} _geometrySetId AkGeometrySetID.
      */
     RemoveGeometry(_geometrySetId)
@@ -432,7 +432,7 @@ export class CjsWwiseSoundEngineStub extends ICjsWwiseSoundEngine
     /**
      * Not implemented (spatial-audio geometry, not ported).
      *
-     * @notImplemented
+     * @notImplemented not yet ported: spatial-audio geometry, as on the Web Audio backend
      * @param {number} _geometryInstanceId AkGeometryInstanceID.
      */
     RemoveGeometryInstance(_geometryInstanceId)
