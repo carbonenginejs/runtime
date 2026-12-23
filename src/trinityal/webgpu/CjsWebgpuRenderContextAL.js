@@ -3477,15 +3477,29 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   // reports, and says which.
 
   /**
-   * A GPU crash marker. Carbon's DX11 and DX12 send it to their crash
-   * trackers; Metal's is empty (`Tr2RenderContextMetal.mm:1333-1335`), and so
-   * is this, since WebGPU has no crash tracker either.
+   * The encoder debug markers go to: the open pass, else the frame.
    *
-   * @implemented
-   * @param {string} _marker The label; unused.
+   * @returns {GPURenderPassEncoder|GPUCommandEncoder|null} The open render pass, else the frame's command encoder, or null outside a frame.
    */
-  AddGpuMarker(_marker)
+  _MarkerTarget()
   {
+    return this._workQueue.GetRenderPass() ?? this._commandEncoder;
+  }
+
+  /**
+   * Inserts a one-off marker into the capture. Carbon's DX11 and DX12 send it
+   * to their crash trackers, and Metal's body is empty
+   * (`Tr2RenderContextMetal.mm:1333-1335`); WebGPU has no crash tracker, so
+   * the marker goes to `insertDebugMarker`, which a capture tool shows.
+   *
+   * @adapted WebGPU has no crash tracker; capture tools show the marker
+   * @param {string} marker The label.
+   */
+  AddGpuMarker(marker)
+  {
+    const target = this._MarkerTarget();
+
+    if (target) target.insertDebugMarker(String(marker));
   }
 
   /**

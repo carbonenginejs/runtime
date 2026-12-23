@@ -398,6 +398,7 @@ function composed()
     },
     pushDebugGroup: label => log.push(`encoder.push:${label}`),
     popDebugGroup: () => log.push("encoder.pop"),
+    insertDebugMarker: label => log.push(`encoder.mark:${label}`),
     finish()
     {
       log.push("finish");
@@ -596,12 +597,12 @@ test("debug groups go on the command encoder, ending the open pass, as Metal's (
   assert.equal(log.includes("beginRenderPass"), true);
   log.length = 0;
 
-  // AddGpuMarker is a crash marker, empty as Metal's.
+  // AddGpuMarker goes to the open pass, else the command encoder, which the push has left current.
   al.PushGpuMarker("hull");
   al.AddGpuMarker("pass0");
   al.PopGpuMarker();
 
-  assert.deepEqual(log, [ "pass.end", "encoder.push:hull", "encoder.pop" ]);
+  assert.deepEqual(log, [ "pass.end", "encoder.push:hull", "encoder.mark:pass0", "encoder.pop" ]);
 });
 
 test("the back buffer is the render target, and its format is Carbon's", () =>
