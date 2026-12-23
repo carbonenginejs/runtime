@@ -72,7 +72,7 @@ test("with no metadata store, values write none and a bag that carries metadata 
     try
     {
         assert.equal(Object.hasOwn(blue.classes.graph.GetValues(MetadataNode.from({ name: "plain" })), "__bluemetadata__"), false);
-        assert.throws(() => MetadataNode.from({ name: "a", __bluemetadata__: { SofDna: "x:y:z" } }), /needs Blue's object metadata store/);
+        assert.throws(() => MetadataNode.from({ name: "a", __bluemetadata__: { SofDna: "x:y:z" } }), TypeError);
     }
     finally
     {

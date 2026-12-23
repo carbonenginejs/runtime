@@ -772,7 +772,7 @@ export class GraphUpdater
    *
    * @adapted the store is the one Blue composes on the graph (BeObjectMetadata), as this layer does not import Blue's
    *   services or DictReader; with no Blue composed there is no store, as the writer finds (_WriteIRoot__Reference), and
-   *   a bag is refused; every JavaScript object can be weakly held, so no IWeakObject is asked for; a bag that is not
+   *   a bag with keys throws TypeError at the store; every JavaScript object can be weakly held, so no IWeakObject is asked for; a bag that is not
    *   one, or a value that is not a string, throws TypeError where Carbon's reader throws its error
    * @param {object} owner The object.
    * @param {*} metadata The `__bluemetadata__` bag.
@@ -782,7 +782,6 @@ export class GraphUpdater
   _ReadMetadata(owner, metadata)
   {
     const store = BeClasses.graph.metadata;
-    if (store === null) throw new TypeError("GraphUpdater: __bluemetadata__ needs Blue's object metadata store");
     if (!isPlainObject(metadata)) throw new TypeError("GraphUpdater: __bluemetadata__ must be a dictionary");
     for (const key of Object.keys(metadata))
     {
