@@ -590,7 +590,7 @@ export class EveSwarm extends EveShip2
    * out of bounds; here that direction is left zero, which no force calculation reads when there are no vehicles.
    *
    * @adapted shared scratch vectors replace stack locals; with no vehicles the formation direction stays zero where
-   *   Carbon reads m_vehicles[0].
+   *   Carbon reads m_vehicles[0] out of bounds, which JavaScript cannot do.
    * @param {number} t - Blue ticks
    * @carbon
    */
@@ -1397,7 +1397,8 @@ export class EveSwarm extends EveShip2
    *
    * Random draws delegate to the matching generator in global/math/random.js.
    *
-   * @adapted Carbon returns Vector3 by value; JavaScript fills a caller-supplied vec3.
+   * @adapted Carbon returns Vector3 by value; JavaScript fills a caller-supplied vec3. The three TriRand draws are
+   *   taken for z, then y, then x, where Carbon's constructor call leaves their order to the compiler.
    * @param {vec3} p0 The position pushed away.
    * @param {vec3} p1 The position pushed from.
    * @param {vec3} out Receives the separation force.
@@ -1427,7 +1428,9 @@ export class EveSwarm extends EveShip2
    *
    * Random draws delegate to the matching generator in global/math/random.js.
    *
-   * @adapted Carbon returns Vector3 by value; JavaScript fills a caller-supplied vec3.
+   * @adapted Carbon returns Vector3 by value; JavaScript fills a caller-supplied vec3. A shared scratch vector holds
+   *   newOffset, and its three TriRand draws are taken for z, then y, then x, where Carbon's constructor call leaves
+   *   their order to the compiler.
    * @param {SwarmVehicle} s The vehicle; its wander target is updated.
    * @param {number} wanderDistance How far ahead of the vehicle the wander sphere sits.
    * @param {number} radius The wander sphere's radius.
