@@ -42,6 +42,8 @@ export class CjsBlueResFileSystemCallback extends IBlueResFileSystem
    * `FileExists` - always false: the function can only be asked for bytes.
    *
    * @adapted
+   * @param {string} _filename Res path; unused.
+   * @returns {boolean} False.
    */
   FileExists(_filename)
   {
@@ -52,6 +54,8 @@ export class CjsBlueResFileSystemCallback extends IBlueResFileSystem
    * `IsDirectory` - always false, as `FileExists`.
    *
    * @adapted
+   * @param {string} _dir Res path; unused.
+   * @returns {boolean} False.
    */
   IsDirectory(_dir)
   {
@@ -62,6 +66,8 @@ export class CjsBlueResFileSystemCallback extends IBlueResFileSystem
    * `GetDirectoryContents` - adds nothing, as `FileExists`.
    *
    * @adapted
+   * @param {string} _dir Res path of the directory; unused.
+   * @param {Set<string>} _results Entry names; left unchanged.
    */
   GetDirectoryContents(_dir, _results) {}
 
@@ -69,6 +75,8 @@ export class CjsBlueResFileSystemCallback extends IBlueResFileSystem
    * `ResolvePathW` - `null`: the function keeps no files anywhere a path names.
    *
    * @adapted
+   * @param {string} _path Res path; unused.
+   * @returns {null} Always `null`.
    */
   ResolvePathW(_path)
   {

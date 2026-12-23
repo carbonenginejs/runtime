@@ -228,6 +228,7 @@ export class RemoteFileCache extends IRoot
    * `SetCacheFolder` - sets the folder downloaded files are cached in.
    *
    * @implemented
+   * @param {string} folderName The cache folder.
    * @carbon
    */
   SetCacheFolder(folderName)
@@ -239,6 +240,7 @@ export class RemoteFileCache extends IRoot
    * `SetServer` - sets the server files are downloaded from.
    *
    * @implemented
+   * @param {string} url Server, and optionally port.
    * @carbon
    */
   SetServer(url)
@@ -250,6 +252,7 @@ export class RemoteFileCache extends IRoot
    * `SetPrefix` - sets the prefix added to file names requested from the server.
    *
    * @implemented
+   * @param {string} prefix The prefix.
    * @carbon
    */
   SetPrefix(prefix)
@@ -400,6 +403,8 @@ export class RemoteFileCache extends IRoot
    * (cpp:285-288). Says nothing about whether its bytes are here.
    *
    * @implemented
+   * @param {string} resPath Res path.
+   * @returns {boolean} Whether the index has an entry for the path.
    */
   FileExists(resPath)
   {
@@ -414,6 +419,8 @@ export class RemoteFileCache extends IRoot
    *   `BePaths->FileExistsLocally`. The answer is the same: a cache-folder name
    *   is never in an index, so Carbon's paths service falls through to its local
    *   file system.
+   * @param {string} resPath Res path.
+   * @returns {boolean} Whether the local file system has the file's cached name.
    * @carbon
    */
   IsCachedLocally(resPath)
@@ -439,6 +446,8 @@ export class RemoteFileCache extends IRoot
    * itself when the index does not list it (cpp:295-309).
    *
    * @implemented
+   * @param {string} resPath Res path.
+   * @returns {string} `<cacheFolder>/<cachedName>`, or `resPath` when the index has no entry.
    * @carbon
    */
   GetLocallyCachedName(resPath)
@@ -452,6 +461,8 @@ export class RemoteFileCache extends IRoot
    * `IsDirectory` - whether any listed path is under this one (cpp:470-485).
    *
    * @implemented
+   * @param {string} resPath Res path.
+   * @returns {boolean} Whether the folder index has the path, with a trailing slash; false for an invalid path.
    */
   IsDirectory(resPath)
   {
@@ -508,6 +519,8 @@ export class RemoteFileCache extends IRoot
    * @adapted one read, where Carbon retries opening five times, 10 ms apart,
    *   against another process still writing. A host store writes atomically, so
    *   a file that exists is complete.
+   * @param {string} cachedName Path of the cached file in the local file system.
+   * @param {string} checksum Expected lowercase hex md5, or an empty string to skip the check.
    * @returns {Promise<Uint8Array|null>} The bytes, or `null` when the file cannot be read.
    * @throws {Error} "File is corrupt" when the checksum does not match.
    * @carbon
@@ -539,6 +552,8 @@ export class RemoteFileCache extends IRoot
    * `GetFileInfo` - the index entry for a res path, after normalizing it (cpp:311-326).
    *
    * @adapted
+   * @param {string} resPath Res path.
+   * @returns {{cachedName: string, checksum: string, size: number, verified: boolean}|null} The entry, or null for an invalid or unlisted path.
    * @carbon
    */
   _GetFileInfo(resPath)
@@ -558,6 +573,7 @@ export class RemoteFileCache extends IRoot
    * start, because `npos + 1` is 0 - `a,b` reads checksum `a` and size `b`.
    *
    * @adapted
+   * @param {string} contents Index text, one entry per line.
    * @carbon
    */
   _AddFileIndexImpl(contents)
@@ -592,6 +608,7 @@ export class RemoteFileCache extends IRoot
    * under it; folder entries keep their trailing slash (cpp:389-419).
    *
    * @adapted
+   * @param {string} resPath Res path as the index stores it.
    * @carbon
    */
   _AddResPathToFolderIndex(resPath)
@@ -620,6 +637,10 @@ export class RemoteFileCache extends IRoot
    *
    * @adapted the host's `WriteFile` does Carbon's write-to-`.tmp`-then-rename,
    *   and reports whether it stored the bytes.
+   * @param {Uint8Array} bytes The downloaded bytes.
+   * @param {string} cachedName Path to store them under in the local file system.
+   * @param {string} _resPath Res path the bytes belong to; unused.
+   * @returns {Promise<void>} Settles once the bytes are stored or skipped.
    * @carbon
    */
   async _CacheContentsOfRemoteStream(bytes, cachedName, _resPath)
@@ -645,6 +666,11 @@ export class RemoteFileCache extends IRoot
    * `TryDownload` - the bytes at `server + prefix + filename`, or `null` (cpp:600-607).
    *
    * @adapted
+   * @param {string} server Server to download from.
+   * @param {string} filename Stored name of the file.
+   * @param {number} _expectedSize Expected byte size; unused.
+   * @param {string} _resPath Res path of the file; unused.
+   * @returns {Promise<Uint8Array|null>} The response bytes, or null when the request fails.
    * @carbon
    */
   _TryDownload(server, filename, _expectedSize, _resPath)
@@ -658,6 +684,9 @@ export class RemoteFileCache extends IRoot
    *
    * Adapted: Carbon's download-time thresholds (warn and abort on long
    * downloads) belong to its remote stream and are not ported.
+   *
+   * @param {string} url URL to fetch.
+   * @returns {Promise<Uint8Array|null>} The response bytes, or null for a failed request or a status that is not ok.
    */
   async _OpenRemote(url)
   {
@@ -676,6 +705,8 @@ export class RemoteFileCache extends IRoot
   /**
    * The md5 of bytes, from the host.
    *
+   * @param {Uint8Array} bytes Bytes to digest.
+   * @returns {string} The host's lowercase hex md5.
    * @throws {Error} When verification needs a digest and the host supplied none.
    */
   _Md5(bytes)
@@ -687,6 +718,9 @@ export class RemoteFileCache extends IRoot
   /**
    * `atoi`: leading whitespace, an optional sign, then digits; 0 when there are
    * none. Carbon reads the size column with it (cpp:371).
+   *
+   * @param {string} text Text to read.
+   * @returns {number} The integer read, or 0.
    */
   static _atoi(text)
   {
@@ -697,6 +731,11 @@ export class RemoteFileCache extends IRoot
   /**
    * `std::string::find` from `start`, with `npos` as -1. Carbon's column split
    * relies on `npos + 1` wrapping to 0 (cpp:356-366), so a caller emulates that.
+   *
+   * @param {string} text Text to search.
+   * @param {string} character Character to find.
+   * @param {number} start Index to start from.
+   * @returns {number} The index found, or -1.
    */
   static _find(text, character, start)
   {
@@ -704,7 +743,14 @@ export class RemoteFileCache extends IRoot
     return text.indexOf(character, start);
   }
 
-  /** `std::string::substr(start, count)`, where a count of -1 is `npos`. */
+  /**
+   * `std::string::substr(start, count)`, where a count of -1 is `npos`.
+   *
+   * @param {string} text Text to cut.
+   * @param {number} start Index of the first character.
+   * @param {number} count Characters to take, or -1 for the rest.
+   * @returns {string} The substring.
+   */
   static _substr(text, start, count)
   {
     return count === -1 ? text.slice(start) : text.slice(start, start + count);

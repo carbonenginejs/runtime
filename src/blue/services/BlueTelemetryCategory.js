@@ -85,6 +85,7 @@ export class BlueTelemetryCategory extends IRoot
    * name (MAP_PROPERTY_READONLY, _Blue.cpp:376-381): over GetName.
    *
    * @implemented
+   * @returns {string} The value of `GetName`.
    */
   @type.string
   get name()
@@ -96,6 +97,7 @@ export class BlueTelemetryCategory extends IRoot
    * color (MAP_PROPERTY_READONLY, _Blue.cpp:383-390): over GetColor.
    *
    * @implemented
+   * @returns {?BlueTelemetryColor} The value of `GetColor`.
    */
   @type.object.ref("BlueTelemetryColor")
   get color()

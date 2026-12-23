@@ -43,6 +43,7 @@ export class IBlueOS extends IRoot
    * `Startup` - bring Blue up.
    *
    * @abstract
+   * @param {number} _pyOptimizeFlag Python optimisation flag.
    * @carbon
    */
   Startup(_pyOptimizeFlag) {}
@@ -51,6 +52,7 @@ export class IBlueOS extends IRoot
    * `Terminate` - end the process; Blue always shuts down by terminating.
    *
    * @abstract
+   * @param {number} _retCode Process exit code.
    * @carbon
    */
   Terminate(_retCode) {}
@@ -59,6 +61,7 @@ export class IBlueOS extends IRoot
    * `RegisterIndispensableTerminationStep` - work a DLL must do before a termination signal.
    *
    * @abstract
+   * @param {Function} _callback Called before the process terminates.
    * @carbon
    */
   RegisterIndispensableTerminationStep(_callback) {}
@@ -69,6 +72,8 @@ export class IBlueOS extends IRoot
    * `RegisterForTicks` - drive an IBlueEvents from the pump, with a cookie of the caller's choosing.
    *
    * @abstract
+   * @param {object} _cb An object implementing IBlueEvents.
+   * @param {*} _cookie Value identifying the registration.
    * @carbon
    */
   RegisterForTicks(_cb, _cookie) {}
@@ -77,6 +82,8 @@ export class IBlueOS extends IRoot
    * `UnregisterForTicks` - stop driving one.
    *
    * @abstract
+   * @param {object} _cb The registered IBlueEvents object.
+   * @param {*} _cookie The cookie supplied at registration.
    * @carbon
    */
   UnregisterForTicks(_cb, _cookie) {}
@@ -85,6 +92,7 @@ export class IBlueOS extends IRoot
    * `RegisterForSimTimeRebase` - be told when the simulation clock is moved.
    *
    * @abstract
+   * @param {object} _cb An object implementing ISimTimeRebaseNotify.
    * @carbon
    */
   RegisterForSimTimeRebase(_cb) {}
@@ -93,6 +101,7 @@ export class IBlueOS extends IRoot
    * `UnregisterForSimTimeRebase` - stop being told.
    *
    * @abstract
+   * @param {object} _cb The registered ISimTimeRebaseNotify object.
    * @carbon
    */
   UnregisterForSimTimeRebase(_cb) {}
@@ -103,6 +112,10 @@ export class IBlueOS extends IRoot
    * `SetError` - report a BLUEERROR or HRESULT, optionally naming the reporter.
    *
    * @abstract
+   * @param {number} _error A BLUEERROR value or an HRESULT.
+   * @param {*} _reporter Class id of the reporter, or null.
+   * @param {string|null} _format printf-style message format, or null.
+   * @param {...*} _args Format arguments.
    * @carbon
    */
   SetError(_error, _reporter, _format, ..._args) {}
@@ -111,6 +124,7 @@ export class IBlueOS extends IRoot
    * `GetError` - the error log by index, null once there are no more.
    *
    * @abstract
+   * @param {number} _index Index into the error log, from 0.
    * @carbon
    */
   GetError(_index) {}
@@ -187,6 +201,7 @@ export class IBlueOS extends IRoot
    * `SetStartupArgs` - the command line, after any expansion from an @ file.
    *
    * @abstract
+   * @param {string[]} _args The expanded command-line arguments.
    * @carbon
    */
   SetStartupArgs(_args) {}
@@ -203,6 +218,7 @@ export class IBlueOS extends IRoot
    * `HasStartupArg` - whether an argument was passed.
    *
    * @abstract
+   * @param {string} _arg The argument to look for.
    * @carbon
    */
   HasStartupArg(_arg) {}
@@ -211,6 +227,7 @@ export class IBlueOS extends IRoot
    * `GetInitTab` - the Python init table.
    *
    * @abstract
+   * @param {Array<*>} _tabs Receives the Python init table entries.
    * @carbon
    */
   GetInitTab(_tabs) {}
@@ -219,6 +236,7 @@ export class IBlueOS extends IRoot
    * `GetStartupArgValue` - the value of a /arg=value argument.
    *
    * @abstract
+   * @param {string} _arg The argument name.
    * @carbon
    */
   GetStartupArgValue(_arg) {}
@@ -227,6 +245,7 @@ export class IBlueOS extends IRoot
    * `SetMarkupZonesInPython` - whether profiling zones are marked up in Python.
    *
    * @abstract
+   * @param {boolean} _markupZonesInPython Whether to mark up profiling zones in Python.
    * @carbon
    */
   SetMarkupZonesInPython(_markupZonesInPython) {}
@@ -235,6 +254,8 @@ export class IBlueOS extends IRoot
    * `ConstructPathListFromManifest` - the path list a manifest describes.
    *
    * @abstract
+   * @param {string[]} _pathlist Receives the paths.
+   * @param {boolean} _verifyManifest Whether to verify the manifest.
    * @carbon
    */
   ConstructPathListFromManifest(_pathlist, _verifyManifest) {}

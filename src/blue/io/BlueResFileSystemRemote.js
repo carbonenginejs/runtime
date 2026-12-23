@@ -82,7 +82,12 @@ export class BlueResFileSystemRemote extends IBlueResFileSystem
     return `res:${path.slice(separator + 1)}`;
   }
 
-  /** The cache this file system asks. */
+  /**
+   * The cache this file system asks.
+   * The cache is given to the constructor.
+   *
+   * @returns {import("./RemoteFileCache.js").RemoteFileCache} The cache.
+   */
   GetRemoteFileCache()
   {
     return this._remoteFileCache;
@@ -92,6 +97,8 @@ export class BlueResFileSystemRemote extends IBlueResFileSystem
    * `FileExists` - whether the cache's index lists the file (cpp:13-16).
    *
    * @adapted Browser source protocols address the same published res:/ index.
+   * @param {string} filename Res path; a `.red` path is looked up as `.black`.
+   * @returns {boolean} Whether the index lists the file.
    * @carbon
    */
   FileExists(filename)
@@ -103,6 +110,8 @@ export class BlueResFileSystemRemote extends IBlueResFileSystem
    * `IsDirectory` - whether the cache's index has anything under the path (cpp:18-21).
    *
    * @adapted Browser source protocols address the same published res:/ index.
+   * @param {string} dir Res path of the directory.
+   * @returns {boolean} Whether the index has anything under the path.
    * @carbon
    */
   IsDirectory(dir)
@@ -115,6 +124,8 @@ export class BlueResFileSystemRemote extends IBlueResFileSystem
    * as `.red`; a directory the cache does not have adds nothing (cpp:23-36).
    *
    * @adapted Browser source protocols address the same published res:/ index.
+   * @param {string} dir Res path of the directory.
+   * @param {Set<string>} results Entry names, added to.
    * @carbon
    */
   GetDirectoryContents(dir, results)
@@ -176,6 +187,8 @@ export class BlueResFileSystemRemote extends IBlueResFileSystem
    *
    * @adapted A browser source returns its stored-name URL. The native host route
    * keeps the cache-folder name; resolving its folder alias belongs to the host.
+   * @param {string} path Res path.
+   * @returns {string|null} The stored-name URL or cache-folder name, or `null` when the index does not list the file.
    * @carbon
    */
   ResolvePathW(path)

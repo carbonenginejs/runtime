@@ -14,6 +14,7 @@ export class IRootReader extends IRoot
    * `ReadFromStream` - reads the stream's root object, or null on failure.
    *
    * @abstract
+   * @param {Uint8Array} _stream The file's bytes.
    * @carbon
    */
   ReadFromStream(_stream) {}
@@ -22,6 +23,7 @@ export class IRootReader extends IRoot
    * `ReadForCachingFromStream` - reads the stream for caching; returns whether it succeeded.
    *
    * @abstract
+   * @param {Uint8Array} _stream The file's bytes.
    * @carbon
    */
   ReadForCachingFromStream(_stream) {}
@@ -30,6 +32,7 @@ export class IRootReader extends IRoot
    * `SetFileName` - the file name reported in errors.
    *
    * @abstract
+   * @param {string} _name The file name.
    * @carbon
    */
   SetFileName(_name) {}
@@ -38,6 +41,7 @@ export class IRootReader extends IRoot
    * `SetDoInitialize` - whether read objects are initialized.
    *
    * @abstract
+   * @param {boolean} _doInitialize Whether read objects are initialized.
    * @carbon
    */
   SetDoInitialize(_doInitialize) {}
@@ -46,6 +50,7 @@ export class IRootReader extends IRoot
    * `SetTimeSlice` - the time a read may take per step.
    *
    * @abstract
+   * @param {number} _seconds Seconds.
    * @carbon
    */
   SetTimeSlice(_seconds) {}

@@ -109,6 +109,7 @@ export class BlueTelemetryColor extends IRoot
    * value (MAP_PROPERTY_READONLY, _Blue.cpp:344-349): over GetValue.
    *
    * @implemented
+   * @returns {number} The value of `GetValue`, as 0xRRGGBB.
    */
   @type.uint32
   get value()
@@ -120,6 +121,7 @@ export class BlueTelemetryColor extends IRoot
    * name (MAP_PROPERTY_READONLY, _Blue.cpp:351-356): over GetName.
    *
    * @implemented
+   * @returns {string} The value of `GetName`.
    */
   @type.string
   get name()

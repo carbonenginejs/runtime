@@ -22,6 +22,7 @@ export class IBlueDynamicResourceConstructor
    * `GetResource` - construct the resource this query describes.
    *
    * @abstract
+   * @param {string} _query The part of the path after `dynamic:/<name>/`; empty when there is none.
    * @carbon
    */
   GetResource(_query) {}

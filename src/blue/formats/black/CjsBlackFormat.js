@@ -52,13 +52,27 @@ export class CjsBlackFormat extends CjsFormat
         return CjsBlackFormat._normalizeOptions(options, this._emit);
     }
 
-    /** Reads with the default output. */
+    /**
+     * Reads with the default output.
+     * It reads through `CjsBlackFormat.read` with this format's values.
+     *
+     * @param {ArrayBuffer|ArrayBufferView} input Black bytes.
+     * @param {{emit?: string}} [options={}] Per-call values.
+     * @returns {object} The payload (json: as JSON-compatible data).
+     */
     Read(input, options = {})
     {
         return CjsBlackFormat.read(input, this.GetConfiguration(options));
     }
 
-    /** Reads the payload: the file's authored records. */
+    /**
+     * Reads the payload: the file's authored records.
+     * It reads through `CjsBlackFormat.readPayload` with this format's values.
+     *
+     * @param {ArrayBuffer|ArrayBufferView} input Black bytes.
+     * @param {{emit?: string}} [options={}] Per-call values.
+     * @returns {{comments: object[], object: object}} The payload.
+     */
     ReadPayload(input, options = {})
     {
         return CjsBlackFormat.readPayload(input, this.GetConfiguration(options));

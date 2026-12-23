@@ -92,6 +92,7 @@ export class IBlueResFileSystem extends IRoot
    * `FileExists` - whether this file system can supply the file.
    *
    * @abstract
+   * @param {string} _path Res path.
    * @carbon
    */
   FileExists(_path) {}
@@ -100,6 +101,7 @@ export class IBlueResFileSystem extends IRoot
    * `IsDirectory` - whether this file system holds a directory at the path.
    *
    * @abstract
+   * @param {string} _path Res path.
    * @carbon
    */
   IsDirectory(_path) {}

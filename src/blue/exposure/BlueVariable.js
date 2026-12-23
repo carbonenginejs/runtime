@@ -460,7 +460,13 @@ export class BlueVariable
     return [ Number(bits >> 32n), Number(bits & 0xFFFFFFFFn) ];
   }
 
-  /** Whether a number is one 32-bit word, signed or unsigned. */
+  /**
+   * Whether a number is one 32-bit word, signed or unsigned.
+   * A word is an integer from -2^31 to 2^32 - 1.
+   *
+   * @param {*} value Candidate value.
+   * @returns {boolean} Whether the value is one 32-bit word.
+   */
   static _isWord(value)
   {
     return Number.isInteger(value) && value >= -0x80000000 && value <= 0xFFFFFFFF;
@@ -1347,6 +1353,7 @@ export class BlueVariable
    * @param {object} holder The holder.
    * @param {string|number} key The slot.
    * @param {*} value The value.
+   * @param {object} [options] Options passed to each item's conversion.
    * @returns {boolean} False for a value that is not an array, or an element the item refuses.
    */
   static convertFromValues__values(entry, holder, key, value, options = BlueVariable._noOptions)
@@ -1430,6 +1437,9 @@ export class BlueVariable
    * exposure chain; a class with no define of its own answers as its nearest declared ancestor, as an unexposed C++
    * subclass inherits ClassType() and the virtual QueryInterface. Every object has IRoot, and a row with no IID takes
    * any.
+   * @param {object} object The object.
+   * @param {string|null} iid The interface name, or null for any.
+   * @returns {boolean} Whether the object has the interface.
    */
   static _hasInterface(object, iid)
   {
@@ -1438,7 +1448,13 @@ export class BlueVariable
     return info !== null && ClassInfo.ready(info).compiled.interfaces.has(iid);
   }
 
-  /** The nearest record along the JavaScript chain, or null for a class with none. */
+  /**
+   * The nearest record along the JavaScript chain, or null for a class with none.
+   * It walks the constructor's prototype chain.
+   *
+   * @param {Function} ctor The constructor to start from.
+   * @returns {import("./ClassInfo.js").ClassInfo|null} The nearest class record, or null.
+   */
   static _nearestInfo(ctor)
   {
     for (let type = ctor; typeof type === "function" && type !== Function.prototype; type = Object.getPrototypeOf(type))

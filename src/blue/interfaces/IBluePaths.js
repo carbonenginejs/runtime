@@ -29,6 +29,8 @@ export class IBluePaths extends IRoot
    *
    * @renamed SetSearchPathW
    * @abstract
+   * @param {string} _key Search-path key.
+   * @param {string} _value Semicolon separated list of locations.
    * @carbon
    */
   SetSearchPath(_key, _value) {}
@@ -38,6 +40,7 @@ export class IBluePaths extends IRoot
    *
    * @renamed GetSearchPathW
    * @abstract
+   * @param {string} _key Search-path key.
    * @carbon
    */
   GetSearchPath(_key) {}
@@ -78,6 +81,7 @@ export class IBluePaths extends IRoot
    * `GetExpandedSearchPaths` - every location a search-path key expands to.
    *
    * @abstract
+   * @param {string} _key Search-path key.
    * @carbon
    */
   GetExpandedSearchPaths(_key) {}
@@ -86,6 +90,7 @@ export class IBluePaths extends IRoot
    * `GetDirectoryContents` - what a directory holds.
    *
    * @abstract
+   * @param {string} _directory Res path of the directory.
    * @carbon
    */
   GetDirectoryContents(_directory) {}
@@ -94,6 +99,7 @@ export class IBluePaths extends IRoot
    * `IsDirectory` - whether a path is a directory.
    *
    * @abstract
+   * @param {string} _path Res path.
    * @carbon
    */
   IsDirectory(_path) {}
@@ -102,6 +108,7 @@ export class IBluePaths extends IRoot
    * `FileExists` - whether a file is reachable at all, including a black file standing in for a red one.
    *
    * @abstract
+   * @param {string} _path Res path.
    * @carbon
    */
   FileExists(_path) {}
@@ -110,6 +117,7 @@ export class IBluePaths extends IRoot
    * `FileExistsLocally` - whether a file is on the local machine, rather than in a stuff file or a remote cache.
    *
    * @abstract
+   * @param {string} _path Res path.
    * @carbon
    */
   FileExistsLocally(_path) {}
@@ -118,6 +126,7 @@ export class IBluePaths extends IRoot
    * `FileNeedsDownload` - whether reaching a file would require a download.
    *
    * @abstract
+   * @param {string} _path Res path.
    * @carbon
    */
   FileNeedsDownload(_path) {}
@@ -127,6 +136,7 @@ export class IBluePaths extends IRoot
    *
    * @renamed GetStreamFromPathW
    * @abstract
+   * @param {string} _path Res path.
    * @carbon
    */
   GetStreamFromPath(_path) {}
@@ -135,6 +145,7 @@ export class IBluePaths extends IRoot
    * `GetFileContentsWithYield` - the contents of a file, yielding while it is read.
    *
    * @abstract
+   * @param {string} _path Res path.
    * @carbon
    */
   GetFileContentsWithYield(_path) {}

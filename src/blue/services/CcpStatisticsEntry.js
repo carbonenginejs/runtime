@@ -252,6 +252,7 @@ export class CcpStatisticsEntry extends IRoot
    * name (MAP_PROPERTY, _Blue.cpp:19-24): over GetName and SetName.
    *
    * @implemented
+   * @returns {string} The value of `GetName`.
    */
   @type.string
   get name()
@@ -259,7 +260,12 @@ export class CcpStatisticsEntry extends IRoot
     return this.GetName();
   }
 
-  /** @implemented */
+  /**
+   * Sets name through `SetName`.
+   *
+   * @implemented
+   * @param {string} value The name.
+   */
   set name(value)
   {
     this.SetName(value);
@@ -269,6 +275,7 @@ export class CcpStatisticsEntry extends IRoot
    * description (MAP_PROPERTY, _Blue.cpp:26-31): over GetDescription and SetDescription.
    *
    * @implemented
+   * @returns {string} The value of `GetDescription`.
    */
   @type.string
   get description()
@@ -276,7 +283,12 @@ export class CcpStatisticsEntry extends IRoot
     return this.GetDescription();
   }
 
-  /** @implemented */
+  /**
+   * Sets description through `SetDescription`.
+   *
+   * @implemented
+   * @param {string} value The description.
+   */
   set description(value)
   {
     this.SetDescription(value);
@@ -286,6 +298,7 @@ export class CcpStatisticsEntry extends IRoot
    * resetPerFrame (MAP_PROPERTY, _Blue.cpp:33-38): over GetResetPerFrame and SetResetPerFrame.
    *
    * @implemented
+   * @returns {boolean} The value of `GetResetPerFrame`.
    */
   @type.boolean
   get resetPerFrame()
@@ -293,7 +306,12 @@ export class CcpStatisticsEntry extends IRoot
     return this.GetResetPerFrame();
   }
 
-  /** @implemented */
+  /**
+   * Sets resetPerFrame through `SetResetPerFrame`.
+   *
+   * @implemented
+   * @param {boolean} value Whether the entry resets every frame.
+   */
   set resetPerFrame(value)
   {
     this.SetResetPerFrame(value);
@@ -303,6 +321,7 @@ export class CcpStatisticsEntry extends IRoot
    * type (MAP_PROPERTY, _Blue.cpp:40-45): over GetType and SetType, a `CcpStatisticsType_t`.
    *
    * @implemented
+   * @returns {number} The value of `GetType`, a `CcpStatisticsType_t`.
    */
   @type.int32
   get type()
@@ -310,7 +329,12 @@ export class CcpStatisticsEntry extends IRoot
     return this.GetType();
   }
 
-  /** @implemented */
+  /**
+   * Sets type through `SetType`.
+   *
+   * @implemented
+   * @param {number} value A `CcpStatisticsType_t`.
+   */
   set type(value)
   {
     this.SetType(value);
@@ -320,6 +344,7 @@ export class CcpStatisticsEntry extends IRoot
    * value (MAP_PROPERTY_READONLY, _Blue.cpp:47-52): GetValue.
    *
    * @implemented
+   * @returns {number} The value of `GetValue`.
    */
   @type.float64
   get value()
@@ -331,6 +356,7 @@ export class CcpStatisticsEntry extends IRoot
    * peak (MAP_PROPERTY_READONLY, _Blue.cpp:54-59): GetPeak.
    *
    * @implemented
+   * @returns {number} The value of `GetPeak`.
    */
   @type.float64
   get peak()

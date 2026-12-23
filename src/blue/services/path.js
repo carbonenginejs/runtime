@@ -1,6 +1,11 @@
 /**
  * Normalizes slash direction and repeated separators without resolving dot
  * segments. URI-style scheme separators retain their authored slash count.
+ *
+ * @param {*} value The path; null and undefined read as an empty string.
+ * @param {object} [options={}] Normalization options.
+ * @param {boolean} [options.lowerCase] Whether to lower-case the result.
+ * @returns {string} The trimmed path with forward slashes and no repeated separators.
  */
 export function normalizePath(value, options = {})
 {
@@ -46,6 +51,8 @@ const DYNAMIC_PREFIX_LENGTH = 9;
  * space, a non-empty key that finds no factory (BlueResMan.cpp:171-181, 267-274).
  *
  * @adapted Lowercases and collapses the slashes of every other path, where Carbon copies a path that is not `res:/` unchanged (BlueFileUtil.cpp:61-65): every resource index is lower-case, and case matters only to reads and writes on a case-sensitive file system, which the browser has none of.
+ * @param {*} value The path; null and undefined read as an empty string.
+ * @returns {string} The normalized path.
  */
 export function normalizeResourcePath(value)
 {
@@ -119,7 +126,13 @@ export function normalizeResPath(path)
     return result;
 }
 
-/** Returns the normalized extension of a URI-style resource path. */
+/**
+ * Returns the normalized extension of a URI-style resource path.
+ * A query or fragment is ignored; a path with no dot in its last segment has none.
+ *
+ * @param {*} value The path.
+ * @returns {string} The extension without its dot, or an empty string.
+ */
 export function getResourceExtension(value)
 {
     const path = normalizeResourcePath(value);
@@ -136,7 +149,13 @@ export function getResourceExtension(value)
     return cleanPath.slice(dotIndex + 1);
 }
 
-/** Normalizes a resource extension without its optional leading dot. */
+/**
+ * Normalizes a resource extension without its optional leading dot.
+ * The value is trimmed and lower-cased.
+ *
+ * @param {*} value The extension, with or without its dot; null and undefined read as empty.
+ * @returns {string} The extension without a leading dot.
+ */
 export function normalizeResourceExtension(value)
 {
     return String(value ?? "")

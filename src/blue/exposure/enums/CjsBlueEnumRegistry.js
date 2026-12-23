@@ -72,6 +72,10 @@ export class CjsBlueEnumRegistry
      * its first name (`GetEnumName`); the second name holds its chooser.
      *
      * @adapted
+     * @param {string} name Non-empty registration name without surrounding whitespace.
+     * @param {object} values Plain object of member names to 32-bit integers; frozen on first registration.
+     * @param {object} [definition={}] Optional `members`, `chooser`, `exposure` and `exposedName` metadata.
+     * @returns {object} The same `values` object.
      */
     Register(name, values, definition = {})
     {
@@ -82,9 +86,13 @@ export class CjsBlueEnumRegistry
      * Creates a named, frozen flat enum at its definition site (BLUE_REGISTER_ENUM).
      * The supplied literal retains its identity and gains no property: its name
      * lives in this registry (GetEnumName), as nothing may add a property to an
-     * object after its construction (class-shape rule, 2026-10-19).
+     * object after its construction.
      *
      * @adapted
+     * @param {string} name Non-empty registration name without surrounding whitespace.
+     * @param {object} values Plain object of member names to 32-bit integers; frozen on first registration.
+     * @param {object} [definition={}] Optional `members`, `chooser`, `exposure` and `exposedName` metadata.
+     * @returns {object} The same `values` object.
      */
     Create(name, values, definition = {})
     {
@@ -95,6 +103,10 @@ export class CjsBlueEnumRegistry
      * Sets a registration using the same conflict checks; never silently replaces a type.
      *
      * @adapted
+     * @param {string} name Registration name.
+     * @param {object} values Plain object of member names to 32-bit integers.
+     * @param {object} [definition={}] Optional registration metadata, as `Register` takes it.
+     * @returns {object} The same `values` object.
      */
     Set(name, values, definition = {})
     {
@@ -105,6 +117,8 @@ export class CjsBlueEnumRegistry
      * Returns the registered enum; the shorter spelling of GetEnum.
      *
      * @adapted
+     * @param {string} name Registration name.
+     * @returns {object} The registered values object.
      */
     Get(name)
     {
@@ -115,6 +129,10 @@ export class CjsBlueEnumRegistry
      * Compatibility spelling for existing registration callers.
      *
      * @adapted
+     * @param {string} name Registration name.
+     * @param {object} values Plain object of member names to 32-bit integers.
+     * @param {object} [definition={}] Optional registration metadata, as `Register` takes it.
+     * @returns {object} The same `values` object.
      */
     RegisterEnum(name, values, definition = {})
     {
@@ -125,6 +143,9 @@ export class CjsBlueEnumRegistry
      * Carbon EnumRegistration<T>::GetValueName, with the native alias ordering.
      *
      * @adapted
+     * @param {string} name Registration name.
+     * @param {number} value Signed or unsigned 32-bit value.
+     * @returns {string} Every matching member name, joined with " | ".
      */
     GetValueName(name, value)
     {
@@ -135,6 +156,9 @@ export class CjsBlueEnumRegistry
      * Carbon EnumRegistration<T>::GetValueNameAsBitMask, including contained composites.
      *
      * @adapted
+     * @param {string} name Registration name.
+     * @param {number} value Signed or unsigned 32-bit mask.
+     * @returns {string} The exact member name, or every contained member name joined with " | ".
      */
     GetValueNameAsBitMask(name, value)
     {
@@ -145,6 +169,10 @@ export class CjsBlueEnumRegistry
      * Validates the full registration before mutating either the enum or registry.
      *
      * @adapted
+     * @param {string} name Registration name.
+     * @param {object} values Plain object of member names to 32-bit integers.
+     * @param {object} definition Registration metadata: `members`, `chooser`, `exposure` and `exposedName`.
+     * @returns {object} The same `values` object.
      */
     _Register(name, values, definition)
     {
@@ -252,6 +280,8 @@ export class CjsBlueEnumRegistry
      * does (:290-300), tested for presence.
      *
      * @adapted
+     * @param {string} name Registration name.
+     * @returns {boolean} Whether the name is registered.
      */
     HasEnum(name)
     {
@@ -265,6 +295,8 @@ export class CjsBlueEnumRegistry
      * finds the registration in GetEnumRegs, and its getter returns the values.
      *
      * @adapted
+     * @param {string} name Registration name.
+     * @returns {object} The registered values object.
      */
     GetEnum(name)
     {
@@ -279,6 +311,8 @@ export class CjsBlueEnumRegistry
      * name throws ReferenceError, where GetTypeValuesGetter returns NULL.
      *
      * @adapted
+     * @param {string} name Registration name.
+     * @returns {object} The record: `name`, `type` (the values object), ordered `members`, and `chooser`, `exposure` and `exposedName` when registered.
      */
     GetEnumInfo(name)
     {
@@ -295,6 +329,8 @@ export class CjsBlueEnumRegistry
      * from the values object. This reverse lookup is ours.
      *
      * @adapted
+     * @param {object} values A registered values object.
+     * @returns {string|null} The object's first registration name, or null.
      */
     GetEnumName(values)
     {
@@ -315,6 +351,9 @@ export class CjsBlueEnumRegistry
      * and the C++ functions return an empty string.
      *
      * @adapted
+     * @param {string} name Registration name.
+     * @param {number} value Signed or unsigned 32-bit value.
+     * @returns {string} Every matching member name, joined with " | ".
      */
     GetNameFromValue(name, value)
     {
@@ -343,6 +382,9 @@ export class CjsBlueEnumRegistry
      * explicit zero entry.
      *
      * @adapted
+     * @param {string} name Registration name.
+     * @param {number} mask Signed or unsigned 32-bit mask.
+     * @returns {string} The exact member name, or every contained non-zero member name joined with " | ".
      */
     GetNameFromBitmask(name, mask)
     {

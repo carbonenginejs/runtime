@@ -60,6 +60,7 @@ export class IBlueClasses extends IRoot
    * `GetClassRegistration` - the registration for a class id, or null.
    *
    * @abstract
+   * @param {string} _clsid Class id, which is the class name.
    * @carbon
    */
   GetClassRegistration(_clsid) {}
@@ -93,6 +94,7 @@ export class IBlueClasses extends IRoot
    * `CreateInstance` - a new instance of the class with this id, or null.
    *
    * @abstract
+   * @param {string} _clsid Class id, which is the class name.
    * @carbon
    */
   CreateInstance(_clsid) {}
@@ -101,6 +103,7 @@ export class IBlueClasses extends IRoot
    * `CreateInstanceFromName` - a new instance of the class registered under this name, or null.
    *
    * @abstract
+   * @param {string} _className Class name.
    * @carbon
    */
   CreateInstanceFromName(_className) {}
@@ -125,6 +128,8 @@ export class IBlueClasses extends IRoot
    * `FindVariable` - the exposed member entry for a name on a class type.
    *
    * @abstract
+   * @param {string} _name Member name.
+   * @param {import("../ClassInfo.js").ClassInfo} _type The class information to search.
    * @carbon
    */
   FindVariable(_name, _type) {}
@@ -133,6 +138,9 @@ export class IBlueClasses extends IRoot
    * `UpdateObjectCount` - adjust the live and lock counts of an object's class.
    *
    * @abstract
+   * @param {object} _obj The object.
+   * @param {number} _inst Change to the live count.
+   * @param {number} _lock Change to the lock count.
    * @carbon
    */
   UpdateObjectCount(_obj, _inst, _lock) {}
@@ -199,6 +207,7 @@ export class IBlueClasses extends IRoot
    * `SetPendingDeletesEnabled` - turn deferred deletion on or off.
    *
    * @abstract
+   * @param {boolean} _enabled Whether deletion is deferred.
    * @carbon
    */
   SetPendingDeletesEnabled(_enabled) {}
@@ -215,6 +224,8 @@ export class IBlueClasses extends IRoot
    * `RegisterThunker` - register a script method-thunk table for an interface.
    *
    * @abstract
+   * @param {Array<object>} _defs Method definitions added to objects with the interface.
+   * @param {Function} _riid The interface.
    * @carbon
    */
   RegisterThunker(_defs, _riid) {}
@@ -223,6 +234,7 @@ export class IBlueClasses extends IRoot
    * `GetRtti` - the runtime type information for a class type.
    *
    * @abstract
+   * @param {import("../ClassInfo.js").ClassInfo} _type The class information.
    * @carbon
    */
   GetRtti(_type) {}

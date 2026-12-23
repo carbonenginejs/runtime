@@ -865,6 +865,7 @@ export class BlueResMan extends IBlueResMan
    * `PauseQueue` (BlueResMan.cpp:382-390) - forwards to the queue's `Pause`.
    *
    * @implemented
+   * @param {number} queue `BlueResManQueue`.
    * @carbon
    */
   PauseQueue(queue) {
@@ -877,6 +878,7 @@ export class BlueResMan extends IBlueResMan
    * queue runs at the next `Update`.
    *
    * @implemented
+   * @param {number} queue `BlueResManQueue`.
    * @carbon
    */
   ResumeQueue(queue) {
@@ -887,6 +889,7 @@ export class BlueResMan extends IBlueResMan
    * `GetPendingLoads` (BlueResMan.cpp:506-509) - the background queue's entries, waiting or running.
    *
    * @implemented
+   * @returns {number} The background queue's size.
    * @carbon
    */
   GetPendingLoads() {
@@ -897,6 +900,7 @@ export class BlueResMan extends IBlueResMan
    * `GetPendingPrepares` (BlueResMan.cpp:511-514) - the main queue's entries, waiting or running.
    *
    * @implemented
+   * @returns {number} The main queue's size.
    * @carbon
    */
   GetPendingPrepares() {
@@ -989,6 +993,8 @@ export class BlueResMan extends IBlueResMan
    * the resource manager.
    *
    * @adapted
+   * @param {boolean} value Whether loads are urgent; the value is converted to a boolean.
+   * @returns {BlueResMan} This manager.
    * @carbon
    */
   SetUrgentResourceLoads(value) {
@@ -1001,6 +1007,7 @@ export class BlueResMan extends IBlueResMan
    * manager.
    *
    * @adapted
+   * @returns {boolean} The value last set by `SetUrgentResourceLoads`.
    * @carbon
    */
   IsUrgentResourceLoads() {
@@ -1063,6 +1070,7 @@ export class BlueResMan extends IBlueResMan
    *
    * Carbon's 256 MB budget (BlueResMan.cpp:76,402-419) is not a browser limit.
    *
+   * @param {number} _size Bytes to reserve; unused.
    * @carbon
    */
   ReserveBackgroundLoadMemory(_size)
@@ -1075,6 +1083,7 @@ export class BlueResMan extends IBlueResMan
    * Deliberate no-op paired with `ReserveBackgroundLoadMemory`; browser queue
    * concurrency and scheduling remain independent of Carbon's byte budget.
    *
+   * @param {number} _size Bytes to release; unused.
    * @carbon
    */
   ReleaseBackgroundLoadMemory(_size)
@@ -1084,6 +1093,8 @@ export class BlueResMan extends IBlueResMan
   /**
    * Reports whether any resource load or preparation remains pending for the
    * resource manager.
+   *
+   * @returns {boolean} Whether pending loads, prepares and worker jobs add up to more than zero.
    */
   IsLoading() {
     return this.GetPendingLoads() + this.GetPendingPrepares() + this.GetPendingWorkers() > 0;
@@ -1255,7 +1266,12 @@ export class BlueResMan extends IBlueResMan
     return this;
   }
 
-  /** Keeps an urgent load or reload for `WaitUrgent` while it is pending. */
+  /**
+   * Keeps an urgent load or reload for `WaitUrgent` while it is pending.
+   * The operation is forgotten once it settles.
+   *
+   * @param {Promise<*>} operation The pending load or reload.
+   */
   _TrackUrgentOperation(operation)
   {
     this._urgentOperations.add(operation);
@@ -1269,6 +1285,8 @@ export class BlueResMan extends IBlueResMan
    *
    * Ours: the stand-in for Carbon's background threads waking on their
    * semaphore (see `_threadQueues`).
+   *
+   * @returns {BlueResMan} This resource manager.
    */
   ScheduleBackgroundQueue() {
     const background = this._threadQueues[BlueResManQueue.BRMQ_BACKGROUND];
@@ -1950,6 +1968,10 @@ export class BlueResMan extends IBlueResMan
   /**
    * Fetches and hydrates an object graph without retaining a resource handle for
    * the resource manager.
+   *
+   * @param {string} path Carbon-style source resource path.
+   * @param {object} [options={}] Identity, source, format, loader, and queue options, as `LoadObject` takes them.
+   * @returns {Promise<*>} The object `LoadObject` builds with `LDOBJ_INITIALIZE`.
    */
   FetchObject(path, options = {})
   {
@@ -2258,8 +2280,12 @@ export class BlueResMan extends IBlueResMan
   }
 
   /**
-   * Warms a resource and its discovered dependencies without returning payload
-   * data for the resource manager.
+   * Loads each path with `LoadObject` (initialized), which warms the resource
+   * and its discovered dependencies.
+   *
+   * @param {string|string[]} paths One path or a list of paths.
+   * @param {object} [options={}] Options passed to `LoadObject` for each path.
+   * @returns {Promise<Array<*>>} The objects `LoadObject` builds, in path order.
    */
   async Prefetch(paths, options = {}) {
     const entries = Array.isArray(paths) ? paths : [paths];
@@ -2314,15 +2340,15 @@ export class BlueResMan extends IBlueResMan
    * the request's explicit format options. A format class reads through its
    * static `readAsync`, which `CjsFormat` gives every format.
    *
+   * Resource-backed calls pass normalized path context as the reader's third
+   * argument; direct descriptor reads without a resource pass `null`.
+   *
    * @param {object} descriptor Selected immutable registration descriptor.
    * @param {*} bytes Source bytes supplied to the format facade.
    * @param {object} [options={}] Output and `formatOptions` overrides.
    * @param {object|null} [formatOptions=null] Effective options already captured by ReadFormatOnce.
    * @returns {Promise<*>} Parsed format outcome.
    * @throws {TypeError|Error} If the facade lacks a reader or reading fails.
-   * @remarks Resource-backed calls pass normalized path context as the
-   * reader's third argument; direct descriptor reads without a resource pass
-   * `null`.
    */
   async ReadFormat(descriptor, bytes, options = {}, formatOptions = null)
   {
@@ -2792,6 +2818,7 @@ export class BlueResMan extends IBlueResMan
    * other entries stay queued, as Carbon's queues have no clear.
    *
    * @implemented
+   * @returns {BlueResMan} This resource manager.
    */
   Clear()
   {
@@ -4218,7 +4245,14 @@ export class BlueResMan extends IBlueResMan
     throw error;
   }
 
-  /** Tests the supported forms returned by current format probes. */
+  /**
+   * Tests the supported forms returned by current format probes.
+   * A probe is positive when it returns `true`, or an object whose `supported`
+   * is `true`, "full" or "partial".
+   *
+   * @param {boolean|object|null|undefined} report The format's `is` result.
+   * @returns {boolean} Whether the probe reports support.
+   */
   static _isPositiveFormatProbe(report)
   {
     if (report === true) return true;
@@ -4395,6 +4429,7 @@ export class BlueResMan extends IBlueResMan
    *
    * @param {string} path Normalized or caller-supplied resource path.
    * @param {?CjsResourceReadContext} [readContext] Active source read context.
+   * @param {string} [extension=undefined] Extension used when there is no read context; when it is omitted too, the path's own extension.
    * @returns {Readonly<{path: string, resFilePath: string, ext: string, fileName: string, url: string|null}>}
    */
   static _createResourcePathContext(path, readContext = null, extension = undefined)
@@ -4520,18 +4555,20 @@ export class BlueResMan extends IBlueResMan
   }
 
   /**
-   * Tests whether an object owns one property.
+   * Yields to the event loop: the promise resolves on a zero-delay timer.
    *
-   * @param {*} object Candidate object.
-   * @param {string|number|symbol} property Property key.
-   * @returns {boolean}
+   * @returns {Promise<void>} Resolves after the timer fires.
    */
   static _defaultQueueYield()
   {
     return new Promise(resolve => setTimeout(resolve, 0));
   }
 
-  /** BeTimer's role in `BlueResMan::Update` (BlueResMan.cpp:447): Blue's host milliseconds. */
+  /**
+   * BeTimer's role in `BlueResMan::Update` (BlueResMan.cpp:447): Blue's host milliseconds.
+   *
+   * @returns {number} `BlueOS.monotonic()`, in milliseconds.
+   */
   static _defaultQueueNow()
   {
     return BlueOS.monotonic();
@@ -4577,7 +4614,15 @@ export class BlueResMan extends IBlueResMan
     });
   }
 
-  /** Normalize `Register({ extensions })` into extension/registration pairs. */
+  /**
+   * Normalize `Register({ extensions })` into extension/registration pairs.
+   * A Map and a keyed object are keyed by extension; an array holds objects
+   * naming their own `extension` or `ext`.
+   *
+   * @param {Map<string, Function|object>|Array<object>|object|null|undefined} value The `extensions` collection.
+   * @returns {Array<Array<*>>} `[extension, registration]` pairs; empty for null or undefined.
+   * @throws {TypeError} If the collection or an array entry has the wrong shape.
+   */
   static _normalizeExtensionRegistrationEntries(value)
   {
     if (value === null || value === undefined) return [];
@@ -4766,7 +4811,14 @@ export class BlueResMan extends IBlueResMan
     return resource._isUrgent ? IBlueCallbackMan.BCBF_URGENT : IBlueCallbackMan.BCBF_NONE;
   }
 
-  /** Resolve a request to Carbon StreamType flags. */
+  /**
+   * Resolve a request to Carbon StreamType flags.
+   * `options.outputStreams` wins over `options.formatOptions.outputStreams`; neither means 0.
+   *
+   * @param {object} options The request options.
+   * @returns {number} The `StreamType` mask.
+   * @throws {TypeError} If the mask is not an integer from 0 to `STREAM_AUDIO_VIDEO`.
+   */
   static _getRequestedStreams(options)
   {
     const { formatOptions = {} } = options;

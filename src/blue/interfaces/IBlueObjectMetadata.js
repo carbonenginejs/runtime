@@ -17,6 +17,7 @@ export class IBlueObjectMetadata extends IRoot
    * `GetMetadata` - the object's key/value table, or null when it has none.
    *
    * @abstract
+   * @param {object} _owner The object.
    * @carbon
    */
   GetMetadata(_owner) {}
@@ -25,6 +26,9 @@ export class IBlueObjectMetadata extends IRoot
    * `Set` - sets one key on the object.
    *
    * @abstract
+   * @param {object} _owner The object.
+   * @param {string} _key The key.
+   * @param {string} _value The value.
    * @carbon
    */
   Set(_owner, _key, _value) {}
@@ -33,6 +37,9 @@ export class IBlueObjectMetadata extends IRoot
    * `Get` - one key's value, or `defaultValue` when absent.
    *
    * @abstract
+   * @param {object} _owner The object.
+   * @param {string} _key The key.
+   * @param {*} _defaultValue Returned when the object has no such key.
    * @carbon
    */
   Get(_owner, _key, _defaultValue) {}
@@ -41,6 +48,8 @@ export class IBlueObjectMetadata extends IRoot
    * `Delete` - removes one key.
    *
    * @abstract
+   * @param {object} _owner The object.
+   * @param {string} _key The key.
    * @carbon
    */
   Delete(_owner, _key) {}
@@ -49,6 +58,7 @@ export class IBlueObjectMetadata extends IRoot
    * `DeleteObject` - removes every key the object has.
    *
    * @abstract
+   * @param {object} _owner The object.
    * @carbon
    */
   DeleteObject(_owner) {}
@@ -57,6 +67,8 @@ export class IBlueObjectMetadata extends IRoot
    * `CopyShallow` - copies the source object's keys onto the target.
    *
    * @abstract
+   * @param {object} _source The object whose keys are copied.
+   * @param {object} _target The object the keys are set on.
    * @carbon
    */
   CopyShallow(_source, _target) {}
@@ -65,6 +77,8 @@ export class IBlueObjectMetadata extends IRoot
    * `CopyDeep` - copies metadata across an object graph.
    *
    * @abstract
+   * @param {object} _source The object whose graph is copied from.
+   * @param {object} _target The object whose graph is copied to.
    * @carbon
    */
   CopyDeep(_source, _target) {}

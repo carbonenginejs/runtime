@@ -634,13 +634,25 @@ export class ClassInfo
     return built;
   }
 
-  /** Returns existing class data without creating a record. */
+  /**
+   * Returns existing class data without creating a record.
+   * A string looks the record up by class name.
+   *
+   * @param {Function|string} Constructor The class, or its name.
+   * @returns {ClassInfo|null} The record, or null.
+   */
   static getData(Constructor)
   {
     return (typeof Constructor === "string" ? this._byName.get(Constructor) : this._byType.get(Constructor)) ?? null;
   }
 
-  /** Whether the constructor has a class record. */
+  /**
+   * Whether the constructor has a class record.
+   * A string is a class name, as for `getData`.
+   *
+   * @param {Function|string} Constructor The class, or its name.
+   * @returns {boolean} Whether a record exists.
+   */
   static hasData(Constructor)
   {
     return this.getData(Constructor) !== null;
@@ -747,7 +759,15 @@ export class ClassInfo
     ClassInfo._recordRevision++;
   }
 
-  /** Assigns declarations to an existing record without changing its identity; the record is built again on its next lookup. */
+  /**
+   * Assigns declarations to an existing record without changing its identity; the record is built again on its next lookup.
+   * Identity fields (`classId`, `ctor`, `iid`) cannot be assigned.
+   *
+   * @param {Function|string} type The class, or its name.
+   * @param {object} data Declarations to assign.
+   * @returns {ClassInfo} The same record.
+   * @throws {TypeError} When the class has no record, or `data` holds an identity field.
+   */
   static setData(type, data)
   {
     const info = this.getData(type);

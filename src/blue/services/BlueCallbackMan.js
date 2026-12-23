@@ -368,6 +368,13 @@ export class BlueCallbackMan extends IBlueCallbackMan
    * Queues one entry; the body of Carbon's `Add` (cpp:98-143).
    *
    * @adapted
+   * @param {Function|null} callback Callback run on the caller's thread, or null for a named entry.
+   * @param {string|null} name Worker callback name, or null.
+   * @param {*} context Passed to the callback.
+   * @param {Transferable[]} transfer Buffers handed to the worker with the context.
+   * @param {number} flags `BCBF_*` flags.
+   * @param {{value: number}|null} id Receives the entry id, when given.
+   * @param {{resolve: Function, reject: Function}|null} completion Settles a named entry's promise.
    * @carbon
    */
   _AddHelper(callback, name, context, transfer, flags, id, completion)
@@ -717,6 +724,7 @@ export class BlueCallbackMan extends IBlueCallbackMan
    * `IsPaused` (CallbackMan.cpp:297-301).
    *
    * @implemented
+   * @returns {boolean} Whether the pause counter is above zero.
    * @carbon
    */
   IsPaused()
@@ -783,6 +791,8 @@ export class BlueCallbackMan extends IBlueCallbackMan
    * thread, fences first, then urgent, then regular, and runs it.
    *
    * @adapted
+   * @param {BlueCallbackManThreadData} td The thread.
+   * @returns {boolean} Whether an entry was started.
    * @carbon
    */
   _UpdateThread(td)
@@ -964,7 +974,14 @@ export class BlueCallbackMan extends IBlueCallbackMan
     return true;
   }
 
-  /** Hands a named entry to the slot's worker; settles when the worker answers. */
+  /**
+   * Hands a named entry to the slot's worker; settles when the worker answers.
+   * A context that cannot be cloned rejects the entry and settles at once.
+   *
+   * @param {BlueCallbackManThreadData} td The slot whose worker runs the entry.
+   * @param {BlueCallbackEntry} entry The entry.
+   * @returns {Promise<void>} Settles when the worker has answered for the entry.
+   */
   _RunOnWorker(td, entry)
   {
     return new Promise(settle =>
@@ -1048,6 +1065,10 @@ export class BlueCallbackMan extends IBlueCallbackMan
    * Runs a named entry on this thread, from its registered module, for
    * `Update` mode. A cancelled entry's outcome is discarded, as on a worker
    * (cpp:405); one cancelled while its module loads does not run.
+   *
+   * @param {BlueCallbackManThreadData} td The slot holding the entry.
+   * @param {BlueCallbackEntry} entry The entry.
+   * @returns {Promise<void>} Settles when the entry has.
    */
   async _RunOnThisThread(td, entry)
   {
@@ -1072,7 +1093,13 @@ export class BlueCallbackMan extends IBlueCallbackMan
     }
   }
 
-  /** Imports a registered callback module once on this thread; see `RegisterCallbackModule`. */
+  /**
+   * Imports a registered callback module once on this thread; see `RegisterCallbackModule`.
+   * Later calls for the same URL return the first import's promise.
+   *
+   * @param {string|URL} url The module URL.
+   * @returns {Promise<object>} The imported module namespace.
+   */
   _LoadCallbackModule(url)
   {
     let loading = this._loadedModules.get(url);
@@ -1084,7 +1111,14 @@ export class BlueCallbackMan extends IBlueCallbackMan
     return loading;
   }
 
-  /** A worker's answer for the entry it was given. */
+  /**
+   * Handles a worker's answer for the entry it was given: marks the worker
+   * ready, settles the entry's promise, or moves the entry to this thread when
+   * the worker could not import its module.
+   *
+   * @param {BlueCallbackManThreadData} td The slot whose worker sent the message.
+   * @param {object} message The worker's message; `kind` is "ready", "done" or "error".
+   */
   _OnWorkerMessage(td, message)
   {
     // A worker reports once that its module loaded; one failing before that never ran anything.
@@ -1135,6 +1169,9 @@ export class BlueCallbackMan extends IBlueCallbackMan
    * fail the same way. Its thread is dead instead: the entry it holds goes
    * back to the front of the queue for another thread, and when every thread
    * is dead the manager falls back to `Update` mode.
+   *
+   * @param {BlueCallbackManThreadData} td The slot whose worker failed.
+   * @param {Event} event The worker's `error` or `messageerror` event.
    */
   _OnWorkerFailure(td, event)
   {
@@ -1166,7 +1203,13 @@ export class BlueCallbackMan extends IBlueCallbackMan
     pending.settle();
   }
 
-  /** A worker that never loaded: requeue what it held, and fall back once no thread is left. */
+  /**
+   * A worker that never loaded: requeue what it held, and fall back once no thread is left.
+   * An entry whose transferred data is gone is rejected instead of requeued.
+   *
+   * @param {BlueCallbackManThreadData} td The slot whose worker died.
+   * @param {Event} event The worker's failure event.
+   */
   _OnThreadDead(td, event)
   {
     td.dead = true;
@@ -1214,7 +1257,10 @@ export class BlueCallbackMan extends IBlueCallbackMan
     this._FallBackToUpdate();
   }
 
-  /** Starts entries on every idle own thread; Carbon's `m_alarm` wake-up. */
+  /**
+   * Starts entries on every idle own thread; Carbon's `m_alarm` wake-up.
+   * It does nothing unless the manager runs its own threads and is not stopped.
+   */
   //
   // A signal only wakes waiting threads; it never runs work on the thread that
   // raised it. Here a signal raised while slots are being filled (a fenced
@@ -1268,7 +1314,12 @@ export class BlueCallbackMan extends IBlueCallbackMan
     this._onSlotFree = callback;
   }
 
-  /** Creates one own thread's worker and routes its messages and failures. */
+  /**
+   * Creates one own thread's worker and routes its messages and failures.
+   * The worker is stored on `td.worker`.
+   *
+   * @param {BlueCallbackManThreadData} td The slot that gets the worker.
+   */
   _CreateWorker(td)
   {
     td.worker = this._workerFactory(this._workerModule, { type: "module", name: td.name });
@@ -1283,6 +1334,7 @@ export class BlueCallbackMan extends IBlueCallbackMan
    * `IsEmpty` (CallbackMan.cpp:470-473).
    *
    * @implemented
+   * @returns {boolean} Whether no entry is queued or in progress.
    * @carbon
    */
   IsEmpty()
@@ -1294,6 +1346,7 @@ export class BlueCallbackMan extends IBlueCallbackMan
    * `GetNextId` (CallbackMan.cpp:520-523).
    *
    * @implemented
+   * @returns {number} The id the next queued entry gets.
    * @carbon
    */
   GetNextId()
@@ -1305,6 +1358,7 @@ export class BlueCallbackMan extends IBlueCallbackMan
    * `GetSize` (CallbackMan.cpp:515-518).
    *
    * @implemented
+   * @returns {number} The entries queued or in progress.
    * @carbon
    */
   GetSize()
@@ -1334,6 +1388,7 @@ export class BlueCallbackMan extends IBlueCallbackMan
    * `GetTimeInQueueMax` (CallbackMan.cpp:444-451), in seconds.
    *
    * @implemented
+   * @returns {number} The longest time an entry waited in the queue, in seconds, as a 32-bit float.
    * @carbon
    */
   GetTimeInQueueMax()
@@ -1345,6 +1400,7 @@ export class BlueCallbackMan extends IBlueCallbackMan
    * `GetTimeInQueueAverage` (CallbackMan.cpp:453-460), in seconds.
    *
    * @implemented
+   * @returns {number} The average time an entry waited in the queue, in seconds, as a 32-bit float.
    * @carbon
    */
   GetTimeInQueueAverage()
@@ -1441,7 +1497,13 @@ export class BlueCallbackMan extends IBlueCallbackMan
     return this;
   }
 
-  /** A thread's name: the manager's, with `_<index>` when there is more than one (cpp:502-508). */
+  /**
+   * A thread's name: the manager's, with `_<index>` when there is more than one (cpp:502-508).
+   * A manager with no name uses "BlueCallbackManThread".
+   *
+   * @param {number} index The thread index.
+   * @returns {string} The thread's name.
+   */
   _ThreadName(index)
   {
     const name = this._name || "BlueCallbackManThread";
@@ -1453,6 +1515,9 @@ export class BlueCallbackMan extends IBlueCallbackMan
    *
    * @adapted returns the removed entry rather than true, so `Cancel` can
    *   reject a named entry's promise.
+   * @param {BlueCallbackEntry[]} queue The queue to search.
+   * @param {number} id Entry id.
+   * @returns {BlueCallbackEntry|null} The removed entry, or null when the queue holds no entry with that id.
    * @carbon
    */
   _RemoveFromQueue(queue, id)
@@ -1470,6 +1535,9 @@ export class BlueCallbackMan extends IBlueCallbackMan
    * entry; fenced entries met first move to the fence queue.
    *
    * @adapted
+   * @param {BlueCallbackEntry[]} queue The queue to take from.
+   * @param {number} threadIndex The taking thread, whose fence bit each moved entry clears.
+   * @returns {BlueCallbackEntry|null} The entry taken, or null when none is left.
    * @carbon
    */
   _ExtractFromQueue(queue, threadIndex)
@@ -1496,14 +1564,22 @@ export class BlueCallbackMan extends IBlueCallbackMan
    * queue stamps and measures against (CallbackMan.cpp:123, :408-411), as uint64
    * nanosecond ticks; its frequency, `CcpGetTimestampFrequency()`, is 1e9 here.
    * Adapted: the counter is Blue's host monotonic clock, `BlueOS.monotonic()`
-   * (milliseconds), which every steady-clock port reads (blue-clock-epoch).
+   * (milliseconds), which every steady-clock port reads.
+   *
+   * @returns {bigint} The current time in nanosecond ticks, wrapped to uint64.
    */
   static _timestampTicks()
   {
     return BigInt.asUintN(64, BigInt(Math.trunc(BlueOS.monotonic() * 1e6)));
   }
 
-  /** The rejection a cancelled entry's promise gets. */
+  /**
+   * The rejection a cancelled entry's promise gets.
+   * Its name is "AbortError".
+   *
+   * @param {number} id The cancelled entry's id.
+   * @returns {Error} The error.
+   */
   static _createCancelledError(id)
   {
     const error = new Error(`BlueCallbackMan: entry ${id} was cancelled.`);

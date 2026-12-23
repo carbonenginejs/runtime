@@ -138,6 +138,8 @@ export class IBlueResMan extends IRoot
    * `CancelFromQueue` - cancel a previously queued callback.
    *
    * @abstract
+   * @param {number} _queue `BlueResManQueue`.
+   * @param {number} _id The request id `AddToQueue` returned.
    * @carbon
    */
   CancelFromQueue(_queue, _id) {}
@@ -146,6 +148,7 @@ export class IBlueResMan extends IRoot
    * `GetNextIdForQueue` - the id a queue would issue next, so a caller can tell whether anything was added.
    *
    * @abstract
+   * @param {number} _queue `BlueResManQueue`.
    * @carbon
    */
   GetNextIdForQueue(_queue) {}
@@ -162,6 +165,7 @@ export class IBlueResMan extends IRoot
    * `PauseQueue` - stop a queue running work.
    *
    * @abstract
+   * @param {number} _queue `BlueResManQueue`.
    * @carbon
    */
   PauseQueue(_queue) {}
@@ -170,6 +174,7 @@ export class IBlueResMan extends IRoot
    * `ResumeQueue` - let a paused queue run again.
    *
    * @abstract
+   * @param {number} _queue `BlueResManQueue`.
    * @carbon
    */
   ResumeQueue(_queue) {}
@@ -178,6 +183,7 @@ export class IBlueResMan extends IRoot
    * `SetUrgentResourceLoads` - mark subsequent loads urgent.
    *
    * @abstract
+   * @param {boolean} _urgent Whether subsequent loads are urgent.
    * @carbon
    */
   SetUrgentResourceLoads(_urgent) {}
@@ -194,6 +200,7 @@ export class IBlueResMan extends IRoot
    * `ReserveBackgroundLoadMemory` - claim background-load memory, blocking while over budget.
    *
    * @abstract
+   * @param {number} _size Bytes to claim.
    * @carbon
    */
   ReserveBackgroundLoadMemory(_size) {}
@@ -202,6 +209,7 @@ export class IBlueResMan extends IRoot
    * `ReleaseBackgroundLoadMemory` - return claimed background-load memory.
    *
    * @abstract
+   * @param {number} _size Bytes to return.
    * @carbon
    */
   ReleaseBackgroundLoadMemory(_size) {}
@@ -226,6 +234,8 @@ export class IBlueResMan extends IRoot
    * `RegisterResourceConstructor` - bind a `dynamic:/<name>` factory, as the gradient and colour textures do for themselves.
    *
    * @abstract
+   * @param {string} _name The `<name>` of `dynamic:/<name>` paths.
+   * @param {object} _constructor An object implementing IBlueDynamicResourceConstructor.
    * @carbon
    */
   RegisterResourceConstructor(_name, _constructor) {}
@@ -234,6 +244,7 @@ export class IBlueResMan extends IRoot
    * `UnregisterResourceConstructor` - remove a `dynamic:/<name>` factory.
    *
    * @abstract
+   * @param {string} _name The `<name>` of `dynamic:/<name>` paths.
    * @carbon
    */
   UnregisterResourceConstructor(_name) {}

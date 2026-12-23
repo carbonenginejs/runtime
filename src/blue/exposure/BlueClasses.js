@@ -83,6 +83,7 @@ export class BlueClasses extends IBlueClasses
    *
    * @implemented
    * @param {Array<{name: string, type: Function, createFn?: Function, flags?: number}>} table Registrations.
+   * @returns {void} Nothing: it returns the result of `RegisterClasses`, which has none.
    */
   RegisterClasses__Vector(table)
   {
@@ -110,6 +111,7 @@ export class BlueClasses extends IBlueClasses
    *
    * @implemented
    * @param {Array<{name: string}>} table Registrations to remove.
+   * @returns {void} Nothing: it returns the result of `UnregisterClasses`, which has none.
    */
   UnregisterClasses__Vector(table)
   {

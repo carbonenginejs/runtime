@@ -32,7 +32,12 @@ export class CjsBlue
   /** The one holder, set by its construction; a second construction throws. */
   static instance = null;
 
-  /** Constructs the one holder; `blue` is it. */
+  /**
+   * Constructs the one holder; `blue` is it.
+   * It registers itself as `CjsBlue.instance` and delivers every registered setting to its settings.
+   *
+   * @throws {Error} When an instance already exists.
+   */
   constructor()
   {
     if (CjsBlue.instance) throw new Error("CjsBlue is a singleton: use the exported blue");

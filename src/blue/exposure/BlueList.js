@@ -704,6 +704,9 @@ export class BlueList extends Array
   /**
    * Opens a slot, stores the value and sends INSERTED. Native splice on an Array subclass is far slower. The list
    * takes the item, as the QueryInterface of BlueListUtil.h:565 locks it: a pending item is held again.
+   * @param {BlueList} list List storage.
+   * @param {number} index Slot to open.
+   * @param {object|null} value Item to store.
    */
   static _InsertAt(list, index, value)
   {
@@ -713,7 +716,13 @@ export class BlueList extends Array
     if (value && list._notify) list._notify.OnListModified(BLUELISTEVENT.BELIST_INSERTED, index, 0, value, list);
   }
 
-  /** Hands the desMan each item a refilled list held before and no longer holds: it was overwritten. */
+  /**
+   * Hands the desMan each item a refilled list held before and no longer holds: it was overwritten.
+   * Items still in the list stay held.
+   *
+   * @param {BlueList} list The refilled list.
+   * @param {Iterable<object|null>} before The items the list held before it was refilled.
+   */
   static _ReleaseDropped(list, before)
   {
     for (const item of before) if (item && !list.includes(item)) BlueList._release(list, item);
@@ -724,6 +733,8 @@ export class BlueList extends Array
    * the row of the member that holds the list (`ReleaseChild`), which decides whether it waits for claims, ends now
    * (a boundary member) or is left alone (a weak or not-owned member). A list no member holds, a subclass that fixes
    * its template's item type such as `SliceList`, goes to `ReleaseListItem`, which queues it for claims.
+   * @param {BlueList} list The list that let the item go.
+   * @param {object} value The released item.
    */
   static _release(list, value)
   {
@@ -731,7 +742,15 @@ export class BlueList extends Array
     else BeClasses.graph.desMan.ReleaseChild(list._GetRow(), value);
   }
 
-  /** Admission for Append and Insert: a refused item is logged, so a drop is never silent. A list with no item type throws. */
+  /**
+   * Admission for Append and Insert: a refused item is logged, so a drop is never silent. A list with no item type throws.
+   * It returns true when `_AcceptsItem` does; otherwise it logs the refusal and returns false.
+   *
+   * @param {BlueList} list The list.
+   * @param {*} value Candidate item.
+   * @returns {boolean} Whether the list accepts the item.
+   * @throws {TypeError} When a refused item meets a list with no item type.
+   */
   static _Admit(list, value)
   {
     if (BlueList._AcceptsItem(list, value)) return true;
@@ -744,7 +763,14 @@ export class BlueList extends Array
     return false;
   }
 
-  /** Native QI admission, represented by the exact constructor identity in the exposure table. */
+  /**
+   * Native QI admission, represented by the exact constructor identity in the exposure table.
+   * Only an object whose QueryThisInterface for the list's item type succeeds is accepted.
+   *
+   * @param {BlueList} list The list.
+   * @param {*} value Candidate item.
+   * @returns {boolean} Whether the value is an object of the list's item type.
+   */
   static _AcceptsItem(list, value)
   {
     BlueList._FromRow(list);
@@ -782,20 +808,38 @@ export class BlueList extends Array
     return list[index];
   }
 
-  /** Ours: a list a member holds takes its facts from the member's row before they are read. */
+  /**
+   * Ours: a list a member holds takes its facts from the member's row before they are read.
+   * A list no member holds is left as it is.
+   *
+   * @param {BlueList} list The list.
+   */
   static _FromRow(list)
   {
     if (list._ownerClass !== null) list._GetRow();
   }
 
-  /** Ours: the list's LISTOPS flags, which the Array-named methods check as Carbon's script methods do. */
+  /**
+   * Ours: the list's LISTOPS flags, which the Array-named methods check as Carbon's script methods do.
+   * The list's facts are first taken from its member's row.
+   *
+   * @param {BlueList} list The list.
+   * @returns {number} The LISTOPS flags.
+   */
   static _ListOps(list)
   {
     BlueList._FromRow(list);
     return list._listOps;
   }
 
-  /** C++ fixes these facts in the list's template type; JavaScript stores them on each list. */
+  /**
+   * C++ fixes these facts in the list's template type; JavaScript stores them on each list.
+   * Two lists are the same type when they share a constructor, item type, class name and LISTOPS flags.
+   *
+   * @param {BlueList} source The list compared against.
+   * @param {*} dest The candidate list.
+   * @returns {boolean} Whether `dest` is a list of the same type as `source`.
+   */
   static _SameListType(source, dest)
   {
     if (!Array.isArray(dest) || dest.constructor !== source.constructor) return false;

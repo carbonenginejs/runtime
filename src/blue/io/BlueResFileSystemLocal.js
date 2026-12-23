@@ -33,6 +33,7 @@ export class BlueResFileSystemLocal extends IBlueResFileSystem
    * `FileExists` - whether a search path holds the file (cpp).
    *
    * @notImplemented
+   * @param {string} _filename Res path.
    */
   FileExists(_filename) { return BlueResFileSystemLocal._noDisk("FileExists"); }
 
@@ -40,6 +41,7 @@ export class BlueResFileSystemLocal extends IBlueResFileSystem
    * `IsDirectory` - whether a search path holds a directory at the path.
    *
    * @notImplemented
+   * @param {string} _dir Res path of the directory.
    */
   IsDirectory(_dir) { return BlueResFileSystemLocal._noDisk("IsDirectory"); }
 
@@ -47,6 +49,8 @@ export class BlueResFileSystemLocal extends IBlueResFileSystem
    * `GetDirectoryContents` - adds the entries every search path holds for the directory.
    *
    * @notImplemented
+   * @param {string} _dir Res path of the directory.
+   * @param {Set<string>} _results Entry names, added to.
    * @carbon
    */
   GetDirectoryContents(_dir, _results) { return BlueResFileSystemLocal._noDisk("GetDirectoryContents"); }
@@ -55,6 +59,8 @@ export class BlueResFileSystemLocal extends IBlueResFileSystem
    * `GetStreamFromPathW` - the file's bytes from the first search path that holds it.
    *
    * @notImplemented
+   * @param {string} _resPath Res path.
+   * @param {import("../interfaces/IBlueResFileSystem.js").BlueResFileSystemRequest} _request The form to answer in, and a signal.
    * @renamed GetStreamFromPathW
    * @carbon
    */
@@ -93,6 +99,7 @@ export class BlueResFileSystemLocal extends IBlueResFileSystem
    * `Initialize` - records the initial working directory and sets the default search paths.
    *
    * @notImplemented
+   * @param {string} _initialPath The initial working directory.
    * @carbon
    */
   Initialize(_initialPath) { return BlueResFileSystemLocal._noDisk("Initialize"); }
@@ -130,6 +137,8 @@ export class BlueResFileSystemLocal extends IBlueResFileSystem
    * `SetSearchPath` - the body of `SetSearchPathW`, under the name Carbon exposes it by; a host overrides this. Ours, not a Carbon method.
    *
    * @notSupported
+   * @param {string} _key Path prefix.
+   * @param {string} _value Semicolon separated list of paths or prefixes.
    */
   SetSearchPath(_key, _value) { return BlueResFileSystemLocal._noDisk("SetSearchPath"); }
 
@@ -157,6 +166,7 @@ export class BlueResFileSystemLocal extends IBlueResFileSystem
    * `GetSearchPath` - the body of `GetSearchPathW`, under the name Carbon exposes it by; a host overrides this. Ours, not a Carbon method.
    *
    * @notSupported
+   * @param {string} _key Path prefix.
    */
   GetSearchPath(_key) { return BlueResFileSystemLocal._noDisk("GetSearchPath"); }
 
@@ -190,6 +200,7 @@ export class BlueResFileSystemLocal extends IBlueResFileSystem
    * `ResolvePathForWriting` - the body of `ResolvePathForWritingW`, under the name Carbon exposes it by; a host overrides this. Ours, not a Carbon method.
    *
    * @notSupported
+   * @param {string} _path Res path.
    */
   ResolvePathForWriting(_path) { return BlueResFileSystemLocal._noDisk("ResolvePathForWriting"); }
 
@@ -221,6 +232,8 @@ export class BlueResFileSystemLocal extends IBlueResFileSystem
    * `ResolvePathToRoot` - the body of `ResolvePathToRootW`, under the name Carbon exposes it by; a host overrides this. Ours, not a Carbon method.
    *
    * @notSupported
+   * @param {string} _root Path prefix.
+   * @param {string} _path Physical file path.
    */
   ResolvePathToRoot(_root, _path) { return BlueResFileSystemLocal._noDisk("ResolvePathToRoot"); }
 
@@ -266,6 +279,7 @@ export class BlueResFileSystemLocal extends IBlueResFileSystem
    * Carbon: MAP_PROPERTY_READONLY (blue/src/BlueResFileSystemLocal_Blue.cpp:14).
    *
    * @notImplemented
+   * @returns {string} The value of `GetInitialWorkingDirectory`.
    */
   get initialWorkingDirectory()
   {
@@ -296,10 +310,18 @@ export class BlueResFileSystemLocal extends IBlueResFileSystem
    * `ListDirFromScript` (Blue name `listdir`) - a directory's entries, for script.
    *
    * @notImplemented
+   * @param {string} _dir Res path of the directory.
    */
   ListDirFromScript(_dir) { return BlueResFileSystemLocal._noDisk("ListDirFromScript"); }
 
-  /** Throws the "no disk" error for one member. */
+  /**
+   * Throws the "no disk" error for one member.
+   * It never returns.
+   *
+   * @param {string} member The member name, for the message.
+   * @returns {never}
+   * @throws {Error} Always.
+   */
   static _noDisk(member)
   {
     throw new Error(`BlueResFileSystemLocal.${member}: a host must implement the local file system; a browser has no disk.`);

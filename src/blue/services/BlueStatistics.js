@@ -590,6 +590,7 @@ export class BlueStatistics extends IRoot
    * isTelemetryConnectionRequested (MAP_PROPERTY_READONLY, _Blue.cpp:1262-1267): over IsTelemetryConnectionRequested.
    *
    * @implemented
+   * @returns {boolean} The value of `IsTelemetryConnectionRequested`.
    */
   @type.boolean
   get isTelemetryConnectionRequested()
@@ -601,6 +602,7 @@ export class BlueStatistics extends IRoot
    * telemetrySamplingTimeLeft (MAP_PROPERTY_READONLY, _Blue.cpp:1269-1274): over TelemetrySamplingTimeLeft.
    *
    * @implemented
+   * @returns {number} The value of `TelemetrySamplingTimeLeft`, in seconds.
    */
   @type.float32
   get telemetrySamplingTimeLeft()
@@ -612,6 +614,7 @@ export class BlueStatistics extends IRoot
    * isTelemetryConnected (MAP_PROPERTY_READONLY, _Blue.cpp:1276-1281): over IsTelemetryConnected.
    *
    * @implemented
+   * @returns {boolean} The value of `IsTelemetryConnected`.
    */
   @type.boolean
   get isTelemetryConnected()
@@ -623,6 +626,7 @@ export class BlueStatistics extends IRoot
    * isTelemetryPaused (MAP_PROPERTY_READONLY, _Blue.cpp:1283-1288): over IsTelemetryPaused.
    *
    * @implemented
+   * @returns {boolean} The value of `IsTelemetryPaused`.
    */
   @type.boolean
   get isTelemetryPaused()
@@ -634,6 +638,7 @@ export class BlueStatistics extends IRoot
    * isTelemetryStarted (MAP_PROPERTY_READONLY, _Blue.cpp:1290-1295): over IsTelemetryStarted.
    *
    * @implemented
+   * @returns {boolean} The value of `IsTelemetryStarted`.
    */
   @type.boolean
   get isTelemetryStarted()
@@ -645,6 +650,7 @@ export class BlueStatistics extends IRoot
    * isCppCaptureEnabled (MAP_PROPERTY, _Blue.cpp:1297-1305): over IsCppCaptureEnabled and SetCppCaptureEnabled.
    *
    * @implemented
+   * @returns {boolean} The value of `IsCppCaptureEnabled`.
    */
   @type.boolean
   get isCppCaptureEnabled()
@@ -652,7 +658,12 @@ export class BlueStatistics extends IRoot
     return this.IsCppCaptureEnabled();
   }
 
-  /** @implemented */
+  /**
+   * Sets isCppCaptureEnabled through `SetCppCaptureEnabled`.
+   *
+   * @implemented
+   * @param {boolean} value Whether C++ zones are captured.
+   */
   set isCppCaptureEnabled(value)
   {
     this.SetCppCaptureEnabled(value);
@@ -663,6 +674,7 @@ export class BlueStatistics extends IRoot
    * SetTaskletCaptureEnabled.
    *
    * @implemented
+   * @returns {boolean} The value of `IsTaskletCaptureEnabled`.
    */
   @type.boolean
   get isTaskletCaptureEnabled()
@@ -670,7 +682,12 @@ export class BlueStatistics extends IRoot
     return this.IsTaskletCaptureEnabled();
   }
 
-  /** @implemented */
+  /**
+   * Sets isTaskletCaptureEnabled through `SetTaskletCaptureEnabled`.
+   *
+   * @implemented
+   * @param {boolean} value Whether tasklet capture is enabled.
+   */
   set isTaskletCaptureEnabled(value)
   {
     this.SetTaskletCaptureEnabled(value);
@@ -681,6 +698,7 @@ export class BlueStatistics extends IRoot
    * SetPythonCaptureEnabled.
    *
    * @implemented
+   * @returns {boolean} The value of `IsPythonCaptureEnabled`.
    */
   @type.boolean
   get isPythonCaptureEnabled()
@@ -688,7 +706,12 @@ export class BlueStatistics extends IRoot
     return this.IsPythonCaptureEnabled();
   }
 
-  /** @implemented */
+  /**
+   * Sets isPythonCaptureEnabled through `SetPythonCaptureEnabled`.
+   *
+   * @implemented
+   * @param {boolean} value Whether Python capture is enabled.
+   */
   set isPythonCaptureEnabled(value)
   {
     this.SetPythonCaptureEnabled(value);

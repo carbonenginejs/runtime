@@ -449,6 +449,7 @@ export class BlueOS extends IBlueOS
    * @notSupported Carbon rebases only on a server TiDi sync packet
    *   (BNT_SIMCLOCK_SYNC_INIT, BlueOS.cpp:1788-1809), which cannot reach the browser.
    *   Call sites are commented out where Carbon has them.
+   * @param {object} _cb An object implementing ISimTimeRebaseNotify; unused.
    * @returns {never}
    * @throws {Error} Always.
    */
@@ -463,6 +464,7 @@ export class BlueOS extends IBlueOS
    *
    * @notSupported Nothing can register (RegisterForSimTimeRebase), because no TiDi
    *   sync reaches the browser.
+   * @param {object} _cb An object implementing ISimTimeRebaseNotify; unused.
    * @returns {never}
    * @throws {Error} Always.
    */

@@ -47,6 +47,8 @@ export class ICopier extends IRoot
    * `CopyTo` - copy `source` into `dest`, creating `dest` when it is null.
    *
    * @abstract
+   * @param {object} _source The object to copy.
+   * @param {object|null} _dest An existing object, or null.
    * @carbon
    */
   CopyTo(_source, _dest) {}

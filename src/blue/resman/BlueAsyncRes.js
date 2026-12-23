@@ -182,6 +182,7 @@ export class BlueAsyncRes extends IBlueResource
    * `isGood` (MAP_PROPERTY_READONLY, _Blue.cpp:15-23).
    *
    * @implemented
+   * @returns {boolean} The value of `IsGood`, called with no owner.
    */
   get isGood()
   {
@@ -192,6 +193,7 @@ export class BlueAsyncRes extends IBlueResource
    * `isPrepared` (MAP_PROPERTY_READONLY, _Blue.cpp:24-29).
    *
    * @implemented
+   * @returns {boolean} The value of `IsPrepared`.
    */
   get isPrepared()
   {
@@ -202,6 +204,7 @@ export class BlueAsyncRes extends IBlueResource
    * `isLoading` (MAP_PROPERTY_READONLY, _Blue.cpp:30-35).
    *
    * @implemented
+   * @returns {boolean} The value of `IsLoading`.
    */
   get isLoading()
   {

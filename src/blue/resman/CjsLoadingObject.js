@@ -27,6 +27,7 @@ export class CjsLoadingObject extends BlueAsyncRes
    * Read through the configured reader; resMan retains plain data/builders.
    *
    * @adapted
+   * @returns {Promise<number>} A `BlueAsyncRes.LoadingResult`, from resMan's `_LoadObjectData`.
    */
   _DoLoad()
   {
@@ -37,6 +38,7 @@ export class CjsLoadingObject extends BlueAsyncRes
    * No device preparation is needed for a cached object builder.
    *
    * @adapted
+   * @returns {boolean} True.
    */
   _DoPrepare()
   {

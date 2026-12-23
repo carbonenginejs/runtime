@@ -433,7 +433,12 @@ export class CjsResManWorkerLoader
     return this._pending.size;
   }
 
-  /** Attach this loader's result and failure listeners to a worker. */
+  /**
+   * Attach this loader's result and failure listeners to a worker.
+   * A worker without `addEventListener` gets `onmessage`, `onerror` and `onmessageerror` handlers instead.
+   *
+   * @param {Worker|object} worker The worker.
+   */
   _Attach(worker) {
     if (typeof worker.addEventListener === "function") {
       worker.addEventListener("message", this._boundMessage);
@@ -446,7 +451,12 @@ export class CjsResManWorkerLoader
     }
   }
 
-  /** Detach this loader's result and failure listeners from a worker. */
+  /**
+   * Detach this loader's result and failure listeners from a worker.
+   * A worker without `removeEventListener` has its handlers cleared when they are this loader's.
+   *
+   * @param {Worker|object} worker The worker.
+   */
   _Detach(worker) {
     if (typeof worker.removeEventListener === "function") {
       worker.removeEventListener("message", this._boundMessage);
@@ -459,7 +469,12 @@ export class CjsResManWorkerLoader
     }
   }
 
-  /** Settle the pending request identified by one worker result message. */
+  /**
+   * Settle the pending request identified by one worker result message.
+   * A message that is not a result, or names no pending request, is ignored.
+   *
+   * @param {MessageEvent} event The worker message; `data` holds `type`, `id`, `ok`, and `result` or `error`.
+   */
   _OnMessage(event) {
     const data = event.data;
     if (!data || data.type !== Message.RESULT) return;
@@ -471,7 +486,12 @@ export class CjsResManWorkerLoader
     else request.reject(CjsResManWorkerLoader._normalizeWorkerError(data.error));
   }
 
-  /** Disable worker execution after a fatal worker or message failure. */
+  /**
+   * Disable worker execution after a fatal worker or message failure.
+   * The failure is logged once until `Reset`.
+   *
+   * @param {ErrorEvent|MessageEvent|Event} event The worker's `error` or `messageerror` event.
+   */
   _OnError(event) {
     const reason = event.error || event;
     this.Disable(reason);

@@ -103,6 +103,8 @@ class CjsFormatRoute
    * it, and a format is entitled to reject its own file later with a better
    * message than a probe could give. A probe that throws has declined rather
    * than failed — probes read headers of files they may not own.
+   * @param {*} data The source bytes, or undefined when there are none to probe.
+   * @returns {boolean} Whether the route accepts the data.
    */
   Accepts(data)
   {
@@ -341,13 +343,23 @@ export class CjsFormatStore
     return candidates.find(route => route.Accepts(data)) || null;
   }
 
-  /** Every extension the store can route, sorted. */
+  /**
+   * Every extension the store can route, sorted.
+   * Each extension appears once.
+   *
+   * @returns {string[]} The extensions.
+   */
   Extensions()
   {
     return [ ...this._byExtension.keys() ].sort();
   }
 
-  /** Forget every registration. */
+  /**
+   * Forget every registration.
+   * The store is empty afterwards.
+   *
+   * @returns {CjsFormatStore} This store.
+   */
   Clear()
   {
     this._byExtension.clear();

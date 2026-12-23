@@ -112,7 +112,12 @@ export class BluePaths extends IBluePaths
     return this;
   }
 
-  /** The installed local file system, or `null`. */
+  /**
+   * The installed local file system, or `null`.
+   * `SetLocalFileSystem` installs it.
+   *
+   * @returns {import("../interfaces/IBlueResFileSystem.js").IBlueResFileSystem|null} The local file system, or `null`.
+   */
   GetLocalFileSystem()
   {
     return this._localFileSystem;
@@ -137,7 +142,12 @@ export class BluePaths extends IBluePaths
     return this;
   }
 
-  /** The installed remote file cache, or `null`. */
+  /**
+   * The installed remote file cache, or `null`.
+   * `SetRemoteFileCache` installs it.
+   *
+   * @returns {import("../io/RemoteFileCache.js").RemoteFileCache|null} The remote file cache, or `null`.
+   */
   GetRemoteFileCache()
   {
     return this._remoteFileCache;
@@ -165,6 +175,7 @@ export class BluePaths extends IBluePaths
    * `UnregisterFileSystem` - removes a registered file system (cpp:387-400).
    *
    * @adapted by instance, where Carbon finds it by class name.
+   * @param {import("../interfaces/IBlueResFileSystem.js").IBlueResFileSystem} fileSystem The registered file system.
    * @throws {Error} "File system not found".
    */
   UnregisterFileSystem(fileSystem)
@@ -178,6 +189,8 @@ export class BluePaths extends IBluePaths
    * `IsFileSystemRegistered` - whether a file system is in the list (cpp:402-410). Adapted: by instance.
    *
    * @adapted
+   * @param {import("../interfaces/IBlueResFileSystem.js").IBlueResFileSystem} fileSystem The file system.
+   * @returns {boolean} Whether the instance is registered.
    */
   IsFileSystemRegistered(fileSystem)
   {
@@ -304,6 +317,8 @@ export class BluePaths extends IBluePaths
    * `IsDirectory` - whether any file system has a directory at the path (cpp:119-130).
    *
    * @implemented
+   * @param {string} path Res path.
+   * @returns {boolean} Whether any registered file system reports a directory there.
    */
   IsDirectory(path)
   {
@@ -319,6 +334,8 @@ export class BluePaths extends IBluePaths
    * first, then the local one, remembering a local hit (cpp:143-168).
    *
    * @implemented
+   * @param {string} filename Res path.
+   * @returns {boolean} Whether any file system can supply the file.
    */
   FileExists(filename)
   {
@@ -342,6 +359,8 @@ export class BluePaths extends IBluePaths
    * cache, one level up.
    *
    * @implemented
+   * @param {string} filename Res path.
+   * @returns {boolean} Whether the bytes are in the remote cache's folder or on the local file system.
    */
   FileExistsLocally(filename)
   {
@@ -368,6 +387,8 @@ export class BluePaths extends IBluePaths
    * `FileNeedsDownload` - whether the remote cache lists the file but does not hold its bytes (cpp:208-220).
    *
    * @implemented
+   * @param {string} filename Res path.
+   * @returns {boolean} False when no remote cache is installed.
    */
   FileNeedsDownload(filename)
   {
@@ -475,6 +496,7 @@ export class BluePaths extends IBluePaths
   /**
    * Refuses a file system whose class does not declare its protocols and forms.
    *
+   * @param {import("../interfaces/IBlueResFileSystem.js").IBlueResFileSystem} fileSystem The file system to check.
    * @throws {TypeError} Naming what is missing.
    */
   static _assertDeclared(fileSystem)
@@ -490,7 +512,15 @@ export class BluePaths extends IBluePaths
     }
   }
 
-  /** A paths-service error with its code and path. */
+  /**
+   * A paths-service error with its code and path.
+   * The error is returned, not thrown.
+   *
+   * @param {string} code The error code.
+   * @param {string} path The path the error is about.
+   * @param {string} message The error message.
+   * @returns {Error} The error, with `code` and `path` set.
+   */
   static _pathsError(code, path, message)
   {
     const error = new Error(message);
@@ -499,7 +529,14 @@ export class BluePaths extends IBluePaths
     return error;
   }
 
-  /** Canonicalizes a rooted res path without guessing a protocol or root. */
+  /**
+   * Canonicalizes a rooted res path without guessing a protocol or root.
+   * The path is lower-cased and normalized.
+   *
+   * @param {string} path The path.
+   * @returns {string} The normalized lower-case path, starting with `res:/`.
+   * @throws {TypeError} When the path is not a string or not a rooted `res:/` path.
+   */
   static _filterResPath(path)
   {
     const normalized = typeof path === "string" ? normalizeResPath(path.toLowerCase()) : null;
@@ -510,7 +547,13 @@ export class BluePaths extends IBluePaths
     return normalized;
   }
 
-  /** Compiles the private *, ** and ? glob grammar, escaping every other regex character. */
+  /**
+   * Compiles the private *, ** and ? glob grammar, escaping every other regex character.
+   * The expression matches the whole path, case-insensitively.
+   *
+   * @param {string} pattern The glob.
+   * @returns {RegExp} The compiled expression.
+   */
   static _filterGlob(pattern)
   {
     let source = "^";

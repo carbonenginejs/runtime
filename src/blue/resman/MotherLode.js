@@ -1473,7 +1473,12 @@ export class MotherLode extends IMotherLode
     return owned !== null && blueService.resMan.HasResourcePayload(owned);
   }
 
-  /** Clean an owned native resource through the global manager. */
+  /**
+   * Clean an owned native resource through the global manager.
+   * A value that is not a resource is left alone.
+   *
+   * @param {object|Function} resource Candidate resource.
+   */
   static _cleanupOwnedResource(resource)
   {
     if (MotherLode._CastResource(resource)) blueService.resMan._CleanupResource(resource);

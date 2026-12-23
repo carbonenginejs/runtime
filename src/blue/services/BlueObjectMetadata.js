@@ -72,6 +72,9 @@ export class BlueObjectMetadata extends IBlueObjectMetadata
    * One key's value (:56-69).
    *
    * @adapted
+   * @param {object} owner The object.
+   * @param {string} key The key.
+   * @param {*} [defaultValue=null] Returned when the object has no such key.
    * @returns {string|*} The value, or `defaultValue`.
    */
   Get(owner, key, defaultValue = null)
@@ -84,6 +87,8 @@ export class BlueObjectMetadata extends IBlueObjectMetadata
    * Removes one key, and the object's table once it is empty (:71-89).
    *
    * @adapted
+   * @param {object} owner The object.
+   * @param {string} key The key.
    * @returns {{ok: boolean, message: string}} Carbon's `BlueStdResult`.
    */
   Delete(owner, key)
@@ -101,6 +106,7 @@ export class BlueObjectMetadata extends IBlueObjectMetadata
    * Removes the object's table (:91-102).
    *
    * @adapted
+   * @param {object} owner The object.
    * @returns {{ok: boolean, message: string}} Carbon's `BlueStdResult`.
    */
   DeleteObject(owner)
@@ -114,6 +120,8 @@ export class BlueObjectMetadata extends IBlueObjectMetadata
    * One key's value (:104-119).
    *
    * @adapted
+   * @param {object} owner The object.
+   * @param {string} key The key.
    * @returns {{result: {ok: boolean, message: string}, value: string|null}} Carbon's out argument comes back here.
    */
   Index(owner, key)
@@ -128,6 +136,7 @@ export class BlueObjectMetadata extends IBlueObjectMetadata
    * The object's keys (:121-136).
    *
    * @adapted
+   * @param {object} owner The object.
    * @returns {{result: {ok: boolean, message: string}, keys: string[]}} Carbon's out argument comes back here.
    */
   GetKeys(owner)
@@ -140,6 +149,7 @@ export class BlueObjectMetadata extends IBlueObjectMetadata
    * A copy of the object's key/value pairs (:138-149).
    *
    * @adapted
+   * @param {object} owner The object.
    * @returns {{result: {ok: boolean, message: string}, items: Object<string, string>}} Carbon's out argument comes back here.
    */
   GetItems(owner)
@@ -156,6 +166,8 @@ export class BlueObjectMetadata extends IBlueObjectMetadata
    * Copies the source object's keys onto the target (:156-168).
    *
    * @adapted
+   * @param {object} source The object whose keys are copied.
+   * @param {object} target The object the keys are set on.
    * @returns {{ok: boolean, message: string}} Carbon's `BlueStdResult`.
    */
   CopyShallow(source, target)
@@ -170,6 +182,9 @@ export class BlueObjectMetadata extends IBlueObjectMetadata
    * nothing here needs it yet.
    *
    * @notImplemented
+   * @param {object} _source The object whose graph is copied from.
+   * @param {object} _target The object whose graph is copied to.
+   * @throws {Error} Always.
    */
   CopyDeep(_source, _target)
   {

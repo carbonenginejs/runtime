@@ -141,13 +141,25 @@ export class CjsBlueResFileSystemFetch extends IBlueResFileSystem
     return this;
   }
 
-  /** Whether a protocol has a URL base. */
+  /**
+   * Whether a protocol has a URL base.
+   * The protocol is normalized as `SetPath` normalizes it.
+   *
+   * @param {string} prefix Protocol.
+   * @returns {boolean} Whether the protocol has a URL base.
+   */
   HasPath(prefix)
   {
     return this.paths.has(CjsBlueResFileSystemFetch._normalizePathPrefix(prefix));
   }
 
-  /** A protocol's URL base, or `null`. */
+  /**
+   * A protocol's URL base, or `null`.
+   * The protocol is normalized as `SetPath` normalizes it.
+   *
+   * @param {string} prefix Protocol.
+   * @returns {string|null} The URL base, ending in `/`, or `null`.
+   */
   GetPath(prefix)
   {
     return this.paths.get(CjsBlueResFileSystemFetch._normalizePathPrefix(prefix)) ?? null;
@@ -211,6 +223,8 @@ export class CjsBlueResFileSystemFetch extends IBlueResFileSystem
    * @adapted Carbon's answer is synchronous, and a URL can only be asked
    *   asynchronously. Existence questions belong to a file system with an index,
    *   such as `BlueResFileSystemRemote`.
+   * @param {string} _filename Resource path; unused.
+   * @returns {boolean} False.
    */
   FileExists(_filename)
   {
@@ -221,6 +235,8 @@ export class CjsBlueResFileSystemFetch extends IBlueResFileSystem
    * `IsDirectory` - always false; adapted as `FileExists`.
    *
    * @adapted
+   * @param {string} _dir Resource path; unused.
+   * @returns {boolean} False.
    */
   IsDirectory(_dir)
   {
@@ -231,6 +247,8 @@ export class CjsBlueResFileSystemFetch extends IBlueResFileSystem
    * `GetDirectoryContents` - adds nothing; a URL cannot be listed. Adapted as `FileExists`.
    *
    * @adapted
+   * @param {string} _dir Resource path of the directory; unused.
+   * @param {Set<string>} _results Entry names; left unchanged.
    */
   GetDirectoryContents(_dir, _results) {}
 
@@ -239,6 +257,8 @@ export class CjsBlueResFileSystemFetch extends IBlueResFileSystem
    * has no URL.
    *
    * @adapted a URL, where Carbon gives a disk path.
+   * @param {string} path Resource path.
+   * @returns {string|null} The URL from `BuildUrl`, or `null` when it throws.
    */
   ResolvePathW(path)
   {
@@ -393,6 +413,10 @@ export class CjsBlueResFileSystemFetch extends IBlueResFileSystem
    * The response body as bytes, aborting when no chunk arrives within the
    * stall limit.
    *
+   * @param {string} path Logical resource path, for errors.
+   * @param {string} url Resolved fetch URL, for errors.
+   * @param {Response} response The fetch response.
+   * @param {AbortController} controller The attempt's controller; aborted on a stall.
    * @returns {Promise<Uint8Array>} The body.
    */
   async _ReadBody(path, url, response, controller)
@@ -480,6 +504,15 @@ export class CjsBlueResFileSystemFetch extends IBlueResFileSystem
   /**
    * The read failure: `CJS_RESOURCE_FETCH_FAILED`, as the resource manager's
    * worker reported it, with the path and URL.
+   * @param {string} path Logical resource path.
+   * @param {string} url Resolved fetch URL.
+   * @param {string} detail What failed, for the message.
+   * @param {object} [options={}] Error details.
+   * @param {boolean} [options.retryable=false] Whether another attempt may succeed.
+   * @param {number} [options.status] HTTP status, when there was a response.
+   * @param {string} [options.statusText] HTTP status text, when there was a response.
+   * @param {*} [options.cause] The underlying error.
+   * @returns {Error} The error, with `code`, `path`, `url`, `retryable` and any status fields set.
    */
   static _fetchError(path, url, detail, { retryable = false, status, statusText, cause } = {})
   {
@@ -493,7 +526,14 @@ export class CjsBlueResFileSystemFetch extends IBlueResFileSystem
     return error;
   }
 
-  /** Waits, ending early with the signal's reason when it aborts. */
+  /**
+   * Waits, ending early with the signal's reason when it aborts.
+   * With a null signal it always resolves after the delay.
+   *
+   * @param {number} milliseconds Delay.
+   * @param {?AbortSignal} signal Cancels the wait, or null.
+   * @returns {Promise<void>} Resolves after the delay; rejects with the signal's reason on abort.
+   */
   static _wait(milliseconds, signal)
   {
     return new Promise((resolve, reject) =>
