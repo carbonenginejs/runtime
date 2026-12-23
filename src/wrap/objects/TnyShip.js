@@ -157,7 +157,7 @@ export class TnyShip extends TnyMobile
             this[member] = value;
         };
 
-        if (this._ball) take("speed", Math.hypot(this._ball.vx, this._ball.vy, this._ball.vz));
+        if (this._ball) take("speed", Math.sqrt(this._ball.vx * this._ball.vx + this._ball.vy * this._ball.vy + this._ball.vz * this._ball.vz));
         take("maxSpeed", ship.maxSpeed);
         // The caller's ship data, not the object's, so unlike age and shield they are not reset here.
         this._supported.add("mass");
@@ -257,7 +257,7 @@ export class TnyShip extends TnyMobile
         if (ball)
         {
             this._supported.add("speed");
-            this.speed = Math.hypot(ball.vx, ball.vy, ball.vz);
+            this.speed = Math.sqrt(ball.vx * ball.vx + ball.vy * ball.vy + ball.vz * ball.vz);
             if (!(ship.maxSpeed > 0))
             {
                 this.maxSpeed = ball.maxVelocity > 0 ? ball.maxVelocity : 250;

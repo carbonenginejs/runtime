@@ -8415,11 +8415,10 @@ function EvaluateSfxDistanceGain({
     {
         return 1;
     }
-    const distance = Math.hypot(
-        Number(emitterPosition[0]) - Number(listenerPosition[0]),
-        Number(emitterPosition[1]) - Number(listenerPosition[1]),
-        Number(emitterPosition[2]) - Number(listenerPosition[2]),
-    );
+    const dx = Number(emitterPosition[0]) - Number(listenerPosition[0]);
+    const dy = Number(emitterPosition[1]) - Number(listenerPosition[1]);
+    const dz = Number(emitterPosition[2]) - Number(listenerPosition[2]);
+    const distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
     if (!Number.isFinite(distance))
     {
         return 1;
@@ -8464,11 +8463,10 @@ function EvaluateSfxBuiltInDistance(
     {
         return 0;
     }
-    const distance = Math.hypot(
-        Number(emitterPosition[0]) - Number(listenerPosition[0]),
-        Number(emitterPosition[1]) - Number(listenerPosition[1]),
-        Number(emitterPosition[2]) - Number(listenerPosition[2]),
-    );
+    const dx = Number(emitterPosition[0]) - Number(listenerPosition[0]);
+    const dy = Number(emitterPosition[1]) - Number(listenerPosition[1]);
+    const dz = Number(emitterPosition[2]) - Number(listenerPosition[2]);
+    const distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
     const scale = Number(scalingFactor);
     const factor = Number.isFinite(scale) && scale > 0 ? scale : 1;
 

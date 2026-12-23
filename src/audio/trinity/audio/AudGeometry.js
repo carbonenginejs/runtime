@@ -10,13 +10,13 @@ const EPSILON = 1e-10;
 
 function Length3(x, y, z)
 {
-  const length = Math.hypot(x, y, z);
+  const length = Math.sqrt(x * x + y * y + z * z);
   return Number.isFinite(length) && length * length > EPSILON ? length : 1;
 }
 
 function Normalize3(value, fallback)
 {
-  const length = Math.hypot(value[0], value[1], value[2]);
+  const length = Math.sqrt(value[0] * value[0] + value[1] * value[1] + value[2] * value[2]);
   if (!Number.isFinite(length) || length * length <= EPSILON)
   {
     return fallback.slice();
@@ -43,7 +43,7 @@ function MakeInstanceParams(geometrySetId, worldTransform)
   const front = Normalize3([ -matrix[8], -matrix[9], matrix[10] ], [ 0, 0, 1 ]);
   let up = Normalize3([ matrix[4], matrix[5], -matrix[6] ], [ 0, 1, 0 ]);
   let right = Cross3(up, front);
-  if (Math.hypot(...right) ** 2 <= EPSILON)
+  if (right[0] * right[0] + right[1] * right[1] + right[2] * right[2] <= EPSILON)
   {
     up = Math.abs(front[1]) < 0.9 ? [ 0, 1, 0 ] : [ 0, 0, 1 ];
     right = Cross3(up, front);

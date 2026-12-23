@@ -471,7 +471,7 @@ export class TnyCameraControls
   LookFrom(eye, centre)
   {
     const d = [ eye[0] - centre[0], eye[1] - centre[1], eye[2] - centre[2] ];
-    const distance = Math.hypot(d[0], d[1], d[2]);
+    const distance = Math.sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
     if (!(distance > 0)) throw new RangeError("LookFrom needs an eye away from the centre.");
     this.Cancel();
     this.SetPose({ yaw: Math.atan2(d[0], d[2]), pitch: -Math.asin(d[1] / distance), distance, center: Array.from(centre),
@@ -517,7 +517,7 @@ export class TnyCameraControls
     camera.zoomCurve = null;
     // The view's back axis in world space, the eye's direction from the point of interest.
     const matrix = camera.viewMatrix.transform, back = [ matrix[2], matrix[6], matrix[10] ];
-    const backLength = Math.hypot(...back);
+    const backLength = Math.sqrt(back[0] * back[0] + back[1] * back[1] + back[2] * back[2]);
     if (!(backLength > 0))
     {
       this._ApplyFrame(target);
@@ -528,7 +528,7 @@ export class TnyCameraControls
     const centre = camera.useExtraTranslation ? Array.from(camera.extraTranslation) : [ 0, 0, 0 ];
     const offset = [ 0, 1, 2 ].map(axis => centre[axis] + back[axis] * distance - target.centre[axis]);
     // The eye stays within max(start, end) of the target, so this far clip covers the whole flight.
-    this._FitBackClip(Math.max(target.distance, Math.hypot(...offset)) + target.radius);
+    this._FitBackClip(Math.max(target.distance, Math.sqrt(offset[0] * offset[0] + offset[1] * offset[1] + offset[2] * offset[2])) + target.radius);
     this._flight = { target, time: 0, duration, distance, back, offset };
     return true;
   }
@@ -624,7 +624,7 @@ export class TnyCameraControls
 
     // The eye's offset from the target: its direction slerps from the start
     // offset to the back axis, its length eases in log space.
-    const fromLength = Math.max(1e-3, Math.hypot(...offset));
+    const fromLength = Math.max(1e-3, Math.sqrt(offset[0] * offset[0] + offset[1] * offset[1] + offset[2] * offset[2]));
     const from = offset.map(value => value / fromLength);
     const angle = Math.acos(Math.max(-1, Math.min(1, from[0] * back[0] + from[1] * back[1] + from[2] * back[2])));
     let direction;
@@ -634,7 +634,7 @@ export class TnyCameraControls
       // Directly behind: turn about any axis at right angles to it.
       const side = Math.abs(from[1]) < 0.9 ? [ 0, 1, 0 ] : [ 1, 0, 0 ];
       const cross = [ from[1] * side[2] - from[2] * side[1], from[2] * side[0] - from[0] * side[2], from[0] * side[1] - from[1] * side[0] ];
-      const crossLength = Math.hypot(...cross);
+      const crossLength = Math.sqrt(cross[0] * cross[0] + cross[1] * cross[1] + cross[2] * cross[2]);
       direction = from.map((value, axis) => value * Math.cos(angle * eased) + cross[axis] / crossLength * Math.sin(angle * eased));
     }
     else

@@ -109,10 +109,10 @@ export class Tr2AudioStretchBase extends IInitialize
       // NaN, which the test below refuses, as Carbon's float arithmetic does.
       const dp = [ destPosition[0] - sourcePosition[0], destPosition[1] - sourcePosition[1], destPosition[2] - sourcePosition[2] ];
       const sp = [ cameraPos[0] - sourcePosition[0], cameraPos[1] - sourcePosition[1], cameraPos[2] - sourcePosition[2] ];
-      const dpLength = Math.hypot(dp[0], dp[1], dp[2]);
+      const dpLength = Math.sqrt(dp[0] * dp[0] + dp[1] * dp[1] + dp[2] * dp[2]);
       const scale = (sp[0] * dp[0] + sp[1] * dp[1] + sp[2] * dp[2]) / (dp[0] * dp[0] + dp[1] * dp[1] + dp[2] * dp[2]);
       let offset = [ scale * dp[0], scale * dp[1], scale * dp[2] ];
-      const offsetLength = Math.hypot(offset[0], offset[1], offset[2]);
+      const offsetLength = Math.sqrt(offset[0] * offset[0] + offset[1] * offset[1] + offset[2] * offset[2]);
       if (!(offsetLength <= dpLength)) offset = offset.map(value => value / offsetLength * dpLength);
 
       const moved = [ sourcePosition[0] + offset[0], sourcePosition[1] + offset[1], sourcePosition[2] + offset[2] ];
