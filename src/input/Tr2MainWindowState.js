@@ -89,14 +89,15 @@ export class Tr2MainWindowState extends IRoot
     }
 
     /**
-     * Returns the Carbon-style human-readable state description.
+     * Carbon ToString (Tr2MainWindow.cpp:191-194, State::ToString :161-171), exposed as "__str__": the human-readable
+     * state description.
      *
-     * @renamed ToString
+     * @implemented
      * @carbon
      * @returns {string} Window mode, adapter, size and present interval, plus position and show state outside full
      *   screen.
      */
-    __str__()
+    ToString()
     {
         let result = `${windowModeName(this.windowMode)} on adapter ${this.adapter} ${this.width}x${this.height}, present interval ${presentIntervalName(this.presentInterval)}`;
         if (this.windowMode !== Tr2WindowMode.FULL_SCREEN)
@@ -107,24 +108,13 @@ export class Tr2MainWindowState extends IRoot
     }
 
     /**
-     * Returns the human-readable state description.
+     * JavaScript's string conversion: the description ToString gives.
      *
-     * @returns {string} The result of __str__.
+     * @returns {string} The result of ToString.
      */
     toString()
     {
-        return this.__str__();
-    }
-
-    /**
-     * Carbon ToString (Tr2MainWindow.cpp:161/:191) - the same description
-     * under Carbon's own method name; __str__ and toString ride it.
-     *
-     * @returns {string} The result of __str__.
-     */
-    ToString()
-    {
-        return this.__str__();
+        return this.ToString();
     }
 }
 
@@ -177,7 +167,6 @@ be.define({
   // Tr2MainWindow.h:50: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
   members: [
-    [ be.METHOD, "__str__", be.WRAP, "ToString" ],
     [ be.ATTR, "windowMode", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "adapter", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "width", be.READWRITE | be.PERSIST ],
@@ -185,7 +174,8 @@ be.define({
     [ be.ATTR, "presentInterval", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "left", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "top", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "showState", be.READWRITE | be.PERSIST ]
+    [ be.ATTR, "showState", be.READWRITE | be.PERSIST ],
+    [ be.METHOD, "__str__", be.WRAP, "ToString" ]
   ]
 })(Tr2MainWindowState);
 

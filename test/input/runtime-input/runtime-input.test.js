@@ -56,7 +56,7 @@ test("Tr2MainWindowState retains Carbon defaults and reset comparison", () =>
 {
     const state = new Tr2MainWindowState();
     assert.equal(state.presentInterval, Tr2MainWindowState.PresentInterval.PRESENT_INTERVAL_ONE);
-    assert.equal(state.__str__(), "full screen on adapter 0 0x0, present interval one");
+    assert.equal(state.ToString(), "full screen on adapter 0 0x0, present interval one");
 
     const windowed = state.Clone();
     windowed.windowMode = Tr2MainWindowState.Tr2WindowMode.WINDOWED;
@@ -65,7 +65,7 @@ test("Tr2MainWindowState retains Carbon defaults and reset comparison", () =>
     windowed.left = -12;
     windowed.top = 34;
     windowed.showState = Tr2MainWindowState.Tr2WindowShowState.MAXIMIZED;
-    assert.equal(windowed.__str__(), "windowed on adapter 0 1280x720, present interval one, position (-12, 34), maximized");
+    assert.equal(windowed.ToString(), "windowed on adapter 0 1280x720, present interval one, position (-12, 34), maximized");
     assert.equal(windowed.RequiresDeviceReset(state), true);
     assert.throws(
         () => windowed.RequiresDeviceReset({ ...state }),
