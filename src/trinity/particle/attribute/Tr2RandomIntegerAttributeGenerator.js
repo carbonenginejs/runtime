@@ -104,7 +104,7 @@ export class Tr2RandomIntegerAttributeGenerator extends ITr2AttributeGenerator
   /**
    * Writes a per-component rounded random integer between the configured bounds into the particle's element slot.
    *
-   * @adapted
+   * @adapted no particle pointers: takes the particle's index and writes through the bound element's typed array.
    * @param {?vec3} position The spawn position; not read.
    * @param {?vec3} velocity The spawn velocity; not read.
    * @param {number} index The particle whose element slot is written.
