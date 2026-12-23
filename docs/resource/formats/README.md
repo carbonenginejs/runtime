@@ -20,8 +20,8 @@ audio/video requests, `outputStreams` uses Carbon's `StreamType` flags from
 flags describe stream kinds the representation can carry, while inspection
 reports the tracks actually present. Ogg inspection exposes each track's
 `streamType`, the primary track's `streamType`, and the combined `outputStreams`
-mask. ResMan consumes stream routing flags before invoking format probes and
-decoders. MIME types and codec names remain format-specific strings.
+mask. Stream flags are request options: a read drops them before it calls the
+decoder. MIME types and codec names remain format-specific strings.
 
 Granny geometry retains its complete index stream in `indexBuffer`, including
 triangles outside material groups. Each group’s `faces` is a typed view of that
@@ -33,18 +33,25 @@ This representation does not change CPU geometry residency or ray-query policy.
 ## Import rule
 
 Concrete formats are never imported or registered by the package root. Each
-format is an explicit tree-shakeable subpath, registered by the caller:
+format is an explicit tree-shakeable subpath, imported by whoever reads with it:
+
+- a resource class keeps its reader beside it and reads in its own load, through
+  `blue.resMan.ReadFormatOnce`, which shares one parse per source and sends the read
+  to a worker when the format instance asks for one;
+- an object file's reader is on `CjsLoadingObject`'s table, one per extension
+  (`CjsLoadingObject.registerObjectLoader`, `registerObjectBuilder`);
+- an image codec registers with ImageIO's handler table (`ImageIO.registerImageHandler`);
+- a caller with bytes reads directly:
 
 ```js
-import { blue, CjsBlueResFileSystemCallback } from "@carbonenginejs/runtime/blue";
 import { CjsMp4Format } from "@carbonenginejs/runtime/resource/formats/mp4";
 
-blue.paths.RegisterFileSystem(new CjsBlueResFileSystemCallback(path => readBytes(path)));
-blue.resMan.Register({ formats: [ CjsMp4Format ] });
-
-const resource = blue.resMan.GetResource("res:/video/intro.mp4");
-const video = await blue.resMan.Ready(resource);
+const video = CjsMp4Format.read(bytes);
 ```
+
+resMan maps an extension (plus suffix) to the class that loads it and holds no
+readers. The extension picks the reader; nothing asks each format in turn what a
+file is.
 
 Formats return decoded data. Native resource families adopt it in their load
 hooks and retain it in family-owned fields, such as `TriTextureRes.loadedBitmap`
@@ -53,20 +60,15 @@ the manager; use `blue.resMan.GetResourcePayload(resource)` to inspect plain dat
 
 ## Geometry reader instances
 
-CjsLibrary configures GR2 through one format instance per named registration.
-The formats.gr2 and formats.gr2raw entries name CjsGr2Format, their options,
-and routes containing extension, optional ex, and the receiving Res class.
-Geometry enables missing bounds; the raw Granny profile keeps its own options.
-One manager entry contains the receiving class and format instance.
-GetFormat(extension, ex) reads that entry on blue.resMan; resource classes keep
-no reader table. Profiles are fixed after registration; supply a fresh
-configuration and manager when changing reader policy.
+`TriGeometryRes` and `TriGrannyRes` each hold a configured `CjsGr2Format` instance
+as a static `format`: geometry reads the granny file info, the raw Granny profile
+rebuilds missing bounds. `TriGeometryRes` reads a `.cmf` path with its static
+`cmfFormat`. A load reads them through `this.constructor`, so a subclass may carry
+other options.
 
 TriGrannyRes.Load(path) uses the ordinary background load and main prepare
-queues and returns a promise for a boolean. Direct TriGeometryRes.Initialize
-also resolves the configured reader. Missing registrations fail before opening
-the source. Direct construction no longer requires an unrelated bare format
-registration to make .gr2 readable.
+queues and returns a promise for a boolean. A direct load reads with the class's
+own reader.
 
 An instance's GetWorkerRequest supplies its module, export, and cloneable
 decode options. Worker decoding and in-place decoding call ReadDataAsync;
@@ -75,16 +77,14 @@ projection with typed source channels and indices, preserving shared buffers.
 The internal path does not select a JSON output. Public static reads and their
 standalone emit choices remain available.
 
-A registered read always returns plain data; the resource builds its own
+A resource's read always returns plain data; the resource builds its own
 objects from it. Callback options that cannot be cloned keep the read in place,
-and workers: false disables workers for that registration. Shared source-cache
-bytes are not detached.
+and `SetWorkerEnabled(false)` on the instance keeps it off the worker. Shared
+source-cache bytes are not detached.
 
-CMF and CMF-raw remain declared but unrouted. GSF is state-machine data;
-gr2Json is an output, not an independently registered file reader. Other
-geometry importers retain their standalone APIs. Texture, effect and object
-registrations retain their existing configuration while their instance
-migration is pending.
+CMF and CMF-raw remain unrouted by default; a host routes `cmf` to `TriGeometryRes`
+in its configuration. GSF is state-machine data; gr2Json is an output, not a
+separate file reader. Other geometry importers retain their standalone APIs.
 
 ## Black resource names
 
