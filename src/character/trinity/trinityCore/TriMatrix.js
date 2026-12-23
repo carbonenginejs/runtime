@@ -455,29 +455,36 @@ export class TriMatrix extends IRoot
   }
 
   /**
-   * IPythonMethods::SetAttr (IPythonMethods.h:22): there is no Python host, so no assignment is handled.
+   * IPythonMethods::SetAttr (IPythonMethods.h:22): true, assigning nothing, as Carbon's TriMatrix::SetAttr
+   * (TriMatrix.cpp:28-34).
    *
-   * @notSupported no Python host assigns attributes; Carbon's TriMatrix::SetAttr returns true (TriMatrix.cpp:28-34).
+   * @implemented
    * @param {string} name The attribute name.
    * @param {*} value The value.
-   * @returns {boolean} False: not handled.
+   * @returns {boolean} True.
    * @carbon
    */
   SetAttr(name, value)
   {
-    return false;
+    return true;
   }
 
   /**
-   * IPythonMethods::Repr (IPythonMethods.h:26): there is no Python host, so no repr is supplied.
+   * IPythonMethods::Repr (IPythonMethods.h:26): the matrix's sixteen values, row by row to one decimal, as Carbon's
+   * TriMatrix::Repr formats them (TriMatrix.cpp:37-60).
    *
-   * @notSupported no Python host asks for a repr; Carbon's formats the sixteen values (TriMatrix.cpp:37-60).
-   * @returns {null} Not handled.
+   * @implemented
+   * @returns {string} The text.
    * @carbon
    */
   Repr()
   {
-    return null;
+    const v = i => this._matrix[i].toFixed(1);
+    return "<Instance of 'TriMatrix'\r\n"
+      + `( ${v(0)} ${v(1)} ${v(2)} ${v(3)}\r\n`
+      + `  ${v(4)} ${v(5)} ${v(6)} ${v(7)}\r\n`
+      + `  ${v(8)} ${v(9)} ${v(10)} ${v(11)}\r\n`
+      + `  ${v(12)} ${v(13)} ${v(14)} ${v(15)} )>`;
   }
 
   /**

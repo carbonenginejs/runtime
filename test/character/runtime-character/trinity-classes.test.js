@@ -644,6 +644,15 @@ test("TriMatrix persists its matrix elements, and PTriMatrix members hold the ma
 });
 
 
+test("TriMatrix's Python methods do as Carbon's: SetAttr returns true and Repr formats the sixteen values (TriMatrix.cpp:14-60)", () =>
+{
+  const matrix = TriMatrix.from({ _11: 2, _12: 0.26, _14: -1.5, _41: 10, _42: -0.04, _43: 3.333 });
+  assert.equal(matrix.SetAttr("_11", 5), true);
+  assert.equal(matrix._11, 2, "SetAttr assigns nothing");
+  assert.equal(matrix.GetAttr("_11"), null);
+  assert.equal(matrix.Repr(), "<Instance of 'TriMatrix'\r\n( 2.0 0.3 0.0 -1.5\r\n  0.0 1.0 0.0 0.0\r\n  0.0 0.0 1.0 0.0\r\n  10.0 -0.0 3.3 1.0 )>");
+});
+
 test("batched model and LOD proxy replacements share native helper storage", () =>
 {
   const object = new Tr2IntSkinnedObject();
