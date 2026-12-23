@@ -650,7 +650,9 @@ export class Tr2ParticleSystem extends IInitialize
   /**
    * Carbon method SaveToCMF (MAP_METHOD_AND_WRAP).
    *
-   * @notImplemented not yet ported: writes the live particles and their vertex declaration to a CMF file at the resolved path
+   * @notImplemented not yet ported: does nothing when the system is not valid; resolves the path for writing and, built
+   *   with Granny, hands a .gr2 path to SaveToGranny; otherwise writes the live particles to a CMF file at the resolved
+   *   path as one point-list mesh with a vertex element for every declared element
    * @param {...*} args Not read; the method throws.
    */
   SaveToCMF(...args)
@@ -661,7 +663,9 @@ export class Tr2ParticleSystem extends IInitialize
   /**
    * Carbon method SaveToGranny (MAP_METHOD_AND_WRAP).
    *
-   * @notImplemented not yet ported: writes the live particles as a Granny mesh file through the Granny SDK
+   * @notImplemented not yet ported: compiled only with Granny; does nothing when the system is not valid; resolves the
+   *   path for writing and hands a .cmf path to SaveToCMF; otherwise writes the live particles as one Granny mesh, with
+   *   a three-index placeholder topology, through the Granny SDK
    * @param {...*} args Not read; the method throws.
    */
   SaveToGranny(...args)
@@ -678,7 +682,9 @@ export class Tr2ParticleSystem extends IInitialize
    * A custom element with the name of an earlier one replaces it; the earlier
    * one's floats stay in the buffer (Tr2ParticleSystem.cpp:1209-1226).
    *
-   * @adapted typed arrays replace Carbon's aligned buffers; returns m_isValid's value, and prepares only a prepared system.
+   * @adapted typed arrays replace Carbon's aligned buffers; returns m_isValid's value, and prepares only a prepared
+   *   system; calls ReleaseResources where Carbon only clears the declaration handle; an element type outside 0..CUSTOM
+   *   returns false, a test Carbon does not make.
    * @returns {boolean} True when the declaration was built; false when there are no elements, an element type is out
    *   of range, a semantic repeats, or a GPU custom element's usage index is out of range or repeats.
    */
@@ -1084,7 +1090,8 @@ export class Tr2ParticleSystem extends IInitialize
    * JS uses the context factory and explicitly releases the prior handle;
    * null represents the AL's failed/default buffer value.
    *
-   * @adapted no value-type AL buffer: the context creates the buffer object, and the previous one is destroyed explicitly.
+   * @adapted no value-type AL buffer: the context creates the buffer object, null on failure, and the previous one is
+   *   destroyed explicitly; the cached view of the mapped bytes is dropped.
    * @returns {boolean} False when the AL could not create the buffer; otherwise true, also when there is nothing to
    *   allocate.
    * @carbon
@@ -1111,7 +1118,8 @@ export class Tr2ParticleSystem extends IInitialize
    * JS sorts the element values because Map preserves insertion order rather
    * than Carbon's type/name key order, and uses the AL's named data types.
    *
-   * @adapted a Map iterates in insertion order: sorts the elements into the type and name order of Carbon's std::map.
+   * @adapted a Map iterates in insertion order: sorts the elements into the type and name order of Carbon's std::map;
+   *   the item's data type is the AL's FLOAT32_n name where Carbon computes the enum value.
    * @carbon
    */
   RebuildDeclaration()
@@ -1176,7 +1184,8 @@ export class Tr2ParticleSystem extends IInitialize
   /**
    * Shifts offsets at or after start; semantic and map entries share the same JS record.
    *
-   * @adapted object references: the map and the semantic table share one record, so Carbon's second write has no counterpart.
+   * @adapted object references: the map and the semantic table share one record, so Carbon's second write has no
+   *   counterpart; Carbon's m_offset != -1 test is not made, no map entry holding -1.
    * @param {number} bufferType The buffer index whose elements move.
    * @param {number} start The first float offset that moves.
    * @param {number} shift Floats added to each moved offset; negative moves back.
@@ -1196,7 +1205,8 @@ export class Tr2ParticleSystem extends IInitialize
   /**
    * Returns the current particle bounds, or Carbon's zero box when empty.
    *
-   * @adapted no value returns for math types: fills and returns a reused bounds record.
+   * @adapted no value returns for math types: fills and returns a reused bounds record; an empty system gives a zero
+   *   box where Carbon returns a default AxisAlignedBox, min FLT_MAX and max -FLT_MAX.
    * @param {number} [_bufferIndex=0] The instance buffer index; unused.
    * @returns {object} The reused bounds record, its min and max vec3 filled.
    * @carbon
@@ -1533,7 +1543,8 @@ export class Tr2ParticleSystem extends IInitialize
    * sorting visibility state from the current CPU bounds. JS uses gl-matrix
    * vectors with Carbon-identical single-transform layout.
    *
-   * @adapted Ours: also calls IsGood, which registers and renews the device resource.
+   * @adapted Ours: also calls IsGood, which registers and renews the device resource; a null vertex buffer counts as
+   *   not valid.
    * @param {?object} frustum The view frustum; without one the visibility test is skipped.
    * @param {mat4} worldTransform The owner's world transform, copied.
    * @carbon
@@ -1598,7 +1609,10 @@ export class Tr2ParticleSystem extends IInitialize
    * gl-matrix returns null for a singular inverse, so NaNs explicitly retain
    * invalid coordinates instead of reusing a stale inverse.
    *
-   * @adapted no threads: Tr2ParallelSort is a synchronous Array.sort; finally unmaps where Carbon uses ON_BLOCK_EXIT.
+   * @adapted no threads: Tr2ParallelSort is a synchronous Array.sort, its comparator calling CompareParticles both ways
+   *   for a three-way result; finally unmaps where Carbon uses ON_BLOCK_EXIT, reporting only the live particles' bytes
+   *   as written; gl-matrix returns null for a singular world transform, so the inverse is filled with NaN; a null
+   *   vertex buffer counts as not valid.
    * @carbon
    */
   SortParticles()
