@@ -398,7 +398,7 @@ export class Tr2BufferALWebgl2 extends Tr2DeviceResourceAL
   /**
    * Carbon's MapForReading( data, renderContext ): maps the whole buffer.
    *
-   * @adapted JavaScript has no out-parameters, so the mapping comes back as a record.
+   * @adapted WebGL2 cannot map a buffer, so getBufferSubData copies it to CPU staging; the mapping comes back as a record.
    * @param {object} renderContext The context to map against.
    * @returns {{result: number, data: Uint8Array|null}} The mapping.
    */

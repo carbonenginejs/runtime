@@ -112,7 +112,7 @@ export class Tr2FenceALWebgl2 extends Tr2DeviceResourceAL
    * a sync object; this finishes the context, which is the same wait taken
    * over every command rather than up to the fence. See the head comment.
    *
-   * @adapted WebGL2 cannot block on a sync object, so Wait finishes the whole context.
+   * @adapted WebGL2's clientWaitSync may not wait at all, so Wait finishes the whole context.
    * @param {object} renderContext The context.
    * @returns {number} An `ALResult` value.
    */

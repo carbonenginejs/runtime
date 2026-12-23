@@ -163,12 +163,11 @@ export class Tr2ShaderProgramALWebgl2 extends Tr2DeviceResourceAL
   }
 
   /**
-   * Builds command signatures for indirect draws. Carbon implements this only
-   * on DX12 and answers `E_FAIL` everywhere else
-   * (`trinityal/src/Tr2ShaderProgramAL.cpp:34-43`); WebGL2 has no indirect
-   * draws at all.
+   * Builds command signatures for indirect draws. Ours: dx11's implementation
+   * declares none, as Carbon's facade answers `E_FAIL` off DX12
+   * (`trinityal/src/Tr2ShaderProgramAL.cpp:34-43`) and ours ports that answer
+   * itself; this gives the same answer to a call made on the implementation.
    *
-   * @implemented
    * @param {object} _bufferLayout The indirect buffer layout.
    * @param {object} _renderContext The context.
    * @returns {number} `E_FAIL`.

@@ -79,7 +79,7 @@ export class CjsWebgpuConstantBufferAL
   /**
    * Creates the buffer.
    *
-   * @adapted WebGPU uniform bindings are sized in 16-byte steps, so the shadow is rounded up to a multiple of 16
+   * @adapted
    * @param {number} size Bytes requested.
    * @param {number} usage A `Tr2ConstantUsageAL`.
    * @param {ArrayBufferView|null} initialData Initial contents, if any.

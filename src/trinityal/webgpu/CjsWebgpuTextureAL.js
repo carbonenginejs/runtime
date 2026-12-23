@@ -1221,7 +1221,7 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
    * `Tr2TextureALDx11.cpp:1183-1186`); this backend has no multisampled
    * textures, so the multisample arm fails.
    *
-   * @adapted Create makes no multisampled texture, so only Carbon's one-sample copy arm is ported
+   * @adapted not yet ported: the multisample arm (Tr2TextureALMetal.mm:938-965); Create refuses samples above 1
    * @param {CjsWebgpuTextureAL} destination The texture to resolve into.
    * @param {object} renderContext The context whose work queue records it.
    * @returns {number} An `ALResult` value.

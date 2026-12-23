@@ -131,13 +131,13 @@
     "src/trinityal/webgl2/Tr2ShaderALWebgl2.js": 3,
     "src/trinityal/webgl2/Tr2TextureALWebgl2.js": 4,
     "src/trinityal/webgl2/Tr2VertexLayoutALWebgl2.js": 1,
-    "src/trinityal/webgpu/CjsWebgpuBufferAL.js": 4,
+    "src/trinityal/webgpu/CjsWebgpuBufferAL.js": 5,
     "src/trinityal/webgpu/CjsWebgpuCapsAL.js": 1,
-    "src/trinityal/webgpu/CjsWebgpuConstantBufferAL.js": 3,
+    "src/trinityal/webgpu/CjsWebgpuConstantBufferAL.js": 4,
     "src/trinityal/webgpu/CjsWebgpuFenceAL.js": 1,
-    "src/trinityal/webgpu/CjsWebgpuRenderContextAL.js": 13,
+    "src/trinityal/webgpu/CjsWebgpuRenderContextAL.js": 15,
     "src/trinityal/webgpu/CjsWebgpuSamplerStateAL.js": 3,
-    "src/trinityal/webgpu/CjsWebgpuShaderAL.js": 3,
+    "src/trinityal/webgpu/CjsWebgpuShaderAL.js": 4,
     "src/trinityal/webgpu/CjsWebgpuShaderProgramAL.js": 3,
     "src/trinityal/webgpu/CjsWebgpuTextureAL.js": 4
   }

@@ -2266,7 +2266,7 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
    * already at its value is skipped; each change marks its description dirty.
    * Stencil and the depth-clip flag are carried as dx11 carries them.
    *
-   * @adapted WebGL2 has no texture views, so RS_SRGBWRITEENABLE is recorded and changes nothing.
+   * @adapted WebGL2 has no texture views, so RS_SRGBWRITEENABLE is recorded and changes nothing; JavaScript has no pointers, so the pairs come as a flat array whose length is the count.
    * @param {number[]} pairs Flat `[state, value, ...]`.
    * @returns {number} `S_OK`.
    */
@@ -2914,9 +2914,9 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
   }
 
   /**
-   * The stub's counterpart of `RenderPassHint`; nothing to end.
+   * Metal's end of `RenderPassHint` (Tr2RenderContextMetal.h:187); nothing to end.
    *
-   * @adapted Metal declares it; dx11 has no render passes to end, so it does nothing.
+   * @adapted only Metal declares it; the backend is picked at run time, so WebGL2 answers it with no pass to end.
    */
   EndRenderPassHint()
   {

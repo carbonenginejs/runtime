@@ -56,7 +56,7 @@ export class Tr2ReadbackALWebgpu extends Tr2DeviceResourceAL
   /**
    * True only after this copy's actual map completes, without a frame estimate.
    *
-   * @adapted WebGPU reports a copy's completion only through mapAsync, so ready means this copy's map has completed
+   * @adapted WebGPU has no rendered-frame number to poll; the bytes are readable once this copy's mapAsync resolves
    * @param {object} _renderContext The primary context; unused.
    * @returns {boolean} True when valid and mapped.
    */

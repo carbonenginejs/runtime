@@ -169,7 +169,7 @@ export class CjsWebgpuBufferAL extends Tr2DeviceResourceAL
   /**
    * Creates the buffer against a device.
    *
-   * @adapted a WebGPU buffer the CPU can map cannot be bound to a draw, so Create also keeps a CPU shadow
+   * @adapted
    * @param {Tr2BufferDescriptionAL} desc The description.
    * @param {ArrayBufferView|null} initialData Initial contents, if any.
    * @param {object} renderContext The WebGPU render context AL.

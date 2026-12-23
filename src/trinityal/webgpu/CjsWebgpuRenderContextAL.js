@@ -1551,7 +1551,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   /**
    * Sets the viewport following draws use.
    *
-   * @adapted the viewport is a plain record, so absent depth bounds take Tr2Viewport's defaults, 0 and 1
+   * @adapted
    * @param {object} viewport `{ x, y, width, height }`.
    * @returns {number} `S_OK`.
    */
@@ -3706,7 +3706,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
    * already exists and is reconfigured instead, which is the same act against a
    * surface the page owns rather than one the backend allocates.
    *
-   * @adapted the page owns the canvas, so present parameters resize it; there is no swap chain or vsync to set
+   * @adapted
    * @param {object} presentParameters Carbon's `Tr2PresentParametersAL`.
    * @returns {number} An `ALResult` value.
    */

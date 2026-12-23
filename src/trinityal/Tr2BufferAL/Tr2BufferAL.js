@@ -37,7 +37,7 @@ export class Tr2BufferAL
   /**
    * Creates a fresh implementation, preserving existing copies. Context allocation replaces compile-time backend selection.
    *
-   * @adapted the backend is picked at run time, so the render context makes the implementation; an owner count stands in for shared_ptr
+   * @adapted the backend is picked at run time, so the render context makes the implementation; an owner count stands in for shared_ptr; the format and stride overloads (cpp:75-95) are not ported
    * @carbon
    * @param {Tr2BufferDescriptionAL} description The buffer description; its fields are copied onto a fresh description.
    * @param {ArrayBufferView|null} initialData Initial contents, if any.
