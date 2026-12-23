@@ -3688,6 +3688,7 @@ export class EveSOF extends IRoot
         let index = 0;
         for (const offset of offsets)
         {
+          const offsetMatrix = arrayValue(offset, identityMatrix());
           for (const item of set.items)
           {
             const sourceColor = dna.GetColorSet()[item.colorType];
@@ -3700,7 +3701,7 @@ export class EveSOF extends IRoot
                 item.position[1] + hullOffset[1],
                 item.position[2] + hullOffset[2]
               ],
-              arrayValue(offset, identityMatrix())
+              offsetMatrix
             );
             if (dna.UsingSof6()) color = saturateColor(color, item.saturation);
 
@@ -3817,6 +3818,7 @@ export class EveSOF extends IRoot
 
         for (const offset of offsets)
         {
+          const offsetMatrix = arrayValue(offset, identityMatrix());
           for (const item of set.items)
           {
             let coneColor;
@@ -3847,7 +3849,7 @@ export class EveSOF extends IRoot
               mat4.fromTranslation(mat4.create(), hullOffset),
               transform
             );
-            mat4.multiply(transform, arrayValue(offset, identityMatrix()), transform);
+            mat4.multiply(transform, offsetMatrix, transform);
             transform[12] += hullOffset[0];
             transform[13] += hullOffset[1];
             transform[14] += hullOffset[2];
@@ -4003,11 +4005,12 @@ export class EveSOF extends IRoot
         let index = 0;
         for (const offset of offsets)
         {
+          const offsetMatrix = arrayValue(offset, identityMatrix());
           for (const item of set.items)
           {
             const transform = mat4.fromRotationTranslationScale(
               mat4.create(),
-              arrayValue(item.rotation, [0, 0, 0, 1]),
+              item.rotation,
               [
                 item.position[0] + hullOffset[0],
                 item.position[1] + hullOffset[1],
@@ -4015,7 +4018,7 @@ export class EveSOF extends IRoot
               ],
               [1, 1, 1]
             );
-            mat4.multiply(transform, arrayValue(offset, identityMatrix()), transform);
+            mat4.multiply(transform, offsetMatrix, transform);
             const position = vec3.create();
             const rotation = quat.create();
             const ignoredScale = vec3.create();
@@ -4058,20 +4061,20 @@ export class EveSOF extends IRoot
             if (dna.UsingSof6())
             {
               if (item.lights.length) usesLightParameters = true;
+              const maxScale = Math.max(item.scaling[0], item.scaling[1], item.scaling[2]);
               for (const light of item.lights)
               {
-                const maxScale = Math.max(...arrayValue(item.scaling, [1, 1, 1]));
                 const lightRotation = quat.normalize(
                   quat.create(),
                   quat.multiply(
                     quat.create(),
                     rotation,
-                    arrayValue(light.rotation, [0, 0, 0, 1])
+                    light.rotation
                   )
                 );
                 const lightPosition = vec3.transformQuat(
                   vec3.create(),
-                  arrayValue(light.translation, [0, 0, 0]),
+                  light.translation,
                   rotation
                 );
                 vec3.add(lightPosition, lightPosition, position);
@@ -4161,6 +4164,7 @@ export class EveSOF extends IRoot
         let index = 0;
         for (const offset of offsets)
         {
+          const offsetMatrix = arrayValue(offset, identityMatrix());
           for (const item of set.items)
           {
             const sourceColor = dna.GetColorSet()[item.colorType];
@@ -4170,7 +4174,7 @@ export class EveSOF extends IRoot
 
             const transform = mat4.fromRotationTranslationScale(
               mat4.create(),
-              arrayValue(item.rotation, [0, 0, 0, 1]),
+              item.rotation,
               [
                 item.position[0] + hullOffset[0],
                 item.position[1] + hullOffset[1],
@@ -4178,7 +4182,7 @@ export class EveSOF extends IRoot
               ],
               [1, 1, 1]
             );
-            mat4.multiply(transform, arrayValue(offset, identityMatrix()), transform);
+            mat4.multiply(transform, offsetMatrix, transform);
             const position = vec3.create();
             const rotation = quat.create();
             const ignoredScale = vec3.create();
@@ -4318,6 +4322,7 @@ export class EveSOF extends IRoot
         let index = 0;
         for (const offset of offsets)
         {
+          const offsetMatrix = arrayValue(offset, identityMatrix());
           for (const item of set.items)
           {
             const sourceColor = dna.GetColorSet()[item.colorType];
@@ -4333,7 +4338,7 @@ export class EveSOF extends IRoot
               ],
               [1, 1, 1]
             );
-            mat4.multiply(transform, arrayValue(offset, identityMatrix()), transform);
+            mat4.multiply(transform, offsetMatrix, transform);
             const position = vec3.create();
             const rotation = quat.create();
             const ignoredScale = vec3.create();
@@ -4821,6 +4826,7 @@ export class EveSOF extends IRoot
         const locatorRefs = [];
         for (const offset of transforms)
         {
+          const offsetMatrix = arrayValue(offset, identityMatrix());
           for (const locator of locators)
           {
             const transform = mat4.fromRotationTranslationScale(
@@ -4835,7 +4841,7 @@ export class EveSOF extends IRoot
             );
             const composed = mat4.multiply(
               mat4.create(),
-              arrayValue(offset, identityMatrix()),
+              offsetMatrix,
               transform
             );
             const position = vec3.create();

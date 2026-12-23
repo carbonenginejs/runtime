@@ -201,7 +201,7 @@ export class CjsSOFUpdater
     if (update.hull || update.race || !before.UsingSof6() || !after.UsingSof6()
       || !BeClasses.DynamicCast(object, getRegisteredConstructor("EveSpaceObject2"))
       || before.GetLayoutCount() || after.GetLayoutCount()
-      || before.GetHullInstancedMeshes().length || after.GetHullInstancedMeshes().length
+      || before.hullDatas[0].instancedMeshes.length || after.hullDatas[0].instancedMeshes.length
       || after.GetBuildClass() === EveSOFDataHull.BuildClass.BUILDCLASS_EXTENSION) return false;
     const visibility = group => before.IsInVisibilityData(group) === after.IsInVisibilityData(group);
     const oldColors = before.GetColorSet(), colors = after.GetColorSet();
@@ -507,7 +507,7 @@ export class CjsSOFUpdater
       && JSON.stringify(before.GetDnaCommandArgs(EveSOFDNA.DnaCommand.CMD_PATTERN))
         === JSON.stringify(after.GetDnaCommandArgs(EveSOFDNA.DnaCommand.CMD_PATTERN)))
       || before.GetLayoutCount() || after.GetLayoutCount()
-      || before.GetHullInstancedMeshes().length || after.GetHullInstancedMeshes().length
+      || before.hullDatas[0].instancedMeshes.length || after.hullDatas[0].instancedMeshes.length
       || after.GetBuildClass() === EveSOFDataHull.BuildClass.BUILDCLASS_EXTENSION) return null;
     const textures = new Set(), samplers = new Set(), effects = new Set();
     for (const dna of [before, after])
@@ -544,7 +544,7 @@ export class CjsSOFUpdater
     const pattern = dna => getPatternName(dna.GetDnaCommandArgs(EveSOFDNA.DnaCommand.CMD_PATTERN));
     return pattern(before) === pattern(after)
       && !after.GetLayoutCount() && !before.GetLayoutCount()
-      && !after.GetHullInstancedMeshes().length && !before.GetHullInstancedMeshes().length
+      && !after.hullDatas[0].instancedMeshes.length && !before.hullDatas[0].instancedMeshes.length
       && after.GetBuildClass() !== EveSOFDataHull.BuildClass.BUILDCLASS_EXTENSION;
   }
 
@@ -559,7 +559,7 @@ export class CjsSOFUpdater
   _CanUpdatePatterns(before, after)
   {
     return !before.GetLayoutCount() && !after.GetLayoutCount()
-      && !before.GetHullInstancedMeshes().length && !after.GetHullInstancedMeshes().length
+      && !before.hullDatas[0].instancedMeshes.length && !after.hullDatas[0].instancedMeshes.length
       && after.GetBuildClass() !== EveSOFDataHull.BuildClass.BUILDCLASS_EXTENSION
       && getPatternName(before.GetDnaCommandArgs(EveSOFDNA.DnaCommand.CMD_PATTERN))
         !== getPatternName(after.GetDnaCommandArgs(EveSOFDNA.DnaCommand.CMD_PATTERN));

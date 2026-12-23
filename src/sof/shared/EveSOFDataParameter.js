@@ -63,11 +63,11 @@ export class EveSOFDataParameter extends IRoot
 
   /**
    * A parameter list as Carbon's data manager keys it, by name, each as its `GetValue()`, a later parameter of a name
-   * replacing an earlier one (`parameters[m_name] = GetValue()`, EveSOFDataMgr.cpp:633-637), in name order.
+   * replacing an earlier one (`parameters[m_name] = GetValue()`, EveSOFDataMgr.cpp:633-637).
    *
    * Ours: Carbon's data manager copies the list into this map once (LoadHullAreaData); ours reads the record's own list.
-   * The order is localeCompare's; Carbon's std::map orders by character code, which differs where names differ in case
-   * or punctuation.
+   * Carbon keys the map by BlueSharedString, whose operator< compares pooled string pointers
+   * (BlueSharedString.h:140-143), so it has no data order; ours sorts by name (localeCompare).
    * @param {ArrayLike<EveSOFDataParameter>} parameters A record's parameter list.
    * @returns {Map<string, number[]>} Each parameter's value by name.
    */
