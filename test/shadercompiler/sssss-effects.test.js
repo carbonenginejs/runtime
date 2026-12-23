@@ -1,7 +1,8 @@
 // Tr2SSSSS's blur and recombine (custom/managed/space/spaceobject/v5/pbr/global/), reconstructed from EVE Frontier's
 // shipped effects, compile for both targets at every tier in both SCENE_COLOR_SPACE options, and each container, read
 // back as the runtime reads it, has one Main pass with no render states, as shipped, and the parameters Tr2SSSSS sets
-// (cpp:112-184).
+// (cpp:112-184). Our skin scatter filter (custom/postprocess/skinscatter.fx), which CjsSkinScatter draws in the blur's
+// place, is held to the same with the parameters it sets.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { CompileEffectFile } from "../../src/resource/shader/compiler/core/ShaderCompiler/shaderCompiler.js";
@@ -39,6 +40,13 @@ const EFFECTS = [
     constants: [],
     // BlitCurrent and SeprableSpecularMap (cpp:180-181).
     resources: [ "BlitCurrent", "SeprableSpecularMap" ]
+  },
+  {
+    name: "SkinScatter",
+    effect: "/custom/postprocess/skinscatter.fx",
+    // CjsSkinScatter's SetParameter calls.
+    constants: [ "ScatterDirection", "ScatterWidth", "ScatterStrength" ],
+    resources: [ "BlitCurrent", "DepthMap", "SeprableSpecularMap" ]
   }
 ];
 
@@ -59,7 +67,7 @@ for (const { name, effect, constants, resources } of EFFECTS)
   {
     for (const [ tier, shaderModel ] of TIERS)
     {
-      test(`${name} compiles for ${target} at ${tier}, one screen pass with Tr2SSSSS's parameters`, () =>
+      test(`${name} compiles for ${target} at ${tier}, one screen pass with its pass's parameters`, () =>
       {
         const { bytes, messages } = compile(effect, platform, create, shaderModel);
         assert.deepEqual(messages, []);
