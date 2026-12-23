@@ -232,6 +232,12 @@ export class AudGameObjResource extends IInitialize
   /** @carbon */
   _playingEvents = new Map();
 
+  /**
+   * m_hasPlayingVoices (AudGameObjResource.h:262): set when an event is posted, cleared when the last one finishes.
+   * @carbon
+   */
+  _hasPlayingVoices = false;
+
   /** @carbon */
   _eventsOnWake = new Set();
 
@@ -434,6 +440,7 @@ export class AudGameObjResource extends IInitialize
       {
         this.ApplyEventStopRelationships(fullEventName);
         this._playingEvents.set(playingID, fullEventName);
+        this._hasPlayingVoices = true;
         eventUsed = true;
       }
     }
@@ -613,7 +620,20 @@ export class AudGameObjResource extends IInitialize
   {
     this._pendingStoppedPlayingIDs.delete(playingID);
     this._playingEvents.delete(playingID);
+    this._hasPlayingVoices = this._playingEvents.size !== 0;
     this.UpdateEventSoundPrioritizationAttributes();
+  }
+
+  /**
+   * Carbon method HasPlayingVoices (cpp:443-446): whether an event posted here is still playing.
+   *
+   * @implemented
+   * @carbon
+   * @returns {boolean} Whether a posted event has not finished.
+   */
+  HasPlayingVoices()
+  {
+    return this._hasPlayingVoices;
   }
 
   /**
@@ -809,9 +829,9 @@ export class AudGameObjResource extends IInitialize
   }
 
   /**
-   * Carbon method Unmute (cpp:1026-1040), in Carbon's order.
+   * Carbon method Unmute (cpp:1243-1257), in Carbon's order.
    *
-   * Quirk (AudGameObjResource.cpp:1026-1040; Carbon known defect CE-384): the forced wake runs while the object is still muted, so
+   * Quirk (AudGameObjResource.cpp:1243-1257, Wake :841-844; Carbon known defect CE-384): the forced wake runs while the object is still muted, so
    * `Wake` returns early and a culled object stays culled until the prioritization system wakes it; the muted
    * flag clears last. Reproduced.
    *
@@ -1129,21 +1149,16 @@ export class AudGameObjResource extends IInitialize
   }
 
   /**
-   * Carbon method GetMaxAttenuationRadius: radiusSq scaled by the attenuation scaling factor.
-   *
-   * Carbon multiplies the squared radius by the factor, so the effective
-   * culling radius is `authoredRadius * sqrt(scalingFactor)` while Wwise
-   * playback range scales linearly. With a factor above 1 a scaled voice can
-   * be culled before its distance curve reaches its endpoint; the quirk is
-   * kept as shipped.
+   * Carbon method GetMaxAttenuationRadius (AudGameObjResource.cpp:1172-1176): the largest squared event radius,
+   * scaled by the square of the attenuation scaling factor, as the factor scales distance.
    *
    * @implemented
    * @carbon
-   * @returns {number} The largest squared event radius times the scaling factor.
+   * @returns {number} The largest squared event radius times the scaling factor squared.
    */
   GetMaxAttenuationRadius()
   {
-    return this._maxAttenuationRadiusSq * this.scalingFactor;
+    return this._maxAttenuationRadiusSq * this.scalingFactor * this.scalingFactor;
   }
 
   /**
@@ -1151,7 +1166,7 @@ export class AudGameObjResource extends IInitialize
    * Carbon: MAP_PROPERTY_READONLY (audio/src/AudGameObjResource_Blue.cpp:37-41).
    *
    * @implemented
-   * @returns {number} The largest squared event radius times the scaling factor.
+   * @returns {number} The largest squared event radius times the scaling factor squared.
    */
   @type.float32
   get maxAttenuationRadius()

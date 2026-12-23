@@ -936,10 +936,11 @@ export class AudManager extends IRoot
   }
 
   /**
-   * Carbon method SetSpatialAudioGeometryEnabled (cpp:528-558).
+   * Carbon method SetSpatialAudioGeometryEnabled (cpp:653-686).
    *
-   * @adapted Browser backends may expose InitSpatialAudioGeometry; the setting and geometry lifecycle remain
-   *   available even though WebAudio has no native diffraction engine.
+   * @adapted the backend's InitSpatialAudioGeometry stands in for EnsureSpatialAudio, as WebAudio has no native
+   *   diffraction engine; geometry is cleared through AudGeometry, which Carbon moved to AudGeometryManager in audio
+   *   0efc8cb, not yet ported.
    * @carbon
    * @param {boolean} enabled Whether geometry-based spatial audio is enabled. While the manager is enabled, enabling
    *   first initializes geometry on the backend and disabling clears all geometry.
@@ -969,6 +970,8 @@ export class AudManager extends IRoot
       return;
     }
     this._spatialAudioSettings.SetSpatialAudioGeometryEnabled(true);
+    // Acoustics transmission takes over, so occlusion from the line of sight checks fades out (cpp:681-683).
+    this.ClearObstructionOcclusion();
     CcpLog.CCP_LOG_CH(s_ch, "%s", "Spatial audio geometry enabled.");
   }
 
@@ -2495,7 +2498,9 @@ export class AudManager extends IRoot
    * Carbon method GetPrioritizedAudioEmitters (AudManager.cpp:1455-1465), exposed as the debug method GetPrioritizedEmitters
    * (AudManager_Blue.cpp:273-278): the game objects in the prioritization system's current order.
    *
-   * @adapted Carbon copies SoundPrioritization's list into a new vector; this returns that list itself.
+   * The caller gets a new array, as Carbon's copied vector gives: SoundPrioritization.GetPrioritizedAudioObjects copies it.
+   *
+   * @implemented
    * @carbon
    * @returns {AudGameObjResource[]} The registered game objects in their current order.
    */

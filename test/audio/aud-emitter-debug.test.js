@@ -122,7 +122,8 @@ test("RenderDebugInfo draws the range sphere, direction arrow and name (cpp:143-
     assert.equal(text.kind, "text");
     assert.equal(text.font, 0);
     assert.equal(text.text, `engine(${emitter.ID})`);
-    assert.equal(text.colour, color.toARGB(emitter._debugColor));
+    // DrawText takes the colour itself, as AudEmitter::RenderDebugName passes m_debugColor (AudEmitter.cpp:214).
+    assert.equal(text.colour, emitter._debugColor);
   });
 });
 

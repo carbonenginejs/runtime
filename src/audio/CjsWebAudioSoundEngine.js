@@ -1183,19 +1183,16 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     }
 
     /**
-     * Stop ("stop") fades then halts; break ("break") lets non-loops finish, halts loops at the fade.
+     * AK::SoundEngine::ExecuteActionOnPlayingID for the actions Carbon issues (AudGameObjResource.h:164-168): stop
+     * ("stop") fades then halts; break ("break") lets non-loops finish, halts loops at the fade.
      *
-     * @notSupported "pause" and "resume": Carbon issues only Stop and Break (AudGameObjResource.h:164-168), and this backend holds no paused voice
+     * @adapted Stop and Break only, the actions Carbon issues; Wwise's pause and resume need a paused voice this backend does not hold
      * @param {string} action `"stop"` or `"break"`.
      * @param {number} playingID Playing ID.
      * @param {number} [fadeOutDuration=1000] Fade in milliseconds.
      */
     ExecuteActionOnPlayingID(action, playingID, fadeOutDuration = 1000)
     {
-        if (action !== "stop" && action !== "break")
-        {
-            throw new TypeError(`ExecuteActionOnPlayingID: action "${action}" is not supported; Carbon issues only "stop" and "break".`);
-        }
         this._CommitHeardCrossfadeTransactions();
         const record = this._playing.get(playingID);
         if (!record)

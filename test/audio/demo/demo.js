@@ -1464,7 +1464,7 @@ class Scene
             z = listenerPosition[2] - position[2],
             length = Math.hypot(x, z);
         const front = length > 1e-6 ? [ x / length, 0, z / length ] : [ 0, 0, 1 ];
-        emitter.SetPlacement(front, [ 0, 1, 0 ], position);
+        emitter.SetPosition(front, [ 0, 1, 0 ], position);
     }
 
     /** One playing event on a fresh emitter; returns the scene item */

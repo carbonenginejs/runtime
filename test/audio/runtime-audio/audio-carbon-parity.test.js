@@ -68,6 +68,9 @@ test("game-object controls propagate Wwise-compatible value failures", () =>
 
     assert.equal(emitter.SetAttenuationScalingFactor(2), true);
     assert.equal(emitter.scalingFactor, 2);
+    // The factor scales distance, so the squared radius scales by its square (AudGameObjResource.cpp:1172-1176).
+    emitter._maxAttenuationRadiusSq = 100;
+    assert.equal(emitter.GetMaxAttenuationRadius(), 400);
     assert.equal(emitter.SetAttenuationScalingFactor(0), false);
     assert.equal(emitter.scalingFactor, 2);
     assert.equal(emitter.SetRTPC("speed", Infinity), false);
@@ -337,6 +340,7 @@ test("AudObstructionOcclusion preserves Carbon fade, cull, retry, and clear sema
   const sends = [];
   const emitters = new Map();
   let culled = false;
+  let playing = false;
   let failNextSend = false;
   let geometryEnabled = false;
   let now = 10;
@@ -368,6 +372,7 @@ test("AudObstructionOcclusion preserves Carbon fade, cull, retry, and clear sema
   const emitter = {
     ID: 77,
     IsCulled: () => culled,
+    HasPlayingVoices: () => playing,
   };
 
   emitters.set(emitter.ID, emitter);
@@ -377,7 +382,7 @@ test("AudObstructionOcclusion preserves Carbon fade, cull, retry, and clear sema
   assert.equal(
     obstruction.GetEmitterOcclusion(emitter.ID),
     1,
-    "a newly tracked emitter snaps to its first clamped target",
+    "a silent emitter snaps to its clamped target (AudObstructionOcclusion.cpp:112-125)",
   );
 
   obstruction.Update(backend);
@@ -385,6 +390,8 @@ test("AudObstructionOcclusion preserves Carbon fade, cull, retry, and clear sema
     [ emitter.ID, LISTENER_GAME_OBJ_ID, 0, 1 ],
   ]);
 
+  // A playing emitter that is not culled fades to its new target.
+  playing = true;
   obstruction.SetEmitterLineOfSightBlockage(emitter.ID, 0);
   now = 10.25;
   obstruction.Update(backend);
@@ -476,6 +483,7 @@ test("AudManager owns obstruction lifecycle and delivers it before render", () =
       ID: 88,
       GetID: () => 88,
       IsCulled: () => false,
+      HasPlayingVoices: () => false,
       Cull: () => {},
     };
 
@@ -551,9 +559,14 @@ test("pre-enabled spatial geometry participates in Carbon manager initialization
 
     // A failed init is not remembered, so turning geometry on again retries it (cpp:550-556).
     geometrySucceeds = true;
+    let cleared = 0;
+    const clear = manager.ClearObstructionOcclusion;
+    manager.ClearObstructionOcclusion = function () { cleared++; return clear.call(this); };
     manager.SetSpatialAudioGeometryEnabled(false);
     manager.SetSpatialAudioGeometryEnabled(true);
     assert.equal(geometrySettings.length, 2);
+    // Geometry takes over from the line of sight checks, whose occlusion is cleared (AudManager.cpp:681-683).
+    assert.equal(cleared, 1);
 
     manager.SetSpatialAudioGeometryEnabled(false);
     manager.SetSpatialAudioGeometryEnabled(true);

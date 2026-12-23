@@ -213,22 +213,6 @@ export class AudEmitter extends AudGameObjResource
   }
 
   /**
-   * Carbon Blue method SetPlacement -> SetPosition.
-   *
-   * @implemented
-   * @renamed SetPosition
-   * @carbon
-   * @param {ArrayLike<number>} front The parent's front direction.
-   * @param {ArrayLike<number>} top The parent's top direction.
-   * @param {ArrayLike<number>} position The world position.
-   * @returns {number} The SetPosition result, 1.
-   */
-  SetPlacement(front, top, position)
-  {
-    return this.SetPosition(front, top, position);
-  }
-
-  /**
    * Carbon method UpdatePlacement: placement observers forward here.
    *
    * @implemented
@@ -363,7 +347,7 @@ export class AudEmitter extends AudGameObjResource
    * @adapted The range is `max( m_visualizationRadius, AK::SoundEngine::Query::GetMaxRadius( m_ID ) )`
    *   in Carbon; that Wwise query has no seam on the sound-engine interface, so the
    *   authored radius this emitter already tracks for its posted events
-   *   (`GetMaxAttenuationRadius` is its square times the scaling factor) stands in:
+   *   (`GetMaxAttenuationRadius` is its square times the scaling factor's square) stands in:
    *   `sqrt( radiusSq ) * scalingFactor`.
    * @param {ITr2DebugRenderer2} renderer The renderer to draw with.
    * @carbon
@@ -443,12 +427,12 @@ export class AudEmitter extends AudGameObjResource
   }
 
   /**
-   * Carbon: AudEmitter::RenderDebugName (AudEmitter.cpp:199-211; AudEmitter.h:67),
+   * Carbon: AudEmitter::RenderDebugName (AudEmitter.cpp:204-215; AudEmitter.h:67),
    * protected: the name and game-object id in the small debug font, shown when every
    * emitter is shown or either option is on.
    *
-   * Carbon quirk (cpp:209): the built string is passed as DrawText's printf format, so a
-   * name holding `%` is read as a conversion. Reproduced.
+   * Bug (AudEmitter.cpp:213-214; Carbon known defect CE-226): the built string is passed as DrawText's printf
+   * format, so a name holding `%` is read as a conversion. Reproduced.
    *
    * @implemented
    * @param {ITr2DebugRenderer2} renderer The renderer to draw with.

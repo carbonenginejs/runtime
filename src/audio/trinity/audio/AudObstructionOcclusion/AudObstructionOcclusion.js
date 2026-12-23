@@ -145,9 +145,10 @@ export class AudObstructionOcclusion
   }
 
   /**
-   * Sets the obstruction and occlusion targets for a registered emitter.
+   * Carbon method SetObstructionOcclusion (cpp:92-128): sets the obstruction and occlusion targets for a registered
+   * emitter, jumping to them when the emitter is culled or has no playing voice, so nothing audible fades.
    *
-   * @adapted snaps only a newly tracked emitter; Carbon snaps a culled or silent one (cpp:112-125, h:119-129).
+   * @implemented
    * @carbon
    * @param {number} emitterID The emitter's game-object ID.
    * @param {number} obstruction The obstruction target, clamped to 0..1.
@@ -157,41 +158,38 @@ export class AudObstructionOcclusion
    */
   SetObstructionOcclusion(emitterID, obstruction, occlusion)
   {
-    if (!this._enabled
-      || !this._audioManager
-      || this._audioManager.GetState() !== "enabled"
-      || emitterID === LISTENER_GAME_OBJ_ID
-      || !this._audioManager.WithCallbackGameObject(
-        emitterID,
-        () => {},
-      ))
+    if (!this._enabled || this._audioManager === null || this._audioManager.GetState() !== "enabled" || emitterID === LISTENER_GAME_OBJ_ID)
+    {
+      return false;
+    }
+
+    // Only emitters that exist are asked whether they are culled or playing.
+    let culled = false;
+    let playing = false;
+    const exists = this._audioManager.WithCallbackGameObject(emitterID, emitter =>
+    {
+      culled = emitter.IsCulled();
+      playing = emitter.HasPlayingVoices();
+    });
+    if (!exists)
     {
       return false;
     }
 
     let state = this._emitters.get(emitterID);
-    const isNewEmitter = !state;
-
-    if (!state)
+    if (state === undefined)
     {
       state = new AudObstructionOcclusionEmitterState();
       this._emitters.set(emitterID, state);
     }
-    state.obstruction.SetTarget(obstruction);
-    state.occlusion.SetTarget(occlusion);
-
-    if (isNewEmitter)
-    {
-      state.obstruction.SnapToTarget();
-      state.occlusion.SnapToTarget();
-    }
+    state.SetTargets(obstruction, occlusion, culled || !playing);
     return true;
   }
 
   /**
    * Maps caller-supplied blockage to Carbon's acoustics-aware targets.
    *
-   * @adapted OcclusionForBlockage (cpp:135-141) is inlined, as the sightline pass that shares it is not ported.
+   * @adapted OcclusionForBlockage (cpp:135-141) is inlined, as the sightline pass that shares it is not ported (cpp:130-133).
    * @carbon
    * @param {number} emitterID The emitter's game-object ID.
    * @param {number} blockage The blockage: the occlusion target, or 0 while spatial-audio geometry is enabled.
@@ -199,8 +197,8 @@ export class AudObstructionOcclusion
    */
   SetEmitterLineOfSightBlockage(emitterID, blockage)
   {
-    // Carbon: m_audioManager != nullptr && m_audioManager->GetSpatialAudioGeometryEnabled() (cpp:127).
-    const acousticsEnabled = !!this._audioManager && this._audioManager.GetSpatialAudioGeometryEnabled();
+    // Carbon: m_audioManager != nullptr && m_audioManager->GetSpatialAudioGeometryEnabled() (cpp:139).
+    const acousticsEnabled = this._audioManager !== null && this._audioManager.GetSpatialAudioGeometryEnabled();
 
     return this.SetObstructionOcclusion(
       emitterID,

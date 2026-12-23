@@ -20,6 +20,27 @@ export class AudObstructionOcclusionEmitterState
   needsSend = true;
 
   /**
+   * Carbon EmitterState::SetTargets (AudObstructionOcclusion.h:117-129): aims both fades at the targets. A snap jumps
+   * straight to them and marks the entry for sending, since Update() only sends what a fade changed.
+   *
+   * @implemented
+   * @param {number} obstructionTarget The obstruction target.
+   * @param {number} occlusionTarget The occlusion target.
+   * @param {boolean} snap Whether to jump to the targets at once.
+   */
+  SetTargets(obstructionTarget, occlusionTarget, snap)
+  {
+    this.obstruction.SetTarget(obstructionTarget);
+    this.occlusion.SetTarget(occlusionTarget);
+    if (snap)
+    {
+      this.obstruction.SnapToTarget();
+      this.occlusion.SnapToTarget();
+      this.needsSend = true;
+    }
+  }
+
+  /**
    * Carbon EmitterState::IsClear (AudObstructionOcclusion.h:131-136): both values are 0 and not fading.
    *
    * @implemented

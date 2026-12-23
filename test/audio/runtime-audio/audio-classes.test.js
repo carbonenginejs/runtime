@@ -98,7 +98,7 @@ test("audio graph hydrates and round-trips headlessly", () =>
 test("AudEmitter resolves authored rotation over its parent placement", () =>
 {
   const emitter = new AudEmitter();
-  emitter.SetPlacement([0, 0, 2], [0, 3, 1], [4, 5, 6]);
+  emitter.SetPosition([0, 0, 2], [0, 3, 1], [4, 5, 6]);
 
   assert.deepEqual(Array.from(emitter.front, value => value || 0), [0, 0, 1]);
   assert.deepEqual(Array.from(emitter.top, value => value || 0), [0, 1, 0]);
