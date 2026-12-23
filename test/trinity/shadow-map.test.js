@@ -71,7 +71,8 @@ test("Tr2ShadowMap is one maintained CPU producer with Carbon defaults", () =>
   assert.equal(data.ShadowMapValues.length, 4);
   assert.equal(data.ShadowMatrixVal.length, 16);
   assert.equal(data.CascadeRanges.length, 16);
-  assert.deepEqual(Array.from(data.SplitInfo), [ 0, 0, 0, 0 ], "constructor does not stamp split count");
+  // CE-380, fixed upstream in trinity 25aac7a14: the constructor sets the split count (Tr2ShadowMap.cpp:40).
+  assert.deepEqual(Array.from(data.SplitInfo), [ 16, 0, 0, 0 ], "constructor stamps the split count");
   for (const matrix of data.ShadowMatrixVal)
   {
     assert.deepEqual(Array.from(matrix), Array.from(mat4.create()));

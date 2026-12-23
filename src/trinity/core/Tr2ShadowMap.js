@@ -227,13 +227,14 @@ export class Tr2ShadowMap extends INotify
    * Carbon's `RegisterVariable( name, static_cast<ITr2TextureProvider*>( nullptr ) )` (Tr2ShadowMap.cpp:43-44): a
    * TEXTURE_RES variable, so an effect built before the first frame publishes the map already binds it.
    *
-   * Quirk (Tr2ShadowMap.cpp:26-57, :91; Carbon known defect CE-380): the constructor leaves `SplitInfo.x` at 0, and only
-   * a Setup that changes size or count, or OnModified, writes the split count. The scene's map is made with no Setup
-   * (EveSpaceSceneRenderDriver.cpp:260), so it publishes 0 with 16 splits live. Read `splitCount` (Carbon's GetShadowSplitCount, :308-311) for the count.
+   * CE-380, fixed upstream in trinity 25aac7a14: the constructor sets `SplitInfo.x` to the split count
+   * (Tr2ShadowMap.cpp:27, :40), where Carbon at a0d47196 left it 0 until a Setup that changes size or count, or
+   * OnModified, wrote it, so the scene's map, made with no Setup (EveSpaceSceneRenderDriver.cpp:260), published 0.
    */
   constructor()
   {
     super();
+    this.perSplitData.SplitInfo[0] = this.splitCount;
     const store = Tr2VariableStore.globalStore();
     store.RegisterVariableInternal("EveSpaceSceneShadowMap", TriVariableContentType.TRIVARIABLE_TEXTURE_RES, null);
     store.RegisterVariableInternal("EveSpaceSceneCascadedShadowMap", TriVariableContentType.TRIVARIABLE_TEXTURE_RES, null);
