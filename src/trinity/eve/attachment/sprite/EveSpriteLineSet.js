@@ -261,7 +261,7 @@ export class EveSpriteLineSet extends IEveSpaceObjectAttachment
    * Runs the first Rebuild so the set has bounds before its first visibility
    * test.
    *
-   * @adapted
+   * @implemented
    * @carbon
    * @returns {boolean} Always true.
    */
