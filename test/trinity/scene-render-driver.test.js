@@ -148,7 +148,9 @@ function batchManager(calls)
   // Real enough for Trinity's own walk to run over them and draw nothing.
   const accumulators = new Map([
     [ OPAQUE, { id: "opaque", GetBatches: () => [], GetGdprBatches: () => [] } ],
-    [ DECAL, { id: "decal", GetBatches: () => [], GetGdprBatches: () => [] } ]
+    [ DECAL, { id: "decal", GetBatches: () => [], GetGdprBatches: () => [] } ],
+    [ TriBatchType.TRIBATCHTYPE_TRANSPARENT, { id: "transparent", GetBatches: () => [] } ],
+    [ TriBatchType.TRIBATCHTYPE_ADDITIVE, { id: "additive", GetBatches: () => [] } ]
   ]);
 
   return {
@@ -159,6 +161,7 @@ function batchManager(calls)
     GetBatchMap()
     {
       return {
+        accumulators,
         GetAccumulator: type => accumulators.get(type) ?? null,
         // GatherBatches finalizes after the instanced mesh manager commits (cpp:1531).
         Finalize() { calls.push([ "Finalize" ]); }
@@ -203,7 +206,7 @@ test("the frame runs Carbon's order", () =>
   const calls = [];
   const driver = driverOver(calls);
 
-  assert.equal(driver.Execute([ StubTarget() ], null, 1, 2, rootTimer, StubContext()), true);
+  driver.Execute([ StubTarget() ], null, 1, 2, rootTimer, StubContext());
 
   assert.deepEqual(calls.map(([ name ]) => name), [
     "StampFrameContext",
@@ -296,8 +299,9 @@ test("the instanced mesh manager draws into the primary accumulators (EveSpaceSc
   assert.equal(frustum, driver.scene.updateContext.frustum, "the update context's frustum");
   assert.equal(invLodFactor, 0.5, "the update context's inverse LOD factor");
   // Carbon pairs OPAQUE, DECAL, ADDITIVE, DEPTH and DISTORTION; this map
-  // collects only the first two, so only they are paired.
-  assert.deepEqual(batches.map(([ type, accumulator ]) => [ type, accumulator.id ]), [ [ OPAQUE, "opaque" ], [ DECAL, "decal" ] ]);
+  // collects the drawn families, so the first three are paired.
+  assert.deepEqual(batches.map(([ type, accumulator ]) => [ type, accumulator.id ]),
+    [ [ OPAQUE, "opaque" ], [ DECAL, "decal" ], [ TriBatchType.TRIBATCHTYPE_ADDITIVE, "additive" ] ]);
 });
 
 test("a GPU particle system updates after the scene and renders in the main pass", () =>
@@ -317,7 +321,7 @@ test("a GPU particle system updates after the scene and renders in the main pass
   driver.scene.updateTime = 20_000_000;
   driver.scene.updateContext.GetOriginShift = () => "shift";
 
-  assert.equal(driver.Execute([ StubTarget() ], null, 1, 2, rootTimer, StubContext()), true);
+  driver.Execute([ StubTarget() ], null, 1, 2, rootTimer, StubContext());
 
   const names = calls.map(([ name ]) => name);
   const update = names.indexOf("Update");
@@ -341,7 +345,7 @@ test("the camera reaches the renderer before the scene updates", () =>
   );
 });
 
-test("opaque and decal are submitted, in that order", () =>
+test("opaque, decal, transparent and additive are submitted, in that order (EveSpaceScene.cpp:2676, :2722)", () =>
 {
   const { context, calls } = recordingContext();
 
@@ -349,7 +353,7 @@ test("opaque and decal are submitted, in that order", () =>
 
   const submissions = calls.filter(call => call.type === "render-batches");
 
-  assert.deepEqual(submissions.map(call => call.batches.id), [ "opaque", "decal" ]);
+  assert.deepEqual(submissions.map(call => call.batches.id), [ "opaque", "decal", "transparent", "additive" ]);
 });
 
 test("transparent then additive follow the opaque family, under RM_ALPHA and RM_ALPHA_ADDITIVE, all with the depth read-only (EveSpaceScene.cpp:1156-1178, :2658, :2737)", () =>
@@ -362,7 +366,7 @@ test("transparent then additive follow the opaque family, under RM_ALPHA and RM_
     [ TriBatchType.TRIBATCHTYPE_TRANSPARENT, { id: "transparent", GetBatches: () => [] } ],
     [ TriBatchType.TRIBATCHTYPE_ADDITIVE, { id: "additive", GetBatches: () => [] } ]
   ]);
-  driver.SetBatchManager({ Collect() {}, GetBatchMap: () => ({ GetAccumulator: type => accumulators.get(type) ?? null, Finalize() {} }) });
+  driver.SetBatchManager({ Collect() {}, GetBatchMap: () => ({ accumulators, GetAccumulator: type => accumulators.get(type) ?? null, Finalize() {} }) });
 
   const esm = context.GetEffectStateManager();
   const apply = esm.ApplyStandardStates.bind(esm);
@@ -392,6 +396,36 @@ test("transparent then additive follow the opaque family, under RM_ALPHA and RM_
   ]);
 });
 
+test("the main pass draws through the driver's visualize method, and the scene has its own back before the post process (EveSpaceSceneRenderDriver.cpp:558-560; EveSpaceScene.cpp:1198-1249)", t =>
+{
+  const { context, calls } = recordingContext();
+  const driver = driverOver([]);
+  const target = StubTarget();
+  const { VM_NONE, VM_WHITE } = EveSpaceSceneRenderDriver.EveVisualizeMethod;
+  const families = [ "opaque", "decal", "transparent", "additive" ];
+  const overrides = [];
+  let duringPostProcess = null;
+
+  context.RenderBatchesWithOverride = batches => { overrides.push(batches.id); return 0; };
+  const execute = driver.postProcess.Execute.bind(driver.postProcess);
+  driver.postProcess.Execute = (...args) => { duringPostProcess = driver.scene.visualizeMethod; return execute(...args); };
+  t.after(() =>
+  {
+    driver.Destruct();
+    target.Destroy();
+    context.Destruct();
+  });
+  driver.scene.visualizeMethod = VM_NONE;
+  driver.visualizeMethod = VM_WHITE;
+
+  driver.Execute([ target ], null, 0, 0, rootTimer, context);
+
+  assert.deepEqual(overrides, families, "every family through the visualizer's effect");
+  assert.equal(calls.filter(call => call.type === "render-batches" && families.includes(call.batches.id)).length, 0, "none with its own materials");
+  assert.equal(duringPostProcess, VM_NONE);
+  assert.equal(driver.scene.visualizeMethod, VM_NONE);
+});
+
 test("the subsurface scattering takes the opaque then the decal batches, with the depth read-only, as Carbon's whole colour pass holds it (EveSpaceScene.cpp:2658, :2699-2702, :2737)", t =>
 {
   const context = StubContext();
@@ -404,9 +438,9 @@ test("the subsurface scattering takes the opaque then the decal batches, with th
   const shader = { GetTechniqueIndex: () => -1 };
   const opaque = { GetBatches: () => [ { id: "body", shader } ], GetGdprBatches: () => [] };
   const decal = { GetBatches: () => [ { id: "head", shader } ], GetGdprBatches: () => [] };
-  const lists = new Map([ [ OPAQUE, opaque ], [ TriBatchType.TRIBATCHTYPE_DECAL, decal ] ]);
+  const lists = new Map([ [ OPAQUE, opaque ], [ TriBatchType.TRIBATCHTYPE_DECAL, decal ], [ TriBatchType.TRIBATCHTYPE_TRANSPARENT, { GetBatches: () => [] } ], [ TriBatchType.TRIBATCHTYPE_ADDITIVE, { GetBatches: () => [] } ] ]);
 
-  driver.SetBatchManager({ Collect() {}, GetBatchMap: () => ({ GetAccumulator: type => lists.get(type) ?? null, Finalize() {} }) });
+  driver.SetBatchManager({ Collect() {}, GetBatchMap: () => ({ accumulators: lists, GetAccumulator: type => lists.get(type) ?? null, Finalize() {} }) });
   context.RenderBatchesInOrder = () => 0;
   t.mock.method(context.GetRenderContextAL(), "SetReadOnlyDepth", enable => { state.readOnly = enable; });
   t.mock.method(driver.scene.subSurfaceScattering, "SetupScreenSpaceSubSurfaceScattering", (_context, batches) =>
@@ -436,7 +470,8 @@ test("the main view's skin scattering picks the scene Tr2SSSSS, our skin scatter
   const runs = [];
   const shader = { GetTechniqueIndex: () => -1 };
   const opaque = { GetBatches: () => [ { id: "body", shader } ], GetGdprBatches: () => [] };
-  driver.SetBatchManager({ Collect() {}, GetBatchMap: () => ({ GetAccumulator: type => type === OPAQUE ? opaque : null, Finalize() {} }) });
+  const lists = new Map([ [ OPAQUE, opaque ], [ DECAL, { GetBatches: () => [], GetGdprBatches: () => [] } ], [ TriBatchType.TRIBATCHTYPE_TRANSPARENT, { GetBatches: () => [] } ], [ TriBatchType.TRIBATCHTYPE_ADDITIVE, { GetBatches: () => [] } ] ]);
+  driver.SetBatchManager({ Collect() {}, GetBatchMap: () => ({ accumulators: lists, GetAccumulator: type => lists.get(type) ?? null, Finalize() {} }) });
   context.RenderBatchesInOrder = () => 0;
   t.mock.method(driver.scene.subSurfaceScattering, "SetupScreenSpaceSubSurfaceScattering", () => runs.push("Tr2SSSSS"));
   t.mock.method(driver.skinScatter, "SetupScreenSpaceSubSurfaceScattering", (_context, batches) =>
@@ -482,16 +517,22 @@ function depthOfFieldFrame(t, transparentDepth)
   const bound = () => context.GetRenderTarget(0).TrinityALImpl_GetObject();
 
   const accumulators = new Map([
+    [ OPAQUE, { id: "opaque", GetBatches: () => [], GetGdprBatches: () => [] } ],
+    [ DECAL, { id: "decal", GetBatches: () => [], GetGdprBatches: () => [] } ],
     [ TriBatchType.TRIBATCHTYPE_TRANSPARENT, { id: "transparent", GetBatches: () => [], GetBatchCount: () => 1 } ],
     [ TriBatchType.TRIBATCHTYPE_ADDITIVE, { id: "additive", GetBatches: () => [], GetBatchCount: () => 1 } ]
   ]);
-  driver.SetBatchManager({ Collect() {}, GetBatchMap: () => ({ GetAccumulator: type => accumulators.get(type) ?? null, Finalize() {} }) });
+  driver.SetBatchManager({ Collect() {}, GetBatchMap: () => ({ accumulators, GetAccumulator: type => accumulators.get(type) ?? null, Finalize() {} }) });
 
   t.mock.method(al, "SetDepthOfFieldLayerPass", pass => { state.pass = pass; });
   t.mock.method(al, "SetCoverageDiscard", mode => { state.discard = mode; });
   t.mock.method(al, "SetReadOnlyDepth", enable => { state.readOnly = enable; });
   t.mock.method(al, "GetReadOnlyDepth", () => state.readOnly);
-  context.RenderBatchesInOrder = batches => { draws.push({ id: batches.id, ...state, target: bound() }); return 0; };
+  context.RenderBatchesInOrder = batches =>
+  {
+    if (batches.id === "transparent" || batches.id === "additive") draws.push({ id: batches.id, ...state, target: bound() });
+    return 0;
+  };
 
   const drawTexture = Tr2Renderer.drawTexture;
   t.mock.method(Tr2Renderer, "drawTexture", (renderContext, texture, ...rest) =>
@@ -584,10 +625,7 @@ test("rendering disabled still updates the scene", () =>
   const calls = [];
   const { context, calls: backend } = recordingContext();
 
-  assert.equal(
-    driverOver(calls, { enableRendering: false }).Execute(null, null, 0, 0, rootTimer, context),
-    false
-  );
+  driverOver(calls, { enableRendering: false }).Execute(null, null, 0, 0, rootTimer, context);
 
   assert.ok(calls.some(([ name ]) => name === "Update"), "the scene still updated");
   assert.equal(calls.some(([ name ]) => name === "Collect"), false, "but nothing gathered");
@@ -606,17 +644,6 @@ test("the constructor loads the reflection correction lookup, and each frame reg
   driver.reflectionCorrectionEnabled = false;
   driver.Execute(null, null, 0, 0, rootTimer, context);
   assert.equal(lookupTable().GetPath(), "res:/texture/global/black.dds");
-});
-
-test("no batch manager means nothing is submitted, not a throw", () =>
-{
-  const { context, calls } = recordingContext();
-  const driver = driverOver([]);
-
-  driver.SetBatchManager(null);
-
-  assert.equal(driver.Execute(null, null, 0, 0, rootTimer, context), false);
-  assert.equal(calls.filter(call => call.type === "render-batches").length, 0);
 });
 
 test("the collect sees the render context it will be submitted through", () =>
@@ -685,7 +712,7 @@ test("rendering disabled updates the scene and borrows, binds and clears nothing
 
   al.Clear = options => { cleared++; return clear(options); };
 
-  assert.equal(driver.Execute([ StubTarget() ], null, 1, 2, rootTimer, context), false);
+  driver.Execute([ StubTarget() ], null, 1, 2, rootTimer, context);
 
   // Carbon's disabled branch (cpp:408-419): camera to renderer, scene update.
   assert.deepEqual(calls.map(([ name ]) => name), [ "StampFrameContext", "Update" ]);
@@ -835,13 +862,15 @@ test("Jitter offsets the projection by Carbon's 4-sample pattern with TAA, and n
   assert.equal(scene.jitteredProjection[12], jx);
   assert.equal(scene.jitteredProjection[13], jy);
 
-  // EndRender stores the UNJITTERED projection for next frame (cpp:2867-2868).
+  // EndRender stores the UNJITTERED projection for next frame (cpp:2849-2853). Its per-frame data needs a renderer
+  // this test has not got.
   Tr2Renderer.SetViewTransform(identity);
+  scene.PopulatePerFramePSData = scene.PopulatePerFrameVSData = scene.ApplyPerFrameData = () => {};
   scene.EndRender(context);
   assert.deepEqual(Array.from(scene.projectionLast), Array.from(identity));
 });
 
-test("EndRender draws the lens flares additively with depth read-only, then stores the last frame (cpp:2839-2868)", async () =>
+test("EndRender fills the per-frame data, draws the lens flares additively with depth read-only and ends its span, then stores the last frame (cpp:2789-2853)", async () =>
 {
   const { EveSpaceScene } = await import("../../npm/dist/trinity/index.js");
   const scene = new EveSpaceScene();
@@ -864,25 +893,38 @@ test("EndRender draws the lens flares additively with depth read-only, then stor
     GetBatches: (_batches, batchType) => calls.push(`batches:${batchType}`)
   };
   scene.lensflares.push({ GetRenderables: (_frustum, visible) => { visible.push(renderable); return visible; } });
+  scene.PopulatePerFramePSData = () => calls.push("perFramePS");
+  scene.PopulatePerFrameVSData = () => calls.push("perFrameVS");
+  scene.ApplyPerFrameData = () => calls.push("applyPerFrame");
+  const begin = esm.BeginManagedRendering.bind(esm);
+  const end = esm.EndManagedRendering.bind(esm);
+  esm.BeginManagedRendering = () => { calls.push("begin"); return begin(); };
+  esm.EndManagedRendering = () => { calls.push("end"); return end(); };
 
   scene.EndRender(context);
 
   assert.deepEqual(calls, [
-    // EndRender's managed span opens under RM_OPAQUE first (cpp:2819-2820).
+    // EndView's managed span opens under RM_OPAQUE, with the per-frame data filled and bound again (cpp:2789-2794).
+    "begin",
     `states:${RenderingMode.RM_OPAQUE}`,
+    "perFramePS",
+    "perFrameVS",
+    "applyPerFrame",
     "readOnly:true",
     "perObject",
     `batches:${TriBatchType.TRIBATCHTYPE_ADDITIVE}`,
     `states:${RenderingMode.RM_ALPHA_ADDITIVE}`,
     "render:TriRenderBatchAccumulator",
-    "readOnly:false"
+    "readOnly:false",
+    // and ends after the lens flares (cpp:2843).
+    "end"
   ]);
 
   // No flare, no draw; the last-frame store still runs.
   calls.length = 0;
   scene.lensflares.length = 0;
   scene.EndRender(context);
-  assert.deepEqual(calls, [ `states:${RenderingMode.RM_OPAQUE}` ]);
+  assert.deepEqual(calls, [ "begin", `states:${RenderingMode.RM_OPAQUE}`, "perFramePS", "perFrameVS", "applyPerFrame", "end" ]);
   assert.deepEqual(Array.from(scene.viewLast), Array.from(identity));
 });
 
@@ -965,10 +1007,10 @@ test("retiring one driver preserves the other driver's published SSAO value", as
   const {Tr2VariableStore}=await import('../../npm/dist/trinity/index.js');
   const context=StubContext(),target=StubTarget();
   const first=driverOver([]),second=driverOver([]);
-  assert.equal(first.Execute([target],null,0,0,rootTimer,context),true);
+  first.Execute([target],null,0,0,rootTimer,context);
   const firstValue=Tr2VariableStore.globalStore().FindVariable('SSAOMap').GetValue().GetTexture();
   const firstBackend=firstValue.TrinityALImpl_GetObject();
-  assert.equal(second.Execute([target],null,0,0,rootTimer,context),true);
+  second.Execute([target],null,0,0,rootTimer,context);
   const published=Tr2VariableStore.globalStore().FindVariable('SSAOMap').GetValue();
   const secondBackend=published.GetTexture().TrinityALImpl_GetObject();
   assert.notEqual(firstBackend,secondBackend);
@@ -976,7 +1018,7 @@ test("retiring one driver preserves the other driver's published SSAO value", as
   assert.equal(firstBackend.IsRegistered(),false);
   assert.equal(Tr2VariableStore.globalStore().FindVariable('SSAOMap').GetValue(),published);
   assert.equal(published.GetTexture().IsValid(),true);
-  assert.equal(second.Execute([target],null,0,0,rootTimer,context),true);
+  second.Execute([target],null,0,0,rootTimer,context);
   second.Destruct();assert.equal(secondBackend.IsRegistered(),false);
   target.Destroy();context.Destruct();
 });
@@ -988,13 +1030,13 @@ test("the opaque map is available to scene draws and cleared before post-process
   const context = StubContext();
   const target = StubTarget();
   const execute = driver.postProcess.Execute.bind(driver.postProcess);
-  const transparent = driver._SubmitTransparent.bind(driver);
+  const transparent = driver.scene.RenderTransparentBatches.bind(driver.scene);
   const store = Tr2VariableStore.globalStore();
   let expectedOpaque = false;
   let draws = 0;
 
   driver.scene.postprocess = new Tr2PostProcess2();
-  driver._SubmitTransparent = (...args) =>
+  driver.scene.RenderTransparentBatches = (...args) =>
   {
     assert.equal(driver._opaqueMapReference.GetTexture().IsValid(), expectedOpaque);
     draws++;
@@ -1040,7 +1082,7 @@ test("an interrupted transparent pass releases the published opaque-map share", 
   const target = StubTarget();
 
   driver.antiAliasingQuality = 3;
-  driver._SubmitTransparent = () =>
+  driver.scene.RenderTransparentBatches = () =>
   {
     assert.ok(driver._opaqueMapReference.GetTexture().IsValid());
     throw new Error("interrupted scene pass");

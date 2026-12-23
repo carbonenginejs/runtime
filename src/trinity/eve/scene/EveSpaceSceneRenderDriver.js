@@ -829,16 +829,6 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
   /** @carbon */
   _projectionLast = mat4.create();
 
-  /**
-   * The opaque family, in submission order: Carbon's RenderOpaqueBatches
-   * draws OPAQUE then DECAL (EveSpaceScene.cpp:1124-1150). The transparent
-   * family follows after the opaque copy; see _SubmitTransparent.
-   */
-  static SubmittedBatchTypes = Object.freeze([
-    TriBatchType.TRIBATCHTYPE_OPAQUE,
-    TriBatchType.TRIBATCHTYPE_DECAL
-  ]);
-
   /** The primary batch types GatherBatches pairs with the instanced mesh manager (EveSpaceScene.cpp:1527), in Carbon's order. */
   static _instancedBatchTypes = [
     TriBatchType.TRIBATCHTYPE_OPAQUE,
@@ -847,12 +837,6 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
     TriBatchType.TRIBATCHTYPE_DEPTH,
     TriBatchType.TRIBATCHTYPE_DISTORTION
   ];
-
-  /** The standard states Carbon applies before each accumulator (EveSpaceScene.cpp:1139-1142). */
-  static _standardStatesFor = Object.freeze({
-    [TriBatchType.TRIBATCHTYPE_OPAQUE]: RenderingMode.RM_OPAQUE,
-    [TriBatchType.TRIBATCHTYPE_DECAL]: RenderingMode.RM_DECAL
-  });
 
   /**
    * Supplies the batch manager this driver collects through.
@@ -1018,12 +1002,12 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
    * @param {number} [simTime=0] The simulation time handed to the scene update and the background node.
    * @param {Tr2ProfileTimer} rootTimer The timer the frame's sections are timed under.
    * @param {Tr2RenderContext|null} [renderContext=null] The render context; nothing runs without one.
-   * @returns {boolean} Whether anything was submitted.
+   * @returns {void}
    * @carbon
    */
   Execute(destinations = null, _outputs = null, realTime = 0, simTime = 0, rootTimer, renderContext = null)
   {
-    if (this._destroyed || !renderContext || !this.scene || !(this.camera || (this.view && this.projection))) return false;
+    if (this._destroyed || !renderContext || !this.scene || !(this.camera || (this.view && this.projection))) return;
 
     const target = Array.isArray(destinations) ? destinations[0] ?? null : destinations;
 
@@ -1036,7 +1020,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
       this._StampFrustum(renderContext);
       this.scene.Update(realTime, simTime);
       this.UpdateGpuParticleSystem(renderContext);
-      return false;
+      return;
     }
 
     // cpp:518: the reflection correction lookup, or black while it is off, as a global for the ships' shaders.
@@ -1090,6 +1074,11 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
     // Tr2Renderer::SetUpscalingContextID static lives on the render context here.
     renderContext.SetUpscalingContextID(this._upscalingContext ? this._upscalingContext.GetID() : INVALID_UPSCALING_CONTEXT_ID);
 
+    // The scene draws its views with this driver's visualize method, and has its own back before the post process
+    // (cpp:558-560).
+    const prevVisualizeMethod = this.scene.visualizeMethod;
+    this.scene.visualizeMethod = this.visualizeMethod;
+
     try
     {
       // RenderView (cpp:691-698): background has no depth and
@@ -1141,7 +1130,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
       // when the setting is on and anything was drawn.
       if (offscreen) offscreen.distortion = this._GetDistortionMapIfNeeded(offscreen.size);
 
-      const submitted = this._RenderMainPass(renderContext, offscreen, rootTimer);
+      this._RenderMainPass(renderContext, offscreen, rootTimer);
 
       if (offscreen && offscreen.distortion && this.enableDistortion && offscreen.hasDistortion)
       {
@@ -1183,6 +1172,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
       const endRenderSection = EveSpaceSceneRenderDriver._TimeSection(this._timers.endRender, "EndRender", rootTimer, renderContext);
       this.scene.EndRender(renderContext);
       EveSpaceSceneRenderDriver._TimeSectionStop(this._timers.endRender, endRenderSection, renderContext);
+      this.scene.visualizeMethod = prevVisualizeMethod;
       mat4.copy(this._viewLast, this.scene.viewLast);
       mat4.copy(this._projectionLast, this.scene.projectionLast);
 
@@ -1214,8 +1204,6 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
           this.fpsRenderer.Execute(realTime, simTime, renderContext);
         }
       }
-
-      return submitted;
     }
     finally
     {
@@ -1351,12 +1339,12 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
    * pass runs. They land on `offscreen` so the post process receives them and
    * an early exit frees them.
    *
-   * @adapted BeginRender's CPU gather is split with the scene and native
-   *   RenderMainPass batches are submitted here through the JS batch manager.
+   * @adapted BeginRender's CPU gather is split with the scene, and the
+   *   batches drawn here come from the JS batch manager.
    * @param {object} renderContext Recording render context.
    * @param {object|null} offscreen The scene's borrowed targets, if any.
    * @param {Tr2ProfileTimer} rootTimer The root timer its sections are timed under.
-   * @returns {boolean} Whether anything was submitted.
+   * @returns {void}
    */
   _RenderMainPass(renderContext, offscreen, rootTimer)
   {
@@ -1564,7 +1552,6 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
     const velocity = offscreen ? EveSpaceSceneRenderDriver._textureOf(offscreen.velocity) : null;
     const opaque = offscreen ? EveSpaceSceneRenderDriver._textureOf(offscreen.opaque) : null;
     const esm = renderContext.GetEffectStateManager();
-    let submitted;
 
     // The main pass's section (cpp:569-572 at trinity 2387352d), around EveSpaceScene::RenderMainPass.
     const mainPassSection = EveSpaceSceneRenderDriver._TimeSection(this._timers.mainPass, "MainPass", rootTimer, renderContext);
@@ -1600,7 +1587,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
             new Tr2ColorAttachment(this.scene._velocityMapDirty ? Tr2LoadAction.LOAD : Tr2LoadAction.CLEAR, Tr2StoreAction.STORE, 0),
             new Tr2DepthAttachment(Tr2LoadAction.LOAD, Tr2StoreAction.STORE)
           );
-          submitted = this._Submit(map, renderContext);
+          this.scene.RenderOpaqueBatches(map.accumulators, renderContext);
           this.scene._velocityMapDirty = true;
         }
         finally
@@ -1610,7 +1597,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
       }
       else
       {
-        submitted = this._Submit(map, renderContext);
+        this.scene.RenderOpaqueBatches(map.accumulators, renderContext);
       }
 
       // THE OPAQUE COLOUR COPY (EveSpaceScene.cpp:2686-2697): the scene colour
@@ -1669,11 +1656,10 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
       }
       try
       {
-        // Ours: with depth of field's transparentDepth on, the transparent
-        // family draws as separate depth-of-field layers instead.
-        submitted = (this._DepthOfFieldLayersWanted(offscreen)
-          ? this._RenderDepthOfFieldLayers(map, offscreen, renderContext)
-          : this._SubmitTransparent(map, renderContext)) || submitted;
+        // EveSpaceScene.cpp:2722: the transparent then the additive batches. Ours: with depth of field's
+        // transparentDepth on, they draw as separate depth-of-field layers instead.
+        if (this._DepthOfFieldLayersWanted(offscreen)) this._RenderDepthOfFieldLayers(map, offscreen, renderContext);
+        else this.scene.RenderTransparentBatches(map.accumulators, renderContext);
 
         // THE DISTORTION BATCHES (EveSpaceScene.cpp:2723-2726), into the distortion map.
         if (offscreen && offscreen.distortion && map)
@@ -1708,8 +1694,6 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
 
     // cpp:778 - the shadow globals are emptied after the main pass.
     if (offscreen && offscreen.shadows) EveSpaceScene.registerWithVariableStore(EveSpaceSceneRenderDriver._noShadowResources, this._gpuResourcePool);
-
-    return submitted;
   }
 
   /**
@@ -2122,87 +2106,14 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
    *
    * @param {Array<object>} renderables Pre-culled renderables.
    * @param {object} renderContext Recording render context.
-   * @returns {object|null} The batch map, or null without a manager.
+   * @returns {object} The batch map.
    */
   _Collect(renderables, renderContext)
   {
-    if (!this._batchManager) return null;
-
     this._batchManager.Collect(renderables, undefined, renderContext);
 
     return this._batchManager.GetBatchMap();
   }
-
-  /**
-   * Submits one frame's collected batches.
-   *
-   * @param {object|null} map The batch map `_Collect` produced.
-   * @param {object} renderContext Recording render context.
-   * @returns {boolean} Whether anything was submitted.
-   */
-  _Submit(map, renderContext)
-  {
-    if (!map) return false;
-
-    let submitted = false;
-
-    for (const batchType of EveSpaceSceneRenderDriver.SubmittedBatchTypes)
-    {
-      const accumulator = map.GetAccumulator(batchType);
-
-      // An empty accumulator is submitted anyway. Carbon does not test one, and
-      // a pass that draws nothing is still a pass; skipping it here would move a
-      // frame-planning decision into the driver.
-      if (!accumulator) continue;
-
-      // Carbon applies the accumulator's standard states first
-      // (EveSpaceScene.cpp:1139-1142): a batch whose own mode is RM_ANY would
-      // otherwise inherit whatever was last applied - after one frame, the
-      // post process's RM_FULLSCREEN.
-      renderContext.GetEffectStateManager().ApplyStandardStates(EveSpaceSceneRenderDriver._standardStatesFor[batchType]);
-      submitted = renderContext.RenderBatches(accumulator) || submitted;
-    }
-
-    return submitted;
-  }
-
-  /**
-   * Carbon's RenderTransparentBatches (EveSpaceScene.cpp:1156-1178): the
-   * transparent accumulator under RM_ALPHA, then the additive one under
-   * RM_ALPHA_ADDITIVE. Transparent batches were sorted back to front at
-   * collection. They test against the scene depth without writing it: the
-   * colour pass holds the depth read-only (cpp:2658, :2737).
-   *
-   * Distortion (cpp:2723-2726) follows, in _RenderMainPass.
-   *
-   * @param {object|null} map The batch map `_Collect` produced.
-   * @param {object} renderContext Recording render context.
-   * @returns {boolean} Whether anything was submitted.
-   */
-  _SubmitTransparent(map, renderContext)
-  {
-    if (!map) return false;
-
-    const esm = renderContext.GetEffectStateManager();
-    let submitted = false;
-
-    for (const [ batchType, renderingMode ] of EveSpaceSceneRenderDriver._transparentFamily)
-    {
-      const accumulator = map.GetAccumulator(batchType);
-      if (!accumulator) continue;
-
-      esm.ApplyStandardStates(renderingMode);
-      submitted = renderContext.RenderBatches(accumulator) || submitted;
-    }
-
-    return submitted;
-  }
-
-  /** The transparent family and the standard states each is drawn under (cpp:1170-1173). */
-  static _transparentFamily = Object.freeze([
-    [ TriBatchType.TRIBATCHTYPE_TRANSPARENT, RenderingMode.RM_ALPHA ],
-    [ TriBatchType.TRIBATCHTYPE_ADDITIVE, RenderingMode.RM_ALPHA_ADDITIVE ]
-  ]);
 
   /**
    * Each depth-of-field layer, in drawing order: its batch type, standard
@@ -2251,15 +2162,12 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
    * @param {object|null} map The batch map `_Collect` produced.
    * @param {object} offscreen The frame's off-screen targets.
    * @param {object} renderContext Recording render context.
-   * @returns {boolean} Whether anything was submitted.
+   * @returns {void}
    */
   _RenderDepthOfFieldLayers(map, offscreen, renderContext)
   {
-    if (!map) return false;
-
     const esm = renderContext.GetEffectStateManager();
     const layers = [];
-    let submitted = false;
 
     for (const [ batchType, renderingMode, discard, masked ] of EveSpaceSceneRenderDriver._depthOfFieldLayers)
     {
@@ -2281,7 +2189,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
 
         // Colour, testing the opaque depth without writing it, as the colour pass holds it.
         esm.ApplyStandardStates(renderingMode);
-        submitted = renderContext.RenderBatches(accumulator) || submitted;
+        renderContext.RenderBatches(accumulator);
 
         // The transmittance mask: white times one minus each alpha.
         if (mask)
@@ -2314,7 +2222,6 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
     }
 
     this.postProcess.SetDepthOfFieldLayers(layers, this._gpuResourcePool);
-    return submitted;
   }
 
   /**

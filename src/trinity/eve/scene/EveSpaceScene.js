@@ -2806,22 +2806,26 @@ export class EveSpaceScene extends ITr2Scene
   }
 
   /**
-   * Carbon's EveSpaceScene::EndRender, two parts of it:
+   * Carbon's EveSpaceScene::EndView (cpp:2776-2871), for the main view:
    * - the quad renderer's DoneRendering (cpp:2787), which fences the ring
    *   region this frame's quads were uploaded into;
-   * - the lens flares (cpp:2820-2841): each flare's renderables drawn
-   *   additively into the scene target, with depth read-only, after the main
-   *   pass - so after TAA's opaque copy, which excludes them as Carbon's does;
+   * - a managed-rendering span (cpp:2789-2790, :2843) around the per-frame
+   *   data, filled and bound again (cpp:2792-2794), and the lens flares
+   *   (cpp:2820-2841): each flare's renderables drawn additively into the
+   *   scene target, with depth read-only, after the main pass - so after
+   *   TAA's opaque copy, which excludes them as Carbon's does;
    * - the last-frame store (cpp:2849-2853): this frame's view, and its
    *   UNJITTERED projection, become next frame's viewLast and projectionLast,
    *   which the per-frame vertex block hands the velocity shaders;
    * - the environment variables cleared (cpp:2855), which the next frame and
    *   view write again;
+   * - the visualizer's overlay (cpp:2857-2860) and the cascaded shadow map's
+   *   split colouring (cpp:2862-2868), over the frame;
    * - the instanced mesh manager's ReportUsedScreenSizes (cpp:2870).
    *
-   * @adapted the rest of Carbon's EndView (the secondary transparent and
-   *   additive gathers, batch clearing) belongs to passes this runtime's
-   *   driver does not run yet.
+   * @adapted Carbon's secondary transparent and additive draw (cpp:2803-2818)
+   *   draws an empty list, and its primary batch clearing (cpp:2845-2846)
+   *   belongs to the driver's batch manager here.
    * @param {Tr2RenderContext} renderContext The frame's context.
    * @returns {void}
    */
@@ -2831,10 +2835,13 @@ export class EveSpaceScene extends ITr2Scene
 
     Tr2QuadRenderer.Instance().DoneRendering(renderContext);
 
-    // Carbon begins a span here with no End in EndRender (cpp:2819-2820); the
-    // next frame's BeginRender begins the next one.
-    renderContext.GetEffectStateManager().BeginManagedRendering();
-    renderContext.GetEffectStateManager().ApplyStandardStates(RenderingMode.RM_OPAQUE);
+    const esm = renderContext.GetEffectStateManager();
+    esm.BeginManagedRendering();
+    esm.ApplyStandardStates(RenderingMode.RM_OPAQUE);
+
+    this.PopulatePerFramePSData(this._perFramePS, renderContext);
+    this.PopulatePerFrameVSData(this._perFrameVS, renderContext);
+    this.ApplyPerFrameData(renderContext);
 
     if (this.lensflares.length)
     {
@@ -2850,6 +2857,8 @@ export class EveSpaceScene extends ITr2Scene
       }
     }
 
+    esm.EndManagedRendering();
+
     mat4.copy(this.viewLast, Tr2Renderer.GetViewTransform());
     mat4.copy(this.projectionLast, this.projection);
 
@@ -2860,6 +2869,12 @@ export class EveSpaceScene extends ITr2Scene
     if (visualizerEffect.type === VisualizerType.FULL_SCREEN_QUAD_OVERLAY)
     {
       Tr2Renderer.DrawTexture__EffectTexCoords(renderContext, visualizerEffect.effect, OVERLAY_TL, OVERLAY_BR);
+    }
+
+    // The cascaded shadow map's split colouring, over the frame (cpp:2862-2868).
+    if (this.cascadedShadowMap && this.cascadedShadowMap.GetDebugSplitValue())
+    {
+      Tr2Renderer.DrawTexture__EffectTexCoords(renderContext, this.cascadedShadowMap.GetShadowEffect(), OVERLAY_TL, OVERLAY_BR);
     }
 
     // The instanced meshes' screen sizes, last (cpp:2870).
