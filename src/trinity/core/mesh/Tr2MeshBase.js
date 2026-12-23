@@ -59,7 +59,7 @@ import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTele
 export class Tr2MeshBase extends IListNotify
 {
   /** Scratch: the batch GetBatches builds each area's in before Commit copies it. */
-  static scratch = { batch_0: new Tr2RenderBatch() };
+  static scratch = { batch_0: new Tr2RenderBatch(), box_0: { min: vec3.create(), max: vec3.create() } };
 
   /** m_name (std::string) [READWRITE, PERSIST] */
   @type.string
@@ -366,16 +366,17 @@ export class Tr2MeshBase extends IListNotify
    * @param {number} [boneCount]
    * @param {{ index: number, weight: number }[]|null} [morphTargets]
    * @param {number} [morphTargetsCount]
-   * @returns {{ min: vec3, max: vec3 }|null}
+   * @param {{ min: vec3, max: vec3 }} [out] Receives the box, Carbon's by-value AxisAlignedBox; a new one when omitted.
+   * @returns {{ min: vec3, max: vec3 }|null} `out`, or null when the mesh has no box.
    * @carbon
    */
-  GetBounds(boneTransforms = null, meshBindingIndices = null, boneCount = 0, morphTargets = null, morphTargetsCount = 0)
+  GetBounds(boneTransforms = null, meshBindingIndices = null, boneCount = 0, morphTargets = null, morphTargetsCount = 0, out = { min: vec3.create(), max: vec3.create() })
   {
     const geometry = this.GetGeometryResource();
     if (!geometry) return null;
 
-    const min = vec3.create();
-    const max = vec3.create();
+    const min = out.min;
+    const max = out.max;
     if (!(boneTransforms && this._GetSkinnedBounds(geometry, boneTransforms, meshBindingIndices, boneCount, morphTargets, morphTargetsCount, min, max)))
     {
       const source = geometry.GetBoundingBox(this.meshIndex);
@@ -403,7 +404,7 @@ export class Tr2MeshBase extends IListNotify
       vec3.set(max, radius, radius, radius);
     }
 
-    return { min, max };
+    return out;
   }
 
   /**
@@ -503,7 +504,7 @@ export class Tr2MeshBase extends IListNotify
    */
   GetBoundingBox(min, max)
   {
-    const bounds = this.GetBounds();
+    const bounds = this.GetBounds(null, null, 0, null, 0, Tr2MeshBase.scratch.box_0);
     if (!bounds) return false;
     vec3.copy(min, bounds.min);
     vec3.copy(max, bounds.max);
