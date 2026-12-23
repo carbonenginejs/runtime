@@ -196,7 +196,7 @@ test("detail resource planning rejects incomplete or semantically unsafe candida
         (fixture) => { delete fixture.semanticBindings[1].carbon.isSRGB; },
         (fixture) => {
             fixture.ir.bindings.find((binding) =>
-                (binding.range?.lowerBound ?? binding.registerIndex) === 5)
+                ((binding.range ?? {}).lowerBound ?? binding.registerIndex) === 5)
                 .resourceDimension = "texturecube";
         },
         (fixture) => {
@@ -264,7 +264,7 @@ test("detail transform lowers one physical array binding with fixed semantic lay
             resourceTransformPlan.resourceTransforms[0].inputs[0].identity);
         const fixedLayers = shader.code.split("\n")
             .filter((line) => line.includes(`textureSampleBias(${textures[0].generatedSymbol},`))
-            .map((line) => /, ([0-9]+)i,/u.exec(line)?.[1]);
+            .map((line) => (/, ([0-9]+)i,/u.exec(line) ?? [])[1]);
         assert.deepEqual(fixedLayers, expectedLayers);
         assert.doesNotMatch(shader.code, /round\(/u);
 

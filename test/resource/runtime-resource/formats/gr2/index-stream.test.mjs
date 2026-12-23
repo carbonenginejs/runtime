@@ -102,7 +102,7 @@ test('real Granny retains every native index through projection and upload packi
   for (let i = 0; i < shared.meshes.length; i++) {
     const topology = parsed.fileInfo.Meshes[i].PrimaryTopology;
     const scalar = value => typeof value === 'object' ? Object.values(value)[0] : value;
-    const native = topology.Indices?.length ? topology.Indices.map(v => scalar(v) >>> 0) : topology.Indices16.map(v => scalar(v) & 65535);
+    const native = (topology.Indices ?? {}).length ? topology.Indices.map(v => scalar(v) >>> 0) : topology.Indices16.map(v => scalar(v) & 65535);
     assert.deepEqual(Array.from(shared.meshes[i].indexBuffer), native);
     assert.equal(TriGeometryRes.packLodGeometry(cmf.meshes[i]).index.count, native.length);
   }

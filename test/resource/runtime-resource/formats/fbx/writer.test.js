@@ -173,8 +173,8 @@ test("writes deterministic reader-compatible binary FBX 7400 geometry", () =>
     assert.ok(geometry.children.some(entry => entry.name === "Layer"));
     for (const layer of geometry.children.filter(entry => entry.name.startsWith("LayerElement")))
     {
-        assert.equal(layer.children.find(entry => entry.name === "Version")?.properties[0], 101);
-        assert.equal(typeof layer.children.find(entry => entry.name === "Name")?.properties[0], "string");
+        assert.equal((layer.children.find(entry => entry.name === "Version") ?? { properties: [] }).properties[0], 101);
+        assert.equal(typeof (layer.children.find(entry => entry.name === "Name") ?? { properties: [] }).properties[0], "string");
     }
     const model = objects.children.find(entry => entry.name === "Model" && entry.properties[2] === "Mesh");
     assert.equal(model.properties[1], "Triangle\0\x01Model");
@@ -213,7 +213,7 @@ test("writes binary FBX object names with DCC-compatible class separators", () =
         const parts = object.properties[1].split("\0\x01");
         assert.equal(parts.length, 2, `${object.name} must contain one FBX name/class separator`);
         assert.ok(parts[0], `${object.name} must contain a display name`);
-        assert.ok(expectedClasses[object.name]?.has(parts[1]), `${object.name} has unexpected object class ${parts[1]}`);
+        assert.ok(expectedClasses[object.name] ? expectedClasses[object.name].has(parts[1]) : undefined, `${object.name} has unexpected object class ${parts[1]}`);
     }
 });
 
@@ -855,7 +855,7 @@ test("rejects unsupported or malformed CMF geometry", () =>
     cmf.meshes[0].indices[0].faces = [ 0, 1, 3 ];
     assert.throws(
         () => CjsFbxFormat.write(cmf),
-        error => error?.name === "CjsFormatWriteError" && /references vertex 3 outside 0\.\.2/u.test(error.message)
+        error => (error ?? {}).name === "CjsFormatWriteError" && /references vertex 3 outside 0\.\.2/u.test(error.message)
     );
     assert.throws(() => CjsFbxFormat.write(makeCmf(), { version: 7500 }), /only binary FBX 7400/u);
     assert.throws(() => CjsFbxFormat.write(makeCmf(), { compatibility: "guess" }), /compatibility/u);

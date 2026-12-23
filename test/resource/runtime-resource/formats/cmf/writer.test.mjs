@@ -147,7 +147,7 @@ test("preserves CMF packer errors for unknown vertex element types", async () =>
         () => packVertexBuffer([
             { usage: "Position", usageIndex: 0, type: "Future32", elementCount: 3, offset: 0 }
         ], { position: [ 0, 0, 0 ] }),
-        error => error?.code === "CJS_FORMAT_WRITE_ERROR" && /unsupported vertex element type/u.test(error.message)
+        error => (error ?? {}).code === "CJS_FORMAT_WRITE_ERROR" && /unsupported vertex element type/u.test(error.message)
     );
 });
 

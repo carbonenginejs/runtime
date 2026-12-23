@@ -475,5 +475,5 @@ test("packed local-light translation preserves the native-capacity caller layout
     const packed = doc.shaders.flatMap(shader => shader.bindings).filter(binding => binding.localLightRole === "packed-texture");
     assert.ok(packed.length > 0, "real local-light shader must carry the packed binding");
     for (const binding of packed) assert.equal(binding.dataTexelBase, 2097152);
-    assert.ok(doc.shaders.some(shader => shader.source?.includes("2097152 +")), "shader address and binding metadata agree");
+    assert.ok(doc.shaders.some(shader => shader.source == null ? undefined : shader.source.includes("2097152 +")), "shader address and binding metadata agree");
 });

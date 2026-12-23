@@ -80,7 +80,7 @@ function assertSameGraph(actual, expected)
         assert.equal(left.length, right.length, at);
         for (let i = 0; i < right.length; i++) stack.push([ left[i], right[i], `${at}[${i}]` ]);
       }
-      else if ((member.structClass ?? member.edgeType?.[0] ?? null) || kind === "rootRef") stack.push([ left, right, at ]);
+      else if ((member.structClass ?? (member.edgeType ?? [])[0] ?? null) || kind === "rootRef") stack.push([ left, right, at ]);
       else if (ArrayBuffer.isView(right))
       {
         assert.equal(left.constructor, right.constructor, `${at}: typed storage`);

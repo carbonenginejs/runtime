@@ -110,14 +110,14 @@ test("content decides between formats sharing one extension", () =>
     static { CjsFormat.register(this, "First"); }
     static read(data) { return data; }
     static extensions = Object.freeze([ ".shared" ]);
-    static is(data) { return data?.[0] === 1; }
+    static is(data) { return (data ?? [])[0] === 1; }
   }
   class Second extends CjsFormat
   {
     static { CjsFormat.register(this, "Second"); }
     static read(data) { return data; }
     static extensions = Object.freeze([ ".shared" ]);
-    static is(data) { return data?.[0] === 2; }
+    static is(data) { return (data ?? [])[0] === 2; }
   }
   const store = new CjsFormatStore().RegisterAll([ First, Second ]);
 

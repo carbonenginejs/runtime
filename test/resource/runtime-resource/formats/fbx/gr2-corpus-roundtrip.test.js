@@ -62,12 +62,12 @@ async function* walk(dir)
 
 function vertexData(mesh)
 {
-    return mesh.vertex ?? mesh.lods?.[0]?.vertex ?? {};
+    return mesh.vertex ?? ((mesh.lods ?? [])[0] ?? {}).vertex ?? {};
 }
 
 function indexGroups(mesh)
 {
-    return mesh.indices ?? mesh.lods?.[0]?.indices ?? [];
+    return mesh.indices ?? ((mesh.lods ?? [])[0] ?? {}).indices ?? [];
 }
 
 function flattenedFaces(mesh)
@@ -143,7 +143,7 @@ function influences(mesh, vertexIndex)
             offset = vertexIndex * 4 + component,
             weight = weights[offset] ?? 0;
         if (!(weight > 1e-8)) continue;
-        const name = bindings[indices[offset]]?.name;
+        const name = (bindings[indices[offset]] ?? {}).name;
         assert.equal(typeof name, "string", `skin influence ${indices[offset]} has no binding name`);
         merged.set(name, (merged.get(name) ?? 0) + weight);
     }
@@ -174,14 +174,14 @@ function compareSkin(source, result, label, metrics)
 function compareMorphTargets(source, result, label, metrics)
 {
     const
-        sourceTargets = source.morphTargets?.targets ?? [],
-        resultTargets = result.morphTargets?.targets ?? [];
+        sourceTargets = (source.morphTargets ?? {}).targets ?? [],
+        resultTargets = (result.morphTargets ?? {}).targets ?? [];
     assert.deepEqual(resultTargets.map(target => target.name), sourceTargets.map(target => target.name), `${label} morph names`);
     for (let targetIndex = 0; targetIndex < sourceTargets.length; targetIndex++)
     {
         const
-            sourceVertex = source.lods?.[0]?.morphTargets?.[targetIndex]?.vertex ?? {},
-            resultVertex = result.lods?.[0]?.morphTargets?.[targetIndex]?.vertex ?? {},
+            sourceVertex = ((((source.lods ?? [])[0] ?? {}).morphTargets ?? [])[targetIndex] ?? {}).vertex ?? {},
+            resultVertex = ((((result.lods ?? [])[0] ?? {}).morphTargets ?? [])[targetIndex] ?? {}).vertex ?? {},
             sourceFaces = flattenedFaces(source),
             resultFaces = flattenedFaces(result);
         for (const [ channel, width ] of Object.entries(CHANNELS))
@@ -387,13 +387,13 @@ function collectGr2Coverage(root, coverage)
             {
                 for (const curve of [ track.position, track.orientation, track.scaleShear ])
                 {
-                    if (typeof curve?.format === "number") coverage.curves.add(`${curve.format}/${curve.degree}`);
+                    if (typeof (curve ?? {}).format === "number") coverage.curves.add(`${curve.format}/${curve.degree}`);
                 }
             }
             for (const track of group.vectorTracks ?? [])
             {
                 const curve = track.value;
-                if (typeof curve?.format === "number") coverage.curves.add(`${curve.format}/${curve.degree}`);
+                if (typeof (curve ?? {}).format === "number") coverage.curves.add(`${curve.format}/${curve.degree}`);
             }
         }
     }

@@ -32,7 +32,7 @@ test("geometry preparation registers the object and receives load and release ca
 {
   const { object, resource } = fixture(t);
   object.PrepareForAnimation();
-  assert.equal(blue.resMan.notify.GetByOwner(object)[0]?.resource, resource);
+  assert.equal((blue.resMan.notify.GetByOwner(object)[0] ?? {}).resource, resource);
   assert.equal(object._cachedAreaBlocksBuilt, false);
   resource._SetPrepared(true);
   resource._NotifyRebuildCachedData();

@@ -598,7 +598,7 @@ test("the appended sample and sampler types keep every earlier wire byte", () =>
     const block = shadowBlock();
     const bytes = writeBackendBlock(block);
     const bindings = readBackendBlock(bytes).bindGroups[0].bindings;
-    assert.deepEqual(bindings.map((binding) => binding.texture?.sampleType ?? binding.sampler.type), [ "uint", "depth", "comparison" ]);
+    assert.deepEqual(bindings.map((binding) => (binding.texture ?? {}).sampleType ?? binding.sampler.type), [ "uint", "depth", "comparison" ]);
     const before = readBackendBlock(writeBackendBlock(sampleBlock())).bindGroups[0].bindings;
     assert.equal(before[1].texture.sampleType, "float");
 });

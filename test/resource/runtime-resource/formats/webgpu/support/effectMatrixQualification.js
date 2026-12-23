@@ -34,7 +34,7 @@ function fail(message)
 
 function errorMessage(error)
 {
-    return String(error?.message || error).split(/\r?\n/u, 1)[0];
+    return String((error ?? {}).message || error).split(/\r?\n/u, 1)[0];
 }
 
 function hashBytes(bytes)
@@ -62,7 +62,7 @@ function normalizeAxes(effect)
     validateEffectPermutationAxes(effectHeader(effect).permutations || []);
     return (effectHeader(effect).permutations || []).map((axis, axisIndex) =>
     {
-        if (typeof axis?.name !== "string" || !axis.name) fail(`axis ${axisIndex} has no name`);
+        if (typeof (axis ?? {}).name !== "string" || !axis.name) fail(`axis ${axisIndex} has no name`);
         if (!Array.isArray(axis.options) || !axis.options.length) fail(`axis ${axis.name} has no options`);
         if (!Number.isInteger(axis.defaultOption) || axis.defaultOption < 0 || axis.defaultOption >= axis.options.length)
         {
@@ -254,8 +254,8 @@ export function buildEffectPassVariantSeed(
     if (typeof passKey !== "string"
         || !Array.isArray(stages)
         || stages.some((stage) =>
-            typeof stage?.stageName !== "string"
-            || typeof stage?.digest !== "string")
+            typeof (stage ?? {}).stageName !== "string"
+            || typeof (stage ?? {}).digest !== "string")
         || (typedViewsFingerprint !== null
             && typeof typedViewsFingerprint !== "string")
         || (resourceTransformFingerprint !== null
@@ -275,7 +275,7 @@ export function buildEffectPassVariantSeed(
 
 function semanticBindingsForStage(stage)
 {
-    const resources = stage?.resources;
+    const resources = (stage ?? {}).resources;
     const entries = resources instanceof Map
         ? Array.from(resources, ([ registerIndex, value ]) => ({ registerIndex, value }))
         : Array.isArray(resources) ? resources : [];
@@ -284,8 +284,8 @@ function semanticBindingsForStage(stage)
         registerIndex: resource.registerIndex,
         registerSpace: 0,
         registerCount: 1,
-        arrayCount: resource.value?.arrayElements ?? 1,
-        metadataName: resource.value?.name ?? null,
+        arrayCount: (resource.value ?? {}).arrayElements ?? 1,
+        metadataName: (resource.value ?? {}).name ?? null,
         carbon: resource.value || null
     }));
 }
@@ -505,7 +505,7 @@ async function qualifyBackend(label, sourcePath)
             version: effectHeader(effect).version,
             effectName: sourcePath
         });
-        for (const technique of description?.techniques || [])
+        for (const technique of (description ?? {}).techniques || [])
         {
             if (!Array.isArray(technique.passes) || !technique.passes.length)
             {
@@ -520,9 +520,9 @@ async function qualifyBackend(label, sourcePath)
                 for (const stage of technique.passes[passIndex].stageInputs.filter(Boolean))
                 {
                     const stageName = shaderStageName(stage.stageType) || "";
-                    const bytecode = stage.sourceProgram?.bytes;
+                    const bytecode = (stage.sourceProgram ?? {}).bytes;
                     if (!stage.exists) continue;
-                    if (!stageName || !bytecode?.length)
+                    if (!stageName || !(bytecode ?? {}).length)
                     {
                         stages.push({
                             stageName: stageName || "unknown",
@@ -532,10 +532,10 @@ async function qualifyBackend(label, sourcePath)
                         continue;
                     }
                     const digest = hashBytes(bytecode);
-                    const typedViews = typedViewsFor(manifest.stages.find((entry) =>
+                    const typedViews = typedViewsFor((manifest.stages.find((entry) =>
                         entry.techniqueName === technique.name
                         && entry.passIndex === passIndex
-                        && entry.stageName === stageName)?.bindings);
+                        && entry.stageName === stageName) ?? {}).bindings);
                     const variant = cachedStageVariant(
                         stageVariants,
                         bytecode,
@@ -644,16 +644,16 @@ function compareBackends(dx11, dx12)
     {
         const left = dx11.bodyResults[bodyIndex];
         const right = dx12.bodyResults[bodyIndex];
-        if (left?.topology !== right?.topology)
+        if ((left ?? {}).topology !== (right ?? {}).topology)
         {
             activeTopologyMismatches.push({
                 bodyIndex,
-                dx11: left?.topology ?? null,
-                dx12: right?.topology ?? null
+                dx11: (left ?? {}).topology ?? null,
+                dx12: (right ?? {}).topology ?? null
             });
         }
-        const leftEmpty = (left?.emptyTechniques || []).join("+") || "<none>";
-        const rightEmpty = (right?.emptyTechniques || []).join("+") || "<none>";
+        const leftEmpty = ((left ?? {}).emptyTechniques || []).join("+") || "<none>";
+        const rightEmpty = ((right ?? {}).emptyTechniques || []).join("+") || "<none>";
         if (leftEmpty !== rightEmpty) increment(emptyTechniqueDifferences, `dx11:${leftEmpty}|dx12:${rightEmpty}`);
     }
     return {

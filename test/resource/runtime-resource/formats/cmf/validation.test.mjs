@@ -170,7 +170,7 @@ test("shared CMF validator checks morph layout before reading float contents", (
     graph.buffers.push({ index: 3, data: new Uint8Array(36) });
     assert.throws(
         () => validateCmfGraph(graph, { phase: "write" }),
-        error => error?.code === "CJS_FORMAT_WRITE_ERROR" && /morph vertex element extends past the stride/u.test(error.message)
+        error => (error ?? {}).code === "CJS_FORMAT_WRITE_ERROR" && /morph vertex element extends past the stride/u.test(error.message)
     );
 });
 
@@ -186,7 +186,7 @@ test("CMF reader validates views before geometry decoding", () =>
     view.setUint32(lodOffset + 8, 0xffffffff, true);
     assert.throws(
         () => readCmf(bytes, { decodeBuffers: true, validateCrc: false }),
-        error => error?.code === "CJS_FORMAT_INVALID_DATA" && /vertex buffer/u.test(error.message)
+        error => (error ?? {}).code === "CJS_FORMAT_INVALID_DATA" && /vertex buffer/u.test(error.message)
     );
 });
 

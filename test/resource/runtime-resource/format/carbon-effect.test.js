@@ -983,8 +983,8 @@ test("the per-pass block is found by Rule 1, not by anything announcing it", () 
     const detected = reader.readDescription(0);
 
     assert.deepEqual(
-        detected.techniques[0].passes.map((pass) => pass.backendBlock?.size ?? null),
-        told.techniques[0].passes.map((pass) => pass.backendBlock?.size ?? null)
+        detected.techniques[0].passes.map((pass) => (pass.backendBlock ?? {}).size ?? null),
+        told.techniques[0].passes.map((pass) => (pass.backendBlock ?? {}).size ?? null)
     );
 
     // Negative control: the reading that ignores blocks must FAIL on this body.

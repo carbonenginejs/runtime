@@ -12,7 +12,7 @@ import { CONVERT_BITMAP_CALLBACK, IMAGE_DECODE_CALLBACK_MODULES } from "../../..
 const jobs = [];
 const echo = (channel, _type, data) =>
 {
-  if (channel.object === "CallbackMan" && data?.label === CONVERT_BITMAP_CALLBACK && data.event === "started") jobs.push(data);
+  if (channel.object === "CallbackMan" && (data ?? {}).label === CONVERT_BITMAP_CALLBACK && data.event === "started") jobs.push(data);
 };
 
 beforeEach(() =>
@@ -129,7 +129,7 @@ test("cancellation passed through Execute discards completed and in-flight copie
   const running = new AbortController();
   const abortSecond = (channel, _type, data) =>
   {
-    if (channel.object === "CallbackMan" && data?.label === CONVERT_BITMAP_CALLBACK && data.event === "started" && jobs.length === 2)
+    if (channel.object === "CallbackMan" && (data ?? {}).label === CONVERT_BITMAP_CALLBACK && data.event === "started" && jobs.length === 2)
       queueMicrotask(() => running.abort());
   };
   CcpLog.RegisterLogEcho(abortSecond);

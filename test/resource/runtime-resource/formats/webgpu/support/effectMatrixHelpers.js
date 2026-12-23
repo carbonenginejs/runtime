@@ -18,7 +18,7 @@ export function validateEffectPermutationAxes(axes)
     for (let axisIndex = 0; axisIndex < axes.length; axisIndex += 1)
     {
         const axis = axes[axisIndex];
-        if (typeof axis?.name !== "string" || !axis.name)
+        if (typeof (axis ?? {}).name !== "string" || !axis.name)
         {
             throw new TypeError(`Effect permutation axis ${axisIndex} has no name`);
         }
@@ -92,7 +92,7 @@ export function inspectEffectOffsets(offsets, expectedBodies)
     return Object.freeze({
         offsetRecords: offsets.length,
         offsetCountMatch: offsets.length === expectedBodies,
-        offsetIndicesMatch: offsets.every((entry, index) => entry?.index === index)
+        offsetIndicesMatch: offsets.every((entry, index) => (entry ?? {}).index === index)
     });
 }
 

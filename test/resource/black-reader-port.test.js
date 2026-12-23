@@ -675,7 +675,7 @@ test("standalone BlackReader initializes canonical QI without starting domain se
         assert.ok(result.strong instanceof Value);
         assert.ok(result.weak instanceof Value);
     `, readerURL, schemaURL, fixtureURL, blueURL, rootURL ], { encoding: "utf8", timeout: 15000 });
-    assert.equal(probe.status, 0, probe.error?.message ?? (probe.stderr || probe.stdout));
+    assert.equal(probe.status, 0, (probe.error ?? {}).message ?? (probe.stderr || probe.stdout));
 });
 
 test("embedded list dispatch follows canonical IList admission in an isolated registry", () =>
@@ -775,5 +775,5 @@ test("embedded list dispatch follows canonical IList admission in an isolated re
         assert.equal(read(mapped).items.length, 2);
         assert.equal(read(chained).items.length, 2);
     `, readerURL, schemaURL, fixtureURL, listURL, classesURL, blueURL, rootURL ], { encoding: "utf8", timeout: 15000 });
-    assert.equal(probe.status, 0, probe.error?.message ?? (probe.stderr || probe.stdout));
+    assert.equal(probe.status, 0, (probe.error ?? {}).message ?? (probe.stderr || probe.stdout));
 });

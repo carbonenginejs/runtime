@@ -21,7 +21,7 @@ let setup, lastOwner;
 class Item extends IRoot {
     value = 0;
     parent = null;
-    _OnNotifyMember() { setup.observe?.(this, lastOwner.items); }
+    _OnNotifyMember() { if (setup.observe) setup.observe(this, lastOwner.items); }
 }
 class WrongItem extends Item {}
 class Owner {
@@ -51,7 +51,7 @@ class Observer extends IListNotify {
     events = [];
     OnListModified(event, key, key2, value, list) {
         this.events.push({ event, key, key2, value, list, items: items(list), notify: info(list).notify });
-        this.onEvent?.(event, list);
+        if (this.onEvent) this.onEvent(event, list);
     }
 }
 function info(list) { const result = {}; list.GetInfo(result); return result; }

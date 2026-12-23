@@ -84,7 +84,7 @@ test("stripResourcesFromManifest removes Detail3Map only when requested", () =>
     ] } ] };
 
     const out = stripResourcesFromManifest(manifest, new Set([ "Detail3Map" ]));
-    const names = out.stages[0].bindings.map((b) => b.metadataName || b.carbon?.name);
+    const names = out.stages[0].bindings.map((b) => b.metadataName || (b.carbon ?? {}).name);
 
     assert.deepEqual(names, [ "Detail2Map", "LightIndexBuffer", "Detail3MapSampler" ]);
 });
@@ -100,7 +100,7 @@ test("stripLightResourcesFromManifest removes only light resource-kind bindings"
     ] } ] };
 
     const out = stripLightResourcesFromManifest(manifest);
-    const names = out.stages[0].bindings.map((b) => b.metadataName || b.carbon?.name);
+    const names = out.stages[0].bindings.map((b) => b.metadataName || (b.carbon ?? {}).name);
 
     // Light resource-kind bindings removed; the non-resource sampler and the
     // non-light constant buffer are retained.

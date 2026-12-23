@@ -31,7 +31,7 @@ function checkOwner(name)
   {
     assert.equal(typeof hookOf(Base), "function");
     const owners = getClassRegistrations().filter(({ type }) =>
-      hookOf(type) === hookOf(Base) && !(((ClassInfo.getData(type)?.flags ?? 0) & 1) !== 0));
+      hookOf(type) === hookOf(Base) && !((((ClassInfo.getData(type) ?? {}).flags ?? 0) & 1) !== 0));
     assert.ok(owners.length);
     for (const { name: ownerName, type: Owner } of owners)
     {
@@ -44,7 +44,7 @@ function checkOwner(name)
           const owner = new Owner(), peer = new Owner();
           const slots = rowsOf(Owner).flatMap(field =>
           {
-            const Resource = getRegisteredConstructor(field.edgeType?.[0] ?? null);
+            const Resource = getRegisteredConstructor((field.edgeType ?? [])[0] ?? null);
             return Resource && Resource.prototype instanceof BlueAsyncRes
               ? [{ key: field.name, resource: new Resource() }] : [];
           });

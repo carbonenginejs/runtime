@@ -12,7 +12,7 @@ import { type } from "../../npm/dist/blue/exposure/index.js";
 
 await ImportAllDistModules();
 
-const create = name => new (blue.classes.GetClassRegistration(name)?.type ?? null)();
+const create = name => new ((blue.classes.GetClassRegistration(name) ?? {}).type ?? null)();
 const quiet = { notify: false, markDirty: false, reuseObjects: true };
 // The old values path for these options: Blue's dictionary reader with live lists, telling no one.
 const readQuiet = (target, values) => new DictReader().ReadIRoot(target, values);
@@ -67,16 +67,16 @@ function withPrototypeSpy(ctor, names, run)
 test("blue.classes Get and Create are thin wrappers over its real methods", () =>
 {
   const name = "Tr2MeshArea";
-  assert.equal(blue.classes.GetClassRegistration(name)?.type ?? null, blue.classes.GetClassRegistration(name).type);
-  assert.equal(blue.classes.CreateInstanceFromName(name).constructor, blue.classes.GetClassRegistration(name)?.type ?? null);
-  assert.equal(blue.classes.GetClassRegistration("NoSuchGraphClass")?.type ?? null, null);
+  assert.equal((blue.classes.GetClassRegistration(name) ?? {}).type ?? null, blue.classes.GetClassRegistration(name).type);
+  assert.equal(blue.classes.CreateInstanceFromName(name).constructor, (blue.classes.GetClassRegistration(name) ?? {}).type ?? null);
+  assert.equal((blue.classes.GetClassRegistration("NoSuchGraphClass") ?? {}).type ?? null, null);
   assert.equal(blue.classes.CreateInstanceFromName("NoSuchGraphClass"), null);
 });
 
 test("_type names resolve through Blue's class library, and an unknown name is an error", () =>
 {
   const area = blue.classes.graph.ClassFrom(blue.classes.GetClassRegistration("Tr2MeshArea").type, { _type: "Tr2MeshArea", name: "a" });
-  assert.equal(area.constructor, blue.classes.GetClassRegistration("Tr2MeshArea")?.type ?? null);
+  assert.equal(area.constructor, (blue.classes.GetClassRegistration("Tr2MeshArea") ?? {}).type ?? null);
   assert.equal(area.name, "a");
   // A root is made from its class; a held object's _type is resolved through the class library.
   assert.throws(() => create("Tr2Mesh").SetValues({ opaqueAreas: [ { _type: "NoSuchGraphClass" } ] }), /no registered class NoSuchGraphClass/);
@@ -162,7 +162,7 @@ test("a member that declares a Carbon interface holds a class that maps it", () 
   {
     UpdateTransform() {}
   }
-  be.define({ name: "GraphPolicyUpdater", interfaces: [ blue.classes.GetClassRegistration("ITr2WorldTransformUpdater")?.type ?? null ] })(GraphPolicyUpdater);
+  be.define({ name: "GraphPolicyUpdater", interfaces: [ (blue.classes.GetClassRegistration("ITr2WorldTransformUpdater") ?? {}).type ?? null ] })(GraphPolicyUpdater);
   const skinned = create("Tr2SkinnedObject");
   skinned.worldTransformUpdater = new GraphPolicyUpdater();
   const walked = [];
@@ -206,7 +206,7 @@ test("a live IInitialize object is told OnModified and never initialised", () =>
 
 test("a created IInitialize object is initialised once and not told of its members", () =>
 {
-  const ctor = blue.classes.GetClassRegistration("Tr2FloatParameter")?.type ?? null;
+  const ctor = (blue.classes.GetClassRegistration("Tr2FloatParameter") ?? {}).type ?? null;
   const told = withPrototypeSpy(ctor, [ "Initialize", "OnModified" ], () => ctor.from({ name: "x" }));
 
   assert.deepEqual(told, [ [ "Initialize", "x" ] ]);
@@ -214,7 +214,7 @@ test("a created IInitialize object is initialised once and not told of its membe
 
 test("a class with an Initialize method but no IInitialize mapping is not initialized", () =>
 {
-  const ctor = blue.classes.GetClassRegistration("Tr2StateMachineTransition")?.type ?? null;
+  const ctor = (blue.classes.GetClassRegistration("Tr2StateMachineTransition") ?? {}).type ?? null;
   const told = withPrototypeSpy(ctor, [ "Initialize" ], () => ctor.from({ name: "x" }));
 
   assert.deepEqual(told, []);

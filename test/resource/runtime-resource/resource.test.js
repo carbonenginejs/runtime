@@ -966,7 +966,7 @@ test("TriGeometryRes treats a flattened single-LOD mesh as its own LOD", () => {
   });
   geometry._SetGood(true);
 
-  assert.equal(geometry.GetMeshLod__ScreenSize(0, 100)?.name, "rock");
+  assert.equal((geometry.GetMeshLod__ScreenSize(0, 100) ?? {}).name, "rock");
   assert.equal(geometry.GetMeshLod__LodIndex(0, 1), null, "there is only one");
 });
 

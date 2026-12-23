@@ -53,7 +53,7 @@ test("the .gr2 format route retains Granny provenance and rebuilds missing bound
 
   assert.deepEqual(payload, { meshes: [], projected: decoded, skeletons: [] });
   assert.equal(seen.length, 1);
-  assert.equal(seen[0]?.rebuildMissingBounds, true);
+  assert.equal((seen[0] ?? {}).rebuildMissingBounds, true);
   assert.equal(resource.GetGrannyInfo(), decoded, "the Granny graph is retained without another decode or clone");
 });
 

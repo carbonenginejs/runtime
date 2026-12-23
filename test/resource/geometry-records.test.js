@@ -29,7 +29,7 @@ function assertRecordsMatchPayload(geometry)
       assert.deepEqual([ ...mesh.maxBounds ], [ ...bounds.max ].map(Math.fround));
     }
     assert.equal(mesh.jointBindings.length, (cmfMesh.boneBindings ?? []).length);
-    const cmfLods = cmfMesh.lods?.length ? cmfMesh.lods : [ cmfMesh ];
+    const cmfLods = (cmfMesh.lods ?? {}).length ? cmfMesh.lods : [ cmfMesh ];
     assert.equal(mesh.lods.length, cmfLods.length);
     cmfLods.forEach((cmfLod, lodIndex) =>
     {
@@ -47,12 +47,12 @@ function assertRecordsMatchPayload(geometry)
         assert.equal(area.primitiveCount, TriGeometryRes.getAreaPrimitiveCount(cmfLod.areas[areaIndex]));
         assert.equal(area.name, geometry.GetMeshAreaName(meshIndex, areaIndex));
       });
-      assert.deepEqual(lod.morphTargetNames, (cmfMesh.morphTargets?.targets ?? []).map(t => TriGeometryRes.stripShapeSuffix(t.name)));
+      assert.deepEqual(lod.morphTargetNames, ((cmfMesh.morphTargets ?? {}).targets ?? []).map(t => TriGeometryRes.stripShapeSuffix(t.name)));
     });
     assert.equal(mesh.lodMask, (2 ** mesh.lods.length) - 1);
   });
   assert.equal(geometry._skeletons.length, (payload.skeletons ?? []).length);
-  payload.skeletons?.forEach((skeleton, skeletonIndex) =>
+  (payload.skeletons ?? []).forEach((skeleton, skeletonIndex) =>
   {
     const record = geometry._skeletons[skeletonIndex];
     assert.equal(record.name, skeleton.name);

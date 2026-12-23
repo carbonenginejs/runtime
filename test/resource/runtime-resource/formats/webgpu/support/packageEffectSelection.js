@@ -154,9 +154,9 @@ export function validateMatchingEffectResolution(analysis, selection)
         throw new Error("Package effect analysis and bytecode body indices do not match");
     }
     const compact = (entries) => (Array.isArray(entries) ? entries : []).map((entry) => ({
-        name: entry?.name,
-        value: entry?.value,
-        optionIndex: entry?.optionIndex
+        name: (entry ?? {}).name,
+        value: (entry ?? {}).value,
+        optionIndex: (entry ?? {}).optionIndex
     }));
     if (JSON.stringify(compact(analysis.selectedOptions)) !== JSON.stringify(compact(selection.selectedOptions)))
     {

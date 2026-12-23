@@ -195,8 +195,8 @@ test("parseMusicSwitch decodes argument groups and the decision tree; musicNodes
         ]
     };
     const { nodes, diagnostics } = CjsBnkFormat.wwise.musicNodesFromBanks([ fakeInspection ]);
-    assert.equal(nodes.get(9001)?.type, "music-switch-container");
-    assert.equal(nodes.get(9001)?.bank, "synthetic.bnk");
+    assert.equal((nodes.get(9001) ?? {}).type, "music-switch-container");
+    assert.equal((nodes.get(9001) ?? {}).bank, "synthetic.bnk");
     assert.equal(diagnostics.parsed, 1);
     assert.deepEqual(diagnostics.failed, [ { bank: "synthetic.bnk", type: "music-switch-container", id: 9002 } ]);
 });

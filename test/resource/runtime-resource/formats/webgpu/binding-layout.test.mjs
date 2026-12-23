@@ -654,7 +654,7 @@ test("uniform buffers lower to a flat vec4 array, never a struct", () =>
     for (const sizeInVec4 of [ 1, 3, 27, 59 ])
     {
         const ir = CjsWebgpuFormat.buildShaderIr(vertexConstantBuffers([ [ 0, sizeInVec4 ] ]));
-        const [ entry ] = lowerBindingLayout(ir).filter((binding) => binding.buffer?.type === "uniform");
+        const [ entry ] = lowerBindingLayout(ir).filter((binding) => (binding.buffer ?? {}).type === "uniform");
 
         assert.equal(
             entry.type,

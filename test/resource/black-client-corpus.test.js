@@ -142,7 +142,7 @@ for (const [ family, path, size, sha256, count, member, expected ] of cases)
     assert.equal(bytes.length, size);
     assert.equal(createHash("sha256").update(bytes).digest("hex"), sha256);
     const records = firstListOf(readBlack(bytes, { initialize: false }), family);
-    assert.equal(records?.length, count);
+    assert.equal((records ?? {}).length, count);
     assert.equal(records[0][member], expected);
   });
 }

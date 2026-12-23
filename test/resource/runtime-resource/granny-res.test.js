@@ -46,7 +46,7 @@ function withFiles(t, files)
 {
   const paths = new BluePaths();
   paths.RegisterFileSystem(memoryFileSystem(files));
-  const resMan = new BlueResMan({ source: { async Read(path) { const stream = await paths.GetStreamFromPath(path, {accept: ["bytes"]}); return stream?.data; } } });
+  const resMan = new BlueResMan({ source: { async Read(path) { const stream = await paths.GetStreamFromPath(path, {accept: ["bytes"]}); return (stream ?? {}).data; } } });
   resMan.RegisterExtension("gr2raw", TriGrannyRes, { instance: new CjsGr2Format() });
   const previous = { paths: blue.paths, resMan: blue.resMan };
   Object.assign(blue, { paths, resMan });

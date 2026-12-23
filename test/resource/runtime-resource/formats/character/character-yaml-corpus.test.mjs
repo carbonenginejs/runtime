@@ -31,7 +31,7 @@ async function Corpus()
         if (!build)
         {
             const describe = await (await fetch(`${SERVER}/eve/latest/build`, { signal: AbortSignal.timeout(10000) })).json();
-            build = describe.builds?.resources ?? describe.build;
+            build = (describe.builds ?? {}).resources ?? describe.build;
         }
         const index = await fetch(`${SERVER}/eve/${build}/app/resfileindex.txt`, { signal: AbortSignal.timeout(120000) });
         if (!index.ok) return { skip: `no resfileindex for build ${build} (${index.status})` };

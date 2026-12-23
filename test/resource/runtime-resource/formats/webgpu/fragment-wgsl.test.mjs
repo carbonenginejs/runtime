@@ -729,7 +729,7 @@ test("fragment lowering preserves signed comparison-mask iadd before numeric ito
     const shader = CjsWebgpuFormat.buildWgsl(integerDiscardFragmentFixture());
 
     assert.match(shader.code, /let (value\d+): i32 = \(-\(bitcast<i32>\(value\d+\)\) \+ bitcast<i32>\(value\d+\)\);/);
-    const integerValue = /let (value\d+): i32/.exec(shader.code)?.[1];
+    const integerValue = (/let (value\d+): i32/.exec(shader.code) ?? [])[1];
     assert(integerValue);
     assert.match(shader.code, new RegExp(`let value\\d+: f32 = f32\\(${integerValue}\\);`));
 });
@@ -824,12 +824,12 @@ test("fragment lowering materializes float and bitpattern output values before l
     const floatShader = CjsWebgpuFormat.buildWgsl(outputReadFragmentFixture(false));
     const bitpatternShader = CjsWebgpuFormat.buildWgsl(outputReadFragmentFixture(true));
 
-    const floatValue = /let (value\d+): f32 = input\.input0\.x;/u.exec(floatShader.code)?.[1];
+    const floatValue = (/let (value\d+): f32 = input\.input0\.x;/u.exec(floatShader.code) ?? [])[1];
     assert(floatValue);
     assert.match(floatShader.code, new RegExp(`output\\.output0\\.x = ${floatValue};`, "u"));
     assert.match(floatShader.code, new RegExp(`output\\.output0\\.y = \\(${floatValue} \\+ input\\.input0\\.y\\);`, "u"));
 
-    const bitValue = /let (value\d+): u32 = select\(0u, 0xffffffffu,/u.exec(bitpatternShader.code)?.[1];
+    const bitValue = (/let (value\d+): u32 = select\(0u, 0xffffffffu,/u.exec(bitpatternShader.code) ?? [])[1];
     assert(bitValue);
     assert.match(bitpatternShader.code, new RegExp(`output\\.output0\\.x = bitcast<f32>\\(${bitValue}\\);`, "u"));
     assert.match(bitpatternShader.code, new RegExp(`bitcast<f32>\\(${bitValue}\\) \\+ input\\.input0\\.y`, "u"));
@@ -1447,7 +1447,7 @@ test("fragment rcp lowers dynamic values with modifiers before result saturation
     const shader = CjsWebgpuFormat.buildWgsl(fragmentRcpProgram(source, { saturate: true }), {
         source: "synthetic-fragment-rcp-dynamic"
     });
-    const expression = shader.program.statements.find((entry) => entry.dxbcOffset === 4)?.expression.code;
+    const expression = (shader.program.statements.find((entry) => entry.dxbcOffset === 4) ?? { expression: {} }).expression.code;
     assert.equal(expression,
         "clamp((vec4<f32>(1.0) / vec4<f32>(-(abs(input.input1.x)), -(abs(input.input1.x)), -(abs(input.input1.x)), -(abs(input.input1.x)))), vec4<f32>(0.0), vec4<f32>(1.0))");
 });
@@ -1459,15 +1459,15 @@ test("fragment rcp validates only consumed immediate lanes", () =>
     const shader = CjsWebgpuFormat.buildWgsl(fragmentRcpProgram(source, { mask: "xz" }), {
         source: "synthetic-fragment-rcp-consumed-lanes"
     });
-    const expression = shader.program.statements.find((entry) => entry.dxbcOffset === 4)?.expression.code;
+    const expression = (shader.program.statements.find((entry) => entry.dxbcOffset === 4) ?? { expression: {} }).expression.code;
     assert.equal(expression,
         "(vec2<f32>(1.0) / vec2<f32>(bitcast<f32>(0x00800000u), bitcast<f32>(0x7f7fffffu)))");
 
     const replicated = CjsWebgpuFormat.buildWgsl(
         fragmentRcpProgram(immediate([ 0x3f000000 ]), { mask: "xyz" })
     );
-    const replicatedExpression = replicated.program.statements
-        .find((entry) => entry.dxbcOffset === 4)?.expression.code;
+    const replicatedExpression = (replicated.program.statements
+        .find((entry) => entry.dxbcOffset === 4) ?? { expression: {} }).expression.code;
     assert.equal(replicatedExpression,
         "(vec3<f32>(1.0) / vec3<f32>(bitcast<f32>(0x3f000000u), bitcast<f32>(0x3f000000u), bitcast<f32>(0x3f000000u)))");
 
@@ -1505,7 +1505,7 @@ test("fragment rcp accepts positive and negative finite normal boundaries", () =
     const shader = CjsWebgpuFormat.buildWgsl(fragmentRcpProgram(
         immediate([ 0x00800000, 0x7f7fffff, 0x80800000, 0xff7fffff ])
     ));
-    const expression = shader.program.statements.find((entry) => entry.dxbcOffset === 4)?.expression.code;
+    const expression = (shader.program.statements.find((entry) => entry.dxbcOffset === 4) ?? { expression: {} }).expression.code;
     for (const bits of [ "0x00800000u", "0x7f7fffffu", "0x80800000u", "0xff7fffffu" ])
     {
         assert.match(expression, new RegExp(bits, "u"));

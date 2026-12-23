@@ -536,7 +536,7 @@ test("a declared transform must agree with the bindings it rewrote", () =>
         ] }) ]
     ));
     assert.deepEqual(
-        agreed.errors.filter((entry) => entry.code?.startsWith("resource_transform")),
+        agreed.errors.filter((entry) => entry.code == null ? undefined : entry.code.startsWith("resource_transform")),
         []
     );
 
@@ -629,7 +629,7 @@ test("a transform is checked only against the stage it rewrites", () =>
     ));
 
     assert.deepEqual(
-        result.errors.filter((entry) => entry.code?.startsWith("resource_transform")),
+        result.errors.filter((entry) => entry.code == null ? undefined : entry.code.startsWith("resource_transform")),
         []
     );
 });

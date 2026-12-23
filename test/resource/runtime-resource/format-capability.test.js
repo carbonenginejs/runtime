@@ -13,7 +13,7 @@ class TestFormat extends CjsFormat
 
   static inspect(input)
   {
-    if (input?.[0] !== 0x42) throw new TypeError("not a proof payload");
+    if ((input ?? [])[0] !== 0x42) throw new TypeError("not a proof payload");
     return { byteLength: input.byteLength };
   }
 

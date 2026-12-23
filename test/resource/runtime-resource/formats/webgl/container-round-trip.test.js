@@ -108,7 +108,7 @@ function compareContainer(pkg, bytes, source)
 
         // An untranslated body has nothing to compare; the package records why
         // separately, and the completeness rules cover that.
-        if (body?.status !== "translated") continue;
+        if ((body ?? {}).status !== "translated") continue;
 
         const description = reader.readDescription(index, { backend: true });
         const unitByPass = new Map(body.passes.map((pass) => [ pass.passKey, units.get(pass.unitKey) ]));
@@ -133,7 +133,7 @@ function compareContainer(pkg, bytes, source)
                     }
                 }
 
-                if (!pass.backendBlock?.size) continue;
+                if (!(pass.backendBlock ?? {}).size) continue;
 
                 // Byte-for-byte against what the encoder would produce from the
                 // in-memory translation, rather than a field-by-field compare.
@@ -191,7 +191,7 @@ async function packageOf(filePath)
  */
 function offsetWithin(bytes, needle)
 {
-    if (!needle?.length || needle.length > bytes.length) return null;
+    if (!(needle ?? {}).length || needle.length > bytes.length) return null;
     const last = bytes.length - needle.length;
     for (let start = 0; start <= last; start += 1)
     {
@@ -279,9 +279,9 @@ test(
                     {
                         for (const stage of pass.stages)
                         {
-                            programOffset ??= offsetWithin(bytes, stage.shaderData?.bytes);
+                            programOffset ??= offsetWithin(bytes, (stage.shaderData ?? {}).bytes);
                         }
-                        blockOffset ??= offsetWithin(bytes, pass.backendBlock?.bytes);
+                        blockOffset ??= offsetWithin(bytes, (pass.backendBlock ?? {}).bytes);
                     }
                 }
                 if (programOffset !== null && blockOffset !== null) break;

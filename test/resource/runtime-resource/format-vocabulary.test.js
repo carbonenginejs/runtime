@@ -49,7 +49,7 @@ test("a declared extension is dotted, lowercase, and unique within its format", 
 {
   for (const [ name, Format ] of Object.entries(formats))
   {
-    const declared = Format?.extensions;
+    const declared = (Format ?? {}).extensions;
     if (!Array.isArray(declared) || declared.length === 0) continue;
 
     const seen = new Set();
@@ -74,7 +74,7 @@ test("no two formats claim the same extension, except the .static router pair", 
   const collisions = [];
   for (const [ name, Format ] of Object.entries(formats))
   {
-    for (const ext of (Array.isArray(Format?.extensions) ? Format.extensions : []))
+    for (const ext of (Array.isArray((Format ?? {}).extensions) ? Format.extensions : []))
     {
       if (owners.has(ext)) collisions.push(`${ext}: ${owners.get(ext)} and ${name}`);
       else owners.set(ext, name);

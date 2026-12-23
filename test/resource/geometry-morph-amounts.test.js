@@ -28,7 +28,7 @@ test("every LOD carries one deformation amount per morph target, Carbon's larges
   geometry.ReadCMFFile(await AsCmf(HEAD));
   geometry._SetGood(true);
   const meshes = geometry.GetCMFData().meshes;
-  const meshIndex = meshes.findIndex(mesh => mesh.morphTargets?.targets?.length);
+  const meshIndex = meshes.findIndex(mesh => ((mesh.morphTargets ?? {}).targets ?? {}).length);
   assert.ok(meshIndex >= 0, "the head has facial morph targets");
   const mesh = meshes[meshIndex];
   const targets = mesh.morphTargets.targets;
@@ -56,7 +56,7 @@ test("every LOD carries one deformation amount per morph target, Carbon's larges
   }
   assert.ok(geometry.GetMeshLod__LodIndex(meshIndex, 0).morphTargetDeformationAmounts.some(amount => amount > 0));
 
-  const plain = meshes.findIndex(other => !other.morphTargets?.targets?.length);
+  const plain = meshes.findIndex(other => !((other.morphTargets ?? {}).targets ?? {}).length);
   if (plain >= 0)
   {
     assert.deepEqual(geometry.GetMeshLod__LodIndex(plain, 0).morphTargetDeformationAmounts, [], "a mesh without morphs gets empty tables, as Carbon's empty vectors");
@@ -68,7 +68,7 @@ test("Tr2MeshBase.GetBounds grows by the loaded morph amounts (Tr2MeshBase.cpp:2
   const geometry = new TriGeometryRes();
   geometry.ReadCMFFile(await AsCmf(HEAD));
   prepareResourceFixture(geometry);
-  const meshIndex = geometry.GetCMFData().meshes.findIndex(mesh => mesh.morphTargets?.targets?.length);
+  const meshIndex = geometry.GetCMFData().meshes.findIndex(mesh => ((mesh.morphTargets ?? {}).targets ?? {}).length);
   const mesh = new Tr2Mesh();
   mesh.SetGeometryRes(geometry);
   mesh.meshIndex = meshIndex;
@@ -94,7 +94,7 @@ async function FaceGeometry()
   const geometry = new TriGeometryRes();
   geometry.ReadCMFFile(await AsCmf(FACE));
   prepareResourceFixture(geometry);
-  const meshIndex = geometry.GetCMFData().meshes.findIndex(mesh => (mesh.morphTargets?.targets ?? []).some(target => target.name.endsWith("Shape")));
+  const meshIndex = geometry.GetCMFData().meshes.findIndex(mesh => ((mesh.morphTargets ?? {}).targets ?? []).some(target => target.name.endsWith("Shape")));
   return { geometry, meshIndex };
 }
 

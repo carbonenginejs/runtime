@@ -46,13 +46,13 @@ function assertRemoved(notify, owner, resource, slots)
 
 const discovered = getClassRegistrations().filter(({ type }) =>
   type !== IBlueAsyncResNotifyTarget && typeof type.prototype.RemoveCachedData === "function");
-const owners = discovered.filter(({ type }) => !(((ClassInfo.getData(type)?.flags ?? 0) & 1) !== 0));
+const owners = discovered.filter(({ type }) => !((((ClassInfo.getData(type) ?? {}).flags ?? 0) & 1) !== 0));
 
 test("resource-owner discovery has concrete registered classes", () =>
 {
   assert.ok(owners.length > 0);
   assert.ok(owners.some(({ type }) => !Object.hasOwn(type.prototype, "RemoveCachedData")), "include inherited handlers");
-  for (const { name, type } of discovered.filter(({ type }) => (((ClassInfo.getData(type)?.flags ?? 0) & 1) !== 0)))
+  for (const { name, type } of discovered.filter(({ type }) => ((((ClassInfo.getData(type) ?? {}).flags ?? 0) & 1) !== 0)))
   {
     // Tr2GrannyTrack's ResetTracks is pure virtual. Exercise its real callback
     // on registered concrete subclasses, without replacing the abstract method.
@@ -83,7 +83,7 @@ for (const { name, type: Owner } of owners)
     const owner = new Owner();
     const slots = rowsOf(Owner).flatMap(field =>
     {
-      const Resource = getRegisteredConstructor(field.edgeType?.[0] ?? null);
+      const Resource = getRegisteredConstructor((field.edgeType ?? [])[0] ?? null);
       return Resource && (Resource === BlueAsyncRes || Resource.prototype instanceof BlueAsyncRes)
         ? [{ key: field.name, Resource }] : [];
     });

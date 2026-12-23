@@ -15,8 +15,8 @@ test("production format worker returns the same cjstables for JSONL, SQLite and 
         postMessage(message, transfer) { thread.postMessage(message, transfer); },
         terminate() { void thread.terminate(); }
     };
-    thread.on("message", data => adapter.onmessage?.({ data }));
-    thread.on("error", error => adapter.onerror?.({ error }));
+    thread.on("message", data => adapter.onmessage ? adapter.onmessage({ data }) : undefined);
+    thread.on("error", error => adapter.onerror ? adapter.onerror({ error }) : undefined);
     const loader = new CjsResManWorkerLoader({ worker: adapter });
     t.after(async () => { loader.Disable(); await thread.terminate(); });
     const fsd = fsdFixture();

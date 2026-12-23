@@ -285,9 +285,9 @@ test(
                         differences.push(`${target}#${index} ${pass.passKey}: programs differ`);
                     }
 
-                    const expectedLayout = unit.layouts
-                        .find((entry) => entry.key === pass.passKey)?.bindGroups ?? null;
-                    const actualLayout = wirePass.layouts[0]?.bindGroups ?? null;
+                    const expectedLayout = (unit.layouts
+                        .find((entry) => entry.key === pass.passKey) ?? {}).bindGroups ?? null;
+                    const actualLayout = (wirePass.layouts[0] ?? {}).bindGroups ?? null;
                     if (canonical(expectedLayout) !== canonical(actualLayout))
                     {
                         differences.push(`${target}#${index} ${pass.passKey}: layouts differ`);
@@ -391,7 +391,7 @@ test("the analysis and metadata views describe the same permutation identically"
     assert.ok(container.Read(built.bytes, { sourcePath: "views" }));
 
     const axisDefaults = container.carbon.permutations.map(
-        (axis) => axis.options[axis.defaultOption]?.value ?? null
+        (axis) => (axis.options[axis.defaultOption] ?? {}).value ?? null
     );
     let sawNonDefault = false;
 

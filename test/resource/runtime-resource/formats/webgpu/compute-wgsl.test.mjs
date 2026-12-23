@@ -1565,7 +1565,7 @@ function sortStepIr(minorVersion)
 function sortInnerInstruction(minorVersion, offset, opcodeName, operands = [], values = {})
 {
     const externalStructuredLoad = opcodeName === "ld_structured"
-        && operands[3]?.typeName === "uav";
+        && (operands[3] ?? {}).typeName === "uav";
     const loadKind = opcodeName === "ld"
         ? "typed"
         : externalStructuredLoad
@@ -2147,8 +2147,8 @@ test("compute lowering canonicalizes the exact SM5.0 and finite SM5.1 create-his
         assert.deepEqual(typed.bindings.map((binding) => ({
             symbol: binding.generatedSymbol,
             type: binding.type,
-            bufferType: binding.buffer?.type ?? null,
-            minBindingSize: binding.buffer?.minBindingSize ?? null,
+            bufferType: (binding.buffer ?? {}).type ?? null,
+            minBindingSize: (binding.buffer ?? {}).minBindingSize ?? null,
             texture: binding.texture ?? null
         })), [
             {
@@ -2391,7 +2391,7 @@ test("create-histograms compute fails closed on both schedules, numeric modifier
     assert.throws(() => lowerTampered(0, (ir) =>
     {
         const read = ir.instructions.find((instruction) =>
-            instruction.dataflow?.reads?.some((entry) => entry.refs?.length));
+            (instruction.dataflow ?? {}).reads == null ? undefined : instruction.dataflow.reads.some((entry) => (entry.refs ?? {}).length));
         read.dataflow.reads[0].refs[0].valueId = "value-does-not-exist";
     }), /CFG, SSA, or type metadata is inconsistent/u);
 
@@ -2857,7 +2857,7 @@ test("merge-histograms compute profile fails closed on declarations, body, barri
     assert.throws(() => lowerTampered(0, (ir) =>
     {
         const read = ir.instructions.find((instruction) =>
-            instruction.dataflow?.reads?.some((entry) => entry.refs?.length));
+            (instruction.dataflow ?? {}).reads == null ? undefined : instruction.dataflow.reads.some((entry) => (entry.refs ?? {}).length));
         read.dataflow.reads[0].refs[0].valueId = "value-does-not-exist";
     }), /CFG, SSA, or type metadata is inconsistent/u);
 
@@ -3503,7 +3503,7 @@ test("older exact SM5.0 compute profiles reject inconsistent numeric extension m
         {
             const program = structuredClone(makeProgram());
             const loadInstruction = program.instructions.find((entry) =>
-                entry.extensions?.length === 2);
+                (entry.extensions ?? {}).length === 2);
             assert.ok(loadInstruction, `${profileName} has no SM5.0 resource load`);
             mutate(loadInstruction.extensions);
             assert.throws(
@@ -5404,11 +5404,11 @@ test("genuine SM5.0 particle emit lowers with guarded signed atomic and complete
         /bitcast<i32>\(r7\.y\) >= bitcast<i32>\(0x00000000u\)/u
     );
     assert.equal(
-        result.code.match(/workgroupBarrier\(\);/gu)?.length,
+        (result.code.match(/workgroupBarrier\(\);/gu) ?? {}).length,
         1
     );
     assert.equal(
-        result.code.match(/cb3\[min\(cb_row_\d+, 4095u\)\]/gu)?.length,
+        (result.code.match(/cb3\[min\(cb_row_\d+, 4095u\)\]/gu) ?? {}).length,
         7
     );
     assert.match(
@@ -5424,8 +5424,8 @@ test("genuine SM5.0 particle emit lowers with guarded signed atomic and complete
         /if \(r7\.y < \(arrayLength\(&u0\) \/ 8u\)\)/u
     );
     assert.equal(
-        result.code.match(/u0\[\(record_word_base \+ [0-7]u\)\] = r[89]\.[xyzw];/gu)
-            ?.length,
+        (result.code.match(/u0\[\(record_word_base \+ [0-7]u\)\] = r[89]\.[xyzw];/gu) ?? {})
+            .length,
         8
     );
     assert.ok(

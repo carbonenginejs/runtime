@@ -437,7 +437,7 @@ class FakeWorker
   }
 
   removeEventListener(type, listener) {
-    this.listeners.get(type)?.delete(listener);
+    (this.listeners.get(type) ?? new Set()).delete(listener);
   }
 
   postMessage(message, transfer = []) {

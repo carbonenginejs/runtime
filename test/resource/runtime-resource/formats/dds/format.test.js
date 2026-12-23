@@ -472,7 +472,7 @@ function makeBc7Block(mode, options = {})
     }
 
     const pBitCount = info.endpointPBits ? info.subsets * 2 : (info.sharedPBits ? info.subsets : 0);
-    for (let i = 0; i < pBitCount; i++) write(options.pBits?.[i] ?? 1, 1);
+    for (let i = 0; i < pBitCount; i++) write((options.pBits ?? [])[i] ?? 1, 1);
 
     if (info.secondaryIndexBits)
     {

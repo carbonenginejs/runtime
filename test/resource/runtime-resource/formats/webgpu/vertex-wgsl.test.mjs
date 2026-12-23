@@ -565,7 +565,7 @@ test("structured skinning lowers signed indices and typeless SRV words for SM5.0
         minBindingSize: 48
     });
     assert.match(dx11.code, /let (value\d+): u32 = bitcast<u32>\(\(bitcast<i32>\(input\.input1\.x\) \+ bitcast<i32>\(cb3\[26\]\.x\)\)\);/u);
-    const index = /let (value\d+): u32 = bitcast<u32>/u.exec(dx11.code)?.[1];
+    const index = (/let (value\d+): u32 = bitcast<u32>/u.exec(dx11.code) ?? [])[1];
     assert(index);
     assert.match(dx11.code, new RegExp(`min\\(\\(\\(${index}\\) \\* 12u\\) \\+ 4u, arrayLength\\(&t0\\) - 1u\\)`, "u"));
     assert.match(dx11.code, new RegExp(`min\\(\\(\\(${index}\\) \\* 12u\\) \\+ 6u, arrayLength\\(&t0\\) - 1u\\)`, "u"));
@@ -756,7 +756,7 @@ test("vertex rcp lowers dynamic values with modifiers before result saturation",
     const shader = CjsWebgpuFormat.buildWgsl(vertexRcpProgram(source, { saturate: true }), {
         source: "synthetic-vertex-rcp-dynamic"
     });
-    const expression = shader.program.statements.find((entry) => entry.dxbcOffset === 2)?.expression.code;
+    const expression = (shader.program.statements.find((entry) => entry.dxbcOffset === 2) ?? { expression: {} }).expression.code;
     assert.equal(expression,
         "clamp((vec4<f32>(1.0) / vec4<f32>(-(abs(input.input0.z)), -(abs(input.input0.z)), -(abs(input.input0.z)), -(abs(input.input0.z)))), vec4<f32>(0.0), vec4<f32>(1.0))");
 });
@@ -768,15 +768,15 @@ test("vertex rcp validates only consumed immediate lanes and replicates scalar w
     const shader = CjsWebgpuFormat.buildWgsl(vertexRcpProgram(source, { mask: "xz" }), {
         source: "synthetic-vertex-rcp-consumed-lanes"
     });
-    const expression = shader.program.statements.find((entry) => entry.dxbcOffset === 2)?.expression.code;
+    const expression = (shader.program.statements.find((entry) => entry.dxbcOffset === 2) ?? { expression: {} }).expression.code;
     assert.equal(expression,
         "(vec2<f32>(1.0) / vec2<f32>(bitcast<f32>(0x00800000u), bitcast<f32>(0x7f7fffffu)))");
 
     const replicated = CjsWebgpuFormat.buildWgsl(
         vertexRcpProgram(immediate([ 0x3f000000 ]), { mask: "xyz" })
     );
-    const replicatedExpression = replicated.program.statements
-        .find((entry) => entry.dxbcOffset === 2)?.expression.code;
+    const replicatedExpression = (replicated.program.statements
+        .find((entry) => entry.dxbcOffset === 2) ?? { expression: {} }).expression.code;
     assert.equal(replicatedExpression,
         "(vec3<f32>(1.0) / vec3<f32>(bitcast<f32>(0x3f000000u), bitcast<f32>(0x3f000000u), bitcast<f32>(0x3f000000u)))");
 
@@ -804,8 +804,8 @@ test("vertex rcp rejects non-portable immediate exponent classes", () =>
     const normalBoundaries = CjsWebgpuFormat.buildWgsl(vertexRcpProgram(
         immediate([ 0x00800000, 0x7f7fffff, 0x80800000, 0xff7fffff ])
     ));
-    const expression = normalBoundaries.program.statements
-        .find((entry) => entry.dxbcOffset === 2)?.expression.code;
+    const expression = (normalBoundaries.program.statements
+        .find((entry) => entry.dxbcOffset === 2) ?? { expression: {} }).expression.code;
     for (const bits of [ "0x00800000u", "0x7f7fffffu", "0x80800000u", "0xff7fffffu" ])
     {
         assert.match(expression, new RegExp(bits, "u"));
@@ -860,7 +860,7 @@ test("vertex lowering materializes output writes that are read later", () =>
 {
     const decoded = arithmeticVertex();
     const outputWrite = decoded.instructions.findIndex((entry) =>
-        entry.opcodeName === "mov" && entry.operands[0]?.typeName === "output");
+        entry.opcodeName === "mov" && (entry.operands[0] ?? {}).typeName === "output");
     decoded.instructions.splice(outputWrite + 1, 0, instruction(47, "mov", [
         register("temp", 4, { mask: "x" }),
         register("output", 0, { selected: "x" })
