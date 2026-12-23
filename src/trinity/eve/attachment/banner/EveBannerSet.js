@@ -342,7 +342,7 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    * Carbon GetBatches (cpp:185-217): one batch of every banner, additive (or
    * picking when pickable), not until the primary texture has loaded.
    *
-   * @adapted
+   * @adapted Ours: asks the set and its effect IsGood first, which renews their device resources.
    * @carbon
    * @param {ITriRenderBatchAccumulator} batches The accumulator that receives the batch.
    * @param {number} batchType A TriBatchType value; only additive and picking draw.
