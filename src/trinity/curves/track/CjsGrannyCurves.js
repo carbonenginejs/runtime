@@ -303,7 +303,8 @@ export class CjsGrannyCurves
    * shared by every player of the track's resource (keyed by the track object its decoded graph owns). Each curve
    * is null when it does not decode, else `{ curve, constant, keyed }`:
    * - `constant`, the float32 value of a curve whose every sample copies its first control (one knot or one
-   *   control, not keyframed), already normalized for an orientation as the per-frame sample normalizes it;
+   *   control, not keyframed), or whose every control equals its first exactly (_isFlat), already normalized for an
+   *   orientation as the per-frame sample normalizes it;
    * - `keyed`, a non-keyframed curve with knots and controls, sampled with a resumed knot search;
    * - otherwise the generic sample.
    *
@@ -384,7 +385,8 @@ export class CjsGrannyCurves
     const usable = !!curve.knots && !!curve.controls && !!curve.dimension && curve.knots.length > 0 && curve.controls.length >= curve.dimension;
     const single = usable && !curve.keyframed && (curve.knots.length === 1 || curve.controls.length === curve.dimension);
     let constant = null;
-    if (single || (usable && tolerance > 0 && CjsGrannyCurves._isWithinTolerance(curve, normalize, tolerance)))
+    if (single || (usable && (CjsGrannyCurves._isFlat(curve)
+      || tolerance > 0 && CjsGrannyCurves._isWithinTolerance(curve, normalize, tolerance))))
     {
       constant = new Float32Array(curve.dimension);
       CjsGrannyCurves._copyControl(constant, curve, 0);
@@ -438,6 +440,25 @@ export class CjsGrannyCurves
 
       // Written so a NaN (a zero-length quaternion) fails.
       if (!(error <= limit)) return false;
+    }
+    return true;
+  }
+
+  /**
+   * Ours: whether every control of a curve equals its first control exactly (`Object.is`, so -0 and 0 differ). Its
+   * sample at any time blends equal controls with weights that sum to 1, which rounds back to that control when
+   * written to the float32 `out`, so holding it at its first control writes the same values. Most of a character
+   * clip's scale-shear curves, and many of its position and orientation curves, are flat.
+   *
+   * @param {{controls: ArrayLike<number>, dimension: number}} curve A decoded curve with at least one control.
+   * @returns {boolean} Whether the curve can be held at its first control.
+   */
+  static _isFlat(curve)
+  {
+    const { controls, dimension } = curve;
+    for (let index = dimension; index < controls.length; index++)
+    {
+      if (!Object.is(controls[index], controls[index % dimension])) return false;
     }
     return true;
   }
