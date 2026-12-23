@@ -31,10 +31,8 @@ import { Tr2RuntimeTextureParameter } from "./parameter/Tr2RuntimeTextureParamet
 import { Tr2Vector2Parameter } from "./parameter/Tr2Vector2Parameter.js";
 import { Tr2Vector3Parameter } from "./parameter/Tr2Vector3Parameter.js";
 import { Tr2Vector4Parameter } from "./parameter/Tr2Vector4Parameter.js";
-import { TriFloatArrayParameter } from "./parameter/TriFloatArrayParameter.js";
 import { TriTextureParameter } from "./parameter/TriTextureParameter.js";
 import { TriVariableParameter } from "./parameter/TriVariableParameter.js";
-import { TriVector4 } from "./parameter/TriVector4.js";
 import { hashFnv1Floats, hashFnv1String } from "#utils/hash";
 import { CjsTextureArrayBridge } from "./parameter/CjsTextureArrayBridge.js";
 import { ResourceFlags } from "./parameter/ITr2EffectValue.js";
@@ -2473,15 +2471,15 @@ export class Tr2Effect extends Tr2Material
   }
 
   /**
-   * Builds the parameter model matching a reflected shader constant - float
-   * array, matrix, vector or scalar - seeded with the shader-authored defaults;
-   * a 16-component constant whose name contains `Reflection` becomes an
-   * EnvMapTransform variable parameter instead. Returns null for non-FLOAT
-   * constants, which Carbon does not surface as parameters.
+   * Builds the parameter model matching a reflected shader constant - matrix,
+   * vector or scalar - seeded with the shader-authored defaults; a 16-component
+   * constant whose name contains `Reflection` becomes an EnvMapTransform
+   * variable parameter instead. Returns null for non-FLOAT constants, which
+   * Carbon does not surface as parameters, and for arrays.
    *
    * @param {object} constant The reflected constant.
    * @param {ArrayBufferView} constantValues The stage's constant default values.
-   * @returns {ITriEffectParameter|null} The parameter, or null for a non-float constant.
+   * @returns {ITriEffectParameter|null} The parameter, or null for a non-float or array constant.
    */
   static convertEffectConstant(constant, constantValues)
   {
@@ -2496,17 +2494,11 @@ export class Tr2Effect extends Tr2Material
     const name = constant.name ?? "";
     const dimension = Number(constant.dimension ?? 1);
     const elements = Number(constant.elements ?? 1);
+    // CE-441, fixed upstream in trinity b239aafe0: arrays have no parameter type and keep the default values the
+    // shader declares (Tr2Effect.cpp:132-136); Carbon at a0d47196 made a TriFloatArrayParameter.
     if (elements > 1)
     {
-      const parameter = new TriFloatArrayParameter();
-      parameter.name = name;
-      parameter.value = Array.from({ length: elements }, (_, index) =>
-      {
-        const row = new TriVector4();
-        row.data = Tr2Effect.readVector4(constant, constantValues, index);
-        return row;
-      });
-      return parameter;
+      return null;
     }
     if (dimension === 16 && name.includes("Reflection"))
     {

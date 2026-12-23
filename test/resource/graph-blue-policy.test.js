@@ -197,7 +197,7 @@ test("a live object is told OnModified once, with its changed NOTIFY members in 
 
 test("a live IInitialize object is told OnModified and never initialised", () =>
 {
-  const parameter = create("TriFloatArrayParameter");
+  const parameter = create("TriVariableParameter");
   const told = spy(parameter);
 
   parameter.SetValues({ name: "x" });

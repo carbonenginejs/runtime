@@ -98,7 +98,6 @@
     "src/trinity/shader/parameter/Tr2Vector2Parameter.js": 2,
     "src/trinity/shader/parameter/Tr2Vector3Parameter.js": 2,
     "src/trinity/shader/parameter/Tr2Vector4Parameter.js": 1,
-    "src/trinity/shader/parameter/TriFloatArrayParameter.js": 1,
     "src/trinity/shader/parameter/TriTextureParameter.js": 1,
     "src/trinity/shader/parameter/TriVariableParameter.js": 2,
     "src/trinityal/Tr2DeviceResourceAL/Tr2BaseDeviceResourceAL.js": 1,

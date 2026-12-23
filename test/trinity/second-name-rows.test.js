@@ -8,7 +8,6 @@ import { Tr2Matrix4Parameter } from "../../npm/dist/trinity/shader/parameter/Tr2
 import { Tr2Vector2Parameter } from "../../npm/dist/trinity/shader/parameter/Tr2Vector2Parameter.js";
 import { Tr2Vector3Parameter } from "../../npm/dist/trinity/shader/parameter/Tr2Vector3Parameter.js";
 import { Tr2Vector4Parameter } from "../../npm/dist/trinity/shader/parameter/Tr2Vector4Parameter.js";
-import { TriFloatArrayParameter } from "../../npm/dist/trinity/shader/parameter/TriFloatArrayParameter.js";
 import { TriTextureParameter } from "../../npm/dist/trinity/shader/parameter/TriTextureParameter.js";
 import { TriVariableParameter } from "../../npm/dist/trinity/shader/parameter/TriVariableParameter.js";
 import { TriStepRenderTexture } from "../../npm/dist/trinity/renderJob/step/TriStepRenderTexture.js";
@@ -34,7 +33,7 @@ function rowTargets(Class, names)
 
 test("usedByCurrentTechnique holds m_isUsedByEffect and usedByCurrentEffect, its second name, reads it", () =>
 {
-    for (const Class of [ Tr2Matrix4Parameter, Tr2Vector2Parameter, Tr2Vector3Parameter, Tr2Vector4Parameter, TriFloatArrayParameter,
+    for (const Class of [ Tr2Matrix4Parameter, Tr2Vector2Parameter, Tr2Vector3Parameter, Tr2Vector4Parameter,
         TriTextureParameter, TriVariableParameter ])
     {
         // usedByCurrentEffect sits on an accessor, so its row is not among memberRows: read the Blue rows.

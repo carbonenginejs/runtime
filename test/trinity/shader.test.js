@@ -15,7 +15,7 @@ composeStubResMan();
 import test from "node:test";
 import { readFile, readdir } from "node:fs/promises";
 import { deepEqual } from "node:assert/strict";
-import { Tr2VariableStore, Tr2Effect, Tr2EffectConstant, Tr2EffectDefine, Tr2EffectDescription, Tr2EffectLibrary, Tr2EffectLibraryParameters, Tr2EffectParameterAnnotation, Tr2EffectPassParameters, Tr2EffectResource, Tr2EffectStageInput, Tr2EffectTechnique, Tr2EffectTechniqueInputs, Tr2FloatParameter, Tr2GeometryBufferParameter, Tr2Material, Tr2MaterialStageInput, Tr2Matrix4Parameter, Tr2Pass, Tr2RuntimeTextureParameter, Tr2SamplerOverride, Tr2SamplerSetup, Tr2Shader, Tr2ShaderBuffer, Tr2TextureAnimationParameter, Tr2Vector2Parameter, Tr2Vector3Parameter, Tr2Vector4Parameter, TriFloatArrayParameter, TriTextureParameter, TriTransformParameter, TriVariableParameter, TriVector4 } from "../../npm/dist/trinity/index.js";
+import { Tr2VariableStore, Tr2Effect, Tr2EffectConstant, Tr2EffectDefine, Tr2EffectDescription, Tr2EffectLibrary, Tr2EffectLibraryParameters, Tr2EffectParameterAnnotation, Tr2EffectPassParameters, Tr2EffectResource, Tr2EffectStageInput, Tr2EffectTechnique, Tr2EffectTechniqueInputs, Tr2FloatParameter, Tr2GeometryBufferParameter, Tr2Material, Tr2MaterialStageInput, Tr2Matrix4Parameter, Tr2Pass, Tr2RuntimeTextureParameter, Tr2SamplerOverride, Tr2SamplerSetup, Tr2Shader, Tr2ShaderBuffer, Tr2TextureAnimationParameter, Tr2Vector2Parameter, Tr2Vector3Parameter, Tr2Vector4Parameter, TriTextureParameter, TriTransformParameter, TriVariableParameter } from "../../npm/dist/trinity/index.js";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { vec2 } from "../../npm/dist/global/math/vec2.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
@@ -142,7 +142,7 @@ test("sampler overrides preserve Carbon structure and AddSamplerOverride default
 
 test("promoted shader parameters expose source-backed Carbon metadata", () =>
 {
-  const constructors = [Tr2FloatParameter, Tr2Vector2Parameter, Tr2Vector3Parameter, Tr2Vector4Parameter, Tr2Matrix4Parameter, Tr2RuntimeTextureParameter, TriTextureParameter, TriVector4, TriFloatArrayParameter];
+  const constructors = [Tr2FloatParameter, Tr2Vector2Parameter, Tr2Vector3Parameter, Tr2Vector4Parameter, Tr2Matrix4Parameter, Tr2RuntimeTextureParameter, TriTextureParameter];
   for (const ctor of constructors)
   {
     new ctor();
@@ -150,8 +150,6 @@ test("promoted shader parameters expose source-backed Carbon metadata", () =>
   assertEquals(getRegisteredConstructor("Tr2FloatParameter"), Tr2FloatParameter);
   assertEquals(getRegisteredConstructor("Tr2RuntimeTextureParameter"), Tr2RuntimeTextureParameter);
   assertEquals(getRegisteredConstructor("TriTextureParameter"), TriTextureParameter);
-  assertEquals(getRegisteredConstructor("TriVector4"), TriVector4);
-  assertEquals(getRegisteredConstructor("TriFloatArrayParameter"), TriFloatArrayParameter);
   assertEquals(getRegisteredConstructor("CjsParameter"), null);
   assertEquals(Object.getPrototypeOf(Tr2FloatParameter), ITriEffectParameter);
   // The persisted row is an attribute over the _value accessor, which the schema keeps as a property record.
@@ -163,54 +161,16 @@ test("promoted shader parameters expose source-backed Carbon metadata", () =>
   assertEquals(VarEntry.typeNameOf(fieldRow(Tr2Matrix4Parameter, "value")), "mat4");
   assertEquals(VarEntry.typeNameOf(fieldRow(TriTextureParameter, "resourcePath")), "path");
   assertEquals((fieldRow(Tr2RuntimeTextureParameter, "texture").structClass ?? fieldRow(Tr2RuntimeTextureParameter, "texture").edgeType?.[0] ?? null), "ITr2TextureProvider");
-  assertEquals(VarEntry.typeNameOf(fieldRow(TriVector4, "data")), "vec4");
-  assertEquals(VarEntry.typeNameOf(fieldRow(TriFloatArrayParameter, "value")), "list");
-  const sourceBackedMethods = [[Tr2FloatParameter, "GetParameterName", "implemented"], [Tr2FloatParameter, "GetValue", "implemented"], [Tr2FloatParameter, "SetValue", "implemented"], [Tr2FloatParameter, "IsRerouted", "implemented"], [Tr2FloatParameter, "SetDestination", "adapted"], [Tr2FloatParameter, "GetDestination", "adapted"], [Tr2FloatParameter, "RegisterBinding", "adapted"], [Tr2FloatParameter, "UnregisterBinding", "implemented"], [Tr2FloatParameter, "RebuildEffectHandles", "implemented"], [Tr2FloatParameter, "Initialize", "implemented"], [Tr2FloatParameter, "CopyValueToEffect", "adapted"], [Tr2Vector2Parameter, "GetValue", "adapted"], [Tr2Vector3Parameter, "GetValue", "adapted"], [Tr2Vector4Parameter, "RebuildEffectHandles", "implemented"], [Tr2Matrix4Parameter, "SetDestination", "adapted"], [Tr2RuntimeTextureParameter, "Create", "implemented"], [Tr2RuntimeTextureParameter, "GetParameterName", "implemented"], [Tr2RuntimeTextureParameter, "OnModified", "adapted"], [Tr2RuntimeTextureParameter, "RebuildEffectHandles", "notImplemented"], [Tr2RuntimeTextureParameter, "SetTextureProvider", "implemented"], [Tr2RuntimeTextureParameter, "GetTextureProvider", "implemented"], [Tr2RuntimeTextureParameter, "SetUavMipLevel", "implemented"], [TriTextureParameter, "GetResourcePath", "implemented"], [TriTextureParameter, "SetResource", "adapted"], [TriTextureParameter, "SupportsDirtyNotification", "implemented"], [TriTextureParameter, "UsedWithScreenSize", "adapted"], [TriTextureParameter, "OnTextureChanged", "adapted"], [TriFloatArrayParameter, "GetParameterName", "implemented"], [TriFloatArrayParameter, "Initialize", "implemented"], [TriFloatArrayParameter, "OnModified", "adapted"], [TriFloatArrayParameter, "RebuildEffectHandles", "implemented"], [TriFloatArrayParameter, "CopyValueToEffect", "adapted"]];
+  const sourceBackedMethods = [[Tr2FloatParameter, "GetParameterName", "implemented"], [Tr2FloatParameter, "GetValue", "implemented"], [Tr2FloatParameter, "SetValue", "implemented"], [Tr2FloatParameter, "IsRerouted", "implemented"], [Tr2FloatParameter, "SetDestination", "adapted"], [Tr2FloatParameter, "GetDestination", "adapted"], [Tr2FloatParameter, "RegisterBinding", "adapted"], [Tr2FloatParameter, "UnregisterBinding", "implemented"], [Tr2FloatParameter, "RebuildEffectHandles", "implemented"], [Tr2FloatParameter, "Initialize", "implemented"], [Tr2FloatParameter, "CopyValueToEffect", "adapted"], [Tr2Vector2Parameter, "GetValue", "adapted"], [Tr2Vector3Parameter, "GetValue", "adapted"], [Tr2Vector4Parameter, "RebuildEffectHandles", "implemented"], [Tr2Matrix4Parameter, "SetDestination", "adapted"], [Tr2RuntimeTextureParameter, "Create", "implemented"], [Tr2RuntimeTextureParameter, "GetParameterName", "implemented"], [Tr2RuntimeTextureParameter, "OnModified", "adapted"], [Tr2RuntimeTextureParameter, "RebuildEffectHandles", "notImplemented"], [Tr2RuntimeTextureParameter, "SetTextureProvider", "implemented"], [Tr2RuntimeTextureParameter, "GetTextureProvider", "implemented"], [Tr2RuntimeTextureParameter, "SetUavMipLevel", "implemented"], [TriTextureParameter, "GetResourcePath", "implemented"], [TriTextureParameter, "SetResource", "adapted"], [TriTextureParameter, "SupportsDirtyNotification", "implemented"], [TriTextureParameter, "UsedWithScreenSize", "adapted"], [TriTextureParameter, "OnTextureChanged", "adapted"]];
   for (const [ctor, methodName, status] of sourceBackedMethods)
   {
     assertCarbonMethod(ctor, methodName, status);
   }
 });
-test("shader TriFloatArrayParameter copies vector4 rows as graph data", () =>
-{
-  const parameter = new TriFloatArrayParameter();
-  parameter.name = "LightProbe";
-  parameter.value = [Object.assign(new TriVector4(), {
-    data: vec4.fromValues(1, 2, 3, 4)
-  }), Object.assign(new TriVector4(), {
-    data: vec4.fromValues(5, 6, 7, 8)
-  })];
-  assertEquals(parameter.GetParameterName(), "LightProbe");
-  assert(parameter.Initialize());
-  const fullCopy = new Float32Array(8);
-  parameter.CopyValueToEffect(null, fullCopy, 32);
-  assertAlmostEquals(fullCopy[0], 1);
-  assertAlmostEquals(fullCopy[3], 4);
-  assertAlmostEquals(fullCopy[4], 5);
-  assertAlmostEquals(fullCopy[7], 8);
-  const shortCopy = new Float32Array(5);
-  parameter.CopyValueToEffect(null, shortCopy, 20);
-  assertAlmostEquals(shortCopy[0], 1);
-  assertAlmostEquals(shortCopy[4], 5);
-  // Carbon copies each row whole before it tests the size, so a 20-byte size would take both rows (cpp:66-75); the
-  // port fixes Carbon known defect CE-441 and copies five floats, the last row partial.
-  const overrun = new Float32Array(8);
-  parameter.CopyValueToEffect(null, overrun, 20);
-  assertAlmostEquals(overrun[4], 5);
-  assertEquals(overrun[5], 0);
-  assertEquals(overrun[7], 0);
-  parameter.RebuildEffectHandles(shaderReflection({
-    constants: [{ name: "LightProbe" }]
-  }));
-  assert(parameter.usedByCurrentEffect);
-  parameter.name = "Missing";
-  parameter._OnNotifyMember();
-  assert(!parameter.usedByCurrentEffect);
-});
 test("promoted shader classes are skipped by generated shader barrels", async () =>
 {
   const resourceOwnedClassNames = ["Tr2EffectConstant", "Tr2EffectDefine", "Tr2EffectDescription", "Tr2EffectLibrary", "Tr2EffectParameterAnnotation", "Tr2EffectResource", "Tr2EffectStageInput", "Tr2EffectTechnique", "Tr2Pass", "Tr2SamplerSetup", "Tr2Shader"];
-  const trinityOwnedClassNames = ["Tr2ConstantEffectParameter", "Tr2DataTextureManager", "Tr2Effect", "Tr2EffectLibraryParameters", "Tr2EffectParam", "Tr2EffectPassParameters", "Tr2EffectStateManager", "Tr2EffectTechniqueInputs", "Tr2FloatParameter", "Tr2GeometryBufferParameter", "Tr2Material", "Tr2MaterialStageInput", "Tr2Matrix4Parameter", "Tr2RuntimeTextureParameter", "Tr2SamplerOverride", "Tr2SamplerOverrideData", "Tr2ShaderBuffer", "Tr2ShaderOption", "Tr2SharedConstantBuffers", "Tr2TextureAnimationParameter", "Tr2Vector2Parameter", "Tr2Vector3Parameter", "Tr2Vector4Parameter", "TriFloatArrayParameter", "TriTextureParameter", "TriTransformParameter", "TriVariableParameter", "TriVector4"];
+  const trinityOwnedClassNames = ["Tr2ConstantEffectParameter", "Tr2DataTextureManager", "Tr2Effect", "Tr2EffectLibraryParameters", "Tr2EffectParam", "Tr2EffectPassParameters", "Tr2EffectStateManager", "Tr2EffectTechniqueInputs", "Tr2FloatParameter", "Tr2GeometryBufferParameter", "Tr2Material", "Tr2MaterialStageInput", "Tr2Matrix4Parameter", "Tr2RuntimeTextureParameter", "Tr2SamplerOverride", "Tr2SamplerOverrideData", "Tr2ShaderBuffer", "Tr2ShaderOption", "Tr2SharedConstantBuffers", "Tr2TextureAnimationParameter", "Tr2Vector2Parameter", "Tr2Vector3Parameter", "Tr2Vector4Parameter", "TriTextureParameter", "TriTransformParameter", "TriVariableParameter"];
   const classNames = [...trinityOwnedClassNames, ...resourceOwnedClassNames];
   const summary = JSON.parse(await readFile("src/trinity/generated/summary.json", "utf8"));
   const skipped = new Set((summary.skipped || []).map(item => `${item.family}/${item.className}`));
