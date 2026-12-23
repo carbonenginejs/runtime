@@ -871,7 +871,9 @@ export class BehaviorGroup extends IInitialize
    * @param {Float32Array} data The ship instance stream to fill.
    * @param {mat4} _parentWorldLocation The parent's world transform; unused.
    * @param {number} [offset] Float offset in data where this group's rows start.
-   * @adapted typed arrays for views: a Float32Array and float offset replace the byte pointer.
+   * @adapted typed arrays for views: a Float32Array and float offset replace the byte pointer, and one fill zeroes
+   *   the group's rows where Carbon zeroes them per agent. No scope-exit destructors: try/finally ends the telemetry
+   *   zone.
    * @carbon
    */
   GetShipInfoForBuffer(data, _parentWorldLocation, offset = 0)
@@ -921,7 +923,10 @@ export class BehaviorGroup extends IInitialize
    * @param {Float32Array} data The booster instance stream to fill.
    * @param {mat4} parentWorldLocation The parent's world transform, used for the lights and flares.
    * @param {number} [offset] Float offset in data where this group's rows start.
-   * @adapted typed arrays for views: a Float32Array and float offset replace the byte pointer.
+   * @adapted typed arrays for views: a Float32Array and float offset replace the byte pointer, and one fill zeroes
+   *   the group's rows where Carbon zeroes them per agent. JavaScript has no C srand() and rand():
+   *   carbonRandom.crtSrand and triFloatRandom01 supply the per-agent draw. No scope-exit destructors: try/finally ends
+   *   the telemetry zone.
    * @carbon
    */
   GetBoosterInfoForBuffer(data, parentWorldLocation, offset = 0)

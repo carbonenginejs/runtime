@@ -277,7 +277,10 @@ export class SeekTarget extends IBehavior
    *   the last box ends at the box maximum.
    *
    * @returns {boolean} False without a target, a bounding box or a positive longest side; otherwise true.
-   * @adapted Ours: equal longest sides still split; the box count rounds and the last box ends at the maximum.
+   * @adapted Ours: equal longest sides still split; the box count rounds and the last box ends at the maximum. Also
+   *   clears the boxes, the bucket indices and the sorted flag first, returns false for a null target, a failed
+   *   bounding-box read or a longest side that is not finite and positive, makes one box when the second side is not
+   *   positive, and returns true where Carbon returns nothing.
    */
   SplitBoundingBox()
   {

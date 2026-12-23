@@ -417,7 +417,9 @@ export class BehaviorGroupBooster extends IInitialize
    * Carbon SetupQuads updates the templates, retaining already-sized flare
    * records as native vector::resize does. JavaScript stores explicit row fields.
    *
-   * @adapted JavaScript has no structs, so the Quad templates are objects of explicit row fields.
+   * @adapted JavaScript has no structs, so the Quad templates are objects of explicit row fields, with colour and
+   *   brightness kept as numbers. The halo rotation is the module constant HALO_ROTATION, where Carbon assigns
+   *   m_haloMatrix here.
    * @carbon
    */
   SetupQuads()
@@ -583,6 +585,9 @@ export class BehaviorGroupBooster extends IInitialize
    * @param {number} shipBoundingSphereRadius The group's bounding sphere radius; sizes the far ambient flare.
    * @param {number} groupScale The group's scale.
    * @adapted JavaScript has no Float_16: the brightness is kept as a number and packed to half by the quad packer.
+   *   The agent's noise offset is added as agentIndex * 0.01 seconds after the tick conversion, where Carbon adds
+   *   TimeFromMS( agentIndex * 10 ) before it, and the halo matrix is composed from the HALO_ROTATION quaternion where
+   *   Carbon multiplies m_haloMatrix.
    * @carbon
    */
   AddFlare(agentTransform, lod, intensity, agentIndex, shipBoundingSphereRadius, groupScale)
@@ -664,7 +669,9 @@ export class BehaviorGroupBooster extends IInitialize
    * @param {number} instanceDataStride Bytes per instance.
    * @param {number} count Number of instances to draw.
    * @returns {Tr2RenderBatch} The batch; left empty when the booster cannot draw.
-   * @adapted Ours: asks the booster effect IsGood before drawing, which renews its device resources.
+   * @adapted Ours: asks the booster effect IsGood before drawing, which renews its device resources, and returns the
+   *   empty batch when there is no booster effect or no shared vertex resource, neither of which Carbon tests. The
+   *   indices are set from the index allocation's buffer and stride, where Carbon passes the allocation to SetInidices.
    * @carbon
    */
   GetBatch(instanceBuffer, startInstance, instanceDataStride, count)
