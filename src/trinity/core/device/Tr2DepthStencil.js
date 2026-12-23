@@ -58,7 +58,7 @@ import "#consts/renderContext/formats";
     [ be.PROP_RO, "mipCount" ],
     [ be.PROP_RO, "isValid" ],
     [ be.PROP_RO, "isReadable" ],
-    [ be.METHOD, "sharedHandle", be.WRAP ],
+    [ be.METHOD, "sharedHandle", be.WRAP, "GetSharedHandle" ],
     [ be.METHOD, "HasALObject", be.WRAP ]
   ]
 })
@@ -553,13 +553,13 @@ export class Tr2DepthStencil extends ITr2TextureProvider
   }
 
   /**
-   * Carbon method sharedHandle -> GetSharedHandle (MAP_METHOD_AND_WRAP).
+   * Carbon `GetSharedHandle`, exposed as `sharedHandle` (MAP_METHOD_AND_WRAP).
    *
    * @notImplemented
    */
-  sharedHandle(...args)
+  GetSharedHandle(...args)
   {
-    throw new Error("Tr2DepthStencil.sharedHandle is not implemented in CarbonEngineJS.");
+    throw new Error("Tr2DepthStencil.GetSharedHandle is not implemented in CarbonEngineJS.");
   }
 
   /** Carbon's `m_onTextureChange()`. */

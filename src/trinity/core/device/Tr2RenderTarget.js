@@ -86,7 +86,7 @@ function GetUsage(msaaType, flags)
     [ be.PROP_RO, "type" ],
     [ be.PROP_RO, "isValid" ],
     [ be.PROP_RO, "isReadable" ],
-    [ be.METHOD, "sharedHandle", be.WRAP ],
+    [ be.METHOD, "sharedHandle", be.WRAP, "GetSharedHandle" ],
     [ be.METHOD, "HasALObject", be.WRAP ]
   ]
 })
@@ -479,7 +479,7 @@ export class Tr2RenderTarget extends ITr2TextureProvider
    *
    * @implemented
    */
-  sharedHandle()
+  GetSharedHandle()
   {
     return this._renderTarget !== null ? this._renderTarget.GetSharedHandle() : null;
   }
