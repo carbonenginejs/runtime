@@ -68,7 +68,7 @@ test("UpdateScene runs Update with one time, and lights get the simulation time 
     light.curveSets.push({ Update: seconds => times.push(seconds) });
     scene.AddLightSource(light);
     scene.ambientColor.set([ .7, .7, .7, 1 ]);
-    scene.UpdateSceneFromScript(20000000);
+    scene.UpdateScene(20000000);
     assert.deepEqual(read("Scene.AmbientColor"), [ .7, .7, .7, 1 ]);
     // Tr2InteriorLightSource.cpp:146-152: Blue ticks to seconds (TimeAsDouble) for each curve set.
     assert.deepEqual(times, [ 2 ]);

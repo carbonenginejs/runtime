@@ -86,42 +86,43 @@ const UV_ADJUST = mat4.fromValues(0.5, 0, 0, 0, 0, -0.5, 0, 0, 0, 0, 1, 0, 0.5, 
   inherit: [ IInitialize, INotify, IListNotify, ITr2Scene, ITr2MultiPassScene, ITr2PickableScene, Tr2DeviceResource, ITr2VisualizationModeRenderer, ITr2DebugRenderable, IBlueAsyncResNotifyTarget ],
   interfaces: [ ITr2Scene, ITr2MultiPassScene, IInitialize, INotify, ITr2Updateable ],
   members: [
-    [ be.ATTR_CHOOSER, "backgroundCubemapPath", be.READWRITE | be.PERSIST | be.NOTIFY, "blue.TriTextureChooser" ],
-    [ be.ATTR_CHOOSER, "visualizeMethod", be.READWRITE | be.ENUM | be.NOTIFY, "trinity.Tr2InteriorVisualizerMethod" ],
+    [ be.ATTR, "lights", be.READ | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "dynamics", be.READ | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "sunDiffuseColor", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "sunSpecularColor", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "sunDirection", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "ambientColor", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "curveSets", be.READ | be.PERSIST ],
-    [ be.ATTR, "renderShadows", be.READWRITE | be.NOTIFY ],
-    [ be.ATTR, "debugRenderShadowMaps", be.READWRITE | be.NOTIFY ],
-    [ be.ATTR, "shadowCount", be.READWRITE | be.NOTIFY ],
+    [ be.ATTR, "lightRenderTargets", be.READ ],
+    [ be.ATTR, "backgroundEffect", be.READWRITE | be.PERSIST ],
+    [ be.ATTR_CHOOSER, "backgroundCubemapPath", be.READWRITE | be.PERSIST | be.NOTIFY, "blue.TriTextureChooser" ],
+    [ be.ATTR, "backgroundCubemapRes", be.READ ],
+    [ be.ATTR_CHOOSER, "visualizeMethod", be.READWRITE | be.ENUM | be.NOTIFY, "trinity.Tr2InteriorVisualizerMethod" ],
+    [ be.ATTR, "fogColor", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "maxFogAmount", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "minFogDistance", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "maxFogDistance", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "fogColor", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "dynamics", be.READ | be.PERSIST | be.NOTIFY ],
-    [ be.ATTR, "cells", be.READWRITE | be.PERSIST | be.NOTIFY ],
-    [ be.ATTR, "lights", be.READ | be.PERSIST | be.NOTIFY ],
-    [ be.ATTR, "maxFogAmount", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "debugRenderer", be.READWRITE ],
-    [ be.ATTR, "visibilityResults", be.READ ],
-    [ be.ATTR, "ambientColor", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "optimizeShadows", be.READWRITE | be.NOTIFY ],
-    [ be.ATTR, "shadowSize", be.READWRITE | be.NOTIFY ],
-    [ be.ATTR, "lightRenderTargets", be.READ ],
-    [ be.ATTR, "sunDiffuseColor", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "sunDirection", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "sunSpecularColor", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "backgroundCubemapRes", be.READ ],
-    [ be.ATTR, "backgroundEffect", be.READWRITE | be.PERSIST ],
-    [ be.METHOD, "PickObject", be.WRAP_OPTIONAL_ARGS, 1 ],
-    [ be.METHOD, "AddDynamic", be.WRAP ],
-    [ be.METHOD, "AddLightSource", be.WRAP ],
     [ be.METHOD, "Pick" ],
     [ be.METHOD, "PickObjectAndArea" ],
     [ be.METHOD, "PickPointAndObject" ],
+    [ be.METHOD, "PickObject", be.WRAP_OPTIONAL_ARGS, 1 ],
     [ be.METHOD, "PickObjectUV", be.WRAP ],
     [ be.METHOD, "RebuildSceneData", be.WRAP ],
-    [ be.METHOD, "RemoveDynamic", be.WRAP ],
+    [ be.METHOD, "AddLightSource", be.WRAP ],
     [ be.METHOD, "RemoveLightSource", be.WRAP ],
-    [ be.METHOD, "UpdateScene", be.WRAP, "UpdateSceneFromScript" ],
+    [ be.METHOD, "AddDynamic", be.WRAP ],
+    [ be.METHOD, "RemoveDynamic", be.WRAP ],
+    [ be.METHOD, "UpdateScene", be.WRAP ],
     [ be.METHOD, "SetupShadowMaps", be.WRAP ],
+    [ be.ATTR, "debugRenderer", be.READWRITE ],
+    [ be.ATTR, "visibilityResults", be.READ ],
+    [ be.ATTR, "shadowCount", be.READWRITE | be.NOTIFY ],
+    [ be.ATTR, "shadowSize", be.READWRITE | be.NOTIFY ],
+    [ be.ATTR, "optimizeShadows", be.READWRITE | be.NOTIFY ],
+    [ be.ATTR, "renderShadows", be.READWRITE | be.NOTIFY ],
+    [ be.ATTR, "debugRenderShadowMaps", be.READWRITE | be.NOTIFY ],
+    // Incarna, trinity 24d033fa~1: Interior/Tr2InteriorScene_Blue.cpp:410.
+    [ be.ATTR, "cells", be.READWRITE | be.PERSIST | be.NOTIFY ],
     [ meta.ATTR, "backgroundCubemapVariableNames", meta.READWRITE | meta.NOTIFY ]
   ]
 })
@@ -961,14 +962,14 @@ export class Tr2InteriorScene extends IInitialize
   }
 
   /**
-   * Carbon UpdateSceneFromScript (h:116, cpp:1423-1426), exposed as UpdateScene (Tr2InteriorScene_Blue.cpp:462):
-   * runs Update with one time for both clocks.
+   * The script `UpdateScene`: Carbon maps it to the glue UpdateSceneFromScript (Tr2InteriorScene_Blue.cpp:461-465;
+   * h:116, cpp:1447-1450), whose body runs Update with one time for both clocks.
    *
    * @implemented
    * @param {number} time The current time in Blue ticks.
    * @returns {void}
    */
-  UpdateSceneFromScript(time)
+  UpdateScene(time)
   {
     this.Update(time, time);
   }
