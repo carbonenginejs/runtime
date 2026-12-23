@@ -1716,7 +1716,7 @@ export class Tr2LightManager extends Tr2DeviceResource
 
   /**
    * The slice a profile occupies, +1 biased so 0 means "no profile"
-   * (Tr2Light.cpp:137: `m_lightProfile ? GetTextureIndex() + 1 : 0`).
+   * (Tr2Light.cpp:145: `m_lightProfile ? GetTextureIndex() + 1 : 0`).
    *
    * The index comes from the RESOURCE (`GetTextureIndex`, the texture-array
    * slice - stable, shared across managers, reused after release), never
@@ -1727,11 +1727,14 @@ export class Tr2LightManager extends Tr2DeviceResource
    * (Tr2LightProfileRes.cpp:95-99). The profile is Carbon's m_lightProfile, a
    * Tr2LightProfileRes.
    *
-   * Bug (Tr2Light.cpp:145; Carbon known defect CE-408): a profile whose element is not yet taken, or was refused,
-   * reports index 0 and packs 1, so it samples slice 0 until it has its own.
+   * Fix (Tr2Light.cpp:145; Carbon known defect CE-408): Carbon packs `GetTextureIndex() + 1` with no readiness test,
+   * and a profile whose element is not yet taken, or was refused, reports index 0, so it packs 1 and samples slice 0,
+   * another profile's, until it has its own; the port packs 0 (no profile) for a profile that is not good, and one
+   * with no element answers index -1 (Tr2LightProfileRes.GetTextureIndex), which packs 0.
    *
    * @adapted Ours: the manager packs the slot from the record's profile (Tr2Light.cpp:145 packs it into the record),
-   *   and asks the profile IsGood there, which renews it.
+   *   and asks the profile IsGood there, which renews it; fixes Carbon known defect CE-408: a profile that is not
+   *   good, or has no element, packs 0.
    * @param {Tr2LightProfileRes|null} profile Resource bound to this light.
    * @returns {number} Packed profile slot, or zero while unavailable.
    */
@@ -1739,7 +1742,7 @@ export class Tr2LightManager extends Tr2DeviceResource
   {
     if (!profile) return 0;
     // Asked where it is used, once per packed light per frame: renews the profile (resource lifecycle).
-    profile.IsGood();
+    if (!profile.IsGood()) return 0;
     return profile.GetTextureIndex() + 1;
   }
 

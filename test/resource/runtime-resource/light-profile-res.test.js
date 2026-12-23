@@ -130,7 +130,7 @@ test("DoPrepare answers true and takes the bitmap's slice in the light profile a
 {
   const empty = new Tr2LightProfileRes();
   assert.strictEqual(empty._DoPrepare(), true);
-  assert.strictEqual(empty.GetTextureIndex(), 0, "the array refuses an empty bitmap, and a refused element reads 0, as Carbon (CE-408)");
+  assert.strictEqual(empty.GetTextureIndex(), -1, "the array refuses an empty bitmap; Carbon reads 0, the port fixes Carbon known defect CE-408");
 
   const resource = new Tr2LightProfileRes();
   resource.bitmap = Tr2LightProfileRes.bitmapFromBake(CjsIESFormat.read(new TextEncoder().encode(IES), { emit: "lightProfile" }));

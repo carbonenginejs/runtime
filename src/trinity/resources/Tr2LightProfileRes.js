@@ -160,16 +160,20 @@ export class Tr2LightProfileRes extends BlueAsyncRes
   }
 
   /**
-   * Carbon Tr2LightProfileRes::GetTextureIndex (cpp:63-66): the texture-array slice this profile occupies. An element
-   * not yet taken, or one the array refused, reports 0 (Tr2TextureArrayElement::GetElementIndex), the same as slice 0.
+   * Carbon Tr2LightProfileRes::GetTextureIndex (cpp:63-66): the texture-array slice this profile occupies.
    *
-   * @implemented
-   * @returns {number} Slice index.
+   * Fix (Tr2LightProfileRes.cpp:63-66, Tr2TextureArray.cpp:213-216; Carbon known defect CE-408): Carbon returns the
+   * element's index, and an element not yet taken, or one the array refused, reports 0, the same as slice 0, so the
+   * light packs it as slice 0's slot; the port answers -1 without a valid element, which the +1 packing turns into 0
+   * (no profile).
+   *
+   * @adapted fixes Carbon known defect CE-408: -1 without a valid element, where Carbon reports 0.
+   * @returns {number} Slice index, or -1 without a valid element.
    * @carbon
    */
   GetTextureIndex()
   {
-    return this._element === null ? 0 : this._element.GetElementIndex();
+    return this._element !== null && this._element.IsValid() ? this._element.GetElementIndex() : -1;
   }
 
 
