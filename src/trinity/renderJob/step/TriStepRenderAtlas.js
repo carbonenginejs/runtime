@@ -101,7 +101,10 @@ export class TriStepRenderAtlas extends TriRenderStep
    * Draws the bound texture atlas for inspection. Not ported: Carbon draws it
    * itself from Tr2TextureAtlas's free and used areas, which are unported.
    *
-   * @notImplemented not yet ported: draws the atlas's free and used areas as screen quads with the area effect
+   * @notImplemented not yet ported: with an atlas set, draws its free areas under m_showFree (a darkened border quad
+   *   and an inset quad each) and its used areas under m_showUsed (four border quads each, the focus texture's in the
+   *   focus colour pulsed by the animation time) as screen quads with the area effect, setting the simpleOutColour
+   *   variable before each; the return of RS_OK with no atlas is ported
    * @param {number} _realTime Real time in Blue ticks; unused.
    * @param {number} _simTime Simulation time in Blue ticks; unused.
    * @param {object} _renderContext The render context; unused.

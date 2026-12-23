@@ -163,7 +163,9 @@ export class TriStepRenderDebug extends TriRenderStep
   /**
    * Carbon method Print3D (MAP_METHOD_AND_WRAP).
    *
-   * @adapted no varargs Printf: stores the entry itself, without Carbon's 1024-character vsnprintf buffer.
+   * @adapted no varargs Printf: stores the entry itself, without Carbon's 1024-character vsnprintf buffer or its
+   *   reading of the message as a format string; the position is copied, the colour is coerced to a uint32 and the
+   *   message to a string.
    * @param {vec3} position The world position the text is projected from.
    * @param {number} color The text colour as a packed 32-bit value.
    * @param {string} message The text.
@@ -176,7 +178,9 @@ export class TriStepRenderDebug extends TriRenderStep
   /**
    * Carbon method Print2D (MAP_METHOD_AND_WRAP).
    *
-   * @adapted not yet ported: the step's TriDebugTextRenderer; records the text with Printf's 1024 by 512 rectangle.
+   * @adapted not yet ported: the step's TriDebugTextRenderer, whose Vprintf formats and queues the text; records the
+   *   text with Printf's 1024 by 512 rectangle as a width and a height and TRI_DFS_LEFT as format 0; x and y are
+   *   coerced to int32, the colour to a uint32 and the message to a string.
    * @param {number} x The text's left edge in pixels.
    * @param {number} y The text's top edge in pixels.
    * @param {number} color The text colour as a packed 32-bit value.
@@ -190,7 +194,10 @@ export class TriStepRenderDebug extends TriRenderStep
   /**
    * Carbon method Print2Df (MAP_METHOD_AND_WRAP).
    *
-   * @adapted not yet ported: the step's TriDebugTextRenderer; records the text and its rectangle.
+   * @adapted not yet ported: the step's TriDebugTextRenderer; records the text with x, y, width, height, format and
+   *   colour as given, where Carbon puts w and h in the rectangle's right and bottom and passes the colour as Printf's
+   *   format and the format as its colour; x, y, width and height are coerced to int32, the format and colour to uint32
+   *   and the message to a string.
    * @param {number} x The text rectangle's left edge in pixels.
    * @param {number} y The text rectangle's top edge in pixels.
    * @param {number} width The text rectangle's width in pixels.
