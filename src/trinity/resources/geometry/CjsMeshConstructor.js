@@ -41,7 +41,7 @@ export class CjsMeshConstructor extends IBlueDynamicResourceConstructor
   /**
    * Create the resource; its native asynchronous load owns the selected mesh read.
    *
-   * @adapted
+   * @adapted Ours: serves one mesh of a file by path; the body follows Carbon's GradientTextureConstructor::GetResource.
    * @param {string} query Mesh index and source path after the dynamic mesh prefix.
    * @returns {TriGeometryRes} Initialized mesh resource.
    */

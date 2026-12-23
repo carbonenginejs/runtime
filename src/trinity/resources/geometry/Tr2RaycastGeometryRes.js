@@ -38,7 +38,7 @@ export class Tr2RaycastGeometryRes extends BlueAsyncRes
    * hierarchy DoLoad built, by mutable reference. Null until this runtime
    * grows the BVH type; the accessor is the contract callers hold.
    *
-   * @adapted
+   * @adapted not yet ported: the BVH type, so the member returned is null.
    * @returns {*} The BVH; null in this runtime.
    * @carbon
    */

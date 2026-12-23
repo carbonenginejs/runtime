@@ -129,7 +129,7 @@ export class Tr2GrannyStateRes extends BlueAsyncRes
   /**
    * Which model in the referenced geometry this graph drives, and its retarget source.
    *
-   * @adapted
+   * @adapted the GState SDK is not ported: returns the decoded file's character record, where Carbon asks GStateGetCharacterInfo.
    * @returns {object|null} The character record, or null without a loaded file.
    * @carbon
    */
@@ -238,7 +238,7 @@ export class Tr2GrannyStateRes extends BlueAsyncRes
    * clip whose file has not arrived. A GSF that references nothing is fully
    * loaded once its own document is present, not before.
    *
-   * @adapted
+   * @adapted not yet ported: the GState binding that sets m_anim_bound; answers whether every referenced animation is attached.
    * @returns {boolean}
    * @carbon
    */
@@ -296,7 +296,7 @@ export class Tr2GrannyStateRes extends BlueAsyncRes
    * starting animation acquisition. Adapted: GState SDK binding is not ported;
    * the existing explicit animation-resource map remains the binding input.
    *
-   * @adapted
+   * @adapted not yet ported: LoadAnimResources and the GState binding; reports whether the state file decoded.
    * @returns {boolean} The decoded state file is ready for its consumer.
    * @carbon
    */
