@@ -29,7 +29,8 @@ export class TriQuaternion
   /**
    * Carbon method GetYawPitchRoll -> PyGetYawPitchRoll (MAP_METHOD_AND_WRAP).
    *
-   * @notImplemented dropped: Blue/Python quaternion wrapper, superseded by runtime quat math
+   * @notImplemented dropped: Blue/Python quaternion wrapper; runtime quat math holds no counterpart of
+   *   TriQuaternionToYawPitchRoll
    * @param {...*} args Not read; the method throws.
    */
   GetYawPitchRoll(...args)

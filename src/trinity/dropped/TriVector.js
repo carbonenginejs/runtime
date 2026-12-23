@@ -36,7 +36,7 @@ export class TriVector
   /**
    * Carbon method TransformNormal -> PyTransformNormal (MAP_METHOD_AND_WRAP).
    *
-   * @notImplemented dropped: Blue/Python vector wrapper, superseded by runtime vec3 math
+   * @notImplemented dropped: Blue/Python vector wrapper; runtime vec3 math holds no counterpart of TransformNormal
    * @param {...*} args Not read; the method throws.
    */
   TransformNormal(...args)
