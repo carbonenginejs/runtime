@@ -445,9 +445,14 @@ export class Tr2FontMeasurer extends IRoot
   CommitText(shiftX, shiftY)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2FontMeasurer::CommitText");
-    for (const segment of this._renderData)
+    for (let i = 0; i < this._renderData.length; i++)
     {
-      for (const bitmap of segment.bitmaps) { bitmap.x += shiftX; bitmap.y += shiftY; }
+      const segment = this._renderData[i];
+      for (let j = 0; j < segment.bitmaps.length; j++)
+      {
+        const bitmap = segment.bitmaps[j];
+        bitmap.x += shiftX; bitmap.y += shiftY;
+      }
       segment.ascender = this.ascender; segment.descender = this.descender;
       this._committedRenderData.push(segment);
     }
@@ -520,10 +525,12 @@ export class Tr2FontMeasurer extends IRoot
   {
     if (x < 0) return 0;
     let index = 0;
-    for (const segment of this._committedRenderData)
+    for (let i = 0; i < this._committedRenderData.length; i++)
     {
-      for (const bitmap of segment.bitmaps)
+      const segment = this._committedRenderData[i];
+      for (let j = 0; j < segment.bitmaps.length; j++)
       {
+        const bitmap = segment.bitmaps[j];
         if (x >= bitmap.x && x <= bitmap.x + bitmap.GetXAdvance()) return index;
         index++;
       }
@@ -542,10 +549,12 @@ export class Tr2FontMeasurer extends IRoot
   GetWidthAtIndex(index)
   {
     let current = 0, width = 0;
-    for (const segment of this._committedRenderData)
+    for (let i = 0; i < this._committedRenderData.length; i++)
     {
-      for (const bitmap of segment.bitmaps)
+      const segment = this._committedRenderData[i];
+      for (let j = 0; j < segment.bitmaps.length; j++)
       {
+        const bitmap = segment.bitmaps[j];
         if (current === index) return width;
         width += bitmap.GetXAdvance(); current++;
       }
@@ -568,7 +577,11 @@ export class Tr2FontMeasurer extends IRoot
     {
       if (this._vertices) return this._vertices.length;
       let count = 0;
-      for (const segment of this._committedRenderData) count += segment.bitmaps.length + (segment.underline ? 1 : 0);
+      for (let i = 0; i < this._committedRenderData.length; i++)
+      {
+        const segment = this._committedRenderData[i];
+        count += segment.bitmaps.length + (segment.underline ? 1 : 0);
+      }
       return count * 4;
     }
     finally
@@ -628,10 +641,12 @@ export class Tr2FontMeasurer extends IRoot
     trinity.fontManager.ClearBuffer(buffer, width, height, pitch);
     const bytes = new Uint8Array(buffer.buffer ?? buffer, buffer.byteOffset ?? 0, buffer.byteLength); // alloc: byte view of caller-owned bitmap storage; does not copy pixels
     const output = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-    for (const segment of this._committedRenderData)
+    for (let i = 0; i < this._committedRenderData.length; i++)
     {
-      for (const bitmap of segment.bitmaps)
+      const segment = this._committedRenderData[i];
+      for (let j = 0; j < segment.bitmaps.length; j++)
       {
+        const bitmap = segment.bitmaps[j];
         const glyph = bitmap.sbit, left = bitmap.x + glyph.left, top = bitmap.y - glyph.top;
         for (let y = Math.max(0, -top); y < Math.min(glyph.height, height - top); y++)
         {
@@ -647,8 +662,9 @@ export class Tr2FontMeasurer extends IRoot
 
       // A segment's underlines go on after all its glyphs, as Carbon draws them.
       if (!segment.underline) continue;
-      for (const bitmap of segment.bitmaps)
+      for (let k = 0; k < segment.bitmaps.length; k++)
       {
+        const bitmap = segment.bitmaps[k];
         Tr2SBitWrapper.underline_To_RGBABuffer(bytes, width, height, pitch, bitmap.x, height - bitmap.y + segment.underlinePosition,
           bitmap.sbit.xadvance, segment.underlineThickness, segment.color);
       }
@@ -1164,9 +1180,14 @@ export class Tr2FontMeasurer extends IRoot
   {
     this._vertices = this._indices = null;
     this._drawCalls.length = 0;
-    for (const segment of this._committedRenderData)
+    for (let i = 0; i < this._committedRenderData.length; i++)
     {
-      for (const bitmap of segment.bitmaps) bitmap.atlasTexture = null;
+      const segment = this._committedRenderData[i];
+      for (let j = 0; j < segment.bitmaps.length; j++)
+      {
+        const bitmap = segment.bitmaps[j];
+        bitmap.atlasTexture = null;
+      }
     }
   }
 
@@ -1223,14 +1244,16 @@ export class Tr2FontMeasurer extends IRoot
     };
     const addSprites = (offset, passColor, effect) =>
     {
-      for (const segment of this._committedRenderData)
+      for (let j = 0; j < this._committedRenderData.length; j++)
       {
+        const segment = this._committedRenderData[j];
         // Carbon: Color finalColor( rd->color ), then channel-wise times the pass
         // colour (Tr2FontMeasurer.cpp:805-809). Color(uint32) is ARGB
         // (Color_inline.h:15-21), so r, g, b, a sit at bits 16, 8, 0 and 24.
         const tint = [16, 8, 0, 24].map((shift, i) => ((segment.color >>> shift) & 255) / 255 * passColor[i]);
-        for (const bitmap of segment.bitmaps)
+        for (let k = 0; k < segment.bitmaps.length; k++)
         {
+          const bitmap = segment.bitmaps[k];
           const glyph = bitmap.sbit;
           if (!glyph.width || !glyph.height) continue;
           const atlas = bitmap.atlasTexture ??= trinity.fontManager.GetAtlasTextureForSbit(glyph);
@@ -1298,8 +1321,9 @@ export class Tr2FontMeasurer extends IRoot
     if (!this._indices || !this._indices.length) return;
     const limit = renderer.IsCapturing() ? 0xffffffff : Math.floor(renderer.GetMaxVertexCountPerDrawCall() / 4);
     if (limit < 1) throw new RangeError("Sprite renderer cannot fit one glyph quad.");
-    for (const entry of this._drawCalls)
+    for (let i = 0; i < this._drawCalls.length; i++)
     {
+      const entry = this._drawCalls[i];
       renderer.SetTexture(0, entry.texture, 0);
       for (let offset = 0; offset < entry.spriteCount; offset += limit)
       {

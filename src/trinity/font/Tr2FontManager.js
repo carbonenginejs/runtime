@@ -783,8 +783,9 @@ export class Tr2FontManager extends IRoot
       this._canvas.width = width;
       this._canvas.height = height;
       const path = new Path2D();
-      for (const command of hinted.path)
+      for (let j = 0; j < hinted.path.length; j++)
       {
+        const command = hinted.path[j];
         if (command.type === "M") path.moveTo(command.x - left, top - command.y);
         else if (command.type === "L") path.lineTo(command.x - left, top - command.y);
         else path.bezierCurveTo(command.x1 - left, top - command.y1, command.x2 - left, top - command.y2, command.x - left, top - command.y);
