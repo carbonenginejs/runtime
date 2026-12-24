@@ -12,7 +12,7 @@ Summary: A JavaScript port of Carbon's HLSL effect compiler, its WebGPU target, 
 runs in the browser and in Node with no native toolchain. Carbon's compiler
 parses HLSL into its own syntax tree and writes each target's shading
 language from that tree (`EffectCompilerMetal` writes Metal source); the
-port's goal is the same front end with WGSL and GLSL writers beside Carbon's.
+port keeps that front end and adds WGSL and GLSL writers beside Carbon's.
 
 Shaders keep Carbon's source format: HLSL with `#include`d `.fxh` libraries,
 `#pragma permutation` axes, techniques, passes and annotations. Tree shaking
@@ -34,7 +34,7 @@ Ported, with tests:
 
 | Carbon source | Here |
 |---|---|
-| `HLSLScanner.re` | `HLSLScanner.js` |
+| `HLSLScanner.re` | `hlslScanner.js` |
 | `Preprocessor.y` | `Preprocessor.js` |
 | `HLSLParser.y` | `HLSLParser.js` |
 | `ParserState.h`, `ParserState.cpp` | `ParserState/` |
@@ -42,14 +42,14 @@ Ported, with tests:
 | `ASTNode.h`, `ASTNode.cpp` | `ASTNode/` |
 | `Type.h`, `Type.cpp` | `Type.js` |
 | `InlineString.h` | `InlineString.js` |
-| `IntrinsicTypes.h` | `IntrinsicTypes.js` |
+| `IntrinsicTypes.h` | `intrinsicTypes.js` |
 | `ParserUtils.h`, `ParserUtils.cpp` | `ParserUtils/` |
 | `FXAnalyzer.h`, `FXAnalyzer.cpp` | `FXAnalyzer/` |
 | `CachingIncludeHandler.h`, `.cpp` | `CachingIncludeHandler/` |
 | `CompileMessageQueue.h`, `.cpp` | `CompileMessageQueue.js` |
 | `stdafx.h` (non-Windows D3D11 values) | `stdafx.js` |
 | `EffectData.h` (the records; saved by the runtime's Carbon effect writer) | `EffectData/` |
-| `ShaderCompiler.cpp` (the driver), `Macro.h`, `Platforms.h`, `md5.h`, `ModifiedTime.cpp` (`GetSourceHash`) | `ShaderCompiler/`, `Macro.js`, `Platforms.js`, `MD5.js` |
+| `ShaderCompiler.cpp` (the driver), `Macro.h`, `Platforms.h`, `md5.h`, `ModifiedTime.cpp` (`GetSourceHash`) | `ShaderCompiler/`, `Macro.js`, `platforms.js`, `MD5.js` |
 | `TextureFunctionConversionDX11.h`, `.cpp` | `TextureFunctionConversionDX11/` |
 | `EffectCompilerMetal.h`, `.cpp` (without ray tracing), `MSLInclude.h` | `EffectCompilerMetal/` |
 | `OutputHLSL.h`, `.cpp` (HLSL and MSL printers) | `OutputHLSL/` |
@@ -59,7 +59,7 @@ The Metal compiler is tested with Carbon's own MetalConversionTest sources
 passes. Carbon's other check, that Apple's `metal` accepts the output, cannot
 run here, so a Metal stage's program is its MSL text.
 
-Not yet ported: the DX11 and DX12 compilers (they call Microsoft's compilers)
+Not ported: the DX11 and DX12 compilers (they call Microsoft's compilers)
 and the Metal ray-tracing path.
 
 The browser targets are not Carbon's. `EffectCompilerWebGPU` prints WGSL, and
@@ -89,10 +89,7 @@ order.
 `scripts/shadercompiler/compare-lemon.mjs` checks a transcribed grammar against Carbon's
 `.y` file and against two lemon 3.39.3 reports for it: the uncompressed one
 (`lemon -c`) for every action and goto, and the normal one for each state's
-default and the states lemon folds away. On 2026-10-07, against Trinity
-`2276880b`, both grammars matched rule for rule and state for state (one
-conflict in `HLSLParser.y`, the dangling `else`, resolved to shift as lemon
-does), and five deliberately corrupted tables were each caught.
+default and the states lemon folds away.
 `test/shadercompiler/lr1-tables.test.js` needs no lemon or Carbon checkout: it builds
 canonical LR(1) tables independently, merges them by core, and requires
 CjsFxLemon's tables to match exactly.
@@ -128,7 +125,7 @@ CjsFxLemon's tables to match exactly.
 ### Carbon defects
 
 The port reproduces Carbon's behaviour, defects included, and cites each one
-at its code site as "Carbon known defect CE-nn", from CE-58 to CE-96. CE-57
+at its code site as "Carbon known defect CE-nn". CE-57
 and CE-68 are fixed upstream, and the port follows the fix.
 `test/shadercompiler/defects.test.js` reproduces each one except the latent CE-95.
 
@@ -167,10 +164,6 @@ Each header follows Carbon's convention, a struct variable rather than a
 // ... mul(mul(position, PerObjectVS.worldTransform), PerFrameVS.ViewProjectionMat)
 ```
 
-On 2026-10-07 the shipped `unpackedskinned_quadv5` was checked against these:
-its vertex shader reads `worldTransform` at c0, `boneOffsets` at c26 and
-`ViewProjectionMat` at c4 of the per-frame block, where the headers put them.
-
 After changing a catalog, run `node scripts/shadercompiler/cbuffer-headers.mjs`;
 `test/shadercompiler/cbuffer-headers.test.js` fails while a header is stale. The test reads
 the layout catalogs from `CARBON_RUNTIME_ROOT`, or from this package, and
@@ -179,7 +172,7 @@ skips that check when they are absent.
 ### Parameters
 
 Every parameter an effect exposes carries the annotations CCP's shipped
-effects use (537 effects of build 3579973 surveyed):
+effects use:
 
 | Annotation | Use |
 |---|---|
@@ -250,17 +243,8 @@ under `graphics/effect.webgl/`, the trees a tools-core overlay imports to serve
 them; they are referenced as `res:/graphics/effect/cjs/<dir>/<name>.fx`. An
 effect the WebGL2 target refuses is reported and left out of its tree.
 
-Not yet: bundling the library as one JSON map for the browser, and checking
-the layouts against the offsets the compiler computes.
-
 ## Tests
 
 `npm test` runs every test. The test that parses Carbon's own compiler test
-shaders reads them from a Carbon checkout (`CARBON_SHADERCOMPILER_TESTS`, the
-`trinity/shadercompiler/tests` directory; by default a `carbonengine`
-checkout beside the organization's) and skips when it is absent.
-
-## Effect JSON format
-
-There is no JSON authoring format for effects yet: nothing in the runtime
-reads or writes a readable JSON form of the effect container.
+shaders reads them from `CARBON_SHADERCOMPILER_TESTS`, or from
+`trinity/shadercompiler/tests` under `CARBON_ROOT`, and fails when neither is found.
