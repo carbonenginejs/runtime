@@ -1958,6 +1958,9 @@ export class CjsFxOutputWGSL
                 const converted = args.map((arg, i) => this._coerced(arg, name === "refract" && i === 2 ? scalarOf(shape) : shape));
                 return `${INTRINSICS.get(name)}(${converted.join(", ")})`;
             }
+            case "transpose":
+                // The argument keeps its own type: a non-square matrix's is the result's transposed.
+                return `${INTRINSICS.get(name)}(${this._expression(args[0])})`;
             case "sign":
             {
                 // HLSL's sign returns int; WGSL's returns the argument's type.

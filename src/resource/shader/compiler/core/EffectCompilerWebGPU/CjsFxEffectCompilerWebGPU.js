@@ -195,6 +195,7 @@ export class CjsFxEffectCompilerWebGPU
         }
 
         PatchMatrixRows(state, state.GetTree());
+        TypeConstructorTransposes(state, state.GetTree());
 
         // CollectGlobals' struct, found as Carbon's CollectStageConstants finds it.
         const globalsStructs = new Set();
@@ -538,6 +539,48 @@ function KeepDeclaredRegisters(functions, globals)
             {
                 symbol.registerSpecifier.set(found[0], found[1].Copy());
             }
+        }
+    }
+}
+
+/**
+ * Gives each `transpose` PatchMatrixRows wraps around a matrix constructor the
+ * constructor's type, and the constructor the transposed type.
+ *
+ * Carbon's PatchMatrixRows (EffectCompilerMetal.cpp) types that `transpose`
+ * as the transposed matrix, for the Metal printer, which swaps every matrix
+ * type's dimensions. The WGSL and GLSL printers keep HLSL's rows by columns,
+ * and their constructors take columns, so `float3x4( r0, r1, r2 )` is the
+ * transpose of a matrix whose columns are the three rows: the constructor
+ * takes the transposed type and the `transpose` the original. Without this a
+ * non-square constructor printed as `mat4x3( r0, r1, r2 )`, four vec3 columns
+ * given three vec4s, and its value took two truncating conversions. The
+ * `transpose` is resolved again for its argument's new type, as
+ * PatchMatrixRows resolves it. A square constructor's types do not change.
+ *
+ * @adapted WGSL and GLSL constructors take columns; Carbon's Metal printer swaps every matrix's dimensions.
+ * @param {ParserState} state The parse.
+ * @param {import("../ASTNode/ASTNode.js").ASTNode} node The subtree.
+ */
+function TypeConstructorTransposes(state, node)
+{
+    const symbol = node.GetNodeType() === N.NT_FUNCTION_CALL ? node.GetSymbol() : null;
+    if (symbol && symbol.name.Equals__Chars("transpose") && node.GetChildrenCount() === 1)
+    {
+        const constructor = node.GetChild(0);
+        if (constructor.GetNodeType() === N.NT_FUNCTION_CALL && constructor.GetSymbol() === null && constructor.GetType().IsMatrix())
+        {
+            constructor.SetType(node.GetType());
+            const transpose = state.GetSymbolTable().LookupFunction(symbol.name, node, { value: "" });
+            node.SetSymbol(transpose);
+            node.SetType(transpose.intrinsicType ? transpose.intrinsicType(node, -1) : transpose.type);
+        }
+    }
+    for (const child of node.GetChildren())
+    {
+        if (child)
+        {
+            TypeConstructorTransposes(state, child);
         }
     }
 }

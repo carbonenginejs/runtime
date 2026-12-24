@@ -471,6 +471,19 @@ test("a scalar cast to a matrix prints only zero, which fill and diagonal agree 
     assert.throws(() => pixel(compile(`float4 ps():SV_Target { float3x4 m = 2; return m[0]; }`)), /scalar converted to a matrix/u);
 });
 
+test("a non-square matrix constructor builds the matrix from its rows, and transposes back", async () =>
+{
+    // HLSL fills a matrix by rows; a WGSL constructor takes columns, so float3x4( r0, r1, r2 ) is the transpose of a
+    // three-column mat3x4. It printed as mat4x3( r0, r1, r2 ), three vec4s where four vec3s are taken.
+    const fragment = pixel(compile(`float4 ps():SV_Target {
+        float3x4 m = float3x4(float4(1, 2, 3, 4), float4(5, 6, 7, 8), float4(9, 10, 11, 12));
+        float4x3 t = transpose(float3x4(float4(1, 2, 3, 4), float4(5, 6, 7, 8), float4(9, 10, 11, 12)));
+        return float4(dot(m[1], float4(1, 0, 0, 0)), dot(m[2], float4(0, 0, 0, 1)), t[3].y, t[0].z + m[2][0]); }`));
+    assert.match(fragment, /transpose\(mat3x4<f32>\(/u);
+    assert.doesNotMatch(fragment, /cjs_truncate/u);
+    assert.deepEqual(await draw(fragment), [ 5, 12, 8, 18 ]);
+});
+
 test("pow with a literal 2 or 4 is fxc's multiplies, defined for a negative base", async () =>
 {
     // The shipped quadv5 and denoise1d bytes: pow(x, 2) is x * x and

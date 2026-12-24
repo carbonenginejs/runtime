@@ -156,6 +156,15 @@ function compilePixelGlsl(source)
     return typeof shaderData === "string" ? shaderData : new TextDecoder().decode(shaderData);
 }
 
+test("a non-square matrix constructor is the transpose of its rows as columns", () =>
+{
+    const pixel = compilePixelGlsl(`float4 A; float4 B; float4 C;
+        float4x3 Joint(float4 r0, float4 r1, float4 r2) { return transpose(float3x4(r0, r1, r2)); }
+        float4 ps(float4 p : SV_Position) : SV_Target { float3x4 m = float3x4(A, B, C); return m[1] + float4(mul(float4(p.xyz, 1), Joint(A, B, C)), 1); }`);
+    assert.match(pixel, /mat4x3 m = transpose\(mat3x4\(/u);
+    assert.match(pixel, /return transpose\(transpose\(mat3x4\(r0, r1, r2\)\)\);/u);
+});
+
 test("a u literal is a uint in GLSL, and a shift keeps its left operand's type", () =>
 {
     const pixel = compilePixelGlsl(`float F(int x) { return 1.0; } float F(uint x) { return 2.0; }
