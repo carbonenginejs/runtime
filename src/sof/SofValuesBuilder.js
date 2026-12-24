@@ -227,10 +227,12 @@ export class SofValuesBuilder
    */
   _CountVisits(value, visits)
   {
+    if (value === null || typeof value !== "object") return;
+
     // A plain record with a literal `$ref` key, which is no handle; a model value with one is counted below.
-    if (value && value[VALUES_LITERAL_DOLLAR_REF] && !Object.hasOwn(value, "_type"))
+    if (value[VALUES_LITERAL_DOLLAR_REF] && !Object.hasOwn(value, "_type"))
     {
-      for (const item of Object.values(value)) this._CountVisits(item, visits);
+      this._CountMembers(value, visits);
       return;
     }
 
@@ -244,29 +246,38 @@ export class SofValuesBuilder
       const node = this.GetNode(id);
       if (!node) return;
 
-      this._CountVisits(node.fields ?? {}, visits);
-      this._CountVisits(node.raw ?? {}, visits);
+      if (node.fields) this._CountMembers(node.fields, visits);
+      if (node.raw) this._CountMembers(node.raw, visits);
       return;
     }
 
     if (Array.isArray(value))
     {
-      for (const item of value) this._CountVisits(item, visits);
+      for (let i = 0; i < value.length; i++) this._CountVisits(value[i], visits);
       return;
     }
 
-    if (value && typeof value === "object")
+    // A model value a step put in more than one place is shared, as Carbon shares by pointer: it is counted by
+    // identity, and its values are walked on its first visit only.
+    if (Object.hasOwn(value, "_type"))
     {
-      // A model value a step put in more than one place is shared, as Carbon shares by pointer: it is counted by
-      // identity, and its values are walked on its first visit only.
-      if (Object.hasOwn(value, "_type"))
-      {
-        const seen = visits.get(value) ?? 0;
-        visits.set(value, seen + 1);
-        if (seen) return;
-      }
-      for (const item of Object.values(value)) this._CountVisits(item, visits);
+      const seen = visits.get(value) ?? 0;
+      visits.set(value, seen + 1);
+      if (seen) return;
     }
+    this._CountMembers(value, visits);
+  }
+
+  /**
+   * Counts the visits of each of an object's own values (`_CountVisits`).
+   *
+   * @param {object} value The object.
+   * @param {Map<number|object, number>} visits Visit counts, added to in place.
+   */
+  _CountMembers(value, visits)
+  {
+    const keys = Object.keys(value);
+    for (let i = 0; i < keys.length; i++) this._CountVisits(value[keys[i]], visits);
   }
 
   /**
@@ -282,11 +293,12 @@ export class SofValuesBuilder
    */
   _EmitValue(value, visits, emitted, state)
   {
+    if (value === null || typeof value !== "object") return value;
+
     // A plain record with a literal `$ref` key, which is no handle; a model value with one is counted below.
-    if (value && value[VALUES_LITERAL_DOLLAR_REF] && !Object.hasOwn(value, "_type"))
+    if (value[VALUES_LITERAL_DOLLAR_REF] && !Object.hasOwn(value, "_type"))
     {
-      return Object.fromEntries(Object.entries(value)
-        .map(([key, item]) => [key, this._EmitValue(item, visits, emitted, state)]));
+      return this._EmitMembers(value, {}, visits, emitted, state);
     }
 
     if (IsHandle(value))
@@ -307,10 +319,20 @@ export class SofValuesBuilder
         projected._id = valueId;
       }
 
-      // `raw` merges after `fields`: one object whose properties are the node's.
-      for (const [key, item] of Object.entries({ ...node.fields, ...node.raw }))
+      // `raw` merges after `fields`: one object whose properties are the node's, in the order an object spread
+      // gives, `{ ...fields, ...raw }`: the fields' keys, a raw value taking the place of a field of its name, then
+      // the raw keys the fields lack.
+      const fields = node.fields ?? {}, raw = node.raw ?? {};
+      const fieldKeys = Object.keys(fields), rawKeys = Object.keys(raw);
+      for (let i = 0; i < fieldKeys.length; i++)
       {
-        projected[key] = this._EmitValue(item, visits, emitted, state);
+        const key = fieldKeys[i];
+        projected[key] = this._EmitValue(Object.hasOwn(raw, key) ? raw[key] : fields[key], visits, emitted, state);
+      }
+      for (let i = 0; i < rawKeys.length; i++)
+      {
+        const key = rawKeys[i];
+        if (!Object.hasOwn(fields, key)) projected[key] = this._EmitValue(raw[key], visits, emitted, state);
       }
 
       return projected;
@@ -318,29 +340,42 @@ export class SofValuesBuilder
 
     if (Array.isArray(value))
     {
-      return value.map(item => this._EmitValue(item, visits, emitted, state));
+      const projected = [];
+      for (let i = 0; i < value.length; i++) projected.push(this._EmitValue(value[i], visits, emitted, state));
+      return projected;
     }
 
-    if (value && typeof value === "object")
+    // A shared model value: an `_id` on its first emission, `{ _ref }` after, numbered with the nodes.
+    if (Object.hasOwn(value, "_type") && (visits.get(value) ?? 0) > 1)
     {
-      // A shared model value: an `_id` on its first emission, `{ _ref }` after, numbered with the nodes.
-      if (Object.hasOwn(value, "_type") && (visits.get(value) ?? 0) > 1)
-      {
-        if (emitted.has(value)) return { _ref: emitted.get(value) };
-        const valueId = state.nextId++;
-        emitted.set(value, valueId);
-        const projected = { _type: value._type, _id: valueId };
-        for (const [key, item] of Object.entries(value))
-        {
-          if (key !== "_type") projected[key] = this._EmitValue(item, visits, emitted, state);
-        }
-        return projected;
-      }
-      return Object.fromEntries(Object.entries(value)
-        .map(([key, item]) => [key, this._EmitValue(item, visits, emitted, state)]));
+      if (emitted.has(value)) return { _ref: emitted.get(value) };
+      const valueId = state.nextId++;
+      emitted.set(value, valueId);
+      return this._EmitMembers(value, { _type: value._type, _id: valueId }, visits, emitted, state);
     }
+    return this._EmitMembers(value, {}, visits, emitted, state);
+  }
 
-    return value;
+  /**
+   * Emits each of an object's own values into `projected` under its key (`_EmitValue`); a `_type` already in
+   * `projected` stays.
+   *
+   * @param {object} value The object.
+   * @param {object} projected The object that takes the emitted values.
+   * @param {Map<number|object, number>} visits Visit counts by node id or model value, from `_CountVisits`.
+   * @param {Map<number|object, number>} emitted The `_id` each node or model value already emitted was given.
+   * @param {{nextId: number}} state The next `_id` to allocate, advanced in place.
+   * @returns {object} `projected`.
+   */
+  _EmitMembers(value, projected, visits, emitted, state)
+  {
+    const keys = Object.keys(value);
+    for (let i = 0; i < keys.length; i++)
+    {
+      const key = keys[i];
+      if (key !== "_type" || !Object.hasOwn(projected, "_type")) projected[key] = this._EmitValue(value[key], visits, emitted, state);
+    }
+    return projected;
   }
 
 }
@@ -348,7 +383,7 @@ export class SofValuesBuilder
 /** A builder node handle: an object whose only key is `$ref`. */
 function IsHandle(value)
 {
-  return Boolean(value && typeof value === "object" && Object.keys(value).length === 1 && Object.hasOwn(value, "$ref"));
+  return Object.hasOwn(value, "$ref") && Object.keys(value).length === 1;
 }
 
 meta.define("SofValuesBuilder")(SofValuesBuilder);
