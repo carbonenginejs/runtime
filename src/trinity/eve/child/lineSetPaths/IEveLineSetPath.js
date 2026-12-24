@@ -167,20 +167,26 @@ export function CalculateBoundingSphereForLineSetPaths(out, lines, reCalculateCh
   if (!lines.length) return;
   if (reCalculateChildren)
   {
-    for (const line of lines) line.CalculateBoundingSphere(meshSize, reCalculateChildren);
+    for (let i = 0; i < lines.length; i++)
+    {
+      const line = lines[i];
+      line.CalculateBoundingSphere(meshSize, reCalculateChildren);
+    }
   }
   const { vec3_0, vec4_0 } = IEveLineSetPath.scratch;
   vec3.set(vec3_0, 0, 0, 0);
   let radius = 0, distanceSquared = 0;
-  for (const line of lines)
+  for (let i = 0; i < lines.length; i++)
   {
+    const line = lines[i];
     line.GetBoundingSphere(vec4_0);
     vec3.add(vec3_0, vec3_0, vec4_0);
     radius = Math.max(radius, vec4_0[3]);
   }
   vec3.scale(vec3_0, vec3_0, 1 / lines.length);
-  for (const line of lines)
+  for (let i = 0; i < lines.length; i++)
   {
+    const line = lines[i];
     line.GetBoundingSphere(vec4_0);
     distanceSquared = Math.max(distanceSquared, vec3.squaredDistance(vec4_0, vec3_0));
   }

@@ -145,8 +145,10 @@ export class EveProceduralMethodRandom extends IEveProceduralSelectionMethod
   {
     this._parameterMapping.length = 0;
     this.totalWeight = 0;
-    for (const param of this.parameters)
+    const parameters = this.parameters;
+    for (let i = 0; i < parameters.length; i++)
     {
+      const param = parameters[i];
       this.totalWeight += param.GetWeighting();
       this._parameterMapping.push(this.totalWeight);
     }
@@ -249,8 +251,10 @@ export class EveProceduralMethodRandom extends IEveProceduralSelectionMethod
   UpdateAsyncronous(_updateContext, _params)
   {
     let regenerateParameterMap = false;
-    for (const param of this.parameters)
+    const parameters = this.parameters;
+    for (let i = 0; i < parameters.length; i++)
     {
+      const param = parameters[i];
       if (param.IsModified())
       {
         regenerateParameterMap = true;

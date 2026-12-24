@@ -539,8 +539,10 @@ export class EveBezierCurve extends IEveLineSetPath
 
     renderer.DrawSphere__CenterRadius(Tr2DebugObjectReference.create__Object(this), vec3.transformMat4(DEBUG_POSITION, this.translation, transform), radius / 60, 8, Wireframe, Tr2DebugColor.create__Uint32(0xbbbbffff));
 
-    for (const point of this._points)
+    const points = this._points;
+    for (let i = 0; i < points.length; i++)
     {
+      const point = points[i];
       // Carbon (row-vector): TranslationMatrix(point) * m_localTransform * systemLocation.
       mat4.translate(DEBUG_POINT_TRANSFORM, transform, point);
       renderer.DrawSphere__TransformRadius(Tr2DebugObjectReference.create__Object(this), DEBUG_POINT_TRANSFORM, this._boundingSphere[3] / 100, 4, Wireframe, Tr2DebugColor.create__Uint32(0xffffffff));

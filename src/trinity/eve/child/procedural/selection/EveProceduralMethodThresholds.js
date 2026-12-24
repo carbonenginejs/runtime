@@ -229,8 +229,10 @@ export class EveProceduralMethodThresholds extends IEveProceduralSelectionMethod
   UpdateAsyncronous(_updateContext, _params)
   {
     let reselect = false;
-    for (const param of this.parameters)
+    const parameters = this.parameters;
+    for (let i = 0; i < parameters.length; i++)
     {
+      const param = parameters[i];
       if (param.IsModified())
       {
         reselect = true;

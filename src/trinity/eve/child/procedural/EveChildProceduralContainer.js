@@ -781,8 +781,10 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
     if (renderable) renderable.RenderDebugInfo(renderer);
     if (renderer.HasOption(this, "ProceduralVolumes") && this.selectionMethod)
     {
-      for (const volume of this.selectionMethod.GetDebugVolumes())
+      const debugVolumes = this.selectionMethod.GetDebugVolumes();
+      for (let i = 0; i < debugVolumes.length; i++)
       {
+        const volume = debugVolumes[i];
         volume.RenderDebugInfo(renderer, this.worldTransform);
       }
     }

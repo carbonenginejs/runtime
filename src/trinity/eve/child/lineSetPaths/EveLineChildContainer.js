@@ -150,8 +150,10 @@ export class EveLineChildContainer extends IEveLineSetPath
   Update(updateContext, params)
   {
     let updateBounds = false;
-    for (const line of this.lines)
+    const lines = this.lines;
+    for (let i = 0; i < lines.length; i++)
     {
+      const line = lines[i];
       updateBounds = line.Update(updateContext, params) || updateBounds;
     }
 
@@ -190,8 +192,10 @@ export class EveLineChildContainer extends IEveLineSetPath
       this.UpdateTransform(this._parentTransform);
     }
 
-    for (const line of this.lines)
+    const lines = this.lines;
+    for (let i = 0; i < lines.length; i++)
     {
+      const line = lines[i];
       line.GeneratePoints(this.worldTransform);
     }
     this._regenerate = false;
@@ -221,8 +225,10 @@ export class EveLineChildContainer extends IEveLineSetPath
       }
       return;
     }
-    for (const line of this.lines)
+    const lines = this.lines;
+    for (let i = 0; i < lines.length; i++)
     {
+      const line = lines[i];
       line.UpdateBuffer(renderContext, cursor, systemLocation, stride);
     }
   }
@@ -237,8 +243,10 @@ export class EveLineChildContainer extends IEveLineSetPath
   GetPointCount()
   {
     let count = 0;
-    for (const line of this.lines)
+    const lines = this.lines;
+    for (let i = 0; i < lines.length; i++)
     {
+      const line = lines[i];
       count += Number(line.GetPointCount()) >>> 0;
     }
     return count;
@@ -272,8 +280,10 @@ export class EveLineChildContainer extends IEveLineSetPath
 
     if (reCalculateChildren)
     {
-      for (const line of this.lines)
+      const lines = this.lines;
+      for (let i = 0; i < lines.length; i++)
       {
+        const line = lines[i];
         line.CalculateBoundingSphere(meshSize, true);
       }
     }
@@ -281,8 +291,10 @@ export class EveLineChildContainer extends IEveLineSetPath
     const centre = vec3.create();
     const childSphere = sph3.create();
     let biggestRadius = 0;
-    for (const line of this.lines)
+    const lines = this.lines;
+    for (let i = 0; i < lines.length; i++)
     {
+      const line = lines[i];
       line.GetBoundingSphere(childSphere);
       centre[0] += childSphere[0];
       centre[1] += childSphere[1];
@@ -292,8 +304,10 @@ export class EveLineChildContainer extends IEveLineSetPath
     vec3.scale(centre, centre, 1 / this.lines.length);
 
     let distanceSquared = 0;
-    for (const line of this.lines)
+    const linesList = this.lines;
+    for (let i = 0; i < linesList.length; i++)
     {
+      const line = linesList[i];
       line.GetBoundingSphere(childSphere);
       const x = childSphere[0] - centre[0];
       const y = childSphere[1] - centre[1];
@@ -340,8 +354,10 @@ export class EveLineChildContainer extends IEveLineSetPath
     }
 
     this.isVisible = true;
-    for (const line of this.lines)
+    const lines = this.lines;
+    for (let i = 0; i < lines.length; i++)
     {
+      const line = lines[i];
       line.UpdateVisibility(frustum, parentLod, systemLocation);
     }
   }
@@ -362,8 +378,10 @@ export class EveLineChildContainer extends IEveLineSetPath
     {
       return;
     }
-    for (const line of this.lines)
+    const lines = this.lines;
+    for (let i = 0; i < lines.length; i++)
     {
+      const line = lines[i];
       line.AddLinesToSet(lineSet, color, animationColor, scrollSpeed);
     }
   }
@@ -406,8 +424,10 @@ export class EveLineChildContainer extends IEveLineSetPath
       renderer.DrawSphere__CenterRadius(Tr2DebugObjectReference.create__Object(this), sphere, sphere[3], 8, Wireframe, Tr2DebugColor.create__Uint32(0xaaaaffaa));
     }
 
-    for (const line of this.lines)
+    const lines = this.lines;
+    for (let i = 0; i < lines.length; i++)
     {
+      const line = lines[i];
       line.RenderDebugInfo(renderer, parentWorldLocation);
     }
   }
