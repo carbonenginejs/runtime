@@ -216,11 +216,10 @@ export class Tr2RingBuffer extends ITr2GpuBuffer
    * main-thread context; explicit isolated contexts retain the existing JS
    * argument adaptation.
    *
-   * @adapted JavaScript has no templates: a key and a stride name the data type that Carbon's GetInstance<T> takes, the
-   *   instances are kept in a map by key where Carbon has one function static per type, and the key is set as the
-   *   ring's name. The render context is an argument where Carbon takes the main-thread context, and one that is not
-   *   the main-thread context is kept for later preparation. The GPU buffer is not created here; preparation creates
-   *   it
+   * @adapted JavaScript has no templates: a key and a stride name the data type that Carbon's GetInstance<T> takes, and
+   *   the instances are kept in a map by key where Carbon has one function static per type. The render context is an
+   *   argument where Carbon takes the main-thread context, and one that is not the main-thread context is kept for
+   *   later preparation. Carbon's CreateGpuBuffer call (cpp:131) is Resize's work here (see Resize)
    * @param {string} key Names the data type, e.g. "ChildBoosterInstance".
    * @param {number} stride Bytes per row.
    * @param {object} renderContext The context to create the buffer through.
@@ -236,7 +235,6 @@ export class Tr2RingBuffer extends ITr2GpuBuffer
     const created = new Tr2RingBuffer();
 
     created.stride = stride;
-    created.SetName(key);
     created._renderContext = renderContext === Tr2RenderContext_GetMainThreadRenderContext() ? null : renderContext;
 
     // Carbon seeds the fence from the context before the first sizing
@@ -329,7 +327,8 @@ export class Tr2RingBuffer extends ITr2GpuBuffer
    * BEHIND the tail and would reach it, the ring is full of frames the GPU may
    * still be reading, so it doubles instead of overwriting them.
    *
-   * @implemented
+   * @adapted JavaScript has no template type: the rows' byte length is checked against count times the stride where
+   *   Carbon asserts that sizeof( T ) matches the stride (cpp:21)
    * @param {ArrayBufferView|null} data The packed rows; null with a zero count.
    * @param {number} count How many rows.
    * @returns {number} The element offset the rows landed at.
@@ -444,10 +443,11 @@ export class Tr2RingBuffer extends ITr2GpuBuffer
    * with the tail at the new one, so the next upload lands in the fresh space
    * and everything already written is re-uploaded once.
    *
-   * @adapted a failed JS factory returns null instead of leaving Carbon's
-   *   inline buffer invalid. An unavailable context is deferred without asking
-   *   the factory to create an unreachable invalid resource. Both retain the
-   *   mirror for OnPrepareResources.
+   * @adapted creates the GPU buffer itself, where Carbon's Resize only marks it
+   *   stale for CreateGpuBuffer (cpp:99-109); a failed JS factory returns null
+   *   instead of leaving Carbon's inline buffer invalid. An unavailable context
+   *   is deferred without asking the factory to create an unreachable invalid
+   *   resource. Both retain the mirror for OnPrepareResources.
    * @param {number} size The new capacity, in elements.
    * @returns {void}
    * @carbon

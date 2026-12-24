@@ -142,7 +142,7 @@ test("the cursor keeps last frame's offset, which is why it exists", () =>
   assert.equal(offsets.GetPreviousFrameOffset(), 0, "and the frame before is still reachable");
 });
 
-test("the ring holds a real backend buffer, named after its data type", () =>
+test("the ring holds a real backend buffer, unnamed until its user names it", () =>
 {
   const { buffer } = ring("Boosters");
   const gpu = buffer.GetGpuBuffer();
@@ -150,7 +150,10 @@ test("the ring holds a real backend buffer, named after its data type", () =>
   assert.ok(gpu, "a buffer exists from the first sizing");
   assert.equal(gpu.IsValid(), true);
   assert.equal(gpu.GetDesc().stride, STRIDE);
-  assert.equal(buffer.name, "Boosters");
+  // GetInstance names nothing (Tr2RingBuffer.cpp:120-137); the scene names each ring (EveSpaceScene.cpp:258-262).
+  assert.equal(buffer.name, "");
+  buffer.SetName("ChildBoosterSetInstanceBuffer");
+  assert.equal(buffer.name, "ChildBoosterSetInstanceBuffer");
 });
 
 test("a new ring seeds its fence from the context rather than assuming frame zero", () =>
