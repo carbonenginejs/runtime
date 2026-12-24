@@ -176,15 +176,15 @@ export class CjsWebgpuConstantBufferAL
    *   queue, by friend access.
    * @param {number} shaderType A `ShaderType`.
    * @param {number} constantIndex The constant-buffer register.
-   * @param {object} renderContext The render context to bind on.
+   * @param {object} renderContext The abstraction-layer context to bind on, as Metal's `Tr2RenderContextAL&`; its only
+   *   caller passes itself.
    * @returns {number} `S_OK`.
    */
   SetConstants(shaderType, constantIndex, renderContext)
   {
     if (this.IsValid())
     {
-      const al = RenderContextALOf(renderContext);
-      al._constantBuffers.set(shaderType * CONSTANT_BUFFER_REGISTERS + constantIndex, this);
+      renderContext._constantBuffers.set(shaderType * CONSTANT_BUFFER_REGISTERS + constantIndex, this);
     }
 
     return ALResult.S_OK;

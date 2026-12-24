@@ -147,13 +147,12 @@ export class Tr2VertexLayoutALWebgl2 extends Tr2DeviceResourceAL
    *
    * @adapted WebGL2 has no input-layout object, so the attribute plan is made current for the draw to apply.
    * @param {import("./Tr2ShaderALWebgl2.js").Tr2ShaderALWebgl2} vertexShader The vertex stage.
-   * @param {object} renderContext The context.
+   * @param {object} renderContext The abstraction-layer context, as dx11's `Tr2RenderContextAL&`; its only caller passes itself.
    * @returns {number} An `ALResult` value.
    */
   SetLayout(vertexShader, renderContext)
   {
-    const al = RenderContextALOf(renderContext);
-    if (!al.IsValid() || !vertexShader || this._definition.length === 0) return ALResult.E_FAIL;
+    if (!renderContext.IsValid() || !vertexShader || this._definition.length === 0) return ALResult.E_FAIL;
 
     let plan = this._layout.get(vertexShader);
 

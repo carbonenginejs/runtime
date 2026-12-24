@@ -1,4 +1,3 @@
-const DEVICE_BUFFERS = new WeakMap();
 import { BeClasses } from "#exposure/registry";
 import { meta } from "#schema";
 import { setWgslDeviceFeatures } from "#resource/format/wgsl-device-features";
@@ -264,8 +263,8 @@ export class CjsWebgpuDevice
   }
 
   // A buffer Trinity owns and rewrites. Carbon's `Tr2BufferAL` is the caller;
-  // see `CjsWebgpuBufferAL`. The handle is opaque and the `GPUBuffer` stays in
-  // DEVICE_BUFFERS.
+  // see `CjsWebgpuBufferAL`. The handle is opaque: the `GPUBuffer` is in its
+  // `_record`, which only this class reads, and which Destroy empties.
 
   /**
    * Creates a buffer whose contents the caller rewrites.
@@ -291,17 +290,17 @@ export class CjsWebgpuDevice
     const handle = {
       size: aligned,
       requestedSize: size,
+      // The live buffer's record; null once destroyed.
+      _record: { buffer, size: aligned, generation: this.GetGeneration() },
       Destroy: () =>
       {
-        const record = DEVICE_BUFFERS.get(handle);
+        const record = handle._record;
         if (!record) return false;
-        DEVICE_BUFFERS.delete(handle);
+        handle._record = null;
         record.buffer.destroy();
         return true;
       }
     };
-
-    DEVICE_BUFFERS.set(handle, { buffer, size: aligned, generation: this.GetGeneration() });
 
     return handle;
   }
@@ -321,7 +320,7 @@ export class CjsWebgpuDevice
    */
   WriteDeviceBuffer(handle, bytes, offset = 0, dataOffset = 0, size = bytes.byteLength - dataOffset)
   {
-    const record = DEVICE_BUFFERS.get(handle);
+    const record = handle._record;
 
     if (!record) fail("that is not a live device buffer");
     if (!ArrayBuffer.isView(bytes)) fail("device buffer data must be an ArrayBufferView");
@@ -345,7 +344,7 @@ export class CjsWebgpuDevice
    */
   GetDeviceBuffer(handle)
   {
-    const record = DEVICE_BUFFERS.get(handle);
+    const record = handle._record;
 
     if (!record) fail("that is not a live device buffer");
 

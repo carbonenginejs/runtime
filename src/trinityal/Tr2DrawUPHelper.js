@@ -57,18 +57,6 @@ const VERTEX_COUNT = Object.freeze({
 
 
 /**
- * Returns the caller's bytes as a byte view, whatever view they arrived in.
- *
- * @param {ArrayBufferView} data The caller's data.
- * @returns {Uint8Array} A view over the same bytes.
- */
-function bytesOf(data)
-{
-  return new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
-}
-
-
-/**
  * Emulates the user-pointer draws with scratch buffers.
  *
  * A backend owns one of these and forwards its `Draw*PrimitiveUP` to it.
@@ -298,7 +286,13 @@ export class Tr2DrawUPHelper
       this._vertexUP[slot] = created;
     }
 
-    return this._Copy(this._vertexUP[slot], bytesOf(vertexStreamZeroData).subarray(0, totalSize), renderContext);
+    const source = new Uint8Array(
+      vertexStreamZeroData.buffer,
+      vertexStreamZeroData.byteOffset,
+      Math.min(vertexStreamZeroData.byteLength, totalSize)
+    );
+
+    return this._Copy(this._vertexUP[slot], source, renderContext);
   }
 
   /**
@@ -353,7 +347,8 @@ export class Tr2DrawUPHelper
     // Carbon's stub does (`Tr2BufferALStub.cpp:138-141`), and these are all
     // `WRITE_OFTEN`. The map family is the write path for this usage, which is
     // what Carbon's helper uses too.
-    const { result, data } = buffer.MapForWriting(renderContext);
+    const mapped = buffer.MapForWriting(renderContext);
+    const result = mapped.result, data = mapped.data;
 
     if (Failed(result) || !data)
     {

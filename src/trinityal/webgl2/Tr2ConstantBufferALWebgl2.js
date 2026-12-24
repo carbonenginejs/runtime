@@ -50,6 +50,9 @@ export class Tr2ConstantBufferALWebgl2 extends Tr2DeviceResourceAL
   /** The context the buffer was created on. */
   _gl = null;
 
+  /** The record Lock refills and returns; a caller reads it before locking this buffer again. */
+  _lockRecord = { result: ALResult.S_OK, data: null }; // alloc: one per buffer, refilled by each Lock
+
   /**
    * Creates the constant buffer.
    *
@@ -105,19 +108,22 @@ export class Tr2ConstantBufferALWebgl2 extends Tr2DeviceResourceAL
    *
    * @adapted A uniform buffer cannot be mapped, and JavaScript has no out-parameters: the mirror comes back in a record.
    * @param {object} _renderContext The context to lock against.
-   * @returns {{result: number, data: Uint8Array|null}} The locked memory.
+   * @returns {{result: number, data: Uint8Array|null}} The locked memory: this buffer's own record, refilled by each Lock.
    */
   Lock(_renderContext)
   {
-    if (this._usage === Tr2ConstantUsageAL.ONE_SHOT)
+    const record = this._lockRecord;
+
+    if (this._usage === Tr2ConstantUsageAL.ONE_SHOT ? this._bufferMirror.length === 0 : !this._buffer)
     {
-      if (this._bufferMirror.length === 0) return { result: ALResult.E_FAIL, data: null };
-      return { result: ALResult.S_OK, data: this._bufferMirror };
+      record.result = ALResult.E_FAIL;
+      record.data = null;
+      return record;
     }
 
-    if (!this._buffer) return { result: ALResult.E_FAIL, data: null };
-
-    return { result: ALResult.S_OK, data: this._bufferMirror };
+    record.result = ALResult.S_OK;
+    record.data = this._bufferMirror;
+    return record;
   }
 
   /**

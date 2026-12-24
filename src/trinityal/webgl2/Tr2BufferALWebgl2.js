@@ -153,6 +153,9 @@ export class Tr2BufferALWebgl2 extends Tr2DeviceResourceAL
   /** m_writeLockMemory: the buffer's bytes on the CPU. See the head comment. */
   _writeLockMemory = new Uint8Array(0);
 
+  /** The record MapForWriting refills and returns; a caller reads it before mapping this buffer again. */
+  _mapRecord = { result: ALResult.S_OK, data: null }; // alloc: one per buffer, refilled by each MapForWriting
+
   /** m_name */
   _name = "";
 
@@ -508,19 +511,24 @@ export class Tr2BufferALWebgl2 extends Tr2DeviceResourceAL
    *
    * @adapted WebGL2 cannot map device memory, so both routes return the CPU copy, uploaded at unmap.
    * @param {object} renderContext The context to map against.
-   * @returns {{result: number, data: Uint8Array|null}} The mapping.
+   * @returns {{result: number, data: Uint8Array|null}} The mapping: this buffer's own record, refilled by each map.
    */
   MapForWriting(renderContext)
   {
+    const record = this._mapRecord;
     const al = RenderContextALOf(renderContext);
-    if (!al.IsValid() || !this.IsValid()) return { result: ALResult.E_INVALIDCALL, data: null };
 
-    if (!HasFlag(this._desc.cpuUsage, Tr2CpuUsage.WRITE_OFTEN) && !HasFlag(this._desc.cpuUsage, Tr2CpuUsage.WRITE))
+    if (!al.IsValid() || !this.IsValid()
+      || (!HasFlag(this._desc.cpuUsage, Tr2CpuUsage.WRITE_OFTEN) && !HasFlag(this._desc.cpuUsage, Tr2CpuUsage.WRITE)))
     {
-      return { result: ALResult.E_INVALIDCALL, data: null };
+      record.result = ALResult.E_INVALIDCALL;
+      record.data = null;
+      return record;
     }
 
-    return { result: ALResult.S_OK, data: this._writeLockMemory };
+    record.result = ALResult.S_OK;
+    record.data = this._writeLockMemory;
+    return record;
   }
 
   /**
@@ -570,10 +578,14 @@ export class Tr2BufferALWebgl2 extends Tr2DeviceResourceAL
     const cpu = this._desc.cpuUsage;
     if (HasFlag(cpu, Tr2CpuUsage.WRITE_OFTEN) && !HasFlag(cpu, Tr2CpuUsage.NON_SYNCRONIZED_WRITE))
     {
-      for (const buffer of [ this._buffer, this._indexBuffer ])
+      if (this._buffer)
       {
-        if (!buffer) continue;
-        gl.bindBuffer(gl.COPY_WRITE_BUFFER, buffer);
+        gl.bindBuffer(gl.COPY_WRITE_BUFFER, this._buffer);
+        gl.bufferData(gl.COPY_WRITE_BUFFER, this._writeLockMemory.length, gl.DYNAMIC_DRAW);
+      }
+      if (this._indexBuffer)
+      {
+        gl.bindBuffer(gl.COPY_WRITE_BUFFER, this._indexBuffer);
         gl.bufferData(gl.COPY_WRITE_BUFFER, this._writeLockMemory.length, gl.DYNAMIC_DRAW);
       }
     }
@@ -607,10 +619,10 @@ export class Tr2BufferALWebgl2 extends Tr2DeviceResourceAL
 
     if (HasFlag(this._desc.cpuUsage, Tr2CpuUsage.WRITE_OFTEN))
     {
-      const { result, data: mapped } = this.MapForWriting(renderContext);
-      if (result !== ALResult.S_OK) return result;
+      const mapping = this.MapForWriting(renderContext);
+      if (mapping.result !== ALResult.S_OK) return mapping.result;
 
-      mapped.set(bytes, offset);
+      mapping.data.set(bytes, offset);
       this.UnmapForWriting(renderContext);
     }
     else if (HasFlag(this._desc.cpuUsage, Tr2CpuUsage.WRITE))

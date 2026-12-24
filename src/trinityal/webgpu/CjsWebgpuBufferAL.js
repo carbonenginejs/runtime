@@ -166,6 +166,9 @@ export class CjsWebgpuBufferAL extends Tr2DeviceResourceAL
   /** Whether a read-back copy is in flight. */
   _readbackPending = false;
 
+  /** The record MapForWriting refills and returns; a caller reads it before mapping this buffer again. */
+  _mapRecord = { result: ALResult.S_OK, data: null }; // alloc: one per buffer, refilled by each MapForWriting
+
   /**
    * Creates the buffer against a device.
    *
@@ -286,23 +289,29 @@ export class CjsWebgpuBufferAL extends Tr2DeviceResourceAL
    *
    * @adapted
    * @param {object} _renderContext Unused; the device came from Create.
-   * @returns {{result: number, data: Uint8Array|null}} The shadow.
+   * @returns {{result: number, data: Uint8Array|null}} The shadow: this buffer's own record, refilled by each map.
    */
   MapForWriting(_renderContext)
   {
-    if (!this.IsValid()) return { result: ALResult.E_INVALIDCALL, data: null };
-    if (!HasFlag(this._desc.cpuUsage, Tr2CpuUsage.WRITE)) return { result: ALResult.E_INVALIDCALL, data: null };
+    const record = this._mapRecord;
 
     // Every backend permits a second map; none permits a NESTED one, and a
     // nested map here would upload twice and hide which write won.
-    if (this._mapped) return { result: ALResult.E_INVALIDCALL, data: null };
+    if (!this.IsValid() || !HasFlag(this._desc.cpuUsage, Tr2CpuUsage.WRITE) || this._mapped)
+    {
+      record.result = ALResult.E_INVALIDCALL;
+      record.data = null;
+      return record;
+    }
 
     // NON_SYNCRONIZED_WRITE writes in place on every backend (head comment), so only a discarding map renames.
     if (HasFlag(this._desc.cpuUsage, Tr2CpuUsage.WRITE_OFTEN) && !HasFlag(this._desc.cpuUsage, Tr2CpuUsage.NON_SYNCRONIZED_WRITE)) this._Rename();
 
     this._mapped = true;
 
-    return { result: ALResult.S_OK, data: this._shadow };
+    record.result = ALResult.S_OK;
+    record.data = this._shadow;
+    return record;
   }
 
   /**
@@ -415,9 +424,7 @@ export class CjsWebgpuBufferAL extends Tr2DeviceResourceAL
     if (!data) return ALResult.E_INVALIDARG;
     if (offset < 0 || size < 0 || offset + size > this._shadow.length) return ALResult.E_INVALIDARG;
 
-    const bytes = new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
-
-    this._shadow.set(bytes.subarray(0, size), offset);
+    this._shadow.set(new Uint8Array(data.buffer, data.byteOffset, Math.min(data.byteLength, size)), offset);
 
     // Upload the RANGE, as every Carbon backend does for plain WRITE - DX11 a
     // D3D11_BOX (`Tr2BufferALDx11.cpp:431-433`), Metal a size-byte staging copy

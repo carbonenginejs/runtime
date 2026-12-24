@@ -34,6 +34,9 @@ export class Tr2ConstantBufferALStub extends Tr2DeviceResourceAL
   /** m_shadowCopy */
   _shadowCopy = new Uint8Array(0);
 
+  /** The record Lock refills and returns; a caller reads it before locking this buffer again. */
+  _lockRecord = { result: ALResult.S_OK, data: null }; // alloc: one per buffer, refilled by each Lock
+
   /**
    * Creates the buffer.
    *
@@ -79,13 +82,22 @@ export class Tr2ConstantBufferALStub extends Tr2DeviceResourceAL
    *
    * @adapted JavaScript has no out-parameters, so the locked storage comes back with the result as { result, data }
    * @param {object} _renderContext The context; unused, as Carbon's stub leaves it.
-   * @returns {{result: number, data: Uint8Array|null}} The locked storage.
+   * @returns {{result: number, data: Uint8Array|null}} The locked storage: this buffer's own record, refilled by each Lock.
    */
   Lock(_renderContext)
   {
-    if (this._shadowCopy.length === 0) return { result: ALResult.E_FAIL, data: null };
+    const record = this._lockRecord;
 
-    return { result: ALResult.S_OK, data: this._shadowCopy };
+    if (this._shadowCopy.length === 0)
+    {
+      record.result = ALResult.E_FAIL;
+      record.data = null;
+      return record;
+    }
+
+    record.result = ALResult.S_OK;
+    record.data = this._shadowCopy;
+    return record;
   }
 
   /**

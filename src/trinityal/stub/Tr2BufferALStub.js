@@ -61,6 +61,9 @@ export class Tr2BufferALStub extends Tr2DeviceResourceAL
   /** m_buffer */
   _buffer = new Uint8Array(0);
 
+  /** The record MapForWriting refills and returns; a caller reads it before mapping this buffer again. */
+  _mapRecord = { result: ALResult.S_OK, data: null }; // alloc: one per buffer, refilled by each MapForWriting
+
   /**
    * Creates the buffer.
    *
@@ -232,15 +235,22 @@ export class Tr2BufferALStub extends Tr2DeviceResourceAL
    *
    * @adapted JavaScript has no out-parameters, so the mapped bytes come back with the result as { result, data }
    * @param {object} renderContext The context to map against.
-   * @returns {{result: number, data: Uint8Array|null}} The mapping.
+   * @returns {{result: number, data: Uint8Array|null}} The mapping: this buffer's own record, refilled by each map.
    */
   MapForWriting(renderContext)
   {
-    if (!renderContext.IsValid() || !this.IsValid()) return { result: ALResult.E_INVALIDCALL, data: null };
+    const record = this._mapRecord;
 
-    if (!HasFlag(this._desc.cpuUsage, Tr2CpuUsage.WRITE)) return { result: ALResult.E_INVALIDCALL, data: null };
+    if (!renderContext.IsValid() || !this.IsValid() || !HasFlag(this._desc.cpuUsage, Tr2CpuUsage.WRITE))
+    {
+      record.result = ALResult.E_INVALIDCALL;
+      record.data = null;
+      return record;
+    }
 
-    return { result: ALResult.S_OK, data: this._buffer };
+    record.result = ALResult.S_OK;
+    record.data = this._buffer;
+    return record;
   }
 
   /**
