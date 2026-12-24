@@ -35,17 +35,35 @@ export function decodeAnimationCurve(curve)
 }
 
 /**
+ * A knot interval, as Carbon's FindKnotInterval returns it by value.
+ * @typedef {object} CmfKnotInterval
+ * @property {number} knotIndex0 The left knot.
+ * @property {number} knotIndex1 The right knot.
+ * @property {number} time How far between them the sample lies, 0 to 1.
+ */
+
+/**
+ * The one interval findKnotInterval writes, made once; a sampler reads it before the next sample.
+ * @type {CmfKnotInterval}
+ */
+const knotInterval = { knotIndex0: 0, knotIndex1: 0, time: 0 };
+
+/**
  * Carbon FindKnotInterval (animation.cpp:30-58): the two knots bracketing
  * `time` and how far between them it lies. Before the first knot it answers
  * knot 0 at 0; past the last, the last knot at 1.
  *
+ * @adapted Carbon returns the interval by value; this writes the module's one interval, which the samplers read at once.
  * @param {Float32Array} knots The knot times.
  * @param {number} time The sample time.
- * @returns {{ knotIndex0: number, knotIndex1: number, time: number }}
+ * @returns {CmfKnotInterval} The module's interval.
  */
 function findKnotInterval(knots, time)
 {
-    const interval = { knotIndex0: 0, knotIndex1: 0, time: 0 };
+    const interval = knotInterval;
+    interval.knotIndex0 = 0;
+    interval.knotIndex1 = 0;
+    interval.time = 0;
     if (knots.length === 0 || time < knots[0])
     {
         return interval;
@@ -81,7 +99,8 @@ function findKnotInterval(knots, time)
  */
 export function sampleAnimationCurve(out, curve, time)
 {
-    const { dimension, values } = curve;
+    const dimension = curve.dimension;
+    const values = curve.values;
     const interval = findKnotInterval(curve.knots, time);
     const a = interval.knotIndex0 * dimension;
     const b = interval.knotIndex1 * dimension;
@@ -116,7 +135,7 @@ export function sampleQuaternionCurve(out, curve, time)
     {
         return sampleAnimationCurve(out, curve, time);
     }
-    const { values } = curve;
+    const values = curve.values;
     const interval = findKnotInterval(curve.knots, time);
     const a = interval.knotIndex0 * 4;
     const b = interval.knotIndex1 * 4;
