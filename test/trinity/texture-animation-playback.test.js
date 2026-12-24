@@ -57,16 +57,20 @@ function setup(t)
   return { animation, textures };
 }
 
-test("VTA frame iterator is lazy and retains detached multi-grid frames", async () =>
+test("VTA frame iterator is lazy and hands out its working volumes, refilled each frame", async () =>
 {
   const bytes = fixture();
   const iterator = CjsVtaFormat.readFrames(bytes);
   const first = (await iterator.next()).value;
-  const second = (await iterator.next()).value;
-  assert.deepEqual(Array.from(first.grids[0].frames[0]), [1, 2, 3, 4]);
-  assert.deepEqual(Array.from(second.grids[0].frames[0]), [5, 6, 7, 8]);
-  assert.equal(second.grids[0].firstFrame, 1);
+  const volume = first.grids[0].frames[0];
+  assert.deepEqual(Array.from(volume), [1, 2, 3, 4]);
   assert.equal(first.grids.length, 2);
+  const second = (await iterator.next()).value;
+  // As Carbon's FrameDecoder hands out its own bitmap, the next frame refills the same payload and volume.
+  assert.equal(second, first);
+  assert.equal(second.grids[0].frames[0], volume);
+  assert.deepEqual(Array.from(volume), [5, 6, 7, 8]);
+  assert.equal(second.grids[0].firstFrame, 1);
   await iterator.return();
   // Corrupt the second frame: obtaining frame zero must still succeed.
   const view = new DataView(bytes.buffer);

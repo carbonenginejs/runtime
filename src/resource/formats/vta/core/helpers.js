@@ -262,15 +262,19 @@ export async function decodeVolumes(bytes, values)
 
 /**
  * Advances each selected grid's delta decoder once per requested frame.
- * Working buffers retain only the preceding frame; yielded frames are detached
- * copies so the consumer may upload or retain them while decoding continues.
+ * Working buffers retain only the preceding frame. A read that keeps its frames
+ * gets detached copies and a payload per frame. A streaming read gets each
+ * grid's working volume and one payload, refilled every frame, as Carbon's
+ * FrameDecoder hands out its own bitmap and its caller copies from it
+ * (imageio/VtaHandler.cpp:441-485); it uses a frame before asking for the next.
  * Mirrors ImageIO::Vta::FrameDecoder's Restart/AdvanceFrame sequence.
  *
  * @param {Uint8Array} bytes Whole VTA file.
  * @param {object} values Normalized options; allFrames emits each frame, otherwise only frame.
+ * @param {boolean} [retain=true] Whether the caller keeps frames past the next; false streams the working volumes.
  * @returns {AsyncGenerator<object>} Volume payloads containing one frame per grid.
  */
-export async function* decodeVolumeFrames(bytes, values)
+export async function* decodeVolumeFrames(bytes, values, retain = true)
 {
     const description = inspectBytes(bytes);
     const lastFrame = values.allFrames ? description.frameCount - 1 : values.frame;
@@ -285,11 +289,25 @@ export async function* decodeVolumeFrames(bytes, values)
     const decoders = selectGrids(description, values.grid).map(({ info, index }) => ({
         info, index, working: new Uint8Array(info.width * info.height * info.depth * bytesPerPixel(info.format))
     }));
+    const stream = retain ? null : {
+        sourceFormat: "vta", version: description.version,
+        gridCount: description.gridCount, frameCount: description.frameCount,
+        metadata: description.metadata,
+        grids: decoders.map(({ info, working }) => ({
+            name: info.name, format: "r8unorm", encoding: info.encoding,
+            width: info.width, height: info.height, depth: info.depth,
+            firstFrame: 0, frames: [ working ]
+        }))
+    };
     for (let frame = 0; frame <= lastFrame; frame++)
     {
-        const grids = [];
-        for (const { info, index, working } of decoders)
+        const grids = retain ? [] : null;
+        for (let d = 0; d < decoders.length; d++)
         {
+            const decoder = decoders[d];
+            const info = decoder.info;
+            const index = decoder.index;
+            const working = decoder.working;
             const blobIndex = frame * description.gridCount + index;
             const begin = description.offsets[blobIndex];
             const end = blobIndex + 1 === description.offsets.length
@@ -309,20 +327,24 @@ export async function* decodeVolumeFrames(bytes, values)
             }
             if (values.allFrames || frame === lastFrame)
             {
-                grids.push({
-                    name: info.name, format: "r8unorm", encoding: info.encoding,
-                    width: info.width, height: info.height, depth: info.depth,
-                    firstFrame: frame, frames: [new Uint8Array(working)]
-                });
+                if (retain)
+                {
+                    grids.push({
+                        name: info.name, format: "r8unorm", encoding: info.encoding,
+                        width: info.width, height: info.height, depth: info.depth,
+                        firstFrame: frame, frames: [new Uint8Array(working)]
+                    });
+                }
+                else stream.grids[d].firstFrame = frame;
             }
         }
         if (values.allFrames || frame === lastFrame)
         {
-            yield {
+            yield retain ? {
                 sourceFormat: "vta", version: description.version,
                 gridCount: description.gridCount, frameCount: description.frameCount,
                 metadata: description.metadata, grids
-            };
+            } : stream;
         }
     }
 }

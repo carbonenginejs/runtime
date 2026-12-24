@@ -208,7 +208,9 @@ export class CjsVtaFormat extends CjsImageFormat
 
     /**
      * Streams selected grids from frame zero, retaining only decoder working data.
-     * Each yielded volume payload contains one detached frame per grid.
+     * It yields one payload, refilled each frame, whose grids hold the decoder's
+     * working volumes, as Carbon's FrameDecoder hands out its own bitmap
+     * (imageio/VtaHandler.cpp:441-485): use a frame before asking for the next.
      *
      * @param {Uint8Array|ArrayBuffer|DataView} input VTA bytes.
      * @param {object} [options] Grid selection; decoding always starts at frame zero.
@@ -217,7 +219,7 @@ export class CjsVtaFormat extends CjsImageFormat
     static readFrames(input, options = {})
     {
         const values = normalizeValues(DEFAULT_VALUES, { ...options, emit: OUTPUT_VOLUME, allFrames: true, frame: 0 }, FORMAT_NAME);
-        return decodeVolumeFrames(asUint8Array(input, "VTA input"), values);
+        return decodeVolumeFrames(asUint8Array(input, "VTA input"), values, false);
     }
 
     /**
