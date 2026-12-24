@@ -1552,8 +1552,8 @@ export class EveSOF extends IRoot
 
     // decals
     this.SetupDecalSets(rootFields, dna);
-    this.SetupLocators(document, rootFields, dna);
-    this.SetupLocatorSets(document, rootFields, dna, [identityMatrix()]);
+    this.SetupLocators(rootFields, dna);
+    this.SetupLocatorSets(rootFields, dna, [identityMatrix()]);
     this.SetupAttachments(document, rootFields, dna);
     this.SetupImpactEffects(document, rootFields, dna);
     this.SetupEffects(document, rootFields, rootFields, dna, [identityMatrix()], [identityMatrix()], EveSOFDataHull.BuildFilter.STANDALONE);
@@ -1652,7 +1652,7 @@ export class EveSOF extends IRoot
         animationUpdater: document.AddNode("Tr2GrannyAnimation", {}),
         // The part owns its hull-local locators and, with damage locators,
         // its own armour shader (Carbon EveSOF.cpp:395-399).
-        ownedLocatorSets: this.BuildHullLocalLocatorSets(document, dna),
+        ownedLocatorSets: this.BuildHullLocalLocatorSets(dna),
         armorDamageShader: dna.GetLocatorCount("damage") > 0
           ? this.CreateArmorDamageEffect(document, dna)
           : null
@@ -1693,7 +1693,7 @@ export class EveSOF extends IRoot
           sofLocatorSetName: "",
           // Carbon EveSOF.cpp:450-470: the shared part carries its own
           // locators and armour shader through AddMesh.
-          ownedLocatorSets: this.BuildHullLocalLocatorSets(document, dna),
+          ownedLocatorSets: this.BuildHullLocalLocatorSets(dna),
           armorDamageShader: dna.GetLocatorCount("damage") > 0
             ? this.CreateArmorDamageEffect(document, dna)
             : null,
@@ -1837,7 +1837,7 @@ export class EveSOF extends IRoot
     }
 
     this.SetupInstancedMeshes(document, rootFields, dna, [identityMatrix()]);
-    this.SetupLocatorSets(document, rootFields, dna, [identityMatrix()]);
+    this.SetupLocatorSets(rootFields, dna, [identityMatrix()]);
     this.SetupLayout(document, rootFields, dna, layoutOptions, extensionFields);
     extensionFields.isPlacementRoot = true;
     rootFields.effectChildren.push(document.AddNode("EveChildContainer", extensionFields));
@@ -3046,7 +3046,7 @@ export class EveSOF extends IRoot
           // Non-instanced placements own their locator sets and, when they own
           // damage locators, their own armour-damage shader; the parent merges
           // and poses them at runtime (Carbon EveSOF.cpp:3899-3908,3971-3972).
-          const ownedLocatorSets = this.BuildHullLocalLocatorSets(document, extensionDna);
+          const ownedLocatorSets = this.BuildHullLocalLocatorSets(extensionDna);
           const partArmorDamageShader = extensionDna.GetLocatorCount("damage") > 0
             ? this.CreateArmorDamageEffect(document, extensionDna)
             : null;
@@ -3148,7 +3148,6 @@ export class EveSOF extends IRoot
         if (first.isInstanced)
         {
           this.SetupLocatorSets(
-            document,
             rootFields,
             extensionDna,
             transforms,
@@ -3302,7 +3301,7 @@ export class EveSOF extends IRoot
       const lightOffset = Number(race.lightOffset ?? 0);
       const singleBoosters = [];
       const trailData = [];
-      const boosterLocatorRefs = [];
+      const boosterLocators = [];
       const hullOffset = [0, 0, 0];
       for (let hullIndex = 0; hullIndex < dna.GetMultiHullCount(); hullIndex++)
       {
@@ -3332,13 +3331,14 @@ export class EveSOF extends IRoot
           position[0] += hullOffset[0];
           position[1] += hullOffset[1];
           position[2] += hullOffset[2];
-          boosterLocatorRefs.push(document.AddNode("Locator", {
+          boosterLocators.push({
+            _type: "Locator",
             position: Array.from(position),
             direction: Array.from(rotation),
             scale: [0, 0, 0],
             boneIndex: -1,
             partTag: NO_PART_TAG
-          }));
+          });
           const scale = boosterScale(transform);
           singleBoosters.push(document.AddNode("EveBoosterSet2::SingleBoosterData", {
             transform,
@@ -3361,7 +3361,7 @@ export class EveSOF extends IRoot
         }
         addOffset(hullOffset, dna.GetHullNextSubsystemOffset(hullIndex));
       }
-      mergeDocumentLocatorSet(document, rootFields, "boosters", boosterLocatorRefs);
+      mergeToLocatorSet(rootFields, { _type: "EveLocatorSets", name: "boosters", locators: boosterLocators });
 
       rootFields.boosters = document.AddNode("EveBoosterSet2", {
         ...this.CreateBoosterSettings(document, race, hasTrails, trailData), alwaysOn, _singleBoosters: singleBoosters
@@ -4739,17 +4739,15 @@ export class EveSOF extends IRoot
   }
 
   /**
-   * Adds turret and last-hull audio locators with Carbon multi-hull offsets.
+   * Adds each hull's turret locators and the last hull's audio locator, moved by the hulls before it.
    *
-   * @adapted Appends document references instead of constructing native EveLocator2
-   *   objects; hull selection and translation offsets follow Carbon.
+   * @adapted Pushes plain EveLocator2 values where Carbon creates the locators and adds them with AddLocator.
    * @internal Prepared assembly; called only behind asynchronous public entries.
-   * @param {SofValuesBuilder} document The document being built.
-   * @param {object} rootFields The space object's fields, whose `locators` take the locators.
+   * @param {object} obj The space object's values, whose `locators` take the locators.
    * @param {EveSOFDNA} dna The hull's DNA.
    * @carbon
    */
-  SetupLocators(document, rootFields, dna)
+  SetupLocators(obj, dna)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSOF::SetupLocators");
     const hullOffset = [0, 0, 0];
@@ -4757,27 +4755,24 @@ export class EveSOF extends IRoot
     {
       for (const locator of dna.GetHullTurretLocators(hullIndex))
       {
-        const transform = arrayValue(locator.transform, identityMatrix());
+        // TriMatrixTranslate (EveSOF.cpp:3322-3324): the hull offset is added to the translation.
+        const transform = Array.from(locator.transform);
         transform[12] += hullOffset[0];
         transform[13] += hullOffset[1];
         transform[14] += hullOffset[2];
-        rootFields.locators.push(document.AddNode("EveLocator2", {
-          name: locator.name,
-          transform
-        }));
+        obj.locators.push({ _type: "EveLocator2", name: locator.name, transform });
       }
+
       const audioPosition = dna.GetHullAudioPosition(hullIndex);
       if (audioPosition)
       {
         const transform = identityMatrix();
-        transform[12] = Number(audioPosition[0] ?? 0) + hullOffset[0];
-        transform[13] = Number(audioPosition[1] ?? 0) + hullOffset[1];
-        transform[14] = Number(audioPosition[2] ?? 0) + hullOffset[2];
-        rootFields.locators.push(document.AddNode("EveLocator2", {
-          name: "locator_audio_booster",
-          transform
-        }));
+        transform[12] = audioPosition[0] + hullOffset[0];
+        transform[13] = audioPosition[1] + hullOffset[1];
+        transform[14] = audioPosition[2] + hullOffset[2];
+        obj.locators.push({ _type: "EveLocator2", name: "locator_audio_booster", transform });
       }
+
       addOffset(hullOffset, dna.GetHullNextSubsystemOffset(hullIndex));
     }
     TelemetryZone.end(zone);
@@ -4809,124 +4804,106 @@ export class EveSOF extends IRoot
   }
 
   /**
-   * Emits the hull's locator sets UNTRANSFORMED - only the multi-hull offset
-   * applied - for a placement child to own, so the object merges them at
-   * runtime through the child's live transform and skeleton (Carbon
-   * EveSOF.cpp:3400-3445 BuildHullLocalLocatorSets). Same-name sets across
-   * hulls merge into one node; bone indices stay authored because they
-   * address the CHILD's skeleton.
+   * The hull's locator sets with only the multi-hull offset applied, for a placement child to own: the object merges
+   * them at runtime through the child's transform and skeleton, so the bone indices stay as authored. Same-name sets
+   * across hulls become one set.
    *
-   * @adapted Returns document references for merged locator sets instead of native
-   *   EveLocatorSets instances. Hull-local positions, authored scale and bone indices
-   *   remain available to the placement child.
+   * @adapted Returns plain EveLocatorSets values where Carbon returns EveLocatorSets objects.
    * @internal Prepared assembly; called only behind asynchronous public entries.
-   * @param {SofValuesBuilder} document The document being built.
    * @param {EveSOFDNA} dna The part's DNA.
-   * @returns {Array<object>} EveLocatorSets node references, one per set name with locators.
+   * @returns {Array<object>} The EveLocatorSets values, one per set name with locators.
    * @carbon
    */
-  BuildHullLocalLocatorSets(document, dna)
+  BuildHullLocalLocatorSets(dna)
   {
-    const bySetName = new Map();
     const result = [];
     const hullOffset = [0, 0, 0];
     for (let hullIndex = 0; hullIndex < dna.GetMultiHullCount(); hullIndex++)
     {
       for (const name of dna.GetHullLocatorSetNames(hullIndex))
       {
-        const locators = dna.GetHullLocators(name, hullIndex) ?? [];
-        if (!locators.length) continue;
-        let target = bySetName.get(name);
-        if (!target)
+        const locators = dna.GetHullLocators(name, hullIndex);
+        if (locators === null || locators.length === 0) continue;
+
+        const localLocators = locators.map(locator => ({
+          _type: "Locator",
+          position: [
+            locator.position[0] + hullOffset[0],
+            locator.position[1] + hullOffset[1],
+            locator.position[2] + hullOffset[2]
+          ],
+          direction: Array.from(locator.rotation),
+          scale: Array.from(locator.scaling),
+          boneIndex: locator.boneIndex,
+          partTag: locator.partTag
+        }));
+
+        // EveLocatorSets::Append to the set of that name, or a new set (EveSOF.cpp:3431-3445).
+        const resultSet = result.find(set => set.name === name);
+        if (resultSet !== undefined)
         {
-          target = [];
-          bySetName.set(name, target);
-          result.push(document.AddNode("EveLocatorSets", { name, locators: target }));
+          for (const locator of localLocators) resultSet.locators.push(locator);
         }
-        for (const locator of locators)
+        else
         {
-          target.push(document.AddNode("Locator", {
-            position: [
-              locator.position[0] + hullOffset[0],
-              locator.position[1] + hullOffset[1],
-              locator.position[2] + hullOffset[2]
-            ],
-            direction: arrayValue(locator.rotation, [0, 0, 0, 1]),
-            scale: arrayValue(locator.scaling, [1, 1, 1]),
-            boneIndex: Number(locator.boneIndex ?? -1),
-            partTag: NO_PART_TAG
-          }));
+          result.push({ _type: "EveLocatorSets", name, locators: localLocators });
         }
       }
+
       addOffset(hullOffset, dna.GetHullNextSubsystemOffset(hullIndex));
     }
     return result;
   }
 
   /**
-   * Merges same-name locator sets across all hulls in Carbon map order.
+   * Merges each hull's locator sets into the object's, each locator repeated under every offset and moved by the
+   * hulls before it. With no offsets a set is empty and merges nothing (EveSOF.cpp:3376-3394).
    *
-   * @adapted Emits and merges document locator nodes. Omitted, empty or non-array
-   *   offsets use one identity placement; Carbon does not populate locators in its explicit
-   *   empty-offset branch. Every locator carries its part tag, Carbon's NO_PART_TAG unless one is given
-   *   (EveSOF.cpp:3388, EveSOF.h:118), normalized to uint32 here.
+   * @adapted Merges plain EveLocatorSets values into the object's values where Carbon calls MergeToLocatorSet on the
+   *   object.
    * @internal Prepared assembly; called only behind asynchronous public entries.
-   * @param {SofValuesBuilder} document The document being built.
-   * @param {object} rootFields The space object's fields, whose `locatorSets` take the sets.
+   * @param {object} obj The space object's values, whose `locatorSets` take the sets.
    * @param {EveSOFDNA} dna The hull's DNA.
-   * @param {Array<ArrayLike<number>>} [offsets] The placements each locator is repeated under; one identity by
-   *   default.
-   * @param {number} [partTag] The part tag every locator carries; NO_PART_TAG by default.
+   * @param {Array<ArrayLike<number>>} offsets The placements each locator is repeated under.
+   * @param {number} [partTag] The part tag every locator carries; NO_PART_TAG by default (EveSOF.h:118).
    * @carbon
    */
-  SetupLocatorSets(document, rootFields, dna, offsets = [identityMatrix()], partTag = NO_PART_TAG)
+  SetupLocatorSets(obj, dna, offsets, partTag = NO_PART_TAG)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSOF::SetupLocatorSets");
-    const transforms = Array.isArray(offsets) && offsets.length !== 0
-      ? offsets
-      : [identityMatrix()];
+    const { locatorTranslation, locatorTransform, locatorMatrix, locatorPosition, locatorRotation, locatorScale } = scratch;
     const hullOffset = [0, 0, 0];
     for (let hullIndex = 0; hullIndex < dna.GetMultiHullCount(); hullIndex++)
     {
       for (const name of dna.GetHullLocatorSetNames(hullIndex))
       {
-        const locators = dna.GetHullLocators(name, hullIndex) ?? [];
-        const locatorRefs = [];
-        for (const offset of transforms)
+        const locators = dna.GetHullLocators(name, hullIndex);
+        if (locators === null) continue;
+
+        const distributedLocators = [];
+        for (const offset of offsets)
         {
-          const offsetMatrix = arrayValue(offset, identityMatrix());
           for (const locator of locators)
           {
-            const transform = mat4.fromRotationTranslationScale(
-              mat4.create(),
-              arrayValue(locator.rotation, [0, 0, 0, 1]),
-              [
-                locator.position[0] + hullOffset[0],
-                locator.position[1] + hullOffset[1],
-                locator.position[2] + hullOffset[2]
-              ],
-              [1, 1, 1]
-            );
-            const composed = mat4.multiply(
-              mat4.create(),
-              offsetMatrix,
-              transform
-            );
-            const position = vec3.create();
-            const rotation = quat.create();
-            const ignoredScale = vec3.create();
-            mat4.decomposeMirrorAware(composed, rotation, position, ignoredScale);
-            locatorRefs.push(document.AddNode("Locator", {
-              position: Array.from(position),
-              direction: Array.from(rotation),
-              scale: arrayValue(locator.scaling, [1, 1, 1]),
-              boneIndex: Number(locator.boneIndex ?? -1),
-              partTag: normalizePartTag(partTag)
-            }));
+            // Carbon (row-vector): TransformationMatrix( 1, rotation, position + hullOffset ) * offset - the
+            // locator first (EveSOF.cpp:3383-3387). The decomposed scale is dropped and the authored one kept.
+            vec3.add(locatorTranslation, locator.position, hullOffset);
+            mat4.fromRotationTranslationScale(locatorTransform, locator.rotation, locatorTranslation, ONE_SCALE);
+            mat4.multiply(locatorMatrix, offset, locatorTransform);
+            mat4.decomposeMirrorAware(locatorMatrix, locatorRotation, locatorPosition, locatorScale);
+            distributedLocators.push({
+              _type: "Locator",
+              position: Array.from(locatorPosition),
+              direction: Array.from(locatorRotation),
+              scale: Array.from(locator.scaling),
+              boneIndex: locator.boneIndex,
+              partTag
+            });
           }
         }
-        mergeDocumentLocatorSet(document, rootFields, name, locatorRefs);
+        mergeToLocatorSet(obj, { _type: "EveLocatorSets", name, locators: distributedLocators });
       }
+
       addOffset(hullOffset, dna.GetHullNextSubsystemOffset(hullIndex));
     }
     TelemetryZone.end(zone);
@@ -5320,8 +5297,22 @@ function boosterScale(transform)
   );
 }
 
-/** Module scratch for `boosterLightPosition`, whose result is copied out before it returns. */
-const scratch = { vec3_0: vec3.create() };
+/**
+ * Module scratch, each value copied out before its user returns: `boosterLightPosition` and
+ * `transformLayoutEllipsoid` (vec3_0), `SetupLocatorSets` (the locator values).
+ */
+const scratch = {
+  vec3_0: vec3.create(),
+  locatorTranslation: vec3.create(),
+  locatorTransform: mat4.create(),
+  locatorMatrix: mat4.create(),
+  locatorPosition: vec3.create(),
+  locatorRotation: quat.create(),
+  locatorScale: vec3.create()
+};
+
+// The unit scale Carbon's SetupLocatorSets builds each locator's matrix with (EveSOF.cpp:3385).
+const ONE_SCALE = [ 1, 1, 1 ];
 
 /** A booster's light position: (0, 0, -lightOffset) through its transform (EveBoosterSet2.cpp:776-777). */
 function boosterLightPosition(transform, lightOffset)
@@ -6489,21 +6480,21 @@ function createBoosterEffect(document, race, lodOption,
   });
 }
 
-function mergeDocumentLocatorSet(document, rootFields, name, locatorRefs)
+// EveSpaceObject2::MergeToLocatorSet (EveSpaceObject2.cpp:2885-2906) on the object's values: an empty set merges
+// nothing; the set's locators go after those of the object's set of that name, or the set is added.
+function mergeToLocatorSet(obj, locatorSet)
 {
-  if (locatorRefs.length === 0) return null;
-  for (const ref of rootFields.locatorSets)
+  if (locatorSet.locators.length === 0) return;
+
+  for (const set of obj.locatorSets)
   {
-    const node = document.GetNode(ref.$ref);
-    if (node.kind === "EveLocatorSets" && node.fields.name === name)
+    if (set.name === locatorSet.name)
     {
-      node.fields.locators.push(...locatorRefs);
-      return ref;
+      for (const locator of locatorSet.locators) set.locators.push(locator);
+      return;
     }
   }
-  const ref = document.AddNode("EveLocatorSets", { name, locators: locatorRefs });
-  rootFields.locatorSets.push(ref);
-  return ref;
+  obj.locatorSets.push(locatorSet);
 }
 
 function sortedKeys(map)
