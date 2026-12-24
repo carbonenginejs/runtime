@@ -5,13 +5,12 @@ import { ITriDevice } from "./ITriDevice.js";
 // unported Carbon behaviour, not a boundary: Carbon holds its handles on this
 // class and calls the AL from it.
 import * as CcpLog from "#logging";
-import { type } from "#schema";
+import { type, SettingCategory } from "#schema";
 import { BeClasses } from "#exposure/registry";
-import { PresentInterval, SwapEffect, UpscalingSetting, UpscalingTechnique } from "#consts/render-context";
-import {
-  convertProjectionCoordToWorldPickRay,
-  screenToProjection
-} from "../view/pickRay.js";
+import { INVALID_UPSCALING_CONTEXT_ID, PresentInterval, SwapEffect, UpscalingSetting, UpscalingTechnique } from "#consts/render-context";
+import { convertProjectionCoordToWorldPickRay } from "../view/pickRay.js";
+import { vec2 } from "#math/vec2";
+import { vec3 } from "#math/vec3";
 import { blue, BlueCallbackMan, BlueScriptCallback, EnumRegistrationType, IBlueEvents, ISimTimeRebaseNotify, BlueList } from "#blue";
 import { TriStorageFlags } from "#consts/graphics";
 import { ALResult, Failed } from "../../../trinityal/ALResult.js";
@@ -362,6 +361,14 @@ export class TriDevice extends ITriDevice
   frameGeneration = false;
 
   /**
+   * m_upscalingChanged (bool), false at construction (TriDevice.cpp:171): set by SetUpscaling when a value differs.
+   * The backends' device code reads it (TriDevice11.cpp:109, TriDevice12.cpp:334); none here offers upscaling.
+   *
+   * @carbon
+   */
+  _upscalingChanged = false;
+
+  /**
    * Get/SetGeometryLoadDisabled (MAP_PROPERTY) - disables external geometry loads for batch processing.
    * Carbon: MAP_PROPERTY (trinity/trinity/TriDevice_Blue.cpp:237); getter GetGeometryLoadDisabled, setter SetGeometryLoadDisabled only reads and write Tr2Renderer::m_disableGeometryLoad.
    */
@@ -532,15 +539,15 @@ export class TriDevice extends ITriDevice
    * @param {mat4} projection The projection transform.
    * @returns {Array<Float32Array>} `[rayDirection, rayStart]`.
    * @adapted JavaScript has no reference parameters: answers [rayDirection, rayStart] in new arrays, as Carbon's script
-   *   form does; the projection coordinates come from the pickRay module's screenToProjection, not this class's
-   *   ScreenToProjection; the ray helper answers a shared record, or null for a matrix with no inverse, so its vectors
-   *   are copied out and null is tested where Carbon ignores the helper's result
+   *   form does; the ray helper answers a shared record, or null for a matrix with no inverse where Carbon's returns
+   *   false before writing its out parameters (TriMath.cpp:1070-1083), so its vectors are copied out only when it
+   *   answers one
    */
   GetPickRayFromViewport(x, y, viewport, view, projection)
   {
-    const pRay = new Float32Array(3);
-    const pStart = new Float32Array(3);
-    const projected = screenToProjection(x, y, viewport);
+    const pRay = vec3.create();
+    const pStart = vec3.create();
+    const projected = this.ScreenToProjection__Viewport(x, y, viewport);
     const ray = convertProjectionCoordToWorldPickRay(projected.x, projected.y, projection, view);
     if (ray !== null)
     {
@@ -1544,54 +1551,94 @@ export class TriDevice extends ITriDevice
   }
 
   /**
-   * Carbon method CreateUpscalingContext (MAP_METHOD_AND_WRAP_OPTIONAL_ARGS).
+   * Creates an upscaling context on the main-thread render context, reusing `existingContext` when one is given, and
+   * answers its id (TriDevice.cpp:1354-1373).
    *
-   * @param {...*} args Carbon's arguments; unused, the method throws.
-   * @throws {Error} Always.
-   * @notImplemented not yet ported: creates an upscaling context on the main-thread render context from the display
-   *   size, the source and depth formats and allowFramegen, reusing existingContext when one is given, and returns its
-   *   id, or INVALID_CONTEXT_ID when none is created
+   * @adapted Carbon's Tr2RenderContext is its AL context, so the call goes through GetRenderContextAL();
+   *   Tr2UpscalingAL::UpscalingContextParams is not in the AL, so the params are a record of its members
+   *   (Tr2UpscalingAL.h:110-121); an unassigned Be::Optional is undefined
+   * @param {number} displayWidth The display width.
+   * @param {number} displayHeight The display height.
+   * @param {number} sourceFormat A `PixelFormat`.
+   * @param {number} depthFormat A `DepthStencilFormat`.
+   * @param {boolean} allowFramegen Whether frame generation is allowed.
+   * @param {number} [existingContext] A context id to reuse.
+   * @returns {number} The context's id, or `INVALID_UPSCALING_CONTEXT_ID` when none is created.
+   * @carbon
    */
-  CreateUpscalingContext(...args)
+  CreateUpscalingContext(displayWidth, displayHeight, sourceFormat, depthFormat, allowFramegen, existingContext)
   {
-    throw new Error("TriDevice.CreateUpscalingContext is not implemented in CarbonEngineJS.");
+    const renderContext = Tr2RenderContext_GetMainThreadRenderContext().GetRenderContextAL();
+
+    const params = {
+      displayWidth,
+      displayHeight,
+      sourceFormat,
+      depthFormat,
+      allowFramegen,
+      renderContext
+    };
+
+    const context = renderContext.CreateUpscalingContext(params, existingContext !== undefined ? existingContext : INVALID_UPSCALING_CONTEXT_ID);
+    if (context)
+    {
+      return context.GetID();
+    }
+    return INVALID_UPSCALING_CONTEXT_ID;
   }
 
   /**
-   * Carbon method DeleteUpscalingContext (MAP_METHOD_AND_WRAP).
+   * Deletes an upscaling context on the main-thread render context (TriDevice.cpp:1375-1380).
    *
-   * @param {...*} args Carbon's arguments; unused, the method throws.
-   * @throws {Error} Always.
-   * @notImplemented not yet ported: deletes the upscaling context on the render context
+   * @adapted Carbon's Tr2RenderContext is its AL context, so the call goes through GetRenderContextAL()
+   * @param {number} contextID The context id.
+   * @returns {void}
+   * @carbon
    */
-  DeleteUpscalingContext(...args)
+  DeleteUpscalingContext(contextID)
   {
-    throw new Error("TriDevice.DeleteUpscalingContext is not implemented in CarbonEngineJS.");
+    Tr2RenderContext_GetMainThreadRenderContext().GetRenderContextAL().DeleteUpscalingContext(contextID);
   }
 
   /**
-   * Carbon method GetRenderResolution (MAP_METHOD_AND_WRAP).
+   * The render dimensions of an upscaling context, or (-1, -1) when upscaling is off or the context does not exist
+   * (TriDevice.cpp:1382-1397).
    *
-   * @param {...*} args Carbon's arguments; unused, the method throws.
-   * @throws {Error} Always.
-   * @notImplemented not yet ported: returns the render dimensions of the upscaling context with the given id, or (-1,
-   *   -1) when the technique is NONE or the context does not exist
+   * @adapted Carbon's Tr2RenderContext is its AL context, so the call goes through GetRenderContextAL();
+   *   Tr2UpscalingContextAL's out-parameter GetRenderDimensions is a returned { width, height }
+   * @param {number} upscalingContextId The context id.
+   * @returns {vec2} The render width and height.
+   * @carbon
    */
-  GetRenderResolution(...args)
+  GetRenderResolution(upscalingContextId)
   {
-    throw new Error("TriDevice.GetRenderResolution is not implemented in CarbonEngineJS.");
+    const out = vec2.fromValues(-1, -1); // alloc: returned by value to the Blue caller
+    if (this.upscalingTechnique !== UpscalingTechnique.NONE)
+    {
+      const upscalingContext = Tr2RenderContext_GetMainThreadRenderContext().GetRenderContextAL().GetUpscalingContext(upscalingContextId);
+
+      if (upscalingContext !== null)
+      {
+        const { width, height } = upscalingContext.GetRenderDimensions();
+        vec2.set(out, width, height);
+      }
+    }
+    return out;
   }
 
   /**
-   * Carbon method RefreshDeviceResources (MAP_METHOD_AND_WRAP).
+   * Releases every device resource, sets the present parameters again and prepares the resources
+   * (TriDevice_Blue.cpp:15-20).
    *
-   * @param {...*} args Carbon's arguments; unused, the method throws.
-   * @throws {Error} Always.
-   * @notImplemented not yet ported: releases all device resources, sets the present parameters again and prepares the resources
+   * @implemented
+   * @returns {void}
+   * @carbon
    */
-  RefreshDeviceResources(...args)
+  RefreshDeviceResources()
   {
-    throw new Error("TriDevice.RefreshDeviceResources is not implemented in CarbonEngineJS.");
+    this.ReleaseDeviceResources(TriStorageFlags.TRISTORAGE_ALL);
+    this.SetPresentParameters(this.adapter, this._presentParam);
+    this.PrepareDeviceResources();
   }
 
   /**
@@ -1777,40 +1824,54 @@ export class TriDevice extends ITriDevice
     return false;
   }
 
+  /** g_raytracingEnabled (TRI_REGISTER_SETTING "raytracingEnabled", TriDevice.cpp:136-137), true by default. */
+  @be.setting({
+    name: "raytracingEnabled",
+    category: SettingCategory.DEVICE
+  })
+  static raytracingEnabled = true;
+
   /**
-   * Carbon method SupportsRaytracing (MAP_METHOD_AND_WRAP).
+   * Whether raytracing is enabled and the render context supports it (TriDevice.cpp:1399-1403).
    *
-   * @param {...*} args Carbon's arguments; unused, the method throws.
-   * @throws {Error} Always.
-   * @notImplemented not yet ported: returns g_raytracingEnabled and the render context caps' SupportsRaytracing
+   * @implemented
+   * @returns {boolean} True when both hold.
+   * @carbon
    */
-  SupportsRaytracing(...args)
+  SupportsRaytracing()
   {
-    throw new Error("TriDevice.SupportsRaytracing is not implemented in CarbonEngineJS.");
+    return TriDevice.raytracingEnabled && Tr2RenderContext_GetMainThreadRenderContext().GetCaps().SupportsRaytracing();
   }
 
   /**
-   * Carbon method SetUpscaling (MAP_METHOD_AND_WRAP).
+   * Stores the upscaling technique, setting and frame generation flag, and marks a change when any differs
+   * (TriDevice.cpp:1346-1352).
    *
-   * @param {...*} args Carbon's arguments; unused, the method throws.
-   * @throws {Error} Always.
-   * @notImplemented not yet ported: stores the technique, setting and frame generation flag and sets m_upscalingChanged when any differs
+   * @implemented
+   * @param {number} technique A `UpscalingTechnique`.
+   * @param {number} setting A `UpscalingSetting`.
+   * @param {boolean} frameGeneration Whether frame generation is on.
+   * @returns {void}
+   * @carbon
    */
-  SetUpscaling(...args)
+  SetUpscaling(technique, setting, frameGeneration)
   {
-    throw new Error("TriDevice.SetUpscaling is not implemented in CarbonEngineJS.");
+    this._upscalingChanged = technique !== this.upscalingTechnique || setting !== this.upscalingSetting || frameGeneration !== this.frameGeneration;
+    this.upscalingTechnique = technique;
+    this.upscalingSetting = setting;
+    this.frameGeneration = frameGeneration;
   }
 
   /**
-   * Carbon method GetRenderContext (MAP_METHOD_AND_WRAP).
+   * The main-thread render context (TriDevice.cpp:1108-1112).
    *
-   * @param {...*} args Carbon's arguments; unused, the method throws.
-   * @throws {Error} Always.
-   * @notImplemented not yet ported: returns the main-thread render context
+   * @implemented
+   * @returns {Tr2RenderContext} The context.
+   * @carbon
    */
-  GetRenderContext(...args)
+  GetRenderContext()
   {
-    throw new Error("TriDevice.GetRenderContext is not implemented in CarbonEngineJS.");
+    return Tr2RenderContext_GetMainThreadRenderContext();
   }
 
   /**

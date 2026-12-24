@@ -121,6 +121,30 @@ test("SetPresentParameters hands the render context the adapter and the present 
   }
 });
 
+test("the script upscaling, raytracing and render-context methods follow Carbon (TriDevice.cpp:1108-1112, :1346-1403)", () =>
+{
+  withDevice((device, renderContext) =>
+  {
+    assert.equal(device.GetRenderContext(), renderContext);
+
+    // SetUpscaling (cpp:1346-1352) stores the three values and marks a change only when one differs.
+    device.SetUpscaling(device.upscalingTechnique, device.upscalingSetting, device.frameGeneration);
+    assert.equal(device._upscalingChanged, false);
+    device.SetUpscaling(2, 3, true);
+    assert.equal(device._upscalingChanged, true);
+    assert.deepEqual([ device.upscalingTechnique, device.upscalingSetting, device.frameGeneration ], [ 2, 3, true ]);
+
+    // The stub creates no upscaling context, so the id is INVALID_CONTEXT_ID (cpp:1367-1372) and, with a technique
+    // set, the render resolution is (-1, -1) (cpp:1384-1396).
+    assert.equal(device.CreateUpscalingContext(64, 64, 0, 0, false), 0xffffffff);
+    assert.deepEqual(Array.from(device.GetRenderResolution(0)), [ -1, -1 ]);
+
+    // g_raytracingEnabled && caps.SupportsRaytracing() (cpp:1399-1403); the stub's caps answer false.
+    assert.equal(TriDevice.raytracingEnabled, true);
+    assert.equal(device.SupportsRaytracing(), false);
+  });
+});
+
 test("a fullscreen device is refused, naming what is missing", () =>
 {
   withDevice((device) =>
