@@ -1577,7 +1577,7 @@ export class EveSOF extends IRoot
     this.SetupModelCurves(rootFields, dna);
     this.SetupInstancedMeshes(document, rootFields, dna, [identityMatrix()]);
     this.SetupLayout(document, rootFields, armorDamageEffectCache, dna, options);
-    if (hasShipInterface) this.SetupBoosters(document, rootFields, dna);
+    if (hasShipInterface) this.SetupBoosters(rootFields, dna);
     const root = document.AddNode(typeName, rootFields);
     document.AddRoot("default", root);
     return document.ToValues(options);
@@ -1751,7 +1751,7 @@ export class EveSOF extends IRoot
     }
     if (hasBoosters && placementFields)
     {
-      this.SetupChildBoosters(document, placementFields, dna);
+      this.SetupChildBoosters(placementFields, dna);
     }
     if (hasChildEffects)
     {
@@ -3279,61 +3279,52 @@ export class EveSOF extends IRoot
   /**
    * Emits Carbon's ship-only booster graph and booster locator records.
    *
-   * @adapted Emits booster effects, trails, locators and the booster and trail
-   *   records Carbon's Add calls derive (EveBoosterSet2.cpp:770-814) instead of
-   *   populating live sets and preparing resources. Multi-hull offsets accumulate;
-   *   the last hull supplies alwaysOn, and any hull can enable trails.
+   * @adapted Pushes plain booster effects, trails, locators and the booster and trail records Carbon's Add calls
+   *   derive (EveBoosterSet2.cpp:770-814) instead of populating live sets and preparing resources. Multi-hull offsets
+   *   accumulate; the last hull supplies alwaysOn, and any hull can enable trails.
    * @internal Prepared assembly; called only behind asynchronous public entries.
-   * @param {SofValuesBuilder} document The document being built.
-   * @param {object} rootFields The ship's fields, which take the booster locators, the `boosters` locator set and
-   *   the booster set.
+   * @param {object} ship The ship's values, which take the booster locators, the `boosters` locator set and the
+   *   booster set.
    * @param {EveSOFDNA} dna The hull's DNA.
-   * @returns {object|null} The EveBoosterSet2 node reference, or null when the hull has no boosters or the race
-   *   has no booster data.
    * @carbon
    */
-  SetupBoosters(document, rootFields, dna)
+  SetupBoosters(ship, dna)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSOF::SetupBoosters");
     try
     {
-      if (dna.GetHullBoosterCount() === 0) return null;
+      if (dna.GetHullBoosterCount() === 0) return;
       const race = dna.GetRaceBoosterData();
-      if (!race) return null;
 
       let alwaysOn = false;
       let hasTrails = false;
       let locatorIndex = 0;
-      const lightOffset = Number(race.lightOffset ?? 0);
+      const lightOffset = race.lightOffset;
       const singleBoosters = [];
       const trailData = [];
       const boosterLocators = [];
       const hullOffset = [0, 0, 0];
+      // Fix (EveSOF.cpp:2974-3013, EveBoosterSet2.cpp:770-801; Carbon known defect CE-373): Carbon sets the set's data,
+      // effects, glow and trail again for each hull, so only the last booster hull keeps its flares and trails; ours
+      // builds one set whose flares and trails cover every booster locator.
       for (let hullIndex = 0; hullIndex < dna.GetMultiHullCount(); hullIndex++)
       {
         const hull = dna.GetHullBoosterData(hullIndex);
-        alwaysOn = hull.alwaysOn === true;
-        hasTrails ||= hull.hasTrails === true;
+        alwaysOn = hull.alwaysOn;
+        hasTrails ||= hull.hasTrails;
         for (const item of hull.items)
         {
-          const transform = arrayValue(item.transform, identityMatrix());
+          // TriMatrixTranslate (EveSOF.cpp:3037): the hull offset is added to the translation.
+          const transform = Array.from(item.transform);
           transform[12] += hullOffset[0];
           transform[13] += hullOffset[1];
           transform[14] += hullOffset[2];
-          rootFields.locators.push(document.AddNode("EveLocator2", {
-            name: `locator_booster_${++locatorIndex}`,
-            transform
-          }));
+          ship.locators.push({ _type: "EveLocator2", name: `locator_booster_${++locatorIndex}`, transform });
 
-          const ignoredScale = vec3.create();
+          const scaling = vec3.create();
           const rotation = quat.create();
           const position = vec3.create();
-          mat4.decomposeCarbon(
-            arrayValue(item.transform, identityMatrix()),
-            rotation,
-            position,
-            ignoredScale
-          );
+          mat4.decomposeCarbon(item.transform, rotation, position, scaling);
           position[0] += hullOffset[0];
           position[1] += hullOffset[1];
           position[2] += hullOffset[2];
@@ -3341,38 +3332,44 @@ export class EveSOF extends IRoot
             _type: "Locator",
             position: Array.from(position),
             direction: Array.from(rotation),
-            scale: [0, 0, 0],
+            // Fix (EveSOF.cpp:3036-3040; Carbon known defect CE-372): Carbon decomposes the booster's scaling and
+            // never gives it to the locator, so every "boosters" locator has scale (0, 0, 0); ours takes the scaling.
+            scale: Array.from(scaling),
             boneIndex: -1,
             partTag: NO_PART_TAG
           });
           const scale = boosterScale(transform);
-          singleBoosters.push(document.AddNode("EveBoosterSet2::SingleBoosterData", {
+          singleBoosters.push({
+            _type: "EveBoosterSet2::SingleBoosterData",
             transform,
-            functionality: arrayValue(item.functionality, [0, 1, 1, 1]),
+            functionality: Array.from(item.functionality),
             lightPosition: boosterLightPosition(transform, lightOffset),
-            lightRadius: scale * Number(item.lightScale ?? 1),
+            lightRadius: scale * item.lightScale,
             lightPhase: GenerateBoosterLightPhase(),
-            atlasIndex0: Number(item.atlasIndex0 ?? 0) >>> 0,
-            atlasIndex1: Number(item.atlasIndex1 ?? 0) >>> 0
-          }));
-          if (item.hasTrail !== false)
+            atlasIndex0: item.atlasIndex0 >>> 0,
+            atlasIndex1: item.atlasIndex1 >>> 0
+          });
+          // Add takes the item's hasTrail (EveSOF.cpp:3038, EveBoosterSet2.cpp:792-800).
+          if (item.hasTrail)
           {
             // EveBoosterSet2.cpp:797-800: the trail starts half a unit back along the booster axis.
             const offset = transform.slice();
             offset[12] -= offset[8] * 0.5;
             offset[13] -= offset[9] * 0.5;
             offset[14] -= offset[10] * 0.5;
-            trailData.push(document.AddNode("EveTrailsSet::SingleTrailData", { transform: offset, size: scale }));
+            trailData.push({ _type: "EveTrailsSet::SingleTrailData", transform: offset, size: scale });
           }
         }
         addOffset(hullOffset, dna.GetHullNextSubsystemOffset(hullIndex));
       }
-      mergeToLocatorSet(rootFields, { _type: "EveLocatorSets", name: "boosters", locators: boosterLocators });
+      mergeToLocatorSet(ship, { _type: "EveLocatorSets", name: "boosters", locators: boosterLocators });
 
-      rootFields.boosters = document.AddNode("EveBoosterSet2", {
-        ...this.CreateBoosterSettings(document, race, hasTrails, trailData), alwaysOn, _singleBoosters: singleBoosters
-      });
-      return rootFields.boosters;
+      ship.boosters = {
+        _type: "EveBoosterSet2",
+        ...this.CreateBoosterSettings(race, hasTrails, trailData),
+        alwaysOn,
+        _singleBoosters: singleBoosters
+      };
     }
     finally
     {
@@ -3381,68 +3378,107 @@ export class EveSOF extends IRoot
   }
 
   /**
+   * The booster effect for one level of detail: the race's booster shape, colours and textures over the hull's own
+   * parameters, as plain values.
+   *
+   * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @param {object} rdata The race's booster data.
+   * @param {string} lodOption The BOOSTER_LOD option's value.
+   * @param {string} [effectPath] The effect path; BoosterVolumetric.fx by default (EveSOF.h:149).
+   * @param {Map<string, ArrayLike<number>|number>} [parameters] The hull's parameters, which win over the race's; none
+   *   by default.
+   * @returns {object} The Tr2Effect values.
+   * @carbon
+   */
+  CreateBoosterEffect(rdata, lodOption, effectPath = "res:/Graphics/Effect/Managed/Space/Booster/BoosterVolumetric.fx",
+    parameters = new Map())
+  {
+    const constParameters = [];
+    // Tr2Effect::AddParameterVector4 and AddParameterFloat (Tr2Effect.cpp:484-512): a name already present is not
+    // added again, so the hull's parameter wins over the race's; a float fills all four components.
+    const add = (name, value) => {
+      if (constParameters.some(parameter => parameter.name === name)) return;
+      const vector = Array.isArray(value) || ArrayBuffer.isView(value)
+        ? Array.from(value)
+        : [ value, value, value, value ];
+      constParameters.push({ _type: "Tr2ConstantEffectParameter", name, value: vector });
+    };
+    for (const [ name, value ] of parameters) add(name, value);
+    add("NoiseSpeed0", rdata.shape0.noiseSpeed);
+    add("NoiseAmplitudeStart0", rdata.shape0.noiseAmplitureStart);
+    add("NoiseAmplitudeEnd0", rdata.shape0.noiseAmplitureEnd);
+    add("NoiseFrequency0", rdata.shape0.noiseFrequency);
+    add("Color0", rdata.shape0.color);
+    add("NoiseSpeed1", rdata.shape1.noiseSpeed);
+    add("NoiseAmplitudeStart1", rdata.shape1.noiseAmplitureStart);
+    add("NoiseAmplitudeEnd1", rdata.shape1.noiseAmplitureEnd);
+    add("Color1", rdata.shape1.color);
+    add("WarpNoiseSpeed0", rdata.warpShape0.noiseSpeed);
+    add("WarpNoiseAmplitudeStart0", rdata.warpShape0.noiseAmplitureStart);
+    add("WarpNoiseAmplitudeEnd0", rdata.warpShape0.noiseAmplitureEnd);
+    add("WarpNoiseFrequency0", rdata.warpShape0.noiseFrequency);
+    add("WarpColor0", rdata.warpShape0.color);
+    add("WarpNoiseSpeed1", rdata.warpShape1.noiseSpeed);
+    add("WarpNoiseAmplitudeStart1", rdata.warpShape1.noiseAmplitureStart);
+    add("WarpNoiseAmplitudeEnd1", rdata.warpShape1.noiseAmplitureEnd);
+    add("WarpColor1", rdata.warpShape1.color);
+    add("ShapeAtlasSize", [rdata.shapeAtlasHeight, rdata.shapeAtlasCount, 0, 0]);
+    add("BoosterScale", rdata.scale);
+
+    return {
+      _type: "Tr2Effect",
+      effectFilePath: effectPath,
+      options: [ { _type: "Tr2ShaderOption", name: "BOOSTER_LOD", value: lodOption } ],
+      constParameters,
+      parameters: [],
+      resources: [
+        { _type: "TriTextureParameter", name: "ShapeMap", resourcePath: rdata.shapeAtlasResPath },
+        { _type: "TriTextureParameter", name: "GradientMap0", resourcePath: rdata.gradient0ResPath },
+        { _type: "TriTextureParameter", name: "GradientMap1", resourcePath: rdata.gradient1ResPath },
+        { _type: "TriTextureParameter", name: "NoiseMap", resourcePath: "res:/Texture/Global/noise32cube_volume.dds" }
+      ],
+      samplerOverrides: []
+    };
+  }
+
+  /**
    * Emits booster appearance settings without hull placements or locators.
    * Shared by full construction and race-only updates; trail ownership stays
    * with the hull and callers retain live trail history during updates.
-   * @param {SofValuesBuilder} document Destination values document.
    * @param {object} race Prepared race booster data.
    * @param {boolean} hasTrails Whether the hull owns a trail set.
    * @param {Array<object>} [trailData=[]] The trail set's EveTrailsSetSingleTrailData records.
-   * @returns {object} Booster appearance fields with effect references.
+   * @returns {object} Booster appearance values.
    * @internal
    */
-  CreateBoosterSettings(document, race, hasTrails, trailData = [])
+  CreateBoosterSettings(race, hasTrails, trailData = [])
   {
-    const effect = createBoosterEffect(document, race, "BOOSTER_LOD_HIGH");
-    const effectFar = createBoosterEffect(document, race, "BOOSTER_LOD_LOW");
-    const glowEffect = document.AddNode("Tr2Effect", {
-      effectFilePath: "res:/Graphics/Effect/Managed/Space/Booster/BoosterGlowAnimated.fx",
-      options: [],
-      constParameters: [],
-      parameters: [],
-      resources: [
-        document.AddNode("TriTextureParameter", {
-          name: "NoiseMap",
-          resourcePath: "res:/Texture/global/noise.dds"
-        }),
-        document.AddNode("TriTextureParameter", {
-          name: "DiffuseMap",
-          resourcePath: "res:/Texture/Particle/whitesharp.dds"
-        })
-      ],
-      samplerOverrides: []
-    });
-    const glows = document.AddNode("EveSpriteSet", {
-      sprites: [],
-      effect: glowEffect
-    });
+    const effect = this.CreateBoosterEffect(race, "BOOSTER_LOD_HIGH");
+    const effectFar = this.CreateBoosterEffect(race, "BOOSTER_LOD_LOW");
+    const glows = createGlow();
 
     let trails = null;
     if (hasTrails)
     {
-      const trailEffect = document.AddNode("Tr2Effect", {
+      const trailEffect = {
+        _type: "Tr2Effect",
         effectFilePath: "res:/Graphics/Effect/Managed/Space/Booster/VolumetricTrails.fx",
         options: [],
         constParameters: [
-          document.AddNode("Tr2ConstantEffectParameter", {
-            name: "TrailSize",
-            value: arrayValue(race.trailSize, [0, 0, 0, 0])
-          }),
-          document.AddNode("Tr2ConstantEffectParameter", {
-            name: "TrailColor",
-            value: arrayValue(race.trailColor, [0, 0, 0, 0])
-          })
+          { _type: "Tr2ConstantEffectParameter", name: "TrailSize", value: Array.from(race.trailSize) },
+          { _type: "Tr2ConstantEffectParameter", name: "TrailColor", value: Array.from(race.trailColor) }
         ],
         parameters: [],
         resources: [],
         samplerOverrides: []
-      });
-      trails = document.AddNode("EveTrailsSet", {
-        // Carbon: trail->SetMeshResPath(g_volumetricTrailPath) (EveSOF.cpp:2720).
+      };
+      trails = {
+        _type: "EveTrailsSet",
+        // Carbon: trail->SetMeshResPath(g_volumetricTrailPath) (EveSOF.cpp:3007).
         geometryResPath: this.volumetricTrailPath,
         effect: trailEffect,
         trailData
-      });
+      };
     }
 
     return {
@@ -3477,25 +3513,21 @@ export class EveSOF extends IRoot
    * offset. Quad-renderer registration and PrepareResources are engine
    * realizations; the booster set node carries everything else.
    *
-   * @adapted Emits the child booster graph for later hydration and resource
-   *   preparation. The first hull supplies the drive name, shader path, parameter and
-   *   texture overrides for the whole set; all hulls contribute items with offsets.
+   * @adapted Pushes the child booster set as plain values for later hydration and resource preparation, with the
+   *   booster records EveChildBoosterSet::Add derives (EveChildBoosterSet.cpp:162-176). The first hull supplies the
+   *   drive name, shader path, parameter and texture overrides for the whole set; all hulls contribute items.
    * @internal Prepared assembly; called only behind asynchronous public entries.
-   * @param {SofValuesBuilder} document The document being built.
-   * @param {object} placementFields The placement container's fields, whose `objects` take the booster set.
+   * @param {object} child The placement container's values, whose `objects` take the booster set.
    * @param {EveSOFDNA} dna The part's DNA.
-   * @returns {object|null} The EveChildBoosterSet node reference, or null when the hull has no boosters or the
-   *   race has no booster data.
    * @carbon
    */
-  SetupChildBoosters(document, placementFields, dna)
+  SetupChildBoosters(child, dna)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSOF::SetupChildBoosters");
     try
     {
-      if (dna.GetHullBoosterCount() === 0) return null;
+      if (dna.GetHullBoosterCount() === 0) return;
       const race = dna.GetRaceBoosterData();
-      if (!race) return null;
       const hull0 = dna.GetHullBoosterData(0);
 
       // EveChildBoosterSet.DEFAULT_DRIVE_NAME / DEFAULT_EFFECT_PATH
@@ -3503,31 +3535,17 @@ export class EveSOF extends IRoot
       const driveName = hull0.driveName || "ThrustMain";
       const effectPath = hull0.effectPath ||
         "res:/Graphics/Effect/Managed/Space/Booster/ChildBoosterVolumetric.fx";
-      const effect = createBoosterEffect(
-        document, race, "BOOSTER_LOD_HIGH", effectPath, hull0.parameters, hull0.textures);
-      const effectFar = createBoosterEffect(
-        document, race, "BOOSTER_LOD_LOW", effectPath, hull0.parameters, hull0.textures);
+      const effect = this.CreateBoosterEffect(race, "BOOSTER_LOD_HIGH", effectPath, hull0.parameters);
+      const effectFar = this.CreateBoosterEffect(race, "BOOSTER_LOD_LOW", effectPath, hull0.parameters);
+      for (const [ name, texture ] of hull0.textures)
+      {
+        setResourceTexture2D(effect, name, texture.resFilePath);
+        setResourceTexture2D(effectFar, name, texture.resFilePath);
+      }
 
-      const glowEffect = document.AddNode("Tr2Effect", {
-        effectFilePath: "res:/Graphics/Effect/Managed/Space/Booster/BoosterGlowAnimated.fx",
-        options: [],
-        constParameters: [],
-        parameters: [],
-        resources: [
-          document.AddNode("TriTextureParameter", {
-            name: "NoiseMap",
-            resourcePath: "res:/Texture/global/noise.dds"
-          }),
-          document.AddNode("TriTextureParameter", {
-            name: "DiffuseMap",
-            resourcePath: "res:/Texture/Particle/whitesharp.dds"
-          })
-        ],
-        samplerOverrides: []
-      });
-      const glows = document.AddNode("EveSpriteSet", { sprites: [], effect: glowEffect });
+      const glows = createGlow();
 
-      const lightOffset = Number(race.lightOffset ?? 0);
+      const lightOffset = race.lightOffset;
       const singleBoosters = [];
       const hullOffset = [0, 0, 0];
       for (let hullIndex = 0; hullIndex < dna.GetMultiHullCount(); hullIndex++)
@@ -3535,25 +3553,28 @@ export class EveSOF extends IRoot
         const hull = dna.GetHullBoosterData(hullIndex);
         for (const item of hull.items)
         {
-          const transform = arrayValue(item.transform, identityMatrix());
+          // TriMatrixTranslate (EveSOF.cpp:3133): the hull offset is added to the translation.
+          const transform = Array.from(item.transform);
           transform[12] += hullOffset[0];
           transform[13] += hullOffset[1];
           transform[14] += hullOffset[2];
           // EveChildBoosterSet::Add (EveChildBoosterSet.cpp:162-176).
-          singleBoosters.push(document.AddNode("EveChildBoosterSet::SingleBoosterData", {
+          singleBoosters.push({
+            _type: "EveChildBoosterSet::SingleBoosterData",
             transform,
             lightPosition: boosterLightPosition(transform, lightOffset),
-            lightRadius: boosterScale(transform) * Number(item.lightScale ?? 1),
+            lightRadius: boosterScale(transform) * item.lightScale,
             lightPhase: GenerateBoosterLightPhase(),
-            atlasIndex0: Number(item.atlasIndex0 ?? 0) >>> 0,
-            atlasIndex1: Number(item.atlasIndex1 ?? 0) >>> 0,
+            atlasIndex0: item.atlasIndex0 >>> 0,
+            atlasIndex1: item.atlasIndex1 >>> 0,
             wavePhase: carbonRandom.triFloatRandom01()
-          }));
+          });
         }
         addOffset(hullOffset, dna.GetHullNextSubsystemOffset(hullIndex));
       }
 
-      const ref = document.AddNode("EveChildBoosterSet", {
+      child.objects.push({
+        _type: "EveChildBoosterSet",
         name: "Boosters",
         driveName,
         glowScale: Number(race.glowScale ?? 1),
@@ -3576,8 +3597,6 @@ export class EveSOF extends IRoot
         glows,
         _singleBoosters: singleBoosters
       });
-      placementFields.objects.push(ref);
-      return ref;
     }
     finally
     {
@@ -6427,77 +6446,47 @@ function createInstancedMeshArea(document, dna, source, shaderData, resolveTextu
   });
 }
 
-// Carbon EveSOF::CreateBoosterEffect (EveSOF.cpp:2869, EveSOF.h:145):
-// the path defaults to the ship booster shader, and caller-supplied DNA parameters
-// are added BEFORE the race-shape parameters, matching Carbon's insertion
-// order. Only SetupChildBoosters passes overrides (with
-// EveChildBoosterSet.DEFAULT_EFFECT_PATH as its own fallback); ship boosters
-// always use the defaults.
-function createBoosterEffect(document, race, lodOption,
-  effectPath = "res:/Graphics/Effect/Managed/Space/Booster/BoosterVolumetric.fx",
-  parameters = null, textureOverrides = null)
+/**
+ * Carbon: CreateGlow (EveSOF.cpp:2926-2943), a file-local function: a sprite set with the animated booster glow
+ * effect, as plain values.
+ *
+ * @returns {object} The EveSpriteSet values.
+ */
+function createGlow()
 {
-  const constParameters = [];
-  const add = (name, value) => {
-    const vector = Array.isArray(value) || ArrayBuffer.isView(value)
-      ? arrayValue(value, [0, 0, 0, 0])
-      : [Number(value ?? 0), Number(value ?? 0), Number(value ?? 0), Number(value ?? 0)];
-    constParameters.push(document.AddNode("Tr2ConstantEffectParameter", { name, value: vector }));
+  return {
+    _type: "EveSpriteSet",
+    sprites: [],
+    effect: {
+      _type: "Tr2Effect",
+      effectFilePath: "res:/Graphics/Effect/Managed/Space/Booster/BoosterGlowAnimated.fx",
+      options: [],
+      constParameters: [],
+      parameters: [],
+      resources: [
+        { _type: "TriTextureParameter", name: "NoiseMap", resourcePath: "res:/Texture/global/noise.dds" },
+        { _type: "TriTextureParameter", name: "DiffuseMap", resourcePath: "res:/Texture/Particle/whitesharp.dds" }
+      ],
+      samplerOverrides: []
+    }
   };
-  if (parameters)
-  {
-    for (const [ name, value ] of parameters) add(name, value);
-  }
-  add("NoiseSpeed0", race.shape0.noiseSpeed);
-  add("NoiseAmplitudeStart0", race.shape0.noiseAmplitureStart);
-  add("NoiseAmplitudeEnd0", race.shape0.noiseAmplitureEnd);
-  add("NoiseFrequency0", race.shape0.noiseFrequency);
-  add("Color0", race.shape0.color);
-  add("NoiseSpeed1", race.shape1.noiseSpeed);
-  add("NoiseAmplitudeStart1", race.shape1.noiseAmplitureStart);
-  add("NoiseAmplitudeEnd1", race.shape1.noiseAmplitureEnd);
-  add("Color1", race.shape1.color);
-  add("WarpNoiseSpeed0", race.warpShape0.noiseSpeed);
-  add("WarpNoiseAmplitudeStart0", race.warpShape0.noiseAmplitureStart);
-  add("WarpNoiseAmplitudeEnd0", race.warpShape0.noiseAmplitureEnd);
-  add("WarpNoiseFrequency0", race.warpShape0.noiseFrequency);
-  add("WarpColor0", race.warpShape0.color);
-  add("WarpNoiseSpeed1", race.warpShape1.noiseSpeed);
-  add("WarpNoiseAmplitudeStart1", race.warpShape1.noiseAmplitureStart);
-  add("WarpNoiseAmplitudeEnd1", race.warpShape1.noiseAmplitureEnd);
-  add("WarpColor1", race.warpShape1.color);
-  add("ShapeAtlasSize", [race.shapeAtlasHeight, race.shapeAtlasCount, 0, 0]);
-  add("BoosterScale", race.scale);
+}
 
-  // Per-hull texture overrides replace a default by name or append (Carbon
-  // SetResourceTexture2D semantics, EveSOF.cpp:3095-3099).
-  const textures = new Map([
-    [ "ShapeMap", String(race.shapeAtlasResPath ?? "") ],
-    [ "GradientMap0", String(race.gradient0ResPath ?? "") ],
-    [ "GradientMap1", String(race.gradient1ResPath ?? "") ],
-    [ "NoiseMap", "res:/Texture/Global/noise32cube_volume.dds" ]
-  ]);
-  if (textureOverrides)
+// Tr2Effect::SetResourceTexture2D (Tr2Effect.cpp:2287-2298) on an effect's values: sets the path of the texture of
+// that name, or adds one.
+function setResourceTexture2D(effect, name, path)
+{
+  for (const resource of effect.resources)
   {
-    for (const [ name, record ] of textureOverrides)
+    if (resource._type === "TriTextureParameter" && resource.name === name)
     {
-      textures.set(String(name), record.resFilePath);
+      resource.resourcePath = path;
+      return;
     }
   }
-
-  return document.AddNode("Tr2Effect", {
-    effectFilePath: effectPath,
-    options: [document.AddNode("Tr2ShaderOption", {
-      name: "BOOSTER_LOD",
-      value: lodOption
-    })],
-    constParameters,
-    parameters: [],
-    resources: [...textures].map(([ name, resourcePath ]) =>
-      document.AddNode("TriTextureParameter", { name, resourcePath })),
-    samplerOverrides: []
-  });
+  effect.resources.push({ _type: "TriTextureParameter", name, resourcePath: path });
 }
+
 
 // EveSpaceObject2::MergeToLocatorSet (EveSpaceObject2.cpp:2885-2906) on the object's values: an empty set merges
 // nothing; the set's locators go after those of the object's set of that name, or the set is added.

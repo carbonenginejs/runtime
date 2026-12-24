@@ -5417,7 +5417,8 @@ test("SOF projects, emits, and hydrates multi-hull Carbon boosters", {
   );
   assert.deepEqual(
     boosterLocatorSet.locators.map(ref => referencedNode(document, ref).scale),
-    [[0, 0, 0], [0, 0, 0]],
+    [[1, 1, 1], [2, 3, 4]],
+    "EveSOF.cpp:3036-3040, CE-372 fixed: each booster locator takes its booster's scale",
   );
   assert.equal(referencedNode(document, booster.trails)._type, "EveTrailsSet");
   const nearEffect = referencedNode(document, booster.effect);
