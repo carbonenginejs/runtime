@@ -97,8 +97,9 @@ export class EveSmartLightAttributeModifierBucket extends EveSmartLightBaseAttri
    */
   SetInheritProperties(colorSet)
   {
-    for (const attributeModifier of this.attributeModifiers)
+    for (let i = 0; i < this.attributeModifiers.length; i++)
     {
+      const attributeModifier = this.attributeModifiers[i];
       attributeModifier.SetInheritProperties(colorSet);
     }
   }
@@ -118,8 +119,9 @@ export class EveSmartLightAttributeModifierBucket extends EveSmartLightBaseAttri
     this.UpdateActivationStrength(activationMultiplier, updateContext.GetDeltaT());
     const childMultiplier = activationMultiplier * this.finalAttributeMultiplier;
 
-    for (const attributeModifier of this.attributeModifiers)
+    for (let i = 0; i < this.attributeModifiers.length; i++)
     {
+      const attributeModifier = this.attributeModifiers[i];
       attributeModifier.UpdateSyncronous(updateContext, params, childMultiplier);
     }
   }
@@ -140,8 +142,9 @@ export class EveSmartLightAttributeModifierBucket extends EveSmartLightBaseAttri
   {
     const activationStrength = this.GetActivationStrength(placement) * modifierStrength;
 
-    for (const attributeModifier of this.attributeModifiers)
+    for (let i = 0; i < this.attributeModifiers.length; i++)
     {
+      const attributeModifier = this.attributeModifiers[i];
       attributeModifier.ProcessAttributeModifier(attribute, placement, entityPosition, entityDirection, activationStrength);
     }
   }
@@ -157,8 +160,9 @@ export class EveSmartLightAttributeModifierBucket extends EveSmartLightBaseAttri
    */
   ResetChildren(parentActive = true)
   {
-    for (const attributeModifier of this.attributeModifiers)
+    for (let i = 0; i < this.attributeModifiers.length; i++)
     {
+      const attributeModifier = this.attributeModifiers[i];
       const attributeMod = BeClasses.DynamicCast(attributeModifier, EveSmartLightBaseAttributeModifier);
       if (attributeMod)
       {

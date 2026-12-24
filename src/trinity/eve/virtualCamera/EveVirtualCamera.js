@@ -655,7 +655,7 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    * later behaviours see the running result of the earlier ones together with
    * the anchor centre, radius and forward direction.
    *
-   * @param {Iterable<EveVirtualCameraBehaviourVector3Base>} behaviours The behaviours to run.
+   * @param {Array<EveVirtualCameraBehaviourVector3Base>} behaviours The behaviours to run.
    * @param {EveVirtualCamera} camera The camera handed to each behaviour.
    * @param {vec3} value The running value, updated in place.
    * @param {number} deltaTime The frame delta in seconds.
@@ -666,8 +666,9 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    */
   static _applyVectorBehaviours(behaviours, camera, value, deltaTime, localTime, anchorCenter, anchorRadius, anchorForward)
   {
-    for (const behaviour of behaviours)
+    for (let i = 0; i < behaviours.length; i++)
     {
+      const behaviour = behaviours[i];
       if (behaviour.IsActive())
       {
         vec3.add(value, value, behaviour.Update(camera, value, deltaTime, localTime, anchorCenter, anchorRadius, anchorForward, vec3.create()));
@@ -679,7 +680,7 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    * Returns value with each active behaviour's returned delta added in list
    * order; a non-numeric result counts as zero.
    *
-   * @param {Iterable<EveVirtualCameraBehaviourFloatBase>} behaviours The behaviours to run.
+   * @param {Array<EveVirtualCameraBehaviourFloatBase>} behaviours The behaviours to run.
    * @param {EveVirtualCamera} camera The camera handed to each behaviour.
    * @param {number} value The starting value.
    * @param {number} deltaTime The frame delta in seconds.
@@ -691,8 +692,9 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    */
   static _applyFloatBehaviours(behaviours, camera, value, deltaTime, localTime, anchorCenter, anchorRadius, anchorForward)
   {
-    for (const behaviour of behaviours)
+    for (let i = 0; i < behaviours.length; i++)
     {
+      const behaviour = behaviours[i];
       if (behaviour.IsActive())
       {
         value += behaviour.Update(camera, value, deltaTime, localTime, anchorCenter, anchorRadius, anchorForward);
@@ -720,8 +722,9 @@ export class EveVirtualCamera extends ITr2DebugRenderable
     // vec3_0: one anchor's model centre; vec4_0: its bounding sphere.
     const { vec3_0, vec4_0 } = EveVirtualCamera.scratch;
     let x = 0, y = 0, z = 0;
-    for (const anchor of anchors)
+    for (let i = 0; i < anchors.length; i++)
     {
+      const anchor = anchors[i];
       anchor.GetModelCenterWorldPosition(vec3_0);
       x += vec3_0[0];
       y += vec3_0[1];
@@ -752,8 +755,9 @@ export class EveVirtualCamera extends ITr2DebugRenderable
 
     const { mat4_0, quat_0, vec3_0 } = EveVirtualCamera.scratch;
     let x = 0, z = 0;
-    for (const anchor of anchors)
+    for (let i = 0; i < anchors.length; i++)
     {
+      const anchor = anchors[i];
       anchor.GetLocalToWorldTransform(mat4.identity(mat4_0));
       quat.fromRotationMatrixCarbon(quat_0, mat4_0);
       vec3.transformQuat(vec3_0, FORWARD, quat_0);
@@ -770,7 +774,7 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    * is 1000, so behaviours relative to the radius work in kilometres.
    *
    * @implemented
-   * @param {Iterable<IEveSpaceObject2>} anchors The anchors.
+   * @param {Array<IEveSpaceObject2>} anchors The anchors.
    * @param {vec3} center The centre the radius is measured from.
    * @returns {number} The radius.
    * @carbon
@@ -779,8 +783,9 @@ export class EveVirtualCamera extends ITr2DebugRenderable
   {
     const { vec3_0, vec4_0 } = EveVirtualCamera.scratch;
     let radius = 0;
-    for (const anchor of anchors)
+    for (let i = 0; i < anchors.length; i++)
     {
+      const anchor = anchors[i];
       if (anchor.GetBoundingSphere(vec4_0))
       {
         anchor.GetModelCenterWorldPosition(vec3_0);

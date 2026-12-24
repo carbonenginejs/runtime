@@ -172,8 +172,9 @@ export class EveSmartLightMesh extends EveChildInstanceMeshRenderer
     {
       this._parentColorSet = colorSet;
     }
-    for (const attributeModifier of this.attributeModifiers)
+    for (let i = 0; i < this.attributeModifiers.length; i++)
     {
+      const attributeModifier = this.attributeModifiers[i];
       attributeModifier.SetInheritProperties(colorSet);
     }
   }
@@ -187,8 +188,9 @@ export class EveSmartLightMesh extends EveChildInstanceMeshRenderer
    */
   SetControllerVariable(name, value)
   {
-    for (const attributeModifier of this.attributeModifiers)
+    for (let i = 0; i < this.attributeModifiers.length; i++)
     {
+      const attributeModifier = this.attributeModifiers[i];
       attributeModifier.SetControllerVariable(name, value);
     }
   }
@@ -279,8 +281,9 @@ export class EveSmartLightMesh extends EveChildInstanceMeshRenderer
       vec3.transformQuat(firstRotation, firstRotation, firstRotationQuaternion);
       EveSmartLightMesh._TransformNormal(firstRotation, firstRotation, this.worldTransform);
       const center = distribution.GetPlacementDataCenter();
-      for (const attributeModifier of this.attributeModifiers)
+      for (let i = 0; i < this.attributeModifiers.length; i++)
       {
+        const attributeModifier = this.attributeModifiers[i];
         attributeModifier.ProcessAttributeModifier(
           EveSmartLightMesh._colorRgb,
           firstPlacement,
@@ -436,8 +439,10 @@ export class EveSmartLightMesh extends EveChildInstanceMeshRenderer
       return false;
     }
 
-    for (const area of this.mesh.GetAllAreas())
+    const items = this.mesh.GetAllAreas();
+    for (let i = 0; i < items.length; i++)
     {
+      const area = items[i];
       // Carbon's BlueCastPtr<Tr2Effect>( materialInterface ), a silent QueryThisInterface (cpp:130).
       const materialInterface = area.GetMaterialInterface();
       const effect = materialInterface ? BeClasses.QueryThisInterface(materialInterface, Tr2Effect, materialInterface.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) : null;

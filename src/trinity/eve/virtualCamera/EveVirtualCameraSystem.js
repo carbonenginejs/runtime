@@ -205,8 +205,9 @@ export class EveVirtualCameraSystem extends IInitialize
     }
     const deltaTime = time - this._lastUpdate;
     this._lastUpdate = time;
-    for (const camera of this.cameras)
+    for (let i = 0; i < this.cameras.length; i++)
     {
+      const camera = this.cameras[i];
       camera.Update(deltaTime);
     }
     if (this.externalCamera) this.externalCamera.Update(deltaTime);
@@ -280,8 +281,9 @@ export class EveVirtualCameraSystem extends IInitialize
    */
   RenderDebugInfo(renderer)
   {
-    for (const camera of this.cameras)
+    for (let i = 0; i < this.cameras.length; i++)
     {
+      const camera = this.cameras[i];
       camera.RenderDebugInfo(renderer);
     }
   }

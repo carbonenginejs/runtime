@@ -65,8 +65,9 @@ export class EveDistributionPlacementGeneratorParentLocators extends IEveDistrib
       return;
     }
 
-    for (const locator of this._locators)
+    for (let i = 0; i < this._locators.length; i++)
     {
+      const locator = this._locators[i];
       const data = new PlacementDataWithIdentifier();
       data.initialTranslation.set(locator.position);
       data.initialRotation.set(locator.direction);

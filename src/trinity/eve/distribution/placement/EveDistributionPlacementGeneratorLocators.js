@@ -64,8 +64,9 @@ export class EveDistributionPlacementGeneratorLocators extends IEveDistributionP
    */
   GetInitialPlacements(placements, trackingID)
   {
-    for (const locator of this.locators)
+    for (let i = 0; i < this.locators.length; i++)
     {
+      const locator = this.locators[i];
       const data = new PlacementDataWithIdentifier();
       data.initialTranslation.set(locator.position);
       data.initialRotation.set(locator.direction);

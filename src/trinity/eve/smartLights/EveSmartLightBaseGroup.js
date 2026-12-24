@@ -143,8 +143,9 @@ export class EveSmartLightBaseGroup extends IEveSmartLightGroup
       this._parentColorSet = colorSet;
     }
 
-    for (const attributeModifier of this.attributeModifiers)
+    for (let i = 0; i < this.attributeModifiers.length; i++)
     {
+      const attributeModifier = this.attributeModifiers[i];
       attributeModifier.SetInheritProperties(colorSet);
     }
   }
@@ -171,8 +172,9 @@ export class EveSmartLightBaseGroup extends IEveSmartLightGroup
    */
   SetControllerVariable(name, value)
   {
-    for (const attributeModifier of this.attributeModifiers)
+    for (let i = 0; i < this.attributeModifiers.length; i++)
     {
+      const attributeModifier = this.attributeModifiers[i];
       attributeModifier.SetControllerVariable(name, value);
     }
   }

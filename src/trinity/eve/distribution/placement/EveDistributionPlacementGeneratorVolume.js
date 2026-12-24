@@ -125,8 +125,9 @@ export class EveDistributionPlacementGeneratorVolume extends IEveDistributionPla
     const direction = vec3.create();
     const up = vec3.fromValues(0, 1, 0);
 
-    for (const point of points)
+    for (let i = 0; i < points.length; i++)
     {
+      const point = points[i];
       const data = new PlacementDataWithIdentifier();
       vec3.add(data.initialTranslation, offset, point);
       vec3.normalizeCarbon(direction, point);

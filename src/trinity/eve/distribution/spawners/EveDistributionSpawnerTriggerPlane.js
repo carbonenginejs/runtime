@@ -77,8 +77,9 @@ export class EveDistributionSpawnerTriggerPlane extends IEveDistributionSpawner
 
     const normal = vec3.transformQuat(vec3.create(), vec3.fromValues(0, 1, 0), this.planeRotation);
     this._distSortedIndexes.length = 0;
-    for (const placement of placements)
+    for (let i = 0; i < placements.length; i++)
     {
+      const placement = placements[i];
       const distance = vec3.dot(normal, placement.placement.initialTranslation);
       this._distSortedIndexes.push([distance, placement.placement.uniqueID]);
     }
@@ -86,8 +87,9 @@ export class EveDistributionSpawnerTriggerPlane extends IEveDistributionSpawner
 
     const minimumDistance = this.startSequenceAtFirstTrigger ? this._distSortedIndexes[0][0] : 0;
     const maximumDistance = Math.max(1, this._distSortedIndexes.at(-1)[0] - minimumDistance);
-    for (const trigger of this._distSortedIndexes)
+    for (let j = 0; j < this._distSortedIndexes.length; j++)
     {
+      const trigger = this._distSortedIndexes[j];
       trigger[0] = (trigger[0] - minimumDistance) / maximumDistance;
     }
     this.Restart();

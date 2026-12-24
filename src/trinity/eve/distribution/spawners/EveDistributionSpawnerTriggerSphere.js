@@ -75,8 +75,9 @@ export class EveDistributionSpawnerTriggerSphere extends IEveDistributionSpawner
     }
 
     this._distSortedIndexes.length = 0;
-    for (const placement of placements)
+    for (let i = 0; i < placements.length; i++)
     {
+      const placement = placements[i];
       const distance = vec3.distance(placement.placement.initialTranslation, this.sphereOffset);
       this._distSortedIndexes.push([distance, placement.placement.uniqueID]);
     }
@@ -84,8 +85,9 @@ export class EveDistributionSpawnerTriggerSphere extends IEveDistributionSpawner
 
     const minimumDistance = this.startSequenceAtFirstTrigger ? this._distSortedIndexes[0][0] : 0;
     const maximumDistance = Math.max(1, this._distSortedIndexes.at(-1)[0] - minimumDistance);
-    for (const trigger of this._distSortedIndexes)
+    for (let j = 0; j < this._distSortedIndexes.length; j++)
     {
+      const trigger = this._distSortedIndexes[j];
       trigger[0] = (trigger[0] - minimumDistance) / maximumDistance;
     }
     this.Restart();

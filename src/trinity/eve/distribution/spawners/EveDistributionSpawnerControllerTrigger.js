@@ -70,8 +70,9 @@ export class EveDistributionSpawnerControllerTrigger extends IEveDistributionSpa
    */
   Restart()
   {
-    for (const spawner of this.spawners)
+    for (let i = 0; i < this.spawners.length; i++)
     {
+      const spawner = this.spawners[i];
       spawner.Restart();
     }
   }
@@ -111,8 +112,9 @@ export class EveDistributionSpawnerControllerTrigger extends IEveDistributionSpa
       return;
     }
 
-    for (const spawner of this.spawners)
+    for (let i = 0; i < this.spawners.length; i++)
     {
+      const spawner = this.spawners[i];
       spawner.UpdateSyncronous(updateContext, params, owner);
     }
   }

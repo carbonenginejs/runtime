@@ -108,8 +108,9 @@ export class EveSmartLightAttributeModifierControllerVariableListener extends Ev
       this._ApplyValue();
     }
 
-    for (const modifier of this.attributeModifiers)
+    for (let i = 0; i < this.attributeModifiers.length; i++)
     {
+      const modifier = this.attributeModifiers[i];
       modifier.SetControllerVariable(name, value);
     }
   }
