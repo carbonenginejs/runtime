@@ -350,9 +350,6 @@ test("mesh graph routes every Carbon batch type without realizing geometry", () 
   {
     assertEquals(mesh.GetAreas(index), mesh[expected[index]], `batch ${index}`);
   }
-  assertEquals(mesh.GetAreas(-1), null);
-  assertEquals(mesh.GetAreas(14), null);
-  assertEquals(mesh.GetAreas("4"), null);
   assertEquals(new Set(expected.map(name => mesh[name])).size, 14);
 
   const opaque = new Tr2MeshArea();

@@ -107,6 +107,15 @@ export class Tr2MeshBase extends IListNotify
    */
   _forcedRebind = false;
 
+  /**
+   * m_areaLookupArray (PTr2MeshAreaVector*[TRIBATCHTYPE_COUNT_OF_BATCH_TYPES]): each TriBatchType's area list, filled
+   * once by the constructor (Tr2MeshBase.cpp:43-61).
+   *
+   * @type {Array<BlueList>}
+   * @carbon
+   */
+  _areaLookupArray = [];
+
   /** m_opaqueAreas (PTr2MeshAreaVector) [READ, PERSIST] */
   @type.list("Tr2MeshArea")
   opaqueAreas = new BlueList();
@@ -180,7 +189,8 @@ export class Tr2MeshBase extends IListNotify
   rotatesVertices = false;
 
   /**
-   * Installs the twelve native area-list observers (Tr2MeshBase.cpp:31-42).
+   * Installs the twelve native area-list observers (Tr2MeshBase.cpp:31-42) and fills the area lookup array
+   * (cpp:43-61).
    *
    * Each observed area list gets this mesh as its notify target.
    */
@@ -188,6 +198,10 @@ export class Tr2MeshBase extends IListNotify
   {
     super();
     for (const property of Tr2MeshBase._observedAreaProperties) this[property].SetNotify(this);
+
+    // _areaProperties is in TriBatchType order, so entry i is m_areaLookupArray[i].
+    const properties = Tr2MeshBase._areaProperties;
+    for (let i = 0; i < properties.length; i++) this._areaLookupArray[i] = this[properties[i]];
   }
 
   /**
@@ -527,21 +541,17 @@ export class Tr2MeshBase extends IListNotify
   }
 
   /**
-   * The live area list for a TriBatchType, or null for a non-integer or unmapped
-   * type. Tr2Mesh maps it as GetAreas through a Python wrapper that takes the
-   * batch type and returns the list; JS returns the list directly.
-   * Carbon: PyGetAreas (trinity/trinity/Tr2Mesh_Blue.cpp:26-52)
+   * The live area list for a TriBatchType (Tr2MeshBase.cpp:442-457). Tr2Mesh maps it as GetAreas through a Python
+   * wrapper that takes the batch type and returns the list (Tr2Mesh_Blue.cpp:26-52); JS returns the list directly.
    *
    * @param {number} areaType The `TriBatchType`.
-   * @returns {Array<Tr2MeshArea>|null} The live area list, or null.
+   * @returns {BlueList} The live area list.
    * @implemented
    * @carbon
    */
   GetAreas(areaType)
   {
-    if (!Number.isInteger(areaType)) return null;
-    const property = Tr2MeshBase._areaProperties[areaType];
-    return property ? this[property] : null;
+    return this._areaLookupArray[areaType];
   }
 
   /**
@@ -732,11 +742,10 @@ export class Tr2MeshBase extends IListNotify
     const lod = geometry.GetMeshLod__ScreenSize(this.meshIndex, screenSize);
     if (!lod) return;
 
-    // Walks the lists as Carbon does, with no joined copy: every visible mesh asks this each frame.
-    const properties = Tr2MeshBase._areaProperties;
-    for (let i = 0; i < properties.length; i++)
+    const lookup = this._areaLookupArray;
+    for (let i = 0; i < lookup.length; i++)
     {
-      const areas = this[properties[i]];
+      const areas = lookup[i];
       for (let j = 0; j < areas.length; j++)
       {
         const material = areas[j] ? areas[j].GetMaterialInterface() : null;
