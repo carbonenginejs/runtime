@@ -11,7 +11,7 @@ import {TriBatchType} from '../../npm/dist/global/consts/graphics/index.js';
 import { TriGeometryRes } from '../../npm/dist/trinity/resources/index.js';
 import {EveChildLineSet,EveCircle,EveCurveLineSet,EveLineChildContainer,EveChildUpdateParams,
   Tr2Mesh,Tr2MeshArea,Tr2EffectStateManager,Tr2VertexDefinition,TriDevice, CjsTriDeviceResources,trinity,
-  Tr2RenderContext_GetMainThreadRenderContext} from '../../npm/dist/trinity/index.js';
+  Tr2RenderContext_GetMainThreadRenderContext,TriPoolAllocator,TriRenderBatchAccumulator} from '../../npm/dist/trinity/index.js';
 import {Tr2RenderContextALStub,ALResult} from '../../npm/dist/trinityal/index.js';
 import {SharedGeometryBuffer} from '../../npm/dist/trinity/core/mesh/TriGeometryResAllocations.js';
 import {RawData} from '../../npm/dist/trinity/core/rawData/RawData.js';
@@ -103,12 +103,15 @@ test('collection waits for asynchronous update and selects the three native rend
   c.display=true;c._isVisible=false;c.GetRenderables(list);assert.deepEqual(list,[]);
 });
 
-test('empty edited path lists retain old submitted geometry and bounds as declared',t=>{
+test('empty edited path lists retain old submitted geometry and zero the bounds',t=>{
   setup(t);const c=child(t);update(c);c.GetRenderables([]);
-  const old=c.lineSet.lines[0],count=c.lineSet.currentSubmittedLineCount,bound=Array.from(c._boundingSphere);
+  const old=c.lineSet.lines[0],count=c.lineSet.currentSubmittedLineCount;
+  assert.ok(c._boundingSphere[3]>0);
   c.lines=[];c.OnModified('lines');c.GetRenderables([]);
   assert.equal(c.lineSet.lines[0],old);assert.equal(c.lineSet.currentSubmittedLineCount,count);
-  near(c._boundingSphere,bound);
+  // EveChildLineSet.cpp:167-187: the local Vector4 sphere starts at zero (math Vector4_inline.h:6-12), the helper
+  // leaves it for no paths (IEveLineSetPath.h:28-33), and it is copied to m_boundingSphere.
+  near(c._boundingSphere,[0,0,0,0]);
 });
 
 test('child constants copy the root then encode current, previous and inverse matrices exactly once',t=>{
@@ -121,7 +124,9 @@ test('child constants copy the root then encode current, previous and inverse ma
   c.UpdateAsyncronous(f.update,f.params);
   const expected=[0,0,-8,0,-3,0,0,0,0,1,0,0,4,22,42,1];
   near(c.worldTransform,expected);assert.equal(copies,1);
-  const pod=c.GetPerObjectData(null);assert.equal(pod.vsData,c._vsData);assert.equal(pod.psData,c._psData);
+  // EveChildLineSet.cpp:414-426: the record is allocated from the accumulator and points at the child's constants.
+  const accumulator=new TriRenderBatchAccumulator().SetTriPoolAllocator(new TriPoolAllocator());
+  const pod=c.GetPerObjectData(accumulator);assert.equal(pod.vsData,c._vsData);assert.equal(pod.psData,c._psData);
   for(const record of pod.GetPayloads()) {
     near(record.Get('worldTransform'),mat4.transpose(mat4.create(),expected));
     near(record.Get('worldTransformLast'),mat4.transpose(mat4.create(),old));

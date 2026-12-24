@@ -345,13 +345,12 @@ export class EveChildLineSet extends EveSpaceObjectChild
   }
 
   /**
-   * Aggregates path bounds with the selected mesh radius. Empty lists keep the
-   * previous bound; native's helper leaves an uninitialized local output there.
-   * The resource's existing sphere accessor replaces its native inline field.
+   * Aggregates path bounds with the selected mesh radius. Carbon's local sphere
+   * starts at zero (Vector4_inline.h:6-12) and the helper leaves it so for an
+   * empty path list, so the bound becomes a zero sphere then.
    *
    * @param {boolean} [reCalculateChildren] Whether each path recalculates its own bounds first.
-   * @adapted JavaScript has no uninitialised memory: an empty path list keeps the previous sphere, where Carbon
-   *   copies an unset local. The mesh radius is read through the geometry's GetBoundingSphere where Carbon reads
+   * @adapted the mesh radius is read through the geometry's GetBoundingSphere where Carbon reads
    *   m_boundingSphere.w from the mesh data.
    * @carbon
    */
@@ -368,6 +367,9 @@ export class EveChildLineSet extends EveSpaceObjectChild
         objectSizeBonus = vec4_0[3];
       }
     }
+
+    // Carbon: Vector4 sphere (cpp:169), written by the helper or left zero, then m_boundingSphere = sphere (cpp:186).
+    vec4.set(this._boundingSphere, 0, 0, 0, 0);
     CalculateBoundingSphereForLineSetPaths(this._boundingSphere, this.lines, reCalculateChildren, objectSizeBonus);
   }
 
@@ -613,17 +615,16 @@ export class EveChildLineSet extends EveSpaceObjectChild
   }
 
   /**
-   * Borrows persistent owner constants; JS constructs the native pooled wrapper.
+   * Allocates the record from the accumulator and points it at this child's persistent constants.
    *
-   * @param {object} _accumulator The batch accumulator; unused.
+   * @param {ITriRenderBatchAccumulator} accumulator The batch accumulator the record is allocated from.
    * @returns {EveChildLineSetPerObjectData} A record over this child's vertex and pixel data.
-   * @adapted Ours: a new record wraps the persistent data, not an accumulator allocation, so no failed allocation
-   *   returns null.
+   * @adapted a JavaScript allocation throws rather than answering null, so Carbon's null return (cpp:418-421) has no case
    * @carbon
    */
-  GetPerObjectData(_accumulator)
+  GetPerObjectData(accumulator)
   {
-    const data = new EveChildLineSetPerObjectData();
+    const data = accumulator.Allocate(EveChildLineSetPerObjectData);
     data.vsData = this._vsData;
     data.psData = this._psData;
     return data;
