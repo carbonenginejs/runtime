@@ -7,13 +7,13 @@ import { type } from "#schema";
 import { VARTYPE } from "#consts/blue";
 import * as CcpLog from "#logging";
 import { ClassInfo } from "#exposure/ClassInfo";
-import { VarEntry } from "#exposure/VarEntry";
 import { INotify } from "#exposure/interfaces/INotify";
 import { ITriReroutable } from "../ITriReroutable.js";
 import { ITr2ValueBinding } from "../../curves/ITr2ValueBinding.js";
 import { TriCurveSampler } from "../../curves/TriCurveSampler.js";
 import { vec4 } from "#math/vec4";
 /** @import { TriCurveSetTime } from "../../curves/TriCurveSetTime.js" */
+/** @import { VarEntry } from "#exposure/VarEntry" */
 
 // CopyValueAt's local `Vector4 sampled` (TriValueBinding.cpp:89), allocated once; the copy reads it before notifying.
 const sampled = vec4.create();
@@ -22,10 +22,416 @@ const sampled = vec4.create();
 // never written: an empty sampler samples nothing, so only TriCurveSampler.find allocates, where Carbon builds one.
 const emptySampler = new TriCurveSampler();
 
+// The copy functions of TriValueBinding.cpp:105-306, one per Carbon function and template instance. Carbon's take two
+// pointers; each here takes a holder and an index in it, which is a member's float array and an element index, or an
+// object and a member key. JavaScript computes in double, and a result bound for a float is rounded to one with
+// Math.fround, as Carbon's cast to the destination type rounds it, so a value already stored compares equal.
+
+/**
+ * Copies a value unchanged; the scale and offset are not applied.
+ * Carbon: Copy<int64_t> (trinity/trinity/TriValueBinding.cpp:105-116)
+ *
+ * @param {object} source The source value's holder.
+ * @param {string|number} sourceIndex The source value's key or element index.
+ * @param {object} destination The destination value's holder.
+ * @param {string|number} destinationIndex The destination value's key or element index.
+ * @returns {boolean} Whether the destination changed.
+ */
+function Copy__Int64(source, sourceIndex, destination, destinationIndex)
+{
+  const value = source[sourceIndex];
+  if (value !== destination[destinationIndex])
+  {
+    destination[destinationIndex] = value;
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Copies a float as a bool, true when it is not zero; the scale and offset are not applied.
+ * Carbon: Copy<float, bool> (trinity/trinity/TriValueBinding.cpp:105-116)
+ *
+ * @param {object} source The source value's holder.
+ * @param {string|number} sourceIndex The source value's key or element index.
+ * @param {object} destination The destination value's holder.
+ * @param {string|number} destinationIndex The destination value's key or element index.
+ * @returns {boolean} Whether the destination changed.
+ */
+function Copy__FloatBool(source, sourceIndex, destination, destinationIndex)
+{
+  const value = source[sourceIndex] !== 0;
+  if (value !== destination[destinationIndex])
+  {
+    destination[destinationIndex] = value;
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Copies sixteen floats unchanged; the scale and offset are not applied.
+ * Carbon: Copy<Matrix> (trinity/trinity/TriValueBinding.cpp:105-116)
+ *
+ * @param {ArrayLike<number>} source The source matrix.
+ * @param {number} sourceIndex The source matrix's first element.
+ * @param {ArrayLike<number>} destination The destination matrix.
+ * @param {number} destinationIndex The destination matrix's first element.
+ * @returns {boolean} Whether the destination changed.
+ */
+function Copy__Matrix(source, sourceIndex, destination, destinationIndex)
+{
+  for (let i = 0; i < 16; i++)
+  {
+    if (source[sourceIndex + i] !== destination[destinationIndex + i])
+    {
+      // The elements before i are already equal.
+      for (; i < 16; i++) destination[destinationIndex + i] = source[sourceIndex + i];
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Copies `source * scale + offset.x`, cast to an unsigned byte.
+ * Carbon: TransformAndCopy<uint8_t> (trinity/trinity/TriValueBinding.cpp:118-129)
+ *
+ * @param {object} source The source value's holder.
+ * @param {string|number} sourceIndex The source value's key or element index.
+ * @param {object} destination The destination value's holder.
+ * @param {string|number} destinationIndex The destination value's key or element index.
+ * @param {number} scale The binding's scale.
+ * @param {Float32Array} offset The binding's offset.
+ * @returns {boolean} Whether the destination changed.
+ */
+function TransformAndCopy__UInt8(source, sourceIndex, destination, destinationIndex, scale, offset)
+{
+  const value = (source[sourceIndex] * scale + offset[0]) & 0xff;
+  if (value !== destination[destinationIndex])
+  {
+    destination[destinationIndex] = value;
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Copies `source * scale + offset.x`, cast to a bool: true when it is not zero.
+ * Carbon: TransformAndCopy<bool> (trinity/trinity/TriValueBinding.cpp:118-129)
+ *
+ * @param {object} source The source value's holder.
+ * @param {string|number} sourceIndex The source value's key or element index.
+ * @param {object} destination The destination value's holder.
+ * @param {string|number} destinationIndex The destination value's key or element index.
+ * @param {number} scale The binding's scale.
+ * @param {Float32Array} offset The binding's offset.
+ * @returns {boolean} Whether the destination changed.
+ */
+function TransformAndCopy__Bool(source, sourceIndex, destination, destinationIndex, scale, offset)
+{
+  const value = source[sourceIndex] * scale + offset[0] !== 0;
+  if (value !== destination[destinationIndex])
+  {
+    destination[destinationIndex] = value;
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Copies `source * scale + offset.x`, cast to a 16-bit integer.
+ * Carbon: TransformAndCopy<int16_t> (trinity/trinity/TriValueBinding.cpp:118-129)
+ *
+ * @param {object} source The source value's holder.
+ * @param {string|number} sourceIndex The source value's key or element index.
+ * @param {object} destination The destination value's holder.
+ * @param {string|number} destinationIndex The destination value's key or element index.
+ * @param {number} scale The binding's scale.
+ * @param {Float32Array} offset The binding's offset.
+ * @returns {boolean} Whether the destination changed.
+ */
+function TransformAndCopy__Int16(source, sourceIndex, destination, destinationIndex, scale, offset)
+{
+  const value = (source[sourceIndex] * scale + offset[0]) << 16 >> 16;
+  if (value !== destination[destinationIndex])
+  {
+    destination[destinationIndex] = value;
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Copies `source * scale + offset.x`, cast to a 32-bit integer.
+ * Carbon: TransformAndCopy<int32_t> (trinity/trinity/TriValueBinding.cpp:118-129)
+ *
+ * @param {object} source The source value's holder.
+ * @param {string|number} sourceIndex The source value's key or element index.
+ * @param {object} destination The destination value's holder.
+ * @param {string|number} destinationIndex The destination value's key or element index.
+ * @param {number} scale The binding's scale.
+ * @param {Float32Array} offset The binding's offset.
+ * @returns {boolean} Whether the destination changed.
+ */
+function TransformAndCopy__Int32(source, sourceIndex, destination, destinationIndex, scale, offset)
+{
+  const value = (source[sourceIndex] * scale + offset[0]) | 0;
+  if (value !== destination[destinationIndex])
+  {
+    destination[destinationIndex] = value;
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Copies `source * scale + offset.x`, rounded to a float.
+ * Carbon: TransformAndCopy<float> and TransformAndCopy<double, float> (trinity/trinity/TriValueBinding.cpp:118-129)
+ *
+ * @param {object} source The source value's holder.
+ * @param {string|number} sourceIndex The source value's key or element index.
+ * @param {object} destination The destination value's holder.
+ * @param {string|number} destinationIndex The destination value's key or element index.
+ * @param {number} scale The binding's scale.
+ * @param {Float32Array} offset The binding's offset.
+ * @returns {boolean} Whether the destination changed.
+ */
+function TransformAndCopy__Float(source, sourceIndex, destination, destinationIndex, scale, offset)
+{
+  const value = Math.fround(source[sourceIndex] * scale + offset[0]);
+  if (value !== destination[destinationIndex])
+  {
+    destination[destinationIndex] = value;
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Copies `source * scale + offset.x` as a double.
+ * Carbon: TransformAndCopy<double, double, double> and TransformAndCopy<float, double, double>
+ * (trinity/trinity/TriValueBinding.cpp:118-129)
+ *
+ * @param {object} source The source value's holder.
+ * @param {string|number} sourceIndex The source value's key or element index.
+ * @param {object} destination The destination value's holder.
+ * @param {string|number} destinationIndex The destination value's key or element index.
+ * @param {number} scale The binding's scale.
+ * @param {Float32Array} offset The binding's offset.
+ * @returns {boolean} Whether the destination changed.
+ */
+function TransformAndCopy__Double(source, sourceIndex, destination, destinationIndex, scale, offset)
+{
+  const value = source[sourceIndex] * scale + offset[0];
+  if (value !== destination[destinationIndex])
+  {
+    destination[destinationIndex] = value;
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Copies a two-component vector, each component `source * scale + offset`.
+ * Carbon: TransformAndCopyVector<Vector2> (trinity/trinity/TriValueBinding.cpp:131-142)
+ *
+ * @param {ArrayLike<number>} source The source floats.
+ * @param {number} sourceIndex The source vector's first element.
+ * @param {ArrayLike<number>} destination The destination floats.
+ * @param {number} destinationIndex The destination vector's first element.
+ * @param {number} scale The binding's scale.
+ * @param {Float32Array} offset The binding's offset.
+ * @returns {boolean} Whether the destination changed.
+ */
+function TransformAndCopyVector__Vector2(source, sourceIndex, destination, destinationIndex, scale, offset)
+{
+  const x = Math.fround(source[sourceIndex] * scale + offset[0]);
+  const y = Math.fround(source[sourceIndex + 1] * scale + offset[1]);
+  if (x !== destination[destinationIndex] || y !== destination[destinationIndex + 1])
+  {
+    destination[destinationIndex] = x;
+    destination[destinationIndex + 1] = y;
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Copies a three-component vector, each component `source * scale + offset`.
+ * Carbon: TransformAndCopyVector<Vector3> (trinity/trinity/TriValueBinding.cpp:131-142)
+ *
+ * @param {ArrayLike<number>} source The source floats.
+ * @param {number} sourceIndex The source vector's first element.
+ * @param {ArrayLike<number>} destination The destination floats.
+ * @param {number} destinationIndex The destination vector's first element.
+ * @param {number} scale The binding's scale.
+ * @param {Float32Array} offset The binding's offset.
+ * @returns {boolean} Whether the destination changed.
+ */
+function TransformAndCopyVector__Vector3(source, sourceIndex, destination, destinationIndex, scale, offset)
+{
+  const x = Math.fround(source[sourceIndex] * scale + offset[0]);
+  const y = Math.fround(source[sourceIndex + 1] * scale + offset[1]);
+  const z = Math.fround(source[sourceIndex + 2] * scale + offset[2]);
+  if (x !== destination[destinationIndex] || y !== destination[destinationIndex + 1] || z !== destination[destinationIndex + 2])
+  {
+    destination[destinationIndex] = x;
+    destination[destinationIndex + 1] = y;
+    destination[destinationIndex + 2] = z;
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Copies a four-component vector, each component `source * scale + offset`.
+ * Carbon: TransformAndCopyVector<Vector4> (trinity/trinity/TriValueBinding.cpp:131-142)
+ *
+ * @param {ArrayLike<number>} source The source floats.
+ * @param {number} sourceIndex The source vector's first element.
+ * @param {ArrayLike<number>} destination The destination floats.
+ * @param {number} destinationIndex The destination vector's first element.
+ * @param {number} scale The binding's scale.
+ * @param {Float32Array} offset The binding's offset.
+ * @returns {boolean} Whether the destination changed.
+ */
+function TransformAndCopyVector__Vector4(source, sourceIndex, destination, destinationIndex, scale, offset)
+{
+  const x = Math.fround(source[sourceIndex] * scale + offset[0]);
+  const y = Math.fround(source[sourceIndex + 1] * scale + offset[1]);
+  const z = Math.fround(source[sourceIndex + 2] * scale + offset[2]);
+  const w = Math.fround(source[sourceIndex + 3] * scale + offset[3]);
+  if (
+    x !== destination[destinationIndex] || y !== destination[destinationIndex + 1] ||
+    z !== destination[destinationIndex + 2] || w !== destination[destinationIndex + 3]
+  )
+  {
+    destination[destinationIndex] = x;
+    destination[destinationIndex + 1] = y;
+    destination[destinationIndex + 2] = z;
+    destination[destinationIndex + 3] = w;
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Copies a matrix's translation, its elements 12 to 14, as a three-component vector.
+ * Carbon: ExtractMatrixPos3 (trinity/trinity/TriValueBinding.cpp:144-147)
+ *
+ * @param {ArrayLike<number>} source The source matrix.
+ * @param {number} sourceIndex The source matrix's first element.
+ * @param {ArrayLike<number>} destination The destination floats.
+ * @param {number} destinationIndex The destination vector's first element.
+ * @param {number} scale The binding's scale.
+ * @param {Float32Array} offset The binding's offset.
+ * @returns {boolean} Whether the destination changed.
+ */
+function ExtractMatrixPos3(source, sourceIndex, destination, destinationIndex, scale, offset)
+{
+  return TransformAndCopyVector__Vector3(source, sourceIndex + 12, destination, destinationIndex, scale, offset);
+}
+
+/**
+ * Copies a matrix's last row, its elements 12 to 15, as a four-component vector: Carbon reads four floats from the
+ * translation's address.
+ * Carbon: ExtractMatrixPos4 (trinity/trinity/TriValueBinding.cpp:149-152)
+ *
+ * @param {ArrayLike<number>} source The source matrix.
+ * @param {number} sourceIndex The source matrix's first element.
+ * @param {ArrayLike<number>} destination The destination floats.
+ * @param {number} destinationIndex The destination vector's first element.
+ * @param {number} scale The binding's scale.
+ * @param {Float32Array} offset The binding's offset.
+ * @returns {boolean} Whether the destination changed.
+ */
+function ExtractMatrixPos4(source, sourceIndex, destination, destinationIndex, scale, offset)
+{
+  return TransformAndCopyVector__Vector4(source, sourceIndex + 12, destination, destinationIndex, scale, offset);
+}
+
+/**
+ * Copies one float to all three components of a vector, `source * scale + offset` each.
+ * Carbon: Copy32BitFloatToVector3 (trinity/trinity/TriValueBinding.cpp:154-165)
+ *
+ * @param {object} source The source value's holder.
+ * @param {string|number} sourceIndex The source value's key or element index.
+ * @param {ArrayLike<number>} destination The destination floats.
+ * @param {number} destinationIndex The destination vector's first element.
+ * @param {number} scale The binding's scale.
+ * @param {Float32Array} offset The binding's offset.
+ * @returns {boolean} Whether the destination changed.
+ */
+function Copy32BitFloatToVector3(source, sourceIndex, destination, destinationIndex, scale, offset)
+{
+  const value = source[sourceIndex] * scale;
+  const x = Math.fround(value + offset[0]);
+  const y = Math.fround(value + offset[1]);
+  const z = Math.fround(value + offset[2]);
+  if (x !== destination[destinationIndex] || y !== destination[destinationIndex + 1] || z !== destination[destinationIndex + 2])
+  {
+    destination[destinationIndex] = x;
+    destination[destinationIndex + 1] = y;
+    destination[destinationIndex + 2] = z;
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Copies one float to all four components of a vector, `source * scale + offset` each.
+ * Carbon: Copy32BitFloatToVector4 (trinity/trinity/TriValueBinding.cpp:167-178)
+ *
+ * @param {object} source The source value's holder.
+ * @param {string|number} sourceIndex The source value's key or element index.
+ * @param {ArrayLike<number>} destination The destination floats.
+ * @param {number} destinationIndex The destination vector's first element.
+ * @param {number} scale The binding's scale.
+ * @param {Float32Array} offset The binding's offset.
+ * @returns {boolean} Whether the destination changed.
+ */
+function Copy32BitFloatToVector4(source, sourceIndex, destination, destinationIndex, scale, offset)
+{
+  const value = source[sourceIndex] * scale;
+  const x = Math.fround(value + offset[0]);
+  const y = Math.fround(value + offset[1]);
+  const z = Math.fround(value + offset[2]);
+  const w = Math.fround(value + offset[3]);
+  if (
+    x !== destination[destinationIndex] || y !== destination[destinationIndex + 1] ||
+    z !== destination[destinationIndex + 2] || w !== destination[destinationIndex + 3]
+  )
+  {
+    destination[destinationIndex] = x;
+    destination[destinationIndex + 1] = y;
+    destination[destinationIndex + 2] = z;
+    destination[destinationIndex + 3] = w;
+    return true;
+  }
+  return false;
+}
+
+/**
+ * The component a `.x`, `.y`, `.z` or `.w` suffix names, or `.r`, `.g`, `.b`, `.a`.
+ * Carbon: GetItemOffset (trinity/trinity/TriValueBinding.cpp:328-347)
+ *
+ * @param {string} item The text after the attribute's dot.
+ * @returns {number} The component's element index, or -1 where Carbon returns nullopt.
+ */
+function GetItemOffset(item)
+{
+  if (item === "x" || item === "r") return 0;
+  if (item === "y" || item === "g") return 1;
+  if (item === "z" || item === "b") return 2;
+  if (item === "w" || item === "a") return 3;
+  return -1;
+}
+
 /**
  * Copies one attribute of a source object onto an attribute of a destination
- * object, applying a scale and per-component offset through a type-checked copy
- * plan built when the endpoints resolve.
+ * object, applying a scale and per-component offset through the copy function
+ * chosen when the endpoints resolve.
  */
 @be.define({
   notOwned: [
@@ -78,7 +484,7 @@ export class TriValueBinding extends INotify
    * Native readonly validity property.
    *
    * @implemented
-   * @returns {boolean} Whether a copy plan exists.
+   * @returns {boolean} Whether a copy function was picked.
    */
   @type.boolean
   get isValid()
@@ -199,24 +605,42 @@ export class TriValueBinding extends INotify
   copyValueCallable = null;
 
   /**
-   * Runtime source state for the portable binding adapter.
+   * m_source (void*, TriValueBinding.h:74): where a copy reads. It holds the source value: the source member's float
+   * array, or null for any other member, which is read from the current source object by its key.
    *
    * @carbon
    */
   _source = null;
 
+  /** Ours: the source value's key or element index in `_source`, standing for m_source's byte offset. */
+  _sourceIndex = 0;
+
   /**
-   * Runtime destination state for the portable binding adapter.
+   * m_destination (void*, TriValueBinding.h:75): where a copy writes, held as `_source` is; a rerouted destination's
+   * float view once one is registered.
    *
    * @carbon
    */
   _destination = null;
 
-  /** Runtime source offset state for the portable binding adapter. */
-  _sourceOffset = -1;
+  /** Ours: the destination value's key or element index in `_destination`, standing for m_destination's offset. */
+  _destinationIndex = 0;
 
-  /** Runtime destination offset state for the portable binding adapter. */
-  _destinationOffset = -1;
+  /**
+   * m_sourceItemOffset (uint8_t, TriValueBinding.h:81): the component a `.x` to `.w` source suffix names, as an
+   * element index where Carbon keeps a byte offset.
+   *
+   * @carbon
+   */
+  _sourceItemOffset = 0;
+
+  /**
+   * m_destItemOffset (uint8_t, TriValueBinding.h:82): the component a `.x` to `.w` destination suffix names, as an
+   * element index where Carbon keeps a byte offset; a rerouted destination is written at it.
+   *
+   * @carbon
+   */
+  _destItemOffset = 0;
 
   /**
    * Runtime source object weak state for the portable binding adapter.
@@ -232,17 +656,22 @@ export class TriValueBinding extends INotify
    */
   _destinationObjectWeak = null;
 
-  /** Runtime copy plan state for the portable binding adapter. */
-  _copyPlan = null;
+  /**
+   * m_copyFunc (CopyFunc, TriValueBinding.h:102-103): the copy function DetermineCopyFunc picked, or null.
+   *
+   * @carbon
+   */
+  _copyFunc = null;
 
-  /** Runtime notify destination state for the portable binding adapter. */
-  _notifyDestination = false;
+  /**
+   * Stands for m_notifyPtr (INotify*, TriValueBinding.h:100): the destination member's key when the destination is an
+   * INotify and the member is NOTIFY, otherwise null. The destination is fetched when a copy notifies, so a weak
+   * binding holds no reference to it.
+   */
+  _notifyMember = null;
 
   /** Runtime reroutable destination state for the portable binding adapter. */
   _reroutableDestination = null;
-
-  /** Runtime rerouted destination state for the portable binding adapter. */
-  _reroutedDestination = null;
 
   /**
    * m_sampler (TriCurveSampler, TriValueBinding.h:97): set when the source is a curve bound through its
@@ -253,29 +682,27 @@ export class TriValueBinding extends INotify
   _sampler = emptySampler;
 
   /**
-   * m_sampleOffset (uint8_t, TriValueBinding.h:98): where the source sits inside the sampled value. Carbon's is a
-   * byte offset to the bound component; the copy plan here reads a float-array member's component itself
-   * (`_sourceOffset`), so -1 hands it the whole sampled value as the member, and 0 reads a scalar member from x.
+   * m_sampleOffset (uint8_t, TriValueBinding.h:98): where the source sits inside the sampled value, as an element
+   * index where Carbon keeps a byte offset: the bound component of a float array, 0 for a scalar.
    *
    * @carbon
    */
   _sampleOffset = 0;
 
   /**
-   * Resolves both endpoints, builds the copy plan and sets isValid; a callable
-   * copyValueCallable short-circuits the whole plan, and an ITriReroutable
-   * destination is registered with and its rerouted buffer cached when it is
-   * large enough for the plan. A source bound through a curve's currentValue
-   * also gets a sampler for time offsets, and a time offset no sampler can
-   * honour is warned about. Initialize warns when a source or
-   * destination attribute has no row ("Source attribute '…' not valid",
-   * "Destination attribute '…' not valid"), when a rerouted destination is
-   * smaller than the plan ("Rerouted destination too small!"), and when a time
-   * offset has no sampler.
+   * Resolves both endpoints and picks the copy function, which sets isValid; a
+   * copyValueCallable needs no attributes and no copy function, and an
+   * ITriReroutable destination is registered with, and written through its
+   * destination when that is large enough for the copy. A source bound through
+   * a curve's currentValue also gets a sampler for time offsets. Initialize
+   * warns when a source or destination attribute has no row ("Source attribute
+   * '…' not valid", "Destination attribute '…' not valid"), when a rerouted
+   * destination is smaller than the copy ("Rerouted destination too small!"),
+   * and when a time offset has no sampler.
    * Carbon: TriValueBinding::Initialize (trinity/trinity/TriValueBinding.cpp:350-477, trinity a0d47196)
    *
    * @adapted GetDestination returns the native pointer and size as a JavaScript record.
-   *   Adapted: a found row's JavaScript key stands in for BLUEMAPMEMBEROFFSET, and the copy plan covers the portable runtime's numeric, vector, boolean, and callback value families.
+   *   Adapted: BLUEMAPMEMBEROFFSET becomes a holder and index: a float array member's storage at element 0, or the object's other members by their key.
    * @returns {void} No return value.
    * @carbon
    */
@@ -283,77 +710,103 @@ export class TriValueBinding extends INotify
   {
     this._LeaveReroutableDestination();
     this._reroutableDestination = null;
-    this._reroutedDestination = null;
     this._source = null;
+    this._sourceIndex = 0;
     this._destination = null;
-    this._sourceOffset = -1;
-    this._destinationOffset = -1;
-    this._copyPlan = null;
-    this._notifyDestination = false;
+    this._destinationIndex = 0;
+    this._copyFunc = null;
+    this._notifyMember = null;
     this._sampler = emptySampler;
     this._sampleOffset = 0;
 
     const sourceObject = this.GetCurrentSourceObject();
     const destinationObject = this.GetCurrentDestinationObject();
-    if (!sourceObject || !destinationObject) return;
-    // TriValueBinding.cpp:368-372: all copy functions except the callback need both attribute names.
-    if (typeof this.copyValueCallable !== "function" && (!this.sourceAttribute || !this.destinationAttribute)) return;
 
-    if (typeof this.copyValueCallable !== "function")
+    if (!sourceObject || !destinationObject)
     {
-      // TriValueBinding.cpp:416-417: each endpoint's row, by Carbon's FindEntry.
-      const source = TriValueBinding._parseAttribute(this.sourceAttribute);
-      const destination = TriValueBinding._parseAttribute(this.destinationAttribute);
-      const srcEntry = source && TriValueBinding.findEntry(source.name, TriValueBinding._classTypeOf(sourceObject));
-      const dstEntry = destination && TriValueBinding.findEntry(destination.name, TriValueBinding._classTypeOf(destinationObject));
-      if (
-        srcEntry && dstEntry &&
-        TriValueBinding._canUseOffset(sourceObject[srcEntry.key], source.offset) &&
-        TriValueBinding._canUseOffset(destinationObject[dstEntry.key], destination.offset)
-      )
-      {
-        // TriValueBinding.cpp:420-423: DetermineCopyFunc.
-        const copyPlan = TriValueBinding._createCopyPlan(
-          TriValueBinding._describeValue(srcEntry),
-          source.offset,
-          TriValueBinding._describeValue(dstEntry),
-          destination.offset
-        );
-        if (copyPlan)
-        {
-          this._source = { name: srcEntry.key };
-          this._destination = { name: dstEntry.key };
-          this._sourceOffset = source.offset;
-          this._destinationOffset = destination.offset;
-          this._copyPlan = copyPlan;
-          // TriValueBinding.cpp:447-450.
-          this._notifyDestination = dstEntry.notify;
+      // No point doing anything yet - all copy functions need a source and destination object
+      return;
+    }
 
-          // TriValueBinding.cpp:425-433: a time offset only means something for the value a curve produces, so
-          // only a typed curve bound through its currentValue can be sampled.
-          if (source.name === "currentValue")
-          {
-            this._sampler = TriCurveSampler.find(sourceObject, srcEntry);
-            this._sampleOffset = srcEntry.type === VARTYPE.FLOATARRAY ? -1 : 0;
-          }
+    if (this.copyValueCallable === null && (!this.sourceAttribute || !this.destinationAttribute))
+    {
+      // All copy functions except the Python callback require a source and destination attribute
+      return;
+    }
+
+    let dataSize = 0;
+
+    this._sourceItemOffset = 0;
+    let sourceFloatArrayAsFloat = false;
+    let sourceAttr = this.sourceAttribute;
+    const sourceDot = sourceAttr.indexOf(".");
+    if (sourceDot !== -1)
+    {
+      const offset = GetItemOffset(sourceAttr.slice(sourceDot + 1));
+      if (offset !== -1)
+      {
+        sourceFloatArrayAsFloat = true;
+        this._sourceItemOffset = offset;
+      }
+      sourceAttr = sourceAttr.slice(0, sourceDot);
+    }
+
+    this._destItemOffset = 0;
+    let destFloatArrayAsFloat = false;
+    let destAttr = this.destinationAttribute;
+    const destDot = destAttr.indexOf(".");
+    if (destDot !== -1)
+    {
+      const offset = GetItemOffset(destAttr.slice(destDot + 1));
+      if (offset !== -1)
+      {
+        destFloatArrayAsFloat = true;
+        this._destItemOffset = offset;
+      }
+      destAttr = destAttr.slice(0, destDot);
+    }
+
+    if (this.copyValueCallable === null)
+    {
+      const srcEntry = TriValueBinding.findEntry(sourceAttr, TriValueBinding._classTypeOf(sourceObject));
+      const dstEntry = TriValueBinding.findEntry(destAttr, TriValueBinding._classTypeOf(destinationObject));
+      if (srcEntry !== null && dstEntry !== null)
+      {
+        if (srcEntry.type === VARTYPE.FLOATARRAY) this._source = sourceObject[srcEntry.key];
+        else this._sourceIndex = srcEntry.key;
+        if (dstEntry.type === VARTYPE.FLOATARRAY) this._destination = destinationObject[dstEntry.key];
+        else this._destinationIndex = dstEntry.key;
+        dataSize = this._DetermineCopyFunc(srcEntry, dstEntry, dataSize, sourceFloatArrayAsFloat, destFloatArrayAsFloat);
+
+        // A time offset only means something for the value a curve produces, so
+        // only a typed curve bound through its currentValue can be sampled.
+        if (this._copyFunc !== null && sourceAttr === "currentValue")
+        {
+          this._sampler = TriCurveSampler.find(sourceObject, srcEntry);
+          // The source may already be one component (currentValue.y), so copy from the same place inside the sampled
+          // value.
+          this._sampleOffset = this._source === null ? 0 : this._sourceIndex;
         }
       }
       else
       {
-        // TriValueBinding.cpp:435-445.
-        if (!srcEntry)
+        if (srcEntry === null)
         {
           CcpLog.CCP_LOGWARN("TriValueBinding: Source attribute '%s' not valid", this.sourceAttribute);
         }
-        if (!dstEntry)
+        if (dstEntry === null)
         {
           CcpLog.CCP_LOGWARN("TriValueBinding: Destination attribute '%s' not valid", this.destinationAttribute);
         }
       }
+
+      if (dstEntry !== null && dstEntry.notify && BeClasses.DynamicCast(destinationObject, INotify) !== null)
+      {
+        this._notifyMember = dstEntry.key;
+      }
     }
 
-    // TriValueBinding.cpp:453-471.
-    if (this._copyPlan)
+    if (this._copyFunc !== null)
     {
       const reroutable = BeClasses.DynamicCast(destinationObject, ITriReroutable);
       if (reroutable)
@@ -361,9 +814,10 @@ export class TriValueBinding extends INotify
         reroutable.RegisterBinding(this);
         this._reroutableDestination = this.isWeak ? new WeakRef(destinationObject) : destinationObject;
         const { dest, size } = reroutable.GetDestination();
-        if (size >= this._copyPlan.requiredBytes)
+        if (size >= dataSize)
         {
-          this._reroutedDestination = dest;
+          this._destination = dest;
+          this._destinationIndex = this._destItemOffset;
         }
         else
         {
@@ -402,38 +856,32 @@ export class TriValueBinding extends INotify
   }
 
   /**
-   * Runs the planned copy from a source value, writing through the rerouted
-   * buffer when one is installed and notifying the destination when its field
-   * declares notify; with no plan, runs the callback.
+   * Copies through the copy function, notifying the destination when the value
+   * changed and its member is NOTIFY; with no copy function, runs the callback.
    * Carbon: TriValueBinding::CopyFrom (trinity/trinity/TriValueBinding.cpp:47-63, trinity a0d47196)
    *
-   * @adapted Copies portable JavaScript values instead of invoking Carbon's native typed copy-function table, and takes the source member's value where Carbon takes a pointer to it; returns whether a value changed (true after the callback) where Carbon's is void, for CopyValue's callers.
-   * @param {*} source The source member's value, or a sampled value standing for it.
+   * @adapted takes the source as a holder and index where Carbon takes a pointer, and a null destination holder is the current destination object; returns whether a value changed (true after the callback) where Carbon's is void, for CopyValue's callers.
+   * @param {object} source The source value's holder.
+   * @param {string|number} sourceIndex The source value's key or element index in it.
    * @returns {boolean} Whether a value changed.
    * @carbon
    */
-  _CopyFrom(source)
+  _CopyFrom(source, sourceIndex)
   {
-    if (this._copyPlan)
+    if (this._copyFunc !== null)
     {
-      const destinationObject = this.GetCurrentDestinationObject();
-      const destinationValue = this._reroutedDestination ?? destinationObject[this._destination.name];
-      const changed = TriValueBinding._applyCopyPlan(
-        this._copyPlan,
-        destinationObject,
-        this._destination.name,
-        source,
-        destinationValue,
-        this.scale,
-        this.offset
-      );
-      if (changed && this._notifyDestination)
+      const destination = this._destination ?? this.GetCurrentDestinationObject();
+      if (this._copyFunc(source, sourceIndex, destination, this._destinationIndex, this.scale, this.offset))
       {
-        TriValueBinding._notify(destinationObject, this._destination.name);
+        if (this._notifyMember !== null)
+        {
+          this.GetCurrentDestinationObject().OnModified(this._notifyMember);
+        }
+        return true;
       }
-      return changed;
+      return false;
     }
-    else if (typeof this.copyValueCallable === "function")
+    else if (this.copyValueCallable !== null)
     {
       this.copyValueCallable(this.GetCurrentSourceObject(), this.GetCurrentDestinationObject());
       return true;
@@ -453,7 +901,7 @@ export class TriValueBinding extends INotify
   {
     if (this._CanCopy())
     {
-      return this._CopyFrom(this._copyPlan ? this.GetCurrentSourceObject()[this._source.name] : null);
+      return this._CopyFrom(this._source ?? this.GetCurrentSourceObject(), this._sourceIndex);
     }
     return false;
   }
@@ -465,7 +913,7 @@ export class TriValueBinding extends INotify
    * their curve set's time.
    * Carbon: TriValueBinding::CopyValueAt (trinity/trinity/TriValueBinding.cpp:73-91, trinity a0d47196)
    *
-   * @adapted the sampled value stands for the whole source member, or its x for a scalar member (`_sampleOffset`), as the copy plan reads a bound component itself.
+   * @implemented
    * @param {TriCurveSetTime} time The curve set's time.
    * @returns {void}
    * @carbon
@@ -479,16 +927,16 @@ export class TriValueBinding extends INotify
 
     if (this.timeOffset === 0 || !this._sampler.IsValid())
     {
-      this._CopyFrom(this._copyPlan ? this.GetCurrentSourceObject()[this._source.name] : null);
+      this._CopyFrom(this._source ?? this.GetCurrentSourceObject(), this._sourceIndex);
       return;
     }
 
     this._sampler.Sample(time.Shifted(this.timeOffset), sampled);
-    this._CopyFrom(this._sampleOffset === -1 ? sampled : sampled[this._sampleOffset]);
+    this._CopyFrom(sampled, this._sampleOffset);
   }
 
   /**
-   * Re-resolves the endpoints and copy plan after any field change.
+   * Re-resolves the endpoints and copy function after any field change.
    *
    * @param {string|null} [_value] Changed member name.
    * @returns {boolean} Binding result.
@@ -605,7 +1053,7 @@ export class TriValueBinding extends INotify
   }
 
   /**
-   * Whether the last Initialize produced a copy plan.
+   * Whether the last Initialize picked a copy function.
    * Carbon: TriValueBinding::IsValid (trinity/trinity/TriValueBinding.cpp:843-846, trinity a0d47196)
    *
    * @implemented
@@ -614,7 +1062,7 @@ export class TriValueBinding extends INotify
    */
   IsValid()
   {
-    return this._copyPlan !== null;
+    return this._copyFunc !== null;
   }
 
   /**
@@ -659,7 +1107,7 @@ export class TriValueBinding extends INotify
    * Rebinds the source object in place - weakly when the binding is weak - and
    * re-initializes, keeping the attribute names.
    *
-   * @adapted Keeps the portable WeakRef or strong endpoint representation, normalizes nullish inputs, and rebuilds the copy plan.
+   * @adapted Keeps the portable WeakRef or strong endpoint representation, normalizes nullish inputs, and picks the copy function again.
    * @param {object|null} sourceObject Source endpoint.
    * @returns {void} No return value.
    * @carbon
@@ -693,7 +1141,7 @@ export class TriValueBinding extends INotify
    * Rebinds the destination object in place - weakly when the binding is weak -
    * unregistering from any previous reroutable destination, and re-initializes.
    *
-   * @adapted Keeps the portable WeakRef or strong endpoint representation, normalizes nullish inputs, detaches the old reroute and rebuilds the copy plan.
+   * @adapted Keeps the portable WeakRef or strong endpoint representation, normalizes nullish inputs, detaches the old reroute and picks the copy function again.
    * @param {object|null} destinationObject Destination endpoint.
    * @returns {void} No return value.
    * @carbon
@@ -714,17 +1162,265 @@ export class TriValueBinding extends INotify
   }
 
   /**
-   * Installs the buffer an ITriReroutable destination wants written instead of
-   * its own field; null restores direct field writes.
+   * Writes copies into the view an ITriReroutable destination now stores its
+   * value in, at the component the destination attribute names.
+   * Carbon: TriValueBinding::RerouteDestination (trinity/trinity/TriValueBinding.cpp:479-482)
    *
-   * @adapted Swaps the portable array or scalar-holder destination supplied by ITriReroutable instead of Carbon's raw byte pointer.
-   * @param {*} destination Destination storage or endpoint.
+   * @adapted takes the destination's float view where Carbon takes a pointer, and keeps the component as its element index.
+   * @param {Float32Array} dest The view the destination stores its value in.
    * @returns {void} No return value.
    * @carbon
    */
-  RerouteDestination(destination)
+  RerouteDestination(dest)
   {
-    this._reroutedDestination = destination ?? null;
+    this._destination = dest;
+    this._destinationIndex = this._destItemOffset;
+  }
+
+  /**
+   * Picks the copy function for a source and destination member by their types,
+   * moving the source or destination to the component a `.x` to `.w` suffix names
+   * where the copy is of one float, and returns the byte size a rerouted
+   * destination must hold. A pair it cannot copy leaves no copy function and
+   * logs why.
+   * Carbon: TriValueBinding::DetermineCopyFunc (trinity/trinity/TriValueBinding.cpp:484-805)
+   *
+   * @adapted moves `_sourceIndex` and `_destinationIndex` where Carbon moves its pointers. Of the four Blue math wrappers an IROOT member can be, ITriVector, ITriColor and ITriQuaternion are dropped (trinity/dropped/README.md), so the IROOT branches pick none of their copy functions and only warn.
+   * @notImplemented CopyMatrixToTriMatrix (TriValueBinding.cpp:248-261, :746-757) for a TriMatrix destination: ITriMatrix is the character layer's, which trinity core does not import, so that pair warns as unmapped.
+   * @param {VarEntry} srcEntry The source member's row.
+   * @param {VarEntry} dstEntry The destination member's row.
+   * @param {number} dataSize The byte size so far.
+   * @param {boolean} sourceFloatArrayAsFloat Whether the source attribute names one component.
+   * @param {boolean} destFloatArrayAsFloat Whether the destination attribute names one component.
+   * @returns {number} The byte size a rerouted destination must hold.
+   * @carbon
+   */
+  _DetermineCopyFunc(srcEntry, dstEntry, dataSize, sourceFloatArrayAsFloat, destFloatArrayAsFloat)
+  {
+    if (sourceFloatArrayAsFloat && srcEntry.type !== VARTYPE.FLOATARRAY)
+    {
+      CcpLog.CCP_LOGERR("TriValueBinding \"%s\": float swizzle (.xyzw) on a non-array source value \"%s\"", this.name, srcEntry.name);
+      return dataSize;
+    }
+    if (destFloatArrayAsFloat && dstEntry.type !== VARTYPE.FLOATARRAY)
+    {
+      CcpLog.CCP_LOGERR("TriValueBinding \"%s\": float swizzle (.xyzw) on a non-array destination value \"%s\"", this.name, dstEntry.name);
+      return dataSize;
+    }
+
+    if (srcEntry.type === dstEntry.type)
+    {
+      switch (srcEntry.type)
+      {
+        case VARTYPE.BYTE:
+          this._copyFunc = TransformAndCopy__UInt8;
+          dataSize = 1;
+          break;
+
+        case VARTYPE.BOOL:
+          this._copyFunc = TransformAndCopy__Bool;
+          dataSize = 1;
+          break;
+
+        case VARTYPE.SHORT:
+          this._copyFunc = TransformAndCopy__Int16;
+          dataSize = 2;
+          break;
+
+        case VARTYPE.LONG:
+          this._copyFunc = TransformAndCopy__Int32;
+          dataSize = 4;
+          break;
+
+        case VARTYPE.FLOAT:
+          this._copyFunc = TransformAndCopy__Float;
+          dataSize = 4;
+          break;
+
+        case VARTYPE.DOUBLE:
+          this._copyFunc = TransformAndCopy__Double;
+          dataSize = 8;
+          break;
+
+        case VARTYPE.INT64:
+          this._copyFunc = Copy__Int64;
+          dataSize = 8;
+          break;
+
+        case VARTYPE.FLOATARRAY:
+          if (sourceFloatArrayAsFloat)
+          {
+            if (destFloatArrayAsFloat)
+            {
+              this._copyFunc = TransformAndCopy__Float;
+              this._sourceIndex = this._sourceItemOffset;
+              this._destinationIndex = this._destItemOffset;
+              dataSize = 4;
+            }
+            else if (dstEntry.GetFloatArraySize() === 3)
+            {
+              this._sourceIndex = this._sourceItemOffset;
+              this._copyFunc = Copy32BitFloatToVector3;
+              dataSize = 12;
+            }
+            else if (dstEntry.GetFloatArraySize() === 4)
+            {
+              this._sourceIndex = this._sourceItemOffset;
+              this._copyFunc = Copy32BitFloatToVector4;
+              dataSize = 16;
+            }
+          }
+          else
+          {
+            if (dstEntry.GetFloatArraySize() >= srcEntry.GetFloatArraySize())
+            {
+              switch (srcEntry.GetFloatArraySize())
+              {
+                case 2:
+                  this._copyFunc = TransformAndCopyVector__Vector2;
+                  dataSize = 12;
+                  break;
+                case 3:
+                  this._copyFunc = TransformAndCopyVector__Vector3;
+                  dataSize = 12;
+                  break;
+                case 4:
+                  this._copyFunc = TransformAndCopyVector__Vector4;
+                  dataSize = 16;
+                  break;
+                case 16:
+                  this._copyFunc = Copy__Matrix;
+                  dataSize = 64;
+                  break;
+
+                default:
+                  CcpLog.CCP_LOGWARN("TriValueBinding: Float array size not handled");
+              }
+            }
+            else
+            {
+              if (srcEntry.GetFloatArraySize() === 16)
+              {
+                // if going from a full matrix to size 3 or 4, assume we're extracting position
+                switch (dstEntry.GetFloatArraySize())
+                {
+                  case 3:
+                    this._copyFunc = ExtractMatrixPos3;
+                    dataSize = 12;
+                    break;
+                  case 4:
+                    this._copyFunc = ExtractMatrixPos4;
+                    dataSize = 16;
+                    break;
+
+                  default:
+                    CcpLog.CCP_LOGWARN("TriValueBinding: src float array size is bigger than dst, and don't recognize dst");
+                }
+              }
+              else
+              {
+                switch (dstEntry.GetFloatArraySize())
+                {
+                  case 2:
+                    this._copyFunc = TransformAndCopyVector__Vector2;
+                    dataSize = 8;
+                    break;
+                  case 3:
+                    this._copyFunc = TransformAndCopyVector__Vector3;
+                    dataSize = 12;
+                    break;
+                  case 4:
+                    this._copyFunc = TransformAndCopyVector__Vector4;
+                    dataSize = 16;
+                    break;
+                  default:
+                    CcpLog.CCP_LOGWARN("TriValueBinding: Float array size not handled");
+                }
+              }
+            }
+          }
+          break;
+
+        case VARTYPE.IROOT:
+        case VARTYPE.IROOTPTR:
+        case VARTYPE.CHARARRAY:
+        case VARTYPE.CSTRING:
+        case VARTYPE.REFERENCE:
+        case VARTYPE.WCSTRING:
+        case VARTYPE.WREFERENCE:
+        case VARTYPE.PYOBJECTPTR:
+          // TODO: Do we want to handle those types?
+          CcpLog.CCP_LOGWARN("TriValueBinding: Unsupported value type");
+          break;
+
+        default:
+          CcpLog.CCP_LOGERR("TriValueBinding: Unknown blue type in member %s", srcEntry.name);
+          break;
+      }
+    }
+    else if (sourceFloatArrayAsFloat && srcEntry.type === VARTYPE.FLOATARRAY && dstEntry.type === VARTYPE.FLOAT)
+    {
+      this._copyFunc = TransformAndCopy__Float;
+      this._sourceIndex = this._sourceItemOffset;
+      dataSize = 4;
+    }
+    else if (sourceFloatArrayAsFloat && srcEntry.type === VARTYPE.FLOATARRAY && dstEntry.type === VARTYPE.DOUBLE)
+    {
+      this._copyFunc = TransformAndCopy__Double;
+      this._sourceIndex = this._sourceItemOffset;
+      dataSize = 8;
+    }
+    else if (srcEntry.type === VARTYPE.FLOAT && dstEntry.type === VARTYPE.FLOATARRAY)
+    {
+      if (destFloatArrayAsFloat)
+      {
+        this._copyFunc = TransformAndCopy__Float;
+        this._destinationIndex = this._destItemOffset;
+        dataSize = 4;
+      }
+      else if (dstEntry.GetFloatArraySize() === 3)
+      {
+        this._copyFunc = Copy32BitFloatToVector3;
+        dataSize = 12;
+      }
+      else if (dstEntry.GetFloatArraySize() === 4)
+      {
+        this._copyFunc = Copy32BitFloatToVector4;
+        dataSize = 16;
+      }
+    }
+    else if (srcEntry.type === VARTYPE.FLOAT && dstEntry.type === VARTYPE.BOOL)
+    {
+      this._copyFunc = Copy__FloatBool;
+      dataSize = 1;
+    }
+    else if (srcEntry.type === VARTYPE.FLOAT && dstEntry.type === VARTYPE.DOUBLE)
+    {
+      this._copyFunc = TransformAndCopy__Double;
+      dataSize = 1;
+    }
+    else if (srcEntry.type === VARTYPE.DOUBLE && dstEntry.type === VARTYPE.FLOAT)
+    {
+      this._copyFunc = TransformAndCopy__Float;
+      dataSize = 1;
+    }
+    else if (srcEntry.type === VARTYPE.IROOT)
+    {
+      // TriValueBinding.cpp:693-742: an ITriVector, ITriColor or ITriQuaternion source copies into a float array.
+      // Those wrappers are dropped, so no source here is one.
+      CcpLog.CCP_LOGWARN("TriValueBinding: No suitable mapping from '%s' to '%s'", srcEntry.name, dstEntry.name);
+    }
+    else if (dstEntry.type === VARTYPE.IROOT)
+    {
+      // TriValueBinding.cpp:744-798: a float array copies into an ITriMatrix, ITriVector, ITriColor or ITriQuaternion
+      // destination. The last three are dropped and the first is not ported (see @notImplemented).
+      CcpLog.CCP_LOGWARN("TriValueBinding: No suitable mapping from '%s' to '%s'", srcEntry.name, dstEntry.name);
+    }
+    else
+    {
+      CcpLog.CCP_LOGWARN("TriValueBinding: Source and destination types don't match");
+    }
+    return dataSize;
   }
 
   /**
@@ -794,396 +1490,6 @@ export class TriValueBinding extends INotify
       if (info !== null) return info;
     }
     return null;
-  }
-
-  /**
-   * Splits `field` or `field.x` into a name plus a component index (x/r zero
-   * through w/a three); null for an empty name or an unrecognized suffix.
-   * Custom: implements the existing portable value, path or endpoint adapter.
-   * @param {string} attribute Member expression.
-   * @returns {object|null} Binding result.
-   */
-  static _parseAttribute(attribute)
-  {
-    const value = String(attribute ?? "");
-    const dot = value.indexOf(".");
-    if (dot === -1) return value ? { name: value, offset: -1 } : null;
-    const offsets = { x: 0, r: 0, y: 1, g: 1, z: 2, b: 2, w: 3, a: 3 };
-    const component = value.slice(dot + 1);
-    return component.length === 1 && offsets[component] !== undefined ? { name: value.slice(0, dot), offset: offsets[component] } : null;
-  }
-
-  /**
-   * Whether a component index is usable: either absent, or the value is
-   * array-like and long enough to hold it.
-   * Custom: implements the existing portable value, path or endpoint adapter.
-   * @param {*} value Incoming value.
-   * @param {ArrayLike|number} offset Component offset or four-component value offset.
-   * @returns {boolean} Binding result.
-   */
-  static _canUseOffset(value, offset)
-  {
-    return offset === -1 || (TriValueBinding._isArrayLike(value) && value.length > offset);
-  }
-
-  /**
-   * Classifies a row as a scalar or a fixed-length float array from its type
-   * name, VARTYPE and float count; null when neither applies.
-   * Custom: implements the existing portable value, path or endpoint adapter.
-   * @param {VarEntry} entry The member's row.
-   * @returns {object|null} Binding result.
-   */
-  static _describeValue(entry)
-  {
-    const kind = VarEntry.typeNameOf(entry);
-    if (kind === "boolean" || TriValueBinding._scalarKinds.has(kind))
-    {
-      return { category: "scalar", kind };
-    }
-    if (entry.type === VARTYPE.FLOATARRAY && entry.length)
-    {
-      return { category: "floatArray", kind, length: entry.length };
-    }
-    return null;
-  }
-
-  /** The numeric type names a binding copies as a scalar. */
-  static _scalarKinds = new Set([
-    "int8", "uint8", "int16", "uint16", "int32", "uint32",
-    "int64", "uint64", "float32", "float64"
-  ]);
-
-  /**
-   * Chooses the copy strategy for a source/destination category pair, or null
-   * when the types are incompatible; the plan also records the byte size a
-   * rerouted destination buffer must provide.
-   * Custom: implements the existing portable value, path or endpoint adapter.
-   * @notImplemented DetermineCopyFunc's error logs (TriValueBinding.cpp:488,493,583,603,623,639,643,741,797,802) are not ported.
-   * @param {*} source Source value or endpoint.
-   * @param {number} sourceOffset Source component offset, or -1.
-   * @param {*} destination Destination storage or endpoint.
-   * @param {number} destinationOffset Destination component offset, or -1.
-   * @returns {object|null} Binding result.
-   */
-  static _createCopyPlan(source, sourceOffset, destination, destinationOffset)
-  {
-    if (!source || !destination) return null;
-    if (sourceOffset !== -1 && source.category !== "floatArray") return null;
-    if (destinationOffset !== -1 && destination.category !== "floatArray") return null;
-
-    if (source.category === "scalar" && destination.category === "scalar")
-    {
-      const same = source.kind === destination.kind;
-      const floatPair = (
-        (source.kind === "float32" && destination.kind === "float64") ||
-        (source.kind === "float64" && destination.kind === "float32")
-      );
-      const floatToBoolean = source.kind === "float32" && destination.kind === "boolean";
-      if (!same && !floatPair && !floatToBoolean) return null;
-      return {
-        kind: floatToBoolean
-          ? "floatToBoolean"
-          : (same && ["int64", "uint64"].includes(source.kind) ? "rawScalar" : "scalar"),
-        destinationKind: destination.kind,
-        requiredBytes: floatPair ? 1 : TriValueBinding._scalarBytes(destination.kind)
-      };
-    }
-
-    if (source.category === "floatArray" && sourceOffset !== -1)
-    {
-      if (destination.category === "scalar" && ["float32", "float64"].includes(destination.kind))
-      {
-        return {
-          kind: "componentToScalar",
-          sourceOffset,
-          destinationKind: destination.kind,
-          requiredBytes: TriValueBinding._scalarBytes(destination.kind)
-        };
-      }
-      if (destination.category === "floatArray" && destinationOffset !== -1)
-      {
-        return { kind: "componentToComponent", sourceOffset, destinationOffset, requiredBytes: 4 };
-      }
-      if (destination.category === "floatArray" && [3, 4].includes(destination.length))
-      {
-        return {
-          kind: "broadcast",
-          sourceOffset,
-          count: destination.length,
-          requiredBytes: destination.length * 4
-        };
-      }
-      return null;
-    }
-
-    if (
-      source.category === "scalar" &&
-      source.kind === "float32" &&
-      destination.category === "floatArray"
-    )
-    {
-      if (destinationOffset !== -1)
-      {
-        return { kind: "scalarToComponent", destinationOffset, requiredBytes: 4 };
-      }
-      if ([3, 4].includes(destination.length))
-      {
-        return { kind: "broadcast", sourceOffset: -1, count: destination.length, requiredBytes: destination.length * 4 };
-      }
-      return null;
-    }
-
-    if (
-      source.category === "floatArray" &&
-      destination.category === "floatArray" &&
-      destinationOffset === -1
-    )
-    {
-      if (source.length === 16 && [3, 4].includes(destination.length))
-      {
-        return {
-          kind: "matrixTranslation",
-          count: destination.length,
-          requiredBytes: destination.length * 4
-        };
-      }
-      if ([2, 3, 4].includes(source.length) && [2, 3, 4].includes(destination.length))
-      {
-        const count = Math.min(source.length, destination.length);
-        const requiredBytes = source.length <= destination.length
-          ? ({ 2: 12, 3: 12, 4: 16 })[source.length]
-          : destination.length * 4;
-        return { kind: "vector", count, requiredBytes };
-      }
-      if (source.length === 16 && destination.length >= 16)
-      {
-        return { kind: "matrix", count: 16, requiredBytes: 64 };
-      }
-    }
-    return null;
-  }
-
-  /**
-   * Executes a copy plan, applying the scale and per-component offset, and
-   * returns whether any component actually changed.
-   * Custom: implements the existing portable value, path or endpoint adapter.
-   * @param {object} plan Resolved portable copy plan.
-   * @param {object} object Destination owner.
-   * @param {string} name Member or root name.
-   * @param {*} source Source value or endpoint.
-   * @param {*} destination Destination storage or endpoint.
-   * @param {number} scale Source multiplier.
-   * @param {ArrayLike|number} offset Component offset or four-component value offset.
-   * @returns {boolean} Binding result.
-   */
-  static _applyCopyPlan(plan, object, name, source, destination, scale, offset)
-  {
-    switch (plan.kind)
-    {
-      case "scalar":
-      {
-        const next = TriValueBinding._castScalar(
-          plan.destinationKind,
-          Number(source) * scale + Number(offset[0] ?? 0)
-        );
-        return TriValueBinding._writeScalar(object, name, destination, next);
-      }
-      case "rawScalar":
-        return TriValueBinding._writeScalar(object, name, destination, source);
-      case "floatToBoolean":
-        return TriValueBinding._writeScalar(object, name, destination, Boolean(source));
-      case "componentToScalar":
-      {
-        const next = TriValueBinding._castScalar(
-          plan.destinationKind,
-          Number(source[plan.sourceOffset]) * scale + Number(offset[0] ?? 0)
-        );
-        return TriValueBinding._writeScalar(object, name, destination, next);
-      }
-      case "componentToComponent":
-        return TriValueBinding._writeArrayComponent(
-          destination,
-          plan.destinationOffset,
-          Number(source[plan.sourceOffset]) * scale + Number(offset[0] ?? 0)
-        );
-      case "scalarToComponent":
-        return TriValueBinding._writeArrayComponent(
-          destination,
-          plan.destinationOffset,
-          Number(source) * scale + Number(offset[0] ?? 0)
-        );
-      case "broadcast":
-      {
-        const value = plan.sourceOffset === -1 ? Number(source) : Number(source[plan.sourceOffset]);
-        let changed = false;
-        for (let index = 0; index < plan.count; index++)
-        {
-          changed = TriValueBinding._writeArrayComponent(
-            destination,
-            index,
-            value * scale + Number(offset[index] ?? 0)
-          ) || changed;
-        }
-        return changed;
-      }
-      case "matrixTranslation":
-      {
-        let changed = false;
-        for (let index = 0; index < plan.count; index++)
-        {
-          changed = TriValueBinding._writeArrayComponent(
-            destination,
-            index,
-            Number(source[12 + index]) * scale + Number(offset[index] ?? 0)
-          ) || changed;
-        }
-        return changed;
-      }
-      case "vector":
-      {
-        let changed = false;
-        for (let index = 0; index < plan.count; index++)
-        {
-          changed = TriValueBinding._writeArrayComponent(
-            destination,
-            index,
-            Number(source[index]) * scale + Number(offset[index] ?? 0)
-          ) || changed;
-        }
-        return changed;
-      }
-      case "matrix":
-      {
-        let changed = false;
-        for (let index = 0; index < 16; index++)
-        {
-          changed = TriValueBinding._writeArrayComponent(destination, index, Number(source[index])) || changed;
-        }
-        return changed;
-      }
-      default:
-        return false;
-    }
-  }
-
-  /**
-   * Writes a scalar through whichever destination shape applies - a setter
-   * function, an array's first slot, a { value } holder, or the object's own
-   * field - returning false when the value is already equal.
-   * Custom: implements the existing portable value, path or endpoint adapter.
-   * @param {object} object Destination owner.
-   * @param {string} name Member or root name.
-   * @param {*} destination Destination storage or endpoint.
-   * @param {*} value Incoming value.
-   * @returns {boolean} Binding result.
-   */
-  static _writeScalar(object, name, destination, value)
-  {
-    if (typeof destination === "function")
-    {
-      destination(value);
-      return true;
-    }
-    if (TriValueBinding._isArrayLike(destination) && destination.length)
-    {
-      if (Object.is(destination[0], value)) return false;
-      destination[0] = value;
-      return true;
-    }
-    if (
-      destination &&
-      typeof destination === "object" &&
-      "value" in destination &&
-      typeof destination.value === "number"
-    )
-    {
-      if (Object.is(destination.value, value)) return false;
-      destination.value = value;
-      return true;
-    }
-    if (Object.is(destination, value)) return false;
-    object[name] = value;
-    return true;
-  }
-
-  /**
-   * Writes one array component, returning false when the index is out of range
-   * or the value is unchanged.
-   * Custom: implements the existing portable value, path or endpoint adapter.
-   * @param {*} destination Destination storage or endpoint.
-   * @param {number} index Array component index.
-   * @param {*} value Incoming value.
-   * @returns {boolean} Binding result.
-   */
-  static _writeArrayComponent(destination, index, value)
-  {
-    if (!TriValueBinding._isArrayLike(destination) || destination.length <= index) return false;
-    if (Object.is(destination[index], value)) return false;
-    destination[index] = value;
-    return true;
-  }
-
-  /**
-   * Truncates a number to the destination's integer or boolean kind; float kinds
-   * pass through unchanged.
-   * Custom: implements the existing portable value, path or endpoint adapter.
-   * @param {string} kind Declared numeric kind.
-   * @param {*} value Incoming value.
-   * @returns {number|boolean} Binding result.
-   */
-  static _castScalar(kind, value)
-  {
-    switch (kind)
-    {
-      case "boolean": return Boolean(value);
-      case "int8": return value << 24 >> 24;
-      case "uint8": return value & 0xff;
-      case "int16": return value << 16 >> 16;
-      case "uint16": return value & 0xffff;
-      case "int32": return value | 0;
-      case "uint32": return value >>> 0;
-      default: return Number(value);
-    }
-  }
-
-  /**
-   * Byte size of a scalar kind, used to size the rerouted-buffer requirement
-   * recorded in the copy plan.
-   * Custom: implements the existing portable value, path or endpoint adapter.
-   * @param {string} kind Declared numeric kind.
-   * @returns {number} Binding result.
-   */
-  static _scalarBytes(kind)
-  {
-    if (["int8", "uint8", "boolean"].includes(kind)) return 1;
-    if (["int16", "uint16"].includes(kind)) return 2;
-    if (["float64", "int64", "uint64"].includes(kind)) return 8;
-    return 4;
-  }
-
-  /**
-   * Notifies a destination that implements the native INotify contract.
-   * Source: trinity/trinity/TriValueBinding.cpp:53-55,406-409
-   * Custom: the JavaScript member name represents Carbon's destination member pointer.
-   * @param {object} object Destination owner.
-   * @param {string} name Member or root name.
-   * @returns {void} No return value.
-   */
-  static _notify(object, name)
-  {
-    const notify = BeClasses.DynamicCast(object, INotify);
-    if (notify) notify.OnModified(name);
-  }
-
-  /**
-   * Whether the value is an array or a typed-array view.
-   * Custom: implements the existing portable value, path or endpoint adapter.
-   * @param {*} value Incoming value.
-   * @returns {boolean} Binding result.
-   */
-  static _isArrayLike(value)
-  {
-    return Array.isArray(value) || ArrayBuffer.isView(value);
   }
 
   /**

@@ -22,13 +22,13 @@ for (const weak of [false, true])
     }
     const first = new Float32Array(1), second = new Float32Array(1);
     destination.SetDestination(first, 4);
-    assert.equal(owner._reroutedDestination, first);
-    assert.equal(peer._reroutedDestination, first);
+    assert.equal(owner._destination, first);
+    assert.equal(peer._destination, first);
     blue.desMan.FinalDelete(owner);
     blue.desMan.FinalDelete(owner);
     destination.SetDestination(second, 4);
-    assert.equal(owner._reroutedDestination, first);
-    assert.equal(peer._reroutedDestination, second);
+    assert.equal(owner._destination, first);
+    assert.equal(peer._destination, second);
     assert.equal(owner.GetCurrentDestinationObject(), destination);
     blue.desMan.FinalDelete(peer);
   });
