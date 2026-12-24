@@ -112,8 +112,10 @@ export class ITriDuration extends IRoot
   }
 }
 
-for (const method of [ "Start", "SetStartTime", "Sort", "ScaleTime", "Reverse", "ScaleValue", "Length", "Extrapolation" ])
+const abstractMethods = [ "Start", "SetStartTime", "Sort", "ScaleTime", "Reverse", "ScaleValue", "Length", "Extrapolation" ];
+for (let i = 0; i < abstractMethods.length; i++)
 {
+  const method = abstractMethods[i];
   meta.decorateMethod(ITriDuration, method, meta.abstract);
 }
 be.interface({

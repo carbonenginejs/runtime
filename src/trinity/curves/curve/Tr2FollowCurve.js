@@ -215,8 +215,10 @@ export class Tr2FollowCurve extends ITriVectorFunction
   {
     let currentKey = null;
     let nextKey = null;
-    for (const key of this.keys)
+    const keys = this.keys;
+    for (let i = 0; i < keys.length; i++)
     {
+      const key = keys[i];
       if (time < key.GetTime())
       {
         nextKey = key;

@@ -491,8 +491,10 @@ export class Tr2ScalarExprKeyCurve extends ITriFunction
   _ReEvaluateKeys()
   {
     let previousKey = null;
-    for (const key of this.keys)
+    const keys = this.keys;
+    for (let i = 0; i < keys.length; i++)
     {
+      const key = keys[i];
       key.UpdateValues(previousKey);
       previousKey = key;
     }

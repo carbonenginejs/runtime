@@ -174,8 +174,9 @@ export class CjsGrannyCurves
   {
     const entries = CjsGrannyCurves._getArray(track, "entries", "Entries");
     const out = [];
-    for (const entry of entries)
+    for (let i = 0; i < entries.length; i++)
     {
+      const entry = entries[i];
       out.push({ time: CjsGrannyCurves._getEntryTime(entry), text: String(entry.text ?? entry.Text ?? "") });
     }
     return out;
@@ -552,8 +553,10 @@ export class CjsGrannyCurves
     {
       return null;
     }
-    for (const key of ["json", "Json", "data", "Data", "value", "Value", "source", "Source", "fileInfo", "FileInfo"])
+    const wrapperKeys = ["json", "Json", "data", "Data", "value", "Value", "source", "Source", "fileInfo", "FileInfo"];
+    for (let i = 0; i < wrapperKeys.length; i++)
     {
+      const key = wrapperKeys[i];
       const nested = CjsGrannyCurves._findTrackSource(record[key], depth + 1);
       if (nested)
       {
@@ -665,8 +668,10 @@ export class CjsGrannyCurves
   static _normalizeCurve(curve)
   {
     const normalized = { ...curve };
-    for (const [key, value] of Object.entries(curve))
+    const curveEntries = Object.entries(curve);
+    for (let i = 0; i < curveEntries.length; i++)
     {
+      const entry = curveEntries[i], key = entry[0], value = entry[1];
       const lowerKey = CjsGrannyCurves._lowerFirst(key);
       if (!(lowerKey in normalized))
       {

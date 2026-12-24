@@ -93,8 +93,10 @@ export class ITr2CurveSetOwner extends IRoot
   }
 }
 
-for (const name of [ "PlayCurveSet", "StopCurveSet", "GetCurveSetDuration", "GetRangeDuration" ])
+const abstractMethods = [ "PlayCurveSet", "StopCurveSet", "GetCurveSetDuration", "GetRangeDuration" ];
+for (let i = 0; i < abstractMethods.length; i++)
 {
+  const name = abstractMethods[i];
   meta.decorateMethod(ITr2CurveSetOwner, name, meta.abstract);
 }
 be.interface({

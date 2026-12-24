@@ -272,11 +272,15 @@ export class Tr2GrannyTrack extends ITriFunction
       return;
     }
 
-    for (const animation of CjsGrannyCurves.getAnimations(info))
+    const animations = CjsGrannyCurves.getAnimations(info);
+    for (let i = 0; i < animations.length; i++)
     {
+      const animation = animations[i];
       // find the group we belong to
-      for (const trackGroup of CjsGrannyCurves.getTrackGroups(animation))
+      const trackGroups = CjsGrannyCurves.getTrackGroups(animation);
+      for (let j = 0; j < trackGroups.length; j++)
       {
+        const trackGroup = trackGroups[j];
         if (this.group === trackGroup.name)
         {
           this.ApplyTracks(trackGroup, CjsGrannyCurves.getAnimationDuration(animation), CjsGrannyCurves.getAnimationTimeStep(animation));

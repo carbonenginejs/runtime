@@ -153,8 +153,10 @@ export class TriColorSequencer extends ITriColorFunction
   {
     vec4.set(out, 1, 1, 1, 1);
     vec4.set(this._childValue, 0, 0, 0, 0);
-    for (const curve of this.functions)
+    const functions = this.functions;
+    for (let i = 0; i < functions.length; i++)
     {
+      const curve = functions[i];
       curve.GetValueAt(time, this._childValue);
       vec4.multiply(out, out, this._childValue);
     }
@@ -178,8 +180,10 @@ export class TriColorSequencer extends ITriColorFunction
   {
     vec4.set(out, 1, 1, 1, 1);
     vec4.set(this._childValue, 0, 0, 0, 0);
-    for (const curve of this.functions)
+    const functions = this.functions;
+    for (let i = 0; i < functions.length; i++)
     {
+      const curve = functions[i];
       curve.GetValueAt(time, this._childValue);
       vec4.add(out, out, this._childValue);
     }
@@ -239,8 +243,10 @@ export class TriColorSequencer extends ITriColorFunction
   {
     vec4.set(out, 1, 1, 1, 1);
     vec4.set(this._childValue, 0, 0, 0, 0);
-    for (const curve of this.functions)
+    const functions = this.functions;
+    for (let i = 0; i < functions.length; i++)
     {
+      const curve = functions[i];
       curve.GetValueAt__Ticks(time, this._childValue);
       vec4.multiply(out, out, this._childValue);
     }
@@ -263,8 +269,10 @@ export class TriColorSequencer extends ITriColorFunction
   {
     vec4.set(out, 0, 0, 0, 0);
     vec4.set(this._childValue, 0, 0, 0, 0);
-    for (const curve of this.functions)
+    const functions = this.functions;
+    for (let i = 0; i < functions.length; i++)
     {
+      const curve = functions[i];
       curve.GetValueAt__Ticks(time, this._childValue);
       vec4.add(out, out, this._childValue);
     }
@@ -284,8 +292,10 @@ export class TriColorSequencer extends ITriColorFunction
   {
     const silent = BlueClasses.BLUEQIOPT.BEQI_SILENT;
     let maxDuration = 0;
-    for (const curve of this.functions)
+    const functions = this.functions;
+    for (let i = 0; i < functions.length; i++)
     {
+      const curve = functions[i];
       const candidate = blue.classes.QueryThisInterface(curve, ITriDuration, curve.constructor, silent)
         ?? blue.classes.QueryThisInterface(curve, ITriCurveLength, curve.constructor, silent);
       const duration = candidate !== null ? candidate.Length() : 0;

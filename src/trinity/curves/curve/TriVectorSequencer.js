@@ -183,8 +183,10 @@ export class TriVectorSequencer extends ITriVectorFunction
   {
     vec3.set(out, 1, 1, 1);
     vec3.zero(this._childValue);
-    for (const curve of this.functions)
+    const functions = this.functions;
+    for (let i = 0; i < functions.length; i++)
     {
+      const curve = functions[i];
       curve.GetValueAt(time, this._childValue);
       vec3.multiply(out, out, this._childValue);
     }
@@ -204,8 +206,10 @@ export class TriVectorSequencer extends ITriVectorFunction
   {
     vec3.zero(out);
     vec3.zero(this._childValue);
-    for (const curve of this.functions)
+    const functions = this.functions;
+    for (let i = 0; i < functions.length; i++)
     {
+      const curve = functions[i];
       curve.GetValueAt(time, this._childValue);
       vec3.add(out, out, this._childValue);
     }
@@ -229,8 +233,10 @@ export class TriVectorSequencer extends ITriVectorFunction
     vec3.zero(out);
     vec3.zero(this._childValue);
     const multiplier = Math.fround(1 / this.functions.length), childValue = this._childValue;
-    for (const curve of this.functions)
+    const functions = this.functions;
+    for (let i = 0; i < functions.length; i++)
     {
+      const curve = functions[i];
       curve.GetValueAt(time, childValue);
       out[0] += Math.fround(childValue[0] * multiplier);
       out[1] += Math.fround(childValue[1] * multiplier);
@@ -254,8 +260,10 @@ export class TriVectorSequencer extends ITriVectorFunction
   {
     vec3.set(out, 1, 1, 1);
     vec3.zero(this._childValue);
-    for (const curve of this.functions)
+    const functions = this.functions;
+    for (let i = 0; i < functions.length; i++)
     {
+      const curve = functions[i];
       curve.GetValueAt__Ticks(time, this._childValue);
       vec3.multiply(out, out, this._childValue);
     }
@@ -276,8 +284,10 @@ export class TriVectorSequencer extends ITriVectorFunction
   {
     vec3.zero(out);
     vec3.zero(this._childValue);
-    for (const curve of this.functions)
+    const functions = this.functions;
+    for (let i = 0; i < functions.length; i++)
     {
+      const curve = functions[i];
       curve.GetValueAt__Ticks(time, this._childValue);
       vec3.add(out, out, this._childValue);
     }
@@ -300,8 +310,10 @@ export class TriVectorSequencer extends ITriVectorFunction
     vec3.zero(out);
     vec3.zero(this._childValue);
     const multiplier = Math.fround(1 / this.functions.length), childValue = this._childValue;
-    for (const curve of this.functions)
+    const functions = this.functions;
+    for (let i = 0; i < functions.length; i++)
     {
+      const curve = functions[i];
       curve.GetValueAt__Ticks(time, childValue);
       out[0] += Math.fround(childValue[0] * multiplier);
       out[1] += Math.fround(childValue[1] * multiplier);
@@ -324,8 +336,10 @@ export class TriVectorSequencer extends ITriVectorFunction
   {
     vec3.zero(out);
     vec3.zero(this._childValue);
-    for (const curve of this.functions)
+    const functions = this.functions;
+    for (let i = 0; i < functions.length; i++)
     {
+      const curve = functions[i];
       curve.GetValueDotAt(time, this._childValue);
       vec3.add(out, out, this._childValue);
     }
@@ -346,8 +360,10 @@ export class TriVectorSequencer extends ITriVectorFunction
   {
     vec3.zero(out);
     vec3.zero(this._childValue);
-    for (const curve of this.functions)
+    const functions = this.functions;
+    for (let i = 0; i < functions.length; i++)
     {
+      const curve = functions[i];
       curve.GetValueDoubleDotAt(time, this._childValue);
       vec3.add(out, out, this._childValue);
     }
@@ -368,8 +384,10 @@ export class TriVectorSequencer extends ITriVectorFunction
   {
     vec3.zero(out);
     vec3.zero(this._childValue);
-    for (const curve of this.functions)
+    const functions = this.functions;
+    for (let i = 0; i < functions.length; i++)
     {
+      const curve = functions[i];
       curve.GetValueDotAt__Ticks(time, this._childValue);
       vec3.add(out, out, this._childValue);
     }
@@ -390,8 +408,10 @@ export class TriVectorSequencer extends ITriVectorFunction
   {
     vec3.zero(out);
     vec3.zero(this._childValue);
-    for (const curve of this.functions)
+    const functions = this.functions;
+    for (let i = 0; i < functions.length; i++)
     {
+      const curve = functions[i];
       curve.GetValueDoubleDotAt__Ticks(time, this._childValue);
       vec3.add(out, out, this._childValue);
     }
