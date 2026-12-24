@@ -16,6 +16,9 @@ import { EveSOFDataHull } from "./hull/EveSOFDataHull.js";
 import { EveSOFDataHullDecalSetItem } from "./hull/EveSOFDataHullDecalSetItem.js";
 import { SofValuesBuilder } from "./SofValuesBuilder.js";
 
+// The one placement a root's attachments take (EveSOF.cpp:204, :259).
+const IDENTITY_MATRIX = [ 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1 ];
+
 /**
  * Updates mesh materials, inserts and compatible SOF6 faction appearance.
  * Ordinary pattern changes calculate only masks and affected mesh bindings.
@@ -253,7 +256,7 @@ export class CjsSOFUpdater
   _PlanFactionAppearance(object, update, plan)
   {
     const document = new SofValuesBuilder(), fields = { attachments: [], lights: [], externalParameters: [] };
-    this._sof.SetupAttachments(document, fields, update.dna);
+    this._sof.SetupAttachments(fields, update.dna, [ IDENTITY_MATRIX ], EveSOFDataHull.BuildFilter.STANDALONE);
     document.AddRoot("default", document.AddNode(getRegisteredClassName(object.constructor), fields));
     const desired = document.ToValues(), anchors = new Map();
     if (!this._IndexValues(desired, anchors, new WeakSet())) return false;

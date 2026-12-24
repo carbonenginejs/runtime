@@ -7,7 +7,6 @@ import { readBlack } from "../../support/blackReader.js";
 import { getRegisteredClassName } from "../../../npm/dist/blue/exposure/className.js";
 import { getRegisteredConstructor } from "../../../npm/dist/blue/exposure/registry.js";
 import { Tr2PointLight, Tr2TexturedPointLight, Tr2SpotLight } from "../../../npm/dist/trinity/index.js";
-import { SofValuesBuilder } from "../../../npm/dist/sof/SofValuesBuilder.js";
 import { clientResources } from "../../support/clientResources.js";
 import { hullRecord, lightSet } from "../../support/sofResMan.js";
 
@@ -25,11 +24,10 @@ function buildLights(record)
     visibilityData: new Set(hull.lightSets.map(value => EveSOFDataMgr.getVisibilityGroupHash(value.visibilityGroup))),
     colorData: { colors: Array.from({ length: 128 }, () => [ 1, 1, 1, 1 ]) }
   };
-  const document = new SofValuesBuilder();
   const owner = { lights: [] };
-  sof.SetupLights(document, owner, dna);
-  const nodes = owner.lights.map(value => document.GetNode(value.$ref));
-  const live = nodes.map(node => getRegisteredConstructor(node.kind).from(node.fields));
+  sof.SetupLights(owner, dna, [ [ 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1 ] ]);
+  const nodes = owner.lights;
+  const live = nodes.map(node => getRegisteredConstructor(node._type).from(node));
   return { hull, nodes, live };
 }
 
@@ -45,9 +43,9 @@ test("plain decoded hull-light identities retain point, textured point and spot 
   const { hull, nodes, live } = buildLights(hullRecord({ lightSets: [ lightSet({ items }) ] }));
   assert.deepEqual(hull.lightSets[0].items.map(value => value.constructor.getData(value).type), [ 0, 1, 2, 2, 2 ],
     "EveSOFData.cpp:1014-1025: each class's constructor sets the type, which no authored key overrides");
-  assert.deepEqual(nodes.map(node => node.kind), [ "Tr2PointLight", "Tr2TexturedPointLight", "Tr2SpotLight", "Tr2SpotLight", "Tr2SpotLight" ]);
+  assert.deepEqual(nodes.map(node => node._type), [ "Tr2PointLight", "Tr2TexturedPointLight", "Tr2SpotLight", "Tr2SpotLight", "Tr2SpotLight" ]);
   assert.deepEqual(live.map(value => value.type), [ 1, 1, 2, 2, 2 ], "EveSOF.cpp:2809-2825 selects runtime light classes");
-  assert.deepEqual([ nodes[2].fields.innerAngle, nodes[2].fields.outerAngle ], [ 10, 25 ]);
+  assert.deepEqual([ nodes[2].innerAngle, nodes[2].outerAngle ], [ 10, 25 ]);
   assert.deepEqual([ live[2].innerAngle, live[2].outerAngle ], [ 10, 25 ]);
 });
 
@@ -68,8 +66,8 @@ test("real cl1_t1 retains its eight SPOT and eight POINT lights through projecti
   const projected = hull.lightSets.flatMap(value => value.items).map(value => value.constructor.getData(value));
   assert.equal(projected.filter(value => value.type === 2).length, 8, "EveSOFDataMgr.cpp:1006 retains each constructor-derived type");
   assert.equal(projected.filter(value => value.type === 0).length, 8);
-  assert.equal(nodes.filter(value => value.kind === "Tr2SpotLight").length, 8);
-  assert.equal(nodes.filter(value => value.kind === "Tr2PointLight").length, 8);
+  assert.equal(nodes.filter(value => value._type === "Tr2SpotLight").length, 8);
+  assert.equal(nodes.filter(value => value._type === "Tr2PointLight").length, 8);
   assert.equal(live.filter(value => value.type === 2).length, 8);
   assert.equal(live.filter(value => value.type === 1).length, 8);
   for (let index = 0; index < raw.length; index += 1)

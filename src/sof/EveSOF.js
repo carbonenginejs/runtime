@@ -449,6 +449,13 @@ export class EveSOF extends IRoot
   _buildDiagnostics = [];
 
   /**
+   * Carbon: m_spriteSetEffect (EveSOF.h:169), the sprite and sprite-line sets' effect. Carbon makes it once in the
+   * constructor (EveSOF.cpp:137-140); ours is made by each SetupAttachments call, as plain values.
+   * @type {object|null}
+   */
+  _spriteSetEffect = null;
+
+  /**
    * Add standalone SOF configuration or accept CjsLibrary topic forwarding.
    *
    * Only the options present are applied:
@@ -1554,7 +1561,7 @@ export class EveSOF extends IRoot
     this.SetupDecalSets(rootFields, dna);
     this.SetupLocators(rootFields, dna);
     this.SetupLocatorSets(rootFields, dna, [identityMatrix()]);
-    this.SetupAttachments(document, rootFields, dna);
+    this.SetupAttachments(rootFields, dna, [identityMatrix()], EveSOFDataHull.BuildFilter.STANDALONE);
     this.SetupImpactEffects(document, rootFields, dna);
     this.SetupEffects(document, rootFields, rootFields, dna, [identityMatrix()], [identityMatrix()], EveSOFDataHull.BuildFilter.STANDALONE);
     this.SetupAudio(document, rootFields, dna, identityMatrix());
@@ -1660,7 +1667,7 @@ export class EveSOF extends IRoot
       // Carbon EveSOF.cpp:398-402: in editor mode the part's object metadata records its DNA.
       if (this.editorMode) childFields[GRAPH_METADATA_KEY] = { SofDna: dna.GetDnaString() };
       this.SetupDecalSets(childFields, dna);
-      this.SetupAttachments(document, childFields, dna, [identityMatrix()], false);
+      this.SetupAttachments(childFields, dna, [identityMatrix()], buildFlags);
       const childRef = document.AddNode("EveChildMesh", childFields);
       placementFields.objects.push(childRef);
       placementFields.animationOwner = childRef;
@@ -1702,7 +1709,7 @@ export class EveSOF extends IRoot
       }
       if (placementFields)
       {
-        this.SetupAttachments(document, placementFields, dna, [identityMatrix()], true);
+        this.SetupAttachments(placementFields, dna, [identityMatrix()], buildFlags);
       }
     }
 
@@ -1801,7 +1808,7 @@ export class EveSOF extends IRoot
         : null
     };
     this.SetupDecalSets(childFields, dna);
-    this.SetupAttachments(document, childFields, dna, [identityMatrix()], false);
+    this.SetupAttachments(childFields, dna, [identityMatrix()], EveSOFDataHull.BuildFilter.NON_INSTANCED_PLACEMENT);
     const child = document.AddNode("EveChildMesh", childFields);
     hullOwnerFields.objects.push(child);
 
@@ -2258,9 +2265,9 @@ export class EveSOF extends IRoot
     {
       const shieldEffect = document.AddNode("Tr2Effect", {
         effectFilePath: `${dna.GetAreaShaderLocationResPath()}/${dna.GetImpactShieldShader()}`,
-        constParameters: effectParameters(document, raceDamage.shieldDamageParameters),
+        constParameters: effectParameters(raceDamage.shieldDamageParameters),
         parameters: [],
-        resources: effectResources(document, raceDamage.shieldDamageTextures)
+        resources: effectResources(raceDamage.shieldDamageTextures)
       });
       const shieldArea = document.AddNode("Tr2MeshArea", { effect: shieldEffect });
       shieldMesh = document.AddNode("Tr2Mesh", {
@@ -3077,7 +3084,8 @@ export class EveSOF extends IRoot
             };
             if (!childFields.mesh) continue;
             this.SetupDecalSets(childFields, extensionDna);
-            this.SetupAttachments(document, childFields, extensionDna, [identityMatrix()], false);
+            this.SetupAttachments(childFields, extensionDna, [identityMatrix()],
+              EveSOFDataHull.BuildFilter.NON_INSTANCED_PLACEMENT);
             childFields.scaling = arrayValue(occurrence.randomizedScaling, [1, 1, 1]);
             childFields.rotation = Array.from(rotation);
             childFields.translation = Array.from(translation);
@@ -3106,7 +3114,8 @@ export class EveSOF extends IRoot
 
         if (first.isInstanced)
         {
-          this.SetupAttachments(document, layoutFields, extensionDna, containerTransforms, true);
+          this.SetupAttachments(layoutFields, extensionDna, containerTransforms,
+            EveSOFDataHull.BuildFilter.INSTANCED_PLACEMENT);
         }
         for (let index = 0; index < occurrences.length; index++)
         {
@@ -3679,59 +3688,56 @@ export class EveSOF extends IRoot
   /**
    * Emits the currently maintained Carbon attachment stages in source order.
    *
-   * @adapted Emits document nodes in Carbon stage order and uses the presence of
-   *   externalParameters to select banner-capable roots. The native instanced-placement
-   *   build flag is a boolean here. Sprite and sprite-line effects share within this call.
+   * @adapted Pushes plain values in Carbon's stage order. Banners go to an owner with `externalParameters`, where
+   *   Carbon casts the owner's root to EveSpaceObject2 (EveSOF.cpp:539). The sprite and sprite-line effect is made
+   *   per call, where Carbon's is an EveSOF member made in its constructor (EveSOF.cpp:137-140).
    * @internal Prepared assembly; called only behind asynchronous public entries.
-   * @param {SofValuesBuilder} document The document being built.
-   * @param {object} rootFields The attachment owner's fields, which take the attachments and lights, and, when it
+   * @param {object} obj The attachment owner's fields, which take the attachments and lights, and, when it
    *   has `externalParameters`, the banners.
    * @param {EveSOFDNA} dna The hull's DNA.
-   * @param {Array<ArrayLike<number>>} [offsets] The placements each attachment is repeated under; one identity by
-   *   default.
-   * @param {boolean} [isInstancedPlacement=false] Whether the owner is an instanced placement, which turns skinning
+   * @param {Array<ArrayLike<number>>} offsets The placements each attachment is repeated under.
+   * @param {number} buildFlags The owner's `EveSOFDataHull.BuildFilter` value; an instanced placement turns skinning
    *   off.
    * @carbon
    */
-  SetupAttachments(document, rootFields, dna, offsets = [identityMatrix()], isInstancedPlacement = false)
+  SetupAttachments(obj, dna, offsets, buildFlags)
   {
-    // Carbon caches this effect on the EveSOF instance. Document-local sharing
-    // avoids cross-build graph identity; do not widen it without an operational
-    // consumer that requires mutable identity across builds.
-    const sharedSpriteEffect = { ref: null };
-    this.SetupSpriteSets(document, rootFields, dna, offsets, isInstancedPlacement, sharedSpriteEffect);
-    this.SetupSpotlightSets(document, rootFields, dna, offsets, isInstancedPlacement);
-    this.SetupPlaneSets(document, rootFields, dna, offsets, isInstancedPlacement);
-    this.SetupSpriteLineSets(document, rootFields, dna, offsets, isInstancedPlacement, sharedSpriteEffect);
-    this.SetupHazeSets(document, rootFields, dna, offsets, isInstancedPlacement);
-    // Carbon gates banners on the owner's root object casting to EveSpaceObject2;
-    // only space-object roots carry the externalParameters banner surface.
-    if (Array.isArray(rootFields.externalParameters))
+    this._spriteSetEffect = {
+      _type: "Tr2Effect",
+      effectFilePath: "res:/graphics/effect/managed/space/spaceobject/fx/blinkinglightspool.fx",
+      constParameters: [],
+      parameters: [],
+      resources: []
+    };
+    this.SetupSpriteSets(obj, dna, offsets, buildFlags);
+    this.SetupSpotlightSets(obj, dna, offsets, buildFlags);
+    this.SetupPlaneSets(obj, dna, offsets, buildFlags);
+    this.SetupSpriteLineSets(obj, dna, offsets, buildFlags);
+    this.SetupHazeSets(obj, dna, offsets, buildFlags);
+
+    if (Array.isArray(obj.externalParameters))
     {
-      if (dna.UsingSof6()) this.SetupBannerSets(document, rootFields, dna, offsets);
-      else this.SetupBanners(document, rootFields, dna, offsets);
+      if (dna.UsingSof6()) this.SetupBannerSets(obj, dna, offsets);
+      else this.SetupBanners(obj, dna, offsets);
     }
-    this.SetupLights(document, rootFields, dna, offsets);
+
+    this.SetupLights(obj, dna, offsets);
   }
 
   /**
    * Emits visible EveSpriteSet attachments and their SOF6 lights.
    *
-   * @adapted Emits sprite, effect and light descriptors without native resource
-   *   acquisition or set rebuilding. The supplied sharedEffect carries document-local
-   *   effect identity, and light timestamps use the injected buildTime.
+   * @adapted Pushes plain sprite and light values without resource acquisition or set rebuilding, with the sprite
+   *   effect SetupAttachments makes per call. Light timestamps use the injected buildTime.
    * @internal Prepared assembly; called only behind asynchronous public entries.
-   * @param {SofValuesBuilder} document The document being built.
-   * @param {object} rootFields The attachment owner's fields, whose `attachments` take the sprite sets.
+   * @param {object} obj The attachment owner's fields, whose `attachments` take the sprite sets.
    * @param {EveSOFDNA} dna The hull's DNA.
-   * @param {Array<ArrayLike<number>>} [offsets] The placements each sprite is repeated under; one identity by
-   *   default.
-   * @param {boolean} [isInstancedPlacement=false] Whether the owner is an instanced placement, which turns skinning
+   * @param {Array<ArrayLike<number>>} offsets The placements each sprite is repeated under.
+   * @param {number} buildFlags The owner's `EveSOFDataHull.BuildFilter` value; an instanced placement turns skinning
    *   off.
-   * @param {{ref: object|null}} [sharedEffect] Holds the sprite effect reference, created on first use and reused.
    * @carbon
    */
-  SetupSpriteSets(document, rootFields, dna, offsets = [identityMatrix()], isInstancedPlacement = false, sharedEffect = { ref: null })
+  SetupSpriteSets(obj, dna, offsets, buildFlags)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSOF::SetupSpriteSets");
     const hullOffset = [0, 0, 0];
@@ -3740,16 +3746,6 @@ export class EveSOF extends IRoot
       for (const set of dna.GetHullSpriteSets(hullIndex))
       {
         if (!dna.IsInVisibilityData(EveSOFDataMgr.getVisibilityGroupHash(set.visibilityGroup))) continue;
-        if (!sharedEffect.ref)
-        {
-          sharedEffect.ref = document.AddNode("Tr2Effect", {
-            effectFilePath: "res:/graphics/effect/managed/space/spaceobject/fx/blinkinglightspool.fx",
-            constParameters: [],
-            parameters: [],
-            resources: []
-          });
-        }
-
         const sprites = [];
         const lights = [];
         let index = 0;
@@ -3772,7 +3768,8 @@ export class EveSOF extends IRoot
             );
             if (dna.UsingSof6()) color = saturateColor(color, item.saturation);
 
-            sprites.push(document.AddNode("EveSpriteSetItem", {
+            sprites.push({
+              _type: "EveSpriteSetItem",
               blinkPhase: Number(item.blinkPhase ?? 0),
               blinkRate: Number(item.blinkRate ?? 0.1),
               boneIndex: Number(item.boneIndex ?? 0),
@@ -3781,14 +3778,15 @@ export class EveSOF extends IRoot
               minScale: Number(item.minScale ?? 1),
               position: vec3Values(position),
               color
-            }));
+            });
 
             if (dna.UsingSof6())
             {
               if (item.light)
               {
                 const lightColor = saturateColor(color, item.light.saturation);
-                lights.push(document.AddNode("EveSpriteLight", {
+                lights.push({
+                  _type: "EveSpriteLight",
                   lightData: {
                     position: [
                       item.light.translation[0] + position[0],
@@ -3814,18 +3812,19 @@ export class EveSOF extends IRoot
                   maxScale: Number(item.maxScale ?? 10),
                   index,
                   lightProfilePath: String(item.light.lightProfilePath ?? "")
-                }));
+                });
               }
               index++;
             }
           }
         }
-        rootFields.attachments.push(document.AddNode("EveSpriteSet", {
-          effect: sharedEffect.ref,
-          skinned: set.skinned === true && !isInstancedPlacement,
+        obj.attachments.push({
+          _type: "EveSpriteSet",
+          effect: this._spriteSetEffect,
+          skinned: set.skinned === true && buildFlags !== EveSOFDataHull.BuildFilter.INSTANCED_PLACEMENT,
           sprites,
           lights
-        }));
+        });
       }
       addOffset(hullOffset, dna.GetHullNextSubsystemOffset(hullIndex));
     }
@@ -3835,19 +3834,17 @@ export class EveSOF extends IRoot
   /**
    * Emits Carbon spotlight geometry, effects, and authored SOF6 light descriptors.
    *
-   * @adapted Emits effect, texture, spotlight and light descriptors instead of
-   *   constructing and rebuilding native attachments. Light timestamps use buildTime.
+   * @adapted Pushes plain effect, texture, spotlight and light values instead of constructing and rebuilding
+   *   attachments. Light timestamps use buildTime.
    * @internal Prepared assembly; called only behind asynchronous public entries.
-   * @param {SofValuesBuilder} document The document being built.
-   * @param {object} rootFields The attachment owner's fields, whose `attachments` take the spotlight sets.
+   * @param {object} obj The attachment owner's fields, whose `attachments` take the spotlight sets.
    * @param {EveSOFDNA} dna The hull's DNA.
-   * @param {Array<ArrayLike<number>>} [offsets] The placements each spotlight is repeated under; one identity by
-   *   default.
-   * @param {boolean} [isInstancedPlacement=false] Whether the owner is an instanced placement, which turns skinning
+   * @param {Array<ArrayLike<number>>} offsets The placements each spotlight is repeated under.
+   * @param {number} buildFlags The owner's `EveSOFDataHull.BuildFilter` value; an instanced placement turns skinning
    *   off.
    * @carbon
    */
-  SetupSpotlightSets(document, rootFields, dna, offsets = [identityMatrix()], isInstancedPlacement = false)
+  SetupSpotlightSets(obj, dna, offsets, buildFlags)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSOF::SetupSpotlightSets");
     const hullOffset = [0, 0, 0];
@@ -3858,27 +3855,32 @@ export class EveSOF extends IRoot
         if (dna.UsingSof6()
           && !dna.IsInVisibilityData(EveSOFDataMgr.getVisibilityGroupHash(set.visibilityGroup))) continue;
 
-        const coneEffect = document.AddNode("Tr2Effect", {
+        const coneEffect = {
+          _type: "Tr2Effect",
           effectFilePath: "res:/graphics/effect/managed/space/spaceobject/fx/spotlightconepool.fx",
-          constParameters: [document.AddNode("Tr2ConstantEffectParameter", {
+          constParameters: [{
+            _type: "Tr2ConstantEffectParameter",
             name: "zOffset",
             value: Array(4).fill(Number(set.zOffset ?? 0))
-          })],
+          }],
           parameters: [],
-          resources: [document.AddNode("TriTextureParameter", {
+          resources: [{
+            _type: "TriTextureParameter",
             name: "TextureMap",
             resourcePath: String(set.coneTextureResPath ?? "")
-          })]
-        });
-        const glowEffect = document.AddNode("Tr2Effect", {
+          }]
+        };
+        const glowEffect = {
+          _type: "Tr2Effect",
           effectFilePath: "res:/graphics/effect/managed/space/spaceobject/fx/spotlightglowpool.fx",
           constParameters: [],
           parameters: [],
-          resources: [document.AddNode("TriTextureParameter", {
+          resources: [{
+            _type: "TriTextureParameter",
             name: "TextureMap",
             resourcePath: String(set.glowTextureResPath ?? "")
-          })]
-        });
+          }]
+        };
         const spotlightItems = [];
         const lights = [];
         let index = 0;
@@ -3921,7 +3923,8 @@ export class EveSOF extends IRoot
             transform[13] += hullOffset[1];
             transform[14] += hullOffset[2];
 
-            spotlightItems.push(document.AddNode("EveSpotlightSetItem", {
+            spotlightItems.push({
+              _type: "EveSpotlightSetItem",
               boneIndex: Number(item.boneIndex ?? 0),
               boosterGainInfluence: item.boosterGainInfluence === true,
               coneColor,
@@ -3929,7 +3932,7 @@ export class EveSOF extends IRoot
               spriteColor,
               spriteScale: arrayValue(item.spriteScale, [1, 1, 1]),
               transform
-            }));
+            });
 
             if (dna.UsingSof6())
             {
@@ -3948,7 +3951,8 @@ export class EveSOF extends IRoot
                 if (mirrored) localPosition[0] = -localPosition[0];
                 vec3.transformQuat(localPosition, localPosition, rotation);
                 vec3.add(localPosition, localPosition, position);
-                lights.push(document.AddNode("EveSpotlightLight", {
+                lights.push({
+                  _type: "EveSpotlightLight",
                   lightData: {
                     position: Array.from(localPosition),
                     rotation: Array.from(rotation),
@@ -3970,20 +3974,21 @@ export class EveSOF extends IRoot
                   index,
                   lightProfilePath: String(item.light.lightProfilePath ?? ""),
                   boosterGainInfluence: item.boosterGainInfluence === true
-                }));
+                });
               }
               index++;
             }
           }
         }
 
-        rootFields.attachments.push(document.AddNode("EveSpotlightSet", {
+        obj.attachments.push({
+          _type: "EveSpotlightSet",
           coneEffect,
           glowEffect,
           lights,
-          skinned: set.skinned === true && !isInstancedPlacement,
+          skinned: set.skinned === true && buildFlags !== EveSOFDataHull.BuildFilter.INSTANCED_PLACEMENT,
           spotlightItems
-        }));
+        });
       }
       addOffset(hullOffset, dna.GetHullNextSubsystemOffset(hullIndex));
     }
@@ -3993,20 +3998,18 @@ export class EveSOF extends IRoot
   /**
    * Emits Carbon plane-set effects, items, and authored SOF6 lights.
    *
-   * @adapted Emits plane, effect, texture and light descriptors, preserving texture
-   *   references for light-driven planes without native effect updates or set rebuilding.
-   *   Light timestamps use the injected buildTime.
+   * @adapted Pushes plain plane, effect, texture and light values; the texture parameters sit in the effect and in
+   *   the set, one object in both places. No effect updates or set rebuilding. Light timestamps use the injected
+   *   buildTime.
    * @internal Prepared assembly; called only behind asynchronous public entries.
-   * @param {SofValuesBuilder} document The document being built.
-   * @param {object} rootFields The attachment owner's fields, whose `attachments` take the plane sets.
+   * @param {object} obj The attachment owner's fields, whose `attachments` take the plane sets.
    * @param {EveSOFDNA} dna The hull's DNA.
-   * @param {Array<ArrayLike<number>>} [offsets] The placements each plane is repeated under; one identity by
-   *   default.
-   * @param {boolean} [isInstancedPlacement=false] Whether the owner is an instanced placement, which turns skinning
+   * @param {Array<ArrayLike<number>>} offsets The placements each plane is repeated under.
+   * @param {number} buildFlags The owner's `EveSOFDataHull.BuildFilter` value; an instanced placement turns skinning
    *   off.
    * @carbon
    */
-  SetupPlaneSets(document, rootFields, dna, offsets = [identityMatrix()], isInstancedPlacement = false)
+  SetupPlaneSets(obj, dna, offsets, buildFlags)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSOF::SetupPlaneSets");
     const hullOffset = [0, 0, 0];
@@ -4016,39 +4019,44 @@ export class EveSOF extends IRoot
       {
         if (dna.UsingSof6()
           && !dna.IsInVisibilityData(EveSOFDataMgr.getVisibilityGroupHash(set.visibilityGroup))) continue;
-        const skinned = set.skinned === true && !isInstancedPlacement;
+        const skinned = set.skinned === true && buildFlags !== EveSOFDataHull.BuildFilter.INSTANCED_PLACEMENT;
         const resources = [];
         let imageMap = null;
         let pickBufferID = 0;
         if (set.usage === EveSOFDataHullPlaneSet.Usage.USAGE_SPACE_VIDEO)
         {
-          imageMap = document.AddNode("TriTextureParameter", {
+          imageMap = {
+            _type: "TriTextureParameter",
             name: "ImageMap",
             resourcePath: "dynamic:/inspacevideos"
-          });
+          };
           resources.push(imageMap);
         }
         else if (set.usage === EveSOFDataHullPlaneSet.Usage.USAGE_HANGAR_VIDEO)
         {
-          imageMap = document.AddNode("TriTextureParameter", {
+          imageMap = {
+            _type: "TriTextureParameter",
             name: "ImageMap",
             resourcePath: "dynamic:/hangarvideos"
-          });
+          };
           resources.push(imageMap);
           pickBufferID = 100;
         }
-        const layerMap1 = document.AddNode("TriTextureParameter", {
+        const layerMap1 = {
+          _type: "TriTextureParameter",
           name: "Layer1Map",
           resourcePath: String(set.layer1MapResPath ?? "")
-        });
-        const layerMap2 = document.AddNode("TriTextureParameter", {
+        };
+        const layerMap2 = {
+          _type: "TriTextureParameter",
           name: "Layer2Map",
           resourcePath: String(set.layer2MapResPath ?? "")
-        });
-        const maskMap = document.AddNode("TriTextureParameter", {
+        };
+        const maskMap = {
+          _type: "TriTextureParameter",
           name: "MaskMap",
           resourcePath: String(set.maskMapResPath ?? "")
-        });
+        };
         resources.push(layerMap1, layerMap2, maskMap);
         const planeData = [
           set.usage === EveSOFDataHullPlaneSet.Usage.USAGE_HAZE ? 1 : 0,
@@ -4056,15 +4064,17 @@ export class EveSOF extends IRoot
           Math.floor(set.atlasAspectRatio[0]),
           Math.floor(set.atlasAspectRatio[1])
         ];
-        const effect = document.AddNode("Tr2Effect", {
+        const effect = {
+          _type: "Tr2Effect",
           effectFilePath: getPlaneSetEffectPath(set.usage, skinned),
-          constParameters: [document.AddNode("Tr2ConstantEffectParameter", {
+          constParameters: [{
+            _type: "Tr2ConstantEffectParameter",
             name: "PlaneData",
             value: planeData
-          })],
+          }],
           parameters: [],
           resources
-        });
+        };
 
         const planes = [];
         const lights = [];
@@ -4111,7 +4121,8 @@ export class EveSOF extends IRoot
               item.dutyCycle,
               item.blinkMode
             ];
-            planes.push(document.AddNode("EvePlaneSetItem", {
+            planes.push({
+              _type: "EvePlaneSetItem",
               boneIndex: item.boneIndex,
               color,
               layer1Scroll: vec4Values(item.layer1Scroll),
@@ -4123,7 +4134,7 @@ export class EveSOF extends IRoot
               rotation: vec4Values(rotation),
               scaling: vec3Values(item.scaling),
               blinkData
-            }));
+            });
 
             if (dna.UsingSof6())
             {
@@ -4145,7 +4156,8 @@ export class EveSOF extends IRoot
                   rotation
                 );
                 vec3.add(lightPosition, lightPosition, position);
-                lights.push(document.AddNode("EvePlaneLight", {
+                lights.push({
+                  _type: "EvePlaneLight",
                   lightData: {
                     position: Array.from(lightPosition),
                     rotation: Array.from(lightRotation),
@@ -4167,13 +4179,14 @@ export class EveSOF extends IRoot
                   fadeType: item.blinkMode,
                   blinkPhase: item.blinkPhase,
                   blinkRate: item.blinkRate
-                }));
+                });
               }
               index++;
             }
           }
         }
-        rootFields.attachments.push(document.AddNode("EvePlaneSet", {
+        obj.attachments.push({
+          _type: "EvePlaneSet",
           effect,
           lights,
           pickBufferID,
@@ -4183,7 +4196,7 @@ export class EveSOF extends IRoot
           layerMap1Parameter: usesLightParameters ? layerMap1 : null,
           layerMap2Parameter: usesLightParameters ? layerMap2 : null,
           maskMapParameter: usesLightParameters ? maskMap : null
-        }));
+        });
       }
       addOffset(hullOffset, dna.GetHullNextSubsystemOffset(hullIndex));
     }
@@ -4193,21 +4206,17 @@ export class EveSOF extends IRoot
   /**
    * Emits Carbon sprite-line geometry and authored SOF6 per-sprite lights.
    *
-   * @adapted Emits sprite-line and per-sprite light descriptors, stores light-profile
-   *   paths instead of acquiring resources, and uses the supplied document-local effect.
-   *   Light timestamps use the injected buildTime.
+   * @adapted Pushes plain sprite-line and light values, stores light-profile paths instead of acquiring resources,
+   *   and uses the sprite effect SetupAttachments makes per call. Light timestamps use the injected buildTime.
    * @internal Prepared assembly; called only behind asynchronous public entries.
-   * @param {SofValuesBuilder} document The document being built.
-   * @param {object} rootFields The attachment owner's fields, whose `attachments` take the sprite-line sets.
+   * @param {object} obj The attachment owner's fields, whose `attachments` take the sprite-line sets.
    * @param {EveSOFDNA} dna The hull's DNA.
-   * @param {Array<ArrayLike<number>>} [offsets] The placements each sprite line is repeated under; one identity by
-   *   default.
-   * @param {boolean} [isInstancedPlacement=false] Whether the owner is an instanced placement, which turns skinning
+   * @param {Array<ArrayLike<number>>} offsets The placements each sprite line is repeated under.
+   * @param {number} buildFlags The owner's `EveSOFDataHull.BuildFilter` value; an instanced placement turns skinning
    *   off.
-   * @param {{ref: object|null}} [sharedEffect] Holds the sprite effect reference, created on first use and reused.
    * @carbon
    */
-  SetupSpriteLineSets(document, rootFields, dna, offsets = [identityMatrix()], isInstancedPlacement = false, sharedEffect = { ref: null })
+  SetupSpriteLineSets(obj, dna, offsets, buildFlags)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSOF::SetupSpriteLineSets");
     const hullOffset = [0, 0, 0];
@@ -4216,16 +4225,6 @@ export class EveSOF extends IRoot
       for (const set of dna.GetHullSpriteLineSets(hullIndex))
       {
         if (!dna.IsInVisibilityData(EveSOFDataMgr.getVisibilityGroupHash(set.visibilityGroup))) continue;
-        if (!sharedEffect.ref)
-        {
-          sharedEffect.ref = document.AddNode("Tr2Effect", {
-            effectFilePath: "res:/graphics/effect/managed/space/spaceobject/fx/blinkinglightspool.fx",
-            constParameters: [],
-            parameters: [],
-            resources: []
-          });
-        }
-
         const spriteLines = [];
         const lights = [];
         let index = 0;
@@ -4269,7 +4268,7 @@ export class EveSOF extends IRoot
               scaling: arrayValue(item.scaling, [1, 1, 1]),
               spacing: Number(item.spacing ?? 1)
             };
-            spriteLines.push(document.AddNode("EveSpriteLineSetItem", line));
+            spriteLines.push({ _type: "EveSpriteLineSetItem", ...line });
 
             if (dna.UsingSof6())
             {
@@ -4284,7 +4283,8 @@ export class EveSOF extends IRoot
                     quat.create(),
                     quat.multiply(quat.create(), line.rotation, lightRotation)
                   ));
-                  lights.push(document.AddNode("EveSpriteLight", {
+                  lights.push({
+                    _type: "EveSpriteLight",
                     lightData: {
                       position: [
                         item.light.translation[0] + positions[spriteIndex][0] + line.position[0],
@@ -4310,19 +4310,20 @@ export class EveSOF extends IRoot
                     maxScale: Number(item.maxScale ?? 10),
                     index,
                     lightProfilePath: String(item.light.lightProfilePath ?? "")
-                  }));
+                  });
                 }
               }
               index++;
             }
           }
         }
-        rootFields.attachments.push(document.AddNode("EveSpriteLineSet", {
-          effect: sharedEffect.ref,
+        obj.attachments.push({
+          _type: "EveSpriteLineSet",
+          effect: this._spriteSetEffect,
           lights,
-          skinned: set.skinned === true && !isInstancedPlacement,
+          skinned: set.skinned === true && buildFlags !== EveSOFDataHull.BuildFilter.INSTANCED_PLACEMENT,
           spriteLines
-        }));
+        });
       }
       addOffset(hullOffset, dna.GetHullNextSubsystemOffset(hullIndex));
     }
@@ -4332,37 +4333,35 @@ export class EveSOF extends IRoot
   /**
    * Emits Carbon haze geometry and authored SOF6 point-light descriptors.
    *
-   * @adapted Emits haze and light descriptors without native resource acquisition
-   *   or set rebuilding. Effects share by path within this call instead of being retained
-   *   on the EveSOF instance. Light timestamps use the injected buildTime.
+   * @adapted Pushes plain haze and light values without resource acquisition or set rebuilding. The effects are made
+   *   per call and shared by path, where Carbon's are EveSOF members made in its constructor (EveSOF.cpp:142-155).
+   *   Light timestamps use the injected buildTime.
    * @internal Prepared assembly; called only behind asynchronous public entries.
-   * @param {SofValuesBuilder} document The document being built.
-   * @param {object} rootFields The attachment owner's fields, whose `attachments` take the haze sets.
+   * @param {object} obj The attachment owner's fields, whose `attachments` take the haze sets.
    * @param {EveSOFDNA} dna The hull's DNA.
-   * @param {Array<ArrayLike<number>>} [offsets] The placements each haze is repeated under; one identity by
-   *   default.
-   * @param {boolean} [isInstancedPlacement=false] Whether the owner is an instanced placement, which selects the
-   *   unskinned effect.
+   * @param {Array<ArrayLike<number>>} offsets The placements each haze is repeated under.
+   * @param {number} buildFlags The owner's `EveSOFDataHull.BuildFilter` value; an instanced placement turns skinning
+   *   off.
    * @carbon
    */
-  SetupHazeSets(document, rootFields, dna, offsets = [identityMatrix()], isInstancedPlacement = false)
+  SetupHazeSets(obj, dna, offsets, buildFlags)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSOF::SetupHazeSets");
     const hullOffset = [0, 0, 0];
-    // Carbon retains three effects on the EveSOF instance; these mutable
-    // document nodes share by path only within this SetupHazeSets call.
+    // Carbon's three haze effects are EveSOF members (EveSOF.h:168); ours share by path within this call.
     const effects = new Map();
     const getEffect = (path) =>
     {
       if (!path) return null;
       if (!effects.has(path))
       {
-        effects.set(path, document.AddNode("Tr2Effect", {
+        effects.set(path, {
+          _type: "Tr2Effect",
           effectFilePath: path,
           constParameters: [],
           parameters: [],
           resources: []
-        }));
+        });
       }
       return effects.get(path);
     };
@@ -4375,7 +4374,7 @@ export class EveSOF extends IRoot
         let effectPath = "";
         if (set.hazeType === EveSOFDataHullHazeSet.HazeType.TYPE_SPHERICAL)
         {
-          effectPath = set.skinned === true && !isInstancedPlacement
+          effectPath = set.skinned === true && buildFlags !== EveSOFDataHull.BuildFilter.INSTANCED_PLACEMENT
             ? "res:/graphics/effect/managed/space/spaceobject/fx/skinned_hazespherical.fx"
             : "res:/graphics/effect/managed/space/spaceobject/fx/hazespherical.fx";
         }
@@ -4412,7 +4411,8 @@ export class EveSOF extends IRoot
             mat4.decomposeMirrorAware(transform, rotation, position, ignoredScale);
             if (dna.UsingSof6()) color = saturateColor(color, item.saturation);
 
-            hazes.push(document.AddNode("EveHazeSetItem", {
+            hazes.push({
+              _type: "EveHazeSetItem",
               color,
               rotation: Array.from(rotation),
               scaling: arrayValue(item.scaling, [1, 1, 1]),
@@ -4424,7 +4424,7 @@ export class EveSOF extends IRoot
                 Number(item.sourceBrightness ?? 2),
                 item.boosterGainInfluence === true ? 1 : 0
               ]
-            }));
+            });
 
             if (dna.UsingSof6())
             {
@@ -4446,7 +4446,8 @@ export class EveSOF extends IRoot
                     arrayValue(light.rotation, [0, 0, 0, 1])
                   )
                 );
-                lights.push(document.AddNode("EveHazeSetLight", {
+                lights.push({
+                  _type: "EveHazeSetLight",
                   lightData: {
                     position: Array.from(lightPosition),
                     rotation: Array.from(lightRotation),
@@ -4466,19 +4467,20 @@ export class EveSOF extends IRoot
                   boosterGainInfluence: item.boosterGainInfluence === true,
                   boneMatrix: identityMatrix(),
                   lightProfilePath: String(light.lightProfilePath ?? "")
-                }));
+                });
               }
             }
             index++;
           }
         }
 
-        rootFields.attachments.push(document.AddNode("EveHazeSet", {
+        obj.attachments.push({
+          _type: "EveHazeSet",
           effect: getEffect(effectPath),
           display: true,
           hazes,
           lights
-        }));
+        });
       }
       addOffset(hullOffset, dna.GetHullNextSubsystemOffset(hullIndex));
     }
@@ -4488,20 +4490,18 @@ export class EveSOF extends IRoot
   /**
    * Emits Carbon's legacy per-item-visible banner groups.
    *
-   * @adapted Emits banner, light, effect and external-parameter descriptors; native
+   * @adapted Pushes plain banner, light, effect and external-parameter values; native
    *   effect updates, set rebuilding and parameter initialization are deferred to the
    *   consumer. Light timestamps use buildTime. Explicit empty offsets emit no set here;
    *   Carbon can retain an empty set and external parameter for visible authored items.
    * @internal Prepared assembly; called only behind asynchronous public entries.
-   * @param {SofValuesBuilder} document The document being built.
-   * @param {object} rootFields The space object's fields, whose `attachments` take the banner sets and
+   * @param {object} obj The space object's fields, whose `attachments` take the banner sets and
    *   `externalParameters` their image parameters.
    * @param {EveSOFDNA} dna The hull's DNA.
-   * @param {Array<ArrayLike<number>>} [offsets] The placements each banner is repeated under; one identity by
-   *   default.
+   * @param {Array<ArrayLike<number>>} offsets The placements each banner is repeated under.
    * @carbon
    */
-  SetupBanners(document, rootFields, dna, offsets = [identityMatrix()])
+  SetupBanners(obj, dna, offsets)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSOF::SetupBanners");
     const hullOffset = [0, 0, 0];
@@ -4517,12 +4517,13 @@ export class EveSOF extends IRoot
           if (!dna.IsInVisibilityData(value.visibilityGroup)) continue;
           for (const offset of offsets)
           {
-            const item = addBannerItem(document, value.item, hullOffset, offset);
+            const item = addBannerItem(value.item, hullOffset, offset);
             banners.push(item.ref);
             const light = value.bannerLight;
             const scaling = arrayValue(value.item.scaling, [1, 1, 1]);
             const radius = Number(light.radiusMultiplier ?? 1) * Math.max(scaling[0], scaling[1], scaling[2]);
-            lights.push(document.AddNode("EveBannerLight", {
+            lights.push({
+              _type: "EveBannerLight",
               lightData: {
                 position: item.position,
                 rotation: [0, 0, 0, 1],
@@ -4542,12 +4543,12 @@ export class EveSOF extends IRoot
               index: index++,
               boneMatrix: identityMatrix(),
               lightProfilePath: ""
-            }));
+            });
           }
         }
         if (banners.length)
         {
-          addBannerSet(document, rootFields, dna, Number(set.usage), banners, lights, EveSOFDataHullBanner.Usage._USAGE_COUNT);
+          addBannerSet(obj, dna, Number(set.usage), banners, lights, EveSOFDataHullBanner.Usage._USAGE_COUNT);
         }
       }
       addOffset(hullOffset, dna.GetHullNextSubsystemOffset(hullIndex));
@@ -4558,20 +4559,18 @@ export class EveSOF extends IRoot
   /**
    * Emits Carbon's SOF6 visibility-grouped banner sets.
    *
-   * @adapted Emits banner, light, effect and external-parameter descriptors; native
+   * @adapted Pushes plain banner, light, effect and external-parameter values; native
    *   effect updates, set rebuilding and parameter initialization are deferred to the
    *   consumer. Light timestamps use buildTime. Explicit empty offsets emit no set here;
    *   Carbon can retain an empty set and external parameter for visible authored items.
    * @internal Prepared assembly; called only behind asynchronous public entries.
-   * @param {SofValuesBuilder} document The document being built.
-   * @param {object} rootFields The space object's fields, whose `attachments` take the banner sets and
+   * @param {object} obj The space object's fields, whose `attachments` take the banner sets and
    *   `externalParameters` their image parameters.
    * @param {EveSOFDNA} dna The hull's DNA.
-   * @param {Array<ArrayLike<number>>} [offsets] The placements each banner is repeated under; one identity by
-   *   default.
+   * @param {Array<ArrayLike<number>>} offsets The placements each banner is repeated under.
    * @carbon
    */
-  SetupBannerSets(document, rootFields, dna, offsets = [identityMatrix()])
+  SetupBannerSets(obj, dna, offsets)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSOF::SetupBannerSets");
     const hullOffset = [0, 0, 0];
@@ -4589,7 +4588,7 @@ export class EveSOF extends IRoot
           {
             for (const offset of offsets)
             {
-              const item = addBannerItem(document, value.item, hullOffset, offset);
+              const item = addBannerItem(value.item, hullOffset, offset);
               banners.push(item.ref);
               const light = value.light;
               if (light)
@@ -4610,7 +4609,8 @@ export class EveSOF extends IRoot
                     arrayValue(light.rotation, [0, 0, 0, 1])
                   )
                 );
-                lights.push(document.AddNode("EveBannerLight", {
+                lights.push({
+                  _type: "EveBannerLight",
                   lightData: {
                     position: Array.from(lightPosition),
                     rotation: Array.from(lightRotation),
@@ -4630,14 +4630,14 @@ export class EveSOF extends IRoot
                   index,
                   boneMatrix: identityMatrix(),
                   lightProfilePath: String(light.lightProfilePath ?? "")
-                }));
+                });
               }
             }
             index++;
           }
           if (banners.length)
           {
-            addBannerSet(document, rootFields, dna, Number(usage), banners, lights, EveSOFDataHullBannerSetItem.Usage._USAGE_COUNT);
+            addBannerSet(obj, dna, Number(usage), banners, lights, EveSOFDataHullBannerSetItem.Usage._USAGE_COUNT);
           }
         }
       }
@@ -4649,18 +4649,16 @@ export class EveSOF extends IRoot
   /**
    * Emits Carbon hull lights with faction visibility, color, and multi-hull transforms.
    *
-   * @adapted Emits flattened light descriptors instead of constructing native lights
+   * @adapted Pushes plain light values instead of constructing native lights
    *   and calling SetLightData. Timestamps use buildTime; unsupported light kinds and
    *   missing colors are skipped without native error logging.
    * @internal Prepared assembly; called only behind asynchronous public entries.
-   * @param {SofValuesBuilder} document The document being built.
-   * @param {object} rootFields The light owner's fields, whose `lights` take the lights.
+   * @param {object} obj The light owner's fields, whose `lights` take the lights.
    * @param {EveSOFDNA} dna The hull's DNA.
-   * @param {Array<ArrayLike<number>>} [offsets] The placements each light is repeated under; one identity by
-   *   default.
+   * @param {Array<ArrayLike<number>>} offsets The placements each light is repeated under.
    * @carbon
    */
-  SetupLights(document, rootFields, dna, offsets = [identityMatrix()])
+  SetupLights(obj, dna, offsets)
   {
     const hullOffset = [0, 0, 0];
     for (let hullIndex = 0; hullIndex < dna.GetMultiHullCount(); hullIndex++)
@@ -4730,7 +4728,7 @@ export class EveSOF extends IRoot
             {
               lightFields.texturePath = data.texturePath;
             }
-            rootFields.lights.push(document.AddNode(lightKind.className, lightFields));
+            obj.lights.push({ _type: lightKind.className, ...lightFields });
           }
         }
       }
@@ -4797,9 +4795,9 @@ export class EveSOF extends IRoot
     if (!damage || !raceDamage) return null;
     return document.AddNode("Tr2Effect", {
       effectFilePath: dna.GetCompleteShaderPath(damage.armorShader),
-      constParameters: effectParameters(document, raceDamage.armorDamageParameters),
+      constParameters: effectParameters(raceDamage.armorDamageParameters),
       parameters: [],
-      resources: effectResources(document, raceDamage.armorDamageTextures)
+      resources: effectResources(raceDamage.armorDamageTextures)
     });
   }
 
@@ -5633,7 +5631,7 @@ function getSpriteLinePositions(item)
   return result;
 }
 
-function addBannerItem(document, source, hullOffset, offset)
+function addBannerItem(source, hullOffset, offset)
 {
   const transform = mat4.fromRotationTranslationScale(
     mat4.create(),
@@ -5651,7 +5649,8 @@ function addBannerItem(document, source, hullOffset, offset)
   const ignoredScale = vec3.create();
   mat4.decomposeMirrorAware(transform, rotation, position, ignoredScale);
   return {
-    ref: document.AddNode("EveBannerItem", {
+    ref: {
+      _type: "EveBannerItem",
       bone: Number(source.bone ?? -1),
       position: Array.from(position),
       rotation: Array.from(rotation),
@@ -5660,47 +5659,53 @@ function addBannerItem(document, source, hullOffset, offset)
       // No `reference`: Carbon writes it while building (EveSOFDataMgr.cpp:890, 928) and does not expose it; it waits
       // for SOF's object build.
       angleY: Number(source.angleY ?? 0)
-    }),
+    },
     position: Array.from(position),
     rotation: Array.from(rotation)
   };
 }
 
-function addBannerSet(document, rootFields, dna, usage, banners, lights, usageCount)
+function addBannerSet(obj, dna, usage, banners, lights, usageCount)
 {
   const shader = dna.GetGenericBannerShaderData();
-  const constParameters = sortedKeys(shader.defaultParameters).map(name => document.AddNode("Tr2ConstantEffectParameter", {
+  const constParameters = sortedKeys(shader.defaultParameters).map(name => ({
+    _type: "Tr2ConstantEffectParameter",
     name,
     value: arrayValue(shader.defaultParameters.get(name), [0, 0, 0, 0])
   }));
-  const resources = sortedKeys(shader.defaultTextures).map(name => document.AddNode("TriTextureParameter", {
+  const resources = sortedKeys(shader.defaultTextures).map(name => ({
+    _type: "TriTextureParameter",
     name,
     resourcePath: shader.defaultTextures.get(name).resFilePath
   }));
-  const imageMap = document.AddNode("TriTextureParameter", {
+  const imageMap = {
+    _type: "TriTextureParameter",
     name: "ImageMap",
     resourcePath: ""
-  });
+  };
   resources.push(imageMap);
-  const effect = document.AddNode("Tr2Effect", {
+  const effect = {
+    _type: "Tr2Effect",
     effectFilePath: shader.shader,
     constParameters,
     parameters: [],
     resources
-  });
-  rootFields.attachments.push(document.AddNode("EveBannerSet", {
+  };
+  obj.attachments.push({
+    _type: "EveBannerSet",
     banners,
     effect,
     isPickable: false,
     key: usage,
     lights,
     primaryTextureParameter: imageMap
-  }));
-  rootFields.externalParameters.push(document.AddNode("Tr2ExternalParameter", {
+  });
+  obj.externalParameters.push({
+    _type: "Tr2ExternalParameter",
     name: usage >= 0 && usage < usageCount ? BANNER_EXTERNAL_PARAMETER_NAMES[usage] : "",
     destinationObject: imageMap,
     destinationAttribute: "resourcePath"
-  }));
+  });
 }
 
 // FillMeshAreaVector's area (EveSOF.cpp:783-898): one hull area's Tr2MeshArea and its own effect, as plain values.
@@ -6522,17 +6527,19 @@ function decalIndices(indexBuffers)
   return result;
 }
 
-function effectParameters(document, parameters)
+function effectParameters(parameters)
 {
-  return sortedKeys(parameters).map(name => document.AddNode("Tr2ConstantEffectParameter", {
+  return sortedKeys(parameters).map(name => ({
+    _type: "Tr2ConstantEffectParameter",
     name,
     value: Array.from(parameters.get(name))
   }));
 }
 
-function effectResources(document, textures)
+function effectResources(textures)
 {
-  return sortedKeys(textures).map(name => document.AddNode("TriTextureParameter", {
+  return sortedKeys(textures).map(name => ({
+    _type: "TriTextureParameter",
     name,
     resourcePath: textures.get(name).resFilePath
   }));
