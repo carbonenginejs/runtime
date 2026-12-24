@@ -222,17 +222,22 @@ export class Tr2Renderer
   }
 
   /**
-   * Releases the fullscreen blitter, the debug text renderer and the debug
+   * Unregisters the Time variable and releases the fullscreen blitter, the debug text renderer and the debug
    * line set from native Shutdown (cpp:358-373).
    * Partial: the renderer-owned pool is still unported.
    *
-   * @adapted omits Carbon's Time variable unregister and effect state manager Shutdown, and has no pool allocator to
-   *   delete; garbage collection owns lifetime: the blitter goes through blue.desMan.FinalDelete, and the debug text
-   *   renderer and line set are dropped where Carbon deletes the one and unlocks the other
+   * @adapted omits Carbon's effect state manager Shutdown (cpp:361-362), which ours does not have, and has no pool
+   *   allocator to delete; garbage collection owns lifetime: the blitter goes through blue.desMan.FinalDelete, and the
+   *   debug text renderer and line set are dropped where Carbon deletes the one and unlocks the other
    * @carbon
    */
   static shutdown()
   {
+    // GlobalStore().UnregisterVariable( "Time" ) (cpp:360). Carbon's next Initialize registers s_renderTimeVar again
+    // (Tr2Variable.h:55-58); ours registers on first use, so the unregistered variable is dropped.
+    Tr2VariableStore.globalStore().UnregisterVariable("Time");
+    Tr2Renderer._renderTimeVar = null;
+
     // CCP_DELETE s_blitter (cpp:364): the blitter is a device resource that is not a graph root.
     if (Tr2Renderer._blitter) blue.desMan.FinalDelete(Tr2Renderer._blitter);
     Tr2Renderer._blitter = null;

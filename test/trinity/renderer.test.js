@@ -3,7 +3,7 @@ import test from "node:test";
 // The Trinity index hands TriDevice its classes, as a host that builds a device loads it.
 import "../../npm/dist/trinity/index.js";
 
-import { PER_FRAME_PS, PER_FRAME_VS, Tr2Blitter, Tr2RenderContext_GetMainThreadRenderContext, Tr2Renderer } from "../../npm/dist/trinity/core/index.js";
+import { PER_FRAME_PS, PER_FRAME_VS, Tr2Blitter, Tr2RenderContext_GetMainThreadRenderContext, Tr2Renderer, Tr2VariableStore } from "../../npm/dist/trinity/core/index.js";
 import { Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
 
 /** The main-thread render context with the stub backend installed; the blitter prepares on it (Tr2Blitter.cpp:180). */
@@ -112,6 +112,21 @@ test("the native renderer shares one blitter until shutdown", () =>
   assert.equal(Tr2Renderer.prepareDeviceResources(), first);
   Tr2Renderer.shutdown();
   assert.notEqual(Tr2Renderer.prepareDeviceResources(), first);
+});
+
+test("shutdown unregisters Time, and the next initialize registers it again", () =>
+{
+  // Shutdown: GlobalStore().UnregisterVariable( "Time" ) (Tr2Renderer.cpp:360); Initialize registers s_renderTimeVar
+  // (cpp:333, Tr2Variable.h:55-58).
+  const store = Tr2VariableStore.globalStore();
+  Tr2Renderer.initialize();
+  const time = store.FindVariable("Time");
+  assert.ok(time);
+  Tr2Renderer.shutdown();
+  assert.equal(store.FindVariable("Time"), null);
+  Tr2Renderer.initialize();
+  assert.ok(store.FindVariable("Time"));
+  assert.notEqual(store.FindVariable("Time"), time);
 });
 
 test("a prepared renderer actually reaches the blitter", () =>
