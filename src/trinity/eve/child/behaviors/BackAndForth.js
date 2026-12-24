@@ -401,8 +401,10 @@ export class BackAndForth extends IBehavior
       const modelScale = 10;
       if (this.locatorType === BackAndForth.LocatorType.LOCAL_LOCATORS)
       {
-        for (const set of this.locatorSet)
+        const locatorSet = this.locatorSet;
+        for (let j = 0; j < locatorSet.length; j++)
         {
+          const set = locatorSet[j];
           const locators = set.GetLocators();
           for (let i = 0; i < locators.length; ++i)
           {
@@ -569,8 +571,10 @@ export class BackAndForth extends IBehavior
    */
   _GetLocatorsForSet(setName)
   {
-    for (const set of this.locatorSet)
+    const locatorSet = this.locatorSet;
+    for (let i = 0; i < locatorSet.length; i++)
     {
+      const set = locatorSet[i];
       if (set.HasName(setName))
       {
         return set.GetLocators();

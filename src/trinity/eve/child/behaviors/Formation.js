@@ -367,8 +367,9 @@ export class Formation extends IBehavior
     vec3.set(this._formationPosition, 0, 0, 0);
     vec3.set(TARGET_DIR, 0, 0, 0);
 
-    for (const agent of agents)
+    for (let i = 0; i < agents.length; i++)
     {
+      const agent = agents[i];
       vec3.add(this._formationPosition, this._formationPosition, agent.position);
       vec3.add(TARGET_DIR, TARGET_DIR, agent.acceleration);
     }
@@ -531,8 +532,10 @@ export class Formation extends IBehavior
         // working acceleration (TriVectorRotateQuaternion, cpp:314-315).
         vec3.transformQuat(acceleration, this._lastFormationAcceleration, ROTATION_QUAT);
 
-        for (const slot of this._formationGrid)
+        const formationGrid = this._formationGrid;
+        for (let i = 0; i < formationGrid.length; i++)
         {
+          const slot = formationGrid[i];
           vec3.transformQuat(slot, slot, ROTATION_QUAT);
         }
       }
@@ -620,8 +623,10 @@ export class Formation extends IBehavior
       mat4.translate(DEBUG_TRANSFORM, parentWorldLocation, DEBUG_POSITION);
       renderer.DrawSphere__TransformRadius(Tr2DebugObjectReference.create__Object(this), DEBUG_TRANSFORM, 20, 8, Wireframe, Tr2DebugColor.create__Uint32(0xffff1111));
 
-      for (const point of this._formationGrid)
+      const formationGrid = this._formationGrid;
+      for (let i = 0; i < formationGrid.length; i++)
       {
+        const point = formationGrid[i];
         // Carbon (row-vector): TranslationMatrix( m_formationPosition + *point ) * parentWorldLocation.
         vec3.add(DEBUG_POSITION, this._formationPosition, point);
         mat4.translate(DEBUG_TRANSFORM, parentWorldLocation, DEBUG_POSITION);

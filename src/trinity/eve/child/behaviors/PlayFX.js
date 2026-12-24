@@ -84,8 +84,9 @@ export class PlayFX extends IBehavior
         break;
       }
       case BLUELISTEVENT.BELIST_UNLOADSTART:
-        for (const item of list)
+        for (let i = 0; i < list.length; i++)
         {
+          const item = list[i];
           const entity = item ? BeClasses.QueryThisInterface(item, EveEntity, item.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) : null;
           if (entity) entity.UnRegister(registry);
         }
@@ -227,8 +228,10 @@ export class PlayFX extends IBehavior
     {
       if (this.behaviorWeight <= 0 || !this.enabled)
       {
-        for (const fx of this.generatedFiringEffects)
+        const generatedFiringEffects = this.generatedFiringEffects;
+        for (let i = 0; i < generatedFiringEffects.length; i++)
         {
+          const fx = generatedFiringEffects[i];
           fx.StopFiring();
         }
         return NO_FORCES;
@@ -335,8 +338,10 @@ export class PlayFX extends IBehavior
    */
   UpdateAsyncronous(updateContext, parentTransform)
   {
-    for (const fx of this.generatedFiringEffects)
+    const generatedFiringEffects = this.generatedFiringEffects;
+    for (let i = 0; i < generatedFiringEffects.length; i++)
     {
+      const fx = generatedFiringEffects[i];
       fx.UpdateEffectAsync(updateContext);
       fx.UpdateVisibility(updateContext, parentTransform);
     }
@@ -351,8 +356,10 @@ export class PlayFX extends IBehavior
    */
   UpdateSyncronous(updateContext)
   {
-    for (const fx of this.generatedFiringEffects)
+    const generatedFiringEffects = this.generatedFiringEffects;
+    for (let i = 0; i < generatedFiringEffects.length; i++)
     {
+      const fx = generatedFiringEffects[i];
       fx.UpdateEffectSync(updateContext);
     }
   }
@@ -367,8 +374,10 @@ export class PlayFX extends IBehavior
    */
   GetRenderables(renderables)
   {
-    for (const fx of this.generatedFiringEffects)
+    const generatedFiringEffects = this.generatedFiringEffects;
+    for (let i = 0; i < generatedFiringEffects.length; i++)
     {
+      const fx = generatedFiringEffects[i];
       fx.GetRenderables(renderables);
     }
     return renderables;
@@ -385,8 +394,10 @@ export class PlayFX extends IBehavior
     const registry = this.GetComponentRegistry();
     if (registry)
     {
-      for (const fx of this.generatedFiringEffects)
+      const generatedFiringEffects = this.generatedFiringEffects;
+      for (let i = 0; i < generatedFiringEffects.length; i++)
       {
+        const fx = generatedFiringEffects[i];
         const entity = fx ? BeClasses.QueryThisInterface(fx, EveEntity, fx.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) : null;
         if (entity) entity.Register(registry);
       }
@@ -404,8 +415,10 @@ export class PlayFX extends IBehavior
     const registry = this.GetComponentRegistry();
     if (registry)
     {
-      for (const fx of this.generatedFiringEffects)
+      const generatedFiringEffects = this.generatedFiringEffects;
+      for (let i = 0; i < generatedFiringEffects.length; i++)
       {
+        const fx = generatedFiringEffects[i];
         const entity = fx ? BeClasses.QueryThisInterface(fx, EveEntity, fx.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) : null;
         if (entity) entity.UnRegister(registry);
       }
@@ -422,8 +435,10 @@ export class PlayFX extends IBehavior
    */
   RegisterWithQuadRenderer(quadRenderer)
   {
-    for (const fx of this.generatedFiringEffects)
+    const generatedFiringEffects = this.generatedFiringEffects;
+    for (let i = 0; i < generatedFiringEffects.length; i++)
     {
+      const fx = generatedFiringEffects[i];
       fx.RegisterWithQuadRenderer(quadRenderer);
     }
   }

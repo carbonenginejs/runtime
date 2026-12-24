@@ -339,8 +339,9 @@ export class FollowASpline extends IBehavior
           return forceVectors;
         }
         let c = 0;
-        for (const agent of agents)
+        for (let i = 0; i < agents.length; i++)
         {
+          const agent = agents[i];
           if (c >= this._lastPullForces.length)
           {
             break;
@@ -376,8 +377,10 @@ export class FollowASpline extends IBehavior
   UpdateTunnelRegistry()
   {
     this.privateTunnels.length = 0;
-    for (const group of this.splineTunnels)
+    const splineTunnels = this.splineTunnels;
+    for (let i = 0; i < splineTunnels.length; i++)
     {
+      const group = splineTunnels[i];
       this.privateTunnels.push(...group.GetTunnels());
     }
     this.shouldReassignTunnelIDs = true;
@@ -407,8 +410,9 @@ export class FollowASpline extends IBehavior
   {
     const tunnels = system.GetTunnels();
 
-    for (const tunnel of tunnels)
+    for (let i = 0; i < tunnels.length; i++)
     {
+      const tunnel = tunnels[i];
       this.privateTunnels.unshift(tunnel);
     }
 
@@ -425,8 +429,10 @@ export class FollowASpline extends IBehavior
       return;
     }
 
-    for (const tunnel of this.privateTunnels)
+    const privateTunnels = this.privateTunnels;
+    for (let i = 0; i < privateTunnels.length; i++)
     {
+      const tunnel = privateTunnels[i];
       tunnel.tunnelID = id;
       id++;
     }
@@ -449,8 +455,9 @@ export class FollowASpline extends IBehavior
   _ProcessTunnelEntrances(agent, tunnels, data)
   {
     // not associated with a tunnel
-    for (const tunnel of tunnels)
+    for (let i = 0; i < tunnels.length; i++)
     {
+      const tunnel = tunnels[i];
       if (tunnel.tunnelGroupType !== TunnelGroupType.OTHER_TUNNELS)
       {
         return 0;
@@ -670,15 +677,19 @@ export class FollowASpline extends IBehavior
   {
     if (renderer.HasOption(this, "SplineTunnels"))
     {
-      for (const tPoint of this._targetPointVector)
+      const targetPointVector = this._targetPointVector;
+      for (let i = 0; i < targetPointVector.length; i++)
       {
+        const tPoint = targetPointVector[i];
         // Carbon (row-vector): TranslationMatrix( *tPoint ) * parentWorldLocation.
         mat4.translate(DEBUG_TRANSFORM, parentWorldLocation, tPoint);
         renderer.DrawSphere__TransformRadius(Tr2DebugObjectReference.create__Object(this), DEBUG_TRANSFORM, 2, 6, ITr2DebugRenderer2.Effect.Wireframe, Tr2DebugColor.create__Uint32(0xff114444));
       }
 
-      for (const t of this.splineTunnels)
+      const splineTunnels = this.splineTunnels;
+      for (let i = 0; i < splineTunnels.length; i++)
       {
+        const t = splineTunnels[i];
         t.RenderDebugInfo(renderer, parentWorldLocation);
       }
     }

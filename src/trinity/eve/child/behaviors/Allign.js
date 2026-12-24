@@ -116,8 +116,9 @@ export class Allign extends IBehavior
     if (this._frameCounter === 0)
     {
       let c = 0;
-      for (const agent of agents)
+      for (let i = 0; i < agents.length; i++)
       {
+        const agent = agents[i];
         const neighbours = dronesInSearchRadius[c] ?? NO_FORCES;
         const pullForce = this._PullForceAt(c);
         c++;
@@ -128,8 +129,9 @@ export class Allign extends IBehavior
         }
 
         vec3.set(GROUP_DIRECTION, 0, 0, 0);
-        for (const other of neighbours)
+        for (let j = 0; j < neighbours.length; j++)
         {
+          const other = neighbours[j];
           if (other.id === agent.id)
           {
             continue;
@@ -167,8 +169,9 @@ export class Allign extends IBehavior
       }
 
       let c = 0;
-      for (const agent of agents)
+      for (let i = 0; i < agents.length; i++)
       {
+        const agent = agents[i];
         if (c >= this._lastPullForces.length)
         {
           break;
@@ -241,8 +244,9 @@ export class Allign extends IBehavior
       }
 
       const lengthLerp = Math.min(1, Math.max(0, this.visionRange / 1500));
-      for (const agent of agents)
+      for (let i = 0; i < agents.length; i++)
       {
+        const agent = agents[i];
         // Carbon Lerp( Color( 0xffffffff ), Color( 0xff1111ff ), lengthLerp ), componentwise.
         color.lerp(DEBUG_COLOR, DEBUG_NEAR_COLOR, DEBUG_FAR_COLOR, lengthLerp);
 

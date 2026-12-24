@@ -117,8 +117,9 @@ export class Wander extends IBehavior
       const returnForces = this._returnForces;
       returnForces.length = 0;
 
-      for (const agent of agents)
+      for (let i = 0; i < agents.length; i++)
       {
+        const agent = agents[i];
         const seed = agent.lifetime + agent.id;
 
         vec3.set(

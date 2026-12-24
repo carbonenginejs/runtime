@@ -286,8 +286,9 @@ export class EveKDdroneManagementTree extends IRoot
   {
     const refs = this.agentRefs;
     refs.length = 0;
-    for (const agent of agents)
+    for (let i = 0; i < agents.length; i++)
     {
+      const agent = agents[i];
       refs.push({
         agent,
         planeType: EveKDdroneManagementTree.PlaneType.X,

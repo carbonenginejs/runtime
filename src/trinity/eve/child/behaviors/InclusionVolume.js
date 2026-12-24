@@ -117,13 +117,16 @@ export class InclusionVolume extends IBehavior
 
       const centers = this._volumeCenters;
       centers.length = 0;
-      for (const volume of this.inclusionVolumes)
+      const inclusionVolumes = this.inclusionVolumes;
+      for (let i = 0; i < inclusionVolumes.length; i++)
       {
+        const volume = inclusionVolumes[i];
         centers.push(volume.GetBoundingSphere().center);
       }
 
-      for (const agent of agents)
+      for (let j = 0; j < agents.length; j++)
       {
+        const agent = agents[j];
         vec3.set(FORCE, 0, 0, 0);
         vec3.set(NORMALIZED_FORCE, 0, 0, 0);
 
@@ -188,8 +191,10 @@ export class InclusionVolume extends IBehavior
   {
     if (renderer.HasOption(this, "InclusionVolumes"))
     {
-      for (const volume of this.inclusionVolumes)
+      const inclusionVolumes = this.inclusionVolumes;
+      for (let i = 0; i < inclusionVolumes.length; i++)
       {
+        const volume = inclusionVolumes[i];
         volume.RenderDebugInfo(renderer, parentWorldLocation);
       }
     }

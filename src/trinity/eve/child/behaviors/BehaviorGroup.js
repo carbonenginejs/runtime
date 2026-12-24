@@ -449,8 +449,10 @@ export class BehaviorGroup extends IInitialize
   GetBehaviorByName(name)
   {
     const target = String(name ?? "");
-    for (const behavior of this.behaviors)
+    const behaviors = this.behaviors;
+    for (let i = 0; i < behaviors.length; i++)
     {
+      const behavior = behaviors[i];
       if (target === behavior.GetBehaviorName())
       {
         return behavior;
@@ -555,8 +557,9 @@ export class BehaviorGroup extends IInitialize
     }
 
     const firstNewIndex = this._agents.length;
-    for (const position of positions)
+    for (let i = 0; i < positions.length; i++)
     {
+      const position = positions[i];
       const agent = this._createAgent();
       vec3.copy(agent.position, position);
       this._agents.push(agent);
@@ -707,8 +710,10 @@ export class BehaviorGroup extends IInitialize
       const ranges = this._ranges;
       ranges.length = 0;
       const boundingRadius = this.boundingSphereRadius * this.scale;
-      for (const behavior of this.behaviors)
+      const behaviors = this.behaviors;
+      for (let i = 0; i < behaviors.length; i++)
       {
+        const behavior = behaviors[i];
         const searchRadius = behavior.GetBehaviorSearchRadius();
         ranges.push(searchRadius === -1 ? -1 : searchRadius + boundingRadius);
       }
@@ -723,8 +728,9 @@ export class BehaviorGroup extends IInitialize
         {
           const index = this._sortedBehaviorIndexes[i];
           const forces = this.behaviors[index].CalculateBehavior(this._agents, this._scratchData[index], deltaTime, this, system, dronesInRange[index] ?? EMPTY_SEARCH_TREE);
-          for (const force of forces)
+          for (let j = 0; j < forces.length; j++)
           {
+            const force = forces[j];
             this._forces.push(force);
           }
         }
@@ -740,8 +746,10 @@ export class BehaviorGroup extends IInitialize
 
       // Move the agents based on the behaviors
       const maxVelocitySq = Math.max(1, this.maxVelocity * this.maxVelocity);
-      for (const agent of this._agents)
+      const agents = this._agents;
+      for (let i = 0; i < agents.length; i++)
       {
+        const agent = agents[i];
         agent.lifetime += deltaTime;
 
         vec3.scaleAndAdd(agent.velocity, agent.velocity, agent.acceleration, deltaTime);
@@ -791,8 +799,10 @@ export class BehaviorGroup extends IInitialize
     const boundingRadius = this.boundingSphereRadius * this.scale;
     const blendModifier = this._GetBlendModifier();
 
-    for (const agent of this._agents)
+    const agents = this._agents;
+    for (let i = 0; i < agents.length; i++)
     {
+      const agent = agents[i];
       vec3.transformMat4(AGENT_SPHERE, agent.position, worldTransform);
       AGENT_SPHERE[3] = boundingRadius;
       if (frustum.IsSphereVisible(AGENT_SPHERE))
@@ -849,8 +859,10 @@ export class BehaviorGroup extends IInitialize
   AllTheSame()
   {
     let same = -1;
-    for (const agent of this._agents)
+    const agents = this._agents;
+    for (let i = 0; i < agents.length; i++)
     {
+      const agent = agents[i];
       if (same === -1)
       {
         same = agent.xfade;
@@ -888,8 +900,10 @@ export class BehaviorGroup extends IInitialize
         return;
       }
 
-      for (const agent of this._agents)
+      const agents = this._agents;
+      for (let i = 0; i < agents.length; i++)
       {
+        const agent = agents[i];
         const lod = this.debugMode ? this.debugLodLevel : agent.xfade;
         mat4.fromRotationTranslation(INSTANCE_POSE, agent.rotation, agent.position);
         if (agent.isVisible && this.display)
@@ -1149,8 +1163,10 @@ export class BehaviorGroup extends IInitialize
       options.add("Lights");
     }
 
-    for (const group of this.behaviors)
+    const behaviors = this.behaviors;
+    for (let i = 0; i < behaviors.length; i++)
     {
+      const group = behaviors[i];
       group.GetDebugOptions(options);
     }
   }
@@ -1368,8 +1384,10 @@ export class BehaviorGroup extends IInitialize
     {
       return;
     }
-    for (const behavior of this.behaviors)
+    const behaviors = this.behaviors;
+    for (let i = 0; i < behaviors.length; i++)
     {
+      const behavior = behaviors[i];
       behavior.RenderDebugInfo(renderer, this._agents, parentWorldLocation);
     }
 
@@ -1390,8 +1408,10 @@ export class BehaviorGroup extends IInitialize
 
     if (drawBoosters || drawBS)
     {
-      for (const agent of this._agents)
+      const agents = this._agents;
+      for (let i = 0; i < agents.length; i++)
       {
+        const agent = agents[i];
         if (drawBS)
         {
           // Carbon (row-vector): TranslationMatrix( agent->position ) * parentWorldLocation.
@@ -1414,8 +1434,10 @@ export class BehaviorGroup extends IInitialize
       {
         let loopToggle = true;
         const point = DEBUG_POINT;
-        for (const force of this._forces)
+        const forces = this._forces;
+        for (let i = 0; i < forces.length; i++)
         {
+          const force = forces[i];
           if (loopToggle)
           {
             // Carbon ( *force ) + parentWorldLocation.GetTranslation().
@@ -1460,8 +1482,10 @@ export class BehaviorGroup extends IInitialize
 
     if (renderer.HasOption(this, "AgentRotation"))
     {
-      for (const it of this._agents)
+      const agents = this._agents;
+      for (let i = 0; i < agents.length; i++)
       {
+        const it = agents[i];
         const rot = it.rotation;
         // Carbon (row-vector): TransformationMatrix( Vector3( 100, 100, 100 ), rot, it->position ) * parentWorldLocation.
         mat4.fromRotationTranslationScale(DEBUG_TRANSFORM, rot, it.position, DEBUG_AXIS_SCALE);

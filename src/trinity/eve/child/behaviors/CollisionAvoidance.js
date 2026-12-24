@@ -102,13 +102,16 @@ export class CollisionAvoidance extends IBehavior
 
       const centers = this._volumeCenters;
       centers.length = 0;
-      for (const volume of this.exclusionVolumes)
+      const exclusionVolumes = this.exclusionVolumes;
+      for (let i = 0; i < exclusionVolumes.length; i++)
       {
+        const volume = exclusionVolumes[i];
         centers.push(volume.GetBoundingSphere().center);
       }
 
-      for (const agent of agents)
+      for (let j = 0; j < agents.length; j++)
       {
+        const agent = agents[j];
         for (let i = 0; i < this.exclusionVolumes.length; i++)
         {
           const intensity = Number(this.exclusionVolumes[i].GetIntensity(agent.position));
@@ -155,8 +158,10 @@ export class CollisionAvoidance extends IBehavior
   {
     if (renderer.HasOption(this, "ExclusionVolumes"))
     {
-      for (const volume of this.exclusionVolumes)
+      const exclusionVolumes = this.exclusionVolumes;
+      for (let i = 0; i < exclusionVolumes.length; i++)
       {
+        const volume = exclusionVolumes[i];
         volume.RenderDebugInfo(renderer, parentWorldLocation);
       }
     }

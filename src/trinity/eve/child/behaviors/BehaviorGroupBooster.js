@@ -439,11 +439,14 @@ export class BehaviorGroupBooster extends IInitialize
   SetupQuads()
   {
     if (!this.ambientFlareEffect && !this.haloFlareEffect) return;
-    for (const [name, color, scale, offset] of [
+    const list = [
       ["_ambientFlare", this.ambientFlareColor, [1, 1, 1], this.ambientFlareOffset],
       ["_haloFlare", this.haloFlareColor, this.haloFlareScale, [0, 0, 0]]
-    ])
+    ];
+    for (let i = 0; i < list.length; i++)
     {
+      const entry = list[i];
+      const name = entry[0], color = entry[1], scale = entry[2], offset = entry[3];
       this[name] = {
         parentTransform0: vec4.fromValues(1, 0, 0, 0), // alloc: persistent native Quad template.
         parentTransform1: vec4.fromValues(0, 1, 0, 0), // alloc: persistent native Quad template.
@@ -476,10 +479,13 @@ export class BehaviorGroupBooster extends IInitialize
   AdjustFlareLists()
   {
     if ((!this.ambientFlareEffect && !this.haloFlareEffect) || !this.flareCount) return;
-    for (const [list, template] of [
+    const flareLists = [
       [this._ambientFlares, this._ambientFlare], [this._haloFlares, this._haloFlare]
-    ])
+    ];
+    for (let i = 0; i < flareLists.length; i++)
     {
+      const entry = flareLists[i];
+      const list = entry[0], template = entry[1];
       if (list.length > this.flareCount) list.length = this.flareCount;
       while (list.length < this.flareCount)
       {

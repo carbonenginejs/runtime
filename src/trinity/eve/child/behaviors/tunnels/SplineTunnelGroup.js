@@ -146,8 +146,10 @@ export class SplineTunnelGroup extends IListNotify
   {
     this.tunnels.length = 0;
     const breakPoints = this.GetNumBreakPoints();
-    for (const curve of this.curveSets)
+    const curveSets = this.curveSets;
+    for (let i = 0; i < curveSets.length; i++)
     {
+      const curve = curveSets[i];
       const duration = curve.Length();
       const step = duration / (breakPoints + 1);
       const positions = [];
@@ -304,8 +306,10 @@ export class SplineTunnelGroup extends IListNotify
   RenderDebugInfo(renderer, parentWorldLocation)
   {
     const { Wireframe } = ITr2DebugRenderer2.Effect;
-    for (const tunnel of this.tunnels)
+    const tunnels = this.tunnels;
+    for (let i = 0; i < tunnels.length; i++)
     {
+      const tunnel = tunnels[i];
       // Carbon (row-vector): TranslationMatrix(pos) * parentWorldLocation.
       mat4.translate(DEBUG_TRANSFORM, parentWorldLocation, tunnel.splinePoints[0].pos);
       renderer.DrawSphere__TransformRadius(Tr2DebugObjectReference.create__Object(this), DEBUG_TRANSFORM, tunnel.pullSize, 6, Wireframe, Tr2DebugColor.create__Uint32(0xff551111));
@@ -314,8 +318,10 @@ export class SplineTunnelGroup extends IListNotify
       mat4.translate(DEBUG_TRANSFORM, parentWorldLocation, tunnel.splinePoints[this.GetNumBreakPoints() + 1].pos);
       renderer.DrawSphere__TransformRadius(Tr2DebugObjectReference.create__Object(this), DEBUG_TRANSFORM, 5, 6, Wireframe, Tr2DebugColor.create__Uint32(0xff335555));
 
-      for (const point of tunnel.splinePoints)
+      const splinePoints = tunnel.splinePoints;
+      for (let j = 0; j < splinePoints.length; j++)
       {
+        const point = splinePoints[j];
         mat4.translate(DEBUG_TRANSFORM, parentWorldLocation, point.pos);
         renderer.DrawSphere__TransformRadius(Tr2DebugObjectReference.create__Object(this), DEBUG_TRANSFORM, tunnel.cylWidth, 6, Wireframe, Tr2DebugColor.create__Uint32(0xff555555));
 

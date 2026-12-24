@@ -403,10 +403,14 @@ export class ProcessLifetime extends IBehavior
   UpdateTunnelRegistry()
   {
     this._privateTunnels.length = 0;
-    for (const tunnelGroup of this.splineTunnels)
+    const splineTunnels = this.splineTunnels;
+    for (let i = 0; i < splineTunnels.length; i++)
     {
-      for (const tunnel of tunnelGroup.GetTunnels())
+      const tunnelGroup = splineTunnels[i];
+      const tunnels = tunnelGroup.GetTunnels();
+      for (let j = 0; j < tunnels.length; j++)
       {
+        const tunnel = tunnels[j];
         this._privateTunnels.push(tunnel);
       }
     }
@@ -439,8 +443,10 @@ export class ProcessLifetime extends IBehavior
   {
     if (renderer.HasOption(this, "SplineTunnels"))
     {
-      for (const tunnel of this.splineTunnels)
+      const splineTunnels = this.splineTunnels;
+      for (let i = 0; i < splineTunnels.length; i++)
       {
+        const tunnel = splineTunnels[i];
         tunnel.RenderDebugInfo(renderer, parentWorldLocation);
       }
     }
@@ -457,8 +463,10 @@ export class ProcessLifetime extends IBehavior
   GetEntrancePoints()
   {
     const entrancePoints = [];
-    for (const tunnel of this._privateTunnels)
+    const privateTunnels = this._privateTunnels;
+    for (let i = 0; i < privateTunnels.length; i++)
     {
+      const tunnel = privateTunnels[i];
       if (tunnel.tunnelGroupType === TunnelGroupType.ENTRANCE_TUNNELS)
       {
         if (tunnel.splinePoints.length !== 0)
@@ -628,8 +636,10 @@ export class ProcessLifetime extends IBehavior
     let closestPointIndex = -1;
     let lengthSqToClosestPoint = -1;
     let index = 0;
-    for (const tunnel of this._privateTunnels)
+    const privateTunnels = this._privateTunnels;
+    for (let i = 0; i < privateTunnels.length; i++)
     {
+      const tunnel = privateTunnels[i];
       if (tunnel.tunnelGroupType === TunnelGroupType.EXIT_TUNNELS && tunnel.splinePoints.length !== 0)
       {
         vec3.subtract(TARGET_VECTOR, tunnel.splinePoints[0].pos, agent.position);
@@ -749,8 +759,10 @@ export class ProcessLifetime extends IBehavior
     const potentialRotations = [];
     const tunnelIndex = [];
 
-    for (const tunnel of this._privateTunnels)
+    const privateTunnels = this._privateTunnels;
+    for (let j = 0; j < privateTunnels.length; j++)
     {
+      const tunnel = privateTunnels[j];
       if (tunnel.tunnelGroupType === TunnelGroupType.ENTRANCE_TUNNELS && tunnel.splinePoints.length !== 0)
       {
         const point = vec3.clone(tunnel.splinePoints[0].pos);
