@@ -400,7 +400,11 @@ export class EveChildLineSet extends EveSpaceObjectChild
       if (this.currentScreenSize >= this.minScreenSize) this._isVisible = true;
     }
     if (this.lineSet) this.lineSet.UpdateVisibility(updateContext, this.worldTransform);
-    for (const line of this.lines) line.UpdateVisibility(frustum, parentLod, this.worldTransform);
+    for (let i = 0; i < this.lines.length; i++)
+    {
+      const line = this.lines[i];
+      line.UpdateVisibility(frustum, parentLod, this.worldTransform);
+    }
   }
 
   /**
@@ -456,7 +460,11 @@ export class EveChildLineSet extends EveSpaceObjectChild
     this.CreateSpriteVertexDeclaration();
     this._ownerMaxSpeed = params.ownerMaxSpeed;
     let updateBounds = false;
-    for (const line of this.lines) updateBounds = line.Update(updateContext, params) || updateBounds;
+    for (let i = 0; i < this.lines.length; i++)
+    {
+      const line = this.lines[i];
+      updateBounds = line.Update(updateContext, params) || updateBounds;
+    }
     if (updateBounds) this.UpdateBoundingSphere(false);
     if (!this.IsUpdating()) return;
     if (this.renderType === EveChildLineSet.lineSetType.OBJECT_RENDER || this.renderType === EveChildLineSet.lineSetType.BOTH)

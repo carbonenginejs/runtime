@@ -400,8 +400,9 @@ export class TriPoolAllocator
     this._leases++;
 
     const floats = record.GetData();
-    for (const preset of layout.defaults)
+    for (let i = 0; i < layout.defaults.length; i++)
     {
+      const preset = layout.defaults[i];
       const values = preset.values;
 
       for (let index = 0; index < values.length; index++)
@@ -452,8 +453,9 @@ export class TriPoolAllocator
     this._objectPools.forEach(RewindObjectPool);
 
     let totalBytesAllocated = 0;
-    for (const chunk of this._chunks)
+    for (let i = 0; i < this._chunks.length; i++)
     {
+      const chunk = this._chunks[i];
       totalBytesAllocated += TriPoolAllocator._UsedBytes(chunk);
     }
 

@@ -357,8 +357,9 @@ export class Tr2VolumetricsRenderer extends IRoot
       component.GetFroxelFogSettings());
 
     const smoothness = this.logBlendingSmoothness;
-    for (const value of settings)
+    for (let i = 0; i < settings.length; i++)
     {
+      const value = settings[i];
       value.logThickness.value = Math.log1p(Number(value.thickness.value) * smoothness);
       value.logThickness.enabled = value.thickness.enabled;
     }

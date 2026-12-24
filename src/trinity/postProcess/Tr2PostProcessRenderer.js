@@ -59,6 +59,9 @@ const RENDER_TARGET = Tr2GpuUsage.RENDER_TARGET | Tr2GpuUsage.SHADER_RESOURCE;
 /** `MAX_LUTS` (Tr2PostProcessRenderer.h). */
 const MAX_LUTS = 4;
 
+/** The textures RenderTaa binds on its effect and lets go of afterwards. */
+const TAA_TEXTURE_NAMES = [ "CurrentFrame", "CurrentFrameOpaque", "AccumulationBuffer", "CooldownMap", "VelocityMap" ];
+
 /** Carbon's histogram tiling for dynamic exposure (cpp:33-35). */
 const HISTOGRAM_TILE_SIZE_X = 16;
 const HISTOGRAM_TILE_SIZE_Y = 16;
@@ -615,10 +618,16 @@ export class Tr2PostProcessRenderer extends IRoot
         this.tonemappingEffect.SetParameter__BufferAL("Exposure", null);
         this.tonemappingEffect.SetParameter__BufferAL("Histogram", null);
 
-        for (const handle of [ output, nonMsaaSource, upscaledSource, bloomTexture, exposure, histogramBuffer, sourceBuffer, depthMap, velocity, opaqueColor ])
-        {
-          release(handle);
-        }
+        release(output);
+        release(nonMsaaSource);
+        release(upscaledSource);
+        release(bloomTexture);
+        release(exposure);
+        release(histogramBuffer);
+        release(sourceBuffer);
+        release(depthMap);
+        release(velocity);
+        release(opaqueColor);
 
         esm.PopDepthStencilBuffer();
         esm.PopRenderTarget();
@@ -890,8 +899,9 @@ export class Tr2PostProcessRenderer extends IRoot
   RenderGenericEffects(effects, src, gpuResourcePool, renderContext, renderer)
   {
     let effectSrc = src;
-    for (const genericEffect of effects)
+    for (let i = 0; i < effects.length; i++)
     {
+      const genericEffect = effects[i];
       if (genericEffect.effect.quality > this.quality)
       {
         continue;
@@ -1757,20 +1767,8 @@ export class Tr2PostProcessRenderer extends IRoot
     const effect = this.taaEffect;
     const copy = this._taaCopyEffect;
 
-    for (const each of [ effect, copy ])
-    {
-      if (dynamicExposure)
-      {
-        each.SetParameter("ExposureAdjust", Math.pow(2, dynamicExposure.adjustment));
-        each.SetParameter("ExposureMiddleValue", dynamicExposure.middleValue);
-        each.SetParameter("ExposureInfluence", dynamicExposure.influence);
-        each.SetOption("DYNAMIC_EXPOSURE_TOGGLE", "DYNAMIC_EXPOSURE_ENABLED");
-      }
-      else
-      {
-        each.SetOption("DYNAMIC_EXPOSURE_TOGGLE", "DYNAMIC_EXPOSURE_DISABLED");
-      }
-    }
+    Tr2PostProcessRenderer._SetTaaExposure(effect, dynamicExposure);
+    Tr2PostProcessRenderer._SetTaaExposure(copy, dynamicExposure);
 
     // frame_count is a uint32_t, and that overload stores its bits (Tr2Effect.cpp:2103-2120).
     effect.SetParameter__UInt32("FrameIndex", frameCount);
@@ -1803,15 +1801,18 @@ export class Tr2PostProcessRenderer extends IRoot
     }
     finally
     {
-      for (const name of [ "CurrentFrame", "CurrentFrameOpaque", "AccumulationBuffer", "CooldownMap", "VelocityMap" ])
+      for (let i = 0; i < TAA_TEXTURE_NAMES.length; i++)
       {
-        effect.SetParameter__TextureAL(name, null);
+        effect.SetParameter__TextureAL(TAA_TEXTURE_NAMES[i], null);
       }
       setExposure(effect, null);
       copy.SetParameter__TextureAL("AccumulationBuffer", null);
       setExposure(copy, null);
 
-      for (const handle of [ accumulationBuffer0, accumulationBuffer1, cooldownBuffer, exposure ]) release(handle);
+      release(accumulationBuffer0);
+      release(accumulationBuffer1);
+      release(cooldownBuffer);
+      release(exposure);
     }
     GPU_REGION_END(renderContext);
   }
@@ -2417,6 +2418,27 @@ export class Tr2PostProcessRenderer extends IRoot
   {
     if (handle && handle.IsValid()) gpuResourcePool.Free(handle);
     return null;
+  }
+
+  /**
+   * Sets the TAA effect's exposure parameters and option from the dynamic exposure, or turns the option off.
+   *
+   * @param {Tr2Effect} effect The TAA or TAA copy effect.
+   * @param {object|null} dynamicExposure The dynamic exposure settings, or null.
+   */
+  static _SetTaaExposure(effect, dynamicExposure)
+  {
+    if (dynamicExposure)
+    {
+      effect.SetParameter("ExposureAdjust", Math.pow(2, dynamicExposure.adjustment));
+      effect.SetParameter("ExposureMiddleValue", dynamicExposure.middleValue);
+      effect.SetParameter("ExposureInfluence", dynamicExposure.influence);
+      effect.SetOption("DYNAMIC_EXPOSURE_TOGGLE", "DYNAMIC_EXPOSURE_ENABLED");
+    }
+    else
+    {
+      effect.SetOption("DYNAMIC_EXPOSURE_TOGGLE", "DYNAMIC_EXPOSURE_DISABLED");
+    }
   }
 
   /**

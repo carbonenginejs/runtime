@@ -177,8 +177,9 @@ export class EveInstancedMeshManagerInstanceBuffer
       this._buffer.UnmapForWriting(renderContext);
       this._mappedData = null;
     }
-    for (const buf of this._mappedRetiredBuffers)
+    for (let i = 0; i < this._mappedRetiredBuffers.length; i++)
     {
+      const buf = this._mappedRetiredBuffers[i];
       const renderContext = Tr2RenderContext_GetMainThreadRenderContext();
       buf.UnmapForWriting(renderContext);
     }
@@ -208,8 +209,9 @@ export class EveInstancedMeshManagerInstanceBuffer
     }
     this._regions.splice(0, used);
 
-    for (const retired of this._retiredBuffers)
+    for (let i = 0; i < this._retiredBuffers.length; i++)
     {
+      const retired = this._retiredBuffers[i];
       if (retired !== null)
       {
         retired.Destroy();

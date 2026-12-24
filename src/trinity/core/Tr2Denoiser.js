@@ -302,11 +302,10 @@ export class Tr2Denoiser extends INotify
 
       // Both blur effects hold the depth and normal buffers until here, so a
       // later pass cannot inherit them (`cpp:155-158`).
-      for (const effect of [ this._denoiseHoriz, this._denoiseVert ])
-      {
-        effect.SetParameter__TextureAL("DepthBuffer", null);
-        effect.SetParameter__TextureAL("NormalBuffer", null);
-      }
+      this._denoiseHoriz.SetParameter__TextureAL("DepthBuffer", null);
+      this._denoiseHoriz.SetParameter__TextureAL("NormalBuffer", null);
+      this._denoiseVert.SetParameter__TextureAL("DepthBuffer", null);
+      this._denoiseVert.SetParameter__TextureAL("NormalBuffer", null);
 
       this._parametersDirty = false;
       completed = true;
@@ -320,10 +319,10 @@ export class Tr2Denoiser extends INotify
       // Native locals release on every exit. Without these two temporary
       // handles returning to the pool, shadow rendering leaks two R8 targets
       // per frame, including at 4K.
-      for (const handle of [ source, estimate, mask, temp ])
-      {
-        if (handle && handle.IsValid()) gpuResourcePool.Free(handle);
-      }
+      if (source && source.IsValid()) gpuResourcePool.Free(source);
+      if (estimate && estimate.IsValid()) gpuResourcePool.Free(estimate);
+      if (mask && mask.IsValid()) gpuResourcePool.Free(mask);
+      if (temp && temp.IsValid()) gpuResourcePool.Free(temp);
       if (!completed && result && result.IsValid()) gpuResourcePool.Free(result);
     }
   }

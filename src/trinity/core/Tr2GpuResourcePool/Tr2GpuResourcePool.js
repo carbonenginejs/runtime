@@ -291,21 +291,36 @@ export class Tr2GpuResourcePool extends Tr2DeviceResource
     let dropped = 0;
     const currentFrame = Tr2RenderContext_GetMainThreadRenderContext().GetRecordingFrameNumber();
 
-    for (const list of [ this._tempTextures, this._persistentTextures, this._tempBuffers, this._persistentBuffers ])
+    dropped += Tr2GpuResourcePool._ClearUnusedIn(this._tempTextures, currentFrame, frameThreshold);
+    dropped += Tr2GpuResourcePool._ClearUnusedIn(this._persistentTextures, currentFrame, frameThreshold);
+    dropped += Tr2GpuResourcePool._ClearUnusedIn(this._tempBuffers, currentFrame, frameThreshold);
+    dropped += Tr2GpuResourcePool._ClearUnusedIn(this._persistentBuffers, currentFrame, frameThreshold);
+    return dropped;
+  }
+
+  /**
+   * Drops the records of one list last used more than frameThreshold frames before currentFrame, destroying the
+   * resource of each the pool alone holds.
+   *
+   * @param {Array<object>} list The records.
+   * @param {number} currentFrame The main context's recording frame.
+   * @param {number} frameThreshold How many frames a record may go unused.
+   * @returns {number} How many records were dropped.
+   */
+  static _ClearUnusedIn(list, currentFrame, frameThreshold)
+  {
+    let dropped = 0;
+    for (let index = list.length - 1; index >= 0; index -= 1)
     {
-      for (let index = list.length - 1; index >= 0; index -= 1)
-      {
-        const record = list[index];
+      const record = list[index];
 
-        if (currentFrame < frameThreshold + record.lastAccessFrame) continue;
+      if (currentFrame < frameThreshold + record.lastAccessFrame) continue;
 
-        record.poolOwned = false;
-        if (record.lockCount === 0) record.resource.Destroy();
-        list.splice(index, 1);
-        dropped += 1;
-      }
+      record.poolOwned = false;
+      if (record.lockCount === 0) record.resource.Destroy();
+      list.splice(index, 1);
+      dropped += 1;
     }
-
     return dropped;
   }
 

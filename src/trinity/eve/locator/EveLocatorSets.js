@@ -9,9 +9,6 @@ import { MatrixCopyFrom3x4 } from "../lights/lightConversion.js";
 import { Locator } from "./Locator.js";
 import { BlueStructureList } from "#exposure/BlueStructureList";
 
-/** Locator's struct members (Locator.js), copied by value. */
-const LOCATOR_FIELDS = [ "position", "direction", "scale", "boneIndex", "partTag" ];
-
 const UNIT_Y = vec3.fromValues(0, 1, 0);
 const POSE_BONE_SCRATCH = mat4.create();
 
@@ -114,7 +111,7 @@ export class EveLocatorSets extends IRoot
   {
     for (const locator of locators)
     {
-      this.locators.push(EveLocatorSets._copyLocator(locator));
+      this.locators.push(EveLocatorSets._copyLocator(locator, new Locator()));
     }
   }
 
@@ -183,28 +180,26 @@ export class EveLocatorSets extends IRoot
     // EveLocatorSets.h:58-68: Clear, Resize, then assign each record by value.
     this.locators.Clear();
     this.locators.Resize(locators.length);
-    for (let i = 0; i < locators.length; i++) this.locators[i] = EveLocatorSets._copyLocator(locators[i]);
+    for (let i = 0; i < locators.length; i++) EveLocatorSets._copyLocator(locators[i], this.locators[i]);
   }
 
   /**
-   * A Locator copied by value from a Locator or any record carrying its fields,
-   * as Carbon assigns `(Locator)locators[i]` (EveLocatorSets.h:58-68). A field
-   * the record lacks keeps Locator's default.
+   * Copies a Locator, or any record carrying its fields, by value into a Locator, as Carbon assigns
+   * `(Locator)locators[i]` (EveLocatorSets.h:58-68). A field the record lacks keeps the target's value: a new
+   * Locator's default.
    *
    * @param {object} source The locator to copy.
-   * @returns {Locator} The copy.
+   * @param {Locator} out The Locator written.
+   * @returns {Locator} `out`.
    */
-  static _copyLocator(source)
+  static _copyLocator(source, out)
   {
-    const locator = new Locator();
-    for (const name of LOCATOR_FIELDS)
-    {
-      if (!(name in source)) continue;
-      const value = source[name];
-      if (ArrayBuffer.isView(locator[name])) locator[name].set(value);
-      else locator[name] = value;
-    }
-    return locator;
+    if ("position" in source) out.position.set(source.position);
+    if ("direction" in source) out.direction.set(source.direction);
+    if ("scale" in source) out.scale.set(source.scale);
+    if ("boneIndex" in source) out.boneIndex = source.boneIndex;
+    if ("partTag" in source) out.partTag = source.partTag;
+    return out;
   }
 
   /**

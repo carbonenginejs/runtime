@@ -230,8 +230,9 @@ export class TriCurveSet extends IInitialize
    */
   Apply()
   {
-    for (const curve of this.curves)
+    for (let i = 0; i < this.curves.length; i++)
     {
+      const curve = this.curves[i];
       curve.UpdateValue(this.scaledTime);
     }
 
@@ -241,8 +242,9 @@ export class TriCurveSet extends IInitialize
     curveSetTime.looped = this._hasTimeRange && this._loopedTimeRange;
     curveSetTime.rangeMin = this._timeRangeMin;
     curveSetTime.rangeMax = this._timeRangeMax;
-    for (const binding of this.bindings)
+    for (let i = 0; i < this.bindings.length; i++)
     {
+      const binding = this.bindings[i];
       binding.CopyValueAt(curveSetTime);
     }
   }

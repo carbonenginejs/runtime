@@ -811,8 +811,9 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    */
   UpdateLights(parentTransform, bones, boneCount, activationStrength, boosterGain = 0)
   {
-    for (const light of this.lights)
+    for (let i = 0; i < this.lights.length; i++)
     {
+      const light = this.lights[i];
       const boneIndex = light.lightData.boneIndex;
       if (bones && boneIndex >= 0 && boneIndex < boneCount)
       {

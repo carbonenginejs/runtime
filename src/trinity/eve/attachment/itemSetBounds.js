@@ -97,8 +97,9 @@ export function GetItemSetAabb(out, staticBounds, boneBounds, bones = null, bone
 {
   box3.copy(out, staticBounds);
 
-  for (const entry of boneBounds)
+  for (let i = 0; i < boneBounds.length; i++)
   {
+    const entry = boneBounds[i];
     if (bones && entry.boneIndex < boneCount)
     {
       MatrixCopyFrom3x4(BONE_MATRIX, bones, entry.boneIndex);

@@ -211,8 +211,9 @@ export class EveSmartLightColorShareGroup extends EveSmartLightBaseGroup
       return;
     }
 
-    for (const group of this.lightGroups)
+    for (let i = 0; i < this.lightGroups.length; i++)
     {
+      const group = this.lightGroups[i];
       group.AddQuadsToQuadRenderer(placements, size, frustum, quadRenderer);
     }
   }
@@ -232,8 +233,9 @@ export class EveSmartLightColorShareGroup extends EveSmartLightBaseGroup
       return renderables;
     }
 
-    for (const group of this.lightGroups)
+    for (let i = 0; i < this.lightGroups.length; i++)
     {
+      const group = this.lightGroups[i];
       group.GetRenderables(renderables);
     }
     return renderables;
@@ -251,13 +253,15 @@ export class EveSmartLightColorShareGroup extends EveSmartLightBaseGroup
    */
   UpdateSyncronous__Distribution(updateContext, params, distribution)
   {
-    for (const group of this.lightGroups)
+    for (let i = 0; i < this.lightGroups.length; i++)
     {
+      const group = this.lightGroups[i];
       group.UpdateSyncronous__Distribution(updateContext, params, distribution);
     }
 
-    for (const attributeModifier of this.attributeModifiers)
+    for (let i = 0; i < this.attributeModifiers.length; i++)
     {
+      const attributeModifier = this.attributeModifiers[i];
       attributeModifier.UpdateSyncronous(updateContext, params, 1);
     }
   }
@@ -281,8 +285,9 @@ export class EveSmartLightColorShareGroup extends EveSmartLightBaseGroup
     const colorValues = statics._colorValues;
     vec3.set(colorValues, groupColor[0], groupColor[1], groupColor[2]);
 
-    for (const attributeModifier of this.attributeModifiers)
+    for (let i = 0; i < this.attributeModifiers.length; i++)
     {
+      const attributeModifier = this.attributeModifiers[i];
       attributeModifier.ProcessAttributeModifier(
         colorValues,
         statics._defaultPlacement,
@@ -294,8 +299,9 @@ export class EveSmartLightColorShareGroup extends EveSmartLightBaseGroup
     const sharedColor = statics._sharedColor;
     vec4.set(sharedColor, colorValues[0], colorValues[1], colorValues[2], this.customColor[3]);
 
-    for (const group of this.lightGroups)
+    for (let i = 0; i < this.lightGroups.length; i++)
     {
+      const group = this.lightGroups[i];
       group.SetColor(sharedColor);
       group.UpdateAsyncronous__Distribution(updateContext, params, distribution);
     }
@@ -388,8 +394,9 @@ export class EveSmartLightColorShareGroup extends EveSmartLightBaseGroup
    */
   UpdateVisibility(updateContext, parentTransform, parentLod)
   {
-    for (const group of this.lightGroups)
+    for (let i = 0; i < this.lightGroups.length; i++)
     {
+      const group = this.lightGroups[i];
       group.UpdateVisibility(updateContext, parentTransform, parentLod);
     }
   }

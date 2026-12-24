@@ -101,6 +101,9 @@ const BLACK_REFLECTION_CORRECTION_MAP_PATH = "res:/texture/global/black.dds";
  */
 const SubSurfaceScatteringMode = { NONE: 0, TR2SSSSS: 1, SKIN_SCATTER: 2 };
 
+/** The batch types subsurface scattering gathers, in order. */
+const SUBSURFACE_BATCH_TYPES = [ TriBatchType.TRIBATCHTYPE_OPAQUE, TriBatchType.TRIBATCHTYPE_DECAL ];
+
 // Ours, with no Carbon exposure: registered under its own name so a setting can name it (meta.setting `enum`).
 blue.enums.Create("SubSurfaceScatteringMode", SubSurfaceScatteringMode, {
   members: [
@@ -1191,8 +1194,9 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
         EveSpaceSceneRenderDriver._TimeSectionStop(this._timers.ui3d, ui3dSection, renderContext);
 
         // cpp:605-612: each tools scene updates when it is updateable, then renders.
-        for (const toolScene of this.toolsScenes)
+        for (let i = 0; i < this.toolsScenes.length; i++)
         {
+          const toolScene = this.toolsScenes[i];
           const updateable = BeClasses.DynamicCast(toolScene, ITr2Updateable);
           if (updateable !== null) updateable.Update(realTime, simTime);
           toolScene.Render(renderContext);
@@ -1320,7 +1324,11 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
   _BeginRenderPass(esm, colorAttachments, depthAttachment)
   {
     let index = 0;
-    for (const colorAttachment of colorAttachments) esm.SetRenderTarget(index++, colorAttachment);
+    for (let i = 0; i < colorAttachments.length; i++)
+    {
+      const colorAttachment = colorAttachments[i];
+      esm.SetRenderTarget(index++, colorAttachment);
+    }
 
     // Generously assuming max 4 render targets, as Carbon's comment says.
     const maxRenderTargets = 4;
@@ -1411,8 +1419,9 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
       // as not asked for.
       this.scene.instancedMeshManager.CollectMeshes(this.scene.componentRegistry);
       const instancedBatches = [];
-      for (const batchType of EveSpaceSceneRenderDriver._instancedBatchTypes)
+      for (let i = 0; i < EveSpaceSceneRenderDriver._instancedBatchTypes.length; i++)
       {
+        const batchType = EveSpaceSceneRenderDriver._instancedBatchTypes[i];
         const accumulator = map ? map.GetAccumulator(batchType) : null;
         if (accumulator) instancedBatches.push([ batchType, accumulator ]);
       }
@@ -1686,7 +1695,11 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
           store.RegisterVariable__TextureAL("EveSceneFroxelFogMap", new Tr2TextureAL());
           store.RegisterVariable__TextureAL("EveSceneFogVolumeMap", new Tr2TextureAL());
           // Native handle destruction ignores an empty return (Tr2GpuResourcePool.h:180-187).
-          for (const volume of volumes) if (volume.IsValid()) this._gpuResourcePool.Free(volume);
+          for (let i = 0; i < volumes.length; i++)
+          {
+            const volume = volumes[i];
+            if (volume.IsValid()) this._gpuResourcePool.Free(volume);
+          }
         }
       }
 
@@ -1916,12 +1929,13 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
     const subsurface = this._subsurfaceBatches;
     subsurface.Clear();
     const batches = subsurface.GetBatches(), gdprBatches = subsurface.GetGdprBatches();
-    for (const batchType of [ TriBatchType.TRIBATCHTYPE_OPAQUE, TriBatchType.TRIBATCHTYPE_DECAL ])
+    for (let i = 0; i < SUBSURFACE_BATCH_TYPES.length; i++)
     {
-      const accumulator = map.GetAccumulator(batchType);
+      const accumulator = map.GetAccumulator(SUBSURFACE_BATCH_TYPES[i]);
       if (accumulator === null) continue;
-      for (const batch of accumulator.GetBatches()) batches.push(batch);
-      for (const batch of accumulator.GetGdprBatches()) gdprBatches.push(batch);
+      const sourceBatches = accumulator.GetBatches(), sourceGdprBatches = accumulator.GetGdprBatches();
+      for (let j = 0; j < sourceBatches.length; j++) batches.push(sourceBatches[j]);
+      for (let j = 0; j < sourceGdprBatches.length; j++) gdprBatches.push(sourceGdprBatches[j]);
     }
     return subsurface;
   }

@@ -450,8 +450,9 @@ export class EveComponentRegistry extends IRoot
   {
     const collection = this.GetComponentCollection(componentName);
     if (!collection) return;
-    for (const component of collection.collection)
+    for (let i = 0; i < collection.collection.length; i++)
     {
+      const component = collection.collection[i];
       processor(component);
     }
   }
@@ -469,8 +470,9 @@ export class EveComponentRegistry extends IRoot
   {
     const collection = this.GetComponentCollection(componentName);
     if (!collection) return;
-    for (const component of collection.collection)
+    for (let i = 0; i < collection.collection.length; i++)
     {
+      const component = collection.collection[i];
       if (processor(component)) return;
     }
   }

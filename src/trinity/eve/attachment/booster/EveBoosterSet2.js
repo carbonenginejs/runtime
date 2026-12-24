@@ -658,8 +658,9 @@ export class EveBoosterSet2 extends IInitialize
       return false;
     }
     let updated = false;
-    for (const renderable of this.instances)
+    for (let i = 0; i < this.instances.length; i++)
     {
+      const renderable = this.instances[i];
       updated = renderable.UpdateTrails(deltaTime, time) || updated;
     }
     this.trails.Update(time);
@@ -1034,14 +1035,16 @@ export class EveBoosterSet2 extends IInitialize
     {
       // Registers with trinity on first use and renews it (Tr2DeviceResource.IsGood). Its renderables draw from the buffers preparing builds.
       this.IsGood();
-      for (const renderable of this.instances)
+      for (let i = 0; i < this.instances.length; i++)
       {
+        const renderable = this.instances[i];
         renderable.UpdateVisibility(updateContext);
       }
       if (this.glows)
       {
-        for (const renderable of this.instances)
+        for (let i = 0; i < this.instances.length; i++)
         {
+          const renderable = this.instances[i];
           if (this.glows.UpdateVisibility(updateContext, renderable.GetParentTransform(), null, 0))
           {
             this._glowsVisible = true;
@@ -1085,8 +1088,9 @@ export class EveBoosterSet2 extends IInitialize
       return;
     }
 
-    for (const renderable of this.instances)
+    for (let i = 0; i < this.instances.length; i++)
     {
+      const renderable = this.instances[i];
       if (renderable.boostersVisible || !this.flareLodEnabled)
       {
         this.glows.AddBoosterGlowToQuadRenderer(quadRenderer, renderable.GetParentTransform(), renderable.overallIntensity, this.warpIntensity);
@@ -1110,8 +1114,9 @@ export class EveBoosterSet2 extends IInitialize
     {
       return out;
     }
-    for (const renderable of this.instances)
+    for (let i = 0; i < this.instances.length; i++)
     {
+      const renderable = this.instances[i];
       renderable.GetRenderables(out);
     }
     return out;

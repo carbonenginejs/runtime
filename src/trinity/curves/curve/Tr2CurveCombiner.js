@@ -110,8 +110,9 @@ export class Tr2CurveCombiner extends ITriCurveLength
       const childValue = vec3.alloc();
       try
       {
-        for (const curve of this.curves)
+        for (let i = 0; i < this.curves.length; i++)
         {
+          const curve = this.curves[i];
           vec3.zero(childValue);
           curve.Update__Ticks(time, childValue);
           vec3.add(sum, sum, childValue);

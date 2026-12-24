@@ -806,6 +806,9 @@ export class TriDevice extends ITriDevice
   /** Carbon's tick cookie, `TRINITY` (`TriDevice.cpp:148`); an alias of the module constant. */
   static TICK_COOKIE = TRINITY;
 
+  /** The copy of curveSets Update walks, reused across frames. */
+  static _curveSetsScratch = [];
+
   // ==========================================================================
   // THE DEVICE LIFECYCLE. Source: TriDevice.cpp:230-341, :480-487, :669-691,
   // :1019-1060, and TriDeviceStub.cpp:16-37 for the headless backend.
@@ -1432,14 +1435,23 @@ export class TriDevice extends ITriDevice
    */
   Update(realTime, simTime)
   {
-    for (const curveSet of [ ...this.curveSets ])
+    // Carbon updates a copy, since a finishing curve set may add curve sets (TriDevice.cpp:452-463); the copy reuses one
+    // array.
+    const copy = TriDevice._curveSetsScratch;
+    const count = this.curveSets.length;
+    for (let i = 0; i < count; i++) copy[i] = this.curveSets[i];
+    for (let i = 0; i < count; i++)
     {
-      curveSet.Update__RealTimeSimTime(realTime, simTime);
+      copy[i].Update__RealTimeSimTime(realTime, simTime);
+      copy[i] = null;
     }
 
-    const remaining = this.curveSets.filter(curveSet => curveSet.IsPlaying());
-    this.curveSets.Clear();
-    for (const curveSet of remaining) this.curveSets.push(curveSet);
+    // Carbon removes the curve sets that stopped, in place (TriDevice.cpp:465-475).
+    for (let i = 0; i < this.curveSets.length;)
+    {
+      if (!this.curveSets[i].IsPlaying()) this.curveSets.Remove(i);
+      else i++;
+    }
     return this;
   }
 

@@ -61,15 +61,17 @@ export class Tr2AccumulatedGenericEffects
       }
     }
 
-    for (const src of sources)
+    for (let i = 0; i < sources.length; i++)
     {
+      const src = sources[i];
       if (src.intensity <= 0)
       {
         continue;
       }
 
-      for (const effect of src.genericEffects)
+      for (let j = 0; j < src.genericEffects.length; j++)
       {
+        const effect = src.genericEffects[j];
         if (effect === null || !effect.IsActive())
         {
           continue;
@@ -109,8 +111,9 @@ export class Tr2AccumulatedGenericEffects
   {
     const buckets = Tr2AccumulatedGenericEffects._populateBuckets(postprocess, sources);
 
-    for (const bucket of buckets)
+    for (let i = 0; i < buckets.length; i++)
     {
+      const bucket = buckets[i];
       let remainingWeight = 1.0;
 
       bucket.effects.sort((a, b) => b.priority - a.priority);
@@ -153,17 +156,20 @@ export class Tr2AccumulatedGenericEffects
       }
     }
 
-    for (const effects of postprocess.genericEffects.effects)
+    for (let i = 0; i < postprocess.genericEffects.effects.length; i++)
     {
+      const effects = postprocess.genericEffects.effects[i];
       effects.length = 0;
     }
 
-    for (const bucket of buckets)
+    for (let i = 0; i < buckets.length; i++)
     {
+      const bucket = buckets[i];
       postprocess.genericEffects.effects[bucket.instance.effect.executionSlot].push(bucket.instance);
     }
-    for (const each of postprocess.genericEffects.effects)
+    for (let i = 0; i < postprocess.genericEffects.effects.length; i++)
     {
+      const each = postprocess.genericEffects.effects[i];
       // Array.prototype.sort is stable and std::sort is not: effects of equal order may draw in another order in Carbon.
       each.sort((a, b) => a.effect.order - b.effect.order);
     }

@@ -403,9 +403,21 @@ export class EveMultiEffect extends IListNotify
   UpdateSyncronous(updateContext)
   {
     const time = updateContext.GetTime();
-    for (const curveSet of this.curveSets) curveSet.Update__RealTimeSimTime(time, time);
-    for (const controller of this.controllers) controller.Update(0.5);
-    for (const binding of this.bindings) binding.Update(time);
+    for (let i = 0; i < this.curveSets.length; i++)
+    {
+      const curveSet = this.curveSets[i];
+      curveSet.Update__RealTimeSimTime(time, time);
+    }
+    for (let i = 0; i < this.controllers.length; i++)
+    {
+      const controller = this.controllers[i];
+      controller.Update(0.5);
+    }
+    for (let i = 0; i < this.bindings.length; i++)
+    {
+      const binding = this.bindings[i];
+      binding.Update(time);
+    }
   }
 
   /**

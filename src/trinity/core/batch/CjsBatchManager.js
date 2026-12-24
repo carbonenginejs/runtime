@@ -43,6 +43,9 @@ export class CjsBatchManager
   /** The registered scene-global collectors by name. */
   _collectors = new Map();
 
+  /** The collectors in registration order, for the per-frame walk. */
+  _collectorList = [];
+
   /** The batch types collected, set at construction. */
   _batchTypes = null;
 
@@ -128,6 +131,7 @@ export class CjsBatchManager
     if (typeof name !== "string" || !name) fail("collector requires a non-empty string name");
     if (this._collectors.has(name)) fail(`collector "${name}" is already registered`);
     this._collectors.set(name, collector);
+    this._collectorList.push(collector);
     return this;
   }
 
@@ -211,9 +215,9 @@ export class CjsBatchManager
     const store = renderContext ? renderContext.GetTriPoolAllocator() : null;
     if (store) batchMap.SetTriPoolAllocator(store);
 
-    for (const collector of this._collectors.values())
+    for (let i = 0; i < this._collectorList.length; i++)
     {
-      collector.Collect(renderables ?? [], batchMap, reason);
+      this._collectorList[i].Collect(renderables ?? [], batchMap, reason);
     }
 
     const collectsTransparent = this._batchTypes.includes(TRANSPARENT);
@@ -224,8 +228,9 @@ export class CjsBatchManager
       const poolAccumulator = batchMap.GetAccumulator(TriBatchType.TRIBATCHTYPE_OPAQUE)
         ?? batchMap.GetAccumulator(this._batchTypes[0]);
 
-      for (const renderable of renderables)
+      for (let i = 0; i < renderables.length; i++)
       {
+        const renderable = renderables[i];
         if (!renderable) continue;
 
         const producer = this._ProducerFor(renderable);
@@ -239,8 +244,9 @@ export class CjsBatchManager
         }
         else
         {
-          for (const batchType of this._batchTypes)
+          for (let j = 0; j < this._batchTypes.length; j++)
           {
+            const batchType = this._batchTypes[j];
             if (batchType === TRANSPARENT) continue;
             renderable.GetBatches(
               batchMap.GetAccumulator(batchType), batchType, perObjectData, reason);

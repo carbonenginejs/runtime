@@ -315,8 +315,9 @@ export class EveSmartLightPointLight extends EveSmartLightBaseGroup
     this._activationStrength = params.activationStrength;
     mat4.copy(this._worldTransform, params.localToWorldTransform);
 
-    for (const attributeModifier of this.attributeModifiers)
+    for (let i = 0; i < this.attributeModifiers.length; i++)
     {
+      const attributeModifier = this.attributeModifiers[i];
       attributeModifier.UpdateSyncronous(updateContext, params, 1);
     }
 

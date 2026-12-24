@@ -261,8 +261,9 @@ export class Tr2ShLightingManager extends IRoot
 
     const maxLight = vec3.maxComponentCarbon(this._sunColor);
 
-    for (const source of this._sources)
+    for (let i = 0; i < this._sources.length; i++)
     {
+      const source = this._sources[i];
       const radius = readFloat(source.radius);
 
       if (radius <= 0)
@@ -282,8 +283,9 @@ export class Tr2ShLightingManager extends IRoot
     // Carbon calls GetLight on every m_lights entry (cpp:424-431); ours
     // returns Carbon's three out-params as one record (Tr2Light.GetLight).
     const lightScratch = Tr2ShLightingManager._lightScratch;
-    for (const light of this.lights)
+    for (let i = 0; i < this.lights.length; i++)
     {
+      const light = this.lights[i];
       const { position, radius, color } = light.GetLight(lightScratch);
 
       const data = Tr2ShLightingManager._sourceRecord(sourceData, count++);
@@ -353,8 +355,9 @@ export class Tr2ShLightingManager extends IRoot
     const basis = Tr2ShLightingManager._basisScratch;
     const direction = Tr2ShLightingManager._directionScratch;
 
-    for (const source of this._sourceData)
+    for (let i = 0; i < this._sourceData.length; i++)
     {
+      const source = this._sourceData[i];
       if (source.radius < cutoffRadius * source.cutoffMultiplier)
       {
         continue;

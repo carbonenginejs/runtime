@@ -27,6 +27,12 @@ export class TriRenderBatchMap
    */
   accumulators = new Map();
 
+  /** The accumulators in insertion order, for the per-frame walks. */
+  _accumulatorList = [];
+
+  /** The accumulators indexed by TriBatchType, for the per-frame lookups; a type not collected has no entry. */
+  _accumulatorByType = [];
+
   // batchTypes: iterable of TriBatchType values to collect. createAccumulator:
   // optional (batchType) => accumulator factory. The default matches Carbon's
   // key-generator selection: order-preserving for TRANSPARENT (the producer
@@ -46,7 +52,10 @@ export class TriRenderBatchMap
       batchType === TriBatchType.TRIBATCHTYPE_TRANSPARENT ? DefaultKeyGenerator : EffectKeyGenerator));
     for (const batchType of batchTypes)
     {
-      this.accumulators.set(batchType, factory(batchType));
+      const accumulator = factory(batchType);
+      this.accumulators.set(batchType, accumulator);
+      this._accumulatorList.push(accumulator);
+      this._accumulatorByType[batchType] = accumulator;
     }
   }
 
@@ -58,7 +67,7 @@ export class TriRenderBatchMap
    */
   GetAccumulator(batchType)
   {
-    return this.accumulators.get(batchType) ?? null;
+    return this._accumulatorByType[batchType] ?? null;
   }
 
   // Bind the per-object-data store (from the render context) onto every
@@ -74,9 +83,9 @@ export class TriRenderBatchMap
    */
   SetTriPoolAllocator(store)
   {
-    for (const accumulator of this.accumulators.values())
+    for (let i = 0; i < this._accumulatorList.length; i++)
     {
-      accumulator.SetTriPoolAllocator(store);
+      this._accumulatorList[i].SetTriPoolAllocator(store);
     }
 
     return this;
@@ -133,7 +142,7 @@ export class TriRenderBatchMap
    */
   Finalize()
   {
-    for (const accumulator of this.accumulators.values()) accumulator.Finalize();
+    for (let i = 0; i < this._accumulatorList.length; i++) this._accumulatorList[i].Finalize();
   }
 
   /**
@@ -142,7 +151,7 @@ export class TriRenderBatchMap
    */
   Clear()
   {
-    for (const accumulator of this.accumulators.values()) accumulator.Clear();
+    for (let i = 0; i < this._accumulatorList.length; i++) this._accumulatorList[i].Clear();
   }
 
   /**

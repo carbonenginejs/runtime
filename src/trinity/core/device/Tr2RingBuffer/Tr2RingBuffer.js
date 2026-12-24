@@ -87,6 +87,9 @@ export class Tr2RingBuffer extends ITr2GpuBuffer
   /** One arena per data type, as Carbon's typed `GetInstance` gives. */
   static _instances = new Map();
 
+  /** The rings of _instances in creation order, for the per-frame walks. */
+  static _instanceList = [];
+
   /**
    * m_name
    *
@@ -244,6 +247,7 @@ export class Tr2RingBuffer extends ITr2GpuBuffer
     created.Resize(INITIAL_SIZE);
 
     Tr2RingBuffer._instances.set(key, created);
+    Tr2RingBuffer._instanceList.push(created);
 
     return created;
   }
@@ -261,6 +265,7 @@ export class Tr2RingBuffer extends ITr2GpuBuffer
       ring.Destruct();
     }
     Tr2RingBuffer._instances.clear();
+    Tr2RingBuffer._instanceList.length = 0;
   }
 
   /**
@@ -276,7 +281,8 @@ export class Tr2RingBuffer extends ITr2GpuBuffer
    */
   static prepareInstances(renderContext)
   {
-    for (const ring of Tr2RingBuffer._instances.values()) ring.PrepareBuffer(renderContext);
+    const rings = Tr2RingBuffer._instanceList;
+    for (let i = 0; i < rings.length; i++) rings[i].PrepareBuffer(renderContext);
   }
 
   /**
@@ -289,7 +295,8 @@ export class Tr2RingBuffer extends ITr2GpuBuffer
    */
   static setInstanceFrameNumbers(recordingFrame, completedFrame)
   {
-    for (const ring of Tr2RingBuffer._instances.values()) ring.SetFrameNumbers(recordingFrame, completedFrame);
+    const rings = Tr2RingBuffer._instanceList;
+    for (let i = 0; i < rings.length; i++) rings[i].SetFrameNumbers(recordingFrame, completedFrame);
   }
 
   /**
@@ -384,8 +391,9 @@ export class Tr2RingBuffer extends ITr2GpuBuffer
    */
   PrepareBuffer(renderContext)
   {
-    for (const region of this._dirtyRegions)
+    for (let i = 0; i < this._dirtyRegions.length; i++)
     {
+      const region = this._dirtyRegions[i];
       if (!region.size) continue;
 
       if (this._buffer) this._buffer.UpdateBuffer(
@@ -423,8 +431,9 @@ export class Tr2RingBuffer extends ITr2GpuBuffer
     const completed = Math.min(completedFrame, recordingFrame - 2);
     let consumed = 0;
 
-    for (const region of this._lockedRegions)
+    for (let i = 0; i < this._lockedRegions.length; i++)
     {
+      const region = this._lockedRegions[i];
       if (region.frame > completed) break;
 
       this.tail = region.tail;

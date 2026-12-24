@@ -137,8 +137,9 @@ export class Tr2OcclusionBuffer extends Tr2DeviceResource
     this.KeepAlive();
     let success = true;
 
-    for (const offset of this.clear)
+    for (let i = 0; i < this.clear.length; i++)
     {
+      const offset = this.clear[i];
       // Carbon's float overload (EveOccluder.cpp:46): slot 0's offset is a whole float.
       Tr2VariableStore.globalStore().RegisterVariableType("OcclusionBufferOffset", TriVariableContentType.TRIVARIABLE_FLOAT).SetValue(bitsAsFloat(offset));
       success = Tr2Renderer.runComputeShader(this.management, "Clear", 1, 1, 1, renderContext) && success;

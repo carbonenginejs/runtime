@@ -800,8 +800,9 @@ export class EveBoosterSet2Renderable extends ITr2Renderable
     const radius = sph3.radius(
       this.GetBoundingSphere(EveBoosterSet2Renderable._boundsSphere)
     );
-    for (const position of this._trailsControlPositions)
+    for (let i = 0; i < this._trailsControlPositions.length; i++)
     {
+      const position = this._trailsControlPositions[i];
       for (let axis = 0; axis < 3; axis++)
       {
         this.trailsBoundsMin[axis] = Math.min(

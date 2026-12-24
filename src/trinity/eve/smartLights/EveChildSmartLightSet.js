@@ -151,8 +151,9 @@ export class EveChildSmartLightSet extends EveSpaceObjectChild
       this.distribution.UpdateSyncronous(updateContext, params);
     }
 
-    for (const group of this.lightGroups)
+    for (let i = 0; i < this.lightGroups.length; i++)
     {
+      const group = this.lightGroups[i];
       group.UpdateSyncronous__Distribution(updateContext, params, this.distribution);
     }
   }
@@ -172,8 +173,9 @@ export class EveChildSmartLightSet extends EveSpaceObjectChild
       this.distribution.UpdateAsyncronous(updateContext, params);
     }
 
-    for (const group of this.lightGroups)
+    for (let i = 0; i < this.lightGroups.length; i++)
     {
+      const group = this.lightGroups[i];
       group.UpdateAsyncronous__Distribution(updateContext, params, this.distribution);
     }
   }
@@ -191,8 +193,9 @@ export class EveChildSmartLightSet extends EveSpaceObjectChild
   {
     if (this.distribution && this.display)
     {
-      for (const group of this.lightGroups)
+      for (let i = 0; i < this.lightGroups.length; i++)
       {
+        const group = this.lightGroups[i];
         group.UpdateVisibility(updateContext, parentTransform, parentLod);
       }
     }
@@ -326,8 +329,9 @@ export class EveChildSmartLightSet extends EveSpaceObjectChild
   {
     if (this.distribution && this.display)
     {
-      for (const group of this.lightGroups)
+      for (let i = 0; i < this.lightGroups.length; i++)
       {
+        const group = this.lightGroups[i];
         group.GetRenderables(renderables);
       }
     }
@@ -415,8 +419,9 @@ export class EveChildSmartLightSet extends EveSpaceObjectChild
     {
       const placements = this.distribution.GetPlacementData();
       const size = Number(this.distribution.GetNumberOfPlacements());
-      for (const group of this.lightGroups)
+      for (let i = 0; i < this.lightGroups.length; i++)
       {
+        const group = this.lightGroups[i];
         group.AddQuadsToQuadRenderer(placements, size, frustum, quadRenderer);
       }
     }

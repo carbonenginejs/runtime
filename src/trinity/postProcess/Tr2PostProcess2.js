@@ -159,8 +159,9 @@ export class Tr2PostProcess2 extends IRoot
     if (qualitySetting < Tr2PostProcess2.LOW) return container;
     container.length = 0;
     if (Tr2PostProcess2.IsEffectActive(this.lut)) container.push(this.lut);
-    for (const lut of this.luts)
+    for (let i = 0; i < this.luts.length; i++)
     {
+      const lut = this.luts[i];
       if (Tr2PostProcess2.IsEffectActive(lut)) container.push(lut);
     }
     container.sort((a, b) => Number(a.influence) - Number(b.influence));

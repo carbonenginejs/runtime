@@ -315,8 +315,9 @@ export class EveSmartLightAttributeModifierExpressionBucket extends EveSmartLigh
     this.finalAttributeMultiplier = activationMultiplier * this.attributeMultiplier * this.activationValue;
     this.playTime += updateContext.GetDeltaT();
 
-    for (const attributeModifier of this.attributeModifiers)
+    for (let i = 0; i < this.attributeModifiers.length; i++)
     {
+      const attributeModifier = this.attributeModifiers[i];
       attributeModifier.UpdateSyncronous(updateContext, params, activationMultiplier);
     }
 

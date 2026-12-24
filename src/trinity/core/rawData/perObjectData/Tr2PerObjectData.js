@@ -334,7 +334,12 @@ export class Tr2PerObjectData
 
     if (owned)
     {
-      for (const payload of owned.GetPayloads()) uploaded += Tr2PerObjectData._setPayloadToDevice(payload, buffers, mask, renderContext);
+      const payloads = owned.GetPayloads();
+      for (let i = 0; i < payloads.length; i++)
+      {
+        const payload = payloads[i];
+        uploaded += Tr2PerObjectData._setPayloadToDevice(payload, buffers, mask, renderContext);
+      }
       return uploaded;
     }
 

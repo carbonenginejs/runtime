@@ -144,8 +144,9 @@ export class EveSmartLightAttributeModifierCameraDependency extends EveSmartLigh
     if (activationValue !== 0)
     {
       const childStrength = activationValue * modifierStrength * this.attributeMultiplier;
-      for (const attributeModifier of this.attributeModifiers)
+      for (let i = 0; i < this.attributeModifiers.length; i++)
       {
+        const attributeModifier = this.attributeModifiers[i];
         attributeModifier.ProcessAttributeModifier(attribute, placement, entityPosition, entityDirection, childStrength);
       }
     }

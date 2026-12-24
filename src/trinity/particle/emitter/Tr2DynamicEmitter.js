@@ -268,8 +268,9 @@ export class Tr2DynamicEmitter extends ITr2GenericEmitter
         {
           break;
         }
-        for (const generator of this.generators)
+        for (let i = 0; i < this.generators.length; i++)
         {
+          const generator = this.generators[i];
           generator.Generate(position, velocity, particleIndex);
         }
         this.particleSystem.EndSpawnParticle();

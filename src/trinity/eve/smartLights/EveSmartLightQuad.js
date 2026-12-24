@@ -236,8 +236,9 @@ export class EveSmartLightQuad extends EveSmartLightBaseGroup
       }
     }
 
-    for (const attributeModifier of this.attributeModifiers)
+    for (let i = 0; i < this.attributeModifiers.length; i++)
     {
+      const attributeModifier = this.attributeModifiers[i];
       attributeModifier.UpdateSyncronous(updateContext, params, 1);
     }
   }
@@ -337,8 +338,9 @@ export class EveSmartLightQuad extends EveSmartLightBaseGroup
         const strength = this._activationStrength;
         vec3.set(color, groupColor[0] * strength, groupColor[1] * strength, groupColor[2] * strength);
 
-        for (const attributeModifier of this.attributeModifiers)
+        for (let i = 0; i < this.attributeModifiers.length; i++)
         {
+          const attributeModifier = this.attributeModifiers[i];
           attributeModifier.ProcessAttributeModifier(color, placement, worldPosition, direction, strength);
         }
 

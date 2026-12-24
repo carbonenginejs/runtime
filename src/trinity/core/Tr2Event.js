@@ -57,7 +57,11 @@ export class Tr2Event
   Broadcast(...args)
   {
     this.listeners = this.listeners.filter(entry => entry.owner.deref() !== undefined);
-    for (const entry of this.listeners) Tr2Event.methodWrapper(entry.owner.deref(), entry.callback, ...args);
+    for (let i = 0; i < this.listeners.length; i++)
+    {
+      const entry = this.listeners[i];
+      Tr2Event.methodWrapper(entry.owner.deref(), entry.callback, ...args);
+    }
   }
 
   /**

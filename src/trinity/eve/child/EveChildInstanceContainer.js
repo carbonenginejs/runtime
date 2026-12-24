@@ -777,8 +777,9 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
       func(this._source);
       return;
     }
-    for (const instance of this.instances)
+    for (let i = 0; i < this.instances.length; i++)
     {
+      const instance = this.instances[i];
       if (instance) func(instance);
     }
   }

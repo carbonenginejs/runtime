@@ -1610,7 +1610,11 @@ export class Tr2PostProcessAttributes extends IRoot
     }
     // GetResult (PriorityBlend.h:147-163): the total takes all four slots; the empty ones hold 0.
     const total = values[0].weight + values[1].weight + values[2].weight + values[3].weight;
-    if (total > 0) for (const item of values) item.weight /= total;
+    if (total > 0) for (let k = 0; k < values.length; k++)
+    {
+      const item = values[k];
+      item.weight /= total;
+    }
     const result = values.slice(0, count);
     Tr2PostProcessAttributes.EndDebug(observer, result);
     return result;
@@ -1630,8 +1634,9 @@ export class Tr2PostProcessAttributes extends IRoot
   static MergeInto(postProcess, sources, debugObserver = null)
   {
     const values = new Map();
-    for (const name of Tr2PostProcessAttributes.AttributeNames)
+    for (let i = 0; i < Tr2PostProcessAttributes.AttributeNames.length; i++)
     {
+      const name = Tr2PostProcessAttributes.AttributeNames[i];
       if (name !== "lutPath") values.set(name, Tr2PostProcessAttributes.Accumulate(name, sources, undefined, debugObserver));
     }
     values.set("depthOfFieldForegroundBlurNeeded", Tr2PostProcessAttributes.Accumulate("depthOfFieldForegroundBlurNeeded", sources, true, debugObserver));
@@ -1720,8 +1725,9 @@ export class Tr2PostProcessAttributes extends IRoot
     }
 
     const lutIntensity = value("lutIntensity");
-    for (const lut of lutPaths)
+    for (let i = 0; i < lutPaths.length; i++)
     {
+      const lut = lutPaths[i];
       const effect = new Tr2PPLutEffect();
       effect.influence = lut.weight * lutIntensity;
       effect.path = lut.value;

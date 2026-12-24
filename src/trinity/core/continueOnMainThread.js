@@ -62,8 +62,9 @@ export function ExecuteMainThreadActions()
         const swapped = actionsToProcess;
         actionsToProcess = mainThreadActions;
         mainThreadActions = swapped;
-        for (const action of actionsToProcess)
+        for (let i = 0; i < actionsToProcess.length; i++)
         {
+          const action = actionsToProcess[i];
           action();
         }
         actionsToProcess.length = 0;

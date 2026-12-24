@@ -292,8 +292,9 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    */
   UpdateSyncronous(updateContext, params)
   {
-    for (const generator of this.placementGenerators)
+    for (let i = 0; i < this.placementGenerators.length; i++)
     {
+      const generator = this.placementGenerators[i];
       generator.UpdateSyncronous(updateContext, params, this);
       if (generator.IsRequestingRegeneration())
       {
@@ -324,8 +325,9 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
       this._applyBoneTransform(placement, params);
 
       let entityKilled = false;
-      for (const modifier of this.lifetimeModifiers)
+      for (let i = 0; i < this.lifetimeModifiers.length; i++)
       {
+        const modifier = this.lifetimeModifiers[i];
         const event = modifier.ProcessDistributionModifier(placement, deltaTime, params);
         if (event !== DistributionEntityLifeTimeEvent.DO_NOTHING)
         {
@@ -359,8 +361,9 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
     // is 0, so an empty distribution's centre is NaN.
     vec3.scale(this._placementDataCenter, this._placementDataCenter, 1 / this.placementData.length);
 
-    for (const spawner of this.spawnTriggers)
+    for (let i = 0; i < this.spawnTriggers.length; i++)
     {
+      const spawner = this.spawnTriggers[i];
       spawner.UpdateSyncronous(updateContext, params, this);
     }
   }
@@ -707,8 +710,9 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
 
     const initial = EveBaseDistributionMethod._copyPlacement(EveBaseDistributionMethod._placementCopy,
       this._initialPlacements[originIndex].placement);
-    for (const modifier of this.spawnModifiers)
+    for (let i = 0; i < this.spawnModifiers.length; i++)
     {
+      const modifier = this.spawnModifiers[i];
       modifier.ProcessSpawnModifier(initial, this._initialPlacements.length);
     }
     return mat4.fromRotationTranslationScale(out, initial.initialRotation, initial.initialTranslation, initial.initialScale);

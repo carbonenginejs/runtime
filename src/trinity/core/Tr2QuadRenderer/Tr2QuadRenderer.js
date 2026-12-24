@@ -96,6 +96,9 @@ export class Tr2QuadRenderer extends IRoot
    */
   _effects = new Map();
 
+  /** The records of _effects in registration order, for the per-frame walks. */
+  _effectRecords = [];
+
   /**
    * m_buffer - the merged CPU instance bytes, grown when a frame needs more (cpp:142-145).
    *
@@ -190,6 +193,7 @@ export class Tr2QuadRenderer extends IRoot
     record.vertexDeclHandle = Tr2EffectStateManager.Unknown;
     record.definition = definition ?? null;
     this._effects.set(key, record);
+    this._effectRecords.push(record);
     this.bufferAlignment = Lcm(this.bufferAlignment, record.instanceSize || 1);
   }
 
@@ -204,6 +208,7 @@ export class Tr2QuadRenderer extends IRoot
   {
     const record = this._effects.get(key);
     this._effects.delete(key);
+    this._effectRecords.splice(this._effectRecords.indexOf(record), 1);
     record.effect.Destruct();
   }
 
@@ -271,9 +276,10 @@ export class Tr2QuadRenderer extends IRoot
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2QuadRenderer::MergeBuffers");
     // Add padding to accommodate alignment.
-    for (const record of this._effects.values())
+    const records = this._effectRecords;
+    for (let i = 0; i < records.length; i++)
     {
-      this.bufferSize += record.instanceSize;
+      this.bufferSize += records[i].instanceSize;
     }
 
     if (this.bufferSize > this._buffer.byteLength)
@@ -282,8 +288,9 @@ export class Tr2QuadRenderer extends IRoot
     }
     let offset = 0;
     let quadCount = 0;
-    for (const record of this._effects.values())
+    for (let i = 0; i < records.length; i++)
     {
+      const record = records[i];
       offset = Align(offset, record.instanceSize);
       record.bufferOffset = offset;
       if (record.addedSize > 0)
@@ -421,9 +428,9 @@ export class Tr2QuadRenderer extends IRoot
   {
     if (storage & TriStorageFlags.TRISTORAGE_MANAGEDMEMORY)
     {
-      for (const record of this._effects.values())
+      for (let i = 0; i < this._effectRecords.length; i++)
       {
-        record.vertexDeclHandle = Tr2EffectStateManager.Unknown;
+        this._effectRecords[i].vertexDeclHandle = Tr2EffectStateManager.Unknown;
       }
     }
   }
@@ -449,8 +456,9 @@ export class Tr2QuadRenderer extends IRoot
    */
   _OnPrepareResources()
   {
-    for (const record of this._effects.values())
+    for (let i = 0; i < this._effectRecords.length; i++)
     {
+      const record = this._effectRecords[i];
       if (record.vertexDeclHandle === Tr2EffectStateManager.Unknown)
       {
         record.vertexDeclHandle = Tr2EffectStateManager.getVertexDeclarationHandle(record.definition);
@@ -476,8 +484,9 @@ export class Tr2QuadRenderer extends IRoot
       return;
     }
 
-    for (const record of this._effects.values())
+    for (let i = 0; i < this._effectRecords.length; i++)
     {
+      const record = this._effectRecords[i];
       // Asked last, so only effects about to draw are renewed: see Tr2Effect.IsGood.
       // Bug (TriRenderBatch.cpp:75-79; Carbon known defect CE-378): a group registered with no effect has nothing to ask
       // once it has quads. Carbon's SetMaterial reads through the null pointer; here the call throws.

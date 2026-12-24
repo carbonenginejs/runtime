@@ -384,8 +384,9 @@ export class Tr2CurveLineSet extends ITr2Renderable
   GetNumOfLines()
   {
     let count = 0;
-    for (const line of this.lines)
+    for (let i = 0; i < this.lines.length; i++)
     {
+      const line = this.lines[i];
       if (line.type !== Tr2CurveLineSet.LineType.LINETYPE_INVALID) count += line.numOfSegments;
     }
     return count;

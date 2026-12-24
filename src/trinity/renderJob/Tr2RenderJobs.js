@@ -87,7 +87,11 @@ export class Tr2RenderJobs extends IRoot
         if (status === TriRenderJob.Status.RJ_IN_PROGRESS) continuedOnce.push(job);
       }
       this.once.Clear();
-      for (const job of continuedOnce) this.once.push(job);
+      for (let i = 0; i < continuedOnce.length; i++)
+      {
+        const job = continuedOnce[i];
+        this.once.push(job);
+      }
 
       const chained = this.chained.slice();
       const continuedChained = [];
@@ -102,7 +106,11 @@ export class Tr2RenderJobs extends IRoot
         }
       }
       this.chained.Clear();
-      for (const job of continuedChained) this.chained.push(job);
+      for (let i = 0; i < continuedChained.length; i++)
+      {
+        const job = continuedChained[i];
+        this.chained.push(job);
+      }
     }
     finally
     {

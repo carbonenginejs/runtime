@@ -268,8 +268,9 @@ export function applyTransformModifiers(child, boneCount, bones)
   let source = child.worldTransform;
   let target = modifierFoldScratch;
 
-  for (const modifier of modifiers)
+  for (let i = 0; i < modifiers.length; i++)
   {
+    const modifier = modifiers[i];
     modifier.ApplyTransform(source, boneCount, bones, target);
     const swap = source;
     source = target;

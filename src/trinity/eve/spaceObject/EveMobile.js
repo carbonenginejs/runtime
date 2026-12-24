@@ -386,7 +386,11 @@ export class EveMobile extends EveSpaceObject2
     parent.clipRadius2Sq = this._psData.Copy("clipRadius2Sq", lane_0)[0];
     parent.clipFactor = this._psData.Copy("clipSphereFactor", lane_0)[0];
     parent.clipFactor2 = this._psData.Copy("clipSphereFactor2", lane_0)[0];
-    for (const turretSet of this.turretSets) turretSet.UpdateAsyncronous(context, parent);
+    for (let i = 0; i < this.turretSets.length; i++)
+    {
+      const turretSet = this.turretSets[i];
+      turretSet.UpdateAsyncronous(context, parent);
+    }
     return true;
   }
 
@@ -404,7 +408,11 @@ export class EveMobile extends EveSpaceObject2
   {
     const visible = super.UpdateVisibility(context, _parentTransform);
     if (!this.display) return false;
-    for (const turretSet of this.turretSets) turretSet.UpdateVisibility(context);
+    for (let i = 0; i < this.turretSets.length; i++)
+    {
+      const turretSet = this.turretSets[i];
+      turretSet.UpdateVisibility(context);
+    }
     return visible;
   }
 
@@ -422,7 +430,11 @@ export class EveMobile extends EveSpaceObject2
   {
     if (!this.display) return out;
     super.GetRenderables__Impostors(out, impostors);
-    for (const turretSet of this.turretSets) turretSet.GetRenderables(out, this._psData.Get("shLightingCoefficients"));
+    for (let i = 0; i < this.turretSets.length; i++)
+    {
+      const turretSet = this.turretSets[i];
+      turretSet.GetRenderables(out, this._psData.Get("shLightingCoefficients"));
+    }
     return out;
   }
 
@@ -545,7 +557,11 @@ export class EveMobile extends EveSpaceObject2
   AddQuadsToQuadRenderer(frustum, quadRenderer)
   {
     super.AddQuadsToQuadRenderer(frustum, quadRenderer);
-    for (const turretSet of this.turretSets) turretSet.AddQuadsToQuadRenderer(frustum, quadRenderer);
+    for (let i = 0; i < this.turretSets.length; i++)
+    {
+      const turretSet = this.turretSets[i];
+      turretSet.AddQuadsToQuadRenderer(frustum, quadRenderer);
+    }
   }
 
   /**

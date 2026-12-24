@@ -284,13 +284,15 @@ export class Tr2Material extends IRoot
 
     // Two loops, as Carbon's (cpp:326-337), rather than spreading both lists
     // into a new array on every apply of every material.
-    for (const parameter of input.shaderParameters)
+    for (let i = 0; i < input.shaderParameters.length; i++)
     {
+      const parameter = input.shaderParameters[i];
       Tr2Material._CopyParameter(parameter, shaderType, mirror, renderContext);
     }
 
-    for (const parameter of input.shaderParametersWithNotification)
+    for (let i = 0; i < input.shaderParametersWithNotification.length; i++)
     {
+      const parameter = input.shaderParametersWithNotification[i];
       Tr2Material._CopyParameter(parameter, shaderType, mirror, renderContext);
     }
 
@@ -437,8 +439,9 @@ export class Tr2Material extends IRoot
    */
   UsedWithScreenSize(screenSize, worldRadius, uvDensities = [])
   {
-    for (const value of this.lodTextureParameters)
+    for (let i = 0; i < this.lodTextureParameters.length; i++)
     {
+      const value = this.lodTextureParameters[i];
       value.UsedWithScreenSize(screenSize, worldRadius, uvDensities);
     }
   }

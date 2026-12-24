@@ -378,8 +378,9 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
     }
     if (this._isVisible)
     {
-      for (const system of this.particleSystems)
+      for (let i = 0; i < this.particleSystems.length; i++)
       {
+        const system = this.particleSystems[i];
         system.UpdateViewDependentData(frustum, this.worldTransform);
       }
     }
@@ -416,8 +417,9 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
     {
       return renderables;
     }
-    for (const system of this.particleSystems)
+    for (let i = 0; i < this.particleSystems.length; i++)
     {
+      const system = this.particleSystems[i];
       system.SortParticles();
     }
     renderables.push(this);
@@ -584,8 +586,9 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
       this._lodSphere[3] = -1;
     }
 
-    for (const system of this.particleSystems)
+    for (let i = 0; i < this.particleSystems.length; i++)
     {
+      const system = this.particleSystems[i];
       system.UpdateTransform(this.worldTransform);
     }
 
@@ -617,8 +620,9 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
       mat4.copy(args.parentTransform, this.worldTransform);
       vec3.copy(args.originShift, originShift);
       args.emitCountFactor = emitCountFactor;
-      for (const emitter of this.particleEmitters)
+      for (let i = 0; i < this.particleEmitters.length; i++)
       {
+        const emitter = this.particleEmitters[i];
         emitter.Update(args);
       }
     }
@@ -633,8 +637,9 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
       mat4.copy(args.parentTransform, EveChildParticleSystem._identity);
       vec3.copy(args.originShift, originShift);
       args.emitCountFactor = 1;
-      for (const system of this.particleSystems)
+      for (let i = 0; i < this.particleSystems.length; i++)
       {
+        const system = this.particleSystems[i];
         system.Update(args);
       }
     }
