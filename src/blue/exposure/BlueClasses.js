@@ -379,7 +379,7 @@ export class BlueClasses extends IBlueClasses
    */
   GetWrapperList()
   {
-    throw new Error("GetWrapperList: the Blue wrapper is not built yet.");
+    throw new Error("GetWrapperList: BlueWrapper keeps no set of live wrappers yet.");
   }
 
   /**
