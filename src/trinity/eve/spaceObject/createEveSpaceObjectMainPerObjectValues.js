@@ -106,8 +106,9 @@ function copyFields(source, names, target, owner)
 {
   if (source == null) return;
   if (!isObject(source)) fail(`${owner} must be an object`);
-  for (const name of names)
+  for (let i = 0; i < names.length; i++)
   {
+    const name = names[i];
     if (Object.prototype.hasOwnProperty.call(source, name) && source[name] != null)
     {
       target[name] = cloneNumericValue(source[name], `${owner}.${name}`);
@@ -119,8 +120,10 @@ function applyOverrides(source, allowed, target, owner)
 {
   if (source == null) return;
   if (!isObject(source)) fail(`${owner} must be an object`);
-  for (const [name, value] of Object.entries(source))
+  const entries = Object.entries(source);
+  for (let i = 0; i < entries.length; i++)
   {
+    const name = entries[i][0], value = entries[i][1];
     if (!allowed.has(name)) fail(`${owner}.${name} is not a supported Main semantic`);
     if (value != null) target[name] = cloneNumericValue(value, `${owner}.${name}`);
   }

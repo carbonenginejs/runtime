@@ -222,8 +222,16 @@ export class EveTransform extends Tr2Transform
   UpdateViewDependentData(frustum, parentTransform = EveTransform._identity)
   {
     super.UpdateViewDependentData(frustum, parentTransform);
-    for (const system of this.particleSystems) system.UpdateViewDependentData(frustum, this.worldTransform);
-    for (const observer of this.observers) observer.Update(this.worldTransform);
+    for (let i = 0; i < this.particleSystems.length; i++)
+    {
+      const system = this.particleSystems[i];
+      system.UpdateViewDependentData(frustum, this.worldTransform);
+    }
+    for (let i = 0; i < this.observers.length; i++)
+    {
+      const observer = this.observers[i];
+      observer.Update(this.worldTransform);
+    }
     return this.worldTransform;
   }
 
@@ -303,13 +311,25 @@ export class EveTransform extends Tr2Transform
       if (!this.useLodLevel || EveLODHelper.ShouldUpdate(this.lodLevel, this._lastCurveUpdateDelta))
       {
         this._lastCurveUpdateDelta = 0;
-        for (const curveSet of this.curveSets) curveSet.Update(CcpTime.timeAsDouble(time));
+        for (let i = 0; i < this.curveSets.length; i++)
+        {
+          const curveSet = this.curveSets[i];
+          curveSet.Update(CcpTime.timeAsDouble(time));
+        }
       }
     }
 
-    for (const child of this.children) child.Update__UpdateContext(context);
+    for (let i = 0; i < this.children.length; i++)
+    {
+      const child = this.children[i];
+      child.Update__UpdateContext(context);
+    }
 
-    for (const system of this.particleSystems) system.UpdateTransform(this.worldTransform);
+    for (let i = 0; i < this.particleSystems.length; i++)
+    {
+      const system = this.particleSystems[i];
+      system.UpdateTransform(this.worldTransform);
+    }
     if (this.particleEmitters.length)
     {
       const args = EveTransform._emitterArgs;
@@ -318,7 +338,11 @@ export class EveTransform extends Tr2Transform
       mat4.copy(args.parentTransform, this.worldTransform);
       vec3.copy(args.originShift, context.GetOriginShift());
       args.emitCountFactor = 1;
-      for (const emitter of this.particleEmitters) emitter.Update(args);
+      for (let i = 0; i < this.particleEmitters.length; i++)
+      {
+        const emitter = this.particleEmitters[i];
+        emitter.Update(args);
+      }
     }
     if (this.particleSystems.length)
     {
@@ -328,7 +352,11 @@ export class EveTransform extends Tr2Transform
       mat4.identity(args.parentTransform);
       vec3.copy(args.originShift, context.GetOriginShift());
       args.emitCountFactor = 1;
-      for (const system of this.particleSystems) system.Update(args);
+      for (let i = 0; i < this.particleSystems.length; i++)
+      {
+        const system = this.particleSystems[i];
+        system.Update(args);
+      }
     }
   }
 
@@ -370,8 +398,9 @@ export class EveTransform extends Tr2Transform
       this._isVisible = true;
     }
     if (this.particleSystems.length) this.lodLevel = Tr2Lod.TR2_LOD_HIGH;
-    for (const child of this.children)
+    for (let i = 0; i < this.children.length; i++)
     {
+      const child = this.children[i];
       child.UpdateVisibility(context, this.worldTransform);
       this.lodLevel = EveLODHelper.MergeLOD(this.lodLevel, child.GetLODLevel());
     }
@@ -405,9 +434,17 @@ export class EveTransform extends Tr2Transform
   GetRenderables__Impostors(out, _impostors)
   {
     if (!this.display) return out;
-    for (const system of this.particleSystems) system.SortParticles();
+    for (let i = 0; i < this.particleSystems.length; i++)
+    {
+      const system = this.particleSystems[i];
+      system.SortParticles();
+    }
     if (this._isVisible && this.mesh) out.push(this);
-    for (const child of this.children) child.GetRenderables(out);
+    for (let i = 0; i < this.children.length; i++)
+    {
+      const child = this.children[i];
+      child.GetRenderables(out);
+    }
     return out;
   }
 
@@ -585,8 +622,9 @@ export class EveTransform extends Tr2Transform
     }
     if (query)
     {
-      for (const child of this.children)
+      for (let i = 0; i < this.children.length; i++)
       {
+        const child = this.children[i];
         if (child.GetBoundingSphere(EveTransform._childSphere, query))
         {
           if (valid) sph3.union(out, out, EveTransform._childSphere);
@@ -639,8 +677,9 @@ export class EveTransform extends Tr2Transform
     options.add("Bounding Sphere");
     options.add("Names");
 
-    for (const observer of this.observers)
+    for (let i = 0; i < this.observers.length; i++)
     {
+      const observer = this.observers[i];
       observer.GetDebugOptions(options);
     }
 
@@ -686,8 +725,9 @@ export class EveTransform extends Tr2Transform
       return;
     }
 
-    for (const observer of this.observers)
+    for (let i = 0; i < this.observers.length; i++)
     {
+      const observer = this.observers[i];
       observer.RenderDebugInfo(renderer);
     }
 
@@ -752,8 +792,9 @@ export class EveTransform extends Tr2Transform
       this.mesh.RenderDebugInfo(this.worldTransform, renderer);
     }
 
-    for (const child of this.children)
+    for (let i = 0; i < this.children.length; i++)
     {
+      const child = this.children[i];
       const renderable = BeClasses.DynamicCast(child, ITr2DebugRenderable);
       if (renderable)
       {
@@ -794,7 +835,11 @@ export class EveTransform extends Tr2Transform
    */
   PlayCurveSets()
   {
-    for (const curveSet of this.curveSets) curveSet.Play();
+    for (let i = 0; i < this.curveSets.length; i++)
+    {
+      const curveSet = this.curveSets[i];
+      curveSet.Play();
+    }
   }
 
   /**
@@ -808,8 +853,9 @@ export class EveTransform extends Tr2Transform
    */
   PlayCurveSet(name, rangeName = "")
   {
-    for (const curveSet of this.curveSets)
+    for (let i = 0; i < this.curveSets.length; i++)
     {
+      const curveSet = this.curveSets[i];
       if (curveSet.GetName() !== name) continue;
       if (rangeName)
       {
@@ -832,7 +878,11 @@ export class EveTransform extends Tr2Transform
    */
   StopCurveSet(name)
   {
-    for (const curveSet of this.curveSets) if (curveSet.GetName() === name) curveSet.Stop();
+    for (let i = 0; i < this.curveSets.length; i++)
+    {
+      const curveSet = this.curveSets[i];
+      if (curveSet.GetName() === name) curveSet.Stop();
+    }
   }
 
   /**
@@ -847,7 +897,11 @@ export class EveTransform extends Tr2Transform
   GetCurveSetDuration(name)
   {
     let duration = 0;
-    for (const curveSet of this.curveSets) if (curveSet.GetName() === name) duration = Math.max(duration, curveSet.GetMaxCurveDuration());
+    for (let i = 0; i < this.curveSets.length; i++)
+    {
+      const curveSet = this.curveSets[i];
+      if (curveSet.GetName() === name) duration = Math.max(duration, curveSet.GetMaxCurveDuration());
+    }
     return duration;
   }
 
@@ -864,7 +918,11 @@ export class EveTransform extends Tr2Transform
   GetRangeDuration(name, rangeName)
   {
     let duration = 0;
-    for (const curveSet of this.curveSets) if (curveSet.GetName() === name) duration = Math.max(duration, curveSet.GetRangeDuration(rangeName));
+    for (let i = 0; i < this.curveSets.length; i++)
+    {
+      const curveSet = this.curveSets[i];
+      if (curveSet.GetName() === name) duration = Math.max(duration, curveSet.GetRangeDuration(rangeName));
+    }
     return duration;
   }
 

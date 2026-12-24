@@ -77,7 +77,11 @@ export class EveMissile extends EveSpaceObject2
    */
   RegisterWithQuadRenderer(quadRenderer)
   {
-    for (const warhead of this.warheads) warhead.RegisterWithQuadRenderer(quadRenderer);
+    for (let i = 0; i < this.warheads.length; i++)
+    {
+      const warhead = this.warheads[i];
+      warhead.RegisterWithQuadRenderer(quadRenderer);
+    }
   }
 
   /**
@@ -90,7 +94,11 @@ export class EveMissile extends EveSpaceObject2
    */
   AddQuadsToQuadRenderer(frustum, quadRenderer)
   {
-    for (const warhead of this.warheads) warhead.AddQuadsToQuadRenderer(frustum, quadRenderer);
+    for (let i = 0; i < this.warheads.length; i++)
+    {
+      const warhead = this.warheads[i];
+      warhead.AddQuadsToQuadRenderer(frustum, quadRenderer);
+    }
   }
 
   /**
@@ -104,7 +112,11 @@ export class EveMissile extends EveSpaceObject2
   Initialize()
   {
     super.Initialize();
-    for (const warhead of this.warheads) warhead.EnableParticleEmitting(false);
+    for (let i = 0; i < this.warheads.length; i++)
+    {
+      const warhead = this.warheads[i];
+      warhead.EnableParticleEmitting(false);
+    }
     return true;
   }
 
@@ -121,7 +133,11 @@ export class EveMissile extends EveSpaceObject2
   {
     vec3.copy(this._inheritedVelocity, shipVelocity);
     this._estimatedTotalAliveTime = Number(estimatedFlyingTime) || 0;
-    for (const warhead of this.warheads) warhead.EnableParticleEmitting(false);
+    for (let i = 0; i < this.warheads.length; i++)
+    {
+      const warhead = this.warheads[i];
+      warhead.EnableParticleEmitting(false);
+    }
     this._time = 0;
     vec3.copy(this._inheritedStartVelocity, this._inheritedVelocity);
     this._lastValidSpeed = 0;
@@ -176,8 +192,9 @@ export class EveMissile extends EveSpaceObject2
 
     this.GetWorldPosition(EveMissile._worldPosition);
     const originShift = context.GetOriginShift();
-    for (const warhead of this.warheads)
+    for (let i = 0; i < this.warheads.length; i++)
     {
+      const warhead = this.warheads[i];
       const event = warhead.UpdateState(deltaTime, this._estimatedTotalAliveTime, this.target);
       if (warhead.GetState() !== EveMissileWarhead.State.STATE_DEAD)
       {
@@ -217,8 +234,9 @@ export class EveMissile extends EveSpaceObject2
   UpdateVisibility(context, parentTransform = EveMissile._identity)
   {
     super.UpdateVisibility(context, parentTransform);
-    for (const warhead of this.warheads)
+    for (let i = 0; i < this.warheads.length; i++)
     {
+      const warhead = this.warheads[i];
       mat4.multiply(EveMissile._warheadTransform, this.worldTransform, warhead.GetCurrentOffsetTransform());
       warhead.UpdateVisibility(context, EveMissile._warheadTransform);
       this.lodLevel = EveLODHelper.MergeLOD(this.lodLevel, warhead.GetLODLevel());
@@ -239,7 +257,11 @@ export class EveMissile extends EveSpaceObject2
   GetRenderables__Impostors(out, _impostors)
   {
     super.GetRenderables__Impostors(out, null);
-    for (const warhead of this.warheads) warhead.GetRenderables__Impostors(out, null);
+    for (let i = 0; i < this.warheads.length; i++)
+    {
+      const warhead = this.warheads[i];
+      warhead.GetRenderables__Impostors(out, null);
+    }
     return out;
   }
 
@@ -269,8 +291,9 @@ export class EveMissile extends EveSpaceObject2
   RebuildMissileBoundingSphere()
   {
     vec4.set(EveMissile._mergedSphere, 0, 0, 0, 0);
-    for (const warhead of this.warheads)
+    for (let i = 0; i < this.warheads.length; i++)
     {
+      const warhead = this.warheads[i];
       if (!warhead.GetLocalBoundingSphere(EveMissile._warheadSphere)) continue;
       sph3.union(EveMissile._mergedSphere, EveMissile._mergedSphere, EveMissile._warheadSphere);
     }
