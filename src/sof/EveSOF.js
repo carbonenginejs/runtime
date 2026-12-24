@@ -885,7 +885,7 @@ export class EveSOF extends IRoot
     {
       const hull = dna.hullDatas[hullIndex];
       // The sets read as the hull's own records, reported under Carbon's HullData names (EveSOFDataMgr.h:549-557).
-      for (const [kind, records] of [
+      const visibilitySets = [
         [ "spriteSets", dna.GetHullSpriteSets(hullIndex) ],
         [ "spotlightSets", dna.GetHullSpotlightSets(hullIndex) ],
         [ "planeSets", dna.GetHullPlaneSets(hullIndex) ],
@@ -895,10 +895,14 @@ export class EveSOF extends IRoot
         [ "hullDecalSets", dna.GetHullDecalSets(hullIndex) ],
         [ "hullLightSets", dna.GetHullLightSets(hullIndex) ],
         [ "childSets", hull.childSets ]
-      ])
+      ];
+      for (let i = 0; i < visibilitySets.length; i++)
       {
-        for (const value of records)
+        const entry = visibilitySets[i];
+        const kind = entry[0], records = entry[1];
+        for (let j = 0; j < records.length; j++)
         {
+          const value = records[j];
           sets.push({
             kind,
             // Banner and child sets have no name.
@@ -1534,7 +1538,11 @@ export class EveSOF extends IRoot
     ApplyInstanceData(object, taken);
     AddSharedMeshes(values, object);
     const locatorSetsType = blue.classes.GetClassRegistration("EveLocatorSets").type;
-    for (const locatorSet of locatorSets) object.MergeToLocatorSet(locatorSetsType.from(locatorSet));
+    for (let i = 0; i < locatorSets.length; i++)
+    {
+      const locatorSet = locatorSets[i];
+      object.MergeToLocatorSet(locatorSetsType.from(locatorSet));
+    }
 
     object.SetInheritProperties(dna.GetColorSet());
     if (BUILD_CLASS_TYPES[dna.GetBuildClass()] === "EveSwarm") object.SetBehavior(dna.GetGenericSwarmProperties());
@@ -2032,7 +2040,11 @@ export class EveSOF extends IRoot
       cntr += this.FillMeshAreaVector(mesh.additiveAreas, TriBatchType.TRIBATCHTYPE_ADDITIVE, dna, hullIdx, meshIndexOffset);
       cntr += this.FillMeshAreaVector(mesh.distortionAreas, TriBatchType.TRIBATCHTYPE_DISTORTION, dna, hullIdx, meshIndexOffset);
 
-      for (const area of mesh.distortionAreas) area.minLod = TR2_LOD_HIGH;
+      for (let i = 0; i < mesh.distortionAreas.length; i++)
+      {
+        const area = mesh.distortionAreas[i];
+        area.minLod = TR2_LOD_HIGH;
+      }
       meshIndexOffset += cntr;
     }
   }
@@ -2059,8 +2071,9 @@ export class EveSOF extends IRoot
     try
     {
       const hullAreas = dna.GetHullMeshAreas(areaType, hullIdx);
-      for (const area of hullAreas)
+      for (let i = 0; i < hullAreas.length; i++)
       {
+        const area = hullAreas[i];
         // find data on this shader from generics, we need it!
         const shaderData = dna.GetGenericAreaShaderData(area.shader);
         if (shaderData === null)
@@ -2116,8 +2129,9 @@ export class EveSOF extends IRoot
   GenerateDepthFromAreaVector(mesh, meshAreaVector, dna)
   {
     const depthAreas = mesh.depthAreas;
-    for (const srcMeshArea of meshAreaVector)
+    for (let i = 0; i < meshAreaVector.length; i++)
     {
+      const srcMeshArea = meshAreaVector[i];
       if (!srcMeshArea.generateDepthArea) continue;
       const destMeshArea = structuredClone(srcMeshArea);
       const destShader = destMeshArea.effect;
@@ -2202,11 +2216,14 @@ export class EveSOF extends IRoot
     const hullOffset = [0, 0, 0];
     for (let hullIdx = 0; hullIdx < dna.GetMultiHullCount(); hullIdx++)
     {
-      for (const hullDecalSet of dna.GetHullDecalSets(hullIdx))
+      const decalSets = dna.GetHullDecalSets(hullIdx);
+      for (let i = 0; i < decalSets.length; i++)
       {
+        const hullDecalSet = decalSets[i];
         if (!dna.IsInVisibilityData(EveSOFDataMgr.getVisibilityGroupHash(hullDecalSet.visibilityGroup))) continue;
-        for (const itemData of hullDecalSet.items)
+        for (let j = 0; j < hullDecalSet.items.length; j++)
         {
+          const itemData = hullDecalSet.items[j];
           // a logo decal whose logo the faction's logo set lacks is skipped
           if (itemData.usage === EveSOFDataHullDecalSetItem.Usage.USAGE_LOGO && !dna.HasLogoSet(itemData.logoType)) continue;
 
@@ -2236,8 +2253,10 @@ export class EveSOF extends IRoot
 
           // always set hull parameters & textures for this decal; a name already added stays
           const itemParameters = EveSOFDataParameter.getMapByName(itemData.parameters);
-          for (const name of sortedKeys(itemParameters))
+          const itemParameterNames = sortedKeys(itemParameters);
+          for (let k = 0; k < itemParameterNames.length; k++)
           {
+            const name = itemParameterNames[k];
             if (parameterNames.has(name)) continue;
             parameterNames.add(name);
             constParameters.push({ _type: "Tr2ConstantEffectParameter", name, value: Array.from(itemParameters.get(name)) });
@@ -2251,21 +2270,29 @@ export class EveSOF extends IRoot
             resources.push({ _type: "TriTextureParameter", name, resourcePath });
           };
           const itemTextures = EveSOFDataTexture.getMapByName(itemData.textures);
-          for (const name of sortedKeys(itemTextures)) addResource(name, itemTextures.get(name).resFilePath);
+          const textureNames = sortedKeys(itemTextures);
+          for (let k = 0; k < textureNames.length; k++)
+          {
+            const name = textureNames[k];
+            addResource(name, itemTextures.get(name).resFilePath);
+          }
 
           // find data on this shader from generics, we need it!
           const shaderData = dna.GetGenericDecalShaderData(effectName);
           if (shaderData)
           {
             // default shader textures from the generic data
-            for (const name of sortedKeys(shaderData.defaultTextures))
+            const defaultTextureNames = sortedKeys(shaderData.defaultTextures);
+            for (let k = 0; k < defaultTextureNames.length; k++)
             {
+              const name = defaultTextureNames[k];
               addResource(name, shaderData.defaultTextures.get(name).resFilePath);
             }
 
             // parent hull textures
-            for (const name of shaderData.parentTextures)
+            for (let k = 0; k < shaderData.parentTextures.length; k++)
             {
+              const name = shaderData.parentTextures[k];
               if (itemData.meshIndex !== -1)
               {
                 const resourcePath = dna.GetHullTextureWithMeshIndex(
@@ -2286,7 +2313,12 @@ export class EveSOF extends IRoot
             const logo = dna.GetLogo(itemData.logoType);
             if (logo)
             {
-              for (const name of sortedKeys(logo.textures)) addResource(name, logo.textures.get(name).resFilePath);
+              const logoTextureNames = sortedKeys(logo.textures);
+              for (let k = 0; k < logoTextureNames.length; k++)
+              {
+                const name = logoTextureNames[k];
+                addResource(name, logo.textures.get(name).resFilePath);
+              }
             }
           }
 
@@ -2456,8 +2488,10 @@ export class EveSOF extends IRoot
     {
       const childrenToBindTo = new Map();
       const soChildrenToBindTo = new Map();
-      for (const child of dna.GetHullChildren())
+      const hullChildren = dna.GetHullChildren();
+      for (let i = 0; i < hullChildren.length; i++)
       {
+        const child = hullChildren[i];
         if ((child.buildFilter & buildFlags) === 0) continue;
         const factionChild = dna.GetFactionChildData(child.groupIndex);
         if (factionChild && !factionChild.isVisible) continue;
@@ -2468,8 +2502,10 @@ export class EveSOF extends IRoot
 
         // EveTransform children join the space object; effect children join their owner (EveSOF.cpp:2016, :2039).
         const toBindTo = descriptor.target === "children" ? childrenToBindTo : soChildrenToBindTo;
-        for (const offset of descriptor.target === "children" ? offsets : containerOffsets)
+        const placements = descriptor.target === "children" ? offsets : containerOffsets;
+        for (let j = 0; j < placements.length; j++)
         {
+          const offset = placements[j];
           const transformedChild = this._addResolvedChild(obj, childOwner, descriptor, child, offset);
           if (child.id !== -1)
           {
@@ -2479,8 +2515,10 @@ export class EveSOF extends IRoot
         }
       }
 
-      for (const animation of dna.GetHullAnimations())
+      const animations = dna.GetHullAnimations();
+      for (let i = 0; i < animations.length; i++)
       {
+        const animation = animations[i];
         const curveSet = { _type: "TriCurveSet", name: animation.name, curves: [], bindings: [] };
 
         if (animation.id !== -1 && animation.startRate !== -1)
@@ -2493,12 +2531,16 @@ export class EveSOF extends IRoot
             ]
           };
           // Every EveTransform target, then every effect-child target (EveSOF.cpp:2092-2101).
-          for (const transform of childrenToBindTo.get(animation.id) ?? [])
+          const boundTransforms = childrenToBindTo.get(animation.id) ?? [];
+          for (let j = 0; j < boundTransforms.length; j++)
           {
+            const transform = boundTransforms[j];
             RecursiveBindParticleEmitters_EveTransform(transform, curveSet, scalarCurve);
           }
-          for (const child of soChildrenToBindTo.get(animation.id) ?? [])
+          const boundChildren = soChildrenToBindTo.get(animation.id) ?? [];
+          for (let j = 0; j < boundChildren.length; j++)
           {
+            const child = boundChildren[j];
             RecursiveBindParticleEmitters_EveSpaceObjectChild(child, curveSet, scalarCurve);
           }
           curveSet.curves.push(scalarCurve);
@@ -2554,19 +2596,24 @@ export class EveSOF extends IRoot
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSOF::SetupEffectChildren");
     try
     {
-      for (const childSet of dna.GetHullChildSets())
+      const childSets = dna.GetHullChildSets();
+      for (let i = 0; i < childSets.length; i++)
       {
+        const childSet = childSets[i];
         if (!dna.IsInVisibilityData(EveSOFDataMgr.getVisibilityGroupHash(childSet.visibilityGroup))) continue;
-        for (const child of childSet.items)
+        for (let j = 0; j < childSet.items.length; j++)
         {
+          const child = childSet.items[j];
           if ((child.buildFilter & buildFlags) === 0) continue;
           const descriptor = this._resolveChildResource(child.redFilePath, child, true);
           // Fix (EveSOF.cpp:2228-2232; Carbon known defect CE-354): Carbon returns on a child of the wrong type,
           // skipping the rest of the child sets; ours skips that child, as for an unreadable one.
           if (descriptor === WRONG_TYPE_CHILD || !descriptor) continue;
           // As SetupChildrenAndAnimations (EveSOF.cpp:2179, :2204).
-          for (const offset of descriptor.target === "children" ? offsets : containerOffsets)
+          const placements = descriptor.target === "children" ? offsets : containerOffsets;
+          for (let k = 0; k < placements.length; k++)
           {
+            const offset = placements[k];
             this._addResolvedChild(newObj, childOwner, descriptor, child, offset);
           }
         }
@@ -2732,8 +2779,10 @@ export class EveSOF extends IRoot
     const parentRotation = quat.create();
     const ignoredTranslation = vec3.create();
     mat4.decomposeMirrorAware(parentOffset, parentRotation, ignoredTranslation, ignoredScale);
-    for (const emitter of dna.GetHullSoundEmitters())
+    const soundEmitters = dna.GetHullSoundEmitters();
+    for (let i = 0; i < soundEmitters.length; i++)
     {
+      const emitter = soundEmitters[i];
       const position = vec3.transformMat4(vec3.create(), emitter.position, parentOffset);
       // Carbon (row-vector): cit->rotation * parentRotation - the emitter's rotation first.
       const rotation = quat.multiply(quat.create(), parentRotation, emitter.rotation);
@@ -2778,8 +2827,10 @@ export class EveSOF extends IRoot
    */
   SetupControllers(owner, dna, buildFlags)
   {
-    for (const controller of dna.GetHullControllers())
+    const hullControllers = dna.GetHullControllers();
+    for (let i = 0; i < hullControllers.length; i++)
     {
+      const controller = hullControllers[i];
       if ((controller.buildFilter & buildFlags) === 0) continue;
 
       // Fix (EveSOF.cpp:2252, EveSOFDNA.cpp:1473-1476; Carbon known defect CE-397): Carbon tests every controller
@@ -2852,8 +2903,9 @@ export class EveSOF extends IRoot
     if (hullInstanced.length === 0) return null;
 
     let meshContainer = null;
-    for (const ref of rootFields.effectChildren)
+    for (let i = 0; i < rootFields.effectChildren.length; i++)
     {
+      const ref = rootFields.effectChildren[i];
       // The container is a document node until the instanced meshes take plain values; plain children are not it.
       if (!Object.hasOwn(ref, "$ref")) continue;
       const node = document.GetNode(ref.$ref);
@@ -2874,8 +2926,9 @@ export class EveSOF extends IRoot
     const containerFields = document.GetNode(meshContainer.$ref).fields;
     if (!Array.isArray(containerFields.objects)) containerFields.objects = [];
 
-    for (const source of hullInstanced)
+    for (let i = 0; i < hullInstanced.length; i++)
     {
+      const source = hullInstanced[i];
       if (!Array.isArray(source.instances) || source.instances.length === 0) continue;
       const propagated = propagateInstancedMeshInstances(source.instances, offsets);
       const built = this.CreateInstancedMesh(document, propagated.instances, source.geometryResPath);
@@ -2998,8 +3051,9 @@ export class EveSOF extends IRoot
       if (!this._collectingResources)
       {
         const channel = CcpLog.GetModuleChannel("trinity");
-        for (const skipped of plan.skipped)
+        for (let i = 0; i < plan.skipped.length; i++)
         {
+          const skipped = plan.skipped[i];
           if (skipped.reason !== "invalid-extension-dna") continue;
           if (skipped.setupError !== null) CcpLog.CCP_LOGERR_CH(channel, ...skipped.setupError);
           CcpLog.CCP_LOGERR_CH(channel,
@@ -3271,12 +3325,14 @@ export class EveSOF extends IRoot
       TriBatchType.TRIBATCHTYPE_ADDITIVE,
       TriBatchType.TRIBATCHTYPE_DISTORTION
     ];
-    for (const batchType of types)
+    for (let i = 0; i < types.length; i++)
     {
+      const batchType = types[i];
       const source = dna.GetHullMeshAreas(batchType, 0);
       if (!source) continue;
-      for (const area of source)
+      for (let j = 0; j < source.length; j++)
       {
+        const area = source[j];
         const shaderData = dna.GetGenericAreaShaderData(area.shader);
         if (!shaderData) continue;
         const meshArea = buildMeshArea(
@@ -3385,8 +3441,9 @@ export class EveSOF extends IRoot
         const hull = dna.GetHullBoosterData(hullIndex);
         alwaysOn = hull.alwaysOn;
         hasTrails ||= hull.hasTrails;
-        for (const item of hull.items)
+        for (let i = 0; i < hull.items.length; i++)
         {
+          const item = hull.items[i];
           // TriMatrixTranslate (EveSOF.cpp:3037): the hull offset is added to the translation.
           const transform = Array.from(item.transform);
           transform[12] += hullOffset[0];
@@ -3624,8 +3681,9 @@ export class EveSOF extends IRoot
       for (let hullIndex = 0; hullIndex < dna.GetMultiHullCount(); hullIndex++)
       {
         const hull = dna.GetHullBoosterData(hullIndex);
-        for (const item of hull.items)
+        for (let i = 0; i < hull.items.length; i++)
         {
+          const item = hull.items[i];
           // TriMatrixTranslate (EveSOF.cpp:3133): the hull offset is added to the translation.
           const transform = Array.from(item.transform);
           transform[12] += hullOffset[0];
@@ -3825,17 +3883,21 @@ export class EveSOF extends IRoot
     const hullOffset = [0, 0, 0];
     for (let hullIndex = 0; hullIndex < dna.GetMultiHullCount(); hullIndex++)
     {
-      for (const set of dna.GetHullSpriteSets(hullIndex))
+      const spriteSets = dna.GetHullSpriteSets(hullIndex);
+      for (let i = 0; i < spriteSets.length; i++)
       {
+        const set = spriteSets[i];
         if (!dna.IsInVisibilityData(EveSOFDataMgr.getVisibilityGroupHash(set.visibilityGroup))) continue;
         const sprites = [];
         const lights = [];
         let index = 0;
-        for (const offset of offsets)
+        for (let j = 0; j < offsets.length; j++)
         {
+          const offset = offsets[j];
           const offsetMatrix = arrayValue(offset, identityMatrix());
-          for (const item of set.items)
+          for (let k = 0; k < set.items.length; k++)
           {
+            const item = set.items[k];
             const sourceColor = dna.GetColorSet()[item.colorType];
             if (!sourceColor) continue;
             let color = Array.from(sourceColor, value => Number(value) * Number(item.intensity ?? 1));
@@ -3932,8 +3994,10 @@ export class EveSOF extends IRoot
     const hullOffset = [0, 0, 0];
     for (let hullIndex = 0; hullIndex < dna.GetMultiHullCount(); hullIndex++)
     {
-      for (const set of dna.GetHullSpotlightSets(hullIndex))
+      const spotlightSets = dna.GetHullSpotlightSets(hullIndex);
+      for (let i = 0; i < spotlightSets.length; i++)
       {
+        const set = spotlightSets[i];
         if (dna.UsingSof6()
           && !dna.IsInVisibilityData(EveSOFDataMgr.getVisibilityGroupHash(set.visibilityGroup))) continue;
 
@@ -3967,11 +4031,13 @@ export class EveSOF extends IRoot
         const lights = [];
         let index = 0;
 
-        for (const offset of offsets)
+        for (let j = 0; j < offsets.length; j++)
         {
+          const offset = offsets[j];
           const offsetMatrix = arrayValue(offset, identityMatrix());
-          for (const item of set.items)
+          for (let k = 0; k < set.items.length; k++)
           {
+            const item = set.items[k];
             let coneColor;
             let flareColor;
             let spriteColor;
@@ -4097,8 +4163,10 @@ export class EveSOF extends IRoot
     const hullOffset = [0, 0, 0];
     for (let hullIndex = 0; hullIndex < dna.GetMultiHullCount(); hullIndex++)
     {
-      for (const set of dna.GetHullPlaneSets(hullIndex))
+      const planeSets = dna.GetHullPlaneSets(hullIndex);
+      for (let i = 0; i < planeSets.length; i++)
       {
+        const set = planeSets[i];
         if (dna.UsingSof6()
           && !dna.IsInVisibilityData(EveSOFDataMgr.getVisibilityGroupHash(set.visibilityGroup))) continue;
         const skinned = set.skinned === true && buildFlags !== EveSOFDataHull.BuildFilter.INSTANCED_PLACEMENT;
@@ -4162,11 +4230,13 @@ export class EveSOF extends IRoot
         const lights = [];
         let usesLightParameters = false;
         let index = 0;
-        for (const offset of offsets)
+        for (let j = 0; j < offsets.length; j++)
         {
+          const offset = offsets[j];
           const offsetMatrix = arrayValue(offset, identityMatrix());
-          for (const item of set.items)
+          for (let k = 0; k < set.items.length; k++)
           {
+            const item = set.items[k];
             const transform = mat4.fromRotationTranslationScale(
               mat4.create(),
               item.rotation,
@@ -4222,8 +4292,9 @@ export class EveSOF extends IRoot
             {
               if (item.lights.length) usesLightParameters = true;
               const maxScale = Math.max(item.scaling[0], item.scaling[1], item.scaling[2]);
-              for (const light of item.lights)
+              for (let n = 0; n < item.lights.length; n++)
               {
+                const light = item.lights[n];
                 const lightRotation = quat.normalize(
                   quat.create(),
                   quat.multiply(
@@ -4304,17 +4375,21 @@ export class EveSOF extends IRoot
     const hullOffset = [0, 0, 0];
     for (let hullIndex = 0; hullIndex < dna.GetMultiHullCount(); hullIndex++)
     {
-      for (const set of dna.GetHullSpriteLineSets(hullIndex))
+      const spriteLineSets = dna.GetHullSpriteLineSets(hullIndex);
+      for (let i = 0; i < spriteLineSets.length; i++)
       {
+        const set = spriteLineSets[i];
         if (!dna.IsInVisibilityData(EveSOFDataMgr.getVisibilityGroupHash(set.visibilityGroup))) continue;
         const spriteLines = [];
         const lights = [];
         let index = 0;
-        for (const offset of offsets)
+        for (let j = 0; j < offsets.length; j++)
         {
+          const offset = offsets[j];
           const offsetMatrix = arrayValue(offset, identityMatrix());
-          for (const item of set.items)
+          for (let k = 0; k < set.items.length; k++)
           {
+            const item = set.items[k];
             const sourceColor = dna.GetColorSet()[item.colorType];
             if (!sourceColor) continue;
             let color = multiplyColor(sourceColor, item.intensity);
@@ -4454,8 +4529,10 @@ export class EveSOF extends IRoot
 
     for (let hullIndex = 0; hullIndex < dna.GetMultiHullCount(); hullIndex++)
     {
-      for (const set of dna.GetHullHazeSets(hullIndex))
+      const hazeSets = dna.GetHullHazeSets(hullIndex);
+      for (let i = 0; i < hazeSets.length; i++)
       {
+        const set = hazeSets[i];
         if (!dna.IsInVisibilityData(EveSOFDataMgr.getVisibilityGroupHash(set.visibilityGroup))) continue;
         let effectPath = "";
         if (set.hazeType === EveSOFDataHullHazeSet.HazeType.TYPE_SPHERICAL)
@@ -4472,11 +4549,13 @@ export class EveSOF extends IRoot
         const hazes = [];
         const lights = [];
         let index = 0;
-        for (const offset of offsets)
+        for (let j = 0; j < offsets.length; j++)
         {
+          const offset = offsets[j];
           const offsetMatrix = arrayValue(offset, identityMatrix());
-          for (const item of set.items)
+          for (let k = 0; k < set.items.length; k++)
           {
+            const item = set.items[k];
             const sourceColor = dna.GetColorSet()[item.colorType];
             if (!sourceColor) continue;
             let color = multiplyColor(sourceColor, item.hazeBrightness);
@@ -4516,8 +4595,9 @@ export class EveSOF extends IRoot
             {
               const scaling = arrayValue(item.scaling, [1, 1, 1]);
               const maxScale = Math.max(scaling[0], scaling[1], scaling[2]);
-              for (const light of item.lights)
+              for (let n = 0; n < item.lights.length; n++)
               {
+                const light = item.lights[n];
                 const lightPosition = vec3.transformQuat(
                   vec3.create(),
                   arrayValue(light.translation, [0, 0, 0]),
@@ -4593,16 +4673,20 @@ export class EveSOF extends IRoot
     const hullOffset = [0, 0, 0];
     for (let hullIndex = 0; hullIndex < dna.GetMultiHullCount(); hullIndex++)
     {
-      for (const set of dna.GetHullBanners(hullIndex))
+      const hullBanners = dna.GetHullBanners(hullIndex);
+      for (let i = 0; i < hullBanners.length; i++)
       {
+        const set = hullBanners[i];
         const banners = [];
         const lights = [];
         let index = 0;
-        for (const value of set.items)
+        for (let j = 0; j < set.items.length; j++)
         {
+          const value = set.items[j];
           if (!dna.IsInVisibilityData(value.visibilityGroup)) continue;
-          for (const offset of offsets)
+          for (let k = 0; k < offsets.length; k++)
           {
+            const offset = offsets[k];
             const item = addBannerItem(value.item, hullOffset, offset);
             banners.push(item.ref);
             const light = value.bannerLight;
@@ -4662,18 +4746,22 @@ export class EveSOF extends IRoot
     const hullOffset = [0, 0, 0];
     for (let hullIndex = 0; hullIndex < dna.GetMultiHullCount(); hullIndex++)
     {
-      for (const set of dna.GetHullBannerSets(hullIndex))
+      const bannerSets = dna.GetHullBannerSets(hullIndex);
+      for (let i = 0; i < bannerSets.length; i++)
       {
+        const set = bannerSets[i];
         if (!dna.IsInVisibilityData(set.visibilityGroup) || set.bannerTypes.size === 0) continue;
         for (const [usage, values] of set.bannerTypes)
         {
           const banners = [];
           const lights = [];
           let index = 0;
-          for (const value of values)
+          for (let j = 0; j < values.length; j++)
           {
-            for (const offset of offsets)
+            const value = values[j];
+            for (let k = 0; k < offsets.length; k++)
             {
+              const offset = offsets[k];
               const item = addBannerItem(value.item, hullOffset, offset);
               banners.push(item.ref);
               const light = value.light;
@@ -4749,19 +4837,23 @@ export class EveSOF extends IRoot
     const hullOffset = [0, 0, 0];
     for (let hullIndex = 0; hullIndex < dna.GetMultiHullCount(); hullIndex++)
     {
-      for (const lightSet of dna.GetHullLightSets(hullIndex))
+      const lightSets = dna.GetHullLightSets(hullIndex);
+      for (let i = 0; i < lightSets.length; i++)
       {
+        const lightSet = lightSets[i];
         if (!dna.IsInVisibilityData(EveSOFDataMgr.getVisibilityGroupHash(lightSet.visibilityGroup))) continue;
-        for (const item of lightSet.items)
+        for (let j = 0; j < lightSet.items.length; j++)
         {
+          const item = lightSet.items[j];
           // Each light class writes its own data, as each one's constructor does (EveSOFData.cpp:1014-1025).
           const data = item.constructor.getData(item);
           const lightKind = getLightKind(data.type);
           const color = dna.GetColorSet()[data.lightColor];
           if (!lightKind || !color) continue;
 
-          for (const offset of offsets)
+          for (let k = 0; k < offsets.length; k++)
           {
+            const offset = offsets[k];
             const transform = mat4.fromRotationTranslationScale(
               mat4.create(),
               data.rotation,
@@ -4837,8 +4929,10 @@ export class EveSOF extends IRoot
     const hullOffset = [0, 0, 0];
     for (let hullIndex = 0; hullIndex < dna.GetMultiHullCount(); hullIndex++)
     {
-      for (const locator of dna.GetHullTurretLocators(hullIndex))
+      const turretLocators = dna.GetHullTurretLocators(hullIndex);
+      for (let i = 0; i < turretLocators.length; i++)
       {
+        const locator = turretLocators[i];
         // TriMatrixTranslate (EveSOF.cpp:3322-3324): the hull offset is added to the translation.
         const transform = Array.from(locator.transform);
         transform[12] += hullOffset[0];
@@ -4923,8 +5017,10 @@ export class EveSOF extends IRoot
     const hullOffset = [0, 0, 0];
     for (let hullIndex = 0; hullIndex < dna.GetMultiHullCount(); hullIndex++)
     {
-      for (const name of dna.GetHullLocatorSetNames(hullIndex))
+      const setNames = dna.GetHullLocatorSetNames(hullIndex);
+      for (let i = 0; i < setNames.length; i++)
       {
+        const name = setNames[i];
         const locators = dna.GetHullLocators(name, hullIndex);
         if (locators === null || locators.length === 0) continue;
 
@@ -4945,7 +5041,11 @@ export class EveSOF extends IRoot
         const resultSet = result.find(set => set.name === name);
         if (resultSet !== undefined)
         {
-          for (const locator of localLocators) resultSet.locators.push(locator);
+          for (let j = 0; j < localLocators.length; j++)
+          {
+            const locator = localLocators[j];
+            resultSet.locators.push(locator);
+          }
         }
         else
         {
@@ -4978,16 +5078,20 @@ export class EveSOF extends IRoot
     const hullOffset = [0, 0, 0];
     for (let hullIndex = 0; hullIndex < dna.GetMultiHullCount(); hullIndex++)
     {
-      for (const name of dna.GetHullLocatorSetNames(hullIndex))
+      const setNames = dna.GetHullLocatorSetNames(hullIndex);
+      for (let i = 0; i < setNames.length; i++)
       {
+        const name = setNames[i];
         const locators = dna.GetHullLocators(name, hullIndex);
         if (locators === null) continue;
 
         const distributedLocators = [];
-        for (const offset of offsets)
+        for (let j = 0; j < offsets.length; j++)
         {
-          for (const locator of locators)
+          const offset = offsets[j];
+          for (let k = 0; k < locators.length; k++)
           {
+            const locator = locators[k];
             // Carbon (row-vector): TransformationMatrix( 1, rotation, position + hullOffset ) * offset - the
             // locator first (EveSOF.cpp:3383-3387). The decomposed scale is dropped and the authored one kept.
             vec3.add(locatorTranslation, locator.position, hullOffset);
@@ -5440,8 +5544,11 @@ function DeclaredPlacement(kind, fields, placement)
   if (info === null) return placement;
   const usesSRT = fields.useSRT !== false;
   const declared = {};
-  for (const [ name, value ] of Object.entries(placement))
+  const placementEntries = Object.entries(placement);
+  for (let i = 0; i < placementEntries.length; i++)
   {
+    const entry = placementEntries[i];
+    const name = entry[0], value = entry[1];
     if (!usesSRT && SRT_MEMBERS.has(name)) continue;
     if (HasRowNamed(info, name)) declared[name] = value;
   }
@@ -5513,15 +5620,17 @@ function RecursiveBindParticleEmitters_EveTransform(transform, curveSet, curve)
 {
   if (Object.hasOwn(transform, "particleEmitters"))
   {
-    for (const emitter of transform.particleEmitters)
+    for (let i = 0; i < transform.particleEmitters.length; i++)
     {
+      const emitter = transform.particleEmitters[i];
       if (emitter._type === "Tr2DynamicEmitter") bindEmitterRate(curveSet, curve, emitter);
     }
   }
   if (Object.hasOwn(transform, "children"))
   {
-    for (const child of transform.children)
+    for (let i = 0; i < transform.children.length; i++)
     {
+      const child = transform.children[i];
       if (child._type === "EveTransform") RecursiveBindParticleEmitters_EveTransform(child, curveSet, curve);
     }
   }
@@ -5543,15 +5652,20 @@ function RecursiveBindParticleEmitters_EveSpaceObjectChild(child, curveSet, curv
   {
     if (Object.hasOwn(child, "objects"))
     {
-      for (const object of child.objects) RecursiveBindParticleEmitters_EveSpaceObjectChild(object, curveSet, curve);
+      for (let i = 0; i < child.objects.length; i++)
+      {
+        const object = child.objects[i];
+        RecursiveBindParticleEmitters_EveSpaceObjectChild(object, curveSet, curve);
+      }
     }
   }
   else if (child._type === "EveChildParticleSystem")
   {
     if (Object.hasOwn(child, "particleEmitters"))
     {
-      for (const emitter of child.particleEmitters)
+      for (let i = 0; i < child.particleEmitters.length; i++)
       {
+        const emitter = child.particleEmitters[i];
         if (emitter._type === "Tr2DynamicEmitter") bindEmitterRate(curveSet, curve, emitter);
       }
     }
@@ -5843,8 +5957,9 @@ function buildMeshArea(dna, area, shaderData, areaType, meshIndexOffset, resolve
   const constParameters = [];
   const parameterNames = new Set();
   const areaParameters = EveSOFDataParameter.getMapByName(area.parameters);
-  for (const name of shaderData.parameters)
+  for (let i = 0; i < shaderData.parameters.length; i++)
   {
+    const name = shaderData.parameters[i];
     const value = dna.GetMeshAreaParameter(area.areaType, name, areaParameters, area.blockedMaterials);
     if (value)
     {
@@ -5852,8 +5967,10 @@ function buildMeshArea(dna, area, shaderData, areaType, meshIndexOffset, resolve
       parameterNames.add(name);
     }
   }
-  for (const name of sortedKeys(shaderData.defaultParameters))
+  const defaultParameterNames = sortedKeys(shaderData.defaultParameters);
+  for (let i = 0; i < defaultParameterNames.length; i++)
   {
+    const name = defaultParameterNames[i];
     if (parameterNames.has(name)) continue;
     constParameters.push({
       _type: "Tr2ConstantEffectParameter",
@@ -5866,8 +5983,10 @@ function buildMeshArea(dna, area, shaderData, areaType, meshIndexOffset, resolve
   const resources = [];
   const resourceNames = new Set();
   const areaTextures = EveSOFDataTexture.getMapByName(area.textures);
-  for (const name of sortedKeys(areaTextures))
+  const areaTextureNames = sortedKeys(areaTextures);
+  for (let i = 0; i < areaTextureNames.length; i++)
   {
+    const name = areaTextureNames[i];
     const textureZone = TelemetryZone.begin(TrinityTelemetryCategory(), "texture");
     resources.push({
       _type: "TriTextureParameter",
@@ -5908,8 +6027,10 @@ function buildMeshArea(dna, area, shaderData, areaType, meshIndexOffset, resolve
       });
     }
   }
-  for (const name of sortedKeys(shaderData.defaultTextures))
+  const defaultTextureNames = sortedKeys(shaderData.defaultTextures);
+  for (let i = 0; i < defaultTextureNames.length; i++)
   {
+    const name = defaultTextureNames[i];
     if (resourceNames.has(name)) continue;
     resources.push({ _type: "TriTextureParameter", name, resourcePath: shaderData.defaultTextures.get(name).resFilePath });
     resourceNames.add(name);
@@ -5946,8 +6067,9 @@ function buildMeshArea(dna, area, shaderData, areaType, meshIndexOffset, resolve
 // Tr2Effect::GetResourceByName: the effect's first resource parameter of that name, or null.
 function getEffectResourceByName(effect, name)
 {
-  for (const resource of effect.resources)
+  for (let i = 0; i < effect.resources.length; i++)
   {
+    const resource = effect.resources[i];
     if (resource.name === name) return resource;
   }
   return null;
@@ -5966,23 +6088,27 @@ function createLayoutContainerFields(name)
   };
 }
 
+/** The list members a space object's build fields start with (ensureSpaceObjectBuildFields). */
+const SPACE_OBJECT_BUILD_LISTS = [
+  "effectChildren",
+  "children",
+  "curveSets",
+  "attachments",
+  "decals",
+  "customMasks",
+  "lights",
+  "externalParameters",
+  "controllers",
+  "observers",
+  "locators",
+  "locatorSets"
+];
+
 function ensureSpaceObjectBuildFields(fields)
 {
-  for (const name of [
-    "effectChildren",
-    "children",
-    "curveSets",
-    "attachments",
-    "decals",
-    "customMasks",
-    "lights",
-    "externalParameters",
-    "controllers",
-    "observers",
-    "locators",
-    "locatorSets"
-  ])
+  for (let i = 0; i < SPACE_OBJECT_BUILD_LISTS.length; i++)
   {
+    const name = SPACE_OBJECT_BUILD_LISTS[i];
     if (!Array.isArray(fields[name])) fields[name] = [];
   }
   if (!Object.hasOwn(fields, "impactOverlay")) fields.impactOverlay = null;
@@ -6023,14 +6149,20 @@ function replacePlainValues(target, values)
   {
     throw new TypeError("EveSOF.BuildChild requires a registered object or plain values root");
   }
-  for (const key of Object.keys(target)) delete target[key];
+  const targetKeys = Object.keys(target);
+  for (let i = 0; i < targetKeys.length; i++)
+  {
+    const key = targetKeys[i];
+    delete target[key];
+  }
   Object.assign(target, values);
 }
 
 function findSharedInstancedMeshes(document, rootFields)
 {
-  for (const ref of rootFields.effectChildren)
+  for (let i = 0; i < rootFields.effectChildren.length; i++)
   {
+    const ref = rootFields.effectChildren[i];
     // The shared meshes are a document node until the instanced meshes take plain values; plain children are not it.
     if (!Object.hasOwn(ref, "$ref")) continue;
     const node = document.GetNode(ref.$ref);
@@ -6066,8 +6198,10 @@ function stampDocumentChildPartTag(document, entry, partTag, visited = new Set()
   values.partTag = partTag;
   if ((node !== null ? node.kind : entry._type) === "EveChildContainer")
   {
-    for (const child of values.objects ?? [])
+    const childValues = values.objects ?? [];
+    for (let i = 0; i < childValues.length; i++)
     {
+      const child = childValues[i];
       stampDocumentChildPartTag(document, child, partTag, visited);
     }
   }
@@ -6080,22 +6214,29 @@ function stampDocumentChildPartTag(document, entry, partTag, visited = new Set()
  * emitter's TriObserverLocal, which the SOF placed at the same point. The emitter's own Initialize already ran when
  * the values were built; registration is once only, and SOF emitters post no event.
  */
+/** The lists that hold a space object's or container's child objects. */
+const CHILD_LIST_KEYS = [ "effectChildren", "objects" ];
+
 function initializeSofEmitters(holder)
 {
   const container = blue.classes.GetClassRegistration("EveChildContainer").type;
-  for (const observer of holder.observers)
+  for (let i = 0; i < holder.observers.length; i++)
   {
+    const observer = holder.observers[i];
     // Asked only here: an emitter exists only where audio's classes are registered.
     const emitter = blue.classes.DynamicCast(observer.observer, blue.classes.GetClassRegistration("ITr2AudEmitter").type);
     if (emitter === null) continue;
     emitter.Initialize__WithParameters(emitter.name, emitter.eventPrefix, observer.position);
     emitter.SetAttenuationScalingFactor(emitter.scalingFactor);
   }
-  for (const key of [ "effectChildren", "objects" ])
+  for (let j = 0; j < CHILD_LIST_KEYS.length; j++)
   {
+    const key = CHILD_LIST_KEYS[j];
     if (holder[key] === undefined) continue;
-    for (const child of holder[key])
+    const childList = holder[key];
+    for (let i = 0; i < childList.length; i++)
     {
+      const child = childList[i];
       if (blue.classes.DynamicCast(child, container) !== null) initializeSofEmitters(child);
     }
   }
@@ -6138,8 +6279,9 @@ function updateLayoutBounds(rootFields, dna, occurrences)
   };
   const sourceSphere = dna.GetHullBoundingSphere();
   const sourceEllipsoid = dna.GetHullShapeEllipsoid();
-  for (const occurrence of occurrences)
+  for (let i = 0; i < occurrences.length; i++)
   {
+    const occurrence = occurrences[i];
     const transform = arrayValue(occurrence.transform, identityMatrix());
     const transformedSphere = transformLayoutSphere(sourceSphere, transform);
     if (occurrence.extendsBoundingSphere)
@@ -6291,8 +6433,9 @@ function includeBoxInEllipsoid(ellipsoid, box)
 function groupLayoutPlacements(placements)
 {
   const groups = new Map();
-  for (const placement of placements)
+  for (let i = 0; i < placements.length; i++)
   {
+    const placement = placements[i];
     if (!groups.has(placement.batchKey)) groups.set(placement.batchKey, []);
     groups.get(placement.batchKey).push(placement);
   }
@@ -6305,8 +6448,9 @@ function setEffectOption(effect, name, value)
 {
   // Sparse values leave out an empty option list, as a decal's effect does.
   if (!Object.hasOwn(effect, "options")) effect.options = [];
-  for (const option of effect.options)
+  for (let i = 0; i < effect.options.length; i++)
   {
+    const option = effect.options[i];
     if (option.name === name)
     {
       option.value = value;
@@ -6316,11 +6460,20 @@ function setEffectOption(effect, name, value)
   effect.options.push({ _type: "Tr2ShaderOption", name, value });
 }
 
+/** The area lists of a mesh's values that take a shader option (addMeshShaderOption). */
+const MESH_AREA_LISTS = [ "opaqueAreas", "transparentAreas", "additiveAreas", "distortionAreas", "depthAreas" ];
+
 function addMeshShaderOption(mesh, name, value)
 {
-  for (const field of ["opaqueAreas", "transparentAreas", "additiveAreas", "distortionAreas", "depthAreas"])
+  for (let j = 0; j < MESH_AREA_LISTS.length; j++)
   {
-    for (const area of mesh[field]) setEffectOption(area.effect, name, value);
+    const field = MESH_AREA_LISTS[j];
+    const meshAreas = mesh[field];
+    for (let i = 0; i < meshAreas.length; i++)
+    {
+      const area = meshAreas[i];
+      setEffectOption(area.effect, name, value);
+    }
   }
 }
 
@@ -6329,7 +6482,11 @@ function addMeshShaderOption(mesh, name, value)
 function addChildMeshShaderOption(childFields, name, value)
 {
   addMeshShaderOption(childFields.mesh, name, value);
-  for (const decal of childFields.decals) setEffectOption(decal.decalEffect, name, value);
+  for (let i = 0; i < childFields.decals.length; i++)
+  {
+    const decal = childFields.decals[i];
+    setEffectOption(decal.decalEffect, name, value);
+  }
 }
 
 function propagateInstancedMeshInstances(sourceInstances, requestedOffsets)
@@ -6342,18 +6499,21 @@ function propagateInstancedMeshInstances(sourceInstances, requestedOffsets)
   const instanceTransforms = [];
   if (identityFastPath)
   {
-    for (const source of sourceInstances)
+    for (let i = 0; i < sourceInstances.length; i++)
     {
+      const source = sourceInstances[i];
       instances.push(clonePackedInstance(source));
       instanceTransforms.push(Array.from(unpackInstanceMatrix(source)));
     }
     return { instances, instanceTransforms };
   }
 
-  for (const offset of offsets)
+  for (let i = 0; i < offsets.length; i++)
   {
-    for (const source of sourceInstances)
+    const offset = offsets[i];
+    for (let j = 0; j < sourceInstances.length; j++)
     {
+      const source = sourceInstances[j];
       const combined = mat4.multiply(
         mat4.create(),
         offset,
@@ -6419,8 +6579,9 @@ function translationBounds(instances)
 {
   const min = [Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY];
   const max = [Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY];
-  for (const instance of instances)
+  for (let i = 0; i < instances.length; i++)
   {
+    const instance = instances[i];
     const point = [
       instance.transform0[3],
       instance.transform1[3],
@@ -6438,10 +6599,13 @@ function translationBounds(instances)
 function maximumInstanceScale(instances)
 {
   let maxLengthSquared = 0;
-  for (const instance of instances)
+  for (let i = 0; i < instances.length; i++)
   {
-    for (const row of [instance.transform0, instance.transform1, instance.transform2])
+    const instance = instances[i];
+    const rows = [instance.transform0, instance.transform1, instance.transform2];
+    for (let j = 0; j < rows.length; j++)
     {
+      const row = rows[j];
       const value = arrayValue(row, [0, 0, 0, 0]);
       maxLengthSquared = Math.max(
         maxLengthSquared,
@@ -6456,8 +6620,9 @@ function createInstancedMeshArea(document, dna, source, shaderData, resolveTextu
 {
   const constParameters = [];
   const parameterNames = new Set();
-  for (const name of shaderData.parameters)
+  for (let i = 0; i < shaderData.parameters.length; i++)
   {
+    const name = shaderData.parameters[i];
     const value = dna.GetMeshAreaParameter(EveSOFDataArea.AreaType.TYPE_PRIMARY, name);
     if (!value || parameterNames.has(name)) continue;
     parameterNames.add(name);
@@ -6466,8 +6631,10 @@ function createInstancedMeshArea(document, dna, source, shaderData, resolveTextu
       value: Array.from(value)
     }));
   }
-  for (const name of sortedKeys(shaderData.defaultParameters))
+  const defaultParameterNames = sortedKeys(shaderData.defaultParameters);
+  for (let i = 0; i < defaultParameterNames.length; i++)
   {
+    const name = defaultParameterNames[i];
     if (parameterNames.has(name)) continue;
     parameterNames.add(name);
     constParameters.push(document.AddNode("Tr2ConstantEffectParameter", {
@@ -6478,8 +6645,10 @@ function createInstancedMeshArea(document, dna, source, shaderData, resolveTextu
 
   const resources = [];
   const resourceNames = new Set();
-  for (const name of sortedKeys(source.textures))
+  const textureNames = sortedKeys(source.textures);
+  for (let i = 0; i < textureNames.length; i++)
   {
+    const name = textureNames[i];
     if (resourceNames.has(name)) continue;
     resourceNames.add(name);
     resources.push(document.AddNode("TriTextureParameter", {
@@ -6487,8 +6656,10 @@ function createInstancedMeshArea(document, dna, source, shaderData, resolveTextu
       resourcePath: resolveTexturePath(source.textures.get(name).resFilePath)
     }));
   }
-  for (const name of sortedKeys(shaderData.defaultTextures))
+  const defaultTextureNames = sortedKeys(shaderData.defaultTextures);
+  for (let i = 0; i < defaultTextureNames.length; i++)
   {
+    const name = defaultTextureNames[i];
     if (resourceNames.has(name)) continue;
     resourceNames.add(name);
     resources.push(document.AddNode("TriTextureParameter", {
@@ -6549,8 +6720,9 @@ function createGlow()
 // that name, or adds one.
 function setResourceTexture2D(effect, name, path)
 {
-  for (const resource of effect.resources)
+  for (let i = 0; i < effect.resources.length; i++)
   {
+    const resource = effect.resources[i];
     if (resource._type === "TriTextureParameter" && resource.name === name)
     {
       resource.resourcePath = path;
@@ -6567,11 +6739,16 @@ function mergeToLocatorSet(obj, locatorSet)
 {
   if (locatorSet.locators.length === 0) return;
 
-  for (const set of obj.locatorSets)
+  for (let i = 0; i < obj.locatorSets.length; i++)
   {
+    const set = obj.locatorSets[i];
     if (set.name === locatorSet.name)
     {
-      for (const locator of locatorSet.locators) set.locators.push(locator);
+      for (let j = 0; j < locatorSet.locators.length; j++)
+      {
+        const locator = locatorSet.locators[j];
+        set.locators.push(locator);
+      }
       return;
     }
   }
@@ -6589,8 +6766,9 @@ function sortedKeys(map)
 // has none for it.
 function findMultiHullDecalIndices(item, geometryPath)
 {
-  for (const entry of item.multiHullIndexBuffers)
+  for (let i = 0; i < item.multiHullIndexBuffers.length; i++)
   {
+    const entry = item.multiHullIndexBuffers[i];
     if (entry.combinedGeometryResPath === geometryPath) return decalIndices(entry.indexBuffers);
   }
   return [];
@@ -6695,8 +6873,9 @@ function createSwarmBehaviorFields(source)
 {
   if (!source) return null;
   const result = {};
-  for (const name of SWARM_BEHAVIOR_FIELD_NAMES)
+  for (let i = 0; i < SWARM_BEHAVIOR_FIELD_NAMES.length; i++)
   {
+    const name = SWARM_BEHAVIOR_FIELD_NAMES[i];
     result[name] = Number(source[name]);
   }
   result.weightDeceleration = Number(source.weightDecelerate ?? source.weightDeceleration);
