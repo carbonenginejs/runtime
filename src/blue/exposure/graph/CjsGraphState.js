@@ -43,6 +43,15 @@ export class CjsGraphState
    * @type {?object}
    */
   wrapper = null;
+  /**
+   * The resource links the object holds as an owner, null until its first: one
+   * `{ owner, resource, notify, lastUsed, active }` per resource it registered with (`AddNotifyTarget`). Carbon keeps a
+   * resource's targets in an array on the resource (`m_reloadNotifyTargets`, blue/include/BlueAsyncRes.h:189-190);
+   * ours renews a link each time its owner asks `IsGood`, every frame, so the owner keeps its few links here and the
+   * renewal scans them. Never saved.
+   * @type {?object[]}
+   */
+  resourceLinks = null;
 
   /**
    * A root's last walk cost in milliseconds, 0 until it is first walked. `CjsBlueScheduler.GetWalkTime` uses it
