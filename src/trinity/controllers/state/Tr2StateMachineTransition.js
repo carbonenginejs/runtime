@@ -170,21 +170,19 @@ export class Tr2StateMachineTransition extends INotify
   /**
    * Evaluates a linked transition when its referenced variables may have changed (Tr2StateMachineTransition.cpp:72-89).
    *
-   * @adapted JavaScript has no unboxed 64-bit integer and BigInt allocates: the dirty mask comes as its low and high
-   *   32-bit halves and the skip tests them half by half; Eval's null stands for Carbon's false first.
-   * @param {number} dirtyLo The low 32 bits of the changed controller variables.
-   * @param {number} dirtyHi The high 32 bits.
+   * @adapted Eval's null stands for Carbon's false first.
+   * @param {bigint} variableDirtyMask Changed controller variable bits.
    * @returns {boolean} Whether the current linked condition activates.
    * @carbon
    */
-  CanActivate(dirtyLo, dirtyHi)
+  CanActivate(variableDirtyMask)
   {
     if (!this._source)
     {
       return false;
     }
     const variableMask = this._evaluator.GetVariableMask();
-    if ((variableMask.lo | variableMask.hi) !== 0 && ((variableMask.lo & dirtyLo) | (variableMask.hi & dirtyHi)) === 0)
+    if (variableMask !== 0n && (variableMask & variableDirtyMask) === 0n)
     {
       return false;
     }
@@ -234,9 +232,8 @@ export class Tr2StateMachineTransition extends INotify
    * Gets the bitmask of controller variables the condition reads, as the evaluator's SetExpr stored it, so the owning
    * state can skip evaluation when none of them changed; 0 means never skip.
    *
-   * @adapted JavaScript has no unboxed 64-bit integer and BigInt allocates: returns the evaluator's kept { lo, hi }
-   *   record of 32-bit halves, which the caller reads and neither keeps nor changes.
-   * @returns {{lo: number, hi: number}} Relevant variable bits, or zero when evaluation cannot be skipped.
+   * @implemented
+   * @returns {bigint} Relevant variable bits, or zero when evaluation cannot be skipped.
    * @carbon
    */
   GetVariableMask()

@@ -74,19 +74,18 @@ export class Tr2ControllerFloatVariable extends IInitialize
   _destinationIndex = 0;
 
   /**
-   * Caller-owned { lo, hi } holder for the controller dirty mask.
+   * Caller-owned holder for the controller dirty mask.
    *
    * @carbon
    */
   _dirtyMaskDestination = null;
 
   /**
-   * Bits published by native value notifications and SetValue: Carbon's uint64_t as its low and high 32-bit halves,
-   * as JavaScript has no unboxed 64-bit integer and BigInt allocates.
+   * Bits published by native value notifications and SetValue.
    *
    * @carbon
    */
-  _dirtyMask = { lo: 0, hi: 0 };
+  _dirtyMask = 0n;
 
   /**
    * Initializes the runtime value from the authored default.
@@ -185,22 +184,31 @@ export class Tr2ControllerFloatVariable extends IInitialize
   }
 
   /**
-   * Binds a dirty-mask holder used when the variable changes (Tr2ControllerFloatVariable.cpp:68-72).
+   * Binds a dirty-mask holder used when the variable changes.
    *
-   * @adapted JavaScript has no unboxed 64-bit integer and BigInt allocates: a { lo, hi } holder of 32-bit halves
-   *   replaces Carbon's uint64_t pointer, and the mask comes as its two halves; the high half defaults to 0, so
-   *   Carbon's SetDirtyMask( nullptr, 0 ) reads (null, 0). Binding does not set bits; null detaches the holder.
-   * @param {{lo: number, hi: number}|null} maskDestination Caller-owned mask holder.
-   * @param {number} maskLo The low 32 bits to OR into the holder on modification.
-   * @param {number} maskHi The high 32 bits.
+   * @adapted a writable value holder replaces Carbon's uint64 pointer. BigInt
+   *   preserves all 64 controller bits. Safe integer inputs are promoted to BigInt;
+   *   unsafe Number inputs are rejected because their bits are already lost.
+   *   Values wrap to uint64. Binding does not set bits; null detaches the holder.
+   * @param {{value: bigint|number}|null} maskDestination Caller-owned mask holder.
+   * @param {bigint|number} mask Bits to OR into the holder on modification.
    * @returns {void}
+   * @throws {RangeError|TypeError} If mask cannot be converted to BigInt.
    * @carbon
    */
-  SetDirtyMask(maskDestination, maskLo, maskHi)
+  SetDirtyMask(maskDestination, mask)
   {
+    for (const value of [mask, maskDestination ? maskDestination.value : 0n])
+    {
+      if (typeof value === "number" && !Number.isSafeInteger(value))
+      {
+        throw new RangeError("Dirty masks require BigInt or a safe integer");
+      }
+    }
+    const bits = BigInt.asUintN(64, BigInt(mask));
+    if (maskDestination) maskDestination.value = BigInt.asUintN(64, BigInt(maskDestination.value));
     this._dirtyMaskDestination = maskDestination;
-    this._dirtyMask.lo = maskLo;
-    this._dirtyMask.hi = maskHi;
+    this._dirtyMask = bits;
   }
 
   /**
@@ -231,22 +239,26 @@ export class Tr2ControllerFloatVariable extends IInitialize
   }
 
   /**
-   * ORs the configured dirty bits into the bound dirty-mask holder, each 32-bit half kept unsigned.
+   * ORs the configured dirty bit into the bound dirty-mask holder.
    *
-   * Does nothing when detached and never clears existing bits.
+   * Keeps the holder as an exact uint64 BigInt. Does nothing when detached
+   * and never clears existing bits.
    *
    * @returns {void}
+   * @throws {RangeError|TypeError} If the holder value cannot convert to BigInt.
    */
   _markDirty()
   {
     const destination = this._dirtyMaskDestination;
-    if (destination === null)
+    if (!destination)
     {
       return;
     }
-    const dirtyMask = this._dirtyMask;
-    destination.lo = (destination.lo | dirtyMask.lo) >>> 0;
-    destination.hi = (destination.hi | dirtyMask.hi) >>> 0;
+    if (typeof destination.value !== "bigint")
+    {
+      throw new TypeError("Bound dirty-mask storage must remain BigInt");
+    }
+    destination.value = BigInt.asUintN(64, destination.value | this._dirtyMask);
   }
 
   /**

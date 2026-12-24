@@ -28,10 +28,9 @@ test("controller float variable lifecycle does not call values helpers or emit e
   assert.equal("OnEvent" in variable, false);
   variable.EmitEvent = () => { throw new Error("unexpected model event"); };
   const calls = [];
-  // The uint64 dirty mask is a { lo, hi } holder of 32-bit halves.
-  const dirty = { lo: 0, hi: 0 };
+  const dirty = { value: 0n };
   variable.SetDestinationBuffer(value => calls.push(value));
-  variable.SetDirtyMask(dirty, 8, 0);
+  variable.SetDirtyMask(dirty, 8n);
   calls.length = 0;
 
   // Native Initialize only assigns m_value (Tr2ControllerFloatVariable.cpp:17-20).
@@ -39,21 +38,21 @@ test("controller float variable lifecycle does not call values helpers or emit e
   assert.equal(variable.Initialize(), true);
   assert.equal(variable.GetValue(), 7);
   assert.deepEqual(calls, []);
-  assert.deepEqual(dirty, { lo: 0, hi: 0 });
+  assert.equal(dirty.value, 0n);
 
   assert.equal(variable.SetValue(7), undefined);
   assert.deepEqual(calls, [7]);
-  assert.deepEqual(dirty, { lo: 8, hi: 0 });
-  dirty.lo = 0;
+  assert.equal(dirty.value, 8n);
+  dirty.value = 0n;
   assert.equal(variable.SetValue(7), undefined);
   assert.deepEqual(calls, [7, 7], "equal native writes still publish");
-  assert.deepEqual(dirty, { lo: 8, hi: 0 });
+  assert.equal(dirty.value, 8n);
 
-  dirty.lo = 0;
+  dirty.value = 0n;
   variable.value = 3;
   assert.equal(variable.OnModified("value"), true);
   assert.deepEqual(calls, [7, 7, 3]);
-  assert.deepEqual(dirty, { lo: 8, hi: 0 });
+  assert.equal(dirty.value, 8n);
 });
 
 for (const Constructor of [Tr2Controller, Tr2TimelineController])

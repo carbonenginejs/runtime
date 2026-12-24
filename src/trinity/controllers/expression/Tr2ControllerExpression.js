@@ -86,12 +86,12 @@ export class Tr2ControllerExpression
   controller = null;
 
   /**
-   * Cached variable dirty mask used to avoid unnecessary evaluation: Carbon's uint64_t held as its low and high
-   * 32-bit halves, as JavaScript has no unboxed 64-bit integer and BigInt allocates.
+   * Cached variable dirty mask used to avoid unnecessary evaluation.
    *
    * @carbon
    */
-  variableMask = { lo: 0, hi: 0 };
+  @type.uint64
+  variableMask = 0n;
 
   /**
    * The evaluation context Eval refreshes, in place of Carbon's externals array (cpp:572); made once.
@@ -105,8 +105,7 @@ export class Tr2ControllerExpression
    * @adapted no overloading: one method takes either source and tells a state machine by DynamicCast; a state machine
    *   with no controller stores null (`?? null`). Parses to an AST program where CcpParser compiles bytecode:
    *   CreateParser's body is inline, the variable view it reads is not handed to the parser, no temp arena is sized
-   *   (each call node's value array is sized by the parser instead), the mask is written into the kept halves record
-   *   as JavaScript has no unboxed 64-bit integer and BigInt allocates, and a failed parse returns the AST parser's
+   *   (each call node's value array is sized by the parser instead), and a failed parse returns the AST parser's
    *   error where Carbon returns ToString( parsed, expression ).
    * @param {string} expression Source expression.
    * @param {Tr2StateMachine|ITr2ActionController} source Native overload context.
@@ -132,7 +131,7 @@ export class Tr2ControllerExpression
     this.program = CjsControllerExpressionProgram.Compile(expression, { allowEmpty: false, functions });
     if (this.program.IsValid())
     {
-      Tr2ControllerExpression._getVariableMask(this.program, variableView, this.variableMask);
+      this.variableMask = Tr2ControllerExpression._getVariableMask(this.program, variableView);
       return "";
     }
     else
@@ -178,8 +177,7 @@ export class Tr2ControllerExpression
     this.program = null;
     this.stateMachine = null;
     this.controller = null;
-    this.variableMask.lo = 0;
-    this.variableMask.hi = 0;
+    this.variableMask = 0n;
     const context = this._context;
     context.controller = null;
     context.owner = null;
@@ -201,9 +199,8 @@ export class Tr2ControllerExpression
   /**
    * Gets the variable dirty mask referenced by this expression.
    *
-   * @adapted JavaScript has no unboxed 64-bit integer and BigInt allocates: returns the kept { lo, hi } record of
-   *   32-bit halves, which the caller reads and neither keeps nor changes.
-   * @returns {{lo: number, hi: number}} Cached variable bit mask.
+   * @implemented
+   * @returns {bigint} Cached variable bit mask.
    * @carbon
    */
   GetVariableMask()
@@ -230,42 +227,25 @@ export class Tr2ControllerExpression
    * The ParserObserver's mask (cpp:486-516): one bit per variable of the view the program reads, at its place in
    * the view; 0 when the program calls an impure function or reads a variable beyond bit 63. A name missing from the
    * view also gives 0: Carbon's parse refuses it, and ours, given no view, accepts it.
-   * Custom: inspects the retained JavaScript AST adapter instead of native parser bytecode, and writes the mask's
-   * 32-bit halves into the caller's record, as JavaScript has no unboxed 64-bit integer and BigInt allocates.
+   * Custom: inspects the retained JavaScript AST adapter instead of native parser bytecode.
    * @param {CjsControllerExpressionProgram} program Compiled program.
    * @param {Array<{name: string}>} variableView The controller's variable view.
-   * @param {{lo: number, hi: number}} out The mask record written.
-   * @returns {{lo: number, hi: number}} The mask record.
+   * @returns {bigint} Cached dependency mask.
    * @carbon
    */
-  static _getVariableMask(program, variableView, out)
+  static _getVariableMask(program, variableView)
   {
-    out.lo = 0;
-    out.hi = 0;
+    let mask = 0n;
     for (const name of program.GetVariableNames())
     {
       const index = variableView.findIndex(entry => entry.name === name);
       if (index < 0 || index >= 64)
       {
-        out.lo = 0;
-        out.hi = 0;
-        return out;
+        return 0n;
       }
-      if (index < 32)
-      {
-        out.lo = (out.lo | (1 << index)) >>> 0;
-      }
-      else
-      {
-        out.hi = (out.hi | (1 << (index - 32))) >>> 0;
-      }
+      mask |= 1n << BigInt(index);
     }
-    if (program.HasNonPureFunctions())
-    {
-      out.lo = 0;
-      out.hi = 0;
-    }
-    return out;
+    return program.HasNonPureFunctions() ? 0n : mask;
   }
 
   /**

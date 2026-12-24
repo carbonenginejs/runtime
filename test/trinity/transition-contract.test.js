@@ -54,8 +54,7 @@ function LinkedTransition(t)
   assert.equal(source.transitions.Append(transition), true);
   assert.equal(transition.GetSource(), source);
   assert.equal(transition.GetDestination(), first);
-  // The uint64 mask is a kept { lo, hi } record of 32-bit halves.
-  assert.deepEqual(source._transitionVariableMask, { lo: 1, hi: 0 });
+  assert.equal(source._transitionVariableMask, 1n);
   return { controller, machine, source, first, second, transition };
 }
 
@@ -67,7 +66,7 @@ function ObserveNotifications(transition, source)
   {
     const result = original.call(this, name);
     calls.push({ receiver: this, name, destination: this._destination, condition: this.condition,
-      programSource: this._evaluator.program.source, mask: { ...source._transitionVariableMask }, source: this._source });
+      programSource: this._evaluator.program.source, mask: source._transitionVariableMask, source: this._source });
     return result;
   };
   return calls;
@@ -241,17 +240,17 @@ test("linked Copier notifies name before condition and leaves destination, sourc
   assert.notEqual(calls[0].destination, first);
   assert.equal(calls[0].condition, "alpha > 0");
   assert.equal(calls[0].programSource, "alpha > 0");
-  assert.deepEqual(calls[0].mask, { lo: 1, hi: 0 });
+  assert.equal(calls[0].mask, 1n);
   assert.equal(calls[1].destination, second);
   assert.equal(calls[1].condition, "beta > 0");
   assert.equal(calls[1].programSource, "beta > 0");
-  assert.deepEqual(calls[1].mask, { lo: 2, hi: 0 });
+  assert.equal(calls[1].mask, 2n);
   assert.notEqual(transition._evaluator.program, originalProgram);
   assert.equal(transition.GetDestination(), second);
   assert.equal(transition.GetSource(), source);
-  assert.deepEqual(source._transitionVariableMask, { lo: 2, hi: 0 });
-  assert.equal(transition.CanActivate(2, 0), true);
-  assert.equal(transition.CanActivate(1, 0), false);
+  assert.equal(source._transitionVariableMask, 2n);
+  assert.equal(transition.CanActivate(2n), true);
+  assert.equal(transition.CanActivate(1n), false);
   assert.equal(edited.GetSource(), null);
   assert.equal(edited._evaluator.program, null);
 });
@@ -271,8 +270,8 @@ test("present malformed sources cannot silently omit required GetStateMachine ca
   const { source, transition } = LinkedTransition(t);
   source.GetStateMachine = undefined;
   // CanActivate and GetVariableMask read only m_evaluator (Tr2StateMachineTransition.cpp:72-94).
-  assert.deepEqual(transition.GetVariableMask(), { lo: 1, hi: 0 });
-  assert.equal(transition.CanActivate(1, 0), true);
+  assert.equal(transition.GetVariableMask(), 1n);
+  assert.equal(transition.CanActivate(1n), true);
   for (const [method, args] of [["EvaluateExpression", ["1"]], ["GetExpressionTermInfo", []]])
   {
     assert.throws(() => transition[method](...args), { name: "TypeError", message: /GetStateMachine/ }, method);
@@ -298,8 +297,8 @@ test("null source, machine and controller give Carbon's answers, or CE-445's fix
 {
   const transition = new Type();
   transition.condition = "1";
-  assert.equal(transition.CanActivate(0, 0), false);
-  assert.deepEqual(transition.GetVariableMask(), { lo: 0, hi: 0 });
+  assert.equal(transition.CanActivate(0n), false);
+  assert.equal(transition.GetVariableMask(), 0n);
   // Carbon refuses without a source: "controller needs to be running when evaluating expressions" (cpp:130-133).
   assert.throws(() => transition.EvaluateExpression("2 + 3"),
     { name: "CjsControllerExpressionEvaluateError", message: /controller needs to be running when evaluating expressions/ });
@@ -307,7 +306,7 @@ test("null source, machine and controller give Carbon's answers, or CE-445's fix
   const source = State("source");
   // CE-445, fixed: Carbon compiles against the machine untested (cpp:44-48); ours leaves the condition empty.
   transition.Link(source);
-  assert.equal(transition.CanActivate(0, 0), false);
+  assert.equal(transition.CanActivate(0n), false);
   assert.equal(transition.GetSource(), source);
   assert.equal(transition.GetDestination(), null);
   assert.equal(source.GetStateMachine(), null);
@@ -325,14 +324,14 @@ test("null source, machine and controller give Carbon's answers, or CE-445's fix
   t.after(() => { transition.Unlink(); source.Unlink(); ExecuteMainThreadActions(); });
   assert.equal(machine.GetController(), null);
   assert.equal(transition.GetDestination(), destination);
-  assert.equal(transition.CanActivate(0, 0), false);
+  assert.equal(transition.CanActivate(0n), false);
   assert.throws(() => transition.EvaluateExpression("2 + 3"),
     { name: "CjsControllerExpressionEvaluateError", message: /controller needs to be running when evaluating expressions/ });
   assert.throws(() => transition.GetExpressionTermInfo(), TypeError);
   transition.Unlink();
   assert.equal(transition.GetSource(), null);
   assert.equal(transition.GetDestination(), null);
-  assert.equal(transition.CanActivate(0, 0), false);
+  assert.equal(transition.CanActivate(0n), false);
 });
 
 test("EvaluateExpression compiles in a local evaluator and throws Carbon's error results", t =>
@@ -345,5 +344,5 @@ test("EvaluateExpression compiles in a local evaluator and throws Carbon's error
   {
     assert.throws(() => transition.EvaluateExpression(expression), { name: "CjsControllerExpressionEvaluateError" }, expression);
   }
-  assert.deepEqual(transition.GetVariableMask(), { lo: 1, hi: 0 }, "the transition's own evaluator is untouched");
+  assert.equal(transition.GetVariableMask(), 1n, "the transition's own evaluator is untouched");
 });

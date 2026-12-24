@@ -25,12 +25,11 @@ test("blank transition conditions are invalid without changing other expression 
 test("state unlink clears the accumulated transition mask", () =>
 {
   const state = new Tr2StateMachineState();
-  // The uint64 mask is a { lo, hi } record of 32-bit halves.
-  state.transitions = [{ GetVariableMask: () => ({ lo: 4, hi: 0 }), Link() {}, Unlink() {} }];
+  state.transitions = [{ GetVariableMask: () => 4n, Link() {}, Unlink() {} }];
   state.Link({ GetController: () => null });
-  assert.deepEqual(state._transitionVariableMask, { lo: 4, hi: 0 });
+  assert.equal(state._transitionVariableMask, 4n);
   state.Unlink();
-  assert.deepEqual(state._transitionVariableMask, { lo: 0, hi: 0 });
+  assert.equal(state._transitionVariableMask, 0n);
 });
 
 test("state-machine self-loop guard follows Carbon's current-before-next counting", () =>

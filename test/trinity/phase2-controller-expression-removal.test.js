@@ -39,32 +39,31 @@ test("float declarations retain native member order and nonpersistent notified v
 
 test("native Initialize changes value silently while equal SetValue writes publish and dirty", () =>
 {
-  // Bit 63 of the uint64 mask is the top bit of the high 32-bit half.
-  const variable = new Tr2ControllerFloatVariable(), calls = [], dirty = { lo: 0, hi: 0 };
+  const variable = new Tr2ControllerFloatVariable(), calls = [], dirty = { value: 0n };
   variable.SetDestinationBuffer(value => calls.push(value));
-  variable.SetDirtyMask(dirty, 0, 0x80000000);
+  variable.SetDirtyMask(dirty, 1n << 63n);
   calls.length = 0;
   variable.defaultValue = 7;
   assert.equal(variable.Initialize(), true);
   assert.equal(variable.GetValue(), 7);
   assert.deepEqual(calls, []);
-  assert.deepEqual(dirty, { lo: 0, hi: 0 });
+  assert.equal(dirty.value, 0n);
   variable.SetValue(7);
   assert.deepEqual(calls, [7]);
-  assert.deepEqual(dirty, { lo: 0, hi: 0x80000000 });
-  dirty.hi = 0;
+  assert.equal(dirty.value, 1n << 63n);
+  dirty.value = 0n;
   variable.SetValue(7);
   assert.deepEqual(calls, [7, 7]);
-  assert.deepEqual(dirty, { lo: 0, hi: 0x80000000 });
+  assert.equal(dirty.value, 1n << 63n);
 });
 
 test("declared reader and Copier initialize authored defaults without copying destination ownership", () =>
 {
   const source = new DictReader().CreateObject({ _type: "Tr2ControllerFloatVariable", name: "speed", defaultValue: 4 });
   assert.equal(source.value, 4);
-  const old = new Float32Array(1), dirty = { lo: 0, hi: 0 };
+  const old = new Float32Array(1), dirty = { value: 0n };
   source.SetDestinationBuffer(old);
-  source.SetDirtyMask(dirty, 8, 0);
+  source.SetDirtyMask(dirty, 8n);
   source.SetValue(19);
   const copy = new Copier().CopyTo(source);
   assert.ok(copy);
@@ -89,15 +88,15 @@ test("plain binding equal writes reach real FloatVariable OnModified and control
   binding.attribute = "value";
   binding.Link([]);
   assert.equal(binding.IsValid(), true);
-  const dirty = { lo: 0, hi: 0 };
-  variable.SetDirtyMask(dirty, 16, 0);
+  const dirty = { value: 0n };
+  variable.SetDirtyMask(dirty, 16n);
   let notified = 0;
   const original = variable.OnModified;
   variable.OnModified = function(name) { notified++; return original.call(this, name); };
   binding.SetValue(3);
   assert.equal(notified, 1);
   assert.equal(controller.GetVariableBuffer()[0], 3);
-  assert.deepEqual(dirty, { lo: 16, hi: 0 });
+  assert.equal(dirty.value, 16n);
   binding.SetValue(8);
   assert.equal(controller.GetVariableBuffer()[0], 8);
   controller.Unlink();
@@ -113,7 +112,7 @@ test("real controller and state-machine overloads preserve expression execution 
   controller.Link({});
   const expression = new Tr2ControllerExpression();
   assert.equal(expression.SetExpr("speed + 2", controller), "");
-  assert.deepEqual(expression.GetVariableMask(), { lo: 1, hi: 0 });
+  assert.equal(expression.GetVariableMask(), 1n);
   // Eval returns the value where Carbon returns { true, value }, and null where Carbon returns false.
   assert.equal(expression.Eval(), 7);
   variable.SetValue(8);

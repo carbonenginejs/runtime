@@ -209,7 +209,7 @@ export class Tr2TimelineController extends ITr2ActionController
       const variable = this.variables[j];
       variable.SetDestinationBuffer(this._variableData, offset / Float32Array.BYTES_PER_ELEMENT);
       offset += Float32Array.BYTES_PER_ELEMENT;
-      variable.SetDirtyMask(null, 0, 0);
+      variable.SetDirtyMask(null, 0);
     }
 
     this._owner = owner;
@@ -251,7 +251,7 @@ export class Tr2TimelineController extends ITr2ActionController
     {
       const variable = this.variables[i];
       variable.SetDestinationBuffer(null);
-      variable.SetDirtyMask(null, 0, 0);
+      variable.SetDirtyMask(null, 0);
     }
     for (let j = 0; j < this.actions.length; j++)
     {
