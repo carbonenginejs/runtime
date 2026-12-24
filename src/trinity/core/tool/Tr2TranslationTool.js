@@ -113,8 +113,10 @@ export class Tr2TranslationTool extends Tr2ManipulationTool
         this._moved = false;
       }
       mat4.multiply(this.worldTransform, mat4.fromTranslation(mat4.identity(mat4_2), this.pivot), this.localTransform);
-      for (const primitive of this.primitives)
+      const primitives = this.primitives;
+      for (let i = 0; i < primitives.length; i++)
       {
+        const primitive = primitives[i];
         mat4.copy(primitive.localTransform, this.localTransform);
         primitive.UpdateTransform();
       }
@@ -171,8 +173,9 @@ export class Tr2TranslationTool extends Tr2ManipulationTool
         line.name = names[axis];
         lines.push(line);
       }
-      for (const line of lines)
+      for (let i = 0; i < lines.length; i++)
       {
+        const line = lines[i];
         line.scaleByDistanceToView = true;
         line.effect = lineEffect;
         line.pickEffect = pickEffect;
@@ -184,7 +187,11 @@ export class Tr2TranslationTool extends Tr2ManipulationTool
         const cone = new Tr2SolidSet();
         const points = Tr2ManipulationTool.getConeTriangles(0.25, 0.075, subDivisions);
         // TransformCoords( c_tris, numVectors, transform ) (cpp:221, :239, :259): in place, on the cone's own corners.
-        for (const point of points) vec3.transformMat4(point, point, transforms[axis]);
+        for (let i = 0; i < points.length; i++)
+        {
+          const point = points[i];
+          vec3.transformMat4(point, point, transforms[axis]);
+        }
         for (let i = 0; i < points.length; i += 3) cone.AddTriangle(points[i], color, points[i + 1], color, points[i + 2], color);
         cone.SubmitChanges();
         cone.name = names[axis];
@@ -247,8 +254,10 @@ export class Tr2TranslationTool extends Tr2ManipulationTool
    */
   ResetPrimitiveColors()
   {
-    for (const primitive of this.primitives)
+    const primitives = this.primitives;
+    for (let i = 0; i < primitives.length; i++)
     {
+      const primitive = primitives[i];
       const color = AXIS_COLORS[primitive.name];
       if (color)
       {

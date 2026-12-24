@@ -348,10 +348,14 @@ export class CjsPerFrameLayouts
      */
     static Find(struct)
     {
-        for (const [group, buffers] of Object.entries(GROUPS))
+        const groupEntries = Object.entries(GROUPS);
+        for (let i = 0; i < groupEntries.length; i++)
         {
-            for (const [key, buffer] of Object.entries(buffers))
+            const groupEntry = groupEntries[i], group = groupEntry[0], buffers = groupEntry[1];
+            const bufferEntries = Object.entries(buffers);
+            for (let j = 0; j < bufferEntries.length; j++)
             {
+                const bufferEntry = bufferEntries[j], key = bufferEntry[0], buffer = bufferEntry[1];
                 if (buffer.struct === struct)
                 {
                     return { group, key, buffer };

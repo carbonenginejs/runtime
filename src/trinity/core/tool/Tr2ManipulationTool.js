@@ -106,8 +106,9 @@ export class Tr2ManipulationTool extends IRoot
       }
       this.ResetPrimitiveColors();
       const yellow = vec4.set(vec4_0, 1, 1, 0.01, 1);
-      for (const primitive of selected)
+      for (let i = 0; i < selected.length; i++)
       {
+        const primitive = selected[i];
         primitive.SetCurrentColor(yellow);
       }
       this.selectedAxis = axisName;
@@ -575,8 +576,10 @@ export class Tr2ManipulationTool extends IRoot
   _Destructor()
   {
     const effects = new Set();
-    for (const primitive of this.primitives)
+    const primitives = this.primitives;
+    for (let i = 0; i < primitives.length; i++)
     {
+      const primitive = primitives[i];
       if (primitive.effect) effects.add(primitive.effect);
       if (primitive.pickEffect) effects.add(primitive.pickEffect);
       primitive.Destruct();

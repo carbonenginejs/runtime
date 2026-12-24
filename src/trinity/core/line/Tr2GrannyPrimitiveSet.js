@@ -379,8 +379,9 @@ export class Tr2GrannyPrimitiveSet extends IInitialize
       return false;
     });
     indexCount = 0;
-    for (const entry of drawn)
+    for (let i = 0; i < drawn.length; i++)
     {
+      const entry = drawn[i];
       vertexCount += entry.count;
       indexCount += entry.faces.length;
     }
@@ -388,8 +389,9 @@ export class Tr2GrannyPrimitiveSet extends IInitialize
     this._triangleIndices = new Uint32Array(indexCount); // alloc: retained native uint32 triangles.
     this._lineIndices = new Uint32Array(indexCount * 2); // alloc: retained edge indices.
     let vertexOffset = 0, indexOffset = 0, lineOffset = 0;
-    for (const { lod, count, faces } of drawn)
+    for (let i = 0; i < drawn.length; i++)
     {
+      const entry = drawn[i], lod = entry.lod, count = entry.count, faces = entry.faces;
       if (count === 0) continue;
       const vertex = lod.vertex, width = vertex.position.length / count;
       if (!Number.isInteger(count) || ![3, 4].includes(width)) throw new Error("Tr2GrannyPrimitiveSet: invalid position stream width");
@@ -485,8 +487,10 @@ export class Tr2GrannyPrimitiveSet extends IInitialize
       }
       this._vertexBuffer.UnmapForWriting(context);
     }
-    for (const [buffer, data] of [[this._triangleIndexBuffer, this._triangleIndices], [this._lineIndexBuffer, this._lineIndices]])
+    const uploads = [[this._triangleIndexBuffer, this._triangleIndices], [this._lineIndexBuffer, this._lineIndices]];
+    for (let i = 0; i < uploads.length; i++)
     {
+      const upload = uploads[i], buffer = upload[0], data = upload[1];
       if (data.length && Failed(buffer.Create(Tr2BufferDescriptionAL.create__Stride(4, data.length,
         Tr2GpuUsage.INDEX_BUFFER, Tr2CpuUsage.NONE), new Uint8Array(data.buffer), context))) return false; // alloc: byte view for the AL upload.
     }
@@ -751,7 +755,19 @@ function ReadIndices(payload, _mesh, lod)
     for (let offset = 0; offset < view.size; offset += view.stride)
       indices.push(view.stride === 2 ? data.getUint16(offset, true) : data.getUint32(offset, true));
   }
-  else for (const group of lod.indices) for (const index of group.faces) indices.push(index);
+  else
+  {
+    const groups = lod.indices;
+    for (let i = 0; i < groups.length; i++)
+    {
+      const group = groups[i], faces = group.faces;
+      for (let j = 0; j < faces.length; j++)
+      {
+        const index = faces[j];
+        indices.push(index);
+      }
+    }
+  }
   if (indices.length % 3) throw new Error("Tr2GrannyPrimitiveSet: incomplete triangle index stream");
   return indices;
 }
@@ -784,8 +800,10 @@ function DecodeGrannyMesh(grannyMesh)
     position.set(point, index * 3);
   }
   let normal = null, memberOffset = 0;
-  for (const member of vertices.type)
+  const members = vertices.type;
+  for (let i = 0; i < members.length; i++)
   {
+    const member = members[i];
     const reader = GRANNY_FLOAT_READERS[member.type];
     if (member.name === "Normal" && reader)
     {

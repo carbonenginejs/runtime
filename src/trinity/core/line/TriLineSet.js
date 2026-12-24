@@ -313,7 +313,12 @@ export class TriLineSet extends IRoot
   SetCurrentColor(color)
   {
     const value = TriLineSet._SwizzleColor(color);
-    for (const vertex of this.vertices) vertex.color = value;
+    const vertices = this.vertices;
+    for (let i = 0; i < vertices.length; i++)
+    {
+      const vertex = vertices[i];
+      vertex.color = value;
+    }
   }
 
   /**

@@ -86,8 +86,10 @@ export class Tr2BoundingLineSet extends Tr2LineSet
     const maxA = vec3.fromValues(max[0], min[1], max[2]);
     const maxB = vec3.fromValues(min[0], max[1], max[2]);
     const maxC = vec3.fromValues(min[0], min[1], max[2]);
-    for (const [from, to] of [[min, minA], [min, minB], [minC, minB], [minA, minC], [max, maxA], [max, maxB], [maxC, maxB], [maxA, maxC], [min, maxC], [max, minC], [minB, maxB], [minA, maxA]])
+    const edges = [[min, minA], [min, minB], [minC, minB], [minA, minC], [max, maxA], [max, maxB], [maxC, maxB], [maxA, maxC], [min, maxC], [max, minC], [minB, maxB], [minA, maxA]];
+    for (let i = 0; i < edges.length; i++)
     {
+      const edge = edges[i], from = edge[0], to = edge[1];
       this.AddLine(from, color, to, color);
     }
   }
@@ -108,8 +110,10 @@ export class Tr2BoundingLineSet extends Tr2LineSet
     const maxA = vec3.fromValues(max[0], min[1], max[2]);
     const maxB = vec3.fromValues(min[0], max[1], max[2]);
     const maxC = vec3.fromValues(min[0], min[1], max[2]);
-    for (const [a, b, c] of [[maxA, max, maxB], [maxA, maxB, maxC], [maxC, maxB, min], [min, maxB, minB], [min, minB, minA], [minA, minB, minC], [minA, minC, max], [minA, max, maxA], [maxA, min, minA], [maxA, maxC, min], [max, minC, minB], [max, minB, maxB]])
+    const triangles = [[maxA, max, maxB], [maxA, maxB, maxC], [maxC, maxB, min], [min, maxB, minB], [min, minB, minA], [minA, minB, minC], [minA, minC, max], [minA, max, maxA], [maxA, min, minA], [maxA, maxC, min], [max, minC, minB], [max, minB, maxB]];
+    for (let i = 0; i < triangles.length; i++)
     {
+      const triangle = triangles[i], a = triangle[0], b = triangle[1], c = triangle[2];
       this.AddPickingTriangle(a, b, c);
     }
   }

@@ -274,8 +274,10 @@ export class Tr2LineSet extends IInitialize
    */
   SetCurrentColor(color)
   {
-    for (const line of this.lines)
+    const lines = this.lines;
+    for (let i = 0; i < lines.length; i++)
     {
+      const line = lines[i];
       vec4.copy(line.color1, color);
       vec4.copy(line.color2, color);
     }
@@ -354,8 +356,10 @@ export class Tr2LineSet extends IInitialize
       if (Failed(mapped.result)) return false;
       const data = new Float32Array(mapped.data.buffer, mapped.data.byteOffset, this.lines.length * 14); // alloc: view of mapped AL storage.
       let offset = 0;
-      for (const item of this.lines)
+      const lines = this.lines;
+      for (let i = 0; i < lines.length; i++)
       {
+        const item = lines[i];
         for (let vertex = 1; vertex <= 2; vertex++)
         {
           data.set(item["position" + vertex], offset);
@@ -380,8 +384,10 @@ export class Tr2LineSet extends IInitialize
       if (Failed(mapped.result)) return false;
       const data = new Float32Array(mapped.data.buffer, mapped.data.byteOffset, this.triangles.length * 9); // alloc: mapped picking vertex view.
       let offset = 0;
-      for (const triangle of this.triangles)
+      const triangles = this.triangles;
+      for (let i = 0; i < triangles.length; i++)
       {
+        const triangle = triangles[i];
         data.set(triangle.position1, offset);
         data.set(triangle.position2, offset + 3);
         data.set(triangle.position3, offset + 6);

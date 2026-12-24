@@ -260,7 +260,12 @@ export class Tr2ScalingTool extends Tr2ManipulationTool
     try
     {
       mat4.multiply(this.worldTransform, mat4.fromTranslation(mat4.identity(mat4_0), this.pivot), this.localTransform);
-      for (const primitive of this.primitives) primitive.UpdateTransform();
+      const primitives = this.primitives;
+      for (let i = 0; i < primitives.length; i++)
+      {
+        const primitive = primitives[i];
+        primitive.UpdateTransform();
+      }
       this.UpdateLines();
     }
     finally
@@ -319,8 +324,9 @@ export class Tr2ScalingTool extends Tr2ManipulationTool
         line.name = `_${names[axis]}`;
         lines.push(line);
       }
-      for (const line of lines)
+      for (let i = 0; i < lines.length; i++)
       {
+        const line = lines[i];
         line.scaleByDistanceToView = false;
         line.effect = lineEffect;
         line.pickEffect = pickEffect;
@@ -338,7 +344,11 @@ export class Tr2ScalingTool extends Tr2ManipulationTool
           const offset = [0, 0, 0];
           offset[axis] = 1;
           const translationMat = mat4.fromTranslation(mat4_0, offset);
-          for (const point of points) vec3.transformMat4(point, point, translationMat);
+          for (let i = 0; i < points.length; i++)
+          {
+            const point = points[i];
+            vec3.transformMat4(point, point, translationMat);
+          }
         }
         for (let i = 0; i < points.length; i += 3) box.AddTriangle(points[i], color, points[i + 1], color, points[i + 2], color);
         box.SubmitChanges();
@@ -370,13 +380,17 @@ export class Tr2ScalingTool extends Tr2ManipulationTool
    */
   ResetPrimitives()
   {
-    for (const primitive of this.primitives)
+    const primitives = this.primitives;
+    for (let i = 0; i < primitives.length; i++)
     {
+      const primitive = primitives[i];
       mat4.copy(primitive.localTransform, this.localTransform);
       primitive.UpdateTransform();
     }
-    for (const line of [this.xLine, this.yLine, this.zLine])
+    const lines = [this.xLine, this.yLine, this.zLine];
+    for (let i = 0; i < lines.length; i++)
     {
+      const line = lines[i];
       mat4.identity(line.localTransform);
     }
     this.UpdateLines();
@@ -410,8 +424,10 @@ export class Tr2ScalingTool extends Tr2ManipulationTool
    */
   ResetPrimitiveColors()
   {
-    for (const primitive of this.primitives)
+    const primitives = this.primitives;
+    for (let i = 0; i < primitives.length; i++)
     {
+      const primitive = primitives[i];
       const color = AXIS_COLORS[primitive.name];
       if (color)
       {

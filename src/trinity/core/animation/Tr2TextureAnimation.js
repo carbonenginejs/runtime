@@ -160,8 +160,10 @@ export class Tr2TextureAnimation extends IInitialize
     if (state.bitmapsReady && this._grids.length === 0)
     {
       const context = Tr2RenderContext_GetMainThreadRenderContext();
-      for (const grid of state.frameData.grids)
+      const grids = state.frameData.grids;
+      for (let i = 0; i < grids.length; i++)
       {
+        const grid = grids[i];
         // The decoder bitmap is a volume in the grid's own format
         // (imageio/VtaHandler.cpp:432); pitches follow it as cpp:151-152 do.
         const dimensions = BitmapDimensions.create__TypeFormatWidthHeightDepthMipCount(TextureType.TEX_TYPE_3D, this._gridPixelFormat(grid), grid.width, grid.height, grid.depth, 1);
@@ -307,8 +309,10 @@ export class Tr2TextureAnimation extends IInitialize
    */
   GetTexture(channel)
   {
-    for (const grid of this._grids)
+    const grids = this._grids;
+    for (let i = 0; i < grids.length; i++)
     {
+      const grid = grids[i];
       if (grid.name === channel)
       {
         return grid.frame;
@@ -355,7 +359,12 @@ export class Tr2TextureAnimation extends IInitialize
   {
     if (this._asyncState) this._asyncState.cancel = true;
     this._asyncState = null;
-    for (const grid of this._grids) if (grid.frame) grid.frame.Destroy();
+    const grids = this._grids;
+    for (let i = 0; i < grids.length; i++)
+    {
+      const grid = grids[i];
+      if (grid.frame) grid.frame.Destroy();
+    }
     this._grids = [];
   }
 

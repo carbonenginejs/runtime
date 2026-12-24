@@ -358,13 +358,17 @@ export class Tr2LineGraph extends ICcpStatisticsAccumulator
       let yi = yiTop;
 
       const color = colorMath.toARGB(this.color);
-      for (const marker of this._markers)
+      const markers = this._markers;
+      for (let i = 0; i < markers.length; i++)
       {
+        const marker = markers[i];
         const markerX = Math.fround(-1 + Math.fround(marker.ticksLeft * step));
 
         const xi = Math.trunc(Math.fround(Math.fround(Math.fround(markerX + 1) * 0.5) * viewport.width));
-        for (const value of marker.values)
+        const values = marker.values;
+        for (let j = 0; j < values.length; j++)
         {
+          const value = values[j];
           // Bug (Tr2LineGraph.cpp:285; Carbon known defect CE-452): the marker text is the printf format, as CE-431's is;
           // a conversion in it throws for want of an argument, where Carbon's reads past its va_list.
           Tr2Renderer.printfImmediate__XY(renderContext, xi, yi, color, TriDebugFontStyle.TRI_DFS_LEFT, value);

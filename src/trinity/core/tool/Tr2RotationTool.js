@@ -182,8 +182,10 @@ export class Tr2RotationTool extends Tr2ManipulationTool
         this._moved = false;
       }
       mat4.multiply(this.worldTransform, mat4.fromTranslation(mat4.identity(mat4_2), this.pivot), this.localTransform);
-      for (const primitive of this.primitives)
+      const primitives = this.primitives;
+      for (let i = 0; i < primitives.length; i++)
       {
+        const primitive = primitives[i];
         mat4.copy(primitive.localTransform, this.localTransform);
         primitive.UpdateTransform();
       }
@@ -241,8 +243,9 @@ export class Tr2RotationTool extends Tr2ManipulationTool
         [ this.yLine, "y", 1, mat4.fromXRotation(mat4_1, Math.PI / 2), sphereEffect ],
         [ this.zLine, "z", 1, null, sphereEffect ]
       ];
-      for (const [ line, name, radius, rotateMat, effect ] of rings)
+      for (let k = 0; k < rings.length; k++)
       {
+        const ring = rings[k], line = ring[0], name = ring[1], radius = ring[2], rotateMat = ring[3], effect = ring[4];
         const color = AXIS_COLORS[name];
         // TransformCoords( c_tris, numVectors, rotateMat ) for x and y (cpp:292-293, :317-318); the corners are float
         // vectors, as Carbon's, before the prisms are built from them.
@@ -456,8 +459,10 @@ export class Tr2RotationTool extends Tr2ManipulationTool
    */
   ResetPrimitiveColors()
   {
-    for (const primitive of this.primitives)
+    const primitives = this.primitives;
+    for (let i = 0; i < primitives.length; i++)
     {
+      const primitive = primitives[i];
       const color = AXIS_COLORS[primitive.name];
       if (color)
       {

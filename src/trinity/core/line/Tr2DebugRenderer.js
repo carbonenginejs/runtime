@@ -1183,8 +1183,10 @@ export class Tr2DebugRenderer extends ITr2DebugRenderer2
   {
     const origin = vec3.set(AXIS_ORIGIN, transform[12], transform[13], transform[14]);
 
-    for (const [ row, axisColor ] of [ [ 0, AXIS_X_COLOR ], [ 4, AXIS_Y_COLOR ], [ 8, AXIS_Z_COLOR ] ])
+    const axes = [ [ 0, AXIS_X_COLOR ], [ 4, AXIS_Y_COLOR ], [ 8, AXIS_Z_COLOR ] ];
+    for (let i = 0; i < axes.length; i++)
     {
+      const axis = axes[i], row = axis[0], axisColor = axis[1];
       vec3.set(AXIS_END, origin[0] + transform[row], origin[1] + transform[row + 1], origin[2] + transform[row + 2]);
       this.DrawArrow(owner, origin, AXIS_END, 0, 0.2, 10, effect, Tr2DebugColor.create__Color(axisColor));
     }
@@ -1523,8 +1525,9 @@ export class Tr2DebugRenderer extends ITr2DebugRenderer2
   SetSelectedObjects(objects)
   {
     this._selectedObjects.clear();
-    for (const [ object, area ] of objects)
+    for (let i = 0; i < objects.length; i++)
     {
+      const pair = objects[i], object = pair[0], area = pair[1];
       if (object)
       {
         let areas = this._selectedObjects.get(object);

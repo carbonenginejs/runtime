@@ -205,8 +205,10 @@ export class Tr2SolidSet extends IInitialize
    */
   SetCurrentColor(color)
   {
-    for (const triangle of this.triangles)
+    const triangles = this.triangles;
+    for (let i = 0; i < triangles.length; i++)
     {
+      const triangle = triangles[i];
       vec4.copy(triangle.color1, color);
       vec4.copy(triangle.color2, color);
       vec4.copy(triangle.color3, color);
@@ -242,8 +244,10 @@ export class Tr2SolidSet extends IInitialize
   {
     vec3.set(out, 0, 0, 0);
     if (!this.triangles.length) return out;
-    for (const triangle of this.triangles)
+    const triangles = this.triangles;
+    for (let i = 0; i < triangles.length; i++)
     {
+      const triangle = triangles[i];
       vec3.add(out, out, triangle.position1);
       vec3.add(out, out, triangle.position2);
       vec3.add(out, out, triangle.position3);
@@ -299,8 +303,10 @@ export class Tr2SolidSet extends IInitialize
       if (Failed(mapped.result)) return false;
       const data = new Float32Array(mapped.data.buffer, mapped.data.byteOffset, this.triangles.length * 30); // alloc: view of mapped AL storage.
       let offset = 0;
-      for (const item of this.triangles)
+      const triangles = this.triangles;
+      for (let i = 0; i < triangles.length; i++)
       {
+        const item = triangles[i];
         for (let vertex = 1; vertex <= 3; vertex++)
         {
           data.set(item["position" + vertex], offset);

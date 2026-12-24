@@ -461,8 +461,10 @@ export class Tr2GrannyAnimationLayer
    */
   AddAllBones(grannyAnimation)
   {
-    for (const name of grannyAnimation.GetAnimationBoneList())
+    const boneList = grannyAnimation.GetAnimationBoneList();
+    for (let i = 0; i < boneList.length; i++)
     {
+      const name = boneList[i];
       this.AddBone(grannyAnimation, name);
     }
   }
@@ -527,8 +529,10 @@ export class Tr2GrannyAnimationLayer
       // stop time pinned there - so an endless loop hands over at its next
       // loop boundary. Carbon then delays the new player by the longest
       // remainder; here the queue starts it when its predecessor retires.
-      for (const queued of this.queue)
+      const queue = this.queue;
+      for (let i = 0; i < queue.length; i++)
       {
+        const queued = queue[i];
         // An explicit stop (StopAnimations, or a finite clear-when-done play's
         // pin) survives: SetLoopCount's AdjustStopTime returns early for it
         // (animation.cpp:602-607) and SetStopTime(now + GetDurationLeft)
@@ -635,8 +639,10 @@ export class Tr2GrannyAnimationLayer
     {
       this.boneMask = new Float32Array(boneCount).fill(this.defaultBoneWeight); // alloc: once per rig build.
     }
-    for (const name of this.bones)
+    const bones = this.bones;
+    for (let i = 0; i < bones.length; i++)
     {
+      const name = bones[i];
       const boneIndex = grannyAnimation.FindBoneByName(name);
       if (boneIndex !== -1) this.boneMask[boneIndex] = this.defaultBoneWeight;
     }
@@ -654,8 +660,9 @@ export class Tr2GrannyAnimationLayer
   ConsumeAnimationQueue(grannyAnimation)
   {
     const queueSnapshot = this._animationQueue.slice();
-    for (const it of queueSnapshot)
+    for (let i = 0; i < queueSnapshot.length; i++)
     {
+      const it = queueSnapshot[i];
       this.PlayAnimation(grannyAnimation, it.animationName, it.replace, it.loopCount, it.start, it.speed, it.clearWhenDone);
     }
     this._animationQueue.length = 0;
