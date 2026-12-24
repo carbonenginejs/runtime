@@ -1106,7 +1106,6 @@ export class CjsAvatarDoll extends IRoot
      */
     SetDebugMode(mode)
     {
-        this._ResourcesChanged();
         if (mode === CjsAvatar.DebugMode.DEBUG_NONE)
         {
             if (this._debugMode !== mode) this._EndDebugMode();
@@ -1132,14 +1131,18 @@ export class CjsAvatarDoll extends IRoot
         const binds = this._debugBinds, saved = this._debugSaved;
         for (let i = 0; i < binds.length; i++)
         {
-            const { parameter, entry } = binds[i], bound = parameter.resource;
+            const parameter = binds[i].parameter, entry = binds[i].entry, bound = parameter.resource;
             let kept = saved.get(parameter);
             if (kept === undefined) saved.set(parameter, kept = { original: bound, flat: null });
             else if (bound !== kept.flat) kept.original = bound;
 
             const flat = entry.resource;
             if (flat === null) continue;
-            if (bound !== flat) parameter.SetResource(flat);
+            if (bound !== flat)
+            {
+                parameter.SetResource(flat);
+                this._ResourcesChanged();
+            }
             kept.flat = flat;
         }
     }
@@ -1248,6 +1251,7 @@ export class CjsAvatarDoll extends IRoot
      */
     _EndDebugMode()
     {
+        this._ResourcesChanged();
         for (const [ parameter, kept ] of this._debugSaved) parameter.SetResource(kept.original);
         this._debugSaved.clear();
         this._debugBinds = null;
@@ -1510,7 +1514,8 @@ export class CjsAvatarDoll extends IRoot
         // Each composed layer, as its job asks it (`CjsAvatarStepComposeInputs.getFailed`): its effect and its bake's,
         // whose IsGood renews the textures their parameters bind, and each of those textures, so a texture no slot holds
         // (the operation table's) that resMan let go of is requested again too.
-        for (const entry of this.layers) if (CjsAvatarStepComposeInputs.getFailed(entry) === null) good = false;
+        const layers = this.layers;
+        for (let i = 0; i < layers.length; i++) if (CjsAvatarStepComposeInputs.getFailed(layers[i]) === null) good = false;
 
         const model = this.model;
         if (model !== null)
@@ -1537,8 +1542,9 @@ export class CjsAvatarDoll extends IRoot
     _IsSlotGood(name, slot)
     {
         let good = true;
-        for (const entry of slot.textures) if (!this._IsEntryGood(entry, name)) good = false;
-        for (const entry of slot.geometry) if (!this._IsEntryGood(entry, name)) good = false;
+        const textures = slot.textures, geometry = slot.geometry;
+        for (let i = 0; i < textures.length; i++) if (!this._IsEntryGood(textures[i], name)) good = false;
+        for (let i = 0; i < geometry.length; i++) if (!this._IsEntryGood(geometry[i], name)) good = false;
         return good;
     }
 
@@ -1551,9 +1557,10 @@ export class CjsAvatarDoll extends IRoot
     _AreSlotMeshesGood(slot)
     {
         let good = true;
-        for (const item of slot.built)
+        const built = slot.built;
+        for (let i = 0; i < built.length; i++)
         {
-            const mesh = BeClasses.DynamicCast(item, Tr2Mesh);
+            const mesh = BeClasses.DynamicCast(built[i], Tr2Mesh);
             if (mesh !== null && !this._IsMeshGood(mesh)) good = false;
         }
         return good;

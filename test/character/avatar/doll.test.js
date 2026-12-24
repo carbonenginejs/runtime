@@ -10,7 +10,7 @@
 // activity time moves past the link expiry and `notify.Update` sweeps.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CjsAvatarDataMgr, CjsAvatarDoll, CjsAvatarDollSlot } from "../../../npm/dist/character/index.js";
+import { CjsAvatar, CjsAvatarDataMgr, CjsAvatarDoll, CjsAvatarDollSlot } from "../../../npm/dist/character/index.js";
 import { BlueResMan, MotherLode, blue } from "../../../npm/dist/blue/index.js";
 import { Tr2SkinnedModel } from "../../../npm/dist/character/trinity/trinityCore/Tr2SkinnedModel.js";
 import { configureResourceManager } from "../../support/configuredResMan.js";
@@ -98,6 +98,30 @@ function Linked(manager, doll)
 {
     return new Set(manager.notify.GetByOwner(doll).map(link => link.resource));
 }
+
+test("the debug mode the avatar hands each frame marks nothing changed until it binds or ends", t =>
+{
+    const doll = new CjsAvatarDoll();
+    const walks = t.mock.method(blue.traversal, "GetResources");
+    for (let frame = 0; frame < 5; frame++)
+    {
+        doll.SetDebugMode(CjsAvatar.DebugMode.DEBUG_NONE);
+        doll.KeepAlive();
+    }
+    assert.equal(walks.mock.callCount(), 1, "the members are walked once, not each frame");
+
+    for (let frame = 0; frame < 5; frame++)
+    {
+        doll.SetDebugMode(CjsAvatar.DebugMode.DEBUG_FLAT);
+        doll.KeepAlive();
+    }
+    assert.equal(walks.mock.callCount(), 1, "a debug mode with nothing to bind changes nothing");
+
+    doll.SetDebugMode(CjsAvatar.DebugMode.DEBUG_NONE);
+    doll.KeepAlive();
+    doll.KeepAlive();
+    assert.equal(walks.mock.callCount(), 2, "ending the debug mode walks once");
+});
 
 test("a doll is created empty", () =>
 {
