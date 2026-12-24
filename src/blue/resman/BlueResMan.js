@@ -4149,7 +4149,7 @@ function createThreadQueues(loadingThreadCount, onBackgroundSlotFree)
 // carbon metadata identifies the native service whose responsibility it carries.
 
 // Our two sweep tunables are doubles, so Blue reads their value and accepts a number; an untyped row reads null.
-meta.decorateField(BlueResMan, "loadObjectCache", type.object.ref("MotherLode"));
+meta.decorateField(BlueResMan, "loadObjectCache", type.object.embed("MotherLode"));
 meta.decorateField(BlueResMan, "backgroundLoadMemoryBudget", type.uint64);
 meta.decorateField(BlueResMan, "backgroundLoadMemoryInUse", type.uint64);
 for (const name of [ "mainThreadTimeSlice", "mainThreadMaxTime", "loadQueueTimeAverage", "loadQueueTimeMax", "prepareQueueTimeAverage",
