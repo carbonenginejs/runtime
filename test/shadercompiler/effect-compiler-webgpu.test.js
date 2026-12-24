@@ -125,6 +125,31 @@ technique Main { pass P0 { VertexShader = compile vs_5_0 vs(); PixelShader = com
     }
 });
 
+/**
+ * Compiles a one-pass effect whose pixel stage returns the given expression, and returns that stage.
+ *
+ * @param {string} globals The global declarations.
+ * @param {string} value The pixel stage's float4 result.
+ * @returns {object} The pixel stage's EffectData.
+ */
+function pixelStage(globals, value)
+{
+    const source = `${globals}
+float4 vs(float3 p : POSITION) : SV_Position { return float4(p, 1); }
+float4 ps() : SV_Target { return ${value}; }
+technique Main { pass P0 { VertexShader = compile vs_5_0 vs(); PixelShader = compile ps_5_0 ps(); } }
+`;
+    const { messages, results } = compile("/stage.fx", { "/custom/stage.fx": source });
+    assert.deepEqual(messages, []);
+    return passesOf(results)[0].stages[1];
+}
+
+test("every matrix constant has dimension 16, as on Metal (trinity 5ac31b3db)", () =>
+{
+    const ps = pixelStage("float3x3 M3;\nfloat2x2 M2;", "float4(M3[0], M2[0][0])");
+    assert.deepEqual(ps.constants.map(c => [c.name, c.dimension]), [["M3", 16], ["M2", 16]]);
+});
+
 test("the selection effects compile, every permutation, to WGSL that Dawn accepts and links", async () =>
 {
     for (const effect of OUTLINES)

@@ -604,7 +604,9 @@ function CollectConstants(state, stage, annotations, globalsStructs)
                         constant.type = Constant.ConstantType.CONSTANT_TYPE_OTHER;
                         break;
                 }
-                constant.dimension = (type.width * type.height) & 0xff;
+                // Every matrix is 16, as the Metal compiler stores it (trinity 5ac31b3db): the runtime tells matrices
+                // from vectors by this alone.
+                constant.dimension = (type.IsMatrix() ? 16 : type.width * type.height) & 0xff;
                 constant.elements = elementCount >>> 0;
                 constant.isSRGB = false;
                 constant.isAutoregister = false;
