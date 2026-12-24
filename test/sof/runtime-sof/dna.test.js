@@ -3061,7 +3061,8 @@ test("SOF emits and hydrates Carbon SOF6 spotlight sets with public typed lights
   assert.ok(Math.abs(item.spriteColor[2] - 1.65) < 1e-12);
   assert.equal(item.spriteColor[3], 4);
   const secondHullItem = referencedNode(document, attachments[1].spotlightItems[0]);
-  assert.deepEqual(secondHullItem.transform.slice(12, 15), [21, 0, 0]);
+  assert.deepEqual(secondHullItem.transform.slice(12, 15), [11, 0, 0],
+    "EveSOF.cpp:1120-1121, CE-356 fixed: the hull offset applies once");
 
   assert.equal(attachments[0].lights.length, 1);
   const spotlightLight = referencedNode(document, attachments[0].lights[0]);
@@ -3338,11 +3339,13 @@ test("SOF emits Carbon sprite-line sets with shared effects and per-sprite SOF6 
   assert.deepEqual(lights.map(light => light.index), [1, 1, 1]);
   // blinkPhase + blinkPhaseShift * index, the item record keeping its shift as Carbon's float.
   assert.deepEqual(lights.map(light => light.blinkPhase), [0, 1, 2].map(index => 0.5 + Math.fround(0.1) * index));
+  // EveSOF.cpp:1424-1427, CE-28 fixed: each light sits at its sprite and every light has the same rotation.
   assert.deepEqual(lights.map(light => light.lightData.position), [
+    [2.5, 0, 0],
     [4.5, 0, 0],
     [6.5, 0, 0],
-    [8.5, 0, 0],
   ]);
+  assert.deepEqual(lights[2].lightData.rotation, lights[0].lightData.rotation);
   assert.equal(lights[0].lightData.innerRadius, 2);
   assert.equal(lights[0].lightData.radius, 3);
   assert.equal(lights[0].lightProfilePath, "res:/line.profile");

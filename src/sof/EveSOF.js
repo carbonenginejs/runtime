@@ -3919,9 +3919,9 @@ export class EveSOF extends IRoot
               transform
             );
             mat4.multiply(transform, offsetMatrix, transform);
-            transform[12] += hullOffset[0];
-            transform[13] += hullOffset[1];
-            transform[14] += hullOffset[2];
+            // Fix (EveSOF.cpp:1120-1121; Carbon known defect CE-356): Carbon composes the hull offset into the
+            // transform, then adds it to the translation again with TriMatrixTranslate, so a later hull's spotlights
+            // sit one hull offset too far; ours applies it once.
 
             spotlightItems.push({
               _type: "EveSpotlightSetItem",
@@ -4275,21 +4275,25 @@ export class EveSOF extends IRoot
               if (item.light)
               {
                 const lightColor = saturateColor(color, item.light.saturation);
-                let lightRotation = arrayValue(item.light.rotation, [0, 0, 0, 1]);
+                // Fix (EveSOF.cpp:1424-1427; Carbon known defect CE-28): Carbon adds the item's position to
+                // GetPositions' positions, which already hold it, and multiplies the light's rotation by the item's
+                // again for each sprite, so each light turns further; ours places each light at its sprite and gives
+                // every light the light's rotation times the item's.
+                // Carbon (row-vector): lightData.rotation * m_rotation - the light's rotation first.
+                const lightRotation = Array.from(quat.normalize(
+                  quat.create(),
+                  quat.multiply(quat.create(), line.rotation, item.light.rotation)
+                ));
                 const positions = getSpriteLinePositions(line);
                 for (let spriteIndex = 0; spriteIndex < positions.length; spriteIndex++)
                 {
-                  lightRotation = Array.from(quat.normalize(
-                    quat.create(),
-                    quat.multiply(quat.create(), line.rotation, lightRotation)
-                  ));
                   lights.push({
                     _type: "EveSpriteLight",
                     lightData: {
                       position: [
-                        item.light.translation[0] + positions[spriteIndex][0] + line.position[0],
-                        item.light.translation[1] + positions[spriteIndex][1] + line.position[1],
-                        item.light.translation[2] + positions[spriteIndex][2] + line.position[2]
+                        item.light.translation[0] + positions[spriteIndex][0],
+                        item.light.translation[1] + positions[spriteIndex][1],
+                        item.light.translation[2] + positions[spriteIndex][2]
                       ],
                       rotation: lightRotation,
                       color: lightColor,
