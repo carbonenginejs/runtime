@@ -15,8 +15,8 @@ import { UNSHIPPED_SOURCE_DIRS } from "./lib/unshipped-source.js";
 //     not in a class that extends nothing, ICjsGraphRoot or IRoot. A base in another file is the registry's check.
 // _Destructor is a class's C++ destruction. The graph's runner calls each level's:
 //   - it takes no arguments, returns nothing, and never calls super or another level's teardown;
-//   - its JSDoc names the destructor: `Carbon: ~Class (file:lines)`, or
-//     `Carbon: ~Class, implicit: members (file:lines)` where Carbon writes none.
+//   - its JSDoc names the destructor: `Carbon: ~Class (file:lines)`. The older form
+//     `Carbon: ~Class, implicit: members (file:lines)` is still accepted; write no new ones.
 // Only the destruction manager and the remaining legacy graph runner call either hook.
 //
 // With CARBON_ROOT set, each cite is opened: a written destructor's lines must hold ~Class, and an
@@ -106,7 +106,7 @@ export function checkSource(code, file = "source.js", { carbonRoot = null } = {}
     const cite = doc ? CITE.exec(doc.value) : null;
     if (!cite)
     {
-      errors.push(`${at(method.node)}: _Destructor needs a JSDoc line "Carbon: ~Class (file:lines)", or "Carbon: ~Class, implicit: members (file:lines)" where Carbon writes no destructor.`);
+      errors.push(`${at(method.node)}: _Destructor needs a JSDoc line "Carbon: ~Class (file:lines)".`);
       return;
     }
     const fault = carbonRoot ? verifyCite(cite, carbonRoot) : null;
