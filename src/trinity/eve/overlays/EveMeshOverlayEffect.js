@@ -12,8 +12,8 @@ import { TriBatchType } from "#consts/graphics";
 import { type } from "#schema";
 import { BLUELISTEVENT } from "#consts/blue";
 import { Tr2RenderBatch, TriRenderBatchAreaBlock } from "../../core/batch/TriRenderBatch/index.js";
-import { Tr2EffectStateManager } from "../../shader/Tr2EffectStateManager.js";
-import { CarbonVertexElements } from "../../core/vertex/vertexUsage.js";
+import { RealizeBatchGeometry } from "../../core/mesh/TriGeometryResAllocations.js";
+import { Tr2RenderContext_GetMainThreadRenderContext } from "../../core/context/Tr2RenderContext.js";
 import { ITr2Controller } from "../../controllers/ITr2Controller/ITr2Controller.js";
 import { UnlinkReason } from "../../controllers/enums.js";
 import { Tr2Effect } from "../../shader/Tr2Effect.js";
@@ -539,10 +539,9 @@ export class EveMeshOverlayEffect extends IInitialize
 
   /**
    * One overlay block batch (EveMeshOverlayEffect.cpp:338-351): the LOD's mesh
-   * declaration and allocations, drawn over the block's areas. The declaration
-   * is interned from the mesh's decoded elements, as Tr2MeshBase's area batches
-   * do; the LOD rides on the geometry source so the render context realizes
-   * the same LOD the draw arguments were resolved against.
+   * declaration and allocations, drawn over the block's areas. The LOD's
+   * allocations are made at its first batch, through the main-thread context,
+   * as Tr2MeshBase.CreateGeometryBatch makes them.
    *
    * @param {ITriRenderBatchAccumulator} accumulator Receives the batch.
    * @param {Tr2PerObjectData} perObjectData The per-object data set on the batch.
@@ -571,26 +570,10 @@ export class EveMeshOverlayEffect extends IInitialize
     if (!batch.IsValid()) return false;
 
     batch.SetGeometrySource(geometry, meshIndex, block.startIndex, block.count, reverseWinding, lod);
-
-    const elements = CarbonVertexElements(geometry.GetMeshVertexElements(meshIndex));
-    if (elements.length)
-    {
-      batch.SetVertexDeclaration(Tr2EffectStateManager.getVertexDeclarationHandle(elements));
-    }
+    if (!RealizeBatchGeometry(batch, Tr2RenderContext_GetMainThreadRenderContext())) return false;
 
     batch.SetPerObjectData(perObjectData);
     if (priority !== 0) batch.SetPriority(priority);
-
-    const draw = Tr2RenderBatch.resolveDrawArguments(
-      lod, block.startIndex, block.count, reverseWinding);
-    if (!draw) return false;
-
-    batch.SetDrawIndexedInstanced(
-      draw.indexCountPerInstance,
-      draw.instanceCount,
-      draw.startIndexLocation,
-      draw.baseVertexLocation,
-      draw.startInstanceLocation);
 
     return accumulator.Commit(batch) === true;
   }

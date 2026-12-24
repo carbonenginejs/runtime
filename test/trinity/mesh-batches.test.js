@@ -36,14 +36,27 @@ function area(effect, { index = 0, count = 1, reversed = false, display = true }
   return meshArea;
 }
 
-test("GetBatches emits one descriptor batch per displayed, materialled area", () =>
+/**
+ * A mesh whose geometry is one realized LOD (pooledGeometry, below).
+ *
+ * @param {object} [geometry] The geometry the mesh answers.
+ * @returns {Tr2MeshBase} The mesh.
+ */
+function PooledMesh(geometry = pooledGeometry())
 {
   const mesh = new GeometrylessMesh();
+  mesh.GetGeometryResource = () => geometry;
+  return mesh;
+}
+
+test("GetBatches emits one batch per displayed, materialled area", () =>
+{
+  const mesh = PooledMesh();
   mesh.meshIndex = 3;
   const effect = FixtureEffect({ id: "fx" });
 
-  mesh.AddArea(TriBatchType.TRIBATCHTYPE_OPAQUE, area(effect, { index: 2, count: 4 }));
-  mesh.AddArea(TriBatchType.TRIBATCHTYPE_OPAQUE, area(effect, { index: 6, count: 2 }));
+  mesh.AddArea(TriBatchType.TRIBATCHTYPE_OPAQUE, area(effect, { index: 2, count: 1 }));
+  mesh.AddArea(TriBatchType.TRIBATCHTYPE_OPAQUE, area(effect, { index: 0, count: 2 }));
   mesh.AddArea(TriBatchType.TRIBATCHTYPE_OPAQUE, area(effect, { display: false }));
   mesh.AddArea(TriBatchType.TRIBATCHTYPE_OPAQUE, area(null));
 
@@ -64,21 +77,25 @@ test("GetBatches emits one descriptor batch per displayed, materialled area", ()
   assert.equal(first.pickingData, (3 << 8) | 2);
   // Only GetBatches sets it (Tr2MeshBase.cpp:414); CreateGeometryBatch, which
   // the skinned and interior objects call directly, leaves it unset.
-  const direct = mesh.CreateGeometryBatch(null, mesh.GetAreas(TriBatchType.TRIBATCHTYPE_OPAQUE)[0], perObjectData);
+  const geometry = mesh.GetGeometryResource();
+  const direct = mesh.CreateGeometryBatch(geometry, mesh.GetAreas(TriBatchType.TRIBATCHTYPE_OPAQUE)[0], perObjectData, false, geometry.lod);
   assert.equal(direct.pickingData, new first.constructor().pickingData);
+  // The batch carries the LOD's buffers when committed (Tr2MeshBase.cpp:371).
+  assert.equal(first.vertexStreams[0], "vb");
+  assert.equal(first.indexBuffer, "ib");
   assert.deepEqual(
     {
       meshIndex: first.geometrySource.meshIndex,
       areaIndex: first.geometrySource.areaIndex,
       count: first.geometrySource.count
     },
-    { meshIndex: 3, areaIndex: 2, count: 4 }
+    { meshIndex: 3, areaIndex: 2, count: 1 }
   );
 });
 
 test("GetBatches routes by TriBatchType through GetAreas", () =>
 {
-  const mesh = new GeometrylessMesh();
+  const mesh = PooledMesh();
   const effect = FixtureEffect({});
   mesh.AddArea(TriBatchType.TRIBATCHTYPE_TRANSPARENT, area(effect));
 
@@ -93,7 +110,7 @@ test("GetBatches routes by TriBatchType through GetAreas", () =>
 
 test("GetBatches accepts an already-resolved area list", () =>
 {
-  const mesh = new GeometrylessMesh();
+  const mesh = PooledMesh();
   const effect = FixtureEffect({});
   const accumulator = new TriRenderBatchAccumulator();
   mesh.GetBatches(accumulator, [ area(effect), area(effect) ], null);
@@ -220,33 +237,6 @@ test("an area with no primitives gets no batch, so nothing draws zero indices", 
   assert.equal(accumulator.GetBatchCount(), 1, "only the area with primitives is committed");
 });
 
-test("without a LOD the area keeps its descriptor batch, resolved when it is realized", () =>
-{
-  const mesh = new GeometrylessMesh();
-  const batch = mesh.CreateGeometryBatch(pooledGeometry(), area({ id: "fx" }, { index: 999, count: 1 }), null, false, null);
-
-  assert.ok(batch.geometrySource, "the LOD is not selectable yet, so nothing is known to be empty");
-  assert.equal(batch.indexCountPerInstance, 0);
-});
-
-test("an unrealized mesh keeps zero bases, which is correct for a non-pooling engine", () =>
-{
-  const mesh = new GeometrylessMesh();
-  const lod = {
-    primitiveCount: 10,
-    areas: [ { firstIndex: 0, primitiveCount: 10 } ],
-    indexAllocation: null,
-    vertexAllocation: null,
-    mesh: { vertexDeclarationHandle: 7 }
-  };
-
-  const batch = mesh.CreateGeometryBatch({ GetMeshLod__ScreenSize: () => lod, GetMeshVertexElements: () => null }, area({ id: "fx" }), null, false, lod);
-
-  assert.equal(batch.indexCountPerInstance, 30, "geometry data alone completes the count");
-  assert.equal(batch.startIndexLocation, 0);
-  assert.equal(batch.baseVertexLocation, 0);
-});
-
 test("GetBatches resolves the LOD once from the caller's screen size", () =>
 {
   const mesh = new GeometrylessMesh();
@@ -279,11 +269,16 @@ test("a mesh batch carries its LOD mesh's vertex-declaration handle, so binning 
 {
   const mesh = new GeometrylessMesh();
   const effect = FixtureEffect({ id: "fx" });
-  const lodFor = handle => ({ primitiveCount: 4, areas: [ { firstIndex: 0, primitiveCount: 4 } ], mesh: { vertexDeclarationHandle: handle } });
-  const geometry = { GetMeshLod__ScreenSize: () => null };
+  const geometryFor = handle =>
+  {
+    const geometry = pooledGeometry();
+    geometry.lod.mesh.vertexDeclarationHandle = handle;
+    return geometry;
+  };
 
-  const first = mesh.CreateGeometryBatch(geometry, area(effect), null, false, lodFor(3));
-  const other = mesh.CreateGeometryBatch(geometry, area(effect), null, false, lodFor(9));
+  const three = geometryFor(3), nine = geometryFor(9);
+  const first = mesh.CreateGeometryBatch(three, area(effect), null, false, three.lod);
+  const other = mesh.CreateGeometryBatch(nine, area(effect), null, false, nine.lod);
 
   assert.equal(first.vertexDeclaration, 3);
   assert.equal(other.vertexDeclaration, 9, "another mesh's declaration is another handle");

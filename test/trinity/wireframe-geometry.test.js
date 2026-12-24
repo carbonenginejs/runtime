@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { Tr2RenderBatch, Tr2RenderContext } from "../../npm/dist/trinity/core/index.js";
-import { CreateLodWireframeIndices, SharedGeometryBuffer } from "../../npm/dist/trinity/core/mesh/TriGeometryResAllocations.js";
+import { CreateLodWireframeIndices, RealizeBatchGeometry, SharedGeometryBuffer } from "../../npm/dist/trinity/core/mesh/TriGeometryResAllocations.js";
 import { TriGeometryRes } from "../../npm/dist/trinity/resources/geometry/index.js";
 import { Topology } from "../../npm/dist/trinityal/consts/index.js";
 import { ALResult } from "../../npm/dist/trinityal/index.js";
@@ -81,8 +81,10 @@ test("with the ESM wireframe flag on, a mesh batch draws TOP_LINES over the edge
   const lod = geometry.GetMeshLod__LodIndex(0, 0);
   const calls = record(renderContext);
 
+  // The batch builders realize a batch as they build it (RealizeBatchGeometry).
   const batch = new Tr2RenderBatch();
   batch.SetGeometrySource(geometry, 0, 1, 1, true, lod);
+  assert.equal(RealizeBatchGeometry(batch, renderContext), true);
 
   al.BeginScene();
   renderContext.SetWireframeRendering(true);

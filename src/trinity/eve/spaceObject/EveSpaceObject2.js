@@ -62,8 +62,7 @@ import { Tr2PerObjectData } from "../../core/rawData/perObjectData/Tr2PerObjectD
 import { Tr2PerObjectDataStandard } from "../../core/rawData/perObjectData/Tr2PerObjectDataStandard.js";
 import { ITr2Pickable } from "../../core/ITr2Pickable.js";
 import { Tr2RenderBatch } from "../../core/batch/TriRenderBatch/index.js";
-import { CarbonVertexElements } from "../../core/vertex/vertexUsage.js";
-import { Tr2EffectStateManager } from "../../shader/Tr2EffectStateManager.js";
+import { RealizeBatchGeometry } from "../../core/mesh/TriGeometryResAllocations.js";
 import { RawData } from "../../core/rawData/RawData.js";
 import { TR2_PICK_TYPE_DEFAULT, Tr2PickType } from "#consts/graphics/tr2PickType";
 import { IEveSpaceObject2ParentData } from "./IEveSpaceObject2ParentData.js";
@@ -3027,13 +3026,11 @@ export class EveSpaceObject2 extends IInitialize
 
   /**
    * Carbon GetShadowBatches (EveSpaceObject2.cpp:1143-1184): one batch per
-   * cached shared-material OPAQUE area block, using the area's own material.
-   * Carbon bakes LOD draw args at this point; doing the same is not ported, so
-   * they travel as a geometry source descriptor and shadowPixelSize goes unused
-   * until LOD selection is ported.
+   * cached shared-material OPAQUE area block, using the area's own material,
+   * with the caster LOD's allocations and draw.
    *
-   * @adapted LOD draw args are left as a geometry source descriptor and primitive-count
-   *   gating is not ported yet; Carbon bakes both here.
+   * @adapted the batches draw LOD 0, where Carbon picks the LOD by shadowPixelSize (cpp:1184-1188); the LOD's
+   *   allocations are made at its first batch, through the main-thread context, where Carbon makes them at load
    * @carbon
    * @param {ITriRenderBatchAccumulator} batches The accumulator that receives the batches.
    * @param {Tr2PerObjectData} perObjectData The per-object data set on the batches.
@@ -3047,8 +3044,7 @@ export class EveSpaceObject2 extends IInitialize
 
     const geometry = this.mesh.GetGeometryResource() ?? null;
     const meshIndex = this.mesh.meshIndex ?? 0;
-    const elements = geometry ? geometry.GetMeshVertexElements(meshIndex) : null;
-    const carbonElements = CarbonVertexElements(elements);
+    const renderContext = Tr2RenderContext_GetMainThreadRenderContext();
     // Carbon builds a local batch per block and Commit copies it (cpp:1198-1208); this one is reused.
     const batch_0 = EveSpaceObject2.scratch.batch_0;
 
@@ -3066,13 +3062,9 @@ export class EveSpaceObject2 extends IInitialize
         const batch = batch_0.Copy(Tr2RenderBatch.DEFAULT);
         batch.SetMaterial(material);
         if (!batch.IsValid()) continue;
+        // The caster mesh's declaration, allocations and draw (EveSpaceObject2.cpp:1198-1206).
         batch.SetGeometrySource(geometry, meshIndex, block.startIndex, block.count, false);
-        // Carbon binds the caster mesh's declaration with its geometry
-        // (EveSpaceObject2.cpp:1205). Handle zero may describe another mesh.
-        if (carbonElements.length)
-        {
-          batch.SetVertexDeclaration(Tr2EffectStateManager.getVertexDeclarationHandle(carbonElements));
-        }
+        if (!RealizeBatchGeometry(batch, renderContext)) continue;
         batch.SetPerObjectData(perObjectData ?? null);
         committed = batches.Commit(batch) || committed;
       }

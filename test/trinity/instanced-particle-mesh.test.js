@@ -12,7 +12,7 @@ import { TriGeometryRes } from "../../npm/dist/trinity/resources/index.js";
 import {Tr2InstancedMesh,Tr2RuntimeInstanceData,Tr2MeshArea,Tr2ParticleSystem,Tr2ParticleElementDeclaration,Tr2EffectStateManager,
   TriDevice, trinity,EveChildParticleSystem,EveChildContainer,EveShip2,EveUpdateContext,ExecuteMainThreadActions,
   Tr2RenderContext_GetMainThreadRenderContext} from "../../npm/dist/trinity/index.js";
-import {Tr2RenderContextALStub} from "../../npm/dist/trinityal/index.js";
+import {Tr2RenderContextALStub,Tr2BufferAL} from "../../npm/dist/trinityal/index.js";
 import {SharedGeometryBuffer} from "../../npm/dist/trinity/core/mesh/TriGeometryResAllocations.js";
 import {StubResMan} from "../support/stubResMan.js";
 import "../../npm/dist/audio/index.js";
@@ -38,9 +38,10 @@ function setup(t)
   const setLayout=al.SetVertexLayout.bind(al),setStream=al.SetStreamSource.bind(al);
   al.SetVertexLayout=layout=>{layoutState._vertexLayout=layout.IsValid()?layout._layout.implementation:null;return setLayout(layout);};
   al.SetStreamSource=(stream,buffer,offset,stride)=>{layoutState._streams[stream]={buffer,offset,stride};return setStream(stream,buffer,offset,stride);};
-  const uploads=[];
-  const create=al.CreateBuffer.bind(al);
-  al.CreateBuffer=(...args)=>{const buffer=create(...args);if(args[2]===true||!buffer)return buffer;const update=buffer.UpdateBuffer.bind(buffer);buffer.UpdateBuffer=(...data)=>{uploads.push({buffer,args:data.map(value=>ArrayBuffer.isView(value)?value.slice():value)});return update(...data);};return buffer;};
+  // Every buffer value's upload, recorded against the handle an allocation hands out.
+  const uploads=[],update=Tr2BufferAL.prototype.UpdateBuffer;
+  Tr2BufferAL.prototype.UpdateBuffer=function(...data){uploads.push({buffer:this,args:data.map(value=>ArrayBuffer.isView(value)?value.slice():value)});return update.apply(this,data);};
+  t.after(()=>{Tr2BufferAL.prototype.UpdateBuffer=update;});
   const draws=[],draw=al.DrawIndexedInstanced.bind(al);al.DrawIndexedInstanced=(...args)=>{
     const layouts=CjsWebgpuRenderContextAL.prototype.BuildVertexBufferLayouts.call(layoutState);
     assert.notEqual(typeof layouts,"string",layouts);

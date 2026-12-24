@@ -1,21 +1,22 @@
 // Source: trinity/trinity/Tr2SuballocatedBuffer.h
 // Source: trinity/trinity/Tr2SuballocatedBuffer.cpp
 //
-// Carbon's shared geometry buffer, with its existing JavaScript block growth:
-// allocations retain their own AL block because copying the old buffer into a
-// larger one needs a command encoder that load-time allocation does not own.
-// Each physical block therefore has a Tr2VirtualAllocator. Free returns the
-// allocation to that allocator; a resource release does not destroy a block
-// still shared by other resources. MapForReading remains unported.
+// Carbon's shared geometry buffer: one buffer that Expand grows a block at a
+// time, copying the old contents in and assigning the grown buffer into the same
+// handle, so every batch that holds the handle draws from the grown buffer.
+// WebGPU caps a buffer at the device's maxBufferSize, which can be well under
+// Carbon's 2 GB, so past that size the pool starts a second buffer; the pool as
+// a whole still stops at Carbon's maximum. MapForReading remains unported.
 import { Tr2SuballocatedBufferAllocation } from "./Tr2SuballocatedBufferAllocation.js";
 import { Tr2VirtualAllocator } from "../Tr2VirtualAllocator.js";
-import { Tr2BufferDescriptionAL } from "../../../../trinityal/stub/Tr2BufferALStub.js";
+import { Tr2BufferAL } from "../../../../trinityal/Tr2BufferAL/Tr2BufferAL.js";
+import { Tr2BufferDescriptionAL } from "../../../../trinityal/Tr2BufferAL/Tr2BufferDescriptionAL.js";
 import { Tr2CpuUsage } from "#consts/render-context";
 import { TriStorageFlags } from "#consts/graphics";
 import { meta } from "#schema";
 import { TriDevice } from "../TriDevice.js";
 import * as CcpLog from "#logging";
-import { Failed } from "../../../../trinityal/ALResult.js";
+import { ALResult, Failed } from "../../../../trinityal/ALResult.js";
 import { Tr2DeviceResource } from "../Tr2DeviceResource.js";
 
 /** `SHARED_BUFFER_BLOCK_SIZE` (`TriGeometryRes.h:15`). */
@@ -25,50 +26,62 @@ export const SHARED_BUFFER_BLOCK_SIZE = 32 * 1024 * 1024;
 export const SHARED_BUFFER_MAX_SIZE = 2048 * 1024 * 1024;
 
 /**
- * Carbon's `Tr2SuballocatedBuffer`: one growable pool of device buffer blocks
- * that hands out `Tr2SuballocatedBufferAllocation` slices. It only grows: blocks
- * are freed only by a managed-memory `ReleaseResources`.
+ * Carbon's `Tr2SuballocatedBuffer`: a device buffer that hands out
+ * `Tr2SuballocatedBufferAllocation` slices and grows by `Expand` when none fits.
+ *
+ * Carbon: Tr2SuballocatedBuffer (trinity/trinity/Tr2SuballocatedBuffer.h:13-87)
  *
  * @carbon
  */
 export class Tr2SuballocatedBuffer extends Tr2DeviceResource
 {
-  /** @carbon */
+  /** m_name @carbon */
   _name = "";
 
-  /** @carbon */
+  /** m_gpuUsage @carbon */
   _gpuUsage = 0;
 
-  /** The size each new backing buffer is created with. */
+  /** The allocator's block size: the first buffer's size and what each Expand adds (cpp:15-17). */
   _blockSize = SHARED_BUFFER_BLOCK_SIZE;
 
-  /** The largest single allocation accepted. */
+  /** The allocator's maximum size, which the pool as a whole stops at (cpp:15-17). */
   _maxSize = SHARED_BUFFER_MAX_SIZE;
 
-  /** Physical blocks, each a whole multiple of the growth block size. */
-  _blocks = [];
+  /**
+   * m_buffer, one handle per buffer; Expand assigns the grown buffer into its handle (cpp:153).
+   *
+   * @type {Array<Tr2BufferAL>}
+   * @adapted a second buffer starts where the first reaches the device's maxBufferSize, which WebGPU caps
+   * @carbon
+   */
+  _buffers = [];
 
-  /** Adapted: one virtual allocator per physical block instead of one copied buffer. */
+  /**
+   * m_allocator, one per buffer.
+   *
+   * @type {Array<Tr2VirtualAllocator>}
+   * @carbon
+   */
   _allocators = [];
 
-  /** @carbon */
+  /** m_allocations @carbon */
   _allocations = [];
 
   /** Infrastructure lives until explicit teardown, never idle purge. */
   _neverPurge = true;
 
   /**
-   * Creates the shared pool; physical blocks are made on demand.
-   * Adapted: block growth replaces Carbon's Expand/copy, as described above.
+   * Carbon's constructor (cpp:15-21); the buffers are made by Allocate.
+   *
    * @param {string} name A debug name.
-   * @param {number} gpuUsage `Tr2GpuUsage` flags for every block.
-   * @param {number} [blockSize] Bytes per block.
-   * @param {number} [maxSize] Bytes in total before allocation refuses.
+   * @param {number} gpuUsage `Tr2GpuUsage` flags for every buffer.
+   * @param {number} [blockSize] Bytes of the first buffer, and bytes each Expand adds.
+   * @param {number} [maxSize] Bytes the pool stops at.
    */
   constructor(name, gpuUsage, blockSize = SHARED_BUFFER_BLOCK_SIZE, maxSize = SHARED_BUFFER_MAX_SIZE)
   {
     super();
-    this._name = String(name ?? "");
+    this._name = name;
     this._gpuUsage = gpuUsage;
     this._blockSize = blockSize;
     this._maxSize = maxSize;
@@ -77,49 +90,69 @@ export class Tr2SuballocatedBuffer extends Tr2DeviceResource
   }
 
   /**
-   * Reserves `count` elements and uploads them, reusing freed ranges first.
+   * Reserves `count` elements and uploads them; when nothing fits, expands the newest buffer and tries again
+   * (cpp:24-64).
    *
-   * Source: trinity/trinity/Tr2SuballocatedBuffer.cpp:24-64.
-   *
-   * @adapted each physical block has its own allocator; alignment is the LCM
-   *   of stride and four for WebGPU writes. Failure frees the explicit JS handle
-   *   that a C++ Allocation destructor would release on unwinding.
+   * @adapted returns the allocation, or null when refused, where Carbon fills an out-parameter and returns an
+   *   ALResult. The alignment is the LCM of the stride and four, for WebGPU's buffer writes. A buffer at the
+   *   device's maxBufferSize does not expand: a new buffer starts, up to Carbon's maximum for the pool. `buffer`
+   *   limits the allocation to one buffer, which a LOD's index allocations need (TriGeometryResAllocations). A
+   *   failed upload frees the allocation, which a C++ Allocation destructor would release on unwinding.
    * @param {number} stride Bytes per element.
    * @param {number} count Elements.
    * @param {ArrayBufferView|null} data The bytes, or null to reserve only.
-   * @param {object} renderContext The context to create and update through.
-   * @returns {Tr2SuballocatedBufferAllocation|null} Allocation, or null when refused.
+   * @param {object} renderContext The context to create, copy and update through.
+   * @param {Tr2BufferAL|null} [buffer] The only buffer to allocate in, or null for any.
+   * @returns {Tr2SuballocatedBufferAllocation|null} The allocation, or null when refused.
    * @carbon
    */
-  Allocate(stride, count, data, renderContext)
+  Allocate(stride, count, data, renderContext, buffer = null)
   {
-    if (!Number.isInteger(stride) || stride <= 0 || !Number.isInteger(count) || count <= 0) return null;
+    if (this._buffers.length === 0 && !this.AddBuffer(renderContext)) return null;
+
     const size = stride * count;
-    if (!Number.isSafeInteger(size) || size > this._maxSize) return null;
     const alignment = Lcm(stride, 4);
+    // Ours: a request no buffer can hold would otherwise start buffers until the pool's maximum.
+    const reservedSize = size + (Number.isInteger(Math.log2(alignment)) ? 0 : alignment - 1);
+    if (size === 0 || reservedSize > this._allocators[0].GetMaxSize()) return null;
+
     const reservation = {};
-    let blockIndex = 0;
-    while (blockIndex < this._allocators.length)
+    const first = buffer === null ? 0 : this._buffers.indexOf(buffer);
+    const last = buffer === null ? this._buffers.length - 1 : first;
+    for (let index = first; index <= last; index++)
     {
-      if (this._allocators[blockIndex].Allocate(size, alignment, reservation)) break;
-      blockIndex += 1;
-    }
-    if (blockIndex === this._allocators.length)
-    {
-      // Non-power-of-two stride padding is part of Carbon's virtual reservation.
-      const reservedSize = size + (Number.isInteger(Math.log2(alignment)) ? 0 : alignment - 1);
-      // Carbon expands its single buffer until this reservation fits. The JS
-      // independent-block adaptation must also accept meshes larger than one
-      // growth step (for example, station interiors), including stride padding.
-      const blockSize = Math.ceil(reservedSize / this._blockSize) * this._blockSize;
-      const capacity = this._allocators.reduce((sum, allocator) => sum + allocator.GetCurrentSize(), 0);
-      if (capacity + blockSize > this._maxSize) return null;
-      if (!this._AddBlock(renderContext, blockSize)) return null;
-      if (!this._allocators[blockIndex].Allocate(size, alignment, reservation)) return null;
+      if (this._allocators[index].Allocate(size, alignment, reservation)) return this._Register(index, reservation, size, stride, data, renderContext);
     }
 
+    const newest = this._buffers.length - 1;
+    if (last !== newest) return null;
+    if (this._allocators[newest].GetCurrentSize() === this._allocators[newest].GetMaxSize())
+    {
+      if (buffer !== null || !this.AddBuffer(renderContext)) return null;
+    }
+    else if (Failed(this._Expand(newest, renderContext)))
+    {
+      return null;
+    }
+
+    return this.Allocate(stride, count, data, renderContext, buffer);
+  }
+
+  /**
+   * Allocate's success branch (cpp:33-51): records the allocation and uploads its data.
+   *
+   * @param {number} index The buffer the reservation is in.
+   * @param {object} reservation The allocator's reservation.
+   * @param {number} size Bytes.
+   * @param {number} stride Bytes per element.
+   * @param {ArrayBufferView|null} data The bytes, or null to reserve only.
+   * @param {object} renderContext The context to update through.
+   * @returns {Tr2SuballocatedBufferAllocation|null} The allocation, or null when the upload failed.
+   */
+  _Register(index, reservation, size, stride, data, renderContext)
+  {
     const allocation = new Tr2SuballocatedBufferAllocation();
-    allocation._buffer = this._blocks[blockIndex];
+    allocation._buffer = this._buffers[index];
     allocation._allocation = reservation;
     allocation._offset = reservation.offset;
     allocation._size = size;
@@ -143,11 +176,9 @@ export class Tr2SuballocatedBuffer extends Tr2DeviceResource
   }
 
   /**
-   * Returns a registered allocation's reserved range and detaches its owner.
-   * Source: trinity/trinity/Tr2SuballocatedBuffer.cpp:66-84.
+   * Returns a registered allocation's range to its buffer's allocator and detaches it (cpp:66-84).
    *
-   * @adapted select the allocation's physical-block allocator and clear its
-   *   direct buffer reference, which Carbon obtains through m_parent instead.
+   * @adapted the allocation's buffer picks its allocator, and the allocation lets go of the buffer
    * @param {Tr2SuballocatedBufferAllocation} allocation The allocation to free; one already detached is ignored.
    * @carbon
    */
@@ -160,79 +191,118 @@ export class Tr2SuballocatedBuffer extends Tr2DeviceResource
       CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "Memory corruption in Tr2SuballocatedBuffer::Free()! Trying to free an allocation that has already been freed!");
       return;
     }
-    const blockIndex = this._blocks.indexOf(allocation._buffer);
-    this._allocators[blockIndex].Free(allocation._allocation);
+    this._allocators[this._buffers.indexOf(allocation._buffer)].Free(allocation._allocation);
     allocation._parent = null;
     allocation._buffer = null;
     this._allocations.splice(index, 1);
   }
 
   /**
-   * Creates the next byte pool through Carbon's buffer-description path.
-   * Custom: independent blocks replace the donor's single-buffer Expand copy.
+   * Starts a buffer of one block, which Expand grows up to the device's maxBufferSize or Carbon's maximum,
+   * whichever is less. The first is Carbon's OnPrepareResources (cpp:103-121).
    *
-   * @param {object} renderContext The context the block is created against.
-   * @param {number} [blockSize] The block size in bytes; the buffer's block size by default.
-   * @returns {boolean} False when the context created no buffer.
+   * Ours: Carbon has one buffer; WebGPU's maxBufferSize can be under its maximum, so a second starts there.
+   *
+   * @param {object} renderContext The context to create through.
+   * @returns {Tr2BufferAL|null} The new buffer's handle, or null at the pool's maximum or when creation failed.
    */
-  _AddBlock(renderContext, blockSize = this._blockSize)
+  AddBuffer(renderContext)
   {
-    const allocator = new Tr2VirtualAllocator(this._blockSize, blockSize, blockSize);
-    const description = Tr2BufferDescriptionAL.create__Stride(4, blockSize / 4, this._gpuUsage, Tr2CpuUsage.WRITE);
-    const block = renderContext.CreateBuffer(description, null);
-    if (!block) return false;
-    block.SetName(`${this._name} block ${this._blocks.length}`);
-    this._blocks.push(block);
-    this._allocators.push(allocator);
-    return true;
+    let size = 0;
+    for (let i = 0; i < this._allocators.length; i++) size += this._allocators[i].GetMaxSize();
+    if (size + this._blockSize > this._maxSize) return null;
+
+    const deviceMax = renderContext.GetRenderContextAL().GetCaps().GetMaxBufferSize();
+    const max = Math.floor(Math.min(deviceMax, this._maxSize - size) / this._blockSize) * this._blockSize;
+    const buffer = new Tr2BufferAL();
+    const description = Tr2BufferDescriptionAL.create__Stride(4, this._blockSize / 4, this._gpuUsage, Tr2CpuUsage.WRITE);
+    if (Failed(buffer.Create(description, null, renderContext))) return null;
+    buffer.SetName(this._name);
+
+    this._buffers.push(buffer);
+    this._allocators.push(new Tr2VirtualAllocator(this._blockSize, max, this._blockSize));
+    return buffer;
   }
 
   /**
-   * The most recent block; adapted from Carbon's single shared buffer.
+   * Carbon Expand (cpp:123-160): a buffer one block larger, the old contents copied in, assigned into the same
+   * handle.
    *
-   * @returns {*} The last block's buffer, or null.
-   * @adapted growth cannot copy a buffer without a command encoder, so the pool is several blocks: answers the newest,
-   *   or null when no block exists where Carbon answers its one buffer, valid or not
+   * @adapted takes the buffer and the context, where Carbon has one buffer and uses the main-thread context; the
+   *   copy goes through the AL the context composes, as Tr2OcclusionBuffer's does
+   * @param {number} index The buffer to grow.
+   * @param {object} renderContext The context to create and copy through.
+   * @returns {number} An `ALResult` value.
+   */
+  _Expand(index, renderContext)
+  {
+    const allocator = this._allocators[index], buffer = this._buffers[index];
+
+    // We have reached the allocator's max size. This probably means we're leaking a lot of memory.
+    if (allocator.GetCurrentSize() === allocator.GetMaxSize())
+    {
+      CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), `Max size reached for buffer '${this._name}'. This probably means we're leaking a lot of memory.`);
+      return ALResult.E_OUTOFMEMORY;
+    }
+
+    const oldBufferSize = allocator.GetCurrentSize();
+    const newBufferSize = oldBufferSize + allocator.GetBlockSize();
+
+    const newBuffer = new Tr2BufferAL();
+    const description = Tr2BufferDescriptionAL.create__Stride(1, newBufferSize, this._gpuUsage, Tr2CpuUsage.WRITE);
+    const result = newBuffer.Create(description, null, renderContext);
+    if (Failed(result))
+    {
+      CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), `Failed to allocate ${Math.floor(newBufferSize / (1024 * 1024))} MBs for buffer '${this._name}'.`);
+      return result;
+    }
+    newBuffer.SetName(this._name);
+
+    // If the previous buffer had valid data, we copy it over to the new buffer.
+    if (buffer.IsValid()) renderContext.GetRenderContextAL().CopySubBuffer(newBuffer, 0, buffer, 0, oldBufferSize);
+
+    buffer.Assign(newBuffer);
+    newBuffer.Destroy();
+
+    allocator.Expand(); // Cannot fail, as we checked this first.
+
+    CcpLog.CCP_LOG_CH(CcpLog.GetModuleChannel("trinity"), `Allocating more buffer memory for buffer '${this._name}'. Total memory allocated: ${Math.floor(newBufferSize / (1024 * 1024))} MBs`);
+    return ALResult.S_OK;
+  }
+
+  /**
+   * Carbon GetBuffer (cpp:178-181).
+   *
+   * @returns {Tr2BufferAL|undefined} The first buffer's handle; undefined before the first allocation makes it.
    * @carbon
    */
   GetBuffer()
   {
-    return this._blocks[this._blocks.length - 1] ?? null;
+    return this._buffers[0];
   }
 
   /**
-   * Custom: all physical blocks of the JavaScript growth adaptation.
+   * Releases the buffers and every allocation, for managed-memory storage only (cpp:86-101).
    *
-   * @returns {Array} The live block list.
-   */
-  GetBlocks()
-  {
-    return this._blocks;
-  }
-
-  /**
-   * Releases all blocks and allocations only for managed-memory storage.
-   * Source: trinity/trinity/Tr2SuballocatedBuffer.cpp:86-102.
-   *
-   * @adapted Destroy replaces C++ AL destruction across the physical blocks.
-   * @param {number} [storage] The `TriStorageFlags` being released; `TRISTORAGE_ALL` by default. Only `TRISTORAGE_MANAGEDMEMORY` releases anything.
+   * @adapted the allocators go with the buffers, where Carbon keeps its allocator's size for OnPrepareResources to
+   *   recreate the buffer at; Allocate starts again from one block
+   * @param {number} [storage] The `TriStorageFlags` being released; `TRISTORAGE_ALL` by default.
    * @carbon
    */
   ReleaseResources(storage = TriStorageFlags.TRISTORAGE_ALL)
   {
     if (!(storage & TriStorageFlags.TRISTORAGE_MANAGEDMEMORY)) return;
-    const blocks = this._blocks;
-    for (let i = 0; i < blocks.length; i++) blocks[i].Destroy();
     while (this._allocations.length) this.Free(this._allocations[this._allocations.length - 1]);
-    this._blocks = [];
+    for (let i = 0; i < this._buffers.length; i++) this._buffers[i].Destroy();
+    this._buffers = [];
     this._allocators = [];
   }
 
   /**
    * Carbon OnPrepareResources (Tr2SuballocatedBuffer.cpp:103-121), called by the base's PrepareResources.
    *
-   * @adapted Carbon recreates its one buffer at the allocator's size; blocks
-   *   here are made on demand by Allocate, so there is nothing to create.
+   * @adapted Allocate makes the first buffer through the allocating context, where Carbon makes it here through
+   *   the main-thread context: the pool is one per backend (SharedGeometryBuffer)
    * @returns {boolean} Always true.
    * @carbon
    */
@@ -251,7 +321,12 @@ export class Tr2SuballocatedBuffer extends Tr2DeviceResource
 
 function Gcd(a, b)
 {
-  while (b) [ a, b ] = [ b, a % b ];
+  while (b)
+  {
+    const rest = a % b;
+    a = b;
+    b = rest;
+  }
   return a;
 }
 

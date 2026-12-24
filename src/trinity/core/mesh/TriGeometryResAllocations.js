@@ -10,11 +10,11 @@
 //
 // WHERE OURS DIFFERS. Carbon does this at load, inside the resource, through
 // the main-thread context. Our geometry resource lives in a layer that cannot
-// reach a context, so the allocations are made at the FIRST SUBMIT of a batch
-// that needs them, through the submitting context - `Tr2RenderContext.SubmitGeometry`
-// calls `RealizeBatchGeometry`. The LOD object is the payload's own, and the
-// fields set on it are the ones `Tr2RenderBatch.resolveDrawArguments` already
-// reads.
+// reach a context, so the allocations are made at the first batch that needs
+// them, through the main-thread context: the batch builders call
+// `RealizeBatchGeometry`, so every batch carries its buffer when committed. The
+// LOD object is the payload's own, and the fields set on it are the ones
+// `Tr2RenderBatch.resolveDrawArguments` already reads.
 //
 // The vertex bytes come from `TriGeometryRes.packLodGeometry`, which interleaves the payload's
 // channels by the declaration (Carbon uploads the file's interleaved view
@@ -102,7 +102,7 @@ function ReversedIndices(bytes, format)
  * The CMF source is the record's `originalLodIndex`, as Carbon's
  * CreateMeshesFromCMFFile reads it (TriGeometryRes.cpp:2326).
  *
- * @adapted made at the LOD's first submit, unwinding partial allocations on failure, where Carbon makes them at load.
+ * @adapted made at the LOD's first batch, unwinding partial allocations on failure, where Carbon makes them at load.
  * @param {object} geometry The `TriGeometryRes`.
  * @param {number} meshIndex The mesh.
  * @param {TriGeometryResLodData} lod The LOD record the batch's area belongs to.
@@ -124,29 +124,17 @@ export function CreateLodAllocations(geometry, meshIndex, lod, renderContext)
 
   const lodIndex = mesh.lods && mesh.lods.length ? lod.originalLodIndex : 0;
   const packed = TriGeometryRes.packLodGeometry(mesh, lodIndex);
+  const index = packed.index ? IndexRanges(packed.index.bytes, packed.index.format, packed.index.count) : null;
 
-  const shared = SharedGeometryBuffer(renderContext);
-  const vertices = shared.Allocate(packed.vertex.stride, packed.vertex.count, packed.vertex.bytes, renderContext);
-
-  // CR_RETURN_VAL( g_sharedBuffer.Allocate( ... ), false ) logs the failure (cpp:2048).
-  if (!vertices) return LogLodFailure("vertex allocation failed", geometry, meshIndex, lod);
-
-  lod.vertexAllocation = vertices;
-  lod.indexAllocation = null;
-  lod.reversedIndexAllocation = null;
   lod.reversedIndicesValid = false;
   try
   {
-    if (packed.index)
+    // CR_RETURN_VAL( g_sharedBuffer.Allocate( ... ), false ) logs the failure (cpp:2048, :2069).
+    if (!AllocateLodRanges(SharedGeometryBuffer(renderContext), lod, packed.vertex, index, renderContext))
     {
-      const stride = packed.index.format === "uint32" ? 4 : 2;
-      lod.indexAllocation = shared.Allocate(stride, packed.index.count, packed.index.bytes, renderContext);
-      if (!lod.indexAllocation) return false;
-
-      lod.reversedIndexAllocation = shared.Allocate(stride, packed.index.count, ReversedIndices(packed.index.bytes, packed.index.format), renderContext);
-      if (!lod.reversedIndexAllocation) return false;
-      lod.reversedIndicesValid = true;
+      return LogLodFailure("allocation failed", geometry, meshIndex, lod);
     }
+    lod.reversedIndicesValid = index !== null;
 
     // Carbon stores these on the mesh/LOD at resource preparation. Geometry
     // providers use the same packed layout as ordinary mesh draws.
@@ -158,7 +146,7 @@ export function CreateLodAllocations(geometry, meshIndex, lod, renderContext)
     // Memory use is only approximate, as a hint for the resource cache: the
     // vertices, the indices and their reversed copy (TriGeometryRes.cpp:2143-2146).
     // Carbon adds the resource's total to the statistic once its meshes are
-    // made (cpp:2401); ours makes each LOD at its first submit, so adds its bytes here.
+    // made (cpp:2401); ours makes each LOD at its first batch, so adds its bytes here.
     const indexBytes = packed.index ? packed.index.bytes.byteLength : 0;
     const memoryUse = packed.vertex.bytes.byteLength + indexBytes + indexBytes;
     geometry._memoryUse += memoryUse;
@@ -169,19 +157,75 @@ export function CreateLodAllocations(geometry, meshIndex, lod, renderContext)
   {
     // Carbon frees earlier allocations when either index allocation fails
     // (TriGeometryRes.cpp:2048-2053, 2069-2074). A JS upload can also throw.
-    if (!lod.allocationsValid)
-    {
-      const fields = [ "vertexAllocation", "indexAllocation", "reversedIndexAllocation" ];
-      for (let i = 0; i < fields.length; i++)
-      {
-        const field = fields[i];
-        const allocation = lod[field];
-        if (allocation && allocation._parent) allocation._parent.Free(allocation);
-        lod[field] = null;
-      }
-      lod.reversedIndicesValid = false;
-    }
+    if (!lod.allocationsValid) FreeLodAllocations(lod);
   }
+}
+
+
+/**
+ * A LOD's index bytes with their element stride and their reversed copy.
+ *
+ * @param {Uint8Array} bytes The index bytes.
+ * @param {string} format "uint16" or "uint32".
+ * @param {number} count Indices.
+ * @returns {{stride: number, count: number, bytes: Uint8Array, reversed: Uint8Array}} The ranges AllocateLodRanges uploads.
+ */
+function IndexRanges(bytes, format, count)
+{
+  return { stride: format === "uint32" ? 4 : 2, count, bytes, reversed: ReversedIndices(bytes, format) };
+}
+
+/**
+ * Makes a LOD's vertex, index and reversed index allocations, all in one buffer of the shared geometry buffer.
+ *
+ * Ours: Carbon's pool is one buffer, so a LOD's vertices and indices share it (TriGeometryRes.cpp:2045-2079), and a
+ * render batch group binds its first batch's index buffer for every batch (Tr2RenderContext.cpp:460-535). Ours can
+ * hold a second buffer, so the indices go in the buffer the vertices took; when they do not fit there, the LOD's
+ * allocations are freed and made again in a new buffer.
+ *
+ * @param {Tr2SuballocatedBuffer} shared The shared geometry buffer.
+ * @param {TriGeometryResLodData} lod The LOD; its allocation fields are set.
+ * @param {{stride: number, count: number, bytes: Uint8Array}} vertex The vertex bytes.
+ * @param {{stride: number, count: number, bytes: Uint8Array, reversed: Uint8Array}|null} index The index ranges, or null.
+ * @param {object} renderContext The `Tr2RenderContext` to allocate through.
+ * @returns {boolean} Whether every allocation was made.
+ */
+function AllocateLodRanges(shared, lod, vertex, index, renderContext)
+{
+  let buffer = null;
+  for (let attempt = 0; attempt < 2; attempt++)
+  {
+    lod.vertexAllocation = shared.Allocate(vertex.stride, vertex.count, vertex.bytes, renderContext, buffer);
+    if (!lod.vertexAllocation) return false;
+    if (index === null) return true;
+
+    buffer = lod.vertexAllocation.GetBuffer();
+    lod.indexAllocation = shared.Allocate(index.stride, index.count, index.bytes, renderContext, buffer);
+    if (lod.indexAllocation) lod.reversedIndexAllocation = shared.Allocate(index.stride, index.count, index.reversed, renderContext, buffer);
+    if (lod.reversedIndexAllocation) return true;
+
+    FreeLodAllocations(lod);
+    buffer = shared.AddBuffer(renderContext);
+    if (!buffer) return false;
+  }
+  return false;
+}
+
+/**
+ * Frees whatever allocations a LOD holds and clears them.
+ *
+ * @param {TriGeometryResLodData} lod The LOD.
+ * @returns {void}
+ */
+function FreeLodAllocations(lod)
+{
+  if (lod.vertexAllocation) lod.vertexAllocation._parent.Free(lod.vertexAllocation);
+  if (lod.indexAllocation) lod.indexAllocation._parent.Free(lod.indexAllocation);
+  if (lod.reversedIndexAllocation) lod.reversedIndexAllocation._parent.Free(lod.reversedIndexAllocation);
+  lod.vertexAllocation = null;
+  lod.indexAllocation = null;
+  lod.reversedIndexAllocation = null;
+  lod.reversedIndicesValid = false;
 }
 
 
@@ -245,17 +289,13 @@ function CreateLodFromGrannyMesh(geometry, lod, renderContext)
   const index = GrannyIndexBytes(grannyMesh);
   if (!index) return false;
 
-  const shared = SharedGeometryBuffer(renderContext);
-  const stride = index.format === "uint32" ? 4 : 2;
   try
   {
-    lod.vertexAllocation = shared.Allocate(packed.stride, packed.count, packed.bytes, renderContext);
     // CR_RETURN_VAL( g_sharedBuffer.Allocate( ... ), false ) logs the failure (cpp:2198).
-    if (!lod.vertexAllocation) return LogLodFailure("vertex allocation failed", geometry, lod.grannyMeshIndex, lod);
-    lod.indexAllocation = shared.Allocate(stride, index.count, index.bytes, renderContext);
-    if (!lod.indexAllocation) return false;
-    lod.reversedIndexAllocation = shared.Allocate(stride, index.count, ReversedIndices(index.bytes, index.format), renderContext);
-    if (!lod.reversedIndexAllocation) return false;
+    if (!AllocateLodRanges(SharedGeometryBuffer(renderContext), lod, packed, IndexRanges(index.bytes, index.format, index.count), renderContext))
+    {
+      return LogLodFailure("allocation failed", geometry, lod.grannyMeshIndex, lod);
+    }
     lod.reversedIndicesValid = true;
     lod.mesh.bytesPerVertex = packed.stride;
     lod.allocationsValid = true;
@@ -268,18 +308,7 @@ function CreateLodFromGrannyMesh(geometry, lod, renderContext)
   }
   finally
   {
-    if (!lod.allocationsValid)
-    {
-      const fields = [ "vertexAllocation", "indexAllocation", "reversedIndexAllocation" ];
-      for (let i = 0; i < fields.length; i++)
-      {
-        const field = fields[i];
-        const allocation = lod[field];
-        if (allocation && allocation._parent) allocation._parent.Free(allocation);
-        lod[field] = null;
-      }
-      lod.reversedIndicesValid = false;
-    }
+    if (!lod.allocationsValid) FreeLodAllocations(lod);
   }
 }
 
@@ -412,10 +441,10 @@ export function ResolveWireframeDraw(batch, renderContext)
  * (`Tr2MeshBase.cpp:372-392`): `SetGeometry` from the LOD's allocations, then
  * the draw arguments with the allocations' start indices folded in. An area
  * with no primitives or no valid index range is refused, as Carbon's invalid
- * batch is.
+ * batch is. The batch builders call it as they build the batch.
  *
  * @param {object} batch A `Tr2RenderBatch` whose `geometrySource` is set.
- * @param {object} renderContext The `Tr2RenderContext` submitting it.
+ * @param {object} renderContext The main-thread `Tr2RenderContext`, which the LOD's allocations are made through.
  * @returns {boolean} Whether the batch now carries buffers and a draw.
  */
 export function RealizeBatchGeometry(batch, renderContext)
@@ -432,8 +461,6 @@ export function RealizeBatchGeometry(batch, renderContext)
 
   // No primitives, or no valid index range: Carbon's CreateGeometryBatch
   // returns an invalid batch (Tr2MeshBase.cpp:356-366), so nothing is drawn.
-  // Checked before the streams are set, so a resubmit asks again rather than
-  // finding streams and drawing zero.
   if (!draw) return false;
 
   // A reversed draw binds the reversed indices its start index counts in (GetAreaIndexRange, TriGeometryRes.cpp:202-219).

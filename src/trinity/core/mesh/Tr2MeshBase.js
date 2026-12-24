@@ -15,6 +15,8 @@ import { ITr2DebugRenderer2 } from "../../../blue/interfaces/ITr2DebugRenderer2.
 import { Tr2DebugColor } from "../../../blue/interfaces/Tr2DebugColor.js";
 import { Tr2DebugObjectReference } from "../../../blue/interfaces/Tr2DebugObjectReference.js";
 import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
+import { RealizeBatchGeometry } from "./TriGeometryResAllocations.js";
+import { Tr2RenderContext_GetMainThreadRenderContext } from "../context/Tr2RenderContext.js";
 import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTelemetryCategory.js";
 
 
@@ -59,8 +61,7 @@ export class Tr2MeshBase extends IListNotify
   /** Scratch: the batch GetBatches builds each area's in before Commit copies it. */
   static scratch = {
     batch_0: new Tr2RenderBatch(),
-    box_0: { min: vec3.create(), max: vec3.create() },
-    draw_0: { indexCountPerInstance: 0, instanceCount: 0, startIndexLocation: 0, baseVertexLocation: 0, startInstanceLocation: 0 }
+    box_0: { min: vec3.create(), max: vec3.create() }
   };
 
   /** m_name (std::string) [READWRITE, PERSIST] */
@@ -881,19 +882,13 @@ export class Tr2MeshBase extends IListNotify
     return committed;
   }
 
-  // Builds a single GPU-free batch for one mesh area: the area's effect is the
-  // material/shader key, and the geometry + area range are recorded as a source
-  // descriptor though the draw itself is not ported yet. Returns null for a hidden or
-  // material-less area (Carbon returns an invalid batch in those cases).
-
   /**
-   * Builds one GPU-free batch for a mesh area, using the area's effect as
-   * material and shader key and recording geometry plus area range as a source
-   * descriptor; returns null for a hidden or material-less area, where Carbon
+   * Builds one batch for a mesh area (Tr2MeshBase.cpp:341-382): the area's effect, the LOD's vertex and index
+   * allocations and the area's draw; null for a hidden or material-less area or one with no primitives, where Carbon
    * returns an invalid batch.
    *
-   * @adapted Emits a geometry source descriptor; creating the Tr2BufferAL allocations Carbon makes here is not ported
-   *   yet.
+   * @adapted the LOD's allocations are made at its first batch, through the main-thread context, where Carbon makes
+   *   them at load; the batch also records its geometry source, for the wireframe draw
    * @param {TriGeometryRes|null} geometry The geometry resource.
    * @param {Tr2MeshArea} area The area to draw.
    * @param {Tr2PerObjectData|null} perObjectData The per-object data the batch uses.
@@ -921,34 +916,14 @@ export class Tr2MeshBase extends IListNotify
     // reflection reason pass a live value.
     const reversed = area.GetReversed() !== reverseWinding;
 
-    // Carbon computes the draw arguments here, from the resolved LOD, and an
-    // area with no primitives or no valid index range gets no batch
-    // (Tr2MeshBase.cpp:356-366): an index past the LOD's areas, as a hidden
-    // area_min_hull authors with 999, or a count of 0. Without a LOD the
-    // batch carries its descriptor and RealizeBatchGeometry resolves it.
-    const draw = Tr2RenderBatch.resolveDrawArguments(lod, area.GetIndex(), area.GetCount(), reversed, Tr2MeshBase.scratch.draw_0);
-    if (lod && !draw) return null;
-
     const batch = out.Copy(Tr2RenderBatch.DEFAULT);
     batch.SetMaterial(effect);
     if (!batch.IsValid()) return null;
 
+    // The geometry and the draw (Tr2MeshBase.cpp:356-382). An area with no primitives or no valid index range gets
+    // no batch: an index past the LOD's areas, as a hidden area_min_hull authors with 999, or a count of 0.
     batch.SetGeometrySource(geometry, this.meshIndex, area.GetIndex(), area.GetCount(), reversed, lod);
-
-    // Carbon binds lod->m_mesh->m_vertexDeclarationHandle onto the batch (Tr2MeshBase.cpp:371), the handle the
-    // geometry interned when it set the mesh up; a CMF mesh's is interned with its LOD's allocations, so until then
-    // it is the unset handle. Binning and sorting compare it; the submit binds the LOD's again once realized.
-    if (lod) batch.SetVertexDeclaration(lod.mesh.vertexDeclarationHandle);
-
-    if (draw)
-    {
-      batch.SetDrawIndexedInstanced(
-        draw.indexCountPerInstance,
-        draw.instanceCount,
-        draw.startIndexLocation,
-        draw.baseVertexLocation,
-        draw.startInstanceLocation);
-    }
+    if (!RealizeBatchGeometry(batch, Tr2RenderContext_GetMainThreadRenderContext())) return null;
 
     batch.SetPerObjectData(perObjectData ?? null);
     return batch;

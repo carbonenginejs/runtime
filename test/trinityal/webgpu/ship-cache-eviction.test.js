@@ -33,7 +33,7 @@ function context()
     createTexture: d => create("textures", d), createBuffer: d => create("buffers", d),
     lost: new Promise(() => {}),
     createShaderModule: () => ({}), pushErrorScope() {}, popErrorScope: async () => null,
-    limits: { maxTextureDimension2D: 8192, maxTextureDimension3D: 2048 },
+    limits: { maxTextureDimension2D: 8192, maxTextureDimension3D: 2048, maxBufferSize: 268435456 },
     queue: { writeTexture() {}, writeBuffer() {} }
   };
   const webgpu = new CjsWebgpuDevice({ device,
@@ -128,7 +128,7 @@ test("switching ships lets the idle owner's GPU objects expire while the current
   const beforeReuse = counts();
   now = 21;
   const again = await ship("first");
-  assert.equal(pool.GetBlocks().length, 1, "the expired geometry's space is reused");
+  assert.equal(pool._buffers.length, 1, "the expired geometry's space is reused");
   assert.deepEqual(counts(), [beforeReuse[0] + 1, beforeReuse[1]]);
   assert.equal(again.allocation.IsValid(), true);
   assert.equal(al.ResetResourceBindings(), ALResult.S_OK);

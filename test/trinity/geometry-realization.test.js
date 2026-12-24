@@ -48,7 +48,7 @@ function context()
   return renderContext;
 }
 
-test("the suballocated buffer hands out element-aligned regions of one block, and adds a block when full", () =>
+test("the suballocated buffer hands out element-aligned regions and grows by Expand in the same handle", () =>
 {
   const renderContext = context();
   const buffer = new Tr2SuballocatedBuffer("test", Tr2GpuUsage.VERTEX_BUFFER | Tr2GpuUsage.INDEX_BUFFER, 256, 1024);
@@ -72,23 +72,25 @@ test("the suballocated buffer hands out element-aligned regions of one block, an
 
   assert.deepEqual([ third.GetOffset(), third.GetStartIndex() ], [ 120, 10 ]);
 
-  // 200 bytes do not fit after the padded reservations: a second block,
-  // offset zero again - Carbon would Expand and copy; we add a block.
+  // 200 bytes do not fit after the padded reservations: Expand makes the buffer
+  // one block larger and assigns it into the same handle (Tr2SuballocatedBuffer.cpp:123-160),
+  // so the first allocation's handle is the grown buffer.
   const fourth = buffer.Allocate(4, 50, new Uint8Array(200), renderContext);
 
-  assert.notEqual(fourth.GetBuffer(), first.GetBuffer());
-  assert.equal(fourth.GetOffset(), 0);
-  assert.equal(buffer.GetBlocks().length, 2);
+  assert.equal(fourth.GetBuffer(), first.GetBuffer());
+  assert.equal(fourth.GetOffset(), 148, "after the third's padded reservation, which ends at 147");
+  assert.equal(first.GetBuffer().GetSize(), 512);
+  assert.equal(buffer._buffers.length, 1);
 
   const oversized = buffer.Allocate(4, 100, new Uint8Array(400), renderContext);
-  assert.ok(oversized, "a reservation may span more than one growth step");
-  assert.equal(oversized.GetBuffer().GetSize(), 512);
-  assert.equal(buffer.Allocate(4, 100, null, renderContext), null, "total physical capacity remains bounded");
+  assert.ok(oversized, "a reservation may need more than one Expand");
+  assert.equal(oversized.GetBuffer().GetSize(), 768);
+  assert.equal(buffer.Allocate(4, 100, null, renderContext), null, "the pool stops at its maximum");
   assert.equal(buffer.Allocate(0, 1, null, renderContext), null);
 
   buffer.ReleaseResources();
   assert.equal(first.IsValid(), false);
-  assert.equal(buffer.GetBlocks().length, 0);
+  assert.equal(buffer._buffers.length, 0);
 });
 
 test("an allocation with no stride starts at element 0, where Carbon divides by zero (Tr2SuballocatedBuffer.cpp:214; fixes Carbon known defect CE-415)", () =>
@@ -184,7 +186,7 @@ test("a LOD's allocations are made once, with a reversed index copy, and the bat
   assert.notEqual(mirrored.indexBuffer, lod.indexAllocation.GetBuffer());
 });
 
-test("SubmitGeometry realizes a descriptor batch through the submitting context and draws it", () =>
+test("RealizeBatchGeometry gives a batch the shared buffer, and SubmitGeometry draws it", () =>
 {
   const renderContext = context();
   const al = renderContext.GetRenderContextAL();
@@ -198,64 +200,46 @@ test("SubmitGeometry realizes a descriptor batch through the submitting context 
   batch.SetGeometrySource(geometry, 0, 0, 1, false, geometry.GetMeshLod__LodIndex(0, 0));
   batch.topology = 4;
 
-  al.BeginScene();
-  assert.equal(renderContext.SubmitGeometry(batch), true);
-  assert.ok(batch.vertexStreams[0].constructor === Tr2BufferAL && batch.vertexStreams[0].TrinityALImpl_GetObject().constructor === Tr2BufferALStub, "the descriptor became the shared buffer at submit");
+  assert.equal(RealizeBatchGeometry(batch, renderContext), true);
+  assert.ok(batch.vertexStreams[0].constructor === Tr2BufferAL && batch.vertexStreams[0].TrinityALImpl_GetObject().constructor === Tr2BufferALStub, "the batch carries the shared buffer");
   assert.equal(batch.indexCountPerInstance, 6);
 
-  // A second submit finds the buffers already there.
+  al.BeginScene();
   assert.equal(renderContext.SubmitGeometry(batch), true);
 });
 
-test("a descriptor batch whose LOD cannot be realized yet is not drawn", () =>
+test("a batch whose LOD cannot be realized yet gets no buffers", () =>
 {
   // Carbon's CreateGeometryBatch returns an invalid batch while
-  // `!lod->m_allocationsValid` (Tr2MeshBase.cpp:345-347). Falling through to
-  // a non-indexed draw on the previous batch's streams made WebGPU refuse the
-  // pipeline and drop the whole frame.
+  // `!lod->m_allocationsValid` (Tr2MeshBase.cpp:345-347), so the builders commit none.
   const renderContext = context();
-  const al = renderContext.GetRenderContextAL();
   const geometry = new TriGeometryRes();
   const batch = new Tr2RenderBatch();
-  let draws = 0;
 
   batch.SetGeometrySource(geometry, 0, 0, 1, false, null);
-  batch.topology = 4;
-  renderContext.DrawInstanced = () => { draws += 1; return ALResult.S_OK; };
-  renderContext.DrawIndexedInstanced = () => { draws += 1; return ALResult.S_OK; };
-
-  al.BeginScene();
-  assert.equal(renderContext.SubmitGeometry(batch), false);
-  assert.equal(draws, 0);
+  assert.equal(RealizeBatchGeometry(batch, renderContext), false);
+  assert.equal(batch.vertexStreams[0] ?? null, null);
 });
 
-test("a descriptor batch whose area has no primitives is not realized or drawn", () =>
+test("a batch whose area has no primitives is not realized", () =>
 {
   // Carbon's CreateGeometryBatch returns an invalid batch on !primCount
   // (Tr2MeshBase.cpp:356-361): a hidden area authored with index 999 on a
-  // one-area model never reaches a submit. It used to draw zero indices.
+  // one-area model is never committed. It used to draw zero indices.
   const renderContext = context();
-  const al = renderContext.GetRenderContextAL();
   const geometry = new TriGeometryRes();
-  let draws = 0;
 
   geometry.ReadCMFFile(meshPayload());
   geometry._SetGood(true);
-  renderContext.DrawInstanced = () => { draws += 1; return ALResult.S_OK; };
-  renderContext.DrawIndexedInstanced = () => { draws += 1; return ALResult.S_OK; };
-  al.BeginScene();
 
   for (const [ index, count ] of [ [ 999, 1 ], [ 0, 0 ] ])
   {
     const batch = new Tr2RenderBatch();
 
     batch.SetGeometrySource(geometry, 0, index, count, false, geometry.GetMeshLod__LodIndex(0, 0));
-    batch.topology = 4;
     assert.equal(RealizeBatchGeometry(batch, renderContext), false, `index ${index}, count ${count}`);
-    assert.equal(batch.vertexStreams[0] ?? null, null, "no streams, so a resubmit asks again");
-    assert.equal(renderContext.SubmitGeometry(batch), false);
+    assert.equal(batch.vertexStreams[0] ?? null, null);
   }
-  assert.equal(draws, 0);
 });
 
 test("geometry a TriGrannyRes prepares reads as CMF, so its LODs allocate (PrepareFromGrannyRes)", async () =>

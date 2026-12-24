@@ -81,7 +81,7 @@ test("non-power-of-two virtual alignment preserves and reclaims Carbon's padding
   assert.equal(allocator.Allocate(128, 1, {}), true, "all padding is reclaimed on free");
 });
 
-test("Free reuses holes in earlier blocks without moving surviving allocations", () =>
+test("Free reuses freed ranges without moving surviving allocations", () =>
 {
   const renderContext = context();
   const buffer = new Tr2SuballocatedBuffer("reuse", Tr2GpuUsage.VERTEX_BUFFER, 64, 128);
@@ -107,7 +107,7 @@ test("Free reuses holes in earlier blocks without moving surviving allocations",
   assert.ok(coalesced, "coalescing makes the full first block reusable");
   assert.equal(coalesced.GetBuffer(), survivorBuffer);
   assert.equal(secondBlock.IsValid(), true);
-  assert.equal(buffer.GetBlocks().length, 2, "reclamation never needs a third block");
+  assert.equal(buffer._buffers.length, 1, "reclamation never needs a second buffer");
   buffer.ReleaseResources();
   assert.equal(secondBlock._parent, null);
 });
@@ -185,7 +185,7 @@ test(`${source} geometry evict/reload cycles return every LOD's used bytes to th
     assert.equal(result.purged, 1);
     assert.equal(usedBytes(buffer), baseline, "TriGeometryRes.cpp:1834 and Allocation::~Allocation reclaim every mesh allocation");
     assert.equal(buffer._allocations.length, 1, "only the other live resource remains registered");
-    assert.equal(buffer.GetBlocks().length, 1, "reload cycles do not grow physical buffer capacity");
+    assert.equal(buffer._buffers.length, 1, "reload cycles do not add a buffer");
     assert.equal(live.GetBuffer(), liveBuffer);
     assert.equal(live.IsValid(), true);
     for (const allocation of allocations) assert.equal(allocation.IsValid(), false);

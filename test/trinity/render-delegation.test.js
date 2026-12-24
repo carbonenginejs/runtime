@@ -1,4 +1,3 @@
-import { prepareResourceFixture, resourceIdentityFixture } from "../support/resourceFixtures.js";
 import { composeStubResMan } from "../support/stubResMan.js";
 
 // blue.resMan throws until something composes a manager, so a test that
@@ -34,9 +33,13 @@ import { TriBatchType } from "../../npm/dist/global/consts/graphics/index.js";
 import { makePerObjectStore, makeRenderContextWithStore } from "./helpers/perObjectStore.js";
 import { FixtureEffect } from "../support/fixtureEffect.js";
 import { InitializeTrinityStub } from "../support/trinityStub.js";
+import { MainStubContext } from "../support/stubContext.js";
+import { RealizableGeometry } from "../support/realizableGeometry.js";
 
 // The renderer clock reads trinity.device.
 InitializeTrinityStub();
+// The batch builders realize a LOD's allocations through the main-thread context, so it needs a device.
+MainStubContext();
 
 // An accumulator wired with a test per-object-data store.
 function makeAccumulator()
@@ -59,6 +62,7 @@ function areaWithEffect(effect = {}, { index = 0, count = 1 } = {})
 function meshWithOpaqueArea(effect = {})
 {
   const mesh = new Tr2Mesh();
+  mesh.SetGeometryRes(RealizableGeometry());
   mesh.AddArea(OPAQUE, areaWithEffect(effect));
   return mesh;
 }
@@ -162,6 +166,7 @@ test("manager transparent pass draws renderables back-to-front in insertion orde
     transform.sortValueMultiplier = 1;
     transform.worldTransform[14] = z;
     transform.mesh = new Tr2Mesh();
+    transform.mesh.SetGeometryRes(RealizableGeometry());
     transform.mesh.AddArea(TRANSPARENT, areaWithEffect(effect));
     return transform;
   };
@@ -239,9 +244,7 @@ test("EveSpaceObject2 transparent areas are sorted back-to-front by world-space 
       return true;
     }
   }
-  const geometry = new SortedAreasGeometryRes();
-  resourceIdentityFixture(geometry, "res:/geometry.gr2");
-  prepareResourceFixture(geometry);
+  const geometry = RealizableGeometry({ resource: new SortedAreasGeometryRes(), path: "res:/geometry.gr2", areaCount: 2 });
   object.mesh.SetGeometryRes(geometry);
 
   Tr2Renderer.SetViewTransform([ 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1 ]);

@@ -1,4 +1,3 @@
-import { prepareResourceFixture, resourceIdentityFixture } from "../support/resourceFixtures.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -17,6 +16,11 @@ import { Tr2EffectStateManager } from "../../npm/dist/trinity/shader/index.js";
 import { TriBatchType } from "../../npm/dist/global/consts/graphics/index.js";
 import { resolveBindingPlan } from "../../npm/dist/trinityal/vertexLayoutMatch.js";
 import { FixtureEffect } from "../support/fixtureEffect.js";
+import { MainStubContext } from "../support/stubContext.js";
+import { RealizableGeometry } from "../support/realizableGeometry.js";
+
+// The batch builders realize a LOD's allocations through the main-thread context, so it needs a device.
+MainStubContext();
 
 const OPAQUE = TriBatchType.TRIBATCHTYPE_OPAQUE;
 const DECAL = TriBatchType.TRIBATCHTYPE_DECAL;
@@ -32,22 +36,15 @@ function area(effect, { index = 0, count = 1, castsShadows = true } = {})
   return meshArea;
 }
 
-function geometry(primitiveCount = 1)
+/**
+ * The overlay tests' geometry (RealizableGeometry).
+ *
+ * @param {object} [options] RealizableGeometry's options.
+ * @returns {TriGeometryRes} The prepared geometry.
+ */
+function geometry(options = {})
 {
-  const resource = resourceIdentityFixture(new TriGeometryRes(), "res:/geometry/overlay.cmf");
-  resource.ReadCMFFile({
-    version: 1,
-    sourceFormat: "cmf",
-    meshes: [ {
-      minBounds: [ -1, -1, -1 ],
-      maxBounds: [ 1, 1, 1 ],
-      positions: [ -1, -1, 0, 1, -1, 0, 0, 1, 0 ],
-      indices: [ 0, 1, 2 ],
-      lods: [ { maxScreenSize: 1000, areas: [ { firstIndex: 0, primitiveCount } ] } ]
-    } ]
-  });
-  prepareResourceFixture(resource);
-  return resource;
+  return RealizableGeometry({ path: "res:/geometry/overlay.cmf", ...options });
 }
 
 test("CollectAreaBlocks skips non-shadow-casting OPAQUE areas only", () =>
@@ -90,6 +87,7 @@ test("GetShadowBatches emits one batch per coalesced shared-material block", () 
   const fx = FixtureEffect({ id: "shared" });
   const object = new EveSpaceObject2();
   object.mesh = new Tr2Mesh();
+  object.mesh.SetGeometryRes(geometry());
   object.mesh.AddArea(OPAQUE, area(fx, { index: 0 }));
   object.mesh.AddArea(OPAQUE, area(fx, { index: 1 }));
 
@@ -120,8 +118,13 @@ test("shadow batches bind skinned mesh inputs from their own vertex declaration"
   ];
   const object = new EveSpaceObject2();
   object.mesh = new Tr2Mesh();
-  object.mesh.SetGeometryRes(geometry());
-  object.mesh.geometry.GetMeshVertexElements = () => elements;
+  // The batch carries the realized LOD mesh's declaration (EveSpaceObject2.cpp:1205), which is the payload's.
+  object.mesh.SetGeometryRes(geometry({ decl: elements, vertex: {
+    position: [ -1, -1, 0, 1, -1, 0, 0, 1, 0 ],
+    texcoord0: [ 0, 0, 1, 0, 0, 1 ],
+    packedTangent: new Array(12).fill(0),
+    blendIndice: new Array(12).fill(0)
+  } }));
   object.mesh.AddArea(OPAQUE, area({ id: "skinned-hull" }));
   object.mesh.AddArea(OPAQUE, area({ id: "skinned-booster" }, { index: 1 }));
 
@@ -199,7 +202,7 @@ test("overlay blocks with no realized primitives do not commit a batch", () =>
 {
   const object = new EveSpaceObject2();
   object.mesh = new Tr2Mesh();
-  object.mesh.SetGeometryRes(geometry(0));
+  object.mesh.SetGeometryRes(geometry({ primitiveCount: 0 }));
   object.mesh.AddArea(OPAQUE, area({ id: "hull" }, { index: 1 }));
   const overlay = new EveMeshOverlayEffect();
   overlay.opaqueEffects.push(FixtureEffect({ id: "overlay" }));
@@ -215,6 +218,7 @@ test("RebuildCachedData refreshes the cached blocks after mesh edits", () =>
   const fx = FixtureEffect({ id: "fx" });
   const object = new EveSpaceObject2();
   object.mesh = new Tr2Mesh();
+  object.mesh.SetGeometryRes(geometry());
   object.mesh.AddArea(OPAQUE, area(fx, { index: 0 }));
 
   const first = new TriRenderBatchAccumulator();
@@ -242,12 +246,13 @@ test("an overlay block batch carries the mesh's vertex declaration", () =>
   // handle 0 and let an unset handle pass by coincidence.
   Tr2EffectStateManager.getVertexDeclarationHandle([ { usage: 0, usageIndex: 7, type: "Float32", elementCount: 1, offset: 0 } ]);
 
+  const hullDecl = [
+    { usage: "Position", usageIndex: 0, type: "Float32", elementCount: 3, offset: 0 },
+    { usage: "TexCoord", usageIndex: 0, type: "Float32", elementCount: 2, offset: 12 }
+  ];
   const object = new EveSpaceObject2();
   object.mesh = new Tr2Mesh();
-  object.mesh.SetGeometryRes(geometry(1));
-  object.mesh.geometry.GetMeshVertexElements = () => [
-    { usage: "Position", usageIndex: 0, type: "Float32", elementCount: 3, offset: 99 }
-  ];
+  object.mesh.SetGeometryRes(geometry({ decl: hullDecl, vertex: { position: [ -1, -1, 0, 1, -1, 0, 0, 1, 0 ], texcoord0: [ 0, 0, 1, 0, 0, 1 ] } }));
   object.mesh.AddArea(OPAQUE, area({ id: "hull" }, { index: 0 }));
 
   const overlay = new EveMeshOverlayEffect();
@@ -263,14 +268,12 @@ test("an overlay block batch carries the mesh's vertex declaration", () =>
   // Not "not zero": zero is a LEGITIMATE handle, the first declaration ever
   // interned. The claim is that the batch carries the handle this declaration
   // actually interns to, so compare against it.
-  const expected = Tr2EffectStateManager.getVertexDeclarationHandle(CarbonVertexElements([
-    { usage: "Position", usageIndex: 0, type: "Float32", elementCount: 3, offset: 99 }
-  ]));
+  const expected = Tr2EffectStateManager.getVertexDeclarationHandle(CarbonVertexElements(hullDecl));
 
   assert.notEqual(expected, 0, "the control declaration must not be handle 0");
   assert.equal(batch.vertexDeclaration, expected);
   assert.equal(batch.geometrySource.lod, object.mesh.geometry.GetMeshLod__ScreenSize(0, Infinity),
-    "the resolved LOD rides on the source, so submit realizes that LOD");
+    "the batch realizes the resolved LOD");
 });
 
 test("an overlay walk with no resolvable LOD commits nothing", () =>
@@ -279,7 +282,7 @@ test("an overlay walk with no resolvable LOD commits nothing", () =>
   // rather than testing per block.
   const object = new EveSpaceObject2();
   object.mesh = new Tr2Mesh();
-  object.mesh.SetGeometryRes(geometry(1));
+  object.mesh.SetGeometryRes(geometry());
   object.mesh.geometry.GetMeshLod__ScreenSize = () => null;
   object.mesh.AddArea(OPAQUE, area({ id: "hull" }, { index: 0 }));
 

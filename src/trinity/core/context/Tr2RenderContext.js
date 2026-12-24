@@ -24,7 +24,7 @@ import { TriPoolAllocator } from "../rawData/TriPoolAllocator.js";
 import { CjsDirectTrinityStepExecutor } from "./CjsDirectTrinityStepExecutor.js";
 import { Tr2RenderContextBase } from "./Tr2RenderContextBase.js";
 import { Tr2RenderContextALStub } from "../../../trinityal/stub/Tr2RenderContextALStub/index.js";
-import { RealizeBatchGeometry, ReleaseSharedGeometryBuffer, ResolveWireframeDraw } from "../mesh/TriGeometryResAllocations.js";
+import { ReleaseSharedGeometryBuffer, ResolveWireframeDraw } from "../mesh/TriGeometryResAllocations.js";
 
 const DIRECT_STEP_EXECUTOR = Object.freeze(new CjsDirectTrinityStepExecutor());
 
@@ -1066,34 +1066,11 @@ export class Tr2RenderContext extends Tr2RenderContextBase
    * verbatim in order: topology, declaration, both streams, then either the
    * index buffer and an indexed draw or a non-indexed one.
    *
-   * A STREAM HERE MAY BE A DESCRIPTOR RATHER THAN A BUFFER. Carbon's batches
-   * carry realized allocations because `Tr2MeshBase::CreateGeometryBatch` bakes
-   * them in during collection; ours carry a geometry-resource descriptor that
-   * something realizes later (`Tr2RenderBatch.geometrySource`). This passes
-   * whatever the batch holds, exactly as Carbon does, and it is the backend's
-   * business what it receives - which is the point of the boundary.
-   *
    * @param {object} batch A `Tr2RenderBatch`.
    * @returns {boolean} Whether the draw was accepted.
    */
   SubmitGeometry(batch)
   {
-    // A MESH BATCH ARRIVES WITH A DESCRIPTOR, NOT BUFFERS. Carbon's
-    // TriGeometryRes suballocates a LOD's vertex and index data into the shared
-    // geometry buffer at LOAD, through the main-thread context
-    // (TriGeometryRes.cpp:2019-2140), and the batch carries the allocations'
-    // buffers. Our geometry resource cannot reach a context, so the LOD's
-    // allocations are made here, at the first submit through THIS context, and
-    // the batch's streams and draw arguments are set from them exactly as
-    // CreateGeometryBatch sets them in Carbon (Tr2MeshBase.cpp:372-392).
-    //
-    // A LOD that cannot be realized yet (its geometry still loading) is not
-    // drawn: Carbon's CreateGeometryBatch returns an invalid batch when
-    // `!lod->m_allocationsValid` (Tr2MeshBase.cpp:345-347), so it never reaches
-    // a submit. Falling through drew non-indexed on the previous batch's
-    // streams, which WebGPU refused, dropping the frame.
-    if (batch.geometrySource && !batch.vertexStreams[0] && !RealizeBatchGeometry(batch, this)) return false;
-
     // Wireframe as a line list over the LOD's edge buffer, since no browser
     // backend has Carbon's fill mode (Tr2EffectStateManager's wireframe note).
     // The batch itself is left as built.

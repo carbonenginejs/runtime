@@ -8,13 +8,9 @@
 // batch carries the shared buffer plus a stride while the allocation's offset
 // rides `baseVertexLocation` / `startIndexLocation` (`Tr2MeshBase.cpp:372-392`).
 //
-// WHERE THIS DIFFERS. Carbon grows by `Expand()`: a bigger buffer, a GPU copy of
-// the old contents, one buffer still. WebGPU can copy buffer to buffer only
-// inside a command encoder, which a load-time allocation does not have, so this
-// grows by adding a BLOCK: a second `Tr2BufferAL` of the block size, and
-// allocations after it carry that block. A batch binds its allocation's own
-// buffer, so nothing above notices - except that two meshes in different
-// blocks cannot share one stream binding, which they could not anyway.
+// The pool grows by `Expand()` as Carbon's does, assigning the grown buffer into
+// the same handle. Past WebGPU's maxBufferSize it starts a second buffer, so an
+// allocation keeps the handle of the buffer it lies in.
 //
 // Resource release and public allocation destruction return ranges through Free.
 // MapForReading remains unported.
@@ -60,7 +56,7 @@ export class Tr2SuballocatedBufferAllocation
   }
 
 
-  /** The block's `Tr2BufferAL`. */
+  /** The handle of the buffer this allocation lies in, or null once freed. */
   _buffer = null;
 
   /** Carbon's virtual reservation, including its native alignment padding. */
@@ -79,11 +75,11 @@ export class Tr2SuballocatedBufferAllocation
   _parent = null;
 
   /**
-   * The block's `Tr2BufferAL`.
+   * The buffer this allocation lies in (Tr2SuballocatedBuffer.cpp:192-195).
    *
-   * @returns {*} The block buffer, or null once freed.
-   * @adapted the pool is several blocks where Carbon has one buffer: answers the block this allocation lies in, held on
-   *   the allocation and null once freed, where Carbon reads m_parent->m_buffer
+   * @returns {Tr2BufferAL|null} The buffer's handle, or null once freed.
+   * @adapted the pool can hold a second buffer, so the handle is kept on the allocation, where Carbon reads
+   *   m_parent->m_buffer
    */
   GetBuffer()
   {
@@ -172,7 +168,7 @@ export class Tr2SuballocatedBufferAllocation
 meta.decorateField(Tr2SuballocatedBufferAllocation, "_offset", type.uint32);
 meta.decorateField(Tr2SuballocatedBufferAllocation, "_size", type.uint32);
 meta.decorateField(Tr2SuballocatedBufferAllocation, "_stride", type.uint32);
-// States: Tr2SuballocatedBuffer.cpp:192-231. GetBuffer, GetStartIndex and Update are adapted: the buffer is held on the allocation rather than read through
+// States: Tr2SuballocatedBuffer.cpp:192-231. GetBuffer, GetStartIndex and Update are adapted: the buffer's handle is held on the allocation rather than read through
 // m_parent, the start index floors the quotient and answers 0 for a zero stride (the fix of Carbon known defect CE-415), and Update folds the two
 // overloads into one with the bounds assert dropped.
 meta.define(Tr2SuballocatedBufferAllocation, { name: "Tr2SuballocatedBufferAllocation", carbon: "Tr2SuballocatedBuffer::Allocation" });

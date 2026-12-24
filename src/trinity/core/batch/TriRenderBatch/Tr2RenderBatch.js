@@ -119,12 +119,9 @@ export class Tr2RenderBatch
   indexStride = 0;
 
   /**
-   * Ours. Carbon's Tr2MeshBase::CreateGeometryBatch bakes the buffer
-   * allocations and computed draw arguments into the batch during collection.
-   * Here a mesh batch records only a geometry-resource and area-range
-   * descriptor; Tr2RenderContext.SubmitGeometry realizes it at first submit
-   * through RealizeBatchGeometry (TriGeometryResAllocations.js), which sets the
-   * streams and re-resolves the draw arguments with resolveDrawArguments.
+   * Ours. A mesh batch records its geometry resource and area range, which
+   * RealizeBatchGeometry (TriGeometryResAllocations.js) turns into streams and
+   * draw arguments when the batch is built, and the wireframe draw reads again.
    * Null until SetGeometrySource, then this batch's own `_geometrySource` record.
    *
    * @type {Tr2RenderBatchGeometrySource|null}
@@ -389,8 +386,8 @@ export class Tr2RenderBatch
     source.areaIndex = areaIndex | 0;
     source.count = count | 0;
     source.reversed = !!reversed;
-    // The LOD the area belongs to, so the render context can realize its
-    // allocations at submit and recompute the draw arguments against them.
+    // The LOD the area belongs to, whose allocations RealizeBatchGeometry
+    // makes and resolves the draw arguments against.
     source.lod = lod ?? null;
     this.geometrySource = source;
   }
@@ -631,7 +628,7 @@ export class Tr2RenderBatch
 
     if (!primitiveCount) return null;
 
-    // A LOD not uploaded yet has no reversed indices either: the submit uploads both and resolves the draw again.
+    // A LOD not uploaded yet has no reversed indices either; RealizeBatchGeometry uploads both before it asks.
     if (reversed && lod.allocationsValid && !lod.reversedIndicesValid) return null;
 
     // Not `area.firstIndex` directly: a CMF-shaped LOD writes the area start as
