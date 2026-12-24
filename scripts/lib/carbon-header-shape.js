@@ -37,7 +37,8 @@ export function headerTypes(source)
     // The Blue macros are the four that open a type (BlueExposureMacros.h:34-36,
     // BlueTypes.h:563-570): BLUE_CLASS and BLUE_BLUEIMPORT_CLASS end in `class U`,
     // BLUE_INTERFACE and BLUE_INTERFACE_EXPORT in `struct BLUE_NOVTABLE U`.
-    const pattern = /^(?:(class|struct)\s+(?:[A-Z][A-Z0-9_]{2,}\s+)?(\w+)|BLUE_(CLASS|BLUEIMPORT_CLASS|INTERFACE|INTERFACE_EXPORT)\s*\(\s*(\w+)\s*\))/gm;
+    // An alignment specifier also sits before the name: `struct alignas( 16 ) Node` (BVH.h:16).
+    const pattern = /^(?:(class|struct)\s+(?:alignas\s*\([^)]*\)\s*)?(?:[A-Z][A-Z0-9_]{2,}\s+)?(\w+)|BLUE_(CLASS|BLUEIMPORT_CLASS|INTERFACE|INTERFACE_EXPORT)\s*\(\s*(\w+)\s*\))/gm;
     const scopes = [];
     const braces = masked.matchAll(/\bnamespace(?:\s+\w+(?:::\w+)*)?\s*\{|[{}]/g);
     let token = braces.next();
