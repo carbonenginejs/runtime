@@ -341,8 +341,9 @@ export class EveSwarm extends EveShip2
     if (registry)
     {
       registry.UnRegisterAllComponents(this);
-      for (const renderable of this.renderables)
+      for (let i = 0; i < this.renderables.length; i++)
       {
+        const renderable = this.renderables[i];
         renderable.Register(registry);
       }
     }
@@ -361,8 +362,9 @@ export class EveSwarm extends EveShip2
     const registry = this.GetComponentRegistry();
     if (registry)
     {
-      for (const renderable of this.renderables)
+      for (let i = 0; i < this.renderables.length; i++)
       {
+        const renderable = this.renderables[i];
         renderable.UnRegister(registry);
       }
     }
@@ -414,8 +416,9 @@ export class EveSwarm extends EveShip2
   RebuildCachedData(asyncRes)
   {
     super.RebuildCachedData(asyncRes);
-    for (const renderable of this.renderables)
+    for (let i = 0; i < this.renderables.length; i++)
     {
+      const renderable = this.renderables[i];
       renderable.InitializeRenderable(this, this.mesh);
     }
   }
@@ -497,8 +500,9 @@ export class EveSwarm extends EveShip2
   UpdateTurretsAsyncronous(updateContext)
   {
     const parent = this._turretParentData;
-    for (const turretSet of this.turretSets)
+    for (let i = 0; i < this.turretSets.length; i++)
     {
+      const turretSet = this.turretSets[i];
       mat4.copy(parent.transform, this.GetTurretTransform(turretSet.GetSwarmID()));
       vec4.copy(parent.shipData, this.spaceObjectShipData);
       vec3.copy(parent.clipSphereCenter, this._psData.Get("clipSphereCenter"));
@@ -618,8 +622,9 @@ export class EveSwarm extends EveShip2
       if (!this._started)
       {
         // Set initial position
-        for (const vehicle of this.vehicles)
+        for (let j = 0; j < this.vehicles.length; j++)
         {
+          const vehicle = this.vehicles[j];
           vec3.copy(vehicle.position, this.worldPosition);
         }
       }
@@ -640,8 +645,9 @@ export class EveSwarm extends EveShip2
         if (this._started)
         {
           vec3.subtract(vec3_11, this.worldPosition, vec3_10);
-          for (const vehicle of this.vehicles)
+          for (let j = 0; j < this.vehicles.length; j++)
           {
+            const vehicle = this.vehicles[j];
             vec3.add(vehicle.position, vehicle.position, vec3_11);
           }
           vec3.add(this.squadBoundsMax, this.squadBoundsMax, vec3_11);
@@ -668,8 +674,9 @@ export class EveSwarm extends EveShip2
 
       if (this._started)
       {
-        for (const vehicle of this.vehicles)
+        for (let j = 0; j < this.vehicles.length; j++)
         {
+          const vehicle = this.vehicles[j];
           vec3.add(vehicle.position, vehicle.position, vec3_11);
         }
       }
@@ -683,8 +690,9 @@ export class EveSwarm extends EveShip2
       vec3.set(this.squadBoundsMin, FLT_MAX, FLT_MAX, FLT_MAX);
       vec3.set(this.squadBoundsMax, -FLT_MAX, -FLT_MAX, -FLT_MAX);
       // Calculate average velocity direction (alignment) and center position (pre update)
-      for (const vehicle of this.vehicles)
+      for (let j = 0; j < this.vehicles.length; j++)
       {
+        const vehicle = this.vehicles[j];
         vec3.add(vec3_12, vec3_12, vehicle.position);
         vec3.add(vec3_13, vec3_13, vehicle.velocity);
       }
@@ -725,8 +733,9 @@ export class EveSwarm extends EveShip2
       }
 
       // Update velocities and positions
-      for (const vehicle of this.vehicles)
+      for (let j = 0; j < this.vehicles.length; j++)
       {
+        const vehicle = this.vehicles[j];
         vec3.scaleAndAdd(vehicle.velocity, vehicle.velocity, vehicle.acceleration, timeSeconds);
         vec3.clampLengthCarbon(vehicle.velocity, vehicle.velocity, maxSpeed);
         vec3.scaleAndAdd(vehicle.position, vehicle.position, vehicle.velocity, timeSeconds);
@@ -748,8 +757,9 @@ export class EveSwarm extends EveShip2
         // Move the center of the squad to maxDistance away from the world position
         vec3.normalize(vec3_18, vec3_18);
         vec3.scale(vec3_18, vec3_18, distance - maxDistance);
-        for (const vehicle of this.vehicles)
+        for (let j = 0; j < this.vehicles.length; j++)
         {
+          const vehicle = this.vehicles[j];
           vec3.add(vehicle.position, vehicle.position, vec3_18);
         }
         vec3.add(this.squadBoundsMax, this.squadBoundsMax, vec3_18);
@@ -772,8 +782,9 @@ export class EveSwarm extends EveShip2
    */
   RegisterWithQuadRenderer(quadRenderer)
   {
-    for (const attachment of this.attachments)
+    for (let i = 0; i < this.attachments.length; i++)
     {
+      const attachment = this.attachments[i];
       attachment.RegisterWithQuadRenderer(quadRenderer);
     }
     if (this.boosters)
@@ -798,10 +809,12 @@ export class EveSwarm extends EveShip2
     {
       return;
     }
-    for (const renderable of this.renderables)
+    for (let i = 0; i < this.renderables.length; i++)
     {
-      for (const attachment of this.attachments)
+      const renderable = this.renderables[i];
+      for (let j = 0; j < this.attachments.length; j++)
       {
+        const attachment = this.attachments[j];
         attachment.AddToQuadRenderer(quadRenderer, renderable.GetWorldTransform(), 1, 1, null, 0);
       }
     }
@@ -823,8 +836,9 @@ export class EveSwarm extends EveShip2
   {
     if (this.mesh && this._isMeshVisible)
     {
-      for (const renderable of this.renderables)
+      for (let i = 0; i < this.renderables.length; i++)
       {
+        const renderable = this.renderables[i];
         out.push(renderable);
         renderable.PushDecals(out, this._meshScreenSize);
       }
@@ -846,8 +860,9 @@ export class EveSwarm extends EveShip2
     if (this.mesh && this._isMeshVisible)
     {
       const parentData = this.GetParentData(this._decalParentData);
-      for (const renderable of this.renderables)
+      for (let i = 0; i < this.renderables.length; i++)
       {
+        const renderable = this.renderables[i];
         renderable.UpdateDecalVisibility(updateContext, parentData, this.animationUpdater);
       }
     }

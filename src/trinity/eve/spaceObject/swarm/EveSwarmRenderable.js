@@ -21,6 +21,12 @@ import { Tr2Renderer } from "../../../core/Tr2Renderer.js";
 import { BlueList } from "#blue";
 import { Tr2RenderBatch } from "../../../core/batch/TriRenderBatch/index.js";
 
+/** The vertex-stage clip fields SetShaderData copies from the swarm's data. */
+const VS_CLIP_FIELDS = [ "clipData", "ellpsoidCenter", "ellpsoidRadii", "shipData" ];
+
+/** The pixel-stage clip fields SetShaderData copies after clipSphereCenter. */
+const PS_CLIP_FIELDS = [ "clipRadiusSq", "clipRadius2Sq", "impactDataOffset", "clipSphereFactor2", "clipSphereFactor" ];
+
 /** Carbon's EveSwarmRenderable (EveSwarm.h:20-95): one fighter of an EveSwarm, drawing the squad's shared mesh at its own world transform. */
 @be.define({
   name: "EveSwarmRenderable",
@@ -182,13 +188,15 @@ export class EveSwarmRenderable extends ITr2Renderable
     const vs = this._perObjectData.vs;
     const ps = this._perObjectData.ps;
 
-    for (const name of [ "clipData", "ellpsoidCenter", "ellpsoidRadii", "shipData" ])
+    for (let i = 0; i < VS_CLIP_FIELDS.length; i++)
     {
+      const name = VS_CLIP_FIELDS[i];
       vs.Set(name, vsData.Get(name));
     }
     ps.Set("clipSphereCenter", psData.Get("clipSphereCenter"));
-    for (const name of [ "clipRadiusSq", "clipRadius2Sq", "impactDataOffset", "clipSphereFactor2", "clipSphereFactor" ])
+    for (let i = 0; i < PS_CLIP_FIELDS.length; i++)
     {
+      const name = PS_CLIP_FIELDS[i];
       ps.Set(name, psData.Get(name));
     }
     ps.Set("shLightingCoefficients", psData.Get("shLightingCoefficients"));
@@ -211,8 +219,9 @@ export class EveSwarmRenderable extends ITr2Renderable
    */
   InitDecals(decals)
   {
-    for (const source of decals)
+    for (let i = 0; i < decals.length; i++)
     {
+      const source = decals[i];
       const decal = new EveSpaceObjectDecal();
       decal.CopyFrom(source);
       this.decals.push(decal);
@@ -232,8 +241,9 @@ export class EveSwarmRenderable extends ITr2Renderable
     const geometryRes = this.mesh.GetGeometryResource();
     if (geometryRes)
     {
-      for (const decal of this.decals)
+      for (let i = 0; i < this.decals.length; i++)
       {
+        const decal = this.decals[i];
         decal.GetRenderables(renderables, null, geometryRes, screensize);
       }
     }
@@ -255,8 +265,9 @@ export class EveSwarmRenderable extends ITr2Renderable
     if (geometryRes)
     {
       mat4.copy(pd.transform, this.worldTransform);
-      for (const decal of this.decals)
+      for (let i = 0; i < this.decals.length; i++)
       {
+        const decal = this.decals[i];
         if (animationUpdater && animationUpdater.GetMeshBoneCount() && animationUpdater.IsInitialized())
         {
           decal.SetBoneMatrix(animationUpdater.GetMeshBoneMatrixList(), animationUpdater.GetMeshBoneCount());
@@ -355,8 +366,9 @@ export class EveSwarmRenderable extends ITr2Renderable
     const lod = geometry ? geometry.GetMeshLod__ScreenSize(meshIndex, Number.MAX_VALUE) : null;
     const sorted = [];
 
-    for (const area of areas)
+    for (let i = 0; i < areas.length; i++)
     {
+      const area = areas[i];
       if (!area.GetDisplay())
       {
         continue;
@@ -375,8 +387,9 @@ export class EveSwarmRenderable extends ITr2Renderable
     sorted.sort((a, b) => b.distance - a.distance);
 
     let committed = false;
-    for (const entry of sorted)
+    for (let i = 0; i < sorted.length; i++)
     {
+      const entry = sorted[i];
       if (!entry.area.GetMaterialInterface())
       {
         continue;

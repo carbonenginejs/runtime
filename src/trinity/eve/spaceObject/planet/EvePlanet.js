@@ -183,8 +183,9 @@ export class EvePlanet extends EveEffectRoot2
     const params = this._childParams.Copy(EvePlanet._freshParams);
     params.isVisible = this.display && this.lodLevel > Tr2Lod.TR2_LOD_LOW;
     this._CalculatePlanetScaleTransform(worldTransform, renderScale, params.localToWorldTransform);
-    for (const child of this.effectChildren)
+    for (let i = 0; i < this.effectChildren.length; i++)
     {
+      const child = this.effectChildren[i];
       child.UpdateAsyncronous(updateContext, params);
       child.UpdateSyncronous(updateContext, params);
     }
@@ -221,9 +222,17 @@ export class EvePlanet extends EveEffectRoot2
     quat.normalize(quat_0, quat_0);
     mat4.fromRotationTranslationScale(this._worldTransform, quat_0, vec3_0, this.scaling);
     this.UpdateEffectChildren(updateContext, this._worldTransform, renderScale);
-    for (const curveSet of this.curveSets) curveSet.Update__RealTimeSimTime(time, time);
+    for (let i = 0; i < this.curveSets.length; i++)
+    {
+      const curveSet = this.curveSets[i];
+      curveSet.Update__RealTimeSimTime(time, time);
+    }
     this.UpdateControllers(0.5);
-    for (const observer of this.observers) observer.Update(this._worldTransform);
+    for (let i = 0; i < this.observers.length; i++)
+    {
+      const observer = this.observers[i];
+      observer.Update(this._worldTransform);
+    }
   }
 
   /**
@@ -266,7 +275,11 @@ export class EvePlanet extends EveEffectRoot2
       vec3.set(vec3_0, transform[12], transform[13], transform[14]);
       this.estimatedPixelDiameter = this._EstimatePixelDiameterPos(vec3_0, 1 / Tr2Renderer.GetProjectionTransform()[0], renderScale);
       this._estimatedMaxPixelDiameter = this._EstimatePixelDiameterPos(vec3_0, Math.tan(0.65 / 2), renderScale);
-      for (const child of this.effectChildren) child.UpdateVisibility(updateContext, transform, this.lodLevel);
+      for (let i = 0; i < this.effectChildren.length; i++)
+      {
+        const child = this.effectChildren[i];
+        child.UpdateVisibility(updateContext, transform, this.lodLevel);
+      }
     }
     finally
     {
@@ -321,7 +334,11 @@ export class EvePlanet extends EveEffectRoot2
     if (!this.display || this.lodLevel !== Tr2Lod.TR2_LOD_HIGH) return renderables;
     if (this.estimatedPixelDiameter > this.minScreenSize)
     {
-      for (const child of this.effectChildren) child.GetRenderables(renderables);
+      for (let i = 0; i < this.effectChildren.length; i++)
+      {
+        const child = this.effectChildren[i];
+        child.GetRenderables(renderables);
+      }
     }
     return renderables;
   }
@@ -389,7 +406,11 @@ export class EvePlanet extends EveEffectRoot2
   _SetLod(lod)
   {
     this.lodLevel = lod;
-    for (const child of this.effectChildren) child.ChangeLOD(lod);
+    for (let i = 0; i < this.effectChildren.length; i++)
+    {
+      const child = this.effectChildren[i];
+      child.ChangeLOD(lod);
+    }
     if (this.zOnlyModel) this.zOnlyModel.ChangeLOD(lod);
   }
 
