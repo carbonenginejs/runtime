@@ -52,15 +52,27 @@ test("SFX descriptors preserve minimal keys, omission, loaded identity and event
     const voice = result.voices[0];
     assert.deepEqual(Object.keys(voice), [
         "buffer", "loop", "playbackRate", "programSlotId", "actionIndex", "leafIndex",
-        "busRouteNodeId", "matchIds", "busPathIds", "busVoiceVolumeActionControlled",
+        "busRouteNodeId", "matchIds", "objectRtpcNames", "busPathIds", "busVoiceVolumeActionControlled",
         "sourceEffects", "authoredBusVolumeDb", "authoredBusMakeUpGainDb", "authoredOutputBusVolumeDb",
         "voiceLimitReservationId", "getPlaybackRate", "getPlaybackRateAtVoicePitchCents", "spatial",
         "getGain", "getGainAtVoiceVolumeDb",
     ]);
     assert.equal(voice.buffer, h.buffers.get(1));
     assert.equal(voice.programSlotId, "2:1");
+    assert.deepEqual(voice.objectRtpcNames, []);
     assert.equal(voice.spatial, false);
     assert.deepEqual(h.calls, [ [ "signal", "2:1", 2, 1, undefined ], [ "load", 1, h.parent.signal ] ]);
+});
+
+test("SFX descriptors name the game-object RTPCs their curves read, once each", async () =>
+{
+    const selection = Selection(1, {
+        gainCurves: [ { rtpc: "speed" }, { rtpc: "master", scope: "global" } ],
+        rtpcCurves: [ { rtpc: "speed", property: "pitch" }, { rtpc: 12, property: "volume" } ],
+        sourceEffects: [ { rtpcCurves: [ { rtpc: "eq" } ] }, { driveRtpcCurve: { rtpc: "drive", scope: "object" } } ],
+    });
+    const { voices: [ voice ] } = await Harness([ selection ]).run();
+    assert.deepEqual(voice.objectRtpcNames, [ "speed", "12", "eq", "drive" ]);
 });
 
 test("SFX descriptors retain authored zero values, arrays and all evaluator argument defaults", async () =>

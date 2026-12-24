@@ -89,6 +89,7 @@ export class CjsAudioBackendSfxVoice
         this.leafIndex = descriptor.leafIndex;
         this.actionTime = descriptor.actionTime;
         this.matchIds = descriptor.matchIds;
+        this.objectRtpcNames = descriptor.objectRtpcNames;
         this.busPathIds = descriptor.busPathIds;
         this.switchPath = descriptor.switchPath ?? [];
         this.switchGeneration = Math.max(

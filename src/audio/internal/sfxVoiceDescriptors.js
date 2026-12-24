@@ -40,6 +40,7 @@ export function buildSfxVoiceDescriptors(selections, buffers, engine, controls, 
                 leafIndex: selection.leafIndex,
                 busRouteNodeId: selection.busRouteNodeId,
                 matchIds: selection.matchIds,
+                objectRtpcNames: ObjectRtpcNames(selection),
                 busPathIds: selection.busPathIds,
                 busVoiceVolumeActionControlled:
                     selection.busVoiceVolumeActionControlled,
@@ -163,6 +164,48 @@ export function buildSfxVoiceDescriptors(selections, buffers, engine, controls, 
                     }),
             } ]
             : []);
+}
+
+/**
+ * Names the game-object RTPCs a selection's live curves read: its gain and RTPC-property curves and its source
+ * effects' curves, all but the global ones. A game-object RTPC set refreshes only the voices that read it.
+ *
+ * @param {object} selection A resolved sound leaf.
+ * @returns {string[]} The RTPC names, each once.
+ */
+function ObjectRtpcNames(selection)
+{
+    const names = [];
+
+    AddObjectRtpcNames(names, selection.gainCurves);
+    AddObjectRtpcNames(names, selection.rtpcCurves);
+    if (selection.sourceEffects !== undefined)
+    {
+        for (let i = 0; i < selection.sourceEffects.length; i++)
+        {
+            const effect = selection.sourceEffects[i];
+
+            AddObjectRtpcNames(names, effect.rtpcCurves);
+            if (effect.driveRtpcCurve !== undefined) AddObjectRtpcName(names, effect.driveRtpcCurve);
+        }
+    }
+    return names;
+}
+
+/** Adds the game-object RTPC each curve of a list reads. */
+function AddObjectRtpcNames(names, curves)
+{
+    if (curves === undefined) return;
+    for (let i = 0; i < curves.length; i++) AddObjectRtpcName(names, curves[i]);
+}
+
+/** Adds the game-object RTPC one curve reads; a global curve reads none. */
+function AddObjectRtpcName(names, curve)
+{
+    if (curve.scope === "global") return;
+    const name = String(curve.rtpc);
+
+    if (!names.includes(name)) names.push(name);
 }
 
 /** Whether a selection's source effects, when it has any, hold a live curve the voice must follow. */

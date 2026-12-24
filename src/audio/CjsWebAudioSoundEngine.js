@@ -178,6 +178,15 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     /** Whether SFX control refreshes are held until a batch of changes ends. */
     _deferSfxControlRefresh = false;
 
+    /** Whether a held refresh covered every playing sound. */
+    _deferredRefreshAll = false;
+
+    /** The game objects whose refresh was held, in order. */
+    _deferredRefreshObjects = [];
+
+    /** For each held game object, the RTPC its refresh is limited to, or null for every voice. */
+    _deferredRefreshNames = [];
+
     /** Called when an RTPC is applied, or null. */
     _applyRTPC = null;
 
@@ -1623,6 +1632,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                 "game-object",
                 gameObjID,
                 this._context.currentTime,
+                name,
             );
             this._CancelRtpcTransition("game-object", name, gameObjID);
             result = this._WriteObjectRtpcValue(
@@ -1636,8 +1646,8 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             this._deferSfxControlRefresh = false;
         }
         // Processing overdue actions above may have changed global RTPCs or
-        // another emitter. Flush every suppressed refresh before returning.
-        this._RefreshSfxControls();
+        // another emitter. Flush every held refresh before returning.
+        this._FlushDeferredSfxControlRefresh();
         return result;
     }
 
@@ -1746,7 +1756,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         {
             this._deferSfxControlRefresh = false;
         }
-        this._RefreshSfxControls();
+        this._FlushDeferredSfxControlRefresh();
         return result;
     }
 
@@ -3560,8 +3570,10 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
      * @param {string} scope `"global"` or `"game-object"`.
      * @param {number|undefined} gameObjID Game object, for the game-object scope.
      * @param {number} at Context time, in seconds.
+     * @param {string|null} [rtpcName=null] The game-object RTPC about to change, which limits the advance to the
+     *   voices that read it; null advances every voice in scope.
      */
-    _AdvanceRtpcVoices(scope, gameObjID, at)
+    _AdvanceRtpcVoices(scope, gameObjID, at, rtpcName = null)
     {
         for (const record of this._playing.values())
         {
@@ -3573,9 +3585,13 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             {
                 continue;
             }
-            for (const voice of record.voices)
+            const voices = record.voices;
+
+            for (let i = 0; i < voices.length; i++)
             {
-                if (!voice.ended)
+                const voice = voices[i];
+
+                if (!voice.ended && VoiceReadsObjectRtpc(voice, rtpcName))
                 {
                     this._AdvanceSfxVoiceTransport(voice, at);
                 }
@@ -3728,7 +3744,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             this._objectRtpcValues.set(gameObjID, values);
         }
         values.set(name, value);
-        this._RefreshSfxControls(gameObjID);
+        this._RefreshSfxControls(gameObjID, null, name);
         const nodes = this._emitterNodes.get(gameObjID) ?? null;
 
         this._ApplyRTPCToEmitterNodes(nodes, gameObjID, name, value);
@@ -7424,11 +7440,14 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
      *
      * @param {number|null} [gameObjID=null] Game object whose voices are refreshed, or null for all.
      * @param {number|null} [transitionEnd=null] An extra future transition boundary, in context seconds, or null.
+     * @param {string|null} [rtpcName=null] The game-object RTPC that changed, which limits the refresh to the voices
+     *   that read it; null refreshes every voice in scope.
      */
-    _RefreshSfxControls(gameObjID = null, transitionEnd = null)
+    _RefreshSfxControls(gameObjID = null, transitionEnd = null, rtpcName = null)
     {
         if (this._deferSfxControlRefresh)
         {
+            this._DeferSfxControlRefresh(gameObjID, rtpcName);
             return;
         }
         const now = this._context.currentTime;
@@ -7443,9 +7462,13 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             {
                 continue;
             }
-            for (const voice of record.voices)
+            const voices = record.voices;
+
+            for (let i = 0; i < voices.length; i++)
             {
-                if (!voice.ended)
+                const voice = voices[i];
+
+                if (!voice.ended && VoiceReadsObjectRtpc(voice, rtpcName))
                 {
                     const boundaries =
                         this._ControlTransitionBoundariesForRecord(
@@ -7477,6 +7500,48 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     }
 
     /**
+     * Records a refresh held while a batch of changes runs, for the flush that ends the batch.
+     *
+     * @param {number|null} gameObjID Game object whose voices are refreshed, or null for all.
+     * @param {string|null} rtpcName The game-object RTPC that changed, or null for every voice in scope.
+     */
+    _DeferSfxControlRefresh(gameObjID, rtpcName)
+    {
+        if (gameObjID === null)
+        {
+            this._deferredRefreshAll = true;
+            return;
+        }
+        this._deferredRefreshObjects.push(gameObjID);
+        this._deferredRefreshNames.push(rtpcName);
+    }
+
+    /**
+     * Runs the refreshes held while a batch of changes ran: every playing sound once when any of them covered all,
+     * otherwise each held game object, limited to the RTPC it wrote.
+     */
+    _FlushDeferredSfxControlRefresh()
+    {
+        const objects = this._deferredRefreshObjects;
+        const names = this._deferredRefreshNames;
+
+        if (this._deferredRefreshAll)
+        {
+            this._deferredRefreshAll = false;
+            objects.length = 0;
+            names.length = 0;
+            this._RefreshSfxControls();
+            return;
+        }
+        for (let i = 0; i < objects.length; i++)
+        {
+            this._RefreshSfxControls(objects[i], null, names[i]);
+        }
+        objects.length = 0;
+        names.length = 0;
+    }
+
+    /**
      * Re-evaluates the live Voice Volume contribution during transitions.
      *
      * @param {number|null} [gameObjID=null] Game object whose voices are refreshed, or null for all.
@@ -7485,6 +7550,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     {
         if (this._deferSfxControlRefresh)
         {
+            this._deferredRefreshAll = true;
             return;
         }
         for (const record of this._playing.values())
@@ -7514,6 +7580,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     {
         if (this._deferSfxControlRefresh)
         {
+            this._deferredRefreshAll = true;
             return;
         }
         for (const record of this._playing.values())
@@ -7543,6 +7610,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     {
         if (this._deferSfxControlRefresh)
         {
+            this._deferredRefreshAll = true;
             return;
         }
         for (const record of this._playing.values())
@@ -7572,6 +7640,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     {
         if (this._deferSfxControlRefresh)
         {
+            this._deferredRefreshAll = true;
             return;
         }
         for (const record of this._playing.values())
@@ -7601,6 +7670,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     {
         if (this._deferSfxControlRefresh)
         {
+            this._deferredRefreshAll = true;
             return;
         }
         for (const record of this._playing.values())
@@ -9481,6 +9551,8 @@ function NormalizeVoiceDescriptors(result, eventLoop)
             actionIndex,
             leafIndex,
             matchIds: (value.matchIds ?? []).map(String),
+            // A resolver that does not name the RTPCs its evaluators read leaves the voice refreshed by every set.
+            objectRtpcNames: value.objectRtpcNames ?? null,
             ...(busRouteNodeId === undefined ? {} : { busRouteNodeId }),
             busPathIds: busPathIds,
             ...(value.busVoiceVolumeActionControlled === true
@@ -10050,6 +10122,21 @@ function ApplyVoicePitchAction(states, targetId, action)
         ) / 1000,
         curve: Number(action.curve ?? LINEAR_FADE_CURVE),
     });
+}
+
+/**
+ * Whether a voice reads a game-object RTPC. A null name stands for any change, and a voice whose resolver did not
+ * name the RTPCs it reads counts as reading all of them.
+ *
+ * @param {object} voice The voice.
+ * @param {string|null} rtpcName The RTPC name, or null.
+ * @returns {boolean} True when a change to the RTPC can change the voice.
+ */
+function VoiceReadsObjectRtpc(voice, rtpcName)
+{
+    return rtpcName === null
+        || voice.objectRtpcNames === null
+        || voice.objectRtpcNames.includes(rtpcName);
 }
 
 function UsesVoicePitchAutomation(voice)

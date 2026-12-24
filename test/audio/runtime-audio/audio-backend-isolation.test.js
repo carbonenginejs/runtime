@@ -6145,6 +6145,48 @@ test("one authored event owns parallel voices with live per-object RTPC gains", 
   assert.equal(backend.GetPlayingCount(), 0);
 });
 
+test("an object RTPC set refreshes only the voices that read it", async () =>
+{
+  let controls;
+  let otherReads = 0;
+  const { context, emitter, backend } = Harness({
+    loadBuffer: async (eventID, eventName, suppliedControls) =>
+    {
+      controls = suppliedControls;
+      return {
+        voices: [
+          {
+            buffer: { duration: 2 },
+            objectRtpcNames: [ "intensity" ],
+            getGain: () => controls.getRTPC("intensity") ?? 0
+          },
+          {
+            buffer: { duration: 2 },
+            objectRtpcNames: [ "other" ],
+            getGain: () =>
+            {
+              otherReads++;
+              return controls.getRTPC("other") ?? 0.5;
+            }
+          }
+        ]
+      };
+    }
+  });
+
+  backend.SetRTPCValue("intensity", 0.25, 1);
+  backend.PostEvent(7, 1, 0, emitter, "layered_shot");
+  await tick();
+  const reads = otherReads;
+
+  backend.SetRTPCValue("intensity", 0.75, 1);
+  assert.equal(context.gains[3].gain.value, 0.75);
+  assert.equal(otherReads, reads, "a voice that does not read the RTPC is left alone");
+
+  backend.SetRTPCValue("other", 0.125, 1);
+  assert.equal(context.gains[5].gain.value, 0.125);
+});
+
 test("authored per-voice LPF and HPF follow live RTPC controls", async () =>
 {
   let controls;
