@@ -9,8 +9,10 @@ import { EveSpherePinIndexTreeFace } from "./EveSpherePinIndexTreeFace.js";
 function CreateChildNodes(node)
 {
   const left = node.left = new EveSpherePinIndexTreeTreeNode(), right = node.right = new EveSpherePinIndexTreeTreeNode();
-  for (const child of [left, right])
+  const items = [left, right];
+  for (let i = 0; i < items.length; i++)
   {
+    const child = items[i];
     child.thetaMin = node.thetaMin;
     child.thetaMax = node.thetaMax;
     child.phiMin = node.phiMin;
@@ -144,8 +146,9 @@ export class EveSpherePinIndexTree
       const x = positions[i], y = positions[i + 1], z = positions[i + 2];
       spherical.push([Math.PI / 2 - Math.acos(y / Math.sqrt(x * x + y * y + z * z)), Math.atan2(-z, x)]);
     }
-    for (const group of groups)
+    for (let j = 0; j < groups.length; j++)
     {
+      const group = groups[j];
       const indices = group.faces;
       for (let i = 0; i + 2 < indices.length; i += 3)
       {
@@ -161,8 +164,9 @@ export class EveSpherePinIndexTree
           const a = positions[offsets[0] + axis], b = positions[offsets[1] + axis], c = positions[offsets[2] + axis];
           face.center[axis] = (Math.min(a, b, c) + Math.max(a, b, c)) / 2;
         }
-        for (const offset of offsets)
+        for (let k = 0; k < offsets.length; k++)
         {
+          const offset = offsets[k];
           const dx = positions[offset] - face.center[0];
           const dy = positions[offset + 1] - face.center[1];
           const dz = positions[offset + 2] - face.center[2];
@@ -209,8 +213,9 @@ export class EveSpherePinIndexTree
       if (OverlapTest(node.right, minTheta, maxTheta, minPhi, maxPhi)) count += this.MarkFaces(node.right, minTheta, maxTheta, minPhi, maxPhi);
       return count;
     }
-    for (const face of node.faces)
+    for (let i = 0; i < node.faces.length; i++)
     {
+      const face = node.faces[i];
       if (!face.flag)
       {
         face.flag = true;
@@ -283,8 +288,9 @@ export class EveSpherePinIndexTree
     output.indices.length = count * 3;
     if (count * 3 > held) output.indices.fill(0, held);
     let accepted = 0;
-    for (const face of this.markedFaces)
+    for (let i = 0; i < this.markedFaces.length; i++)
     {
+      const face = this.markedFaces[i];
       face.flag = false;
       const dx = face.center[0] - point[0], dy = face.center[1] - point[1], dz = face.center[2] - point[2];
       const distance = Math.sqrt(dx * dx + dy * dy + dz * dz);

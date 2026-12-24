@@ -122,8 +122,9 @@ export class EveUiObject extends EveSpaceObject2
     {
       const areas = mesh.GetAreas(areaType);
       if (!areas) continue;
-      for (const area of areas)
+      for (let i = 0; i < areas.length; i++)
       {
+        const area = areas[i];
         if (area.GetName() === areaName)
         {
           area.SetDisplay(enable);
@@ -149,8 +150,9 @@ export class EveUiObject extends EveSpaceObject2
     const pickingAreas = mesh.GetAreas(TriBatchType.TRIBATCHTYPE_PICKING);
     if (pickingAreas)
     {
-      for (const area of pickingAreas)
+      for (let i = 0; i < pickingAreas.length; i++)
       {
+        const area = pickingAreas[i];
         if (area.GetIndex() === areaID)
         {
           return area.GetName();

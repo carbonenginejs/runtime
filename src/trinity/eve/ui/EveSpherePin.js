@@ -428,7 +428,11 @@ export class EveSpherePin extends IInitialize
    */
   UpdateAsyncronous(updateContext)
   {
-    for (const curveSet of this.curveSets) curveSet.Update(CcpTime.timeAsDouble(updateContext.GetTime()));
+    for (let i = 0; i < this.curveSets.length; i++)
+    {
+      const curveSet = this.curveSets[i];
+      curveSet.Update(CcpTime.timeAsDouble(updateContext.GetTime()));
+    }
   }
 
   /**

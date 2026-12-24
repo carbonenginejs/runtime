@@ -58,8 +58,9 @@ export class EveLineContainer extends IEveSpaceObject2
     }
 
     this.lineSet.ClearLines();
-    for (const connector of this.connectors)
+    for (let i = 0; i < this.connectors.length; i++)
     {
+      const connector = this.connectors[i];
       connector.Update(context);
       connector.AddLine(this.lineSet);
     }

@@ -276,8 +276,9 @@ export class EveEllipseSet extends EveSpaceObjectChild
    */
   _Destructor()
   {
-    for (const ellipse of this.ellipses)
+    for (let i = 0; i < this.ellipses.length; i++)
     {
+      const ellipse = this.ellipses[i];
       ellipse.SetDirtyFlag(null);
     }
 
@@ -370,8 +371,9 @@ export class EveEllipseSet extends EveSpaceObjectChild
    */
   ClearEllipses()
   {
-    for (const ellipse of this.ellipses)
+    for (let i = 0; i < this.ellipses.length; i++)
     {
+      const ellipse = this.ellipses[i];
       ellipse.SetDirtyFlag(null);
     }
     this.ellipses.Clear();
@@ -429,10 +431,18 @@ export class EveEllipseSet extends EveSpaceObjectChild
           break;
         }
         case BLUELISTEVENT.BELIST_LOADFINISHED:
-          for (const ellipse of this.ellipses) this._BindEllipse(ellipse);
+          for (let i = 0; i < this.ellipses.length; i++)
+          {
+            const ellipse = this.ellipses[i];
+            this._BindEllipse(ellipse);
+          }
           break;
         case BLUELISTEVENT.BELIST_UNLOADSTART:
-          for (const ellipse of this.ellipses) ellipse.SetDirtyFlag(null);
+          for (let j = 0; j < this.ellipses.length; j++)
+          {
+            const ellipse = this.ellipses[j];
+            ellipse.SetDirtyFlag(null);
+          }
           break;
       }
     }
@@ -850,8 +860,9 @@ export class EveEllipseSet extends EveSpaceObjectChild
     let iWrite = 0;
 
     // Screen-space billboard ribbon: store centerline + tangent; VS expands to pixel width at draw time.
-    for (const spec of this.ellipses)
+    for (let j = 0; j < this.ellipses.length; j++)
     {
+      const spec = this.ellipses[j];
       EveEllipseSet.buildOrbitEllipseAxes(spec, vec3_0, vec3_1);
 
       const center = spec.center;

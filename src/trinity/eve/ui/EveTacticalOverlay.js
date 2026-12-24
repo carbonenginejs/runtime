@@ -200,8 +200,9 @@ export class EveTacticalOverlay extends IEveSpaceObject2
       this.translationCurve.GetValueAt__Ticks(time, this.worldPosition);
       this.translationCurve.GetValueDotAt__Ticks(time, this._rootVelocity);
     }
-    for (const trackObject of this.trackObjects)
+    for (let i = 0; i < this.trackObjects.length; i++)
     {
+      const trackObject = this.trackObjects[i];
       trackObject.UpdatePosition(updateContext);
     }
     this._RegisterVariables();
@@ -241,8 +242,9 @@ export class EveTacticalOverlay extends IEveSpaceObject2
     let requestedSegments = 0;
     const frustum = updateContext.GetFrustum();
 
-    for (const trackObject of this.trackObjects)
+    for (let i = 0; i < this.trackObjects.length; i++)
     {
+      const trackObject = this.trackObjects[i];
       trackObject.GetPosition(this._positionScratch);
       const positionX = this._positionScratch[0];
       const positionY = this._positionScratch[1];

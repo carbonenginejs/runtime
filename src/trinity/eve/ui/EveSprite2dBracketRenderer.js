@@ -215,8 +215,9 @@ export class EveSprite2dBracketRenderer extends Tr2SpriteObject
         const data = new DataView(mapping.data.buffer, mapping.data.byteOffset, mapping.data.byteLength);
         const parent = renderer.GetTranslation(), clip = renderer.GetClipRectangle();
         const xBase = parent[0] + this.displayX, yBase = parent[1] + this.displayY;
-        for (const bracket of this.brackets)
+        for (let j = 0; j < this.brackets.length; j++)
         {
+          const bracket = this.brackets[j];
           // Fix (cpp:97-103; Carbon known defect CE-425): the buffers hold the first 16384 brackets.
           if (visible === count) break;
           if (!bracket.IsDisplay()) continue;

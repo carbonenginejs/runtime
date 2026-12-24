@@ -64,7 +64,11 @@ export class EveMeshOverlayEffect extends IInitialize
    */
   _Destructor()
   {
-    for (const controller of this.controllers) controller.Unlink(UnlinkReason.DELETING);
+    for (let i = 0; i < this.controllers.length; i++)
+    {
+      const controller = this.controllers[i];
+      controller.Unlink(UnlinkReason.DELETING);
+    }
     this.controllers.SetNotify(null);
   }
 
@@ -175,9 +179,15 @@ export class EveMeshOverlayEffect extends IInitialize
    */
   SetShaderOption(name, value)
   {
-    for (const effects of this._effectLists())
+    const items = this._effectLists();
+    for (let i = 0; i < items.length; i++)
     {
-      for (const effect of effects) effect.SetOption(name, value);
+      const effects = items[i];
+      for (let j = 0; j < effects.length; j++)
+      {
+        const effect = effects[j];
+        effect.SetOption(name, value);
+      }
     }
   }
 
@@ -191,8 +201,9 @@ export class EveMeshOverlayEffect extends IInitialize
    */
   Initialize()
   {
-    for (const controller of this.controllers)
+    for (let i = 0; i < this.controllers.length; i++)
     {
+      const controller = this.controllers[i];
       if (!controller.IsLinked()) controller.Link(this);
     }
     return true;
@@ -225,7 +236,11 @@ export class EveMeshOverlayEffect extends IInitialize
         value.Unlink();
         break;
       case BLUELISTEVENT.BELIST_UNLOADSTART:
-        for (const controller of this.controllers) controller.Unlink();
+        for (let i = 0; i < this.controllers.length; i++)
+        {
+          const controller = this.controllers[i];
+          controller.Unlink();
+        }
         break;
     }
   }
@@ -240,7 +255,11 @@ export class EveMeshOverlayEffect extends IInitialize
    */
   SetControllerVariable(name, value)
   {
-    for (const controller of this.controllers) controller.SetVariable(name, value);
+    for (let i = 0; i < this.controllers.length; i++)
+    {
+      const controller = this.controllers[i];
+      controller.SetVariable(name, value);
+    }
   }
 
   /**
@@ -252,7 +271,11 @@ export class EveMeshOverlayEffect extends IInitialize
    */
   HandleControllerEvent(name)
   {
-    for (const controller of this.controllers) controller.HandleEvent(name);
+    for (let i = 0; i < this.controllers.length; i++)
+    {
+      const controller = this.controllers[i];
+      controller.HandleEvent(name);
+    }
   }
 
   /**
@@ -263,7 +286,11 @@ export class EveMeshOverlayEffect extends IInitialize
    */
   StartControllers()
   {
-    for (const controller of this.controllers) controller.Start();
+    for (let i = 0; i < this.controllers.length; i++)
+    {
+      const controller = this.controllers[i];
+      controller.Start();
+    }
   }
 
   /**
@@ -349,7 +376,11 @@ export class EveMeshOverlayEffect extends IInitialize
   {
     if (!this.update || !this.curveSet) return;
     this.curveSet.Update__RealTimeSimTime(realTime, simTime);
-    for (const controller of this.controllers) controller.Update(0.5);
+    for (let i = 0; i < this.controllers.length; i++)
+    {
+      const controller = this.controllers[i];
+      controller.Update(0.5);
+    }
   }
 
   /**
@@ -397,7 +428,11 @@ export class EveMeshOverlayEffect extends IInitialize
    */
   static collectOverlayAreaBlocks(mesh, out)
   {
-    for (const blocks of out) blocks.length = 0;
+    for (let i = 0; i < out.length; i++)
+    {
+      const blocks = out[i];
+      blocks.length = 0;
+    }
 
     const all = out[EveMeshOverlayEffect.OverlayType.TYPE_ALL];
     mesh.CollectAreaBlocks(all, TriBatchType.TRIBATCHTYPE_OPAQUE);
@@ -407,7 +442,11 @@ export class EveMeshOverlayEffect extends IInitialize
       out[EveMeshOverlayEffect.OverlayType.TYPE_OPAQUEONLY],
       TriBatchType.TRIBATCHTYPE_OPAQUE);
 
-    for (const blocks of out) TriRenderBatchAreaBlock.Optimize(blocks);
+    for (let j = 0; j < out.length; j++)
+    {
+      const blocks = out[j];
+      TriRenderBatchAreaBlock.Optimize(blocks);
+    }
     return out;
   }
 
@@ -417,7 +456,7 @@ export class EveMeshOverlayEffect extends IInitialize
    * @param {ITriRenderBatchAccumulator} accumulator Receives the batches.
    * @param {Tr2PerObjectData} perObjectData The per-object data set on every batch.
    * @param {number} batchType The TriBatchType that selects each overlay's effects and block list.
-   * @param {Iterable<EveMeshOverlayEffect>} overlays The overlays to draw.
+   * @param {Array<EveMeshOverlayEffect>} overlays The overlays to draw.
    * @param {Array<Array<TriRenderBatchAreaBlock>>} areaBlocks The block lists from collectOverlayAreaBlocks.
    * @param {TriGeometryRes} geometry The geometry the blocks index into.
    * @param {number} meshIndex The mesh within the geometry.
@@ -438,18 +477,21 @@ export class EveMeshOverlayEffect extends IInitialize
   {
     let committed = false;
 
-    for (const overlay of overlays)
+    for (let i = 0; i < overlays.length; i++)
     {
+      const overlay = overlays[i];
       const effects = overlay.GetEffects(batchType);
       if (!effects) continue;
 
       const blocks = areaBlocks[overlay.GetType(batchType)];
-      for (const effect of effects)
+      for (let j = 0; j < effects.length; j++)
       {
+        const effect = effects[j];
         // Ask before drawing: renews what the effect holds, and skips it while its resource is not good.
         if (!effect.IsGood()) continue;
-        for (const block of blocks)
+        for (let k = 0; k < blocks.length; k++)
         {
+          const block = blocks[k];
           committed = EveMeshOverlayEffect._commitOverlayBlock(
             accumulator, perObjectData, effect, geometry, meshIndex, block, lod, 0, reverseWinding) || committed;
         }
@@ -485,8 +527,10 @@ export class EveMeshOverlayEffect extends IInitialize
     // Ask before drawing: renews what the effect holds, and skips it while its resource is not good.
     if (!effect.IsGood()) return false;
     let committed = false;
-    for (const block of areaBlocks[EveMeshOverlayEffect.OverlayType.TYPE_ALL])
+    const items = areaBlocks[EveMeshOverlayEffect.OverlayType.TYPE_ALL];
+    for (let i = 0; i < items.length; i++)
     {
+      const block = items[i];
       committed = EveMeshOverlayEffect._commitOverlayBlock(
         accumulator, perObjectData, effect, geometry, meshIndex, block, lod, 0xffffffff, reverseWinding) || committed;
     }

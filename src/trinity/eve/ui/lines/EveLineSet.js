@@ -507,8 +507,9 @@ export class EveLineSet extends IInitialize
 
     // Also rebuild the bounding sphere.
     vec4.set(this.boundingSphere, 0, 0, 0, 0);
-    for (const line of this.lines)
+    for (let i = 0; i < this.lines.length; i++)
     {
+      const line = this.lines[i];
       sph3.boundingSphereUpdateCarbon(this.boundingSphere, line.position1);
       sph3.boundingSphereUpdateCarbon(this.boundingSphere, line.position2);
     }

@@ -247,8 +247,9 @@ export class EveTacticalTrails extends IEveSpaceObject2
   {
     const now = updateContext.GetTime();
     // Remove expired control points.
-    for (const object of this.trackedObjects)
+    for (let i = 0; i < this.trackedObjects.length; i++)
     {
+      const object = this.trackedObjects[i];
       const positions = object.positions;
       if (positions.length >= 2)
       {
@@ -258,8 +259,9 @@ export class EveTacticalTrails extends IEveSpaceObject2
       }
     }
     // A ball the garbage collector freed reads as null, as a cleared BlueWeakRef does.
-    for (const object of this.trackedObjects)
+    for (let j = 0; j < this.trackedObjects.length; j++)
     {
+      const object = this.trackedObjects[j];
       if (object.ball !== null && object.ball.deref() === undefined) object.ball = null;
     }
     // Remove deleted objects once their trails have fully faded out.
@@ -267,8 +269,9 @@ export class EveTacticalTrails extends IEveSpaceObject2
 
     // Add new control points.
     const { vec3d_0 } = EveTacticalTrails.scratch;
-    for (const object of this.trackedObjects)
+    for (let k = 0; k < this.trackedObjects.length; k++)
     {
+      const object = this.trackedObjects[k];
       if (object.ball === null) continue;
       const position = object.ball.deref().InterpolatedPosition(now, vec3.set(vec3d_0, 0, 0, 0));
       const positions = object.positions;
@@ -341,8 +344,9 @@ export class EveTacticalTrails extends IEveSpaceObject2
     const { vec3_0, vec3_1, vec3_2 } = EveTacticalTrails.scratch;
     const ego = this._egoBallPosition;
     let base = 0;
-    for (const object of this.trackedObjects)
+    for (let j = 0; j < this.trackedObjects.length; j++)
     {
+      const object = this.trackedObjects[j];
       const positions = object.positions;
       if (positions.length < 2) continue;
 
