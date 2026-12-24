@@ -539,8 +539,8 @@ const RECORD_FIELDS = {
  */
 export function recordOursVS(pixel)
 {
-    const stageIn = /struct cjs__StageInData_\d+\s*\{([^}]*)\}/u.exec(pixel)[1];
-    const members = [ ...stageIn.matchAll(/@location\((\d+)\) cjs__(\w+?)_\d+ : (vec[34])<f32>,/gu) ];
+    const stageIn = /struct cjs__StageInData_p\d{4}\s*\{([^}]*)\}/u.exec(pixel)[1];
+    const members = [ ...stageIn.matchAll(/@location\((\d+)\) cjs__(\w+?)_p\d{4} : (vec[34])<f32>,/gu) ];
     assert.ok(members.length > 0 && members.every(([ , , name ]) => RECORD_FIELDS[name]));
     const fields = members.map(([ , location, name, type ]) => `@location(${location}) ${name}: ${type}<f32>`).join(", ");
     const writes = members.map(([ , , name, type ]) => `o.${name} = ${RECORD_FIELDS[name]}${type === "vec3" ? ".xyz" : ""};`).join("\n    ");

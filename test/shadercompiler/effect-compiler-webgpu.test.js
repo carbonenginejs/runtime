@@ -285,7 +285,7 @@ test("every WGSL binding is in the pass block with its register, kind and type",
                 }
             }
             const vs = pass.stages.find(stage => stage.type === 0);
-            const locations = [...vs.shaderData.matchAll(/struct cjs__StageInData_\d+\n\{\n([^}]*)\}/gu)]
+            const locations = [...vs.shaderData.matchAll(/struct cjs__StageInData_p\d{4}\n\{\n([^}]*)\}/gu)]
                 .flatMap(([, body]) => [...body.matchAll(/@location\((\d+)\)/gu)].map(m => Number(m[1])));
             assert.deepEqual(locations.sort(), vs.pipelineInputs.map(input => input.registerIndex).sort(), effect);
         }
