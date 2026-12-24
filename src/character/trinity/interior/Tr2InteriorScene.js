@@ -318,17 +318,19 @@ export class Tr2InteriorScene extends IInitialize
     const { vec3_0, vec4_0 } = Tr2InteriorScene.scratch;
     vec3.normalize(vec3_0, this.sunDirection);
     vec3.negate(vec3_0, vec3_0);
-    store.RegisterVariableInternal("Sun.DirWorld", TriVariableContentType.TRIVARIABLE_FLOAT3, vec3_0);
-    store.RegisterVariableInternal("Sun.WodDiffuseColor", TriVariableContentType.TRIVARIABLE_COLOR, this.sunDiffuseColor);
-    store.RegisterVariableInternal("Sun.SpecularColor", TriVariableContentType.TRIVARIABLE_COLOR, this.sunSpecularColor);
-    store.RegisterVariableInternal("Scene.AmbientColor", TriVariableContentType.TRIVARIABLE_COLOR, this.ambientColor);
+    this._sunDirectionVar = store.RegisterVariableInternal("Sun.DirWorld", TriVariableContentType.TRIVARIABLE_FLOAT3, vec3_0);
+    this._sunDiffuseColorVar = store.RegisterVariableInternal("Sun.WodDiffuseColor", TriVariableContentType.TRIVARIABLE_COLOR, this.sunDiffuseColor);
+    this._sunSpecularColorVar = store.RegisterVariableInternal("Sun.SpecularColor", TriVariableContentType.TRIVARIABLE_COLOR, this.sunSpecularColor);
+    this._ambientColorVar = store.RegisterVariableInternal("Scene.AmbientColor", TriVariableContentType.TRIVARIABLE_COLOR, this.ambientColor);
     vec3.zero(vec3_0);
-    store.RegisterVariableInternal("Camera.eyePosWorld", TriVariableContentType.TRIVARIABLE_FLOAT3, vec3_0);
+    this._cameraPosVar = store.RegisterVariableInternal("Camera.eyePosWorld", TriVariableContentType.TRIVARIABLE_FLOAT3, vec3_0);
     vec4.zero(vec4_0);
     store.RegisterVariableInternal("PickingComponents", TriVariableContentType.TRIVARIABLE_FLOAT4, vec4_0);
-    store.RegisterVariableInternal("EnvMap1", TriVariableContentType.TRIVARIABLE_TEXTURE_RES, this.backgroundCubemapRes);
-    for (const name of ["LightPrePassMap", "LightAccumulationMap", "LightPrePassDepthMap", "SpotlightShadow0", "SpotlightShadow1", "SpotlightShadow2", "SpotlightShadow3"])
+    this._backgroundCubeMapVar = store.RegisterVariableInternal("EnvMap1", TriVariableContentType.TRIVARIABLE_TEXTURE_RES, this.backgroundCubemapRes);
+    for (const name of ["LightPrePassMap", "LightAccumulationMap", "LightPrePassDepthMap"])
       store.RegisterVariableInternal(name, TriVariableContentType.TRIVARIABLE_TEXTURE_RES, null);
+    this._shadowMapVars = [ "SpotlightShadow0", "SpotlightShadow1", "SpotlightShadow2", "SpotlightShadow3" ]
+      .map(name => store.RegisterVariableInternal(name, TriVariableContentType.TRIVARIABLE_TEXTURE_RES, null));
   }
 
   /**
@@ -469,6 +471,31 @@ export class Tr2InteriorScene extends IInitialize
    * @type {TriVariable[]}
    */
   _backgroundCubeMapVars = [];
+
+  /**
+   * Carbon `m_sunDirectionVar` (h:173), the `Tr2Variable` over `Sun.DirWorld` the constructor registers; each
+   * `Tr2Variable` member is held as its `TriVariable`.
+   * @type {TriVariable|null}
+   */
+  _sunDirectionVar = null;
+
+  /** Carbon `m_sunDiffuseColorVar` (h:174), over `Sun.WodDiffuseColor`. @type {TriVariable|null} */
+  _sunDiffuseColorVar = null;
+
+  /** Carbon `m_sunSpecularColorVar` (h:175), over `Sun.SpecularColor`. @type {TriVariable|null} */
+  _sunSpecularColorVar = null;
+
+  /** Carbon `m_ambientColorVar` (h:178), over `Scene.AmbientColor`. @type {TriVariable|null} */
+  _ambientColorVar = null;
+
+  /** Carbon `m_cameraPosVar` (h:180), over `Camera.eyePosWorld`. @type {TriVariable|null} */
+  _cameraPosVar = null;
+
+  /** Carbon `m_backgroundCubeMapVar` (h:205), over `EnvMap1`. @type {TriVariable|null} */
+  _backgroundCubeMapVar = null;
+
+  /** Carbon `m_shadowMap0Var` to `m_shadowMap3Var` (h:290-293), over `SpotlightShadow0` to `3`, by index. @type {TriVariable[]} */
+  _shadowMapVars = [];
 
   /** m_backgroundEffect (Tr2EffectPtr) [READWRITE, PERSIST] */
   @type.object.ref("Tr2Effect")
@@ -968,15 +995,14 @@ export class Tr2InteriorScene extends IInitialize
 
       this._lastUpdateTime = simTime;
 
-      const store = Tr2VariableStore.globalStore();
-      const { vec3_0 } = Tr2InteriorScene.scratch;
+      const vec3_0 = Tr2InteriorScene.scratch.vec3_0;
       vec3.normalize(vec3_0, this.sunDirection);
       vec3.negate(vec3_0, vec3_0);
-      store.FindVariable("Sun.DirWorld").SetValue(vec3_0);
-      store.FindVariable("Sun.WodDiffuseColor").SetValue(this.sunDiffuseColor);
-      store.FindVariable("Sun.SpecularColor").SetValue(this.sunSpecularColor);
-      store.FindVariable("Scene.AmbientColor").SetValue(this.ambientColor);
-      store.FindVariable("Camera.eyePosWorld").SetValue(Tr2Renderer.GetViewPosition());
+      this._sunDirectionVar.SetValue(vec3_0);
+      this._sunDiffuseColorVar.SetValue(this.sunDiffuseColor);
+      this._sunSpecularColorVar.SetValue(this.sunSpecularColor);
+      this._ambientColorVar.SetValue(this.ambientColor);
+      this._cameraPosVar.SetValue(Tr2Renderer.GetViewPosition());
 
       const curvesZone = TelemetryZone.begin(TrinityTelemetryCategory(), "UpdateCurves");
       for (let i = 0; i < this.curveSets.length; i++) this.curveSets[i].Update__RealTimeSimTime(realTime, simTime);
@@ -1354,7 +1380,7 @@ export class Tr2InteriorScene extends IInitialize
   /**
    * Carbon PopulatePerFrameVSData (h:245, cpp:1285-1295).
    *
-   * @implemented
+   * @adapted reads the sun direction through the scene's member, the variable Carbon's function-static handle finds once (cpp:64-74), which a reset global store would leave stale
    * @param {RawData} data The per-frame vertex data (`Tr2PerFrameVSData`): the frame's transforms and the sun
    *   direction.
    * @returns {void}
@@ -1363,7 +1389,7 @@ export class Tr2InteriorScene extends IInitialize
   _PopulatePerFrameVSData(data)
   {
     Tr2ConstantBufferFormats.tr2PopulatePerFrameVSDataTransformations(data);
-    Tr2VariableStore.globalStore().FindVariable("Sun.DirWorld").GetValue(data.Get("sunDirWorld"));
+    this._sunDirectionVar.GetValue(data.Get("sunDirWorld"));
   }
 
   /**
@@ -1371,6 +1397,8 @@ export class Tr2InteriorScene extends IInitialize
    *
    * @adapted gl-matrix reverses composition; the ESM exposes target dimensions
    *   as fields. Viewport arithmetic rounds at native float operation boundaries.
+   *   The sun and ambient values are read through the scene's members, the variables Carbon's function-static handles
+   *   find once (cpp:64-111), which a reset global store would leave stale.
    * @param {RawData} data The per-frame pixel data (`Tr2PerFramePSData`), zeroed and then filled.
    * @param {Tr2RenderContext} renderContext The frame's context, whose viewport and target size are read.
    * @returns {void}
@@ -1395,11 +1423,10 @@ export class Tr2InteriorScene extends IInitialize
     viewPort[2] = Math.fround(Math.fround(viewport.x) / width) + Math.fround(0.5 / width);
     viewPort[3] = Math.fround(Math.fround(viewport.y) / height) + Math.fround(0.5 / height);
 
-    const store = Tr2VariableStore.globalStore();
-    store.FindVariable("Sun.WodDiffuseColor").GetValue(data.Get("sunDiffuseColor"));
-    store.FindVariable("Sun.SpecularColor").GetValue(data.Get("sunSpecularColor"));
-    store.FindVariable("Scene.AmbientColor").GetValue(data.Get("sceneAmbientColor"));
-    store.FindVariable("Sun.DirWorld").GetValue(data.Get("sunDirWorld"));
+    this._sunDiffuseColorVar.GetValue(data.Get("sunDiffuseColor"));
+    this._sunSpecularColorVar.GetValue(data.Get("sunSpecularColor"));
+    this._ambientColorVar.GetValue(data.Get("sceneAmbientColor"));
+    this._sunDirectionVar.GetValue(data.Get("sunDirWorld"));
     data.Set("cullDirection", 1);
     data.Set("shScale", 0);
     data.Set("shadowCount", this.shadowCount);
@@ -1495,7 +1522,7 @@ export class Tr2InteriorScene extends IInitialize
       const cameraFrustum = new TriFrustum();
       cameraFrustum.DeriveFrustum(Tr2Renderer.GetViewTransform(), Tr2Renderer.GetViewPosition(), Tr2Renderer.GetProjectionTransform(), esm.GetViewport());
 
-      for (let i = 0; i < 4; i++) store.FindVariable(`SpotlightShadow${i}`).SetValue(this._whiteTexture);
+      for (let i = 0; i < 4; i++) this._shadowMapVars[i].SetValue(this._whiteTexture);
 
       Tr2Renderer.PushProjection();
       Tr2Renderer.PushViewTransform();
@@ -1559,7 +1586,7 @@ export class Tr2InteriorScene extends IInitialize
           esm.ApplyStandardStates(RenderingMode.RM_OPAQUE);
           renderContext.RenderBatches(this._primaryRenderBatches, "Shadow");
 
-          store.FindVariable(`SpotlightShadow${i}`).SetValue(renderTarget);
+          this._shadowMapVars[i].SetValue(renderTarget);
           this._primaryRenderBatches.Clear();
         }
       }
@@ -1680,8 +1707,7 @@ export class Tr2InteriorScene extends IInitialize
     this._RegisterBackgroundCubeMapVariables();
     this._whiteTexture = blue.resMan.GetResource("res:/texture/global/white.dds");
     this._noiseTexture = blue.resMan.GetResource("res:/texture/global/noise.png");
-    const store = Tr2VariableStore.globalStore();
-    for (let i = 0; i < 4; i++) store.FindVariable(`SpotlightShadow${i}`).SetValue(this._whiteTexture);
+    for (let i = 0; i < 4; i++) this._shadowMapVars[i].SetValue(this._whiteTexture);
     return true;
   }
 
@@ -1745,9 +1771,9 @@ export class Tr2InteriorScene extends IInitialize
     if (this.backgroundCubemapRes === null && this.backgroundCubemapPath) this.SetBackgroundCubemapResPath();
     if (this.backgroundCubemapRes !== null) this.backgroundCubemapRes.IsGood(this);
 
-    const cube = this.backgroundCubemapRes;
-    Tr2VariableStore.globalStore().FindVariable("EnvMap1").SetValue(cube);
-    for (const variable of this._backgroundCubeMapVars) variable.SetValue(cube);
+    const cube = this.backgroundCubemapRes, variables = this._backgroundCubeMapVars;
+    this._backgroundCubeMapVar.SetValue(cube);
+    for (let i = 0; i < variables.length; i++) variables[i].SetValue(cube);
   }
 
   /**
@@ -1760,7 +1786,7 @@ export class Tr2InteriorScene extends IInitialize
    */
   _ClearVariableStore()
   {
-    Tr2VariableStore.globalStore().FindVariable("EnvMap1").Clear();
+    this._backgroundCubeMapVar.Clear();
     for (const variable of this._backgroundCubeMapVars) variable.Clear();
   }
 
@@ -2061,8 +2087,7 @@ export class Tr2InteriorScene extends IInitialize
     this._pickingBatches.Clear();
     this._opaquePickingBatches.Clear();
     this._pickBuffer.ReleaseResources();
-    const store = Tr2VariableStore.globalStore();
-    for (let index = 0; index < 4; index++) store.FindVariable(`SpotlightShadow${index}`).SetValue(null);
+    for (let index = 0; index < 4; index++) this._shadowMapVars[index].SetValue(null);
     this.dynamics.SetNotify(null);
     this.lights.SetNotify(null);
     this.cells.SetNotify(null);
