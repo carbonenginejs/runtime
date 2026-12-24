@@ -231,10 +231,33 @@ export class TnyHangar extends TnyScene
      */
     _DockerState(record)
     {
-        const docker = record.effect ? record.effect.controllers.find(controller => controller.name === "docker") : null;
-        const machine = docker ? docker.stateMachines.find(each => each.name === "docking") : null;
-        const state = machine ? machine.GetCurrentState() : null;
+        const state = record.dockerMachine ? record.dockerMachine.GetCurrentState() : null;
         return state ? state.name : null;
+    }
+
+    /**
+     * A bay effect's docking machine: its "docker" controller's "docking" state machine, found once when the bay
+     * takes the effect, or null without one.
+     * @param {object} effect The bay's effect.
+     * @returns {object|null}
+     */
+    static dockerMachine(effect)
+    {
+        const docker = effect.controllers.find(controller => controller.name === "docker");
+        return docker ? docker.stateMachines.find(each => each.name === "docking") ?? null : null;
+    }
+
+    /**
+     * A bay's docking phase: "empty", "docking", "docked" or "undocking" (GetBayState).
+     * @param {object|undefined} record Mutable bay record.
+     * @returns {string}
+     */
+    _BayPhase(record)
+    {
+        if (!record || !record.ship) return "empty";
+        if (this.kind === "origin") return record.undocking ? "undocking" : "docked";
+        if (record.undockPending || record.undocking) return "undocking";
+        return DOCKED_STATES.has(this._DockerState(record)) ? "docked" : "docking";
     }
 
     /**
@@ -248,11 +271,7 @@ export class TnyHangar extends TnyScene
      */
     GetBayState(bay = this.active)
     {
-        const record = this._bays[bay];
-        if (!record || !record.ship) return { phase: "empty", canUndock: false, canCancelUndock: false };
-        if (this.kind === "origin") return { phase: record.undocking ? "undocking" : "docked", canUndock: !record.undocking, canCancelUndock: false };
-        const state = this._DockerState(record);
-        const phase = record.undockPending || record.undocking ? "undocking" : DOCKED_STATES.has(state) ? "docked" : "docking";
+        const phase = this._BayPhase(this._bays[bay]);
         return { phase, canUndock: phase === "docked", canCancelUndock: this.CanCancelUndock(bay) };
     }
 
@@ -288,10 +307,12 @@ export class TnyHangar extends TnyScene
                     if (this.hangar.controllers.GetVariable("Docking_State") !== null) this.hangar.wrapped.SetControllerVariable("Docking_State", 1);
                 }
             }
-            const key = JSON.stringify(this.GetBayState(record.index));
-            if (key !== record.lastState)
+            // GetBayState's answer, compared without making it: Undock acts exactly when the phase is "docked".
+            const phase = this._BayPhase(record), canCancelUndock = this.CanCancelUndock(record.index);
+            if (phase !== record.lastPhase || canCancelUndock !== record.lastCanCancelUndock)
             {
-                record.lastState = key;
+                record.lastPhase = phase;
+                record.lastCanCancelUndock = canCancelUndock;
                 changed = true;
             }
         }
@@ -410,8 +431,8 @@ export class TnyHangar extends TnyScene
             if (camera) bay.camera = vec3.clone(camera.position); // alloc: kept by the bay
             bays.push(this._Place(bay));
         }
-        this._bays = bays.map((bay, index) => Object.assign(bay, { index, ship: null, effect: null, saved: null,
-            undockPending: false, undocking: false, leftDock: false, lastState: null }));
+        this._bays = bays.map((bay, index) => Object.assign(bay, { index, ship: null, effect: null, dockerMachine: null,
+            saved: null, undockPending: false, undocking: false, leftDock: false, lastPhase: null, lastCanCancelUndock: null }));
     }
 
     /**
@@ -567,6 +588,7 @@ export class TnyHangar extends TnyScene
             native.rotationCurve = null;
             native.modelTranslationCurve = new Tr2TranslationAdapter();
             const effect = bay.effect = await library.Fetch(TnyHangar.hangarEffect);
+            bay.dockerMachine = TnyHangar.dockerMachine(effect);
             effect.SetParameter("ship", native);
             effect.SetParameter("Hangar", this.hangar.wrapped);
             effect.SetParameter("PostProcess", this.wrapped.postprocess);
@@ -592,6 +614,7 @@ export class TnyHangar extends TnyScene
 
             const { docker: path = TnyHangar.docker } = TnyHangar.defaults[this.hangar.identity.hull] ?? {};
             const effect = bay.effect = await library.Fetch(path);
+            bay.dockerMachine = TnyHangar.dockerMachine(effect);
             effect.SetParameter("docking_ship", native);
             effect.SetParameter("docking_dock", bay.dock);
             const docking = effect.curveSets.find(set => set.name === "docking_cs") ?? null;
@@ -632,7 +655,7 @@ export class TnyHangar extends TnyScene
     _Release(bay, dissolve, onReleased = null)
     {
         const { ship, effect, saved } = bay;
-        bay.ship = bay.effect = bay.saved = null;
+        bay.ship = bay.effect = bay.dockerMachine = bay.saved = null;
         bay.undockPending = bay.undocking = bay.leftDock = false;
         const finish = () =>
         {
