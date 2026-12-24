@@ -144,7 +144,7 @@ export function SelectDecalTriangles(lod, decalMatrix, inverseDecalMatrix, bound
     // No positions is not a failure. Carbon returns from a dozen conditions in
     // this function and commits no batch, and a decal on geometry that has not
     // arrived is the ordinary first-frame case rather than a broken asset.
-    if (!Array.isArray(positions) || !positions.length) return [];
+    if (positions === null || positions.length === 0) return [];
 
     const indices = lodIndices(lod);
 

@@ -82,6 +82,17 @@ test("geometry that has not arrived is not an error", () =>
   assert.deepEqual(SelectDecalTriangles({ vertex: { position: [] } }, matrix, inverse, null, DECL), []);
 });
 
+test("typed position channels select like plain arrays", () =>
+{
+  // GR2 geometry hands its positions over as a Float32Array.
+  const { matrix, inverse } = volumeOf([ 2, 2, 2 ]);
+  const lod = lodOf();
+
+  lod.vertex.position = new Float32Array(lod.vertex.position);
+
+  assert.deepEqual(SelectDecalTriangles(lod, matrix, inverse, null, DECL), [ 0, 1, 2 ]);
+});
+
 test("the position stride comes from the declaration", () =>
 {
   // A float4 position channel with the same two triangles. Read at stride 3
