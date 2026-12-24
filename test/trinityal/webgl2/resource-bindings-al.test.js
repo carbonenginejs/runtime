@@ -100,8 +100,10 @@ test("each texture unit gets its register's resource and its paired sampler", ()
     assert.equal(units[0].resource.Equals(texture), true);
     assert.equal(units[1].resource.Equals(buffer), true);
     assert.deepEqual(units.map(({ resource, ...unit }) => unit), [
-        { unit: 0, colorSpace: Tr2ColorSpace.COLOR_SPACE_SRGB, isBuffer: false, sampler: first.TrinityALImpl_GetObject(), samplerConflict: false },
-        { unit: 1, colorSpace: 0, isBuffer: true, sampler: second.TrinityALImpl_GetObject(), samplerConflict: true }
+        { unit: 0, colorSpace: Tr2ColorSpace.COLOR_SPACE_SRGB, isBuffer: false, sampler: first.TrinityALImpl_GetObject(), samplerConflict: false,
+            rawDepthLinearState: null, isPacked: false, packedLocalLights: null },
+        { unit: 1, colorSpace: 0, isBuffer: true, sampler: second.TrinityALImpl_GetObject(), samplerConflict: true,
+            rawDepthLinearState: null, isPacked: false, packedLocalLights: null }
     ]);
 });
 
@@ -177,11 +179,11 @@ test("Discard drops the bindings and the program, as the render context's Destro
     context.SetSrv__TextureAL(ShaderType.PIXEL_SHADER, 0, StubTarget(), Tr2ColorSpace.COLOR_SPACE_SRGB);
     const bindings = context._resourceBindings;
     assert.equal(bindings.Commit(), ALResult.S_OK);
-    assert.equal(bindings._srvs.filter(Boolean).length, 1);
+    assert.equal(bindings._srvs.filter(slot => slot.type !== 0).length, 1);
 
     bindings.Discard();
     assert.equal(bindings._program, null);
-    assert.equal(bindings._srvs.length, 0);
-    assert.equal(bindings._units, null, "nothing stays committed");
+    assert.ok(bindings._srvs.every(slot => slot.type === 0 && !slot.texture.IsValid()), "every slot empties and lets go");
+    assert.equal(bindings._sealed, false, "nothing stays committed");
     assert.equal(bindings.Commit(), ALResult.E_INVALIDCALL, "with no program there is nothing to commit");
 });

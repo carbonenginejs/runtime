@@ -2103,15 +2103,13 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
       const resource = unit.resource;
       // Carbon binds retained buffer SRVs; the WebGL pair owns its one derived
       // texture and uploads dirty ranges only after either source was written.
-      // An empty packed unit (null, where other units have no such field) binds
-      // the texture of zeros, as dx11's null SRV reads zero.
+      // An empty packed unit binds the texture of zeros, as dx11's null SRV reads zero.
       const packed = unit.packedLocalLights;
-      const implementation = !packed && resource && resource.IsValid() ? resource.TrinityALImpl_GetObject() : null;
-      const texture = packed
-        ? packed.index ? packed.index._GetPackedShaderResourceTexture(packed) : null
-        : packed === null ? this._GetDummyPackedLocalLightsTexture()
-          : implementation === null ? null
-            : implementation === readOnlyDepth ? this._GetDepthCopy(implementation) : implementation.GetShaderResourceTexture(unit.colorSpace);
+      const implementation = !unit.isPacked && resource && resource.IsValid() ? resource.TrinityALImpl_GetObject() : null;
+      const texture = unit.isPacked
+        ? packed === null ? this._GetDummyPackedLocalLightsTexture() : packed.index ? packed.index._GetPackedShaderResourceTexture(packed) : null
+        : implementation === null ? null
+          : implementation === readOnlyDepth ? this._GetDepthCopy(implementation) : implementation.GetShaderResourceTexture(unit.colorSpace);
       gl.bindTexture(unit.isBuffer || !resource || !resource.IsValid() ? gl.TEXTURE_2D : resource.TrinityALImpl_GetObject().GetTarget(), texture);
       // A null view reads zero in Carbon. A GL unit holds one texture per
       // target, so the other targets are cleared too, or an array, cube or 3D

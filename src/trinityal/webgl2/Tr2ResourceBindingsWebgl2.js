@@ -12,29 +12,84 @@ import { CARBON_BACKEND_ADDRESS_MODES_SYMBOL } from "#resource/format";
 /** @import { Tr2ShaderProgramALWebgl2 } from "./Tr2ShaderProgramALWebgl2.js" */
 
 /**
- * One shader-resource slot: Carbon's Resource (Tr2ResourceBindingsDx11.h:63-80).
+ * One shader-resource slot: Carbon's Resource (Tr2ResourceBindingsDx11.h:63-80), made once and assigned in place.
  * @typedef {object} SrvSlot
- * @property {Tr2BufferAL|Tr2TextureAL} resource The copied handle.
+ * @property {Tr2TextureAL} texture The texture, uncreated unless `type` is RESOURCE_TEXTURE.
+ * @property {Tr2BufferAL} buffer The buffer, uncreated unless `type` is RESOURCE_BUFFER.
+ * @property {number} type RESOURCE_NONE, RESOURCE_BUFFER or RESOURCE_TEXTURE.
  * @property {number} colorSpace The `Tr2ColorSpace` a texture is read in.
+ */
+
+/**
+ * One sampler slot: Carbon's Sampler (Tr2ResourceBindingsDx11.h:82-92), made once and assigned in place.
+ * @typedef {object} SamplerSlot
+ * @property {Tr2SamplerStateAL} sampler The sampler state, uncreated unless `type` is SAMPLER_SET.
+ * @property {number} type SAMPLER_NONE or SAMPLER_SET.
+ */
+
+/**
+ * One texture unit a commit resolved, kept and refilled by each commit.
+ * @typedef {object} Webgl2Unit
+ * @property {number} unit The GLSL texture unit.
+ * @property {Tr2BufferAL|Tr2TextureAL|null} resource The slot's resource, or null.
+ * @property {number} colorSpace The `Tr2ColorSpace` the texture is read in.
  * @property {boolean} isBuffer Whether the resource is a buffer.
+ * @property {object|null} sampler The paired sampler implementation, or null.
+ * @property {boolean} samplerConflict Whether the resource is sampled through more than one sampler.
+ * @property {object|null} rawDepthLinearState The program's raw-depth switch for the unit, or null.
+ * @property {boolean} isPacked Whether the unit is a packed local-light pair.
+ * @property {object|null} packedLocalLights The packed pair's texture source, null for an empty or unpacked unit.
  */
 
 const REGISTER_COUNTS = { srvs: "srvCount", uavs: "uavCount", samplers: "samplerCount" };
 
+/** Resource::Type (Tr2ResourceBindingsDx11.h:65-70). */
+const RESOURCE_NONE = 0, RESOURCE_BUFFER = 1, RESOURCE_TEXTURE = 2;
+
+/** Sampler::Type (Tr2ResourceBindingsDx11.h:84-88). */
+const SAMPLER_NONE = 0, SAMPLER_SET = 1;
+
 /**
- * Lays out the linked GLSL texture units using logical registers and sampler pairing.
+ * A shader-resource slot's resource.
+ * @param {SrvSlot} slot A slot whose type is not RESOURCE_NONE.
+ * @returns {Tr2BufferAL|Tr2TextureAL} The buffer or the texture.
+ */
+function SlotResource(slot)
+{
+  return slot.type === RESOURCE_BUFFER ? slot.buffer : slot.texture;
+}
+
+/**
+ * Empties a shader-resource slot, Carbon's `Resource()` fill (Tr2ResourceBindingsDx11.cpp:58): its handles let go.
+ * @param {SrvSlot} slot The slot.
+ */
+function ClearSrvSlot(slot)
+{
+  slot.texture.Destroy();
+  slot.buffer.Destroy();
+  slot.type = RESOURCE_NONE;
+  slot.colorSpace = 0;
+}
+
+/**
+ * Lays out the linked GLSL texture units using logical registers and sampler pairing, into kept unit records.
  * @param {object} program The linked WebGL2 program.
  * @param {Function} readResource The source of logical shader-resource slots.
  * @param {Function} readSampler The source of logical sampler slots.
- * @returns {object[]} Native texture units.
+ * @param {Webgl2Unit[]} units The unit records, refilled and sized to the program's textures.
+ * @returns {Webgl2Unit[]} `units`.
  */
-export function placeWebgl2Units(program, readResource, readSampler)
+export function placeWebgl2Units(program, readResource, readSampler, units)
 {
   const textures = program.GetTextures();
-  const units = [];
   for (let i = 0; i < textures.length; ++i)
   {
     const texture = textures[i];
+    const unit = units[i] ?? (units[i] = {
+      unit: 0, resource: null, colorSpace: 0, isBuffer: false, sampler: null, samplerConflict: false,
+      rawDepthLinearState: null, isPacked: false, packedLocalLights: null
+    }); // alloc: a unit record the bindings keep
+    unit.unit = texture.unit;
     if (texture.localLightRole === "packed-texture")
     {
       // A pair that is incomplete, not two valid buffers, or not representable
@@ -46,49 +101,55 @@ export function placeWebgl2Units(program, readResource, readSampler)
       const indices = readResource(texture.stage, texture.lightIndexRegister);
       const data = readResource(texture.stage, texture.lightDataRegister);
       const packedLocalLights = texture.format === "RGBA32UI"
-        && indices && indices.isBuffer && data && data.isBuffer && indices.resource.IsValid() && data.resource.IsValid()
-        ? indices.resource.TrinityALImpl_GetObject()._GetPackedShaderResource(data.resource.TrinityALImpl_GetObject(), texture.width, texture.dataTexelBase)
+        && indices !== null && indices.type === RESOURCE_BUFFER && data !== null && data.type === RESOURCE_BUFFER
+        && indices.buffer.IsValid() && data.buffer.IsValid()
+        ? indices.buffer.TrinityALImpl_GetObject()._GetPackedShaderResource(data.buffer.TrinityALImpl_GetObject(), texture.width, texture.dataTexelBase)
         : null;
-      units.push({
-        unit: texture.unit, resource: packedLocalLights ? indices.resource : null, colorSpace: 0, isBuffer: true,
-        sampler: null, samplerConflict: false, packedLocalLights
-      });
+      unit.resource = packedLocalLights ? indices.buffer : null;
+      unit.colorSpace = 0;
+      unit.isBuffer = true;
+      unit.sampler = null;
+      unit.samplerConflict = false;
+      unit.rawDepthLinearState = null;
+      unit.isPacked = true;
+      unit.packedLocalLights = packedLocalLights;
       continue;
     }
     const slot = texture.kind === "uavTexture"
       ? null
       : readResource(texture.stage, texture.registerIndex);
-    const sampler = texture.samplerRegister === null ? null : readSampler(texture.stage, texture.samplerRegister);
 
-    units.push({
-      unit: texture.unit,
-      resource: slot ? slot.resource : null,
-      colorSpace: slot ? slot.colorSpace : 0,
-      isBuffer: slot ? slot.isBuffer : false,
-      sampler,
-      samplerConflict: texture.samplerConflict,
-      ...(texture.rawDepthLinearState ? { rawDepthLinearState: texture.rawDepthLinearState } : {})
-    });
+    unit.resource = slot === null ? null : SlotResource(slot);
+    unit.colorSpace = slot === null ? 0 : slot.colorSpace;
+    unit.isBuffer = slot !== null && slot.type === RESOURCE_BUFFER;
+    unit.sampler = texture.samplerRegister === null ? null : readSampler(texture.stage, texture.samplerRegister);
+    unit.samplerConflict = texture.samplerConflict;
+    unit.rawDepthLinearState = texture.rawDepthLinearState ?? null;
+    unit.isPacked = false;
+    unit.packedLocalLights = null;
   }
+  units.length = textures.length;
   return units;
 }
 
 /**
- * Maps authored paired-sampler modes to the corresponding GLSL address uniforms.
+ * Maps authored paired-sampler modes to the corresponding GLSL address uniforms, into a kept map.
  * @param {object} program The linked WebGL2 program.
  * @param {Function} readSampler The source of logical sampler slots.
- * @returns {Map<object, Float32Array>} Packed U, V and W modes indexed by linked uniform.
+ * @param {Map<object, Float32Array>} addressModes Packed U, V and W modes by linked uniform, each set anew.
+ * @returns {Map<object, Float32Array>} `addressModes`.
  */
-export function placeWebgl2AddressModes(program, readSampler)
+export function placeWebgl2AddressModes(program, readSampler, addressModes)
 {
-  const addressModes = new Map();
   const bindings = program.GetConstantBuffers();
   const textures = program.GetTextures();
   for (let i = 0; i < bindings.length; ++i)
   {
     const binding = bindings[i];
     if (binding.symbol !== CARBON_BACKEND_ADDRESS_MODES_SYMBOL) continue;
-    const modes = new Float32Array(binding.sizeInVec4 * 4); // alloc: once per bindings, at the first Commit
+    // alloc: a new array per commit, as the render context uploads a uniform when its array changes
+    const modes = new Float32Array(binding.sizeInVec4 * 4);
+    addressModes.set(binding, modes);
     for (let j = 0; j < textures.length; ++j)
     {
       const texture = textures[j];
@@ -102,7 +163,6 @@ export function placeWebgl2AddressModes(program, readSampler)
       modes[offset + 1] = description.addressV;
       modes[offset + 2] = description.addressW;
     }
-    addressModes.set(binding, modes);
   }
   return addressModes;
 }
@@ -122,58 +182,68 @@ export class Tr2ResourceBindingsWebgl2
   _program = null;
 
   /**
-   * m_srvs: the shader-resource slots in the program's dense order.
-   * @type {Array<SrvSlot|null>}
+   * m_srvs: the shader-resource slots in the program's dense order, made as a register first needs one and kept.
+   * @type {SrvSlot[]}
    */
   _srvs = [];
 
   /**
-   * m_samplers: the copied sampler handles in the program's dense order.
-   * @type {Array<Tr2SamplerStateAL|null>}
+   * m_samplers: the sampler slots in the program's dense order, made as a register first needs one and kept.
+   * @type {SamplerSlot[]}
    */
   _samplers = [];
 
   /**
-   * The texture units the last `Commit` resolved; null until the batch is
-   * committed, and while it is, the batch is sealed (Carbon's m_sealed).
-   * @type {object[]|null}
+   * m_sealed: the batch was committed, so the next setter starts a new one.
+   * @type {boolean}
    */
-  _units = null;
+  _sealed = false;
 
   /**
-   * The address modes the last `Commit` resolved, by linked uniform.
+   * The texture units the last `Commit` resolved, kept and refilled by each commit.
+   * @type {Webgl2Unit[]}
+   */
+  _units = [];
+
+  /**
+   * The address modes the last `Commit` resolved, by linked uniform of the selected program.
    * @type {Map<object, Float32Array>}
    */
   _addressModes = new Map();
 
   /**
-   * Reads the shader-resource slot at a stage register of the selected program.
+   * Reads the shader-resource slot at a stage register of the selected program; null for an empty slot.
    * @type {(stage: number, registerIndex: number) => SrvSlot|null}
    */
-  _readResource = (stage, registerIndex) => this._srvs[this._SlotIndex("srvs", stage, registerIndex)] ?? null;
+  _readResource = (stage, registerIndex) => {
+    const slot = this._srvs[this._SlotIndex("srvs", stage, registerIndex)];
+    return slot !== undefined && slot.type !== RESOURCE_NONE ? slot : null;
+  };
 
   /**
    * Reads the sampler implementation at a stage register of the selected program.
    * @type {(stage: number, registerIndex: number) => object|null}
    */
   _readSampler = (stage, registerIndex) => {
-    const sampler = this._samplers[this._SlotIndex("samplers", stage, registerIndex)];
-    return sampler && sampler.IsValid() ? sampler.TrinityALImpl_GetObject() : null;
+    const slot = this._samplers[this._SlotIndex("samplers", stage, registerIndex)];
+    return slot !== undefined && slot.type !== SAMPLER_NONE && slot.sampler.IsValid() ? slot.sampler.TrinityALImpl_GetObject() : null;
   };
 
   /**
    * Selects the program whose register map places the following bindings, and
    * drops what was set for the previous one.
    * Carbon: Tr2ResourceBindings::SetProgram (Tr2ResourceBindingsDx11.cpp:92-101).
-   * @implemented
+   * @adapted the batch is unsealed and the address modes go too, as the units and modes resolve per program.
    * @param {Tr2ShaderProgramALWebgl2|null} program The program, or null.
    * @returns {void}
    */
   SetProgram(program)
   {
     if (program === this._program) return;
-    this.Reset();
+    this.Clear();
     this._program = program;
+    this._sealed = false;
+    this._addressModes.clear();
   }
 
   /**
@@ -190,8 +260,8 @@ export class Tr2ResourceBindingsWebgl2
   /**
    * Empties the selected program's slots; without a program there is nothing to empty.
    * Carbon: Tr2ResourceBindings::Clear (Tr2ResourceBindingsDx11.cpp:51-61).
-   * @adapted The slots are arrays that hold only what the program placed, so they are emptied rather than refilled
-   *   to the register counts, and each slot's handle copy is released.
+   * @adapted The slots are made as a register first needs one, so every kept slot is emptied rather than the
+   *   program's register counts.
    * @returns {void}
    */
   Clear()
@@ -200,15 +270,17 @@ export class Tr2ResourceBindingsWebgl2
     for (let i = 0; i < this._srvs.length; ++i)
     {
       const slot = this._srvs[i];
-      if (slot) slot.resource.Destroy();
+      if (slot.type !== RESOURCE_NONE) ClearSrvSlot(slot);
     }
     for (let i = 0; i < this._samplers.length; ++i)
     {
-      const sampler = this._samplers[i];
-      if (sampler) sampler.Destroy();
+      const slot = this._samplers[i];
+      if (slot.type !== SAMPLER_NONE)
+      {
+        slot.sampler.Destroy();
+        slot.type = SAMPLER_NONE;
+      }
     }
-    this._srvs.length = 0;
-    this._samplers.length = 0;
   }
 
   /**
@@ -220,8 +292,7 @@ export class Tr2ResourceBindingsWebgl2
   Reset()
   {
     this.Clear();
-    this._units = null;
-    this._addressModes.clear();
+    this._sealed = false;
     return ALResult.S_OK;
   }
 
@@ -229,14 +300,14 @@ export class Tr2ResourceBindingsWebgl2
    * Drops every binding and the program, as the render context does when it is destroyed.
    * Carbon: Tr2ResourceBindings::Discard (Tr2ResourceBindingsDx11.cpp:118-131).
    * @adapted Carbon also zeroes the device's bound SRV, sampler and UAV tables; this backend keeps none, since the
-   *   render context binds every unit at each draw.
+   *   render context binds every unit at each draw. The address modes go with the program.
    * @returns {void}
    */
   Discard()
   {
     this.Clear();
     this._program = null;
-    this._units = null;
+    this._sealed = false;
     this._addressModes.clear();
   }
 
@@ -248,7 +319,9 @@ export class Tr2ResourceBindingsWebgl2
    */
   _BeginBatch()
   {
-    if (this._units) this.Reset();
+    if (!this._sealed) return;
+    this._sealed = false;
+    this.Clear();
   }
 
   /**
@@ -278,7 +351,7 @@ export class Tr2ResourceBindingsWebgl2
    */
   SetSrv__BufferAL(stage, registerIndex, buffer)
   {
-    return this._SetSrv(stage, registerIndex, buffer, Tr2BufferAL, true, 0);
+    return this._SetSrv(stage, registerIndex, buffer, true, 0);
   }
 
   /**
@@ -293,23 +366,23 @@ export class Tr2ResourceBindingsWebgl2
    */
   SetSrv__TextureAL(stage, registerIndex, texture, colorSpace = 0)
   {
-    return this._SetSrv(stage, registerIndex, texture, Tr2TextureAL, false, colorSpace);
+    return this._SetSrv(stage, registerIndex, texture, false, colorSpace);
   }
 
   /**
    * Writes a shader-resource slot; a register the program does not use, or no
    * selected program, writes nothing, as GetSrvSlot's null does
    * (Tr2ResourceBindingsDx11.cpp:171-183).
-   * @adapted Both SRV overloads share one body.
+   * @adapted Both SRV overloads share one body; a null resource empties the slot, where Carbon's empty handle keeps
+   *   the slot's type.
    * @param {number} stage The `ShaderType` stage.
    * @param {number} registerIndex The register in that stage.
    * @param {Tr2BufferAL|Tr2TextureAL|null} value The resource handle.
-   * @param {typeof Tr2BufferAL|typeof Tr2TextureAL} Handle The handle class the copy is made with.
    * @param {boolean} isBuffer Whether the resource is a buffer.
    * @param {number} colorSpace The `Tr2ColorSpace` a texture is read in.
    * @returns {number} `E_INVALIDARG` for a register out of range, otherwise `S_OK`.
    */
-  _SetSrv(stage, registerIndex, value, Handle, isBuffer, colorSpace)
+  _SetSrv(stage, registerIndex, value, isBuffer, colorSpace)
   {
     stage >>>= 0;
     registerIndex >>>= 0;
@@ -319,10 +392,29 @@ export class Tr2ResourceBindingsWebgl2
     const index = this._SlotIndex("srvs", stage, registerIndex);
     if (index < 0) return ALResult.S_OK;
 
-    const resource = value ? new Handle({ copy: value }) : null;
-    const old = this._srvs[index];
-    if (old) old.resource.Destroy();
-    this._srvs[index] = resource ? { resource, colorSpace, isBuffer } : null;
+    while (this._srvs.length <= index)
+    {
+      this._srvs.push({ texture: new Tr2TextureAL(), buffer: new Tr2BufferAL(), type: RESOURCE_NONE, colorSpace: 0 }); // alloc: a slot the bindings keep
+    }
+    const slot = this._srvs[index];
+    if (!value)
+    {
+      ClearSrvSlot(slot);
+    }
+    else if (isBuffer)
+    {
+      slot.type = RESOURCE_BUFFER;
+      slot.buffer.Assign(value);
+      slot.texture.Destroy();
+      slot.colorSpace = colorSpace;
+    }
+    else
+    {
+      slot.type = RESOURCE_TEXTURE;
+      slot.texture.Assign(value);
+      slot.buffer.Destroy();
+      slot.colorSpace = colorSpace;
+    }
     return ALResult.S_OK;
   }
 
@@ -376,7 +468,7 @@ export class Tr2ResourceBindingsWebgl2
    * Sets a sampler at a stage register; a register the program does not use,
    * or no selected program, writes nothing.
    * Carbon: Tr2ResourceBindings::SetSampler (Tr2ResourceBindingsDx11.cpp:282-294).
-   * @adapted The handle is copied explicitly.
+   * @adapted a null sampler empties the slot, where Carbon's empty handle keeps the slot's type.
    * @param {number} stage The `ShaderType` stage.
    * @param {number} registerIndex The register in that stage.
    * @param {Tr2SamplerStateAL|null} value The sampler state.
@@ -392,10 +484,21 @@ export class Tr2ResourceBindingsWebgl2
     const index = this._SlotIndex("samplers", stage, registerIndex);
     if (index < 0) return ALResult.S_OK;
 
-    const sampler = value ? new Tr2SamplerStateAL({ copy: value }) : null;
-    const old = this._samplers[index];
-    if (old) old.Destroy();
-    this._samplers[index] = sampler;
+    while (this._samplers.length <= index)
+    {
+      this._samplers.push({ sampler: new Tr2SamplerStateAL(), type: SAMPLER_NONE }); // alloc: a slot the bindings keep
+    }
+    const slot = this._samplers[index];
+    if (!value)
+    {
+      slot.sampler.Destroy();
+      slot.type = SAMPLER_NONE;
+    }
+    else
+    {
+      slot.sampler.Assign(value);
+      slot.type = SAMPLER_SET;
+    }
     return ALResult.S_OK;
   }
 
@@ -449,17 +552,18 @@ export class Tr2ResourceBindingsWebgl2
   Commit()
   {
     if (!this._program) return ALResult.E_INVALIDCALL;
-    if (!this._units)
+    if (!this._sealed)
     {
-      this._units = placeWebgl2Units(this._program, this._readResource, this._readSampler);
-      this._addressModes = placeWebgl2AddressModes(this._program, this._readSampler);
+      placeWebgl2Units(this._program, this._readResource, this._readSampler, this._units);
+      placeWebgl2AddressModes(this._program, this._readSampler, this._addressModes);
+      this._sealed = true;
     }
     return ALResult.S_OK;
   }
 
   /**
    * Gets the texture units the last `Commit` resolved.
-   * @returns {object[]|null} The units, or null before a commit.
+   * @returns {Webgl2Unit[]} The kept unit records.
    */
   GetUnits()
   {
