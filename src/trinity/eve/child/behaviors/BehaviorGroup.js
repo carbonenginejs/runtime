@@ -870,39 +870,55 @@ export class BehaviorGroup extends IInitialize
    *
    * @param {Float32Array} data The ship instance stream to fill.
    * @param {mat4} _parentWorldLocation The parent's world transform; unused.
-   * @param {number} [offset] Float offset in data where this group's rows start.
-   * @adapted typed arrays for views: a Float32Array and float offset replace the byte pointer, and one fill zeroes
-   *   the group's rows where Carbon zeroes them per agent. No scope-exit destructors: try/finally ends the telemetry
-   *   zone.
+   * @param {number} offset Float offset in data where this group's rows start.
+   * @adapted typed arrays for views: a Float32Array and float offset replace the byte pointer. No scope-exit
+   *   destructors: try/finally ends the telemetry zone.
    * @carbon
    */
-  GetShipInfoForBuffer(data, _parentWorldLocation, offset = 0)
+  GetShipInfoForBuffer(data, _parentWorldLocation, offset)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "BehaviorGroup::GetShipInfoForBuffer");
     try
     {
       this._lightInfo.clear();
-      data.fill(0, offset, offset + this._agents.length * 24);
-      if (this.currentScreenSize === 0) return;
+
+      if (this.currentScreenSize === 0)
+      {
+        data.fill(0, offset, offset + this._agents.length * 24);
+        return;
+      }
+
       for (const agent of this._agents)
       {
         const lod = this.debugMode ? this.debugLodLevel : agent.xfade;
         mat4.fromRotationTranslation(INSTANCE_POSE, agent.rotation, agent.position);
-        if (agent.isVisible && this.display && lod < 0.75)
+        if (agent.isVisible && this.display)
         {
-          const scale = this.scale * (1 - lod) * (0.5 + (1 - lod) * 0.5);
-          // Carbon Transpose(ScalingMatrix(scale) * pose): scale first;
-          // gl-matrix's equivalent is pose * scale, packed column-stride.
-          for (let row = 0; row < 3; row++)
+          if (lod < 0.75)
           {
-            for (let column = 0; column < 3; column++)
+            const scale = this.scale * (1 - lod) * (0.5 + (1 - lod) * 0.5);
+            // Carbon Transpose(ScalingMatrix(scale) * pose): scale first;
+            // gl-matrix's equivalent is pose * scale, packed column-stride.
+            for (let row = 0; row < 3; row++)
             {
-              data[offset + row * 4 + column] = INSTANCE_POSE[column * 4 + row] * scale;
-              data[offset + 12 + row * 4 + column] = agent.lastTransform[column * 4 + row] * scale;
+              for (let column = 0; column < 3; column++)
+              {
+                data[offset + row * 4 + column] = INSTANCE_POSE[column * 4 + row] * scale;
+                data[offset + 12 + row * 4 + column] = agent.lastTransform[column * 4 + row] * scale;
+              }
+              data[offset + row * 4 + 3] = INSTANCE_POSE[12 + row];
+              data[offset + 12 + row * 4 + 3] = agent.lastTransform[12 + row];
             }
-            data[offset + row * 4 + 3] = INSTANCE_POSE[12 + row];
-            data[offset + 12 + row * 4 + 3] = agent.lastTransform[12 + row];
           }
+          else
+          {
+            // meshData and lastMeshData keep zeroMatrix, whose first twelve floats are zero (cpp:697, :715-716).
+            data.fill(0, offset, offset + 24);
+          }
+        }
+        else
+        {
+          data.fill(0, offset, offset + 24);
         }
         mat4.copy(agent.lastTransform, INSTANCE_POSE);
         offset += 24;
@@ -922,57 +938,68 @@ export class BehaviorGroup extends IInitialize
    *
    * @param {Float32Array} data The booster instance stream to fill.
    * @param {mat4} parentWorldLocation The parent's world transform, used for the lights and flares.
-   * @param {number} [offset] Float offset in data where this group's rows start.
-   * @adapted typed arrays for views: a Float32Array and float offset replace the byte pointer, and one fill zeroes
-   *   the group's rows where Carbon zeroes them per agent. JavaScript has no C srand() and rand():
-   *   carbonRandom.crtSrand and triFloatRandom01 supply the per-agent draw. No scope-exit destructors: try/finally ends
-   *   the telemetry zone.
+   * @param {number} offset Float offset in data where this group's rows start.
+   * @adapted typed arrays for views: a Float32Array and float offset replace the byte pointer. JavaScript has no C
+   *   srand() and rand(): carbonRandom.crtSrand and triFloatRandom01 supply the per-agent draw. No scope-exit
+   *   destructors: try/finally ends the telemetry zone.
    * @carbon
    */
-  GetBoosterInfoForBuffer(data, parentWorldLocation, offset = 0)
+  GetBoosterInfoForBuffer(data, parentWorldLocation, offset)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "BehaviorGroup::GetBoosterInfoForBuffer");
     try
     {
       this._lightInfo.clear();
-      data.fill(0, offset, offset + this._agents.length * 12);
-      if (this.currentScreenSize === 0) return;
+
+      if (this.currentScreenSize === 0)
+      {
+        data.fill(0, offset, offset + this._agents.length * 12);
+        return;
+      }
+
       for (let index = 0; index < this._agents.length; index++, offset += 12)
       {
         const agent = this._agents[index];
-        if (!agent.isVisible || !this.display)
+        if (agent.isVisible && this.display)
         {
-          if (this.boosters && this.display) this.boosters.AddFlare(IDENTITY, 0, 0, index, 0, 0);
-          continue;
-        }
-        // Carbon writes an identity quaternion even when no booster is authored.
-        data[offset + 7] = 1;
-        if (!this.boosters) continue;
-        const lod = this.debugMode ? this.debugLodLevel : agent.xfade;
-        mat4.fromRotationTranslation(INSTANCE_POSE, agent.rotation, agent.position);
-        vec3.copy(BOOSTER_POSITION, agent.position);
-        const intensity = this.debugMode ? this.debugIntensity : vec3.length(agent.velocity) / Math.max(1, this.maxVelocity);
-        if (lod < 0.3)
-        {
-          vec3.scale(BOOSTER_POSITION, this.boosters.GetOffset(), this.scale);
-          vec3.transformMat4(BOOSTER_POSITION, BOOSTER_POSITION, INSTANCE_POSE);
-          data[offset + 8] = intensity;
-          carbonRandom.crtSrand(agent.id);
-          data[offset + 9] = carbonRandom.triFloatRandom01();
-          data[offset + 10] = this.boosters.GetAtlasIndex0();
-          data[offset + 11] = this.boosters.GetAtlasIndex1();
-          if (lod < 0.25)
+          // boosterPos and boosterInfo start at zero and boosterQuaternion at identity (cpp:770-772), even with no booster.
+          data.fill(0, offset, offset + 12);
+          data[offset + 7] = 1;
+          if (this.boosters)
           {
-            const lightScale = intensity * (1 - 4 * lod) * (2 * lod + 1) * this.scale;
-            this._lightInfo.set(index, vec4.fromValues(...BOOSTER_POSITION, lightScale)); // alloc: native light-map value survives packing until light collection.
+            const lod = this.debugMode ? this.debugLodLevel : agent.xfade;
+            mat4.fromRotationTranslation(INSTANCE_POSE, agent.rotation, agent.position);
+            // Carbon TransformCoord( GetOffset() * LODmod, agentTransform ) with LODmod 0 (cpp:775): the agent position.
+            vec3.copy(BOOSTER_POSITION, agent.position);
+            const intensity = this.debugMode ? this.debugIntensity : vec3.length(agent.velocity) / Math.max(1, this.maxVelocity);
+            if (lod < 0.3)
+            {
+              vec3.scale(BOOSTER_POSITION, this.boosters.GetOffset(), this.scale);
+              vec3.transformMat4(BOOSTER_POSITION, BOOSTER_POSITION, INSTANCE_POSE);
+              data[offset + 8] = intensity;
+              carbonRandom.crtSrand(agent.id);
+              data[offset + 9] = carbonRandom.triFloatRandom01();
+              data[offset + 10] = this.boosters.GetAtlasIndex0();
+              data[offset + 11] = this.boosters.GetAtlasIndex1();
+              if (lod < 0.25)
+              {
+                const lightScale = intensity * (1 - 4 * lod) * (2 * lod + 1) * this.scale;
+                this._lightInfo.set(index, vec4.fromValues(...BOOSTER_POSITION, lightScale)); // alloc: native light-map value survives packing until light collection.
+              }
+            }
+            data.set(BOOSTER_POSITION, offset);
+            data[offset + 3] = this.scale;
+            data.set(agent.rotation, offset + 4);
+            // Carbon agentTransform * parentWorldLocation: agent first, reverse in gl.
+            mat4.multiply(AGENT_WORLD, parentWorldLocation, INSTANCE_POSE);
+            this.boosters.AddFlare(AGENT_WORLD, lod, intensity, index, this.boundingSphereRadius, this.scale);
           }
         }
-        data.set(BOOSTER_POSITION, offset);
-        data[offset + 3] = this.scale;
-        data.set(agent.rotation, offset + 4);
-        // Carbon agentTransform * parentWorldLocation: agent first, reverse in gl.
-        mat4.multiply(AGENT_WORLD, parentWorldLocation, INSTANCE_POSE);
-        this.boosters.AddFlare(AGENT_WORLD, lod, intensity, index, this.boundingSphereRadius, this.scale);
+        else
+        {
+          data.fill(0, offset, offset + 12);
+          if (this.boosters && this.display) this.boosters.AddFlare(IDENTITY, 0, 0, index, 0, 0);
+        }
       }
     }
     finally

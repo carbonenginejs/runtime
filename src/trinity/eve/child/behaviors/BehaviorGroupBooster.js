@@ -91,6 +91,14 @@ export class BehaviorGroupBooster extends IInitialize
   /** @carbon */
   _haloModifier = new EveChildModifierHalo();
 
+  /**
+   * m_haloMatrix (Matrix, h:128): turns the halo for the halo modifier; identity from the constructor (cpp:60) until
+   * SetupQuads sets it (cpp:193).
+   *
+   * @carbon
+   */
+  _haloMatrix = mat4.create();
+
   // Carbon constructs this Quad value before Initialize (BehaviorGroupBooster.cpp:75-76).
   // Adapted: JS arrays start at zero; allocated storage is not initialized flare data.
   /** @carbon */
@@ -419,8 +427,7 @@ export class BehaviorGroupBooster extends IInitialize
    * records as native vector::resize does. JavaScript stores explicit row fields.
    *
    * @adapted JavaScript has no structs, so the Quad templates are objects of explicit row fields, with colour and
-   *   brightness kept as numbers. The halo rotation is the module constant HALO_ROTATION, where Carbon assigns
-   *   m_haloMatrix here.
+   *   brightness kept as numbers.
    * @carbon
    */
   SetupQuads()
@@ -442,6 +449,10 @@ export class BehaviorGroupBooster extends IInitialize
         brightness: vec2.create() // alloc: persistent native Quad template.
       };
     }
+
+    // Turn the halo correctly so it works with the halo modifier (cpp:192-193).
+    mat4.fromQuat(this._haloMatrix, HALO_ROTATION);
+
     this.AdjustFlareLists();
   }
 
@@ -532,8 +543,8 @@ export class BehaviorGroupBooster extends IInitialize
    * booster light sits apart from its flare. Here the position is taken into world space by parentTransform, as the
    * light debug drawing does (BehaviorGroup.cpp:1140).
    *
-   * @adapted fixes CE-30 (the position is transformed by parentTransform); converts the Blue frame clock to seconds for
-   *   the noise phase and submits the light through the supplied manager's AddPointLight method.
+   * @adapted fixes CE-30 (the position is transformed by parentTransform); submits the light through the supplied
+   *   manager's AddPointLight method.
    * @param {Object} lightManager
    * @param {Float32Array} position - light position in the behaviour system's space (xyz read)
    * @param {number} radiusModifier
@@ -546,7 +557,8 @@ export class BehaviorGroupBooster extends IInitialize
     vec4.copy(LIGHT_COLOR, this.lightColor);
     if (this.ambientFlareNoiseAmplitude !== 0)
     {
-      const time = CcpTime.timeAsDouble(blue.os.GetCurrentFrameTime()) + agentIndex * 0.01;
+      // Carbon TimeAsDouble( GetCurrentFrameTime() + TimeFromMS( agentIndex * 10 ) ) (cpp:403), as AddFlare reads it.
+      const time = CcpTime.timeAsDouble(blue.os.GetCurrentFrameTime() + CcpTime.timeFromMS(agentIndex * 10));
       const noise = perlin1DCarbon(time * this.ambientFlareNoiseSpeed, 2, 2, this.ambientFlareNoiseOctaves);
       vec4.scale(LIGHT_COLOR, LIGHT_COLOR, ((noise + 1) / 2) * this.ambientFlareNoiseAmplitude);
     }
@@ -580,8 +592,8 @@ export class BehaviorGroupBooster extends IInitialize
 
   /**
    * Carbon AddFlare writes world/local quad rows and the two authored LOD curves.
-   * Existing quad packing handles float16 storage; Blue ticks convert once to
-   * seconds for noise. The halo modifier receives the owning render context.
+   * Existing quad packing handles float16 storage. The noise reads the frame
+   * time plus the agent's milliseconds, as seconds.
    *
    * @param {mat4} agentTransform The agent's world transform.
    * @param {number} lod The agent's mesh-to-sprite blend factor; shapes the halo and ambient brightness.
@@ -590,29 +602,31 @@ export class BehaviorGroupBooster extends IInitialize
    * @param {number} shipBoundingSphereRadius The group's bounding sphere radius; sizes the far ambient flare.
    * @param {number} groupScale The group's scale.
    * @adapted JavaScript has no Float_16: the brightness is kept as a number and packed to half by the quad packer.
-   *   The agent's noise offset is added as agentIndex * 0.01 seconds after the tick conversion, where Carbon adds
-   *   TimeFromMS( agentIndex * 10 ) before it, and the halo matrix is composed from the HALO_ROTATION quaternion where
-   *   Carbon multiplies m_haloMatrix.
    * @carbon
    */
   AddFlare(agentTransform, lod, intensity, agentIndex, shipBoundingSphereRadius, groupScale)
   {
     if (!this.flareCount) return;
-    const time = CcpTime.timeAsDouble(blue.os.GetCurrentFrameTime()) + agentIndex * 0.01;
+
+    // Carbon groupScaleMatrix (cpp:418).
+    vec3.set(GROUP_SCALE, groupScale, groupScale, groupScale);
+
     if (this.haloFlareEffect && this._haloFlares.length === this.flareCount)
     {
       const quad = this._haloFlares[agentIndex];
       const mod = Math.max(0, (1 + lod) ** 2 * (lod - 1) ** 2);
       let brightness = 0.1 + 0.9 * intensity * this.haloFlareBrightness * mod;
-      vec3.scale(HALO_OFFSET, this.haloFlareOffset, mod * groupScale);
-      vec3.set(GROUP_SCALE, groupScale, groupScale, groupScale);
-      // Carbon haloRotation * translation * groupScale * agent: rotation
-      // first, reverse the composition for gl-matrix.
-      mat4.fromRotationTranslationScale(HALO_TRANSFORM, HALO_ROTATION, HALO_OFFSET, GROUP_SCALE);
-      mat4.multiply(HALO_TRANSFORM, agentTransform, HALO_TRANSFORM);
+      vec3.scale(HALO_OFFSET, this.haloFlareOffset, mod);
+      // Carbon (row-vector): m_haloMatrix * ( TranslationMatrix( modOffset ) * groupScaleMatrix ) * agentTransform
+      // (cpp:429-431) - the halo matrix first; gl-matrix builds agent * scale * translation * halo.
+      mat4.scale(HALO_TRANSFORM, agentTransform, GROUP_SCALE);
+      mat4.translate(HALO_TRANSFORM, HALO_TRANSFORM, HALO_OFFSET);
+      mat4.multiply(HALO_TRANSFORM, HALO_TRANSFORM, this._haloMatrix);
       this._haloModifier.ApplyTransform(HALO_TRANSFORM, 0, null, HALO_TRANSFORM);
       if (this.haloFlareNoiseAmplitude !== 0)
       {
+        // Carbon TimeAsDouble( GetCurrentFrameTime() + TimeFromMS( agentIndex * 10 ) ) (cpp:435).
+        const time = CcpTime.timeAsDouble(blue.os.GetCurrentFrameTime() + CcpTime.timeFromMS(agentIndex * 10));
         brightness *= (perlin1DCarbon(time * this.haloFlareNoiseSpeed, 2, 2, this.haloFlareNoiseOctaves) + 1) / 2 * this.haloFlareNoiseAmplitude;
       }
       quad.brightness[0] = brightness;
@@ -625,6 +639,8 @@ export class BehaviorGroupBooster extends IInitialize
       let brightness = (0.25 + 0.25 * intensity + 0.5 * mod * intensity) * this.ambientFlareBrightness;
       if (this.ambientFlareNoiseAmplitude !== 0)
       {
+        // Carbon TimeAsDouble( GetCurrentFrameTime() + TimeFromMS( agentIndex * 10 ) ) (cpp:459).
+        const time = CcpTime.timeAsDouble(blue.os.GetCurrentFrameTime() + CcpTime.timeFromMS(agentIndex * 10));
         brightness *= (perlin1DCarbon(time * this.ambientFlareNoiseSpeed, 2, 2, this.ambientFlareNoiseOctaves) + 1) / 2 * this.ambientFlareNoiseAmplitude;
       }
       quad.brightness[0] = brightness;

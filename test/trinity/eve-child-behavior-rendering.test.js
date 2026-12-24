@@ -262,19 +262,19 @@ test("booster packing uses Carbon's LOD, local offset and world flare transform"
   let flare;
   booster.AddFlare = (...args) => { flare = [Array.from(args[0]), ...args.slice(1)]; };
   const data = new Float32Array(12);
-  value.GetBoosterInfoForBuffer(data, parent);
+  value.GetBoosterInfoForBuffer(data, parent, 0);
   close(Array.from(data.slice(0, 4)), [-1, 7, 13, 2]);
   assert.equal(data[8], 0.5);
   const expected = mat4.multiply(mat4.create(), parent, mat4.fromRotationTranslation(mat4.create(), a.rotation, a.position));
   close(flare[0], Array.from(expected));
   assert.equal(value._lightInfo.size, 1);
   a.xfade = 0.3;
-  value.GetBoosterInfoForBuffer(data, parent);
+  value.GetBoosterInfoForBuffer(data, parent, 0);
   close(Array.from(data.slice(0, 4)), [3, 5, 7, 2]);
   assert.ok(data.slice(8).every(n => n === 0));
   assert.equal(value._lightInfo.size, 0);
   a.isVisible = false;
-  value.GetBoosterInfoForBuffer(data, parent);
+  value.GetBoosterInfoForBuffer(data, parent, 0);
   assert.ok(data.every(n => n === 0));
   assert.deepEqual(flare.slice(1), [0, 0, 0, 0, 0]);
 });
@@ -305,7 +305,7 @@ test("booster batches and flare quads retain the existing AL and quad contracts"
   assert.equal(booster.GetBatch(value._boosterInstanceBuffer, 0, 48, 1).IsValid(), false);
 });
 
-test("booster flare noise reads Blue frame ticks as seconds once", t =>
+test("booster flare noise reads the Blue frame ticks plus the agent's milliseconds as seconds", t =>
 {
   t.mock.method(blue.os, "GetCurrentFrameTime", () => 123456789);
   const booster = new BehaviorGroupBooster();
@@ -316,7 +316,9 @@ test("booster flare noise reads Blue frame ticks as seconds once", t =>
   booster.Initialize();
   booster.RebuildFlareBuffer(2);
   booster.AddFlare(mat4.create(), 0, 1, 1, 5, 1);
-  const expected = (perlin1DCarbon((12.3456789 + 0.01) * 1.3, 2, 2, 1) + 1) * 0.7;
+  // BehaviorGroupBooster.cpp:459: TimeAsDouble( GetCurrentFrameTime() + TimeFromMS( agentIndex * 10 ) ), so agent 1
+  // reads 123456789 + 100000 ticks, 12.3556789 seconds.
+  const expected = (perlin1DCarbon(12.3556789 * 1.3, 2, 2, 1) + 1) * 0.7;
   assert.ok(Math.abs(booster._ambientFlares[1].brightness[0] - expected) < 1e-6);
 });
 
