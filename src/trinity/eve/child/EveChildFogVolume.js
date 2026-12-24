@@ -279,17 +279,15 @@ export class EveChildFogVolume extends EveSpaceObjectChild
 
   /**
    * Carbon EveChildFogVolume::RebuildBoundingSphere (EveChildFogVolume.cpp:36-68): the union of the child volumes'
-   * spheres, skipping a volume whose sphere is not initialized (a negative radius); returns whether any volume
-   * contributed. With none, the sphere is a point at the local origin.
+   * spheres, skipping a volume whose sphere is not initialized (a negative radius). With none, the sphere is a point
+   * at the local origin.
    *
    * Fix (EveChildFogVolume.cpp:38, :51; Carbon known defect CE-439): Carbon starts the sphere as an initialized point
    * at the local origin, so it always encloses the origin and a volume away from it is merged with that point rather
    * than copied; the port copies the first contributing volume's sphere, so the sphere is the union of the volumes'
    * spheres only.
    *
-   * @returns {boolean} Whether any volume contributed to the sphere.
-   * @adapted returns whether any volume contributed, where Carbon returns nothing; fixes Carbon known defect CE-439:
-   *   the sphere is the union of the volumes' spheres only
+   * @adapted fixes Carbon known defect CE-439: the sphere is the union of the volumes' spheres only
    * @carbon
    */
   RebuildBoundingSphere()
@@ -323,7 +321,6 @@ export class EveChildFogVolume extends EveSpaceObjectChild
       vec3.scaleAndAdd(this.boundingSphereCenter, this.boundingSphereCenter, delta, 0.5 * (1 + (volumeSphere.radius - this.boundingSphereRadius) / deltaLen));
       this.boundingSphereRadius = 0.5 * (this.boundingSphereRadius + volumeSphere.radius + deltaLen);
     }
-    return contributed;
   }
 
   /**
