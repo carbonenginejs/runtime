@@ -22,7 +22,7 @@ subpaths outside the aggregate root; the demo suite is `@carbonenginejs/demos`.
 ## Dependency direction
 
 ```text
-global  (utils, math, consts, logging, statistics, data, audio), and blue (exposure, the class records and the graph root, in blue/exposure)
+global  (utils, math, consts, logging, statistics, data), and blue (exposure, the class records and the graph root, in blue/exposure)
    |
    +-- resource
    |      |
@@ -54,8 +54,8 @@ class families they need. This entry does not install services or load resources
 
 ## Contracts and engines
 
-`global/interfaces` owns dependency-floor base classes for organization-owned
-execution interfaces. It imports only the declaration namespaces (`meta`) so a required root
+Organization-owned execution interfaces live with their domain
+(`src/audio/ICjsWwiseSoundEngine.js`). An interface imports only the declaration namespaces (`meta`) so a required root
 method can carry `meta.abstract` and throw until a subclass overrides
 it. Owned consumers call required methods directly; optional chaining and
 structural method probes are not substitutes for a required organization-owned
