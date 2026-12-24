@@ -1234,7 +1234,8 @@ test("SOF emits and hydrates non-instanced, instanced, and shared layout placeme
   assert.deepEqual(root.boundingSphereCenter, [3.5, 0, 0]);
   assert.equal(root.boundingSphereRadius, 4.5);
   assert.deepEqual(root.shapeEllipsoidCenter, [1, 2, 3]);
-  assert.deepEqual(root.shapeEllipsoidRadius, [2, 4, 6]);
+  assert.deepEqual(root.shapeEllipsoidRadius, [2, 4, 6].map(value => value * Math.sqrt(3)),
+    "AxisAlignedEllipsoid_inline.h:89-91: IncludeBox grows the box's half size by sqrt(3)");
   const children = root.effectChildren.map(ref => referencedNode(document, ref));
   const layouts = children.find(node => node._type === "EveChildContainer" && node.name === "layouts");
   const shared = children.find(node => node._type === "EveChildInstancedMeshes");

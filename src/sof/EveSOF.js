@@ -108,6 +108,10 @@ const MIN_DECAL_SCREEN_SIZE = 10;
 // Tr2RenderContextEnum::TA_CLAMP, the texture address mode a clamped pattern layer has.
 const TA_CLAMP = 3;
 
+// CcpMath::Constants::SQRT_THREE and ONE_OVER_SQRT_THREE (math/include/NumConst.h:9-10).
+const SQRT_THREE = Math.sqrt(3);
+const ONE_OVER_SQRT_THREE = 1 / Math.sqrt(3);
+
 // Tr2Lod value stamped on distortion areas after fill (EveSOF.cpp:2379);
 // The SOF layer stays free of a Trinity-layer import, so the enum value from
 // Tr2LodResource.h is mirrored here.
@@ -1702,28 +1706,23 @@ export class EveSOF extends IRoot
       }
     }
 
+    // Bug (EveSOF.cpp:471-490; Carbon known defect CE-369): the owner's sphere and ellipsoid become the part's, so
+    // each part replaces the bounds the earlier parts gave instead of widening them.
     const instanceSphere = transformLayoutSphere(dna.GetHullBoundingSphere(), transform);
     if (instanceSphere)
     {
       rootFields.boundingSphereCenter = instanceSphere.slice(0, 3);
       rootFields.boundingSphereRadius = instanceSphere[3];
     }
-    const ellipsoidBounds = transformLayoutEllipsoid(
-      dna.GetHullShapeEllipsoid(),
-      instanceSphere,
-      transform
-    );
-    if (ellipsoidBounds)
+    const instanceBox = transformLayoutEllipsoid(dna.GetHullShapeEllipsoid(), instanceSphere, transform);
+    if (instanceBox)
     {
-      const center = ellipsoidBounds.min.map((value, index) => (
-        (value + ellipsoidBounds.max[index]) * 0.5
-      ));
-      const radius = ellipsoidBounds.min.map((value, index) => (
-        (ellipsoidBounds.max[index] - value) * 0.5
-      ));
-      rootFields.shapeEllipsoidCenter = center;
-      rootFields.shapeEllipsoidRadius = radius;
-      dna.SetParentShapeEllipsoidInfo({ center, radius });
+      // A default ellipsoid, centre and radii zero, takes in the box (EveSOF.cpp:487-490).
+      const ellipsoid = { center: [ 0, 0, 0 ], radius: [ 0, 0, 0 ] };
+      includeBoxInEllipsoid(ellipsoid, instanceBox);
+      rootFields.shapeEllipsoidCenter = ellipsoid.center;
+      rootFields.shapeEllipsoidRadius = ellipsoid.radius;
+      dna.SetParentShapeEllipsoidInfo(ellipsoid);
     }
 
     if (hasControllers)
@@ -6028,10 +6027,13 @@ function updateLayoutBounds(rootFields, dna, occurrences)
     ...arrayValue(rootFields.boundingSphereCenter, [0, 0, 0]),
     Number(rootFields.boundingSphereRadius ?? -1)
   ];
-  let ellipsoidBounds = ellipsoidToBounds(
-    rootFields.shapeEllipsoidCenter,
-    rootFields.shapeEllipsoidRadius
-  );
+  // Fix (EveSOFDNA.cpp:328, :469, EveSOF.cpp:3908, :4167-4171; Carbon known defect CE-349): as with the sphere, each
+  // of Carbon's placements starts from the hull's ellipsoid; ours goes on from the object's, which holds every earlier
+  // placement's.
+  const ellipsoid = {
+    center: arrayValue(rootFields.shapeEllipsoidCenter, [0, 0, 0]),
+    radius: arrayValue(rootFields.shapeEllipsoidRadius, [-1, -1, -1])
+  };
   const sourceSphere = dna.GetHullBoundingSphere();
   const sourceEllipsoid = dna.GetHullShapeEllipsoid();
   for (const occurrence of occurrences)
@@ -6047,20 +6049,17 @@ function updateLayoutBounds(rootFields, dna, occurrences)
     }
     if (occurrence.extendsShieldEllipsoid)
     {
-      const bounds = transformLayoutEllipsoid(sourceEllipsoid, transformedSphere, transform);
-      ellipsoidBounds = includeBounds(ellipsoidBounds, bounds);
+      const instanceBox = transformLayoutEllipsoid(sourceEllipsoid, transformedSphere, transform);
+      if (instanceBox) includeBoxInEllipsoid(ellipsoid, instanceBox);
     }
   }
   rootFields.boundingSphereCenter = sphere.slice(0, 3);
   rootFields.boundingSphereRadius = sphere[3];
-  if (ellipsoidBounds)
+  // EveSOF.cpp:4167-4171: a placement that extends the ellipsoid sets the object's.
+  if (occurrences[0].extendsShieldEllipsoid)
   {
-    rootFields.shapeEllipsoidCenter = ellipsoidBounds.min.map((value, index) => (
-      (value + ellipsoidBounds.max[index]) * 0.5
-    ));
-    rootFields.shapeEllipsoidRadius = ellipsoidBounds.min.map((value, index) => (
-      (ellipsoidBounds.max[index] - value) * 0.5
-    ));
+    rootFields.shapeEllipsoidCenter = ellipsoid.center;
+    rootFields.shapeEllipsoidRadius = ellipsoid.radius;
   }
 }
 
@@ -6096,53 +6095,95 @@ function includeLayoutSphere(current, next)
   ];
 }
 
-function ellipsoidToBounds(centerValue, radiusValue)
+// EveSOF.cpp:4053-4058 (BuildChild :479-484): the placed hull's sphere box, or, when the hull has an ellipsoid, the
+// box of the ellipsoid transformed. Null when the hull has neither.
+function transformLayoutEllipsoid(source, instanceSphere, transform)
 {
-  const center = arrayValue(centerValue, [0, 0, 0]);
-  const radius = arrayValue(radiusValue, [-1, -1, -1]);
-  if (radius.some(value => value < 0)) return null;
-  return {
-    min: center.map((value, index) => value - radius[index]),
-    max: center.map((value, index) => value + radius[index])
-  };
-}
-
-function transformLayoutEllipsoid(source, fallbackSphere, transform)
-{
-  const sourceBounds = ellipsoidToBounds(source.center, source.radius);
-  if (!sourceBounds)
+  // Fix (EveSOF.cpp:4054, :479; Carbon known defect CE-466): Carbon tests AxisAlignedEllipsoid::IsInitialized,
+  // which rejects only the all-zero ellipsoid, so the data default radius (-1, -1, -1) (EveSOFData.cpp:349) counts
+  // as authored and a placed hull with no ellipsoid adds a 2 m box; ours takes the sphere unless radius.x > 0,
+  // Carbon's own authored test (EveSpaceObject2.cpp:3819).
+  if (!(source.radius[0] > 0))
   {
-    if (!fallbackSphere) return null;
+    if (!instanceSphere) return null;
     return {
-      min: fallbackSphere.slice(0, 3).map(value => value - fallbackSphere[3]),
-      max: fallbackSphere.slice(0, 3).map(value => value + fallbackSphere[3])
+      min: instanceSphere.slice(0, 3).map(value => value - instanceSphere[3]),
+      max: instanceSphere.slice(0, 3).map(value => value + instanceSphere[3])
     };
   }
-  let result = null;
-  for (const x of [sourceBounds.min[0], sourceBounds.max[0]])
+
+  // AxisAlignedBox(ellipsoid) (AxisAlignedBox_inline.h:37-41), then AxisAlignedBox::Transform over its eight
+  // corners (AxisAlignedBox.cpp:9-34).
+  const corner = scratch.vec3_0;
+  const min = [ Infinity, Infinity, Infinity ];
+  const max = [ -Infinity, -Infinity, -Infinity ];
+  for (let index = 0; index < 8; index++)
   {
-    for (const y of [sourceBounds.min[1], sourceBounds.max[1]])
+    for (let axis = 0; axis < 3; axis++)
     {
-      for (const z of [sourceBounds.min[2], sourceBounds.max[2]])
-      {
-        const point = vec3.transformMat4(vec3.create(), [x, y, z], transform);
-        result = includeBounds(result, { min: Array.from(point), max: Array.from(point) });
-      }
+      const sign = (index >> (2 - axis)) & 1 ? 1 : -1;
+      corner[axis] = source.center[axis] + sign * source.radius[axis];
+    }
+    vec3.transformMat4(corner, corner, transform);
+    for (let axis = 0; axis < 3; axis++)
+    {
+      if (corner[axis] < min[axis]) min[axis] = corner[axis];
+      if (corner[axis] > max[axis]) max[axis] = corner[axis];
     }
   }
-  return result;
+  return { min, max };
 }
 
-function includeBounds(current, next)
+/**
+ * Carbon: AxisAlignedEllipsoid::IsPointInside (math/include/AxisAlignedEllipsoid_inline.h:101-108)
+ *
+ * @param {{center: ArrayLike<number>, radius: ArrayLike<number>}} ellipsoid The ellipsoid.
+ * @param {ArrayLike<number>} point The point.
+ * @returns {boolean} True when the point lies inside the ellipsoid or on it.
+ */
+function isPointInsideEllipsoid(ellipsoid, point)
 {
-  if (!next) return current;
-  if (!current) return { min: next.min.slice(), max: next.max.slice() };
+  let lengthSq = 0;
   for (let axis = 0; axis < 3; axis++)
   {
-    current.min[axis] = Math.min(current.min[axis], next.min[axis]);
-    current.max[axis] = Math.max(current.max[axis], next.max[axis]);
+    const d = (point[axis] - ellipsoid.center[axis]) / ellipsoid.radius[axis];
+    lengthSq += d * d;
   }
-  return current;
+  return lengthSq <= 1;
+}
+
+/**
+ * Carbon: AxisAlignedEllipsoid::IncludeBox (math/include/AxisAlignedEllipsoid_inline.h:77-93)
+ *
+ * Grows the ellipsoid to hold the box: the largest box inside the ellipsoid, its box scaled by 1/√3 about its
+ * centre, takes in the box, and the ellipsoid becomes that box's, its half size grown by √3. Nothing changes when the
+ * box's minimum and maximum corners lie inside the ellipsoid.
+ *
+ * @param {{center: ArrayLike<number>, radius: ArrayLike<number>}} ellipsoid The ellipsoid, whose center and radius
+ *   are replaced with new arrays.
+ * @param {{min: Array<number>, max: Array<number>}} box The box.
+ */
+function includeBoxInEllipsoid(ellipsoid, box)
+{
+  if (isPointInsideEllipsoid(ellipsoid, box.max) && isPointInsideEllipsoid(ellipsoid, box.min)) return;
+
+  const min = new Array(3);
+  const max = new Array(3);
+  for (let axis = 0; axis < 3; axis++)
+  {
+    // Fix (math/include/AxisAlignedEllipsoid_inline.h:84-86; Carbon known defect CE-371): Carbon's
+    // AxisAlignedBox::Scale multiplies the box's minimum and maximum (AxisAlignedBox_inline.h:154-162), so the box
+    // shrinks about the origin and an off-centre ellipsoid drifts toward it with each box taken in; ours shrinks the
+    // box about the ellipsoid's centre.
+    min[axis] = ellipsoid.center[axis] - ellipsoid.radius[axis] * ONE_OVER_SQRT_THREE;
+    max[axis] = ellipsoid.center[axis] + ellipsoid.radius[axis] * ONE_OVER_SQRT_THREE;
+
+    // AxisAlignedBox::IncludeBox takes in the box's two corners (AxisAlignedBox_inline.h:73-83).
+    min[axis] = Math.min(min[axis], box.min[axis], box.max[axis]);
+    max[axis] = Math.max(max[axis], box.min[axis], box.max[axis]);
+  }
+  ellipsoid.radius = max.map((value, axis) => (value - min[axis]) * 0.5 * SQRT_THREE);
+  ellipsoid.center = min.map((value, axis) => (value + max[axis]) * 0.5);
 }
 
 function groupLayoutPlacements(placements)
