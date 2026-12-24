@@ -179,8 +179,10 @@ const rotated = vec3.create();
 /** Reads a bone record into a cmf::Transform, the scale/shear diagonal as the scale. */
 function readTransform(out, record)
 {
-    vec3.copy(out.position, record.position);
-    quat.copy(out.rotation, record.orientation);
+    // The typed arrays' own copy: gl-matrix's copy reads through element sites every caller shares, which box each
+    // double once they have seen other array types (about 160 KB a frame in Chrome for six avatars); set allocates nothing.
+    out.position.set(record.position);
+    out.rotation.set(record.orientation);
     out.scale[0] = record.scaleShear[0];
     out.scale[1] = record.scaleShear[4];
     out.scale[2] = record.scaleShear[8];
