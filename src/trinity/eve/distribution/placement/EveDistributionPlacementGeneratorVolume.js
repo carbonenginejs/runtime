@@ -230,12 +230,17 @@ export class EveDistributionPlacementGeneratorVolume extends IEveDistributionPla
   /**
    * Carbon Initialize (cpp:98-102): subscribe to the assigned volume's changes.
    *
-   * @implemented
+   * Fix (EveDistributionPlacementGeneratorVolume.cpp:98-102; Carbon known defect CE-477): Carbon subscribes without
+   * unsubscribing first, so after a SetVolume, or a second Initialize, the first callback is never removed and keeps
+   * requesting regeneration; ours removes it first, as SetVolume does.
+   *
+   * @adapted fixes CE-477: removes the held callback before subscribing
    * @carbon
    * @returns {boolean} Always true.
    */
   Initialize()
   {
+    this.RemoveVolumeCallbacks();
     this.AddVolumeCallbacks();
     return true;
   }

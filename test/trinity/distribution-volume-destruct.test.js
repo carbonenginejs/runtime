@@ -30,26 +30,18 @@ for (const hydrated of [false, true])
   });
 }
 
-test("native duplicate acquisition leaves an overwritten subscription outside destructor reach", () =>
+test("Initialize after SetVolume holds one subscription, which teardown removes (CE-477 fixed)", () =>
 {
   const volume = new EveSphereVolume(), generator = new EveDistributionPlacementGeneratorVolume();
   generator.SetVolume(volume);
-  const overwritten = generator._volumeCallbackID;
   generator.Initialize();
-  assert.equal(volume._callbacks.size, 2);
-  try
-  {
-    blue.desMan.FinalDelete(generator);
-    blue.desMan.FinalDelete(generator);
-    assert.equal(volume._callbacks.size, 1);
-    generator._isRequestingRegeneration = false;
-    volume.OnModified("radius");
-    assert.equal(generator.IsRequestingRegeneration(), true);
-  }
-  finally
-  {
-    volume.UnregisterForChanges(overwritten);
-  }
+  assert.equal(volume._callbacks.size, 1);
+  blue.desMan.FinalDelete(generator);
+  blue.desMan.FinalDelete(generator);
+  assert.equal(volume._callbacks.size, 0);
+  generator._isRequestingRegeneration = false;
+  volume.OnModified("radius");
+  assert.equal(generator.IsRequestingRegeneration(), false);
 });
 
 test("SetVolume unsubscribes from the volume it held before subscribing to the next (cpp:26-31)", () =>
