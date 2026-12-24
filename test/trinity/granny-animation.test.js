@@ -561,7 +561,9 @@ test("a CMF file with no skeleton cleans up the layers and still tells its notif
 
   const empty = new TriGeometryRes();
   empty.ReadCMFFile({ skeletons: [], meshes: [], animations: [] });
+  // Prepared and good, as a loaded file is: the rebuild returns early for a data source that is not good (cpp:577-582).
   empty._SetPrepared(true);
+  empty._SetGood(true);
   animation.SetSharedGeometryRes(empty);
   assert.equal(animation.IsInitialized(), false);
   assert.deepEqual(told, [ empty ], "told once, with the new geometry");

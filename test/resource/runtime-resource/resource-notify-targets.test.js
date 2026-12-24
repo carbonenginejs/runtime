@@ -379,19 +379,20 @@ test("an effect with no acquired resource can still be destructed", () =>
 
 for (const slot of ["primary", "secondary"])
 {
-  test(`decoded ${slot} animation data can be destructed without a resource notification link`, () =>
+  test(`${slot === "primary" ? "decoded primary animation data" : "an empty secondary slot"} can be destructed without a resource notification link`, () =>
   {
     const animation = new Tr2GrannyAnimation();
-    const data = { models: [], animations: [] };
     if (slot === "primary")
     {
+      const data = { models: [], animations: [] };
       animation.SetGrannyResource(data);
       assert.equal(animation.grannyRes, data);
     }
     else
     {
-      assert.equal(animation.SetSecondaryGrannyResource("decoded", data), true);
-      assert.equal(animation._secondaryResources.get("decoded"), data);
+      // A secondary slot holds a TriGrannyRes (Tr2GrannyAnimation.h:180) or, emptied by expiry, null.
+      assert.equal(animation.SetSecondaryGrannyResource("empty", null), true);
+      assert.equal(animation._secondaryResources.get("empty"), null);
     }
     assert.deepEqual(blue.resMan.notify.GetByOwner(animation), []);
     assert.doesNotThrow(() => animation.Destruct());

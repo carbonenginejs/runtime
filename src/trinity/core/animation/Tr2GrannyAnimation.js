@@ -164,6 +164,34 @@ function isSlotGood(value, target)
   return resource ? resource.IsGood(target) : true;
 }
 
+/**
+ * Carbon: GetSecondaryFileInfo (Tr2GrannyAnimation.cpp:155-170), file-local there: a secondary's granny file once it
+ * is prepared, logging a prepared one that holds no file; null while it is not prepared.
+ *
+ * @adapted JavaScript has no Granny SDK: a TriGrannyRes answers its decoded gr2 read for GrannyGetFileInfo, and a
+ *   slot may also hold decoded data handed in, which is its own file, or a TriGeometryRes, which answers its shared
+ *   projection as GetFileInfo does
+ * @param {string} grannyResPath The secondary's path, for the log.
+ * @param {*} grannyPtr The secondary slot.
+ * @returns {object|null} The secondary's gr2 read, or null.
+ */
+function GetSecondaryFileInfo(grannyResPath, grannyPtr)
+{
+  if (!isSlotPrepared(grannyPtr))
+  {
+    return null;
+  }
+
+  const granny = BeClasses.DynamicCast(grannyPtr, TriGrannyRes);
+  const geometry = BeClasses.DynamicCast(grannyPtr, TriGeometryRes);
+  const fi = granny ? granny.GetGrannyFile() : geometry ? geometry.GetGrannySharedInfo() : grannyPtr;
+  if (!fi)
+  {
+    CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "'%s' is not a valid Granny file", grannyResPath);
+  }
+  return fi;
+}
+
 
 /** Tr2GrannyAnimation (trinityCore) - promoted from generated; shapeHash 056bad2a. */
 @be.define({
@@ -775,21 +803,36 @@ export class Tr2GrannyAnimation extends IInitialize
   /**
    * The granny file the gr2 branch animates, or null.
    *
-   * Carbon `GetFileInfo` (cpp:367-389): a standalone resource answers its own
-   * file; geometry borrowed from the mesh answers its `GetGrannyInfo()`, which
-   * is null when that geometry was read from a CMF file. Adapted because a
-   * standalone resource is a decoded payload rather than a granny_file.
+   * Carbon `GetFileInfo` (cpp:367-391): a standalone resource answers its own file and logs one that holds none;
+   * geometry borrowed from the mesh answers its granny file silently.
    *
-   * @adapted JavaScript has no Granny SDK: answers the decoded gr2 read, where Carbon answers a granny_file_info; an
-   *   invalid standalone file answers null without Carbon's "is not a valid Granny file" error, and a read with no
-   *   animations array answers null
+   * @adapted JavaScript has no Granny SDK: a TriGrannyRes answers its decoded gr2 read for GrannyGetFileInfo, decoded
+   *   data handed in as the primary is its own file, and borrowed geometry answers its shared projection
+   *   (GetGrannySharedInfo), which the sampler reads, where Carbon answers GetGrannyInfo
    * @returns {object|null} The gr2 read.
    * @carbon
    */
   GetFileInfo()
   {
-    if (this.grannyRes) return this._getSource(this.grannyRes);
-    if (this._geometryRes) return this._getSource(this._geometryRes);
+    if (this.grannyRes)
+    {
+      // A standalone file is supposed to have an animation track, so a missing one is reported (cpp:372-379), under
+      // the path it was loaded or attached from: Carbon's m_resPath, the only source of its m_grannyRes (cpp:331-333).
+      const granny = BeClasses.DynamicCast(this.grannyRes, TriGrannyRes);
+      const fi = granny ? granny.GetGrannyFile() : this.grannyRes;
+      if (!fi)
+      {
+        CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "'%s' is not a valid Granny file", this.resPath_ || this._attachedPath);
+      }
+      return fi;
+    }
+
+    // Shared geometry may have no animation, or its file may not be loaded yet: no log (cpp:382-387).
+    if (this._geometryRes)
+    {
+      return this._geometryRes.GetGrannySharedInfo();
+    }
+
     return null;
   }
 
@@ -842,37 +885,75 @@ export class Tr2GrannyAnimation extends IInitialize
    * @returns {boolean} Whether the rig is initialized.
    * @adapted JavaScript has no Granny SDK: the pose is built from the decoded payload, and the bounds cache is
    *   invalidated here with the rest of the rig state Carbon's Cleanup clears; resource is optional, and whether the
-   *   rig is initialized is returned where Carbon returns nothing; a secondary resource or a primary with no data
-   *   returns without Carbon's "not found or not a valid" error, and there is no IsGood test of the data source; a
-   *   skeleton with no bones fails; the CMF branch does not consume the layer queues; the pose is pumped with Update( 0
-   *   ) whether or not there is a geometry resource, and not at all for a CMF file with no skeleton; model, mesh
-   *   binding and skeleton fields are read under either casing; fixes Carbon known defect CE-412: a secondary's arrival
-   *   plays the queued requests once the rig is built and every secondary is prepared
+   *   rig is initialized is returned where Carbon returns nothing; a secondary's "not found or not a valid" data test
+   *   applies to a TriGrannyRes, and the data source's IsGood test counts decoded data handed in as good; model and
+   *   bone-binding names, and the meshBindings, meshes and boneBindings the mesh bone mapping reads, are read under
+   *   either casing; the CMF branch does not consume the layer queues; the pose is pumped with Update( 0 ) whether or
+   *   not there is a geometry resource, and not at all for a CMF file with no skeleton; fixes Carbon known defect
+   *   CE-412: a secondary's arrival plays the queued requests once the rig is built and every secondary is prepared
    * @carbon
    */
   RebuildCachedData(resource)
   {
     // Notify-target path (Tr2GrannyAnimation.cpp:513-548): the borrowed geometry rebuilds nothing once the rig is
-    // built, and a resource that is neither member (a secondary) is not the rig's.
-    // Fix (Tr2GrannyAnimation.cpp:520-548, :683-687; Carbon known defect CE-412): Carbon's secondary arrival drains no
-    // layer queue, so a play queued while only a secondary was unprepared waits until the primary rebuilds; the port
-    // drains the base layer's and each layer's queue when a secondary arrives, the rig is built and every secondary is
-    // prepared, as the primary's rebuild does.
+    // built, and a secondary's arrival does not rebuild the rig.
     if (resource !== undefined)
     {
       if (resource === this._geometryRes && this._initialized) return this._initialized;
       if (resource !== this.grannyRes && resource !== this._geometryRes)
       {
-        let prepared = this._initialized;
-        for (const secondary of this._secondaryResources.values()) prepared = prepared && isSlotPrepared(secondary);
-        if (prepared)
+        for (const [ path, secondary ] of this._secondaryResources)
         {
-          this._baseLayer.ConsumeAnimationQueue(this);
-          for (const layer of this._orderedLayers) layer.ConsumeAnimationQueue(this);
+          if (resource !== secondary) continue;
+
+          // cpp:526-543: a secondary that arrives without its data is reported.
+          const granny = BeClasses.DynamicCast(secondary, TriGrannyRes);
+          if (granny && !(granny.IsUsingCMF() ? granny.GetCMFData() : granny.GetGrannyFile()))
+          {
+            CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), granny.IsUsingCMF()
+              ? "'%s' not found or not a valid CMF file" : "'%s' not found or not a valid Granny file", path);
+          }
+
+          // Fix (Tr2GrannyAnimation.cpp:520-548, :683-687; Carbon known defect CE-412): Carbon's secondary arrival drains
+          // no layer queue, so a play queued while only a secondary was unprepared waits until the primary rebuilds;
+          // the port drains the base layer's and each layer's queue when a secondary arrives, the rig is built and every
+          // secondary is prepared, as the primary's rebuild does.
+          let prepared = this._initialized;
+          for (const held of this._secondaryResources.values()) prepared = prepared && isSlotPrepared(held);
+          if (prepared)
+          {
+            this._baseLayer.ConsumeAnimationQueue(this);
+            for (const layer of this._orderedLayers) layer.ConsumeAnimationQueue(this);
+          }
+          return this._initialized;
         }
+      }
+    }
+
+    // cpp:550-553.
+    if (!this.grannyRes && !this._geometryRes) return this._initialized;
+
+    // cpp:555-575: a primary that arrives without its data is reported under the path it was loaded or attached from,
+    // and nothing is rebuilt. Only a TriGrannyRes primary notifies, so this runs only for one.
+    if (resource === this.grannyRes)
+    {
+      if (this.grannyRes.IsUsingCMF())
+      {
+        if (!this.grannyRes.GetCMFData())
+        {
+          CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "'%s' not found or not a valid CMF file", this.resPath_ || this._attachedPath);
+          return this._initialized;
+        }
+      }
+      else if (!this.grannyRes.GetGrannyFile())
+      {
+        CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "'%s' not found or not a valid Granny file", this.resPath_ || this._attachedPath);
         return this._initialized;
       }
     }
+
+    // cpp:577-582: the data source's DoPrepare may have returned early, so a source that is not good rebuilds nothing.
+    if (!isSlotGood(this.grannyRes ?? this._geometryRes, this)) return this._initialized;
     // The notify targets hear of the resource that changed (cpp:697, :840); called directly, of the one rebuilt from.
     const changed = resource ?? this.grannyRes ?? this._geometryRes;
     this._runtimeModel = null;
@@ -1439,8 +1520,8 @@ export class Tr2GrannyAnimation extends IInitialize
    *
    * @adapted Notification links go through SetSecondaryGrannyResource. A path
    *   first attached as an ordinary geometry reloads as one; any other takes
-   *   Carbon's "raw" route (cpp:354). _getSource reads a TriGrannyRes and an
-   *   ordinary geometry alike.
+   *   Carbon's "raw" route (cpp:354). GetSecondaryFileInfo reads a TriGrannyRes
+   *   and an ordinary geometry alike.
    * @param {string} path Secondary clip path.
    * @returns {boolean} Whether the slot was set.
    * @carbon
@@ -2027,19 +2108,19 @@ export class Tr2GrannyAnimation extends IInitialize
   }
 
   /**
-   * Carbon method GetSecondaryAnimationName (MAP_METHOD_AND_WRAP).
+   * Carbon method GetSecondaryAnimationName (MAP_METHOD_AND_WRAP; Tr2GrannyAnimation.cpp:1288-1297): the secondary
+   * resource's TriGrannyRes::GetAnimationName( index ), or "" for a path with no secondary.
    *
    * @param {string} resPath Path to the secondary resource file.
    * @param {number} index Index of the animation in that file.
-   * @returns {string} The animation's name, or "" when the file is not loaded.
-   * @adapted
+   * @returns {string} The animation's name, or "".
+   * @adapted a slot emptied by expiry (null, waiting to reload) or holding anything but a TriGrannyRes answers "", where
+   *   Carbon's slot always holds its resource
    */
   GetSecondaryAnimationName(resPath, index)
   {
-    const source = this._getSource(this._secondaryResources.get(String(resPath ?? "")));
-    if (!source) return "";
-
-    return getName(CjsGrannyCurves.getAnimations(source)[Number(index) || 0]);
+    const granny = BeClasses.DynamicCast(this._secondaryResources.get(resPath), TriGrannyRes);
+    return granny ? granny.GetAnimationName(index) : "";
   }
 
   /**
@@ -2120,28 +2201,43 @@ export class Tr2GrannyAnimation extends IInitialize
   /**
    * Carbon method GetAnimationNames (MAP_METHOD_AND_WRAP).
    *
-   * @returns {string[]} The names of the primary file's animations, then each loaded secondary file's.
-   * @adapted JavaScript has no Granny SDK: names are read from each resource's decoded payload; one path serves the CMF
-   *   and Granny branches, and a secondary is read without Carbon's IsPrepared test or its "is not a valid" error
+   * Carbon: Tr2GrannyAnimation::GetAnimationNames (Tr2GrannyAnimation.cpp:2313-2387).
+   *
+   * @returns {string[]} The names of the primary file's animations, then each prepared secondary file's.
+   * @adapted JavaScript has no Granny SDK: names are read from each decoded payload. One path serves Carbon's CMF and
+   *   Granny branches because the port's geometry reads a gr2 projection as CMF (TriGeometryRes.ReadGrannyFile), so a
+   *   CMF primary can have gr2 secondaries; the primary is read through _GetAnimationSource and each secondary through
+   *   GetSecondaryFileInfo
    */
   GetAnimationNames()
   {
     const names = [];
-    const append = resource =>
+    const copyNames = fi =>
     {
-      // A null slot is a path waiting to reload; Carbon skips it (cpp:188-192).
-      const source = this._getSource(resource);
-      if (!source) return;
-
-      for (const animation of CjsGrannyCurves.getAnimations(source))
+      for (const animation of CjsGrannyCurves.getAnimations(fi))
       {
         names.push(getName(animation));
       }
     };
-    append(this._GetAnimationSource());
-    for (const resource of this._secondaryResources.values())
+
+    const fi = this._GetAnimationSource();
+    if (fi)
     {
-      append(resource);
+      copyNames(fi);
+    }
+
+    // cpp:2364-2377: a slot that is null is skipped; GetSecondaryFileInfo answers null while one is not prepared.
+    for (const [ path, resource ] of this._secondaryResources)
+    {
+      if (resource === null)
+      {
+        continue;
+      }
+      const secondary = GetSecondaryFileInfo(path, resource);
+      if (secondary)
+      {
+        copyNames(secondary);
+      }
     }
     return names;
   }
@@ -2700,7 +2796,7 @@ export class Tr2GrannyAnimation extends IInitialize
     const holds = resource =>
     {
       const granny = BeClasses.DynamicCast(resource, TriGrannyRes);
-      const source = granny ? this._getSource(granny) : null;
+      const source = granny ? granny.GetGrannyFile() : null;
       return source !== null && CjsGrannyCurves.getAnimations(source).includes(animation) ? granny : null;
     };
     let granny = holds(this.grannyRes);
@@ -2738,22 +2834,37 @@ export class Tr2GrannyAnimation extends IInitialize
   _findAnimation(name)
   {
     const target = String(name ?? "");
-    // No file bound yet is no animation, not an error: the request queues by
-    // name until a file arrives, as Carbon's ConsumeAnimationQueue drains it
-    // on rebuild (cpp:662-666).
-    const find = resource =>
+    const find = fi => CjsGrannyCurves.getAnimations(fi).find(animation => getName(animation) === target);
+
+    // FindGrannyAnimationByName (cpp:215-219) and FindCMFAnimationByName (cpp:174-178): without a primary file there is
+    // no animation, and the secondaries are not searched. That is not an error: a play request waits in its layer's
+    // queue until the file arrives, and the rebuild's ConsumeAnimationQueue plays it (cpp:683-687, :826-830).
+    const fi = this._GetAnimationSource();
+    if (!fi)
     {
-      const source = this._getSource(resource);
-      return source ? CjsGrannyCurves.getAnimations(source).find(animation => getName(animation) === target) : undefined;
-    };
-    let animation = find(this._GetAnimationSource());
+      return null;
+    }
+
+    let animation = find(fi);
     if (animation)
     {
       return animation;
     }
-    for (const resource of this._secondaryResources.values())
+
+    // cpp:228-247 (CMF :188-208): a null slot is skipped, and each other secondary is read through
+    // GetSecondaryFileInfo, which answers null while it is not prepared.
+    for (const [ path, resource ] of this._secondaryResources)
     {
-      animation = find(resource);
+      if (resource === null)
+      {
+        continue;
+      }
+      const secondary = GetSecondaryFileInfo(path, resource);
+      if (!secondary)
+      {
+        continue;
+      }
+      animation = find(secondary);
       if (animation)
       {
         return animation;
@@ -2811,35 +2922,6 @@ export class Tr2GrannyAnimation extends IInitialize
     const names = Array.from(this._layers.keys()).sort(); // alloc: only when a layer is added or the layers are cleared.
     this._orderedLayers.length = 0;
     for (const name of names) this._orderedLayers.push(this._layers.get(name));
-  }
-
-  /**
-   * Unwraps a runtime resource or an already-decoded Granny source object.
-   * Source: trinity/trinity/Tr2GrannyAnimation.cpp:367-389
-   * Custom: decoded payloads represent native Granny file-info pointers; resource
-   * identity selects the required GetPayload method without probing its presence.
-   *
-   * @implemented
-   * @param {TriGrannyRes} resource Native resource whose retained Granny graph is inspected.
-   * @returns {object|null} The first object in the chain that holds an animations array, or null.
-   */
-  _getSource(resource)
-  {
-    const geometry = BeClasses.DynamicCast(resource, TriGeometryRes);
-    const granny = BeClasses.DynamicCast(resource, TriGrannyRes);
-    // A geometry read as Granny keeps granny_file_info; the sampler reads its shared projection.
-    let value = geometry ? (geometry.IsUsingCMF() ? geometry.GetGrannyInfo() : geometry.GetGrannySharedInfo()) : granny ? granny.GetGrannyFile() : resource;
-    const seen = new Set();
-    while (value && typeof value === "object" && !seen.has(value))
-    {
-      seen.add(value);
-      if (Array.isArray(value.animations) || Array.isArray(value.Animations))
-      {
-        return value;
-      }
-      value = value.json ?? value.Json ?? value.data ?? value.Data ?? value.value ?? value.Value ?? value.source ?? value.Source ?? value.fileInfo ?? value.FileInfo;
-    }
-    return null;
   }
 
   /**

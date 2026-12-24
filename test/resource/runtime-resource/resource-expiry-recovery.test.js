@@ -447,6 +447,8 @@ test("Initialize asks resMan for the raw resource, and the rig builds when it ar
   assert.equal(animation.IsInitialized(), false, "nothing to build from yet");
   assert.equal(run.manager.notify.GetByOwner(animation).length, 1);
 
+  // A loaded .gr2 is not CMF (TriGrannyRes.js:226); the rebuild tests the file it holds (Tr2GrannyAnimation.cpp:555-575).
+  pending._useCMF = false;
   pending._grannyFile = grannyFile();
   pending._SetPrepared(true);
   pending._SetGood(true);
@@ -498,7 +500,8 @@ test("shared geometry is left to its mesh, and Destruct stops every reload", t =
   shared.Destruct();
 
   const destroyed = new Tr2GrannyAnimation();
-  destroyed.SetSecondaryGrannyResource(CLIP, prepared(new TriGeometryRes(), CLIP));
+  // A secondary slot holds a TriGrannyRes, as Carbon's m_secondaryGrannyRes (Tr2GrannyAnimation.h:180; loaded at cpp:354).
+  destroyed.SetSecondaryGrannyResource(CLIP, prepared(new TriGrannyRes(), CLIP));
   destroyed.Destruct();
   destroyed.Update(0.1);
   assert.deepEqual(run.acquired, []);
