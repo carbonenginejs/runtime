@@ -99,7 +99,10 @@ export class Tr2EffectStageInput
   // sampler-index constant (Tr2EffectDescription.cpp:623-626). An effect that
   // authors defaults for only some of its constants makes them differ. Carbon
   // asserts `constantSize >= constantDefaultValueSize`; a blob longer than the
-  // constants breaks it, and the buffer is still `constantSize` bytes.
+  // buffer breaks it, and the buffer is still `constantSize` bytes. Upstream
+  // trinity 68e0730e7 rounds `constantSize` up to whole 16-byte registers
+  // before either mirror is made, which leaves room for defaults that end at a
+  // register's end.
   //
   // It lives here rather than in a consumer because it is arithmetic over this
   // object's own constants and gives every backend the same answer. A backend
@@ -108,9 +111,9 @@ export class Tr2EffectStageInput
 
   /**
    * The byte size a constant buffer must have to hold every declared constant: Carbon's constantSize
-   * (Tr2Effect.cpp:1830).
+   * (Tr2Effect.cpp:1830), rounded up to whole 16-byte registers as upstream trinity 68e0730e7 does.
    *
-   * @returns {number} The largest constant end offset in bytes, or 0 without constants.
+   * @returns {number} The largest constant end offset in bytes, rounded up to a multiple of 16; 0 without constants.
    */
   GetConstantBufferSize()
   {
@@ -121,7 +124,7 @@ export class Tr2EffectStageInput
       size = Math.max(size, constant.offset + constant.size);
     }
 
-    return size;
+    return (size + 15) & ~15;
   }
 
   /**

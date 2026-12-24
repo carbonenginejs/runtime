@@ -770,7 +770,7 @@ export class Tr2Effect extends Tr2Material
    *
    * Fix (Tr2Effect.cpp:1848-1851, :1884, :1934; Carbon known defect CE-458): Carbon copies every default byte after an
    * assert that release builds drop, so a default blob longer than constantSize overruns the buffer; the port copies
-   * at most constantSize bytes.
+   * at most constantSize bytes. constantSize is rounded up to whole registers, as upstream trinity 68e0730e7 does.
    *
    * @adapted not yet ported: rerouting into the mirror, the bindless fallback-texture and sampler constants, and
    *   AddLoddable for a constant bound to a resource. The descriptor, context and shader-type arguments are gone, and
@@ -2533,7 +2533,7 @@ export class Tr2Effect extends Tr2Material
     {
       const parameter = new Tr2Vector4Parameter();
       parameter.name = name;
-      parameter.value = Tr2Effect.readVector4(constant, constantValues, 0);
+      parameter.value = Tr2Effect.readVector4(constant, constantValues);
       return parameter;
     }
     const parameter = new Tr2FloatParameter();
@@ -2645,14 +2645,13 @@ export class Tr2Effect extends Tr2Material
   }
 
   /**
-   * Reads the shader-authored default vec4 for one element of a constant out of the stage's constantValues (16 bytes per element), or from the constant's inline value when it has one.
+   * Reads the shader-authored default vec4 of a constant out of the stage's constantValues, or from the constant's inline value when it has one.
    *
    * @param {object} constant The reflected constant.
    * @param {ArrayBufferView} values The stage's constant default values.
-   * @param element zero-based array element index; ignored when the constant carries an inline value
    * @returns {vec4} a newly allocated vector; components outside the buffer stay 0
    */
-  static readVector4(constant, values, element)
+  static readVector4(constant, values)
   {
     if (constant.value && typeof constant.value.length === "number")
     {
@@ -2662,7 +2661,7 @@ export class Tr2Effect extends Tr2Material
     if (ArrayBuffer.isView(values))
     {
       const view = new DataView(values.buffer, values.byteOffset, values.byteLength);
-      const offset = Number(constant.offset ?? 0) + element * 16;
+      const offset = Number(constant.offset ?? 0);
       for (let i = 0; i < 4; i++)
       {
         const componentOffset = offset + i * 4;

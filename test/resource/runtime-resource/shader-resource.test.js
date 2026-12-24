@@ -321,10 +321,11 @@ test("stage input sizes its constant buffer from every constant, not from the de
   assert.ok(stage.GetConstantBufferSize() >= stage.constantValueSize);
 });
 
-test("stage input reports Carbon's constant buffer size, the largest constant end", () =>
+test("stage input reports Carbon's constant buffer size, the largest constant end in whole registers", () =>
 {
   // Tr2Effect.cpp:1830 sizes the buffer from the constants alone; a longer
-  // default blob does not grow it (Carbon known defect CE-458).
+  // default blob does not grow it (Carbon known defect CE-458). Upstream trinity
+  // 68e0730e7 rounds the size up to whole 16-byte registers.
   const stage = Object.assign(new Tr2EffectStageInput(), {
     stageType: 1,
     exists: true,
@@ -333,6 +334,8 @@ test("stage input reports Carbon's constant buffer size, the largest constant en
   });
 
   assert.equal(stage.GetConstantBufferSize(), 16);
+  stage.constants = [ { name: "B", offset: 16, size: 4, type: 0, dimension: 1, elements: 0 } ];
+  assert.equal(stage.GetConstantBufferSize(), 32, "a scalar ending at byte 20 takes its whole register");
   assert.equal(Tr2EffectStageInput.createEmpty(1).GetConstantBufferSize(), 0);
 });
 
