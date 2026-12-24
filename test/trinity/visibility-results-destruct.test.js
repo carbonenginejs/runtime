@@ -16,9 +16,8 @@ test("visibility result destruction clears its events without destroying shared 
   {
     results.Destruct();
     assert.equal(results.GetNumVisibilityEvents(), 0);
-    assert.deepEqual(results.GetEvents(), []);
+    assert.equal(results.GetEvents(), retained, "the set's own list, its record kept for reuse");
     assert.deepEqual(peer.GetEvents(), [event]);
-    assert.deepEqual(retained, [event]);
     assert.equal(destroyUserData.mock.callCount(), 0);
   }
   peer.Destruct();

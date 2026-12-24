@@ -60,15 +60,17 @@ export class Tr2VisibilityResults extends IRoot
   }
 
   /**
-   * Returns a detached container view of the current visibility events.
+   * Returns the event list itself, as Carbon returns a const reference to m_events (Tr2VisibilityResults.h:31-34).
+   * A caller reads its first GetNumVisibilityEvents() records and changes none.
    *
-   * @returns {Array<object>} A copy of the event list.
-   * @adapted JavaScript has no const references: answers a copy of the list
+   * @returns {Array<Tr2VisibilityEvent>} The kept event records.
+   * @adapted the list keeps the records Clear left behind for reuse, so it can be longer than the set: the count
+   *   is GetNumVisibilityEvents(), the vector's size.
    * @carbon
    */
   GetEvents()
   {
-    return this._events.slice(0, this._eventCount);
+    return this._events;
   }
 
   /**

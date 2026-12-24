@@ -20,7 +20,7 @@ test("Tr2VisibilityResults copies each event and keeps its records across Clear,
 
   results.Clear();
   assert.equal(results.GetNumVisibilityEvents(), 0);
-  assert.deepEqual(results.GetEvents(), []);
+  assert.equal(results.GetEvents()[0], stored, "Clear keeps the record in the list");
   const query = new Tr2VisibilityEvent();
   query.eventType = Tr2VisibilityEvent.EventType.QUERY_BEGIN;
   results.AddVisibilityEvent(query);

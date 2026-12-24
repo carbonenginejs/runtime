@@ -858,11 +858,16 @@ test("Tr2VisibilityResults keeps native events transient", () =>
   assertEquals(results.GetNumVisibilityEvents(), 1);
   assert.deepEqual(results.GetEvents(), [event]);
 
-  const detached = results.GetEvents();
-  detached.length = 0;
-  assertEquals(results.GetNumVisibilityEvents(), 1);
+  // The list itself, as Carbon's const reference: Clear empties the set and keeps the record for reuse.
+  const events = results.GetEvents();
+  assertEquals(results.GetEvents(), events);
   results.Clear();
   assertEquals(results.GetNumVisibilityEvents(), 0);
+  assertEquals(results.GetEvents(), events);
+  results.AddVisibilityEvent(event);
+  assertEquals(results.GetNumVisibilityEvents(), 1);
+  assertEquals(events.length, 1);
+  results.Clear();
   assertEquals(fieldRow(Tr2VisibilityResults, "events"), null);
   assertEquals(existsSync(new URL("../../src/trinity/generated/trinityCore/Tr2VisibilityResults.js", import.meta.url)), false);
 });
