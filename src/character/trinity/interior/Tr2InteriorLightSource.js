@@ -512,14 +512,14 @@ export class Tr2InteriorLightSource extends INotify
    *
    * @implemented
    * @param {object} frustum TriFrustum-shaped culler.
-   * @param {Float32Array} [outObjectToWorld] Receives the translation matrix.
+   * @param {Float32Array} outObjectToWorld Receives the translation matrix.
    * @returns {boolean}
    * @carbon
    */
-  IsInFrustum(frustum, outObjectToWorld = null)
+  IsInFrustum(frustum, outObjectToWorld)
   {
     if (!this.primaryLighting) return false;
-    if (outObjectToWorld) mat4.fromTranslation(outObjectToWorld, this.position);
+    mat4.fromTranslation(outObjectToWorld, this.position);
     return frustum.IsBoxVisible__BoundsMinMax(this._boundsMin, this._boundsMax);
   }
 

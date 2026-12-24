@@ -868,7 +868,7 @@ export class Tr2InteriorPlaceable extends IRoot
    */
   IsInFrustum(frustum, objectToWorld)
   {
-    const { vec3_0, vec3_1 } = Tr2InteriorPlaceable.scratch;
+    const scratch = Tr2InteriorPlaceable.scratch, vec3_0 = scratch.vec3_0, vec3_1 = scratch.vec3_1;
     if (!this.GetWorldBoundingBox(vec3_0, vec3_1)) return false;
 
     mat4.copy(objectToWorld, this.transform);

@@ -87,7 +87,7 @@ export class CjsSpaceInteriorPerAreaData extends Tr2PerObjectData
     const mask = constantTypeMask & Tr2PerObjectData.VertexFamilyMask;
     if (mask)
     {
-      const { float32_0 } = CjsSpaceInteriorPerAreaData.scratch;
+      const scratch = CjsSpaceInteriorPerAreaData.scratch, float32_0 = scratch.float32_0;
       const floats = this._jointCount * 12, last = CjsSpaceInteriorPerObjectData.JOINTS_LAST;
       const joints = this._jointTransforms, jointsLast = this._jointTransformsLast;
       for (let i = 0; i < floats; i++)

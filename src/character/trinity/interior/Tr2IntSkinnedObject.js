@@ -224,7 +224,7 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    */
   static transparentDepth(object, transform)
   {
-    const { vec3_0, vec3_1 } = Tr2IntSkinnedObject.scratch;
+    const scratch = Tr2IntSkinnedObject.scratch, vec3_0 = scratch.vec3_0, vec3_1 = scratch.vec3_1;
     vec3.set(vec3_0, 0, 0, 0);
     vec3.set(vec3_1, 0, 0, 0);
     object.GetLocalBoundingBox(vec3_0, vec3_1);
@@ -299,7 +299,7 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
     const data = Tr2PerObjectDataSkinned.alloc(accumulator, "Tr2InteriorPerObjectPSData");
     data.SetSkinningMatrices(this.skinningMatrixCount, this.GetSkinningMatrices());
     data.SetWorldMatrix(objectToWorldMatrix);
-    const { mat4_0 } = Tr2IntSkinnedObject.scratch;
+    const scratch = Tr2IntSkinnedObject.scratch, mat4_0 = scratch.mat4_0;
     mat4.identity(mat4_0);
     data.SetMirrorMatrix(mat4_0);
     data.ps.GetData().fill(0);
@@ -916,7 +916,7 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    */
   IsInFrustum(frustum, objectToWorld)
   {
-    const { vec3_0, vec3_1 } = Tr2IntSkinnedObject.scratch;
+    const scratch = Tr2IntSkinnedObject.scratch, vec3_0 = scratch.vec3_0, vec3_1 = scratch.vec3_1;
     if (!this.GetWorldBoundingBox(vec3_0, vec3_1)) return false;
 
     mat4.copy(objectToWorld, this.transform);

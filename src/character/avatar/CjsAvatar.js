@@ -813,8 +813,8 @@ export class CjsAvatar extends Tr2IntSkinnedObject
 
         for (let i = 0; i < this._layerParameters.length; i++)
         {
-            const { layer, animation, parameter } = this._layerParameters[i];
-            if (animation.animationEnabled) this.animationUpdater.SetLayerWeight(layer, parameter.value);
+            const entry = this._layerParameters[i];
+            if (entry.animation.animationEnabled) this.animationUpdater.SetLayerWeight(entry.layer, entry.parameter.value);
         }
 
         super.PrePhysicsUpdate(time);

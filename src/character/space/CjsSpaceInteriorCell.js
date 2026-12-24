@@ -180,7 +180,8 @@ export class CjsSpaceInteriorCell extends EveChildContainer
       return;
     }
 
-    const { set_0, mat4_0, vec3_0, corners_0, probes_0, weights_0 } = CjsSpaceInteriorCell.scratch;
+    const scratch = CjsSpaceInteriorCell.scratch, set_0 = scratch.set_0, mat4_0 = scratch.mat4_0, vec3_0 = scratch.vec3_0;
+    const corners_0 = scratch.corners_0, probes_0 = scratch.probes_0, weights_0 = scratch.weights_0;
     resource.GetProbeSet(0, set_0);
     const sx = set_0.resolutionX, sy = set_0.resolutionY, sz = set_0.resolutionZ, shData = set_0.shData;
     mat4.invert(mat4_0, this.localTransform);
@@ -357,7 +358,7 @@ export class CjsSpaceInteriorCell extends EveChildContainer
    */
   RebuildBoundingBox()
   {
-    const { mat4_0, vec3_0, vec3_1 } = CjsSpaceInteriorCell.scratch;
+    const scratch = CjsSpaceInteriorCell.scratch, mat4_0 = scratch.mat4_0, vec3_0 = scratch.vec3_0, vec3_1 = scratch.vec3_1;
     vec3.set(this._minBounds, Infinity, Infinity, Infinity);
     vec3.set(this._maxBounds, -Infinity, -Infinity, -Infinity);
     this._boundingBoxReady = false;

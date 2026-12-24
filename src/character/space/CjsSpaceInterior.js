@@ -671,7 +671,7 @@ export class CjsSpaceInterior extends IEveSpaceObject2
    */
   static getCellDistance(cell, point)
   {
-    const { vec3_4, vec3_5 } = CjsSpaceInterior.scratch;
+    const scratch = CjsSpaceInterior.scratch, vec3_4 = scratch.vec3_4, vec3_5 = scratch.vec3_5;
     if (!cell.GetBoundingBox(vec3_4, vec3_5)) return 0;
 
     let distance = point[0] - vec3_4[0];

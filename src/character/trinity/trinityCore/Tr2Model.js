@@ -126,12 +126,13 @@ export class Tr2Model extends IRoot
   GetBoundingBox(min, max)
   {
     if (this.IsLoading() || !this.meshes.length) return false;
-    const { vec3_0, vec3_1 } = Tr2Model.scratch;
+    const scratch = Tr2Model.scratch, vec3_0 = scratch.vec3_0, vec3_1 = scratch.vec3_1;
     vec3.set(vec3_0, Infinity, Infinity, Infinity);
     vec3.set(vec3_1, -Infinity, -Infinity, -Infinity);
-    for (const mesh of this.meshes)
+    const meshes = this.meshes;
+    for (let i = 0; i < meshes.length; i++)
     {
-      const bounds = mesh.GetBounds();
+      const bounds = meshes[i].GetBounds();
       if (!bounds) return false;
       vec3.min(vec3_0, vec3_0, bounds.min);
       vec3.max(vec3_1, vec3_1, bounds.max);

@@ -202,8 +202,10 @@ export class CjsAvatarStepComposeInputs extends TriRenderStep
         let loading = false, failed = "", path = CjsAvatarStepComposeInputs.getEffectFailed(entry.effect);
         if (path === null) loading = true;
         else failed = path;
-        for (const input of entry.inputs)
+        const inputs = entry.inputs;
+        for (let i = 0; i < inputs.length; i++)
         {
+            const input = inputs[i];
             if (input.provider !== null) continue;
             path = CjsAvatarStepComposeInputs.getTextureFailed(entry.effect.GetResourceByName(input.parameter));
             if (path === null) loading = true;

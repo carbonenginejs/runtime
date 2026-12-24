@@ -221,7 +221,7 @@ export class CjsSpaceInteriorDynamicRenderable extends EveSpaceObjectChild
       return;
     }
 
-    const { accumulator_0 } = CjsSpaceInteriorDynamicRenderable.scratch;
+    const scratch = CjsSpaceInteriorDynamicRenderable.scratch, accumulator_0 = scratch.accumulator_0;
     this._CommitAreas(accumulator_0, batchType, perObjectData);
     const list = accumulator_0.GetBatches();
     for (let i = list.length - 1; i >= 0; i--) batches.Commit(list[i]);
@@ -391,7 +391,7 @@ export class CjsSpaceInteriorDynamicRenderable extends EveSpaceObjectChild
    */
   _CommitDepthTechniqueTransparents(batches, perObjectData)
   {
-    const { accumulator_0 } = CjsSpaceInteriorDynamicRenderable.scratch;
+    const scratch = CjsSpaceInteriorDynamicRenderable.scratch, accumulator_0 = scratch.accumulator_0;
     this._CommitAreas(accumulator_0, TriBatchType.TRIBATCHTYPE_TRANSPARENT, perObjectData);
     const list = accumulator_0.GetBatches();
     for (let i = 0; i < list.length; i++)
@@ -434,7 +434,7 @@ export class CjsSpaceInteriorDynamicRenderable extends EveSpaceObjectChild
    */
   GetSortValue()
   {
-    const { vec3_0 } = CjsSpaceInteriorDynamicRenderable.scratch;
+    const scratch = CjsSpaceInteriorDynamicRenderable.scratch, vec3_0 = scratch.vec3_0;
     mat4.getTranslation(vec3_0, this._perObjectData.worldTransform);
     return vec3.distance(Tr2Renderer.GetViewPosition(), vec3_0);
   }
@@ -557,7 +557,7 @@ export class CjsSpaceInteriorDynamicRenderable extends EveSpaceObjectChild
     this._CommitAreas(batches, TriBatchType.TRIBATCHTYPE_OPAQUE, perObjectData);
     this._CommitAreas(batches, TriBatchType.TRIBATCHTYPE_DECAL, perObjectData);
 
-    const { accumulator_0 } = CjsSpaceInteriorDynamicRenderable.scratch;
+    const scratch = CjsSpaceInteriorDynamicRenderable.scratch, accumulator_0 = scratch.accumulator_0;
     this._CommitAreas(accumulator_0, TriBatchType.TRIBATCHTYPE_TRANSPARENT, perObjectData);
     const list = accumulator_0.GetBatches();
     for (let i = 0; i < list.length; i++)
