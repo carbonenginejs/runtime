@@ -88,35 +88,37 @@ export class TriRigidOrientation extends ITriQuaternionFunction
   states = new BlueList();
 
   /**
-   * Sorts torque keys, resets the sampling cursor and propagates initial states.
+   * Carbon TriRigidOrientation::Sort (cpp:182-221): sorts the torque keys, resets the sampling cursor and extrapolates
+   * each later key's initial velocity and orientation from the key before it.
    *
-   * @adapted TriVectorExponentialDecay and TriVectorExponentialDecayInteger are not ported: their sums are written
-   *   inline per axis, in doubles with Math.exp where Carbon calls powf(TRI_E, ...) on floats; mTauVector and
-   *   mTauConverter are locals created on each call where Carbon keeps members
+   * @adapted TriVectorExponentialDecay and TriVectorExponentialDecayInteger (TriMath.cpp:153-176) wait for the
+   *   math-carbon cutover: until then their sums are written inline per axis, in doubles with Math.exp where Carbon
+   *   calls powf(TRI_E, ...) on floats
    */
   Sort()
   {
     this.states.sort((a, b) => a.time - b.time);
     this._currentKey = 0;
-    const tau = vec3.create();
-    const converter = quat.create();
+
     for (let i = 1; i < this.states.length; i++)
     {
-      const current = this.states[i];
-      const previous = this.states[i - 1];
-      const elapsed = current.time - previous.time;
-      const decay = Math.exp(-this.drag * elapsed / this.I);
+      const cs = this.states[i];
+      const cs_1 = this.states[i - 1];
+      const time = cs.time - cs_1.time;
+      const decay = Math.exp(-this.drag * time / this.I);
       for (let axis = 0; axis < 3; axis++)
       {
-        const acceleration = previous.torque[axis];
-        const velocity = previous.omega0[axis];
-        current.omega0[axis] = acceleration / this.drag + (velocity - acceleration / this.drag) * decay;
-        tau[axis] = acceleration * elapsed / this.drag + this.I * (velocity * this.drag - acceleration) / (this.drag * this.drag) * (1 - decay);
+        const a = cs_1.torque[axis];
+        const v = cs_1.omega0[axis];
+        // TriVectorExponentialDecay( &cs->mOmega0, &cs_1->mOmega0, &cs_1->mTorque, mI, mDrag, time ).
+        cs.omega0[axis] = a / this.drag + (v - a / this.drag) * decay;
+        // TriVectorExponentialDecayInteger( &mTauVector, &ZeroVec, &cs_1->mOmega0, &cs_1->mTorque, mI, mDrag, time ).
+        this._tauVector[axis] = a * time / this.drag + this.I * (v * this.drag - a) / (this.drag * this.drag) * (1 - decay);
       }
-      quat.set(converter, tau[0], tau[1], tau[2], 0);
-      quat.exp(converter, converter);
-      // Carbon (row-vector): rot0 = previousRot0 * tauConverter - previous first.
-      quat.multiply(current.rot0, converter, previous.rot0);
+      quat.set(this._tauConverter, this._tauVector[0], this._tauVector[1], this._tauVector[2], 0);
+      quat.exp(this._tauConverter, this._tauConverter);
+      // Carbon (row-vector): cs->mRot0 = cs_1->mRot0 * mTauConverter - the previous key's orientation first.
+      quat.multiply(cs.rot0, this._tauConverter, cs_1.rot0);
     }
     if (this.states.length) quat.copy(this.value, this.states[0].rot0);
   }
@@ -179,7 +181,10 @@ export class TriRigidOrientation extends ITriQuaternionFunction
    * @param {number} time Seconds from the start.
    * @param {quat} out Receives the orientation.
    * @returns {quat} `out`.
-   * @adapted
+   * @adapted time comes first and the output last, where Carbon takes the output first: a departure of the JavaScript
+   *   curve interface, not a JavaScript limit; TriVectorExponentialDecayInteger (TriMath.cpp:153-164) waits for the
+   *   math-carbon cutover, so until then its sum is written inline per axis, in doubles with Math.exp where Carbon
+   *   calls powf(TRI_E, ...) on floats
    * @carbon
    */
   GetValueAt(time, out)
@@ -193,20 +198,21 @@ export class TriRigidOrientation extends ITriQuaternionFunction
     const elapsed = time - key.time;
     const decay = Math.exp(-this.drag * elapsed / this.I);
 
+    // TriVectorExponentialDecayInteger( &mTauVector, &ZeroVec, &mOmega0, &mTorque, mI, mDrag, elapsed ) (cpp:74-81).
     for (let axis = 0; axis < 3; axis++)
     {
       const acceleration = key.torque[axis];
       const velocity = key.omega0[axis];
 
-      ANGLE_SCRATCH[axis] = acceleration * elapsed / this.drag
+      this._tauVector[axis] = acceleration * elapsed / this.drag
         + this.I * (velocity * this.drag - acceleration) / (this.drag * this.drag) * (1 - decay);
     }
 
-    quat.set(CONVERTER_SCRATCH, ANGLE_SCRATCH[0], ANGLE_SCRATCH[1], ANGLE_SCRATCH[2], 0);
-    quat.exp(CONVERTER_SCRATCH, CONVERTER_SCRATCH);
+    quat.set(this._tauConverter, this._tauVector[0], this._tauVector[1], this._tauVector[2], 0);
+    quat.exp(this._tauConverter, this._tauConverter);
 
     // Carbon (row-vector): rot0 * converter, the key's orientation first.
-    return quat.multiply(out, CONVERTER_SCRATCH, key.rot0);
+    return quat.multiply(out, this._tauConverter, key.rot0);
   }
 
   /**
@@ -318,8 +324,20 @@ export class TriRigidOrientation extends ITriQuaternionFunction
   /** The index of the state key in use. */
   _currentKey = 0;
 
-}
+  /**
+   * Carbon `Vector3 mTauVector` (TriRigidOrientation.h:106): the integrated angle Sort and GetValueAt write.
+   *
+   * @carbon
+   */
+  _tauVector = vec3.create();
 
-const ANGLE_SCRATCH = vec3.create();
-const CONVERTER_SCRATCH = quat.create();
+  /**
+   * Carbon `Quaternion mTauConverter` (TriRigidOrientation.h:107): the pure quaternion of that angle, then its
+   * exponential.
+   *
+   * @carbon
+   */
+  _tauConverter = quat.create();
+
+}
 
