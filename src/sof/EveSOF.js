@@ -396,6 +396,14 @@ export class EveSOF extends IRoot
   _existingFilesCache = new Map();
 
   /**
+   * Ours: the values of each document a build inlines (`_LoadDocument`), by request key, kept so a later build reads
+   * them instead of loading and writing the file again. A document resMan cannot load is not kept. Cleared when the
+   * factory initializes and when its catalogue path changes.
+   * @type {Map<string, object>}
+   */
+  _documentValues = new Map();
+
+  /**
    * Custom promise-capable existence probe the asynchronous builds ask for texture inserts, and the lazy
    * builder for absent SOF data, or null. Catalogue files and the documents a build inlines load through resMan.
    * @type {Function|null}
@@ -501,6 +509,7 @@ export class EveSOF extends IRoot
         this._loadedDataPath = "";
         this._dataLoadRevision++;
         this._dataLoadOperations.clear();
+        this._documentValues.clear();
       }
       this._dataPath = path;
       this.dataMgr.SetSofLibraryBuilder(path ? null : this._sofLibraryBuilder);
@@ -740,6 +749,7 @@ export class EveSOF extends IRoot
   {
     this._paths = blue.paths;
     this._existingFilesCache.clear();
+    this._documentValues.clear();
     await this._EnsureCatalogReady();
     return this;
   }
@@ -1281,6 +1291,10 @@ export class EveSOF extends IRoot
    * Custom: callbacks let ordinary and modular builds share request-local
    * resolver state; neither callback may suspend while those bindings are set.
    *
+   * Ours: a document loaded once is kept (`_documentValues`). When resMan answers every document, nothing asks for
+   * existence and one callback both collects and builds, the build first runs over the documents kept; the first
+   * document it lacks turns that run into the collection pass, and the build runs again once the documents are loaded.
+   *
    * @param {function(): *} build The synchronous build, run once the documents and existence answers it asked
    *   for are loaded.
    * @param {function(): *} [collect=build] The synchronous pass that gathers those requests; its result is unused.
@@ -1295,6 +1309,89 @@ export class EveSOF extends IRoot
 
     const documentRequests = new Map();
     const existenceRequests = new Map();
+    if (loadChildren && loadObjects && !exists && collect === build)
+    {
+      const held = (path, role, context) =>
+      {
+        const values = this._documentValues.get(SofRequestKey(path, "values"));
+        if (values !== undefined) return values;
+        if (CollectSofRequest(documentRequests, path, "values", role, context) !== null) this._collectingResources = true;
+        return null;
+      };
+      let result;
+      try
+      {
+        this._childResourceResolver = (path, context) => held(path, "child", context);
+        this._objectResourceResolver = (path, context) => held(path, context.role || "object", context);
+        result = build();
+      }
+      finally
+      {
+        this._collectingResources = false;
+        this._childResourceResolver = null;
+        this._objectResourceResolver = null;
+      }
+      if (documentRequests.size === 0) return result;
+    }
+    else this._CollectResources(collect, loadChildren, loadObjects, exists, documentRequests, existenceRequests);
+
+    const existenceResults = new Map();
+    await Promise.all([
+      ...[ ...documentRequests.values() ].map(request => this._HoldDocument(request)),
+      ...[ ...existenceRequests.values() ].map(request => ResolveSofDependency(
+        () => exists(request.path, { role: request.role, output: request.output }),
+        request.path,
+        request.role,
+        existenceResults,
+        request.key
+      ))
+    ]);
+
+    const projectionPrevious = {
+      child: this._childResourceResolver,
+      object: this._objectResourceResolver,
+      exists: this._resourceExists,
+      allowFileCaching: this.allowFileCaching
+    };
+    try
+    {
+      if (loadChildren)
+      {
+        this._childResourceResolver = path => this._documentValues.get(SofRequestKey(path, "values")) ?? null;
+      }
+      if (loadObjects)
+      {
+        this._objectResourceResolver = path => this._documentValues.get(SofRequestKey(path, "values")) ?? null;
+      }
+      if (exists)
+      {
+        this.allowFileCaching = false;
+        this._resourceExists = path => existenceResults.get(SofRequestKey(path, "boolean")) === true;
+      }
+      return build();
+    }
+    finally
+    {
+      this._childResourceResolver = projectionPrevious.child;
+      this._objectResourceResolver = projectionPrevious.object;
+      this._resourceExists = projectionPrevious.exists;
+      this.allowFileCaching = projectionPrevious.allowFileCaching;
+    }
+  }
+
+  /**
+   * The collection pass: runs `collect` with resolvers that gather the documents and existence answers it asks for
+   * and answer null and false. A configured resolver is not asked in it.
+   *
+   * @param {function(): *} collect The synchronous pass; its result is unused.
+   * @param {boolean} loadChildren Whether resMan loads the children (no child resolver is configured).
+   * @param {boolean} loadObjects Whether resMan loads the other documents (no object resolver is configured).
+   * @param {Function|null} exists The asynchronous existence probe, or null.
+   * @param {Map<string, object>} documentRequests Takes the documents asked for, by request key.
+   * @param {Map<string, object>} existenceRequests Takes the existence questions asked, by request key.
+   */
+  _CollectResources(collect, loadChildren, loadObjects, exists, documentRequests, existenceRequests)
+  {
     const collectionPrevious = {
       child: this._childResourceResolver,
       object: this._objectResourceResolver,
@@ -1339,54 +1436,20 @@ export class EveSOF extends IRoot
       this._resourceExists = collectionPrevious.exists;
       this.allowFileCaching = collectionPrevious.allowFileCaching;
     }
+  }
 
-    const documentResults = new Map();
-    const existenceResults = new Map();
-    await Promise.all([
-      ...[ ...documentRequests.values() ].map(request => ResolveSofDocument(
-        () => this._LoadDocument(request.path),
-        documentResults,
-        request.key
-      )),
-      ...[ ...existenceRequests.values() ].map(request => ResolveSofDependency(
-        () => exists(request.path, { role: request.role, output: request.output }),
-        request.path,
-        request.role,
-        existenceResults,
-        request.key
-      ))
-    ]);
-
-    const projectionPrevious = {
-      child: this._childResourceResolver,
-      object: this._objectResourceResolver,
-      exists: this._resourceExists,
-      allowFileCaching: this.allowFileCaching
-    };
-    try
-    {
-      if (loadChildren)
-      {
-        this._childResourceResolver = path => documentResults.get(SofRequestKey(path, "values")) ?? null;
-      }
-      if (loadObjects)
-      {
-        this._objectResourceResolver = path => documentResults.get(SofRequestKey(path, "values")) ?? null;
-      }
-      if (exists)
-      {
-        this.allowFileCaching = false;
-        this._resourceExists = path => existenceResults.get(SofRequestKey(path, "boolean")) === true;
-      }
-      return build();
-    }
-    finally
-    {
-      this._childResourceResolver = projectionPrevious.child;
-      this._objectResourceResolver = projectionPrevious.object;
-      this._resourceExists = projectionPrevious.exists;
-      this.allowFileCaching = projectionPrevious.allowFileCaching;
-    }
+  /**
+   * Loads a document a build asked for and keeps its values (`_documentValues`), unless they are kept already or
+   * resMan cannot load it.
+   *
+   * @param {{key: string, path: string}} request The document's request.
+   * @returns {Promise<void>} Settles once the document is kept or found missing.
+   */
+  async _HoldDocument(request)
+  {
+    if (this._documentValues.has(request.key)) return;
+    const values = await this._LoadDocument(request.path);
+    if (values !== null) this._documentValues.set(request.key, values);
   }
 
   /**
@@ -6691,12 +6754,6 @@ async function ResolveSofDependency(load, path, role, results, resultKey = path)
  * @param {string} resultKey Its key in results.
  * @returns {Promise<*>} The document, or null when it could not be loaded.
  */
-async function ResolveSofDocument(load, results, resultKey)
-{
-  const value = await load();
-  results.set(resultKey, value);
-  return value;
-}
 
 
 // Native service exposure has no lifecycle interfaces or exposure parent.
