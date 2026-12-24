@@ -948,11 +948,13 @@ function sampleQuadraticCurve(out, curve, time, cycle, duration, knot)
         k2 = cycle ? (knot + count - 2) % count : knot === 0 ? 0 : Math.max(0, knot - 2),
         k1 = cycle ? (knot + count - 1) % count : knot === 0 ? 0 : knot - 1;
 
+    // The knot times are read as numbers (`+`): otherwise the times merged through the wrap branches below are boxed, a
+    // heap number each call (about 9 KB a frame for six avatars in Chrome).
     let
-        ti2 = knots[k2],
-        ti1 = knots[k1],
-        ti = knots[knot],
-        tiNext = knots[(knot + 1) % count],
+        ti2 = +knots[k2],
+        ti1 = +knots[k1],
+        ti = +knots[knot],
+        tiNext = +knots[(knot + 1) % count],
         localTime = time;
 
     if (ti2 > ti)
