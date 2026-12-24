@@ -329,22 +329,6 @@ function isSameBytecode(first, second)
 }
 
 /**
- * The 32-bit FNV-1a hash of a stage body, for the shader buckets.
- *
- * @param {Uint8Array} bytecode The stage body.
- * @returns {number} The hash.
- */
-function hashBytecode(bytecode)
-{
-  let hash = 0x811c9dc5;
-  for (let index = 0; index < bytecode.length; index += 1)
-  {
-    hash = Math.imul(hash ^ bytecode[index], 0x01000193);
-  }
-  return hash >>> 0;
-}
-
-/**
  * A canonical key for a stage's static sampler signature.
  *
  * Carbon compares `signature.samplers` and nothing else
@@ -357,28 +341,16 @@ function hashBytecode(bytecode)
  * @returns {string} Canonical identity.
  */
 /**
- * A canonical key for the backend block riding a stage's signature: FNV-1a over
- * its bytes, so two passes with the same bytecode and different blocks intern
- * as two shaders.
+ * A canonical key for the backend block riding a stage's signature, so two passes with the same bytecode and
+ * different blocks intern as two shaders: the key the block was read with (programBytesKey), its length and hash.
  *
- * @param {object|null} block `{ bytes, size }`, or nothing.
+ * @param {object|null} block `{ bytes, size, key }`, or nothing.
  * @returns {string} The key; empty for no block.
  */
 function backendBlockKey(block)
 {
   if (!block || !block.bytes.length) return "";
-
-  const bytes = block.bytes;
-
-  let hash = 0x811c9dc5;
-
-  for (let index = 0; index < bytes.length; index += 1)
-  {
-    hash ^= bytes[index];
-    hash = Math.imul(hash, 0x01000193) >>> 0;
-  }
-
-  return `${bytes.length}:${hash.toString(16)}`;
+  return block.key;
 }
 
 function samplerSignatureKey(samplers)
@@ -565,11 +537,13 @@ export class Tr2EffectStateManager
    *   block.
    * @param {number} stageType Carbon shader stage type.
    * @param {Uint8Array} bytecode Compiled stage body.
+   * @param {string} bytecodeKey The body's identity key, worked out where it was read (programBytesKey), in the place
+   *   of Carbon's size.
    * @param {object} [signature] Stage signature; only `samplers` participates.
    * @param {string} shaderPath The effect's path, the created shader's name.
    * @returns {number} Stable handle, or `Unknown` when the body is absent.
    */
-  static registerShader(stageType, bytecode, signature = null, shaderPath)
+  static registerShader(stageType, bytecode, bytecodeKey, signature = null, shaderPath)
   {
     if (!bytecode || bytecode.length === 0) return Tr2EffectStateManager.Unknown;
 
@@ -584,9 +558,10 @@ export class Tr2EffectStateManager
 
     // Fix (Tr2EffectStateManager.cpp:466-497; Carbon known defect CE-472): Carbon compares a new shader with every
     // registered one of its type, by size and a memcmp of the whole body, so each registration costs more as shaders
-    // accumulate; the port looks the candidates up by type, length, a hash of the bytes and the sampler key, and
-    // compares only those. The handle found is the one the scan found: the earliest registered match.
-    const bucketKey = `${type}|${bytecode.length}|${hashBytecode(bytecode)}|${samplerKey}`;
+    // accumulate; the port looks the candidates up by type, the body's key (its length and hash, worked out once where
+    // the body was read) and the sampler key, and compares only those. The handle found is the one the scan found: the
+    // earliest registered match.
+    const bucketKey = `${type}|${bytecodeKey}|${samplerKey}`;
     let bucket = shaderBuckets.get(bucketKey);
     if (bucket === undefined)
     {
@@ -813,9 +788,11 @@ export class Tr2EffectStateManager
           const stage = stageInputs[stageType];
           if (!stage.exists) continue;
 
+          const program = stage.sourceProgram;
           const handle = Tr2EffectStateManager.registerShader(
             stageType,
-            stage.sourceProgram ? stage.sourceProgram.bytes : null,
+            program ? program.bytes : null,
+            program ? program.bytesKey : "",
             stage.signature,
             effectPath
           );

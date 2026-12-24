@@ -2,6 +2,7 @@ import { CjsCarbonEffectFormat } from "../../formats/carbonEffect/index.js";
 import { effectHeader } from "../effect/effectHeader.js";
 import { shaderStageNames } from "../effect/shaderStageNames.js";
 import { Tr2EffectParameterAnnotation } from "../../shader/reflection/Tr2EffectParameterAnnotation.js";
+import { programBytesKey } from "../../shader/reflection/carbonRecordFields.js";
 import {
     CARBON_TYPED_VIEWS,
     CARBON_VIEW_FORMAT_ANNOTATION,
@@ -204,6 +205,7 @@ function describeBody(reader, permutationIndex, passUnits, backend)
                 stage.sourceProgram = {
                     ...stage.sourceProgram,
                     bytes,
+                    bytesKey: programBytesKey(bytes),
                     shaderSize: bytes.byteLength
                 };
             }

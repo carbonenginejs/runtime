@@ -6,6 +6,11 @@ import { ALResult, Tr2RenderContextALStub } from "../../npm/dist/trinityal/index
 import { Tr2EffectStateManager } from "../../npm/dist/trinity/shader/index.js";
 import { ShaderType } from "../../npm/dist/trinityal/consts/index.js";
 import { InitializeTrinityStub } from "../support/trinityStub.js";
+import { programBytesKey } from "../../npm/dist/resource/shader/reflection/carbonRecordFields.js";
+
+// registerShader takes the bytes' key that the effect read path works out (programBytesKey).
+const registerShader = (type, bytes, ...rest) => Tr2EffectStateManager.registerShader(type, bytes, bytes ? programBytesKey(bytes) : "", ...rest);
+
 
 // PickObject maps the pixel through the device, gTriDev->ScreenToProjection (ITr2PickableScene.cpp:52).
 InitializeTrinityStub();
@@ -18,7 +23,7 @@ InitializeTrinityStub();
 function registerProgram()
 {
   return Tr2EffectStateManager.registerShaderProgram([
-    Tr2EffectStateManager.registerShader(ShaderType.PIXEL_SHADER, new Uint8Array([ 0x9C, 1 ]))
+    registerShader(ShaderType.PIXEL_SHADER, new Uint8Array([ 0x9C, 1 ]))
   ]);
 }
 

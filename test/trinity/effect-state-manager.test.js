@@ -2,6 +2,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { Tr2EffectStateManager } from "../../npm/dist/trinity/shader/index.js";
+import { programBytesKey } from "../../npm/dist/resource/shader/reflection/carbonRecordFields.js";
+
+// registerShader takes the bytes' key that the effect read path works out (programBytesKey).
+const registerShader = (type, bytes, ...rest) => Tr2EffectStateManager.registerShader(type, bytes, bytes ? programBytesKey(bytes) : "", ...rest);
+
 
 const { RenderingMode } = Tr2EffectStateManager;
 
@@ -32,16 +37,16 @@ test("the first registered shader is handle 0, not 1", () =>
   // a handle for truthiness would discard the first shader ever registered.
   reset();
 
-  assert.equal(Tr2EffectStateManager.registerShader(VERTEX, body(1, 2, 3)), 0);
-  assert.equal(Tr2EffectStateManager.registerShader(PIXEL, body(4, 5, 6)), 1);
+  assert.equal(registerShader(VERTEX, body(1, 2, 3)), 0);
+  assert.equal(registerShader(PIXEL, body(4, 5, 6)), 1);
 });
 
 test("identical bodies collapse to one handle", () =>
 {
   reset();
 
-  const first = Tr2EffectStateManager.registerShader(VERTEX, body(1, 2, 3));
-  const second = Tr2EffectStateManager.registerShader(VERTEX, body(1, 2, 3));
+  const first = registerShader(VERTEX, body(1, 2, 3));
+  const second = registerShader(VERTEX, body(1, 2, 3));
 
   assert.equal(first, second);
   assert.equal(Tr2EffectStateManager.getShaderRecord(first).stageType, VERTEX);
@@ -51,8 +56,8 @@ test("the same body under a different stage type is a different shader", () =>
 {
   reset();
 
-  const vertex = Tr2EffectStateManager.registerShader(VERTEX, body(1, 2, 3));
-  const pixel = Tr2EffectStateManager.registerShader(PIXEL, body(1, 2, 3));
+  const vertex = registerShader(VERTEX, body(1, 2, 3));
+  const pixel = registerShader(PIXEL, body(1, 2, 3));
 
   assert.notEqual(vertex, pixel);
 });
@@ -61,10 +66,10 @@ test("bodies are compared by value, never by identity", () =>
 {
   reset();
 
-  const first = Tr2EffectStateManager.registerShader(VERTEX, body(9, 9, 9));
-  const sameBytes = Tr2EffectStateManager.registerShader(VERTEX, body(9, 9, 9));
-  const oneByteOff = Tr2EffectStateManager.registerShader(VERTEX, body(9, 9, 8));
-  const shorter = Tr2EffectStateManager.registerShader(VERTEX, body(9, 9));
+  const first = registerShader(VERTEX, body(9, 9, 9));
+  const sameBytes = registerShader(VERTEX, body(9, 9, 9));
+  const oneByteOff = registerShader(VERTEX, body(9, 9, 8));
+  const shorter = registerShader(VERTEX, body(9, 9));
 
   assert.equal(first, sameBytes);
   assert.notEqual(first, oneByteOff);
@@ -79,17 +84,17 @@ test("only the sampler signature participates in shader dedupe", () =>
   reset();
 
   const samplers = new Map([ [ 0, { filter: "linear" } ] ]);
-  const withRegisters = Tr2EffectStateManager.registerShader(
+  const withRegisters = registerShader(
     VERTEX,
     body(7, 7),
     { samplers, registers: [ "a" ] }
   );
-  const withOtherRegisters = Tr2EffectStateManager.registerShader(
+  const withOtherRegisters = registerShader(
     VERTEX,
     body(7, 7),
     { samplers, registers: [ "b", "c" ] }
   );
-  const withOtherSamplers = Tr2EffectStateManager.registerShader(
+  const withOtherSamplers = registerShader(
     VERTEX,
     body(7, 7),
     { samplers: new Map([ [ 0, { filter: "point" } ] ]) }
@@ -103,16 +108,16 @@ test("an absent body is refused rather than interned", () =>
 {
   reset();
 
-  assert.equal(Tr2EffectStateManager.registerShader(VERTEX, null), Tr2EffectStateManager.Unknown);
-  assert.equal(Tr2EffectStateManager.registerShader(VERTEX, body()), Tr2EffectStateManager.Unknown);
+  assert.equal(registerShader(VERTEX, null), Tr2EffectStateManager.Unknown);
+  assert.equal(registerShader(VERTEX, body()), Tr2EffectStateManager.Unknown);
 });
 
 test("a program is keyed on its exact ordered handle list", () =>
 {
   reset();
 
-  const vertex = Tr2EffectStateManager.registerShader(VERTEX, body(1));
-  const pixel = Tr2EffectStateManager.registerShader(PIXEL, body(2));
+  const vertex = registerShader(VERTEX, body(1));
+  const pixel = registerShader(PIXEL, body(2));
 
   const program = Tr2EffectStateManager.registerShaderProgram([ vertex, pixel ]);
 
@@ -127,7 +132,7 @@ test("a program over an unregistered or sentinel handle is refused", () =>
 {
   reset();
 
-  const vertex = Tr2EffectStateManager.registerShader(VERTEX, body(1));
+  const vertex = registerShader(VERTEX, body(1));
 
   assert.equal(
     Tr2EffectStateManager.registerShaderProgram([]),
@@ -257,7 +262,7 @@ test("device loss clears the shader tables and truncates render states", () =>
 {
   reset();
 
-  Tr2EffectStateManager.registerShader(VERTEX, body(1));
+  registerShader(VERTEX, body(1));
   Tr2EffectStateManager.registerRenderStateSetup(pass([ [ 22, 1 ] ]));
 
   Tr2EffectStateManager.releaseDeviceResources();

@@ -153,3 +153,21 @@ export function recordBytes(ref)
 {
   return ref && ref.bytes instanceof Uint8Array ? ref.bytes : new Uint8Array(0);
 }
+
+/**
+ * The identity key of a stage program's or backend block's bytes: their length and 32-bit FNV-1a hash. It is worked
+ * out once, where the bytes are read, and held on their record, so interning a shader looks the key up and never walks
+ * the bytes again (Tr2EffectStateManager.registerShader).
+ *
+ * @param {Uint8Array} bytes The bytes.
+ * @returns {string} The key.
+ */
+export function programBytesKey(bytes)
+{
+  let hash = 0x811c9dc5;
+  for (let index = 0; index < bytes.length; index += 1)
+  {
+    hash = Math.imul(hash ^ bytes[index], 0x01000193);
+  }
+  return `${bytes.length}:${hash >>> 0}`;
+}

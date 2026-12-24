@@ -7,6 +7,11 @@ import { test } from "node:test";
 import { Tr2EffectStateManager, Tr2Shader } from "../../npm/dist/trinity/shader/index.js";
 import { Tr2RenderContext } from "../../npm/dist/trinity/core/index.js";
 import { Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
+import { programBytesKey } from "../../npm/dist/resource/shader/reflection/carbonRecordFields.js";
+
+// registerShader takes the bytes' key that the effect read path works out (programBytesKey).
+const registerShader = (type, bytes, ...rest) => Tr2EffectStateManager.registerShader(type, bytes, bytes ? programBytesKey(bytes) : "", ...rest);
+
 
 const VERTEX = 0;
 const PIXEL = 1;
@@ -25,10 +30,10 @@ function stubContext()
 test("RegisterShaderProgramOverride swaps the original program's pixel shader for the override's", () =>
 {
   Tr2EffectStateManager.releaseDeviceResources();
-  const vertex = Tr2EffectStateManager.registerShader(VERTEX, new Uint8Array([ 0xA0, 1 ]));
-  const pixel = Tr2EffectStateManager.registerShader(PIXEL, new Uint8Array([ 0xA0, 2 ]));
-  const overrideVertex = Tr2EffectStateManager.registerShader(VERTEX, new Uint8Array([ 0xA0, 3 ]));
-  const overridePixel = Tr2EffectStateManager.registerShader(PIXEL, new Uint8Array([ 0xA0, 4 ]));
+  const vertex = registerShader(VERTEX, new Uint8Array([ 0xA0, 1 ]));
+  const pixel = registerShader(PIXEL, new Uint8Array([ 0xA0, 2 ]));
+  const overrideVertex = registerShader(VERTEX, new Uint8Array([ 0xA0, 3 ]));
+  const overridePixel = registerShader(PIXEL, new Uint8Array([ 0xA0, 4 ]));
   const original = Tr2EffectStateManager.registerShaderProgram([ vertex, pixel ]);
   const override = Tr2EffectStateManager.registerShaderProgram([ overrideVertex, overridePixel ]);
 
@@ -49,9 +54,9 @@ test("RegisterShaderProgramOverride swaps the original program's pixel shader fo
 test("Tr2Shader.ApplyShaderOverride applies the combined program of its pass and the override's technique 0 pass", () =>
 {
   Tr2EffectStateManager.releaseDeviceResources();
-  const vertex = Tr2EffectStateManager.registerShader(VERTEX, new Uint8Array([ 0xA1, 1 ]));
-  const pixel = Tr2EffectStateManager.registerShader(PIXEL, new Uint8Array([ 0xA1, 2 ]));
-  const overridePixel = Tr2EffectStateManager.registerShader(PIXEL, new Uint8Array([ 0xA1, 3 ]));
+  const vertex = registerShader(VERTEX, new Uint8Array([ 0xA1, 1 ]));
+  const pixel = registerShader(PIXEL, new Uint8Array([ 0xA1, 2 ]));
+  const overridePixel = registerShader(PIXEL, new Uint8Array([ 0xA1, 3 ]));
   const shader = new Tr2Shader();
   shader.effect = { techniques: [ { passes: [] }, { passes: [ { shaderProgram: 99 }, { shaderProgram: Tr2EffectStateManager.registerShaderProgram([ vertex, pixel ]) } ] } ] };
   const overrideShader = new Tr2Shader();
@@ -98,8 +103,8 @@ test("a registered shader keeps the effect path it was read from, as the name it
   Tr2EffectStateManager.releaseDeviceResources();
   const context = stubContext();
   const states = context.GetEffectStateManager();
-  const vertex = Tr2EffectStateManager.registerShader(VERTEX, new Uint8Array([ 0xA2, 1 ]), null, "res:/graphics/effect/a.fx");
-  const again = Tr2EffectStateManager.registerShader(VERTEX, new Uint8Array([ 0xA2, 1 ]), null, "res:/graphics/effect/b.fx");
+  const vertex = registerShader(VERTEX, new Uint8Array([ 0xA2, 1 ]), null, "res:/graphics/effect/a.fx");
+  const again = registerShader(VERTEX, new Uint8Array([ 0xA2, 1 ]), null, "res:/graphics/effect/b.fx");
   assert.equal(again, vertex, "the first registration's shader is shared");
 
   const names = [];

@@ -5,7 +5,7 @@ import {
 } from "#utils/is";
 import { requireShaderStageType, SHADER_STAGE_COUNT, ShaderStageType } from "./shaderStage.js";
 import { Tr2EffectStageInput } from "./Tr2EffectStageInput.js";
-import { recordBytes, toRecordBlob } from "./carbonRecordFields.js";
+import { programBytesKey, recordBytes, toRecordBlob } from "./carbonRecordFields.js";
 import { CARBON_BACKEND_ENGINE_ID, peekBackendEngineId } from "../../format/carbonEffect/backendEngineId.js";
 import { readBackendBlock } from "../../format/carbonEffect/carbonEffectBackendBlock.js";
 import { readGlslBackendBlock } from "../../format/carbonEffect/glslBackendBlock.js";
@@ -122,8 +122,10 @@ export class Tr2Pass
     }
 
     pass.stageOrder = record.stages.map(stage => stage.type);
-    pass.backendBlock = record.backendBlock
-      ? { bytes: recordBytes(record.backendBlock), size: record.backendBlock.size }
+    // The block's identity key is worked out once here for the shader interning (Tr2EffectStateManager.registerShader).
+    const blockBytes = record.backendBlock ? recordBytes(record.backendBlock) : null;
+    pass.backendBlock = blockBytes
+      ? { bytes: blockBytes, size: record.backendBlock.size, key: programBytesKey(blockBytes) }
       : null;
 
     // THE BLOCK RIDES THE SIGNATURE, STILL UNINTERPRETED. Carbon's signature is

@@ -8,6 +8,7 @@ import { Tr2EffectConstant } from "./Tr2EffectConstant.js";
 import { Tr2EffectParameterAnnotation } from "./Tr2EffectParameterAnnotation.js";
 import { Tr2EffectResource } from "./Tr2EffectResource.js";
 import {
+  programBytesKey,
   recordBytes,
   recordRawBits,
   toRecordBlob,
@@ -152,9 +153,12 @@ export class Tr2EffectStageInput
       y: record.threadGroupSize[1],
       z: record.threadGroupSize[2]
     };
+    const bytes = copyBytes(recordBytes(record.shaderData));
     input.sourceProgram = {
       kind: "stage",
-      bytes: copyBytes(recordBytes(record.shaderData)),
+      bytes,
+      // The bytes' identity key, worked out once here for the shader interning (Tr2EffectStateManager.registerShader).
+      bytesKey: programBytesKey(bytes),
       shaderSize: record.shaderData.size,
       // Meaningful only at size zero, where the writer passes the word through
       // rather than interning. At any other size it is a live arena offset that

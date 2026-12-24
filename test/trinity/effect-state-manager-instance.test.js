@@ -10,9 +10,15 @@ import { ALResult } from "../../npm/dist/trinityal/index.js";
 import { Tr2RenderContextALWebgl2 } from "../../npm/dist/trinityal/webgl2/index.js";
 import { FakeWebgl2 } from "../trinityal/webgl2/fakeWebgl2.js";
 import { writeGlslBackendBlock } from "../../npm/dist/resource/format/carbonEffect/glslBackendBlock.js";
+import { programBytesKey } from "../../npm/dist/resource/shader/reflection/carbonRecordFields.js";
+
+// registerShader takes the bytes' key that the effect read path works out (programBytesKey).
+const registerShader = (type, bytes, ...rest) => Tr2EffectStateManager.registerShader(type, bytes, bytes ? programBytesKey(bytes) : "", ...rest);
+
 
 // An empty output list is what the emitter writes for a pass with no colour output.
-const noOutputs = { backendBlock: { bytes: writeGlslBackendBlock({ stages: { pixel: { stageOutputs: [] } } }) }, registers: [] };
+const noOutputsBlock = writeGlslBackendBlock({ stages: { pixel: { stageOutputs: [] } } });
+const noOutputs = { backendBlock: { bytes: noOutputsBlock, key: programBytesKey(noOutputsBlock) }, registers: [] };
 
 const { Unknown, RenderingMode } = Tr2EffectStateManager;
 
@@ -349,9 +355,9 @@ test("releasing the realized objects destroys the shaders, programs and layouts 
   context.SetRenderContextAL(al);
 
   const states = context.GetEffectStateManager();
-  const vertex = Tr2EffectStateManager.registerShader(ShaderType.VERTEX_SHADER, new Uint8Array([ 0xE5, 1 ]));
-  const pixel = Tr2EffectStateManager.registerShader(ShaderType.PIXEL_SHADER, new Uint8Array([ 0xE5, 2 ]));
-  const otherPixel = Tr2EffectStateManager.registerShader(ShaderType.PIXEL_SHADER, new Uint8Array([ 0xE5, 3 ]));
+  const vertex = registerShader(ShaderType.VERTEX_SHADER, new Uint8Array([ 0xE5, 1 ]));
+  const pixel = registerShader(ShaderType.PIXEL_SHADER, new Uint8Array([ 0xE5, 2 ]));
+  const otherPixel = registerShader(ShaderType.PIXEL_SHADER, new Uint8Array([ 0xE5, 3 ]));
   const program = states.GetShaderProgram(Tr2EffectStateManager.registerShaderProgram([ vertex, pixel ]));
   const other = states.GetShaderProgram(Tr2EffectStateManager.registerShaderProgram([ vertex, otherPixel ]));
 
@@ -411,9 +417,9 @@ test("a WebGL2 context's GL shaders and programs are deleted with the realized o
 
   const states = context.GetEffectStateManager();
   const glsl = source => new TextEncoder().encode(`#version 300 es\n${source}\nvoid main() {}\n`);
-  const vertex = Tr2EffectStateManager.registerShader(ShaderType.VERTEX_SHADER, glsl("// esm leak vs"));
-  const pixel = Tr2EffectStateManager.registerShader(ShaderType.PIXEL_SHADER, glsl("// esm leak ps a"), noOutputs);
-  const otherPixel = Tr2EffectStateManager.registerShader(ShaderType.PIXEL_SHADER, glsl("// esm leak ps b"), noOutputs);
+  const vertex = registerShader(ShaderType.VERTEX_SHADER, glsl("// esm leak vs"));
+  const pixel = registerShader(ShaderType.PIXEL_SHADER, glsl("// esm leak ps a"), noOutputs);
+  const otherPixel = registerShader(ShaderType.PIXEL_SHADER, glsl("// esm leak ps b"), noOutputs);
   const count = name => calls.filter(call => call[0] === name).length;
   const before = { shaders: count("createShader"), programs: count("createProgram") };
 
@@ -460,8 +466,8 @@ test("a release through one context destroys every context's programs, so a reus
   first.ReleaseDeviceResources(TriStorageFlags.TRISTORAGE_ALL);
 
   const oldHandle = Tr2EffectStateManager.registerShaderProgram([
-    Tr2EffectStateManager.registerShader(ShaderType.VERTEX_SHADER, new Uint8Array([ 0xE6, 1 ])),
-    Tr2EffectStateManager.registerShader(ShaderType.PIXEL_SHADER, new Uint8Array([ 0xE6, 2 ]))
+    registerShader(ShaderType.VERTEX_SHADER, new Uint8Array([ 0xE6, 1 ])),
+    registerShader(ShaderType.PIXEL_SHADER, new Uint8Array([ 0xE6, 2 ]))
   ]);
 
   first.GetShaderProgram(oldHandle);
@@ -476,8 +482,8 @@ test("a release through one context destroys every context's programs, so a reus
 
   for (const stage of staleStages) assert.equal(stage.IsValid(), false, "and so are its stages");
 
-  const newVertex = Tr2EffectStateManager.registerShader(ShaderType.VERTEX_SHADER, new Uint8Array([ 0xE6, 3 ]));
-  const newPixel = Tr2EffectStateManager.registerShader(ShaderType.PIXEL_SHADER, new Uint8Array([ 0xE6, 4 ]));
+  const newVertex = registerShader(ShaderType.VERTEX_SHADER, new Uint8Array([ 0xE6, 3 ]));
+  const newPixel = registerShader(ShaderType.PIXEL_SHADER, new Uint8Array([ 0xE6, 4 ]));
   const newHandle = Tr2EffectStateManager.registerShaderProgram([ newVertex, newPixel ]);
 
   assert.equal(newHandle, oldHandle, "the release frees the number for reuse");
