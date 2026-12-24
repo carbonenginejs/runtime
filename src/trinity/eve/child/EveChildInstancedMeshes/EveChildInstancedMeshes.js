@@ -154,6 +154,9 @@ const AUDIO_WORLD_SCRATCH = mat4.create();
  * sizes instanceSpheres at AddMesh (cpp:636), JS fills it lazily. */
 const EMPTY_SPHERE = { center: vec3.create(), radius: 0 };
 
+/** The out record the per-frame damage walk hands _FindMeshByPartTag, Carbon's size_t* instance index. */
+const INSTANCE_INDEX = { value: 0 };
+
 /**
  * Returns the locator list of a part's own "damage" set, or null (Carbon
  * EveChildInstancedMeshes.cpp:12-22, file-local).
@@ -322,6 +325,12 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * @carbon
    * created on first damage through CreatePartDamageOverlay. */
   _partDamageOverlays = new Map();
+
+  /** The part tags of _partDamageOverlays in insertion order, beside the map for the per-frame walks. */
+  _partDamageTags = [];
+
+  /** The overlays of _partDamageOverlays, in the order of _partDamageTags. */
+  _partDamageOverlayList = [];
 
   /** The damage locator list the current part's owner record resolves against; set per part during the async update. */
   _partDamageLocators = null;
@@ -531,7 +540,8 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
     }
 
     // Carbon cpp:295-298: every part's damage overlay publishes its block.
-    for (const overlay of this._partDamageOverlays.values()) overlay.UpdateSyncronous(updateContext);
+    const damageOverlays = this._partDamageOverlayList;
+    for (let i = 0; i < damageOverlays.length; i++) damageOverlays[i].UpdateSyncronous(updateContext);
   }
 
   /**
@@ -671,14 +681,16 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
     // instance - local mesh sphere, world instance sphere, and the part's own
     // bind-pose damage locators. A part whose mesh is not loaded gets Carbon's
     // default owner info, which resolves no locators.
-    for (const [ partTag, overlay ] of this._partDamageOverlays)
+    const damageTags = this._partDamageTags, damageOverlays = this._partDamageOverlayList;
+    for (let i = 0; i < damageTags.length; i++)
     {
+      const partTag = damageTags[i], overlay = damageOverlays[i];
       const info = EveDamageOverlayOwnerInfo.Reset(EveChildInstancedMeshes._partOwnerInfo);
-      const found = this._FindMeshByPartTag(partTag);
-      const geometry = found ? found.mesh.GetGeometryResource() : null;
+      const found = this._FindMeshByPartTag(partTag, INSTANCE_INDEX);
+      const geometry = found ? found.GetGeometryResource() : null;
       if (geometry && geometry.IsGood(this))
       {
-        const meshData = geometry.GetMeshData(found.mesh.meshIndex);
+        const meshData = geometry.GetMeshData(found.meshIndex);
         if (meshData)
         {
           const minBounds = meshData.minBounds;
@@ -690,12 +702,12 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
             (minBounds[2] + maxBounds[2]) * 0.5,
             Math.sqrt(sizeX * sizeX + sizeY * sizeY + sizeZ * sizeZ) * 0.5);
         }
-        const worldSphere = found.mesh.instanceSpheres[found.instanceIndex] ?? EMPTY_SPHERE;
+        const worldSphere = found.instanceSpheres[INSTANCE_INDEX.value] ?? EMPTY_SPHERE;
         const frustum = updateContext.GetFrustum();
         info.estimatedPixelDiameter = Math.max(
           frustum.GetPixelSizeAccrossEst__CenterRadius(worldSphere.center, worldSphere.radius) * updateContext.GetInvLodFactor(), 0);
         info.isInFrustum = frustum.IsSphereVisible__CenterRadius(worldSphere.center, worldSphere.radius);
-        this._partDamageLocators = FindDamageLocators(found.mesh.ownedLocatorSets);
+        this._partDamageLocators = FindDamageLocators(found.ownedLocatorSets);
         info.getDamageLocatorPositionOS = this._getPartDamageLocatorPositionOS;
       }
       overlay.UpdateAsyncronous(updateContext, info, 0, false);
@@ -728,11 +740,12 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
 
       if (!mesh.overlayPods || mesh.overlayPods.length !== mesh.instances.length)
       {
-        mesh.overlayPods = Array.from({ length: mesh.instances.length }, () => ({
-          vs: RawData.create("EveSpaceObjectVSData"),
-          ps: RawData.create("EveSpaceObjectPSData"),
-          framePod: null
-        }));
+        // Each pod keeps the { vs, ps } record GetPerObjectData hands out as its frame pod.
+        mesh.overlayPods = Array.from({ length: mesh.instances.length }, () =>
+        {
+          const vs = RawData.create("EveSpaceObjectVSData"), ps = RawData.create("EveSpaceObjectPSData");
+          return { vs, ps, record: { vs, ps }, framePod: null };
+        });
       }
 
       for (let index = 0; index < mesh.instances.length; index++)
@@ -796,7 +809,9 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    */
   _HasAnyOwnOverlayEffects()
   {
-    return this.meshes.some(mesh => mesh.ownOverlayEffects.length !== 0);
+    const meshes = this.meshes;
+    for (let i = 0; i < meshes.length; i++) if (meshes[i].ownOverlayEffects.length !== 0) return true;
+    return false;
   }
 
   /**
@@ -807,7 +822,9 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    */
   _AnyMeshInheritsOverlayEffects()
   {
-    return this.meshes.some(mesh => mesh.inheritOverlayEffects);
+    const meshes = this.meshes;
+    for (let i = 0; i < meshes.length; i++) if (meshes[i].inheritOverlayEffects) return true;
+    return false;
   }
 
   /**
@@ -825,21 +842,25 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
 
   /**
    * Finds the mesh holding an instance of a part, and that instance's index
-   * (Carbon FindMeshByPartTag, cpp:1201-1218; the size_t* out-param becomes
-   * the returned record).
+   * (Carbon FindMeshByPartTag, cpp:1201-1218).
    *
+   * @adapted JavaScript passes no number by pointer: Carbon's size_t* out-param is a record whose value receives the index
    * @param {number} partTag The part tag to find.
-   * @returns {{mesh: EveChildInstancedMesh, instanceIndex: number}|null}
+   * @param {{value: number}|null} [instanceIndex] Receives the instance's index, or null.
+   * @returns {EveChildInstancedMesh|null} The mesh, or null.
    * @carbon
    */
-  _FindMeshByPartTag(partTag)
+  _FindMeshByPartTag(partTag, instanceIndex = null)
   {
     const meshes = this.meshes;
     for (let i = 0; i < meshes.length; i++)
     {
-      const mesh = meshes[i];
-      const instanceIndex = mesh.partTags.indexOf(partTag);
-      if (instanceIndex !== -1) return { mesh, instanceIndex };
+      const index = meshes[i].partTags.indexOf(partTag);
+      if (index !== -1)
+      {
+        if (instanceIndex !== null) instanceIndex.value = index;
+        return meshes[i];
+      }
     }
     return null;
   }
@@ -866,7 +887,9 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   _MeshHasDamageOverlays(mesh)
   {
     if (this._partDamageOverlays.size === 0) return false;
-    return mesh.partTags.some(tag => this._partDamageOverlays.has(tag));
+    const partTags = mesh.partTags;
+    for (let i = 0; i < partTags.length; i++) if (this._partDamageOverlays.has(partTags[i])) return true;
+    return false;
   }
 
   /**
@@ -1274,7 +1297,12 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
     }
     // Carbon cpp:738-742: the part's damage overlay goes with it, and the
     // owner re-merges without the part's locators.
-    this._partDamageOverlays.delete(tag);
+    if (this._partDamageOverlays.delete(tag))
+    {
+      const index = this._partDamageTags.indexOf(tag);
+      this._partDamageTags.splice(index, 1);
+      this._partDamageOverlayList.splice(index, 1);
+    }
     if (removedOwnedLocators && this.GetOwner())
     {
       this.GetOwner().InvalidateMergedLocators("structure");
@@ -1389,7 +1417,10 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   {
     if (!this._partDamageOverlays.has(partTag))
     {
-      this._partDamageOverlays.set(partTag, new EveDamageOverlay());
+      const overlay = new EveDamageOverlay();
+      this._partDamageOverlays.set(partTag, overlay);
+      this._partDamageTags.push(partTag);
+      this._partDamageOverlayList.push(overlay);
     }
   }
 
@@ -1404,7 +1435,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   GetPartArmorDamageShaderEffect(partTag)
   {
     const found = this._FindMeshByPartTag(partTag);
-    return found ? found.mesh.armorDamageShader : null;
+    return found ? found.armorDamageShader : null;
   }
 
   /**
@@ -1424,7 +1455,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   {
     const found = this._FindMeshByPartTag(partTag);
     if (!found) return false;
-    const locators = FindDamageLocators(found.mesh.ownedLocatorSets);
+    const locators = FindDamageLocators(found.ownedLocatorSets);
     if (!locators || index < 0 || index >= locators.length) return false;
     EveGetLocatorPose(position, direction, null, locators[index]);
     return true;
@@ -1810,9 +1841,9 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    *
    * @param {object|null} [_accumulator] The batch accumulator; unused.
    * @returns {{vs: object, ps: object}|null} The first overlay pod's records, or null when there are no overlay draws.
-   * @adapted Ours: the frame pod is a new { vs, ps } pair over the pod's persistent records, not an accumulator
-   *   allocation, so the accumulator is unused and optional and Carbon's return of the first pod on a failed allocation
-   *   is absent.
+   * @adapted Ours: the frame pod is the { vs, ps } record each pod keeps over its persistent records, not an
+   *   accumulator allocation, so the accumulator is unused and optional and Carbon's return of the first pod on a
+   *   failed allocation is absent.
    * @carbon
    */
   GetPerObjectData(_accumulator = null)
@@ -1840,7 +1871,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
       for (let j = 0; j < overlayPods.length; j++)
       {
         const pod = overlayPods[j];
-        pod.framePod = { vs: pod.vs, ps: pod.ps };
+        pod.framePod = pod.record;
         first ??= pod.framePod;
       }
     }
