@@ -20,8 +20,11 @@ test("maxTimeForPendingDeletes and maxPendingDeletes read and write the desMan's
     blue.classes.maxPendingDeletes = 20;
     assert.equal(desMan.maxPendingDeletes, 20);
 
-    // The write is the setting's, which the scheduler gives the desMan each Tick, so the next Tick keeps it.
+    // The write takes effect at once, as Carbon's row does, and goes into the setting the scheduler gives the desMan
+    // each Tick, so the next Tick keeps it.
     blue.classes.maxTimeForPendingDeletes = 3;
+    assert.equal(blue.classes.maxTimeForPendingDeletes, 3, "a read straight after the write returns it");
+    assert.equal(desMan.maxTimeForPendingDeletes, 3);
     assert.equal(blue.settings.GetValues().resources.desManMaxTimeForPendingDeletes, 3);
     blue.scheduler.Tick();
     assert.equal(desMan.maxTimeForPendingDeletes, 3);

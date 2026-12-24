@@ -416,8 +416,8 @@ export class BlueClasses extends IBlueClasses
   /**
    * `m_maxTimeForPendingDeletes( 1.0f )` (BlueClasses.cpp:241) [READWRITE]: the milliseconds a frame spends ending
    * pending deletes. Reading gives the desMan's, which ends them here (`CjsBlueDesMan.maxTimeForPendingDeletes`);
-   * writing records the wish in the setting `desManMaxTimeForPendingDeletes`, in the same milliseconds, which the
-   * scheduler gives the desMan each Tick, so the scheduler stays the one writer.
+   * writing sets it at once, as Carbon's row does, and in the setting `desManMaxTimeForPendingDeletes`, in the same
+   * milliseconds, which the scheduler gives the desMan each Tick, so the value stays.
    *
    * @adapted the desMan holds the value, so this reads the desMan's
    * @returns {number} Milliseconds.
@@ -430,12 +430,13 @@ export class BlueClasses extends IBlueClasses
   /**
    * Sets `maxTimeForPendingDeletes`.
    *
-   * @adapted the scheduler writes the desMan's value each Tick from its setting, so this writes the setting
+   * @adapted the scheduler writes the desMan's value each Tick from its setting, so this writes the setting too
    * @param {number} value Milliseconds.
    */
   set maxTimeForPendingDeletes(value)
   {
     setSettingValue("desManMaxTimeForPendingDeletes", value);
+    this.graph.desMan.maxTimeForPendingDeletes = value;
   }
 
   /**
