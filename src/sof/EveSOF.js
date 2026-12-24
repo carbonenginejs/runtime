@@ -1191,6 +1191,8 @@ export class EveSOF extends IRoot
     ensureSpaceObjectBuildFields(root.fields);
     // The parts' armor damage effects, shared within this part's build (EveSOF.h:56).
     this._BuildChildIntoDocument(document, root.fields, dna, tag, placement, options, new Map());
+    // The collection pass only gathers requests, and _ResolveResources discards its result.
+    if (this._collectingResources) return null;
     return document.ToValues(options);
   }
 
@@ -1561,6 +1563,8 @@ export class EveSOF extends IRoot
       this.SetupExtensionBuild(document, rootFields, armorDamageEffectCache, dna, options);
       const root = document.AddNode(typeName, rootFields);
       document.AddRoot("default", root);
+      // The collection pass only gathers requests, and _ResolveResources discards its result.
+      if (this._collectingResources) return null;
       return document.ToValues(options);
     }
 
@@ -1583,6 +1587,8 @@ export class EveSOF extends IRoot
     if (hasShipInterface) this.SetupBoosters(rootFields, dna);
     const root = document.AddNode(typeName, rootFields);
     document.AddRoot("default", root);
+    // The collection pass only gathers requests, and _ResolveResources discards its result.
+    if (this._collectingResources) return null;
     return document.ToValues(options);
   }
 
