@@ -63,7 +63,7 @@ export class TnyInputMan
 
   /**
    * Updates the consumers and ends the pump; made once, so a frame makes no closure.
-   * @type {Function}
+   * @type {() => void}
    */
   _runUpdate = () =>
   {
@@ -79,7 +79,7 @@ export class TnyInputMan
 
   /**
    * Ends the pump after a failed drain and passes its error on.
-   * @type {Function}
+   * @type {(error: *) => never}
    */
   _failUpdate = error =>
   {

@@ -632,7 +632,7 @@ export class VideoPlayer extends INotify
   /**
    * The watchdog's deadline: fails once the stall timeout has passed since the last progress, and otherwise waits out
    * the rest of it. Made once, so the deadline makes no closure.
-   * @type {Function}
+   * @type {() => void}
    */
   _onWatchdog = () =>
   {

@@ -19,7 +19,7 @@ export class TnyControllers
 
     /**
      * Gives the multi-effects listed beside the owner's own controllers; none by default.
-     * @type {Function}
+     * @type {() => Array<object>}
      */
     effects = () => [];
 
