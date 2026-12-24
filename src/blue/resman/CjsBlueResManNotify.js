@@ -1,5 +1,4 @@
 import { assertNonNegativeNumber } from "#utils/validation";
-import { CjsGraphState } from "#exposure/graph/CjsGraphState";
 
 /**
  * Tracks which owners listen to which resources, and dispatches their cached-data callbacks.
@@ -39,6 +38,9 @@ export class CjsBlueResManNotify
   /** Persistent owner/resource links, compacted during Update. */
   _targets = [];
 
+  /** Each owner's links, an array scanned for renewal: one lookup per renewal, holding nothing the links do not. */
+  _linksByOwner = new Map();
+
   /** Resource index, so dispatch and Clear(resource) never scan every link. */
   _targetsByResource = new Map();
 
@@ -60,30 +62,27 @@ export class CjsBlueResManNotify
    * @adapted Links live on the manager and expire because JavaScript cannot
    *   guarantee native destructor unregistration. Explicit teardown must still
    *   remove them. Revisit manager ownership once OnDestruct is guaranteed. A
-   *   repeated Add renews the link; Carbon asserts on it (cpp:265-273). The owner
-   *   keeps its links on its graph state (`CjsGraphState.resourceLinks`), where
-   *   KeepAlive renews them; each names the manager that made it, and a manager
-   *   reads only its own.
+   *   repeated Add renews the link; Carbon asserts on it (cpp:265-273).
    * @param {object} owner Owner implementing Carbon's two cached-data handlers and RemoveCachedData.
    * @param {BlueAsyncRes} resource Resource the owner holds.
    * @returns {void}
    */
   Add(owner, resource)
   {
-    const state = owner.__cjs ??= new CjsGraphState();
-    const links = state.resourceLinks ??= [];
+    let links = this._linksByOwner.get(owner);
+    if (links === undefined) this._linksByOwner.set(owner, links = []);
     const now = this._Now();
 
     for (let i = 0; i < links.length; i++)
     {
-      if (links[i].resource === resource && links[i].notify === this)
+      if (links[i].resource === resource)
       {
         links[i].lastUsed = now;
         return;
       }
     }
 
-    const entry = { owner, resource, notify: this, lastUsed: now, active: true };
+    const entry = { owner, resource, lastUsed: now, active: true };
     links.push(entry);
     this._targets.push(entry);
 
@@ -114,13 +113,12 @@ export class CjsBlueResManNotify
    */
   Remove(owner, resource)
   {
-    const state = owner.__cjs;
-    if (state == null || state.resourceLinks === null) return;
+    const links = this._linksByOwner.get(owner);
+    if (links === undefined) return;
 
-    const links = state.resourceLinks;
     for (let i = 0; i < links.length; i++)
     {
-      if (links[i].resource === resource && links[i].notify === this)
+      if (links[i].resource === resource)
       {
         this._RemoveLink(links[i]);
         return;
@@ -129,7 +127,7 @@ export class CjsBlueResManNotify
   }
 
   /**
-   * Renews an owner's link to a resource without allocating: a scan of the owner's few links on its graph state.
+   * Renews an owner's link to a resource without allocating: one lookup, then a scan of the owner's few links.
    *
    * Per-target activity replaces native destructor certainty.
    *
@@ -140,13 +138,12 @@ export class CjsBlueResManNotify
    */
   KeepAlive(owner, resource)
   {
-    const state = owner.__cjs;
-    if (state == null || state.resourceLinks === null) return false;
+    const links = this._linksByOwner.get(owner);
+    if (links === undefined) return false;
 
-    const links = state.resourceLinks;
     for (let i = 0; i < links.length; i++)
     {
-      if (links[i].resource === resource && links[i].notify === this)
+      if (links[i].resource === resource)
       {
         links[i].lastUsed = this._Now();
         return true;
@@ -213,8 +210,9 @@ export class CjsBlueResManNotify
       return;
     }
 
-    const links = entry.owner.__cjs.resourceLinks;
+    const links = this._linksByOwner.get(entry.owner);
     links.splice(links.indexOf(entry), 1);
+    if (links.length === 0) this._linksByOwner.delete(entry.owner);
 
     const byResource = this._targetsByResource.get(entry.resource);
     byResource.splice(byResource.indexOf(entry), 1);
@@ -224,7 +222,7 @@ export class CjsBlueResManNotify
     }
 
     entry.active = false;
-    entry.owner = entry.resource = entry.notify = null;
+    entry.owner = entry.resource = null;
   }
 
   /**
