@@ -19,6 +19,17 @@ import { SofValuesBuilder } from "./SofValuesBuilder.js";
 // The one placement a root's attachments take (EveSOF.cpp:204, :259).
 const IDENTITY_MATRIX = [ 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1 ];
 
+// The DNA getters of a hull's item sets, which a faction update may change only in colour (_CanUpdateHullFaction).
+const ITEM_SET_GETTERS = [ "GetHullSpriteSets", "GetHullSpotlightSets", "GetHullPlaneSets", "GetHullSpriteLineSets", "GetHullHazeSets",
+  "GetHullLightSets" ];
+
+// The race booster values a race update writes as they are (_PlanRace).
+const RACE_BOOSTER_VALUES = [ "glowScale", "glowColor", "warpGlowColor", "symHaloScale", "haloScaleX", "haloScaleY", "haloColor",
+  "warpHaloColor", "lightFlickerAmplitude", "lightFlickerFrequency", "lightRadius", "lightColor", "lightWarpRadius", "lightWarpColor" ];
+
+// The mesh area lists whose effects a pattern may bind (_PatternTargets).
+const MESH_AREA_LISTS = [ "opaqueAreas", "transparentAreas", "additiveAreas", "distortionAreas" ];
+
 /**
  * Updates mesh materials, inserts and compatible SOF6 faction appearance.
  * Ordinary pattern changes calculate only masks and affected mesh bindings.
@@ -122,8 +133,9 @@ export class CjsSOFUpdater
       .filter(parameter => getRegisteredClassName(parameter.constructor) === "Tr2ExternalParameter"
         && parameter.destinationAttribute === "resourcePath")
       .map(parameter => parameter.destinationObject));
-    for (const change of changes)
+    for (let i = 0; i < changes.length; i++)
     {
+      const change = changes[i];
       const resources = change.values.resources;
       if (resources && resources.some(value => value._delete && change.object.resources.some(texture =>
         externalTextures.has(texture) && texture.GetGuid() === value._guid))) return null;
@@ -131,8 +143,11 @@ export class CjsSOFUpdater
 
     // Children are visited before their owner; publish the root DNA last.
     let changed = false;
-    for (const change of changes)
+    for (let i = 0; i < changes.length; i++)
+    {
+      const change = changes[i];
       if (!externalTextures.has(change.object) && CjsSOFUpdater._SetValues(change)) changed = true;
+    }
     return changed;
   }
 
@@ -210,33 +225,49 @@ export class CjsSOFUpdater
     const oldColors = before.GetColorSet(), colors = after.GetColorSet();
     for (let hull = 0; hull < after.GetMultiHullCount(); hull++)
     {
-      for (const method of ["GetHullSpriteSets", "GetHullSpotlightSets", "GetHullPlaneSets", "GetHullSpriteLineSets", "GetHullHazeSets", "GetHullLightSets"])
+      for (let m = 0; m < ITEM_SET_GETTERS.length; m++)
       {
-        for (const set of after[method](hull))
+        const method = ITEM_SET_GETTERS[m];
+        const itemSets = after[method](hull);
+        for (let i = 0; i < itemSets.length; i++)
         {
+          const set = itemSets[i];
           const group = EveSOFDataMgr.getVisibilityGroupHash(set.visibilityGroup);
           if (!visibility(group)) return false;
           if (!after.IsInVisibilityData(group)) continue;
-          for (const item of set.items)
+          for (let j = 0; j < set.items.length; j++)
           {
+            const item = set.items[j];
             const slot = method === "GetHullLightSets" ? item.lightColor : item.colorType;
             if (Boolean(oldColors[slot]) !== Boolean(colors[slot])) return false;
           }
         }
       }
-      for (const set of after.GetHullBannerSets(hull)) if (!visibility(set.visibilityGroup)) return false;
-      for (const set of after.GetHullDecalSets(hull))
+      const bannerSets = after.GetHullBannerSets(hull);
+      for (let i = 0; i < bannerSets.length; i++)
       {
+        const set = bannerSets[i];
+        if (!visibility(set.visibilityGroup)) return false;
+      }
+      const decalSets = after.GetHullDecalSets(hull);
+      for (let i = 0; i < decalSets.length; i++)
+      {
+        const set = decalSets[i];
         const group = EveSOFDataMgr.getVisibilityGroupHash(set.visibilityGroup);
         if (!visibility(group)) return false;
         if (!after.IsInVisibilityData(group)) continue;
-        for (const item of set.items)
+        for (let j = 0; j < set.items.length; j++)
+        {
+          const item = set.items[j];
           if (Number(item.usage) === EveSOFDataHullDecalSetItem.Usage.USAGE_LOGO
             && before.HasLogoSet(item.logoType) !== after.HasLogoSet(item.logoType)) return false;
+        }
       }
     }
-    for (const set of after.GetHullChildSets())
+    const childSets = after.GetHullChildSets();
+    for (let i = 0; i < childSets.length; i++)
     {
+      const set = childSets[i];
       if (!visibility(EveSOFDataMgr.getVisibilityGroupHash(set.visibilityGroup))) return false;
     }
     return true;
@@ -287,8 +318,11 @@ export class CjsSOFUpdater
     const matches = (live, value) =>
     {
       if (!value || !BeClasses.DynamicCast(live, getRegisteredConstructor(value._type))) return false;
-      for (const key of placementKeys)
+      for (let i = 0; i < placementKeys.length; i++)
+      {
+        const key = placementKeys[i];
         if (Object.hasOwn(value, key) && !areEquivalent(stored(live[key]), stored(value[key]))) return false;
+      }
       return true;
     };
     if (object.attachments.length !== desired.attachments.length || object.lights.length !== desired.lights.length) return false;
@@ -324,7 +358,11 @@ export class CjsSOFUpdater
         if (!matches(target, source)) return false;
         if (owners.has(target) && owners.get(target) !== live) return false;
         owners.set(target, live);
-        for (const name of colors) if (!color(target, name, source[name])) return false;
+        for (let i = 0; i < colors.length; i++)
+        {
+          const name = colors[i];
+          if (!color(target, name, source[name])) return false;
+        }
       }
       for (let item = 0; item < value.lights.length; item++)
       {
@@ -369,11 +407,14 @@ export class CjsSOFUpdater
     let index = 0;
     for (let hull = 0; hull < dna.GetMultiHullCount(); hull++)
     {
-      for (const set of dna.GetHullDecalSets(hull))
+      const decalSets = dna.GetHullDecalSets(hull);
+      for (let i = 0; i < decalSets.length; i++)
       {
+        const set = decalSets[i];
         if (!dna.IsInVisibilityData(EveSOFDataMgr.getVisibilityGroupHash(set.visibilityGroup))) continue;
-        for (const item of set.items)
+        for (let j = 0; j < set.items.length; j++)
         {
+          const item = set.items[j];
           const kind = Number(item.usage), shaderName = shaders[kind];
           if (!shaderName || (kind === usage.USAGE_LOGO && !dna.HasLogoSet(item.logoType))) continue;
           // Decal membership is unchanged (_CanUpdateHullFaction), so the live decals are in Carbon's build order.
@@ -396,18 +437,23 @@ export class CjsSOFUpdater
           for (const [name, value] of itemTextures) wanted.set(name, value.resFilePath);
           for (const [name, value] of shader !== null ? shader.defaultTextures : []) if (!wanted.has(name)) wanted.set(name, value.resFilePath);
           if (item.meshIndex !== -1)
-            for (const name of shader !== null ? shader.parentTextures : [])
+          {
+            const parentTextures = shader !== null ? shader.parentTextures : [];
+            for (let k = 0; k < parentTextures.length; k++)
             {
+              const name = parentTextures[k];
               if (wanted.has(name)) continue;
               const path = dna.GetHullTextureWithMeshIndex(name, item.meshIndex, hull);
               if (path !== null) wanted.set(name, path);
             }
+          }
           if (kind === usage.USAGE_LOGO)
             for (const [name, value] of dna.GetLogo(item.logoType).textures)
               if (!wanted.has(name)) { wanted.set(name, value.resFilePath); logoNames.add(name); }
           if (effect.resources.length !== wanted.size || new Set(effect.resources.map(value => value.name)).size !== wanted.size) return false;
-          for (const texture of effect.resources)
+          for (let k = 0; k < effect.resources.length; k++)
           {
+            const texture = effect.resources[k];
             if (!BeClasses.DynamicCast(texture, getRegisteredConstructor("TriTextureParameter")) || !wanted.has(texture.name)) return false;
             const path = logoNames.has(texture.name) ? wanted.get(texture.name)
               : (plan.resolvedTextures ? plan.resolvedTextures.get(texture) : undefined) ?? texture.resourcePath;
@@ -474,9 +520,7 @@ export class CjsSOFUpdater
       // a different value requires fallback. Never rebuild hull placements here.
       if (Math.fround(boosters.lightOffset) !== live.lightOffset) return null;
       const values = {};
-      for (const name of ["glowScale", "glowColor", "warpGlowColor", "symHaloScale", "haloScaleX", "haloScaleY",
-        "haloColor", "warpHaloColor", "lightFlickerAmplitude", "lightFlickerFrequency", "lightRadius", "lightColor",
-        "lightWarpRadius", "lightWarpColor"]) values[name] = boosters[name];
+      for (let i = 0; i < RACE_BOOSTER_VALUES.length; i++) values[RACE_BOOSTER_VALUES[i]] = boosters[RACE_BOOSTER_VALUES[i]];
       if (!collect(live.effect, boosters.effect) || !collect(live.effectFar, boosters.effectFar)) return null;
       if (Boolean(live.trails) !== Boolean(boosters.trails)) return null;
       if (boosters.trails && !collect(live.trails.effect, boosters.trails.effect)) return null;
@@ -515,8 +559,10 @@ export class CjsSOFUpdater
       || before.hullDatas[0].instancedMeshes.length || after.hullDatas[0].instancedMeshes.length
       || after.GetBuildClass() === EveSOFDataHull.BuildClass.BUILDCLASS_EXTENSION) return null;
     const textures = new Set(), samplers = new Set(), effects = new Set();
-    for (const dna of [before, after])
+    const dnas = [before, after];
+    for (let i = 0; i < dnas.length; i++)
     {
+      const dna = dnas[i];
       const application = dna.GetPatternApplicationData();
       for (let index = 0; index < dna.GetPatternLayerCount(); index++)
       {
@@ -529,8 +575,13 @@ export class CjsSOFUpdater
       }
     }
     if (object.mesh !== null)
-      for (const category of ["opaqueAreas", "transparentAreas", "additiveAreas", "distortionAreas"])
-        for (const area of object.mesh[category]) if (area.effect) effects.add(area.effect);
+    {
+      for (let i = 0; i < MESH_AREA_LISTS.length; i++)
+      {
+        const areas = object.mesh[MESH_AREA_LISTS[i]];
+        for (let j = 0; j < areas.length; j++) if (areas[j].effect) effects.add(areas[j].effect);
+      }
+    }
     return { root: object, effects, textures, samplers };
   }
 
@@ -648,8 +699,9 @@ export class CjsSOFUpdater
     if (!isCurrent()) return false;
     let changed = false;
     const rebuild = new Set();
-    for (const change of plan.changes)
+    for (let i = 0; i < plan.changes.length; i++)
     {
+      const change = plan.changes[i];
       if (!CjsSOFUpdater._SetValues(change)) continue;
       changed = true;
       if (change.owner) rebuild.add(change.owner);
@@ -717,14 +769,19 @@ export class CjsSOFUpdater
         if (!depth || !depthShader)
         {
           const areaParameters = EveSOFDataParameter.getMapByName(area.parameters);
-          for (const name of shader.parameters)
+          for (let i = 0; i < shader.parameters.length; i++)
           {
+            const name = shader.parameters[i];
             if (!includes(name)) continue;
             const value = dna.GetMeshAreaParameter(area.areaType, name, areaParameters, area.blockedMaterials);
             if (value) { desired.push({ name, value: Array.from(value) }); names.add(name); }
           }
-          for (const name of [...shader.defaultParameters.keys()].sort())
+          const defaultParameterNames = [...shader.defaultParameters.keys()].sort();
+          for (let i = 0; i < defaultParameterNames.length; i++)
+          {
+            const name = defaultParameterNames[i];
             if (includes(name) && !names.has(name)) desired.push({ name, value: Array.from(shader.defaultParameters.get(name)) });
+          }
         }
         const signature = JSON.stringify(desired);
         if (effects.has(effect) && effects.get(effect) !== signature) return false;
@@ -739,8 +796,9 @@ export class CjsSOFUpdater
       if (textures)
       {
         const names = new Set();
-        for (const texture of effect.resources)
+        for (let i = 0; i < effect.resources.length; i++)
         {
+          const texture = effect.resources[i];
           if (names.has(texture.name)) return false;
           names.add(texture.name);
         }
@@ -757,12 +815,15 @@ export class CjsSOFUpdater
     for (let hull = 0; hull < dna.GetMultiHullCount(); hull++)
     {
       let count = 0;
-      for (const [key, batch] of categories)
+      for (let i = 0; i < categories.length; i++)
       {
+        const entry = categories[i];
+        const key = entry[0], batch = entry[1];
         const source = dna.GetHullMeshAreas(batch, hull) ?? [];
         count += source.length;
-        for (const area of source)
+        for (let j = 0; j < source.length; j++)
         {
+          const area = source[j];
           const shader = dna.GetGenericAreaShaderData(area.shader);
           if (!shader || !match(mesh[key][positions[key]++], area, shader, offset)) return null;
           if (updateDepth && batch === TriBatchType.TRIBATCHTYPE_TRANSPARENT && shader.doGenerateDepthArea
@@ -778,8 +839,9 @@ export class CjsSOFUpdater
       // A decal/hull insert and a pattern layer may point at the same live
       // texture. They must agree even when one side needs no value change.
       if (resolvedTextures)
-        for (const target of plan.textures)
+        for (let i = 0; i < plan.textures.length; i++)
         {
+          const target = plan.textures[i];
           const desired = patterns.records.get(target.object);
           if (desired && desired.resourcePath !== resolvedTextures.get(target.object)) return null;
         }
@@ -888,11 +950,14 @@ export class CjsSOFUpdater
     let index = 0;
     for (let hull = 0; hull < dna.GetMultiHullCount(); hull++)
     {
-      for (const set of dna.GetHullDecalSets(hull))
+      const decalSets = dna.GetHullDecalSets(hull);
+      for (let i = 0; i < decalSets.length; i++)
       {
+        const set = decalSets[i];
         if (!dna.IsInVisibilityData(EveSOFDataMgr.getVisibilityGroupHash(set.visibilityGroup))) continue;
-        for (const item of set.items)
+        for (let j = 0; j < set.items.length; j++)
         {
+          const item = set.items[j];
           const name = shaders[Number(item.usage)];
           if (!name || (Number(item.usage) === EveSOFDataHullDecalSetItem.Usage.USAGE_LOGO && !dna.HasLogoSet(item.logoType))) continue;
           const decal = object.decals[index++];
@@ -903,8 +968,9 @@ export class CjsSOFUpdater
           const shader = dna.GetGenericDecalShaderData(name);
           if (!shader || item.meshIndex === -1) continue;
           const itemTextures = EveSOFDataTexture.getMapByName(item.textures);
-          for (const textureName of shader.parentTextures)
+          for (let k = 0; k < shader.parentTextures.length; k++)
           {
+            const textureName = shader.parentTextures[k];
             if (itemTextures.has(textureName) || shader.defaultTextures.has(textureName)) continue;
             const path = dna.GetHullTextureWithMeshIndex(textureName, item.meshIndex, hull);
             if (path === null) continue;
@@ -953,8 +1019,12 @@ export class CjsSOFUpdater
       if (anchors.has(value._id) && anchors.get(value._id) !== value) return false;
       anchors.set(value._id, value);
     }
-    for (const child of Object.values(value))
+    const childValues = Object.values(value);
+    for (let i = 0; i < childValues.length; i++)
+    {
+      const child = childValues[i];
       if (!this._IndexValues(child, anchors, seen)) return false;
+    }
     return true;
   }
 
@@ -995,8 +1065,11 @@ export class CjsSOFUpdater
     if (desired._type && type !== desired._type) return false;
     if (Object.hasOwn(desired, "name") && desired.name !== live.name) return false;
     const patch = {};
-    for (const [key, value] of Object.entries(desired))
+    const desiredEntries = Object.entries(desired);
+    for (let i = 0; i < desiredEntries.length; i++)
     {
+      const entry = desiredEntries[i];
+      const key = entry[0], value = entry[1];
       if (key === "_type" || key === "_id") continue;
       // The object metadata the build records in editor mode (EveSOF.cpp:398-402, 4008-4014, 4146-4152): SetValues
       // takes it.
@@ -1146,13 +1219,16 @@ export class CjsSOFUpdater
     const texture = key === "resources", className = texture ? "TriTextureParameter" : "Tr2SamplerOverride";
     const allowed = texture ? patterns.textures : patterns.samplers, current = new Map(), incoming = new Map(), edits = new Map();
     if (!Array.isArray(effect[key]) || !Array.isArray(desired)) return false;
-    for (const record of effect[key])
+    const records = effect[key];
+    for (let i = 0; i < records.length; i++)
     {
+      const record = records[i];
       if (!BeClasses.DynamicCast(record, getRegisteredConstructor(className)) || typeof record.name !== "string" || current.has(record.name)) return false;
       current.set(record.name, record);
     }
-    for (let value of desired)
+    for (let i = 0; i < desired.length; i++)
     {
+      let value = desired[i];
       if (value && Object.hasOwn(value, "_ref")) value = anchors.get(value._ref);
       if (!value || value._type !== className || typeof value.name !== "string" || incoming.has(value.name)) return false;
       incoming.set(value.name, value);
@@ -1211,8 +1287,9 @@ export class CjsSOFUpdater
   {
     if (!Array.isArray(live) || !Array.isArray(desired) || live.length !== desired.length) return false;
     const edits = new Map(), currentByName = new Map();
-    for (const current of live)
+    for (let i = 0; i < live.length; i++)
     {
+      const current = live[i];
       if (!BeClasses.DynamicCast(current, getRegisteredConstructor("Tr2ConstantEffectParameter"))
         || typeof current.name !== "string" || currentByName.has(current.name)) return false;
       currentByName.set(current.name, current);
