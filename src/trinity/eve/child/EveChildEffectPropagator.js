@@ -498,8 +498,10 @@ export class EveChildEffectPropagator extends EveChildContainer
         this.playTime += updateContext.GetDeltaT();
         if (this._currentTriggerIndex === 0)
         {
-          for (const record of this._processedTransforms)
+          const processedTransforms = this._processedTransforms;
+          for (let i = 0; i < processedTransforms.length; i++)
           {
+            const record = processedTransforms[i];
             this._effect.CreateInstance(record.scale, record.rotation, record.position, record.boneIndex);
           }
           this._currentTriggerIndex++;
@@ -776,8 +778,9 @@ export class EveChildEffectPropagator extends EveChildContainer
     const locators = this.localLocators.GetLocators();
 
     this.triggerSphereScalarMulti = 0;
-    for (const locator of locators)
+    for (let i = 0; i < locators.length; i++)
     {
+      const locator = locators[i];
       if (carbonRandom.triRand() > this.completeness)
       {
         continue;
@@ -838,8 +841,9 @@ export class EveChildEffectPropagator extends EveChildContainer
 
     if (locators)
     {
-      for (const locator of locators)
+      for (let i = 0; i < locators.length; i++)
       {
+        const locator = locators[i];
         if (carbonRandom.triRand() > this.completeness)
         {
           continue;
@@ -952,8 +956,10 @@ export class EveChildEffectPropagator extends EveChildContainer
    */
   RecalculateLocatorSizes()
   {
-    for (const record of this._processedTransforms)
+    const processedTransforms = this._processedTransforms;
+    for (let i = 0; i < processedTransforms.length; i++)
     {
+      const record = processedTransforms[i];
       const rand = this.randScaleMin + carbonRandom.triRand() * (this.randScaleMax - this.randScaleMin);
       // Carbon it->scale = m_effectScaling * rand - scalar-vector scale.
       vec3.scale(record.scale, this.effectScaling, rand);
@@ -973,8 +979,10 @@ export class EveChildEffectPropagator extends EveChildContainer
     // Carbon: it->position - m_triggerSphereOffset * m_triggerSphereScalarMulti
     // - scalar-vector scale plus a vector difference, no matrix composition.
     vec3.scale(SPHERE_CENTER_SCRATCH, this.triggerSphereOffset, this.triggerSphereScalarMulti);
-    for (const record of this._processedTransforms)
+    const processedTransforms = this._processedTransforms;
+    for (let i = 0; i < processedTransforms.length; i++)
     {
+      const record = processedTransforms[i];
       record.sqrDistToSphereCenter = vec3.squaredDistance(record.position, SPHERE_CENTER_SCRATCH);
     }
 

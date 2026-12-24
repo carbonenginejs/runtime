@@ -349,7 +349,14 @@ export class EveChildSocket extends EveSpaceObjectChild
    */
   Propogate()
   {
-    if (this.plug) for (const parameter of this.parameters) parameter.Propagate();
+    if (this.plug) {
+      const parameters = this.parameters;
+      for (let i = 0; i < parameters.length; i++)
+      {
+        const parameter = parameters[i];
+        parameter.Propagate();
+      }
+    }
   }
 
   /**
@@ -370,7 +377,14 @@ export class EveChildSocket extends EveSpaceObjectChild
       this.Propogate();
       const pending = this._pendingPlugCalls;
       this._pendingPlugCalls = null;
-      if (loaded) for (const call of pending) call(this.plug);
+      if (loaded)
+      {
+        for (let i = 0; i < pending.length; i++)
+        {
+          const call = pending[i];
+          call(this.plug);
+        }
+      }
     });
     return true;
   }
@@ -406,7 +420,14 @@ export class EveChildSocket extends EveSpaceObjectChild
       if (loadCbId !== this._loadCbId) return;
       const pending = this._pendingPlugCalls;
       this._pendingPlugCalls = null;
-      if (loaded) for (const call of pending) call(this.plug);
+      if (loaded)
+      {
+        for (let i = 0; i < pending.length; i++)
+        {
+          const call = pending[i];
+          call(this.plug);
+        }
+      }
     });
   }
 

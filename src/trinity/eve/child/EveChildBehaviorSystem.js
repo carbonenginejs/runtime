@@ -216,7 +216,12 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
   _Destructor()
   {
     this.ReleaseResources();
-    for (const group of this.behaviorGroups) group.SetVertexFunctionReferance(null);
+    const behaviorGroups = this.behaviorGroups;
+    for (let i = 0; i < behaviorGroups.length; i++)
+    {
+      const group = behaviorGroups[i];
+      group.SetVertexFunctionReferance(null);
+    }
   }
 
   /**
@@ -307,8 +312,9 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
       }
       else if (masked === BLUELISTEVENT.BELIST_UNLOADSTART)
       {
-        for (const item of list)
+        for (let i = 0; i < list.length; i++)
         {
+          const item = list[i];
           const entity = BeClasses.QueryThisInterface(item, EveEntity, item.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
           if (entity) entity.UnRegister(registry);
         }
@@ -364,8 +370,10 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
    */
   PassInVertexesToBehaviorGroups()
   {
-    for (const group of this.behaviorGroups)
+    const behaviorGroups = this.behaviorGroups;
+    for (let i = 0; i < behaviorGroups.length; i++)
     {
+      const group = behaviorGroups[i];
       group.SetVertexFunctionReferance(() => this.ChangeBufferInstanceCount());
       group.InitializeGeometryResource();
     }
@@ -381,8 +389,10 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
    */
   PassInTunnelFunctionsToBehaviorGroups()
   {
-    for (const group of this.splineTunnels)
+    const splineTunnels = this.splineTunnels;
+    for (let i = 0; i < splineTunnels.length; i++)
     {
+      const group = splineTunnels[i];
       group.SetSystemTunnelFunctionReferenceAndColor(() => this.UpdateTunnelRegistry(), 0xffffff00);
     }
     this._behaviorGroupLoadedForTunnel = true;
@@ -411,13 +421,17 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
       this.PassInTunnelFunctionsToBehaviorGroups();
     }
 
-    for (const group of this.behaviorGroups)
+    const behaviorGroups = this.behaviorGroups;
+    for (let i = 0; i < behaviorGroups.length; i++)
     {
+      const group = behaviorGroups[i];
       group.CreateVertexDeclaration();
     }
 
-    for (const group of this.behaviorGroups)
+    const groups = this.behaviorGroups;
+    for (let i = 0; i < groups.length; i++)
     {
+      const group = groups[i];
       group.UpdateSyncronous(updateContext, params);
     }
 
@@ -476,8 +490,10 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
     // Carbon copies the stored matrix into PS unchanged (cpp:608).
     this._perObjectData.ps.SetWithoutTransposing("invWorldTransform", inverse);
 
-    for (const group of this.behaviorGroups)
+    const behaviorGroups = this.behaviorGroups;
+    for (let i = 0; i < behaviorGroups.length; i++)
     {
+      const group = behaviorGroups[i];
       group.UpdateAsyncronous(updateContext);
     }
 
@@ -502,8 +518,10 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
       return;
     }
 
-    for (const group of this.behaviorGroups)
+    const behaviorGroups = this.behaviorGroups;
+    for (let i = 0; i < behaviorGroups.length; i++)
     {
+      const group = behaviorGroups[i];
       group.UpdateVisibility(updateContext, this.worldTransform);
     }
   }
@@ -535,8 +553,10 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
 
     this.UpdateBuffer(Tr2RenderContext_GetMainThreadRenderContext());
 
-    for (const group of this.behaviorGroups)
+    const behaviorGroups = this.behaviorGroups;
+    for (let i = 0; i < behaviorGroups.length; i++)
     {
+      const group = behaviorGroups[i];
       group.GetRenderables(renderables);
     }
     return renderables;
@@ -584,8 +604,10 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
       return;
     }
 
-    for (const group of this.behaviorGroups)
+    const behaviorGroups = this.behaviorGroups;
+    for (let i = 0; i < behaviorGroups.length; i++)
     {
+      const group = behaviorGroups[i];
       const entity = BeClasses.QueryThisInterface(group, EveEntity, group.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
       if (entity) entity.Register(this.GetComponentRegistry());
     }
@@ -599,8 +621,10 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
    */
   UnRegisterComponents()
   {
-    for (const group of this.behaviorGroups)
+    const behaviorGroups = this.behaviorGroups;
+    for (let i = 0; i < behaviorGroups.length; i++)
     {
+      const group = behaviorGroups[i];
       const entity = BeClasses.QueryThisInterface(group, EveEntity, group.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
       if (entity) entity.UnRegister(this.GetComponentRegistry());
     }
@@ -615,8 +639,10 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
    */
   RegisterWithQuadRenderer(quadRenderer)
   {
-    for (const group of this.behaviorGroups)
+    const behaviorGroups = this.behaviorGroups;
+    for (let i = 0; i < behaviorGroups.length; i++)
     {
+      const group = behaviorGroups[i];
       group.RegisterWithQuadRenderer(quadRenderer);
     }
   }
@@ -636,8 +662,10 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
       return;
     }
 
-    for (const group of this.behaviorGroups)
+    const behaviorGroups = this.behaviorGroups;
+    for (let i = 0; i < behaviorGroups.length; i++)
     {
+      const group = behaviorGroups[i];
       group.AddQuadsToQuadRenderer(frustum, quadRenderer);
     }
   }
@@ -667,7 +695,12 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
   ChangeBufferInstanceCount()
   {
     let count = 0;
-    for (const group of this.behaviorGroups) count += group.GetSize();
+    const behaviorGroups = this.behaviorGroups;
+    for (let i = 0; i < behaviorGroups.length; i++)
+    {
+      const group = behaviorGroups[i];
+      count += group.GetSize();
+    }
     this.instanceCount = Math.max(1, count);
     if (this._state === Tr2DeviceResourceState.PREPARED) this._CreateInstanceBuffers();
   }
@@ -705,8 +738,10 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
   {
     options.add("SplineTunnels");
 
-    for (const group of this.behaviorGroups)
+    const behaviorGroups = this.behaviorGroups;
+    for (let i = 0; i < behaviorGroups.length; i++)
     {
+      const group = behaviorGroups[i];
       group.GetDebugOptions(options);
     }
   }
@@ -722,15 +757,19 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
    */
   RenderDebugInfo(renderer)
   {
-    for (const group of this.behaviorGroups)
+    const behaviorGroups = this.behaviorGroups;
+    for (let i = 0; i < behaviorGroups.length; i++)
     {
+      const group = behaviorGroups[i];
       group.RenderDebugInfo(renderer, this.worldTransform);
     }
 
     if (renderer.HasOption(this, "SplineTunnels"))
     {
-      for (const tunnel of this.splineTunnels)
+      const splineTunnels = this.splineTunnels;
+      for (let i = 0; i < splineTunnels.length; i++)
       {
+        const tunnel = splineTunnels[i];
         tunnel.RenderDebugInfo(renderer, this.worldTransform);
       }
     }
@@ -773,18 +812,24 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
   {
     this._tunnels.length = 0;
     let id = 0;
-    for (const group of this.splineTunnels)
+    const splineTunnels = this.splineTunnels;
+    for (let i = 0; i < splineTunnels.length; i++)
     {
-      for (const tunnel of group.GetTunnels())
+      const group = splineTunnels[i];
+      const tunnels = group.GetTunnels();
+      for (let j = 0; j < tunnels.length; j++)
       {
+        const tunnel = tunnels[j];
         tunnel.tunnelID = id;
         id++;
         this._tunnels.push(tunnel);
       }
     }
 
-    for (const group of this.behaviorGroups)
+    const behaviorGroups = this.behaviorGroups;
+    for (let i = 0; i < behaviorGroups.length; i++)
     {
+      const group = behaviorGroups[i];
       group.InitializeGeometryResource();
     }
   }
@@ -850,8 +895,10 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
   GetInstanceBufferVertexCount(_bufferIndex = 0)
   {
     let size = 0;
-    for (const group of this.behaviorGroups)
+    const behaviorGroups = this.behaviorGroups;
+    for (let i = 0; i < behaviorGroups.length; i++)
     {
+      const group = behaviorGroups[i];
       size += group.GetSize();
     }
     return size;
@@ -881,8 +928,10 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
    */
   HasTransparentBatches()
   {
-    for (const group of this.behaviorGroups)
+    const behaviorGroups = this.behaviorGroups;
+    for (let i = 0; i < behaviorGroups.length; i++)
     {
+      const group = behaviorGroups[i];
       const mesh = group.GetMesh();
       if (this.display && mesh)
       {
@@ -921,8 +970,10 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
   {
     if (!this.display || !this._shipInstanceBuffer.IsValid() || !this._boosterInstanceBuffer.IsValid()) return;
     if (!this.behaviorGroups.some(group => group.IsGroupVisible())) return;
-    for (const group of this.behaviorGroups)
+    const behaviorGroups = this.behaviorGroups;
+    for (let i = 0; i < behaviorGroups.length; i++)
     {
+      const group = behaviorGroups[i];
       if (group.AllTheSame() === 1) continue;
       this.GetGroupBatches(batches, batchType, perObjectData, group.GetMesh(), group);
       this.GetGroupBoosterBatches(batches, batchType, perObjectData, group);
@@ -949,8 +1000,10 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
     const lod = geometry.GetMeshLod__LodIndex(mesh.GetMeshIndex(), 0);
     if (!lod || !CreateLodAllocations(geometry, mesh.GetMeshIndex(), lod, Tr2RenderContext_GetMainThreadRenderContext())) return;
     group.CreateVertexDeclaration();
-    for (const area of mesh.GetAreas(batchType))
+    const areas = mesh.GetAreas(batchType);
+    for (let i = 0; i < areas.length; i++)
     {
+      const area = areas[i];
       if (!area.GetDisplay()) continue;
       const material = area.GetMaterialInterface();
       if (!material) continue;
@@ -1026,8 +1079,10 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
    */
   _UpdateAgents(dt)
   {
-    for (const group of this.behaviorGroups)
+    const behaviorGroups = this.behaviorGroups;
+    for (let i = 0; i < behaviorGroups.length; i++)
     {
+      const group = behaviorGroups[i];
       group.UpdateAgents(dt, this);
     }
   }
@@ -1057,8 +1112,10 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
         const shipData = new Float32Array(ships.data.buffer, ships.data.byteOffset, ships.data.byteLength / 4); // alloc: zero-copy view scoped to this AL mapping.
         const boosterData = new Float32Array(boosters.data.buffer, boosters.data.byteOffset, boosters.data.byteLength / 4); // alloc: zero-copy view scoped to this AL mapping.
         let start = 0;
-        for (const group of this.behaviorGroups)
+        const behaviorGroups = this.behaviorGroups;
+        for (let i = 0; i < behaviorGroups.length; i++)
         {
+          const group = behaviorGroups[i];
           group.GetShipInfoForBuffer(shipData, this.worldTransform, start * 24);
           group.GetBoosterInfoForBuffer(boosterData, this.worldTransform, start * 12);
           group.SetGroupIndexIndicator(this._startInstanceValues.length);

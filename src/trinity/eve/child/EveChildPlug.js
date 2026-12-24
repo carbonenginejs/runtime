@@ -146,7 +146,12 @@ export class EveChildPlug extends EveSpaceObjectChild
    */
   _Destructor()
   {
-    for (const controller of this.controllers) controller.Unlink(UnlinkReason.DELETING);
+    const controllers = this.controllers;
+    for (let i = 0; i < controllers.length; i++)
+    {
+      const controller = controllers[i];
+      controller.Unlink(UnlinkReason.DELETING);
+    }
     this.UnregisterChildren(this.objects);
     this.controllers.SetNotify(null);
   }
@@ -172,8 +177,10 @@ export class EveChildPlug extends EveSpaceObjectChild
   Initialize()
   {
     this.RegisterChildren(this.objects);
-    for (const controller of this.controllers)
+    const controllers = this.controllers;
+    for (let i = 0; i < controllers.length; i++)
     {
+      const controller = controllers[i];
       if (!controller.IsLinked()) controller.Link(this);
     }
     return true;
@@ -230,7 +237,12 @@ export class EveChildPlug extends EveSpaceObjectChild
       else if (masked === BLUELISTEVENT.BELIST_REMOVED && value) value.Unlink();
       else if (masked === BLUELISTEVENT.BELIST_UNLOADSTART)
       {
-        for (const controller of this.controllers) controller.Unlink();
+        const controllers = this.controllers;
+        for (let i = 0; i < controllers.length; i++)
+        {
+          const controller = controllers[i];
+          controller.Unlink();
+        }
       }
       return;
     }
@@ -242,7 +254,12 @@ export class EveChildPlug extends EveSpaceObjectChild
     else if (masked === BLUELISTEVENT.BELIST_REMOVED && value) this.UnregisterChild(value);
     else if (masked === BLUELISTEVENT.BELIST_UNLOADSTART)
     {
-      for (const child of this.objects) this.UnregisterChild(child);
+      const objects = this.objects;
+      for (let i = 0; i < objects.length; i++)
+      {
+        const child = objects[i];
+        this.UnregisterChild(child);
+      }
     }
 
     if (masked === BLUELISTEVENT.BELIST_INSERTED && value)
@@ -266,8 +283,10 @@ export class EveChildPlug extends EveSpaceObjectChild
     }
     else if (masked === BLUELISTEVENT.BELIST_UNLOADSTART)
     {
-      for (const child of this.objects)
+      const objects = this.objects;
+      for (let i = 0; i < objects.length; i++)
       {
+        const child = objects[i];
         const entity = BeClasses.QueryThisInterface(child, EveEntity, child.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
         if (entity) entity.UnRegister(registry);
       }
@@ -328,7 +347,12 @@ export class EveChildPlug extends EveSpaceObjectChild
   {
     if (this.GetOwner() === owner) return;
     EveSpaceObjectChild.prototype.SetOwner.call(this, owner);
-    for (const child of this.objects) child.SetOwner(owner);
+    const objects = this.objects;
+    for (let i = 0; i < objects.length; i++)
+    {
+      const child = objects[i];
+      child.SetOwner(owner);
+    }
   }
 
   /**
@@ -343,7 +367,12 @@ export class EveChildPlug extends EveSpaceObjectChild
     const next = Number(tag) >>> 0;
     if (this.GetPartTag() === next) return;
     EveSpaceObjectChild.prototype.SetPartTag.call(this, next);
-    for (const child of this.objects) child.SetPartTag(next);
+    const objects = this.objects;
+    for (let i = 0; i < objects.length; i++)
+    {
+      const child = objects[i];
+      child.SetPartTag(next);
+    }
   }
 
   /**
@@ -354,7 +383,12 @@ export class EveChildPlug extends EveSpaceObjectChild
    */
   HandleControllerEvent(name)
   {
-    for (const controller of this.controllers) controller.HandleEvent(name);
+    const controllers = this.controllers;
+    for (let i = 0; i < controllers.length; i++)
+    {
+      const controller = controllers[i];
+      controller.HandleEvent(name);
+    }
   }
 
   /**
@@ -369,8 +403,18 @@ export class EveChildPlug extends EveSpaceObjectChild
     const key = String(name);
     const next = Number(value);
     this._controllerVariables.set(key, next);
-    for (const controller of this.controllers) controller.SetVariable(key, next);
-    for (const object of this.objects) object.SetControllerVariable(key, next);
+    const controllers = this.controllers;
+    for (let i = 0; i < controllers.length; i++)
+    {
+      const controller = controllers[i];
+      controller.SetVariable(key, next);
+    }
+    const objects = this.objects;
+    for (let i = 0; i < objects.length; i++)
+    {
+      const object = objects[i];
+      object.SetControllerVariable(key, next);
+    }
   }
 
   /**
@@ -380,7 +424,12 @@ export class EveChildPlug extends EveSpaceObjectChild
    */
   StartControllers()
   {
-    for (const controller of this.controllers) controller.Start();
+    const controllers = this.controllers;
+    for (let i = 0; i < controllers.length; i++)
+    {
+      const controller = controllers[i];
+      controller.Start();
+    }
   }
 
   /**
@@ -391,8 +440,10 @@ export class EveChildPlug extends EveSpaceObjectChild
    */
   PlayAllCurveSets()
   {
-    for (const object of this.objects)
+    const objects = this.objects;
+    for (let i = 0; i < objects.length; i++)
     {
+      const object = objects[i];
       const owner = BeClasses.DynamicCast(object, ITr2CurveSetOwner);
       if (owner) owner.PlayAllCurveSets();
     }
@@ -406,8 +457,10 @@ export class EveChildPlug extends EveSpaceObjectChild
    */
   StopAllCurveSets()
   {
-    for (const object of this.objects)
+    const objects = this.objects;
+    for (let i = 0; i < objects.length; i++)
     {
+      const object = objects[i];
       const owner = BeClasses.DynamicCast(object, ITr2CurveSetOwner);
       if (owner) owner.StopAllCurveSets();
     }
@@ -423,8 +476,10 @@ export class EveChildPlug extends EveSpaceObjectChild
    */
   PlayCurveSet(name, rangeName = "")
   {
-    for (const object of this.objects)
+    const objects = this.objects;
+    for (let i = 0; i < objects.length; i++)
     {
+      const object = objects[i];
       const owner = BeClasses.DynamicCast(object, ITr2CurveSetOwner);
       if (owner) owner.PlayCurveSet(name, rangeName);
     }
@@ -439,8 +494,10 @@ export class EveChildPlug extends EveSpaceObjectChild
    */
   StopCurveSet(name)
   {
-    for (const object of this.objects)
+    const objects = this.objects;
+    for (let i = 0; i < objects.length; i++)
     {
+      const object = objects[i];
       const owner = BeClasses.DynamicCast(object, ITr2CurveSetOwner);
       if (owner) owner.StopCurveSet(name);
     }
@@ -456,8 +513,10 @@ export class EveChildPlug extends EveSpaceObjectChild
    */
   UpdateCurveSet(name, time)
   {
-    for (const object of this.objects)
+    const objects = this.objects;
+    for (let i = 0; i < objects.length; i++)
     {
+      const object = objects[i];
       const owner = BeClasses.DynamicCast(object, ITr2CurveSetOwner);
       if (owner) owner.UpdateCurveSet(name, time);
     }
@@ -474,8 +533,10 @@ export class EveChildPlug extends EveSpaceObjectChild
   GetCurveSetDuration(name)
   {
     let duration = 0;
-    for (const object of this.objects)
+    const objects = this.objects;
+    for (let i = 0; i < objects.length; i++)
     {
+      const object = objects[i];
       const owner = BeClasses.DynamicCast(object, ITr2CurveSetOwner);
       if (owner) duration = Math.max(duration, owner.GetCurveSetDuration(name));
     }
@@ -494,8 +555,10 @@ export class EveChildPlug extends EveSpaceObjectChild
   GetRangeDuration(name, rangeName)
   {
     let duration = 0;
-    for (const object of this.objects)
+    const objects = this.objects;
+    for (let i = 0; i < objects.length; i++)
     {
+      const object = objects[i];
       const owner = BeClasses.DynamicCast(object, ITr2CurveSetOwner);
       if (owner) duration = Math.max(duration, owner.GetRangeDuration(name, rangeName));
     }
@@ -787,8 +850,10 @@ export class EveChildPlug extends EveSpaceObjectChild
     const registry = this.GetComponentRegistry();
     if (registry && this.display)
     {
-      for (const object of this.objects)
+      const objects = this.objects;
+      for (let i = 0; i < objects.length; i++)
       {
+        const object = objects[i];
         const entity = BeClasses.QueryThisInterface(object, EveEntity, object.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
         if (entity) entity.Register(registry);
       }
@@ -808,8 +873,10 @@ export class EveChildPlug extends EveSpaceObjectChild
     const registry = this.GetComponentRegistry();
     if (registry)
     {
-      for (const object of this.objects)
+      const objects = this.objects;
+      for (let i = 0; i < objects.length; i++)
       {
+        const object = objects[i];
         const entity = BeClasses.QueryThisInterface(object, EveEntity, object.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
         if (entity) entity.UnRegister(registry);
       }
@@ -826,8 +893,10 @@ export class EveChildPlug extends EveSpaceObjectChild
    */
   GetEffectChildByName(name)
   {
-    for (const child of this.objects)
+    const objects = this.objects;
+    for (let i = 0; i < objects.length; i++)
     {
+      const child = objects[i];
       if (child.GetName() === name) return child;
     }
     return null;
@@ -843,8 +912,10 @@ export class EveChildPlug extends EveSpaceObjectChild
    */
   SetShaderOption(name, value)
   {
-    for (const child of this.objects)
+    const objects = this.objects;
+    for (let i = 0; i < objects.length; i++)
     {
+      const child = objects[i];
       child.SetShaderOption(name, value);
     }
   }
@@ -859,8 +930,10 @@ export class EveChildPlug extends EveSpaceObjectChild
    */
   GetDebugOptions(options)
   {
-    for (const child of this.objects)
+    const objects = this.objects;
+    for (let i = 0; i < objects.length; i++)
     {
+      const child = objects[i];
       const renderable = BeClasses.DynamicCast(child, ITr2DebugRenderable);
       if (renderable)
       {
@@ -883,8 +956,10 @@ export class EveChildPlug extends EveSpaceObjectChild
     {
       return;
     }
-    for (const child of this.objects)
+    const objects = this.objects;
+    for (let i = 0; i < objects.length; i++)
     {
+      const child = objects[i];
       const renderable = BeClasses.DynamicCast(child, ITr2DebugRenderable);
       if (renderable)
       {
@@ -903,8 +978,10 @@ export class EveChildPlug extends EveSpaceObjectChild
    */
   FindSoundEmitter(name)
   {
-    for (const child of this.objects)
+    const objects = this.objects;
+    for (let i = 0; i < objects.length; i++)
     {
+      const child = objects[i];
       const owner = BeClasses.DynamicCast(child, ITr2SoundEmitterOwner);
       if (owner)
       {

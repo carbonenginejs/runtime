@@ -391,8 +391,10 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
     if (this.glows)
     {
       this.glows.Clear();
-      for (const booster of this._singleBoosters)
+      const singleBoosters = this._singleBoosters;
+      for (let i = 0; i < singleBoosters.length; i++)
       {
+        const booster = singleBoosters[i];
         CreateBoosterFlares(this.glows, booster.transform, this._GetFlareParams());
       }
       this.glows.Rebuild();
@@ -400,8 +402,10 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
     // BoundingSphereInitialize (BoundingSphere.cpp:9-12).
     vec4.set(this._boosterBoundingSphere, 0, 0, 0, 0);
     this.maxSize = 0;
-    for (const booster of this._singleBoosters)
+    const singleBoosters = this._singleBoosters;
+    for (let i = 0; i < singleBoosters.length; i++)
     {
+      const booster = singleBoosters[i];
       const transform = booster.transform;
       sph3.boundingSphereUpdateCarbon(this._boosterBoundingSphere, mat4.getTranslation(POSITION_SCRATCH, transform));
       this.maxSize = Math.max(this.maxSize, Math.max(
@@ -471,8 +475,10 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
       || IsMatch(value, "haloColor") || IsMatch(value, "warpHaloColor")))
     {
       this.glows.Clear();
-      for (const booster of this._singleBoosters)
+      const singleBoosters = this._singleBoosters;
+      for (let i = 0; i < singleBoosters.length; i++)
       {
+        const booster = singleBoosters[i];
         CreateBoosterFlares(this.glows, booster.transform, this._GetFlareParams());
       }
       this.glows.Rebuild();
@@ -540,8 +546,10 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
         this._instanceDataU32 = new Uint32Array(this._instanceData.buffer);
       }
       let lane = 0;
-      for (const booster of this._singleBoosters)
+      const singleBoosters = this._singleBoosters;
+      for (let i = 0; i < singleBoosters.length; i++)
       {
+        const booster = singleBoosters[i];
         const transform = booster.transform;
         // Float4x3 rows are the transpose's rows: (m0 m4 m8 m12) ...
         this._instanceData[lane + 0] = transform[0];

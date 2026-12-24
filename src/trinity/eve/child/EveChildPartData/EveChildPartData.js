@@ -54,8 +54,10 @@ export class EveChildPartData extends EveSpaceObjectChild
   {
     let nextId = 1;
 
-    for (const part of this.parts)
+    const parts = this.parts;
+    for (let i = 0; i < parts.length; i++)
     {
+      const part = parts[i];
       const candidate = ((Number(part.partId) >>> 0) + 1) >>> 0;
       nextId = Math.max(nextId, candidate);
     }

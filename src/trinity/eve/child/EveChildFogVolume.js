@@ -296,8 +296,10 @@ export class EveChildFogVolume extends EveSpaceObjectChild
     this.boundingSphereRadius = 0;
     let contributed = false;
 
-    for (const volume of this.volumes)
+    const volumes = this.volumes;
+    for (let i = 0; i < volumes.length; i++)
     {
+      const volume = volumes[i];
       const volumeSphere = volume.GetBoundingSphere();
       if (!(volumeSphere.radius >= 0))
       {
@@ -439,8 +441,10 @@ export class EveChildFogVolume extends EveSpaceObjectChild
       // CcpMath::Sphere::IsPointInside (math/include/Sphere_inline.h:107-117): within the radius, squared, plus 1e-4.
       if (vec3.squaredDistance(LOCAL_VIEW, this.boundingSphereCenter) <= this.boundingSphereRadius * this.boundingSphereRadius + 1e-4)
       {
-        for (const volume of this.volumes)
+        const volumes = this.volumes;
+        for (let i = 0; i < volumes.length; i++)
         {
+          const volume = volumes[i];
           this._fogIntensity = Math.max(this._fogIntensity, volume.GetIntensity(LOCAL_VIEW));
           if (this._fogIntensity === 1) break;
         }
@@ -606,8 +610,10 @@ export class EveChildFogVolume extends EveSpaceObjectChild
   {
     if (renderer.HasOption(this, "Volumes"))
     {
-      for (const volume of this.volumes)
+      const volumes = this.volumes;
+      for (let i = 0; i < volumes.length; i++)
       {
+        const volume = volumes[i];
         volume.RenderDebugInfo(renderer, this.worldTransform);
       }
     }

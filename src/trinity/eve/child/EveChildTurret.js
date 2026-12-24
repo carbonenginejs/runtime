@@ -1345,7 +1345,14 @@ export class EveChildTurret extends EveChildMesh
     const entity = this._firingEffect ? BeClasses.QueryThisInterface(this._firingEffect, EveEntity, this._firingEffect.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) : null;
     if (entity) entity.Register(registry);
     this.InitializeFiringEffect();
-    if (pending) for (const call of pending) call();
+    if (pending)
+    {
+      for (let i = 0; i < pending.length; i++)
+      {
+        const call = pending[i];
+        call();
+      }
+    }
   }
 
   /**
@@ -1384,8 +1391,9 @@ export class EveChildTurret extends EveChildMesh
     if (!mesh) return false;
     const areas = mesh.GetAreas(TriBatchType.TRIBATCHTYPE_OPAQUE);
     if (!areas) return false;
-    for (const area of areas)
+    for (let i = 0; i < areas.length; i++)
     {
+      const area = areas[i];
       if (!area) continue;
       const effect = area.GetMaterialInterface();
       // Carbon's ApplyFactionToTurretShader returns on a null shader.

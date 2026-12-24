@@ -254,8 +254,10 @@ export class EveChildLightingOverride extends EveSpaceObjectChild
     const localView = vec3.transformMat4(vec3.create(), viewPosition, inverse);
     if (vec3.distance(localView, this._boundingSphere.center) > this._boundingSphere.radius) return;
 
-    for (const volume of this.volumes)
+    const volumes = this.volumes;
+    for (let i = 0; i < volumes.length; i++)
     {
+      const volume = volumes[i];
       this._overrideIntensity = Math.max(this._overrideIntensity, Number(volume.GetIntensity(localView)) || 0);
       if (this._overrideIntensity >= 1) break;
     }
@@ -345,8 +347,10 @@ export class EveChildLightingOverride extends EveSpaceObjectChild
   {
     if (renderer.HasOption(this, "Volumes"))
     {
-      for (const volume of this.volumes)
+      const volumes = this.volumes;
+      for (let i = 0; i < volumes.length; i++)
       {
+        const volume = volumes[i];
         volume.RenderDebugInfo(renderer, this.worldTransform);
       }
     }
@@ -382,8 +386,10 @@ export class EveChildLightingOverride extends EveSpaceObjectChild
     target.radius = 0;
     target.initialized = false;
 
-    for (const volume of this.volumes)
+    const volumes = this.volumes;
+    for (let i = 0; i < volumes.length; i++)
     {
+      const volume = volumes[i];
       const sphere = volume.GetBoundingSphere();
       if (!sphere.center || !Number.isFinite(sphere.radius) || sphere.radius < 0) continue;
       if (!target.initialized)

@@ -175,8 +175,10 @@ export class EveChildParticleSphere extends EveSpaceObjectChild
 
     this.particleSystem.UpdateElementDeclaration();
     const boundElements = new Set();
-    for (const generator of this.generators)
+    const generators = this.generators;
+    for (let i = 0; i < generators.length; i++)
     {
+      const generator = generators[i];
       if (generator.Bind(this.particleSystem, boundElements) === false)
       {
         this._bindStatus = BIND_INVALID;
@@ -575,7 +577,12 @@ export class EveChildParticleSphere extends EveSpaceObjectChild
       velocity.buffer[offset + 1] = velocityDirection[1];
       velocity.buffer[offset + 2] = velocityDirection[2];
     }
-    for (const generator of this.generators) generator.Generate(null, null, index);
+    const generators = this.generators;
+    for (let i = 0; i < generators.length; i++)
+    {
+      const generator = generators[i];
+      generator.Generate(null, null, index);
+    }
   }
 
   /**

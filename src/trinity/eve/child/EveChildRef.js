@@ -319,7 +319,11 @@ export class EveChildRef extends EveSpaceObjectChild
       this.RegisterChild(child);
       this.RegisterComponents();
 
-      for (const call of pending) call();
+      for (let i = 0; i < pending.length; i++)
+      {
+        const call = pending[i];
+        call();
+      }
     });
   }
 

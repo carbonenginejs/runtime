@@ -194,7 +194,12 @@ export class EveCloudEditableVolume extends IInitialize
       this._PublishRasterization();
     }
     // Carbon's Update( Be::Time, Be::Time ) overload (EveCloudEditableVolume.cpp:115).
-    for (const curves of this.curveSets) curves.Update__RealTimeSimTime(time, time);
+    const curveSets = this.curveSets;
+    for (let i = 0; i < curveSets.length; i++)
+    {
+      const curves = curveSets[i];
+      curves.Update__RealTimeSimTime(time, time);
+    }
   }
 
   /**
@@ -231,10 +236,24 @@ export class EveCloudEditableVolume extends IInitialize
         this.OnVolumeModified();
         break;
       case BLUELISTEVENT.BELIST_LOADFINISHED:
-        for (const ball of this.balls) ball._owner = new WeakRef(this);
+        {
+          const balls = this.balls;
+          for (let i = 0; i < balls.length; i++)
+          {
+            const ball = balls[i];
+            ball._owner = new WeakRef(this);
+          }
+        }
         break;
       case BLUELISTEVENT.BELIST_UNLOADSTART:
-        for (const ball of this.balls) ball._owner = null;
+        {
+          const balls = this.balls;
+          for (let i = 0; i < balls.length; i++)
+          {
+            const ball = balls[i];
+            ball._owner = null;
+          }
+        }
         break;
     }
   }
@@ -269,8 +288,10 @@ export class EveCloudEditableVolume extends IInitialize
       {
         if (this.animated)
         {
-          for (const curves of this.curveSets)
+          const curveSets = this.curveSets;
+          for (let i = 0; i < curveSets.length; i++)
           {
+            const curves = curveSets[i];
             const resume = curves.IsPlaying(), time = curves.GetScaledTime();
             curves.Stop();
             curves.Play();
@@ -367,8 +388,10 @@ export class EveCloudEditableVolume extends IInitialize
     {
       const color = 0x888888ff;
 
-      for (const ball of this.balls)
+      const balls = this.balls;
+      for (let i = 0; i < balls.length; i++)
       {
+        const ball = balls[i];
         renderer.DrawSphere__TransformCenterRadius(
           Tr2DebugObjectReference.create__Object(ball),
           worldTransform,
@@ -449,8 +472,10 @@ export class EveCloudEditableVolume extends IInitialize
   static *rasterizeBalls(params)
   {
     const pixels = new Float32Array(params.pixels.length); // alloc: native floating-point accumulation
-    for (const ball of params.balls[0])
+    const list = params.balls[0];
+    for (let i = 0; i < list.length; i++)
     {
+      const ball = list[i];
       yield* EveCloudEditableVolume.rasterizeBall(ball, params, pixels);
       if (params.status !== Status.Working) { params.status = Status.Aborted; return; }
     }
@@ -477,8 +502,10 @@ export class EveCloudEditableVolume extends IInitialize
     for (let frame = 0; frame < MAX_FRAMES; frame++)
     {
       pixels.fill(0);
-      for (const ball of params.balls[frame])
+      const list = params.balls[frame];
+      for (let i = 0; i < list.length; i++)
       {
+        const ball = list[i];
         yield* EveCloudEditableVolume.rasterizeBall(ball, params, pixels);
         if (params.status !== Status.Working) { params.status = Status.Aborted; return; }
       }

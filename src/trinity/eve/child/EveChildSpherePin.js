@@ -84,8 +84,10 @@ export class EveChildSpherePin extends EveChildMesh
   {
     super.UpdateAsyncronous(updateContext, params);
     const time = updateContext.GetTime();
-    for (const curveSet of this.curveSets)
+    const curveSets = this.curveSets;
+    for (let i = 0; i < curveSets.length; i++)
     {
+      const curveSet = curveSets[i];
       curveSet.Update__RealTimeSimTime(time, time);
     }
   }

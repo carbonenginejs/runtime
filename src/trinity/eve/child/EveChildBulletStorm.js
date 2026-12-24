@@ -324,8 +324,9 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
     const locators = this.sourceObject.GetLocatorsForSet(this.sourceLocatorSet);
     if (!locators) return false;
     const count = Math.max(0, Number(this.multiplier) >>> 0);
-    for (const locator of locators)
+    for (let j = 0; j < locators.length; j++)
     {
+      const locator = locators[j];
       const direction = vec3.transformQuat(vec3.create(), vec3.fromValues(0, 1, 0), locator.direction);
       const randomOffset = carbonRandom.triRand();
       for (let i = 0; i < count; i++)
@@ -547,8 +548,10 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
   {
     if (params.spaceObjectParent) params.spaceObjectParent.GetLocalToWorldTransform(this.worldTransform);
     this.targetBlobs.length = 0;
-    for (const target of this.targetObjects.slice(0, 10))
+    const list = this.targetObjects.slice(0, 10);
+    for (let i = 0; i < list.length; i++)
     {
+      const target = list[i];
       const position = vec3.create();
       target.GetModelCenterWorldPosition(position);
       // Carbon reads targetSize.w whether or not GetBoundingSphere succeeded.

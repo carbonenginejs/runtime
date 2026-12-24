@@ -263,7 +263,12 @@ export class EveChildCloud extends ITr2Renderable
     {
       // Explicit destruction stands in for Carbon's buffer assignment and vector clear.
       this._vertexBuffer.Destroy();
-      for (const buffer of this._indexBuffers) buffer.Destroy();
+      const indexBuffers = this._indexBuffers;
+      for (let i = 0; i < indexBuffers.length; i++)
+      {
+        const buffer = indexBuffers[i];
+        buffer.Destroy();
+      }
       this._indexBuffers.length = 0;
       if (this._state === Tr2DeviceResourceState.PREPARED) this.PrepareResources();
     }
@@ -282,7 +287,12 @@ export class EveChildCloud extends ITr2Renderable
   {
     this._declaration = Tr2EffectStateManager.Unknown;
     this._vertexBuffer.Destroy();
-    for (const buffer of this._indexBuffers) buffer.Destroy();
+    const indexBuffers = this._indexBuffers;
+    for (let i = 0; i < indexBuffers.length; i++)
+    {
+      const buffer = indexBuffers[i];
+      buffer.Destroy();
+    }
     this._indexBuffers.length = 0;
   }
 

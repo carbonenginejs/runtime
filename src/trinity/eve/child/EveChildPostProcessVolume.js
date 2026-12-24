@@ -159,8 +159,10 @@ export class EveChildPostProcessVolume extends EveSpaceObjectChild
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveChildPostProcessVolume::RebuildBoundingSphere");
     const sphere = this._boundingSphere;
     vec4.set(sphere, 0, 0, 0, 0);
-    for (const volume of this.volumes)
+    const volumes = this.volumes;
+    for (let i = 0; i < volumes.length; i++)
     {
+      const volume = volumes[i];
       const volumeSphere = volume.GetBoundingSphere();
       const center = volumeSphere.center;
       const radius = Number(volumeSphere.radius);
@@ -419,16 +421,20 @@ export class EveChildPostProcessVolume extends EveSpaceObjectChild
   {
     if (renderer.HasOption(this, "Volumes"))
     {
-      for (const volume of this.volumes)
+      const volumes = this.volumes;
+      for (let i = 0; i < volumes.length; i++)
       {
+        const volume = volumes[i];
         volume.RenderDebugInfo(renderer, this.worldTransform, EveChildPostProcessVolume._debugVolumeColor);
       }
     }
 
     if (renderer.HasOption(this, "ExclusionVolumes"))
     {
-      for (const volume of this.exclusionVolumes)
+      const exclusionVolumes = this.exclusionVolumes;
+      for (let i = 0; i < exclusionVolumes.length; i++)
       {
+        const volume = exclusionVolumes[i];
         volume.RenderDebugInfo(renderer, this.worldTransform, EveChildPostProcessVolume._debugExclusionColor);
       }
     }

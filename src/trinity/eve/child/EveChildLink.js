@@ -125,12 +125,16 @@ export class EveChildLink extends EveChildMesh
   {
     // Update the special link curves with last frame's strength, then copy
     // the bound values (EveChildLink.cpp:76-85).
-    for (const curve of this.linkStrengthCurves)
+    const linkStrengthCurves = this.linkStrengthCurves;
+    for (let i = 0; i < linkStrengthCurves.length; i++)
     {
+      const curve = linkStrengthCurves[i];
       curve.UpdateValue(this.linkStrength);
     }
-    for (const binding of this.linkStrengthBindings)
+    const linkStrengthBindings = this.linkStrengthBindings;
+    for (let i = 0; i < linkStrengthBindings.length; i++)
     {
+      const binding = linkStrengthBindings[i];
       binding.CopyValue();
     }
 

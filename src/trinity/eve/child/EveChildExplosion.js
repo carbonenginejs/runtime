@@ -407,8 +407,10 @@ export class EveChildExplosion extends EveChildContainer
         {
           const container = new EveChildContainer();
           this.generatedGlobalExplosions = container;
-          for (const globalExplosion of this.globalExplosions)
+          const globalExplosions = this.globalExplosions;
+          for (let i = 0; i < globalExplosions.length; i++)
           {
+            const globalExplosion = globalExplosions[i];
             const instance = blue.classes.CopyTo(globalExplosion, null);
             if (instance)
             {
@@ -442,10 +444,20 @@ export class EveChildExplosion extends EveChildContainer
    */
   RegisterWithQuadRenderer(quadRenderer)
   {
-    for (const localExplosion of this.localExplosions) localExplosion.RegisterWithQuadRenderer(quadRenderer);
+    const localExplosions = this.localExplosions;
+    for (let i = 0; i < localExplosions.length; i++)
+    {
+      const localExplosion = localExplosions[i];
+      localExplosion.RegisterWithQuadRenderer(quadRenderer);
+    }
     if (this.localExplosionShared) this.localExplosionShared.RegisterWithQuadRenderer(quadRenderer);
     if (this.globalExplosion) this.globalExplosion.RegisterWithQuadRenderer(quadRenderer);
-    for (const globalExplosion of this.globalExplosions) globalExplosion.RegisterWithQuadRenderer(quadRenderer);
+    const globalExplosions = this.globalExplosions;
+    for (let i = 0; i < globalExplosions.length; i++)
+    {
+      const globalExplosion = globalExplosions[i];
+      globalExplosion.RegisterWithQuadRenderer(quadRenderer);
+    }
   }
 
   /**
@@ -511,8 +523,10 @@ export class EveChildExplosion extends EveChildContainer
 
       for (let type = ClassInfo.exposeToBlue(node.constructor); type !== null; type = type.parentClassInfo)
       {
-        for (const row of type.memberTable)
+        const memberTable = type.memberTable;
+        for (let i = 0; i < memberTable.length; i++)
         {
+          const row = memberTable[i];
           if (row.origin !== ClassInfo.Origin.BLUE || (row.editFlags & EDITFLAGS.PERSIST) === 0) continue;
           if (row.type !== VARTYPE.IROOT && row.type !== VARTYPE.IROOTPTR) continue;
           if (row.edgeKind === null || row.iid === "IBlueStructureList" || (row.edgeKind === "embed" && row.edgeType.length === 0)) continue;
@@ -521,7 +535,11 @@ export class EveChildExplosion extends EveChildContainer
           if (!value) continue;
           if (row.collection === "list")
           {
-            for (const item of value) if (item) stack.push(item);
+            for (let j = 0; j < value.length; j++)
+            {
+              const item = value[j];
+              if (item) stack.push(item);
+            }
           }
           else stack.push(value);
         }

@@ -20,8 +20,9 @@ export function EveCollectAreas(type, mesh, areaPool)
   if (!mesh) return;
   const areas = mesh.GetAreas(type);
   if (!areas) return;
-  for (const area of areas)
+  for (let i = 0; i < areas.length; i++)
   {
+    const area = areas[i];
     areaPool.push({
       index: Number(area.GetIndex()) >>> 0,
       count: Number(area.GetCount()) >>> 0,
@@ -495,29 +496,31 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
   }
 
   /**
-   * Attaches every child in an iterable.
+   * Attaches every child in a list.
    *
-   * @param {Iterable<EveSpaceObjectChild>} children The children to register.
+   * @param {EveSpaceObjectChild[]} children The children to register.
    * @carbon
    */
   RegisterChildren(children)
   {
-    for (const child of children)
+    for (let i = 0; i < children.length; i++)
     {
+      const child = children[i];
       this.RegisterChild(child);
     }
   }
 
   /**
-   * Detaches every child in an iterable.
+   * Detaches every child in a list.
    *
-   * @param {Iterable<EveSpaceObjectChild>} children The children to unregister.
+   * @param {EveSpaceObjectChild[]} children The children to unregister.
    * @carbon
    */
   UnregisterChildren(children)
   {
-    for (const child of children)
+    for (let i = 0; i < children.length; i++)
     {
+      const child = children[i];
       this.UnregisterChild(child);
     }
   }
