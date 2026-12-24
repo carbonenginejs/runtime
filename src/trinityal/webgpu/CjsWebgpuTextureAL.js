@@ -1346,6 +1346,8 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
       shadow.texture.destroy();
       shadow.buffer.destroy();
     });
+    // Fix (Tr2TextureALMetal.mm:401-419; Carbon known defect CE-345): Carbon releases m_mtlWriteBuffer but keeps the
+    // pointer, so a larger re-create can write past it; ours drops the buffer with the texture (below).
     const writeBuffer = this._writeBuffer;
     if (writeBuffer) this._al.ReleaseLater(() => writeBuffer.destroy());
     this._texture = null;
