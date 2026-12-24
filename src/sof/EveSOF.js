@@ -29,6 +29,7 @@ import { EveSOFDataArea } from "./shared/EveSOFDataArea.js";
 import { EveSOFDataInstancedMesh } from "./shared/EveSOFDataInstancedMesh.js";
 import { EveSOFDataParameter } from "./shared/EveSOFDataParameter.js";
 import { EveSOFDataTexture } from "./shared/EveSOFDataTexture.js";
+import { EveSOFUtils } from "./shared/EveSOFUtils.js";
 import { EveSOFUtilsParameterName } from "./shared/EveSOFUtilsParameterName.js";
 import { blue } from "#blue";
 import { LOADOBJECT_INIT_FLAG } from "#consts/blue";
@@ -5443,34 +5444,14 @@ function findTurretFactionParameter(dataMgr, genericData, factionData, parameter
     const materialIndex = info.GetMaterialIdx();
     info.ChangeMaterialIdx(genericData, factionData.materialUsageList[materialIndex] ?? materialIndex);
   }
-  // EveSOF.cpp:4223 and :4243 read the generic turret area type.
-  return findTurretAreaParameter(
+  // EveSOF.cpp:4245 and :4265 read the generic turret area type.
+  return EveSOFUtils.searchForParameterData__AreaMaterialData(
     dataMgr,
     factionData.colorData.colors,
     factionData.areaMaterials,
     genericData.turretAreaType,
     info
   );
-}
-
-function findTurretAreaParameter(dataMgr, colors, areaMaterials, areaType, info)
-{
-  if (!areaMaterials) return null;
-  if (info.IsMaterialIdxValid())
-  {
-    const materialName = areaMaterials.materialNames.get(
-      `${areaType}:${info.GetMaterialIdx()}`
-    );
-    const material = dataMgr.GetMaterialData(materialName);
-    const value = material !== null ? material.parameters.get(info.GetShortName()) : undefined;
-    if (value) return value;
-  }
-  else
-  {
-    const colorType = areaMaterials.glowColor.get(`${areaType}:${info.GetFullName()}`);
-    if (colorType !== undefined) return colors[colorType] ?? null;
-  }
-  return null;
 }
 
 // A three- or four-component vector, a record's or a gl-matrix result, as the plain array the values document takes,

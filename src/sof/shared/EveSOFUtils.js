@@ -158,4 +158,61 @@ export class EveSOFUtils
     }
   }
 
+  /**
+   * Carbon: EveSOFUtils::SearchForParameterData (EveSOFUtils.cpp:172-184), the material overload. The value a named
+   * material holds for a parameter, read by the parameter's name without its material prefix.
+   *
+   * @adapted `dataMgr` is whatever answers GetMaterialData: the data manager, or the EveSOFDNA building, which keeps
+   *   each material's data for its build; Carbon's data manager keeps it from load (EveSOFDataMgr.cpp:1859-1869).
+   * @param {{GetMaterialData: function(string): ?object}} dataMgr The source of the material's data.
+   * @param {string} materialName The material's name.
+   * @param {import("./EveSOFUtilsParameterName.js").EveSOFUtilsParameterName} parameterName The parameter's name.
+   * @returns {?number[]} The material's value, or null when there is no such material or it lacks the parameter.
+   */
+  static searchForParameterData(dataMgr, materialName, parameterName)
+  {
+    const materialData = dataMgr.GetMaterialData(materialName);
+    if (materialData !== null)
+    {
+      const value = materialData.parameters.get(parameterName.GetShortName());
+      if (value !== undefined) return value;
+    }
+    return null;
+  }
+
+  /**
+   * Carbon: EveSOFUtils::SearchForParameterData (EveSOFUtils.cpp:187-218), the area overload. A prefixed parameter
+   * reads the material the area type names for its slot, and answers what that material holds, null included; an
+   * unprefixed one reads the glow colour the area type names. An area type that names neither tries TYPE_PRIMARY.
+   *
+   * @param {{GetMaterialData: function(string): ?object}} dataMgr The source of the material's data, as
+   *   searchForParameterData takes it.
+   * @param {number[][]} colorSet The faction's colours, indexed by colour type.
+   * @param {{materialNames: Map<string, string>, glowColor: Map<string, number>}} areaMaterialData The area
+   *   materials, keyed `${areaType}:${materialIdx}` and `${areaType}:${fullName}`.
+   * @param {number} areaType An EveSOFDataArea.AreaType.
+   * @param {import("./EveSOFUtilsParameterName.js").EveSOFUtilsParameterName} parameterName The parameter's name.
+   * @returns {?number[]} The value, or null.
+   */
+  static searchForParameterData__AreaMaterialData(dataMgr, colorSet, areaMaterialData, areaType, parameterName)
+  {
+    if (parameterName.IsMaterialIdxValid())
+    {
+      const materialName = areaMaterialData.materialNames.get(`${areaType}:${parameterName.GetMaterialIdx()}`);
+      if (materialName !== undefined) return EveSOFUtils.searchForParameterData(dataMgr, materialName, parameterName);
+    }
+    else
+    {
+      const glowColorType = areaMaterialData.glowColor.get(`${areaType}:${parameterName.GetFullName()}`);
+      if (glowColorType !== undefined) return colorSet[glowColorType];
+    }
+
+    if (areaType !== EveSOFDataArea.AreaType.TYPE_PRIMARY)
+    {
+      return EveSOFUtils.searchForParameterData__AreaMaterialData(
+        dataMgr, colorSet, areaMaterialData, EveSOFDataArea.AreaType.TYPE_PRIMARY, parameterName);
+    }
+    return null;
+  }
+
 }
