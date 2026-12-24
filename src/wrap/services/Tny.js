@@ -501,6 +501,8 @@ export class Tny
         this._jobs.recurring.push(this._job);
         device.SetRenderJobs(this._jobs);
 
+        // Input steps on the browser frame's own timestamps: it is UI, not scene time, which library.Tick takes from
+        // blue.os.
         let previous = globalThis.performance.now();
         const tick = now =>
         {

@@ -7,7 +7,8 @@
  * Carbon: BeTimer (blueexposure/include/BlueUtil.h:54-77)
  *
  * @adapted Timed by `performance.now()`, in milliseconds, where Carbon reads `CcpGetTimestamp` over its frequency.
- *   LogTime and GetTime have no caller here.
+ *   It reads the host clock itself, not `BlueOS.monotonic()`: blue/exposure sits below the Blue services, as Carbon's
+ *   core counter sits below BlueOS. LogTime and GetTime have no caller here.
  */
 export class BeTimer
 {

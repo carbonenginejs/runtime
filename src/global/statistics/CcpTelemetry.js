@@ -76,7 +76,10 @@ export class CcpTelemetry
   /** @type {number} s_profilerState (cpp:87). */
   static _profilerState = ProfilerState.Stopped;
 
-  /** @type {number} s_profilerStartTime (cpp:86), in `performance.now()` milliseconds. */
+  /**
+   * @type {number} s_profilerStartTime (cpp:90), in `performance.now()` milliseconds. Carbon reads steady_clock itself
+   * (cpp:636); global/statistics sits below Blue, so this does not read `BlueOS.monotonic()`.
+   */
   static _profilerStartTime = 0;
 
   /** @type {Array<[CcpOnTelemetryEventHandler, *]>} The event handlers and their user data (cpp:138-142). */

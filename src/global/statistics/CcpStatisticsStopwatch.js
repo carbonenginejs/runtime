@@ -13,7 +13,8 @@
  * @adapted Carbon's stopwatch is a stack object, free to make and ended at scope end; JavaScript has neither, so a site
  *   keeps the start as a number from `begin` and ends the span with `end` (or the instance's `End()`), in a
  *   `finally` where it returns early or throws between the two. Timed by `performance.now()`, in milliseconds, where
- *   Carbon reads `CcpGetTimestamp` over its frequency.
+ *   Carbon reads `CcpGetTimestamp` over its frequency; global/statistics sits below Blue, as core does, so it does not
+ *   read `BlueOS.monotonic()`.
  */
 export class CcpStatisticsStopwatch
 {

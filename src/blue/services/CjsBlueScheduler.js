@@ -1,5 +1,6 @@
 import { CjsGraphState } from "#exposure/graph/CjsGraphState";
 import { CjsBlueTraversalWalk } from "./CjsBlueTraversalWalk.js";
+import { BlueOS } from "./BlueOS.js";
 import { CcpStaticStatisticsEntry } from "../../global/statistics/CcpStaticStatisticsEntry.js";
 import { CcpStatisticsType_t } from "../../global/consts/ccpStatistics.js";
 
@@ -54,7 +55,7 @@ const wholeWalks = new CcpStaticStatisticsEntry("Blue/scheduler/wholeWalks", tru
  *   forced; the next pass begins only once it has run.
  * @property {number} share The milliseconds of its slice the walk's pass may take this frame (`_Share`).
  * @property {number} used Milliseconds the walk has spent this frame.
- * @property {number} passStart When the walk's current pass began, or the walk was added, in `performance.now()`
+ * @property {number} passStart When the walk's current pass began, or the walk was added, in `BlueOS.monotonic()`
  *   milliseconds.
  * @property {number} passes Passes the walk has completed.
  * @property {number} passCount Objects the current pass has reached.
@@ -149,7 +150,7 @@ export class CjsBlueScheduler
   _keepAliveRoots = new Set();
 
   /**
-   * When this frame began, in `performance.now()` milliseconds.
+   * When this frame began, in `BlueOS.monotonic()` milliseconds.
    * @type {number}
    */
   _now = 0;
@@ -257,10 +258,10 @@ export class CjsBlueScheduler
    */
   _RunWhole(root, plan)
   {
-    const start = performance.now();
+    const start = BlueOS.monotonic();
     if (plan === null) this.traversal.KeepGraphAlive(root);
     else this.traversal.Walk(root, plan);
-    wholeWalkTime.Add__double((performance.now() - start) / 1000);
+    wholeWalkTime.Add__double((BlueOS.monotonic() - start) / 1000);
     wholeWalks.Inc();
   }
 
@@ -285,7 +286,7 @@ export class CjsBlueScheduler
       deadline,
       share: slice,
       used: 0,
-      passStart: performance.now(),
+      passStart: BlueOS.monotonic(),
       passes: 0,
       passCount: 0,
       passUsed: 0,
@@ -322,7 +323,7 @@ export class CjsBlueScheduler
       entry.manager[entry.member] = entry.slice / entry.unit;
     }
 
-    const now = performance.now();
+    const now = BlueOS.monotonic();
     this._frameTime = now - this._now;
     this._now = now;
     this._walkSlice = 0;
@@ -499,7 +500,7 @@ export class CjsBlueScheduler
     {
       const entry = this._claims[i];
       const waiting = entry.manager.GetClaimsWaiting();
-      if (waiting > 0 && (waiting >= entry.maxWaiting || entry.manager.GetClaimsWaitAge(performance.now()) >= entry.maxWait))
+      if (waiting > 0 && (waiting >= entry.maxWaiting || entry.manager.GetClaimsWaitAge(BlueOS.monotonic()) >= entry.maxWait))
         entry.manager.ProcessClaims();
     }
 
@@ -528,9 +529,9 @@ export class CjsBlueScheduler
         if (!entry.started) entry.walk.Start(root, entry.plan);
         entry.started = true;
         const reached = entry.walk.count;
-        const start = performance.now();
+        const start = BlueOS.monotonic();
         const ended = entry.walk.Run(budget);
-        const used = performance.now() - start;
+        const used = BlueOS.monotonic() - start;
         entry.time.Add__double(used / 1000);
         entry.objects.Add(entry.walk.count - reached);
         entry.passCount += entry.walk.count - reached;

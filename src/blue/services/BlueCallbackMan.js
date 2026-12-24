@@ -1564,7 +1564,8 @@ export class BlueCallbackMan extends IBlueCallbackMan
    * queue stamps and measures against (CallbackMan.cpp:123, :408-411), as uint64
    * nanosecond ticks; its frequency, `CcpGetTimestampFrequency()`, is 1e9 here.
    * Adapted: the counter is Blue's host monotonic clock, `BlueOS.monotonic()`
-   * (milliseconds), which every steady-clock port reads.
+   * (milliseconds), which the steady-clock ports in the Blue services and above
+   * read; blue/exposure and global/statistics read performance.now themselves.
    *
    * @returns {bigint} The current time in nanosecond ticks, wrapped to uint64.
    */

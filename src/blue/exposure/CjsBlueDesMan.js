@@ -591,6 +591,8 @@ export class CjsBlueDesMan
   {
     const pending = this._pending;
     const maxTime = this.maxTimeForPendingDeletes;
+    // Carbon times the loop with a BeTimer (BlueClasses.cpp:527) on core's CcpGetTimestamp. blue/exposure sits below
+    // the Blue services, so the host clock is read here, not through BlueOS.monotonic().
     const start = performance.now();
 
     let index = 0;

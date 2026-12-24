@@ -1,7 +1,7 @@
 // Source: trinity/trinity/Tr2ProfileTimer.h
 // Source: trinity/trinity/Tr2ProfileTimer.cpp
 import { meta } from "#schema";
-import { BlueStatistics } from "#blue";
+import { BlueOS, BlueStatistics } from "#blue";
 import { Tr2GpuTimerAL } from "#trinityal";
 import { CcpStatistics } from "../../global/statistics/CcpStatistics.js";
 import { CcpStatisticsType_t } from "../../global/consts/ccpStatistics.js";
@@ -16,7 +16,7 @@ import { Tr2DeviceResource } from "./device/Tr2DeviceResource.js";
  * Carbon: Tr2ProfileTimer (trinity/trinity/Tr2ProfileTimer.h:7-40)
  * Its body: trinity/trinity/Tr2ProfileTimer.cpp:1-188.
  *
- * @adapted the CPU span is timed by `performance.now()`, in milliseconds, where Carbon reads `CcpGetTimestamp` over its
+ * @adapted the CPU span is timed by `BlueOS.monotonic()`, in milliseconds, where Carbon reads `CcpGetTimestamp` over its
  *   frequency.
  * @carbon
  */
@@ -30,7 +30,7 @@ export class Tr2ProfileTimer extends Tr2DeviceResource
   /** @type {Tr2GpuTimerAL} m_gpuTimer (h:31): the GPU timer, created while GPU time is captured. */
   _gpuTimer = new Tr2GpuTimerAL();
 
-  /** @type {number} m_beginTime (h:32): the span's start, in `performance.now()` milliseconds. */
+  /** @type {number} m_beginTime (h:32): the span's start, in `BlueOS.monotonic()` milliseconds. */
   _beginTime = 0;
 
   /** @type {import("../../global/statistics/CcpStaticStatisticsEntry.js").CcpStaticStatisticsEntry|null} m_statEntryCpu (h:33). */
@@ -98,7 +98,7 @@ export class Tr2ProfileTimer extends Tr2DeviceResource
   Begin(renderContext)
   {
     if (this._gpuTimer.IsValid()) this._gpuTimer.Begin(renderContext);
-    if (this._captureCpuTime) this._beginTime = performance.now();
+    if (this._captureCpuTime) this._beginTime = BlueOS.monotonic();
   }
 
   /**
@@ -113,7 +113,7 @@ export class Tr2ProfileTimer extends Tr2DeviceResource
   {
     if (this._captureCpuTime)
     {
-      const endTime = performance.now();
+      const endTime = BlueOS.monotonic();
       this._cpuTime = (endTime - this._beginTime) / 1000;
       if (!this._statEntryCpu)
       {

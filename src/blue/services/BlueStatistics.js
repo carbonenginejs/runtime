@@ -566,6 +566,7 @@ export class BlueStatistics extends IRoot
   BeginTimeSpan(_label)
   {
     ++s_timespanId;
+    // performance.measure closes the span and takes a performance-timeline time, so this reads that clock itself.
     if (CcpTelemetry.ccpTelemetryIsStarted()) s_timespans.set(s_timespanId, performance.now());
     return s_timespanId;
   }
