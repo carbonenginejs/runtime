@@ -217,6 +217,9 @@ export class EveChildMesh extends EveSpaceObjectChild
   /** @carbon */
   _morphAnimationBuffer = [];
 
+  /** One { index, weight, baked } record per morph target, kept and refilled; the buffer orders them. */
+  _morphRecords = [];
+
   /** @carbon */
   _morphAnimationOffsets = {
     runtimeEvaluatedOffset: 0,
@@ -1009,77 +1012,72 @@ export class EveChildMesh extends EveSpaceObjectChild
    * records, then baked records, then inactive ones, and the offsets record
    * each active partition's start and count.
    *
-   * @returns {number} The number of records in the rebuilt buffer, or 0 when nothing was built.
-   * @adapted
+   * Carbon keeps its buffer, resizing it only when the count changes, and partitions it in place
+   * (EveChildMesh.cpp:1520-1580). The port keeps its records and its buffer the same way; its partition is stable.
+   *
+   * @returns {number} The number of active records (runtime-evaluated and baked), or 0 when nothing was built.
+   * @adapted returns the active count where Carbon returns void; the partition keeps index order within each part
    * @carbon
    */
   UpdateMorphAnimationBuffer()
   {
+    const offsets = this._morphAnimationOffsets;
+    offsets.runtimeEvaluatedOffset = 0;
+    offsets.runtimeEvaluatedCount = 0;
+    offsets.bakedOffset = 0;
+    offsets.bakedCount = 0;
+    offsets.allCount = 0;
+
     const names = this.mesh !== null ? this.mesh.GetMorphTargetNames() : null;
+    if (names === null) return 0;
 
-    this._morphAnimationOffsets = {
-      runtimeEvaluatedOffset: 0,
-      runtimeEvaluatedCount: 0,
-      bakedOffset: 0,
-      bakedCount: 0,
-      allCount: 0
-    };
+    const count = names.length, records = this._morphRecords, buffer = this._morphAnimationBuffer;
+    for (let index = records.length; index < count; index++) records.push({ index, weight: 0, baked: false });
+    if (buffer.length !== count) buffer.length = count;
 
-    if (!Array.isArray(names))
-    {
-      this._morphAnimationBuffer = [];
-      return 0;
-    }
-
+    // Fix (EveChildMesh.cpp:1534; Carbon known defect CE-476): Carbon copies the mesh's morph map on every update
+    // (`auto` of the const reference Tr2Mesh::GetMorphAnimations returns); the port reads the map in place.
     const manual = this.mesh.GetMorphAnimations();
-    const records = names.map((name, index) => ({
-      index,
-      weight: ReadMorphWeight(
-        ReadNamedMorph(manual, name) ?? this.mesh.GetMorphTargetWeight(name),
-        name,
-        "mesh"
-      ),
-      baked: this.mesh.IsBakedMorph(index)
-    }));
+    for (let index = 0; index < count; index++)
+    {
+      const name = names[index], record = records[index];
+      record.weight = ReadMorphWeight(ReadNamedMorph(manual, name) ?? this.mesh.GetMorphTargetWeight(name), name, "mesh");
+      record.baked = this.mesh.IsBakedMorph(index);
+    }
 
     if (this.animationUpdater !== null && this.animationUpdater.IsInitialized())
     {
       const animated = this.animationUpdater.GetMorphAnimations();
-
-      for (const record of records)
+      for (let index = 0; index < count; index++)
       {
-        const name = names[record.index];
+        const name = names[index];
         const value = ReadNamedMorph(animated, name);
-
-        if (value !== undefined)
-        {
-          record.weight = ReadMorphWeight(value, name, "animation");
-        }
+        if (value !== undefined) records[index].weight = ReadMorphWeight(value, name, "animation");
       }
     }
 
-    const runtime = [];
-    const baked = [];
-    const inactive = [];
-
-    for (const record of records)
+    // Runtime-evaluated records first, then baked ones, then inactive ones, each in index order.
+    let at = 0;
+    for (let index = 0; index < count; index++)
     {
-      if (record.weight >= 0.001)
-      {
-        (record.baked ? baked : runtime).push(record);
-      }
-      else
-      {
-        inactive.push(record);
-      }
+      if (records[index].weight >= 0.001 && !records[index].baked) buffer[at++] = records[index];
+    }
+    const runtimeCount = at;
+    for (let index = 0; index < count; index++)
+    {
+      if (records[index].weight >= 0.001 && records[index].baked) buffer[at++] = records[index];
+    }
+    const bakedCount = at - runtimeCount;
+    for (let index = 0; index < count; index++)
+    {
+      if (records[index].weight < 0.001) buffer[at++] = records[index];
     }
 
-    this._morphAnimationBuffer = [ ...runtime, ...baked, ...inactive ];
-    this._morphAnimationOffsets.runtimeEvaluatedCount = runtime.length;
-    this._morphAnimationOffsets.bakedOffset = runtime.length;
-    this._morphAnimationOffsets.bakedCount = baked.length;
-    this._morphAnimationOffsets.allCount = runtime.length + baked.length;
-    return this._morphAnimationOffsets.allCount;
+    offsets.runtimeEvaluatedCount = runtimeCount;
+    offsets.bakedOffset = runtimeCount;
+    offsets.bakedCount = bakedCount;
+    offsets.allCount = runtimeCount + bakedCount;
+    return offsets.allCount;
   }
 
   /**

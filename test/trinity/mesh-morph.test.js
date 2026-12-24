@@ -60,9 +60,9 @@ test("Tr2Mesh initializes indexed morph state and preserves exact serialized wei
   assert.equal(mesh.GetBakedMorphTarget("Blink"), true);
   assert.deepEqual(mesh.GetAllBakedMorphTargetStates(), [ false, true ]);
 
-  const animations = mesh.GetMorphAnimations();
-  animations.get("Smile").weight = 99;
-  assert.equal(mesh.GetMorphTargetWeight("Smile"), 1.25);
+  // Carbon returns the map by const reference (Tr2Mesh.h:80): the same live map, read in place.
+  assert.equal(mesh.GetMorphAnimations(), mesh.GetMorphAnimations());
+  assert.equal(mesh.GetMorphAnimations().get("Smile").weight, 1.25);
 
   mesh.SetGeometryRes(null);
   assert.equal(mesh.serializedMorphAnimations[0].weight, 1.25);

@@ -398,19 +398,19 @@ export class Tr2Mesh extends Tr2MeshBase
    * Carbon Tr2Mesh::InitializeMorphTargets (Tr2Mesh.cpp:140-183): rebuilds indexed morph state from LOD-0 target
    * names while preserving matching serialized weights.
    *
-   * @returns {number} The number of morph targets, or 0 without geometry.
-   * @adapted
+   * @returns {number} The number of morph targets, or 0 without geometry or LOD.
+   * @adapted returns the count where Carbon returns void
    * @carbon
    */
   InitializeMorphTargets()
   {
-    if (!this.GetGeometryResource())
+    const names = this.GetMorphTargetNames();
+    if (names === null)
     {
       this._morphAnimations.clear();
       return 0;
     }
 
-    const names = this.GetMorphTargetNames();
     const serializedMatches = this.serializedMorphAnimations.length === names.length
       && names.every((name, index) => this.serializedMorphAnimations[index].name === name);
 
@@ -442,14 +442,14 @@ export class Tr2Mesh extends Tr2MeshBase
    * Carbon GetMorphTargetNames (Tr2Mesh.cpp:225-242): LOD 0's morph target names, as the geometry resource stored
    * them at load (less the exporter's "Shape" suffix).
    *
-   * @adapted an empty list stands for Carbon's nullptr when there is no geometry or LOD.
-   * @returns {string[]} the live list
+   * @returns {string[]|null} the live list, or null without geometry or LOD, as Carbon's nullptr
+   * @implemented
    * @carbon
    */
   GetMorphTargetNames()
   {
     const lod = this._GetMorphLod();
-    return lod ? lod.morphTargetNames : [];
+    return lod ? lod.morphTargetNames : null;
   }
 
   /**
@@ -588,15 +588,15 @@ export class Tr2Mesh extends Tr2MeshBase
   }
 
   /**
-   * Returns detached indexed morph state in exact target-name order.
+   * The indexed morph state by target name, as Carbon returns it by const reference (Tr2Mesh.h:80).
    *
-   * @returns {Map<string, {index: number, weight: number}>} A copy of the morph state by target name.
-   * @adapted JavaScript has no const references: answers a copy of the map and of each entry
+   * @returns {Map<string, {index: number, weight: number}>} The live map; callers read it.
+   * @implemented
    * @carbon
    */
   GetMorphAnimations()
   {
-    return new Map([ ...this._morphAnimations ].map(([ name, value ]) => [ name, { ...value } ]));
+    return this._morphAnimations;
   }
 
   /** Distinguishes an older one-shot wait when a mesh rebinds the same handle. */

@@ -2585,15 +2585,16 @@ export class Tr2GrannyAnimation extends IInitialize
   }
 
   /**
-   * Returns a detached snapshot of morph values sampled during the last update.
+   * The morph values sampled during the last update, as Carbon returns its map by const reference
+   * (Tr2GrannyAnimation.h:157).
    *
-   * @returns {Map} A copy of the morph value map.
+   * @returns {Map<string, number>} The live morph value map; callers read it.
    * @implemented
    * @carbon
    */
   GetMorphAnimations()
   {
-    return new Map(this._morphAnimations);
+    return this._morphAnimations;
   }
 
   /**

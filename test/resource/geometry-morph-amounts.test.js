@@ -141,6 +141,6 @@ test("Tr2Mesh reads the stored names, and its baked flags live on the shared LOD
   assert.equal(second.GetBakedMorphTarget("LeftEyeMissingShape"), false);
 
   const empty = new Tr2Mesh();
-  assert.deepEqual(empty.GetMorphTargetNames(), []);
+  assert.equal(empty.GetMorphTargetNames(), null, "Carbon's nullptr without geometry (Tr2Mesh.cpp:227-242)");
   assert.equal(empty.GetAllBakedMorphTargetStates(), null);
 });

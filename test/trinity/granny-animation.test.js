@@ -274,8 +274,8 @@ test("a CMF rig registers its clip's MorphTarget channels at play and samples th
   const morphs = animation.GetMorphAnimations();
   assert.ok(Math.abs(morphs.get("Brow") - 1) < 1e-6);
   assert.ok(Math.abs(morphs.get("Blink") - 0.25) < 1e-6);
-  morphs.set("Brow", 99);
-  assert.ok(Math.abs(animation.GetMorphAnimations().get("Brow") - 1) < 1e-6);
+  // Carbon returns the map by const reference (Tr2GrannyAnimation.h:157): the same live map each time.
+  assert.equal(animation.GetMorphAnimations(), morphs);
 
   animation.ClearAnimations();
   animation.Update(0);
