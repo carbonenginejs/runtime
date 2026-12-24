@@ -1,6 +1,6 @@
 // Source: trinity/trinity/Tr2GpuProfiler.h
 // Source: trinity/trinity/Tr2GpuProfiler.cpp
-// Source: trinity/StdAfx.h
+// Source: trinity/trinity/StdAfx.h
 import { meta } from "#schema";
 import { Tr2GpuRegion } from "#trinityal";
 import { Tr2GpuProfiler } from "./Tr2GpuProfiler.js";
@@ -47,7 +47,7 @@ export class Tr2GpuProfilerZone
 meta.define({ name: "Tr2GpuProfilerZone", carbon: "Tr2GpuProfilerZone" })(Tr2GpuProfilerZone);
 
 /**
- * Carbon's GPU_REGION (trinity/StdAfx.h:148-150): a Tr2GpuRegion and a Tr2GpuProfilerZone with no owner around a span
+ * Carbon's GPU_REGION (trinity/trinity/StdAfx.h:148-150): a Tr2GpuRegion and a Tr2GpuProfilerZone with no owner around a span
  * of GPU work. This begins both; GPU_REGION_END ends them.
  *
  * @param {object} renderContext The render context the span is recorded on.
