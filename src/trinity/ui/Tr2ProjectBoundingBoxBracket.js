@@ -145,8 +145,11 @@ function projectBoundingBoxToViewport(min, max, matrix, viewport, out)
       projectablePoints[pointCount++].set(clipCorners[index]);
     }
   }
-  for (const [ start, end ] of EDGES)
+  for (let i = 0; i < EDGES.length; i++)
   {
+    const entry = EDGES[i];
+    const start = entry[0];
+    const end = entry[1];
     if ((outcodes[start] ^ outcodes[end]) & CLIP_NEAR)
     {
       pointCount = addNearPlaneIntersection(clipCorners[start], clipCorners[end], pointCount);

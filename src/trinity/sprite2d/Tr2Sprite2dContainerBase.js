@@ -71,13 +71,15 @@ export class Tr2Sprite2dContainerBase extends Tr2SpriteObjectBase
    */
   _Destructor()
   {
-    for (const item of this.background)
+    for (let i = 0; i < this.background.length; i++)
     {
+      const item = this.background[i];
       if (item) item.SetParent(null);
     }
 
-    for (const child of this.children)
+    for (let j = 0; j < this.children.length; j++)
     {
+      const child = this.children[j];
       if (child) child.SetParent(null);
     }
     this.background.SetNotify(null);
@@ -120,8 +122,9 @@ export class Tr2Sprite2dContainerBase extends Tr2SpriteObjectBase
         // Fix (Tr2Sprite2dContainer.cpp:44-80; Carbon known defect CE-332): Carbon has no load-finished case, and a black
         // load sends only that event (BlackReader.cpp:494-510), so children loaded from a file get no parent; here each
         // takes the container as its parent and marks it dirty, as an inserted child does.
-        for (const child of list)
+        for (let i = 0; i < list.length; i++)
         {
+          const child = list[i];
           if (child)
           {
             child.SetParent(this);
@@ -131,8 +134,9 @@ export class Tr2Sprite2dContainerBase extends Tr2SpriteObjectBase
         break;
 
       case BLUELISTEVENT.BELIST_UNLOADSTART:
-        for (const child of list)
+        for (let j = 0; j < list.length; j++)
         {
+          const child = list[j];
           if (child)
           {
             child.SetParent(null);

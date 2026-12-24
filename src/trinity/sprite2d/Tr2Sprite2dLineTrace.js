@@ -338,8 +338,9 @@ export class Tr2Sprite2dLineTrace extends Tr2TexturedSpriteObject
       // Submit every draw call under the translation (cpp:194-202).
       renderer.PushTranslation([this.displayX, this.displayY]);
       this._SetValidatedTextures(renderer);
-      for (const dc of this._drawCalls)
+      for (let i = 0; i < this._drawCalls.length; i++)
       {
+        const dc = this._drawCalls[i];
         renderer.RenderTriangleVerts(
           this._renderVertices.slice(dc.vertexOffset, dc.vertexOffset + dc.vertexCount),
           dc.vertexCount,
@@ -378,8 +379,9 @@ export class Tr2Sprite2dLineTrace extends Tr2TexturedSpriteObject
       if (!this.pickingMask || this.pickingMask.SampleMask(renderer.InverseTransformPoint([x, y]), [this.displayX, this.displayY], this.displayWidth, this.displayHeight))
       {
         const p = [x, y];
-        for (const dc of this._drawCalls)
+        for (let j = 0; j < this._drawCalls.length; j++)
         {
+          const dc = this._drawCalls[j];
           const triangleCount = Math.floor(dc.indexCount / 3);
           for (let i = 0; i < triangleCount; ++i)
           {
@@ -608,7 +610,12 @@ export class Tr2Sprite2dLineTrace extends Tr2TexturedSpriteObject
 
     // Two triangles, relative to the draw call (cpp:487-493).
     const indexOffset = this._drawCalls.at(-1).vertexOffset;
-    for (const corner of [0, 1, 3, 3, 1, 2]) this._renderIndices.push((corner + oldSize - indexOffset) & 0xffff);
+    const items = [0, 1, 3, 3, 1, 2];
+    for (let i = 0; i < items.length; i++)
+    {
+      const corner = items[i];
+      this._renderIndices.push((corner + oldSize - indexOffset) & 0xffff);
+    }
 
     // The joint toward the next segment (cpp:496-524).
     if (capAngleTo !== 0)

@@ -121,8 +121,9 @@ export function GetVertexPositionOffsetAndType(grannyMesh)
   const members = vertexData && vertexData.Vertices ? vertexData.Vertices.type : null;
   if (!members) return { positionOffset: 0, positionType: "DT_UNKNOWN_TYPE" };
   let positionOffset = 0;
-  for (const member of members)
+  for (let i = 0; i < members.length; i++)
   {
+    const member = members[i];
     if (member.name === "Position") return { positionOffset, positionType: ConvertGrannyTypeToDataType(member) };
     positionOffset += GrannyGetTotalTypeSize(member);
   }

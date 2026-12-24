@@ -128,8 +128,9 @@ export class Tr2Sprite2dTransform extends Tr2Sprite2dContainerBase
     let object = null;
     renderer.PushTransform(this._GetTransformationMatrix());
 
-    for (const child of this.children)
+    for (let i = 0; i < this.children.length; i++)
     {
+      const child = this.children[i];
       object = child.PickPoint(x, y, renderer);
       if (object) break;
     }

@@ -120,8 +120,12 @@ function prepareEdgeQuad(arc, verts, current, angle, innerRadius)
     [toX + normalX * halfWidth + aaOffsetX, toY + normalY * halfWidth + aaOffsetY, 1 + pixelWidthInTexels],
     [toX - normalX * halfWidth - aaOffsetX, toY - normalY * halfWidth - aaOffsetY, -pixelWidthInTexels]
   ]; // alloc: dirty-path corner table
-  for (const [x, y, u] of corners)
+  for (let i = 0; i < corners.length; i++)
   {
+    const entry = corners[i];
+    const x = entry[0];
+    const y = entry[1];
+    const u = entry[2];
     const v = verts[current++];
     vec3.set(v.position, x, y, arc.depth);
     vec4.copy(v.color, arc.color);

@@ -208,8 +208,9 @@ export class Tr2Sprite2dContainer extends Tr2Sprite2dContainerBase
     {
       if (this.clip) renderer.PushClipRectangle(0, 0, this.displayWidth, this.displayHeight);
 
-      for (const child of this.children)
+      for (let i = 0; i < this.children.length; i++)
       {
+        const child = this.children[i];
         object = child.PickPoint(x, y, renderer);
         if (object) break;
       }

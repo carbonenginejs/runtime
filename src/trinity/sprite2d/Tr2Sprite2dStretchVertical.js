@@ -200,8 +200,9 @@ export class Tr2Sprite2dStretchVertical extends Tr2TexturedSpriteObject
 
       if (this.spriteEffect < Tr2SpriteObjectEffect.TR2_SFX_TWO_TEXTURES && this.spriteEffect !== Tr2SpriteObjectEffect.TR2_SFX_BLUR && this.spriteEffect !== Tr2SpriteObjectEffect.TR2_SFX_GLOW)
       {
-        for (const vertex of this._vertices)
+        for (let i = 0; i < this._vertices.length; i++)
         {
+          const vertex = this._vertices[i];
           vertex.texCoord[1][0] = this.saturation;
           vertex.texCoord[1][1] = this.effectOpacity;
         }

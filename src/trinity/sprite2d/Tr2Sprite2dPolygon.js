@@ -162,8 +162,9 @@ export class Tr2Sprite2dPolygon extends Tr2TexturedSpriteObject
         const indices = this._indices[0];
         indices.length = this.triangles.length * 3;
         let ix = 0;
-        for (const triangle of this.triangles)
+        for (let j = 0; j < this.triangles.length; j++)
         {
+          const triangle = this.triangles[j];
           indices[ix++] = triangle.index0;
           indices[ix++] = triangle.index1;
           indices[ix++] = triangle.index2;
@@ -189,8 +190,10 @@ export class Tr2Sprite2dPolygon extends Tr2TexturedSpriteObject
           while (it !== this.triangles.length && Math.floor(indices.length / 3) < maxTriangles)
           {
             const triangle = this.triangles[it];
-            for (const vertexIndex of [triangle.index0, triangle.index1, triangle.index2])
+            const items = [triangle.index0, triangle.index1, triangle.index2];
+            for (let k = 0; k < items.length; k++)
             {
+              const vertexIndex = items[k];
               const mapped = indexMap[vertexIndex];
               if (mapped === INVALID_INDEX || mapped === undefined)
               {
@@ -243,8 +246,9 @@ export class Tr2Sprite2dPolygon extends Tr2TexturedSpriteObject
     renderer.PushTranslation(translation);
     try
     {
-      for (const triangle of this.triangles)
+      for (let i = 0; i < this.triangles.length; i++)
       {
+        const triangle = this.triangles[i];
         const a = this.vertices[triangle.index0].position;
         const b = this.vertices[triangle.index1].position;
         const c = this.vertices[triangle.index2].position;

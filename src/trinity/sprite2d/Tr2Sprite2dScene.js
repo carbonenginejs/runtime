@@ -854,8 +854,9 @@ export class Tr2Sprite2dScene extends ITr2Scene
     const vertices = [[v0[0], v0[1]], [v1[0], v1[1]], [v2[0], v2[1]]];
     if (parent)
     {
-      for (const vertex of vertices)
+      for (let i = 0; i < vertices.length; i++)
       {
+        const vertex = vertices[i];
         if (parent.isTranslationOnly)
         {
           vertex[0] += parent.translation[0];
@@ -1396,7 +1397,11 @@ export class Tr2Sprite2dScene extends ITr2Scene
       {
         vec3.unalloc(direction);
       }
-      for (const curveSet of this.curveSets) curveSet.Update__RealTimeSimTime(realTime, simTime);
+      for (let i = 0; i < this.curveSets.length; i++)
+      {
+        const curveSet = this.curveSets[i];
+        curveSet.Update__RealTimeSimTime(realTime, simTime);
+      }
       if (this.clearFinishedCurveSets) this._RemoveFinishedCurveSets();
     }
     finally
@@ -1657,8 +1662,10 @@ export class Tr2Sprite2dScene extends ITr2Scene
     this._defaultTextureFlash = (this._defaultTextureFlash + 5) % 255;
 
     const mapping = this._defaultTexture.LockBuffer();
-    for (const row of [0, mapping.pitch])
+    const items = [0, mapping.pitch];
+    for (let i = 0; i < items.length; i++)
     {
+      const row = items[i];
       for (let pixel = 0; pixel < 2; pixel++)
       {
         const offset = row + pixel * 4;
@@ -1753,8 +1760,9 @@ export class Tr2Sprite2dScene extends ITr2Scene
 
     vec2.set(this.lastPickPos, finalX, finalY);
 
-    for (const child of this.children)
+    for (let i = 0; i < this.children.length; i++)
     {
+      const child = this.children[i];
       const object = child.PickPoint(finalX, finalY, this);
       if (object) return object;
     }
@@ -1884,9 +1892,17 @@ export class Tr2Sprite2dScene extends ITr2Scene
     if (this._vertexDecl === -1)
     {
       const declaration = new Tr2VertexDefinition();
-      for (const [type, usage, index] of [["FLOAT32_3", "POSITION", 0], ["FLOAT32_4", "COLOR", 0],
+      const items = [["FLOAT32_3", "POSITION", 0], ["FLOAT32_4", "COLOR", 0],
         ["FLOAT32_2", "TEXCOORD", 0], ["FLOAT32_2", "TEXCOORD", 1], ["FLOAT32_4", "TEXCOORD", 2],
-        ["FLOAT32_1", "TEXCOORD", 3], ["UBYTE_4", "BLENDINDICES", 0], ["FLOAT32_4", "COLOR", 1], ["FLOAT32_1", "TEXCOORD", 4]]) declaration.Add(type, usage, index);
+        ["FLOAT32_1", "TEXCOORD", 3], ["UBYTE_4", "BLENDINDICES", 0], ["FLOAT32_4", "COLOR", 1], ["FLOAT32_1", "TEXCOORD", 4]];
+      for (let i = 0; i < items.length; i++)
+      {
+        const entry = items[i];
+        const type = entry[0];
+        const usage = entry[1];
+        const index = entry[2];
+        declaration.Add(type, usage, index);
+      }
       this._vertexDecl = Tr2EffectStateManager.getVertexDeclarationHandle(declaration);
     }
     if (!this._vertexBuffer.Create(this.maxSpriteCount * 4 * 88))
@@ -2411,8 +2427,9 @@ export class Tr2Sprite2dScene extends ITr2Scene
 
     // Tr2Sprite2dD3DVertex vertices[4] (cpp:1669): a fresh, zero-constructed array every call.
     const vertices = this._layerVertices;
-    for (const vertex of vertices)
+    for (let i = 0; i < vertices.length; i++)
     {
+      const vertex = vertices[i];
       vec3.set(vertex.position, 0, 0, 0);
       vec4.set(vertex.color, 0, 0, 0, 0);
       vec2.set(vertex.texCoord[0], 0, 0);
@@ -2525,11 +2542,19 @@ export class Tr2Sprite2dScene extends ITr2Scene
       const put = value => { view.setFloat32(offset, value, true); offset += 4; };
       put(vertex.position[0] + translation[0]); put(vertex.position[1] + translation[1]); put(this._is2dRenderContext ? vertex.position[2] : this._depth);
       put(vertex.color[0]); put(vertex.color[1]); put(vertex.color[2]); put(vertex.color[3] * this._accumulatedAlpha);
-      for (const uv of vertex.texCoord) { put(uv[0]); put(uv[1]); }
+      for (let j = 0; j < vertex.texCoord.length; j++)
+      {
+        const uv = vertex.texCoord[j];
+        put(uv[0]); put(uv[1]);
+      }
       put(clip.left); put(clip.top); put(clip.right); put(clip.bottom); put(vertex.glowBrightness);
       view.setUint8(offset++, transformIndex || vertex.transformIndex);
       view.setUint8(offset++, vertex.blendMode); view.setUint8(offset++, vertex.spriteEffect); view.setUint8(offset++, vertex.tileMode);
-      for (const value of vertex.outlineColor) put(value);
+      for (let k = 0; k < vertex.outlineColor.length; k++)
+      {
+        const value = vertex.outlineColor[k];
+        put(value);
+      }
       put(vertex.outlineThreshold);
     }
 
