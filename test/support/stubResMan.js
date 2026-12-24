@@ -83,6 +83,8 @@ export class StubResMan extends BlueResMan
 
   GetResource(path, options)
   {
+    // As the real manager: no resource, and no work, for an empty path (BlueResMan.cpp:171-174).
+    if (path === "") return null;
     this.requests.push({ path, options });
     if (this.resolve) return this.resolve(path, options);
     return this.#resourceFor(path, options);

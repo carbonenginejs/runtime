@@ -122,10 +122,13 @@ export class Tr2Mesh extends Tr2MeshBase
    * through the resource manager and bind the result. Adapted: resource-local
    * completion substitutes for Carbon's queue-wide load/prepare fence.
    *
+   * An empty path is requested like any other (cpp:130-134) and the manager answers null for it. Carbon passes
+   * m_geomResourceEx to GetResource, a member it never assigns (Tr2Mesh.h:95), so it is always empty and the path
+   * alone is the same request.
+   *
    * @adapted a browser load is asynchronous: the completion of the request Carbon puts its fence after stands in for
-   *   the queue-wide load fence, and a generation count drops a completion that belongs to an earlier call; an empty
-   *   path returns with both resources null and no fence, where Carbon requests it and puts a fence; m_geomResourceEx
-   *   is not passed to GetResource
+   *   the queue-wide load fence, so with no resource answered there is nothing to wait on and the fence is reached at
+   *   once, and a generation count drops a completion that belongs to an earlier call
    * @carbon
    */
   InitializeGeometryResource()
@@ -133,15 +136,6 @@ export class Tr2Mesh extends Tr2MeshBase
     this._loadFenceGeneration += 1;
     this._loadFenceResource = null;
     this._loadFenceReached = true;
-    if (!this.geometryResPath)
-    {
-      // Carbon requests the empty path anyway and gets nothing back
-      // (cpp:131-133); short-circuiting reaches the same two nulls without
-      // asking the manager for "".
-      this.SetLowResGeometryRes(null);
-      this.SetGeometryRes(null);
-      return;
-    }
 
     const request = path => blue.resMan.GetResource(path);
 
@@ -151,7 +145,7 @@ export class Tr2Mesh extends Tr2MeshBase
     // same service Carbon asks - BePaths->FileExistsLocally is
     // blue.paths.FileExistsLocally.
     let lowRes = null;
-    if (!blue.paths.FileExistsLocally(this.geometryResPath))
+    if (this.geometryResPath !== "" && !blue.paths.FileExistsLocally(this.geometryResPath))
     {
       const lowResPath = Tr2Mesh._lowDetailPath(this.geometryResPath);
       if (lowResPath && blue.paths.FileExistsLocally(lowResPath)) lowRes = request(lowResPath);
