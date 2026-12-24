@@ -1,7 +1,6 @@
 import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BeClasses } from "../../npm/dist/blue/exposure/registry.js";
 import { meta, type } from "../../npm/dist/blue/exposure/index.js";
 import { BlueClasses } from "../../npm/dist/blue/exposure/BlueClasses.js";
 import { blue } from "../../npm/dist/blue/index.js";
@@ -45,29 +44,6 @@ for (const late of [ false ])
   });
 }
 
-test("native ancestry alone remains inadmissible even when the declared record has no self IID", () =>
-{
-  class Base {}
-  class Native extends Base {}
-  class Root { child = null; }
-  meta.define({ name: "RecordChainNativeBase" })(Base);
-  meta.define({ name: "RecordChainNativeOnly" })(Native);
-  meta.decorateField(Root, "child", type.object.ref("RecordChainNativeBase"));
-  meta.define({
-    name: "RecordChainNativeRoot",
-    members: [
-      [ meta.ATTR, "child", meta.READWRITE | meta.PERSIST ]
-    ]
-  })(Root);
-  const root = new Root();
-  root.child = new Native();
-  assert.equal(BeClasses.DynamicCast(root.child, Base), root.child);
-  assert.throws(() => blue.traversal.Traverse(root, () => {}), /not assignable/);
-  const match = info => info.ctor === Native;
-  // The plan prunes the row, whose declared type no matching class can sit in, so only the full walk meets the refusal.
-  assert.deepEqual(Select(root, match), []);
-  assert.throws(() => Full(root, match), /not assignable/);
-});
 
 /** The objects a plan matches, through a plan walk. */
 function Select(root, match)

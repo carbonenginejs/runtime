@@ -14,8 +14,6 @@ import { CjsGraphState } from "#exposure/graph/CjsGraphState";
  * @property {string|number} slot The value's key in its holder (`VarEntry.slot`).
  * @property {string|null} collection How the member stores its objects (`VarEntry.collection`); null for one object.
  * @property {ClassInfo|null} plainInfo The declared class, which a plain object in the member takes; null for none.
- * @property {Map<Function, boolean>} admits Whether the member admits a value, by the value's constructor; filled by
- *   the walk.
  */
 
 /**
@@ -293,8 +291,7 @@ export class CjsBlueTraversalPlan
         index: row.index,
         slot: row.slot,
         collection: row.collection,
-        plainInfo: row.edgeType.length === 0 ? null : CjsBlueTraversalPlan._resolve(row.edgeType[0]),
-        admits: new Map()
+        plainInfo: row.edgeType.length === 0 ? null : CjsBlueTraversalPlan._resolve(row.edgeType[0])
       });
     }
     return { members, matches: this.match(info) ? 1 : 0 };
@@ -394,7 +391,7 @@ export class CjsBlueTraversalPlan
 
   /**
    * A declared type's registered name: a row names a class by name or by constructor. A constructor with no record in
-   * its ancestry has none: the walk admits nothing in its row (`IsAssignable`), so that row reaches nothing. The table
+   * its ancestry has none: no object can be stored in its row, so that row reaches nothing. The table
    * reads every class's rows, not only those a walk meets, so it meets such a row where a walk never would.
    *
    * @param {string|Function} type The declared type.
@@ -421,9 +418,8 @@ export class CjsBlueTraversalPlan
   }
 
   /**
-   * The declared types an object of a class may sit in, as the walk admits it (`IsAssignable`,
-   * CjsBlueTraversalWalk.js): the class itself, each interface it has, and each class that is not an interface on its
-   * exposure chain.
+   * The declared types an object of a class may sit in, as a typed member admits it when the value is stored: the class
+   * itself, each interface it has, and each class that is not an interface on its exposure chain.
    *
    * @param {ClassInfo} info The class, built.
    * @returns {string[]} The declared types' registered names.

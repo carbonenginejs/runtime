@@ -40,9 +40,6 @@ for (const [ name, Record ] of records)
       const visited = [];
       assert.equal(blue.traversal.Traverse(root, object => { visited.push(object); }), 2);
       assert.deepEqual(visited, [ root, value ]);
-      root.child = new (records.find(([, Other]) => Other !== Record)[1])();
-      assert.throws(() => blue.traversal.Traverse(root, () => {}), /not assignable/);
-      root.child = value;
     }
     assert.equal(info.compiled.interfaces.has(name), false, "admission does not invent a query interface");
   });

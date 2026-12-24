@@ -119,7 +119,6 @@ test("a member keeps the class it declares, though that class is defined after i
     ]
   })(GraphPolicyLate);
 
-  assert.throws(() => blue.traversal.Traverse(holder, () => {}), /not assignable to GraphPolicyLate/);
   holder.held = new GraphPolicyLate();
   holder.held.name = "late";
   assert.equal(blue.classes.graph.GetValues(holder).held.name, "late");
@@ -146,9 +145,6 @@ test("a member that declares a Carbon interface holds a class that maps it", () 
   blue.traversal.Traverse(probe, object => { seen.push(object); });
   assert.equal(seen.includes(probe.customSourceTexture), true);
   assert.equal(probe.customSourceTexture.GetName(), "probe source");
-
-  probe.customSourceTexture = create("Tr2MeshArea");
-  assert.throws(() => blue.traversal.Traverse(probe, () => {}), /not assignable to ITriTextureRes/);
 
   // And it maps ITr2TextureProvider (TriTextureRes_Blue.cpp:140), which a runtime texture parameter declares.
   const parameter = create("Tr2RuntimeTextureParameter");

@@ -16,87 +16,10 @@ function Stops(object, stopBits)
 }
 
 /**
- * The nearest exposed record of a class or its ancestors; null for none.
- *
- * @param {Function} Constructor The class.
- * @returns {ClassInfo|null} The record, built.
- */
-function ExposedInfo(Constructor)
-{
-  for (let type = Constructor; typeof type === "function" && type !== Function.prototype; type = Object.getPrototypeOf(type))
-  {
-    const info = ClassInfo.getData(type);
-    if (info !== null && info.exposed) return ClassInfo.ready(info);
-  }
-  return null;
-}
-
-/**
- * Whether an object may sit in a row declared to hold `type`. A plain object takes the declared class. Any other is
- * admitted when its class is the declared one or has it as an interface, or, for a declared class that is not an
- * interface, has it on its exposure chain. A row declaring no type admits any exposed class.
- *
- * Modelled on: IRootReaderBase::HandlePropertyIRootPtr (blue/src/IRootReader.cpp:203)
- * @adapted JavaScript accepts exact records and explicit member-chain parents without a self IID; interface targets use the compiled IID set.
- *
- * @param {object} value The object.
- * @param {Function|string|undefined} type The row's declared type, or undefined when it declares none.
- * @returns {boolean} Whether it is admitted.
- */
-function IsAssignable(value, type)
-{
-  const prototype = Object.getPrototypeOf(value);
-  if (prototype === Object.prototype || prototype === null) return type !== undefined;
-
-  const info = ExposedInfo(prototype.constructor);
-  if (info === null) return false;
-  if (type === undefined) return true;
-  const declared = typeof type === "string" ? ClassInfo.ready(ClassInfo._byName.get(type)) : ExposedInfo(type);
-  return info === declared
-    || info.compiled.interfaces.has(declared.classId)
-    || (!declared.compiled.interfaces.has(declared.classId) && info.compiled.chain.includes(declared));
-}
-
-/**
- * Whether a member admits a value: an object `IsAssignable` to the member's declared type. The answer is kept on the
- * member by the value's constructor, as the claims and keep-alive walks run every frame.
- *
- * @param {*} value The value, not null.
- * @param {import("./CjsBlueTraversalPlan.js").CjsBlueTraversalMember} member The member it was found in.
- * @returns {boolean} Whether it is admitted.
- */
-function Admits(value, member)
-{
-  if (typeof value !== "object") return false;
-  let admits = member.admits.get(value.constructor);
-  if (admits === undefined)
-  {
-    admits = IsAssignable(value, member.row.edgeType[0]);
-    member.admits.set(value.constructor, admits);
-  }
-  return admits;
-}
-
-/**
- * The error for a value a member does not admit: a declaration bug, so the walk throws.
- *
- * @param {*} value The value.
- * @param {import("./CjsBlueTraversalPlan.js").CjsBlueTraversalMember} member The member it was found in.
- * @returns {TypeError} The error.
- */
-function NotAssignable(value, member)
-{
-  const { row } = member;
-  const info = typeof value !== "object" ? null : ExposedInfo(value.constructor);
-  const held = typeof value !== "object" ? typeof value : info === null ? value.constructor.name : info.classId;
-  const declared = row.edgeType.length === 0 ? "an exposed class" : member.plainInfo.classId;
-  return new TypeError(`${held} in ${row.owner.classId}.${row.name} is not assignable to ${declared}`);
-}
-
-/**
  * Executes a plan from a root, visiting each object once in depth-first order. `Start` sets the root and `Run` returns
- * true when the walk completes. A resumable walk keeps its stack and visited set between time slices. A whole walk
- * runs in one call. Both release those references on completion or error. A plan's stop states exclude the object
+ * true when the walk completes. A resumable walk keeps its stack between time slices. A whole walk runs in one call.
+ * Both release the stack on completion or error. Each object reached carries the walk's pass number in the walk's
+ * stamps, so a later pass needs no clearing. A plan's stop states exclude the object
  * and its descendants through that path.
  *
  * Carbon's AllReferences::Update keeps
@@ -165,11 +88,19 @@ export class CjsBlueTraversalWalk
   _stack = [];
 
   /**
-   * Every object reached in this walk.
+   * The pass each object was last reached in, by object: Carbon's `m_references` entry generation
+   * (blue/src/AllReferences.cpp:92-99). Weak, so the walk keeps nothing alive.
    *
-   * @type {Set<object>}
+   * @type {WeakMap<object, number>}
    */
-  _seen = new Set();
+  _stamps = new WeakMap();
+
+  /**
+   * This pass's number, moved on by each start: Carbon's `m_generation`.
+   *
+   * @type {number}
+   */
+  _pass = 0;
 
   /**
    * The root, until the first `Run` reaches it.
@@ -190,6 +121,7 @@ export class CjsBlueTraversalWalk
   Start(root, plan, visit = null)
   {
     this.Clear();
+    this._pass++;
     plan.Refresh();
     this._plan = plan;
     this._parts = plan._parts;
@@ -222,7 +154,7 @@ export class CjsBlueTraversalWalk
       if (stack.length !== 0 && (this._revision !== ClassInfo._revision || this._records !== ClassInfo._recordRevision))
       {
         stack.length = 0;
-        this._seen.clear();
+        this._pass++;
         this._root = this._startRoot;
       }
       this._plan.Refresh();
@@ -283,15 +215,14 @@ export class CjsBlueTraversalWalk
   }
 
   /**
-   * Lets go of everything the walk holds: its stack, the objects reached, the plan and its visits. `count` stays, for
-   * whoever measures the walk.
+   * Lets go of everything the walk holds: its stack, the plan and its visits. `count` stays, for whoever measures the
+   * walk; the stamps stay, as the next start moves the pass on.
    *
    * @returns {void}
    */
   Clear()
   {
     this._stack.length = 0;
-    this._seen.clear();
     this._visits.length = 0;
     this._plan = null;
     this._parts = null;
@@ -311,13 +242,13 @@ export class CjsBlueTraversalWalk
    *   for the root.
    * @param {number} index Its place in that member's collection; -1 for a single object or the root.
    * @returns {void}
-   * @throws {TypeError} When the member does not admit the object (`Admits`): a declaration bug.
    */
   _Reach(object, parent, member, index)
   {
-    if (member !== null && !Admits(object, member)) throw NotAssignable(object, member);
-    if (this._seen.has(object)) return;
-    this._seen.add(object);
+    // Carbon's walk checks no type, as a member's type is checked when a value is stored in it, and reaches an object
+    // once a pass, by its entry's generation (AllReferences.cpp:92-99).
+    if (this._stamps.get(object) === this._pass) return;
+    this._stamps.set(object, this._pass);
     if (Stops(object, this._plan._stopBits)) return;
     this.count++;
 

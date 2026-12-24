@@ -135,8 +135,7 @@ test("a resumable walk across many budget slices reaches every object exactly on
     while (!walk.Run(10)) slices++;
     assert.ok(slices > 20, `took ${slices} slices`);
     assert.equal(walk.count, nodes.length);
-    assert.equal(walk._seen.size, 0, "an ended walk holds nothing");
-    assert.equal(walk._stack.length, 0);
+    assert.equal(walk._stack.length, 0, "an ended walk holds nothing");
   }
   finally
   {
@@ -319,7 +318,6 @@ test("a walk whose visit throws lets go of everything it holds", () =>
   const nodes = Chain(20);
   assert.throws(() => traversal.Traverse(nodes[0], object => { if (object === nodes[10]) throw new Error("stop"); }, { mask: ALL }), /stop/);
   const walk = traversal._walks[0];
-  assert.equal(walk._seen.size, 0);
   assert.equal(walk._stack.length, 0);
   assert.equal(traversal._depth, 0);
   // Nested whole walks use a walk each.
@@ -638,21 +636,6 @@ test("a definition changed before the first Run is adopted for every subsequent 
   {
     BlueOS.monotonic = monotonic;
   }
-});
-
-test("a walk meeting a value its member does not admit throws, naming the value, the member and the declared class", () =>
-{
-  const traversal = new CjsBlueTraversal();
-  const root = new TravNode("root");
-  root.child = new TravResource();
-  assert.throws(() => traversal.GetResources(root, []),
-    { name: "TypeError", message: "CjsTravResource in CjsTravNode.child is not assignable to CjsTravNode" });
-  root.child = "node";
-  assert.throws(() => traversal.KeepGraphAlive(root),
-    { name: "TypeError", message: "string in CjsTravNode.child is not assignable to CjsTravNode" });
-  root.child = new TravNode("child");
-  root.child.resource = new TravResource();
-  assert.deepEqual(traversal.GetResources(root, []), [ root.child.resource ]);
 });
 
 /** A subtree with nothing to keep alive: no class in it has KeepAlive or leads to one. */
