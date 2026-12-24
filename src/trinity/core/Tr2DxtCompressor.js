@@ -33,12 +33,13 @@ export class Tr2DxtCompressor
      * @param {number} height Surface height in pixels.
      * @param {Uint8Array} output Receives the encoded blocks; left unchanged on failure.
      * @param {number} outputPitch Bytes per row of blocks in `output`.
-     * @param {boolean} cancel When true, nothing is encoded and false is returned.
+     * @param {boolean} cancel When true, nothing is encoded, and the answer is the one the mode gives without it.
      * @param {number} quality The `Tr2DxtCompressionSquishQuality`; any other value is range fit, as in Carbon.
-     * @returns {boolean} Whether the surface was encoded into `output`; false for a format outside the enum.
+     * @returns {boolean} False for a format outside the enum; otherwise true, encoded or cancelled. That includes KBC4 and
+     *   KBC5 (h:17-18), which Carbon's switch has no case for and answers false (cpp:917-918), and which ours encodes.
      * @throws {RangeError} When the input, the output or the pitch is too small for the surface.
-     * @adapted synchronous JavaScript cannot see a cancel flag change mid-call: cancel is a value, and a true cancel
-     *   returns false before encoding where Carbon's encoders stop early and it still returns true; Ours: libsquish
+     * @adapted synchronous JavaScript cannot see a cancel flag change mid-call: cancel is a value, read once before the
+     *   first block row where Carbon's encoders read it before every row; Ours: libsquish
      *   encodes the realtime modes and the KBC4 and KBC5 modes Carbon returns false for, every mode writes its block
      *   rows at outputPitch, partial blocks clamp their source reads, the YCoCg mode leaves the input unchanged, and
      *   output is published only when the encode completes
@@ -48,8 +49,6 @@ export class Tr2DxtCompressor
         const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2DxtCompressSurface");
         try
         {
-            if (cancel) return false;
-
             // Carbon keeps range fit for a quality its switch has no case for (cpp:843-862).
             const squishQuality = quality === Tr2DxtCompressionSquishQuality.TR2DXT_COMPRESS_SQ_ITER_CLUSTER_FIT
                 || quality === Tr2DxtCompressionSquishQuality.TR2DXT_COMPRESS_SQ_CLUSTER_FIT
@@ -57,6 +56,10 @@ export class Tr2DxtCompressor
 
             // Carbon's format switch answers false for a mode it has no case for (cpp:917-918).
             if (format < 0 || format >= Tr2DxtCompressionFormat.TR2DXT_COMPRESS_COUNT) return false;
+
+            // Carbon's encoders test cancel before each block row and return (cpp:613-618, :654-661, :684-689), and the
+            // switch still answers true (cpp:895, :920): a cancel already set encodes nothing.
+            if (cancel) return true;
 
             const temporary = new Uint8Array(output.length); // alloc: transactional output, never published on failure
             compressSurface(input, width, height, format, temporary, { outputPitch, quality: squishQuality });
@@ -71,10 +74,16 @@ export class Tr2DxtCompressor
 
     /**
      * Browser worker adaptation of cpp:1009-1066, returning Promise<boolean>.
-     * Pre-execution cancellation returns false. Carbon can return an uninitialized result if cancellation
-     * removes the job before it runs (cpp:1033-1066). Failure leaves the output unchanged.
+     * Failure leaves the output unchanged.
      * Carbon's id Software LGPL realtime encoder is replaced by MIT libsquish.
      * Worker construction options are the existing resource-loader injection.
+     *
+     * Fix (Tr2DxtCompressor.cpp:935-943, :1033-1066; Carbon known defect CE-470): a control cancelled before the call is
+     * already done (:941), so Carbon queues the job (:1043), skips its wait, answers the job's success flag before the
+     * job has written it, and frees the job data the queued helper still reads (:1062-1064); a cancel that removes the
+     * queued job (CallbackMan.cpp:179-187) leaves the same flag unwritten. Here the first resolves false without
+     * queueing, and the second resolves false. A job that has answered keeps its answer, as in Carbon, whose Cancel
+     * leaves a done control alone (:938).
      *
      * @param {number} format The `Tr2DxtCompressionFormat` to encode to.
      * @param {Uint8Array} input The source pixels.
@@ -87,10 +96,14 @@ export class Tr2DxtCompressor
      * @param {object} [options={}] Extra encode inputs: `sourceFormat` and `inputPitch`.
      * @returns {Promise<boolean>} Resolves to whether the surface was encoded into `output`.
      * @adapted a browser worker is asynchronous: returns a Promise where Carbon yields the tasklet until the control is
-     *   done, and there is no CanYield test; a control already cancelling resolves false without queueing; an options
-     *   argument carries sourceFormat and inputPitch, neither in Carbon; a failed or cancelled encode resolves false
-     *   where Carbon's result can be uninitialized, and a missing BeCallbackMan runner rethrows; Ours: libsquish
-     *   encodes the realtime modes, and output is published only when the encode completes
+     *   done, and there is no CanYield test; an options argument carries sourceFormat and inputPitch, neither in Carbon;
+     *   a failed encode resolves false, and a missing BeCallbackMan runner rethrows, since a host registers and starts
+     *   the worker runner where Carbon's BeCallbackMan always runs; a cancel while the job runs resolves false where
+     *   Carbon waits for the job (CallbackMan.cpp:161-175) and answers its true over the rows it wrote: a page cannot
+     *   block on a worker, so BeCallbackMan.Cancel rejects the running job's completion and its answer never reaches
+     *   this call; fixes Carbon known defect CE-470: a control cancelled before the call or while its job is queued
+     *   resolves false; Ours: libsquish encodes the realtime modes, and output is published only when the encode
+     *   completes
      */
     static async Tr2DxtCompressSurfaceAsync(format, input, width, height, output, outputPitch, control, quality, options = {})
     {
@@ -102,7 +115,6 @@ export class Tr2DxtCompressor
             const result = await queueCompression({ kind: "surface", input, width, height, format,
                 options: { quality, sourceFormat: options.sourceFormat, inputPitch: options.inputPitch, outputPitch } },
                 control._abortController.signal);
-            if (control.IsCanceling()) return false;
             copySurface(result.data, output, width, height, format, outputPitch);
             succeeded = true;
         }
@@ -133,15 +145,16 @@ function copySurface(source, destination, width, height, format, pitch)
 /**
  * Queues one encode on BeCallbackMan by name, as Carbon queues `Tr2DxtCompressSurfaceAsyncHelper`
  * (cpp:1027-1030, :1063). BeCallbackMan runs it on a worker, or through Update on the main thread when the
- * host has no workers. A queued job is removed on cancel; a running one finishes and its result is dropped
+ * host has no workers. A queued job is removed on cancel; a running one finishes and BeCallbackMan drops its result
  * (CallbackMan.cpp:405). Carbon's encoder also polls its cancel flag at every block row (cpp:653-660); a
- * worker cannot see a main-thread flag without shared memory, so a running encode always completes.
+ * worker cannot see a main-thread flag without shared memory, so a running encode always completes. A job that has
+ * answered is returned even when the signal is aborted after it.
  * Input is cloned on a worker and never detached; output stays private until the caller publishes it.
  *
  * @param {object} payload Clone-safe bitmap or surface request.
  * @param {AbortSignal} [signal] Cancels the job.
  * @returns {Promise<object>} Complete output.
- * @throws {DOMException} An AbortError when the signal is aborted.
+ * @throws {DOMException} An AbortError when the signal is aborted before the job answers.
  * @throws {Error} When BeCallbackMan cannot run the job: not started with `BCN_CALLBACK_MODULES` registered.
  * @throws {TypeError} When the job's result has no `Uint8Array` data.
  */
@@ -171,7 +184,6 @@ async function queueCompression(payload, signal)
             }
             throw error;
         }
-        if (signal && signal.aborted) throw new DOMException("Compression canceled", "AbortError");
         if (!(result.data instanceof Uint8Array)) throw new TypeError("Invalid DDS compression worker output");
         return result;
     }
@@ -190,13 +202,16 @@ async function queueCompression(payload, signal)
  * @param {object} [options={}] Encoder options and cancellation.
  * @param {number} [options.quality] Squish quality 0-2.
  * @param {boolean} [options.srgb] Output sRGB storage.
- * @param {AbortSignal} [options.signal] Cancels the job.
+ * @param {AbortSignal} [options.signal] Cancels the job, including one that answers after the signal is aborted.
  * @returns {Promise<object>} The compressed packet.
+ * @throws {DOMException} An AbortError when the signal is aborted, before or after the job answers.
  */
-export function compressBitmapAsync(packet, format, options = {})
+export async function compressBitmapAsync(packet, format, options = {})
 {
-    return queueCompression({ kind: "bitmap", packet, format,
+    const result = await queueCompression({ kind: "bitmap", packet, format,
         options: { quality: options.quality, srgb: options.srgb } }, options.signal);
+    if (options.signal && options.signal.aborted) throw new DOMException("Compression canceled", "AbortError");
+    return result;
 }
 
 meta.define("Tr2DxtCompressor")(Tr2DxtCompressor);

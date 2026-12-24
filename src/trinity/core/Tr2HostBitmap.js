@@ -446,13 +446,14 @@ export class Tr2HostBitmap extends IRoot
    *
    * @adapted a browser worker is asynchronous: returns a Promise; an options argument Carbon lacks carries the worker
    *   options and an abort signal: an abort rejects with the encoder's AbortError, or resolves false when it lands after
-   *   the encode returns; an encoder error rejects; the result of output.CreateFromHostBitmap is returned where Carbon
-   *   ignores it and returns true; Ours: the shared DDS encoder (libsquish) keeps mips and emits BC2 and BC5
+   *   the encode returns; an encoder error rejects; Ours: the shared DDS encoder (libsquish) keeps mips and emits BC2
+   *   and BC5
    * @param {number} compressionFormat Carbon compression mode.
    * @param {number} qualityLevel Carbon squish quality (or -1 for range fit).
    * @param {object} output TriTextureRes receiving the completed bitmap.
    * @param {object} [options] DDS worker options and cancellation signal.
-   * @returns {Promise<boolean>} Whether the complete bitmap was published.
+   * @returns {Promise<boolean>} Whether the bitmap was encoded and handed to `output`; Carbon ignores what
+   *   `output.CreateFromHostBitmap` answers (cpp:555-557).
    */
   async Compress(compressionFormat, qualityLevel, output, options = {})
   {
@@ -465,7 +466,9 @@ export class Tr2HostBitmap extends IRoot
       data: this.GetRawData()
     }, compressionFormat, { ...options, quality: qualityLevel });
     if (options.signal && options.signal.aborted) return false;
-    return output.CreateFromHostBitmap(CjsImageFormat.createBitmap(packet));
+
+    output.CreateFromHostBitmap(CjsImageFormat.createBitmap(packet));
+    return true;
   }
 
   /**
@@ -743,14 +746,13 @@ export class Tr2HostBitmap extends IRoot
    * read from the null result when it is omitted (cpp:803). Reproduced as a thrown `TypeError`, the
    * nearest to a crash that JavaScript has.
    *
-   * @adapted JavaScript has no Python argument parser or null object read: an omitted pixel sequence throws TypeError;
-   *   x and y are not range-checked as int32
+   * @adapted JavaScript has no Python argument parser or null object read: an omitted pixel sequence throws TypeError
    * @param {number} background The 32-bit value written to every pixel first.
    * @param {Array<number[]>} pixels `[x, y, value]` tuples; pixels outside the bitmap are skipped, and a value is
    *   written modulo 2^32, as Carbon's unchecked "I" format takes it.
    * @param {*} [_discard] Parsed by Carbon and never read.
    * @returns {null} None.
-   * @throws {TypeError} When `pixels` is omitted or an entry is not three integers.
+   * @throws {TypeError} When `pixels` is omitted, or an entry is not an int32 x and y and an integer value.
    * @carbon
    */
   _PySetPixels(background, pixels, _discard)
@@ -773,12 +775,14 @@ export class Tr2HostBitmap extends IRoot
     // An omitted sequence throws its TypeError here, where Carbon reads the null result (cpp:803).
     for (const tuple of pixels)
     {
-      if (!Array.isArray(tuple) || tuple.length !== 3 || !tuple.every(value => Number.isInteger(value)))
+      // "iiI:SetPixel" (cpp:809): x and y are int, range-checked; the value is unsigned and unchecked.
+      if (!Array.isArray(tuple) || tuple.length !== 3 || !Number.isInteger(tuple[2]))
       {
         throw new TypeError("Expected a tuple of integers (x, y, unsigned value)");
       }
 
-      const [ x, y, value ] = tuple;
+      const [ x, y ] = parseIntTuple([ tuple[0], tuple[1] ], 2);
+      const value = tuple[2];
 
       if (x >= 0 && x < this._width && y >= 0 && y < this._height) this.SetPixel(x, y, value);
     }

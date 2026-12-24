@@ -217,6 +217,12 @@ test("PySetPixels fills a background, sets listed pixels and skips the ones outs
 
   // bug (cpp:803): the sequence is optional in the parse, then dereferenced.
   assert.throws(() => bitmap._PySetPixels(1), TypeError);
+
+  // "iiI:SetPixel" (cpp:809): x and y are 'i', range-checked as int32; the value is 'I', unchecked.
+  assert.throws(() => bitmap._PySetPixels(1, [ [ 0x80000000, 0, 1 ] ]), TypeError, "'i' rejects an x above INT_MAX");
+  assert.throws(() => bitmap._PySetPixels(1, [ [ 0, -0x80000001, 1 ] ]), TypeError, "'i' rejects a y below INT_MIN");
+  assert.equal(bitmap._PySetPixels(1, [ [ 0, 0, 2 ** 32 + 5 ] ]), null);
+  assert.equal(bitmap.GetPixel__Data(0, 0), 5, "an 'I' value is taken modulo 2^32");
 });
 
 test("CountPixelsOfValue and IsMonochrome read channels of 0xAARRGGBB (cpp:574-650)", () =>

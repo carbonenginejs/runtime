@@ -121,6 +121,10 @@ test("Carbon cancellation before and during encoding publishes no partial output
     {
         const control = new Tr2DxtCompressControl();
         const input = new Uint8Array(512 * 512 * 4).fill(123), output = new Uint8Array(512 * 512).fill(29);
+        // Before the call Carbon reads an unwritten flag and frees data its queued job reads; a cancel that removes the
+        // queued job reads the same unwritten flag (Tr2DxtCompressor.cpp:935-943, :1033-1066, CallbackMan.cpp:179-187;
+        // Carbon known defect CE-470): both resolve false. A job already running is waited for by Carbon (:161-175);
+        // ours cannot block on the worker, and BeCallbackMan.Cancel drops its answer, so that also resolves false.
         if (before) control.Cancel();
         const promise = Tr2DxtCompressor.Tr2DxtCompressSurfaceAsync(7, input, 512, 512, output, 2048, control, 0);
         if (!before) control.Cancel();
@@ -140,7 +144,8 @@ test("HostBitmap facade publishes corrected DXT3/BC2 output only on worker succe
     source.CreateFromBitmapDimensions(BitmapDimensions.create__AllFields(d.type, d.format, d.width, d.height, d.depth, d.mipCount, d.arraySize));
     source.GetRawData().set(packet().data);
     let published = null;
-    const output = { CreateFromHostBitmap(bitmap) { published = bitmap; return true; } };
+    // Carbon ignores what CreateFromHostBitmap answers and returns true (Tr2HostBitmap.cpp:555-557).
+    const output = { CreateFromHostBitmap(bitmap) { published = bitmap; return false; } };
     assert.equal(await source.Compress(6, 2, output), true);
     assert.equal(published.GetFormat(), 74);
     const previous = published;
@@ -254,6 +259,12 @@ test("pitched RT output leaves padding intact and rejects incomplete input trans
     // Carbon's switches: an unknown quality is range fit (cpp:843-862), a mode past the enum answers false (cpp:917-918).
     assert.equal(Tr2DxtCompressor.Tr2DxtCompressSurface(1,input,5,5,output,48,false,7),true);
     assert.equal(Tr2DxtCompressor.Tr2DxtCompressSurface(99,input,5,5,output,48,false,2),false);
+    // A cancel already set: the encoder returns before its first block row (cpp:684-689) and the switch still answers
+    // true (cpp:920), so nothing is written; a mode past the enum answers false whatever the cancel (cpp:917-918).
+    const beforeCancel = output.slice();
+    assert.equal(Tr2DxtCompressor.Tr2DxtCompressSurface(1,input,5,5,output,48,true,2),true);
+    assert.deepEqual(output,beforeCancel);
+    assert.equal(Tr2DxtCompressor.Tr2DxtCompressSurface(99,input,5,5,output,48,true,2),false);
 });
 
 test("unsigned high-bit extents terminate mip counting and reject insufficient storage", () =>
