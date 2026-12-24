@@ -955,8 +955,10 @@ export class Tr2Renderer
 
     let result = false;
 
-    for (const [ passIndex, pass ] of desc.techniques[techniqueIndex].passes.entries())
+    const passes = desc.techniques[techniqueIndex].passes;
+    for (let passIndex = 0; passIndex < passes.length; passIndex++)
     {
+      const pass = passes[passIndex];
       if (!pass.stageInputs[ShaderType.COMPUTE_SHADER].exists) continue;
 
       shader.ApplyAllStateForPass(techniqueIndex, passIndex, renderContext);
@@ -998,8 +1000,10 @@ export class Tr2Renderer
 
     if (!desc.techniques.length) return false;
 
-    for (const [ passIndex, pass ] of desc.techniques[0].passes.entries())
+    const passes = desc.techniques[0].passes;
+    for (let passIndex = 0; passIndex < passes.length; passIndex++)
     {
+      const pass = passes[passIndex];
       if (!pass.stageInputs[ShaderType.COMPUTE_SHADER].exists) continue;
 
       shader.ApplyAllStateForPass(0, passIndex, renderContext);

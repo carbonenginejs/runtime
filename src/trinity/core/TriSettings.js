@@ -138,8 +138,10 @@ export class TriSettings extends IRoot
   GetReprString()
   {
     let result = "{";
-    for (const name of [ ...this._settings.keys() ].sort())
+    const names = [ ...this._settings.keys() ].sort();
+    for (let i = 0; i < names.length; i++)
     {
+      const name = names[i];
       result += `'${name}':${this.GetSettingReprString(this._settings.get(name))}, `;
     }
     return `${result}}`;

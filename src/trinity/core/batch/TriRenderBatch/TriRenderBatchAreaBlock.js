@@ -67,8 +67,9 @@ export class TriRenderBatchAreaBlock
   static Optimize(areaBlockVector)
   {
     const indices = new Set();
-    for (const block of areaBlockVector)
+    for (let j = 0; j < areaBlockVector.length; j++)
     {
+      const block = areaBlockVector[j];
       for (let i = 0; i < block.count; i++) indices.add(block.startIndex + i);
     }
 
@@ -77,8 +78,9 @@ export class TriRenderBatchAreaBlock
 
     let start = -1;
     let run = -1;
-    for (const value of sorted)
+    for (let i = 0; i < sorted.length; i++)
     {
+      const value = sorted[i];
       if (run >= 0 && value === run + 1)
       {
         run = value;

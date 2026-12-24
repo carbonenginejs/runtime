@@ -594,8 +594,9 @@ export class Tr2HostBitmap extends IRoot
 
     if (!Array.isArray(list)) throw new TypeError("Expected sequence of tuples");
 
-    for (const tuple of list)
+    for (let i = 0; i < list.length; i++)
     {
+      const tuple = list[i];
       if (!this._SetPixelPy(tuple)) throw new Error("Tr2HostBitmap.PySetPixel: pixel not written (Carbon returns NULL without setting an exception).");
     }
 
@@ -773,15 +774,16 @@ export class Tr2HostBitmap extends IRoot
     }
 
     // An omitted sequence throws its TypeError here, where Carbon reads the null result (cpp:803).
-    for (const tuple of pixels)
+    for (let i = 0; i < pixels.length; i++)
     {
+      const tuple = pixels[i];
       // "iiI:SetPixel" (cpp:809): x and y are int, range-checked; the value is unsigned and unchecked.
       if (!Array.isArray(tuple) || tuple.length !== 3 || !Number.isInteger(tuple[2]))
       {
         throw new TypeError("Expected a tuple of integers (x, y, unsigned value)");
       }
 
-      const [ x, y ] = parseIntTuple([ tuple[0], tuple[1] ], 2);
+      const parsed = parseIntTuple([ tuple[0], tuple[1] ], 2), x = parsed[0], y = parsed[1];
       const value = tuple[2];
 
       if (x >= 0 && x < this._width && y >= 0 && y < this._height) this.SetPixel(x, y, value);

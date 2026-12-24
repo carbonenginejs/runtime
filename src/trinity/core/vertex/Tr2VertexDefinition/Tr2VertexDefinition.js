@@ -115,8 +115,10 @@ export class Tr2VertexDefinition
   Find(usage)
   {
     const code = usageCodeOf(usage);
-    for (const item of this.items)
+    const items = this.items;
+    for (let i = 0; i < items.length; i++)
     {
+      const item = items[i];
       if (item.usage === code)
       {
         return item;
@@ -140,8 +142,10 @@ export class Tr2VertexDefinition
   Find__UsageIndex(usage, usageIndex)
   {
     const code = usageCodeOf(usage);
-    for (const item of this.items)
+    const items = this.items;
+    for (let i = 0; i < items.length; i++)
     {
+      const item = items[i];
       if (item.usage === code && item.usageIndex === usageIndex)
       {
         return item;

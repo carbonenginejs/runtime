@@ -116,8 +116,10 @@ export class Tr2Transform extends ITr2Renderable
       return;
     }
 
-    for (const curveSet of this.curveSets)
+    const curveSets = this.curveSets;
+    for (let i = 0; i < curveSets.length; i++)
     {
+      const curveSet = curveSets[i];
       curveSet.Update(CcpTime.timeAsDouble(time));
     }
   }

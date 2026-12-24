@@ -334,8 +334,10 @@ export class Tr2ExternalParameter extends IInitialize
   {
     for (; type; type = type.parentClassInfo)
     {
-      for (const entry of type.memberTable)
+      const memberTable = type.memberTable;
+      for (let i = 0; i < memberTable.length; i++)
       {
+        const entry = memberTable[i];
         if (entry.origin === ClassInfo.Origin.BLUE && !entry.getProperty && entry.name === name)
         {
           return entry;

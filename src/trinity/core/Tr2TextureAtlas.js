@@ -1525,8 +1525,9 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
 
     this.CollapseFreeAreas();
 
-    for (const tex of sorted)
+    for (let i = 0; i < sorted.length; i++)
     {
+      const tex = sorted[i];
       // Texture prefers to be an outsider
       if (tex.IsStandAlone()) continue;
 
@@ -1853,8 +1854,10 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
   GetFreeAreas()
   {
     const areas = [];
-    for (const area of this._freeAreas) areas.push(CopyRect(area.rect));
-    for (const [area] of this._pendingFreeAreas) areas.push(CopyRect(area.rect));
+    const freeAreas = this._freeAreas;
+    for (let i = 0; i < freeAreas.length; i++) areas.push(CopyRect(freeAreas[i].rect));
+    const pendingFreeAreas = this._pendingFreeAreas;
+    for (let i = 0; i < pendingFreeAreas.length; i++) areas.push(CopyRect(pendingFreeAreas[i][0].rect));
     return areas;
   }
 
@@ -1889,8 +1892,10 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
   _UpdateFreeMaxima()
   {
     this._freeMaxWidth = this._freeMaxHeight = 0;
-    for (const area of this._freeAreas)
+    const freeAreas = this._freeAreas;
+    for (let i = 0; i < freeAreas.length; i++)
     {
+      const area = freeAreas[i];
       const w = area.rect.right - area.rect.left;
       const h = area.rect.bottom - area.rect.top;
       if (w > this._freeMaxWidth) this._freeMaxWidth = w;
@@ -2054,8 +2059,10 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
     const renderContext = Tr2RenderContext_GetMainThreadRenderContext();
     const rendered = renderContext.GetRenderedFrameNumber();
 
-    for (const [area, frameNumber] of this._pendingFreeAreas)
+    const pendingFreeAreas = this._pendingFreeAreas;
+    for (let i = 0; i < pendingFreeAreas.length; i++)
     {
+      const pending = pendingFreeAreas[i], area = pending[0], frameNumber = pending[1];
       if (frameNumber <= rendered) this._FreeArea(area);
     }
 
@@ -2215,8 +2222,10 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
       for (let i = 1; i < this.mipCount; ++i)
       {
         let updated = false;
-        for (const it of this._dirtyMipRegions)
+        const dirtyMipRegions = this._dirtyMipRegions;
+        for (let j = 0; j < dirtyMipRegions.length; j++)
         {
+          const it = dirtyMipRegions[j];
           const source = new Tr2Rect();
           source.left = it.left >> (i - 1);
           source.top = it.top >> (i - 1);

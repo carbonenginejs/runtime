@@ -171,8 +171,10 @@ export function CreateLodAllocations(geometry, meshIndex, lod, renderContext)
     // (TriGeometryRes.cpp:2048-2053, 2069-2074). A JS upload can also throw.
     if (!lod.allocationsValid)
     {
-      for (const field of [ "vertexAllocation", "indexAllocation", "reversedIndexAllocation" ])
+      const fields = [ "vertexAllocation", "indexAllocation", "reversedIndexAllocation" ];
+      for (let i = 0; i < fields.length; i++)
       {
+        const field = fields[i];
         const allocation = lod[field];
         if (allocation && allocation._parent) allocation._parent.Free(allocation);
         lod[field] = null;
@@ -268,8 +270,10 @@ function CreateLodFromGrannyMesh(geometry, lod, renderContext)
   {
     if (!lod.allocationsValid)
     {
-      for (const field of [ "vertexAllocation", "indexAllocation", "reversedIndexAllocation" ])
+      const fields = [ "vertexAllocation", "indexAllocation", "reversedIndexAllocation" ];
+      for (let i = 0; i < fields.length; i++)
       {
+        const field = fields[i];
         const allocation = lod[field];
         if (allocation && allocation._parent) allocation._parent.Free(allocation);
         lod[field] = null;

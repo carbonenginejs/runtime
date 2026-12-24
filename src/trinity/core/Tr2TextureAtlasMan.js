@@ -38,8 +38,10 @@ export class Tr2TextureAtlasMan extends IRoot
    */
   FindAtlas(fmt)
   {
-    for (const atlas of this.atlases)
+    const atlases = this.atlases;
+    for (let i = 0; i < atlases.length; i++)
     {
+      const atlas = atlases[i];
       if (atlas.GetFormat() === fmt) return atlas;
     }
 

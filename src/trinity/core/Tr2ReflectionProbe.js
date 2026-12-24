@@ -507,8 +507,10 @@ export class Tr2ReflectionProbe extends INotify
       const inverseView = Tr2Renderer.GetInverseViewTransform();
       const viewDirection = [ inverseView[8], inverseView[9], inverseView[10] ];
 
-      for (const effect of [ this._preFilterEffect, this._copyMipEffect ])
+      const effects = [ this._preFilterEffect, this._copyMipEffect ];
+      for (let i = 0; i < effects.length; i++)
       {
+        const effect = effects[i];
         effect.SetParameter__Vector4("BackLightColor", Array.from(this.backlightColor));
         effect.SetParameter("BackLightContrast", this.backlightContrast);
         effect.SetParameter__Vector3("ViewDirection", viewDirection);

@@ -340,8 +340,9 @@ export class Tr2SSSSS extends IRoot
   {
     const result = [ 0, 0, 0 ];
     const terms = [ [ 0.0484, 0.100 ], [ 0.187, 0.118 ], [ 0.567, 0.113 ], [ 1.99, 0.358 ], [ 7.41, 0.078 ] ];
-    for (const [ variance, weight ] of terms)
+    for (let i = 0; i < terms.length; i++)
     {
+      const term = terms[i], variance = term[0], weight = term[1];
       const g = Tr2SSSSS._gaussian(variance, r);
       result[0] += g[0] * weight;
       result[1] += g[1] * weight;

@@ -259,7 +259,8 @@ export class Tr2DynamicRingBuffer extends Tr2DeviceResource
     if (this._buffer !== null) this._buffer.Destroy();
     this._buffer = null;
     this.RemoveRegions(0, this._regions.length);
-    for (const fence of this._availableFences) fence.Destroy();
+    const availableFences = this._availableFences;
+    for (let i = 0; i < availableFences.length; i++) availableFences[i].Destroy();
     this._availableFences.length = 0;
   }
 

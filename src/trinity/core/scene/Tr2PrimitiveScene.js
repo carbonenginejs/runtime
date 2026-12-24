@@ -179,8 +179,9 @@ export class Tr2PrimitiveScene extends ITr2Scene
     const esm = context.GetEffectStateManager();
     esm.BeginManagedRendering();
 
-    for (const object of objects)
+    for (let i = 0; i < objects.length; i++)
     {
+      const object = objects[i];
       object.GetBatches(this._opaqueBatches, TriBatchType.TRIBATCHTYPE_OPAQUE, object.GetPerObjectData(this._opaqueBatches));
     }
     this._opaqueBatches.Finalize();
@@ -359,8 +360,10 @@ export class Tr2PrimitiveScene extends ITr2Scene
   GetPickingObjectsToRender(_direction, context = Tr2RenderContext_GetMainThreadRenderContext())
   {
     const objects = [];
-    for (const primitive of this.primitives)
+    const primitives = this.primitives;
+    for (let i = 0; i < primitives.length; i++)
     {
+      const primitive = primitives[i];
       primitive.UpdateTransform();
       objects.push(primitive);
     }

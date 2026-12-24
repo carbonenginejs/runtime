@@ -95,8 +95,9 @@ export class ITr2PickableScene
         opaque.SetTriPoolAllocator(context.GetTriPoolAllocator());
         if (picking) picking.SetTriPoolAllocator(context.GetTriPoolAllocator());
         this.GetBatches(candidates, opaque, picking);
-        for (const pass of passes)
+        for (let i = 0; i < passes.length; i++)
         {
+          const pass = passes[i];
           if (Failed(context.BeginScene())) continue;
           const managed = esm.IsManagedRendering();
           // The caller's winding: BeginManagedRendering's default cull is CW,
@@ -138,8 +139,9 @@ export class ITr2PickableScene
       Tr2Renderer.PopViewTransform();
       Tr2Renderer.PopProjection();
     }
-    for (const pending of mappings)
+    for (let i = 0; i < mappings.length; i++)
     {
+      const pending = mappings[i];
       const mapped = await pending.mapping;
       if (mapped.result !== ALResult.S_OK) continue;
       // Native BufferResults is a nested record, not an independent class.

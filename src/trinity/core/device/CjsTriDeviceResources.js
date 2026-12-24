@@ -277,8 +277,10 @@ export class CjsTriDeviceResources
     if (rule <= 0) return;
     const expiry = Math.floor(this._device.activeTime / TICKS_PER_SECOND) - rule;
     const storage = CjsTriDeviceResources.resourceSweepStorage;
-    for (const resource of this.GetResourcesRegistered())
+    const registered = this.GetResourcesRegistered();
+    for (let i = 0; i < registered.length; i++)
     {
+      const resource = registered[i];
       if (resource._neverPurge || !(resource._stamp < expiry)) continue;
       this.Remove(resource, storage);
     }

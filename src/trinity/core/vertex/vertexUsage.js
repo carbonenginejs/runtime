@@ -142,8 +142,9 @@ export function CarbonVertexElements(elements)
 
   const translated = [];
 
-  for (const element of elements)
+  for (let i = 0; i < elements.length; i++)
   {
+    const element = elements[i];
     const usage = CarbonUsageFromCmf(element.usage);
 
     if (usage === null) continue;
@@ -274,11 +275,12 @@ const GRANNY_PREFIX_USAGES = [
 export function BuildFromGrannyVertexDecl(members)
 {
   const definition = new Tr2VertexDefinition();
-  for (const member of members)
+  for (let i = 0; i < members.length; i++)
   {
+    const member = members[i];
     let usage = POSITION, usageIndex = 0;
     const name = member.name ?? "";
-    const prefix = GRANNY_PREFIX_USAGES.find(([ text ]) => name.startsWith(text));
+    const prefix = GRANNY_PREFIX_USAGES.find(entry => name.startsWith(entry[0]));
     if (prefix)
     {
       usage = prefix[1];

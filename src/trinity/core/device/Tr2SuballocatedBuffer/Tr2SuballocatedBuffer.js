@@ -221,7 +221,8 @@ export class Tr2SuballocatedBuffer extends Tr2DeviceResource
   ReleaseResources(storage = TriStorageFlags.TRISTORAGE_ALL)
   {
     if (!(storage & TriStorageFlags.TRISTORAGE_MANAGEDMEMORY)) return;
-    for (const block of this._blocks) block.Destroy();
+    const blocks = this._blocks;
+    for (let i = 0; i < blocks.length; i++) blocks[i].Destroy();
     while (this._allocations.length) this.Free(this._allocations[this._allocations.length - 1]);
     this._blocks = [];
     this._allocators = [];

@@ -170,8 +170,10 @@ export class TriDebugTextRenderer extends Tr2DeviceResource
    */
   Render(renderContext)
   {
-    for (const entry of this._entries)
+    const entries = this._entries;
+    for (let i = 0; i < entries.length; i++)
     {
+      const entry = entries[i];
       this._DrawText(renderContext, entry.font, entry.text, entry.rect, entry.format, entry.color);
     }
   }
