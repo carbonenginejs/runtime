@@ -18,6 +18,32 @@ const EFFECTS = {
   outline: "res:/graphics/effect/cjs/selection/selectionoutline.fx"
 };
 
+/** Whether each effect file path seen names a skinned shader: the name test runs once per path, not per frame. */
+const SKINNED_EFFECT_PATHS = new Map();
+
+/**
+ * Whether any of a mesh's opaque areas draws with a skinned shader, so its mask needs the skinned mask effect.
+ * @param {object} mesh The outlined object's mesh.
+ * @returns {boolean}
+ */
+function HasSkinnedArea(mesh)
+{
+  const areas = mesh.opaqueAreas;
+  for (let i = 0; i < areas.length; i++)
+  {
+    const effect = areas[i].effect;
+    if (effect === null) continue;
+    let skinned = SKINNED_EFFECT_PATHS.get(effect.effectFilePath);
+    if (skinned === undefined)
+    {
+      skinned = /(^|\/)(unpacked)?skinned_/u.test(effect.effectFilePath);
+      SKINNED_EFFECT_PATHS.set(effect.effectFilePath, skinned);
+    }
+    if (skinned) return true;
+  }
+  return false;
+}
+
 /**
  * Draws independently styled hover and selection outlines through render nodes.
  * Custom: this application helper composes Carbon's TriStepRenderObject override
@@ -297,8 +323,7 @@ export class TnyOutlineHelper extends ITr2RenderNode
         for (const object of mode.objects)
         {
           // A planet is outlined too, and has no mesh of its own.
-          const skinned = !!object.mesh && object.mesh.opaqueAreas.some(area =>
-            area.effect !== null && /(^|\/)(unpacked)?skinned_/u.test(area.effect.effectFilePath));
+          const skinned = !!object.mesh && HasSkinnedArea(object.mesh);
           const effect = skinned ? this._effects.skinnedMask : this._effects.mask;
           effect.SetParameter__Vector4("SelectionChannel", this._channel);
           this._step.renderable = object;
