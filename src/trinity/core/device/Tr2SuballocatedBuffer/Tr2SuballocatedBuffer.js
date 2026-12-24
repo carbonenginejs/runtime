@@ -215,7 +215,7 @@ export class Tr2SuballocatedBuffer extends Tr2DeviceResource
     const deviceMax = renderContext.GetRenderContextAL().GetCaps().GetMaxBufferSize();
     const max = Math.floor(Math.min(deviceMax, this._maxSize - size) / this._blockSize) * this._blockSize;
     const buffer = new Tr2BufferAL();
-    const description = Tr2BufferDescriptionAL.create__Stride(4, this._blockSize / 4, this._gpuUsage, Tr2CpuUsage.WRITE);
+    const description = Tr2BufferDescriptionAL.create__Stride(4, this._blockSize / 4, this._gpuUsage, Tr2CpuUsage.READ | Tr2CpuUsage.WRITE);
     if (Failed(buffer.Create(description, null, renderContext))) return null;
     buffer.SetName(this._name);
 
@@ -249,7 +249,8 @@ export class Tr2SuballocatedBuffer extends Tr2DeviceResource
     const newBufferSize = oldBufferSize + allocator.GetBlockSize();
 
     const newBuffer = new Tr2BufferAL();
-    const description = Tr2BufferDescriptionAL.create__Stride(1, newBufferSize, this._gpuUsage, Tr2CpuUsage.WRITE);
+    // CPU read as Carbon's (cpp:137): on WebGPU it is what makes the buffer a copy source for the next Expand.
+    const description = Tr2BufferDescriptionAL.create__Stride(1, newBufferSize, this._gpuUsage, Tr2CpuUsage.READ | Tr2CpuUsage.WRITE);
     const result = newBuffer.Create(description, null, renderContext);
     if (Failed(result))
     {
