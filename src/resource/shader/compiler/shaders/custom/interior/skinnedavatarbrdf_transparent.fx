@@ -67,7 +67,7 @@ float3 GetAvatarBrdfTransparentSpaceColor( AvatarBrdfSurface surface, float3 wor
     // from; the transparent list is Carbon's list for that case, and it chains
     // into the opaque one (ComputeLightLists.fx:324-329), so it holds every
     // light of the tile's opaque list too (DynamicLighting.fxh, LIGHT_LIST_TYPE_TRANSPARENT).
-    // Departure: local lights from the transparent tile list, unshadowed, in place of the interior's ten lights, their falloff and cone, and the sm_hi tier's two cube shadows.
+    // Departure: local lights from the transparent tile list, with their shadows, in place of the interior's ten lights, their falloff and cone, and the sm_hi tier's two cube shadows.
     ShadowData shadowData = GetShadowData( vpos, PerFramePS );
     for( uint node = GetDynamicLightingListHead( uint2( vpos ), uint( PerFramePS.RenderTargetData.x ), LIGHT_LIST_TYPE_TRANSPARENT ); node != 0; node = LightIndexBuffer[node + 1] )
     {

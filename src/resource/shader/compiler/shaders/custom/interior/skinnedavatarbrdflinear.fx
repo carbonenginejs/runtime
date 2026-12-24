@@ -58,7 +58,7 @@ float3 GetAvatarLinearSpaceColor( AvatarLinearSurface surface, float3 worldPosit
     float3 sunColor = PerFramePS.SunDiffuseColor.rgb * GetSunShadow( vpos ) * CharacterSpaceSceneData.z;
     color += GetAvatarLinearLight( surface, PerFramePS.SunDirection.xyz, sunColor );
 
-    // Departure: local lights from the opaque tile list only, unshadowed, in place of the interior's ten lights, their falloff and cone, their four spot shadow maps and noise map.
+    // Departure: local lights from the opaque tile list only, with their shadows, in place of the interior's ten lights, their falloff and cone, their four spot shadow maps and noise map.
     ShadowData shadowData = GetShadowData( vpos, PerFramePS );
     for( uint node = GetDynamicLightingListHead( uint2( vpos ), uint( PerFramePS.RenderTargetData.x ), LIGHT_LIST_TYPE_OPAQUE ); node != 0; node = LightIndexBuffer[node + 1] )
     {

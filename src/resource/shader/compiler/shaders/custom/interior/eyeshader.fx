@@ -94,7 +94,7 @@ float3 GetEyeShaderSpaceColor( EyeShaderSurface surface, float3 worldPosition, f
     // Departure: the space scene's lights in place of the interior's: the shipped sum counted all ten interior slots, in range or not, and the tile list holds only the tile's lights. The sun scale scales the sun's share as it scales its light.
     float reflectionWeight = sunShadow * CharacterSpaceSceneData.z * sunWeight;
 
-    // Departure: local lights from the opaque tile list only, unshadowed, in place of the interior's ten lights, their falloff and cone, their four spot shadow maps and noise map.
+    // Departure: local lights from the opaque tile list only, with their shadows, in place of the interior's ten lights, their falloff and cone, their four spot shadow maps and noise map.
     ShadowData shadowData = GetShadowData( vpos, PerFramePS );
     for( uint node = GetDynamicLightingListHead( uint2( vpos ), uint( PerFramePS.RenderTargetData.x ), LIGHT_LIST_TYPE_OPAQUE ); node != 0; node = LightIndexBuffer[node + 1] )
     {

@@ -32,7 +32,7 @@ float3 GetGlassShaderSpaceColor( GlassShaderSurface surface, float3 reflection, 
     // are built from; the transparent list is Carbon's list for that case
     // (DynamicLighting.fxh, LIGHT_LIST_TYPE_TRANSPARENT). No shipped space
     // material walks it yet.
-    // Departure: local lights from the transparent tile list, unshadowed, in place of the interior's ten lights, their falloff and cone, their four spot shadow maps and noise map.
+    // Departure: local lights from the transparent tile list, with their shadows, in place of the interior's ten lights, their falloff and cone, their four spot shadow maps and noise map.
     ShadowData shadowData = GetShadowData( vpos, PerFramePS );
     for( uint node = GetDynamicLightingListHead( uint2( vpos ), uint( PerFramePS.RenderTargetData.x ), LIGHT_LIST_TYPE_TRANSPARENT ); node != 0; node = LightIndexBuffer[node + 1] )
     {

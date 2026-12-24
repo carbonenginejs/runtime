@@ -66,7 +66,7 @@ float3 GetAvatarBrdfSpaceColor( AvatarBrdfSurface surface, float3 worldPosition,
     float3 sunColor = PerFramePS.SunDiffuseColor.rgb * GetSunShadow( vpos ) * CharacterSpaceSceneData.z;
     color += GetAvatarBrdfLight( surface, PerFramePS.SunDirection.xyz, sunColor );
 
-    // Departure: local lights from the opaque tile list only, unshadowed, in place of the interior's ten lights, their falloff and cone, and the sm_hi tier's two cube shadows.
+    // Departure: local lights from the opaque tile list only, with their shadows, in place of the interior's ten lights, their falloff and cone, and the sm_hi tier's two cube shadows.
     ShadowData shadowData = GetShadowData( vpos, PerFramePS );
     for( uint node = GetDynamicLightingListHead( uint2( vpos ), uint( PerFramePS.RenderTargetData.x ), LIGHT_LIST_TYPE_OPAQUE ); node != 0; node = LightIndexBuffer[node + 1] )
     {
