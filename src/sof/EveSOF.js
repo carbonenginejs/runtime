@@ -1564,9 +1564,9 @@ export class EveSOF extends IRoot
     this.SetupAttachments(rootFields, dna, [identityMatrix()], EveSOFDataHull.BuildFilter.STANDALONE);
     this.SetupImpactEffects(document, rootFields, dna);
     this.SetupEffects(rootFields, rootFields, dna, [identityMatrix()], [identityMatrix()], EveSOFDataHull.BuildFilter.STANDALONE);
-    this.SetupAudio(document, rootFields, dna, identityMatrix());
-    this.SetupControllers(document, rootFields, dna, EveSOFDataHull.BuildFilter.STANDALONE);
-    this.SetupModelCurves(document, rootFields, dna);
+    this.SetupAudio(rootFields, dna, identityMatrix());
+    this.SetupControllers(rootFields, dna, EveSOFDataHull.BuildFilter.STANDALONE);
+    this.SetupModelCurves(rootFields, dna);
     this.SetupInstancedMeshes(document, rootFields, dna, [identityMatrix()]);
     this.SetupLayout(document, rootFields, dna, options);
     if (hasShipInterface) this.SetupBoosters(document, rootFields, dna);
@@ -1734,11 +1734,11 @@ export class EveSOF extends IRoot
 
     if (hasControllers)
     {
-      this.SetupControllers(document, placementFields, dna, buildFlags);
+      this.SetupControllers(placementFields, dna, buildFlags);
     }
     if (placementFields)
     {
-      this.SetupAudio(document, placementFields, dna, identityMatrix());
+      this.SetupAudio(placementFields, dna, identityMatrix());
     }
     if (hasBoosters && placementFields)
     {
@@ -1815,13 +1815,12 @@ export class EveSOF extends IRoot
     if (needsPlacementContainer)
     {
       this.SetupControllers(
-        document,
         placementFields,
         dna,
         EveSOFDataHull.BuildFilter.NON_INSTANCED_PLACEMENT
       );
     }
-    this.SetupAudio(document, hullOwnerFields, dna, identityMatrix());
+    this.SetupAudio(hullOwnerFields, dna, identityMatrix());
     const hasChildEffects = dna.UsingSof6()
       ? dna.GetHullChildSets().length !== 0
       : dna.GetHullChildren().length !== 0;
@@ -2630,41 +2629,28 @@ export class EveSOF extends IRoot
   }
 
   /**
-   * Emits local observers while retaining audio-backend construction intent.
+   * Adds a local observer holding an audio emitter for each hull sound emitter, placed by the offset.
    *
-   * @adapted Emits TriObserverLocal and AudEmitter nodes with placement and attenuation
-   *   values instead of constructing and initializing audio interfaces. Hydration and
-   *   audio realization remain caller-owned.
+   * @adapted Pushes plain TriObserverLocal and AudEmitter values where Carbon creates them and initializes the
+   *   emitter; the emitter's Initialize and attenuation scaling run after the object build (initializeSofEmitters).
    * @internal Prepared assembly; called only behind asynchronous public entries.
-   * @param {SofValuesBuilder} document The document being built.
-   * @param {object} rootFields The emitter owner's fields, whose `observers` take the observers.
+   * @param {object} newObj The emitter owner's values, whose `observers` take the observers.
    * @param {EveSOFDNA} dna The hull's DNA.
-   * @param {ArrayLike<number>} [parentOffset] The placement matrix applied to each emitter; identity by default.
+   * @param {ArrayLike<number>} [parentOffset] The placement matrix applied to each emitter; identity by default
+   *   (EveSOF.h:112).
    * @carbon
    */
-  SetupAudio(document, rootFields, dna, parentOffset = identityMatrix())
+  SetupAudio(newObj, dna, parentOffset = identityMatrix())
   {
     const ignoredScale = vec3.create();
     const parentRotation = quat.create();
     const ignoredTranslation = vec3.create();
-    mat4.decomposeMirrorAware(
-      arrayValue(parentOffset, identityMatrix()),
-      parentRotation,
-      ignoredTranslation,
-      ignoredScale
-    );
+    mat4.decomposeMirrorAware(parentOffset, parentRotation, ignoredTranslation, ignoredScale);
     for (const emitter of dna.GetHullSoundEmitters())
     {
-      const position = vec3.transformMat4(
-        vec3.create(),
-        arrayValue(emitter.position, [0, 0, 0]),
-        arrayValue(parentOffset, identityMatrix())
-      );
-      const rotation = quat.multiply(
-        quat.create(),
-        parentRotation,
-        arrayValue(emitter.rotation, [0, 0, 0, 1])
-      );
+      const position = vec3.transformMat4(vec3.create(), emitter.position, parentOffset);
+      // Carbon (row-vector): cit->rotation * parentRotation - the emitter's rotation first.
+      const rotation = quat.multiply(quat.create(), parentRotation, emitter.rotation);
       const front = vec3.transformQuat(vec3.create(), [0, 0, 1], rotation);
       // The emitter is a declared node in the observer's own `observer` slot,
       // not a descriptor hidden beside it. TriObserverLocal exists to hold "an
@@ -2678,32 +2664,33 @@ export class EveSOF extends IRoot
       // architecture permits a producer to carry. The node also keeps the SOF
       // layer independent: no audio import is needed
       // to name a node any more than to name a Trinity one.
-      rootFields.observers.push(document.AddNode("TriObserverLocal", {
-        name: String(emitter.name ?? ""),
+      newObj.observers.push({
+        _type: "TriObserverLocal",
+        name: emitter.name,
         position: Array.from(position),
         front: Array.from(front),
-        observer: document.AddNode("AudEmitter", {
-          name: String(emitter.name ?? ""),
-          eventPrefix: String(emitter.prefix ?? ""),
-          scalingFactor: Number(emitter.attenuationScalingFactor ?? 1)
-        })
-      }));
+        observer: {
+          _type: "AudEmitter",
+          name: emitter.name,
+          eventPrefix: emitter.prefix,
+          scalingFactor: emitter.attenuationScalingFactor
+        }
+      });
     }
   }
 
   /**
    * Loads filtered controller graph resources through the CPU document seam.
    *
-   * @adapted Uses the synchronous resolver for typed controller data, which answers the
-   *   document resMan loaded. Unresolved or incompatible resolved roots are diagnosed and skipped.
+   * @adapted Takes each controller's values from the synchronous resolver, which answers the document resMan loaded,
+   *   and pushes them as plain values. Unresolved or incompatible roots are logged, as Carbon does, and diagnosed.
    * @internal Prepared assembly; called only behind asynchronous public entries.
-   * @param {SofValuesBuilder} document The document being built.
-   * @param {object} rootFields The controller owner's fields, whose `controllers` take the controllers.
+   * @param {object} owner The controller owner's values, whose `controllers` take the controllers.
    * @param {EveSOFDNA} dna The hull's DNA.
-   * @param {number} [buildFlags] An `EveSOFDataHull.BuildFilter` mask; STANDALONE by default.
+   * @param {number} buildFlags An `EveSOFDataHull.BuildFilter` mask.
    * @carbon
    */
-  SetupControllers(document, rootFields, dna, buildFlags = EveSOFDataHull.BuildFilter.STANDALONE)
+  SetupControllers(owner, dna, buildFlags)
   {
     for (const controller of dna.GetHullControllers())
     {
@@ -2716,36 +2703,42 @@ export class EveSOF extends IRoot
       if (!dna.IsInVisibilityData(EveSOFDataMgr.getVisibilityGroupHash(controller.visibilityGroup))) continue;
 
       const descriptor = this._resolveObjectResource(controller.path, "controller");
-      if (descriptor) rootFields.controllers.push(this._addObjectResource(document, descriptor));
+      if (descriptor)
+      {
+        owner.controllers.push(this._addObjectResource(descriptor));
+      }
+      else if (!this._collectingResources)
+      {
+        // Carbon's log (EveSOF.cpp:2263), once per build: the collection pass does not log.
+        CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "controller resource file %s is invalid!", controller.path);
+      }
     }
   }
 
   /**
    * Loads authored model curve resources after legacy animation bindings.
    *
-   * @adapted Imports typed curve graphs through the resolver, which answers the document
-   *   resMan loaded, as model values.
+   * @adapted Takes each curve's values from the resolver, which answers the document resMan loaded, as plain values.
    * @internal Prepared assembly; called only behind asynchronous public entries.
-   * @param {SofValuesBuilder} document The document being built.
-   * @param {object} rootFields The space object's fields, whose `modelRotationCurve` and `modelTranslationCurve`
-   *   take the curves.
+   * @param {object} obj The space object's values, whose `modelRotationCurve` and `modelTranslationCurve` take the
+   *   curves.
    * @param {EveSOFDNA} dna The hull's DNA.
    * @carbon
    */
-  SetupModelCurves(document, rootFields, dna)
+  SetupModelCurves(obj, dna)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSOF::SetupModelCurves");
     const rotationPath = dna.GetModelRotationCurvePath();
     if (rotationPath)
     {
       const descriptor = this._resolveObjectResource(rotationPath, "modelRotationCurve");
-      if (descriptor) rootFields.modelRotationCurve = this._addObjectResource(document, descriptor);
+      if (descriptor) obj.modelRotationCurve = this._addObjectResource(descriptor);
     }
     const translationPath = dna.GetModelTranslationCurvePath();
     if (translationPath)
     {
       const descriptor = this._resolveObjectResource(translationPath, "modelTranslationCurve");
-      if (descriptor) rootFields.modelTranslationCurve = this._addObjectResource(document, descriptor);
+      if (descriptor) obj.modelTranslationCurve = this._addObjectResource(descriptor);
     }
     TelemetryZone.end(zone);
   }
@@ -3111,9 +3104,9 @@ export class EveSOF extends IRoot
           const target = needsPlacementContainer ? placementFields[index] : layoutFields;
           if (needsPlacementContainer)
           {
-            this.SetupControllers(document, target, extensionDna, first.buildFlags);
+            this.SetupControllers(target, extensionDna, first.buildFlags);
           }
-          this.SetupAudio(document, target, extensionDna, containerTransforms[index]);
+          this.SetupAudio(target, extensionDna, containerTransforms[index]);
         }
         const hasChildEffects = extensionDna.UsingSof6()
           ? extensionDna.GetHullChildSets().length !== 0
@@ -3652,26 +3645,19 @@ export class EveSOF extends IRoot
   }
 
   /**
-   * Imports a resolved values root into the builder, or allocates a
-   * standalone node, then overlays any raw fields.
+   * A resolved resource as plain values: a new copy of its values, whose `_id`/`_ref` labels become object
+   * identity, or of its kind and fields, with any raw fields over them.
    *
-   * @param {SofValuesBuilder} document The document being built.
    * @param {object} descriptor The descriptor `_resolveObjectResource` returned.
-   * @returns {object} The node reference.
+   * @returns {object} The resource's values.
    */
-  _addObjectResource(document, descriptor)
+  _addObjectResource(descriptor)
   {
     if (!descriptor.values)
     {
-      return document.AddNode(descriptor.kind, cloneFields(descriptor.fields), cloneValue(descriptor.raw));
+      return { _type: descriptor.kind, ...cloneFields(descriptor.fields), ...cloneValue(descriptor.raw) };
     }
-    const ref = document.ImportValuesRoot(descriptor.values);
-    if (descriptor.raw && Object.keys(descriptor.raw).length)
-    {
-      const node = document.GetNode(ref.$ref);
-      node.raw = { ...(node.raw ?? {}), ...cloneValue(descriptor.raw) };
-    }
-    return ref;
+    return Object.assign(ResolveValuesIdentity(descriptor.values), cloneValue(descriptor.raw));
   }
 
   /**
