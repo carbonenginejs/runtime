@@ -72,10 +72,11 @@ function SizeofEveSpacePerObjectData()
  * default-constructed when the key is new. Entries are Carbon's map
  * value_type, `[key, meshData]`.
  * @param {Map<string, Array>} meshInstances The manager's map.
+ * @param {Array<Array>} meshInstanceList The map's entries in insertion order; a new entry is added to it too.
  * @param {EveInstancedMeshManagerMeshKey} key The key.
  * @returns {EveInstancedMeshManagerMeshData}
  */
-function FindOrInsert(meshInstances, key)
+function FindOrInsert(meshInstances, meshInstanceList, key)
 {
   const hash = EveInstancedMeshManagerKeyHasher.hash(key);
   let entry = meshInstances.get(hash);
@@ -83,6 +84,7 @@ function FindOrInsert(meshInstances, key)
   {
     entry = [ key, new EveInstancedMeshManagerMeshData() ];
     meshInstances.set(hash, entry);
+    meshInstanceList.push(entry);
   }
   return entry[1];
 }
@@ -121,8 +123,9 @@ const FLOAT4X3_SCRATCH = new Float4x3();
  */
 function FindBatchAccumulator(batches, batchType)
 {
-  for (const pair of batches)
+  for (let i = 0; i < batches.length; i++)
   {
+    const pair = batches[i];
     if (pair[0] === batchType)
     {
       return pair[1];
@@ -324,6 +327,9 @@ export class EveInstancedMeshManager
    */
   _meshInstances = new Map();
 
+  /** The entries of _meshInstances in insertion order, for the per-frame walks. */
+  _meshInstanceList = [];
+
   /**
    * m_perObjectData (std::vector<std::pair<const EveSpacePerObjectData*,
    * PerObjectDataHandle*>>, h:286): each entry `[data, handle]`, `data` the
@@ -432,8 +438,9 @@ export class EveInstancedMeshManager
         const floats = new Float32Array(mapped.buffer, mapped.byteOffset, mapped.byteLength >>> 2); // alloc: one view over this frame's mapping.
         const floatsPerRecord = stride >>> 2;
         let mappedData = 0;
-        for (const pod of this._perObjectData)
+        for (let i = 0; i < this._perObjectData.length; i++)
         {
+          const pod = this._perObjectData[i];
           floats.set(pod[0].GetData(), mappedData);
           mappedData += floatsPerRecord;
         }
@@ -487,10 +494,13 @@ export class EveInstancedMeshManager
     const newPerObjectDataIndex = handle.index;
     if (oldPerObjectDataIndex !== newPerObjectDataIndex)
     {
-      for (const [ , mesh ] of this._meshInstances.values())
+      for (let i = 0; i < this._meshInstanceList.length; i++)
       {
-        for (const group of mesh.meshGroups)
+        const entry = this._meshInstanceList[i];
+        const mesh = entry[1];
+        for (let j = 0; j < mesh.meshGroups.length; j++)
         {
+          const group = mesh.meshGroups[j];
           if (group.perObjectDataIndex === oldPerObjectDataIndex)
           {
             group.perObjectDataIndex = newPerObjectDataIndex;
@@ -560,10 +570,13 @@ export class EveInstancedMeshManager
       const newSphereGroupIndex = handle.index;
       if (oldSphereGroupIndex !== newSphereGroupIndex)
       {
-        for (const [ , mesh ] of this._meshInstances.values())
+        for (let i = 0; i < this._meshInstanceList.length; i++)
         {
-          for (const group of mesh.meshGroups)
+          const entry = this._meshInstanceList[i];
+          const mesh = entry[1];
+          for (let j = 0; j < mesh.meshGroups.length; j++)
           {
+            const group = mesh.meshGroups[j];
             if (group.sphereGroupIndex === oldSphereGroupIndex)
             {
               group.sphereGroupIndex = newSphereGroupIndex;
@@ -661,7 +674,7 @@ export class EveInstancedMeshManager
     key.areaCount = areaCount >>> 0;
     key.areaReversed = false;
     key.isDynamic = true;
-    const instances = FindOrInsert(this._meshInstances, key);
+    const instances = FindOrInsert(this._meshInstances, this._meshInstanceList, key);
     if (instances.radius === 0)
     {
       const meshData = geometry.GetMeshData(meshIndex);
@@ -740,7 +753,7 @@ export class EveInstancedMeshManager
     key.areaIndex = areaIndex >>> 0;
     key.areaCount = areaCount >>> 0;
     key.areaReversed = areaReversed;
-    const instances = FindOrInsert(this._meshInstances, key);
+    const instances = FindOrInsert(this._meshInstances, this._meshInstanceList, key);
     if (instances.radius === 0)
     {
       const meshData = geometry.GetMeshData(meshIndex);
@@ -815,6 +828,7 @@ export class EveInstancedMeshManager
           if (mesh.meshGroups.length === 0)
           {
             this._meshInstances.delete(hash);
+            this._meshInstanceList.splice(this._meshInstanceList.indexOf(entry), 1);
           }
           break;
         }
@@ -860,8 +874,9 @@ export class EveInstancedMeshManager
   GetBatches(cameraFrustum, invLodFactor, batches, reason = Tr2RenderReason.TR2RENDERREASON_NORMAL)
   {
     const filter = new EveInstancedMeshManagerInstanceFlags();
-    for (const pair of batches)
+    for (let i = 0; i < batches.length; i++)
     {
+      const pair = batches[i];
       filter.AddBatchType(pair[0]);
     }
     if (reason === Tr2RenderReason.TR2RENDERREASON_REFLECTION)
@@ -890,8 +905,9 @@ export class EveInstancedMeshManager
   GetShadowBatches(cameraFrustum, shadowFrustum, invLodFactor, batches, reason = Tr2RenderReason.TR2RENDERREASON_NORMAL)
   {
     const filter = new EveInstancedMeshManagerInstanceFlags();
-    for (const pair of batches)
+    for (let i = 0; i < batches.length; i++)
     {
+      const pair = batches[i];
       filter.AddBatchType(pair[0]);
     }
     if (reason === Tr2RenderReason.TR2RENDERREASON_REFLECTION)
@@ -920,8 +936,9 @@ export class EveInstancedMeshManager
   GetPickingBatches(readback, viewFrustum, pickingFrustum, invLodFactor, batches)
   {
     const filter = new EveInstancedMeshManagerInstanceFlags();
-    for (const pair of batches)
+    for (let i = 0; i < batches.length; i++)
     {
+      const pair = batches[i];
       filter.AddBatchType(pair[0]);
     }
     this._PerformFrustumCulling__PickingFrustum(viewFrustum, pickingFrustum, invLodFactor, filter);
@@ -972,8 +989,11 @@ export class EveInstancedMeshManager
    */
   ReportUsedScreenSizes()
   {
-    for (const [ mesh, meshInfo ] of this._meshInstances.values())
+    for (let i = 0; i < this._meshInstanceList.length; i++)
     {
+      const entry = this._meshInstanceList[i];
+      const mesh = entry[0];
+      const meshInfo = entry[1];
       if (meshInfo.maxScreenSize > 0)
       {
         const meshData = mesh.geometry.GetMeshLod__LodIndex(mesh.meshIndex, 0);
@@ -1005,8 +1025,9 @@ export class EveInstancedMeshManager
   _PerformFrustumCulling(cameraFrustum, invLodFactor, filter)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveInstancedMeshManager::PerformFrustumCulling");
-    for (const group of this._sphereGroups)
+    for (let j = 0; j < this._sphereGroups.length; j++)
     {
+      const group = this._sphereGroups[j];
       if (group.flags.MatchesFilter(filter))
       {
         const res = cameraFrustum.SphereTest(group.bounds);
@@ -1060,8 +1081,9 @@ export class EveInstancedMeshManager
   _PerformFrustumCulling__PickingFrustum(cameraFrustum, pickingFrustum, invLodFactor, filter)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveInstancedMeshManager::PerformFrustumCulling");
-    for (const group of this._sphereGroups)
+    for (let j = 0; j < this._sphereGroups.length; j++)
     {
+      const group = this._sphereGroups[j];
       if (group.flags.MatchesFilter(filter))
       {
         const res = pickingFrustum.SphereTest(group.bounds);
@@ -1118,8 +1140,9 @@ export class EveInstancedMeshManager
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveInstancedMeshManager::PerformFrustumCulling");
     const packed = PACKED_SPHERE_SCRATCH;
-    for (const group of this._sphereGroups)
+    for (let j = 0; j < this._sphereGroups.length; j++)
     {
+      const group = this._sphereGroups[j];
       if (group.flags.MatchesFilter(filter))
       {
         const res = shadowFrustum.SphereTest(cameraFrustum, group.bounds);
@@ -1193,16 +1216,18 @@ export class EveInstancedMeshManager
    */
   _BinVisibleInstances__MeshInfo(mesh, meshInfo)
   {
-    for (const lodIndices of meshInfo.lodIndices)
+    for (let i = 0; i < meshInfo.lodIndices.length; i++)
     {
+      const lodIndices = meshInfo.lodIndices[i];
       lodIndices.length = 0;
     }
 
     let totalCount = 0;
     let maxScreenSize = 0;
 
-    for (const group of meshInfo.meshGroups)
+    for (let j = 0; j < meshInfo.meshGroups.length; j++)
     {
+      const group = meshInfo.meshGroups[j];
       const [ groupCount, groupMaxSize ] = this._BinVisibleInstances__Group(mesh, meshInfo, group);
       totalCount += groupCount;
       maxScreenSize = Math.max(maxScreenSize, groupMaxSize);
@@ -1261,8 +1286,11 @@ export class EveInstancedMeshManager
   _BinVisibleInstances__Batches(batches)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveInstancedMeshManager::BinVisibleInstances");
-    for (const [ mesh, meshInfo ] of this._meshInstances.values())
+    for (let i = 0; i < this._meshInstanceList.length; i++)
     {
+      const entry = this._meshInstanceList[i];
+      const mesh = entry[0];
+      const meshInfo = entry[1];
       if (!FindBatchAccumulator(batches, mesh.batchType))
       {
         meshInfo.totalVisibleInstances = 0;
@@ -1298,16 +1326,22 @@ export class EveInstancedMeshManager
 
     this._BinVisibleInstances__Batches(batches);
 
-    for (const [ mesh, meshInfo ] of this._meshInstances.values())
+    for (let i = 0; i < this._meshInstanceList.length; i++)
     {
+      const entry = this._meshInstanceList[i];
+      const mesh = entry[0];
+      const meshInfo = entry[1];
       if (meshInfo.totalVisibleInstances !== 0)
       {
         meshInfo.currentAllocation = this._AllocateInstanceData(meshInfo.totalVisibleInstances, mesh.isDynamic);
       }
     }
 
-    for (const [ mesh, meshInfo ] of this._meshInstances.values())
+    for (let j = 0; j < this._meshInstanceList.length; j++)
     {
+      const item = this._meshInstanceList[j];
+      const mesh = item[0];
+      const meshInfo = item[1];
       if (meshInfo.totalVisibleInstances === 0)
       {
         continue;
@@ -1323,8 +1357,11 @@ export class EveInstancedMeshManager
     }
 
     let totalBatches = 0;
-    for (const [ mesh, meshInfo ] of this._meshInstances.values())
+    for (let k = 0; k < this._meshInstanceList.length; k++)
     {
+      const element = this._meshInstanceList[k];
+      const mesh = element[0];
+      const meshInfo = element[1];
       const accumulator = FindBatchAccumulator(batches, mesh.batchType);
       if (!accumulator)
       {
@@ -1398,17 +1435,22 @@ export class EveInstancedMeshManager
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveInstancedMeshManager::GetPickingBatches");
     const renderContext = Tr2RenderContext_GetMainThreadRenderContext();
 
-    for (const [ mesh, meshInfo ] of this._meshInstances.values())
+    for (let i = 0; i < this._meshInstanceList.length; i++)
     {
+      const entry = this._meshInstanceList[i];
+      const mesh = entry[0];
+      const meshInfo = entry[1];
       const accumulator = FindBatchAccumulator(batches, mesh.batchType);
       if (!accumulator)
       {
         continue;
       }
-      for (const group of meshInfo.meshGroups)
+      for (let j = 0; j < meshInfo.meshGroups.length; j++)
       {
-        for (const lodIndices of meshInfo.lodIndices)
+        const group = meshInfo.meshGroups[j];
+        for (let k = 0; k < meshInfo.lodIndices.length; k++)
         {
+          const lodIndices = meshInfo.lodIndices[k];
           lodIndices.length = 0;
         }
 
@@ -1493,8 +1535,12 @@ export class EveInstancedMeshManager
 
     if (mesh.isDynamic)
     {
-      for (const [ instanceData, perObjectDataIndex ] of meshInfo.lodIndices[lod])
+      const items = meshInfo.lodIndices[lod];
+      for (let j = 0; j < items.length; j++)
       {
+        const entry = items[j];
+        const instanceData = entry[0];
+        const perObjectDataIndex = entry[1];
         for (let i = 0; i < 12; ++i)
         {
           view.setFloat32(at + i * 4, instanceData.worldTransform[i], true);
@@ -1511,8 +1557,12 @@ export class EveInstancedMeshManager
     }
     else
     {
-      for (const [ instanceData, perObjectDataIndex ] of meshInfo.lodIndices[lod])
+      const list = meshInfo.lodIndices[lod];
+      for (let k = 0; k < list.length; k++)
       {
+        const item = list[k];
+        const instanceData = item[0];
+        const perObjectDataIndex = item[1];
         const worldTransform = FLOAT4X3_SCRATCH.SetFromMat4(instanceData.transform).elements;
         for (let i = 0; i < 12; ++i)
         {
