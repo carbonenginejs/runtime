@@ -228,7 +228,12 @@ export class EveChildContainer extends EveSpaceObjectChild
    */
   _Destructor()
   {
-    for (const controller of this.controllers) controller.Unlink(UnlinkReason.DELETING);
+    const controllers = this.controllers;
+    for (let i = 0; i < controllers.length; i++)
+    {
+      const controller = controllers[i];
+      controller.Unlink(UnlinkReason.DELETING);
+    }
     this.UnregisterChildren(this.objects);
     this.controllers.SetNotify(null);
     this.objects.SetNotify(null);
@@ -358,8 +363,10 @@ export class EveChildContainer extends EveSpaceObjectChild
   Initialize()
   {
     this.RegisterChildren(this.objects);
-    for (const controller of this.controllers)
+    const controllers = this.controllers;
+    for (let i = 0; i < controllers.length; i++)
     {
+      const controller = controllers[i];
       if (!controller.IsLinked())
       {
         controller.Link(this);
@@ -510,12 +517,16 @@ export class EveChildContainer extends EveSpaceObjectChild
    */
   MuteChildren()
   {
-    for (const child of this.objects)
+    const objects = this.objects;
+    for (let i = 0; i < objects.length; i++)
     {
+      const child = objects[i];
       child.SetMute(this.mute);
     }
-    for (const observer of this.observers)
+    const observers = this.observers;
+    for (let i = 0; i < observers.length; i++)
     {
+      const observer = observers[i];
       observer.SetMute(this.mute);
     }
   }
@@ -574,12 +585,16 @@ export class EveChildContainer extends EveSpaceObjectChild
     const key = String(name ?? "");
     const next = Number(value);
     this._controllerVariables.set(key, next);
-    for (const controller of this.controllers)
+    const controllers = this.controllers;
+    for (let i = 0; i < controllers.length; i++)
     {
+      const controller = controllers[i];
       controller.SetVariable(key, next);
     }
-    for (const child of this.objects)
+    const objects = this.objects;
+    for (let i = 0; i < objects.length; i++)
     {
+      const child = objects[i];
       child.SetControllerVariable(key, next);
     }
   }
@@ -594,12 +609,16 @@ export class EveChildContainer extends EveSpaceObjectChild
   HandleControllerEvent(name)
   {
     const eventName = String(name ?? "");
-    for (const controller of this.controllers)
+    const controllers = this.controllers;
+    for (let i = 0; i < controllers.length; i++)
     {
+      const controller = controllers[i];
       controller.HandleEvent(eventName);
     }
-    for (const child of this.objects)
+    const objects = this.objects;
+    for (let i = 0; i < objects.length; i++)
     {
+      const child = objects[i];
       child.HandleControllerEvent(eventName);
     }
   }
@@ -611,12 +630,16 @@ export class EveChildContainer extends EveSpaceObjectChild
    */
   StartControllers()
   {
-    for (const controller of this.controllers)
+    const controllers = this.controllers;
+    for (let i = 0; i < controllers.length; i++)
     {
+      const controller = controllers[i];
       controller.Start();
     }
-    for (const child of this.objects)
+    const objects = this.objects;
+    for (let i = 0; i < objects.length; i++)
     {
+      const child = objects[i];
       child.StartControllers();
     }
   }
@@ -631,8 +654,10 @@ export class EveChildContainer extends EveSpaceObjectChild
    */
   SetProceduralContainerVariable(name, value)
   {
-    for (const child of this.objects)
+    const objects = this.objects;
+    for (let i = 0; i < objects.length; i++)
     {
+      const child = objects[i];
       child.SetProceduralContainerVariable(name, value);
     }
   }
@@ -649,8 +674,10 @@ export class EveChildContainer extends EveSpaceObjectChild
   GetEffectChildByName(name)
   {
     const target = String(name ?? "");
-    for (const child of this.objects)
+    const objects = this.objects;
+    for (let i = 0; i < objects.length; i++)
     {
+      const child = objects[i];
       if (child.GetName() === target)
       {
         return child;
@@ -692,7 +719,12 @@ export class EveChildContainer extends EveSpaceObjectChild
       else if (masked === BLUELISTEVENT.BELIST_REMOVED && value) value.Unlink();
       else if (masked === BLUELISTEVENT.BELIST_UNLOADSTART)
       {
-        for (const controller of this.controllers) controller.Unlink();
+        const controllers = this.controllers;
+        for (let i = 0; i < controllers.length; i++)
+        {
+          const controller = controllers[i];
+          controller.Unlink();
+        }
       }
     }
     else if (list === this.objects && !loading)
@@ -702,7 +734,12 @@ export class EveChildContainer extends EveSpaceObjectChild
       else if (masked === BLUELISTEVENT.BELIST_REMOVED && value) this.UnregisterChild(value);
       else if (masked === BLUELISTEVENT.BELIST_UNLOADSTART)
       {
-        for (const child of this.objects) this.UnregisterChild(child);
+        const objects = this.objects;
+        for (let i = 0; i < objects.length; i++)
+        {
+          const child = objects[i];
+          this.UnregisterChild(child);
+        }
       }
 
       if (masked === BLUELISTEVENT.BELIST_INSERTED && value)
@@ -752,7 +789,7 @@ export class EveChildContainer extends EveSpaceObjectChild
    *
    * @param {number} masked The masked BLUELISTEVENT value.
    * @param {*} value The inserted or removed item.
-   * @param {Iterable} members Every item of the list, unregistered on unload.
+   * @param {BlueList} members Every item of the list, unregistered on unload.
    */
   _NotifyEntityRegistration(masked, value, members)
   {
@@ -773,8 +810,9 @@ export class EveChildContainer extends EveSpaceObjectChild
     }
     else if (masked === BLUELISTEVENT.BELIST_UNLOADSTART)
     {
-      for (const member of members)
+      for (let i = 0; i < members.length; i++)
       {
+        const member = members[i];
         const entity = BeClasses.QueryThisInterface(member, EveEntity, member.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
         if (entity) entity.UnRegister(registry);
       }
@@ -822,12 +860,16 @@ export class EveChildContainer extends EveSpaceObjectChild
    */
   SetShaderOption(name, value)
   {
-    for (const child of this.objects)
+    const objects = this.objects;
+    for (let i = 0; i < objects.length; i++)
     {
+      const child = objects[i];
       child.SetShaderOption(name, value);
     }
-    for (const attachment of this.attachments)
+    const attachments = this.attachments;
+    for (let i = 0; i < attachments.length; i++)
     {
+      const attachment = attachments[i];
       if (!attachment) continue;
       attachment.SetShaderOption(name, value);
     }
@@ -1204,12 +1246,16 @@ export class EveChildContainer extends EveSpaceObjectChild
    */
   RegisterWithQuadRenderer(quadRenderer)
   {
-    for (const child of this.objects)
+    const objects = this.objects;
+    for (let i = 0; i < objects.length; i++)
     {
+      const child = objects[i];
       child.RegisterWithQuadRenderer(quadRenderer);
     }
-    for (const attachment of this.attachments)
+    const attachments = this.attachments;
+    for (let i = 0; i < attachments.length; i++)
     {
+      const attachment = attachments[i];
       attachment.RegisterWithQuadRenderer(quadRenderer);
     }
   }
@@ -1272,8 +1318,10 @@ export class EveChildContainer extends EveSpaceObjectChild
    */
   ChangeLOD(lod)
   {
-    for (const child of this.objects)
+    const objects = this.objects;
+    for (let i = 0; i < objects.length; i++)
     {
+      const child = objects[i];
       child.ChangeLOD(lod);
     }
   }
@@ -1306,8 +1354,10 @@ export class EveChildContainer extends EveSpaceObjectChild
       Math.sqrt(m[8] * m[8] + m[9] * m[9] + m[10] * m[10])
     ) / 3;
 
-    for (const light of this.lights)
+    const lights = this.lights;
+    for (let i = 0; i < lights.length; i++)
     {
+      const light = lights[i];
       light.AddLight(lightManager, m, scaling);
     }
   }
@@ -1495,14 +1545,18 @@ export class EveChildContainer extends EveSpaceObjectChild
         registry.RegisterComponent(EveComponentType.LightOwner, this);
       }
 
-      for (const object of this.objects)
+      const objects = this.objects;
+      for (let i = 0; i < objects.length; i++)
       {
+        const object = objects[i];
         const entity = BeClasses.QueryThisInterface(object, EveEntity, object.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
         if (entity) entity.Register(registry);
       }
 
-      for (const attachment of this.attachments)
+      const attachments = this.attachments;
+      for (let i = 0; i < attachments.length; i++)
       {
+        const attachment = attachments[i];
         const entity = BeClasses.QueryThisInterface(attachment, EveEntity, attachment.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
         if (entity) entity.Register(registry);
       }
@@ -1523,14 +1577,18 @@ export class EveChildContainer extends EveSpaceObjectChild
     const registry = this.GetComponentRegistry();
     if (registry)
     {
-      for (const object of this.objects)
+      const objects = this.objects;
+      for (let i = 0; i < objects.length; i++)
       {
+        const object = objects[i];
         const entity = BeClasses.QueryThisInterface(object, EveEntity, object.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
         if (entity) entity.UnRegister(registry);
       }
 
-      for (const attachment of this.attachments)
+      const attachments = this.attachments;
+      for (let i = 0; i < attachments.length; i++)
       {
+        const attachment = attachments[i];
         const entity = BeClasses.QueryThisInterface(attachment, EveEntity, attachment.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
         if (entity) entity.UnRegister(registry);
       }
@@ -1554,8 +1612,10 @@ export class EveChildContainer extends EveSpaceObjectChild
     }
 
     const target = String(name ?? "");
-    for (const curveSet of this.curveSets)
+    const curveSets = this.curveSets;
+    for (let i = 0; i < curveSets.length; i++)
     {
+      const curveSet = curveSets[i];
       if (curveSet.GetName() !== target)
       {
         continue;
@@ -1571,8 +1631,10 @@ export class EveChildContainer extends EveSpaceObjectChild
       }
     }
 
-    for (const child of this.objects)
+    const objects = this.objects;
+    for (let i = 0; i < objects.length; i++)
     {
+      const child = objects[i];
       const owner = BeClasses.DynamicCast(child, ITr2CurveSetOwner);
       if (owner) owner.PlayCurveSet(target, rangeName);
     }
@@ -1593,16 +1655,20 @@ export class EveChildContainer extends EveSpaceObjectChild
     }
 
     const target = String(name ?? "");
-    for (const curveSet of this.curveSets)
+    const curveSets = this.curveSets;
+    for (let i = 0; i < curveSets.length; i++)
     {
+      const curveSet = curveSets[i];
       if (curveSet.GetName() === target)
       {
         curveSet.Stop();
       }
     }
 
-    for (const child of this.objects)
+    const objects = this.objects;
+    for (let i = 0; i < objects.length; i++)
     {
+      const child = objects[i];
       const owner = BeClasses.DynamicCast(child, ITr2CurveSetOwner);
       if (owner) owner.StopCurveSet(target);
     }
@@ -1620,16 +1686,20 @@ export class EveChildContainer extends EveSpaceObjectChild
   UpdateCurveSet(name, time)
   {
     const target = String(name ?? "");
-    for (const curveSet of this.curveSets)
+    const curveSets = this.curveSets;
+    for (let i = 0; i < curveSets.length; i++)
     {
+      const curveSet = curveSets[i];
       if (curveSet.GetName() === target)
       {
         curveSet.Update__RealTimeSimTime(time, time);
       }
     }
 
-    for (const child of this.objects)
+    const objects = this.objects;
+    for (let i = 0; i < objects.length; i++)
     {
+      const child = objects[i];
       const owner = BeClasses.DynamicCast(child, ITr2CurveSetOwner);
       if (owner) owner.UpdateCurveSet(target, time);
     }
@@ -1644,13 +1714,17 @@ export class EveChildContainer extends EveSpaceObjectChild
    */
   PlayAllCurveSets()
   {
-    for (const child of this.objects)
+    const objects = this.objects;
+    for (let i = 0; i < objects.length; i++)
     {
+      const child = objects[i];
       const owner = BeClasses.DynamicCast(child, ITr2CurveSetOwner);
       if (owner) owner.PlayAllCurveSets();
     }
-    for (const curveSet of this.curveSets)
+    const curveSets = this.curveSets;
+    for (let i = 0; i < curveSets.length; i++)
     {
+      const curveSet = curveSets[i];
       curveSet.Play();
     }
   }
@@ -1663,13 +1737,17 @@ export class EveChildContainer extends EveSpaceObjectChild
    */
   StopAllCurveSets()
   {
-    for (const child of this.objects)
+    const objects = this.objects;
+    for (let i = 0; i < objects.length; i++)
     {
+      const child = objects[i];
       const owner = BeClasses.DynamicCast(child, ITr2CurveSetOwner);
       if (owner) owner.StopAllCurveSets();
     }
-    for (const curveSet of this.curveSets)
+    const curveSets = this.curveSets;
+    for (let i = 0; i < curveSets.length; i++)
     {
+      const curveSet = curveSets[i];
       curveSet.Stop();
     }
   }
@@ -1692,16 +1770,20 @@ export class EveChildContainer extends EveSpaceObjectChild
 
     const target = String(name ?? "");
     let duration = 0;
-    for (const curveSet of this.curveSets)
+    const curveSets = this.curveSets;
+    for (let i = 0; i < curveSets.length; i++)
     {
+      const curveSet = curveSets[i];
       if (curveSet.GetName() === target)
       {
         duration = Math.max(duration, curveSet.GetMaxCurveDuration());
       }
     }
 
-    for (const child of this.objects)
+    const objects = this.objects;
+    for (let i = 0; i < objects.length; i++)
     {
+      const child = objects[i];
       const owner = BeClasses.DynamicCast(child, ITr2CurveSetOwner);
       if (owner) duration = Math.max(duration, owner.GetCurveSetDuration(target));
     }
@@ -1727,16 +1809,20 @@ export class EveChildContainer extends EveSpaceObjectChild
 
     const target = String(name ?? "");
     let duration = 0;
-    for (const curveSet of this.curveSets)
+    const curveSets = this.curveSets;
+    for (let i = 0; i < curveSets.length; i++)
     {
+      const curveSet = curveSets[i];
       if (curveSet.GetName() === target)
       {
         duration = Math.max(duration, curveSet.GetRangeDuration(rangeName));
       }
     }
 
-    for (const child of this.objects)
+    const objects = this.objects;
+    for (let i = 0; i < objects.length; i++)
     {
+      const child = objects[i];
       const owner = BeClasses.DynamicCast(child, ITr2CurveSetOwner);
       if (owner) duration = Math.max(duration, owner.GetRangeDuration(target, rangeName));
     }
@@ -1757,8 +1843,10 @@ export class EveChildContainer extends EveSpaceObjectChild
   GetControllerValueByName(name)
   {
     const key = String(name ?? "");
-    for (const candidate of this.controllers)
+    const controllers = this.controllers;
+    for (let i = 0; i < controllers.length; i++)
     {
+      const candidate = controllers[i];
       const controller = BeClasses.QueryThisInterface(candidate, ITr2ActionController, candidate.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
       if (!controller) continue;
       const value = controller.GetFloatVariableByName(key);
@@ -1806,7 +1894,12 @@ export class EveChildContainer extends EveSpaceObjectChild
   {
     if (this.GetOwner() === owner) return;
     EveSpaceObjectChild.prototype.SetOwner.call(this, owner);
-    for (const child of this.objects) child.SetOwner(owner);
+    const objects = this.objects;
+    for (let i = 0; i < objects.length; i++)
+    {
+      const child = objects[i];
+      child.SetOwner(owner);
+    }
   }
 
   /**
@@ -1821,7 +1914,12 @@ export class EveChildContainer extends EveSpaceObjectChild
     const next = Number(tag) >>> 0;
     if (this.GetPartTag() === next) return;
     EveSpaceObjectChild.prototype.SetPartTag.call(this, next);
-    for (const child of this.objects) child.SetPartTag(next);
+    const objects = this.objects;
+    for (let i = 0; i < objects.length; i++)
+    {
+      const child = objects[i];
+      child.SetPartTag(next);
+    }
   }
 
   /**
@@ -1859,7 +1957,12 @@ export class EveChildContainer extends EveSpaceObjectChild
   {
     const transform = this.ComputeLocalTransform(mat4.create());
     mat4.multiply(transform, parentTransform, transform);
-    for (const object of this.objects) object.CollectOwnedGeometry(type, transform, out, areaPool);
+    const objects = this.objects;
+    for (let i = 0; i < objects.length; i++)
+    {
+      const object = objects[i];
+      object.CollectOwnedGeometry(type, transform, out, areaPool);
+    }
   }
 
   /**
@@ -1879,12 +1982,16 @@ export class EveChildContainer extends EveSpaceObjectChild
     }
     this.inheritProperties.SetProperties(colorSet);
 
-    for (const child of this.objects)
+    const objects = this.objects;
+    for (let i = 0; i < objects.length; i++)
     {
+      const child = objects[i];
       if (BeClasses.QueryThisInterface(child, IEveInheritPropertiesOwner, child.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT)) child.SetInheritProperties(colorSet);
     }
-    for (const light of this.lights)
+    const lights = this.lights;
+    for (let i = 0; i < lights.length; i++)
     {
+      const light = lights[i];
       if (BeClasses.QueryThisInterface(light, IEveInheritPropertiesOwner, light.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT)) light.SetInheritProperties(colorSet);
     }
   }
@@ -1901,8 +2008,10 @@ export class EveChildContainer extends EveSpaceObjectChild
   FindSoundEmitter(name)
   {
     const target = String(name ?? "");
-    for (const observer of this.observers)
+    const observers = this.observers;
+    for (let i = 0; i < observers.length; i++)
     {
+      const observer = observers[i];
       if (observer.name === target)
       {
         // Carbon's BlueCastPtr<ITr2AudEmitter>, a silent QueryThisInterface (cpp:1046); the audio layer registers
@@ -1913,8 +2022,10 @@ export class EveChildContainer extends EveSpaceObjectChild
       }
     }
 
-    for (const child of this.objects)
+    const objects = this.objects;
+    for (let i = 0; i < objects.length; i++)
     {
+      const child = objects[i];
       const owner = BeClasses.DynamicCast(child, ITr2SoundEmitterOwner);
       if (owner)
       {
@@ -2010,14 +2121,26 @@ export class EveChildContainer extends EveSpaceObjectChild
    */
   GetDebugOptions(options)
   {
-    for (const child of this.objects)
+    const objects = this.objects;
+    for (let i = 0; i < objects.length; i++)
     {
+      const child = objects[i];
       const renderable = BeClasses.DynamicCast(child, ITr2DebugRenderable);
       if (renderable) renderable.GetDebugOptions(options);
     }
     options.add("Lights");
-    for (const observer of this.observers) observer.GetDebugOptions(options);
-    for (const attachment of this.attachments) attachment.GetDebugOptions(options);
+    const observers = this.observers;
+    for (let i = 0; i < observers.length; i++)
+    {
+      const observer = observers[i];
+      observer.GetDebugOptions(options);
+    }
+    const attachments = this.attachments;
+    for (let i = 0; i < attachments.length; i++)
+    {
+      const attachment = attachments[i];
+      attachment.GetDebugOptions(options);
+    }
   }
 
   /**
@@ -2033,21 +2156,35 @@ export class EveChildContainer extends EveSpaceObjectChild
   RenderDebugInfo(renderer)
   {
     if (!this.display) return;
-    for (const observer of this.observers) observer.RenderDebugInfo(renderer);
-    for (const child of this.objects)
+    const observers = this.observers;
+    for (let i = 0; i < observers.length; i++)
     {
+      const observer = observers[i];
+      observer.RenderDebugInfo(renderer);
+    }
+    const objects = this.objects;
+    for (let i = 0; i < objects.length; i++)
+    {
+      const child = objects[i];
       const renderable = BeClasses.DynamicCast(child, ITr2DebugRenderable);
       if (renderable) renderable.RenderDebugInfo(renderer);
     }
     if (renderer.HasOption(this, "Lights"))
     {
-      for (const light of this.lights) light.RenderDebugInfo(renderer, this.worldTransform);
+      const lights = this.lights;
+      for (let i = 0; i < lights.length; i++)
+      {
+        const light = lights[i];
+        light.RenderDebugInfo(renderer, this.worldTransform);
+      }
     }
     if (this.attachments.length)
     {
       const { bones, boneCount } = getBoneList(this.animationOwner ? this.animationOwner.GetAnimationController() : null);
-      for (const attachment of this.attachments)
+      const attachments = this.attachments;
+      for (let i = 0; i < attachments.length; i++)
       {
+        const attachment = attachments[i];
         attachment.RenderDebugInfo(renderer, this.worldTransform, bones, boneCount);
       }
     }

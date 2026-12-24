@@ -278,7 +278,12 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
   {
     if (this.GetOwner() === owner) return;
     EveSpaceObjectChild.prototype.SetOwner.call(this, owner);
-    for (const child of this.instances) child.SetOwner(owner);
+    const instances = this.instances;
+    for (let i = 0; i < instances.length; i++)
+    {
+      const child = instances[i];
+      child.SetOwner(owner);
+    }
     if (this._source) this._source.SetOwner(owner);
   }
 
@@ -294,7 +299,12 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
     const next = Number(tag) >>> 0;
     if (this.GetPartTag() === next) return;
     EveSpaceObjectChild.prototype.SetPartTag.call(this, next);
-    for (const child of this.instances) child.SetPartTag(next);
+    const instances = this.instances;
+    for (let i = 0; i < instances.length; i++)
+    {
+      const child = instances[i];
+      child.SetPartTag(next);
+    }
     if (this._source) this._source.SetPartTag(next);
   }
 
@@ -424,11 +434,21 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
     {
       const spaceObject = BeClasses.DynamicCast(parent, EveSpaceObject2);
       const locators = spaceObject ? spaceObject.GetLocatorsForSet(this.locatorSet) : null;
-      if (locators) for (const locator of locators)
-        this.CreateInstance(EveChildInstanceContainer._unitScale, locator.direction, locator.position, locator.boneIndex);
+      if (locators)
+      {
+        for (let i = 0; i < locators.length; i++)
+        {
+          const locator = locators[i];
+          this.CreateInstance(EveChildInstanceContainer._unitScale, locator.direction, locator.position, locator.boneIndex);
+        }
+      }
     }
-    for (const transform of this.transforms)
+    const transforms = this.transforms;
+    for (let i = 0; i < transforms.length; i++)
+    {
+      const transform = transforms[i];
       this.CreateInstance(transform.scale, transform.rotation, transform.translation, transform.boneIndex);
+    }
   }
 
   /**
@@ -482,7 +502,12 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
     const translationParent = new EveChildContainer();
     const instance = blue.classes.CopyTo(this._source, null);
     if (!instance) return;
-    for (const modifier of this.transformModifiers) instance.AddTransformModifier(modifier);
+    const transformModifiers = this.transformModifiers;
+    for (let i = 0; i < transformModifiers.length; i++)
+    {
+      const modifier = transformModifiers[i];
+      instance.AddTransformModifier(modifier);
+    }
     translationParent.AddToEffectChildrenList(instance);
     translationParent.Setup(scale, rotation, translation, Tr2Lod.TR2_LOD_LOW);
     translationParent.Initialize();
@@ -1040,8 +1065,10 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
     if (this.IsInRegistry() && this.display)
     {
       const registry = this.GetComponentRegistry();
-      for (const instance of this.instances)
+      const instances = this.instances;
+      for (let i = 0; i < instances.length; i++)
       {
+        const instance = instances[i];
         const entity = BeClasses.QueryThisInterface(instance, EveEntity, instance.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
         if (entity) entity.Register(registry);
       }
@@ -1067,8 +1094,10 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
     if (this.IsInRegistry())
     {
       const registry = this.GetComponentRegistry();
-      for (const instance of this.instances)
+      const instances = this.instances;
+      for (let i = 0; i < instances.length; i++)
       {
+        const instance = instances[i];
         const entity = BeClasses.QueryThisInterface(instance, EveEntity, instance.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
         if (entity) entity.UnRegister(registry);
       }
