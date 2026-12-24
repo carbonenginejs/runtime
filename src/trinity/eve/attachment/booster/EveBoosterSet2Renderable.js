@@ -377,9 +377,9 @@ export class EveBoosterSet2Renderable extends ITr2Renderable
    * stream 0, its instance buffer on stream 1, the shared quad-list index
    * buffer, 3 * 2 * planes indices per booster instance.
    *
-   * @adapted returns before the booster batch, and so before the trails, when the chosen effect is null or its IsGood
-   *   is false, where Carbon commits the batch untested; the Allocation overloads of SetStreamSource and SetInidices
-   *   are not ported, so the buffer and stride are read from the instance and index allocations here
+   * @adapted asks the chosen effect IsGood, which renews its device resources, and skips the booster batch, not the
+   *   trails, while it is false, where Carbon commits the batch untested; the Allocation overloads of SetStreamSource
+   *   and SetInidices are not ported, so the buffer and stride are read from the instance and index allocations here
    * @carbon
    * @param {ITriRenderBatchAccumulator} batches The accumulator that receives the batches.
    * @param {number} batchType A TriBatchType value; only additive draws.
@@ -402,31 +402,33 @@ export class EveBoosterSet2Renderable extends ITr2Renderable
       if (!indexBuffer.IsValid()) return;
 
       const effect = (this.boosterHighLod || !boosterSet.effectFar) ? boosterSet.effect : boosterSet.effectFar;
-      // Ask before drawing: renews what the effect holds, and skips it while its resource is not good.
-      if (!effect || !effect.IsGood()) return;
-      const batch = new Tr2RenderBatch();
-      batch.SetMaterial(effect);
-      batch.SetPerObjectData(perObjectData);
-      batch.SetVertexDeclaration(boosterSet._vertexDeclHandle);
+      // Ask before drawing: renews what the effect holds, and skips the booster batch while its resource is not good.
+      if (effect.IsGood())
+      {
+        const batch = new Tr2RenderBatch();
+        batch.SetMaterial(effect);
+        batch.SetPerObjectData(perObjectData);
+        batch.SetVertexDeclaration(boosterSet._vertexDeclHandle);
 
-      // Made by the same device prepare that set the declaration handle
-      // checked above, so it exists here (see Tr2ProceduralBuffer).
-      const vb = boosterSet._vertexBuffer.GetSharedResource();
-      batch.SetStreamSource(0, vb.GetBuffer(), vb.GetStride());
+        // Made by the same device prepare that set the declaration handle
+        // checked above, so it exists here (see Tr2ProceduralBuffer).
+        const vb = boosterSet._vertexBuffer.GetSharedResource();
+        batch.SetStreamSource(0, vb.GetBuffer(), vb.GetStride());
 
-      // Carbon's SetStreamSource( index, Allocation& ) and SetInidices(
-      // Allocation& ) overloads take the buffer and stride from the allocation.
-      const instanceBuffer = boosterSet._instanceBuffer;
-      batch.SetStreamSource(1, instanceBuffer.GetBuffer(), instanceBuffer.GetStride());
-      batch.SetIndices(indexBuffer.GetBuffer(), indexBuffer.GetStride());
+        // Carbon's SetStreamSource( index, Allocation& ) and SetInidices(
+        // Allocation& ) overloads take the buffer and stride from the allocation.
+        const instanceBuffer = boosterSet._instanceBuffer;
+        batch.SetStreamSource(1, instanceBuffer.GetBuffer(), instanceBuffer.GetStride());
+        batch.SetIndices(indexBuffer.GetBuffer(), indexBuffer.GetStride());
 
-      batch.SetDrawIndexedInstanced(
-        3 * 2 * EveBoosterSet2Renderable._planesCount[shape],
-        boosterSet._singleBoosters.length,
-        indexBuffer.GetStartIndex(),
-        vb.GetOffset() / vb.GetStride(),
-        instanceBuffer.GetOffset() / instanceBuffer.GetStride());
-      batches.Commit(batch);
+        batch.SetDrawIndexedInstanced(
+          3 * 2 * EveBoosterSet2Renderable._planesCount[shape],
+          boosterSet._singleBoosters.length,
+          indexBuffer.GetStartIndex(),
+          vb.GetOffset() / vb.GetStride(),
+          instanceBuffer.GetOffset() / instanceBuffer.GetStride());
+        batches.Commit(batch);
+      }
     }
 
     // cpp:222-239: the trails, when visible, enabled, and with length and
