@@ -235,12 +235,11 @@ export class Tr2StateMachineState extends IListNotify
    * Starts each action, then marks the state active
    * (`Tr2StateMachineState.cpp:268-291`).
    *
-   * Fixes CE-198: Carbon queues each action's Start through
-   * ContinueOnMainThread, so the state's transitions can be evaluated before
-   * its actions have set the variables they test; ours starts the actions
-   * directly, as Carbon did before trinity 85a2b621.
+   * Fix (Tr2StateMachineState.cpp:279-321, trinity 85a2b621; Carbon known defect CE-198): Carbon queues each action's
+   * Start through ContinueOnMainThread, so the state's transitions are checked before its actions run; ours starts the
+   * actions directly, so the transitions see what the actions set.
    *
-   * @adapted
+   * @adapted fixes CE-198 (the actions start before the state's transitions are checked)
    * @returns {void}
    * @carbon
    */
@@ -267,11 +266,11 @@ export class Tr2StateMachineState extends IListNotify
    * Stops each action, then asks the finalizer whether the state may leave
    * (`Tr2StateMachineState.cpp:293-321`).
    *
-   * Fixes CE-198: Carbon queues each action's Stop through
-   * ContinueOnMainThread; ours stops the actions directly, as Carbon did
-   * before trinity 85a2b621, so the finalizer sees them already stopped.
+   * Fix (Tr2StateMachineState.cpp:279-321, trinity 85a2b621; Carbon known defect CE-198): Carbon queues each action's
+   * Stop through ContinueOnMainThread, so the finalizer and the next transitions are checked before the actions stop;
+   * ours stops the actions directly, so they see what the actions set.
    *
-   * @adapted
+   * @adapted fixes CE-198 (the actions stop before the finalizer is asked)
    * @returns {void}
    * @carbon
    */
