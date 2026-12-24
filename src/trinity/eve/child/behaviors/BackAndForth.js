@@ -136,6 +136,14 @@ export class BackAndForth extends IBehavior
   _arrivalPoint = vec3.create();
 
   /**
+   * m_rand (int, h:61): the last local locator index picked (cpp:80, :92). Carbon's constructor leaves it unset; it is
+   * written before every read.
+   *
+   * @carbon
+   */
+  _rand = 0;
+
+  /**
    * Carbon BackAndForth::GetProcessPriority (cpp:31-34).
    *
    * @returns {number} The behavior priority.
@@ -199,10 +207,8 @@ export class BackAndForth extends IBehavior
    *
    * Random draws delegate to the matching generator in global/math/random.js.
    *
-   * @adapted no raw pointers: scratchData is an array of records, read by index; the picked locator index is a local
-   *   where Carbon stores it in m_rand; the parent and target locators are read through _GetOwnerLocatorPosition where
-   *   Carbon calls GetParentLocatorPosition and GetTargetLocatorPosition; the world transform is read once before the
-   *   loop; one shared empty array is returned where Carbon returns a new vector
+   * @adapted no raw pointers: scratchData is an array of records, read by index; one shared empty array is returned
+   *   where Carbon returns a new empty vector, which the caller only reads
    * @param {Array} agents - DroneAgent records
    * @param {Array} scratchData - per-agent BackAndForthData records
    * @param {number} deltaTime
@@ -227,8 +233,6 @@ export class BackAndForth extends IBehavior
         this.fxBehavior = group.GetBehaviorByName("PlayFX");
       }
 
-      const worldTransform = system.GetWorldTransform();
-
       for (let c = 0; c < agents.length; c++)
       {
         const agent = agents[c];
@@ -243,9 +247,9 @@ export class BackAndForth extends IBehavior
               const seekLocators = this._GetLocatorsForSet("seek");
               if (seekLocators !== null && seekLocators.length > 0)
               {
-                const index = carbonRandom.triRandInt(seekLocators.length);
-                vec3.copy(data.locatorTarget, seekLocators[index].position);
-                vec3.transformQuat(data.locatorDirection, UP_AXIS, seekLocators[index].direction);
+                this._rand = carbonRandom.triRandIntRange(0, seekLocators.length);
+                vec3.copy(data.locatorTarget, seekLocators[this._rand].position);
+                vec3.transformQuat(data.locatorDirection, UP_AXIS, seekLocators[this._rand].direction);
               }
             }
             else if (data.deliver)
@@ -253,9 +257,9 @@ export class BackAndForth extends IBehavior
               const deliverLocators = this._GetLocatorsForSet("deliver");
               if (deliverLocators !== null && deliverLocators.length > 0)
               {
-                const index = carbonRandom.triRandInt(deliverLocators.length);
-                vec3.copy(data.locatorTarget, deliverLocators[index].position);
-                vec3.transformQuat(data.locatorDirection, UP_AXIS, deliverLocators[index].direction);
+                this._rand = carbonRandom.triRandIntRange(0, deliverLocators.length);
+                vec3.copy(data.locatorTarget, deliverLocators[this._rand].position);
+                vec3.transformQuat(data.locatorDirection, UP_AXIS, deliverLocators[this._rand].direction);
               }
             }
             data.arrived = false;
@@ -275,7 +279,7 @@ export class BackAndForth extends IBehavior
             data.locatorIndex = carbonRandom.triRandInt(count);
           }
 
-          this._GetOwnerLocatorPosition(this.parent, data);
+          this.GetParentLocatorPosition(data.locatorIndex, data.locatorTarget, data.locatorDirection);
           data.arrived = false;
         }
         else if (this.locatorType === BackAndForth.LocatorType.TARGET_LOCATORS)
@@ -287,7 +291,7 @@ export class BackAndForth extends IBehavior
             data.locatorIndex = carbonRandom.triRandInt(count);
           }
 
-          this._GetOwnerLocatorPosition(this.target, data);
+          this.GetTargetLocatorPosition(data.locatorIndex, data.locatorTarget, data.locatorDirection);
           data.arrived = false;
         }
 
@@ -307,6 +311,7 @@ export class BackAndForth extends IBehavior
         // For debugging
         vec3.copy(this._arrivalPoint, TARGET_POINT);
 
+        const worldTransform = system.GetWorldTransform();
         vec3.transformMat4(AGENT_POSITION_WS, agent.position, worldTransform);
 
         vec3.subtract(DESIRED_VELOCITY, TARGET_POINT, AGENT_POSITION_WS);
@@ -587,7 +592,11 @@ export class BackAndForth extends IBehavior
    */
   GetParentLocatorPosition(locatorIndex, outPosition, outDirection)
   {
-    this._ReadOwnerLocator(this.parent, locatorIndex, outPosition, outDirection);
+    if (this.parent !== null)
+    {
+      this.parent.GetLocatorPosition(outPosition, locatorIndex, true, this.locatorSetName);
+      this.parent.GetLocatorDirection(outDirection, locatorIndex, true, this.locatorSetName);
+    }
   }
 
   /**
@@ -601,35 +610,11 @@ export class BackAndForth extends IBehavior
    */
   GetTargetLocatorPosition(locatorIndex, outPosition, outDirection)
   {
-    this._ReadOwnerLocator(this.target, locatorIndex, outPosition, outDirection);
-  }
-
-  /**
-   * The shared body of the pair above: Carbon's GetLocatorPosition and GetLocatorDirection on the owner (cpp:360-370).
-   *
-   * @param {object|null} owner The parent or target; nothing is written without one.
-   * @param {number} locatorIndex Index of the locator.
-   * @param {vec3} outPosition Receives the locator's world position.
-   * @param {vec3} outDirection Receives the locator's world direction.
-   */
-  _ReadOwnerLocator(owner, locatorIndex, outPosition, outDirection)
-  {
-    if (owner)
+    if (this.target !== null)
     {
-      owner.GetLocatorPosition(outPosition, locatorIndex, true, this.locatorSetName);
-      owner.GetLocatorDirection(outDirection, locatorIndex, true, this.locatorSetName);
+      this.target.GetLocatorPosition(outPosition, locatorIndex, true, this.locatorSetName);
+      this.target.GetLocatorDirection(outDirection, locatorIndex, true, this.locatorSetName);
     }
-  }
-
-  /**
-   * Reads the world position and forward direction of an owner's currently indexed locator into the agent's scratch record.
-   *
-   * @param {object|null} owner The parent or target.
-   * @param {object} data The agent's scratch record; receives locatorTarget and locatorDirection.
-   */
-  _GetOwnerLocatorPosition(owner, data)
-  {
-    this._ReadOwnerLocator(owner, data.locatorIndex, data.locatorTarget, data.locatorDirection);
   }
 
   /** @carbon */
