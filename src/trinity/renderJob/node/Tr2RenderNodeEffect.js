@@ -88,8 +88,10 @@ export class Tr2RenderNodeEffect extends ITr2RenderNode
       return false;
     }
 
-    for (const source of this.sources)
+    const sources = this.sources;
+    for (let i = 0; i < sources.length; i++)
     {
+      const source = sources[i];
       let dimensions = destinationDimensions[0];
       if (this.viewport)
       {
@@ -136,8 +138,10 @@ export class Tr2RenderNodeEffect extends ITr2RenderNode
 
     entry.outputNames.length = 0;
     entry.outputs.length = 0;
-    for (const parameter of entry.params)
+    const params = entry.params;
+    for (let i = 0; i < params.length; i++)
     {
+      const parameter = params[i];
       if (parameter.outputName)
       {
         // Fix (Tr2RenderNodeEffect.cpp:130-140; Carbon known defect CE-420): Carbon never sets outputIndex.
@@ -176,8 +180,10 @@ export class Tr2RenderNodeEffect extends ITr2RenderNode
   Execute(destinations, _outputs, realTime, simTime, rootTimer, renderContext)
   {
     const tempTextures = [];
-    for (const source of this.sources)
+    const sources = this.sources;
+    for (let i = 0; i < sources.length; i++)
     {
+      const source = sources[i];
       const name = "Tr2RenderNodeUnaryEffect_Source_" + tempTextures.length;
 
       let width = destinations[0].GetWidth();
@@ -197,8 +203,10 @@ export class Tr2RenderNodeEffect extends ITr2RenderNode
 
       source.node.Execute([ sourceTarget.Get() ], source.outputs, realTime, simTime, rootTimer, renderContext);
 
-      for (const param of source.params)
+      const params = source.params;
+      for (let j = 0; j < params.length; j++)
       {
+        const param = params[j];
         if (!param.outputName)
         {
           this.effect.SetParameter__TextureAL(param.paramName, sourceTarget.Get());
@@ -223,22 +231,29 @@ export class Tr2RenderNodeEffect extends ITr2RenderNode
     }
     esm.ApplyStandardStates(this.renderingMode);
     Tr2Renderer.DrawTexture__EffectTexCoords(renderContext, this.effect, Tr2RenderNodeEffect.scratch.vec2_0, Tr2RenderNodeEffect.scratch.vec2_1);
-    for (const source of this.sources)
+    for (let i = 0; i < sources.length; i++)
     {
-      for (const param of source.params)
+      const source = sources[i];
+      const params = source.params;
+      for (let j = 0; j < params.length; j++)
       {
+        const param = params[j];
         this.effect.SetParameter__TextureAL(param.paramName, null);
       }
     }
-    for (const source of this.sources)
+    for (let i = 0; i < sources.length; i++)
     {
-      for (const output of source.outputs)
+      const source = sources[i];
+      const outputs = source.outputs;
+      for (let j = 0; j < outputs.length; j++)
       {
+        const output = outputs[j];
         output.texture = null;
       }
     }
-    for (const texture of tempTextures)
+    for (let i = 0; i < tempTextures.length; i++)
     {
+      const texture = tempTextures[i];
       GetGlobalGpuResourcePool().Free(texture);
     }
   }

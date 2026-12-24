@@ -180,14 +180,22 @@ export class Tr2PPGenericEffect extends Tr2PPEffect
     this._requiresSourceTexture = false;
 
     const desc = shader.GetEffectDescription();
-    for (const technique of desc.techniques)
+    const techniques = desc.techniques;
+    for (let i = 0; i < techniques.length; i++)
     {
-      for (const pass of technique.passes)
+      const technique = techniques[i];
+      const passes = technique.passes;
+      for (let j = 0; j < passes.length; j++)
       {
-        for (const stage of pass.stageInputs)
+        const pass = passes[j];
+        const stageInputs = pass.stageInputs;
+        for (let k = 0; k < stageInputs.length; k++)
         {
-          for (const constant of stage.constants)
+          const stage = stageInputs[k];
+          const constants = stage.constants;
+          for (let index = 0; index < constants.length; index++)
           {
+            const constant = constants[index];
             if (!Tr2PPGenericEffect._isBlendableParameter(constant, shader))
             {
               continue;
@@ -293,8 +301,9 @@ export class Tr2PPGenericEffect extends Tr2PPEffect
           return;
         }
       }
-      for (const seen of blendableParameters)
+      for (let i = 0; i < blendableParameters.length; i++)
       {
+        const seen = blendableParameters[i];
         if (seen.parameter === param)
         {
           return;

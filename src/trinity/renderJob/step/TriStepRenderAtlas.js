@@ -157,8 +157,10 @@ export class TriStepRenderAtlas extends TriRenderStep
       {
         // cpp:51-55: the border is the free colour at 0.6 brightness.
         vec4.set(vec4_0, this.freeColour[0] * 0.6, this.freeColour[1] * 0.6, this.freeColour[2] * 0.6, this.freeColour[3]);
-        for (const rect of atlas.GetFreeAreas())
+        const freeAreas = atlas.GetFreeAreas();
+        for (let i = 0; i < freeAreas.length; i++)
         {
+          const rect = freeAreas[i];
           this._simpleOutColourHandle.SetValue(vec4_0);
           vec2.set(vec2_0, rect.left * rw - offsetX, rect.top * rh - offsetY);
           vec2.set(vec2_1, rect.right * rw - offsetX, rect.bottom * rh - offsetY);
@@ -174,8 +176,10 @@ export class TriStepRenderAtlas extends TriRenderStep
       if (this.showUsed)
       {
         if (!this.focus) this._simpleOutColourHandle.SetValue(this.borderColour);
-        for (const rect of atlas.GetUsedAreas())
+        const usedAreas = atlas.GetUsedAreas();
+        for (let i = 0; i < usedAreas.length; i++)
         {
+          const rect = usedAreas[i];
           if (this.focus)
           {
             if (this.focus.GetX() - atlas.GetMargin() === rect.left && this.focus.GetY() - atlas.GetMargin() === rect.top)

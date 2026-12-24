@@ -104,20 +104,28 @@ export class EffectBucket
     const bucket = new EffectBucket();
     bucket.instance.effect = effect;
     bucket.effects.push({ effect, priority, intensity });
-    for (const param of effect.blendableFloatParameters)
+    const blendableFloatParameters = effect.blendableFloatParameters;
+    for (let i = 0; i < blendableFloatParameters.length; i++)
     {
+      const param = blendableFloatParameters[i];
       bucket.instance.floatValues.push(param.defaultValue);
     }
-    for (const param of effect.blendableVector2Parameters)
+    const blendableVector2Parameters = effect.blendableVector2Parameters;
+    for (let i = 0; i < blendableVector2Parameters.length; i++)
     {
+      const param = blendableVector2Parameters[i];
       bucket.instance.vector2Values.push(vec2.copy(vec2.create(), param.defaultValue)); // alloc: the bucket's own value, kept until the next merge
     }
-    for (const param of effect.blendableVector3Parameters)
+    const blendableVector3Parameters = effect.blendableVector3Parameters;
+    for (let i = 0; i < blendableVector3Parameters.length; i++)
     {
+      const param = blendableVector3Parameters[i];
       bucket.instance.vector3Values.push(vec3.copy(vec3.create(), param.defaultValue)); // alloc: the bucket's own value, kept until the next merge
     }
-    for (const param of effect.blendableVector4Parameters)
+    const blendableVector4Parameters = effect.blendableVector4Parameters;
+    for (let i = 0; i < blendableVector4Parameters.length; i++)
     {
+      const param = blendableVector4Parameters[i];
       bucket.instance.vector4Values.push(vec4.copy(vec4.create(), param.defaultValue)); // alloc: the bucket's own value, kept until the next merge
     }
     return bucket;

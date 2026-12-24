@@ -96,11 +96,13 @@ export class TriStepRenderLineGraph extends TriRenderStep
    */
   Execute(_realTime, _simTime, renderContext)
   {
+    const lineGraphs = this.lineGraphs;
     if (this.autoScale)
     {
       let maxValue = 0;
-      for (const graph of this.lineGraphs)
+      for (let i = 0; i < lineGraphs.length; i++)
       {
+        const graph = lineGraphs[i];
         const value = graph.GetMaxValue();
         if (value > maxValue) maxValue = value;
       }
@@ -126,8 +128,9 @@ export class TriStepRenderLineGraph extends TriRenderStep
     }
 
     let y = 0;
-    for (const graph of this.lineGraphs)
+    for (let i = 0; i < lineGraphs.length; i++)
     {
+      const graph = lineGraphs[i];
       graph.Render(this.scale, renderContext);
 
       y += 10;
@@ -137,8 +140,9 @@ export class TriStepRenderLineGraph extends TriRenderStep
     {
       let x = 2;
       y = 0;
-      for (const graph of this.lineGraphs)
+      for (let i = 0; i < lineGraphs.length; i++)
       {
+        const graph = lineGraphs[i];
         const graphColor = color.toARGB(graph.GetColor(TriStepRenderLineGraph.scratch.vec4_0));
         Tr2Renderer.printfImmediate__XY(renderContext, x, y, (graphColor | 0xff000000) >>> 0, TriDebugFontStyle.TRI_DFS_LEFT, graph.GetName());
 

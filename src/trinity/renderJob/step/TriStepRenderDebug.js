@@ -446,8 +446,10 @@ export class TriStepRenderDebug extends TriRenderStep
     const viewport = renderContext.GetViewport();
 
     const { vec3_0, vec4_0 } = TriStepRenderDebug.scratch;
-    for (const e of this.text3d)
+    const text3d = this.text3d;
+    for (let i = 0; i < text3d.length; i++)
     {
+      const e = text3d[i];
       const screenPos = Tr2Renderer.ProjectWorldToScreen(e.position, viewport, vec3_0);
 
       if (screenPos[2] > 0 && screenPos[2] < 1)
