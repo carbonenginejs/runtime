@@ -32,6 +32,7 @@
   "blueexposure/include/IBlueClasses.h#BlueLockData": "No exact live class declaration for struct BlueLockData (blueexposure/include/IBlueClasses.h:111); review missing port or explicit JS equivalent.",
   "blueexposure/include/IBlueClasses.h#BlueObjectHasGetRawRoot": "No exact live class declaration for class BlueObjectHasGetRawRoot (blueexposure/include/IBlueClasses.h:132); review missing port or explicit JS equivalent.",
   "blueexposure/include/IList.h#ListInfo": "No exact live class declaration for struct ListInfo (blueexposure/include/IList.h:29); review missing port or explicit JS equivalent.",
+  "citation:trinityaudioapi/include/ITr2AudWorld.h": "Ported from trinityaudioapi upstream/main (added in 27fa986, 2026-11-18); the Carbon checkout is behind and its include/ lacks the header until the checkout sync.",
   "core/include/ICcpStream.h#ICcpStream": "IBlueStream's second base; its methods are declared on IBlueStream, as a second base's are.",
   "imageio/include/Tr2ImageHandler.h#ImageIO::ImageFormatFunctions": "No exact live class declaration for struct ImageIO::ImageFormatFunctions (imageio/include/Tr2ImageHandler.h:73); review missing port or explicit JS equivalent.",
   "math/include/Color.h#Color": "No exact live class declaration for struct Color (math/include/Color.h:7); review missing port or explicit JS equivalent.",
