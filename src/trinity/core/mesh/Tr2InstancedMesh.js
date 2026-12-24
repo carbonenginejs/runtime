@@ -495,8 +495,8 @@ export class Tr2InstancedMesh extends Tr2Mesh
 
   /**
    * The whole-mesh bounds, Carbon's Tr2InstancedMesh::GetBounds (Tr2InstancedMesh.cpp:306-341): the authored static
-   * box, or the instance stream's box expanded by the instance size (scaled by the geometry radius under
-   * DYNAMIC_SCALED). Carbon's override reads none of the bone, binding or morph parameters.
+   * box, or the instance stream's box expanded by the instance size (scaled by the instance box's corner radius
+   * under DYNAMIC_SCALED). Carbon's override reads none of the bone, binding or morph parameters.
    *
    * @adapted a zero box where Carbon returns an empty one, when no instance bounds are available.
    * @param {mat4[]|null} [_boneTransforms] Unused, as in Carbon.
@@ -526,10 +526,12 @@ export class Tr2InstancedMesh extends Tr2Mesh
       return out;
     }
 
+    // cpp:328-339: under DYNAMIC_SCALED the size is scaled by the instance box's corner radius when the box is set.
     let size = this.maxInstanceSize;
     if (this.boundsMethod === Tr2InstancedMesh.BoundsMethod.DYNAMIC_SCALED)
     {
-      size *= Tr2InstancedMesh._getGeometryRadius(this.GetGeometryResource(), this.meshIndex);
+      const instance = this.GetInstanceBounds();
+      if (Tr2InstancedMesh._IsInitialized(instance)) size = Math.fround(size * Tr2InstancedMesh._CornerRadius(instance));
     }
 
     for (let index = 0; index < 3; index++)
@@ -614,21 +616,9 @@ export class Tr2InstancedMesh extends Tr2Mesh
         break;
       case Tr2InstancedMesh.BoundsMethod.DYNAMIC_SCALED:
       {
-        // GetInstanceBounds().EnumerateVertices (AxisAlignedBox_inline.h:165-175): the largest squared corner
-        // length, held in Carbon's float radius (cpp:366). The IsInitialized test is the fix above.
+        // cpp:365-370; the IsInitialized test is the fix above.
         const instance = this.GetInstanceBounds();
-        if (Tr2InstancedMesh._IsInitialized(instance))
-        {
-          let radius = 0;
-          for (let corner = 0; corner < 8; corner++)
-          {
-            const x = corner & 4 ? instance.max[0] : instance.min[0];
-            const y = corner & 2 ? instance.max[1] : instance.min[1];
-            const z = corner & 1 ? instance.max[2] : instance.min[2];
-            radius = Math.max(radius, Math.fround(x * x + y * y + z * z));
-          }
-          instanceSize *= Math.sqrt(radius);
-        }
+        if (Tr2InstancedMesh._IsInitialized(instance)) instanceSize = Math.fround(instanceSize * Tr2InstancedMesh._CornerRadius(instance));
         break;
       }
       default:
@@ -775,27 +765,23 @@ export class Tr2InstancedMesh extends Tr2Mesh
   }
 
   /**
-   * Radius of the mesh geometry's bounding box measured from the origin,
-   * defaulting to 1 when the resource exposes no box.
+   * Carbon's EnumerateVertices lambda in GetBounds and GetInstanceBoundsClosestToPoint (Tr2InstancedMesh.cpp:333-337,
+   * :366-369; AxisAlignedBox_inline.h:165-175): the square root of the largest squared corner length, in float.
    *
-   * @param {TriGeometryRes|null} resource The geometry resource.
-   * @param {number} meshIndex The mesh whose box is measured.
-   * @returns {number} The radius, or 1.
+   * @param {{min: vec3, max: vec3}} box The instance box.
+   * @returns {number} The corner radius.
    */
-  static _getGeometryRadius(resource, meshIndex)
+  static _CornerRadius(box)
   {
-    const bounds = resource ? resource.GetBoundingBox(meshIndex) : null;
-    if (!bounds)
+    let radius = 0;
+    for (let corner = 0; corner < 8; corner++)
     {
-      return 1;
+      const x = corner & 4 ? box.max[0] : box.min[0];
+      const y = corner & 2 ? box.max[1] : box.min[1];
+      const z = corner & 1 ? box.max[2] : box.min[2];
+      radius = Math.max(radius, Math.fround(Math.fround(Math.fround(x * x) + Math.fround(y * y)) + Math.fround(z * z)));
     }
-
-    const minBounds = bounds.min ?? bounds.minBounds ?? Tr2InstancedMesh._zero;
-    const maxBounds = bounds.max ?? bounds.maxBounds ?? Tr2InstancedMesh._zero;
-    const x = Math.max(Math.abs(Number(minBounds[0]) || 0), Math.abs(Number(maxBounds[0]) || 0));
-    const y = Math.max(Math.abs(Number(minBounds[1]) || 0), Math.abs(Number(maxBounds[1]) || 0));
-    const z = Math.max(Math.abs(Number(minBounds[2]) || 0), Math.abs(Number(maxBounds[2]) || 0));
-    return Math.sqrt(x * x + y * y + z * z);
+    return Math.fround(Math.sqrt(radius));
   }
 
   /**
@@ -809,8 +795,6 @@ export class Tr2InstancedMesh extends Tr2Mesh
   {
     return !vec3.exactEquals(box.min, Tr2InstancedMesh._emptyMin) || !vec3.exactEquals(box.max, Tr2InstancedMesh._emptyMax);
   }
-
-  static _zero = [0, 0, 0];
 
   /** A default-constructed CcpMath::AxisAlignedBox's min: FLT_MAX on each axis (AxisAlignedBox_inline.h:13). */
   static _emptyMin = [ 3.4028234663852886e38, 3.4028234663852886e38, 3.4028234663852886e38 ];
