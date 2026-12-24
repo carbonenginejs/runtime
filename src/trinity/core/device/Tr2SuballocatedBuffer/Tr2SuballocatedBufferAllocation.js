@@ -150,19 +150,19 @@ export class Tr2SuballocatedBufferAllocation
   }
 
   /**
-   * Rewrites the allocation, whole or in part.
+   * Rewrites the allocation, whole or in part (Tr2SuballocatedBuffer.cpp:222-231). The whole form writes GetSize()
+   * bytes at GetOffset() (:224); the partial form's bounds assert (:229) is compiled out of the release build.
    *
    * @adapted JavaScript has no overloads: optional offset and size, after the context, select Carbon's two forms; the
-   *   whole form writes data.byteLength bytes where Carbon writes GetSize(), the partial form's bounds assert is
-   *   absent, the block is read from the allocation and not through m_parent, and UpdateBuffer's result is returned
-   *   where Carbon returns nothing
+   *   block is read from the allocation and not through m_parent, and UpdateBuffer's result is returned where Carbon
+   *   returns nothing
    * @param {ArrayBufferView} data The bytes.
    * @param {object} renderContext The context to update through.
    * @param {number} [offset] Byte offset within the allocation.
-   * @param {number} [size] Bytes to write.
+   * @param {number} [size] Bytes to write; the allocation's size by default.
    * @returns {number} An `ALResult` value.
    */
-  Update(data, renderContext, offset = 0, size = data.byteLength)
+  Update(data, renderContext, offset = 0, size = this._size)
   {
     return this._buffer.UpdateBuffer(this._offset + offset, size, data, renderContext);
   }

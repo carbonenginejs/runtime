@@ -96,6 +96,21 @@ test("an allocation with no stride starts at element 0, where Carbon divides by 
   assert.equal(new Tr2SuballocatedBufferAllocation().GetStartIndex(), 0);
 });
 
+test("an allocation's whole update writes its own size at its offset, whatever the data holds (Tr2SuballocatedBuffer.cpp:222-231)", () =>
+{
+  const calls = [];
+  const allocation = new Tr2SuballocatedBufferAllocation();
+  allocation._buffer = { UpdateBuffer: (offset, size) => { calls.push([ offset, size ]); return ALResult.S_OK; } };
+  allocation._offset = 16;
+  allocation._size = 8;
+
+  // Whole form: UpdateBuffer( GetOffset(), GetSize(), data ) (:224).
+  allocation.Update(new Uint8Array(32), null);
+  // Partial form: UpdateBuffer( GetOffset() + offset, size, data ) (:230).
+  allocation.Update(new Uint8Array(32), null, 4, 2);
+  assert.deepEqual(calls, [ [ 16, 8 ], [ 20, 2 ] ]);
+});
+
 test("a LOD's allocations are made once, with a reversed index copy, and the batch gets buffers and offsets", () =>
 {
   const renderContext = context();
