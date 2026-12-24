@@ -71,6 +71,10 @@ const DEFAULT_FADE_SECONDS = 1;
 const DEFAULT_RENDER_QUANTUM_SECONDS = 128 / 48000;
 const LINEAR_FADE_CURVE = 4;
 const FADE_CURVE_SAMPLES = 65;
+// The shared empty boundary list; nothing writes to it.
+const NO_BOUNDARIES = [];
+// Collects transition boundaries; filled and emptied within one call, by TakeBoundaries.
+const BOUNDARY_SCRATCH = [];
 // Reaches 95% of a new pose in about 15 ms without repeatedly cancelling an
 // in-flight automation ramp during high-rate pointer or scene updates.
 const SPATIAL_POSE_TIME_CONSTANT_SECONDS = 0.005;
@@ -156,6 +160,9 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
 
     /** Reads one State group's weighted mix at a context time, for the Bus State evaluators. */
     _readStatePropertyWeights = (group, at) => this._ReadStatePropertyWeights(group, at);
+
+    /** Reads one global RTPC at a context time, for the Bus RTPC evaluators. */
+    _readGlobalRtpc = (name, at) => this._ReadRtpcValue("global", name, undefined, at);
 
     /** The global voice high-pass values, by target. */
     _globalVoiceHighPasses = new Map();
@@ -3665,42 +3672,37 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     _ControlTransitionBoundariesForRecord(record, from)
     {
         const start = Number(from) || 0;
-        const boundaries = new Set();
-        const add = transition =>
-        {
-            const end = Number(transition.startTime)
-                + Math.max(0, Number(transition.duration) || 0);
+        const retired = record.emitterNodes.retiredRtpcTransitions;
 
-            if (Number.isFinite(end) && end > start)
+        if (this._statePropertyTransitions.size !== 0)
+        {
+            for (const transition of this._statePropertyTransitions.values())
             {
-                boundaries.add(end);
-            }
-        };
-
-        for (const transition of this._statePropertyTransitions.values())
-        {
-            add(transition);
-        }
-
-        for (const transition of this._rtpcTransitions.values())
-        {
-            if (transition.scope === "global"
-                || (transition.scope === "game-object"
-                    && record.gameObjID === transition.gameObjID
-                    && record.emitterNodes
-                        === this._emitterNodes.get(record.gameObjID)))
-            {
-                add(transition);
+                CollectTransitionEnd(transition, start);
             }
         }
-        if (record.emitterNodes.retiredRtpcTransitions !== null)
+        if (this._rtpcTransitions.size !== 0)
         {
-            for (const transition of record.emitterNodes.retiredRtpcTransitions.values())
+            for (const transition of this._rtpcTransitions.values())
             {
-                add(transition);
+                if (transition.scope === "global"
+                    || (transition.scope === "game-object"
+                        && record.gameObjID === transition.gameObjID
+                        && record.emitterNodes
+                            === this._emitterNodes.get(record.gameObjID)))
+                {
+                    CollectTransitionEnd(transition, start);
+                }
             }
         }
-        return [ ...boundaries ].sort((left, right) => left - right);
+        if (retired !== null && retired.size !== 0)
+        {
+            for (const transition of retired.values())
+            {
+                CollectTransitionEnd(transition, start);
+            }
+        }
+        return TakeBoundaries();
     }
 
     /**
@@ -5195,7 +5197,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
      *
      * @param {string} property `"volume"`, `"pitch"`, `"lowPass"` or `"highPass"`.
      * @param {object} record The playing record.
-     * @param {Array<string|number>} matchIds The ids the voice matches.
+     * @param {Array<string|number>|undefined} matchIds The ids the voice matches; undefined matches none.
      * @param {number} at Context time to read at, in seconds.
      * @throws {TypeError} When the property is unknown.
      * @returns {number} The offset.
@@ -5204,6 +5206,8 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     {
         const nodes = record.emitterNodes;
 
+        // A selection from CjsSfxEngine.ResolveEvent carries no matchIds, so it matches no target.
+        if (matchIds === undefined) return 0;
         switch (property)
         {
             case "volume":
@@ -7487,6 +7491,8 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             return;
         }
         const now = this._context.currentTime;
+        const explicit = Number(transitionEnd);
+        const addExplicit = Number.isFinite(explicit) && explicit > now;
 
         for (const record of this._playing.values())
         {
@@ -7499,37 +7505,39 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                 continue;
             }
             const voices = record.voices;
+            // The record's boundaries, made for its first refreshed voice and shared by the rest; nothing writes to them.
+            let boundaries = null;
 
             for (let i = 0; i < voices.length; i++)
             {
                 const voice = voices[i];
 
-                if (!voice.ended && VoiceReadsObjectRtpc(voice, rtpcName))
+                if (voice.ended || !VoiceReadsObjectRtpc(voice, rtpcName))
                 {
-                    const boundaries =
-                        this._ControlTransitionBoundariesForRecord(
-                            record,
-                            now,
-                        );
-                    const explicit = Number(transitionEnd);
-
-                    if (Number.isFinite(explicit) && explicit > now)
+                    continue;
+                }
+                if (boundaries === null)
+                {
+                    boundaries = this._ControlTransitionBoundariesForRecord(record, now);
+                    if (addExplicit && !boundaries.includes(explicit))
                     {
-                        boundaries.push(explicit);
-                        boundaries.sort((left, right) => left - right);
+                        boundaries = boundaries.concat(explicit).sort(CompareNumbers);
                     }
-                    voice.controlTransitionBoundaries = [
-                        ...new Set(boundaries),
-                    ];
-                    voice.rtpcTransitionEnd =
-                        voice.controlTransitionBoundaries.at(-1) ?? now;
-                    this._ApplyVoiceGain(voice);
+                }
+                voice.controlTransitionBoundaries = boundaries;
+                voice.rtpcTransitionEnd = boundaries.length === 0
+                    ? now
+                    : boundaries[boundaries.length - 1];
+                this._ApplyVoiceGain(voice);
+                // Bus controls read global RTPCs, States and Bus targets, which a game-object RTPC never moves.
+                if (rtpcName === null)
+                {
                     this._ApplyVoiceBusRtpcGain(voice);
                     this._ApplyVoiceBusGain(voice);
-                    this._ApplyVoiceFilters(voice);
-                    this._ApplyVoiceSourceEffects(voice);
-                    this._ApplyVoicePlaybackRate(voice);
                 }
+                this._ApplyVoiceFilters(voice);
+                this._ApplyVoiceSourceEffects(voice);
+                this._ApplyVoicePlaybackRate(voice);
             }
         }
         if (this._busMixer !== null) this._busMixer.RefreshBusControls();
@@ -7860,14 +7868,9 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             voice,
             this._context,
             this._busRtpcCatalog,
-            (name, at) => this._ReadRtpcValue(
-                "global",
-                name,
-                undefined,
-                at,
-            ),
+            this._readGlobalRtpc,
             this._busStateCatalog,
-            (group, at) => this._ReadStatePropertyWeights(group, at),
+            this._readStatePropertyWeights,
             this._busDuckingController,
         );
     }
@@ -7906,12 +7909,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             voice,
             this._context,
             this._busRtpcCatalog,
-            (name, at) => this._ReadRtpcValue(
-                "global",
-                name,
-                undefined,
-                at,
-            ),
+            this._readGlobalRtpc,
         );
     }
 
@@ -7956,50 +7954,43 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     _ApplyVoiceFilters(voice)
     {
         const now = this._context.currentTime;
-        const evaluateBus = at => voice.sharedBusFilters
-            ? { lowPass: 0, highPass: 0 }
-            : voice.getBusStateProperties(at);
 
-        ApplyVoiceFilter(
-            voice.lowPassFilter,
-            (additional, at) => ReadVoiceFilterPercent(
-                voice.getLowPassAtAdditionalPercent,
-                voice.getLowPass,
-                additional,
-                at,
-            ),
-            at => evaluateBus(at).lowPass,
-            false,
-            this._context,
-            [
-                ...(voice.controlTransitionBoundaries ?? []),
-                ...VoiceTargetTransitionBoundaries(
-                    voice.voiceLowPassStates,
-                    voice.matchIds,
-                    now,
+        if (voice.lowPassFilter !== null)
+        {
+            CollectFutureBoundaries(voice.controlTransitionBoundaries, now);
+            CollectTargetBoundaries(voice.voiceLowPassStates, voice.matchIds, now);
+            ApplyVoiceFilter(
+                voice.lowPassFilter,
+                (additional, at) => ReadVoiceFilterPercent(
+                    voice.getLowPassAtAdditionalPercent,
+                    voice.getLowPass,
+                    additional,
+                    at,
                 ),
-            ],
-        );
-        ApplyVoiceFilter(
-            voice.highPassFilter,
-            (additional, at) => ReadVoiceFilterPercent(
-                voice.getHighPassAtAdditionalPercent,
-                voice.getHighPass,
-                additional,
-                at,
-            ),
-            at => evaluateBus(at).highPass,
-            true,
-            this._context,
-            [
-                ...(voice.controlTransitionBoundaries ?? []),
-                ...VoiceTargetTransitionBoundaries(
-                    voice.voiceHighPassStates,
-                    voice.matchIds,
-                    now,
+                at => voice.sharedBusFilters ? 0 : voice.getBusStateProperties(at).lowPass,
+                false,
+                this._context,
+                TakeBoundaries(),
+            );
+        }
+        if (voice.highPassFilter !== null)
+        {
+            CollectFutureBoundaries(voice.controlTransitionBoundaries, now);
+            CollectTargetBoundaries(voice.voiceHighPassStates, voice.matchIds, now);
+            ApplyVoiceFilter(
+                voice.highPassFilter,
+                (additional, at) => ReadVoiceFilterPercent(
+                    voice.getHighPassAtAdditionalPercent,
+                    voice.getHighPass,
+                    additional,
+                    at,
                 ),
-            ],
-        );
+                at => voice.sharedBusFilters ? 0 : voice.getBusStateProperties(at).highPass,
+                true,
+                this._context,
+                TakeBoundaries(),
+            );
+        }
     }
 
     /**
@@ -8951,12 +8942,82 @@ function FindSlotPlay(program, slotId)
 }
 
 /** Adds the start and end of one target's last mutation; a target nothing has set has neither. */
-function AddTransitionBoundaries(boundaries, state)
+/**
+ * Adds the boundaries of a list that lie after a context time to the boundary scratch.
+ *
+ * @param {number[]} boundaries Context times, in seconds.
+ * @param {number} from Context time, in seconds.
+ */
+function CollectFutureBoundaries(boundaries, from)
 {
-    if (state === undefined) return;
-    const start = Number(state.startTime);
+    for (let i = 0; i < boundaries.length; i++)
+    {
+        const boundary = boundaries[i];
 
-    boundaries.push(start, start + Math.max(0, Number(state.duration) || 0));
+        if (Number.isFinite(boundary) && boundary > from) BOUNDARY_SCRATCH.push(boundary);
+    }
+}
+
+/**
+ * Adds a transition's end, where it lies after a context time, to the boundary scratch.
+ *
+ * @param {{startTime: number, duration: number}} transition The transition.
+ * @param {number} from Context time, in seconds.
+ */
+function CollectTransitionEnd(transition, from)
+{
+    const end = Number(transition.startTime) + Math.max(0, Number(transition.duration) || 0);
+
+    if (Number.isFinite(end) && end > from) BOUNDARY_SCRATCH.push(end);
+}
+
+/**
+ * Adds the transition start and end of each target state a list of ids names, where they lie after a context time,
+ * to the boundary scratch. An id named twice adds its boundaries twice; TakeBoundaries drops the repeats.
+ *
+ * @param {Map<string, {startTime: number, duration: number}>} states Target states, by id.
+ * @param {Array<string|number>} ids The ids.
+ * @param {number} from Context time, in seconds.
+ */
+function CollectTargetBoundaries(states, ids, from)
+{
+    for (let i = 0; i < ids.length; i++)
+    {
+        const state = states.get(String(ids[i]));
+
+        if (state === undefined) continue;
+        const start = Number(state.startTime);
+        const end = start + Math.max(0, Number(state.duration) || 0);
+
+        if (Number.isFinite(start) && start > from) BOUNDARY_SCRATCH.push(start);
+        if (Number.isFinite(end) && end > from) BOUNDARY_SCRATCH.push(end);
+    }
+}
+
+/**
+ * Takes the boundary scratch as an ascending list without repeats and empties it. With nothing collected it returns
+ * the shared empty list, which nothing writes to.
+ *
+ * @returns {number[]} The boundaries.
+ */
+function TakeBoundaries()
+{
+    if (BOUNDARY_SCRATCH.length === 0) return NO_BOUNDARIES;
+    const result = BOUNDARY_SCRATCH.slice().sort(CompareNumbers);
+    let count = 1;
+
+    BOUNDARY_SCRATCH.length = 0;
+    for (let i = 1; i < result.length; i++)
+    {
+        if (result[i] !== result[count - 1]) result[count++] = result[i];
+    }
+    result.length = count;
+    return result;
+}
+
+function CompareNumbers(left, right)
+{
+    return left - right;
 }
 
 /**
@@ -8984,10 +9045,10 @@ function ApplyVoiceFilter(
     readAdditionalPercent,
     highPass,
     context,
-    transitionBoundaries = [],
+    boundaries,
 )
 {
-    if (!node || !readPercent)
+    if (!readPercent)
     {
         return;
     }
@@ -9018,10 +9079,6 @@ function ApplyVoiceFilter(
     {
         return;
     }
-    const boundaries = FutureAutomationBoundaries(
-        transitionBoundaries,
-        now,
-    );
 
     CjsAudioParamSchedule.scheduleAudioParam(
         node.frequency,
@@ -9030,17 +9087,6 @@ function ApplyVoiceFilter(
         boundaries,
         at => cutoffAt(at) ?? cutoff,
     );
-}
-
-function FutureAutomationBoundaries(value, from)
-{
-    const start = Number(from) || 0;
-
-    return [ ...new Set(
-        (Array.isArray(value) ? value : [ value ])
-            .map(Number)
-            .filter(boundary => Number.isFinite(boundary) && boundary > start),
-    ) ].sort((left, right) => left - right);
 }
 
 function RenderQuantumSeconds(context)
@@ -9848,25 +9894,32 @@ function ApplyVoiceFilterAction(states, action, property)
 
 function EvaluateVoiceFilterTargets(states, matchIds, at)
 {
-    if (!(states instanceof Map) || !Array.isArray(matchIds))
-    {
-        return 0;
-    }
-
     let result = 0;
-    const seen = new Set();
 
-    for (const value of matchIds)
+    for (let i = 0; i < matchIds.length; i++)
     {
-        const targetId = String(value);
-
-        if (!seen.has(targetId))
-        {
-            seen.add(targetId);
-            result += EvaluateVoiceFilterState(states.get(targetId), at);
-        }
+        if (RepeatsEarlierId(matchIds, i)) continue;
+        result += EvaluateVoiceFilterState(states.get(String(matchIds[i])), at);
     }
     return result;
+}
+
+/**
+ * Whether an id in a list repeats one before it, compared as strings; a target counts once.
+ *
+ * @param {Array<string|number>} ids The ids.
+ * @param {number} index The position of the id.
+ * @returns {boolean} True when an earlier position holds the same id.
+ */
+function RepeatsEarlierId(ids, index)
+{
+    const id = String(ids[index]);
+
+    for (let i = 0; i < index; i++)
+    {
+        if (String(ids[i]) === id) return true;
+    }
+    return false;
 }
 
 function EvaluateVoiceFilterState(state, at)
@@ -9899,18 +9952,8 @@ function EvaluateVoiceFilterState(state, at)
 
 function VoiceTargetTransitionBoundaries(states, matchIds, from)
 {
-    if (!(states instanceof Map) || !Array.isArray(matchIds))
-    {
-        return [];
-    }
-
-    const boundaries = [];
-
-    for (const value of new Set(matchIds.map(String)))
-    {
-        AddTransitionBoundaries(boundaries, states.get(value));
-    }
-    return FutureAutomationBoundaries(boundaries, from);
+    CollectTargetBoundaries(states, matchIds, from);
+    return TakeBoundaries();
 }
 
 function ScheduleVoiceVolumeGain(
@@ -9927,21 +9970,11 @@ function ScheduleVoiceVolumeGain(
 
     const now = context.currentTime;
     const states = voice.voiceVolumeStates;
-    const matchIds = Array.isArray(voice.matchIds)
-        ? voice.matchIds
-        : [];
-    const rawBoundaries = [
-        ...(voice.controlTransitionBoundaries ?? []),
-    ];
+    const matchIds = voice.matchIds;
 
-    for (const value of new Set(matchIds.map(String)))
-    {
-        AddTransitionBoundaries(rawBoundaries, states.get(value));
-    }
-    const boundaries = FutureAutomationBoundaries(
-        rawBoundaries,
-        now,
-    );
+    CollectFutureBoundaries(voice.controlTransitionBoundaries, now);
+    CollectTargetBoundaries(states, matchIds, now);
+    const boundaries = TakeBoundaries();
 
     const evaluate = at =>
     {
@@ -9992,14 +10025,10 @@ function ScheduleBusVoiceRtpcGain(
         return;
     }
     const now = context.currentTime;
-    const busPathIds = Array.isArray(voice.busPathIds)
-        ? voice.busPathIds
-        : [];
-    const boundaries = [ ...new Set(
-        (voice.controlTransitionBoundaries ?? [])
-            .map(Number)
-            .filter(value => Number.isFinite(value) && value > now),
-    ) ].sort((left, right) => left - right);
+    const busPathIds = voice.busPathIds;
+
+    CollectFutureBoundaries(voice.controlTransitionBoundaries, now);
+    const boundaries = TakeBoundaries();
     const evaluate = at => 10 ** (
         evaluateBusVoiceRtpcGainDb(
             busRtpcCatalog,
@@ -10052,26 +10081,22 @@ function ScheduleBusVolumeGain(
     }
     const now = context.currentTime;
     const states = voice.busVolumeStates;
-    const busPathIds = Array.isArray(voice.busPathIds)
-        ? voice.busPathIds
-        : [];
-    const boundaries = [ ...new Set([
-        ...VoiceTargetTransitionBoundaries(
-            states,
-            busPathIds,
-            now,
-        ),
-        ...(voice.controlTransitionBoundaries ?? [])
-            .map(Number)
-            .filter(value => Number.isFinite(value) && value > now),
-        ...(busDuckingController === null
-            ? []
-            : busDuckingController.TransitionBoundaries(
+    const busPathIds = voice.busPathIds;
+
+    CollectTargetBoundaries(states, busPathIds, now);
+    CollectFutureBoundaries(voice.controlTransitionBoundaries, now);
+    if (busDuckingController !== null)
+    {
+        CollectFutureBoundaries(
+            busDuckingController.TransitionBoundaries(
                 busPathIds,
                 now,
                 voice.sharedBusDucking ? "voice-volume" : null,
-            )),
-    ]) ].sort((left, right) => left - right);
+            ),
+            now,
+        );
+    }
+    const boundaries = TakeBoundaries();
     const authoredBusVolumeDb = Number(voice.authoredBusVolumeDb) || 0;
     const authoredBusMakeUpGainDb =
         Number(voice.authoredBusMakeUpGainDb) || 0;
@@ -10108,26 +10133,15 @@ function ScheduleBusVolumeGain(
 
 function EvaluateVoiceVolumeTargets(states, matchIds, at)
 {
-    if (!(states instanceof Map) || !Array.isArray(matchIds))
-    {
-        return 0;
-    }
-
     let result = 0;
-    const seen = new Set();
 
-    for (const value of matchIds)
+    for (let i = 0; i < matchIds.length; i++)
     {
-        const targetId = String(value);
-
-        if (!seen.has(targetId))
-        {
-            seen.add(targetId);
-            result += EvaluateVoiceVolumeState(
-                states.get(targetId),
-                at,
-            );
-        }
+        if (RepeatsEarlierId(matchIds, i)) continue;
+        result += EvaluateVoiceVolumeState(
+            states.get(String(matchIds[i])),
+            at,
+        );
     }
     return result;
 }
@@ -10224,26 +10238,15 @@ function UsesVoicePitchAutomation(voice)
 
 function EvaluateVoicePitchTargets(states, matchIds, at)
 {
-    if (!(states instanceof Map) || !Array.isArray(matchIds))
-    {
-        return 0;
-    }
-
     let result = 0;
-    const seen = new Set();
 
-    for (const value of matchIds)
+    for (let i = 0; i < matchIds.length; i++)
     {
-        const targetId = String(value);
-
-        if (!seen.has(targetId))
-        {
-            seen.add(targetId);
-            result += EvaluateVoicePitchState(
-                states.get(targetId),
-                at,
-            );
-        }
+        if (RepeatsEarlierId(matchIds, i)) continue;
+        result += EvaluateVoicePitchState(
+            states.get(String(matchIds[i])),
+            at,
+        );
     }
     return result;
 }
@@ -10287,19 +10290,9 @@ function VoicePitchTransitionEnd(voice, from)
 
 function VoicePitchTransitionBoundaries(voice, from)
 {
-    const states = voice.voicePitchStates;
-    const matchIds = Array.isArray(voice.matchIds)
-        ? voice.matchIds
-        : [];
-    const boundaries = [
-        ...(voice.controlTransitionBoundaries ?? []),
-    ];
-
-    for (const value of new Set(matchIds.map(String)))
-    {
-        AddTransitionBoundaries(boundaries, states.get(value));
-    }
-    return FutureAutomationBoundaries(boundaries, from);
+    CollectFutureBoundaries(voice.controlTransitionBoundaries, from);
+    CollectTargetBoundaries(voice.voicePitchStates, voice.matchIds, from);
+    return TakeBoundaries();
 }
 
 function EvaluateVoicePitchPlaybackRate(voice, at)
@@ -10343,46 +10336,17 @@ function IntegrateVoicePitchPlaybackRate(voice, from, to)
         return 0;
     }
 
-    const boundaries = new Set([ start, end ]);
-
-    for (const boundary of VoicePitchTransitionBoundaries(voice, start))
-    {
-        if (boundary < end)
-        {
-            boundaries.add(boundary);
-        }
-    }
-
-    for (const value of new Set((voice.matchIds ?? []).map(String)))
-    {
-        const state = voice.voicePitchStates.get(value);
-
-        if (state === undefined) continue;
-        const transitionStart = Number(state.startTime);
-        const transitionEnd = transitionStart
-            + Math.max(0, Number(state.duration) || 0);
-
-        if (Number.isFinite(transitionStart)
-            && transitionStart > start
-            && transitionStart < end)
-        {
-            boundaries.add(transitionStart);
-        }
-        if (Number.isFinite(transitionEnd)
-            && transitionEnd > start
-            && transitionEnd < end)
-        {
-            boundaries.add(transitionEnd);
-        }
-    }
-
-    const ordered = [ ...boundaries ].sort((a, b) => a - b);
+    // The voice's boundaries after the start hold its Voice Pitch targets' starts and ends; the ones before the end
+    // split the interval into segments.
+    const boundaries = VoicePitchTransitionBoundaries(voice, start);
     let result = 0;
+    let segmentStart = start;
 
-    for (let segment = 1; segment < ordered.length; segment++)
+    for (let segment = 0; segmentStart < end; segment++)
     {
-        const segmentStart = ordered[segment - 1];
-        const segmentEnd = ordered[segment];
+        const segmentEnd = segment < boundaries.length && boundaries[segment] < end
+            ? boundaries[segment]
+            : end;
         const step = (segmentEnd - segmentStart) / FADE_CURVE_SAMPLES;
 
         for (let index = 0; index < FADE_CURVE_SAMPLES; index++)
@@ -10392,6 +10356,7 @@ function IntegrateVoicePitchPlaybackRate(voice, from, to)
                 segmentStart + (index + 0.5) * step,
             ) * step;
         }
+        segmentStart = segmentEnd;
     }
     return result;
 }
