@@ -5,6 +5,12 @@ import { Tr2VisibilityEvent, Tr2VisibilityResults } from "../../../npm/dist/trin
 import { VisibilityQueryType } from "../../../npm/dist/character/generated/interior/enums.js";
 import { mat4 } from "../../../npm/dist/global/math/mat4.js";
 
+/** The set's events, up to its count (Carbon's GetEvents hands out the set's own list). */
+function Events(results)
+{
+  return results.GetEvents().slice(0, results.GetNumVisibilityEvents());
+}
+
 test("Incarna SetVisibilityResults retains the supplied set without clearing it", () =>
 {
   const scene = new Tr2InteriorScene(), results = new Tr2VisibilityResults();
@@ -12,10 +18,10 @@ test("Incarna SetVisibilityResults retains the supplied set without clearing it"
   results.AddVisibilityEvent(prior);
   scene.SetVisibilityResults(results);
   assert.equal(scene.visibilityResults, results);
-  assert.deepEqual(results.GetEvents(), [ prior ]);
+  assert.deepEqual(Events(results), [ prior ]);
   scene.SetVisibilityResults(null);
   assert.equal(scene.visibilityResults, null);
-  assert.deepEqual(results.GetEvents(), [ prior ]);
+  assert.deepEqual(Events(results), [ prior ]);
 });
 
 test("Incarna OnQueryEnd appends only primary-query end events", () =>
@@ -43,7 +49,7 @@ test("the added end hook is not wired into the current visibility resolver", () 
   const scene = new Tr2InteriorScene(), results = new Tr2VisibilityResults();
   scene.SetVisibilityResults(results);
   scene._ResolveVisibility(mat4.create(), mat4.create(), true);
-  assert.deepEqual(results.GetEvents().map(event => event.eventType), [ Tr2VisibilityEvent.EventType.QUERY_BEGIN ]);
+  assert.deepEqual(Events(results).map(event => event.eventType), [ Tr2VisibilityEvent.EventType.QUERY_BEGIN ]);
 });
 
 test("the declaration-only Incarna visibility logger fails explicitly", () =>
