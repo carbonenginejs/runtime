@@ -151,9 +151,10 @@ test("GDPR-eligible batches route to the GDPR vector", () =>
 test("Finalize sorts by effect and stamps groupCount per bin-run", () =>
 {
   const accumulator = new TriRenderBatchAccumulator(EffectKeyGenerator);
-  const shaderA = { id: "A" };
-  const shaderB = { id: "B" };
-  const stream = {};
+  // Batches order shaders and streams by the _orderId they take at construction.
+  const shaderA = { id: "A", _orderId: 1 };
+  const shaderB = { id: "B", _orderId: 2 };
+  const stream = { _orderId: 3 };
 
   // Interleave two shaders; three A-batches (bin-compatible) and two B-batches.
   accumulator.Commit(makeBatch({ shader: shaderA, decl: 1, stream0: stream, indexStride: 2 }));

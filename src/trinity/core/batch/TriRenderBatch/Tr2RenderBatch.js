@@ -15,10 +15,11 @@ import { Topology } from "#consts/render-context";
 import { TriGeometryRes } from "../../../resources/geometry/TriGeometryRes.js";
 
 // Carbon sorts batches on raw pointer identity of shader/vertex-stream objects.
-// JS has no pointer order, so we assign each distinct reference a stable id on
-// first encounter. Only contiguity of equal references matters for binning, so
-// the ordinal itself is irrelevant as long as it is consistent within a run.
-let nextOrderId = 1;
+// JS has no pointer order, so a shader (Tr2Shader) and a buffer (Tr2BufferAL)
+// carry an _orderId from the guid counter, made at construction. Only
+// contiguity of equal references matters for binning, so the ordinal itself is
+// irrelevant as long as it is consistent within a run; a null stream orders as
+// 0, as Carbon's nullptr does.
 
 /**
  * A batch's geometry source (ours): the geometry resource and the mesh and area range the batch draws.
@@ -31,29 +32,6 @@ let nextOrderId = 1;
  * @property {boolean} reversed Whether the draw uses reversed winding.
  * @property {object|null} lod The LOD the area belongs to, or null.
  */
-
-const orderIds = new WeakMap();
-
-/**
- * Stable per-reference ordinal standing in for Carbon's pointer ordering in
- * batch comparisons; assigned on first sight and held in a WeakMap, so it is
- * consistent within a run but meaningless across runs.
- *
- * @param {*} ref The reference to order; null or undefined is 0, and a primitive orders as its number.
- * @returns {number} The reference's ordinal.
- */
-export function OrderOf(ref)
-{
-  if (ref === null || ref === undefined) return 0;
-  if (typeof ref !== "object" && typeof ref !== "function") return Number(ref) || 0;
-  let id = orderIds.get(ref);
-  if (id === undefined)
-  {
-    id = nextOrderId++;
-    orderIds.set(ref, id);
-  }
-  return id;
-}
 
 // Carbon's SetGeometry overloads have distinct JavaScript names. SetGeometry takes
 // buffers and strides (TriRenderBatch.h:68); SetGeometry__Allocation and
@@ -730,17 +708,16 @@ export function CompareBatches(batch1, batch2)
 {
   if (batch1.priority !== batch2.priority) return batch1.priority - batch2.priority;
 
-  const shaderOrder = OrderOf(batch1.shader) - OrderOf(batch2.shader);
-  if (shaderOrder !== 0) return shaderOrder;
+  if (batch1.shader !== batch2.shader) return batch1.shader._orderId - batch2.shader._orderId;
 
   if (batch1.vertexDeclaration !== batch2.vertexDeclaration) return batch1.vertexDeclaration - batch2.vertexDeclaration;
   if (batch1.indexStride !== batch2.indexStride) return batch1.indexStride - batch2.indexStride;
 
-  const stream0Order = OrderOf(batch1.vertexStreams[0]) - OrderOf(batch2.vertexStreams[0]);
-  if (stream0Order !== 0) return stream0Order;
+  const stream0a = batch1.vertexStreams[0], stream0b = batch2.vertexStreams[0];
+  if (stream0a !== stream0b) return (stream0a === null ? 0 : stream0a._orderId) - (stream0b === null ? 0 : stream0b._orderId);
 
-  const stream1Order = OrderOf(batch1.vertexStreams[1]) - OrderOf(batch2.vertexStreams[1]);
-  if (stream1Order !== 0) return stream1Order;
+  const stream1a = batch1.vertexStreams[1], stream1b = batch2.vertexStreams[1];
+  if (stream1a !== stream1b) return (stream1a === null ? 0 : stream1a._orderId) - (stream1b === null ? 0 : stream1b._orderId);
 
   return batch1.renderingMode - batch2.renderingMode;
 }

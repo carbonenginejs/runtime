@@ -1,6 +1,5 @@
 // Source: trinity/trinity/TriRenderBatch.h
 import { RenderBatchSortType } from "../../../generated/trinityCore/enums.js";
-import { OrderOf } from "./Tr2RenderBatch.js";
 import { meta } from "#schema";
 
 /**
@@ -14,8 +13,8 @@ export class EffectKeyGenerator
   /**
    * Orders shader identities, then vertex declarations.
    *
-   * @adapted JavaScript has no pointer ordering; the existing per-reference ordinal keeps
-   *   equal shader identities contiguous.
+   * @adapted JavaScript has no pointer ordering; the shader's _orderId, made at construction, keeps equal shader
+   *   identities contiguous.
    * @param {Tr2RenderBatch} batch1 The first batch.
    * @param {Tr2RenderBatch} batch2 The second batch.
    * @returns {boolean} True when `batch1` sorts before `batch2`: by shader order, then by vertex declaration.
@@ -23,8 +22,7 @@ export class EffectKeyGenerator
    */
   static Less(batch1, batch2)
   {
-    const shaderOrder = OrderOf(batch1.shader) - OrderOf(batch2.shader);
-    if (shaderOrder !== 0) return shaderOrder < 0;
+    if (batch1.shader !== batch2.shader) return batch1.shader._orderId < batch2.shader._orderId;
     return batch1.vertexDeclaration < batch2.vertexDeclaration;
   }
 

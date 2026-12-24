@@ -6,6 +6,7 @@ import { type, meta } from "#schema";
 import { Tr2EffectDescription } from "#resource/shader";
 import { exposure as be } from "#be";
 import { Tr2EffectStateManager } from "./Tr2EffectStateManager.js";
+import { guid } from "#exposure/guid";
 
 /** GPU-free selected shader and its complete source reflection graph. */
 export class Tr2Shader extends IRoot
@@ -17,6 +18,9 @@ export class Tr2Shader extends IRoot
    * @carbon
    */
   sortValue = 0;
+
+  /** Stands in for Carbon's pointer order when batches sort by shader: a guid made at construction. */
+  _orderId = guid();
 
   /**
    * m_effect (Tr2EffectDescription)

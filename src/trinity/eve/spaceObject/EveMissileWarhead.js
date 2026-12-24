@@ -1,6 +1,5 @@
 import { BeClasses } from "#exposure/registry";
 import { exposure as be } from "#be";
-import { OrderOf } from "../../core/batch/TriRenderBatch/Tr2RenderBatch.js";
 import { color } from "#math/color";
 import { TriDebugFont } from "../../core/TriDebugTextRenderer.js";
 import { Tr2DebugObjectReference } from "../../../blue/interfaces/Tr2DebugObjectReference.js";
@@ -717,14 +716,14 @@ export class EveMissileWarhead extends EveTransform
    * the warhead in a colour drawn from the CRT stream seeded by the warhead, a grey line on to its current end offset,
    * and its state's name as text ("UNKNOWN" for a state Carbon does not name).
    *
-   * @adapted the CRT is seeded with the warhead's stable ordinal (OrderOf), where Carbon seeds it with the warhead's address.
+   * @adapted the CRT is seeded with the warhead's guid, where Carbon seeds it with the warhead's address.
    * @param {ITr2DebugRenderer2} renderer Debug renderer to draw into.
    * @param {mat4} transform The missile's world transform.
    * @carbon
    */
   RenderDebugInfoFromParent(renderer, transform)
   {
-    carbonRandom.crtSrand(OrderOf(this));
+    carbonRandom.crtSrand(this.GetGuid());
     const argb = (0xff000000 + carbonRandom.crtRand() % 0x00ffffff) >>> 0;
 
     const scratch = EveMissileWarhead.scratch, vec3_0 = scratch.vec3_0, vec3_1 = scratch.vec3_1, color_0 = scratch.color_0;

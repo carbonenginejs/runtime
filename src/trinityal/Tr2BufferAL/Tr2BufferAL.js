@@ -5,6 +5,7 @@ import { Tr2ALMemoryType } from "#consts/graphics";
 import { ALResult, Failed } from "../ALResult.js";
 import { RenderContextALOf } from "../renderContextAL.js";
 import { Tr2BufferDescriptionAL } from "./Tr2BufferDescriptionAL.js";
+import { guid } from "#exposure/guid";
 
 const emptyDescription = new Tr2BufferDescriptionAL();
 
@@ -21,6 +22,9 @@ export class Tr2BufferAL
    * @carbon
    */
   _buffer = null;
+
+  /** Stands in for Carbon's pointer order when batches sort by vertex stream: a guid made at construction. */
+  _orderId = guid();
 
   /**
    * Explicit copy construction replaces C++ implicit value copies. Plain JS assignment aliases.

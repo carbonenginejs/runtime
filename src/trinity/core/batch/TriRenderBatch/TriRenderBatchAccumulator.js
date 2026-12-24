@@ -11,7 +11,7 @@ import { RenderingMode } from "#consts/graphics";
 import { Topology } from "#consts/render-context";
 
 import { ITriRenderBatchAccumulator } from "./ITriRenderBatchAccumulator.js";
-import { CanBeBinned, OrderOf, Tr2GdprBatchFullPartition, Tr2GdprBatchStableFullPartition, Tr2RenderBatch } from "./Tr2RenderBatch.js";
+import { CanBeBinned, Tr2GdprBatchFullPartition, Tr2GdprBatchStableFullPartition, Tr2RenderBatch } from "./Tr2RenderBatch.js";
 
 
 /**
