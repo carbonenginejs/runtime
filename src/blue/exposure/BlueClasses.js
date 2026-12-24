@@ -374,6 +374,8 @@ export class BlueClasses extends IBlueClasses
    * body is `return BlueWrapper::GetWrapperList()` (BluePyWrap.cpp:245-261).
    *
    * @notImplemented BlueWrapper.getWrapperList keeps no set of live wrappers yet, so this throws.
+   *   Delegating needs BlueWrapper imported here, and BlueWrapper reads BlueClasses while it loads (BlueWrapper.js:38):
+   *   resolve that cycle when the list is ported.
    * @returns {never}
    * @throws {Error} Always.
    */
