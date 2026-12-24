@@ -16,8 +16,7 @@ Editing a SOF definition can affect every consumer of that definition.
 Changing one scene object's DNA chooses existing definitions at the time of
 that change and affects only that object. CjsSOFUpdater handles the latter.
 The edit manager does not route definition edits through the DNA updater or
-rebuild scene objects. The receiver is the future integration point for
-definition normalization, dependency filtering and propagation.
+rebuild scene objects.
 
 ## Direct parameter edits
 
