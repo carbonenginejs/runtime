@@ -27,27 +27,35 @@ import { ARRAY_TYPE } from "gl-matrix/esm/common.js";
 export function createPool()
 {
 
-    // Typed arrays, by type and then length. A returned array is handed out
-    // again as it is: pooling only its buffer would make a new view on every
-    // allocation, which is the garbage the pool is there to avoid.
+    // Typed arrays, by type and then length: each type's bins are an array
+    // indexed by length. A returned array is handed out again as it is: pooling
+    // only its buffer would make a new view on every allocation, which is the
+    // garbage the pool is there to avoid.
     const viewBins = new Map();
 
-    function viewBin(Type, length)
+    // gl-matrix's scalar type and its bins, the pool's hot path, kept beside the map and checked against the live
+    // ARRAY_TYPE on each allocation.
+    let scalarType = null;
+    let scalarBins = null;
+
+    function binsOf(Type)
     {
         let bins = viewBins.get(Type);
-        if (bins === undefined) viewBins.set(Type, bins = new Map());
+        if (bins === undefined) viewBins.set(Type, bins = []);
 
-        let bin = bins.get(length);
-        if (bin === undefined) bins.set(length, bin = []);
+        return bins;
+    }
 
-        return bin;
+    function take(bins, Type, length)
+    {
+        const bin = bins[length];
+
+        return bin !== undefined && bin.length > 0 ? bin.pop() : new Type(length);
     }
 
     function allocView(Type, length)
     {
-        const bin = viewBin(Type, length);
-
-        return bin.length > 0 ? bin.pop() : new Type(length);
+        return take(binsOf(Type), Type, length);
     }
 
     /**
@@ -67,7 +75,12 @@ export function createPool()
      */
     function allocF32(length)
     {
-        return allocView(ARRAY_TYPE, length);
+        if (ARRAY_TYPE !== scalarType)
+        {
+            scalarType = ARRAY_TYPE;
+            scalarBins = binsOf(ARRAY_TYPE);
+        }
+        return take(scalarBins, scalarType, length);
     }
 
     /**
@@ -115,7 +128,12 @@ export function createPool()
 
     function freeType(array)
     {
-        viewBin(array.constructor, array.length).push(array);
+        const Type = array.constructor;
+        const bins = Type === scalarType ? scalarBins : binsOf(Type);
+        const bin = bins[array.length];
+
+        if (bin === undefined) bins[array.length] = [ array ];
+        else bin.push(array);
     }
 
     return {
