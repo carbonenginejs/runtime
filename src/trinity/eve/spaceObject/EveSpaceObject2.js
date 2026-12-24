@@ -1132,10 +1132,9 @@ export class EveSpaceObject2 extends IInitialize
 
   /**
    * Carbon EveSpaceObject2::Initialize (EveSpaceObject2.cpp:257-284): allows LOD selection, prepares the mesh for
-   * animation, owns the effect children, links the authored controllers and numbers the decals' priorities. Two calls
-   * that Carbon's SOF makes after a build follow, since our SOF writes the built object as field values.
+   * animation, owns the effect children, links the authored controllers and numbers the decals' priorities.
    *
-   * @adapted it also invalidates the merged locators and sets the impact overlay's damage locator count, which Carbon's SOF does after the build
+   * @implemented
    * @carbon
    * @returns {boolean} Always true.
    */
@@ -1158,18 +1157,6 @@ export class EveSpaceObject2 extends IInitialize
     for (let i = 0; i < this.decals.length; i++)
     {
       this.decals[i].SetPriority(i);
-    }
-
-    // Carbon's SOF makes this call after the build: MergeToLocatorSet (EveSOF.cpp:3057, :3394) invalidates with
-    // StructureChanged (EveSpaceObject2.cpp:2885-2894). It moves there when our SOF makes Carbon's post-build calls.
-    this.InvalidateMergedLocators("structure");
-
-    // Carbon's SOF makes this call after the build: impactOverlay->SetDamageLocatorCount( dna->GetLocatorCount(
-    // "damage" ) ) (EveSOF.cpp:2668). It moves there when our SOF makes Carbon's post-build calls.
-    if (this.impactOverlay)
-    {
-      this.EnsureChildLocatorMerged();
-      this.impactOverlay.SetDamageLocatorCount(this.GetDamageLocatorCount());
     }
     return true;
   }
