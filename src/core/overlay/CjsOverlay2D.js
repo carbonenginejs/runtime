@@ -29,8 +29,23 @@ export class CjsOverlay2D extends IBlueEvents
   /** The 3D canvas it follows. */
   _target = null;
 
-  /** Draw callbacks, called in order each frame with (context, overlay). */
+  /**
+   * Draw callbacks, called in order each frame with (context, overlay). AddDrawer and RemoveDrawer replace the list
+   * rather than change it, so a drawer that removes one leaves the frame's list as it was.
+   */
   _drawers = [];
+
+  /** The CSS box last given to the overlay, in pixels: NaN until the first Sync. */
+  _left = NaN;
+
+  /** See _left. */
+  _top = NaN;
+
+  /** See _left. */
+  _width = NaN;
+
+  /** See _left. */
+  _height = NaN;
 
   /** The host ResizeObserver, when the platform has one. */
   _observer = null;
@@ -86,13 +101,13 @@ export class CjsOverlay2D extends IBlueEvents
     let resized = false;
     if (overlay.width !== target.width) { overlay.width = target.width; resized = true; }
     if (overlay.height !== target.height) { overlay.height = target.height; resized = true; }
-    const box = {
-      left: `${target.offsetLeft + target.clientLeft}px`,
-      top: `${target.offsetTop + target.clientTop}px`,
-      width: `${target.clientWidth}px`,
-      height: `${target.clientHeight}px`
-    };
-    for (const key of [ "left", "top", "width", "height" ]) if (style[key] !== box[key]) style[key] = box[key];
+    // Strings are written only for a value that changed.
+    const left = target.offsetLeft + target.clientLeft, top = target.offsetTop + target.clientTop;
+    const width = target.clientWidth, height = target.clientHeight;
+    if (left !== this._left) { this._left = left; style.left = `${left}px`; }
+    if (top !== this._top) { this._top = top; style.top = `${top}px`; }
+    if (width !== this._width) { this._width = width; style.width = `${width}px`; }
+    if (height !== this._height) { this._height = height; style.height = `${height}px`; }
     return resized;
   }
 
@@ -105,7 +120,7 @@ export class CjsOverlay2D extends IBlueEvents
   AddDrawer(draw)
   {
     if (typeof draw !== "function") throw new TypeError("CjsOverlay2D drawers are functions.");
-    this._drawers.push(draw);
+    this._drawers = [ ...this._drawers, draw ];
     return draw;
   }
 
@@ -119,7 +134,9 @@ export class CjsOverlay2D extends IBlueEvents
   {
     const index = this._drawers.indexOf(draw);
     if (index < 0) return false;
-    this._drawers.splice(index, 1);
+    const drawers = this._drawers.slice();
+    drawers.splice(index, 1);
+    this._drawers = drawers;
     return true;
   }
 
@@ -133,7 +150,8 @@ export class CjsOverlay2D extends IBlueEvents
   {
     const resized = this.Sync();
     if (this.autoClear && !resized) this.context.clearRect(0, 0, this.canvas.width, this.canvas.height);
-    for (const draw of [ ...this._drawers ]) draw(this.context, this);
+    const drawers = this._drawers;
+    for (let i = 0; i < drawers.length; i++) drawers[i](this.context, this);
   }
 
   /**
@@ -174,7 +192,7 @@ export class CjsOverlay2D extends IBlueEvents
     this._ticking = false;
     if (this._observer !== null) this._observer.disconnect();
     this._observer = null;
-    this._drawers.length = 0;
+    this._drawers = [];
     this.canvas.remove();
   }
 }
