@@ -1357,14 +1357,9 @@ export class DictReader extends IRoot
    */
   IsAccepted(obj, entry)
   {
-    for (const iid of entry.iids)
-    {
-      if (BeClasses.QueryThisInterface(obj, iid, obj.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) !== null)
-      {
-        return true;
-      }
-    }
-    return entry.iids.length === 0;
+    const iids = entry.iids;
+    return iids.length === 0
+      || BeClasses.QueryThisInterface(obj, iids[0], obj.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) !== null;
   }
 
   /**

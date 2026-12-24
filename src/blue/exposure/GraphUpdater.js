@@ -1547,19 +1547,9 @@ export class GraphUpdater
   _AdmitItem(item, row)
   {
     const interfaces = row.iids;
-    if (interfaces.length === 0)
-    {
-      const admitted = this._QueryThisInterface(item, IRoot);
-      if (admitted === null) throw GraphUpdater._FAILED;
-      return admitted;
-    }
-
-    for (const Interface of interfaces)
-    {
-      const admitted = this._QueryThisInterface(item, Interface);
-      if (admitted !== null) return admitted;
-    }
-    throw GraphUpdater._FAILED;
+    const admitted = this._QueryThisInterface(item, interfaces.length === 0 ? IRoot : interfaces[0]);
+    if (admitted === null) throw GraphUpdater._FAILED;
+    return admitted;
   }
 
   /**

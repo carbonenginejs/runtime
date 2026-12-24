@@ -32,36 +32,33 @@ function ExposedInfo(Constructor)
 }
 
 /**
- * Whether an object may sit in a row declared to hold `types`. A plain object takes the declared class. Any other is
- * admitted when its class is a declared one or has a declared interface, or, for a declared class that is not an
+ * Whether an object may sit in a row declared to hold `type`. A plain object takes the declared class. Any other is
+ * admitted when its class is the declared one or has it as an interface, or, for a declared class that is not an
  * interface, has it on its exposure chain. A row declaring no type admits any exposed class.
  *
  * Modelled on: IRootReaderBase::HandlePropertyIRootPtr (blue/src/IRootReader.cpp:203)
  * @adapted JavaScript accepts exact records and explicit member-chain parents without a self IID; interface targets use the compiled IID set.
  *
  * @param {object} value The object.
- * @param {Array<Function|string>} types The row's declared types.
+ * @param {Function|string|undefined} type The row's declared type, or undefined when it declares none.
  * @returns {boolean} Whether it is admitted.
  */
-function IsAssignable(value, types)
+function IsAssignable(value, type)
 {
   const prototype = Object.getPrototypeOf(value);
-  if (prototype === Object.prototype || prototype === null) return types.length !== 0;
+  if (prototype === Object.prototype || prototype === null) return type !== undefined;
 
   const info = ExposedInfo(prototype.constructor);
   if (info === null) return false;
-  if (types.length === 0) return true;
-  for (const type of types)
-  {
-    const declared = typeof type === "string" ? ClassInfo.ready(ClassInfo._byName.get(type)) : ExposedInfo(type);
-    if (info === declared || info.compiled.interfaces.has(declared.classId)) return true;
-    if (!declared.compiled.interfaces.has(declared.classId) && info.compiled.chain.includes(declared)) return true;
-  }
-  return false;
+  if (type === undefined) return true;
+  const declared = typeof type === "string" ? ClassInfo.ready(ClassInfo._byName.get(type)) : ExposedInfo(type);
+  return info === declared
+    || info.compiled.interfaces.has(declared.classId)
+    || (!declared.compiled.interfaces.has(declared.classId) && info.compiled.chain.includes(declared));
 }
 
 /**
- * Whether a member admits a value: an object `IsAssignable` to the member's declared types. The answer is kept on the
+ * Whether a member admits a value: an object `IsAssignable` to the member's declared type. The answer is kept on the
  * member by the value's constructor, as the claims and keep-alive walks run every frame.
  *
  * @param {*} value The value, not null.
@@ -74,7 +71,7 @@ function Admits(value, member)
   let admits = member.admits.get(value.constructor);
   if (admits === undefined)
   {
-    admits = IsAssignable(value, member.row.edgeType);
+    admits = IsAssignable(value, member.row.edgeType[0]);
     member.admits.set(value.constructor, admits);
   }
   return admits;

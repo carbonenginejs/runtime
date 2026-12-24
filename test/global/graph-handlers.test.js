@@ -95,84 +95,13 @@ test("a compiled member is Carbon's row: its VARTYPE is type, with no type-name 
   assert.equal(row.index, -1, "a typed member is the whole member; an element row is a bag's ATTR_INDEX line (schema-declarations)");
 });
 
-test("an edge type is always a list of class names, the declared class first, and empty is dynamic", () =>
+test("an edge type is a list of the one declared class name, and empty is dynamic", () =>
 {
-  const reference = (className, accepts) => VarEntry.create__TypedMember(Object, "value", { role: "member", ...memberFacts({ kind: "rootRef", className, accepts }, "value") });
+  const reference = className => VarEntry.create__TypedMember(Object, "value", { role: "member", ...memberFacts({ kind: "rootRef", className }, "value") });
 
   assert.deepEqual(member("rootRef").edgeType, []);
   assert.deepEqual(reference("First").edgeType, [ "First" ]);
-  assert.deepEqual(reference("First", [ "First", "Second" ]).edgeType, [ "First", "Second" ]);
   assert.equal(member("float32").edgeType.length, 0);
-});
-
-test("a member holds what any listed class accepts, and anything else is refused", () =>
-{
-  class Effect { name = ""; }
-  class Material { name = ""; }
-  class Other { name = ""; }
-  class Area { effect = null; }
-
-  for (const [ ctor, name ] of [ [ Effect, "ListedEffect" ], [ Material, "ListedMaterial" ], [ Other, "ListedOther" ] ])
-  {
-    meta.decorateField(ctor, "name", type.string);
-    meta.define({
-      name: name,
-      members: [
-        [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ]
-      ]
-    })(ctor);
-  }
-  meta.decorateField(Area, "effect", type.object.ref([ Effect, Material ]));
-  meta.define({
-    name: "ListedArea",
-    members: [
-      [ meta.ATTR, "effect", meta.READWRITE | meta.PERSIST ]
-    ]
-  })(Area);
-
-  const area = new Area();
-  area.effect = new Material();
-  assert.equal(blue.classes.graph.GetValues(area).effect._type, "ListedMaterial");
-
-  area.effect = new Other();
-  // Values do not check a held object's class; the walk does.
-  assert.throws(() => blue.traversal.Traverse(area, () => {}), /ListedOther in ListedArea.effect is not assignable to ListedEffect/);
-});
-
-test("a member that names a class nothing defines is refused by every read and walk, whatever it holds", () =>
-{
-  class Second { name = ""; }
-  class Stranger { name = ""; }
-  class Holder { either = null; }
-  meta.decorateField(Second, "name", type.string);
-  meta.define({
-    name: "UndefinedFirstSecond",
-    members: [
-      [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ]
-    ]
-  })(Second);
-  meta.decorateField(Holder, "either", type.object.ref([ "UndefinedFirstMissing", "UndefinedFirstSecond" ]));
-  meta.define({
-    name: "UndefinedFirstHolder",
-    members: [
-      [ meta.ATTR, "either", meta.READWRITE | meta.PERSIST ]
-    ]
-  })(Holder);
-
-  // An object of the second, defined class: the first name is still asked, and it is a mistake. Values do not check
-  // a held object's class; the walk fails reading the undefined class's record.
-  const holder = new Holder();
-  holder.either = new Second();
-  assert.throws(() => blue.traversal.Traverse(holder, () => {}), TypeError);
-
-  // An object of a class the graph has no definition for stops the whole walk.
-  holder.either = new Stranger();
-  assert.throws(() => blue.traversal.Traverse(holder, () => {}), TypeError);
-
-  class Missing extends Second {}
-  meta.define({ name: "UndefinedFirstMissing", chainTo: Second })(Missing);
-  holder.either = new Second();
-  assert.deepEqual(blue.classes.graph.GetValues(holder).either, { _type: "UndefinedFirstSecond", name: "" });
 });
 
 test("a derived row replaces the base's row of its name", () =>

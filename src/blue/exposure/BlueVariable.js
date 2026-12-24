@@ -1080,19 +1080,14 @@ export class BlueVariable
   {
     while (to.length) BeClasses.graph.desMan.ReleaseChild(entry, to.pop());
     const interfaces = entry.iids;
+    const Interface = interfaces.length === 0 ? getRegisteredConstructor("IRoot") : interfaces[0];
     for (const source of from)
     {
       const copy = copier.CopyTo(source, null);
       if (copy === null) return false;
       try
       {
-        let value = null;
-        if (interfaces.length === 0) value = copier._QueryInterface(copy, getRegisteredConstructor("IRoot"));
-        else for (const Interface of interfaces)
-        {
-          value = copier._QueryInterface(copy, Interface);
-          if (value !== null) break;
-        }
+        const value = copier._QueryInterface(copy, Interface);
         if (value === null) return false;
         to.push(value);
       }

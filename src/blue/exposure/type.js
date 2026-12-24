@@ -20,8 +20,7 @@ const RETIRED_TYPE_KINDS = new Map([ [ "model", "rootRef" ], [ "objectRef", "roo
  *   reference; `object.weak(className)` is IROOTWEAKREF;
  * - A class's `notOwned` bag marks ref members owned elsewhere without changing their Carbon type.
  *   `object.weak` remains Carbon's IROOTWEAKREF.
- * - each takes one class or a list of accepted classes. The first in a list is
- *   `className`, the class Carbon declares, and `accepts` holds them all;
+ * - each takes one class or its registered name, as Carbon's member names one interface;
  * - `object.embed(className)` is Carbon's IROOT, an object embedded in its owner:
  *   the owner creates it, and readers and SetValues populate it in place,
  *   keeping its identity. It is not a binary struct; those are described by
@@ -247,7 +246,7 @@ function joinFlags(metadata, key, facts)
 /** Declares object storage; ownership is separate class metadata. */
 function objectTypeDecorator(kind, className)
 {
-    return fieldDecorator("type", { kind, ...objectTypeTarget(className) });
+    return fieldDecorator("type", { kind, className });
 }
 
 /**
@@ -266,34 +265,10 @@ function objectTypeNamespace(kind)
     declare.array = (className, length) =>
     {
         if (length !== undefined && typeof length !== "number") throw new TypeError(`An object type's array takes a class and a count: write .array(className) or .array(className, length), not a count of ${typeof length}.`);
-        const itemType = { kind, ...objectTypeTarget(className) };
+        const itemType = { kind, className };
         return fieldDecorator("type", length === undefined ? { kind: "array", itemType } : { kind: "array", itemType, length: requireCount(length) });
     };
     return declare;
-}
-
-/**
- * What an object type holds: one class, or a list of accepted classes. Consumers
- * that name one class read `className`, the first; a check reads `accepts`.
- *
- * @param {string|Function|Array<string|Function>} [className] The class or classes.
- * @returns {{className: *, accepts?: Array<string|Function>}} The type's fields.
- * @throws {TypeError} When a list is empty or holds something that is not a class.
- */
-function objectTypeTarget(className)
-{
-    if (!Array.isArray(className)) return { className };
-    if (!className.length) throw new TypeError("type.object accepts at least one class.");
-    const accepts = [];
-    for (const entry of className)
-    {
-        if (typeof entry !== "string" && typeof entry !== "function")
-        {
-            throw new TypeError(`type.object accepts a class or its name, not ${JSON.stringify(entry)}`);
-        }
-        if (!accepts.includes(entry)) accepts.push(entry);
-    }
-    return { className: accepts[0], accepts };
 }
 
 /**
@@ -751,23 +726,22 @@ function createItem(name, item)
 const NO_TYPES = [];
 
 /**
- * Ours: the class names an object member may hold, the declared one first, as declared: whether each is registered
- * is asked when the member is used, so a class may name classes registered after it. Empty when any is held: no
- * class declared, or `unknown` (`type.unknown`).
+ * Ours: the class an object member holds, by name, as declared: whether it is registered is asked when the member is
+ * used, so a class may name a class registered after it. Empty when any is held: no class declared, or `unknown`
+ * (`type.unknown`).
  *
- * Carbon's row has one mIID; ours may accept several.
+ * Carbon's row names one interface (IRootReader.cpp:203); the list holds that one class.
  *
  * @param {object} type The declared type.
- * @returns {string[]} The class names.
+ * @returns {string[]} The class name, or none.
  */
 function declaredTypes(type)
 {
-  const item = type.itemType !== null && typeof type.itemType === "object" ? type.itemType : null;
   // By its own name only: a class its define has not named yet (itself, or one defined later) stays its constructor,
   // which the build names (ClassInfo._nameRowClasses).
-  const accepts = type.accepts ?? (item === null ? undefined : item.accepts) ?? [ heldClass(type) ];
-  const names = accepts.map(name => typeof name === "function" ? getOwnClassName(name) ?? name : name);
-  return names.every(name => name && name !== "unknown") ? names : [];
+  const held = heldClass(type);
+  const name = typeof held === "function" ? getOwnClassName(held) ?? held : held;
+  return name && name !== "unknown" ? [ name ] : [];
 }
 
 /**
@@ -776,7 +750,7 @@ function declaredTypes(type)
  * type with no VARTYPE gives INVALID, so reading it gives Carbon's "Invalid attribute type".
  *
  * `collection` is how JavaScript stores a container member ("list", "array"), and `edgeType` the
- * classes an object member may hold, both as the graph holds them; `iid` is the interface Carbon's member has, or
+ * class an object member holds, as a list of one, both as the graph holds them; `iid` is the interface Carbon's member has, or
  * the wrapper class of a wrapped member, which `wrappedClass` names too.
  *
  * Carbon: VarTypeForVariable and GetBlueIID of the C++ member type (blueexposure/include/BlueTypeTraits.h:64-74,

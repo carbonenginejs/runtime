@@ -281,10 +281,10 @@ export class VarEntry
   boundaries = false;
 
   /**
-   * The class names an object member may hold, the declared one first; empty means any, and a value member
-   * holds none. Null only on a row `create__Member` did not fill.
+   * The class name an object member holds, as a list of one; empty means any, and a value member holds none. Null
+   * only on a row `create__Member` did not fill.
    *
-   * Carbon's row has one mIID; ours may accept several.
+   * Carbon's row has one mIID (IRootReader.cpp:203); the list holds that one class.
    *
    * @type {string[]|null}
    */
@@ -375,10 +375,10 @@ export class VarEntry
   }
 
   /**
-   * The classes in `edgeType`; only an explicitly untyped edge returns an empty list.
+   * The class in `edgeType`, as a list of one; only an explicitly untyped edge returns an empty list.
    * Resolve names on each access so declarations can precede registration and observe removal or replacement.
    *
-   * @returns {Function[]} The declared classes.
+   * @returns {Function[]} The declared class, or none.
    * @throws {TypeError} When a declared edge type is not registered at access time.
    */
   get iids()

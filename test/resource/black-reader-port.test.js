@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { type, meta } from "../../npm/dist/blue/exposure/index.js";
 
-import { classRows } from "../support/classRows.js";
 import { getRegisteredClassName } from "../../npm/dist/blue/exposure/className.js";
 import { getRegisteredConstructor } from "../../npm/dist/blue/exposure/registry.js";
 import { exposure as be } from "../../npm/dist/blue/exposure/be.js";
@@ -27,7 +26,6 @@ import { Fixture, bytesOf, concat, u8, u16, i32, u32, f32, i64, floats } from ".
 import { bindListMember } from "../support/listMembers.js";
 // Composes Blue: a list or member that takes an object claims it through the desMan.
 import "../../npm/dist/blue/index.js";
-const { memberRows } = classRows(ClassInfo);
 
 /**
  * Types each field with its decorator and gives each a MAP_ATTRIBUTE row: PERSIST, and NOTIFY for those listed.
@@ -358,56 +356,6 @@ test("a record is the file's values: names, new storage, markers, and nothing co
     assert.deepEqual([ object.list[0], { ...object.list[1] } ], [ null, { _ref: 2 } ]);
     assert.deepEqual(object.records, [ { position: [ 7, 8, 9 ], weight: .75 } ]);
     assert.equal(before.initialized, 0);
-});
-
-class Either extends IRoot
-{
-    held = null;
-    weakHeld = null;
-    spare = null;
-    inner = null;
-}
-const eitherMembers = [];
-for (const [ name, decorator ] of [
-    [ "held", type.object.ref([ "BlackPortLeaf", "BlackPortInner" ]) ],
-    [ "weakHeld", type.object.weak([ "BlackPortLeaf", "BlackPortInner" ]) ],
-    [ "spare", type.object.ref([ "BlackPortLeaf", "BlackPortInner", "BlackPortLeaf" ]) ],
-    [ "inner", type.object.embed([ "BlackPortInner", "BlackPortLeaf" ]) ]
-])
-{
-    meta.decorateField(Either, name, decorator);
-    eitherMembers.push([ be.ATTR, name, be.READWRITE | be.PERSIST ]);
-}
-be.define({ name: "BlackPortEither", notOwned: [ "spare" ], members: eitherMembers })(Either);
-
-test("every object kind takes a list of accepted classes: the first is className, and accepts holds them all", () =>
-{
-    // The row's edge: the classes it accepts, the declared one first, and how it holds them.
-    const rows = new Map(memberRows(Either).map(member => [ member.name, member ]));
-    for (const name of [ "held", "weakHeld", "spare" ])
-    {
-        assert.equal(rows.get(name).edgeType[0], "BlackPortLeaf");
-        assert.deepEqual(rows.get(name).edgeType, [ "BlackPortLeaf", "BlackPortInner" ]);
-    }
-    assert.equal(rows.get("spare").edgeKind, "ref");
-    assert.equal(rows.get("spare").notOwned, true);
-    assert.equal(rows.get("inner").edgeType[0], "BlackPortInner");
-    assert.throws(() => type.object.ref([]), /at least one class/);
-    assert.throws(() => type.object.ref([ 1 ]), /a class or its name/);
-});
-
-test("Carbon's type check accepts any listed class and still refuses the rest", () =>
-{
-    for (const member of [ "held", "weakHeld" ])
-    {
-        for (const className of [ "BlackPortLeaf", "BlackPortInner" ])
-        {
-            const f = new Fixture();
-            assert.equal(getRegisteredClassName(read(f.Finish(f.Object(1, "BlackPortEither", [ [ member, f.Object(2, className) ] ])))[member].constructor), className);
-        }
-        const f = new Fixture();
-        assert.equal(failure(f.Finish(f.Object(1, "BlackPortEither", [ [ member, f.Object(2, "BlackPortOther") ] ]))), `${member}: Incorrect type for member`);
-    }
 });
 
 class Numbers extends IRoot
