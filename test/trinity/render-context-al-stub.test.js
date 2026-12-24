@@ -216,7 +216,7 @@ test("a context driven by the stub keeps real state and records no intents", () 
   context.GetEffectStateManager().PopRenderTarget(0);
 
   assert.equal(al.GetRenderTarget(0).Equals(target), true, "the backend holds the state");
-  assert.equal(al.GetViewport().width, 128, "and the restored target's viewport with it");
+  assert.equal(context.GetEffectStateManager().GetDeviceViewport().width, 128, "and the restored target's viewport with it");
 });
 
 test("a bare context is headless, not backendless", () =>
@@ -304,11 +304,11 @@ test("the viewport stack lives on the state manager, and restores through it", (
 
   const states = context.GetEffectStateManager();
 
-  states.SetViewport({ x: 0, y: 0, width: 64, height: 64 });
+  states.SetViewport({ x: 0, y: 0, width: 64, height: 64, minZ: 0, maxZ: 1 });
   states.PushViewport();
-  states.SetViewport({ x: 0, y: 0, width: 16, height: 16 });
+  states.SetViewport({ x: 0, y: 0, width: 16, height: 16, minZ: 0, maxZ: 1 });
 
-  assert.equal(states.PopViewport(), true);
+  states.PopViewport();
   assert.equal(states.GetViewport().width, 64, "the authored viewport came back");
   assert.equal(al.GetViewport().width, 64, "and reached the backend");
 });
@@ -484,23 +484,26 @@ test("binding a target to slot zero resets the viewport to its size", () =>
   // CARBON DOES THIS ON EVERY BIND (Tr2EffectStateManager.cpp:1133-1149), and
   // forgetting it is the bug where a pass renders into a corner: a 2048-wide
   // shadow pass would leave the viewport at 2048 for the frame that follows.
+  // The manager updates its viewports; the backend applies the viewport as part
+  // of the bind, which Carbon's stub, like ours, does not model.
   const context = StubContext();
   const al = new Tr2RenderContextALStub();
 
   al.CreateDevice();
   context.SetRenderContextAL(al);
+  const states = context.GetEffectStateManager();
 
-  context.GetEffectStateManager().SetRenderTarget(0, renderTarget(512, 512));
+  states.SetRenderTarget(0, renderTarget(512, 512));
 
-  assert.deepEqual(context.GetViewport(), { x: 0, y: 0, width: 512, height: 512, minZ: 0, maxZ: 1 });
+  assert.deepEqual(states.GetDeviceViewport(), { x: 0, y: 0, width: 512, height: 512, minZ: 0, maxZ: 1 });
 
-  context.GetEffectStateManager().PushRenderTarget__TextureAL(renderTarget(2048, 2048), 0);
+  states.PushRenderTarget__TextureAL(renderTarget(2048, 2048), 0);
 
-  assert.equal(context.GetViewport().width, 2048, "the offscreen pass gets its own viewport");
+  assert.equal(states.GetDeviceViewport().width, 2048, "the offscreen pass gets its own viewport");
 
-  context.GetEffectStateManager().PopRenderTarget(0);
+  states.PopRenderTarget(0);
 
-  assert.equal(context.GetViewport().width, 512, "and the main target gets its own back");
+  assert.equal(states.GetDeviceViewport().width, 512, "and the main target gets its own back");
 });
 
 test("only slot zero moves the viewport, and a caller can decline", () =>
@@ -511,14 +514,15 @@ test("only slot zero moves the viewport, and a caller can decline", () =>
   al.CreateDevice();
   context.SetRenderContextAL(al);
 
-  context.GetEffectStateManager().SetRenderTarget(0, renderTarget(512, 512));
-  context.GetEffectStateManager().SetRenderTarget(1, renderTarget(64, 64));
+  const states = context.GetEffectStateManager();
+  states.SetRenderTarget(0, renderTarget(512, 512));
+  states.SetRenderTarget(1, renderTarget(64, 64));
 
-  assert.equal(context.GetViewport().width, 512, "a second colour attachment is not the viewport");
+  assert.equal(states.GetDeviceViewport().width, 512, "a second colour attachment is not the viewport");
 
-  context.GetEffectStateManager().SetRenderTarget(0, renderTarget(256, 256), false);
+  states.SetRenderTarget(0, renderTarget(256, 256), false);
 
-  assert.equal(context.GetViewport().width, 512, "updateViewport: false leaves it alone");
+  assert.equal(states.GetDeviceViewport().width, 512, "updateViewport: false leaves it alone");
 });
 
 test("an authored viewport is clipped to the render target, never to nothing", () =>

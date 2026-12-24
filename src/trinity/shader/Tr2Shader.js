@@ -5,6 +5,7 @@ import { IRoot } from "#exposure/IRoot";
 import { type, meta } from "#schema";
 import { Tr2EffectDescription } from "#resource/shader";
 import { exposure as be } from "#be";
+import { Tr2EffectStateManager } from "./Tr2EffectStateManager.js";
 
 /** GPU-free selected shader and its complete source reflection graph. */
 export class Tr2Shader extends IRoot
@@ -249,23 +250,23 @@ export class Tr2Shader extends IRoot
    * `Tr2EffectStateManager::RegisterShaderProgramOverride` and applies the combined
    * program, returning its handle.
    *
-   * Not implemented: `RegisterShaderProgramOverride` is absent from our
-   * Tr2EffectStateManager (see its head comment), so there is nothing to combine with.
-   *
-   * @notImplemented not yet ported: registers the program of this technique's pass with the program of the override
-   *   shader's technique 0 pass through Tr2EffectStateManager::RegisterShaderProgramOverride, applies the combined
-   *   program on the render context's state manager and returns its handle
-   * @param {number} _techniqueIndex Technique index.
-   * @param {number} _passIndex Pass index within the technique.
-   * @param {Tr2Shader} _overrideShader The shader whose program overrides.
-   * @param {number} _overridePassIndex Pass index within the override shader's technique 0.
-   * @param {object} _renderContext The context whose state manager to bind on.
-   * @returns {number} Never returns.
+   * @implemented
+   * @param {number} techniqueIndex Technique index.
+   * @param {number} passIndex Pass index within the technique.
+   * @param {Tr2Shader} overrideShader The shader whose program overrides.
+   * @param {number} overridePassIndex Pass index within the override shader's technique 0.
+   * @param {object} renderContext The context whose state manager to bind on.
+   * @returns {number} The combined program's handle.
    * @carbon
    */
-  ApplyShaderOverride(_techniqueIndex, _passIndex, _overrideShader, _overridePassIndex, _renderContext)
+  ApplyShaderOverride(techniqueIndex, passIndex, overrideShader, overridePassIndex, renderContext)
   {
-    throw new Error("Tr2Shader.ApplyShaderOverride requires Tr2EffectStateManager.RegisterShaderProgramOverride, which is not ported.");
+    const program = this.effect.techniques[techniqueIndex].passes[passIndex].shaderProgram;
+    const overrideProgram = overrideShader.effect.techniques[0].passes[overridePassIndex].shaderProgram;
+
+    const combined = Tr2EffectStateManager.registerShaderProgramOverride(program, overrideProgram);
+    renderContext.GetEffectStateManager().ApplyShaderProgram(combined);
+    return combined;
   }
 
   /**

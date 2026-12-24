@@ -1,7 +1,7 @@
 // Prepare hooks and state binding ported from Carbon: Tr2ImageRes::DoPrepare (Tr2ImageRes.cpp:50-53),
 // Tr2RaycastGeometryRes::DoPrepare (TriGeometryRes.cpp:130-133), Tr2EffectRes::DoPrepare /
-// GetDescription (Tr2EffectRes.cpp:316-326, 366-372), Tr2Shader::ApplyRenderStates / ApplyShaderOverride
-// (Shader/Tr2Shader.cpp:173-190). Expected values are written from the Carbon source.
+// GetDescription (Tr2EffectRes.cpp:316-326, 366-372), Tr2Shader::ApplyRenderStates
+// (Shader/Tr2Shader.cpp:184-190). Expected values are written from the Carbon source.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Tr2ImageRes, Tr2RaycastGeometryRes } from "../../../npm/dist/trinity/resources/index.js";
@@ -72,11 +72,3 @@ test("Tr2Shader::ApplyRenderStates on a missing technique faults as Carbon's ind
   assert.throws(() => shader.ApplyRenderStates(0, 0, recordingContext().context), TypeError);
 });
 
-test("Tr2Shader::ApplyShaderOverride needs RegisterShaderProgramOverride, which is not ported", () =>
-{
-  const shader = new Tr2Shader();
-  const { calls, context } = recordingContext();
-
-  assert.throws(() => shader.ApplyShaderOverride(0, 0, new Tr2Shader(), 0, context), /RegisterShaderProgramOverride/);
-  assert.deepEqual(calls, []);
-});

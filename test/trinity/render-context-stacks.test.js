@@ -45,17 +45,17 @@ test("PushViewport/PopViewport save and restore the current viewport", () =>
   const setViewport = al.SetViewport.bind(al);
   al.SetViewport = (viewport) => { viewports.push(viewport); return setViewport(viewport); };
 
-  states.SetViewport({ x: 0, y: 0, width: 64, height: 64 });
+  states.SetViewport({ x: 0, y: 0, width: 64, height: 64, minZ: 0, maxZ: 1 });
   assert.equal(states.GetStackSizeViewport(), 0);
 
   states.PushViewport();
   assert.equal(states.GetStackSizeViewport(), 1);
 
-  states.SetViewport({ x: 0, y: 0, width: 32, height: 32 });
+  states.SetViewport({ x: 0, y: 0, width: 32, height: 32, minZ: 0, maxZ: 1 });
   assert.equal(states.GetViewport().width, 32);
 
   viewports.length = 0;
-  assert.equal(states.PopViewport(), true);
+  states.PopViewport();
   assert.equal(states.GetStackSizeViewport(), 0);
   assert.equal(states.GetViewport().width, 64, "viewport restored");
 
@@ -65,11 +65,13 @@ test("PushViewport/PopViewport save and restore the current viewport", () =>
 });
 
 
-test("PopViewport on an empty stack returns false and does not throw", () =>
+test("PopViewport on an empty stack restores nothing (Carbon known defect CE-471)", () =>
 {
-  const context = new Tr2RenderContext();
+  const states = new Tr2RenderContext().GetEffectStateManager();
+  const viewport = states.GetViewport();
 
-  assert.equal(context.GetEffectStateManager().PopViewport(), false);
+  states.PopViewport();
+  assert.equal(states.GetViewport(), viewport);
 });
 
 

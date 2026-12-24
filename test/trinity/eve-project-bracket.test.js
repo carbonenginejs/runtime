@@ -168,7 +168,7 @@ test("EveProjectBracket applies a non-identity view and perspective divide in or
 });
 
 
-test("EveProjectBracket hides rear positions without docking and needs a frame viewport", () =>
+test("EveProjectBracket hides rear positions without docking and reads a fresh context's default viewport", () =>
 {
   const bracket = new eve.EveProjectBracket();
   makeContext();
@@ -177,12 +177,11 @@ test("EveProjectBracket hides rear positions without docking and needs a frame v
   assert.equal(bracket.isInFront, false);
   assert.equal(bracket.isVisible, false);
 
-  // Carbon always has a viewport; ours has none until one is set, and the
-  // projection read fails on it rather than guessing.
+  // Carbon always has a viewport: a fresh context's is the default TriViewport (TriViewport.h:21-24).
   freshMainContext();
   Tr2Renderer.SetViewTransform(mat4.create());
   Tr2Renderer.SetProjectionTransform(mat4.create());
-  assert.throws(() => bracket.UpdateValue(0), TypeError);
+  bracket.UpdateValue(0);
 });
 
 

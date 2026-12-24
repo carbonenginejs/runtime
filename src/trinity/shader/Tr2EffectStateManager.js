@@ -39,7 +39,7 @@ import {
   RenderState
 } from "#consts/render-context";
 import { Tr2VertexDefinition } from "../core/vertex/Tr2VertexDefinition/index.js";
-import { Tr2RenderStateSetup } from "#resource/shader";
+import { ShaderStageType, Tr2RenderStateSetup } from "#resource/shader";
 import { Failed } from "../../trinityal/ALResult.js";
 import * as CcpLog from "#logging";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../core/context/Tr2RenderContext.js";
@@ -478,16 +478,16 @@ export class Tr2EffectStateManager
   @type.int32
   renderTargetHeight = 0;
 
-  /** m_viewport (CTriViewport) */
+  /** m_viewport (CTriViewport): a default TriViewport until one is set (TriViewport.h:21-24). */
   @type.rawStruct("CTriViewport")
-  viewport = null;
+  viewport = { x: 0, y: 0, width: 1, height: 1, minZ: 0, maxZ: 1 };
 
   /** m_viewportOnDevice (Tr2Viewport) */
   viewportOnDevice = null;
 
   /** m_viewportStack (std::list<CTriViewport>) */
   @type.rawStruct("std::list<CTriViewport>")
-  viewportStack = null;
+  viewportStack = [];
 
   /**
    * m_viewportSizeVar (Tr2Variable), registered by {@link Tr2EffectStateManager#Initialize}
@@ -537,15 +537,17 @@ export class Tr2EffectStateManager
    * samplers.
    *
    * @adapted Ours: interns the stage's identity (type, bytecode, sampler key and signature), keyed also on the backend
-   *   block; Carbon creates the Tr2ShaderAL here on the main thread's context and returns UNKNOWN when Create fails.
-   *   Carbon's shaderPath argument is not taken. Added: an absent or empty bytecode returns Unknown, stageType is
-   *   coerced with Number, and signature defaults to null, which keys as no samplers and no block.
+   *   block, and the shader path for the Tr2ShaderAL GetShaderProgram creates; Carbon creates the Tr2ShaderAL here on
+   *   the main thread's context and returns UNKNOWN when Create fails, which an absent or empty bytecode stands for
+   *   here. Added: stageType is coerced with Number, and signature defaults to null, which keys as no samplers and no
+   *   block.
    * @param {number} stageType Carbon shader stage type.
    * @param {Uint8Array} bytecode Compiled stage body.
    * @param {object} [signature] Stage signature; only `samplers` participates.
+   * @param {string} shaderPath The effect's path, the created shader's name.
    * @returns {number} Stable handle, or `Unknown` when the body is absent.
    */
-  static registerShader(stageType, bytecode, signature = null)
+  static registerShader(stageType, bytecode, signature = null, shaderPath)
   {
     if (!bytecode || bytecode.length === 0) return Tr2EffectStateManager.Unknown;
 
@@ -573,7 +575,7 @@ export class Tr2EffectStateManager
     // to create a shader object, and dropping it here made the row unable to
     // produce one. Carbon does not face this: its row holds the created
     // Tr2ShaderAL, which carries the signature already.
-    return shaders.push({ stageType: type, bytecode, samplerKey, signature }) - 1;
+    return shaders.push({ stageType: type, bytecode, samplerKey, signature, shaderPath }) - 1;
   }
 
   /**
@@ -585,14 +587,14 @@ export class Tr2EffectStateManager
    * in the effect file's stage order, not by stage type.
    *
    * @adapted Ours: interns the ordered handle list only; Carbon creates the Tr2ShaderProgramAL here and returns UNKNOWN
-   *   when Create fails. Takes one array where Carbon takes a pointer and a count. Added: an absent list is read as
-   *   empty and each handle is coerced with Number.
+   *   when Create fails. Takes one array where Carbon takes a pointer and a count. Added: each handle is coerced with
+   *   Number.
    * @param {number[]} shaderHandles Handles from `registerShader`.
    * @returns {number} Stable handle, or `Unknown` for an empty or stale list.
    */
   static registerShaderProgram(shaderHandles)
   {
-    const handles = [ ...(shaderHandles ?? []) ].map(Number);
+    const handles = [ ...shaderHandles ].map(Number);
     if (handles.length === 0) return Tr2EffectStateManager.Unknown;
     // An out-of-range member also catches Unknown and INVALID, because both are
     // 0xFFFFFFFF and every table check is a range check rather than a sentinel
@@ -613,6 +615,68 @@ export class Tr2EffectStateManager
   }
 
   /**
+   * Carbon RegisterShaderProgramOverride (Tr2EffectStateManager.cpp:581-627): the program made from the original
+   * program's stages with its pixel shader replaced by the override program's, registered as any program is.
+   *
+   * The override's last pixel shader replaces the original's first; a second pixel shader in the original is replaced
+   * by -1 stored in a uint32_t (cpp:617-623), which fails registration.
+   *
+   * @adapted Ours: interns the handle list, as registerShaderProgram does.
+   * @param {number} originalProgram The program whose stages are kept.
+   * @param {number} overrideProgram The program whose pixel shader replaces the original's.
+   * @returns {number} The combined program's handle, or `Unknown` when either program is unknown, the override has no
+   *   pixel shader, or the original has no stages.
+   */
+  static registerShaderProgramOverride(originalProgram, overrideProgram)
+  {
+    if (originalProgram >= shaderPrograms.length)
+    {
+      return Tr2EffectStateManager.Unknown;
+    }
+    if (overrideProgram >= shaderPrograms.length)
+    {
+      return Tr2EffectStateManager.Unknown;
+    }
+
+    let pixelShader = Tr2EffectStateManager.Unknown;
+    const op = shaderPrograms[overrideProgram].shaderHandles;
+    for (let i = 0; i < op.length; i++)
+    {
+      if (op[i] >= shaders.length)
+      {
+        return Tr2EffectStateManager.Unknown;
+      }
+      if (shaders[op[i]].stageType === ShaderStageType.PIXEL_SHADER)
+      {
+        pixelShader = op[i];
+      }
+    }
+    if (pixelShader === Tr2EffectStateManager.Unknown)
+    {
+      return Tr2EffectStateManager.Unknown;
+    }
+
+    const args = Array.from(shaderPrograms[originalProgram].shaderHandles);
+    for (let i = 0; i < args.length; i++)
+    {
+      if (args[i] >= shaders.length)
+      {
+        return Tr2EffectStateManager.Unknown;
+      }
+      if (shaders[args[i]].stageType === ShaderStageType.PIXEL_SHADER)
+      {
+        args[i] = pixelShader;
+        pixelShader = 0xFFFFFFFF;
+      }
+    }
+    if (args.length === 0)
+    {
+      return Tr2EffectStateManager.Unknown;
+    }
+    return Tr2EffectStateManager.registerShaderProgram(args);
+  }
+
+  /**
    * Interns a pass's authored render states and returns its handle.
    *
    * Carbon `RegisterRenderStateSetup` (Tr2EffectStateManager.cpp:442-464) keys
@@ -626,8 +690,7 @@ export class Tr2EffectStateManager
    * though it draws identically.
    *
    * @adapted Ours: takes the pass and keeps its interpreted setup beside the pairs, which are collapsed by state and
-   *   sorted as Carbon's std::map orders them. Added: each state and value is coerced with Number, and a row whose
-   *   pairs are null is skipped.
+   *   sorted as Carbon's std::map orders them. Added: each state and value is coerced with Number.
    * @param {object} pass Reflected pass carrying `renderStateValues`.
    * @returns {number} Stable handle. This one never fails.
    */
@@ -646,7 +709,7 @@ export class Tr2EffectStateManager
     for (let handle = 0; handle < renderStateSetups.length; handle += 1)
     {
       const existing = renderStateSetups[handle].keyValues;
-      if (existing === null || existing.length !== keyValues.length) continue;
+      if (existing.length !== keyValues.length) continue;
       if (existing.every((value, index) => value === keyValues[index])) return handle;
     }
 
@@ -722,7 +785,8 @@ export class Tr2EffectStateManager
           const handle = Tr2EffectStateManager.registerShader(
             stageType,
             stage.sourceProgram ? stage.sourceProgram.bytes : null,
-            stage.signature
+            stage.signature,
+            effectPath
           );
 
           stage.shader = handle;
@@ -1147,10 +1211,8 @@ export class Tr2EffectStateManager
    * the target's extent. Its comment says why the context and not the
    * texture: "don't use rt.GetWidth/Height, rt may be nullRT".
    *
-   * @adapted slot zero also calls SetupViewport after UpdateRenderTargetViewport, which Carbon does not; both browser
-   *   backends set the viewport on the target bind, as Carbon's do. The context's SetRenderTarget takes the slot before
-   *   the target, and its GetRenderTargetSize returns the extent in an object where Carbon writes two output
-   *   references.
+   * @adapted the context's SetRenderTarget takes the slot before the target, and its GetRenderTargetSize returns the
+   *   extent in an object where Carbon writes two output references.
    * @param {number} index Target slot.
    * @param {object|null} renderTarget The target.
    * @param {boolean} [updateViewport] Whether slot zero moves the viewport.
@@ -1227,11 +1289,9 @@ export class Tr2EffectStateManager
   }
 
   /**
-   * Restores the target saved for a slot and refreshes the viewport.
+   * Restores the target saved for a slot and refreshes the viewport (cpp:1054-1063).
    *
-   * @adapted slot zero also calls SetupViewport after UpdateRenderTargetViewport, which Carbon does not; both browser
-   *   backends set the viewport on the target bind, as Carbon's do. Returns whether a target was restored, where Carbon
-   *   returns void.
+   * @adapted returns whether a target was restored, where Carbon returns void.
    * @param {number} [slot] Target slot.
    * @returns {boolean} False when nothing was saved.
    */
@@ -1312,7 +1372,8 @@ export class Tr2EffectStateManager
   }
 
   /**
-   * Reads the bound target's extent and resets the viewport to it.
+   * Reads the bound target's extent and resets the viewport to it, the block SetRenderTarget and PopRenderTarget share
+   * (cpp:1141-1149, :1058-1062). The backend applies the viewport as part of the target bind.
    *
    * @returns {void}
    */
@@ -1323,18 +1384,13 @@ export class Tr2EffectStateManager
     if (Failed(size.result)) return;
 
     this.UpdateRenderTargetViewport(size.width, size.height);
-
-    // Carbon stops at the update, because its backend applies the viewport as
-    // part of the target bind. Ours does not, so the derived viewport is pushed
-    // here - the backend forces this, not preference.
-    this.SetupViewport();
   }
 
   /**
    * The viewport as authored, which is not necessarily the one being drawn.
    *
    * @implemented
-   * @returns {object|null} The authored viewport, or null before one is set.
+   * @returns {object} The authored viewport.
    */
   GetViewport()
   {
@@ -1353,24 +1409,34 @@ export class Tr2EffectStateManager
   }
 
   /**
-   * Sets the authored viewport and derives the device one.
+   * Carbon SetViewport( const TriViewport& ) (cpp:1103-1108): the six-member form with the viewport's members.
    *
-   * @adapted JavaScript has no overloads: this is Carbon's SetViewport( vp ) carrying the body of the six-argument
-   *   form, which is not ported; a new object replaces m_viewport where Carbon assigns its members, and the members are
-   *   not truncated to int. Added: an absent member is defaulted, x, y, width, height and minZ to 0 and maxZ to 1.
-   * @param {object} viewport `{ x, y, width, height, minZ, maxZ }`.
+   * @implemented
+   * @param {TriViewport} viewport `{ x, y, width, height, minZ, maxZ }`.
    * @returns {void}
    */
   SetViewport(viewport)
   {
-    this.viewport = {
-      x: viewport.x ?? 0,
-      y: viewport.y ?? 0,
-      width: viewport.width ?? 0,
-      height: viewport.height ?? 0,
-      minZ: viewport.minZ ?? 0,
-      maxZ: viewport.maxZ ?? 1
-    };
+    this.SetViewport__Values(viewport.width, viewport.height, viewport.x, viewport.y, viewport.minZ, viewport.maxZ);
+  }
+
+  /**
+   * Carbon SetViewport( int width, int height, int x, int y, float minZ, float maxZ ) (cpp:1110-1121): sets the
+   * authored viewport, its four integers truncated as Carbon's int parameters are, and derives the device one.
+   *
+   * @adapted a new object replaces m_viewport, where Carbon assigns its members, so a viewport PushViewport saved keeps
+   *   its values.
+   * @param {number} width Width.
+   * @param {number} height Height.
+   * @param {number} x Left edge.
+   * @param {number} y Top edge.
+   * @param {number} minZ Near depth.
+   * @param {number} maxZ Far depth.
+   * @returns {void}
+   */
+  SetViewport__Values(width, height, x, y, minZ, maxZ)
+  {
+    this.viewport = { x: x | 0, y: y | 0, width: width | 0, height: height | 0, minZ, maxZ };
 
     this.SetupViewport();
   }
@@ -1474,28 +1540,27 @@ export class Tr2EffectStateManager
    */
   PushViewport()
   {
-    if (!Array.isArray(this.viewportStack)) this.viewportStack = [];
-
     this.viewportStack.push(this.viewport);
   }
 
   /**
-   * Restores the last saved viewport, deriving the device one again.
+   * Carbon PopViewport (cpp:1070-1078): restores the last saved viewport, deriving the device one again.
    *
-   * @adapted returns whether a viewport was restored, where Carbon returns void. Added: an empty stack, or a
-   *   viewportStack that is not an array, returns false, where Carbon's CCP_ASSERT is a debug-build check and a release
-   *   build reads front() of the empty list; a null saved viewport is popped and not set.
-   * @returns {boolean} False when nothing was saved.
+   * Carbon known defect CE-471 (Tr2EffectStateManager.cpp:1072-1075): the empty stack is only asserted, and a release
+   * build calls front() and pop_front() on the empty list, which is undefined behaviour with nothing defined to
+   * reproduce; the port does nothing then.
+   *
+   * @adapted Carbon known defect CE-471: an empty stack restores nothing
+   * @returns {void}
    */
   PopViewport()
   {
-    if (!Array.isArray(this.viewportStack) || !this.viewportStack.length) return false;
+    if (this.viewportStack.length === 0)
+    {
+      return;
+    }
 
-    const restored = this.viewportStack.pop();
-
-    if (restored) this.SetViewport(restored);
-
-    return true;
+    this.SetViewport(this.viewportStack.pop());
   }
 
   /**
@@ -1505,7 +1570,7 @@ export class Tr2EffectStateManager
    */
   GetStackSizeViewport()
   {
-    return Array.isArray(this.viewportStack) ? this.viewportStack.length : 0;
+    return this.viewportStack.length;
   }
 
   /**
@@ -1576,9 +1641,8 @@ export class Tr2EffectStateManager
    * previous span left behind; the reflection path, which draws into a
    * mirrored cube face, passes `CULLMODE_NONE` (`EveSpaceScene.cpp:1933`).
    *
-   * @adapted no destructors: the cached buffer shares are released explicitly before the reset. Added: a manager with
-   *   no context binds nothing, where Carbon's context is a reference that always exists. Carbon's closing IsValid
-   *   test, which returns either way, is not ported.
+   * @adapted no destructors: the cached buffer shares are released explicitly before the reset. Carbon's closing
+   *   IsValid test, which returns either way, is not ported.
    * @param {number} [cullMode] A `CullMode` member.
    * @returns {void}
    */
@@ -1586,9 +1650,8 @@ export class Tr2EffectStateManager
   {
     ResetCurrentValues(this._currentValues);
 
-    // m_renderContext.SetShaderProgram( Tr2ShaderProgramAL() ) (cpp:674). A
-    // manager not yet bound to a context reaches nothing, as every apply does.
-    if (this._renderContext) this._renderContext.SetShaderProgram(new Tr2ShaderProgramAL());
+    // m_renderContext.SetShaderProgram( Tr2ShaderProgramAL() ) (cpp:674).
+    this._renderContext.SetShaderProgram(new Tr2ShaderProgramAL());
 
     this._isManagedRendering = true;
 
@@ -1914,7 +1977,7 @@ export class Tr2EffectStateManager
    *
    * @adapted device objects belong to one context here: the program comes from GetShaderProgram, per context, and a
    *   program it refused binds the default one, as an out-of-range handle does. Returns false when filtered and true
-   *   otherwise, where Carbon returns void. Added: a manager with no context binds nothing and returns true.
+   *   otherwise, where Carbon returns void.
    * @param {number} handle Shader-program handle.
    * @returns {boolean}
    */
@@ -1932,7 +1995,6 @@ export class Tr2EffectStateManager
     // program, and an out-of-range one sets a DEFAULT-CONSTRUCTED program -
     // which unbinds. Both halves are here, because the else branch is what
     // stops a span inheriting the previous span's program.
-    if (!this._renderContext) return true;
 
     const program = handle >= 0 && handle < shaderPrograms.length
       ? this.GetShaderProgram(handle)
@@ -1958,15 +2020,14 @@ export class Tr2EffectStateManager
    * overrides also read it before applying bindings (`Tr2Material.cpp:235`).
    *
    * @adapted device objects belong to one context here, so this is an instance method where Carbon's is static: the
-   *   stage and program objects are created on first use, per context and with an empty shader path, where Carbon's row
-   *   holds them, and a refused program is remembered as null. Added: a manager with no context returns null, a missing
-   *   shader row is treated as a refused stage, and an absent signature is passed as null.
+   *   stage and program objects are created on first use, per context, where Carbon's row holds them, and a refused
+   *   program is remembered as null. Added: a missing shader row is treated as a refused stage, and an absent signature
+   *   is passed as null.
    * @param {number} handle A shader-program handle.
    * @returns {object|null} The realized program, or null when a stage refused.
    */
   GetShaderProgram(handle)
   {
-    if (!this._renderContext) return null;
     if (!(handle >= 0 && handle < shaderPrograms.length)) return null;
 
     const realized = shaderProgramObjects.get(this._renderContext) ?? new Map();
@@ -1997,7 +2058,7 @@ export class Tr2EffectStateManager
         const row = shaders[shaderHandle];
 
         stage = new Tr2ShaderAL();
-        if (!row || Failed(stage.Create(row.stageType, row.bytecode, row.signature ?? null, "", this._renderContext))) { stages.length = 0; break; }
+        if (!row || Failed(stage.Create(row.stageType, row.bytecode, row.signature ?? null, row.shaderPath, this._renderContext))) { stages.length = 0; break; }
 
         realizedShaders.set(shaderHandle, stage);
       }
@@ -2025,8 +2086,7 @@ export class Tr2EffectStateManager
    *
    * @adapted device objects belong to one context here: the layout is kept per context and created on this manager's
    *   context, where Carbon creates it on the main thread's. Returns false when filtered or when the handle is
-   *   uninitialized or unknown, where Carbon asserts and returns void, and true otherwise. Added: a manager with no
-   *   context sets nothing and returns whether the handle is initialized.
+   *   uninitialized or unknown, where Carbon asserts and returns void, and true otherwise.
    * @param {number} handle Vertex-declaration handle.
    * @returns {boolean}
    */
@@ -2045,10 +2105,6 @@ export class Tr2EffectStateManager
     // creates it on first apply. Ours holds the same value, per context
     // because the table is shared and a layout belongs to the backend that
     // realized it (see vertexLayoutObjects).
-    // A manager with no context records and reaches nothing, exactly as
-    // DoApplyRenderStates does. Carbon's manager always has one; ours is
-    // constructed before it is bound.
-    if (!this._renderContext) return handle !== Tr2EffectStateManager.Unknown;
 
     // TWO SENTINELS, AND THEY ARE NOT THE SAME ONE. Carbon asserts against
     // UNINITIALIZED_DECLARATION and unbinds on NULL_DECLARATION

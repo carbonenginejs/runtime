@@ -186,7 +186,7 @@ test("projection clipping, sizing, and empty-state behavior match Carbon", () =>
 });
 
 
-test("invalid bounds retain cameraDistance and missing frame state fails loudly", () =>
+test("invalid bounds retain cameraDistance, and a fresh context's default viewport is read", () =>
 {
   makeContext(mat4.create(), mat4.create(), new TriViewport());
   const bracket = new Tr2ProjectBoundingBoxBracket();
@@ -197,9 +197,9 @@ test("invalid bounds retain cameraDistance and missing frame state fails loudly"
   assert.equal(bracket.isProjectionValid, false);
 
   bracket.object = makeBounds([ 0, 0, 1 ], [ 1, 1, 2 ]);
-  // Carbon always has a viewport; ours has none until one is set.
+  // Carbon always has a viewport: a fresh context's is the default TriViewport (TriViewport.h:21-24).
   freshMainContext();
   Tr2Renderer.SetViewTransform(mat4.create());
   Tr2Renderer.SetProjectionTransform(mat4.create());
-  assert.throws(() => bracket.UpdateValue(0), TypeError);
+  bracket.UpdateValue(0);
 });

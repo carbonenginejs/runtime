@@ -16,6 +16,16 @@ const noOutputs = { backendBlock: { bytes: writeGlslBackendBlock({ stages: { pix
 
 const { Unknown, RenderingMode } = Tr2EffectStateManager;
 
+/** A state manager bound to a context on Carbon's stub backend, as every manager is (Tr2RenderContext.h:35). */
+function BoundManager()
+{
+  const al = new Tr2RenderContextALStub();
+  al.CreateDevice({ mode: { width: 64, height: 64 } });
+  const context = new Tr2RenderContext();
+  context.SetRenderContextAL(al);
+  return context.GetEffectStateManager();
+}
+
 test("a fresh cache holds UNKNOWN, not zero", () =>
 {
   // Zero is a VALID handle - RM_ANY's empty setup, and the first interned
@@ -31,7 +41,7 @@ test("a fresh cache holds UNKNOWN, not zero", () =>
 
 test("outside a managed span nothing is filtered", () =>
 {
-  const manager = new Tr2EffectStateManager();
+  const manager = BoundManager();
 
   assert.equal(manager.ApplyShaderProgram(7), true);
   assert.equal(manager.ApplyShaderProgram(7), true);
@@ -39,7 +49,7 @@ test("outside a managed span nothing is filtered", () =>
 
 test("inside a span a repeat is filtered", () =>
 {
-  const manager = new Tr2EffectStateManager();
+  const manager = BoundManager();
 
   manager.BeginManagedRendering();
 
@@ -52,7 +62,7 @@ test("the shader-program cache is only written inside a span", () =>
 {
   // Carbon's asymmetry (cpp:758-771): outside a span nothing tracks the device,
   // so recording there would let the next span skip a bind it must make.
-  const manager = new Tr2EffectStateManager();
+  const manager = BoundManager();
 
   manager.ApplyShaderProgram(7);
   manager.BeginManagedRendering();
@@ -62,7 +72,7 @@ test("the shader-program cache is only written inside a span", () =>
 
 test("beginning a span resets the cache", () =>
 {
-  const manager = new Tr2EffectStateManager();
+  const manager = BoundManager();
 
   manager.BeginManagedRendering();
   manager.ApplyShaderProgram(3);
@@ -95,15 +105,11 @@ test("beginning a span binds a default program, so the device matches the reset 
   assert.equal(bound[0].IsValid(), false, "a default-constructed, invalid program (cpp:674)");
   assert.equal(states.IsManagedRendering(), true);
 
-  // A manager bound to no context still begins its span and reaches nothing.
-  const unbound = new Tr2EffectStateManager();
-  unbound.BeginManagedRendering();
-  assert.equal(unbound.IsManagedRendering(), true);
 });
 
 test("a mirrored span inverts the cull mode, and the override outlives it", () =>
 {
-  const manager = new Tr2EffectStateManager();
+  const manager = BoundManager();
 
   manager.BeginManagedRendering(CullMode.CULLMODE_CCW);
   assert.equal(manager.IsCullModeInverted(), true);
@@ -121,7 +127,7 @@ test("a bare BeginManagedRendering clears a mirrored span: Carbon's default is C
   // CW case is SetInvertedCullMode( false ) (cpp:678-682). Only the reflection
   // path, which renders into a mirrored cube face, passes CULLMODE_NONE
   // (EveSpaceScene.cpp:1933).
-  const manager = new Tr2EffectStateManager();
+  const manager = BoundManager();
 
   manager.SetInvertedCullMode(true);
   manager.BeginManagedRendering();
@@ -131,7 +137,7 @@ test("a bare BeginManagedRendering clears a mirrored span: Carbon's default is C
 
 test("CULLMODE_NONE leaves the current setting alone", () =>
 {
-  const manager = new Tr2EffectStateManager();
+  const manager = BoundManager();
 
   manager.SetInvertedCullMode(true);
   manager.BeginManagedRendering(CullMode.CULLMODE_NONE);
@@ -141,7 +147,7 @@ test("CULLMODE_NONE leaves the current setting alone", () =>
 
 test("the overrides are handed over as flags, not applied here", () =>
 {
-  const manager = new Tr2EffectStateManager();
+  const manager = BoundManager();
 
   manager.SetInvertedDepthTest(true);
 
@@ -154,7 +160,7 @@ test("the overrides are handed over as flags, not applied here", () =>
 
 test("the returned overrides are a copy", () =>
 {
-  const manager = new Tr2EffectStateManager();
+  const manager = BoundManager();
   const overrides = manager.GetRenderStateOverrides();
 
   overrides.invertedDepthTest = true;
@@ -166,7 +172,7 @@ test("applying standard states clears the current setup so the next apply runs",
 {
   // Carbon re-applies a mode's states ahead of every pass setup rather than
   // restoring after one, then sets the setup to UNKNOWN (cpp:790-799).
-  const manager = new Tr2EffectStateManager();
+  const manager = BoundManager();
 
   manager.BeginManagedRendering();
   manager.ApplyRenderStates(0);
@@ -180,7 +186,7 @@ test("applying standard states clears the current setup so the next apply runs",
 
 test("RM_ANY carries no standard states to apply", () =>
 {
-  const manager = new Tr2EffectStateManager();
+  const manager = BoundManager();
 
   assert.equal(manager.ApplyStandardStates(RenderingMode.RM_ANY), false);
   assert.equal(manager.ApplyStandardStates(RenderingMode.RM_OPAQUE), true);
@@ -189,10 +195,10 @@ test("RM_ANY carries no standard states to apply", () =>
 
 test("an unset vertex declaration is not applied", () =>
 {
-  const manager = new Tr2EffectStateManager();
+  const manager = BoundManager();
 
   assert.equal(manager.ApplyVertexDeclaration(Unknown), false);
-  assert.equal(manager.ApplyVertexDeclaration(0), true);
+  assert.equal(manager.ApplyVertexDeclaration(Tr2EffectStateManager.NullDeclaration), true);
 });
 
 test("a stream bind is filtered only inside a managed span", () =>
