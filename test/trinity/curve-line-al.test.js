@@ -82,13 +82,17 @@ test('particle packing swizzles every vertex colour and shares one random value 
   lines.ChangeLineIntermediateCrt(id,[7,8,9]);lines.SubmitChanges();const data=bytes(lines);
   for(let i=0;i<6;i++){
     near(floats(data,i*80,3),[1,2,3]);near(floats(data,i*80+12,3),[3,4,0]);
-    near(floats(data,i*80+44,3),[7,8,9]);near(floats(data,i*80+56,3),[0,0,0]);
+    near(floats(data,i*80+44,3),[7,8,9]);
     assert.equal(floats(data,i*80+36,1)[0],0.25);assert.equal(floats(data,i*80+40,1)[0],0);
   }
   assert.deepEqual(Array.from(data.slice(68,72)),[255,128,0,255]);
   // Carbon leaves the fourth vertex unswizzled (cpp:328); the port fixes Carbon known defect CE-462.
   assert.deepEqual(Array.from(data.slice(308,312)),[255,128,0,255]);
   assert.equal(floats(data,480+32,1)[0],0.5);
+  // Carbon writes no nextLineDir for a particle quad (cpp:301-348): those bytes keep what the buffer held.
+  const held=new Uint8Array(480),view=new DataView(held.buffer);for(let i=0;i<480;i+=4)view.setFloat32(i,9,true);
+  lines.WriteParticleVerticesToBuffer([1,2,3],[1,0.5,0,1],0,[4,6,3],[0,0,1,0.5],0.5,id,view,0);
+  for(let i=0;i<6;i++)near(floats(held,i*80+56,3),[9,9,9]);
 });
 
 test('spherical directions do not accumulate float32 translation error far from the origin',t=>{

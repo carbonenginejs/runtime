@@ -81,18 +81,40 @@ function hermite(out, start, tangentStart, end, tangentEnd, time)
 }
 
 
-function rotateAroundAxis(out, value, axis, angle)
+/**
+ * Carbon: RotationMatrix (Matrix_inline.h:388-413)
+ *
+ * The rotation by angle about axis, in Carbon's row-vector layout, which shares gl-matrix's bytes. Normalize answers
+ * zero for a zero axis (Vector3_inline.h:181-192), so a zero axis gives diag( cos( angle ) ), where gl-matrix's
+ * fromRotation answers null.
+ *
+ * @param {mat4} out Receives the matrix.
+ * @param {vec3} axis The rotation axis; need not be unit length.
+ * @param {number} angle The angle in radians.
+ * @returns {mat4} out
+ */
+function rotationMatrix(out, axis, angle)
 {
-  const axisLength = Math.sqrt(axis[0] * axis[0] + axis[1] * axis[1] + axis[2] * axis[2]);
-  const x = axis[0] / axisLength;
-  const y = axis[1] / axisLength;
-  const z = axis[2] / axisLength;
-  const cosine = Math.cos(angle);
-  const sine = Math.sin(angle);
-  const dot = x * value[0] + y * value[1] + z * value[2];
-  out[0] = value[0] * cosine + (y * value[2] - z * value[1]) * sine + x * dot * (1 - cosine);
-  out[1] = value[1] * cosine + (z * value[0] - x * value[2]) * sine + y * dot * (1 - cosine);
-  out[2] = value[2] * cosine + (x * value[1] - y * value[0]) * sine + z * dot * (1 - cosine);
+  const length = Math.sqrt(axis[0] * axis[0] + axis[1] * axis[1] + axis[2] * axis[2]);
+  const scale = length !== 0 ? 1 / length : 0;
+  const x = axis[0] * scale, y = axis[1] * scale, z = axis[2] * scale;
+  const sinAngle = Math.sin(angle), cosAngle = Math.cos(angle), t = 1 - cosAngle;
+  out[0] = t * x * x + cosAngle;
+  out[1] = t * y * x + sinAngle * z;
+  out[2] = t * z * x - sinAngle * y;
+  out[3] = 0;
+  out[4] = t * x * y - sinAngle * z;
+  out[5] = t * y * y + cosAngle;
+  out[6] = t * z * y + sinAngle * x;
+  out[7] = 0;
+  out[8] = t * x * z + sinAngle * y;
+  out[9] = t * y * z - sinAngle * x;
+  out[10] = t * z * z + cosAngle;
+  out[11] = 0;
+  out[12] = 0;
+  out[13] = 0;
+  out[14] = 0;
+  out[15] = 1;
   return out;
 }
 
@@ -725,18 +747,17 @@ export class Tr2CurveLineSet extends ITr2Renderable
   }
 
   /**
-   * Tessellates and maps the native six-vertex segments (cpp:357-592).
+   * Tessellates and maps the native six-vertex segments (cpp:357-600).
    * JS uses number intermediates and typed-array stores, not SIMD float math.
    * The existing TriPoolAllocator only leases named RawData structs; reusable
-   * bytes on this owner replace its native untyped allocation. Unused capacity
-   * retains earlier bytes (initially zero), rather than unspecified pool memory.
+   * bytes on this owner replace its native untyped allocation, and only the
+   * current lines' bytes are copied into the mapped buffer, as Carbon's memcpy
+   * of byteSize (cpp:595-597).
    *
    * @returns {boolean} False when the vertex buffer cannot be created or mapped; true with no lines.
    * @adapted JavaScript has no untyped pool memory or SIMD floats: vertices are staged in reusable bytes held by this
-   *   set, sized to the vertex buffer's capacity and copied whole into the mapped buffer where Carbon copies only the
-   *   current lines, and Carbon's failed pool allocation arm (empty the vertex buffer, answer false) is absent.
-   *   Intermediates are doubles, the sphered rotation is applied per vector where Carbon builds a rotation matrix, and
-   *   the buffer's Create takes a description object
+   *   set, sized to the vertex buffer's capacity, and Carbon's failed pool allocation arm (empty the vertex buffer,
+   *   answer false) is absent. Intermediates are doubles, and the buffer's Create takes a description object
    * @carbon
    */
   FillVertexBuffer()
@@ -753,6 +774,7 @@ export class Tr2CurveLineSet extends ITr2Renderable
 
       const context = Tr2RenderContext_GetMainThreadRenderContext();
       const count = this.GetNumOfLines();
+      const byteSize = count * 6 * LINE_STRIDE;
       if (!this._vertexBuffer.IsValid() || count > this._vertexBufferSize)
       {
         const result = this._vertexBuffer.Create(Tr2BufferDescriptionAL.create__Stride(
@@ -762,14 +784,14 @@ export class Tr2CurveLineSet extends ITr2Renderable
         if (Failed(result)) return false;
         this._vertexBufferSize = count;
       }
-      const byteSize = this._vertexBufferSize * 6 * LINE_STRIDE;
-      if (!this._vertexBytes || this._vertexBytes.length !== byteSize)
+      const capacity = this._vertexBufferSize * 6 * LINE_STRIDE;
+      if (!this._vertexBytes || this._vertexBytes.length !== capacity)
       {
-        this._vertexBytes = new Uint8Array(byteSize); // alloc: retained staging capacity, resized only with the owned buffer
+        this._vertexBytes = new Uint8Array(capacity); // alloc: retained staging capacity, resized only with the owned buffer
         this._vertexView = new DataView(this._vertexBytes.buffer);
       }
       const buffer = this._vertexView;
-      const { vec3_0, vec3_1, vec3_2, vec3_3, vec3_4, vec3_5, vec3_6, vec4_0, vec4_1 } = Tr2CurveLineSet.scratch;
+      const { vec3_0, vec3_1, vec3_2, vec3_3, vec3_4, vec3_5, vec3_6, vec4_0, vec4_1, mat4_0 } = Tr2CurveLineSet.scratch;
       const segmentPoints = Tr2CurveLineSet._segmentPoints;
       const absolutePoints = Tr2CurveLineSet._absolutePoints;
       const types = Tr2CurveLineSet.LineType;
@@ -794,7 +816,6 @@ export class Tr2CurveLineSet extends ITr2Renderable
         else if (line.type === types.LINETYPE_CURVED || line.type === types.LINETYPE_SPHERED)
         {
           const curved = line.type === types.LINETYPE_CURVED;
-          let angle = 0;
           if (curved)
           {
             vec3.subtract(vec3_1, line.intermediatePosition, line.position1);
@@ -807,19 +828,26 @@ export class Tr2CurveLineSet extends ITr2Renderable
           {
             vec3.subtract(vec3_4, line.position1, line.intermediatePosition);
             vec3.subtract(vec3_5, line.position2, line.intermediatePosition);
-            vec3.cross(vec3_0, vec3_4, vec3_5);
             vec3.normalize(vec3_1, vec3_4);
             vec3.normalize(vec3_2, vec3_5);
-            angle = Math.acos(vec3.dot(vec3_1, vec3_2)) / segments;
-            rotateAroundAxis(vec3_3, vec3_4, vec3_0, -angle);
-            rotateAroundAxis(vec3_5, vec3_4, vec3_0, angle);
+            vec3.cross(vec3_0, vec3_4, vec3_5);
+            const segmentAngle = Math.acos(vec3.dot(vec3_1, vec3_2)) / segments;
+            // Bug (Tr2CurveLineSet.cpp:455-459, Matrix_inline.h:388-413; Carbon known defect CE-468): when the start and
+            // end directions are collinear or opposite, the cross product is zero and Normalize answers zero, so
+            // RotationMatrix is diag( cos( segmentAngle ) ): each step scales the direction instead of turning it, and
+            // the arc shrinks toward the centre.
+            // TransformNormal (Matrix_inline.h:580-586): the rotation has no translation and w 1, so transformMat4
+            // gives the same values.
+            vec3.transformMat4(vec3_3, vec3_4, rotationMatrix(mat4_0, vec3_0, -segmentAngle));
+            rotationMatrix(mat4_0, vec3_0, segmentAngle);
+            vec3.transformMat4(vec3_5, vec3_4, mat4_0);
           }
           vec4.copy(vec4_0, line.color1);
           for (let segment = 0; segment < segments; segment++)
           {
             const fraction = (segment + 1) / segments;
             if (curved) hermite(vec3_6, line.position1, vec3_1, line.position2, vec3_2, (segment + 2) / segments);
-            else rotateAroundAxis(vec3_6, vec3_5, vec3_0, angle);
+            else vec3.transformMat4(vec3_6, vec3_5, mat4_0);
             vec4.lerp(vec4_1, line.color1, line.color2, fraction);
             // Native temporary sums leave the relative directions untouched.
             // Translating float32 directions back would lose low bits each step.
@@ -836,8 +864,8 @@ export class Tr2CurveLineSet extends ITr2Renderable
             // Fix (Tr2CurveLineSet.cpp:489-491; Carbon known defect CE-463): Carbon grows a sphered line's box by
             // its centre twice, so the box is a point while the sphere holds the arc; the port grows it by the
             // segment's ends.
-            includeBox(this.minBounds, this.maxBounds, curved ? vec3_4 : points[1]);
-            includeBox(this.minBounds, this.maxBounds, curved ? vec3_5 : points[2]);
+            includeBox(this.minBounds, this.maxBounds, points[1]);
+            includeBox(this.minBounds, this.maxBounds, points[2]);
             vec3.copy(vec3_3, vec3_4);
             vec3.copy(vec3_4, vec3_5);
             vec3.copy(vec3_5, vec3_6);
@@ -862,7 +890,7 @@ export class Tr2CurveLineSet extends ITr2Renderable
       }
       const mapped = this._vertexBuffer.MapForWriting(context);
       if (Failed(mapped.result)) return false;
-      mapped.data.set(this._vertexBytes);
+      mapped.data.set(this._vertexBytes.subarray(0, byteSize));
       this._vertexBuffer.UnmapForWriting(context);
       return true;
     }
@@ -921,8 +949,8 @@ export class Tr2CurveLineSet extends ITr2Renderable
   }
 
   /**
-   * Uses the shared CRT stream. DataView replaces the native pointer; the native
-   * unwritten nextLineDir bytes are zeroed deterministically.
+   * Uses the shared CRT stream. DataView replaces the native pointer. As Carbon
+   * (cpp:301-348), nextLineDir is not written: those bytes keep what the buffer held.
    *
    * @param {vec3} pos1 The segment's start point.
    * @param {vec4} col1 The colour at the start point.
@@ -933,8 +961,7 @@ export class Tr2CurveLineSet extends ITr2Renderable
    * @param {number} lineID The line the segment belongs to.
    * @param {DataView} buffer The vertex bytes to write.
    * @param {number} offset The byte offset of the first of the six vertices.
-   * @adapted JavaScript has no struct pointers: a DataView and a byte offset address the records, and bytes Carbon
-   *   leaves unwritten are zeroed
+   * @adapted JavaScript has no struct pointers: a DataView and a byte offset address the records
    * @carbon
    */
   WriteParticleVerticesToBuffer(pos1, col1, length1, pos2, col2, length2, lineID, buffer, offset)
@@ -950,7 +977,6 @@ export class Tr2CurveLineSet extends ITr2Renderable
         buffer.setFloat32(offset + axis * 4, pos1[axis], true);
         buffer.setFloat32(offset + 12 + axis * 4, pos2[axis] - pos1[axis], true);
         buffer.setFloat32(offset + 44 + axis * 4, line.intermediatePosition[axis], true);
-        buffer.setFloat32(offset + 56 + axis * 4, 0, true);
       }
       buffer.setFloat32(offset + 24, corner === 0 || corner === 2 || corner === 5 ? -width : width, true);
       buffer.setFloat32(offset + 28, end ? width : -width, true);
@@ -1231,7 +1257,8 @@ export class Tr2CurveLineSet extends ITr2Renderable
     vec3_10: vec3.create(),
     vec3_11: vec3.create(),
     vec4_0: vec4.create(),
-    vec4_1: vec4.create()
+    vec4_1: vec4.create(),
+    mat4_0: mat4.create()
   };
 
   static _segmentPoints = [3, 4, 5, 6].map(index => Tr2CurveLineSet.scratch[`vec3_${index}`]);
