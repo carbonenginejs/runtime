@@ -1896,6 +1896,11 @@
     },
     {
       "family": "include",
+      "className": "ITr2DebugRenderer",
+      "reason": "hand-maintained source exists"
+    },
+    {
+      "family": "include",
       "className": "ITr2GpuBuffer",
       "reason": "hand-maintained source exists"
     },
@@ -2711,11 +2716,6 @@
     },
     {
       "family": "shader",
-      "className": "TriFloatArrayParameter",
-      "reason": "hand-maintained source exists"
-    },
-    {
-      "family": "shader",
       "className": "TriTextureParameter",
       "reason": "hand-maintained source exists"
     },
@@ -2727,11 +2727,6 @@
     {
       "family": "shader",
       "className": "TriVariableParameter",
-      "reason": "hand-maintained source exists"
-    },
-    {
-      "family": "shader",
-      "className": "TriVector4",
       "reason": "hand-maintained source exists"
     },
     {
@@ -3152,6 +3147,11 @@
     {
       "family": "trinityCore",
       "className": "Tr2GpuProfiler",
+      "reason": "hand-maintained source exists"
+    },
+    {
+      "family": "trinityCore",
+      "className": "Tr2GpuProfilerZone",
       "reason": "hand-maintained source exists"
     },
     {
