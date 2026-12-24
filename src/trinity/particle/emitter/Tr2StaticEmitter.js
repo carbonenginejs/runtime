@@ -175,8 +175,9 @@ export class Tr2StaticEmitter extends ITr2GenericEmitter
       for (let vertex = 0; vertex < vertexCount; vertex++)
       {
         if (!system.InsertParticle(particle)) continue;
-        for (const mapping of mappings)
+        for (let j = 0; j < mappings.length; j++)
         {
+          const mapping = mappings[j];
           const target = particle[mapping.buffer];
           const available = mapping.isEmpty ? 0 : Math.min(mapping.length, mapping.components);
           const start = vertex * mapping.components;
@@ -364,8 +365,10 @@ export class Tr2StaticEmitter extends ITr2GenericEmitter
     const vertices = grannyMesh.PrimaryVertexData.Vertices;
     const view = new DataView(vertices.bytes.buffer, vertices.bytes.byteOffset, vertices.bytes.byteLength);
     const decl = [], vertex = {};
-    for (const item of BuildFromGrannyVertexDecl(vertices.type).items)
+    const list = BuildFromGrannyVertexDecl(vertices.type).items;
+    for (let i = 0; i < list.length; i++)
     {
+      const item = list[i];
       const match = /^(FLOAT32|FLOAT16)_(d)$/u.exec(item.type);
       const elementCount = match ? Number(match[2]) : Tr2VertexDefinition.getDataTypeSizeInMembers(item.type);
       decl.push({ usage: item.usage, usageIndex: item.usageIndex, elementCount,
@@ -409,8 +412,12 @@ export class Tr2StaticEmitter extends ITr2GenericEmitter
    */
   static FindChannel(channels, usage, usageIndex)
   {
-    for (const [ key, channel ] of Object.entries(channels))
+    const items = Object.entries(channels);
+    for (let i = 0; i < items.length; i++)
     {
+      const entry = items[i];
+      const key = entry[0];
+      const channel = entry[1];
       const pair = CarbonUsageFromChannel(key);
       if (pair && pair.usage === usage && pair.usageIndex === usageIndex && channel && channel.length) return channel;
     }
@@ -427,8 +434,10 @@ export class Tr2StaticEmitter extends ITr2GenericEmitter
   static GetVertexCount(mesh)
   {
     const channels = Tr2StaticEmitter._getChannels(mesh);
-    for (const item of mesh.decl ?? [])
+    const items = mesh.decl ?? [];
+    for (let i = 0; i < items.length; i++)
     {
+      const item = items[i];
       const channel = Tr2StaticEmitter.FindChannel(channels, CarbonUsageFromCmf(item.usage), item.usageIndex ?? 0);
       if (channel && item.elementCount > 0) return Math.floor(channel.length / item.elementCount);
     }

@@ -143,8 +143,9 @@ export class Tr2PlaneConstraint extends ITr2GenericParticleConstraint
   Initialize()
   {
     this._normalizePlane();
-    for (const emitter of this.onCollisionEmitters)
+    for (let i = 0; i < this.onCollisionEmitters.length; i++)
     {
+      const emitter = this.onCollisionEmitters[i];
       emitter.SetThreadSafeFlag();
     }
     return true;
@@ -230,8 +231,9 @@ export class Tr2PlaneConstraint extends ITr2GenericParticleConstraint
     }
 
     const boundElements = new Set();
-    for (const generator of this.generators)
+    for (let i = 0; i < this.generators.length; i++)
     {
+      const generator = this.generators[i];
       if (!generator.Bind(particleSystem, boundElements))
       {
         return false;
@@ -297,12 +299,14 @@ export class Tr2PlaneConstraint extends ITr2GenericParticleConstraint
         velocity[2] = normal[2] * bounceScale + slideZ;
         this._addReflectionNoise(velocity, normal);
       }
-      for (const generator of this.generators)
+      for (let i = 0; i < this.generators.length; i++)
       {
+        const generator = this.generators[i];
         generator.Generate(position, velocity, index);
       }
-      for (const emitter of this.onCollisionEmitters)
+      for (let j = 0; j < this.onCollisionEmitters.length; j++)
       {
+        const emitter = this.onCollisionEmitters[j];
         emitter.SpawnParticles(arguments_, position, velocity);
       }
     }

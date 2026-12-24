@@ -496,7 +496,11 @@ export class Tr2GpuParticleSystem extends IInitialize
     if (this._variableStore)
     {
       this._variableStore = null;
-      for (const slot of EFFECT_SLOTS) this.SetVariableStore(this[slot]);
+      for (let i = 0; i < EFFECT_SLOTS.length; i++)
+      {
+        const slot = EFFECT_SLOTS[i];
+        this.SetVariableStore(this[slot]);
+      }
     }
     this._emitCB.Destroy();
     this._updateCB.Destroy();
@@ -550,7 +554,11 @@ export class Tr2GpuParticleSystem extends IInitialize
    */
   Initialize()
   {
-    for (const slot of EFFECT_SLOTS) this.SetVariableStore(this[slot]);
+    for (let i = 0; i < EFFECT_SLOTS.length; i++)
+    {
+      const slot = EFFECT_SLOTS[i];
+      this.SetVariableStore(this[slot]);
+    }
     if (this.maxParticles !== DEFAULT_MAX_PARTICLES) this.SetMaxParticles(this.maxParticles);
     return true;
   }
@@ -666,8 +674,9 @@ export class Tr2GpuParticleSystem extends IInitialize
    */
   _OnNotifyMember(propertyName)
   {
-    for (const slot of EFFECT_SLOTS)
+    for (let i = 0; i < EFFECT_SLOTS.length; i++)
     {
+      const slot = EFFECT_SLOTS[i];
       if (IsMatch(propertyName, slot)) this.SetVariableStore(this[slot]);
     }
     if (IsMatch(propertyName, "maxParticles")) this.SetMaxParticles(this.maxParticles);

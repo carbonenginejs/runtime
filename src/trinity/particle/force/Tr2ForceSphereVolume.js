@@ -86,8 +86,9 @@ export class Tr2ForceSphereVolume extends ITr2ParticleForce
       return out;
     }
     const contribution = this._contribution;
-    for (const force of this.forces)
+    for (let i = 0; i < this.forces.length; i++)
     {
+      const force = this.forces[i];
       vec3.set(contribution, 0, 0, 0);
       vec3.add(out, out, force.GetForce(position, velocity, dt, mass, contribution));
     }
@@ -116,8 +117,9 @@ export class Tr2ForceSphereVolume extends ITr2ParticleForce
       ITr2DebugRenderer2.Effect.Wireframe,
       Tr2DebugColor.create__Uint32(0xffaaaa00));
 
-    for (const force of this.forces)
+    for (let i = 0; i < this.forces.length; i++)
     {
+      const force = this.forces[i];
       force.RenderDebugInfo(renderer, worldTransform, aabb);
     }
   }

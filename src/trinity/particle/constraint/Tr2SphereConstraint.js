@@ -156,8 +156,9 @@ export class Tr2SphereConstraint extends ITr2GenericParticleConstraint
    */
   Initialize()
   {
-    for (const emitter of this.onCollisionEmitters)
+    for (let i = 0; i < this.onCollisionEmitters.length; i++)
     {
+      const emitter = this.onCollisionEmitters[i];
       emitter.SetThreadSafeFlag();
     }
     return true;
@@ -202,8 +203,9 @@ export class Tr2SphereConstraint extends ITr2GenericParticleConstraint
     }
 
     const boundElements = new Set();
-    for (const generator of this.generators)
+    for (let i = 0; i < this.generators.length; i++)
     {
+      const generator = this.generators[i];
       if (!generator.Bind(particleSystem, boundElements))
       {
         return false;
@@ -304,12 +306,14 @@ export class Tr2SphereConstraint extends ITr2GenericParticleConstraint
       }
 
       processed++;
-      for (const generator of this.generators)
+      for (let i = 0; i < this.generators.length; i++)
       {
+        const generator = this.generators[i];
         generator.Generate(position, velocity, index);
       }
-      for (const emitter of this.onCollisionEmitters)
+      for (let j = 0; j < this.onCollisionEmitters.length; j++)
       {
+        const emitter = this.onCollisionEmitters[j];
         emitter.SpawnParticles(arguments_, position, velocity);
       }
     }

@@ -59,9 +59,14 @@ export class Tr2GpuParticleSystemNoCompute
   {
     if (this._state)
     {
-      for (const pair of this._state)
+      for (let i = 0; i < this._state.length; i++)
       {
-        for (const texture of pair) if (texture) texture.Destroy();
+        const pair = this._state[i];
+        for (let j = 0; j < pair.length; j++)
+        {
+          const texture = pair[j];
+          if (texture) texture.Destroy();
+        }
       }
     }
     if (this._params) this._params.Destroy();

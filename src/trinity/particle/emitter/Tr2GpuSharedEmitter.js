@@ -734,14 +734,20 @@ export class Tr2GpuSharedEmitter extends IInitialize
 
     // Carbon memcpys both structs (Tr2GpuSharedEmitter.cpp:99-108); the exposed
     // fields stand in for them here, vectors copied into their existing storage.
-    for (const [name, value] of Object.entries(values))
+    const items = Object.entries(values);
+    for (let i = 0; i < items.length; i++)
     {
+      const entry = items[i];
+      const name = entry[0];
+      const value = entry[1];
       if (ArrayBuffer.isView(this[name])) this[name].set(value);
       else this[name] = value;
     }
     this._ReadParameters();
-    for (const name of ["position", "positionPrevious", "direction", "directionPrevious", "velocity", "velocityPrevious", "unused"])
+    const list = ["position", "positionPrevious", "direction", "directionPrevious", "velocity", "velocityPrevious", "unused"];
+    for (let j = 0; j < list.length; j++)
     {
+      const name = list[j];
       vec3.copy(this._emitter[name], emitterData[name]);
     }
     this._emitter.count = emitterData.count;
