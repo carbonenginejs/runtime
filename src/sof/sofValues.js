@@ -118,8 +118,9 @@ export function WithoutChildPartTags(values)
 {
   const copy = { ...values };
   delete copy.partTag;
-  for (const key of CHILD_LIST_KEYS)
+  for (let i = 0; i < CHILD_LIST_KEYS.length; i++)
   {
+    const key = CHILD_LIST_KEYS[i];
     if (Array.isArray(copy[key])) copy[key] = copy[key].map(WithoutChildPartTags);
   }
   return copy;
@@ -134,8 +135,9 @@ export function WithoutChildPartTags(values)
  */
 export function ApplyChildPartTags(values, object)
 {
-  for (const key of CHILD_LIST_KEYS)
+  for (let j = 0; j < CHILD_LIST_KEYS.length; j++)
   {
+    const key = CHILD_LIST_KEYS[j];
     const items = values[key];
     if (!Array.isArray(items)) continue;
     for (let i = 0; i < items.length; i++)
@@ -166,8 +168,10 @@ export function AddSharedMeshes(values, object, before = null)
 
     const held = before !== null && i < before.effectChildren.length ? before.effectChildren[i].meshes.length : 0;
     const child = object.effectChildren.GetAt(i);
-    for (const mesh of child.meshes.splice(held))
+    const removed = child.meshes.splice(held);
+    for (let j = 0; j < removed.length; j++)
     {
+      const mesh = removed[j];
       child.AddMesh(mesh.geometryPath, mesh.castsShadow, mesh.reflectionMode, mesh.meshIndex, mesh.areas,
         mesh.instances.map(instance => instance.transform), mesh.sofHullName, mesh.sofLocatorSetName,
         mesh.partTags[0] ?? 0, mesh.ownedLocatorSets, mesh.armorDamageShader);
@@ -184,8 +188,9 @@ export function AddSharedMeshes(values, object, before = null)
  */
 export function CopyChildPartTags(source, target)
 {
-  for (const key of CHILD_LIST_KEYS)
+  for (let j = 0; j < CHILD_LIST_KEYS.length; j++)
   {
+    const key = CHILD_LIST_KEYS[j];
     const items = source[key];
     if (!Array.isArray(items)) continue;
     for (let i = 0; i < items.length; i++)
@@ -234,8 +239,10 @@ function takeInstanceData(value, path, taken)
     copy = rest;
   }
   const source = copy ?? value;
-  for (const key of Object.keys(source))
+  const sourceKeys = Object.keys(source);
+  for (let i = 0; i < sourceKeys.length; i++)
   {
+    const key = sourceKeys[i];
     const child = source[key];
     if (child === null || typeof child !== "object") continue;
     const next = takeInstanceData(child, [ ...path, key ], taken);
@@ -256,10 +263,16 @@ function takeInstanceData(value, path, taken)
  */
 export function ApplyInstanceData(object, taken)
 {
-  for (const { path, layout, rows } of taken)
+  for (let i = 0; i < taken.length; i++)
   {
+    const entry = taken[i];
+    const path = entry.path, layout = entry.layout, rows = entry.rows;
     let target = object;
-    for (const step of path) target = typeof step === "number" ? target.GetAt(step) : target[step];
+    for (let j = 0; j < path.length; j++)
+    {
+      const step = path[j];
+      target = typeof step === "number" ? target.GetAt(step) : target[step];
+    }
     target.SetElementLayout(layout);
     target.SetData(rows);
     target.UpdateData();
@@ -273,10 +286,16 @@ export function ApplyInstanceData(object, taken)
  */
 export function PutInstanceData(values, taken)
 {
-  for (const { path, layout, rows } of taken)
+  for (let i = 0; i < taken.length; i++)
   {
+    const entry = taken[i];
+    const path = entry.path, layout = entry.layout, rows = entry.rows;
     let target = values;
-    for (const step of path) target = target[step];
+    for (let j = 0; j < path.length; j++)
+    {
+      const step = path[j];
+      target = target[step];
+    }
     target.layout = layout;
     target.rows = rows;
   }

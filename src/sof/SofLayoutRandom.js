@@ -475,8 +475,9 @@ function distributeLocators(distribution, locators, managed, context, layoutPlan
     }
     const biasAmount = Math.sqrt(bias[0] * bias[0] + bias[1] * bias[1] + bias[2] * bias[2]) + Math.abs(centerBias);
     const randomFactor = Math.max(1 - biasAmount, 0);
-    for (const locator of locators)
+    for (let i = 0; i < locators.length; i++)
     {
+      const locator = locators[i];
       const rank = ranks.get(locator.uniqueID);
       let power = -(rank[0] * bias[0] + rank[1] * bias[1] + rank[2] * bias[2]);
       power += locators.length * context.random.next() * randomFactor * 4;
@@ -505,8 +506,9 @@ function distributeLocators(distribution, locators, managed, context, layoutPlan
       context.plan.diagnostics,
       `${layoutPlan.key}:${path.join(".")}:randomRotationStepSizeYPR`
     ));
-    for (const locator of locators)
+    for (let i = 0; i < locators.length; i++)
     {
+      const locator = locators[i];
       const yaw = step[0] * Math.floor(maxSteps[0] * context.random.next() + 0.5);
       const pitch = step[1] * Math.floor(maxSteps[1] * context.random.next() + 0.5);
       const roll = step[2] * Math.floor(maxSteps[2] * context.random.next() + 0.5);
@@ -517,8 +519,9 @@ function distributeLocators(distribution, locators, managed, context, layoutPlan
 
   if (distribution.occupyLocators !== false)
   {
-    for (const locator of locators)
+    for (let i = 0; i < locators.length; i++)
     {
+      const locator = locators[i];
       const index = managed.findIndex(value => value.uniqueID === locator.uniqueID);
       if (index !== -1)
       {
@@ -631,8 +634,10 @@ function buildManagedLocatorSets(dna, context, invocationId)
   let sourceOrder = 0;
   for (let hullIndex = 0; hullIndex < dna.GetMultiHullCount(); hullIndex++)
   {
-    for (const name of dna.GetHullLocatorSetNames(hullIndex))
+    const setNames = dna.GetHullLocatorSetNames(hullIndex);
+    for (let i = 0; i < setNames.length; i++)
     {
+      const name = setNames[i];
       const values = (dna.GetHullLocators(name, hullIndex) ?? []).map(value => ({
         uniqueID: Number(value.uniqueID ?? 0) | 0,
         sourceOrder: sourceOrder++

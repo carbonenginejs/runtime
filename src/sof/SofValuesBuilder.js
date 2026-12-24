@@ -68,7 +68,11 @@ export class SofValuesBuilder
     {
       if (Array.isArray(value))
       {
-        for (const item of value) allocate(item);
+        for (let i = 0; i < value.length; i++)
+        {
+          const item = value[i];
+          allocate(item);
+        }
         return;
       }
       if (!value || typeof value !== "object") return;
@@ -105,8 +109,11 @@ export class SofValuesBuilder
         throw new TypeError("EveSOF values fragment requires _type on every identified model");
       }
 
-      for (const [key, item] of Object.entries(value))
+      const valueEntries = Object.entries(value);
+      for (let i = 0; i < valueEntries.length; i++)
       {
+        const entry = valueEntries[i];
+        const key = entry[0], item = entry[1];
         if (key !== "_type" && key !== "_id") allocate(item);
       }
     };

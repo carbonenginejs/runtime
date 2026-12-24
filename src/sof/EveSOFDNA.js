@@ -254,8 +254,10 @@ export class EveSOFDNA extends IRoot
     if (!this.IsValid() || this._parseError) return false;
 
     // Carbon's commands are a std::map, walked in name order.
-    for (const name of [...this._commands.keys()].sort())
+    const commandNames = [...this._commands.keys()].sort();
+    for (let i = 0; i < commandNames.length; i++)
     {
+      const name = commandNames[i];
       const args = this._commands.get(name);
       switch (name)
       {
@@ -727,8 +729,10 @@ export class EveSOFDNA extends IRoot
   {
     if (batchType !== TriBatchType.TRIBATCHTYPE_OPAQUE) return 0;
     let highest = 0;
-    for (const area of this.GetHullMeshAreas(batchType, hullIndex) ?? [])
+    const meshAreas = this.GetHullMeshAreas(batchType, hullIndex) ?? [];
+    for (let i = 0; i < meshAreas.length; i++)
     {
+      const area = meshAreas[i];
       highest = Math.max(highest, area.index);
     }
     return highest;
@@ -1849,8 +1853,9 @@ export class EveSOFDNA extends IRoot
       return;
     }
 
-    for (const name of this.hullNames)
+    for (let i = 0; i < this.hullNames.length; i++)
     {
+      const name = this.hullNames[i];
       const hull = dataMgr.GetHullData(name);
       if (!hull)
       {
@@ -1918,8 +1923,9 @@ export class EveSOFDNA extends IRoot
 
     // Carbon logs each failure here (EveSOFDNA.cpp:349-380); it is kept in _setupError for EveSOF.SetupLayout.
     this.hullNames = splitCarbon(String(descriptor.hull ?? ""), ";");
-    for (const name of this.hullNames)
+    for (let i = 0; i < this.hullNames.length; i++)
     {
+      const name = this.hullNames[i];
       const hull = dataMgr.GetHullData(name);
       if (!hull)
       {
@@ -1991,8 +1997,10 @@ export class EveSOFDNA extends IRoot
     if (this.HasDnaCommand(EveSOFDNA.DnaCommand.CMD_VARIANT)) this._SetupCustomData();
 
     this.dna = `${descriptor.hull}:${this.factionName}:${this.raceName}`;
-    for (const name of [...this._commands.keys()].sort())
+    const commandNames = [...this._commands.keys()].sort();
+    for (let i = 0; i < commandNames.length; i++)
     {
+      const name = commandNames[i];
       // EveSOFDNA.cpp:450-465 pops the last separator, so a command with no arguments (CE-350) loses its `?`.
       const args = this._commands.get(name);
       this.dna += args.length ? `:${name}?${args.join(";")}` : `:${name}`;
@@ -2173,8 +2181,9 @@ function createCustomHullData(source, variant)
   if (variant !== null)
   {
     const target = variant.isTransparent ? result.transparentAreas : result.opaqueAreas;
-    for (const sourceArea of source.opaqueAreas)
+    for (let i = 0; i < source.opaqueAreas.length; i++)
     {
+      const sourceArea = source.opaqueAreas[i];
       target.push(cloneVariantHullArea(variant.hullAreaData, sourceArea));
     }
   }

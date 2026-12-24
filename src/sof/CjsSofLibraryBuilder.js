@@ -239,8 +239,10 @@ export class CjsSofLibraryBuilder
     }
 
     const catalog = new EveSOFData();
-    for (const kind of Object.keys(CATALOGS))
+    const kinds = Object.keys(CATALOGS);
+    for (let i = 0; i < kinds.length; i++)
     {
+      const kind = kinds[i];
       const values = data[kind] ?? [];
       if (!Array.isArray(values))
       {
@@ -738,8 +740,9 @@ export class CjsSofLibraryBuilder
     await this._FetchNamed("layout", name, options);
     const layout = this._dataMgr.GetLayoutData(name);
     const descriptors = layout === null ? [] : collectLayoutDescriptors(layout.placements);
-    for (const descriptor of descriptors)
+    for (let i = 0; i < descriptors.length; i++)
     {
+      const descriptor = descriptors[i];
       const factionName = optionalCatalogName(descriptor.faction) || context.faction;
       const raceName = optionalCatalogName(descriptor.race) || context.race;
       await Promise.all([
@@ -896,8 +899,10 @@ function replaceNamedRecord(values, name, value)
 
 function collectLayoutDescriptors(placements, result = [], visited = new Set())
 {
-  for (const placement of Array.isArray(placements) ? placements : [])
+  const list = Array.isArray(placements) ? placements : [];
+  for (let i = 0; i < list.length; i++)
   {
+    const placement = list[i];
     if (!placement || typeof placement !== "object" || visited.has(placement)) continue;
     visited.add(placement);
     if (placement.descriptor && typeof placement.descriptor === "object")

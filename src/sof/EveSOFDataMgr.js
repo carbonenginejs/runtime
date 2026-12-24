@@ -405,8 +405,9 @@ export class EveSOFDataMgr extends IRoot
   GetLayoutData__Vector(names)
   {
     const result = [];
-    for (const name of names)
+    for (let i = 0; i < names.length; i++)
     {
+      const name = names[i];
       const layout = this.GetLayoutData(name);
       if (layout !== null) result.push(layout);
     }
@@ -542,7 +543,12 @@ export class EveSOFDataMgr extends IRoot
     if (this._sofLibraryBuilder === null) return names;
 
     const listed = new Set(names);
-    for (const name of this._sofLibraryBuilder.ListRecordNames(kind)) listed.add(name);
+    const recordNames = this._sofLibraryBuilder.ListRecordNames(kind);
+    for (let i = 0; i < recordNames.length; i++)
+    {
+      const name = recordNames[i];
+      listed.add(name);
+    }
     return [...listed].sort((left, right) => left.localeCompare(right));
   }
 
@@ -681,8 +687,10 @@ export class EveSOFDataMgr extends IRoot
 // and fails the load.
 function indexNamed(values, target, kind)
 {
-  for (const value of Array.isArray(values) ? values : [])
+  const list = Array.isArray(values) ? values : [];
+  for (let i = 0; i < list.length; i++)
   {
+    const value = list[i];
     if (!value) return false;
     if (target.has(String(value.name)))
     {
@@ -808,8 +816,10 @@ function projectJsonValue(value, stack = new Set())
       const entries = [...value.entries()]
         .map(([key, item]) => [String(key), item])
         .sort(([left], [right]) => left.localeCompare(right));
-      for (const [key, item] of entries)
+      for (let i = 0; i < entries.length; i++)
       {
+        const entry = entries[i];
+        const key = entry[0], item = entry[1];
         const projected = projectJsonValue(item, stack);
         if (projected !== OMIT_JSON_VALUE) result[key] = projected;
       }
@@ -838,8 +848,10 @@ function projectJsonValue(value, stack = new Set())
     }
 
     const result = {};
-    for (const key of Object.keys(value).sort((left, right) => left.localeCompare(right)))
+    const objectKeys = Object.keys(value).sort((left, right) => left.localeCompare(right));
+    for (let i = 0; i < objectKeys.length; i++)
     {
+      const key = objectKeys[i];
       const projected = projectJsonValue(value[key], stack);
       if (projected !== OMIT_JSON_VALUE) result[key] = projected;
     }

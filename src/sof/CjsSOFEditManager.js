@@ -43,8 +43,9 @@ export class CjsSOFEditManager
   {
     const names = Object.keys(values);
     const fields = names.map(name => this._Field(target, name));
-    for (const field of fields)
+    for (let i = 0; i < fields.length; i++)
     {
+      const field = fields[i];
       const name = field.name;
       if ((field.editFlags & EDITFLAGS.WRITE) === 0)
         throw new TypeError(`SOF field is not editable: ${name}`);
@@ -56,14 +57,19 @@ export class CjsSOFEditManager
     if (!fields.some(field => field.isProperty))
     {
       const patch = {};
-      for (const field of fields) patch[field.name] = values[field.name];
+      for (let i = 0; i < fields.length; i++)
+      {
+        const field = fields[i];
+        patch[field.name] = values[field.name];
+      }
       return this.Apply(target, names, () => target.SetValues(patch), context, "set");
     }
     return this.Apply(target, names, () =>
     {
       const changed = new Set();
-      for (const field of fields)
+      for (let i = 0; i < fields.length; i++)
       {
+        const field = fields[i];
         const before = this._Read(target, field), value = values[field.name];
         if (field.isProperty)
         {
@@ -143,7 +149,11 @@ export class CjsSOFEditManager
     let field = null;
     for (let level = info; level !== null && field === null; level = level.parentClassInfo)
     {
-      for (const row of level.memberTable) if (row.name === name && row.role === "property") { field = row; break; }
+      for (let j = 0; j < level.memberTable.length; j++)
+      {
+        const row = level.memberTable[j];
+        if (row.name === name && row.role === "property") { field = row; break; }
+      }
     }
     const members = info.GetEntries(ClassInfo.allEditFlags, ALL_ROWS);
     for (let i = 0; i < members.length && field === null; i++) if (members[i].name === name) field = members[i];
