@@ -61,7 +61,7 @@ test("an out-of-order edit resolves an alias before its nested definition", () =
   root.children.Append(a);
   root.children.Append(b);
   const values = updater.GetValues(root);
-  assert.deepEqual(values.children[1], { _ref: 0 });
+  assert.deepEqual(values.children[1], { _ref: 0, _guid: b.GetGuid() });
   values.children.reverse();
   values.children[1].children[0].value = 3;
   assert.ok(updater.Update(root, values));

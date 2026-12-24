@@ -61,7 +61,7 @@ test("list serialization preserves skipGUIDs and calls the instance door", t =>
   assert.equal(values.items[1]._guid, item.__cjs.guid);
   assert.equal(values.items[0], null);
   assert.equal(root.__cjs, null);
-  assert.equal(child.__cjs, null);
+  assert.equal(values.child._guid, child.__cjs.guid);
   assert.deepEqual(blue.classes.graph.GetValues(root), values);
 });
 

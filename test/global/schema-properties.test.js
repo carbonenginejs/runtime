@@ -105,7 +105,7 @@ test("values read and write a persisted property through its accessors and skip 
   const probe = new PropertyProbe();
   probe._target = new PropertyLeaf();
   probe._target.value = 4;
-  assert.deepEqual(blue.classes.graph.GetValues(probe), { _type: "SchemaPropertyProbe", target: { _type: "SchemaPropertyLeaf", value: 4 } });
+  assert.deepEqual(blue.classes.graph.GetValues(probe, { skipGUIDs: true }), { _type: "SchemaPropertyProbe", target: { _type: "SchemaPropertyLeaf", value: 4 } });
   assert.ok(probe.calls.includes("GetTarget"));
   assert.ok(!probe.calls.includes("GetScale") && !probe.calls.includes("GetCount"));
 
@@ -188,7 +188,7 @@ test("an attribute over an accessor path keeps its flags and is read and written
   const owner = new AttributeOwner();
   owner.highDetailModel = new PropertyLeaf();
   owner.highDetailModel.value = 2;
-  assert.deepEqual(blue.classes.graph.GetValues(owner), { _type: "SchemaAttributeAccessorOwner", highDetailModel: { _type: "SchemaPropertyLeaf", value: 2 } });
+  assert.deepEqual(blue.classes.graph.GetValues(owner, { skipGUIDs: true }), { _type: "SchemaAttributeAccessorOwner", highDetailModel: { _type: "SchemaPropertyLeaf", value: 2 } });
   const read = new AttributeOwner();
   new DictReader().ReadIRoot(read, { highDetailModel: { _type: "SchemaPropertyLeaf", value: 3 } });
   assert.equal(read.lod.highDetailProxy.value, 3);

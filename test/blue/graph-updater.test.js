@@ -105,11 +105,11 @@ test("an object met twice is written once, given _id, then as { _ref }", () =>
   assert.equal(a.name, "a");
   assert.equal(a.children[0].name, "b");
   assert.equal(a.children[0]._id, 0, "anchored when first aliased");
-  assert.deepEqual(b, { _ref: 0 });
+  assert.deepEqual(b, { _ref: 0, _guid: a.children[0]._guid }, "an alias carries its object's guid");
   assert.equal("_id" in a, false, "an object met once has no _id");
 });
 
-test("an object list's graph-root items carry their guids, kept between asks; nothing else does; skipGUIDs leaves them out", () =>
+test("graph roots held where they can be replaced carry their guids, kept between asks; the root and an embedded member do not; skipGUIDs leaves them out", () =>
 {
   const root = new GuidNode(), child = new GuidNode(), a = new GuidNode(), b = new GuidNode();
   root.child = child;
@@ -118,9 +118,10 @@ test("an object list's graph-root items carry their guids, kept between asks; no
   assert.equal(values.items[0]._guid, a.GetGuid());
   assert.equal(values.items[1]._guid, b.GetGuid());
   assert.ok(values.items[0]._guid > 0 && values.items[0]._guid !== values.items[1]._guid);
-  assert.equal("_guid" in values, false, "the root is no list item");
-  assert.equal("_guid" in values.child, false, "nor is a pointer's object");
-  assert.equal(child.__cjs, null, "and no state is made for it");
+  assert.equal(values.child._guid, child.GetGuid(), "a pointer's object can be replaced");
+  assert.equal("_guid" in values, false, "the root is updated, never replaced");
+  assert.equal("_guid" in blue.classes.graph.GetValues(new FloatHolder()).embedded, false,
+    "nor is an embedded member, which is changed in place");
   assert.deepEqual(blue.classes.graph.GetValues(root), values, "the same guids on a second ask");
 
   const plain = { _type: "GraphUpdaterGuidNode", value: 0, child: null, items: [] };
@@ -129,6 +130,29 @@ test("an object list's graph-root items carry their guids, kept between asks; no
   const scene = new EveSpaceScene(), transform = new EveTransform();
   scene.objects.Append(transform);
   assert.equal(blue.classes.graph.GetValues(scene).objects[0]._guid, transform.GetGuid(), "an IRoot is a graph root");
+});
+
+test("an object first written on a pointer or an embedded member, then aliased in a list, is matched by guid: its own values add nothing", () =>
+{
+  // On a pointer member: its first values and the alias both carry its guid.
+  const root = new GuidNode(), shared = new GuidNode();
+  root.child = shared;
+  root.items.push(shared);
+  const values = blue.classes.graph.GetValues(root);
+  assert.deepEqual(values.items[0], { _ref: values.child._id, _guid: shared.GetGuid() });
+  assert.equal(blue.classes.graph.SetValues(root, values), false);
+  assert.deepEqual(root.items, [ shared ]);
+
+  // On an embedded member: its values carry none, so the alias's own guid matches the list item.
+  const holder = new FloatHolder();
+  // The floats Carbon stores, so only the list could change.
+  holder.value = holder.embedded.value = Math.fround(0.01);
+  holder.items.push(holder.embedded);
+  const held = blue.classes.graph.GetValues(holder);
+  assert.equal("_guid" in held.embedded, false);
+  assert.deepEqual(held.items[0], { _ref: held.embedded._id, _guid: holder.embedded.GetGuid() });
+  assert.equal(blue.classes.graph.SetValues(holder, held), false);
+  assert.deepEqual(holder.items, [ holder.embedded ]);
 });
 
 test("a scene's objects reordered are matched by guid", () =>
@@ -264,7 +288,8 @@ test("Update takes values out back into a new object of every registered class",
     count++;
     try
     {
-      const values = blue.classes.graph.GetValues(object), fresh = createInstance(name);
+      // Values going into a fresh object carry no guids (skipGUIDs): a fresh object holds none of the source's objects.
+      const values = blue.classes.graph.GetValues(object, { skipGUIDs: true }), fresh = createInstance(name);
       blue.classes.graph.SetValues(fresh, values, { skipInitialize: true });
       if (initializes) fresh.Initialize();
       assert.deepEqual(withoutGuids(blue.classes.graph.GetValues(fresh)), withoutGuids(values));

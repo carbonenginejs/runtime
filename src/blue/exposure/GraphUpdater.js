@@ -202,8 +202,9 @@ export class GraphUpdater
 
   /**
    * Ours: an object's values: every persisted member of the mask's rows, defaults included unless `skipDefaults`,
-   * `_type`, and, on an object list's items that are graph roots, `_guid` unless `skipGUIDs`. An object met again is
-   * `{ _ref }` to the `_id` its first values are given then.
+   * `_type`, and, on a graph root held where Update can replace it (a pointer member, a reference array's item, a list
+   * item; not an embedded member, which Update changes in place), `_guid` unless `skipGUIDs`. An object met again is
+   * `{ _ref }` to the `_id` its first values are given then, with its `_guid` where it can be replaced.
    *
    * Carbon has no dict writer; YamlWriter::WriteObjectToStream writes its root as here (YamlWriter.cpp:46).
    *
@@ -259,7 +260,10 @@ export class GraphUpdater
    * Carbon: YamlWriter::WriteIRoot( const IRoot* instance ) (blue/src/YamlWriter.cpp:349-382): null, an alias of an
    * object already written, anchoring it on its first alias, or the object.
    *
-   * @adapted `_id` on the first values for the anchor and `{ _ref }` for the alias.
+   * @adapted `_id` on the first values for the anchor and `{ _ref }` for the alias. Either carries the object's guid
+   *   as `_guid` (ours, `ICjsGraphRoot.GetGuid`) when it is a graph root, unless skipping guids: a pointer's object can
+   *   be replaced, so Update matches it by guid, where an embedded member, written by `_WriteIRoot__Reference`, is
+   *   changed in place and carries none.
    * @param {?object} instance The object, or null.
    * @returns {?object} Its values, an alias, or null.
    */
@@ -268,9 +272,15 @@ export class GraphUpdater
     if (instance === null) return null;
 
     const written = this._classEventMap.get(instance);
-    if (written === undefined) return this._WriteIRoot__Reference(instance, null);
-    written._id ??= this._anchorNumber++;
-    return { _ref: written._id };
+    let values;
+    if (written === undefined) values = this._WriteIRoot__Reference(instance, null);
+    else
+    {
+      written._id ??= this._anchorNumber++;
+      values = { _ref: written._id };
+    }
+    if (!this._skipGUIDs && GraphUpdater._IsGraphRoot(instance)) values._guid = instance.GetGuid();
+    return values;
   }
 
   /**
@@ -454,23 +464,15 @@ export class GraphUpdater
   /**
    * Carbon: IRootWriter::WriteList (blue/src/IRootWriter.cpp:244-254): each item as a pointer, in order.
    *
-   * @adapted the items are iterated, a BlueList or a plain array alike, where Carbon calls GetSize and GetAt.
-   *   An item written here that is a graph root (`_IsGraphRoot`: an IRoot or an ICjsGraphRoot) carries its guid as
-   *   `_guid` (ours, `ICjsGraphRoot.GetGuid`) unless
-   *   skipping guids: list matching in `Update` is its one reader.
+   * @adapted the items are iterated, a BlueList or a plain array alike, where Carbon calls GetSize and GetAt. Each
+   *   item that is a graph root carries its guid, written or aliased (`_WriteIRoot__Pointer`).
    * @param {Iterable<?object>} list The list.
    * @returns {Array<?object>} The items' values.
    */
   _WriteList(list)
   {
     const items = [];
-    for (const item of list)
-    {
-      const values = this._WriteIRoot__Pointer(item);
-      if (!this._skipGUIDs && values !== null && Object.hasOwn(values, "_type") && GraphUpdater._IsGraphRoot(item))
-        values._guid = item.GetGuid();
-      items.push(values);
-    }
+    for (const item of list) items.push(this._WriteIRoot__Pointer(item));
     return items;
   }
 
@@ -1135,7 +1137,7 @@ export class GraphUpdater
 
   /**
    * Ours: whether a list member's declared item class is a graph root, so its items' values carry `_guid`
-   * (`_WriteList`) and the list is edited by item.
+   * (`_WriteIRoot__Pointer`) and the list is edited by item.
    *
    * @param {import("./VarEntry.js").VarEntry} member The list's member row.
    * @returns {boolean} Whether its declared item class is a graph root.
@@ -1146,9 +1148,23 @@ export class GraphUpdater
   }
 
   /**
-   * Ours: the objects an object list's values give, in order: an item with `_guid` matches the first held item of that
-   * guid, each held item once, so a guid given twice is matched once; an item without identity matches the held item
-   * at its place.
+   * Ours: the guid a list item's values match a held item by: an alias's own (`{ _ref, _guid }`), since an object first
+   * written as an embedded member carries none on its definition, else its definition's.
+   *
+   * @param {?object} original The item's values as given: a definition, an alias or null.
+   * @param {?object} value Its definition (`_ResolveValues`).
+   * @returns {number|undefined} The guid, or undefined for an item without one.
+   */
+  static _ItemGuid(original, value)
+  {
+    if (original !== null && Object.hasOwn(original, "_guid")) return original._guid;
+    return value !== null && Object.hasOwn(value, "_guid") ? value._guid : undefined;
+  }
+
+  /**
+   * Ours: the objects an object list's values give, in order: an item with `_guid` (`_ItemGuid`) matches the first
+   * held item of that guid, each held item once, so a guid given twice is matched once; an item without identity
+   * matches the held item at its place.
    * @adapted JavaScript collections carry item type names and match held roots by session GUID or position; original aliases retain local key validation.
    *
    * @param {Array<?object>} items The items held.
@@ -1171,11 +1187,12 @@ export class GraphUpdater
     for (let i = 0; i < values.length; i++)
     {
       const value = this._ResolveValues(values[i]);
+      const guid = GraphUpdater._ItemGuid(values[i], value);
       let held = null;
-      if (value !== null && Object.hasOwn(value, "_guid"))
+      if (guid !== undefined)
       {
-        held = byGuid.get(value._guid) ?? null;
-        byGuid.delete(value._guid);
+        held = byGuid.get(guid) ?? null;
+        byGuid.delete(guid);
       }
       else if (i < items.length) held = items[i];
       next.push(this._UpdateObject(held, value, values[i], names, memberKey));
@@ -1286,10 +1303,11 @@ export class GraphUpdater
     for (let i = 0; i < values.length; i++)
     {
       const value = this._ResolveValues(values[i]);
-      if (value !== null && Object.hasOwn(value, "_guid"))
+      const guid = GraphUpdater._ItemGuid(values[i], value);
+      if (guid !== undefined)
       {
-        const held = byGuid.get(value._guid);
-        if (held === undefined) throw new TypeError(`GraphUpdater: ${member.key} has no item with guid ${value._guid}`);
+        const held = byGuid.get(guid);
+        if (held === undefined) throw new TypeError(`GraphUpdater: ${member.key} has no item with guid ${guid}`);
         if (value._delete !== true)
         {
           this._UpdateObject(held, value, values[i], names, member.key);
@@ -1298,7 +1316,7 @@ export class GraphUpdater
           continue;
         }
 
-        byGuid.delete(value._guid);
+        byGuid.delete(guid);
         const index = nativeList !== null ? nativeList.FindKey(held) : list.indexOf(held);
         this._updateOperation.desMan.DestructItem({ parent: object, member: member.key, item: held, index, skipNotify: true });
         changed = true;

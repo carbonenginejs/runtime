@@ -100,7 +100,8 @@ test("values, reading and YAML writing match ref", () =>
 {
   const [ owned, unowned ] = holders();
 
-  assert.deepEqual(unnamed(unowned.GetValues()), unnamed(owned.GetValues()));
+  // Two holders hold two targets, each with its own guid.
+  assert.deepEqual(unnamed(unowned.GetValues({ skipGUIDs: true })), unnamed(owned.GetValues({ skipGUIDs: true })));
   assert.equal(
     new YamlWriter().WriteObjectToString(unowned).replace("RefWeakUnownedHolder", "holder"),
     new YamlWriter().WriteObjectToString(owned).replace("RefWeakOwnedHolder", "holder")
