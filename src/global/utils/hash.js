@@ -38,7 +38,10 @@ export const FNV1_INITIAL = 2166136261;
 
 const PRIME = 16777619;
 
-const scratch = new DataView(new ArrayBuffer(4));
+// One float and its bits as an unsigned integer, made once. Reading the bits as one integer gives the float's bytes in
+// little-endian order by shifting, on any platform.
+const floatScratch = new Float32Array(1);
+const floatBits = new Uint32Array(floatScratch.buffer);
 
 const identities = new WeakMap();
 
@@ -98,22 +101,29 @@ export function hashFnv1String(text, hash = FNV1_INITIAL)
 }
 
 /**
- * FNV-1 over numbers encoded as little-endian float32 bytes.
+ * FNV-1 over numbers encoded as little-endian float32 bytes. NaN and -0 fold in as 0.
  *
- * @param {Iterable<number>} values The numbers to fold in.
+ * @param {ArrayLike<number>} values The numbers to fold in.
  * @param {number} [hash] The hash so far.
  * @returns {number} An unsigned 32-bit hash.
  */
 export function hashFnv1Floats(values, hash = FNV1_INITIAL)
 {
-  for (const value of values)
-  {
-    scratch.setFloat32(0, Number(value) || 0, true);
+  // Kept a signed 32-bit integer through the loop and made unsigned once, as in ccpHashFnv1.
+  let value = hash | 0;
 
-    for (let byte = 0; byte < 4; byte++) hash = fold(hash, scratch.getUint8(byte));
+  for (let i = 0; i < values.length; i++)
+  {
+    floatScratch[0] = Number(values[i]) || 0;
+    const bits = floatBits[0];
+
+    value = Math.imul(value, PRIME) ^ (bits & 0xff);
+    value = Math.imul(value, PRIME) ^ ((bits >>> 8) & 0xff);
+    value = Math.imul(value, PRIME) ^ ((bits >>> 16) & 0xff);
+    value = Math.imul(value, PRIME) ^ (bits >>> 24);
   }
 
-  return hash >>> 0;
+  return value >>> 0;
 }
 
 /**
@@ -149,9 +159,13 @@ export function identityOf(object)
  */
 export function hashFnv1Identity(object, hash = FNV1_INITIAL)
 {
-  scratch.setUint32(0, identityOf(object), true);
+  // The identity's four bytes, little-endian.
+  const id = identityOf(object);
 
-  for (let byte = 0; byte < 4; byte++) hash = fold(hash, scratch.getUint8(byte));
+  hash = fold(hash, id & 0xff);
+  hash = fold(hash, (id >>> 8) & 0xff);
+  hash = fold(hash, (id >>> 16) & 0xff);
+  hash = fold(hash, id >>> 24);
 
   return hash >>> 0;
 }
