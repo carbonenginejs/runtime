@@ -6,7 +6,7 @@ import test from "node:test";
 import { transformSync } from "@babel/core";
 import decoratorsPlugin from "@babel/plugin-proposal-decorators";
 import * as CcpLog from "../../npm/dist/global/logging/ccpLog.js";
-import { Tr2Vector4Parameter, TriValueBinding } from "../../npm/dist/trinity/index.js";
+import { Tr2Vector2Parameter, Tr2Vector4Parameter, TriValueBinding } from "../../npm/dist/trinity/index.js";
 
 const blueUrl = new URL("../../npm/dist/blue/index.js", import.meta.url).href;
 const beUrl = new URL("../../npm/dist/blue/exposure/be.js", import.meta.url).href;
@@ -321,6 +321,18 @@ test("a rerouted destination is written at the named component, and again after 
   source.floatValue = 6;
   assert.equal(binding.CopyValue(), true);
   assert.equal(view[1], 6);
+});
+
+test("a two-float copy needs 8 bytes, so a Tr2Vector2Parameter destination is written through its storage (CE-481)", () =>
+{
+  const source = new BindingCopyValues(), destination = new Tr2Vector2Parameter();
+  source.vector2.set([ 1, 2 ]);
+  let binding = null;
+  assert.deepEqual(logged(CcpLog.LogType.LOGTYPE_WARN, () => { binding = bind(source, "vector2", destination, "value"); }), []);
+  const view = new Float32Array(2);
+  destination.SetDestination(view, 8);
+  copyTwice(binding);
+  assert.deepEqual(Array.from(view), [ 1, 2 ]);
 });
 
 test("DetermineCopyFunc's refusals log and leave no copy function", () =>

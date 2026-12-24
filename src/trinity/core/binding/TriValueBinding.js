@@ -1278,7 +1278,11 @@ export class TriValueBinding extends INotify
               {
                 case 2:
                   this._copyFunc = TransformAndCopyVector__Vector2;
-                  dataSize = 12;
+                  // Fix (TriValueBinding.cpp:565-568; Carbon known defect CE-481): Carbon gives a two-float copy a data
+                  // size of 12, so a Tr2Vector2Parameter destination, whose rerouted storage holds 8 bytes, logs
+                  // "Rerouted destination too small!" and keeps writing the member while the shader reads the
+                  // rerouted storage. We give it 8, the bytes the copy writes.
+                  dataSize = 8;
                   break;
                 case 3:
                   this._copyFunc = TransformAndCopyVector__Vector3;
