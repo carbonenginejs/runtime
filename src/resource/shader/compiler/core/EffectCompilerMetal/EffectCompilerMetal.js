@@ -64,6 +64,7 @@ import {
 } from "../FXAnalyzer/fxAnalyzer.js";
 import { CompilerInputStream } from "../OutputHLSL/CompilerInputStream.js";
 import { WriteMSL } from "../OutputHLSL/outputHLSL.js";
+import { GetUsedMemberDeclarations, WriteConstantInitializer } from "../ShaderConstants.js";
 import { D3D11_TEXTURE_ADDRESS_MODE } from "../stdafx.js";
 import { Constant } from "../EffectData/Constant.js";
 import { Texture } from "../EffectData/Texture.js";
@@ -3490,76 +3491,6 @@ function CalculateSizeAndOffset(type, size, offset)
 }
 
 /**
- * Carbon's `FillDefaults`: writes a constant's initializer into the default
- * value bytes, as 32-bit floats or ints.
- *
- * Quirk (EffectCompilerMetal.cpp:3604-3636; Carbon known defect CE-110): only
- * `float` and `int` initializers are written; a matrix or any other type
- * with an initializer fails the compile with "unsupported type". A used
- * `uint` or `bool` global with an initializer fails one step earlier, in
- * `EvaluateInitializer`, whose casts convert only between int and float
- * (FXAnalyzer.cpp:358-384): "type mismatch".
- *
- * @param {ParserState} state Reports an unsupported type.
- * @param {ASTNode} node The initializer.
- * @param {DataView} outDefaultValues The default value bytes.
- * @param {number} byteOffset Where this value starts.
- * @param {Type} type The constant's type.
- * @returns {boolean} False after an error.
- */
-function FillDefaults(state, node, outDefaultValues, byteOffset, type)
-{
-    const expectedType = type.Copy();
-    const value = [];
-
-    if (type.IsMatrix())
-    {
-        state.ShowMessage__Location(node.GetLocation(), ParserState.ErrorCode.EC_UNSUPPORTED_TYPE, type.ToString());
-        return false;
-    }
-
-    if (EvaluateInitializer(state, node, expectedType, value, null))
-    {
-        const count = type.width * type.height;
-
-        if (type.builtInType === T.OP_FLOAT)
-        {
-            for (let i = 0; i < count; ++i)
-            {
-                const element = value[i];
-                if (element === undefined || element.floatValue === undefined)
-                {
-                    throw new RangeError("FillDefaults: reads a default value Carbon's evaluator did not produce (undefined in Carbon)");
-                }
-                outDefaultValues.setFloat32(byteOffset + i * 4, element.floatValue, true);
-            }
-        }
-        else if (type.builtInType === T.OP_INT)
-        {
-            for (let i = 0; i < count; ++i)
-            {
-                const element = value[i];
-                if (element === undefined || element.intValue === undefined)
-                {
-                    throw new RangeError("FillDefaults: reads a default value Carbon's evaluator did not produce (undefined in Carbon)");
-                }
-                outDefaultValues.setInt32(byteOffset + i * 4, element.intValue | 0, true);
-            }
-        }
-        else
-        {
-            // Type not supported.
-            state.ShowMessage__Location(node.GetLocation(), ParserState.ErrorCode.EC_UNSUPPORTED_TYPE, type.ToString());
-            return false;
-        }
-
-        return true;
-    }
-
-    return false;
-}
-
-/**
  * Grows a stage's default value bytes, as `std::vector<BYTE>::resize` does:
  * new bytes are zero.
  *
@@ -3578,9 +3509,8 @@ function resizeDefaultValues(stage, size)
 }
 
 /**
- * Carbon's `CollectConstants( ParserState&, StageData&, ASTNode*, ... )`: a
- * `Constant` per used member of the globals struct, laid out by
- * `CalculateSizeAndOffset`, with its default value bytes and its
+ * Carbon's `CollectStructConstants` (EffectCompilerMetal.cpp:3608-3731 at trinity e40de080c): a `Constant` per used
+ * member of the globals struct, laid out by `CalculateSizeAndOffset`, with its default value bytes and its
  * parameter annotations (and a bindless handle's type and sampler).
  *
  * @param {ParserState} state The parse.
@@ -3589,158 +3519,130 @@ function resizeDefaultValues(stage, size)
  * @param {CjsFxStdMap} annotations The effect's parameter annotations, by name.
  * @returns {boolean} False after an error.
  */
-function CollectConstants__Node(state, stage, node, annotations)
+function CollectStructConstants(state, stage, node, annotations)
 {
     const offset = { value: 0 };
 
-    for (const memberNode of node.GetChildren())
+    for (const childNode of GetUsedMemberDeclarations(node))
     {
-        for (const childNode of memberNode.GetChildren())
+        const symbol = childNode.GetSymbol();
+
+        const type = symbol.type;
+
+        const size = { value: 0 };
+        CalculateSizeAndOffset(type, size, offset);
+
+        let elementCount = 1;
+        for (let i = 0; i < type.arrayDimensions; ++i)
         {
-            const symbol = childNode.GetSymbol();
-
-            if (!symbol.used)
-            {
-                continue;
-            }
-
-            const type = symbol.type;
-
-            const size = { value: 0 };
-            CalculateSizeAndOffset(type, size, offset);
-
-            let elementCount = 1;
-            for (let i = 0; i < type.arrayDimensions; ++i)
-            {
-                elementCount *= type.arraySizes[i];
-            }
-
-            // Note: This calculation is correct only when type can be tightly packed in an array,
-            // i.e. type size divisible by alignment.
-            size.value *= elementCount;
-
-            const constant = new Constant();
-            constant.name = symbol.name.ToString();
-            constant.offset = offset.value >>> 0;
-            constant.size = size.value >>> 0;
-
-            offset.value += size.value;
-
-            switch (type.builtInType)
-            {
-                case T.OP_FLOAT:
-                    constant.type = Constant.ConstantType.CONSTANT_TYPE_FLOAT;
-                    break;
-                case T.OP_INT:
-                    constant.type = Constant.ConstantType.CONSTANT_TYPE_INT;
-                    break;
-                case T.OP_UINT:
-                case T.OP_BINDLESSHANDLETEXTURE2D:
-                case T.OP_BINDLESSHANDLETEXTURE3D:
-                case T.OP_BINDLESSHANDLETEXTURECUBE:
-                case T.OP_BINDLESSHANDLESAMPLER:
-                    constant.type = Constant.ConstantType.CONSTANT_TYPE_UINT;
-                    break;
-                case T.OP_BOOL:
-                    constant.type = Constant.ConstantType.CONSTANT_TYPE_BOOL;
-                    break;
-                default:
-                    constant.type = Constant.ConstantType.CONSTANT_TYPE_OTHER;
-                    break;
-            }
-
-            constant.dimension = (type.width * type.height) & 0xff;
-            constant.elements = elementCount >>> 0;
-            constant.isSRGB = false;
-            constant.isAutoregister = false;
-
-            resizeDefaultValues(stage, Math.max(stage.defaultValues.length, constant.offset + constant.size));
-
-            // Init with zeroes.
-            stage.defaultValues.fill(0, constant.offset, constant.offset + constant.size);
-
-            const defaultValues = new DataView(stage.defaultValues.buffer, stage.defaultValues.byteOffset, stage.defaultValues.byteLength);
-
-            // Has default value?
-            const defaultValueNode = childNode.GetChildOrNull(1);
-            if (defaultValueNode)
-            {
-                if (type.arrayDimensions === 0)
-                {
-                    if (!FillDefaults(state, defaultValueNode, defaultValues, constant.offset, type))
-                    {
-                        return false;
-                    }
-                }
-                else if (type.arrayDimensions === 1)
-                {
-                    for (let i = 0, n = defaultValueNode.GetChildrenCount(); i < n; ++i)
-                    {
-                        const elementOffset = constant.offset + i * size.value / elementCount;
-                        if (!FillDefaults(state, defaultValueNode.GetChild(i), defaultValues, elementOffset, type))
-                        {
-                            return false;
-                        }
-                    }
-                }
-                else
-                {
-                    state.ShowMessage__Location(defaultValueNode.GetLocation(), ParserState.ErrorCode.EC_UNSUPPORTED_TYPE, type.ToString());
-                    return false;
-                }
-            }
-
-            // Bug (EffectCompilerMetal.cpp:3753-3762; Carbon known defect CE-285): annotations, and with them isSRGB and
-            // isAutoregister, are read only the first time a constant's name is seen, so its entry in a later stage keeps
-            // both false.
-            if (!annotations.has(constant.name))
-            {
-                const paramAnnotations = new ParameterAnnotation();
-
-                if (symbol.annotations)
-                {
-                    for (const a of symbol.annotations)
-                    {
-                        const result = new Annotation();
-                        const isSRGB = { value: constant.isSRGB };
-                        const isAutoregister = { value: constant.isAutoregister };
-                        if (MakeEffectAnnotationFromSymbolAnnotation(a, result, isSRGB, isAutoregister))
-                        {
-                            paramAnnotations.annotations.set(a.name.ToString(), result);
-                        }
-                        constant.isSRGB = isSRGB.value;
-                        constant.isAutoregister = isAutoregister.value;
-                    }
-                }
-                if (symbol.type.IsBindlessHandle())
-                {
-                    const symbolAnnotation = new Annotation();
-                    symbolAnnotation.type = Annotation.AnnotationType.ANNOTATION_TYPE_INT;
-                    symbolAnnotation.intValue = symbol.type.builtInType === T.OP_BINDLESSHANDLESAMPLER ? 100 : BindlessTextureType(symbol.type.builtInType);
-                    paramAnnotations.annotations.set("BindlessHandleType", symbolAnnotation);
-                }
-                if (paramAnnotations.annotations.size !== 0)
-                {
-                    annotations.set(constant.name, paramAnnotations);
-                }
-            }
-
-            if (type.builtInType === T.OP_BINDLESSHANDLESAMPLER)
-            {
-                const found = state.bindlessSamplers.findIndex(bs => bs.name === symbol);
-                if (found >= 0)
-                {
-                    const sampler = new Sampler();
-                    if (GetSamplerState(state, state.bindlessSamplers[found].definition, sampler))
-                    {
-                        sampler.name = constant.name;
-                        stage.samplers.set((100 + found) & 0xff, sampler);
-                    }
-                }
-            }
-
-            stage.constants.push(constant);
+            elementCount *= type.arraySizes[i];
         }
+
+        // Note: This calculation is correct only when type can be tightly packed in an array,
+        // i.e. type size divisible by alignment.
+        size.value *= elementCount;
+
+        const constant = new Constant();
+        constant.name = symbol.name.ToString();
+        constant.offset = offset.value >>> 0;
+        constant.size = size.value >>> 0;
+
+        offset.value += size.value;
+
+        switch (type.builtInType)
+        {
+            case T.OP_FLOAT:
+                constant.type = Constant.ConstantType.CONSTANT_TYPE_FLOAT;
+                break;
+            case T.OP_INT:
+                constant.type = Constant.ConstantType.CONSTANT_TYPE_INT;
+                break;
+            case T.OP_UINT:
+            case T.OP_BINDLESSHANDLETEXTURE2D:
+            case T.OP_BINDLESSHANDLETEXTURE3D:
+            case T.OP_BINDLESSHANDLETEXTURECUBE:
+            case T.OP_BINDLESSHANDLESAMPLER:
+                constant.type = Constant.ConstantType.CONSTANT_TYPE_UINT;
+                break;
+            case T.OP_BOOL:
+                constant.type = Constant.ConstantType.CONSTANT_TYPE_BOOL;
+                break;
+            default:
+                constant.type = Constant.ConstantType.CONSTANT_TYPE_OTHER;
+                break;
+        }
+
+        constant.dimension = (type.width * type.height) & 0xff;
+        constant.elements = elementCount >>> 0;
+        constant.isSRGB = false;
+        constant.isAutoregister = false;
+
+        resizeDefaultValues(stage, Math.max(stage.defaultValues.length, constant.offset + constant.size));
+
+        // Init with zeroes.
+        stage.defaultValues.fill(0, constant.offset, constant.offset + constant.size);
+
+        // Has default value?
+        const defaultValueNode = childNode.GetChildOrNull(1);
+        if (defaultValueNode)
+        {
+            const defaultValues = new DataView(stage.defaultValues.buffer, stage.defaultValues.byteOffset + constant.offset);
+            if (!WriteConstantInitializer(state, defaultValueNode, type, defaultValues, size.value / elementCount))
+            {
+                return false;
+            }
+        }
+
+        // Bug (EffectCompilerMetal.cpp:3686-3712 at trinity e40de080c; Carbon known defect CE-285): annotations, and
+        // with them isSRGB and isAutoregister, are read only the first time a constant's name is seen, so its entry in a
+        // later stage keeps both false.
+        if (!annotations.has(constant.name))
+        {
+            const paramAnnotations = new ParameterAnnotation();
+
+            if (symbol.annotations)
+            {
+                for (const a of symbol.annotations)
+                {
+                    const result = new Annotation();
+                    const isSRGB = { value: constant.isSRGB };
+                    const isAutoregister = { value: constant.isAutoregister };
+                    if (MakeEffectAnnotationFromSymbolAnnotation(a, result, isSRGB, isAutoregister))
+                    {
+                        paramAnnotations.annotations.set(a.name.ToString(), result);
+                    }
+                    constant.isSRGB = isSRGB.value;
+                    constant.isAutoregister = isAutoregister.value;
+                }
+            }
+            if (symbol.type.IsBindlessHandle())
+            {
+                const symbolAnnotation = new Annotation();
+                symbolAnnotation.type = Annotation.AnnotationType.ANNOTATION_TYPE_INT;
+                symbolAnnotation.intValue = symbol.type.builtInType === T.OP_BINDLESSHANDLESAMPLER ? 100 : BindlessTextureType(symbol.type.builtInType);
+                paramAnnotations.annotations.set("BindlessHandleType", symbolAnnotation);
+            }
+            if (paramAnnotations.annotations.size !== 0)
+            {
+                annotations.set(constant.name, paramAnnotations);
+            }
+        }
+
+        if (type.builtInType === T.OP_BINDLESSHANDLESAMPLER)
+        {
+            const found = state.bindlessSamplers.findIndex(bs => bs.name === symbol);
+            if (found >= 0)
+            {
+                const sampler = new Sampler();
+                if (GetSamplerState(state, state.bindlessSamplers[found].definition, sampler))
+                {
+                    sampler.name = constant.name;
+                    stage.samplers.set((100 + found) & 0xff, sampler);
+                }
+            }
+        }
+
+        stage.constants.push(constant);
     }
     return true;
 }
@@ -3891,15 +3793,15 @@ function ExtractAnnotations(name, state, paramAnnotations, srgb, autoregister)
 }
 
 /**
- * Carbon's `CollectConstants( ParserState&, StageData&, ... )`: the
- * constants of every `GlobalsData` struct in the program.
+ * Carbon's `CollectStageConstants` (EffectCompilerMetal.cpp:3855-3877 at trinity e40de080c): the constants of every
+ * `GlobalsData` struct in the program.
  *
  * @param {ParserState} state The parse.
  * @param {StageInput} stage Receives the constants.
  * @param {CjsFxStdMap} annotations The effect's parameter annotations, by name.
  * @returns {boolean} False after an error.
  */
-function CollectConstants(state, stage, annotations)
+function CollectStageConstants(state, stage, annotations)
 {
     const root = state.GetTree();
     if (root)
@@ -3911,7 +3813,7 @@ function CollectConstants(state, stage, annotations)
             if (node && node.GetNodeType() === N.NT_STRUCT &&
                 node.GetSymbol() && node.GetSymbol().name.Equals__Chars("GlobalsData"))
             {
-                if (!CollectConstants__Node(state, stage, node, annotations))
+                if (!CollectStructConstants(state, stage, node, annotations))
                 {
                     return false;
                 }
@@ -4260,7 +4162,7 @@ function GetStageDataForNode(state, stage, functionHeader, annotations)
  */
 function GetStageData(state, stage, callNode, annotations)
 {
-    if (!CollectConstants(state, stage, annotations))
+    if (!CollectStageConstants(state, stage, annotations))
     {
         return false;
     }
@@ -4955,7 +4857,7 @@ export class EffectCompilerMetal
                         }
                     }
 
-                    // Carbon's defaultValuesStr is the string-table handle of
+                    // Carbon's defaultValuesPointer is the string-table handle of
                     // defaultValues; the writer makes it.
                     stage.source = os.GetString();
 
@@ -5023,7 +4925,7 @@ export {
     CollectFunctions, CollectGlobals, AssignDeviceSpaceToSymbols, AddUsedGlobalsAsFunctionParams,
     StripSemanticsInsideStucts, PatchMatrixRows, ParseShaderName, GetThreadGroupSize,
     RemapSystemSemanticsDXtoMetal, PatchShader, PrepareVertexFunction, PrepareFragmentFunction,
-    PrepareKernelFunction, AutoAssignRegisters, GetStageDataForNode, FillDefaults, ExtractAnnotations,
+    PrepareKernelFunction, AutoAssignRegisters, GetStageDataForNode, ExtractAnnotations,
     MakeEffectAnnotationFromSymbolAnnotation, callsTraceRay, ReplaceFloatModulo, ReadPassState
 };
 

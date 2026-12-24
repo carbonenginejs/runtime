@@ -6,7 +6,7 @@ import { ParameterAnnotation } from "./ParameterAnnotation.js";
 /**
  * What a stage binds: Carbon's `StageData`. Textures, samplers and UAVs are
  * keyed by register and saved in register order. `defaultValues` is the
- * packed default bytes of the constants; Carbon's `defaultValuesStr` is the
+ * packed default bytes of the constants; Carbon's `defaultValuesPointer` is the
  * string-table handle the writer creates for them, so it has no field here.
  */
 export class StageData

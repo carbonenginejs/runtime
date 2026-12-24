@@ -146,8 +146,8 @@ export class CjsFxHlslPacking
     /**
      * The layout of a struct over its used members only, in declaration order.
      * CollectGlobals' `GlobalsData` is laid out this way per stage, as Carbon's
-     * CollectConstants records only the members the stage uses
-     * (EffectCompilerMetal.cpp CollectConstants); the stage's constants, its
+     * CollectStructConstants records only the members the stage uses
+     * (EffectCompilerMetal.cpp); the stage's constants, its
      * default values and its WGSL reads all take their offsets from here.
      *
      * @param {import("../SymbolTable/Symbol.js").Symbol} structSymbol The struct's symbol, after MarkUsedSymbols for the stage.

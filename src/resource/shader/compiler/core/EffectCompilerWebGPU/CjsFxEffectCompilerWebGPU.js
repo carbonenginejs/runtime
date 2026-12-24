@@ -37,10 +37,11 @@ import {
     CollectFunctions, CollectGlobals, AssignDeviceSpaceToSymbols, AddUsedGlobalsAsFunctionParams,
     StripSemanticsInsideStucts, PatchMatrixRows, ParseShaderName, GetThreadGroupSize,
     RemapSystemSemanticsDXtoMetal, PatchShader, PrepareVertexFunction, PrepareFragmentFunction,
-    PrepareKernelFunction, AutoAssignRegisters, GetStageDataForNode, FillDefaults,
+    PrepareKernelFunction, AutoAssignRegisters, GetStageDataForNode,
     MakeEffectAnnotationFromSymbolAnnotation, callsTraceRay, ReplaceFloatModulo, ReadPassState,
     CjsFxWithMessages
 } from "../EffectCompilerMetal/EffectCompilerMetal.js";
+import { WriteConstantInitializer } from "../ShaderConstants.js";
 import { CjsFxHlslPacking } from "./CjsFxHlslPacking.js";
 import { CjsFxOutputWGSL } from "./CjsFxOutputWGSL.js";
 import { ASTNode } from "../ASTNode/ASTNode.js";
@@ -195,7 +196,7 @@ export class CjsFxEffectCompilerWebGPU
 
         PatchMatrixRows(state, state.GetTree());
 
-        // CollectGlobals' struct, found as Carbon's CollectConstants finds it.
+        // CollectGlobals' struct, found as Carbon's CollectStageConstants finds it.
         const globalsStructs = new Set();
         for (const node of state.GetTree().GetChildren())
         {
@@ -542,9 +543,9 @@ function KeepDeclaredRegisters(functions, globals)
 }
 
 /**
- * The stage's constants: Carbon's CollectConstants
- * (EffectCompilerMetal.cpp CollectConstants) with HLSL's cbuffer packing in
- * place of CalculateSizeAndOffset. A `Constant` per used member of the
+ * The stage's constants: Carbon's CollectStageConstants and CollectStructConstants
+ * (EffectCompilerMetal.cpp) with HLSL's cbuffer packing in place of
+ * CalculateSizeAndOffset. A `Constant` per used member of the
  * globals struct, its default value bytes (array elements at their
  * register stride) and its parameter annotations.
  *
@@ -560,7 +561,6 @@ function CollectConstants(state, stage, annotations, globalsStructs)
     {
         const layout = CjsFxHlslPacking.usedMembersLayout(structSymbol);
         const defaultValues = new Uint8Array(layout.size);
-        const view = new DataView(defaultValues.buffer);
         for (const memberNode of structSymbol.definition.GetChildren())
         {
             for (const childNode of memberNode.GetChildren())
@@ -610,28 +610,12 @@ function CollectConstants(state, stage, annotations, globalsStructs)
                 constant.isAutoregister = false;
 
                 const defaultValueNode = childNode.GetChildOrNull(1);
+                // Carbon's back-end-independent initializer writer (ShaderConstants, trinity 7809da632), with this
+                // layout's own array stride.
                 if (defaultValueNode)
                 {
-                    if (type.arrayDimensions === 0)
+                    if (!WriteConstantInitializer(state, defaultValueNode, type, new DataView(defaultValues.buffer, constant.offset), placed.stride))
                     {
-                        if (!FillDefaults(state, defaultValueNode, view, constant.offset, type))
-                        {
-                            return false;
-                        }
-                    }
-                    else if (type.arrayDimensions === 1)
-                    {
-                        for (let i = 0, n = defaultValueNode.GetChildrenCount(); i < n; ++i)
-                        {
-                            if (!FillDefaults(state, defaultValueNode.GetChild(i), view, constant.offset + i * placed.stride, type))
-                            {
-                                return false;
-                            }
-                        }
-                    }
-                    else
-                    {
-                        state.ShowMessage__Location(defaultValueNode.GetLocation(), ParserState.ErrorCode.EC_UNSUPPORTED_TYPE, type.ToString());
                         return false;
                     }
                 }
