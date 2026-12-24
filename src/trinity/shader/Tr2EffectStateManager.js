@@ -119,6 +119,12 @@ function ResetCurrentValues(values)
 /** Registered shader identities; the index is the handle. */
 const shaders = [];
 
+/**
+ * The handles of registered shaders keyed by stage type, bytecode length and hash, and sampler key, in registration
+ * order; a bucket's handles still compare their bytes, so a hash collision cannot merge two shaders.
+ */
+const shaderBuckets = new Map();
+
 /** Registered shader programs; the index is the handle. */
 const shaderPrograms = [];
 
@@ -320,6 +326,22 @@ function isSameBytecode(first, second)
     if (first[index] !== second[index]) return false;
   }
   return true;
+}
+
+/**
+ * The 32-bit FNV-1a hash of a stage body, for the shader buckets.
+ *
+ * @param {Uint8Array} bytecode The stage body.
+ * @returns {number} The hash.
+ */
+function hashBytecode(bytecode)
+{
+  let hash = 0x811c9dc5;
+  for (let index = 0; index < bytecode.length; index += 1)
+  {
+    hash = Math.imul(hash ^ bytecode[index], 0x01000193);
+  }
+  return hash >>> 0;
 }
 
 /**
@@ -560,13 +582,20 @@ export class Tr2EffectStateManager
     // pass's block.
     const samplerKey = signature ? `${samplerSignatureKey(signature.samplers)}|${backendBlockKey(signature.backendBlock)}` : "[]|";
 
-    for (let handle = 0; handle < shaders.length; handle += 1)
+    // Fix (Tr2EffectStateManager.cpp:466-497; Carbon known defect CE-472): Carbon compares a new shader with every
+    // registered one of its type, by size and a memcmp of the whole body, so each registration costs more as shaders
+    // accumulate; the port looks the candidates up by type, length, a hash of the bytes and the sampler key, and
+    // compares only those. The handle found is the one the scan found: the earliest registered match.
+    const bucketKey = `${type}|${bytecode.length}|${hashBytecode(bytecode)}|${samplerKey}`;
+    let bucket = shaderBuckets.get(bucketKey);
+    if (bucket === undefined)
     {
-      const existing = shaders[handle];
-      if (existing.stageType !== type) continue;
-      if (!isSameBytecode(existing.bytecode, bytecode)) continue;
-      if (existing.samplerKey !== samplerKey) continue;
-      return handle;
+      bucket = [];
+      shaderBuckets.set(bucketKey, bucket);
+    }
+    for (let index = 0; index < bucket.length; index += 1)
+    {
+      if (isSameBytecode(shaders[bucket[index]].bytecode, bytecode)) return bucket[index];
     }
 
     // THE SIGNATURE IS KEPT, not just its sampler key. The key is the identity
@@ -575,7 +604,9 @@ export class Tr2EffectStateManager
     // to create a shader object, and dropping it here made the row unable to
     // produce one. Carbon does not face this: its row holds the created
     // Tr2ShaderAL, which carries the signature already.
-    return shaders.push({ stageType: type, bytecode, samplerKey, signature, shaderPath }) - 1;
+    const handle = shaders.push({ stageType: type, bytecode, samplerKey, signature, shaderPath }) - 1;
+    bucket.push(handle);
+    return handle;
   }
 
   /**
@@ -1061,6 +1092,7 @@ export class Tr2EffectStateManager
     realizedShaderProgramMaps.clear();
 
     shaders.length = 0;
+    shaderBuckets.clear();
     shaderPrograms.length = 0;
     renderStateSetups.length = RenderingMode.RM_COUNT;
   }
@@ -2049,8 +2081,9 @@ export class Tr2EffectStateManager
     shaderObjects.set(this._renderContext, realizedShaders);
     realizedShaderMaps.add(realizedShaders);
 
-    for (const shaderHandle of shaderPrograms[handle].shaderHandles)
+    for (let i = 0; i < shaderPrograms[handle].shaderHandles.length; i++)
     {
+      const shaderHandle = shaderPrograms[handle].shaderHandles[i];
       let stage = realizedShaders.get(shaderHandle) ?? null;
 
       if (!stage)
