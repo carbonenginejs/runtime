@@ -75,7 +75,8 @@ function closure(entry)
 
 const shown = file => relative(SOURCE, file).split(sep).join("/");
 
-const formats = [ "resource/formats", "blue/formats", "resource/codecs" ].flatMap(folder =>
+// Blue's object readers and writers import Blue, so they are not standalone.
+const formats = [ "resource/formats", "resource/codecs" ].flatMap(folder =>
   readdirSync(join(SOURCE, folder))
     .filter(name => existsSync(join(SOURCE, folder, name, "index.js")))
     .map(name => `${folder}/${name}`));
