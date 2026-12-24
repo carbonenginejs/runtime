@@ -335,10 +335,10 @@ export class BlueOS extends IBlueOS
    *   epoch lets pages, workers and the server exchange times without
    *   offsets. Differences are unchanged. Carbon's own TimeIsUTC reads values
    *   this small as stopwatch time, so TimeAsDouble keeps full precision
-   *   (CcpTime.cpp:219-246, :271-286). UTC is `TimeToFileTime` in CcpTime.
+   *   (CcpTime.cpp:219-246, :271-286). UTC is `CcpTime.timeToFileTime`.
    * - There is no server-sync adjustment, and the host clock is anchored at
-   *   construction. The performance.now path avoids later wallclock
-   *   adjustments; the Date.now fallback can move backwards.
+   *   construction. It reads performance.now, which later wallclock
+   *   adjustments do not move.
    *
    * @adapted Uses the shared runtime epoch rather than absolute FILETIME.
    * @returns {number} Blue ticks since the runtime epoch.

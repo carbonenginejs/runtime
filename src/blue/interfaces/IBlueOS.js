@@ -25,7 +25,7 @@ import { IRoot } from "#exposure/IRoot";
 // so every Be::Time in this runtime counts the same ticks from 2026-01-01 UTC
 // instead (`BLUE_EPOCH_UNIX_MS` in CcpTime): `GetActualTime`,
 // `GetCurrentFrameTime` and `OnTick`'s `realTime` / `simTime` all share that
-// one zero, exact to 100 nanoseconds until 2054, and `TimeToFileTime` converts
+// one zero, exact to 100 nanoseconds until 2054, and `CcpTime.timeToFileTime` converts
 // to Carbon's absolute value where UTC is needed.
 //
 // The error, startup-argument and process-control half of this interface is

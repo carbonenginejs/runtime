@@ -38,7 +38,7 @@ export class CcpTime
    * workers and the server exchange times without offsets. TimeIsUTC reads these
    * values as stopwatch time, so TimeAsDouble keeps their full precision.
    * TimeAsDateTime and TimeFromDateTime keep Carbon's absolute FILETIME: convert
-   * at that boundary with TimeToFileTime / TimeFromFileTime.
+   * at that boundary with timeToFileTime / timeFromFileTime.
    */
   static BLUE_EPOCH_UNIX_MS = Date.UTC(2026, 0, 1);
 
