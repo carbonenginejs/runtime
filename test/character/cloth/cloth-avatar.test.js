@@ -1,7 +1,7 @@
 // The avatar's cloth build on shipped content: a female avatar puts on skirtmilf01 with a cloth row naming its
 // SkirtShape mesh. The edit makes a cloth actor in the garment's slot, the model stops drawing the mesh, the bake packs
 // the helper weights, the avatar shows the actor as clothMeshes, and the interior scene's update and the decal list
-// draw it.
+// draw it. The cloth mesh's area effects take the CLOTH_JOINTS_RING option.
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -191,6 +191,11 @@ test("putting on a skirt the catalogue names as cloth makes its actor, which the
     assert.equal(mesh.name, "SkirtShape");
     assert.equal(mesh.display, false, "the model no longer draws the cloth mesh");
     assert.ok(Array.from(avatar.visualModel.GetMeshes()).includes(mesh), "it stays in the model, so the morph step bakes it");
+    // Every area's effect takes the bone ring permutation, which the V5 entries declare and the interior scene's shipped
+    // effects, drawn here, do not; the decal list below still draws the skirt with them.
+    const areas = Array.from(mesh.GetAllAreas());
+    assert.ok(areas.length >= 1);
+    for (const area of areas) assert.equal(area.effect.GetOption("CLOTH_JOINTS"), "CLOTH_JOINTS_RING", `${area.name}'s effect`);
     assert.equal(actor.clothingRes.IsLoading(), false, "the factory had its cloth prepared before the build");
     assert.ok(overrides.some(entry => entry.count === 4 * actor.clothingRes.GetAsset().vertexCount), "the bake packed the helper weights");
 

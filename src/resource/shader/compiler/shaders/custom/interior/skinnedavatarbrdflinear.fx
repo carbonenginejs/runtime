@@ -18,6 +18,9 @@
 // For the effect's areas outside a character's transparent list: Main writes alpha 1 (AvatarSpaceEntry.fxh),
 // which Tr2SSSSS reads. Its transparent-list areas take skinnedavatarbrdflinear_transparent.fx, which writes the shipped alpha.
 
+// Not in the shipped effect: a garment's cloth area takes CLOTH_JOINTS_RING, which reads its joints from the bone ring (SkinVertex.fxh).
+#pragma permutation(CLOTH_JOINTS, values=(CLOTH_JOINTS_CONSTANTS, CLOTH_JOINTS_RING))
+
 #include "../../carbon/include/Carbon/SpaceScene/PerSceneData.fxh"
 #include "../../carbon/include/Carbon/Math.fxh"
 #include "SpaceObjectLighting.fxh"

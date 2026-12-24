@@ -15,6 +15,7 @@ import { Tr2RenderReason } from "../../trinity/generated/trinityCore/enums.js";
 import { EveSpaceObject2 } from "../../trinity/eve/spaceObject/EveSpaceObject2.js";
 import { Tr2Renderer } from "../../trinity/core/Tr2Renderer.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../../trinity/core/context/Tr2RenderContext.js";
+import { Tr2RingBuffer, Tr2RingBufferOffsets } from "../../trinity/core/device/Tr2RingBuffer/index.js";
 import { CreateLodAllocations } from "../../trinity/core/mesh/TriGeometryResAllocations.js";
 import { TriRenderBatchAccumulator } from "../../trinity/core/batch/TriRenderBatch/TriRenderBatchAccumulator.js";
 import { Tr2RenderBatch } from "../../trinity/core/batch/TriRenderBatch/Tr2RenderBatch.js";
@@ -46,7 +47,8 @@ const SHADOW_TECHNIQUE = "Shadow";
  * (`SetShaderData`). Its batches reverse their winding while that world transform is mirrored. It walks the model's
  * areas itself, as `Tr2IntSkinnedObject::GetBatches` does with its own per-area data (Tr2IntSkinnedObject.cpp:195-313),
  * and the areas of the dynamic's simulated garments (`clothMeshes`), which its holder's cloth scene steps, as that
- * method gathered them (`_CommitCloth`).
+ * method gathered them (`_CommitCloth`). Each garment's helper joints go into the space scene's bone ring once an
+ * update (`_UploadClothJoints`), through a ring cursor it keeps for the garment, as `EveChildMesh` uploads its bones.
  *
  * It does two more things the dynamic does not do itself:
  * - Each character's transparent batches are committed in the reverse of the order of its areas, the legacy Incarna
@@ -104,6 +106,9 @@ export class CjsSpaceInteriorDynamicRenderable extends EveSpaceObjectChild
   /** Each drawn area's data, by area, kept from frame to frame (`_CommitAreas`). */
   _areaData = new WeakMap();
 
+  /** Each simulated garment's ring cursor, by garment, kept from frame to frame (`_UploadClothJoints`), as `EveChildMesh::m_boneOffsets`. */
+  _clothBoneOffsets = new WeakMap();
+
   /**
    * Binds its holder, its owner, and the dynamic it draws; nulls unbind them. Its next update starts both frames of the
    * pose afresh. Modelled on: EveSwarmRenderable::InitializeRenderable (EveSwarm.cpp:109-113).
@@ -124,6 +129,8 @@ export class CjsSpaceInteriorDynamicRenderable extends EveSpaceObjectChild
    * transform and palette under the holder's world transform, its parameters' local-to-world transform. A mirrored world
    * transform reverses the winding, as `EveChildMesh::UpdateSyncronous` sets `m_reverseWinding = IsMirrored(
    * m_worldTransform )` (EveChildMesh.cpp:990; IsMirrored, Utilities/MatrixUtils.cpp:28-31: a negative determinant).
+   * Its garments' helper joints, which the holder's cloth scene has just computed, go into the bone ring
+   * (`_UploadClothJoints`).
    *
    * @param {object} _updateContext The frame's EveUpdateContext.
    * @param {EveChildUpdateParams} params Its holder's child parameters.
@@ -134,6 +141,7 @@ export class CjsSpaceInteriorDynamicRenderable extends EveSpaceObjectChild
     const dynamic = this.dynamic, parentTransform = params.localToWorldTransform;
     this._perObjectData.Update(parentTransform, dynamic.GetSkinningTransform(), dynamic.GetSkinningMatrices());
     this._reverseWinding = mat4.determinant(this._perObjectData.worldTransform) < 0;
+    this._UploadClothJoints();
 
     // The sphere the shadow test takes: the dynamic's box, in the holder's space, under the holder's transform.
     const { vec3_0, vec3_1 } = CjsSpaceInteriorDynamicRenderable.scratch, sphere = this._worldBoundingSphere;
@@ -143,6 +151,36 @@ export class CjsSpaceInteriorDynamicRenderable extends EveSpaceObjectChild
       sph3.transformMat4(sphere, sphere, parentTransform);
     }
     else sphere[3] = 0;
+  }
+
+  /**
+   * Uploads each simulated garment's helper joints into the space scene's bone ring, once an update, through the ring
+   * cursor it keeps for the garment: the cursor rolls this frame's offset into last frame's, as
+   * `EveChildMesh::UpdateAsyncronous` rolls its own (EveChildMesh.cpp:976), then takes the joints, as
+   * `EveChildMesh::GetPerObjectData` uploads its bones (cpp:896-900). Every pass of the frame then commits the same
+   * offsets (`_CommitCloth`). An actor whose garment is not made yet uploads nothing.
+   *
+   * Modelled on: EveChildMesh::GetPerObjectData (trinity/trinity/Eve/SpaceObject/Children/EveChildMesh.cpp:896-900)
+   * @adapted uploads once an update, from UpdateSyncronous, where EveChildMesh uploads as its per-object data is
+   *   gathered and its cursor drops the frame's later uploads: the per-object data here is the character's, which its
+   *   garments share.
+   * @returns {void}
+   */
+  _UploadClothJoints()
+  {
+    const clothMeshes = this.dynamic.clothMeshes;
+    if (clothMeshes.length === 0) return;
+
+    const ring = Tr2RingBuffer.GetInstance("Float4x3", 48, Tr2RenderContext_GetMainThreadRenderContext());
+    for (let i = 0; i < clothMeshes.length; i++)
+    {
+      const garment = clothMeshes[i].GetApexRenderable();
+      if (garment === null) continue;
+      let offsets = this._clothBoneOffsets.get(garment);
+      if (offsets === undefined) this._clothBoneOffsets.set(garment, offsets = new Tr2RingBufferOffsets()); // alloc: once a garment, as EveChildMesh holds its cursor by value
+      offsets.AdvanceFrame();
+      offsets.UploadTransforms(ring, garment.joints, garment.joints.length / 12);
+    }
   }
 
   /**
@@ -319,12 +357,17 @@ export class CjsSpaceInteriorDynamicRenderable extends EveSpaceObjectChild
    * simulated cloth, in the decal, decal pre-pass, transparent, depth-normal and depth lists (Interior/
    * Tr2IntSkinnedObject.cpp:236-246 at trinity dbc510a98~1): each garment's areas for the list
    * (`Tr2ClothingActor.areaList`), skinned with its helper joints, as `Tr2ApexRenderer::renderResource` commits a
-   * garment that has bones (Apex/Tr2ApexRenderer.cpp:1078-1102 at trinity dbc510a98~1).
+   * garment that has bones (Apex/Tr2ApexRenderer.cpp:1078-1102 at trinity dbc510a98~1). Each area also takes where
+   * the garment's joints sit in the bone ring, this frame's and last frame's (`_UploadClothJoints`), which the V5
+   * entries' `CLOTH_JOINTS_RING` permutation reads; on a backend with a bone block it takes the joints as that block
+   * and reads both frames from its start, as `EveChildMesh::GetPerObjectData` hands its bones over
+   * (Eve/SpaceObject/Children/EveChildMesh.cpp:896-900).
    *
    * @adapted each area's data is the space pair the V5 entries read, as `_CommitAreas` commits the model's, where
-   *   `Tr2ClothingActor.renderResource` commits the interior's; a garment keeps no joints from the frame before, so
-   *   its helper joints stand for last frame's too and the velocity map carries the object's motion, not the cloth's
-   *   own. The winding follows the world transform, as the model's areas do.
+   *   `Tr2ClothingActor.renderResource` commits the interior's; its joint registers also hold the helper joints, this
+   *   frame's standing for last frame's, for an effect drawn with `CLOTH_JOINTS_CONSTANTS`; a bone block holds this
+   *   frame's alone, so they stand for last frame's there too. The winding follows the world transform, as the model's
+   *   areas do.
    * @param {TriRenderBatchAccumulator} batches The accumulator.
    * @param {number} batchType A TriBatchType.
    * @param {CjsSpaceInteriorPerObjectData} perObjectData This renderable's per-object data.
@@ -342,6 +385,8 @@ export class CjsSpaceInteriorDynamicRenderable extends EveSpaceObjectChild
       && batchType !== TriBatchType.TRIBATCHTYPE_DEPTH) return;
 
     const batch_0 = CjsSpaceInteriorDynamicRenderable.scratch.batch_0;
+    // A bone block is per object, so both frames' joints read from its start.
+    const blockCapacity = Tr2RenderContext_GetMainThreadRenderContext().GetCaps().BONE_BLOCK_CAPACITY;
     for (let i = 0; i < clothMeshes.length; i++)
     {
       const actor = clothMeshes[i], garment = actor.GetApexRenderable();
@@ -355,7 +400,8 @@ export class CjsSpaceInteriorDynamicRenderable extends EveSpaceObjectChild
       // The morph step allocated the mesh's geometry when it baked it (`CjsAvatarBuildMorph.bakeMesh`).
       if (!lod || !lod.allocationsValid) continue;
 
-      const joints = garment.joints, count = joints.length / 12;
+      const joints = garment.joints, count = joints.length / 12, offsets = this._clothBoneOffsets.get(garment);
+      const current = blockCapacity ? 0 : offsets.GetCurrentFrameOffset(), previous = blockCapacity ? 0 : offsets.GetPreviousFrameOffset();
       for (let areaIndex = 0; areaIndex < areas.length; areaIndex++)
       {
         const area = areas[areaIndex];
@@ -366,6 +412,8 @@ export class CjsSpaceInteriorDynamicRenderable extends EveSpaceObjectChild
         data.SetUserData(perObjectData.GetUserData());
         data.SetJointCount(count);
         for (let joint = 0; joint < count; joint++) data.SetJointTransform(joint, joints, joints, 12 * joint);
+        data.SetBoneOffsets(current, previous, count);
+        if (blockCapacity) data.SetBoneBlock(joints, count, blockCapacity, "CjsSpaceInteriorDynamicRenderable");
         data.SetPerObjectData(perObjectData);
 
         const batch = mesh.CreateGeometryBatch(geometry, area, data, this._reverseWinding, lod, batch_0);

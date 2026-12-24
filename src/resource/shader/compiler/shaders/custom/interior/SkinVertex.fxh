@@ -15,6 +15,16 @@
 //   registers hold the world transform's rows (translation in the fourth);
 // - float4 TransformUV0, the material's texture-coordinate transform.
 //
+// The entries a garment's cloth area draws with also declare, as their first pragma,
+// #pragma permutation(CLOTH_JOINTS, values=(CLOTH_JOINTS_CONSTANTS, CLOTH_JOINTS_RING)).
+// With CLOTH_JOINTS_RING the joints are read from the space scene's bone ring, BoneTransforms, at
+// this frame's offset in PerObjectVS._reserved[0].x and last frame's in .y, as EveChildMesh's
+// skinned shaders read theirs at the offsets in its vertex data (EveChildMesh.cpp:896-900); on
+// WebGL2 the ring is the draw's bone block and both offsets are 0. A ring joint's three rows are
+// the three registers the joint fills in JointMat, so the joint is the same matrix. With
+// CLOTH_JOINTS_CONSTANTS, and in the entries without the permutation, they are read from JointMat
+// and JointMatLast.
+//
 // The shipped skinning, kept as it is:
 // - all four joints are blended, each scaled by its weight as given; the weights are not
 //   normalised;
@@ -87,6 +97,43 @@ float4x3 SkinBlend( float4x3 joint0, float4x3 joint1, float4x3 joint2, float4x3 
     return joint0 * weights.x + joint1 * weights.y + joint2 * weights.z + joint3 * weights.w;
 }
 
+#if defined( CLOTH_JOINTS ) && CLOTH_JOINTS == CLOTH_JOINTS_RING
+
+// Not in the shipped stage: a cloth area's joints from the bone ring, as EveChildMesh's are.
+// One joint: three rows with the translation in w, 48 bytes, as mesh/Skinning.fxh declares it.
+struct BoneTransform
+{
+    float4 row0;
+    float4 row1;
+    float4 row2;
+};
+
+StructuredBuffer<BoneTransform> BoneTransforms : register( t0 );
+
+// Joint index of the rows from offset: its three rows are the registers it fills in JointMat, so it is that
+// element.
+float4x3 GetRingJoint( uint offset, uint index )
+{
+    BoneTransform bone = BoneTransforms[offset + index];
+    return transpose( float3x4( bone.row0, bone.row1, bone.row2 ) );
+}
+
+// The four joints the vertex names, blended, from this frame's rows.
+float4x3 SkinBlendJoints( uint4 indices, float4 weights )
+{
+    uint offset = uint( PerObjectVS._reserved[0].x );
+    return SkinBlend( GetRingJoint( offset, indices.x ), GetRingJoint( offset, indices.y ), GetRingJoint( offset, indices.z ), GetRingJoint( offset, indices.w ), weights );
+}
+
+// The same of last frame's rows, for the velocity map.
+float4x3 SkinBlendJointsLast( uint4 indices, float4 weights )
+{
+    uint offset = uint( PerObjectVS._reserved[0].y );
+    return SkinBlend( GetRingJoint( offset, indices.x ), GetRingJoint( offset, indices.y ), GetRingJoint( offset, indices.z ), GetRingJoint( offset, indices.w ), weights );
+}
+
+#else
+
 // The four joints the vertex names, blended. They are read from the constant
 // buffer here rather than passed as an array, which the printers copy whole.
 float4x3 SkinBlendJoints( uint4 indices, float4 weights )
@@ -99,6 +146,8 @@ float4x3 SkinBlendJointsLast( uint4 indices, float4 weights )
 {
     return SkinBlend( PerObjectVS.JointMatLast[indices.x], PerObjectVS.JointMatLast[indices.y], PerObjectVS.JointMatLast[indices.z], PerObjectVS.JointMatLast[indices.w], weights );
 }
+
+#endif
 
 // A local position skinned by the blended joints and placed by the world transform. The world
 // transform's registers hold its rows, so with default packing it multiplies from the left.

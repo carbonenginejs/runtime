@@ -12,9 +12,11 @@
 // matrix rows as registers (Tr2PerObjectData.cpp:102, :171). WorldPos (register 211) is left out; nothing
 // reads it. Carbon also writes its mirror matrix at register
 // TR2_MAX_BONES_PER_MESHAREA * 3 + 5 = 212 (Tr2PerObjectData.cpp:103, :118,
-// :128-133), so registers 211-215 are kept free, and last frame's joints and
+// :128-133), so registers 211-215 are kept from Carbon's writes, and last frame's joints and
 // world transform, for the velocity map, follow at 216-422 and 423-426. The
-// vertex buffer is 427 registers (6832 bytes).
+// vertex buffer is 427 registers (6832 bytes). Register 211 holds a cloth area's
+// bone ring offsets, this frame's, last frame's and the joint count, which the
+// CLOTH_JOINTS_RING permutation reads (SkinVertex.fxh).
 //
 // Because the world matrices hold Carbon's rows, a position goes through them
 // as mul( WorldMat, float4( position, 1.0 ) ), and a joint as
@@ -32,7 +34,8 @@ struct CharacterSkinnedObjectDataVS
     // As InteriorSkinnedObjectDataVS: each joint a column-major 4x3, three registers.
     column_major float4x3 JointMat[69];
     float4x4 WorldMat;
-    // Registers 211-215: Carbon's WorldPos and mirror matrix, not read.
+    // Registers 211-215: Carbon's WorldPos and mirror matrix, not read. A cloth area's bone ring
+    // offsets in _reserved[0]: this frame's, last frame's and the joint count.
     float4 _reserved[5];
     // Last frame's JointMat and WorldMat, in the same forms.
     column_major float4x3 JointMatLast[69];

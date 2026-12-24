@@ -29,8 +29,8 @@ export class CjsAvatarBuildCloth
   /**
    * Makes the cloth actor for each built garment whose model the catalogue names as cloth: the named mesh, shown,
    * leaves the model's draw (`display` false) and is the actor's to draw (`Tr2ClothingActor.SetMesh`), with the mesh's
-   * areas' effects as the actor's (opaque, depth and depth-normal; transparent where the mesh has no opaque area), and
-   * the actor loads its cloth data from the mesh's cloth path. The actor joins the garment's slot, which ends it with
+   * areas' effects as the actor's (opaque, depth and depth-normal; transparent where the mesh has no opaque area), each
+   * taking the bone ring option (`setupEffects`), and the actor loads its cloth data from the mesh's cloth path. The actor joins the garment's slot, which ends it with
    * the slot.
    * @param {CjsAvatarBuildData} data What the factory read for the build: the parts and the cloth rows.
    * @param {CjsAvatarDataBuildStep} step The step.
@@ -62,7 +62,10 @@ export class CjsAvatarBuildCloth
   /**
    * A cloth actor's effects from its mesh's areas: the first opaque area's as `effect`, else the first transparent
    * area's with `useTransparentBatches`; the first depth area's and depth-normal area's as `depthEffect` and
-   * `depthNormalEffect`.
+   * `depthNormalEffect`. Every area's effect takes `CLOTH_JOINTS_RING`, so the V5 entries a space interior draws the
+   * garment with read its helper joints from the bone ring (`CjsSpaceInteriorDynamicRenderable._UploadClothJoints`). An
+   * effect without the permutation, as the interior scene's are, ignores the option, as `Tr2EffectRes.GetShader` reads
+   * only the options its permutations name (Resources/Tr2EffectRes.cpp:66-113).
    * @param {Tr2ClothingActor} actor The actor.
    * @param {Tr2Mesh} mesh Its mesh.
    * @returns {void}
@@ -83,6 +86,10 @@ export class CjsAvatarBuildCloth
     }
     actor.depthEffect = first(TriBatchType.TRIBATCHTYPE_DEPTH);
     actor.depthNormalEffect = first(TriBatchType.TRIBATCHTYPE_DEPTHNORMAL);
+    for (const area of mesh.GetAllAreas())
+    {
+      if (area.effect !== null) area.effect.SetOption("CLOTH_JOINTS", "CLOTH_JOINTS_RING");
+    }
   }
 
   /**

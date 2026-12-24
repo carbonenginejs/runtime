@@ -13,8 +13,9 @@ import { TR2_MAX_BONES_PER_MESHAREA } from "../trinity/trinityCore/Tr2PerObjectD
  * Carbon's skinned area asks its object (Tr2PerObjectData.cpp:147-182).
  *
  * The vertex block is `CharacterSkinnedObjectDataVS`, 427 registers: joints from register 0, the world transform at
- * 207, registers 211-215 free (Carbon's WorldPos and mirror matrix), last frame's joints from 216 and its world
- * transform at 423. The last frame's pair feeds the velocity map.
+ * 207, registers 211-215 kept from Carbon's WorldPos and mirror matrix, of which 211 holds a cloth area's bone ring
+ * offsets (`CjsSpaceInteriorPerAreaData.SetBoneOffsets`), last frame's joints from 216 and its world transform at 423.
+ * The last frame's pair feeds the velocity map.
  *
  * Its renderable advances it once per update, so the depth, opaque, transparent and pick passes of a frame see the
  * same pair of poses, and copies in the SH lighting the holder received, as `EveSwarmRenderable` copies its swarm's.
@@ -30,6 +31,9 @@ export class CjsSpaceInteriorPerObjectData extends Tr2PerObjectData
 {
   /** Float offset of the world transform in the vertex block, register 207. */
   static WORLD = TR2_MAX_BONES_PER_MESHAREA * 12;
+
+  /** Float offset of the bone ring offsets in the vertex block, register 211 (`_reserved[0]`): this frame's, last frame's and the joint count. */
+  static BONE_OFFSETS = CjsSpaceInteriorPerObjectData.WORLD + 16;
 
   /** Float offset of last frame's joints in the vertex block, register 216. */
   static JOINTS_LAST = (TR2_MAX_BONES_PER_MESHAREA * 3 + 9) * 4;
