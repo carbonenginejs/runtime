@@ -276,7 +276,7 @@ test("ordinary readiness retries a failed forced material refresh instead of acc
     assert.ok(path.endsWith("/materials/wreck.black"));
     materialReads++;
     if (materialReads === 2) throw new Error("forced material temporarily unavailable");
-    return { name: "wreck", parameters: [{ name: "Color", value: [materialReads, 0, 0, 1] }] };
+    return material({ name: "wreck", parameters: [{ name: "Color", value: [materialReads, 0, 0, 1] }] });
   } } }));
   const builder = (await sof.GetSofLibraryBuilder());
   await builder.EnsureGeneric();

@@ -1,8 +1,14 @@
 import { meta } from "#schema";
 import { normalizeResourcePath } from "#utils/path";
+import { isPlainObject } from "#exposure/type";
 import { EveSOFData } from "./EveSOFData.js";
 import { EveSOFDataFaction } from "./faction/EveSOFDataFaction.js";
 import { EveSOFDataGeneric } from "./generic/EveSOFDataGeneric.js";
+import { EveSOFDataHull } from "./hull/EveSOFDataHull.js";
+import { EveSOFDataLayout } from "./layout/EveSOFDataLayout.js";
+import { EveSOFDataPattern } from "./pattern/EveSOFDataPattern.js";
+import { EveSOFDataRace } from "./race/EveSOFDataRace.js";
+import { EveSOFDataMaterial } from "./shared/EveSOFDataMaterial.js";
 import * as CcpLog from "#logging";
 import { blue } from "#blue";
 
@@ -17,32 +23,38 @@ const CATALOGS = {
   hull: {
     directory: "hulls",
     has: "HasHullData",
-    update: "UpdateHull"
+    update: "UpdateHull",
+    type: EveSOFDataHull
   },
   faction: {
     directory: "factions",
     has: "HasFactionData",
-    update: "UpdateFaction"
+    update: "UpdateFaction",
+    type: EveSOFDataFaction
   },
   race: {
     directory: "races",
     has: "HasRaceData",
-    update: "UpdateRace"
+    update: "UpdateRace",
+    type: EveSOFDataRace
   },
   material: {
     directory: "materials",
     has: "HasMaterialData",
-    update: "UpdateMaterial"
+    update: "UpdateMaterial",
+    type: EveSOFDataMaterial
   },
   pattern: {
     directory: "patterns",
     has: "HasPatternData",
-    update: "UpdatePattern"
+    update: "UpdatePattern",
+    type: EveSOFDataPattern
   },
   layout: {
     directory: "layouts",
     has: "HasLayoutData",
-    update: "UpdateLayout"
+    update: "UpdateLayout",
+    type: EveSOFDataLayout
   }
 };
 
@@ -157,7 +169,8 @@ export class CjsSofLibraryBuilder
    * @param {EveSOFDataMgr} options.dataMgr The manager receiving each record.
    * @param {object|null} [options.data=null] A partial catalogue to start from.
    * @param {Function|null} [options.source=null] `(path, context) => Promise<object>` answering the object a file
-   *   holds; null reads through `blue.resMan.LoadObject`.
+   *   holds, or its plain values, which are built through the record's class; null reads through
+   *   `blue.resMan.LoadObject`.
    * @param {string} [options.basePath] The space-object-factory folder.
    * @param {Function|null} [options.exists=null] The SOF data existence probe (see the class comment).
    * @param {object|null} [options.paths=null] The paths service ListRecordNames lists folders through; null is `blue.paths`.
@@ -214,7 +227,8 @@ export class CjsSofLibraryBuilder
    * Custom: async readiness is rechecked because a partial source may omit
    * materials referenced by generic data.
    *
-   * @param {object} data An EveSOFData-shaped catalogue: an array per record kind and a `generic` record.
+   * @param {object} data An EveSOFData-shaped catalogue: an array per record kind and a `generic` record. A record
+   *   given as plain values is built through its class.
    * @returns {this} This builder.
    */
   SetData(data)
@@ -232,9 +246,9 @@ export class CjsSofLibraryBuilder
       {
         throw new TypeError(`CjsSofLibraryBuilder data.${kind} must be an array.`);
       }
-      catalog[kind] = values.slice();
+      catalog[kind] = values.map(value => buildRecord(CATALOGS[kind].type, value));
     }
-    catalog.generic = data.generic ?? null;
+    catalog.generic = data.generic ? buildRecord(EveSOFDataGeneric, data.generic) : null;
     if (!catalog.generic)
     {
       throw new TypeError("CjsSofLibraryBuilder data requires generic SOF data.");
@@ -771,7 +785,8 @@ export class CjsSofLibraryBuilder
       const value = await normalizeSofObject(await this._readObject(path, context), path);
       if (revision !== this._dataRevision) throw new Error(`SOF catalog replaced while loading: ${path}`);
       this._loadErrors.delete(path);
-      return value;
+      if (value === null) return null;
+      return buildRecord(context.kind === "generic" ? EveSOFDataGeneric : CATALOGS[context.kind].type, value);
     }
     catch (error)
     {
@@ -806,6 +821,20 @@ async function normalizeSofObject(value, path)
     throw new TypeError(`SOF catalog source returned no object for ${path}`);
   }
   return value;
+}
+
+/**
+ * A record as SOF keeps it. Plain values, as a source or a caller hands them in, are built through the record's class,
+ * so the fields they leave out keep the class's defaults, as resMan's LoadObject builds a record from its file
+ * (EveSOFDataMgr.cpp:592-610). A built record is kept as it is.
+ *
+ * @param {Function} type The record's class.
+ * @param {object} value The record, or its plain values.
+ * @returns {object} The record.
+ */
+function buildRecord(type, value)
+{
+  return isPlainObject(value) ? type.from(value) : value;
 }
 
 function normalizeNamedRequest(kind, nameOrPath, basePath)

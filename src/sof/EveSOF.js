@@ -37,6 +37,8 @@ import { TrinityTelemetryCategory } from "../global/statistics/trinityTelemetryC
 import { EveSOFDNA } from "./EveSOFDNA.js";
 import { EveSOFDataMgr } from "./EveSOFDataMgr.js";
 import { CjsSofLibraryBuilder } from "./CjsSofLibraryBuilder.js";
+import { EveSOFData } from "./EveSOFData.js";
+import { isPlainObject } from "#exposure/type";
 import { planSofLayouts } from "./SofLayoutRandom.js";
 import { SofValuesBuilder } from "./SofValuesBuilder.js";
 import { AddSharedMeshes, ApplyChildPartTags, ApplyInstanceData, IsModelValuesRoot, TakeInstanceData, WithoutChildPartTags } from "./sofValues.js";
@@ -1200,7 +1202,8 @@ export class EveSOF extends IRoot
    * (`Create`, not `from`: `from` is the graph root's construction door.)
    *
    * @param {object} [source={}] The factory's inputs.
-   * @param {object} source.data The EveSOFData catalog object resMan loaded from data.black.
+   * @param {object} source.data The EveSOFData catalog object resMan loaded from data.black, or its plain values,
+   *   which are built through EveSOFData so the fields they leave out keep their class defaults.
    * @param {Array<string>|Function|Set<string>|Map<string, *>|null} [source.resFileIndex] An optional res file list,
    *   given to `Register` as `resFileIndex`.
    * @returns {Promise<EveSOF>} A new factory holding the catalog.
@@ -1217,7 +1220,7 @@ export class EveSOF extends IRoot
       throw new TypeError("EveSOF.Create takes the catalog object, not bytes: load data.black through resMan (LoadObject)");
     }
     const sof = new EveSOF();
-    if (!sof.dataMgr.SetData(data))
+    if (!sof.dataMgr.SetData(isPlainObject(data) ? EveSOFData.from(data) : data))
     {
       throw new TypeError("EveSOF.Create could not ingest the sof catalog");
     }
