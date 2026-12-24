@@ -108,6 +108,32 @@ const TRANSPARENT_CENTER = vec3.create();
 const SECONDARY_AABB_MIN = vec3.create();
 const SECONDARY_AABB_MAX = vec3.create();
 const BOUNDING_CENTER_SCRATCH = vec3.create();
+/** EnsureChildLocatorMerged's scratch: the identity handed to the children, and one locator's transforms. */
+const LOCATOR_IDENTITY_SCRATCH = mat4.create();
+const LOCATOR_TRANSFORM_SCRATCH = mat4.create();
+const LOCATOR_TRANSFORMED_SCRATCH = mat4.create();
+
+// The record fields the per-frame steps write and read, at their offsets, as Carbon assigns m_vsData / m_psData fields.
+const VS_WORLD = RawData.FieldOffset("EveSpaceObjectVSData", "worldTransform");
+const VS_WORLD_LAST = RawData.FieldOffset("EveSpaceObjectVSData", "worldTransformLast");
+const VS_INV_WORLD = RawData.FieldOffset("EveSpaceObjectVSData", "invWorldTransform");
+const VS_SHIP_DATA = RawData.FieldOffset("EveSpaceObjectVSData", "shipData");
+const VS_CLIP_DATA = RawData.FieldOffset("EveSpaceObjectVSData", "clipData");
+const VS_ELLPSOID_RADII = RawData.FieldOffset("EveSpaceObjectVSData", "ellpsoidRadii");
+const VS_ELLPSOID_CENTER = RawData.FieldOffset("EveSpaceObjectVSData", "ellpsoidCenter");
+const VS_BONE_OFFSETS = RawData.FieldOffset("EveSpaceObjectVSData", "boneOffsets");
+const VS_CUSTOM_DATA = RawData.FieldOffset("EveSpaceObjectVSData", "customData");
+const PS_WORLD = RawData.FieldOffset("EveSpaceObjectPSData", "worldTransform");
+const PS_WORLD_LAST = RawData.FieldOffset("EveSpaceObjectPSData", "worldTransformLast");
+const PS_INV_WORLD = RawData.FieldOffset("EveSpaceObjectPSData", "invWorldTransform");
+const PS_SHIP_DATA = RawData.FieldOffset("EveSpaceObjectPSData", "shipData");
+const PS_CLIP_SPHERE_CENTER = RawData.FieldOffset("EveSpaceObjectPSData", "clipSphereCenter");
+const PS_CLIP_RADIUS_SQ = RawData.FieldOffset("EveSpaceObjectPSData", "clipRadiusSq");
+const PS_CLIP_RADIUS2_SQ = RawData.FieldOffset("EveSpaceObjectPSData", "clipRadius2Sq");
+const PS_IMPACT_DATA_OFFSET = RawData.FieldOffset("EveSpaceObjectPSData", "impactDataOffset");
+const PS_CLIP_SPHERE_FACTOR2 = RawData.FieldOffset("EveSpaceObjectPSData", "clipSphereFactor2");
+const PS_CLIP_SPHERE_FACTOR = RawData.FieldOffset("EveSpaceObjectPSData", "clipSphereFactor");
+const PS_CUSTOM_DATA = RawData.FieldOffset("EveSpaceObjectPSData", "customData");
 
 /**
  * The hull of an EVE space object - its mesh, locators, locator sets, decals,
@@ -932,6 +958,14 @@ export class EveSpaceObject2 extends IInitialize
   _mergedLocatorSets = [];
 
   /**
+   * EnsureChildLocatorMerged's list of the children's locator sets, Carbon's local childrenLocatorSets
+   * (EveSpaceObject2.cpp:1893): one array kept, emptied after each rebuild.
+   *
+   * @type {Array<object>}
+   */
+  _childLocatorSources = [];
+
+  /**
    * Child ownership and transform ranges for merged damage locators.
    * @type {Array<{owner: IEveSpaceObjectChild, partTag: number, start: number, count: number, childToObject: Float32Array}>}
    * @carbon
@@ -1068,12 +1102,6 @@ export class EveSpaceObject2 extends IInitialize
    * @type {Float32Array}
    */
   static _shapeRadiusScratch = vec3.create();
-
-  /**
-   * Shared scratch for Carbon's `Vector4( v, 0.f )` temporaries in the per-frame shader-data fill (cpp:669-670).
-   * @type {Float32Array}
-   */
-  static _vector4Scratch = vec4.create();
 
   /**
    * A never-written EveChildUpdateParams: the fresh construction each pass's scratch is reset to.
@@ -1831,8 +1859,10 @@ export class EveSpaceObject2 extends IInitialize
     mat4.copy(this.lastWorldTransform, this.worldTransform);
     // Carbon cpp:2675-2676: the OUTGOING transform becomes worldTransformLast,
     // stored transposed in both records, before the new one is built.
-    this._vsData.SetAndTranspose("worldTransformLast", this.lastWorldTransform);
-    this._psData.SetAndTranspose("worldTransformLast", this.lastWorldTransform);
+    RawData.WriteTransposed(this._vsData.GetData(), VS_WORLD_LAST, this.lastWorldTransform);
+    RawData.WriteTransposed(this._psData.GetData(), PS_WORLD_LAST, this.lastWorldTransform);
+    this._vsData.Invalidate();
+    this._psData.Invalidate();
 
     if (this.translationCurve)
     {
@@ -1952,14 +1982,22 @@ export class EveSpaceObject2 extends IInitialize
     vec3.add(clipSphereCenter, this.clipSphereCenter, center);
     const clipRadiusSq = Math.sign(dissolveRadius) * dissolveRadius * dissolveRadius;
 
-    this._psData.Set("clipSphereCenter", clipSphereCenter);
-    this._psData.Set("clipRadiusSq", [clipRadiusSq]);
-    this._vsData.Set("clipData", [clipSphereCenter[0], clipSphereCenter[1], clipSphereCenter[2], clipRadiusSq]);
+    const vs = this._vsData.GetData(), ps = this._psData.GetData();
+    ps[PS_CLIP_SPHERE_CENTER] = clipSphereCenter[0];
+    ps[PS_CLIP_SPHERE_CENTER + 1] = clipSphereCenter[1];
+    ps[PS_CLIP_SPHERE_CENTER + 2] = clipSphereCenter[2];
+    ps[PS_CLIP_RADIUS_SQ] = clipRadiusSq;
+    vs[VS_CLIP_DATA] = clipSphereCenter[0];
+    vs[VS_CLIP_DATA + 1] = clipSphereCenter[1];
+    vs[VS_CLIP_DATA + 2] = clipSphereCenter[2];
+    vs[VS_CLIP_DATA + 3] = clipRadiusSq;
 
     const dissolveRadius2 = this.clipSphereFactor2 * normalizedBoundingRadius * (1 + insideSpherePercentage);
-    this._psData.Set("clipRadius2Sq", [Math.sign(dissolveRadius2) * dissolveRadius2 * dissolveRadius2]);
-    this._psData.Set("clipSphereFactor", [this.clipSphereFactor]);
-    this._psData.Set("clipSphereFactor2", [this.clipSphereFactor2]);
+    ps[PS_CLIP_RADIUS2_SQ] = Math.sign(dissolveRadius2) * dissolveRadius2 * dissolveRadius2;
+    ps[PS_CLIP_SPHERE_FACTOR] = this.clipSphereFactor;
+    ps[PS_CLIP_SPHERE_FACTOR2] = this.clipSphereFactor2;
+    this._vsData.Invalidate();
+    this._psData.Invalidate();
   }
 
   /**
@@ -1977,7 +2015,7 @@ export class EveSpaceObject2 extends IInitialize
    */
   UpdateShLighting(manager, updateContext = null)
   {
-    const coefficients = this._psData.Get("shLightingCoefficients");
+    const coefficients = this._psShLighting;
 
     coefficients.fill(0);
 
@@ -2060,7 +2098,7 @@ export class EveSpaceObject2 extends IInitialize
    */
   ClearShLighting()
   {
-    this._psData.Get("shLightingCoefficients").fill(0);
+    this._psShLighting.fill(0);
 
     return true;
   }
@@ -2082,35 +2120,43 @@ export class EveSpaceObject2 extends IInitialize
     // Carbon memsets the record and never assigns killCount on this path.
     out.killCount = 0;
     vec4.copy(out.shipData, this.spaceObjectShipData);
-    const lane_0 = EveSpaceObject2.scratch.lane_0;
-    this._psData.Copy("clipSphereCenter", out.clipSphereCenter);
-    out.clipRadiusSq = this._psData.Copy("clipRadiusSq", lane_0)[0];
-    out.clipRadius2Sq = this._psData.Copy("clipRadius2Sq", lane_0)[0];
-    out.clipFactor = this._psData.Copy("clipSphereFactor", lane_0)[0];
-    out.clipFactor2 = this._psData.Copy("clipSphereFactor2", lane_0)[0];
+    const ps = this._psData.GetData();
+    out.clipSphereCenter[0] = ps[PS_CLIP_SPHERE_CENTER];
+    out.clipSphereCenter[1] = ps[PS_CLIP_SPHERE_CENTER + 1];
+    out.clipSphereCenter[2] = ps[PS_CLIP_SPHERE_CENTER + 2];
+    out.clipRadiusSq = ps[PS_CLIP_RADIUS_SQ];
+    out.clipRadius2Sq = ps[PS_CLIP_RADIUS2_SQ];
+    out.clipFactor = ps[PS_CLIP_SPHERE_FACTOR];
+    out.clipFactor2 = ps[PS_CLIP_SPHERE_FACTOR2];
     out.shLighting = this._psShLighting;
-    this._psData.Copy("customData", out.customData);
+    out.customData[0] = ps[PS_CUSTOM_DATA];
+    out.customData[1] = ps[PS_CUSTOM_DATA + 1];
+    out.customData[2] = ps[PS_CUSTOM_DATA + 2];
+    out.customData[3] = ps[PS_CUSTOM_DATA + 3];
 
     return out;
   }
 
   /**
-   * Carbon EveSpaceObject2::GetPerObjectStructs (cpp:1485-1490): hands a copy
-   * of both records to a caller, with the VS record's customData taken from the
+   * Carbon EveSpaceObject2::GetPerObjectStructs (cpp:1485-1490): copies both
+   * records into the caller's, with the VS record's customData taken from the
    * PS record as Carbon does.
    *
    * @implemented
-   * @param {RawData} vsData Receives a copy of the vertex-stage record; a new record by default.
-   * @param {RawData} psData Receives a copy of the pixel-stage record; a new record by default.
-   * @returns {{vs: RawData, ps: RawData}} independent copies, not live records
+   * @param {RawData} vsData Receives a copy of the vertex-stage record.
+   * @param {RawData} psData Receives a copy of the pixel-stage record.
    * @carbon
    */
-  GetPerObjectStructs(vsData = RawData.create("EveSpaceObjectVSData"), psData = RawData.create("EveSpaceObjectPSData"))
+  GetPerObjectStructs(vsData, psData)
   {
     vsData.CopyFrom(this._vsData);
     psData.CopyFrom(this._psData);
-    vsData.Set("customData", this._psData.Get("customData"));
-    return { vs: vsData, ps: psData };
+
+    const vs = vsData.GetData(), ps = this._psData.GetData();
+    vs[VS_CUSTOM_DATA] = ps[PS_CUSTOM_DATA];
+    vs[VS_CUSTOM_DATA + 1] = ps[PS_CUSTOM_DATA + 1];
+    vs[VS_CUSTOM_DATA + 2] = ps[PS_CUSTOM_DATA + 2];
+    vs[VS_CUSTOM_DATA + 3] = ps[PS_CUSTOM_DATA + 3];
   }
 
   /**
@@ -2133,8 +2179,9 @@ export class EveSpaceObject2 extends IInitialize
     }
 
     const observerTransform = this.GetObserverTransform(this._observerTransform);
-    for (const observer of this.observers)
+    for (let i = 0; i < this.observers.length; i++)
     {
+      const observer = this.observers[i];
       observer.SetParentBall(this.translationCurve); // Carbon: SetParentBall( m_ballPosition ) (cpp:577)
       observer.Update(observerTransform);
     }
@@ -2153,8 +2200,9 @@ export class EveSpaceObject2 extends IInitialize
     if (EveLODHelper.ShouldUpdate(this._lodLevelWithChildren, CcpTime.timeAsDouble(time - this._lastCurveUpdateTime)))
     {
       this._lastCurveUpdateTime = time;
-      for (const overlay of this.overlayEffects)
+      for (let i = 0; i < this.overlayEffects.length; i++)
       {
+        const overlay = this.overlayEffects[i];
         overlay.Update(time, time);
       }
     }
@@ -2171,8 +2219,9 @@ export class EveSpaceObject2 extends IInitialize
       const { bones, boneCount } = getBoneList(this.animationUpdater);
       params.bones = bones;
       params.boneCount = boneCount;
-      for (const child of this.effectChildren)
+      for (let i = 0; i < this.effectChildren.length; i++)
       {
+        const child = this.effectChildren[i];
         params.isVisible = this.display && (this.DisplayChildren() || child.IsAlwaysOn());
         child.UpdateSyncronous(updateContext, params);
       }
@@ -2221,8 +2270,9 @@ export class EveSpaceObject2 extends IInitialize
     const frequency = this.isVisible && threshold > 0
       ? Math.min(1, this.estimatedPixelDiameter / threshold)
       : 0;
-    for (const controller of this.controllers)
+    for (let i = 0; i < this.controllers.length; i++)
     {
+      const controller = this.controllers[i];
       controller.Update(frequency);
     }
 
@@ -2238,28 +2288,35 @@ export class EveSpaceObject2 extends IInitialize
       this.SetControllerVariable("ActivationStrength", this.spaceObjectShipData[1]);
     }
 
-    this._psData.Set("shipData", this.spaceObjectShipData);
-    this._vsData.Set("shipData", this.spaceObjectShipData);
+    const vs = this._vsData.GetData(), ps = this._psData.GetData();
+    ps.set(this.spaceObjectShipData, PS_SHIP_DATA);
+    vs.set(this.spaceObjectShipData, VS_SHIP_DATA);
     // m_psData.customData is script/SOF-driven; the model field is its author.
-    this._psData.Set("customData", this.customShaderData);
+    ps.set(this.customShaderData, PS_CUSTOM_DATA);
     // Both records carry the same two matrices; each is written from the
     // LOGICAL transform, which produces the bytes Carbon's `m_psData.x =
     // m_vsData.x` copy of the already-transposed value produces.
-    this._vsData.SetAndTranspose("worldTransform", this.worldTransform);
-    this._vsData.SetAndTranspose("invWorldTransform", this.inverseWorldTransform);
-    this._psData.SetAndTranspose("worldTransform", this.worldTransform);
-    this._psData.SetAndTranspose("invWorldTransform", this.inverseWorldTransform);
+    RawData.WriteTransposed(vs, VS_WORLD, this.worldTransform);
+    RawData.WriteTransposed(vs, VS_INV_WORLD, this.inverseWorldTransform);
+    RawData.WriteTransposed(ps, PS_WORLD, this.worldTransform);
+    RawData.WriteTransposed(ps, PS_INV_WORLD, this.inverseWorldTransform);
 
+    // Carbon's `Vector4( v, 0.f )` (cpp:669-670).
     const shapeCenter = EveSpaceObject2._shapeCenterScratch;
     const shapeRadius = EveSpaceObject2._shapeRadiusScratch;
     this.GetShapeEllipsoid(shapeCenter, shapeRadius);
-    const vector4 = EveSpaceObject2._vector4Scratch;
-    this._vsData.Set("ellpsoidRadii", vec4.set(vector4, shapeRadius[0], shapeRadius[1], shapeRadius[2], 0));
-    this._vsData.Set("ellpsoidCenter", vec4.set(vector4, shapeCenter[0], shapeCenter[1], shapeCenter[2], 0));
+    vs[VS_ELLPSOID_RADII] = shapeRadius[0];
+    vs[VS_ELLPSOID_RADII + 1] = shapeRadius[1];
+    vs[VS_ELLPSOID_RADII + 2] = shapeRadius[2];
+    vs[VS_ELLPSOID_RADII + 3] = 0;
+    vs[VS_ELLPSOID_CENTER] = shapeCenter[0];
+    vs[VS_ELLPSOID_CENTER + 1] = shapeCenter[1];
+    vs[VS_ELLPSOID_CENTER + 2] = shapeCenter[2];
+    vs[VS_ELLPSOID_CENTER + 3] = 0;
 
     if (this.impactOverlay)
     {
-      this._psData.Set("impactDataOffset", this.impactOverlay.GetDataTextureOffset());
+      ps[PS_IMPACT_DATA_OFFSET] = this.impactOverlay.GetDataTextureOffset();
     }
 
     for (let slot = 0; slot < EveSpaceObject2.CUSTOM_MASK_MAX; slot++)
@@ -2281,14 +2338,16 @@ export class EveSpaceObject2 extends IInitialize
     const time = updateContext.GetTime();
     if (this._lastCurveUpdateTime === time)
     {
-      for (const curveSet of this.curveSets)
+      for (let i = 0; i < this.curveSets.length; i++)
       {
+        const curveSet = this.curveSets[i];
         curveSet.Update__RealTimeSimTime(time, time);
       }
     }
 
-    for (const child of this.children)
+    for (let i = 0; i < this.children.length; i++)
     {
+      const child = this.children[i];
       child.Update__UpdateContext(updateContext);
     }
 
@@ -2305,8 +2364,9 @@ export class EveSpaceObject2 extends IInitialize
       const { bones, boneCount } = getBoneList(this.animationUpdater);
       params.bones = bones;
       params.boneCount = boneCount;
-      for (const child of this.effectChildren)
+      for (let i = 0; i < this.effectChildren.length; i++)
       {
+        const child = this.effectChildren[i];
         params.isVisible = this.display && (this.DisplayChildren() || child.IsAlwaysOn());
         child.UpdateAsyncronous(updateContext, params);
       }
@@ -2317,8 +2377,9 @@ export class EveSpaceObject2 extends IInitialize
     if (this.attachments.length)
     {
       const { bones, boneCount } = getBoneList(this.animationUpdater);
-      for (const attachment of this.attachments)
+      for (let i = 0; i < this.attachments.length; i++)
       {
+        const attachment = this.attachments[i];
         attachment.UpdateLights(this.worldTransform, bones, boneCount, this.spaceObjectShipData[1], this.spaceObjectShipData[0]);
       }
     }
@@ -2379,8 +2440,9 @@ export class EveSpaceObject2 extends IInitialize
       // what drives the per-bone AABB union (Carbon BoundingBox.cpp:815-833).
       const { bones, boneCount } = getBoneList(this.animationUpdater);
 
-      for (const attachment of this.attachments)
+      for (let i = 0; i < this.attachments.length; i++)
       {
+        const attachment = this.attachments[i];
         if (!attachment) continue;
         if (attachment.UpdateVisibility(updateContext, this.worldTransform, bones, boneCount))
         {
@@ -2391,8 +2453,9 @@ export class EveSpaceObject2 extends IInitialize
 
       if (this.DisplayChildren())
       {
-        for (const child of this.children)
+        for (let i = 0; i < this.children.length; i++)
         {
+          const child = this.children[i];
           child.UpdateVisibility(updateContext, this.worldTransform);
         }
       }
@@ -2424,15 +2487,17 @@ export class EveSpaceObject2 extends IInitialize
       }
 
       const emitterType = getRegisteredConstructor("ITr2AudEmitter");
-      for (const observer of this.observers)
+      for (let i = 0; i < this.observers.length; i++)
       {
+        const observer = this.observers[i];
         // Carbon dynamic_cast<ITr2AudEmitter*>( observer->GetObserver() ) (cpp UpdateVisibility); the
         // audio layer registers the interface, so it is resolved by name.
         const emitter = emitterType ? BeClasses.DynamicCast(observer.GetObserver(), emitterType) : null;
         if (emitter) emitter.SetVisibility(this.isVisible);
       }
-      for (const child of this.effectChildren)
+      for (let i = 0; i < this.effectChildren.length; i++)
       {
+        const child = this.effectChildren[i];
         child.UpdateVisibility(updateContext, this.worldTransform, this._lodLevelWithChildren);
       }
 
@@ -2441,8 +2506,9 @@ export class EveSpaceObject2 extends IInitialize
       if (this._isMeshVisible)
       {
         const parentData = this.GetParentData(this._decalParentData);
-        for (const decal of this.decals)
+        for (let i = 0; i < this.decals.length; i++)
         {
+          const decal = this.decals[i];
           if (boneCount) decal.SetBoneMatrix(bones, boneCount);
           decal.UpdateVisibility(updateContext, parentData);
         }
@@ -2501,14 +2567,16 @@ export class EveSpaceObject2 extends IInitialize
 
     const { bones, boneCount } = getBoneList(this.animationUpdater);
 
-    for (const attachment of this.attachments)
+    for (let i = 0; i < this.attachments.length; i++)
     {
+      const attachment = this.attachments[i];
       attachment.AddToQuadRenderer(quadRenderer, this.worldTransform, this.spaceObjectShipData[1], this.spaceObjectShipData[0], bones, boneCount);
     }
 
     const displayChildren = this.DisplayChildren();
-    for (const child of this.effectChildren)
+    for (let i = 0; i < this.effectChildren.length; i++)
     {
+      const child = this.effectChildren[i];
       if (child && (displayChildren || child.IsAlwaysOn())) child.AddQuadsToQuadRenderer(frustum, quadRenderer);
     }
   }
@@ -2656,10 +2724,15 @@ export class EveSpaceObject2 extends IInitialize
   {
     if (this.DisplayChildren())
     {
-      for (const child of this.children) child.GetRenderables(out);
+      for (let i = 0; i < this.children.length; i++)
+      {
+        const child = this.children[i];
+        child.GetRenderables(out);
+      }
     }
-    for (const child of this.effectChildren)
+    for (let i = 0; i < this.effectChildren.length; i++)
     {
+      const child = this.effectChildren[i];
       if (this.DisplayChildren() || child.IsAlwaysOn()) child.GetRenderables(out);
     }
     if (this.mesh && this._isMeshVisible)
@@ -2670,8 +2743,9 @@ export class EveSpaceObject2 extends IInitialize
       const geometryResource = this.mesh.GetGeometryResource();
       if (geometryResource)
       {
-        for (const decal of this.decals)
+        for (let i = 0; i < this.decals.length; i++)
         {
+          const decal = this.decals[i];
           decal.GetRenderables(out, null, geometryResource, this._meshScreenSize);
         }
       }
@@ -2769,8 +2843,9 @@ export class EveSpaceObject2 extends IInitialize
     const lod = geometry !== null ? geometry.GetMeshLod__ScreenSize(meshIndex, this._meshScreenSize) : null;
 
     const sorted = [];
-    for (const area of areas)
+    for (let i = 0; i < areas.length; i++)
     {
+      const area = areas[i];
       if (!area || area.GetDisplay() === false) continue;
 
       vec3.set(TRANSPARENT_CENTER, 0, 0, 0);
@@ -2790,8 +2865,9 @@ export class EveSpaceObject2 extends IInitialize
     sorted.sort((a, b) => b.distance - a.distance);
 
     const batch_0 = EveSpaceObject2.scratch.batch_0;
-    for (const entry of sorted)
+    for (let i = 0; i < sorted.length; i++)
     {
+      const entry = sorted[i];
       const area = entry.area;
       if (!area.GetMaterialInterface()) continue;
       const batch = this.mesh.CreateGeometryBatch(geometry, area, perObjectData, false, lod, batch_0);
@@ -2977,14 +3053,16 @@ export class EveSpaceObject2 extends IInitialize
     const batch_0 = EveSpaceObject2.scratch.batch_0;
 
     let committed = false;
-    for (const collector of this._shadowMeshOpaqueAreas)
+    for (let i = 0; i < this._shadowMeshOpaqueAreas.length; i++)
     {
+      const collector = this._shadowMeshOpaqueAreas[i];
       const material = collector.shaderMaterial;
       if (!material) continue;
       // Ask before drawing: renews what the effect holds, and skips it while its resource is not good.
       if (!material.IsGood()) continue;
-      for (const block of collector.areaBlockVector)
+      for (let j = 0; j < collector.areaBlockVector.length; j++)
       {
+        const block = collector.areaBlockVector[j];
         const batch = batch_0.Copy(Tr2RenderBatch.DEFAULT);
         batch.SetMaterial(material);
         if (!batch.IsValid()) continue;
@@ -3059,8 +3137,9 @@ export class EveSpaceObject2 extends IInitialize
     if (!this.mesh) return false;
     if (this.mesh.GetAreas(TriBatchType.TRIBATCHTYPE_TRANSPARENT).length > 0) return true;
 
-    for (const overlay of this.overlayEffects)
+    for (let i = 0; i < this.overlayEffects.length; i++)
     {
+      const overlay = this.overlayEffects[i];
       if (overlay.HasTransparentArea()) return true;
     }
     return false;
@@ -3103,7 +3182,7 @@ export class EveSpaceObject2 extends IInitialize
     if (animated)
     {
       const boneCount = this.animationUpdater.GetMeshBoneCount();
-      this._vsData.SetIndex("boneOffsets", 2, boneCount);
+      this._vsData.GetUints()[VS_BONE_OFFSETS + 2] = boneCount;
       // Carbon Tr2RingBuffer::GetInstance<Float4x3>(); EveSpaceScene registers
       // the same arena as BoneTransforms.
       const ring = Tr2RingBuffer.GetInstance("Float4x3", 48, Tr2RenderContext_GetMainThreadRenderContext());
@@ -3111,9 +3190,14 @@ export class EveSpaceObject2 extends IInitialize
     }
     // A bone block is per object, so both palettes read from its start.
     const blockCapacity = Tr2RenderContext_GetMainThreadRenderContext().GetCaps().BONE_BLOCK_CAPACITY;
-    this._vsData.SetIndex("boneOffsets", 0, blockCapacity ? 0 : this._boneOffsets.GetCurrentFrameOffset());
-    this._vsData.SetIndex("boneOffsets", 1, blockCapacity ? 0 : this._boneOffsets.GetPreviousFrameOffset());
-    this._vsData.Set("customData", this._psData.Copy("customData", EveSpaceObject2.scratch.vec4_0));
+    const uints = this._vsData.GetUints(), vs = this._vsData.GetData(), ps = this._psData.GetData();
+    uints[VS_BONE_OFFSETS] = blockCapacity ? 0 : this._boneOffsets.GetCurrentFrameOffset();
+    uints[VS_BONE_OFFSETS + 1] = blockCapacity ? 0 : this._boneOffsets.GetPreviousFrameOffset();
+    vs[VS_CUSTOM_DATA] = ps[PS_CUSTOM_DATA];
+    vs[VS_CUSTOM_DATA + 1] = ps[PS_CUSTOM_DATA + 1];
+    vs[VS_CUSTOM_DATA + 2] = ps[PS_CUSTOM_DATA + 2];
+    vs[VS_CUSTOM_DATA + 3] = ps[PS_CUSTOM_DATA + 3];
+    this._vsData.Invalidate();
 
     const data = this._perObjectData;
     data.vs = this._vsData;
@@ -3629,44 +3713,58 @@ export class EveSpaceObject2 extends IInitialize
    * plus the sets owned by child meshes and nested child containers.
    *
    * @adapted no pointer-and-count arrays: sets are copied and locators pushed through the array forms; each locator's
-   *   partTag is coerced with Number() >>> 0, which Carbon does not do.
+   *   partTag is coerced with Number() >>> 0, which Carbon does not do. The children's source list and the matrices
+   *   are kept, not made per rebuild, as a hot path allocates nothing it can keep.
    * @carbon
    */
   EnsureChildLocatorMerged()
   {
     if (!this._mergedLocatorSetsDirty) return;
 
-    this._mergedLocatorSets.length = 0;
+    const mergedSets = this._mergedLocatorSets;
+    mergedSets.length = 0;
     this._mergedDamageLocatorSources.length = 0;
-    const childSources = [];
-    const identity = mat4.create();
-    for (const child of this.effectChildren) child.CollectOwnedLocatorSets(identity, childSources);
+    const childSources = this._childLocatorSources;
+    const identity = mat4.identity(LOCATOR_IDENTITY_SCRATCH);
+    for (let i = 0; i < this.effectChildren.length; i++) this.effectChildren[i].CollectOwnedLocatorSets(identity, childSources);
 
-    for (const authored of this.locatorSets)
+    for (let i = 0; i < this.locatorSets.length; i++)
     {
+      const authored = this.locatorSets[i];
       const locators = authored.GetLocators();
       if (!locators.length) continue;
       const copy = new EveLocatorSets();
       copy.Set(authored.GetName(), locators);
-      this._mergedLocatorSets.push(copy);
+      mergedSets.push(copy);
     }
 
-    const locatorTransform = mat4.create();
-    const transformed = mat4.create();
-    for (const source of childSources)
+    const locatorTransform = LOCATOR_TRANSFORM_SCRATCH;
+    const transformed = LOCATOR_TRANSFORMED_SCRATCH;
+    for (let i = 0; i < childSources.length; i++)
     {
+      const source = childSources[i];
       const sourceSet = source.sets;
-      let merged = this._mergedLocatorSets.find(set => set.HasName(sourceSet.GetName()));
+      let merged = null;
+      for (let j = 0; j < mergedSets.length; j++)
+      {
+        if (mergedSets[j].HasName(sourceSet.GetName()))
+        {
+          merged = mergedSets[j];
+          break;
+        }
+      }
       if (!merged)
       {
         merged = new EveLocatorSets();
         merged.SetName(sourceSet.GetName());
-        this._mergedLocatorSets.push(merged);
+        mergedSets.push(merged);
       }
 
       const start = merged.locators.length;
-      for (const locator of sourceSet.GetLocators())
+      const sourceLocators = sourceSet.GetLocators();
+      for (let j = 0; j < sourceLocators.length; j++)
       {
+        const locator = sourceLocators[j];
         mat4.fromRotationTranslationScale(
           locatorTransform, locator.direction, locator.position, locator.scale);
         // Carbon row-vector locator * childToObject => gl-matrix childToObject * locator.
@@ -3697,6 +3795,8 @@ export class EveSpaceObject2 extends IInitialize
       }
     }
 
+    // The sources hold the children's sets until the next rebuild otherwise.
+    childSources.length = 0;
     this._mergedLocatorSetsDirty = false;
   }
 
@@ -4152,8 +4252,9 @@ export class EveSpaceObject2 extends IInitialize
   {
     const target = String(locatorSetName ?? "");
     this.EnsureChildLocatorMerged();
-    for (const set of this._mergedLocatorSets)
+    for (let i = 0; i < this._mergedLocatorSets.length; i++)
     {
+      const set = this._mergedLocatorSets[i];
       if (set.HasName(target))
       {
         return set.GetLocators();
@@ -5265,15 +5366,17 @@ export class EveSpaceObject2 extends IInitialize
     if (this.boundingSphereRadius <= 0 && this._dynamicBoundingSphere[3] <= 0) return false;
     EveSpaceObject2._SetSphere(out, this.modelWorldPosition, this._boundingSphereWorldRadius);
     if (!query || !this.DisplayChildren()) return true;
-    for (const child of this.children)
+    for (let i = 0; i < this.children.length; i++)
     {
+      const child = this.children[i];
       if (child.GetBoundingSphere(EveSpaceObject2._childSphere, query))
       {
         sph3.union(out, out, EveSpaceObject2._childSphere);
       }
     }
-    for (const child of this.effectChildren)
+    for (let i = 0; i < this.effectChildren.length; i++)
     {
+      const child = this.effectChildren[i];
       if (child.GetBoundingSphere(EveSpaceObject2._childSphere, query))
       {
         sph3.union(out, out, EveSpaceObject2._childSphere);

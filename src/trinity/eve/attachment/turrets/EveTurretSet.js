@@ -73,6 +73,9 @@ function BoundingSphereTransform(transform, sphere)
 // RenderDebugInfo scratch (debug drawing is single-threaded).
 const DEBUG_CENTER = vec3.create();
 
+/** Carbon's Vector4 temporaries in the per-object fill, made once; each is consumed by the Set that receives it. */
+const VECTOR4_SCRATCH = vec4.create();
+
 /** Owns a hull's instanced turrets and drives their aiming, animation, firing, visibility, batches, shadows, and per-object data. */
 @be.define({
   name: "EveTurretSet",
@@ -2696,7 +2699,7 @@ export class EveTurretSet extends IInitialize
     // Carbon cpp:2305-2309.
     vs.SetAndTranspose("shipMatrix", parent.transform);
     vs.SetAndTranspose("prevShipMatrix", this._shipTransformPrev);
-    vs.Set("baseCutoffData", [ this.bottomClipHeight, 0, 0, 0 ]);
+    vs.Set("baseCutoffData", vec4.set(VECTOR4_SCRATCH, this.bottomClipHeight, 0, 0, 0));
 
     if (this._turrets.length)
     {
@@ -2754,20 +2757,20 @@ export class EveTurretSet extends IInitialize
       }
       // A bone block is per object, so both palettes read from its start.
       const blockCapacity = Tr2RenderContext_GetMainThreadRenderContext().GetCaps().BONE_BLOCK_CAPACITY;
-      vs.Set("currentBoneOffset", [ blockCapacity ? 0 : this._boneOffsets.GetCurrentFrameOffset() ]);
-      vs.Set("prevBoneOffset", [ blockCapacity ? 0 : this._boneOffsets.GetPreviousFrameOffset() ]);
+      vs.Set("currentBoneOffset", blockCapacity ? 0 : this._boneOffsets.GetCurrentFrameOffset());
+      vs.Set("prevBoneOffset", blockCapacity ? 0 : this._boneOffsets.GetPreviousFrameOffset());
       if (blockCapacity && turretIndex && Tr2PerObjectData.fitsBoneBlock(turretIndex * boneCount, blockCapacity, "EveTurretSet"))
       {
         blockPalette = this._boneTransforms;
         blockCount = turretIndex * boneCount;
       }
-      vs.Set("turretSetData", [ boneCount, 0, 0, 0 ]);
+      vs.Set("turretSetData", vec4.set(VECTOR4_SCRATCH, boneCount, 0, 0, 0));
 
       // ps data (cpp:2394-2404)
       ps.Set("shipData", parent.shipData);
       const clipCenter = parent.clipSphereCenter;
-      ps.Set("clipData1", [ clipCenter[0], clipCenter[1], clipCenter[2], parent.clipRadiusSq ]);
-      ps.Set("clipRadius2Sq", [ parent.clipRadius2Sq ]);
+      ps.Set("clipData1", vec4.set(VECTOR4_SCRATCH, clipCenter[0], clipCenter[1], clipCenter[2], parent.clipRadiusSq));
+      ps.Set("clipRadius2Sq", parent.clipRadius2Sq);
 
       // The hull's coefficients when it published any, zeroes otherwise.
       for (let index = 0; index < EveTurretSet.SH_COEFFICIENT_COUNT; index++)

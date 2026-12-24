@@ -652,6 +652,62 @@ export class RawData extends CjsConstantPayload
   }
 
   /**
+   * The record's lanes as 32-bit words, for UINT and INT fields written at their offsets (RawData.FieldOffset), as
+   * Carbon assigns its struct's fields. A writer calls Invalidate after.
+   *
+   * @returns {Uint32Array} The slot's words.
+   */
+  GetUints()
+  {
+    return this._uints;
+  }
+
+  /**
+   * A struct field's lane offset, for a class that resolves it once and writes the field directly.
+   *
+   * @param {string} struct The catalogued struct name.
+   * @param {string} name The field.
+   * @returns {number} The field's first lane in the struct.
+   * @throws {Error} For an unknown struct or field.
+   */
+  static FieldOffset(struct, name)
+  {
+    const layout = CjsPerObjectLayouts.ToRawLayout(struct) ?? CjsPerFrameLayouts.ToRawLayout(struct);
+    if (!layout) throw new Error(`RawData: no layout for struct "${struct}"`);
+    const field = layout.fields[name];
+    if (!field) throw new Error(`RawData: struct "${struct}" has no field "${name}"`);
+    return field.offset;
+  }
+
+  /**
+   * Writes a 4x4 matrix transposed at a lane offset: Carbon's `= Transpose( m )` staging fill, as SetAndTranspose
+   * encodes it.
+   *
+   * @param {Float32Array} floats A record's floats.
+   * @param {number} offset The field's first lane.
+   * @param {ArrayLike<number>} m The logical matrix.
+   */
+  static WriteTransposed(floats, offset, m)
+  {
+    floats[offset] = m[0];
+    floats[offset + 1] = m[4];
+    floats[offset + 2] = m[8];
+    floats[offset + 3] = m[12];
+    floats[offset + 4] = m[1];
+    floats[offset + 5] = m[5];
+    floats[offset + 6] = m[9];
+    floats[offset + 7] = m[13];
+    floats[offset + 8] = m[2];
+    floats[offset + 9] = m[6];
+    floats[offset + 10] = m[10];
+    floats[offset + 11] = m[14];
+    floats[offset + 12] = m[3];
+    floats[offset + 13] = m[7];
+    floats[offset + 14] = m[11];
+    floats[offset + 15] = m[15];
+  }
+
+  /**
    * Marks the payload as changed since the engine last uploaded it.
    *
    * Only meaningful for a PERSISTENT record - one owned by an object across

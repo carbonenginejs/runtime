@@ -388,7 +388,11 @@ export class EveEffectRoot2 extends IWorldPosition
 
     this.UpdateControllers(frequency);
     const time = updateContext.GetTime();
-    for (const curveSet of this.curveSets) curveSet.Update__RealTimeSimTime(time, time);
+    for (let i = 0; i < this.curveSets.length; i++)
+    {
+      const curveSet = this.curveSets[i];
+      curveSet.Update__RealTimeSimTime(time, time);
+    }
     if (this.effectChildren.length)
     {
       const params = this._FillChildUpdateParams(this._asyncParams);
@@ -430,8 +434,9 @@ export class EveEffectRoot2 extends IWorldPosition
       this._changeLOD ||= oldLod !== this.lodLevel;
     }
 
-    for (const child of this.effectChildren)
+    for (let i = 0; i < this.effectChildren.length; i++)
     {
+      const child = this.effectChildren[i];
       child.UpdateVisibility(updateContext, parentTransform, this.lodLevel);
     }
     return true;
@@ -452,9 +457,17 @@ export class EveEffectRoot2 extends IWorldPosition
     if (this._changeLOD)
     {
       this._changeLOD = false;
-      for (const child of this.effectChildren) child.ChangeLOD(this.lodLevel);
+      for (let i = 0; i < this.effectChildren.length; i++)
+      {
+        const child = this.effectChildren[i];
+        child.ChangeLOD(this.lodLevel);
+      }
     }
-    for (const child of this.effectChildren) child.GetRenderables(out);
+    for (let i = 0; i < this.effectChildren.length; i++)
+    {
+      const child = this.effectChildren[i];
+      child.GetRenderables(out);
+    }
     return out;
   }
 
@@ -467,7 +480,11 @@ export class EveEffectRoot2 extends IWorldPosition
    */
   UpdateControllers(updateFrequency)
   {
-    for (const controller of this.controllers) controller.Update(updateFrequency);
+    for (let i = 0; i < this.controllers.length; i++)
+    {
+      const controller = this.controllers[i];
+      controller.Update(updateFrequency);
+    }
   }
 
   /**
@@ -881,19 +898,16 @@ export class EveEffectRoot2 extends IWorldPosition
    * inherits neutral data rather than nothing.
    *
    * @implemented
-   * @param {RawData} vsData The vertex-stage per-object data; a new record by default.
-   * @param {RawData} psData The pixel-stage per-object data; a new record by default.
-   * @returns {{vs: RawData, ps: RawData}}
+   * @param {RawData} vsData Receives the vertex-stage per-object data.
+   * @param {RawData} psData Receives the pixel-stage per-object data.
    * @carbon
    */
-  GetPerObjectStructs(vsData = RawData.create("EveSpaceObjectVSData"), psData = RawData.create("EveSpaceObjectPSData"))
+  GetPerObjectStructs(vsData, psData)
   {
     vsData.Zero();
     psData.Zero();
     vsData.Set("shipData", EveEffectRoot2._neutralShipData);
     psData.Set("shipData", EveEffectRoot2._neutralShipData);
-
-    return { vs: vsData, ps: psData };
   }
 
   /**

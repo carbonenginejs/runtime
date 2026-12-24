@@ -1,4 +1,5 @@
 import { EveChildContainer } from "../../npm/dist/trinity/eve/child/EveChildContainer.js";
+import { RawData } from "../../npm/dist/trinity/core/rawData/RawData.js";
 import { Tr2Light } from "../../npm/dist/trinity/eve/lights/Tr2Light.js";
 import { Tr2Controller } from "../../npm/dist/trinity/controllers/Tr2Controller.js";
 import { ITr2SoundEmitterOwner } from "../../npm/dist/trinity/eve/ITr2SoundEmitterOwner.js";
@@ -330,7 +331,8 @@ test("EveEffectRoot2 owns Carbon effect transforms, lifecycle, LOD, and target s
   assert.equal(effect.GetRangeDuration("impact", "burst"), 4);
   // Carbon memsets both records, then restores only the two neutral lanes, so a
   // dirty record handed back in comes out clean.
-  const perObject = effect.GetPerObjectStructs();
+  const perObject = { vs: RawData.create("EveSpaceObjectVSData"), ps: RawData.create("EveSpaceObjectPSData") };
+  effect.GetPerObjectStructs(perObject.vs, perObject.ps);
   perObject.vs.SetIndex("boneOffsets", 0, [ 9 ]);
   perObject.ps.Set("clipRadiusSq", [ 12 ]);
   perObject.vs.Set("shipData", [ 7, 7, 7, 7 ]);

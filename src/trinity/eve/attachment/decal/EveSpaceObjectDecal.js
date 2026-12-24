@@ -8,6 +8,7 @@ import { IsMatch, INotify } from "#blue";
 import { IInitialize } from "#exposure/interfaces/IInitialize";
 import { box3 } from "#math/box3";
 import { mat4 } from "#math/mat4";
+import { vec4 } from "#math/vec4";
 import { quat } from "#math/quat";
 import { vec3 } from "#math/vec3";
 import { meta, type, SettingCategory } from "#schema";
@@ -27,6 +28,9 @@ import { Tr2DeviceResourceState } from "../../../core/device/deviceResourceState
 import { BuildDecalGeometry, BuildStaticDecalGeometry, FindCachedDecalGeometry } from "./decalIndices.js";
 import "#consts/graphics/trinityEnums";
 import { trinity } from "../../../CjsTrinity.js";
+
+/** Carbon's Vector4 temporaries in the per-object fill, made once; each is consumed by the Set that receives it. */
+const VECTOR4_SCRATCH = vec4.create();
 
 
 /**
@@ -844,7 +848,7 @@ export class EveSpaceObjectDecal extends IInitialize
   GetPerObjectData(accumulator)
   {
     const record = EveDecalPerObjectData.alloc(accumulator);
-    const { vs, ps } = record;
+    const vs = record.vs, ps = record.ps;
     const parentData = this._parentData;
 
     vs.SetAndTranspose("worldMatrix", parentData.transform);
@@ -865,15 +869,15 @@ export class EveSpaceObjectDecal extends IInitialize
 
     // cpp:374 - killCount is a uint widened to float; isVisible is the 0..1
     // visibility ramp; z and w are reserved literals.
-    ps.Set("displayData", [parentData.killCount, this._isVisible, 0, 0]);
+    ps.Set("displayData", vec4.set(VECTOR4_SCRATCH, parentData.killCount, this._isVisible, 0, 0));
     ps.Set("shipData", parentData.shipData);
-    ps.Set("clipData", [
+    ps.Set("clipData", vec4.set(VECTOR4_SCRATCH,
       parentData.clipSphereCenter[0],
       parentData.clipSphereCenter[1],
       parentData.clipSphereCenter[2],
       parentData.clipRadiusSq
-    ]);
-    ps.Set("clipRadius2Sq", [parentData.clipRadius2Sq]);
+    ));
+    ps.Set("clipRadius2Sq", parentData.clipRadius2Sq);
 
     // cpp:376-383 - copy the parent's seven packed coefficients, or zero the
     // whole block when the parent supplied none. m_unused stays unwritten.

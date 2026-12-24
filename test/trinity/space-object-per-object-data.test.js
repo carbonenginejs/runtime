@@ -6,6 +6,7 @@
 // assert - against a rotating, non-uniformly placed transform, because an
 // identity or translation-only fixture passes with either orientation.
 import test from "node:test";
+import { RawData } from "../../npm/dist/trinity/core/rawData/RawData.js";
 
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { quat } from "../../npm/dist/global/math/quat.js";
@@ -177,7 +178,8 @@ test("EveSpaceObject2 copies both records out of GetPerObjectStructs", () =>
   object.customShaderData[0] = 7;
   updated(object);
 
-  const { vs, ps } = object.GetPerObjectStructs();
+  const vs = RawData.create("EveSpaceObjectVSData"), ps = RawData.create("EveSpaceObjectPSData");
+  object.GetPerObjectStructs(vs, ps);
 
   assertClose(ps.Get("customData")[0], 7, "the PS record owns customData");
   assertClose(vs.Get("customData")[0], 7, "Carbon copies it into the VS record");

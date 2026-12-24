@@ -387,7 +387,8 @@ test("instanced per-object custom masks retain their terminal GPU orientation", 
     true, false, true, 2, [ 0.1, 0.2, 0.3, 0.4 ]);
   parent.customMasks.push(mask);
   parent.PrepareShaderData(new EveUpdateContext());
-  const parentVs = parent.GetPerObjectStructs().vs;
+  const parentVs = RawData.create("EveSpaceObjectVSData");
+  parent.GetPerObjectStructs(parentVs, RawData.create("EveSpaceObjectPSData"));
 
   provider.UpdateAsyncronous(new EveUpdateContext(), { spaceObjectParent: parent });
   const manager = MakeManager();

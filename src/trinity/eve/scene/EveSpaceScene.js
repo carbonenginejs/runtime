@@ -104,6 +104,9 @@ const VISUALIZER_EFFECT_PATH = [
 
 
 /** The overlay's full-viewport texture coordinates (cpp:2859). */
+/** The batch types the depth pass draws, in order (EveSpaceScene.cpp RenderDepthPass). */
+const DEPTH_PASS_BATCH_TYPES = [ TriBatchType.TRIBATCHTYPE_OPAQUE, TriBatchType.TRIBATCHTYPE_DECAL, TriBatchType.TRIBATCHTYPE_DEPTH ];
+
 const OVERLAY_TL = [ 0, 0 ];
 const OVERLAY_BR = [ 1, 1 ];
 
@@ -130,6 +133,21 @@ const baselineSunColorScratch = vec4.create();
 const priorityBlendScratch = { sunColor: vec4.create(), sunIntensity: 0, backgroundIntensity: 0, reflectionIntensity: 0 };
 
 const ZERO_JITTER = vec4.create();
+
+// Carbon's Vector2 / Vector3 / Vector4 temporaries in the per-frame fills, made once; each is consumed by the Set
+// that receives it.
+const PER_FRAME_VEC2 = [ 0, 0 ];
+const PER_FRAME_VEC3 = [ 0, 0, 0 ];
+const PER_FRAME_VEC4 = [ 0, 0, 0, 0 ];
+
+/** The 1x1 pick buffer's resolution. */
+const PICK_TARGET_RESOLUTION = Object.freeze([ 1, 1 ]);
+
+/** Shadows are disabled by default (cpp:3095). */
+const SHADOW_CAMERA_RANGE = Object.freeze([ 1, 0 ]);
+const SHADOW_MAP_SETTINGS = Object.freeze([ 1, 1, 0, 0 ]);
+
+const VS_FOG_FACTORS = RawData.FieldOffset("EveSpaceScenePerFrameVSData", "FogFactors");
 
 /** Jitter's TAA sampling pattern, in pixels (EveSpaceScene.cpp:1328-1331 at trinity 2387352d). */
 const JITTER_SAMPLING_PATTERNS = Object.freeze([
@@ -1066,12 +1084,14 @@ export class EveSpaceScene extends ITr2Scene
       context.SetDataTextureManager(this.dataTextureMgr);
 
       const updateBackgroundObjectsZone = TelemetryZone.begin(TrinityTelemetryCategory(), "UpdateBackgroundObjects");
-      for (const object of this.backgroundObjects)
+      for (let i = 0; i < this.backgroundObjects.length; i++)
       {
+        const object = this.backgroundObjects[i];
         object.UpdateSyncronous(context);
       }
-      for (const object of this.backgroundObjects)
+      for (let i = 0; i < this.backgroundObjects.length; i++)
       {
+        const object = this.backgroundObjects[i];
         object.UpdateAsyncronous(context);
       }
       TelemetryZone.end(updateBackgroundObjectsZone);
@@ -1086,48 +1106,56 @@ export class EveSpaceScene extends ITr2Scene
 
       if (this.starfield) this.starfield.Update(simTime);
 
-      for (const staticParticles of this.staticParticles)
+      for (let i = 0; i < this.staticParticles.length; i++)
       {
+        const staticParticles = this.staticParticles[i];
         staticParticles.Update(context);
       }
 
       if (this.dataTextureMgr !== null) this.dataTextureMgr.Update(context);
 
-      for (const distanceField of this.distanceFields)
+      for (let i = 0; i < this.distanceFields.length; i++)
       {
+        const distanceField = this.distanceFields[i];
         distanceField.Update(context);
       }
 
-      for (const lensflare of this.lensflares)
+      for (let i = 0; i < this.lensflares.length; i++)
       {
+        const lensflare = this.lensflares[i];
         lensflare.Update(realTime, simTime);
       }
 
       if (this.virtualCameraSystem !== null) this.virtualCameraSystem.Update(realTime);
 
-      for (const curveSet of this.curveSets)
+      for (let i = 0; i < this.curveSets.length; i++)
       {
+        const curveSet = this.curveSets[i];
         curveSet.Update__RealTimeSimTime(realTime, simTime);
       }
 
       const updateSyncronousZone = TelemetryZone.begin(TrinityTelemetryCategory(), "UpdateSyncronous");
-      for (const object of this.objects)
+      for (let i = 0; i < this.objects.length; i++)
       {
+        const object = this.objects[i];
         object.UpdateSyncronous(context);
       }
-      for (const object of this.uiObjects)
+      for (let i = 0; i < this.uiObjects.length; i++)
       {
+        const object = this.uiObjects[i];
         object.UpdateSyncronous(context);
       }
       TelemetryZone.end(updateSyncronousZone);
 
       const updateAsyncronousZone = TelemetryZone.begin(TrinityTelemetryCategory(), "UpdateAsyncronous");
-      for (const object of this.objects)
+      for (let i = 0; i < this.objects.length; i++)
       {
+        const object = this.objects[i];
         object.UpdateAsyncronous(context);
       }
-      for (const object of this.uiObjects)
+      for (let i = 0; i < this.uiObjects.length; i++)
       {
+        const object = this.uiObjects[i];
         object.UpdateAsyncronous(context);
       }
       TelemetryZone.end(updateAsyncronousZone);
@@ -1851,7 +1879,7 @@ export class EveSpaceScene extends ITr2Scene
     const perFrameVS = RawData.create("EveSpaceScenePerFrameVSData");
     this.PopulatePerFramePSData(perFramePS, renderContext);
     this.PopulatePerFrameVSData(perFrameVS, renderContext);
-    perFrameVS.Set("TargetResolution", [ 1, 1 ]);
+    perFrameVS.Set("TargetResolution", PICK_TARGET_RESOLUTION);
     this._FillAndSetPerFrameConstants(perFrameVS, perFramePS, renderContext);
   }
 
@@ -1952,8 +1980,9 @@ export class EveSpaceScene extends ITr2Scene
       return;
     }
 
-    for (const object of this.objects)
+    for (let i = 0; i < this.objects.length; i++)
     {
+      const object = this.objects[i];
       object.UpdateVisibility(this.updateContext, IDENTITY);
     }
 
@@ -1962,20 +1991,23 @@ export class EveSpaceScene extends ITr2Scene
     this.cameraAttachmentParent.UpdateAsyncronous(this.updateContext);
     this.cameraAttachmentParent.UpdateVisibility(this.updateContext, IDENTITY);
 
-    for (const staticParticles of this.staticParticles)
+    for (let i = 0; i < this.staticParticles.length; i++)
     {
+      const staticParticles = this.staticParticles[i];
       staticParticles.UpdateVisibility(this.updateContext);
     }
 
-    for (const planet of this.planets)
+    for (let i = 0; i < this.planets.length; i++)
     {
+      const planet = this.planets[i];
       planet.UpdateZOnlyVisibility(this.updateContext);
     }
 
     // Sequential in Carbon too: "until we have proper support for multiple
     // lensflares we just do it in a list" (cpp:1515-1519 at trinity 2387352d).
-    for (const lensflare of this.lensflares)
+    for (let i = 0; i < this.lensflares.length; i++)
     {
+      const lensflare = this.lensflares[i];
       lensflare.UpdateVisibility(this.updateContext);
     }
   }
@@ -2020,7 +2052,11 @@ export class EveSpaceScene extends ITr2Scene
       impostors = this.impostorManager;
     }
 
-    for (const object of this.objects) object.GetRenderables__Impostors(out, this.impostorManager);
+    for (let i = 0; i < this.objects.length; i++)
+    {
+      const object = this.objects[i];
+      object.GetRenderables__Impostors(out, this.impostorManager);
+    }
     this.cameraAttachmentParent.GetRenderables__Impostors(out, this.impostorManager);
 
     // Carbon GatherSceneObjectRenderables (EveSpaceScene.cpp:1639-1645): collected here
@@ -2039,8 +2075,9 @@ export class EveSpaceScene extends ITr2Scene
       this.UpdateImpostors(renderContext);
     }
 
-    for (const staticParticles of this.staticParticles)
+    for (let i = 0; i < this.staticParticles.length; i++)
     {
+      const staticParticles = this.staticParticles[i];
       staticParticles.GetRenderables(this.updateContext.GetFrustum(), out);
     }
     return out;
@@ -2076,8 +2113,10 @@ export class EveSpaceScene extends ITr2Scene
       this.postprocess, Tr2PostProcessAttributes.SCENE_DEFAULT_PRIORITY, 1.0);
 
     const sources = [];
-    for (const owner of this.componentRegistry.GetComponents(EveComponentType.PostProcessOwner))
+    const components = this.componentRegistry.GetComponents(EveComponentType.PostProcessOwner);
+    for (let i = 0; i < components.length; i++)
     {
+      const owner = components[i];
       // Carbon cpp:362-365 consumes each owner's required attributes directly.
       sources.push(owner.GetPostProcessAttributes());
     }
@@ -2301,8 +2340,9 @@ export class EveSpaceScene extends ITr2Scene
 
       let updated = 0;
 
-      for (const object of objects)
+      for (let i = 0; i < objects.length; i++)
       {
+        const object = objects[i];
         const receiver = BeClasses.DynamicCast(object, ITr2ShLightingReceiver);
         if (!receiver)
         {
@@ -2393,7 +2433,11 @@ export class EveSpaceScene extends ITr2Scene
    */
   RunLensflareOcclusionQueries(_depthMap, renderContext)
   {
-    for (const lensflare of this.lensflares) lensflare.RunOcclusionQueries(renderContext, this.updateContext);
+    for (let i = 0; i < this.lensflares.length; i++)
+    {
+      const lensflare = this.lensflares[i];
+      lensflare.RunOcclusionQueries(renderContext, this.updateContext);
+    }
     Tr2OcclusionBuffer.getInstance().ProcessBuffer(renderContext);
   }
 
@@ -2614,6 +2658,17 @@ export class EveSpaceScene extends ITr2Scene
 
 
   /**
+   * Renews a published environment provider when it is a cached resource; another provider holds nothing to renew.
+   *
+   * @param {*} provider The provider: a texture resource, another texture provider, or null.
+   */
+  static _KeepProviderAlive(provider)
+  {
+    const resource = BeClasses.DynamicCast(provider, IBlueResource);
+    if (resource) resource.KeepAlive();
+  }
+
+  /**
    * Carbon's free function RegisterWithVariableStore (EveSpaceScene.cpp:4264-4277,
    * declared EveSpaceScene.h:750): publishes the shadow pass's four textures as
    * globals. Where a pass produced no screen-space shadow, a persistent white
@@ -2763,11 +2818,11 @@ export class EveSpaceScene extends ITr2Scene
     // else holding them renews them, so the scene that publishes them does,
     // once a frame (IBlueResource.KeepAlive). A provider that is not a cached
     // resource holds nothing to renew.
-    for (const provider of [ this.envMap1, this.envMap2, this.envMap3, this._staticEnvMapTextureRes, this._envMapTextureRes ])
-    {
-      const resource = BeClasses.DynamicCast(provider, IBlueResource);
-      if (resource) resource.KeepAlive();
-    }
+    EveSpaceScene._KeepProviderAlive(this.envMap1);
+    EveSpaceScene._KeepProviderAlive(this.envMap2);
+    EveSpaceScene._KeepProviderAlive(this.envMap3);
+    EveSpaceScene._KeepProviderAlive(this._staticEnvMapTextureRes);
+    EveSpaceScene._KeepProviderAlive(this._envMapTextureRes);
     this._envMap1Handle.SetValue(this.envMap1);
     this._envMap2Handle.SetValue(this.envMap2);
     this._reflectionMapHandle.SetValue(this.envMap1);
@@ -2980,13 +3035,15 @@ export class EveSpaceScene extends ITr2Scene
     this.PopulatePerFramePSData(this._perFramePS, renderContext);
     this.PopulatePerFrameVSData(this._perFrameVS, renderContext);
 
-    for (const object of this.uiObjects)
+    for (let i = 0; i < this.uiObjects.length; i++)
     {
+      const object = this.uiObjects[i];
       object.UpdateVisibility(this.updateContext, IDENTITY);
     }
 
-    for (const object of this.uiObjects)
+    for (let i = 0; i < this.uiObjects.length; i++)
     {
+      const object = this.uiObjects[i];
       object.GetRenderables__Impostors(renderables, null);
     }
 
@@ -3035,7 +3092,11 @@ export class EveSpaceScene extends ITr2Scene
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSpaceScene::UpdateQuadRenderer");
     const quadRenderer = Tr2QuadRenderer.Instance();
 
-    for (const object of objects) object.AddQuadsToQuadRenderer(frustum, quadRenderer);
+    for (let i = 0; i < objects.length; i++)
+    {
+      const object = objects[i];
+      object.AddQuadsToQuadRenderer(frustum, quadRenderer);
+    }
 
     quadRenderer.BeginRendering(renderContext);
     TelemetryZone.end(zone);
@@ -3339,9 +3400,8 @@ export class EveSpaceScene extends ITr2Scene
 
       this.PopulatePerFramePSData(this._perFramePS, renderContext);
       this.PopulatePerFrameVSData(this._perFrameVS, renderContext);
-      const fogFactors = Array.from(this._perFrameVS.Get("FogFactors"));
-      fogFactors[2] = 0;
-      this._perFrameVS.Set("FogFactors", fogFactors);
+      this._perFrameVS.GetData()[VS_FOG_FACTORS + 2] = 0;
+      this._perFrameVS.Invalidate();
       this.ApplyPerFrameData(renderContext);
 
       object.GetImpostorBatches(frustum, batches);
@@ -3799,7 +3859,11 @@ export class EveSpaceScene extends ITr2Scene
     {
       this.CreatePlanetViewMatrix(Tr2Renderer.GetViewTransform(), view);
       Tr2Renderer.SetViewTransform(view);
-      for (const planet of this.planets) planet.UpdatePlanetSyncronous(updateContext, this.planetScale);
+      for (let i = 0; i < this.planets.length; i++)
+      {
+        const planet = this.planets[i];
+        planet.UpdatePlanetSyncronous(updateContext, this.planetScale);
+      }
     }
     finally
     {
@@ -4141,27 +4205,36 @@ export class EveSpaceScene extends ITr2Scene
 
       this.ApplyPerFrameData(renderContext);
 
-      for (const batchType of [ TriBatchType.TRIBATCHTYPE_OPAQUE, TriBatchType.TRIBATCHTYPE_DECAL, TriBatchType.TRIBATCHTYPE_DEPTH ])
+      for (let i = 0; i < DEPTH_PASS_BATCH_TYPES.length; i++)
       {
         esm.ApplyStandardStates(renderingMode);
 
-        const accumulator = batchMap.GetAccumulator(batchType);
+        const accumulator = batchMap.GetAccumulator(DEPTH_PASS_BATCH_TYPES[i]);
 
         if (accumulator) renderContext.RenderBatches(accumulator, techniqueName);
       }
 
       const planetDepth = [];
-      for (const planet of this.planets) planet.GetZOnlyRenderables(planetDepth);
+      for (let i = 0; i < this.planets.length; i++)
+      {
+        const planet = this.planets[i];
+        planet.GetZOnlyRenderables(planetDepth);
+      }
       if (planetDepth.length)
       {
         // Carbon cpp:2203-2225: collect the ordinary-world proxy in the main depth space.
-        for (const type of [ TriBatchType.TRIBATCHTYPE_OPAQUE, TriBatchType.TRIBATCHTYPE_DECAL, TriBatchType.TRIBATCHTYPE_DEPTH ])
+        for (let t = 0; t < DEPTH_PASS_BATCH_TYPES.length; t++)
         {
+          const type = DEPTH_PASS_BATCH_TYPES[t];
           const batch = this._secondaryBatches.get(type);
           batch.SetTriPoolAllocator(renderContext.GetTriPoolAllocator());
           try
           {
-            for (const item of planetDepth) item.GetBatches(batch, type, item.GetPerObjectData(batch), Tr2RenderReason.TR2RENDERREASON_NORMAL);
+            for (let p = 0; p < planetDepth.length; p++)
+            {
+              const item = planetDepth[p];
+              item.GetBatches(batch, type, item.GetPerObjectData(batch), Tr2RenderReason.TR2RENDERREASON_NORMAL);
+            }
             batch.Finalize();
             esm.ApplyStandardStates(renderingMode);
             renderContext.RenderBatches(batch, techniqueName);
@@ -4185,8 +4258,9 @@ export class EveSpaceScene extends ITr2Scene
       {
         // Carbon cpp:2245-2272: identity of the shared translation curve selects the sun.
         let angle = 0;
-        for (const planet of this.planets)
+        for (let i = 0; i < this.planets.length; i++)
         {
+          const planet = this.planets[i];
           if (planet.GetTranslationCurve() !== null && planet.GetTranslationCurve() === this.sunBall)
           {
             const position = vec3.alloc();
@@ -4269,8 +4343,9 @@ export class EveSpaceScene extends ITr2Scene
     {
       const sunBall = this.sunBall !== null && !this.sunBall.IsDestructed() ? this.sunBall : null;
       if (sunBall !== null) sunBall.GetValueAt__Ticks(this.updateContext.GetTime(), sun);
-      for (const planet of this.planets)
+      for (let i = 0; i < this.planets.length; i++)
       {
+        const planet = this.planets[i];
         const size = planet.GetEstimatedPixelDiameter();
         if (!(size > 50)) continue;
         const curve = planet.GetTranslationCurve();
@@ -5281,10 +5356,9 @@ export class EveSpaceScene extends ITr2Scene
 
     this._FillSunData(out);
 
-    out.Set("TargetResolution", [
-      frame.renderTargetWidth ?? 0,
-      frame.renderTargetHeight ?? 0
-    ]);
+    PER_FRAME_VEC2[0] = frame.renderTargetWidth ?? 0;
+    PER_FRAME_VEC2[1] = frame.renderTargetHeight ?? 0;
+    out.Set("TargetResolution", PER_FRAME_VEC2);
 
     this._FillFovXY(out, frame);
 
@@ -5294,21 +5368,23 @@ export class EveSpaceScene extends ITr2Scene
     {
       distance = 1e-5;
     }
-    out.Set("FogFactors", [ this.fogEnd / distance, 1 / distance, this.fogMax ]);
+    out.Set("FogFactors", vec3.set(PER_FRAME_VEC3, this.fogEnd / distance, 1 / distance, this.fogMax));
 
     // Derived from SetupViewport in Tr2Renderer.cpp (cpp:3044-3050).
     const deviceViewport = frame.deviceViewport;
     const viewport = renderContext.GetViewport();
-    out.Set("ViewportAdjustment", [
+    out.Set("ViewportAdjustment", vec4.set(PER_FRAME_VEC4,
       viewport.x < 0 ? -1 : 1,
       viewport.y + viewport.height > frame.renderTargetHeight ? -1 : 1,
       deviceViewport.width / viewport.width,
       deviceViewport.height / viewport.height
-    ]);
+    ));
     out.Set("Time", frame.animationTime);
     out.Set("Upscaling", this.upscalingAmount);
 
-    out.Set("ViewportSize", [ deviceViewport.width, deviceViewport.height ]);
+    PER_FRAME_VEC2[0] = deviceViewport.width;
+    PER_FRAME_VEC2[1] = deviceViewport.height;
+    out.Set("ViewportSize", PER_FRAME_VEC2);
 
     return out;
   }
@@ -5352,7 +5428,11 @@ export class EveSpaceScene extends ITr2Scene
     esm.BeginManagedRendering();
     esm.ApplyStandardStates(RenderingMode.RM_OPAQUE);
 
-    for (const lensflare of this.lensflares) lensflare.PrepareRender(this.updateContext.GetFrustum());
+    for (let i = 0; i < this.lensflares.length; i++)
+    {
+      const lensflare = this.lensflares[i];
+      lensflare.PrepareRender(this.updateContext.GetFrustum());
+    }
 
     this.PopulatePerFramePSData(this._perFramePS, renderContext);
     this.PopulatePerFrameVSData(this._perFrameVS, renderContext);
@@ -5413,34 +5493,36 @@ export class EveSpaceScene extends ITr2Scene
 
     // The pixel fill alone overrides the sun's alpha with the roughness
     // (cpp:3075) - the vertex fill leaves the blended colour's own alpha.
-    out.Set("Sun.DiffuseColor", [
+    out.Set("Sun.DiffuseColor", vec4.set(PER_FRAME_VEC4,
       this.currentSunColor[0],
       this.currentSunColor[1],
       this.currentSunColor[2],
       this.defaultDiffuseRoughness
-    ]);
+    ));
 
-    out.Set("AmbientColor", [ this.ambientColor[0], this.ambientColor[1], this.ambientColor[2] ]);
+    out.Set("AmbientColor", vec3.set(PER_FRAME_VEC3, this.ambientColor[0], this.ambientColor[1], this.ambientColor[2]));
     out.Set("ReflectionIntensity", this.currentReflectionIntensity);
-    out.Set("FogColor", [ this.fogColor[0], this.fogColor[1], this.fogColor[2], this.fogMax ]);
+    out.Set("FogColor", vec4.set(PER_FRAME_VEC4, this.fogColor[0], this.fogColor[1], this.fogColor[2], this.fogMax));
 
     out.Set("GammaBrightness", frame.gammaBrightness ?? 0);
 
-    out.Set("TargetResolution", [
-      frame.renderTargetWidth ?? 0,
-      frame.renderTargetHeight ?? 0
-    ]);
+    PER_FRAME_VEC2[0] = frame.renderTargetWidth ?? 0;
+    PER_FRAME_VEC2[1] = frame.renderTargetHeight ?? 0;
+    out.Set("TargetResolution", PER_FRAME_VEC2);
 
     this._FillFovXY(out, frame);
 
-    // Shadows are disabled by default (cpp:3095).
-    out.Set("ShadowCameraRange", [ 1, 0 ]);
+    out.Set("ShadowCameraRange", SHADOW_CAMERA_RANGE);
 
     const viewport = renderContext.GetViewport();
     const device = frame.deviceViewport ?? viewport;
 
-    out.Set("ViewportOffset", viewport ? [ viewport.x, viewport.y ] : [ 0, 0 ]);
-    out.Set("ViewportSize", device ? [ device.width, device.height ] : [ 0, 0 ]);
+    PER_FRAME_VEC2[0] = viewport ? viewport.x : 0;
+    PER_FRAME_VEC2[1] = viewport ? viewport.y : 0;
+    out.Set("ViewportOffset", PER_FRAME_VEC2);
+    PER_FRAME_VEC2[0] = device ? device.width : 0;
+    PER_FRAME_VEC2[1] = device ? device.height : 0;
+    out.Set("ViewportSize", PER_FRAME_VEC2);
 
     out.Set("Time", frame.animationTime ?? 0);
 
@@ -5453,13 +5535,15 @@ export class EveSpaceScene extends ITr2Scene
     out.Set("InverseShadowMapAtlasSize", frame.inverseShadowMapAtlasSize ?? 0);
     out.Set("ShadowMapAtlasEntryMinSizeLog2", frame.shadowMapAtlasEntryMinSizeLog2 ?? 0);
 
-    out.Set("ShadowMapSettings", [ 1, 1, 0, 0 ]);
+    out.Set("ShadowMapSettings", SHADOW_MAP_SETTINGS);
     out.Set("ShadowLightness", 0);
     out.Set("DepthMapSampleCount", 1); // legacy
 
     // The reversed-depth projection's _43/_33, which the shader uses to turn a
     // depth sample back into a view-space distance (cpp:3128-3130).
-    out.Set("ProjectionToView", [ projection[14], projection[10] ]);
+    PER_FRAME_VEC2[0] = projection[14];
+    PER_FRAME_VEC2[1] = projection[10];
+    out.Set("ProjectionToView", PER_FRAME_VEC2);
 
     // Carbon resets m_upscalingAmount here and lets the upscaler raise it; with
     // no upscaler the scene stays at 1 and only the post-process bias applies.
@@ -5496,11 +5580,7 @@ export class EveSpaceScene extends ITr2Scene
   _FillSunData(out)
   {
     vec3.normalize(sunDirectionScratch, this.sunDirection);
-    out.Set("Sun.DirWorld", [
-      -sunDirectionScratch[0],
-      -sunDirectionScratch[1],
-      -sunDirectionScratch[2]
-    ]);
+    out.Set("Sun.DirWorld", vec3.set(PER_FRAME_VEC3, -sunDirectionScratch[0], -sunDirectionScratch[1], -sunDirectionScratch[2]));
     out.Set("Sun.DiffuseColor", this.currentSunColor);
   }
 
@@ -5517,7 +5597,9 @@ export class EveSpaceScene extends ITr2Scene
     const source = frame.projectionTransform;
     const fovY = source ? EveCamera.CalculateFovFromProjection(source) : 0;
 
-    out.Set("FovXY", [ fovY * (frame.aspectRatio ?? 1), fovY ]);
+    PER_FRAME_VEC2[0] = fovY * (frame.aspectRatio ?? 1);
+    PER_FRAME_VEC2[1] = fovY;
+    out.Set("FovXY", PER_FRAME_VEC2);
   }
 
   /**

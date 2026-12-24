@@ -23,6 +23,9 @@ import { Tr2GpuSharedEmitter } from "../../particle/emitter/Tr2GpuSharedEmitter.
 import { Tr2Renderer } from "../../core/Tr2Renderer.js";
 import { State, StateChangeEvent } from "../../generated/eve/spaceObject/enums.js";
 
+/** Carbon's Vector4 temporary in the per-object fill, made once; the Set that receives it consumes it. */
+const VECTOR4_SCRATCH = vec4.create();
+
 
 /**
  * One warhead of a missile: its launch-to-explosion state machine, the
@@ -639,7 +642,7 @@ export class EveMissileWarhead extends EveTransform
     const record = EveMissileWarheadPerObjectData.alloc(accumulator);
     const data = record.vs;
     data.SetAndTranspose("world", this.worldTransform);
-    data.Set("missileSize", [this.warheadRadius, this.warheadLength, 0, 0]);
+    data.Set("missileSize", vec4.set(VECTOR4_SCRATCH, this.warheadRadius, this.warheadLength, 0, 0));
     return record;
   }
 

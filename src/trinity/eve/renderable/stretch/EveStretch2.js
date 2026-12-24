@@ -51,6 +51,9 @@ function GetEveStretch2Quads(renderContext)
   return SharedGeometryBuffer(renderContext).Allocate(8, count * 4, data, renderContext);
 }
 
+/** Carbon's Vector4 temporaries in the per-object fill, made once; each is consumed by the Set that receives it. */
+const VECTOR4_SCRATCH = vec4.create();
+
 /** Carbon OnPrepareResources' declaration (cpp:380-383): one FLOAT32_2 POSITION. */
 const STRETCH_VERTEX_DECL = [ { usage: Tr2VertexUsageCode.POSITION, usageIndex: 0, type: "FLOAT32_2", offset: 0 } ];
 
@@ -621,12 +624,12 @@ export class EveStretch2 extends IEveFiringEffectElement
 
     const data = accumulator.Alloc("EveStretch2PerObjectData");
 
-    data.Set("sourceData", [
+    data.Set("sourceData", vec4.set(VECTOR4_SCRATCH,
       this._source[0], this._source[1], this._source[2], this._currentDestinationScale
-    ]);
-    data.Set("destinationData", [
+    ));
+    data.Set("destinationData", vec4.set(VECTOR4_SCRATCH,
       this._destination[0], this._destination[1], this._destination[2], this._destinationScale
-    ]);
+    ));
     data.SetIndex("effectData", 0, this._effectData[0]);
     data.SetIndex("effectData", 1, this._effectData[1]);
 

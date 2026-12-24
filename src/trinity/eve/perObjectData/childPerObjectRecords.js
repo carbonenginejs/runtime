@@ -12,20 +12,27 @@
 // shared here rather than copied four times; the records themselves stay owned
 // by each class, as Carbon has them.
 import { mat4 } from "#math/mat4";
-import { vec3 } from "#math/vec3";
 
 import { RawData } from "../../core/rawData/RawData.js";
 
 
 const INVERSE_SCRATCH = mat4.create();
 
-const CLIP_SCRATCH = vec3.create();
-
 /** Carbon fills the whole field then overwrites x/y, so the tail is 0. */
 const DEFAULT_SHIP_DATA = Object.freeze([ 0, 1, 0, 1 ]);
 
 /** m_psData.screenSize default (EveChildMesh.cpp:65). */
 const DEFAULT_SCREEN_SIZE = Object.freeze([ 0.5, 0.5, 0.5, 1 ]);
+
+// The fields the per-frame steps write, at their offsets, as Carbon assigns m_vsData / m_psData fields.
+const VS_CLIP_DATA = RawData.FieldOffset("EveSpaceObjectVSData", "clipData");
+const VS_WORLD = RawData.FieldOffset("EveSpaceObjectVSData", "worldTransform");
+const VS_WORLD_LAST = RawData.FieldOffset("EveSpaceObjectVSData", "worldTransformLast");
+const VS_INV_WORLD = RawData.FieldOffset("EveSpaceObjectVSData", "invWorldTransform");
+const PS_CLIP_SPHERE_CENTER = RawData.FieldOffset("EveSpaceObjectPSData", "clipSphereCenter");
+const PS_WORLD = RawData.FieldOffset("EveSpaceObjectPSData", "worldTransform");
+const PS_WORLD_LAST = RawData.FieldOffset("EveSpaceObjectPSData", "worldTransformLast");
+const PS_INV_WORLD = RawData.FieldOffset("EveSpaceObjectPSData", "invWorldTransform");
 
 
 /**
@@ -66,16 +73,15 @@ export function inheritParentPerObjectData(records, parent, translation)
 
   parent.GetPerObjectStructs(records.vs, records.ps);
 
-  const clipData = records.vs.Get("clipData");
-  records.vs.Set("clipData", [
-    clipData[0] - translation[0],
-    clipData[1] - translation[1],
-    clipData[2] - translation[2],
-    clipData[3]
-  ]);
-
-  vec3.subtract(CLIP_SCRATCH, records.ps.Get("clipSphereCenter"), translation);
-  records.ps.Set("clipSphereCenter", CLIP_SCRATCH);
+  const vs = records.vs.GetData(), ps = records.ps.GetData();
+  vs[VS_CLIP_DATA] = vs[VS_CLIP_DATA] - translation[0];
+  vs[VS_CLIP_DATA + 1] = vs[VS_CLIP_DATA + 1] - translation[1];
+  vs[VS_CLIP_DATA + 2] = vs[VS_CLIP_DATA + 2] - translation[2];
+  ps[PS_CLIP_SPHERE_CENTER] = ps[PS_CLIP_SPHERE_CENTER] - translation[0];
+  ps[PS_CLIP_SPHERE_CENTER + 1] = ps[PS_CLIP_SPHERE_CENTER + 1] - translation[1];
+  ps[PS_CLIP_SPHERE_CENTER + 2] = ps[PS_CLIP_SPHERE_CENTER + 2] - translation[2];
+  records.vs.Invalidate();
+  records.ps.Invalidate();
 
   return true;
 }
@@ -100,10 +106,13 @@ export function stampChildTransforms(records, worldTransform, lastWorldTransform
     mat4.identity(INVERSE_SCRATCH);
   }
 
-  for (const record of [ records.vs, records.ps ])
-  {
-    record.SetAndTranspose("worldTransform", worldTransform);
-    record.SetAndTranspose("worldTransformLast", lastWorldTransform);
-    record.SetAndTranspose("invWorldTransform", INVERSE_SCRATCH);
-  }
+  const vs = records.vs.GetData(), ps = records.ps.GetData();
+  RawData.WriteTransposed(vs, VS_WORLD, worldTransform);
+  RawData.WriteTransposed(vs, VS_WORLD_LAST, lastWorldTransform);
+  RawData.WriteTransposed(vs, VS_INV_WORLD, INVERSE_SCRATCH);
+  RawData.WriteTransposed(ps, PS_WORLD, worldTransform);
+  RawData.WriteTransposed(ps, PS_WORLD_LAST, lastWorldTransform);
+  RawData.WriteTransposed(ps, PS_INV_WORLD, INVERSE_SCRATCH);
+  records.vs.Invalidate();
+  records.ps.Invalidate();
 }

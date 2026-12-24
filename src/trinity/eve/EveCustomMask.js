@@ -126,20 +126,21 @@ export class EveCustomMask extends IRoot
   {
     // Carbon TransformationMatrix(scaling, rotation, position); gl takes
     // (rotation, translation, scale) - the same matrix, different argument order.
-    const transform = mat4.fromRotationTranslationScale(mat4.create(), this.rotation, this.position, this.scaling);
-    const inverse = mat4.inverseCarbon(mat4.create(), transform);
+    const transform = mat4.fromRotationTranslationScale(EveCustomMask._transformScratch, this.rotation, this.position, this.scaling);
+    const inverse = mat4.inverseCarbon(EveCustomMask._inverseScratch, transform);
     // Carbon stores Transpose(invCustomMaskTransform); SetAndTranspose performs
     // that, so the LOGICAL inverse is what gets passed.
     vsData.SetAndTransposeIndex("customMaskMatrix", index, inverse);
-    vsData.SetIndex("customMaskData", index, [ 1, this.isMirrored ? 1 : 0, 0, 0 ]);
-    psData.SetIndex("customMaskMaterialIDs", index, [ this.materialIndex, 0, 0, 0 ]);
+    vsData.SetIndex("customMaskData", index, vec4.set(EveCustomMask._vector4Scratch, 1, this.isMirrored ? 1 : 0, 0, 0));
+    psData.SetIndex("customMaskMaterialIDs", index, vec4.set(EveCustomMask._vector4Scratch, this.materialIndex, 0, 0, 0));
     psData.SetIndex("customMaskTargets", index, this.targetMaterials);
 
     // customMaskClamps is ONE vec4 shared by both slots: slot n owns lanes
     // 2n and 2n+1 (EveCustomMask.cpp:80-81).
-    const clamps = psData.Get("customMaskClamps");
+    const clamps = psData.Copy("customMaskClamps", EveCustomMask._vector4Scratch);
     clamps[index * 2] = this.clampU ? 1 : 0;
     clamps[index * 2 + 1] = this.clampV ? 1 : 0;
+    psData.Set("customMaskClamps", clamps);
     return true;
   }
 
@@ -170,4 +171,13 @@ export class EveCustomMask extends IRoot
 
   /** Identity, for the cleared custom-mask matrix slot. */
   static _identity = mat4.create();
+
+  /** FillPerObjectData's transform and its inverse, made once. */
+  static _transformScratch = mat4.create();
+
+  /** @type {mat4} */
+  static _inverseScratch = mat4.create();
+
+  /** FillPerObjectData's Vector4 temporaries, each consumed by the write that receives it. */
+  static _vector4Scratch = vec4.create();
 }

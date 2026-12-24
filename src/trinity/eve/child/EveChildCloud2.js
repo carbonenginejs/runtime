@@ -73,6 +73,12 @@ const BOUNDS_MIN_SCRATCH = vec3.create();
 const BOUNDS_MAX_SCRATCH = vec3.create();
 const LIGHT_SCRATCH = { position: vec3.create(), radius: 0, color: vec3.create() };
 
+// Carbon's vector temporaries in PopulatePerObjectData, each consumed by the write that receives it. Plain arrays,
+// so a UINT32 field receives the value itself, not a float rounding of it.
+const LANES2_SCRATCH = [ 0, 0 ];
+const LANES3_SCRATCH = [ 0, 0, 0 ];
+const LANES4_SCRATCH = [ 0, 0, 0, 0 ];
+
 /** Carbon OrthoOffCenterMatrix (math Matrix_inline.h:749-765): D3D-style
  * z-in-[0,1] off-center orthographic projection. Deliberately NOT gl-matrix's
  * mat4.ortho (GL z-in-[-1,1], different off-center terms). Carbon m[i][j]
@@ -1561,13 +1567,21 @@ export class EveChildCloud2 extends EveSpaceObjectChild
     vec3.transformMat4(SHIFT_SCRATCH, Tr2Renderer.GetViewPosition(), INV_SCRATCH);
     data.Set("viewPosition", SHIFT_SCRATCH);
     data.SetAndTranspose("lightViewProj", this.lightViewProj);
-    data.Set("lightmapDimensions", [Math.max(1, Math.floor(this.lightmapWidth * this.lightmapSizeScale)),
-      Math.max(1, Math.floor(this.lightmapHeight * this.lightmapSizeScale)),
-      Math.max(1, Math.floor(this.lightmapDepth * this.lightmapSizeScale)), this.lightmapDirtyOffset]);
+    LANES4_SCRATCH[0] = Math.max(1, Math.floor(this.lightmapWidth * this.lightmapSizeScale));
+    LANES4_SCRATCH[1] = Math.max(1, Math.floor(this.lightmapHeight * this.lightmapSizeScale));
+    LANES4_SCRATCH[2] = Math.max(1, Math.floor(this.lightmapDepth * this.lightmapSizeScale));
+    LANES4_SCRATCH[3] = this.lightmapDirtyOffset;
+    data.Set("lightmapDimensions", LANES4_SCRATCH);
     const noiseSize = this.noiseTextureSize >>> 0;
-    data.Set("noiseConfig", [noiseSize ? (carbonRandom.crtRand() % (noiseSize)) : 0,
-      noiseSize ? (carbonRandom.crtRand() % (noiseSize)) : 0, noiseSize, noiseSize]);
-    data.Set("viewDirection", [-WV_SCRATCH[2], -WV_SCRATCH[6], -WV_SCRATCH[10]]);
+    LANES4_SCRATCH[0] = noiseSize ? (carbonRandom.crtRand() % (noiseSize)) : 0;
+    LANES4_SCRATCH[1] = noiseSize ? (carbonRandom.crtRand() % (noiseSize)) : 0;
+    LANES4_SCRATCH[2] = noiseSize;
+    LANES4_SCRATCH[3] = noiseSize;
+    data.Set("noiseConfig", LANES4_SCRATCH);
+    LANES3_SCRATCH[0] = -WV_SCRATCH[2];
+    LANES3_SCRATCH[1] = -WV_SCRATCH[6];
+    LANES3_SCRATCH[2] = -WV_SCRATCH[10];
+    data.Set("viewDirection", LANES3_SCRATCH);
     data.Set("depthSlice0", -WV_SCRATCH[14] - this.depthSlices[0] * WV_SCRATCH[15]);
     data.Set("depthSlice1", -WV_SCRATCH[14] - this.depthSlices[1] * WV_SCRATCH[15]);
     data.Set("depthSlice2", -WV_SCRATCH[14] - this.depthSlices[2] * WV_SCRATCH[15]);
@@ -1577,25 +1591,43 @@ export class EveChildCloud2 extends EveSpaceObjectChild
     vec3.scale(SCALE_SCRATCH, SCALE_SCRATCH, 1 / Math.max(SCALE_SCRATCH[0], SCALE_SCRATCH[1], SCALE_SCRATCH[2]));
     data.Set("relativeScaling", SCALE_SCRATCH);
     data.Set("lodFactor", Math.max(0, screenSize / Math.max(1, this.minScreenSize) - 1));
-    data.Set("targetInvSize", [2 / this.targetWidth, 2 / this.targetHeight]);
+    LANES2_SCRATCH[0] = 2 / this.targetWidth;
+    LANES2_SCRATCH[1] = 2 / this.targetHeight;
+    data.Set("targetInvSize", LANES2_SCRATCH);
     for (let i = 0; i < 4; i++)
     {
       if (i >= this.lights.length)
       {
-        data.SetIndex("lights", i * 2, [0, 0, 0, 0]);
-        data.SetIndex("lights", i * 2 + 1, [0, 0, 0, 0]);
+        LANES4_SCRATCH[0] = LANES4_SCRATCH[1] = LANES4_SCRATCH[2] = LANES4_SCRATCH[3] = 0;
+        data.SetIndex("lights", i * 2, LANES4_SCRATCH);
+        data.SetIndex("lights", i * 2 + 1, LANES4_SCRATCH);
         continue;
       }
       const light = this.lights[i];
       light.GetLight(LIGHT_SCRATCH);
-      const { position, radius, color } = LIGHT_SCRATCH;
-      data.SetIndex("lights", i * 2, [position[0], position[1], position[2], radius]);
+      const position = LIGHT_SCRATCH.position, radius = LIGHT_SCRATCH.radius, color = LIGHT_SCRATCH.color;
+      LANES4_SCRATCH[0] = position[0];
+      LANES4_SCRATCH[1] = position[1];
+      LANES4_SCRATCH[2] = position[2];
+      LANES4_SCRATCH[3] = radius;
+      data.SetIndex("lights", i * 2, LANES4_SCRATCH);
       const innerRadius = radius > 0 ? Math.max(0, Math.min(light.GetLightData().innerRadius / radius, 1)) : 0;
       const boost = radius > 0 ? light.GetBrightnessMultiplier() * (innerRadius * 2 + 1) ** 3 : 0;
-      data.SetIndex("lights", i * 2 + 1, [color[0] * boost, color[1] * boost, color[2] * boost, innerRadius]);
+      LANES4_SCRATCH[0] = color[0] * boost;
+      LANES4_SCRATCH[1] = color[1] * boost;
+      LANES4_SCRATCH[2] = color[2] * boost;
+      LANES4_SCRATCH[3] = innerRadius;
+      data.SetIndex("lights", i * 2 + 1, LANES4_SCRATCH);
     }
-    for (const [i, offset] of this.mapOffsets.entries())
-      data.SetIndex("mapOffsets", i, [offset[0], offset[1], offset[2], 0]);
+    for (let i = 0; i < this.mapOffsets.length; i++)
+    {
+      const offset = this.mapOffsets[i];
+      LANES4_SCRATCH[0] = offset[0];
+      LANES4_SCRATCH[1] = offset[1];
+      LANES4_SCRATCH[2] = offset[2];
+      LANES4_SCRATCH[3] = 0;
+      data.SetIndex("mapOffsets", i, LANES4_SCRATCH);
+    }
     return data;
   }
 

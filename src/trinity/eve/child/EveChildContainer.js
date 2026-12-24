@@ -56,6 +56,9 @@ import { IEveChildTransformModifier } from "./modifiers/IEveChildTransformModifi
 import { IEveFxAttribute } from "../spaceObject/fxAttributes/IEveFxAttribute.js";
 import { TriCurveSet } from "../../curves/TriCurveSet.js";
 import { TriObserverLocal } from "../../core/variable/TriObserverLocal.js";
+import { RawData } from "../../core/rawData/RawData.js";
+
+const VS_BONE_OFFSETS = RawData.FieldOffset("EveSpaceObjectVSData", "boneOffsets");
 
 
 /**
@@ -927,8 +930,9 @@ export class EveChildContainer extends EveSpaceObjectChild
     newParams.childParent = this;
     mat4.copy(newParams.localToWorldTransform, this.worldTransform);
 
-    for (const child of this.objects)
+    for (let i = 0; i < this.objects.length; i++)
     {
+      const child = this.objects[i];
       child.UpdateSyncronous(updateContext, newParams);
     }
   }
@@ -968,8 +972,9 @@ export class EveChildContainer extends EveSpaceObjectChild
 
     let boneCount = params.boneCount, bones = params.bones;
     const frequency = params.controllerUpdateFrequency;
-    for (const controller of this.controllers)
+    for (let j = 0; j < this.controllers.length; j++)
     {
+      const controller = this.controllers[j];
       controller.Update(frequency);
     }
 
@@ -1017,8 +1022,9 @@ export class EveChildContainer extends EveSpaceObjectChild
       }
     }
 
-    for (const child of this.objects)
+    for (let j = 0; j < this.objects.length; j++)
     {
+      const child = this.objects[j];
       child.UpdateAsyncronous(updateContext, newParams);
     }
 
@@ -1027,24 +1033,28 @@ export class EveChildContainer extends EveSpaceObjectChild
     if (this.curveSets.length)
     {
       const time = updateContext.GetTime();
-      for (const curveSet of this.curveSets)
+      for (let j = 0; j < this.curveSets.length; j++)
       {
+        const curveSet = this.curveSets[j];
         curveSet.Update__RealTimeSimTime(time, time);
       }
     }
 
-    for (const fxAttribute of this.fxAttributes)
+    for (let j = 0; j < this.fxAttributes.length; j++)
     {
+      const fxAttribute = this.fxAttributes[j];
       fxAttribute.UpdateAsyncronous(updateContext, newParams);
     }
 
-    for (const light of this.lights)
+    for (let j = 0; j < this.lights.length; j++)
     {
+      const light = this.lights[j];
       light.SetBoneMatrix(bones, boneCount);
     }
 
-    for (const attachment of this.attachments)
+    for (let j = 0; j < this.attachments.length; j++)
     {
+      const attachment = this.attachments[j];
       if (!attachment) continue;
       attachment.UpdateLights(this.worldTransform, bones, boneCount, this._activationStrength, 0);
     }
@@ -1084,8 +1094,9 @@ export class EveChildContainer extends EveSpaceObjectChild
       return false;
     }
 
-    for (const child of this.objects)
+    for (let i = 0; i < this.objects.length; i++)
     {
+      const child = this.objects[i];
       child.UpdateVisibility(updateContext, parentTransform, parentLod);
     }
 
@@ -1095,8 +1106,9 @@ export class EveChildContainer extends EveSpaceObjectChild
       // comes from whichever object owns the animation.
       const { bones, boneCount } = getBoneList(this.animationOwner ? this.animationOwner.GetAnimationController() : null);
 
-      for (const attachment of this.attachments)
+      for (let i = 0; i < this.attachments.length; i++)
       {
+        const attachment = this.attachments[i];
         if (!attachment) continue;
         attachment.UpdateVisibility(updateContext, this.worldTransform, bones, boneCount);
       }
@@ -1129,8 +1141,9 @@ export class EveChildContainer extends EveSpaceObjectChild
       out.push(this);
     }
 
-    for (const child of this.objects)
+    for (let i = 0; i < this.objects.length; i++)
     {
+      const child = this.objects[i];
       child.GetRenderables(out);
     }
     return out;
@@ -1157,8 +1170,9 @@ export class EveChildContainer extends EveSpaceObjectChild
     try
     {
       let success = false;
-      for (const child of this.objects)
+      for (let i = 0; i < this.objects.length; i++)
       {
+        const child = this.objects[i];
         if (child.GetBoundingSphere(childSphere, BoundingSphereQuery.EVE_BOUNDS_NORMAL))
         {
           if (success)
@@ -1220,15 +1234,17 @@ export class EveChildContainer extends EveSpaceObjectChild
     {
       return;
     }
-    for (const child of this.objects)
+    for (let i = 0; i < this.objects.length; i++)
     {
+      const child = this.objects[i];
       child.AddQuadsToQuadRenderer(frustum, quadRenderer);
     }
     if (this.attachments.length)
     {
       const { bones, boneCount } = getBoneList(this.animationOwner ? this.animationOwner.GetAnimationController() : null);
-      for (const attachment of this.attachments)
+      for (let i = 0; i < this.attachments.length; i++)
       {
+        const attachment = this.attachments[i];
         attachment.AddToQuadRenderer(quadRenderer, this.worldTransform, 1.0, 0.0, bones, boneCount);
       }
     }
@@ -1318,8 +1334,9 @@ export class EveChildContainer extends EveSpaceObjectChild
     }
 
     let committed = false;
-    for (const attachment of this.attachments)
+    for (let i = 0; i < this.attachments.length; i++)
     {
+      const attachment = this.attachments[i];
       if (!attachment) continue;
       committed = attachment.GetBatches(batches, batchType, perObjectData, reason) === true || committed;
     }
@@ -1377,15 +1394,17 @@ export class EveChildContainer extends EveSpaceObjectChild
         const boneCount = animation.GetMeshBoneCount();
         palette = animation.GetMeshBoneMatrixList();
         paletteCount = boneCount;
-        this._perObjectData.vs.SetIndex("boneOffsets", 2, [ boneCount ]);
+        this._perObjectData.vs.GetUints()[VS_BONE_OFFSETS + 2] = boneCount;
         const ring = Tr2RingBuffer.GetInstance("Float4x3", 48, Tr2RenderContext_GetMainThreadRenderContext());
         this._boneOffsets.UploadTransforms(ring, animation.GetMeshBoneMatrixList(), boneCount);
       }
     }
     // A bone block is per object, so both palettes read from its start.
     const blockCapacity = Tr2RenderContext_GetMainThreadRenderContext().GetCaps().BONE_BLOCK_CAPACITY;
-    this._perObjectData.vs.SetIndex("boneOffsets", 0, [ blockCapacity ? 0 : this._boneOffsets.GetCurrentFrameOffset() ]);
-    this._perObjectData.vs.SetIndex("boneOffsets", 1, [ blockCapacity ? 0 : this._boneOffsets.GetPreviousFrameOffset() ]);
+    const boneOffsets = this._perObjectData.vs.GetUints();
+    boneOffsets[VS_BONE_OFFSETS] = blockCapacity ? 0 : this._boneOffsets.GetCurrentFrameOffset();
+    boneOffsets[VS_BONE_OFFSETS + 1] = blockCapacity ? 0 : this._boneOffsets.GetPreviousFrameOffset();
+    this._perObjectData.vs.Invalidate();
 
     const data = accumulator.Allocate(Tr2PerObjectDataStandard);
     data.vs = this._perObjectData.vs;
@@ -1818,7 +1837,11 @@ export class EveChildContainer extends EveSpaceObjectChild
   {
     const transform = this.ComputeLocalTransform(mat4.create());
     mat4.multiply(transform, parentTransform, transform);
-    for (const object of this.objects) object.CollectOwnedLocatorSets(transform, out);
+    for (let i = 0; i < this.objects.length; i++)
+    {
+      const object = this.objects[i];
+      object.CollectOwnedLocatorSets(transform, out);
+    }
   }
 
   /**

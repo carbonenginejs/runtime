@@ -1,5 +1,6 @@
 import { prepareResourceFixture, resourceIdentityFixture } from "../support/resourceFixtures.js";
 import test from "node:test";
+import { RawData } from "../../npm/dist/trinity/core/rawData/RawData.js";
 import { UpdateContext } from "../support/eveUpdateContext.js";
 import { installSofResMan } from "../support/sofResMan.js";
 import assert from "node:assert/strict";
@@ -391,7 +392,9 @@ test("instanced child overlays use full inverse-local clip transforms", () =>
   vec3.set(parent.clipSphereCenter, 9, 12, 15);
   parent.clipSphereFactor = 0.5;
   parent.PrepareShaderData(new EveUpdateContext());
-  const parentClip = parent.GetPerObjectStructs().vs.Get("clipData");
+  const parentVs = RawData.create("EveSpaceObjectVSData");
+  parent.GetPerObjectStructs(parentVs, RawData.create("EveSpaceObjectPSData"));
+  const parentClip = parentVs.Get("clipData");
 
   const context = new EveUpdateContext();
   context.frustum = {

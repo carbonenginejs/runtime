@@ -17,6 +17,7 @@ import { meta, type } from "#schema";
 import { EveComponentType, EntityComponents } from "../../EntityComponents.js";
 import { EveSpaceObjectChild } from "../EveSpaceObjectChild.js";
 import { RawData } from "../../../core/rawData/RawData.js";
+import { CjsPerObjectLayouts } from "../../../core/rawData/CjsPerObjectLayouts.js";
 import { Tr2RenderReason } from "../../../generated/trinityCore/enums.js";
 import { EveMeshOverlayEffect } from "../../overlays/EveMeshOverlayEffect.js";
 import { TriRenderBatchAreaBlock } from "../../../core/batch/TriRenderBatch/index.js";
@@ -42,6 +43,103 @@ import { blue } from "#blue";
 import { TriGeometryRes } from "../../../resources/geometry/TriGeometryRes.js";
 import { EveAudioOccluder } from "../../EveAudioOccluder.js";
 import { EveChildInstancedMeshAudioInstance } from "./EveChildInstancedMeshAudioInstance.js";
+
+/**
+ * Resolves, once, the lanes an instance inherits from one of its parent's records (cpp:315-337), as destination
+ * offset, source offset and lane count. CopyLanes copies them as words, as Carbon's field assignments copy them.
+ *
+ * @param {string} source The parent record's struct.
+ * @param {Array<Array<string>>} fields Pairs of the instance record's field and the parent record's field.
+ * @returns {Uint32Array} The triples.
+ */
+function InheritedLanes(source, fields)
+{
+  const to = CjsPerObjectLayouts.ToRawLayout("EveSpacePerObjectData").fields;
+  const from = CjsPerObjectLayouts.ToRawLayout(source).fields;
+  const lanes = new Uint32Array(fields.length * 3);
+
+  for (let i = 0; i < fields.length; i++)
+  {
+    const field = from[fields[i][1]];
+    lanes[i * 3] = to[fields[i][0]].offset;
+    lanes[i * 3 + 1] = field.offset;
+    lanes[i * 3 + 2] = field.size * field.elements;
+  }
+
+  return lanes;
+}
+
+/**
+ * Copies the lanes InheritedLanes resolved.
+ *
+ * @param {Uint32Array} to The instance record's words.
+ * @param {Uint32Array} from The parent record's words.
+ * @param {Uint32Array} lanes The destination offset, source offset and lane count triples.
+ */
+function CopyLanes(to, from, lanes)
+{
+  for (let i = 0; i < lanes.length; i += 3)
+  {
+    const destination = lanes[i], source = lanes[i + 1], count = lanes[i + 2];
+
+    for (let lane = 0; lane < count; lane++)
+    {
+      to[destination + lane] = from[source + lane];
+    }
+  }
+}
+
+/** The pixel-stage fields an instance inherits from its space-object parent (EveChildInstancedMeshes.cpp:315-337). */
+const PS_INHERITED_LANES = InheritedLanes("EveSpaceObjectPSData", [
+  [ "shipData", "shipData" ],
+  [ "clipSphereCenter", "clipSphereCenter" ],
+  [ "clipRadiusSq", "clipRadiusSq" ],
+  [ "clipRadius2Sq", "clipRadius2Sq" ],
+  [ "impactDataOffset", "impactDataOffset" ],
+  [ "clipSphereFactor2", "clipSphereFactor2" ],
+  [ "clipSphereFactor", "clipSphereFactor" ],
+  [ "customMaskMaterialIDs", "customMaskMaterialIDs" ],
+  [ "customMaskTargets", "customMaskTargets" ],
+  [ "customMaskClamps", "customMaskClamps" ],
+  [ "shLighting", "shLightingCoefficients" ]
+]);
+
+/** The vertex-stage fields an instance inherits from its space-object parent. */
+const VS_INHERITED_LANES = InheritedLanes("EveSpaceObjectVSData", [
+  [ "ellpsoidRadii", "ellpsoidRadii" ],
+  [ "ellpsoidCenter", "ellpsoidCenter" ],
+  [ "customMaskMatrix", "customMaskMatrix" ],
+  [ "customMaskData", "customMaskData" ],
+  [ "boneOffsets", "boneOffsets" ],
+  [ "customData", "customData" ]
+]);
+
+// The instance record's fields the per-frame steps write. worldTransform is the struct's first field.
+const WORLD = RawData.FieldOffset("EveSpacePerObjectData", "worldTransform");
+const WORLD_LAST = RawData.FieldOffset("EveSpacePerObjectData", "worldTransformLast");
+const INV_WORLD = RawData.FieldOffset("EveSpacePerObjectData", "invWorldTransform");
+const CLIP_RADIUS_SQ = RawData.FieldOffset("EveSpacePerObjectData", "clipRadiusSq");
+const CLIP_RADIUS2_SQ = RawData.FieldOffset("EveSpacePerObjectData", "clipRadius2Sq");
+const CLIP_SPHERE_FACTOR2 = RawData.FieldOffset("EveSpacePerObjectData", "clipSphereFactor2");
+const CLIP_SPHERE_FACTOR = RawData.FieldOffset("EveSpacePerObjectData", "clipSphereFactor");
+
+// The overlay pods' fields, in the parent's two records.
+const VS_WORLD = RawData.FieldOffset("EveSpaceObjectVSData", "worldTransform");
+const VS_WORLD_LAST = RawData.FieldOffset("EveSpaceObjectVSData", "worldTransformLast");
+const VS_INV_WORLD = RawData.FieldOffset("EveSpaceObjectVSData", "invWorldTransform");
+const VS_CLIP_DATA = RawData.FieldOffset("EveSpaceObjectVSData", "clipData");
+const PS_WORLD = RawData.FieldOffset("EveSpaceObjectPSData", "worldTransform");
+const PS_WORLD_LAST = RawData.FieldOffset("EveSpaceObjectPSData", "worldTransformLast");
+const PS_INV_WORLD = RawData.FieldOffset("EveSpaceObjectPSData", "invWorldTransform");
+const PS_SHIP_DATA = RawData.FieldOffset("EveSpaceObjectPSData", "shipData");
+const PS_CLIP_SPHERE_CENTER = RawData.FieldOffset("EveSpaceObjectPSData", "clipSphereCenter");
+const PS_CLIP_RADIUS_SQ = RawData.FieldOffset("EveSpaceObjectPSData", "clipRadiusSq");
+const PS_CLIP_RADIUS2_SQ = RawData.FieldOffset("EveSpaceObjectPSData", "clipRadius2Sq");
+const PS_IMPACT_DATA_OFFSET = RawData.FieldOffset("EveSpaceObjectPSData", "impactDataOffset");
+const PS_CLIP_SPHERE_FACTOR2 = RawData.FieldOffset("EveSpaceObjectPSData", "clipSphereFactor2");
+const PS_CLIP_SPHERE_FACTOR = RawData.FieldOffset("EveSpaceObjectPSData", "clipSphereFactor");
+
+const PREVIOUS_WORLD_SCRATCH = mat4.create();
 
 const POSITION_SCRATCH = vec3.create();
 const OVERLAY_LOCAL_SCRATCH = mat4.create();
@@ -160,6 +258,12 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    */
   _perObjectDataNoClip = RawData.create("EveSpacePerObjectData");
 
+  /** The space-object parent's vertex-stage record, filled each update through GetPerObjectStructs. */
+  _parentVSData = RawData.create("EveSpaceObjectVSData");
+
+  /** The space-object parent's pixel-stage record, filled each update through GetPerObjectStructs. */
+  _parentPSData = RawData.create("EveSpaceObjectPSData");
+
   /** @carbon */
   _perObjectDataNoClipHandle = null;
 
@@ -234,6 +338,12 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   static _partOwnerInfo = new EveDamageOverlayOwnerInfo();
 
   static _inverseScratch = mat4.create();
+
+  /** The records the overlay instances read without a space-object parent: defaults, never written. */
+  static _emptyVSData = RawData.create("EveSpaceObjectVSData");
+
+  /** The records the overlay instances read without a space-object parent: defaults, never written. */
+  static _emptyPSData = RawData.create("EveSpaceObjectPSData");
 
 
 
@@ -348,15 +458,17 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * inherits, flattened into ONE struct - EveSpacePerObjectData carries both
    * the VS and PS halves because the manager uploads it as a single instance.
    * @param {Object} parent - the space-object parent, when there is one
-   * @returns {{vs: object, ps: object}} The parent's vertex and pixel records, or fresh empty records without a parent.
+   * @returns {boolean} Whether there was a parent: its records are then in _parentVSData and _parentPSData, and
+   *   without one the overlay instances read the empty records.
    */
   _UpdatePerObjectData(parent)
   {
     const record = this._perObjectData;
 
     // Carbon UpdateAsyncronous copies the previous packed transform unchanged.
-    record.SetWithoutTransposing("worldTransformLast", record.Get("worldTransform"));
-    record.SetAndTranspose("worldTransform", this.worldTransform);
+    const data = record.GetData();
+    data.copyWithin(WORLD_LAST, WORLD, WORLD + 16);
+    RawData.WriteTransposed(data, WORLD, this.worldTransform);
 
     // cpp:313 inverts the transposed matrix; by carbon-math-conventions F2 that
     // equals the transpose of the logical inverse, which is what this produces.
@@ -365,47 +477,31 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
     {
       mat4.identity(inverse);
     }
-    record.SetAndTranspose("invWorldTransform", inverse);
+    RawData.WriteTransposed(data, INV_WORLD, inverse);
+    record.Invalidate();
 
     if (!parent)
     {
       this._perObjectDataNoClip.CopyFrom(record);
-      return { vs: RawData.create("EveSpaceObjectVSData"), ps: RawData.create("EveSpaceObjectPSData") };
+      return false;
     }
 
-    const { vs, ps } = parent.GetPerObjectStructs();
+    const vs = this._parentVSData, ps = this._parentPSData;
+    parent.GetPerObjectStructs(vs, ps);
 
-    for (const name of [ "shipData", "clipSphereCenter", "clipRadiusSq", "clipRadius2Sq",
-      "impactDataOffset", "clipSphereFactor2", "clipSphereFactor" ])
-    {
-      record.Set(name, ps.Get(name));
-    }
-    for (const name of [ "ellpsoidRadii", "ellpsoidCenter", "customData" ])
-    {
-      record.Set(name, vs.Get(name));
-    }
-    record.Set("customMaskClamps", ps.Get("customMaskClamps"));
-    record.Set("boneOffsets", vs.Get("boneOffsets"));
+    // cpp:316-337, the PS record's coefficients landing in the record's shLighting.
+    const words = record.GetUints();
+    CopyLanes(words, ps.GetUints(), PS_INHERITED_LANES);
+    CopyLanes(words, vs.GetUints(), VS_INHERITED_LANES);
 
-    for (let slot = 0; slot < EveChildInstancedMeshes.CUSTOM_MASK_COUNT; slot++)
-    {
-      // Carbon copies customMaskMatrix from the parent's packed VS record.
-      record.SetWithoutTransposingIndex(
-        "customMaskMatrix", slot, vs.GetIndex("customMaskMatrix", slot));
-      record.SetIndex("customMaskData", slot, vs.GetIndex("customMaskData", slot));
-      record.SetIndex("customMaskMaterialIDs", slot, ps.GetIndex("customMaskMaterialIDs", slot));
-      record.SetIndex("customMaskTargets", slot, ps.GetIndex("customMaskTargets", slot));
-    }
-
-    // cpp:337: the PS record's coefficients land in the record's shLighting.
-    record.Set("shLighting", ps.Get("shLightingCoefficients"));
-
-    this._perObjectDataNoClip.CopyFrom(record);
-    this._perObjectDataNoClip.Set("clipRadiusSq", [ 0 ]);
-    this._perObjectDataNoClip.Set("clipRadius2Sq", [ 0 ]);
-    this._perObjectDataNoClip.Set("clipSphereFactor", [ 0 ]);
-    this._perObjectDataNoClip.Set("clipSphereFactor2", [ 0 ]);
-    return { vs, ps };
+    const noClip = this._perObjectDataNoClip;
+    noClip.CopyFrom(record);
+    const noClipData = noClip.GetData();
+    noClipData[CLIP_RADIUS_SQ] = 0;
+    noClipData[CLIP_RADIUS2_SQ] = 0;
+    noClipData[CLIP_SPHERE_FACTOR] = 0;
+    noClipData[CLIP_SPHERE_FACTOR2] = 0;
+    return true;
   }
 
   /**
@@ -427,9 +523,10 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
     this._UpdateAudioGeometry(!params.spaceObjectParent || params.spaceObjectParent.IsAudioOccluder());
 
     const time = updateContext.GetTime();
-    for (const mesh of this.meshes)
+    for (let i = 0; i < this.meshes.length; i++)
     {
-      for (const overlay of mesh.ownOverlayEffects) overlay.Update(time, time);
+      const ownOverlayEffects = this.meshes[i].ownOverlayEffects;
+      for (let j = 0; j < ownOverlayEffects.length; j++) ownOverlayEffects[j].Update(time, time);
     }
 
     // Carbon cpp:295-298: every part's damage overlay publishes its block.
@@ -460,9 +557,11 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    */
   UpdateAsyncronous(updateContext, params)
   {
-    const previousWorldTransform = mat4.create();
-    mat4.transpose(previousWorldTransform, this._perObjectData.Get("worldTransform"));
-    const parentRecords = this._UpdatePerObjectData(params.spaceObjectParent);
+    // worldTransform is the record's first field, so its lanes open the record.
+    const previousWorldTransform = mat4.transpose(PREVIOUS_WORLD_SCRATCH, this._perObjectData.GetData());
+    const hasParent = this._UpdatePerObjectData(params.spaceObjectParent);
+    const parentVS = hasParent ? this._parentVSData : EveChildInstancedMeshes._emptyVSData;
+    const parentPS = hasParent ? this._parentPSData : EveChildInstancedMeshes._emptyPSData;
     const w = this.worldTransform;
     // cpp:345-347 - worldScale from the world transform's basis rows.
     const worldScale = Math.max(
@@ -471,8 +570,9 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
       Math.sqrt(w[8] * w[8] + w[9] * w[9] + w[10] * w[10])
     );
 
-    for (const mesh of this.meshes)
+    for (let i = 0; i < this.meshes.length; i++)
     {
+      const mesh = this.meshes[i];
       // Ours: a geometry let go of after its link expired (RemoveCachedData) is loaded again here.
       if (mesh.GetGeometryResource() === null && mesh.geometryPath)
       {
@@ -603,7 +703,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
     if ((this._parentOverlayEffects && this._AnyMeshInheritsOverlayEffects()) ||
       this._HasAnyOwnOverlayEffects() || this._partDamageOverlays.size !== 0)
     {
-      this._UpdateOverlayInstanceData(updateContext, parentRecords.vs, parentRecords.ps, previousWorldTransform);
+      this._UpdateOverlayInstanceData(updateContext, parentVS, parentPS, previousWorldTransform);
     }
 
     this.hasUpdated = true;
@@ -620,8 +720,9 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    */
   _UpdateOverlayInstanceData(updateContext, parentVs, parentPs, previousWorldTransform)
   {
-    for (const mesh of this.meshes)
+    for (let i = 0; i < this.meshes.length; i++)
     {
+      const mesh = this.meshes[i];
       if (!mesh.instances.length || !mesh.display || !this._MeshNeedsOverlayPods(mesh)) continue;
 
       if (!mesh.overlayPods || mesh.overlayPods.length !== mesh.instances.length)
@@ -645,32 +746,33 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
         const pod = mesh.overlayPods[index];
         pod.vs.CopyFrom(parentVs);
         pod.ps.CopyFrom(parentPs);
-        pod.vs.SetAndTranspose("worldTransform", world);
-        pod.vs.SetAndTranspose("worldTransformLast", worldLast);
-        pod.vs.SetAndTranspose("invWorldTransform", OVERLAY_INV_WORLD_SCRATCH);
-        pod.ps.SetAndTranspose("worldTransform", world);
-        pod.ps.SetAndTranspose("worldTransformLast", worldLast);
-        pod.ps.SetAndTranspose("invWorldTransform", OVERLAY_INV_WORLD_SCRATCH);
+        const vs = pod.vs.GetData(), ps = pod.ps.GetData();
+        RawData.WriteTransposed(vs, VS_WORLD, world);
+        RawData.WriteTransposed(vs, VS_WORLD_LAST, worldLast);
+        RawData.WriteTransposed(vs, VS_INV_WORLD, OVERLAY_INV_WORLD_SCRATCH);
+        RawData.WriteTransposed(ps, PS_WORLD, world);
+        RawData.WriteTransposed(ps, PS_WORLD_LAST, worldLast);
+        RawData.WriteTransposed(ps, PS_INV_WORLD, OVERLAY_INV_WORLD_SCRATCH);
 
-        const clipData = pod.vs.Get("clipData");
-        vec3.set(OVERLAY_CLIP_SCRATCH, clipData[0], clipData[1], clipData[2]);
+        vec3.set(OVERLAY_CLIP_SCRATCH, vs[VS_CLIP_DATA], vs[VS_CLIP_DATA + 1], vs[VS_CLIP_DATA + 2]);
         vec3.transformMat4(OVERLAY_CLIP_SCRATCH, OVERLAY_CLIP_SCRATCH, OVERLAY_INV_LOCAL_SCRATCH);
-        pod.vs.Set("clipData", [
-          OVERLAY_CLIP_SCRATCH[0], OVERLAY_CLIP_SCRATCH[1], OVERLAY_CLIP_SCRATCH[2], clipData[3]
-        ]);
+        vs[VS_CLIP_DATA] = OVERLAY_CLIP_SCRATCH[0];
+        vs[VS_CLIP_DATA + 1] = OVERLAY_CLIP_SCRATCH[1];
+        vs[VS_CLIP_DATA + 2] = OVERLAY_CLIP_SCRATCH[2];
 
-        vec3.copy(OVERLAY_CLIP_SCRATCH, pod.ps.Get("clipSphereCenter"));
+        vec3.set(OVERLAY_CLIP_SCRATCH, ps[PS_CLIP_SPHERE_CENTER], ps[PS_CLIP_SPHERE_CENTER + 1], ps[PS_CLIP_SPHERE_CENTER + 2]);
         vec3.transformMat4(OVERLAY_CLIP_SCRATCH, OVERLAY_CLIP_SCRATCH, OVERLAY_INV_LOCAL_SCRATCH);
-        pod.ps.Set("clipSphereCenter", OVERLAY_CLIP_SCRATCH);
+        ps[PS_CLIP_SPHERE_CENTER] = OVERLAY_CLIP_SCRATCH[0];
+        ps[PS_CLIP_SPHERE_CENTER + 1] = OVERLAY_CLIP_SCRATCH[1];
+        ps[PS_CLIP_SPHERE_CENTER + 2] = OVERLAY_CLIP_SCRATCH[2];
 
         if (!mesh.inheritOverlayEffects)
         {
-          const neutralClip = pod.vs.Get("clipData");
-          pod.vs.Set("clipData", [ neutralClip[0], neutralClip[1], neutralClip[2], 0 ]);
-          pod.ps.Set("clipRadiusSq", [ 0 ]);
-          pod.ps.Set("clipRadius2Sq", [ 0 ]);
-          pod.ps.Set("clipSphereFactor", [ 0 ]);
-          pod.ps.Set("clipSphereFactor2", [ 0 ]);
+          vs[VS_CLIP_DATA + 3] = 0;
+          ps[PS_CLIP_RADIUS_SQ] = 0;
+          ps[PS_CLIP_RADIUS2_SQ] = 0;
+          ps[PS_CLIP_SPHERE_FACTOR] = 0;
+          ps[PS_CLIP_SPHERE_FACTOR2] = 0;
         }
 
         // Carbon cpp:1324-1328: a damaged part flickers and reads its own
@@ -678,11 +780,8 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
         const damageOverlay = this._FindPartDamageOverlay(mesh.partTags[index]);
         if (damageOverlay)
         {
-          const shipData = pod.ps.Get("shipData");
-          pod.ps.Set("shipData", [
-            shipData[0], shipData[1] * damageOverlay.GetActivationStrength(updateContext), shipData[2], shipData[3]
-          ]);
-          pod.ps.Set("impactDataOffset", [ damageOverlay.GetDataTextureOffset() ]);
+          ps[PS_SHIP_DATA + 1] = ps[PS_SHIP_DATA + 1] * damageOverlay.GetActivationStrength(updateContext);
+          ps[PS_IMPACT_DATA_OFFSET] = damageOverlay.GetDataTextureOffset();
         }
       }
     }
