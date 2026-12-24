@@ -86,8 +86,9 @@ export class EveOccluder extends IRoot
     // synchronous pass gets an empty context, as Carbon's dummyContext.
     const renderables = [];
     const dummyContext = EveOccluder._dummyContext;
-    for (const sprite of this.sprites)
+    for (let i = 0; i < this.sprites.length; i++)
     {
+      const sprite = this.sprites[i];
       sprite.UpdateSyncronous(dummyContext);
       sprite.UpdateVisibility(updateContext, transform);
       sprite.GetRenderables__Impostors(renderables, null);
@@ -98,8 +99,9 @@ export class EveOccluder extends IRoot
     // (cpp:117-118); ours lives on the render context, so it is bound here.
     const batches = this._batches;
     batches.SetTriPoolAllocator(renderContext.GetTriPoolAllocator());
-    for (const renderable of renderables)
+    for (let j = 0; j < renderables.length; j++)
     {
+      const renderable = renderables[j];
       const objectData = renderable.GetPerObjectData(batches);
       renderable.GetBatches(batches, TriBatchType.TRIBATCHTYPE_OPAQUE, objectData);
     }

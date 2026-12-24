@@ -91,8 +91,9 @@ export class EveLensflare extends ITr2Renderable
    */
   Initialize()
   {
-    for (const controller of this.controllers)
+    for (let i = 0; i < this.controllers.length; i++)
     {
+      const controller = this.controllers[i];
       if (!controller.IsLinked()) controller.Link(this);
     }
     return true;
@@ -131,7 +132,11 @@ export class EveLensflare extends ITr2Renderable
         break;
       }
       case BLUELISTEVENT.BELIST_UNLOADSTART:
-        for (const controller of this.controllers) controller.Unlink();
+        for (let i = 0; i < this.controllers.length; i++)
+        {
+          const controller = this.controllers[i];
+          controller.Unlink();
+        }
         break;
       default:
         break;
@@ -148,8 +153,9 @@ export class EveLensflare extends ITr2Renderable
    */
   PlayCurveSet(name, rangeName = "")
   {
-    for (const curveSet of this.curveSets)
+    for (let i = 0; i < this.curveSets.length; i++)
     {
+      const curveSet = this.curveSets[i];
       if (curveSet.GetName() !== name) continue;
       if (rangeName === "")
       {
@@ -169,7 +175,11 @@ export class EveLensflare extends ITr2Renderable
    */
   StopCurveSet(name)
   {
-    for (const curveSet of this.curveSets) if (curveSet.GetName() === name) curveSet.Stop();
+    for (let i = 0; i < this.curveSets.length; i++)
+    {
+      const curveSet = this.curveSets[i];
+      if (curveSet.GetName() === name) curveSet.Stop();
+    }
   }
 
   /**
@@ -182,7 +192,11 @@ export class EveLensflare extends ITr2Renderable
    */
   UpdateCurveSet(name, time)
   {
-    for (const curveSet of this.curveSets) if (curveSet.GetName() === name) curveSet.Update__RealTimeSimTime(time, time);
+    for (let i = 0; i < this.curveSets.length; i++)
+    {
+      const curveSet = this.curveSets[i];
+      if (curveSet.GetName() === name) curveSet.Update__RealTimeSimTime(time, time);
+    }
   }
 
   /**
@@ -196,8 +210,9 @@ export class EveLensflare extends ITr2Renderable
   GetCurveSetDuration(name)
   {
     let duration = 0;
-    for (const curveSet of this.curveSets)
+    for (let i = 0; i < this.curveSets.length; i++)
     {
+      const curveSet = this.curveSets[i];
       if (curveSet.GetName() === name) duration = Math.max(duration, curveSet.GetMaxCurveDuration());
     }
     return duration;
@@ -215,8 +230,9 @@ export class EveLensflare extends ITr2Renderable
   GetRangeDuration(name, rangeName)
   {
     let duration = 0;
-    for (const curveSet of this.curveSets)
+    for (let i = 0; i < this.curveSets.length; i++)
     {
+      const curveSet = this.curveSets[i];
       if (curveSet.GetName() === name) duration = Math.max(duration, curveSet.GetRangeDuration(rangeName));
     }
     return duration;
@@ -386,12 +402,14 @@ export class EveLensflare extends ITr2Renderable
       0
     ]);
 
-    for (const curveSet of this.curveSets)
+    for (let i = 0; i < this.curveSets.length; i++)
     {
+      const curveSet = this.curveSets[i];
       curveSet.Update__RealTimeSimTime(realTime, simTime);
     }
-    for (const controller of this.controllers)
+    for (let j = 0; j < this.controllers.length; j++)
     {
+      const controller = this.controllers[j];
       controller.Update(0.5);
     }
   }
@@ -417,8 +435,9 @@ export class EveLensflare extends ITr2Renderable
     const frustum = updateContext.GetFrustum();
     const viewDotDir = vec3.dot(frustum.viewDir, this.direction);
     this.isVisible = viewDotDir >= 0;
-    for (const flare of this.flares)
+    for (let i = 0; i < this.flares.length; i++)
     {
+      const flare = this.flares[i];
       flare.UpdateVisibility(updateContext, this.transform);
     }
   }
@@ -444,8 +463,9 @@ export class EveLensflare extends ITr2Renderable
     if (this.backgroundOcclusionOffset === null) this.backgroundOcclusionOffset = occlusionBuffer.AllocateOffset();
 
     let index = 0;
-    for (const occluder of this.occluders)
+    for (let i = 0; i < this.occluders.length; i++)
     {
+      const occluder = this.occluders[i];
       occluder.RunQuery(renderContext, updateContext, this.transform, Tr2OcclusionBuffer.getOccluderOffset(this.occlusionOffset, index++), 1);
     }
   }
@@ -471,8 +491,9 @@ export class EveLensflare extends ITr2Renderable
     }
 
     let index = 0;
-    for (const occluder of this.backgroundOccluders)
+    for (let i = 0; i < this.backgroundOccluders.length; i++)
     {
+      const occluder = this.backgroundOccluders[i];
       occluder.RunQuery(renderContext, updateContext, this.transform, Tr2OcclusionBuffer.getOccluderOffset(this.backgroundOcclusionOffset, index++), 0);
     }
   }
@@ -489,7 +510,11 @@ export class EveLensflare extends ITr2Renderable
     const key = String(name);
     const next = Number(value);
     this._controllerVariables.set(key, next);
-    for (const controller of this.controllers) controller.SetVariable(key, next);
+    for (let i = 0; i < this.controllers.length; i++)
+    {
+      const controller = this.controllers[i];
+      controller.SetVariable(key, next);
+    }
   }
 
   /**
@@ -507,7 +532,11 @@ export class EveLensflare extends ITr2Renderable
   HandleControllerEvent(name)
   {
     const key = String(name);
-    for (const controller of this.controllers) controller.HandleEvent(key);
+    for (let i = 0; i < this.controllers.length; i++)
+    {
+      const controller = this.controllers[i];
+      controller.HandleEvent(key);
+    }
   }
 
   /**
@@ -517,7 +546,11 @@ export class EveLensflare extends ITr2Renderable
    */
   StartControllers()
   {
-    for (const controller of this.controllers) controller.Start();
+    for (let i = 0; i < this.controllers.length; i++)
+    {
+      const controller = this.controllers[i];
+      controller.Start();
+    }
   }
 
   /**
@@ -564,12 +597,36 @@ export class EveLensflare extends ITr2Renderable
     const distanceToCenter = Math.sqrt(direction[0] * direction[0] + direction[1] * direction[1]);
     const radialAngle = Math.atan2(direction[1], direction[0]) + Math.PI;
 
-    for (const curve of this.distanceToEdgeCurves) curve.UpdateValue(distanceToEdge);
-    for (const curve of this.distanceToCenterCurves) curve.UpdateValue(distanceToCenter);
-    for (const curve of this.radialAngleCurves) curve.UpdateValue(radialAngle);
-    for (const curve of this.xDistanceToCenter) curve.UpdateValue(direction[0] + 10);
-    for (const curve of this.yDistanceToCenter) curve.UpdateValue(direction[1] + 10);
-    for (const binding of this.bindings) binding.CopyValue();
+    for (let i = 0; i < this.distanceToEdgeCurves.length; i++)
+    {
+      const curve = this.distanceToEdgeCurves[i];
+      curve.UpdateValue(distanceToEdge);
+    }
+    for (let j = 0; j < this.distanceToCenterCurves.length; j++)
+    {
+      const curve = this.distanceToCenterCurves[j];
+      curve.UpdateValue(distanceToCenter);
+    }
+    for (let k = 0; k < this.radialAngleCurves.length; k++)
+    {
+      const curve = this.radialAngleCurves[k];
+      curve.UpdateValue(radialAngle);
+    }
+    for (let l = 0; l < this.xDistanceToCenter.length; l++)
+    {
+      const curve = this.xDistanceToCenter[l];
+      curve.UpdateValue(direction[0] + 10);
+    }
+    for (let m = 0; m < this.yDistanceToCenter.length; m++)
+    {
+      const curve = this.yDistanceToCenter[m];
+      curve.UpdateValue(direction[1] + 10);
+    }
+    for (let n = 0; n < this.bindings.length; n++)
+    {
+      const binding = this.bindings[n];
+      binding.CopyValue();
+    }
   }
 
   /**
@@ -586,7 +643,11 @@ export class EveLensflare extends ITr2Renderable
   {
     if (!this.display || !this.isVisible) return renderables;
 
-    for (const flare of this.flares) flare.GetRenderables__Impostors(renderables, null);
+    for (let i = 0; i < this.flares.length; i++)
+    {
+      const flare = this.flares[i];
+      flare.GetRenderables__Impostors(renderables, null);
+    }
     if (this.mesh) renderables.push(this);
     return renderables;
   }
@@ -673,7 +734,11 @@ export class EveLensflare extends ITr2Renderable
    */
   _Destructor()
   {
-    for (const controller of this.controllers) controller.Unlink(UnlinkReason.DELETING);
+    for (let i = 0; i < this.controllers.length; i++)
+    {
+      const controller = this.controllers[i];
+      controller.Unlink(UnlinkReason.DELETING);
+    }
     const occlusionBuffer = Tr2OcclusionBuffer.getInstance();
     occlusionBuffer.DestroyOffset(this.occlusionOffset);
     occlusionBuffer.DestroyOffset(this.backgroundOcclusionOffset);
