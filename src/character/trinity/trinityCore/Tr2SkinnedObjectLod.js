@@ -37,6 +37,12 @@ const AVATAR_RESOURCE_UNLOADING_TIME_THRESHOLD = 10.0;
 @meta.define("Tr2SkinnedObjectLod")
 export class Tr2SkinnedObjectLod
 {
+  /** The orders `SetLOD` tries the proxies in, high, medium or low first (Tr2SkinnedObjectLOD.cpp:223-242). */
+  static choices = { high: [ 0, 1, 2 ], medium: [ 1, 2, 0 ], low: [ 2, 1, 0 ] };
+
+  /** `SetLOD`'s proxies, high, medium and low (Tr2SkinnedObjectLOD.cpp:205). */
+  static scratch = { proxies_0: [ null, null, null ] };
+
   /**
    * `m_highDetailProxy` (IBlueObjectProxyPtr). @type {import("#blue").IBlueObjectProxy|null}
    *
@@ -119,29 +125,29 @@ export class Tr2SkinnedObjectLod
         return null;
       }
 
-      const proxies = [
-        this.highDetailProxy,
-        this.mediumDetailProxy,
-        this.lowDetailProxy
-      ];
+      // Carbon's stack arrays (cpp:205, 223): the proxies in a scratch list, the orders in static ones.
+      const proxies_0 = Tr2SkinnedObjectLod.scratch.proxies_0;
+      proxies_0[0] = this.highDetailProxy;
+      proxies_0[1] = this.mediumDetailProxy;
+      proxies_0[2] = this.lowDetailProxy;
       let stickyLod = -1;
 
-      for (const proxy of proxies)
+      for (let i = 0; i < 3; i++)
       {
-        if (proxy && proxy.IsTemporary())
+        if (proxies_0[i] && proxies_0[i].IsTemporary())
         {
           stickyLod = this._currentLod;
         }
       }
 
-      let choices = [ 0, 1, 2 ];
+      let choices = Tr2SkinnedObjectLod.choices.high;
       if (stickyLod === 2
         || (this._currentLod >= 2
           && estimatedPixelDiameter <= LOW_DETAIL_THRESHOLD + MEDIUM_LOW_MARGIN)
         || (this._currentLod < 2
           && estimatedPixelDiameter <= LOW_DETAIL_THRESHOLD - MEDIUM_LOW_MARGIN))
       {
-        choices = [ 2, 1, 0 ];
+        choices = Tr2SkinnedObjectLod.choices.low;
       }
       else if (stickyLod === 1
         || (this._currentLod >= 1
@@ -149,16 +155,16 @@ export class Tr2SkinnedObjectLod
         || (this._currentLod < 1
           && estimatedPixelDiameter <= MEDIUM_DETAIL_THRESHOLD - HIGH_MEDIUM_MARGIN))
       {
-        choices = [ 1, 2, 0 ];
+        choices = Tr2SkinnedObjectLod.choices.medium;
       }
 
       let selectedLod = -1;
       let model = null;
       let modelIsTemporary = true;
 
-      for (const lod of choices)
+      for (let i = 0; i < 3; i++)
       {
-        const proxy = proxies[lod];
+        const lod = choices[i], proxy = proxies_0[lod];
         if (proxy && (!model || (modelIsTemporary && proxy.IsResident())))
         {
           model = proxy.GetObject();
@@ -170,7 +176,7 @@ export class Tr2SkinnedObjectLod
       if (model && this._currentLod !== selectedLod && selectedLod !== -1)
       {
         this._currentLod = selectedLod;
-        proxies[this._currentLod].OnSelected();
+        proxies_0[this._currentLod].OnSelected();
       }
 
       return model;

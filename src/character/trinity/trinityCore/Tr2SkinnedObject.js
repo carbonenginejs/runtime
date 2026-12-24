@@ -81,7 +81,7 @@ import "./TriMatrix.js";
 export class Tr2SkinnedObject extends IRoot
 {
   /** Scratch for RenderDebugInfo, and for GetScaling's decomposition. */
-  static scratch = { vec3_0: vec3.create(), vec3_1: vec3.create(), vec3_2: vec3.create(), vec3_3: vec3.create(), quat_0: quat.create(), color_0: color.create() };
+  static scratch = { vec3_0: vec3.create(), vec3_1: vec3.create(), vec3_2: vec3.create(), vec3_3: vec3.create(), vec4_0: vec4.create(), quat_0: quat.create(), color_0: color.create() };
 
   /**
    * The highest LOD, inclusive, whose garments are simulated: Carbon's `maxClothLod` setting, `g_maxClothLod`
@@ -416,8 +416,18 @@ export class Tr2SkinnedObject extends IRoot
   /** @carbon */
   _boneList = [];
 
-  /** Ours: the rig `_boneList` was taken from, `animation` or `render`; null before the first update. */
-  _boneListSource = null;
+  /** Ours: whether `_boneList` was taken from the animation rig; null before the first update. */
+  _boneListIsAnimRig = null;
+
+  /**
+   * Carbon `m_renderRigBoneList` (Tr2SkinnedObject.h): the render rig's joint names, the bone list while the updater
+   * has none. Made again only when `_renderRigJoints` changes, so it keeps its identity between frames.
+   * @type {string[]}
+   */
+  _renderRigBoneList = [];
+
+  /** Ours: the skeleton joints `_renderRigBoneList` was made from; null before it is first made. */
+  _renderRigJoints = null;
 
   /** Ours: maps the animation rig's bones to the render rig's joints for the skinning palette. */
   _rigBinding = new CjsCharacterRigBinding();
@@ -780,11 +790,11 @@ export class Tr2SkinnedObject extends IRoot
       return;
     }
 
-    const boundingSphere = vec4.create();
-    if (this.GetBoundingSphere(boundingSphere)
-      && frustum.IsSphereVisible(boundingSphere, true))
+    const vec4_0 = Tr2SkinnedObject.scratch.vec4_0;
+    if (this.GetBoundingSphere(vec4_0)
+      && frustum.IsSphereVisible(vec4_0, true))
     {
-      const estimate = frustum.GetPixelSizeAccross(boundingSphere);
+      const estimate = frustum.GetPixelSizeAccross(vec4_0);
       if (estimate >= 0 && estimate < 1000000)
       {
         this.estimatedPixelDiameter = estimate;
@@ -911,6 +921,10 @@ export class Tr2SkinnedObject extends IRoot
    *   Bounds validity resets before early returns and follows current
    *   animation transforms (cpp:134,263-268). After the palette it hands each
    *   garment the pose, as at trinity dbc510a98~1 (Tr2SkinnedObject.cpp:361-398).
+   *   The render rig's names are made again when the skeleton's joints change, where Carbon makes them again only on a
+   *   changed joint count (cpp:165-175). A bone list that is not the cached one is new, as Carbon compares the pointer
+   *   (cpp:196-201), and the mapping is rebuilt only when the rig changes, the count changes or binding it again changes
+   *   it.
    * @param {number} [time=0] Blue time in ticks.
    * @param {CjsCharacterClothScene|null} [clothScene=null] The cloth scene a garment not in one enters.
    * @carbon
@@ -930,8 +944,8 @@ export class Tr2SkinnedObject extends IRoot
 
       // cpp:147-158: an updater not set up yet has no bones (Carbon's null list), so the model's own skeleton is used.
       const renderJoints = skeleton.joints;
-      const updaterBoneList = this.animationUpdater ? this.animationUpdater.GetAnimationBoneList() : [];
-      const usesAnimationRig = updaterBoneList.length !== 0;
+      const updaterBoneList = this.animationUpdater ? this.animationUpdater.GetAnimationBoneList() : null;
+      const usesAnimationRig = updaterBoneList !== null && updaterBoneList.length !== 0;
       let boneNames;
 
       if (usesAnimationRig)
@@ -941,28 +955,23 @@ export class Tr2SkinnedObject extends IRoot
       }
       else
       {
-        boneNames = renderJoints.map(joint => joint.name);
-        this.renderRigBoneCount = renderJoints.length;
-
-        if (!boneNames.length)
+        // cpp:160-187: the render rig's names, kept; an empty skeleton has one missing bone.
+        if (renderJoints !== this._renderRigJoints)
         {
-          boneNames = [ "Render_rig_missing" ];
-          this.renderRigBoneCount = 1;
+          this._renderRigJoints = renderJoints;
+          this._renderRigBoneList = renderJoints.length !== 0 ? renderJoints.map(joint => joint.name) : [ "Render_rig_missing" ];
         }
+        boneNames = this._renderRigBoneList;
+        this.renderRigBoneCount = boneNames.length;
       }
 
-      const source = usesAnimationRig ? "animation" : "render";
-      const sourceChanged = source !== this._boneListSource;
-      const namesChanged = sourceChanged || !NamesEqual(this._boneList, boneNames);
-
+      // cpp:196-201: a list that is not the cached one is a new list.
+      const sourceChanged = usesAnimationRig !== this._boneListIsAnimRig;
+      const namesChanged = boneNames !== this._boneList;
       if (namesChanged)
       {
         this._boneList = boneNames;
-        this._boneListSource = source;
-      }
-      else
-      {
-        boneNames = this._boneList;
+        this._boneListIsAnimRig = usesAnimationRig;
       }
 
       // The binding is made again only when the names, their count or the skeleton's joints changed, as Carbon
@@ -986,8 +995,8 @@ export class Tr2SkinnedObject extends IRoot
         model.ResetBindings();
       }
 
-      const animationTransforms = this.animationUpdater ? this.animationUpdater.GetAnimationTransforms() : [];
-      if (animationTransforms.length !== 0)
+      const animationTransforms = this.animationUpdater ? this.animationUpdater.GetAnimationTransforms() : null;
+      if (animationTransforms !== null && animationTransforms.length !== 0)
       {
         this._hasDynamicBounds = model.GetDynamicBoundingBox(animationTransforms, this._minDynamicBounds, this._maxDynamicBounds);
       }
@@ -1312,10 +1321,5 @@ export class Tr2SkinnedObject extends IRoot
   {
     this.SetScaling(value);
   }
-}
-
-function NamesEqual(left, right)
-{
-  return left.length === right.length && left.every((value, index) => value === right[index]);
 }
 

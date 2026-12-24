@@ -519,6 +519,32 @@ test("with an animation not set up yet, the model's own skeleton is bound in the
   assert.deepEqual(Array.from(object.GetSkinningMatrices().slice(12, 24)), identity.slice(0, 12));
 });
 
+test("a bone list that is not the cached one is new, and rebuilds the mapping only when its binding changes (Tr2SkinnedObject.cpp:196-201)", () =>
+{
+  const identity = new Float32Array([ 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1 ]);
+  const skeleton = { name: "Hero", bones: [ "Root", "Head" ], parents: Uint32Array.of(NO_PARENT, 0), invBindTransforms: [ identity, identity ] };
+  const model = new Tr2SkinnedModel();
+  model.geometryRes = SkeletonGeometry([ skeleton ]);
+  model.skeletonName = "Hero";
+  blue.resMan.notify.Add(model, model.geometryRes);
+  model.RebuildCachedData(model.geometryRes);
+
+  const object = new Tr2SkinnedObject();
+  let names = [ "Root", "Head" ];
+  object.visualModel = model;
+  object.animationUpdater = { GetAnimationBoneList: () => names, GetAnimationTransforms: () => [ identity, identity ] };
+  object.UpdateBones(1, null);
+  assert.equal(object.GetSkeletonTag(), 1);
+
+  names = [ "Root", "Head" ];
+  object.UpdateBones(2, null);
+  assert.equal(object.GetSkeletonTag(), 1, "a new list of the same names binds the same joints: no rebuild");
+
+  names = [ "Head", "Root" ];
+  object.UpdateBones(3, null);
+  assert.equal(object.GetSkeletonTag(), 2, "a new list of other names rebuilds");
+});
+
 test("whole-model LOD swaps rebuild valid rig mappings but ignore missing skeletons", () =>
 {
   const identity = new Float32Array([
