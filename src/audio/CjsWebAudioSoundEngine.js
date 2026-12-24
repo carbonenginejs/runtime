@@ -8007,9 +8007,14 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             return;
         }
 
-        const elapsedMedia = variablePitch
-            ? IntegrateVoicePitchPlaybackRate(voice, anchor, time)
-            : (time - anchor) * rate;
+        const endRate = variablePitch
+            ? EvaluateVoicePitchPlaybackRate(voice, time)
+            : rate;
+        // When one rate holds over the whole interval, the media advance is that rate times the interval.
+        const elapsedMedia = !variablePitch
+            || this._VoicePitchHolds(voice, anchor, time)
+            ? (time - anchor) * endRate
+            : IntegrateVoicePitchPlaybackRate(voice, anchor, time);
         const duration = Number(voice.buffer.duration);
         let offset = Math.max(0, Number(voice.offsetSeconds) || 0)
             + elapsedMedia;
@@ -8029,10 +8034,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         voice.positionAnchorContextTime = time;
         if (variablePitch)
         {
-            voice.playbackRate = EvaluateVoicePitchPlaybackRate(
-                voice,
-                time,
-            );
+            voice.playbackRate = endRate;
         }
 
         if (voice.repeatRemainingSeconds !== null)
@@ -8043,6 +8045,45 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             );
             voice.repeatAnchorContextTime = time;
         }
+    }
+
+    /**
+     * Whether a voice's playback rate holds one value between two context times: no RTPC or State transition is in
+     * progress, and none of the voice's Voice Pitch targets ramps inside the interval. Values set directly change only
+     * after the voices that read them were advanced to the change.
+     *
+     * @param {object} voice The voice.
+     * @param {number} from Context time, in seconds.
+     * @param {number} to A later context time, in seconds.
+     * @returns {boolean} True when the rate cannot change between the two times.
+     */
+    _VoicePitchHolds(voice, from, to)
+    {
+        const retired = voice.emitterNodes.retiredRtpcTransitions;
+
+        if (this._rtpcTransitions.size !== 0
+            || this._statePropertyTransitions.size !== 0
+            || (retired !== null && retired.size !== 0))
+        {
+            return false;
+        }
+
+        const states = voice.voicePitchStates;
+        const ids = voice.matchIds;
+
+        for (let i = 0; i < ids.length; i++)
+        {
+            const state = states.get(ids[i]);
+
+            if (state !== undefined
+                && state.duration > 0
+                && state.startTime < to
+                && state.startTime + state.duration > from)
+            {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**

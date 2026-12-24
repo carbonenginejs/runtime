@@ -16,7 +16,7 @@ export class CjsAudioBackendSfxVoice
      * @param {object} options Voice inputs.
      * @param {number} options.gameObjID Game object the voice plays on.
      * @param {object} options.descriptor Resolved voice descriptor.
-     * @param {object} options.emitterNodes Emitter state holding the `voiceVolumes`, `busVoiceVolumes`, `voicePitches`, `voiceLowPasses`, `voiceHighPasses` and `busVolumes` control states.
+     * @param {object} options.emitterNodes Emitter generation the voice plays on, holding the `voiceVolumes`, `busVoiceVolumes`, `voicePitches`, `voiceLowPasses`, `voiceHighPasses` and `busVolumes` control states and, once retired, its RTPC transitions.
      * @param {object|null} options.busGraphRoute Route handle from the Bus graph runtime, or null when unrouted.
      * @param {object|null} options.emitterRouteBranch Emitter route branch; its `sharedBusFaders` and `sharedBusDucking` flags are copied.
      * @param {boolean} options.sharedBusFilters True when the shared Bus mixer applies the Bus State filters.
@@ -41,6 +41,7 @@ export class CjsAudioBackendSfxVoice
     })
     {
         this.gameObjID = gameObjID;
+        this.emitterNodes = emitterNodes;
         this.busGraphRoute = busGraphRoute;
         this.emitterRouteBranch = emitterRouteBranch;
         this.sharedBusFaders = emitterRouteBranch !== null
