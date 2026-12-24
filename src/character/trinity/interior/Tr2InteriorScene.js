@@ -1354,8 +1354,8 @@ export class Tr2InteriorScene extends IInitialize
   _GatherFullForwardBatches(results)
   {
     if (!results) return;
-    const events = results.GetEvents();
-    for (let i = 0; i < events.length; i++)
+    const events = results.GetEvents(), count = results.GetNumVisibilityEvents();
+    for (let i = 0; i < count; i++)
     {
       const event = events[i];
       if (event.eventType === Tr2VisibilityEvent.EventType.QUERY_BEGIN) this._DoQueryBegin(event);
