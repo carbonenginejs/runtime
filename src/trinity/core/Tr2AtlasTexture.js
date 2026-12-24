@@ -465,12 +465,13 @@ export class Tr2AtlasTexture extends BlueAsyncRes
    *
    * Carbon deletes the area while the texture stays registered with the atlas.
    * The deleted area is marked by clearing its `tex`, so the atlas's GC
-   * reclamation never frees it a second time. `CancelPendingLoad` is skipped:
-   * no load can be pending until the load path is ported.
+   * reclamation never frees it a second time.
    *
-   * @adapted omits Carbon's CancelPendingLoad call; JavaScript has no delete or value assignment: the dropped area is
-   *   marked by clearing its tex, and the own texture is destroyed in place where Carbon assigns a fresh Tr2TextureAL;
-   *   _isPrepared is cleared directly where Carbon calls SetPrepared( false )
+   * Bug (Tr2AtlasTexture.cpp:159-183; Carbon known defect CE-344): the texture is dropped but SetGood( false ) is never
+   * called, so the resource reads good with no texture. Reproduced.
+   *
+   * @adapted JavaScript has no delete or value assignment: the dropped area is marked by clearing its tex, and the own
+   *   texture is destroyed in place where Carbon assigns a fresh Tr2TextureAL
    * @param {number} s A `TriStorageFlags` mask.
    * @returns {void}
    * @carbon
@@ -485,12 +486,13 @@ export class Tr2AtlasTexture extends BlueAsyncRes
     {
       // When managed memory is freed, both standalone textures and the
       // ones resident in an atlas are purged.
-      this._texture.Destroy();
+      this.CancelPendingLoad();
 
+      this._texture.Destroy();
       if (this._atlasArea) this._atlasArea.tex = null;
       this._atlasArea = null;
 
-      this._isPrepared = false;
+      this._SetPrepared(false);
     }
   }
 
