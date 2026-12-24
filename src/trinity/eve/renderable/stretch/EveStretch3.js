@@ -153,7 +153,11 @@ export class EveStretch3 extends IEveFiringEffectElement
    */
   _Destructor()
   {
-    for (const controller of this.controllers) controller.Unlink(UnlinkReason.DELETING);
+    for (let i = 0; i < this.controllers.length; i++)
+    {
+      const controller = this.controllers[i];
+      controller.Unlink(UnlinkReason.DELETING);
+    }
   }
 
   /**
@@ -163,7 +167,11 @@ export class EveStretch3 extends IEveFiringEffectElement
    */
   OnDestruct(options)
   {
-    for (const binding of this.dynamicBindings) binding.SetOwner(null);
+    for (let i = 0; i < this.dynamicBindings.length; i++)
+    {
+      const binding = this.dynamicBindings[i];
+      binding.SetOwner(null);
+    }
   }
 
   /** m_curveSets (PTriCurveSetVector) [READ, PERSIST] */
@@ -433,8 +441,9 @@ export class EveStretch3 extends IEveFiringEffectElement
   {
     if (this.stretchObject) this._stretchModifier = new EveChildModifierStretch();
     if (this.dest && this._stretchModifier) this._stretchModifier.SetDest(this.dest);
-    for (const controller of this.controllers)
+    for (let i = 0; i < this.controllers.length; i++)
     {
+      const controller = this.controllers[i];
       if (!controller.IsLinked()) controller.Link(this);
     }
     this._InitializeBindings();
@@ -504,14 +513,19 @@ export class EveStretch3 extends IEveFiringEffectElement
    */
   Rebind(onlyUpdateBindings = false)
   {
-    for (const binding of this.dynamicBindings)
+    for (let i = 0; i < this.dynamicBindings.length; i++)
     {
+      const binding = this.dynamicBindings[i];
       binding.Link();
       binding.Update(0);
     }
     if (!onlyUpdateBindings)
     {
-      for (const controller of this.controllers) controller.Link(this);
+      for (let j = 0; j < this.controllers.length; j++)
+      {
+        const controller = this.controllers[j];
+        controller.Link(this);
+      }
     }
   }
 
@@ -529,8 +543,9 @@ export class EveStretch3 extends IEveFiringEffectElement
   GetParameterMap()
   {
     const out = Object.create(null);
-    for (const curveSet of this.curveSets)
+    for (let i = 0; i < this.curveSets.length; i++)
     {
+      const curveSet = this.curveSets[i];
       out[curveSet.GetName()] = curveSet;
     }
     out.Owner = this;
@@ -587,7 +602,11 @@ export class EveStretch3 extends IEveFiringEffectElement
       else if (maskedEvent === BLUELISTEVENT.BELIST_REMOVED && controller) controller.Unlink();
       else if (maskedEvent === BLUELISTEVENT.BELIST_UNLOADSTART)
       {
-        for (const controller of this.controllers) controller.Unlink();
+        for (let i = 0; i < this.controllers.length; i++)
+        {
+          const controller = this.controllers[i];
+          controller.Unlink();
+        }
       }
     }
     else if (list === this.dynamicBindings)
@@ -788,8 +807,16 @@ export class EveStretch3 extends IEveFiringEffectElement
     }
 
     const time = context.GetTime();
-    for (const binding of this.dynamicBindings) binding.Update(time);
-    for (const controller of this.controllers) controller.Update(0.5);
+    for (let i = 0; i < this.dynamicBindings.length; i++)
+    {
+      const binding = this.dynamicBindings[i];
+      binding.Update(time);
+    }
+    for (let j = 0; j < this.controllers.length; j++)
+    {
+      const controller = this.controllers[j];
+      controller.Update(0.5);
+    }
     if (this.source) this.source.Update__Ticks(time, this.sourcePosition);
     if (this.dest) this.dest.Update__Ticks(time, this.destinationPosition);
     this.length.value = vec3.distance(this.sourcePosition, this.destinationPosition);
@@ -856,7 +883,11 @@ export class EveStretch3 extends IEveFiringEffectElement
     const time = context.GetTime();
     if (this.startTime === 0) this.startTime = time;
     const relative = time - this.startTime;
-    for (const curveSet of this.curveSets) curveSet.Update__RealTimeSimTime(relative, relative);
+    for (let i = 0; i < this.curveSets.length; i++)
+    {
+      const curveSet = this.curveSets[i];
+      curveSet.Update__RealTimeSimTime(relative, relative);
+    }
 
     const params = this._resetParams(this._asyncParams);
     vec3.subtract(EveStretch3._moveDirection, this.sourcePosition, this.destinationPosition);
@@ -1066,8 +1097,10 @@ export class EveStretch3 extends IEveFiringEffectElement
   GetBoundingSphere(out, query = 0)
   {
     let valid = false;
-    for (const component of [this._destObject, this._sourceObject, this._stretchObject, this._moveObject])
+    const items = [this._destObject, this._sourceObject, this._stretchObject, this._moveObject];
+    for (let i = 0; i < items.length; i++)
     {
+      const component = items[i];
       if (component && component.GetBoundingSphere(EveStretch3._sphere, query))
       {
         // BoundingSphereSetOrUpdate: the first sphere is copied, later ones grow it.
@@ -1090,8 +1123,9 @@ export class EveStretch3 extends IEveFiringEffectElement
   GetCurveDuration()
   {
     let duration = 0;
-    for (const curveSet of this.curveSets)
+    for (let i = 0; i < this.curveSets.length; i++)
     {
+      const curveSet = this.curveSets[i];
       duration = Math.max(duration, curveSet.GetMaxCurveDuration() / curveSet.GetTimeScale());
     }
     return duration;
@@ -1252,7 +1286,11 @@ export class EveStretch3 extends IEveFiringEffectElement
   SetControllerVariable(name, value)
   {
     this._RunOnComponents((component) => component.SetControllerVariable(name, value));
-    for (const controller of this.controllers) controller.SetVariable(name, value);
+    for (let i = 0; i < this.controllers.length; i++)
+    {
+      const controller = this.controllers[i];
+      controller.SetVariable(name, value);
+    }
   }
 
   /**
@@ -1266,7 +1304,11 @@ export class EveStretch3 extends IEveFiringEffectElement
   HandleControllerEvent(name)
   {
     this._RunOnComponents((component) => component.HandleControllerEvent(name));
-    for (const controller of this.controllers) controller.HandleEvent(name);
+    for (let i = 0; i < this.controllers.length; i++)
+    {
+      const controller = this.controllers[i];
+      controller.HandleEvent(name);
+    }
   }
 
   /**
@@ -1278,7 +1320,11 @@ export class EveStretch3 extends IEveFiringEffectElement
   StartControllers()
   {
     this._RunOnComponents((component) => component.StartControllers());
-    for (const controller of this.controllers) controller.Start();
+    for (let i = 0; i < this.controllers.length; i++)
+    {
+      const controller = this.controllers[i];
+      controller.Start();
+    }
   }
 
   /**
@@ -1294,8 +1340,9 @@ export class EveStretch3 extends IEveFiringEffectElement
   PlayCurveSet(name, rangeName = "")
   {
     if (!this.display) return;
-    for (const curveSet of this.curveSets)
+    for (let i = 0; i < this.curveSets.length; i++)
     {
+      const curveSet = this.curveSets[i];
       if (curveSet.GetName() !== name) continue;
       if (rangeName) curveSet.PlayTimeRange(rangeName);
       else { curveSet.ResetTimeRange(); curveSet.Play(); }
@@ -1318,7 +1365,11 @@ export class EveStretch3 extends IEveFiringEffectElement
   StopCurveSet(name)
   {
     if (!this.display) return;
-    for (const curveSet of this.curveSets) if (curveSet.GetName() === name) curveSet.Stop();
+    for (let i = 0; i < this.curveSets.length; i++)
+    {
+      const curveSet = this.curveSets[i];
+      if (curveSet.GetName() === name) curveSet.Stop();
+    }
     this._RunOnComponents((component) =>
     {
       const owner = BeClasses.DynamicCast(component, ITr2CurveSetOwner);
@@ -1338,8 +1389,9 @@ export class EveStretch3 extends IEveFiringEffectElement
    */
   UpdateCurveSet(name, time)
   {
-    for (const curveSet of this.curveSets)
+    for (let i = 0; i < this.curveSets.length; i++)
     {
+      const curveSet = this.curveSets[i];
       if (curveSet.GetName() === name)
       {
         curveSet.Update__RealTimeSimTime(time, time);
@@ -1365,7 +1417,11 @@ export class EveStretch3 extends IEveFiringEffectElement
   {
     if (!this.display) return 0;
     let duration = 0;
-    for (const curveSet of this.curveSets) if (curveSet.GetName() === name) duration = Math.max(duration, curveSet.GetMaxCurveDuration());
+    for (let i = 0; i < this.curveSets.length; i++)
+    {
+      const curveSet = this.curveSets[i];
+      if (curveSet.GetName() === name) duration = Math.max(duration, curveSet.GetMaxCurveDuration());
+    }
     const componentMax = this._RunOnComponentsGetMax((component) =>
     {
       const owner = BeClasses.DynamicCast(component, ITr2CurveSetOwner);
@@ -1388,7 +1444,11 @@ export class EveStretch3 extends IEveFiringEffectElement
   {
     if (!this.display) return 0;
     let duration = 0;
-    for (const curveSet of this.curveSets) if (curveSet.GetName() === name) duration = Math.max(duration, curveSet.GetRangeDuration(rangeName));
+    for (let i = 0; i < this.curveSets.length; i++)
+    {
+      const curveSet = this.curveSets[i];
+      if (curveSet.GetName() === name) duration = Math.max(duration, curveSet.GetRangeDuration(rangeName));
+    }
     const componentMax = this._RunOnComponentsGetMax((component) =>
     {
       const owner = BeClasses.DynamicCast(component, ITr2CurveSetOwner);
@@ -1503,8 +1563,9 @@ export class EveStretch3 extends IEveFiringEffectElement
    */
   _InitializeBindings()
   {
-    for (const binding of this.dynamicBindings)
+    for (let i = 0; i < this.dynamicBindings.length; i++)
     {
+      const binding = this.dynamicBindings[i];
       binding.SetOwner(this);
       binding.Link();
     }

@@ -378,7 +378,11 @@ export class EveStretch extends IEveFiringEffectElement
       this._lastCurveUpdateTime = time;
       if (this.moving && this.progressCurve) this.progressCurve.UpdateValue(CcpTime.timeAsDouble(time - this.startTime));
       if (this.moveCompletion) this.moveCompletion.Update(CcpTime.timeAsDouble(time));
-      for (const curveSet of this.curveSets) curveSet.Update(CcpTime.timeAsDouble(time));
+      for (let i = 0; i < this.curveSets.length; i++)
+      {
+        const curveSet = this.curveSets[i];
+        curveSet.Update(CcpTime.timeAsDouble(time));
+      }
     }
   }
 
@@ -631,8 +635,9 @@ export class EveStretch extends IEveFiringEffectElement
   GetCurveDuration()
   {
     let duration = 0;
-    for (const curveSet of this.curveSets)
+    for (let i = 0; i < this.curveSets.length; i++)
     {
+      const curveSet = this.curveSets[i];
       duration = Math.max(duration, curveSet.GetMaxCurveDuration() / curveSet.GetTimeScale());
     }
     return duration;
@@ -647,8 +652,9 @@ export class EveStretch extends IEveFiringEffectElement
    */
   StartFiring(delay = 0)
   {
-    for (const curveSet of this.curveSets)
+    for (let i = 0; i < this.curveSets.length; i++)
     {
+      const curveSet = this.curveSets[i];
       if (!curveSet) continue;
       const name = curveSet.GetName();
       if (name === "play_start")
@@ -682,8 +688,9 @@ export class EveStretch extends IEveFiringEffectElement
    */
   StopFiring()
   {
-    for (const curveSet of this.curveSets)
+    for (let i = 0; i < this.curveSets.length; i++)
     {
+      const curveSet = this.curveSets[i];
       if (!curveSet) continue;
       const name = curveSet.GetName();
       if (name === "play_start")
@@ -783,8 +790,10 @@ export class EveStretch extends IEveFiringEffectElement
   GetBoundingSphere(out, query = 0)
   {
     let valid = false;
-    for (const child of [this.destObject, this.sourceObject, this.stretchObject])
+    const items = [this.destObject, this.sourceObject, this.stretchObject];
+    for (let i = 0; i < items.length; i++)
     {
+      const child = items[i];
       if (child && child.GetBoundingSphere(EveStretch._sphere, query))
       {
         // BoundingSphereSetOrUpdate: the first sphere is copied, later ones grow it.
@@ -811,8 +820,16 @@ export class EveStretch extends IEveFiringEffectElement
     if (!this.display) return;
     const source = CjsStretchRuntime.translationMatrix(this._sourcePosition, EveStretch._lightSource, this._sourceObjectScale);
     const destination = CjsStretchRuntime.translationMatrix(this._destinationPosition, EveStretch._lightDestination, this._destObjectScale);
-    if (this._displaySourceObject) for (const light of this.sourceLights) light.AddLight(lightManager, source, this._sourceObjectScale);
-    if (this._displayDestObject) for (const light of this.destLights) light.AddLight(lightManager, destination, this._destObjectScale);
+    if (this._displaySourceObject) for (let i = 0; i < this.sourceLights.length; i++)
+    {
+      const light = this.sourceLights[i];
+      light.AddLight(lightManager, source, this._sourceObjectScale);
+    }
+    if (this._displayDestObject) for (let j = 0; j < this.destLights.length; j++)
+    {
+      const light = this.destLights[j];
+      light.AddLight(lightManager, destination, this._destObjectScale);
+    }
   }
 
   /**
