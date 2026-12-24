@@ -70,6 +70,9 @@ export class VideoPlayer extends INotify
 
   _watchdog = null;
 
+  /** The host time of the last progress the watchdog counts, a presented frame or its arming, in milliseconds. */
+  _progressTime = 0;
+
   _objectUrl = null;
 
   _listeners = [];
@@ -203,7 +206,8 @@ export class VideoPlayer extends INotify
         this._lastFrame = metadata.presentedFrames;
         this._serial++;
         this.stats.frames++;
-        this._ClearWatchdog();
+        // Progress moves the watchdog's deadline; the deadline re-arms itself (_onWatchdog), so a frame arms no timer.
+        this._progressTime = this._host.performance.now();
         this._ArmWatchdog();
         try
         {
@@ -621,8 +625,25 @@ export class VideoPlayer extends INotify
   _ArmWatchdog()
   {
     if (this._watchdog !== null || this._paused || this.autoplayBlocked) return;
-    this._watchdog = this._host.setTimeout(() => this._Fail(new Error("Video presentation stalled")), this._stallTimeout);
+    this._progressTime = this._host.performance.now();
+    this._watchdog = this._host.setTimeout(this._onWatchdog, this._stallTimeout);
   }
+
+  /**
+   * The watchdog's deadline: fails once the stall timeout has passed since the last progress, and otherwise waits out
+   * the rest of it. Made once, so the deadline makes no closure.
+   * @type {Function}
+   */
+  _onWatchdog = () =>
+  {
+    const idle = this._host.performance.now() - this._progressTime;
+    if (idle < this._stallTimeout)
+    {
+      this._watchdog = this._host.setTimeout(this._onWatchdog, this._stallTimeout - idle);
+      return;
+    }
+    this._Fail(new Error("Video presentation stalled"));
+  };
 
   /**
    * Cancel the owned no-progress timer.

@@ -60,7 +60,9 @@ function fixture()
   texture.Initialize("dynamic:/color/0,0,0,1", "");
   player.bgraTexture = texture;
   const flush = () => {const work=[...raf.values()];raf.clear();for(const fn of work) fn(now);};
-  return {host,player,texture,render,videos,raf,timers,revoked,counts,flush,state};
+  // The fake timers fire only when a test calls them; advance moves the clock a test fires one at.
+  const advance = ms => { now += ms; };
+  return {host,player,texture,render,videos,raf,timers,revoked,counts,flush,state,advance};
 }
 const settle = async () => { for(let i=0;i<8;i++) await Promise.resolve(); };
 
@@ -169,7 +171,7 @@ test("failed codec and stalled video make at most one pass through playlist", as
   const texture=manager.GetResource("dynamic:/hangarvideos");await settle();
   f.videos[0].error={code:3,message:"decode failed"};f.videos[0].event("error");const retry=[...f.timers.values()].find(x=>x.ms===1000);
   assert.ok(retry);f.timers.clear();retry.fn();await settle();
-  const watchdog=[...f.timers.values()].find(x=>x.ms===15000);assert.ok(watchdog);watchdog.fn();
+  const watchdog=[...f.timers.values()].find(x=>x.ms===15000);assert.ok(watchdog);f.advance(15000);watchdog.fn();
   assert.ok(texture.videoController.error);assert.equal(f.timers.size,0);
   manager.Clear();
 });
