@@ -1070,9 +1070,9 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
     esm.PushRenderTarget__Current(1);
     esm.PushDepthStencilBuffer__Current();
 
-    // Carbon's driver set this before the EveSceneView split (cpp:459 at trinity 2387352d); current Carbon's
-    // does not, and only TriStepSetUpscalingContextID sets it (TriStepSetUpscalingContextID.cpp:29). Carbon's
-    // Tr2Renderer::SetUpscalingContextID static lives on the render context here.
+    // Carbon's driver sets this before rendering (EveSpaceSceneRenderDriver.cpp:547 at trinity 0800cb619, which
+    // restores the call the EveSceneView split dropped). Carbon's Tr2Renderer::SetUpscalingContextID static lives on
+    // the render context here.
     renderContext.SetUpscalingContextID(this._upscalingContext ? this._upscalingContext.GetID() : INVALID_UPSCALING_CONTEXT_ID);
 
     // The scene draws its views with this driver's visualize method, and has its own back before the post process
