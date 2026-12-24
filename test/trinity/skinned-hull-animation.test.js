@@ -22,7 +22,7 @@ import test from "node:test";
 import { TriGeometryRes } from "../../npm/dist/trinity/resources/index.js";
 import { CjsCmfFormat } from "../../npm/dist/resource/formats/cmf/index.js";
 import { CjsGr2Format } from "../../npm/dist/resource/formats/gr2/index.js";
-import { EveChildContainer, EveChildMesh, EveSpaceObject2, EveUpdateContext, Tr2GrannyAnimation, Tr2RenderContext, Tr2RingBuffer } from "../../npm/dist/trinity/index.js";
+import { EveChildContainer, EveChildMesh, EveSpaceObject2, EveUpdateContext, Tr2GrannyAnimation, Tr2RenderContext, Tr2RingBuffer, TriPoolAllocator, TriRenderBatchAccumulator } from "../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
 
 const CORPUS_DIR = process.env.SKINNED_GR2_CORPUS_DIR || "";
@@ -252,8 +252,9 @@ test("a placement container uploads its animation owner's palette", { skip: corp
   container.SetAnimationOwner(owner);
   const count = owner.GetAnimationController().GetMeshBoneCount();
 
-  // EveChildContainer.cpp:1198-1221.
-  assert.deepEqual(BoneOffsets(container.GetPerObjectData()).slice(0, 3), [ 0, 0, count ]);
+  // EveChildContainer.cpp:1201-1221; the record is allocated from the accumulator (cpp:1215).
+  const accumulator = new TriRenderBatchAccumulator().SetTriPoolAllocator(new TriPoolAllocator());
+  assert.deepEqual(BoneOffsets(container.GetPerObjectData(accumulator)).slice(0, 3), [ 0, 0, count ]);
   assert.equal(ring.head, count);
 });
 

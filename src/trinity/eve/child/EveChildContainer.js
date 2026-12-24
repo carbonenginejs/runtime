@@ -1351,22 +1351,22 @@ export class EveChildContainer extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildContainer::GetPerObjectData (cpp:1198-1221): uploads the
+   * Carbon EveChildContainer::GetPerObjectData (cpp:1201-1221): uploads the
    * animation owner's bone palette to the BoneTransforms ring and stamps
    * [current offset, previous offset, bone count], then hands back this
    * container's two PERSISTENT buffers. Before any upload the offsets are
-   * INVALID_OFFSET, Carbon's no-draw state. Adapted: Carbon allocates a pooled
-   * handle where this port wraps the persistent payloads in a per-gather picking record.
+   * INVALID_OFFSET, Carbon's no-draw state.
    *
-   * @param {object|null} [_accumulator] The batch accumulator; unused.
+   * @param {ITriRenderBatchAccumulator} accumulator The batch accumulator the record is allocated from.
    * @returns {Tr2PerObjectDataStandard} A record over this container's vertex and pixel data.
-   * @adapted Ours: a new Tr2PerObjectDataStandard wraps the persistent data, so the accumulator is unused, defaults
-   *   to null, and no failed allocation returns null. Where the backend has bone blocks the palette is set as one and
-   *   boneOffsets 0 and 1 are written 0. Tr2RingBuffer.GetInstance takes its element name, stride and render context
-   *   as arguments where Carbon's is a template.
+   * @adapted Tr2PerObjectDataWithPersistentBuffers is not ported, so a Tr2PerObjectDataStandard allocated from the
+   *   accumulator holds the persistent data; a JavaScript allocation throws rather than answering null, so there is no
+   *   null return. Where the backend has bone blocks the palette is set as one and boneOffsets 0 and 1 are written 0.
+   *   Tr2RingBuffer.GetInstance takes its element name, stride and render context as arguments where Carbon's is a
+   *   template.
    * @carbon
    */
-  GetPerObjectData(_accumulator = null)
+  GetPerObjectData(accumulator)
   {
     let palette = null, paletteCount = 0;
     if (this.animationOwner)
@@ -1387,7 +1387,7 @@ export class EveChildContainer extends EveSpaceObjectChild
     this._perObjectData.vs.SetIndex("boneOffsets", 0, [ blockCapacity ? 0 : this._boneOffsets.GetCurrentFrameOffset() ]);
     this._perObjectData.vs.SetIndex("boneOffsets", 1, [ blockCapacity ? 0 : this._boneOffsets.GetPreviousFrameOffset() ]);
 
-    const data = new Tr2PerObjectDataStandard();
+    const data = accumulator.Allocate(Tr2PerObjectDataStandard);
     data.vs = this._perObjectData.vs;
     data.ps = this._perObjectData.ps;
     if (blockCapacity && palette) data.SetBoneBlock(palette, paletteCount, blockCapacity, "EveChildContainer");

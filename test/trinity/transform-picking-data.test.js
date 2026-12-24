@@ -22,12 +22,15 @@ test("transform renderables return picking identity alongside their matrix paylo
 
 test("child and swarm gathering retain payloads but own independent picking identity", async () =>
 {
-  const { EveChildMesh, EveChildContainer, EveSwarmRenderable } = await import("../../npm/dist/trinity/index.js");
+  const { EveChildMesh, EveChildContainer, EveSwarmRenderable, TriPoolAllocator, TriRenderBatchAccumulator } = await import("../../npm/dist/trinity/index.js");
+  // EveChildContainer allocates its record from the accumulator (EveChildContainer.cpp:1215); two allocations in one
+  // frame are two records.
+  const accumulator = new TriRenderBatchAccumulator().SetTriPoolAllocator(new TriPoolAllocator());
   for (const Type of [EveChildMesh, EveChildContainer, EveSwarmRenderable])
   {
     const object = new Type();
-    const first = object.GetPerObjectData();
-    const second = object.GetPerObjectData();
+    const first = object.GetPerObjectData(accumulator);
+    const second = object.GetPerObjectData(accumulator);
     first.SetUserData(7);
     second.SetUserData(12);
     first.SetPickingPointer(0x123456789n);
