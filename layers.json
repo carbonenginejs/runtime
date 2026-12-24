@@ -30,7 +30,8 @@
       "plain object. A codec (resource/codecs) is held to the same rule, so BC",
       "compression is usable without trinity. ImageIO (resource/imageio) is Carbon's image library, below both",
       "the resources and the abstraction layer, whose texture descriptions are its BitmapDimensions.",
-      "test/resource/format-standalone.test.js proves it for every format and codec."
+      "test/resource/format-standalone.test.js checks the import text of every format and codec against this rule;",
+      "test/resource/resource-stands-alone.test.js loads every public resource entry and checks what loads with it."
     ]
   },
   "surfaces": {
