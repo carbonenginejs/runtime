@@ -200,7 +200,7 @@ export { GenerateBoosterLightPhase };
  * animation clock from the renderer global; callers thread it explicitly.
  *
  * @param {Tr2LightManager} lightManager - manager receiving the point light
- * @param {Iterable} items - records with lightPhase, lightPosition, lightRadius
+ * @param {Array<object>} items - records with lightPhase, lightPosition, lightRadius
  * @param {Float32Array} transform - lifts item light positions to world
  * @param {number} intensity - the set's overall intensity
  * @param {number} warpIntensity - 0..1 warp blend
@@ -218,8 +218,9 @@ export function AddBoosterLights(lightManager, items, transform, intensity, warp
     LIGHT_COLOR_SCRATCH[channel] =
       params.lightColor[channel] * (1 - warp) + params.lightWarpColor[channel] * warp;
   }
-  for (const item of items)
+  for (let i = 0; i < items.length; i++)
   {
+    const item = items[i];
     const flicker = ComputeBoosterLightFlicker(
       item.lightPhase, params.lightFlickerAmplitude, params.lightFlickerFrequency, animationTime);
     vec3.transformMat4(LIGHT_POSITION_SCRATCH, item.lightPosition, transform);

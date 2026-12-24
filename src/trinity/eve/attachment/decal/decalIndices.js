@@ -92,8 +92,9 @@ export function DecalWorldBounds(decalMatrix)
 function PositionComponents(decl)
 {
     if (decl === null) return null;
-    for (const element of decl)
+    for (let i = 0; i < decl.length; i++)
     {
+        const element = decl[i];
         if (element.usage === "Position" && (element.usageIndex ?? 0) === 0)
         {
             return element.elementCount ?? null;
@@ -115,9 +116,11 @@ function lodIndices(lod)
     if (lod.indexBuffer) return lod.indexBuffer;
     const flat = [];
 
-    for (const group of lod.indices ?? [])
+    const groups = lod.indices ?? [];
+    for (let i = 0; i < groups.length; i++)
     {
-        for (const index of group.faces ?? []) flat.push(index);
+        const faces = groups[i].faces ?? [];
+        for (let j = 0; j < faces.length; j++) flat.push(faces[j]);
     }
 
     return flat;
@@ -197,8 +200,9 @@ export function BuildDecalGeometry(mesh, decalMatrix, inverseDecalMatrix)
     const lods = [];
     const all = [];
 
-    for (const lod of mesh.lods)
+    for (let i = 0; i < mesh.lods.length; i++)
     {
+        const lod = mesh.lods[i];
         const selected = SelectDecalTriangles(lod, decalMatrix, inverseDecalMatrix, bounds, decl);
 
         // The start index is recorded even for a LOD that selected nothing, so
@@ -211,7 +215,11 @@ export function BuildDecalGeometry(mesh, decalMatrix, inverseDecalMatrix)
         lodData.primitiveCount = selected.length / 3;
         lods.push(lodData);
 
-        for (const index of selected) all.push(index);
+        for (let j = 0; j < selected.length; j++)
+        {
+            const index = selected[j];
+            all.push(index);
+        }
     }
 
     return { lods, indices: new Uint32Array(all) };
@@ -231,8 +239,9 @@ export function BuildDecalGeometry(mesh, decalMatrix, inverseDecalMatrix)
  */
 export function FindCachedDecalGeometry(cached, inverseDecalMatrix)
 {
-    for (const entry of cached)
+    for (let i = 0; i < cached.length; i++)
     {
+        const entry = cached[i];
         if (mat4.exactEquals(entry.inverseDecalMatrix, inverseDecalMatrix))
         {
             return entry;
@@ -274,8 +283,9 @@ export function BuildStaticDecalGeometry(mesh, staticIndexBuffers)
 
     let position = 0;
 
-    for (const lod of mesh.lods)
+    for (let i = 0; i < mesh.lods.length; i++)
     {
+        const lod = mesh.lods[i];
         // A decoded CMF payload carries its LODs as authored, so the position
         // IS the original index unless something upstream says otherwise.
         const originalIndex = lod.originalLodIndex ?? position;
@@ -290,7 +300,11 @@ export function BuildStaticDecalGeometry(mesh, staticIndexBuffers)
         lodData.primitiveCount = Math.trunc(buffer.length / 3);
         lods.push(lodData);
 
-        for (const index of buffer) all.push(index);
+        for (let j = 0; j < buffer.length; j++)
+        {
+            const index = buffer[j];
+            all.push(index);
+        }
 
         position += 1;
     }

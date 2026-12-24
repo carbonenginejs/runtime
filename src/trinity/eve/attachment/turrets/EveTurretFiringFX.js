@@ -639,8 +639,9 @@ export class EveTurretFiringFX extends IInitialize
     if (!this.scaleEffectTarget) return;
     const scale = Math.max(this.minScale, Math.min(this.maxScale,
       (radius - this.minRadius) * (this.maxScale - this.minScale) / (this.maxRadius - this.minRadius) + this.minScale));
-    for (const stretch of this.stretch)
+    for (let i = 0; i < this.stretch.length; i++)
     {
+      const stretch = this.stretch[i];
       if (!stretch) continue;
       stretch.SetDestObjectScale(scale);
     }
@@ -664,8 +665,9 @@ export class EveTurretFiringFX extends IInitialize
    */
   PrepareFiringEffectMoveObjects()
   {
-    for (const stretch of this.stretch)
+    for (let i = 0; i < this.stretch.length; i++)
     {
+      const stretch = this.stretch[i];
       if (!stretch) continue;
       stretch.StartMoving();
     }
@@ -714,8 +716,9 @@ export class EveTurretFiringFX extends IInitialize
   GetCurveDuration()
   {
     let duration = 0;
-    for (const stretch of this.stretch)
+    for (let i = 0; i < this.stretch.length; i++)
     {
+      const stretch = this.stretch[i];
       if (!stretch) continue;
       duration = Math.max(duration, Number(stretch.GetCurveDuration()));
     }
@@ -735,8 +738,11 @@ export class EveTurretFiringFX extends IInitialize
     if (!this.isFiring) return false;
     vec3.zero(EveTurretFiringFX._startPosition);
     let count = 0;
-    for (const data of this._perMuzzleData.slice(0, this.stretch.length))
+    // The muzzles the stretch elements use: the first stretch.length of _perMuzzleData.
+    const muzzles = Math.min(this._perMuzzleData.length, this.stretch.length);
+    for (let i = 0; i < muzzles; i++)
     {
+      const data = this._perMuzzleData[i];
       if (!data.started) continue;
       EveTurretFiringFX._startPosition[0] += data.muzzleTransform[12];
       EveTurretFiringFX._startPosition[1] += data.muzzleTransform[13];
@@ -964,10 +970,18 @@ export class EveTurretFiringFX extends IInitialize
     }
     if (active.length <= 1 || (this.useMuzzleTransform && active.some(index => this._perMuzzleData[index].muzzlePositionBoneID !== EveTurretFiringFX.INVALID_INDEX))) return;
     vec3.zero(EveTurretFiringFX._center);
-    for (const index of active) vec3.add(EveTurretFiringFX._center, EveTurretFiringFX._center, this._perMuzzleData[index].muzzleTransform.subarray(12, 15));
+    for (let i = 0; i < active.length; i++)
+    {
+      const index = active[i];
+      vec3.add(EveTurretFiringFX._center, EveTurretFiringFX._center, this._perMuzzleData[index].muzzleTransform.subarray(12, 15));
+    }
     vec3.scale(EveTurretFiringFX._center, EveTurretFiringFX._center, 1 / active.length);
     let radius = 0;
-    for (const index of active) radius = Math.max(radius, vec3.distance(EveTurretFiringFX._center, this._perMuzzleData[index].muzzleTransform.subarray(12, 15)));
+    for (let i = 0; i < active.length; i++)
+    {
+      const index = active[i];
+      radius = Math.max(radius, vec3.distance(EveTurretFiringFX._center, this._perMuzzleData[index].muzzleTransform.subarray(12, 15)));
+    }
     const frustum = context.GetFrustum();
     const viewPosition = frustum.viewPos;
     const angle = Math.atan(radius * 2 / (vec3.distance(viewPosition, EveTurretFiringFX._center) + 1));
@@ -1005,7 +1019,11 @@ export class EveTurretFiringFX extends IInitialize
    */
   RegisterWithQuadRenderer(quadRenderer)
   {
-    for (const stretch of this.stretch) stretch.RegisterWithQuadRenderer(quadRenderer);
+    for (let i = 0; i < this.stretch.length; i++)
+    {
+      const stretch = this.stretch[i];
+      stretch.RegisterWithQuadRenderer(quadRenderer);
+    }
   }
 
   /**
@@ -1019,7 +1037,11 @@ export class EveTurretFiringFX extends IInitialize
   AddQuadsToQuadRenderer(frustum, quadRenderer)
   {
     if (!this.display || !this.isFiring) return;
-    for (const stretch of this.stretch) stretch.AddQuadsToQuadRenderer(frustum, quadRenderer);
+    for (let i = 0; i < this.stretch.length; i++)
+    {
+      const stretch = this.stretch[i];
+      stretch.AddQuadsToQuadRenderer(frustum, quadRenderer);
+    }
   }
 
   /** m_maxScale (float) [READWRITE, PERSIST]
@@ -1129,8 +1151,9 @@ export class EveTurretFiringFX extends IInitialize
    */
   SetControllerVariable(name, value)
   {
-    for (const stretch of this.stretch)
+    for (let i = 0; i < this.stretch.length; i++)
     {
+      const stretch = this.stretch[i];
       if (stretch && blue.classes.QueryThisInterface(stretch, ITr2ControllerOwner, stretch.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) !== null)
       {
         stretch.SetControllerVariable(name, value);
@@ -1147,8 +1170,9 @@ export class EveTurretFiringFX extends IInitialize
    */
   HandleControllerEvent(name)
   {
-    for (const stretch of this.stretch)
+    for (let i = 0; i < this.stretch.length; i++)
     {
+      const stretch = this.stretch[i];
       if (stretch && blue.classes.QueryThisInterface(stretch, ITr2ControllerOwner, stretch.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) !== null)
       {
         stretch.HandleControllerEvent(name);
@@ -1164,8 +1188,9 @@ export class EveTurretFiringFX extends IInitialize
    */
   StartControllers()
   {
-    for (const stretch of this.stretch)
+    for (let i = 0; i < this.stretch.length; i++)
     {
+      const stretch = this.stretch[i];
       if (stretch && blue.classes.QueryThisInterface(stretch, ITr2ControllerOwner, stretch.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) !== null)
       {
         stretch.StartControllers();
@@ -1184,8 +1209,9 @@ export class EveTurretFiringFX extends IInitialize
    */
   GetDebugOptions(options)
   {
-    for (const stretch of this.stretch)
+    for (let i = 0; i < this.stretch.length; i++)
     {
+      const stretch = this.stretch[i];
       const debugRenderable = BeClasses.DynamicCast(stretch, ITr2DebugRenderable);
       if (debugRenderable)
       {
@@ -1215,8 +1241,9 @@ export class EveTurretFiringFX extends IInitialize
    */
   RenderDebugInfo(renderer)
   {
-    for (const stretch of this.stretch)
+    for (let i = 0; i < this.stretch.length; i++)
     {
+      const stretch = this.stretch[i];
       const debugRenderable = BeClasses.DynamicCast(stretch, ITr2DebugRenderable);
       if (debugRenderable)
       {
@@ -1247,8 +1274,9 @@ export class EveTurretFiringFX extends IInitialize
     const registry = this.GetComponentRegistry();
     if (registry && this.display && this.isFiring)
     {
-      for (const element of this.stretch)
+      for (let i = 0; i < this.stretch.length; i++)
       {
+        const element = this.stretch[i];
         if (element && blue.classes.QueryThisInterface(element, EveEntity, element.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) !== null) element.Register(registry);
       }
     }
@@ -1266,8 +1294,9 @@ export class EveTurretFiringFX extends IInitialize
     const registry = this.GetComponentRegistry();
     if (registry)
     {
-      for (const element of this.stretch)
+      for (let i = 0; i < this.stretch.length; i++)
       {
+        const element = this.stretch[i];
         if (element && blue.classes.QueryThisInterface(element, EveEntity, element.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) !== null) element.UnRegister(registry);
       }
     }
