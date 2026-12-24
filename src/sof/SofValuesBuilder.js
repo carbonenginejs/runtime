@@ -227,7 +227,8 @@ export class SofValuesBuilder
    */
   _CountVisits(value, visits)
   {
-    if (value && value[VALUES_LITERAL_DOLLAR_REF])
+    // A plain record with a literal `$ref` key, which is no handle; a model value with one is counted below.
+    if (value && value[VALUES_LITERAL_DOLLAR_REF] && !Object.hasOwn(value, "_type"))
     {
       for (const item of Object.values(value)) this._CountVisits(item, visits);
       return;
@@ -281,7 +282,8 @@ export class SofValuesBuilder
    */
   _EmitValue(value, visits, emitted, state)
   {
-    if (value && value[VALUES_LITERAL_DOLLAR_REF])
+    // A plain record with a literal `$ref` key, which is no handle; a model value with one is counted below.
+    if (value && value[VALUES_LITERAL_DOLLAR_REF] && !Object.hasOwn(value, "_type"))
     {
       return Object.fromEntries(Object.entries(value)
         .map(([key, item]) => [key, this._EmitValue(item, visits, emitted, state)]));

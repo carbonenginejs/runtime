@@ -2091,10 +2091,9 @@ test("SOF async document requests deduplicate one normalized path across consume
 });
 
 test("SOF enforces Carbon resource interfaces at the resolver boundary", async () => {
-  // Children: a root that casts to neither EveTransform nor
-  // IEveSpaceObjectChild logs "not of correct type" and aborts the setup
-  // pass, skipping the remaining children AND the animation pass
-  // (EveSOF.cpp:1840-1844); SOF6 child sets abort identically (2000-2004).
+  // Children: a root that casts to neither EveTransform nor IEveSpaceObjectChild logs "not of correct type" and is
+  // skipped; CE-354 fixed, where Carbon returns and drops the remaining children and the animation pass
+  // (EveSOF.cpp:2068-2072), and the SOF6 child sets (:2228-2232).
   const data = createData();
   data.hull[0].children = [
     hullChild({ redFilePath: "res:/wrong.red" }),
@@ -2112,10 +2111,10 @@ test("SOF enforces Carbon resource interfaces at the resolver boundary", async (
   }));
   const document = (await sof.BuildValues("rifter", "minmatar", "minmatar"));
   const root = rootNode(document);
-  assert.deepEqual(resolved, ["res:/wrong.red"]);
-  assert.equal(root.children.length, 0);
+  assert.deepEqual(resolved, ["res:/wrong.red", "res:/after.red"]);
+  assert.equal(root.children.length, 1);
   assert.equal(root.effectChildren.length, 0);
-  assert.equal(root.curveSets.length, 0, "animation pass is skipped like Carbon");
+  assert.equal(root.curveSets.length, 1, "CE-354 fixed: the animation pass runs");
   assert.deepEqual((await sof.GetBuildDiagnostics()), [{
     code: "child-resource-wrong-type",
     path: "res:/wrong.red",
@@ -2146,7 +2145,7 @@ test("SOF enforces Carbon resource interfaces at the resolver boundary", async (
     expected: "ITriQuaternionFunction",
   }]);
 
-  // SOF6 child sets: the wrong-type return abandons the remaining sets.
+  // SOF6 child sets: the wrong-type child is skipped and the next set still builds (CE-354 fixed).
   const sof6Data = createData();
   sof6Data.hull[0].sof6 = true;
   sof6Data.hull[0].childSets = [
@@ -2161,7 +2160,7 @@ test("SOF enforces Carbon resource interfaces at the resolver boundary", async (
     : { kind: "EveChildMesh", fields: {} }));
   const sof6Root = rootNode((await sof6.BuildValues("rifter", "minmatar", "minmatar")));
   assert.equal(sof6Root.children.length, 0);
-  assert.equal(sof6Root.effectChildren.length, 0);
+  assert.equal(sof6Root.effectChildren.length, 1);
 });
 
 test("BuildFromDNA returns the space object and throws for a class Blue has not registered", {

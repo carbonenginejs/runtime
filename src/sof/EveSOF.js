@@ -41,7 +41,7 @@ import { EveSOFData } from "./EveSOFData.js";
 import { isPlainObject } from "#exposure/type";
 import { planSofLayouts } from "./SofLayoutRandom.js";
 import { SofValuesBuilder } from "./SofValuesBuilder.js";
-import { AddSharedMeshes, ApplyChildPartTags, ApplyInstanceData, IsModelValuesRoot, TakeInstanceData, WithoutChildPartTags } from "./sofValues.js";
+import { AddSharedMeshes, ApplyChildPartTags, ApplyInstanceData, IsModelValuesRoot, ResolveValuesIdentity, TakeInstanceData, WithoutChildPartTags } from "./sofValues.js";
 
 
 const BUILD_CLASS_TYPES = Object.freeze({
@@ -1563,7 +1563,7 @@ export class EveSOF extends IRoot
     this.SetupLocatorSets(rootFields, dna, [identityMatrix()]);
     this.SetupAttachments(rootFields, dna, [identityMatrix()], EveSOFDataHull.BuildFilter.STANDALONE);
     this.SetupImpactEffects(document, rootFields, dna);
-    this.SetupEffects(document, rootFields, rootFields, dna, [identityMatrix()], [identityMatrix()], EveSOFDataHull.BuildFilter.STANDALONE);
+    this.SetupEffects(rootFields, rootFields, dna, [identityMatrix()], [identityMatrix()], EveSOFDataHull.BuildFilter.STANDALONE);
     this.SetupAudio(document, rootFields, dna, identityMatrix());
     this.SetupControllers(document, rootFields, dna, EveSOFDataHull.BuildFilter.STANDALONE);
     this.SetupModelCurves(document, rootFields, dna);
@@ -1747,7 +1747,7 @@ export class EveSOF extends IRoot
     if (hasChildEffects)
     {
       // The container's effect children list is its `objects`.
-      this.SetupEffects(document, rootFields, { effectChildren: placementFields.objects }, dna, [transform], [identityMatrix()], buildFlags);
+      this.SetupEffects(rootFields, { effectChildren: placementFields.objects }, dna, [transform], [identityMatrix()], buildFlags);
     }
     if (!rootFields.impactOverlay)
     {
@@ -1828,7 +1828,6 @@ export class EveSOF extends IRoot
     if (hasChildEffects)
     {
       this.SetupEffects(
-        document,
         rootFields,
         { effectChildren: placementFields.objects },
         dna,
@@ -2327,12 +2326,10 @@ export class EveSOF extends IRoot
   /**
    * Selects Carbon's legacy or SOF6 effect-child path.
    *
-   * @adapted Selects the legacy or SOF6 branch using document field owners in place
-   *   of live object interfaces.
+   * @adapted Takes the owners' plain values where Carbon takes the space object and its effect-children owner.
    * @internal Prepared assembly; called only behind asynchronous public entries.
-   * @param {SofValuesBuilder} document The document being built.
-   * @param {object} objectFields The space object's fields, which take the EveTransform children.
-   * @param {object} childOwnerFields The fields that take the effect children.
+   * @param {object} obj The space object's values, which take the EveTransform children.
+   * @param {object} childOwner The values that take the effect children.
    * @param {EveSOFDNA} dna The hull's DNA.
    * @param {Array<ArrayLike<number>>} offsets The placements in the space object.
    * @param {Array<ArrayLike<number>>} containerOffsets The same placements in the effect children's owner.
@@ -2340,117 +2337,109 @@ export class EveSOF extends IRoot
    * @returns {void}
    * @carbon
    */
-  SetupEffects(document, objectFields, childOwnerFields, dna, offsets, containerOffsets, buildFlags)
+  SetupEffects(obj, childOwner, dna, offsets, containerOffsets, buildFlags)
   {
     if (dna.UsingSof6())
     {
-      this.SetupEffectChildren(document, objectFields, childOwnerFields, dna, offsets, containerOffsets, buildFlags);
+      this.SetupEffectChildren(obj, childOwner, dna, offsets, containerOffsets, buildFlags);
     }
     else
     {
-      this.SetupChildrenAndAnimations(document, objectFields, childOwnerFields, dna, offsets, containerOffsets, buildFlags);
+      this.SetupChildrenAndAnimations(obj, childOwner, dna, offsets, containerOffsets, buildFlags);
     }
   }
 
   /**
    * Emits legacy path-resolved children and Carbon's authored animation graph.
    *
-   * @adapted Imports child graphs through the synchronous resource adapter instead
-   *   of blocking BeResMan loads. Curves and bindings are data for later initialization.
+   * @adapted Takes each child's values from the synchronous resource adapter instead of blocking BeResMan loads,
+   *   and pushes plain values; curves and bindings are data for later initialization.
    * @internal Prepared assembly; called only behind asynchronous public entries.
-   * @param {SofValuesBuilder} document The document being built.
-   * @param {object} objectFields The space object's fields, which take the EveTransform children, the curve sets
-   *   and the model rotation curve.
-   * @param {object} childOwnerFields The fields that take the effect children.
+   * @param {object} obj The space object's values, which take the EveTransform children, the curve sets and the
+   *   model rotation curve.
+   * @param {object} childOwner The values that take the effect children.
    * @param {EveSOFDNA} dna The hull's DNA.
    * @param {Array<ArrayLike<number>>} offsets The placements in the space object.
    * @param {Array<ArrayLike<number>>} containerOffsets The same placements in the effect children's owner.
    * @param {number} buildFlags An `EveSOFDataHull.BuildFilter` mask.
    * @carbon
    */
-  SetupChildrenAndAnimations(document, objectFields, childOwnerFields, dna, offsets, containerOffsets, buildFlags)
+  SetupChildrenAndAnimations(obj, childOwner, dna, offsets, containerOffsets, buildFlags)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSOF::SetupChildrenAndAnimations");
     try
     {
-      const emitterTargetsById = new Map();
+      const childrenToBindTo = new Map();
+      const soChildrenToBindTo = new Map();
       for (const child of dna.GetHullChildren())
       {
-        if (((Number(child.buildFilter) >>> 0) & (Number(buildFlags) >>> 0)) === 0) continue;
+        if ((child.buildFilter & buildFlags) === 0) continue;
         const factionChild = dna.GetFactionChildData(child.groupIndex);
         if (factionChild && !factionChild.isVisible) continue;
         const descriptor = this._resolveChildResource(child.redFilePath, child, false);
-        // Carbon returns from SetupChildrenAndAnimations on a wrong-type child,
-        // skipping the remaining children AND the animation pass (EveSOF.cpp:
-        // 2069); an unresolvable resource only skips the one child (2008).
-        if (descriptor === WRONG_TYPE_CHILD) return;
-        if (!descriptor) continue;
+        // Fix (EveSOF.cpp:2068-2072; Carbon known defect CE-354): Carbon returns on a child of the wrong type,
+        // skipping the children after it and every hull animation; ours skips that child, as for an unreadable one.
+        if (descriptor === WRONG_TYPE_CHILD || !descriptor) continue;
+
         // EveTransform children join the space object; effect children join their owner (EveSOF.cpp:2016, :2039).
+        const toBindTo = descriptor.target === "children" ? childrenToBindTo : soChildrenToBindTo;
         for (const offset of descriptor.target === "children" ? offsets : containerOffsets)
         {
-          const animationId = Number(child.id ?? -1);
-          const ref = this._addResolvedChild(document, objectFields, childOwnerFields, descriptor, child, offset);
-          if (animationId !== -1)
+          const transformedChild = this._addResolvedChild(obj, childOwner, descriptor, child, offset);
+          if (child.id !== -1)
           {
-            if (!emitterTargetsById.has(animationId)) emitterTargetsById.set(animationId, []);
-            // Carbon keeps transform and space-object-child targets in separate typed
-            // lists and calls the matching overload for each (EveSOF.cpp:2095, :2100).
-            const emitterRefs = descriptor.target === "children"
-              ? RecursiveBindParticleEmitters_EveTransform(document, ref)
-              : RecursiveBindParticleEmitters_EveSpaceObjectChild(document, ref);
-            emitterTargetsById.get(animationId).push(...emitterRefs);
+            if (!toBindTo.has(child.id)) toBindTo.set(child.id, []);
+            toBindTo.get(child.id).push(transformedChild);
           }
         }
       }
 
       for (const animation of dna.GetHullAnimations())
       {
-        const curves = [];
-        const bindings = [];
-        if (Number(animation.id) !== -1 && Number(animation.startRate) !== -1)
+        const curveSet = { _type: "TriCurveSet", name: animation.name, curves: [], bindings: [] };
+
+        if (animation.id !== -1 && animation.startRate !== -1)
         {
-          const scalar = document.AddNode("Tr2CurveScalar", {
+          const scalarCurve = {
+            _type: "Tr2CurveScalar",
             keys: [
               scalarKey(0, animation.startRate),
               scalarKey(1, animation.endRate)
             ]
-          });
-          for (const emitter of emitterTargetsById.get(Number(animation.id)) ?? [])
+          };
+          // Every EveTransform target, then every effect-child target (EveSOF.cpp:2092-2101).
+          for (const transform of childrenToBindTo.get(animation.id) ?? [])
           {
-            bindings.push(document.AddNode("TriValueBinding", {
-              sourceAttribute: "currentValue",
-              sourceObject: scalar,
-              destinationAttribute: "rate",
-              destinationObject: emitter
-            }));
+            RecursiveBindParticleEmitters_EveTransform(transform, curveSet, scalarCurve);
           }
-          curves.push(scalar);
+          for (const child of soChildrenToBindTo.get(animation.id) ?? [])
+          {
+            RecursiveBindParticleEmitters_EveSpaceObjectChild(child, curveSet, scalarCurve);
+          }
+          curveSet.curves.push(scalarCurve);
         }
-        if (Number(animation.startRotationTime) !== -1)
+
+        if (animation.startRotationTime !== -1)
         {
-          const curve = document.AddNode("Tr2CurveQuaternion", {
+          const curve = {
+            _type: "Tr2CurveQuaternion",
             keys: [
               quaternionKey(animation.startRotationTime, animation.startRotationValue),
               quaternionKey(animation.endRotationTime, animation.endRotationValue)
             ]
-          });
-          curves.push(curve);
-          if (!objectFields.modelRotationCurve)
-          {
-            objectFields.modelRotationCurve = document.AddNode("Tr2RotationAdapter", {});
-          }
-          bindings.push(document.AddNode("TriValueBinding", {
+          };
+          curveSet.curves.push(curve);
+          if (!obj.modelRotationCurve) obj.modelRotationCurve = { _type: "Tr2RotationAdapter" };
+          curveSet.bindings.push({
+            _type: "TriValueBinding",
             sourceAttribute: "currentValue",
             sourceObject: curve,
             destinationAttribute: "value",
-            destinationObject: objectFields.modelRotationCurve
-          }));
+            destinationObject: obj.modelRotationCurve
+          });
         }
-        objectFields.curveSets.push(document.AddNode("TriCurveSet", {
-          name: String(animation.name ?? ""),
-          curves,
-          bindings
-        }));
+
+        obj.curveSets.push(curveSet);
         // Carbon also leaves authored translation animation as a TODO.
       }
     }
@@ -2467,16 +2456,15 @@ export class EveSOF extends IRoot
    *   objects. Placement is stored in node fields; visibility/build filtering and
    *   wrong-type early termination follow Carbon.
    * @internal Prepared assembly; called only behind asynchronous public entries.
-   * @param {SofValuesBuilder} document The document being built.
-   * @param {object} objectFields The space object's fields, which take the EveTransform children.
-   * @param {object} childOwnerFields The fields that take the effect children.
+   * @param {object} newObj The space object's values, which take the EveTransform children.
+   * @param {object} childOwner The values that take the effect children.
    * @param {EveSOFDNA} dna The hull's DNA.
    * @param {Array<ArrayLike<number>>} offsets The placements in the space object.
    * @param {Array<ArrayLike<number>>} containerOffsets The same placements in the effect children's owner.
    * @param {number} buildFlags An `EveSOFDataHull.BuildFilter` mask.
    * @carbon
    */
-  SetupEffectChildren(document, objectFields, childOwnerFields, dna, offsets, containerOffsets, buildFlags)
+  SetupEffectChildren(newObj, childOwner, dna, offsets, containerOffsets, buildFlags)
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSOF::SetupEffectChildren");
     try
@@ -2486,16 +2474,15 @@ export class EveSOF extends IRoot
         if (!dna.IsInVisibilityData(EveSOFDataMgr.getVisibilityGroupHash(childSet.visibilityGroup))) continue;
         for (const child of childSet.items)
         {
-          if (((Number(child.buildFilter) >>> 0) & (Number(buildFlags) >>> 0)) === 0) continue;
+          if ((child.buildFilter & buildFlags) === 0) continue;
           const descriptor = this._resolveChildResource(child.redFilePath, child, true);
-          // Carbon returns from SetupEffectChildren entirely on a wrong-type
-          // child, skipping the remaining child sets (EveSOF.cpp:2229).
-          if (descriptor === WRONG_TYPE_CHILD) return;
-          if (!descriptor) continue;
+          // Fix (EveSOF.cpp:2228-2232; Carbon known defect CE-354): Carbon returns on a child of the wrong type,
+          // skipping the rest of the child sets; ours skips that child, as for an unreadable one.
+          if (descriptor === WRONG_TYPE_CHILD || !descriptor) continue;
           // As SetupChildrenAndAnimations (EveSOF.cpp:2179, :2204).
           for (const offset of descriptor.target === "children" ? offsets : containerOffsets)
           {
-            this._addResolvedChild(document, objectFields, childOwnerFields, descriptor, child, offset);
+            this._addResolvedChild(newObj, childOwner, descriptor, child, offset);
           }
         }
       }
@@ -2577,6 +2564,11 @@ export class EveSOF extends IRoot
     // (EveSOF.cpp:2069,2229).
     if (target === "children" ? !isTransform : !isSpaceObjectChild)
     {
+      // Carbon's log (EveSOF.cpp:2070, :2230), once per build: the collection pass does not log.
+      if (!this._collectingResources)
+      {
+        CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "resource file %s is not of correct type!", String(redFilePath ?? ""));
+      }
       this._buildDiagnostics.push({
         code: "child-resource-wrong-type",
         path: String(redFilePath ?? ""),
@@ -2595,18 +2587,16 @@ export class EveSOF extends IRoot
   }
 
   /**
-   * Composes child placement, imports or allocates the resolved node, and
-   * appends its reference to the selected owner list.
+   * Composes the child's placement into a new copy of the resolved child's values and adds it to the owner's list.
    *
-   * @param {SofValuesBuilder} document The document being built.
-   * @param {object} objectFields The space object's fields, used for a `children` target.
-   * @param {object} childOwnerFields The effect children's owner fields, used for an `effectChildren` target.
+   * @param {object} obj The space object's values, used for a `children` target.
+   * @param {object} childOwner The effect children's owner values, used for an `effectChildren` target.
    * @param {object} descriptor The descriptor `_resolveChildResource` returned.
    * @param {object} child The hull child record, whose placement is composed with the offset.
    * @param {ArrayLike<number>} offset The placement matrix.
-   * @returns {object} The child's node reference.
+   * @returns {object} The child's values.
    */
-  _addResolvedChild(document, objectFields, childOwnerFields, descriptor, child, offset)
+  _addResolvedChild(obj, childOwner, descriptor, child, offset)
   {
     const placement = composeChildPlacement(child, offset);
     // "children"-target hosts accept only the SRT placement; effect children
@@ -2618,28 +2608,25 @@ export class EveSOF extends IRoot
         translation: placement.translation
       }
       : placement;
-    let ref;
+    let transformedChild;
     if (descriptor.values)
     {
-      ref = document.ImportValuesRoot(descriptor.values);
-      const node = document.GetNode(ref.$ref);
-      if (descriptor.raw && Object.keys(descriptor.raw).length)
-      {
-        node.raw = { ...(node.raw ?? {}), ...cloneValue(descriptor.raw) };
-      }
-      Object.assign(node.fields, cloneValue(DeclaredPlacement(node.kind, node.fields, placementFields)));
+      transformedChild = ResolveValuesIdentity(descriptor.values);
+      Object.assign(transformedChild, cloneValue(DeclaredPlacement(transformedChild._type, transformedChild, placementFields)));
     }
     else
     {
-      ref = document.AddNode(
-        descriptor.kind,
-        { ...cloneFields(descriptor.fields), ...cloneValue(DeclaredPlacement(descriptor.kind, descriptor.fields, placementFields)) },
-        descriptor.raw ? cloneValue(descriptor.raw) : null
-      );
+      transformedChild = {
+        _type: descriptor.kind,
+        ...cloneFields(descriptor.fields),
+        ...cloneValue(DeclaredPlacement(descriptor.kind, descriptor.fields, placementFields))
+      };
     }
-    const ownerFields = descriptor.target === "children" ? objectFields : childOwnerFields;
-    ownerFields[descriptor.target].push(ref);
-    return ref;
+    Object.assign(transformedChild, cloneValue(descriptor.raw));
+
+    const owner = descriptor.target === "children" ? obj : childOwner;
+    owner[descriptor.target].push(transformedChild);
+    return transformedChild;
   }
 
   /**
@@ -2787,6 +2774,8 @@ export class EveSOF extends IRoot
     let meshContainer = null;
     for (const ref of rootFields.effectChildren)
     {
+      // The container is a document node until the instanced meshes take plain values; plain children are not it.
+      if (!Object.hasOwn(ref, "$ref")) continue;
       const node = document.GetNode(ref.$ref);
       if (node.kind === "EveChildContainer" && node.fields.name === "Instanced Meshes")
       {
@@ -3134,7 +3123,7 @@ export class EveSOF extends IRoot
           const fakeFields = {
             effectChildren: [],
           };
-          this.SetupEffects(document, rootFields, fakeFields, extensionDna, transforms, containerTransforms, first.buildFlags);
+          this.SetupEffects(rootFields, fakeFields, extensionDna, transforms, containerTransforms, first.buildFlags);
           fakeFields.effectChildren.forEach((ref, index) => {
             placementFields[index % placementFields.length].objects.push(ref);
           });
@@ -5386,76 +5375,75 @@ function composeChildPlacement(source, offset)
   };
 }
 
-/** Appends a node's Tr2DynamicEmitter refs to result, once each. */
-function addDynamicEmitterRefs(document, node, seen, result)
+// The rate binding Carbon adds for one dynamic emitter (EveSOF.cpp:1931-1936, :1965-1970).
+function bindEmitterRate(curveSet, curve, emitter)
 {
-  for (const ref of Array.isArray(node.fields.particleEmitters) ? node.fields.particleEmitters : [])
+  curveSet.bindings.push({
+    _type: "TriValueBinding",
+    sourceAttribute: "currentValue",
+    sourceObject: curve,
+    destinationAttribute: "rate",
+    destinationObject: emitter
+  });
+}
+
+/**
+ * Carbon: RecursiveBindParticleEmitters (EveSOF.cpp:1921-1948), the EveTransform overload: binds the curve to the
+ * rate of each dynamic emitter of the transform and of its EveTransform children, in the curve set.
+ *
+ * @adapted Walks plain values, whose sparse lists may be left out, and tests each class by its `_type`: values have
+ *   no interfaces to cast to.
+ * @param {object} transform The EveTransform's values.
+ * @param {object} curveSet The TriCurveSet's values, whose `bindings` take the bindings.
+ * @param {object} curve The Tr2CurveScalar's values.
+ */
+function RecursiveBindParticleEmitters_EveTransform(transform, curveSet, curve)
+{
+  if (Object.hasOwn(transform, "particleEmitters"))
   {
-    const emitter = document.GetNode(Number(ref.$ref));
-    if (emitter.kind === "Tr2DynamicEmitter" && !seen.has(emitter.id))
+    for (const emitter of transform.particleEmitters)
     {
-      seen.add(emitter.id);
-      result.push({ $ref: emitter.id });
+      if (emitter._type === "Tr2DynamicEmitter") bindEmitterRate(curveSet, curve, emitter);
+    }
+  }
+  if (Object.hasOwn(transform, "children"))
+  {
+    for (const child of transform.children)
+    {
+      if (child._type === "EveTransform") RecursiveBindParticleEmitters_EveTransform(child, curveSet, curve);
     }
   }
 }
 
 /**
- * Carbon's RecursiveBindParticleEmitters( EveTransform* ) (EveSOF.cpp:1921):
- * the dynamic emitters of a transform and its EveTransform children. Carbon
- * binds them to the hull animation curve as it walks; the document form
- * returns their refs for the caller to bind.
- * @returns {Array<{ $ref: number }>}
+ * Carbon: RecursiveBindParticleEmitters (EveSOF.cpp:1950-1974), the EveSpaceObjectChild overload: a container's
+ * objects in turn, or a particle system's dynamic emitters, bound to the curve in the curve set.
+ *
+ * @adapted Walks plain values, whose sparse lists may be left out, and tests each class by its `_type`: values have
+ *   no interfaces to cast to.
+ * @param {object} child The EveSpaceObjectChild's values.
+ * @param {object} curveSet The TriCurveSet's values, whose `bindings` take the bindings.
+ * @param {object} curve The Tr2CurveScalar's values.
  */
-function RecursiveBindParticleEmitters_EveTransform(document, rootRef)
+function RecursiveBindParticleEmitters_EveSpaceObjectChild(child, curveSet, curve)
 {
-  const result = [];
-  const seen = new Set();
-  const visit = ref =>
+  if (child._type === "EveChildContainer")
   {
-    const node = document.GetNode(Number(ref.$ref));
-    if (!node || seen.has(`transform:${node.id}`)) return;
-    seen.add(`transform:${node.id}`);
-    addDynamicEmitterRefs(document, node, seen, result);
-    for (const childRef of Array.isArray(node.fields.children) ? node.fields.children : [])
+    if (Object.hasOwn(child, "objects"))
     {
-      const child = document.GetNode(Number(childRef.$ref));
-      if (child.kind === "EveTransform") visit(childRef);
+      for (const object of child.objects) RecursiveBindParticleEmitters_EveSpaceObjectChild(object, curveSet, curve);
     }
-  };
-  visit(rootRef);
-  return result;
-}
-
-/**
- * Carbon's RecursiveBindParticleEmitters( EveSpaceObjectChild* )
- * (EveSOF.cpp:1950): the dynamic emitters of a particle-system child, or of the
- * children of a child container. Returns refs as the EveTransform form does.
- * @returns {Array<{ $ref: number }>}
- */
-function RecursiveBindParticleEmitters_EveSpaceObjectChild(document, rootRef)
-{
-  const result = [];
-  const seen = new Set();
-  const visit = ref =>
+  }
+  else if (child._type === "EveChildParticleSystem")
   {
-    const node = document.GetNode(Number(ref.$ref));
-    if (!node || seen.has(`effect:${node.id}`)) return;
-    seen.add(`effect:${node.id}`);
-    if (node.kind === "EveChildParticleSystem")
+    if (Object.hasOwn(child, "particleEmitters"))
     {
-      addDynamicEmitterRefs(document, node, seen, result);
-    }
-    else if (node.kind === "EveChildContainer")
-    {
-      for (const childRef of Array.isArray(node.fields.objects) ? node.fields.objects : [])
+      for (const emitter of child.particleEmitters)
       {
-        visit(childRef);
+        if (emitter._type === "Tr2DynamicEmitter") bindEmitterRate(curveSet, curve, emitter);
       }
     }
-  };
-  visit(rootRef);
-  return result;
+  }
 }
 
 function scalarKey(time, value)
@@ -5931,6 +5919,8 @@ function findSharedInstancedMeshes(document, rootFields)
 {
   for (const ref of rootFields.effectChildren)
   {
+    // The shared meshes are a document node until the instanced meshes take plain values; plain children are not it.
+    if (!Object.hasOwn(ref, "$ref")) continue;
     const node = document.GetNode(ref.$ref);
     if (node.kind === "EveChildInstancedMeshes")
     {
@@ -5954,17 +5944,17 @@ function ensureSharedInstancedMeshes(document, rootFields)
   return { ref, meshes };
 }
 
-function stampDocumentChildPartTag(document, ref, partTag, visited = new Set())
+// A child's list holds plain values from the converted steps and document nodes from the others until they convert.
+function stampDocumentChildPartTag(document, entry, partTag, visited = new Set())
 {
-  const id = Number(ref.$ref);
-  if (!Number.isInteger(id) || visited.has(id)) return;
-  visited.add(id);
-  const node = document.GetNode(id);
-  if (!node) return;
-  node.fields.partTag = partTag;
-  if (node.kind === "EveChildContainer")
+  const node = Object.hasOwn(entry, "$ref") ? document.GetNode(Number(entry.$ref)) : null;
+  const values = node !== null ? node.fields : entry;
+  if (visited.has(values)) return;
+  visited.add(values);
+  values.partTag = partTag;
+  if ((node !== null ? node.kind : entry._type) === "EveChildContainer")
   {
-    for (const child of node.fields.objects ?? [])
+    for (const child of values.objects ?? [])
     {
       stampDocumentChildPartTag(document, child, partTag, visited);
     }

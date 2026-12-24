@@ -42,6 +42,70 @@ export function IsModelValuesReference(value)
 }
 
 /** The SOF lists that hold space-object children: `EveSpaceObject2.effectChildren` and `EveChildContainer.objects`. */
+/**
+ * A loaded file's values as plain values for a build: each `{ _ref }` becomes the object that carries its `_id`, and
+ * the `_id` labels go, so the build's ToValues numbers them with the rest. Each call makes new objects, so every
+ * call is a separate copy.
+ *
+ * Ours: Carbon copies the loaded object and shares by pointer (EveSOF.cpp:2040-2046); values share by object identity.
+ *
+ * @param {object} values A values root carrying `_type`, with fragment-local `_id`/`_ref` labels.
+ * @returns {object} The plain values, sharing by identity.
+ * @throws {TypeError} For an `_id` without `_type`, a repeated `_id`, a `{ _ref }` with other keys, or a `_ref`
+ *   with no `_id`.
+ */
+export function ResolveValuesIdentity(values)
+{
+  const byId = new Map();
+  const references = [];
+  const copy = value =>
+  {
+    if (Array.isArray(value)) return value.map(copy);
+    if (!value || typeof value !== "object") return value;
+    if (IsModelValuesReference(value))
+    {
+      if (Object.keys(value).length !== 1) throw new TypeError("EveSOF values fragment reference must contain only _ref");
+      const reference = { _ref: value._ref };
+      references.push(reference);
+      return reference;
+    }
+
+    const result = {};
+    for (const [ key, item ] of Object.entries(value))
+    {
+      if (key !== "_id") result[key] = copy(item);
+    }
+    if (Object.hasOwn(value, "$ref")) result[VALUES_LITERAL_DOLLAR_REF] = true;
+    if (value._id !== undefined && value._id !== null)
+    {
+      if (!Object.hasOwn(value, "_type")) throw new TypeError("EveSOF values fragment requires _type on every identified model");
+      if (byId.has(value._id)) throw new TypeError(`EveSOF values fragment contains duplicate _id ${JSON.stringify(value._id)}`);
+      byId.set(value._id, result);
+    }
+    return result;
+  };
+  const resolved = copy(values);
+
+  for (const reference of references)
+  {
+    if (!byId.has(reference._ref)) throw new TypeError(`EveSOF values fragment _ref ${JSON.stringify(reference._ref)} does not exist`);
+  }
+  const visited = new Set();
+  const resolve = value =>
+  {
+    if (!value || typeof value !== "object" || visited.has(value)) return;
+    visited.add(value);
+    const entries = Array.isArray(value) ? value.entries() : Object.entries(value);
+    for (const [ key, item ] of entries)
+    {
+      if (IsModelValuesReference(item)) value[key] = byId.get(item._ref);
+      else resolve(item);
+    }
+  };
+  resolve(resolved);
+  return resolved;
+}
+
 const CHILD_LIST_KEYS = Object.freeze([ "effectChildren", "objects" ]);
 
 /**
