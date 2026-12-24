@@ -6,6 +6,18 @@ import { meta } from "#schema";
 /** Owns one realized SFX voice's authored, runtime, and Web Audio state. */
 export class CjsAudioBackendSfxVoice
 {
+    /** The emitter generation the voice plays on; its retired RTPC transitions stop closed-form pitch. */
+    emitterNodes = null;
+
+    /** The game-object RTPCs the voice's curves read, or null when its resolver did not name them (read all). */
+    objectRtpcNames = null;
+
+    /** The engine's last Bus State evaluation for this voice; current while `busStateRevision` matches the engine's. */
+    busState = null;
+
+    /** The State revision `busState` was evaluated at; -1 before the first. */
+    busStateRevision = -1;
+
     /**
      * Initializes one voice from its resolved descriptor and owned nodes.
      *
@@ -70,9 +82,6 @@ export class CjsAudioBackendSfxVoice
         this.busVolumeStates = emitterNodes.busVolumes;
         this.usesBusPitch = usesBusPitch;
         this.getBusStateProperties = getBusStateProperties;
-        // The engine's last Bus State evaluation for this voice and the State revision it was made at.
-        this.busState = null;
-        this.busStateRevision = -1;
         this.authoredBusVolumeDb = descriptor.authoredBusVolumeDb;
         this.authoredBusMakeUpGainDb = descriptor.authoredBusMakeUpGainDb;
         this.authoredOutputBusVolumeDb =
