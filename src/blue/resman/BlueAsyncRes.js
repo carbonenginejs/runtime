@@ -816,6 +816,12 @@ export class BlueAsyncRes extends IBlueResource
   _lastUsedTime = 0;
 
   /**
+   * Ours: the resource's record while it sits in its lode's byte cache, null otherwise. A renewal takes the record
+   * out of the cache at once, as Carbon's MotherLode::Lookup uncaches a value it hands out again (MotherLode.cpp:150-157).
+   */
+  _cacheRecord = null;
+
+  /**
    * Ours, not a Carbon method: renew use; only a policy-purged resource revives, through its native Reload.
    */
   KeepAlive()

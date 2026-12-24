@@ -110,6 +110,16 @@ const BEQI_SILENT = 0x1;
  */
 
 /**
+ * What one housekeeping pass did, while it runs.
+ * @typedef {object} CjsMotherLodeHousekeeping
+ * @property {string[]} evictedKeys Canonical identities removed oldest-first.
+ * @property {string[]} failedKeys Canonical identities that reported a failure.
+ * @property {Error[]} errors The failures.
+ * @property {number} beforeBytes Cached bytes once pending sizes were settled, before trimming.
+ * @property {number} evictedBytes Cached bytes removed successfully.
+ */
+
+/**
  * Activity-update options accepted by {@link MotherLode#KeepAlive}.
  *
  * @typedef {object} CjsMotherLodeActivityOptions
@@ -812,13 +822,14 @@ export class MotherLode extends IMotherLode
   }
 
   /**
-   * One cache housekeeping pass (`MotherLode::Housekeeping`, MotherLode.cpp:203-296).
+   * One cache housekeeping pass (`MotherLode::Housekeeping`, MotherLode.cpp:203-296), reporting what it did.
    *
-   * First every cached entry renewed since it was cached goes back to live.
-   * Then each entry whose size was pending is asked again: once known, it joins
-   * the end of the LRU, or is dropped when the size is zero or larger than the
-   * whole budget (:208-249). Last, the oldest cached entries are dropped while
-   * the total is over budget (:251-291).
+   * Each entry whose size was pending is asked again: once known, it joins the
+   * end of the LRU, or is dropped when the size is zero or larger than the whole
+   * budget (:208-249). Then the oldest cached entries are dropped while the
+   * total is over budget (:251-291). An entry renewed while cached has already
+   * left the cache (`_SettleRenewal`), as Carbon's Lookup uncaches it
+   * (MotherLode.cpp:150-157).
    *
    * Cleanup is transactional per candidate. A failure leaves that candidate
    * canonical, later candidates are still attempted, and the final aggregate
@@ -827,62 +838,80 @@ export class MotherLode extends IMotherLode
    * is marked `PURGED` by default; nothing is fetched or rebuilt. Explicit
    * cleanup overrides retain their documented ownership.
    *
-   * @adapted first returns renewed entries to live, as JavaScript cannot see a reference taken; a dropped entry is cleaned up and marked purged where Carbon only deletes its value; returns a result
+   * @adapted a dropped entry is cleaned up and marked purged where Carbon only deletes its value; returns a result
    * @renamed Housekeeping
    * @returns {CjsMotherLodeCacheTrimResult} Byte totals and affected canonical keys.
    * @throws {AggregateError} If sizing, cleanup or purge-state publication fails for one or more candidates.
    */
   TrimCache()
   {
-    const evictedKeys = [];
-    const failedKeys = [];
-    const errors = [];
-    const unwanted = [];
+    const report = this._Housekeeping(MotherLode._createHousekeeping());
+    return MotherLode._createCacheTrimResult(this._cacheSize, report.beforeBytes, this._memUsage, report.evictedBytes,
+      report.evictedKeys, report.failedKeys);
+  }
 
-    // Only a cached entry's renewal matters here; the inactivity sweep settles every entry before it reads one.
-    for (const record of this._lru) this._SettleRenewal(record);
-    for (const record of this._pending) this._SettleRenewal(record);
+  /**
+   * The body of a housekeeping pass (`MotherLode::Housekeeping`, MotherLode.cpp:203-296). It walks the pending list
+   * only while it holds entries, and the LRU only while the cache is over budget. Given no report, it makes one only
+   * once an entry is dropped or fails, so a pass with nothing to do makes nothing.
+   *
+   * @param {?CjsMotherLodeHousekeeping} report Where to record what the pass does, or null.
+   * @returns {?CjsMotherLodeHousekeeping} The report; null when none was given and nothing was dropped or failed.
+   * @throws {AggregateError} If sizing, cleanup or purge-state publication fails for one or more candidates; its
+   *   `result` is the pass's trim result.
+   */
+  _Housekeeping(report)
+  {
+    let unwanted = null;
 
-    for (const record of this._pending)
+    if (this._pending.size !== 0)
     {
-      let size;
-      try
+      for (const record of this._pending)
       {
-        const cacheable = MotherLode._QueryCacheable(record.resource);
-        if (!cacheable.IsMemoryUsageKnown()) continue;
-        const reported = cacheable.GetMemoryUsage();
-        if (this.verbose) CcpLog.CCP_LOG_CH(s_ml, "Object %S, size=%u", record.key, reported);
-        size = this._AcceptedSize(reported);
-        if (this.verbose && this._cacheSize && reported > this._cacheSize)
+        let size;
+        try
         {
-          CcpLog.CCP_LOG_CH(s_ml, "Object %S, size %u larger than MaxMemUsage of %d", record.key, reported, this._cacheSize);
-          CcpLog.CCP_LOG_CH(s_ml, "key = %S", record.key);
+          const cacheable = MotherLode._QueryCacheable(record.resource);
+          if (!cacheable.IsMemoryUsageKnown()) continue;
+          const reported = cacheable.GetMemoryUsage();
+          if (this.verbose) CcpLog.CCP_LOG_CH(s_ml, "Object %S, size=%u", record.key, reported);
+          size = this._AcceptedSize(reported);
+          if (this.verbose && this._cacheSize && reported > this._cacheSize)
+          {
+            CcpLog.CCP_LOG_CH(s_ml, "Object %S, size %u larger than MaxMemUsage of %d", record.key, reported, this._cacheSize);
+            CcpLog.CCP_LOG_CH(s_ml, "key = %S", record.key);
+          }
         }
-      }
-      catch (cause)
-      {
-        errors.push(MotherLode._motherLodeCleanupError("size cached entry", record.key, record.resource, cause));
-        failedKeys.push(record.key);
-        continue;
-      }
+        catch (cause)
+        {
+          report ??= MotherLode._createHousekeeping();
+          report.errors.push(MotherLode._motherLodeCleanupError("size cached entry", record.key, record.resource, cause));
+          report.failedKeys.push(record.key);
+          continue;
+        }
 
-      if (size)
-      {
-        // Value::Unlink, then Value::Link: to the end of the LRU.
-        this._pending.delete(record);
-        record.bytes = size;
-        record.pending = false;
-        this._Link(record);
+        if (size)
+        {
+          // Value::Unlink, then Value::Link: to the end of the LRU.
+          this._pending.delete(record);
+          record.bytes = size;
+          record.pending = false;
+          this._Link(record);
+        }
+        else (unwanted ??= []).push(record);
       }
-      else unwanted.push(record);
     }
 
     const beforeBytes = this._memUsage;
     let evictedBytes = 0;
 
-    for (const record of unwanted)
+    if (unwanted !== null)
     {
-      this._EvictCached(record, evictedKeys, failedKeys, errors);
+      report ??= MotherLode._createHousekeeping();
+      for (let i = 0; i < unwanted.length; i++)
+      {
+        this._EvictCached(unwanted[i], report.evictedKeys, report.failedKeys, report.errors);
+      }
     }
 
     if (beforeBytes > this._cacheSize)
@@ -898,30 +927,36 @@ export class MotherLode extends IMotherLode
         if (bytes <= this._cacheSize) break;
         const recordBytes = record.bytes;
         if (this.verbose) CcpLog.CCP_LOG_CH(s_ml, "Object %S, clearing object with mem %u", record.key, recordBytes);
-        if (!this._EvictCached(record, evictedKeys, failedKeys, errors)) continue;
+        report ??= MotherLode._createHousekeeping();
+        if (!this._EvictCached(record, report.evictedKeys, report.failedKeys, report.errors)) continue;
         bytes -= recordBytes;
         evictedBytes += recordBytes;
         if (this.verbose && bytes <= this._cacheSize) CcpLog.CCP_LOG_CH(s_ml, "Done trimming at %d bytes", bytes);
       }
     }
 
-    const afterBytes = this._memUsage;
-    const result = MotherLode._createCacheTrimResult(
-      this._cacheSize,
-      beforeBytes,
-      afterBytes,
-      evictedBytes,
-      evictedKeys,
-      failedKeys
-    );
-    if (errors.length)
+    if (report === null) return null;
+    report.beforeBytes = beforeBytes;
+    report.evictedBytes = evictedBytes;
+    if (report.errors.length)
     {
-      const error = new AggregateError(errors, "MotherLode cache trim failed.");
+      const error = new AggregateError(report.errors, "MotherLode cache trim failed.");
       error.code = "CJS_MOTHERLODE_CACHE_TRIM_FAILED";
-      error.result = result;
+      error.result = MotherLode._createCacheTrimResult(this._cacheSize, beforeBytes, this._memUsage, evictedBytes,
+        report.evictedKeys, report.failedKeys);
       throw error;
     }
-    return result;
+    return report;
+  }
+
+  /**
+   * An empty housekeeping report.
+   *
+   * @returns {CjsMotherLodeHousekeeping} The report.
+   */
+  static _createHousekeeping()
+  {
+    return { evictedKeys: [], failedKeys: [], errors: [], beforeBytes: 0, evictedBytes: 0 };
   }
 
   /**
@@ -974,6 +1009,7 @@ export class MotherLode extends IMotherLode
     // Value::Link: to the end of the LRU, or of the pending list.
     record.cached = true;
     this._Link(record);
+    if (MotherLode._CastResource(record.resource)) record.resource._cacheRecord = record;
     return true;
   }
 
@@ -1503,6 +1539,7 @@ export class MotherLode extends IMotherLode
   _Uncache(record)
   {
     if (!record.cached) return;
+    if (record.resource._cacheRecord === record) record.resource._cacheRecord = null;
     if (record.pending) this._pending.delete(record);
     else
     {
@@ -1799,7 +1836,7 @@ export class MotherLode extends IMotherLode
    *
    * Carbon: MotherLode::OnTick (blue/src/MotherLode.cpp:320-323).
    *
-   * @adapted Housekeeping is the existing TrimCache operation in this port.
+   * @adapted Housekeeping is TrimCache's body here (`_Housekeeping`), which makes nothing while there is nothing to do.
    * @param {number} _realTime Real time in Blue ticks; unused.
    * @param {number} _simTime Simulation time in Blue ticks; unused.
    * @param {*} _cookie Registration cookie; unused.
@@ -1808,7 +1845,7 @@ export class MotherLode extends IMotherLode
    */
   OnTick(_realTime, _simTime, _cookie)
   {
-    this.TrimCache();
+    this._Housekeeping(null);
   }
 }
 

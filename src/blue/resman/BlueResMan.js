@@ -3296,7 +3296,12 @@ export class BlueResMan extends IBlueResMan
   {
     // Not in resMan's cache, so nothing here to renew; a wrapper renews what it wraps in its own KeepAlive.
     if (!resource.GetPath()) return;
-    if (this.activityTime > 0) resource._lastUsedTime = this.activityTime;
+    if (this.activityTime > 0)
+    {
+      resource._lastUsedTime = this.activityTime;
+      // A cached resource used again leaves the cache at once (BlueAsyncRes._cacheRecord).
+      if (resource._cacheRecord !== null) this._LodeOf(resource)._SettleRenewal(resource._cacheRecord);
+    }
     else this._LodeOf(resource).KeepAlive(getMotherLodeKey(resource.GetPath(), resource.GetExt()), {});
     if (!resource._isPurged || resource._revivalAttempts >= this.maxReloadAttempts) return;
 
