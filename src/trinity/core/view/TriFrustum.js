@@ -321,7 +321,12 @@ export class TriFrustum
     {
       return false;
     }
-    return this.IsBoxVisible__BoundsMinMax(box3.$min(aabb), box3.$max(aabb));
+    // The box's min corner is aabb[0..2], which the test reads; its max corner goes into a scratch.
+    const max = TriFrustum._boxMax;
+    max[0] = aabb[3];
+    max[1] = aabb[4];
+    max[2] = aabb[5];
+    return this.IsBoxVisible__BoundsMinMax(aabb, max);
   }
 
   /**
@@ -542,6 +547,9 @@ export class TriFrustum
   static frustumCullingDisabled = false;
 
   static _boxCenterScratch = vec3.create();
+
+  /** IsBoxVisible's copy of a box's max corner, made once. */
+  static _boxMax = vec3.create();
 }
 
 // States: each method is TriFrustum.cpp:26-325 statement for statement (DeconstructProjectionMatrix, MatrixUtils.cpp:48-62, inlined); _CacheTransformationData

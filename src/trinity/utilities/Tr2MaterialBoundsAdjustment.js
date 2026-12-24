@@ -81,17 +81,16 @@ export class Tr2MaterialBoundsAdjustment
    */
   AdjustBounds(box, out)
   {
+    // The box's min corner is out[0..2] and its max out[3..5].
     box3.copy(out, box);
-    const min = box3.$min(out);
-    const max = box3.$max(out);
 
     // bounds.Scale( maxLocalScale ) (AxisAlignedBox_inline.h:154-162).
     if (!box3.exactEquals(out, DEFAULT_BOX))
     {
       for (let axis = 0; axis < 3; axis++)
       {
-        min[axis] *= this.maxLocalScale;
-        max[axis] *= this.maxLocalScale;
+        out[axis] *= this.maxLocalScale;
+        out[axis + 3] *= this.maxLocalScale;
       }
     }
 
@@ -100,8 +99,8 @@ export class Tr2MaterialBoundsAdjustment
     {
       for (let axis = 0; axis < 3; axis++)
       {
-        min[axis] -= this.maxLocalDisplacement;
-        max[axis] += this.maxLocalDisplacement;
+        out[axis] -= this.maxLocalDisplacement;
+        out[axis + 3] += this.maxLocalDisplacement;
       }
     }
 
@@ -114,9 +113,9 @@ export class Tr2MaterialBoundsAdjustment
 
     for (let corner = 0; corner < 8; corner++)
     {
-      const x = (corner & 1) ? max[0] : min[0];
-      const y = (corner & 2) ? max[1] : min[1];
-      const z = (corner & 4) ? max[2] : min[2];
+      const x = (corner & 1) ? out[3] : out[0];
+      const y = (corner & 2) ? out[4] : out[1];
+      const z = (corner & 4) ? out[5] : out[2];
       squaredRadius = Math.max(squaredRadius, x * x + y * y + z * z);
     }
 

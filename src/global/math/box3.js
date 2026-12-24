@@ -31,7 +31,7 @@ box3.unalloc = function(b)
 };
 
 /**
- * Gets a subarray of a box3's min vector
+ * Gets a subarray of a box3's min vector. Each call makes a new view, so per-frame code reads a[0..2] instead.
  * @property {box3} a
  * @returns {TypedArray}
  */
@@ -41,7 +41,7 @@ box3.$min = function (a)
 };
 
 /**
- * Gets a subarray of a box3's max vector
+ * Gets a subarray of a box3's max vector. Each call makes a new view, so per-frame code reads a[3..5] instead.
  * @property {box3} a
  * @returns {TypedArray}
  */

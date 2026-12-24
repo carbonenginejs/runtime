@@ -666,9 +666,10 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
 
     // Carbon BoundingSphereFromBox: the box centre with half its full
     // diagonal. The centre is written into the sphere in place, so the radius
-    // is assigned after - never inside a sph3.set that would clear it.
+    // is assigned after - never inside a sph3.set that would clear it. The centre is sphere[0..2], which the vec3
+    // calls read and write.
     const sphere = EveBannerSet._sphereScratch;
-    sphere[3] = box3.toPositionRadius(aabb, sph3.$position(sphere));
+    sphere[3] = box3.toPositionRadius(aabb, sphere);
 
     if (sph3.containsPoint(sphere, frustum.viewPos))
     {
@@ -678,9 +679,9 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
     {
       // The point on the set sphere nearest the camera, given the largest
       // single banner as the thing being measured.
-      const closest = vec3.subtract(EveBannerSet._closestScratch, frustum.viewPos, sph3.$position(sphere));
+      const closest = vec3.subtract(EveBannerSet._closestScratch, frustum.viewPos, sphere);
       vec3.normalize(closest, closest);
-      vec3.scaleAndAdd(closest, sph3.$position(sphere), closest, sph3.radius(sphere));
+      vec3.scaleAndAdd(closest, sphere, closest, sph3.radius(sphere));
 
       const element = sph3.fromPositionRadius(EveBannerSet._elementScratch, closest, this._maxBannerRadius);
       screenSize = frustum.GetPixelSizeAccrossEst(element);

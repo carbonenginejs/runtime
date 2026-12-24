@@ -28,8 +28,8 @@ sph3.alloc = vec4.alloc;
 sph3.unalloc = vec4.unalloc;
 
 /**
- * Returns a subarray containing the position component of the sph3
- * - Why does webpack fail to resolve this if referencing pln.normal?
+ * Returns a subarray containing the position component of the sph3. Each call makes a new view, so per-frame code
+ * reads a[0..2], or passes the sphere where a vec3 is read or written.
  *
  * @param {sph3} a
  * @returns {sph3}

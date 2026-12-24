@@ -610,12 +610,12 @@ export class EveBoosterSet2Renderable extends ITr2Renderable
   GetBoundingSphere(out)
   {
     const boosterSet = this._boosterSet;
-    const position = sph3.$position(out);
-    // The set's private sphere, as Carbon reads m_boosterSet->m_boosterBoundingSphere (EveBoosterSet2.cpp:294).
+    // The set's private sphere, as Carbon reads m_boosterSet->m_boosterBoundingSphere (EveBoosterSet2.cpp:294). The
+    // centre is out[0..2], which the vec3 calls read and write.
     const sphere = boosterSet._boosterBoundingSphere;
-    vec3.copy(position, sphere);
-    position[2] -= 0.5 * sphere[3];
-    vec3.transformMat4(position, position, this._parentTransform);
+    vec3.copy(out, sphere);
+    out[2] -= 0.5 * sphere[3];
+    vec3.transformMat4(out, out, this._parentTransform);
     out[3] = 2 * sphere[3];
     return out;
   }
