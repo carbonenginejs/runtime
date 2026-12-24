@@ -701,6 +701,15 @@ export class EveSpaceScene extends ITr2Scene
   @type.object.ref("IEveBallpark")
   ballpark = null;
 
+  /**
+   * Carbon: m_audioWorld (EveSpaceScene.h:527-528 at trinity 6c8e8f3bb): carbon-audio's AudWorld, null when
+   * unavailable.
+   *
+   * @carbon
+   */
+  @type.object.ref("ITr2AudWorld")
+  _audioWorld = null;
+
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
   @type.sharedString
   name = "";
@@ -976,6 +985,37 @@ export class EveSpaceScene extends ITr2Scene
   }
 
   /**
+   * Passes the update context's origin to the audio world when the scene has a ballpark, creating carbon-audio's
+   * AudWorld on first use; without one it does nothing
+   * (EveSpaceScene.cpp:513-532 at trinity 6c8e8f3bb).
+   *
+   * @adapted Carbon casts the ballpark to IEveReferencePoint and tests the cast; ballpark is an IEveBallpark, which
+   *   derives from it, so the null test gives the same answer, as UpdateOrigin's does.
+   * @carbon
+   * @returns {void}
+   */
+  UpdateAudioWorld()
+  {
+    if (!this.ballpark)
+    {
+      return;
+    }
+
+    const origin = this.updateContext.GetOrigin();
+
+    if (!this._audioWorld)
+    {
+      this._audioWorld = BeClasses.CreateInstanceFromName("AudWorld");
+      if (!this._audioWorld)
+      {
+        return;
+      }
+    }
+
+    this._audioWorld.SetSceneOrigin(origin[0], origin[1], origin[2]);
+  }
+
+  /**
    * Per-frame scene update, ported from Carbon EveSpaceScene::Update: stamps the
    * scene-owned frame context (time, origin, data-texture manager), then drives
    * every collection in Carbon's order - background objects, warp tunnel,
@@ -1021,6 +1061,7 @@ export class EveSpaceScene extends ITr2Scene
       const context = this.updateContext;
       context.SetTime(simTime);
       context.UpdateOrigin(this.ballpark);
+      this.UpdateAudioWorld();
       context.SetDataTextureManager(this.dataTextureMgr);
 
       const updateBackgroundObjectsZone = TelemetryZone.begin(TrinityTelemetryCategory(), "UpdateBackgroundObjects");

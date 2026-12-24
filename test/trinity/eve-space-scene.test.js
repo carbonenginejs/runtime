@@ -329,3 +329,24 @@ test("maintained EveSpaceScene replaces the generated fallback", () =>
   ]);
   assert.equal(skipped.every(entry => entry.reason === "hand-maintained source exists"), true);
 });
+
+test("the scene passes its origin to the audio world after UpdateOrigin, only with a ballpark (trinity 6c8e8f3bb)", () =>
+{
+  const scene = new EveSpaceScene(), origins = [];
+  scene._audioWorld = { SetSceneOrigin: (x, y, z) => origins.push([ x, y, z ]) };
+  scene.UpdateAudioWorld();
+  assert.deepEqual(origins, [], "no ballpark, no origin");
+
+  scene.ballpark = new TestBallpark();
+  NextFrame();
+  scene.Update(0, 25_000_000);
+  assert.deepEqual(origins, [ [ 100, 0, 0 ] ]);
+});
+
+test("without a registered AudWorld the scene keeps no audio world", () =>
+{
+  const scene = new EveSpaceScene();
+  scene.ballpark = new TestBallpark();
+  scene.UpdateAudioWorld();
+  assert.equal(scene._audioWorld, null);
+});
