@@ -89,6 +89,9 @@ const PS_CLIP_SPHERE_FACTOR = RawData.FieldOffset("EveSpaceObjectPSData", "clipS
 // Carbon's (nullptr, 0) bone result - frozen so callers cannot mutate it.
 const NO_BONE_TRANSFORMS = { bones: null, boneCount: 0 };
 
+/** The record GetRestPoseBoneTransforms fills and returns, as getBoneList returns one record (Carbon returns a pair). */
+const REST_POSE_BONE_TRANSFORMS = { bones: null, boneCount: 0 };
+
 
 /**
  * Space-object child that draws one mesh under its own transform, owning its
@@ -904,11 +907,12 @@ export class EveChildMesh extends EveSpaceObjectChild
       return;
     }
 
-    const bones = this.GetBoneTransforms();
+    // The palette's record is refilled by the next call, so its two values are read once.
+    const boneTransforms = this.GetBoneTransforms(), bones = boneTransforms.bones, boneCount = boneTransforms.boneCount;
 
     for (let i = 0; i < this.attachments.length; i++)
     {
-      this.attachments[i].AddToQuadRenderer(quadRenderer, this.worldTransform, this._activationStrength, 0, bones.bones, bones.boneCount);
+      this.attachments[i].AddToQuadRenderer(quadRenderer, this.worldTransform, this._activationStrength, 0, bones, boneCount);
     }
   }
 
@@ -1529,8 +1533,8 @@ export class EveChildMesh extends EveSpaceObjectChild
    * Builds Carbon's identity Float4x3 rest-pose palette. Geometry with no bone
    * bindings still receives one identity because skinned shaders read bone 0.
    *
-   * @returns {{bones: Float32Array|null, boneCount: number}} The identity palette and its bone count; null bones
-   *   without geometry.
+   * @returns {{bones: Float32Array|null, boneCount: number}} The identity palette and its bone count, in one record
+   *   refilled each call; null bones without geometry.
    * @implemented
    * @carbon
    */
@@ -1556,7 +1560,9 @@ export class EveChildMesh extends EveSpaceObjectChild
       }
     }
 
-    return { bones: this._restPoseBoneTransforms, boneCount };
+    REST_POSE_BONE_TRANSFORMS.bones = this._restPoseBoneTransforms;
+    REST_POSE_BONE_TRANSFORMS.boneCount = boneCount;
+    return REST_POSE_BONE_TRANSFORMS;
   }
 
   /**
@@ -1962,12 +1968,12 @@ export class EveChildMesh extends EveSpaceObjectChild
    * Carbon EveChildMesh::GetShadowPerObjectData (cpp:862-865) forwards the
    * shadow pass to the same per-object record.
    *
-   * @param {object|null} [accumulator] The batch accumulator, passed to GetPerObjectData.
+   * @param {ITriRenderBatchAccumulator} accumulator The batch accumulator, passed to GetPerObjectData.
    * @returns {Tr2PerObjectDataStandard} The result of GetPerObjectData.
    * @implemented
    * @carbon
    */
-  GetShadowPerObjectData(accumulator = null)
+  GetShadowPerObjectData(accumulator)
   {
     return this.GetPerObjectData(accumulator);
   }
@@ -2015,17 +2021,16 @@ export class EveChildMesh extends EveSpaceObjectChild
    * The palette is GetBoneTransforms' - the updater's, or the identity rest
    * pose - and is uploaded even at rest, as Carbon does, because skinned
    * shaders read it regardless. Adapted: the morph ring is not ported, so its
-   * offsets keep their defaults; Carbon allocates a pooled handle where this
-   * port wraps the persistent payloads in a per-gather picking record.
+   * offsets keep their defaults. The record over the persistent payloads is
+   * leased from the accumulator, as Carbon's (cpp:902-908).
    *
-   * @param {object|null} [_accumulator] The batch accumulator; unused.
+   * @param {ITriRenderBatchAccumulator} accumulator The batch accumulator the record is leased from.
    * @returns {Tr2PerObjectDataStandard} A record over this child's vertex and pixel data.
    * @adapted not yet ported: the morph ring. Ours: a bone block carries the palette where the backend has them, and
-   *   both bone offsets are then 0; the record is a new Tr2PerObjectDataStandard over the persistent buffers, not an accumulator
-   *   allocation, so the accumulator is unused and optional and Carbon's null return on a failed allocation is absent.
+   *   both bone offsets are then 0; Carbon's null return on a failed allocation is absent.
    * @carbon
    */
-  GetPerObjectData(_accumulator = null)
+  GetPerObjectData(accumulator)
   {
     const uints = this._perObjectData.vs.GetUints();
     uints[VS_ACTIVE_MORPH_TARGETS_COUNT] = 0;
@@ -2044,7 +2049,7 @@ export class EveChildMesh extends EveSpaceObjectChild
     uints[VS_BONE_OFFSETS + 1] = blockCapacity ? 0 : this._boneOffsets.GetPreviousFrameOffset();
     this._perObjectData.vs.Invalidate();
 
-    const data = new Tr2PerObjectDataStandard();
+    const data = accumulator.Allocate(Tr2PerObjectDataStandard);
     data.vs = this._perObjectData.vs;
     data.ps = this._perObjectData.ps;
     if (blockCapacity && boneCount) data.SetBoneBlock(bones, boneCount, blockCapacity, "EveChildMesh");

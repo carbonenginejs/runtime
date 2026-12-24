@@ -212,7 +212,8 @@ test("a SOF child mesh animates, steps and uploads its own palette", { skip: cor
   const count = updater.GetMeshBoneCount();
 
   // cpp:906-910: the palette goes to the ring, offsets into the record.
-  assert.deepEqual(BoneOffsets(child.GetPerObjectData()).slice(0, 3), [ 0, 0, count ]);
+  const accumulator = new TriRenderBatchAccumulator().SetTriPoolAllocator(new TriPoolAllocator());
+  assert.deepEqual(BoneOffsets(child.GetPerObjectData(accumulator)).slice(0, 3), [ 0, 0, count ]);
   assert.equal(ring.head, count);
 
   // cpp:1172-1185: UpdateSyncronous steps the updater while updateAnimation is on.
@@ -267,7 +268,8 @@ test("a child mesh without an updater uploads the identity rest pose", (t) =>
   const child = new EveChildMesh();
   child.mesh = { GetGeometryResource: () => ({ GetMeshData: () => ({ jointBindings: [] }) }), GetMeshIndex: () => 0 };
 
-  assert.deepEqual(BoneOffsets(child.GetPerObjectData()).slice(0, 3), [ 0, 0, 1 ]);
+  const accumulator = new TriRenderBatchAccumulator().SetTriPoolAllocator(new TriPoolAllocator());
+  assert.deepEqual(BoneOffsets(child.GetPerObjectData(accumulator)).slice(0, 3), [ 0, 0, 1 ]);
   assert.equal(ring.head, 1);
 });
 
