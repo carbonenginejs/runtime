@@ -113,7 +113,11 @@ export class EvePickingContext extends IRoot
    */
   _Destructor()
   {
-    for (const request of this.readbacks) request.Destruct();
+    for (let i = 0; i < this.readbacks.length; i++)
+    {
+      const request = this.readbacks[i];
+      request.Destruct();
+    }
     this.readbacks.length = 0;
     this.UpdateResult(0, 0, null, 0, 0);
   }
