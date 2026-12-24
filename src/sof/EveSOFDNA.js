@@ -1947,6 +1947,9 @@ export class EveSOFDNA extends IRoot
       return;
     }
 
+    // Fix (EveSOFDNA.cpp:384; Carbon known defect CE-364): Carbon starts the four material arguments as "None",
+    // capital N, which names no material and fails ValidateContent, so a part whose descriptor sets only some materials
+    // is dropped; ours starts them as "none", no material.
     const materialArgs = parent.GetDnaCommandArgs(EveSOFDNA.DnaCommand.CMD_MATERIAL) ?? ["none", "none", "none", "none"];
     for (let index = 0; index < 4; index++)
     {
