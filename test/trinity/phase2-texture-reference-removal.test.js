@@ -105,10 +105,15 @@ test("texture reference exposes native mutable storage and Tr2Event broadcasts",
   event.UnregisterListener(owner, owner.OnChange);
   event.Broadcast();
   assert.equal(calls.length, 2);
+  // Carbon prohibits this (Tr2Event.h:11) only by an assert, compiled out of release with m_inBroadcast (:52-54, :96,
+  // :107-110): nothing refuses an owner removing itself from its callback, and the owner-only form removes it (:97-101).
   const mutator = { OnChange() { event.UnregisterListener(this); } };
   event.RegisterListener(mutator, mutator.OnChange);
-  assert.throws(() => event.Broadcast(), /while broadcasting/);
+  event.Broadcast();
+  assert.deepEqual(event.listeners, []);
+  // The owner-only form's not-registered assert (:99-100) is compiled out too: nothing to remove is no error.
   event.UnregisterListener(mutator);
+  assert.deepEqual(event.listeners, []);
   value.Destroy();
 });
 
@@ -126,6 +131,12 @@ test("Tr2Event appends every registration and removes one per member or all per 
   event.UnregisterListener(owner);
   event.Broadcast();
   assert.equal(owner.calls, 3);
+  // Carbon known defect CE-469 (Tr2Event.h:134-141): an unmatched pair removes nothing, where Carbon erases end(),
+  // undefined behaviour with nothing defined to reproduce; the other owner's entry stays.
+  const other = { OnChange() {} };
+  event.RegisterListener(other, other.OnChange);
+  event.UnregisterListener(owner, owner.OnChange);
+  assert.equal(event.listeners.length, 1);
 });
 
 test("a texture reference yields no Blue resources and copies no texture or listeners", () =>

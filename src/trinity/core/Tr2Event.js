@@ -11,67 +11,53 @@ export class Tr2Event
 {
   /** @carbon */
   listeners = [];
-  /** @carbon */
-  inBroadcast = false;
 
   /**
-   * Registers a weak owner and its unbound member function (Tr2Event.h:58-64).
+   * Registers a weak owner and its unbound member function (Tr2Event.h:60-74). Carbon's broadcast assert (:64, :72) is
+   * compiled out of the release build, with the m_inBroadcast flag it reads (:52-54).
    *
    * @param {object} owner The listener object, held weakly.
    * @param {Function} method The member function called on `owner` at each broadcast.
-   * @throws {Error} When called during a broadcast.
    * @adapted JavaScript has no templates: the member function is an argument, one method serves Carbon's const and
-   *   non-const forms, the member function itself is registered where Carbon registers a MethodWrapper instantiation,
-   *   and the assert throws
+   *   non-const forms, and the member function itself is registered where Carbon registers a MethodWrapper instantiation
    * @carbon
    */
   RegisterListener(owner, method)
   {
-    if (this.inBroadcast) throw new Error("Trying to register a listener while broadcasting an event");
     this.Register(owner, method);
   }
 
   /**
-   * Unregisters one member, or all members of an owner (Tr2Event.h:78-105).
+   * Unregisters one member, or all members of an owner (Tr2Event.h:76-102). Carbon's asserts (:80, :88, :96, :99-100)
+   * are compiled out of the release build.
    *
    * @param {object} owner The listener object to remove.
    * @param {Function} [method] The member to remove; when omitted, every entry of `owner` is removed.
    * @returns {void} Nothing; the single-member path returns what `Unregister` returns, which is nothing.
-   * @throws {Error} When called during a broadcast, or when no matching listener is registered.
-   * @adapted JavaScript has no templates or overloads: an optional member argument selects Carbon's three forms; the
-   *   asserts throw, and the owner-only form throws when nothing was removed without Carbon's exemption for an owner
-   *   whose reference count is 0
+   * @adapted JavaScript has no templates or overloads: an optional member argument selects Carbon's three forms
    * @carbon
    */
   UnregisterListener(owner, method)
   {
-    if (this.inBroadcast) throw new Error("Trying to unregister a listener while broadcasting an event");
     if (method !== undefined) return this.Unregister(owner, method);
-    const count = this.listeners.length;
     this.listeners = this.listeners.filter(entry => entry.owner.deref() !== owner);
-    if (this.listeners.length === count) throw new Error("Trying to unregister an unregistered listener");
   }
 
   /**
    * WeakRef substitutes for BlueWeakRefBase; JS keeps the dereferenced owner live during callbacks.
    *
-   * Drops entries whose owner has been collected, then calls each remaining listener with the arguments.
+   * Drops entries whose owner has been collected, then calls each remaining listener with the arguments
+   * (Tr2Event.h:104-118). Carbon's m_inBroadcast flag (:107-110) exists only with asserts enabled.
    *
    * @param {...*} args The arguments passed to every listener.
    * @adapted WeakRef stands in for BlueWeakRefBase; there is no Lock or Unlock, the dereferenced owner stays alive;
-   *   inBroadcast is set in every build where Carbon sets it only with asserts enabled, and each stored member function
-   *   is called through methodWrapper where Carbon calls the stored wrapper
+   *   each stored member function is called through methodWrapper where Carbon calls the stored wrapper
    * @carbon
    */
   Broadcast(...args)
   {
-    this.inBroadcast = true;
-    try
-    {
-      this.listeners = this.listeners.filter(entry => entry.owner.deref() !== undefined);
-      for (const entry of this.listeners) Tr2Event.methodWrapper(entry.owner.deref(), entry.callback, ...args);
-    }
-    finally { this.inBroadcast = false; }
+    this.listeners = this.listeners.filter(entry => entry.owner.deref() !== undefined);
+    for (const entry of this.listeners) Tr2Event.methodWrapper(entry.owner.deref(), entry.callback, ...args);
   }
 
   /**
@@ -120,18 +106,19 @@ export class Tr2Event
   }
 
   /**
-   * Removes the matching native owner/callback pair (Tr2Event.h:135-143).
+   * Removes the matching native owner/callback pair (Tr2Event.h:134-141).
+   *
+   * Carbon known defect CE-469 (Tr2Event.h:134-141): with no matching pair Carbon erases end(), which is undefined
+   * behaviour with nothing defined to reproduce; the port removes nothing.
    *
    * @param {object} owner The listener object of the pair.
    * @param {Function} callback The callback of the pair.
-   * @throws {Error} When no matching pair is registered.
-   * @implemented
+   * @adapted Carbon known defect CE-469: an unmatched pair removes nothing
    * @carbon
    */
   Unregister(owner, callback)
   {
     const index = this.listeners.findIndex(entry => entry.owner.deref() === owner && entry.callback === callback);
-    if (index === -1) throw new Error("Trying to unregister an unregistered listener");
-    this.listeners.splice(index, 1);
+    if (index !== -1) this.listeners.splice(index, 1);
   }
 }
