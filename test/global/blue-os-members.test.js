@@ -19,6 +19,9 @@ test("the time methods read the frame's clocks and convert Blue ticks (BlueOS.cp
   assert.equal(os.GetSimTime(), os.simTime);
   assert.ok(os.GetTime(1) >= os.realTime, "a non-zero benchmark reads the actual time");
   assert.ok(os.GetWallclockTimeNow() >= os.realTime);
+  // blue db76c93: the system clock on the same epoch, without the smoothed frame clock.
+  const before = BlueOS.timeNow(), system = os.GetSystemTimeNow();
+  assert.ok(system >= before && system <= BlueOS.timeNow());
 
   assert.equal(os.TimeDiffInMs(0, 25999), 2, "truncated as C++'s integer division");
   assert.equal(os.TimeDiffInMs(25999, 0), -2);

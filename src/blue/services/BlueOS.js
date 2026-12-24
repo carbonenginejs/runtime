@@ -727,6 +727,19 @@ export class BlueOS extends IBlueOS
 
 
   /**
+   * Carbon `PyGetSystemTimeNow` (BlueOS.cpp:1381-1384 at blue db76c93), exposed as GetSystemTimeNow: the operating
+   * system's clock now, in GetWallclockTimeNow's units, without Blue's clock smoothing or server time sync.
+   *
+   * @adapted Uses the shared runtime epoch rather than absolute FILETIME.
+   * @returns {number} Blue ticks since the runtime epoch.
+   */
+  GetSystemTimeNow()
+  {
+    return BlueOS.timeNow();
+  }
+
+
+  /**
    * Carbon `PyGetSimTime` (BlueOS.cpp:1381-1384), exposed as GetSimTime: the frame's simulation time.
    *
    * @adapted Uses the shared runtime epoch rather than absolute FILETIME.
@@ -1486,6 +1499,7 @@ be.define({
     [ be.METHOD, "GetTime", be.AS_METHOD ],
     [ be.METHOD, "GetWallclockTime", be.AS_METHOD ],
     [ be.METHOD, "GetWallclockTimeNow", be.AS_METHOD ],
+    [ be.METHOD, "GetSystemTimeNow", be.AS_METHOD ],
     [ be.METHOD, "GetSimTime", be.AS_METHOD ],
     [ be.METHOD, "GetCycles", be.AS_METHOD ],
     [ be.METHOD, "SetTime", be.AS_METHOD ],
