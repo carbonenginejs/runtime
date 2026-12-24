@@ -92,6 +92,10 @@ const ACCEPTED = new Map([
   ...[ "ReleaseLater", "ResetRenderTargets", "UploadConstants", "SetAsPrimary" ].map(name =>
     [ `Tr2RenderContextAL.${name}`, "Declared by Metal (and Dx12), not by Dx11 or the stub; WebGPU, which follows Metal, ports it." ]),
   [ "Tr2RenderContextAL.SetResourceSet", "Not declared in any current Carbon header; the schema predates its removal." ],
+  [ "Tr2GpuRegion.PushGpuMarker", "A call on m_renderContext in the inline constructor (Tr2RenderContextAL.h:13); Tr2GpuRegion declares no such method." ],
+  [ "Tr2GpuRegion.PopGpuMarker", "A call on m_renderContext in the inline destructor (Tr2RenderContextAL.h:17); Tr2GpuRegion declares no such method." ],
+  [ "Tr2PostProcessRenderer.RenderGenericEffect", "Renamed RenderGenericEffects in current Carbon (Tr2PostProcessRenderer.h:250), which is ported; the schema predates it." ],
+  [ "TriPoolAllocator.GetMoreSystemMemory", "Not declared in current Carbon (TriPoolAllocator.h:51 adds chunks through AddChunk); the schema predates it." ],
   [ "Tr2RenderContextAL.SetRtDsToDevice", "Private in Dx11 (Tr2RenderContextDx11.cpp:1305); WebGL2 ports it as _SetRtDsToDevice." ],
   ...[ "ApplyShaderInputs", "GetPassDescription", "GetSortValue", "InvalidateResourceSets", "UpdateResourceSetDesc" ]
     .map(name => [ `Tr2Material.${name}`, REMOVED ])
