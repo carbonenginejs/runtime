@@ -2,7 +2,7 @@ import { BeClasses } from "../../npm/dist/blue/exposure/registry.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { AudGeometry, AudPosition, AudStaticDataRepository, ITr2AudGeometry } from "../../npm/dist/audio/index.js";
+import { AudGeometry, AudPosition, AudStaticDataRepository, ITr2AudGeometry, ITr2AudWorld } from "../../npm/dist/audio/index.js";
 import { IBluePlacementObserver, IInitialize, INotify } from "../../npm/dist/blue/index.js";
 
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
@@ -32,4 +32,9 @@ test("audio metadata initialization remains an explicit catalog operation", () =
   assert.equal(catalog._initialized, false);
   catalog.Initialize({ Events: {}, SoundBanks: {}, WemFileIDs: {} });
   assert.equal(catalog._initialized, true);
+});
+
+test("ITr2AudWorld declares SetSceneOrigin as Carbon's pure virtual (trinityaudioapi 27fa986)", () =>
+{
+  assert.throws(() => new (class extends ITr2AudWorld {})().SetSceneOrigin(1, 2, 3));
 });

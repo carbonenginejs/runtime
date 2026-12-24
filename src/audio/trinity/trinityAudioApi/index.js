@@ -4,3 +4,4 @@ export * from "../../generated/trinityAudioApi/index.js";
 
 export * from "./ITr2AudGeometry.js";
 export * from "./ITr2Audio.js";
+export * from "./ITr2AudWorld.js";
