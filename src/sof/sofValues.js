@@ -57,23 +57,32 @@ export function IsModelValuesReference(value)
 export function ResolveValuesIdentity(values)
 {
   const byId = new Map();
-  const references = [];
-  const copy = value =>
+  // Each `{ _ref }` met before the object it names, as holder, key and `_ref`: patched once the copy is made.
+  const forward = [];
+  const copy = (value, holder, key) =>
   {
-    if (Array.isArray(value)) return value.map(copy);
-    if (!value || typeof value !== "object") return value;
-    if (IsModelValuesReference(value))
+    if (value === null || typeof value !== "object") return value;
+    if (Array.isArray(value))
+    {
+      const result = [];
+      for (let i = 0; i < value.length; i++) result.push(copy(value[i], result, i));
+      return result;
+    }
+    if (Object.hasOwn(value, "_ref"))
     {
       if (Object.keys(value).length !== 1) throw new TypeError("EveSOF values fragment reference must contain only _ref");
-      const reference = { _ref: value._ref };
-      references.push(reference);
-      return reference;
+      const target = byId.get(value._ref);
+      if (target !== undefined) return target;
+      forward.push(holder, key, value._ref);
+      return null;
     }
 
     const result = {};
-    for (const [ key, item ] of Object.entries(value))
+    const keys = Object.keys(value);
+    for (let i = 0; i < keys.length; i++)
     {
-      if (key !== "_id") result[key] = copy(item);
+      const name = keys[i];
+      if (name !== "_id") result[name] = copy(value[name], result, name);
     }
     if (Object.hasOwn(value, "$ref")) result[VALUES_LITERAL_DOLLAR_REF] = true;
     if (value._id !== undefined && value._id !== null)
@@ -84,25 +93,14 @@ export function ResolveValuesIdentity(values)
     }
     return result;
   };
-  const resolved = copy(values);
+  const resolved = copy(values, null, null);
 
-  for (const reference of references)
+  for (let i = 0; i < forward.length; i += 3)
   {
-    if (!byId.has(reference._ref)) throw new TypeError(`EveSOF values fragment _ref ${JSON.stringify(reference._ref)} does not exist`);
+    const target = byId.get(forward[i + 2]);
+    if (target === undefined) throw new TypeError(`EveSOF values fragment _ref ${JSON.stringify(forward[i + 2])} does not exist`);
+    forward[i][forward[i + 1]] = target;
   }
-  const visited = new Set();
-  const resolve = value =>
-  {
-    if (!value || typeof value !== "object" || visited.has(value)) return;
-    visited.add(value);
-    const entries = Array.isArray(value) ? value.entries() : Object.entries(value);
-    for (const [ key, item ] of entries)
-    {
-      if (IsModelValuesReference(item)) value[key] = byId.get(item._ref);
-      else resolve(item);
-    }
-  };
-  resolve(resolved);
   return resolved;
 }
 
