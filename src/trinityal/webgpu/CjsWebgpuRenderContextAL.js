@@ -4019,17 +4019,6 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
     return ALResult.E_FAIL;
   }
 
-  /**
-   * The resource a GPU page fault named.
-   *
-   * @implemented
-   * @returns {number} `E_FAIL`; see `GetGpuStateMarker`.
-   */
-  GetGpuPageFaultResource()
-  {
-    return ALResult.E_FAIL;
-  }
-
   // THE UPSCALING FAMILY. Every answer is the stub's, and the stub's are
   // Carbon's: the family is live only in the DX backends. WebGPU has no
   // upscaler to reach, so these are complete rather than pending.

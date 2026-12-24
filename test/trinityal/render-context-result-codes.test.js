@@ -51,7 +51,6 @@ const VERBS = [
   [ "UseResources" ],
   [ "UseAccelerationStructure" ],
   [ "GetGpuStateMarker" ],
-  [ "GetGpuPageFaultResource" ],
   [ "CreateDevice" ]
 ];
 

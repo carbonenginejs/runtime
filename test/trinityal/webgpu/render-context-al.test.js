@@ -731,7 +731,6 @@ test("read-only depth reads back, and the rest report what WebGPU can honestly s
   assert.equal(al.GetTotalVideoMemory(), 0);
   assert.ok(Failed(al.DispatchRays()));
   assert.ok(Failed(al.GetGpuStateMarker()));
-  assert.ok(Failed(al.GetGpuPageFaultResource()));
 
   // Residency and barriers are the browser's job, so honouring these is
   // nothing rather than unimplemented.

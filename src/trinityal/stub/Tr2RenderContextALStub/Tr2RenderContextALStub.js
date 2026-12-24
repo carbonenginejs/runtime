@@ -1692,17 +1692,6 @@ export class Tr2RenderContextALStub extends Tr2RenderContextAL
   }
 
   /**
-   * The resource a GPU page fault touched, for a crash report.
-   *
-   * @implemented
-   * @returns {number} `E_FAIL`; the stub cannot fault (`cpp:419-428`).
-   */
-  GetGpuPageFaultResource()
-  {
-    return ALResult.E_FAIL;
-  }
-
-  /**
    * Marks a point in the frame for a profiler.
    *
    * @implemented
