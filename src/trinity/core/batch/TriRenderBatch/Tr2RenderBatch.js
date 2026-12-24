@@ -722,6 +722,45 @@ export function CompareBatches(batch1, batch2)
   return batch1.renderingMode - batch2.renderingMode;
 }
 
+/** The merge buffer SortBatches works in, kept across calls and grown to the largest vector. */
+const sortScratch = [];
+
+/**
+ * Sorts batches in place by a three-way comparator, stably: a bottom-up merge sort through a buffer kept across calls,
+ * where Array.prototype.sort allocates its merge buffers each call. Equal batches keep their order, as they do under
+ * Array.prototype.sort, so the result is the same.
+ *
+ * @param {Array<Tr2RenderBatch>} batches The batches, sorted in place.
+ * @param {(batch1: Tr2RenderBatch, batch2: Tr2RenderBatch) => number} compare Negative when the first sorts first.
+ */
+export function SortBatches(batches, compare)
+{
+  const count = batches.length;
+  if (count < 2) return;
+
+  let source = batches, target = sortScratch;
+  for (let width = 1; width < count; width *= 2)
+  {
+    for (let start = 0; start < count; start += 2 * width)
+    {
+      const middle = Math.min(start + width, count), end = Math.min(start + 2 * width, count);
+      let left = start, right = middle, at = start;
+      while (left < middle && right < end) target[at++] = compare(source[right], source[left]) < 0 ? source[right++] : source[left++];
+      while (left < middle) target[at++] = source[left++];
+      while (right < end) target[at++] = source[right++];
+    }
+    const swap = source;
+    source = target;
+    target = swap;
+  }
+
+  if (source !== batches)
+  {
+    for (let i = 0; i < count; i++) batches[i] = source[i];
+  }
+  for (let i = 0; i < count; i++) sortScratch[i] = null;
+}
+
 // Sorts a batch vector and writes each bin-run's length onto the run's leading
 // batch (groupCount). Mirrors Tr2GdprBatchFullPartition. JS Array.sort is stable,
 // so the "full" and "stable" partition variants are behaviourally identical here.
@@ -752,7 +791,7 @@ function PartitionBatchGroups(batches)
 {
   if (batches.length === 0) return;
 
-  batches.sort(CompareBatches);
+  SortBatches(batches, CompareBatches);
 
   let first = 0;
   for (let current = 0; current < batches.length; current++)

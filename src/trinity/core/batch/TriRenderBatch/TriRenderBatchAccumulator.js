@@ -11,7 +11,7 @@ import { RenderingMode } from "#consts/graphics";
 import { Topology } from "#consts/render-context";
 
 import { ITriRenderBatchAccumulator } from "./ITriRenderBatchAccumulator.js";
-import { CanBeBinned, Tr2GdprBatchFullPartition, Tr2GdprBatchStableFullPartition, Tr2RenderBatch } from "./Tr2RenderBatch.js";
+import { CanBeBinned, SortBatches, Tr2GdprBatchFullPartition, Tr2GdprBatchStableFullPartition, Tr2RenderBatch } from "./Tr2RenderBatch.js";
 
 
 /**
@@ -216,14 +216,22 @@ export class TriRenderBatchAccumulator extends ITriRenderBatchAccumulator
       return;
     }
 
-    const keyGenerator = this.keyGenerator;
-    this.batches.sort((batch1, batch2) =>
-    {
-      if (keyGenerator.Less(batch1, batch2)) return -1;
-      if (keyGenerator.Less(batch2, batch1)) return 1;
-      return 0;
-    });
+    SortBatches(this.batches, this._compare);
   }
+
+  /**
+   * The three-way comparator Finalize sorts with, built from two key-generator Less calls; made once per accumulator.
+   *
+   * @param {Tr2RenderBatch} batch1 The first batch.
+   * @param {Tr2RenderBatch} batch2 The second batch.
+   * @returns {number} Negative when batch1 sorts first, positive when batch2 does, 0 when neither.
+   */
+  _compare = (batch1, batch2) =>
+  {
+    if (this.keyGenerator.Less(batch1, batch2)) return -1;
+    if (this.keyGenerator.Less(batch2, batch1)) return 1;
+    return 0;
+  };
 
   /**
    * Total batches across both vectors.
