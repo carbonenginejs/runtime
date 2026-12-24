@@ -31,13 +31,53 @@ const RACE_BOOSTER_VALUES = [ "glowScale", "glowColor", "warpGlowColor", "symHal
 const MESH_AREA_LISTS = [ "opaqueAreas", "transparentAreas", "additiveAreas", "distortionAreas" ];
 
 /**
- * Updates mesh materials, inserts and compatible SOF6 faction appearance.
- * Ordinary pattern changes calculate only masks and affected mesh bindings.
- * Complex layouts retain full-values matching.
- * The updater finds the live objects a DNA edit reaches and gives each its
- * values through the values doors (`blue.classes.graph.SetValues`), which
- * compare, store what differs and tell each object of its changed members.
- * Live objects and unrelated state are retained; incompatible targets rebuild.
+ * Updates a live SOF root in place for a DNA edit, or answers null so the caller rebuilds. Ours: Carbon only builds
+ * from scratch. The updater finds the live objects a DNA edit reaches and gives each its values through the values
+ * doors (`blue.classes.graph.SetValues`), which compare, store what differs and tell each object of its changed
+ * members. Live objects and unrelated state are retained.
+ *
+ * A request takes the first path that applies (`UpdateFromDNA`):
+ * 1. Faction: the same hull and race, SOF6 on both DNAs, an EveSpaceObject2 root with no layouts, no instanced meshes
+ *    on its first hull and no extension build class, and per set the same visibility membership, logo sets and colour
+ *    slots (`_CanUpdateHullFaction`). It plans the mesh, the attachment and light colours, the inherited child colours
+ *    (the root's `SetInheritProperties`) and the decals, matched in Carbon's build order; a decal effect shared with a
+ *    mesh area or another decal answers null. Each attachment set whose items changed calls `Rebuild` once.
+ * 2. Race: an EveShip2 root the mesh path accepts, whose DNA after hull:faction:race is unchanged, so a race edit
+ *    together with a command edit rebuilds (`_PlanRace`). Booster appearance comes from `EveSOF.CreateBoosterSettings`,
+ *    which full construction shares, with no placements; `SetupBoosters` and locator records are left alone, and a
+ *    changed booster `lightOffset` answers null. Impact effects follow the race, and of the mesh constants only
+ *    `GeneralHeatGlowColor` on primary and reactor areas changes.
+ * 3. Pattern, then mesh (`_CanUpdatePatterns`, `_CanUpdateMesh`): roots with no layouts, no instanced meshes on the
+ *    first hull and no extension build class.
+ * 4. Otherwise the full-values comparison: `BuildValuesFromDNA`, then `_CollectChanges` against the live graph.
+ *    Layouts, hull-authored instanced meshes and extension roots always take it.
+ * The other paths build no complete values graph and hydrate nothing; only the full-values path builds values.
+ *
+ * `CreateUpdateRequest` separates the edit's parts. Equal DNA still resolves current catalogue data (`refresh`), so
+ * mesh constants and inserts are checked again; a different spelling of the same selection changes only `dna`.
+ * `_CompatibleDNA` answers null for a parse error or different hull names. Only `respathinsert`, `material`, `mesh`
+ * and `pattern` may differ besides faction and race; other commands, unknown ones included, must be equal, and a
+ * `respathinsert` with more than one argument is refused.
+ *
+ * Mesh: constants come from `EveSOFDNA.GetMeshAreaParameter`, then the generic shader's default parameters by sorted
+ * name. Matching covers every root area list, the decal batch folded into `opaqueAreas`, multi-hull index offsets
+ * and generated depth areas; on a depth area an insert edit writes only the transparency texture. Insert paths
+ * resolve in one `EveSOF.ModifyTextureResPaths` batch and are checked against the same targets after acquisition.
+ * Pattern and pattern-material edits leave generated depth areas alone.
+ *
+ * Patterns: the texture and sampler names open to list edits come from both selections, resolved against current
+ * data, and only the root's masks and mesh effects own them. Removing a pattern restores the hull's or the shader's
+ * default texture for a name and removes a name with neither. A newly shared texture anchor answers null rather than
+ * splitting into two parameters. The PPT option follows the requested layer count, disabled projections included.
+ * Texture paths the edit does not touch are never probed for existence.
+ *
+ * Host state: the texture destinations of the root's external parameters (banner images) belong to the host and are
+ * never cleared or reloaded. The full-values path leaves them as they are and answers null for a plan that deletes
+ * one; the targeted paths answer null for a plan that changes one. In the full-values path a typed record's `dna`
+ * member is written with the edit, on children as well as the root; every path writes the root's `dna` last.
+ *
+ * Use one updater per factory or consumer scope: a newer request for the same root supersedes the older one, which
+ * answers false. `isCurrent` returning false cancels; throwing rejects.
  */
 @meta.define("CjsSOFUpdater")
 export class CjsSOFUpdater
@@ -588,7 +628,7 @@ export class CjsSOFUpdater
   /**
    * Limits direct mesh matching to ordinary hulls with unchanged projections.
    * Layout/shared and authored instanced meshes need separate source bindings;
-   * keep the established values comparison for those graphs until then.
+   * keep the established values comparison for those graphs, and for extension roots, until then.
    * @param {EveSOFDNA} before Previous selection.
    * @param {EveSOFDNA} after Current selection.
    * @returns {boolean} Whether only root mesh and decal targets are needed.
