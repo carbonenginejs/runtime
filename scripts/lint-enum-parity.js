@@ -26,6 +26,7 @@ import { fileURLToPath } from "node:url";
 import { headerEnums, jsProvenance } from "./lib/carbon-header-shape.js";
 import { requireCarbonRoot } from "./lib/carbon-root.js";
 import { sourceIndex, filesUnder, baselineProblems } from "./lib/carbon-source-index.js";
+import { isUnshippedSource } from "./lib/unshipped-source.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const carbonRoot = requireCarbonRoot();
@@ -143,6 +144,7 @@ function jsKeyFor(member, jsMembers)
     for (const file of await filesUnder(path.join(root, "src"), [ ".js" ]))
     {
         const relative = path.relative(root, file).replaceAll("\\", "/");
+        if (isUnshippedSource(relative)) continue;
         const source = await readFile(file, "utf8");
         const head = jsProvenance(source);
         const registrations = registeredSources(source, file);

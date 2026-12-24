@@ -49,6 +49,7 @@ import { fileURLToPath } from "node:url";
 import { parse } from "@babel/parser";
 import traverseModule from "@babel/traverse";
 import { baselineProblems, filesUnder } from "./lib/carbon-source-index.js";
+import { isUnshippedSource } from "./lib/unshipped-source.js";
 
 const traverse = traverseModule.default ?? traverseModule;
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -113,6 +114,7 @@ async function main()
     let bagCount = 0;
     for (const file of await filesUnder(path.join(root, "src"), [ ".js" ]))
     {
+        if (isUnshippedSource(path.relative(root, file))) continue;
         const source = await readFile(file, "utf8");
         if (!source.includes("be.define")) continue;
         for (const bag of readBags(source, file))
