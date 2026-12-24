@@ -1186,14 +1186,8 @@ export class EveSOF extends IRoot
     }
     document.AddRoot("default", rootRef);
     ensureSpaceObjectBuildFields(root.fields);
-    this._BuildChildIntoDocument(
-      document,
-      root.fields,
-      dna,
-      tag,
-      placement,
-      options
-    );
+    // The parts' armor damage effects, shared within this part's build (EveSOF.h:56).
+    this._BuildChildIntoDocument(document, root.fields, dna, tag, placement, options, new Map());
     return document.ToValues(options);
   }
 
@@ -1461,15 +1455,27 @@ export class EveSOF extends IRoot
     // Interim, until values can force a write through a setter: the children's
     // part tags and the instance data's layout and rows leave the values, which no reader takes them from, and are
     // set by Carbon's calls once the object exists.
-    const { values: built, taken } = TakeInstanceData(WithoutChildPartTags(values));
+    // Carbon's SOF merges each locator set into the object by call (MergeToLocatorSet, EveSOF.cpp:3057, :3394),
+    // which invalidates the object's merged locators: the object is built without the sets the values hold and merges
+    // them.
+    const locatorSets = Object.hasOwn(values, "locatorSets") ? values.locatorSets : [];
+    const withoutSets = locatorSets.length === 0 ? values : { ...values, locatorSets: [] };
+    const { values: built, taken } = TakeInstanceData(WithoutChildPartTags(withoutSets));
     const object = blue.classes.GetClassRegistration(values._type).type.from(built);
     ApplyChildPartTags(values, object);
     ApplyInstanceData(object, taken);
     AddSharedMeshes(values, object);
+    const locatorSetsType = blue.classes.GetClassRegistration("EveLocatorSets").type;
+    for (const locatorSet of locatorSets) object.MergeToLocatorSet(locatorSetsType.from(locatorSet));
 
     object.SetInheritProperties(dna.GetColorSet());
     if (BUILD_CLASS_TYPES[dna.GetBuildClass()] === "EveSwarm") object.SetBehavior(dna.GetGenericSwarmProperties());
-    if (object.impactOverlay !== null) setImpactOverlayShape(object.impactOverlay, dna);
+    if (object.impactOverlay !== null)
+    {
+      // Carbon sets these on the overlay it creates (EveSOF.cpp:2668, :2781).
+      object.impactOverlay.SetDamageLocatorCount(dna.GetLocatorCount("damage"));
+      setImpactOverlayShape(object.impactOverlay, dna);
+    }
     initializeSofEmitters(object);
     return object;
   }
@@ -1537,6 +1543,8 @@ export class EveSOF extends IRoot
     };
     if (hasShipInterface) rootFields.boosters = null;
     if (swarmBehavior) Object.assign(rootFields, swarmBehavior);
+    // The build's armor damage effects, one per race and animation (EveSOF.cpp:202).
+    const armorDamageEffectCache = new Map();
 
     // set all easy consts
     this.SetupConsts(rootFields, dna);
@@ -1547,7 +1555,7 @@ export class EveSOF extends IRoot
       rootFields.boundingSphereCenter = sphere.slice(0, 3);
       rootFields.boundingSphereRadius = sphere[3];
       rootFields.mesh = { _type: "Tr2Mesh" };
-      this.SetupExtensionBuild(document, rootFields, dna, options);
+      this.SetupExtensionBuild(document, rootFields, armorDamageEffectCache, dna, options);
       const root = document.AddNode(typeName, rootFields);
       document.AddRoot("default", root);
       return document.ToValues(options);
@@ -1562,13 +1570,13 @@ export class EveSOF extends IRoot
     this.SetupLocators(rootFields, dna);
     this.SetupLocatorSets(rootFields, dna, [identityMatrix()]);
     this.SetupAttachments(rootFields, dna, [identityMatrix()], EveSOFDataHull.BuildFilter.STANDALONE);
-    this.SetupImpactEffects(document, rootFields, dna);
+    this.SetupImpactEffects(rootFields, dna, armorDamageEffectCache);
     this.SetupEffects(rootFields, rootFields, dna, [identityMatrix()], [identityMatrix()], EveSOFDataHull.BuildFilter.STANDALONE);
     this.SetupAudio(rootFields, dna, identityMatrix());
     this.SetupControllers(rootFields, dna, EveSOFDataHull.BuildFilter.STANDALONE);
     this.SetupModelCurves(rootFields, dna);
     this.SetupInstancedMeshes(document, rootFields, dna, [identityMatrix()]);
-    this.SetupLayout(document, rootFields, dna, options);
+    this.SetupLayout(document, rootFields, armorDamageEffectCache, dna, options);
     if (hasShipInterface) this.SetupBoosters(document, rootFields, dna);
     const root = document.AddNode(typeName, rootFields);
     document.AddRoot("default", root);
@@ -1587,8 +1595,9 @@ export class EveSOF extends IRoot
    * @param {{scale: number[], rotation: number[], translation: number[], transform: number[]}} placement
    *   The part's scale, rotation, translation and composed transform.
    * @param {object} [layoutOptions] Layout-planner options.
+   * @param {Map<string, object>} armorDamageEffectCache The build's armor damage effects (EveSOF.h:45).
    */
-  _BuildChildIntoDocument(document, rootFields, dna, partTag, placement, layoutOptions)
+  _BuildChildIntoDocument(document, rootFields, dna, partTag, placement, layoutOptions, armorDamageEffectCache)
   {
     const { scale, rotation, translation, transform } = placement;
     const hasChildEffects = dna.UsingSof6()
@@ -1661,7 +1670,7 @@ export class EveSOF extends IRoot
         // its own armour shader (Carbon EveSOF.cpp:395-399).
         ownedLocatorSets: this.BuildHullLocalLocatorSets(dna),
         armorDamageShader: dna.GetLocatorCount("damage") > 0
-          ? this.CreateArmorDamageEffect(document, dna)
+          ? this.GetOrCreateArmorDamageEffect(armorDamageEffectCache, dna)
           : null
       };
       // Carbon EveSOF.cpp:398-402: in editor mode the part's object metadata records its DNA.
@@ -1702,7 +1711,7 @@ export class EveSOF extends IRoot
           // locators and armour shader through AddMesh.
           ownedLocatorSets: this.BuildHullLocalLocatorSets(dna),
           armorDamageShader: dna.GetLocatorCount("damage") > 0
-            ? this.CreateArmorDamageEffect(document, dna)
+            ? this.GetOrCreateArmorDamageEffect(armorDamageEffectCache, dna)
             : null,
           display: true
         }));
@@ -1751,11 +1760,11 @@ export class EveSOF extends IRoot
     }
     if (!rootFields.impactOverlay)
     {
-      this.SetupImpactEffects(document, rootFields, dna);
+      this.SetupImpactEffects(rootFields, dna, armorDamageEffectCache);
     }
     // No SetupLocatorSets here: the part's locators travel with its child and
     // the object merges them (Carbon removed the call in trinity 108ab454).
-    this.SetupLayout(document, rootFields, dna, {
+    this.SetupLayout(document, rootFields, armorDamageEffectCache, dna, {
       ...(layoutOptions ?? {}),
       offsets: [transform],
       containerOffsets: [identityMatrix()]
@@ -1777,11 +1786,12 @@ export class EveSOF extends IRoot
    * @internal Prepared assembly; called only behind asynchronous public entries.
    * @param {SofValuesBuilder} document The document being built.
    * @param {object} rootFields The extension root's fields.
+   * @param {Map<string, object>} armorDamageEffectCache The build's armor damage effects (EveSOF.h:45).
    * @param {EveSOFDNA} dna The extension's DNA.
    * @param {object} [layoutOptions={}] Layout-planner options.
    * @returns {object} The hull's EveChildMesh node reference.
    */
-  SetupExtensionBuild(document, rootFields, dna, layoutOptions = {})
+  SetupExtensionBuild(document, rootFields, armorDamageEffectCache, dna, layoutOptions = {})
   {
     const extensionFields = {
       ...createLayoutContainerFields("Extension Container"),
@@ -1843,7 +1853,7 @@ export class EveSOF extends IRoot
 
     this.SetupInstancedMeshes(document, rootFields, dna, [identityMatrix()]);
     this.SetupLocatorSets(rootFields, dna, [identityMatrix()]);
-    this.SetupLayout(document, rootFields, dna, layoutOptions, extensionFields);
+    this.SetupLayout(document, rootFields, armorDamageEffectCache, dna, layoutOptions, extensionFields);
     extensionFields.isPlacementRoot = true;
     rootFields.effectChildren.push(document.AddNode("EveChildContainer", extensionFields));
     return child;
@@ -2238,16 +2248,16 @@ export class EveSOF extends IRoot
   /**
    * Emits Carbon's CPU-side armor, hull, flicker, and shield impact graph.
    *
-   * @adapted Emits effect, emitter and overlay nodes instead of creating live
-   *   Trinity objects or preparing GPU resources. Space-object initialization derives
-   *   the damage-locator count after hydration.
+   * @adapted Pushes plain effect, emitter and overlay values instead of creating Trinity objects or preparing GPU
+   *   resources. The overlay's damage locator count and shield shape are set after the object build
+   *   (BuildObjectFromValues), where Carbon sets them on the overlay it creates (EveSOF.cpp:2668, :2781).
    * @internal Prepared assembly; called only behind asynchronous public entries.
-   * @param {SofValuesBuilder} document The document being built.
-   * @param {object} rootFields The space object's fields, whose `impactOverlay` takes the overlay.
+   * @param {object} obj The space object's values, whose `impactOverlay` takes the overlay.
    * @param {EveSOFDNA} dna The hull's DNA.
+   * @param {Map<string, object>} armorDamageEffectCache The build's armor damage effects (EveSOF.h:45).
    * @carbon
    */
-  SetupImpactEffects(document, rootFields, dna)
+  SetupImpactEffects(obj, dna, armorDamageEffectCache)
   {
     const impactType = dna.GetImpactEffectType();
     if (impactType === EveSOFDataHull.ImpactEffectType.IMPACTEFFECT_NONE) return;
@@ -2261,21 +2271,23 @@ export class EveSOF extends IRoot
     let shieldMesh = null;
     if (impactType === EveSOFDataHull.ImpactEffectType.IMPACTEFFECT_ELLIPSOID)
     {
-      const shieldEffect = document.AddNode("Tr2Effect", {
+      const shieldEffect = {
+        _type: "Tr2Effect",
         effectFilePath: `${dna.GetAreaShaderLocationResPath()}/${dna.GetImpactShieldShader()}`,
         constParameters: effectParameters(raceDamage.shieldDamageParameters),
         parameters: [],
         resources: effectResources(raceDamage.shieldDamageTextures)
-      });
-      const shieldArea = document.AddNode("Tr2MeshArea", { effect: shieldEffect });
-      shieldMesh = document.AddNode("Tr2Mesh", {
+      };
+      const shieldArea = { _type: "Tr2MeshArea", effect: shieldEffect };
+      shieldMesh = {
+        _type: "Tr2Mesh",
         geometryResPath: damage.shieldGeometryResFilePath,
         additiveAreas: [shieldArea]
-      });
+      };
     }
 
-    const armorDamageShader = this.CreateArmorDamageEffect(document, dna);
-    const armorImpactEmitter = createImpactEmitter(document, {
+    const armorDamageShader = this.GetOrCreateArmorDamageEffect(armorDamageEffectCache, dna);
+    const armorImpactEmitter = createImpactEmitter({
       rate: damage.armorParticleRate,
       angle: damage.armorParticleAngle,
       innerAngle: 0,
@@ -2290,7 +2302,7 @@ export class EveSOF extends IRoot
       turbulenceFrequency: damage.armorParticleTurbulenceFrequency,
       colorMidpoint: damage.armorParticleColorMidPoint
     });
-    const hullImpactEmitter = hullDamage ? createImpactEmitter(document, {
+    const hullImpactEmitter = hullDamage ? createImpactEmitter({
       rate: hullDamage.hullParticleRate,
       angle: hullDamage.hullParticleAngle,
       innerAngle: hullDamage.hullParticleInnerAngle,
@@ -2305,21 +2317,23 @@ export class EveSOF extends IRoot
       turbulenceFrequency: hullDamage.hullParticleTurbulenceFrequency,
       colorMidpoint: hullDamage.hullParticleColorMidpoint
     }) : null;
-    const flickerCurve = document.AddNode("TriPerlinCurve", {
+    const flickerCurve = {
+      _type: "TriPerlinCurve",
       alpha: damage.flickerPerlinAlpha,
       beta: damage.flickerPerlinBeta,
       N: damage.flickerPerlinN,
       speed: damage.flickerPerlinSpeed,
       offset: 1,
       scale: 0
-    });
-    rootFields.impactOverlay = document.AddNode("EveImpactOverlay", {
+    };
+    obj.impactOverlay = {
+      _type: "EveImpactOverlay",
       mesh: shieldMesh,
       armorDamageShader,
       armorImpactEmitter,
       hullDamageFlickerCurve: flickerCurve,
       hullImpactEmitter
-    });
+    };
   }
 
   /**
@@ -2891,6 +2905,7 @@ export class EveSOF extends IRoot
    * @param {SofValuesBuilder} document The document being built.
    * @param {object} rootFields The space object's fields, which take bounds, shared instanced meshes, effect
    *   children and locator sets.
+   * @param {Map<string, object>} armorDamageEffectCache The build's armor damage effects (EveSOF.h:45).
    * @param {EveSOFDNA} dna The DNA whose layouts are placed.
    * @param {object} [options={}] Layout-planner options, including `offsets` and `containerOffsets`.
    * @param {object|null} [targetFields=null] The container fields that take the placements; null adds a
@@ -2899,7 +2914,7 @@ export class EveSOF extends IRoot
    * @returns {object} The layout plan.
    * @carbon
    */
-  SetupLayout(document, rootFields, dna, options = {}, targetFields = null, buildContext = {})
+  SetupLayout(document, rootFields, armorDamageEffectCache, dna, options = {}, targetFields = null, buildContext = {})
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSOF::SetupLayout");
     try
@@ -3037,7 +3052,7 @@ export class EveSOF extends IRoot
           // and poses them at runtime (Carbon EveSOF.cpp:3899-3908,3971-3972).
           const ownedLocatorSets = this.BuildHullLocalLocatorSets(extensionDna);
           const partArmorDamageShader = extensionDna.GetLocatorCount("damage") > 0
-            ? this.CreateArmorDamageEffect(document, extensionDna)
+            ? this.GetOrCreateArmorDamageEffect(armorDamageEffectCache, extensionDna)
             : null;
           for (let occurrenceIndex = 0; occurrenceIndex < occurrences.length; occurrenceIndex++)
           {
@@ -4756,28 +4771,47 @@ export class EveSOF extends IRoot
   }
 
   /**
-   * Builds an armor-damage effect node, or null when damage data is absent.
+   * Carbon: CreateArmorDamageEffect (EveSOF.cpp:2601-2625), a file-local function in Carbon.
    *
-   * @adapted Ports the file-local CreateArmorDamageEffect helper
-   *   (EveSOF.cpp:2595-2618) as a document builder. Each call emits a fresh effect;
-   *   the native race-and-animation cache is not reproduced, so shared identity
-   *   also differs, not just allocation cost.
-   * @param {object} document Target document builder.
-   * @param {EveSOFDNA} dna Resolved DNA.
-   * @returns {object|null} Effect node reference or null.
-   * @internal Prepared assembly; called only behind asynchronous public entries.
+   * The armor damage effect of the DNA's race, as plain values, or null when the generic or race damage data is
+   * missing.
+   *
+   * @param {EveSOFDNA} dna The hull's DNA.
+   * @returns {object|null} The Tr2Effect values, or null.
    */
-  CreateArmorDamageEffect(document, dna)
+  static createArmorDamageEffect(dna)
   {
-    const damage = dna.GetGenericDamageData();
-    const raceDamage = dna.GetRaceDamageData();
-    if (!damage || !raceDamage) return null;
-    return document.AddNode("Tr2Effect", {
-      effectFilePath: dna.GetCompleteShaderPath(damage.armorShader),
-      constParameters: effectParameters(raceDamage.armorDamageParameters),
+    const genericDamageData = dna.GetGenericDamageData();
+    const raceDamageData = dna.GetRaceDamageData();
+    if (!genericDamageData || !raceDamageData) return null;
+    return {
+      _type: "Tr2Effect",
+      effectFilePath: dna.GetCompleteShaderPath(genericDamageData.armorShader),
+      constParameters: effectParameters(raceDamageData.armorDamageParameters),
       parameters: [],
-      resources: effectResources(raceDamage.armorDamageTextures)
-    });
+      resources: effectResources(raceDamageData.armorDamageTextures)
+    };
+  }
+
+  /**
+   * The armor damage effect for a hull or layout part: one per race and animation in a build, shared by whatever
+   * asks for it.
+   *
+   * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @param {Map<string, object>} cache The build's armor damage effects, keyed by race name and whether the hull is
+   *   animated (EveSOF.h:45, EveSOF.cpp:2633).
+   * @param {EveSOFDNA} dna The hull's DNA.
+   * @returns {object|null} The Tr2Effect values, or null when the DNA has no damage data.
+   * @carbon
+   */
+  GetOrCreateArmorDamageEffect(cache, dna)
+  {
+    const key = `${dna.GetRaceName()}\u0000${dna.IsHullAnimated()}`;
+    if (cache.has(key)) return cache.get(key);
+
+    const armorDamageShader = EveSOF.createArmorDamageEffect(dna);
+    if (armorDamageShader !== null) cache.set(key, armorDamageShader);
+    return armorDamageShader;
   }
 
   /**
@@ -6525,11 +6559,11 @@ function effectResources(textures)
   }));
 }
 
-function createImpactEmitter(document, values)
+function createImpactEmitter(values)
 {
   const emitterData = {
-    angle: Number(values.angle ?? 0),
-    innerAngle: Number(values.innerAngle ?? 0),
+    angle: values.angle,
+    innerAngle: values.innerAngle,
     minSpeed: values.minMaxSpeed[0],
     maxSpeed: values.minMaxSpeed[1]
   };
@@ -6542,16 +6576,17 @@ function createImpactEmitter(document, values)
       values.sizes[2]
     ],
     sizeVariance: values.sizes[3],
-    colors: [0, 1, 2, 3].map(index => arrayValue(values.colors[index], [0, 0, 0, 0])),
-    textureIndex: Number(values.textureIndex ?? 0) >>> 0,
-    velocityStretchRotation: Number(values.velocityStretchRotation ?? 0),
-    drag: Number(values.drag ?? 0),
-    turbulenceAmplitude: Number(values.turbulenceAmplitude ?? 0),
-    turbulenceFrequency: Number(values.turbulenceFrequency ?? 0) >>> 0,
-    colorMidpoint: Number(values.colorMidpoint ?? 0)
+    colors: [0, 1, 2, 3].map(index => Array.from(values.colors[index])),
+    textureIndex: values.textureIndex >>> 0,
+    velocityStretchRotation: values.velocityStretchRotation,
+    drag: values.drag,
+    turbulenceAmplitude: values.turbulenceAmplitude,
+    turbulenceFrequency: values.turbulenceFrequency >>> 0,
+    colorMidpoint: values.colorMidpoint
   };
-  return document.AddNode("Tr2GpuUniqueEmitter", {
-    rate: Number(values.rate ?? 0),
+  return {
+    _type: "Tr2GpuUniqueEmitter",
+    rate: values.rate,
     angle: emitterData.angle,
     innerAngle: emitterData.innerAngle,
     minSpeed: emitterData.minSpeed,
@@ -6570,7 +6605,7 @@ function createImpactEmitter(document, values)
     drag: paramsData.drag,
     turbulenceAmplitude: paramsData.turbulenceAmplitude,
     turbulenceFrequency: paramsData.turbulenceFrequency
-  });
+  };
 }
 
 /**

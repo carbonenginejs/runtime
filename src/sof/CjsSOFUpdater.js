@@ -450,7 +450,7 @@ export class CjsSOFUpdater
       fields.boosters = document.AddNode("EveBoosterSet2",
         this._sof.CreateBoosterSettings(document, race, Boolean(object.boosters.trails)));
     }
-    this._sof.SetupImpactEffects(document, fields, after);
+    this._sof.SetupImpactEffects(fields, after, new Map());
     document.AddRoot("default", document.AddNode(getRegisteredClassName(object.constructor), fields));
     const desired = document.ToValues(), anchors = new Map();
     if (!this._IndexValues(desired, anchors, new WeakSet())) return null;
