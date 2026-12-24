@@ -14,6 +14,10 @@ import { Tr2Lod } from "../../npm/dist/global/consts/trinity.js";
 import "../../npm/dist/audio/index.js";
 import { StubResMan } from "../support/stubResMan.js";
 import { readBlack } from "../support/blackReader.js";
+import { InitializeTrinityStub } from "../support/trinityStub.js";
+
+// The renderer clock reads trinity.device.
+InitializeTrinityStub();
 
 const corpus=process.env.ACTIVATION_BLACK_CORPUS_DIR;
 const skip=!corpus && "set ACTIVATION_BLACK_CORPUS_DIR for the real ship activation proof";
@@ -22,8 +26,8 @@ async function loadCatalog()
 {
   if(catalog)return catalog;
   const bytes=await readFile(join(corpus,"data.black"));
-  assert.equal(bytes.length,184126948);
-  assert.equal(createHash("md5").update(bytes).digest("hex"),"a800b64240ea16a7efba1d1b96df3365");
+  assert.equal(bytes.length,186977388);
+  assert.equal(createHash("md5").update(bytes).digest("hex"),"0b3dfbce74a3cba1bbfd94d760d16f65");
   // The catalogue as LoadObject builds it: SOF takes records.
   const data=readBlack(bytes);
   const files=new Map([["res:/dx9/model/spaceobjectfactory/generic.black",data.generic]]);
@@ -52,7 +56,8 @@ test("real Apocalypse skin-change bindings fade ship constants and authored spri
   for(const dna of ["ab1_t1:amarrbase:amarr","ab1_t1:angelbase:amarr"])
   {
     const ship=await sof.BuildObjectFromValues(await sof.BuildValuesFromDNA(dna));
-    ship.lodLevel=Tr2Lod.TR2_LOD_HIGH;ship.isVisible=true;
+    // Controlled visibility: UpdateVisibility's HIGH result gates overlay curve updates every frame (EveSpaceObject2.cpp:562, :1668).
+    ship.lodLevel=Tr2Lod.TR2_LOD_HIGH;ship._lodLevelWithChildren=Tr2Lod.TR2_LOD_HIGH;ship.isVisible=true;
     ships.push(ship);
   }
   const bytes=await readFile(join(corpus,"skin_change.black"));

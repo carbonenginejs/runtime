@@ -84,7 +84,7 @@ test("real Svipul dynamic bounds survive stance animation and GR2/CMF rebinding"
   const bytes=await readFile(join(corpus,"mde3_t3.gr2"));
   assert.equal(createHash("md5").update(bytes).digest("hex"),"12c0293aa9d0c653e45455b40be2061a");
   const black=await readFile(join(corpus,"data.black"));
-  assert.equal(createHash("md5").update(black).digest("hex"),"a800b64240ea16a7efba1d1b96df3365");
+  assert.equal(createHash("md5").update(black).digest("hex"),"0b3dfbce74a3cba1bbfd94d760d16f65");
   // The catalogue as LoadObject builds it: SOF takes records.
   const catalog=readBlack(black);
   const files=new Map([["res:/dx9/model/spaceobjectfactory/generic.black",catalog.generic]]);
@@ -101,7 +101,7 @@ test("real Svipul dynamic bounds survive stance animation and GR2/CMF rebinding"
   const raw=CjsGr2Format.readRaw(bytes);
   raw.fileInfo.Models[0].InitialPlacement.position=[7,-9,13];
   const projected=CjsGr2Format.read(raw);
-  assert.deepEqual(projected.models[0].initialPlacement.position,[7,-9,13],"reader retains cpp:1013-1020 native translation");
+  assert.deepEqual(Array.from(projected.models[0].initialPlacement.position),[7,-9,13],"reader retains cpp:1013-1020 native translation");
   const rawUpdater=bind(projected),translated=bounds(rawUpdater);
   rawUpdater._runtimeModel.model.initialPlacement.position=[0,0,0];
   const unshifted=bounds(rawUpdater);

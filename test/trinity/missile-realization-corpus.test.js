@@ -86,7 +86,7 @@ test("real light missile registers and submits its two authored sprites through 
   const baseAdd = t.mock.method(EveSpaceObject2.prototype, "AddQuadsToQuadRenderer");
   missile.RegisterWithQuadRenderer(renderer);
   const record = onlyRecord(renderer);
-  assert.equal(record.effect, warhead.spriteSet.effect);
+  assert.equal(record.effect.GetHashValue(), warhead.spriteSet.effect.GetHashValue());
   assert.equal(record.instanceSize, 32);
   assert.equal(record.quadCount, 1);
   missile.AddQuadsToQuadRenderer(frustum, renderer);
@@ -103,9 +103,8 @@ test("real light missile registers and submits its two authored sprites through 
   const expectedArguments = [renderer, warhead.worldTransform, 1, 1, null, 0];
   assert.equal(submit.mock.calls[0].arguments.length, expectedArguments.length);
   expectedArguments.forEach((argument, index) => assert.equal(submit.mock.calls[0].arguments[index], argument));
-  assert.equal(record.pending.length, 1);
   assert.equal(record.addedSize, 64);
-  const bytes = new DataView(record.pending[0].buffer, record.pending[0].byteOffset, record.pending[0].byteLength);
+  const bytes = new DataView(record.buffer.buffer, record.buffer.byteOffset, record.addedSize);
   const z = -0.5584071278572083;
   const expected = [21 + 0.4 * z, -13 + 0.6 * z, -80 + 4 * z];
   for (let sprite = 0; sprite < 2; sprite++)
@@ -125,7 +124,7 @@ test("real warhead quad gates differ from mesh visibility and keep EXPLODED spri
     warhead._state = state; // Controlled state isolates registration from lifecycle.
     const renderer = new Tr2QuadRenderer();
     warhead.RegisterWithQuadRenderer(renderer);
-    assert.equal(onlyRecord(renderer).effect, warhead.spriteSet.effect);
+    assert.equal(onlyRecord(renderer).effect.GetHashValue(), warhead.spriteSet.effect.GetHashValue());
     warhead.AddQuadsToQuadRenderer(frustum, renderer);
     assert.equal(onlyRecord(renderer).addedSize, 0);
   }
@@ -413,23 +412,23 @@ test("real missile collection appends inherited visuals before authored warhead 
   nested.Launch(mat4.create());
   nested.UpdateVisibility(context, warhead.worldTransform);
   assert.equal(nested.GetLODLevel(), EveTransform.Tr2Lod.TR2_LOD_HIGH);
-  const nestedGather = t.mock.method(nested, "GetRenderables");
-  const baseGather = t.mock.method(EveSpaceObject2.prototype, "GetRenderables");
-  const entries = [], original = warhead.GetRenderables;
-  t.mock.method(warhead, "GetRenderables", function(out)
+  const nestedGather = t.mock.method(nested, "GetRenderables__Impostors");
+  const baseGather = t.mock.method(EveSpaceObject2.prototype, "GetRenderables__Impostors");
+  const entries = [], original = warhead.GetRenderables__Impostors;
+  t.mock.method(warhead, "GetRenderables__Impostors", function(out, impostors)
   {
     entries.push(out.slice());
-    return original.call(this, out);
+    return original.call(this, out, impostors);
   });
   const prefix = new EveTransform(), out = [prefix];
-  assert.equal(missile.GetRenderables(out), out);
+  assert.equal(missile.GetRenderables__Impostors(out, null), out);
   assert.equal(baseGather.mock.callCount(), 1);
   assert.equal(baseGather.mock.calls[0].this, missile);
   assert.equal(baseGather.mock.calls[0].arguments[0], out);
   assertRenderableIdentity(entries[0], [prefix, inherited]);
   assertRenderableIdentity(out, [prefix, inherited, warhead]);
   assert.equal(nestedGather.mock.callCount(), 0, "Warhead must not gather its base children");
-  assertRenderableIdentity(missile.GetRenderables(), [inherited, warhead]);
+  assertRenderableIdentity(missile.GetRenderables__Impostors([], null), [inherited, warhead]);
 });
 
 test("real missile base visibility gates inherited collection without suppressing eligible warheads", {skip}, async t =>
@@ -441,14 +440,14 @@ test("real missile base visibility gates inherited collection without suppressin
   assert.equal(missile.isVisible, false);
   assert.equal(warhead.GetLODLevel(), EveTransform.Tr2Lod.TR2_LOD_HIGH);
   const hiddenBase = [prefix];
-  assert.equal(missile.GetRenderables(hiddenBase), hiddenBase);
+  assert.equal(missile.GetRenderables__Impostors(hiddenBase, null), hiddenBase);
   assertRenderableIdentity(hiddenBase, [prefix, warhead]);
 
   missile.display = true;
   warhead.display = false;
   missile.UpdateVisibility(context, mat4.create());
   assert.equal(missile.isVisible, true);
-  assertRenderableIdentity(missile.GetRenderables(), [inherited]);
+  assertRenderableIdentity(missile.GetRenderables__Impostors([], null), [inherited]);
 
   warhead.display = true;
   placement.value.set([100000, 0, -1000]);
@@ -457,7 +456,7 @@ test("real missile base visibility gates inherited collection without suppressin
   missile.UpdateVisibility(context, mat4.create());
   assert.equal(missile.isVisible, false);
   assert.equal(warhead.GetLODLevel(), EveTransform.Tr2Lod.TR2_LOD_LOW);
-  assertRenderableIdentity(missile.GetRenderables([prefix]), [prefix]);
+  assertRenderableIdentity(missile.GetRenderables__Impostors([prefix], null), [prefix]);
 });
 
 let svipulData;
@@ -468,7 +467,7 @@ async function realSvipulTarget(t)
   svipulData ??= (async () =>
   {
     const [black, hull] = await Promise.all([readFile(join(targetCorpus, "data.black")), readFile(join(targetCorpus, "mde3_t3.gr2"))]);
-    assert.equal(createHash("sha256").update(black).digest("hex"), "b888ce85f9040a49e2cfff6357e9e7ab89905818562562c7ec06e786b165afec");
+    assert.equal(createHash("sha256").update(black).digest("hex"), "0aa2e56e8e8665f1dc390a2962575a9a6d5cbd2822ca41c157ccdb975214ca60");
     assert.equal(createHash("sha256").update(hull).digest("hex"), "5cae1a039c579da77e1276fd084cc74bde8fea45ffd549a332c00be3b5287337");
     // The catalogue as LoadObject builds it: SOF takes records.
     return { catalog: readBlack(black), hull };
@@ -484,7 +483,7 @@ async function realSvipulTarget(t)
   prepareResourceFixture(geometry);
   assert.equal(managers.has(t), false, "the target installs the test's resource manager before the missile");
   const previous = blue.resMan;
-  managers.set(t, new StubResMan(path => path.toLowerCase() === hullGeometryPath ? geometry : undefined));
+  managers.set(t, new StubResMan(path => path.toLowerCase() === hullGeometryPath ? geometry : null));
   blue.resMan = managers.get(t);
   t.after(() => { blue.resMan = previous; managers.delete(t); });
   const sof = await new EveSOF().Register({
@@ -698,7 +697,7 @@ test("real warhead shared emitters emit along its world path through EveTransfor
     assert.equal(args.system, system, "EveTransform.cpp:146 passes the context's GPU particle system");
     nearValues(args.parent, worlds[index >> 1], 1e-5);
     nearValues(args.shift, [0.5, -0.25, 2]);
-    assert.equal(args.time, ticks[index >> 1] / 10_000_000);
+    assert.equal(args.time, ticks[index >> 1], "UpdateArguments carries Be::Time ticks (ITr2GenericEmitter.h:32-33)");
     assert.equal(args.factor, 1);
   });
   assert.ok(emits.length > 0, "a 100 m move over 0.1 s spawns trail particles");
@@ -751,7 +750,7 @@ test("real Svipul is the missile's mapped ITriTargetable and keeps Carbon's last
   }
 });
 
-// The 16 EveMissile templates of client build 3552227 (every one: one warhead, two shared emitters, no children).
+// The 16 EveMissile templates of client build 3857798 (every one: one warhead, two shared emitters, no children).
 const templateDir = process.env.MISSILE_TEMPLATE_CORPUS_DIR;
 const templateSkip = targetSkip || (!templateDir && "set MISSILE_TEMPLATE_CORPUS_DIR to the 16 indexed *_missile.black templates");
 const templates = [
@@ -882,7 +881,7 @@ test("all 16 real missile templates launch, track, impact and fall silent agains
     // Native cessation, not cleanup: the warhead stays on the missile and draws nothing (EveMissileWarhead.cpp:97-99,114-117).
     assert.ok(missile.warheads[0] === warhead, `${name} keeps its DEAD warhead`);
     assert.equal(warhead.GetState(), S.STATE_DEAD);
-    assert.equal(missile.GetRenderables().includes(warhead), false);
+    assert.equal(missile.GetRenderables__Impostors([], null).includes(warhead), false);
     const renderer = new Tr2QuadRenderer();
     missile.RegisterWithQuadRenderer(renderer);
     missile.AddQuadsToQuadRenderer(context.GetFrustum(), renderer);
