@@ -2,7 +2,7 @@
   "outRoot": "src/trinity/generated",
   "classes": {
     "written": 6,
-    "skipped": 741
+    "skipped": 742
   },
   "enums": {
     "written": 15,
@@ -3672,6 +3672,11 @@
     {
       "family": "utilities",
       "className": "BoundingBox",
+      "reason": "hand-maintained source exists"
+    },
+    {
+      "family": "utilities",
+      "className": "BoundingVolumeHierarchy",
       "reason": "hand-maintained source exists"
     },
     {
