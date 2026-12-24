@@ -70,6 +70,9 @@ export class CjsAudioBackendSfxVoice
         this.busVolumeStates = emitterNodes.busVolumes;
         this.usesBusPitch = usesBusPitch;
         this.getBusStateProperties = getBusStateProperties;
+        // The engine's last Bus State evaluation for this voice and the State revision it was made at.
+        this.busState = null;
+        this.busStateRevision = -1;
         this.authoredBusVolumeDb = descriptor.authoredBusVolumeDb;
         this.authoredBusMakeUpGainDb = descriptor.authoredBusMakeUpGainDb;
         this.authoredOutputBusVolumeDb =

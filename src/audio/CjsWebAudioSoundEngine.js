@@ -151,6 +151,12 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     /** The global State values, by group. */
     _globalStateValues = new Map();
 
+    /** Counts changes to the global State values; a voice's kept Bus State is current while it matches. */
+    _stateRevision = 0;
+
+    /** Reads one State group's weighted mix at a context time, for the Bus State evaluators. */
+    _readStatePropertyWeights = (group, at) => this._ReadStatePropertyWeights(group, at);
+
     /** The global voice high-pass values, by target. */
     _globalVoiceHighPasses = new Map();
 
@@ -1811,6 +1817,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             }
         }
         this._globalStateValues.set(group, state);
+        this._stateRevision++;
         const transition = this._statePropertyTransitions.get(
             NormalizeStateIdentity(group),
         );
@@ -1950,6 +1957,39 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         return custom === undefined
             ? group.defaultTransitionMs
             : custom.transitionMs;
+    }
+
+    /**
+     * Returns a voice's Bus State properties at a context time. While no State transition runs they change only when
+     * a State is set, so the voice keeps its last evaluation until the State revision moves.
+     *
+     * @param {object} voice The voice.
+     * @param {number} at Context time, in seconds.
+     * @returns {{gainDb: number, pitchCents: number, lowPass: number, highPass: number}} The properties; read them,
+     *   do not keep the record.
+     */
+    _ReadVoiceBusState(voice, at)
+    {
+        if (this._statePropertyTransitions.size !== 0)
+        {
+            return evaluateBusStateProperties(
+                this._busStateCatalog,
+                voice.busPathIds,
+                this._readStatePropertyWeights,
+                at,
+            );
+        }
+        if (voice.busStateRevision !== this._stateRevision)
+        {
+            voice.busState = evaluateBusStateProperties(
+                this._busStateCatalog,
+                voice.busPathIds,
+                this._readStatePropertyWeights,
+                at,
+            );
+            voice.busStateRevision = this._stateRevision;
+        }
+        return voice.busState;
     }
 
     /**
@@ -2392,6 +2432,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         this._statePropertyTransitions.clear();
         this._globalRtpcValues.clear();
         this._globalStateValues.clear();
+        this._stateRevision++;
         this._globalVoiceHighPasses.clear();
         this._globalVoiceLowPasses.clear();
         this._globalBusVolumes.clear();
@@ -5707,12 +5748,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             emitterRouteBranch,
             sharedBusFilters,
             usesBusPitch,
-            getBusStateProperties: at => evaluateBusStateProperties(
-                this._busStateCatalog,
-                descriptor.busPathIds,
-                (group, time) => this._ReadStatePropertyWeights(group, time),
-                at,
-            ),
+            getBusStateProperties: at => this._ReadVoiceBusState(voice, at),
             rtpcTransitionEnd: this._RtpcTransitionEndForRecord(
                 { gameObjID, emitterNodes },
                 this._context.currentTime,
