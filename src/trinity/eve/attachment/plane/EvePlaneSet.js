@@ -56,6 +56,9 @@ PLANE_VERTEX_DEFINITION.Add("UBYTE_4", "TEXCOORD", 7, 1, 1);
 /** sizeof( EvePlaneSet::PlaneVertex ). */
 const PLANE_VERTEX_SIZE = 108;
 
+/** PlaneVertex in floats, for the float view of the items. */
+const PLANE_VERTEX_FLOATS = PLANE_VERTEX_SIZE / 4;
+
 /**
  * Carbon's XMQuaternionRotationMatrix: the rotation of the upper 3x3, read as
  * it stands (no scale is divided out, unlike mat4.getRotation). The byte
@@ -216,6 +219,22 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
   _items = new Uint8Array(0);
 
   /**
+   * The floats of _items (27 per plane), a view made with the buffer; null before the first rebuild.
+   *
+   * @type {Float32Array|null}
+   */
+  _itemFloats = null;
+
+  /** The parent transform the items were last packed with, valid while _itemsPackedValid. */
+  _itemsPackedTransform = mat4.create();
+
+  /** The activation the items were last packed with. */
+  _itemsPackedActivation = 0;
+
+  /** Whether the items hold an unskinned pack for _itemsPackedTransform and _itemsPackedActivation. */
+  _itemsPackedValid = false;
+
+  /**
    * m_volatileData: one VolatileData per packed plane.
    * @type {Array<EvePlaneSetVolatileData>}
    * @carbon
@@ -252,6 +271,8 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
     // pick buffer id and index stay zero, as Carbon leaves them.
     const packed = this.planes.filter(item => !EvePlaneSet._IsFullyTransparent(item));
     this._items = new Uint8Array(packed.length * PLANE_VERTEX_SIZE);
+    this._itemFloats = new Float32Array(this._items.buffer); // alloc: a view of the buffer, made with it
+    this._itemsPackedValid = false;
     const view = new DataView(this._items.buffer);
     this._volatileData = packed.map((plane, i) =>
     {
@@ -323,6 +344,7 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
    * @param {number} _boosterGain Unused.
    * @param {Float32Array|null} bones Packed Float4x3 bone matrices.
    * @param {number} boneCount The number of bones.
+   * @adapted the buffer keeps last frame's pack and is written again only where an input changed; the bytes are the same
    */
   AddToQuadRenderer(quadRenderer, parentTransform, activation, _boosterGain, bones, boneCount)
   {
@@ -330,14 +352,24 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
     if (this.hideOnLowQuality && Tr2Renderer.IsLowQuality()) return;
     if (!this._volatileData.length) return;
 
-    const view = new DataView(this._items.buffer);
+    // The items keep last frame's pack: an unskinned set packs again only when the parent transform or the
+    // activation has changed.
+    if (!this.skinned && this._itemsPackedValid && Object.is(activation, this._itemsPackedActivation)
+      && mat4.exactEquals(this._itemsPackedTransform, parentTransform))
+    {
+      quadRenderer.AddQuads(this._effectHash, this._items, this._volatileData.length);
+      return;
+    }
+
+    const floats = this._itemFloats;
     const m = EvePlaneSet._matrixScratch;
     const bone = EvePlaneSet._boneScratch;
 
-    this._volatileData.forEach((data, i) =>
+    for (let i = 0; i < this._volatileData.length; i++)
     {
-      const base = i * PLANE_VERTEX_SIZE;
-      const boneIndex = this._items[base + 105];
+      const data = this._volatileData[i];
+      const f = i * PLANE_VERTEX_FLOATS;
+      const boneIndex = this._items[i * PLANE_VERTEX_SIZE + 105];
 
       // Carbon's row-vector data.transform * bone * parent.
       if (this.skinned && boneIndex < boneCount)
@@ -355,11 +387,14 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
       // sits at memory (r - 1) * 4 + (c - 1).
       for (let r = 0; r < 3; r++)
       {
-        for (let c = 0; c < 4; c++) view.setFloat32(base + r * 16 + c * 4, m[c * 4 + r], true);
+        for (let c = 0; c < 4; c++) floats[f + r * 4 + c] = m[c * 4 + r];
       }
-      for (let c = 0; c < 4; c++) view.setFloat32(base + 48 + c * 4, data.color[c] * activation, true);
-    });
+      for (let c = 0; c < 4; c++) floats[f + 12 + c] = data.color[c] * activation;
+    }
 
+    mat4.copy(this._itemsPackedTransform, parentTransform);
+    this._itemsPackedActivation = activation;
+    this._itemsPackedValid = !this.skinned;
     quadRenderer.AddQuads(this._effectHash, this._items, this._volatileData.length);
   }
 

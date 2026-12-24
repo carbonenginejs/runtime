@@ -22,7 +22,7 @@ import { Tr2EffectStateManager } from "../../../shader/Tr2EffectStateManager.js"
 import { MakeBoosterBoxBuffer } from "../../attachment/booster/boosterUtilities.js";
 import { EveChildQuad } from "../EveChildQuad.js";
 import { EveChildModifierHalo } from "../modifiers/EveChildModifierHalo.js";
-import { packQuadInstanceData, QUAD_INSTANCE_SIZE } from "../packQuadInstanceData.js";
+import { packQuadInstanceData, QUAD_INSTANCE_FLOATS, QUAD_INSTANCE_HALF_OFFSET, QUAD_INSTANCE_HALVES, QUAD_INSTANCE_SIZE } from "../packQuadInstanceData.js";
 import { perlin1DCarbon } from "#math/noise";
 import { Tr2Effect } from "../../../shader/Tr2Effect.js";
 import { Tr2QuadRenderer } from "../../../core/Tr2QuadRenderer/index.js";
@@ -135,6 +135,12 @@ export class BehaviorGroupBooster extends IInitialize
 
   /** Scratch for one packed quad instance handed to AddQuads. */
   _quadBytes = new Uint8Array(QUAD_INSTANCE_SIZE);
+
+  /** The transform floats of _quadBytes, a view made once. */
+  _quadFloats = new Float32Array(this._quadBytes.buffer, 0, QUAD_INSTANCE_FLOATS);
+
+  /** The color and brightness halves of _quadBytes, a view made once. */
+  _quadHalves = new Uint16Array(this._quadBytes.buffer, QUAD_INSTANCE_HALF_OFFSET, QUAD_INSTANCE_HALVES);
 
   /**
    * m_haloFlareHash (h:118): the halo flare's quad-renderer key, 0 until registered (cpp:52).
@@ -775,13 +781,19 @@ export class BehaviorGroupBooster extends IInitialize
     if (this._haloFlares.length && this.haloFlareEffect && this.displayHazeFlare)
     {
       for (let index = 0; index < this.flareCount; index++)
-        quadRenderer.AddQuads(this._haloFlareHash, packQuadInstanceData(this._haloFlares[index], this._quadBytes), 1);
+      {
+        packQuadInstanceData(this._haloFlares[index], this._quadFloats, this._quadHalves);
+        quadRenderer.AddQuads(this._haloFlareHash, this._quadBytes, 1);
+      }
     }
 
     if (this._ambientFlares.length && this.ambientFlareEffect && this.displayAmbientFlare)
     {
       for (let index = 0; index < this.flareCount; index++)
-        quadRenderer.AddQuads(this._ambientFlareHash, packQuadInstanceData(this._ambientFlares[index], this._quadBytes), 1);
+      {
+        packQuadInstanceData(this._ambientFlares[index], this._quadFloats, this._quadHalves);
+        quadRenderer.AddQuads(this._ambientFlareHash, this._quadBytes, 1);
+      }
     }
   }
 

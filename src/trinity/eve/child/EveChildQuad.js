@@ -12,7 +12,7 @@ import { mat4 } from "#math/mat4";
 import { sph3 } from "#math/sph3";
 import { vec4 } from "#math/vec4";
 import { TriBatchType } from "#consts/graphics";
-import { packQuadInstanceData, QUAD_INSTANCE_SIZE } from "./packQuadInstanceData.js";
+import { packQuadInstanceData, QUAD_INSTANCE_FLOATS, QUAD_INSTANCE_HALF_OFFSET, QUAD_INSTANCE_HALVES, QUAD_INSTANCE_SIZE } from "./packQuadInstanceData.js";
 import { ITr2Renderable } from "../../core/ITr2Renderable.js";
 import { Tr2QuadRenderer } from "../../core/Tr2QuadRenderer/index.js";
 import { Tr2VertexDefinition } from "../../core/vertex/Tr2VertexDefinition/index.js";
@@ -154,6 +154,12 @@ export class EveChildQuad extends EveSpaceObjectChild
   /** Reusable terminal byte record; Tr2QuadRenderer copies it on AddQuads. */
   _quadBytes = new Uint8Array(QUAD_INSTANCE_SIZE);
 
+  /** The transform floats of _quadBytes, a view made once. */
+  _quadFloats = new Float32Array(this._quadBytes.buffer, 0, QUAD_INSTANCE_FLOATS);
+
+  /** The color and brightness halves of _quadBytes, a view made once. */
+  _quadHalves = new Uint16Array(this._quadBytes.buffer, QUAD_INSTANCE_HALF_OFFSET, QUAD_INSTANCE_HALVES);
+
   /**
    * Caches the effect key and rebuilds static local transforms
    * (EveChildQuad.cpp:53-65).
@@ -252,7 +258,8 @@ export class EveChildQuad extends EveSpaceObjectChild
   {
     if (this.display && this.effect && this._isVisible)
     {
-      quadRenderer.AddQuads(this._effectKey, packQuadInstanceData(this._quad, this._quadBytes), 1);
+      packQuadInstanceData(this._quad, this._quadFloats, this._quadHalves);
+      quadRenderer.AddQuads(this._effectKey, this._quadBytes, 1);
     }
   }
 

@@ -34,6 +34,10 @@ import { BlueList } from "#blue";
 // COLOR0 @24; COLOR1 (warp) @28.
 const POOL_VERTEX_SIZE = 32;
 
+/** PoolVertex in floats and in halves, for the pool's views. */
+const POOL_VERTEX_FLOATS = POOL_VERTEX_SIZE / 4;
+const POOL_VERTEX_HALVES = POOL_VERTEX_SIZE / 2;
+
 // Carbon PoolVertex::GetDefinition (EveSpriteSet.cpp:18-33), built the way
 // Carbon builds it - through Tr2VertexDefinition.Add with its automatic
 // per-stream offsets, which land exactly on the struct layout above.
@@ -134,8 +138,28 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
   /** m_buffer (TrackableStdVector<PoolVertex>, h:132): the instance buffer Rebuild packs and the submission paths change in place. @carbon */
   _poolBuffer = new Uint8Array(0);
 
-  /** A DataView over _poolBuffer, or null before the first rebuild. */
-  _poolView = null;
+  /**
+   * The floats of _poolBuffer (8 per sprite), a view made with the buffer; null before the first rebuild.
+   *
+   * @type {Float32Array|null}
+   */
+  _poolFloats = null;
+
+  /**
+   * The halves of _poolBuffer (16 per sprite), a view made with the buffer; null before the first rebuild.
+   *
+   * @type {Uint16Array|null}
+   */
+  _poolHalves = null;
+
+  /** The activation half last stamped by AddToQuadRenderer, or -1 when the pool no longer holds it. */
+  _poolActivation16 = -1;
+
+  /** The transform the pool's positions were last moved by, valid while _poolTransformValid. */
+  _poolTransform = mat4.create();
+
+  /** Whether the pool's positions are _poolTransform applied to the sprite positions. */
+  _poolTransformValid = false;
 
   /** @carbon */
   _spriteData = [];
@@ -364,23 +388,24 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
     if (this._poolBuffer.length !== n * POOL_VERTEX_SIZE)
     {
       this._poolBuffer = new Uint8Array(n * POOL_VERTEX_SIZE);
-      this._poolView = new DataView(this._poolBuffer.buffer);
+      this._poolFloats = new Float32Array(this._poolBuffer.buffer); // alloc: a view of the buffer, made with it
+      this._poolHalves = new Uint16Array(this._poolBuffer.buffer); // alloc: a view of the buffer, made with it
     }
+    const floats = this._poolFloats, halves = this._poolHalves;
     this._spriteData.length = n;
     for (let i = 0; i < n; i++)
     {
       const sprite = this.sprites[i];
-      const base = i * POOL_VERTEX_SIZE;
-      const view = this._poolView;
-      view.setFloat32(base, sprite.position[0], true);
-      view.setFloat32(base + 4, sprite.position[1], true);
-      view.setFloat32(base + 8, sprite.position[2], true);
-      view.setUint16(base + 12, 0, true); // activation - per frame
-      view.setUint16(base + 14, num.toHalfFloat(sprite.blinkPhase), true);
-      view.setUint16(base + 16, num.toHalfFloat(sprite.blinkRate), true);
-      view.setUint16(base + 18, num.toHalfFloat(sprite.minScale), true);
-      view.setUint16(base + 20, num.toHalfFloat(sprite.maxScale), true);
-      view.setUint16(base + 22, num.toHalfFloat(sprite.falloff), true);
+      const base = i * POOL_VERTEX_SIZE, f = i * POOL_VERTEX_FLOATS, h = i * POOL_VERTEX_HALVES;
+      floats[f] = sprite.position[0];
+      floats[f + 1] = sprite.position[1];
+      floats[f + 2] = sprite.position[2];
+      halves[h + 6] = 0; // activation - per frame
+      halves[h + 7] = num.toHalfFloat(sprite.blinkPhase);
+      halves[h + 8] = num.toHalfFloat(sprite.blinkRate);
+      halves[h + 9] = num.toHalfFloat(sprite.minScale);
+      halves[h + 10] = num.toHalfFloat(sprite.maxScale);
+      halves[h + 11] = num.toHalfFloat(sprite.falloff);
       for (let c = 0; c < 4; c++)
       {
         this._poolBuffer[base + 24 + c] = colorByte(sprite.color[c]);
@@ -392,6 +417,9 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
       // uint32_t (EveSpriteSet.h:73): a negative index wraps and misses every bone.
       data.boneIndex = sprite.boneIndex >>> 0;
     }
+
+    this._poolActivation16 = 0;
+    this._poolTransformValid = false;
 
     // Carbon rebuilds the item-set bounds at the tail of the same pack
     // (cpp:342).
@@ -456,6 +484,7 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    * @param {number} _boosterGain Accepted for signature parity (cpp:174).
    * @param {Float32Array} [bones] Flat Float4x3 list, stride 12.
    * @param {number} [boneCount] Bones available.
+   * @adapted the buffer keeps last frame's pack and is written again only where an input changed; the bytes are the same
    * @carbon
    */
   AddToQuadRenderer(quadRenderer, parentTransform, activation, _boosterGain = 0, bones = null, boneCount = 0)
@@ -486,12 +515,16 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
         }
         this._WritePosition(i, position);
       }
+      this._poolTransformValid = false;
     }
 
+    // The pool keeps what was stamped last frame, so the stamp is written only when it changes.
     const activation16 = num.toHalfFloat(Math.fround(activation * this.intensity));
-    for (let i = 0; i < n; i++)
+    if (activation16 !== this._poolActivation16)
     {
-      this._poolView.setUint16(i * POOL_VERTEX_SIZE + 12, activation16, true);
+      const halves = this._poolHalves;
+      for (let i = 0; i < n; i++) halves[i * POOL_VERTEX_HALVES + 6] = activation16;
+      this._poolActivation16 = activation16;
     }
     quadRenderer.AddQuads(this._effectKey, this._poolBuffer, this.sprites.length);
   }
@@ -510,6 +543,7 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    * @param {mat4} world The booster's world transform.
    * @param {number} boosterGain The booster gain, written as a byte.
    * @param {number} warpIntensity The warp intensity, written as a byte.
+   * @adapted the buffer keeps last frame's pack and is written again only where an input changed; the bytes are the same
    */
   AddBoosterGlowToQuadRenderer(quadRenderer, world, boosterGain, warpIntensity)
   {
@@ -524,15 +558,17 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
       gain = Math.min(Math.trunc(boosterGain * 255), 255),
       warp = Math.min(Math.trunc(warpIntensity * 255), 255);
 
+    const halves = this._poolHalves;
     for (let i = 0; i < this._spriteData.length; i++)
     {
-      const base = i * POOL_VERTEX_SIZE;
-      this._poolView.setUint16(base + 12, zDirX, true); // activation slot
-      this._poolView.setUint16(base + 16, zDirY, true); // blinkRate slot
-      this._poolView.setUint16(base + 22, zDirZ, true); // falloff slot
+      const base = i * POOL_VERTEX_SIZE, h = i * POOL_VERTEX_HALVES;
+      halves[h + 6] = zDirX; // activation slot
+      halves[h + 8] = zDirY; // blinkRate slot
+      halves[h + 11] = zDirZ; // falloff slot
       this._poolBuffer[base + 27] = gain;
       this._poolBuffer[base + 31] = warp;
     }
+    this._poolActivation16 = -1;
     quadRenderer.AddQuads(this._effectKey, this._poolBuffer, this.sprites.length);
   }
 
@@ -550,12 +586,17 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
   static poolVertexSize = POOL_VERTEX_SIZE;
 
   /**
-   * The unskinned XMVector3TransformCoordStream (cpp:184-191 / cpp:101-107).
+   * The unskinned XMVector3TransformCoordStream (cpp:184-191 / cpp:101-107). The pool keeps the positions it was last
+   * given, so they are moved again only when the transform has changed.
    *
    * @param {mat4} transform The transform applied to every sprite position.
    */
   _TransformPositions(transform)
   {
+    if (this._poolTransformValid && mat4.exactEquals(this._poolTransform, transform)) return;
+    mat4.copy(this._poolTransform, transform);
+    this._poolTransformValid = true;
+
     const position = EveSpriteSet._positionScratch;
     for (let i = 0; i < this._spriteData.length; i++)
     {
@@ -565,17 +606,17 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
   }
 
   /**
-   * Writes one sprite position as three little-endian floats in the vertex pool.
+   * Writes one sprite position as three floats in the vertex pool.
    *
    * @param {number} index The sprite's index in the pool.
    * @param {vec3} position The position to write.
    */
   _WritePosition(index, position)
   {
-    const base = index * POOL_VERTEX_SIZE;
-    this._poolView.setFloat32(base, position[0], true);
-    this._poolView.setFloat32(base + 4, position[1], true);
-    this._poolView.setFloat32(base + 8, position[2], true);
+    const f = index * POOL_VERTEX_FLOATS, floats = this._poolFloats;
+    floats[f] = position[0];
+    floats[f + 1] = position[1];
+    floats[f + 2] = position[2];
   }
 
   /**

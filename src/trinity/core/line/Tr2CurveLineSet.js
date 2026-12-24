@@ -30,6 +30,9 @@ import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTele
 
 
 const LINE_STRIDE = 80;
+
+/** LineVertex in floats, for the float and uint views of the staging bytes. */
+const LINE_FLOATS = LINE_STRIDE / 4;
 const FLOAT_MAX = 3.4028234663852886e38;
 
 /** Native SwizzleColor (Tr2CurveLineSet.cpp:160); ARGB word to RGBA bytes. */
@@ -249,8 +252,11 @@ export class Tr2CurveLineSet extends ITr2Renderable
   /** Reused byte staging replaces Carbon's untyped pool allocation. */
   _vertexBytes = null;
 
-  /** A DataView over _vertexBytes. */
-  _vertexView = null;
+  /** The floats of _vertexBytes, a view made with the bytes. */
+  _vertexFloats = null;
+
+  /** The 32-bit words of _vertexBytes (the colour words), a view made with the bytes. */
+  _vertexUints = null;
 
   // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; Tr2CurveLineSet.h:19-22).
   // Secondary-base methods are declared explicitly. Ours: Carbon's Tr2DeviceResource has no data
@@ -788,17 +794,21 @@ export class Tr2CurveLineSet extends ITr2Renderable
       if (!this._vertexBytes || this._vertexBytes.length !== capacity)
       {
         this._vertexBytes = new Uint8Array(capacity); // alloc: retained staging capacity, resized only with the owned buffer
-        this._vertexView = new DataView(this._vertexBytes.buffer);
+        this._vertexFloats = new Float32Array(this._vertexBytes.buffer); // alloc: a view of the buffer, made with it
+        this._vertexUints = new Uint32Array(this._vertexBytes.buffer); // alloc: a view of the buffer, made with it
       }
-      const buffer = this._vertexView;
-      const { vec3_0, vec3_1, vec3_2, vec3_3, vec3_4, vec3_5, vec3_6, vec4_0, vec4_1, mat4_0 } = Tr2CurveLineSet.scratch;
+      const floats = this._vertexFloats, uints = this._vertexUints;
+      const scratch = Tr2CurveLineSet.scratch;
+      const vec3_0 = scratch.vec3_0, vec3_1 = scratch.vec3_1, vec3_2 = scratch.vec3_2, vec3_3 = scratch.vec3_3;
+      const vec3_4 = scratch.vec3_4, vec3_5 = scratch.vec3_5, vec3_6 = scratch.vec3_6;
+      const vec4_0 = scratch.vec4_0, vec4_1 = scratch.vec4_1, mat4_0 = scratch.mat4_0;
       const segmentPoints = Tr2CurveLineSet._segmentPoints;
       const absolutePoints = Tr2CurveLineSet._absolutePoints;
       const types = Tr2CurveLineSet.LineType;
       for (let id = 0; id < this.lines.length; id++)
       {
         const line = this.lines[id], segments = line.numOfSegments;
-        let offset = this.currentSubmittedLineCount * 6 * LINE_STRIDE;
+        let at = this.currentSubmittedLineCount * 6 * LINE_FLOATS;
         if (line.type === types.LINETYPE_STRAIGHT)
         {
           vec3.scale(vec3_3, line.position1, 2);
@@ -806,7 +816,7 @@ export class Tr2CurveLineSet extends ITr2Renderable
           vec3.scale(vec3_6, line.position2, 2);
           vec3.subtract(vec3_6, vec3_6, line.position1);
           this.WriteLineVerticesToBuffer(line.position1, line.color1, 0, line.position2,
-            line.color2, 1, vec3_3, vec3_6, id, buffer, offset);
+            line.color2, 1, vec3_3, vec3_6, id, floats, uints, at);
           includePoint(this.boundingSphere, line.position1);
           includePoint(this.boundingSphere, line.position2);
           includeBox(this.minBounds, this.maxBounds, line.position1);
@@ -857,8 +867,8 @@ export class Tr2CurveLineSet extends ITr2Renderable
               for (let index = 0; index < 4; index++) vec3.add(points[index], segmentPoints[index], line.intermediatePosition);
             }
             this.WriteLineVerticesToBuffer(points[1], vec4_0, segment / segments, points[2],
-              vec4_1, fraction, points[0], points[3], id, buffer, offset);
-            offset += 6 * LINE_STRIDE;
+              vec4_1, fraction, points[0], points[3], id, floats, uints, at);
+            at += 6 * LINE_FLOATS;
             includePoint(this.boundingSphere, points[1]);
             includePoint(this.boundingSphere, points[2]);
             // Fix (Tr2CurveLineSet.cpp:489-491; Carbon known defect CE-463): Carbon grows a sphered line's box by
@@ -878,8 +888,8 @@ export class Tr2CurveLineSet extends ITr2Renderable
           for (let segment = 0; segment < segments; segment++)
           {
             this.WriteParticleVerticesToBuffer(line.position1, line.color1, segment / segments,
-              line.position2, line.color2, segment / segments, id, buffer, offset);
-            offset += 6 * LINE_STRIDE;
+              line.position2, line.color2, segment / segments, id, floats, uints, at);
+            at += 6 * LINE_FLOATS;
           }
           includePoint(this.boundingSphere, line.position1);
           includePoint(this.boundingSphere, line.position2);
@@ -901,8 +911,8 @@ export class Tr2CurveLineSet extends ITr2Renderable
   }
 
   /**
-   * Writes native LineVertex records; a DataView and byte offset replace the
-   * LineVertex pointer. Integer color words and float stores retain the layout.
+   * Writes native LineVertex records; float and uint views of the staging bytes and the first float's index replace
+   * the LineVertex pointer. Integer color words and float stores retain the layout.
    * Carbon declaration: Tr2CurveLineSet::WriteLineVerticesToBuffer (trinity/trinity/Tr2CurveLineSet.h:180).
    *
    * @param {vec3} pos1 The segment's start point.
@@ -914,42 +924,43 @@ export class Tr2CurveLineSet extends ITr2Renderable
    * @param {vec3} posPrev The previous segment's point, written for the start corners.
    * @param {vec3} posNext The next segment's point, written for the end corners.
    * @param {number} lineID The line the segment belongs to.
-   * @param {DataView} buffer The vertex bytes to write.
-   * @param {number} offset The byte offset of the first of the six vertices.
-   * @adapted JavaScript has no struct pointers: a DataView and a byte offset address the LineVertex records
+   * @param {Float32Array} floats The staging bytes as floats.
+   * @param {Uint32Array} uints The staging bytes as 32-bit words, for the colours.
+   * @param {number} at The first float of the six vertices.
+   * @adapted JavaScript has no struct pointers: float and uint views and a float index address the LineVertex records
    * @carbon
    */
-  WriteLineVerticesToBuffer(pos1, col1, length1, pos2, col2, length2, posPrev, posNext, lineID, buffer, offset)
+  WriteLineVerticesToBuffer(pos1, col1, length1, pos2, col2, length2, posPrev, posNext, lineID, floats, uints, at)
   {
     const line = this.lines[lineID], width = this.lineWidthFactor * line.width;
     const color1 = swizzleColor(col1), color2 = swizzleColor(col2);
     const multi = swizzleColor(line.multiColor), overlay = swizzleColor(line.overlayColor);
-    for (let corner = 0; corner < 6; corner++, offset += LINE_STRIDE)
+    for (let corner = 0; corner < 6; corner++, at += LINE_FLOATS)
     {
       const end = corner === 2 || corner >= 4;
       const position = end ? pos2 : pos1, neighbor = end ? posNext : posPrev;
       for (let axis = 0; axis < 3; axis++)
       {
-        buffer.setFloat32(offset + axis * 4, position[axis], true);
-        buffer.setFloat32(offset + 12 + axis * 4, (pos2[axis] - pos1[axis]) * (end ? -1 : 1), true);
-        buffer.setFloat32(offset + 56 + axis * 4, neighbor[axis], true);
+        floats[at + axis] = position[axis];
+        floats[at + 3 + axis] = (pos2[axis] - pos1[axis]) * (end ? -1 : 1);
+        floats[at + 14 + axis] = neighbor[axis];
       }
-      buffer.setFloat32(offset + 24, corner === 0 || corner === 2 || corner === 5 ? -width : width, true);
-      buffer.setFloat32(offset + 28, end ? 1 : 0, true);
-      buffer.setFloat32(offset + 32, end ? length2 : length1, true);
-      buffer.setFloat32(offset + 36, line.multiColorBorder, true);
-      buffer.setFloat32(offset + 40, length2 - length1, true);
-      buffer.setFloat32(offset + 44, line.animationSpeed, true);
-      buffer.setFloat32(offset + 48, line.animationScale, true);
-      buffer.setFloat32(offset + 52, lineID, true);
-      buffer.setUint32(offset + 68, end ? color2 : color1, true);
-      buffer.setUint32(offset + 72, multi, true);
-      buffer.setUint32(offset + 76, overlay, true);
+      floats[at + 6] = corner === 0 || corner === 2 || corner === 5 ? -width : width;
+      floats[at + 7] = end ? 1 : 0;
+      floats[at + 8] = end ? length2 : length1;
+      floats[at + 9] = line.multiColorBorder;
+      floats[at + 10] = length2 - length1;
+      floats[at + 11] = line.animationSpeed;
+      floats[at + 12] = line.animationScale;
+      floats[at + 13] = lineID;
+      uints[at + 17] = end ? color2 : color1;
+      uints[at + 18] = multi;
+      uints[at + 19] = overlay;
     }
   }
 
   /**
-   * Uses the shared CRT stream. DataView replaces the native pointer. As Carbon
+   * Uses the shared CRT stream. Float and uint views replace the native pointer. As Carbon
    * (cpp:301-348), nextLineDir is not written: those bytes keep what the buffer held.
    *
    * @param {vec3} pos1 The segment's start point.
@@ -959,35 +970,36 @@ export class Tr2CurveLineSet extends ITr2Renderable
    * @param {vec4} col2 The colour at the end point.
    * @param {number} length2 The distance along the line at the end point.
    * @param {number} lineID The line the segment belongs to.
-   * @param {DataView} buffer The vertex bytes to write.
-   * @param {number} offset The byte offset of the first of the six vertices.
-   * @adapted JavaScript has no struct pointers: a DataView and a byte offset address the records
+   * @param {Float32Array} floats The staging bytes as floats.
+   * @param {Uint32Array} uints The staging bytes as 32-bit words, for the colours.
+   * @param {number} at The first float of the six vertices.
+   * @adapted JavaScript has no struct pointers: float and uint views and a float index address the records
    * @carbon
    */
-  WriteParticleVerticesToBuffer(pos1, col1, length1, pos2, col2, length2, lineID, buffer, offset)
+  WriteParticleVerticesToBuffer(pos1, col1, length1, pos2, col2, length2, lineID, floats, uints, at)
   {
     const line = this.lines[lineID], width = this.lineWidthFactor * line.width;
     const random = carbonRandom.triFloatRandom01(), color1 = swizzleColor(col1), color2 = swizzleColor(col2);
     const multi = swizzleColor(line.multiColor), overlay = swizzleColor(line.overlayColor);
-    for (let corner = 0; corner < 6; corner++, offset += LINE_STRIDE)
+    for (let corner = 0; corner < 6; corner++, at += LINE_FLOATS)
     {
       const end = corner === 2 || corner >= 4;
       for (let axis = 0; axis < 3; axis++)
       {
-        buffer.setFloat32(offset + axis * 4, pos1[axis], true);
-        buffer.setFloat32(offset + 12 + axis * 4, pos2[axis] - pos1[axis], true);
-        buffer.setFloat32(offset + 44 + axis * 4, line.intermediatePosition[axis], true);
+        floats[at + axis] = pos1[axis];
+        floats[at + 3 + axis] = pos2[axis] - pos1[axis];
+        floats[at + 11 + axis] = line.intermediatePosition[axis];
       }
-      buffer.setFloat32(offset + 24, corner === 0 || corner === 2 || corner === 5 ? -width : width, true);
-      buffer.setFloat32(offset + 28, end ? width : -width, true);
-      buffer.setFloat32(offset + 32, end ? length2 : length1, true);
-      buffer.setFloat32(offset + 36, random, true);
-      buffer.setFloat32(offset + 40, length2 - length1, true);
+      floats[at + 6] = corner === 0 || corner === 2 || corner === 5 ? -width : width;
+      floats[at + 7] = end ? width : -width;
+      floats[at + 8] = end ? length2 : length1;
+      floats[at + 9] = random;
+      floats[at + 10] = length2 - length1;
       // Fix (Tr2CurveLineSet.cpp:328; Carbon known defect CE-462): Carbon writes the fourth vertex's colour without
       // SwizzleColor, so red and blue swap on that corner; the port swizzles all six.
-      buffer.setUint32(offset + 68, end ? color2 : color1, true);
-      buffer.setUint32(offset + 72, multi, true);
-      buffer.setUint32(offset + 76, overlay, true);
+      uints[at + 17] = end ? color2 : color1;
+      uints[at + 18] = multi;
+      uints[at + 19] = overlay;
     }
   }
 

@@ -91,7 +91,7 @@ test('particle packing swizzles every vertex colour and shares one random value 
   assert.equal(floats(data,480+32,1)[0],0.5);
   // Carbon writes no nextLineDir for a particle quad (cpp:301-348): those bytes keep what the buffer held.
   const held=new Uint8Array(480),view=new DataView(held.buffer);for(let i=0;i<480;i+=4)view.setFloat32(i,9,true);
-  lines.WriteParticleVerticesToBuffer([1,2,3],[1,0.5,0,1],0,[4,6,3],[0,0,1,0.5],0.5,id,view,0);
+  lines.WriteParticleVerticesToBuffer([1,2,3],[1,0.5,0,1],0,[4,6,3],[0,0,1,0.5],0.5,id,new Float32Array(held.buffer),new Uint32Array(held.buffer),0);
   for(let i=0;i<6;i++)near(floats(held,i*80+56,3),[9,9,9]);
 });
 

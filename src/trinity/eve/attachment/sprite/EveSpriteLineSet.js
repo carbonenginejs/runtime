@@ -110,8 +110,28 @@ export class EveSpriteLineSet extends IEveSpaceObjectAttachment
    */
   _buffer = new Uint8Array(0);
 
-  /** A DataView over _buffer. */
-  _view = new DataView(this._buffer.buffer);
+  /**
+   * The floats of _buffer (8 per sprite), a view made with the buffer; null before the first rebuild.
+   *
+   * @type {Float32Array|null}
+   */
+  _floats = null;
+
+  /**
+   * The halves of _buffer (16 per sprite), a view made with the buffer; null before the first rebuild.
+   *
+   * @type {Uint16Array|null}
+   */
+  _halves = null;
+
+  /** The activation half last stamped by AddToQuadRenderer; ReallocateResources stamps 1. */
+  _bufferActivation16 = -1;
+
+  /** The transform the buffer's positions were last moved by, valid while _bufferTransformValid. */
+  _bufferTransform = mat4.create();
+
+  /** Whether the buffer's positions are _bufferTransform applied to the sprite positions. */
+  _bufferTransformValid = false;
 
   /**
    * m_spriteData - { position, boneIndex } per sprite, in parent space.
@@ -162,8 +182,10 @@ export class EveSpriteLineSet extends IEveSpaceObjectAttachment
     const total = expanded.reduce((sum, [ , positions ]) => sum + positions.length, 0);
 
     this._buffer = new Uint8Array(total * size);
-    this._view = new DataView(this._buffer.buffer);
+    this._floats = new Float32Array(this._buffer.buffer); // alloc: a view of the buffer, made with it
+    this._halves = new Uint16Array(this._buffer.buffer); // alloc: a view of the buffer, made with it
     this._spriteData = [];
+    const floats = this._floats, halves = this._halves, floatsPer = size / 4, halvesPer = size / 2;
 
     const activation = num.toHalfFloat(1);
     let at = 0;
@@ -173,22 +195,24 @@ export class EveSpriteLineSet extends IEveSpaceObjectAttachment
       const color = [ 0, 1, 2, 3 ].map(c => Math.min(255, Math.max(0, Math.round(Number(line.color[c]) * 255))) | 0);
       positions.forEach((position, index) =>
       {
-        const base = at * size;
-        this._view.setFloat32(base, position[0], true);
-        this._view.setFloat32(base + 4, position[1], true);
-        this._view.setFloat32(base + 8, position[2], true);
-        this._view.setUint16(base + 12, activation, true);
-        this._view.setUint16(base + 14, num.toHalfFloat(line.blinkPhase + line.blinkPhaseShift * index), true);
-        this._view.setUint16(base + 16, num.toHalfFloat(line.blinkRate), true);
-        this._view.setUint16(base + 18, num.toHalfFloat(line.minScale), true);
-        this._view.setUint16(base + 20, num.toHalfFloat(line.maxScale), true);
-        this._view.setUint16(base + 22, num.toHalfFloat(line.falloff), true);
+        const base = at * size, f = at * floatsPer, h = at * halvesPer;
+        floats[f] = position[0];
+        floats[f + 1] = position[1];
+        floats[f + 2] = position[2];
+        halves[h + 6] = activation;
+        halves[h + 7] = num.toHalfFloat(line.blinkPhase + line.blinkPhaseShift * index);
+        halves[h + 8] = num.toHalfFloat(line.blinkRate);
+        halves[h + 9] = num.toHalfFloat(line.minScale);
+        halves[h + 10] = num.toHalfFloat(line.maxScale);
+        halves[h + 11] = num.toHalfFloat(line.falloff);
         this._buffer.set(color, base + 24);
         this._buffer.set(color, base + 28);
         this._spriteData.push({ position, boneIndex: line.boneIndex >>> 0 });
         at++;
       });
     }
+    this._bufferActivation16 = activation;
+    this._bufferTransformValid = false;
     return true;
   }
 
@@ -217,37 +241,50 @@ export class EveSpriteLineSet extends IEveSpaceObjectAttachment
    * @param {number} _boosterGain Unused.
    * @param {Float32Array|null} bones Packed Float4x3 bone matrices.
    * @param {number} boneCount The number of bones.
+   * @adapted the buffer keeps last frame's pack and is written again only where an input changed; the bytes are the same
    */
   AddToQuadRenderer(quadRenderer, parentTransform, activation, _boosterGain, bones, boneCount)
   {
     if (!this.display || !this._spriteData.length) return;
 
-    const size = EveSpriteSet.poolVertexSize;
-    const position = EveSpriteLineSet._positionScratch;
-    const bone = EveSpriteLineSet._boneScratch;
+    const floatsPer = EveSpriteSet.poolVertexSize / 4, halvesPer = EveSpriteSet.poolVertexSize / 2;
+    const count = this._spriteData.length;
 
-    this._spriteData.forEach((data, index) =>
+    // The buffer keeps what was written last frame: an unskinned set moves its positions again only when the
+    // transform has changed, and the activation is stamped only when it has changed.
+    if (this.skinned || !this._bufferTransformValid || !mat4.exactEquals(this._bufferTransform, parentTransform))
     {
-      if (this.skinned && data.boneIndex < boneCount)
+      const position = EveSpriteLineSet._positionScratch;
+      const bone = EveSpriteLineSet._boneScratch;
+      const floats = this._floats;
+      for (let index = 0; index < count; index++)
       {
-        MatrixCopyFrom3x4(bone, bones, data.boneIndex);
-        vec3.transformMat4(position, data.position, bone);
-        vec3.transformMat4(position, position, parentTransform);
+        const data = this._spriteData[index];
+        if (this.skinned && data.boneIndex < boneCount)
+        {
+          MatrixCopyFrom3x4(bone, bones, data.boneIndex);
+          vec3.transformMat4(position, data.position, bone);
+          vec3.transformMat4(position, position, parentTransform);
+        }
+        else
+        {
+          vec3.transformMat4(position, data.position, parentTransform);
+        }
+        const f = index * floatsPer;
+        floats[f] = position[0];
+        floats[f + 1] = position[1];
+        floats[f + 2] = position[2];
       }
-      else
-      {
-        vec3.transformMat4(position, data.position, parentTransform);
-      }
-      const base = index * size;
-      this._view.setFloat32(base, position[0], true);
-      this._view.setFloat32(base + 4, position[1], true);
-      this._view.setFloat32(base + 8, position[2], true);
-    });
+      mat4.copy(this._bufferTransform, parentTransform);
+      this._bufferTransformValid = !this.skinned;
+    }
 
     const activation16 = num.toHalfFloat(activation);
-    for (let index = 0; index < this._spriteData.length; index++)
+    if (activation16 !== this._bufferActivation16)
     {
-      this._view.setUint16(index * size + 12, activation16, true);
+      const halves = this._halves;
+      for (let index = 0; index < count; index++) halves[index * halvesPer + 6] = activation16;
+      this._bufferActivation16 = activation16;
     }
 
     quadRenderer.AddQuads(this.effectHash, this._buffer, this._spriteData.length);

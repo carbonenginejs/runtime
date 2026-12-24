@@ -182,6 +182,46 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
   _glowBuffer = new Uint8Array(0);
 
   /**
+   * The floats of _coneBuffer (15 per spotlight), a view made with the buffer; null before the first rebuild.
+   *
+   * @type {Float32Array|null}
+   */
+  _coneFloats = null;
+
+  /**
+   * The halves of _coneBuffer (30 per spotlight), a view made with the buffer; null before the first rebuild.
+   *
+   * @type {Uint16Array|null}
+   */
+  _coneHalves = null;
+
+  /**
+   * The floats of _glowBuffer (18 per spotlight), a view made with the buffer; null before the first rebuild.
+   *
+   * @type {Float32Array|null}
+   */
+  _glowFloats = null;
+
+  /**
+   * The halves of _glowBuffer (36 per spotlight), a view made with the buffer; null before the first rebuild.
+   *
+   * @type {Uint16Array|null}
+   */
+  _glowHalves = null;
+
+  /** The world transform the buffers were last packed with, valid while _packedValid. */
+  _packedWorld = mat4.create();
+
+  /** The activation half (activation times intensity) the buffers were last packed with. */
+  _packedActivation16 = 0;
+
+  /** The booster gain the buffers were last packed with. */
+  _packedBoosterGain = 0;
+
+  /** Whether the buffers hold an unskinned pack for _packedWorld, _packedActivation16 and _packedBoosterGain. */
+  _packedValid = false;
+
+  /**
    * m_spotlightData: one SpotlightData per spotlight.
    * @type {Array<EveSpotlightSetSpotlightData>}
    * @carbon
@@ -201,6 +241,11 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
     const n = this.spotlightItems.length;
     this._coneBuffer = new Uint8Array(n * CONE_POOL_VERTEX_SIZE);
     this._glowBuffer = new Uint8Array(n * GLOW_POOL_VERTEX_SIZE);
+    this._coneFloats = new Float32Array(this._coneBuffer.buffer); // alloc: a view of the buffer, made with it
+    this._coneHalves = new Uint16Array(this._coneBuffer.buffer); // alloc: a view of the buffer, made with it
+    this._glowFloats = new Float32Array(this._glowBuffer.buffer); // alloc: a view of the buffer, made with it
+    this._glowHalves = new Uint16Array(this._glowBuffer.buffer); // alloc: a view of the buffer, made with it
+    this._packedValid = false;
     const cone = new DataView(this._coneBuffer.buffer);
     const glow = new DataView(this._glowBuffer.buffer);
     const half = (view, at, value) => view.setUint16(at, num.toHalfFloat(value), true);
@@ -274,19 +319,31 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    * @param {number} boosterGain The booster gain, weighted by each spotlight's influence.
    * @param {Float32Array|null} bones Packed Float4x3 bone matrices.
    * @param {number} boneCount The number of bones.
+   * @adapted the buffer keeps last frame's pack and is written again only where an input changed; the bytes are the same
    */
   AddToQuadRenderer(quadRenderer, world, activation, boosterGain, bones, boneCount)
   {
     if (!this.display || !this._glowBuffer.length) return;
 
-    const cone = new DataView(this._coneBuffer.buffer);
-    const glow = new DataView(this._glowBuffer.buffer);
+    // The buffers keep last frame's pack: an unskinned set packs again only when the world transform, the
+    // activation half or the booster gain has changed.
+    const activation16 = num.toHalfFloat(activation * this.intensity);
+    if (!this.skinned && this._packedValid && activation16 === this._packedActivation16
+      && Object.is(boosterGain, this._packedBoosterGain) && mat4.exactEquals(this._packedWorld, world))
+    {
+      quadRenderer.AddQuads(this._glowEffectHash, this._glowBuffer, this._spotlightData.length);
+      quadRenderer.AddQuads(this._coneEffectHash, this._coneBuffer, this._spotlightData.length);
+      return;
+    }
+
+    const coneFloats = this._coneFloats, coneHalves = this._coneHalves;
+    const glowFloats = this._glowFloats, glowHalves = this._glowHalves;
     const m = EveSpotlightSet._matrixScratch;
     const bone = EveSpotlightSet._boneScratch;
-    const activation16 = num.toHalfFloat(activation * this.intensity);
 
-    this._spotlightData.forEach((data, i) =>
+    for (let i = 0; i < this._spotlightData.length; i++)
     {
+      const data = this._spotlightData[i];
       // Carbon's row-vector transform * world (and transform * bone * world).
       if (this.skinned && data.boneIndex < boneCount)
       {
@@ -300,8 +357,8 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
       }
 
       const influence = num.toHalfFloat(1 + (boosterGain - 1) * data.boosterGainInfluence);
-      const coneBase = i * CONE_POOL_VERTEX_SIZE;
-      const glowBase = i * GLOW_POOL_VERTEX_SIZE;
+      const coneFloat = i * CONE_POOL_VERTEX_SIZE / 4, coneHalf = i * CONE_POOL_VERTEX_SIZE / 2;
+      const glowFloat = i * GLOW_POOL_VERTEX_SIZE / 4, glowHalf = i * GLOW_POOL_VERTEX_SIZE / 2;
 
       // m_transformR = (m._1R, m._2R, m._3R, m._4R). The byte layouts agree,
       // so Carbon's _cR is memory index (c - 1) * 4 + (R - 1).
@@ -310,16 +367,22 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
         for (let c = 0; c < 4; c++)
         {
           const value = m[c * 4 + r];
-          cone.setFloat32(coneBase + r * 16 + c * 4, value, true);
-          glow.setFloat32(glowBase + r * 16 + c * 4, value, true);
+          coneFloats[coneFloat + r * 4 + c] = value;
+          glowFloats[glowFloat + r * 4 + c] = value;
         }
       }
 
-      glow.setUint16(glowBase + 54, activation16, true);
-      glow.setUint16(glowBase + 70, influence, true);
-      cone.setUint16(coneBase + 54, activation16, true);
-      cone.setUint16(coneBase + 56, influence, true);
-    });
+      // Bytes 54 and 70 of the glow vertex, 54 and 56 of the cone vertex.
+      glowHalves[glowHalf + 27] = activation16;
+      glowHalves[glowHalf + 35] = influence;
+      coneHalves[coneHalf + 27] = activation16;
+      coneHalves[coneHalf + 28] = influence;
+    }
+
+    mat4.copy(this._packedWorld, world);
+    this._packedActivation16 = activation16;
+    this._packedBoosterGain = boosterGain;
+    this._packedValid = !this.skinned;
 
     quadRenderer.AddQuads(this._glowEffectHash, this._glowBuffer, this._spotlightData.length);
     quadRenderer.AddQuads(this._coneEffectHash, this._coneBuffer, this._spotlightData.length);

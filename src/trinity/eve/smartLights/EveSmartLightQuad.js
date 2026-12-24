@@ -17,7 +17,7 @@ import { mat4 } from "#math/mat4";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
 import { TriBatchType } from "#consts/graphics";
-import { packQuadInstanceData, QUAD_INSTANCE_SIZE } from "../child/packQuadInstanceData.js";
+import { packQuadInstanceData, QUAD_INSTANCE_FLOATS, QUAD_INSTANCE_HALF_OFFSET, QUAD_INSTANCE_HALVES, QUAD_INSTANCE_SIZE } from "../child/packQuadInstanceData.js";
 
 /** A smart-light group member that places faction-colour-aware flare quads at each distribution placement and submits them to the quad renderer. */
 @be.define({
@@ -353,7 +353,8 @@ export class EveSmartLightQuad extends EveSmartLightBaseGroup
         quad.brightness[0] = this.brightness;
         quad.brightness[1] = 0;
 
-        quadRenderer.AddQuads(this._effectKey, packQuadInstanceData(quad, statics._quadBytes), 1);
+        packQuadInstanceData(quad, statics._quadFloats, statics._quadHalves);
+        quadRenderer.AddQuads(this._effectKey, statics._quadBytes, 1);
       }
     }
   }
@@ -410,6 +411,12 @@ export class EveSmartLightQuad extends EveSmartLightBaseGroup
   };
 
   static _quadBytes = new Uint8Array(QUAD_INSTANCE_SIZE);
+
+  /** The transform floats of _quadBytes, a view made once. */
+  static _quadFloats = new Float32Array(EveSmartLightQuad._quadBytes.buffer, 0, QUAD_INSTANCE_FLOATS);
+
+  /** The color and brightness halves of _quadBytes, a view made once. */
+  static _quadHalves = new Uint16Array(EveSmartLightQuad._quadBytes.buffer, QUAD_INSTANCE_HALF_OFFSET, QUAD_INSTANCE_HALVES);
 
   static _parentTransform = mat4.create();
 
