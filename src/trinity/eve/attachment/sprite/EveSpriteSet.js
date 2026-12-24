@@ -220,8 +220,7 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    * non-blinking sprite of one scale. Named after scale, the parameter that
    * carries its meaning (docs 22d1237). Adapted: returns the new item.
    *
-   * @adapted JavaScript has no overloads, so the Add( pos, scale, ... ) overload is named; returns the new item, and
-   *   calls _AddItem where Carbon calls the blink overload.
+   * @adapted JavaScript has no overloads, so the Add( pos, scale, ... ) overload is named; returns the new item.
    * @param {vec3} pos The sprite position.
    * @param {number} scale The sprite scale, used as both the minimum and maximum scale.
    * @param {vec4} color The sprite colour.
@@ -231,7 +230,7 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    */
   Add__Scale(pos, scale, color, warpColor)
   {
-    return this._AddItem(pos, 0, 0, scale, scale, 0, color, warpColor);
+    return this.Add__Blink(pos, 0, 0, scale, scale, 0, color, warpColor);
   }
 
   /**
@@ -239,28 +238,8 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    * color, warpColor ) (EveSpriteSet.h:78): a blinking sprite. Named after the
    * blink parameters that carry its meaning. Adapted: returns the new item.
    *
-   * @adapted JavaScript has no overloads, so the Add( pos, blinkRate, ... ) overload is named; returns the new item.
-   *   The item is built and appended by _AddItem, which converts the five scalars with Number() and pushes to the list
-   *   where Carbon calls Add( item ).
-   * @param {vec3} pos The sprite position.
-   * @param {number} blinkRate The blink rate.
-   * @param {number} blinkPhase The blink phase.
-   * @param {number} minScale The scale between blinks.
-   * @param {number} maxScale The scale at the blink peak.
-   * @param {number} falloff The sprite falloff.
-   * @param {vec4} color The sprite colour.
-   * @param {vec4} warpColor The sprite colour in warp.
-   * @returns {EveSpriteSetItem}
-   * @carbon
-   */
-  Add__Blink(pos, blinkRate, blinkPhase, minScale, maxScale, falloff, color, warpColor)
-  {
-    return this._AddItem(pos, blinkRate, blinkPhase, minScale, maxScale, falloff, color, warpColor);
-  }
-
-  /**
-   * Builds and appends one item; the shared body of Add__Scale and Add__Blink.
-   *
+   * @adapted JavaScript has no overloads, so the Add( pos, blinkRate, ... ) overload is named; returns the new item;
+   *   the five scalars are converted with Number() at the Blue boundary, where Carbon's parameters are float.
    * @param {vec3} pos The sprite position.
    * @param {number} blinkRate The blink rate.
    * @param {number} blinkPhase The blink phase.
@@ -270,8 +249,9 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    * @param {vec4} color The sprite colour.
    * @param {vec4} warpColor The sprite colour in warp.
    * @returns {EveSpriteSetItem} The new item, on bone 0.
+   * @carbon
    */
-  _AddItem(pos, blinkRate, blinkPhase, minScale, maxScale, falloff, color, warpColor)
+  Add__Blink(pos, blinkRate, blinkPhase, minScale, maxScale, falloff, color, warpColor)
   {
     const item = new EveSpriteSetItem();
     vec3.copy(item.position, pos);
@@ -283,8 +263,8 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
     vec4.copy(item.color, color);
     vec4.copy(item.warpColor, warpColor);
     item.boneIndex = 0;
-    this.sprites.push(item);
-    return item;
+
+    return this.Add(item);
   }
 
   /**
