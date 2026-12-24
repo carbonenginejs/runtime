@@ -24,11 +24,11 @@ test("context teardown ends the backend before the base's state, preserving a bo
   t.mock.method(states, "OnDestruct", function()
   {
     backendEnded = blue.desMan.FinalDelete(al) === false;
-    assert.notEqual(states.GetCurrentValues().streams[0].vertexBuffer, null, "the state manager has not ended yet");
+    assert.equal(states.GetCurrentValues().streams[0].vertexBuffer.IsValid(), true, "the state manager has not ended yet");
   });
   assert.equal(context.Destruct(), true);
   assert.equal(backendEnded, true, "the backend ended before the base's state manager");
-  assert.equal(states.GetCurrentValues().streams[0].vertexBuffer, null, "the base's state manager ended after it");
+  assert.equal(states.GetCurrentValues().streams[0].vertexBuffer.IsValid(), false, "the base's state manager ended after it");
   assert.equal(context.Destruct(), false, "Destruct runs once; the second call answers false");
   assert.equal(peer.IsValid(), true);
   peer.Destroy();

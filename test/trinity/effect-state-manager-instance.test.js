@@ -296,7 +296,7 @@ test("the batch-to-draw sequence reaches the device", () =>
   const declaration = Tr2EffectStateManager.getVertexDeclarationHandle([ { usage: 0, usageIndex: 0, registerIndex: 0 } ]);
 
   assert.equal(states.ApplyVertexDeclaration(declaration), true);
-  assert.equal(states.ApplyStreamSource(0, { id: "vertices" }, 0, 32), true);
+  assert.equal(states.ApplyStreamSource(0, StubBuffer(), 0, 32), true);
   assert.equal(states.ApplyIndexBuffer__Stride({ id: "indices" }, 2), true);
   assert.equal(context.DrawIndexedInstanced(36, 1, 0, 0, 0), ALResult.S_OK);
 

@@ -76,7 +76,7 @@ function NewCurrentValues()
 
   for (let i = 0; i < VERTEX_STREAM_MAX_COUNT; i++)
   {
-    streams.push({ vertexBuffer: null, offset: UNKNOWN, stride: UNKNOWN });
+    streams.push({ vertexBuffer: new Tr2BufferAL(), offset: UNKNOWN, stride: UNKNOWN });
   }
 
   return {
@@ -88,6 +88,32 @@ function NewCurrentValues()
     renderingMode: UNKNOWN,
     renderStateSetup: UNKNOWN
   };
+}
+
+/**
+ * Carbon CurrentValues::Reset (Tr2EffectStateManager.cpp:415-431): every handle back to UNKNOWN, each stream's buffer
+ * to an empty Tr2BufferAL, which drops its share.
+ *
+ * @adapted the cached index buffer is a share released and set to null, where Carbon assigns it an empty value
+ * @param {object} values The current values (NewCurrentValues).
+ * @returns {void}
+ */
+function ResetCurrentValues(values)
+{
+  values.shaderProgram = UNKNOWN;
+  values.renderingMode = UNKNOWN;
+  values.renderStateSetup = UNKNOWN;
+  values.vertexDeclaration = UNKNOWN;
+  if (values.indexBuffer) values.indexBuffer.Destroy();
+  values.indexBuffer = null;
+  values.indexStride = 0;
+  const streams = values.streams;
+  for (let i = 0; i < streams.length; i++)
+  {
+    streams[i].vertexBuffer.Destroy();
+    streams[i].offset = UNKNOWN;
+    streams[i].stride = UNKNOWN;
+  }
 }
 
 /** Registered shader identities; the index is the handle. */
@@ -1493,11 +1519,8 @@ export class Tr2EffectStateManager
    */
   _ReleaseBufferBindings()
   {
-    for (const stream of this._currentValues.streams)
-    {
-      if (stream.vertexBuffer) stream.vertexBuffer.Destroy();
-      stream.vertexBuffer = null;
-    }
+    const streams = this._currentValues.streams;
+    for (let i = 0; i < streams.length; i++) streams[i].vertexBuffer.Destroy();
     if (this._currentValues.indexBuffer) this._currentValues.indexBuffer.Destroy();
     this._currentValues.indexBuffer = null;
   }
@@ -1561,8 +1584,7 @@ export class Tr2EffectStateManager
    */
   BeginManagedRendering(cullMode = CullMode.CULLMODE_CW)
   {
-    this._ReleaseBufferBindings();
-    this._currentValues = NewCurrentValues();
+    ResetCurrentValues(this._currentValues);
 
     // m_renderContext.SetShaderProgram( Tr2ShaderProgramAL() ) (cpp:674). A
     // manager not yet bound to a context reaches nothing, as every apply does.
@@ -2090,9 +2112,8 @@ export class Tr2EffectStateManager
    * Carbon's suballocated-buffer overload just unpacks the allocation and calls
    * this, so it is not a second method here.
    *
-   * @adapted no value semantics or destructors: the cached buffer is an explicit copy, destroyed when replaced, and a
-   *   null buffer is cached as null; returns false when filtered and true otherwise, where Carbon returns void. Added:
-   *   a stream index with no cache slot throws, in or out of a managed span, where Carbon indexes m_streams unchecked.
+   * @adapted JavaScript has no operator=, so the stream's buffer value takes the share through Assign; returns false
+   *   when filtered and true otherwise, where Carbon returns void.
    * @param {number} stream The stream index.
    * @param {object} buffer A `Tr2BufferAL`.
    * @param {number} offset Byte offset into the buffer.
@@ -2103,18 +2124,14 @@ export class Tr2EffectStateManager
   {
     const current = this._currentValues.streams[stream];
 
-    if (!current) throw new Error(`Tr2EffectStateManager: no vertex stream ${stream}.`);
-
     if (this._isManagedRendering)
     {
-      if ((buffer === current.vertexBuffer || (buffer && current.vertexBuffer && buffer.Equals(current.vertexBuffer))) && offset === current.offset && stride === current.stride)
+      if (buffer.Equals(current.vertexBuffer) && offset === current.offset && stride === current.stride)
       {
         return false;
       }
 
-      const next = buffer ? new Tr2BufferAL({ copy: buffer }) : null;
-      if (current.vertexBuffer) current.vertexBuffer.Destroy();
-      current.vertexBuffer = next;
+      current.vertexBuffer.Assign(buffer);
       current.offset = offset;
       current.stride = stride;
     }
