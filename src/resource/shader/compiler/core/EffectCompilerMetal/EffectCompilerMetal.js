@@ -3155,11 +3155,10 @@ function PatchShader(shaderType, callNode, state)
         {
             const arg = NewFunctionParameter(state, sourceArg.GetType(), state.AllocateName__InlineString(sourceSymbol.name));
             arg.GetSymbol().addressSpace = sourceSymbol.addressSpace;
-            // std::map::swap: the bindings move to the wrapper's parameter.
-            const registerSpecifier = arg.GetSymbol().registerSpecifier;
-            arg.GetSymbol().registerSpecifier = sourceSymbol.registerSpecifier;
-            sourceSymbol.registerSpecifier = registerSpecifier;
-            // arg->GetSymbol()->registerSpecifier = sourceSymbol->registerSpecifier;
+            // Fix (EffectCompilerMetal.cpp:2975; Carbon known defect CE-484): Carbon swaps the entry parameter's
+            // registers onto the wrapper's, so a second patch of the same entry (two passes compiling one function)
+            // finds none and auto-assigns a slot. We copy them, as Carbon's commented line beside the swap does.
+            arg.GetSymbol().registerSpecifier = copyRegisterSpecifiers(sourceSymbol.registerSpecifier);
 
             if (sourceArg.GetType().IsStruct())
             {

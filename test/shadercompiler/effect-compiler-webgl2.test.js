@@ -156,6 +156,42 @@ function compilePixelGlsl(source)
     return typeof shaderData === "string" ? shaderData : new TextDecoder().decode(shaderData);
 }
 
+test("a vertex function two passes compile keeps its explicit register in both (CE-484)", () =>
+{
+    // Carbon's PatchShader swapped the entry parameter's registers onto the wrapper's, so the second pass found none,
+    // auto-assigned a slot and GLSL refused the structured buffer as a b register.
+    const results = [];
+    const factory = session =>
+    {
+        const compiler = new CjsFxEffectCompilerWebGL2(session);
+        return {
+            Create: () => compiler.Create(),
+            CompileEffect: (text, defines, result) =>
+            {
+                const ok = compiler.CompileEffect(text, defines, result);
+                results.push(result);
+                return ok;
+            }
+        };
+    };
+    const { bytes, messages } = CompileEffectFile("/probe.fx", {
+        read: () => `struct Bone { float4 r0; float4 r1; float4 r2; };
+            StructuredBuffer<Bone> Bones : register(t0);
+            float4 VS(float4 p : POSITION, uint i : BLENDINDICES) : SV_Position { return p + Bones[i].r0; }
+            float4 PS() : SV_Target { return 1; }
+            technique Main {
+                pass A { VertexShader = compile vs_5_0 VS(); PixelShader = compile ps_5_0 PS(); }
+                pass B { VertexShader = compile vs_5_0 VS(); PixelShader = compile ps_5_0 PS(); } }`,
+        compilers: new Map([ [ Platform.PLATFORM_WEBGL2, factory ] ]),
+        defines: [ new Macro("PLATFORM", GetPlatformIdString(Platform.PLATFORM_WEBGL2)) ]
+    });
+    assert.deepEqual(messages, []);
+    assert.ok(bytes);
+    const [ a, b ] = results[0].techniques[0].passes.map(pass => pass.stages.find(stage => stage.type === 0));
+    assert.deepEqual(b.shaderData, a.shaderData);
+    assert.deepEqual(b.textures, a.textures);
+});
+
 test("a non-square matrix constructor is the transpose of its rows as columns", () =>
 {
     const pixel = compilePixelGlsl(`float4 A; float4 B; float4 C;
