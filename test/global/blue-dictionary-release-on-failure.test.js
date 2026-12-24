@@ -5,8 +5,8 @@ import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 // Composes Blue: a list or member that takes an object claims it through the desMan.
 import "../../npm/dist/blue/index.js";
 
-// Desired failure cleanup retained for the deferred JavaScript destruction design.
-// Carbon DictReader.cpp:80-83 uses a raw local pointer; it does not establish this unwind contract.
+// Carbon DictReader.cpp:80-99 keeps a raw local pointer, so a failed read ends nothing it made; only the
+// successful read is checked here.
 let sequence = 0;
 const define = (Constructor, fields = {}) => {
   for (const [key, field] of Object.entries(fields)) meta.decorateField(Constructor, key, type.rootRef(field.type.className));
@@ -42,22 +42,6 @@ function defineGraph()
   }
   define(Parent, { child: { type: { kind: "rootRef", className: childName } } });
   return { Parent, targets, released };
-}
-
-for (const declarations of [true, false])
-{
-  test(`a child whose population throws is released before the error leaves (declarations: ${declarations})`, () => {
-    const { Parent, targets, released } = defineGraph();
-    const reader = new DictReader();
-    // The child's `target` registers itself, then `nested` fails: a scalar
-    // is not an object (IRootReader.cpp:229).
-    assert.throws(() => reader.CreateObject({ child: { target: {}, nested: 7 } }, Parent), /Expected a dictionary/);
-    assert.equal(targets.size, 0);
-    // Target, then the unassigned child, then the parent that never held it.
-    assert.equal(released.length, 3);
-    assert.ok(released[2] instanceof Parent);
-    assert.equal(released[2].child, null);
-  });
 }
 
 test("a successful read releases nothing", () => {
