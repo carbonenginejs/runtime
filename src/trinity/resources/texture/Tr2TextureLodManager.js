@@ -194,8 +194,10 @@ export class Tr2TextureLodManager extends IRoot
    */
   OnTick(_realTime, _simTime, _cookie)
   {
-    for (const it of this._textures)
+    const textures = this._textures;
+    for (let i = 0; i < textures.length; i++)
     {
+      const it = textures[i];
       it.texture.UpdateLodRequest(it.request, this);
       if (it.request.mipChange === 0)
       {
@@ -219,8 +221,10 @@ export class Tr2TextureLodManager extends IRoot
 
     let creates = 0;
     let loads = 0;
-    for (const it of this._textures)
+    const orderedTextures = this._textures;
+    for (let i = 0; i < orderedTextures.length; i++)
     {
+      const it = orderedTextures[i];
       if (it.request.mipChange === 0)
       {
         continue;
@@ -382,8 +386,10 @@ export class Tr2TextureLodManager extends IRoot
     if (setting !== this.lowDetailVtaFiles)
     {
       this.lowDetailVtaFiles = setting;
-      for (const t of this._textures)
+      const textures = this._textures;
+      for (let i = 0; i < textures.length; i++)
       {
+        const t = textures[i];
         const path = t.texture.GetPath();
         if (path.length > 4 && path.endsWith(".vta"))
         {

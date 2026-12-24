@@ -154,10 +154,14 @@ export class Tr2GrannyStateRes extends BlueAsyncRes
   GetGStateAnimFileRefPaths()
   {
     const path_list = [];
-    for (const set of this.GetAnimationSets())
+    const sets = this.GetAnimationSets();
+    for (let i = 0; i < sets.length; i++)
     {
-      for (const reference of set.sourceFileReferences)
+      const set = sets[i];
+      const sourceFileReferences = set.sourceFileReferences;
+      for (let j = 0; j < sourceFileReferences.length; j++)
       {
+        const reference = sourceFileReferences[j];
         path_list.push(reference);
       }
     }

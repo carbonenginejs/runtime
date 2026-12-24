@@ -99,8 +99,10 @@ export class Tr2TexturePipeline extends IRoot
   {
     const bitmaps = new Map();
 
-    for (const path of this.GetResourceDependencies())
+    const dependencies = this.GetResourceDependencies();
+    for (let i = 0; i < dependencies.length; i++)
     {
+      const path = dependencies[i];
       const bitmap = blueService.classes.CreateInstance("Tr2HostBitmap");
 
       if (!bitmap) throw new Error("out of memory");
@@ -153,8 +155,10 @@ export class Tr2TexturePipeline extends IRoot
       return false;
     }
 
-    for (const step of this.steps)
+    const steps = this.steps;
+    for (let i = 0; i < steps.length; i++)
     {
+      const step = steps[i];
       if (!await step.Execute(result, inputs, params, options)) return false;
     }
 
@@ -177,7 +181,12 @@ export class Tr2TexturePipeline extends IRoot
   GetResourceDependencies()
   {
     const resources = new Set();
-    for (const step of this.steps) step.GetResourceDependencies(resources);
+    const steps = this.steps;
+    for (let i = 0; i < steps.length; i++)
+    {
+      const step = steps[i];
+      step.GetResourceDependencies(resources);
+    }
     return [ ...resources ].sort();
   }
 

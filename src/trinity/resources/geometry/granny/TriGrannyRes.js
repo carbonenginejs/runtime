@@ -77,8 +77,9 @@ function GrannyMemberInfos(members)
 {
   const infos = {};
   let offset = 0;
-  for (const member of members)
+  for (let i = 0; i < members.length; i++)
   {
+    const member = members[i];
     if (member.name === "Position" || member.name === "Normal") infos[member.name] = { offset, half: member.type === 21 };
     offset += GrannyGetTotalTypeSize(member);
   }
@@ -723,8 +724,10 @@ export class TriGrannyRes extends BlueAsyncRes
 
     let count = 0;
 
-    for (const group of this._GetValidMesh(meshIx).indices)
+    const indices = this._GetValidMesh(meshIx).indices;
+    for (let i = 0; i < indices.length; i++)
     {
+      const group = indices[i];
       count += group.faces.length / 3;
     }
 
@@ -1283,8 +1286,10 @@ export class TriGrannyRes extends BlueAsyncRes
         throw new Error("TriGrannyRes::BakeBlendshape: Vertex count of morph target doesn't match vertex count of base vertex data");
       }
       const blendView = new DataView(blend.bytes.buffer, blend.bytes.byteOffset, blend.bytes.byteLength);
-      for (const name of [ "Position", "Normal" ])
+      const names = [ "Position", "Normal" ];
+      for (let k = 0; k < names.length; k++)
       {
+        const name = names[k];
         const base = infos[name], delta = blendInfos[name];
         if (!base || !delta) continue;
         for (let i = 0; i < count; ++i)
@@ -1353,8 +1358,10 @@ export class TriGrannyRes extends BlueAsyncRes
       if (weight < f(1e-4)) continue;
       const target = source.lods[0].morphTargets[index].vertex;
       const override = this._morphOffsetOverrides.get(`${meshIx}:${index}`);
-      for (const channel of ["position", "normal", "tangent", "binormal"])
+      const channels = ["position", "normal", "tangent", "binormal"];
+      for (let k = 0; k < channels.length; k++)
       {
+        const channel = channels[k];
         if (!target[channel]) continue;
         if (!base[channel] || target[channel].length !== base[channel].length) throw new Error("Blendshape channel layout mismatch");
         const offsets = override ? override[channel] : null;

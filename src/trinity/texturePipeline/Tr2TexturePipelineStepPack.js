@@ -49,8 +49,10 @@ export class Tr2TexturePipelineStepPack extends ITr2TexturePipelineStep
    */
   GetResourceDependencies(resources = new Set())
   {
-    for (const channel of [ this.r, this.g, this.b, this.a ])
+    const channels = [ this.r, this.g, this.b, this.a ];
+    for (let i = 0; i < channels.length; i++)
     {
+      const channel = channels[i];
       if (channel.path) resources.add(String(channel.path));
     }
     return resources;
@@ -96,8 +98,9 @@ export class Tr2TexturePipelineStepPack extends ITr2TexturePipelineStep
     const channels = [ this.b, this.g, this.r, this.a ];
     const channelInputs = [];
 
-    for (const channel of channels)
+    for (let i = 0; i < channels.length; i++)
     {
+      const channel = channels[i];
       const path = channel.path ? String(channel.path) : "";
       if (!path) { channelInputs.push(null); continue; }
 
@@ -117,8 +120,9 @@ export class Tr2TexturePipelineStepPack extends ITr2TexturePipelineStep
     let mips = 1;
     let defaultSize = true;
 
-    for (const [inputIndex, input] of channelInputs.entries())
+    for (let inputIndex = 0; inputIndex < channelInputs.length; inputIndex++)
     {
+      const input = channelInputs[inputIndex];
       if (!input) continue;
 
       if (input.GetArraySize() > 1)

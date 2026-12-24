@@ -100,10 +100,13 @@ export class CjsTexturePackConstructor extends IBlueDynamicResourceConstructor
     const outputs = [ "r", "g", "b", "a" ];
     let slot = 0;
 
-    for (const { path, channels } of sources)
+    for (let i = 0; i < sources.length; i++)
     {
-      for (const letter of channels)
+      const source = sources[i];
+      const path = source.path, channels = source.channels;
+      for (let j = 0; j < channels.length; j++)
       {
+        const letter = channels[j];
         pack[outputs[slot++]] = Object.assign(new Tr2TexturePackChannel(), { path, channel: CHANNEL_INDEX[letter] });
       }
     }

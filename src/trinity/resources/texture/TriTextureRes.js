@@ -314,8 +314,9 @@ export class TriTextureRes extends BlueAsyncRes
       P.PIXEL_FORMAT_B8G8R8X8_UNORM_SRGB].includes(format);
     const formats = type === T.TEX_TYPE_3D ? allowed.texture3D : allowed.texture2D;
     let canonical;
-    for (const mode of modes)
+    for (let i = 0; i < modes.length; i++)
     {
+      const mode = modes[i];
       const output = compressionPixelFormat(mode, srgb);
       canonical = Object.keys(PixelFormatFromCanonical).find(name => PixelFormatFromCanonical[name] === output);
       if (formats.includes(canonical)) return { mode, reason: "allowed" };
@@ -678,7 +679,9 @@ export class TriTextureRes extends BlueAsyncRes
     {
     const images = new Map();
 
-    for (const path of pipeline.GetResourceDependencies()) {
+    const dependencies = pipeline.GetResourceDependencies();
+    for (let i = 0; i < dependencies.length; i++) {
+      const path = dependencies[i];
       images.set(path, resourceManager.GetResource(path, { ex }));
     }
 

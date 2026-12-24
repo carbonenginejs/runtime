@@ -29,7 +29,12 @@ export class CjsTexturePipelineStepArray
    */
   GetResourceDependencies(resources = new Set())
   {
-    for (const path of this.paths) resources.add(String(path));
+    const paths = this.paths;
+    for (let i = 0; i < paths.length; i++)
+    {
+      const path = paths[i];
+      resources.add(String(path));
+    }
     return resources;
   }
 
@@ -49,8 +54,9 @@ export class CjsTexturePipelineStepArray
     const [ first ] = layers;
     const mips = first.GetTrueMipCount();
 
-    for (const layer of layers)
+    for (let i = 0; i < layers.length; i++)
     {
+      const layer = layers[i];
       if (layer.GetFormat() !== first.GetFormat()
         || layer.GetWidth() !== first.GetWidth()
         || layer.GetHeight() !== first.GetHeight()
