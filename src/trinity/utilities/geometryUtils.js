@@ -161,3 +161,48 @@ export function GetMeshVertexPosition(grannyMesh, index, out, grannyBytesPerVert
       return out;
   }
 }
+
+/** std::numeric_limits<float>::min(), the smallest normal float: IntersectTriXM's determinant floor. */
+const FLT_MIN = 1.1754943508222875e-38;
+
+/**
+ * Carbon IntersectTriXM (GeometryUtils.cpp:346-386; GeometryUtils.h:84): the Möller–Trumbore ray / triangle test
+ * on a triangle given as its first vertex and the two edges from it, as the BVH stores its triangles.
+ *
+ * @adapted each step is rounded to float32 as Carbon's float SIMD arithmetic is, with a dot product summed x, y,
+ *   then z; `u`, `v` and `dist` are returned as an object, as JavaScript has no reference parameters.
+ * @param {ArrayLike<number>} vertex0 The triangle's first vertex.
+ * @param {ArrayLike<number>} edge1 The second vertex less the first.
+ * @param {ArrayLike<number>} edge2 The third vertex less the first.
+ * @param {ArrayLike<number>} rayPos The ray origin.
+ * @param {ArrayLike<number>} rayDir The ray direction.
+ * @returns {{u: number, v: number, dist: number}|null} The hit's barycentrics and distance, or null for a miss.
+ */
+export function IntersectTriXM(vertex0, edge1, edge2, rayPos, rayDir)
+{
+  const f = Math.fround;
+  const ax = f(f(rayDir[1] * edge2[2]) - f(rayDir[2] * edge2[1]));
+  const ay = f(f(rayDir[2] * edge2[0]) - f(rayDir[0] * edge2[2]));
+  const az = f(f(rayDir[0] * edge2[1]) - f(rayDir[1] * edge2[0]));
+
+  const det = f(f(f(edge1[0] * ax) + f(edge1[1] * ay)) + f(edge1[2] * az));
+  if (Math.abs(det) < FLT_MIN) return null;
+  const invDet = f(1 / det);
+
+  const t0x = f(rayPos[0] - vertex0[0]);
+  const t0y = f(rayPos[1] - vertex0[1]);
+  const t0z = f(rayPos[2] - vertex0[2]);
+  const uu = f(f(f(f(t0x * ax) + f(t0y * ay)) + f(t0z * az)) * invDet);
+  if (uu < 0 || uu > 1) return null;
+
+  const bx = f(f(t0y * edge1[2]) - f(t0z * edge1[1]));
+  const by = f(f(t0z * edge1[0]) - f(t0x * edge1[2]));
+  const bz = f(f(t0x * edge1[1]) - f(t0y * edge1[0]));
+  const vv = f(f(f(f(rayDir[0] * bx) + f(rayDir[1] * by)) + f(rayDir[2] * bz)) * invDet);
+  if (vv < 0 || f(uu + vv) > 1) return null;
+
+  const t = f(f(f(f(edge2[0] * bx) + f(edge2[1] * by)) + f(edge2[2] * bz)) * invDet);
+  if (t < 0) return null;
+
+  return { u: uu, v: vv, dist: t };
+}
