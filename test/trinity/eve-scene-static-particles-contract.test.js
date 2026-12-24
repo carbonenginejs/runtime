@@ -87,7 +87,8 @@ test("particle rebuild publishes real bounds and clear releases real instance da
   const { particles, mesh, data } = setup(t);
   particles.Rebuild();
   assert.equal(data.GetCount(), 1);
-  const bounds = data.GetBoundingBox();
+  const bounds = { min: new Float32Array(3), max: new Float32Array(3) };
+  data.GetBoundingBox(bounds.min, bounds.max);
   assert.deepEqual(Array.from(mesh.minBounds), Array.from(bounds.min), "EveSceneStaticParticles.cpp:323-324");
   assert.deepEqual(Array.from(mesh.maxBounds), Array.from(bounds.max), "EveSceneStaticParticles.cpp:323-324");
   particles.ClearClusters();

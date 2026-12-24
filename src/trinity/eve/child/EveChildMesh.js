@@ -42,6 +42,7 @@ import { EveComponentType, EntityComponents } from "../EntityComponents.js";
 import { Tr2RenderReason } from "../../generated/trinityCore/enums.js";
 import { EveLODHelper, Tr2Lod } from "../EveLODHelper.js";
 import { Tr2PerObjectData } from "../../core/rawData/perObjectData/Tr2PerObjectData.js";
+import { RawData } from "../../core/rawData/RawData.js";
 import { IEveSpaceObject2ParentData } from "../spaceObject/IEveSpaceObject2ParentData.js";
 import { TR2_PICK_TYPE_DEFAULT, Tr2PickType } from "#consts/graphics/tr2PickType";
 import {
@@ -71,6 +72,19 @@ const LOCAL_VIEW_SCRATCH = vec3.create();
 const INSTANCE_SPHERE_SCRATCH = vec4.create();
 const SHADOW_SPHERE_SCRATCH = vec4.create();
 const BOX_CORNER_SCRATCH = vec3.create();
+const MESH_BOUNDS_SCRATCH = { min: vec3.create(), max: vec3.create() };
+
+// The record fields the per-frame steps write, at their offsets, as Carbon assigns m_vsData / m_psData fields.
+const VS_CLIP_DATA = RawData.FieldOffset("EveSpaceObjectVSData", "clipData");
+const VS_BONE_OFFSETS = RawData.FieldOffset("EveSpaceObjectVSData", "boneOffsets");
+const VS_ACTIVE_MORPH_TARGETS_COUNT = RawData.FieldOffset("EveSpaceObjectVSData", "activeMorphTargetsCount");
+const VS_BAKED_MORPH_TARGET_VERTEX_DATA_OFFSET = RawData.FieldOffset("EveSpaceObjectVSData", "bakedMorphTargetVertexDataOffset");
+const PS_SHIP_DATA = RawData.FieldOffset("EveSpaceObjectPSData", "shipData");
+const PS_CLIP_RADIUS_SQ = RawData.FieldOffset("EveSpaceObjectPSData", "clipRadiusSq");
+const PS_CLIP_RADIUS2_SQ = RawData.FieldOffset("EveSpaceObjectPSData", "clipRadius2Sq");
+const PS_IMPACT_DATA_OFFSET = RawData.FieldOffset("EveSpaceObjectPSData", "impactDataOffset");
+const PS_CLIP_SPHERE_FACTOR2 = RawData.FieldOffset("EveSpaceObjectPSData", "clipSphereFactor2");
+const PS_CLIP_SPHERE_FACTOR = RawData.FieldOffset("EveSpaceObjectPSData", "clipSphereFactor");
 
 // Carbon's (nullptr, 0) bone result - frozen so callers cannot mutate it.
 const NO_BONE_TRANSFORMS = { bones: null, boneCount: 0 };
@@ -1321,12 +1335,14 @@ export class EveChildMesh extends EveSpaceObjectChild
     if (parent && !this.inheritOverlayEffects)
     {
       // Carbon cpp:1012 clears only w; the inherited xyz was already rebased above (cpp:1023-1025).
-      const clipData = this._perObjectData.vs.Get("clipData");
-      this._perObjectData.vs.Set("clipData", [ clipData[0], clipData[1], clipData[2], 0 ]);
-      this._perObjectData.ps.Set("clipRadiusSq", [ 0 ]);
-      this._perObjectData.ps.Set("clipRadius2Sq", [ 0 ]);
-      this._perObjectData.ps.Set("clipSphereFactor", [ 0 ]);
-      this._perObjectData.ps.Set("clipSphereFactor2", [ 0 ]);
+      const vs = this._perObjectData.vs.GetData(), ps = this._perObjectData.ps.GetData();
+      vs[VS_CLIP_DATA + 3] = 0;
+      ps[PS_CLIP_RADIUS_SQ] = 0;
+      ps[PS_CLIP_RADIUS2_SQ] = 0;
+      ps[PS_CLIP_SPHERE_FACTOR] = 0;
+      ps[PS_CLIP_SPHERE_FACTOR2] = 0;
+      this._perObjectData.vs.Invalidate();
+      this._perObjectData.ps.Invalidate();
       // cpp:1017-1020: the decals lose the inherited clip sphere too.
       this._parentData.clipRadiusSq = 0;
       this._parentData.clipRadius2Sq = 0;
@@ -1342,9 +1358,10 @@ export class EveChildMesh extends EveSpaceObjectChild
     {
       const flicker = this.damageOverlay.GetActivationStrength(updateContext);
       this._activationStrength *= flicker;
-      const shipData = this._perObjectData.ps.Get("shipData");
-      this._perObjectData.ps.Set("shipData", [ shipData[0], parent ? shipData[1] * flicker : flicker, shipData[2], shipData[3] ]);
-      this._perObjectData.ps.Set("impactDataOffset", [ this.damageOverlay.GetDataTextureOffset() ]);
+      const ps = this._perObjectData.ps.GetData();
+      ps[PS_SHIP_DATA + 1] = parent ? ps[PS_SHIP_DATA + 1] * flicker : flicker;
+      ps[PS_IMPACT_DATA_OFFSET] = this.damageOverlay.GetDataTextureOffset();
+      this._perObjectData.ps.Invalidate();
     }
 
     // Carbon EveChildMesh.cpp:1062-1070: the attachments refresh their lights
@@ -1368,9 +1385,9 @@ export class EveChildMesh extends EveSpaceObjectChild
     // morph targets, cpp:1077-1082) is not ported yet; the maintained
     // Tr2MeshBase GetBounds supplies the static/material bounds meanwhile.
     this._worldBoundsValid = false;
-    const bounds = this.mesh ? this.mesh.GetBounds() : null;
+    const bounds = this.mesh ? this.mesh.GetBounds(null, null, 0, null, 0, MESH_BOUNDS_SCRATCH) : null;
 
-    if (bounds && bounds.min && bounds.max)
+    if (bounds !== null)
     {
       this._worldBoundsMin[0] = this._worldBoundsMin[1] = this._worldBoundsMin[2] = Infinity;
       this._worldBoundsMax[0] = this._worldBoundsMax[1] = this._worldBoundsMax[2] = -Infinity;
@@ -1576,20 +1593,13 @@ export class EveChildMesh extends EveSpaceObjectChild
         }
         const viewPos = frustum.viewPos;
         vec3.transformMat4(LOCAL_VIEW_SCRATCH, viewPos, INVERSE_WORLD_SCRATCH);
-        instanceBounds = this.mesh.GetInstanceBoundsClosestToPoint(LOCAL_VIEW_SCRATCH);
+        instanceBounds = this.mesh.GetInstanceBoundsClosestToPoint(LOCAL_VIEW_SCRATCH, INSTANCE_SPHERE_SCRATCH);
       }
 
       if (instanceBounds)
       {
         // Carbon: instanceBounds.Transform(m_worldTransform) - single-matrix
         // sphere transform, ported via sph3.transformMat4.
-        sph3.set(
-          INSTANCE_SPHERE_SCRATCH,
-          instanceBounds.center[0],
-          instanceBounds.center[1],
-          instanceBounds.center[2],
-          instanceBounds.radius
-        );
         sph3.transformMat4(INSTANCE_SPHERE_SCRATCH, INSTANCE_SPHERE_SCRATCH, this.worldTransform);
         this.currentInstanceScreenSize = frustum.GetPixelSizeAccross(INSTANCE_SPHERE_SCRATCH) * invLodFactor;
         this.mesh.UseWithScreenSize(this.currentInstanceScreenSize, INSTANCE_SPHERE_SCRATCH[3]);
@@ -1983,19 +1993,22 @@ export class EveChildMesh extends EveSpaceObjectChild
    */
   GetPerObjectData(_accumulator = null)
   {
-    this._perObjectData.vs.Set("activeMorphTargetsCount", [ 0 ]);
+    const uints = this._perObjectData.vs.GetUints();
+    uints[VS_ACTIVE_MORPH_TARGETS_COUNT] = 0;
     // Carbon seeds the baked-morph offset with UINT32_MAX, not zero.
-    this._perObjectData.vs.Set("bakedMorphTargetVertexDataOffset", [ 0xffffffff ]);
+    uints[VS_BAKED_MORPH_TARGET_VERTEX_DATA_OFFSET] = 0xffffffff;
 
     // cpp:896-900: with no bones the upload records the head and copies nothing.
-    const { bones, boneCount } = this.GetBoneTransforms();
-    this._perObjectData.vs.SetIndex("boneOffsets", 2, [ boneCount ]);
+    const boneTransforms = this.GetBoneTransforms();
+    const bones = boneTransforms.bones, boneCount = boneTransforms.boneCount;
+    uints[VS_BONE_OFFSETS + 2] = boneCount;
     const ring = Tr2RingBuffer.GetInstance("Float4x3", 48, Tr2RenderContext_GetMainThreadRenderContext());
     this._boneOffsets.UploadTransforms(ring, bones, boneCount);
     // A bone block is per object, so both palettes read from its start.
     const blockCapacity = Tr2RenderContext_GetMainThreadRenderContext().GetCaps().BONE_BLOCK_CAPACITY;
-    this._perObjectData.vs.SetIndex("boneOffsets", 0, [ blockCapacity ? 0 : this._boneOffsets.GetCurrentFrameOffset() ]);
-    this._perObjectData.vs.SetIndex("boneOffsets", 1, [ blockCapacity ? 0 : this._boneOffsets.GetPreviousFrameOffset() ]);
+    uints[VS_BONE_OFFSETS] = blockCapacity ? 0 : this._boneOffsets.GetCurrentFrameOffset();
+    uints[VS_BONE_OFFSETS + 1] = blockCapacity ? 0 : this._boneOffsets.GetPreviousFrameOffset();
+    this._perObjectData.vs.Invalidate();
 
     const data = new Tr2PerObjectDataStandard();
     data.vs = this._perObjectData.vs;
@@ -2088,18 +2101,11 @@ export class EveChildMesh extends EveSpaceObjectChild
         mat4.inverseCarbon(INVERSE_WORLD_SCRATCH, this.worldTransform);
         const eyePos = shadowFrustum.GetEyePos();
         vec3.transformMat4(LOCAL_VIEW_SCRATCH, eyePos, INVERSE_WORLD_SCRATCH);
-        const instanceBounds = this.mesh.GetInstanceBoundsClosestToPoint(LOCAL_VIEW_SCRATCH);
+        const instanceBounds = this.mesh.GetInstanceBoundsClosestToPoint(LOCAL_VIEW_SCRATCH, INSTANCE_SPHERE_SCRATCH);
         if (instanceBounds)
         {
           // Carbon: instanceBounds.Transform(m_worldTransform) - single-matrix
           // sphere transform.
-          sph3.set(
-            INSTANCE_SPHERE_SCRATCH,
-            instanceBounds.center[0],
-            instanceBounds.center[1],
-            instanceBounds.center[2],
-            instanceBounds.radius
-          );
           sph3.transformMat4(INSTANCE_SPHERE_SCRATCH, INSTANCE_SPHERE_SCRATCH, this.worldTransform);
           sphere = INSTANCE_SPHERE_SCRATCH;
         }

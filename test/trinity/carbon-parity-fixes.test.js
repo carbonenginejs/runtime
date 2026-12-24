@@ -186,18 +186,23 @@ test("Tr2MeshArea carries min-LOD and joint state with Carbon's copy reset", () 
 test("Tr2InstancedMesh bounds helpers follow Carbon's shapes", () =>
 {
   const mesh = new Tr2InstancedMesh();
-  assert.equal(mesh.GetInstanceBoundsClosestToPoint([0, 0, 0]), null, "STATIC bounds -> empty sphere");
+  assert.equal(mesh.GetInstanceBoundsClosestToPoint([0, 0, 0], new Float32Array(4)), null, "STATIC bounds -> empty sphere");
 
   mesh.SetDynamicBounds(3);
   mesh.SetInstanceGeometryRes({
     IsInstanceDataReady: () => true,
-    GetInstanceBufferBoundingBox: () => ({ min: [-10, -10, -10], max: [10, 10, 10] })
+    GetInstanceBufferBoundingBox: (_index, out) =>
+    {
+      out.min.set([-10, -10, -10]);
+      out.max.set([10, 10, 10]);
+      return out;
+    }
   });
-  const sphere = mesh.GetInstanceBoundsClosestToPoint([100, 0, 0]);
-  assert.equal(sphere.radius, 3);
-  assertClose(sphere.center[0], 10, "clamped into the shrunken outer bounds");
+  const sphere = mesh.GetInstanceBoundsClosestToPoint([100, 0, 0], new Float32Array(4));
+  assert.equal(sphere[3], 3);
+  assertClose(sphere[0], 10, "clamped into the shrunken outer bounds");
 
-  const areaBounds = mesh.GetAreaBounds(0, null);
+  const areaBounds = mesh.GetAreaBounds(0, null, { min: new Float32Array(3), max: new Float32Array(3) });
   assertClose(areaBounds.max[0], 13, "area bounds share the whole-mesh bounds");
 });
 

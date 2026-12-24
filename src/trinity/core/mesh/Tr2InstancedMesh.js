@@ -4,6 +4,7 @@ import { BeClasses } from "#exposure/registry";
 // Source: trinity/trinity/Tr2InstancedMesh_Blue.cpp
 import { exposure as be } from "#be";
 import { vec3 } from "#math/vec3";
+import { vec4 } from "#math/vec4";
 import { mat4 } from "#math/mat4";
 import { box3 } from "#math/box3";
 import { type } from "#schema";
@@ -504,11 +505,11 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * @param {number} [_boneCount] Unused, as in Carbon.
    * @param {{ index: number, weight: number }[]|null} [_morphTargets] Unused, as in Carbon.
    * @param {number} [_morphTargetsCount] Unused, as in Carbon.
-   * @param {{ min: vec3, max: vec3 }} [out] Receives the box, Carbon's by-value AxisAlignedBox; a new one when omitted.
+   * @param {{ min: vec3, max: vec3 }} out Receives the box, Carbon's by-value AxisAlignedBox.
    * @returns {{min: vec3, max: vec3}} `out`.
    * @carbon
    */
-  GetBounds(_boneTransforms = null, _meshBindingIndices = null, _boneCount = 0, _morphTargets = null, _morphTargetsCount = 0, out = { min: vec3.create(), max: vec3.create() })
+  GetBounds(_boneTransforms, _meshBindingIndices, _boneCount, _morphTargets, _morphTargetsCount, out)
   {
     if (this.boundsMethod === Tr2InstancedMesh.BoundsMethod.STATIC)
     {
@@ -518,7 +519,7 @@ export class Tr2InstancedMesh extends Tr2Mesh
     }
 
     const instanceResource = this.GetInstanceGeometryResource();
-    const source = instanceResource ? instanceResource.GetInstanceBufferBoundingBox(this.instanceMeshIndex) : null;
+    const source = instanceResource ? instanceResource.GetInstanceBufferBoundingBox(this.instanceMeshIndex, Tr2InstancedMesh._instanceBufferBounds) : null;
     if (!source)
     {
       vec3.set(out.min, 0, 0, 0);
@@ -530,7 +531,7 @@ export class Tr2InstancedMesh extends Tr2Mesh
     let size = this.maxInstanceSize;
     if (this.boundsMethod === Tr2InstancedMesh.BoundsMethod.DYNAMIC_SCALED)
     {
-      const instance = this.GetInstanceBounds();
+      const instance = this.GetInstanceBounds(Tr2InstancedMesh._instanceBounds);
       if (Tr2InstancedMesh._IsInitialized(instance)) size = Math.fround(size * Tr2InstancedMesh._CornerRadius(instance));
     }
 
@@ -561,13 +562,14 @@ export class Tr2InstancedMesh extends Tr2Mesh
    *
    * @param {number} _areaIndex The area; ignored.
    * @param {*} _boneTransforms The bone transforms; ignored.
-   * @returns {{min: vec3, max: vec3}} What `GetBounds` returns.
+   * @param {{ min: vec3, max: vec3 }} out Receives the box, Carbon's by-value AxisAlignedBox.
+   * @returns {{min: vec3, max: vec3}} What `GetBounds` returns: `out`.
    * @implemented
    * @carbon
    */
-  GetAreaBounds(_areaIndex, _boneTransforms)
+  GetAreaBounds(_areaIndex, _boneTransforms, out)
   {
-    return this.GetBounds();
+    return this.GetBounds(null, null, 0, null, 0, out);
   }
 
   /**
@@ -575,19 +577,18 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * instance, the mesh's own geometry box. Without one it is a default-constructed CcpMath::AxisAlignedBox, min
    * FLT_MAX and max -FLT_MAX (AxisAlignedBox_inline.h:12-16).
    *
-   * @returns {{min: vec3, max: vec3}} A new box: the geometry's, or the default empty box.
+   * @param {{ min: vec3, max: vec3 }} out Receives the box, Carbon's by-value AxisAlignedBox.
+   * @returns {{min: vec3, max: vec3}} `out`: the geometry's box, or the default empty box.
    * @implemented
    * @carbon
    */
-  GetInstanceBounds()
+  GetInstanceBounds(out)
   {
     const geometryResource = this.GetGeometryResource();
-    const instance = Tr2InstancedMesh._cloneBounds(Tr2InstancedMesh._emptyMin, Tr2InstancedMesh._emptyMax);
-    if (geometryResource && geometryResource.GetBoundingBox(this.meshIndex, instance.min, instance.max))
-    {
-      return instance;
-    }
-    return Tr2InstancedMesh._cloneBounds(Tr2InstancedMesh._emptyMin, Tr2InstancedMesh._emptyMax);
+    if (geometryResource && geometryResource.GetBoundingBox(this.meshIndex, out.min, out.max)) return out;
+    vec3.copy(out.min, Tr2InstancedMesh._emptyMin);
+    vec3.copy(out.max, Tr2InstancedMesh._emptyMax);
+    return out;
   }
 
   /**
@@ -600,14 +601,15 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * maxInstanceSize); the port leaves the instance size unscaled then, as Carbon's GetBounds does (cpp:331-339).
    *
    * @param {vec3} point The point to clamp.
-   * @returns {{center: vec3, radius: number}|null} The sphere, or null for STATIC bounds.
-   * @adapted JavaScript has no value types: answers a {center, radius} object, and null where Carbon answers an empty
-   *   sphere (radius -1). A mesh with no geometry box keeps its instance size unscaled (the fix above). GetBounds
-   *   answers a zero box where Carbon answers an uninitialized one, so that box is shrunk here where Carbon's Grow
-   *   leaves it alone. The point's components are coerced with Number(x) || 0
+   * @param {vec4} out Receives the sphere: centre in 0-2, radius in 3.
+   * @returns {vec4|null} `out`, or null for STATIC bounds.
+   * @adapted JavaScript has no value types: the sphere is written into the caller's vec4, and null is answered where
+   *   Carbon answers an empty sphere (radius -1). A mesh with no geometry box keeps its instance size unscaled (the
+   *   fix above). GetBounds answers a zero box where Carbon answers an uninitialized one, so that box is shrunk here
+   *   where Carbon's Grow leaves it alone. The point's components are coerced with Number(x) || 0
    * @carbon
    */
-  GetInstanceBoundsClosestToPoint(point)
+  GetInstanceBoundsClosestToPoint(point, out)
   {
     let instanceSize = this.maxInstanceSize;
     switch (this.boundsMethod)
@@ -617,7 +619,7 @@ export class Tr2InstancedMesh extends Tr2Mesh
       case Tr2InstancedMesh.BoundsMethod.DYNAMIC_SCALED:
       {
         // cpp:365-370; the IsInitialized test is the fix above.
-        const instance = this.GetInstanceBounds();
+        const instance = this.GetInstanceBounds(Tr2InstancedMesh._instanceBounds);
         if (Tr2InstancedMesh._IsInitialized(instance)) instanceSize = Math.fround(instanceSize * Tr2InstancedMesh._CornerRadius(instance));
         break;
       }
@@ -626,7 +628,7 @@ export class Tr2InstancedMesh extends Tr2Mesh
     }
 
     // Grow (AxisAlignedBox_inline.h:144-152) leaves an uninitialized box alone.
-    const outer = this.GetBounds();
+    const outer = this.GetBounds(null, null, 0, null, 0, Tr2InstancedMesh._outerBounds);
     if (Tr2InstancedMesh._IsInitialized(outer))
     {
       for (let index = 0; index < 3; index++)
@@ -637,12 +639,12 @@ export class Tr2InstancedMesh extends Tr2Mesh
     }
 
     // ClosestPointToBoundingBox (BoundingBox.cpp:748-751).
-    const center = vec3.create();
     for (let index = 0; index < 3; index++)
     {
-      center[index] = Math.min(Math.max(Number(point[index]) || 0, outer.min[index]), outer.max[index]);
+      out[index] = Math.min(Math.max(Number(point[index]) || 0, outer.min[index]), outer.max[index]);
     }
-    return { center, radius: instanceSize };
+    out[3] = instanceSize;
+    return out;
   }
 
   /**
@@ -702,7 +704,7 @@ export class Tr2InstancedMesh extends Tr2Mesh
       }
       else
       {
-        const parentBounds = this.GetBounds();
+        const parentBounds = this.GetBounds(null, null, 0, null, 0, Tr2InstancedMesh._debugBounds);
         if (parentBounds)
         {
           if (this._instanceGeometryResource)
@@ -716,18 +718,17 @@ export class Tr2InstancedMesh extends Tr2Mesh
               mat4.copy(inverseWorld, worldTransform);
             }
             const localView = vec3.transformMat4(Tr2InstancedMesh._debugPoint, viewPosition, inverseWorld);
-            const sphere = this.GetInstanceBoundsClosestToPoint(localView);
+            const sphere = this.GetInstanceBoundsClosestToPoint(localView, Tr2InstancedMesh._debugSphere);
 
             // Carbon quirk (cpp:541): world view position against mesh-space bounds.
             const parentBox = box3.fromBounds(Tr2InstancedMesh._debugBox, parentBounds.min, parentBounds.max);
             // A sphere is set when its radius is not negative (Sphere_inline.h:33-36); STATIC returns null.
-            if (sphere !== null && sphere.radius >= 0 && !box3.containsPoint(parentBox, viewPosition))
+            if (sphere !== null && sphere[3] >= 0 && !box3.containsPoint(parentBox, viewPosition))
             {
               // Carbon AxisAlignedBox( sphere ) (AxisAlignedBox_inline.h:30-34).
-              const aabbMin = vec3.set(Tr2InstancedMesh._debugMin,
-                sphere.center[0] - sphere.radius, sphere.center[1] - sphere.radius, sphere.center[2] - sphere.radius);
-              const aabbMax = vec3.set(Tr2InstancedMesh._debugMax,
-                sphere.center[0] + sphere.radius, sphere.center[1] + sphere.radius, sphere.center[2] + sphere.radius);
+              const radius = sphere[3];
+              const aabbMin = vec3.set(Tr2InstancedMesh._debugMin, sphere[0] - radius, sphere[1] - radius, sphere[2] - radius);
+              const aabbMax = vec3.set(Tr2InstancedMesh._debugMax, sphere[0] + radius, sphere[1] + radius, sphere[2] + radius);
               renderer.DrawBox__Transform(
                 Tr2DebugObjectReference.create__Object(this),
                 worldTransform,
@@ -747,21 +748,6 @@ export class Tr2InstancedMesh extends Tr2Mesh
         }
       }
     }
-  }
-
-  /**
-   * A detached { min, max } pair cloned from the two vectors.
-   *
-   * @param {vec3} minBounds The minimum corner.
-   * @param {vec3} maxBounds The maximum corner.
-   * @returns {{min: vec3, max: vec3}} The cloned pair.
-   */
-  static _cloneBounds(minBounds, maxBounds)
-  {
-    return {
-      min: vec3.clone(minBounds),
-      max: vec3.clone(maxBounds)
-    };
   }
 
   /**
@@ -803,6 +789,21 @@ export class Tr2InstancedMesh extends Tr2Mesh
   static _emptyMax = [ -3.4028234663852886e38, -3.4028234663852886e38, -3.4028234663852886e38 ];
 
   // RenderDebugInfo scratch (debug drawing is single-threaded).
+  /** Scratch for the instance resource's box in GetBounds. */
+  static _instanceBufferBounds = { min: vec3.create(), max: vec3.create() };
+
+  /** Scratch for GetInstanceBounds in GetBounds and GetInstanceBoundsClosestToPoint. */
+  static _instanceBounds = { min: vec3.create(), max: vec3.create() };
+
+  /** Scratch for the whole-mesh box in GetInstanceBoundsClosestToPoint. */
+  static _outerBounds = { min: vec3.create(), max: vec3.create() };
+
+  /** Scratch for the debug draw's whole-mesh box. */
+  static _debugBounds = { min: vec3.create(), max: vec3.create() };
+
+  /** Scratch for the debug draw's nearest instance sphere. */
+  static _debugSphere = vec4.create();
+
   static _debugInverseWorld = mat4.create();
   static _debugPoint = vec3.create();
   static _debugBox = box3.create();

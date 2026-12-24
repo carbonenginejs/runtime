@@ -272,7 +272,7 @@ test("an avatar head: two geometries bake different weights independently, and t
 
   // The CPU readers of positions and indices read the shared data.
   a.RecalculateBoundingSphere();
-  a.GetBoundingBox(0);
+  a.GetBoundingBox(0, new Float32Array(3), new Float32Array(3));
   for (const index of meshes) CreateLodWireframeIndices(a, index, a.GetMeshLod__LodIndex(index, 0), context);
   assert.ok(RayHits(a, meshIndex), "a ray through the head hits it");
 
@@ -304,7 +304,7 @@ test("a ship hull: two geometries allocate, draw-prepare and answer CPU queries 
   a.RecalculateBoundingSphere();
   assert.ok(a.GetMeshData(0).boundingSphere[3] > 0, "a's sphere is recalculated");
   assert.ok(Array.from(b.GetMeshData(0).boundingSphere).every((value, i) => value === sphereB[i]), "b's record is untouched");
-  a.GetBoundingBox(0);
+  a.GetBoundingBox(0, new Float32Array(3), new Float32Array(3));
   assert.ok(RayHits(a, 0), "a ray through the hull hits it");
 
   assert.ok(Digest(a.GetCMFData()) === dataBefore, "no setup, allocation or reader wrote the shared CMF data");

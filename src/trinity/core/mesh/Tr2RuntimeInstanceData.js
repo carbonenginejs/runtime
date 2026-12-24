@@ -513,40 +513,35 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
   }
 
   /**
-   * Reads the bounding box; the values are copied into the caller's vectors when both are supplied, otherwise a freshly cloned pair is returned.
+   * Copies the bounding box into the caller's vectors (Tr2RuntimeInstanceData.h:78).
    *
    * @implemented
-   * @param {vec3} [minBounds] Caller-owned destination for the minimum.
-   * @param {vec3} [maxBounds] Caller-owned destination for the maximum.
-   * @returns {boolean|{min: vec3, max: vec3}} True when written into the out vectors, otherwise a new { min, max } pair.
+   * @param {vec3} minBounds Receives the minimum.
+   * @param {vec3} maxBounds Receives the maximum.
+   * @returns {boolean} True.
    * @carbon
    */
   GetBoundingBox(minBounds, maxBounds)
   {
-    if (minBounds && maxBounds)
-    {
-      vec3.copy(minBounds, this.aabbMin);
-      vec3.copy(maxBounds, this.aabbMax);
-      return true;
-    }
-    return {
-      min: vec3.clone(this.aabbMin),
-      max: vec3.clone(this.aabbMax)
-    };
+    vec3.copy(minBounds, this.aabbMin);
+    vec3.copy(maxBounds, this.aabbMax);
+    return true;
   }
 
   /**
    * The bounding box of the single CPU instance buffer; the buffer index is
    * ignored because only one stream exists.
    *
-   * @param {number} [_bufferIndex=0] The instance buffer; ignored.
-   * @returns {{min: vec3, max: vec3}} What `GetBoundingBox` returns without out vectors: a new pair.
+   * @param {number} _bufferIndex The instance buffer; ignored.
+   * @param {{ min: vec3, max: vec3 }} out Receives the box, Carbon's by-value AxisAlignedBox.
+   * @returns {{min: vec3, max: vec3}} `out`.
    * @implemented
    * @carbon
    */
-  GetInstanceBufferBoundingBox(_bufferIndex = 0)
+  GetInstanceBufferBoundingBox(_bufferIndex, out)
   {
-    return this.GetBoundingBox();
+    this.GetBoundingBox(out.min, out.max);
+    return out;
   }
 
   /**

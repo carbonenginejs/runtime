@@ -1730,41 +1730,41 @@ export class TriGeometryRes extends BlueAsyncRes
 
   /**
    * Carbon GetAreaBoundingBox (TriGeometryRes.cpp:433-456): the bounds of one
-   * area of the mesh's first LOD.
+   * area of the mesh's first LOD, filled into the caller's vectors.
    *
-   * @adapted without out vectors the bounds are returned (null when absent);
-   *   with them, they are filled and the result is whether the area exists.
    * @param {number} meshIndex
    * @param {number} areaIndex
-   * @param {ArrayLike<number>|null} outMin
-   * @param {ArrayLike<number>|null} outMax
-   * @returns {*|boolean}
+   * @param {vec3} outMin Receives the minimum corner.
+   * @param {vec3} outMax Receives the maximum corner.
+   * @returns {boolean} Whether the area exists; the vectors are written only then.
    * @carbon
    */
-  GetAreaBoundingBox(meshIndex = 0, areaIndex = 0, outMin = null, outMax = null)
+  GetAreaBoundingBox(meshIndex, areaIndex, outMin, outMax)
   {
     const mesh = this.GetMeshData(meshIndex);
     const area = mesh ? mesh.lods[0].areas[areaIndex] : undefined;
-    const bounds = area ? { min: area.minBounds, max: area.maxBounds } : null;
-    return TriGeometryRes.copyBounds(bounds, outMin, outMax);
+    if (!area) return false;
+    vec3.copy(outMin, area.minBounds);
+    vec3.copy(outMax, area.maxBounds);
+    return true;
   }
 
   /**
-   * Carbon GetBoundingBox (TriGeometryRes.cpp:402-414): the mesh record's box.
+   * Carbon GetBoundingBox (TriGeometryRes.cpp:402-414): the mesh record's box, filled into the caller's vectors.
    *
-   * @adapted without out vectors the bounds are returned (null when the mesh is
-   *   absent); with them, they are filled and the result is whether it exists.
    * @param {number} meshIndex
-   * @param {ArrayLike<number>|null} outMin
-   * @param {ArrayLike<number>|null} outMax
-   * @returns {*|boolean}
+   * @param {vec3} outMin Receives the minimum corner.
+   * @param {vec3} outMax Receives the maximum corner.
+   * @returns {boolean} Whether the mesh exists; the vectors are written only then.
    * @carbon
    */
-  GetBoundingBox(meshIndex = 0, outMin = null, outMax = null)
+  GetBoundingBox(meshIndex, outMin, outMax)
   {
     const mesh = this.GetMeshData(meshIndex);
-    const bounds = mesh ? { min: mesh.minBounds, max: mesh.maxBounds } : null;
-    return TriGeometryRes.copyBounds(bounds, outMin, outMax);
+    if (!mesh) return false;
+    vec3.copy(outMin, mesh.minBounds);
+    vec3.copy(outMax, mesh.maxBounds);
+    return true;
   }
 
   /**
@@ -2338,19 +2338,24 @@ export class TriGeometryRes extends BlueAsyncRes
   /**
    * Returns mesh-local bounds or Carbon's empty box (cpp:2808-2817).
    *
-   * @adapted decoded bounds become the existing JS min/max pair; an absent
-   *   mesh never borrows the whole resource's bounds.
+   * @adapted Carbon returns the box by value; it is copied into the caller's out. An absent mesh never borrows the
+   *   whole resource's bounds.
    * @param {number} bufferIndex Mesh index.
-   * @returns {object} Detached min/max vectors.
+   * @param {{ min: vec3, max: vec3 }} out Receives the box.
+   * @returns {{ min: vec3, max: vec3 }} `out`.
    * @carbon
    */
-  GetInstanceBufferBoundingBox(bufferIndex = 0)
+  GetInstanceBufferBoundingBox(bufferIndex, out)
   {
     const source = TriGeometryRes.getBounds(this.GetMeshData(bufferIndex));
-    if (source) return { min: vec3.clone(source.min), max: vec3.clone(source.max) }; // alloc: native value-returned bounds belong to the caller.
-    const bounds = { min: vec3.create(), max: vec3.create() }; // alloc: returned empty bounds belong to the caller.
-    box3.bounds.empty(bounds.min, bounds.max);
-    return bounds;
+    if (source)
+    {
+      vec3.copy(out.min, source.min);
+      vec3.copy(out.max, source.max);
+      return out;
+    }
+    box3.bounds.empty(out.min, out.max);
+    return out;
   }
 
   /**
@@ -2528,14 +2533,6 @@ export class TriGeometryRes extends BlueAsyncRes
    * @param {ArrayLike<number>|null} outMax
    * @returns {*|boolean}
   */
-  static copyBounds(bounds, outMin, outMax)
-  {
-    if (!outMin && !outMax) return bounds;
-    if (!bounds || !outMin || !outMax) return false;
-    vec3.copy(outMin, bounds.min);
-    vec3.copy(outMax, bounds.max);
-    return true;
-  }
 
   /**
    * Gets canonical positions from a mesh or its first LOD.

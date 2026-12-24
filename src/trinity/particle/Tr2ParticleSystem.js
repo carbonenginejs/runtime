@@ -224,9 +224,6 @@ export class Tr2ParticleSystem extends IInitialize
   /** The instance-data record GetInstanceData refreshes and returns. */
   _instanceData = new ITr2InstanceDataInstanceData();
 
-  /** The box GetInstanceBufferBoundingBox refreshes and returns. */
-  _instanceBounds = { min: vec3.create(), max: vec3.create() };
-
   /** @carbon */
   _declaration = Tr2EffectStateManager.Unknown;
 
@@ -1311,25 +1308,26 @@ export class Tr2ParticleSystem extends IInitialize
   /**
    * Returns the current particle bounds, or the default empty box (min FLT_MAX, max -FLT_MAX) when no particle is alive.
    *
-   * @adapted no value returns for math types: fills and returns a reused bounds record.
-   * @param {number} [_bufferIndex=0] The instance buffer index; unused.
-   * @returns {object} The reused bounds record, its min and max vec3 filled.
+   * @adapted Carbon returns the box by value; it is copied into the caller's out.
+   * @param {number} _bufferIndex The instance buffer index; unused.
+   * @param {{ min: vec3, max: vec3 }} out Receives the box.
+   * @returns {{ min: vec3, max: vec3 }} `out`.
    * @carbon
    */
-  GetInstanceBufferBoundingBox(_bufferIndex = 0)
+  GetInstanceBufferBoundingBox(_bufferIndex, out)
   {
     if (this.aliveCount > 0)
     {
-      vec3.copy(this._instanceBounds.min, this.aabbMin);
-      vec3.copy(this._instanceBounds.max, this.aabbMax);
+      vec3.copy(out.min, this.aabbMin);
+      vec3.copy(out.max, this.aabbMax);
     }
     else
     {
       // CcpMath::AxisAlignedBox() (math/include/AxisAlignedBox_inline.h:12-16): min FLT_MAX, max -FLT_MAX.
-      vec3.set(this._instanceBounds.min, 3.4028234663852886e38, 3.4028234663852886e38, 3.4028234663852886e38);
-      vec3.set(this._instanceBounds.max, -3.4028234663852886e38, -3.4028234663852886e38, -3.4028234663852886e38);
+      vec3.set(out.min, 3.4028234663852886e38, 3.4028234663852886e38, 3.4028234663852886e38);
+      vec3.set(out.max, -3.4028234663852886e38, -3.4028234663852886e38, -3.4028234663852886e38);
     }
-    return this._instanceBounds;
+    return out;
   }
 
   /**
@@ -1629,8 +1627,7 @@ export class Tr2ParticleSystem extends IInitialize
    * @implemented
    * @param {vec3} outMin Receives the bounds minimum.
    * @param {vec3} outMax Receives the bounds maximum.
-   * @returns {false|object} False when no particles are alive; otherwise an object holding outMin as min and outMax
-   *   as max.
+   * @returns {boolean} False when no particles are alive, and the vectors are not written.
    * @carbon
    */
   GetBoundingBox(outMin, outMax)
@@ -1641,7 +1638,7 @@ export class Tr2ParticleSystem extends IInitialize
     }
     vec3.copy(outMin, this.aabbMin);
     vec3.copy(outMax, this.aabbMax);
-    return { min: outMin, max: outMax };
+    return true;
   }
 
   /**

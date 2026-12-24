@@ -573,12 +573,12 @@ test("runtime instance data preserves explicit bounds and computes position boun
   assertEquals(data.UpdateBoundingBox(), false);
   assertEquals(data.aabbMin.join(","), "-10,-11,-12");
   assertEquals(data.aabbMax.join(","), "10,11,12");
-  assertEquals(data.GetInstanceBufferBoundingBox(0).min.join(","), "-10,-11,-12");
+  assertEquals(data.GetInstanceBufferBoundingBox(0, { min: new Float32Array(3), max: new Float32Array(3) }).min.join(","), "-10,-11,-12");
 
   const mesh = new Tr2InstancedMesh();
   mesh.SetInstanceGeometryRes(data);
   mesh.SetDynamicBounds(2);
-  const bounds = mesh.GetBounds();
+  const bounds = mesh.GetBounds(null, null, 0, null, 0, { min: new Float32Array(3), max: new Float32Array(3) });
   assertEquals(bounds.min.join(","), "-12,-13,-14");
   assertEquals(bounds.max.join(","), "12,13,14");
 

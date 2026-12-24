@@ -76,9 +76,9 @@ test("Tr2MeshBase.GetBounds grows by the loaded morph amounts (Tr2MeshBase.cpp:2
   const bindings = geometry.GetMeshData(meshIndex).jointBindings;
   const bones = bindings.map(() => mat4.create());
   const indices = bindings.map((_binding, index) => index);
-  const rest = mesh.GetBounds(bones, indices, bindings.length);
+  const rest = mesh.GetBounds(bones, indices, bindings.length, null, 0, { min: new Float32Array(3), max: new Float32Array(3) });
   const amount = geometry.GetMeshLod__LodIndex(meshIndex, 0).morphTargetDeformationAmounts[0];
-  const grown = mesh.GetBounds(bones, indices, bindings.length, [ { index: 0, weight: 2 } ], 1);
+  const grown = mesh.GetBounds(bones, indices, bindings.length, [ { index: 0, weight: 2 } ], 1, { min: new Float32Array(3), max: new Float32Array(3) });
   for (let axis = 0; axis < 3; axis++)
   {
     assert.ok(Math.abs(rest.min[axis] - grown.min[axis] - 2 * amount) < 1e-5, `min ${axis}`);

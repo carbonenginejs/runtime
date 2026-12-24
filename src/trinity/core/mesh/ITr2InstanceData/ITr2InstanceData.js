@@ -44,11 +44,13 @@ export class ITr2InstanceData extends IRoot
   /**
    * Returns the local bounding box represented by one instance buffer.
    *
+   * @adapted Carbon returns the box by value; it is copied into the caller's out.
    * @param {number} _bufferIndex The instance buffer.
+   * @param {{ min: vec3, max: vec3 }} _out Receives the box.
    * @abstract
    * @carbon
    */
-  GetInstanceBufferBoundingBox(_bufferIndex)
+  GetInstanceBufferBoundingBox(_bufferIndex, _out)
   {
   }
 }

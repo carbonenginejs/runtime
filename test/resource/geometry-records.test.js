@@ -106,7 +106,7 @@ test("a geometry answers for its meshes only while it is good (TriGeometryRes.cp
   assert.equal(geometry.GetMeshData(0), null);
   assert.equal(geometry.GetMeshLod__LodIndex(0, 0), null);
   assert.equal(geometry.GetLodIndexForScreenSize(0, 1), -1);
-  assert.equal(geometry.GetBoundingBox(0), null);
+  assert.equal(geometry.GetBoundingBox(0, new Float32Array(3), new Float32Array(3)), false);
 
   geometry._SetGood(true);
   assert.equal(geometry.GetMeshData(0).name, "m");

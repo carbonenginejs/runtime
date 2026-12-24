@@ -28,6 +28,8 @@ export const PARTICLE_CLUSTER_MIN_SIZE = 100;
 const SPHERE_SCRATCH = vec4.create();
 const DEBUG_CENTER_SCRATCH = vec3.create();
 const OFFSET_SCRATCH = vec3.create();
+const BOUNDS_MIN_SCRATCH = vec3.create();
+const BOUNDS_MAX_SCRATCH = vec3.create();
 
 
 /**
@@ -479,13 +481,14 @@ export class EveSceneStaticParticles extends IInitialize
     instanceData.UpdateBoundingBox();
     instanceData.UpdateData();
 
-    const bounds = instanceData.GetBoundingBox();
-    this.mesh.SetBoundingBox(bounds.min, bounds.max);
+    const min = BOUNDS_MIN_SCRATCH, max = BOUNDS_MAX_SCRATCH;
+    instanceData.GetBoundingBox(min, max);
+    this.mesh.SetBoundingBox(min, max);
     for (let axis = 0; axis < 3; axis++)
     {
-      this.boundingSphere[axis] = (bounds.min[axis] + bounds.max[axis]) * 0.5;
+      this.boundingSphere[axis] = (min[axis] + max[axis]) * 0.5;
     }
-    const sizeX = bounds.max[0] - bounds.min[0], sizeY = bounds.max[1] - bounds.min[1], sizeZ = bounds.max[2] - bounds.min[2];
+    const sizeX = max[0] - min[0], sizeY = max[1] - min[1], sizeZ = max[2] - min[2];
     this.boundingSphere[3] = Math.sqrt(sizeX * sizeX + sizeY * sizeY + sizeZ * sizeZ) * 0.5;
     return true;
   }

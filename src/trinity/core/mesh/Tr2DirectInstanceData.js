@@ -341,20 +341,20 @@ export class Tr2DirectInstanceData extends ITr2InstanceData
   }
 
   /**
-   * A detached copy of the recorded bounds; the buffer index is ignored because
-   * only one stream is modelled.
+   * The recorded bounds, copied into the caller's out; the buffer index is ignored because only one stream is
+   * modelled.
    *
-   * @param {number} [_bufferIndex=0] The instance buffer; ignored.
-   * @returns {{min: vec3, max: vec3}} A copy of the bounds.
+   * @param {number} _bufferIndex The instance buffer; ignored.
+   * @param {{ min: vec3, max: vec3 }} out Receives the box, Carbon's by-value AxisAlignedBox.
+   * @returns {{min: vec3, max: vec3}} `out`.
    * @implemented
    * @carbon
    */
-  GetInstanceBufferBoundingBox(_bufferIndex = 0)
+  GetInstanceBufferBoundingBox(_bufferIndex, out)
   {
-    return {
-      min: vec3.clone(this.aabbMin),
-      max: vec3.clone(this.aabbMax)
-    };
+    vec3.copy(out.min, this.aabbMin);
+    vec3.copy(out.max, this.aabbMax);
+    return out;
   }
 
 

@@ -233,11 +233,11 @@ test("cold geometry providers bind aligned uploaded data for assigned and loaded
     const definition=Tr2EffectStateManager.getVertexDeclarationElements(mesh.GetVertexDeclaration());
     assert.equal(definition[1].stream,1);assert.equal(definition[1].usageIndex,8);assert.equal(definition[1].instanceStepRate,1);
     context.RenderBatches({GetBatches:()=>batches});assert.equal(draws.at(-1)[1],4);
-    const bounds=provider.GetInstanceBufferBoundingBox();assert.deepEqual(Array.from(bounds.min),[-2,-3,-4]);
+    const bounds=provider.GetInstanceBufferBoundingBox(0,{min:new Float32Array(3),max:new Float32Array(3)});assert.deepEqual(Array.from(bounds.min),[-2,-3,-4]);
     bounds.min[0]=100;assert.equal(payload.bounds.min[0],-2,"value-returned bounds do not mutate geometry");
     assert.deepEqual(provider.GetInstanceData(42),{buffer:null,offset:0,stride:0,count:0});
     assert.equal(provider.GetInstanceBufferVertexDeclaration(42),Tr2EffectStateManager.Unknown);
-    const empty=provider.GetInstanceBufferBoundingBox(42);assert.ok(empty.min.every((v,i)=>v>empty.max[i]));
+    const empty=provider.GetInstanceBufferBoundingBox(42,{min:new Float32Array(3),max:new Float32Array(3)});assert.ok(empty.min.every((v,i)=>v>empty.max[i]));
   }
 });
 

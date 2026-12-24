@@ -229,16 +229,9 @@ export class EveChildInstanceMeshRenderer extends EveChildMesh
       {
         if (!mat4.invert(INVERSE_WORLD, this.worldTransform)) mat4.identity(INVERSE_WORLD);
         vec3.transformMat4(LOCAL_EYE, shadowFrustum.GetEyePos(), INVERSE_WORLD);
-        const instanceBounds = instancedMesh.GetInstanceBoundsClosestToPoint(LOCAL_EYE);
+        const instanceBounds = instancedMesh.GetInstanceBoundsClosestToPoint(LOCAL_EYE, INSTANCE_SPHERE);
         if (instanceBounds)
         {
-          sph3.set(
-            INSTANCE_SPHERE,
-            instanceBounds.center[0],
-            instanceBounds.center[1],
-            instanceBounds.center[2],
-            instanceBounds.radius
-          );
           sph3.transformMat4(INSTANCE_SPHERE, INSTANCE_SPHERE, this.worldTransform);
           sphere = INSTANCE_SPHERE;
         }

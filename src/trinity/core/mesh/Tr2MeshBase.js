@@ -368,11 +368,11 @@ export class Tr2MeshBase extends IListNotify
    * @param {number} [boneCount]
    * @param {{ index: number, weight: number }[]|null} [morphTargets]
    * @param {number} [morphTargetsCount]
-   * @param {{ min: vec3, max: vec3 }} [out] Receives the box, Carbon's by-value AxisAlignedBox; a new one when omitted.
+   * @param {{ min: vec3, max: vec3 }} out Receives the box, Carbon's by-value AxisAlignedBox.
    * @returns {{ min: vec3, max: vec3 }|null} `out`, or null when the mesh has no box.
    * @carbon
    */
-  GetBounds(boneTransforms = null, meshBindingIndices = null, boneCount = 0, morphTargets = null, morphTargetsCount = 0, out = { min: vec3.create(), max: vec3.create() })
+  GetBounds(boneTransforms, meshBindingIndices, boneCount, morphTargets, morphTargetsCount, out)
   {
     const geometry = this.GetGeometryResource();
     if (!geometry) return null;
@@ -381,10 +381,7 @@ export class Tr2MeshBase extends IListNotify
     const max = out.max;
     if (!(boneTransforms && this._GetSkinnedBounds(geometry, boneTransforms, meshBindingIndices, boneCount, morphTargets, morphTargetsCount, min, max)))
     {
-      const source = geometry.GetBoundingBox(this.meshIndex);
-      if (!source) return null;
-      vec3.copy(min, source.min ?? source.minBounds);
-      vec3.copy(max, source.max ?? source.maxBounds);
+      if (!geometry.GetBoundingBox(this.meshIndex, min, max)) return null;
     }
     const scale = this.maxVertexScale;
 
@@ -684,7 +681,7 @@ export class Tr2MeshBase extends IListNotify
   {
     if (renderer.HasOption(this, "Mesh Bounds"))
     {
-      const bounds = this.GetBounds(boneTransforms, meshBindingIndices, boneCount, morphTargets, morphTargetsCount);
+      const bounds = this.GetBounds(boneTransforms, meshBindingIndices, boneCount, morphTargets, morphTargetsCount, Tr2MeshBase.scratch.box_0);
       if (bounds === null)
       {
         return;
