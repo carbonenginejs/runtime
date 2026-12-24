@@ -17,7 +17,7 @@ import { IRoot } from "#exposure/IRoot";
 import { meta, type } from "#schema";
 import { ITr2RenderContextEvents } from "../../../trinityal/ITr2RenderContextEvents.js";
 import { Tr2ConstantBufferAL } from "../../../trinityal/Tr2ConstantBufferAL/index.js";
-import { ConstantBufferSlot } from "#consts/render-context";
+import { ConstantBufferSlot, Topology } from "#consts/render-context";
 import { RenderingMode } from "#consts/graphics";
 import { Tr2VariableStore } from "../variable/Tr2VariableStore.js";
 import { TriVariableContentType } from "../../generated/trinityCore/enums.js";
@@ -32,7 +32,7 @@ import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
 import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTelemetryCategory.js";
 
 // Tr2RenderContext.cpp:24-25: the batches drawn per frame. batchIndirectDraws and batchExecuteIndirectCalls (:26-27)
-// count RenderGdprBatches' draws, which is not ported.
+// count RenderGdprBatches' indirect draws, which are not ported.
 const batchCount = new CcpStaticStatisticsEntry("Trinity/batchCount", true, CcpStatisticsType_t.CST_COUNTER_HIGH, "Batches rendered per frame");
 const batchNormalDraws = new CcpStaticStatisticsEntry("Trinity/batchNormalDraws", true, CcpStatisticsType_t.CST_COUNTER_HIGH, "Normal batch draw calls per frame");
 
@@ -141,28 +141,30 @@ export class Tr2RenderContextBase extends IRoot
   }
 
   /**
-   * Draws one finalized batch accumulator.
-   *
-   * `RenderBatchesInOrder` walks the accumulator and issues draws immediately.
-   * The Trinity context applies the material and submits individual draw commands
-   * through the abstraction layer (Tr2RenderContext.cpp:353-458, 788-803).
+   * Draws one finalized batch accumulator (Tr2RenderContext.cpp:788-803): one sorted by effect group by group,
+   * any other in order.
    *
    * The accumulator is passed by reference, not copied. It is finalized by the
    * time it arrives - sorting and grouping are Trinity's - and copying it would
    * lose the group runs that Finalize wrote.
    *
-   * @adapted Always walks in order (Carbon branches on IsChainedByEffect, cpp:795-802; RenderBatchesSortedByEffect is not implemented) and answers whether it walked.
-   * @param {object} batches Finalized accumulator.
+   * @param {ITriRenderBatchAccumulator} batches Finalized accumulator.
    * @param {string} [techniqueName] Carbon's DEFAULT_TECHNIQUE.
-   * @returns {boolean} Whether an accumulator was walked.
+   * @returns {void}
+   * @carbon
    */
   RenderBatches(batches, techniqueName = DEFAULT_TECHNIQUE)
   {
-    if (!batches) return false;
+    Tr2RingBuffer.prepareInstances(this);
 
-    this.RenderBatchesInOrder(batches, techniqueName);
-
-    return true;
+    if (batches.IsChainedByEffect())
+    {
+      this.RenderBatchesSortedByEffect(batches, techniqueName);
+    }
+    else
+    {
+      this.RenderBatchesInOrder(batches, techniqueName);
+    }
   }
 
   /**
@@ -185,9 +187,8 @@ export class Tr2RenderContextBase extends IRoot
     try
     {
       if (!batches) return false;
-      if (!overrideMaterial) return this.RenderBatches(batches, techniqueName);
-
-      this.RenderBatchesInOrder(batches, techniqueName, overrideMaterial);
+      if (overrideMaterial) this.RenderBatchesInOrder(batches, techniqueName, overrideMaterial);
+      else this.RenderBatches(batches, techniqueName);
 
       return true;
     }
@@ -477,20 +478,154 @@ export class Tr2RenderContextBase extends IRoot
   }
 
   /**
-   * Renders batches from an accumulator set up for sorting by effect: the GDPR
-   * batches, then the sorted batches in groups (Tr2RenderContext.cpp:771-786).
-   * Carbon's private RenderGdprBatches, RenderBatchGroup and RenderSortedBatches
-   * (h:63-65) are its body.
+   * Renders batches from an accumulator sorted by effect: the GDPR batches, then the sorted batches, each run of
+   * binnable batches as one group (Tr2RenderContext.cpp:771-786).
    *
-   * @notImplemented RenderBatches walks every accumulator in order, through RenderBatchesInOrder.
-   * @param {object} batches A finalized accumulator.
+   * Carbon's UseTextures (cpp:34-73, called at :781) acts only where TRINITY_PLATFORM_SUPPORTS_HEAP_VIEW is set,
+   * and no backend here has heap views, so it is not called, as in RenderBatchesInOrder.
+   *
+   * @param {ITriRenderBatchAccumulator} batches A finalized accumulator.
    * @param {string} [techniqueName] Carbon's DEFAULT_TECHNIQUE.
    * @returns {void}
    * @carbon
    */
   RenderBatchesSortedByEffect(batches, techniqueName = DEFAULT_TECHNIQUE)
   {
-    throw new Error("Tr2RenderContextBase.RenderBatchesSortedByEffect is not implemented in CarbonEngineJS.");
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2RenderContextBase::RenderBatchesSortedByEffect");
+    Tr2RingBuffer.prepareInstances(this);
+
+    this.RenderGdprBatches(batches, techniqueName);
+    this.RenderSortedBatches(batches.GetBatches(), techniqueName);
+    TelemetryZone.end(zone);
+  }
+
+  /**
+   * Carbon RenderGdprBatches (Tr2RenderContext.cpp:604-769): sets the topology to triangles and draws the GDPR
+   * batches as sorted batches.
+   *
+   * @adapted the indirect path (cpp:614-767), which Carbon takes on DX12 and Metal with g_gdrEnabled, is not ported:
+   *   core WebGPU draws one indirect call at a time
+   * @param {ITriRenderBatchAccumulator} batches A finalized accumulator.
+   * @param {string} techniqueName The technique to draw.
+   * @returns {void}
+   * @carbon
+   */
+  RenderGdprBatches(batches, techniqueName)
+  {
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2RenderContextBase::RenderGdprBatches");
+    this.SetTopology(Topology.TOP_TRIANGLES);
+    this.RenderSortedBatches(batches.GetGdprBatches(), techniqueName);
+    TelemetryZone.end(zone);
+  }
+
+  /**
+   * Carbon RenderSortedBatches (Tr2RenderContext.cpp:537-602): draws a finalized vector group by group.
+   *
+   * @adapted no parallel encoding (cpp:549-585), which needs Carbon's parallel render contexts
+   * @param {Array<Tr2RenderBatch>} list The finalized batches.
+   * @param {string} techniqueName The technique to draw.
+   * @returns {void}
+   * @carbon
+   */
+  RenderSortedBatches(list, techniqueName)
+  {
+    if (list.length === 0) return;
+
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Direct drawing");
+    // cpp:545-547: Carbon's platforms other than Metal mark the walk, ours among them.
+    GPU_REGION(this, "Direct drawing");
+    try
+    {
+      // Carbon's pointer array into m_perObjectConstantBuffers (cpp:588-592); ours holds the same objects.
+      const buffers = this._perObjectConstantBuffers;
+      for (let i = 0; i < list.length; i += list[i].groupCount)
+      {
+        this.RenderBatchGroup(list, i, techniqueName, buffers);
+      }
+    }
+    finally
+    {
+      GPU_REGION_END(this);
+      TelemetryZone.end(zone);
+    }
+  }
+
+  /**
+   * Carbon RenderBatchGroup (Tr2RenderContext.cpp:460-535): draws one run of binnable batches. The leader's
+   * rendering mode and geometry are bound once and each pass's state once per pass; each batch then applies its
+   * material and per-object data and draws.
+   *
+   * @adapted takes the vector and the leader's index, where Carbon takes an iterator. Per-object data that is not a
+   *   Tr2PerObjectData uploads through the static form, and bones go to the bone block, as in RenderBatchesInOrder.
+   *   In wireframe view each batch is submitted with its own edge indices, since no browser backend has a fill mode.
+   * @param {Array<Tr2RenderBatch>} list The finalized batches.
+   * @param {number} start The group leader's index.
+   * @param {string} techniqueName The technique to draw.
+   * @param {Array<Tr2ConstantBufferAL>} buffers The per-object constant buffers.
+   * @returns {void}
+   * @carbon
+   */
+  RenderBatchGroup(list, start, techniqueName, buffers)
+  {
+    const first = list[start];
+    const end = start + first.groupCount;
+
+    if (first.renderingMode !== RenderingMode.RM_ANY)
+    {
+      this._esm.ApplyStandardStates(first.renderingMode);
+    }
+
+    const shader = first.shader;
+    const technique = shader.GetTechniqueIndex(techniqueName);
+    if (technique < 0) return;
+    const passCount = shader.GetPassCount(technique);
+    if (passCount === 0) return;
+
+    const zone = TelemetryZone.begin(TrinityTelemetryCategory(), first.material.GetEffectPathName());
+    const shaderMask = shader.GetShaderTypeMask(technique);
+
+    this._esm.ApplyVertexDeclaration(first.vertexDeclaration);
+    if (first.vertexStreams[0]) this._esm.ApplyStreamSource(0, first.vertexStreams[0], 0, first.stride[0]);
+    if (first.vertexStreams[1]) this._esm.ApplyStreamSource(1, first.vertexStreams[1], 0, first.stride[1]);
+    if (first.indexBuffer) this._esm.ApplyIndexBuffer__Stride(first.indexBuffer, first.indexStride);
+
+    const wireframe = this._esm.IsWireframeRendering();
+    for (let passIndex = 0; passIndex < passCount; passIndex++)
+    {
+      shader.ApplyAllStateForPass(technique, passIndex, this);
+
+      for (let i = start; i < end; i++)
+      {
+        const batch = list[i];
+        batch.material.ApplyMaterialDataForPass(technique, passIndex, this);
+        if (batch.objectData)
+        {
+          const objectData = BeClasses.DynamicCast(batch.objectData, Tr2PerObjectData);
+          if (objectData) objectData.SetPerObjectDataToDevice(buffers, shaderMask, this);
+          else Tr2PerObjectData.setPerObjectDataToDevice(batch.objectData, buffers, shaderMask, this);
+          this._ApplyBoneBlock(batch.objectData);
+        }
+        if (!wireframe) this.SetTopology(batch.topology);
+
+        Tr2GpuProfiler.GetProfiler().Begin(batch.material, Tr2RenderContextBase._GetPassName(passIndex), this);
+        if (wireframe)
+        {
+          this.SubmitGeometry(batch);
+        }
+        else if (first.indexBuffer)
+        {
+          this.DrawIndexedInstanced(batch.indexCountPerInstance, batch.instanceCount, batch.startIndexLocation, batch.baseVertexLocation, batch.startInstanceLocation);
+        }
+        else
+        {
+          this.DrawInstanced(batch.indexCountPerInstance, batch.instanceCount, batch.startIndexLocation, batch.startInstanceLocation);
+        }
+        Tr2GpuProfiler.GetProfiler().End(this);
+      }
+      batchCount.Add(first.groupCount);
+      batchNormalDraws.Add(first.groupCount);
+    }
+    TelemetryZone.end(zone);
   }
 
   /**

@@ -117,9 +117,9 @@ test('source provenance selects CMF exact versus Granny prefix picking names',t=
 test('ordinary, solid and dedicated picking batches issue native indexed ranges through AL',t=>{
  const {context,draws,effect}=setup(t,()=>geometry([mesh('picking'),mesh('visible',10)])),p=make();p.effect=p.pickEffect=effect;
  const pod=p.GetPerObjectData({Allocate:Constructor=>new Constructor(),Alloc:name=>RawData.create(name)});
- const wire=batches(p,OPAQUE,pod)[0];assert.equal(wire.topology,Topology.TOP_LINES);context.RenderBatches({GetBatches:()=>[wire]});
- p.renderSolid=true;const solid=batches(p,OPAQUE,pod)[0];assert.equal(solid.topology,Topology.TOP_TRIANGLES);context.RenderBatches({GetBatches:()=>[solid]});
- const pick=batches(p,PICKING,pod)[0];context.RenderBatches({GetBatches:()=>[pick]});
+ const wire=batches(p,OPAQUE,pod)[0];assert.equal(wire.topology,Topology.TOP_LINES);context.RenderBatches({IsChainedByEffect:()=>false,GetBatches:()=>[wire]});
+ p.renderSolid=true;const solid=batches(p,OPAQUE,pod)[0];assert.equal(solid.topology,Topology.TOP_TRIANGLES);context.RenderBatches({IsChainedByEffect:()=>false,GetBatches:()=>[solid]});
+ const pick=batches(p,PICKING,pod)[0];context.RenderBatches({IsChainedByEffect:()=>false,GetBatches:()=>[pick]});
  assert.deepEqual(draws.map(x=>x.slice(0,3)),[[6,1,0],[3,1,0],[3,1,3]]);
  assert.equal(batches(p,TriBatchType.TRIBATCHTYPE_TRANSPARENT).length,0);
  const selected=[];p.GetPickingBatches({Commit:b=>selected.push(b)},Tr2PickType.PICK_TYPE_PICKING|Tr2PickType.PICK_TYPE_OPAQUE,pod);assert.equal(selected.length,2);
@@ -151,7 +151,7 @@ test('allocation failure remains visible and device preparation can retry',t=>{
 test('real Granny asset produces initialized vertices and a submitted draw', {skip:!process.env.CJS_PLACEABLE_GEOMETRY},t=>{
  const r=new TriGeometryRes();r.ReadGrannyFile(readFileSync(process.env.CJS_PLACEABLE_GEOMETRY));prepareResourceFixture(r);
  const {context,draws,effect}=setup(t,()=>r),p=make();p.effect=effect;assert.equal(r.IsUsingCMF(),false);assert.ok(p._points.length);assert.ok(p._primitiveCount);
- context.RenderBatches({GetBatches:()=>batches(p)});assert.equal(draws.length,1);assert.equal(draws[0][0],p._primitiveCount*6);
+ context.RenderBatches({IsChainedByEffect:()=>false,GetBatches:()=>batches(p)});assert.equal(draws.length,1);assert.equal(draws[0][0],p._primitiveCount*6);
 });
 
 test('promotion leaves one maintained class and retains registered schema fields',()=>{

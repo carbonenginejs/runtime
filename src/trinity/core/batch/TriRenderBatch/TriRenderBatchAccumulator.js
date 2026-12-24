@@ -3,10 +3,9 @@ import { type, meta } from "#schema";
 import { DefaultKeyGenerator } from "./DefaultKeyGenerator.js";
 import { RenderBatchSortType } from "../../../generated/trinityCore/enums.js";
 //
-// GPU-free render-batch accumulator: collects committed batches into two vectors
-// (GDPR-eligible and plain), then sorts / group-counts them on Finalize. The
-// engine adapter reads GetGdprBatches()/GetBatches()/IsChainedByEffect() from a
-// finalized accumulator and issues the actual draws.
+// Render-batch accumulator: collects committed batches into two vectors
+// (GDPR-eligible and plain), then sorts / group-counts them on Finalize.
+// Tr2RenderContextBase.RenderBatches draws a finalized one.
 import { RenderingMode } from "#consts/graphics";
 import { Topology } from "#consts/render-context";
 

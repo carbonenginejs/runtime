@@ -87,7 +87,7 @@ test("cold instanced mesh merges declarations and preserves suballocation/instan
   const batches=collect(mesh,[area]);assert.equal(batches.length,1);assert.equal(lod.allocationsValid,true,"cold base realized before stream1 binding");
   const b=batches[0];assert.equal(b.vertexStreams[1],data.buffer);assert.equal(b.instanceCount,2);assert.equal(b.startInstanceLocation,3);
   assert.ok(b.baseVertexLocation>0);assert.equal(b.startIndexLocation,lod.indexAllocation.GetStartIndex()+3);
-  context.RenderBatches({GetBatches:()=>batches});assert.deepEqual(draws.at(-1),[3,2,b.startIndexLocation,b.baseVertexLocation,3]);
+  context.RenderBatches({IsChainedByEffect:()=>false,GetBatches:()=>batches});assert.deepEqual(draws.at(-1),[3,2,b.startIndexLocation,b.baseVertexLocation,3]);
   assert.equal(b.vertexStreams[1],data.buffer,"SubmitGeometry does not erase the instance stream");
   const reversed=collect(mesh,[area],true)[0];
   assert.equal(reversed.startIndexLocation,lod.reversedIndexAllocation.GetStartIndex());
@@ -144,7 +144,7 @@ test("real green Crisis smoke on two hulls reaches a nonzero instanced stub draw
         if (!zapDraw && zap.particleSystems[0].aliveCount>0) {
           const system=zap.particleSystems[0];system.UpdateViewDependentData(null,mat4.create());zap._isVisible=true;zap.GetRenderables([]);
           const batches=[];zap.GetBatches({Commit(b){batches.push(b);return true;}},TriBatchType.TRIBATCHTYPE_ADDITIVE,null);
-          assert.ok(batches.length>0);const before=draws.length;context.RenderBatches({GetBatches:()=>batches});
+          assert.ok(batches.length>0);const before=draws.length;context.RenderBatches({IsChainedByEffect:()=>false,GetBatches:()=>batches});
           assert.ok(draws.length>before);zapDraw=draws.at(-1);
           assert.equal(zapDraw[1],system.aliveCount,"real CPU zap live count reaches DrawIndexedInstanced");
         }
@@ -165,7 +165,7 @@ test("real green Crisis smoke on two hulls reaches a nonzero instanced stub draw
     p.UpdateViewDependentData(null,mat4.create());child._isVisible=true;child.GetRenderables([]);
     const batches=[];child.GetBatches({Commit(b){batches.push(b);return true;}},TriBatchType.TRIBATCHTYPE_TRANSPARENT,null);
     assert.equal(batches.length,1);assert.equal(batches[0].instanceCount,p.aliveCount);assert.equal(batches[0].vertexStreams[1],p.GetGpuBuffer());
-    const before=draws.length;context.RenderBatches({GetBatches:()=>batches});assert.equal(draws.length,before+1);
+    const before=draws.length;context.RenderBatches({IsChainedByEffect:()=>false,GetBatches:()=>batches});assert.equal(draws.length,before+1);
     assert.ok(draws.at(-1)[0]>0&&draws.at(-1)[1]>0,"actual nonzero DrawIndexedInstanced on stub AL");
     t.diagnostic(JSON.stringify({file,child:child.name,colors:Array.from(color.value),draw:draws.at(-1)}));
   }
@@ -233,7 +233,7 @@ test("cold geometry providers bind aligned uploaded data for assigned and loaded
     assert.ok(uploads.some(upload=>upload.buffer===data.buffer && upload.args.some(value=>ArrayBuffer.isView(value) && value.byteLength===48 && new Float32Array(value.buffer,value.byteOffset,12)[3]===1)),"authored positions reach the AL upload");
     const definition=Tr2EffectStateManager.getVertexDeclarationElements(mesh.GetVertexDeclaration());
     assert.equal(definition[1].stream,1);assert.equal(definition[1].usageIndex,8);assert.equal(definition[1].instanceStepRate,1);
-    context.RenderBatches({GetBatches:()=>batches});assert.equal(draws.at(-1)[1],4);
+    context.RenderBatches({IsChainedByEffect:()=>false,GetBatches:()=>batches});assert.equal(draws.at(-1)[1],4);
     const bounds=provider.GetInstanceBufferBoundingBox(0,{min:new Float32Array(3),max:new Float32Array(3)});assert.deepEqual(Array.from(bounds.min),[-2,-3,-4]);
     bounds.min[0]=100;assert.equal(payload.bounds.min[0],-2,"value-returned bounds do not mutate geometry");
     assert.deepEqual(provider.GetInstanceData(42),{buffer:null,offset:0,stride:0,count:0});
@@ -253,7 +253,7 @@ test("requested cold instance LOD draws without preparing a broken full-detail L
   assert.equal(mesh.GetBatches({Commit(b){batches.push(b);return true;}},[area],null,10),true);
   const data=provider.GetInstanceData(0,10);assert.equal(data.count,2);
   assert.equal(provider.GetMeshLod__LodIndex(0,0).allocationsValid,false,"LOD0 is not needed for an LOD1 draw");
-  context.RenderBatches({GetBatches:()=>batches});assert.equal(draws.at(-1)[1],2);
+  context.RenderBatches({IsChainedByEffect:()=>false,GetBatches:()=>batches});assert.equal(draws.at(-1)[1],2);
   assert.ok(uploads.some(upload=>upload.buffer===data.buffer && upload.args.some(value=>ArrayBuffer.isView(value) && value.byteLength===24 && new Float32Array(value.buffer,value.byteOffset,6)[0]===8)));
 });
 
@@ -277,7 +277,7 @@ test("real Mabebu traffic geometry hydrates and submits nonzero instances from w
     for(const area of mesh.additiveAreas)area.SetMaterial(material);
     const batches=collect(mesh,mesh.additiveAreas);
     assert.ok(batches.length>0);const before=draws.length;
-    context.RenderBatches({GetBatches:()=>batches});assert.ok(draws.length>before);
+    context.RenderBatches({IsChainedByEffect:()=>false,GetBatches:()=>batches});assert.ok(draws.length>before);
     assert.ok(draws.at(-1)[0]>0&&draws.at(-1)[1]>0);
     t.diagnostic(JSON.stringify({warm,draw:draws.at(-1),stride:provider.GetInstanceData().stride}));
   }
@@ -353,7 +353,7 @@ test("real angde1 and angbc2 warp electricity draws repeatedly while kill lightn
           system.UpdateViewDependentData(null,mat4.create());owner._isVisible=true;owner.GetRenderables([]);
           const batches=[];owner.GetBatches({Commit(batch){batches.push(batch);return true;}},TriBatchType.TRIBATCHTYPE_ADDITIVE,null);
           assert.ok(batches.length>0,file+":"+owner.name);
-          const before=draws.length;context.RenderBatches({GetBatches:()=>batches});assert.ok(draws.length>before);
+          const before=draws.length;context.RenderBatches({IsChainedByEffect:()=>false,GetBatches:()=>batches});assert.ok(draws.length>before);
           assert.ok(draws.at(-1)[0]>0);assert.equal(draws.at(-1)[1],system.aliveCount);
           row.draws.add(cycle);
         }
@@ -394,7 +394,7 @@ test("runtime instance streams upload, merge native semantics, update and releas
   const declaration=Tr2EffectStateManager.getVertexDeclarationElements(mesh.GetVertexDeclaration());
   assert.deepEqual(declaration.slice(1).map(item=>item.usageIndex),[8,9,10,11,12,13,14]);
   const batches=collect(mesh,[area]);assert.equal(batches.length,1);
-  context.RenderBatches({GetBatches:()=>batches});
+  context.RenderBatches({IsChainedByEffect:()=>false,GetBatches:()=>batches});
   assert.equal(draws.at(-1)[1],2);
   assert.equal(batches[0].vertexStreams[1],data.buffer);
   assert.equal(batches[0].startInstanceLocation,data.offset/data.stride);
@@ -439,7 +439,7 @@ test("real Deathless layout runtime instances reach draw submission", {
     mesh.SetGeometryRes(geometry());mesh.SetInstanceGeometryRes(provider);
     assert.ok(provider.count>0,authored.geometryResPath);
     const batches=collect(mesh,[area]);assert.equal(batches.length,1,authored.geometryResPath);
-    context.RenderBatches({GetBatches:()=>batches});
+    context.RenderBatches({IsChainedByEffect:()=>false,GetBatches:()=>batches});
     assert.equal(draws.at(-1)[1],provider.count);
     instances+=provider.count;
     provider.Destruct();mesh.Destruct();

@@ -276,7 +276,7 @@ test("Wod model batches preserve authored order, transparent distance order, vis
   let batches = []; const collector = { Commit(batch) { batches.push(new Tr2RenderBatch().Copy(batch)); return true; } };
   resource.GetBatches(collector, TriBatchType.TRIBATCHTYPE_OPAQUE, matrix, null);
   assert.equal(batches.length, 2); assert.equal(batches[0].geometrySource.geometry, near.geometry); assert.equal(batches[1].geometrySource.geometry, far.geometry);
-  context.RenderBatches({ GetBatches: () => batches }); assert.equal(draws.length, 2); assert.equal(draws[0][0], 3);
+  context.RenderBatches({ IsChainedByEffect: () => false, GetBatches: () => batches }); assert.equal(draws.length, 2); assert.equal(draws[0][0], 3);
   batches = []; resource.GetBatches(collector, TriBatchType.TRIBATCHTYPE_TRANSPARENT, matrix, null);
   assert.equal(batches[0].geometrySource.geometry, far.geometry); assert.equal(batches[1].geometrySource.geometry, near.geometry);
   far.transparentAreas[0].display = false; failResourceFixture(near.geometry, new Error("fixture failure"));
@@ -290,7 +290,7 @@ test("real Granny geometry passes through Wod model to a headless indexed draw",
   const item = new Tr2Mesh(), area = new Tr2MeshArea(), model = new Tr2Model(), wod = new WodPlaceableRes();
   item.SetGeometryRes(resource); area.SetMaterial(material); item.opaqueAreas.push(area); model.AddMesh(item); wod.visualModel = model;
   const batches = []; wod.GetBatches({ Commit(batch) { batches.push(new Tr2RenderBatch().Copy(batch)); return true; } }, TriBatchType.TRIBATCHTYPE_OPAQUE, mat4.create(), null);
-  assert.ok(batches.length > 0); context.RenderBatches({ GetBatches: () => batches }); assert.ok(draws.some(args => args[0] > 0));
+  assert.ok(batches.length > 0); context.RenderBatches({ IsChainedByEffect: () => false, GetBatches: () => batches }); assert.ok(draws.some(args => args[0] > 0));
 });
 
 test("model integer-zero overload selects LOD index zero even when screen-size-zero selects the coarse LOD", t =>
@@ -308,6 +308,6 @@ test("model integer-zero overload selects LOD index zero even when screen-size-z
   assert.equal(resource.GetMeshLod__ScreenSize(0, 0), coarseLod);
   const batches = []; model.GetBatches({ Commit(batch) { batches.push(batch); return true; } }, TriBatchType.TRIBATCHTYPE_OPAQUE, mat4.create(), null);
   assert.equal(batches.length, 1); assert.equal(batches[0].geometrySource.lod === fineLod, true, "native int overload must choose the fine LOD");
-  context.RenderBatches({ GetBatches: () => batches }); assert.equal(draws[0][0], 6);
+  context.RenderBatches({ IsChainedByEffect: () => false, GetBatches: () => batches }); assert.equal(draws[0][0], 6);
   assert.equal(coarseLod.allocationsValid, false, "unused coarse LOD should not be allocated");
 });

@@ -168,7 +168,7 @@ test('native instance aliases and mesh-zero LOD survive resource release and ind
   const batches=collect(c);assert.equal(batches.length,1);const b=batches[0];
   assert.equal(b.geometrySource.meshIndex,0);assert.equal(b.geometrySource.lod,g.GetMeshLod__LodIndex(0,0));assert.equal(b.instanceCount,4);
   assert.equal(b.vertexStreams[1],c._vertexBuffer);assert.equal(b.stride[1],48);
-  context.RenderBatches({GetBatches:()=>batches});assert.equal(draws.length,1);assert.equal(draws[0][0],3);assert.equal(draws[0][1],4);
+  context.RenderBatches({IsChainedByEffect:()=>false,GetBatches:()=>batches});assert.equal(draws.length,1);assert.equal(draws[0][0],3);assert.equal(draws[0][1],4);
   assert.equal(b.vertexStreams[1],c._vertexBuffer,'submission preserves the instance stream');
   const cdata=c._instanceCursor;
   near([cdata.view.getFloat32(12,true),cdata.view.getFloat32(28,true),cdata.view.getFloat32(44,true)],[Math.SQRT2,0,Math.SQRT2]);
@@ -218,7 +218,7 @@ test('idle line-set storage recovers through batch use and the normal update',t=
   assert.equal(collect(c).length,0);TriDevice.resources._PreparePendingResources();update(c);
   const batches=collect(c);assert.equal(batches.length,1);assert.equal(c._vertexBuffer,buffer);assert.equal(buffer.IsValid(),true);
   assert.deepEqual(Array.from(new Uint8Array(c._instanceCursor.view.buffer,c._instanceCursor.view.byteOffset,c._totalObjectCount*48)),original);
-  context.RenderBatches({GetBatches:()=>batches});assert.equal(draws.at(-1)[1],4);
+  context.RenderBatches({IsChainedByEffect:()=>false,GetBatches:()=>batches});assert.equal(draws.at(-1)[1],4);
   c.Destruct();
 });
 
@@ -260,7 +260,7 @@ test('real deathless layout child line sets hydrate and produce nonzero instance
     // material isolate owner instancing from external shader/geometry loading.
     mesh(c,material);c.Initialize();update(c);const renderables=[];c.GetRenderables(renderables);assert.ok(renderables.includes(c));
     const batches=collect(c);assert.equal(batches.length,1);assert.ok(c._totalObjectCount>0);points+=c._totalObjectCount;
-    context.RenderBatches({GetBatches:()=>batches});c.renderType=originalMode;
+    context.RenderBatches({IsChainedByEffect:()=>false,GetBatches:()=>batches});c.renderType=originalMode;
   }
   assert.equal(draws.length,20);assert.ok(points>100);assert.equal(draws.reduce((n,d)=>n+d[1],0),points);
   t.diagnostic(`${found.length} authored line owners, ${points} instance records, ${draws.length} headless draws`);

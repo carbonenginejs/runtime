@@ -498,8 +498,8 @@ test("real packed turret shader receives native instance IDs and final opaque/sh
   const lod=resource.GetMeshLod__LodIndex(0,0),batch=committed[0];
   const expected=[5760,2,lod.indexAllocation.GetStartIndex(),lod.vertexAllocation.GetOffset()/lod.vertexAllocation.GetStride(),set._instanceBuffer.GetOffset()/4];
   assert.ok(expected[2]>0&&expected[3]>0&&expected[4]>0,"all shared offsets are nonzero");
-  assert.equal(batch.geometrySource,null);context.RenderBatches({GetBatches:()=>[batch]});assert.deepEqual(draws.at(-1),expected);
-  assert.equal(set.GetShadowBatches(accumulator,pod,-12345),true);context.RenderBatches({GetBatches:()=>[committed.at(-1)]},"Shadow");assert.deepEqual(draws.at(-1),expected);
+  assert.equal(batch.geometrySource,null);context.RenderBatches({IsChainedByEffect:()=>false,GetBatches:()=>[batch]});assert.deepEqual(draws.at(-1),expected);
+  assert.equal(set.GetShadowBatches(accumulator,pod,-12345),true);context.RenderBatches({IsChainedByEffect:()=>false,GetBatches:()=>[committed.at(-1)]},"Shadow");assert.deepEqual(draws.at(-1),expected);
   assert.equal(set.GetBatches(accumulator,TriBatchType.TRIBATCHTYPE_ADDITIVE,pod),false);
   set.display=false;assert.equal(set.GetBatches(accumulator,TriBatchType.TRIBATCHTYPE_OPAQUE,pod),false);assert.equal(set.GetShadowBatches(accumulator,pod,100),false);set.GetRenderables([]);assert.equal(set._parentShLighting,null);set.display=true;
   set.visibleCount=0;assert.equal(set.GetShadowBatches(accumulator,pod,100),false);set.visibleCount=2;

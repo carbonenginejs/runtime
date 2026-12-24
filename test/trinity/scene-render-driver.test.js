@@ -151,10 +151,10 @@ function batchManager(calls)
 {
   // Real enough for Trinity's own walk to run over them and draw nothing.
   const accumulators = new Map([
-    [ OPAQUE, { id: "opaque", GetBatches: () => [], GetGdprBatches: () => [] } ],
-    [ DECAL, { id: "decal", GetBatches: () => [], GetGdprBatches: () => [] } ],
-    [ TriBatchType.TRIBATCHTYPE_TRANSPARENT, { id: "transparent", GetBatches: () => [] } ],
-    [ TriBatchType.TRIBATCHTYPE_ADDITIVE, { id: "additive", GetBatches: () => [] } ]
+    [ OPAQUE, { id: "opaque", IsChainedByEffect: () => false, GetBatches: () => [], GetGdprBatches: () => [] } ],
+    [ DECAL, { id: "decal", IsChainedByEffect: () => false, GetBatches: () => [], GetGdprBatches: () => [] } ],
+    [ TriBatchType.TRIBATCHTYPE_TRANSPARENT, { id: "transparent", IsChainedByEffect: () => false, GetBatches: () => [] } ],
+    [ TriBatchType.TRIBATCHTYPE_ADDITIVE, { id: "additive", IsChainedByEffect: () => false, GetBatches: () => [] } ]
   ]);
 
   return {
@@ -365,10 +365,10 @@ test("transparent then additive follow the opaque family, under RM_ALPHA and RM_
   const { context, calls } = recordingContext();
   const driver = driverOver([]);
   const accumulators = new Map([
-    [ OPAQUE, { id: "opaque", GetBatches: () => [], GetGdprBatches: () => [] } ],
-    [ DECAL, { id: "decal", GetBatches: () => [], GetGdprBatches: () => [] } ],
-    [ TriBatchType.TRIBATCHTYPE_TRANSPARENT, { id: "transparent", GetBatches: () => [] } ],
-    [ TriBatchType.TRIBATCHTYPE_ADDITIVE, { id: "additive", GetBatches: () => [] } ]
+    [ OPAQUE, { id: "opaque", IsChainedByEffect: () => false, GetBatches: () => [], GetGdprBatches: () => [] } ],
+    [ DECAL, { id: "decal", IsChainedByEffect: () => false, GetBatches: () => [], GetGdprBatches: () => [] } ],
+    [ TriBatchType.TRIBATCHTYPE_TRANSPARENT, { id: "transparent", IsChainedByEffect: () => false, GetBatches: () => [] } ],
+    [ TriBatchType.TRIBATCHTYPE_ADDITIVE, { id: "additive", IsChainedByEffect: () => false, GetBatches: () => [] } ]
   ]);
   driver.SetBatchManager({ Collect() {}, GetBatchMap: () => ({ accumulators, GetAccumulator: type => accumulators.get(type) ?? null, Finalize() {} }) });
 
@@ -440,9 +440,9 @@ test("the subsurface scattering takes the opaque then the decal batches, with th
   // A body in the opaque list and a head in the decal list; neither effect has an SSSSS technique here, so the
   // frame takes no opaque copy and the stand-ins are never drawn.
   const shader = { GetTechniqueIndex: () => -1 };
-  const opaque = { GetBatches: () => [ { id: "body", shader } ], GetGdprBatches: () => [] };
-  const decal = { GetBatches: () => [ { id: "head", shader } ], GetGdprBatches: () => [] };
-  const lists = new Map([ [ OPAQUE, opaque ], [ TriBatchType.TRIBATCHTYPE_DECAL, decal ], [ TriBatchType.TRIBATCHTYPE_TRANSPARENT, { GetBatches: () => [] } ], [ TriBatchType.TRIBATCHTYPE_ADDITIVE, { GetBatches: () => [] } ] ]);
+  const opaque = { IsChainedByEffect: () => false, GetBatches: () => [ { id: "body", shader } ], GetGdprBatches: () => [] };
+  const decal = { IsChainedByEffect: () => false, GetBatches: () => [ { id: "head", shader } ], GetGdprBatches: () => [] };
+  const lists = new Map([ [ OPAQUE, opaque ], [ TriBatchType.TRIBATCHTYPE_DECAL, decal ], [ TriBatchType.TRIBATCHTYPE_TRANSPARENT, { IsChainedByEffect: () => false, GetBatches: () => [] } ], [ TriBatchType.TRIBATCHTYPE_ADDITIVE, { IsChainedByEffect: () => false, GetBatches: () => [] } ] ]);
 
   driver.SetBatchManager({ Collect() {}, GetBatchMap: () => ({ accumulators: lists, GetAccumulator: type => lists.get(type) ?? null, Finalize() {} }) });
   context.RenderBatchesInOrder = () => 0;
@@ -473,8 +473,8 @@ test("the main view's skin scattering picks the scene Tr2SSSSS, our skin scatter
   const target = StubTarget();
   const runs = [];
   const shader = { GetTechniqueIndex: () => -1 };
-  const opaque = { GetBatches: () => [ { id: "body", shader } ], GetGdprBatches: () => [] };
-  const lists = new Map([ [ OPAQUE, opaque ], [ DECAL, { GetBatches: () => [], GetGdprBatches: () => [] } ], [ TriBatchType.TRIBATCHTYPE_TRANSPARENT, { GetBatches: () => [] } ], [ TriBatchType.TRIBATCHTYPE_ADDITIVE, { GetBatches: () => [] } ] ]);
+  const opaque = { IsChainedByEffect: () => false, GetBatches: () => [ { id: "body", shader } ], GetGdprBatches: () => [] };
+  const lists = new Map([ [ OPAQUE, opaque ], [ DECAL, { IsChainedByEffect: () => false, GetBatches: () => [], GetGdprBatches: () => [] } ], [ TriBatchType.TRIBATCHTYPE_TRANSPARENT, { IsChainedByEffect: () => false, GetBatches: () => [] } ], [ TriBatchType.TRIBATCHTYPE_ADDITIVE, { IsChainedByEffect: () => false, GetBatches: () => [] } ] ]);
   driver.SetBatchManager({ Collect() {}, GetBatchMap: () => ({ accumulators: lists, GetAccumulator: type => lists.get(type) ?? null, Finalize() {} }) });
   context.RenderBatchesInOrder = () => 0;
   t.mock.method(driver.scene.subSurfaceScattering, "SetupScreenSpaceSubSurfaceScattering", () => runs.push("Tr2SSSSS"));
@@ -521,10 +521,10 @@ function depthOfFieldFrame(t, transparentDepth)
   const bound = () => context.GetRenderTarget(0).TrinityALImpl_GetObject();
 
   const accumulators = new Map([
-    [ OPAQUE, { id: "opaque", GetBatches: () => [], GetGdprBatches: () => [] } ],
-    [ DECAL, { id: "decal", GetBatches: () => [], GetGdprBatches: () => [] } ],
-    [ TriBatchType.TRIBATCHTYPE_TRANSPARENT, { id: "transparent", GetBatches: () => [], GetBatchCount: () => 1 } ],
-    [ TriBatchType.TRIBATCHTYPE_ADDITIVE, { id: "additive", GetBatches: () => [], GetBatchCount: () => 1 } ]
+    [ OPAQUE, { id: "opaque", IsChainedByEffect: () => false, GetBatches: () => [], GetGdprBatches: () => [] } ],
+    [ DECAL, { id: "decal", IsChainedByEffect: () => false, GetBatches: () => [], GetGdprBatches: () => [] } ],
+    [ TriBatchType.TRIBATCHTYPE_TRANSPARENT, { id: "transparent", IsChainedByEffect: () => false, GetBatches: () => [], GetBatchCount: () => 1 } ],
+    [ TriBatchType.TRIBATCHTYPE_ADDITIVE, { id: "additive", IsChainedByEffect: () => false, GetBatches: () => [], GetBatchCount: () => 1 } ]
   ]);
   driver.SetBatchManager({ Collect() {}, GetBatchMap: () => ({ accumulators, GetAccumulator: type => accumulators.get(type) ?? null, Finalize() {} }) });
 

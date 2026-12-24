@@ -51,7 +51,7 @@ test("line GPU picking draws dedicated triangles and otherwise falls back to vis
   const [pick,visible]=batches(s,Tr2PickType.PICK_TYPE_PICKING|Tr2PickType.PICK_TYPE_OPAQUE);
   assert.equal(pick.topology,Topology.TOP_TRIANGLES);assert.equal(pick.stride[0],12);assert.equal(pick.vertexStreams[0],s.pickingVertexBuffer);
   assert.equal(visible.topology,Topology.TOP_LINES);assert.equal(visible.stride[0],28);
-  context.RenderBatches({GetBatches:()=>[pick]});context.RenderBatches({GetBatches:()=>[visible]});
+  context.RenderBatches({IsChainedByEffect:()=>false,GetBatches:()=>[pick]});context.RenderBatches({IsChainedByEffect:()=>false,GetBatches:()=>[visible]});
   assert.deepEqual(draws,[[3,1,0,0],[2,1,0,0]]);
   assert.equal(batches(s,Tr2PickType.PICK_TYPE_TRANSPARENT).length,0);
   s.ClearLines();s.SubmitChanges();assert.equal(batches(s,Tr2PickType.PICK_TYPE_PICKING).length,0,"native gate requires visible storage too");
@@ -63,7 +63,7 @@ test("solid submission uploads native normals/colors and emits nonindexed triang
   assert.deepEqual(floats(maps,s._vertexBuffer),[0,0,0,-0,0,1,...red,6,0,0,-0,0,1,...green,0,3,0,-0,0,1,...blue]);
   assert.deepEqual([...s.boundingSphere.slice(0,3)],[2,1,0]);assert.ok(Math.abs(s.boundingSphere[3]-Math.sqrt(17))<1e-5);
   const [batch]=batches(s);assert.equal(batch.stride[0],40);assert.equal(batch.topology,Topology.TOP_TRIANGLES);
-  context.RenderBatches({GetBatches:()=>[batch]});assert.deepEqual(draws,[[3,1,0,0]]);
+  context.RenderBatches({IsChainedByEffect:()=>false,GetBatches:()=>[batch]});assert.deepEqual(draws,[[3,1,0,0]]);
   const pick=batches(s,Tr2PickType.PICK_TYPE_PICKING)[0];assert.equal(pick.vertexStreams[0],s._vertexBuffer);
 });
 

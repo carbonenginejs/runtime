@@ -125,7 +125,7 @@ test('line batch categories dispatch real nonindexed draws and camera depth uses
   assert.equal(collect(lines,TriBatchType.TRIBATCHTYPE_OPAQUE).length,0);assert.equal(collect(lines,TriBatchType.TRIBATCHTYPE_ADDITIVE).length,0);
   lines.SetAdditiveFlag(true);assert.equal(collect(lines).length,0);assert.equal(collect(lines,TriBatchType.TRIBATCHTYPE_ADDITIVE).length,1);
   const picking=collect(lines,TriBatchType.TRIBATCHTYPE_PICKING);assert.equal(picking.length,1);
-  context.RenderBatches({GetBatches:()=>picking});assert.equal(draws.length,1);assert.deepEqual(draws[0].slice(0,4),[6,1,0,0]);
+  context.RenderBatches({IsChainedByEffect:()=>false,GetBatches:()=>picking});assert.equal(draws.length,1);assert.deepEqual(draws[0].slice(0,4),[6,1,0,0]);
   lines.display=false;assert.equal(collect(lines,TriBatchType.TRIBATCHTYPE_PICKING).length,0);lines.display=true;
   Tr2Renderer.SetProjectionTransform(mat4.perspective(mat4.create(),Math.PI/3,1.5,1,100));Tr2Renderer.SetViewTransform(mat4.create());
   // Carbon packs the depth from the local centre (cpp:1122-1124); the port fixes Carbon known defect CE-464 and uses

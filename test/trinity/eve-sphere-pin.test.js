@@ -120,7 +120,7 @@ test('selected sphere triangles submit through AL with separate native VS and PS
   const bindings=[],bind=context.SetConstants.bind(context);
   t.mock.method(context,'SetConstants',(buffer,stage,register)=>{bindings.push({buffer,stage,register});return bind(buffer,stage,register);});
   const batches=collect(p,pod);assert.equal(batches.length,1);assert.equal(batches[0].indexBuffer,p._indexBuffer);
-  context.RenderBatches({GetBatches:()=>batches});assert.equal(draws.length,1);assert.deepEqual(draws[0].slice(0,3),[3,1,0]);
+  context.RenderBatches({IsChainedByEffect:()=>false,GetBatches:()=>batches});assert.equal(draws.length,1);assert.deepEqual(draws[0].slice(0,3),[3,1,0]);
   assert.ok(bindings.some(b=>b.stage===0&&b.register===3));assert.ok(bindings.some(b=>b.stage===1&&b.register===4));
   assert.equal(collect(p,null,TriBatchType.TRIBATCHTYPE_OPAQUE).length,0);
   assert.equal(collect(p,null,TriBatchType.TRIBATCHTYPE_PICKING).length,1);p.enablePicking=false;assert.equal(collect(p,null,TriBatchType.TRIBATCHTYPE_PICKING).length,0);
@@ -153,7 +153,7 @@ test('idle pin indices recover on the same handle through batch use and update',
   assert.equal(collect(p).length,0);TriDevice.resources._PreparePendingResources();p.UpdateSyncronous({});
   const batches=collect(p);assert.equal(batches.length,1);assert.equal(p._indexBuffer,buffer);assert.equal(buffer.IsValid(),true);
   assert.equal(p._tree,tree);assert.equal(p.primitiveCount,1);assert.equal(p._rebuildIndices,0);
-  context.RenderBatches({GetBatches:()=>batches});assert.deepEqual(draws.at(-1).slice(0,3),[3,1,0]);
+  context.RenderBatches({IsChainedByEffect:()=>false,GetBatches:()=>batches});assert.deepEqual(draws.at(-1).slice(0,3),[3,1,0]);
   p.Destruct();p.Destruct();
 });
 

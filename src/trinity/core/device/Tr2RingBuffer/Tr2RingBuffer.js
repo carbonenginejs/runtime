@@ -406,8 +406,10 @@ export class Tr2RingBuffer extends ITr2GpuBuffer
       this._lockedRegions.push({ frame: this._frame, tail: region.offset + region.size });
     }
 
-    this._dirtyRegions[0] = { offset: this.head, size: 0 };
-    this._dirtyRegions[1] = { offset: 0, size: 0 };
+    this._dirtyRegions[0].offset = this.head;
+    this._dirtyRegions[0].size = 0;
+    this._dirtyRegions[1].offset = 0;
+    this._dirtyRegions[1].size = 0;
   }
 
   /**

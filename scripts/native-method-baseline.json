@@ -488,11 +488,6 @@
     "Join",
     "PrepareParallelContext"
   ],
-  "Tr2RenderContextBase": [
-    "RenderBatchGroup",
-    "RenderGdprBatches",
-    "RenderSortedBatches"
-  ],
   "Tr2Renderer": [
     "AddMipLevelSkipExclusionDirectory",
     "DisableFallbackTextureDebugging",

@@ -52,7 +52,7 @@ function batchOf(shader, material)
   return batch;
 }
 
-const accumulatorOf = batches => ({ GetBatches: () => batches });
+const accumulatorOf = batches => ({ IsChainedByEffect: () => false, GetBatches: () => batches });
 
 function contextWith(batchCount = 2)
 {
@@ -72,7 +72,7 @@ test("a submission is walked and reaches the backend as draws", () =>
   const { context, al, material, accumulator } = contextWith(2);
   const before = al.GetDrawCount();
 
-  assert.equal(context.RenderBatches(accumulator), true);
+  context.RenderBatches(accumulator);
   assert.equal(al.GetDrawCount() - before, 2, "one draw verb per batch pass");
   assert.deepEqual(material.applied, [ "0:0", "0:0" ], "the material applied per pass, on the Trinity side");
   assert.equal(typeof al.RenderBatches, "undefined", "the backend has no RenderBatches to be handed one");
@@ -83,9 +83,9 @@ test("a named technique the shader lacks draws nothing", () =>
   const { context, al, accumulator } = contextWith(1);
   const before = al.GetDrawCount();
 
-  assert.equal(context.RenderBatches(accumulator, "Shadow"), true, "the accumulator was walked");
-  assert.equal(al.GetDrawCount(), before, "but no batch had the technique");
-  assert.equal(context.RenderBatches(accumulator, "Depth"), true);
+  context.RenderBatches(accumulator, "Shadow");
+  assert.equal(al.GetDrawCount(), before, "no batch had the technique");
+  context.RenderBatches(accumulator, "Depth");
   assert.equal(al.GetDrawCount(), before + 1);
 });
 
@@ -127,7 +127,6 @@ test("no accumulator submits nothing rather than an empty draw", () =>
   const { context, al } = contextWith(0);
   const before = al.GetDrawCount();
 
-  assert.equal(context.RenderBatches(null), false);
   assert.equal(context.RenderBatchesWithOverride(null, materialStub(shaderStub())), false);
   assert.equal(al.GetDrawCount(), before);
 });
