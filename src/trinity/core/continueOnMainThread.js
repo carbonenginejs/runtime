@@ -14,11 +14,16 @@
 import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
 import { TrinityTelemetryCategory } from "../../global/statistics/trinityTelemetryCategory.js";
 
-/** `mainThreadActions` - actions queued since the last swap. */
-let mainThreadActions = [];
+// Each std::vector is an array and a count: Carbon's clear empties a vector and keeps its storage, where setting an
+// array's length to 0 lets V8 drop it, and the queue then grew it again every frame.
 
-/** `actionsToProcess` - the swapped-out batch currently being executed. */
+/** `mainThreadActions` - actions queued since the last swap: the first `mainThreadActionCount`. */
+let mainThreadActions = [];
+let mainThreadActionCount = 0;
+
+/** `actionsToProcess` - the swapped-out batch currently being executed: the first `actionsToProcessCount`. */
 let actionsToProcess = [];
+let actionsToProcessCount = 0;
 
 /** `invocations` - reentrancy counter; a nested drain only requests another pass. */
 let invocations = 0;
@@ -32,7 +37,17 @@ let invocations = 0;
  */
 export function ContinueOnMainThread(action)
 {
-  mainThreadActions.push(action);
+  mainThreadActions[mainThreadActionCount++] = action;
+}
+
+/**
+ * Carbon's `actionsToProcess.clear()` (`ContinueOnMainThread.cpp:31`, `:49`): the actions go, and with them what
+ * they hold; the storage stays.
+ */
+function ClearActionsToProcess()
+{
+  for (let i = 0; i < actionsToProcessCount; i++) actionsToProcess[i] = null;
+  actionsToProcessCount = 0;
 }
 
 /**
@@ -59,22 +74,26 @@ export function ExecuteMainThreadActions()
     {
       while (invocations > 0)
       {
+        // actionsToProcess.swap( mainThreadActions ) (cpp:39-42): the storage and the counts trade places.
         const swapped = actionsToProcess;
         actionsToProcess = mainThreadActions;
         mainThreadActions = swapped;
-        for (let i = 0; i < actionsToProcess.length; i++)
+        const swappedCount = actionsToProcessCount;
+        actionsToProcessCount = mainThreadActionCount;
+        mainThreadActionCount = swappedCount;
+        for (let i = 0; i < actionsToProcessCount; i++)
         {
           const action = actionsToProcess[i];
           action();
         }
-        actionsToProcess.length = 0;
+        ClearActionsToProcess();
         invocations--;
       }
     }
     finally
     {
       invocations = 0;
-      actionsToProcess.length = 0;
+      ClearActionsToProcess();
     }
   }
   finally
