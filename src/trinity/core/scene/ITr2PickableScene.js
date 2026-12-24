@@ -8,8 +8,9 @@ import { TriBatchType, RenderingMode } from "#consts/graphics";
 import { CullMode } from "#consts/render-context";
 import { ALResult, Failed } from "#trinityal";
 import { Tr2VariableStore } from "../variable/Tr2VariableStore.js";
-import { screenToProjection, convertProjectionCoordToWorldPickRay } from "../view/pickRay.js";
+import { convertProjectionCoordToWorldPickRay } from "../view/pickRay.js";
 import { Tr2Renderer } from "../Tr2Renderer.js";
+import { trinity } from "../../CjsTrinity.js";
 import { TriVariableContentType } from "../../generated/trinityCore/enums.js";
 import { mat4 } from "#math/mat4";
 
@@ -45,8 +46,9 @@ export class ITr2PickableScene
    * @adapted a WebGPU readback is asynchronous: returns a Promise; each pass is its own scene submission inside managed
    *   rendering, with the caller's cull mode resumed after it, and keeps its own mapping until it is decoded, which is
    *   after the camera state is popped, so the position uses projection.zn for the front clip. Tests context.IsValid()
-   *   where Carbon tests Tr2Renderer::GetPoolAllocator(), and returns when the pick ray has no inverse where Carbon
-   *   goes on. Calls no Tr2Renderer::BeginRenderContext, EndRenderContext or SetWorldTransform;
+   *   where Carbon tests Tr2Renderer::GetPoolAllocator(). The ray helper answers a record, or null for a matrix with no
+   *   inverse where Carbon's returns false before writing its out parameters (TriMath.cpp:1070-1083), so a missing ray
+   *   leaves the zero vectors Carbon goes on with. Calls no Tr2Renderer::BeginRenderContext or EndRenderContext;
    *   SetPerFrameDataForPicking runs once in each pass; the pick buffer is prepared here when it is not good; the
    *   accumulators are fetched here, given the context's pool allocator and handed to GetBatches and RenderPicking with
    *   the context
@@ -58,12 +60,18 @@ export class ITr2PickableScene
     const requested = results.components;
     results.components = 0;
     if (!context.IsValid()) return;
-    const pixel = screenToProjection(x, y, viewport);
+    // gTriDev->ScreenToProjection( x, y, &fx, &fy, viewport ) (cpp:52).
+    const pixel = trinity.device.ScreenToProjection__Viewport(x, y, viewport);
     const { mat4_0, mat4_1 } = ITr2PickableScene.scratch;
     // Carbon's projTransform is a default-constructed Matrix, identity (ITr2PickableScene.cpp:63-64).
     const ray = convertProjectionCoordToWorldPickRay(pixel.x, pixel.y, projection.GetMatrixWithoutViewAdjustment(mat4.identity(mat4_0)), view.GetTransform(mat4_1));
-    if (!ray) return;
-    const start = vec3.clone(ray.start), direction = vec3.clone(ray.direction); // alloc: request-owned ray retained across asynchronous readbacks.
+    // Carbon ignores the helper's result and goes on with its zero-initialized vectors (cpp:50-51, :67).
+    const start = vec3.create(), direction = vec3.create(); // alloc: request-owned ray retained across asynchronous readbacks.
+    if (ray !== null)
+    {
+      vec3.copy(start, ray.start);
+      vec3.copy(direction, ray.direction);
+    }
     const esm = context.GetEffectStateManager();
     const mappings = [];
     let candidates = [];
@@ -79,6 +87,7 @@ export class ITr2PickableScene
       // first pick, through the base, which records its state.
       const pickBuffer = this.GetPickBuffer();
       if (!candidates.length || !passes.length || !(pickBuffer.IsGood() || pickBuffer.PrepareResources())) return;
+      Tr2Renderer.SetWorldTransform(mat4.identity(mat4_0)); // Tr2Renderer::SetWorldTransform( IdentityMatrix() ) (cpp:104).
       const opaque = this.GetOpaquePickingBatchAccumulator();
       const picking = this.GetPickingBatchAccumulator();
       try

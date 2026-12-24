@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Tr2PickBuffer, Tr2Renderer, TriDevice, Tr2RenderContext_GetMainThreadRenderContext } from "../../npm/dist/trinity/index.js";
-import { Tr2TextureAL, Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
+import { ALResult, Tr2TextureAL, Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
 import { PixelFormat } from "../../npm/dist/trinityal/consts/index.js";
 
 test("picker destruction after resize releases only its attachment shares and registration", t =>
@@ -38,4 +38,16 @@ test("picker destruction after resize releases only its attachment shares and re
   }
   copies.forEach(texture => texture.Destroy());
   assert.ok(implementations.every(texture => !texture.IsValid()));
+});
+
+test("a pick target that is not valid maps to failure without a readback (Tr2PickBuffer.cpp:79-92)", async t =>
+{
+  const picker = new Tr2PickBuffer(PixelFormat.PIXEL_FORMAT_R32G32B32A32_FLOAT, 1);
+  t.after(() => TriDevice.UnregisterResource(picker));
+  // Carbon answers false when m_pickTarget is not valid, "if device is lost" (cpp:83-87), before mapping anything.
+  t.mock.method(picker, "CreateReadback", () => { throw new Error("no readback for a target that is not valid"); });
+  assert.equal(picker._pickTarget.IsValid(), false);
+  const mapped = await picker.MapForReading(Tr2RenderContext_GetMainThreadRenderContext());
+  assert.equal(mapped.result, ALResult.E_INVALIDCALL);
+  assert.equal(mapped.data, null);
 });

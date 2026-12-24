@@ -166,16 +166,23 @@ export class Tr2PickBuffer extends Tr2DeviceResource
   }
 
   /**
-   * WebGPU's mapping is awaitable; callers submit before reaching this method.
+   * WebGPU's mapping is awaitable; callers submit before reaching this method. A pick target that is not valid, as
+   * after a device loss, answers a failed mapping (Tr2PickBuffer.cpp:83-87).
    *
    * @param {object} context The render context the readback is made on.
    * @returns {Promise<object>} The mapping, with a copy of its data, or null data.
    * @adapted a WebGPU readback is asynchronous: returns a Promise of the mapping with a copy of its data where Carbon
-   *   answers a bool and writes data and pitch through reference parameters. The readback is made and destroyed inside
-   *   the call, and Carbon's false answer for a pick target that is not valid is absent
+   *   answers a bool and writes data and pitch through reference parameters, so Carbon's false is an E_INVALIDCALL
+   *   mapping, as an invalid readback answers. The readback is made and destroyed inside the call
    */
   async MapForReading(context)
   {
+    if (!this._pickTarget.IsValid())
+    {
+      // This could happen if device is lost (cpp:85).
+      return { result: ALResult.E_INVALIDCALL, data: null, pitch: 0 };
+    }
+
     const readback = this.CreateReadback(context);
     try
     {

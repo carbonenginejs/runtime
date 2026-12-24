@@ -5,6 +5,10 @@ import { ITr2PickableScene, Tr2PrimitiveScene, Tr2PrimitiveSet, Tr2RenderContext
 import { ALResult, Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
 import { Tr2EffectStateManager } from "../../npm/dist/trinity/shader/index.js";
 import { ShaderType } from "../../npm/dist/trinityal/consts/index.js";
+import { InitializeTrinityStub } from "../support/trinityStub.js";
+
+// PickObject maps the pixel through the device, gTriDev->ScreenToProjection (ITr2PickableScene.cpp:52).
+InitializeTrinityStub();
 
 // A REGISTERED program, so a bind can be told from the default-constructed
 // program BeginManagedRendering binds to unbind (Tr2EffectStateManager.cpp:674).
