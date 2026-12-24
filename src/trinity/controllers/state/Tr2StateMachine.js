@@ -175,8 +175,9 @@ export class Tr2StateMachine extends IListNotify
     const diff = newTime - oldTime;
     this._machineStartTime += diff;
     this._stateStartTime += diff;
-    for (const state of this.states)
+    for (let i = 0; i < this.states.length; i++)
     {
+      const state = this.states[i];
       state.RebaseSimTime(diff);
     }
   }
@@ -193,8 +194,9 @@ export class Tr2StateMachine extends IListNotify
   {
     this.Unlink();
     this._controller = controller;
-    for (const state of this.states)
+    for (let i = 0; i < this.states.length; i++)
     {
+      const state = this.states[i];
       state.Link(this);
     }
   }
@@ -217,8 +219,9 @@ export class Tr2StateMachine extends IListNotify
     {
       this.Stop();
     }
-    for (const state of this.states)
+    for (let i = 0; i < this.states.length; i++)
     {
+      const state = this.states[i];
       state.Unlink(reason);
     }
     this._controller = null;

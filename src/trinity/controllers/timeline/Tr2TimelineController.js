@@ -196,27 +196,31 @@ export class Tr2TimelineController extends ITr2ActionController
 
     let offset = 0;
     this._variableView = [];
-    for (const variable of this.variables)
+    for (let i = 0; i < this.variables.length; i++)
     {
+      const variable = this.variables[i];
       this._variableView.push({ name: variable.GetName(), buffer: 0, offset });
       offset += Float32Array.BYTES_PER_ELEMENT;
     }
     this._variableData = new Float32Array(offset / Float32Array.BYTES_PER_ELEMENT);
     offset = 0;
-    for (const variable of this.variables)
+    for (let j = 0; j < this.variables.length; j++)
     {
+      const variable = this.variables[j];
       variable.SetDestinationBuffer(this._variableData, offset / Float32Array.BYTES_PER_ELEMENT);
       offset += Float32Array.BYTES_PER_ELEMENT;
       variable.SetDirtyMask(null, 0);
     }
 
     this._owner = owner;
-    for (const action of this.actions)
+    for (let k = 0; k < this.actions.length; k++)
     {
+      const action = this.actions[k];
       action.Link(this);
     }
-    for (const handler of this.eventHandlers)
+    for (let l = 0; l < this.eventHandlers.length; l++)
     {
+      const handler = this.eventHandlers[l];
       handler.Link(this);
     }
 
@@ -243,17 +247,20 @@ export class Tr2TimelineController extends ITr2ActionController
     {
       this.Stop();
     }
-    for (const variable of this.variables)
+    for (let i = 0; i < this.variables.length; i++)
     {
+      const variable = this.variables[i];
       variable.SetDestinationBuffer(null);
       variable.SetDirtyMask(null, 0);
     }
-    for (const action of this.actions)
+    for (let j = 0; j < this.actions.length; j++)
     {
+      const action = this.actions[j];
       action.Unlink();
     }
-    for (const handler of this.eventHandlers)
+    for (let k = 0; k < this.eventHandlers.length; k++)
     {
+      const handler = this.eventHandlers[k];
       handler.Unlink();
     }
     this._bindingPathRoots = [];
@@ -416,8 +423,9 @@ export class Tr2TimelineController extends ITr2ActionController
     {
       return;
     }
-    for (const handler of this.eventHandlers)
+    for (let i = 0; i < this.eventHandlers.length; i++)
     {
+      const handler = this.eventHandlers[i];
       if (handler.GetName() === eventName)
       {
         handler.Execute(this);
@@ -453,8 +461,10 @@ export class Tr2TimelineController extends ITr2ActionController
       return false;
     }
     let called = false;
-    for (const entry of this._callbacks)
+    const callbacks = this._callbacks;
+    for (let i = 0; i < callbacks.length; i++)
     {
+      const entry = callbacks[i];
       if (entry.name === callbackName)
       {
         try
@@ -511,8 +521,9 @@ export class Tr2TimelineController extends ITr2ActionController
       {
         this._bindingPathRoots.push(["Owner", this._owner]);
       }
-      for (const variable of this.variables)
+      for (let i = 0; i < this.variables.length; i++)
       {
+        const variable = this.variables[i];
         this._bindingPathRoots.push([variable.GetName(), variable]);
       }
     }
@@ -542,8 +553,9 @@ export class Tr2TimelineController extends ITr2ActionController
    */
   GetExpressionTermInfo(out)
   {
-    for (const variable of this.variables)
+    for (let i = 0; i < this.variables.length; i++)
     {
+      const variable = this.variables[i];
       out.push({
         group: "Variables",
         name: variable.GetName(),
@@ -617,8 +629,9 @@ export class Tr2TimelineController extends ITr2ActionController
   {
     const diff = newTime - oldTime;
     this._lastUpdateTime += diff;
-    for (const action of this.actions)
+    for (let i = 0; i < this.actions.length; i++)
     {
+      const action = this.actions[i];
       action.RebaseSimTime(diff);
     }
   }

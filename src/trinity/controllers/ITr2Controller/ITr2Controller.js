@@ -161,8 +161,9 @@ export function Adopt(Base, Contract, names)
   {
   };
 
-  for (const name of names)
+  for (let i = 0; i < names.length; i++)
   {
+    const name = names[i];
     if (name in Adopted.prototype) continue;
 
     Object.defineProperty(Adopted.prototype, name, {

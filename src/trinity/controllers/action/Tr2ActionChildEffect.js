@@ -338,7 +338,11 @@ export class Tr2ActionChildEffect extends ITr2ControllerAction
         resources.push(model);
       }
     });
-    for (const resource of resources) resource.Destruct();
+    for (let i = 0; i < resources.length; i++)
+    {
+      const resource = resources[i];
+      resource.Destruct();
+    }
   }
 }
 

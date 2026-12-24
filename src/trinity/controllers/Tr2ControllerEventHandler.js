@@ -122,8 +122,9 @@ export class Tr2ControllerEventHandler extends IListNotify
   {
     this.Unlink();
     this._controller = controller;
-    for (const action of this.actions)
+    for (let i = 0; i < this.actions.length; i++)
     {
+      const action = this.actions[i];
       action.Link(controller);
     }
   }
@@ -145,8 +146,9 @@ export class Tr2ControllerEventHandler extends IListNotify
     {
       return;
     }
-    for (const action of this.actions)
+    for (let i = 0; i < this.actions.length; i++)
     {
+      const action = this.actions[i];
       action.Unlink();
     }
   }
@@ -177,12 +179,14 @@ export class Tr2ControllerEventHandler extends IListNotify
    */
   Execute(controller)
   {
-    for (const action of this.actions)
+    for (let i = 0; i < this.actions.length; i++)
     {
+      const action = this.actions[i];
       action.Start(controller);
     }
-    for (const action of this.actions)
+    for (let j = 0; j < this.actions.length; j++)
     {
+      const action = this.actions[j];
       action.Stop(controller);
     }
   }
