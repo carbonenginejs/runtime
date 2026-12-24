@@ -563,34 +563,34 @@ export class Tr2MainWindow extends IRoot
 
         this._listen(this._window, "keydown", event => this._onKeyDown(event));
         this._listen(this._window, "keyup", event => this._onKeyUp(event));
-        this._listen(this._window, "keypress", event => this._invokeVoid("onChar", event.key, event));
+        this._listen(this._window, "keypress", event => this._callbacks.get("onChar").CallVoid(event.key, event));
         // Tr2MainWindow_Windows.cpp:605-633: on activation the frame time feeds the active mean and deviation.
         this._listen(this._window, "focus", event =>
         {
             const frameTime = FrameTimeEntry();
             g_activeFrametimeMean.SetSource(frameTime);
             g_activeFrametimeStdDev.SetSource(frameTime);
-            this._invokeVoid("onFocusChange", true, event);
+            this._callbacks.get("onFocusChange").CallVoid(true, event);
         });
         this._listen(this._window, "blur", event =>
         {
             g_activeFrametimeMean.SetSource(null);
             g_activeFrametimeStdDev.SetSource(null);
-            this._invokeVoid("onFocusChange", false, event);
+            this._callbacks.get("onFocusChange").CallVoid(false, event);
         });
-        this._listen(this._target, "blur", event => this._invokeVoid("onFocusChange", false, event));
-        this._listen(this._target, "compositionstart", event => this._invokeVoid("onCompositionStart", event));
+        this._listen(this._target, "blur", event => this._callbacks.get("onFocusChange").CallVoid(false, event));
+        this._listen(this._target, "compositionstart", event => this._callbacks.get("onCompositionStart").CallVoid(event));
         this._listen(this._window, "resize", event => this._onResize(event));
         this._listen(this._window, "beforeunload", event => this._onBeforeUnload(event));
         this._listen(this._target, "pointermove", event => this._onPointerMove(event));
-        this._listen(this._target, "pointerdown", event => this._invokeVoid("onMouseDown", event.button, event.clientX, event.clientY, event));
-        this._listen(this._target, "pointerup", event => this._invokeVoid("onMouseUp", event.button, event.clientX, event.clientY, event));
+        this._listen(this._target, "pointerdown", event => this._callbacks.get("onMouseDown").CallVoid(event.button, event.clientX, event.clientY, event));
+        this._listen(this._target, "pointerup", event => this._callbacks.get("onMouseUp").CallVoid(event.button, event.clientX, event.clientY, event));
         // Browser capture can end without a mouse-up (touch cancellation, focus
         // changes or capture reassignment). The shared router must release drags.
-        this._listen(this._target, "pointercancel", event => this._invokeVoid("onPointerCancel", event));
-        this._listen(this._target, "lostpointercapture", event => this._invokeVoid("onPointerCancel", event));
-        this._listen(this._target, "wheel", event => this._invokeVoid("onMouseWheel", event.deltaY, event));
-        this._listen(this._document, "visibilitychange", event => this._invokeVoid("onFocusChange", !this.IsMinimized(), event));
+        this._listen(this._target, "pointercancel", event => this._callbacks.get("onPointerCancel").CallVoid(event));
+        this._listen(this._target, "lostpointercapture", event => this._callbacks.get("onPointerCancel").CallVoid(event));
+        this._listen(this._target, "wheel", event => this._callbacks.get("onMouseWheel").CallVoid(event.deltaY, event));
+        this._listen(this._document, "visibilitychange", event => this._callbacks.get("onFocusChange").CallVoid(!this.IsMinimized(), event));
         return this;
     }
 
@@ -764,7 +764,7 @@ export class Tr2MainWindow extends IRoot
         this.SanitizeState(next);
         if (statesEqual(this._state, next)) return true;
         this._state = next;
-        this._invokeVoid("onWindowStateChange", this._state.Clone());
+        this._callbacks.get("onWindowStateChange").CallVoid(this._state.Clone());
         return true;
     }
 
@@ -1135,7 +1135,7 @@ export class Tr2MainWindow extends IRoot
     Close()
     {
         if (this._closed) return true;
-        if (this._invokeCall("onClose") === false) return false;
+        if (this._callbacks.get("onClose").Call() === false) return false;
         this._closed = true;
         this.Detach();
         return true;
@@ -1175,36 +1175,13 @@ export class Tr2MainWindow extends IRoot
     }
 
     /**
-     * Directly invokes one notification callback through its nominal target.
-     *
-     * @param {string} field The callback field name.
-     * @param {...*} args Arguments passed to the callback's `CallVoid`.
-     */
-    _invokeVoid(field, ...args)
-    {
-        this._callbacks.get(field).CallVoid(...args);
-    }
-
-    /**
-     * Directly invokes one return-bearing callback through its nominal target.
-     *
-     * @param {string} field The callback field name.
-     * @param {...*} args Arguments passed to the callback's `Call`.
-     * @returns {*} What the callback's `Call` returns.
-     */
-    _invokeCall(field, ...args)
-    {
-        return this._callbacks.get(field).Call(...args);
-    }
-
-    /**
      * Applies browser close-cancellation semantics to a beforeunload event.
      *
      * @param {BeforeUnloadEvent} event The event; cancelled when `onClose` returns literal false.
      */
     _onBeforeUnload(event)
     {
-        if (this._invokeCall("onClose", event) !== false) return;
+        if (this._callbacks.get("onClose").Call(event) !== false) return;
         event.preventDefault();
         event.returnValue = "";
     }
@@ -1224,7 +1201,7 @@ export class Tr2MainWindow extends IRoot
             if (event.getModifierState && event.getModifierState(key)) this._toggled.add(key);
             else this._toggled.delete(key);
         }
-        this._invokeVoid("onKeyDown", scancode.mDIK, event.repeat === true, event);
+        this._callbacks.get("onKeyDown").CallVoid(scancode.mDIK, event.repeat === true, event);
     }
 
     /**
@@ -1236,7 +1213,7 @@ export class Tr2MainWindow extends IRoot
     {
         const scancode = UIScancode.fromKeyboardEvent(event);
         this._pressed.delete(scancode.browserCode);
-        this._invokeVoid("onKeyUp", scancode.mDIK, event);
+        this._callbacks.get("onKeyUp").CallVoid(scancode.mDIK, event);
     }
 
     /**
@@ -1246,9 +1223,9 @@ export class Tr2MainWindow extends IRoot
      */
     _onPointerMove(event)
     {
-        this._cursorPosition[0] = Number(event.clientX) || 0;
-        this._cursorPosition[1] = Number(event.clientY) || 0;
-        this._invokeVoid("onMouseMove", this._cursorPosition[0], this._cursorPosition[1], Number(event.movementX) || 0, Number(event.movementY) || 0, event);
+        this._cursorPosition[0] = event.clientX;
+        this._cursorPosition[1] = event.clientY;
+        this._callbacks.get("onMouseMove").CallVoid(event.clientX, event.clientY, event.movementX, event.movementY, event);
     }
 
     /**
@@ -1258,9 +1235,9 @@ export class Tr2MainWindow extends IRoot
      */
     _onResize(event)
     {
-        this._state.width = Number(this._window.innerWidth) || this._state.width;
-        this._state.height = Number(this._window.innerHeight) || this._state.height;
-        this._invokeVoid("onWindowStateChange", this._state.Clone(), event);
+        this._state.width = this._window.innerWidth || this._state.width;
+        this._state.height = this._window.innerHeight || this._state.height;
+        this._callbacks.get("onWindowStateChange").CallVoid(this._state.Clone(), event);
     }
 
   /**
