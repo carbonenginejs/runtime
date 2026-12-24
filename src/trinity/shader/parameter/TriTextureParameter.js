@@ -368,8 +368,9 @@ export class TriTextureParameter extends ITriEffectTextureParameter
           resolution = Math.max(resolution, screenSize / density);
         }
 
-        for (const uv of uvDensities)
+        for (let j = 0; j < uvDensities.length; j++)
         {
+          const uv = uvDensities[j];
           const scale = this.uvDensityScale[1 + i++];
           const density = uv * scale;
           if (density > 0)
@@ -490,8 +491,9 @@ export class TriTextureParameter extends ITriEffectTextureParameter
       const annotations = effectRes.GetParameterAnnotations(this.name);
       if (annotations)
       {
-        for (const annotation of annotations)
+        for (let i = 0; i < annotations.length; i++)
         {
+          const annotation = annotations[i];
           if (annotation.name === "BindlessHandleType" && annotation.type === Tr2EffectParameterAnnotation.Type.INT)
           {
             this._resourceType = annotation.intValue;
@@ -576,8 +578,10 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    */
   OnTextureChanged()
   {
-    for (const material of this._materials)
+    const materials = this._materials;
+    for (let i = 0; i < materials.length; i++)
     {
+      const material = materials[i];
       material.ResourceChanged();
       material.MarkConstantBuffersDirty();
     }

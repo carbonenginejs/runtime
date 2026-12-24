@@ -85,7 +85,12 @@ export class Tr2EffectPassParameters extends PassParametersOwner
    */
   _Destructor()
   {
-    for (const parameter of this.reroutedParameters) parameter.SetDestination(null, 0);
+    const reroutedParameters = this.reroutedParameters;
+    for (let i = 0; i < reroutedParameters.length; i++)
+    {
+      const parameter = reroutedParameters[i];
+      parameter.SetDestination(null, 0);
+    }
     this.staticBindingsContext = null;
   }
 

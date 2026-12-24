@@ -19,12 +19,14 @@ function indexParameters(effect)
     ["parameters", effect.parameters],
     ["constParameters", effect.constParameters]
   ];
-  for (const [collectionName, values] of collections)
+  for (let i = 0; i < collections.length; i++)
   {
+    const entry = collections[i], collectionName = entry[0], values = entry[1];
     if (values == null) continue;
     if (!Array.isArray(values)) fail(`effect.${collectionName} must be an array`);
-    for (const parameter of values)
+    for (let j = 0; j < values.length; j++)
     {
+      const parameter = values[j];
       const name = parameterName(parameter, collectionName);
       if (!name) continue;
       if (typeof name !== "string") fail(`effect.${collectionName} contains a non-string parameter name`);
@@ -139,8 +141,9 @@ export function extractTr2EffectConstantValues(effect, reflectedConstants)
   const parameters = indexParameters(effect);
   const names = new Set();
   const result = new Map();
-  for (const reflected of reflectedConstants)
+  for (let i = 0; i < reflectedConstants.length; i++)
   {
+    const reflected = reflectedConstants[i];
     const constant = validateConstant(reflected, names);
     const entry = parameters.get(constant.name);
     if (!entry)

@@ -30,8 +30,10 @@ export class CjsShaderAnnotationsUI
     const ui = new VarEntryUI();
     let visible = false;
 
-    for (const annotation of annotations ?? [])
+    const list = annotations ?? [];
+    for (let i = 0; i < list.length; i++)
     {
+      const annotation = list[i];
       const isString = annotation.type === Tr2EffectParameterAnnotationType.STRING;
       const isBool = annotation.type === Tr2EffectParameterAnnotationType.BOOL;
       switch (annotation.name)

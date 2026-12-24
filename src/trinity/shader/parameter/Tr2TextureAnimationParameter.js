@@ -81,8 +81,10 @@ export class Tr2TextureAnimationParameter extends ITriEffectResourceParameter
   _OnNotifyMember(propertyName)
   {
     if (!IsMatch(propertyName, "animation")) return true;
-    for (const material of this._materials)
+    const materials = this._materials;
+    for (let i = 0; i < materials.length; i++)
     {
+      const material = materials[i];
       material.ResourceChanged();
     }
     return true;

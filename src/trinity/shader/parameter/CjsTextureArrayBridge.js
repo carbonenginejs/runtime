@@ -55,8 +55,10 @@ export class CjsTextureArrayBridge
   {
     const paths = [];
 
-    for (const name of this._members)
+    const members = this._members;
+    for (let i = 0; i < members.length; i++)
     {
+      const name = members[i];
       const resource = this._effect.GetResourceByName(name);
       if (resource === null || !resource.resourcePath) return null;
       paths.push(resource.resourcePath);

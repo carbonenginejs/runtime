@@ -268,8 +268,9 @@ export class Tr2DataTextureManager extends IInitialize
       // multimap rbegin->rend: highest priority first, equal priorities in
       // reverse insertion order.
       const ordered = this._blockPriority.slice().sort((left, right) => left[0] - right[0]).reverse();
-      for (const [ , blockID ] of ordered)
+      for (let i = 0; i < ordered.length; i++)
       {
+        const blockID = ordered[i][1];
         const block = this._blockData.get(blockID);
         if (!block) continue;
         if (pixelOffset + block.blockLength + 1 >= this.textureWidth) break;

@@ -310,8 +310,10 @@ export class Tr2RuntimeTextureParameter extends ITriEffectResourceParameter
    */
   _NotifyResourceChanged()
   {
-    for (const material of this._materials)
+    const materials = this._materials;
+    for (let i = 0; i < materials.length; i++)
     {
+      const material = materials[i];
       material.ResourceChanged();
     }
   }

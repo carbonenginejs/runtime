@@ -357,8 +357,10 @@ export class Tr2Vector2Parameter extends ITriEffectParameter
       this._updateLinearValue();
     }
     // Carbon notifies each binding of the effective destination (Tr2Vector2Parameter.cpp:131).
-    for (const binding of this._bindings)
+    const bindings = this._bindings;
+    for (let i = 0; i < bindings.length; i++)
     {
+      const binding = bindings[i];
       binding.RerouteDestination(this.GetDestination().dest);
     }
   }

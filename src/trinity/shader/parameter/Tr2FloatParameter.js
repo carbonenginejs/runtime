@@ -181,8 +181,10 @@ export class Tr2FloatParameter extends ITriEffectParameter
       this._reroutedValue = null;
     }
     // Carbon notifies each binding of the effective destination (Tr2FloatParameter.cpp:72).
-    for (const binding of this._bindings)
+    const bindings = this._bindings;
+    for (let i = 0; i < bindings.length; i++)
     {
+      const binding = bindings[i];
       binding.RerouteDestination(this.GetDestination().dest);
     }
   }

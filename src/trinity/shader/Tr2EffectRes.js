@@ -288,8 +288,9 @@ export class Tr2EffectRes extends BlueAsyncRes
     let multiplier = 1;
     let index = 0;
 
-    for (const axis of axes)
+    for (let i = 0; i < axes.length; i++)
     {
+      const axis = axes[i];
       let selectedIndex = axis.defaultOption;
       const globalOption = globalEffectOptions.find(
         option => option.name === axis.name
@@ -457,8 +458,10 @@ export class Tr2EffectRes extends BlueAsyncRes
    */
   static CommitBackend({ source, target, translator = null, translatorOptions = {}, permutations = "onDemand" })
   {
-    for (const [ name, value ] of [ [ "source", source ], [ "target", target ] ])
+    const pairs = [ [ "source", source ], [ "target", target ] ];
+    for (let i = 0; i < pairs.length; i++)
     {
+      const pair = pairs[i], name = pair[0], value = pair[1];
       if (typeof value !== "string" || !/^[a-z0-9_]+$/u.test(value))
       {
         throw new TypeError(`Tr2EffectRes.CommitBackend: ${name} must be an effect tree name, got ${value}.`);
@@ -683,8 +686,10 @@ export class Tr2EffectRes extends BlueAsyncRes
   {
     const reader = CjsCarbonEffectFormat.read(result.bytes, { emit: "raw" });
 
-    for (const translated of result.indices)
+    const indices = result.indices;
+    for (let i = 0; i < indices.length; i++)
     {
+      const translated = indices[i];
       if (this._translatedIndices.has(translated)) continue;
       this._translatedIndices.add(translated);
       this._permutationReaders.set(translated, reader);
@@ -708,8 +713,10 @@ export class Tr2EffectRes extends BlueAsyncRes
     const permutation = [];
     let remainder = index;
 
-    for (const axis of getPermutationAxes(this._effectInfo))
+    const axes = getPermutationAxes(this._effectInfo);
+    for (let i = 0; i < axes.length; i++)
     {
+      const axis = axes[i];
       permutation.push({ name: axis.name, value: axis.options[remainder % axis.options.length] });
       remainder = Math.floor(remainder / axis.options.length);
     }
@@ -956,8 +963,10 @@ export function GetGlobalEffectOptions()
  */
 export function ModifyGlobalEffectOptions(changes = [])
 {
-  for (const change of normalizeShaderOptions(changes))
+  const normalized = normalizeShaderOptions(changes);
+  for (let i = 0; i < normalized.length; i++)
   {
+    const change = normalized[i];
     const index = globalEffectOptions.findIndex(
       option => option.name === change.name
     );

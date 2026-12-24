@@ -167,8 +167,10 @@ export class Tr2Matrix4Parameter extends ITriEffectParameter
       this._reroutedValue = null;
     }
     // Carbon notifies each binding of the effective destination (Tr2Matrix4Parameter.cpp:68).
-    for (const binding of this._bindings)
+    const bindings = this._bindings;
+    for (let i = 0; i < bindings.length; i++)
     {
+      const binding = bindings[i];
       binding.RerouteDestination(this.GetDestination().dest);
     }
   }

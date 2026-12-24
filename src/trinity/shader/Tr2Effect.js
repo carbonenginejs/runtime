@@ -302,7 +302,12 @@ export class Tr2Effect extends Tr2Material
    */
   _ClearPassBindings()
   {
-    for (const technique of this.parametersForPasses) blue.desMan.FinalDelete(technique);
+    const parametersForPasses = this.parametersForPasses;
+    for (let i = 0; i < parametersForPasses.length; i++)
+    {
+      const technique = parametersForPasses[i];
+      blue.desMan.FinalDelete(technique);
+    }
     this.parametersForPasses = [];
   }
 
@@ -420,22 +425,30 @@ export class Tr2Effect extends Tr2Material
     {
       hash = hashFnv1String(this.effectResource.GetPath());
     }
-    for (const option of this.options)
+    const options = this.options;
+    for (let i = 0; i < options.length; i++)
     {
+      const option = options[i];
       hash = hashFnv1String(option.name, hash);
       hash = hashFnv1String(option.value, hash);
     }
-    for (const parameter of this.constParameters)
+    const constParameters = this.constParameters;
+    for (let i = 0; i < constParameters.length; i++)
     {
+      const parameter = constParameters[i];
       hash = hashFnv1String(parameter.name, hash);
       hash = hashFnv1Floats(parameter.value, hash);
     }
-    for (const parameter of this.parameters)
+    const parameters = this.parameters;
+    for (let i = 0; i < parameters.length; i++)
     {
+      const parameter = parameters[i];
       hash = parameter.GetHashValue(hash);
     }
-    for (const resource of this.resources)
+    const resources = this.resources;
+    for (let i = 0; i < resources.length; i++)
     {
+      const resource = resources[i];
       hash = resource.GetHashValue(hash);
     }
     return hash >>> 0;
@@ -458,26 +471,34 @@ export class Tr2Effect extends Tr2Material
     {
       hash = hashFnv1String(this.effectResource.GetPath());
     }
-    for (const option of this.options)
+    const options = this.options;
+    for (let i = 0; i < options.length; i++)
     {
+      const option = options[i];
       hash = hashFnv1String(option.name, hash);
       hash = hashFnv1String(option.value, hash);
     }
-    for (const parameter of this.constParameters)
+    const constParameters = this.constParameters;
+    for (let i = 0; i < constParameters.length; i++)
     {
+      const parameter = constParameters[i];
       hash = hashFnv1String(parameter.name, hash);
       hash = hashFnv1Floats(parameter.value, hash);
     }
-    for (const parameter of this.parameters)
+    const parameters = this.parameters;
+    for (let i = 0; i < parameters.length; i++)
     {
+      const parameter = parameters[i];
       if (Tr2Effect.getBool(this.shader, parameter.GetParameterName(), "IsBlendable", false))
       {
         continue;
       }
       hash = parameter.GetHashValue(hash);
     }
-    for (const resource of this.resources)
+    const resources = this.resources;
+    for (let i = 0; i < resources.length; i++)
     {
+      const resource = resources[i];
       hash = resource.GetHashValue(hash);
     }
     return hash >>> 0;
@@ -515,10 +536,14 @@ export class Tr2Effect extends Tr2Material
         CcpLog.CCP_LOGERR("Tr2Effect::PopulateParameters: no effect resource loaded.");
         return false;
       }
-      for (const stage of Tr2Effect.iterateShaderStages(this.shader))
+      const stages = Tr2Effect.iterateShaderStages(this.shader);
+      for (let i = 0; i < stages.length; i++)
       {
-        for (const constant of stage.constants ?? [])
+        const stage = stages[i];
+        const constants = stage.constants ?? [];
+        for (let j = 0; j < constants.length; j++)
         {
+          const constant = constants[j];
           if (!Tr2Effect.getBool(this.shader, constant.name, "SasUiVisible", false) || this._hasParameterLike(constant.name))
           {
             continue;
@@ -529,16 +554,20 @@ export class Tr2Effect extends Tr2Material
             this.parameters.push(converted);
           }
         }
-        for (const resource of Tr2Effect.iterateResources(stage.resources))
+        const stageResources = Tr2Effect.iterateResources(stage.resources);
+        for (let j = 0; j < stageResources.length; j++)
         {
+          const resource = stageResources[j];
           if (!Tr2Effect.getBool(this.shader, resource.name, "SasUiVisible", false) || this._hasParameterLike(resource.name))
           {
             continue;
           }
           this.resources.push(Tr2Effect.convertEffectResource(resource));
         }
-        for (const resource of Tr2Effect.iterateResources(stage.uavs))
+        const stageUavs = Tr2Effect.iterateResources(stage.uavs);
+        for (let j = 0; j < stageUavs.length; j++)
         {
+          const resource = stageUavs[j];
           if (!Tr2Effect.getBool(this.shader, resource.name, "SasUiVisible", false) || this._hasParameterLike(resource.name))
           {
             continue;
@@ -685,8 +714,10 @@ export class Tr2Effect extends Tr2Material
   Initialize()
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2Effect::Initialize");
-    for (const resource of this.resources)
+    const resources = this.resources;
+    for (let i = 0; i < resources.length; i++)
     {
+      const resource = resources[i];
       // Tr2Effect.cpp:378-381 calls straight through the typed list. A cast
       // here would have no else branch, which makes it a hedge: an entry
       // lacking the hook would silently do nothing instead of saying so.
@@ -713,12 +744,16 @@ export class Tr2Effect extends Tr2Material
 
     if (this.shader === null) return;
 
-    for (const technique of this.shader.GetEffect().techniques)
+    const techniques = this.shader.GetEffect().techniques;
+    for (let i = 0; i < techniques.length; i++)
     {
+      const technique = techniques[i];
       const inputs = new Tr2EffectTechniqueInputs();
 
-      for (const pass of technique.passes)
+      const passes = technique.passes;
+      for (let j = 0; j < passes.length; j++)
       {
+        const pass = passes[j];
         const passParameters = new Tr2EffectPassParameters();
 
         const stageInputs = pass.stageInputs;
@@ -907,8 +942,9 @@ export class Tr2Effect extends Tr2Material
       // keep the emitted order stable between runs.
       const entries = [ ...resources.entries() ].sort((left, right) => Number(left[0]) - Number(right[0]));
 
-      for (const [ register, resource ] of entries)
+      for (let i = 0; i < entries.length; i++)
       {
+        const entry = entries[i], register = entry[0], resource = entry[1];
         const name = resource.name;
 
         if (!name) continue;
@@ -1007,8 +1043,9 @@ export class Tr2Effect extends Tr2Material
    */
   static _BakeConstantParameters(mirror, constants, constParameters)
   {
-    for (const constant of constants)
+    for (let i = 0; i < constants.length; i++)
     {
+      const constant = constants[i];
       const authored = constParameters.find(parameter => parameter.name === constant.name);
 
       if (!authored) continue;
@@ -1145,19 +1182,24 @@ export class Tr2Effect extends Tr2Material
 
     // Each variable parameter resolves its variable before the passes map, as Carbon's has done at its own
     // Initialize (TriVariableParameter.cpp:45-56), so MapPassResources sees the variable's type.
-    for (const parameter of this.parameters)
+    const parameters = this.parameters;
+    for (let i = 0; i < parameters.length; i++)
     {
+      const parameter = parameters[i];
       const variableParameter = BeClasses.DynamicCast(parameter, TriVariableParameter);
       if (variableParameter) variableParameter.Initialize(this.GetVariableStore());
     }
 
     this._BuildParametersForPasses();
-    for (const parameter of this.parameters)
+    for (let i = 0; i < parameters.length; i++)
     {
+      const parameter = parameters[i];
       parameter.RebuildEffectHandles(this.shader);
     }
-    for (const resource of this.resources)
+    const resources = this.resources;
+    for (let i = 0; i < resources.length; i++)
     {
+      const resource = resources[i];
       resource.RebuildEffectHandles(this.shader);
       if (BeClasses.DynamicCast(resource, ITriEffectTextureParameter) && !this.lodTextureParameters.includes(resource))
       {
@@ -1246,14 +1288,25 @@ export class Tr2Effect extends Tr2Material
   {
     if ((s & TriStorageFlags.TRISTORAGE_ALL) !== TriStorageFlags.TRISTORAGE_ALL) return;
 
-    for (const technique of this.parametersForPasses)
+    const parametersForPasses = this.parametersForPasses;
+    for (let i = 0; i < parametersForPasses.length; i++)
     {
-      for (const pass of technique.passes)
+      const technique = parametersForPasses[i];
+      const passes = technique.passes;
+      for (let j = 0; j < passes.length; j++)
       {
-        for (const stage of pass.stageInput) stage.constantBuffer.Destroy();
+        const pass = passes[j];
+        const stageInput = pass.stageInput;
+        for (let k = 0; k < stageInput.length; k++)
+        {
+          const stage = stageInput[k];
+          stage.constantBuffer.Destroy();
+        }
       }
-      for (const library of technique.libraries)
+      const libraries = technique.libraries;
+      for (let j = 0; j < libraries.length; j++)
       {
+        const library = libraries[j];
         library.globalInput.constantBuffer.Destroy();
         library.localInput.constantBuffer.Destroy();
       }
@@ -1287,12 +1340,16 @@ export class Tr2Effect extends Tr2Material
     {
       if (resource !== undefined && resource !== this.effectResource) return;
       this.shader = null;
-      for (const parameter of this.parameters)
+      const parameters = this.parameters;
+      for (let i = 0; i < parameters.length; i++)
       {
+        const parameter = parameters[i];
         parameter.RebuildEffectHandles(null);
       }
-      for (const resource of this.resources)
+      const resources = this.resources;
+      for (let i = 0; i < resources.length; i++)
       {
+        const resource = resources[i];
         resource.RebuildEffectHandles(null);
       }
       this.lodTextureParameters = [];
@@ -1333,7 +1390,12 @@ export class Tr2Effect extends Tr2Material
    */
   _Destructor()
   {
-    for (const resource of this.resources) resource.OnRemovedFromMaterial(this);
+    const resources = this.resources;
+    for (let i = 0; i < resources.length; i++)
+    {
+      const resource = resources[i];
+      resource.OnRemovedFromMaterial(this);
+    }
     for (const parameter of this._ownedProviders.keys()) this._ReleaseOwnedProvider(parameter);
     // Release handles while resources remain reachable; this also retires pass bindings. The resources go as a member.
     this.RemoveCachedData(this.effectResource);
@@ -1588,8 +1650,10 @@ export class Tr2Effect extends Tr2Material
   _SetParametersBatch(values)
   {
     let updated = false;
-    for (const name of Object.keys(values ?? {}))
+    const names = Object.keys(values ?? {});
+    for (let i = 0; i < names.length; i++)
     {
+      const name = names[i];
       const value = values[name];
       if (value === undefined) continue;
       if (value === null)
@@ -1951,8 +2015,10 @@ export class Tr2Effect extends Tr2Material
       }
       return parameter;
     }
-    for (const ParameterClass of Tr2Effect.INFERRED_PARAMETER_TYPES)
+    const parameterTypes = Tr2Effect.INFERRED_PARAMETER_TYPES;
+    for (let i = 0; i < parameterTypes.length; i++)
     {
+      const ParameterClass = parameterTypes[i];
       if (!ParameterClass.isValue(value))
       {
         continue;
@@ -2138,8 +2204,10 @@ export class Tr2Effect extends Tr2Material
    */
   ClearAllResources()
   {
-    for (const resource of this.resources)
+    const resources = this.resources;
+    for (let i = 0; i < resources.length; i++)
     {
+      const resource = resources[i];
       // Tr2Effect.cpp:270-273 calls through the typed list, as above.
       resource.OnRemovedFromMaterial(this);
     }
@@ -2338,12 +2406,18 @@ export class Tr2Effect extends Tr2Material
     if (!Tr2Effect.getBool(shader, name, "SasUiVisible", false)) return false;
     if (shader.GetConstant(name) !== null) return true;
 
-    for (const technique of shader.GetEffectDescription().techniques)
+    const techniques = shader.GetEffectDescription().techniques;
+    for (let i = 0; i < techniques.length; i++)
     {
-      for (const pass of technique.passes)
+      const technique = techniques[i];
+      const passes = technique.passes;
+      for (let j = 0; j < passes.length; j++)
       {
-        for (const stage of pass.stageInputs)
+        const pass = passes[j];
+        const stageInputs = pass.stageInputs;
+        for (let k = 0; k < stageInputs.length; k++)
         {
+          const stage = stageInputs[k];
           for (const sampler of stage.resources.values()) if (sampler.name === name) return true;
         }
       }
@@ -2416,10 +2490,14 @@ export class Tr2Effect extends Tr2Material
   {
     const stages = [];
     const desc = shader.GetEffectDescription();
-    for (const technique of desc.techniques)
+    const techniques = desc.techniques;
+    for (let i = 0; i < techniques.length; i++)
     {
-      for (const pass of technique.passes)
+      const technique = techniques[i];
+      const passes = technique.passes;
+      for (let j = 0; j < passes.length; j++)
       {
+        const pass = passes[j];
         stages.push(...pass.stageInputs);
       }
     }
