@@ -76,6 +76,19 @@ export class Tr2CapsALStub
   }
 
   /**
+   * The largest buffer the device creates, in bytes.
+   *
+   * Not a Carbon capability: WebGPU caps a buffer at the device's maxBufferSize, which can be under the shared
+   * geometry buffer's 2 GB (TriGeometryRes.h:16), so Tr2SuballocatedBuffer reads it.
+   *
+   * @returns {number} Infinity: the stub has no limit.
+   */
+  GetMaxBufferSize()
+  {
+    return Infinity;
+  }
+
+  /**
    * Whether a shader can read a buffer resource.
    *
    * @implemented

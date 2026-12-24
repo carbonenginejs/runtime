@@ -457,27 +457,28 @@ export class CjsWebgpuWorkQueue
   }
 
   /**
-   * Copies a byte range between two buffers, in order with the frame's draws:
-   * Metal's `MetalWorkQueue::CopyBufferToBuffer` (`MetalWorkQueue.mm:1038-1048`),
-   * which records a blit and releases the encoder. WebGPU copies on the command
-   * encoder itself, so the open pass is released first, as
-   * `CopyTextureToTexture` does.
+   * Copies a byte range between two buffers: Metal's
+   * `MetalWorkQueue::CopyBufferToBuffer` (`MetalWorkQueue.mm:1038-1048`), which
+   * records a blit in the frame. WebGPU's buffer writes (`queue.writeBuffer`)
+   * run when they are made, ahead of everything the frame's encoder holds, so a
+   * copy recorded there would run after writes made later and overwrite them.
+   * Submitted at once on its own encoder, the copy runs after the writes before
+   * it and before those after it, in a frame or between frames.
    *
-   * @adapted WebGPU copies on the command encoder, so the open pass ends first.
+   * @adapted WebGPU's queue writes run ahead of the frame's encoder, so the copy is submitted at once on its own encoder
    * @param {GPUBuffer} dest The buffer to write.
    * @param {number} destOffset Byte offset into it.
    * @param {GPUBuffer} src The buffer to read.
    * @param {number} srcOffset Byte offset into it.
    * @param {number} size Bytes to copy.
+   * @param {GPUDevice} device Supplies the encoder and submits it.
    * @returns {void}
    */
-  CopyBufferToBuffer(dest, destOffset, src, srcOffset, size)
+  CopyBufferToBuffer(dest, destOffset, src, srcOffset, size, device)
   {
-    if (!this._inFrame) fail("CopyBufferToBuffer outside a frame");
-
-    this._ReleaseEncoder();
-
-    if (this._commandEncoder) this._commandEncoder.copyBufferToBuffer(src, srcOffset, dest, destOffset, size);
+    const encoder = device.createCommandEncoder({ label: "Tr2BufferAL copy" });
+    encoder.copyBufferToBuffer(src, srcOffset, dest, destOffset, size);
+    device.queue.submit([ encoder.finish() ]);
   }
 
   /**

@@ -3881,10 +3881,10 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
    * Copies a byte range between two buffers.
    *
    * As Metal's (`Tr2RenderContextMetal.mm:281-294`), it goes through the work
-   * queue, which ends an open render pass first: WebGPU refuses a copy while a
-   * pass is open on the encoder.
+   * queue, which submits it at once on its own encoder so that it stays in order
+   * with the buffer writes before and after it.
    *
-   * @adapted the work queue encodes only inside a frame, as WebGPU commands need an open command encoder
+   * @adapted WebGPU's queue writes run ahead of the frame's encoder, so the copy is submitted at once on its own encoder
    * @param {object} destination The destination `Tr2BufferAL`.
    * @param {number} destinationOffset Byte offset into it.
    * @param {object} source The source `Tr2BufferAL`.
@@ -3904,7 +3904,8 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
       destinationOffset,
       source.TrinityALImpl_GetObject().GetDeviceBuffer(),
       sourceOffset,
-      size
+      size,
+      this._webgpu.GetDevice()
     );
 
     return ALResult.S_OK;
