@@ -389,8 +389,8 @@ export class Tr2Controller extends ITr2ActionController
    * Updates state machines, then queues updateables in native order (cpp:230-270).
    * Queued Update receives Blue actual and frame ticks, as Carbon's does.
    *
-   * @adapted the dirty mask is a BigInt holder, and the CCP_STATS counters and
-   *   timers are omitted.
+   * @adapted the dirty mask is a BigInt holder; the CCP_STATS counter and the
+   *   timers' scopes are explicit begin and end calls.
    * @param {number} [normalizedUpdateFrequency=0.5] Normalized throttle detail.
    * @returns {void}
    * @carbon

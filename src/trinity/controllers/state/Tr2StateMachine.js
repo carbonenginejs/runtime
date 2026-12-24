@@ -371,6 +371,7 @@ export class Tr2StateMachine extends IListNotify
    *
    * @adapted native FollowTransitions retains its private JavaScript name;
    *   BigInt carries the all-bits mask and JavaScript references hold seen states.
+   *   The seen list is made on the first hop past ten, where Carbon's empty vector first allocates (cpp:120, :128).
    * @param {bigint} dirtyVariables Variables changed for the first transition.
    * @returns {void}
    * @carbon
@@ -382,11 +383,12 @@ export class Tr2StateMachine extends IListNotify
     {
       return;
     }
-    const seen = [];
+    let seen = null;
     for (let iteration = 0; next; iteration++)
     {
       if (iteration > 10)
       {
+        if (seen === null) seen = [];
         // Native quirk: append current before incrementing the first next-state
         // record (Tr2StateMachine.cpp:128-145); duplicates remain in the list.
         seen.push({ state: this.currentState, count: 1 });
@@ -408,7 +410,7 @@ export class Tr2StateMachine extends IListNotify
       this.currentState = next;
       this.currentState.Start();
       this._stateStartTime = blue.os.GetCurrentFrameTime();
-      next = this.currentState.Update(0xffffffffffffffffn) ?? null;
+      next = this.currentState.Update(0xffffffffffffffffn);
     }
   }
 }

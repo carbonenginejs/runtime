@@ -152,13 +152,15 @@ export class Tr2StateMachineState extends IListNotify
     this.Unlink();
     this._stateMachine = stateMachine;
     this.UpdateVariableMask();
-    for (const transition of this.transitions)
+    for (let i = 0; i < this.transitions.length; i++)
     {
+      const transition = this.transitions[i];
       transition.Link(this);
     }
     this.UpdateVariableMask();
-    for (const action of this.actions)
+    for (let i = 0; i < this.actions.length; i++)
     {
+      const action = this.actions[i];
       action.Link(stateMachine.GetController());
     }
     if (this.finalizer)
@@ -219,12 +221,14 @@ export class Tr2StateMachineState extends IListNotify
       this.Stop();
     }
     this._stateMachine = null;
-    for (const transition of this.transitions)
+    for (let i = 0; i < this.transitions.length; i++)
     {
+      const transition = this.transitions[i];
       transition.Unlink();
     }
-    for (const action of this.actions)
+    for (let i = 0; i < this.actions.length; i++)
     {
+      const action = this.actions[i];
       action.Unlink();
     }
     if (this.finalizer !== null) this.finalizer.Unlink();
@@ -252,8 +256,9 @@ export class Tr2StateMachineState extends IListNotify
     if (this._stateMachine)
     {
       // Fixes CE-198: actions start now, before any transition is evaluated.
-      for (const action of this.actions)
+      for (let i = 0; i < this.actions.length; i++)
       {
+        const action = this.actions[i];
         action.Start(this._stateMachine.GetController());
       }
       this._isActive = true;
@@ -283,8 +288,9 @@ export class Tr2StateMachineState extends IListNotify
     if (this._stateMachine)
     {
       // Fixes CE-198: actions stop now, not on the main-thread queue.
-      for (const action of this.actions)
+      for (let i = 0; i < this.actions.length; i++)
       {
+        const action = this.actions[i];
         action.Stop(this._stateMachine.GetController());
       }
       if (this.finalizer)
@@ -372,8 +378,9 @@ export class Tr2StateMachineState extends IListNotify
    */
   RebaseSimTime(diff)
   {
-    for (const action of this.actions)
+    for (let i = 0; i < this.actions.length; i++)
     {
+      const action = this.actions[i];
       action.RebaseSimTime(diff);
     }
   }
@@ -427,8 +434,9 @@ export class Tr2StateMachineState extends IListNotify
    */
   CanTransition(controller = this._getController())
   {
-    for (const action of this.actions)
+    for (let i = 0; i < this.actions.length; i++)
     {
+      const action = this.actions[i];
       if (!action.CanTransition())
       {
         this._hasBeenVetoed = true;
