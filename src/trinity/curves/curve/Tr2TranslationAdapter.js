@@ -173,7 +173,9 @@ export class Tr2TranslationAdapter extends ITriVectorFunction
     const localTime = this.GetLocalTime(time);
     this.curve.GetValueAt(localTime, this._dotValue0);
     this.curve.GetValueAt(localTime - 0.1, this._dotValue1);
-    vec3.subtract(out, this._dotValue1, this._dotValue0);
+    // Fix (Tr2TranslationAdapter.cpp:102-137; Carbon known defect CE-474): Carbon returns (v(t - 0.1) - v(t)) / 0.1,
+    // the velocity reversed; the port returns (v(t) - v(t - 0.1)) / 0.1.
+    vec3.subtract(out, this._dotValue0, this._dotValue1);
     // Carbon divides by 0.1f, and its Vector3 operator/ multiplies by 1.0f / 0.1f, which is 10.0f exactly
     // (Vector3_inline.h:83-88).
     return vec3.scale(out, out, 10);
@@ -199,7 +201,9 @@ export class Tr2TranslationAdapter extends ITriVectorFunction
     const localTime = this.GetLocalTime__Ticks(time);
     this.curve.GetValueAt(localTime, this._dotValue0);
     this.curve.GetValueAt(localTime - 0.1, this._dotValue1);
-    vec3.subtract(out, this._dotValue1, this._dotValue0);
+    // Fix (Tr2TranslationAdapter.cpp:102-137; Carbon known defect CE-474): Carbon returns (v(t - 0.1) - v(t)) / 0.1,
+    // the velocity reversed; the port returns (v(t) - v(t - 0.1)) / 0.1.
+    vec3.subtract(out, this._dotValue0, this._dotValue1);
     // Carbon divides by 0.1f, and its Vector3 operator/ multiplies by 1.0f / 0.1f, which is 10.0f exactly
     // (Vector3_inline.h:83-88).
     return vec3.scale(out, out, 10);

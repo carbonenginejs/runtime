@@ -1304,8 +1304,9 @@ test("Tr2TranslationAdapter forwards curves, rotates updates, and derives", () =
   quat.identity(adapter.rotationOffset);
   adapter.GetValueAt(0.5, out);
   assertAlmostEquals(out[0], 5);
+  // Fix for Carbon known defect CE-474: the velocity follows the curve (Carbon's is reversed).
   adapter.GetValueDotAt(1, out);
-  assertAlmostEquals(out[0], -10);
+  assertAlmostEquals(out[0], 10);
   // Be::Time overload: the first tick sample latches the start; local time is (ticks - start + offset) / scale.
   adapter.GetValueAt__Ticks(100_000_000, out);
   assertAlmostEquals(adapter.GetLocalTime__Ticks(100_000_000), 0);
