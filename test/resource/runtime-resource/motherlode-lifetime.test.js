@@ -392,7 +392,7 @@ test("MotherLode cache trim preserves failed owners and reports partial pressure
   forget(motherLode, stuckKey);
 });
 
-test("BlueResMan Update enforces cache pressure unless one update skips it", async () =>
+test("BlueResMan's cache housekeeping, which the scheduler runs each frame, enforces cache pressure; Update does not", async () =>
 {
   const motherLode = new MotherLode({ cacheSize: 16 });
   const resMan = new BlueResMan({ motherLode });
@@ -400,9 +400,9 @@ test("BlueResMan Update enforces cache pressure unless one update skips it", asy
   const later = insertSized(motherLode, "update-cache-later", 12);
   expire(motherLode);
 
-  assert.equal(resMan.Update({ cache: false, purge: false }), false);
+  assert.equal(resMan.Update(), false, "Update runs the queues only");
   assert.equal(motherLode.Lookup(key), resource);
-  assert.equal(resMan.Update({ purge: false }), true);
+  resMan.HousekeepCaches();
   assert.equal(motherLode.Lookup(key), null);
   assert.equal(motherLode.Lookup(later.key), later.resource);
   assert.equal((resource.value !== null), false);

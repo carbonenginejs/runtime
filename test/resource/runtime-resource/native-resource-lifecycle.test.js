@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { blue, BlueAsyncRes, BlueResMan, MotherLode } from "../../../npm/dist/blue/index.js";
+import { CjsBlueScheduler } from "../../../npm/dist/blue/services/CjsBlueScheduler.js";
 import "../../support/frameLoop.js";
 
 /** A concrete test resource whose owned value its own reader gives, through the native load hook. */
@@ -215,80 +216,81 @@ test("extension re-registration changes new handles while a reload keeps its cap
   assert.equal(fresh.value, 14);
 });
 
-test("automatic identity purge follows the configured cadence", async t =>
+test("automatic identity purge runs on the scheduler's cadence over the manager's purge clock", async t =>
 {
   let time = 0;
   const manager = managerFor(t, () => new Uint8Array([1]), {
     motherLode: new MotherLode({ now: () => time, cacheSize: 0 })
   });
   manager.RegisterExtension("plain", ValueResource);
-  // On by default: a second's cadence and five minutes of identity idleness, with no payload release.
+  // On by default: five minutes of identity idleness, with no payload release. How often it runs is the scheduler's.
   assert.equal(manager.IsAutoPurgeEnabled(), true);
-  assert.equal(manager.GetAutoPurgePolicy().intervalMilliseconds, 1000);
+  assert.equal("intervalMilliseconds" in manager.GetAutoPurgePolicy(), false);
   assert.equal(manager.GetAutoPurgePolicy().maxIdleMilliseconds, 300000);
   assert.equal(manager.GetAutoPurgePolicy().payloadMaxIdleMilliseconds, undefined);
-  manager.SetAutoPurgePolicy({ intervalMilliseconds: 10, maxIdleMilliseconds: 20,
-    payloadMaxIdleMilliseconds: 5, now: () => time });
+  manager.SetAutoPurgePolicy({ maxIdleMilliseconds: 20, payloadMaxIdleMilliseconds: 5, now: () => time });
+  const scheduler = new CjsBlueScheduler();
+  scheduler.AddPurge(manager, 10);
   const resource = manager.GetResource("res:/auto.plain");
   await manager.Ready(resource);
-  manager.PumpAutoPurge({time});
+  scheduler.RunWalks();
   time = 5;
-  manager.Update({purge: {time}});
+  scheduler.RunWalks();
   time = 10;
-  manager.Update({purge: false});
-  manager.Update({purge: {time}});
+  scheduler.RunWalks();
   assert.equal(manager.GetResourceStatus(resource).purged, false, "within maxIdleMilliseconds");
   time = 20;
-  manager.Update({purge: {time}});
+  scheduler.RunWalks();
   assert.equal(manager.GetResourceStatus(resource).purged, true);
   assert.equal(manager.Lookup(resource.GetPath()), null);
   manager.SetAutoPurgePolicy(false);
-  assert.equal(manager.PumpAutoPurge({time: 100}), null);
   assert.equal(manager.IsAutoPurgeEnabled(), false);
-  assert.equal(manager.autoPurgeIntervalMilliseconds, 0, "false writes the interval row");
-  manager.autoPurgeIntervalMilliseconds = 1;
-  assert.equal(manager.IsAutoPurgeEnabled(), true, "the rows are the whole state");
+  assert.equal(manager.autoPurgeMaxIdleMilliseconds, 0, "false writes the idle limit");
+  manager.autoPurgeMaxIdleMilliseconds = 1;
+  assert.equal(manager.IsAutoPurgeEnabled(), true, "the member is the whole state");
 });
 
-test("the sweep reads the manager's interval and idle-limit members at each sweep; a set policy writes them", async t =>
+test("the sweep reads the scheduler's interval and the manager's idle limit at each sweep; a set policy writes the limit", async t =>
 {
   let time = 0;
   const manager = managerFor(t, () => new Uint8Array([1]), {
     motherLode: new MotherLode({ now: () => time, cacheSize: 0 })
   });
-  assert.equal(manager.autoPurgeIntervalMilliseconds, 1000);
   assert.equal(manager.autoPurgeMaxIdleMilliseconds, 300000);
   manager.RegisterExtension("plain", ValueResource);
   const resource = manager.GetResource("res:/live.plain");
   await manager.Ready(resource);
-  // Ready's updates have already swept at time 0 on the default second's cadence.
-  assert.equal(manager.PumpAutoPurge({time}), null);
+  const scheduler = new CjsBlueScheduler();
+  const purge = scheduler.AddPurge(manager, 1000);
+  scheduler.RunWalks();
+  assert.equal(purge.last, 0, "the first due frame sweeps at once");
 
-  // Changed on the instance; the defaults would neither sweep at 10 ms nor expire at 20 ms.
-  manager.autoPurgeIntervalMilliseconds = 10;
+  // Changed on the entry and the instance; the defaults would neither sweep at 10 ms nor expire at 20 ms.
+  purge.interval = 10;
   manager.autoPurgeMaxIdleMilliseconds = 20;
   assert.equal(manager.GetLinkExpirySeconds(), 0.02);
   time = 5;
-  assert.equal(manager.PumpAutoPurge({time}), null, "within the new interval");
+  scheduler.RunWalks();
+  assert.equal(purge.last, 0, "within the new interval");
   time = 10;
-  assert.notEqual(manager.PumpAutoPurge({time}), null, "the new interval is due");
+  scheduler.RunWalks();
+  assert.equal(purge.last, 10, "the new interval is due");
   assert.equal(manager.GetResourceStatus(resource).purged, false, "within the new idle limit");
   time = 20;
-  manager.PumpAutoPurge({time});
+  scheduler.RunWalks();
   assert.equal(manager.GetResourceStatus(resource).purged, true, "the new idle limit expires it");
 
-  // A set policy writes the members.
-  manager.SetAutoPurgePolicy({ intervalMilliseconds: 500, maxIdleMilliseconds: 700 });
-  assert.equal(manager.autoPurgeIntervalMilliseconds, 500);
+  // A set policy writes the idle limit; the interval is the scheduler's.
+  manager.SetAutoPurgePolicy({ maxIdleMilliseconds: 700 });
   assert.equal(manager.autoPurgeMaxIdleMilliseconds, 700);
-  assert.equal(manager.GetAutoPurgePolicy().intervalMilliseconds, 500);
   assert.equal(manager.GetAutoPurgePolicy().maxIdleMilliseconds, 700);
+  assert.throws(() => manager.SetAutoPurgePolicy({ intervalMilliseconds: 500 }), TypeError);
 });
 
 test("an automatic purge policy naming no limit takes the default identity limit", t =>
 {
   const manager = managerFor(t, () => new Uint8Array([1]));
-  manager.SetAutoPurgePolicy({ intervalMilliseconds: 50 });
+  manager.SetAutoPurgePolicy({});
   assert.equal(manager.GetAutoPurgePolicy().maxIdleMilliseconds, 300000);
   manager.SetAutoPurgePolicy({ payloadMaxIdleMilliseconds: 500 });
   assert.equal(manager.GetAutoPurgePolicy().maxIdleMilliseconds, 300000, "a payload-only policy keeps the current idle value");
@@ -297,35 +299,60 @@ test("an automatic purge policy naming no limit takes the default identity limit
   assert.equal(manager.IsAutoPurgeEnabled(), false);
 });
 
-for (const name of [ "autoPurgeIntervalMilliseconds", "autoPurgeMaxIdleMilliseconds" ])
+test("autoPurgeMaxIdleMilliseconds of 0 or less turns the sweep off; a positive value still sweeps", async t =>
 {
-  test(`${name} of 0 or less turns the sweep off; a positive value still sweeps`, async t =>
-  {
-    let time = 0;
-    const manager = managerFor(t, () => new Uint8Array([1]), {
-      motherLode: new MotherLode({ now: () => time, cacheSize: 0 })
-    });
-    manager.RegisterExtension("plain", ValueResource);
-    const resource = manager.GetResource("res:/live.plain");
-    await manager.Ready(resource);
-
-    for (const value of [ 0, -1 ])
-    {
-      manager[name] = value;
-      time += 1e6;
-      assert.equal(manager.IsAutoPurgeEnabled(), false, `${name} ${value}`);
-      assert.equal(manager.PumpAutoPurge({ time }), null, `${name} ${value}`);
-      assert.equal(manager.GetResourceStatus(resource).purged, false, `${name} ${value} expires nothing`);
-    }
-
-    manager.autoPurgeIntervalMilliseconds = 10;
-    manager.autoPurgeMaxIdleMilliseconds = 20;
-    time += 1e6;
-    assert.equal(manager.IsAutoPurgeEnabled(), true);
-    assert.notEqual(manager.PumpAutoPurge({ time }), null, "a positive value sweeps");
-    assert.equal(manager.GetResourceStatus(resource).purged, true);
+  let time = 0;
+  const manager = managerFor(t, () => new Uint8Array([1]), {
+    motherLode: new MotherLode({ now: () => time, cacheSize: 0 })
   });
-}
+  manager.RegisterExtension("plain", ValueResource);
+  const resource = manager.GetResource("res:/live.plain");
+  await manager.Ready(resource);
+  const scheduler = new CjsBlueScheduler();
+  scheduler.AddPurge(manager, 10);
+
+  for (const value of [ 0, -1 ])
+  {
+    manager.autoPurgeMaxIdleMilliseconds = value;
+    time += 1e6;
+    assert.equal(manager.IsAutoPurgeEnabled(), false, `limit ${value}`);
+    scheduler.RunWalks();
+    assert.equal(manager.GetResourceStatus(resource).purged, false, `limit ${value} expires nothing`);
+  }
+
+  manager.autoPurgeMaxIdleMilliseconds = 20;
+  time += 1e6;
+  assert.equal(manager.IsAutoPurgeEnabled(), true);
+  scheduler.RunWalks();
+  assert.equal(manager.GetResourceStatus(resource).purged, true, "a positive value sweeps");
+});
+
+test("a scheduler purge interval of 0 or less, or Infinity, runs no sweep; a positive one does", async t =>
+{
+  let time = 0;
+  const manager = managerFor(t, () => new Uint8Array([1]), {
+    motherLode: new MotherLode({ now: () => time, cacheSize: 0 })
+  });
+  manager.RegisterExtension("plain", ValueResource);
+  const resource = manager.GetResource("res:/interval.plain");
+  await manager.Ready(resource);
+  manager.autoPurgeMaxIdleMilliseconds = 20;
+  const scheduler = new CjsBlueScheduler();
+  const purge = scheduler.AddPurge(manager, 0);
+
+  for (const value of [ 0, -1, Infinity ])
+  {
+    purge.interval = value;
+    time += 1e6;
+    scheduler.RunWalks();
+    assert.equal(manager.GetResourceStatus(resource).purged, false, `interval ${value} sweeps nothing`);
+  }
+
+  purge.interval = 10;
+  time += 1e6;
+  scheduler.RunWalks();
+  assert.equal(manager.GetResourceStatus(resource).purged, true, "a positive interval sweeps");
+});
 
 test("a policy that omits a field keeps the member, and an inherited 0 or -1 is off and never throws", t =>
 {
@@ -333,18 +360,11 @@ test("a policy that omits a field keeps the member, and an inherited 0 or -1 is 
   for (const value of [ 0, -1 ])
   {
     manager.autoPurgeMaxIdleMilliseconds = value;
-    manager.autoPurgeIntervalMilliseconds = 1000;
-    assert.doesNotThrow(() => manager.SetAutoPurgePolicy({ intervalMilliseconds: 5000 }));
+    assert.doesNotThrow(() => manager.SetAutoPurgePolicy({ payloadMaxIdleMilliseconds: 5000 }));
     assert.equal(manager.autoPurgeMaxIdleMilliseconds, value);
     assert.equal(manager.IsAutoPurgeEnabled(), false, "an inherited limit of " + value + " is off, never purge-everything");
-
-    manager.autoPurgeMaxIdleMilliseconds = 30000;
-    manager.autoPurgeIntervalMilliseconds = value;
-    assert.doesNotThrow(() => manager.SetAutoPurgePolicy({ maxIdleMilliseconds: 5000 }));
-    assert.equal(manager.autoPurgeIntervalMilliseconds, value);
-    assert.equal(manager.IsAutoPurgeEnabled(), false, "an inherited interval of " + value + " is off");
   }
-  assert.throws(() => manager.SetAutoPurgePolicy({ intervalMilliseconds: -1 }), TypeError, "a named negative still throws");
+  assert.throws(() => manager.SetAutoPurgePolicy({ maxIdleMilliseconds: -1 }), TypeError, "a named negative still throws");
 });
 
 test("a policy snapshot sets back to the same state and still sweeps", async t =>
@@ -356,10 +376,10 @@ test("a policy snapshot sets back to the same state and still sweeps", async t =
   manager.RegisterExtension("plain", ValueResource);
   const resource = manager.GetResource("res:/snap.plain");
   await manager.Ready(resource);
-  manager.SetAutoPurgePolicy({ intervalMilliseconds: 10, maxIdleMilliseconds: 20 });
+  manager.SetAutoPurgePolicy({ maxIdleMilliseconds: 20 });
   manager.SetAutoPurgePolicy(manager.GetAutoPurgePolicy());
   time = 100;
-  assert.doesNotThrow(() => manager.PumpAutoPurge());
+  assert.doesNotThrow(() => manager.RunAutoPurge(manager.GetAutoPurgeTime()));
   assert.equal(manager.GetResourceStatus(resource).purged, true, "it sweeps on the default clock");
 
   manager.SetAutoPurgePolicy({ now: () => 7 });
@@ -367,14 +387,11 @@ test("a policy snapshot sets back to the same state and still sweeps", async t =
   assert.equal(manager.GetAutoPurgePolicy().now(), 7, "a custom clock survives the round trip");
 });
 
-test("an idle limit or interval of Infinity is off, and nothing throws", t =>
+test("an idle limit of Infinity is off, and nothing throws", t =>
 {
   const manager = managerFor(t, () => new Uint8Array([1]));
-  for (const name of [ "autoPurgeIntervalMilliseconds", "autoPurgeMaxIdleMilliseconds" ])
-  {
-    manager[name] = Infinity;
-    assert.equal(manager.IsAutoPurgeEnabled(), false, name);
-    assert.doesNotThrow(() => manager.Update(), name);
-    manager[name] = 1000;
-  }
+  manager.autoPurgeMaxIdleMilliseconds = Infinity;
+  assert.equal(manager.IsAutoPurgeEnabled(), false);
+  assert.doesNotThrow(() => manager.Update());
+  manager.autoPurgeMaxIdleMilliseconds = 1000;
 });

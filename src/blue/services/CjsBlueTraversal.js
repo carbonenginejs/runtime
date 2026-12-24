@@ -117,7 +117,8 @@ export class CjsBlueTraversal
 
   /**
    * The GetResources plan: matches each resource, reading every kind of row; runs whole. Its one visit pushes into
-   * `_collecting`, so a call makes no closure: KeepAlive runs `GetResources` every frame.
+   * `_collecting`, so a call makes no closure: resMan's file watch runs `GetResources` every frame
+   * (`BlueResMan.UpdateWatched`). The keep-alive pass is the scheduler's, spread over half the purge window.
    *
    * @type {CjsBlueTraversalPlan}
    */

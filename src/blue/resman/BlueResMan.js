@@ -16,6 +16,7 @@ import { CjsBlueResManNotify } from "./CjsBlueResManNotify.js";
 import { CjsLoadingObject } from "./CjsLoadingObject.js";
 import { IBlueCallbackMan } from "../interfaces/IBlueCallbackMan.js";
 import { meta, type } from "#schema";
+import { setSettingValue } from "#exposure/meta";
 import { BlueResManQueue, IBlueResMan } from "../interfaces/IBlueResMan.js";
 import { IBlueEvents } from "../interfaces/IBlueEvents.js";
 import { IRoot } from "#exposure/IRoot";
@@ -150,41 +151,22 @@ let nextLocalValueIdentity = 1;
  */
 
 /**
- * Time-based inactivity policy run by {@link BlueResMan#Update}.
+ * Time-based inactivity policy for the sweep the scheduler runs ({@link BlueResMan#RunAutoPurge}).
  *
  * Automatic policy deliberately uses elapsed milliseconds rather than
  * MotherLode activity frames: the latter count explicit activity observations
  * and are not guaranteed to match renderer frames. The policy is on by
- * default, from the manager's {@link BlueResMan#autoPurgeIntervalMilliseconds} and
- * {@link BlueResMan#autoPurgeMaxIdleMilliseconds}. A policy that omits either
- * limit leaves that member as it is; it resets the payload limit and the clock
- * back to none and the default. A value of 0 or less turns the sweep off: the
- * fields a caller names are validated as non-negative, so 0 is accepted and
- * means off.
+ * default, from the manager's {@link BlueResMan#autoPurgeMaxIdleMilliseconds};
+ * how often it runs is the scheduler's setting `resManPurgeInterval`. A policy
+ * that omits the limit leaves that member as it is; it resets the payload limit
+ * and the clock back to none and the default. A limit of 0 or less turns the
+ * sweep off: the fields a caller names are validated as non-negative, so 0 is
+ * accepted and means off.
  *
  * @typedef {object} CjsResManAutoPurgePolicy
- * @property {number} [intervalMilliseconds] Minimum elapsed milliseconds between automatic sweeps; 0 is off. Omitted keeps the member (1000 by default).
  * @property {number} [maxIdleMilliseconds] Elapsed milliseconds after which an unlocked canonical identity is removed and cleaned; 0 is off. Omitted keeps the member (30000 by default).
  * @property {number} [payloadMaxIdleMilliseconds] Elapsed milliseconds after which an unlocked CPU payload is released.
- * @property {() => number} [now] Cadence clock; defaults to this manager's MotherLode activity clock. Use the MotherLode activity clock when supplying a custom clock.
- */
-
-/**
- * Per-call controls for {@link BlueResMan#PumpAutoPurge}.
- *
- * @typedef {object} CjsResManAutoPurgePumpOptions
- * @property {number} [time] Explicit non-negative timestamp in milliseconds for deterministic pumping and sweeping.
- */
-
-/**
- * Queue and automatic-purge controls accepted by {@link BlueResMan#Update}.
- * Top-level `maxTime` and `now` remain a compatibility form for `prepare`.
- *
- * @typedef {object} CjsResManUpdateOptions
- * @property {{maxTime?: number, now?: Function}} [prepare] The prepare loop's time slice in seconds (default
- *   `mainThreadTimeSlice`) and a millisecond clock.
- * @property {boolean} [cache=true] `false` skips recorded-byte housekeeping for this update.
- * @property {false|CjsResManAutoPurgePumpOptions} [purge] `false` skips this update's automatic sweep; otherwise supplies its timestamp.
+ * @property {() => number} [now] The sweep's clock, which the scheduler's cadence reads; defaults to this manager's MotherLode activity clock. Use the MotherLode activity clock when supplying a custom clock.
  */
 
 /**
@@ -268,20 +250,50 @@ export class BlueResMan extends IBlueResMan
   motherLode = new MotherLode({ now: () => this._activeTime });
 
   /**
-   * Ours: `motherLode`'s byte budget, the setting `resManCacheSize`; `Update` applies a change through
-   * `motherLode.SetCacheSize`. Starts at the budget the MotherLode was made with, and takes a replacement's.
+   * Ours: `motherLode`'s byte budget, the setting `resManCacheSize`. Writing it applies the budget at once
+   * (`MotherLode.SetCacheSize`), so the setting takes effect when the manager loads and when it changes.
    *
    * @type {number}
+   * @returns {number} Bytes.
    */
-  cacheSize = this.motherLode.GetCacheSize();
+  get cacheSize()
+  {
+    return this.motherLode.GetCacheSize();
+  }
+
+  /**
+   * Applies a byte budget to `motherLode`.
+   *
+   * @param {number} value Bytes.
+   */
+  set cacheSize(value)
+  {
+    this.motherLode.SetCacheSize(value);
+  }
 
   /**
    * `m_loadObjectCache.SetCacheSize( 1*1024*1024 )` (BlueResMan.cpp:92): the
    * load-object cache's byte budget, counted in the cached builders' own sizes
-   * (`ICacheable::GetMemoryUsage`), as Carbon's. The setting `resManLoadObjectCacheSize`; `Update` applies a
-   * change.
+   * (`ICacheable::GetMemoryUsage`), as Carbon's. The setting `resManLoadObjectCacheSize`; writing it applies the
+   * budget at once.
+   *
+   * @type {number}
+   * @returns {number} Bytes.
    */
-  loadObjectCacheSize = 1024 * 1024;
+  get loadObjectCacheSize()
+  {
+    return this.loadObjectCache.GetCacheSize();
+  }
+
+  /**
+   * Applies a byte budget to `loadObjectCache`.
+   *
+   * @param {number} value Bytes.
+   */
+  set loadObjectCacheSize(value)
+  {
+    this.loadObjectCache.SetCacheSize(value);
+  }
 
   /**
    * `PMotherLode m_loadObjectCache` (BlueResMan.h:123): LoadObject's own cache,
@@ -316,30 +328,60 @@ export class BlueResMan extends IBlueResMan
   resourceLoader = null;
 
   /**
-   * Ours: whether worker-backed execution is selected, the setting `resManUseWorkerLoading`; `UseWorkerLoading` sets
-   * it, and `Update` applies a change through it.
+   * Ours: whether worker-backed execution is selected, the setting `resManUseWorkerLoading`. Writing it selects the
+   * strategy at once, through `UseWorkerLoading`.
    *
    * @type {boolean}
+   * @returns {boolean} Whether worker-backed execution is selected.
    */
-  useWorkerLoading = true;
+  get useWorkerLoading()
+  {
+    return this._useWorkerLoading;
+  }
+
+  /**
+   * Selects worker-backed or main-thread execution (`UseWorkerLoading`).
+   *
+   * @param {boolean} value Whether worker-backed execution is selected.
+   */
+  set useWorkerLoading(value)
+  {
+    this.UseWorkerLoading(value);
+  }
+
+  /** The value of `useWorkerLoading`, which `UseWorkerLoading` writes. */
+  _useWorkerLoading = true;
 
   /**
    * Background-queue concurrency, the configuration input for Carbon's
-   * `SetLoadingThreadCount` (BlueResMan.cpp:521-529), which sets it. The setting `resManMaxConcurrentLoads`;
-   * `Update` applies a change through `SetLoadingThreadCount`.
+   * `SetLoadingThreadCount` (BlueResMan.cpp:521-529). The setting `resManMaxConcurrentLoads`; writing it applies the
+   * count at once, through `SetLoadingThreadCount`.
    *
-   * Ours: 6 by default, as a browser opens at most six HTTP/1.1 connections to one host, so more loads only queue
-   * in the browser.
+   * @type {number}
+   * @returns {number} The count.
    */
-  maxConcurrentLoads = 6;
+  get maxConcurrentLoads()
+  {
+    return this._loadingThreadCount;
+  }
 
   /**
-   * Ours: the count `SetLoadingThreadCount` last gave the background queue, which `Update` compares
-   * `maxConcurrentLoads` with.
+   * Gives the background queue a concurrency (`SetLoadingThreadCount`).
+   *
+   * @param {number} value The count.
+   */
+  set maxConcurrentLoads(value)
+  {
+    this.SetLoadingThreadCount(value);
+  }
+
+  /**
+   * Ours: the count `SetLoadingThreadCount` last gave the background queue. 6 by default, as a browser opens at most
+   * six HTTP/1.1 connections to one host, so more loads only queue in the browser.
    *
    * @type {number}
    */
-  _loadingThreadCount = this.maxConcurrentLoads;
+  _loadingThreadCount = 6;
 
   /**
    * `m_backgroundLoadMemoryBudget( 256*1024*1024 )` (BlueResMan.cpp:76) [READWRITE]: the bytes background loads may
@@ -351,10 +393,33 @@ export class BlueResMan extends IBlueResMan
   backgroundLoadMemoryInUse = 0;
 
   /**
-   * `m_mainThreadTimeSlice( 0.005f )` (BlueResMan.cpp:78): the seconds `Update` spends running the main queue's
-   * prepares each frame. The configuration's `maxPrepareTime` sets it.
+   * `m_mainThreadTimeSlice( 0.005f )` (BlueResMan.cpp:78) [READWRITE]: the seconds `Update` spends running the main
+   * queue's prepares each frame. The scheduler owns it: its setting `resManMainThreadTimeSlice`, in milliseconds, is
+   * written here at each frame start. Writing the member sets it at once and writes that setting, so the value stays,
+   * as `BlueClasses.maxTimeForPendingDeletes` does. The configuration's `maxPrepareTime` writes it.
+   *
+   * @adapted the scheduler writes the slice each frame from its setting, so a write writes the setting too
+   * @returns {number} Seconds.
    */
-  mainThreadTimeSlice = 0.005;
+  get mainThreadTimeSlice()
+  {
+    return this._mainThreadTimeSlice;
+  }
+
+  /**
+   * Sets `mainThreadTimeSlice`.
+   *
+   * @adapted the scheduler writes the slice each frame from its setting, so this writes the setting too
+   * @param {number} value Seconds.
+   */
+  set mainThreadTimeSlice(value)
+  {
+    setSettingValue("resManMainThreadTimeSlice", value * 1000);
+    this._mainThreadTimeSlice = value;
+  }
+
+  /** The slice `Update` runs the main queue to, in seconds; the scheduler writes it at each frame start. */
+  _mainThreadTimeSlice = 0.005;
 
   /**
    * `m_maxAllowedInPrepareQueue( 256 )` (BlueResMan.cpp:85): `Update` keeps
@@ -421,19 +486,12 @@ export class BlueResMan extends IBlueResMan
   urgentResourceLoads = false;
 
   /**
-   * Milliseconds between automatic inactivity sweeps; 0 or less: off, no sweep runs, and links and watches follow no
-   * idle limit. Read at each update, so a change applies from the next one. Ours: Carbon has no inactivity sweep.
+   * Milliseconds an unlocked identity may go unused before the automatic sweep expires it (into MotherLode's cache
+   * when its class maps `ICacheable`, otherwise purged); 0 or less, or Infinity: off, no sweep runs, and links and
+   * watches follow no idle limit. Read at each sweep. How often the sweep runs is the scheduler's setting
+   * `resManPurgeInterval`. Ours: Carbon has no inactivity sweep.
    *
    * JavaScript cannot see a resource's last reference go, so the inactivity sweep stands in for Carbon's `WeakRefNotify` (MotherLode.cpp:329-401), which needs no configuration.
-   *
-   * @type {number}
-   */
-  autoPurgeIntervalMilliseconds = 1000;
-
-  /**
-   * Milliseconds an unlocked identity may go unused before the automatic sweep expires it (into MotherLode's cache
-   * when its class maps `ICacheable`, otherwise purged); 0 or less: off, as for the interval. Read at each sweep.
-   * Ours.
    *
    * @type {number}
    */
@@ -459,9 +517,6 @@ export class BlueResMan extends IBlueResMan
 
   /** Ours: the resource operations in progress; Clear refuses while any is. */
   _activeResourceOperations = 0;
-
-  /** Ours: when the automatic sweep last ran, or null before its first run. */
-  _lastAutoPurgeTime = null;
 
   /** Urgent loads, reloads and reads while pending (WaitUrgent). */
   _urgentOperations = new Set();
@@ -521,7 +576,7 @@ export class BlueResMan extends IBlueResMan
    * @carbon
    */
   _threadQueues = createThreadQueues(
-    this.maxConcurrentLoads,
+    this._loadingThreadCount,
     () => this.ScheduleBackgroundQueue()
   );
 
@@ -533,7 +588,8 @@ export class BlueResMan extends IBlueResMan
    */
   constructor(options = {}) {
     super();
-    this.loadObjectCache = BlueResMan._createLoadObjectCache(this.loadObjectCacheSize, () => this.motherLode.GetActivityTime());
+    // m_loadObjectCache.SetCacheSize( 1*1024*1024 ) (BlueResMan.cpp:92).
+    this.loadObjectCache = BlueResMan._createLoadObjectCache(1024 * 1024, () => this.motherLode.GetActivityTime());
     this.workerLoader = new CjsResManWorkerLoader({ fallback: this.mainThreadLoader });
     this.resourceLoader = this.workerLoader;
     this.Register(options);
@@ -599,21 +655,16 @@ export class BlueResMan extends IBlueResMan
           previousMotherLode.Shutdown();
           this.motherLode = nextMotherLode;
           this.motherLode.Startup();
-          this.cacheSize = this.motherLode.GetCacheSize();
-
-          this._lastAutoPurgeTime = null;
         }
       },
       cacheSize: value =>
       {
-        this.motherLode.SetCacheSize(value);
         this.cacheSize = value;
       },
       loadObjectCacheSize: value =>
       {
         assertNonNegativeInteger(value, "BlueResMan loadObjectCacheSize");
         this.loadObjectCacheSize = value;
-        this.loadObjectCache.SetCacheSize(value);
       },
       autoPurgePolicy: this.SetAutoPurgePolicy,
       source: this.SetSource,
@@ -701,7 +752,7 @@ export class BlueResMan extends IBlueResMan
    * @returns {BlueResMan} This resource manager.
    */
   UseWorkerLoading(value = true) {
-    this.useWorkerLoading = value;
+    this._useWorkerLoading = value;
     if (!value) {
       this.resourceLoader = this.mainThreadLoader;
       return this;
@@ -936,7 +987,6 @@ export class BlueResMan extends IBlueResMan
    */
   SetLoadingThreadCount(n) {
     if (n < 1) n = 1;
-    this.maxConcurrentLoads = n;
     this._loadingThreadCount = n;
     this._threadQueues[BlueResManQueue.BRMQ_BACKGROUND].SetThreadCount(n);
     this.ScheduleBackgroundQueue();
@@ -1124,76 +1174,46 @@ export class BlueResMan extends IBlueResMan
   }
 
   /**
-   * Pump background and main-thread work, enforce the recorded-byte cache
-   * budget, then run a due automatic inactivity sweep when one has been
-   * explicitly configured. Queue work is processed before housekeeping, and
-   * manager-owned active loads/prepares hold eviction locks. No housekeeping
-   * operation fetches, prepares, or reloads source data.
+   * Runs the main queue within `mainThreadTimeSlice` and records its statistics, as Carbon's does, after pumping the
+   * background queue. The byte caches' housekeeping, the inactivity sweep and the file watch are the scheduler's to
+   * run (`CjsBlueScheduler.RunWalks`), and settings apply through their setters when written.
    *
-   * @adapted also pumps the background queue, trims MotherLode and the object cache (Carbon's MotherLode trims on its own tick), runs the opt-in inactivity sweep and the file watch, takes options and reports whether work ran, where Carbon's runs the main queue and records its statistics
-   * @param {CjsResManUpdateOptions} [options={}] Queue budgets and optional automatic-purge controls.
-   * @returns {boolean} Whether queue work ran or housekeeping released owned state.
-   * @throws {TypeError} If queue, cache, purge timing, or MotherLode policy options are invalid.
-   * @throws {AggregateError} If cache or inactivity housekeeping cannot clean one or more resources.
+   * @adapted also pumps the background queue, as JavaScript has no loader thread, which is where Carbon's background loading runs; returns whether queue work ran
+   * @returns {boolean} Whether background or main-queue work ran.
    * @carbon
    */
-  Update(options = {}) {
+  Update() {
     // BLUE_STATS_ZONE (BlueResMan.cpp:442).
     const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "BlueResMan::Update");
-    // Settings write these members directly; a change applies here, through its setter.
-    if (this.maxConcurrentLoads !== this._loadingThreadCount) this.SetLoadingThreadCount(this.maxConcurrentLoads);
-    if (this.cacheSize !== this.motherLode.GetCacheSize()) this.motherLode.SetCacheSize(this.cacheSize);
-    if (this.loadObjectCacheSize !== this.loadObjectCache.GetCacheSize()) this.loadObjectCache.SetCacheSize(this.loadObjectCacheSize);
-    if (this.useWorkerLoading !== this.IsWorkerLoading()) this.UseWorkerLoading(this.useWorkerLoading);
 
     // One clock read per tick: every plain KeepAlive() until the next update
     // renews with this time (BlueAsyncRes.KeepAlive).
     this.activityTime = this.motherLode.GetActivityTime();
     const loaded = this.PumpBackgroundQueue();
-    const prepareResult = this._RunMainThreadQueue(options.prepare || options);
-    const prepared = prepareResult.processed > 0;
+    const prepareResult = this._RunMainThreadQueue();
     this._UpdateStatistics(prepareResult);
-    const cacheResult = options.cache === false
-      ? null
-      : this.motherLode.TrimCache();
-    const objectCacheResult = options.cache === false
-      ? null
-      : this.loadObjectCache.TrimCache();
-    const trimmed = Boolean((cacheResult && cacheResult.evicted > 0)
-      || (objectCacheResult && objectCacheResult.evicted > 0));
-    const purgeOptions = options.purge === true || options.purge === undefined
-      ? {}
-      : options.purge;
-    const purgeResult = options.purge === false
-      ? null
-      : this.PumpAutoPurge(purgeOptions);
-    const purged = Boolean(purgeResult
-      && (purgeResult.purged > 0 || purgeResult.payloadsReleased > 0));
-    const watched = this.UpdateWatched(options.watch || {}) > 0;
-    const result = loaded || prepared || trimmed || purged || watched;
     TelemetryZone.end(zone);
-    return result;
+    return loaded || prepareResult.processed > 0;
   }
 
   /**
-   * Compatibility alias for {@link BlueResMan#Update}. It uses the same queue
-   * budgets, byte-cache housekeeping, opt-in purge cadence, return value, and
-   * error behavior.
+   * Runs both byte caches' housekeeping once: `motherLode`'s and `loadObjectCache`'s `OnTick`, as Carbon's
+   * MotherLode housekeeps on its own tick (MotherLode.cpp:320-323). The scheduler runs it each frame.
    *
-   * @param {CjsResManUpdateOptions} [options={}] Queue budgets and optional automatic-purge controls.
-   * @returns {boolean} Whether queue work ran or housekeeping released owned state.
-   * @throws {TypeError|AggregateError} If update options or a due purge fail.
+   * @returns {void}
    */
-  Tick(options = {}) {
-    return this.Update(options);
+  HousekeepCaches()
+  {
+    this.motherLode.OnTick(0, 0, null);
+    this.loadObjectCache.OnTick(0, 0, null);
   }
 
   /**
    * The per-frame tick from `blue.os`, as Carbon's is: `BlueResMan::OnTick`
    * is `Update()` (BlueResMan.cpp:435-438), and the manager registers for it
-   * (`BeOS->RegisterForTicks`, BlueResMan.cpp:114). MotherLode's trimming runs
-   * inside `Update`, so it ticks through the manager rather than registering
-   * separately as Carbon's MotherLode does.
+   * (`BeOS->RegisterForTicks`, BlueResMan.cpp:114). The byte caches' housekeeping
+   * runs from the scheduler (`HousekeepCaches`), as Carbon's MotherLode housekeeps
+   * on its own tick.
    *
    * The fourth argument selects retention time without changing native clocks.
    *
@@ -2138,13 +2158,12 @@ export class BlueResMan extends IBlueResMan
 
   /**
    * Replace or disable the automatic inactivity policy, which is on by
-   * default. It writes the manager's interval and idle-limit members, which
-   * hold the on/off state: `false` or `null` writes interval 0, and setting the
-   * interval above 0 turns sweeping on again. A field the policy omits leaves
-   * its member as it is. Configuration resets cadence, so the first subsequent
-   * pump performs a sweep immediately. Frame-based limits are rejected because
-   * manager updates are not a reliable renderer-frame clock. Never reloads
-   * resources.
+   * default. It writes the manager's idle-limit member, which holds the on/off
+   * state: `false` or `null` writes 0, and setting it above 0 turns sweeping on
+   * again. A field the policy omits leaves its member as it is. How often the
+   * sweep runs is the scheduler's setting `resManPurgeInterval`. Frame-based
+   * limits are rejected because manager updates are not a reliable
+   * renderer-frame clock. Never reloads resources.
    *
    * @param {CjsResManAutoPurgePolicy|false|null} [policy=null] Time-based policy, or `false`/`null` to disable automatic sweeping.
    * @returns {BlueResMan} This resource manager.
@@ -2154,19 +2173,17 @@ export class BlueResMan extends IBlueResMan
   {
     if (policy === null || policy === undefined || policy === false)
     {
-      this.autoPurgeIntervalMilliseconds = 0;
+      this.autoPurgeMaxIdleMilliseconds = 0;
     }
     else
     {
       validateAutoPurgePolicy(policy);
-      if (policy.intervalMilliseconds !== undefined) this.autoPurgeIntervalMilliseconds = policy.intervalMilliseconds;
       if (policy.maxIdleMilliseconds !== undefined) this.autoPurgeMaxIdleMilliseconds = policy.maxIdleMilliseconds;
       this._autoPurgePolicy = {
         payloadMaxIdleMilliseconds: policy.payloadMaxIdleMilliseconds,
         now: policy.now ?? null
       };
     }
-    this._lastAutoPurgeTime = null;
     return this;
   }
 
@@ -2195,7 +2212,6 @@ export class BlueResMan extends IBlueResMan
   {
     if (!this.IsAutoPurgeEnabled()) return null;
     const snapshot = {
-      intervalMilliseconds: this.autoPurgeIntervalMilliseconds,
       maxIdleMilliseconds: this.autoPurgeMaxIdleMilliseconds,
       payloadMaxIdleMilliseconds: this._autoPurgePolicy.payloadMaxIdleMilliseconds
     };
@@ -2205,53 +2221,30 @@ export class BlueResMan extends IBlueResMan
   }
 
   /**
-   * Report whether {@link BlueResMan#Update} may run automatic inactivity
-   * sweeps: neither the interval nor the idle limit is 0 or less or Infinity. This is the one place that rule lives. A pure
-   * query: it does not advance cadence or activity.
+   * Report whether the automatic inactivity sweep is on: the idle limit is neither 0 or less nor Infinity. This is the
+   * one place that rule lives. The scheduler asks it before it runs the sweep (`RunAutoPurge`). A pure query.
    *
    * @returns {boolean} Whether the automatic sweep runs.
    */
   IsAutoPurgeEnabled()
   {
-    const interval = this.autoPurgeIntervalMilliseconds, idle = this.autoPurgeMaxIdleMilliseconds;
+    const idle = this.autoPurgeMaxIdleMilliseconds;
     // Infinity is a limit that never comes, so it is off too, as MotherLode takes only finite limits.
-    return interval > 0 && interval < Infinity && idle > 0 && idle < Infinity;
+    return idle > 0 && idle < Infinity;
   }
 
   /**
-   * Run the configured automatic sweep when its minimum time interval has
-   * elapsed. The first pump after configuration runs immediately. A regressing
-   * clock rebases cadence and skips that pump; failures consume the interval so
-   * repeated updates cannot form a cleanup-error storm. This method never
-   * creates, fetches, prepares, or reloads a resource.
+   * Runs the automatic inactivity sweep once, with the configured idle limits, at the sweep's time
+   * (`GetAutoPurgeTime`). The scheduler decides when, every `resManPurgeInterval` of that time, while the sweep is on
+   * (`IsAutoPurgeEnabled`); the manager keeps no timing. Never creates, fetches, prepares or reloads a resource.
    *
-   * @param {CjsResManAutoPurgePumpOptions} [options={}] Optional deterministic timestamp.
-   * @returns {object|null} Immutable MotherLode purge result when due, otherwise `null`.
-   * @throws {TypeError} If options, the clock result, or MotherLode purge policy are invalid.
-   * @throws {AggregateError} If a due sweep cannot clean one or more inactive resources.
+   * @param {number} time The sweep's time in milliseconds.
+   * @returns {object} The MotherLode purge result.
+   * @throws {TypeError} If the MotherLode purge policy is invalid.
+   * @throws {AggregateError} If the sweep cannot clean one or more inactive resources.
    */
-  PumpAutoPurge(options = {})
+  RunAutoPurge(time)
   {
-    const pump = BlueResMan._normalizeAutoPurgePumpOptions(options);
-    if (!this.IsAutoPurgeEnabled()) return null;
-
-    const time = pump.time === undefined ? this._GetAutoPurgeTime() : pump.time;
-    assertNonNegativeNumber(time, "BlueResMan automatic purge time");
-
-    if (this._lastAutoPurgeTime !== null)
-    {
-      if (time < this._lastAutoPurgeTime)
-      {
-        this._lastAutoPurgeTime = time;
-        return null;
-      }
-      if (time - this._lastAutoPurgeTime < this.autoPurgeIntervalMilliseconds)
-      {
-        return null;
-      }
-    }
-
-    this._lastAutoPurgeTime = time;
     return this.PurgeInactive({
       time,
       maxIdleMilliseconds: this.autoPurgeMaxIdleMilliseconds,
@@ -2507,11 +2500,11 @@ export class BlueResMan extends IBlueResMan
   }
 
   /**
-   * The sweep's cadence time: the policy's clock, else MotherLode's activity clock.
+   * The sweep's time, which the scheduler's cadence reads: the policy's clock, else MotherLode's activity clock.
    *
    * @returns {number} Milliseconds.
    */
-  _GetAutoPurgeTime()
+  GetAutoPurgeTime()
   {
     const now = this._autoPurgePolicy.now;
     return now === null ? this.motherLode.GetActivityTime() : now();
@@ -2548,7 +2541,6 @@ export class BlueResMan extends IBlueResMan
     }
     this.sourceOperations = new WeakMap();
     this.formatOperations = new WeakMap();
-    this._lastAutoPurgeTime = null;
     return this;
   }
 
@@ -3887,31 +3879,6 @@ export class BlueResMan extends IBlueResMan
   }
 
   /**
-   * Validate one automatic-purge pump request without advancing cadence.
-   *
-   * @param {CjsResManAutoPurgePumpOptions} options Per-call pump options.
-   * @returns {CjsResManAutoPurgePumpOptions} Validated options.
-   * @throws {TypeError} If options or an explicit timestamp are invalid.
-   */
-  static _normalizeAutoPurgePumpOptions(options)
-  {
-    if (!options || typeof options !== "object" || Array.isArray(options))
-    {
-      throw new TypeError("BlueResMan automatic purge options must be an object.");
-    }
-    const unsupported = Object.keys(options).filter(key => key !== "time");
-    if (unsupported.length)
-    {
-      throw new TypeError(`BlueResMan automatic purge options do not support: ${unsupported.join(", ")}.`);
-    }
-    if (options.time !== undefined)
-    {
-      assertNonNegativeNumber(options.time, "BlueResMan automatic purge time");
-    }
-    return options;
-  }
-
-  /**
    * Create the stable failure used when synchronous MotherLode replacement
    * would detach ownership beneath active asynchronous resource mutation.
    *
@@ -4126,7 +4093,6 @@ function validateAutoPurgePolicy(policy)
   }
 
   const allowed = new Set([
-    "intervalMilliseconds",
     "maxIdleMilliseconds",
     "payloadMaxIdleMilliseconds",
     "now"
@@ -4137,7 +4103,7 @@ function validateAutoPurgePolicy(policy)
     throw new TypeError(`BlueResMan autoPurgePolicy does not support: ${unsupported.join(", ")}.`);
   }
 
-  for (const name of [ "intervalMilliseconds", "maxIdleMilliseconds", "payloadMaxIdleMilliseconds" ])
+  for (const name of [ "maxIdleMilliseconds", "payloadMaxIdleMilliseconds" ])
   {
     if (policy[name] !== undefined)
     {
@@ -4190,7 +4156,6 @@ for (const name of [ "mainThreadTimeSlice", "mainThreadMaxTime", "loadQueueTimeA
   "prepareQueueTimeMax" ]) meta.decorateField(BlueResMan, name, type.float32);
 for (const name of [ "pendingLoads", "pendingPrepares", "preparesHandledLastTick", "preparesHandledPerTickMax", "preparesHandledTotal",
   "maxAllowedInPrepareQueue" ]) meta.decorateField(BlueResMan, name, type.uint32);
-meta.decorateField(BlueResMan, "autoPurgeIntervalMilliseconds", type.float64);
 meta.decorateField(BlueResMan, "autoPurgeMaxIdleMilliseconds", type.float64);
 // Carbon's method rows: BlueResMan_Blue.cpp:236-356.
 be.define({
@@ -4231,7 +4196,6 @@ be.define({
     [ be.METHOD, "SetLoadingThreadCount", be.WRAP ],
     [ be.METHOD, "RegisterResourceConstructor", be.WRAP ],
     [ be.METHOD, "UnregisterResourceConstructor", be.WRAP ],
-    [ meta.ATTR, "autoPurgeIntervalMilliseconds", meta.READWRITE ],
     [ meta.ATTR, "autoPurgeMaxIdleMilliseconds", meta.READWRITE ]
   ]
 })(BlueResMan);

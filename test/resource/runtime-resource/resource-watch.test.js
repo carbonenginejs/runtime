@@ -10,6 +10,7 @@ import { test, beforeEach, afterEach } from "node:test";
 
 import "../../../npm/dist/index.js";
 import { BlueResMan, BlueAsyncRes, blue, getMotherLodeKey } from "../../../npm/dist/blue/index.js";
+import { CjsBlueScheduler } from "../../../npm/dist/blue/services/CjsBlueScheduler.js";
 import { Tr2Effect, TriTextureParameter } from "../../../npm/dist/trinity/index.js";
 import { TriTextureRes } from "../../../npm/dist/trinity/resources/index.js";
 import { Tr2EffectRes } from "../../../npm/dist/trinity/shader/index.js";
@@ -241,16 +242,18 @@ test("Unwatch rejects the watch and stops counting it", async () =>
 });
 
 
-test("the manager's Update advances watches", async () =>
+test("the scheduler's per-frame job advances watches", async () =>
 {
   const resMan = new BlueResMan();
   blue.resMan = resMan;
+  const scheduler = new CjsBlueScheduler();
+  scheduler.AddJob(resMan, "UpdateWatched");
   const { effect, effectRes, texture } = watchedEffect();
   prepared(effectRes);
   prepared(texture);
   const outcome = track(resMan.Watch(effect));
-  resMan.Update({ watch: { time: 0 } });
-  resMan.Update({ watch: { time: 1 } });
+  scheduler.RunWalks();
+  scheduler.RunWalks();
   await tick();
   assert.equal(outcome.value.object, effect);
 });
@@ -344,7 +347,7 @@ test("a watch renews what finished early while the rest loads, and nothing after
   HoldFrameLoop(t);
   const resMan = new BlueResMan();
   blue.resMan = resMan;
-  resMan.SetAutoPurgePolicy({ intervalMilliseconds: 1, maxIdleMilliseconds: 100 });
+  resMan.SetAutoPurgePolicy({ maxIdleMilliseconds: 100 });
   const { effect, effectRes, texture } = watchedEffect();
   prepared(effectRes);
   const outcome = track(resMan.Watch(effect));
@@ -380,7 +383,7 @@ test("what finished early outlives the expiry while the rest loads, and lapses o
   HoldFrameLoop(t);
   const resMan = new BlueResMan();
   blue.resMan = resMan;
-  resMan.SetAutoPurgePolicy({ intervalMilliseconds: 1, maxIdleMilliseconds: 100 });
+  resMan.SetAutoPurgePolicy({ maxIdleMilliseconds: 100 });
   const { effect, effectRes, texture } = watchedEffect();
   prepared(effectRes);
   // An unwatched resource used at the same moment, to show the sweep does expire.

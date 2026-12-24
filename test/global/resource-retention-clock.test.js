@@ -44,7 +44,7 @@ test("manager and device retention share active time, survive suspension, and st
   const previous = blue.resMan;
   blue.resMan = manager;
   t.after(() => { blue.resMan = previous; });
-  manager.SetAutoPurgePolicy({ intervalMilliseconds: 1, maxIdleMilliseconds: 30000 });
+  manager.SetAutoPurgePolicy({ maxIdleMilliseconds: 30000 });
   const oldResources = TriDevice.resources._resourcesRegistered, oldGenerations = TriDevice.resources._registeredGenerations;
   TriDevice.resources._resourcesRegistered = []; TriDevice.resources._registeredGenerations = [];
   t.after(() => { TriDevice.resources._resourcesRegistered = oldResources; TriDevice.resources._registeredGenerations = oldGenerations; });
@@ -69,10 +69,10 @@ test("manager and device retention share active time, survive suspension, and st
   gpu.KeepAlive(); TriDevice.resources._PreparePendingResources();
   assert.equal(gpu.IsGood(), true);
   advance(35000);
-  manager.PumpAutoPurge(); TriDevice.resources.PurgeInactive();
+  manager.RunAutoPurge(manager.GetAutoPurgeTime()); TriDevice.resources.PurgeInactive();
   assert.equal(manager.motherLode.HasKey("res:/idle"), true);
   assert.equal(releases, 0);
-  os.PumpOS(); manager.PumpAutoPurge(); TriDevice.resources.PurgeInactive();
+  os.PumpOS(); manager.RunAutoPurge(manager.GetAutoPurgeTime()); TriDevice.resources.PurgeInactive();
   assert.equal(manager.motherLode.HasKey("res:/idle"), true, "resume must not purge");
   assert.equal(releases, 0);
   assert.equal(manager.motherLode.GetActivityTime() * 10000, BlueOS.activeTime);
@@ -80,7 +80,7 @@ test("manager and device retention share active time, survive suspension, and st
   {
     frame(100);
     manager.motherLode.KeepAlive("res:/used");
-    manager.PumpAutoPurge(); TriDevice.resources.PurgeInactive();
+    manager.RunAutoPurge(manager.GetAutoPurgeTime()); TriDevice.resources.PurgeInactive();
   }
   assert.equal(manager.motherLode.HasKey("res:/idle"), false, "active disuse still expires");
   assert.equal(manager.motherLode.HasKey("res:/used"), true, "renewed resources stay alive");
@@ -135,7 +135,7 @@ test("optional active time preserves old arguments and survives replacing/restor
   blue.os = os;
   os.PumpOS();
   assert.equal(manager.activityTime, 140, "restoring the old OS only adds a capped resumed delta");
-  manager.PumpAutoPurge({ time: manager.activityTime });
+  manager.RunAutoPurge(manager.activityTime);
   assert.equal(manager.motherLode.HasKey("res:/retained"), true);
   advance(35000);
   manager.OnTick(0, 0, token);

@@ -107,7 +107,7 @@ test("only the extension names listed here are exempt from Carbon setting-name c
     // The managers' budgets, settings on their owners or the scheduler.
     "callbackManMainThreadTimeSlice", "callbackManThreadCount", "callbackManUseWorkers",
     "resManCacheSize", "resManFailedResourceTime", "resManLoadObjectCacheSize", "resManMaxAllowedInPrepareQueue", "resManMaxConcurrentLoads",
-    "resManMaxPrepareTime", "resManUrgentResourceLoads", "resManUseWorkerLoading", "resManKeepAliveSlice",
+    "resManUrgentResourceLoads", "resManUseWorkerLoading", "resManKeepAliveSlice", "resManMainThreadTimeSlice", "resManPurgeInterval",
     "desManMaxTimeForPendingDeletes", "desManClaimsMaxWait", "desManClaimsMaxWaiting"].sort());
   const webgl2 = settings.GetSettingInfo("webgl2LightAveraging"), webgpu = settings.GetSettingInfo("webgpuLightAveraging");
   assert.equal(settings.FindSetting("webgl2LightAveraging").owner, Tr2PlatformInfo);

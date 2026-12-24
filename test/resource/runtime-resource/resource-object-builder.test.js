@@ -271,11 +271,14 @@ test("object builds drain FIFO within the prepare budget, never split, re-entran
   // Negative control: nothing builds until the queue is pumped.
   assert.equal(built, 1);
 
+  // A 10 ms main-queue slice, the one the scheduler writes at each frame start, on the test's clock.
+  resMan._mainThreadTimeSlice = 0.010;
+  t.mock.method(BlueResMan, "_defaultQueueNow", () => clock);
   const perPump = [];
   for (let pumps = 0; pumps < 50 && order.length < 21; pumps++)
   {
     const before = built;
-    resMan.Update({ cache: false, purge: false, prepare: { maxTime: 0.010, now: () => clock } });
+    resMan.Update();
     perPump.push(built - before);
     await new Promise(resolve => setTimeout(resolve, 0));
   }
@@ -373,11 +376,10 @@ test("LoadObject caches the reader itself: idle it stays at its size, a later ca
   time = 4000;
   assert.deepEqual(resMan.PurgeInactive({ time, maxIdleMilliseconds: 1000 }).cachedKeys, [ key(small), key(large) ]);
   const both = reader.GetMemoryUsage() + objectLoad(resMan, large).GetMemoryUsage();
+  // The setter applies the budget at once.
   resMan.loadObjectCacheSize = both;
-  resMan.Update({ purge: false });
   assert.equal(resMan.loadObjectCache.GetStats().cacheBytes, both);
   resMan.loadObjectCacheSize = both - 1;
-  resMan.Update({ purge: false });
   assert.equal(objectLoad(resMan, small), null);
   assert.equal(resMan.loadObjectCache.GetStats().cacheBytes, objectLoad(resMan, large).GetMemoryUsage());
 

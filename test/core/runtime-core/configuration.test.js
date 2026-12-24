@@ -123,28 +123,31 @@ test("settings take a category key or a name, and GetValues gives the same shape
   assert.throws(() => blue.settings.SetValues({ sceneDetail: 5 }), /must hold/);
 });
 
-test("resMan's budgets are settings on blue.resMan, and its Update applies a change through the setter", () =>
+test("resMan's settings apply through their setters when written, and its main-queue slice is the scheduler's", () =>
 {
   const resMan = previousServices.resMan;
   const before = blue.settings.GetValues().resources;
   try
   {
-    blue.settings.SetValues({ resources: { resManMaxConcurrentLoads: 3, resManCacheSize: 1024, resManLoadObjectCacheSize: 2048, resManUseWorkerLoading: false, resManMaxPrepareTime: 0.01 } });
+    blue.settings.SetValues({ resources: { resManMaxConcurrentLoads: 3, resManCacheSize: 1024, resManLoadObjectCacheSize: 2048, resManUseWorkerLoading: false, resManMainThreadTimeSlice: 10 } });
     assert.equal(resMan.maxConcurrentLoads, 3);
-    assert.equal(resMan.mainThreadTimeSlice, 0.01, "a plain member applies at once");
-    assert.notEqual(resMan.motherLode.GetCacheSize(), 1024, "a setter-applied one waits for Update");
-    resMan.Update({ purge: false });
-    assert.equal(resMan.motherLode.GetCacheSize(), 1024);
+    assert.equal(resMan.motherLode.GetCacheSize(), 1024, "a setter applies the change when it is written");
     assert.equal(resMan.loadObjectCache.GetCacheSize(), 2048);
     assert.equal(resMan.IsWorkerLoading(), false);
     resMan.SetLoadingThreadCount(5);
-    resMan.Update({ purge: false });
-    assert.equal(resMan.maxConcurrentLoads, 5, "a direct call is not undone by the next Update");
+    assert.equal(resMan.maxConcurrentLoads, 5, "a direct call is the member");
+
+    blue.scheduler.Tick();
+    assert.equal(resMan.mainThreadTimeSlice, 0.01, "the scheduler writes the slice at the frame start");
+    resMan.mainThreadTimeSlice = 0.02;
+    assert.equal(blue.settings.GetValues().resources.resManMainThreadTimeSlice, 20, "a write to the member writes the setting");
+    blue.scheduler.Tick();
+    assert.equal(resMan.mainThreadTimeSlice, 0.02, "so the next frame keeps it");
   }
   finally
   {
     blue.settings.SetValues({ resources: before });
-    resMan.Update({ purge: false });
+    blue.scheduler.Tick();
   }
 });
 

@@ -162,11 +162,10 @@ import { BeCallbackMan } from "./services/BlueCallbackMan.js";
 blue.resMan = new BlueResMan();
 blue.callbackMan = BeCallbackMan;
 
-// resMan's budgets are settings on the one manager, its members as Carbon's are: no decorator fits
-// an instance, so each is one registerSetting. Update applies a change that goes through a setter.
+// resMan's settings are members of the one manager, as Carbon's are: no decorator fits an instance, so each is one
+// registerSetting. A member that applies a change has a setter that applies it when written.
 import { registerSetting, SettingCategory } from "#exposure/meta";
 for (const [ name, key ] of [
-  [ "resManMaxPrepareTime", "mainThreadTimeSlice" ],
   [ "resManMaxAllowedInPrepareQueue", "maxAllowedInPrepareQueue" ],
   [ "resManUrgentResourceLoads", "urgentResourceLoads" ],
   [ "resManMaxConcurrentLoads", "maxConcurrentLoads" ],
@@ -199,6 +198,17 @@ registerSetting(blue.scheduler.AddManager(blue.desMan, "maxTimeForPendingDeletes
 const desManClaims = blue.scheduler.AddClaims(blue.desMan, 5000, 10000);
 registerSetting(desManClaims, "maxWait", { name: "desManClaimsMaxWait", category: SettingCategory.RESOURCES }, false);
 registerSetting(desManClaims, "maxWaiting", { name: "desManClaimsMaxWaiting", category: SettingCategory.RESOURCES }, false);
+
+// resMan's main-queue slice, Carbon's 5 ms (BlueResMan.cpp:78), is the scheduler's: written at each frame start.
+registerSetting(blue.scheduler.AddManager(blue.resMan, "_mainThreadTimeSlice", 5, 1000), "slice",
+  { name: "resManMainThreadTimeSlice", category: SettingCategory.RESOURCES }, false);
+
+// resMan's byte caches housekeep each frame, as Carbon's MotherLode does on its own tick (MotherLode.cpp:320-323), and
+// its file watch runs each frame. Its inactivity sweep runs every resManPurgeInterval milliseconds of its purge clock.
+blue.scheduler.AddJob(blue.resMan, "HousekeepCaches");
+blue.scheduler.AddJob(blue.resMan, "UpdateWatched");
+registerSetting(blue.scheduler.AddPurge(blue.resMan, 1000), "interval",
+  { name: "resManPurgeInterval", category: SettingCategory.RESOURCES }, false);
 
 // resMan's job: the keep-alive walk over the scenes, drawn or not, each pass spread over half the purge window and the
 // next begun only when that has run. Its slice, the most it may take in a frame, is the scheduler's setting.

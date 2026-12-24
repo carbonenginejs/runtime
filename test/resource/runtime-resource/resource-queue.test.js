@@ -431,31 +431,46 @@ test("a reload reads the urgent mode again, and WaitUrgent waits for it (BlueAsy
   assert.equal(resMan.Lookup("res:/urgent/reloaded.bin")._isUrgent, true);
 });
 
-test("urgent mode keeps the per-tick prepare budget (BlueResMan.cpp:446-465)", () => {
+/**
+ * Gives Update a 1 ms main-queue slice, the one the scheduler writes at each frame start, and a queue clock the test
+ * drives.
+ *
+ * @param {import("node:test").TestContext} t The test.
+ * @param {BlueResMan} resMan The manager.
+ * @param {() => number} now The clock, in milliseconds.
+ */
+function SliceAndClock(t, resMan, now)
+{
+  resMan._mainThreadTimeSlice = 0.001;
+  t.mock.method(BlueResMan, "_defaultQueueNow", now);
+}
+
+test("urgent mode keeps the per-tick prepare budget (BlueResMan.cpp:446-465)", t => {
   const resMan = new BlueResMan();
   blue.resMan = resMan;
   const ran = [];
   for (const name of [ "a", "b", "c" ]) resMan.AddToQueue(BRMQ_MAIN, () => { ran.push(name); });
   resMan.SetUrgentResourceLoads(true);
   let clock = 0;
-  resMan.Update({ cache: false, purge: false, prepare: { maxTime: 0.001, now: () => clock++ } });
+  SliceAndClock(t, resMan, () => clock++);
+  resMan.Update();
   assert.deepEqual(ran, [ "a" ]);
   resMan.SetUrgentResourceLoads(false);
 });
 
-test("Update sets resMan's own entries beside Carbon's: a frame's prepares and their time, workers pending, resources held", () => {
+test("Update sets resMan's own entries beside Carbon's: a frame's prepares and their time, workers pending, resources held", t => {
   const resMan = new BlueResMan();
   blue.resMan = resMan;
   for (const name of [ "a", "b" ]) resMan.AddToQueue(BRMQ_MAIN, () => name);
   let clock = 0;
   // Each clock read advances 1 ms; the slice is 1 ms, so one prepare per tick.
-  const tick = { cache: false, purge: false, prepare: { maxTime: 0.001, now: () => clock++ } };
+  SliceAndClock(t, resMan, () => clock++);
   const [ prepares, time, workers, held ] = [ "PreparesHandled", "PrepareTime", "PendingWorkers", "ResourcesHeld" ]
     .map(name => blue.statistics.Find(`Blue/resMan/${name}`));
 
   blue.statistics.Update();
-  resMan.Update(tick);
-  resMan.Update(tick);
+  resMan.Update();
+  resMan.Update();
   blue.statistics.Update();
   assert.equal(prepares.value, 2, "the frame's two ticks prepared one each");
   assert.equal(time.value, 0.002);
@@ -466,15 +481,15 @@ test("Update sets resMan's own entries beside Carbon's: a frame's prepares and t
   assert.equal(prepares.value, 0, "a frame without an Update prepares nothing");
 });
 
-test("Update fills Carbon's statistics members (BlueResMan.cpp:466-500)", () => {
+test("Update fills Carbon's statistics members (BlueResMan.cpp:466-500)", t => {
   const resMan = new BlueResMan();
   blue.resMan = resMan;
   for (const name of [ "a", "b", "c" ]) resMan.AddToQueue(BRMQ_MAIN, () => name);
   let clock = 0;
   // Each clock read advances 1 ms; the slice is 1 ms, so one prepare per tick.
-  const tick = { cache: false, purge: false, prepare: { maxTime: 0.001, now: () => clock++ } };
+  SliceAndClock(t, resMan, () => clock++);
 
-  resMan.Update(tick);
+  resMan.Update();
   assert.equal(resMan.preparesHandledLastTick, 1);
   assert.equal(resMan.preparesHandledTotal, 1);
   assert.equal(resMan.preparesHandledPerTickMax, 1);
@@ -484,17 +499,17 @@ test("Update fills Carbon's statistics members (BlueResMan.cpp:466-500)", () => 
   for (const name of [ "prepareQueueTimeAverage", "prepareQueueTimeMax", "loadQueueTimeAverage", "loadQueueTimeMax" ])
     assert.equal(typeof resMan[name], "number", name);
 
-  resMan.Update(tick);
-  resMan.Update(tick);
+  resMan.Update();
+  resMan.Update();
   assert.equal(resMan.preparesHandledTotal, 3);
   assert.equal(resMan.pendingPrepares, 0);
 
-  resMan.Update(tick);
+  resMan.Update();
   assert.equal(resMan.preparesHandledLastTick, 0, "an idle tick handles nothing");
   assert.equal(resMan.preparesHandledPerTickMax, 1);
 });
 
-test("Update keeps preparing past its slice while more than maxAllowedInPrepareQueue wait (BlueResMan.cpp:463)", () => {
+test("Update keeps preparing past its slice while more than maxAllowedInPrepareQueue wait (BlueResMan.cpp:463)", t => {
   const resMan = new BlueResMan({ maxAllowedInPrepareQueue: 1 });
   blue.resMan = resMan;
   assert.equal(new BlueResMan().maxAllowedInPrepareQueue, 256, "Carbon's default (BlueResMan.cpp:84)");
@@ -502,8 +517,9 @@ test("Update keeps preparing past its slice while more than maxAllowedInPrepareQ
   const ran = [];
   for (const name of [ "a", "b", "c" ]) resMan.AddToQueue(BRMQ_MAIN, () => { ran.push(name); });
   let clock = 0;
+  SliceAndClock(t, resMan, () => clock++);
 
-  resMan.Update({ cache: false, purge: false, prepare: { maxTime: 0.001, now: () => clock++ } });
+  resMan.Update();
   // Three waiting: past the slice after "a", but two still exceed one; after "b", one does not.
   assert.deepEqual(ran, [ "a", "b" ]);
   assert.equal(resMan.preparesHandledLastTick, 2);

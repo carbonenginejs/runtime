@@ -28,6 +28,22 @@ const wholeWalks = new CcpStaticStatisticsEntry("Blue/scheduler/wholeWalks", tru
  */
 
 /**
+ * A manager's job the scheduler runs once a frame.
+ * @typedef {object} CjsBlueSchedulerJob
+ * @property {object} manager The manager.
+ * @property {string} method The method it runs, with no arguments.
+ */
+
+/**
+ * A manager whose automatic purge the scheduler runs every `interval` milliseconds of the manager's purge clock.
+ * @typedef {object} CjsBlueSchedulerPurge
+ * @property {object} manager The manager, which reports `IsAutoPurgeEnabled` and `GetAutoPurgeTime` and runs
+ *   `RunAutoPurge`.
+ * @property {number} interval Milliseconds between sweeps; 0 or less, or Infinity: none.
+ * @property {?number} last The purge clock's time at the last sweep, or null before the first.
+ */
+
+/**
  * A walk that runs in the scheduler's own time.
  *
  * @typedef {object} CjsBlueSchedulerWalk
@@ -95,6 +111,18 @@ export class CjsBlueScheduler
    * @type {CjsBlueSchedulerClaims[]}
    */
   _claims = [];
+
+  /**
+   * The managers' jobs it runs once a frame, in the order they were added.
+   * @type {CjsBlueSchedulerJob[]}
+   */
+  _jobs = [];
+
+  /**
+   * The managers whose automatic purge it runs.
+   * @type {CjsBlueSchedulerPurge[]}
+   */
+  _purges = [];
 
   /**
    * The walks, in the order they were added.
@@ -173,6 +201,38 @@ export class CjsBlueScheduler
   {
     const entry = { manager, maxWait, maxWaiting };
     this._claims.push(entry);
+    return entry;
+  }
+
+  /**
+   * Adds a manager's job the scheduler runs once a frame, first in `RunWalks`: resMan's byte-cache housekeeping
+   * (`HousekeepCaches`, as Carbon's MotherLode housekeeps on its own tick, MotherLode.cpp:320-323) and its file watch
+   * (`UpdateWatched`).
+   *
+   * @param {object} manager The manager.
+   * @param {string} method The method to run, with no arguments.
+   * @returns {CjsBlueSchedulerJob} Its entry.
+   */
+  AddJob(manager, method)
+  {
+    const entry = { manager, method };
+    this._jobs.push(entry);
+    return entry;
+  }
+
+  /**
+   * Adds a manager whose automatic purge the scheduler runs in `RunWalks`, once every `interval` milliseconds of the
+   * manager's purge clock, while the manager says its purge is on. The manager keeps no timing. The first due frame
+   * sweeps at once; a clock that runs back rebases the cadence and skips that frame.
+   *
+   * @param {object} manager The manager, such as resMan.
+   * @param {number} interval Milliseconds between sweeps.
+   * @returns {CjsBlueSchedulerPurge} Its entry, whose `interval` a setting may own.
+   */
+  AddPurge(manager, interval)
+  {
+    const entry = { manager, interval, last: null };
+    this._purges.push(entry);
     return entry;
   }
 
@@ -273,6 +333,32 @@ export class CjsBlueScheduler
       walk.share = this._Share(walk);
       this._walkSlice += walk.slice;
     }
+  }
+
+  /**
+   * Runs one manager's automatic purge when it is due: its interval is set, its purge is on, and the interval has run
+   * on the manager's purge clock since the last sweep. A clock that runs back rebases the cadence and skips the frame.
+   *
+   * @param {CjsBlueSchedulerPurge} entry The purge.
+   * @returns {void}
+   */
+  _RunPurge(entry)
+  {
+    const interval = entry.interval;
+    if (!(interval > 0 && interval < Infinity) || !entry.manager.IsAutoPurgeEnabled()) return;
+
+    const time = entry.manager.GetAutoPurgeTime();
+    if (entry.last !== null)
+    {
+      if (time < entry.last)
+      {
+        entry.last = time;
+        return;
+      }
+      if (time - entry.last < interval) return;
+    }
+    entry.last = time;
+    entry.manager.RunAutoPurge(time);
   }
 
   /**
@@ -395,12 +481,20 @@ export class CjsBlueScheduler
    * roots, each root's walk taking what `GetWalkTime` allows and recording what it used. A pass begins at the first
    * frame its walk's previous pass's deadline has run, or at once for a walk's first, and reads its roots then; it
    * ends with `EndPass` after its last root. Roots queued with `QueueKeepAlive` are walked first, whole.
-   * Before them, each claims round that is due runs whole.
+   * Before them, each claims round that is due runs whole, and before those the managers' jobs (`AddJob`) and each
+   * purge that is due (`AddPurge`).
    * Blue's Tick calls it after the OS pump.
    * @returns {void}
    */
   RunWalks()
   {
+    for (let i = 0; i < this._jobs.length; i++)
+    {
+      const job = this._jobs[i];
+      job.manager[job.method]();
+    }
+    for (let i = 0; i < this._purges.length; i++) this._RunPurge(this._purges[i]);
+
     for (let i = 0; i < this._claims.length; i++)
     {
       const entry = this._claims[i];

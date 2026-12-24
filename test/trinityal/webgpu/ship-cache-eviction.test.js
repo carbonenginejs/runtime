@@ -63,14 +63,14 @@ function dds()
 
 test("switching ships lets the idle owner's GPU objects expire while the current ship survives", async t =>
 {
-  // Update and its purge run on this test's clock; loads are pumped with Wait.
+  // The purge runs on this test's clock; loads are pumped with Wait.
   HoldFrameLoop(t);
   let now = 0;
   const { al, render, live, destroyed } = context();
   // Cache size 0: expired resources are purged, not kept by the ICacheable cache.
   const manager = new BlueResMan({ motherLode: new MotherLode({ now: () => now, cacheSize: 0 }), source: { Read: () => dds() } });
   await configureResourceManager(manager);
-  manager.SetAutoPurgePolicy({ intervalMilliseconds: 1, maxIdleMilliseconds: 10, now: () => now });
+  manager.SetAutoPurgePolicy({ maxIdleMilliseconds: 10, now: () => now });
   const counts = () => [ live.textures.size, live.buffers.size ];
   const initial = counts();
   const pixel = ShaderType.PIXEL_SHADER;
@@ -107,7 +107,7 @@ test("switching ships lets the idle owner's GPU objects expire while the current
   assert.equal(al.SetSrv__TextureAL(pixel, 0, b.texture.GetTexture()), ALResult.S_OK);
   assert.equal(destroyed.length, 0, "replacing a direct texture binding leaves the cache owner's texture until idle expiry");
   now = 11;
-  manager.Update();
+  manager.RunAutoPurge(manager.GetAutoPurgeTime());
   assert.deepEqual(counts(), first, "physical texture count returns to one ship");
   assert.equal(destroyed.length, 1);
   for (const resource of [a.texture, a.geometry])
@@ -122,7 +122,7 @@ test("switching ships lets the idle owner's GPU objects expire while the current
   now = 20;
   RealizeTexture(b.texture, al);
   manager.motherLode.KeepAlive(b.geometry.GetPath());
-  manager.Update();
+  manager.RunAutoPurge(manager.GetAutoPurgeTime());
   assert.equal(manager.GetResourceStatus(b.texture).purged, false, "binding the current ship's texture renews its idle lease");
   assert.deepEqual(counts(), first, "a rendered texture does not expire while still bound");
   const beforeReuse = counts();
