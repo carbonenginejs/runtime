@@ -33,6 +33,7 @@ inspection tools, or later rendering/audio realization.
 ## Start here
 
 ```js
+import { blue } from "@carbonenginejs/runtime/blue";
 import { EveSOF } from "@carbonenginejs/runtime/sof";
 
 const sof = await EveSOF.Create({
@@ -136,8 +137,7 @@ arguments. Equal selections use `refresh` to preserve current-catalog resolution
 This is a reusable internal stage contract, not a new serialized request format
 or permission to bypass compatibility checks. A different hull always requires a
 full rebuild, including when faction or other DNA parts change at the same time.
-This is an intentional boundary, not pending incremental hull reconciliation.
-Shared definition-edit propagation remains separate work.
+This is an intentional boundary.
 
 Ordinary hull material and insert changes use targeted calculations: material
 edits resolve shader constants through `EveSOFDNA.GetMeshAreaParameter`, while
@@ -185,11 +185,11 @@ Rebuild method once; unchanged sets do not rebuild. Decal glow and logo resource
 are updated by name, while the existing inherited-colour owner propagates the
 new palette to effect children. No complete desired ship is built or hydrated.
 
-This first faction path requires unchanged source membership. Visibility changes
+The faction path requires unchanged source membership. Visibility changes
 that add/remove/swap source sets, actual hull/race changes, layouts and instanced
 attachments request replacement. Decals are matched in build order, which unchanged
 decal membership keeps; ambiguous co-located attachments and placements edited away from the source also
-request replacement until persistent source associations are available. Shared
+request replacement. Shared
 resource requests must agree, including unchanged paths; shared decal effects
 request replacement. The planner's checks finish before writes; values it does not check itself (a structure
 record's fields, keys a class lacks) are refused by `SetValues` while the changes are applied, which can leave
@@ -197,15 +197,15 @@ earlier targets written. Banner images and their
 content-derived lights, root transforms, damage, boosters and locators remain live.
 
 For material and pattern edits, layouts, hull-authored instanced meshes and
-extension roots still use the earlier
-full-values comparison path. That fallback builds fresh
+extension roots use the
+full-values comparison path. It builds fresh
 values and validates types, names, list lengths and shared references throughout
-the supplied structure before applying leaf changes. Targeted layout matching
-requires additional source associations and is not implemented yet.
+the supplied structure before applying leaf changes. Layouts are not matched
+per target.
 Texture paths exposed through the root's external parameters remain host-owned;
 updates preserve those paths without clearing or reloading banner images.
 
-`EveSOF.ModifyTextureResPaths(dnaString, authoredPaths, options)` exposes the
+`sof.ModifyTextureResPaths(dnaString, authoredPaths, options)` exposes the
 factory's existing insertion rules as an async batch query. It returns paths in
 input order, using the configured synchronous or asynchronous existence service,
 without acquiring child objects or building a graph. Invalid DNA returns null.
@@ -271,9 +271,8 @@ The optional fourth argument checks the host's current selection/lifetime before
 acquisition and after asynchronous work, before any live writes. Returning false
 cancels the update; throwing (for example, from an abort signal) rejects it.
 
-Notifications from source catalog edits and general list reconciliation remain
-later work. The updater does not import a
-renderer or start resource services; the host owns live parameter resource loading.
+The updater does not follow source catalog edits or reconcile general lists. It
+does not import a renderer or start resource services; the host owns live parameter resource loading.
 
 ## Documentation map
 

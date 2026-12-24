@@ -32,6 +32,9 @@ acquisition before returning the manager's projection. Direct turret updates
 load materials from the exact supplied faction projection, including edits.
 
 ```js
+import { blue } from "@carbonenginejs/runtime/blue";
+import { EveSOF } from "@carbonenginejs/runtime/sof";
+
 const sof = await new EveSOF().Register({ lazyData: { source: readSofFile } });
 await sof.Initialize(blue);
 const values = await sof.BuildValuesFromDNA(dna);
