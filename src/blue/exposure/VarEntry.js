@@ -412,6 +412,7 @@ export class VarEntry
   /**
    * `mChooserTable`: `[name, value, description]` rows, or null. A chooser that
    * names its enum is resolved on first read: the enum may register after the class.
+   * An unregistered name throws on that read and is tried again on the next; a miss is not cached.
    *
    * @implemented
    * @returns {Array<Array<*>>|null} The rows.

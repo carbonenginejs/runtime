@@ -72,7 +72,9 @@ export class CjsBlueEnumRegistry
      * its first name (`GetEnumName`); the second name holds its chooser.
      *
      * @adapted a call replaces the static registrar, and a conflicting name throws TypeError where Carbon's map insert keeps the first
-     * @param {string} name Non-empty registration name without surrounding whitespace.
+     * @param {string} name Non-empty registration name without surrounding whitespace. A Carbon enum's name is its
+     *   domain, then the declaring class for a nested type, then its type (`trinity.EveSOFDataBlinkType.BlinkType`);
+     *   lookup is exact, with no short-name search.
      * @param {object} values Plain object of member names to 32-bit integers; frozen on first registration.
      * @param {object} [definition={}] Optional `members`, `chooser`, `exposure` and `exposedName` metadata.
      * @returns {object} The same `values` object.
@@ -89,7 +91,9 @@ export class CjsBlueEnumRegistry
      * object after its construction.
      *
      * @adapted a call at the definition site replaces the macro's static registrar and returns the frozen values object
-     * @param {string} name Non-empty registration name without surrounding whitespace.
+     * @param {string} name Non-empty registration name without surrounding whitespace. A Carbon enum's name is its
+     *   domain, then the declaring class for a nested type, then its type (`trinity.EveSOFDataBlinkType.BlinkType`);
+     *   lookup is exact, with no short-name search.
      * @param {object} values Plain object of member names to 32-bit integers; frozen on first registration.
      * @param {object} [definition={}] Optional `members`, `chooser`, `exposure` and `exposedName` metadata.
      * @returns {object} The same `values` object.
@@ -301,7 +305,7 @@ export class CjsBlueEnumRegistry
     }
 
     /**
-     * Returns ordered chooser metadata, descriptions and donor provenance.
+     * Returns ordered chooser metadata and descriptions.
      *
      * Carbon: the GetEnumRegs entry (BlueRegistration.h:117) with its
      * EnumRegistration<T>::GetValues records (:245-250).

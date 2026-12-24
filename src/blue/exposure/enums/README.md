@@ -7,6 +7,8 @@ constant definition calls `blueEnums.Create` at its definition site; higher
 layers reach the same registry through `blue.enums`. Constant modules import
 this leaf directly because importing the Blue holder would cycle through schema
 and service setup.
+A parent barrel's body runs after its static imports, so a definition module
+registers its own enums and never relies on a barrel.
 
 `Create` validates the values and chooser metadata, freezes the supplied flat object
 and records its identity in the registry, which maps the object to its name
