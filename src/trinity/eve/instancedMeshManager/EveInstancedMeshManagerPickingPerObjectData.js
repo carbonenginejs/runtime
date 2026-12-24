@@ -26,8 +26,7 @@ export class EveInstancedMeshManagerPickingPerObjectData extends Tr2PerObjectDat
 {
 
   /**
-   * Carbon's empty override (cpp:25-27). The base throws, because nothing
-   * else on this path draws indirectly; this one must not.
+   * Carbon's empty override (cpp:25-27).
    *
    * @implemented
    * @param {object} _writer

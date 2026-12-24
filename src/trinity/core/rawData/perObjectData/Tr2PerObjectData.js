@@ -9,8 +9,8 @@ import { BeClasses } from "#exposure/registry";
 // FillAndSetConstants (Tr2RenderUtils.h), and this writes a Tr2ConstantBufferAL
 // through the abstraction layer.
 //
-// ApplyConstantBuffers, the indirect-draw sibling, is unported: it takes a
-// Tr2IndirectDrawBufferWriter and nothing on this path draws indirectly yet.
+// ApplyConstantBuffers, the indirect-draw sibling, is Carbon's release-build
+// base: an assert and nothing else (Tr2PerObjectData.cpp:35-38).
 
 import { CjsConstantPayload } from "../CjsConstantPayload.js";
 import { meta } from "#schema";
@@ -209,21 +209,16 @@ export class Tr2PerObjectData
   }
 
   /**
-   * The indirect-draw sibling.
+   * The indirect-draw sibling (`Tr2PerObjectData.cpp:35-38`).
    *
-   * Carbon's base asserts rather than defaulting (`Tr2PerObjectData.cpp:34-37`),
-   * so a call that reached here is a porting mistake and must not look valid.
-   *
-   * Adapted: Tr2IndirectDrawBufferWriter is unported and nothing on this path draws
-   * indirectly; Carbon's base asserts here too.
-   *
-   * @adapted Tr2IndirectDrawBufferWriter is not ported, so neither of Carbon's parameters is declared; throws where
-   *   Carbon's base body is only CCP_ASSERT( false ), which a release build compiles out
+   * @implemented
+   * @param {object} _writer Carbon's Tr2IndirectDrawBufferWriter.
+   * @param {object} _renderContext The render context.
    * @carbon
    */
-  ApplyConstantBuffers()
+  ApplyConstantBuffers(_writer, _renderContext)
   {
-    throw new Error("Tr2PerObjectData.ApplyConstantBuffers: indirect draw is unported.");
+    // CCP_ASSERT( false ) (cpp:37), compiled out of the release build.
   }
 
   // Carbon Tr2RenderContextEnum::ShaderType (trinityal/Tr2RenderContextEnum.h:31-43).
