@@ -129,6 +129,9 @@ export class Tr2Controller extends ITr2ActionController
   /** @carbon */
   _updateables = new Set();
 
+  /** The members of _updateables in registration order, for the per-frame walk. */
+  _updateableList = [];
+
   /** @carbon */
   _callbacks = [];
 
@@ -258,12 +261,14 @@ export class Tr2Controller extends ITr2ActionController
       }
     }
     this._owner = owner;
-    for (const stateMachine of this.stateMachines)
+    for (let j = 0; j < this.stateMachines.length; j++)
     {
+      const stateMachine = this.stateMachines[j];
       stateMachine.Link(this);
     }
-    for (const handler of this.eventHandlers)
+    for (let k = 0; k < this.eventHandlers.length; k++)
     {
+      const handler = this.eventHandlers[k];
       handler.Link(this);
     }
 
@@ -291,17 +296,20 @@ export class Tr2Controller extends ITr2ActionController
     {
       this.Stop();
     }
-    for (const variable of this.variables)
+    for (let i = 0; i < this.variables.length; i++)
     {
+      const variable = this.variables[i];
       variable.SetDestinationBuffer(null);
       variable.SetDirtyMask(null, 0);
     }
-    for (const stateMachine of this.stateMachines)
+    for (let j = 0; j < this.stateMachines.length; j++)
     {
+      const stateMachine = this.stateMachines[j];
       stateMachine.Unlink(reason);
     }
-    for (const handler of this.eventHandlers)
+    for (let k = 0; k < this.eventHandlers.length; k++)
     {
+      const handler = this.eventHandlers[k];
       handler.Unlink();
     }
     this._bindingPathRoots = [];
@@ -349,8 +357,9 @@ export class Tr2Controller extends ITr2ActionController
       this.Stop();
     }
     this._dirtyVariables.value = 0xffffffffffffffffn;
-    for (const stateMachine of this.stateMachines)
+    for (let i = 0; i < this.stateMachines.length; i++)
     {
+      const stateMachine = this.stateMachines[i];
       stateMachine.Start();
     }
     this.isPlaying = true;
@@ -368,8 +377,9 @@ export class Tr2Controller extends ITr2ActionController
     {
       return;
     }
-    for (const stateMachine of this.stateMachines)
+    for (let i = 0; i < this.stateMachines.length; i++)
     {
+      const stateMachine = this.stateMachines[i];
       stateMachine.Stop();
     }
     this.isPlaying = false;
@@ -405,8 +415,9 @@ export class Tr2Controller extends ITr2ActionController
 
     const dirtyVariables = this._dirtyVariables.value;
     this._dirtyVariables.value = 0n;
-    for (const stateMachine of this.stateMachines)
+    for (let i = 0; i < this.stateMachines.length; i++)
     {
+      const stateMachine = this.stateMachines[i];
       stateMachine.Update(dirtyVariables);
     }
     if (this._updateables.size)
@@ -416,8 +427,9 @@ export class Tr2Controller extends ITr2ActionController
       const updateablesStopwatchStart = CcpStatisticsStopwatch.begin();
 
       const simTime = blue.os.GetCurrentFrameTime();
-      for (const updateable of this._updateables)
+      for (let i = 0; i < this._updateableList.length; i++)
       {
+        const updateable = this._updateableList[i];
         ContinueOnMainThread(() =>
         {
           updateable.Update(currentTime, simTime);
@@ -474,8 +486,9 @@ export class Tr2Controller extends ITr2ActionController
     {
       return;
     }
-    for (const handler of this.eventHandlers)
+    for (let i = 0; i < this.eventHandlers.length; i++)
     {
+      const handler = this.eventHandlers[i];
       if (handler.GetName() === eventName)
       {
         handler.Execute(this);
@@ -565,8 +578,9 @@ export class Tr2Controller extends ITr2ActionController
    */
   GetExpressionTermInfo(out)
   {
-    for (const variable of this.variables)
+    for (let i = 0; i < this.variables.length; i++)
     {
+      const variable = this.variables[i];
       out.push({
         group: "Variables",
         name: variable.GetName(),
@@ -655,8 +669,9 @@ export class Tr2Controller extends ITr2ActionController
       {
         this._bindingPathRoots.push(["Owner", this._owner]);
       }
-      for (const variable of this.variables)
+      for (let i = 0; i < this.variables.length; i++)
       {
+        const variable = this.variables[i];
         this._bindingPathRoots.push([variable.GetName(), variable]);
       }
     }
@@ -673,7 +688,9 @@ export class Tr2Controller extends ITr2ActionController
    */
   RegisterUpdateable(updateable)
   {
+    if (this._updateables.has(updateable)) return;
     this._updateables.add(updateable);
+    this._updateableList.push(updateable);
   }
 
   /**
@@ -686,7 +703,7 @@ export class Tr2Controller extends ITr2ActionController
    */
   UnRegisterUpdateable(updateable)
   {
-    this._updateables.delete(updateable);
+    if (this._updateables.delete(updateable)) this._updateableList.splice(this._updateableList.indexOf(updateable), 1);
   }
 
   /**
@@ -705,8 +722,10 @@ export class Tr2Controller extends ITr2ActionController
       return false;
     }
     let called = false;
-    for (const entry of this._callbacks)
+    const callbacks = this._callbacks;
+    for (let i = 0; i < callbacks.length; i++)
     {
+      const entry = callbacks[i];
       if (entry.name === callbackName)
       {
         try
@@ -870,18 +889,31 @@ export class Tr2Controller extends ITr2ActionController
   {
     const root = object.name || ClassInfo.exposeToBlue(object.constructor).classId;
     const lists = [ [ root, object.controllers ] ];
-    for (const overlay of object.overlayEffects) lists.push([ `${root} / ${overlay.name || "overlay"}`, overlay.controllers ]);
-    for (const child of object.effectChildren)
+    for (let i = 0; i < object.overlayEffects.length; i++)
     {
+      const overlay = object.overlayEffects[i];
+      lists.push([ `${root} / ${overlay.name || "overlay"}`, overlay.controllers ]);
+    }
+    for (let j = 0; j < object.effectChildren.length; j++)
+    {
+      const child = object.effectChildren[j];
       const container = BeClasses.DynamicCast(child, EveChildContainer);
       if (container) lists.push([ `${root} / ${container.name || "child"}`, container.controllers ]);
     }
-    for (const effect of effects) lists.push([ effect.name || "effect", effect.controllers ]);
-    const entries = [];
-    for (const [ owner, controllers ] of lists)
+    for (let k = 0; k < effects.length; k++)
     {
-      for (const [ index, each ] of [ ...controllers ].entries())
+      const effect = effects[k];
+      lists.push([ effect.name || "effect", effect.controllers ]);
+    }
+    const entries = [];
+    for (let l = 0; l < lists.length; l++)
+    {
+      const entry = lists[l];
+      const owner = entry[0];
+      const controllers = entry[1];
+      for (let index = 0; index < controllers.length; index++)
       {
+        const each = controllers[index];
         const reference = BeClasses.DynamicCast(each, Tr2ControllerReference);
         const controller = BeClasses.DynamicCast(reference ? reference.controller : each, Tr2Controller);
         if (controller && !isPublicName(controller.name)) continue;
@@ -902,20 +934,32 @@ export class Tr2Controller extends ITr2ActionController
   static getActions(controllers)
   {
     const actions = new Map();
-    for (const controller of controllers)
+    for (let i = 0; i < controllers.length; i++)
     {
-      for (const handler of controller.eventHandlers)
+      const controller = controllers[i];
+      for (let j = 0; j < controller.eventHandlers.length; j++)
+      {
+        const handler = controller.eventHandlers[j];
         if (isPublicName(handler.name) && !actions.has(handler.name)) actions.set(handler.name, { name: handler.name, kind: "event", controller: controller.name, running: false });
+      }
       const resets = new Map();
-      for (const machine of controller.stateMachines)
-        for (const state of machine.states)
-          for (const action of state.actions)
+      for (let m = 0; m < controller.stateMachines.length; m++)
+      {
+        const machine = controller.stateMachines[m];
+        for (let n = 0; n < machine.states.length; n++)
+        {
+          const state = machine.states[n];
+          for (let k = 0; k < state.actions.length; k++)
           {
+            const action = state.actions[k];
             const set = BeClasses.DynamicCast(action, Tr2ActionSetValue);
             if (set && set.attribute === "value" && set.path) (resets.get(set.path) ?? resets.set(set.path, []).get(set.path)).push(set.value);
           }
-      for (const variable of controller.variables)
+        }
+      }
+      for (let l = 0; l < controller.variables.length; l++)
       {
+        const variable = controller.variables[l];
         const values = resets.get(variable.name);
         if (!isPublicName(variable.name) || variable.defaultValue !== 0 || !values || actions.has(variable.name)) continue;
         if (values.every(value => Number(value) === 0))
