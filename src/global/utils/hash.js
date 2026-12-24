@@ -38,10 +38,11 @@ export const FNV1_INITIAL = 2166136261;
 
 const PRIME = 16777619;
 
-// One float and its bits as an unsigned integer, made once. Reading the bits as one integer gives the float's bytes in
-// little-endian order by shifting, on any platform.
-const floatScratch = new Float32Array(1);
-const floatBits = new Uint32Array(floatScratch.buffer);
+// One float and its bits as an unsigned integer: two views over one four-byte buffer, made once. Reading the bits as
+// one integer gives the float's bytes in little-endian order by shifting, on any platform.
+const floatBuffer = new ArrayBuffer(4);
+const floatScratch = new Float32Array(floatBuffer);
+const floatBits = new Uint32Array(floatBuffer);
 
 const identities = new WeakMap();
 

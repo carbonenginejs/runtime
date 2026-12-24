@@ -28,8 +28,9 @@ const DIRECTX_DECOMPOSE_EPSILON = Math.fround(0.0001);
 
 export { mat4 };
 
-// getRotation's scaled basis, made once; doubles, as the scaled columns are.
-const getRotationBasis = new Float64Array(9);
+// getRotation's scaled basis, made once. A plain array holds doubles, as the scaled columns are; a mat3 would round
+// them to float.
+const getRotationBasis = [ 0, 0, 0, 0, 0, 0, 0, 0, 0 ];
 
 /**
  * Reads the rotational component out of a transform.
