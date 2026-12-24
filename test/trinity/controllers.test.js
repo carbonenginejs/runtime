@@ -144,6 +144,40 @@ test("expression unary minus negates a non-finite operand as itself, as Carbon's
   assertEquals(evaluate("-(2 + 3)"), -5, "a finite operand negates as before");
 });
 
+test("expression operators keep a non-finite operand, as Carbon's float ops do", () =>
+{
+  const evaluate = source => CjsControllerExpressionProgram.Compile(source).Evaluate(CjsControllerExpressionProgram.createContext());
+  const inf = "(10 ^ 400)", nan = "((-1) ^ 0.5)";
+  // [ source, expected, the value ToNumber's 0 used to give ]
+  const table = [
+    [ `+${inf}`, Infinity, 0 ],
+    [ `${inf} + 1`, Infinity, 1 ],
+    [ `1 - ${inf}`, -Infinity, 1 ],
+    [ `${inf} * 2`, Infinity, 0 ],
+    [ `${inf} * 0`, NaN, 0 ],
+    [ `${inf} / 2`, Infinity, 0 ],
+    [ `${inf} % 2`, NaN, 0 ],
+    [ `5 % ${inf}`, 5, 0 ],
+    [ `${inf} ^ 2`, Infinity, 0 ],
+    [ `1 ^ ${nan}`, 1, 1 ],
+    [ `(0 - 1) ^ ${inf}`, 1, 1 ],
+    [ `${nan} + 1`, NaN, 1 ],
+    [ `${inf} > 1`, 1, 0 ],
+    [ `${inf} < 1`, 0, 1 ],
+    [ `1 <= ${inf}`, 1, 0 ],
+    [ `${inf} >= ${inf}`, 1, 1 ],
+    [ `${nan} < 1`, 0, 1 ],
+    [ `${nan} >= 1`, 0, 0 ]
+  ];
+  for (let i = 0; i < table.length; i++)
+  {
+    const [ source, expected ] = table[i];
+    assertEquals(Object.is(evaluate(source), expected), true, `${source} gives ${expected}`);
+  }
+  assertEquals(evaluate("6 / 0"), 0, "a zero divisor still gives 0");
+  assertEquals(evaluate("2 + 3 * 4 - 1 > 12"), 1, "finite operands are unchanged");
+});
+
 test("Tr2ControllerFloatVariable writes destinations and dirty masks", () =>
 {
   const variable = new Tr2ControllerFloatVariable();

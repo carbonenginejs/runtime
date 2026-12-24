@@ -383,8 +383,21 @@ export function EvaluateNode(node, context, program)
 }
 
 /**
+ * An operator's operand as Carbon's float registers hold it: booleans and missing values as numbers, and a non-finite
+ * value kept as it is, where ToNumber gives its fallback.
+ *
+ * @param {*} value The operand.
+ * @returns {number} The number.
+ */
+function OperandValue(value)
+{
+  return Number(NormalizeValue(value));
+}
+
+/**
  * Applies numeric signs or logical negation using expression coercion rules. Minus negates the operand as it is, as
- * Carbon's FLOAT_NEG does (parser/src/program.cpp:152-156), so a non-finite operand negates as itself.
+ * Carbon's FLOAT_NEG does (parser/src/program.cpp:152-156), and plus is the operand (parser.y:57-60), so a non-finite
+ * operand keeps its value.
  *
  * @param {string} operator The operator: !, - or +.
  * @param {*} value The operand.
@@ -397,9 +410,9 @@ export function EvaluateUnary(operator, value)
     case "!":
       return ToBoolean(value) ? 0 : 1;
     case "-":
-      return -Number(NormalizeValue(value));
+      return -OperandValue(value);
     case "+":
-      return ToNumber(value);
+      return OperandValue(value);
     default:
       return 0;
   }
@@ -407,7 +420,9 @@ export function EvaluateUnary(operator, value)
 
 /**
  * Evaluates binary operations with short-circuit logic and zero-divisor
- * handling.
+ * handling. The arithmetic and the ordering comparisons take their operands as
+ * they are, as Carbon's float ops (parser/src/program.cpp:68-137), so a
+ * non-finite operand keeps its value: it is never read as 0.
  *
  * @param {string} operator The operator.
  * @param {object} leftNode The left operand's tree node.
@@ -431,25 +446,46 @@ export function EvaluateBinary(operator, leftNode, rightNode, context, program)
   switch (operator)
   {
     case "+":
-      return ToNumber(left) + ToNumber(right);
+      // FLOAT_ADD (program.cpp:96-102).
+      return OperandValue(left) + OperandValue(right);
     case "-":
-      return ToNumber(left) - ToNumber(right);
+      // FLOAT_SUB (program.cpp:103-109).
+      return OperandValue(left) - OperandValue(right);
     case "*":
-      return ToNumber(left) * ToNumber(right);
+      // FLOAT_MUL (program.cpp:110-116).
+      return OperandValue(left) * OperandValue(right);
     case "/":
-      return ToNumber(right) === 0 ? 0 : ToNumber(left) / ToNumber(right);
+    {
+      // FLOAT_DIV (program.cpp:117-123).
+      const divisor = OperandValue(right);
+      return divisor === 0 ? 0 : OperandValue(left) / divisor;
+    }
     case "%":
-      return ToNumber(right) === 0 ? 0 : ToNumber(left) % ToNumber(right);
+    {
+      // FLOAT_MOD (program.cpp:124-130): fmod, which % matches.
+      const divisor = OperandValue(right);
+      return divisor === 0 ? 0 : OperandValue(left) % divisor;
+    }
     case "^":
-      return Math.pow(ToNumber(left), ToNumber(right));
+    {
+      // FLOAT_EXP (program.cpp:131-137): C's pow gives 1 for a base of 1 whatever the exponent, and for a base of -1
+      // with an infinite exponent, where Math.pow gives NaN.
+      const base = OperandValue(left), exponent = OperandValue(right);
+      if (base === 1 || (base === -1 && (exponent === Infinity || exponent === -Infinity))) return 1;
+      return Math.pow(base, exponent);
+    }
     case "<":
-      return ToNumber(left) < ToNumber(right) ? 1 : 0;
+      // FLOAT_LT (program.cpp:89-95).
+      return OperandValue(left) < OperandValue(right) ? 1 : 0;
     case "<=":
-      return ToNumber(left) <= ToNumber(right) ? 1 : 0;
+      // FLOAT_LE (program.cpp:75-81).
+      return OperandValue(left) <= OperandValue(right) ? 1 : 0;
     case ">":
-      return ToNumber(left) > ToNumber(right) ? 1 : 0;
+      // FLOAT_GT (program.cpp:82-88).
+      return OperandValue(left) > OperandValue(right) ? 1 : 0;
     case ">=":
-      return ToNumber(left) >= ToNumber(right) ? 1 : 0;
+      // FLOAT_GE (program.cpp:68-74).
+      return OperandValue(left) >= OperandValue(right) ? 1 : 0;
     case "==":
       // Carbon's CcpParser numeric/string coercion is closer to loose JS here.
       // deno-lint-ignore eqeqeq
@@ -612,10 +648,10 @@ export const PURE_DEFAULT_FUNCTIONS = new Set(["abs", "min", "max", "floor", "ce
 function MinOf(_ctx, values, count)
 {
   if (count === 0) return Infinity;
-  let result = Number(NormalizeValue(values[0]));
+  let result = OperandValue(values[0]);
   for (let i = 1; i < count; i++)
   {
-    const value = Number(NormalizeValue(values[i]));
+    const value = OperandValue(values[i]);
     if (value < result) result = value;
   }
   return result;
@@ -634,10 +670,10 @@ function MinOf(_ctx, values, count)
 function MaxOf(_ctx, values, count)
 {
   if (count === 0) return -Infinity;
-  let result = Number(NormalizeValue(values[0]));
+  let result = OperandValue(values[0]);
   for (let i = 1; i < count; i++)
   {
-    const value = Number(NormalizeValue(values[i]));
+    const value = OperandValue(values[i]);
     if (result < value) result = value;
   }
   return result;
