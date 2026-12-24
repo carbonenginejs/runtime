@@ -1,7 +1,7 @@
 // Source: trinity/trinity/TriFrustum.h
 // Source: trinity/trinity/TriFrustum.cpp
 // Source: math/include/Plane_inline.h (Normalize/DotCoord/DotNormal)
-// Source: trinity/trinity/Utilities/MatrixUtils.cpp:28-42 (DeconstructProjectionMatrix)
+// Source: trinity/trinity/Utilities/MatrixUtils.cpp:48-62 (DeconstructProjectionMatrix)
 //
 // Native CPU helper (not Blue-exposed in Carbon - no TriFrustum_Blue.cpp
 // exists), so no schema registration; plain class per the EveLODHelper /
@@ -484,8 +484,9 @@ export class TriFrustum
   /**
    * Carbon TriFrustum::CacheTransformationData (cpp:309-325, private) - stores
    * the view/projection data needed for pixel-diameter extraction, then
-   * DeconstructProjectionMatrix (MatrixUtils.cpp:28-42) recovers aspect, fov
-   * and the clip planes from the projection matrix.
+   * DeconstructProjectionMatrix (Utilities/MatrixUtils.cpp:48-62) recovers aspect, fov
+   * and the clip planes from the projection matrix. Its zero-divisor tests are
+   * Carbon's own (MatrixUtils.cpp:57-60).
    *
    * @adapted the runtime has no DeconstructProjectionMatrix function (Carbon Utilities/MatrixUtils.cpp:48-62): its four
    *   assignments are written inline
@@ -543,6 +544,6 @@ export class TriFrustum
   static _boxCenterScratch = vec3.create();
 }
 
-// States: each method is TriFrustum.cpp:26-325 statement for statement (DeconstructProjectionMatrix, MatrixUtils.cpp:48-59, inlined); _CacheTransformationData
-// is adapted: it guards the divisions in DeconstructProjectionMatrix against a zero element. SphereTest is adapted:
+// States: each method is TriFrustum.cpp:26-325 statement for statement (DeconstructProjectionMatrix, MatrixUtils.cpp:48-62, inlined); _CacheTransformationData
+// is adapted: DeconstructProjectionMatrix is written inline, with Carbon's own zero tests (MatrixUtils.cpp:57-60). SphereTest is adapted:
 // Carbon takes a CcpMath::Sphere, this also accepts a packed vec4. The matrix products swap operands for gl-matrix, as everywhere here.
