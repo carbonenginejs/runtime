@@ -18,7 +18,9 @@ test("Carbon half storage preserves ties, subnormals and native special encoding
     assert.equal(num.fromHalfFloat(0x7c00),65536);
     assert.equal(num.fromHalfFloat(1),2**-24);
     assert.ok(Number.isNaN(num.fromHalfFloat(0x7fff)));
-    assert.equal(num.toHalfFloat(num.fromHalfFloat(0xffff)),0xffff);
+    // Carbon keeps 0xffff; a number holds no reliable NaN sign, so ours comes back 0x7fff (num.fromHalfFloat @adapted).
+    assert.equal(num.toHalfFloat(num.fromHalfFloat(0xffff)),0x7fff);
+    assert.equal(num.toHalfFloat(new Float32Array(new Uint32Array([0xffc00000]).buffer)[0]),0x7fff);
 });
 
 test("dirty masks keep bit 63 and bit zero together without Number precision loss", () =>

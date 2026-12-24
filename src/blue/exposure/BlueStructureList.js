@@ -962,7 +962,7 @@ export class BlueStructureList extends Array
    * (0x7c00 is 65536), so Carbon's half has no infinity. Reproduced, not fixed.
    *
    * @carbon
-   * @implemented
+   * @adapted 0xffff decodes as NaN, without the sign Carbon gives it: ECMAScript lets a typed-array write choose any NaN encoding, and V8 drops a NaN's sign once the caller is optimised.
    * @param {number} input The half bits.
    * @returns {number} The float.
    */

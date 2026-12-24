@@ -174,6 +174,7 @@ num.fract = function (a)
  * Quirk (Float16.cpp:186-189; Carbon known defect CE-266): only 0x7fff and 0xffff are NaN. Every other word with an
  * all-ones exponent decodes as a number (0x7c00 is 65536), so a half has no infinity, unlike IEEE 754.
  *
+ * @adapted 0xffff decodes as NaN, without the sign Carbon gives it: ECMAScript lets a typed-array write choose any NaN encoding, and V8 drops a NaN's sign once the caller is optimised.
  * @param {number} a The half's 16 bits.
  * @returns {number} The float.
  */
@@ -182,7 +183,7 @@ num.fromHalfFloat = function (a)
     const s = a & 0x8000, e = (a & 0x7c00) >> 10, m = a & 0x3ff;
     const sgn = s ? -1 : 1;
 
-    if ((a & ~0x8000) === 0x7fff) return s ? -NaN : NaN;
+    if ((a & ~0x8000) === 0x7fff) return NaN;
 
     if (e === 0) return m === 0 ? sgn * 0 : sgn * 2 ** -14 * (m / 1024);
     return sgn * 2 ** (e - 15) * (1 + m / 1024);
@@ -613,6 +614,7 @@ num.smootherStep = function (a, min, max)
  * Quirk (Float16.cpp:157-167; Carbon known defect CE-347): a denormal half (below 2^-14) is rounded from truncated bits,
  * so a value just above a tie rounds down: 2^-25 plus one float step gives 0, where IEEE gives 1.
  *
+ * @adapted any NaN encodes as 0x7fff, never 0xffff, as Blue's copy reads it: a number holds no reliable NaN sign.
  * @param {number} a The float; it is rounded to a float32 first.
  * @returns {number} The half's 16 bits.
  */
@@ -624,6 +626,7 @@ num.toHalfFloat = (function ()
     {
         floats[0] = value;
         value = floats[0];
+        if (Number.isNaN(value)) return 0x7fff;
         const sign = (words[0] >>> 16) & 0x8000;
         if (!Number.isFinite(value)) return sign | 0x7fff;
         if (value === 0) return sign;

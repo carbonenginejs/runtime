@@ -35,7 +35,8 @@ test("every half word decodes as Carbon's formula does, and encodes back to itse
     if ((word & 0x7fff) === 0x7fff)
     {
       assert.ok(Number.isNaN(value), word.toString(16));
-      assert.equal(num.toHalfFloat(value) & 0x7fff, 0x7fff, word.toString(16));
+      // A number holds no reliable NaN sign, so both NaN words encode back as 0x7fff (num.toHalfFloat @adapted).
+      assert.equal(num.toHalfFloat(value), 0x7fff, word.toString(16));
       continue;
     }
     assert.ok(Object.is(value, decode(word)), word.toString(16));
