@@ -121,6 +121,19 @@ function assertCarbonMethod(ctor, methodName, status)
   assertEquals(Boolean(ClassInfo.exposeToBlue(ctor).blue || getRegisteredClassName(ctor)), true, `${ctor.name} must be registered`);
   assertEquals(MarkerTag(getRegisteredClassName(ctor), methodName), status, `${ctor.name}.${methodName} should be marked ${status}`);
 }
+test("expression min and max fold as Carbon's std::min and std::max, non-finite arguments included", () =>
+{
+  const evaluate = source => CjsControllerExpressionProgram.Compile(source).Evaluate(CjsControllerExpressionProgram.createContext());
+  assertEquals(evaluate("min(3, 1, 2)"), 1);
+  assertEquals(evaluate("max(3, 1, 2)"), 3);
+  assertEquals(evaluate("max(-1, 10 ^ 400)"), Infinity, "an infinite argument compares as itself");
+  assertEquals(evaluate("min(1, (0 - 10) ^ 401)"), -Infinity);
+  assertEquals(evaluate("min(3, (-1) ^ 0.5)"), 3, "a later NaN never replaces the result");
+  assertEquals(Number.isNaN(evaluate("min((-1) ^ 0.5, 3)")), true, "a first NaN stays");
+  assertEquals(Object.is(evaluate("min(0, -0)"), 0), true, "of equal values the earlier stays");
+  assertEquals(Object.is(evaluate("max(-0, 0)"), -0), true);
+});
+
 test("Tr2ControllerFloatVariable writes destinations and dirty masks", () =>
 {
   const variable = new Tr2ControllerFloatVariable();

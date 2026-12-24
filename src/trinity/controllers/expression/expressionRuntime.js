@@ -599,8 +599,9 @@ export function IsFunctionPure(name, options)
 export const PURE_DEFAULT_FUNCTIONS = new Set(["abs", "min", "max", "floor", "ceil", "round", "sqrt", "pow", "sin", "cos", "tan", "asin", "acos", "atan", "sinh", "cosh", "tanh", "asinh", "acosh", "atanh", "log2", "log10", "log", "ln", "exp", "sign", "rint", "sum", "avg", "clamp", "radians", "mod", "lerp"]);
 
 /**
- * The built-in min: the smallest coerced argument, Infinity for none, as Math.min over them. A non-finite argument
- * reads as its position, its ToNumber fallback; Carbon's std::min takes the value as it is.
+ * The built-in min, Carbon's minv (parser/src/stdfunctions.cpp:15-21): from the first argument, each later one replaces
+ * the result only when it is smaller, as std::min( r, arg ). A NaN therefore wins only as the first argument, and of
+ * equal values the earlier stays. Infinity for no arguments, which Carbon's parser does not accept.
  *
  * @param {object} _ctx The evaluation context; unused.
  * @param {Array} values The call's kept argument values.
@@ -609,17 +610,20 @@ export const PURE_DEFAULT_FUNCTIONS = new Set(["abs", "min", "max", "floor", "ce
  */
 function MinOf(_ctx, values, count)
 {
-  let result = Infinity;
-  for (let i = 0; i < count; i++)
+  if (count === 0) return Infinity;
+  let result = Number(NormalizeValue(values[0]));
+  for (let i = 1; i < count; i++)
   {
-    result = Math.min(result, ToNumber(values[i], i));
+    const value = Number(NormalizeValue(values[i]));
+    if (value < result) result = value;
   }
   return result;
 }
 
 /**
- * The built-in max: the largest coerced argument, -Infinity for none, as Math.max over them. A non-finite argument
- * reads as its position, its ToNumber fallback; Carbon's std::max takes the value as it is.
+ * The built-in max, Carbon's maxv (parser/src/stdfunctions.cpp:23-29): from the first argument, each later one replaces
+ * the result only when it is larger, as std::max( r, arg ). A NaN therefore wins only as the first argument, and of
+ * equal values the earlier stays. -Infinity for no arguments, which Carbon's parser does not accept.
  *
  * @param {object} _ctx The evaluation context; unused.
  * @param {Array} values The call's kept argument values.
@@ -628,10 +632,12 @@ function MinOf(_ctx, values, count)
  */
 function MaxOf(_ctx, values, count)
 {
-  let result = -Infinity;
-  for (let i = 0; i < count; i++)
+  if (count === 0) return -Infinity;
+  let result = Number(NormalizeValue(values[0]));
+  for (let i = 1; i < count; i++)
   {
-    result = Math.max(result, ToNumber(values[i], i));
+    const value = Number(NormalizeValue(values[i]));
+    if (result < value) result = value;
   }
   return result;
 }
