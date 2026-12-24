@@ -93,7 +93,7 @@ import { CjsWebgpuResourceBindings } from "./CjsWebgpuResourceBindings.js";
 import { PixelFormat, RenderState, ShaderType, Topology, Tr2CpuUsage, Tr2GpuUsage, Tr2LoadAction, Tr2StoreAction, UpscalingResult, UpscalingSetting, UpscalingTechnique } from "#consts/render-context";
 import { Tr2ColorAttachment, Tr2ConstantUsageAL, Tr2DepthAttachment, Tr2VertexLayoutALStub, resolveBindingPlan, ALResult, Failed, Tr2DrawUPHelper } from "#trinityal";
 import { CjsWebgpuWorkQueue, DEPTH_WRITING_PIPELINES, EncoderType } from "./core/CjsWebgpuWorkQueue.js";
-import { RegisterBindingUse } from "./core/bindingIndex.js";
+import { RegisterBindingUse, UnregisterBindingUse } from "./core/bindingIndex.js";
 import { CjsWebgpuMipGenerator } from "./core/CjsWebgpuMipGenerator.js";
 import { CjsWebgpuBufferAL } from "./CjsWebgpuBufferAL.js";
 import { CjsWebgpuConstantBufferAL, CONSTANT_BUFFER_REGISTERS } from "./CjsWebgpuConstantBufferAL.js";
@@ -2637,7 +2637,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
         // DX12's descriptor cache is per back buffer and rebuilt each frame
         // (`Tr2RenderContextDx12.h:269`); dropping everything and rebuilding
         // what the next draws need is the same cost profile.
-        if (this._bindGroups.size >= MAX_CACHED_BIND_GROUPS) this._bindGroups.clear();
+        if (this._bindGroups.size >= MAX_CACHED_BIND_GROUPS) this._ClearBindGroups();
 
         const bindGroup = device.createBindGroup({
           label: `Tr2RenderContextAL ${program.GetIdentity()} group${group}`,
@@ -2653,7 +2653,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
           const shadowed = resource && typeof resource === "object" ? DEPTH_SHADOW_VIEWS.get(resource) : undefined;
           if (shadowed) (depthShadows ??= []).push(shadowed);
         }
-        cached = { bindGroup, scene: this._sceneNumber, depthShadows };
+        cached = { bindGroup, scene: this._sceneNumber, depthShadows, objects: boundObjects };
         this._bindGroups.set(key, cached);
         // A destroyed texture or buffer drops the groups binding it
         // (bindingIndex.js); the age sweep in EndScene catches the rest.
@@ -2753,6 +2753,18 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   }
 
   /**
+   * Empties the bind-group cache, dropping each group's objects from the binding index.
+   */
+  _ClearBindGroups()
+  {
+    for (const [ key, entry ] of this._bindGroups)
+    {
+      for (let i = 0; i < entry.objects.length; i++) UnregisterBindingUse(entry.objects[i], key);
+    }
+    this._bindGroups.clear();
+  }
+
+  /**
    * Drops cached bind groups no draw has used for BIND_GROUP_MAX_IDLE_SCENES.
    * A resized render target makes new views and simply stops binding the old
    * ones - nothing destroys them explicitly - so an explicit forget alone would
@@ -2775,6 +2787,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
       if (entry.scene < oldest)
       {
         this._bindGroups.delete(key);
+        for (let i = 0; i < entry.objects.length; i++) UnregisterBindingUse(entry.objects[i], key);
         dropped += 1;
       }
     }
@@ -3695,7 +3708,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
     this._pipelines.clear();
     this._pipeline = null;
     this._pipelineDirty = true;
-    this._bindGroups.clear();
+    this._ClearBindGroups();
     // Native MetalContext destroys the owned dummy textures and buffers.
     // Keep their raw storage until any commands using their views are submitted.
     for (const { texture } of this._dummies.textures.values()) this.ReleaseLater(() => texture.destroy());

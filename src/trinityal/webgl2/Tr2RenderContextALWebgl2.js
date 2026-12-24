@@ -143,31 +143,89 @@ function BytesEqual(a, b, size)
   return true;
 }
 
-/** `floats` floats read from `bytes`, the first `available` of them present, the rest zero. */
+/** The scratch PaddedFloats fills; grown to the largest constant block and kept. */
+let paddedScratch = new Float32Array(256); // alloc: one scratch, grown only for a larger block
+
+/** The bytes of paddedScratch, for the unaligned copy. */
+let paddedScratchBytes = new Uint8Array(paddedScratch.buffer);
+
+/**
+ * `floats` floats read from `bytes`, the first `available` of them present, the rest zero, in a scratch array the
+ * next call overwrites.
+ */
 function PaddedFloats(bytes, available, floats)
 {
-  const out = new Float32Array(floats);
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  for (let i = 0; i < available; i++) out[i] = view.getFloat32(i * 4, true);
-  return out;
+  if (paddedScratch.length < floats)
+  {
+    paddedScratch = new Float32Array(floats); // alloc: the scratch grows to the largest block once
+    paddedScratchBytes = new Uint8Array(paddedScratch.buffer);
+  }
+  const byteCount = available * 4;
+  for (let i = 0; i < byteCount; i++) paddedScratchBytes[i] = bytes[i];
+  for (let i = available; i < floats; i++) paddedScratch[i] = 0;
+  return paddedScratch;
+}
+
+/** A whole-buffer float view of each mirror's ArrayBuffer, made once, for aligned reads in place. */
+const mirrorFloatViews = new WeakMap();
+
+/**
+ * The float view of a buffer, made the first time the buffer is read.
+ *
+ * @param {ArrayBuffer} buffer The mirror's buffer.
+ * @returns {Float32Array} A view over the whole buffer.
+ */
+function MirrorFloats(buffer)
+{
+  let view = mirrorFloatViews.get(buffer);
+  if (view === undefined)
+  {
+    view = new Float32Array(buffer, 0, buffer.byteLength >>> 2); // alloc: one view per mirror buffer
+    mirrorFloatViews.set(buffer, view);
+  }
+  return view;
+}
+
+/** The comparison, blend-operation and stencil-operation tables of each GL context, made once. */
+const glTables = new WeakMap();
+
+/**
+ * The value tables for one context.
+ *
+ * @param {WebGL2RenderingContext} gl The context.
+ * @returns {{comparison: number[], blendOperation: Array<number|null>, stencilOperation: number[]}} The tables.
+ */
+function TablesOf(gl)
+{
+  let tables = glTables.get(gl);
+  if (tables === undefined)
+  {
+    tables = {
+      comparison: [ gl.NEVER, gl.NEVER, gl.LESS, gl.EQUAL, gl.LEQUAL, gl.GREATER, gl.NOTEQUAL, gl.GEQUAL, gl.ALWAYS ],
+      blendOperation: [ null, gl.FUNC_ADD, gl.FUNC_SUBTRACT, gl.FUNC_REVERSE_SUBTRACT, gl.MIN, gl.MAX ],
+      stencilOperation: [ gl.KEEP, gl.KEEP, gl.ZERO, gl.REPLACE, gl.INCR, gl.DECR, gl.INVERT, gl.INCR_WRAP, gl.DECR_WRAP ]
+    };
+    glTables.set(gl, tables);
+  }
+  return tables;
 }
 
 /** A `D3D11_COMPARISON_FUNC` as WebGL2's. */
 function ComparisonOf(gl, value)
 {
-  return [ gl.NEVER, gl.NEVER, gl.LESS, gl.EQUAL, gl.LEQUAL, gl.GREATER, gl.NOTEQUAL, gl.GEQUAL, gl.ALWAYS ][value] ?? gl.ALWAYS;
+  return TablesOf(gl).comparison[value] ?? gl.ALWAYS;
 }
 
 /** A `D3D11_BLEND_OP` as WebGL2's, or null for none. */
 function BlendOperationOf(gl, value)
 {
-  return [ null, gl.FUNC_ADD, gl.FUNC_SUBTRACT, gl.FUNC_REVERSE_SUBTRACT, gl.MIN, gl.MAX ][value] ?? null;
+  return TablesOf(gl).blendOperation[value] ?? null;
 }
 
 /** A `D3D11_STENCIL_OP` as WebGL2's. */
 function StencilOperationOf(gl, value)
 {
-  return [ gl.KEEP, gl.KEEP, gl.ZERO, gl.REPLACE, gl.INCR, gl.DECR, gl.INVERT, gl.INCR_WRAP, gl.DECR_WRAP ][value] ?? gl.KEEP;
+  return TablesOf(gl).stencilOperation[value] ?? gl.KEEP;
 }
 
 /**
@@ -175,6 +233,9 @@ function StencilOperationOf(gl, value)
  * context keep it: a module-level binding reached through the three statics.
  */
 let primaryRenderContext = null;
+
+/** The attribute locations the flag arrays cover; WebGL2 guarantees 16 and devices offer at most 32. */
+const MAX_ATTRIBUTE_LOCATIONS = 32;
 
 /**
  * A packed ARGB clear colour as four floats, in dx11's order
@@ -355,8 +416,14 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
   /** Each program's `ssyf` location, or null where it has none. */
   _clipFlipLocations = new WeakMap();
 
-  /** Attribute locations the last draw enabled. */
-  _enabledAttributes = new Set();
+  /** Attribute locations the last draw enabled, as flags by location. */
+  _enabledAttributes = new Uint8Array(MAX_ATTRIBUTE_LOCATIONS);
+
+  /** The flags the next draw fills; swapped with _enabledAttributes after it. */
+  _usedAttributes = new Uint8Array(MAX_ATTRIBUTE_LOCATIONS);
+
+  /** The flat state pairs SetRenderStates resolves, kept across calls. */
+  _statePairs = [];
 
   /** m_drawUP */
   _drawUP = new Tr2DrawUPHelper();
@@ -1950,10 +2017,8 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
       const floats = record.sizeInVec4 * 4;
       const bytes = slot.shared ? slot.shared.mirror : slot.buffer.GetMirror();
       const available = Math.min(floats, Math.floor(bytes.byteLength / 4));
-      const values = available === floats && bytes.byteOffset % 4 === 0
-        ? new Float32Array(bytes.buffer, bytes.byteOffset, floats)
-        : PaddedFloats(bytes, available, floats);
-      gl.uniform4fv(record.location, values);
+      if (available === floats && bytes.byteOffset % 4 === 0) gl.uniform4fv(record.location, MirrorFloats(bytes.buffer), bytes.byteOffset >>> 2, floats);
+      else gl.uniform4fv(record.location, PaddedFloats(bytes, available, floats), 0, floats);
     }
   }
 
@@ -2134,18 +2199,21 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
   _ApplyVertexAttributes(baseVertex, startInstance)
   {
     const gl = this._gl;
-    const plan = this._vertexLayout ? this._vertexLayout.GetCurrentPlan() ?? [] : [];
-    const used = new Set();
+    const plan = this._vertexLayout ? this._vertexLayout.GetCurrentPlan() : null;
+    const count = plan ? plan.length : 0;
+    const used = this._usedAttributes;
+    used.fill(0);
 
-    for (const entry of plan)
+    for (let i = 0; i < count; i++)
     {
+      const entry = plan[i];
       const location = entry.location;
       // WebGL requires the pointer and constant category of the linked input.
       // DxbcGlslEmitter float-lowers integer inputs and value-converts their reads.
       const inputType = this._shaderProgram._vertexAttributeTypes.get(location);
       if (inputType === undefined) continue;
       const stream = entry.format ? this._streams[entry.stream] : null;
-      used.add(location);
+      used[location] = 1;
 
       if (!stream || !stream.buffer)
       {
@@ -2156,7 +2224,7 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
         continue;
       }
 
-      const { format, divisor } = entry;
+      const format = entry.format, divisor = entry.divisor;
       const skipped = divisor > 0 ? Math.floor(startInstance / divisor) : baseVertex;
       const offset = stream.offset + entry.offset + skipped * stream.stride;
 
@@ -2167,11 +2235,13 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
       gl.enableVertexAttribArray(location);
     }
 
-    for (const location of this._enabledAttributes)
+    const enabled = this._enabledAttributes;
+    for (let location = 0; location < MAX_ATTRIBUTE_LOCATIONS; location++)
     {
-      if (!used.has(location)) gl.disableVertexAttribArray(location);
+      if (enabled[location] && !used[location]) gl.disableVertexAttribArray(location);
     }
     this._enabledAttributes = used;
+    this._usedAttributes = enabled;
 
     return true;
   }
@@ -2224,9 +2294,12 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
     this._renderStateSetup = setup;
     this._renderStateOverrides = overrides;
 
-    const pairs = [];
-    for (const [ state, value ] of setup.authoredStates)
+    const pairs = this._statePairs;
+    const authored = setup.authoredStates;
+    let count = 0;
+    for (let i = 0; i < authored.length; i++)
     {
+      const state = authored[i][0], value = authored[i][1];
       let mapped = value;
       if (overrides !== null)
       {
@@ -2234,10 +2307,11 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
         else if (overrides.invertedCullMode && state === RenderState.RS_CULLMODE) mapped = INVERTED_CULL_MODE[value] ?? value;
         else if (overrides.wireframe && state === RenderState.RS_FILLMODE) mapped = WIREFRAME_FILL_MODE[value] ?? value;
       }
-      pairs.push(state, mapped);
+      pairs[count++] = state;
+      pairs[count++] = mapped;
     }
 
-    return this.SetRenderStatesImpl(pairs);
+    return this.SetRenderStatesImpl(pairs, count);
   }
 
   /**
@@ -2270,16 +2344,17 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
    *
    * @adapted WebGL2 has no texture views, so RS_SRGBWRITEENABLE is recorded and changes nothing; JavaScript has no pointers, so the pairs come as a flat array whose length is the count.
    * @param {number[]} pairs Flat `[state, value, ...]`.
+   * @param {number} [count] How many entries of pairs to read: Carbon's count; all of them by default.
    * @returns {number} `S_OK`.
    */
-  SetRenderStatesImpl(pairs)
+  SetRenderStatesImpl(pairs, count = pairs.length)
   {
     const rt0 = this._blend;
     const ds = this._depthStencilState;
     const rs = this._rasterizer;
     const RS = RenderState;
 
-    for (let i = 0; i + 1 < pairs.length; i += 2)
+    for (let i = 0; i + 1 < count; i += 2)
     {
       const state = pairs[i] >>> 0;
       const value = pairs[i + 1] >>> 0;
@@ -3157,7 +3232,7 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
     this._constantSlots = [];
     this._drawUP.Destroy();
     this._currentProgram = null;
-    this._enabledAttributes = new Set();
+    this._enabledAttributes.fill(0);
     this._frameFences = [];
     this._framebuffer = null;
     this._depthCopyFramebuffers = null;

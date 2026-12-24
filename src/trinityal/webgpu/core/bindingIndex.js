@@ -9,7 +9,7 @@
 // not on the context, because the ALs cannot import the context (it imports
 // them).
 
-/** @type {WeakMap<object, Set<[Map<string, object>, string]>>} */
+/** @type {WeakMap<object, Map<string, Map<string, object>>>} each object's cache keys, with the cache each is in */
 const uses = new WeakMap();
 
 /**
@@ -24,10 +24,22 @@ export function RegisterBindingUse(object, cache, key)
   let entries = uses.get(object);
   if (!entries)
   {
-    entries = new Set();
+    entries = new Map();
     uses.set(object, entries);
   }
-  entries.add([ cache, key ]);
+  entries.set(key, cache);
+}
+
+/**
+ * Records that the cache entry `key` no longer binds `object`: the entry left the cache.
+ *
+ * @param {object} object A GPUTextureView, GPUSampler or GPUBuffer.
+ * @param {string} key The entry's key.
+ */
+export function UnregisterBindingUse(object, key)
+{
+  const entries = uses.get(object);
+  if (entries) entries.delete(key);
 }
 
 /**
@@ -42,7 +54,7 @@ export function ForgetBindingResource(object)
   const entries = uses.get(object);
   if (!entries) return 0;
   let dropped = 0;
-  for (const [ cache, key ] of entries)
+  for (const [ key, cache ] of entries)
   {
     if (cache.delete(key)) dropped += 1;
   }
