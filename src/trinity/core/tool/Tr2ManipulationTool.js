@@ -407,16 +407,19 @@ export class Tr2ManipulationTool extends IRoot
   }
 
   /**
-   * Native triangular prism used to make a line pickable.
+   * Carbon Tr2ManipulationTool::GetTrianglesAroundLine (cpp:237-297): a triangular prism around the line, used to make
+   * it pickable. The triangle is rotated from z onto the line and placed at each end by composed matrices.
    *
    * @param {vec3} start The line start.
    * @param {vec3} end The line end.
    * @param {number} radius The prism's radius around the line.
    * @returns {Array<vec3>} The triangle corners, three per triangle.
-   * @adapted JavaScript has no new[] array or out count: answers an Array whose length is Carbon's numVectors. Each
-   *   corner is rotated by the quaternion and the end point added where Carbon transforms by composed rotation and
-   *   translation matrices, the axis is normalized before gl-matrix's setAxisAngle as Carbon's RotationQuaternion does
-   *   inside, and temporaries are leased from the pool and returned in a finally
+   * @adapted JavaScript has no new[] array or out count: answers an Array whose length is Carbon's numVectors, and an
+   *   entry Carbon's list repeats is one shared vector where Carbon copies each, which is safe because both callers
+   *   hand the corners to Tr2LineSet.AddPickingTriangle, which copies its inputs (Tr2LineSet.js:210-217). The scalar
+   *   intermediates (the angles and the dot) are doubles where Carbon's are floats; the vectors, quaternion, matrices and
+   *   corners are Float32Array. The axis is normalized before gl-matrix's setAxisAngle as Carbon's RotationQuaternion
+   *   does inside, and temporaries are leased from the pool and returned in a finally
    * @carbon
    */
   static getTrianglesAroundLine(start, end, radius)
@@ -424,79 +427,109 @@ export class Tr2ManipulationTool extends IRoot
     const vec3_0 = vec3.alloc();
     const vec3_1 = vec3.alloc();
     const quat_0 = quat.alloc();
-    const vec3_2 = vec3.alloc();
-    const vec3_3 = vec3.alloc();
-    const vec3_4 = vec3.alloc();
+    const mat4_0 = mat4.alloc();
+    const mat4_1 = mat4.alloc();
+    const mat4_2 = mat4.alloc();
+    const mat4_3 = mat4.alloc();
+    const startTri = [ vec3.create(), vec3.create(), vec3.create() ]; // alloc: corners retained in the returned array.
+    const endTri = [ vec3.create(), vec3.create(), vec3.create() ]; // alloc: corners retained in the returned array.
     try
     {
-      const direction = vec3.normalize(vec3.zero(vec3_0), vec3.subtract(vec3.zero(vec3_1), start, end));
-      const rotation = quat.identity(quat_0), dot = direction[2];
+      const rad = Math.PI * 2 / 3;
+
+      const rotation = quat.identity(quat_0);
+      const dirOfLine = vec3.normalize(vec3_0, vec3.subtract(vec3_0, start, end));
+      const dot = dirOfLine[2];
       if (Math.abs(dot) !== 1)
       {
-        const axis = vec3.normalize(vec3.zero(vec3_2), vec3.cross(vec3.zero(vec3_3), [0, 0, 1], direction));
-        quat.setAxisAngle(rotation, axis, Math.acos(dot));
+        const temp = vec3.normalize(vec3_1, vec3.cross(vec3_1, [0, 0, 1], dirOfLine));
+        quat.setAxisAngle(rotation, temp, Math.acos(dot));
       }
-      const a = [], b = [];
+
+      // Carbon (row-vector): compA = rot * t1, compB = rot * t2 - rotate, then translate to the end.
+      const rot = mat4.fromQuat(mat4_0, rotation);
+      const compA = mat4.multiply(mat4_1, mat4.fromTranslation(mat4_3, start), rot);
+      const compB = mat4.multiply(mat4_2, mat4.fromTranslation(mat4_3, end), rot);
+
+      // TransformCoords( startTri, triangle1, triangle1 + 3, compA ), and endTri with compB.
       for (let i = 0; i < 3; i++)
       {
-        const point = vec3.set(vec3_4, Math.cos(i * Math.PI * 2 / 3) * radius, Math.sin(i * Math.PI * 2 / 3) * radius, 0);
-        vec3.transformQuat(point, point, rotation);
-        a.push(vec3.add(vec3.create(), point, start)); // alloc: vertex retained in the returned triangle array.
-        b.push(vec3.add(vec3.create(), point, end)); // alloc: vertex retained in the returned triangle array.
+        const point = vec3.set(vec3_1, Math.cos(i * rad) * radius, Math.sin(i * rad) * radius, 0);
+        vec3.transformMat4(startTri[i], point, compA);
+        vec3.transformMat4(endTri[i], point, compB);
       }
-      return [a[1], b[0], a[0], b[1], b[0], a[1], a[2], b[1], a[1], b[2], b[1], a[2], a[0], b[2], a[2], b[0], b[2], a[0]];
+
+      return [
+        startTri[1], endTri[0], startTri[0],
+        endTri[1], endTri[0], startTri[1],
+        startTri[2], endTri[1], startTri[1],
+        endTri[2], endTri[1], startTri[2],
+        startTri[0], endTri[2], startTri[2],
+        endTri[0], endTri[2], startTri[0]
+      ];
     }
     finally
     {
       vec3.unalloc(vec3_0);
       vec3.unalloc(vec3_1);
       quat.unalloc(quat_0);
-      vec3.unalloc(vec3_2);
-      vec3.unalloc(vec3_3);
-      vec3.unalloc(vec3_4);
+      mat4.unalloc(mat4_0);
+      mat4.unalloc(mat4_1);
+      mat4.unalloc(mat4_2);
+      mat4.unalloc(mat4_3);
     }
   }
 
   /**
-   * Native Y-aligned capped cone triangles, retaining winding.
+   * Carbon Tr2ManipulationTool::GetConeTriangles (cpp:299-317): Y-aligned capped cone triangles, retaining winding.
    *
    * @param {number} height The apex height on y.
    * @param {number} width The base radius.
    * @param {number} subdivisions The number of segments around the base.
-   * @returns {Array<Array<number>>} The triangle corners, three per triangle.
-   * @adapted JavaScript has no new[] array or out count: answers an Array whose length is Carbon's numVectors. Corners
-   *   are plain number arrays, and a corner that repeats within a segment is one shared array, as is the apex across
-   *   all segments, where Carbon's entries are separate Vector3 values
+   * @returns {Array<Array<number>>} The triangle corners, three per triangle, each its own array.
+   * @adapted JavaScript has no new[] array or out count: answers an Array whose length is Carbon's numVectors, and the
+   *   corners are plain number arrays
    * @carbon
    */
   static getConeTriangles(height, width, subdivisions)
   {
-    const result = [], step = Math.PI * 2 / subdivisions, top = [0, height, 0];
+    const result = [], rad = Math.PI / (subdivisions * 0.5);
     for (let i = 0; i < subdivisions; i++)
     {
-      const a = [Math.cos(i * step) * width, 0, Math.sin(i * step) * width];
-      const b = [Math.cos((i + 1) * step) * width, 0, Math.sin((i + 1) * step) * width];
-      result.push(top, b, a, b, [0, 0, 0], a);
+      result.push(
+        [0, height, 0],
+        [Math.cos((i + 1) * rad) * width, 0, Math.sin((i + 1) * rad) * width],
+        [Math.cos(i * rad) * width, 0, Math.sin(i * rad) * width],
+        [Math.cos((i + 1) * rad) * width, 0, Math.sin((i + 1) * rad) * width],
+        [0, 0, 0],
+        [Math.cos(i * rad) * width, 0, Math.sin(i * rad) * width]
+      );
     }
     return result;
   }
 
   /**
-   * Native box vertex order and winding.
+   * Carbon Tr2ManipulationTool::GetBoxTriangles (cpp:319-367): the box's vertex order and winding.
    *
    * @param {vec3} min The box's minimum corner.
    * @param {vec3} max The box's maximum corner.
-   * @returns {Array<Array<number>>} The triangle corners, three per triangle.
-   * @adapted JavaScript has no new[] array or out count: answers an Array whose length is Carbon's numVectors. Each
-   *   repeated corner is one shared plain array, and the min and max entries are the caller's own vectors, where
-   *   Carbon's entries are separate Vector3 copies
+   * @returns {Array<Array<number>>} The triangle corners, three per triangle, each its own array.
+   * @adapted JavaScript has no new[] array or out count: answers an Array whose length is Carbon's numVectors, and the
+   *   corners are plain number arrays
    * @carbon
    */
   static getBoxTriangles(min, max)
   {
-    const a = [max[0], min[1], min[2]], b = [min[0], max[1], min[2]], c = [max[0], max[1], min[2]];
-    const d = [max[0], min[1], max[2]], e = [min[0], max[1], max[2]], f = [min[0], min[1], max[2]];
-    return [d, max, e, d, e, f, f, e, min, min, e, b, min, b, a, a, b, c, a, c, max, a, max, d, d, min, a, d, f, min, max, c, b, max, b, e];
+    const minA = [max[0], min[1], min[2]], minB = [min[0], max[1], min[2]], minC = [max[0], max[1], min[2]];
+    const maxA = [max[0], min[1], max[2]], maxB = [min[0], max[1], max[2]], maxC = [min[0], min[1], max[2]];
+    return [
+      maxA, max, maxB, maxA, maxB, maxC,
+      maxC, maxB, min, min, maxB, minB,
+      min, minB, minA, minA, minB, minC,
+      minA, minC, max, minA, max, maxA,
+      maxA, min, minA, maxA, maxC, min,
+      max, minC, minB, max, minB, maxB
+    ].map(corner => [corner[0], corner[1], corner[2]]); // alloc: each entry its own array, as Carbon copies each one.
   }
 
   /**

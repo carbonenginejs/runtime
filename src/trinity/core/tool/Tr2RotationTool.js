@@ -143,14 +143,15 @@ export class Tr2RotationTool extends Tr2ManipulationTool
    * Native rotation prepends in Carbon and therefore postmultiplies here.
    *
    * @param {object} context The render context; not read by this body.
-   * @adapted JavaScript has no stack matrices: temporaries are leased from the pool and returned in a finally; takes
-   *   the frame context its base declares, unread, where Carbon's Update takes nothing; gl-matrix's fromRotation
-   *   answers null for an axis shorter than its epsilon, and the move is then dropped without the callback, where
-   *   Carbon's RotationMatrix normalizes a zero axis to zero and applies the matrix it gets
+   * @adapted JavaScript has no stack values: temporaries are leased from the pool and returned in a finally, and the
+   *   axis is normalized before gl-matrix's fromRotation, which refuses an axis shorter than 1e-6 where Carbon's
+   *   RotationMatrix normalizes any; takes the frame context its base declares, unread, where Carbon's Update takes
+   *   nothing. A zero axis whose matrix is not the identity is the marked Fix
    * @carbon
    */
   Update(context)
   {
+    const vec3_0 = vec3.alloc();
     const mat4_0 = mat4.alloc();
     const mat4_1 = mat4.alloc();
     const mat4_2 = mat4.alloc();
@@ -158,10 +159,19 @@ export class Tr2RotationTool extends Tr2ManipulationTool
     {
       if (this._moved)
       {
-        const rotation = mat4.fromRotation(mat4.identity(mat4_0), this._angle, this._movement);
-        if (rotation)
+        // RotationMatrix( m_movement, m_angle ) (cpp:373; Matrix_inline.h:388-413): fromRotation answers null, leaving the
+        // identity, only for the zero axis Normalize answers for a zero vector.
+        const axis = vec3.normalize(vec3_0, this._movement);
+        const rotation = mat4.fromRotation(mat4.identity(mat4_0), this._angle, axis);
+        // Fix (Tr2RotationTool.cpp:373-385; Carbon known defect CE-467): a zero axis comes from the "ww" arm's
+        // Cross( preP, curP ) (cpp:86-92), and Carbon's matrix is then diag( cos( angle ) ) (Matrix_inline.h:388-413).
+        // Where the float cosine is 1, as for equal points or for antipodal points at precision 2, that is the identity,
+        // which the port applies with the callback, as Carbon does. Where it is not 1 the matrix mirrors the tool
+        // (antipodal points at precision 1: diag( -1 )) or scales it, and where the angle is NaN (a float dot just above 1)
+        // the matrix is NaN; the port drops those moves without the callback.
+        if (rotation !== null || Math.fround(Math.cos(this._angle)) === 1)
         {
-          const next = mat4.multiply(mat4.identity(mat4_1), this.localTransform, rotation);
+          const next = mat4.multiply(mat4.identity(mat4_1), this.localTransform, mat4_0);
           if (this.OnMoveCallback(this.localTransform, next))
           {
             mat4.copy(this.localTransform, next);
@@ -180,6 +190,7 @@ export class Tr2RotationTool extends Tr2ManipulationTool
     }
     finally
     {
+      vec3.unalloc(vec3_0);
       mat4.unalloc(mat4_0);
       mat4.unalloc(mat4_1);
       mat4.unalloc(mat4_2);
@@ -187,59 +198,76 @@ export class Tr2RotationTool extends Tr2ManipulationTool
   }
 
   /**
-   * Native circular arcs, screen ring, arcball disk and thick picking prisms.
+   * Carbon Tr2RotationTool::GenLineSets (cpp:218-366): the arcball ring picked by its disk, then the screen ring and
+   * the x, y and z rings, each picked by a prism around every segment. Each ring's name, flags and effects are set
+   * after its SubmitChanges, as Carbon.
    *
-   * @adapted JavaScript has no CreateInstance failure or delete[]: the five rings are built in one loop over arrays;
-   *   only m_wwLine is kept as a member, where Carbon also keeps m_xLine, m_yLine, m_zLine and m_wLine; each ring's
-   *   name, flags and effects are set before its lines are added, where Carbon sets them after SubmitChanges; the
-   *   matrices are leased from the pool and returned in a finally
+   * @adapted JavaScript has no CreateInstance failure or delete[]: the four prism-picked rings are built in one loop
+   *   over arrays, and the matrices are leased from the pool and returned in a finally
    * @carbon
    */
   GenLineSets()
   {
     const mat4_0 = mat4.alloc();
     const mat4_1 = mat4.alloc();
-    const mat4_2 = mat4.alloc();
     try
     {
       const sphereEffect = new Tr2Effect(), lineEffect = new Tr2Effect(), pickEffect = new Tr2Effect();
       sphereEffect.SetEffectPathName("res:/Graphics/Effect/Managed/Utility/LinesRotationTool.fx");
       lineEffect.SetEffectPathName("res:/Graphics/Effect/Managed/Utility/LinesNoZ.fx");
       pickEffect.SetEffectPathName("res:/Graphics/Effect/Managed/Utility/PrimitivePicking.fx");
-      for (const name of ["ww", "w", "x", "y", "z"])
+
+      this.xLine = new Tr2LineSet();
+      this.yLine = new Tr2LineSet();
+      this.zLine = new Tr2LineSet();
+      this.wLine = new Tr2LineSet();
+      this.wwLine = new Tr2LineSet();
+
+      const wwColor = AXIS_COLORS.ww;
+      const circle = Tr2ManipulationTool.getCirclePoints(1, 60);
+      for (let i = 0; i < circle.length; i += 2) this.wwLine.AddLine(circle[i], wwColor, circle[i + 1], wwColor);
+      const disk = Tr2ManipulationTool.getCircleTriangles(1, 60);
+      for (let i = 0; i < disk.length; i += 3) this.wwLine.AddPickingTriangle(disk[i], disk[i + 1], disk[i + 2]);
+      this.wwLine.SubmitChanges();
+      this.wwLine.name = "ww";
+      this.wwLine.scaleByDistanceToView = true;
+      this.wwLine.effect = lineEffect;
+      this.wwLine.pickEffect = pickEffect;
+      this.wwLine.viewOriented = true;
+
+      const rings = [
+        [ this.wLine, "w", 1.2, null, lineEffect ],
+        [ this.xLine, "x", 1, mat4.fromYRotation(mat4_0, Math.PI / 2), sphereEffect ],
+        [ this.yLine, "y", 1, mat4.fromXRotation(mat4_1, Math.PI / 2), sphereEffect ],
+        [ this.zLine, "z", 1, null, sphereEffect ]
+      ];
+      for (const [ line, name, radius, rotateMat, effect ] of rings)
       {
-        const line = new Tr2LineSet(), color = AXIS_COLORS[name];
-        line.name = name;
-        line.viewOriented = name === "w" || name === "ww";
-        line.scaleByDistanceToView = true;
-        line.effect = line.viewOriented ? lineEffect : sphereEffect;
-        line.pickEffect = pickEffect;
-        const radius = name === "w" ? 1.2 : 1;
-        const transform = name === "x" ? mat4.fromYRotation(mat4.identity(mat4_0), Math.PI / 2)
-          : name === "y" ? mat4.fromXRotation(mat4.identity(mat4_1), Math.PI / 2) : mat4.identity(mat4_2);
-        const points = Tr2ManipulationTool.getCirclePoints(radius, 60).map(point => vec3.transformMat4(vec3.create(), point, transform)); // alloc: vertices retained for primitive construction.
+        const color = AXIS_COLORS[name];
+        // TransformCoords( c_tris, numVectors, rotateMat ) for x and y (cpp:292-293, :317-318); the corners are float
+        // vectors, as Carbon's, before the prisms are built from them.
+        const points = Tr2ManipulationTool.getCirclePoints(radius, 60)
+          .map(point => rotateMat === null ? vec3.clone(point) : vec3.transformMat4(vec3.create(), point, rotateMat)); // alloc: vertices retained for primitive construction.
         for (let i = 0; i < points.length; i += 2)
         {
           line.AddLine(points[i], color, points[i + 1], color);
-          if (name === "ww") continue;
           const triangles = Tr2ManipulationTool.getTrianglesAroundLine(points[i], points[i + 1], 0.08);
-          for (let j = 0; j < triangles.length; j += 3) line.AddPickingTriangle(...triangles.slice(j, j + 3));
-        }
-        if (name === "ww")
-        {
-          const triangles = Tr2ManipulationTool.getCircleTriangles(1, 60);
-          for (let i = 0; i < triangles.length; i += 3) line.AddPickingTriangle(...triangles.slice(i, i + 3));
-          this.wwLine = line;
+          for (let j = 0; j < triangles.length; j += 3) line.AddPickingTriangle(triangles[j], triangles[j + 1], triangles[j + 2]);
         }
         line.SubmitChanges();
-        this.primitives.push(line);
+        line.name = name;
+        line.scaleByDistanceToView = true;
+        line.effect = effect;
+        line.pickEffect = pickEffect;
+        if (name === "w") line.viewOriented = true;
       }
+
+      this.primitives.push(this.wwLine, this.wLine, this.xLine, this.yLine, this.zLine);
     }
     finally
     {
       mat4.unalloc(mat4_0);
       mat4.unalloc(mat4_1);
-      mat4.unalloc(mat4_2);
     }
   }
 
@@ -250,6 +278,34 @@ export class Tr2RotationTool extends Tr2ManipulationTool
   /** m_rotation (Quaternion) [READ] */
   @type.quat
   rotation = quat.create();
+
+  /**
+   * Carbon `Tr2LineSetPtr m_xLine` (Tr2RotationTool.h:29); GenLineSets creates it.
+   *
+   * @carbon
+   */
+  xLine = null;
+
+  /**
+   * Carbon `Tr2LineSetPtr m_yLine` (Tr2RotationTool.h:30); GenLineSets creates it.
+   *
+   * @carbon
+   */
+  yLine = null;
+
+  /**
+   * Carbon `Tr2LineSetPtr m_zLine` (Tr2RotationTool.h:31); GenLineSets creates it.
+   *
+   * @carbon
+   */
+  zLine = null;
+
+  /**
+   * Carbon `Tr2LineSetPtr m_wLine` (Tr2RotationTool.h:32); GenLineSets creates it.
+   *
+   * @carbon
+   */
+  wLine = null;
 
   /**
    * m_wwLine (Tr2LineSetPtr, Tr2RotationTool.h:33): the screen-space ring

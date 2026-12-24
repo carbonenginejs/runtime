@@ -128,11 +128,11 @@ export class Tr2TranslationTool extends Tr2ManipulationTool
   }
 
   /**
-   * Carbon's three cones, axis lines and view-oriented centre ring.
+   * Carbon Tr2TranslationTool::GenLineSets (cpp:139-300): three axis lines with picking prisms, three cones and the
+   * view-oriented centre ring. Each primitive's name, flags and effects are set after its SubmitChanges, as Carbon.
    *
-   * @adapted JavaScript has no CreateInstance failure or delete[]: the three axes are built in one loop over arrays;
-   *   each primitive's name, flags and effects are set before its geometry is added, where Carbon sets them after
-   *   SubmitChanges; the matrices are leased from the pool and returned in a finally
+   * @adapted JavaScript has no CreateInstance failure or delete[]: the axis lines and cones are built in loops over
+   *   arrays, and the matrices are leased from the pool and returned in a finally
    * @carbon
    */
   GenLineSets()
@@ -141,54 +141,72 @@ export class Tr2TranslationTool extends Tr2ManipulationTool
     const mat4_1 = mat4.alloc();
     const mat4_2 = mat4.alloc();
     const mat4_3 = mat4.alloc();
-    const mat4_4 = mat4.alloc();
     try
     {
+      // Carbon (row-vector): transform = translation * rotateMat - lift the cone to y = 1, then turn it onto its axis.
+      const translation = mat4.fromTranslation(mat4_0, [0, 1, 0]);
+      const transforms = [
+        mat4.multiply(mat4_1, mat4.fromZRotation(mat4_3, -Math.PI / 2), translation),
+        translation,
+        mat4.multiply(mat4_2, mat4.fromXRotation(mat4_3, Math.PI / 2), translation)
+      ];
+      const names = ["x", "y", "z"], subDivisions = 20;
+
       const solidEffect = new Tr2Effect(), lineEffect = new Tr2Effect(), pickEffect = new Tr2Effect();
       solidEffect.SetEffectPathName("res:/Graphics/Effect/Managed/Utility/SolidsNoZ.fx");
       lineEffect.SetEffectPathName("res:/Graphics/Effect/Managed/Utility/LinesNoZ.fx");
       pickEffect.SetEffectPathName("res:/Graphics/Effect/Managed/Utility/PrimitivePicking.fx");
+
       const lines = [];
       for (let axis = 0; axis < 3; axis++)
       {
-        const name = ["x", "y", "z"][axis], color = AXIS_COLORS[name];
-        const end = [0, 0, 0], start = [0, 0, 0];
+        const color = AXIS_COLORS[names[axis]], end = [0, 0, 0], start = [0, 0, 0];
         end[axis] = 1;
         start[axis] = 0.3;
         const line = new Tr2LineSet();
-        line.name = name;
-        line.effect = lineEffect;
-        line.pickEffect = pickEffect;
-        line.scaleByDistanceToView = true;
         line.AddLine([0, 0, 0], color, end, color);
         const triangles = Tr2ManipulationTool.getTrianglesAroundLine(start, end, 0.08);
-        for (let i = 0; i < triangles.length; i += 3) line.AddPickingTriangle(...triangles.slice(i, i + 3));
+        for (let i = 0; i < triangles.length; i += 3) line.AddPickingTriangle(triangles[i], triangles[i + 1], triangles[i + 2]);
         line.SubmitChanges();
+        line.name = names[axis];
         lines.push(line);
+      }
+      for (const line of lines)
+      {
+        line.scaleByDistanceToView = true;
+        line.effect = lineEffect;
+        line.pickEffect = pickEffect;
+      }
+
+      for (let axis = 0; axis < 3; axis++)
+      {
+        const color = AXIS_COLORS[names[axis]];
         const cone = new Tr2SolidSet();
-        cone.name = name;
-        cone.effect = solidEffect;
-        cone.pickEffect = pickEffect;
-        cone.scaleByDistanceToView = true;
-        const rotation = axis === 0 ? mat4.fromZRotation(mat4.identity(mat4_0), -Math.PI / 2)
-          : axis === 2 ? mat4.fromXRotation(mat4.identity(mat4_1), Math.PI / 2) : mat4.identity(mat4_2);
-        const transform = mat4.multiply(mat4.identity(mat4_3), rotation, mat4.fromTranslation(mat4.identity(mat4_4), [0, 1, 0]));
-        const points = Tr2ManipulationTool.getConeTriangles(0.25, 0.075, 20).map(point => vec3.transformMat4(vec3.create(), point, transform)); // alloc: vertices retained for primitive construction.
+        const points = Tr2ManipulationTool.getConeTriangles(0.25, 0.075, subDivisions);
+        // TransformCoords( c_tris, numVectors, transform ) (cpp:221, :239, :259): in place, on the cone's own corners.
+        for (const point of points) vec3.transformMat4(point, point, transforms[axis]);
         for (let i = 0; i < points.length; i += 3) cone.AddTriangle(points[i], color, points[i + 1], color, points[i + 2], color);
         cone.SubmitChanges();
+        cone.name = names[axis];
+        cone.scaleByDistanceToView = true;
+        cone.effect = solidEffect;
+        cone.pickEffect = pickEffect;
         this.primitives.push(cone);
       }
-      const ring = new Tr2LineSet(), color = AXIS_COLORS.w;
-      ring.name = "w";
-      ring.effect = lineEffect;
-      ring.pickEffect = pickEffect;
-      ring.scaleByDistanceToView = ring.viewOriented = true;
-      const points = Tr2ManipulationTool.getCirclePoints(0.25, 20);
-      for (let i = 0; i < points.length; i += 2) ring.AddLine(points[i], color, points[i + 1], color);
-      const triangles = Tr2ManipulationTool.getCircleTriangles(0.25, 20);
-      for (let i = 0; i < triangles.length; i += 3) ring.AddPickingTriangle(...triangles.slice(i, i + 3));
-      ring.SubmitChanges();
-      this.primitives.push(ring, ...lines);
+
+      const wLine = new Tr2LineSet(), color = AXIS_COLORS.w;
+      const points = Tr2ManipulationTool.getCirclePoints(0.25, subDivisions);
+      for (let i = 0; i < points.length; i += 2) wLine.AddLine(points[i], color, points[i + 1], color);
+      const triangles = Tr2ManipulationTool.getCircleTriangles(0.25, subDivisions);
+      for (let i = 0; i < triangles.length; i += 3) wLine.AddPickingTriangle(triangles[i], triangles[i + 1], triangles[i + 2]);
+      wLine.SubmitChanges();
+      wLine.name = "w";
+      wLine.scaleByDistanceToView = true;
+      wLine.effect = lineEffect;
+      wLine.pickEffect = pickEffect;
+      wLine.viewOriented = true;
+
+      this.primitives.push(wLine, ...lines);
     }
     finally
     {
@@ -196,7 +214,6 @@ export class Tr2TranslationTool extends Tr2ManipulationTool
       mat4.unalloc(mat4_1);
       mat4.unalloc(mat4_2);
       mat4.unalloc(mat4_3);
-      mat4.unalloc(mat4_4);
     }
   }
 

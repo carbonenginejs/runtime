@@ -106,7 +106,8 @@ export class Tr2ScalingTool extends Tr2ManipulationTool
    *
    * @param {mat4} transform The transform whose translation and rotation become the tool's local transform.
    * @adapted JavaScript has no stack values: temporaries are leased from the pool and returned in a finally. Carbon's
-   *   unused read of the x box's centre of mass is absent
+   *   unused reads of the world translation and the x box's centre of mass (cpp:498-502) are absent: GetCenterOfMass
+   *   writes nothing (Tr2SolidSet.cpp:113-134) and neither value is read
    * @carbon
    */
   Init(transform)
@@ -288,46 +289,74 @@ export class Tr2ScalingTool extends Tr2ManipulationTool
   }
 
   /**
-   * Native axis boxes, centre box and unpickable guide lines.
+   * Carbon Tr2ScalingTool::GenLineSets (cpp:307-424): three unpickable guide lines, the x, y and z boxes moved out along
+   * their axes by a translation matrix, and the centre box. Each primitive's name, flags and effects are set after its
+   * SubmitChanges, as Carbon.
    *
-   * @adapted JavaScript has no CreateInstance failure or delete[]: the primitives are built in loops over arrays. Each
-   *   box's offset is added to its corners where Carbon transforms them by a translation matrix, and name, effect and
-   *   pick effect are assigned before the geometry is submitted where Carbon assigns them after
+   * @adapted JavaScript has no CreateInstance failure or delete[]: the lines and boxes are built in loops over arrays,
+   *   and the matrix is leased from the pool and returned in a finally
    * @carbon
    */
   GenLineSets()
   {
-    const solidEffect = new Tr2Effect(), lineEffect = new Tr2Effect(), pickEffect = new Tr2Effect();
-    solidEffect.SetEffectPathName("res:/Graphics/Effect/Managed/Utility/SolidsNoZ.fx");
-    lineEffect.SetEffectPathName("res:/Graphics/Effect/Managed/Utility/LinesNoZ.fx");
-    pickEffect.SetEffectPathName("res:/Graphics/Effect/Managed/Utility/PrimitivePicking.fx");
-    const lines = [], boxes = [];
-    for (let axis = 0; axis < 4; axis++)
+    const mat4_0 = mat4.alloc();
+    try
     {
-      const name = ["x", "y", "z", "w"][axis], color = AXIS_COLORS[name], offset = [0, 0, 0];
-      if (axis < 3) offset[axis] = 1;
-      const box = new Tr2SolidSet();
-      box.name = name;
-      box.effect = solidEffect;
-      box.pickEffect = pickEffect;
-      box.scaleByDistanceToView = true;
-      const points = Tr2ManipulationTool.getBoxTriangles([-0.075, -0.075, -0.075], [0.075, 0.075, 0.075])
-        .map(point => vec3.add(vec3.create(), point, offset)); // alloc: vertices retained for primitive construction.
-      for (let i = 0; i < points.length; i += 3) box.AddTriangle(points[i], color, points[i + 1], color, points[i + 2], color);
-      box.SubmitChanges();
-      boxes.push(box);
-      if (axis === 3) continue;
-      const line = new Tr2LineSet(), grey = [0.5, 0.5, 0.5, 1];
-      line.name = `_${name}`;
-      line.effect = lineEffect;
-      line.pickEffect = pickEffect;
-      line.AddLine([0, 0, 0], grey, offset, grey);
-      line.SubmitChanges();
-      lines.push(line);
+      const lineEffect = new Tr2Effect(), solidEffect = new Tr2Effect(), pickEffect = new Tr2Effect();
+      lineEffect.SetEffectPathName("res:/Graphics/Effect/Managed/Utility/LinesNoZ.fx");
+      solidEffect.SetEffectPathName("res:/Graphics/Effect/Managed/Utility/SolidsNoZ.fx");
+      pickEffect.SetEffectPathName("res:/Graphics/Effect/Managed/Utility/PrimitivePicking.fx");
+
+      const names = ["x", "y", "z", "w"], lightGray = [0.5, 0.5, 0.5, 1];
+      const lines = [];
+      for (let axis = 0; axis < 3; axis++)
+      {
+        const end = [0, 0, 0];
+        end[axis] = 1;
+        const line = new Tr2LineSet();
+        line.AddLine([0, 0, 0], lightGray, end, lightGray);
+        line.SubmitChanges();
+        line.name = `_${names[axis]}`;
+        lines.push(line);
+      }
+      for (const line of lines)
+      {
+        line.scaleByDistanceToView = false;
+        line.effect = lineEffect;
+        line.pickEffect = pickEffect;
+      }
+
+      const boxes = [];
+      for (let axis = 0; axis < 4; axis++)
+      {
+        const name = names[axis], color = AXIS_COLORS[name];
+        const box = new Tr2SolidSet();
+        const points = Tr2ManipulationTool.getBoxTriangles([-0.075, -0.075, -0.075], [0.075, 0.075, 0.075]);
+        if (axis < 3)
+        {
+          // TransformCoords( c_tris, numVectors, TranslationMatrix( ... ) ) (cpp:353-354); the w box stays at the origin.
+          const offset = [0, 0, 0];
+          offset[axis] = 1;
+          const translationMat = mat4.fromTranslation(mat4_0, offset);
+          for (const point of points) vec3.transformMat4(point, point, translationMat);
+        }
+        for (let i = 0; i < points.length; i += 3) box.AddTriangle(points[i], color, points[i + 1], color, points[i + 2], color);
+        box.SubmitChanges();
+        box.name = name;
+        box.scaleByDistanceToView = true;
+        box.effect = solidEffect;
+        box.pickEffect = pickEffect;
+        boxes.push(box);
+      }
+
+      [this.xLine, this.yLine, this.zLine] = lines;
+      [this.xBox, this.yBox, this.zBox, this.wBox] = boxes;
+      this.primitives.push(...lines, ...boxes);
     }
-    [this.xLine, this.yLine, this.zLine] = lines;
-    [this.xBox, this.yBox, this.zBox, this.wBox] = boxes;
-    this.primitives.push(...lines, ...boxes);
+    finally
+    {
+      mat4.unalloc(mat4_0);
+    }
   }
 
   /** m_scale (Vector3) [READ] */
