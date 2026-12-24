@@ -10,11 +10,11 @@
  * or GPU objects.
  *
  * Elsewhere: the `hlsl` format parses the compiled effect and its
- * permutations; the `dxbc` format decodes stage bytecode; the resource layer
+ * permutations; the `dxbc` format decodes stage bytecode; `trinity/shader`
  * owns `Tr2EffectRes`, option selection, per-permutation cache identity and
  * `Tr2Shader`; trinity owns the `Tr2Effect`/`Tr2Material` facade, parameters
- * and sampler overrides; the WebGL engine owns program compilation, locations,
- * binding, uploads, draws and context recovery. Runtime code reads the emitted
+ * and sampler overrides; the WebGL2 backend (`trinityal/webgl2`) owns program
+ * compilation, locations, binding, uploads, draws and context recovery. Runtime code reads the emitted
  * container bytes directly; this module never imports a toolchain.
  */
 export { CjsWebglFormat } from "./CjsWebglFormat.js";
