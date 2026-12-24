@@ -26,7 +26,8 @@ import { Tr2EffectStateManager } from "../../shader/Tr2EffectStateManager.js";
 import { Tr2RingBuffer } from "../device/Tr2RingBuffer/Tr2RingBuffer.js";
 import { CcpStaticStatisticsEntry } from "../../../global/statistics/CcpStaticStatisticsEntry.js";
 import { CcpStatisticsType_t } from "../../../global/consts/ccpStatistics.js";
-import { GPU_REGION, GPU_REGION_END, Tr2GpuProfiler } from "../Tr2GpuProfiler.js";
+import { Tr2GpuProfiler } from "../Tr2GpuProfiler.js";
+import { GPU_REGION, GPU_REGION_END } from "../Tr2GpuProfilerZone.js";
 import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
 import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTelemetryCategory.js";
 

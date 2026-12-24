@@ -11,7 +11,7 @@ import { Failed, Tr2BitmapDimensions, Tr2ConstantBufferAL } from "#trinityal";
 import { SSAOQuality } from "../generated/trinityCore/enums.js";
 import { Tr2Effect } from "../shader/Tr2Effect.js";
 import { PER_OBJECT_VS, Tr2Renderer } from "../core/Tr2Renderer.js";
-import { GPU_REGION, GPU_REGION_END } from "../core/Tr2GpuProfiler.js";
+import { GPU_REGION, GPU_REGION_END } from "../core/Tr2GpuProfilerZone.js";
 import { GpuResourceHandle } from "../core/Tr2GpuResourcePool/GpuResourceHandle.js";
 import { blue } from "#blue";
 

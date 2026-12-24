@@ -31,7 +31,7 @@ import { ExFlag, PixelFormat, ShaderType, TextureType, Tr2GpuUsage, Tr2LoadActio
 import { BitmapDimensions as Tr2BitmapDimensions } from "#imageio";
 import { Tr2RenderTarget } from "./device/Tr2RenderTarget.js";
 import { Tr2Renderer } from "./Tr2Renderer.js";
-import { GPU_REGION, GPU_REGION_END } from "./Tr2GpuProfiler.js";
+import { GPU_REGION, GPU_REGION_END } from "./Tr2GpuProfilerZone.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "./context/Tr2RenderContext.js";
 import { Tr2Effect } from "../shader/Tr2Effect.js";
 import { Tr2RuntimeTextureParameter } from "../shader/parameter/Tr2RuntimeTextureParameter.js";

@@ -29,7 +29,8 @@ import { RenderingMode } from "#consts/graphics";
 import { Tr2TextureAL } from "../../../trinityal/Tr2TextureAL/Tr2TextureAL.js";
 import { Tr2SubresourceData } from "../../../trinityal/Tr2HalHelperStructures/Tr2SubresourceData.js";
 import { ShadowQuality, TriVariableContentType } from "../../generated/trinityCore/enums.js";
-import { GPU_REGION, GPU_REGION_END, Tr2GpuProfiler } from "../Tr2GpuProfiler.js";
+import { Tr2GpuProfiler } from "../Tr2GpuProfiler.js";
+import { GPU_REGION, GPU_REGION_END } from "../Tr2GpuProfilerZone.js";
 import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
 import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTelemetryCategory.js";
 

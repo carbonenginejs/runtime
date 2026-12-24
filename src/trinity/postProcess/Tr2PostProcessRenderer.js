@@ -35,7 +35,7 @@ import { Tr2Effect } from "../shader/Tr2Effect.js";
 import { TriTextureParameter } from "../shader/parameter/TriTextureParameter.js";
 import { TriDebugFont, TriDebugFontStyle } from "../core/TriDebugTextRenderer.js";
 import { Tr2Renderer } from "../core/Tr2Renderer.js";
-import { GPU_REGION, GPU_REGION_END } from "../core/Tr2GpuProfiler.js";
+import { GPU_REGION, GPU_REGION_END } from "../core/Tr2GpuProfilerZone.js";
 import { Tr2VariableStore } from "../core/variable/Tr2VariableStore.js";
 import { EveSpaceScene } from "../eve/scene/EveSpaceScene.js";
 import { Tr2PPTonemappingEffect } from "./effect/Tr2PPTonemappingEffect.js";

@@ -2,7 +2,7 @@
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Tr2Denoiser.h
 import { Tr2Renderer } from "./Tr2Renderer.js";
-import { GPU_REGION, GPU_REGION_END } from "./Tr2GpuProfiler.js";
+import { GPU_REGION, GPU_REGION_END } from "./Tr2GpuProfilerZone.js";
 import { INotify } from "#exposure/interfaces/INotify";
 //   trinity/trinity/Tr2Denoiser.cpp
 //
