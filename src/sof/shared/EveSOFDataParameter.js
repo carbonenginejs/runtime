@@ -112,8 +112,9 @@ export class EveSOFDataParameter extends IRoot
     {
       if (!validNames.has(out[index].name)) out.splice(index, 1);
     }
-    for (const value of base)
+    for (let i = 0; i < base.length; i++)
     {
+      const value = base[i];
       let result = out.find(candidate => candidate.name === value.name);
       if (!result)
       {

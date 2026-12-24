@@ -42,7 +42,11 @@ export class EveSOFDataLogo extends IRoot
    */
   AssignTextures(out)
   {
-    for (const texture of this.textures) texture.Assign(out);
+    for (let i = 0; i < this.textures.length; i++)
+    {
+      const texture = this.textures[i];
+      texture.Assign(out);
+    }
     return out;
   }
 

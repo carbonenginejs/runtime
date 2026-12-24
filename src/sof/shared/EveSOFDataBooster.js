@@ -249,37 +249,14 @@ export class EveSOFDataBooster extends IRoot
     out ??= new this();
     if (!base && !overrides) return out;
     base ??= out;
-    for (const name of [
-      "scale",
-      "glowColor",
-      "warpGlowColor",
-      "haloColor",
-      "warpHalpColor",
-      "trailColor",
-      "trailSize",
-      "lightColor",
-      "lightWarpColor"
-    ])
+    for (let i = 0; i < VECTOR_VALUE_NAMES.length; i++)
     {
+      const name = VECTOR_VALUE_NAMES[i];
       vec4.copy(out[name], selectValue(base, overrides, name));
     }
-    for (const name of [
-      "glowScale",
-      "haloScaleX",
-      "haloScaleY",
-      "symHaloScale",
-      "shapeAtlasResPath",
-      "gradient0ResPath",
-      "gradient1ResPath",
-      "shapeAtlasHeight",
-      "shapeAtlasCount",
-      "lightOffset",
-      "lightRadius",
-      "lightWarpRadius",
-      "lightFlickerAmplitude",
-      "lightFlickerFrequency"
-    ])
+    for (let i = 0; i < SCALAR_VALUE_NAMES.length; i++)
     {
+      const name = SCALAR_VALUE_NAMES[i];
       out[name] = selectValue(base, overrides, name);
     }
     out.shape0 = EveSOFDataBoosterShape.combine(base.shape0, overrides ? overrides.shape0 : null, out.shape0);
@@ -297,6 +274,37 @@ export class EveSOFDataBooster extends IRoot
  * @param {string} name Field to select.
  * @returns {*} Override or base field, without cloning.
  */
+/** The vector members combine copies, each from the override or the base. */
+const VECTOR_VALUE_NAMES = [
+  "scale",
+  "glowColor",
+  "warpGlowColor",
+  "haloColor",
+  "warpHalpColor",
+  "trailColor",
+  "trailSize",
+  "lightColor",
+  "lightWarpColor"
+];
+
+/** The scalar and path members combine takes, each from the override or the base. */
+const SCALAR_VALUE_NAMES = [
+  "glowScale",
+  "haloScaleX",
+  "haloScaleY",
+  "symHaloScale",
+  "shapeAtlasResPath",
+  "gradient0ResPath",
+  "gradient1ResPath",
+  "shapeAtlasHeight",
+  "shapeAtlasCount",
+  "lightOffset",
+  "lightRadius",
+  "lightWarpRadius",
+  "lightFlickerAmplitude",
+  "lightFlickerFrequency"
+];
+
 function selectValue(base, overrides, name)
 {
   const value = overrides ? overrides[name] : null;

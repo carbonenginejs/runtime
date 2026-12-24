@@ -90,7 +90,11 @@ export class EveSOFDataHullArea extends IRoot
    */
   AssignParameters(out)
   {
-    for (const parameter of this.parameters) parameter.Assign(out);
+    for (let i = 0; i < this.parameters.length; i++)
+    {
+      const parameter = this.parameters[i];
+      parameter.Assign(out);
+    }
     return out;
   }
 
@@ -102,7 +106,11 @@ export class EveSOFDataHullArea extends IRoot
    */
   AssignTextures(out)
   {
-    for (const texture of this.textures) texture.Assign(out);
+    for (let i = 0; i < this.textures.length; i++)
+    {
+      const texture = this.textures[i];
+      texture.Assign(out);
+    }
     return out;
   }
 

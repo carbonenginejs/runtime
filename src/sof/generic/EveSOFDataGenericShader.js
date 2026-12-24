@@ -138,12 +138,14 @@ export class EveSOFDataGenericShader extends IRoot
    */
   AssignParameters(out, provided = null)
   {
-    for (const value of this.defaultParameters)
+    for (let i = 0; i < this.defaultParameters.length; i++)
     {
+      const value = this.defaultParameters[i];
       if (value) value.Assign(out);
     }
-    for (const value of this.parameters)
+    for (let i = 0; i < this.parameters.length; i++)
     {
+      const value = this.parameters[i];
       const name = value.str;
       if (!name) continue;
       if (provided && Object.hasOwn(provided, name))
@@ -171,8 +173,9 @@ export class EveSOFDataGenericShader extends IRoot
    */
   AssignTextures(out, provided = null)
   {
-    for (const value of this.defaultTextures)
+    for (let i = 0; i < this.defaultTextures.length; i++)
     {
+      const value = this.defaultTextures[i];
       if (value) value.Assign(out);
     }
     if (provided && typeof provided === "object") Object.assign(out, provided);

@@ -51,7 +51,11 @@ export class EveSOFDataMaterial extends IRoot
    */
   AssignParameters(out = {}, prefix = "")
   {
-    for (const parameter of this.parameters) parameter.Assign(out, prefix);
+    for (let i = 0; i < this.parameters.length; i++)
+    {
+      const parameter = this.parameters[i];
+      parameter.Assign(out, prefix);
+    }
     return out;
   }
 

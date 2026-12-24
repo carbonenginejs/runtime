@@ -51,8 +51,16 @@ export class EveSOFDataRaceDamage extends IRoot
   {
     out.parameters ??= {};
     out.textures ??= {};
-    for (const parameter of this.armorImpactParameters) parameter.Assign(out.parameters);
-    for (const texture of this.armorImpactTextures) texture.Assign(out.textures);
+    for (let i = 0; i < this.armorImpactParameters.length; i++)
+    {
+      const parameter = this.armorImpactParameters[i];
+      parameter.Assign(out.parameters);
+    }
+    for (let i = 0; i < this.armorImpactTextures.length; i++)
+    {
+      const texture = this.armorImpactTextures[i];
+      texture.Assign(out.textures);
+    }
     return out;
   }
 
@@ -67,8 +75,16 @@ export class EveSOFDataRaceDamage extends IRoot
   {
     out.parameters ??= {};
     out.textures ??= {};
-    for (const parameter of this.shieldImpactParameters) parameter.Assign(out.parameters);
-    for (const texture of this.shieldImpactTextures) texture.Assign(out.textures);
+    for (let i = 0; i < this.shieldImpactParameters.length; i++)
+    {
+      const parameter = this.shieldImpactParameters[i];
+      parameter.Assign(out.parameters);
+    }
+    for (let i = 0; i < this.shieldImpactTextures.length; i++)
+    {
+      const texture = this.shieldImpactTextures[i];
+      texture.Assign(out.textures);
+    }
     return out;
   }
 
