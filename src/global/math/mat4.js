@@ -28,6 +28,9 @@ const DIRECTX_DECOMPOSE_EPSILON = Math.fround(0.0001);
 
 export { mat4 };
 
+// getRotation's scaled basis, made once; doubles, as the scaled columns are.
+const getRotationBasis = new Float64Array(9);
+
 /**
  * Reads the rotational component out of a transform.
  *
@@ -87,11 +90,17 @@ mat4.getRotation = function (out, m)
         iz = 1 / scaleZ;
 
     // Each column over its OWN length. That is the whole fix.
-    fromMat3Quat(out, [
-        m[0] * ix, m[1] * ix, m[2] * ix,
-        m[4] * iy, m[5] * iy, m[6] * iy,
-        m[8] * iz, m[9] * iz, m[10] * iz
-    ]);
+    const basis = getRotationBasis;
+    basis[0] = m[0] * ix;
+    basis[1] = m[1] * ix;
+    basis[2] = m[2] * ix;
+    basis[3] = m[4] * iy;
+    basis[4] = m[5] * iy;
+    basis[5] = m[6] * iy;
+    basis[6] = m[8] * iz;
+    basis[7] = m[9] * iz;
+    basis[8] = m[10] * iz;
+    fromMat3Quat(out, basis);
 
     return normalizeQuat(out, out);
 };
@@ -757,21 +766,35 @@ const vec4_3 = createVec4();
 function crossVector4Carbon(out, v1, v2, v3)
 {
     const f = Math.fround;
-    const minor = (a, b, c, d) => f(f(a * b) - f(c * d));
 
-    const zwZW = minor(v2[2], v3[3], v3[2], v2[3]);
-    const ywYW = minor(v2[1], v3[3], v3[1], v2[3]);
-    const yzZY = minor(v2[1], v3[2], v2[2], v3[1]);
-    const xwXW = minor(v2[0], v3[3], v3[0], v2[3]);
-    const xzXZ = minor(v2[0], v3[2], v3[0], v2[2]);
-    const xyXY = minor(v2[0], v3[1], v3[0], v2[1]);
-    const yzYZ = minor(v2[1], v3[2], v3[1], v2[2]);
+    const zwZW = minorCarbon(v2[2], v3[3], v3[2], v2[3]);
+    const ywYW = minorCarbon(v2[1], v3[3], v3[1], v2[3]);
+    const yzZY = minorCarbon(v2[1], v3[2], v2[2], v3[1]);
+    const xwXW = minorCarbon(v2[0], v3[3], v3[0], v2[3]);
+    const xzXZ = minorCarbon(v2[0], v3[2], v3[0], v2[2]);
+    const xyXY = minorCarbon(v2[0], v3[1], v3[0], v2[1]);
+    const yzYZ = minorCarbon(v2[1], v3[2], v3[1], v2[2]);
 
     out[0] = f(f(f(v1[1] * zwZW) - f(v1[2] * ywYW)) + f(v1[3] * yzZY));
     out[1] = -f(f(f(v1[0] * zwZW) - f(v1[2] * xwXW)) + f(v1[3] * xzXZ));
     out[2] = f(f(f(v1[0] * ywYW) - f(v1[1] * xwXW)) + f(v1[3] * xyXY));
     out[3] = -f(f(f(v1[0] * yzYZ) - f(v1[1] * xzXZ)) + f(v1[2] * xyXY));
     return out;
+}
+
+/**
+ * One 2x2 minor of crossVector4Carbon, `a * b - c * d`, each product rounded to float as Carbon's float arithmetic
+ * does.
+ *
+ * @param {number} a
+ * @param {number} b
+ * @param {number} c
+ * @param {number} d
+ * @returns {number} The minor, as a float.
+ */
+function minorCarbon(a, b, c, d)
+{
+    return Math.fround(Math.fround(a * b) - Math.fround(c * d));
 }
 
 // D3D ortho, depth maps to [0..1]
