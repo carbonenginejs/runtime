@@ -519,8 +519,12 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    */
   Initialize()
   {
-    for (const effect of [this.effect, this.reflectionEffect])
+    const list = [this.effect, this.reflectionEffect];
+    for (let i = 0; i < list.length; i++)
+    {
+      const effect = list[i];
       if (effect) { effect.SetVariableStore(this._variableStore); effect.RebuildCachedData(); }
+    }
     this._vertexBuffer.Destroy();
     if (this._state === Tr2DeviceResourceState.PREPARED) this.PrepareResources();
     return true;
@@ -1025,8 +1029,10 @@ export class EveChildCloud2 extends EveSpaceObjectChild
       Math.sqrt(m[4] * m[4] + m[5] * m[5] + m[6] * m[6]) +
       Math.sqrt(m[8] * m[8] + m[9] * m[9] + m[10] * m[10])
     ) / 3;
-    for (const light of this.lights)
+    const lights = this.lights;
+    for (let i = 0; i < lights.length; i++)
     {
+      const light = lights[i];
       light.AddLight(lightManager, m, scaling);
     }
   }

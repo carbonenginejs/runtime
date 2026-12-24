@@ -322,7 +322,12 @@ export class EveChildLineSet extends EveSpaceObjectChild
    */
   GenerateManagedPoints()
   {
-    for (const line of this.lines) line.GeneratePoints(this.worldTransform);
+    const lines = this.lines;
+    for (let i = 0; i < lines.length; i++)
+    {
+      const line = lines[i];
+      line.GeneratePoints(this.worldTransform);
+    }
     this.UpdateBoundingSphere();
   }
 
@@ -340,7 +345,12 @@ export class EveChildLineSet extends EveSpaceObjectChild
     const { vec4_0, vec4_1 } = EveChildLineSet.scratch;
     vec4.scale(vec4_0, this.baseColor, this.brightness);
     vec4.scale(vec4_1, this.animColor, this.brightness);
-    for (const line of this.lines) line.AddLinesToSet(this.lineSet, vec4_0, vec4_1, this.scrollSpeed);
+    const lines = this.lines;
+    for (let i = 0; i < lines.length; i++)
+    {
+      const line = lines[i];
+      line.AddLinesToSet(this.lineSet, vec4_0, vec4_1, this.scrollSpeed);
+    }
     this.lineSet.SubmitChanges();
   }
 
@@ -519,7 +529,12 @@ export class EveChildLineSet extends EveSpaceObjectChild
   UpdateBuffer(renderContext)
   {
     this._totalObjectCount = 0;
-    for (const line of this.lines) this._totalObjectCount += line.GetPointCount();
+    const lines = this.lines;
+    for (let i = 0; i < lines.length; i++)
+    {
+      const line = lines[i];
+      this._totalObjectCount += line.GetPointCount();
+    }
     if (!this._vertexBuffer.IsValid() || this._vertexBuffer.GetDesc().count < this._totalObjectCount)
     {
       this._vertexBuffer.Create(Tr2BufferDescriptionAL.create__Stride(
@@ -534,7 +549,12 @@ export class EveChildLineSet extends EveSpaceObjectChild
       cursor.view = new DataView(mapped.data.buffer, mapped.data.byteOffset, mapped.data.byteLength);
     }
     cursor.offset = 0;
-    for (const line of this.lines) line.UpdateBuffer(renderContext, cursor, this.worldTransform, this._stride);
+    const linesList = this.lines;
+    for (let i = 0; i < linesList.length; i++)
+    {
+      const line = linesList[i];
+      line.UpdateBuffer(renderContext, cursor, this.worldTransform, this._stride);
+    }
     this._vertexBuffer.UnmapForWriting(renderContext);
   }
 
@@ -609,8 +629,10 @@ export class EveChildLineSet extends EveSpaceObjectChild
     const lod = geometry.GetMeshLod__LodIndex(0, 0);
     if (!lod || !CreateLodAllocations(geometry, 0, lod, context)) return;
     const batch_0 = EveChildLineSet.scratch.batch_0;
-    for (const area of this.mesh.GetAreas(batchType))
+    const areas = this.mesh.GetAreas(batchType);
+    for (let i = 0; i < areas.length; i++)
     {
+      const area = areas[i];
       const batch = this.mesh.CreateGeometryBatch(geometry, area, perObjectData, false, lod, batch_0);
       if (!batch) continue;
       batch.geometrySource.meshIndex = 0;
@@ -848,8 +870,10 @@ export class EveChildLineSet extends EveSpaceObjectChild
       return;
     }
 
-    for (const line of this.lines)
+    const lines = this.lines;
+    for (let i = 0; i < lines.length; i++)
     {
+      const line = lines[i];
       line.RenderDebugInfo(renderer, this.worldTransform);
     }
 

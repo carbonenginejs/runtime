@@ -674,8 +674,10 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
     {
       return;
     }
-    for (const system of this.particleSystems)
+    const particleSystems = this.particleSystems;
+    for (let i = 0; i < particleSystems.length; i++)
     {
+      const system = particleSystems[i];
       const original = Number(system.GetOriginalMaxParticles()) >>> 0;
       let particleCount = original;
       if (lod === Tr2Lod.TR2_LOD_LOW)
@@ -705,8 +707,10 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
     {
       this.mesh.GetDebugOptions(options);
     }
-    for (const ps of this.particleSystems)
+    const particleSystems = this.particleSystems;
+    for (let i = 0; i < particleSystems.length; i++)
     {
+      const ps = particleSystems[i];
       ps.GetDebugOptions(options);
     }
   }
@@ -727,8 +731,10 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
     {
       this.mesh.RenderDebugInfo(this.worldTransform, renderer);
     }
-    for (const ps of this.particleSystems)
+    const particleSystems = this.particleSystems;
+    for (let i = 0; i < particleSystems.length; i++)
     {
+      const ps = particleSystems[i];
       ps.RenderDebugInfo(renderer, this.worldTransform);
     }
   }
