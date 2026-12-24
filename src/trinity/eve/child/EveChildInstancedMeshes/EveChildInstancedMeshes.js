@@ -160,8 +160,9 @@ const EMPTY_SPHERE = { center: vec3.create(), radius: 0 };
  */
 function FindDamageLocators(sets)
 {
-  for (const entry of sets)
+  for (let i = 0; i < sets.length; i++)
   {
+    const entry = sets[i];
     if (entry.HasName("damage")) return entry.GetLocators();
   }
   return null;
@@ -833,8 +834,10 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    */
   _FindMeshByPartTag(partTag)
   {
-    for (const mesh of this.meshes)
+    const meshes = this.meshes;
+    for (let i = 0; i < meshes.length; i++)
     {
+      const mesh = meshes[i];
       const instanceIndex = mesh.partTags.indexOf(partTag);
       if (instanceIndex !== -1) return { mesh, instanceIndex };
     }
@@ -952,10 +955,14 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    */
   SetShaderOption(name, value)
   {
-    for (const mesh of this.meshes)
+    const meshes = this.meshes;
+    for (let i = 0; i < meshes.length; i++)
     {
-      for (const area of mesh.areas)
+      const mesh = meshes[i];
+      const areas = mesh.areas;
+      for (let j = 0; j < areas.length; j++)
       {
+        const area = areas[j];
         area.effect.SetOption(name, value);
         area.effectHash = EveChildInstancedMeshes._GetEffectHash(area.effect);
         if (area.meshGroupHandle !== null)
@@ -1099,8 +1106,10 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
         existing.sphereHandle.owner.RemoveBoundingSphereGroup(existing.sphereHandle);
         existing.sphereHandle = null;
       }
-      for (const area of existing.areas)
+      const areasList = existing.areas;
+      for (let i = 0; i < areasList.length; i++)
       {
+        const area = areasList[i];
         if (area.meshGroupHandle !== null)
         {
           area.meshGroupHandle.owner.RemoveMeshGroup(area.meshGroupHandle);
@@ -1148,8 +1157,10 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
     {
       mesh.flags.SetCastsShadow(true);
     }
-    for (const area of mesh.areas)
+    const areasList = mesh.areas;
+    for (let i = 0; i < areasList.length; i++)
     {
+      const area = areasList[i];
       mesh.flags.AddBatchType(area.batchType);
     }
     this._allRegistered = false;
@@ -1227,8 +1238,10 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
         this._meshManager.RemoveBoundingSphereGroup(mesh.sphereHandle);
         mesh.sphereHandle = null;
       }
-      for (const area of mesh.areas)
+      const areas = mesh.areas;
+      for (let i = 0; i < areas.length; i++)
       {
+        const area = areas[i];
         if (area.meshGroupHandle !== null)
         {
           this._meshManager.RemoveMeshGroup(area.meshGroupHandle);
@@ -1286,14 +1299,18 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    */
   CollectOwnedGeometry(type, parentTransform, out, areaPool)
   {
-    for (const mesh of this.meshes)
+    const meshes = this.meshes;
+    for (let i = 0; i < meshes.length; i++)
     {
+      const mesh = meshes[i];
       const geometry = mesh.GetGeometryResource();
       if (!geometry || !mesh.instances.length) continue;
 
       const areaStart = areaPool.length;
-      for (const area of mesh.areas)
+      const areas = mesh.areas;
+      for (let j = 0; j < areas.length; j++)
       {
+        const area = areas[j];
         if (area.batchType !== type) continue;
         areaPool.push({
           index: area.areaIndex,
@@ -1305,8 +1322,10 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
       const areaCount = areaPool.length - areaStart;
       if (areaCount === 0) continue;
 
-      for (const instance of mesh.instances)
+      const instances = mesh.instances;
+      for (let j = 0; j < instances.length; j++)
       {
+        const instance = instances[j];
         const childToObject = mat4.create();
         mat4.multiply(childToObject, parentTransform, instance.transform);
         out.push({ geometry, childToObject, areaStart, areaCount });
@@ -1327,10 +1346,14 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    */
   CollectOwnedLocatorSets(parentTransform, out)
   {
-    for (const mesh of this.meshes)
+    const meshes = this.meshes;
+    for (let i = 0; i < meshes.length; i++)
     {
-      for (const sets of mesh.ownedLocatorSets)
+      const mesh = meshes[i];
+      const ownedLocatorSets = mesh.ownedLocatorSets;
+      for (let j = 0; j < ownedLocatorSets.length; j++)
       {
+        const sets = ownedLocatorSets[j];
         if (!sets || !sets.GetLocators().length) continue;
         for (let index = 0; index < mesh.instances.length; index++)
         {
@@ -1429,8 +1452,10 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
     // Carbon cpp:748: IsMirrored( m ), Determinant( m ) < 0.
     const mirrored = mat4.determinant(transform) < 0;
     let movedOwnedLocators = false;
-    for (const mesh of this.meshes)
+    const meshes = this.meshes;
+    for (let i = 0; i < meshes.length; i++)
     {
+      const mesh = meshes[i];
       for (let index = 0; index < mesh.instances.length; index++)
       {
         if ((Number(mesh.partTags[index] ?? 0) >>> 0) === tag)
@@ -1602,8 +1627,10 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
           this._meshManager.RemoveBoundingSphereGroup(mesh.sphereHandle);
           mesh.sphereHandle = null;
         }
-        for (const area of mesh.areas)
+        const areas = mesh.areas;
+        for (let i = 0; i < areas.length; i++)
         {
+          const area = areas[i];
           if (area.meshGroupHandle !== null)
           {
             this._meshManager.RemoveMeshGroup(area.meshGroupHandle);
@@ -1642,8 +1669,10 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
 
     mesh.inheritOverlayEffects = next;
     this._allRegistered = false;
-    for (const area of mesh.areas)
+    const areas = mesh.areas;
+    for (let i = 0; i < areas.length; i++)
     {
+      const area = areas[i];
       if (area.meshGroupHandle === null) continue;
       this._meshManager.RemoveMeshGroup(area.meshGroupHandle);
       area.meshGroupHandle = null;
@@ -1737,14 +1766,23 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    */
   HasTransparentBatches()
   {
-    for (const overlay of this._parentOverlayEffects ?? [])
+    const parentOverlays = this._parentOverlayEffects;
+    if (parentOverlays !== null)
     {
-      if (this._AnyMeshInheritsOverlayEffects() && overlay.HasTransparentArea()) return true;
-    }
-    for (const mesh of this.meshes)
-    {
-      for (const overlay of mesh.ownOverlayEffects)
+      for (let i = 0; i < parentOverlays.length; i++)
       {
+        const overlay = parentOverlays[i];
+        if (this._AnyMeshInheritsOverlayEffects() && overlay.HasTransparentArea()) return true;
+      }
+    }
+    const meshes = this.meshes;
+    for (let i = 0; i < meshes.length; i++)
+    {
+      const mesh = meshes[i];
+      const ownOverlayEffects = mesh.ownOverlayEffects;
+      for (let j = 0; j < ownOverlayEffects.length; j++)
+      {
+        const overlay = ownOverlayEffects[j];
         if (overlay.HasTransparentArea()) return true;
       }
     }
@@ -1783,16 +1821,25 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
       !this._HasAnyOwnOverlayEffects() && this._partDamageOverlays.size === 0) return null;
 
     let first = null;
-    for (const mesh of this.meshes)
+    const meshes = this.meshes;
+    for (let i = 0; i < meshes.length; i++)
     {
+      const mesh = meshes[i];
       if (!mesh.overlayPods) continue;
       if (!mesh.display || !this._MeshNeedsOverlayPods(mesh))
       {
-        for (const pod of mesh.overlayPods) pod.framePod = null;
+        const overlayPods = mesh.overlayPods;
+        for (let j = 0; j < overlayPods.length; j++)
+        {
+          const pod = overlayPods[j];
+          pod.framePod = null;
+        }
         continue;
       }
-      for (const pod of mesh.overlayPods)
+      const overlayPods = mesh.overlayPods;
+      for (let j = 0; j < overlayPods.length; j++)
       {
+        const pod = overlayPods[j];
         pod.framePod = { vs: pod.vs, ps: pod.ps };
         first ??= pod.framePod;
       }
@@ -1823,8 +1870,10 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
     if (!this.hasUpdated) return false;
     let committed = false;
 
-    for (const mesh of this.meshes)
+    const meshes = this.meshes;
+    for (let i = 0; i < meshes.length; i++)
     {
+      const mesh = meshes[i];
       const inherited = this._parentOverlayEffects && mesh.inheritOverlayEffects
         ? this._parentOverlayEffects
         : null;
@@ -2025,8 +2074,10 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   {
     this._UnregisterAudioGeometry();
     this.UnregisterFromMeshManager();
-    for (const mesh of this.meshes)
+    const meshes = this.meshes;
+    for (let i = 0; i < meshes.length; i++)
     {
+      const mesh = meshes[i];
       const geometry = mesh.GetGeometryResource();
       if (geometry)
       {
@@ -2046,10 +2097,14 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    */
   UnregisterFromMeshManager()
   {
-    for (const mesh of this.meshes)
+    const meshes = this.meshes;
+    for (let i = 0; i < meshes.length; i++)
     {
-      for (const area of mesh.areas)
+      const mesh = meshes[i];
+      const areas = mesh.areas;
+      for (let j = 0; j < areas.length; j++)
       {
+        const area = areas[j];
         if (area.meshGroupHandle !== null)
         {
           this._meshManager.RemoveMeshGroup(area.meshGroupHandle);
@@ -2194,8 +2249,10 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
         );
       }
 
-      for (const area of mesh.areas)
+      const areas = mesh.areas;
+      for (let i = 0; i < areas.length; i++)
       {
+        const area = areas[i];
         if (area.meshGroupHandle !== null)
         {
           continue;
@@ -2282,10 +2339,16 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   static rebuildOverlayAreaBlocks(mesh)
   {
     const out = mesh.overlayAreaBlocks;
-    for (const blocks of out) blocks.length = 0;
-
-    for (const area of mesh.areas)
+    for (let i = 0; i < out.length; i++)
     {
+      const blocks = out[i];
+      blocks.length = 0;
+    }
+
+    const areas = mesh.areas;
+    for (let i = 0; i < areas.length; i++)
+    {
+      const area = areas[i];
       if (area.batchType === TriBatchType.TRIBATCHTYPE_OPAQUE ||
         area.batchType === TriBatchType.TRIBATCHTYPE_TRANSPARENT ||
         area.batchType === TriBatchType.TRIBATCHTYPE_DECAL)
@@ -2301,7 +2364,11 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
       }
     }
 
-    for (const blocks of out) TriRenderBatchAreaBlock.Optimize(blocks);
+    for (let i = 0; i < out.length; i++)
+    {
+      const blocks = out[i];
+      TriRenderBatchAreaBlock.Optimize(blocks);
+    }
   }
 
   /**
@@ -2366,8 +2433,10 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    */
   RebuildCachedData(resource)
   {
-    for (const mesh of this.meshes)
+    const meshes = this.meshes;
+    for (let i = 0; i < meshes.length; i++)
     {
+      const mesh = meshes[i];
       if (mesh.GetGeometryResource() !== resource)
       {
         continue;
@@ -2392,8 +2461,10 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
 
       instance.Add("UINT32_2", "TEXCOORD", 15, 1, 1);
       const elements = meshElements.map(item => ({ ...item }));
-      for (const item of instance.items)
+      const items = instance.items;
+      for (let j = 0; j < items.length; j++)
       {
+        const item = items[j];
         elements.push(item);
       }
       mesh.combinedVertexDeclaration = Tr2EffectStateManager.getVertexDeclarationHandle(elements);
@@ -2425,8 +2496,10 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   RemoveCachedData(resource)
   {
     this.UnregisterFromMeshManager();
-    for (const mesh of this.meshes)
+    const meshes = this.meshes;
+    for (let i = 0; i < meshes.length; i++)
     {
+      const mesh = meshes[i];
       if (mesh.GetGeometryResource() === resource)
       {
         mesh.SetGeometryResource(null);
@@ -2660,14 +2733,18 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   RenderDebugInfo(renderer)
   {
     if (!renderer.HasOption(this, "Shared Instanced Mesh Bounds")) return;
-    for (const mesh of this.meshes)
+    const meshes = this.meshes;
+    for (let i = 0; i < meshes.length; i++)
     {
+      const mesh = meshes[i];
       if (!mesh.instanceSpheres.length) continue;
       renderer.DrawSphere__CenterRadius(Tr2DebugObjectReference.create__Object(this),
         mesh.worldBoundingSphere.center, mesh.worldBoundingSphere.radius, 20,
         ITr2DebugRenderer2.Effect.Wireframe, Tr2DebugColor.create__Uint32ZFail(0xffaa8800, 0x22aa8800));
-      for (const sphere of mesh.instanceSpheres)
+      const instanceSpheres = mesh.instanceSpheres;
+      for (let j = 0; j < instanceSpheres.length; j++)
       {
+        const sphere = instanceSpheres[j];
         renderer.DrawSphere__CenterRadius(Tr2DebugObjectReference.create__Object(this),
           sphere.center, sphere.radius, 10, ITr2DebugRenderer2.Effect.Wireframe,
           Tr2DebugColor.create__Uint32ZFail(0xff008800, 0x22008800));

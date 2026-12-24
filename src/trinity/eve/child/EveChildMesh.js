@@ -578,8 +578,10 @@ export class EveChildMesh extends EveSpaceObjectChild
       }
       else if (kind === BLUELISTEVENT.BELIST_UNLOADSTART)
       {
-        for (const attachment of this.attachments)
+        const attachments = this.attachments;
+        for (let i = 0; i < attachments.length; i++)
         {
+          const attachment = attachments[i];
           const entity = BeClasses.QueryThisInterface(attachment, EveEntity, attachment.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
           if (entity) entity.UnRegister(registry);
         }
@@ -876,8 +878,10 @@ export class EveChildMesh extends EveSpaceObjectChild
    */
   RegisterWithQuadRenderer(quadRenderer)
   {
-    for (const attachment of this.attachments)
+    const attachments = this.attachments;
+    for (let i = 0; i < attachments.length; i++)
     {
+      const attachment = attachments[i];
       attachment.RegisterWithQuadRenderer(quadRenderer);
     }
   }
@@ -957,16 +961,22 @@ export class EveChildMesh extends EveSpaceObjectChild
   SetShaderOption(name, value)
   {
     if (this.mesh !== null) this.mesh.SetShaderOption(name, value);
-    for (const overlayEffect of this.overlayEffects)
+    const overlayEffects = this.overlayEffects;
+    for (let i = 0; i < overlayEffects.length; i++)
     {
+      const overlayEffect = overlayEffects[i];
       overlayEffect.SetShaderOption(name, value);
     }
-    for (const decal of this.decals)
+    const decals = this.decals;
+    for (let i = 0; i < decals.length; i++)
     {
+      const decal = decals[i];
       decal.SetShaderOption(name, value);
     }
-    for (const attachment of this.attachments)
+    const attachments = this.attachments;
+    for (let i = 0; i < attachments.length; i++)
     {
+      const attachment = attachments[i];
       attachment.SetShaderOption(name, value);
     }
   }
@@ -1213,7 +1223,12 @@ export class EveChildMesh extends EveSpaceObjectChild
         // overlay effect curves need to be updated on the game thread because they may have references
         // to attributes that are not thread safe, particularly the parent's clipSphereFactor
         this._lastOverlayUpdateTime = time;
-        for (const overlay of this.overlayEffects) overlay.Update(time, time);
+        const overlayEffects = this.overlayEffects;
+        for (let i = 0; i < overlayEffects.length; i++)
+        {
+          const overlay = overlayEffects[i];
+          overlay.Update(time, time);
+        }
       }
     }
 
@@ -1371,8 +1386,10 @@ export class EveChildMesh extends EveSpaceObjectChild
     {
       const { bones, boneCount } = this.GetBoneTransforms();
 
-      for (const attachment of this.attachments)
+      const attachments = this.attachments;
+      for (let i = 0; i < attachments.length; i++)
       {
+        const attachment = attachments[i];
         if (!attachment) continue;
         attachment.UpdateLights(this.worldTransform, bones, boneCount, this._activationStrength, 0);
       }
@@ -1627,8 +1644,10 @@ export class EveChildMesh extends EveSpaceObjectChild
     // palette so a bone-parented attachment is placed by its bone.
     const { bones, boneCount } = this.GetBoneTransforms();
 
-    for (const attachment of this.attachments)
+    const attachments = this.attachments;
+    for (let i = 0; i < attachments.length; i++)
     {
+      const attachment = attachments[i];
       if (!attachment) continue;
       attachment.UpdateVisibility(updateContext, this.worldTransform, bones, boneCount);
     }
@@ -1642,8 +1661,10 @@ export class EveChildMesh extends EveSpaceObjectChild
       const updater = this.animationUpdater;
       const animated = !!updater && updater.IsInitialized();
 
-      for (const decal of this.decals)
+      const decals = this.decals;
+      for (let i = 0; i < decals.length; i++)
       {
+        const decal = decals[i];
         if (animated) decal.SetBoneMatrix(bones, boneCount);
         decal.UpdateVisibility(updateContext, this._parentData);
       }
@@ -1681,8 +1702,10 @@ export class EveChildMesh extends EveSpaceObjectChild
         out.push(this);
         if (this.decals.length && this.mesh.GetGeometryResource())
         {
-          for (const decal of this.decals)
+          const decals = this.decals;
+          for (let i = 0; i < decals.length; i++)
           {
+            const decal = decals[i];
             decal.GetInstancedRenderables(out, null, this.mesh, this.currentInstanceScreenSize);
           }
         }
@@ -1694,8 +1717,10 @@ export class EveChildMesh extends EveSpaceObjectChild
       const geometryResource = this.mesh.GetGeometryResource();
       if (this.decals.length && geometryResource)
       {
-        for (const decal of this.decals)
+        const decals = this.decals;
+        for (let i = 0; i < decals.length; i++)
         {
+          const decal = decals[i];
           decal.GetRenderables(out, null, geometryResource, this.currentScreenSize);
         }
       }
@@ -1736,13 +1761,20 @@ export class EveChildMesh extends EveSpaceObjectChild
     if (this.display && this.mesh)
     {
       if (this.mesh.GetAreas(TriBatchType.TRIBATCHTYPE_TRANSPARENT).length > 0) return true;
-      for (const overlay of this.overlayEffects)
+      const overlayEffects = this.overlayEffects;
+      for (let i = 0; i < overlayEffects.length; i++)
       {
+        const overlay = overlayEffects[i];
         if (overlay.HasTransparentArea()) return true;
       }
-      for (const overlay of this._parentOverlayEffects ?? [])
+      const parentOverlays = this._parentOverlayEffects;
+      if (parentOverlays !== null)
       {
-        if (overlay.HasTransparentArea()) return true;
+        for (let i = 0; i < parentOverlays.length; i++)
+        {
+          const overlay = parentOverlays[i];
+          if (overlay.HasTransparentArea()) return true;
+        }
       }
     }
     return false;
@@ -1808,8 +1840,10 @@ export class EveChildMesh extends EveSpaceObjectChild
 
     if (this._activationStrength !== 0)
     {
-      for (const attachment of this.attachments)
+      const attachments = this.attachments;
+      for (let i = 0; i < attachments.length; i++)
       {
+        const attachment = attachments[i];
         if (!attachment) continue;
         committed = attachment.GetBatches(batches, batchType, perObjectData, reason) === true || committed;
       }
@@ -2163,8 +2197,10 @@ export class EveChildMesh extends EveSpaceObjectChild
       }
 
       // Carbon's BlueCastPtr<EveEntity>, a silent QueryThisInterface (cpp:256).
-      for (const attachment of this.attachments)
+      const attachments = this.attachments;
+      for (let i = 0; i < attachments.length; i++)
       {
+        const attachment = attachments[i];
         const entity = BeClasses.QueryThisInterface(attachment, EveEntity, attachment.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
         if (entity) entity.Register(registry);
       }
@@ -2188,8 +2224,10 @@ export class EveChildMesh extends EveSpaceObjectChild
     if (registry)
     {
       // Carbon's BlueCastPtr<EveEntity>, a silent QueryThisInterface (cpp:278).
-      for (const attachment of this.attachments)
+      const attachments = this.attachments;
+      for (let i = 0; i < attachments.length; i++)
       {
+        const attachment = attachments[i];
         const entity = BeClasses.QueryThisInterface(attachment, EveEntity, attachment.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
         if (entity) entity.UnRegister(registry);
       }
@@ -2219,8 +2257,10 @@ export class EveChildMesh extends EveSpaceObjectChild
     // cpp:1838 - bones so a bone-parented light is placed by its bone.
     const { bones, boneCount } = this.GetBoneTransforms();
 
-    for (const light of this.lights)
+    const lights = this.lights;
+    for (let i = 0; i < lights.length; i++)
     {
+      const light = lights[i];
       light.AddLight(lightManager, this.worldTransform, 1, bones, boneCount);
       light.SetBrightnessMultiplier(this._activationStrength);
     }
@@ -2317,8 +2357,10 @@ export class EveChildMesh extends EveSpaceObjectChild
     // Carbon (row-vector): localTransform * parentTransform - local first.
     const childToObject = this.ComputeLocalTransform(mat4.create());
     mat4.multiply(childToObject, parentTransform, childToObject);
-    for (const sets of this.ownedLocatorSets)
+    const ownedLocatorSets = this.ownedLocatorSets;
+    for (let i = 0; i < ownedLocatorSets.length; i++)
     {
+      const sets = ownedLocatorSets[i];
       out.push({ childToObject: mat4.clone(childToObject), owner: this, partTag: this.GetPartTag(), sets });
     }
   }
@@ -2422,8 +2464,10 @@ export class EveChildMesh extends EveSpaceObjectChild
    */
   GetOwnedDamageLocators()
   {
-    for (const set of this.ownedLocatorSets)
+    const ownedLocatorSets = this.ownedLocatorSets;
+    for (let i = 0; i < ownedLocatorSets.length; i++)
     {
+      const set = ownedLocatorSets[i];
       if (set.HasName("damage")) return set.GetLocators();
     }
     return null;
@@ -2505,8 +2549,10 @@ export class EveChildMesh extends EveSpaceObjectChild
         return true;
       }
 
-      for (const batchType of [ TriBatchType.TRIBATCHTYPE_TRANSPARENT, TriBatchType.TRIBATCHTYPE_ADDITIVE ])
+      const list = [ TriBatchType.TRIBATCHTYPE_TRANSPARENT, TriBatchType.TRIBATCHTYPE_ADDITIVE ];
+      for (let i = 0; i < list.length; i++)
       {
+        const batchType = list[i];
         const areas = this.mesh.GetAreas(batchType);
 
         if (areas)
@@ -2721,7 +2767,12 @@ export class EveChildMesh extends EveSpaceObjectChild
     options.add("Decals");
     options.add("Lights");
     options.add("BVH");
-    for (const attachment of this.attachments) attachment.GetDebugOptions(options);
+    const attachments = this.attachments;
+    for (let i = 0; i < attachments.length; i++)
+    {
+      const attachment = attachments[i];
+      attachment.GetDebugOptions(options);
+    }
   }
 
   /**
@@ -2791,13 +2842,23 @@ export class EveChildMesh extends EveSpaceObjectChild
     if (this.attachments.length)
     {
       const { bones, boneCount } = this.GetBoneTransforms();
-      for (const attachment of this.attachments) attachment.RenderDebugInfo(renderer, this.worldTransform, bones, boneCount);
+      const attachments = this.attachments;
+      for (let i = 0; i < attachments.length; i++)
+      {
+        const attachment = attachments[i];
+        attachment.RenderDebugInfo(renderer, this.worldTransform, bones, boneCount);
+      }
     }
 
     if (renderer.HasOption(root, "Lights"))
     {
       const { bones, boneCount } = this.GetBoneTransforms();
-      for (const light of this.lights) light.RenderDebugInfo(renderer, this.worldTransform, bones, boneCount);
+      const lights = this.lights;
+      for (let i = 0; i < lights.length; i++)
+      {
+        const light = lights[i];
+        light.RenderDebugInfo(renderer, this.worldTransform, bones, boneCount);
+      }
     }
   }
 
