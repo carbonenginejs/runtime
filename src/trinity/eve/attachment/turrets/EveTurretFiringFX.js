@@ -552,8 +552,7 @@ export class EveTurretFiringFX extends IInitialize
    * Loading events are ignored; the list owner dispatches notifications after mutation.
    *
    * @adapted JavaScript has no pointer casts, so BlueCastPtr is a QueryThisInterface call; the cast and the registry
-   *   lookup come before the event test, where Carbon makes them inside each case; the key, value and list parameters
-   *   have defaults Carbon's signature lacks
+   *   lookup come before the event test, where Carbon makes them inside each case
    * @param {number} event Native BLUELISTEVENT flags.
    * @param {number} _key Changed index.
    * @param {number} _key2 Secondary index.
@@ -561,7 +560,7 @@ export class EveTurretFiringFX extends IInitialize
    * @param {Array|null} list Changed list.
    * @carbon
    */
-  OnListModified(event, _key = 0, _key2 = 0, value = null, list = null)
+  OnListModified(event, _key, _key2, value, list)
   {
     if (!this.isFiring || list !== this.stretch || (event & BLUELISTEVENT.BELIST_LOADING)) return;
     if (!value || blue.classes.QueryThisInterface(value, EveEntity, value.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) === null) return;
