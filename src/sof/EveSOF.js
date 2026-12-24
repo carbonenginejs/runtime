@@ -105,6 +105,9 @@ const MIN_MESH_SCREEN_SIZE = 2.5;
 // Carbon's MIN_DECAL_SCREEN_SIZE (EveSOF.cpp:71).
 const MIN_DECAL_SCREEN_SIZE = 10;
 
+// Carbon's PRIMARY_VISIBILITY_GROUP (EveSOFData.cpp:9), the group a hull item has unless it names its own.
+const PRIMARY_VISIBILITY_GROUP = "primary";
+
 // Tr2RenderContextEnum::TA_CLAMP, the texture address mode a clamped pattern layer has.
 const TA_CLAMP = 3;
 
@@ -2710,11 +2713,12 @@ export class EveSOF extends IRoot
     {
       if ((controller.buildFilter & buildFlags) === 0) continue;
 
-      // Bug (EveSOF.cpp:2252; Carbon known defect CE-397): a controller's group defaults to "primary"
-      // (EveSOFData.cpp:300-302), and this filter runs for every hull, with no UsingSof6 gate as the spotlight and
-      // plane sets have (:1038, :1198). It assumes every ship uses the primary group, so a faction whose visibility
-      // group set lacks the controller's group loses the controller.
-      if (!dna.IsInVisibilityData(EveSOFDataMgr.getVisibilityGroupHash(controller.visibilityGroup))) continue;
+      // Fix (EveSOF.cpp:2252, EveSOFDNA.cpp:1473-1476; Carbon known defect CE-397): Carbon tests every controller
+      // against the faction's visibility groups, and a controller's group defaults to "primary"
+      // (EveSOFData.cpp:300-302), so a skin whose faction doesn't list "primary" loses its controllers. Skins must keep
+      // them: ours keeps a controller left at the default group and filters only one with a group of its own.
+      if (controller.visibilityGroup !== PRIMARY_VISIBILITY_GROUP
+        && !dna.IsInVisibilityData(EveSOFDataMgr.getVisibilityGroupHash(controller.visibilityGroup))) continue;
 
       const descriptor = this._resolveObjectResource(controller.path, "controller");
       if (descriptor)

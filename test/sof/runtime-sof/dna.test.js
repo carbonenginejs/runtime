@@ -2649,13 +2649,14 @@ test("SOF emits first-hull audio, filtered controllers, and model curve resource
   assert.equal(getRegisteredClassName(hydrated.root.modelTranslationCurve.constructor), "Tr2TranslationAdapter");
 });
 
-test("SOF controllers are filtered by their visibility group, primary by default, as Carbon's are (bug reproduced)", async () => {
-  // EveSOF.cpp:2252 tests every controller against the faction's group set, with no UsingSof6 gate; a controller's group
-  // defaults to "primary" (EveSOFData.cpp:300-302). A faction without the primary group drops the default controllers.
+test("SOF keeps a controller left at the primary group and filters one with its own group (CE-397 fixed)", async () => {
+  // EveSOF.cpp:2252: Carbon tests every controller against the faction's groups, and a controller's group defaults to
+  // "primary" (EveSOFData.cpp:300-302), so a skin whose faction does not list "primary" loses its controllers. Shipped
+  // cases: amarrpolice lists only "police"; goldrush_ore_a lists "goldrush", "rorqual_fx" and "goldrush_typea".
   const data = createData();
   data.hull[0].controllers = [
     hullController({ path: "res:/primary-controller.red" }),
-    hullController({ path: "res:/other-controller.red", visibilityGroup: "other" }),
+    hullController({ path: "res:/winter-controller.red", visibilityGroup: "winter_2026" }),
   ];
   const built = async groups => {
     data.faction[0].visibilityGroupSet = factionVisibilityGroupSet({ visibilityGroups: groups.map(str => ({ str })) });
@@ -2671,8 +2672,14 @@ test("SOF controllers are filtered by their visibility group, primary by default
   };
 
   assert.deepEqual(await built([ "primary" ]), [ "res:/primary-controller.red" ]);
-  assert.deepEqual(await built([ "other" ]), [ "res:/other-controller.red" ]);
-  assert.deepEqual(await built([]), []);
+  // amarrpolice and goldrush_ore_a: Carbon builds no controller; ours keeps the default one.
+  assert.deepEqual(await built([ "police" ]), [ "res:/primary-controller.red" ]);
+  assert.deepEqual(await built([ "goldrush", "rorqual_fx", "goldrush_typea" ]), [ "res:/primary-controller.red" ]);
+  // A controller with its own group still needs a faction that lists it.
+  const both = [ "res:/primary-controller.red", "res:/winter-controller.red" ];
+  assert.deepEqual(await built([ "primary", "winter_2026" ]), both);
+  assert.deepEqual(await built([ "winter_2026" ]), both);
+  assert.deepEqual(await built([]), [ "res:/primary-controller.red" ]);
 });
 
 test("SOF object resource resolution is explicit and synchronous", async () => {
