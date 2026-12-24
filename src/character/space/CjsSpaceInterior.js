@@ -495,14 +495,13 @@ export class CjsSpaceInterior extends IEveSpaceObject2
    * @implemented
    * @param {RawData} vsData Receives a copy of the vertex record.
    * @param {RawData} psData Receives a copy of the pixel record.
-   * @returns {{vs: RawData, ps: RawData}} The two copies.
+   * @returns {void}
    */
   GetPerObjectStructs(vsData, psData)
   {
     vsData.CopyFrom(this._vsData);
     psData.CopyFrom(this._psData);
     vsData.Set("customData", this._psData.Get("customData"));
-    return { vs: vsData, ps: psData };
   }
 
   /**
