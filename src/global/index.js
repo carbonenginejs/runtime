@@ -1,12 +1,19 @@
 /**
- * The global foundation: browser-safe primitives shared by every runtime
- * domain (utilities, errors, contracts, Blue, constants, math, schema and
- * model families).
+ * The global aggregate: browser-safe primitives shared by every runtime
+ * domain (utilities, errors, Blue, constants, math, schema and model
+ * families).
  *
- * Dependency rules for everything under `global/`:
- * - no import of another `@carbonenginejs/*` package or of a higher runtime
- *   layer (resource, trinity, trinityal, core, input, tools); focused
- *   browser-safe third-party primitives such as `gl-matrix` are allowed;
+ * What it imports and re-exports:
+ * - `utils/`, `math/`, `logging/` and `statistics/` import nothing outside
+ *   `global/` except focused browser-safe third-party primitives such as
+ *   `gl-matrix`;
+ * - `data/` builds on Blue's exposure (`#schema`, `#exposure/*`), and
+ *   `consts/` imports Blue's enum registry and `#resource/consts`;
+ * - this aggregate also re-exports `blue/index.js`, Blue's path service and
+ *   `CjsUnusedMethodError`.
+ *
+ * Rules for everything under `global/`:
+ * - no import of another `@carbonenginejs/*` package;
  * - no Node built-ins or Node-only globals; a helper that needs a platform API
  *   (DecompressionStream and Response, TextEncoder and TextDecoder) throws an
  *   unsupported-environment error when it is missing, never a Node fallback;
