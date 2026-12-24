@@ -389,12 +389,14 @@ export function MarkUsedSymbols__SymbolTable(entryPoint, symbols)
 }
 
 /**
- * Carbon's file-local `HasUsedDeclarations`.
+ * Carbon's `HasUsedMembers` (ParserUtils.cpp:221-246, ParserUtils.h:44-46 at trinity 5ac31b3db): whether any member of
+ * a cbuffer or struct is used, a name declared directly in the node or in one of its declaration lists or struct
+ * members.
  *
  * @param {ASTNode} node A struct, buffer or declaration list.
  * @returns {boolean} Whether any name declared under it is used.
  */
-function HasUsedDeclarations(node)
+export function HasUsedMembers(node)
 {
     for (let i = 0; i < node.GetChildrenCount(); ++i)
     {
@@ -403,7 +405,7 @@ function HasUsedDeclarations(node)
         {
             if (child.GetNodeType() === NT_VAR_DECLARATION_LIST || child.GetNodeType() === NT_STRUCT_MEMBER)
             {
-                if (HasUsedDeclarations(child))
+                if (HasUsedMembers(child))
                 {
                     return true;
                 }
@@ -436,7 +438,7 @@ function MarkCBuffersAndStructsUsed(node, symbols)
     }
     if (node.GetNodeType() === NT_STRUCT)
     {
-        if (HasUsedDeclarations(node))
+        if (HasUsedMembers(node))
         {
             MarkUsedSymbols__SymbolTable(node, symbols);
         }
@@ -456,7 +458,7 @@ function MarkCBuffersAndStructsUsed(node, symbols)
     };
     if (node.GetNodeType() === NT_CBUFFER && !isGlobals())
     {
-        if (HasUsedDeclarations(node))
+        if (HasUsedMembers(node))
         {
             MarkUsedSymbols__SymbolTable(node, symbols);
         }

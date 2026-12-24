@@ -190,6 +190,76 @@ test("globals become GlobalsData at CBUFFER(0), with offsets, defaults and annot
     assert.equal(data.annotations.get("Tint").annotations.get("UIWidget").stringValue, "Color");
 });
 
+/** Upstream's Determinism sources for d51f106cc: one unused declaration of each kind, and the code that is used. */
+const UNUSED_DECLARATIONS = String.raw`
+struct UnusedStruct { float4 v; };
+UnusedStruct unusedFunction( float4 v ) { UnusedStruct s; s.v = v; return s; }
+float4 unusedPrototype( float4 v );
+float4 unusedGlobal;
+Texture2D unusedTexture;
+SamplerState unusedSampler;
+`;
+const USED_DECLARATIONS = String.raw`
+float4 usedGlobal;
+struct VsIn { float4 pos: POSITION; float2 uv: TEXCOORD0; };
+struct VsOut { float4 pos: SV_Position; float2 uv: TEXCOORD0; };
+VsOut vs( VsIn input ) { VsOut o; o.pos = input.pos; o.uv = input.uv; return o; }
+float4 ps( VsOut input ): SV_Target { return usedGlobal * input.uv.x; }
+
+technique t0 { pass p0 { vertexshader = compile vs_3_0 vs(); pixelshader = compile ps_3_0 ps(); } }
+`;
+
+/**
+ * Compiles a source with defines on the given compiler, as Carbon's Compile<>( source, defines ) does.
+ *
+ * @param {EffectCompilerMetal} compiler The compiler, whose stage cache persists across calls.
+ * @param {string} text The source, starting with a newline.
+ * @param {Macro[]} defines The defines.
+ * @returns {EffectData} The effect.
+ */
+function compileOn(compiler, text, defines)
+{
+    const data = new EffectData();
+    assert.equal(compiler.CompileEffect(InlineString.makeInlineString__StartEnd({ text }, 1, text.length), defines, data), true);
+    return data;
+}
+
+test("Carbon Determinism.MetalUnusedDeclarationsLeaveNoTrace (d51f106cc): unused declarations leave nothing in a stage's code", () =>
+{
+    // The WITH_UNUSED permutation adds one unused declaration of each kind; the unused function comes first, as it is
+    // the program's first declaration, and unusedGlobal becomes an unused member of the globals struct.
+    const source = "\n#if WITH_UNUSED" + UNUSED_DECLARATIONS + "#endif\n" + USED_DECLARATIONS;
+    const session = new ShaderCompilerSession({ read: () => null, compilerFactories: new Map() });
+    const compiler = new EffectCompilerMetal(session);
+    assert.equal(compiler.Create(), true);
+    const a = compileOn(compiler, source, [new Macro("WITH_UNUSED", "1")]).techniques[0].passes[0].stages;
+    const b = compileOn(compiler, source, [new Macro("WITH_UNUSED", "0")]).techniques[0].passes[0].stages;
+    assert.equal(b.length, a.length);
+    for (let i = 0; i < a.length; ++i)
+    {
+        assert.equal(b[i].source, a[i].source, `stage ${i}`);
+    }
+    // The stage cache keys on the patched source fed to the compiler, so the two permutations share both stages' compiles.
+    assert.equal(compiler._compiled.size, 2);
+});
+
+test("Carbon Determinism.MetalLineDirectivesAreFollowedByCode (d51f106cc): no #line is left without code after it", () =>
+{
+    const data = compileOk("\n" + UNUSED_DECLARATIONS + USED_DECLARATIONS);
+    for (const [i, stage] of data.techniques[0].passes[0].stages.entries())
+    {
+        const lines = stage.source.split("\n");
+        for (let line = 0; line < lines.length; ++line)
+        {
+            if (lines[line].startsWith("#line "))
+            {
+                const next = lines[line + 1];
+                assert.ok(next !== undefined && next !== "" && !next.startsWith("#line "), `stage ${i}: ${lines[line]} is not followed by code`);
+            }
+        }
+    }
+});
+
 test("textures and samplers take the first free slots; static samplers stay constexpr", () =>
 {
     const data = compileOk(effect(
@@ -403,7 +473,8 @@ technique t0 { pass p0 { vertexshader = compile vs_3_0 vs(); pixelshader = compi
 test("Carbon defect: only the first name of a global declaration is filed (EffectCompilerMetal.cpp:739-742)", () =>
 {
     const ps = compileOk(effect("float a, b;", "float4 ps(): SV_Target { return float4( a, b, 0, 1 ); }")).techniques[0].passes[0].stages[1];
-    assert.ok(ps.source.includes("struct  GlobalsData{float a;float b;};"));
+    // trinity d51f106cc gives GlobalsData a dummy location, so the members' own location is written inside it.
+    assert.ok(ps.source.includes("#line 1 \"GlobalsData\"\nstruct  GlobalsData{\n#line 1 \"/memory\"\nfloat a;float b;};"), ps.source);
     // `a` is reached through Globals; `b` is left as an undeclared name.
     assert.ok(ps.source.includes("return float4( ( Globals ).a, b, 0, 1 );"));
 });

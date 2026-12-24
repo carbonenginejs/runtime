@@ -48,6 +48,7 @@ import { HLSLParserTokens } from "../hlslParserTokens.js";
 import { ASTNode } from "../ASTNode/ASTNode.js";
 import { Type } from "../Type.js";
 import { ScannerToken } from "../ParserState/ScannerToken.js";
+import { FileLocation } from "../ParserState/FileLocation.js";
 import { ParserState } from "../ParserState/ParserState.js";
 import { PreprocessorDefine } from "../ParserState/PreprocessorDefine.js";
 import { CjsFxStdMap } from "../CjsFxStdMap.js";
@@ -1042,7 +1043,9 @@ function CollectGlobals(state, functions, globals)
                         if (!globalsStruct)
                         {
                             const name = InlineString.makeInlineString("GlobalsData");
-                            globalsStruct = new ASTNode(N.NT_STRUCT, node.GetLocation(), node.GetScope(), null);
+                            // The GlobalsData struct has no proper location, so it gets a dummy one (trinity d51f106cc).
+                            const location = new FileLocation(1, name);
+                            globalsStruct = new ASTNode(N.NT_STRUCT, location, node.GetScope(), null);
 
                             // Carbon spells this binding out field by field; it
                             // is exactly RegisterSpecifier::Register.
@@ -4833,16 +4836,6 @@ export class EffectCompilerMetal
 
                     RemapSystemSemanticsDXtoMetal(shaderNode.GetChild(1));
 
-                    let shaderCacheKey;
-                    {
-                        state.GetSymbolTable().ResetUsedFlag();
-                        MarkUsedSymbols(shaderNode.GetChild(1), state);
-
-                        const os = new CompilerInputStream(state, CodeStream.ShadingLanguage.MSL);
-                        WriteMSL(os, state.GetTree(), state.GetSymbolTable());
-                        shaderCacheKey = os.GetString();
-                        state.GetSymbolTable().ResetUsedFlag();
-                    }
                     let patchShaderType;
                     switch (stage.type)
                     {
@@ -4904,6 +4897,9 @@ export class EffectCompilerMetal
                     WriteAtomicFn(os, new AtomicFn("or", "Or"));
                     WriteAtomicFn(os, new AtomicFn("xor", "Xor"));
                     WriteMSL(os, state.GetTree(), state.GetSymbolTable());
+
+                    // Key on the exact source code that is fed to the Metal compiler (trinity d51f106cc).
+                    const shaderCacheKey = os.GetString();
 
                     // Let only one thread compile this permutation. (One
                     // thread here: the entry is compiled the first time its

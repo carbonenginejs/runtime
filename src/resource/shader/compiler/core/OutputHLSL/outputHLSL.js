@@ -21,6 +21,7 @@ import { MetalSystemSemanticsType } from "../EffectCompilerMetal/MetalSystemSema
 import { ASTNode } from "../ASTNode/ASTNode.js";
 import { Symbol } from "../SymbolTable/Symbol.js";
 import { CodeStream } from "./CodeStream.js";
+import { HasUsedMembers } from "../ParserUtils/parserUtils.js";
 
 const T = HLSLParserTokens;
 const N = ASTNode.ASTNodeType;
@@ -75,36 +76,47 @@ function GetOperatorSymbol(operatorID)
 }
 
 /**
- * Carbon's file-local `HasUsedDeclarations`, the writer's copy: unlike
- * ParserUtils' it does not look inside struct members.
+ * Carbon's `ShouldWriteToMSL` (OutputHLSL.cpp:1284-1320 at trinity 5ac31b3db): whether the MSL writer includes a
+ * top-level declaration or struct member. For one that answers false nothing is written at all, so the MSL source
+ * stays the same across permutations and its stage compile can be shared.
  *
- * @param {import("../ASTNode/ASTNode.js").ASTNode} node A buffer or declaration list.
- * @returns {boolean} Whether any declared name in it is used.
+ * @param {import("../ASTNode/ASTNode.js").ASTNode|null} node The declaration.
+ * @returns {boolean} Whether the MSL writer writes it.
  */
-function HasUsedDeclarations(node)
+function ShouldWriteToMSL(node)
 {
-    for (let i = 0; i < node.GetChildrenCount(); ++i)
+    if (!node)
     {
-        const child = node.GetChild(i);
-        if (child)
-        {
-            if (child.GetNodeType() === N.NT_VAR_DECLARATION_LIST)
-            {
-                if (HasUsedDeclarations(child))
-                {
-                    return true;
-                }
-            }
-            else if (child.GetNodeType() === N.NT_NAME_DECLARATION)
-            {
-                if (child.GetSymbol() && child.GetSymbol().used)
-                {
-                    return true;
-                }
-            }
-        }
+        return true;
     }
-    return false;
+    switch (node.GetNodeType())
+    {
+        case N.NT_TECHNIQUE:
+            return false;
+        case N.NT_FUNCTION_DEFINITION:
+            return node.GetChild(0).GetSymbol().used;
+        case N.NT_FUNCTION_HEADER:
+        case N.NT_STRUCT:
+        case N.NT_NAME_DECLARATION:
+            return !node.GetSymbol() || node.GetSymbol().used;
+        case N.NT_FUNCTION_PARAMETER:
+            // System value fields that stage patching adds to the stage input and output structs.
+            return true;
+        case N.NT_VAR_DECLARATION_LIST:
+        case N.NT_STRUCT_MEMBER:
+            for (let i = 0; i < node.GetChildrenCount(); ++i)
+            {
+                if (ShouldWriteToMSL(node.GetChildOrNull(i)))
+                {
+                    return true;
+                }
+            }
+            return false;
+        default:
+            // assert( false && "ShouldWriteToMSL: unhandled node type" ), compiled out: an unneeded declaration
+            // would make otherwise identical permutations differ.
+            return false;
+    }
 }
 
 /**
@@ -867,7 +879,7 @@ export function WriteHLSL(os, node, symbolTable)
             break;
         case N.NT_CBUFFER:
         {
-            if (!HasUsedDeclarations(node))
+            if (!HasUsedMembers(node))
             {
                 break;
             }
@@ -1111,7 +1123,11 @@ function writeAddressSpace(os, space, { rayData = false, constexpr = false, pad 
  */
 export function WriteMSL(os, node, symbolTable)
 {
-    os.ChangeLocation(node.GetLocation());
+    // Children write their own locations, so the program's location (its first declaration's) is never needed.
+    if (node.GetNodeType() !== N.NT_PROGRAM)
+    {
+        os.ChangeLocation(node.GetLocation());
+    }
 
     const Child = index => WriteMSL(os, node.GetChild(index), symbolTable);
     const children = (glue, offset = 0) => writeChildren(os, WriteMSL, node, symbolTable, glue, offset);
@@ -1343,7 +1359,14 @@ export function WriteMSL(os, node, symbolTable)
                 os.Write("{");
                 os.Endl();
                 os.Indent();
-                children("");
+                // Unused members are skipped whole, #line directives included.
+                for (let i = 0; i < node.GetChildrenCount(); ++i)
+                {
+                    if (ShouldWriteToMSL(node.GetChildOrNull(i)))
+                    {
+                        Child(i);
+                    }
+                }
                 os.Unindent();
                 os.Endl();
                 os.Write("};");
@@ -1367,8 +1390,14 @@ export function WriteMSL(os, node, symbolTable)
         case N.NT_PROGRAM:
             for (let i = 0; i < node.GetChildrenCount(); ++i)
             {
+                const child = node.GetChildOrNull(i);
+                // Unused declarations are skipped whole, #line directives included.
+                if (!ShouldWriteToMSL(child))
+                {
+                    continue;
+                }
                 Child(i);
-                if (node.GetChild(i) && node.GetChild(i).GetNodeType() === N.NT_FUNCTION_HEADER)
+                if (child && child.GetNodeType() === N.NT_FUNCTION_HEADER)
                 {
                     os.Write(";");
                 }
