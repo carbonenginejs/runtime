@@ -120,7 +120,7 @@ function writeOrthoOffCenter(out, left, right, bottom, top, near, far)
   members: [
     [ be.ATTR, "size", be.READWRITE ],
     [ be.ATTR, "disableShimmer", be.READWRITE | be.NOTIFY ],
-    [ be.ATTR, "splitCount", be.READ | be.NOTIFY ],
+    [ be.ATTR, "splitCount", be.READWRITE | be.NOTIFY ],
     [ be.ATTR, "cascadeEffect", be.READWRITE ],
     [ be.ATTR, "denoiser", be.READWRITE ],
     [ be.ATTR, "debugColorSplit", be.READWRITE | be.NOTIFY ],
@@ -275,7 +275,9 @@ export class Tr2ShadowMap extends INotify
   /**
    * Carbon OnModified (Tr2ShadowMap.cpp:66-93): a debug-colour change sets the
    * shadow effect's debug option; a split-mode change applies the static splits
-   * or resets the dynamic clip range; every notification refreshes the split count.
+   * or resets the dynamic clip range; a split-count write is clamped to 1-16 and
+   * resets the dynamic clip range, as trinity 25aac7a14 adds (Tr2ShadowMap.cpp:93-99
+   * there); every notification refreshes the split count.
    *
    * @param {*} [value=null] The changed member, matched by name with `IsMatch`.
    * @returns {boolean} Always true.
@@ -300,6 +302,13 @@ export class Tr2ShadowMap extends INotify
         this._lastNearClip = 0;
         this._lastFarClip = 0;
       }
+    }
+    if (IsMatch(value, "splitCount"))
+    {
+      this.splitCount = Math.min(Math.max(this.splitCount, 1), SHADOW_FRUSTUM_COUNT);
+      // Dynamic split distances depend on the split count.
+      this._lastNearClip = 0;
+      this._lastFarClip = 0;
     }
     this.perSplitData.SplitInfo[0] = this.splitCount;
     return true;
@@ -505,6 +514,19 @@ export class Tr2ShadowMap extends INotify
     range[2] = max[2] - min[2];
     range[3] = 0;
     mat4.copy(this.perSplitData.ShadowMatrixVal[splitIndex], setup.lightViewProjection);
+
+    // trinity 25aac7a14 (Tr2ShadowMap.cpp:227-238 there): the shader walks every slot and takes the last slot's zFar as
+    // the shadow range, so the slots past the split count repeat the last split.
+    if (splitIndex + 1 === this.splitCount)
+    {
+      for (let unused = this.splitCount; unused < SHADOW_FRUSTUM_COUNT; ++unused)
+      {
+        this.perSplitData.ShadowMapValues[unused >> 2][unused & 3] = zFar;
+        vec4.copy(this.perSplitData.CascadeRanges[unused], range);
+        mat4.copy(this.perSplitData.ShadowMatrixVal[unused], this.perSplitData.ShadowMatrixVal[splitIndex]);
+      }
+    }
+
     setup.shadowFrustum.DeriveFrustum(LIGHT_VIEW_SCRATCH, min, max);
     TelemetryZone.end(zone);
     return setup;

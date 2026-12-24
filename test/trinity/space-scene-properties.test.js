@@ -116,11 +116,11 @@ test("shadowsInReflections routes through EnableShadowsInReflections/IsShadowsIn
 
   scene.shadowsInReflections = true;
   assert.equal(scene.IsShadowsInReflectionsEnabled(), true);
-  assert.notEqual(scene._reflectionShadowMap, null);
+  assert.notEqual(scene.reflectionShadowMap, null);
   assert.equal(scene.shadowsInReflections, true);
 
   scene.shadowsInReflections = false;
-  assert.equal(scene._reflectionShadowMap, null);
+  assert.equal(scene.reflectionShadowMap, null);
   assert.equal(scene.shadowsInReflections, false);
 
   const entry = property("shadowsInReflections");

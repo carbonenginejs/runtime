@@ -131,6 +131,36 @@ test("setup, notification, and dynamic split transitions preserve Carbon behavio
   assert.equal(shadowMap.cascadeEffect.GetOption("SHADOW_DEBUG_MODE"), "SDM_COLOR");
 });
 
+test("a written split count is clamped to 1-16 and resets the dynamic clip range (trinity 25aac7a14)", () =>
+{
+  const shadowMap = new core.Tr2ShadowMap();
+  shadowMap._lastNearClip = 5;
+  shadowMap._lastFarClip = 50;
+  shadowMap.splitCount = 0;
+  shadowMap.OnModified("splitCount");
+  assert.equal(shadowMap.splitCount, 1);
+  assert.equal(shadowMap.perSplitData.SplitInfo[0], 1);
+  assert.deepEqual([ shadowMap._lastNearClip, shadowMap._lastFarClip ], [ 0, 0 ]);
+  shadowMap.splitCount = 20;
+  shadowMap.OnModified("splitCount");
+  assert.equal(shadowMap.splitCount, 16);
+});
+
+test("the slots past the split count repeat the last split (trinity 25aac7a14)", () =>
+{
+  const shadowMap = new core.Tr2ShadowMap();
+  shadowMap.Setup(1024, 2, false);
+  shadowMap.UpdateSplitValues(25, 400);
+  for (let split = 0; split < 2; split++) shadowMap.SetupShadowSplit(split, mat4.create(), [ 0.3, -1, 0.4 ], 2, -0.8, 1.2, 0.9, -1.1);
+  const data = shadowMap.perSplitData;
+  for (let unused = 2; unused < 16; unused++)
+  {
+    assert.equal(data.ShadowMapValues[unused >> 2][unused & 3], data.ShadowMapValues[0][1]);
+    assert.deepEqual(Array.from(data.CascadeRanges[unused]), Array.from(data.CascadeRanges[1]));
+    assert.deepEqual(Array.from(data.ShadowMatrixVal[unused]), Array.from(data.ShadowMatrixVal[1]));
+  }
+});
+
 test("SetupShadowSplit keeps logical matrices and reverses Carbon compositions", () =>
 {
   const shadowMap = new core.Tr2ShadowMap();

@@ -321,6 +321,7 @@ function EmptyShadowResources()
     [ be.ATTR, "envMap3", be.READ ],
     [ be.ATTR, "reflectionProbe", be.READWRITE | be.NOTIFY ],
     [ be.ATTR, "cascadedShadowMap", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "reflectionShadowMap", be.READ ],
     [ be.ATTR, "shadowQualitySetting", be.READWRITE | be.NOTIFY ],
     [ be.ATTR, "raytracingManager", be.READWRITE ],
     [ be.ATTR, "subSurfaceScattering", be.READ ],
@@ -739,11 +740,11 @@ export class EveSpaceScene extends ITr2Scene
   cascadedShadowMap = null;
 
   /**
-   * m_reflectionShadowMap (h:414): reflections' own cascaded map, made by EnableShadowsInReflections.
-   *
-   * @carbon
+   * m_reflectionShadowMap (h:414) [READ]: reflections' own cascaded map, made by EnableShadowsInReflections; exposed
+   * since trinity 25aac7a14 (EveSpaceScene_Blue.cpp:258-262 there) so its splits can be tuned.
    */
-  _reflectionShadowMap = null;
+  @type.object.ref("Tr2ShadowMap")
+  reflectionShadowMap = null;
 
   /**
    * Carbon MAP_PROPERTY "shadowsInReflections" over
@@ -3389,15 +3390,15 @@ export class EveSpaceScene extends ITr2Scene
   {
     if (enable)
     {
-      if (!this._reflectionShadowMap)
+      if (!this.reflectionShadowMap)
       {
-        this._reflectionShadowMap = new Tr2ShadowMap();
-        this._reflectionShadowMap.Setup(512, CjsPerFrameLayouts.SHADOW_FRUSTUM_COUNT, false);
+        this.reflectionShadowMap = new Tr2ShadowMap();
+        this.reflectionShadowMap.Setup(512, CjsPerFrameLayouts.SHADOW_FRUSTUM_COUNT, false);
       }
     }
     else
     {
-      this._reflectionShadowMap = null;
+      this.reflectionShadowMap = null;
     }
   }
 
@@ -3410,7 +3411,7 @@ export class EveSpaceScene extends ITr2Scene
    */
   IsShadowsInReflectionsEnabled()
   {
-    return this._reflectionShadowMap !== null;
+    return this.reflectionShadowMap !== null;
   }
 
   /**
@@ -3588,14 +3589,14 @@ export class EveSpaceScene extends ITr2Scene
     renderContext.RenderBatches(batches.get(TriBatchType.TRIBATCHTYPE_DEPTH), "Depth");
 
     let shadowResources = EmptyShadowResources();
-    if (this._enableShadows && this.shadowQualitySetting !== ShadowQuality.SHADOW_DISABLED && this._reflectionShadowMap)
+    if (this._enableShadows && this.shadowQualitySetting !== ShadowQuality.SHADOW_DISABLED && this.reflectionShadowMap)
     {
       // Raytraced shadows are unported (Carbon's m_rtManager), so only the cascaded branch can run.
       const reallyHaveShadows = this.shadowQualitySetting === ShadowQuality.SHADOW_RAYTRACED ? false : !!this.cascadedShadowMap;
       if (reallyHaveShadows)
       {
         esm.SetInvertedCullMode(false);
-        shadowResources = this.SetupCascadedShadows(Tr2RenderReason.TR2RENDERREASON_REFLECTION, this._reflectionShadowMap, currentFrustum,
+        shadowResources = this.SetupCascadedShadows(Tr2RenderReason.TR2RENDERREASON_REFLECTION, this.reflectionShadowMap, currentFrustum,
           this.reflectionProbe.GetDepthBuffer(face), gpuResourcePool, renderContext, renderer);
         esm.SetInvertedCullMode(true);
       }
@@ -4500,7 +4501,8 @@ export class EveSpaceScene extends ITr2Scene
       shadowMap.UpdateSplitValues(Tr2Renderer.GetFrontClip(), Tr2Renderer.GetBackClip());
 
       const shadowMapSize = shadowMap.GetShadowMapSize();
-      const splitCount = CjsPerFrameLayouts.SHADOW_FRUSTUM_COUNT;
+      // trinity 25aac7a14 (EveSpaceScene.cpp:668 there): the cascades run over the map's split count.
+      const splitCount = Math.min(shadowMap.GetShadowSplitCount(), CjsPerFrameLayouts.SHADOW_FRUSTUM_COUNT);
 
       // The frustum's left, right, top and bottom over the near plane, from the
       // projection (cpp:673-684); Carbon's _11, _22, _31 and _32 are 0, 5, 8, 9.
