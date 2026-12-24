@@ -129,14 +129,16 @@ export class Tr2GrannyStateRes extends BlueAsyncRes
   /**
    * Which model in the referenced geometry this graph drives, and its retarget source.
    *
-   * @adapted the GState SDK is not ported: returns the decoded file's character record, where Carbon asks
-   *   GStateGetCharacterInfo; a decoded file without a character record answers null
+   * Carbon: Tr2GrannyStateRes::GetCharacterInfo (Tr2GrannyStateRes.cpp:175-182).
+   *
+   * @adapted the GState SDK is not ported: returns the decoded file's character record, which readGsf always writes,
+   *   where Carbon asks GStateGetCharacterInfo
    * @returns {object|null} The character record, or null without a loaded file.
    * @carbon
    */
   GetCharacterInfo()
   {
-    return this._gStateFile ? this._gStateFile.character ?? null : null;
+    return this._gStateFile ? this._gStateFile.character : null;
   }
 
   /**
@@ -298,17 +300,16 @@ export class Tr2GrannyStateRes extends BlueAsyncRes
 
   /**
    * Carbon DoPrepare (Tr2GrannyStateRes.cpp:164-168) reports success after
-   * starting animation acquisition. Adapted: GState SDK binding is not ported;
-   * the existing explicit animation-resource map remains the binding input.
+   * starting animation acquisition. GState SDK binding is not ported; the
+   * explicit animation-resource map remains the binding input.
    *
-   * @adapted LoadAnimResources is not ported, so no referenced animation is requested here: returns whether a state
-   *   file is held, where Carbon returns true
-   * @returns {boolean} The decoded state file is ready for its consumer.
+   * @adapted LoadAnimResources is not ported, so no referenced animation is requested here
+   * @returns {boolean} Always true.
    * @carbon
    */
   _DoPrepare()
   {
-    return this._gStateFile !== null;
+    return true;
   }
 
 }
@@ -325,9 +326,9 @@ be.define({
   // IBlueAsyncResNotifyTarget is ported (blue/interfaces), but this class does not implement its ReleaseCachedData,
   // RebuildCachedData and RemoveCachedData (ours): listing it would install the interface's abstract throwers and make a cast
   // to it succeed.
-  // Fix (Tr2GrannyStateRes.cpp:215-234; Carbon known defect CE-343): Carbon's ReleaseCachedData runs Cleanup for any
-  // child's release, which unbinds the state machine and leaves every child's notify list until the state resource
-  // reloads; the port has no ReleaseCachedData, so a child's release unbinds nothing.
+  // Carbon known defect CE-343 (Tr2GrannyStateRes.cpp:215-234): Carbon's ReleaseCachedData runs Cleanup for any child's
+  // release, which unbinds the state machine and leaves every child's notify list until the state resource reloads; not
+  // reached in the port, which ports none of IBlueAsyncResNotifyTarget's methods.
   inherit: [ BlueAsyncRes, ICacheable ],
 })(Tr2GrannyStateRes);
 // Tr2GrannyStateRes_Blue.cpp:25-26, in Carbon's order.
