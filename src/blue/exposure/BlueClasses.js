@@ -370,11 +370,10 @@ export class BlueClasses extends IBlueClasses
   }
 
   /**
-   * `GetWrapperList` (BlueClasses_Blue.cpp:210-217): every Blue object wrapped
-   * for Python.
+   * `GetWrapperList` (BlueClasses_Blue.cpp:232-239, row :350-354): every Blue object wrapped for Python. Carbon's
+   * body is `return BlueWrapper::GetWrapperList()` (BluePyWrap.cpp:245-261).
    *
-   * @notImplemented Enumeration of JavaScript wrappers is not implemented. Carbon enumerates its
-   *   Python wrappers (BlueClasses_Blue.cpp:210-217); this method currently throws.
+   * @notImplemented BlueWrapper.getWrapperList keeps no set of live wrappers yet, so this throws.
    * @returns {never}
    * @throws {Error} Always.
    */
