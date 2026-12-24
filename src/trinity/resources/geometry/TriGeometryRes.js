@@ -95,6 +95,13 @@ function AlignStride(packed)
 const edgeAB = [ 0, 0, 0 ];
 const edgeAC = [ 0, 0, 0 ];
 
+/** Carbon GetRaycastStack (TriGeometryRes.cpp:1628-1632): the BVH traversal stack, one per thread; JavaScript has one. */
+const raycastStack = [];
+
+/** Scratch for GetIntersectionPoints: the hit triangle's two edges. */
+const vec3_0 = vec3.create();
+const vec3_1 = vec3.create();
+
 /**
  * A payload bounds object as Carbon's `std::pair<Vector3, Vector3>`: a new `[min, max]` pair of
  * three-element arrays; zeros when there are no bounds.
@@ -1946,14 +1953,31 @@ export class TriGeometryRes extends BlueAsyncRes
   }
 
   /**
-   * Opens one borrowed CPU-raycast session over the resident geometry.
+   * Carbon TriGeometryRes::PrepareRayCaster (cpp:1571-1590): opens one ray session. The first session of a .cmf
+   * geometry makes the ray caster and loads it, over each mesh's first LOD.
    *
-   * @adapted
+   * @adapted Carbon tests m_useCMF, which its DoLoad sets from the path (cpp:570); ours is also true for a .gr2 file
+   *   read as CMF data, so the path is tested. A .gr2 geometry, which Carbon gives no ray caster, gets one that is
+   *   ready at once (Tr2RaycastGeometryRes.SetSource), and its queries walk the resident CPU meshes.
    */
   PrepareRayCaster()
   {
     this._raycastUsers++;
-    if (this._raycastGeometry) return;
+
+    if (this._raycastGeometry)
+    {
+      return;
+    }
+
+    if (this._IsCMFFile())
+    {
+      const lodIndices = this._meshes.map(mesh => mesh ? mesh.lods[0].originalLodIndex : 0);
+
+      this._raycastGeometry = new Tr2RaycastGeometryRes();
+      this._raycastGeometry.SetLodIndices(lodIndices);
+      this._raycastGeometry.Initialize(this.GetFilePath(), this.GetExt());
+      return;
+    }
 
     // A geometry that cannot be read leaves a prepared, failed resource, as Carbon's failed load does.
     let source = this;
@@ -2015,16 +2039,20 @@ export class TriGeometryRes extends BlueAsyncRes
   /**
    * Drop the derived raycast geometry, whether or not sessions are open.
    *
-   * cpp:1560-1567. Carbon ignores the session count here; an open session
+   * cpp:1592-1599: a load still running is cancelled first. Carbon ignores the session count here; an open session
    * discovers the loss through HasRayCasterPreparationFailed.
    *
-   * @adapted
+   * @adapted returns this resource, where Carbon returns void.
    * @returns {TriGeometryRes} This resource.
    * @carbon
    */
   DestroyRayCaster()
   {
-    this._raycastGeometry = null;
+    if (this._raycastGeometry !== null)
+    {
+      this._raycastGeometry.CancelPendingLoad();
+      this._raycastGeometry = null;
+    }
     return this;
   }
 
@@ -2048,14 +2076,17 @@ export class TriGeometryRes extends BlueAsyncRes
   }
 
   /**
-   * Carbon TriGeometryRes::GetIntersectionPoints (cpp:1635-1699): the nearest ray hit, through the raycast geometry
-   * when one is prepared, and otherwise by walking the CPU geometry, as Carbon does on the main thread when its BVH
-   * geometry is not ready (cpp:1637-1645).
+   * Carbon TriGeometryRes::GetIntersectionPoints (cpp:1635-1699): the nearest ray hit. A .cmf geometry whose ray
+   * caster is ready asks its BVH, over one area index of every mesh or over all of them, and fills in the hit's
+   * position, its triangle's unnormalized normal, the first vertex's first bone and, with vertex colours, the first
+   * vertex's colour and the colour at the hit. Any other geometry walks the CPU meshes, as Carbon does on the main
+   * thread (cpp:1637-1645).
    *
-   * @adapted Ours: the raycast geometry walks the same resident CPU geometry (Tr2RaycastGeometryRes), not a BVH.
+   * @adapted Carbon's walk is m_useCMF-gated; a .gr2 file read as CMF data walks too (see PrepareRayCaster), and the
+   *   walk also fills in the point, normal, mesh and area. The BVH answer is written as new vectors on `result`.
    * @param {vec3} position The ray origin.
    * @param {vec3} direction The ray direction.
-   * @param {object} result Receives the hit's distance, point, normals and indices.
+   * @param {object} result Receives the hit.
    * @param {number} [areaIndex=-1] The area to test, or -1 for all.
    * @param {number} [rayLength=Infinity] The longest distance that counts as a hit.
    * @returns {boolean} True on a hit.
@@ -2063,12 +2094,92 @@ export class TriGeometryRes extends BlueAsyncRes
    */
   GetIntersectionPoints(position, direction, result, areaIndex = -1, rayLength = Infinity)
   {
-    if (this._raycastGeometry === null)
+    if (!this._IsCMFFile() || this._raycastGeometry === null || !this._raycastGeometry.IsGood())
     {
       return this._IntersectRaycastGeometry(position, direction, result, areaIndex, rayLength);
     }
-    return this._raycastGeometry.GetIntersectionPoints(
-      position, direction, result, areaIndex, rayLength);
+
+    const rayHit = { meshIndex: 0, primitive: 0, u: 0, v: 0, distance: 0 };
+    const ray = { origin: position, direction };
+    let hit = false;
+    if (areaIndex !== -1)
+    {
+      hit = this._raycastGeometry.GetBVH().IntersectAreaAcrossMeshes(raycastStack, ray, rayLength, areaIndex, rayHit);
+    }
+    else
+    {
+      hit = this._raycastGeometry.GetBVH().IntersectAll(raycastStack, ray, rayLength, rayHit);
+    }
+
+    if (!hit)
+    {
+      return false;
+    }
+
+    result.distance = rayHit.distance;
+    result.position = vec3.scaleAndAdd(vec3.create(), position, direction, rayHit.distance); // alloc: the hit record's own vector
+
+    const bvh = this._raycastGeometry.GetBVH();
+    const indices = bvh.GetIndices(rayHit.meshIndex);
+    const positions = bvh.GetPositions(rayHit.meshIndex);
+    const bones = bvh.GetBones(rayHit.meshIndex);
+    const colors = bvh.GetColors(rayHit.meshIndex);
+
+    const index1 = indices[rayHit.primitive * 3 + 0];
+    const index2 = indices[rayHit.primitive * 3 + 1];
+    const index3 = indices[rayHit.primitive * 3 + 2];
+
+    const p1 = index1 * 3, p2 = index2 * 3, p3 = index3 * 3;
+    const avec = vec3.set(vec3_0, positions[p2] - positions[p1], positions[p2 + 1] - positions[p1 + 1], positions[p2 + 2] - positions[p1 + 2]);
+    const bvec = vec3.set(vec3_1, positions[p3] - positions[p1], positions[p3 + 1] - positions[p1 + 1], positions[p3 + 2] - positions[p1 + 2]);
+    result.unnormalizedNormal = vec3.cross(vec3.create(), avec, bvec); // alloc: the hit record's own vector
+
+    if (bones !== null)
+    {
+      result.boneIndex = bones[index1 * 4];
+    }
+    if (colors !== null)
+    {
+      const v1 = 1 - (rayHit.u + rayHit.v);
+      const color1 = colors.subarray(index1 * 4, index1 * 4 + 4);
+      const color2 = colors.subarray(index2 * 4, index2 * 4 + 4);
+      const color3 = colors.subarray(index3 * 4, index3 * 4 + 4);
+      result.firstVertexColor = vec4.clone(color1); // alloc: the hit record's own colour
+      result.interpolatedVertexColor = vec4.create(); // alloc: the hit record's own colour
+      vec4.scale(result.interpolatedVertexColor, color1, v1);
+      vec4.scaleAndAdd(result.interpolatedVertexColor, result.interpolatedVertexColor, color2, rayHit.u);
+      vec4.scaleAndAdd(result.interpolatedVertexColor, result.interpolatedVertexColor, color3, rayHit.v);
+    }
+
+    return true;
+  }
+
+  /**
+   * Carbon TriGeometryRes::VisualizeBVH (cpp:2981-2987): draws the ray caster's BVH once it is ready. A .gr2
+   * geometry's ray caster has an empty one and draws nothing.
+   *
+   * @implemented
+   * @param {Tr2DebugObjectReference} owner The object the boxes belong to.
+   * @param {mat4} transform The geometry's world transform.
+   * @param {ITr2DebugRenderer2} renderer The debug renderer.
+   * @carbon
+   */
+  VisualizeBVH(owner, transform, renderer)
+  {
+    if (this._raycastGeometry !== null && this._raycastGeometry.IsGood())
+    {
+      this._raycastGeometry.GetBVH().Visualize(owner, transform, renderer);
+    }
+  }
+
+  /**
+   * Whether this resource was read from a .cmf file, which Carbon's DoLoad decides by the path's ending (cpp:570).
+   *
+   * @returns {boolean} True for a .cmf path.
+   */
+  _IsCMFFile()
+  {
+    return normalizeResourceExtension(getResourceExtension(this.GetPath())) === "cmf";
   }
 
   /**

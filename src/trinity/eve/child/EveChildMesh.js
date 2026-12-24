@@ -30,7 +30,7 @@ import { vec4 } from "#math/vec4";
 import { meta, type } from "#schema";
 import { Tr2InstancedMesh } from "../../core/mesh/Tr2InstancedMesh.js";
 import { BLUELISTEVENT } from "#consts/blue";
-import { BeObjectMetadata, IsMatch, IListNotify, BlueList, BlueClasses, CcpTime } from "#blue";
+import { BeObjectMetadata, IsMatch, IListNotify, BlueList, BlueClasses, CcpTime, Tr2DebugObjectReference } from "#blue";
 import { EveEntity } from "../EveEntity.js";
 import { ReflectionMode, TriBatchType } from "#consts/graphics";
 import { EveSpaceObjectDecal } from "../attachment/decal/EveSpaceObjectDecal.js";
@@ -153,13 +153,22 @@ export class EveChildMesh extends EveSpaceObjectChild
   _audioOccluder = new EveAudioOccluder();
 
   /**
-   * Releases the audio geometry.
+   * m_bvhVisualizationGeometry (TriGeometryResPtr, h:329): the geometry whose ray caster the "BVH" debug option holds
+   * open while it draws.
+   *
+   * @carbon
+   */
+  _bvhVisualizationGeometry = null;
+
+  /**
+   * Releases the BVH visualization and the audio geometry.
    * Carbon: ~EveChildMesh (trinity/trinity/Eve/SpaceObject/Children/EveChildMesh.cpp:72-76).
-   * @adapted No BVH visualization to release: RenderDebugInfo, which makes it (cpp:1327-1334), is unported.
+   * @implemented
    * @returns {void}
    */
   _Destructor()
   {
+    this._ReleaseBvhVisualization();
     this._UnregisterAudioGeometry();
   }
 
@@ -1250,6 +1259,23 @@ export class EveChildMesh extends EveSpaceObjectChild
   }
 
   /**
+   * Carbon EveChildMesh::ReleaseBvhVisualization (cpp:1327-1334): closes the ray session the "BVH" debug option
+   * opened and lets the geometry go.
+   *
+   * @implemented
+   * @returns {void}
+   * @carbon
+   */
+  _ReleaseBvhVisualization()
+  {
+    if (this._bvhVisualizationGeometry !== null)
+    {
+      this._bvhVisualizationGeometry.ResetRayCaster();
+      this._bvhVisualizationGeometry = null;
+    }
+  }
+
+  /**
    * Per-frame async update (Carbon EveChildMesh::UpdateAsyncronous,
    * cpp:974-1120): rebuild the world transform from the parent, fold the
    * transform modifiers over it, store the activation strength, refresh the
@@ -2143,15 +2169,17 @@ export class EveChildMesh extends EveSpaceObjectChild
 
   /**
    * Carbon EveChildMesh::UnRegisterComponents (cpp:268-284): releases the
-   * audio geometry, then forwards the attachments only (own components were already removed by
-   * EveEntity::UnRegister, EveEntity.cpp:90); no display re-check.
+   * audio geometry and the BVH visualization, then forwards the attachments only (own components were already
+   * removed by EveEntity::UnRegister, EveEntity.cpp:90); no display re-check.
    *
-   * @adapted No BVH visualization to release (cpp:271): RenderDebugInfo, which makes it, is unported.
+   * @implemented
    * @carbon
    */
   UnRegisterComponents()
   {
     this._UnregisterAudioGeometry();
+    this._ReleaseBvhVisualization();
+
     const registry = this.GetComponentRegistry();
     if (registry)
     {
@@ -2701,9 +2729,8 @@ export class EveChildMesh extends EveSpaceObjectChild
    *
    * @adapted The mesh draws with the updater's mesh-bound palette and no binding indices, where Carbon passes its
    *   animation transforms and GetMeshBindingIndices: Tr2GrannyAnimation.GetMeshBindingIndices is not ported, and the
-   *   palette already applies the binding. "BVH", "Bones" and "Decals" throw when they would draw:
-   *   TriGeometryRes.VisualizeBVH, Tr2GrannyAnimation.RenderBones and EveSpaceObjectDecal.RenderDebugInfo are not
-   *   ported, so there is no BVH visualization to release either (cpp:1338-1343).
+   *   palette already applies the binding. "Bones" and "Decals" throw when they would draw:
+   *   Tr2GrannyAnimation.RenderBones and EveSpaceObjectDecal.RenderDebugInfo are not ported.
    * @param {ITr2DebugRenderer2} renderer Debug renderer.
    * @returns {void}
    * @carbon
@@ -2712,6 +2739,13 @@ export class EveChildMesh extends EveSpaceObjectChild
   {
     // Carbon asks the options of GetRawRoot(), this object.
     const root = this;
+    const bvhOptionEnabled = renderer.HasOption(root, "BVH");
+
+    if (!bvhOptionEnabled)
+    {
+      this._ReleaseBvhVisualization();
+    }
+
     if (!this.display) return;
 
     const updater = this.animationUpdater;
@@ -2729,9 +2763,14 @@ export class EveChildMesh extends EveSpaceObjectChild
       }
 
       const geometry = this.mesh.GetGeometryResource();
-      if (renderer.HasOption(root, "BVH") && geometry && geometry.IsGood())
+      if (bvhOptionEnabled && this._bvhVisualizationGeometry === null && geometry && geometry.IsGood())
       {
-        throw new Error("EveChildMesh.RenderDebugInfo \"BVH\" is not implemented: TriGeometryRes.VisualizeBVH is not ported.");
+        this._bvhVisualizationGeometry = geometry;
+        this._bvhVisualizationGeometry.PrepareRayCaster();
+      }
+      if (this._bvhVisualizationGeometry !== null && this._bvhVisualizationGeometry.IsRayCasterReady())
+      {
+        this._bvhVisualizationGeometry.VisualizeBVH(Tr2DebugObjectReference.create__Object(this), this.worldTransform, renderer);
       }
     }
 

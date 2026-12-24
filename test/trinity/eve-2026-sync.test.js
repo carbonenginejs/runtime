@@ -538,6 +538,8 @@ test("shared instanced parts own their damage locators and per-part overlays (Ca
 test("TriGeometryRes raycast sessions expose parametric hit distance", () =>
 {
   const geometry = createGeometry();
+  // A .gr2 geometry's ray caster is ready at once and walks the CPU meshes; a .cmf one loads a BVH first.
+  geometry.path = "res:/geometry/overlay.gr2";
   geometry.PrepareRayCaster();
   assert.equal(geometry.IsRayCasterReady(), true);
   assert.equal(geometry.HasRayCasterPreparationFailed(), false);

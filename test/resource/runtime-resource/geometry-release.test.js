@@ -43,6 +43,8 @@ test("releasing the payload takes the raycaster with it", () =>
   // TriGeometryRes.cpp:496-509 drops the meshes and the raycast geometry
   // together; a payload-only release must not leave one behind.
   const res = loadedGeometry();
+  // A .gr2 geometry's ray caster is ready at once; a .cmf one loads a BVH first.
+  res.path = "res:/model/test.gr2";
   res.PrepareRayCaster();
   assert.equal(res.IsRayCasterReady(), true);
 

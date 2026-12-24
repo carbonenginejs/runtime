@@ -175,7 +175,7 @@ test("Tr2RaycastGeometryRes carries its LOD indices and BVH accessor (cpp:78-86)
   const res = new Tr2RaycastGeometryRes();
   res.SetLodIndices([ 0, 1, 0 ]);
   assert.deepEqual(res.lodIndices, [ 0, 1, 0 ]);
-  assert.equal(res.GetBVH(), null, "null until the BVH type exists; the accessor is the contract");
+  assert.equal(res.GetBVH().constructor.name, "BoundingVolumeHierarchy", "an empty hierarchy until the load builds one");
 });
 
 test("TriSettings: per-setting repr and the registration helper's reject (h:62-76, Blue.cpp:8-44)", () =>
