@@ -34,7 +34,9 @@ const {
   BELIST_INSERTED, BELIST_REMOVED, BELIST_UNLOADSTART, BELIST_LOADFINISHED,
   BELIST_MOVED, BELIST_SWAPPED, BELIST_LOADING, BELIST_UNLOADING
 } = BLUELISTEVENT;
-const ALL_DIRTY = 0xffffffffffffffffn;
+// The uint64 masks travel as their low and high 32-bit halves.
+const ALL_DIRTY = [ 0xffffffff, 0xffffffff ];
+function Mask(lo, hi = 0) { return { lo, hi }; }
 
 function Info(list) { const info = {}; list.GetInfo(info); return info; }
 function State(name = "") { const state = new Tr2StateMachineState(); state.name = name; return state; }
@@ -102,14 +104,14 @@ meta.define(StateListObservedAction, { name: "StateListObservedAction", interfac
 class StateListObservedTransition extends Tr2StateMachineTransition
 {
   calls = [];
-  mask = 0n;
+  mask = Mask(0);
   activates = false;
   destination = null;
   onDestination = null;
   Link(state) { this.calls.push(["Link", state]); this._source = state; }
   Unlink() { this.calls.push(["Unlink"]); this._source = null; }
   GetVariableMask() { this.calls.push(["GetVariableMask"]); return this.mask; }
-  CanActivate(dirty) { this.calls.push(["CanActivate", dirty]); return this.activates; }
+  CanActivate(dirtyLo, dirtyHi) { this.calls.push(["CanActivate", dirtyLo, dirtyHi]); return this.activates; }
   GetDestination()
   {
     this.calls.push(["GetDestination"]);
@@ -241,41 +243,41 @@ test("required linked dispatch does not silently disappear when GetController re
 test("transition insertion and removal maintain masks after native Link and Unlink", t =>
 {
   const state = State(), first = new StateListObservedTransition(), second = new StateListObservedTransition();
-  first.mask = 1n;
-  second.mask = 4n;
+  first.mask = Mask(1);
+  second.mask = Mask(4, 0x80000000);
   state.transitions.Append(first);
   assert.deepEqual(first.calls, []);
-  assert.equal(state._transitionVariableMask, 0n);
+  assert.deepEqual(state._transitionVariableMask, Mask(0));
   Linked(t, state);
   first.calls.length = 0;
   assert.equal(state.transitions.Append(second), true);
   assert.deepEqual(second.calls, [["Link", state], ["GetVariableMask"]]);
   assert.deepEqual(first.calls, [["GetVariableMask"]]);
-  assert.equal(state._transitionVariableMask, 5n);
+  assert.deepEqual(state._transitionVariableMask, Mask(5, 0x80000000), "each half is ORed and kept unsigned");
   first.calls.length = second.calls.length = 0;
   assert.equal(state.transitions.Remove(1), true);
   assert.deepEqual(second.calls, [["Unlink"]]);
   assert.deepEqual(first.calls, [["GetVariableMask"]]);
-  assert.equal(state._transitionVariableMask, 1n);
+  assert.deepEqual(state._transitionVariableMask, Mask(1));
   const unknown = new StateListObservedTransition();
   state.transitions.Append(unknown);
-  assert.equal(state._transitionVariableMask, 0n, "any zero mask disables the aggregate skip");
+  assert.deepEqual(state._transitionVariableMask, Mask(0), "any zero mask disables the aggregate skip");
   state.transitions.Remove(1);
-  assert.equal(state._transitionVariableMask, 1n);
+  assert.deepEqual(state._transitionVariableMask, Mask(1));
   state.transitions.Remove(0);
-  assert.equal(state._transitionVariableMask, 0n);
+  assert.deepEqual(state._transitionVariableMask, Mask(0));
 });
 
 test("unlinked transition removal still unlinks and recomputes the remaining union", () =>
 {
   const state = State(), first = new StateListObservedTransition(), removed = new StateListObservedTransition();
-  first.mask = 8n;
+  first.mask = Mask(8);
   state.transitions.Append(first);
   state.transitions.Append(removed);
   state.transitions.Remove(1);
   assert.deepEqual(removed.calls, [["Unlink"]]);
   assert.deepEqual(first.calls, [["GetVariableMask"]]);
-  assert.equal(state._transitionVariableMask, 8n);
+  assert.deepEqual(state._transitionVariableMask, Mask(8));
 });
 
 test("foreign, unknown, flag-only, bulk and reorder notifications do not dispatch child lifecycle", t =>
@@ -379,8 +381,8 @@ test("Update short-circuits false activation without reading destination or cont
   transition.calls.length = 0;
   transition.GetDestination = () => assert.fail("inactive transition destination must not be read");
   machine.GetController = () => assert.fail("Update has no unconditional controller dependency");
-  assert.equal(state.Update(2n), null);
-  assert.deepEqual(transition.calls, [["CanActivate", 2n]]);
+  assert.equal(state.Update(2, 0), null);
+  assert.deepEqual(transition.calls, [["CanActivate", 2, 0]]);
 });
 
 test("Update reads activation before destination and reads a changed destination again after Stop", t =>
@@ -402,8 +404,8 @@ test("Update reads activation before destination and reads a changed destination
   Spy(state, "Stop", calls, "stop");
   finalizer.onCanTransition = () => { calls.push(["finalizer"]); transition.destination = replacement; };
   action.calls.length = 0;
-  assert.equal(state.Update(4n), replacement);
-  assert.deepEqual(calls, [["activate", 4n], ["destination"], ["veto"], ["stop"], ["finalizer"], ["destination"]]);
+  assert.equal(state.Update(4, 0), replacement);
+  assert.deepEqual(calls, [["activate", 4, 0], ["destination"], ["veto"], ["stop"], ["finalizer"], ["destination"]]);
   assert.equal(state._isActive, false);
   // Fixes CE-198: Carbon queues the action Stop since trinity 85a2b621; ours
   // runs it directly, so it has happened before the finalizer is asked.
@@ -422,15 +424,15 @@ test("GetNextState uses all dirty bits, skips false activation and reads the sel
   state.transitions.Append(rejected);
   state.transitions.Append(selected);
   assert.equal(state._GetNextState(), second);
-  assert.deepEqual(rejected.calls, [["CanActivate", ALL_DIRTY]]);
-  assert.deepEqual(selected.calls, [["CanActivate", ALL_DIRTY], ["GetDestination"], ["GetDestination"]]);
+  assert.deepEqual(rejected.calls, [["CanActivate", ...ALL_DIRTY]]);
+  assert.deepEqual(selected.calls, [["CanActivate", ...ALL_DIRTY], ["GetDestination"], ["GetDestination"]]);
   assert.equal(reads, 2);
 });
 
 test("an action veto keeps the state active and forces all dirty bits on the next Update", t =>
 {
   const state = State(), transition = new StateListObservedTransition(), action = new StateListObservedAction();
-  transition.mask = 8n;
+  transition.mask = Mask(8);
   transition.activates = true;
   transition.destination = State("next");
   action.allowsTransition = false;
@@ -440,17 +442,19 @@ test("an action veto keeps the state active and forces all dirty bits on the nex
   state.Start();
   ExecuteMainThreadActions();
   transition.calls.length = action.calls.length = 0;
-  assert.equal(state.Update(1n), null);
+  assert.equal(state.Update(1, 0), null);
   assert.deepEqual(transition.calls, [], "disjoint dirty bits skip activation");
-  assert.equal(state.Update(8n), null);
+  assert.equal(state.Update(0, 8), null);
+  assert.deepEqual(transition.calls, [], "the same bit in the other half is disjoint too");
+  assert.equal(state.Update(8, 0), null);
   assert.equal(state._hasBeenVetoed, true);
   assert.equal(state._isActive, true);
   assert.deepEqual(action.calls, [["CanTransition"]]);
   transition.calls.length = 0;
   action.allowsTransition = true;
-  assert.equal(state.Update(0n), transition.destination);
+  assert.equal(state.Update(0, 0), transition.destination);
   assert.equal(transition.calls[0][0], "CanActivate");
-  assert.equal(transition.calls[0][1], ALL_DIRTY);
+  assert.deepEqual(transition.calls[0].slice(1), ALL_DIRTY);
   assert.equal(state._isActive, false);
   ExecuteMainThreadActions();
 });
@@ -468,20 +472,20 @@ test("finalizing waits on its finalizer, then restarts when its transition no lo
   const { controller } = Linked(t, state);
   state.Start();
   action.calls.length = 0;
-  assert.equal(state.Update(0n), null);
+  assert.equal(state.Update(0, 0), null);
   assert.equal(state._isFinalizing, true);
   assert.equal(state._isActive, true);
   // Fixes CE-198: the actions run directly, no drain needed.
   assert.deepEqual(action.calls, [["CanTransition"], ["Stop", controller]]);
   assert.equal(action.calls[1][1], controller);
   transition.calls.length = 0;
-  assert.equal(state.Update(0n), null);
+  assert.equal(state.Update(0, 0), null);
   assert.equal(state._isFinalizing, true);
-  assert.equal(transition.calls[0][1], ALL_DIRTY);
+  assert.deepEqual(transition.calls[0].slice(1), ALL_DIRTY);
   transition.activates = false;
   transition.GetDestination = () => assert.fail("restart must not inspect an inactive destination");
   action.calls.length = 0;
-  assert.equal(state.Update(0n), null);
+  assert.equal(state.Update(0, 0), null);
   assert.equal(state._isActive, true);
   assert.equal(state._isFinalizing, false);
   assert.equal(state._hasBeenVetoed, false);
@@ -505,7 +509,7 @@ test("finalizing resolves the controller at the finalizer call after transition 
   machine.GetController = () => { reads++; return current; };
   transition.onDestination = () => { current = replacement; return next; };
   finalizer.calls.length = 0;
-  assert.equal(state.Update(0n), next);
+  assert.equal(state.Update(0, 0), next);
   assert.deepEqual(finalizer.calls, [["CanTransition", replacement]]);
   assert.equal(finalizer.calls[0][1], replacement);
   assert.equal(reads, 1);
@@ -541,8 +545,8 @@ test("Update requires CanTransition on an admitted action instead of silently by
   ExecuteMainThreadActions();
   action.calls.length = transition.calls.length = 0;
   action.CanTransition = undefined;
-  assert.throws(() => state.Update(0n), { name: "TypeError", message: /CanTransition/ });
-  assert.deepEqual(transition.calls, [["CanActivate", 0n], ["GetDestination"]]);
+  assert.throws(() => state.Update(0, 0), { name: "TypeError", message: /CanTransition/ });
+  assert.deepEqual(transition.calls, [["CanActivate", 0, 0], ["GetDestination"]]);
   assert.deepEqual(action.calls, []);
   assert.equal(state._isActive, true);
   ExecuteMainThreadActions();
@@ -742,7 +746,7 @@ function TransitionGraph(t)
   transition.condition = "alpha > 0";
   source.transitions.Append(transition);
   assert.equal(transition.GetDestination(), first);
-  assert.equal(source._transitionVariableMask, 1n);
+  assert.deepEqual(source._transitionVariableMask, Mask(1));
   return { source, first, second, transition };
 }
 
@@ -757,11 +761,11 @@ test("mapped Transition INotify makes Copier recompile the real linked condition
   assert.equal(new Copier().CopyTo(edited, transition), transition);
   assert.deepEqual(calls, [["OnModified", "name"], ["OnModified", "condition"]]);
   assert.notEqual(transition._evaluator.program, oldProgram);
-  assert.equal(source._transitionVariableMask, 2n);
+  assert.deepEqual(source._transitionVariableMask, Mask(2));
   assert.equal(transition.GetDestination(), second);
   assert.equal(transition.GetSource(), source);
-  assert.equal(transition.CanActivate(2n), true);
-  assert.equal(transition.CanActivate(1n), false);
+  assert.equal(transition.CanActivate(2, 0), true);
+  assert.equal(transition.CanActivate(1, 0), false);
   assert.equal(edited.GetSource(), null);
   assert.equal(edited._evaluator.program, null);
 });

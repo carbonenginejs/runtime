@@ -8,7 +8,6 @@ import { random as carbonRandom } from "#math/random";
 // the bytecode VM's replacement, which is why there are so many of them - see
 // that file's head comment for the constraint that forces an AST walk.
 import { CjsControllerExpressionCompileError } from "./CjsControllerExpressionCompileError.js";
-import { CjsControllerExpressionEvaluateError } from "./CjsControllerExpressionEvaluateError.js";
 
 import { blue, CcpTime } from "#blue";
 import { vec3 } from "#math/vec3";
@@ -361,7 +360,7 @@ export function ReadString(source, index)
  *
  * @param {object} node The tree node.
  * @param {object} context The evaluation context.
- * @param {CjsControllerExpressionProgram} program The program being evaluated, for its options and source.
+ * @param {CjsControllerExpressionProgram} program The program being evaluated, for its source.
  * @returns {*} The node's value.
  */
 export function EvaluateNode(node, context, program)
@@ -463,51 +462,91 @@ export function EvaluateBinary(operator, leftNode, rightNode, context, program)
 }
 
 /**
- * Evaluates call arguments and invokes a registered function, rejecting unknown
- * names.
+ * The most arguments EvaluateCall passes to a function as separate parameters; a call with more goes through
+ * Function.apply over the node's kept applyValues array.
+ */
+export const FIXED_ARGUMENT_COUNT = 6;
+
+/**
+ * Evaluates call arguments into the node's kept value array and invokes the function the compile resolved,
+ * rejecting a node that has none.
  *
- * @param {object} node The call node, with its name and argument nodes.
+ * The parser resolves each call node's function once and gives it a value array sized to its argument count
+ * (CjsControllerExpressionParser.ParseCall), as Carbon's program runs in a temp arena sized at compile
+ * (Tr2ControllerExpression.cpp:543-556). A variadic built-in (VARIADIC_FUNCTIONS) receives the value array and its
+ * count; any other function receives the context and each value as a parameter.
+ *
+ * @param {object} node The call node, with its name, argument nodes, resolved function and value arrays.
  * @param {object} context The evaluation context, passed to the function first.
- * @param {CjsControllerExpressionProgram} program The program being evaluated, for its options and source.
+ * @param {CjsControllerExpressionProgram} program The program being evaluated, for its source.
  * @returns {*} The function's result.
  */
 export function EvaluateCall(node, context, program)
 {
-  const fn = GetFunction(node.name, program.options);
-  if (!fn)
+  // The parser refuses a function it cannot resolve, so every call node holds one.
+  const fn = node.fn;
+  const args = node.args;
+  const values = node.values;
+  const count = args.length;
+  for (let i = 0; i < count; i++)
   {
-    throw new CjsControllerExpressionEvaluateError({
-      expression: program.source,
-      reason: `Unknown function '${node.name}'`
-    });
+    values[i] = EvaluateNode(args[i], context, program);
   }
-  const args = node.args.map(arg => EvaluateNode(arg, context, program));
-  return fn(context || {}, ...args);
+
+  if (node.variadic)
+  {
+    return fn(context, values, count);
+  }
+  switch (count)
+  {
+    case 0:
+      return fn(context);
+    case 1:
+      return fn(context, values[0]);
+    case 2:
+      return fn(context, values[0], values[1]);
+    case 3:
+      return fn(context, values[0], values[1], values[2]);
+    case 4:
+      return fn(context, values[0], values[1], values[2], values[3]);
+    case 5:
+      return fn(context, values[0], values[1], values[2], values[3], values[4]);
+    case 6:
+      return fn(context, values[0], values[1], values[2], values[3], values[4], values[5]);
+    default:
+    {
+      const applyValues = node.applyValues;
+      applyValues[0] = context;
+      for (let i = 0; i < count; i++)
+      {
+        applyValues[i + 1] = values[i];
+      }
+      return fn.apply(undefined, applyValues);
+    }
+  }
 }
 
 /**
- * Resolves constants, supplied variables, controller values, or context
- * properties, defaulting to zero.
+ * Resolves supplied variables, controller values, or context properties, defaulting to zero. An identifier that
+ * names one of CONSTANTS never reaches here: the parser folds it into a literal node, as this resolved CONSTANTS
+ * before anything else.
  *
  * @param {string} name The identifier.
- * @param {object} [context] The evaluation context.
+ * @param {object} context The evaluation context.
  * @returns {*} The identifier's value, or 0.
  */
-export function ResolveIdentifier(name, context = {})
+export function ResolveIdentifier(name, context)
 {
-  if (name in CONSTANTS)
+  const variables = context.variables;
+  if (variables)
   {
-    return CONSTANTS[name];
-  }
-  if (context.variables)
-  {
-    if (context.variables instanceof Map && context.variables.has(name))
+    if (variables instanceof Map && variables.has(name))
     {
-      return NormalizeValue(context.variables.get(name));
+      return NormalizeValue(variables.get(name));
     }
-    if (!(context.variables instanceof Map) && Object.prototype.hasOwnProperty.call(context.variables, name))
+    if (!(variables instanceof Map) && Object.prototype.hasOwnProperty.call(variables, name))
     {
-      return NormalizeValue(context.variables[name]);
+      return NormalizeValue(variables[name]);
     }
   }
   // ITr2Controller.h:73: every action controller exposes this optional-valued getter.
@@ -528,10 +567,10 @@ export function ResolveIdentifier(name, context = {})
  * Carbon's CcpParser::Externals (parser/include/externals.h:14-90), its functions are the only ones.
  *
  * @param {string} name The function's name.
- * @param {object} [options] The program options, with optional externals and functions.
+ * @param {object} options The program options, with optional externals and functions.
  * @returns {Function|null} The function, or null.
  */
-export function GetFunction(name, options = {})
+export function GetFunction(name, options)
 {
   if (options.externals) return options.externals.functions[name] ?? null;
   if (options.functions && options.functions[name])
@@ -545,10 +584,10 @@ export function GetFunction(name, options = {})
  * Checks whether a function is declared safe for constant evaluation.
  *
  * @param {string} name The function's name.
- * @param {object} [options] The program options, with optional externals, functions and pureFunctions.
+ * @param {object} options The program options, with optional externals, functions and pureFunctions.
  * @returns {boolean} Whether the function is pure.
  */
-export function IsFunctionPure(name, options = {})
+export function IsFunctionPure(name, options)
 {
   if (options.externals || (options.functions && options.functions[name]))
   {
@@ -558,10 +597,81 @@ export function IsFunctionPure(name, options = {})
   return PURE_DEFAULT_FUNCTIONS.has(name);
 }
 export const PURE_DEFAULT_FUNCTIONS = new Set(["abs", "min", "max", "floor", "ceil", "round", "sqrt", "pow", "sin", "cos", "tan", "asin", "acos", "atan", "sinh", "cosh", "tanh", "asinh", "acosh", "atanh", "log2", "log10", "log", "ln", "exp", "sign", "rint", "sum", "avg", "clamp", "radians", "mod", "lerp"]);
+
+/**
+ * The built-in min: the smallest coerced argument, Infinity for none, as Math.min over them. A non-finite argument
+ * reads as its position, its ToNumber fallback; Carbon's std::min takes the value as it is.
+ *
+ * @param {object} _ctx The evaluation context; unused.
+ * @param {Array} values The call's kept argument values.
+ * @param {number} count How many of the values are this call's.
+ * @returns {number} The smallest value.
+ */
+function MinOf(_ctx, values, count)
+{
+  let result = Infinity;
+  for (let i = 0; i < count; i++)
+  {
+    result = Math.min(result, ToNumber(values[i], i));
+  }
+  return result;
+}
+
+/**
+ * The built-in max: the largest coerced argument, -Infinity for none, as Math.max over them. A non-finite argument
+ * reads as its position, its ToNumber fallback; Carbon's std::max takes the value as it is.
+ *
+ * @param {object} _ctx The evaluation context; unused.
+ * @param {Array} values The call's kept argument values.
+ * @param {number} count How many of the values are this call's.
+ * @returns {number} The largest value.
+ */
+function MaxOf(_ctx, values, count)
+{
+  let result = -Infinity;
+  for (let i = 0; i < count; i++)
+  {
+    result = Math.max(result, ToNumber(values[i], i));
+  }
+  return result;
+}
+
+/**
+ * The built-in sum of the coerced arguments.
+ *
+ * @param {object} _ctx The evaluation context; unused.
+ * @param {Array} values The call's kept argument values.
+ * @param {number} count How many of the values are this call's.
+ * @returns {number} The sum.
+ */
+function SumOf(_ctx, values, count)
+{
+  return SumValues(values, count);
+}
+
+/**
+ * The built-in avg: the mean of the coerced arguments, 0 for none.
+ *
+ * @param {object} _ctx The evaluation context; unused.
+ * @param {Array} values The call's kept argument values.
+ * @param {number} count How many of the values are this call's.
+ * @returns {number} The mean.
+ */
+function AvgOf(_ctx, values, count)
+{
+  return count ? SumValues(values, count) / count : 0;
+}
+
+/**
+ * The variadic built-ins. EvaluateCall gives each (context, values, count) from the call node's kept value array, so
+ * a call builds no rest array; every other function takes its arguments as parameters.
+ */
+export const VARIADIC_FUNCTIONS = new Set([MinOf, MaxOf, SumOf, AvgOf]);
+
 export const DEFAULT_FUNCTIONS = {
   abs: (_ctx, x) => Math.abs(ToNumber(x)),
-  min: (_ctx, ...args) => Math.min(...args.map(ToNumber)),
-  max: (_ctx, ...args) => Math.max(...args.map(ToNumber)),
+  min: MinOf,
+  max: MaxOf,
   floor: (_ctx, x) => Math.floor(ToNumber(x)),
   ceil: (_ctx, x) => Math.ceil(ToNumber(x)),
   round: (_ctx, x) => Math.round(ToNumber(x)),
@@ -590,8 +700,8 @@ export const DEFAULT_FUNCTIONS = {
     return value > 0 ? 1 : value < 0 ? -1 : 0;
   },
   rint: (_ctx, x) => RoundHalfToEven(ToNumber(x)),
-  sum: (_ctx, ...args) => SumValues(args),
-  avg: (_ctx, ...args) => args.length ? SumValues(args) / args.length : 0,
+  sum: SumOf,
+  avg: AvgOf,
   clamp: (_ctx, x, min, max) => Math.min(ToNumber(max), Math.max(ToNumber(min), ToNumber(x))),
   radians: (_ctx, x) => ToNumber(x) * Math.PI / 180,
   mod: (_ctx, x, y) => ToNumber(y) === 0 ? 0 : ToNumber(x) % ToNumber(y),
@@ -629,9 +739,9 @@ export const DEFAULT_FUNCTIONS = {
   ServerMinute: ctx => GetServerDatePart(ctx, "minute"),
   ServerSecond: ctx => GetServerDatePart(ctx, "second"),
   ServerTimePhase: (ctx, period) => GetServerTimePhase(ctx, period),
-  ServerTimeGreaterThan: (ctx, year, month, day, hour, minute, second) => ServerTimeComparison(ctx, [year, month, day, hour, minute, second], 1),
-  ServerTimeLessThanOrEqual: (ctx, year, month, day, hour, minute, second) => ServerTimeComparison(ctx, [year, month, day, hour, minute, second], -1),
-  ServerTimeEqual: (ctx, year, month, day, hour, minute, second) => ServerTimeComparison(ctx, [year, month, day, hour, minute, second], 0),
+  ServerTimeGreaterThan: (ctx, year, month, day, hour, minute, second) => ServerTimeComparison(ctx, year, month, day, hour, minute, second, 1),
+  ServerTimeLessThanOrEqual: (ctx, year, month, day, hour, minute, second) => ServerTimeComparison(ctx, year, month, day, hour, minute, second, -1),
+  ServerTimeEqual: (ctx, year, month, day, hour, minute, second) => ServerTimeComparison(ctx, year, month, day, hour, minute, second, 0),
   DaysSinceServerTime: (ctx, year, month, day) => DaysSinceServerTime(ctx, year, month, day)
 };
 
@@ -781,34 +891,69 @@ export function GetServerTime()
 }
 
 /**
+ * The server time's UTC parts, as GetServerDate last derived them, and the server time they were derived from.
+ * @type {{time: number, year: number, month: number, day: number, dayOfWeek: number, hour: number, minute: number, second: number}}
+ */
+const SERVER_DATE = { time: NaN, year: 0, month: 0, day: 0, dayOfWeek: 0, hour: 0, minute: 0, second: 0 };
+
+/** The one Date GetServerDate sets, so deriving the parts allocates nothing. */
+const SERVER_DATE_SCRATCH = new Date(0);
+
+/**
+ * The server time broken into UTC parts, derived once per distinct server time and reused by every server-date term.
+ *
+ * @returns {{time: number, year: number, month: number, day: number, dayOfWeek: number, hour: number, minute: number, second: number}}
+ *   The kept parts record; read it, do not keep or change it.
+ */
+export function GetServerDate()
+{
+  const time = GetServerTime();
+  if (time !== SERVER_DATE.time)
+  {
+    SERVER_DATE_SCRATCH.setTime(CcpTime.BLUE_EPOCH_UNIX_MS + CcpTime.timeAsDouble(time) * 1000);
+    SERVER_DATE.time = time;
+    SERVER_DATE.year = SERVER_DATE_SCRATCH.getUTCFullYear();
+    SERVER_DATE.month = SERVER_DATE_SCRATCH.getUTCMonth() + 1;
+    SERVER_DATE.day = SERVER_DATE_SCRATCH.getUTCDate();
+    SERVER_DATE.dayOfWeek = SERVER_DATE_SCRATCH.getUTCDay();
+    SERVER_DATE.hour = SERVER_DATE_SCRATCH.getUTCHours();
+    SERVER_DATE.minute = SERVER_DATE_SCRATCH.getUTCMinutes();
+    SERVER_DATE.second = SERVER_DATE_SCRATCH.getUTCSeconds();
+  }
+  return SERVER_DATE;
+}
+
+/**
  * Carbon GetServerYear .. GetServerSecond and GetServerDayOfWeek
  * (Tr2ControllerExpression.cpp:241-292): the server time broken into UTC
  * parts, as the Windows build's FileTimeToSystemTime does (the non-Windows
  * build uses localtime, cpp:294-307).
  *
+ * @adapted a JavaScript Date allocates: the parts are derived once per distinct server time (GetServerDate) and read
+ *   from that record.
  * @param {object} _context Evaluation context (unused).
  * @param {string} part year, month, day, dayOfWeek, hour, minute or second.
  * @returns {number}
  */
 export function GetServerDatePart(_context, part)
 {
-  const date = new Date(CcpTime.BLUE_EPOCH_UNIX_MS + CcpTime.timeAsDouble(GetServerTime()) * 1000);
+  const date = GetServerDate();
   switch (part)
   {
     case "year":
-      return date.getUTCFullYear();
+      return date.year;
     case "month":
-      return date.getUTCMonth() + 1;
+      return date.month;
     case "day":
-      return date.getUTCDate();
+      return date.day;
     case "dayOfWeek":
-      return date.getUTCDay();
+      return date.dayOfWeek;
     case "hour":
-      return date.getUTCHours();
+      return date.hour;
     case "minute":
-      return date.getUTCMinutes();
+      return date.minute;
     case "second":
-      return date.getUTCSeconds();
+      return date.second;
   }
 }
 
@@ -829,42 +974,59 @@ export function GetServerTimePhase(_context, period)
 }
 
 /**
- * Compares selected calendar components in order, treating minus one as a
- * wildcard and equality as success.
+ * One step of ServerTimeComparison: compares one server date part with its expected value.
  *
- * @param {object} context The evaluation context.
- * @param {number[]} values The year, month, day, hour, minute and second to compare against; -1 matches any.
+ * @param {number} part The server date part.
+ * @param {*} value The expected value; -1 matches any.
+ * @param {number} mode 1 for greater than, -1 for less than or equal, 0 for equal.
+ * @returns {number} 1 or 0 when this part decides the comparison, -1 to go on to the next part.
+ */
+function CompareServerTimePart(part, value, mode)
+{
+  const expected = ToNumber(value, -1);
+  if (expected === -1)
+  {
+    return -1;
+  }
+  if (mode === 0)
+  {
+    return part !== expected ? 0 : -1;
+  }
+  if (part > expected)
+  {
+    return mode === 1 ? 1 : 0;
+  }
+  if (part < expected)
+  {
+    return mode === -1 ? 1 : 0;
+  }
+  return -1;
+}
+
+/**
+ * Carbon ServerTimeComparisonHelper (Tr2ControllerExpression.cpp:383-418): compares the server date's parts with
+ * the six values in order, treating minus one as a wildcard and equality as success.
+ *
+ * @param {object} context The evaluation context; unused.
+ * @param {number} year The year to compare against; -1 matches any.
+ * @param {number} month The month; -1 matches any.
+ * @param {number} day The day; -1 matches any.
+ * @param {number} hour The hour; -1 matches any.
+ * @param {number} minute The minute; -1 matches any.
+ * @param {number} second The second; -1 matches any.
  * @param {number} mode 1 for greater than, -1 for less than or equal, 0 for equal.
  * @returns {number} 1 when the comparison holds, otherwise 0.
  */
-export function ServerTimeComparison(context, values, mode)
+export function ServerTimeComparison(context, year, month, day, hour, minute, second, mode)
 {
-  const parts = [GetServerDatePart(context, "year"), GetServerDatePart(context, "month"), GetServerDatePart(context, "day"), GetServerDatePart(context, "hour"), GetServerDatePart(context, "minute"), GetServerDatePart(context, "second")];
-  for (let i = 0; i < parts.length; i++)
-  {
-    const expected = ToNumber(values[i], -1);
-    if (expected === -1)
-    {
-      continue;
-    }
-    if (mode === 0)
-    {
-      if (parts[i] !== expected)
-      {
-        return 0;
-      }
-      continue;
-    }
-    if (parts[i] > expected)
-    {
-      return mode === 1 ? 1 : 0;
-    }
-    if (parts[i] < expected)
-    {
-      return mode === -1 ? 1 : 0;
-    }
-  }
-  return 1;
+  const date = GetServerDate();
+  let decided = CompareServerTimePart(date.year, year, mode);
+  if (decided === -1) decided = CompareServerTimePart(date.month, month, mode);
+  if (decided === -1) decided = CompareServerTimePart(date.day, day, mode);
+  if (decided === -1) decided = CompareServerTimePart(date.hour, hour, mode);
+  if (decided === -1) decided = CompareServerTimePart(date.minute, minute, mode);
+  if (decided === -1) decided = CompareServerTimePart(date.second, second, mode);
+  return decided === -1 ? 1 : decided;
 }
 
 /**
@@ -916,17 +1078,18 @@ export function RoundHalfToEven(value)
 }
 
 /**
- * Adds values after applying the expression evaluator's numeric coercion.
+ * Adds the first count values after applying the expression evaluator's numeric coercion.
  *
  * @param {Array} values The values.
+ * @param {number} count How many of the values to add.
  * @returns {number} The sum.
  */
-export function SumValues(values)
+export function SumValues(values, count)
 {
   let total = 0;
-  for (const value of values)
+  for (let i = 0; i < count; i++)
   {
-    total += ToNumber(value);
+    total += ToNumber(values[i]);
   }
   return total;
 }

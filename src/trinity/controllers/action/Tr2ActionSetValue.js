@@ -108,6 +108,9 @@ export class Tr2ActionSetValue extends ITr2ControllerAction
   /** @carbon */
   _controller = null;
 
+  /** The evaluation context _getExpressionContext refreshes; made once. */
+  _context = CjsControllerExpressionProgram.createContext();
+
   /**
    * Links the destination when this action does not use delayed binding.
    *
@@ -128,9 +131,10 @@ export class Tr2ActionSetValue extends ITr2ControllerAction
   }
 
   /**
-   * Unlinks the destination binding.
+   * Unlinks the destination binding and clears the evaluator (Tr2ActionSetValue.cpp:26-31): its program record and
+   * its kept context, which lets go of the controller, its owner and this action.
    *
-   * @implemented
+   * @adapted the kept context also lets go of what it holds, as Carbon fills its externals per evaluation and keeps none.
    * @carbon
    */
   Unlink()
@@ -141,6 +145,10 @@ export class Tr2ActionSetValue extends ITr2ControllerAction
       source: ""
     };
     this._controller = null;
+    const context = this._context;
+    context.controller = null;
+    context.owner = null;
+    context.action = null;
   }
 
   /**
@@ -353,19 +361,20 @@ export class Tr2ActionSetValue extends ITr2ControllerAction
   }
 
   /**
-   * Builds the existing JS expression context using the compilation controller.
-   * Custom: preserves the AST adapter's optional GetExpressionContext extension;
-   * timeline controllers use its plain context fallback. Native bytecode uses
-   * bound variables and a temporary evaluation arena instead.
+   * Refreshes and returns this action's kept JS expression context with the compilation controller, its owner and
+   * this action; its state machine stays null and its state time 0. Custom: native bytecode uses bound variables and
+   * a temporary evaluation arena instead.
    *
-   * @returns {object} The controller's GetExpressionContext result when it has one, otherwise a record of the
-   *   controller, its owner and this action.
+   * @returns {object} The kept context.
    */
   _getExpressionContext()
   {
     const controller = this._controller;
-    const owner = ITr2ControllerAction.getOwner(controller);
-    return controller.GetExpressionContext ? controller.GetExpressionContext(owner, null, { action: this }) : { controller, owner, action: this };
+    const context = this._context;
+    context.controller = controller;
+    context.owner = ITr2ControllerAction.getOwner(controller);
+    context.action = this;
+    return context;
   }
 
   /**

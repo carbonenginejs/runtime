@@ -183,10 +183,12 @@ export class CjsControllerExpressionProgram
    * Carbon: CcpParser::Program::Eval (parser/include/ccpparser.h:29)
    *
    * @adapted Carbon runs bytecode over extern data and a temp arena; this walks the AST over a context object, as a content security policy allows no eval.
-   * @param {object} [context] The values and functions the expression reads.
+   *   The compile resolved each call's function and sized its value array, so the walk allocates nothing; the caller
+   *   keeps the context and refreshes it.
+   * @param {object} context The values and functions the expression reads.
    * @returns {number} The value.
    */
-  Evaluate(context = {})
+  Evaluate(context)
   {
     if (!this.ast)
     {
@@ -202,10 +204,10 @@ export class CjsControllerExpressionProgram
   /**
    * Evaluates the compiled expression as a Carbon-style numeric boolean.
    *
-   * @param {object} [context] The values and functions the expression reads.
+   * @param {object} context The values and functions the expression reads.
    * @returns {boolean} Whether the value is a nonempty string or a nonzero number.
    */
-  EvaluateBoolean(context = {})
+  EvaluateBoolean(context)
   {
     return ToBoolean(this.Evaluate(context));
   }
@@ -267,11 +269,33 @@ export class CjsControllerExpressionProgram
   }
 
   /**
-   * Creates the mutable per-action cache record that compileCached and
-   * makeActionContext operate on, holding the last compiled program, its source,
-   * and the action's start and last evaluation times.
+   * Creates the evaluation context a controller expression's owner (an expression, an action) keeps and refreshes
+   * for each evaluation, in place of Carbon's externals array of variable buffer, owner, state machine and extra
+   * buffer (Tr2ControllerExpression.cpp:572). The extra buffer's fields are the action and its state time
+   * (Tr2ActionAnimateValue.cpp:12-16). Every controller-side context has this one shape; an owner leaves the fields
+   * it has no value for at null and 0, which read as an absent field reads.
    *
-   * @returns {object} A fresh record of controller, program, source, startTime and lastTime.
+   * @returns {{controller: object|null, owner: object|null, stateMachine: object|null, action: object|null, stateTime: number}}
+   *   A new context record.
+   */
+  static createContext()
+  {
+    return {
+      controller: null,
+      owner: null,
+      stateMachine: null,
+      action: null,
+      stateTime: 0
+    };
+  }
+
+  /**
+   * Creates the mutable per-action cache record that compileCached and
+   * refreshActionContext operate on, holding the last compiled program, its
+   * source and functions, the action's start and last evaluation times, and
+   * the evaluation context the action keeps.
+   *
+   * @returns {object} A fresh record of controller, program, source, functions, startTime, lastTime and context.
    */
   static createRuntimeState()
   {
@@ -279,57 +303,57 @@ export class CjsControllerExpressionProgram
       controller: null,
       program: null,
       source: "",
+      functions: null,
       startTime: 0,
-      lastTime: 0
+      lastTime: 0,
+      context: CjsControllerExpressionProgram.createContext()
     };
   }
 
   /**
-   * Recompiles into the supplied runtime state only when the expression text has
-   * changed, so per-frame evaluation does not re-parse.
+   * Recompiles into the supplied runtime state only when the expression text or
+   * its functions object has changed, so evaluation never parses. A caller
+   * keeps one functions object for this to compare.
    *
-   * @param {object} state The runtime state record holding program and source.
+   * @param {object} state The runtime state record holding program, source and functions.
    * @param {string} expression The expression source.
-   * @param {number} [emptyValue] The value an empty expression evaluates to.
-   * @param {object} [functions] Extra functions by name.
+   * @param {number} emptyValue The value an empty expression evaluates to.
+   * @param {object|null} functions Extra functions by name, or null.
    * @returns {CjsControllerExpressionProgram} The state's program.
    */
-  static compileCached(state, expression, emptyValue = 0, functions)
+  static compileCached(state, expression, emptyValue, functions)
   {
-    if (!state.program || state.source !== expression)
+    if (!state.program || state.source !== expression || state.functions !== functions)
     {
       state.program = this.Compile(expression, { emptyValue, functions });
       state.source = expression;
+      state.functions = functions;
     }
     return state.program;
   }
 
   /**
-   * Builds the evaluation context for an action, deriving `stateTime` from the
-   * runtime state's start and last Blue frame times (ticks) with TimeAsFloat,
-   * as Carbon's actions do (`Tr2ActionAnimateValue.cpp:97`), and delegating to
-   * the controller's own GetExpressionContext when it has one. Like Carbon's,
-   * the context carries no clock (the time functions read blue.os).
+   * Refreshes an action's kept evaluation context (the runtime state's
+   * `context`) and returns it: the controller, its owner and the action, with
+   * `stateTime` derived from the runtime state's start and last Blue frame
+   * times (ticks) with TimeAsFloat, as Carbon's actions fill their extra buffer
+   * (`Tr2ActionAnimateValue.cpp:97`). Like Carbon's, the context carries no
+   * clock (the time functions read blue.os); its state machine stays null.
    *
    * @param {object} controller The action's controller.
-   * @param {object} owner The controller's owner.
-   * @param {object} state The runtime state record with startTime and lastTime in Blue ticks.
-   * @param {object} [extra] More context fields.
-   * @returns {object} The evaluation context.
+   * @param {object|null} owner The controller's owner.
+   * @param {object} state The runtime state record with startTime and lastTime in Blue ticks, and the context.
+   * @param {object} action The action evaluating.
+   * @returns {object} The runtime state's context.
    */
-  static makeActionContext(controller, owner, state, extra = {})
+  static refreshActionContext(controller, owner, state, action)
   {
-    const stateTime = CcpTime.timeAsFloat(state.lastTime - state.startTime);
-    if (controller.GetExpressionContext)
-    {
-      return controller.GetExpressionContext(owner, null, { ...extra, stateTime });
-    }
-    return {
-      ...extra,
-      controller,
-      owner,
-      stateTime
-    };
+    const context = state.context;
+    context.controller = controller;
+    context.owner = owner;
+    context.action = action;
+    context.stateTime = CcpTime.timeAsFloat(state.lastTime - state.startTime);
+    return context;
   }
 
   /**

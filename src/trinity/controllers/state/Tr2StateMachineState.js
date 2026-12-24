@@ -77,8 +77,13 @@ export class Tr2StateMachineState extends IListNotify
   /** @carbon */
   _hasBeenVetoed = false;
 
-  /** @carbon */
-  _transitionVariableMask = 0n;
+  /**
+   * m_transitionVariableMask: Carbon's uint64_t as its low and high 32-bit halves, as JavaScript has no unboxed
+   * 64-bit integer and BigInt allocates.
+   *
+   * @carbon
+   */
+  _transitionVariableMask = { lo: 0, hi: 0 };
 
   /**
    * Subscribes this state to its action and transition lists (cpp:13-24).
@@ -168,31 +173,36 @@ export class Tr2StateMachineState extends IListNotify
   }
 
   /**
-   * Recomputes the combined transition variable mask.
+   * Recomputes the combined transition variable mask (Tr2StateMachineState.cpp:136-156).
    *
-   * @implemented
+   * @adapted JavaScript has no unboxed 64-bit integer and BigInt allocates: each mask is a { lo, hi } record of
+   *   32-bit halves, ORed half by half.
    * @returns {void}
    * @carbon
    */
   UpdateVariableMask()
   {
-    this._transitionVariableMask = 0n;
+    const transitionVariableMask = this._transitionVariableMask;
+    transitionVariableMask.lo = 0;
+    transitionVariableMask.hi = 0;
     let hasMask = true;
-    for (const transition of this.transitions)
+    for (let i = 0; i < this.transitions.length; i++)
     {
-      const mask = Tr2StateMachineState._toBigIntMask(transition.GetVariableMask());
-      if (mask === 0n)
+      const mask = this.transitions[i].GetVariableMask();
+      if ((mask.lo | mask.hi) === 0)
       {
         hasMask = false;
       }
       else
       {
-        this._transitionVariableMask |= mask;
+        transitionVariableMask.lo = (transitionVariableMask.lo | mask.lo) >>> 0;
+        transitionVariableMask.hi = (transitionVariableMask.hi | mask.hi) >>> 0;
       }
     }
     if (!hasMask)
     {
-      this._transitionVariableMask = 0n;
+      transitionVariableMask.lo = 0;
+      transitionVariableMask.hi = 0;
     }
   }
 
@@ -203,7 +213,8 @@ export class Tr2StateMachineState extends IListNotify
    * stop and `Unlink` then nulls m_stateMachine, which each queued stop checks first, so no action stops. Here `Stop`
    * runs the actions' stops at once (CE-198), before the state machine is cleared.
    *
-   * @adapted fixes CE-330 (the actions stop before the state machine is cleared)
+   * @adapted fixes CE-330 (the actions stop before the state machine is cleared); the mask is zeroed as two 32-bit
+   *   halves, as JavaScript has no unboxed 64-bit integer and BigInt allocates
    * @param {number} [reason=UnlinkReason.UNLINKING] Native unlink reason.
    * @returns {void}
    * @carbon
@@ -228,7 +239,8 @@ export class Tr2StateMachineState extends IListNotify
       action.Unlink();
     }
     if (this.finalizer !== null) this.finalizer.Unlink();
-    this._transitionVariableMask = 0n;
+    this._transitionVariableMask.lo = 0;
+    this._transitionVariableMask.hi = 0;
   }
 
   /**
@@ -302,12 +314,14 @@ export class Tr2StateMachineState extends IListNotify
   /**
    * Updates transitions and returns the next state when one activates.
    *
-   * @adapted BigInt carries the native uint64 dirty-variable mask.
-   * @param {bigint|number} [dirtyVariables=0n] Variables changed by the controller.
+   * @adapted JavaScript has no unboxed 64-bit integer and BigInt allocates: the uint64 dirty-variable mask comes as
+   *   its low and high 32-bit halves, and the skip tests them half by half.
+   * @param {number} dirtyLo The low 32 bits of the variables changed by the controller.
+   * @param {number} dirtyHi The high 32 bits.
    * @returns {Tr2StateMachineState|null} Next state, or null while remaining here.
    * @carbon
    */
-  Update(dirtyVariables = 0n)
+  Update(dirtyLo, dirtyHi)
   {
     if (!this._isActive)
     {
@@ -331,18 +345,22 @@ export class Tr2StateMachineState extends IListNotify
     }
     if (this._hasBeenVetoed)
     {
-      dirtyVariables = 0xffffffffffffffffn;
+      dirtyLo = 0xffffffff;
+      dirtyHi = 0xffffffff;
     }
-    if (this._transitionVariableMask !== 0n && !Tr2StateMachineState._dirtyMaskMatches(this._transitionVariableMask, dirtyVariables))
+    const transitionVariableMask = this._transitionVariableMask;
+    if ((transitionVariableMask.lo | transitionVariableMask.hi) !== 0 && ((transitionVariableMask.lo & dirtyLo) | (transitionVariableMask.hi & dirtyHi)) === 0)
     {
       return null;
     }
-    for (const transition of this.transitions)
+    for (let i = 0; i < this.transitions.length; i++)
     {
-      if (transition.CanActivate(dirtyVariables) && transition.GetDestination())
+      const transition = this.transitions[i];
+      if (transition.CanActivate(dirtyLo, dirtyHi) && transition.GetDestination())
       {
-        for (const action of this.actions)
+        for (let j = 0; j < this.actions.length; j++)
         {
+          const action = this.actions[j];
           if (!action.CanTransition())
           {
             this._hasBeenVetoed = true;
@@ -440,16 +458,17 @@ export class Tr2StateMachineState extends IListNotify
    * Finds the destination of the first transition that activates against a fully
    * dirty variable mask, used to resolve where to go once finalizing completes.
    *
-   * @adapted native GetNextState retains its private JavaScript name and uses
-   *   BigInt for the native all-bits uint64 mask.
+   * @adapted native GetNextState retains its private JavaScript name and passes the native all-bits uint64 mask as
+   *   two all-bits 32-bit halves, as JavaScript has no unboxed 64-bit integer and BigInt allocates.
    * @returns {Tr2StateMachineState|null} First active destination, or null.
    * @carbon
    */
   _GetNextState()
   {
-    for (const transition of this.transitions)
+    for (let i = 0; i < this.transitions.length; i++)
     {
-      if (transition.CanActivate(0xffffffffffffffffn) && transition.GetDestination())
+      const transition = this.transitions[i];
+      if (transition.CanActivate(0xffffffff, 0xffffffff) && transition.GetDestination())
       {
         return transition.GetDestination();
       }
@@ -550,29 +569,6 @@ export class Tr2StateMachineState extends IListNotify
   static _asTransition(value)
   {
     return value ? blue.classes.QueryThisInterface(value, Tr2StateMachineTransition, value.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) : null;
-  }
-
-  /**
-   * Coerces a variable mask to BigInt so masks from different sources can be
-   * combined exactly.
-   * @param {bigint|number} value JavaScript mask representation.
-   * @returns {bigint} Mask with exact bitwise operations.
-   */
-  static _toBigIntMask(value)
-  {
-    return typeof value === "bigint" ? value : BigInt(value);
-  }
-
-  /**
-   * Checks whether any variable this state's transitions depend on is marked
-   * dirty this frame.
-   * @param {bigint} mask Transition variable mask.
-   * @param {bigint|number} dirtyVariables Changed controller variables.
-   * @returns {boolean} Whether any relevant variable changed.
-   */
-  static _dirtyMaskMatches(mask, dirtyVariables)
-  {
-    return (mask & Tr2StateMachineState._toBigIntMask(dirtyVariables)) !== 0n;
   }
 }
 

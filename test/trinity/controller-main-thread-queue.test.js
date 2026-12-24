@@ -29,7 +29,7 @@ function alwaysTo(destination)
     }
     GetVariableMask()
     {
-      return 0n;
+      return { lo: 0, hi: 0 };
     }
   })();
 }
@@ -140,7 +140,7 @@ test("state actions start and stop at once; Stop runs before the finalizer is as
     }
     GetVariableMask()
     {
-      return 0n;
+      return { lo: 0, hi: 0 };
     }
   })()];
   source.finalizer = new (class extends ITr2StateMachineStateFinalizer

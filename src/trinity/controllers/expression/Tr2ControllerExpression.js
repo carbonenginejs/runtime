@@ -86,20 +86,28 @@ export class Tr2ControllerExpression
   controller = null;
 
   /**
-   * Cached variable dirty mask used to avoid unnecessary evaluation.
+   * Cached variable dirty mask used to avoid unnecessary evaluation: Carbon's uint64_t held as its low and high
+   * 32-bit halves, as JavaScript has no unboxed 64-bit integer and BigInt allocates.
    *
    * @carbon
    */
-  @type.uint64
-  variableMask = 0n;
+  variableMask = { lo: 0, hi: 0 };
+
+  /**
+   * The evaluation context Eval refreshes, in place of Carbon's externals array (cpp:572); made once.
+   * @type {{controller: object|null, owner: object|null, stateMachine: object|null, action: null, stateTime: number}}
+   */
+  _context = CjsControllerExpressionProgram.createContext();
 
   /**
    * Compiles an expression against a state machine or controller.
    *
    * @adapted no overloading: one method takes either source and tells a state machine by DynamicCast; a state machine
    *   with no controller stores null (`?? null`). Parses to an AST program where CcpParser compiles bytecode:
-   *   CreateParser's body is inline, the variable view it reads is not handed to the parser, no temp arena is sized,
-   *   and a failed parse returns the AST parser's error where Carbon returns ToString( parsed, expression ).
+   *   CreateParser's body is inline, the variable view it reads is not handed to the parser, no temp arena is sized
+   *   (each call node's value array is sized by the parser instead), the mask is written into the kept halves record
+   *   as JavaScript has no unboxed 64-bit integer and BigInt allocates, and a failed parse returns the AST parser's
+   *   error where Carbon returns ToString( parsed, expression ).
    * @param {string} expression Source expression.
    * @param {Tr2StateMachine|ITr2ActionController} source Native overload context.
    * @param {object} [functions] Extra JavaScript parser functions.
@@ -124,7 +132,7 @@ export class Tr2ControllerExpression
     this.program = CjsControllerExpressionProgram.Compile(expression, { allowEmpty: false, functions });
     if (this.program.IsValid())
     {
-      this.variableMask = Tr2ControllerExpression._getVariableMask(this.program, variableView);
+      Tr2ControllerExpression._getVariableMask(this.program, variableView, this.variableMask);
       return "";
     }
     else
@@ -134,36 +142,34 @@ export class Tr2ControllerExpression
   }
 
   /**
-   * Evaluates the compiled expression.
+   * Evaluates the compiled expression against the kept context, refreshed with the controller, its owner and the
+   * state machine, as Carbon fills its externals array (cpp:565-575).
    *
-   * @adapted GetExpressionContext is an optional JavaScript evaluator extension, not a native controller method.
-   * @param {object|null} [extra=null] Additional evaluator context.
-   * @returns {Array<boolean|number>} Success and numeric result.
+   * @adapted JavaScript has no by-value pair and an array per call allocates: returns the value, or null where Carbon
+   *   returns false; takes no extra buffer, as the actions that pass one in Carbon evaluate their own programs here.
+   * @returns {number|null} The value, or null without a controller or a valid program.
    * @carbon
    */
-  Eval(extra = null)
+  Eval()
   {
     if (!this.controller || !this.IsExpressionValid())
     {
-      return [false, 0];
+      return null;
     }
 
-    const owner = this.controller.GetOwner() ?? null;
-    const runtime = this.controller;
-    const context = runtime.GetExpressionContext ? runtime.GetExpressionContext(owner, this.stateMachine, extra ?? {}) : {
-      ...(extra ?? {}),
-      controller: this.controller,
-      owner,
-      stateMachine: this.stateMachine
-    };
-    return [true, Number(this.program.Evaluate(context))];
+    const context = this._context;
+    context.controller = this.controller;
+    context.owner = this.controller.GetOwner();
+    context.stateMachine = this.stateMachine;
+    return Number(this.program.Evaluate(context));
   }
 
   /**
    * Clears the compiled expression.
    *
    * @adapted retained JS behavior resets variableMask too; native cpp:577-585
-   *   leaves that cached mask unchanged. This existing evaluator gap is held.
+   *   leaves that cached mask unchanged. This existing evaluator gap is held. The kept context lets go of the
+   *   controller, owner and state machine.
    * @returns {void}
    * @carbon
    */
@@ -172,7 +178,12 @@ export class Tr2ControllerExpression
     this.program = null;
     this.stateMachine = null;
     this.controller = null;
-    this.variableMask = 0n;
+    this.variableMask.lo = 0;
+    this.variableMask.hi = 0;
+    const context = this._context;
+    context.controller = null;
+    context.owner = null;
+    context.stateMachine = null;
   }
 
   /**
@@ -190,8 +201,9 @@ export class Tr2ControllerExpression
   /**
    * Gets the variable dirty mask referenced by this expression.
    *
-   * @implemented
-   * @returns {bigint} Cached variable bit mask.
+   * @adapted JavaScript has no unboxed 64-bit integer and BigInt allocates: returns the kept { lo, hi } record of
+   *   32-bit halves, which the caller reads and neither keeps nor changes.
+   * @returns {{lo: number, hi: number}} Cached variable bit mask.
    * @carbon
    */
   GetVariableMask()
@@ -218,25 +230,42 @@ export class Tr2ControllerExpression
    * The ParserObserver's mask (cpp:486-516): one bit per variable of the view the program reads, at its place in
    * the view; 0 when the program calls an impure function or reads a variable beyond bit 63. A name missing from the
    * view also gives 0: Carbon's parse refuses it, and ours, given no view, accepts it.
-   * Custom: inspects the retained JavaScript AST adapter instead of native parser bytecode.
+   * Custom: inspects the retained JavaScript AST adapter instead of native parser bytecode, and writes the mask's
+   * 32-bit halves into the caller's record, as JavaScript has no unboxed 64-bit integer and BigInt allocates.
    * @param {CjsControllerExpressionProgram} program Compiled program.
    * @param {Array<{name: string}>} variableView The controller's variable view.
-   * @returns {bigint} Cached dependency mask.
+   * @param {{lo: number, hi: number}} out The mask record written.
+   * @returns {{lo: number, hi: number}} The mask record.
    * @carbon
    */
-  static _getVariableMask(program, variableView)
+  static _getVariableMask(program, variableView, out)
   {
-    let mask = 0n;
+    out.lo = 0;
+    out.hi = 0;
     for (const name of program.GetVariableNames())
     {
       const index = variableView.findIndex(entry => entry.name === name);
       if (index < 0 || index >= 64)
       {
-        return 0n;
+        out.lo = 0;
+        out.hi = 0;
+        return out;
       }
-      mask |= 1n << BigInt(index);
+      if (index < 32)
+      {
+        out.lo = (out.lo | (1 << index)) >>> 0;
+      }
+      else
+      {
+        out.hi = (out.hi | (1 << (index - 32))) >>> 0;
+      }
     }
-    return program.HasNonPureFunctions() ? 0n : mask;
+    if (program.HasNonPureFunctions())
+    {
+      out.lo = 0;
+      out.hi = 0;
+    }
+    return out;
   }
 
   /**

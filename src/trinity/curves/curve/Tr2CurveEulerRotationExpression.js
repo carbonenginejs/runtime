@@ -8,6 +8,8 @@ import { type } from "#schema";
 import { CjsControllerExpressionProgram } from "../../controllers/expression/CjsControllerExpressionProgram.js";
 import { TriPerlinCurve } from "./TriPerlinCurve.js";
 
+/** The stored expression member of each component, by component index (yaw, pitch, roll). */
+const EXPRESSION_MEMBERS = [ "_expressionYaw", "_expressionPitch", "_expressionRoll" ];
 
 /**
  * Quaternion curve built from three independently compiled expressions producing
@@ -201,6 +203,29 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
   _sources = ["", "", ""];
 
   /**
+   * The last stored source Compile found does not compile, for each component, so a sample does not parse it again.
+   * @type {string[]}
+   */
+  _failedSources = ["", "", ""];
+
+  /**
+   * The evaluation context _Context refreshes, as Carbon's m_arguments holds the time and the four inputs; made once.
+   * @type {{curve: Tr2CurveEulerRotationExpression, self: Tr2CurveEulerRotationExpression, time: number, variables: {time: number, input1: number, input2: number, input3: number, input4: number}}}
+   */
+  _context = {
+    curve: this,
+    self: this,
+    time: 0,
+    variables: {
+      time: 0,
+      input1: 0,
+      input2: 0,
+      input3: 0,
+      input4: 0
+    }
+  };
+
+  /**
    * Most recent scaled evaluation time used by implicit-time input lookup.
    * @type {number}
    */
@@ -221,7 +246,7 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
       const expression = this.GetExpression(index);
       if (expression !== "")
       {
-        this["_expression" + ["Yaw", "Pitch", "Roll"][index]] = "";
+        this[EXPRESSION_MEMBERS[index]] = "";
         this.SetExpression(index, expression);
       }
     }
@@ -322,7 +347,7 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
    */
   GetExpression(index)
   {
-    return this["_expression" + ["Yaw", "Pitch", "Roll"][index]];
+    return this[EXPRESSION_MEMBERS[index]];
   }
 
   /**
@@ -340,7 +365,7 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
    */
   SetExpression(index, expression)
   {
-    const field = "_expression" + ["Yaw", "Pitch", "Roll"][index];
+    const field = EXPRESSION_MEMBERS[index];
     if (expression === "")
     {
       this[field] = expression;
@@ -525,7 +550,8 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
   /**
    * Compiles changed nonempty persisted source for hydration without Initialize.
    * Only successful compilation advances the source associated with each program.
-   * Retained programs survive empty source and failed initialization.
+   * Retained programs survive empty source and failed initialization. Invalid text
+   * is not compiled again on later samples, as the same text fails the same way.
    * @returns {void}
    */
   Compile()
@@ -533,16 +559,21 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
     for (let index = 0; index < 3; index++)
     {
       const expression = this.GetExpression(index);
-      if (expression !== "" && (!this._programs[index] || this._sources[index] !== expression)) this.SetExpression(index, expression);
+      if (expression !== "" && expression !== this._failedSources[index]
+        && (!this._programs[index] || this._sources[index] !== expression))
+      {
+        this.SetExpression(index, expression);
+        if (this._sources[index] !== expression) this._failedSources[index] = expression;
+      }
     }
   }
 
   /**
-   * Builds the evaluation context for a sample, dividing the caller time by
+   * Refreshes the evaluation context for a sample, dividing the caller time by
    * timeScale, recording it as the current input time, and exposing it alongside
    * input1..input4 as expression variables.
    * @param {number} time Time in seconds.
-   * @returns {object} JavaScript evaluation context.
+   * @returns {object} The kept JavaScript evaluation context.
    */
   GetContext(time)
   {
@@ -553,25 +584,23 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
   }
 
   /**
-   * Ours: the evaluation context at a scaled time, as Carbon's `m_arguments` holds it: the time and input1..input4.
+   * Ours: the kept evaluation context refreshed at a scaled time, as Carbon's `m_arguments` holds it: the time and
+   * input1..input4.
    *
    * @param {number} scaledTime The time, already divided by timeScale.
    * @returns {object} The context: the curve as curve and self, the time, and the time and input1..input4 variables.
    */
   _Context(scaledTime)
   {
-    return {
-      curve: this,
-      self: this,
-      time: scaledTime,
-      variables: {
-        time: scaledTime,
-        input1: this.input1,
-        input2: this.input2,
-        input3: this.input3,
-        input4: this.input4
-      }
-    };
+    const context = this._context;
+    const variables = context.variables;
+    context.time = scaledTime;
+    variables.time = scaledTime;
+    variables.input1 = this.input1;
+    variables.input2 = this.input2;
+    variables.input3 = this.input3;
+    variables.input4 = this.input4;
+    return context;
   }
 
   /**

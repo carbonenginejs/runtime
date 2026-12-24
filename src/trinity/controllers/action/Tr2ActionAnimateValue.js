@@ -106,8 +106,13 @@ export class Tr2ActionAnimateValue extends ITr2ControllerAction
   /** m_destination (Tr2BindingPoint) @carbon */
   _bindingPoint = null;
 
-  /** m_evaluator's program, with m_controller, m_startTime and m_lastSimTime, held as one record. */
+  /** m_evaluator's program, with m_controller, m_startTime, m_lastSimTime and the kept context, held as one record. */
   _runtime = CjsControllerExpressionProgram.createRuntimeState();
+
+  /** The extra functions this action's expressions compile with (Tr2ActionAnimateValue.cpp:33-34), made once. */
+  _functions = {
+    Curve: (_ctx, time) => this.GetCurveValue(Number(time))
+  };
 
   /**
    * Links the destination and compiles the value expression.
@@ -201,8 +206,8 @@ export class Tr2ActionAnimateValue extends ITr2ControllerAction
   /**
    * Evaluates and writes the animated value.
    *
-   * @adapted evaluates retained AST state instead of native bytecode. Failed
-   *   evaluation skips the write; binding write errors remain observable. Updates
+   * @adapted evaluates retained AST state instead of native bytecode, over the kept context refreshed in place of
+   *   Carbon's stack ExtraBuffer. Failed evaluation skips the write; binding write errors remain observable. Updates
    *   never recompile unnotified source edits (native cpp:90-104).
    * @param {number} _realTime Real time in Blue ticks; unused.
    * @param {number} simTime Simulation time in Blue ticks, stored as the last update time.
@@ -222,7 +227,7 @@ export class Tr2ActionAnimateValue extends ITr2ControllerAction
       return;
     }
     const owner = ITr2ControllerAction.getOwner(controller);
-    const context = CjsControllerExpressionProgram.makeActionContext(controller, owner, this._runtime, { action: this });
+    const context = CjsControllerExpressionProgram.refreshActionContext(controller, owner, this._runtime, this);
     let value;
     try
     {
@@ -363,18 +368,15 @@ export class Tr2ActionAnimateValue extends ITr2ControllerAction
     }
     const state = {
       program: null,
-      source: ""
+      source: "",
+      functions: null
     };
-    const program = CjsControllerExpressionProgram.compileCached(state, expression, 0, {
-      Curve: (_ctx, time) => this.GetCurveValue(Number(time))
-    });
+    const program = CjsControllerExpressionProgram.compileCached(state, expression, 0, this._functions);
     if (!program.IsValid())
     {
       return 0;
     }
-    return Number(program.Evaluate(CjsControllerExpressionProgram.makeActionContext(controller, ITr2ControllerAction.getOwner(controller), this._runtime, {
-      action: this
-    }))) || 0;
+    return Number(program.Evaluate(CjsControllerExpressionProgram.refreshActionContext(controller, ITr2ControllerAction.getOwner(controller), this._runtime, this))) || 0;
   }
 
   /**
@@ -387,9 +389,7 @@ export class Tr2ActionAnimateValue extends ITr2ControllerAction
    */
   CompileExpression()
   {
-    return CjsControllerExpressionProgram.compileCached(this._runtime, this.value, 0, {
-      Curve: (_ctx, time) => this.GetCurveValue(Number(time))
-    });
+    return CjsControllerExpressionProgram.compileCached(this._runtime, this.value, 0, this._functions);
   }
 
   /**

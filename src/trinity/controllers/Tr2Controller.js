@@ -144,9 +144,15 @@ export class Tr2Controller extends ITr2ActionController
   /** @carbon */
   _tempArena = new ArrayBuffer(0);
 
-  /** @carbon */
+  /**
+   * m_dirtyVariables: Carbon's uint64_t as a { lo, hi } holder of 32-bit halves, which the variables' dirty bits are
+   * ORed into; JavaScript has no unboxed 64-bit integer and BigInt allocates.
+   *
+   * @carbon
+   */
   _dirtyVariables = {
-    value: 0xffffffffffffffffn
+    lo: 0xffffffff,
+    hi: 0xffffffff
   };
 
   /** @carbon */
@@ -225,8 +231,8 @@ export class Tr2Controller extends ITr2ActionController
   /**
    * Unlinks, rebuilds the variable buffer, then links children to this controller.
    *
-   * @adapted Float32Array/index pairs and a mutable BigInt word replace native
-   *   float pointers and a uint64_t pointer; variable-view records include JS indices.
+   * @adapted Float32Array/index pairs and a { lo, hi } holder replace native float pointers and a uint64_t pointer,
+   *   as JavaScript has no unboxed 64-bit integer and BigInt allocates; variable-view records include JS indices.
    * @param {object} owner Object controlled by this instance.
    * @returns {void}
    * @carbon
@@ -253,11 +259,11 @@ export class Tr2Controller extends ITr2ActionController
       variable.SetDestinationBuffer(this._variableData, i);
       if (i < 64)
       {
-        variable.SetDirtyMask(this._dirtyVariables, 1n << BigInt(i));
+        variable.SetDirtyMask(this._dirtyVariables, i < 32 ? (1 << i) >>> 0 : 0, i < 32 ? 0 : (1 << (i - 32)) >>> 0);
       }
       else
       {
-        variable.SetDirtyMask(null, 0);
+        variable.SetDirtyMask(null, 0, 0);
       }
     }
     this._owner = owner;
@@ -300,7 +306,7 @@ export class Tr2Controller extends ITr2ActionController
     {
       const variable = this.variables[i];
       variable.SetDestinationBuffer(null);
-      variable.SetDirtyMask(null, 0);
+      variable.SetDirtyMask(null, 0, 0);
     }
     for (let j = 0; j < this.stateMachines.length; j++)
     {
@@ -347,7 +353,8 @@ export class Tr2Controller extends ITr2ActionController
   /**
    * Stops any previous run, marks all variables dirty, then starts every state machine.
    *
-   * @implemented
+   * @adapted JavaScript has no unboxed 64-bit integer and BigInt allocates: all 64 dirty bits are set as two 32-bit
+   *   halves.
    * @returns {void}
    */
   Start()
@@ -356,7 +363,8 @@ export class Tr2Controller extends ITr2ActionController
     {
       this.Stop();
     }
-    this._dirtyVariables.value = 0xffffffffffffffffn;
+    this._dirtyVariables.lo = 0xffffffff;
+    this._dirtyVariables.hi = 0xffffffff;
     for (let i = 0; i < this.stateMachines.length; i++)
     {
       const stateMachine = this.stateMachines[i];
@@ -389,8 +397,8 @@ export class Tr2Controller extends ITr2ActionController
    * Updates state machines, then queues updateables in native order (cpp:230-270).
    * Queued Update receives Blue actual and frame ticks, as Carbon's does.
    *
-   * @adapted the dirty mask is a BigInt holder, and the CCP_STATS counters and
-   *   timers are omitted.
+   * @adapted the dirty mask is a { lo, hi } holder read and passed on as two 32-bit halves, as JavaScript has no
+   *   unboxed 64-bit integer and BigInt allocates, and the CCP_STATS counters and timers are omitted.
    * @param {number} [normalizedUpdateFrequency=0.5] Normalized throttle detail.
    * @returns {void}
    * @carbon
@@ -413,12 +421,15 @@ export class Tr2Controller extends ITr2ActionController
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), g_ccpStatistics_controllerUpdateTime.GetName());
     const stopwatchStart = CcpStatisticsStopwatch.begin();
 
-    const dirtyVariables = this._dirtyVariables.value;
-    this._dirtyVariables.value = 0n;
+    const dirtyVariables = this._dirtyVariables;
+    const dirtyLo = dirtyVariables.lo;
+    const dirtyHi = dirtyVariables.hi;
+    dirtyVariables.lo = 0;
+    dirtyVariables.hi = 0;
     for (let i = 0; i < this.stateMachines.length; i++)
     {
       const stateMachine = this.stateMachines[i];
-      stateMachine.Update(dirtyVariables);
+      stateMachine.Update(dirtyLo, dirtyHi);
     }
     if (this._updateables.size)
     {
@@ -517,7 +528,11 @@ export class Tr2Controller extends ITr2ActionController
    */
   GetVariableByName(name)
   {
-    return this.variables.find(variable => variable.GetName() === name) ?? null;
+    for (let i = 0; i < this.variables.length; i++)
+    {
+      if (this.variables[i].GetName() === name) return this.variables[i];
+    }
+    return null;
   }
 
   /**

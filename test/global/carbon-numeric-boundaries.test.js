@@ -21,18 +21,13 @@ test("Carbon half storage preserves ties, subnormals and native special encoding
     assert.equal(num.toHalfFloat(num.fromHalfFloat(0xffff)),0xffff);
 });
 
-test("dirty masks keep bit 63 and bit zero together without Number precision loss", () =>
+test("dirty masks keep bit 63 and bit zero together in their 32-bit halves", () =>
 {
     const variable = new Tr2ControllerFloatVariable();
-    const holder = { value: 1 };
-    variable.SetDirtyMask(holder,1n<<63n);
+    const holder = { lo: 1, hi: 0 };
+    variable.SetDirtyMask(holder,0,0x80000000);
     variable.SetValue(2);
-    assert.equal(holder.value,(1n<<63n)|1n);
-    variable.SetDirtyMask(holder,1n<<64n);
-    variable.SetValue(3);
-    assert.equal(holder.value,(1n<<63n)|1n,"uint64 wraps the incoming mask");
-    assert.throws(()=>variable.SetDirtyMask({value:2**53},1n),RangeError);
-    assert.throws(()=>variable.SetDirtyMask(holder,2**53),RangeError);
+    assert.deepEqual(holder,{ lo: 1, hi: 0x80000000 });
 });
 
 test("audio setters retain native int32 and float32 widths", () =>

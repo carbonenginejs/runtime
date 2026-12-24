@@ -89,6 +89,26 @@ export class Tr2CurveScalarExpression extends ITriScalarFunction
   /** Source of the last successful program; tracks uninitialized stored-member hydration. */
   _compiledSource = "";
 
+  /** The last stored source Compile found does not compile, so a sample does not parse it again. */
+  _failedSource = "";
+
+  /**
+   * The evaluation context GetValue refreshes, as Carbon's m_arguments holds the time and the four inputs; made once.
+   * @type {{curve: Tr2CurveScalarExpression, self: Tr2CurveScalarExpression, time: number, variables: {time: number, input1: number, input2: number, input3: number, input4: number}}}
+   */
+  _context = {
+    curve: this,
+    self: this,
+    time: 0,
+    variables: {
+      time: 0,
+      input1: 0,
+      input2: 0,
+      input3: 0,
+      input4: 0
+    }
+  };
+
   /** Owned scalar input functions in native declaration order. */
   @type.list("ITriScalarFunction")
   inputs = new BlueList();
@@ -198,7 +218,8 @@ export class Tr2CurveScalarExpression extends ITriScalarFunction
   /**
    * Evaluates the expression.
    *
-   * @adapted retains the JavaScript program and evaluation-result fallback.
+   * @adapted retains the JavaScript program and evaluation-result fallback; the kept context is refreshed with the
+   *   scaled time and the four inputs, as Carbon fills m_arguments.
    * @param {number} time Time in seconds.
    * @returns {number} The result; 0 when there is no expression, it does not compile or it evaluates to NaN.
    */
@@ -215,18 +236,16 @@ export class Tr2CurveScalarExpression extends ITriScalarFunction
     }
     const scaledTime = time / this.timeScale;
     this._currentTime = scaledTime;
-    return Number(program.Evaluate({
-      curve: this,
-      self: this,
-      time: scaledTime,
-      variables: {
-        time: scaledTime,
-        input1: this.input1,
-        input2: this.input2,
-        input3: this.input3,
-        input4: this.input4
-      }
-    })) || 0;
+
+    const context = this._context;
+    const variables = context.variables;
+    context.time = scaledTime;
+    variables.time = scaledTime;
+    variables.input1 = this.input1;
+    variables.input2 = this.input2;
+    variables.input3 = this.input3;
+    variables.input4 = this.input4;
+    return Number(program.Evaluate(context)) || 0;
   }
 
   /**
@@ -366,15 +385,18 @@ export class Tr2CurveScalarExpression extends ITriScalarFunction
    * Adapted: SOF can hydrate backing members without Initialize on a warm object.
    * Compare with the last successful source; failed compilation retains its program,
    * and empty source must preserve the native setter's retained-program behavior.
-   * Invalid nonempty backing text is retried on later samples.
+   * Invalid nonempty backing text is not compiled again on later samples, as the
+   * same text fails the same way; the program it would have replaced is kept.
    *
    * @returns {CjsControllerExpressionProgram|null} The cached program, or null when none has compiled.
    */
   Compile()
   {
-    if (this._expression !== "" && (!this._program || this._compiledSource !== this._expression))
+    const expression = this._expression;
+    if (expression !== "" && expression !== this._failedSource && (!this._program || this._compiledSource !== expression))
     {
-      this.SetExpression(this._expression);
+      this.SetExpression(expression);
+      if (this._compiledSource !== expression) this._failedSource = expression;
     }
     return this._program;
   }

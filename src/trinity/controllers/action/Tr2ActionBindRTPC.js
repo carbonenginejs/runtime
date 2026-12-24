@@ -81,8 +81,13 @@ export class Tr2ActionBindRTPC extends ITr2ControllerAction
     return this._runtime.program !== null && this._runtime.program.IsValid();
   }
 
-  /** AST evaluator and clock record replace native evaluator/buffer storage. */
+  /** AST evaluator, clock and kept context record replace native evaluator/buffer storage. */
   _runtime = CjsControllerExpressionProgram.createRuntimeState();
+
+  /** The extra functions this action's expressions compile with (Tr2ActionBindRTPC.cpp:34-35), made once. */
+  _functions = {
+    Curve: (_ctx, time) => this.GetCurveValue(Number(time))
+  };
 
   /**
    * Native m_emitter: the RTPC target retained by Start.
@@ -184,7 +189,7 @@ export class Tr2ActionBindRTPC extends ITr2ControllerAction
   /**
    * Evaluates the retained program each tick and updates the target RTPC.
    *
-   * @adapted the CSP-safe AST context replaces native ExtraBuffer/bytecode.
+   * @adapted the CSP-safe AST context, kept and refreshed in place, replaces native ExtraBuffer/bytecode.
    *   Evaluation failures skip the target; successful NaN/Infinity are preserved.
    *   Required target errors remain visible outside the evaluator failure boundary.
    * @param {number} _realTime Real time in Blue ticks; unused.
@@ -200,9 +205,7 @@ export class Tr2ActionBindRTPC extends ITr2ControllerAction
     let value;
     try
     {
-      value = Number(program.Evaluate(CjsControllerExpressionProgram.makeActionContext(controller, ITr2ControllerAction.getOwner(controller), this._runtime, {
-        action: this
-      })));
+      value = Number(program.Evaluate(CjsControllerExpressionProgram.refreshActionContext(controller, ITr2ControllerAction.getOwner(controller), this._runtime, this)));
     }
     catch
     {
@@ -307,18 +310,15 @@ export class Tr2ActionBindRTPC extends ITr2ControllerAction
     }
     const state = {
       program: null,
-      source: ""
+      source: "",
+      functions: null
     };
-    const program = CjsControllerExpressionProgram.compileCached(state, expression, 0, {
-      Curve: (_ctx, time) => this.GetCurveValue(Number(time))
-    });
+    const program = CjsControllerExpressionProgram.compileCached(state, expression, 0, this._functions);
     if (!program.IsValid())
     {
       return 0;
     }
-    return Number(program.Evaluate(CjsControllerExpressionProgram.makeActionContext(controller, ITr2ControllerAction.getOwner(controller), this._runtime, {
-      action: this
-    }))) || 0;
+    return Number(program.Evaluate(CjsControllerExpressionProgram.refreshActionContext(controller, ITr2ControllerAction.getOwner(controller), this._runtime, this))) || 0;
   }
 
   /**
@@ -330,9 +330,7 @@ export class Tr2ActionBindRTPC extends ITr2ControllerAction
    */
   CompileExpression()
   {
-    return CjsControllerExpressionProgram.compileCached(this._runtime, this.value, 0, {
-      Curve: (_ctx, time) => this.GetCurveValue(Number(time))
-    });
+    return CjsControllerExpressionProgram.compileCached(this._runtime, this.value, 0, this._functions);
   }
 }
 

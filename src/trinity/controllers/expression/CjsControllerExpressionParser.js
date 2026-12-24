@@ -1,6 +1,6 @@
 // Source: parser/include/ccpparser.h (CcpParser::Parse)
 import { CjsControllerExpressionCompileError } from "./CjsControllerExpressionCompileError.js";
-import { BLOCKED_IDENTIFIERS, CONSTANTS, GetFunction, Tokenize } from "./expressionRuntime.js";
+import { BLOCKED_IDENTIFIERS, CONSTANTS, FIXED_ARGUMENT_COUNT, GetFunction, Tokenize, VARIADIC_FUNCTIONS } from "./expressionRuntime.js";
 import { meta } from "#schema";
 /**
  * Recursive-descent parser turning expression source into the AST evaluated by
@@ -344,7 +344,8 @@ export class CjsControllerExpressionParser
   /**
    * Parses a number, string, parenthesized expression, function call, built-in
    * constant, or a variable identifier, recording bare identifiers in
-   * `variableNames`.
+   * `variableNames`. A variable that names one of CONSTANTS becomes a literal
+   * node, as evaluation resolved CONSTANTS before anything else.
    *
    * @returns {object} The tree node.
    */
@@ -387,6 +388,14 @@ export class CjsControllerExpressionParser
         throw this.Error(`Unknown variable '${name}'`);
       }
       this.variableNames.add(name);
+      // A name in CONSTANTS reads its constant whatever the context holds, so it is folded here, not looked up per evaluation.
+      if (name in CONSTANTS)
+      {
+        return {
+          type: "literal",
+          value: CONSTANTS[name]
+        };
+      }
       return {
         type: "identifier",
         name
@@ -406,13 +415,22 @@ export class CjsControllerExpressionParser
    * compilation when the name resolves to no built-in or caller-supplied
    * function, so unknown functions cannot reach evaluation.
    *
+   * The node keeps the function resolved here and the arrays evaluation fills,
+   * sized to the argument count, so a call allocates nothing when it runs, as
+   * Carbon sizes its program's temp arena at compile
+   * (Tr2ControllerExpression.cpp:543-556): `values` holds the argument values,
+   * and `applyValues` the context and the values for a non-variadic call with
+   * more than FIXED_ARGUMENT_COUNT arguments.
+   *
    * @param {string} name The function's name.
-   * @returns {object} The call node, with its name and argument nodes.
+   * @returns {object} The call node: its name, argument nodes, function, whether the function is variadic, and its
+   *   value arrays.
    */
   ParseCall(name)
   {
     this.AssertSafeIdentifier(name);
-    if (!GetFunction(name, this.options))
+    const fn = GetFunction(name, this.options);
+    if (!fn)
     {
       throw this.Error(`Unknown function '${name}'`);
     }
@@ -426,10 +444,15 @@ export class CjsControllerExpressionParser
       this.Expect("operator", ")");
     }
     this.functionNames.add(name);
+    const variadic = VARIADIC_FUNCTIONS.has(fn);
     return {
       type: "call",
       name,
-      args
+      args,
+      fn,
+      variadic,
+      values: new Array(args.length).fill(0),
+      applyValues: !variadic && args.length > FIXED_ARGUMENT_COUNT ? new Array(args.length + 1).fill(0) : null
     };
   }
 

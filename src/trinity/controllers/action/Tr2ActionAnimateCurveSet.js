@@ -131,8 +131,8 @@ export class Tr2ActionAnimateCurveSet extends ITr2ControllerAction
   /**
    * Applies the retained evaluator result to the curve set and records every tick.
    *
-   * @adapted the existing CSP-safe AST context and numeric result conversion
-   *   represent native expression evaluation. Evaluation errors skip ApplyTime;
+   * @adapted the existing CSP-safe AST context, kept and refreshed in place of Carbon's stack time buffer, and numeric
+   *   result conversion represent native expression evaluation. Evaluation errors skip ApplyTime;
    *   successful nonfinite results and target errors remain visible. Stored text does not
    *   compile during Update; Link or OnModified owns recompilation.
    * @param {number} _realTime Real time in Blue ticks; unused.
@@ -149,9 +149,7 @@ export class Tr2ActionAnimateCurveSet extends ITr2ControllerAction
     let value;
     try
     {
-      value = Number(program.Evaluate(CjsControllerExpressionProgram.makeActionContext(controller, ITr2ControllerAction.getOwner(controller), this._runtime, {
-        action: this
-      })));
+      value = Number(program.Evaluate(CjsControllerExpressionProgram.refreshActionContext(controller, ITr2ControllerAction.getOwner(controller), this._runtime, this)));
     }
     catch
     {
@@ -243,16 +241,15 @@ export class Tr2ActionAnimateCurveSet extends ITr2ControllerAction
     }
     const state = {
       program: null,
-      source: ""
+      source: "",
+      functions: null
     };
-    const program = CjsControllerExpressionProgram.compileCached(state, expression, 0);
+    const program = CjsControllerExpressionProgram.compileCached(state, expression, 0, null);
     if (!program.IsValid())
     {
       return 0;
     }
-    return Number(program.Evaluate(CjsControllerExpressionProgram.makeActionContext(controller, ITr2ControllerAction.getOwner(controller), this._runtime, {
-      action: this
-    }))) || 0;
+    return Number(program.Evaluate(CjsControllerExpressionProgram.refreshActionContext(controller, ITr2ControllerAction.getOwner(controller), this._runtime, this))) || 0;
   }
 
   /**
@@ -263,7 +260,7 @@ export class Tr2ActionAnimateCurveSet extends ITr2ControllerAction
    */
   CompileExpression()
   {
-    return CjsControllerExpressionProgram.compileCached(this._runtime, this.value, 0);
+    return CjsControllerExpressionProgram.compileCached(this._runtime, this.value, 0, null);
   }
 }
 

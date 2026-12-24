@@ -230,7 +230,8 @@ export class Tr2StateMachine extends IListNotify
   /**
    * Starts at the configured start state and follows immediate transitions.
    *
-   * @adapted BigInt preserves the native all-bits uint64 dirty mask.
+   * @adapted JavaScript has no unboxed 64-bit integer and BigInt allocates: the native all-bits uint64 dirty mask is
+   *   passed as two all-bits 32-bit halves.
    * @returns {void}
    * @carbon
    */
@@ -249,7 +250,7 @@ export class Tr2StateMachine extends IListNotify
       return;
     }
     this.currentState.Start();
-    this._FollowTransitions(0xffffffffffffffffn);
+    this._FollowTransitions(0xffffffff, 0xffffffff);
   }
 
   /**
@@ -273,16 +274,18 @@ export class Tr2StateMachine extends IListNotify
   /**
    * Updates the current state.
    *
-   * @adapted BigInt carries the native uint64 dirty-variable mask.
-   * @param {bigint} [dirtyVariables=0n] Variables changed by the controller.
+   * @adapted JavaScript has no unboxed 64-bit integer and BigInt allocates: the uint64 dirty-variable mask comes as
+   *   its low and high 32-bit halves.
+   * @param {number} dirtyLo The low 32 bits of the variables changed by the controller.
+   * @param {number} dirtyHi The high 32 bits.
    * @returns {void}
    * @carbon
    */
-  Update(dirtyVariables = 0n)
+  Update(dirtyLo, dirtyHi)
   {
     if (this.currentState)
     {
-      this._FollowTransitions(dirtyVariables);
+      this._FollowTransitions(dirtyLo, dirtyHi);
     }
   }
 
@@ -369,15 +372,17 @@ export class Tr2StateMachine extends IListNotify
    * state chain produces, resetting the state start time on each hop; after 10
    * hops it counts revisits and bails out after 20 to break a transition cycle.
    *
-   * @adapted native FollowTransitions retains its private JavaScript name;
-   *   BigInt carries the all-bits mask and JavaScript references hold seen states.
-   * @param {bigint} dirtyVariables Variables changed for the first transition.
+   * @adapted native FollowTransitions retains its private JavaScript name; the uint64 masks come and go as their low
+   *   and high 32-bit halves, as JavaScript has no unboxed 64-bit integer and BigInt allocates; JavaScript references
+   *   hold seen states.
+   * @param {number} dirtyLo The low 32 bits of the variables changed, for the first transition.
+   * @param {number} dirtyHi The high 32 bits.
    * @returns {void}
    * @carbon
    */
-  _FollowTransitions(dirtyVariables)
+  _FollowTransitions(dirtyLo, dirtyHi)
   {
-    let next = this.currentState.Update(dirtyVariables);
+    let next = this.currentState.Update(dirtyLo, dirtyHi);
     if (!next)
     {
       return;
@@ -408,7 +413,7 @@ export class Tr2StateMachine extends IListNotify
       this.currentState = next;
       this.currentState.Start();
       this._stateStartTime = blue.os.GetCurrentFrameTime();
-      next = this.currentState.Update(0xffffffffffffffffn) ?? null;
+      next = this.currentState.Update(0xffffffff, 0xffffffff) ?? null;
     }
   }
 }

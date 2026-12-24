@@ -107,7 +107,8 @@ test("set-value expression errors distinguish unlinked, parsing and evaluation f
     assert.throws(() => action.EvaluateExpression(source), CjsControllerExpressionCompileError);
   }
   assert.equal(action.EvaluateExpression("0"), 0);
-  controller.GetExpressionContext = () =>
+  // A failure while refreshing the evaluation context (here reading the controller's owner) is an evaluation failure.
+  controller.GetOwner = () =>
   {
     throw false;
   };
