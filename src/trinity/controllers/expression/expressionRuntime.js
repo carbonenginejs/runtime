@@ -383,7 +383,8 @@ export function EvaluateNode(node, context, program)
 }
 
 /**
- * Applies numeric signs or logical negation using expression coercion rules.
+ * Applies numeric signs or logical negation using expression coercion rules. Minus negates the operand as it is, as
+ * Carbon's FLOAT_NEG does (parser/src/program.cpp:152-156), so a non-finite operand negates as itself.
  *
  * @param {string} operator The operator: !, - or +.
  * @param {*} value The operand.
@@ -396,7 +397,7 @@ export function EvaluateUnary(operator, value)
     case "!":
       return ToBoolean(value) ? 0 : 1;
     case "-":
-      return -ToNumber(value);
+      return -Number(NormalizeValue(value));
     case "+":
       return ToNumber(value);
     default:

@@ -134,6 +134,16 @@ test("expression min and max fold as Carbon's std::min and std::max, non-finite 
   assertEquals(Object.is(evaluate("max(-0, 0)"), -0), true);
 });
 
+test("expression unary minus negates a non-finite operand as itself, as Carbon's FLOAT_NEG does", () =>
+{
+  const evaluate = source => CjsControllerExpressionProgram.Compile(source).Evaluate(CjsControllerExpressionProgram.createContext());
+  assertEquals(evaluate("-(10 ^ 400)"), -Infinity);
+  assertEquals(evaluate("-((0 - 10) ^ 401)"), Infinity);
+  assertEquals(Number.isNaN(evaluate("-((-1) ^ 0.5)")), true);
+  assertEquals(evaluate("min(1, -(10 ^ 400))"), -Infinity);
+  assertEquals(evaluate("-(2 + 3)"), -5, "a finite operand negates as before");
+});
+
 test("Tr2ControllerFloatVariable writes destinations and dirty masks", () =>
 {
   const variable = new Tr2ControllerFloatVariable();
