@@ -5212,11 +5212,12 @@ export class EveSOF extends IRoot
   }
 
   /**
-   * Acquires the material catalog before returning its normalized projection.
-   * @adapted JavaScript awaits catalog acquisition before reading Carbon's data-manager projection.
+   * Acquires the material catalog before returning a copy of its normalized projection.
+   * @adapted JavaScript awaits catalog acquisition before reading Carbon's data-manager projection, and answers a copy:
+   *   the data manager keeps the one it generated.
    * @param {string} name The material's name.
    * @param {object} [options={}] Catalog readiness options.
-   * @returns {Promise<object|null>} The material projection, or null for an unknown material.
+   * @returns {Promise<object|null>} A copy of the material projection, or null for an unknown material.
    */
   async GetMaterialData(name, options = {})
   {
@@ -5226,7 +5227,11 @@ export class EveSOF extends IRoot
     {
       await this._sofLibraryBuilder._FetchNamed("material", name, options.catalog ?? {});
     }
-    return this.dataMgr.GetMaterialData(name);
+    const materialData = this.dataMgr.GetMaterialData(name);
+    if (materialData === null) return null;
+    const parameters = new Map();
+    for (const [ parameterName, value ] of materialData.parameters) parameters.set(parameterName, Array.from(value));
+    return { parameters };
   }
 
   /**

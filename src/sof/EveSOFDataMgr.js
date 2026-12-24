@@ -327,8 +327,8 @@ export class EveSOFDataMgr extends IRoot
   /**
    * Returns the MaterialData of the material with an exact key, or null when absent.
    *
-   * @adapted Carbon generates it for each material at load and returns the stored one; ours generates it from the
-   *   material record on each request (EveSOFDataMaterial.generateMaterialData).
+   * @adapted Carbon generates it for each material at load and returns the stored one; ours generates it on the first
+   *   request for each material record and returns the same one after (EveSOFDataMaterial.generateMaterialData).
    * @param {string} name The material's name.
    * @returns {{parameters: Map<string, number[]>}|null} The material's parameters by name, or null when no material has
    *   that name.
@@ -609,7 +609,8 @@ export class EveSOFDataMgr extends IRoot
   }
 
   /**
-   * Stores a supplied material record under the requested key.
+   * Stores a supplied material record under the requested key; its MaterialData is generated again on the next request,
+   * as Carbon's generates it from the record given (EveSOFDataMgr.cpp:428-443).
    *
    * @implemented
    * @param {string} name The key to store it under.
@@ -618,7 +619,9 @@ export class EveSOFDataMgr extends IRoot
    */
   UpdateMaterial(name, value)
   {
-    return updateNamed(this._materialData, name, value);
+    if (!updateNamed(this._materialData, name, value)) return false;
+    EveSOFDataMaterial.clearMaterialData(value);
+    return true;
   }
 
   /**

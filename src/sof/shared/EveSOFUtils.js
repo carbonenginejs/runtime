@@ -162,9 +162,7 @@ export class EveSOFUtils
    * Carbon: EveSOFUtils::SearchForParameterData (EveSOFUtils.cpp:172-184), the material overload. The value a named
    * material holds for a parameter, read by the parameter's name without its material prefix.
    *
-   * @adapted `dataMgr` is whatever answers GetMaterialData: the data manager, or the EveSOFDNA building, which keeps
-   *   each material's data for its build; Carbon's data manager keeps it from load (EveSOFDataMgr.cpp:1859-1869).
-   * @param {{GetMaterialData: function(string): ?object}} dataMgr The source of the material's data.
+   * @param {import("../EveSOFDataMgr.js").EveSOFDataMgr} dataMgr The data manager.
    * @param {string} materialName The material's name.
    * @param {import("./EveSOFUtilsParameterName.js").EveSOFUtilsParameterName} parameterName The parameter's name.
    * @returns {?number[]} The material's value, or null when there is no such material or it lacks the parameter.
@@ -185,8 +183,7 @@ export class EveSOFUtils
    * reads the material the area type names for its slot, and answers what that material holds, null included; an
    * unprefixed one reads the glow colour the area type names. An area type that names neither tries TYPE_PRIMARY.
    *
-   * @param {{GetMaterialData: function(string): ?object}} dataMgr The source of the material's data, as
-   *   searchForParameterData takes it.
+   * @param {import("../EveSOFDataMgr.js").EveSOFDataMgr} dataMgr The data manager.
    * @param {number[][]} colorSet The faction's colours, indexed by colour type.
    * @param {{materialNames: Map<string, string>, glowColor: Map<string, number>}} areaMaterialData The area
    *   materials, keyed `${areaType}:${materialIdx}` and `${areaType}:${fullName}`.

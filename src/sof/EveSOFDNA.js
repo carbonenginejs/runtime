@@ -161,23 +161,16 @@ export class EveSOFDNA extends IRoot
   _setupError = null;
 
   /**
-   * Ours: each material's MaterialData, generated on its first lookup in this DNA's build (GetMaterialData). Carbon's
+   * Ours: each pattern's PatternData, generated on its first lookup in this DNA's build (_GetPatternData). Carbon's
    * data manager keeps it from load; ours generates it on request, so a DNA, which lives for one build, keeps what it
-   * generated rather than generating it again for every parameter.
-   * @type {Map<string, ?object>}
-   */
-  _materialData = new Map();
-
-  /**
-   * Ours: each pattern's PatternData, generated on its first lookup in this DNA's build (_GetPatternData), for the same
-   * reason as _materialData.
+   * generated rather than generating it again.
    * @type {Map<string, ?object>}
    */
   _patternDataByName = new Map();
 
   /**
    * Ours: each hull's locator sets (EveSOFDataHull.getLocatorSets), generated on their first lookup in this DNA's
-   * build (_GetLocatorSets), for the same reason as _materialData. Carbon's data manager builds them once, when it
+   * build (_GetLocatorSets), as _patternDataByName keeps patterns. Carbon's data manager builds them once, when it
    * generates the hull data (EveSOFDataMgr.cpp:1062-1069).
    * @type {Map<import("./hull/EveSOFDataHull.js").EveSOFDataHull, Map<string, Array<object>>>}
    */
@@ -1257,7 +1250,7 @@ export class EveSOFDNA extends IRoot
           const blocked = (blockedMaterials >>> 0) & (1 << materialIndex);
           if (!blocked)
           {
-            value = EveSOFUtils.searchForParameterData(this, materialArgs[materialIndex], info);
+            value = EveSOFUtils.searchForParameterData(this.dataMgr, materialArgs[materialIndex], info);
             if (value) return value;
           }
         }
@@ -1270,7 +1263,7 @@ export class EveSOFDNA extends IRoot
         const materialIndex = info.GetMaterialIdx();
         if (materialIndex !== -1 && 1 + materialIndex < patternArgs.length)
         {
-          value = EveSOFUtils.searchForParameterData(this, patternArgs[1 + materialIndex], info);
+          value = EveSOFUtils.searchForParameterData(this.dataMgr, patternArgs[1 + materialIndex], info);
           if (value) return value;
         }
       }
@@ -1278,12 +1271,12 @@ export class EveSOFDNA extends IRoot
       info = new EveSOFUtilsParameterName(this.genericData.patternMaterialPrefixes, parameterName);
       if (info.GetMaterialIdx() === 0)
       {
-        value = EveSOFUtils.searchForParameterData(this, this.factionData.defaultPatternLayer1MaterialName, info);
+        value = EveSOFUtils.searchForParameterData(this.dataMgr, this.factionData.defaultPatternLayer1MaterialName, info);
         if (value) return value;
       }
       else if (info.GetMaterialIdx() === 1 && this.UsingSof6())
       {
-        value = EveSOFUtils.searchForParameterData(this, this.factionData.defaultPatternLayer2MaterialName, info);
+        value = EveSOFUtils.searchForParameterData(this.dataMgr, this.factionData.defaultPatternLayer2MaterialName, info);
         if (value) return value;
       }
 
@@ -1291,17 +1284,17 @@ export class EveSOFDNA extends IRoot
       if (areaType === EveSOFDataArea.AreaType.TYPE_WRECK)
       {
         value = EveSOFUtils.searchForParameterData__AreaMaterialData(
-          this, this.GetColorSet(), this.genericData.genericWreckMaterialData, areaType, info);
+          this.dataMgr, this.GetColorSet(), this.genericData.genericWreckMaterialData, areaType, info);
         if (value) return value;
       }
       if (areaType === EveSOFDataArea.AreaType.TYPE_PRIMARY || areaType === EveSOFDataArea.AreaType.TYPE_REACTOR)
       {
         value = EveSOFUtils.searchForParameterData__AreaMaterialData(
-          this, this.GetColorSet(), this.raceData.areaMaterials, areaType, info);
+          this.dataMgr, this.GetColorSet(), this.raceData.areaMaterials, areaType, info);
         if (value) return value;
       }
       value = EveSOFUtils.searchForParameterData__AreaMaterialData(
-        this, this.GetColorSet(), this.factionData.areaMaterials, areaType, info);
+        this.dataMgr, this.GetColorSet(), this.factionData.areaMaterials, areaType, info);
       if (value) return value;
 
       return hullParameters ? hullParameters.get(String(parameterName)) ?? null : null;
@@ -2062,7 +2055,6 @@ export class EveSOFDNA extends IRoot
     this._commands.clear();
     this._parseError = null;
     this._setupError = null;
-    this._materialData.clear();
     this._patternDataByName.clear();
     this._locatorSets.clear();
   }
@@ -2083,25 +2075,6 @@ export class EveSOFDNA extends IRoot
       this._locatorSets.set(hull, locatorSets);
     }
     return locatorSets;
-  }
-
-  /**
-   * Ours: a material's MaterialData, from the data manager on its first lookup in this DNA's build and kept after.
-   * Public because EveSOFUtils.searchForParameterData asks the DNA for it where Carbon asks the data manager, which
-   * keeps it from load (EveSOFDataMgr.cpp:1859-1869).
-   *
-   * @param {string} name The material's name.
-   * @returns {?object} Its MaterialData, or null when the data manager has no material of that name.
-   */
-  GetMaterialData(name)
-  {
-    let material = this._materialData.get(name);
-    if (material === undefined)
-    {
-      material = this.dataMgr.GetMaterialData(name);
-      this._materialData.set(name, material);
-    }
-    return material;
   }
 
   /**

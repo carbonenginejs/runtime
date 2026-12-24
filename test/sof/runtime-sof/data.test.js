@@ -958,11 +958,13 @@ test("SOF manager projections copy authored vectors and per-application layers",
   for (const name of manager.ListHullDataNames()) assert.equal(manager.GetHullBuildClass(name), 0);
   assert.equal(manager.GetHullBuildClass("nohull"), null);
 
-  // A material's MaterialData is generated from its record on each request (EveSOFDataMgr.GetMaterialData, adapted):
-  // a result already taken holds copies, and a later request sees an edit of the record.
+  // A material's MaterialData is generated once and looked up after (EveSOFDataMgr.cpp:272-280); an edit of the record
+  // reaches it through UpdateMaterial, which generates it again (:428-443).
   const rust = manager.GetMaterialData("rust");
+  assert.equal(manager.GetMaterialData("rust"), rust);
   data.material[0].parameters[0].value[0] = 99;
-  assert.deepEqual(Array.from(rust.parameters.get("PaintColor")), [1, 2, 3, 4]);
+  assert.deepEqual(Array.from(manager.GetMaterialData("rust").parameters.get("PaintColor")), [1, 2, 3, 4]);
+  assert.equal(manager.UpdateMaterial("rust", data.material[0]), true);
   assert.deepEqual(Array.from(manager.GetMaterialData("rust").parameters.get("PaintColor")), [99, 2, 3, 4]);
 
   const pattern = EveSOFDataPattern.generatePatternData(manager.GetPatternData("stripes"));
