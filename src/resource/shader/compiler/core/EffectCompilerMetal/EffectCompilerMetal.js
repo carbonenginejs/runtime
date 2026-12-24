@@ -3509,7 +3509,7 @@ function resizeDefaultValues(stage, size)
 }
 
 /**
- * Carbon's `CollectStructConstants` (EffectCompilerMetal.cpp:3608-3731 at trinity e40de080c): a `Constant` per used
+ * Carbon's `CollectStructConstants` (EffectCompilerMetal.cpp:3608-3729 at trinity 5ac31b3db): a `Constant` per used
  * member of the globals struct, laid out by `CalculateSizeAndOffset`, with its default value bytes and its
  * parameter annotations (and a bindless handle's type and sampler).
  *
@@ -3572,20 +3572,19 @@ function CollectStructConstants(state, stage, node, annotations)
                 break;
         }
 
-        constant.dimension = (type.width * type.height) & 0xff;
+        // Every matrix is 16, as on DX: the runtime tells matrices from vectors by this alone (trinity 5ac31b3db).
+        constant.dimension = (type.IsMatrix() ? 16 : type.width * type.height) & 0xff;
         constant.elements = elementCount >>> 0;
         constant.isSRGB = false;
         constant.isAutoregister = false;
-
-        resizeDefaultValues(stage, Math.max(stage.defaultValues.length, constant.offset + constant.size));
-
-        // Init with zeroes.
-        stage.defaultValues.fill(0, constant.offset, constant.offset + constant.size);
 
         // Has default value?
         const defaultValueNode = childNode.GetChildOrNull(1);
         if (defaultValueNode)
         {
+            // Only stored up to the last constant with an initializer: the resize fills anything before it with zeros
+            // (trinity 0b14795f5).
+            resizeDefaultValues(stage, Math.max(stage.defaultValues.length, constant.offset + constant.size));
             const defaultValues = new DataView(stage.defaultValues.buffer, stage.defaultValues.byteOffset + constant.offset);
             if (!WriteConstantInitializer(state, defaultValueNode, type, defaultValues, size.value / elementCount))
             {
@@ -3593,7 +3592,7 @@ function CollectStructConstants(state, stage, node, annotations)
             }
         }
 
-        // Bug (EffectCompilerMetal.cpp:3686-3712 at trinity e40de080c; Carbon known defect CE-285): annotations, and
+        // Bug (EffectCompilerMetal.cpp:3684-3710 at trinity 5ac31b3db; Carbon known defect CE-285): annotations, and
         // with them isSRGB and isAutoregister, are read only the first time a constant's name is seen, so its entry in a
         // later stage keeps both false.
         if (!annotations.has(constant.name))
@@ -3793,7 +3792,7 @@ function ExtractAnnotations(name, state, paramAnnotations, srgb, autoregister)
 }
 
 /**
- * Carbon's `CollectStageConstants` (EffectCompilerMetal.cpp:3855-3877 at trinity e40de080c): the constants of every
+ * Carbon's `CollectStageConstants` (EffectCompilerMetal.cpp:3853-3875 at trinity 5ac31b3db): the constants of every
  * `GlobalsData` struct in the program.
  *
  * @param {ParserState} state The parse.

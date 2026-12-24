@@ -1,6 +1,6 @@
 // Source: trinity/shadercompiler/ShaderConstants.h
 // Source: trinity/shadercompiler/ShaderConstants.cpp
-// Lines cited in this file are at trinity e40de080c.
+// Lines cited in this file are at trinity 5ac31b3db.
 
 import { HLSLParserTokens } from "./hlslParserTokens.js";
 import { ParserState } from "./ParserState/ParserState.js";
@@ -106,9 +106,10 @@ function WriteInitializerValue(state, node, outDefaultValues, type)
 }
 
 /**
- * Carbon's `WriteConstantInitializer` (ShaderConstants.cpp:85-104): writes a constant's initializer laid out as in the
+ * Carbon's `WriteConstantInitializer` (ShaderConstants.cpp:85-111): writes a constant's initializer laid out as in the
  * constant buffer, with array elements `elementStride` bytes apart. Float and int scalars, vectors and one-dimensional
- * arrays; anything else is reported.
+ * arrays; anything else is reported. An array initializer needs exactly one child per element, since the default
+ * values only have room for the array's elements.
  *
  * @param {ParserState} state Reports an unsupported type.
  * @param {import("./ASTNode/ASTNode.js").ASTNode} initializer The constant's initializer.
@@ -125,7 +126,15 @@ export function WriteConstantInitializer(state, initializer, type, outDefaultVal
     }
     if (type.arrayDimensions === 1)
     {
-        for (let i = 0, n = initializer.GetChildrenCount(); i < n; ++i)
+        // One initializer per element: the default values only have room for the array's elements.
+        const elementCount = type.arraySizes[0];
+        if (initializer.GetChildrenCount() !== elementCount)
+        {
+            state.ShowMessage__Location(initializer.GetLocation(), ParserState.ErrorCode.EC_CUSTOM_ERROR,
+                "array initializer has %zu elements, but the array has %zu", initializer.GetChildrenCount(), elementCount);
+            return false;
+        }
+        for (let i = 0; i < elementCount; ++i)
         {
             const element = new DataView(outDefaultValues.buffer, outDefaultValues.byteOffset + i * elementStride); // alloc: one view per array element, at compile time
             if (!WriteInitializerValue(state, initializer.GetChild(i), element, type))

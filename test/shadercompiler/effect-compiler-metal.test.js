@@ -190,6 +190,36 @@ test("globals become GlobalsData at CBUFFER(0), with offsets, defaults and annot
     assert.equal(data.annotations.get("Tint").annotations.get("UIWidget").stringValue, "Color");
 });
 
+test("default values stop at the end of the last constant with an initializer (trinity 0b14795f5)", () =>
+{
+    const ps = compileOk(effect("float A = 2;\nfloat B;\nfloat C = 3;\nfloat D;",
+        "float4 ps(): SV_Target { return float4( A, B, C, D ); }")).techniques[0].passes[0].stages[1];
+    assert.deepEqual(ps.constants.map(c => [c.name, c.offset]), [["A", 0], ["B", 4], ["C", 8], ["D", 12]]);
+    assert.equal(ps.defaultValues.length, 12, "D has no initializer, so nothing is stored for it");
+    const view = new DataView(ps.defaultValues.buffer);
+    assert.deepEqual([0, 4, 8].map(offset => view.getFloat32(offset, true)), [2, 0, 3]);
+
+    const none = compileOk(effect("float E;", "float4 ps(): SV_Target { return E; }")).techniques[0].passes[0].stages[1];
+    assert.equal(none.defaultValues.length, 0, "an effect without initializers stores none");
+});
+
+test("every matrix constant has dimension 16, as on DX (trinity 5ac31b3db)", () =>
+{
+    const ps = compileOk(effect("float3x3 M3;\nfloat2x2 M2;",
+        "float4 ps(): SV_Target { return float4( M3[0], M2[0][0] ); }")).techniques[0].passes[0].stages[1];
+    assert.deepEqual(ps.constants.map(c => [c.name, c.dimension]), [["M3", 16], ["M2", 16]]);
+});
+
+test("an array initializer needs one value per element (trinity ce0c5c28f)", () =>
+{
+    for (const [declaration, count, size] of [["float A[3] = { 1, 2 };", 2, 3], ["float A[2] = { 1, 2, 3 };", 3, 2]])
+    {
+        const { compiled, messages } = compile(effect(declaration, "float4 ps(): SV_Target { return A[0]; }"));
+        assert.equal(compiled, false, declaration);
+        assert.ok(messages.some(m => m.includes(`array initializer has ${count} elements, but the array has ${size}`)), messages.join("\n"));
+    }
+});
+
 /** Upstream's Determinism sources for d51f106cc: one unused declaration of each kind, and the code that is used. */
 const UNUSED_DECLARATIONS = String.raw`
 struct UnusedStruct { float4 v; };

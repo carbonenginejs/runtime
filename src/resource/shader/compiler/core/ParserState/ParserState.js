@@ -82,7 +82,7 @@ const ERROR_MESSAGES = [
 
 /**
  * The subset of C `vsprintf` Carbon's messages use: `%s`, `%c`, `%i`, `%d`,
- * `%u` and `%%`.
+ * `%u` and `%%`, with C's `z` (size_t) length modifier, as in `%zu`.
  *
  * @param {string} formatText The format.
  * @param {Array<*>} args The arguments.
@@ -91,7 +91,7 @@ const ERROR_MESSAGES = [
 function format(formatText, args)
 {
     let next = 0;
-    return formatText.replace(/%([%sciud])/gu, (whole, kind) =>
+    return formatText.replace(/%z?([%sciud])/gu, (whole, kind) =>
     {
         if (kind === "%")
         {

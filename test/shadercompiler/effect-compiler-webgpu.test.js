@@ -110,6 +110,21 @@ test("a textured probe compiles to WGSL that Dawn accepts and links", async () =
     assert.deepEqual(ps.constants.map(c => [c.name, c.offset, c.size]), [["Tint", 0, 16]]);
 });
 
+test("an array initializer needs one value per element (trinity ce0c5c28f)", () =>
+{
+    for (const [declaration, count, size] of [["float A[3] = { 1, 2 };", 2, 3], ["float A[2] = { 1, 2, 3 };", 3, 2]])
+    {
+        const source = `${declaration}
+float4 vs(float3 p : POSITION) : SV_Position { return float4(p, A[0]); }
+float4 ps() : SV_Target { return A[1]; }
+technique Main { pass P0 { VertexShader = compile vs_5_0 vs(); PixelShader = compile ps_5_0 ps(); } }
+`;
+        const { bytes, messages } = compile("/arraycount.fx", { "/custom/arraycount.fx": source });
+        assert.equal(bytes, null, declaration);
+        assert.ok(messages.some(m => m.includes(`array initializer has ${count} elements, but the array has ${size}`)), messages.join("\n"));
+    }
+});
+
 test("the selection effects compile, every permutation, to WGSL that Dawn accepts and links", async () =>
 {
     for (const effect of OUTLINES)
