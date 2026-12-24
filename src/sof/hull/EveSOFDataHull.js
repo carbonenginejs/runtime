@@ -34,6 +34,9 @@ import { EveSOFUtils } from "../shared/EveSOFUtils.js";
 import { EveSOFDataParameter } from "../shared/EveSOFDataParameter.js";
 import { EveSOFDataTexture } from "../shared/EveSOFDataTexture.js";
 
+// Each hull record's locator sets, built on their first request (getLocatorSets).
+const locatorSetsByRecord = new WeakMap();
+
 /**
  * One locator as Carbon's data manager keeps it: the fields LoadLocatorData fills
  * (EveSOFDataMgr::LocatorDirectionData, EveSOFDataMgr.h:34-41, EveSOFDataMgr.cpp:1213-1219).
@@ -320,19 +323,38 @@ export class EveSOFDataHull extends IRoot
    * The hull's locator sets by name, each locator as Carbon's LocatorDirectionData, numbered across the sets in the
    * order they are walked (EveSOFDataMgr.cpp:1062-1069); EveSOFDNA reads it (EveSOFDNA.cpp:795-848).
    *
-   * Ours: Carbon's data manager stores this in its prepared copy; ours reads the hull's own sets.
+   * Ours: Carbon's data manager builds this when it generates the hull data and looks it up after; ours builds it on the
+   * first request for a hull record and keeps it, keyed by the record; a record given to UpdateHull is built again.
+   * Callers read it and never change it.
    * @param {EveSOFDataHull} hull The hull.
    * @returns {Map<string, Array<LocatorDirectionData>>} The locators of each set that has any.
    */
   static getLocatorSets(hull)
   {
-    const result = new Map();
-    let uniqueID = 0;
-    for (let index = 0; index < hull.locatorSets.length; index++)
+    let result = locatorSetsByRecord.get(hull);
+    if (result === undefined)
     {
-      uniqueID = EveSOFDataHull.loadLocatorData(result, hull.locatorSets[index], uniqueID);
+      result = new Map();
+      let uniqueID = 0;
+      for (let index = 0; index < hull.locatorSets.length; index++)
+      {
+        uniqueID = EveSOFDataHull.loadLocatorData(result, hull.locatorSets[index], uniqueID);
+      }
+      locatorSetsByRecord.set(hull, result);
     }
     return result;
+  }
+
+  /**
+   * Ours: drops the locator sets kept for a hull record, so the next request builds them again. EveSOFDataMgr.UpdateHull
+   * calls it, as Carbon's UpdateHull generates the hull data again from the record it is given
+   * (EveSOFDataMgr.cpp:365-380).
+   *
+   * @param {EveSOFDataHull} hull The hull.
+   */
+  static clearLocatorSets(hull)
+  {
+    locatorSetsByRecord.delete(hull);
   }
 
   /**

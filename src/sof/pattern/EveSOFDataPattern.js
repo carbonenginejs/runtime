@@ -10,6 +10,9 @@ import { BlueList } from "#blue";
 import { EveSOFDataPatternApplicationGroup } from "./EveSOFDataPatternApplicationGroup.js";
 import { EveSOFUtils } from "../shared/EveSOFUtils.js";
 
+// Each pattern record's PatternData, generated on its first request (generatePatternData).
+const patternDataByRecord = new WeakMap();
+
 /**
  * A pattern as the SOF data manager keeps it (Carbon EveSOFDataMgr::PatternData, EveSOFDataMgr.h:94-104): its layers
  * with their projections, applied to each hull by name.
@@ -209,61 +212,87 @@ export class EveSOFDataPattern extends IRoot
    * of its own projections, both layers without properties and the hull's transforms; for each hull of each
    * application group, the layers the group gives properties for and the hull has a transform for.
    *
-   * Ours: Carbon's data manager keeps this for each pattern from load; ours generates it when a caller asks. Carbon
-   * copies each layer into every application; ours generates it for each.
+   * Ours: Carbon's data manager generates this for each pattern at load and looks it up after; ours generates it on the
+   * first request for a pattern record and keeps it, keyed by the record; a record given to UpdatePattern is generated
+   * again. Callers read it and never change it. Carbon copies each layer into every application; ours generates it
+   * for each.
    * @param {EveSOFDataPattern} pattern The pattern record.
    * @returns {PatternData} The pattern's data.
    */
   static generatePatternData(pattern)
   {
-    // cpp:1566-1580: every projection takes both layers, present or not.
-    const oldApplicationData = new Map();
-    for (let index = 0; index < pattern.projections.length; index++)
+    let patternData = patternDataByRecord.get(pattern);
+    if (patternData === undefined)
     {
-      const hull = pattern.projections[index];
-      oldApplicationData.set(hull.name, {
-        layerAndProjection: [
-          {
-            layer: EveSOFUtils.generatePatternLayerData(pattern.layer1, null),
-            projection: EveSOFUtils.generatePatternProjectionData(hull.transformLayer1)
-          },
-          {
-            layer: EveSOFUtils.generatePatternLayerData(pattern.layer2, null),
-            projection: EveSOFUtils.generatePatternProjectionData(hull.transformLayer2)
-          }
-        ]
-      });
+      patternData = generatePatternData(pattern);
+      patternDataByRecord.set(pattern, patternData);
     }
-
-    // cpp:1583-1616.
-    const applicationData = new Map();
-    for (let groupIndex = 0; groupIndex < pattern.applicationGroups.length; groupIndex++)
-    {
-      const group = pattern.applicationGroups[groupIndex];
-      for (let index = 0; index < group.projections.length; index++)
-      {
-        const hull = group.projections[index];
-        const layerAndProjection = [];
-        if (pattern.layer1 !== null && group.layer1Properties !== null && hull.transformLayer1 !== null)
-        {
-          layerAndProjection.push({
-            layer: EveSOFUtils.generatePatternLayerData(pattern.layer1, group.layer1Properties),
-            projection: EveSOFUtils.generatePatternProjectionData(hull.transformLayer1)
-          });
-        }
-        if (pattern.layer2 !== null && group.layer2Properties !== null && hull.transformLayer2 !== null)
-        {
-          layerAndProjection.push({
-            layer: EveSOFUtils.generatePatternLayerData(pattern.layer2, group.layer2Properties),
-            projection: EveSOFUtils.generatePatternProjectionData(hull.transformLayer2)
-          });
-        }
-        applicationData.set(hull.name, { layerAndProjection });
-      }
-    }
-    return { sof6: pattern.sof6, oldApplicationData, applicationData };
+    return patternData;
   }
 
+  /**
+   * Ours: drops the PatternData kept for a pattern record, so the next request generates it again.
+   * EveSOFDataMgr.UpdatePattern calls it, as Carbon's UpdatePattern generates the data again from the record it is
+   * given (EveSOFDataMgr.cpp:449-468).
+   *
+   * @param {EveSOFDataPattern} pattern The pattern record.
+   */
+  static clearPatternData(pattern)
+  {
+    patternDataByRecord.delete(pattern);
+  }
+
+}
+
+// EveSOFDataMgr::GeneratePatternData (EveSOFDataMgr.cpp:1552-1618), the body generatePatternData keeps the result of.
+function generatePatternData(pattern)
+{
+  // cpp:1566-1580: every projection takes both layers, present or not.
+  const oldApplicationData = new Map();
+  for (let index = 0; index < pattern.projections.length; index++)
+  {
+    const hull = pattern.projections[index];
+    oldApplicationData.set(hull.name, {
+      layerAndProjection: [
+        {
+          layer: EveSOFUtils.generatePatternLayerData(pattern.layer1, null),
+          projection: EveSOFUtils.generatePatternProjectionData(hull.transformLayer1)
+        },
+        {
+          layer: EveSOFUtils.generatePatternLayerData(pattern.layer2, null),
+          projection: EveSOFUtils.generatePatternProjectionData(hull.transformLayer2)
+        }
+      ]
+    });
+  }
+
+  // cpp:1583-1616.
+  const applicationData = new Map();
+  for (let groupIndex = 0; groupIndex < pattern.applicationGroups.length; groupIndex++)
+  {
+    const group = pattern.applicationGroups[groupIndex];
+    for (let index = 0; index < group.projections.length; index++)
+    {
+      const hull = group.projections[index];
+      const layerAndProjection = [];
+      if (pattern.layer1 !== null && group.layer1Properties !== null && hull.transformLayer1 !== null)
+      {
+        layerAndProjection.push({
+          layer: EveSOFUtils.generatePatternLayerData(pattern.layer1, group.layer1Properties),
+          projection: EveSOFUtils.generatePatternProjectionData(hull.transformLayer1)
+        });
+      }
+      if (pattern.layer2 !== null && group.layer2Properties !== null && hull.transformLayer2 !== null)
+      {
+        layerAndProjection.push({
+          layer: EveSOFUtils.generatePatternLayerData(pattern.layer2, group.layer2Properties),
+          projection: EveSOFUtils.generatePatternProjectionData(hull.transformLayer2)
+        });
+      }
+      applicationData.set(hull.name, { layerAndProjection });
+    }
+  }
+  return { sof6: pattern.sof6, oldApplicationData, applicationData };
 }
 
 function setLayerFromCustomMask(layer, customMask, textureName)

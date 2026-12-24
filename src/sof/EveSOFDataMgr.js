@@ -14,6 +14,7 @@ import { EveSOFDataMaterial } from "./shared/EveSOFDataMaterial.js";
 import { EveSOFDataRace } from "./race/EveSOFDataRace.js";
 import { EveSOFDataGeneric } from "./generic/EveSOFDataGeneric.js";
 import { EveSOFDataPattern } from "./pattern/EveSOFDataPattern.js";
+import { EveSOFDataHull } from "./hull/EveSOFDataHull.js";
 
 
 /**
@@ -570,7 +571,8 @@ export class EveSOFDataMgr extends IRoot
   }
 
   /**
-   * Stores a supplied hull record under the requested key.
+   * Stores a supplied hull record under the requested key; its locator sets are built again on the next request, as
+   * Carbon's generates the hull data from the record given (EveSOFDataMgr.cpp:365-380).
    *
    * @implemented
    * @param {string} name The key to store it under.
@@ -579,7 +581,9 @@ export class EveSOFDataMgr extends IRoot
    */
   UpdateHull(name, value)
   {
-    return updateNamed(this._hullData, name, value);
+    if (!updateNamed(this._hullData, name, value)) return false;
+    EveSOFDataHull.clearLocatorSets(value);
+    return true;
   }
 
   /**
@@ -625,7 +629,8 @@ export class EveSOFDataMgr extends IRoot
   }
 
   /**
-   * Rejects a missing value, otherwise stores the pattern record under the requested key.
+   * Rejects a missing value, otherwise stores the pattern record under the requested key; its PatternData is generated
+   * again on the next request, as Carbon's generates it from the record given (EveSOFDataMgr.cpp:449-468).
    *
    * @implemented
    * @param {string} name The key to store it under.
@@ -635,7 +640,9 @@ export class EveSOFDataMgr extends IRoot
   UpdatePattern(name, value)
   {
     if (!value) return false;
-    return updateNamed(this._patternData, name, value);
+    updateNamed(this._patternData, name, value);
+    EveSOFDataPattern.clearPatternData(value);
+    return true;
   }
 
   /**

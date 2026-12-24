@@ -161,22 +161,6 @@ export class EveSOFDNA extends IRoot
   _setupError = null;
 
   /**
-   * Ours: each pattern's PatternData, generated on its first lookup in this DNA's build (_GetPatternData). Carbon's
-   * data manager keeps it from load; ours generates it on request, so a DNA, which lives for one build, keeps what it
-   * generated rather than generating it again.
-   * @type {Map<string, ?object>}
-   */
-  _patternDataByName = new Map();
-
-  /**
-   * Ours: each hull's locator sets (EveSOFDataHull.getLocatorSets), generated on their first lookup in this DNA's
-   * build (_GetLocatorSets), as _patternDataByName keeps patterns. Carbon's data manager builds them once, when it
-   * generates the hull data (EveSOFDataMgr.cpp:1062-1069).
-   * @type {Map<import("./hull/EveSOFDataHull.js").EveSOFDataHull, Map<string, Array<object>>>}
-   */
-  _locatorSets = new Map();
-
-  /**
    * Carbon's Setup( dnaString, dataMgr ) (EveSOFDNA.cpp:216): resolves a
    * complete DNA string.
    *
@@ -762,8 +746,8 @@ export class EveSOFDNA extends IRoot
   /**
    * Returns the selected hull's locators for a named set, or null.
    *
-   * @adapted Carbon returns the data manager's stored list; ours builds it from the hull's own sets on the first lookup
-   *   in this DNA's build (_GetLocatorSets).
+   * @adapted Carbon returns the data manager's stored list; ours builds it from the hull's own sets on the first request
+   *   for the hull record (EveSOFDataHull.getLocatorSets).
    * @param {string} setName The locator set's name.
    * @param {number} [hullIndex=0] The hull's index in the DNA.
    * @returns {Array<import("./hull/EveSOFDataHull.js").LocatorDirectionData>|null} The set's locators; null when the
@@ -2055,45 +2039,29 @@ export class EveSOFDNA extends IRoot
     this._commands.clear();
     this._parseError = null;
     this._setupError = null;
-    this._patternDataByName.clear();
-    this._locatorSets.clear();
   }
 
   /**
-   * Ours: a hull's locator sets, built from the hull's own sets on their first lookup in this DNA's build and kept after.
+   * Ours: a hull's locator sets, which EveSOFDataHull.getLocatorSets keeps for the hull record.
    *
    * @param {number} hullIndex The hull's index in the DNA.
    * @returns {Map<string, Array<object>>} The hull's locators by set name.
    */
   _GetLocatorSets(hullIndex)
   {
-    const hull = this.hullDatas[hullIndex];
-    let locatorSets = this._locatorSets.get(hull);
-    if (locatorSets === undefined)
-    {
-      locatorSets = EveSOFDataHull.getLocatorSets(hull);
-      this._locatorSets.set(hull, locatorSets);
-    }
-    return locatorSets;
+    return EveSOFDataHull.getLocatorSets(this.hullDatas[hullIndex]);
   }
 
   /**
-   * Ours: a pattern's PatternData, generated from the data manager's record on its first lookup in this DNA's build
-   * and kept after (EveSOFDataPattern.generatePatternData).
+   * Ours: a pattern's PatternData, which EveSOFDataPattern.generatePatternData keeps for the data manager's record.
    *
    * @param {string} name The pattern's name.
    * @returns {?object} Its PatternData, or null when the data manager has no pattern of that name.
    */
   _GetPatternData(name)
   {
-    let pattern = this._patternDataByName.get(name);
-    if (pattern === undefined)
-    {
-      const record = this.dataMgr.GetPatternData(name);
-      pattern = record !== null ? EveSOFDataPattern.generatePatternData(record) : null;
-      this._patternDataByName.set(name, pattern);
-    }
-    return pattern;
+    const record = this.dataMgr.GetPatternData(name);
+    return record !== null ? EveSOFDataPattern.generatePatternData(record) : null;
   }
 
 }
