@@ -2,6 +2,9 @@ import { BeClasses } from "#exposure/registry";
 import { meta } from "#schema";
 import { Tr2MainWindow } from "#input/Tr2MainWindow";
 
+// What Update returns when nothing is queued: awaiting it resumes after the consumer update it queued first.
+const SETTLED = Promise.resolve();
+
 /**
  * Lets camera controls and tools share a single browser input route over `Tr2MainWindow` callbacks.
  * Queues normalized events for serial delivery by priority, with exclusive routing for captured pointers.
@@ -10,7 +13,8 @@ export class TnyInputMan
 {
 
   /**
-   * Input consumers ordered by descending priority.
+   * Input consumers ordered by descending priority. Register and Unregister replace the list rather than change it,
+   * so a list in hand is a snapshot a callback cannot change.
    * @type {object[]}
    */
   _consumers = [];
@@ -50,6 +54,38 @@ export class TnyInputMan
    * @type {Promise<void>|null}
    */
   _pumping = null;
+
+  /**
+   * The bounded frame delta the pending consumer update hands on, in seconds.
+   * @type {number}
+   */
+  _updateDt = 0;
+
+  /**
+   * Updates the consumers and ends the pump; made once, so a frame makes no closure.
+   * @type {Function}
+   */
+  _runUpdate = () =>
+  {
+    try
+    {
+      this._UpdateConsumers();
+    }
+    finally
+    {
+      this._pumping = null;
+    }
+  };
+
+  /**
+   * Ends the pump after a failed drain and passes its error on.
+   * @type {Function}
+   */
+  _failUpdate = error =>
+  {
+    this._pumping = null;
+    throw error;
+  };
 
   /**
    * Borrowed host and owned callback installation.
@@ -135,8 +171,7 @@ export class TnyInputMan
     if (preview !== null && typeof preview !== "function" || update !== null && typeof update !== "function")
       throw new TypeError("Input preview and frame update callbacks must be functions or null.");
     const consumer = { handle, cancel, preview, update, priority };
-    this._consumers.push(consumer);
-    this._consumers.sort((a, b) => b.priority - a.priority);
+    this._consumers = [ ...this._consumers, consumer ].sort((a, b) => b.priority - a.priority);
     return consumer;
   }
 
@@ -149,7 +184,12 @@ export class TnyInputMan
     if (this._owner === consumer) this.Cancel("consumer-removed");
     else consumer.cancel("consumer-removed");
     const index = this._consumers.indexOf(consumer);
-    if (index >= 0) this._consumers.splice(index, 1);
+    if (index >= 0)
+    {
+      const consumers = this._consumers.slice();
+      consumers.splice(index, 1);
+      this._consumers = consumers;
+    }
   }
 
   /**
@@ -176,21 +216,29 @@ export class TnyInputMan
   Update(dt = 0)
   {
     if (this._pumping) return this._pumping;
-    this._pumping = this._Drain().then(() =>
+    this._updateDt = Math.max(0, Math.min(dt, 0.05));
+    if (this._queue.length === 0)
     {
-      const boundedDt = Number.isFinite(dt) ? Math.max(0, Math.min(dt, 0.05)) : 0;
-      // Callbacks may register or remove consumers: retain this dispatch snapshot.
-      const consumers = this._consumers.slice();
-      for (let i = 0; i < consumers.length; i++)
-      {
-        const consumer = consumers[i];
-        if (consumer.update && (!this._owner || this._owner === consumer)) consumer.update(boundedDt);
-      }
-    }).finally(() =>
-    {
-      this._pumping = null;
-    });
+      // Nothing to drain: the consumers update in a microtask, as they do after a drain.
+      this._pumping = SETTLED;
+      queueMicrotask(this._runUpdate);
+      return SETTLED;
+    }
+    this._pumping = this._Drain().then(this._runUpdate, this._failUpdate);
     return this._pumping;
+  }
+
+  /**
+   * Hands the frame delta to each consumer's update, the capture owner's alone while a pointer is captured.
+   */
+  _UpdateConsumers()
+  {
+    const consumers = this._consumers;
+    for (let i = 0; i < consumers.length; i++)
+    {
+      const consumer = consumers[i];
+      if (consumer.update && (!this._owner || this._owner === consumer)) consumer.update(this._updateDt);
+    }
   }
 
   /**
@@ -205,7 +253,7 @@ export class TnyInputMan
     const pointer = this._pointer;
     this._pointer = null;
     this._lastPointer = null;
-    const consumers = this._consumers.slice();
+    const consumers = this._consumers;
     for (let i = 0; i < consumers.length; i++) consumers[i].cancel(reason);
     if (pointer === null || this._attachment === null) return;
     const { target } = this._attachment;
@@ -233,7 +281,7 @@ export class TnyInputMan
   OnDestruct()
   {
     this.Detach();
-    this._consumers.length = 0;
+    this._consumers = [];
   }
 
   /**
@@ -320,7 +368,7 @@ export class TnyInputMan
     {
       const event = this._queue.shift(), generation = this._generation;
       const pointerEvent = event.type.startsWith("pointer") || event.type === "wheel";
-      const consumers = this._owner && pointerEvent ? [this._owner] : this._consumers.slice();
+      const consumers = this._owner && pointerEvent ? [this._owner] : this._consumers;
       for (let i = 0; i < consumers.length; i++)
       {
         const consumer = consumers[i];
