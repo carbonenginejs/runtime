@@ -27,7 +27,9 @@ export class TriStepSetUpscalingContextID extends TriRenderStep
   upscalingContextID = INVALID_UPSCALING_CONTEXT_ID;
 
   /**
-   * Carbon ~TriStepSetUpscalingContextID (TriStepSetUpscalingContextID.cpp:13-16): resets the renderer's context id.
+   * Resets the renderer's upscaling context id.
+   *
+   * Carbon: ~TriStepSetUpscalingContextID (trinity/trinity/RenderJob/TriStepSetUpscalingContextID.cpp:13-16).
    *
    * @implemented
    * @returns {void}

@@ -97,7 +97,9 @@ export class TriStepRenderDebug extends TriRenderStep
   }
 
   /**
-   * Carbon ~TriStepRenderDebug (TriStepRenderDebug.cpp:34-44): deletes the two text renderers.
+   * Deletes the two text renderers.
+   *
+   * Carbon: ~TriStepRenderDebug (trinity/trinity/RenderJob/TriStepRenderDebug.cpp:34-44).
    *
    * @implemented
    * @returns {void}

@@ -97,7 +97,7 @@ export class TriStepRenderAtlas extends TriRenderStep
   /**
    * Unregisters the "simpleOutColour" global.
    *
-   * Carbon: ~TriStepRenderAtlas (RenderJob/TriStepRenderAtlas.cpp:20-23)
+   * Carbon: ~TriStepRenderAtlas (trinity/trinity/RenderJob/TriStepRenderAtlas.cpp:20-23).
    *
    * @implemented
    */
