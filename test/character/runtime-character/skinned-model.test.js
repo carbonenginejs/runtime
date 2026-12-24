@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { blue } from "../../../npm/dist/blue/index.js";
 import { mat4 } from "../../../npm/dist/global/math/mat4.js";
+import { vec3 } from "../../../npm/dist/global/math/vec3.js";
 import { TriGeometryRes } from "../../../npm/dist/trinity/resources/index.js";
 import { Tr2Mesh, Tr2MeshArea } from "../../../npm/dist/trinity/index.js";
 import { Tr2SkinnedModel } from "../../../npm/dist/character/index.js";
@@ -69,16 +70,16 @@ test("Tr2MeshBase.BindToRig maps each binding to the rig, falling back through r
 test("Tr2MeshBase.GetBounds skins each joint's box by its bone, and keeps the plain box without bones", () =>
 {
   const mesh = meshOn(preparedGeometry());
-  const plain = mesh.GetBounds();
+  const plain = mesh.GetBounds(null, null, 0, null, 0, { min: vec3.create(), max: vec3.create() });
   assert.deepEqual([ Array.from(plain.min), Array.from(plain.max) ], [ [ 0, 0, 0 ], [ 1, 1, 0 ] ]);
 
   // Bone 0 at x = 10, bone 1 scaled by 2 at y = 5.
   const bones = [ mat4.fromTranslation(mat4.create(), [ 10, 0, 0 ]), mat4.fromRotationTranslationScale(mat4.create(), [ 0, 0, 0, 1 ], [ 0, 5, 0 ], [ 2, 2, 2 ]) ];
-  const skinned = mesh.GetBounds(bones, [ 0, 1 ], 2);
+  const skinned = mesh.GetBounds(bones, [ 0, 1 ], 2, null, 0, { min: vec3.create(), max: vec3.create() });
   assert.deepEqual([ Array.from(skinned.min), Array.from(skinned.max) ], [ [ -2, -1, -2 ], [ 11, 7, 2 ] ]);
 
   // Morph growth: lod 0's deformation amount times the weight widens every side.
-  const grown = mesh.GetBounds(bones, [ 0, 1 ], 2, [ { index: 0, weight: 2 } ], 1);
+  const grown = mesh.GetBounds(bones, [ 0, 1 ], 2, [ { index: 0, weight: 2 } ], 1, { min: vec3.create(), max: vec3.create() });
   assert.deepEqual([ Array.from(grown.min), Array.from(grown.max) ], [ [ -3, -2, -3 ], [ 12, 8, 3 ] ]);
 });
 

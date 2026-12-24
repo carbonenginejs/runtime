@@ -38,7 +38,10 @@ export class Tr2Model extends IRoot
   name = "";
 
   /** Scratch is used only inside this model, never across another model call. */
-  static scratch = { vec3_0: vec3.create(), vec3_1: vec3.create(), vec3_2: vec3.create(), batch_0: new Tr2RenderBatch() };
+  static scratch = {
+    vec3_0: vec3.create(), vec3_1: vec3.create(), vec3_2: vec3.create(), batch_0: new Tr2RenderBatch(),
+    bounds_0: { min: vec3.create(), max: vec3.create() }
+  };
 
   /**
    * Returns the authored mesh count.
@@ -132,7 +135,7 @@ export class Tr2Model extends IRoot
     const meshes = this.meshes;
     for (let i = 0; i < meshes.length; i++)
     {
-      const bounds = meshes[i].GetBounds();
+      const bounds = meshes[i].GetBounds(null, null, 0, null, 0, scratch.bounds_0);
       if (!bounds) return false;
       vec3.min(vec3_0, vec3_0, bounds.min);
       vec3.max(vec3_1, vec3_1, bounds.max);
@@ -157,7 +160,7 @@ export class Tr2Model extends IRoot
     let found = false;
     for (const mesh of this.meshes)
     {
-      const bounds = mesh.GetBounds();
+      const bounds = mesh.GetBounds(null, null, 0, null, 0, Tr2Model.scratch.bounds_0);
       if (!bounds) continue;
       found = true;
       vec3.min(min, min, bounds.min);
@@ -189,7 +192,7 @@ export class Tr2Model extends IRoot
       for (const mesh of this.meshes)
       {
         if (!mesh.GetDisplay()) continue;
-        const bounds = mesh.GetBounds();
+        const bounds = mesh.GetBounds(null, null, 0, null, 0, Tr2Model.scratch.bounds_0);
         if (bounds)
         {
           vec3.add(vec3_2, bounds.min, bounds.max);

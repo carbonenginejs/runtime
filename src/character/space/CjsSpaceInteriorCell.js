@@ -78,7 +78,8 @@ export class CjsSpaceInteriorCell extends EveChildContainer
     set_0: { resolutionX: 0, resolutionY: 0, resolutionZ: 0, transform: mat4.create(), shData: null },
     corners_0: new Int32Array(6),
     probes_0: new Int32Array(8),
-    weights_0: new Float32Array(8)
+    weights_0: new Float32Array(8),
+    bounds_0: { min: vec3.create(), max: vec3.create() }
   };
 
   /**
@@ -368,7 +369,7 @@ export class CjsSpaceInteriorCell extends EveChildContainer
     {
       const mesh = objects[i].mesh;
       if (mesh === null) continue;
-      const bounds = mesh.GetBounds();
+      const bounds = mesh.GetBounds(null, null, 0, null, 0, scratch.bounds_0);
       if (bounds === null) continue;
 
       // Carbon (row-vector): static local * cell local - the static's transform first.
