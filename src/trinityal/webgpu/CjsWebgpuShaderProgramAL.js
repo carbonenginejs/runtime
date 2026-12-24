@@ -83,6 +83,12 @@ export class CjsWebgpuShaderProgramAL
   /** m_shaders, in the order given. */
   _shaders = [];
 
+  /**
+   * The linked shader of each stage, by `ShaderType`, or null: Metal's per-stage `m_vertexFunction`,
+   * `m_fragmentFunction` and `m_computeFunction` (Tr2ShaderProgramALMetal.h:44-46), filled at Create.
+   */
+  _shadersByType = new Array(ShaderType.SHADER_TYPE_COUNT).fill(null); // alloc: one slot per stage, refilled by Create
+
   /** The program's register map, built from its shaders; empty until created and after destruction. */
   _registerMap = new Tr2RegisterMapAL();
 
@@ -266,6 +272,7 @@ export class CjsWebgpuShaderProgramAL
     this._bindGroupLayouts = bindGroupLayouts;
     this._bindings = bindings;
     this._shaders = shaders.slice();
+    for (let i = 0; i < shaders.length; i++) this._shadersByType[shaders[i].GetType()] = shaders[i];
     this._registerMap = new Tr2RegisterMapAL({ shaders });
     const vertexShader = shaders.find(shader => shader.GetType() === ShaderType.VERTEX_SHADER);
     this._inputs = vertexShader ? vertexShader.GetInputs() : [];
@@ -396,14 +403,15 @@ export class CjsWebgpuShaderProgramAL
   }
 
   /**
-   * The module for one stage, or null when the program has no such stage.
+   * The module for one stage, or null when the program has no such stage. The stage's shader was found at Create,
+   * as Metal keeps one function per stage; its module is read now.
    *
    * @param {*} type The stage to find.
    * @returns {GPUShaderModule|null} Its module.
    */
   GetModuleFor(type)
   {
-    const shader = this._shaders.find(candidate => candidate.GetType() === type);
+    const shader = this._shadersByType[type];
 
     return shader ? shader.GetModule() : null;
   }
@@ -421,6 +429,7 @@ export class CjsWebgpuShaderProgramAL
     this._renderContext = null;
     // Layout objects have no destroy(); dropping the references releases them.
     this._shaders = [];
+    this._shadersByType.fill(null);
     this._registerMap = new Tr2RegisterMapAL();
     this._bindings = [];
     this._bindGroupLayouts = [];

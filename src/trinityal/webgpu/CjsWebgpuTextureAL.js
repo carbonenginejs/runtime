@@ -71,6 +71,9 @@ function ViewKey(viewDimension, srgb, depth)
   return keys[(srgb ? 1 : 0) + (depth ? 2 : 0)];
 }
 
+/** Each `GPUTextureViewDimension`'s index into a texture's `_sampledViews` and `_storageViews`. */
+const VIEW_DIMENSION_INDEX = Object.freeze({ "1d": 0, "2d": 1, "2d-array": 2, "cube": 3, "cube-array": 4, "3d": 5 });
+
 /** Carbon texture type to WebGPU's view dimension for the texture as a whole. */
 const VIEW_DIMENSION_OF_TYPE = Object.freeze({
   [TextureType.TEX_TYPE_2D]: "2d",
@@ -229,8 +232,20 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
   /** The sRGB sibling format, when the format has one and a view of it exists. */
   _srgbFormat = null;
 
+  /** Whether `_format` is one of the 32-bit float formats a filtered read needs `float32-filterable` for. */
+  _float32Format = false;
+
   /** Views by `dimension:colorSpace`, made on first request. */
   _views = new Map();
+
+  /**
+   * The views GetDeviceTextureView made, four per view dimension (`VIEW_DIMENSION_INDEX * 4`, plus 1 for sRGB and
+   * 2 for depth-only); each is in `_views` too.
+   */
+  _sampledViews = new Array(6 * 4).fill(null); // alloc: one slot per sampled view, emptied by _Reset
+
+  /** The views GetDeviceStorageView made, by view dimension (`VIEW_DIMENSION_INDEX`) and then mip; each is in `_views` too. */
+  _storageViews = [ [], [], [], [], [], [] ]; // alloc: one list per view dimension, replaced by _Reset
 
   /** The WebGPU device holder the texture was created on. */
   _webgpu = null;
@@ -380,6 +395,7 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
       ...(srgbFormat ? { viewFormats: [ srgbFormat ] } : {})
     });
     this._format = format;
+    this._float32Format = FLOAT32_FORMATS.has(format);
     this._srgbFormat = srgbFormat;
     this._unormSubstitute = al._utils.IsUnormSubstitute(desc.GetFormat());
     this._desc = desc;
@@ -560,8 +576,8 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
     const useShadow = this._sampledDepth && !direct;
     const useDepth = sampleType === "depth" || (this._sampledDepth && direct);
     const srgb = colorSpace !== 0 && this._srgbFormat !== null;
-    const key = ViewKey(viewDimension, srgb, useDepth);
-    let view = this._views.get(key) ?? null;
+    const slot = VIEW_DIMENSION_INDEX[viewDimension] * 4 + (srgb ? 1 : 0) + (useDepth ? 2 : 0);
+    let view = this._sampledViews[slot] ?? null;
 
     // A view this texture cannot give (a cube of a 2D texture: content binds
     // deathless_hangar_scene_02a_ref.dds, a 2D DXT5, as a scene cube map) is
@@ -574,7 +590,8 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
     if (useShadow && !this._depthShadow) this._CreateDepthShadow();
     const source = useShadow ? this._depthShadow.texture : this._texture;
     const format = useShadow ? "r32float" : this._format;
-    if (sampleType === "float" && FLOAT32_FORMATS.has(format)
+    // The shadow's r32float is a 32-bit float format; `_float32Format` answers FLOAT32_FORMATS for the texture's own.
+    if (sampleType === "float" && (useShadow || this._float32Format)
       && !this._webgpu.GetDevice().features.has("float32-filterable"))
     {
       throw new Error(`WebGPU filtered ${format} binding for "${this._name || "Tr2TextureAL"}" requires active float32-filterable. Enable webgpuFloat32Filterable before creating the next WebGPU device, subject to adapter support.`);
@@ -582,12 +599,14 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
 
     if (!view)
     {
+      const key = ViewKey(viewDimension, srgb, useDepth);
       view = source.createView({
         label: `${this._name || "Tr2TextureAL"} ${key}`,
         dimension: viewDimension,
         ...(useDepth ? { aspect: "depth-only" } : {}),
         ...(srgb ? { format: this._srgbFormat } : {})
       });
+      this._sampledViews[slot] = view;
       this._views.set(key, view);
       if (useShadow) DEPTH_SHADOW_VIEWS.set(view, this);
     }
@@ -611,17 +630,19 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
     // Only a texture created with UNORDERED_ACCESS carries STORAGE_BINDING.
     if (!this._texture || !HasFlag(this._gpuUsage, Tr2GpuUsage.UNORDERED_ACCESS)) return null;
 
-    const key = `storage:${viewDimension}:${mip}`;
-    let view = this._views.get(key) ?? null;
+    const views = this._storageViews[VIEW_DIMENSION_INDEX[viewDimension]];
+    let view = views[mip] ?? null;
 
     if (!view)
     {
+      const key = `storage:${viewDimension}:${mip}`;
       view = this._texture.createView({
         label: `${this._name || "Tr2TextureAL"} ${key}`,
         dimension: viewDimension,
         baseMipLevel: mip,
         mipLevelCount: 1
       });
+      views[mip] = view;
       this._views.set(key, view);
     }
 
@@ -1330,6 +1351,8 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
     this._texture = null;
     this._depthShadow = null;
     this._views = new Map();
+    this._sampledViews.fill(null);
+    this._storageViews = [ [], [], [], [], [], [] ]; // alloc: once per release of the texture
     this._mappedData = null;
     this._mappedRegion = null;
     this._writeBuffer = null;
@@ -1337,6 +1360,7 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
     this._mappedRange.size = 0;
     this._desc = null;
     this._format = null;
+    this._float32Format = false;
     this._srgbFormat = null;
     this._webgpu = null;
     this._al = null;

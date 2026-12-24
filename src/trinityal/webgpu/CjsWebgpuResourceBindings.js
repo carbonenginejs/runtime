@@ -22,6 +22,22 @@ import { ShaderType } from "#consts/render-context";
  */
 
 /**
+ * Reads the selected program's slot of one register space at a stage register, or null.
+ * @typedef {(stage: number, registerIndex: number) => BindingSlot|null} SlotReader
+ */
+
+/**
+ * One program's bind-group entries and what is fixed about its bindings, made at its first commit and kept while
+ * its bindings are the same list.
+ * @typedef {object} ProgramEntries
+ * @property {object[]} bindings The program's `GetBindings()` list these were made for.
+ * @property {Map<string, object>} entries The resolved resources keyed by `group:binding`, refilled by each commit.
+ * @property {Array<string|null>} keys Each binding's `group:binding` key, by binding index; null for a uniform.
+ * @property {Array<{buffer: object|null}|null>} records Each buffer binding's entry, by binding index, refilled by
+ *   each commit; null for the other bindings.
+ */
+
+/**
  * An empty slot, Carbon's Resource() or Sampler(): no type, and empty handles.
  * @returns {BindingSlot}
  */
@@ -30,11 +46,37 @@ function createSlot()
   return { type: 0, buffer: new Tr2BufferAL(), texture: new Tr2TextureAL(), sampler: new Tr2SamplerStateAL(), colorSpace: 0 };
 }
 
-const REGISTER_GROUPS = {
-  srv: { indices: "srvs", size: "srvCount" },
-  uav: { indices: "uavs", size: "uavCount" },
-  sampler: { indices: "samplers", size: "samplerCount" }
-};
+/**
+ * The slot at a dense index of one register space, made on its first set and kept.
+ * @param {Array<BindingSlot|undefined>} records The register space's slots.
+ * @param {number} index The dense index.
+ * @returns {BindingSlot}
+ */
+function SlotAt(records, index)
+{
+  let slot = records[index];
+  if (slot === undefined) records[index] = slot = createSlot(); // alloc: the register's slot, kept
+  return slot;
+}
+
+/**
+ * The entries of a program's bindings, with each binding's key and, for a buffer binding, the record its entry is.
+ * @param {object[]} bindings The program's bindings.
+ * @returns {ProgramEntries}
+ */
+function CreateProgramEntries(bindings)
+{
+  const keys = new Array(bindings.length).fill(null);
+  const records = new Array(bindings.length).fill(null);
+  for (let i = 0; i < bindings.length; ++i)
+  {
+    const binding = bindings[i];
+    if (binding.buffer && binding.buffer.type === "uniform") continue;
+    keys[i] = binding.group + ":" + binding.binding;
+    if (!binding.sampler && !binding.texture && !binding.storageTexture) records[i] = { buffer: null }; // alloc: the binding's entry, refilled by each commit
+  }
+  return { bindings, entries: new Map(), keys, records };
+}
 
 /** Maps each WebGPU visibility bit to its Carbon shader stage. */
 const STAGE_OF_VISIBILITY = [ ShaderType.VERTEX_SHADER, ShaderType.PIXEL_SHADER, ShaderType.COMPUTE_SHADER ];
@@ -44,15 +86,18 @@ const STAGE_OF_VISIBILITY = [ ShaderType.VERTEX_SHADER, ShaderType.PIXEL_SHADER,
  *
  * A binding two stages share was merged by the container because both read
  * the same register; whichever stage the material filled answers.
+ * @param {SlotReader} read Reads the binding's register space.
+ * @param {object} binding A program binding.
+ * @returns {BindingSlot|null} The first filled slot, or null.
  */
-function findBindingSlot(readSlot, kind, binding)
+function findBindingSlot(read, binding)
 {
   for (let i = 0; i < STAGE_OF_VISIBILITY.length; ++i)
   {
     if ((binding.visibility & (1 << i)) === 0) continue;
     const stage = STAGE_OF_VISIBILITY[i];
 
-    const slot = readSlot(kind, stage, binding.registerIndex);
+    const slot = read(stage, binding.registerIndex);
     if (slot && slot.type !== 0) return slot;
   }
 
@@ -70,16 +115,25 @@ function AttachedDepth(renderContext)
   return depth ? depth.TrinityALImpl_GetObject() : null;
 }
 
-/** Resolves a reflected WebGPU binding through its Carbon stage and register. */
-function resolveBinding(readSlot, binding, renderContext, storage)
+/**
+ * Resolves a reflected WebGPU binding through its Carbon stage and register.
+ * @param {CjsWebgpuResourceBindings} bindings The bindings whose slots are read.
+ * @param {object} binding A program binding.
+ * @param {{buffer: object|null}|null} record The binding's entry record, for a buffer binding.
+ * @param {object|null} depth The depth texture attached when the commit runs (AttachedDepth).
+ * @param {object} renderContext Supplies typed dummy resources.
+ * @param {{written: Set, dummies: number}} storage The writable views and storage dummies handed out.
+ * @returns {object} The resource.
+ */
+function resolveBinding(bindings, binding, record, depth, renderContext, storage)
 {
   if (binding.sampler)
   {
-    const slot = findBindingSlot(readSlot, "sampler", binding);
+    const slot = findBindingSlot(bindings._readSampler, binding);
     // Metal's Tr2ResourceBindings::Sampler holds the state by value; Commit
     // reads its implementation (Tr2ResourceBindingsMetal.h/.mm).
     // The null sampler takes the backend dummy.
-    const state = slot !== null && slot.type === 1 && slot.sampler && slot.sampler.IsValid() ? slot.sampler.TrinityALImpl_GetObject() : null;
+    const state = slot !== null && slot.type === 1 && slot.sampler.IsValid() ? slot.sampler.TrinityALImpl_GetObject() : null;
     const sampler = state ? state.GetSampler() : null;
 
     return sampler ?? renderContext.GetDummySampler(binding.sampler.type);
@@ -87,12 +141,12 @@ function resolveBinding(readSlot, binding, renderContext, storage)
 
   if (binding.texture)
   {
-    const slot = findBindingSlot(readSlot, "srv", binding);
+    const slot = findBindingSlot(bindings._readSrv, binding);
     const texture = slot !== null && slot.type === 2 ? slot.texture : null;
     const dimension = binding.texture.viewDimension ?? "2d";
     const implementation = texture && texture.IsValid() ? texture.TrinityALImpl_GetObject() : null;
     const view = implementation
-      ? implementation.GetDeviceTextureView(dimension, slot.colorSpace, binding.texture.sampleType, implementation === AttachedDepth(renderContext))
+      ? implementation.GetDeviceTextureView(dimension, slot.colorSpace, binding.texture.sampleType, implementation === depth)
       : null;
 
     return view ?? renderContext.GetDummyTexture(dimension, binding.texture.sampleType);
@@ -110,7 +164,7 @@ function resolveBinding(readSlot, binding, renderContext, storage)
   // subresource's identity.
   if (binding.storageTexture)
   {
-    const slot = findBindingSlot(readSlot, "uav", binding);
+    const slot = findBindingSlot(bindings._readUav, binding);
     const texture = slot !== null && slot.type === 2 ? slot.texture : null;
     const storageTexture = binding.storageTexture;
     const view = texture && texture.IsValid()
@@ -128,69 +182,59 @@ function resolveBinding(readSlot, binding, renderContext, storage)
   }
 
   // The shader's own constants, which its program holds (CjsWebgpuShaderProgramAL.Create).
-  if (binding.deviceBuffer) return { buffer: binding.deviceBuffer };
+  if (binding.deviceBuffer)
+  {
+    record.buffer = binding.deviceBuffer;
+    return record;
+  }
 
   // A storage buffer: read-only ones are SRVs, writable ones UAVs.
-  const kind = binding.buffer.type === "storage" ? "uav" : "srv";
-  const slot = findBindingSlot(readSlot, kind, binding);
+  const slot = findBindingSlot(binding.buffer.type === "storage" ? bindings._readUav : bindings._readSrv, binding);
   const resource = slot !== null && slot.type === 1 ? slot.buffer : null;
   const buffer = resource && resource.IsValid() ? resource.TrinityALImpl_GetObject().GetDeviceBuffer() : null;
 
-  return { buffer: buffer ?? renderContext.GetNullBuffer(binding.buffer.minBindingSize ?? 16, "STORAGE") };
-}
-
-// Each binding's `group:binding` entry key, made once per binding.
-const BINDING_KEYS = new WeakMap();
-
-/**
- * A binding's entry key.
- * @param {object} binding A program binding.
- * @returns {string} `group:binding`.
- */
-function BindingKey(binding)
-{
-  let key = BINDING_KEYS.get(binding);
-  if (key === undefined) BINDING_KEYS.set(binding, key = binding.group + ":" + binding.binding);
-  return key;
+  record.buffer = buffer ?? renderContext.GetNullBuffer(binding.buffer.minBindingSize ?? 16, "STORAGE");
+  return record;
 }
 
 /**
  * Resolves the active program’s non-uniform resources into WebGPU entries.
- * @param {object} program The backend shader program.
- * @param {Function} readSlot Reads a logical resource or sampler slot.
+ * @param {CjsWebgpuResourceBindings} bindings The bindings whose slots are read.
  * @param {object} renderContext Supplies typed dummy resources.
- * @param {Map<string, object>} entries Receives the resources; one holding only this program's keys is overwritten in place.
+ * @param {ProgramEntries} programEntries The program's entries, overwritten in place.
  * @param {{written: Set, dummies: number}} storage The writable views and storage dummies handed out, reset here.
+ * @param {object|null} depth The depth texture attached when the commit runs (AttachedDepth).
  * @returns {Map<string, object>} Resources keyed by group and binding.
  */
-export function resolveWebgpuBindings(program, readSlot, renderContext, entries, storage)
+export function resolveWebgpuBindings(bindings, renderContext, programEntries, storage, depth)
 {
   if (storage.written.size) storage.written.clear();
   storage.dummies = 0;
-  const bindings = program.GetBindings();
-  for (let i = 0; i < bindings.length; ++i)
+  const list = programEntries.bindings, keys = programEntries.keys, records = programEntries.records;
+  const entries = programEntries.entries;
+  for (let i = 0; i < list.length; ++i)
   {
-    const binding = bindings[i];
-    if (binding.buffer && binding.buffer.type === "uniform") continue;
-    entries.set(BindingKey(binding), resolveBinding(readSlot, binding, renderContext, storage));
+    const key = keys[i];
+    if (key === null) continue;
+    entries.set(key, resolveBinding(bindings, list[i], records[i], depth, renderContext, storage));
   }
   return entries;
 }
 
 /**
  * Reads the pixel sampler registers used by emulated addressing into `modes`, zeroing the rest of it.
- * @param {Function} readSlot Reads a logical sampler slot.
+ * @param {SlotReader} readSampler Reads a logical sampler slot.
  * @param {number} registerCount The number of registers covered.
  * @param {Float32Array} modes Receives U, V and W per register, packed as vec4 rows; at least `registerCount * 4` long.
  * @returns {Float32Array} `modes`.
  */
-export function getWebgpuAddressModes(readSlot, registerCount, modes)
+export function getWebgpuAddressModes(readSampler, registerCount, modes)
 {
   modes.fill(0);
   for (let registerIndex = 0; registerIndex < registerCount; registerIndex += 1)
   {
-    const slot = readSlot("sampler", ShaderType.PIXEL_SHADER, registerIndex);
-    const state = slot && slot.type === 1 && slot.sampler && slot.sampler.IsValid() ? slot.sampler.TrinityALImpl_GetObject() : null;
+    const slot = readSampler(ShaderType.PIXEL_SHADER, registerIndex);
+    const state = slot && slot.type === 1 && slot.sampler.IsValid() ? slot.sampler.TrinityALImpl_GetObject() : null;
     const description = state ? state.GetDescription() : null;
     if (!description) continue;
     const offset = registerIndex * 4;
@@ -233,25 +277,44 @@ export class CjsWebgpuResourceBindings
   _entriesDepth = null;
 
   /**
-   * Each program's entries map, overwritten by every commit for it: a program's keys never change, so its map is
+   * Each program's entries, overwritten by every commit for it: a program's keys never change, so its map is
    * refilled in place rather than made for every batch.
+   * @type {WeakMap<CjsWebgpuShaderProgramAL, ProgramEntries>}
    */
   _entryMaps = new WeakMap();
+
+  /**
+   * The selected program's entries, looked up when the program is selected; null until its first commit.
+   * @type {ProgramEntries|null}
+   */
+  _programEntries = null;
 
   /** The writable views and storage dummies a commit has handed out, reset by each. */
   _resolveStorage = { written: new Set(), dummies: 0 };
 
   /**
-   * Reads the slot at a stage register of the selected program, in one register space.
-   * @type {(kind: "srv"|"uav"|"sampler", stage: number, registerIndex: number) => BindingSlot|null}
+   * Reads the shader-resource slot at a stage register of the selected program.
+   * @type {SlotReader}
    */
-  _readSlot = (kind, stage, registerIndex) => this._records[kind][this._SlotIndex(kind, stage, registerIndex)] ?? null;
+  _readSrv = (stage, registerIndex) => this._records.srv[this._GetSrvSlot(stage, registerIndex)] ?? null;
+
+  /**
+   * Reads the unordered-access slot at a stage register of the selected program.
+   * @type {SlotReader}
+   */
+  _readUav = (stage, registerIndex) => this._records.uav[this._GetUavSlot(stage, registerIndex)] ?? null;
+
+  /**
+   * Reads the sampler slot at a stage register of the selected program.
+   * @type {SlotReader}
+   */
+  _readSampler = (stage, registerIndex) => this._records.sampler[this._GetSamplerSlot(stage, registerIndex)] ?? null;
 
   /**
    * Selects the program whose register map places the following bindings, and
    * drops what was set for the previous one.
    * Carbon: Tr2ResourceBindings::SetProgram (Tr2ResourceBindingsMetal.mm:35-44).
-   * @implemented
+   * @adapted also looks up the program's kept entries, so a commit does not.
    * @param {CjsWebgpuShaderProgramAL|null} program The program, or null.
    * @returns {void}
    */
@@ -260,6 +323,7 @@ export class CjsWebgpuResourceBindings
     if (program === this._program) return;
     this.Reset();
     this._program = program;
+    this._programEntries = program === null ? null : this._entryMaps.get(program) ?? null;
   }
 
   /**
@@ -347,26 +411,57 @@ export class CjsWebgpuResourceBindings
   }
 
   /**
-   * Finds the dense slot of a stage register in the selected program's
-   * register map, as each of Carbon's Get*Slot does (Tr2ResourceBindingsMetal.mm:77-117).
-   * @adapted One lookup serves the three register spaces, named by `kind`.
-   * @param {"srv"|"uav"|"sampler"} kind The register space.
+   * The dense shader-resource slot of a stage register in the selected program's register map: the lookup in
+   * Carbon's GetSrvSlot (Tr2ResourceBindingsMetal.mm:77-89).
+   * @adapted Returns the index, -1 where the program does not use the register; the setters make GetSrvSlot's
+   *   program test and BeginBatch themselves, so Commit's reads use the same lookup.
    * @param {number} stage The `ShaderType` stage.
    * @param {number} registerIndex The register in that stage.
-   * @returns {number} The slot, or -1 where the program does not use the register.
+   * @returns {number} The slot, or -1.
    */
-  _SlotIndex(kind, stage, registerIndex)
+  _GetSrvSlot(stage, registerIndex)
   {
-    const group = REGISTER_GROUPS[kind];
     const map = this._program.GetRegisterMap();
-    const index = map[group.indices][stage][registerIndex];
-    return index < map[group.size] ? index : -1;
+    const index = map.srvs[stage][registerIndex];
+    return index < map.srvCount ? index : -1;
+  }
+
+  /**
+   * The dense unordered-access slot of a stage register in the selected program's register map: the lookup in
+   * Carbon's GetUavSlot (Tr2ResourceBindingsMetal.mm:91-103).
+   * @adapted Returns the index, -1 where the program does not use the register; the setters make GetUavSlot's
+   *   program test and BeginBatch themselves, so Commit's reads use the same lookup.
+   * @param {number} stage The `ShaderType` stage.
+   * @param {number} registerIndex The register in that stage.
+   * @returns {number} The slot, or -1.
+   */
+  _GetUavSlot(stage, registerIndex)
+  {
+    const map = this._program.GetRegisterMap();
+    const index = map.uavs[stage][registerIndex];
+    return index < map.uavCount ? index : -1;
+  }
+
+  /**
+   * The dense sampler slot of a stage register in the selected program's register map: the lookup in Carbon's
+   * GetSamplerSlot (Tr2ResourceBindingsMetal.mm:105-117).
+   * @adapted Returns the index, -1 where the program does not use the register; the setters make GetSamplerSlot's
+   *   program test and BeginBatch themselves, so Commit's reads use the same lookup.
+   * @param {number} stage The `ShaderType` stage.
+   * @param {number} registerIndex The register in that stage.
+   * @returns {number} The slot, or -1.
+   */
+  _GetSamplerSlot(stage, registerIndex)
+  {
+    const map = this._program.GetRegisterMap();
+    const index = map.samplers[stage][registerIndex];
+    return index < map.samplerCount ? index : -1;
   }
 
   /**
    * Sets a buffer shader resource at a stage register.
    * Carbon: Tr2ResourceBindings::SetSrv (Tr2ResourceBindingsMetal.mm:119-132).
-   * @adapted Named overload; the handle is copied explicitly.
+   * @adapted Named overload; the handle is copied explicitly, and the colour-space word is zeroed.
    * @param {number} stage The `ShaderType` stage.
    * @param {number} registerIndex The register in that stage.
    * @param {Tr2BufferAL|null} buffer The buffer.
@@ -374,7 +469,19 @@ export class CjsWebgpuResourceBindings
    */
   SetSrv__BufferAL(stage, registerIndex, buffer)
   {
-    return this._Set("srv", stage, registerIndex, buffer, "buffer", 1, 0);
+    if (!isValidRegister(stage, registerIndex)) return ALResult.E_INVALIDARG;
+    if (!this._program) return ALResult.S_OK;
+    this._BeginBatch();
+    const index = this._GetSrvSlot(stage, registerIndex);
+    if (index < 0) return ALResult.S_OK;
+
+    const slot = SlotAt(this._records.srv, index);
+    slot.type = 1;
+    if (buffer) slot.buffer.Assign(buffer);
+    else slot.buffer.Destroy();
+    slot.texture.Destroy();
+    slot.colorSpace = 0;
+    return ALResult.S_OK;
   }
 
   /**
@@ -389,13 +496,25 @@ export class CjsWebgpuResourceBindings
    */
   SetSrv__TextureAL(stage, registerIndex, texture, colorSpace = 0)
   {
-    return this._Set("srv", stage, registerIndex, texture, "texture", 2, colorSpace);
+    if (!isValidRegister(stage, registerIndex)) return ALResult.E_INVALIDARG;
+    if (!this._program) return ALResult.S_OK;
+    this._BeginBatch();
+    const index = this._GetSrvSlot(stage, registerIndex);
+    if (index < 0) return ALResult.S_OK;
+
+    const slot = SlotAt(this._records.srv, index);
+    slot.type = 2;
+    if (texture) slot.texture.Assign(texture);
+    else slot.texture.Destroy();
+    slot.buffer.Destroy();
+    slot.colorSpace = colorSpace;
+    return ALResult.S_OK;
   }
 
   /**
    * Sets a buffer unordered-access view at a stage register.
    * Carbon: Tr2ResourceBindings::SetUav (Tr2ResourceBindingsMetal.mm:150-163).
-   * @adapted Named overload; the handle is copied explicitly.
+   * @adapted Named overload; the handle is copied explicitly, and the mip word is zeroed.
    * @param {number} stage The `ShaderType` stage.
    * @param {number} registerIndex The register in that stage.
    * @param {Tr2BufferAL|null} buffer The buffer.
@@ -403,13 +522,26 @@ export class CjsWebgpuResourceBindings
    */
   SetUav__BufferAL(stage, registerIndex, buffer)
   {
-    return this._Set("uav", stage, registerIndex, buffer, "buffer", 1, 0);
+    if (!isValidRegister(stage, registerIndex)) return ALResult.E_INVALIDARG;
+    if (!this._program) return ALResult.S_OK;
+    this._BeginBatch();
+    const index = this._GetUavSlot(stage, registerIndex);
+    if (index < 0) return ALResult.S_OK;
+
+    const slot = SlotAt(this._records.uav, index);
+    slot.type = 1;
+    if (buffer) slot.buffer.Assign(buffer);
+    else slot.buffer.Destroy();
+    slot.texture.Destroy();
+    slot.colorSpace = 0;
+    return ALResult.S_OK;
   }
 
   /**
    * Sets a texture mip unordered-access view at a stage register.
    * Carbon: Tr2ResourceBindings::SetUav (Tr2ResourceBindingsMetal.mm:165-179).
-   * @adapted Named overload; the handle is copied explicitly.
+   * @adapted Named overload; the handle is copied explicitly, and the mip is held in the colour-space word, as
+   *   Metal's Resource union holds it.
    * @param {number} stage The `ShaderType` stage.
    * @param {number} registerIndex The register in that stage.
    * @param {Tr2TextureAL|null} texture The texture.
@@ -418,7 +550,19 @@ export class CjsWebgpuResourceBindings
    */
   SetUav__TextureAL(stage, registerIndex, texture, mip = 0)
   {
-    return this._Set("uav", stage, registerIndex, texture, "texture", 2, mip);
+    if (!isValidRegister(stage, registerIndex)) return ALResult.E_INVALIDARG;
+    if (!this._program) return ALResult.S_OK;
+    this._BeginBatch();
+    const index = this._GetUavSlot(stage, registerIndex);
+    if (index < 0) return ALResult.S_OK;
+
+    const slot = SlotAt(this._records.uav, index);
+    slot.type = 2;
+    if (texture) slot.texture.Assign(texture);
+    else slot.texture.Destroy();
+    slot.buffer.Destroy();
+    slot.colorSpace = mip;
+    return ALResult.S_OK;
   }
 
   /**
@@ -466,7 +610,8 @@ export class CjsWebgpuResourceBindings
   /**
    * Sets a sampler at a stage register.
    * Carbon: Tr2ResourceBindings::SetSampler (Tr2ResourceBindingsMetal.mm:209-221).
-   * @adapted The handle is copied explicitly.
+   * @adapted The handle is copied explicitly, and the slot's colour-space word is zeroed: one slot shape serves the
+   *   three register spaces.
    * @param {number} stage The `ShaderType` stage.
    * @param {number} registerIndex The register in that stage.
    * @param {Tr2SamplerStateAL|null} sampler The sampler state.
@@ -474,44 +619,17 @@ export class CjsWebgpuResourceBindings
    */
   SetSampler(stage, registerIndex, sampler)
   {
-    return this._Set("sampler", stage, registerIndex, sampler, "sampler", 1, 0);
-  }
-
-  /**
-   * Writes a slot; a register the program does not use, or no selected
-   * program, writes nothing, as each Get*Slot's null does
-   * (Tr2ResourceBindingsMetal.mm:77-117).
-   * @adapted Every setter shares one body.
-   * @param {"srv"|"uav"|"sampler"} kind The register space.
-   * @param {number} stage The `ShaderType` stage.
-   * @param {number} registerIndex The register in that stage.
-   * @param {Tr2BufferAL|Tr2TextureAL|Tr2SamplerStateAL|null} value The handle; null empties the slot's handle.
-   * @param {"buffer"|"texture"|"sampler"} field The slot field the value is assigned to.
-   * @param {number} type The slot's Carbon `Type`.
-   * @param {number} viewParameter An SRV's `Tr2ColorSpace`, or a UAV's mip.
-   * @returns {number} `E_INVALIDARG` for a register out of range, otherwise `S_OK`.
-   */
-  _Set(kind, stage, registerIndex, value, field, type, viewParameter)
-  {
-    stage >>>= 0;
-    registerIndex >>>= 0;
     if (!isValidRegister(stage, registerIndex)) return ALResult.E_INVALIDARG;
     if (!this._program) return ALResult.S_OK;
     this._BeginBatch();
-    const index = this._SlotIndex(kind, stage, registerIndex);
+    const index = this._GetSamplerSlot(stage, registerIndex);
     if (index < 0) return ALResult.S_OK;
 
-    const records = this._records[kind];
-    let slot = records[index];
-    if (slot === undefined) records[index] = slot = createSlot(); // alloc: the register's slot, kept
-    // Carbon assigns the slot's handle of the value's kind and resets the other (Tr2ResourceBindingsMetal.mm:119-179).
-    if (value) slot[field].Assign(value);
-    else slot[field].Destroy();
-    if (field === "buffer") slot.texture.Destroy();
-    else if (field === "texture") slot.buffer.Destroy();
-    slot.type = type;
-    // Metal’s Resource union holds SRV color space or UAV mip.
-    slot.colorSpace = viewParameter;
+    const slot = SlotAt(this._records.sampler, index);
+    slot.type = 1;
+    if (sampler) slot.sampler.Assign(sampler);
+    else slot.sampler.Destroy();
+    slot.colorSpace = 0;
     return ALResult.S_OK;
   }
 
@@ -530,9 +648,14 @@ export class CjsWebgpuResourceBindings
     const depth = AttachedDepth(renderContext);
     if (!this._entries || this._entriesDepth !== depth)
     {
-      let entries = this._entryMaps.get(this._program);
-      if (entries === undefined) this._entryMaps.set(this._program, entries = new Map());
-      this._entries = resolveWebgpuBindings(this._program, this._readSlot, renderContext, entries, this._resolveStorage);
+      const bindings = this._program.GetBindings();
+      let programEntries = this._programEntries;
+      if (programEntries === null || programEntries.bindings !== bindings)
+      {
+        this._programEntries = programEntries = CreateProgramEntries(bindings);
+        this._entryMaps.set(this._program, programEntries);
+      }
+      this._entries = resolveWebgpuBindings(this, renderContext, programEntries, this._resolveStorage, depth);
       this._entriesDepth = depth;
     }
     return ALResult.S_OK;
@@ -555,7 +678,7 @@ export class CjsWebgpuResourceBindings
    */
   GetAddressModes(registerCount, modes)
   {
-    return getWebgpuAddressModes(this._readSlot, registerCount, modes);
+    return getWebgpuAddressModes(this._readSampler, registerCount, modes);
   }
 }
 

@@ -83,6 +83,9 @@ export const EncoderType = Object.freeze({
  */
 export const DEPTH_WRITING_PIPELINES = new WeakSet();
 
+/** The dynamic offsets a compute dispatch passes for a group that has none; never written. */
+const NO_DYNAMIC_OFFSETS = []; // alloc: one empty list, made once
+
 
 /**
  * Owns the encoder lifetime for one frame, as Carbon's `MetalWorkQueue` does.
@@ -720,9 +723,11 @@ export class CjsWebgpuWorkQueue
 
     pass.setPipeline(this._pending.computePipeline);
 
-    for (const [ index, entry ] of this._pending.bindGroups.entries())
+    const groups = this._pending.bindGroups;
+    for (let index = 0; index < groups.length; index++)
     {
-      if (entry) pass.setBindGroup(index, entry.bindGroup, entry.dynamicOffsets ?? []);
+      const entry = groups[index];
+      if (entry) pass.setBindGroup(index, entry.bindGroup, entry.dynamicOffsets ?? NO_DYNAMIC_OFFSETS);
     }
 
     return pass;
