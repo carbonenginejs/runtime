@@ -116,7 +116,7 @@ test('source provenance selects CMF exact versus Granny prefix picking names',t=
 
 test('ordinary, solid and dedicated picking batches issue native indexed ranges through AL',t=>{
  const {context,draws,effect}=setup(t,()=>geometry([mesh('picking'),mesh('visible',10)])),p=make();p.effect=p.pickEffect=effect;
- const pod=p.GetPerObjectData({Alloc:name=>RawData.create(name)});
+ const pod=p.GetPerObjectData({Allocate:Constructor=>new Constructor(),Alloc:name=>RawData.create(name)});
  const wire=batches(p,OPAQUE,pod)[0];assert.equal(wire.topology,Topology.TOP_LINES);context.RenderBatches({GetBatches:()=>[wire]});
  p.renderSolid=true;const solid=batches(p,OPAQUE,pod)[0];assert.equal(solid.topology,Topology.TOP_TRIANGLES);context.RenderBatches({GetBatches:()=>[solid]});
  const pick=batches(p,PICKING,pod)[0];context.RenderBatches({GetBatches:()=>[pick]});
@@ -132,11 +132,12 @@ test('base transforms, bounds, sort and per-object bytes match nontrivial native
  for(const name of ['GetViewTransform','GetViewPosition','GetFieldOfView'])t.mock.method(Tr2Renderer,name,context[name]);
  p.scaleByDistanceToView=true;p.UpdateTransform(context);assert.equal(p.scale,2);near(p.worldTransform,[0,4,0,0,-6,0,0,0,0,0,8,0,5,6,7,1]);
  near(p.GetBoundingSphere(vec4.create()),[-7,10,31,4]);assert.ok(Math.abs(p.GetSortValue(context)-(Math.hypot(12,-4,-10)-4))<1e-5);
- const pod=p.GetPerObjectData({Alloc:name=>RawData.create(name)}),transposed=mat4.transpose(mat4.create(),p.worldTransform);
+ const pod=p.GetPerObjectData({Allocate:Constructor=>new Constructor(),Alloc:name=>RawData.create(name)}),transposed=mat4.transpose(mat4.create(),p.worldTransform);
  near(pod.vs.Get('WorldMat'),transposed);near(pod.ps.Get('WorldMat'),transposed);assert.equal(pod.vs.GetData().length,16);assert.equal(pod.ps.GetData().length,16);
  mat4.fromZRotation(view,.4);p.viewOriented=true;p.UpdateTransform(context);
  near(p.worldTransform,[2*view[0],2*view[4],2*view[8],0,2*view[1],2*view[5],2*view[9],0,2*view[2],2*view[6],2*view[10],0,5,6,7,1]);
- assert.equal(p.GetPerObjectData({Alloc:()=>null}),null);
+ // Carbon takes the object from the accumulator (cpp:89); a pool lease cannot fail, so no null arm is ported.
+ let leased=null;assert.equal(p.GetPerObjectData({Allocate:Constructor=>(leased=new Constructor()),Alloc:name=>RawData.create(name)}),leased);
  p.scaleByDistanceToView=false;p.viewOriented=false;p.UpdateTransform(context);near(p.worldTransform,p.localTransform);assert.equal(p.GetWorldTransform(),p.worldTransform);assert.equal(p.GetID(9),p);assert.equal(p.HasTransparentBatches(),true);
  for(const Type of [Tr2LineSet,Tr2SolidSet]){const sibling=new Type();sibling.localTransform[12]=7;sibling.UpdateTransform(context);assert.equal(sibling.worldTransform[12],7);assert.equal(sibling.HasTransparentBatches(),true);sibling.Destruct();}
 });

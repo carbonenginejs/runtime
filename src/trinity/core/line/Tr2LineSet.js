@@ -318,9 +318,10 @@ export class Tr2LineSet extends IInitialize
    * Packs Carbon's native vertex records into mapped AL storage instead of memcpy.
    *
    * @returns {boolean} False when a declaration or buffer cannot be created or mapped.
-   * @adapted JavaScript has no memcpy of structs: vertices are packed field by field into the mapped buffer, and the
-   *   buffers' Create takes a description object. ComputeBoundingSphere runs over the mapped vertices, after the
-   *   copy, where Carbon runs it over the line records before mapping
+   * @adapted JavaScript has no memcpy of structs and holds the lines as objects, not one float array: vertices are
+   *   packed field by field into the mapped buffer, and ComputeBoundingSphere reads those packed float32 vertices
+   *   after the copy, where Carbon reads the line records before mapping (same values; a failed map leaves the sphere
+   *   unchanged in both). The buffers' Create takes a description object
    * @carbon
    */
   _OnPrepareResources()

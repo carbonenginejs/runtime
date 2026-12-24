@@ -224,27 +224,24 @@ export class Tr2PrimitiveSet extends ITr2Renderable
   }
 
   /**
-   * Both cpp-local native structs contain exactly one WorldMat (cpp:93-114).
+   * Carbon Tr2PrimitiveSet::GetPerObjectData (cpp:87-107): a Tr2PerObjectDataStandard from the accumulator, whose
+   * vertex and pixel buffers each get the transposed world matrix. Both cpp-local structs hold exactly one WorldMat
+   * (cpp:10-18), the shape of the EvePerObjectVSData and EvePerObjectPSData layouts.
    *
-   * @param {ITriRenderBatchAccumulator} accumulator The accumulator the vertex and pixel records are leased from.
-   * @returns {Tr2PerObjectDataStandard|null} The data with `WorldMat` set in both records, or null when a lease fails.
-   * @adapted JavaScript has no structs to copy: the two records are leased by layout name and WorldMat is set on each.
-   *   The Tr2PerObjectDataStandard is constructed directly where Carbon allocates it from the accumulator, so null is
-   *   answered when a record lease fails where Carbon answers it when that allocation fails
+   * @param {ITriRenderBatchAccumulator} accumulator The accumulator the object and its records are leased from.
+   * @returns {Tr2PerObjectDataStandard} The data with `WorldMat` set in both records.
+   * @adapted JavaScript has no structs to copy: the two records are leased by layout name with the object and WorldMat
+   *   is set on each; a pool lease cannot fail, so Carbon's null answer for a failed allocation is absent
    * @carbon
    */
   GetPerObjectData(accumulator)
   {
-    // These existing layouts have the identical native single-matrix shape.
-    const vs = accumulator.Alloc("EvePerObjectVSData");
-    if (!vs) return null;
-    const ps = accumulator.Alloc("EvePerObjectPSData");
-    if (!ps) return null;
-    const data = new Tr2PerObjectDataStandard();
-    data.vs = vs;
-    data.ps = ps;
+    const data = Tr2PerObjectDataStandard.alloc(accumulator, "EvePerObjectVSData", "EvePerObjectPSData");
+
+    // column_major for shaders (cpp:99-101): SetAndTranspose is Carbon's Transpose( m_worldTransform ).
     data.vs.SetAndTranspose("WorldMat", this.worldTransform);
     data.ps.SetAndTranspose("WorldMat", this.worldTransform);
+
     return data;
   }
 
