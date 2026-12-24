@@ -922,9 +922,9 @@ export class Tr2SkinnedObject extends IRoot
    *   animation transforms (cpp:134,263-268). After the palette it hands each
    *   garment the pose, as at trinity dbc510a98~1 (Tr2SkinnedObject.cpp:361-398).
    *   The render rig's names are made again when the skeleton's joints change, where Carbon makes them again only on a
-   *   changed joint count (cpp:165-175). A bone list that is not the cached one is new, as Carbon compares the pointer
-   *   (cpp:196-201), and the mapping is rebuilt only when the rig changes, the count changes or binding it again changes
-   *   it.
+   *   changed joint count (CE-475, marked at the site). A bone list that is not the cached one is new, as Carbon
+   *   compares the pointer (cpp:196-201), and the mapping is rebuilt only when the rig changes, the count changes or
+   *   binding it again changes it.
    * @param {number} [time=0] Blue time in ticks.
    * @param {CjsCharacterClothScene|null} [clothScene=null] The cloth scene a garment not in one enters.
    * @carbon
@@ -955,7 +955,10 @@ export class Tr2SkinnedObject extends IRoot
       }
       else
       {
-        // cpp:160-187: the render rig's names, kept; an empty skeleton has one missing bone.
+        // The render rig's names, kept (cpp:160-193); an empty skeleton has one missing bone (cpp:179-189).
+        // Fix (Tr2SkinnedObject.cpp:166-177; Carbon known defect CE-475): Carbon makes the names again only when the
+        // joint count changes, so a skeleton swapped for one of the same count keeps the old names and maps its bones
+        // wrongly; they are made again whenever the skeleton's joints change.
         if (renderJoints !== this._renderRigJoints)
         {
           this._renderRigJoints = renderJoints;
