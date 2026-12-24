@@ -93,39 +93,58 @@ export class Tr2ImageRes extends BlueAsyncRes
   }
 
   /**
-   * Carbon GetPixelColor (Tr2ImageRes.cpp:72-108): the pixel as a colour,
-   * BGRA or BGRX only. A BGRX pixel reports alpha 1.
+   * Carbon GetPixelColor (Tr2ImageRes.cpp:92-136): the pixel as a colour, BGRA or BGRX only. Transparent black for an
+   * invalid bitmap, another format or a pixel outside the image; with no raw data, transparent black for BGRA and
+   * opaque black for BGRX. A BGRX pixel reports alpha 1.
    *
-   * adapted: Carbon returns a `Color`; this returns `{r, g, b, a}` in 0..1,
-   * the shape `HostBitmap.GetPixel` already answers in.
-   *
-   * @adapted no raw pixel pointer: reads through HostBitmap.GetPixel and returns {r, g, b, a} in 0..1 for Carbon's
-   *   Color; whatever GetPixel refuses is transparent, so Carbon's answer of alpha 1 for a BGRX bitmap with no raw data
-   *   is absent, a bitmap that is not 2D is transparent, and negative coordinates are not tested here; x and y default
-   *   to 0
+   * @adapted no raw pixel pointer or Color: the four bytes are read from the raw data by index, and {r, g, b, a} in
+   *   0..1 is returned for Carbon's Color, computed as its Color( uint32_t ) does
    * @param {number} x Pixel column.
    * @param {number} y Pixel row.
    * @returns {{r: number, g: number, b: number, a: number}} The colour.
    */
-  GetPixelColor(x = 0, y = 0)
+  GetPixelColor(x, y)
   {
-    const transparent = { r: 0, g: 0, b: 0, a: 0 };
-
-    if (!this.bitmap.IsValid()) return transparent;
+    if (!this.bitmap.IsValid())
+    {
+      return { r: 0, g: 0, b: 0, a: 0 };
+    }
 
     const format = this.bitmap.GetFormat();
-
     if (format !== PixelFormat.PIXEL_FORMAT_B8G8R8A8_UNORM && format !== PixelFormat.PIXEL_FORMAT_B8G8R8X8_UNORM)
     {
       CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "Tr2ImageRes::GetPixelColor currently only supports PIXEL_FORMAT_B8G8R8A8_UNORM or PIXEL_FORMAT_B8G8R8X8_UNORM");
-      return transparent;
+      return { r: 0, g: 0, b: 0, a: 0 };
     }
 
-    const color = this.bitmap.GetPixel(x, y);
+    const p = this.bitmap.GetRawData();
+    if (!p)
+    {
+      return format === PixelFormat.PIXEL_FORMAT_B8G8R8A8_UNORM ? { r: 0, g: 0, b: 0, a: 0 } : { r: 0, g: 0, b: 0, a: 1 };
+    }
 
-    if (!color) return transparent;
+    if (x < 0 || y < 0 || x >= this.bitmap.GetWidth() || y >= this.bitmap.GetHeight())
+    {
+      return { r: 0, g: 0, b: 0, a: 0 };
+    }
 
-    return format === PixelFormat.PIXEL_FORMAT_B8G8R8X8_UNORM ? { ...color, a: 1 } : color;
+    const bytesPerPixel = 4;
+    const offset = y * this.bitmap.GetWidth() * bytesPerPixel + x * bytesPerPixel;
+
+    // Color( *reinterpret_cast<const uint32_t*>( p ) ) (Color_inline.h:15-22): the little-endian word's bytes are
+    // B, G, R, A, each scaled by the float 1.0f / 255.0f.
+    const f = Math.fround(1 / 255);
+    const color = {
+      r: Math.fround(f * p[offset + 2]),
+      g: Math.fround(f * p[offset + 1]),
+      b: Math.fround(f * p[offset]),
+      a: Math.fround(f * p[offset + 3])
+    };
+    if (format === PixelFormat.PIXEL_FORMAT_B8G8R8X8_UNORM)
+    {
+      color.a = 1;
+    }
+    return color;
   }
 
   /**

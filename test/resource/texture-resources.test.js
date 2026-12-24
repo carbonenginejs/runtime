@@ -111,7 +111,9 @@ test("the same route serves Tr2ImageRes, which is Carbon's CPU-only image", asyn
   assert.ok(resource instanceof Tr2ImageRes);
   assert.equal(resource.GetBitmap().IsValid(), true);
   assert.equal(resource.GetWidth(), 1);
-  assert.deepEqual(resource.GetPixelColor(0, 0), { b: Math.fround(10 / 255), g: Math.fround(20 / 255), r: Math.fround(30 / 255), a: 1 });
+  // Carbon's Color( uint32_t ) scales each byte by the float 1.0f / 255.0f (Color_inline.h:15-22; Tr2ImageRes.cpp:130).
+  const f = Math.fround(1 / 255);
+  assert.deepEqual(resource.GetPixelColor(0, 0), { b: Math.fround(f * 10), g: Math.fround(f * 20), r: Math.fround(f * 30), a: 1 });
   assert.equal(resource.IsPixelOpaque(0, 0), true);
 });
 
