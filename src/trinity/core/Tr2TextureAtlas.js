@@ -1565,7 +1565,7 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
    * Copies a texture's pixels into its newly assigned area
    * (`Tr2TextureAtlas.cpp:1036-1077`).
    *
-   * Fix (Tr2TextureAtlas.cpp:1005-1011, :1043-1074, Tr2AtlasTexture.cpp:45-51; Carbon known defect CE-138): Carbon
+   * Fix (Tr2TextureAtlas.cpp:1005-1011, :1042-1067, Tr2AtlasTexture.cpp:45-51; Carbon known defect CE-138): Carbon
    * reads `tex->GetTexture()`, which answers the atlas once PullInOutsiders has assigned the area, so the copy reads
    * the atlas itself and the pulled-in texture loses its pixels; the port reads the outsider's own texture.
    *

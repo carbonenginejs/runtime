@@ -326,7 +326,7 @@ test("the static index lists are preferred over selecting triangles", () =>
 
 test("without static lists a decal selects no triangles while buildDecalBuffers is off (cpp:198-208)", () =>
 {
-  // The setting defaults to false (cpp:21-22). Selection would read vertex
+  // The setting defaults to false (cpp:22-23). Selection would read vertex
   // positions this hull does not supply, so reaching it would throw.
   const decal = visibleDecal();
 

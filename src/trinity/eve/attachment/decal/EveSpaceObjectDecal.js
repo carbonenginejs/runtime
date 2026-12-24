@@ -1172,7 +1172,7 @@ export class EveSpaceObjectDecal extends IInitialize
   }
 
   /**
-   * Carbon's `TRI_REGISTER_SETTING( "buildDecalBuffers", g_buildDecalBuffers )` (EveSpaceObjectDecal.cpp:21-22,
+   * Carbon's `TRI_REGISTER_SETTING( "buildDecalBuffers", g_buildDecalBuffers )` (EveSpaceObjectDecal.cpp:22-23,
    * default false): whether a decal without static index lists selects its triangles from the hull at runtime.
    * @type {boolean}
    */

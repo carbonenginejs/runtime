@@ -161,7 +161,7 @@ export class EveProceduralMethodRandom extends IEveProceduralSelectionMethod
    * Fix (EveProceduralMethodRandom.cpp:66; Carbon known defect CE-414): Carbon takes `rand() % m_totalWeight`, which
    * divides by zero for a total weight of 0; the port returns early for a zero total weight and keeps the selection.
    *
-   * @adapted fixes Carbon known defect CE-414: a zero total weight selects nothing
+   * @adapted fixes Carbon known defect CE-414: a zero total weight keeps the current selection
    * @carbon
    */
   SelectARandomParameter()
