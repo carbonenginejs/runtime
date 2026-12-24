@@ -9,7 +9,7 @@ import { CjsBlackFormat } from "../../../../../npm/dist/blue/formats/black/index
 import * as CjsBlackFormatModule from "../../../../../npm/dist/blue/formats/black/index.js";
 import { BlackReader } from "../../../../../npm/dist/blue/formats/black/BlackReader.js";
 import { blackBuilder, readBlack } from "../../../../support/blackReader.js";
-import { Fixture, f32 } from "../../../../support/blackFixture.js";
+import { Fixture, f32, i64 } from "../../../../support/blackFixture.js";
 
 let constructed = 0;
 class Child extends IRoot { name = ""; weight = 0; constructor() { super(); constructed++; } }
@@ -26,6 +26,10 @@ meta.define(Parent, { name: "BlackFormatApiParent", members: [
     [ be.ATTR, "first", be.PERSIST ],
     [ be.ATTR, "second", be.PERSIST ]
 ] });
+
+class Masked extends IRoot { mask = 0n; }
+meta.decorateField(Masked, "mask", type.uint64);
+meta.define(Masked, { name: "BlackFormatApiMasked", members: [ [ be.ATTR, "mask", be.PERSIST ] ] });
 
 /** A parent whose two members share one child. */
 function parentBytes()
@@ -95,6 +99,17 @@ test("the payload reads authored records without constructing runtime objects", 
     assert.deepEqual(object.second, { _ref: object.first._id });
     // The default output is the same payload as JSON-compatible data.
     assert.deepEqual(CjsBlackFormat.read(parentBytes()).object, CjsBlackFormat.toJSON(object));
+});
+
+test("a 64-bit member reads to JSON as its exact decimal string", () =>
+{
+    const f = new Fixture();
+    const mask = 2n ** 60n + 3n;
+    const bytes = f.Finish(f.Object(1, "BlackFormatApiMasked", [ [ "mask", i64(mask) ] ]));
+    const { object } = CjsBlackFormat.read(bytes);
+    assert.equal(object.mask, "1152921504606846979");
+    assert.equal(JSON.parse(JSON.stringify(object)).mask, "1152921504606846979");
+    assert.equal(CjsBlackFormat.readPayload(bytes).object.mask, mask);
 });
 
 test("a failed read carries BlackReader's message", () =>

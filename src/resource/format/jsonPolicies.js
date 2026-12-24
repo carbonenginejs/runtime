@@ -139,6 +139,9 @@ export function toJsonWithCollections(value)
  * The guard is released on the way back out, so a node reachable twice by
  * different paths is not mistaken for a cycle.
  *
+ * A `bigint` (a 64-bit member) becomes its decimal STRING, as toJsonWithCollections
+ * writes one: JSON has no integer wide enough, and a number would lose digits.
+ *
  * @param {*} value Any decoded value.
  * @param {string} [label] Name used in the cycle error, identifying the reader.
  * @param {WeakSet} [seen] Ancestors on the current path; supplied by recursion.
@@ -147,6 +150,7 @@ export function toJsonWithCollections(value)
  */
 export function toJsonAcyclic(value, label = "Reader", seen = new WeakSet())
 {
+    if (typeof value === "bigint") return value.toString();
     if (value === null || typeof value !== "object") return value;
 
     // A typed array cannot hold a reference, so it cannot take part in a cycle

@@ -139,6 +139,14 @@ test("toJsonAcyclic allows the same node twice on different paths", () =>
     assert.throws(() => toJsonAcyclic({ list }), TypeError);
 });
 
+test("toJsonAcyclic writes a bigint as its exact decimal string, alone or in a 64-bit array", () =>
+{
+    const big = 2n ** 63n - 1n;
+    const json = toJsonAcyclic({ mask: big, masks: new BigUint64Array([ 2n ** 64n - 1n, 0n ]), signed: new BigInt64Array([ -(2n ** 63n) ]) });
+    assert.deepEqual(json, { mask: "9223372036854775807", masks: [ "18446744073709551615", "0" ], signed: [ "-9223372036854775808" ] });
+    assert.equal(JSON.stringify(json), "{\"mask\":\"9223372036854775807\",\"masks\":[\"18446744073709551615\",\"0\"],\"signed\":[\"-9223372036854775808\"]}");
+});
+
 test("toJsonAcyclic honours toJSON without losing the guard", () =>
 {
     const escaping = { toJSON() { return { inner: escaping }; } };
