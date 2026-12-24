@@ -775,13 +775,16 @@ function RelativePath(file)
 
 
 // A C++ declaration list carries members that are not methods anyone ports:
-// the constructor and destructor, the EXPOSE_TO_BLUE macro, and operators.
-// They are excluded so the ratchet counts work rather than noise.
+// the constructor and destructor, Python construction, the EXPOSE_TO_BLUE
+// macro, and operators. They are excluded so the ratchet counts work rather
+// than noise.
 function IsPortableMember(className, methodName)
 {
   if (!methodName) return false;
   if (methodName === className) return false;
   if (methodName.startsWith("~")) return false;
+  // Python construction (Tr2GpuBuffer.h:74) has no JavaScript method.
+  if (methodName === "__init__" || methodName === "Py__init__" || methodName === "py__init__") return false;
   if (methodName.startsWith("operator")) return false;
   // A type keyword is the schema misreading a declaration, not a method:
   // `operator bool()` arrives as "bool" (ITr2DebugRenderer2.h:121) and
