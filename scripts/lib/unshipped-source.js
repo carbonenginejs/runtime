@@ -4,9 +4,6 @@
 // git-ignored, nothing imports it, and it follows Carbon's source rather than this package's rules, so the
 // lints and the build skip any directory of that name.
 //
-// `library-next` is a parked character-library replacement, compiled separately for its own checks.
-// It is not part of the package until its explicit promotion. Shared source walkers leave it alone.
-//
 // A `dropped` directory is quarantine: a class kept with the reason it was dropped, never imported, exported or
 // registered (port-carbon-to-js, Dropped). Every lint, audit, proof and build skips it. The one exception is the
 // generator guard (carbon-source-index.js, trinity/generated-ownership.js), which reads dropped identities so a
@@ -23,9 +20,8 @@
 /** Directory names the generator guard does not enter: it must still see dropped identities. */
 export const DONOR_SOURCE_DIRS = new Set([ "carbon-donor" ]);
 
-// "library-next" is an untracked tree; remove it here when it is promoted into tracked source.
 /** Directory names the source walkers do not enter. */
-export const UNSHIPPED_SOURCE_DIRS = new Set([ ...DONOR_SOURCE_DIRS, "dropped", "incarna", "library-next", "references" ]);
+export const UNSHIPPED_SOURCE_DIRS = new Set([ ...DONOR_SOURCE_DIRS, "dropped", "incarna", "references" ]);
 
 /**
  * Whether a source path lies inside an unshipped directory.

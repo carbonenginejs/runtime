@@ -166,6 +166,7 @@
     "./audio/library-builder": "./src/audio/library-builder/index.js",
     "./character": "./src/character/index.js",
     "./character/generated": "./src/character/generated/index.js",
+    "./character/avatar/library-next": "./src/character/avatar/library-next/index.js",
     "./character/generated/*": "./src/character/generated/*/index.js",
     "./input": "./src/input/index.js",
     "./trinityal": "./src/trinityal/index.js",
