@@ -1147,9 +1147,10 @@ export class Tr2InteriorScene extends IInitialize
 
       const { frustum_0 } = Tr2InteriorScene.scratch;
       frustum_0.DeriveFrustum(Tr2Renderer.GetViewTransform(), Tr2Renderer.GetViewPosition(), Tr2Renderer.GetProjectionTransform(), renderContext.GetEffectStateManager().GetViewport());
-      const size = this.dynamics.length;
-      for (const dynamic of this.dynamics)
+      const dynamics = this.dynamics, size = dynamics.length;
+      for (let i = 0; i < dynamics.length; i++)
       {
+        const dynamic = dynamics[i];
         if (size !== this.dynamics.length) CcpLog.CCP_LOGERR("VisibilityQuery-m_dynamics changed size while we iterated over it! (before setlod)");
         if (!dynamic) CcpLog.CCP_LOGERR("VisibilityQuery-null pointer in m_dynamics");
         dynamic.SetLOD(frustum_0);
@@ -1275,13 +1276,14 @@ export class Tr2InteriorScene extends IInitialize
     this._activeLightSet.Clear();
     const { vec3_1 } = Tr2InteriorScene.scratch;
     vec3.zero(vec3_1);
-    for (const light of this.lights) this._activeLightSet.AddLight(light, vec3_1);
+    const lights = this.lights;
+    for (let i = 0; i < lights.length; i++) this._activeLightSet.AddLight(lights[i], vec3_1);
   }
 
   /**
    * Carbon DoInstanceVisible (h:137, cpp:1124-1156): opaque, decal, then blend.
    *
-   * @implemented
+   * @adapted each batch group's key is made once (`batchKeys`), as `_ConstructKey` allocates a BigInt where Carbon's int64 is free
    * @param {Tr2VisibilityEvent} event The instance-visible event: the object and its object-to-world matrix.
    * @returns {void}
    * @carbon
@@ -1299,13 +1301,13 @@ export class Tr2InteriorScene extends IInitialize
       if (!batches) return;
 
       batches.SetRenderingMode(RenderingMode.RM_OPAQUE);
-      batches.SetUserData(this._ConstructKey(0, Tr2InteriorBatchGroup.WODINTBATCHGROUP_OPAQUE));
+      batches.SetUserData(Tr2InteriorScene.batchKeys.opaque);
       renderable.GetBatches(batches, TriBatchType.TRIBATCHTYPE_OPAQUE, data);
       batches.SetRenderingMode(RenderingMode.RM_DECAL);
-      batches.SetUserData(this._ConstructKey(0, Tr2InteriorBatchGroup.WODINTBATCHGROUP_DECAL));
+      batches.SetUserData(Tr2InteriorScene.batchKeys.decal);
       renderable.GetBatches(batches, TriBatchType.TRIBATCHTYPE_DECAL, data);
       batches.SetRenderingMode(RenderingMode.RM_ALPHA);
-      batches.SetUserData(this._ConstructKey(0, Tr2InteriorBatchGroup.WODINTBATCHGROUP_BLEND));
+      batches.SetUserData(Tr2InteriorScene.batchKeys.blend);
       renderable.GetBatches(batches, TriBatchType.TRIBATCHTYPE_TRANSPARENT, data);
     }
     finally
@@ -1326,8 +1328,10 @@ export class Tr2InteriorScene extends IInitialize
   _GatherFullForwardBatches(results)
   {
     if (!results) return;
-    for (const event of results.GetEvents())
+    const events = results.GetEvents();
+    for (let i = 0; i < events.length; i++)
     {
+      const event = events[i];
       if (event.eventType === Tr2VisibilityEvent.EventType.QUERY_BEGIN) this._DoQueryBegin(event);
       else if (event.eventType === Tr2VisibilityEvent.EventType.INSTANCE_VISIBLE) this._DoInstanceVisible(event);
     }
@@ -1589,9 +1593,10 @@ export class Tr2InteriorScene extends IInitialize
   _MaximizeShadowMapUsage(projection, view, frustum)
   {
     let character = null;
-    for (const dynamic of this.dynamics)
+    const dynamics = this.dynamics;
+    for (let i = 0; i < dynamics.length; i++)
     {
-      const found = BeClasses.DynamicCast(dynamic, Tr2SkinnedObject);
+      const found = BeClasses.DynamicCast(dynamics[i], Tr2SkinnedObject);
       if (!found) continue;
       if (character) return;
       character = found;
@@ -1607,16 +1612,17 @@ export class Tr2InteriorScene extends IInitialize
     // Carbon VP = view * projection (row-vector); gl-matrix reverses it.
     const viewProjection = mat4.multiply(fitViewProjection, fitProjection, fitView);
     let minX = 1, minY = 1, maxX = -1, maxY = -1;
+    const x = obb.x, y = obb.y, z = obb.z, sizes = obb.sizes;
     for (let i = 0; i < 8; i++)
     {
+      // Carbon's GetPoint (cpp:322-341): the centre moved along each axis by plus or minus its half size.
       vec4.set(point, obb.center[0], obb.center[1], obb.center[2], 1);
-      for (const [ bit, axis, size ] of [ [ 1, obb.x, obb.sizes[0] ], [ 2, obb.y, obb.sizes[1] ], [ 4, obb.z, obb.sizes[2] ] ])
-      {
-        const scale = (i & bit) !== 0 ? size : -size;
-        point[0] += scale * axis[0];
-        point[1] += scale * axis[1];
-        point[2] += scale * axis[2];
-      }
+      let scale = (i & 1) !== 0 ? sizes[0] : -sizes[0];
+      point[0] += scale * x[0]; point[1] += scale * x[1]; point[2] += scale * x[2];
+      scale = (i & 2) !== 0 ? sizes[1] : -sizes[1];
+      point[0] += scale * y[0]; point[1] += scale * y[1]; point[2] += scale * y[2];
+      scale = (i & 4) !== 0 ? sizes[2] : -sizes[2];
+      point[0] += scale * z[0]; point[1] += scale * z[1]; point[2] += scale * z[2];
       vec4.transformMat4(clip, point, viewProjection);
       if (clip[3] < 0.0001) continue;
       minX = Math.min(minX, clip[0] / clip[3]);
@@ -1624,8 +1630,8 @@ export class Tr2InteriorScene extends IInitialize
       maxX = Math.max(maxX, clip[0] / clip[3]);
       maxY = Math.max(maxY, clip[1] / clip[3]);
     }
-    const constrain = value => Math.max(-1, Math.min(1, value));
-    minX = constrain(minX); maxX = constrain(maxX); minY = constrain(minY); maxY = constrain(maxY);
+    minX = Math.max(-1, Math.min(1, minX)); maxX = Math.max(-1, Math.min(1, maxX));
+    minY = Math.max(-1, Math.min(1, minY)); maxY = Math.max(-1, Math.min(1, maxY));
     if (minX >= maxX || minY >= maxY) return;
 
     const scaleX = 2 / (maxX - minX), scaleY = 2 / (maxY - minY);
@@ -2081,6 +2087,13 @@ export class Tr2InteriorScene extends IInitialize
     vec3_0: vec3.create(), vec3_1: vec3.create(), vec4_0: vec4.create(),
     frustum_0: new TriFrustum(), frustum_1: new TriFrustum(), viewport_0: new TriViewport(),
     event_0: new Tr2VisibilityEvent()
+  };
+
+  /** The sort key `_DoInstanceVisible` sets for each batch group, object group 0, made once by `_ConstructKey`. */
+  static batchKeys = {
+    opaque: Tr2InteriorScene.prototype._ConstructKey(0, Tr2InteriorBatchGroup.WODINTBATCHGROUP_OPAQUE),
+    decal: Tr2InteriorScene.prototype._ConstructKey(0, Tr2InteriorBatchGroup.WODINTBATCHGROUP_DECAL),
+    blend: Tr2InteriorScene.prototype._ConstructKey(0, Tr2InteriorBatchGroup.WODINTBATCHGROUP_BLEND)
   };
 
 
