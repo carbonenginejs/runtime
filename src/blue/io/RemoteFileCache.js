@@ -49,6 +49,11 @@ const remoteFileCacheFailedBackup = new CcpStaticStatisticsEntry("Blue/RemoteFil
 const remoteFileCacheCorruptDownloads = new CcpStaticStatisticsEntry("Blue/RemoteFileCache/CorruptDownloads", false, CcpStatisticsType_t.CST_COUNTER_LOW, "Count of corrupt downloads");
 const remoteFileCacheCorruptFiles = new CcpStaticStatisticsEntry("Blue/RemoteFileCache/CorruptFiles", false, CcpStatisticsType_t.CST_COUNTER_LOW, "Count of corrupt files in the cache");
 
+// BlueRemoteStream.cpp:27-28: the long-download thresholds in seconds, shared by every cache as Carbon's globals are.
+// Nothing reads them yet: the remote stream's warning (:687) and abort (:700-719) are not ported (`_OpenRemote`).
+let thresholdForWarningLongDownloadTime = 3.0;
+let thresholdForAbortingLongDownloadTime = 30.0;
+
 /**
  * `RemoteFileCache` - a build's file index, and the downloads and local cache
  * it drives. One instance per build.
@@ -78,7 +83,9 @@ const remoteFileCacheCorruptFiles = new CcpStaticStatisticsEntry("Blue/RemoteFil
     [ be.METHOD, "FileExists", be.WRAP ],
     [ be.METHOD, "GetStreamFromPath", be.WRAP, "GetStreamFromPathW" ],
     [ be.METHOD, "ListDir", be.WRAP ],
-    [ be.METHOD, "isdir", be.WRAP, "IsDirectory" ]
+    [ be.METHOD, "isdir", be.WRAP, "IsDirectory" ],
+    [ be.PROP, "thresholdForWarningLongDownloads" ],
+    [ be.PROP, "thresholdForAbortingLongDownloads" ]
   ]
 })
 export class RemoteFileCache extends IRoot
@@ -490,6 +497,104 @@ export class RemoteFileCache extends IRoot
   }
 
   /**
+   * `GetThresholdForWarningLongDownloadTime` (RemoteFileCache.h:84): seconds a download may take before it warns; 0
+   * never warns.
+   *
+   * @carbon
+   * @implemented
+   * @returns {number} Seconds.
+   */
+  GetThresholdForWarningLongDownloadTime()
+  {
+    return thresholdForWarningLongDownloadTime;
+  }
+
+  /**
+   * `SetThresholdForWarningLongDownloadTime` (RemoteFileCache.h:85). Every cache shares it, as Carbon's global.
+   *
+   * @carbon
+   * @implemented
+   * @param {number} val Seconds.
+   */
+  SetThresholdForWarningLongDownloadTime(val)
+  {
+    thresholdForWarningLongDownloadTime = val;
+  }
+
+  /**
+   * `GetThresholdForAbortingLongDownloadTime` (RemoteFileCache.h:87): seconds without data before a download
+   * aborts; 0 disables it.
+   *
+   * @carbon
+   * @implemented
+   * @returns {number} Seconds.
+   */
+  GetThresholdForAbortingLongDownloadTime()
+  {
+    return thresholdForAbortingLongDownloadTime;
+  }
+
+  /**
+   * `SetThresholdForAbortingLongDownloadTime` (RemoteFileCache.h:88). Every cache shares it, as Carbon's global.
+   *
+   * @carbon
+   * @implemented
+   * @param {number} val Seconds.
+   */
+  SetThresholdForAbortingLongDownloadTime(val)
+  {
+    thresholdForAbortingLongDownloadTime = val;
+  }
+
+  /**
+   * The `thresholdForWarningLongDownloads` property (RemoteFileCache_Blue.cpp:192-197), over
+   * GetThresholdForWarningLongDownloadTime.
+   *
+   * @implemented
+   * @returns {number} Seconds.
+   */
+  @type.float64
+  get thresholdForWarningLongDownloads()
+  {
+    return this.GetThresholdForWarningLongDownloadTime();
+  }
+
+  /**
+   * Sets `thresholdForWarningLongDownloads` through SetThresholdForWarningLongDownloadTime.
+   *
+   * @implemented
+   * @param {number} value Seconds.
+   */
+  set thresholdForWarningLongDownloads(value)
+  {
+    this.SetThresholdForWarningLongDownloadTime(value);
+  }
+
+  /**
+   * The `thresholdForAbortingLongDownloads` property (RemoteFileCache_Blue.cpp:199-204), over
+   * GetThresholdForAbortingLongDownloadTime.
+   *
+   * @implemented
+   * @returns {number} Seconds.
+   */
+  @type.float64
+  get thresholdForAbortingLongDownloads()
+  {
+    return this.GetThresholdForAbortingLongDownloadTime();
+  }
+
+  /**
+   * Sets `thresholdForAbortingLongDownloads` through SetThresholdForAbortingLongDownloadTime.
+   *
+   * @implemented
+   * @param {number} value Seconds.
+   */
+  set thresholdForAbortingLongDownloads(value)
+  {
+    this.SetThresholdForAbortingLongDownloadTime(value);
+  }
+
+  /**
    * `CreateFileStreamForCachedFile` - the cached bytes, verified against
    * `checksum` unless it is empty (cpp:253-283).
    *
@@ -659,8 +764,8 @@ export class RemoteFileCache extends IRoot
    * `BlueRemoteStream::Open` as the cache uses it: the response bytes, or
    * `null` when the request fails.
    *
-   * Adapted: Carbon's download-time thresholds (warn and abort on long
-   * downloads) belong to its remote stream and are not ported.
+   * Adapted: the remote stream's long-download warning and abort (BlueRemoteStream.cpp:687, :700-719) are not
+   * ported; the thresholds they read are kept (GetThresholdForWarningLongDownloadTime and its kin).
    *
    * @param {string} url URL to fetch.
    * @returns {Promise<Uint8Array|null>} The response bytes, or null for a failed request or a status that is not ok.

@@ -368,3 +368,24 @@ test("filesystem metadata and native cache field rows remain registered", () =>
     assert.equal(fieldRow(RemoteFileCache, key).key, key);
   assert.equal(methodRow(RemoteFileCache, "GetStoredName"), null, "browser lookup adds no native exposed method");
 });
+test("the long-download thresholds are Carbon's two properties over values every cache shares (RemoteFileCache_Blue.cpp:192-204)", () =>
+{
+  const first = new RemoteFileCache(), second = new RemoteFileCache();
+  try
+  {
+    assert.equal(first.thresholdForWarningLongDownloads, 3, "BlueRemoteStream.cpp:27");
+    assert.equal(first.thresholdForAbortingLongDownloads, 30, "BlueRemoteStream.cpp:28");
+    first.thresholdForWarningLongDownloads = 5;
+    second.SetThresholdForAbortingLongDownloadTime(0);
+    assert.equal(second.GetThresholdForWarningLongDownloadTime(), 5, "a global: every cache reads the same value");
+    assert.equal(first.thresholdForAbortingLongDownloads, 0);
+    const { propertyRows } = classRows(ClassInfo);
+    const names = propertyRows(RemoteFileCache).map(row => row.name);
+    assert.deepEqual(names.filter(name => name.startsWith("threshold")), [ "thresholdForWarningLongDownloads", "thresholdForAbortingLongDownloads" ]);
+  }
+  finally
+  {
+    first.SetThresholdForWarningLongDownloadTime(3);
+    first.SetThresholdForAbortingLongDownloadTime(30);
+  }
+});
