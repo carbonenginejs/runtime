@@ -585,7 +585,8 @@ export class EveSmartLightPointLight extends EveSmartLightBaseGroup
     innerRadius: 0,
     flags: 0,
     outerAngle: 0,
-    innerAngle: 0
+    innerAngle: 0,
+    projectionPlaneDistance: 0
   };
 
   /**

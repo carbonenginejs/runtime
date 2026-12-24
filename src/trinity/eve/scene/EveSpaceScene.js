@@ -4518,9 +4518,10 @@ export class EveSpaceScene extends ITr2Scene
         this.PrepareShadowMapForLights(renderContext, shadowMap.Get());
         const shadowCasters = this.componentRegistry.GetComponents(EveComponentType.ShadowCaster);
         const lightData = lightManager.GetLightData();
-        for (const lightIndex of lightManager.GetShadowCastingLights())
+        const shadowCastingLights = lightManager.GetShadowCastingLights();
+        for (let i = 0; i < shadowCastingLights.length; i++)
         {
-          this.RenderShadowMapForLight(renderContext, shadowCasters, lightData[lightIndex], shadowMap.Get());
+          this.RenderShadowMapForLight(renderContext, shadowCasters, lightData[shadowCastingLights[i]], shadowMap.Get());
         }
         this.FinishRenderingShadowMapForLights(renderContext);
         result.pointLightShadowDepth = shadowMap;

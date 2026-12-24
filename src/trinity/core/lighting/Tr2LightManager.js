@@ -443,7 +443,7 @@ export class Tr2LightManager extends Tr2DeviceResource
   }
 
   /**
-   * Carbon GetUnpackedShadowMapData (cpp:810-815): the packed 10-bit
+   * Carbon GetUnpackedShadowMapData (cpp:911-916): the packed 10-bit
    * offsets/scale back into texels via the entry-min-size shift.
    *
    * @implemented
@@ -454,9 +454,9 @@ export class Tr2LightManager extends Tr2DeviceResource
   GetUnpackedShadowMapData(record, out)
   {
     const shift = this._shadowMap.atlasSettings.entryMinSizeLog2;
-    out.shadowMapScale = (record.shadowMapScale ?? 0) << shift;
-    out.shadowMapOffsetX = (record.shadowMapOffsetX ?? 0) << shift;
-    out.shadowMapOffsetY = (record.shadowMapOffsetY ?? 0) << shift;
+    out.shadowMapScale = record.shadowMapScale << shift;
+    out.shadowMapOffsetX = record.shadowMapOffsetX << shift;
+    out.shadowMapOffsetY = record.shadowMapOffsetY << shift;
     return out;
   }
 
@@ -547,7 +547,11 @@ export class Tr2LightManager extends Tr2DeviceResource
       flags,
       outerAngle: 0,
       innerAngle: 0,
-      projectionPlaneDistance: 0
+      projectionPlaneDistance: 0,
+      shadowMapScale: 0,
+      shadowMapOffsetX: 0,
+      shadowMapOffsetY: 0,
+      raytracingShadowMask: 0
     });
   }
 
@@ -592,19 +596,23 @@ export class Tr2LightManager extends Tr2DeviceResource
 
     const scale = scaleBrightness ? record.radius * dimming : dimming;
     this._records.push({
-      owner: record.owner ?? null,
-      lightData: record.lightData ?? null,
-      lightProfile: record.lightProfile ?? null,
-      lightType: record.lightType ?? 0,
+      owner: record.owner,
+      lightData: record.lightData,
+      lightProfile: record.lightProfile,
+      lightType: record.lightType,
       position: vec3.fromValues(record.position[0], record.position[1], record.position[2]),
       direction: vec3.fromValues(record.direction[0], record.direction[1], record.direction[2]),
       color: vec3.fromValues(record.color[0] * scale, record.color[1] * scale, record.color[2] * scale),
       radius: record.radius,
-      innerRadius: record.innerRadius ?? 0,
+      innerRadius: record.innerRadius,
       flags,
-      outerAngle: record.outerAngle ?? 0,
-      innerAngle: record.innerAngle ?? 0,
-      projectionPlaneDistance: record.projectionPlaneDistance ?? 0
+      outerAngle: record.outerAngle,
+      innerAngle: record.innerAngle,
+      projectionPlaneDistance: record.projectionPlaneDistance,
+      shadowMapScale: 0,
+      shadowMapOffsetX: 0,
+      shadowMapOffsetY: 0,
+      raytracingShadowMask: 0
     });
   }
 
@@ -1807,10 +1815,10 @@ export class Tr2LightManager extends Tr2DeviceResource
       this._packedBits[f + 9] = toHalf(record.direction[2]) | (toHalf(record.projectionPlaneDistance) << 16);
       this._packedBits[f + 10] = toHalf(record.outerAngle) | (toHalf(record.innerAngle) << 16);
       this._packedBits[f + 11] = this._currentSpaceSceneShadowQuality === ShadowQuality.SHADOW_RAYTRACED
-        ? (record.raytracingShadowMask ?? 0) & 0xFFFF
-        : (((record.shadowMapScale ?? 0) & 0x3FF) << 2)
-          | (((record.shadowMapOffsetX ?? 0) & 0x3FF) << 12)
-          | (((record.shadowMapOffsetY ?? 0) & 0x3FF) << 22);
+        ? record.raytracingShadowMask & 0xFFFF
+        : ((record.shadowMapScale & 0x3FF) << 2)
+          | ((record.shadowMapOffsetX & 0x3FF) << 12)
+          | ((record.shadowMapOffsetY & 0x3FF) << 22);
     }
     this._packedCount = count;
   }
