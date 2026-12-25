@@ -45,7 +45,7 @@ import { Tr2InteriorPerObjectLightData } from "../generated/interior/Tr2Interior
  * the parent part of `EveSpaceObject2`'s: each update it fills its space per-object records, its world transforms and
  * the SH it received, and hands each cell update params naming itself as the space object parent
  * (EveSpaceObject2.cpp:582-601, :706-725), so every child mesh copies those records (`GetPerObjectStructs`,
- * `GetParentData`; EveChildMesh.cpp:995-997); it culls the cells with its world transform and adds their renderables
+ * `GetParentData`; EveChildMesh.cpp:998-999); it culls the cells with its world transform and adds their renderables
  * (EveSpaceObject2.cpp:1559-1567), and registers them in its registry (EveSpaceObject2.cpp:318-366).
  *
  * As `EveSwarm` holds one `EveSwarmRenderable` per member and hands the scene those rather than the members
@@ -77,12 +77,12 @@ import { Tr2InteriorPerObjectLightData } from "../generated/interior/Tr2Interior
  * Its effect children (`effectChildren`: the quads, glows, badges and other effects a room shows) take the same parent
  * part as its cells, as `EveSpaceObject2` gives its effect children: owner and registry with the list
  * (EveSpaceObject2.cpp:318-366), both update passes with the params it hands its cells (:582-601, :706-725), visibility
- * (:1694-1697), renderables (:1563-1569), the quad renderer (:2225-2273) and a place in its box; and it is their
+ * (:1694-1697), renderables (:1563-1569), the quad renderer (:2223-2263) and a place in its box; and it is their
  * `IEveEffectChildrenOwner`, so an effect's actions add and remove them (:3386-3431).
  *
  * It holds its room's lights as `Tr2InteriorScene` does (`lights`, `AddLightSource`, `RemoveLightSource`), updates
  * them as that scene does, and is an `ITr2LightOwner` while it has any, as `EveSpaceObject2` registers while its list
- * is not empty (EveSpaceObject2.cpp:416-435, :4089-4092): it hands the space scene's light manager each as a V5 light
+ * is not empty (EveSpaceObject2.cpp:408-427, :4089-4092): it hands the space scene's light manager each as a V5 light
  * (`GetLights`), matched to the interior's brightness at `lightMatchPoint`. Its `ambientColor`, decoded as the shipped
  * interior skins decode the interior scene's, reaches each character's pixel block, where the V5 entries take it in
  * place of the space scene's ambient.
@@ -706,7 +706,7 @@ export class CjsSpaceInterior extends IEveSpaceObject2
    * Fills its space per-object records, then runs its cells' and effect children's asynchronous pass with params naming itself the space
    * object parent, as `EveSpaceObject2::UpdateAsyncronous` invalidates and fills its records and then runs its effect
    * children's (EveSpaceObject2.cpp:650-680, :706-725). Each cell's meshes copy the records there
-   * (EveChildContainer.cpp:560-567; EveChildMesh.cpp:995-997).
+   * (EveChildContainer.cpp:560-567; EveChildMesh.cpp:998-999).
    *
    * @adapted the records hold its world transforms and the SH it received; it has no ship data, clip spheres, custom
    *   data, shape ellipsoid or custom masks, so those keep their defaults.
@@ -1196,7 +1196,7 @@ export class CjsSpaceInterior extends IEveSpaceObject2
 
   /**
    * Registers its effect children with the quad renderer, as `EveSpaceObject2::RegisterWithQuadRenderer` registers its
-   * effect children (EveSpaceObject2.cpp:2225-2236); its cells hold statics only.
+   * effect children (EveSpaceObject2.cpp:2223-2233); its cells hold statics only.
    *
    * @param {object} quadRenderer The scene's quad renderer.
    * @returns {void}
@@ -1209,7 +1209,7 @@ export class CjsSpaceInterior extends IEveSpaceObject2
 
   /**
    * Adds its effect children's quads for the frame, as `EveSpaceObject2::AddQuadsToQuadRenderer` adds its effect
-   * children's (EveSpaceObject2.cpp:2244-2273); the interior has no display flag or impostor mode to stop them.
+   * children's (EveSpaceObject2.cpp:2241-2263); the interior has no display flag or impostor mode to stop them.
    *
    * @param {object} frustum The frame's frustum.
    * @param {object} quadRenderer The scene's quad renderer.
@@ -1482,7 +1482,7 @@ export class CjsSpaceInterior extends IEveSpaceObject2
 
   /**
    * One lights list event: the first light registers it as a light owner, the last removal or an unload drops it, as
-   * `EveSpaceObject2` follows its lights list (EveSpaceObject2.cpp:416-435).
+   * `EveSpaceObject2` follows its lights list (EveSpaceObject2.cpp:408-427).
    *
    * @param {number} masked The list event, masked to its change bits.
    * @returns {void}

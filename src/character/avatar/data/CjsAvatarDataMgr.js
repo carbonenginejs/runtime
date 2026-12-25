@@ -1617,7 +1617,7 @@ export class CjsAvatarDataMgr extends IRoot
      * part category, batch and region (ours). A parameter nobody gives keeps the compiled shader's own default.
      * @adapted an empty provided texture path is not provided, so the default fills it, where Carbon's
      *   `AddResourceTexture2D` keeps an empty one (Tr2Effect.cpp:424-439); provided parameters are not filtered by the
-     *   shader's `parameters` (EveSOF.cpp:818-826), which the paper doll leaves empty; a shader without generic data
+     *   shader's `parameters` (EveSOF.cpp:820-827), which the paper doll leaves empty; a shader without generic data
      *   throws, where Carbon logs it and stops building that batch type's areas (EveSOF.cpp:785-790).
      * @param {string} shader The area's shader file name, lowercase.
      * @param {string} category The category path of the part the area belongs to.

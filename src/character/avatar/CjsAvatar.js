@@ -175,7 +175,7 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     /**
      * The controllers the avatar owns, linked to it as they are added (`AddController`) and updated each frame
      * (`PrePhysicsUpdate`): the movement states' `Tr2Controller` and its sequences' `Tr2TimelineController`s. Carbon's
-     * `EveSpaceObject2::m_controllers` (`EveSpaceObject2.cpp:296-312, 654-657`). Empty for none.
+     * `EveSpaceObject2::m_controllers` (`EveSpaceObject2.cpp:288-317, 645-648`). Empty for none.
      * @type {import("../../trinity/controllers/ITr2Controller/ITr2Controller.js").ITr2Controller[]}
      */
     @type.list("ITr2Controller")
@@ -715,7 +715,7 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     /**
      * `ITr2GrannyAnimationOwner::GetAnimationController` (`Tr2GrannyAnimation.h:31-35`): the avatar's animation updater,
      * which a controller's play action and its clip finalizer drive (`Tr2ActionPlayMeshAnimation.cpp:46-58`,
-     * `Tr2SyncToAnimation`), as a space object answers it (`EveSpaceObject2.h:454`).
+     * `Tr2SyncToAnimation`), as a space object answers it (`EveSpaceObject2.h:450`).
      * @returns {import("../../trinity/core/animation/Tr2GrannyAnimation.js").Tr2GrannyAnimation|null}
      */
     GetAnimationController()
@@ -725,7 +725,7 @@ export class CjsAvatar extends Tr2IntSkinnedObject
 
     /**
      * `ITr2ControllerOwner::AddController` (`ITr2ControllerOwner.h:33`): adds a controller to `controllers` and links
-     * it to the avatar, as a space object's list does on an insert (`EveSpaceObject2.cpp:296-306`). It is not started:
+     * it to the avatar, as a space object's list does on an insert (`EveSpaceObject2.cpp:288-298`). It is not started:
      * its owner starts it.
      * @param {import("../../trinity/controllers/ITr2Controller/ITr2Controller.js").ITr2Controller} controller The controller.
      * @returns {void}
@@ -739,7 +739,7 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     /**
      * `ITr2ControllerOwner::SetControllerVariable` (`ITr2ControllerOwner.h:12-14`): sets a variable on every controller the
      * avatar owns, each ignoring a name it lacks (`Tr2Controller.cpp:272-278`), as a space object hands its variables to
-     * its controllers (`EveSpaceObject2.cpp:4284-4298`).
+     * its controllers (`EveSpaceObject2.cpp:4263-4277`).
      * @param {string} name The variable's name.
      * @param {number} value Its value.
      * @returns {void}
@@ -752,7 +752,7 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     /**
      * `ITr2ControllerOwner::HandleControllerEvent` (`ITr2ControllerOwner.h:21-23`): hands an event to every controller
      * the avatar owns, each running its handlers of that name while it plays (`Tr2Controller.cpp:280-293`), as a space
-     * object hands its events to its controllers (`EveSpaceObject2.cpp:4310-4314`).
+     * object hands its events to its controllers (`EveSpaceObject2.cpp:4289-4293`).
      * @param {string} name The event's name.
      * @returns {void}
      */
@@ -890,7 +890,7 @@ export class CjsAvatar extends Tr2IntSkinnedObject
      * @adapted the doll's work runs first: an edit's pending slots are kept alive and composed even while the skeleton is not good, where Carbon returns early (cpp:70-73)
      * @adapted the doll is handed the debug mode (`debugMode`, `CjsAvatarDoll.SetDebugMode`) before its work, as the avatar's
      * @adapted the doll is handed the editor mode (`editorMode`, `CjsAvatarDoll.SetEditorMode`) before its work, as the avatar's
-     * @adapted the controllers the avatar owns are updated here at full detail, after the doll and before the updateables and the updater's sample, so a clip a state plays samples this update, as a space object updates its controllers (EveSpaceObject2.cpp:654-657)
+     * @adapted the controllers the avatar owns are updated here at full detail, after the doll and before the updateables and the updater's sample, so a clip a state plays samples this update, as a space object updates its controllers (EveSpaceObject2.cpp:645-648)
      * @adapted the registered updateables are stepped here, after the doll and before the graph instances, as the avatar's; Carbon steps them in a controller's update (Tr2Controller.cpp:244, 257-268)
      * @adapted an updateable's simTime is the scene time the avatar is handed, which its layers and graph instances run on, where a controller reads BeOS's frame time (Tr2Controller.cpp:261)
      * @adapted the graph instances run and set the layer weights here, before the update period and skeleton tests, as the avatar's; Carbon runs a Tr2GStateAnimation as the object's one updater (cpp:75-78) and no Carbon code sets a layer weight from a parameter
@@ -909,7 +909,7 @@ export class CjsAvatar extends Tr2IntSkinnedObject
             this._front.Update(time);
         }
 
-        // Carbon's space object updates its controllers in its update (EveSpaceObject2.cpp:654-657); full detail.
+        // Carbon's space object updates its controllers in its update (EveSpaceObject2.cpp:645-648); full detail.
         for (let i = 0; i < this.controllers.length; i++) this.controllers[i].Update(1);
 
         const updateables = this._updateables;

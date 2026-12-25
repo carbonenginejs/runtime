@@ -22,7 +22,7 @@ import { Tr2Effect } from "../../trinity/shader/Tr2Effect.js";
  * `sculptOverlayEffect` with the region's zone map and its pattern for the avatar's sex bound, and the generic's
  * `sculptOverlayParameters` over its authored values. `Show` adds a copy of each of the region's areas, drawn with the region's effect, to its
  * mesh's transparent areas, and `Hide` removes them, as `EveSpaceObject2::AddOverlayEffect` and `RemoveOverlayEffect`
- * add and remove an overlay (`EveSpaceObject2.cpp:3318-3335`). A region's areas are those whose effect is in its
+ * add and remove an overlay (`EveSpaceObject2.cpp:3301-3318`). A region's areas are those whose effect is in its
  * consumer group (`CjsAvatarDoll.consumers`), so the copies follow the doll as built. The copies are transparent areas
  * of the mesh, so a later rig bind rebinds them with the others (`Tr2MeshBase::BindToRig`, `Tr2MeshBase.cpp:198-208`).
  *
@@ -177,7 +177,7 @@ export class CjsAvatarSculptOverlay
 
     /**
      * Removes and ends every copy `Show` added, each from its mesh's transparent areas where it still is
-     * (`EveSpaceObject2::RemoveOverlayEffect`, `EveSpaceObject2.cpp:3327-3335`).
+     * (`EveSpaceObject2::RemoveOverlayEffect`, `EveSpaceObject2.cpp:3310-3318`).
      * @returns {void}
      */
     Hide()

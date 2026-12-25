@@ -12,7 +12,7 @@ import { TriVariableContentType } from "../../trinity/generated/trinityCore/enum
  * A cell of `CjsSpaceInterior`: one room, an Eve child container whose children (`objects`) are the room's statics as
  * `EveChildMesh` children. Its interior updates it, culls it and draws it as `EveSpaceObject2` does its effect
  * children, handing itself as the space object parent, so the cell's meshes take the interior's per-object data, its
- * SH among it, as any child mesh takes its parent's (EveChildMesh.cpp:995-997). It is placed in the interior's space
+ * SH among it, as any child mesh takes its parent's (EveChildMesh.cpp:998-999). It is placed in the interior's space
  * by its own scaling, rotation and translation.
  *
  * Its reflection map, its own (`reflectionMapPath`) or the one its interior hands it, is `CellReflectionMap` in its
