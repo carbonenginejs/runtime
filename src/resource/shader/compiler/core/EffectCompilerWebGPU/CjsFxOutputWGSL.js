@@ -27,6 +27,7 @@ import { CjsFxHlslPacking } from "./CjsFxHlslPacking.js";
 import { MetalSystemSemanticsType } from "../EffectCompilerMetal/MetalSystemSemanticsType.js";
 import { ASTNode } from "../ASTNode/ASTNode.js";
 import { Symbol } from "../SymbolTable/Symbol.js";
+import { CARBON_BACKEND_COVERAGE_DISCARD_OVERRIDE, coverageDiscardStatement } from "../../../../format/carbonEffect/carbonEffectBackendBlock.js";
 
 /** @import { ParserState } from "../ParserState/ParserState.js" */
 
@@ -112,6 +113,15 @@ export class CjsFxOutputWGSL
 
     /** Compute entry dimensions from numthreads. @type {number[]|null} */
     _threadGroupSize = null;
+
+    /**
+     * The name of the entry's output member that is target 0, a `vec4<f32>`, which the coverage-discard override
+     * tests; null when the stage has none. @type {string|null}
+     */
+    _coverageTarget = null;
+
+    /** Whether the statements being printed are the entry's, whose returns test coverage. @type {boolean} */
+    _inEntry = false;
 
     /** Const symbols being expanded in a texture offset, or null outside it. @type {Set<object>|null} */
     _constantOffset = null;
@@ -345,7 +355,38 @@ export class CjsFxOutputWGSL
                 members.push(`    ${attributes}${this._nameOf(member)} : ${CjsFxWgslTypes.wgslType(member.type, s => this._nameOf(s))},`);
             }
         }
-        return `struct ${this._nameOf(symbol)}\n{\n${members.join("\n")}\n};\n`;
+        const struct = `struct ${this._nameOf(symbol)}\n{\n${members.join("\n")}\n};\n`;
+        if (!isOutput || this._stage !== "fragment") return struct;
+
+        // Not Carbon: the coverage-discard override (CARBON_BACKEND_COVERAGE_DISCARD_OVERRIDE), declared as the DXBC
+        // emitter declares it, on a pixel shader whose target 0 is a float4, off by default; the depth-of-field layer
+        // pass sets it so a transparent or additive material writes depth only where it is visible.
+        this._coverageTarget = this._targetZero(node);
+        return this._coverageTarget === null ? struct : `${struct}\noverride ${CARBON_BACKEND_COVERAGE_DISCARD_OVERRIDE} : u32 = 0u;\n`;
+    }
+
+    /**
+     * The name of an output struct's target 0 member, when it is a `vec4<f32>`.
+     *
+     * @param {ASTNode} node The entry's output struct.
+     * @returns {string|null} The member's name, or null.
+     */
+    _targetZero(node)
+    {
+        for (const memberNode of node.GetChildren())
+        {
+            for (const nameNode of memberNode.GetChildren())
+            {
+                const member = nameNode.GetSymbol();
+                const reg = registerOf(member);
+                if (reg !== null && reg.registerType === "v" && reg.registerNumber === MetalSystemSemanticsType.Enum.color_0
+                    && CjsFxWgslTypes.wgslType(member.type, s => this._nameOf(s)) === "vec4<f32>")
+                {
+                    return this._nameOf(member);
+                }
+            }
+        }
+        return null;
     }
 
     /**
@@ -519,7 +560,9 @@ export class CjsFxOutputWGSL
             }
             attribute += ` @workgroup_size(${this._threadGroupSize.join(", ")})`;
         }
+        this._inEntry = true;
         const body = withLeadingLines(this._block(node.GetChild(1), 1), zeros);
+        this._inEntry = false;
         return `${attribute}\nfn main(${params.join(", ")})${result}\n${body}\n`;
     }
 
@@ -663,6 +706,13 @@ export class CjsFxOutputWGSL
                         if (node.GetChildrenCount() === 0)
                         {
                             return `${pad}return;`;
+                        }
+                        if (this._inEntry && this._coverageTarget !== null)
+                        {
+                            // The value goes out once coverage has been tested on its target 0.
+                            return `${pad}{\n${pad}    let cjs__coverageOut = ${this._coerced(node.GetChild(0), this._returnType)};\n`
+                                + `${pad}    ${coverageDiscardStatement(`cjs__coverageOut.${this._coverageTarget}`)}\n`
+                                + `${pad}    return cjs__coverageOut;\n${pad}}`;
                         }
                         return `${pad}return ${this._coerced(node.GetChild(0), this._returnType)};`;
                 }

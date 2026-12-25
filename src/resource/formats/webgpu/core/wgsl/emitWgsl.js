@@ -1,6 +1,6 @@
 import { DepthTextureReadHelpers } from "./depthTextureReads.js";
 import { EmulatedAddressingHelpers } from "./emulatedAddressing.js";
-import { CARBON_BACKEND_COVERAGE_DISCARD_OVERRIDE, CARBON_BACKEND_UNORM_TARGET_OVERRIDE, writeImmediateConstants } from "../../../../format/carbonEffect/carbonEffectBackendBlock.js";
+import { CARBON_BACKEND_COVERAGE_DISCARD_OVERRIDE, CARBON_BACKEND_UNORM_TARGET_OVERRIDE, coverageDiscardStatement, writeImmediateConstants } from "../../../../format/carbonEffect/carbonEffectBackendBlock.js";
 import { lowerDxbcToIr } from "../ir/lowerDxbcToIr.js";
 import { immediateConstantBufferName, immediateConstantBufferWords } from "./immediateConstantBuffer.js";
 import { lowerComputeProgram } from "./lowerComputeProgram.js";
@@ -501,15 +501,7 @@ export function buildWgsl(input, options = {})
                 const nan = `(bitcast<${bits}>(${value}) & ${bits}(0x7fffffffu)) > ${bits}(0x7f800000u)`;
                 lines.push(`${indent}if (${CARBON_BACKEND_UNORM_TARGET_OVERRIDE}${field.attribute.index}) { ${value} = clamp(select(${value}, ${zero}, ${nan}), ${zero}, ${field.type}(1.0)); }`);
             }
-            if (coverageTarget)
-            {
-                const value = `output.${coverageTarget.name}`;
-                const colour = `max(max(abs(${value}.r), abs(${value}.g)), abs(${value}.b))`;
-                // Mode 3 weights the colour by alpha, for an additive material that
-                // blends SRCALPHA (premultiplied, e.g. 2LayerMask), as ccpwgl's alpha-weighted variant does.
-                const coverage = `select(select(${value}.a, ${colour}, ${CARBON_BACKEND_COVERAGE_DISCARD_OVERRIDE} == 2u), ${colour} * clamp(${value}.a, 0.0, 1.0), ${CARBON_BACKEND_COVERAGE_DISCARD_OVERRIDE} == 3u)`;
-                lines.push(`${indent}if (${CARBON_BACKEND_COVERAGE_DISCARD_OVERRIDE} != 0u && !(${coverage} > 0.001)) { discard; }`);
-            }
+            if (coverageTarget) lines.push(`${indent}${coverageDiscardStatement(`output.${coverageTarget.name}`)}`);
             lines.push(compute ? `${indent}return;` : `${indent}return output;`);
         }
         else if (statement.kind === "discard")

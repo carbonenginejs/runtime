@@ -160,6 +160,22 @@ export const CARBON_BACKEND_UNORM_TARGET_OVERRIDE = "cjsUnormTarget";
 export const CARBON_BACKEND_COVERAGE_DISCARD_OVERRIDE = "cjsCoverageDiscard";
 
 /**
+ * The statement that discards a fragment the coverage-discard override finds not visible, which both WGSL emitters
+ * print before a pixel shader returns. Mode 3 weights the colour by alpha, for an additive material that blends
+ * SRCALPHA (premultiplied, e.g. 2LayerMask), as ccpwgl's alpha-weighted variant does.
+ *
+ * @param {string} value A WGSL expression naming target 0's `vec4<f32>` as the shader is about to return it.
+ * @returns {string} The `if` statement, unindented.
+ */
+export function coverageDiscardStatement(value)
+{
+    const colour = `max(max(abs(${value}.r), abs(${value}.g)), abs(${value}.b))`;
+    const coverage = `select(select(${value}.a, ${colour}, ${CARBON_BACKEND_COVERAGE_DISCARD_OVERRIDE} == 2u), `
+        + `${colour} * clamp(${value}.a, 0.0, 1.0), ${CARBON_BACKEND_COVERAGE_DISCARD_OVERRIDE} == 3u)`;
+    return `if (${CARBON_BACKEND_COVERAGE_DISCARD_OVERRIDE} != 0u && !(${coverage} > 0.001)) { discard; }`;
+}
+
+/**
  * A texture binding's sample type, ordered so the wire value is stable. The
  * first is the default. Sampler records use the same byte for their filtering
  * type; other resource kinds write zero.
