@@ -20,6 +20,7 @@ import { ExecuteMainThreadActions } from "../continueOnMainThread.js";
 import { TRINITY } from "./trinityTickCookie.js";
 import { g_currentFrameCounter, setCurrentFrameCounter } from "./currentFrameCounter.js";
 import { minimumModelLOD, setMinimumModelLOD } from "./minimumModelLOD.js";
+import { mipLevelSkipCount, setMipLevelSkipCount } from "./mipLevelSkipCount.js";
 import { Tr2DeviceResourceState } from "./deviceResourceState.js";
 import { CjsTriDeviceResources } from "./CjsTriDeviceResources.js";
 import "#consts/renderContext/presentation";
@@ -336,9 +337,29 @@ export class TriDevice extends ITriDevice
   @type.int32
   tickInterval = 0;
 
-  /** m_mipLevelSkipCount (unsigned int) [READWRITE] */
+  /**
+   * m_mipLevelSkipCount (MAP_ATTRIBUTE READWRITE, TriDevice_Blue.cpp:252-256): high-detail mip levels a resizable
+   * texture skips at load.
+   *
+   * @adapted kept in mipLevelSkipCount.js, not on the device: TriTextureRes reads it at load, and an ES module import of the Trinity root there closes an import cycle.
+   * @returns {number} The mip levels skipped.
+   * @type {number}
+   */
   @type.uint32
-  mipLevelSkipCount = 0;
+  get mipLevelSkipCount()
+  {
+    return mipLevelSkipCount;
+  }
+
+  /**
+   * Sets `mipLevelSkipCount`; textures loaded afterwards skip that many.
+   *
+   * @param {number} value The mip levels to skip.
+   */
+  set mipLevelSkipCount(value)
+  {
+    setMipLevelSkipCount(value);
+  }
 
   /** m_animationTimeScale (float) [READWRITE] */
   @type.float32
@@ -380,25 +401,196 @@ export class TriDevice extends ITriDevice
   _upscalingChanged = false;
 
   /**
-   * Get/SetGeometryLoadDisabled (MAP_PROPERTY) - disables external geometry loads for batch processing.
-   * Carbon: MAP_PROPERTY (trinity/trinity/TriDevice_Blue.cpp:237); getter GetGeometryLoadDisabled, setter SetGeometryLoadDisabled only reads and write Tr2Renderer::m_disableGeometryLoad.
+   * disableGeometryLoad (MAP_PROPERTY, TriDevice_Blue.cpp:237-241): Carbon's property over GetGeometryLoadDisabled and
+   * SetGeometryLoadDisabled; set, TriGeometryRes prepares nothing, for batch processing of files.
+   *
+   * @returns {boolean} What `GetGeometryLoadDisabled` returns.
+   * @implemented
+   * @type {boolean}
    */
   @type.boolean
-  disableGeometryLoad = false;
+  get disableGeometryLoad()
+  {
+    return this.GetGeometryLoadDisabled();
+  }
 
   /**
-   * Get/SetTextureLoadDisabled (MAP_PROPERTY) - disables external texture loads for batch processing.
-   * Carbon: MAP_PROPERTY (trinity/trinity/TriDevice_Blue.cpp:242); getter GetTextureLoadDisabled, setter SetTextureLoadDisabled only reads and write Tr2Renderer::m_disableTextureLoad.
+   * Sets `disableGeometryLoad` through `SetGeometryLoadDisabled`.
+   *
+   * @param {boolean} value Whether geometry loads are disabled.
+   * @implemented
    */
-  @type.boolean
-  disableTextureLoad = false;
+  set disableGeometryLoad(value)
+  {
+    this.SetGeometryLoadDisabled(value);
+  }
 
   /**
-   * Get/SetAsyncLoadDisabled (MAP_PROPERTY) - makes resource loads synchronous.
-   * Carbon: MAP_PROPERTY (trinity/trinity/TriDevice_Blue.cpp:247); getter GetAsyncLoadDisabled, setter SetAsyncLoadDisabled only reads and write Tr2Renderer::m_disableAsyncLoad.
+   * disableTextureLoad (MAP_PROPERTY, TriDevice_Blue.cpp:242-246): Carbon's property over GetTextureLoadDisabled and
+   * SetTextureLoadDisabled; set, a texture made afterwards loads nothing, for batch processing of files.
+   *
+   * @returns {boolean} What `GetTextureLoadDisabled` returns.
+   * @implemented
+   * @type {boolean}
    */
   @type.boolean
-  disableAsyncLoad = false;
+  get disableTextureLoad()
+  {
+    return this.GetTextureLoadDisabled();
+  }
+
+  /**
+   * Sets `disableTextureLoad` through `SetTextureLoadDisabled`.
+   *
+   * @param {boolean} value Whether texture loads are disabled.
+   * @implemented
+   */
+  set disableTextureLoad(value)
+  {
+    this.SetTextureLoadDisabled(value);
+  }
+
+  /**
+   * disableAsyncLoad (MAP_PROPERTY, TriDevice_Blue.cpp:247-251): Carbon's property over GetAsyncLoadDisabled and
+   * SetAsyncLoadDisabled.
+   *
+   * Quirk (TriDevice_Blue.cpp:247-251, TriDevice.cpp:410-441; Carbon known defect CE-495): the switch is documented as
+   * making resource loads synchronous, but nothing reads it (Tr2Renderer::IsAsyncLoadDisabled has no caller), so
+   * setting it changes nothing.
+   *
+   * @returns {boolean} What `GetAsyncLoadDisabled` returns.
+   * @implemented
+   * @type {boolean}
+   */
+  @type.boolean
+  get disableAsyncLoad()
+  {
+    return this.GetAsyncLoadDisabled();
+  }
+
+  /**
+   * Sets `disableAsyncLoad` through `SetAsyncLoadDisabled`.
+   *
+   * @param {boolean} value Stored, and read by nothing.
+   * @implemented
+   */
+  set disableAsyncLoad(value)
+  {
+    this.SetAsyncLoadDisabled(value);
+  }
+
+  /**
+   * `SetGeometryLoadDisabled` (TriDevice.cpp:410-413): sets Tr2Renderer's `disableGeometryLoad`.
+   *
+   * @implemented
+   * @param {boolean} value Whether geometry loads are disabled.
+   * @returns {void}
+   * @carbon
+   */
+  SetGeometryLoadDisabled(value)
+  {
+    Tr2Renderer.disableGeometryLoad = value;
+  }
+
+  /**
+   * `SetTextureLoadDisabled` (TriDevice.cpp:414-417): sets Tr2Renderer's `disableTextureLoad`.
+   *
+   * @implemented
+   * @param {boolean} value Whether texture loads are disabled.
+   * @returns {void}
+   * @carbon
+   */
+  SetTextureLoadDisabled(value)
+  {
+    Tr2Renderer.disableTextureLoad = value;
+  }
+
+  /**
+   * `SetEffectLoadDisabled` (TriDevice.cpp:418-421): sets Tr2Renderer's `disableEffectLoad`. Blue does not expose it.
+   *
+   * @implemented
+   * @param {boolean} value Whether effect loads are disabled.
+   * @returns {void}
+   * @carbon
+   */
+  SetEffectLoadDisabled(value)
+  {
+    Tr2Renderer.disableEffectLoad = value;
+  }
+
+  /**
+   * `SetAsyncLoadDisabled` (TriDevice.cpp:422-425): sets Tr2Renderer's `disableAsyncLoad`, which nothing reads
+   * (CE-495, at `disableAsyncLoad`).
+   *
+   * @implemented
+   * @param {boolean} value Stored, and read by nothing.
+   * @returns {void}
+   * @carbon
+   */
+  SetAsyncLoadDisabled(value)
+  {
+    Tr2Renderer.disableAsyncLoad = value;
+  }
+
+  /**
+   * `GetGeometryLoadDisabled` (TriDevice.cpp:426-429).
+   *
+   * @implemented
+   * @returns {boolean} Tr2Renderer's `disableGeometryLoad`.
+   * @carbon
+   */
+  GetGeometryLoadDisabled()
+  {
+    return Tr2Renderer.disableGeometryLoad;
+  }
+
+  /**
+   * `GetTextureLoadDisabled` (TriDevice.cpp:430-433).
+   *
+   * @implemented
+   * @returns {boolean} Tr2Renderer's `disableTextureLoad`.
+   * @carbon
+   */
+  GetTextureLoadDisabled()
+  {
+    return Tr2Renderer.disableTextureLoad;
+  }
+
+  /**
+   * `GetEffectLoadDisabled` (TriDevice.cpp:434-437).
+   *
+   * @implemented
+   * @returns {boolean} Tr2Renderer's `disableEffectLoad`.
+   * @carbon
+   */
+  GetEffectLoadDisabled()
+  {
+    return Tr2Renderer.disableEffectLoad;
+  }
+
+  /**
+   * `GetAsyncLoadDisabled` (TriDevice.cpp:438-441).
+   *
+   * @implemented
+   * @returns {boolean} Tr2Renderer's `disableAsyncLoad`.
+   * @carbon
+   */
+  GetAsyncLoadDisabled()
+  {
+    return Tr2Renderer.disableAsyncLoad;
+  }
+
+  /**
+   * `GetMipLevelSkipCount` (TriDevice.h:185-191): how many high-detail mip levels a resizable texture skips at load.
+   *
+   * @implemented
+   * @returns {number} `mipLevelSkipCount`.
+   * @carbon
+   */
+  GetMipLevelSkipCount()
+  {
+    return mipLevelSkipCount;
+  }
 
   /**
    * Prevents the first N model LODs from loading, reducing VRAM usage; 0 disables.
