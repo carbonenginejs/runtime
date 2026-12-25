@@ -71,8 +71,10 @@ translated pass. Rejected inputs:
   name (`../hlsl/core/carbonTypedViews.js`, backend-neutral; the WGSL mapping is `core/wgsl/wgslTypedViews.js`), and travels in the binding plan;
   anything not listed there stays rejected (`typedBufferLayout` and
   `storageTextureLayout` in `core/wgsl/lowerBindingLayout.js`);
-- immediate offsets outside the 2D `sample`/`sample_b`/`sample_d`/`sample_l`
-  family, including offset `ld` and non-2D sampling;
+- immediate offsets anywhere but `sample`/`sample_b`/`sample_d`/`sample_l`
+  on 2D, 2D array and 3D textures and `gather4` on 2D and 2D array textures
+  (vertex: `sample_d`/`sample_l` on 2D only), so offset `ld` and offset cube
+  sampling refuse;
 - relative writes to an `indexable_temp` register; relative reads of a
   mutable one narrower than four components; relative reads of one written
   only by straight-line immediate `mov`s (a constant table) unless every

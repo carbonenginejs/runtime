@@ -3002,6 +3002,54 @@ test("fragment lowering gathers the sampler-selected channel with textureGather"
     };
     const shader = CjsWebgpuFormat.buildWgsl(program, { source: "synthetic-gather" });
     assert.match(shader.code, /textureGather\(1, t0, s0, vec2<f32>\([^)]+\)\)\.xywz/u);
+
+    // An immediate texel offset is textureGather's last argument.
+    const offset = structuredClone(program);
+    offset.instructions.find((entry) => entry.opcodeName === "gather4").extensions = [
+        { typeName: "sample_controls", sampleOffsets: { u: -3, v: 4, w: 0 } }
+    ];
+    assert.match(CjsWebgpuFormat.buildWgsl(offset).code,
+        /textureGather\(1, t0, s0, vec2<f32>\([^)]+\), vec2<i32>\(-3, 4\)\)\.xywz/u);
+});
+
+test("fragment lowering gathers from a 2d array texture with an immediate texel offset", () =>
+{
+    const program = {
+        program: { programType: 0, programTypeName: "pixel", majorVersion: 5, minorVersion: 0 },
+        signatures: { input: [ signature("TEXCOORD", 1, 7) ], output: [ signature("SV_Target", 0, 15) ] },
+        instructions: [
+            globalFlagsDeclaration(),
+            declaration(2, "dcl_sampler", "sampler", { samplerModeName: "default" }),
+            declaration(4, "dcl_resource", "resource", {
+                resourceDimensionName: "texture2darray",
+                returnType: { returnTypeNames: [ "float", "float", "float", "float" ] }
+            }),
+            {
+                offset: 6, opcode: 0, opcodeName: "dcl_input_ps", isDeclaration: true, ...DECODED,
+                declaration: { registerIndex: 1, interpolationModeName: "linear" },
+                operands: [ register("input", 1) ]
+            },
+            {
+                ...instruction(9, "gather4", [
+                    register("output", 0, { mask: "xyzw" }),
+                    register("input", 1, { swizzle: "xyzx" }),
+                    register("resource", 0, { swizzle: "xyzw" }),
+                    register("sampler", 0, { selected: "x" })
+                ]),
+                extensions: [ { typeName: "sample_controls", sampleOffsets: { u: 1, v: -2, w: 0 } } ]
+            },
+            instruction(15, "ret", [])
+        ]
+    };
+    const coordinates = "vec3<f32>(input.input1.x, input.input1.y, input.input1.z)";
+    const shader = CjsWebgpuFormat.buildWgsl(program, { source: "synthetic-gather-2d-array-offset" });
+    assert.match(shader.code, /var t0: texture_2d_array<f32>;/u);
+    assert.ok(shader.code.includes(
+        `textureGather(0, t0, s0, ${coordinates}.xy, i32(round(${coordinates}.z)), vec2<i32>(1, -2))`));
+
+    const outOfRange = structuredClone(program);
+    outOfRange.instructions.find((entry) => entry.opcodeName === "gather4").extensions[0].sampleOffsets.u = 8;
+    assert.throws(() => CjsWebgpuFormat.buildWgsl(outOfRange), /invalid immediate sample offsets/u);
 });
 
 test("fragment lowering emits bfi and ubfe with D3D's five-bit width and offset", () =>

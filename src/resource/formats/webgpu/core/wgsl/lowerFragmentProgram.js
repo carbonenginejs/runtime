@@ -52,7 +52,7 @@ const COMPUTE_BUILTINS = {
     // SV_GroupIndex, a scalar: read without a component suffix.
     "input_thread_id_in_group_flattened[]": { builtin: "local_invocation_index", name: "local_invocation_index", type: "u32" }
 };
-const SAMPLE_OFFSET_OPCODES = new Set([ "sample", "sample_b", "sample_d", "sample_l" ]);
+const SAMPLE_OFFSET_OPCODES = new Set([ "sample", "sample_b", "sample_d", "sample_l", "gather4" ]);
 const NUMERIC_CONVERSIONS = {
     itof: [ "int32", "float32" ],
     utof: [ "uint32", "float32" ],
@@ -1380,16 +1380,19 @@ function expressionFor(program, instruction, write, inputs, bindings, context)
         // green) from the four texels in (umin,vmax), (umax,vmax),
         // (umax,vmin), (umin,vmin) order, which is textureGather's order; the
         // resource swizzle then applies to that vec4. No derivatives are
-        // involved, so compute may gather. Only 2D textures, and not under
-        // emulated addressing, are admitted.
+        // involved, so compute may gather. 2D and 2D array textures are
+        // admitted, not under emulated addressing; a 2D array's slice is its
+        // third coordinate rounded to nearest even (D3D11.3 functional spec,
+        // section 5.3.6.1), as the array samples round it.
         const resource = validateFixedHandleOperand(instruction, 2, "resource", "fragment");
         const sampler = validateFixedHandleOperand(instruction, 3, "sampler", "fragment");
         const textureBinding = bindingForOperand(bindings, "sampled-resource", resource);
         const samplerBinding = bindingForOperand(bindings, "sampler", sampler);
         if (!textureBinding || !samplerBinding) throw new Error(`WGSL fragment instruction ${instruction.index} has unresolved gather bindings`);
-        if (viewDimensionOf(textureBinding) !== "2d")
+        const viewDimension = viewDimensionOf(textureBinding);
+        if (viewDimension !== "2d" && viewDimension !== "2d-array")
         {
-            throw new Error(`WGSL gather4 instruction ${instruction.index} supports only 2d textures`);
+            throw new Error(`WGSL gather4 instruction ${instruction.index} supports only 2d and 2d array textures`);
         }
         if (authoredEmulation(program, sampler.registerIndex))
         {
@@ -1397,8 +1400,12 @@ function expressionFor(program, instruction, write, inputs, bindings, context)
         }
         const channel = COMPONENTS.indexOf(sampler.selected || "x");
         if (channel < 0) throw new Error(`WGSL gather4 instruction ${instruction.index} has no gather channel`);
-        const offsetArg = sampleOffsetArgument(instruction, "2d");
-        const gathered = `textureGather(${channel}, ${textureBinding.generatedSymbol}, ${samplerBinding.generatedSymbol}, ${source(1, 2)}${offsetArg})`;
+        const coordinates = viewDimension === "2d-array" ? source(1, 3) : source(1, 2);
+        const coordinateArgs = viewDimension === "2d-array"
+            ? `${coordinates}.xy, i32(round(${coordinates}.z))`
+            : coordinates;
+        const offsetArg = sampleOffsetArgument(instruction, viewDimension);
+        const gathered = `textureGather(${channel}, ${textureBinding.generatedSymbol}, ${samplerBinding.generatedSymbol}, ${coordinateArgs}${offsetArg})`;
         const components = rawSelectedComponents(resource, mask, count);
         return count === 4 && components.join("") === "xyzw" ? gathered : `${gathered}.${components.join("")}`;
     }
