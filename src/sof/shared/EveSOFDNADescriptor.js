@@ -2,7 +2,7 @@ import { exposure as be } from "#be";
 import { IRoot } from "#exposure/IRoot";
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
-import { type } from "#schema";
+import { meta, type } from "#schema";
 
 /** Stores the hull, faction, race, pattern, and layout selections encoded by one parsed SOF DNA value. */
 @be.define({
@@ -28,38 +28,65 @@ export class EveSOFDNADescriptor extends IRoot
 
   /** m_material1 (std::string) [READWRITE, PERSIST] */
   @type.string
+  @meta.ui({
+    widget: "materialpicker"
+  })
   material1 = "";
 
   /** m_material2 (std::string) [READWRITE, PERSIST] */
   @type.string
+  @meta.ui({
+    widget: "materialpicker"
+  })
   material2 = "";
 
   /** m_material3 (std::string) [READWRITE, PERSIST] */
   @type.string
+  @meta.ui({
+    widget: "materialpicker"
+  })
   material3 = "";
 
   /** m_material4 (std::string) [READWRITE, PERSIST] */
   @type.string
+  @meta.ui({
+    widget: "materialpicker"
+  })
   material4 = "";
 
   /** m_faction (std::string) [READWRITE, PERSIST] */
   @type.string
+  @meta.ui({
+    widget: "factionpicker"
+  })
   faction = "";
 
   /** m_hull (std::string) [READWRITE, PERSIST] */
   @type.string
+  @meta.ui({
+    widget: "hullextensionpicker"
+  })
   hull = "";
 
   /** m_layout (std::string) [READWRITE, PERSIST] */
   @type.string
+  @meta.ui({
+    widget: "layoutpicker"
+  })
   layout = "";
 
   /** m_pattern (std::string) [READWRITE, PERSIST] */
   @type.string
+  @meta.ui({
+    widget: "patternpicker"
+  })
   pattern = "";
 
   /** m_race (std::string) [READWRITE, PERSIST] */
   @type.string
+  @meta.ui({
+    widget: "racepicker"
+  })
   race = "";
 
 }

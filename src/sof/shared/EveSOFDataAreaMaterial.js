@@ -2,7 +2,7 @@ import { exposure as be } from "#be";
 import { IRoot } from "#exposure/IRoot";
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOFData_Blue.cpp:80-91
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { EveSOFDataFactionColorSet } from "../faction/EveSOFDataFactionColorSet.js";
 
 /** Chooses a faction color and four material names for an area and supports assignment and override composition.
@@ -51,6 +51,9 @@ export class EveSOFDataAreaMaterial extends IRoot
    * @type {string}
    */
   @type.string
+  @meta.ui({
+    widget: "materialpicker"
+  })
   material1 = "";
 
   /**
@@ -59,6 +62,9 @@ export class EveSOFDataAreaMaterial extends IRoot
    * @type {string}
    */
   @type.string
+  @meta.ui({
+    widget: "materialpicker"
+  })
   material2 = "";
 
   /**
@@ -67,6 +73,9 @@ export class EveSOFDataAreaMaterial extends IRoot
    * @type {string}
    */
   @type.string
+  @meta.ui({
+    widget: "materialpicker"
+  })
   material3 = "";
 
   /**
@@ -75,6 +84,9 @@ export class EveSOFDataAreaMaterial extends IRoot
    * @type {string}
    */
   @type.string
+  @meta.ui({
+    widget: "materialpicker"
+  })
   material4 = "";
 
   /**

@@ -2,7 +2,7 @@ import { exposure as be } from "#be";
 import { IRoot } from "#exposure/IRoot";
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { EveSOFDataArea } from "../shared/EveSOFDataArea.js";
 import { EveSOFDataGenericShader } from "./EveSOFDataGenericShader.js";
 import { ErrSOFAreaShaderNotFound } from "./ErrSOFAreaShaderNotFound.js";
@@ -146,38 +146,65 @@ export class EveSOFDataGeneric extends IRoot
 
   /** m_decalMinScreenSizes[EveSOFDataHullDecalSetItem::USAGE_STANDARD] (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Decal Min Screen Size"
+  })
   decalMinScreenSizeSTANDARD = 0;
 
   /** m_decalMinScreenSizes[EveSOFDataHullDecalSetItem::USAGE_KILLCOUNTER] (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Decal Min Screen Size"
+  })
   decalMinScreenSizeKILLCOUNTER = 0;
 
   /** m_decalMinScreenSizes[EveSOFDataHullDecalSetItem::USAGE_HOLE] (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Decal Min Screen Size"
+  })
   decalMinScreenSizeHOLE = 0;
 
   /** m_decalMinScreenSizes[EveSOFDataHullDecalSetItem::USAGE_CYLINDRICAL] (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Decal Min Screen Size"
+  })
   decalMinScreenSizeCYLINDRICAL = 0;
 
   /** m_decalMinScreenSizes[EveSOFDataHullDecalSetItem::USAGE_GLOWCYLINDRICAL] (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Decal Min Screen Size"
+  })
   decalMinScreenSizeGLOWCYLINDRICAL = 0;
 
   /** m_decalMinScreenSizes[EveSOFDataHullDecalSetItem::USAGE_GLOWSTANDARD] (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Decal Min Screen Size"
+  })
   decalMinScreenSizeGLOWSTANDARD = 0;
 
   /** m_decalMinScreenSizes[EveSOFDataHullDecalSetItem::USAGE_LOGO] (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Decal Min Screen Size"
+  })
   decalMinScreenSizeLOGO = 0;
 
   /** m_shaderPrefix (std::string) [READWRITE, PERSIST] */
   @type.string
+  @meta.ui({
+    group: "ShaderInfo"
+  })
   shaderPrefix = "";
 
   /** m_shaderPrefixAnimated (std::string) [READWRITE, PERSIST] */
   @type.string
+  @meta.ui({
+    group: "ShaderInfo"
+  })
   shaderPrefixAnimated = "";
 
   /** m_variants (PEveSOFDataGenericVariantVector) [READ, PERSIST] */
@@ -234,22 +261,43 @@ export class EveSOFDataGeneric extends IRoot
 
   /** m_areaShaderLocation (std::string) [READWRITE, PERSIST] */
   @type.string
+  @meta.ui({
+    group: "ShaderInfo"
+  })
   areaShaderLocation = "";
 
   /** m_decalShaderLocation (std::string) [READWRITE, PERSIST] */
   @type.string
+  @meta.ui({
+    group: "ShaderInfo"
+  })
   decalShaderLocation = "";
 
   /** m_resPathDefaultAlliance (std::string) [READWRITE, PERSIST] */
   @type.string
+  @meta.ui({
+    group: "DefaultTextures",
+    widget: "filepath",
+    fileFilter: "texture"
+  })
   resPathDefaultAlliance = "";
 
   /** m_resPathDefaultCeo (std::string) [READWRITE, PERSIST] */
   @type.string
+  @meta.ui({
+    group: "DefaultTextures",
+    widget: "filepath",
+    fileFilter: "texture"
+  })
   resPathDefaultCeo = "";
 
   /** m_resPathDefaultCorp (std::string) [READWRITE, PERSIST] */
   @type.string
+  @meta.ui({
+    group: "DefaultTextures",
+    widget: "filepath",
+    fileFilter: "texture"
+  })
   resPathDefaultCorp = "";
 
   /**

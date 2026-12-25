@@ -2,7 +2,7 @@ import { IRoot } from "#exposure/IRoot";
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h:301-324
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOFData_Blue.cpp:70-77, 1140-1147
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { blue, EnumRegistrationType } from "#blue";
 
 /**
@@ -64,6 +64,18 @@ export class EveSOFDataBlinkType extends IRoot
    */
   // Adapted: Carbon's slot is one past the end of its array (CE-115); see the field.
   @type.array({ kind: "rootRef", className: "EveSOFDataBlink" })
+  @meta.ui({
+    group: "Blink"
+  })
+  @meta.ui({
+    group: "Blink"
+  })
+  @meta.ui({
+    group: "Blink"
+  })
+  @meta.ui({
+    group: "Blink"
+  })
   blinkType = new Array(BlinkType.TYPE_CYCLE + 1).fill(null);
 }
 

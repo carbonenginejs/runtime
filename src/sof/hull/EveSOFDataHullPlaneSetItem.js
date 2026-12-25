@@ -2,7 +2,7 @@ import { exposure as be } from "#be";
 import { IRoot } from "#exposure/IRoot";
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { EveSOFDataBlinkType } from "../shared/EveSOFDataBlinkType.js";
 import { EveSOFDataFactionColorSet } from "../faction/EveSOFDataFactionColorSet.js";
 import { quat } from "#math/quat";
@@ -65,6 +65,9 @@ export class EveSOFDataHullPlaneSetItem extends IRoot
 
   /** m_boneIndex (int32_t) [READWRITE, PERSIST] */
   @type.int32
+  @meta.ui({
+    widget: "boneindex"
+  })
   boneIndex = -1;
 
   /** m_position (Vector3) [READWRITE, PERSIST] */

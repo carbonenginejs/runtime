@@ -2,7 +2,7 @@ import { exposure as be } from "#be";
 import { IRoot } from "#exposure/IRoot";
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { blue, EnumRegistrationType, BlueList } from "#blue";
 import { vec2 } from "#math/vec2";
 import { EveSOFDataHullPlaneSetItem } from "./EveSOFDataHullPlaneSetItem.js";
@@ -63,6 +63,9 @@ export class EveSOFDataHullPlaneSet extends IRoot
 
   /** m_visibilityGroup (BlueSharedString) [READWRITE, PERSIST] */
   @type.sharedString
+  @meta.ui({
+    widget: "visibilitygroup"
+  })
   visibilityGroup = "primary";
 
   /** m_atlasSize (uint32_t) [READWRITE, PERSIST] */

@@ -2,7 +2,7 @@ import { exposure as be } from "#be";
 import { IRoot } from "#exposure/IRoot";
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { blue, EnumRegistrationType } from "#blue";
 import { mat4 } from "#math/mat4";
 import { quat } from "#math/quat";
@@ -74,6 +74,9 @@ export class EveSOFDataHullBanner extends IRoot
 
   /** m_boneIndex (int32_t) [READWRITE, PERSIST] */
   @type.int32
+  @meta.ui({
+    widget: "boneindex"
+  })
   boneIndex = -1;
 
   /**
@@ -200,6 +203,9 @@ export class EveSOFDataHullBanner extends IRoot
 
   /** m_visibilityGroup (BlueSharedString) [READWRITE, PERSIST] */
   @type.sharedString
+  @meta.ui({
+    widget: "visibilitygroup"
+  })
   visibilityGroup = "primary";
 
   /**

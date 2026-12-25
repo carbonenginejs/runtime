@@ -2,7 +2,7 @@ import { exposure as be } from "#be";
 import { IRoot } from "#exposure/IRoot";
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import "./enums.js";
 
 /** Names a controller resource path and its build filter, deriving the controller name from the path. */
@@ -29,6 +29,10 @@ export class EveSOFDataHullController extends IRoot
 
   /** m_path (std::string) [READWRITE, PERSIST] */
   @type.path("object")
+  @meta.ui({
+    widget: "filepath",
+    fileFilter: "redfile"
+  })
   path = "";
 
   /**
@@ -36,6 +40,9 @@ export class EveSOFDataHullController extends IRoot
    * Carbon: MAP_ATTRIBUTE (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData_Blue.cpp:911); default EveSOFData.cpp:9, :300-302.
    */
   @type.sharedString
+  @meta.ui({
+    widget: "visibilitygroup"
+  })
   visibilityGroup = "primary";
 
   /**

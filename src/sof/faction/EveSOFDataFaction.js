@@ -2,7 +2,7 @@ import { exposure as be } from "#be";
 import { IRoot } from "#exposure/IRoot";
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { BlueList } from "#blue";
 import { ccpHashFnv1 } from "#utils";
 import { EveSOFDataFactionChild } from "./EveSOFDataFactionChild.js";
@@ -107,34 +107,63 @@ export class EveSOFDataFaction extends IRoot
 
   /** m_materialUsageMtl1 (int32_t) [READWRITE, PERSIST] */
   @type.int32
+  @meta.ui({
+    group: "MaterialUsage"
+  })
   materialUsageMtl1 = 0;
 
   /** m_materialUsageMtl2 (int32_t) [READWRITE, PERSIST] */
   @type.int32
+  @meta.ui({
+    group: "MaterialUsage"
+  })
   materialUsageMtl2 = 1;
 
   /** m_materialUsageMtl3 (int32_t) [READWRITE, PERSIST] */
   @type.int32
+  @meta.ui({
+    group: "MaterialUsage"
+  })
   materialUsageMtl3 = 2;
 
   /** m_materialUsageMtl4 (int32_t) [READWRITE, PERSIST] */
   @type.int32
+  @meta.ui({
+    group: "MaterialUsage"
+  })
   materialUsageMtl4 = 3;
 
   /** m_defaultPattern (EveSOFDataPatternLayerPtr) [READWRITE, PERSIST] */
   @type.object.ref("EveSOFDataPatternLayer")
+  @meta.ui({
+    group: "DefaultPattern"
+  })
   defaultPattern = null;
 
   /** m_defaultPatternLayer1MaterialName (std::string) [READWRITE, PERSIST] */
   @type.string
+  @meta.ui({
+    group: "DefaultPattern",
+    widget: "materialpicker"
+  })
   defaultPatternLayer1MaterialName = "";
 
   /** m_defaultPatternLayer2MaterialName (std::string) [READWRITE, PERSIST] */
   @type.string
+  @meta.ui({
+    group: "DefaultPattern",
+    subGroup: "WIP",
+    widget: "materialpicker"
+  })
   defaultPatternLayer2MaterialName = "";
 
   /** m_defaultPatternName (std::string) [READWRITE, PERSIST] */
   @type.string
+  @meta.ui({
+    group: "DefaultPattern",
+    subGroup: "WIP",
+    widget: "patternpicker"
+  })
   defaultPatternName = "";
 
   /** m_name (std::string) [READWRITE, PERSIST] */

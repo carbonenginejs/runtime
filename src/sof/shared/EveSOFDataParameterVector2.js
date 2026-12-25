@@ -4,7 +4,7 @@ import { exposure as be } from "#be";
 //   parameters through one macro beside their base.
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOFData_Blue2.cpp:20-38
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.cpp:85-102
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { vec2 } from "#math/vec2";
 import { vec4 } from "#math/vec4";
 import { EveSOFDataParameter } from "./EveSOFDataParameter.js";
@@ -29,6 +29,9 @@ export class EveSOFDataParameterVector2 extends EveSOFDataParameter
    * @type {Float32Array}
    */
   @type.vec2
+  @meta.ui({
+    widget: "float2"
+  })
   value = vec2.create();
 
   /**

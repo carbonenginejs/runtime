@@ -2,7 +2,7 @@ import { exposure as be } from "#be";
 import { IRoot } from "#exposure/IRoot";
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { blue } from "#blue";
 
 /** Stores a pattern layer's projection modes, area types, and material slots. */
@@ -60,6 +60,9 @@ export class EveSOFDataPatternLayerProperties extends IRoot
    */
   @type.int32
   @type.enum("trinity.EveSOFDataPatternLayerProperties.ProjectionType")
+  @meta.ui({
+    group: "Projection Direction"
+  })
   projectionTypeU = 0;
 
   /**
@@ -68,58 +71,100 @@ export class EveSOFDataPatternLayerProperties extends IRoot
    */
   @type.int32
   @type.enum("trinity.EveSOFDataPatternLayerProperties.ProjectionType")
+  @meta.ui({
+    group: "Projection Direction"
+  })
   projectionTypeV = 0;
 
   /** m_applicableAreas[EveSOFDataArea::AreaType::TYPE_PRIMARY] (bool) [READWRITE, PERSIST] */
   @type.boolean
+  @meta.ui({
+    group: "Applicable Areas"
+  })
   Primary = true;
 
   /** m_applicableAreas[EveSOFDataArea::AreaType::TYPE_GLASS] (bool) [READWRITE, PERSIST] */
   @type.boolean
+  @meta.ui({
+    group: "Applicable Areas"
+  })
   Glass = true;
 
   /** m_applicableAreas[EveSOFDataArea::AreaType::TYPE_SAILS] (bool) [READWRITE, PERSIST] */
   @type.boolean
+  @meta.ui({
+    group: "Applicable Areas"
+  })
   Sails = true;
 
   /** m_applicableAreas[EveSOFDataArea::AreaType::TYPE_REACTOR] (bool) [READWRITE, PERSIST] */
   @type.boolean
+  @meta.ui({
+    group: "Applicable Areas"
+  })
   Reactor = true;
 
   /** m_applicableAreas[EveSOFDataArea::AreaType::TYPE_DARKHULL] (bool) [READWRITE, PERSIST] */
   @type.boolean
+  @meta.ui({
+    group: "Applicable Areas"
+  })
   Darkhull = true;
 
   /** m_applicableAreas[EveSOFDataArea::AreaType::TYPE_ROCK] (bool) [READWRITE, PERSIST] */
   @type.boolean
+  @meta.ui({
+    group: "Applicable Areas"
+  })
   Rock = true;
 
   /** m_applicableAreas[EveSOFDataArea::AreaType::TYPE_MONUMENT] (bool) [READWRITE, PERSIST] */
   @type.boolean
+  @meta.ui({
+    group: "Applicable Areas"
+  })
   Monument = true;
 
   /** m_applicableAreas[EveSOFDataArea::AreaType::TYPE_ORNAMENT] (bool) [READWRITE, PERSIST] */
   @type.boolean
+  @meta.ui({
+    group: "Applicable Areas"
+  })
   Ornament = true;
 
   /** m_applicableAreas[EveSOFDataArea::AreaType::TYPE_SIMPLEPRIMARY] (bool) [READWRITE, PERSIST] */
   @type.boolean
+  @meta.ui({
+    group: "Applicable Areas"
+  })
   SimplePrimary = true;
 
   /** m_isTargetMtl1 (bool) [READWRITE, PERSIST] */
   @type.boolean
+  @meta.ui({
+    group: "Materials"
+  })
   isTargetMtl1 = true;
 
   /** m_isTargetMtl2 (bool) [READWRITE, PERSIST] */
   @type.boolean
+  @meta.ui({
+    group: "Materials"
+  })
   isTargetMtl2 = true;
 
   /** m_isTargetMtl3 (bool) [READWRITE, PERSIST] */
   @type.boolean
+  @meta.ui({
+    group: "Materials"
+  })
   isTargetMtl3 = true;
 
   /** m_isTargetMtl4 (bool) [READWRITE, PERSIST] */
   @type.boolean
+  @meta.ui({
+    group: "Materials"
+  })
   isTargetMtl4 = true;
 
   /**

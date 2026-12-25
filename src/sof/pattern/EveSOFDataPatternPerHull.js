@@ -2,7 +2,7 @@ import { exposure as be } from "#be";
 import { IRoot } from "#exposure/IRoot";
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { EveSOFDataPatternTransform } from "./EveSOFDataPatternTransform.js";
 
 /** Stores named per-hull transforms for both pattern layers plus flip, clear, and customization policy. */
@@ -31,6 +31,9 @@ export class EveSOFDataPatternPerHull extends IRoot
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
   @type.sharedString
+  @meta.ui({
+    widget: "hullpicker"
+  })
   name = "";
 
   /**

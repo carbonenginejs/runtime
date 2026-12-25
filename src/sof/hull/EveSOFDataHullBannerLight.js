@@ -2,7 +2,7 @@ import { exposure as be } from "#be";
 import { IRoot } from "#exposure/IRoot";
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
-import { type } from "#schema";
+import { meta, type } from "#schema";
 
 /** Stores the brightness, radius, noise, saturation, and octave tuning for a banner light. */
 @be.define({
@@ -25,30 +25,51 @@ export class EveSOFDataHullBannerLight extends IRoot
 
   /** m_brightness (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Light"
+  })
   brightness = 1;
 
   /** m_innerRadiusMultiplier (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Light"
+  })
   innerRadiusMultiplier = 0.3;
 
   /** m_noiseAmplitude (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Noise"
+  })
   noiseAmplitude = 0;
 
   /** m_noiseFrequency (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Noise"
+  })
   noiseFrequency = 1;
 
   /** m_noiseOctaves (int32_t) [READWRITE, PERSIST] */
   @type.int32
+  @meta.ui({
+    group: "Noise"
+  })
   noiceOctaves = 1;
 
   /** m_saturation (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "ColorMix"
+  })
   saturation = 1;
 
   /** m_radiusMultiplier (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Light"
+  })
   radiusMultiplier = 1;
 
 }

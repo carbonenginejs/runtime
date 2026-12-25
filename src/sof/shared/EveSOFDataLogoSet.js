@@ -2,7 +2,7 @@ import { IRoot } from "#exposure/IRoot";
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h:260-284
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOFData_Blue.cpp:60-66, 1125-1133
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { blue, EnumRegistrationType } from "#blue";
 import { EveSOFDataLogo } from "./EveSOFDataLogo.js";
 
@@ -46,6 +46,21 @@ export class EveSOFDataLogoSet extends IRoot
    * @type {Array<EveSOFDataLogo|null>}
    */
   @type.object.ref.array("EveSOFDataLogo", LogoType.TYPE_MAX)
+  @meta.ui({
+    group: "Logos"
+  })
+  @meta.ui({
+    group: "Logos"
+  })
+  @meta.ui({
+    group: "Logos"
+  })
+  @meta.ui({
+    group: "Logos"
+  })
+  @meta.ui({
+    group: "Logos"
+  })
   logos = new Array(LogoType.TYPE_MAX).fill(null);
 
   /**
