@@ -1736,7 +1736,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
 
   /**
    * Carbon: EveSpaceSceneRenderDriver::PropagateSettings (trinity/trinity/Eve/EveSpaceSceneRenderDriver.cpp:220-327)
-   * Applies anti-aliasing, shadow, ambient-occlusion, post and volumetric quality, and sets the reflection quality
+   * Applies anti-aliasing, shadow, ambient occlusion, post and volumetric quality, and sets the reflection quality
    * from eveReflectionSetting.
    * Debug visualizations force LOW post quality; normal rendering uses the setting.
    *
