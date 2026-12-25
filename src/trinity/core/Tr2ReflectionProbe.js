@@ -493,12 +493,13 @@ export class Tr2ReflectionProbe extends INotify
    * seen from the current view.
    *
    * @param {object} renderContext The context the compute passes run on.
-   * @implemented
+   * @returns {boolean} Whether all three passes ran.
+   * @adapted returns whether the passes ran, where Carbon returns void: the filter effects load asynchronously
    * @carbon
    */
   Filter(renderContext)
   {
-    if (!this.IsValid()) return;
+    if (!this.IsValid()) return false;
 
     GPU_REGION(renderContext, "Reflection Pre Filter");
 
@@ -519,18 +520,20 @@ export class Tr2ReflectionProbe extends INotify
       }
     }
 
-    Tr2Renderer.runComputeShader(this._preFilterEffect, FILTER_SIZE * 2 / 8, FILTER_SIZE * 2 / 8, 6, renderContext);
+    const preFiltered = Tr2Renderer.runComputeShader(this._preFilterEffect, FILTER_SIZE * 2 / 8, FILTER_SIZE * 2 / 8, 6, renderContext);
     GPU_REGION_END(renderContext);
 
     GPU_REGION(renderContext, "Reflection Filter Mip Generation");
     this._preFilterTarget.GenerateMipMaps(renderContext);
     GPU_REGION_END(renderContext);
     GPU_REGION(renderContext, "Reflection Main Filter");
-    Tr2Renderer.runComputeShader(this._filterEffect, FILTER_GROUP_DIM, 6, 1, renderContext);
+    const filtered = Tr2Renderer.runComputeShader(this._filterEffect, FILTER_GROUP_DIM, 6, 1, renderContext);
     GPU_REGION_END(renderContext);
     GPU_REGION(renderContext, "Copy Mip");
-    Tr2Renderer.runComputeShader(this._copyMipEffect, FILTER_SIZE * 2 / 8, FILTER_SIZE * 2 / 8, 6, renderContext);
+    const copied = Tr2Renderer.runComputeShader(this._copyMipEffect, FILTER_SIZE * 2 / 8, FILTER_SIZE * 2 / 8, 6, renderContext);
     GPU_REGION_END(renderContext);
+
+    return preFiltered && filtered && copied;
   }
 
   /**
@@ -681,7 +684,8 @@ export class Tr2ReflectionProbe extends INotify
    * when only one side renders per frame.
    *
    * @param {object} renderContext The context the copies, restores and filter run on.
-   * @implemented
+   * @adapted the reflection has data once a filter has run, where Carbon sets it after any filter: the filter effects
+   *   load asynchronously, and a pass before they arrive writes nothing
    */
   EndRenderPass(renderContext)
   {
@@ -701,8 +705,7 @@ export class Tr2ReflectionProbe extends INotify
     Tr2Renderer.PopViewTransform();
     esm.PopViewport();
 
-    this.Filter(renderContext);
-    this._hasData = true;
+    if (this.Filter(renderContext)) this._hasData = true;
     this._onePassDone = true;
 
     if (this.renderFrequency !== Tr2ReflectionProbe.ReflectionProbeRenderFrequency.ALL_SIDES_PER_FRAME)

@@ -7,6 +7,7 @@ import test from "node:test";
 import { Tr2ReflectionProbe } from "../../npm/dist/trinity/index.js";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { StubContext } from "../support/stubContext.js";
+import { PixelFormat } from "../../npm/dist/trinityal/consts/index.js";
 import { Tr2Renderer } from "../../npm/dist/trinity/core/Tr2Renderer.js";
 
 /** Carbon LookAtMatrix (math/include/Matrix_inline.h:671-702), as m[row][col] = out[row * 4 + col]. */
@@ -111,4 +112,27 @@ test("EveSpaceScene: shadows in reflections toggle Carbon's 512 map; no valid pr
   const intensity = scene.currentReflectionIntensity;
   scene.RenderReflectionPass(null, StubContext(), null);
   assert.equal(scene.currentReflectionIntensity, intensity, "an early return touches nothing");
+});
+
+test("a pass has data only once the filter has run, so one drawn before the filter effects load has none", t =>
+{
+  const context = StubContext();
+  const probe = new Tr2ReflectionProbe();
+  probe.renderFrequency = Tr2ReflectionProbe.ReflectionProbeRenderFrequency.ALL_SIDES_PER_FRAME;
+  probe.DoPrepareResources(PixelFormat.PIXEL_FORMAT_R16G16B16A16_FLOAT, context);
+  Tr2Renderer.SetProjectionTransform(mat4.perspective(mat4.create(), 1, 1.6, 2, 5000));
+  const pass = () =>
+  {
+    probe.InitRenderPass(context);
+    for (let face = probe.GetStartFace(); face < probe.GetEndFace(); face++) probe.StartRenderFace(face, context);
+    probe.EndRenderPass(context);
+  };
+
+  // The stub loads no effect, so no filter pass runs.
+  pass();
+  assert.equal(probe._hasData, false);
+
+  t.mock.method(Tr2Renderer, "runComputeShader", () => true);
+  pass();
+  assert.equal(probe._hasData, true);
 });
