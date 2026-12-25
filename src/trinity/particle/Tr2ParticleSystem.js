@@ -900,7 +900,7 @@ export class Tr2ParticleSystem extends IInitialize
    * constraints and bounds. Dirty and previous-data flags follow Tr2ParticleSystem.cpp:615,713-726. Retained scratch
    * replaces native stack copies of pre-integration position/velocity for segment emission.
    *
-   * @adapted typed-array views stand for the particle pointers, and it returns the alive count, where Carbon returns void.
+   * @adapted buffer offsets and scratch copies stand for the particle pointers, it runs on one thread where Carbon's forces loop runs under Tr2ParallelFor (cpp:651), and it returns the alive count, where Carbon returns void.
    * @param {ITr2GenericEmitterUpdateArguments} updateArguments The arguments passed to emitters and constraints.
    * @param {number} dt Seconds to advance.
    * @returns {number} The alive particle count, or 0 when the system is not valid.
@@ -937,54 +937,67 @@ export class Tr2ParticleSystem extends IInitialize
 
     if (this.updateSimulation && position && velocity)
     {
-      for (const force of this.forces)
+      const forces = this.forces;
+      for (let i = 0; i < forces.length; i++)
       {
-        force.Update(deltaTime);
+        forces[i].Update(deltaTime);
       }
-      const forceValue = vec3.create();
-      const forceContribution = vec3.create();
+      const scratch = Tr2ParticleSystem.scratch;
+      // vec3_3 sums the forces and vec3_4 takes each one's result. vec3_5 and vec3_6 hold copies of a particle's
+      // position and velocity for the forces and the during-life emitter, so no typed-array view is made per
+      // particle; the integration writes the buffers.
+      const vec3_3 = scratch.vec3_3;
+      const vec3_4 = scratch.vec3_4;
+      const vec3_5 = scratch.vec3_5;
+      const vec3_6 = scratch.vec3_6;
+      // Carbon cpp:663-664 keeps both pre-integration values for the
+      // six-argument during-life SpawnParticles overload (cpp:699-706).
+      const vec3_1 = scratch.vec3_1;
+      const vec3_2 = scratch.vec3_2;
+      const positionBuffer = position.buffer, velocityBuffer = velocity.buffer;
+      const applyForces = this.applyForce && forces.length !== 0;
+      const duringLife = this.emitParticleDuringLifeEmitter;
       const activeCount = this.aliveCount;
       for (let index = 0; index < activeCount; index++)
       {
-        const positionValue = this._GetElementView(position, index);
-        const velocityValue = this._GetElementView(velocity, index);
-        // Carbon cpp:663-664 keeps both pre-integration values for the
-        // six-argument during-life SpawnParticles overload (cpp:699-706).
-        const vec3_1 = Tr2ParticleSystem.scratch.vec3_1;
-        const vec3_2 = Tr2ParticleSystem.scratch.vec3_2;
-        if (this.emitParticleDuringLifeEmitter)
+        const p = position.startOffset + index * position.instanceStride;
+        const v = velocity.startOffset + index * velocity.instanceStride;
+        if (duringLife)
         {
-          vec3.copy(vec3_1, positionValue);
-          vec3.copy(vec3_2, velocityValue);
+          vec3.set(vec3_1, positionBuffer[p], positionBuffer[p + 1], positionBuffer[p + 2]);
+          vec3.set(vec3_2, velocityBuffer[v], velocityBuffer[v + 1], velocityBuffer[v + 2]);
         }
-        const massValue = mass ? this._GetElementView(mass, index)[0] : 1;
-        if (this.applyForce && this.forces.length)
+        const massValue = mass ? mass.buffer[mass.startOffset + index * mass.instanceStride] : 1;
+        if (applyForces)
         {
-          vec3.set(forceValue, 0, 0, 0);
-          for (const force of this.forces)
+          vec3.set(vec3_5, positionBuffer[p], positionBuffer[p + 1], positionBuffer[p + 2]);
+          vec3.set(vec3_6, velocityBuffer[v], velocityBuffer[v + 1], velocityBuffer[v + 2]);
+          vec3.set(vec3_3, 0, 0, 0);
+          for (let i = 0; i < forces.length; i++)
           {
-            vec3.set(forceContribution, 0, 0, 0);
-            const result = force.GetForce(
-              positionValue,
-              velocityValue,
+            vec3.set(vec3_4, 0, 0, 0);
+            const result = forces[i].GetForce(
+              vec3_5,
+              vec3_6,
               deltaTime,
               massValue,
-              forceContribution
+              vec3_4
             );
-            vec3.add(forceValue, forceValue, result);
+            vec3.add(vec3_3, vec3_3, result);
           }
           const inverseMass = massValue ? 1 / massValue : 0;
-          velocityValue[0] += forceValue[0] * deltaTime * inverseMass;
-          velocityValue[1] += forceValue[1] * deltaTime * inverseMass;
-          velocityValue[2] += forceValue[2] * deltaTime * inverseMass;
+          velocityBuffer[v] += vec3_3[0] * deltaTime * inverseMass;
+          velocityBuffer[v + 1] += vec3_3[1] * deltaTime * inverseMass;
+          velocityBuffer[v + 2] += vec3_3[2] * deltaTime * inverseMass;
         }
-        positionValue[0] += velocityValue[0] * deltaTime;
-        positionValue[1] += velocityValue[1] * deltaTime;
-        positionValue[2] += velocityValue[2] * deltaTime;
-        if (this.emitParticleDuringLifeEmitter)
+        positionBuffer[p] += velocityBuffer[v] * deltaTime;
+        positionBuffer[p + 1] += velocityBuffer[v + 1] * deltaTime;
+        positionBuffer[p + 2] += velocityBuffer[v + 2] * deltaTime;
+        if (duringLife)
         {
-          this.emitParticleDuringLifeEmitter.SpawnParticles__StartEnd(updateArguments,
-            vec3_1, positionValue, vec3_2, velocityValue, deltaTime);
+          vec3.set(vec3_5, positionBuffer[p], positionBuffer[p + 1], positionBuffer[p + 2]);
+          vec3.set(vec3_6, velocityBuffer[v], velocityBuffer[v + 1], velocityBuffer[v + 2]);
+          duringLife.SpawnParticles__StartEnd(updateArguments, vec3_1, vec3_5, vec3_2, vec3_6, deltaTime);
         }
       }
       this._bufferDirty = true;
@@ -1001,9 +1014,10 @@ export class Tr2ParticleSystem extends IInitialize
 
     if (this.updateSimulation)
     {
-      for (const constraint of this.constraints)
+      const constraints = this.constraints;
+      for (let i = 0; i < constraints.length; i++)
       {
-        constraint.ApplyConstraint(updateArguments, this._buffers, this._strides, this.aliveCount, deltaTime);
+        constraints[i].ApplyConstraint(updateArguments, this._buffers, this._strides, this.aliveCount, deltaTime);
       }
     }
     if (this.updateSimulation && this.constraints.length)
@@ -1872,7 +1886,7 @@ export class Tr2ParticleSystem extends IInitialize
    * @param {?object} emitter The emitter; nothing happens without one.
    * @param {?object} position The POSITION element record, or null.
    * @param {?object} velocity The VELOCITY element record, or null.
-   * @param {number} index The particle whose position and velocity views are passed.
+   * @param {number} index The particle whose position and velocity are passed, as copies an emitter only reads.
    * @param {number} rate Passed to the emitter's SpawnParticles.
    */
   _SpawnEmitter(updateArguments, emitter, position, velocity, index, rate)
@@ -1881,12 +1895,20 @@ export class Tr2ParticleSystem extends IInitialize
     {
       return;
     }
-    emitter.SpawnParticles(
-      updateArguments,
-      position ? this._GetElementView(position, index) : null,
-      velocity ? this._GetElementView(velocity, index) : null,
-      rate
-    );
+    // vec3_5 and vec3_6 take copies of the particle's position and velocity.
+    const vec3_5 = Tr2ParticleSystem.scratch.vec3_5;
+    const vec3_6 = Tr2ParticleSystem.scratch.vec3_6;
+    if (position)
+    {
+      const p = position.startOffset + index * position.instanceStride;
+      vec3.set(vec3_5, position.buffer[p], position.buffer[p + 1], position.buffer[p + 2]);
+    }
+    if (velocity)
+    {
+      const v = velocity.startOffset + index * velocity.instanceStride;
+      vec3.set(vec3_6, velocity.buffer[v], velocity.buffer[v + 1], velocity.buffer[v + 2]);
+    }
+    emitter.SpawnParticles(updateArguments, position ? vec3_5 : null, velocity ? vec3_6 : null, rate);
   }
 
   /**
@@ -1903,15 +1925,21 @@ export class Tr2ParticleSystem extends IInitialize
       vec3.set(this.aabbMax, 0, 0, 0);
       return;
     }
-    const first = this._GetElementView(position, 0);
-    vec3.copy(this.aabbMin, first);
-    vec3.copy(this.aabbMax, first);
+    // Read from the buffer directly, as Math.min and Math.max over each axis (vec3.min, vec3.max), so no
+    // typed-array view is made per particle.
+    const buffer = position.buffer, stride = position.instanceStride;
+    let offset = position.startOffset;
+    let minX = buffer[offset], minY = buffer[offset + 1], minZ = buffer[offset + 2];
+    let maxX = minX, maxY = minY, maxZ = minZ;
     for (let index = 1; index < this.aliveCount; index++)
     {
-      const value = this._GetElementView(position, index);
-      vec3.min(this.aabbMin, this.aabbMin, value);
-      vec3.max(this.aabbMax, this.aabbMax, value);
+      offset += stride;
+      const x = buffer[offset], y = buffer[offset + 1], z = buffer[offset + 2];
+      minX = Math.min(minX, x); minY = Math.min(minY, y); minZ = Math.min(minZ, z);
+      maxX = Math.max(maxX, x); maxY = Math.max(maxY, y); maxZ = Math.max(maxZ, z);
     }
+    vec3.set(this.aabbMin, minX, minY, minZ);
+    vec3.set(this.aabbMax, maxX, maxY, maxZ);
   }
 
   /**
@@ -2012,7 +2040,8 @@ export class Tr2ParticleSystem extends IInitialize
     return carbonRandom.particleRandFloat();
   }
 
-  static scratch = { mat4_0: mat4.create(), vec3_0: vec3.create(), vec3_1: vec3.create(), vec3_2: vec3.create() };
+  static scratch = { mat4_0: mat4.create(), vec3_0: vec3.create(), vec3_1: vec3.create(), vec3_2: vec3.create(),
+    vec3_3: vec3.create(), vec3_4: vec3.create(), vec3_5: vec3.create(), vec3_6: vec3.create() };
 
   static _boundsMin = vec3.create();
 

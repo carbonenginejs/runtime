@@ -1,6 +1,4 @@
 import { random } from "./random.js";
-import { vec3 } from "./vec3.js";
-import { vec4 } from "./vec4.js";
 
 export const noise = {};
 
@@ -12,21 +10,21 @@ export const noise = {};
  * Carbon: Noise4D; Tr2ParticleTurbulenceForce::GetForce
  * Adapted: Accumulates scaled XYZ into an output array. Initialization uses the CRT stream; coordinate conversion and numeric precision differ from native.
  *
- * @param {vec4} out
+ * @param {vec3} out
  * @param {number} pos_0
  * @param {number} pos_1
  * @param {number} pos_2
  * @param {number} pos_3
  * @param {number} power
- * @returns {vec4} out
+ * @returns {vec3} out
  * @see Perlin 1985, An Image Synthesizer (REFERENCES.md)
  */
 noise.turbulence = (function()
 {
-    const
-        s_noiseLookup = [],
-        s_permutations = [],
-        s_globalNoiseTemps = [];
+    const s_permutations = [];
+
+    // Carbon's 768 XMFLOAT4A entries, flattened to four floats an entry.
+    const s_noiseLookup = new Float32Array(768 * 4);
 
     let s_initialized = false;
 
@@ -42,10 +40,9 @@ noise.turbulence = (function()
     {
         for (let i = 0; i < 256; i++)
         {
-            s_noiseLookup[i] = vec4.create();
             for (let axis = 3; axis >= 0; axis--)
             {
-                s_noiseLookup[i][axis] = random.triFloatRandom01() - 0.5;
+                s_noiseLookup[i * 4 + axis] = random.triFloatRandom01() - 0.5;
             }
             s_permutations[i] = i;
         }
@@ -64,16 +61,17 @@ noise.turbulence = (function()
         for (let i = 0; i < 256; i++)
         {
             s_permutations[256 + i] = s_permutations[i];
-            s_noiseLookup[256 + i] = s_noiseLookup[i];
-            s_noiseLookup[256 * 2 + i] = s_noiseLookup[i];
         }
-
-        for (let i = 0; i < 15; ++i)
-        {
-            s_globalNoiseTemps[i] = vec3.create();
-        }
+        s_noiseLookup.copyWithin(256 * 4, 0, 256 * 4);
+        s_noiseLookup.copyWithin(256 * 2 * 4, 0, 256 * 4);
 
         s_initialized = true;
+    }
+
+    // XMVectorLerpV on one float lane: the result rounds to float32, as Carbon's does.
+    function lerp(a, b, t)
+    {
+        return Math.fround(a + t * (b - a));
     }
 
     return function turbulence(out, pos_0, pos_1, pos_2, pos_3, power)
@@ -117,26 +115,24 @@ noise.turbulence = (function()
             b01 = s_permutations[i + b_1],
             b11 = s_permutations[j + b_1];
 
-        let c00 = vec3.lerp(s_globalNoiseTemps[0], s_noiseLookup[b00 + a_2 + a_3], s_noiseLookup[b10 + a_2 + a_3], t_0);
-        let c10 = vec3.lerp(s_globalNoiseTemps[1], s_noiseLookup[b01 + a_2 + a_3], s_noiseLookup[b11 + a_2 + a_3], t_0);
-        let c01 = vec3.lerp(s_globalNoiseTemps[2], s_noiseLookup[b00 + b_2 + a_3], s_noiseLookup[b10 + b_2 + a_3], t_0);
-        let c11 = vec3.lerp(s_globalNoiseTemps[3], s_noiseLookup[b01 + b_2 + a_3], s_noiseLookup[b11 + b_2 + a_3], t_0); // Carbon Noise4D: b01/b11 corners (fixed 2026-07-23)
-        let c0 = vec3.lerp(s_globalNoiseTemps[4], c00, c10, t_1);
-        let c1 = vec3.lerp(s_globalNoiseTemps[5], c01, c11, t_1);
-        const c = vec3.lerp(s_globalNoiseTemps[6], c0, c1, t_2);
+        // Carbon lerps whole vectors (cpp:84-121); each lane is independent, so this runs the same lerps one
+        // component at a time: the a_3 cube to c, the b_3 cube to d, then c to d by t_3.
+        for (let e = 0; e < 3; e++)
+        {
+            let c00 = lerp(s_noiseLookup[(b00 + a_2 + a_3) * 4 + e], s_noiseLookup[(b10 + a_2 + a_3) * 4 + e], t_0),
+                c10 = lerp(s_noiseLookup[(b01 + a_2 + a_3) * 4 + e], s_noiseLookup[(b11 + a_2 + a_3) * 4 + e], t_0),
+                c01 = lerp(s_noiseLookup[(b00 + b_2 + a_3) * 4 + e], s_noiseLookup[(b10 + b_2 + a_3) * 4 + e], t_0),
+                c11 = lerp(s_noiseLookup[(b01 + b_2 + a_3) * 4 + e], s_noiseLookup[(b11 + b_2 + a_3) * 4 + e], t_0);
+            const c = lerp(lerp(c00, c10, t_1), lerp(c01, c11, t_1), t_2);
 
-        c00 = vec3.lerp(s_globalNoiseTemps[7], s_noiseLookup[b00 + a_2 + b_3], s_noiseLookup[b10 + a_2 + b_3], t_0);
-        c10 = vec3.lerp(s_globalNoiseTemps[8], s_noiseLookup[b01 + a_2 + b_3], s_noiseLookup[b11 + a_2 + b_3], t_0);
-        c01 = vec3.lerp(s_globalNoiseTemps[9], s_noiseLookup[b00 + b_2 + b_3], s_noiseLookup[b10 + b_2 + b_3], t_0);
-        c11 = vec3.lerp(s_globalNoiseTemps[10], s_noiseLookup[b01 + b_2 + b_3], s_noiseLookup[b11 + b_2 + b_3], t_0); // Carbon Noise4D: b01/b11 corners (fixed 2026-07-23)
-        c0 = vec3.lerp(s_globalNoiseTemps[11], c00, c10, t_1);
-        c1 = vec3.lerp(s_globalNoiseTemps[12], c01, c11, t_1);
-        const d = vec3.lerp(s_globalNoiseTemps[13], c0, c1, t_2);
-        const r = vec3.lerp(s_globalNoiseTemps[14], c, d, t_3);
+            c00 = lerp(s_noiseLookup[(b00 + a_2 + b_3) * 4 + e], s_noiseLookup[(b10 + a_2 + b_3) * 4 + e], t_0);
+            c10 = lerp(s_noiseLookup[(b01 + a_2 + b_3) * 4 + e], s_noiseLookup[(b11 + a_2 + b_3) * 4 + e], t_0);
+            c01 = lerp(s_noiseLookup[(b00 + b_2 + b_3) * 4 + e], s_noiseLookup[(b10 + b_2 + b_3) * 4 + e], t_0);
+            c11 = lerp(s_noiseLookup[(b01 + b_2 + b_3) * 4 + e], s_noiseLookup[(b11 + b_2 + b_3) * 4 + e], t_0);
+            const d = lerp(lerp(c00, c10, t_1), lerp(c01, c11, t_1), t_2);
 
-        out[0] += r[0] * power;
-        out[1] += r[1] * power;
-        out[2] += r[2] * power;
+            out[e] += lerp(c, d, t_3) * power;
+        }
         return out;
     };
 })();
