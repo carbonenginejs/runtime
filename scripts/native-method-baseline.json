@@ -96,12 +96,8 @@
     "UnregisterSingleClass"
   ],
   "BlueOS": [
-    "EvaluateTimeDilation",
-    "InitSlug",
-    "InitVariableTicking",
     "IsOnMainTasklet",
     "ProcessLibDirectives",
-    "PumpOSInternal",
     "SendDilationEvent",
     "ShowMessageBoxForVerificationFailure",
     "SimClockPacketCallBack",

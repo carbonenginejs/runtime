@@ -356,6 +356,10 @@ export class BlueOS extends IBlueOS
     this.simTime = this.realTime;
     this._dilationSyncBaseWallclockTime = this.realTime;
     this._dilationSyncBaseSimTime = this.simTime;
+
+    // BlueOS.cpp:302-303.
+    this.InitSlug();
+    this.InitVariableTicking();
   }
 
 
@@ -420,8 +424,21 @@ export class BlueOS extends IBlueOS
 
 
   /**
-   * Refreshes the frame clock and ticks the registrants (`TickTickers`). A pump called from inside one returns
-   * (BlueOS.cpp:674-679), and the pump is counted after the ticks (:734).
+   * Carbon's PumpOS outside Apple builds (BlueOS.cpp:640-645): the pump is PumpOSInternal.
+   *
+   * @implemented
+   * @returns {void}
+   * @carbon
+   */
+  PumpOS()
+  {
+    this._PumpOSInternal();
+  }
+
+
+  /**
+   * `PumpOSInternal` (BlueOS.cpp:647-775): refreshes the frame clock and ticks the registrants (`TickTickers`). A
+   * pump called from inside one returns (BlueOS.cpp:674-679), and the pump is counted after the ticks (:734).
    *
    * Real time is the smoothed time (BlueOS.cpp:512, 552) and simulation time
    * follows it, as Carbon's does while the sim clock is locked to the real one
@@ -435,12 +452,13 @@ export class BlueOS extends IBlueOS
    *
    * @adapted Carbon also drives scheduler, IO and recycling work, and the desMan's deletes, which our library tick
    *   runs after this pump, so the statistics update before them, not after (BlueOS.cpp:763-772). The Stackless work
-   *   (the sleep, packet delivery, EvaluateTimeDilation's body, :687-696) is not ported.
+   *   (the sleep and packet delivery, :687-696) is not ported; EvaluateTimeDilation, whose whole body is Stackless,
+   *   is called empty.
    * @adapted `_insidePump` clears in a finally: a host frame clock's exception propagates (see GetSmoothedTime), and
    *   without it every later pump would return silently
    * @returns {void}
    */
-  PumpOS()
+  _PumpOSInternal()
   {
     // BLUE_STATS_ZONE (BlueOS.cpp:649).
     const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "BlueOS/PumpOS");
@@ -481,6 +499,9 @@ export class BlueOS extends IBlueOS
 
       this.DoSlug(times.deltaT_sec);
 
+      // BlueOS.cpp:729.
+      this._EvaluateTimeDilation();
+
       this._TickTickers();
 
       this.pumpTicksTotal++;
@@ -515,6 +536,19 @@ export class BlueOS extends IBlueOS
       this._insidePump = false;
       TelemetryZone.end(zone);
     }
+  }
+
+
+  /**
+   * `EvaluateTimeDilation` (BlueOS.cpp:1870-1964): its whole body is under CCP_STACKLESS (:1872-1963), so in the
+   * build the port follows it does nothing.
+   *
+   * @implemented
+   * @returns {void}
+   * @carbon
+   */
+  _EvaluateTimeDilation()
+  {
   }
 
 
@@ -1247,6 +1281,43 @@ export class BlueOS extends IBlueOS
   {
     const value = this._startupArgsMap.get(arg);
     return value === undefined ? "" : value;
+  }
+
+
+  /**
+   * `InitVariableTicking` (BlueOS.cpp:418-440): the variable-tick settings the constructor starts with.
+   *
+   * @implemented
+   * @returns {void}
+   * @carbon
+   */
+  InitVariableTicking()
+  {
+    this.nominalDeltaT_sec = 0.033;
+
+    // START_WITH_CONSTANT_TICKS is a constant false (BlueOS.cpp:423), so full variable ticking is chosen (:430-434).
+    this.useNominalDeltaT = false;
+
+    this.useSmoothedDeltaT = false;
+
+    this.timeScaler = 1;
+  }
+
+
+  /**
+   * `InitSlug` (BlueOS.cpp:442-449): the slug delay the constructor starts with, none.
+   *
+   * @implemented
+   * @returns {void}
+   * @carbon
+   */
+  InitSlug()
+  {
+    this.slugTimeMinMs = 0;
+    this.slugTimeMaxMs = 0;
+    this.slugTimeCurrentMs = 0;
+    this.slugTimeDeltaMs = 1;
+    this.isSlugTimeIncreasing = true;
   }
 
 

@@ -318,3 +318,37 @@ test("OnTick takes Be::Time, not seconds, and clamps the animation delta at one 
 
   assert.equal(device.GetCurrentFrameCounter(), start + 4, "every tick is still a frame");
 });
+
+test("the constructor starts the slug and variable ticking, and the pump calls the empty EvaluateTimeDilation before its ticks (BlueOS.cpp:302-303, :640-645, :729)", t =>
+{
+  const initSlug = t.mock.method(BlueOS.prototype, "InitSlug");
+  const initTicking = t.mock.method(BlueOS.prototype, "InitVariableTicking");
+  const os = new BlueOS();
+  assert.equal(initSlug.mock.callCount(), 1);
+  assert.equal(initTicking.mock.callCount(), 1);
+  initSlug.mock.restore();
+  initTicking.mock.restore();
+
+  os.slugTimeMaxMs = 5;
+  os.isSlugTimeIncreasing = false;
+  os.timeScaler = 2;
+  os.useNominalDeltaT = true;
+  os.InitSlug();
+  os.InitVariableTicking();
+  assert.deepEqual([ os.slugTimeMinMs, os.slugTimeMaxMs, os.slugTimeCurrentMs, os.slugTimeDeltaMs, os.isSlugTimeIncreasing ], [ 0, 0, 0, 1, true ]);
+  assert.deepEqual([ os.nominalDeltaT_sec, os.useNominalDeltaT, os.useSmoothedDeltaT, os.timeScaler ], [ 0.033, false, false, 1 ]);
+
+  const order = [];
+  t.mock.method(os, "_PumpOSInternal", function () { order.push("internal"); });
+  os.PumpOS();
+  assert.deepEqual(order, [ "internal" ]);
+  t.mock.restoreAll();
+
+  order.length = 0;
+  t.mock.method(os, "DoSlug", () => order.push("slug"));
+  t.mock.method(os, "_EvaluateTimeDilation", () => order.push("dilation"));
+  t.mock.method(os, "_TickTickers", () => order.push("tickers"));
+  os.PumpOS();
+  assert.deepEqual(order, [ "slug", "dilation", "tickers" ]);
+  assert.equal(BlueOS.prototype._EvaluateTimeDilation.call(os), undefined);
+});
