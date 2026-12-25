@@ -54,11 +54,11 @@ float3 GetGlassShaderSpaceColor( GlassShaderSurface surface, float3 reflection, 
     return color + surface.glow;
 }
 
-// What the lit pass writes: the colour raised to the scene's gamma brightness
-// and encoded as sRGB, as a space object writes it, with the shipped alpha. Its
-// blend adds the colour to the target.
-// Departure: gamma brightness and the sRGB encode, as a space object writes them.
-// Departure: none of the shipped stage's saturate and power of 1 / 2.2.
+// What the lit pass writes: the colour saturated, as the shipped stage
+// saturates it, then raised to the scene's gamma brightness and encoded as
+// sRGB, as a space object writes it, with the shipped alpha. Its blend adds the
+// colour to the target.
+// Departure: gamma brightness and the sRGB encode, as a space object writes them, in place of the shipped stage's power of 1 / 2.2.
 // No fog, as the shipped stage: a shipped additive space pass applies none
 // either (res:/graphics/effect.dx11/managed/space/spaceobject/v5/fx/fxv5).
 // Colour only, as the shipped stage: Carbon binds only the back buffer while
@@ -67,7 +67,7 @@ float3 GetGlassShaderSpaceColor( GlassShaderSurface surface, float3 reflection, 
 // so a velocity target would go nowhere.
 float4 GetGlassShaderSpaceOutput( float3 color, float alpha )
 {
-    return float4( LinearToSRGB( ApplyGammaBrightness( color, PerFramePS ) ), alpha );
+    return float4( LinearToSRGB( ApplyGammaBrightness( saturate( color ), PerFramePS ) ), alpha );
 }
 
 #endif // GLASS_SHADER_SPACE_FXH

@@ -393,6 +393,28 @@ test("pass 1, the sun: ours lit by the sun alone matches the shipped stage's lig
     assert.equal(all.overSpecular, 0, `largest differences ${all.maxRel} relative, ${all.maxAbs} absolute`);
 });
 
+test("pass 1, what it writes: the colour saturated, as the shipped stage saturates its sum, then sRGB-encoded at gamma 1; lit four times as bright, the channels past 1 write 1", { skip }, async () =>
+{
+    const c = glassCase(1313, { light: LIGHTS[0], cull: 1 });
+    const lights = await tileLight(c.light.position, LIGHT_COLOR.map(v => v * 4), 1);
+    const [ sum ] = await draw(pipelines.oursTap, { ...oursResources(ours.get("Tap"), c), ...lights }, { records: c.records });
+    const [ out ] = await draw(pipelines["oursMain/1"], { ...oursResources(ours.get("Main/1"), c), ...lights }, { records: c.records });
+    const encode = v => (v < 0.0031308 ? v * 12.92 : Math.pow(v, 1 / 2.4) * 1.055 - 0.055);
+    let past = 0, maxAbs = 0;
+    for (let p = 0; p < W * H; p++)
+    {
+        for (let k = 0; k < 3; k++)
+        {
+            const s = sum[p * 4 + k];
+            if (s > 1) past++;
+            maxAbs = Math.max(maxAbs, Math.abs(out[p * 4 + k] - encode(Math.min(Math.max(s, 1e-35), 1))));
+        }
+    }
+    measured.push([ "what pass 1 writes", 1313, { past, maxAbs } ]);
+    assert.ok(past > 100, `${past} channels past 1`);
+    assert.ok(maxAbs <= 1e-5, `largest difference ${maxAbs}`);
+});
+
 test("pass 1, the alpha: max( 1 - max( tint ), 0.4 ) * DiffuseMap.a on both sides to 1e-6, the floor reached at some pixels and not at others", { skip }, async () =>
 {
     const c = glassCase(808, { light: LIGHTS[0], cull: 1 });
