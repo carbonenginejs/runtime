@@ -3,6 +3,8 @@ import test from "node:test";
 import { blue, g_statistics, IRoot } from "../../npm/dist/blue/index.js";
 import { be } from "../../npm/dist/blue/exposure/index.js";
 
+await blue.desMan.Initialize(blue);
+
 // The pending-delete pass's statistics: Carbon's commented-out PendingDeletes and PerformedDeletes
 // (BlueClasses.cpp:19, :21, :546, :710), and ours, the pass's time.
 
@@ -35,6 +37,6 @@ test("the pending-delete pass counts what it ends, leaves the backlog and adds i
 
   manager.ProcessAllPendingDeletes();
   g_statistics.Update();
-  assert.equal(performed.value, 2, "the shutdown pass counts what it ends too");
+  assert.equal(performed.value, 2, "ProcessAllPendingDeletes counts what it ends too");
   assert.equal(pending.value, 0, "reset per frame");
 });

@@ -19,6 +19,7 @@ class QueueLeaf extends IRoot
 be.define({ name: "DesManQueueLeaf", inherit: [IRoot] })(QueueLeaf);
 
 const manager = blue.desMan;
+await manager.Initialize(blue);
 
 /** A small deterministic shuffle, so a failure repeats. */
 function shuffled(values, seed)
@@ -105,7 +106,7 @@ test("two objects marked in order end in that order, as a holder's members are r
   manager.ReleaseListItem(b);
   ended.length = 0;
   manager.ProcessAllPendingDeletes();
-  assert.deepEqual(ended, [ a, b ], "the shutdown pass keeps the order too");
+  assert.deepEqual(ended, [ a, b ], "ProcessAllPendingDeletes keeps the order too");
 });
 
 test("an entry ends only once a claims walk begun after its mark has ended", t =>

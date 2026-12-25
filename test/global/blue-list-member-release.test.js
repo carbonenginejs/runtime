@@ -42,6 +42,7 @@ const { ReleaseLeaf, ReleaseOwner } = await load(`
 `);
 
 const manager = blue.desMan;
+await manager.Initialize(blue);
 const entryOf = object => manager._pending.find(entry => (entry ?? {}).object === object);
 
 test("Remove and Clear leave the item alive, in a boundary member's list too", () =>

@@ -401,17 +401,17 @@ export class BlueClasses extends IBlueClasses
   }
 
   /**
-   * `ProcessAllPendingDeletes` (BlueClasses.cpp:549-560): runs every deferred
-   * `FinalDelete`.
+   * `ProcessAllPendingDeletes` (BlueClasses.cpp:549-560): ends every pending
+   * delete, with no time limit.
    *
-   * No-op: the waiting objects are `blue.desMan`'s. Its own
-   * `ProcessAllPendingDeletes` ends them without asking what still claims them,
-   * which only a shutdown may do, so this does not call it.
-   *
+   * @adapted the pending objects are the desMan's, so this runs its
+   *   ProcessAllPendingDeletes, which walks the claims before each pass, as
+   *   JavaScript has no reference count to say nothing holds an object.
    * @returns {void}
    */
   ProcessAllPendingDeletes()
   {
+    this.graph.desMan.ProcessAllPendingDeletes();
   }
 
   /**
@@ -1201,9 +1201,8 @@ be.define({
     [ be.METHOD, "GetPersistedClassesReport", be.WRAP ]
   ]
 })(BlueClasses);
-// The method rows first, so the table keeps Carbon's order; then our markers on two of them.
+// The method rows first, so the table keeps Carbon's order; then our marker on one of them.
 meta.decorateMethod(BlueClasses, "LiveList", meta.notUsed);
-meta.decorateMethod(BlueClasses, "ProcessAllPendingDeletes", meta.noop);
 
 // Carbon's `BeClassesInitializer doTheInit` (BlueClasses.cpp:40-55) runs `BlueClasses::Initialize()` during static
 // initialization, so `BeClasses` exists before anything asks for it; module evaluation is the JavaScript equivalent.

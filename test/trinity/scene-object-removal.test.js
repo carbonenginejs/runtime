@@ -3,6 +3,8 @@ import test from "node:test";
 import { blue } from "../../npm/dist/blue/index.js";
 import { EveEffectRoot2, EveMeshOverlayEffect, EveShip2, EveSpaceScene, Tr2Sprite2d, Tr2Sprite2dScene, TriCurveSet } from "../../npm/dist/trinity/index.js";
 
+await blue.desMan.Initialize(blue);
+
 // An object taken out of a scene is alive and its holder's, as one never put in (BlueListUtil.h:648-658 gives up the
 // list's own hold only); it can go into another scene. What a holder still has when it ends, ends with it.
 

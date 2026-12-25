@@ -296,5 +296,5 @@ test("the desMan reports its claims job: the count waiting and how long the firs
   manager.BeginClaimsWalk();
   assert.equal(manager.GetClaimsWaiting(), 0, "a round takes them on");
   manager.EndClaimsWalk();
-  manager.ProcessAllPendingDeletes();
+  manager.ProcessPendingDeletes();
 });

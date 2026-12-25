@@ -48,6 +48,7 @@ be.define({ name: "ListInterimBoundaryOwner", inherit: [IRoot], boundaries: ["it
   members: [[be.ATTR, "items", be.PERSIST]] })(BoundaryListOwner);
 
 const manager = blue.desMan;
+await manager.Initialize(blue);
 const entryOf = object => manager._pending.find(entry => (entry ?? {}).object === object);
 const leaves = count => Array.from({ length: count }, (_, value) => Object.assign(new InterimLeaf(), { value }));
 

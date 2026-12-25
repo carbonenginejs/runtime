@@ -589,8 +589,18 @@ export class CjsBlueDesMan
    */
   ProcessPendingDeletes()
   {
+    this._ProcessPendingDeletes(this.maxTimeForPendingDeletes);
+  }
+
+  /**
+   * The pass, with its time limit given: ProcessPendingDeletes gives the desMan's, ProcessAllPendingDeletes none.
+   * @param {number} maxTime Milliseconds the pass may spend; zero or less is no limit.
+   * @returns {number} How many objects it ended.
+   */
+  _ProcessPendingDeletes(maxTime)
+  {
     const pending = this._pending;
-    const maxTime = this.maxTimeForPendingDeletes;
+    let ended = 0;
     // Carbon times the loop with a BeTimer (BlueClasses.cpp:527) on core's CcpGetTimestamp. blue/exposure sits below
     // the Blue services, so the host clock is read here, not through BlueOS.monotonic().
     const start = performance.now();
@@ -611,7 +621,11 @@ export class CjsBlueDesMan
       if (state.state === CjsGraphState.State.PENDING)
       {
         state.state = CjsGraphState.State.ACTIVE;
-        if (this._End(entry.object, entry.options, false, entry.boundary)) performedDeletes.Inc();
+        if (this._End(entry.object, entry.options, false, entry.boundary))
+        {
+          performedDeletes.Inc();
+          ended++;
+        }
       }
 
       if (maxTime > 0 && this._pendingCount < this.maxPendingDeletes && performance.now() - start > maxTime) break;
@@ -620,32 +634,30 @@ export class CjsBlueDesMan
     if (this._pendingCount < pending.length) this._Compact();
     pendingDeletes.Set(this._pendingCount);
     pendingDeletesTime.Add__double((performance.now() - start) / 1000);
+    return ended;
   }
 
   /**
-   * Ends every waiting object now, with no time limit and no claims walk: for shutdown. Objects that ending hands
-   * over meanwhile end too.
+   * `ProcessAllPendingDeletes` (blueexposure/BlueClasses.cpp:549-560): ends every pending object nothing claims, with
+   * no time limit, and what ending them hands over. Carbon's list holds only objects whose reference count reached
+   * zero: destroy() asserts no lock is left before BlueAddPendingDelete queues the object
+   * (blueexposure/include/BlueClass.h:146-155, BlueClasses.cpp:730-750). So its loop FinalDeletes each one with no
+   * check, and drains in the same loop the members those deletes release.
    *
-   * @adapted Carbon's ProcessAllPendingDeletes (BlueClasses.cpp:549-561) only calls FinalDelete, its destroy()
-   *   having run at the last Unlock; this runs residual OnDestruct before FinalDelete.
+   * @adapted JavaScript has no reference count: an entry is known unclaimed only after a claims walk that began after
+   *   its mark. So each round walks the claims (`ProcessClaims`) and then runs the pass with no time limit, and the
+   *   rounds repeat while a pass ends something, as an ended object hands its owned members to the list to wait for
+   *   the next walk. A claimed object stays live, and nothing unclaimed is left waiting.
+   * @adapted each object's residual OnDestruct runs before its FinalDelete, as in the pass.
    * @returns {void}
    */
   ProcessAllPendingDeletes()
   {
-    const pending = this._pending;
-    for (let index = 0; index < pending.length; index++)
+    while (this._pendingCount > 0)
     {
-      const entry = pending[index];
-      if (entry === null) continue;
-      const state = entry.object.__cjs;
-      this._Unqueue(state);
-      if (state.state === CjsGraphState.State.PENDING)
-      {
-        state.state = CjsGraphState.State.ACTIVE;
-        if (this._End(entry.object, entry.options, false, entry.boundary)) performedDeletes.Inc();
-      }
+      this.ProcessClaims();
+      if (this._ProcessPendingDeletes(0) === 0) break;
     }
-    pending.length = 0;
   }
 
   /**

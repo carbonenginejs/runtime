@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CjsGraphState, ICjsGraphRoot } from "../../npm/dist/blue/exposure/graph/index.js";
-import { meta } from "../../npm/dist/blue/exposure/index.js";
+import { meta, type } from "../../npm/dist/blue/exposure/index.js";
 import { CjsBlueDesMan } from "../../npm/dist/blue/exposure/CjsBlueDesMan.js";
 // Destruct goes through the composed Blue's desMan.
-import "../../npm/dist/blue/index.js";
+import { blue, CjsBlueScenes } from "../../npm/dist/blue/index.js";
 
 const { State } = CjsGraphState;
 
@@ -27,6 +27,14 @@ Thing.prototype._Destructor = function ()
   while (performance.now() < end);
 };
 meta.define({ name: "DesManTestThing" })(Thing);
+
+/** A scene root holding one thing, for the claims walk to reach. */
+class Holder extends ICjsGraphRoot
+{
+  held = null;
+}
+meta.decorateField(Holder, "held", type.object.ref(Thing));
+meta.define({ name: "DesManTestHolder" })(Holder);
 
 /** A named thing whose destructor takes `wait` milliseconds. */
 function make(name, wait = 0)
@@ -135,21 +143,27 @@ test("the pass stops when its time runs out, ends at least one, and keeps going 
   assert.equal(things[3].__cjs.state, State.DESTRUCTED, "zero is no limit");
 });
 
-test("ProcessAllPendingDeletes ends every pending object, walked or not, and what ending hands over", () =>
+test("ProcessAllPendingDeletes walks the claims first: it ends what nothing claims, and what ending hands over", async () =>
 {
-  const desMan = new CjsBlueDesMan();
-  const child = make("child"), claimed = make("claimed"), owner = make("owner");
+  const desMan = new CjsBlueDesMan(), scenes = new CjsBlueScenes();
+  await desMan.Initialize({ scheduler: blue.scheduler, traversal: blue.traversal, scenes });
+  const child = make("child"), claimed = make("claimed"), owner = make("owner"), held = make("held");
+  const scene = new Holder();
+  scene.held = held;
+  scenes.Add(scene);
   owner.OnDestruct = function (options) { desMan._QueueDelete(child, null); Thing.prototype.OnDestruct.call(this, options); };
 
   desMan._QueueDelete(owner, null);
   desMan._QueueDelete(claimed, null);
+  desMan._QueueDelete(held, null);
   desMan.Claim(claimed);
   desMan.ProcessAllPendingDeletes();
 
-  assert.equal(owner.__cjs.state, State.DESTRUCTED);
+  assert.equal(owner.__cjs.state, State.DESTRUCTED, "marked before any walk, and nothing claims it");
   assert.equal(CjsBlueDesMan.State, State, "one set of states");
-  assert.equal(child.__cjs.state, State.DESTRUCTED);
+  assert.equal(child.__cjs.state, State.DESTRUCTED, "handed over while the owner ended, it ends in the same call");
   assert.equal(claimed.__cjs.state, State.ACTIVE);
+  assert.equal(held.__cjs.state, State.ACTIVE, "a scene holds it, so the walk claims it");
   assert.equal(desMan._pendingCount, 0);
 });
 

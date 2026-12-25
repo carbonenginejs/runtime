@@ -4,7 +4,7 @@ import test, { afterEach } from "node:test";
 import { meta, type, be } from "../../npm/dist/blue/exposure/index.js";
 import { ICjsGraphRoot } from "../../npm/dist/blue/exposure/graph/ICjsGraphRoot.js";
 import { CjsBlueDesMan } from "../../npm/dist/blue/exposure/CjsBlueDesMan.js";
-import { blue, IRoot, BlueList, IListNotify, INotify } from "../../npm/dist/blue/index.js";
+import { blue, IRoot, BlueList, IListNotify, INotify, CjsBlueScenes } from "../../npm/dist/blue/index.js";
 import { BeClasses } from "../../npm/dist/blue/exposure/registry.js";
 import "../../npm/dist/blue/exposure/Copier.js";
 import { BlueAsyncRes } from "../../npm/dist/blue/resman/BlueAsyncRes.js";
@@ -31,7 +31,7 @@ async function makeManager()
   manager.maxTimeForPendingDeletes = 0; // a pass ends everything due, whatever the machine's speed
   const traversal = new CjsBlueTraversal(), scheduler = new CjsBlueScheduler();
   scheduler.traversal = traversal;
-  await manager.Initialize({ traversal, scheduler, scenes: [] });
+  await manager.Initialize({ traversal, scheduler, scenes: new CjsBlueScenes() });
   return manager;
 }
 

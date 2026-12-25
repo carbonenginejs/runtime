@@ -13,6 +13,7 @@ import { listHolders } from "../support/listMembers.js";
 // reference or wrapper. Anything else waits for the claims walk.
 
 const desMan = blue.desMan;
+await desMan.Initialize(blue);
 const boundList = listHolders({ IRoot, BlueList, ClassInfo, meta, type, be });
 const { PENDING, DESTRUCTED } = CjsGraphState.State;
 

@@ -38,6 +38,7 @@ be.define({ name: "HoldClaimWeakOwner", inherit: [IRoot],
   members: [[be.ATTR, "child", be.PERSIST]] })(WeakHoldOwner);
 
 const manager = blue.desMan;
+await manager.Initialize(blue);
 
 /** A leaf its owner has let go: pending, on the desMan's queue. */
 function pendingLeaf(value = 0)
