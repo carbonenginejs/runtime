@@ -81,6 +81,9 @@ export class TriTextureParameter extends ITriEffectTextureParameter
   @type.object.ref("ITr2TextureProvider")
   resource = null;
 
+  /** m_textureRes: m_resource as a TriTextureRes, cast where m_resource is set (cpp:237, :266); null for another provider. */
+  _textureRes = null;
+
   /** m_isUsedByEffect (bool) [READ], exposed as "usedByCurrentTechnique" (TriTextureParameter_Blue.cpp:54). */
   @type.boolean
   usedByCurrentTechnique = false;
@@ -219,6 +222,7 @@ export class TriTextureParameter extends ITriEffectTextureParameter
   {
     this.resource = resource;
     this._lowResResource = null;
+    this._textureRes = BeClasses.DynamicCast(this.resource, TriTextureRes);
     this.RebuildEffectHandles(this._cachedEffect);
     this.OnTextureChanged();
   }
@@ -352,9 +356,8 @@ export class TriTextureParameter extends ITriEffectTextureParameter
   UsedWithScreenSize(screenSize, worldRadius, uvDensities)
   {
     let requestedLod = 0;
-    // Carbon reads m_textureRes, m_resource cast to TriTextureRes
-    // (TriTextureParameter.cpp:237, 266); another provider has no LOD.
-    const textureRes = BeClasses.DynamicCast(this.resource, TriTextureRes);
+    // Another provider has no LOD.
+    const textureRes = this._textureRes;
     if (textureRes !== null)
     {
       if (this._textureLodEnabled && uvDensities.length !== 0)
@@ -408,6 +411,7 @@ export class TriTextureParameter extends ITriEffectTextureParameter
   {
     this.resource = null;
     this._lowResResource = null;
+    this._textureRes = null;
     this.Initialize();
     this.RebuildEffectHandles(this._cachedEffect);
     return true;
@@ -427,6 +431,7 @@ export class TriTextureParameter extends ITriEffectTextureParameter
   {
     this.resource = null;
     this._lowResResource = null;
+    this._textureRes = null;
 
     if (this.resourcePath)
     {
@@ -449,6 +454,7 @@ export class TriTextureParameter extends ITriEffectTextureParameter
       }
 
       this.resource = request(this.resourcePath);
+      this._textureRes = BeClasses.DynamicCast(this.resource, TriTextureRes);
     }
     this.OnTextureChanged();
     return true;
