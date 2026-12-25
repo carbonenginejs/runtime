@@ -25,7 +25,7 @@ import { AddBias, BiasLiteral, SamplerBias, ScaleGradient } from "./samplerBias.
 import { buildSelectionPlans, cloneWritten, endsInReturn, terminatesAllPaths } from "./selectionPlans.js";
 import { computeVaryingValues, conditionIsUniform } from "./uniformity.js";
 import { validateFixedHandleBinding, validateFixedHandleOperand } from "./validateHandleOperand.js";
-import { TYPED_VIEW_FORMATS, typedBufferLoad } from "./wgslTypedViews.js";
+import { TYPED_VIEW_FORMATS, typedBufferLoad, typedViewZero } from "./wgslTypedViews.js";
 
 const COMPONENTS = [ "x", "y", "z", "w" ];
 const SUPPORTED_OPCODES = new Set([
@@ -920,15 +920,18 @@ function structuredLoadExpression(program, instruction, write, type, inputs, bin
     let strideBytes;
     let symbol;
     let wordCount;
+    let atomic = false;
     if (instruction.operands[3].typeName === "thread_group_shared_memory")
     {
         // Group-shared memory: a fixed-size workgroup array, so its length is
-        // a constant rather than arrayLength.
+        // a constant rather than arrayLength; read with atomicLoad when an
+        // atomic targets it.
         resource = instruction.operands[3];
         const shared = groupSharedMemory(program, resource.registerIndex, instruction);
         strideBytes = shared.strideBytes;
         symbol = shared.name;
         wordCount = `${shared.elementCount}u`;
+        atomic = shared.atomic;
     }
     else
     {
@@ -962,7 +965,8 @@ function structuredLoadExpression(program, instruction, write, type, inputs, bin
             ? `((${address}) * ${strideWords}u) + ${offset.code} + ${word}u`
             : `((${address}) * ${strideWords}u) + ${word}u`;
         const safeWordAddress = `min(${wordAddress}, ${wordCount} - 1u)`;
-        return `select(0u, ${symbol}[${safeWordAddress}], ${addressInRange})`;
+        const element = `${symbol}[${safeWordAddress}]`;
+        return `select(0u, ${atomic ? `atomicLoad(&${element})` : element}, ${addressInRange})`;
     });
     if (type === null) return selected;
     const parts = selected.map((part) => reinterpretCode(part, "uint32", type.scalarType, 1,
@@ -1224,7 +1228,7 @@ function expressionFor(program, instruction, write, inputs, bindings, context)
             const symbol = binding.generatedSymbol;
             const length = `arrayLength(&${symbol})`;
             const element = bufferView.expand(`${symbol}[min(${address}, ${length} - 1u)]`);
-            const loaded = `select(vec4<${bufferView.element}>(), ${element}, ${address} < ${length})`;
+            const loaded = `select(${typedViewZero(bufferView)}, ${element}, ${address} < ${length})`;
             const components = rawSelectedComponents(uav, mask, count);
             return count === 4 && components.join("") === "xyzw" ? loaded : `${loaded}.${components.join("")}`;
         }
@@ -1312,7 +1316,7 @@ function expressionFor(program, instruction, write, inputs, bindings, context)
             const address = source(1, 1);
             const symbol = textureBinding.generatedSymbol;
             const length = `arrayLength(&${symbol})`;
-            loaded = `select(vec4<${view.element}>(), ${view.expand(`${symbol}[min(${address}, ${length} - 1u)]`)}, ${address} < ${length})`;
+            loaded = `select(${typedViewZero(view)}, ${view.expand(`${symbol}[min(${address}, ${length} - 1u)]`)}, ${address} < ${length})`;
         }
         else if (textureBinding.buffer && !Number.isInteger(textureBinding.structureStride))
         {
@@ -1617,7 +1621,7 @@ function groupSharedAtomicRegisters(program)
  * A group-shared memory declaration as the workgroup array it lowers to:
  * `g<register>`, one u32 per DWORD. A structured declaration
  * (`dcl_thread_group_shared_memory_structured`) records its stride; a raw one
- * (`dcl_thread_group_shared_memory_raw`) is byte-addressed, and is atomic
+ * (`dcl_thread_group_shared_memory_raw`) is byte-addressed. Either is atomic
  * when an atomic instruction targets it.
  */
 function groupSharedMemory(program, registerIndex, instruction)
@@ -1647,7 +1651,12 @@ function groupSharedMemory(program, registerIndex, instruction)
     {
         throw new Error(`WGSL instruction ${instruction.index} uses group-shared memory g${registerIndex} with no structured declaration`);
     }
-    return { name: `g${registerIndex}`, strideBytes: stride, elementCount: (stride / 4) * count };
+    return {
+        name: `g${registerIndex}`,
+        strideBytes: stride,
+        elementCount: (stride / 4) * count,
+        atomic: groupSharedAtomicRegisters(program).has(registerIndex)
+    };
 }
 
 /**
@@ -1672,17 +1681,12 @@ function structuredUavTarget(instruction, bindings)
 /** The workgroup arrays a compute program's group-shared declarations need. */
 function computeWorkgroupVariables(program)
 {
-    const atomics = groupSharedAtomicRegisters(program);
     const variables = program.declarations
         .filter((entry) => entry.opcodeName === "dcl_thread_group_shared_memory_structured"
             || entry.opcodeName === "dcl_thread_group_shared_memory_raw")
         .map((entry) =>
         {
             const shared = groupSharedMemory(program, entry.data.registerIndex, entry);
-            if (!shared.raw && atomics.has(entry.data.registerIndex))
-            {
-                throw new Error(`WGSL compute lowering supports atomics only on raw group-shared memory (g${entry.data.registerIndex})`);
-            }
             return { name: shared.name, elementType: shared.atomic ? "atomic<u32>" : "u32", elementCount: shared.elementCount };
         });
     return variables.length ? { workgroupVariables: variables } : {};
@@ -1843,8 +1847,34 @@ function lowerRawStore(program, instruction, inputs, bindings)
 }
 
 /**
- * `atomic_iadd/atomic_umin/atomic_umax g#, byteAddress, value`: the WGSL
- * atomic on one word of raw group-shared memory.
+ * The word a structured group-shared atomic targets: the address's first two
+ * lanes are the structure index and the byte offset (createhistograms'
+ * `atomic_iadd g[0], r[0].xyxx, l(1)`), the word `index * stride + offset / 4`,
+ * clamped into the array with its range test, as a computed raw word is.
+ *
+ * @param {object} program CJS shader IR.
+ * @param {object} instruction The atomic.
+ * @param {object} shared The structured group-shared memory.
+ * @param {Array} inputs Interface inputs.
+ * @param {Array} bindings Resource bindings.
+ * @returns {{index: string, inRange: string}} The word access.
+ */
+function structuredWordAccess(program, instruction, shared, inputs, bindings)
+{
+    if ((instruction.operands[1].modifierName || "none") !== "none")
+    {
+        throw new Error(`WGSL group-shared atomic instruction ${instruction.index} requires an unmodified address`);
+    }
+    const index = operandLaneExpression(program, instruction, 1, "xy", 0, "uint32", inputs, bindings);
+    const offset = operandLaneExpression(program, instruction, 1, "xy", 1, "uint32", inputs, bindings);
+    const word = `((${index}) * ${shared.strideBytes / 4}u) + ((${offset}) >> 2u)`;
+    return { index: `min(${word}, ${shared.elementCount - 1}u)`, inRange: `${word} < ${shared.elementCount}u` };
+}
+
+/**
+ * `atomic_iadd/atomic_umin/atomic_umax g#, address, value`: the WGSL atomic
+ * on one word of group-shared memory, raw (a byte address) or structured (an
+ * index and a byte offset, `structuredWordAccess`).
  *
  * @param {object} program CJS shader IR.
  * @param {object} instruction The atomic.
@@ -1858,8 +1888,15 @@ function lowerGroupSharedAtomic(program, instruction, inputs, bindings)
     {
         throw new Error(`WGSL group-shared atomic instruction ${instruction.index} has an unsupported operand shape`);
     }
-    const { shared } = rawGroupSharedOperand(program, instruction, 0);
-    const access = rawWordAccess(shared, rawWordBase(program, instruction, 1, inputs, bindings), 0, instruction);
+    const target = instruction.operands[0];
+    if (target.typeName !== "thread_group_shared_memory")
+    {
+        throw new Error(`WGSL ${instruction.opcodeName} instruction ${instruction.index} supports only group-shared memory`);
+    }
+    const shared = groupSharedMemory(program, target.registerIndex, instruction);
+    const access = shared.raw
+        ? rawWordAccess(shared, rawWordBase(program, instruction, 1, inputs, bindings), 0, instruction)
+        : structuredWordAccess(program, instruction, shared, inputs, bindings);
     const value = operandExpression(program, instruction, 2, "x", 1, "uint32", inputs, bindings);
     const located = { instructionIndex: instruction.index, dxbcOffset: instruction.dxbcOffset };
     const call = {
@@ -1870,6 +1907,23 @@ function lowerGroupSharedAtomic(program, instruction, inputs, bindings)
     return access.inRange
         ? { kind: "if", ...located, condition: { code: access.inRange, type: "bool" }, statements: [ call ] }
         : call;
+}
+
+/**
+ * One word a structured store writes: an assignment, or atomicStore into
+ * group-shared memory an atomic targets.
+ *
+ * @param {object} shared The target: group-shared memory or a structured UAV.
+ * @param {string} element The word, `g0[...]`.
+ * @param {string} code The value's u32 bits.
+ * @param {object} located The instruction index and DXBC offset.
+ * @returns {object} The statement.
+ */
+function structuredWordWrite(shared, element, code, located)
+{
+    return shared.atomic
+        ? { kind: "call", ...located, expression: { code: `atomicStore(&${element}, ${code})`, type: "void" } }
+        : { kind: "value-assignment", ...located, name: element, expression: { code, type: "u32" } };
 }
 
 /**
@@ -1912,12 +1966,7 @@ function lowerStructuredStore(program, instruction, inputs, bindings)
                 kind: "if",
                 ...located,
                 condition: { code: `${word} < ${targetWords}`, type: "bool" },
-                statements: [ {
-                    kind: "value-assignment",
-                    ...located,
-                    name: `${shared.name}[${word}]`,
-                    expression: { code, type: "u32" }
-                } ]
+                statements: [ structuredWordWrite(shared, `${shared.name}[${word}]`, code, located) ]
             };
         }
         const word = offset.word + COMPONENTS.indexOf(component);
@@ -1925,12 +1974,7 @@ function lowerStructuredStore(program, instruction, inputs, bindings)
         {
             throw new Error(`WGSL store_structured instruction ${instruction.index} exceeds its ${shared.strideBytes}-byte stride`);
         }
-        return {
-            kind: "value-assignment",
-            ...located,
-            name: `${shared.name}[(${name} * ${strideWords}u) + ${word}u]`,
-            expression: { code, type: "u32" }
-        };
+        return structuredWordWrite(shared, `${shared.name}[(${name} * ${strideWords}u) + ${word}u]`, code, located);
     });
     const offsetStatement = offset.word === undefined
         ? [ {
@@ -1989,12 +2033,15 @@ function lowerStorageTextureStore(program, instruction, inputs, bindings)
     const bufferView = binding && binding.buffer ? TYPED_VIEW_FORMATS[binding.typedView] : null;
     if (bufferView)
     {
-        // A typed buffer of a known single-channel view: D3D writes the first
-        // component converted to the view format, and drops an out-of-bounds
-        // write, which WGSL does not promise to.
+        // A typed buffer of a known view: D3D writes the components the view
+        // holds, converted to it (the first for a single-channel view, all four
+        // for R32G32B32A32_UINT), and drops an out-of-bounds write, which WGSL
+        // does not promise to.
         const name = `store_address${instruction.index}`;
         const symbol = binding.generatedSymbol;
         const valueType = bufferView.returnType === "uint" ? "uint32" : "float32";
+        const lane = (laneIndex) => operandLaneExpression(program, instruction, 2, "xyzw", laneIndex, valueType, inputs, bindings, true);
+        const value = bufferView.element === "vec4<u32>" ? `vec4<u32>(${lane(0)}, ${lane(1)}, ${lane(2)}, ${lane(3)})` : lane(0);
         return [
             {
                 kind: "let",
@@ -2015,7 +2062,7 @@ function lowerStorageTextureStore(program, instruction, inputs, bindings)
                     dxbcOffset: instruction.dxbcOffset,
                     name: `${symbol}[${name}]`,
                     expression: {
-                        code: operandLaneExpression(program, instruction, 2, "xyzw", 0, valueType, inputs, bindings, true),
+                        code: value,
                         type: bufferView.element
                     }
                 } ]
@@ -2221,9 +2268,7 @@ function lowerInstruction(program, instruction, inputs, outputs, bindings, writt
         }));
     }
     if (Object.hasOwn(GROUP_SHARED_ATOMICS, instruction.opcodeName)
-        && instruction.operands[0].typeName === "thread_group_shared_memory"
-        && program.declarations.some((entry) => entry.opcodeName === "dcl_thread_group_shared_memory_raw"
-            && entry.data.registerIndex === instruction.operands[0].registerIndex))
+        && instruction.operands[0].typeName === "thread_group_shared_memory")
     {
         return lowerGroupSharedAtomic(program, instruction, inputs, bindings);
     }

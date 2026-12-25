@@ -18,8 +18,13 @@
  *   (bloom downsample), :1238 (measure exposure, as a UAV), :1262 (exposure
  *   debug), :1318 (exposure to texture), :1516 (TAA) and :1526 (TAA copy).
  * - `Histogram` is `RenderDynamicExposure`'s 65-element `PIXEL_FORMAT_R32_UINT`
- *   buffer (Tr2PostProcessRenderer.cpp:1196-1198, returned at :1240), read by
- *   tonemapping (:795) and the exposure debug view (:1263).
+ *   buffer (Tr2PostProcessRenderer.cpp:1242-1244), merged into at :1254 and
+ *   read by tonemapping (:799), measure exposure (:1283) and the exposure debug
+ *   view (:1309).
+ * - `LocalHistograms` is its per-tile histograms, `PIXEL_FORMAT_R32G32B32A32_UINT`,
+ *   16 elements a tile, SRV and UAV (Tr2PostProcessRenderer.cpp:1237-1239):
+ *   createhistograms stores each tile's 64 bins as 16 uint4 (bound at :1250)
+ *   and mergehistograms loads them (:1253).
  * - `FlareOcclusionBuffer` is `Tr2OcclusionBuffer`'s `PIXEL_FORMAT_R32_UINT`
  *   buffer, registered as a global variable under that name
  *   (Eve/EveOccluder.cpp:21, created at :110).
@@ -74,6 +79,7 @@ export const CARBON_TYPED_VIEWS = {
     ...Object.fromEntries(Array.from({ length: 8 }, (_unused, mip) => [ `PackedOutputBuffer${mip}`, "R32_FLOAT" ])),
     OutputBuffer: "R8G8B8A8_SNORM",
     SSAOOutputBuffer: "R8G8B8A8_SNORM",
+    LocalHistograms: "R32G32B32A32_UINT",
     LightIndexCount: "R32_SINT",
     ParticleCounters: "R32_SINT",
     g_PrepareDepthsOut: "R32_FLOAT",
@@ -135,7 +141,8 @@ export const CARBON_VIEW_FORMATS = {
     R32_FLOAT: { componentClass: "float", channels: 1, bytesPerElement: 4 },
     R32_UINT: { componentClass: "uint", channels: 1, bytesPerElement: 4 },
     R32_SINT: { componentClass: "sint", channels: 1, bytesPerElement: 4 },
-    R8G8B8A8_SNORM: { componentClass: "float", channels: 4, bytesPerElement: 4 }
+    R8G8B8A8_SNORM: { componentClass: "float", channels: 4, bytesPerElement: 4 },
+    R32G32B32A32_UINT: { componentClass: "uint", channels: 4, bytesPerElement: 16 }
 };
 
 /**

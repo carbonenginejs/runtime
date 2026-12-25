@@ -84,6 +84,20 @@ function storeAddressLanes(instruction, program, uavOperandIndex = 0)
     return [ "x" ];
 }
 
+/**
+ * Whether an operand names group-shared memory declared structured.
+ *
+ * @param {object} operand Instruction operand.
+ * @param {object} program Shader IR.
+ * @returns {boolean} Whether it is a structured group-shared register.
+ */
+function isStructuredGroupShared(operand, program)
+{
+    return operand.typeName === "thread_group_shared_memory"
+        && program.declarations.some((entry) => entry.opcodeName === "dcl_thread_group_shared_memory_structured"
+            && entry.data.registerIndex === operand.registerIndex);
+}
+
 function loadAddressLanes(instruction, program)
 {
     const dimension = sampledResourceDimension(instruction, program);
@@ -111,6 +125,8 @@ export function fixedSourceLanes(instruction, operandIndex, program)
     // A typed UAV load addresses the same texel lanes as a store to it.
     if (instruction.opcodeName === "ld_uav_typed" && operandIndex === 1) return storeAddressLanes(instruction, program, 2);
     if (instruction.opcodeName === "ld_structured" && operandIndex === 1) return [ "x" ];
+    // A structured group-shared atomic addresses its word by structure index and byte offset, the address's x and y.
+    if (operandIndex === 1 && instruction.opcodeName.startsWith("atomic_") && isStructuredGroupShared(instruction.operands[0], program)) return XY;
     if (instruction.opcodeName === "store_structured")
     {
         if ([ 1, 2 ].includes(operandIndex)) return [ "x" ];

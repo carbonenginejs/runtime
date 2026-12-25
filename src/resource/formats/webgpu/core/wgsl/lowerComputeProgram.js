@@ -8,14 +8,6 @@ import {
 import { validateFixedHandleBinding, validateFixedHandleOperand } from "./validateHandleOperand.js";
 import { compareUtf8 } from "../../../../format/compareUtf8.js";
 import {
-    isCreateHistogramsComputeProfile,
-    lowerCreateHistogramsComputeProgram
-} from "./lowerCreateHistogramsComputeProgram.js";
-import {
-    isMergeHistogramsComputeProfile,
-    lowerMergeHistogramsComputeProgram
-} from "./lowerMergeHistogramsComputeProgram.js";
-import {
     isParticleEmitComputeCandidate,
     lowerParticleEmitComputeProgram
 } from "./lowerParticleEmitComputeProgram.js";
@@ -1079,14 +1071,6 @@ export function lowerComputeProgram(program, options = {})
     if (isParticleEmitComputeCandidate(program))
     {
         return lowerParticleEmitComputeProgram(program, options);
-    }
-    if (isCreateHistogramsComputeProfile(program))
-    {
-        return lowerCreateHistogramsComputeProgram(program, options);
-    }
-    if (isMergeHistogramsComputeProfile(program))
-    {
-        return lowerMergeHistogramsComputeProgram(program, options);
     }
     // No profile claims it. The exact scalar-word path keeps the programs it
     // was written for; anything using more lowers through the general

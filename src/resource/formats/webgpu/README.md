@@ -108,13 +108,14 @@ finite-math latitude.
 
 ## Exact compute profiles are closed
 
-The exact profiles (`setdrawparameters`, `setsortargs`, particle `emit`,
-`createhistograms` and `mergehistograms`) are the audited exact set; the
-particle `clear`, `sort`, `sortinner` and `sortstep` shaders and structured
-skinning lower through the general typed IR path. Particle `clear`'s signed
-`ParticleCounters` comes from the typed-view table
-(`../hlsl/core/carbonTypedViews.js`), as `computelightlists`'
-`LightIndexCount` does, so nothing pins it to its bytecode. Do not add more
+The exact profiles (`setdrawparameters`, `setsortargs` and particle `emit`)
+are the audited exact set; the particle `clear`, `sort`, `sortinner` and
+`sortstep` shaders, `createhistograms` and `mergehistograms` (atomics on
+structured group-shared memory) and structured skinning lower through the
+general typed IR path. Particle `clear`'s signed `ParticleCounters` comes from
+the typed-view table (`../hlsl/core/carbonTypedViews.js`), as
+`computelightlists`' `LightIndexCount` and the histograms' uint4
+`LocalHistograms` do, so nothing pins them to their bytecode. Do not add more
 package-specific exact profiles: new compute coverage (for example
 `particles/gpu/update` or `computelightlists`) belongs in the general typed IR
 path with reusable thread-group memory, barrier, atomic and loop lowering.

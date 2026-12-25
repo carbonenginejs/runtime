@@ -1,5 +1,6 @@
 import { normalizeResourceTransformPlan } from "./buildResourceTransformPlan.js";
 import { TYPED_VIEW_FORMATS } from "./wgslTypedViews.js";
+import { CARBON_VIEW_FORMATS } from "../../../hlsl/core/carbonTypedViews.js";
 import { IsDepthTextureRead } from "./depthTextureReads.js";
 import { ADDRESS_MODES_SYMBOL } from "./emulatedAddressing.js";
 import { IMMEDIATE_CONSTANTS_LAYOUT } from "./immediateConstantBuffer.js";
@@ -344,7 +345,7 @@ function typedBufferViewLayout(binding, format, access)
         buffer: {
             type: access === "read_write" ? "storage" : "read-only-storage",
             hasDynamicOffset: false,
-            minBindingSize: 4
+            minBindingSize: CARBON_VIEW_FORMATS[format].bytesPerElement
         }
     };
 }

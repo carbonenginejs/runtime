@@ -36,9 +36,10 @@ export function withoutUnboundUavs(program, semanticBindings)
  * allows as read-write storage textures; a `writeOnly` format is a write-only
  * storage texture and never a typed buffer.
  *
- * A uint view applies to render stages only: compute already reads uint
- * buffers as raw words and writes uint UAVs atomically, in the audited
- * histogram profiles among others, and those layouts stay as they are.
+ * A single-channel uint view applies to render stages only: compute reads
+ * uint buffers as raw words and writes uint UAVs atomically, and those
+ * layouts stay as they are. The four-channel R32G32B32A32_UINT view applies
+ * in compute too.
  */
 export const TYPED_VIEW_FORMATS = {
     // Adapted: core WebGPU has no rg8unorm storage format. Match the AL's
@@ -82,8 +83,31 @@ export const TYPED_VIEW_FORMATS = {
         renderStagesOnly: false,
         writeOnly: true,
         expand: (value) => value
+    },
+    // Four uint channels, sixteen bytes an element: a buffer of vec4<u32>, in
+    // compute as in the render stages (createhistograms stores whole elements
+    // and mergehistograms loads them, LocalHistograms).
+    R32G32B32A32_UINT: {
+        returnType: CARBON_VIEW_FORMATS.R32G32B32A32_UINT.componentClass,
+        element: "vec4<u32>",
+        storageTextureFormat: "rgba32uint",
+        renderStagesOnly: false,
+        expand: (value) => value
     }
 };
+
+/**
+ * The four-component zero a typed buffer load selects out of bounds: the
+ * element itself where it already has four components (R32G32B32A32_UINT),
+ * else a vec4 of it.
+ *
+ * @param {object} view A `TYPED_VIEW_FORMATS` entry.
+ * @returns {string} The WGSL zero, e.g. `vec4<u32>()`.
+ */
+export function typedViewZero(view)
+{
+    return view.element.startsWith("vec4<") ? `${view.element}()` : `vec4<${view.element}>()`;
+}
 
 const SCALAR_EXPANSION = {
     f32: (value) => `vec4<f32>(${value}, 0.0, 0.0, 1.0)`,
