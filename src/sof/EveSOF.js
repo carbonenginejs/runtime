@@ -1111,8 +1111,8 @@ export class EveSOF extends IRoot
     if (!await this._EnsureDnaData(dnaString, options)) return false;
     const layoutTime = options.layoutTime ?? (blue.os.GetActualTime() >>> 0);
     return this._ResolveResources(
-      () => this._BuildChild(owner, dnaString, partTag, placement, options, layoutTime),
-      () => this._BuildChild(owner, dnaString, partTag, placement, options, layoutTime, true)
+      () => this._BuildChildInto(owner, dnaString, partTag, placement, options, layoutTime),
+      () => this._BuildChildInto(owner, dnaString, partTag, placement, options, layoutTime, true)
     );
   }
 
@@ -1124,15 +1124,14 @@ export class EveSOF extends IRoot
    * @param {object} owner A registered space object, or a space-object values root.
    * @param {string} dnaString Modular hull DNA.
    * @param {number} partTag The part tag, validated as a uint32.
-   * @param {{scale: number[], rotation: number[], translation: number[], transform: number[]}} placement
-   *   The part's scale, rotation, translation and composed transform.
+   * @param {{scale: number[], rotation: number[], translation: number[]}} placement The part's scale, rotation and
+   *   translation.
    * @param {object} options Build and values-projection options.
    * @param {number} layoutTime The time a scrambled layout seed adds in this build.
    * @param {boolean} [collectOnly=false] When true, composes the values and leaves the owner unchanged.
    * @returns {boolean} False for invalid DNA; otherwise true, after applying the values unless collectOnly.
-   * @carbon
    */
-  _BuildChild(owner, dnaString, partTag, placement, options, layoutTime, collectOnly = false)
+  _BuildChildInto(owner, dnaString, partTag, placement, options, layoutTime, collectOnly = false)
   {
     // A live object has its class's record; a values graph is a plain object, which has none.
     const isModel = owner != null && ClassInfo.getData(owner.constructor) !== null;
@@ -1198,8 +1197,8 @@ export class EveSOF extends IRoot
    * @param {object} ownerValues Self-describing space-object values root.
    * @param {string} dnaString Modular hull DNA.
    * @param {number} partTag The part tag, validated as a uint32.
-   * @param {{scale: number[], rotation: number[], translation: number[], transform: number[]}} placement
-   *   The part's scale, rotation, translation and composed transform.
+   * @param {{scale: number[], rotation: number[], translation: number[]}} placement The part's scale, rotation and
+   *   translation.
    * @param {object} options Build and values-projection options.
    * @param {number} layoutTime The time a scrambled layout seed adds in this build.
    * @returns {object|null} New values, or null for invalid DNA.
@@ -1213,26 +1212,22 @@ export class EveSOF extends IRoot
     {
       throw new TypeError("EveSOF.BuildChildValues requires a self-describing space-object values root");
     }
-    const dna = this._CreateDna(dnaString);
-    if (!dna) return null;
-
     const tag = normalizePartTag(partTag);
-    dna.SetParentBoundingSphere(null);
-    dna.SetParentShapeEllipsoidInfo(null);
-
-    const document = new SofValuesBuilder();
-    const rootRef = document.ImportValuesRoot(ownerValues);
-    const root = document.GetNode(rootRef.$ref);
-    if (!SPACE_OBJECT_ROOT_KINDS.has(root.kind))
+    // A copy of the owner's values, sharing by identity where its `_id`/`_ref` labels share.
+    const newObj = ResolveValuesIdentity(ownerValues);
+    if (!SPACE_OBJECT_ROOT_KINDS.has(newObj._type))
     {
-      throw new TypeError(`EveSOF.BuildChildValues requires an EveSpaceObject2 values root, received ${root.kind}`);
+      throw new TypeError(`EveSOF.BuildChildValues requires an EveSpaceObject2 values root, received ${newObj._type}`);
     }
-    document.AddRoot("default", rootRef);
-    ensureSpaceObjectBuildFields(root.fields);
+    ensureSpaceObjectBuildFields(newObj);
     // The parts' armor damage effects, shared within this part's build (EveSOF.h:56).
-    this._BuildChildIntoDocument(document, root.fields, dna, tag, placement, options, new Map());
+    const built = this._BuildChild(newObj, dnaString, tag, placement.scale, placement.rotation, placement.translation,
+      new Map());
+    if (!built) return null;
     // The collection pass only gathers requests, and _ResolveResources discards its result.
     if (this._collectingResources) return null;
+    const document = new SofValuesBuilder();
+    document.AddRoot("default", document.AddNode(newObj._type, newObj));
     return document.ToValues(options);
   }
 
@@ -1740,106 +1735,147 @@ export class EveSOF extends IRoot
   }
 
   /**
-   * Ports Carbon's modular child construction into an existing document root: a placement container when the
-   * part needs one, the part's mesh (an animated child mesh or a shared instanced mesh), bounds under the
-   * placement, controllers, audio, boosters, effect children, impact effects and layouts.
+   * Carbon: EveSOF::BuildChild (EveSOF.cpp:312-523)
    *
-   * @param {SofValuesBuilder} document The document being built.
-   * @param {object} rootFields The space object's fields.
-   * @param {EveSOFDNA} dna The part's DNA.
+   * Builds one modular part into a space object: a placement container when the part needs one, the part's mesh
+   * (an animated child mesh, or a mesh in the object's shared instanced meshes), the object's bounds from the part,
+   * controllers, audio, boosters, effect children, impact effects and the part's layouts.
+   *
+   * @adapted Writes the part into the space object's plain values, where Carbon builds into the live object; the
+   *   async BuildChild door applies them. The container's children take its part tag (`stampChildPartTag`), as the
+   *   object build gives them, where Carbon tags the container before it holds them.
+   * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @param {object} newObj The space object's values.
+   * @param {string} dnaString The part's DNA.
    * @param {number} partTag The part tag, already validated as a uint32.
-   * @param {{scale: number[], rotation: number[], translation: number[], transform: number[]}} placement
-   *   The part's scale, rotation, translation and composed transform.
-   * @param {object} [layoutOptions] Layout-planner options.
+   * @param {number[]} scale The part's scale.
+   * @param {number[]} rotation The part's rotation quaternion.
+   * @param {number[]} translation The part's position.
    * @param {Map<string, object>} armorDamageEffectCache The build's armor damage effects (EveSOF.h:45).
+   * @returns {boolean} False when the DNA is invalid.
    */
-  _BuildChildIntoDocument(document, rootFields, dna, partTag, placement, layoutOptions, armorDamageEffectCache)
+  _BuildChild(newObj, dnaString, partTag, scale, rotation, translation, armorDamageEffectCache)
   {
-    const { scale, rotation, translation, transform } = placement;
-    const hasChildEffects = dna.UsingSof6()
-      ? dna.GetHullChildSets().length !== 0
-      : dna.GetHullChildren().length !== 0;
+    const dna = this._CreateDna(dnaString);
+    if (dna === null)
+    {
+      return false;
+    }
+    dna.SetParentBoundingSphere(null);
+    dna.SetParentShapeEllipsoidInfo(null);
+
+    const sharedMeshes = { value: null };
+    for (let i = 0; i < newObj.effectChildren.length; i++)
+    {
+      const child = newObj.effectChildren[i];
+      if (child._type === "EveChildInstancedMeshes")
+      {
+        sharedMeshes.value = child;
+        break;
+      }
+    }
+
+    const hasChildEffects = (dna.GetHullChildSets().length !== 0 && dna.UsingSof6()) ||
+      (dna.GetHullChildren().length !== 0 && !dna.UsingSof6());
     const hasControllers = dna.GetHullControllers().length !== 0;
     const hasAnimation = dna.IsHullAnimated();
     const hasEmitters = dna.GetHullSoundEmitters().length !== 0;
     const hasLayouts = dna.GetLayoutCount() > 0;
+    const hasBoosters = dna.GetHullBoosterCount() > 0;
     let hasAttachments = false;
-    for (let hullIndex = 0; hullIndex < dna.GetMultiHullCount(); hullIndex++)
+    for (let hullIdx = 0; hullIdx < dna.GetMultiHullCount(); ++hullIdx)
     {
-      if (dna.GetHullSpriteSets(hullIndex).length !== 0 ||
-        dna.GetHullSpotlightSets(hullIndex).length !== 0 ||
-        dna.GetHullPlaneSets(hullIndex).length !== 0 ||
-        dna.GetHullSpriteLineSets(hullIndex).length !== 0 ||
-        dna.GetHullHazeSets(hullIndex).length !== 0 ||
-        dna.GetHullBanners(hullIndex).length !== 0 ||
-        dna.GetHullBannerSets(hullIndex).length !== 0 ||
-        dna.GetHullLightSets(hullIndex).length !== 0)
+      if (dna.GetHullSpriteSets(hullIdx).length !== 0 ||
+        dna.GetHullSpotlightSets(hullIdx).length !== 0 ||
+        dna.GetHullPlaneSets(hullIdx).length !== 0 ||
+        dna.GetHullSpriteLineSets(hullIdx).length !== 0 ||
+        dna.GetHullHazeSets(hullIdx).length !== 0 ||
+        dna.GetHullBanners(hullIdx).length !== 0 ||
+        dna.GetHullBannerSets(hullIdx).length !== 0 ||
+        dna.GetHullLightSets(hullIdx).length !== 0)
       {
         hasAttachments = true;
         break;
       }
     }
 
-    // hasBoosters forces the placement container, as in Carbon (EveSOF.cpp:360).
-    const hasBoosters = dna.GetHullBoosterCount() > 0;
-    const needsPlacementContainer = hasControllers || hasAnimation || hasEmitters ||
-      hasChildEffects || hasLayouts || hasAttachments || hasBoosters;
-    const buildFlags = hasAnimation
-      ? EveSOFDataHull.BuildFilter.NON_INSTANCED_PLACEMENT
-      : EveSOFDataHull.BuildFilter.INSTANCED_PLACEMENT;
+    // Carbon (row-vector): TransformationMatrix( scale, rotation, translation ).
+    const transform = Array.from(mat4.fromRotationTranslationScale(scratch.mat4_0, rotation, translation, scale));
+    const placementOffsets = [ transform ];
 
-    let placementRef = null;
-    let placementFields = null;
+    const needsPlacementContainer = hasControllers || hasAnimation || hasEmitters || hasChildEffects || hasLayouts ||
+      hasAttachments || hasBoosters;
+    const buildFlags = !hasAnimation
+      ? EveSOFDataHull.BuildFilter.INSTANCED_PLACEMENT
+      : EveSOFDataHull.BuildFilter.NON_INSTANCED_PLACEMENT;
+
+    let placementContainer = null;
     if (needsPlacementContainer)
     {
-      // SetupWithStaticTransform (EveChildTransform.cpp:27-57). The container places what it holds, so its contents
-      // are built at the identity (EveSOF.cpp:468, :500, :510, :520).
-      placementFields = {
+      placementContainer = {
+        _type: "EveChildContainer",
         ...createLayoutContainerFields(dna.GetHullNames()[0]),
         partTag,
+        // SetupWithStaticTransform( &scale, &rotation, &translation, TR2_LOD_LOW ) (EveChildTransform.cpp:27-57).
         staticTransform: true,
-        scaling: scale.slice(),
-        rotation: rotation.slice(),
-        translation: translation.slice(),
+        scaling: Array.from(scale),
+        rotation: Array.from(rotation),
+        translation: Array.from(translation),
         localTransform: transform.slice()
       };
-      placementRef = document.AddNode("EveChildContainer", placementFields);
-      rootFields.effectChildren.push(placementRef);
+      newObj.effectChildren.push(placementContainer);
     }
 
     if (hasAnimation)
     {
-      const childFields = {
-        name: dna.GetHullNames()[0],
-        partTag,
+      // create the child normally
+      // create the non instanced extension mesh
+      const child = {
+        _type: "EveChildMesh",
         mesh: this.CreateMesh(dna),
         reflectionMode: dna.GetReflectionMode(),
         castShadow: dna.CastShadow(),
         minScreenSize: MIN_MESH_SCREEN_SIZE,
+        name: dna.GetHullNames()[0],
         lowestLodVisible: 0,
-        staticTransform: true,
         decals: [],
         attachments: [],
         lights: [],
-        animationUpdater: document.AddNode("Tr2GrannyAnimation", {}),
-        // The part owns its hull-local locators and, with damage locators,
-        // its own armour shader (Carbon EveSOF.cpp:395-399).
-        ownedLocatorSets: this.BuildHullLocalLocatorSets(dna),
-        armorDamageShader: dna.GetLocatorCount("damage") > 0
-          ? this.GetOrCreateArmorDamageEffect(armorDamageEffectCache, dna)
-          : null
+        animationUpdater: null
       };
-      // Carbon EveSOF.cpp:398-402: in editor mode the part's object metadata records its DNA.
-      if (this.editorMode) childFields[GRAPH_METADATA_KEY] = { SofDna: dna.GetDnaString() };
-      this.SetupDecalSets(childFields, dna);
-      this.SetupAttachments(childFields, dna, [identityMatrix()], buildFlags);
-      const childRef = document.AddNode("EveChildMesh", childFields);
-      placementFields.objects.push(childRef);
-      placementFields.animationOwner = childRef;
+      if (placementContainer === null)
+      {
+        child.staticTransform = true;
+        child.scaling = Array.from(scale);
+        child.rotation = Array.from(rotation);
+        child.translation = Array.from(translation);
+      }
+      child.ownedLocatorSets = this.BuildHullLocalLocatorSets(dna);
+      child.armorDamageShader = dna.GetLocatorCount("damage") > 0
+        ? this.GetOrCreateArmorDamageEffect(armorDamageEffectCache, dna)
+        : null;
+      child.partTag = partTag;
+
+      if (this.editorMode)
+      {
+        child[GRAPH_METADATA_KEY] = { SofDna: dna.GetDnaString() };
+      }
+      child.animationUpdater = { _type: "Tr2GrannyAnimation" };
+      // This will set the child as the animation owner of the parent, don't think this will be a problem...
+      placementContainer.animationOwner = child;
+
+      this.SetupDecalSets(child, dna);
+      this.SetupAttachments(child, dna, [ identityMatrix() ], buildFlags);
+      placementContainer.objects.push(child);
     }
     else
     {
-      const shared = ensureSharedInstancedMeshes(document, rootFields);
+      if (sharedMeshes.value === null)
+      {
+        sharedMeshes.value = { _type: "EveChildInstancedMeshes", name: "SharedInstancedMeshes", meshes: [] };
+        newObj.effectChildren.push(sharedMeshes.value);
+      }
+
       const types = [
         TriBatchType.TRIBATCHTYPE_OPAQUE, TriBatchType.TRIBATCHTYPE_DECAL, TriBatchType.TRIBATCHTYPE_TRANSPARENT,
         TriBatchType.TRIBATCHTYPE_ADDITIVE, TriBatchType.TRIBATCHTYPE_DISTORTION
@@ -1866,41 +1902,43 @@ export class EveSOF extends IRoot
           });
         }
       }
+
+      const partLocatorSets = this.BuildHullLocalLocatorSets(dna);
+      let partArmorDamageShader = null;
+      if (dna.GetLocatorCount("damage") > 0)
+      {
+        partArmorDamageShader = this.GetOrCreateArmorDamageEffect(armorDamageEffectCache, dna);
+      }
+
+      // Carbon AddMesh (EveChildInstancedMeshes.cpp:510-565), which adds nothing for a mesh without areas: one
+      // instance for the part's transform.
       if (areas.length !== 0)
       {
-        // Carbon AddMesh (EveChildInstancedMeshes.cpp:463, 559-565) fills the
-        // record's mirroring and picking indices; this document is built
-        // without AddMesh, so it carries them.
-        const instance = document.AddNode("EveInstancedMeshManager::StaticPerInstanceData", {
-          transform: transform.slice(),
-          sphereIndex: 0,
-          mirrored: mat4.determinant(transform) < 0,
-          pickingMeshIndex: shared.meshes.length,
-          pickingInstanceIndex: 0
-        });
-        shared.meshes.push(document.AddNode("EveChildInstancedMeshes::Mesh", {
+        sharedMeshes.value.meshes.push({
+          _type: "EveChildInstancedMeshes::Mesh",
           geometryPath: dna.GetHullGeometryResPath(),
           castsShadow: dna.CastShadow(),
           reflectionMode: dna.GetReflectionMode(),
           meshIndex: 0,
           areas,
-          instances: [instance],
-          partTags: [partTag],
+          instances: [ {
+            _type: "EveInstancedMeshManager::StaticPerInstanceData",
+            transform: placementOffsets[0],
+            sphereIndex: 0,
+            mirrored: mat4.determinant(placementOffsets[0]) < 0,
+            pickingMeshIndex: sharedMeshes.value.meshes.length,
+            pickingInstanceIndex: 0
+          } ],
+          partTags: [ partTag ],
           sofHullName: this.editorMode ? dna.GetHullNames()[0] : "",
           sofLocatorSetName: "",
-          // Carbon EveSOF.cpp:450-470: the shared part carries its own
-          // locators and armour shader through AddMesh.
-          ownedLocatorSets: this.BuildHullLocalLocatorSets(dna),
-          armorDamageShader: dna.GetLocatorCount("damage") > 0
-            ? this.GetOrCreateArmorDamageEffect(armorDamageEffectCache, dna)
-            : null,
+          ownedLocatorSets: partLocatorSets,
+          armorDamageShader: partArmorDamageShader,
           display: true
-        }));
+        });
       }
-      if (placementFields)
-      {
-        this.SetupAttachments(placementFields, dna, [identityMatrix()], buildFlags);
-      }
+
+      this.SetupAttachments(placementContainer, dna, [ identityMatrix() ], buildFlags);
     }
 
     // Bug (EveSOF.cpp:471-490; Carbon known defect CE-369): the owner's sphere and ellipsoid become the part's, so
@@ -1908,51 +1946,58 @@ export class EveSOF extends IRoot
     const instanceSphere = transformLayoutSphere(dna.GetHullBoundingSphere(), transform);
     if (instanceSphere)
     {
-      rootFields.boundingSphereCenter = instanceSphere.slice(0, 3);
-      rootFields.boundingSphereRadius = instanceSphere[3];
+      // update the bounding sphere of the parent
+      newObj.boundingSphereCenter = instanceSphere.slice(0, 3);
+      newObj.boundingSphereRadius = instanceSphere[3];
     }
+    // update the shield ellipsoid of the parent
     const instanceBox = transformLayoutEllipsoid(dna.GetHullShapeEllipsoid(), instanceSphere, transform);
     if (instanceBox)
     {
-      // A default ellipsoid, centre and radii zero, takes in the box (EveSOF.cpp:487-490).
-      const ellipsoid = { center: [ 0, 0, 0 ], radius: [ 0, 0, 0 ] };
-      includeBoxInEllipsoid(ellipsoid, instanceBox);
-      rootFields.shapeEllipsoidCenter = ellipsoid.center;
-      rootFields.shapeEllipsoidRadius = ellipsoid.radius;
-      dna.SetParentShapeEllipsoidInfo(ellipsoid);
+      // include the instance box in the ellipsoid, a default one, centre and radii zero (EveSOF.cpp:487-490)
+      const updatedEllipsoid = { center: [ 0, 0, 0 ], radius: [ 0, 0, 0 ] };
+      includeBoxInEllipsoid(updatedEllipsoid, instanceBox);
+      newObj.shapeEllipsoidCenter = updatedEllipsoid.center;
+      newObj.shapeEllipsoidRadius = updatedEllipsoid.radius;
+      dna.SetParentShapeEllipsoidInfo(updatedEllipsoid);
     }
 
     if (hasControllers)
     {
-      this.SetupControllers(placementFields, dna, buildFlags);
+      // Controllers!
+      this.SetupControllers(placementContainer, dna, buildFlags);
     }
-    if (placementFields)
+
+    // And last but not least! AUDIO!
+    this.SetupAudio(placementContainer, dna, identityMatrix());
+
+    if (hasBoosters)
     {
-      this.SetupAudio(placementFields, dna, identityMatrix());
+      this.SetupChildBoosters(placementContainer, dna);
     }
-    if (hasBoosters && placementFields)
-    {
-      this.SetupChildBoosters(placementFields, dna);
-    }
+
+    // Old style instanced meshes are not supported here
     if (hasChildEffects)
     {
       // The container's effect children list is its `objects`.
-      this.SetupEffects(rootFields, { effectChildren: placementFields.objects }, dna, [transform], [identityMatrix()], buildFlags);
+      this.SetupEffects(newObj, { effectChildren: placementContainer.objects }, dna, placementOffsets,
+        [ identityMatrix() ], buildFlags);
     }
-    if (!rootFields.impactOverlay)
+
+    if (!newObj.impactOverlay)
     {
-      this.SetupImpactEffects(rootFields, dna, armorDamageEffectCache);
+      this.SetupImpactEffects(newObj, dna, armorDamageEffectCache);
     }
-    // No SetupLocatorSets here: the part's locators travel with its child and
-    // the object merges them (Carbon removed the call in trinity 108ab454).
-    // setup nested layout, into the owner's shared instanced meshes when it has them (EveSOF.cpp:326-333, :519-520)
-    const shared = findSharedInstancedMeshes(document, rootFields);
-    this.SetupLayout(rootFields, placementFields, { value: shared !== null ? shared.fields : null }, armorDamageEffectCache,
-      dna, [ transform ], [ identityMatrix() ], { value: partTag }, false);
-    if (placementRef)
+
+    // setup nested layout
+    const layoutPartTag = { value: partTag };
+    this.SetupLayout(newObj, placementContainer, sharedMeshes, armorDamageEffectCache, dna, placementOffsets,
+      [ identityMatrix() ], layoutPartTag, false);
+    if (placementContainer !== null)
     {
-      stampDocumentChildPartTag(document, placementRef, partTag);
+      stampChildPartTag(placementContainer, partTag);
     }
+    return true;
   }
 
   /**
@@ -4247,8 +4292,8 @@ export class EveSOF extends IRoot
    *   Carbon casts the owner's root to EveSpaceObject2 (EveSOF.cpp:539). The sprite and sprite-line effect is made
    *   per call, where Carbon's is an EveSOF member made in its constructor (EveSOF.cpp:137-140).
    * @internal Prepared assembly; called only behind asynchronous public entries.
-   * @param {object} obj The attachment owner's fields, which take the attachments and lights, and, when it
-   *   has `externalParameters`, the banners.
+   * @param {?object} obj The attachment owner's fields, which take the attachments and lights, and, when it
+   *   has `externalParameters`, the banners; null for none.
    * @param {EveSOFDNA} dna The hull's DNA.
    * @param {Array<ArrayLike<number>>} offsets The placements each attachment is repeated under.
    * @param {number} buildFlags The owner's `EveSOFDataHull.BuildFilter` value; an instanced placement turns skinning
@@ -4257,6 +4302,10 @@ export class EveSOF extends IRoot
    */
   SetupAttachments(obj, dna, offsets, buildFlags)
   {
+    if (obj === null)
+    {
+      return;
+    }
     this._spriteSetEffect = {
       _type: "Tr2Effect",
       effectFilePath: "res:/graphics/effect/managed/space/spaceobject/fx/blinkinglightspool.fx",
@@ -6538,16 +6587,14 @@ function normalizePartTag(value)
  * @param {ArrayLike<number>} scale The part's scale.
  * @param {ArrayLike<number>} rotation The part's rotation quaternion.
  * @param {ArrayLike<number>} translation The part's position.
- * @returns {{scale: number[], rotation: number[], translation: number[], transform: number[]}} The copies, and Carbon's
- *   `TransformationMatrix( scale, rotation, translation )` (EveSOF.cpp:359).
+ * @returns {{scale: number[], rotation: number[], translation: number[]}} The copies.
  */
 function createPartPlacement(scale, rotation, translation)
 {
   return {
     scale: Array.from(scale),
     rotation: Array.from(rotation),
-    translation: Array.from(translation),
-    transform: Array.from(mat4.fromRotationTranslationScale(mat4.create(), rotation, translation, scale))
+    translation: Array.from(translation)
   };
 }
 
@@ -6645,55 +6692,14 @@ function triQuaternionToYawPitchRoll(value)
   return [yaw * 2, pitch, roll];
 }
 
-// The object's shared instanced meshes: plain values from the layouts, or a document node from BuildChild until it
-// takes plain values.
-function findSharedInstancedMeshes(document, rootFields)
+// Ours: the part tag a container's children take when the object build tags the container after filling it
+// (EveChildContainer::SetPartTag, EveChildContainer.cpp:1123-1133), so the values hold what the object will.
+function stampChildPartTag(child, partTag)
 {
-  for (let i = 0; i < rootFields.effectChildren.length; i++)
-  {
-    const ref = rootFields.effectChildren[i];
-    if (ref._type === "EveChildInstancedMeshes") return { ref, fields: ref, meshes: ref.meshes };
-    if (!Object.hasOwn(ref, "$ref")) continue;
-    const node = document.GetNode(ref.$ref);
-    if (node.kind === "EveChildInstancedMeshes")
-    {
-      if (!Array.isArray(node.fields.meshes)) node.fields.meshes = [];
-      return { ref, fields: node.fields, meshes: node.fields.meshes };
-    }
-  }
-  return null;
-}
-
-function ensureSharedInstancedMeshes(document, rootFields)
-{
-  const existing = findSharedInstancedMeshes(document, rootFields);
-  if (existing) return existing;
-  const meshes = [];
-  const ref = document.AddNode("EveChildInstancedMeshes", {
-    name: "SharedInstancedMeshes",
-    meshes
-  });
-  rootFields.effectChildren.push(ref);
-  return { ref, meshes };
-}
-
-// A child's list holds plain values from the converted steps and document nodes from the others until they convert.
-function stampDocumentChildPartTag(document, entry, partTag, visited = new Set())
-{
-  const node = Object.hasOwn(entry, "$ref") ? document.GetNode(Number(entry.$ref)) : null;
-  const values = node !== null ? node.fields : entry;
-  if (visited.has(values)) return;
-  visited.add(values);
-  values.partTag = partTag;
-  if ((node !== null ? node.kind : entry._type) === "EveChildContainer")
-  {
-    const childValues = values.objects ?? [];
-    for (let i = 0; i < childValues.length; i++)
-    {
-      const child = childValues[i];
-      stampDocumentChildPartTag(document, child, partTag, visited);
-    }
-  }
+  child.partTag = partTag;
+  // A loaded container's values leave out an empty list.
+  if (child._type !== "EveChildContainer" || child.objects === undefined) return;
+  for (let i = 0; i < child.objects.length; i++) stampChildPartTag(child.objects[i], partTag);
 }
 
 /**
