@@ -12,7 +12,7 @@ import { IRoot } from "#exposure/IRoot";
 // only when the scene's Tr2PostProcess2 enables that effect, so a scene
 // without them runs the chain end to end: copy, sharpening, tonemapping.
 import * as CcpLog from "#logging";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { BloomDebugMode, Quality } from "../generated/postProcess/enums.js";
 import { blue } from "#blue";
 import { num } from "#math/num";
@@ -124,6 +124,9 @@ export class Tr2PostProcessRenderer extends IRoot
   /** Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/PostProcess/Tr2PostProcessRenderer_Blue.cpp:47); chooser BloomDebugChooser (trinity/trinity/PostProcess/Tr2PostProcessRenderer_Blue.cpp:9). */
   @type.int32
   @type.enum("trinity.Tr2PostProcessRenderer.BloomDebugMode")
+  @meta.ui({
+    group: "Debug"
+  })
   bloomDebugMode = BloomDebugMode.BLOOM_DEBUG_NONE;
 
   /** Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/PostProcess/Tr2PostProcessRenderer_Blue.cpp:46); chooser PostProcessQualityChooser (trinity/trinity/PostProcess/Effects/Tr2PPEffect_Blue.cpp:7). */

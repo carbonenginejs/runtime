@@ -59,49 +59,63 @@ export class Tr2PPTonemappingEffect extends Tr2PPEffect
   /** m_aces.m_toe (float) [READWRITE, PERSIST] */
   @type.float32
   @meta.ui({
-    group: "Aces (new)"
+    group: "Aces (new)",
+    min: 0,
+    max: 1
   })
   toe = 0.55;
 
   /** m_aces.m_shoulder (float) [READWRITE, PERSIST] */
   @type.float32
   @meta.ui({
-    group: "Aces (new)"
+    group: "Aces (new)",
+    min: 0,
+    max: 1
   })
   shoulder = 0.26;
 
   /** m_aces.m_blackClip (float) [READWRITE, PERSIST] */
   @type.float32
   @meta.ui({
-    group: "Aces (new)"
+    group: "Aces (new)",
+    min: 0,
+    max: 1
   })
   blackClip = 0;
 
   /** m_aces.m_whiteClip (float) [READWRITE, PERSIST] */
   @type.float32
   @meta.ui({
-    group: "Aces (new)"
+    group: "Aces (new)",
+    min: 0,
+    max: 1
   })
   whiteClip = 0.04;
 
   /** m_aces.m_blueCorrection (float) [READWRITE, PERSIST] */
   @type.float32
   @meta.ui({
-    group: "Aces (new)"
+    group: "Aces (new)",
+    min: 0,
+    max: 1
   })
   blueCorrection = 0;
 
   /** m_aces.m_slope (float) [READWRITE, PERSIST] */
   @type.float32
   @meta.ui({
-    group: "Aces (new)"
+    group: "Aces (new)",
+    min: 0,
+    max: 3
   })
   slope = 0.88;
 
   /** m_aces.m_scale (float) [READWRITE, PERSIST] */
   @type.float32
   @meta.ui({
-    group: "Aces (new)"
+    group: "Aces (new)",
+    min: 0,
+    max: 3
   })
   scale = 1;
 

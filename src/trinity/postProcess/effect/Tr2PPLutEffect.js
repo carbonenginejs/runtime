@@ -1,7 +1,7 @@
 // Source: trinity/trinity/PostProcess/Effects/Tr2PPLutEffect.h
 import { exposure as be } from "#be";
 // Promoted to hand-maintained source 2026-07-23 (Carbon-verified property shell; schema postProcess/Tr2PPLutEffect.json.).
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { Tr2PPEffect } from "./Tr2PPEffect.js";
 
 /** Carries a color lookup texture and influence for post-process grading. */
@@ -26,6 +26,9 @@ export class Tr2PPLutEffect extends Tr2PPEffect
 
   /** m_path (BlueSharedString) [READWRITE, PERSIST] */
   @type.path("TriTextureRes")
+  @meta.ui({
+    widget: "texturepath"
+  })
   path = "res:/dx9/scene/postprocess/LUTdefault.dds";
 
   /**

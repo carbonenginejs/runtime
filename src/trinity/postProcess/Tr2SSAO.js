@@ -4,7 +4,7 @@ import { IRoot } from "#exposure/IRoot";
 // Source: trinity/trinity/Tr2SSAO.h
 // Source: trinity/trinity/Tr2SSAO.cpp
 // Source: trinity/trinity/Tr2SSAO_Blue.cpp
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { mat4 } from "#math/mat4";
 import { PixelFormat, ShaderType, TextureType, Tr2CpuUsage, Tr2GpuUsage } from "#consts/render-context";
 import { Failed, Tr2BitmapDimensions, Tr2BufferDescriptionAL, Tr2ConstantBufferAL } from "#trinityal";
@@ -177,82 +177,130 @@ export class Tr2SSAO extends IRoot
   /** Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Tr2SSAO_Blue.cpp:26); chooser SSAOQualityChooser (trinity/trinity/Tr2SSAO_Blue.cpp:8); m_detail.quality, initialized HIGHEST (Tr2SSAO.h:52). */
   @type.int32
   @type.enum("trinity.SSAOQuality")
+  @meta.ui({
+    group: "Settings"
+  })
   quality = SSAOQuality.HIGHEST;
 
 
 
   /** m_cortaoBentNormal (bool) [READWRITE, NOTIFY, PERSIST] */
   @type.boolean
+  @meta.ui({
+    group: "CORTAO"
+  })
   cortaoBentNormal = true;
 
 
   /** m_detail.zoomLevel (float) [READWRITE, PERSIST], initialized 5 (Tr2SSAO.h:52). */
   @type.float32
+  @meta.ui({
+    group: "Settings"
+  })
   zoomLevel = 5;
 
 
   /** m_detail.settings.shadowClamp (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Settings"
+  })
   shadowClamp = 0.98;
 
 
   /** m_detail.settings.shadowPower (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Settings"
+  })
   shadowPower = 2.6;
 
 
   /** m_detail.settings.shadowMultiplier (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Settings"
+  })
   shadowMultiplier = 1;
 
 
   /** m_cortaoBlur (bool) [READWRITE, NOTIFY] */
   @type.boolean
+  @meta.ui({
+    group: "CORTAO"
+  })
   cortaoBlur = true;
 
 
 
   /** m_cortaoEnabled (bool) [READWRITE, NOTIFY, PERSIST] */
   @type.boolean
+  @meta.ui({
+    group: "CORTAO"
+  })
   cortaoEnabled = true;
 
 
   /** m_detail.settings.sharpness (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Settings"
+  })
   sharpness = 0.5;
 
   /** m_detail.enabled (bool) [READWRITE], initialized true (Tr2SSAO.h:52). */
   @type.boolean
+  @meta.ui({
+    group: "Settings"
+  })
   enabled = true;
 
 
   /** m_cortaoMipBias (float) [READWRITE, NOTIFY] */
   @type.float32
+  @meta.ui({
+    group: "CORTAO"
+  })
   cortaoMipBias = -4;
 
 
   /** m_cortaoMaxBlockerSearchRadius (float) [READWRITE, NOTIFY] */
   @type.float32
+  @meta.ui({
+    group: "CORTAO"
+  })
   cortaoMaxBlockerSearchRadius = 0.25;
 
 
   /** m_cortaoRadius (float) [READWRITE, NOTIFY] */
   @type.float32
+  @meta.ui({
+    group: "CORTAO"
+  })
   cortaoRadius = 1e10;
 
 
   /** m_cortaoStrength (float) [READWRITE, NOTIFY] */
   @type.float32
+  @meta.ui({
+    group: "CORTAO"
+  })
   cortaoStrength = 1;
 
 
   /** m_detail.downsampled (bool) [READWRITE, NOTIFY], initialized false (Tr2SSAO.h:52). */
   @type.boolean
+  @meta.ui({
+    group: "Settings"
+  })
   downsampled = false;
 
 
   /** m_detail.settings.radius (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Settings"
+  })
   radius = 6;
 
   /**

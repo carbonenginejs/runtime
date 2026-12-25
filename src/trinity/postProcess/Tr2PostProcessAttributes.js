@@ -6,7 +6,7 @@ import { IRoot } from "#exposure/IRoot";
 import { vec2 } from "#math/vec2";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { Tr2PPBloomEffect } from "./effect/Tr2PPBloomEffect.js";
 import { Tr2PPColorCorrectionEffect } from "./effect/Tr2PPColorCorrectionEffect.js";
 import { Tr2PPDepthOfFieldEffect } from "./effect/Tr2PPDepthOfFieldEffect.js";
@@ -175,6 +175,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {boolean}
    */
   @type.boolean
+  @meta.ui({
+    group: "Signal Loss"
+  })
   signalLossIntensityEnabled = false;
 
   /**
@@ -182,6 +185,11 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {number}
    */
   @type.float32
+  @meta.ui({
+    group: "Signal Loss",
+    min: 0,
+    max: 1
+  })
   signalLossIntensity = 0;
 
   /**
@@ -189,6 +197,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {boolean}
    */
   @type.boolean
+  @meta.ui({
+    group: "Bloom"
+  })
   bloomBrightnessEnabled = false;
 
   /**
@@ -196,6 +207,11 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {number}
    */
   @type.float32
+  @meta.ui({
+    group: "Bloom",
+    min: 0,
+    max: 25
+  })
   bloomBrightness = 0;
 
   /**
@@ -203,6 +219,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {boolean}
    */
   @type.boolean
+  @meta.ui({
+    group: "Bloom"
+  })
   bloomLuminanceThresholdEnabled = false;
 
   /**
@@ -210,6 +229,11 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {number}
    */
   @type.float32
+  @meta.ui({
+    group: "Bloom",
+    min: 0,
+    max: 25
+  })
   bloomLuminanceThreshold = 0;
 
   /**
@@ -217,6 +241,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {boolean}
    */
   @type.boolean
+  @meta.ui({
+    group: "Bloom"
+  })
   bloomLuminanceScaleEnabled = false;
 
   /**
@@ -224,6 +251,11 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {number}
    */
   @type.float32
+  @meta.ui({
+    group: "Bloom",
+    min: 0,
+    max: 25
+  })
   bloomLuminanceScale = 0;
 
   /**
@@ -231,6 +263,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {boolean}
    */
   @type.boolean
+  @meta.ui({
+    group: "Bloom"
+  })
   bloomSizeScaleEnabled = false;
 
   /**
@@ -238,6 +273,11 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {number}
    */
   @type.float32
+  @meta.ui({
+    group: "Bloom",
+    min: 0,
+    max: 64
+  })
   bloomSizeScale = 4;
 
   /**
@@ -245,6 +285,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {boolean}
    */
   @type.boolean
+  @meta.ui({
+    group: "Bloom"
+  })
   bloomDirectionalWeightEnabled = false;
 
   /**
@@ -252,6 +295,11 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {number}
    */
   @type.float32
+  @meta.ui({
+    group: "Bloom",
+    min: -1,
+    max: 1
+  })
   bloomDirectionalWeight = 0;
 
   /**
@@ -259,6 +307,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {boolean}
    */
   @type.boolean
+  @meta.ui({
+    group: "Bloom"
+  })
   bloomStepSize1Enabled = false;
 
   /**
@@ -266,6 +317,11 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {number}
    */
   @type.float32
+  @meta.ui({
+    group: "Bloom",
+    min: 0,
+    max: 4
+  })
   bloomStepSize1 = 0.3;
 
   /**
@@ -273,6 +329,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {boolean}
    */
   @type.boolean
+  @meta.ui({
+    group: "Bloom"
+  })
   bloomStepSize2Enabled = false;
 
   /**
@@ -280,6 +339,11 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {number}
    */
   @type.float32
+  @meta.ui({
+    group: "Bloom",
+    min: 0,
+    max: 8
+  })
   bloomStepSize2 = 1;
 
   /**
@@ -287,6 +351,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {boolean}
    */
   @type.boolean
+  @meta.ui({
+    group: "Bloom"
+  })
   bloomStepSize3Enabled = false;
 
   /**
@@ -294,6 +361,11 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {number}
    */
   @type.float32
+  @meta.ui({
+    group: "Bloom",
+    min: 0,
+    max: 16
+  })
   bloomStepSize3 = 2;
 
   /**
@@ -301,6 +373,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {boolean}
    */
   @type.boolean
+  @meta.ui({
+    group: "Bloom"
+  })
   bloomStepSize4Enabled = false;
 
   /**
@@ -308,6 +383,11 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {number}
    */
   @type.float32
+  @meta.ui({
+    group: "Bloom",
+    min: 0,
+    max: 32
+  })
   bloomStepSize4 = 10;
 
   /**
@@ -315,6 +395,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {boolean}
    */
   @type.boolean
+  @meta.ui({
+    group: "Bloom"
+  })
   bloomStepSize5Enabled = false;
 
   /**
@@ -322,6 +405,11 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {number}
    */
   @type.float32
+  @meta.ui({
+    group: "Bloom",
+    min: 0,
+    max: 64
+  })
   bloomStepSize5 = 30;
 
   /**
@@ -329,6 +417,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {boolean}
    */
   @type.boolean
+  @meta.ui({
+    group: "Bloom"
+  })
   bloomStepSize6Enabled = false;
 
   /**
@@ -336,6 +427,11 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {number}
    */
   @type.float32
+  @meta.ui({
+    group: "Bloom",
+    min: 0,
+    max: 128
+  })
   bloomStepSize6 = 64;
 
   /**
@@ -343,6 +439,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {boolean}
    */
   @type.boolean
+  @meta.ui({
+    group: "Bloom"
+  })
   bloomStepTint1Enabled = false;
 
   /**
@@ -350,6 +449,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {Float32Array}
    */
   @type.color
+  @meta.ui({
+    group: "Bloom"
+  })
   bloomStepTint1 = vec4.fromValues(0.3465, 0.3465, 0.3465, 0.3465);
 
   /**
@@ -357,6 +459,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {boolean}
    */
   @type.boolean
+  @meta.ui({
+    group: "Bloom"
+  })
   bloomStepTint2Enabled = false;
 
   /**
@@ -364,6 +469,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {Float32Array}
    */
   @type.color
+  @meta.ui({
+    group: "Bloom"
+  })
   bloomStepTint2 = vec4.fromValues(0.138, 0.138, 0.138, 0.138);
 
   /**
@@ -371,6 +479,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {boolean}
    */
   @type.boolean
+  @meta.ui({
+    group: "Bloom"
+  })
   bloomStepTint3Enabled = false;
 
   /**
@@ -378,6 +489,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {Float32Array}
    */
   @type.color
+  @meta.ui({
+    group: "Bloom"
+  })
   bloomStepTint3 = vec4.fromValues(0.1176, 0.1176, 0.1176, 0.1176);
 
   /**
@@ -385,6 +499,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {boolean}
    */
   @type.boolean
+  @meta.ui({
+    group: "Bloom"
+  })
   bloomStepTint4Enabled = false;
 
   /**
@@ -392,6 +509,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {Float32Array}
    */
   @type.color
+  @meta.ui({
+    group: "Bloom"
+  })
   bloomStepTint4 = vec4.fromValues(0.066, 0.066, 0.066, 0.066);
 
   /**
@@ -399,6 +519,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {boolean}
    */
   @type.boolean
+  @meta.ui({
+    group: "Bloom"
+  })
   bloomStepTint5Enabled = false;
 
   /**
@@ -406,6 +529,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {Float32Array}
    */
   @type.color
+  @meta.ui({
+    group: "Bloom"
+  })
   bloomStepTint5 = vec4.fromValues(0.066, 0.066, 0.066, 0.066);
 
   /**
@@ -413,6 +539,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {boolean}
    */
   @type.boolean
+  @meta.ui({
+    group: "Bloom"
+  })
   bloomStepTint6Enabled = false;
 
   /**
@@ -420,6 +549,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {Float32Array}
    */
   @type.color
+  @meta.ui({
+    group: "Bloom"
+  })
   bloomStepTint6 = vec4.fromValues(0.061, 0.061, 0.061, 0.061);
 
   /**
@@ -427,6 +559,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {boolean}
    */
   @type.boolean
+  @meta.ui({
+    group: "Grime"
+  })
   grimeIntensityEnabled = false;
 
   /**
@@ -434,6 +569,11 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {number}
    */
   @type.float32
+  @meta.ui({
+    group: "Grime",
+    min: 0,
+    max: 1
+  })
   grimeIntensity = 0;
 
   /**
@@ -441,6 +581,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {boolean}
    */
   @type.boolean
+  @meta.ui({
+    group: "Grime"
+  })
   grimePathEnabled = false;
 
   /**
@@ -448,6 +591,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {string}
    */
   @type.path("TriTextureRes")
+  @meta.ui({
+    group: "Grime"
+  })
   grimePath = "";
 
   /**
@@ -455,6 +601,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {boolean}
    */
   @type.boolean
+  @meta.ui({
+    group: "Exposure"
+  })
   exposureAdjustmentEnabled = false;
 
   /**
@@ -462,6 +611,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {number}
    */
   @type.float32
+  @meta.ui({
+    group: "Exposure"
+  })
   exposureAdjustment = 0;
 
   /**
@@ -469,6 +621,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {boolean}
    */
   @type.boolean
+  @meta.ui({
+    group: "Film Grain"
+  })
   filmGrainIntensityEnabled = false;
 
   /**
@@ -476,6 +631,11 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {number}
    */
   @type.float32
+  @meta.ui({
+    group: "Film Grain",
+    min: 0,
+    max: 1
+  })
   filmGrainIntensity = 0;
 
   /**
@@ -483,6 +643,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {boolean}
    */
   @type.boolean
+  @meta.ui({
+    group: "Film Grain"
+  })
   filmGrainSizeEnabled = false;
 
   /**
@@ -490,6 +653,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {number}
    */
   @type.float32
+  @meta.ui({
+    group: "Film Grain"
+  })
   filmGrainSize = 0;
 
   /**
@@ -497,6 +663,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {boolean}
    */
   @type.boolean
+  @meta.ui({
+    group: "Film Grain"
+  })
   filmGrainDensityEnabled = false;
 
   /**
@@ -504,6 +673,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {number}
    */
   @type.float32
+  @meta.ui({
+    group: "Film Grain"
+  })
   filmGrainDensity = 0;
 
   /**
@@ -511,6 +683,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {boolean}
    */
   @type.boolean
+  @meta.ui({
+    group: "Film Grain"
+  })
   filmGrainContrastEnabled = false;
 
   /**
@@ -518,6 +693,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {number}
    */
   @type.float32
+  @meta.ui({
+    group: "Film Grain"
+  })
   filmGrainContrast = 0;
 
   /**
@@ -525,6 +703,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {boolean}
    */
   @type.boolean
+  @meta.ui({
+    group: "Film Grain"
+  })
   filmGrainBrightnessModifierEnabled = false;
 
   /**
@@ -532,6 +713,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {number}
    */
   @type.float32
+  @meta.ui({
+    group: "Film Grain"
+  })
   filmGrainBrightnessModifier = 0;
 
   /**
@@ -539,6 +723,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {boolean}
    */
   @type.boolean
+  @meta.ui({
+    group: "Film Grain"
+  })
   filmGrainColoredEnabled = false;
 
   /**
@@ -546,6 +733,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {boolean}
    */
   @type.boolean
+  @meta.ui({
+    group: "Film Grain"
+  })
   filmGrainColored = false;
 
   /**
@@ -553,6 +743,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {boolean}
    */
   @type.boolean
+  @meta.ui({
+    group: "Film Grain"
+  })
   filmGrainColorAmountEnabled = false;
 
   /**
@@ -560,6 +753,11 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {number}
    */
   @type.float32
+  @meta.ui({
+    group: "Film Grain",
+    min: 0,
+    max: 1
+  })
   filmGrainColorAmount = 0;
 
   /**
@@ -567,6 +765,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {boolean}
    */
   @type.boolean
+  @meta.ui({
+    group: "Saturation"
+  })
   saturationEnabled = false;
 
   /**
@@ -574,6 +775,11 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {number}
    */
   @type.float32
+  @meta.ui({
+    group: "Saturation",
+    min: -1,
+    max: 1
+  })
   saturation = 0;
 
   /**
@@ -581,6 +787,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {boolean}
    */
   @type.boolean
+  @meta.ui({
+    group: "Fade"
+  })
   fadeIntensityEnabled = false;
 
   /**
@@ -588,6 +797,11 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {number}
    */
   @type.float32
+  @meta.ui({
+    group: "Fade",
+    min: 0,
+    max: 1
+  })
   fadeIntensity = 0;
 
   /**
@@ -595,6 +809,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {boolean}
    */
   @type.boolean
+  @meta.ui({
+    group: "Fade"
+  })
   fadeColorEnabled = false;
 
   /**
@@ -602,6 +819,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {Float32Array}
    */
   @type.color
+  @meta.ui({
+    group: "Fade"
+  })
   fadeColor = vec4.fromValues(0, 0, 0, 1);
 
   /**
@@ -609,6 +829,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {boolean}
    */
   @type.boolean
+  @meta.ui({
+    group: "Lut"
+  })
   lutIntensityEnabled = false;
 
   /**
@@ -616,6 +839,11 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {number}
    */
   @type.float32
+  @meta.ui({
+    group: "Lut",
+    min: 0,
+    max: 1
+  })
   lutIntensity = 0;
 
   /**
@@ -623,6 +851,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {boolean}
    */
   @type.boolean
+  @meta.ui({
+    group: "Lut"
+  })
   lutPathEnabled = false;
 
   /**
@@ -630,6 +861,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {string}
    */
   @type.path("TriTextureRes")
+  @meta.ui({
+    group: "Lut"
+  })
   lutPath = "";
 
   /**
@@ -637,6 +871,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {boolean}
    */
   @type.boolean
+  @meta.ui({
+    group: "Vignette"
+  })
   vignetteIntensityEnabled = false;
 
   /**
@@ -644,6 +881,11 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {number}
    */
   @type.float32
+  @meta.ui({
+    group: "Vignette",
+    min: 0,
+    max: 1
+  })
   vignetteIntensity = 0;
 
   /**
@@ -651,6 +893,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {boolean}
    */
   @type.boolean
+  @meta.ui({
+    group: "Vignette"
+  })
   vignetteOpacityEnabled = false;
 
   /**
@@ -658,6 +903,11 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {number}
    */
   @type.float32
+  @meta.ui({
+    group: "Vignette",
+    min: 0,
+    max: 1
+  })
   vignetteOpacity = 0;
 
   /**
@@ -665,6 +915,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {boolean}
    */
   @type.boolean
+  @meta.ui({
+    group: "Vignette"
+  })
   vignetteColorEnabled = false;
 
   /**
@@ -672,6 +925,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {Float32Array}
    */
   @type.color
+  @meta.ui({
+    group: "Vignette"
+  })
   vignetteColor = vec4.fromValues(1, 1, 1, 1);
 
   /**
@@ -679,6 +935,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {boolean}
    */
   @type.boolean
+  @meta.ui({
+    group: "Vignette"
+  })
   vignetteDetail1SizeEnabled = false;
 
   /**
@@ -686,6 +945,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {Float32Array}
    */
   @type.vec2
+  @meta.ui({
+    group: "Vignette"
+  })
   vignetteDetail1Size = vec2.fromValues(16, 16);
 
   /**
@@ -693,6 +955,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {boolean}
    */
   @type.boolean
+  @meta.ui({
+    group: "Vignette"
+  })
   vignetteDetail1ScrollEnabled = false;
 
   /**
@@ -700,6 +965,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {Float32Array}
    */
   @type.vec2
+  @meta.ui({
+    group: "Vignette"
+  })
   vignetteDetail1Scroll = vec2.create();
 
   /**
@@ -707,6 +975,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {boolean}
    */
   @type.boolean
+  @meta.ui({
+    group: "Vignette"
+  })
   vignetteDetail2SizeEnabled = false;
 
   /**
@@ -714,6 +985,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {Float32Array}
    */
   @type.vec2
+  @meta.ui({
+    group: "Vignette"
+  })
   vignetteDetail2Size = vec2.fromValues(16, 16);
 
   /**
@@ -721,6 +995,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {boolean}
    */
   @type.boolean
+  @meta.ui({
+    group: "Vignette"
+  })
   vignetteDetail2ScrollEnabled = false;
 
   /**
@@ -728,6 +1005,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {Float32Array}
    */
   @type.vec2
+  @meta.ui({
+    group: "Vignette"
+  })
   vignetteDetail2Scroll = vec2.create();
 
   /**
@@ -735,6 +1015,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {boolean}
    */
   @type.boolean
+  @meta.ui({
+    group: "Vignette"
+  })
   vignetteShapePathEnabled = false;
 
   /**
@@ -742,6 +1025,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {string}
    */
   @type.path("TriTextureRes")
+  @meta.ui({
+    group: "Vignette"
+  })
   vignetteShapePath = "";
 
   /**
@@ -749,6 +1035,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {boolean}
    */
   @type.boolean
+  @meta.ui({
+    group: "Vignette"
+  })
   vignetteDetailPathEnabled = false;
 
   /**
@@ -756,6 +1045,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {string}
    */
   @type.path("TriTextureRes")
+  @meta.ui({
+    group: "Vignette"
+  })
   vignetteDetailPath = "";
 
   /**
@@ -763,6 +1055,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {boolean}
    */
   @type.boolean
+  @meta.ui({
+    group: "Vignette"
+  })
   vignetteSineFrequencyEnabled = false;
 
   /**
@@ -770,6 +1065,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {number}
    */
   @type.float32
+  @meta.ui({
+    group: "Vignette"
+  })
   vignetteSineFrequency = 0;
 
   /**
@@ -777,6 +1075,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {boolean}
    */
   @type.boolean
+  @meta.ui({
+    group: "Vignette"
+  })
   vignetteMinSineFrequencyEnabled = false;
 
   /**
@@ -784,6 +1085,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {number}
    */
   @type.float32
+  @meta.ui({
+    group: "Vignette"
+  })
   vignetteMinSineFrequency = 0;
 
   /**
@@ -791,6 +1095,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {boolean}
    */
   @type.boolean
+  @meta.ui({
+    group: "Vignette"
+  })
   vignetteMaxSineFrequencyEnabled = false;
 
   /**
@@ -798,6 +1105,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {number}
    */
   @type.float32
+  @meta.ui({
+    group: "Vignette"
+  })
   vignetteMaxSineFrequency = 0;
 
   /**
@@ -805,6 +1115,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {boolean}
    */
   @type.boolean
+  @meta.ui({
+    group: "Depth Of Field"
+  })
   depthOfFieldScaleEnabled = false;
 
   /**
@@ -812,6 +1125,11 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {number}
    */
   @type.float32
+  @meta.ui({
+    group: "Depth Of Field",
+    min: 0,
+    max: 25
+  })
   depthOfFieldScale = 0;
 
   /**
@@ -819,6 +1137,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {boolean}
    */
   @type.boolean
+  @meta.ui({
+    group: "Depth Of Field"
+  })
   depthOfFieldFocalDistanceEnabled = false;
 
   /**
@@ -826,6 +1147,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {number}
    */
   @type.float32
+  @meta.ui({
+    group: "Depth Of Field"
+  })
   depthOfFieldFocalDistance = 0;
 
   /**
@@ -833,6 +1157,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {boolean}
    */
   @type.boolean
+  @meta.ui({
+    group: "Depth Of Field"
+  })
   depthOfFieldFocalLengthEnabled = false;
 
   /**
@@ -840,6 +1167,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {number}
    */
   @type.float32
+  @meta.ui({
+    group: "Depth Of Field"
+  })
   depthOfFieldFocalLength = 0;
 
   /**
@@ -847,6 +1177,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {boolean}
    */
   @type.boolean
+  @meta.ui({
+    group: "Depth Of Field"
+  })
   depthOfFieldShapeEnabled = false;
 
   /**
@@ -856,6 +1189,9 @@ export class Tr2PostProcessAttributes extends IRoot
    */
   @type.int32
   @type.enum("trinity.Tr2Bokeh.Shape")
+  @meta.ui({
+    group: "Depth Of Field"
+  })
   depthOfFieldShape = 0;
 
   /**
@@ -863,6 +1199,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {boolean}
    */
   @type.boolean
+  @meta.ui({
+    group: "Color Correction"
+  })
   whiteTemperatureEnabled = false;
 
   /**
@@ -870,6 +1209,11 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {number}
    */
   @type.float32
+  @meta.ui({
+    group: "Color Correction",
+    min: 3000,
+    max: 15000
+  })
   whiteTemperature = 6500;
 
   /**
@@ -877,6 +1221,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {boolean}
    */
   @type.boolean
+  @meta.ui({
+    group: "Color Correction"
+  })
   whiteTintEnabled = false;
 
   /**
@@ -884,6 +1231,11 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {number}
    */
   @type.float32
+  @meta.ui({
+    group: "Color Correction",
+    min: -1,
+    max: 1
+  })
   whiteTint = 0;
 
   /**
@@ -891,6 +1243,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {boolean}
    */
   @type.boolean
+  @meta.ui({
+    group: "Color Correction"
+  })
   colorSaturationEnabled = false;
 
   /**
@@ -898,6 +1253,11 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {number}
    */
   @type.float32
+  @meta.ui({
+    group: "Color Correction",
+    min: 0,
+    max: 2
+  })
   colorSaturation = 1;
 
   /**
@@ -905,6 +1265,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {boolean}
    */
   @type.boolean
+  @meta.ui({
+    group: "Color Correction"
+  })
   colorContrastEnabled = false;
 
   /**
@@ -912,6 +1275,11 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {number}
    */
   @type.float32
+  @meta.ui({
+    group: "Color Correction",
+    min: 0,
+    max: 2
+  })
   colorContrast = 1;
 
   /**
@@ -919,6 +1287,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {boolean}
    */
   @type.boolean
+  @meta.ui({
+    group: "Color Correction"
+  })
   colorGammaEnabled = false;
 
   /**
@@ -926,6 +1297,11 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {number}
    */
   @type.float32
+  @meta.ui({
+    group: "Color Correction",
+    min: 0,
+    max: 2
+  })
   colorGamma = 1;
 
   /**
@@ -933,6 +1309,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {boolean}
    */
   @type.boolean
+  @meta.ui({
+    group: "Color Correction"
+  })
   colorGainEnabled = false;
 
   /**
@@ -940,6 +1319,11 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {Float32Array}
    */
   @type.vec3
+  @meta.ui({
+    group: "Color Correction",
+    min: 0,
+    max: 2
+  })
   colorGain = vec3.fromValues(1, 1, 1);
 
   /**
@@ -947,6 +1331,9 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {boolean}
    */
   @type.boolean
+  @meta.ui({
+    group: "Color Correction"
+  })
   colorOffsetEnabled = false;
 
   /**
@@ -954,6 +1341,11 @@ export class Tr2PostProcessAttributes extends IRoot
    * @type {Float32Array}
    */
   @type.vec3
+  @meta.ui({
+    group: "Color Correction",
+    min: 0,
+    max: 2
+  })
   colorOffset = vec3.create();
 
   /**
