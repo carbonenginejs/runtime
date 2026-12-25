@@ -1,7 +1,7 @@
 import { isArrayLike } from "../../../format/is.js";
 import { CjsByteWriter } from "../../../format/CjsByteWriter.js";
 import { CjsFormatWriteError } from "../../../format/CjsFormatError.js";
-import { unpackMeshTangents } from "#math/tangent";
+import { unpackMesh } from "@carbonenginejs/math/tangents";
 import { FBX_RESERVED_BONE_MASK_PROPERTY_NAMES } from "./constants.js";
 import { buildCmfFromShared } from "../../cmf/core/shared.js";
 import {
@@ -2418,11 +2418,11 @@ function unpackSharedVertexForFbx(source, vertexCount)
     if (isArrayLike(packed) && packed.length && !tangent.length && !normal.length && !binormal.length)
     {
         vertex.tangent = packed;
-        if (unpackMeshTangents({ vertex }, vertexCount)) delete vertex.packedTangentLegacy;
+        if (unpackMesh({ vertex }, vertexCount)) delete vertex.packedTangentLegacy;
     }
     else
     {
-        unpackMeshTangents({ vertex }, vertexCount);
+        unpackMesh({ vertex }, vertexCount);
     }
     return vertex;
 }

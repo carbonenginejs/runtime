@@ -1,4 +1,4 @@
-import { dwordToFloat } from "#math/num";
+import { dwordToFloat } from "@carbonenginejs/math/scalar";
 import { shaderStageName, shaderUsageNames } from "./shaderStageNames.js";
 
 /**

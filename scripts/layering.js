@@ -310,7 +310,9 @@ function resolveSpecifierLayers(specifier, file, context)
 {
     const { root, sourceRoot, layerNames, surfaces, imports, externalImports, problems, shown } = context;
 
-    if (specifier.startsWith("@carbonenginejs/"))
+    // An organization package layers.json names as external (the maths library) is a dependency; any other
+    // @carbonenginejs specifier names the runtime itself, which is reached through "#" imports.
+    if (specifier.startsWith("@carbonenginejs/") && !externalImports.has(externalPackageName(specifier)))
     {
         problems.push(`${shown}: imports "${specifier}" — use a "#" specifier inside the combined runtime`);
         return [];

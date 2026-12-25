@@ -11,8 +11,8 @@ import {
     generateNormals,
     isDegenerateTriangle,
     triangleNormal
-} from "#math/mesh";
-import { normalize } from "#math/vec3";
+} from "@carbonenginejs/math/geometry";
+import { Vector3 } from "@carbonenginejs/math";
 
 const
     BINARY_HEADER_BYTES = 80,
@@ -122,8 +122,8 @@ function isZeroNormal(normal)
 function resolveTriangleNormal(triangle)
 {
     const normal = triangle.normal && !isZeroNormal(triangle.normal)
-        ? normalize([ 0, 0, 0 ], triangle.normal)
-        : triangleNormal(triangle.vertices[0], triangle.vertices[1], triangle.vertices[2]);
+        ? Vector3.normalize([ 0, 0, 0 ], triangle.normal)
+        : triangleNormal([ 0, 0, 0 ], triangle.vertices[0], triangle.vertices[1], triangle.vertices[2]);
 
     return [
         assertFiniteNumber(normal[0], "facet normal"),
@@ -154,9 +154,9 @@ function writeFloat32(view, offset, value, feature)
 
 function triangleWithNormal(vertices, normal)
 {
-    const fallback = triangleNormal(vertices[0], vertices[1], vertices[2]);
+    const fallback = triangleNormal([ 0, 0, 0 ], vertices[0], vertices[1], vertices[2]);
     return {
-        normal: isZeroNormal(normal) ? fallback : normalize([ 0, 0, 0 ], normal),
+        normal: isZeroNormal(normal) ? fallback : Vector3.normalize([ 0, 0, 0 ], normal),
         vertices
     };
 }
@@ -472,8 +472,8 @@ export function trianglesToJson(triangles, values, source = {})
     {
         const vertices = triangle.vertices.map(vertex => cloneVertex(vertex));
         const normal = triangle.normal && !isZeroNormal(triangle.normal)
-            ? normalize([ 0, 0, 0 ], triangle.normal)
-            : triangleNormal(vertices[0], vertices[1], vertices[2]);
+            ? Vector3.normalize([ 0, 0, 0 ], triangle.normal)
+            : triangleNormal([ 0, 0, 0 ], vertices[0], vertices[1], vertices[2]);
 
         for (const vertex of vertices)
         {
@@ -581,10 +581,10 @@ export function jsonToTriangles(input, values)
                     continue;
                 }
 
-                let normal = triangleNormal(vertices[0], vertices[1], vertices[2]);
+                let normal = triangleNormal([ 0, 0, 0 ], vertices[0], vertices[1], vertices[2]);
                 if (!values.recalculateNormals && normals && normals.length >= positions.length)
                 {
-                    const averaged = normalize([ 0, 0, 0 ], [
+                    const averaged = Vector3.normalize([ 0, 0, 0 ], [
                         normals[ia] + normals[ib] + normals[ic],
                         normals[ia + 1] + normals[ib + 1] + normals[ic + 1],
                         normals[ia + 2] + normals[ib + 2] + normals[ic + 2]

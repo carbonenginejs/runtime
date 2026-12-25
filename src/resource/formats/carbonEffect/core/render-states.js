@@ -1,4 +1,4 @@
-import { dwordToFloat } from "#math/num";
+import { dwordToFloat } from "@carbonenginejs/math/scalar";
 
 /**
  * Human-readable names for Carbon/D3D render-state key/value pairs.

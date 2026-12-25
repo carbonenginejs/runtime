@@ -1,5 +1,5 @@
 import { CjsFormatWriteError } from "../../../format/CjsFormatError.js";
-import { decodeTangentFrame, packTangentFrames } from "#math/tangent";
+import { decodeFrame, packFrames } from "@carbonenginejs/math/tangents";
 import { buildCmfFromShared, buildSharedFromCmf } from "../../cmf/core/shared.js";
 import { buildGr2Animations } from "../../cmf/core/gr2Compat.js";
 import { composeCmfTransform, invertMatrix4, multiplyMatrix4 } from "../../cmf/core/utils/matrix.js";
@@ -456,7 +456,7 @@ function unpackLegacyFrames(values)
     const result = { normal: [], tangent: [], binormal: [] };
     for (let offset = 0; offset < values.length; offset += 4)
     {
-        const frame = decodeTangentFrame(values.slice(offset, offset + 4));
+        const frame = decodeFrame(values.slice(offset, offset + 4));
         result.normal.push(...frame.N);
         result.tangent.push(...frame.T);
         result.binormal.push(...frame.B);
@@ -494,7 +494,7 @@ function tangentData(vertex, count, tangentMode)
     {
         if (legacy) return { packed: true, values: legacy };
         const frame = explicit ?? unpackQuaternionFrames(quaternion);
-        return { packed: true, values: packTangentFrames(frame.normal, frame.tangent, frame.binormal) };
+        return { packed: true, values: packFrames(frame.normal, frame.tangent, frame.binormal) };
     }
     return { packed: false, values: explicit ?? (legacy ? unpackLegacyFrames(legacy) : unpackQuaternionFrames(quaternion)) };
 }

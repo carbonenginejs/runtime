@@ -9,7 +9,7 @@
  * identity value.
  */
 
-import { vec3, quat, mat3 } from "#math";
+import { Matrix3, Quaternion, Vector3 } from "@carbonenginejs/math";
 
 const fr = Math.fround;
 
@@ -465,13 +465,13 @@ function emitMesh(mesh, rebuildMissingBounds = false)
     // gr2-sourced mesh to nothing the day its visibility gate armed. The
     // old gr2_json path always regenerated from vertices; here it is an
     // option because it walks every referenced vertex once per group.
-    o.minBounds = vec3.create(); // alloc: published geometry owns this value beyond the decode call.
-    o.maxBounds = vec3.create(); // alloc: published geometry owns this value beyond the decode call.
+    o.minBounds = Vector3.create(); // alloc: published geometry owns this value beyond the decode call.
+    o.maxBounds = Vector3.create(); // alloc: published geometry owns this value beyond the decode call.
 
     o.boneBindings = (mesh.BoneBindings || []).map(bb => ({
         name: bb.BoneName ?? "",
-        minBounds: vec3.clone((bb.OBBMin || [ 0, 0, 0 ]).map(x => sf(fr(x)))), // alloc: published geometry owns this value beyond the decode call.
-        maxBounds: vec3.clone((bb.OBBMax || [ 0, 0, 0 ]).map(x => sf(fr(x)))) // alloc: published geometry owns this value beyond the decode call.
+        minBounds: Vector3.clone((bb.OBBMin || [ 0, 0, 0 ]).map(x => sf(fr(x)))), // alloc: published geometry owns this value beyond the decode call.
+        maxBounds: Vector3.clone((bb.OBBMax || [ 0, 0, 0 ]).map(x => sf(fr(x)))) // alloc: published geometry owns this value beyond the decode call.
     }));
 
     const
@@ -529,7 +529,7 @@ function emitMesh(mesh, rebuildMissingBounds = false)
                     group.maxBounds = bounds.max;
                     if (!meshBounds)
                     {
-                        meshBounds = { min: vec3.clone(bounds.min), max: vec3.clone(bounds.max) }; // alloc: published geometry owns this value beyond the decode call.
+                        meshBounds = { min: Vector3.clone(bounds.min), max: Vector3.clone(bounds.max) }; // alloc: published geometry owns this value beyond the decode call.
                     }
                     else
                     {
@@ -564,8 +564,8 @@ function boundsFromFaces(positions, faces, width = 3)
 {
     if (!positions || !positions.length || !faces.length) return null;
     const
-        min = vec3.fromValues(Infinity, Infinity, Infinity), // alloc: published geometry owns this value beyond the decode call.
-        max = vec3.fromValues(-Infinity, -Infinity, -Infinity); // alloc: published geometry owns this value beyond the decode call.
+        min = Vector3.fromValues(Infinity, Infinity, Infinity), // alloc: published geometry owns this value beyond the decode call.
+        max = Vector3.fromValues(-Infinity, -Infinity, -Infinity); // alloc: published geometry owns this value beyond the decode call.
     for (let i = 0; i < faces.length; i++)
     {
         const base = faces[i] * width;
@@ -646,9 +646,9 @@ function emitModel(model, fileInfo, skeletonCache = new WeakMap())
         const placement = model.InitialPlacement;
         o.initialPlacement = {
             flags: placement.flags,
-            position: vec3.clone(farr(placement.position, [ 0, 0, 0 ])), // alloc: published geometry owns this value beyond the decode call.
-            orientation: quat.clone(farr(placement.orientation, [ 0, 0, 0, 1 ])), // alloc: published geometry owns this value beyond the decode call.
-            scaleShear: mat3.clone(farr(placement.scaleShear, [ 1, 0, 0, 0, 1, 0, 0, 0, 1 ])) // alloc: published geometry owns this value beyond the decode call.
+            position: Vector3.clone(farr(placement.position, [ 0, 0, 0 ])), // alloc: published geometry owns this value beyond the decode call.
+            orientation: Quaternion.clone(farr(placement.orientation, [ 0, 0, 0, 1 ])), // alloc: published geometry owns this value beyond the decode call.
+            scaleShear: Matrix3.clone(farr(placement.scaleShear, [ 1, 0, 0, 0, 1, 0, 0, 0, 1 ])) // alloc: published geometry owns this value beyond the decode call.
         };
     }
     const meshes = fileInfo.Meshes || [];

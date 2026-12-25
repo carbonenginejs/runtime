@@ -1,4 +1,4 @@
-import { dwordToFloat } from "#math/num";
+import { dwordToFloat } from "@carbonenginejs/math/scalar";
 import { float32ToBits, readU32LE } from "../../format/bytes.js";
 
 // Shared field accessors for Carbon v15 description records.

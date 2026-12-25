@@ -1,4 +1,4 @@
-﻿import { num } from "#math/num";
+﻿import { Float_16 } from "@carbonenginejs/math";
 
 /**
  * A baked light-profile strip: R16F half-float samples laid out mip-major.
@@ -82,7 +82,7 @@ export function bakeLightProfile(photometry)
                 break;
             }
         }
-        samples[i] = num.toHalfFloat(intensity);
+        samples[i] = Float_16.float32To16(intensity);
     }
 
     let previous = 0, offset = WIDTH;
@@ -90,9 +90,9 @@ export function bakeLightProfile(photometry)
     {
         for (let i = 0; i < width; i++)
         {
-            samples[offset + i] = num.toHalfFloat(f32(
-                (num.fromHalfFloat(samples[previous + i * 2])
-                    + num.fromHalfFloat(samples[previous + i * 2 + 1])) * 0.5
+            samples[offset + i] = Float_16.float32To16(f32(
+                (Float_16.float16To32(samples[previous + i * 2])
+                    + Float_16.float16To32(samples[previous + i * 2 + 1])) * 0.5
             ));
         }
         previous = offset;

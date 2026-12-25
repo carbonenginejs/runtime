@@ -15,7 +15,7 @@
  * vector tracks that do not name a morph target are not carried into CMF.
  */
 
-import { vec3, quat, mat4 } from "#math";
+import { Matrix, Quaternion, Vector3 } from "@carbonenginejs/math";
 import {
     decodeCurve,
     FORMAT_DA_KEYFRAMES_32F,
@@ -147,9 +147,9 @@ export function convertGr2Skeleton(skeleton)
 
         const rest = boneRestTransform(bone);
         restTransforms[i] = {
-            position: vec3.clone(rest.position), // alloc: published geometry owns this value beyond the decode call.
-            rotation: quat.clone(rest.rotation), // alloc: published geometry owns this value beyond the decode call.
-            scale: vec3.clone(rest.scale) // alloc: published geometry owns this value beyond the decode call.
+            position: Vector3.clone(rest.position), // alloc: published geometry owns this value beyond the decode call.
+            rotation: Quaternion.clone(rest.rotation), // alloc: published geometry owns this value beyond the decode call.
+            scale: Vector3.clone(rest.scale) // alloc: published geometry owns this value beyond the decode call.
         };
         const local = composeCmfTransform(rest.position, rest.rotation, rest.scale);
         worldTransforms[i] = parents[i] === 0xffffffff
@@ -167,12 +167,12 @@ export function convertGr2Skeleton(skeleton)
     const invBindTransforms = worldTransforms.map((world, index) =>
     {
         const supplied = suppliedInverseBinds[index];
-        if (supplied === null || supplied === undefined) return mat4.clone(invertMatrix4(world)); // alloc: published geometry owns this value beyond the decode call.
+        if (supplied === null || supplied === undefined) return Matrix.clone(invertMatrix4(world)); // alloc: published geometry owns this value beyond the decode call.
         if ((!Array.isArray(supplied) && !ArrayBuffer.isView(supplied)) || supplied.length !== 16 || supplied.some(value => !Number.isFinite(value)))
         {
             throw convertError(`skeleton "${skeleton.name || ""}" inverse bind ${index} is not a finite matrix`);
         }
-        return mat4.clone(supplied); // alloc: published geometry owns this value beyond the decode call.
+        return Matrix.clone(supplied); // alloc: published geometry owns this value beyond the decode call.
     });
 
     return {

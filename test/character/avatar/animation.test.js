@@ -20,6 +20,7 @@ import { ITr2PoseModifier } from "../../../npm/dist/trinity/core/animation/ITr2P
 import { mat4 } from "../../../npm/dist/global/math/mat4.js";
 import { quat } from "../../../npm/dist/global/math/quat.js";
 import { vec3 } from "../../../npm/dist/global/math/vec3.js";
+import { Quaternion, directXMath } from "@carbonenginejs/math";
 import { Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, trinity } from "../../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
 import * as CcpLog from "../../../npm/dist/global/logging/ccpLog.js";
@@ -451,9 +452,16 @@ test("a secondary reload keeps each layer's clip and base: the avatar plays the 
  * Graphene's additive blend, restated for the gate: `createAdditiveBlender` in
  * graphene/src/features/character/runtime/additivePose.js (graphene cfb8087), line for line on the runtime's math, as
  * Graphene installs it (characterRuntime.js), less its two input guards (shear and a zero base scale throw there). It is the demo's translation of `cmf::BlendAdditivePose`
- * (mesh/src/cmf/animation.cpp:511-525) with gl-matrix's slerp, so it is the reference the explicit base is measured
- * against, not the code under test. Graphene's own module was measured, and this restatement gives the
+ * (mesh/src/cmf/animation.cpp:511-525), so it is the reference the explicit base is measured
+ * against, not the code under test. Graphene's own module was measured, and this restatement gave the
  * same numbers.
+ *
+ * It rotates a position with `directXMath.vector3Rotate` and blends a rotation with `Quaternion.slerp`, where Graphene
+ * uses gl-matrix's `transformQuat` and `slerp`, as cmf's Inverse, Multiply and Lerp do (`XMVector3Rotate` and Carbon's
+ * Slerp, mesh/include/cmf/transforms.h:16-74). Carbon's Slerp blends linearly, without normalizing, once 1 - dot is
+ * at most 0.001 (Quaternion_inline.h:244), and `XMVector3Rotate` scales by the quaternion's squared length, where
+ * gl-matrix's form barely changes for a short near-identity quaternion. On the female face that is 4.7e-5 in a bone position, so
+ * the reference uses the same two calls as the code under test and the position check stays at 1e-5.
  * @returns {(into: object, reference: object, additive: object, mask: Float32Array, amount: number) => void}
  */
 function GrapheneBlender()
@@ -472,7 +480,7 @@ function GrapheneBlender()
     {
         if (vec3.exactEquals(a.scale, one) && vec3.exactEquals(b.scale, one))
         {
-            vec3.transformQuat(out.position, a.position, b.rotation);
+            directXMath.vector3Rotate(out.position, a.position, b.rotation);
             vec3.add(out.position, out.position, b.position);
             quat.multiply(out.rotation, b.rotation, a.rotation);
             vec3.copy(out.scale, one);
@@ -500,11 +508,11 @@ function GrapheneBlender()
             quat.conjugate(inverse.rotation, base.rotation);
             vec3.inverse(inverse.scale, base.scale);
             vec3.negate(inverse.position, base.position);
-            vec3.transformQuat(inverse.position, inverse.position, inverse.rotation);
+            directXMath.vector3Rotate(inverse.position, inverse.position, inverse.rotation);
             vec3.multiply(inverse.position, inverse.position, inverse.scale);
             multiply(delta, inverse, sample);
             vec3.lerp(weighted.position, zero, delta.position, weight);
-            quat.slerp(weighted.rotation, identity, delta.rotation, weight);
+            Quaternion.slerp(weighted.rotation, identity, delta.rotation, weight);
             vec3.lerp(weighted.scale, one, delta.scale, weight);
             multiply(result, current, weighted);
             vec3.copy(target.position, result.position);

@@ -149,7 +149,7 @@ export function readU32LE(bytes, offset)
 /**
  * The bit pattern of a 32-bit float.
  *
- * The inverse of `dwordToFloat` (`#math/num`): the same bits, little-endian.
+ * The inverse of `dwordToFloat` (`@carbonenginejs/math/scalar`): the same bits, little-endian.
  *
  * @param {number} value Float value.
  * @returns {number} Unsigned 32-bit pattern encoding that float.

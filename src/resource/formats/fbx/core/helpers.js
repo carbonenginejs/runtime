@@ -4,7 +4,7 @@ import {
     generateBiNormals,
     generateNormals,
     generateTangents
-} from "#math/mesh";
+} from "@carbonenginejs/math/geometry";
 import { buildGr2Animations } from "../../cmf/core/gr2Compat.js";
 import { buildCmfFromShared as buildCanonicalCmfFromShared } from "../../cmf/core/shared.js";
 import { normalizeCmfGraph } from "../../cmf/core/utils/normalize.js";

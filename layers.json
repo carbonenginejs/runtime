@@ -77,6 +77,7 @@
     }
   },
   "externalImports": [
+    "@carbonenginejs/math",
     "gl-matrix",
     "meshoptimizer",
     "yaml"
@@ -115,8 +116,7 @@
     "global/math": {
       "mayImport": [],
       "why": [
-        "The runtime's maths until its cutover to the maths library, and the maths resources takes until its own.",
-        "test/resource/resource-stands-alone.test.js loads every file of it and checks what loads with it."
+        "The runtime's maths until its cutover to the maths library."
       ]
     },
     "global/consts": {
@@ -199,13 +199,10 @@
         "Formats, codecs, ImageIO, the shader compiler and their helpers: a library of its own, which the runtime uses.",
         "Concrete geometry, texture and light-profile resources live in Trinity."
       ],
-      "mayImport": [
-        "global/math"
-      ],
+      "mayImport": [],
       "why": [
-        "It is to become a package of its own, so it imports nothing else of the runtime but global/math, the maths it",
-        "takes until its own cutover to the maths library. It owns the helpers it uses (resource/format), and a host",
-        "gives ImageIO its logger.",
+        "It is to become a package of its own, so it imports nothing of the runtime: its maths is the maths library",
+        "(@carbonenginejs/math), it owns the helpers it uses (resource/format), and a host gives ImageIO its logger.",
         "test/resource/resource-stands-alone.test.js loads every public entry and checks what loads with it."
       ]
     },

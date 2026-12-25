@@ -1,5 +1,5 @@
 import { asUint8Array } from "../../../format/bytes.js";
-import { mat4 } from "#math/mat4";
+import { Matrix } from "@carbonenginejs/math";
 import { morphAnimationTargetName } from "../../cmf/core/utils/morph.js";
 
 /**
@@ -690,9 +690,9 @@ function decomposeMatrix(matrix)
         orientation = new Float32Array(4),
         position = new Float32Array(3),
         scale = new Float32Array(3),
-        recomposed = mat4.create();
-    mat4.decomposeSigned(source, orientation, position, scale);
-    mat4.fromRotationTranslationScale(recomposed, orientation, position, scale);
+        recomposed = Matrix.create();
+    Matrix.decomposeSigned(scale, orientation, position, source);
+    Matrix.fromScalingRotationTranslation(recomposed, scale, orientation, position);
 
     const tolerance = 1e-5;
     if ([ ...orientation, ...position, ...scale ].some(value => !Number.isFinite(value)) ||

@@ -1,6 +1,5 @@
-// src/resource is to be a package of its own: every public entry of it loads, as source, with nothing else of the
-// runtime but global/math, the maths it takes until its own cutover to the maths library. global/math loads with
-// nothing but itself and its dependencies.
+// src/resource is to be a package of its own: every public entry of it loads, as source, with nothing of the runtime;
+// its maths is the maths library, a dependency.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
@@ -9,8 +8,8 @@ import { fileURLToPath } from "node:url";
 
 const root = new URL("../../", import.meta.url);
 
-/** What resources may load: itself, the maths it takes for now, and its dependencies. */
-const ALLOWED = [ "src/resource/", "src/global/math/", "node_modules/" ];
+/** What resources may load: itself and its dependencies. */
+const ALLOWED = [ "src/resource/", "node_modules/" ];
 
 /**
  * Imports source files in a process of their own and lists every package file they load.
@@ -44,20 +43,6 @@ test("every public entry of src/resource loads without the rest of the runtime",
   const loaded = loadedWith(entries);
   assert.ok(loaded.length > 300, `${loaded.length} files loaded`);
   assert.deepEqual(outside(loaded), []);
-});
-
-/** The maths resources takes until its cutover. */
-const MATH = [ "src/global/math/" ];
-
-test("every file of global/math loads with nothing else of the runtime", () =>
-{
-  const files = MATH.flatMap(folder => readdirSync(new URL(folder, root), { recursive: true })
-    .filter(file => file.endsWith(".js"))
-    .map(file => folder + file.replaceAll("\\", "/")));
-  assert.ok(files.length > 20, `${files.length} files`);
-
-  const loaded = loadedWith(files);
-  assert.deepEqual(loaded.filter(file => ![ ...MATH, "node_modules/" ].some(allowed => file.startsWith(allowed))), []);
 });
 
 /** The files that are not MIT, whose terms format-notices and THIRD-PARTY-NOTICES.md carry. */

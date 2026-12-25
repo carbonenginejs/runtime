@@ -302,13 +302,14 @@ test("unpacks GR2 tangent frames through the shared CMF boundary", () =>
         emit: "gr2",
     }).meshes[0];
 
-    assert.deepEqual(mesh.vertex.normal.map(value => Math.round(value)), [
+    // A component within float error of zero can round to -0, so "+ 0" folds it to 0.
+    assert.deepEqual(mesh.vertex.normal.map(value => Math.round(value) + 0), [
         0, 0, 1, 0, 0, 1, 0, 0, 1
     ]);
-    assert.deepEqual(mesh.vertex.tangent.map(value => Math.round(value)), [
+    assert.deepEqual(mesh.vertex.tangent.map(value => Math.round(value) + 0), [
         1, 0, 0, 1, 0, 0, 1, 0, 0
     ]);
-    assert.deepEqual(mesh.vertex.binormal.map(value => Math.round(value)), [
+    assert.deepEqual(mesh.vertex.binormal.map(value => Math.round(value) + 0), [
         0, 1, 0, 0, 1, 0, 0, 1, 0
     ]);
 });

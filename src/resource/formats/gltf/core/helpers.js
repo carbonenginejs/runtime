@@ -15,14 +15,9 @@ import {
     generateBiNormals,
     generateNormals,
     generateTangents
-} from "#math/mesh";
-import {
-    packTangentFrames
-} from "#math/tangent";
-import {
-    cross,
-    normalize
-} from "#math/vec3";
+} from "@carbonenginejs/math/geometry";
+import { packFrames } from "@carbonenginejs/math/tangents";
+import { Vector3 } from "@carbonenginejs/math";
 
 export { isGlb };
 
@@ -338,9 +333,9 @@ function generatedBiNormalsForMesh(mesh, values, handedness = null)
     const out = new Array(count * 3);
     for (let i = 0, o = 0; i < tangent.length; i += 4, o += 3)
     {
-        const b = normalize(
+        const b = Vector3.normalize(
             [ 0, 0, 0 ],
-            cross(
+            Vector3.cross(
                 [ 0, 0, 0 ],
                 [ normals[o], normals[o + 1], normals[o + 2] ],
                 [ tangent[i], tangent[i + 1], tangent[i + 2] ]
@@ -413,7 +408,7 @@ function rebuildMeshData(format, root, mesh, meshIndex, lodIndex, values)
 
     if (shouldPackTangents)
     {
-        mesh.vertex.tangent = packTangentFrames(
+        mesh.vertex.tangent = packFrames(
             requireVertexChannel(mesh, meshIndex, "normal", "packTangents"),
             tangentXyz(mesh),
             requireVertexChannel(mesh, meshIndex, "binormal", "packTangents")

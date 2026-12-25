@@ -355,6 +355,7 @@
     "node": ">=18"
   },
   "dependencies": {
+    "@carbonenginejs/math": "file:../math",
     "gl-matrix": "^3.4.4",
     "meshoptimizer": "^1.2.0",
     "yaml": "^2.4.0"

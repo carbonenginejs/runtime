@@ -4,16 +4,13 @@
 // :140-158, SampleQuaternionCurve :203-226, SampleScalarCurve :308-311, RestPose :451-456, BlendPoses
 // :486-494, BlendAdditivePose :511-525), mesh/include/cmf/transforms.h (Lerp,
 // Inverse, Multiply) and math/include/Quaternion_inline.h (Slerp :244-266, as
-// quat.slerpCarbon).
+// Quaternion.slerp).
 //
 // Carbon reads knots and values through typed element streams on every sample
 // (GetKnotStream/GetValueStream, :120-137). Here a curve is decoded once to
 // Float32 arrays, since the payload holds them as tagged byte arrays and a
 // per-frame decode would dominate the cost; sampling then reads plain arrays.
-import { mat3 } from "#math/mat3";
-import { mat4 } from "#math/mat4";
-import { quat } from "#math/quat";
-import { vec3 } from "#math/vec3";
+import { Matrix, Matrix3, Quaternion, Vector3, directXMath } from "@carbonenginejs/math";
 import { decodeElementArray } from "./utils/vertex.js";
 
 /**
@@ -139,14 +136,14 @@ export function sampleQuaternionCurve(out, curve, time)
     const interval = findKnotInterval(curve.knots, time);
     const a = interval.knotIndex0 * 4;
     const b = interval.knotIndex1 * 4;
-    quat.set(knotQuat0, values[a], values[a + 1], values[a + 2], values[a + 3]);
-    quat.set(knotQuat1, values[b], values[b + 1], values[b + 2], values[b + 3]);
-    return quat.slerpCarbon(out, knotQuat0, knotQuat1, interval.time);
+    Quaternion.set(knotQuat0, values[a], values[a + 1], values[a + 2], values[a + 3]);
+    Quaternion.set(knotQuat1, values[b], values[b + 1], values[b + 2], values[b + 3]);
+    return Quaternion.slerp(out, knotQuat0, knotQuat1, interval.time);
 }
 
 // Scratch for sampleQuaternionCurve's two knots.
-const knotQuat0 = quat.create();
-const knotQuat1 = quat.create();
+const knotQuat0 = Quaternion.create();
+const knotQuat1 = Quaternion.create();
 
 /**
  * Carbon: cmf::SampleScalarCurve (mesh/src/cmf/animation.cpp:308-311)
@@ -177,7 +174,7 @@ const scalarSample = new Float32Array(1); // alloc: module scratch, made once at
 /** A cmf::Transform (mesh/include/cmf/v1.h:285-289): position, rotation and scale, identity by default. */
 function createTransform()
 {
-    return { position: vec3.create(), rotation: quat.create(), scale: vec3.fromValues(1, 1, 1) }; // alloc: module scratch, made once at load.
+    return { position: Vector3.create(), rotation: Quaternion.create(), scale: Vector3.fromValues(1, 1, 1) }; // alloc: module scratch, made once at load.
 }
 
 /** `Lerp( {}, ... )`'s identity transform (animation.cpp:522). */
@@ -191,9 +188,9 @@ const inverseBase = createTransform();
 const multiplied = createTransform();
 const blended = createTransform();
 const result = createTransform();
-const matrixA = mat4.create();
-const matrixB = mat4.create();
-const rotated = vec3.create();
+const matrixA = Matrix.create();
+const matrixB = Matrix.create();
+const rotated = Vector3.create();
 
 /** Reads a bone record into a cmf::Transform, the scale/shear diagonal as the scale. */
 function readTransform(out, record)
@@ -210,8 +207,8 @@ function readTransform(out, record)
 /** Writes a cmf::Transform into a bone record; the scale becomes the diagonal, with no shear. */
 function writeTransform(record, transform)
 {
-    vec3.copy(record.position, transform.position);
-    quat.copy(record.orientation, transform.rotation);
+    Vector3.copy(record.position, transform.position);
+    Quaternion.copy(record.orientation, transform.rotation);
     // Element by element: ten arguments to a call that is not inlined box each double.
     const scaleShear = record.scaleShear;
     scaleShear[0] = transform.scale[0]; scaleShear[1] = 0; scaleShear[2] = 0;
@@ -226,9 +223,9 @@ function writeTransform(record, transform)
  */
 function lerp(out, a, b, alpha)
 {
-    vec3.lerp(out.position, a.position, b.position, alpha);
-    quat.slerpCarbon(out.rotation, a.rotation, b.rotation, alpha);
-    vec3.lerp(out.scale, a.scale, b.scale, alpha);
+    Vector3.lerp(out.position, a.position, b.position, alpha);
+    Quaternion.slerp(out.rotation, a.rotation, b.rotation, alpha);
+    Vector3.lerp(out.scale, a.scale, b.scale, alpha);
     return out;
 }
 
@@ -236,17 +233,17 @@ function lerp(out, a, b, alpha)
  * Carbon: cmf::Inverse (mesh/include/cmf/transforms.h:31-40)
  *
  * The conjugate rotation, the reciprocal scale, and the negated position rotated by the conjugate, then scaled.
- * `XMVector3Rotate( v, q )` is `vec3.transformQuat( out, v, q )`: both rotate v by q.
+ * `XMVector3Rotate( v, q )` is `directXMath.vector3Rotate( out, v, q )`.
  */
 function inverse(out, transform)
 {
-    quat.conjugate(out.rotation, transform.rotation);
+    Quaternion.conjugate(out.rotation, transform.rotation);
     out.scale[0] = 1 / transform.scale[0];
     out.scale[1] = 1 / transform.scale[1];
     out.scale[2] = 1 / transform.scale[2];
-    vec3.negate(rotated, transform.position);
-    vec3.transformQuat(rotated, rotated, out.rotation);
-    vec3.multiply(out.position, rotated, out.scale);
+    Vector3.negate(rotated, transform.position);
+    directXMath.vector3Rotate(rotated, rotated, out.rotation);
+    Vector3.multiply(out.position, rotated, out.scale);
     return out;
 }
 
@@ -254,26 +251,26 @@ function inverse(out, transform)
  * Carbon: cmf::Multiply (mesh/include/cmf/transforms.h:58-74)
  *
  * `a` (child, applied first) then `b` (parent). With both scales exactly (1, 1, 1) the quaternion path:
- * `XMQuaternionMultiply( a.rotation, b.rotation )` is a then b, so gl-matrix swaps it to
- * `quat.multiply( out, b.rotation, a.rotation )`. Otherwise Carbon's `ToMatrix( a ) * ToMatrix( b )` (row-vector,
- * a first) is `mat4.multiply( out, B, A )`, decomposed with Carbon's Decompose.
+ * `XMQuaternionMultiply( a.rotation, b.rotation )` is a then b: `Quaternion.multiply( out, a.rotation, b.rotation )`.
+ * Otherwise Carbon's `ToMatrix( a ) * ToMatrix( b )` (row-vector, a first) is `Matrix.multiply( out, A, B )`,
+ * decomposed with Carbon's Decompose.
  */
 function multiply(out, a, b)
 {
     if (a.scale[0] === 1 && a.scale[1] === 1 && a.scale[2] === 1 && b.scale[0] === 1 && b.scale[1] === 1 && b.scale[2] === 1)
     {
-        vec3.transformQuat(rotated, a.position, b.rotation);
-        vec3.add(out.position, rotated, b.position);
-        quat.multiply(out.rotation, b.rotation, a.rotation);
-        vec3.set(out.scale, 1, 1, 1);
+        directXMath.vector3Rotate(rotated, a.position, b.rotation);
+        Vector3.add(out.position, rotated, b.position);
+        Quaternion.multiply(out.rotation, a.rotation, b.rotation);
+        Vector3.set(out.scale, 1, 1, 1);
         return out;
     }
 
-    // ToMatrix is TransformationMatrix( scale, rotation, position ): gl-matrix takes (rotation, translation, scale).
-    mat4.fromRotationTranslationScale(matrixA, a.rotation, a.position, a.scale);
-    mat4.fromRotationTranslationScale(matrixB, b.rotation, b.position, b.scale);
-    mat4.multiply(matrixA, matrixB, matrixA);
-    mat4.decomposeCarbon(matrixA, out.rotation, out.position, out.scale);
+    // ToMatrix is TransformationMatrix( scale, rotation, position ).
+    Matrix.fromScalingRotationTranslation(matrixA, a.scale, a.rotation, a.position);
+    Matrix.fromScalingRotationTranslation(matrixB, b.scale, b.rotation, b.position);
+    Matrix.multiply(matrixA, matrixA, matrixB);
+    Matrix.decompose(out.scale, out.rotation, out.position, matrixA);
     return out;
 }
 
@@ -292,13 +289,13 @@ export function restPose(outPose, skeleton)
 {
     while (outPose.length < skeleton.length)
     {
-        outPose.push({ position: vec3.create(), orientation: quat.create(), scaleShear: mat3.create() }); // alloc: once per rig.
+        outPose.push({ position: Vector3.create(), orientation: Quaternion.create(), scaleShear: Matrix3.create() }); // alloc: once per rig.
     }
     outPose.length = skeleton.length;
 
     for (let index = 0; index < skeleton.length; index++)
     {
-        // The typed arrays' own copy, with the same values: copying through vec3.copy, quat.copy and mat3.copy
+        // The typed arrays' own copy, with the same values: copying through the vector, quaternion and matrix copies
         // allocated about 50 KB a frame in Chrome for six avatars, and set allocates nothing.
         const bone = skeleton[index], pose = outPose[index];
         pose.position.set(bone.restPosition);
@@ -333,8 +330,8 @@ export function blendPoses(outPose, poseA, poseB, boneWeights, alpha)
         const b = poseB[index];
         const out = outPose[index];
 
-        vec3.lerp(out.position, a.position, b.position, weight);
-        quat.slerpCarbon(out.orientation, a.orientation, b.orientation, weight);
+        Vector3.lerp(out.position, a.position, b.position, weight);
+        Quaternion.slerp(out.orientation, a.orientation, b.orientation, weight);
         for (let element = 0; element < 9; element++)
         {
             out.scaleShear[element] = a.scaleShear[element] + (b.scaleShear[element] - a.scaleShear[element]) * weight;

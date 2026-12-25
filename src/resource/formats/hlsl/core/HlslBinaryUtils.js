@@ -1,4 +1,4 @@
-import { dwordToFloat } from "#math/num";
+import { dwordToFloat } from "@carbonenginejs/math/scalar";
 
 /**
  * Reinterprets a little-endian uint32 annotation payload as a float32.

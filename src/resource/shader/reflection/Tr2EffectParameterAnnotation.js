@@ -2,7 +2,7 @@
 import { assertCarbonRecord } from "../../format/carbonRecordGuard.js";
 
 import { Tr2EffectParameterAnnotationType } from "../../consts/effectParameterAnnotation.js";
-import { dwordToFloat } from "#math/num";
+import { dwordToFloat } from "@carbonenginejs/math/scalar";
 import { recordRawValue, recordText, toRecordRawValue, toRecordText } from "./carbonRecordFields.js";
 
 /** Typed annotation attached to a reflected effect parameter. */

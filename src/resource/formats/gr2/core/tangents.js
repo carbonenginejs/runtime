@@ -6,22 +6,20 @@ import {
     generateBiNormals,
     generateNormals,
     generateTangents
-} from "#math/mesh";
-import { clamp } from "#math/num";
+} from "@carbonenginejs/math/geometry";
+import { clamp } from "@carbonenginejs/math/scalar";
 import {
-    TANGENT_PI,
-    TANGENT_TAU,
     NULL_TANGENT_UNORM,
-    decodeTangentFrame,
-    encodeTangentFrame,
-    isNullTangent,
+    decodeFrame as decodeTangentFrame,
+    encodeFrame as encodeTangentFrame,
+    isNull as isNullTangent,
     isPacked,
-    unpackMeshTangents
-} from "#math/tangent";
-import {
-    cross as crossInto,
-    dot
-} from "#math/vec3";
+    unpackMesh as unpackMeshTangents
+} from "@carbonenginejs/math/tangents";
+import { XM_2PI as TANGENT_TAU, XM_PI as TANGENT_PI } from "@carbonenginejs/math/directXMath";
+import { Vector3 } from "@carbonenginejs/math";
+
+const dot = Vector3.dot;
 
 export {
     TANGENT_PI,
@@ -48,7 +46,7 @@ export {
  */
 export function cross(a, b)
 {
-    return crossInto([ 0, 0, 0 ], a, b);
+    return Vector3.cross([ 0, 0, 0 ], a, b);
 }
 
 export const tangents = {

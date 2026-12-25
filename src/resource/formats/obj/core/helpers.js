@@ -9,10 +9,8 @@ import {
     generateBiNormals,
     generateNormals,
     generateTangents
-} from "#math/mesh";
-import {
-    packTangentFrames
-} from "#math/tangent";
+} from "@carbonenginejs/math/geometry";
+import { packFrames } from "@carbonenginejs/math/tangents";
 import { buildCmfFromFlatShared } from "../../cmf/core/flatShared.js";
 import { normalizeCmfGraph } from "../../cmf/core/utils/normalize.js";
 
@@ -310,7 +308,7 @@ function rebuildMissingMeshData(format, json, values)
 
         if (shouldPackTangents)
         {
-            mesh.vertex.tangent = packTangentFrames(
+            mesh.vertex.tangent = packFrames(
                 requireVertexChannel(mesh, meshIndex, "normal", "packTangents"),
                 requireVertexChannel(mesh, meshIndex, "tangent", "packTangents"),
                 requireVertexChannel(mesh, meshIndex, "binormal", "packTangents")

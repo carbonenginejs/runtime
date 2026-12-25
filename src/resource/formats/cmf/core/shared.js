@@ -1,4 +1,4 @@
-import { vec3 } from "#math";
+import { Vector3 } from "@carbonenginejs/math";
 import { convertGr2SkeletonsAndAnimations } from "./gr2Anim.js";
 import { Usage } from "./constants.js";
 import { canonicalMorphVertex, maxMorphDisplacement } from "./utils/morph.js";
@@ -112,7 +112,7 @@ function buildMesh(mesh, options)
         audioOcclusionMesh: mesh.audioOcclusionMesh ?? {
             vertices: [],
             indices: [],
-            bounds: { min: vec3.create(), max: vec3.create() } // alloc: published geometry owns this value beyond the decode call.
+            bounds: { min: Vector3.create(), max: Vector3.create() } // alloc: published geometry owns this value beyond the decode call.
         },
         topology,
         skeleton: mesh.skeleton ?? null,
@@ -370,8 +370,8 @@ function boundsForArea(group, vertex, mesh)
         if (offset + 2 < positions.length) selected.push(positions[offset], positions[offset + 1], positions[offset + 2]);
     }
     if (!selected.length) return boundsFromShared(mesh);
-    const min = vec3.fromValues(Infinity, Infinity, Infinity); // alloc: published geometry owns this value beyond the decode call.
-    const max = vec3.fromValues(-Infinity, -Infinity, -Infinity); // alloc: published geometry owns this value beyond the decode call.
+    const min = Vector3.fromValues(Infinity, Infinity, Infinity); // alloc: published geometry owns this value beyond the decode call.
+    const max = Vector3.fromValues(-Infinity, -Infinity, -Infinity); // alloc: published geometry owns this value beyond the decode call.
     for (let offset = 0; offset < selected.length; offset += 3)
     {
         for (let axis = 0; axis < 3; axis++)
