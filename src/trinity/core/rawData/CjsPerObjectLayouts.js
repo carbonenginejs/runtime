@@ -7,7 +7,7 @@ import { meta } from "#schema";
 // declare one. JavaScript has to.
 //
 // Carbon uploads per-object data by memcpy'ing the C++ struct straight into the
-// constant buffer (EveSpaceObject2.cpp:1469-1483), so the C++ declaration order
+// constant buffer (EveSpaceObject2.cpp:1452-1466), so the C++ declaration order
 // IS the byte layout the shader reads. Field ORDER and field SIZE are therefore
 // the entire binding contract: renaming a field is safe, reordering or resizing
 // one silently shifts every field after it.

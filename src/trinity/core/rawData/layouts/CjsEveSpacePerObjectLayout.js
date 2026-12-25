@@ -8,7 +8,7 @@ const { Identity: IDENTITY, Types, Zero4: ZERO4 } = CjsConstantLayout;
 
 
 /**
- * EveSpaceObject2.h:143 - the merged VS+PS variant used by the instanced path.
+ * EveSpaceObject2.h:146 - the merged VS+PS variant used by the instanced path.
  * Uploaded through a STRUCTURED BUFFER rather than a constant buffer
  * (EveInstancedMeshManager.cpp:69-77), so it carries no register.
  *
@@ -16,7 +16,7 @@ const { Identity: IDENTITY, Types, Zero4: ZERO4 } = CjsConstantLayout;
  * scalars sit at fields 6-10 here, before the ellipsoid. Since the upload is a
  * raw memcpy, that order is the contract.
  *
- * Modelled on: EveSpacePerObjectData (trinity/trinity/Eve/SpaceObject/EveSpaceObject2.h:145)
+ * Modelled on: EveSpacePerObjectData (trinity/trinity/Eve/SpaceObject/EveSpaceObject2.h:146)
  */
 export class CjsEveSpacePerObjectLayout
 {
@@ -38,7 +38,7 @@ export class CjsEveSpacePerObjectLayout
             clipSphereFactor: { type: Types.FLOAT },
             ellpsoidRadii: { type: Types.VECTOR4 },
             ellpsoidCenter: { type: Types.VECTOR4 },
-            // EveSpaceObject2.h:160 initialises this to all-zero, contradicting
+            // EveSpaceObject2.h:163 initialises this to all-zero, contradicting
             // EveCustomMask::ZeroPerObjectData's IdentityMatrix. The zero path
             // is the live one, so identity wins; reproduced as written.
             customMaskMatrix: { type: Types.MATRIX4, count: 2, default: IDENTITY },

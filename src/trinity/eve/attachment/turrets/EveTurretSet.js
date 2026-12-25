@@ -575,13 +575,13 @@ export class EveTurretSet extends IInitialize
   /** The bone palette packed for the ring, `count` rows, remade only when the count changes. */
   _boneTransforms = null;
 
-  /** Default bones per turret when no skeleton mapping is present (cpp:2334). */
+  /** Default bones per turret when no skeleton mapping is present (cpp:2206). */
   static DEFAULT_BONES_PER_TURRET = 3;
 
   /** Tr2ShLightingManager::PACKED_COEFFICIENT_COUNT. */
   static SH_COEFFICIENT_COUNT = 7;
 
-  /** Carbon's placeholder pose for a visible-but-invalid turret (cpp:2335-2336). */
+  /** Carbon's placeholder pose for a visible-but-invalid turret (cpp:2227-2228). */
   static _invalidTranslation = vec4.fromValues(0, 0, 0, 1);
 
   static _invalidRotation = quat.create();
@@ -691,7 +691,7 @@ export class EveTurretSet extends IInitialize
   /**
    * Native declaration and instance preparation (cpp:1103-1120).
    *
-   * Carbon's constructor registers with the device and prepares (cpp:122). Here
+   * Carbon's constructor registers with the device and prepares (cpp:123). Here
    * the set registers and prepares on its first use (IsGood at its use site), so a
    * build that fails or is never drawn holds no device objects.
    *
@@ -918,7 +918,7 @@ export class EveTurretSet extends IInitialize
 
   /**
    * The effect-walking half of Carbon's private EveSOF::ApplyFactionToTurretShader
-   * (EveSOF.cpp:4201-4254): overwrites a turret effect's constants, or its
+   * (EveSOF.cpp:4223-4276): overwrites a turret effect's constants, or its
    * vec4 parameters when no constants are authored, with resolved SOF values.
    * Shared by the ship turret set and EveChildTurret; the value resolution
    * stays in SOF, which cannot import this layer.
@@ -2603,13 +2603,13 @@ export class EveTurretSet extends IInitialize
   }
 
   /**
-   * Carbon EveTurretSet::IsCastingShadow (cpp:2022-2051): after the
-   * display/geometry (cpp:2024) and reflection-reason (cpp:2029) early-outs -
+   * Carbon EveTurretSet::IsCastingShadow (cpp:1914-1943): after the
+   * display/geometry (cpp:1916) and reflection-reason (cpp:1921) early-outs -
    * which do NOT write the out-param, so a stale previous-caster value
    * survives at the scene call sites (EveSpaceScene.cpp:2391/2517) - the
    * SET-level bounding sphere is transformed by EVERY turret's world matrix
    * (including invisible ones - no per-turret visibility gate, unlike
-   * UpdateVisibility cpp:2070-2088), gated on transformed radius > 0, culled
+   * UpdateVisibility cpp:1962-1980), gated on transformed radius > 0, culled
    * with shadowFrustum.IsVisible, and the MAX GetSizeInShadow accumulates.
    * Returns sizeInShadow > 5 (the swarm uses 15). Carbon's float& out-param
    * becomes the optional trailing length-1 array (out-params last).
@@ -2690,12 +2690,12 @@ export class EveTurretSet extends IInitialize
   }
 
   /**
-   * Carbon EveTurretSet::GetPerObjectData (cpp:2275-2518): early-outs on a
+   * Carbon EveTurretSet::GetPerObjectData (cpp:2167-2410): early-outs on a
    * missing/bad geometry resource RETURN NULL - and the cascade path stores
    * that null and still calls GetShadowBatches with it (EveSpaceScene.cpp:
    * 717/727), so a null per-object record on a batch is legal. The
    * EveTurretSetPerObjectData fill includes the ship matrices, compacted
-   * per-visible turret SRT arrays, and the SH/clip PS block (cpp:2300-2511).
+   * per-visible turret SRT arrays, and the SH/clip PS block (cpp:2192-2403).
    * JS uses canonical RawData records and concatenates the existing sampler
    * palettes into the shared Float4x3 ring, with one upload per frame.
    *
@@ -2719,7 +2719,7 @@ export class EveTurretSet extends IInitialize
     const parent = this._parentData;
     let blockPalette = null, blockCount = 0;
 
-    // Carbon cpp:2305-2309.
+    // Carbon cpp:2197-2201.
     vs.SetAndTranspose("shipMatrix", parent.transform);
     vs.SetAndTranspose("prevShipMatrix", this._shipTransformPrev);
     vs.Set("baseCutoffData", vec4.set(VECTOR4_SCRATCH, this.bottomClipHeight, 0, 0, 0));
@@ -2732,7 +2732,7 @@ export class EveTurretSet extends IInitialize
 
       // Only VISIBLE turrets consume a slot, and the array is filled densely -
       // the unwritten tail deliberately keeps whatever the arena held
-      // (cpp:2322-2341).
+      // (cpp:2214-2233).
       let turretIndex = 0;
       for (const turret of this._turrets)
       {
@@ -2789,7 +2789,7 @@ export class EveTurretSet extends IInitialize
       }
       vs.Set("turretSetData", vec4.set(VECTOR4_SCRATCH, boneCount, 0, 0, 0));
 
-      // ps data (cpp:2394-2404)
+      // ps data (cpp:2286-2296)
       ps.Set("shipData", parent.shipData);
       const clipCenter = parent.clipSphereCenter;
       ps.Set("clipData1", vec4.set(VECTOR4_SCRATCH, clipCenter[0], clipCenter[1], clipCenter[2], parent.clipRadiusSq));
@@ -2809,7 +2809,7 @@ export class EveTurretSet extends IInitialize
   }
 
   /**
-   * Carbon EveTurretSet::GetShadowPerObjectData (cpp:2520-2523): pure
+   * Carbon EveTurretSet::GetShadowPerObjectData (cpp:2412-2415): pure
    * forward to GetPerObjectData.
    *
    * @implemented

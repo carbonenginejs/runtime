@@ -32,7 +32,7 @@ export const BLUELISTEVENT = Object.freeze({
     BELIST_EVENTMASK: 0x0f,
 
     // Flags. An owner that must ignore notifications during a load tests for
-    // BELIST_LOADING (EveEffectRoot2.cpp:90).
+    // BELIST_LOADING (EveEffectRoot2.cpp:91).
     BELIST_LOADING: 0x10,
     BELIST_UNLOADING: 0x20,
     BELIST_FLAGMASK: 0xf0

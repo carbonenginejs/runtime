@@ -1,4 +1,4 @@
-// Source: trinity/Eve/Turret/EveTurretSet.h:79
+// Source: trinity/Eve/Turret/EveTurretSet.h:77
 //
 // A turret set's vertex and pixel blocks.
 //

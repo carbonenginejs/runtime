@@ -40,7 +40,7 @@ import { CjsPerObjectLayouts } from "./CjsPerObjectLayouts.js";
 //
 // Get returns a LIVE reference into the buffer, so writing through it is a
 // zero-copy write. That is deliberate: Carbon hands out a raw pointer into
-// m_psData for exactly this (EveSpaceObject2.cpp:1877-1883).
+// m_psData for exactly this (EveSpaceObject2.cpp:1859-1871).
 //
 // MULTI-PAYLOAD RENDERABLES: Carbon's dominant composite shape is a distinct
 // VS struct + PS struct uploaded as TWO constant buffers (turret, decal,
@@ -695,7 +695,7 @@ export class RawData extends CjsConstantPayload
    * Only meaningful for a PERSISTENT record - one owned by an object across
    * frames rather than leased from the arena. Carbon's equivalent is
    * `Tr2PersistentPerObjectData::InvalidateBufferData`, called once per frame
-   * from the owner's async update (EveSpaceObject2.cpp:626-627); when the flag
+   * from the owner's async update (EveSpaceObject2.cpp:652-653); when the flag
    * is clear the engine rebinds the existing GPU buffer with no lock and no
    * memcpy (Tr2PersistentPerObjectData.h:118-124).
    *

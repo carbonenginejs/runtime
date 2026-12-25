@@ -2082,7 +2082,7 @@ export class EveSpaceScene extends ITr2Scene
    * isVisible, pixel diameters) happens INSIDE each object's UpdateVisibility;
    * per-object display gates live there too - the scene does not pre-filter.
    * uiObjects are not visited here; Render3DUI runs their visibility after the post process. The camera parent's
-   * SetTransform is pure decomposition (EveEffectRoot2.cpp:677-680 Decompose)
+   * SetTransform is pure decomposition (EveEffectRoot2.cpp:723-726 Decompose)
    * - no composition, so no row-vector operand swap here; this per-gather
    * Sync/Async pair is the camera parent's ONLY update, so its world transform
    * is the camera pose of the frame being gathered (cpp:1502-1505 at trinity 2387352d).
@@ -4880,7 +4880,7 @@ export class EveSpaceScene extends ITr2Scene
    * @adapted the shadow camera is a plain record with
    *   ITr2VolumetricRenderable::ShadowInfo's fields (ITr2VolumetricRenderable.h:37-43),
    *   whose members start null where Carbon default-constructs them. The
-   *   renderable assigns all four (EveChildCloud2.cpp:903-906), and allocating
+   *   renderable assigns all four (EveChildCloud2.cpp:885-888), and allocating
    *   defaults it replaces would be per-frame garbage.
    * @param {Tr2RenderContext} renderContext The frame's context.
    * @returns {void}
@@ -4934,7 +4934,7 @@ export class EveSpaceScene extends ITr2Scene
 
     // Get distance from camera to zFar (cpp:2297-2299).
     // Carbon quirk (CE-189), reproduced: aabbMax is the cloud's bound in LIGHT-VIEW
-    // space (EveChildCloud2.cpp:893-906) while the view position is in world
+    // space (EveChildCloud2.cpp:875-888) while the view position is in world
     // space, so this distance mixes two frames.
     const dist = vec3.distance(Tr2Renderer.GetViewPosition(), cloudShadowInformation.aabbMax);
 

@@ -8,7 +8,7 @@ const { Identity: IDENTITY, Types, Zero4: ZERO4 } = CjsConstantLayout;
 
 
 /**
- * EveTurretSet.h:47 (vs) / :63 (ps). The turret translation and rotation rings
+ * EveTurretSet.h:46 (vs) / :62 (ps). The turret translation and rotation rings
  * are filled for VISIBLE turrets only; the remainder stays allocator garbage.
  *
  * Modelled on: EveTurretSetVSData (trinity/trinity/Eve/Turret/EveTurretSet.h:46)

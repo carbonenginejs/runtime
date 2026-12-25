@@ -28,7 +28,7 @@ import { meta } from "#schema";
 //
 //   1. CjsPerObjectLayouts, when the struct name is a Carbon struct. Those
 //      offsets are declared, not derived, because Carbon memcpy's the C++
-//      struct (EveSpaceObject2.cpp:1469-1483) and its members sit on float4
+//      struct (EveSpaceObject2.cpp:1452-1466) and its members sit on float4
 //      boundaries - tight-packing a FLOAT member would drift from it.
 //   2. tight packing of the supplied def, for an ad-hoc struct the catalog
 //      does not carry.

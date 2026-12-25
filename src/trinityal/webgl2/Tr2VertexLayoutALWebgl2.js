@@ -44,7 +44,7 @@ import { IsVertexElementType, VertexElementType } from "#trinityal/vertexElement
  * `UBYTE_4_NORM`, `UINT32_2`), or a geometry payload's type plus
  * `elementCount` (`Float32` x 3). A combined declaration has both - the
  * mesh's payload items and Carbon-named instance items added after them
- * (`EveChildInstancedMeshes.cpp:715-724`). An unnormalized integer storage
+ * (`EveChildInstancedMeshes.cpp:787-796`). An unnormalized integer storage
  * type is `integer`; the linked GLSL input decides whether the context uses
  * an integer pointer or converts those stored values to floating point.
  *

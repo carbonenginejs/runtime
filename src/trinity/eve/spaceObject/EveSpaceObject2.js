@@ -394,7 +394,7 @@ export class EveSpaceObject2 extends IInitialize
   @type.vec3
   generatedShapeEllipsoidRadius = vec3.fromValues(-1, -1, -1);
 
-  /** m_animationUpdater (Tr2GrannyAnimationPtr) [READ] - Carbon's constructor creates it (cpp:214).
+  /** m_animationUpdater (Tr2GrannyAnimationPtr) [READ] - Carbon's constructor creates it (cpp:212).
    * Owned animation updater providing the hull's bone transforms.
    * @type {Tr2GrannyAnimation}
    */
@@ -623,7 +623,7 @@ export class EveSpaceObject2 extends IInitialize
   /**
    * m_spaceObjectShipData (Vector4) [READ] - the packed shader ship data:
    * .y activation strength, .z dirt level, .w bounding-sphere radius
-   * (PrepareShaderData, cpp:734-744). .x is authored elsewhere and left alone.
+   * (PrepareShaderData, cpp:761-771). .x is authored elsewhere and left alone.
    * Packed ship values supplied to the vertex and pixel shader records.
    *
    * @adapted Carbon declares m_spaceObjectShipData (trinity/trinity/Eve/SpaceObject/EveSpaceObject2.h:625) but does not expose it; exposed here for the values interface.
@@ -758,7 +758,7 @@ export class EveSpaceObject2 extends IInitialize
   _audioOccluder = new EveAudioOccluder();
 
   /**
-   * Carbon EveSpaceObject2 constructor (cpp:219-224).
+   * Carbon EveSpaceObject2 constructor (cpp:217-222).
    *
    * @implemented
    */
@@ -917,7 +917,7 @@ export class EveSpaceObject2 extends IInitialize
    */
   _isMeshVisible = false;
 
-  /** Carbon UpdateSyncronous's observerTransform local (cpp:580), held for reuse. */
+  /** Carbon UpdateSyncronous's observerTransform local (cpp:574), held for reuse. */
   _observerTransform = mat4.create();
 
   /**
@@ -1004,7 +1004,7 @@ export class EveSpaceObject2 extends IInitialize
    */
   _damageFilterOccluders = [];
 
-  // Carbon m_damageFilterAreas (EveSpaceObject2.h:829): the shared area pool
+  // Carbon m_damageFilterAreas (EveSpaceObject2.h:827): the shared area pool
   // the occluders' areaStart/areaCount ranges index into.
   /**
    * Shared geometry-area ranges referenced by the damage-filter occluders.
@@ -1070,14 +1070,14 @@ export class EveSpaceObject2 extends IInitialize
    */
   _impostorMode = false;
 
-  /** EVE_SPACEOBJECT_CUSTOWMASK_MAX (EveSpaceObject2.h:49) - custom-mask slots.
+  /** EVE_SPACEOBJECT_CUSTOWMASK_MAX (EveSpaceObject2.h:50) - custom-mask slots.
    * Maximum number of custom-material mask slots.
    * @type {number}
    */
   static CUSTOM_MASK_MAX = EveCustomMask.CUSTOM_MASK_COUNT;
 
   /**
-   * Carbon g_secondaryLightingRadiusCutoffFactor (cpp:52), a registered engine
+   * Carbon g_secondaryLightingRadiusCutoffFactor (cpp:53), a registered engine
    * setting defaulting to 0.3. It scales this hull's bounding radius into the
    * cutoff below which a secondary light source is too small to matter.
    * Scale factor converting hull radius into the secondary-lighting cutoff.
@@ -1116,11 +1116,11 @@ export class EveSpaceObject2 extends IInitialize
   // Carbon m_vsData / m_psData: the PERSISTENT per-object records. They are
   // owner-held members across frames rather than pool leases, because the
   // object fills them during update and reads them back afterwards
-  // (cpp:3747 takes the world translation out of the STORED transposed matrix).
+  // (cpp:4258 takes the world translation out of the STORED transposed matrix).
   // Carbon's paired m_perObjectDataVs/m_perObjectDataPs GPU buffers are the
   // engine's business; Invalidate on these records carries the same signal.
   /** The ParentData Carbon builds on the stack for the decal pass
-   * (EveSpaceObject2.cpp:1696), held here so the pass does not allocate.
+   * (EveSpaceObject2.cpp:1701), held here so the pass does not allocate.
    * Reusable parent-data record supplied to decal rendering.
    * @type {IEveSpaceObject2ParentData}
    */
@@ -1261,8 +1261,8 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * Appends an overlay effect (Carbon EveSpaceObject2.cpp:3310-3313); the
-   * list's INSERTED arm replays the controller variables onto it (cpp:376-389).
+   * Appends an overlay effect (Carbon EveSpaceObject2.cpp:3301-3304); the
+   * list's INSERTED arm replays the controller variables onto it (cpp:369-382).
    *
    * @implemented
    * @carbon
@@ -1274,7 +1274,7 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * Removes an overlay effect when present (Carbon EveSpaceObject2.cpp:3319-3326).
+   * Removes an overlay effect when present (Carbon EveSpaceObject2.cpp:3310-3317).
    *
    * @implemented
    * @carbon
@@ -1288,7 +1288,7 @@ export class EveSpaceObject2 extends IInitialize
 
   /**
    * The first overlay effect whose name matches, or null; null for no name
-   * (Carbon EveSpaceObject2.cpp:3332-3347).
+   * (Carbon EveSpaceObject2.cpp:3323-3338).
    *
    * @implemented
    * @carbon
@@ -1302,7 +1302,7 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * Whether the hull is animated, as the SOF sets it (Carbon EveSpaceObject2.cpp:2530-2533).
+   * Whether the hull is animated, as the SOF sets it (Carbon EveSpaceObject2.cpp:2526-2529).
    *
    * @implemented
    * @carbon
@@ -1314,7 +1314,7 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * Carbon EveSpaceObject2.cpp:2535-2538.
+   * Carbon EveSpaceObject2.cpp:2531-2534.
    *
    * @implemented
    * @carbon
@@ -1469,7 +1469,7 @@ export class EveSpaceObject2 extends IInitialize
    */
   AddController(controller)
   {
-    // The link and the variable replay are the INSERTED arm's (cpp:297-311).
+    // The link and the variable replay are the INSERTED arm's (cpp:292-301).
     this.controllers.Append(controller);
     return controller;
   }
@@ -1548,8 +1548,8 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * Carbon OnListModified (EveSpaceObject2.cpp:294-509), the owner reacting to
-   * its own lists. Carbon installs itself on six of them at cpp:220-225 and the
+   * Carbon OnListModified (EveSpaceObject2.cpp:286-501), the owner reacting to
+   * its own lists. Carbon installs itself on six of them at cpp:217-222 and the
    * lists notify it.
    *
    * Controllers link and replay the recorded variables on insert, unlink on
@@ -1596,7 +1596,7 @@ export class EveSpaceObject2 extends IInitialize
       {
         value.SetOwner(this);
         EveSpaceObject2._ApplyControllerVariables(value, this._controllerVariables, "SetControllerVariable");
-        // Carbon's BlueCastPtr<EveEntity>, a silent QueryThisInterface (cpp:341, 348, 362).
+        // Carbon's BlueCastPtr<EveEntity>, a silent QueryThisInterface (cpp:333, 340, 354).
         const inserted = registry ? BeClasses.QueryThisInterface(value, EveEntity, value.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) : null;
         if (inserted) inserted.Register(registry);
       }
@@ -1622,7 +1622,7 @@ export class EveSpaceObject2 extends IInitialize
     }
 
     // Independent of the LOADING guard above: inherited properties reach a
-    // child or light however it arrived (cpp:395-414).
+    // child or light however it arrived (cpp:387-406).
     if (masked === BLUELISTEVENT.BELIST_INSERTED && this.inheritProperties
       && (list === this.effectChildren || list === this.lights)
       && BeClasses.DynamicCast(value, IEveInheritPropertiesOwner))
@@ -1633,8 +1633,8 @@ export class EveSpaceObject2 extends IInitialize
     if (list === this.lights) this._OnLightListModified(masked);
     if (list === this.decals) this._OnDecalListModified(masked, key, key2);
 
-    // Attachments join and leave the registry with the list (cpp:474-508); each cast is Carbon's
-    // BlueCastPtr<EveEntity>, a silent QueryThisInterface (cpp:481, 488, 498).
+    // Attachments join and leave the registry with the list (cpp:466-500); each cast is Carbon's
+    // BlueCastPtr<EveEntity>, a silent QueryThisInterface (cpp:473, 480, 490).
     if (list === this.attachments && !loading)
     {
       if (masked === BLUELISTEVENT.BELIST_INSERTED)
@@ -1665,7 +1665,7 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * Carbon cpp:416-435: the LightOwner component follows the list EDGES - the
+   * Carbon cpp:408-427: the LightOwner component follows the list EDGES - the
    * first light registers it, the last removal or an unload drops it. The same
    * size rule RegisterComponents applies at registration time.
    *
@@ -1686,7 +1686,7 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * Carbon cpp:433-468: a decal's priority IS its index, so every structural
+   * Carbon cpp:429-464: a decal's priority IS its index, so every structural
    * change renumbers from the affected position. The append special case is
    * Carbon's own comment - "in case someone calls the append function of
    * bluelist from python" - and it renumbers the last entry alone.
@@ -1757,7 +1757,7 @@ export class EveSpaceObject2 extends IInitialize
   AddLight(light)
   {
     // The inherited properties and the LightOwner registration on the FIRST
-    // light are the hook's (cpp:402-431).
+    // light are the hook's (cpp:397-427).
     this.lights.Append(light);
   }
 
@@ -1771,7 +1771,7 @@ export class EveSpaceObject2 extends IInitialize
   ClearLights()
   {
     // UNLOADSTART, which is what drops the LightOwner component registration
-    // (cpp:413-421). Emptying the array by hand left it registered.
+    // (cpp:408-416). Emptying the array by hand left it registered.
     this.lights.Clear();
   }
 
@@ -1779,14 +1779,14 @@ export class EveSpaceObject2 extends IInitialize
    * Removes an effect child; a child not attached to this hull is left alone.
    *
    * @adapted the unregistration is left to OnListModified's REMOVED arm, where Carbon also unregisters the child here
-   *   before the Remove (EveSpaceObject2.cpp:3434-3448); a removal invalidates the merged locators
+   *   before the Remove (EveSpaceObject2.cpp:3417-3431); a removal invalidates the merged locators
    * @carbon
    * @param {EveSpaceObjectChild} child The child to remove.
    */
   RemoveFromEffectChildrenList(child)
   {
     // The unregister and the cleared ownership are the REMOVED arm's
-    // (cpp:343-353).
+    // (cpp:339-348).
     const index = this.effectChildren.FindKey(child);
     if (index < 0) return;
     this.effectChildren.Remove(index);
@@ -1861,7 +1861,7 @@ export class EveSpaceObject2 extends IInitialize
     }
     this._lastUpdateTransformTime = time;
     mat4.copy(this.lastWorldTransform, this.worldTransform);
-    // Carbon cpp:2675-2676: the OUTGOING transform becomes worldTransformLast,
+    // Carbon cpp:3056-3057: the OUTGOING transform becomes worldTransformLast,
     // stored transposed in both records, before the new one is built.
     RawData.WriteTransposed(this._vsData.GetData(), VS_WORLD_LAST, this.lastWorldTransform);
     RawData.WriteTransposed(this._psData.GetData(), PS_WORLD_LAST, this.lastWorldTransform);
@@ -1896,7 +1896,7 @@ export class EveSpaceObject2 extends IInitialize
     if (this.modelScale !== 1)
     {
       // Carbon (row-vector): m_worldTransform * scaleMatrix - scale LAST
-      // (cpp:2711-2716). gl mat4.scale builds W*S = scale FIRST; equivalent
+      // (cpp:3092-3097). gl mat4.scale builds W*S = scale FIRST; equivalent
       // ONLY because modelScale is strictly uniform (a uniform scale commutes
       // with the pure rotation here). If modelScale ever becomes a vec3 this
       // must become mat4.multiply(w, S, w) per the swap rule.
@@ -1954,7 +1954,7 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * Carbon EveSpaceObject2::PrepareShaderData (cpp:734-763): refreshes the
+   * Carbon EveSpaceObject2::PrepareShaderData (cpp:761-790): refreshes the
    * world bounds, packs the ship data, and derives the clip-sphere dissolve
    * values into the persistent per-object records.
    *
@@ -2005,7 +2005,7 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * Carbon EveSpaceObject2::UpdateShLighting (cpp:1411-1421): asks the scene's
+   * Carbon EveSpaceObject2::UpdateShLighting (cpp:1394-1404): asks the scene's
    * SH lighting manager for this hull's secondary-lighting coefficients, faded
    * in across the low-detail threshold so a hull entering that range does not
    * pop. The coefficients are cleared first, which is also what leaves the
@@ -2045,7 +2045,7 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * Registers this hull as a secondary light source (EveSpaceObject2.cpp:510-514):
+   * Registers this hull as a secondary light source (EveSpaceObject2.cpp:503-507):
    * its world translation, its secondary-lighting sphere radius and albedo, and
    * no emissive colour. The translation is one live view, which unregistering
    * matches by identity.
@@ -2062,7 +2062,7 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * Unregisters this hull as a secondary light source (EveSpaceObject2.cpp:516-519).
+   * Unregisters this hull as a secondary light source (EveSpaceObject2.cpp:509-512).
    *
    * @adapted no raw pointers: a translation view of the world transform is the registration key; returns the manager's
    *   result where Carbon returns nothing.
@@ -2086,14 +2086,14 @@ export class EveSpaceObject2 extends IInitialize
     return this._worldTranslation;
   }
 
-  /** Carbon's `s_noEmissiveColor` (EveSpaceObject2.cpp:512).
+  /** Carbon's `s_noEmissiveColor` (EveSpaceObject2.cpp:505).
    * Zero emissive color supplied when registering secondary lighting.
    * @type {Float32Array}
    */
   static _noEmissiveColor = vec4.create();
 
   /**
-   * Carbon EveSpaceObject2::ClearShLighting (cpp:1423-1426): drops this hull's
+   * Carbon EveSpaceObject2::ClearShLighting (cpp:1406-1409): drops this hull's
    * secondary-lighting contribution back to nothing.
    *
    * @implemented
@@ -2142,7 +2142,7 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * Carbon EveSpaceObject2::GetPerObjectStructs (cpp:1485-1490): copies both
+   * Carbon EveSpaceObject2::GetPerObjectStructs (cpp:1468-1473): copies both
    * records into the caller's, with the VS record's customData taken from the
    * PS record as Carbon does.
    *
@@ -2190,7 +2190,7 @@ export class EveSpaceObject2 extends IInitialize
       observer.Update(observerTransform);
     }
 
-    // Carbon cpp:560-566: PrePhysicsAnimation reads Tr2Renderer's animation
+    // Carbon cpp:557-560: PrePhysicsAnimation reads Tr2Renderer's animation
     // clock; this port's updater steps by the frame's delta instead.
     // Browser owner links may have expired while updates were suspended.
     // Rebind before sampling; unchanged live bindings retain their pose.
@@ -2252,7 +2252,7 @@ export class EveSpaceObject2 extends IInitialize
 
   /**
    * Runs the controllers at a frequency derived from the hull's estimated pixel diameter against the context's high-detail threshold, advances the object curve sets only on frames the synchronous LOD gate stamped, then updates the transform children, the effect children and the impact overlay.
-   * Carbon cpp:733-743 updates attachment lights from the prepared ship data
+   * Carbon cpp:728-738 updates attachment lights from the prepared ship data
    * before the impact overlay; effect children borrow the root bone palette
    * at cpp:719.
    *
@@ -2263,7 +2263,7 @@ export class EveSpaceObject2 extends IInitialize
    */
   UpdateAsyncronous(updateContext)
   {
-    // Carbon cpp:633: re-arm the once-per-frame palette upload.
+    // Carbon cpp:627: re-arm the once-per-frame palette upload.
     this._boneOffsets.AdvanceFrame();
 
     if (!this.update)
@@ -2281,7 +2281,7 @@ export class EveSpaceObject2 extends IInitialize
       controller.Update(frequency);
     }
 
-    // Carbon cpp:626-663: the persistent buffers are invalidated once per
+    // Carbon cpp:652-689: the persistent buffers are invalidated once per
     // frame, then the shader data is prepared and copied into both records.
     this._vsData.Invalidate();
     this._psData.Invalidate();
@@ -2378,7 +2378,7 @@ export class EveSpaceObject2 extends IInitialize
       }
     }
 
-    // Carbon EveSpaceObject2.cpp:733-743: update every attachment's lights
+    // Carbon EveSpaceObject2.cpp:728-738: update every attachment's lights
     // before the impact overlay, using the current borrowed bone palette.
     if (this.attachments.length)
     {
@@ -2398,7 +2398,7 @@ export class EveSpaceObject2 extends IInitialize
   /**
    * Updates Carbon's visibility, pixel-size, and mesh-LOD state, then forwards
    * visibility to the explicitly owned visual branches.
-   * Carbon: UpdateVisibility (trinity/trinity/Eve/SpaceObject/EveSpaceObject2.cpp:1597-1735).
+   * Carbon: UpdateVisibility (trinity/trinity/Eve/SpaceObject/EveSpaceObject2.cpp:1588-1726).
    *
    * @adapted raytracing mesh updates are not ported.
    * @carbon
@@ -2488,7 +2488,7 @@ export class EveSpaceObject2 extends IInitialize
         else if (this.estimatedPixelDiameterWithChildren > lowThreshold * 0.5) this._lodLevelWithChildren = Tr2Lod.TR2_LOD_LOW;
         else
         {
-          // The smallest objects become impostors when LOD selection allows it (cpp:1676-1683).
+          // The smallest objects become impostors when LOD selection allows it (cpp:1678-1682).
           this._lodLevelWithChildren = Tr2Lod.TR2_LOD_LOW;
           this._impostorMode = this._allowLodSelection;
         }
@@ -2509,7 +2509,7 @@ export class EveSpaceObject2 extends IInitialize
         child.UpdateVisibility(updateContext, this.worldTransform, this._lodLevelWithChildren);
       }
 
-      // Carbon cpp:1694-1706: the decals take one ParentData built for the pass,
+      // Carbon cpp:1699-1711: the decals take one ParentData built for the pass,
       // after the mesh bone palette when the updater has one.
       if (this._isMeshVisible)
       {
@@ -2522,7 +2522,7 @@ export class EveSpaceObject2 extends IInitialize
         }
       }
 
-      // Carbon EveSpaceObject2.cpp:1723-1724 sizes EVERY object, mesh or not: a
+      // Carbon EveSpaceObject2.cpp:1714-1715 sizes EVERY object, mesh or not: a
       // mesh-less modular object still draws its impacts at this LOD.
       EveSpaceObject2._SetSphere(
         EveSpaceObject2._worldSphere,
@@ -2544,7 +2544,7 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * Carbon RegisterWithQuadRenderer (EveSpaceObject2.cpp:2224-2234): the
+   * Carbon RegisterWithQuadRenderer (EveSpaceObject2.cpp:2223-2233): the
    * effect children and the attachments (sprite and spotlight sets) register
    * their quad effects.
    *
@@ -2559,7 +2559,7 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * Carbon AddQuadsToQuadRenderer (EveSpaceObject2.cpp:2242-2264): each
+   * Carbon AddQuadsToQuadRenderer (EveSpaceObject2.cpp:2241-2263): each
    * attachment adds its quads in world space, with the ship data's activation
    * (y) and booster gain (x); the effect children follow the child display
    * rule.
@@ -2591,7 +2591,7 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * Carbon EveSpaceObject2::GetRenderables (cpp:1821-1851): an object in impostor
+   * Carbon EveSpaceObject2::GetRenderables (cpp:1820-1850): an object in impostor
    * mode hands itself to the impostor manager with its view-space forward and up
    * (the impostor's hash) instead of pushing its renderables; it falls back to
    * its renderables when the manager declines.
@@ -2626,7 +2626,7 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * ITr2ImpostorSource (cpp:4231-4252): every batch the object's renderables make,
+   * ITr2ImpostorSource (cpp:4218-4239): every batch the object's renderables make,
    * opaque, decal, transparent and additive, for the impostor capture.
    *
    * @implemented
@@ -2646,7 +2646,7 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * ITr2ImpostorSource (cpp:4254-4259): how far the view has turned since the impostor was captured.
+   * ITr2ImpostorSource (cpp:4241-4246): how far the view has turned since the impostor was captured.
    *
    * @implemented
    * @carbon
@@ -2662,7 +2662,7 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * ITr2ImpostorSource (cpp:4261-4264): the object's bounding sphere.
+   * ITr2ImpostorSource (cpp:4248-4251): the object's bounding sphere.
    *
    * @implemented
    * @carbon
@@ -2675,7 +2675,7 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * ITr2ImpostorSource (cpp:4266-4274): the bounding sphere moved to last frame's world position.
+   * ITr2ImpostorSource (cpp:4253-4261): the bounding sphere moved to last frame's world position.
    *
    * @implemented
    * @carbon
@@ -2697,7 +2697,7 @@ export class EveSpaceObject2 extends IInitialize
     TriBatchType.TRIBATCHTYPE_TRANSPARENT, TriBatchType.TRIBATCHTYPE_ADDITIVE ];
 
   /**
-   * Carbon EveSpaceObject2::PushRenderables (cpp:1530-1551): the hull itself while its mesh is visible and loaded,
+   * Carbon EveSpaceObject2::PushRenderables (cpp:1529-1550): the hull itself while its mesh is visible and loaded,
    * then the children and decals. Virtual in Carbon: EveSwarm replaces it with its per-fighter renderables.
    *
    * @implemented
@@ -2715,14 +2715,14 @@ export class EveSpaceObject2 extends IInitialize
     else if (!this.mesh && this.impactOverlay && this._isMeshVisible)
     {
       // A mesh-less modular object still draws its impacts (Carbon
-      // EveSpaceObject2.cpp:1545-1548).
+      // EveSpaceObject2.cpp:1544-1547).
       out.push(this);
     }
     this.PushChildrenAndDecalRenderables(out);
   }
 
   /**
-   * Carbon EveSpaceObject2::PushChildrenAndDecalRenderables (cpp:1553-1586): displayed and always-on children, then
+   * Carbon EveSpaceObject2::PushChildrenAndDecalRenderables (cpp:1552-1585): displayed and always-on children, then
    * the decals against the hull mesh's geometry.
    *
    * @implemented
@@ -2762,7 +2762,7 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * Carbon ITr2Renderable contract (EveSpaceObject2.cpp:1097-1140): activated
+   * Carbon ITr2Renderable contract (EveSpaceObject2.cpp:1120-1168): activated
    * attachments recurse, the impact overlay contributes, the hull mesh delegates
    * per batch type, and TRANSPARENT routes through the distance-sorted area
    * path, then GetBatchesFromOverlayVector adds the overlay batches.
@@ -2780,7 +2780,7 @@ export class EveSpaceObject2 extends IInitialize
     if (!this.mesh)
     {
       // Mesh-less objects (modular ships) still render their impact effects
-      // (Carbon EveSpaceObject2.cpp:1127-1135).
+      // (Carbon EveSpaceObject2.cpp:1122-1130).
       if (!this.impactOverlay) return false;
       return this.impactOverlay.GetBatches(batches, batchType, perObjectData, this._meshScreenSize);
     }
@@ -2805,7 +2805,7 @@ export class EveSpaceObject2 extends IInitialize
     {
       if (batchType !== TriBatchType.TRIBATCHTYPE_TRANSPARENT)
       {
-        // Carbon EveSpaceObject2.cpp:1130 passes the screen size resolved in
+        // Carbon EveSpaceObject2.cpp:1158 passes the screen size resolved in
         // UpdateVisibility, so the mesh draws the LOD this object was culled
         // at; reverseWinding is left default on every EveSpaceObject2 path.
         this.mesh.GetBatches(batches, areas, perObjectData, this._meshScreenSize);
@@ -2822,7 +2822,7 @@ export class EveSpaceObject2 extends IInitialize
     return batches.GetBatchCount() > committedBefore;
   }
 
-  // Carbon GetSortedBatchesFromMeshAreaVector (EveSpaceObject2.cpp:57-121):
+  // Carbon GetSortedBatchesFromMeshAreaVector (EveSpaceObject2.cpp:60-124):
   // object-space area bounding-box centers -> world space -> squared distance to
   // the view position, sorted back-to-front (descending), committed in that
   // order into the order-preserving TRANSPARENT accumulator. Bounding boxes come
@@ -2845,7 +2845,7 @@ export class EveSpaceObject2 extends IInitialize
     const viewPosition = Tr2Renderer.GetViewPosition();
     const meshIndex = this.mesh.meshIndex ?? 0;
 
-    // Carbon resolves the LOD once for the whole sorted list (cpp:72) and
+    // Carbon resolves the LOD once for the whole sorted list (cpp:76) and
     // returns early when there is none. This port keeps collecting so a
     // GPU-free graph still produces batches; the LOD only supplies draw
     // arguments.
@@ -2967,7 +2967,7 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * Carbon EveSpaceObject2::GetPickingBatches (cpp:3645-3675): collects the
+   * Carbon EveSpaceObject2::GetPickingBatches (cpp:4156-4186): collects the
    * geometry a pick pass should test, by mask. It is ordinary batch collection
    * - the pick itself is an engine pass that renders these and reads IDs back.
    *
@@ -3021,7 +3021,7 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * Carbon EveSpaceObject2::GetID (cpp:3640-3643): a picked area resolves to
+   * Carbon EveSpaceObject2::GetID (cpp:4151-4154): a picked area resolves to
    * the hull itself, so the area index is deliberately ignored.
    *
    * @implemented
@@ -3035,7 +3035,7 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * Carbon GetShadowBatches (EveSpaceObject2.cpp:1143-1184): one batch per
+   * Carbon GetShadowBatches (EveSpaceObject2.cpp:1171-1212): one batch per
    * cached shared-material OPAQUE area block, using the area's own material,
    * with the caster LOD's allocations and draw.
    *
@@ -3083,7 +3083,7 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * Carbon GetBatchesFromOverlayVector (EveSpaceObject2.cpp:1240-1276): the
+   * Carbon GetBatchesFromOverlayVector (EveSpaceObject2.cpp:1231-1267): the
    * impact overlay's armor-damage shader draws over the TYPE_ALL blocks at
    * maximum priority, then each overlay effect draws over its overlay-type
    * blocks, through EveMeshOverlayEffect.emitDamageOverlayBatches/emitOverlayBatches.
@@ -3228,13 +3228,13 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * Carbon EveSpaceObject2::GetLights (cpp:3536-3555): display gate only
+   * Carbon EveSpaceObject2::GetLights (cpp:4051-4070): display gate only
    * (no lights-empty early-out, unlike EveChildMesh), then per light
    * AddLight(manager, worldTransform, 1, bones, boneCount) FOLLOWED by
    * SetBrightnessMultiplier(m_activationStrength) - the order is contract:
    * the submission uses the multiplier stamped on the PREVIOUS pass (first
    * pass uses the Tr2Light default 1) - one frame of activation-strength
-   * lag, preserved verbatim. cpp:3554's dead `DisplayChildren()` local is
+   * lag, preserved verbatim. cpp:4069's dead `DisplayChildren()` local is
    * not ported.
    *
    * @implemented
@@ -3248,7 +3248,7 @@ export class EveSpaceObject2 extends IInitialize
       return;
     }
 
-    // cpp:3545-3547 - Tr2GrannyAnimationUtils::GetBoneList, so a bone-parented
+    // cpp:4060-4062 - Tr2GrannyAnimationUtils::GetBoneList, so a bone-parented
     // light is placed by its bone rather than by the object transform alone.
     const boneList = getBoneList(this.animationUpdater);
     const bones = boneList.bones, boneCount = boneList.boneCount;
@@ -3261,7 +3261,7 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * Carbon EveSpaceObject2::IsCastingShadow (cpp:2252-2274): applies the
+   * Carbon EveSpaceObject2::IsCastingShadow (cpp:2270-2292): applies the
    * display, world-sphere and reflection gates, then tests the realized sphere
    * against the supplied shadow frustum. Carbon's float& result is represented
    * by an optional length-one array.
@@ -3492,7 +3492,7 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * Carbon EveSpaceObject2::UpdateModelCenterWorldPosition (cpp:2992-3007): brings the world transform up to t
+   * Carbon EveSpaceObject2::UpdateModelCenterWorldPosition (cpp:2988-3003): brings the world transform up to t
    * first, since a camera is looking at this object, then the model centre in world space, from the skinned
    * dynamic sphere while the animation is initialised.
    *
@@ -3785,12 +3785,12 @@ export class EveSpaceObject2 extends IInitialize
       {
         this._mergedDamageLocatorSources.push({
           owner: source.owner,
-          // The SOURCE's tag, not the owner's (Carbon EveSpaceObject2.cpp:1941):
+          // The SOURCE's tag, not the owner's (Carbon EveSpaceObject2.cpp:1940):
           // one shared instanced child owns many parts' sets.
           partTag: source.partTag,
           start,
           count: sourceSet.GetLocators().length,
-          // Carbon LocatorSourceRange.childToObject (EveSpaceObject2.cpp:1944):
+          // Carbon LocatorSourceRange.childToObject (EveSpaceObject2.cpp:1943):
           // lets GetLocatorInObjectSpace pose merged damage locators against
           // the owning child's skeleton, then lift them into object space.
           childToObject: source.childToObject
@@ -3818,7 +3818,7 @@ export class EveSpaceObject2 extends IInitialize
 
   /**
    * Collects prepared hull and child geometry and opens raycast sessions
-   * (Carbon CollectOccluders, EveSpaceObject2.cpp:1960-2028): occluders carry
+   * (Carbon CollectOccluders, EveSpaceObject2.cpp:1965-2033): occluders carry
    * areaStart/areaCount ranges into the shared _damageFilterAreas pool, and
    * records with no matching areas are skipped rather than raycast whole.
    *
@@ -3954,7 +3954,7 @@ export class EveSpaceObject2 extends IInitialize
           occluder.fromObject[1] * direction[0] + occluder.fromObject[5] * direction[1] + occluder.fromObject[9] * direction[2],
           occluder.fromObject[2] * direction[0] + occluder.fromObject[6] * direction[1] + occluder.fromObject[10] * direction[2]);
 
-        // Carbon EveSpaceObject2.cpp:2100-2122: the outer loop walks the
+        // Carbon EveSpaceObject2.cpp:2104-2127: the outer loop walks the
         // occluder's pool range, the INNER loop every sub-area
         // (area.index .. index+count) - a single GetIndex() raycast
         // under-tests multi-area geometry.
@@ -4138,7 +4138,7 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * Carbon EveSpaceObject2::SetLastDamageLocatorHit (EveSpaceObject2.cpp:3661-3671):
+   * Carbon EveSpaceObject2::SetLastDamageLocatorHit (EveSpaceObject2.cpp:3652-3662):
    * records the hit locator for Tr2ActionResetClipSphereCenter, or -1 when
    * out of range. The argument is unsigned in Carbon, so a negative index
    * wraps high and is rejected. Quirk, reproduced: the test is `>`, so an
@@ -4191,7 +4191,7 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * Carbon EveSpaceObject2::GetLastDamageLocatorHit (EveSpaceObject2.cpp:3730-3733).
+   * Carbon EveSpaceObject2::GetLastDamageLocatorHit (EveSpaceObject2.cpp:3721-3724).
    *
    * @implemented
    * @returns {number} The last hit damage locator, or -1.
@@ -4203,7 +4203,7 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * Carbon ResetClipSphereCenter (EveSpaceObject2.cpp:4416-4419): the clip
+   * Carbon ResetClipSphereCenter (EveSpaceObject2.cpp:4403-4406): the clip
    * sphere centre becomes the negated bounding sphere centre.
    *
    * @implemented
@@ -4216,7 +4216,7 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * Carbon ResetClipSphereCenterToPos (EveSpaceObject2.cpp:4422-4425): copies
+   * Carbon ResetClipSphereCenterToPos (EveSpaceObject2.cpp:4409-4412): copies
    * `center` into the clip sphere centre.
    *
    * @implemented
@@ -4431,7 +4431,7 @@ export class EveSpaceObject2 extends IInitialize
 
   /**
    * Gets a damage locator's BIND position in object space - the merged set's
-   * authored position, no animation (Carbon EveSpaceObject2.cpp:2785-2796).
+   * authored position, no animation (Carbon EveSpaceObject2.cpp:2787-2798).
    * Impact overlays seed decals here so they stay put on animated parts.
    *
    * @implemented
@@ -4470,7 +4470,7 @@ export class EveSpaceObject2 extends IInitialize
    *
    * Random draws delegate to the matching generator in global/math/random.js.
    *
-   * Fix (EveSpaceObject2.cpp:2671-2686; Carbon known defect CE-423): Carbon's distance fit divides by the spread of the
+   * Fix (EveSpaceObject2.cpp:2672-2687; Carbon known defect CE-423): Carbon's distance fit divides by the spread of the
    * facing locators' distances unguarded, so with every facing locator at one distance (one facing locator, say) each
    * fit is 0/0 = NaN and the closest locator is used instead of the best-facing one. Ours scores an equal distance as
    * a full fit.
@@ -4515,7 +4515,7 @@ export class EveSpaceObject2 extends IInitialize
       if (!EveSpaceObject2._IsLocatorFacingPosition(EveSpaceObject2._locatorDirection, objectPosition)) continue;
       vec3.subtract(EveSpaceObject2._locatorOffset, EveSpaceObject2._locatorPosition, objectPosition);
       const distance = vec3.length(EveSpaceObject2._locatorOffset);
-      // Fix (EveSpaceObject2.cpp:2671-2686; Carbon known defect CE-423): Carbon divides by a zero spread.
+      // Fix (EveSpaceObject2.cpp:2672-2687; Carbon known defect CE-423): Carbon divides by a zero spread.
       const range = maxDistance - minDistance;
       const scale = range > 0 ? 1 - (distance - minDistance) / range : 1;
       let value = 2 * scale - 1;
@@ -4756,7 +4756,7 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * Carbon EveSpaceObject2::GetLocatorPositionFromSet (EveSpaceObject2.cpp:2804-2809, Blue-exposed): the locator's
+   * Carbon EveSpaceObject2::GetLocatorPositionFromSet (EveSpaceObject2.cpp:2800-2805, Blue-exposed): the locator's
    * position by value, through GetLocatorPosition.
    *
    * @implemented
@@ -4773,7 +4773,7 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * Carbon EveSpaceObject2::GetLocatorPosition (EveSpaceObject2.cpp:2818-2846): a locator's position from a named
+   * Carbon EveSpaceObject2::GetLocatorPosition (EveSpaceObject2.cpp:2814-2842): a locator's position from a named
    * set, in world or object space. An out-of-range index or missing set writes the world translation in world space
    * and (0,0,0) in object space, and answers false.
    *
@@ -4811,7 +4811,7 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * Carbon EveSpaceObject2::GetLocatorRotationFromSet (EveSpaceObject2.cpp:2811-2816, Blue-exposed): the locator's
+   * Carbon EveSpaceObject2::GetLocatorRotationFromSet (EveSpaceObject2.cpp:2807-2812, Blue-exposed): the locator's
    * direction by value, through GetLocatorDirection.
    *
    * @implemented
@@ -4828,7 +4828,7 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * Carbon EveSpaceObject2::GetLocatorDirection (EveSpaceObject2.cpp:2960-2989): a locator's direction from a named
+   * Carbon EveSpaceObject2::GetLocatorDirection (EveSpaceObject2.cpp:2956-2985): a locator's direction from a named
    * set, in world or object space. An out-of-range index or missing set writes (0,1,0) and answers false.
    *
    * @implemented
@@ -4875,7 +4875,7 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * Carbon EveSpaceObject2::UpdateCurveSet (cpp:3901-3924): samples matching own sets at an explicit time on both clocks, then the children.
+   * Carbon EveSpaceObject2::UpdateCurveSet (cpp:3892-3915): samples matching own sets at an explicit time on both clocks, then the children.
    *
    * @implemented
    * @carbon
@@ -4892,7 +4892,7 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * Carbon EveSpaceObject2::PlayCurveSet (cpp:3930-3961): matching own sets play whole or a named range, then the children.
+   * Carbon EveSpaceObject2::PlayCurveSet (cpp:3921-3952): matching own sets play whole or a named range, then the children.
    *
    * @implemented
    * @carbon
@@ -4918,7 +4918,7 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * Carbon EveSpaceObject2::StopCurveSet (cpp:3967-3990).
+   * Carbon EveSpaceObject2::StopCurveSet (cpp:3958-3981).
    *
    * @implemented
    * @carbon
@@ -4934,7 +4934,7 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * Carbon EveSpaceObject2::GetCurveSetDuration (cpp:3996-4019): the longest over matching own sets and the children.
+   * Carbon EveSpaceObject2::GetCurveSetDuration (cpp:3987-4010): the longest over matching own sets and the children.
    *
    * @implemented
    * @carbon
@@ -4953,7 +4953,7 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * Carbon EveSpaceObject2::GetRangeDuration (cpp:4024-4047): the longest named range over own sets and the children.
+   * Carbon EveSpaceObject2::GetRangeDuration (cpp:4015-4038): the longest named range over own sets and the children.
    *
    * @implemented
    * @carbon
@@ -5389,7 +5389,7 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * Carbon EstimatePixelDiameter (EveSpaceObject2.cpp:3871-3886): the mesh's
+   * Carbon EstimatePixelDiameter (EveSpaceObject2.cpp:3862-3877): the mesh's
    * local box as a world sphere through the exact pixel query; a meshless
    * object sizes its bounding sphere through the estimated one.
    *
@@ -5420,7 +5420,7 @@ export class EveSpaceObject2 extends IInitialize
 
 
   /**
-   * Carbon EveSpaceObject2::GetWorldVelocity (cpp:3014-3017): the ball's velocity.
+   * Carbon EveSpaceObject2::GetWorldVelocity (cpp:3010-3013): the ball's velocity.
    *
    * @implemented
    * @carbon
@@ -5434,7 +5434,7 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * Carbon: IsPickable (trinity/trinity/Eve/SpaceObject/EveSpaceObject2.cpp:4082-4085). Returns the authored picking flag.
+   * Carbon: IsPickable (trinity/trinity/Eve/SpaceObject/EveSpaceObject2.cpp:4073-4076). Returns the authored picking flag.
    *
    * @implemented
    * @carbon
@@ -5446,7 +5446,7 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * Carbon: IsVisible (trinity/trinity/Eve/SpaceObject/EveSpaceObject2.cpp:1814-1819). Tests the current context, independently of cached display/visibility flags.
+   * Carbon: IsVisible (trinity/trinity/Eve/SpaceObject/EveSpaceObject2.cpp:1813-1818). Tests the current context, independently of cached display/visibility flags.
    *
    * @implemented
    * @carbon
@@ -5533,7 +5533,7 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * IEveSpaceObjectAttachmentOwner::AddAttachment (EveSpaceObject2.cpp:3240-3243): appends to m_attachments.
+   * IEveSpaceObjectAttachmentOwner::AddAttachment (EveSpaceObject2.cpp:3231-3234): appends to m_attachments.
    *
    * @implemented
    * @param {object} attachment The attachment.
@@ -5545,7 +5545,7 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * IEveSpaceObjectAttachmentOwner::ClearAttachments (EveSpaceObject2.cpp:3245-3248): empties m_attachments.
+   * IEveSpaceObjectAttachmentOwner::ClearAttachments (EveSpaceObject2.cpp:3236-3239): empties m_attachments.
    *
    * @implemented
    * @carbon
@@ -5556,7 +5556,7 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * IEveSpaceObjectDecalOwner::AddDecal (EveSpaceObject2.cpp:3254-3263). A decal added while the high detail mesh is frozen
+   * IEveSpaceObjectDecalOwner::AddDecal (EveSpaceObject2.cpp:3245-3254). A decal added while the high detail mesh is frozen
    * is told so; its priority is its index, which the decal list's notification sets on insertion.
    *
    * @implemented
@@ -5665,7 +5665,7 @@ export class EveSpaceObject2 extends IInitialize
     let overlay = range.owner.GetPartDamageOverlay(range.partTag);
     if (!overlay)
     {
-      // Carbon EveSpaceObject2.cpp:3529-3555: the child creates the part's
+      // Carbon EveSpaceObject2.cpp:3520-3546: the child creates the part's
       // overlay, then it is fetched back by the same part tag.
       range.owner.CreatePartDamageOverlay(range.partTag);
       overlay = range.owner.GetPartDamageOverlay(range.partTag);
@@ -5688,7 +5688,7 @@ export class EveSpaceObject2 extends IInitialize
   /**
    * Appends every part's existing damage overlay with its range start in the
    * merged damage locator set, as [overlay, start] pairs (Carbon
-   * EveSpaceObject2.cpp:3561-3574).
+   * EveSpaceObject2.cpp:3552-3565).
    *
    * @implemented
    * @carbon
@@ -5708,7 +5708,7 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * Carbon INotify::OnModified (EveSpaceObject2.cpp:2455-2496). Crossing
+   * Carbon INotify::OnModified (EveSpaceObject2.cpp:2451-2492). Crossing
    * between no clipping and clipping switches every shader's
    * SPACE_OBJECT_CLIPPING option, so the hull only clips (a cloak dissolving
    * it) once a clip factor turns non-zero.
@@ -5744,7 +5744,7 @@ export class EveSpaceObject2 extends IInitialize
 
   /**
    * Sets a shader option on the mesh, overlay effects, decals, attachments and
-   * effect children (EveSpaceObject2.cpp:4358-4388).
+   * effect children (EveSpaceObject2.cpp:4345-4375).
    *
    * @implemented
    * @carbon
@@ -5961,7 +5961,7 @@ export class EveSpaceObject2 extends IInitialize
 
   /**
    * Writes a locator's object-space position and direction (Carbon
-   * EveSpaceObject2.cpp:3784-3805, rewritten upstream by 3d988b1d).
+   * EveSpaceObject2.cpp:3775-3796, rewritten upstream by 3d988b1d).
    *
    * A merged damage locator (mergedDamageIndex >= 0, indexing the merged
    * damage set) delegates to the owning child's animated pose - the locator's
@@ -6508,7 +6508,7 @@ export class EveSpaceObject2 extends IInitialize
   /**
    * Returns the first controller value supplied by an effect child.
    *
-   * Carbon: EveSpaceObject2::GetControllerValueByName (trinity/trinity/Eve/SpaceObject/EveSpaceObject2.cpp:4350-4364).
+   * Carbon: EveSpaceObject2::GetControllerValueByName (trinity/trinity/Eve/SpaceObject/EveSpaceObject2.cpp:4329-4343).
    * BlueCastPtr queries the mapped interface with BEQI_SILENT (blueexposure/include/BlueSmartPtr.h:291-300).
    *
    * @adapted The owner returns a value or null instead of Carbon's boolean plus float output.
@@ -6532,7 +6532,7 @@ export class EveSpaceObject2 extends IInitialize
   /**
    * Collects space-object options, merged locator-set names and attached providers.
    *
-   * Carbon: EveSpaceObject2::GetDebugOptions (trinity/trinity/Eve/SpaceObject/EveSpaceObject2.cpp:801-844).
+   * Carbon: EveSpaceObject2::GetDebugOptions (trinity/trinity/Eve/SpaceObject/EveSpaceObject2.cpp:792-835).
    *
    * @adapted BeClasses.DynamicCast supplies dynamic_cast and options use a JavaScript Set.
    * @param {Set<string>} options Caller-owned options.
@@ -6570,7 +6570,7 @@ export class EveSpaceObject2 extends IInitialize
   /**
    * Declares the unported concrete Carbon override.
    *
-   * Carbon: EveSpaceObject2::PushRtGeometry (trinity/trinity/Eve/SpaceObject/EveSpaceObject2.cpp:4518).
+   * Carbon: EveSpaceObject2::PushRtGeometry (trinity/trinity/Eve/SpaceObject/EveSpaceObject2.cpp:4497).
    *
    * @notImplemented Native ray-tracing per-object data and geometry submission are not ported.
    * @param {Tr2RaytracingManager} raytracingManager Geometry destination.

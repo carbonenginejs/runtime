@@ -8,7 +8,7 @@ const { Identity: IDENTITY, Types, Zero4: ZERO4 } = CjsConstantLayout;
 
 
 /**
- * EveSpaceObject2.h:99 (vs) / :122 (ps) - the persistent pair. Unlike every
+ * EveSpaceObject2.h:102 (vs) / :125 (ps) - the persistent pair. Unlike every
  * other entry here these live as members on the owner across frames and are
  * READ BACK (GetParentData cpp:1877-1883, GetPerObjectStructs cpp:1485-1490),
  * which is why the record exposes Get accessors at all.
@@ -16,8 +16,8 @@ const { Identity: IDENTITY, Types, Zero4: ZERO4 } = CjsConstantLayout;
  * The HLSL counterpart names are from shadercompiler/tests/RayTracingTest.cpp:654-666,
  * which declares this block field-for-field.
  *
- * Modelled on: EveSpaceObjectVSData (trinity/trinity/Eve/SpaceObject/EveSpaceObject2.h:101)
- * Modelled on: EveSpaceObjectPSData (trinity/trinity/Eve/SpaceObject/EveSpaceObject2.h:124)
+ * Modelled on: EveSpaceObjectVSData (trinity/trinity/Eve/SpaceObject/EveSpaceObject2.h:102)
+ * Modelled on: EveSpaceObjectPSData (trinity/trinity/Eve/SpaceObject/EveSpaceObject2.h:125)
  */
 export class CjsEveSpaceObjectLayout
 {
@@ -31,19 +31,19 @@ export class CjsEveSpaceObjectLayout
             // Four independent floats, not a bitfield: .x booster glow
             // intensity, .y activation strength, .z dirt level, .w bounding
             // sphere radius. Constructor value at cpp:195, and the same
-            // m_spaceObjectShipData reaches both halves (cpp:666, :669).
+            // m_spaceObjectShipData reaches both halves (cpp:662, :665).
             shipData: { type: Types.VECTOR4, default: Object.freeze([1, 1, 0, 1]) },
             clipData: { type: Types.VECTOR4 },
             // Carbon's spelling (sic) - "ellpsoid" matches the source struct.
             ellpsoidRadii: { type: Types.VECTOR4 },
             ellpsoidCenter: { type: Types.VECTOR4 },
-            // EVE_SPACEOBJECT_CUSTOWMASK_MAX (sic) = 2, EveSpaceObject2.h:49.
+            // EVE_SPACEOBJECT_CUSTOWMASK_MAX (sic) = 2, EveSpaceObject2.h:50.
             // EveCustomMask::ZeroPerObjectData writes IDENTITY into an unused
             // slot, not zero (EveCustomMask.cpp:88-93).
             customMaskMatrix: { type: Types.MATRIX4, count: 2, default: IDENTITY },
             customMaskData: { type: Types.VECTOR4, count: 2 },
             // [current, previous, count]: element offsets into the BoneTransforms
-            // ring that GetPerObjectData's upload returns (EveSpaceObject2.cpp:1419-1428).
+            // ring that GetPerObjectData's upload returns (EveSpaceObject2.cpp:1418-1427).
             boneOffsets: { type: Types.UINT32, count: 4 },
             morphTargetVertexDataOffset: { type: Types.UINT32 },
             morphTargetAnimationDataOffset: { type: Types.UINT32 },
@@ -60,9 +60,9 @@ export class CjsEveSpaceObjectLayout
             invWorldTransform: { type: Types.MATRIX4, default: IDENTITY },
             // Four unrelated values sharing one register, named only where Carbon
             // writes them: x boosterGlowIntensity (EveShip2.cpp:285), y
-            // activationStrength (EveSpaceObject2.cpp:769), z dirtLevel (:197,
-            // EVE_SPACEOBJECT_DIRT_LEVEL_DEFAULT), w boundingSphereRadius (:772).
-            // Both halves get the same m_spaceObjectShipData (:666, :669).
+            // activationStrength (EveSpaceObject2.cpp:766), z dirtLevel (:198,
+            // EVE_SPACEOBJECT_DIRT_LEVEL_DEFAULT), w boundingSphereRadius (:769).
+            // Both halves get the same m_spaceObjectShipData (:662, :665).
             shipData: { type: Types.VECTOR4, default: Object.freeze([1, 1, 0, 1]) },
             // Clipdata1.xyz / .w - a SIGNED squared radius; the sign carries
             // the inside/outside test (RayTracingTest.cpp:678-679).

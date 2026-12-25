@@ -25,7 +25,7 @@ export class IEveSpaceObject2ParentData
   transform = mat4.create();
 
   /** killCount (uint32_t) - EveSpaceObject2::GetParentData never assigns it,
-   * so it stays zero through that path (EveSpaceObject2.cpp:1874). */
+   * so it stays zero through that path (EveSpaceObject2.cpp:1861). */
   killCount = 0;
 
   /** shipData (Vector4) - m_spaceObjectShipData. */

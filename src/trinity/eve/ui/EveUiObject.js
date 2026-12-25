@@ -46,7 +46,7 @@ export class EveUiObject extends EveSpaceObject2
    *
    * Carbon quirk (CE-190), reproduced: the scale is applied even when the base
    * returned early because the transform was already built for this time
-   * (EveSpaceObject2.cpp:3055-3058), so a second update in one frame - as
+   * (EveSpaceObject2.cpp:3051-3054), so a second update in one frame - as
    * UpdateModelCenterWorldPosition makes (cpp:2992-2995) - scales the
    * already-scaled transform again. Carbon quirk (CE-191): the inverse world
    * transform the base computed is not refreshed, so it stays unscaled.
@@ -84,7 +84,7 @@ export class EveUiObject extends EveSpaceObject2
    *
    * Carbon quirk (CE-192), reproduced: the forced state also holds for a hidden object,
    * for which the base returns before computing anything
-   * (EveSpaceObject2.cpp:1596-1599); display still gates its renderables.
+   * (EveSpaceObject2.cpp:1595-1598); display still gates its renderables.
    *
    * @adapted Carbon returns nothing; this returns isVisible, as the JavaScript
    *   base does.

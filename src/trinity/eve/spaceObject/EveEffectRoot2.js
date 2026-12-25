@@ -177,7 +177,7 @@ export class EveEffectRoot2 extends IWorldPosition
 
   /**
    * Unlinks controllers for deletion and detaches this owner's native back pointers.
-   * Carbon: ~EveEffectRoot2 (trinity/trinity/Eve/EveEffectRoot2.cpp:47-57).
+   * Carbon: ~EveEffectRoot2 (trinity/trinity/Eve/EveEffectRoot2.cpp:48-58).
    * @adapted Detaches owned list observers as BlueList member destruction does (blueexposure/include/BlueListUtil.h:198-204), retaining content.
    * @implemented
    * @returns {void}
@@ -214,7 +214,7 @@ export class EveEffectRoot2 extends IWorldPosition
   _boundingSphereCenter = this._boundingSphere.subarray(0, 3);
 
   /**
-   * Carbon EveEffectRoot2 constructor (cpp:42-44).
+   * Carbon EveEffectRoot2 constructor (cpp:42-46).
    *
    * @implemented
    */
@@ -554,7 +554,7 @@ export class EveEffectRoot2 extends IWorldPosition
   }
 
   /**
-   * Carbon EveEffectRoot2::UpdateModelCenterWorldPosition (EveEffectRoot2.cpp:399-408): updates the world transform
+   * Carbon EveEffectRoot2::UpdateModelCenterWorldPosition (EveEffectRoot2.cpp:403-412): updates the world transform
    * to t, then the bounding-sphere centre through the local transform and the world transform.
    *
    * @implemented
@@ -573,7 +573,7 @@ export class EveEffectRoot2 extends IWorldPosition
   }
 
   /**
-   * Carbon EveEffectRoot2::GetModelCenterWorldPosition (EveEffectRoot2.cpp:410): the last model centre, without
+   * Carbon EveEffectRoot2::GetModelCenterWorldPosition (EveEffectRoot2.cpp:414): the last model centre, without
    * advancing curves.
    *
    * @adapted out is returned as well as written.
@@ -660,7 +660,7 @@ export class EveEffectRoot2 extends IWorldPosition
 
   /**
    * Protected-equivalent read of Carbon's m_worldTransform
-   * (EveEffectRoot2.h:219, protected) - the detached root transform
+   * (EveEffectRoot2.h:226, protected) - the detached root transform
    * UpdateWorldTransform evaluates, WITHOUT the local SRT composition that
    * GetLocalToWorldTransform's #lastUpdateMatrix carries. EvePlanet reads the
    * member directly for the z-only depth-prepass drive (EvePlanet.cpp:137).
@@ -702,7 +702,7 @@ export class EveEffectRoot2 extends IWorldPosition
   }
 
   /**
-   * Carbon EveEffectRoot2::RegisterComponents (cpp:496-513): LightOwner when
+   * Carbon EveEffectRoot2::RegisterComponents (cpp:542-559): LightOwner when
    * lights are authored, then forwards the effect children. Gate m_display.
    *
    * @implemented
@@ -726,7 +726,7 @@ export class EveEffectRoot2 extends IWorldPosition
   }
 
   /**
-   * Carbon EveEffectRoot2::UnRegisterComponents (cpp:515-528): forwards the
+   * Carbon EveEffectRoot2::UnRegisterComponents (cpp:561-574): forwards the
    * effect children only (own components were already removed by
    * EveEntity::UnRegister, EveEntity.cpp:90); no display re-check.
    *
@@ -754,7 +754,7 @@ export class EveEffectRoot2 extends IWorldPosition
    * starts controllers and registers the entity when this root is in a
    * registry; remove unregisters and clears ownership; unload-start does
    * both for every child (Carbon's UNLOADSTART case falls through into an
-   * empty default - no break, cpp:168 - which changes nothing and is not
+   * empty default - no break, cpp:171 - which changes nothing and is not
    * reproduced as a bug, just noted). Lights: the FIRST insert registers
    * this root as a LightOwner component and the LAST removal (or
    * unload-start) unregisters it - the same size-edge rule
@@ -892,7 +892,7 @@ export class EveEffectRoot2 extends IWorldPosition
   }
 
   /**
-   * Carbon EveEffectRoot2::GetPerObjectStructs (cpp:463-478): zeroes both
+   * Carbon EveEffectRoot2::GetPerObjectStructs (cpp:509-524): zeroes both
    * records, then sets activation strength and bounding-sphere radius to 1. An
    * effect root carries no hull values of its own, so a child parented to one
    * inherits neutral data rather than nothing.
@@ -911,7 +911,7 @@ export class EveEffectRoot2 extends IWorldPosition
   }
 
   /**
-   * Registers this root as a secondary light source (EveEffectRoot2.cpp:520-528).
+   * Registers this root as a secondary light source (EveEffectRoot2.cpp:526-534).
    * Carbon hands the manager pointers it reads live; the translation here is
    * one live view of the world transform (_GetWorldTranslation), and the same
    * view is what unregistering matches by identity - a fresh subarray per call
@@ -934,7 +934,7 @@ export class EveEffectRoot2 extends IWorldPosition
   }
 
   /**
-   * Unregisters this root as a secondary light source (EveEffectRoot2.cpp:530-533),
+   * Unregisters this root as a secondary light source (EveEffectRoot2.cpp:536-539),
    * by the same translation view it registered with.
    *
    * @adapted no raw pointers: a translation view of the world transform is the registration key; returns what the
@@ -1353,7 +1353,7 @@ export class EveEffectRoot2 extends IWorldPosition
   }
 
   /**
-   * Carbon EveEffectRoot2::GetDebugOptions (EveEffectRoot2.cpp:830-847): its
+   * Carbon EveEffectRoot2::GetDebugOptions (EveEffectRoot2.cpp:836-853): its
    * own two options, then every observer's, then those of each effect child
    * that is debug-renderable.
    *
@@ -1379,7 +1379,7 @@ export class EveEffectRoot2 extends IWorldPosition
   }
 
   /**
-   * Carbon EveEffectRoot2::RenderDebugInfo (EveEffectRoot2.cpp:850-877): the
+   * Carbon EveEffectRoot2::RenderDebugInfo (EveEffectRoot2.cpp:856-883): the
    * bounding sphere, every debug-renderable effect child, the lights in world
    * space, then every observer.
    *
@@ -1479,7 +1479,7 @@ export class EveEffectRoot2 extends IWorldPosition
   }
 
   /**
-   * Carbon EveEffectRoot2::AddToEffectChildrenList (cpp:941-951): the INSERTED event
+   * Carbon EveEffectRoot2::AddToEffectChildrenList (cpp:947-957): the INSERTED event
    * does the rest of the set-up.
    *
    * @adapted returns the child.
@@ -1500,7 +1500,7 @@ export class EveEffectRoot2 extends IWorldPosition
   }
 
   /**
-   * Carbon EveEffectRoot2::RemoveFromEffectChildrenList (cpp:954-968).
+   * Carbon EveEffectRoot2::RemoveFromEffectChildrenList (cpp:960-974).
    *
    * @adapted returns whether the child was in the list.
    * @carbon
@@ -1583,7 +1583,7 @@ export class EveEffectRoot2 extends IWorldPosition
    * Carbon EveEffectRoot2::OnModified (EveEffectRoot2.cpp:76-87): a display
    * change re-registers with the scene component registry; a mute change
    * pushes the new state to effect children and observers. Carbon's SetMute
-   * ignores its argument and reads m_mute (cpp:1010-1020), so the written value
+   * ignores its argument and reads m_mute (cpp:1016-1026), so the written value
    * is passed here.
    *
    * @param {*} [value=null] The modified member, by exposed name.
@@ -1666,7 +1666,7 @@ export class EveEffectRoot2 extends IWorldPosition
    * Replays every stored controller variable onto a newly added controller or
    * effect child through the named setter, so late additions start with the same
    * state. The typed receiver must provide its setter.
-   * Source: trinity/trinity/Eve/EveEffectRoot2.cpp:94-102,122-132,880-897
+   * Source: trinity/trinity/Eve/EveEffectRoot2.cpp:95-103,125-134,886-905
    *
    * @param {object} target The controller or effect child that receives the variables.
    * @param {Map<string, number>} variables The stored variables.

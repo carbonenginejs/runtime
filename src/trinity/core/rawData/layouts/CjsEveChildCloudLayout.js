@@ -1,5 +1,5 @@
 import { meta } from "#schema";
-// Source: trinity/trinity/Eve/SpaceObject/Children/EveChildCloud.cpp:48-58
+// Source: trinity/trinity/Eve/SpaceObject/Children/EveChildCloud.cpp:49-59
 import { CjsConstantLayout } from "../CjsConstantLayout.js";
 
 const { Types } = CjsConstantLayout;
