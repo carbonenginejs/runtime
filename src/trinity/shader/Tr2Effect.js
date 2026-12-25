@@ -327,6 +327,7 @@ export class Tr2Effect extends Tr2Material
    * is the Blue method (MAP_METHOD_AND_WRAP to RebuildCachedDataInternal).
    *
    * @adapted JavaScript has no overloads: Carbon's two RebuildCachedData overloads share this method, split on the argument.
+   * @adapted a notify that leaves this effect's shader unchanged rebuilds nothing: a permutation translated on demand (ours) notifies every owner of its resource.
    * @param {object} [resource] Resource that finished loading.
    * @carbon
    */
@@ -341,6 +342,10 @@ export class Tr2Effect extends Tr2Material
     try
     {
       if (resource !== this.effectResource) return;
+      // Ours: Tr2EffectRes._SettlePermutation notifies every owner when one permutation lands. An owner whose shader it
+      // did not change keeps its passes. A load and a prepare drop the resource's shaders (_AdoptContainer, _DoPrepare),
+      // and Initialize's ReleaseCachedData nulls this one, so a prepare, a reload and AddNotifyTarget still rebuild.
+      if (this.shader !== null && resource.GetShader(this.options) === this.shader) return;
       const wasInsideStartUpdate = this.insideStartUpdate;
       this.insideStartUpdate = false;
       this.RebuildCachedDataInternal();
@@ -706,8 +711,13 @@ export class Tr2Effect extends Tr2Material
 
   /**
    * Attaches every resource to this material, derives actualEffectFilePath from
-   * the authored path, and rebuilds cached shader data.
+   * the authored path and acquires the effect resource. It does not rebuild:
+   * the resource does, at once when it is already prepared (AddNotifyTarget,
+   * BlueAsyncRes.cpp:276-279) and otherwise when its prepare finishes
+   * (BlueAsyncRes.cpp:167-170).
+   * Carbon: Tr2Effect::Initialize (trinity/trinity/Shader/Tr2Effect.cpp:374-410).
    *
+   * @implemented
    * @returns {boolean} True.
    * @carbon
    */
@@ -727,7 +737,6 @@ export class Tr2Effect extends Tr2Material
     this._DetachEffectResource();
     this.actualEffectFilePath = this.effectFilePath ? Tr2Effect.convertEffectPath(this.effectFilePath) : "";
     this._AcquireEffectResource();
-    this.RebuildCachedDataInternal();
     TelemetryZone.end(zone);
     return true;
   }
@@ -1119,7 +1128,9 @@ export class Tr2Effect extends Tr2Material
   }
 
   /**
-   * Re-runs Initialize after notified fields change; always returns true.
+   * Re-runs Initialize after notified fields change, then rebuilds cached
+   * shader data at once; always returns true.
+   * Carbon: Tr2Effect::OnModified (trinity/trinity/Shader/Tr2Effect.cpp:868-878).
    *
    * @returns {boolean} True.
    * @carbon
@@ -1129,6 +1140,7 @@ export class Tr2Effect extends Tr2Material
   _OnNotifyMember()
   {
     this.Initialize();
+    this.RebuildCachedDataInternal();
     return true;
   }
 
