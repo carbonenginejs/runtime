@@ -19,26 +19,11 @@ for (let index = 0; index < args.length; index += 2)
 }
 const base = `${options.host}/eve/${options.build}`;
 
-// tools-core now and then resets a connection (ECONNRESET, about one fetch in 540 over five runs), so a fetch that
-// fails before its bytes arrive is tried again, up to three times, and each retry is named on stderr.
 async function fetchBytes(name, url)
 {
-    for (let attempt = 1; ; attempt++)
-    {
-        let response;
-        try
-        {
-            response = await fetch(url);
-            if (response.ok) return new Uint8Array(await response.arrayBuffer());
-        }
-        catch (error)
-        {
-            if (attempt === 3) throw new Error(`${name}: ${error.message}`, { cause: error });
-            console.error(`retrying ${name}: ${error.cause ? error.cause.code : error.message}`);
-            continue;
-        }
-        throw new Error(`${name}: ${response.status}`);
-    }
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`${name}: ${response.status}`);
+    return new Uint8Array(await response.arrayBuffer());
 }
 
 const listing = JSON.parse(new TextDecoder().decode(await fetchBytes("resfiles", `${base}/resfiles`)));
