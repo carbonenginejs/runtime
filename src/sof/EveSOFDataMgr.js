@@ -16,6 +16,8 @@ import { EveSOFDataGeneric } from "./generic/EveSOFDataGeneric.js";
 import { EveSOFDataPattern } from "./pattern/EveSOFDataPattern.js";
 import { EveSOFDataHull } from "./hull/EveSOFDataHull.js";
 import { EveSOFDataFaction } from "./faction/EveSOFDataFaction.js";
+import { EveSOFDataParameter } from "./shared/EveSOFDataParameter.js";
+import { EveSOFDataTexture } from "./shared/EveSOFDataTexture.js";
 
 
 /**
@@ -170,6 +172,7 @@ export class EveSOFDataMgr extends IRoot
     }
 
     this._clear();
+    clearListMaps();
     if (!indexNamed(data.hull, this._hullData, "hull"))
     {
       CcpLog.CCP_LOGERR("Error loading hull data!");
@@ -594,6 +597,7 @@ export class EveSOFDataMgr extends IRoot
   {
     if (!updateNamed(this._hullData, name, value)) return false;
     EveSOFDataHull.clearLocatorSets(value);
+    clearListMaps();
     return true;
   }
 
@@ -610,6 +614,7 @@ export class EveSOFDataMgr extends IRoot
   {
     if (!updateNamed(this._factionData, name, value)) return false;
     EveSOFDataFaction.clearFactionData(value);
+    clearListMaps();
     return true;
   }
 
@@ -623,7 +628,9 @@ export class EveSOFDataMgr extends IRoot
    */
   UpdateRace(name, value)
   {
-    return updateNamed(this._raceData, name, value);
+    if (!updateNamed(this._raceData, name, value)) return false;
+    clearListMaps();
+    return true;
   }
 
   /**
@@ -639,6 +646,7 @@ export class EveSOFDataMgr extends IRoot
   {
     if (!updateNamed(this._materialData, name, value)) return false;
     EveSOFDataMaterial.clearMaterialData(value);
+    clearListMaps();
     return true;
   }
 
@@ -656,6 +664,7 @@ export class EveSOFDataMgr extends IRoot
     if (!value) return false;
     updateNamed(this._patternData, name, value);
     EveSOFDataPattern.clearPatternData(value);
+    clearListMaps();
     return true;
   }
 
@@ -670,7 +679,9 @@ export class EveSOFDataMgr extends IRoot
   UpdateLayout(name, value)
   {
     if (!value) return false;
-    return updateNamed(this._layoutData, name, value);
+    if (!updateNamed(this._layoutData, name, value)) return false;
+    clearListMaps();
+    return true;
   }
 
   /**
@@ -685,6 +696,7 @@ export class EveSOFDataMgr extends IRoot
     if (!value) return false;
     this._genericData = value;
     this._hasGenericData = true;
+    clearListMaps();
     return true;
   }
 
@@ -890,6 +902,14 @@ function projectJsonValue(value, stack = new Set())
 function compareJsonValues(left, right)
 {
   return JSON.stringify(left).localeCompare(JSON.stringify(right));
+}
+
+// Ours: the maps kept for records' parameter and texture lists (EveSOFDataParameter.getMapByName,
+// EveSOFDataTexture.getMapByName). A record given again may have changed any of its lists, so every map goes.
+function clearListMaps()
+{
+  EveSOFDataParameter.clearMaps();
+  EveSOFDataTexture.clearMaps();
 }
 
 function updateNamed(target, name, value)

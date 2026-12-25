@@ -14,6 +14,9 @@ import { IRoot } from "#exposure/IRoot";
 import { type } from "#schema";
 import { vec4 } from "#math/vec4";
 
+/** Ours: each parameter list's map by name (`EveSOFDataParameter.getMapByName`), kept until `clearMaps`. */
+let mapsByList = new WeakMap();
+
 /** Stores a named vector parameter and supports assignment and composition; the typed subclasses flatten to a shader vec4 through `GetValue()`.
  * Native IRoot-only data with a self-only Blue table. Defaults retain native
  * construction; the empty destructor needs no resource or update lifecycle.
@@ -65,20 +68,35 @@ export class EveSOFDataParameter extends IRoot
    * A parameter list as Carbon's data manager keys it, by name, each as its `GetValue()`, a later parameter of a name
    * replacing an earlier one (`parameters[m_name] = GetValue()`, EveSOFDataMgr.cpp:633-637).
    *
-   * Ours: Carbon's data manager copies the list into this map once (LoadHullAreaData); ours reads the record's own list.
-   * Carbon keys the map by BlueSharedString, whose operator< compares pooled string pointers
+   * Ours: Carbon's data manager copies the list into this map once (LoadHullAreaData); ours builds it on the first
+   * request for a list and keeps it until the data manager is given a record (`clearMaps`). Callers read it and never
+   * change it. Carbon keys the map by BlueSharedString, whose operator< compares pooled string pointers
    * (BlueSharedString.h:140-143), so it has no data order; ours sorts by name (localeCompare).
    * @param {ArrayLike<EveSOFDataParameter>} parameters A record's parameter list.
    * @returns {Map<string, number[]>} Each parameter's value by name.
    */
   static getMapByName(parameters)
   {
+    const kept = mapsByList.get(parameters);
+    if (kept !== undefined) return kept;
+
     const result = new Map();
     for (let index = 0; index < parameters.length; index++)
     {
       result.set(parameters[index].name, Array.from(parameters[index].GetValue()));
     }
-    return new Map([ ...result ].sort(([ left ], [ right ]) => left.localeCompare(right)));
+    const sorted = new Map([ ...result ].sort(([ left ], [ right ]) => left.localeCompare(right)));
+    mapsByList.set(parameters, sorted);
+    return sorted;
+  }
+
+  /**
+   * Ours: drops every map `getMapByName` kept. EveSOFDataMgr's SetData and update doors call it, as a record given
+   * again may have changed any of its lists, as Carbon's data manager generates its maps again from the record.
+   */
+  static clearMaps()
+  {
+    mapsByList = new WeakMap();
   }
 
   /**

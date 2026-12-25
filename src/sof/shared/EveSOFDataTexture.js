@@ -4,6 +4,9 @@ import { IRoot } from "#exposure/IRoot";
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOFData_Blue.cpp:752-760
 import { type } from "#schema";
 
+/** Ours: each texture list's map by name (`EveSOFDataTexture.getMapByName`), kept until `clearMaps`. */
+let mapsByList = new WeakMap();
+
 /**
  * Stores a named texture binding and supports assignment and composition.
  * Native IRoot-only data with a self-only Blue table. The authored path is a
@@ -47,17 +50,32 @@ export class EveSOFDataTexture extends IRoot
    * A texture list as Carbon's data manager keys it, by name, a later texture of a name replacing an earlier one
    * (`textures[m_name] = ...`, EveSOFDataMgr.cpp:625-632).
    *
-   * Ours: Carbon's data manager copies the list into this map once (LoadHullAreaData); ours reads the record's own list.
-   * Carbon keys the map by BlueSharedString, whose operator< compares pooled string pointers
+   * Ours: Carbon's data manager copies the list into this map once (LoadHullAreaData); ours builds it on the first
+   * request for a list and keeps it until the data manager is given a record (`clearMaps`). Callers read it and never
+   * change it. Carbon keys the map by BlueSharedString, whose operator< compares pooled string pointers
    * (BlueSharedString.h:140-143), so it has no data order; ours sorts by name (localeCompare).
    * @param {ArrayLike<EveSOFDataTexture>} textures A record's texture list.
    * @returns {Map<string, EveSOFDataTexture>} The textures by name.
    */
   static getMapByName(textures)
   {
+    const kept = mapsByList.get(textures);
+    if (kept !== undefined) return kept;
+
     const result = new Map();
     for (let index = 0; index < textures.length; index++) result.set(textures[index].name, textures[index]);
-    return new Map([ ...result ].sort(([ left ], [ right ]) => left.localeCompare(right)));
+    const sorted = new Map([ ...result ].sort(([ left ], [ right ]) => left.localeCompare(right)));
+    mapsByList.set(textures, sorted);
+    return sorted;
+  }
+
+  /**
+   * Ours: drops every map `getMapByName` kept. EveSOFDataMgr's SetData and update doors call it, as a record given
+   * again may have changed any of its lists.
+   */
+  static clearMaps()
+  {
+    mapsByList = new WeakMap();
   }
 
   /**

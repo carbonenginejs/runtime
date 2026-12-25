@@ -978,6 +978,18 @@ test("SOF manager projections copy authored vectors and per-application layers",
   assert.notEqual(first, second, "each application owns an independent layer record");
 });
 
+test("a list's parameter map is kept until the data manager is given a record", async () => {
+  const { EveSOFDataMgr } = await import("../../../npm/dist/sof/EveSOFDataMgr.js");
+  const manager = new EveSOFDataMgr();
+  const rust = material({ name: "rust", parameters: [{ name: "PaintColor", value: [1, 2, 3, 4] }] });
+  const map = EveSOFDataParameter.getMapByName(rust.parameters);
+  assert.equal(EveSOFDataParameter.getMapByName(rust.parameters), map);
+  // An edited record goes back through its update door, which drops the kept maps.
+  rust.parameters[0].value[0] = 9;
+  assert.equal(manager.UpdateMaterial("rust", rust), true);
+  assert.deepEqual(EveSOFDataParameter.getMapByName(rust.parameters).get("PaintColor"), [9, 2, 3, 4]);
+});
+
 test("SOF manager lists names as keyed and projects one pattern's hull application", async () => {
   const { EveSOFDataMgr } = await import("../../../npm/dist/sof/EveSOFDataMgr.js");
   const model = new EveSOFDataTransform();
