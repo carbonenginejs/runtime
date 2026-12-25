@@ -2,6 +2,7 @@ import { CjsFormat } from "./CjsFormat.js";
 import { asUint8Array } from "./bytes.js";
 import { BitmapDimensions, Cutout, HostBitmap, ImageIOResult, LoadParameters, Metadata } from "#imageio";
 import { IsCompressedFormat, PixelFormat, PixelFormatFromCanonical } from "../consts/pixelFormat.js";
+import { TextureType } from "../consts/textureType.js";
 import { canDecodeBlockSlice, decodeBlockSlice } from "../codecs/bcn/core/bcDecode.js";
 
 /** PixelFormat -> the block decoders' format string (the inverse of PixelFormatFromCanonical). */
@@ -86,15 +87,50 @@ export class CjsImageFormat extends CjsFormat
    * nothing is copied. A consumer that needs a bitmap of its own runs it through the texture pipeline, whose Load
    * step copies its input (Tr2TexturePipelineStepLoad.cpp:14-30).
    *
+   * Given a DDS reader's LoadParameters, the bitmap holds only the mips they keep, as Carbon's DDS handler reads: for a
+   * texture that is not a cube, GetMipLevelRange picks the range, the description loses the skipped mips (width, height
+   * and depth shifted, Tr2DdsHandler.cpp:484-516), and each array element keeps its own chain from the first kept mip
+   * (ReadImagePixels, :844-854).
+   *
+   * @adapted the packet holds every mip, decoded once and possibly shared, so the kept range is taken here and the packet is left as it is: one element is a view of its data, several are copied.
    * @param {object} packet Plain bitmap packet: description and data. Its metadata is not the bitmap's, as Carbon's
    *   HostBitmap holds none; `readMetadata` copies it into the reader's Metadata.
+   * @param {?LoadParameters} [loadParameters=null] A DDS load's parameters; null keeps every mip.
    * @returns {HostBitmap} Bitmap holding the packet's data, with native class identity.
    */
-  static createBitmap(packet)
+  static createBitmap(packet, loadParameters = null)
   {
     const bitmap = new HostBitmap();
     const d = packet.description;
-    if (!bitmap.CreateFromBitmapData(BitmapDimensions.create__AllFields(d.type, d.format, d.width, d.height, d.depth, d.mipCount, d.arraySize), packet.data))
+    let width = d.width, height = d.height, depth = d.depth, mipCount = d.mipCount, data = packet.data;
+    if (loadParameters !== null && d.type !== TextureType.TEX_TYPE_CUBE)
+    {
+      const range = loadParameters.GetMipLevelRange(d.width, d.height, d.mipCount);
+      if (range.skipCount)
+      {
+        const full = BitmapDimensions.create__AllFields(d.type, d.format, d.width, d.height, d.depth, d.mipCount, d.arraySize);
+        let skipBytes = 0, keptBytes = 0;
+        for (let level = 0; level < range.skipCount; level++) skipBytes += full.GetMipSize(level);
+        for (let level = range.skipCount; level < range.skipCount + range.mipCount; level++) keptBytes += full.GetMipSize(level);
+        if (d.arraySize === 1) data = data.subarray(skipBytes, skipBytes + keptBytes);
+        else
+        {
+          const elementBytes = data.length / d.arraySize;
+          const kept = new Uint8Array(keptBytes * d.arraySize); // alloc: the bitmap's own storage, once per load
+          for (let element = 0; element < d.arraySize; element++)
+          {
+            const start = element * elementBytes + skipBytes;
+            kept.set(data.subarray(start, start + keptBytes), element * keptBytes);
+          }
+          data = kept;
+        }
+        width >>= range.skipCount;
+        height >>= range.skipCount;
+        depth = Math.max(1, depth >> range.skipCount);
+        mipCount = range.mipCount;
+      }
+    }
+    if (!bitmap.CreateFromBitmapData(BitmapDimensions.create__AllFields(d.type, d.format, width, height, depth, mipCount, d.arraySize), data))
     {
       throw new TypeError("Invalid bitmap payload.");
     }

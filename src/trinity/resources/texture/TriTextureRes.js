@@ -174,9 +174,11 @@ export class TriTextureRes extends BlueAsyncRes
    *   inferred), with the resource, its path and resMan.
    * @param {Metadata|null} [metadata=null] ImageIO's metadata out, as Carbon's ReadImage takes one (cpp:612); null
    *   reads none.
+   * @param {?LoadParameters} [loadParameters=null] The load's parameters (TriTextureRes.cpp:611); null is the path's
+   *   own, which keep every mip, as Tr2ImageRes::DoLoad's (Tr2ImageRes.cpp:40).
    * @returns {Promise<HostBitmap>} Completed CPU bitmap.
    */
-  static async readImageResource(bytes, context, metadata = null)
+  static async readImageResource(bytes, context, metadata = null, loadParameters = null)
   {
     // Snapshot before decoding: LOAD changes affect later loads, never this one.
     const texture = BeClasses.DynamicCast(context.resource, TriTextureRes);
@@ -187,7 +189,7 @@ export class TriTextureRes extends BlueAsyncRes
       const packet = await context.resMan.ReadFormatOnce(context.resource, DDS_BITMAP_DESCRIPTOR, bytes, {
         ...context, emit: "bitmap"
       });
-      bitmap = CjsImageFormat.createBitmap(packet);
+      bitmap = CjsImageFormat.createBitmap(packet, loadParameters);
       if (metadata !== null) CjsImageFormat.readMetadata(packet, metadata);
     }
     else if (TriTextureRes._isDecodedImage(ImageIO.getImageHandler(ImageIO.getExtension(context.path))))
@@ -212,7 +214,7 @@ export class TriTextureRes extends BlueAsyncRes
     {
       bitmap = new HostBitmap();
       const path = context.path;
-      const result = await ImageIO.readImageAsync(bytes, new LoadParameters(path), bitmap, metadata);
+      const result = await ImageIO.readImageAsync(bytes, loadParameters ?? new LoadParameters(path), bitmap, metadata);
 
       if (!result.IsOk())
       {
@@ -233,13 +235,14 @@ export class TriTextureRes extends BlueAsyncRes
    * @param {BlueAsyncRes} resource The loading resource.
    * @param {Uint8Array|ArrayBuffer} bytes Image bytes.
    * @param {Metadata|null} [metadata=null] ImageIO's metadata out; null reads none.
+   * @param {?LoadParameters} [loadParameters=null] The load's parameters; null keeps every mip.
    * @returns {Promise<HostBitmap>} Completed CPU bitmap.
    */
-  static readImageFor(resource, bytes, metadata = null)
+  static readImageFor(resource, bytes, metadata = null, loadParameters = null)
   {
     const resMan = blueService.resMan;
     return TriTextureRes.readImageResource(bytes, { ...resMan._GetResourceRequest(resource), path: resource.GetPath(), resource, resMan },
-      metadata);
+      metadata, loadParameters);
   }
 
   /**
@@ -467,6 +470,14 @@ export class TriTextureRes extends BlueAsyncRes
   _isTextureLoadDisabled = false;
 
   /**
+   * m_mipLevelMaxCount (TriTextureRes.h:176, the largest uint32 at cpp:140, 255 once Initialize loads a file, cpp:262): the
+   * most mips a load keeps.
+   *
+   * @carbon
+   */
+  _mipLevelMaxCount = 0xffffffff;
+
+  /**
    * m_onTextureChange (OnTextureChangeEvent, TriTextureRes.h:160)
    *
    * @carbon
@@ -522,7 +533,8 @@ export class TriTextureRes extends BlueAsyncRes
     }
     else
     {
-      // cpp:264-266: Tr2Renderer, through TriDevice, as for CreateFromHostBitmap.
+      // cpp:262-266: Tr2Renderer, through TriDevice, as for CreateFromHostBitmap.
+      this._mipLevelMaxCount = 255;
       this._isTextureResizable = TriDevice.Tr2Renderer.isTextureToResize(path);
       this._isTextureLoadDisabled = TriDevice.Tr2Renderer.isTextureLoadDisabled();
       super.Initialize(path, ext);
@@ -953,7 +965,9 @@ export class TriTextureRes extends BlueAsyncRes
   {
     if (this._isTextureLoadDisabled) return BlueAsyncRes.LoadingResult.LR_FAILED;
     const attempt = blueService.resMan._GetResourceLoad(this);
-    const value = await TriTextureRes.readImageFor(this, this._dataStream.data, this._metadata);
+    // cpp:610-611: Carbon also adds m_requestedLoadMip, the texture LOD manager's request, which is not ported.
+    const parameters = new LoadParameters(this.path, this.ComputeMipSkipCount(), this._mipLevelMaxCount);
+    const value = await TriTextureRes.readImageFor(this, this._dataStream.data, this._metadata, parameters);
     blueService.resMan._AssertResourceLoad(this, attempt);
     const bitmap = BeClasses.DynamicCast(value, HostBitmap);
     if (!bitmap) throw resourcePayloadError("TriTextureRes", "Expected an ImageIO::HostBitmap.", "bitmap");
