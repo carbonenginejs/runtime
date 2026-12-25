@@ -1729,6 +1729,25 @@ export class DictReader extends IRoot
   {
     return IRootReaderBase.prototype._HandlePropertySharedStringW.call(this, holder, key, entry);
   }
+
+  /**
+   * IRootReaderBase's (ours): the rest of HandleAttribute for a member whose handler reads objects.
+   *
+   * @adapted as IRootReaderBase's: a generator, as JavaScript has no stackful coroutines
+   * @param {Function} handler The row type's handler, a generator.
+   * @param {string} attributeName The attribute's name.
+   * @param {object} holder The member's holder.
+   * @param {string|number} key The member's key in it.
+   * @param {object} entry The member's row.
+   * @param {object|null} notify The object's INotify, or null.
+   * @returns {Generator<undefined, void>} The member's read.
+   * @throws {IRootReaderException} When the handler fails.
+   * @delegates IRootReaderBase#_HandleObjectAttribute
+   */
+  _HandleObjectAttribute(handler, attributeName, holder, key, entry, notify)
+  {
+    return IRootReaderBase.prototype._HandleObjectAttribute.call(this, handler, attributeName, holder, key, entry, notify);
+  }
 }
 
 // Explicit registration keeps the public Blue source importable without a decorator transform (DictReader_Blue.cpp:50-84).

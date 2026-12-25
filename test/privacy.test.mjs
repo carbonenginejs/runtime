@@ -118,7 +118,7 @@ test("with the private documentation checked out beside it, a page's name is a h
     {
         for (const [ dir, files ] of [
             [ docs, { ["inter" + "nal/decisions/hidden" + "-page.md"]: "x", "plain.md": "x", "public/open-page.md": "x", "shared-name.md": "x", "dotted-v1.2.md": "x" } ],
-            [ pkg, { "docs/shared-name.md": "x", "package.json": '{"type":"module"}' } ]
+            [ pkg, { ["docs/" + "shared-name.md"]: "x", "package.json": '{"type":"module"}' } ]
         ])
         {
             for (const [ name, text ] of Object.entries(files))

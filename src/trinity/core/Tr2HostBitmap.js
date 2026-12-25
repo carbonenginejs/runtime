@@ -1769,6 +1769,20 @@ export class Tr2HostBitmap extends IRoot
   }
 
   /**
+   * HostBitmap's (ours): takes a description and the bytes already decoded for it, keeping the bytes as the
+   * bitmap's storage.
+   *
+   * @param {BitmapDimensions} dimensions Description to copy.
+   * @param {Uint8Array} data Bytes for the whole description; the bitmap keeps this array.
+   * @returns {boolean} Whether it was created.
+   * @delegates HostBitmap#CreateFromBitmapData
+   */
+  CreateFromBitmapData(dimensions, data)
+  {
+    return HostBitmap.prototype.CreateFromBitmapData.call(this, dimensions, data);
+  }
+
+  /**
    * The pitch of mip 0 in bytes; for a compressed format, the bytes in one row of blocks.
    *
    * Carbon: ImageIO::HostBitmap::GetPitch (imageio/include/HostBitmap.h:32; HostBitmap.cpp:477-489).
