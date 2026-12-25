@@ -29,7 +29,12 @@ import { ITriScalarFunction } from "#blue";
     [ be.ATTR, "expressionInputs", be.READ | be.PERSIST ],
     [ be.ATTR, "attributeModifiers", be.READ | be.PERSIST | be.NOTIFY ],
     [ be.ATTR, "finalAttributeMultiplier", be.READ ]
-  ]
+  ],
+  ui: {
+    finalAttributeMultiplier: {
+      group: "AttributeModifierBlending"
+    }
+  }
 })
 @meta.ui({
   icon: "square-root-variable",

@@ -254,7 +254,12 @@ const PS_CUSTOM_DATA = RawData.FieldOffset("EveSpaceObjectPSData", "customData")
     [ be.METHOD, "GetTransformedLocatorsFromSet" ],
     [ meta.ATTR, "spaceObjectShipData", meta.READ ],
     [ meta.ATTR, "worldVelocity", meta.READ ]
-  ]
+  ],
+  ui: {
+    meshLod: {
+      hidden: true
+    }
+  }
 })
 export class EveSpaceObject2 extends IInitialize
 {

@@ -30,7 +30,7 @@ import { Tr2RenderContext_GetMainThreadRenderContext } from "../context/Tr2Rende
 // DEVICE RESIDENCY. Creating, sampling or rendering into the surface is a use and
 // renews it (KeepAlive). An idle surface is released by the device sweep; the next
 // use registers it again and the device tick recreates it.
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { Tr2Event } from "../Tr2Event.js";
 import { ConvertDepthStencilFormat, DepthStencilFormat, ExFlag, Tr2GpuUsage } from "#consts/render-context";
 import { BitmapDimensions as Tr2BitmapDimensions } from "#imageio";
@@ -165,6 +165,9 @@ export class Tr2DepthStencil extends ITr2TextureProvider
    * @param {object} [renderContext] The context to create through.
    * @returns {boolean} Whether the surface was created.
    */
+  @meta.ui({
+    deprecated: true
+  })
   Create(width, height, format, msaaType = 1, msaaQuality = 0, flags = ExFlag.EX_NONE, renderContext = null)
   {
     let gpuUsage = Tr2GpuUsage.DEPTH_STENCIL | Tr2GpuUsage.SHADER_RESOURCE;

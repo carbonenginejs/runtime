@@ -7,7 +7,7 @@ import { INotify } from "#exposure/interfaces/INotify";
 //   trinity/trinity/Eve/SpaceObject/Children/Behaviors/FollowASpline.cpp
 // Hand-maintained from Carbon source, promoted out of generated intake.
 import { IBehavior } from "./IBehavior.js";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { Formation } from "./Formation.js";
 import { SplineTunnelGroup } from "./tunnels/SplineTunnelGroup.js";
 import { mat4 } from "#math/mat4";
@@ -374,6 +374,10 @@ export class FollowASpline extends IBehavior
    *
    * @implemented
    */
+  @meta.ui({
+    icon: "far-bomb",
+    placement: "TOOLBAR"
+  })
   UpdateTunnelRegistry()
   {
     this.privateTunnels.length = 0;

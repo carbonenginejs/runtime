@@ -3,7 +3,7 @@
 // Source: trinity/trinity/Curves/TriCurveSet_Blue.cpp
 import { exposure as be } from "#be";
 import * as CcpLog from "#logging";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { BlueScriptCallback, IInitialize, ISimTimeRebaseNotify, blue, BlueClasses, BlueList, CcpTime } from "#blue";
 import { ITriFunction } from "../../blue/interfaces/ITriFunction.js";
 import { ITriCurveLength } from "../../blue/interfaces/ITriCurveLength.js";
@@ -290,6 +290,10 @@ export class TriCurveSet extends IInitialize
    * @implemented
    * @returns {void}
    */
+  @meta.ui({
+    icon: "timeline/play.png",
+    favorite: true
+  })
   Play()
   {
     this.PlayFrom(0);
@@ -345,6 +349,10 @@ export class TriCurveSet extends IInitialize
    * @implemented
    * @returns {void}
    */
+  @meta.ui({
+    icon: "timeline/stop.png",
+    favorite: true
+  })
   Stop()
   {
     this.isPlaying = false;

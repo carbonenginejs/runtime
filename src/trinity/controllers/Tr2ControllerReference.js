@@ -179,6 +179,10 @@ export class Tr2ControllerReference extends ITr2Controller
    * @adapted retain start intent until the asynchronous load is linked.
    * @returns {void}
    */
+  @meta.ui({
+    icon: "timeline/play.png",
+    favorite: true
+  })
   Start()
   {
     this._isActive = true;
@@ -191,6 +195,10 @@ export class Tr2ControllerReference extends ITr2Controller
    * @adapted cancel pending start intent before the asynchronous load completes.
    * @returns {void}
    */
+  @meta.ui({
+    icon: "timeline/stop.png",
+    favorite: true
+  })
   Stop()
   {
     this._isActive = false;

@@ -286,6 +286,9 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    *
    * @implemented
    */
+  @meta.ui({
+    placement: "TOOLBAR"
+  })
   RestartDistribution()
   {
     this.placementData.Clear();
@@ -409,6 +412,9 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    * @implemented
    * @param {number} [howMany=1] How many entities to spawn; truncated and capped by the free placement count.
    */
+  @meta.ui({
+    placement: "TOOLBAR"
+  })
   AddEntities(howMany = 1)
   {
     if (this.freePlacements < 1 || this._initialPlacements.length === 0)

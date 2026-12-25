@@ -22,7 +22,15 @@ import { meta } from "#schema";
     [ be.ATTR, "value", be.READWRITE | be.PERSIST ],
     [ be.METHOD, "Used", be.WRAP ],
     [ be.METHOD, "SetValueToDefault", be.WRAP ]
-  ]
+  ],
+  ui: {
+    value: {
+      widget: "filepath"
+    },
+    SetValueToDefault: {
+      placement: ""
+    }
+  }
 })
 @meta.ui({
   icon: "fal-paragraph",

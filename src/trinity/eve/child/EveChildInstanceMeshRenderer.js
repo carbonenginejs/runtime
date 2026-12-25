@@ -387,6 +387,9 @@ export class EveChildInstanceMeshRenderer extends EveChildMesh
    *
    * @implemented
    */
+  @meta.ui({
+    placement: "TOOLBAR"
+  })
   RefreshStaticGeometry()
   {
     this._refreshStaticGeometry = true;

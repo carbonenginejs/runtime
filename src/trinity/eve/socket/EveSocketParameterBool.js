@@ -92,6 +92,9 @@ export class EveSocketParameterBool extends EveSocketParameterBindingBase
    *
    * @implemented
    */
+  @meta.ui({
+    placement: ""
+  })
   SetValueToDefault()
   {
     this.value = this._defaults.length ? this._defaults[0] : false;

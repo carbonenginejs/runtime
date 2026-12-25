@@ -43,7 +43,28 @@ import { Tr2PointLight } from "./Tr2PointLight.js";
     [ be.ATTR, "scaleBrightness", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "lightProfilePath", be.READWRITE | be.PERSIST | be.NOTIFY ],
     [ be.ATTR, "lightProfile", be.READ ]
-  ]
+  ],
+  ui: {
+    noiseAmplitude: {
+      group: "Noise"
+    },
+    noiseFrequency: {
+      group: "Noise"
+    },
+    noiseOctaves: {
+      group: "Noise"
+    },
+    color: {
+      srgb: false
+    },
+    lightProfilePath: {
+      widget: "filepath",
+      fileFilter: "ies"
+    },
+    boneIndex: {
+      widget: "boneindex"
+    }
+  }
 })
 export class Tr2TexturedPointLight extends Tr2PointLight
 {

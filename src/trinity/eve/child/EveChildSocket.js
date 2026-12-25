@@ -177,6 +177,9 @@ export class EveChildSocket extends EveSpaceObjectChild
    * @param {string} name Controller event name, passed to the plug; queued while it loads.
    * @adapted kept for the plug while it loads: Carbon's load returns before anyone can call, ours does not.
    */
+  @meta.ui({
+    hidden: true
+  })
   HandleControllerEvent(name)
   {
     if (this._pendingPlugCalls) this._pendingPlugCalls.push(plug => plug.HandleControllerEvent(name));
@@ -307,6 +310,10 @@ export class EveChildSocket extends EveSpaceObjectChild
    * @returns {void}
    * @carbon
    */
+  @meta.ui({
+    icon: "far-sync",
+    placement: ""
+  })
   BindParameters()
   {
     if (this.plug)
@@ -552,6 +559,9 @@ export class EveChildSocket extends EveSpaceObjectChild
    * @param {number} value Controller variable value; queued while the plug loads.
    * @adapted kept for the plug while it loads: Carbon's load returns before anyone can call, ours does not.
    */
+  @meta.ui({
+    hidden: true
+  })
   SetControllerVariable(name, value)
   {
     if (this._pendingPlugCalls) this._pendingPlugCalls.push(plug => plug.SetControllerVariable(name, value));
@@ -563,6 +573,9 @@ export class EveChildSocket extends EveSpaceObjectChild
    *
    * @adapted kept for the plug while it loads: Carbon's load returns before anyone can call, ours does not.
    */
+  @meta.ui({
+    hidden: true
+  })
   StartControllers()
   {
     if (this._pendingPlugCalls) this._pendingPlugCalls.push(plug => plug.StartControllers());
@@ -1063,6 +1076,9 @@ export class EveChildSocket extends EveSpaceObjectChild
    * @delegates EveChildTransform#RebuildLocalTransform
    * @carbon
    */
+  @meta.ui({
+    hidden: true
+  })
   RebuildLocalTransform()
   {
     return EveChildTransform.prototype.RebuildLocalTransform.call(this);

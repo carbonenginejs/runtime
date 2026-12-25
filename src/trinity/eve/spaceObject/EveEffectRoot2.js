@@ -20,7 +20,7 @@ import { quat } from "#math/quat";
 import { sph3 } from "#math/sph3";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { IsMatch, BlueList } from "#blue";
 import { ITr2LightOwner } from "../lights/ITr2LightOwner.js";
 import { IShaderConfigurer } from "../../shader/IShaderConfigurer.js";
@@ -966,6 +966,10 @@ export class EveEffectRoot2 extends IWorldPosition
    *
    * @implemented
    */
+  @meta.ui({
+    icon: "timeline/play.png",
+    favorite: true
+  })
   Start()
   {
     for (const curveSet of this.curveSets) curveSet.Play();
@@ -981,6 +985,10 @@ export class EveEffectRoot2 extends IWorldPosition
    *
    * @implemented
    */
+  @meta.ui({
+    icon: "timeline/stop.png",
+    favorite: true
+  })
   Stop()
   {
     for (const curveSet of this.curveSets) curveSet.Stop();

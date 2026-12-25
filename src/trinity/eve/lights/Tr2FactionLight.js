@@ -70,7 +70,13 @@ const TRI_2PI = Math.fround(6.283185307);
     [ be.ATTR, "lightProfilePath", be.READWRITE | be.PERSIST | be.NOTIFY ],
     [ be.ATTR, "lightProfile", be.READ ],
     [ meta.ATTR, "color", meta.NOTIFY | meta.PERSIST ]
-  ]
+  ],
+  ui: {
+    lightProfilePath: {
+      widget: "filepath",
+      fileFilter: "ies"
+    }
+  }
 })
 // Tr2Light's members, mapped by the subclass as Carbon does (Tr2FactionLight_Blue.cpp:17, :45, :47-54).
 export class Tr2FactionLight extends Tr2Light

@@ -31,7 +31,31 @@ import { EveSmartLightAttributeModifierBucket } from "./EveSmartLightAttributeMo
     [ be.ATTR, "finalAttributeMultiplier", be.READ ],
     // Content compatibility extension, absent from public Carbon; the field is the base's no-op crossFadeCurve.
     [ be.ATTR, "crossFadeCurve", be.READWRITE | be.PERSIST ]
-  ]
+  ],
+  ui: {
+    activationValue: {
+      group: "AttributeModifierBlending"
+    },
+    crossFadeDuration: {
+      group: "AttributeModifierBlending",
+      min: 0,
+      max: 20
+    },
+    crossFadeIntensity: {
+      group: "AttributeModifierBlending",
+      min: 0.1,
+      max: 10
+    },
+    attributeMultiplier: {
+      group: "AttributeModifierBlending"
+    },
+    finalAttributeMultiplier: {
+      group: "AttributeModifierBlending"
+    },
+    active: {
+      group: "AttributeModifierBlending"
+    }
+  }
 })
 @meta.ui({
   icon: "computer-classic",

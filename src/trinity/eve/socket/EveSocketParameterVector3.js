@@ -97,6 +97,9 @@ export class EveSocketParameterVector3 extends EveSocketParameterBindingBase
    *
    * @implemented
    */
+  @meta.ui({
+    placement: ""
+  })
   SetValueToDefault()
   {
     if (this._defaults.length)

@@ -1009,6 +1009,10 @@ export class EveTurretSet extends IInitialize
    *
    * @implemented
    */
+  @meta.ui({
+    icon: "fa-bed",
+    placement: "TOOLBAR"
+  })
   EnterStateDeactive()
   {
     switch (this.state)
@@ -1046,6 +1050,10 @@ export class EveTurretSet extends IInitialize
    *   does not broadcast. JS retains its Boolean success return for the native void method.
    * @returns {boolean|undefined} False when SetupFiringState fails; true when a looping effect keeps firing; otherwise nothing.
    */
+  @meta.ui({
+    icon: "fa-fire-alt",
+    placement: "TOOLBAR"
+  })
   EnterStateFiring()
   {
     if (!this.SetupFiringState()) return false;
@@ -1074,6 +1082,10 @@ export class EveTurretSet extends IInitialize
    *
    * @implemented
    */
+  @meta.ui({
+    icon: "fa-male",
+    placement: "TOOLBAR"
+  })
   EnterStateIdle()
   {
     if (!this.isOnline) return;
@@ -1111,6 +1123,10 @@ export class EveTurretSet extends IInitialize
    *
    * @adapted Animation calls are forwarded to hydrated turret/controller objects without Carbon's Granny controller.
    */
+  @meta.ui({
+    icon: "fa-sync",
+    placement: "TOOLBAR"
+  })
   EnterStateReloading()
   {
     if (this.state === EveTurretSet.State.STATE_TARGETING || this.state === EveTurretSet.State.STATE_FIRING)
@@ -1133,6 +1149,10 @@ export class EveTurretSet extends IInitialize
    *
    * @implemented
    */
+  @meta.ui({
+    icon: "fa-crosshairs",
+    placement: "TOOLBAR"
+  })
   EnterStateTargeting()
   {
     if (!this.isOnline) return;

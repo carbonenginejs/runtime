@@ -9,7 +9,7 @@ import { EveEntity } from "../EveEntity.js";
 import { INotify } from "#exposure/interfaces/INotify";
 import { IEveSpaceObjectChild } from "./IEveSpaceObjectChild.js";
 import { EveSpaceObjectChild } from "./EveSpaceObjectChild.js";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { BLUELISTEVENT } from "#consts/blue";
 import { BehaviorGroup } from "./behaviors/BehaviorGroup.js";
 import { SplineTunnelGroup } from "./behaviors/tunnels/SplineTunnelGroup.js";
@@ -1067,6 +1067,9 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
    * @returns {Array<Array<number>>} Usage and usage-index pairs of the instance vertex elements.
    * @adapted returns Carbon's numeric Tr2VertexDefinition usage/index pairs rather than a renderer declaration.
    */
+  @meta.ui({
+    hidden: true
+  })
   GetVertexElementAddedThroughCode()
   {
     return [[5, 8], [5, 9], [5, 10], [5, 11], [5, 12], [5, 13]];

@@ -26,7 +26,12 @@ import { EveSOFDataHullLightSetItem } from "./EveSOFDataHullLightSetItem.js";
     [ be.ATTR, "noiseFrequency", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "noiseOctaves", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "texturePath", be.READWRITE | be.PERSIST ]
-  ]
+  ],
+  ui: {
+    boneIndex: {
+      widget: "boneindex"
+    }
+  }
 })
 export class EveSOFDataHullLightSetTexturedPointLight extends EveSOFDataHullLightSetItem
 {

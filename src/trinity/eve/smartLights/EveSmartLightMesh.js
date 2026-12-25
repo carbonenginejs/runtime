@@ -413,6 +413,9 @@ export class EveSmartLightMesh extends EveChildInstanceMeshRenderer
    * @adapted The inherited Carbon method is exposed on this derived Blue class; JS also arms
    *   the derived distribution path's explicit deferred-work latch.
    */
+  @meta.ui({
+    placement: "TOOLBAR"
+  })
   RefreshStaticGeometry()
   {
     super.RefreshStaticGeometry();

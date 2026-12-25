@@ -5,7 +5,7 @@ import { exposure as be } from "#be";
 import { INotify } from "#exposure/interfaces/INotify";
 //   trinity/trinity/Eve/SpaceObject/Children/Behaviors/SplineTunnelGroup.cpp
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { mat4 } from "#math/mat4";
 import { vec3 } from "#math/vec3";
 import { ITr2DebugRenderer2 } from "../../../../../blue/interfaces/ITr2DebugRenderer2.js";
@@ -142,6 +142,10 @@ export class SplineTunnelGroup extends IListNotify
    * @returns {Array} The rebuilt tunnel records.
    * @adapted the tunnels are returned.
    */
+  @meta.ui({
+    icon: "far-bomb",
+    placement: "TOOLBAR"
+  })
   CreateSplineTunnels()
   {
     this.tunnels.length = 0;

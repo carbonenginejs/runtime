@@ -23,7 +23,7 @@ import { Tr2TextureAL } from "../../../trinityal/Tr2TextureAL/index.js";
 //
 // The `@be.mapAttribute(be.READ)` properties are the Blue READ projection, refreshed wherever
 // the texture changes.
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { Tr2Event } from "../Tr2Event.js";
 import { ExFlag, PixelFormat, TextureType, Tr2CpuUsage, Tr2GpuUsage } from "#consts/render-context";
 import { ALResult } from "#trinityal";
@@ -176,6 +176,12 @@ export class Tr2RenderTarget extends ITr2TextureProvider
    * @returns {number} An `ALResult`: `E_INVALIDARG` when attached, `E_FAIL` when creation fails.
    * @implemented
    */
+  @meta.ui({
+    deprecated: true
+  })
+  @meta.ui({
+    deprecated: true
+  })
   Create(width, height, mipLevelCount, format, msaaType = 1, msaaQuality = 0, flags = ExFlag.EX_NONE, type = TextureType.TEX_TYPE_2D, renderContext = Tr2RenderContext_GetMainThreadRenderContext())
   {
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "Tr2RenderTarget::Create");

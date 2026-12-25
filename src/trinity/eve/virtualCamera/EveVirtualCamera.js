@@ -349,6 +349,10 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    *
    * @implemented
    */
+  @meta.ui({
+    icon: "far-play",
+    placement: "BOTH"
+  })
   Play()
   {
     this.running = true;
@@ -360,6 +364,10 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    *
    * @implemented
    */
+  @meta.ui({
+    icon: "far-pause",
+    placement: "BOTH"
+  })
   Pause()
   {
     this.running = false;
@@ -370,6 +378,10 @@ export class EveVirtualCamera extends ITr2DebugRenderable
    *
    * @implemented
    */
+  @meta.ui({
+    icon: "far-stop",
+    placement: "BOTH"
+  })
   Stop()
   {
     this.Reset();

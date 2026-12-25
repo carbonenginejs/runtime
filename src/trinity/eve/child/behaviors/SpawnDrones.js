@@ -257,6 +257,10 @@ export class SpawnDrones extends IBehavior
    *
    * @implemented
    */
+  @meta.ui({
+    icon: "far-bomb",
+    placement: "TOOLBAR"
+  })
   GridToggleReset()
   {
     this.regenerateDrones = true;

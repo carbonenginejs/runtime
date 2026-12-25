@@ -376,6 +376,10 @@ export class EveChildEffectPropagator extends EveChildContainer
    *
    * @implemented
    */
+  @meta.ui({
+    icon: "timeline/stop.png",
+    favorite: true
+  })
   Stop()
   {
     this.isPlaying = false;

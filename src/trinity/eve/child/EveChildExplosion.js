@@ -4,7 +4,7 @@ import { random as carbonRandom } from "#math/random";
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildExplosion.h
 //   trinity/trinity/Eve/SpaceObject/Children/EveChildExplosion.cpp
 // Hand-maintained from Carbon source, promoted out of generated intake.
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { ClassInfo } from "#exposure/ClassInfo";
 import { EDITFLAGS, VARTYPE } from "#consts/blue";
 import { blue, ICopier } from "#blue";
@@ -275,6 +275,10 @@ export class EveChildExplosion extends EveChildContainer
    *
    * @implemented
    */
+  @meta.ui({
+    icon: "timeline/play.png",
+    favorite: true
+  })
   Play()
   {
     this.Stop();
@@ -302,6 +306,10 @@ export class EveChildExplosion extends EveChildContainer
    *
    * @implemented
    */
+  @meta.ui({
+    icon: "timeline/stop.png",
+    favorite: true
+  })
   Stop()
   {
     if (this.IsInRegistry())

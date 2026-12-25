@@ -522,6 +522,10 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
    *
    * @implemented
    */
+  @meta.ui({
+    icon: "timeline/refreshrandom.png",
+    favorite: true
+  })
   ResetRandomConstant()
   {
     this.randomConstant = carbonRandom.triFloatRandom01();

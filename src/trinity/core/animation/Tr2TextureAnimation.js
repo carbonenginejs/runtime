@@ -273,6 +273,9 @@ export class Tr2TextureAnimation extends IInitialize
    * @adapted Promises replace native worker tasks.
    * @returns {void}
    */
+  @meta.ui({
+    favorite: true
+  })
   RestartAnimation()
   {
     if (this._restartState === Tr2TextureAnimation.RestartState.NotRestarting)

@@ -194,6 +194,10 @@ export class SeekTarget extends IBehavior
    *
    * @implemented
    */
+  @meta.ui({
+    icon: "fa-map-pin",
+    placement: "TOOLBAR"
+  })
   AddLocatorSet()
   {
     const locatorSet = new EveLocatorSets();

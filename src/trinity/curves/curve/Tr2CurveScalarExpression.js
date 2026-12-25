@@ -350,6 +350,10 @@ export class Tr2CurveScalarExpression extends ITriScalarFunction
    *
    * @implemented
    */
+  @meta.ui({
+    icon: "timeline/refreshrandom.png",
+    favorite: true
+  })
   ResetRandomConstant()
   {
     this.randomConstant = carbonRandom.triFloatRandom01();

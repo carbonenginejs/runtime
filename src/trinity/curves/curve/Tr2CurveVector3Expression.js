@@ -522,6 +522,10 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    *
    * @implemented
    */
+  @meta.ui({
+    icon: "timeline/refreshrandom.png",
+    favorite: true
+  })
   ResetRandomConstant()
   {
     this.randomConstant = carbonRandom.triFloatRandom01();

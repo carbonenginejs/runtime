@@ -733,6 +733,9 @@ export class EveChildRef extends EveSpaceObjectChild
    * @param {number} value Controller variable value; queued while the child loads.
    * @adapted kept for the child while it loads: Carbon's load returns before anyone can call, ours does not.
    */
+  @meta.ui({
+    hidden: true
+  })
   SetControllerVariable(name, value)
   {
     if (this._pendingChildCalls !== null)
@@ -749,6 +752,9 @@ export class EveChildRef extends EveSpaceObjectChild
    * @param {string} name Controller event name, passed to the referenced child; queued while it loads.
    * @adapted kept for the child while it loads: Carbon's load returns before anyone can call, ours does not.
    */
+  @meta.ui({
+    hidden: true
+  })
   HandleControllerEvent(name)
   {
     if (this._pendingChildCalls !== null)
@@ -782,6 +788,9 @@ export class EveChildRef extends EveSpaceObjectChild
    *
    * @adapted kept for the child while it loads: Carbon's load returns before anyone can call, ours does not.
    */
+  @meta.ui({
+    hidden: true
+  })
   StartControllers()
   {
     if (this._pendingChildCalls !== null)

@@ -164,6 +164,9 @@ export class EveSocketParameterString extends IEveSocketParameter
    *
    * @implemented
    */
+  @meta.ui({
+    placement: ""
+  })
   SetValueToDefault()
   {
     if (this.defaults.length) this.value = this.defaults[0];

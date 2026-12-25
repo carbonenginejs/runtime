@@ -1358,5 +1358,10 @@ be.define({
         [ be.ATTR, "onSetMarkedTextIME_MacOS", be.READWRITE ],
         [ be.ATTR, "imeState_MacOS", be.READWRITE ],
         [ be.ATTR, "onKeyboardLayoutChange_MacOS", be.READWRITE ]
-    ]
+    ],
+    ui: {
+        IsActive: {
+            deprecated: "use HasFocus"
+        }
+    }
 })(Tr2MainWindow);

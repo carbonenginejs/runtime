@@ -36,7 +36,15 @@ import { Tr2Renderer } from "../../../core/Tr2Renderer.js";
     [ be.ATTR, "overwriteObjectDirection", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "positionOverwrite", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "angleOverwrite", be.READWRITE | be.PERSIST ]
-  ]
+  ],
+  ui: {
+    attributeMultiplier: {
+      group: "AttributeModifierBlending"
+    },
+    finalAttributeMultiplier: {
+      group: "AttributeModifierBlending"
+    }
+  }
 })
 @meta.ui({
   icon: "video",

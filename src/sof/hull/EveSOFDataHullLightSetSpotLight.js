@@ -29,7 +29,12 @@ import { EveSOFDataHullLightSetItem } from "./EveSOFDataHullLightSetItem.js";
     [ be.ATTR, "noiseAmplitude", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "noiseFrequency", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "noiseOctaves", be.READWRITE | be.PERSIST ]
-  ]
+  ],
+  ui: {
+    boneIndex: {
+      widget: "boneindex"
+    }
+  }
 })
 export class EveSOFDataHullLightSetSpotLight extends EveSOFDataHullLightSetItem
 {

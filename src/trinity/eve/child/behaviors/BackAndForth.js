@@ -5,7 +5,7 @@ import { random as carbonRandom } from "#math/random";
 //   trinity/trinity/Eve/SpaceObject/Children/Behaviors/BackAndForth.cpp
 // Hand-maintained from Carbon source, promoted out of generated intake.
 import { IBehavior } from "./IBehavior.js";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { blue, BlueList } from "#blue";
 import { LocatorType } from "./enums.js";
 import { quat } from "#math/quat";
@@ -540,6 +540,10 @@ export class BackAndForth extends IBehavior
    *
    * @implemented
    */
+  @meta.ui({
+    icon: "fa-map-pin",
+    placement: "TOOLBAR"
+  })
   AddLocatorSet()
   {
     const seek = new EveLocatorSets();

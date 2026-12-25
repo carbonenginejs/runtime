@@ -89,6 +89,10 @@ export class EveProceduralMethodCycling extends IEveProceduralSelectionMethod
    * @returns {boolean} False when there are no parameters, otherwise true.
    * @implemented
    */
+  @meta.ui({
+    icon: "fa-arrows-spin",
+    placement: "TOOLBAR"
+  })
   SelectParameter()
   {
     const count = this.parameters.length;

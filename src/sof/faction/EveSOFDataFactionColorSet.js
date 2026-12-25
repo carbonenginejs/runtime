@@ -63,7 +63,141 @@ import { vec4 } from "#math/vec4";
     [ be.ATTR_INDEX, "PrimaryAttackFX", be.READWRITE | be.PERSIST, ColorType.TYPE_PRIMARY_ATTACK_FX, "colors" ],
     [ be.ATTR_INDEX, "PrimarySiegeFX", be.READWRITE | be.PERSIST, ColorType.TYPE_PRIMARY_SIEGE_FX, "colors" ],
     [ be.ATTR_INDEX, "PrimaryDockedFX", be.READWRITE | be.PERSIST, ColorType.TYPE_PRIMARY_DOCKED_FX, "colors" ]
-  ]
+  ],
+  ui: {
+    Killmark: {
+      group: "Decal Glow Colors"
+    },
+    PrimaryForcefield: {
+      group: "Forcefield Colors"
+    },
+    SecondaryForcefield: {
+      group: "Forcefield Colors"
+    },
+    PrimaryFx: {
+      group: "FX Colors"
+    },
+    SecondaryFx: {
+      group: "FX Colors"
+    },
+    PrimaryWarpFx: {
+      group: "FX Colors"
+    },
+    PrimaryAttackFX: {
+      group: "FX Colors"
+    },
+    PrimarySiegeFX: {
+      group: "FX Colors"
+    },
+    PrimaryDockedFX: {
+      group: "FX Colors"
+    },
+    Primary: {
+      group: "Glow Colors"
+    },
+    Secondary: {
+      group: "Glow Colors"
+    },
+    Tertiary: {
+      group: "Glow Colors"
+    },
+    Black: {
+      group: "Glow Colors"
+    },
+    White: {
+      group: "Glow Colors"
+    },
+    Yellow: {
+      group: "Glow Colors"
+    },
+    Orange: {
+      group: "Glow Colors"
+    },
+    Red: {
+      group: "Glow Colors"
+    },
+    Blue: {
+      group: "Glow Colors"
+    },
+    Green: {
+      group: "Glow Colors"
+    },
+    Cyan: {
+      group: "Glow Colors"
+    },
+    Fire: {
+      group: "Glow Colors"
+    },
+    PrimaryHologram: {
+      group: "Hologram Colors"
+    },
+    SecondaryHologram: {
+      group: "Hologram Colors"
+    },
+    TertiaryHologram: {
+      group: "Hologram Colors"
+    },
+    PrimaryLight: {
+      group: "Light Colors"
+    },
+    SecondaryLight: {
+      group: "Light Colors"
+    },
+    TertiaryLight: {
+      group: "Light Colors"
+    },
+    WhiteLight: {
+      group: "Light Colors"
+    },
+    Hull: {
+      group: "Material Glow Colors"
+    },
+    Glass: {
+      group: "Material Glow Colors"
+    },
+    Reactor: {
+      group: "Material Glow Colors"
+    },
+    Darkhull: {
+      group: "Material Glow Colors"
+    },
+    Booster: {
+      group: "Material Glow Colors"
+    },
+    PrimaryBanner: {
+      group: "Planeset Colors"
+    },
+    PrimaryBillboard: {
+      group: "Planeset Colors"
+    },
+    PrimarySpotlight: {
+      group: "Spotlight Colors"
+    },
+    SecondarySpotlight: {
+      group: "Spotlight Colors"
+    },
+    TertiarySpotlight: {
+      group: "Spotlight Colors"
+    },
+    State0: {
+      group: "State Colors"
+    },
+    State1: {
+      group: "State Colors"
+    },
+    State2: {
+      group: "State Colors"
+    },
+    State3: {
+      group: "State Colors"
+    },
+    StateVulnerable: {
+      group: "State Colors"
+    },
+    StateInvulnerable: {
+      group: "State Colors"
+    }
+  }
 })
 export class EveSOFDataFactionColorSet extends IRoot
 {

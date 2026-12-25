@@ -2,7 +2,7 @@
 // Source: trinity/trinity/Controllers/Tr2TimelineController.cpp
 import { exposure as be } from "#be";
 import * as CcpLog from "#logging";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { blue, CcpTime, ISimTimeRebaseNotify, BlueList } from "#blue";
 import { EveThrottleable } from "../../eve/EveThrottleable.js";
 import { ITr2Controller, ITr2ActionController } from "../ITr2Controller/index.js";
@@ -285,6 +285,10 @@ export class Tr2TimelineController extends ITr2ActionController
    *
    * @adapted no ScopedBlockTrap or controller mutex; JavaScript runs actions on one thread.
    */
+  @meta.ui({
+    icon: "timeline/play.png",
+    favorite: true
+  })
   Start()
   {
     if (this.isPlaying)
@@ -310,6 +314,10 @@ export class Tr2TimelineController extends ITr2ActionController
    *
    * @adapted no controller mutex; JavaScript runs actions on one thread.
    */
+  @meta.ui({
+    icon: "timeline/stop.png",
+    favorite: true
+  })
   Stop()
   {
     if (!this.isPlaying)

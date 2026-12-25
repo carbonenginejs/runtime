@@ -6,7 +6,7 @@ import { exposure as be } from "#be";
 import { ITr2PoseModifier } from "../../core/animation/ITr2PoseModifier.js";
 import { mat4 } from "#math/mat4";
 import { vec3 } from "#math/vec3";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { IsMatch, blue, BlueClasses } from "#blue";
 import { TriBatchType } from "#consts/graphics";
 import { EveChildMesh } from "./EveChildMesh.js";
@@ -763,6 +763,10 @@ export class EveChildTurret extends EveChildMesh
    *
    * @adapted defer this state transition while JS loads the firing effect.
    */
+  @meta.ui({
+    icon: "fa-bed",
+    placement: "TOOLBAR"
+  })
   EnterStateDeactive()
   {
     if (this._pendingFiringEffectCalls)
@@ -801,6 +805,10 @@ export class EveChildTurret extends EveChildMesh
    *
    * @adapted defer this state transition while JS loads the firing effect.
    */
+  @meta.ui({
+    icon: "fa-male",
+    placement: "TOOLBAR"
+  })
   EnterStateIdle()
   {
     if (this._pendingFiringEffectCalls)
@@ -844,6 +852,10 @@ export class EveChildTurret extends EveChildMesh
    *
    * @adapted defer this state transition while JS loads the firing effect.
    */
+  @meta.ui({
+    icon: "fa-crosshairs",
+    placement: "TOOLBAR"
+  })
   EnterStateTargeting()
   {
     if (this._pendingFiringEffectCalls)
@@ -888,6 +900,10 @@ export class EveChildTurret extends EveChildMesh
    *
    * @adapted defer this state transition while JS loads the firing effect.
    */
+  @meta.ui({
+    icon: "fa-fire-alt",
+    placement: "TOOLBAR"
+  })
   EnterStateFiring()
   {
     if (this._pendingFiringEffectCalls)
@@ -990,6 +1006,10 @@ export class EveChildTurret extends EveChildMesh
    *
    * @implemented
    */
+  @meta.ui({
+    icon: "fa-sync",
+    placement: "TOOLBAR"
+  })
   EnterStateReloading()
   {
     const State = EveChildTurret.State;

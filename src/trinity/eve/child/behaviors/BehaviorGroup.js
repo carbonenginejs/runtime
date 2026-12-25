@@ -9,7 +9,7 @@ import { INotify } from "#exposure/interfaces/INotify";
 import { IInitialize } from "#exposure/interfaces/IInitialize";
 //   trinity/trinity/Eve/SpaceObject/Children/Behaviors/BehaviorGroup.cpp
 // Hand-maintained from Carbon source, promoted out of generated intake.
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { ITr2LightOwner } from "../../lights/ITr2LightOwner.js";
 import { EveEntity } from "../../EveEntity.js";
 import { EveSpaceObject2 } from "../../spaceObject/EveSpaceObject2.js";
@@ -431,6 +431,10 @@ export class BehaviorGroup extends IInitialize
    * @returns {EveKDdroneManagementTree} The new tree built over the agents.
    * @implemented
    */
+  @meta.ui({
+    icon: "fab-dev",
+    placement: "TOOLBAR"
+  })
   CreateAgentTree()
   {
     this._tree = new EveKDdroneManagementTree();
@@ -535,6 +539,10 @@ export class BehaviorGroup extends IInitialize
    *
    * @implemented
    */
+  @meta.ui({
+    icon: "far-drone-alt",
+    placement: "TOOLBAR"
+  })
   AddAgent()
   {
     this._AddAgentPrivate();
@@ -582,6 +590,10 @@ export class BehaviorGroup extends IInitialize
    *
    * @implemented
    */
+  @meta.ui({
+    icon: "far-dumpster",
+    placement: "TOOLBAR"
+  })
   RemoveAgent()
   {
     if (this._agents.length === 0)
@@ -633,6 +645,10 @@ export class BehaviorGroup extends IInitialize
    * @param {number} count The desired agent count; a negative or non-finite value is ignored.
    * @implemented
    */
+  @meta.ui({
+    icon: "far-ball-pile",
+    placement: "TOOLBAR"
+  })
   SetCount(count)
   {
     const value = Number(count);

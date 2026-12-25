@@ -8,7 +8,7 @@ import { Tr2ControllerReference } from "./Tr2ControllerReference.js";
 import { Tr2ActionSetValue } from "./action/Tr2ActionSetValue.js";
 import { exposure as be } from "#be";
 import * as CcpLog from "#logging";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { ClassInfo } from "#exposure/ClassInfo";
 import { UnlinkReason } from "./enums.js";
 import { blue, BlueList, IListNotify, BlueClasses } from "#blue";
@@ -350,6 +350,10 @@ export class Tr2Controller extends ITr2ActionController
    * @implemented
    * @returns {void}
    */
+  @meta.ui({
+    icon: "timeline/play.png",
+    favorite: true
+  })
   Start()
   {
     if (this.isPlaying)
@@ -371,6 +375,10 @@ export class Tr2Controller extends ITr2ActionController
    * @implemented
    * @returns {void}
    */
+  @meta.ui({
+    icon: "timeline/stop.png",
+    favorite: true
+  })
   Stop()
   {
     if (!this.isPlaying)

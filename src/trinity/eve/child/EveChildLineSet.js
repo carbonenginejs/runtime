@@ -915,6 +915,9 @@ export class EveChildLineSet extends EveSpaceObjectChild
    * @returns {Array<Array<number>>} Usage and usage-index pairs of the instance vertex elements.
    * @implemented
    */
+  @meta.ui({
+    hidden: true
+  })
   GetVertexElementAddedThroughCode()
   {
     return [[5, 8], [5, 9], [5, 10]];
