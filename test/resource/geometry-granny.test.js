@@ -110,3 +110,40 @@ test("skeletons come from the Granny skeletons", { skip }, async () =>
   assert.deepEqual(skeleton.joints.map(joint => joint.name), gi.Skeletons[0].Bones.map(bone => bone.Name));
   assert.equal(skeleton.joints[0].parentJoint, 0xffffffff);
 });
+
+// One triangle whose positions are member type `type` with `width` components (granny_member_type: Real32 10,
+// Real16 21), written by `write`; one morph target of absolute positions moved by `delta` on every axis.
+function morphedTriangle(type, width, size, write, delta)
+{
+  const positions = [ [ 0, 0, 0 ], [ 1, 0, 0 ], [ 0, 1, 0 ] ];
+  const vertices = (offset) =>
+  {
+    const bytes = new Uint8Array(positions.length * width * size);
+    const view = new DataView(bytes.buffer);
+    positions.forEach((position, vertex) => position.forEach((value, axis) => write(view, (vertex * width + axis) * size, value + offset)));
+    return bytes;
+  };
+  const decl = [ { name: "Position", type, arrayWidth: width } ];
+  return {
+    PrimaryVertexData: { Vertices: { type: decl, bytes: vertices(0), count: 3 } },
+    MorphTargets: [ { DataIsDeltas: 0, VertexData: { Vertices: { type: decl, bytes: vertices(delta), count: 3 } } } ],
+    PrimaryTopology: { Indices16: new Int16Array([ 0, 1, 2 ]), Indices: new Int32Array(0) }
+  };
+}
+
+test("IsAreaMorphed answers alike for float and half positions, under and over sqrt(0.001) (TriGeometryRes.cpp:800-852)", () =>
+{
+  const area = { firstIndex: 0, primitiveCount: 1 };
+  const float32 = (view, offset, value) => view.setFloat32(offset, value, true);
+  // 0.01 and 0.1 as halves (0x211f, 0x2e66) above 0 and 1 (0x3c00); the offset moves every component alike.
+  const halves = new Map([ [ 0, 0 ], [ 1, 0x3c00 ], [ 0.01, 0x211f ], [ 1.01, 0x3c0a ], [ 0.1, 0x2e66 ], [ 1.1, 0x3c66 ] ]);
+  const float16 = (view, offset, value) => view.setUint16(offset, halves.get(Math.round(value * 100) / 100), true);
+  const geometry = new TriGeometryRes();
+  for (const [ type, width, size, write ] of [ [ 10, 3, 4, float32 ], [ 21, 4, 2, float16 ] ])
+  {
+    // Three components of 0.01 square to 0.0003, under 0.001; of 0.1, to 0.03, over it.
+    assert.equal(geometry.IsAreaMorphed(area, morphedTriangle(type, width, size, write, 0.01), null), false);
+    assert.equal(geometry.IsAreaMorphed(area, morphedTriangle(type, width, size, write, 0.1), null), true);
+  }
+});
+

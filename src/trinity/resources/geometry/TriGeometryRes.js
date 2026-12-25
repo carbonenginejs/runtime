@@ -988,7 +988,7 @@ export class TriGeometryRes extends BlueAsyncRes
    * Carbon reads the delta flag from the first morph target for every target
    * (`myMesh->MorphTargets->DataIsDeltas`, cpp:823); so does this (quirk).
    *
-   * @implemented
+   * @adapted float positions are read directly, the type picked once per call; the values are ConvertDataToVector3's.
    * @param {TriGeometryResAreaData} area Area.
    * @param {object} myMesh Granny mesh.
    * @param {object} _gi The granny_file_info (unused, as in Carbon).
@@ -1011,23 +1011,51 @@ export class TriGeometryRes extends BlueAsyncRes
       const baseView = new DataView(base.buffer, base.byteOffset, base.byteLength);
       const indices = TriGeometryRes.grannyIndices(myMesh);
       const vertex = [ 0, 0, 0 ], morphVertex = [ 0, 0, 0 ];
-      for (const target of targets)
+
+      // Both positions FLOAT32_3 or FLOAT32_4: a loop of its own reads them with getFloat32, as ConvertDataToVector3
+      // does, without its type switch on every vertex; any other type takes Carbon's read.
+      const floatPositions = (baseData.declType === "FLOAT32_3" || baseData.declType === "FLOAT32_4")
+        && (morphData.declType === "FLOAT32_3" || morphData.declType === "FLOAT32_4");
+      const baseOffset = baseData.positionByteOffset, baseStride = baseData.bytesPerVertex;
+      const morphOffset = morphData.positionByteOffset, morphStride = morphData.bytesPerVertex;
+      const first = area.firstIndex, count = area.primitiveCount * 3;
+
+      for (let i = 0; i < targets.length; i++)
       {
-        const morph = target.VertexData.Vertices.bytes;
+        const morph = targets[i].VertexData.Vertices.bytes;
         const morphView = new DataView(morph.buffer, morph.byteOffset, morph.byteLength);
-        for (let vIx = 0; vIx < area.primitiveCount * 3; ++vIx)
+        if (floatPositions)
         {
-          const index = indices[vIx + area.firstIndex];
-          ConvertDataToVector3(baseData.declType, baseView, baseData.positionByteOffset + index * baseData.bytesPerVertex, vertex);
-          ConvertDataToVector3(morphData.declType, morphView, morphData.positionByteOffset + index * morphData.bytesPerVertex, morphVertex);
-          let x = morphVertex[0], y = morphVertex[1], z = morphVertex[2];
-          if (!dataIsDeltas)
+          for (let vIx = 0; vIx < count; ++vIx)
           {
-            x -= vertex[0];
-            y -= vertex[1];
-            z -= vertex[2];
+            const index = indices[vIx + first];
+            const b = baseOffset + index * baseStride, m = morphOffset + index * morphStride;
+            let x = morphView.getFloat32(m, true), y = morphView.getFloat32(m + 4, true), z = morphView.getFloat32(m + 8, true);
+            if (!dataIsDeltas)
+            {
+              x -= baseView.getFloat32(b, true);
+              y -= baseView.getFloat32(b + 4, true);
+              z -= baseView.getFloat32(b + 8, true);
+            }
+            if (x * x + y * y + z * z > EPSILON) return true;
           }
-          if (x * x + y * y + z * z > EPSILON) return true;
+        }
+        else
+        {
+          for (let vIx = 0; vIx < count; ++vIx)
+          {
+            const index = indices[vIx + first];
+            ConvertDataToVector3(baseData.declType, baseView, baseOffset + index * baseStride, vertex);
+            ConvertDataToVector3(morphData.declType, morphView, morphOffset + index * morphStride, morphVertex);
+            let x = morphVertex[0], y = morphVertex[1], z = morphVertex[2];
+            if (!dataIsDeltas)
+            {
+              x -= vertex[0];
+              y -= vertex[1];
+              z -= vertex[2];
+            }
+            if (x * x + y * y + z * z > EPSILON) return true;
+          }
         }
       }
       return false;
