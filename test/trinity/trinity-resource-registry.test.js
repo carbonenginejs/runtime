@@ -48,7 +48,8 @@ function resource(name)
 function device()
 {
   return {
-    prepared: 0, released: [], ticks: 0,
+    prepared: 0, released: [], ticks: 0, initialized: 0,
+    InitD3DDevice() { this.initialized++; },
     PrepareDeviceResources() { this.prepared++; },
     ReleaseDeviceResources(storage) { this.released.push(storage); },
     OnTick() { this.ticks++; }
@@ -83,20 +84,23 @@ test("SetDevice: the same device again does nothing", () =>
   const d = device();
   holder.SetDevice(d);
   holder.SetDevice(d);
+  assert.equal(d.initialized, 1);
   assert.equal(d.prepared, 1);
   assert.deepEqual(d.released, []);
 });
 
-test("SetDevice: a swap releases from the old device, then prepares on the new", () =>
+test("SetDevice: a swap releases from the old device, then takes up the device and prepares on the new", () =>
 {
   const holder = trinity;
   const order = [];
   const first = device(), second = device();
   first.ReleaseDeviceResources = storage => order.push([ "release first", storage, holder.device === first ]);
+  second.InitD3DDevice = () => order.push([ "init second", holder.device === second ]);
   second.PrepareDeviceResources = () => order.push([ "prepare second", holder.device === second ]);
   holder.SetDevice(first);
   holder.SetDevice(second);
-  assert.deepEqual(order, [ [ "release first", TriStorageFlags.TRISTORAGE_ALL, true ], [ "prepare second", true ] ]);
+  // TriDevice::CreateDevice ends with InitD3DDevice, then PrepareDeviceResources (TriDevice.cpp:299, :308).
+  assert.deepEqual(order, [ [ "release first", TriStorageFlags.TRISTORAGE_ALL, true ], [ "init second", true ], [ "prepare second", true ] ]);
   assert.equal(holder.device, second);
 });
 

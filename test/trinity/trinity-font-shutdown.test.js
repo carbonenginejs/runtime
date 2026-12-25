@@ -15,6 +15,9 @@ test("Trinity shutdown ends its font singleton and leaves other font managers al
   peer._glyphs.set("peer", glyph);
   const released = [];
   const device = {
+    InitD3DDevice()
+    {
+    },
     PrepareDeviceResources()
     {
     },

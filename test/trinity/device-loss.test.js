@@ -60,8 +60,16 @@ function fakeDevice(name)
 
 const flush = () => new Promise(resolve => setImmediate(resolve));
 
-/** A WebGPU-backed main context and a created device; everything is put back after. */
-async function withLostCapableDevice(body)
+/**
+ * A WebGPU-backed main context and a created device; everything is put back after. `create(device, al)` puts the
+ * device in place: CreateSimpleDevice by default, or the library's way (the backend creates the layer's device, then
+ * trinity.SetDevice).
+ */
+async function withLostCapableDevice(body, create = (device, _al) =>
+{
+  trinity.device = device;
+  assert.equal(device.CreateSimpleDevice({ canvas: true }, 64, 64), true);
+})
 {
   const first = fakeDevice("first");
   const second = fakeDevice("second");
@@ -91,11 +99,10 @@ async function withLostCapableDevice(body)
   const renderContext = Tr2RenderContext_GetMainThreadRenderContext();
   renderContext.SetRenderContextAL(al);
   const device = new TriDevice();
-  trinity.device = device;
 
   try
   {
-    assert.equal(device.CreateSimpleDevice({ canvas: true }, 64, 64), true);
+    create(device, al);
     await body({ device, al, webgpu, first, second, configured });
   }
   finally
@@ -182,6 +189,27 @@ test("a lost device is released, notified, replaced over ticks and prepared agai
   {
     Tr2DeviceResource.prototype._Destructor.call(resource);
   }
+});
+
+test("a device handed in through trinity.SetDevice, as the library composes it, is a lost one", { skip: lossSkip }, async () =>
+{
+  await withLostCapableDevice(async ({ device, first }) =>
+  {
+    const removed = [];
+    device.onDeviceRemoved = (...args) => removed.push(args);
+
+    first.lose({ reason: "unknown", message: "simulated" });
+    await flush();
+    device.HandleRenderTick(0, 0);
+
+    assert.equal(removed.length, 1);
+    assert.equal(device.IsDeviceLost(), true);
+  }, (device, al) =>
+  {
+    assert.equal(al.CreateDevice(), ALResult.S_OK);
+    trinity.device = null;
+    trinity.SetDevice(device);
+  });
 });
 
 test("a device that was never created is not a lost one", { skip: lossSkip }, () =>

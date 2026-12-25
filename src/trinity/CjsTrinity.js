@@ -157,9 +157,10 @@ export class CjsTrinity extends IBlueEvents
    * Puts a device in place: the one way one gets in. The same device again does
    * nothing. A previous device has every registered resource's device objects
    * released from it first (`ReleaseDeviceResources(TRISTORAGE_ALL)`); then the
-   * new one is assigned and everything still registered is prepared on it, as
-   * `TriDevice::CreateDevice` prepares what is already registered
-   * (TriDevice.cpp:1038-1059). A device lost and recovered is reset in place
+   * new one is assigned, takes up the main context's device (`InitD3DDevice`)
+   * and prepares everything still registered, as `TriDevice::CreateDevice`
+   * ends (TriDevice.cpp:299, :308). Taking up the device is what lets its tick
+   * tell a lost device from none. A device lost and recovered is reset in place
    * (`TriDevice.HandleRenderTick`), not replaced through this.
    *
    * Carbon fills `gTriDev` from TriDevice's constructor, with the first device built (`TriDeviceLock`, TriDevice.h:356-365), and never replaces it. Here the device is handed in, so it can be replaced: only `trinity` (and the composition wrapping it) holds it, and every class reads `trinity.device` when it uses it (scripts/lint-device-imports.js).
@@ -175,6 +176,7 @@ export class CjsTrinity extends IBlueEvents
     const previous = this.device;
     if (previous) previous.ReleaseDeviceResources(TriStorageFlags.TRISTORAGE_ALL);
     this.device = device;
+    device.InitD3DDevice();
     device.PrepareDeviceResources();
     return this;
   }
