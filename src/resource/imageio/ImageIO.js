@@ -17,6 +17,15 @@ const Code = ImageIOResult.Code;
 export class ImageIO
 {
   /**
+   * Ours: where imageio reports what Carbon's HostBitmap logs with `CCP_LOGWARN` and `CCP_LOGERR` (e.g.
+   * HostBitmap.cpp:77), so the library imports no logging. A host gives a `{ warn, error }` logger taking Carbon's
+   * format string and its arguments; the console by default. The runtime gives CcpLog.
+   *
+   * @type {{ warn: Function, error: Function }}
+   */
+  static logger = console;
+
+  /**
    * Registered image formats, in registration order: Carbon's handler vector
    * (GetImageHandlers, Tr2ImageHandler.cpp:20-24).
    *

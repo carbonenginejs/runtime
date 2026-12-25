@@ -18,16 +18,16 @@
 // - Out-parameters (`GetAverageColor`, `GetPixel`) return an object, or null
 //   where Carbon returns false.
 // - Carbon's move constructor and move assignment become `Swap`.
-// - Diagnostics use CcpLog on the Trinity module channel, matching the
-//   native image library embedded by Trinity. Return values are unchanged.
+// - Diagnostics go to `ImageIO.logger`, which the runtime points at CcpLog's
+//   Trinity module channel, where Carbon logs them. Return values are unchanged.
 //
 // CARBON'S DEFECTS ARE FIXED, NOT REPRODUCED, and reported upstream. Each fix is marked
 // `diverged:` and reported upstream. Behaviour
 // that is Carbon's design rather than a defect is kept and marked `quirk:`.
-import * as CcpLog from "#logging";
 import { PixelFormat, IsCompressedFormat, GetBlockByteSize, GetBytesPerPixel } from "../consts/pixelFormat.js";
 import { TextureType } from "../consts/textureType.js";
 import { BitmapDimensions } from "./BitmapDimensions.js";
+import { ImageIO } from "./ImageIO.js";
 import { ImageUtility } from "./ImageUtility.js";
 
 
@@ -208,13 +208,13 @@ export class HostBitmap extends BitmapDimensions
 
     if (!width || !height || format >= PixelFormat.PIXEL_FORMAT_SENTINEL)
     {
-      CcpLog.CCP_LOGWARN_CH(CcpLog.GetModuleChannel("trinity"), "HostBitmap::Create invalid parameters: %d x %d, %d mips, format %d", width, height, mipCount, format);
+      ImageIO.logger.warn("HostBitmap::Create invalid parameters: %d x %d, %d mips, format %d", width, height, mipCount, format);
       return false;
     }
 
     if (IsCompressedFormat(format) && ((width % 4) !== 0 || (height % 4) !== 0))
     {
-      CcpLog.CCP_LOGWARN_CH(CcpLog.GetModuleChannel("trinity"), "HostBitmap::Create invalid compressed size: %d x %d", width, height);
+      ImageIO.logger.warn("HostBitmap::Create invalid compressed size: %d x %d", width, height);
       return false;
     }
 
@@ -235,7 +235,7 @@ export class HostBitmap extends BitmapDimensions
     catch (error)
     {
       if (!(error instanceof RangeError)) throw error;
-      CcpLog.CCP_LOGWARN_CH(CcpLog.GetModuleChannel("trinity"), "HostBitmap::Create failed to allocated %d bytes", size);
+      ImageIO.logger.warn("HostBitmap::Create failed to allocated %d bytes", size);
       this.Destroy();
       return false;
     }
@@ -265,13 +265,13 @@ export class HostBitmap extends BitmapDimensions
 
     if (!width || !height || !arraySize || format >= PixelFormat.PIXEL_FORMAT_SENTINEL)
     {
-      CcpLog.CCP_LOGWARN_CH(CcpLog.GetModuleChannel("trinity"), "HostBitmap::Create2DArray invalid parameters: %d x %d, %d mips, %d array elements, format %d", width, height, mipCount, arraySize, format);
+      ImageIO.logger.warn("HostBitmap::Create2DArray invalid parameters: %d x %d, %d mips, %d array elements, format %d", width, height, mipCount, arraySize, format);
       return false;
     }
 
     if (IsCompressedFormat(format) && ((width % 4) !== 0 || (height % 4) !== 0))
     {
-      CcpLog.CCP_LOGWARN_CH(CcpLog.GetModuleChannel("trinity"), "HostBitmap::Create invalid compressed size: %d x %d", width, height);
+      ImageIO.logger.warn("HostBitmap::Create invalid compressed size: %d x %d", width, height);
       return false;
     }
 
@@ -292,7 +292,7 @@ export class HostBitmap extends BitmapDimensions
     catch (error)
     {
       if (!(error instanceof RangeError)) throw error;
-      CcpLog.CCP_LOGWARN_CH(CcpLog.GetModuleChannel("trinity"), "HostBitmap::Create failed to allocated %d bytes", size);
+      ImageIO.logger.warn("HostBitmap::Create failed to allocated %d bytes", size);
       this.Destroy();
       return false;
     }
@@ -604,19 +604,19 @@ export class HostBitmap extends BitmapDimensions
   {
     if (!this.IsValid())
     {
-      CcpLog.CCP_LOGWARN_CH(CcpLog.GetModuleChannel("trinity"), "%s: invalid source or destination", _log);
+      ImageIO.logger.warn("%s: invalid source or destination", _log);
       return { match: false, alphaConvert: false };
     }
 
     if (checkDimensions && (bd.GetWidth() !== this._width || bd.GetHeight() !== this._height))
     {
-      CcpLog.CCP_LOGWARN_CH(CcpLog.GetModuleChannel("trinity"), "%s: incompatible size", _log);
+      ImageIO.logger.warn("%s: incompatible size", _log);
       return { match: false, alphaConvert: false };
     }
 
     if (bd.GetTrueMipCount() !== this.GetTrueMipCount())
     {
-      CcpLog.CCP_LOGWARN_CH(CcpLog.GetModuleChannel("trinity"), "%s: miplevels mismatch, data may be truncated", _log);
+      ImageIO.logger.warn("%s: miplevels mismatch, data may be truncated", _log);
     }
 
     const formatMatch = bd.GetFormat() === this._format;
@@ -625,7 +625,7 @@ export class HostBitmap extends BitmapDimensions
 
     if (!formatMatch && !alphaConvert)
     {
-      CcpLog.CCP_LOGWARN_CH(CcpLog.GetModuleChannel("trinity"), "%s: incompatible size/pixelformat", _log);
+      ImageIO.logger.warn("%s: incompatible size/pixelformat", _log);
       return { match: false, alphaConvert };
     }
 
@@ -826,14 +826,14 @@ export class HostBitmap extends BitmapDimensions
   {
     if (!this.IsValid() || this.IsCompressed() || !source.IsValid() || source.IsCompressed())
     {
-      CcpLog.CCP_LOGWARN_CH(CcpLog.GetModuleChannel("trinity"), "HostBitmap.CopyChannel: Need a valid uncompressed bitmap");
+      ImageIO.logger.warn("HostBitmap.CopyChannel: Need a valid uncompressed bitmap");
       return false;
     }
 
     if (this._type !== source._type || this._arraySize !== source._arraySize ||
       this._mipCount !== source._mipCount || this._width !== source._width || this._height !== source._height)
     {
-      CcpLog.CCP_LOGWARN_CH(CcpLog.GetModuleChannel("trinity"), "HostBitmap.CopyChannel: Bitmaps need same type and dimensions");
+      ImageIO.logger.warn("HostBitmap.CopyChannel: Bitmaps need same type and dimensions");
       return false;
     }
 
@@ -842,13 +842,13 @@ export class HostBitmap extends BitmapDimensions
 
     if (dstChannel >= dstBPP)
     {
-      CcpLog.CCP_LOGWARN_CH(CcpLog.GetModuleChannel("trinity"), "HostBitmap.CopyChannel: Destination channel out of range");
+      ImageIO.logger.warn("HostBitmap.CopyChannel: Destination channel out of range");
       return false;
     }
 
     if (srcChannel >= srcBPP)
     {
-      CcpLog.CCP_LOGWARN_CH(CcpLog.GetModuleChannel("trinity"), "HostBitmap.CopyChannel: Source channel out of range");
+      ImageIO.logger.warn("HostBitmap.CopyChannel: Source channel out of range");
       return false;
     }
 
@@ -882,13 +882,13 @@ export class HostBitmap extends BitmapDimensions
     if (!this.IsValid() || (this._width & 1) || (this._height & 1) ||
       (this._type !== TextureType.TEX_TYPE_2D && this._type !== TextureType.TEX_TYPE_CUBE))
     {
-      CcpLog.CCP_LOGWARN_CH(CcpLog.GetModuleChannel("trinity"), "Downsample2x2 only works with valid, even sized bitmaps");
+      ImageIO.logger.warn("Downsample2x2 only works with valid, even sized bitmaps");
       return false;
     }
 
     if (!EIGHT_BIT_FORMATS.has(this.GetFormat()))
     {
-      CcpLog.CCP_LOGWARN_CH(CcpLog.GetModuleChannel("trinity"), "Downsample2x2 does not support this pixel format");
+      ImageIO.logger.warn("Downsample2x2 does not support this pixel format");
       return false;
     }
 
@@ -971,7 +971,7 @@ export class HostBitmap extends BitmapDimensions
     if (!this.IsValid() || this._mipCount !== 1 || this._type !== TextureType.TEX_TYPE_2D ||
       this._arraySize > 1 || IsCompressedFormat(this._format))
     {
-      CcpLog.CCP_LOGWARN_CH(CcpLog.GetModuleChannel("trinity"), "Crop only works with valid, single miplevel 2D bitmaps in uncompressed format");
+      ImageIO.logger.warn("Crop only works with valid, single miplevel 2D bitmaps in uncompressed format");
       return false;
     }
 
@@ -1021,25 +1021,25 @@ export class HostBitmap extends BitmapDimensions
 
     if ((this.GetType() !== TextureType.TEX_TYPE_2D && this.GetType() !== TextureType.TEX_TYPE_CUBE) || this.GetTrueMipCount() !== 1)
     {
-      CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "HostBitmap.RotateFaceClockwise requires 2D/CUBE bitmap with a single mip level");
+      ImageIO.logger.error("HostBitmap.RotateFaceClockwise requires 2D/CUBE bitmap with a single mip level");
       return false;
     }
 
     if (face >= this.GetArraySize())
     {
-      CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "HostBitmap.RotateFaceClockwise: index out of range");
+      ImageIO.logger.error("HostBitmap.RotateFaceClockwise: index out of range");
       return false;
     }
 
     if (this.GetWidth() !== this.GetHeight())
     {
-      CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "HostBitmap.RotateFaceClockwise: width must be equal to height");
+      ImageIO.logger.error("HostBitmap.RotateFaceClockwise: width must be equal to height");
       return false;
     }
 
     if (IsCompressedFormat(this.GetFormat()))
     {
-      CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "HostBitmap.RotateFaceClockwise: don't support compressed images");
+      ImageIO.logger.error("HostBitmap.RotateFaceClockwise: don't support compressed images");
       return false;
     }
 
@@ -1097,25 +1097,25 @@ export class HostBitmap extends BitmapDimensions
 
     if (this.GetType() !== TextureType.TEX_TYPE_2D || this._arraySize > 1)
     {
-      CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "HostBitmap.ConvertCrossmapToCubemap requires a 2D bitmap");
+      ImageIO.logger.error("HostBitmap.ConvertCrossmapToCubemap requires a 2D bitmap");
       return false;
     }
 
     if (this.GetMipCount() !== 1)
     {
-      CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "HostBitmap.ConvertCrossmapToCubemap: Bitmap has mips. Use DropMipMaps() first.");
+      ImageIO.logger.error("HostBitmap.ConvertCrossmapToCubemap: Bitmap has mips. Use DropMipMaps() first.");
       return false;
     }
 
     if (this.GetWidth() % 3 !== 0 || this.GetHeight() % 4 !== 0 || this.GetWidth() / 3 !== this.GetHeight() / 4)
     {
-      CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "HostBitmap.ConvertCrossmapToCubemap: source image does not represent a 3:4 crossmap!");
+      ImageIO.logger.error("HostBitmap.ConvertCrossmapToCubemap: source image does not represent a 3:4 crossmap!");
       return false;
     }
 
     if (IsCompressedFormat(this.GetFormat()))
     {
-      CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "HostBitmap.ConvertCrossmapToCubemap: don't support compressed images");
+      ImageIO.logger.error("HostBitmap.ConvertCrossmapToCubemap: don't support compressed images");
       return false;
     }
 
@@ -1176,7 +1176,7 @@ export class HostBitmap extends BitmapDimensions
 
     if (this.GetType() !== TextureType.TEX_TYPE_2D || this._arraySize > 1)
     {
-      CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "HostBitmap.ConvertToVolume requires 2D bitmap");
+      ImageIO.logger.error("HostBitmap.ConvertToVolume requires 2D bitmap");
       return false;
     }
 
@@ -1184,7 +1184,7 @@ export class HostBitmap extends BitmapDimensions
 
     if (cubeSize * cubeSize < this.GetWidth())
     {
-      CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "HostBitmap.ConvertToVolume: source image does not represent a cubic volume texture!");
+      ImageIO.logger.error("HostBitmap.ConvertToVolume: source image does not represent a cubic volume texture!");
       return false;
     }
 
@@ -1364,7 +1364,7 @@ export class HostBitmap extends BitmapDimensions
   {
     if (!this.IsValid())
     {
-      CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "HostBitmap.DropMipMaps: bitmap is not valid");
+      ImageIO.logger.error("HostBitmap.DropMipMaps: bitmap is not valid");
       return false;
     }
 
@@ -1405,7 +1405,7 @@ export class HostBitmap extends BitmapDimensions
     if (!this.IsValid())
     {
       // Adapted: Carbon omits the %s argument (HostBitmap.cpp:1203); avoid its undefined varargs read.
-      CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "GetAverageColor: bitmap is not valid");
+      ImageIO.logger.error("GetAverageColor: bitmap is not valid");
       return null;
     }
 
@@ -1498,7 +1498,7 @@ export class HostBitmap extends BitmapDimensions
   {
     if (!this.IsValid())
     {
-      CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "GetPixel: bitmap is not valid");
+      ImageIO.logger.error("GetPixel: bitmap is not valid");
       return null;
     }
 
@@ -1519,7 +1519,7 @@ export class HostBitmap extends BitmapDimensions
 
     if (x >= width || y >= height)
     {
-      CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "GetPixel: pixel index out of range. Requested pixel (%d, %d), dimensions (%d, %d)", x, y, width, height);
+      ImageIO.logger.error("GetPixel: pixel index out of range. Requested pixel (%d, %d), dimensions (%d, %d)", x, y, width, height);
       return null;
     }
 

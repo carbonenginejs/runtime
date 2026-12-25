@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { HostBitmap, ImageUtility, BitmapDimensions } from "../../npm/dist/resource/imageio/index.js";
+import { HostBitmap, ImageIO, ImageUtility, BitmapDimensions } from "../../npm/dist/resource/imageio/index.js";
 import { PixelFormat as F, TextureType as T } from "../../npm/dist/trinityal/consts/index.js";
-import * as CcpLog from "../../npm/dist/global/logging/ccpLog.js";
 import { blue } from "../../npm/dist/blue/index.js";
 
 const BGRA = F.PIXEL_FORMAT_B8G8R8A8_UNORM;
@@ -53,8 +52,8 @@ for (const method of [ "Create", "Create2DArray" ])
   {
     const b = bitmap(1, 1, 1, BGRA);
     const records = [];
-    const sink = (channel, type, userData, message) => records.push({ channel, type, message });
-    CcpLog.RegisterLogEcho(sink);
+    const previous = ImageIO.logger;
+    ImageIO.logger = { warn: (...args) => records.push({ type: "warn", args }), error: (...args) => records.push({ type: "error", args }) };
     let result;
     try
     {
@@ -62,7 +61,7 @@ for (const method of [ "Create", "Create2DArray" ])
     }
     finally
     {
-      CcpLog.UnregisterLogEcho(sink);
+      ImageIO.logger = previous;
     }
 
     assert.equal(result, false);
@@ -77,9 +76,7 @@ for (const method of [ "Create", "Create2DArray" ])
     assert.equal(b.GetMipCount(), 1);
     assert.equal(b.GetArraySize(), arraySize);
     assert.equal(records.length, 1);
-    assert.equal(records[0].type, CcpLog.LogType.LOGTYPE_WARN);
-    assert.equal(records[0].channel.facility, "trinity");
-    assert.equal(records[0].message, `HostBitmap::Create failed to allocated ${size} bytes`);
+    assert.deepEqual(records[0], { type: "warn", args: [ "HostBitmap::Create failed to allocated %d bytes", size ] });
     assert.equal(b[method](...args), true, "a later allocation succeeds normally");
     assert.equal(b.GetRawDataSize(), size);
   });

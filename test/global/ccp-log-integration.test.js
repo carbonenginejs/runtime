@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import * as CcpLog from "../../npm/dist/global/logging/ccpLog.js";
 import { CcpLog as PublicLog } from "../../npm/dist/global/index.js";
 import { HostBitmap } from "../../npm/dist/resource/imageio/HostBitmap.js";
+// The runtime gives imageio CcpLog's Trinity channel when Trinity's imageio definitions load.
+import "../../npm/dist/trinity/core/imageioDefinitions.js";
 import { Tr2TexturePipelineStepLoad } from "../../npm/dist/trinity/texturePipeline/Tr2TexturePipelineStepLoad.js";
 import { Tr2TexturePipelineStepPack } from "../../npm/dist/trinity/texturePipeline/Tr2TexturePipelineStepPack.js";
 import { PixelFormat } from "../../npm/dist/trinityal/consts/index.js";
