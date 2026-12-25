@@ -41,7 +41,7 @@ import {
     MakeEffectAnnotationFromSymbolAnnotation, callsTraceRay, ReplaceFloatModulo, ReadPassState,
     CjsFxWithMessages
 } from "../EffectCompilerMetal/EffectCompilerMetal.js";
-import { WriteConstantInitializer } from "../ShaderConstants.js";
+import { ShaderConstants } from "../ShaderConstants.js";
 import { CjsFxHlslPacking } from "./CjsFxHlslPacking.js";
 import { CjsFxOutputWGSL } from "./CjsFxOutputWGSL.js";
 import { ASTNode } from "../ASTNode/ASTNode.js";
@@ -659,7 +659,7 @@ function CollectConstants(state, stage, annotations, globalsStructs)
                 // layout's own array stride.
                 if (defaultValueNode)
                 {
-                    if (!WriteConstantInitializer(state, defaultValueNode, type, new DataView(defaultValues.buffer, constant.offset), placed.stride))
+                    if (!ShaderConstants.WriteConstantInitializer(state, defaultValueNode, type, new DataView(defaultValues.buffer, constant.offset), placed.stride))
                     {
                         return false;
                     }

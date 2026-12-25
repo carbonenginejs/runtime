@@ -64,7 +64,7 @@ import {
 } from "../FXAnalyzer/fxAnalyzer.js";
 import { CompilerInputStream } from "../OutputHLSL/CompilerInputStream.js";
 import { WriteMSL } from "../OutputHLSL/outputHLSL.js";
-import { GetUsedMemberDeclarations, WriteConstantInitializer } from "../ShaderConstants.js";
+import { ShaderConstants } from "../ShaderConstants.js";
 import { D3D11_TEXTURE_ADDRESS_MODE } from "../stdafx.js";
 import { Constant } from "../EffectData/Constant.js";
 import { Texture } from "../EffectData/Texture.js";
@@ -3522,7 +3522,7 @@ function CollectStructConstants(state, stage, node, annotations)
 {
     const offset = { value: 0 };
 
-    for (const childNode of GetUsedMemberDeclarations(node))
+    for (const childNode of ShaderConstants.GetUsedMemberDeclarations(node))
     {
         const symbol = childNode.GetSymbol();
 
@@ -3585,7 +3585,7 @@ function CollectStructConstants(state, stage, node, annotations)
             // (trinity 0b14795f5).
             resizeDefaultValues(stage, Math.max(stage.defaultValues.length, constant.offset + constant.size));
             const defaultValues = new DataView(stage.defaultValues.buffer, stage.defaultValues.byteOffset + constant.offset);
-            if (!WriteConstantInitializer(state, defaultValueNode, type, defaultValues, size.value / elementCount))
+            if (!ShaderConstants.WriteConstantInitializer(state, defaultValueNode, type, defaultValues, size.value / elementCount))
             {
                 return false;
             }
