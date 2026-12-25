@@ -332,3 +332,91 @@ test("an avatar in the interior draws in the space scene's batch lists while in 
     await Frame(gpu, scene, facing, ++frame);
     assert.deepEqual(scene.GetRenderables([], gpu.context), []);
 });
+
+/**
+ * The reflection cube names an effect's shader samples, and what each of its passes binds to them: a name the effect
+ * leaves unbound has no entry in its pass bindings (`Tr2Effect._MapPassResources`).
+ * @param {object} effect A loaded Tr2Effect.
+ * @returns {{ sampled: Set<string>, bound: Map<string, object> }}
+ */
+function ReflectionCubes(effect)
+{
+    const names = [ "ClothingReflectionCube", "GlassReflectionCube" ], sampled = new Set(), bound = new Map();
+    const techniques = effect.shader.GetEffect().techniques;
+    for (let i = 0; i < techniques.length; i++)
+    {
+        for (const pass of techniques[i].passes)
+        {
+            for (const stage of pass.stageInputs)
+            {
+                if (!stage.exists) continue;
+                for (const resource of stage.resources.values()) if (names.includes(resource.name)) sampled.add(resource.name);
+            }
+        }
+    }
+    for (const inputs of effect.parametersForPasses)
+    {
+        for (const pass of inputs.passes)
+        {
+            for (const stage of pass.stageInput) for (const entry of stage.textures) if (names.includes(entry.sourceName)) bound.set(entry.sourceName, entry.sourceValue);
+        }
+    }
+    return { sampled, bound };
+}
+
+test("shipped interior effects built after a space interior's Initialize bind its reflection cubes, as a host builds the interior first", { skip, timeout: 3600000 }, async t =>
+{
+    await Content(t);
+    const gpu = Device(t);
+    const store = Tr2VariableStore.globalStore();
+    const scene = new EveSpaceScene();
+    t.after(() => scene.Destruct());
+
+    // The host builds the interior in code and initializes it, which registers the names, then puts it in the scene.
+    const interior = new CjsSpaceInterior();
+    interior.Initialize();
+    assert.equal(scene.objects.Append(interior), true);
+
+    const mgr = new CjsAvatarDataMgr();
+    assert.equal(mgr.SetData(CjsAvatarDataMgr.shippedData()), true);
+    const factory = new CjsAvatarFactory();
+    factory.SetDataMgr(mgr);
+    const controller = new CjsAvatarController();
+    controller.SetFactory(factory);
+    const avatar = await controller.LoadDefault("male");
+    t.after(() => avatar.Destruct());
+    // Goggles: their frame's skinnedavatarbrdflinear samples ClothingReflectionCube and their lens's glassshader samples
+    // GlassReflectionCube; the default male's own clothing samples neither.
+    const root = mgr.GetGenericData().sexes.find(value => value.name === "male").root, items = mgr.ListPartNames("male", "glasses");
+    await mgr.LoadPartData(items);
+    const goggles = items.flatMap(item => mgr.GetPartData(item).types)
+        .find(type => mgr.GetPartModelData(root + type.partPath.toLowerCase(), type.variation).toLowerCase().endsWith("/goggles_01/goggles_01.black"));
+    await controller.SetOption("glasses", CjsAvatarDataMgr.optionName(goggles._pdpID));
+    await controller.SetEnabled("glasses", true);
+    interior.AddDynamic(avatar);
+    // The stub resolves the V5 entries to effect.dx11, where no build of them ships, so this checks the shipped interior
+    // effects; the V5 effects' binding is checked in a browser frame.
+    avatar.sceneInputs = CjsAvatar.SceneInputs.SCENE_INPUTS_INTERIOR;
+
+    const doll = avatar.GetFrontDoll(), facing = Camera([ 0, 1, 4 ], [ 0, 1, 0 ]);
+    let frame = 0;
+    for (let i = 0; i < 12000 && (frame === 0 || !doll.IsGood() || doll.IsUpdatePending()); i++) await Frame(gpu, scene, facing, ++frame);
+    assert.equal(doll.IsUpdatePending(), false, "the doll's build is in");
+
+    const sampling = new Set();
+    for (const mesh of avatar.visualModel.meshes)
+    {
+        for (const area of mesh.GetAllAreas())
+        {
+            if (area.effect === null) continue;
+            const { sampled, bound } = ReflectionCubes(area.effect);
+            for (const name of sampled)
+            {
+                sampling.add(name);
+                assert.equal(bound.get(name), store.FindVariable(name), `${mesh.name} ${area.effect.GetEffectPathName()} binds ${name} to the interior's variable`);
+            }
+        }
+    }
+    assert.deepEqual([ ...sampling ].sort(), [ "ClothingReflectionCube", "GlassReflectionCube" ], "the goggles sample both cubes");
+    assert.equal(store.FindVariable("ClothingReflectionCube").value, store.FindVariable("EveSpaceSceneEnvMap").value, "which holds the scene's environment reflection");
+});
