@@ -171,12 +171,18 @@ export class BlueOS extends IBlueOS
   advanceTimeInPump = true;
 
 
-  /** Last pump's host milliseconds; null until the first frame. */
-  _activeClockSample = null;
+  /**
+   * Last pump's host milliseconds; NaN until the first frame, so the field holds a number from construction, as the
+   * previous times do.
+   */
+  _activeClockSample = NaN;
 
 
-  /** `sPrevActualTime` (BlueOS.cpp:489): the actual time ComputeTimeValues last read; null before its first call. */
-  _prevActualTime = null;
+  /**
+   * `sPrevActualTime` (BlueOS.cpp:489): the actual time ComputeTimeValues last read; NaN before its first call, where
+   * Carbon's function static is initialised. A number from construction, so storing each frame's time does not box it.
+   */
+  _prevActualTime = NaN;
 
 
   /** `mTimeStamps` (BlueOS.h:126): the last pumps' actual times, for the running frame-rate average. */
@@ -187,8 +193,11 @@ export class BlueOS extends IBlueOS
   _timeStampIdx = -1;
 
 
-  /** `sPrevSmoothedTime` (BlueOS.cpp:510): the smoothed time ComputeTimeValues last read; null before its first call. */
-  _prevSmoothedTime = null;
+  /**
+   * `sPrevSmoothedTime` (BlueOS.cpp:510): the smoothed time ComputeTimeValues last read; NaN before its first call,
+   * where Carbon's function static is initialised. A number from construction, as `_prevActualTime`.
+   */
+  _prevSmoothedTime = NaN;
 
 
   /** `mNominalDeltaTSec` (BlueOS.cpp:421): the delta used when the nominal one is chosen, in seconds. */
@@ -447,7 +456,7 @@ export class BlueOS extends IBlueOS
     try
     {
       const activeSample = BlueOS.monotonic();
-      if (this._activeClockSample !== null)
+      if (!Number.isNaN(this._activeClockSample))
       {
         // Browser suspension is not resource disuse. A resumed frame contributes
         // at most 100 ms, never the whole hidden/breakpoint/loading interval.
@@ -584,7 +593,7 @@ export class BlueOS extends IBlueOS
     // BLUE_STATS_ZONE (BlueOS.cpp:481).
     const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "BlueOS/ComputeTimeValues");
     const actualTime = this.GetActualTime();
-    this._prevActualTime ??= actualTime;
+    if (Number.isNaN(this._prevActualTime)) this._prevActualTime = actualTime;
     let actualDeltaT = actualTime - this._prevActualTime;
     if (actualDeltaT < 0)
     {
@@ -596,7 +605,7 @@ export class BlueOS extends IBlueOS
     this._prevActualTime = actualTime;
 
     const smoothedTime = this.GetSmoothedTime();
-    this._prevSmoothedTime ??= smoothedTime;
+    if (Number.isNaN(this._prevSmoothedTime)) this._prevSmoothedTime = smoothedTime;
     let smoothedDeltaT = smoothedTime - this._prevSmoothedTime;
     if (smoothedDeltaT < 0)
     {
