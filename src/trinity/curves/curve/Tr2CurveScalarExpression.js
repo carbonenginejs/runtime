@@ -42,6 +42,9 @@ import { TriPerlinCurve } from "./TriPerlinCurve.js";
     [ be.METHOD, "EvaluateExpression", be.WRAP ]
   ]
 })
+@meta.ui({
+  icon: "tree/CurveExpression.png"
+})
 export class Tr2CurveScalarExpression extends ITriScalarFunction
 {
   /** Authored narrow-string name. */

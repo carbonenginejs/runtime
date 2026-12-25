@@ -17,6 +17,9 @@ import { IEveDistributionSpawner } from "./IEveDistributionSpawner.js";
     [ be.ATTR, "additionalTriggersPerBurst", be.READWRITE | be.PERSIST ]
   ]
 })
+@meta.ui({
+  icon: "explosion"
+})
 export class EveDistributionSpawnerBurst extends IEveDistributionSpawner
 {
 

@@ -12,7 +12,7 @@ import { EveSpaceObjectChild } from "./EveSpaceObjectChild.js";
 // Hand-maintained from Carbon source, promoted out of generated intake.
 import { IShaderConfigurer } from "../../shader/IShaderConfigurer.js";
 import { EveEntity } from "../EveEntity.js";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { mat4 } from "#math/mat4";
 import { quat } from "#math/quat";
 import { vec3 } from "#math/vec3";
@@ -51,6 +51,10 @@ import { BoundingSphereQuery } from "../../generated/eve/enums.js";
     [ be.METHOD, "GetParent", be.WRAP ],
     [ be.METHOD, "GetOwner", be.WRAP ]
   ]
+})
+@meta.ui({
+  icon: "plug",
+  iconColor: [ 123, 28, 212 ]
 })
 export class EveChildPlug extends EveSpaceObjectChild
 {

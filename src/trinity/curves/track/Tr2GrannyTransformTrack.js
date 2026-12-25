@@ -3,7 +3,7 @@
 import { exposure as be } from "#be";
 import { quat } from "#math/quat";
 import { vec3 } from "#math/vec3";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { CjsGrannyCurves } from "./CjsGrannyCurves.js";
 import { Tr2GrannyTrack } from "./Tr2GrannyTrack.js";
 
@@ -25,6 +25,10 @@ import { Tr2GrannyTrack } from "./Tr2GrannyTrack.js";
     [ be.ATTR, "compressCurves", be.READWRITE ]
   ],
   chainTo: Tr2GrannyTrack
+})
+@meta.ui({
+  icon: "tree/trisplttransform.png",
+  deprecated: true
 })
 export class Tr2GrannyTransformTrack extends Tr2GrannyTrack
 {

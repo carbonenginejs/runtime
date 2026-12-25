@@ -27,6 +27,9 @@ import { Tr2CurveVector3LerpKeyInterpolation } from "../enums.js";
     [ be.METHOD, "GetValueAt", be.WRAP, "GetValue" ]
   ]
 })
+@meta.ui({
+  icon: "tree/trivectorcurve.png"
+})
 export class Tr2CurveVector3Lerp extends ITriVectorFunction
 {
   /**

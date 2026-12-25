@@ -1,7 +1,7 @@
 // Source: trinity/trinity/Eve/SpaceObject/Utils/EveDistributionMethods/DistributionAttributeModifiers/EveDistributionModifierProcessLifetime.h
 import { exposure as be } from "#be";
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { IEveDistributionModifier } from "./IEveDistributionModifier.js";
 import { DistributionEntityLifeTimeEvent } from "./enums.js";
 
@@ -16,6 +16,9 @@ import { DistributionEntityLifeTimeEvent } from "./enums.js";
     [ be.ATTR, "lifetimeDuration", be.READWRITE | be.PERSIST ],
     [ be.ATTR_CHOOSER, "killEvent", be.READWRITE | be.PERSIST | be.ENUM, "trinity.lifetimeEvent" ]
   ]
+})
+@meta.ui({
+  icon: "person-cane"
 })
 export class EveDistributionModifierProcessLifetime extends IEveDistributionModifier
 {

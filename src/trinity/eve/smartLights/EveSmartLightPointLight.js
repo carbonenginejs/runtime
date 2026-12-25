@@ -47,6 +47,9 @@ import { Tr2DebugObjectReference } from "../../../blue/interfaces/Tr2DebugObject
   ],
   chainTo: EveSmartLightBaseGroup
 })
+@meta.ui({
+  icon: "brightness"
+})
 export class EveSmartLightPointLight extends EveSmartLightBaseGroup
 {
   // Inherited from EveEntity (EveEntity.h:58-61); its constructor body is empty (EveEntity.cpp:36-41).

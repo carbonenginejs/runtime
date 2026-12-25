@@ -1,7 +1,7 @@
 // Source: trinity/trinity/TriRigidOrientation.h
 import { exposure as be } from "#be";
 // Hand-maintained from Carbon source, promoted out of generated intake.
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { ITriFunction, ITriQuaternionFunction, CcpTime, BlueList } from "#blue";
 import { quat } from "#math/quat";
 import { vec3 } from "#math/vec3";
@@ -35,6 +35,9 @@ import { TriTorque } from "./TriTorque.js";
     [ be.ATTR, "states", be.READ | be.PERSIST ],
     [ be.METHOD, "Sort", be.WRAP ]
   ]
+})
+@meta.ui({
+  deprecated: true
 })
 export class TriRigidOrientation extends ITriQuaternionFunction
 {

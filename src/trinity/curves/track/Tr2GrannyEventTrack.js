@@ -1,7 +1,7 @@
 // Source: trinity/trinity/Curves/Tr2GrannyEventTrack.h
 // Source: trinity/trinity/Curves/Tr2GrannyEventTrack.cpp
 import { exposure as be } from "#be";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { CjsGrannyCurves } from "./CjsGrannyCurves.js";
 import { Tr2GrannyTrack } from "./Tr2GrannyTrack.js";
 
@@ -24,6 +24,10 @@ import { Tr2GrannyTrack } from "./Tr2GrannyTrack.js";
     [ be.ATTR, "eventListener", be.READWRITE ]
   ],
   chainTo: Tr2GrannyTrack
+})
+@meta.ui({
+  icon: "tree/trirotationcurve.png",
+  deprecated: true
 })
 export class Tr2GrannyEventTrack extends Tr2GrannyTrack
 {

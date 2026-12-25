@@ -5,7 +5,7 @@ import { random as carbonRandom } from "#math/random";
 import { quat } from "#math/quat";
 import { vec3 } from "#math/vec3";
 import { ITriVectorFunction } from "#blue";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { CcpTime } from "#blue";
 
 
@@ -28,6 +28,9 @@ import { CcpTime } from "#blue";
     [ be.METHOD, "ScaleTime", be.WRAP ],
     [ be.METHOD, "ResetStart", be.WRAP ]
   ]
+})
+@meta.ui({
+  icon: "tree/trivectorcurve.png"
 })
 export class Tr2TranslationAdapter extends ITriVectorFunction
 {

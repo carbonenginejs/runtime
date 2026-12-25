@@ -4,7 +4,7 @@ import { exposure as be } from "#be";
 import { num } from "#math/num";
 import { quat } from "#math/quat";
 import { ITriFunction, ITriQuaternionFunction, ITriCurveLength } from "#blue";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { CcpTime } from "#blue";
 
 
@@ -26,6 +26,9 @@ import { CcpTime } from "#blue";
     [ be.ATTR, "startCurve", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "endCurve", be.READWRITE | be.PERSIST ]
   ]
+})
+@meta.ui({
+  deprecated: true
 })
 export class Tr2QuaternionLerpCurve extends ITriQuaternionFunction
 {

@@ -3,6 +3,7 @@ import { exposure as be } from "#be";
 // Hand-authored following the eve/socket generated pattern.
 import { IEveSocketParameter } from "./IEveSocketParameter.js";
 import { EveSocketParameterString } from "./EveSocketParameterString.js";
+import { meta } from "#schema";
 
 /**
  * Specializes the string socket parameter for authored file paths while
@@ -22,6 +23,10 @@ import { EveSocketParameterString } from "./EveSocketParameterString.js";
     [ be.METHOD, "Used", be.WRAP ],
     [ be.METHOD, "SetValueToDefault", be.WRAP ]
   ]
+})
+@meta.ui({
+  icon: "fal-paragraph",
+  iconColor: [ 123, 28, 212 ]
 })
 export class EveSocketParameterFilePath extends EveSocketParameterString
 {

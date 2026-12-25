@@ -4,7 +4,7 @@ import { random as carbonRandom } from "#math/random";
 // Source: trinity/trinity/Curves/Tr2RotationAdapter.cpp
 import { quat } from "#math/quat";
 import { ITriQuaternionFunction } from "#blue";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { CcpTime } from "#blue";
 
 
@@ -26,6 +26,9 @@ import { CcpTime } from "#blue";
     [ be.METHOD, "ScaleTime", be.WRAP ],
     [ be.METHOD, "ResetStart", be.WRAP ]
   ]
+})
+@meta.ui({
+  icon: "tree/trivectorcurve.png"
 })
 export class Tr2RotationAdapter extends ITriQuaternionFunction
 {

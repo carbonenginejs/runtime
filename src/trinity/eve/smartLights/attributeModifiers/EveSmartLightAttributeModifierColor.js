@@ -30,6 +30,10 @@ import { resolveFactionColor } from "../../resolveFactionColor.js";
   ],
   chainTo: EveSmartLightBaseAttributeModifier
 })
+@meta.ui({
+  icon: "paint-roller",
+  iconColor: [ 255, 115, 35 ]
+})
 export class EveSmartLightAttributeModifierColor extends EveSmartLightBaseAttributeModifier
 {
 

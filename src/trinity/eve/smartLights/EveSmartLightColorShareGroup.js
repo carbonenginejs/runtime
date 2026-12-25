@@ -5,7 +5,7 @@ import { IListNotify } from "#exposure/interfaces/IListNotify";
 import { INotify } from "#exposure/interfaces/INotify";
 import { EveSmartLightBaseGroup } from "./EveSmartLightBaseGroup.js";
 // Hand-maintained from Carbon source, promoted out of generated intake.
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { EveEntity } from "../EveEntity.js";
 import { BeClasses } from "#exposure/registry";
 import { PlacementDataWithIdentifier } from "../PlacementDataWithIdentifier.js";
@@ -27,6 +27,10 @@ import { IEveSmartLightGroup } from "./IEveSmartLightGroup.js";
     [ be.ATTR, "lightGroups", be.READ | be.PERSIST | be.NOTIFY ]
   ],
   chainTo: EveSmartLightBaseGroup
+})
+@meta.ui({
+  icon: "folder-gear",
+  iconColor: [ 118, 205, 255 ]
 })
 export class EveSmartLightColorShareGroup extends EveSmartLightBaseGroup
 {

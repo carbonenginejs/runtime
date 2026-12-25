@@ -5,7 +5,7 @@ import { IInitialize } from "#exposure/interfaces/IInitialize";
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
 import { quat } from "#math/quat";
 import { vec3 } from "#math/vec3";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { IEveDistributionPlacementGenerators } from "./IEveDistributionPlacementGenerators.js";
 import { InitialPlacement } from "../attributeModifiers/InitialPlacement.js";
 import { PlacementDataWithIdentifier } from "../../PlacementDataWithIdentifier.js";
@@ -24,6 +24,9 @@ import { PlacementDataWithIdentifier } from "../../PlacementDataWithIdentifier.j
     [ be.ATTR, "hollowVolume", be.READWRITE | be.PERSIST | be.NOTIFY ],
     [ be.ATTR, "falloffFactor", be.READWRITE | be.PERSIST | be.NOTIFY ]
   ]
+})
+@meta.ui({
+  icon: "chart-scatter-3d"
 })
 export class EveDistributionPlacementGeneratorVolume extends IEveDistributionPlacementGenerators
 {

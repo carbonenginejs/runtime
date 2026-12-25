@@ -79,6 +79,10 @@ const INSTANCE_SPHERE = vec4.create();
     [ be.METHOD, "GetOwner", be.WRAP ]
   ]
 })
+@meta.ui({
+  icon: "stars",
+  iconColor: [ 192, 17, 0 ]
+})
 export class EveChildInstanceMeshRenderer extends EveChildMesh
 {
   /** Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Eve/SpaceObject/Children/EveChildInstanceMeshRenderer_Blue.cpp:37); chooser RotationalConstraintsChooser (trinity/trinity/Eve/SpaceObject/Children/EveChildInstanceMeshRenderer_Blue.cpp:7). */

@@ -5,7 +5,7 @@ import { ITriFunction } from "../../../blue/interfaces/ITriFunction.js";
 // Source: trinity/trinity/Eve/UI/EveProjectBracket.cpp
 // Source: trinity/trinity/Eve/UI/EveProjectBracket_Blue.cpp
 // Promoted to hand-maintained source 2026-08-22; projection is portable CPU work.
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { blue, BlueScriptCallback } from "#blue";
 import { vec2 } from "#math/vec2";
 import { vec3 } from "#math/vec3";
@@ -91,6 +91,9 @@ function bicylindricProjection(out, source, projection, viewport, scratch)
     [ be.ATTR, "isVisible", be.READ ],
     [ be.ATTR, "isInFront", be.READ ]
   ]
+})
+@meta.ui({
+  deprecated: true
 })
 export class EveProjectBracket extends ITriFunction
 {

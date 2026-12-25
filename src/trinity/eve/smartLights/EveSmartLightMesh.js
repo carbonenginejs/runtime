@@ -56,6 +56,9 @@ import { IEveSmartLightGroupAttributeModifier } from "./attributeModifiers/IEveS
     [ be.METHOD, "RefreshStaticGeometry", be.WRAP ]
   ]
 })
+@meta.ui({
+  icon: "ufo"
+})
 export class EveSmartLightMesh extends EveChildInstanceMeshRenderer
 {
   /** m_shaderParamColorName (BlueSharedString) [READWRITE, PERSIST] */

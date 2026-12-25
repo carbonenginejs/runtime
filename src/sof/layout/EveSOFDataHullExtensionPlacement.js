@@ -1,7 +1,7 @@
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h
 import { exposure as be } from "#be";
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { IEveSOFDataHullExtensionPlacement } from "./IEveSOFDataHullExtensionPlacement.js";
 import { EveSOFDNADescriptor } from "../shared/EveSOFDNADescriptor.js";
 import { EveSOFDataHullExtensionPlacementDistributionPlacement } from "./EveSOFDataHullExtensionPlacementDistributionPlacement.js";
@@ -29,6 +29,9 @@ import { IEveSOFDataHullExtensionPlacementDistribution } from "./IEveSOFDataHull
     [ be.ATTR, "extendsBoundingSphere", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "extendsShieldEllipsoid", be.READWRITE | be.PERSIST ]
   ]
+})
+@meta.ui({
+  icon: "far-folder"
 })
 export class EveSOFDataHullExtensionPlacement extends IEveSOFDataHullExtensionPlacement
 {

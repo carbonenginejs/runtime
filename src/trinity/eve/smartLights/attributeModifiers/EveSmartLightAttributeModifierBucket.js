@@ -1,7 +1,7 @@
 // Source: trinity/trinity/Eve/SpaceObject/Children/SmartLightSets/attributeModifiers/EveSmartLightAttributeModifierBucket.h
 import { exposure as be } from "#be";
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { BeClasses } from "#exposure/registry";
 import { IInitialize, INotify, BlueList } from "#blue";
 import { EveSmartLightBaseAttributeModifier } from "./EveSmartLightBaseAttributeModifier.js";
@@ -27,6 +27,10 @@ import { IEveSmartLightGroupAttributeModifier } from "./IEveSmartLightGroupAttri
     // Content compatibility extension, absent from public Carbon; the field is the base's no-op crossFadeCurve.
     [ be.ATTR, "crossFadeCurve", be.READWRITE | be.PERSIST ]
   ]
+})
+@meta.ui({
+  icon: "bucket",
+  iconColor: [ 112, 192, 29 ]
 })
 export class EveSmartLightAttributeModifierBucket extends EveSmartLightBaseAttributeModifier
 {

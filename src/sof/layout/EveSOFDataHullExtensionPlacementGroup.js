@@ -3,7 +3,7 @@ import { exposure as be } from "#be";
 import { IEveSOFDataHullExtensionPlacement } from "./IEveSOFDataHullExtensionPlacement.js";
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { BlueList } from "#blue";
 import { EveSOFDataDistributionDepletionCounter } from "./EveSOFDataDistributionDepletionCounter.js";
 import { IEveSOFDataHullExtensionPlacementDistribution } from "./IEveSOFDataHullExtensionPlacementDistribution.js";
@@ -22,6 +22,9 @@ import { IEveSOFDataHullExtensionPlacementDistribution } from "./IEveSOFDataHull
     [ be.ATTR, "distributionConditions", be.READ | be.PERSIST ],
     [ be.ATTR, "depletionCounters", be.READ | be.PERSIST ]
   ]
+})
+@meta.ui({
+  icon: "far-folder-tree"
 })
 export class EveSOFDataHullExtensionPlacementGroup extends IEveSOFDataHullExtensionPlacement
 {

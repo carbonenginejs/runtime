@@ -1,7 +1,7 @@
 // Source: trinity/trinity/Eve/SpaceObject/Children/SmartLightSets/attributeModifiers/EveSmartLightAttributeModifierNoise.h
 import { exposure as be } from "#be";
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { blue, CcpTime } from "#blue";
 import { EveSmartLightBaseAttributeModifier } from "./EveSmartLightBaseAttributeModifier.js";
 import { IEveSmartLightGroupAttributeModifier } from "./IEveSmartLightGroupAttributeModifier.js";
@@ -20,6 +20,10 @@ import { perlin1DCarbon } from "#math/noise";
     [ be.ATTR, "noiseOctaves", be.READWRITE | be.PERSIST ]
   ],
   chainTo: EveSmartLightBaseAttributeModifier
+})
+@meta.ui({
+  icon: "poo-storm",
+  iconColor: [ 255, 115, 35 ]
 })
 export class EveSmartLightAttributeModifierNoise extends EveSmartLightBaseAttributeModifier
 {

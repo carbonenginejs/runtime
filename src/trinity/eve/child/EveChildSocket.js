@@ -70,6 +70,10 @@ import { BoundingSphereQuery } from "../../generated/eve/enums.js";
     [ be.METHOD, "GetOwner", be.WRAP ]
   ]
 })
+@meta.ui({
+  icon: "blender-phone",
+  iconColor: [ 123, 28, 212 ]
+})
 export class EveChildSocket extends EveSpaceObjectChild
 {
   // Inherited from EveChildTransform (trinity/trinity/Eve/SpaceObject/Children/EveChildTransform.h:20-33)

@@ -54,6 +54,9 @@ export function resolveGroupColor(customColor, useFactionColor, factionColor, pa
     [ be.ATTR, "attributeModifiers", be.READ | be.PERSIST ]
   ]
 })
+@meta.ui({
+  deprecated: true
+})
 export class EveSmartLightBaseGroup extends IEveSmartLightGroup
 {
 

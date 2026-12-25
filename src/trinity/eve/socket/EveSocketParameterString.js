@@ -20,6 +20,10 @@ import { BlueList } from "#blue";
     [ be.METHOD, "SetValueToDefault", be.WRAP ]
   ]
 })
+@meta.ui({
+  icon: "fal-paragraph",
+  iconColor: [ 123, 28, 212 ]
+})
 export class EveSocketParameterString extends IEveSocketParameter
 {
 

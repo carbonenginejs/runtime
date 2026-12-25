@@ -1,7 +1,7 @@
 // Source: trinity/trinity/Eve/SpaceObject/Utils/EveDistributionMethods/DistributionPlacementGenerators/EveDistributionPlacementGeneratorLocators.h
 import { exposure as be } from "#be";
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { IEveDistributionPlacementGenerators } from "./IEveDistributionPlacementGenerators.js";
 import { InitialPlacement } from "../attributeModifiers/InitialPlacement.js";
 import { PlacementDataWithIdentifier } from "../../PlacementDataWithIdentifier.js";
@@ -19,6 +19,9 @@ import { Locator } from "../../locator/Locator.js";
   members: [
     [ be.ATTR, "locators", be.READ | be.PERSIST ]
   ]
+})
+@meta.ui({
+  icon: "folder-tree"
 })
 export class EveDistributionPlacementGeneratorLocators extends IEveDistributionPlacementGenerators
 {

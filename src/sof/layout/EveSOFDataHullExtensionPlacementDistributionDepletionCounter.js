@@ -1,7 +1,7 @@
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h
 import { exposure as be } from "#be";
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { IEveSOFDataHullExtensionPlacementDistribution } from "./IEveSOFDataHullExtensionPlacementDistribution.js";
 import { BlueList } from "#blue";
 import { EveSOFDataDistributionDepletionCounter } from "./EveSOFDataDistributionDepletionCounter.js";
@@ -17,6 +17,9 @@ import { EveSOFDataDistributionDepletionCounter } from "./EveSOFDataDistribution
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "depletionCounters", be.READ | be.PERSIST ]
   ]
+})
+@meta.ui({
+  icon: "far-cookie-bite"
 })
 export class EveSOFDataHullExtensionPlacementDistributionDepletionCounter extends IEveSOFDataHullExtensionPlacementDistribution
 {

@@ -23,6 +23,9 @@ import { meta, type } from "#schema";
   ]
 })
 
+@meta.ui({
+  icon: "far-dna"
+})
 export class EveSOFDNADescriptor extends IRoot
 {
 

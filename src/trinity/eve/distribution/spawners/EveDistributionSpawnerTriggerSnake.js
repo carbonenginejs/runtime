@@ -22,6 +22,9 @@ import { IEveDistributionSpawner } from "./IEveDistributionSpawner.js";
     [ be.ATTR, "travelProgress", be.READ ]
   ]
 })
+@meta.ui({
+  icon: "snake"
+})
 export class EveDistributionSpawnerTriggerSnake extends IEveDistributionSpawner
 {
 

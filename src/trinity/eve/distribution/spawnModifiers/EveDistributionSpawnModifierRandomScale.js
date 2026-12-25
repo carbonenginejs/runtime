@@ -2,7 +2,7 @@
 import { exposure as be } from "#be";
 import { IInitialize } from "#exposure/interfaces/IInitialize";
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { blue } from "#blue";
 import { IEveDistributionSpawnModifier } from "./IEveDistributionSpawnModifier.js";
 import { vec3 } from "#math/vec3";
@@ -22,6 +22,9 @@ import { CjsDistributionRandom } from "../../CjsDistributionRandom.js";
     [ be.ATTR, "minScale", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "maxScale", be.READWRITE | be.PERSIST ]
   ]
+})
+@meta.ui({
+  icon: "fa-scale-balanced"
 })
 export class EveDistributionSpawnModifierRandomScale extends IEveDistributionSpawnModifier
 {

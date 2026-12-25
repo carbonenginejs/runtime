@@ -4,7 +4,7 @@ import { exposure as be } from "#be";
 import { vec4 } from "#math/vec4";
 import { ITriFunction, ITriColorFunction, BlueList, ITriCurveLength, blue, BlueClasses } from "#blue";
 import { ITriDuration } from "../ITriDuration.js";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { TRIOPERATOR } from "#consts/graphics";
 import "#consts/graphics/trinityEnums";
 
@@ -28,6 +28,9 @@ import "#consts/graphics/trinityEnums";
     [ be.ATTR_CHOOSER, "operator", be.READWRITE | be.PERSIST | be.ENUM, "blue.TRIOPERATOR" ],
     [ be.ATTR, "functions", be.READ | be.PERSIST ]
   ]
+})
+@meta.ui({
+  deprecated: true
 })
 export class TriColorSequencer extends ITriColorFunction
 {

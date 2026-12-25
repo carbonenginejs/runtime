@@ -3,7 +3,7 @@
 import { exposure as be } from "#be";
 import { ITriQuaternionFunction, ITriCurveLength, ITriFunction } from "#blue";
 import { quat } from "#math/quat";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { Tr2CurveExtrapolation, Tr2CurveInterpolation } from "../enums.js";
 import { Tr2CurveQuaternionKey } from "../key/Tr2CurveQuaternionKey.js";
 import { BlueStructureList } from "#exposure/BlueStructureList";
@@ -33,6 +33,10 @@ import { findCurveSegment } from "./tr2CurveSegmentSearch.js";
     [ be.METHOD, "AddKey", be.WRAP_OPTIONAL_ARGS, 1 ],
     [ be.METHOD, "SetExtrapolation", be.WRAP ]
   ]
+})
+@meta.ui({
+  icon: "tree/trirotationcurve.png",
+  deprecated: true
 })
 export class Tr2CurveQuaternion extends ITriQuaternionFunction
 {

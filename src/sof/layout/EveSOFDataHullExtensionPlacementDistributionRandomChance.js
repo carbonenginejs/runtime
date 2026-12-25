@@ -1,7 +1,7 @@
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h
 import { exposure as be } from "#be";
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { IEveSOFDataHullExtensionPlacementDistribution } from "./IEveSOFDataHullExtensionPlacementDistribution.js";
 
 /** Applies a probability threshold as a condition for a hull-extension placement. */
@@ -15,6 +15,9 @@ import { IEveSOFDataHullExtensionPlacementDistribution } from "./IEveSOFDataHull
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "chanceOfUsage", be.READWRITE | be.PERSIST ]
   ]
+})
+@meta.ui({
+  icon: "far-dice"
 })
 export class EveSOFDataHullExtensionPlacementDistributionRandomChance extends IEveSOFDataHullExtensionPlacementDistribution
 {

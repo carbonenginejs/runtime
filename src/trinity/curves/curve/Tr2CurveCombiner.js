@@ -3,7 +3,7 @@
 import { exposure as be } from "#be";
 import { vec3 } from "#math/vec3";
 import { ITriFunction, ITriVectorFunction, ITriCurveLength, BlueList, blue, BlueClasses } from "#blue";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 
 
 /**
@@ -22,6 +22,9 @@ import { type } from "#schema";
     [ be.ATTR, "currentValue", be.READ ],
     [ be.METHOD, "GetValueAt", be.WRAP, "GetValue" ]
   ]
+})
+@meta.ui({
+  icon: "tree/trivectorcurve.png"
 })
 export class Tr2CurveCombiner extends ITriCurveLength
 {

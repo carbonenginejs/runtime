@@ -40,6 +40,9 @@ import { BlueStructureList } from "#exposure/BlueStructureList";
     [ be.METHOD, "Restart", be.WRAP, "RestartDistribution" ]
   ]
 })
+@meta.ui({
+  icon: "map-location"
+})
 export class EveBaseDistributionMethod extends IEveDistributionMethod
 {
 

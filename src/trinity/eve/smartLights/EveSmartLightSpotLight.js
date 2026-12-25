@@ -31,6 +31,9 @@ const TRI_2PI = Math.fround(6.283185307);
   ],
   chainTo: EveSmartLightPointLight
 })
+@meta.ui({
+  icon: "lamp-desk"
+})
 export class EveSmartLightSpotLight extends EveSmartLightPointLight
 {
 

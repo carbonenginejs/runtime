@@ -2,7 +2,7 @@
 import { exposure as be } from "#be";
 import { IInitialize } from "#exposure/interfaces/IInitialize";
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { blue } from "#blue";
 import { IEveDistributionSpawnModifier } from "./IEveDistributionSpawnModifier.js";
 import { quat } from "#math/quat";
@@ -22,6 +22,9 @@ import { CjsDistributionRandom } from "../../CjsDistributionRandom.js";
     [ be.ATTR, "minRotation", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "maxRotation", be.READWRITE | be.PERSIST ]
   ]
+})
+@meta.ui({
+  icon: "rotate-left"
 })
 export class EveDistributionSpawnModifierRandomRotation extends IEveDistributionSpawnModifier
 {

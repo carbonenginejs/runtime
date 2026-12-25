@@ -4,7 +4,7 @@
 import { exposure as be } from "#be";
 import { vec3 } from "#math/vec3";
 import { blue, ITriFunction, INotify, CcpTime } from "#blue";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 
 
 /**
@@ -29,6 +29,9 @@ import { type } from "#schema";
     [ be.ATTR, "sourcePosition", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "targetPosition", be.READWRITE | be.PERSIST ]
   ]
+})
+@meta.ui({
+  deprecated: true
 })
 export class Tr2DistanceTracker extends ITriFunction
 {

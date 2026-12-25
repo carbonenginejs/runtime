@@ -31,6 +31,10 @@ import { ITriScalarFunction } from "#blue";
     [ be.ATTR, "finalAttributeMultiplier", be.READ ]
   ]
 })
+@meta.ui({
+  icon: "square-root-variable",
+  iconColor: [ 112, 192, 29 ]
+})
 export class EveSmartLightAttributeModifierExpressionBucket extends EveSmartLightAttributeModifierBucket
 {
 

@@ -4,7 +4,7 @@
 import { exposure as be } from "#be";
 import { mat4 } from "#math/mat4";
 import { BlueList, ITriFunction, ITriCurveLength, IInitialize } from "#blue";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { Tr2MatrixKey } from "../key/Tr2MatrixKey.js";
 import { Tr2Curve } from "./Tr2Curve.js";
 import { Interpolation } from "../../generated/include/enums.js";
@@ -49,6 +49,9 @@ import { Interpolation } from "../../generated/include/enums.js";
     [ be.METHOD, "SetKeyInterpolation", be.WRAP ],
     [ be.METHOD, "Sort", be.WRAP ]
   ]
+})
+@meta.ui({
+  deprecated: true
 })
 export class Tr2BoneMatrixCurve extends Tr2Curve
 {

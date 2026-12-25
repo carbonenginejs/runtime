@@ -2,7 +2,7 @@ import { exposure as be } from "#be";
 import { random as carbonRandom } from "#math/random";
 // Source: trinity/trinity/Eve/SpaceObject/Utils/EveDistributionMethods/DistributionSpawners/EveDistributionSpawnerInterval.h
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { IEveDistributionSpawner } from "./IEveDistributionSpawner.js";
 
 /** Spawns distribution entities at configurable, optionally randomized intervals for a bounded or unlimited repeat count. */
@@ -19,6 +19,9 @@ import { IEveDistributionSpawner } from "./IEveDistributionSpawner.js";
     [ be.ATTR, "delayBetweenRepeats", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "maxRandomizedIntervalDelta", be.READWRITE | be.PERSIST ]
   ]
+})
+@meta.ui({
+  icon: "clock-rotate-left"
 })
 export class EveDistributionSpawnerInterval extends IEveDistributionSpawner
 {

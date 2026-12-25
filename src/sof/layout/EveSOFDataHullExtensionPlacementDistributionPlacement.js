@@ -2,7 +2,7 @@ import { exposure as be } from "#be";
 import { IRoot } from "#exposure/IRoot";
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { quat } from "#math/quat";
 import { vec3 } from "#math/vec3";
 
@@ -28,6 +28,10 @@ import { vec3 } from "#math/vec3";
     [ be.ATTR, "uniformScale", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "occupyLocators", be.READWRITE | be.PERSIST ]
   ]
+})
+@meta.ui({
+  icon: "far-slot-machine",
+  iconColor: [ 123, 28, 212 ]
 })
 export class EveSOFDataHullExtensionPlacementDistributionPlacement extends IRoot
 {

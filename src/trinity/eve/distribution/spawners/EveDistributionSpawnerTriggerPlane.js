@@ -23,6 +23,9 @@ import { quat } from "#math/quat";
     [ be.ATTR, "reversePlaneAnimation", be.READWRITE | be.PERSIST ]
   ]
 })
+@meta.ui({
+  icon: "person-walking-dashed-line-arrow-right"
+})
 export class EveDistributionSpawnerTriggerPlane extends IEveDistributionSpawner
 {
 

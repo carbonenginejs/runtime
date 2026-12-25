@@ -40,6 +40,9 @@ const EXPRESSION_MEMBERS = [ "_expressionYaw", "_expressionPitch", "_expressionR
     [ be.METHOD, "EvaluateExpression", be.WRAP ]
   ]
 })
+@meta.ui({
+  icon: "tree/CurveExpression.png"
+})
 export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
 {
   /**

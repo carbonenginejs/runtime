@@ -3,7 +3,7 @@
 import { exposure as be } from "#be";
 import { vec3 } from "#math/vec3";
 import { ITriFunction, ITriVectorFunction, BlueList } from "#blue";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { TRIOPERATOR } from "#consts/graphics";
 import "#consts/graphics/trinityEnums";
 
@@ -27,6 +27,9 @@ import "#consts/graphics/trinityEnums";
     [ be.ATTR_CHOOSER, "operator", be.READWRITE | be.PERSIST | be.ENUM, "blue.TRIOPERATOR" ],
     [ be.ATTR, "functions", be.READ | be.PERSIST ]
   ]
+})
+@meta.ui({
+  deprecated: true
 })
 export class TriVectorSequencer extends ITriVectorFunction
 {

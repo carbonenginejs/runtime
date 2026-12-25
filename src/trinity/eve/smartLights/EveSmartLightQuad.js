@@ -38,6 +38,9 @@ import { packQuadInstanceData, QUAD_INSTANCE_FLOATS, QUAD_INSTANCE_HALF_OFFSET, 
   ],
   chainTo: EveSmartLightBaseGroup
 })
+@meta.ui({
+  icon: "diamond"
+})
 export class EveSmartLightQuad extends EveSmartLightBaseGroup
 {
   // Inherited from EveChildTransform (trinity/trinity/Eve/SpaceObject/Children/EveChildTransform.h:20-33)

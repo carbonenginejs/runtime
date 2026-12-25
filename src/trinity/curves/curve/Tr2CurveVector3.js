@@ -3,7 +3,7 @@
 import { exposure as be } from "#be";
 import { vec3 } from "#math/vec3";
 import { ITriFunction, ITriVectorFunction, ITriCurveLength } from "#blue";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { Tr2CurveInterpolation, Tr2CurveTangentType } from "../enums.js";
 import { Tr2CurveScalar } from "./Tr2CurveScalar.js";
 import { ITr2SampledCurve } from "../ITr2SampledCurve.js";
@@ -30,6 +30,9 @@ import { ITr2SampledCurve } from "../ITr2SampledCurve.js";
     [ be.METHOD, "AddKey", be.WRAP_OPTIONAL_ARGS, 4 ],
     [ be.METHOD, "SetExtrapolation", be.WRAP ]
   ]
+})
+@meta.ui({
+  icon: "tree/trivectorcurve.png"
 })
 export class Tr2CurveVector3 extends ITriCurveLength
 {

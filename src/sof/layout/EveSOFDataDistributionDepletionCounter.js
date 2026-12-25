@@ -2,7 +2,7 @@ import { exposure as be } from "#be";
 import { IRoot } from "#exposure/IRoot";
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
-import { type } from "#schema";
+import { meta, type } from "#schema";
 
 /** Stores a named integer counter used to deplete layout-distribution capacity deterministically. */
 @be.define({
@@ -14,6 +14,9 @@ import { type } from "#schema";
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "value", be.READWRITE | be.PERSIST ]
   ]
+})
+@meta.ui({
+  icon: "far-cookie"
 })
 export class EveSOFDataDistributionDepletionCounter extends IRoot
 {

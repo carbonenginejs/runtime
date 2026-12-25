@@ -4,7 +4,7 @@ import { exposure as be } from "#be";
 import { color } from "#math/color";
 import { vec4 } from "#math/vec4";
 import { ITriColorFunction, ITriFunction, ITriCurveLength } from "#blue";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { Tr2CurveInterpolation, Tr2CurveTangentType } from "../enums.js";
 import { Tr2CurveScalar } from "./Tr2CurveScalar.js";
 import { ITr2SampledCurve } from "../ITr2SampledCurve.js";
@@ -37,6 +37,9 @@ const CLAMP_MIN = vec4.create();
     [ be.METHOD, "AddKey", be.WRAP_OPTIONAL_ARGS, 4 ],
     [ be.METHOD, "SetExtrapolation", be.WRAP ]
   ]
+})
+@meta.ui({
+  icon: "tree/tricolor.png"
 })
 export class Tr2CurveColor extends ITriCurveLength
 {

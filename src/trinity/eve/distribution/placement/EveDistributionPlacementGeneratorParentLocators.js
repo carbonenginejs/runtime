@@ -3,7 +3,7 @@ import { exposure as be } from "#be";
 import { IsMatch } from "#blue";
 import { INotify } from "#exposure/interfaces/INotify";
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { IEveDistributionPlacementGenerators } from "./IEveDistributionPlacementGenerators.js";
 import { InitialPlacement } from "../attributeModifiers/InitialPlacement.js";
 import { PlacementDataWithIdentifier } from "../../PlacementDataWithIdentifier.js";
@@ -23,6 +23,9 @@ import { IBlueStructureListNotify } from "#exposure/interfaces/IBlueStructureLis
   members: [
     [ be.ATTR, "locatorSetName", be.READWRITE | be.PERSIST | be.NOTIFY ]
   ]
+})
+@meta.ui({
+  icon: "person-pregnant"
 })
 export class EveDistributionPlacementGeneratorParentLocators extends IEveDistributionPlacementGenerators
 {

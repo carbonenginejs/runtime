@@ -65,6 +65,10 @@ import { IEveEffectChildrenOwner } from "./IEveEffectChildrenOwner.js";
     [ be.METHOD, "GetOwner", be.WRAP ]
   ]
 })
+@meta.ui({
+  icon: "alicorn",
+  iconColor: [ 123, 28, 212 ]
+})
 export class EveChildRef extends EveSpaceObjectChild
 {
   // Inherited from EveChildTransform (trinity/trinity/Eve/SpaceObject/Children/EveChildTransform.h:20-33)

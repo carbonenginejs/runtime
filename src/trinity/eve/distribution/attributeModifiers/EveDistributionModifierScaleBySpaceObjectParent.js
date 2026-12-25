@@ -19,6 +19,9 @@ import { vec3 } from "#math/vec3";
     [ be.ATTR, "scaleCurve", be.READWRITE | be.PERSIST ]
   ]
 })
+@meta.ui({
+  icon: "hands-holding-child"
+})
 export class EveDistributionModifierScaleBySpaceObjectParent extends IEveDistributionModifier
 {
 

@@ -4,7 +4,7 @@
 import { exposure as be } from "#be";
 import { fromYawPitchRollCarbon, quat } from "#math/quat";
 import { ITriQuaternionFunction, ITriFunction, ITriCurveLength } from "#blue";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { Tr2CurveInterpolation, Tr2CurveTangentType } from "../enums.js";
 import { Tr2CurveScalar } from "./Tr2CurveScalar.js";
 import { ITr2SampledCurve } from "../ITr2SampledCurve.js";
@@ -30,6 +30,9 @@ import { ITr2SampledCurve } from "../ITr2SampledCurve.js";
     [ be.METHOD, "AddKey", be.WRAP_OPTIONAL_ARGS, 4 ],
     [ be.METHOD, "SetExtrapolation", be.WRAP ]
   ]
+})
+@meta.ui({
+  icon: "tree/trirotationcurve.png"
 })
 export class Tr2CurveEulerRotation extends ITriCurveLength
 {

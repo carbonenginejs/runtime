@@ -3,7 +3,7 @@ import { exposure as be } from "#be";
 import { IsMatch } from "#blue";
 import { IInitialize } from "#exposure/interfaces/IInitialize";
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { INotify } from "#blue";
 import { EveSmartLightBaseAttributeModifier } from "./EveSmartLightBaseAttributeModifier.js";
 import { IEveSmartLightGroupAttributeModifier } from "./IEveSmartLightGroupAttributeModifier.js";
@@ -32,6 +32,10 @@ import { EveSmartLightAttributeModifierBucket } from "./EveSmartLightAttributeMo
     // Content compatibility extension, absent from public Carbon; the field is the base's no-op crossFadeCurve.
     [ be.ATTR, "crossFadeCurve", be.READWRITE | be.PERSIST ]
   ]
+})
+@meta.ui({
+  icon: "computer-classic",
+  iconColor: [ 112, 192, 29 ]
 })
 export class EveSmartLightAttributeModifierControllerVariableListener extends EveSmartLightAttributeModifierBucket
 {

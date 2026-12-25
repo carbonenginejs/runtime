@@ -2,7 +2,7 @@
 // Source: trinity/trinity/Curves/Tr2CurveScalar.cpp
 import { exposure as be } from "#be";
 import { ITriScalarFunction, ITriCurveLength, ITriFunction } from "#blue";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { num } from "#math/num";
 import { Tr2CurveExtrapolation, Tr2CurveInterpolation, Tr2CurveTangentType } from "../enums.js";
 import { Tr2CurveScalarKey } from "../key/Tr2CurveScalarKey.js";
@@ -40,6 +40,9 @@ import { findCurveSegment } from "./tr2CurveSegmentSearch.js";
     [ be.METHOD, "AddKey", be.WRAP_OPTIONAL_ARGS, 4 ],
     [ be.METHOD, "SetExtrapolation", be.WRAP ]
   ]
+})
+@meta.ui({
+  icon: "tree/triscalarcurve.png"
 })
 export class Tr2CurveScalar extends ITriScalarFunction
 {

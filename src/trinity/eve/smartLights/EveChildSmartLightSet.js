@@ -36,6 +36,10 @@ import { IEveSmartLightGroup } from "./IEveSmartLightGroup.js";
     [ be.METHOD, "GetOwner", be.WRAP ]
   ]
 })
+@meta.ui({
+  icon: "lightbulb-gear",
+  iconColor: [ 255, 207, 50 ]
+})
 export class EveChildSmartLightSet extends EveSpaceObjectChild
 {
   // Inherited from EveChildTransform (trinity/trinity/Eve/SpaceObject/Children/EveChildTransform.h:20-33)

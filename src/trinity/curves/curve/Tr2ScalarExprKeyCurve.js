@@ -4,7 +4,7 @@
 import { exposure as be } from "#be";
 import { num } from "#math/num";
 import { BlueList, ITriFunction, IInitialize, ITriCurveLength } from "#blue";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { Tr2CurveInterpolation } from "../enums.js";
 import { Tr2ScalarExprKey } from "../key/Tr2ScalarExprKey.js";
 import "../../generated/include/enums.js";
@@ -47,6 +47,9 @@ import "../../generated/include/enums.js";
     [ be.METHOD, "SetKeyInterpolation", be.WRAP ],
     [ be.METHOD, "Sort", be.WRAP ]
   ]
+})
+@meta.ui({
+  deprecated: true
 })
 export class Tr2ScalarExprKeyCurve extends ITriFunction
 {

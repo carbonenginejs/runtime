@@ -20,6 +20,10 @@ import { EveSocketParameterBindingBase } from "./EveSocketParameterBindingBase.j
     [ be.METHOD, "SetValueToDefault", be.WRAP ]
   ]
 })
+@meta.ui({
+  icon: "fal-paragraph",
+  iconColor: [ 123, 28, 212 ]
+})
 export class EveSocketParameterVector3 extends EveSocketParameterBindingBase
 {
 

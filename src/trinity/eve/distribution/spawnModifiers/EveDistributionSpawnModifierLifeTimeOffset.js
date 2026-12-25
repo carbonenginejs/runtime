@@ -22,6 +22,9 @@ import { CjsDistributionRandom } from "../../CjsDistributionRandom.js";
     [ be.ATTR, "cascadingLifetimeOffset", be.READWRITE | be.PERSIST ]
   ]
 })
+@meta.ui({
+  icon: "fa-timeline-arrow"
+})
 export class EveDistributionSpawnModifierLifeTimeOffset extends IEveDistributionSpawnModifier
 {
 

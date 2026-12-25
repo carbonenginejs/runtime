@@ -3,7 +3,7 @@ import { exposure as be } from "#be";
 import { IsMatch, BlueList } from "#blue";
 import { INotify } from "#exposure/interfaces/INotify";
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { IEveDistributionSpawner } from "./IEveDistributionSpawner.js";
 
 /** Gates a nested set of distribution spawners from a named controller variable. */
@@ -21,6 +21,9 @@ import { IEveDistributionSpawner } from "./IEveDistributionSpawner.js";
     [ be.ATTR, "isActive", be.READ ],
     [ be.ATTR, "spawners", be.READ | be.PERSIST ]
   ]
+})
+@meta.ui({
+  icon: "computer-classic"
 })
 export class EveDistributionSpawnerControllerTrigger extends IEveDistributionSpawner
 {

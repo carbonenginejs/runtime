@@ -38,6 +38,10 @@ import { Tr2Renderer } from "../../../core/Tr2Renderer.js";
     [ be.ATTR, "angleOverwrite", be.READWRITE | be.PERSIST ]
   ]
 })
+@meta.ui({
+  icon: "video",
+  iconColor: [ 112, 192, 29 ]
+})
 export class EveSmartLightAttributeModifierCameraDependency extends EveSmartLightAttributeModifierBucket
 {
 

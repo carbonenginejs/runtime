@@ -5,7 +5,7 @@ import { color } from "#math/color";
 import { num } from "#math/num";
 import { vec4 } from "#math/vec4";
 import { ITriFunction, ITriColorFunction, ITriCurveLength } from "#blue";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 
 
 /**
@@ -31,6 +31,9 @@ import { type } from "#schema";
     [ be.ATTR, "convertedLinearValue", be.READ ],
     [ be.METHOD, "GetValueAt", be.WRAP, "GetValue" ]
   ]
+})
+@meta.ui({
+  icon: "tree/tricolor.png"
 })
 export class Tr2CurveColorMixer extends ITriCurveLength
 {

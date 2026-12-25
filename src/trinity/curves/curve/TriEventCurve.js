@@ -2,7 +2,7 @@
 // Source: trinity/trinity/Curves/TriEventCurve.cpp
 import { exposure as be } from "#be";
 import { ITriFunction, IInitialize, ITriCurveLength, BlueList } from "#blue";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { TRIEXTRAPOLATION } from "#consts/graphics";
 import { TriEventKey } from "../key/TriEventKey.js";
 import { trinity } from "../../CjsTrinity.js";
@@ -46,6 +46,9 @@ import "#consts/graphics/trinityEnums";
     [ be.METHOD, "GetCallableKeyValue", be.WRAP ],
     [ be.METHOD, "GetCallableKeyArgs", be.WRAP ]
   ]
+})
+@meta.ui({
+  deprecated: true
 })
 export class TriEventCurve extends ITriFunction
 {

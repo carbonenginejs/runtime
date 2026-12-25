@@ -1,7 +1,7 @@
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h
 import { exposure as be } from "#be";
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { IEveSOFDataHullLocatorSet } from "./IEveSOFDataHullLocatorSet.js";
 import { BlueList } from "#blue";
 
@@ -16,6 +16,9 @@ import { BlueList } from "#blue";
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "locatorSets", be.READ | be.PERSIST ]
   ]
+})
+@meta.ui({
+  icon: "far-folder-tree"
 })
 export class EveSOFDataHullLocatorSetGroup extends IEveSOFDataHullLocatorSet
 {

@@ -22,6 +22,9 @@ import { vec3 } from "#math/vec3";
     [ be.ATTR, "sphereOffset", be.READWRITE | be.PERSIST ]
   ]
 })
+@meta.ui({
+  icon: "globe"
+})
 export class EveDistributionSpawnerTriggerSphere extends IEveDistributionSpawner
 {
 

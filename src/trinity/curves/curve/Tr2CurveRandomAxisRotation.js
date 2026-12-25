@@ -6,7 +6,7 @@ import { blue } from "#blue";
 import { random } from "#math/random";
 import { fromYawPitchRollCarbon, quat } from "#math/quat";
 import { ITriQuaternionFunction, ITriFunction, IInitialize } from "#blue";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { CcpTime } from "#blue";
 
 
@@ -29,6 +29,9 @@ import { CcpTime } from "#blue";
     [ be.ATTR, "currentValue", be.READ ],
     [ be.METHOD, "GetValueAt", be.WRAP, "GetValue" ]
   ]
+})
+@meta.ui({
+  icon: "tree/trirotationcurve.png"
 })
 export class Tr2CurveRandomAxisRotation extends ITriQuaternionFunction
 {
