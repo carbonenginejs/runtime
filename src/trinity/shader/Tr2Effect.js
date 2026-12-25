@@ -807,8 +807,8 @@ export class Tr2Effect extends Tr2Material
    * assert that release builds drop, so a default blob longer than constantSize overruns the buffer; the port copies
    * at most constantSize bytes. constantSize is rounded up to whole registers, as upstream trinity 68e0730e7 does.
    *
-   * @adapted not yet ported: rerouting into the mirror, the bindless fallback-texture and sampler constants, and
-   *   AddLoddable for a constant bound to a resource. The descriptor, context and shader-type arguments are gone, and
+   * @adapted not yet ported: rerouting into the mirror, and the bindless fallback-texture and sampler constants. The
+   *   descriptor, context and shader-type arguments are gone, and
    *   the stage description comes first. The size comes from the stage's GetConstantBufferSize, and Carbon's MAX_PARAMS
    *   assert and perObjectStart test are absent. The defaults copy stops at constantSize (the CE-458 fix
    *   above). _ResolveResourceValue and _BakeConstantParameters are our own.
@@ -959,6 +959,19 @@ export class Tr2Effect extends Tr2Material
         if (value)
         {
           passParameters.compatibleWithGdr = false;
+          // AddLoddable( p, name ) for a resource the shader maps (Tr2Effect.cpp:1449). A bridge's members are what
+          // the shader samples (not Carbon, see CjsTextureArrayBridge), so each of them joins.
+          if (resource.arrayLayers)
+          {
+            for (let k = 0; k < resource.arrayLayers.length; k++)
+            {
+              this.AddLoddable(this.GetResourceByName(resource.arrayLayers[k]), resource.arrayLayers[k]);
+            }
+          }
+          else
+          {
+            this.AddLoddable(value, name);
+          }
         }
         else
         {
@@ -1028,9 +1041,26 @@ export class Tr2Effect extends Tr2Material
     const resource = this.GetResourceByName(name);
 
     if (!resource) return null;
+    this.AddLoddable(resource, name);
     passParameters.AddUsedResource(resource);
 
     return resource;
+  }
+
+  /**
+   * Carbon AddLoddable (Tr2Effect.cpp:2059-2077): a texture parameter the shader maps joins the LOD list, once.
+   *
+   * @adapted texture LOD is not switched from the effect's annotations: ExtractLodingAnnotations (cpp:2066-2073), which
+   *   calls EnableTextureLoding or DisableTextureLoding, is not ported, so each parameter's texture LOD stays off
+   * @param {object|null} param The mapped value; only a texture parameter joins.
+   * @param {string} _name The name it is mapped by, which ExtractLodingAnnotations reads.
+   * @returns {void}
+   * @carbon
+   */
+  AddLoddable(param, _name)
+  {
+    const loddable = BeClasses.DynamicCast(param, ITriEffectTextureParameter);
+    if (loddable !== null && !this.lodTextureParameters.includes(loddable)) this.lodTextureParameters.push(loddable);
   }
 
   /**
@@ -1199,12 +1229,7 @@ export class Tr2Effect extends Tr2Material
     const resources = this.resources;
     for (let i = 0; i < resources.length; i++)
     {
-      const resource = resources[i];
-      resource.RebuildEffectHandles(this.shader);
-      if (BeClasses.DynamicCast(resource, ITriEffectTextureParameter) && !this.lodTextureParameters.includes(resource))
-      {
-        this.lodTextureParameters.push(resource);
-      }
+      resources[i].RebuildEffectHandles(this.shader);
     }
   }
 
