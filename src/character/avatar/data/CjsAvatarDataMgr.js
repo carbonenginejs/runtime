@@ -365,6 +365,13 @@ export class CjsAvatarDataMgr extends IRoot
     _sourcePaths = null;
 
     /**
+     * Each part type's indexed `.type` paths for a sex, by the sex's name and the part type's, listed once per index
+     * (`_ListOptionTypePaths`), as every option lookup reads them.
+     * @type {Map<string, string[]>}
+     */
+    _optionTypePaths = new Map();
+
+    /**
      * The character object builders `_IndexSources` registered on resMan, to take out again when the data is replaced
      * (`_UnregisterBuilders`): the resMan, each extension's loader before, and the one registered; null for none.
      * @type {?{ resMan: object, displaced: Map<string, ?Function>, registered: Map<string, Function> }}
@@ -537,6 +544,7 @@ export class CjsAvatarDataMgr extends IRoot
         this._UnregisterBuilders();
         this._sourceKinds = null;
         this._sourcePaths = null;
+        this._optionTypePaths.clear();
         this._metadataData.clear();
         this._decodedMetadata.clear();
         this._typeData.clear();
@@ -3037,20 +3045,26 @@ export class CjsAvatarDataMgr extends IRoot
     }
 
     /**
-     * The indexed `.type`s below a part type's items for a sex, each once, sorted.
+     * The indexed `.type`s below a part type's items for a sex, each once, sorted; listed once per index
+     * (`_optionTypePaths`).
      * @param {string} sex The sex's name.
      * @param {string} partTypeName The part type's name.
-     * @returns {string[]} Their `res:` paths.
+     * @returns {string[]} Their `res:` paths; the catalogue's own, not handed out.
      */
     _ListOptionTypePaths(sex, partTypeName)
     {
+        const key = sex + "/" + partTypeName, listed = this._optionTypePaths.get(key);
+        if (listed !== undefined) return listed;
+
         // Items nest, and an item holds every type below its folder, so a nested item's types are listed twice.
         const paths = new Set();
         for (const name of this.ListPartNames(sex, partTypeName))
         {
             for (const path of this._ListSources(name + "/")) if (this._sourceKinds.get(path) === CjsAvatarDataMgr.typeKind) paths.add(path);
         }
-        return Array.from(paths).sort();
+        const sorted = Array.from(paths).sort();
+        this._optionTypePaths.set(key, sorted);
+        return sorted;
     }
 
     /**
