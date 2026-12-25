@@ -321,18 +321,33 @@ export class Tr2VolumetricsRenderer extends IRoot
     this.vBlur.SetOption("SOURCE_TYPE", "SOURCE_TYPE_TEXTURE");
     this.vBlur.SetEffectPathName(path + "BlurVolumetric.fx");
 
-    const noiseResolution = 64;
-    const noiseData = new Int8Array(noiseResolution * noiseResolution * noiseResolution); // alloc: one-time noise upload
-    for (let index = 0; index < noiseData.length; index++) noiseData[index] = carbonRandom.triRandIntRange(-127, 128);
-    this._froxel3DNoise.GetTexture().Create__GpuUsageCpuUsageInitialData(Tr2BitmapDimensions.create__AllFields(TextureType.TEX_TYPE_3D, PixelFormat.PIXEL_FORMAT_R8_SNORM, noiseResolution, noiseResolution, noiseResolution, 1, 1), Tr2GpuUsage.SHADER_RESOURCE, Tr2CpuUsage.NONE,
-    [ new Tr2SubresourceData(new Uint8Array(noiseData.buffer), noiseResolution, noiseResolution * noiseResolution) ], // alloc: byte view of the one-time noise upload
-    Tr2RenderContext_GetMainThreadRenderContext());
+    this._CreateFroxel3DNoise();
 
     // The environment map's update is a compute dispatch: see the fog resources' constructor.
     if (Tr2RenderContext_GetMainThreadRenderContext().GetCaps().SUPPORTS_COMPUTE !== false)
     {
       this._updateMieEnvironmentMap.SetEffectPathName("res:/Graphics/Effect/Managed/Space/SpecialFX/Volumetric/Fog/UpdateMieEnvironmentMap.fx");
     }
+  }
+
+  /**
+   * Creates the 64³ froxel noise texture on the main-thread render context (cpp:80-98).
+   *
+   * Fix (Tr2VolumetricsRenderer.cpp:80-98, :391; Carbon known defect CE-491): Carbon creates it once, in its
+   * constructor, as a plain texture rather than a device resource, so a device change destroys it
+   * (DestroyDeviceResources) and nothing makes it again. The constructor and `UpdateFogSettings` share this, the
+   * latter when the texture is not valid.
+   *
+   * @returns {void}
+   */
+  _CreateFroxel3DNoise()
+  {
+    const noiseResolution = 64;
+    const noiseData = new Int8Array(noiseResolution * noiseResolution * noiseResolution); // alloc: noise upload, made again only after a device change
+    for (let index = 0; index < noiseData.length; index++) noiseData[index] = carbonRandom.triRandIntRange(-127, 128);
+    this._froxel3DNoise.GetTexture().Create__GpuUsageCpuUsageInitialData(Tr2BitmapDimensions.create__AllFields(TextureType.TEX_TYPE_3D, PixelFormat.PIXEL_FORMAT_R8_SNORM, noiseResolution, noiseResolution, noiseResolution, 1, 1), Tr2GpuUsage.SHADER_RESOURCE, Tr2CpuUsage.NONE,
+    [ new Tr2SubresourceData(new Uint8Array(noiseData.buffer), noiseResolution, noiseResolution * noiseResolution) ], // alloc: byte view of the noise upload
+    Tr2RenderContext_GetMainThreadRenderContext());
   }
 
   /**
@@ -388,6 +403,9 @@ export class Tr2VolumetricsRenderer extends IRoot
 
     if (Tr2RenderContext_GetMainThreadRenderContext().GetCaps().SUPPORTS_COMPUTE === false) this.thickness = 0;
 
+    // Fix (Tr2VolumetricsRenderer.cpp:80-98, :391; Carbon known defect CE-491): Carbon divides by the noise texture's
+    // depth, which is 0 once a device change has destroyed the texture; ours makes it again first.
+    if (!this._froxel3DNoise.GetTexture().IsValid()) this._CreateFroxel3DNoise();
     const delta = updateContext.GetDeltaT();
     this._godRayNoiseAnimation += this.godRayNoiseAnimationSpeed * (delta / this._froxel3DNoise.GetDepth());
     this._godRayNoiseAnimation -= Math.floor(this._godRayNoiseAnimation);

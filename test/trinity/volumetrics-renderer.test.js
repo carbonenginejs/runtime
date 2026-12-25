@@ -234,6 +234,27 @@ test("fog animation state advances once in Trinity and is copied to engines", ()
 });
 
 
+test("a noise texture a device change destroyed is made again before the animation reads its depth (Fix CE-491)", () =>
+{
+  core.Tr2RenderContext_GetMainThreadRenderContext().GetRenderContextAL().CreateDevice({ mode: { width: 64, height: 64 } });
+  const scene = new eve.EveSpaceScene();
+  const fog = addFog(scene, { priority: 3, intensity: 1, thickness: 1, fogColor: [ 1, 1, 1, 1 ] });
+  fog.godRayNoiseAnimationSpeed = 96;
+  fog.godRayNoiseAnimationSpeedEnabled = true;
+  const renderer = scene.volumetricsRenderer;
+  const context = new trinity.EveUpdateContext();
+  context.SetTime(10_000_000);
+  context.SetTime(20_000_000);
+
+  // DestroyDeviceResources destroys every AL texture at a device change (Tr2DeviceResourceAL.cpp:69-89).
+  renderer._froxel3DNoise.GetTexture().Destroy();
+  assert.equal(renderer._froxel3DNoise.GetDepth(), 0);
+  renderer.UpdateFogSettings(scene.componentRegistry, context);
+
+  assert.equal(renderer._froxel3DNoise.GetDepth(), 64);
+  assert.equal(renderer._godRayNoiseAnimation, 0.5, "speed / depth, not a division by zero");
+});
+
 test("quality presets and per-frame fog values preserve Carbon behavior", () =>
 {
   const renderer = new core.Tr2VolumetricsRenderer();
