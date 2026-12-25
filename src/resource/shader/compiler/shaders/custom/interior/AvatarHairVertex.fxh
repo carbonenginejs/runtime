@@ -84,4 +84,10 @@ SkinShadowVSOutput AvatarHairShadowVS( AvatarHairVSInput input )
     return output;
 }
 
+// Drawn once per local light that casts, with that light's view projection in PerFrameVS.ViewProjectionMat.
+SkinDynamicLightShadowVSOutput AvatarHairDynamicLightShadowVS( AvatarHairVSInput input )
+{
+    return GetSkinDynamicLightShadowVSOutput( AvatarHairShadowVS( input ) );
+}
+
 #endif // AVATAR_HAIR_VERTEX_FXH

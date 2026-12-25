@@ -1059,14 +1059,13 @@ for (const [ tier, shaderModel ] of TIERS)
     });
 }
 
-// The shipped quad v5 DynamicLightShadow pass's states, which take the local lights' reversed depth
-// (res:/graphics/effect.dx11/managed/space/spaceobject/v5/quad/skinned_quadv5): CullMode CW, ColorWriteEnable 0,
-// SlopeScaleDepthBias -6, DepthBias -1.
-const LOCAL_CASTER_STATES = [ [ 22, 3 ], [ 168, 0 ], [ 175, 0xc0c00000 ], [ 195, 0xbf800000 ] ];
+// The local caster's states: ColorWriteEnable 0 alone. It culls with the standard states, as the shipped interior
+// Shadow technique does, and its pixel stage pushes its depth back (DynamicLightShadowCaster.fxh).
+const LOCAL_CASTER_STATES = [ [ 168, 0 ] ];
 
 /**
- * An entry that casts for local lights: its table with a last DynamicLightShadow technique, whose stages are Shadow's
- * (the same resources and samplers) and whose states are the shipped local caster's.
+ * An entry that casts for local lights: its table with a last DynamicLightShadow technique, whose pixel stage calls
+ * Shadow's (the same resources and samplers) and whose states are the local caster's.
  *
  * @param {SkinEffectTable} table The entry.
  * @returns {SkinEffectTable} The entry with its local caster.
@@ -1079,7 +1078,7 @@ function localCaster(table)
         pixelResources: { ...table.pixelResources, DynamicLightShadow: table.pixelResources.Shadow },
         stageSamplers: { ...table.stageSamplers, DynamicLightShadow: table.stageSamplers.Shadow },
         renderStates: {
-            title: `${table.renderStates.title}; DynamicLightShadow the shipped local caster's (CullMode CW, ColorWriteEnable 0, DepthBias -1, SlopeScaleDepthBias -6)`,
+            title: `${table.renderStates.title}; DynamicLightShadow the local caster's (ColorWriteEnable 0)`,
             states: { ...table.renderStates.states, DynamicLightShadow: LOCAL_CASTER_STATES }
         }
     };
@@ -1326,22 +1325,25 @@ function canonicalProgram(program)
     });
 }
 
-// A local light's caster draws the sun caster's stages: the same posed geometry and the same cut.
+// A local light's caster poses the geometry as the sun caster does and passes the depth along the light's axis; its
+// pixel stage cuts as Shadow's does and writes the depth pushed back by the interior Shadow's slope (ddx, ddy).
 for (const table of [ DOUBLE, SINGLE, LINEAR, BRDF, GLASS, HAIR, HAIR_DXT5N, PLAIN_HAIR ])
 {
     for (const [ tier, shaderModel ] of TIERS)
     {
-        test(`${table.name}'s DynamicLightShadow draws its Shadow's vertex and pixel stages at ${tier}`, () =>
+        test(`${table.name}'s DynamicLightShadow passes the light depth and writes its depth at ${tier}`, () =>
         {
             const { bytes, messages } = compile(table.effect, Platform.PLATFORM_WEBGPU, TARGETS[0][2], shaderModel);
             assert.deepEqual(messages, []);
             const { stage } = readBack(bytes, table.effect);
-            for (const type of [ 0, 1 ])
-            {
-                const shadow = stage("Shadow", type).sourceProgram.bytes, local = stage("DynamicLightShadow", type).sourceProgram.bytes;
-                assert.ok(shadow.length > 0);
-                assert.equal(canonicalProgram(local), canonicalProgram(shadow), type ? "pixel" : "vertex");
-            }
+            const text = type => new TextDecoder().decode(stage("DynamicLightShadow", type).sourceProgram.bytes);
+            const shadowText = type => new TextDecoder().decode(stage("Shadow", type).sourceProgram.bytes);
+            const locations = program => (program.match(/@location\(\d+\)/g) ?? []).length;
+            assert.equal(locations(text(0)), locations(shadowText(0)) + 1, "vertex: Shadow's outputs and the light depth");
+            assert.match(text(1), /@builtin\(frag_depth\)/);
+            assert.match(text(1), /dpdx/);
+            assert.match(text(1), /dpdy/);
+            assert.equal(/discard/.test(text(1)), /discard/.test(shadowText(1)), "pixel: Shadow's cut");
         });
     }
 }

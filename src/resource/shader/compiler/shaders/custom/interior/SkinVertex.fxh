@@ -84,6 +84,14 @@ struct SkinShadowVSOutput
     float4 texCoord : TEXCOORD0;
 };
 
+// The local lights' caster: Shadow's output and the depth along the light's axis.
+struct SkinDynamicLightShadowVSOutput
+{
+    float4 position : SV_Position;
+    float4 texCoord : TEXCOORD0;
+    float lightDepth : TEXCOORD1;
+};
+
 struct SkinPickingVSOutput
 {
     float4 position : SV_Position;
@@ -239,6 +247,31 @@ SkinShadowVSOutput SkinShadowVS( SkinVSInput input )
     output.texCoord = SkinTransformUV( input.texCoord0, input.texCoord1 );
 
     return output;
+}
+
+// A Shadow vertex output with its depth along the light's axis, the projected position's w.
+SkinDynamicLightShadowVSOutput GetSkinDynamicLightShadowVSOutput( SkinShadowVSOutput shadow )
+{
+    SkinDynamicLightShadowVSOutput output;
+    output.position = shadow.position;
+    output.texCoord = shadow.texCoord;
+    output.lightDepth = shadow.position.w;
+    return output;
+}
+
+// The Shadow vertex output of a local lights' caster's, for Shadow's pixel stage.
+SkinShadowVSOutput GetSkinShadowVSOutput( SkinDynamicLightShadowVSOutput input )
+{
+    SkinShadowVSOutput output;
+    output.position = input.position;
+    output.texCoord = input.texCoord;
+    return output;
+}
+
+// Drawn once per local light that casts, with that light's view projection in PerFrameVS.ViewProjectionMat.
+SkinDynamicLightShadowVSOutput SkinDynamicLightShadowVS( SkinVSInput input )
+{
+    return GetSkinDynamicLightShadowVSOutput( SkinShadowVS( input ) );
 }
 
 // The shipped Picking stage: position and first texture-coordinate set only, and the eye offset

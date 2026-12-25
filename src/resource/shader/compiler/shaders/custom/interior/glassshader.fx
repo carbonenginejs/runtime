@@ -44,6 +44,7 @@ CharacterObjectDataPS PerObjectPS;
 // The vertex stages (SkinVertex.fxh, GlassShaderStages.fxh), AvatarSpaceEntry.fxh and GlassShaderSpace.fxh read the
 // per-frame and per-object data declared above.
 #include "SkinVertex.fxh"
+#include "DynamicLightShadowCaster.fxh"
 #include "SkinPicking.fxh"
 #include "AvatarSpaceEntry.fxh"
 #include "GlassShaderStages.fxh"
@@ -126,20 +127,25 @@ technique Shadow
     }
 }
 
-// The local lights' caster: Shadow's stages, so it cuts as Shadow does, with
-// the shipped quad v5 DynamicLightShadow pass's states, which take the local
-// lights' reversed depth
-// (res:/graphics/effect.dx11/managed/space/spaceobject/v5/quad/skinned_quadv5).
+// The local lights' caster pixel stage: Shadow's, for its cut, and the depth of DynamicLightShadowCaster.fxh.
+DynamicLightShadowOutput GlassShaderDynamicLightShadowPS( SkinDynamicLightShadowVSOutput input )
+{
+    DynamicLightShadowOutput output = GetDynamicLightShadowOutput( input.position.z, input.lightDepth );
+    output.color = GlassShaderShadowPS( GetSkinShadowVSOutput( input ) );
+    return output;
+}
+
+// The local lights' caster: Shadow's cut, by the shipped interior Shadow technique's method
+// (DynamicLightShadowCaster.fxh), with no cull or bias of its own, so it draws with the RM_OPAQUE
+// standard states the space scene's local light pass applies (EveSpaceScene.cpp:2473-2474), as the
+// interior Shadow draws with the interior scene's (Tr2InteriorScene.cpp:816-818).
 // Departure: a DynamicLightShadow technique, which the shipped effect does not have.
 technique DynamicLightShadow
 {
     pass P0
     {
-        CullMode = CW;
         ColorWriteEnable = 0;
-        DepthBias = -1.0;
-        SlopeScaleDepthBias = -6.0;
-        VertexShader = compile vs_5_0 SkinShadowVS();
-        PixelShader = compile ps_5_0 GlassShaderShadowPS();
+        VertexShader = compile vs_5_0 SkinDynamicLightShadowVS();
+        PixelShader = compile ps_5_0 GlassShaderDynamicLightShadowPS();
     }
 }
