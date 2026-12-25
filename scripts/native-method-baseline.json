@@ -95,15 +95,6 @@
     "GetClassRegImpl",
     "UnregisterSingleClass"
   ],
-  "BlueOS": [
-    "IsOnMainTasklet",
-    "ProcessLibDirectives",
-    "SendDilationEvent",
-    "ShowMessageBoxForVerificationFailure",
-    "SimClockPacketCallBack",
-    "Sleep",
-    "VerifyManifestAndGatherDirectives"
-  ],
   "BlueObjectMetadata": [
     "WeakRefNotify"
   ],

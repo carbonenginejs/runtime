@@ -78,6 +78,7 @@ const DX12 = "Dx12 barrier, descriptor or state machinery; neither ported backen
 const METAL = "Metal-only machinery; the WebGPU backend keeps its own device and CjsWebgpuWorkQueue.";
 const NO_CALLER = "Called only inside a platform branch our batch loop does not carry, or not at all; no caller in the port.";
 const REMOVED = "Removed from Carbon in trinity eee9b12d (resource descriptor sets); the schema predates it.";
+const STACKLESS = "Stackless only; the port follows Carbon's non-Stackless build.";
 const ACCEPTED = new Map([
   ...[ "CreateDx12", "FlushAndSyncDx12", "FlushBarriersDx12", "FlushComputeBarriersDx12", "FlushGraphicsBarriersDx12",
     "IsBoundDx12", "PopDisableUAVBarriersDx12", "PushDisableUAVBarriersDx12", "ReApplyStateDx12", "ResetDx12",
@@ -103,7 +104,15 @@ const ACCEPTED = new Map([
   [ "BlueResMan.RegisterFileExtension", "Declared (BlueResMan.h:37) and defined nowhere in Carbon; registration is the free function " +
     "BlueResManRegisterFileExtension (BlueResMan.cpp:60-67), which RegisterExtension ports." ],
   [ "BlueResMan.GetFileContentsWithYield", "Private (BlueResMan.cpp:1016-1045); LoadObject reads through CjsLoadingObject, whose one " +
-    "identity per path does what m_filesInProgress does, and its bytes come through paths.GetStreamFromPath." ]
+    "identity per path does what m_filesInProgress does, and its bytes come through paths.GetStreamFromPath." ],
+  [ "BlueOS.IsOnMainTasklet", "Its body is BeResMan->IsOnMainThread() (BlueOS.cpp:1057-1060), which BlueOS cannot reach: the blue holder " +
+    "imports BlueOS." ],
+  [ "BlueOS.Sleep", `${STACKLESS} Its one call is under CCP_STACKLESS (BlueOS.cpp:687-693); a browser main thread cannot sleep.` ],
+  [ "BlueOS.SendDilationEvent", `${STACKLESS} Its body (BlueOS.cpp:1717-1750) and its one caller (:1956) are under CCP_STACKLESS.` ],
+  [ "BlueOS.SimClockPacketCallBack", `${STACKLESS} Its body (BlueOS.cpp:1774-1861) and its registration (:1877-1879) are under CCP_STACKLESS.` ],
+  ...[ "ShowMessageBoxForVerificationFailure", "VerifyManifestAndGatherDirectives", "ProcessLibDirectives" ].map(name => [ `BlueOS.${name}`,
+    "Called only by ConstructPathListFromManifest (BlueOS.cpp:2285-2297), which verifies a client install's manifest and gathers its " +
+    "packaged lib: zips; the port reads no client install, and that method stays IBlueOS's abstract thrower." ])
 ]);
 
 const classes = await ReadJavaScriptClasses(sourceRoot);
