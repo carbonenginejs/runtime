@@ -4,6 +4,7 @@ import { GradientPrefix, RasterizeGradient } from "../procedural/gradientTexture
 import { Tr2DeviceResource } from "../../core/device/Tr2DeviceResource.js";
 import { RealizeTexture } from "../../core/Tr2ImageIOHelpers.js";
 import { TriDevice } from "../../core/device/TriDevice.js";
+import { trinity } from "../../CjsTrinity.js";
 import { Tr2DeviceResourceState } from "../../core/device/deviceResourceState.js";
 import { blue as blueService } from "#blue/blue";
 import { CjsGifFormat } from "#resource/formats/gif";
@@ -579,21 +580,30 @@ export class TriTextureRes extends BlueAsyncRes
   /** Ours: a CPU reader asked for the bitmap since this texture last shut down, so the next realization keeps it. */
   _cpuDataRequested = false;
 
+  /** Ours: the device frame (`GetCurrentFrameCounter`) GetTexture last renewed the cache entry in, or -1. */
+  _keepAliveFrame = -1;
+
   /**
    * The live texture, or null while there is none - Carbon returns nullptr
    * until the load finishes and the parameter substitutes the fallback
    * (`TriTextureRes.cpp:394-405`).
    *
-   * @adapted obtaining the live texture renews the JS cache entry. Carbon's
-   *   caller holds a reference-counted resource; our time-based cache needs this
-   *   use signal, including when a runtime parameter skips repeated realization.
-   *   The first use of the texture lets the bitmap go (textureCpuDataMode).
+   * @adapted obtaining the live texture renews the JS cache entry, at most once a frame, as Tr2Effect.IsGood renews.
+   *   Carbon's caller holds a reference-counted resource; our time-based cache needs this use signal, including when
+   *   a runtime parameter skips repeated realization. Frames are the device's ticks, so with no device every call
+   *   renews. The first use of the texture lets the bitmap go (textureCpuDataMode).
    * @returns {object|null} A `Tr2TextureAL`.
    * @carbon
    */
   GetTexture()
   {
-    this.KeepAlive();
+    const device = trinity.device;
+    const frame = device === null ? -1 : device.GetCurrentFrameCounter();
+    if (frame === -1 || this._keepAliveFrame !== frame)
+    {
+      this.KeepAlive();
+      this._keepAliveFrame = frame;
+    }
 
     // Carbon (cpp:396-401): a wrapped render target that became valid after it was wrapped supplies the texture now.
     if (this.wrappedRenderTarget && (!this.texture || !this.texture.IsValid()) && this.wrappedRenderTarget.IsValid())
