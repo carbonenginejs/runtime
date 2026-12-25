@@ -2415,6 +2415,44 @@ test("fragment lowering carries a no-default switch merge from the value before 
     assert.match(code, new RegExp(`\\b${merge.id} = ${writtenValueId(ir, "temp[6]", 2)};`, "u"));
 });
 
+test("a merge incoming resolved through an aliased merge keeps its own predecessor edge", () =>
+{
+    // r6.x passes unchanged through an if/endif, whose trivial merge is
+    // aliased away, then into a no-default switch's no-match edge.
+    const selector = (value) => ({ ...register("immediate32", null, {}), immediateValues: [ { uint32: value, float32: 0 } ] });
+    const program = {
+        program: { programType: 0, programTypeName: "pixel", majorVersion: 5, minorVersion: 0 },
+        signatures: { input: [ signature("TEXCOORD", 0, 7) ], output: [ signature("SV_Target", 0, 15) ] },
+        instructions: [
+            globalFlagsDeclaration(),
+            instruction(2, "ftou", [ register("temp", 2, { mask: "y" }), register("input", 0, { selected: "z" }) ]),
+            instruction(6, "mov", [ register("temp", 6, { mask: "x" }), register("input", 0, { selected: "z" }) ]),
+            { ...instruction(10, "if", [ register("temp", 2, { selected: "y" }) ]), testBoolean: "nonzero" },
+            instruction(12, "mov", [ register("temp", 3, { mask: "x" }), register("input", 0, { selected: "x" }) ]),
+            instruction(16, "endif", []),
+            instruction(17, "switch", [ register("temp", 2, { selected: "y" }) ]),
+            instruction(19, "case", [ selector(0) ]),
+            instruction(21, "mov", [ register("temp", 6, { mask: "x" }), register("input", 0, { selected: "x" }) ]),
+            instruction(25, "break", []),
+            instruction(26, "case", [ selector(1) ]),
+            instruction(28, "mov", [ register("temp", 6, { mask: "x" }), register("input", 0, { selected: "y" }) ]),
+            instruction(32, "break", []),
+            instruction(33, "endswitch", []),
+            instruction(34, "mov", [ register("output", 0, { mask: "xyzw" }), register("temp", 6, { swizzle: "xxxx" }) ]),
+            instruction(38, "ret", [])
+        ]
+    };
+    const ir = CjsWebgpuFormat.buildShaderIr(program, { source: "synthetic-switch-after-if" });
+    const switchRegion = ir.controlFlow.regions.find((region) => region.kind === "switch");
+    const endswitchBlock = ir.blocks.find((block) => block.startInstruction === switchRegion.endInstruction);
+    const merge = ir.values.find((value) => value.origin === "control-flow-merge" && value.register === "temp[6]");
+    const before = writtenValueId(ir, "temp[6]", 0);
+    assert.ok(merge.incoming.some((incoming) => incoming.blockId === endswitchBlock.id && incoming.valueId === before));
+
+    const code = CjsWebgpuFormat.buildWgsl(ir).code;
+    assert.match(code, new RegExp(`\\b${merge.id}(?:: f32)? = ${before};\\n\\s*switch`, "u"));
+});
+
 test("fragment lowering emits a counted loop with carried phis and a conditional break", () =>
 {
     const program = {

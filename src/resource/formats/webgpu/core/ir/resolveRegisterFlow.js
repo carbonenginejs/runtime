@@ -185,7 +185,13 @@ export function resolveRegisterFlow(program)
     for (const merge of mergeValues.values())
     {
         if (aliases.has(merge.id)) continue;
-        merge.incoming = merge.incoming.map((incoming) => ({ ...incoming, ...canonicalRef(incoming) }));
+        // The edge stays this merge's own predecessor edge; only the value it
+        // carries resolves through aliased merges.
+        merge.incoming = merge.incoming.map((incoming) =>
+        {
+            const ref = canonicalRef(incoming);
+            return { ...incoming, valueId: ref.valueId, component: ref.component };
+        });
     }
 
     for (const instruction of program.instructions)
