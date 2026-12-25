@@ -2,16 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Tr2IntSkinnedObject } from "../../../npm/dist/character/index.js";
 
-test("Incarna skinned dynamic states incomplete concrete obligations explicitly", () =>
+test("Incarna skinned dynamic's SH matrices are its storage, and it answers as not static and a shadow caster", () =>
 {
   const object = new Tr2IntSkinnedObject();
-  for (const [ name, args, reason ] of [
-    [ "IsDirty", [], /dirty state/ ], [ "SetDirtyFlag", [ true ], /dirty state/ ]
-  ])
-  {
-    assert.ok(Object.hasOwn(Tr2IntSkinnedObject.prototype, name), name);
-    assert.throws(() => object[name](...args), reason, name);
-  }
   // The SH matrices are the storage its space interior's probe blend writes (Interior/Tr2IntSkinnedObject.h:43 at
   // trinity 40395591a~1).
   assert.equal(object.GetRedLightProbeMatrix(), object._SHMatrixRed);

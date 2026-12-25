@@ -668,7 +668,7 @@ export class Tr2SkinnedObject extends IRoot
 
   /**
    * Carbon (Incarna, trinity 24d033fa~1): Tr2SkinnedObject::ExplicitBoundsChanged (Tr2SkinnedObject.h:131).
-   * Empty base hook. Current Carbon dropped it; nothing calls it now. Restoring its old OnModified caller is separate.
+   * Empty base hook, which `_OnNotifyMember` calls when the explicit bounds change. Current Carbon dropped it.
    *
    * @implemented
    * @protected
@@ -680,18 +680,26 @@ export class Tr2SkinnedObject extends IRoot
   }
 
   /**
-   * Carbon INotify hook: retains active model changes in the selected proxy.
+   * Carbon INotify hook: retains active model changes in the selected proxy, and, as Incarna's did, tells the object
+   * its explicit bounds changed (Tr2SkinnedObject.cpp:895-910 at trinity 24d033fa~1; current Carbon keeps only the model
+   * branch).
    *
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
    * @param {string} propertyName The changed member's name.
-   * @returns {boolean} True when `visualModel` changed and was handed to the LOD helper; false otherwise.
+   * @returns {boolean} True when `visualModel` changed and was handed to the LOD helper, or an explicit bound changed;
+   *   false otherwise.
    */
   _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "visualModel"))
     {
       this.lod.OnModelChanged(this.visualModel);
+      return true;
+    }
+    if (IsMatch(propertyName, "useExplicitBounds") || IsMatch(propertyName, "explicitMinBounds") || IsMatch(propertyName, "explicitMaxBounds"))
+    {
+      this._ExplicitBoundsChanged();
       return true;
     }
     return false;

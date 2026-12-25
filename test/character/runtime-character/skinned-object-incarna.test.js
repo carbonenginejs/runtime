@@ -10,7 +10,7 @@ test("Incarna GetSkinningMatrixFrameDelay reads the stored delay", () =>
   assert.equal(object.GetSkinningMatrixFrameDelay(), 3);
 });
 
-test("Incarna ExplicitBoundsChanged is an empty hook, not wired into current OnModified", () =>
+test("Incarna ExplicitBoundsChanged is an empty hook, which a change of the explicit bounds calls (Tr2SkinnedObject.cpp:904-908 at trinity 24d033fa~1)", () =>
 {
   const object = new Tr2SkinnedObject();
   object.explicitMinBounds.set([ 1, 2, 3 ]);
@@ -20,7 +20,9 @@ test("Incarna ExplicitBoundsChanged is an empty hook, not wired into current OnM
   object._ExplicitBoundsChanged = () => { ++calls; };
   for (const name of [ "useExplicitBounds", "explicitMinBounds", "explicitMaxBounds" ])
   {
-    assert.equal(object.OnModified(name), false);
+    assert.equal(object.OnModified(name), true, name);
   }
-  assert.equal(calls, 0);
+  assert.equal(calls, 3);
+  assert.equal(object.OnModified("name"), false, "another member does not call it");
+  assert.equal(calls, 3);
 });

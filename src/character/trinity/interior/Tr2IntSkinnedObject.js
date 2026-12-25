@@ -97,6 +97,16 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
   _areaData = new WeakMap();
 
   /**
+   * m_isDirty (bool): whether it moved, entered the scene or changed its explicit bounds since its interior scene
+   * last tested it against the cells (Interior/Tr2IntSkinnedObject.h:121 at trinity 24d033fa~1); true when made
+   * (cpp:24). Current Carbon dropped it.
+   *
+   * @implemented
+   * @carbon
+   */
+  _isDirty = true;
+
+  /**
    * m_currentPosition (Vector3): the last position SetPosition applied (Tr2IntSkinnedObject.h:116).
    *
    * @implemented
@@ -555,31 +565,44 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
 
   /**
    * Carbon (Incarna, trinity 24d033fa~1): Tr2IntSkinnedObject::IsDirty (Interior/Tr2IntSkinnedObject.h:87).
-   * Current Carbon dropped it; nothing calls it now.
+   * Current Carbon dropped it. Incarna's interior scene asked it before testing the object against its cells.
    *
-   * @notImplemented The native dirty state and its existing notification, placement and scene-entry updates are not ported.
-   * @returns {boolean}
-   * @throws {Error} Until the named native path is ported.
+   * @implemented
+   * @returns {boolean} Whether it changed since its scene last cleared the flag.
    * @carbon
    */
   IsDirty()
   {
-    throw new Error("Tr2IntSkinnedObject.IsDirty is not implemented: The native dirty state and its existing notification, placement and scene-entry updates are not ported.");
+    return this._isDirty;
   }
 
   /**
    * Carbon (Incarna, trinity 24d033fa~1): Tr2IntSkinnedObject::SetDirtyFlag (Interior/Tr2IntSkinnedObject.h:88).
-   * Current Carbon dropped it; nothing calls it now.
+   * Current Carbon dropped it. Incarna's interior scene cleared it once the cells were tested and set it when they
+   * changed.
    *
-   * @notImplemented The native dirty state and its existing notification, placement and scene-entry updates are not ported.
-   * @param {boolean} isDirty The donor argument.
+   * @implemented
+   * @param {boolean} isDirty The flag.
    * @returns {void}
-   * @throws {Error} Until the named native path is ported.
    * @carbon
    */
   SetDirtyFlag(isDirty)
   {
-    throw new Error("Tr2IntSkinnedObject.SetDirtyFlag is not implemented: The native dirty state and its existing notification, placement and scene-entry updates are not ported.");
+    this._isDirty = isDirty;
+  }
+
+  /**
+   * Carbon (Incarna, trinity 24d033fa~1): Tr2IntSkinnedObject::ExplicitBoundsChanged
+   * (Interior/Tr2IntSkinnedObject.cpp:678-681): marks it dirty. Current Carbon dropped it.
+   *
+   * @implemented
+   * @protected
+   * @returns {void}
+   * @carbon
+   */
+  _ExplicitBoundsChanged()
+  {
+    this._isDirty = true;
   }
 
   /**
@@ -748,6 +771,8 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
     if (!this.IsBoundingBoxReady()) return false;
 
     this.AddToApexScene(clothScene);
+    // Incarna also marked it dirty here (Interior/Tr2IntSkinnedObject.cpp:615 at trinity 24d033fa~1).
+    this._isDirty = true;
     return true;
   }
 
@@ -801,6 +826,9 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
       this.transform[12] = pos[0];
       this.transform[13] = pos[1];
       this.transform[14] = pos[2];
+
+      // Incarna also marked it dirty here (Interior/Tr2IntSkinnedObject.cpp:695 at trinity 24d033fa~1).
+      this._isDirty = true;
     }
   }
 
@@ -826,6 +854,9 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
       mat4.decomposeCarbon(this.transform, quat_0, vec3_0, vec3_1);
       // Carbon TransformationMatrix( tmpScale, rotQuat, tmpTranslation ) on the shared byte layout.
       mat4.fromRotationTranslationScale(this.transform, rotQuat, vec3_0, vec3_1);
+
+      // Incarna also marked it dirty here (Interior/Tr2IntSkinnedObject.cpp:714 at trinity 24d033fa~1).
+      this._isDirty = true;
     }
   }
 
@@ -851,6 +882,9 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
       mat4.decomposeCarbon(this.transform, quat_0, vec3_0, vec3_1);
       // Carbon TransformationMatrix( scaleVec, tmpRotation, tmpTranslation ) on the shared byte layout.
       mat4.fromRotationTranslationScale(this.transform, quat_0, vec3_0, scaleVec);
+
+      // Incarna also marked it dirty here (Interior/Tr2IntSkinnedObject.cpp:733 at trinity 24d033fa~1).
+      this._isDirty = true;
     }
   }
 
