@@ -10,7 +10,8 @@
 // AmbientColor, the environment map's diffuse light and the parent's SH); the
 // glass also reflects its cell's map (CellReflectionMap). Ours: no reflection
 // on the opaque entries and no baked or prepass light (the shipped
-// IrradianceMap and LightAccumulationMap are an interior scene's).
+// IrradianceMap and LightAccumulationMap are an interior scene's). The opaque
+// entries cast for the sun (Shadow) and for local lights (DynamicLightShadow).
 #include "../../carbon/include/Carbon/SpaceScene/PerSceneData.fxh"
 #include "../../carbon/include/Carbon/Math.fxh"
 #include "../cbuffers/EveSpaceObject.fxh"
@@ -293,6 +294,23 @@ technique Shadow
         ColorWriteEnable = 0;
         DepthBias = 1.0;
         SlopeScaleDepthBias = 1.0;
+        VertexShader = compile vs_5_0 InteriorShadowVS();
+        PixelShader = compile ps_5_0 InteriorShadowPS();
+    }
+}
+
+// The local lights' caster, which EveSpaceScene draws for each shadowed local light (EveSpaceScene.cpp:2412-2479):
+// Shadow's stages, with the shipped quad v5 DynamicLightShadow pass's states, which take the local lights' reversed
+// depth (res:/graphics/effect.dx11/managed/space/spaceobject/v5/quad/quadv5). The glass, like Carbon's, casts nothing.
+// Departure: a DynamicLightShadow technique, which the shipped Incarna effects do not have.
+technique DynamicLightShadow
+{
+    pass P0
+    {
+        CullMode = CW;
+        ColorWriteEnable = 0;
+        DepthBias = -1.0;
+        SlopeScaleDepthBias = -6.0;
         VertexShader = compile vs_5_0 InteriorShadowVS();
         PixelShader = compile ps_5_0 InteriorShadowPS();
     }

@@ -102,6 +102,24 @@ function compile(effect, platform, create, shaderModel)
   return CompileEffectFile(effect, { read: readLibraryFile, compilers: new Map([ [ platform, factory ] ]), defines });
 }
 
+/**
+ * A program's text with its generated symbol numbers renumbered in order of first use, so two compiles of the same
+ * stages compare equal.
+ *
+ * @param {Uint8Array|string} program The program.
+ * @returns {string} The canonical text.
+ */
+function canonicalProgram(program)
+{
+  const symbols = new Map();
+  const text = typeof program === "string" ? program : new TextDecoder().decode(program);
+  return text.replace(/\bcjs__\w+_\d+\b/g, id =>
+  {
+    if (!symbols.has(id)) symbols.set(id, symbols.size);
+    return id.replace(/\d+$/, String(symbols.get(id)));
+  });
+}
+
 for (const entry of ENTRIES)
 {
   for (const [ target, platform, create ] of TARGETS)
@@ -115,7 +133,21 @@ for (const entry of ENTRIES)
         const description = readEffectAnalysis(bytes, { source: entry.effect }).effectDescription;
 
         const techniques = description.techniques.map(technique => technique.name);
-        assert.deepEqual(techniques, entry.glass ? [ "Main", "Picking" ] : [ "Main", "Depth", "Shadow", "Picking" ]);
+        assert.deepEqual(techniques, entry.glass ? [ "Main", "Picking" ] : [ "Main", "Depth", "Shadow", "DynamicLightShadow", "Picking" ]);
+        if (!entry.glass)
+        {
+            // The local lights' caster: Shadow's programs with the shipped quad v5 DynamicLightShadow states
+            // (CullMode CW, ColorWriteEnable 0, SlopeScaleDepthBias -6, DepthBias -1).
+            const pass = name => description.techniques.find(technique => technique.name === name).passes[0];
+            const local = pass("DynamicLightShadow"), sun = pass("Shadow");
+            assert.deepEqual(local.renderStateValues.map(s => [ s.state, s.value ]), [ [ 22, 3 ], [ 168, 0 ], [ 175, 0xc0c00000 ], [ 195, 0xbf800000 ] ]);
+            for (const type of [ 0, 1 ])
+            {
+                const program = p => p.stageInputs.find(stage => stage.stageType === type).sourceProgram.bytes;
+                assert.ok(program(sun).length > 0);
+                assert.equal(canonicalProgram(program(local)), canonicalProgram(program(sun)), type ? "pixel" : "vertex");
+            }
+        }
 
         const pixel = description.techniques.find(technique => technique.name === "Main").passes[0].stageInputs.find(stage => stage.stageType === 1);
         const view = new DataView(pixel.constantValues.buffer, pixel.constantValues.byteOffset, pixel.constantValues.byteLength);
