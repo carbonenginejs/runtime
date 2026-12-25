@@ -168,6 +168,8 @@ export class Tr2ReflectionProbe extends INotify
   _faceView = mat4.create();
   /** Scratch for the look-at target of the face being rendered. */
   _faceTarget = vec3.create();
+  /** GetFrustum's frustum, Carbon's return value (cpp:73-78). */
+  _frustum = new TriFrustum();
 
   /** m_stencilMaps: their depth buffers, Tr2TextureAL each. */
   _stencilMaps = new Array(6).fill(null);
@@ -715,12 +717,12 @@ export class Tr2ReflectionProbe extends INotify
    *
    * @param {number} _face The cube face index; ignored, the current view is used.
    * @param {object} renderContext The context whose viewport is read.
-   * @returns {TriFrustum} A new frustum.
-   * @implemented
+   * @returns {TriFrustum} The probe's frustum, derived again on each call.
+   * @adapted Carbon returns the frustum by value; the probe keeps one and the caller copies what it keeps.
    */
   GetFrustum(_face, renderContext)
   {
-    const frustum = new TriFrustum();
+    const frustum = this._frustum;
     frustum.DeriveFrustum(Tr2Renderer.GetViewTransform(), this.position, Tr2Renderer.GetProjectionTransform(),
       renderContext.GetEffectStateManager().GetViewport());
     return frustum;

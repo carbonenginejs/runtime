@@ -214,6 +214,21 @@ const shadowPassScratch = {
   lightCell: { shadowMapScale: 0, shadowMapOffsetX: 0, shadowMapOffsetY: 0 }
 };
 
+/** GetAllBatchesFromRenderables's types, Carbon's s_allTypes (EveSpaceScene.cpp:1037-1043); distortion is last. */
+const ALL_BATCH_TYPES = [
+  TriBatchType.TRIBATCHTYPE_OPAQUE,
+  TriBatchType.TRIBATCHTYPE_DECAL,
+  TriBatchType.TRIBATCHTYPE_ADDITIVE,
+  TriBatchType.TRIBATCHTYPE_DEPTH,
+  TriBatchType.TRIBATCHTYPE_DISTORTION
+];
+
+/** GetTransparentBatchesFromRenderables's types, Carbon's s_allTypes (EveSpaceScene.cpp:1119-1122). */
+const TRANSPARENT_BATCH_TYPES = [ TriBatchType.TRIBATCHTYPE_ADDITIVE, TriBatchType.TRIBATCHTYPE_DISTORTION ];
+
+/** The empty texture the reflection pass registers as EveSceneFroxelFogMap, Carbon's Tr2TextureAL{} (cpp:2735). */
+const EMPTY_TEXTURE = new Tr2TextureAL();
+
 /** Carbon's default-constructed EveSpaceScene::ShadowResources: every texture empty. */
 function EmptyShadowResources()
 {
@@ -824,6 +839,16 @@ export class EveSpaceScene extends ITr2Scene
   _reflectionProjection = mat4.create();
   /** RenderReflectionPass's jitter matrix for the face. */
   _reflectionJitter = mat4.create();
+  /** RenderReflectionPass's copy of the main view's frustum, Carbon's local (cpp:1880 at trinity 2387352d). */
+  _reflectionNormalFrustum = new TriFrustum();
+  /** RenderReflectionPass's planet-scale frustum, Carbon's local (cpp:1897-1916 at trinity 2387352d), derived per face. */
+  _reflectionPlanetFrustum = new TriFrustum();
+  /** RenderReflectionPass's visible lens flare renderables, emptied for each face. */
+  _reflectionLensflareRenderables = [];
+  /** _RenderReflectionDynamicObjects's visible renderables, emptied at the start of each call. */
+  _reflectionRenderables = [];
+  /** _RenderReflectionDynamicObjects's transparent objects, emptied at the start of each call. */
+  _reflectionTransparentObjects = [];
 
   /** m_updateTime (Be::Time) [READ] */
   @type.int64
@@ -3523,7 +3548,7 @@ export class EveSpaceScene extends ITr2Scene
       mat4.copy(this._reflectionJitter, this.jitterMatrix);
       mat4.identity(this.jitterMatrix);
       // Carbon: auto normalFrustum = m_updateContext.GetFrustum() copies (cpp:1880 at trinity 2387352d).
-      const normalFrustum = new TriFrustum().Copy(this.updateContext.GetFrustum());
+      const normalFrustum = this._reflectionNormalFrustum.Copy(this.updateContext.GetFrustum());
       try
       {
         probe.InitRenderPass(renderContext);
@@ -3542,10 +3567,10 @@ export class EveSpaceScene extends ITr2Scene
           const view = mat4.copy(this._reflectionView, Tr2Renderer.GetViewTransform());
           Tr2Renderer.SetViewTransform(this.CreatePlanetViewMatrix(view, this._reflectionPlanetView));
           const planetProjection = EveCamera.ModifyClipPlanes(Tr2Renderer.GetProjectionTransform(), 0.01, 1e5, this._reflectionPlanetProjection);
-          const planetFrustum = new TriFrustum();
+          const planetFrustum = this._reflectionPlanetFrustum;
           planetFrustum.DeriveFrustum(Tr2Renderer.GetViewTransform(), Tr2Renderer.GetViewPosition(), planetProjection, esm.GetViewport());
           this.updateContext.SetFrustum(planetFrustum);
-          for (const planet of this.planets) planet.UpdatePlanetVisibility(this.updateContext, this.planetScale);
+          for (let i = 0; i < this.planets.length; i++) this.planets[i].UpdatePlanetVisibility(this.updateContext, this.planetScale);
           Tr2Renderer.SetViewTransform(view);
 
           const currentFrustum = probe.GetFrustum(face, renderContext);
@@ -3554,8 +3579,9 @@ export class EveSpaceScene extends ITr2Scene
 
           if (lensflares && this.lensflares.length)
           {
-            const visible = [];
-            for (const lensflare of this.lensflares) lensflare.GetRenderables(currentFrustum, visible);
+            const visible = this._reflectionLensflareRenderables;
+            visible.length = 0;
+            for (let i = 0; i < this.lensflares.length; i++) this.lensflares[i].GetRenderables(currentFrustum, visible);
             if (visible.length)
             {
               renderContext.SetReadOnlyDepth(true);
@@ -3608,10 +3634,12 @@ export class EveSpaceScene extends ITr2Scene
    */
   _RenderReflectionDynamicObjects(face, currentFrustum, gpuResourcePool, renderContext, renderer)
   {
-    const visibleRenderables = [];
-    for (const renderable of this.componentRegistry.GetComponents(EveComponentType.ReflectionRenderable))
+    const visibleRenderables = this._reflectionRenderables;
+    visibleRenderables.length = 0;
+    const reflectionRenderables = this.componentRegistry.GetComponents(EveComponentType.ReflectionRenderable);
+    for (let i = 0; i < reflectionRenderables.length; i++)
     {
-      if (renderable.IsVisible(this.updateContext)) visibleRenderables.push(renderable);
+      if (reflectionRenderables[i].IsVisible(this.updateContext)) visibleRenderables.push(reflectionRenderables[i]);
     }
 
     const hasFog = !!this.volumetricsRenderer && this.volumetricsRenderer.HasFog();
@@ -3623,12 +3651,7 @@ export class EveSpaceScene extends ITr2Scene
     const hasInstancedBatches = this.instancedMeshManager.GetBatches(
       this.updateContext.GetFrustum(),
       this.updateContext.GetInvLodFactor(),
-      [
-        [ TriBatchType.TRIBATCHTYPE_OPAQUE, batches.get(TriBatchType.TRIBATCHTYPE_OPAQUE) ],
-        [ TriBatchType.TRIBATCHTYPE_DECAL, batches.get(TriBatchType.TRIBATCHTYPE_DECAL) ],
-        [ TriBatchType.TRIBATCHTYPE_ADDITIVE, batches.get(TriBatchType.TRIBATCHTYPE_ADDITIVE) ],
-        [ TriBatchType.TRIBATCHTYPE_DEPTH, batches.get(TriBatchType.TRIBATCHTYPE_DEPTH) ]
-      ], Tr2RenderReason.TR2RENDERREASON_REFLECTION) > 0;
+      this._reflectionInstancedBatches, Tr2RenderReason.TR2RENDERREASON_REFLECTION) > 0;
 
     this.instancedMeshManager.ReportUsedScreenSizes();
 
@@ -3639,7 +3662,8 @@ export class EveSpaceScene extends ITr2Scene
     // Left-handed cube targets: leave the cull mode alone.
     esm.BeginManagedRendering(CullMode.CULLMODE_NONE);
 
-    const transparentObjects = [];
+    const transparentObjects = this._reflectionTransparentObjects;
+    transparentObjects.length = 0;
     this.GetAllBatchesFromRenderables(visibleRenderables, transparentObjects, false, batches, renderContext, Tr2RenderReason.TR2RENDERREASON_REFLECTION);
     this.PrepareTransparentBatch(transparentObjects, batches, Tr2RenderReason.TR2RENDERREASON_REFLECTION);
     this.FinalizeBatches(batches);
@@ -3675,12 +3699,12 @@ export class EveSpaceScene extends ITr2Scene
         this.sunDirection, this.currentSunColor, this.updateContext.GetOrigin(), Tr2Renderer.GetViewTransform(),
         Tr2Renderer.GetReversedDepthProjectionTransform(reflectionFogProjectionScratch));
     }
-    store.RegisterVariable__TextureAL("EveSceneFroxelFogMap", froxelFog ? froxelFog.Get() : new Tr2TextureAL());
+    store.RegisterVariable__TextureAL("EveSceneFroxelFogMap", froxelFog ? froxelFog.Get() : EMPTY_TEXTURE);
 
     this.RenderTransparentBatches(batches, renderContext);
     renderContext.SetReadOnlyDepth(false);
 
-    store.RegisterVariable__TextureAL("EveSceneFroxelFogMap", new Tr2TextureAL());
+    store.RegisterVariable__TextureAL("EveSceneFroxelFogMap", EMPTY_TEXTURE);
     EveSpaceScene.registerWithVariableStore(EmptyShadowResources(), gpuResourcePool);
 
     this.ClearBatches(batches);
@@ -3825,6 +3849,14 @@ export class EveSpaceScene extends ITr2Scene
     [ TriBatchType.TRIBATCHTYPE_DEPTH, new TriRenderBatchAccumulator(EffectKeyGenerator) ]
   ]);
 
+  /** _RenderReflectionDynamicObjects's instanced batch types, each paired with its _secondaryBatches accumulator. */
+  _reflectionInstancedBatches = [
+    [ TriBatchType.TRIBATCHTYPE_OPAQUE, this._secondaryBatches.get(TriBatchType.TRIBATCHTYPE_OPAQUE) ],
+    [ TriBatchType.TRIBATCHTYPE_DECAL, this._secondaryBatches.get(TriBatchType.TRIBATCHTYPE_DECAL) ],
+    [ TriBatchType.TRIBATCHTYPE_ADDITIVE, this._secondaryBatches.get(TriBatchType.TRIBATCHTYPE_ADDITIVE) ],
+    [ TriBatchType.TRIBATCHTYPE_DEPTH, this._secondaryBatches.get(TriBatchType.TRIBATCHTYPE_DEPTH) ]
+  ];
+
   /**
    * Scales view translation only (EveSpaceScene.cpp:3916-3923).
    *
@@ -3890,12 +3922,12 @@ export class EveSpaceScene extends ITr2Scene
     const pool = context.GetTriPoolAllocator();
     if (!renderables.length) return;
     for (const batch of batches.values()) batch.SetTriPoolAllocator(pool);
-    const types = [ TriBatchType.TRIBATCHTYPE_OPAQUE, TriBatchType.TRIBATCHTYPE_DECAL, TriBatchType.TRIBATCHTYPE_ADDITIVE, TriBatchType.TRIBATCHTYPE_DEPTH ];
-    if (includeDistortions) types.push(TriBatchType.TRIBATCHTYPE_DISTORTION);
-    for (const item of renderables)
+    const typeCount = includeDistortions ? ALL_BATCH_TYPES.length : ALL_BATCH_TYPES.length - 1;
+    for (let i = 0; i < renderables.length; i++)
     {
+      const item = renderables[i];
       const data = item.GetPerObjectData(batches.get(TriBatchType.TRIBATCHTYPE_OPAQUE));
-      for (const type of types) item.GetBatches(batches.get(type), type, data, reason);
+      for (let t = 0; t < typeCount; t++) item.GetBatches(batches.get(ALL_BATCH_TYPES[t]), ALL_BATCH_TYPES[t], data, reason);
       if (item.HasTransparentBatches()) transparent.push({ object: item, distance: item.GetSortValue() });
     }
   }
@@ -3917,11 +3949,12 @@ export class EveSpaceScene extends ITr2Scene
     const pool = context.GetTriPoolAllocator();
     if (!renderables.length) return;
     for (const batch of batches.values()) batch.SetTriPoolAllocator(pool);
-    const types = includeDistortions ? [ TriBatchType.TRIBATCHTYPE_ADDITIVE, TriBatchType.TRIBATCHTYPE_DISTORTION ] : [ TriBatchType.TRIBATCHTYPE_ADDITIVE ];
-    for (const item of renderables)
+    const typeCount = includeDistortions ? 2 : 1;
+    for (let i = 0; i < renderables.length; i++)
     {
+      const item = renderables[i];
       const data = item.GetPerObjectData(batches.get(TriBatchType.TRIBATCHTYPE_OPAQUE));
-      for (const type of types) item.GetBatches(batches.get(type), type, data, reason);
+      for (let t = 0; t < typeCount; t++) item.GetBatches(batches.get(TRANSPARENT_BATCH_TYPES[t]), TRANSPARENT_BATCH_TYPES[t], data, reason);
       if (item.HasTransparentBatches()) transparent.push({ object: item, distance: item.GetSortValue() });
     }
   }
