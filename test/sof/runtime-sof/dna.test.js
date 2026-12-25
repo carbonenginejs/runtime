@@ -920,7 +920,8 @@ test("EveSOF layouts draw Carbon's TriRand, occupy locators and restore a scramb
   const dna = "rifter:minmatar:minmatar:layout?deterministic;scrambled";
   // A scrambled seed adds the build's time (EveSOF.cpp:3501-3504); a build given the time an earlier one kept repeats it.
   const first = await sof.BuildValuesFromDNA(dna, { layoutTime: 10 });
-  assert.equal(first.__bluemetadata__.SofLayoutTime, "10");
+  assert.equal(sof.GetLayoutTime(first), 10);
+  assert.equal(Object.hasOwn(first, "__bluemetadata__"), false);
   // The scrambled layout restores the seed it found (EveSOF.cpp:3514-3517): the deterministic layout's last state.
   assert.equal(random.triRandGetSeed(), 328814);
   assert.deepEqual(await sof.BuildValuesFromDNA(dna, { layoutTime: 10 }), first);

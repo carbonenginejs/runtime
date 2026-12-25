@@ -1020,7 +1020,8 @@ test("an update reuses the time a scrambled layout was built with", async () =>
         randomRotationStepSizeYPR: [0, 0, 0, 1], randomRotationMaxSteps: [0, 0, 0],
         randomScaleMin: [1, 1, 1], randomScaleMax: [2, 2, 2], uniformScale: true, occupyLocators: true } }] }];
   }, originalDna + ":layout?test");
-  const layoutTime = Number(BeClasses.graph.metadata.Get(ship, "SofLayoutTime"));
+  const layoutTime = sof.GetLayoutTime(ship);
+  assert.notEqual(layoutTime, null);
   const children = ship.effectChildren.slice();
   const targetDna = insertedDna + ":layout?test";
   // The scrambled seed adds the time (EveSOF.cpp:3501-3504), so another time scales the placed hull differently.
@@ -1030,6 +1031,7 @@ test("an update reuses the time a scrambled layout was built with", async () =>
   assert.ok(await updater.UpdateFromDNA(ship, targetDna));
   children.forEach((child, index) => assert.equal(ship.effectChildren[index], child));
   assert.deepEqual(Values(ship), Values(await sof.BuildObjectFromValues(desired)));
+  assert.equal(sof.GetLayoutTime(ship), layoutTime);
 });
 
 test("material edits refresh only their effect and keep its packed constants in order", async t =>

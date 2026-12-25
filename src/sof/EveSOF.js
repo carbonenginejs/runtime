@@ -426,10 +426,17 @@ export class EveSOF extends IRoot
   _layoutTime = 0;
 
   /**
-   * Ours: whether a scrambled layout added `_layoutTime` in the build being made, so the root keeps it.
+   * Ours: whether a scrambled layout added `_layoutTime` in the build being made, so `_layoutTimes` keeps it.
    * @type {boolean}
    */
   _layoutTimeUsed = false;
+
+  /**
+   * Ours: the time each build's scrambled layouts added, keyed by the root values the build returned and by the
+   * object built or updated from them (`KeepLayoutTime`), so an update repeats the layouts. Gone with its root.
+   * @type {WeakMap<object, number>}
+   */
+  _layoutTimes = new WeakMap();
 
   /**
    * Configured normalized monolithic catalog path; a nonempty path selects catalog loading during
@@ -1048,7 +1055,7 @@ export class EveSOF extends IRoot
    *
    * @param {string} dnaString The DNA string.
    * @param {object} [options={}] Build options: catalog readiness, `layoutTime` (the time a scrambled layout seed
-   *   adds; an update passes the one the object kept, `SofLayoutTime` metadata) and values-projection options.
+   *   adds; an update passes the one the object kept, `GetLayoutTime`) and values-projection options.
    * @returns {Promise<object|null>} The model-values root, or null when the DNA is invalid or its hull's build
    *   class maps to no space-object type.
    */
@@ -1556,7 +1563,32 @@ export class EveSOF extends IRoot
       setImpactOverlayShape(object.impactOverlay, dna);
     }
     initializeSofEmitters(object);
+    this.KeepLayoutTime(values, object);
     return object;
+  }
+
+  /**
+   * Ours: the time a scrambled layout added when this root was built (SetupLayout), for a rebuild to repeat.
+   * @param {object} root Root values, as `BuildValuesFromDNA` gives them, or the object built or updated from them.
+   * @returns {?number} The time, or null when the root's build drew no scrambled layout.
+   */
+  GetLayoutTime(root)
+  {
+    const time = this._layoutTimes.get(root);
+    return time === undefined ? null : time;
+  }
+
+  /**
+   * Ours: hands the time a build of these values kept to the object built or updated from them, or forgets the
+   * object's time when that build drew no scrambled layout.
+   * @param {object} values Root values, as `BuildValuesFromDNA` gives them.
+   * @param {object} object The object built or updated from them.
+   */
+  KeepLayoutTime(values, object)
+  {
+    const time = this._layoutTimes.get(values);
+    if (time === undefined) this._layoutTimes.delete(object);
+    else this._layoutTimes.set(object, time);
   }
 
   /**
@@ -1638,13 +1670,14 @@ export class EveSOF extends IRoot
       rootFields.boundingSphereRadius = sphere[3];
       rootFields.mesh = { _type: "Tr2Mesh" };
       this.SetupExtensionBuild(document, rootFields, armorDamageEffectCache, dna, options);
-      // The root keeps the time its scrambled layouts added, for an update to repeat them (SetupLayout).
-      if (this._layoutTimeUsed) rootFields[GRAPH_METADATA_KEY] = { SofLayoutTime: String(layoutTime) };
       const root = document.AddNode(typeName, rootFields);
       document.AddRoot("default", root);
       // The collection pass only gathers requests, and _ResolveResources discards its result.
       if (this._collectingResources) return null;
-      return document.ToValues(options);
+      const values = document.ToValues(options);
+      // The SOF keeps the time the scrambled layouts added, for an update to repeat them (SetupLayout).
+      if (this._layoutTimeUsed) this._layoutTimes.set(values, layoutTime);
+      return values;
     }
 
     // get us the base geometry
@@ -1675,13 +1708,14 @@ export class EveSOF extends IRoot
       [ identityMatrix() ], partTag, true);
     if (layoutContainer.objects.length !== 0) rootFields.effectChildren.push(layoutContainer);
     if (hasShipInterface) this.SetupBoosters(rootFields, dna);
-    // The root keeps the time its scrambled layouts added, for an update to repeat them (SetupLayout).
-    if (this._layoutTimeUsed) rootFields[GRAPH_METADATA_KEY] = { SofLayoutTime: String(layoutTime) };
     const root = document.AddNode(typeName, rootFields);
     document.AddRoot("default", root);
     // The collection pass only gathers requests, and _ResolveResources discards its result.
     if (this._collectingResources) return null;
-    return document.ToValues(options);
+    const values = document.ToValues(options);
+    // The SOF keeps the time the scrambled layouts added, for an update to repeat them (SetupLayout).
+    if (this._layoutTimeUsed) this._layoutTimes.set(values, layoutTime);
+    return values;
   }
 
   /**
@@ -3047,7 +3081,7 @@ export class EveSOF extends IRoot
    * the locators the layouts may still take, then each layout's placements run with the random generator seeded from
    * the layout's seed.
    *
-   * @adapted a scrambled seed adds the build's time (`_layoutTime`), read once per build and kept with the built object, where Carbon reads BeOS->GetActualTime() at each layout: our build runs two passes, and an update compares a rebuild with the live object.
+   * @adapted a scrambled seed adds the build's time (`_layoutTime`), read once per build and kept for the built root (`_layoutTimes`), where Carbon reads BeOS->GetActualTime() at each layout: our build runs two passes, and an update compares a rebuild with the live object.
    *   Writes plain values. Carbon draws on the one TriRand stream (TriMath.cpp:970-1009); so does ours.
    * @param {object} obj The space object's values.
    * @param {object} layoutContainer The EveChildContainer values the placements go into.

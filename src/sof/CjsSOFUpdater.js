@@ -159,9 +159,9 @@ export class CjsSOFUpdater
     }
 
     // The rebuild repeats the object's scrambled layouts with the time its build kept (EveSOF.SetupLayout).
-    const layoutTime = BeClasses.graph.metadata.Get(object, "SofLayoutTime");
+    const layoutTime = this._sof.GetLayoutTime(object);
     const values = await this._sof.BuildValuesFromDNA(newDna,
-      layoutTime === null ? options : { ...options, layoutTime: Number(layoutTime) });
+      layoutTime === null ? options : { ...options, layoutTime });
     if (!isCurrent() || this._updates.get(object) !== request || object.dna !== originalDna) return false;
     if (!values) return null;
     const anchors = new Map();
@@ -191,6 +191,7 @@ export class CjsSOFUpdater
       const change = changes[i];
       if (!externalTextures.has(change.object) && CjsSOFUpdater._SetValues(change)) changed = true;
     }
+    this._sof.KeepLayoutTime(values, object);
     return changed;
   }
 
