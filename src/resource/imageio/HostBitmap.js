@@ -413,8 +413,6 @@ export class HostBitmap extends BitmapDimensions
    */
   CreateFromBitmapData(dimensions, data)
   {
-    if (data.length !== GetDataSize(dimensions)) return false;
-
     this._data = data;
     return this.CreateFromBitmapDimensions(dimensions);
   }

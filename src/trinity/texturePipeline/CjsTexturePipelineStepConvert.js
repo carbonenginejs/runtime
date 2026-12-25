@@ -76,7 +76,9 @@ export class CjsTexturePipelineStepConvert
               height: source.GetHeight(), depth: source.GetDepth(), mipCount: source.GetMipCount(),
               arraySize: source.GetArraySize()
             },
-            data: source.GetRawData()
+            // A copy: run on this thread, the conversion writes into the packet's storage, and an input belongs to
+            // its image resource.
+            data: source.GetRawData().slice()
           },
           format: this.format
         }, BlueCallbackMan.BCBF_NONE, id);

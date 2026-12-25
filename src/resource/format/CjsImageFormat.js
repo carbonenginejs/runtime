@@ -94,8 +94,7 @@ export class CjsImageFormat extends CjsFormat
   {
     const bitmap = new HostBitmap();
     const d = packet.description;
-    if (!(packet.data instanceof Uint8Array)
-      || !bitmap.CreateFromBitmapData(BitmapDimensions.create__AllFields(d.type, d.format, d.width, d.height, d.depth, d.mipCount, d.arraySize), packet.data))
+    if (!bitmap.CreateFromBitmapData(BitmapDimensions.create__AllFields(d.type, d.format, d.width, d.height, d.depth, d.mipCount, d.arraySize), packet.data))
     {
       throw new TypeError("Invalid bitmap payload.");
     }

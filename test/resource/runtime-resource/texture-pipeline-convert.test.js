@@ -168,3 +168,20 @@ test("a host without workers runs the same queued conversion through Update", as
   assert.equal(inputs.get("source").GetFormat(), P.PIXEL_FORMAT_B8G8R8A8_UNORM);
   assert.equal(source.GetFormat(), P.PIXEL_FORMAT_BC1_UNORM);
 });
+
+test("a conversion on this thread that swaps bytes in place leaves the source's storage alone", async t =>
+{
+  await BeCallbackMan.Stop();
+  BeCallbackMan.Start(false);
+  const source = new HostBitmap();
+  assert.ok(source.Create(1, 1, 1, P.PIXEL_FORMAT_R8G8B8A8_UNORM));
+  source.GetRawData().set([1, 2, 3, 4]);
+  const inputs = new Map([["source", source]]);
+  const pending = new CjsTexturePipelineStepConvert().Execute(new HostBitmap(), inputs);
+  const pump = setInterval(() => BeCallbackMan.Update(), 1);
+  t.after(() => clearInterval(pump));
+
+  assert.equal(await pending, true);
+  assert.deepEqual([...inputs.get("source").GetRawData()], [3, 2, 1, 4]);
+  assert.deepEqual([...source.GetRawData()], [1, 2, 3, 4], "the cached source keeps its bytes");
+});
