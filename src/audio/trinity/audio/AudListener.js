@@ -66,7 +66,9 @@ export class AudListener extends AudGameObjResource
    *   only after listener registration (audio/src/AudListener.cpp:52-73). JavaScript
    *   retains placement without those gates so a headless listener can be realized
    *   later. It passes right-handed vectors to the backend instead of performing
-   *   Wwise's RH2LH::convertListener conversion.
+   *   Carbon's RH2LH::convertListener conversion, which negates front X and Y,
+   *   position Z and top Z (audio/src/Utilities.h:23-50; convertEmitter negates
+   *   the Z of position, front and top).
    * @param {ArrayLike<number>} front Forward direction.
    * @param {ArrayLike<number>} top Up direction.
    * @param {ArrayLike<number>} positionValue Listener position.

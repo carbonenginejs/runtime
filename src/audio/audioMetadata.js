@@ -10,8 +10,12 @@ import { finiteNumberOr } from "#utils/validation";
 //   event -> soundbanks, plus bank names and wem membership.
 // - Enrichment (optional): a caller-supplied plain-JSON audio metadata object.
 //   This supplies culling flags: maxRadiusAttenuation, isLoop, is2D, isVital,
-//   eventsStoppedBy, essential flags. Missing enrichment degrades gracefully
-//   (radius 0, flags false - sound still plays; culling is less informed).
+//   eventsStoppedBy, essential flags. Carbon reads all of them from the
+//   audioMetadata dictionary its host passes to
+//   AudStaticDataRepository::Initialize
+//   (audio/src/AudStaticDataRepository.cpp:181-288), never from
+//   SoundbanksInfo. Missing enrichment degrades gracefully (radius 0, flags
+//   false - sound still plays; culling is less informed).
 
 /**
  * Builds repository-ready audio metadata from raw SoundbanksInfo JSON, optionally merged with caller-supplied
