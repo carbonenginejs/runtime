@@ -43,6 +43,8 @@ export class CjsCharacterClothSolver
    * One step of the garment, `CjsCharacterClothLayout.step` long; this frame's targets then become last frame's.
    * @param {CjsCharacterClothLayout} layout The garment.
    * @returns {void}
+   * @see Müller et al. 2007, Position Based Dynamics (REFERENCES.md)
+   * @see Kim et al. 2012, Long Range Attachments: A Method to Simulate Inextensible Clothing in Computer Games (REFERENCES.md)
    */
   static step(layout)
   {

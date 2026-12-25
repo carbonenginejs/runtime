@@ -400,6 +400,7 @@ function solve(alphax, betax, alphabeta)
  * @param {Uint8Array} output Destination block storage.
  * @param {number} offset Destination byte offset.
  * @returns {number} The new best error; the block is written only when it improves.
+ * @see Brown 2006, libsquish cluster fit (REFERENCES.md)
  */
 function clusterFit(set, three, best, iterative, output, offset)
 {

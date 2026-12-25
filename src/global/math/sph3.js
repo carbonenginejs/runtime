@@ -292,6 +292,7 @@ sph3.fromBox3 = function(out, b)
  * @param {sph3} out
  * @param {Array<ArrayLike<number>>} points Each an [x, y, z].
  * @returns {sph3}
+ * @see Welzl 1991, Smallest enclosing disks (balls and ellipsoids) (REFERENCES.md)
  */
 sph3.fromPointsCarbon = function(out, points)
 {

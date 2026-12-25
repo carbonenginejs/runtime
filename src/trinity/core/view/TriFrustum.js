@@ -183,6 +183,7 @@ export class TriFrustum
    * @implemented
    * @param {Float32Array} proj - composed view*projection (or projection alone)
    * @carbon
+   * @see Gribb and Hartmann 2001, Fast Extraction of Viewing Frustum Planes from the World-View-Projection Matrix (REFERENCES.md)
    */
   ExtractFrustum(proj)
   {

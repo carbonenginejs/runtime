@@ -32,6 +32,7 @@ function replaceObjectRefs(object, replacements)
  *
  * @param {object} program Mutable shader IR under construction.
  * @returns {object} The same program.
+ * @see Braun et al. 2013, Simple and Efficient Construction of Static Single Assignment Form (REFERENCES.md)
  */
 export function resolveRegisterFlow(program)
 {

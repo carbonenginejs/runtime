@@ -31,6 +31,7 @@ const TWIST_OFFSET = 397;
  *
  * @param {number} seed Unsigned 32-bit seed.
  * @returns {() => number} Returns the next 32-bit unsigned value on each call.
+ * @see Matsumoto and Nishimura 1998, Mersenne Twister: A 623-Dimensionally Equidistributed Uniform Pseudo-Random Number Generator (REFERENCES.md)
  */
 random.mt19937 = function(seed)
 {
@@ -157,7 +158,11 @@ random.triFloatRandom01 = function()
     return Math.fround(random.crtRand() / 32767);
 };
 
-/** Carbon's historical Gaussian helper, including its 0.75 exponent. */
+/**
+ * Carbon's historical Gaussian helper, including its 0.75 exponent.
+ *
+ * @see Box and Muller 1958, A Note on the Generation of Random Normal Deviates (REFERENCES.md)
+ */
 random.triFloatRandomGauss = function(mu, deviation)
 {
     let first = random.triFloatRandom01();
@@ -168,7 +173,11 @@ random.triFloatRandomGauss = function(mu, deviation)
     return Math.fround(mu + deviation * Math.pow(first, 0.75) * Math.cos(second));
 };
 
-/** One TriRand integer-state step; also used by isolated SOF planning state. */
+/**
+ * One TriRand integer-state step; also used by isolated SOF planning state.
+ *
+ * @see Press et al. 1992, Numerical Recipes in C, §7.1 (REFERENCES.md)
+ */
 random.triRandStep = function(seed)
 {
     return (((seed << 12) + 150889) >>> 0) % 714025;

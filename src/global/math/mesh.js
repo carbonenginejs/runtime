@@ -292,6 +292,8 @@ export function generateNormals(positions, indices)
  * @returns {{tangents: Float32Array, handedness: Float32Array}} Flat xyz
  * tangents, and each vertex's UV handedness (`1` or `-1`), which
  * generateBiNormals takes as `options.handedness`.
+ *
+ * @see Lengyel 2001, Computing Tangent Space Basis Vectors for an Arbitrary Mesh (REFERENCES.md)
  */
 export function generateTangents(positions, normals, uvs, indices)
 {

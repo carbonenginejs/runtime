@@ -78,7 +78,8 @@ const npmManifest = {
         "README.md",
         "LICENSE",
         "NOTICE",
-        "THIRD-PARTY-NOTICES.md"
+        "THIRD-PARTY-NOTICES.md",
+        "REFERENCES.md"
     ]
 };
 
@@ -87,7 +88,7 @@ delete npmManifest.scripts;
 
 await fs.writeFile(path.join(npmRoot, "package.json"), `${JSON.stringify(npmManifest, null, 2)}\n`, "utf8");
 
-for (const name of [ "README.md", "LICENSE", "NOTICE", "THIRD-PARTY-NOTICES.md" ])
+for (const name of [ "README.md", "LICENSE", "NOTICE", "THIRD-PARTY-NOTICES.md", "REFERENCES.md" ])
 {
     await fs.copyFile(path.join(root, name), path.join(npmRoot, name));
 }

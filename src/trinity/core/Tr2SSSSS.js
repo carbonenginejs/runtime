@@ -243,6 +243,7 @@ export class Tr2SSSSS extends IRoot
    * @param {Tr2RenderContext} renderContext The context to map the buffer on.
    * @returns {void}
    * @carbon
+   * @see Jimenez et al. 2015, Separable Subsurface Scattering (REFERENCES.md)
    */
   UpdateSubSurfaceFrontScatterData(renderContext)
   {
@@ -335,6 +336,7 @@ export class Tr2SSSSS extends IRoot
    * @param {number} r The offset.
    * @returns {number[]} The three channel values.
    * @carbon
+   * @see d'Eon and Luebke 2007, Advanced Techniques for Realistic Real-Time Skin Rendering (REFERENCES.md)
    */
   static _profile(r)
   {

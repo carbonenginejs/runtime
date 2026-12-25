@@ -178,6 +178,7 @@ const FLT_MIN = 1.1754943508222875e-38;
  * @param {ArrayLike<number>} rayPos The ray origin.
  * @param {ArrayLike<number>} rayDir The ray direction.
  * @returns {{u: number, v: number, dist: number}|null} The hit's barycentrics and distance, or null for a miss.
+ * @see Möller and Trumbore 1997, Fast, Minimum Storage Ray-Triangle Intersection (REFERENCES.md)
  */
 export function IntersectTriXM(vertex0, edge1, edge2, rayPos, rayDir)
 {

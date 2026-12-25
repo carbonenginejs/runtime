@@ -432,6 +432,7 @@ export class Tr2ShLightingManager extends IRoot
    * @param {number} distance - distance to the source centre
    * @param {number} radius - source radius
    * @param {Float64Array} out - four basis values
+   * @see Sloan 2008, Stupid Spherical Harmonics (SH) Tricks (REFERENCES.md)
    */
   static _EvalSphericalLightL1(direction, distance, radius, out)
   {

@@ -526,6 +526,7 @@ export class CjsCharacterClothBuilder
    * @param {number} columns The grid's columns.
    * @param {number} rows The grid's rows.
    * @returns {number[]} One a particle.
+   * @see Kim et al. 2012, Long Range Attachments: A Method to Simulate Inextensible Clothing in Computer Games (REFERENCES.md)
    */
   static tetherLengths(positions, columns, rows)
   {

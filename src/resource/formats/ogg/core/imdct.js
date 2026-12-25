@@ -143,6 +143,7 @@ export function dctIv(input, output)
  * @param {Float32Array} spectrum Input coefficients (length n/2, not modified).
  * @param {Float32Array} output Output buffer (length n).
  * @param {number} n Block size (power of two).
+ * @see Duhamel et al. 1991, A Fast Algorithm for the Implementation of Filter Banks Based on 'Time Domain Aliasing Cancellation' (REFERENCES.md)
  */
 export function imdct(spectrum, output, n)
 {

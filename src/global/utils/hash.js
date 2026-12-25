@@ -62,6 +62,7 @@ function fold(hash, byte)
  * @param {Uint8Array|string} input The bytes, or a string to encode as UTF-8.
  * @param {number} [hash] The hash so far.
  * @returns {number} An unsigned 32-bit hash.
+ * @see Noll et al. 2026, The FNV Non-Cryptographic Hash Algorithm, RFC 9923 (REFERENCES.md)
  */
 export function ccpHashFnv1(input, hash = FNV1_INITIAL)
 {
@@ -193,6 +194,7 @@ let hex = null;
  *
  * @param {string} logicalPath - the prefixed path, e.g. "res:/graphics/x.dds"
  * @returns {string} 16 lowercase hex digits
+ * @see Noll et al. 2026, The FNV Non-Cryptographic Hash Algorithm, RFC 9923 (REFERENCES.md)
  */
 export function fnv164(logicalPath)
 {

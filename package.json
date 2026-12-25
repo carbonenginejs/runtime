@@ -296,7 +296,8 @@
     "README.md",
     "LICENSE",
     "NOTICE",
-    "THIRD-PARTY-NOTICES.md"
+    "THIRD-PARTY-NOTICES.md",
+    "REFERENCES.md"
   ],
   "scripts": {
     "audit:decorator-target": "node scripts/lint-decorator-target.js",

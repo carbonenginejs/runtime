@@ -394,6 +394,7 @@ function decodeFrames(bytes, metadata)
  * @param {number} expectedLength Number of indices the frame needs.
  * @returns {number[]} Exactly `expectedLength` palette indices.
  * @throws {Error} On an invalid code or when the stream ends early.
+ * @see Welch 1984, A Technique for High-Performance Data Compression (REFERENCES.md)
  */
 function decodeLzw(bytes, minimumCodeSize, expectedLength)
 {

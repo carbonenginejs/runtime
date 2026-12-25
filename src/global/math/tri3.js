@@ -204,11 +204,11 @@ tri3.intersectsBoundsCarbon = function(a, min, max)
  * tested there - which is why no box axes appear below.
  *
  * Ported from Carbon (BoundingBox.cpp:626-732) including the vertex pairs its
- * edge tests use. Those pairs are NOT the symmetric set a textbook
- * separating-axis test would pick, and two of them look like slips; they are
- * reproduced exactly because this decides which hull triangles a decal covers,
- * and a "corrected" test would silently disagree with the client about where a
- * decal reaches.
+ * edge tests use. They are Akenine-Möller's: on an axis made from an edge, the
+ * edge's own two vertices project to one value, so each test projects one of
+ * them and the third vertex, and which one changes from axis to axis as in the
+ * paper. They are reproduced exactly, as this decides which hull triangles a
+ * decal covers.
  *
  * Source: trinity/trinity/Utilities/BoundingBox.cpp:626-734
  * Carbon: IntersectTriangleOrientedBox (four-argument overload)
@@ -217,6 +217,7 @@ tri3.intersectsBoundsCarbon = function(a, min, max)
  * @param {tri3} a
  * @param {mat4} invOrientedBox inverse of the box transform
  * @returns {boolean} true when no separating axis was found
+ * @see Akenine-Möller 2001, Fast 3D Triangle-Box Overlap Testing (REFERENCES.md)
  */
 tri3.intersectsOrientedBoxCarbon = (function()
 {
