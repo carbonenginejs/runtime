@@ -1742,8 +1742,8 @@ export class EveSOF extends IRoot
    * controllers, audio, boosters, effect children, impact effects and the part's layouts.
    *
    * @adapted Writes the part into the space object's plain values, where Carbon builds into the live object; the
-   *   async BuildChild door applies them. The container's children take its part tag (`stampChildPartTag`), as the
-   *   object build gives them, where Carbon tags the container before it holds them.
+   *   async BuildChild door applies them. Values have no child registration, so `stampChildPartTag` writes the part
+   *   tag the container's RegisterChild gives each child that joins it (EveSpaceObjectChild.cpp:182-192).
    * @internal Prepared assembly; called only behind asynchronous public entries.
    * @param {object} newObj The space object's values.
    * @param {string} dnaString The part's DNA.
@@ -6692,8 +6692,9 @@ function triQuaternionToYawPitchRoll(value)
   return [yaw * 2, pitch, roll];
 }
 
-// Ours: the part tag a container's children take when the object build tags the container after filling it
-// (EveChildContainer::SetPartTag, EveChildContainer.cpp:1123-1133), so the values hold what the object will.
+// The part tag Carbon gives a tagged container's children: RegisterChild hands each child its parent's tag as it
+// joins the objects list (EveSpaceObjectChild.cpp:182-192, EveChildContainer.cpp:144-146), and a container passes
+// a new tag down (EveChildContainer.cpp:1123-1133). Values have no registration, so they carry the tags.
 function stampChildPartTag(child, partTag)
 {
   child.partTag = partTag;
