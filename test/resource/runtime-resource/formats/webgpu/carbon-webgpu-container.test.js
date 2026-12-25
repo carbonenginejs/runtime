@@ -70,11 +70,15 @@ function buildFixtureContainer()
  * Effects chosen to span the shapes that reach different descriptor branches,
  * not to be a representative sample. The corpus-wide ratio is measured
  * separately; this test proves the reader reconstructs what the emitter had.
+ * The two histogram kernels carry a four-channel typed view (LocalHistograms),
+ * whose element size the block derives from the view format.
  */
 const TARGETS = [
     "ui/ubershader.sm_hi",
     "managed/interior/avatar/auraavatar.sm_hi",
-    "managed/space/spaceobject/v5/quad/quadv5.sm_lo"
+    "managed/space/spaceobject/v5/quad/quadv5.sm_lo",
+    "managed/space/postprocess/createhistograms.sm_depth",
+    "managed/space/postprocess/mergehistograms.sm_depth"
 ];
 
 const corpusDir = process.env.CARBON_EFFECT_CORPUS_DIR || null;

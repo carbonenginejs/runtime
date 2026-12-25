@@ -1,6 +1,7 @@
 // The dynamic exposure histograms on a real device (Dawn, the `webgpu` package): the shipped dx11 .sm_depth
 // createhistograms and mergehistograms (real client files through clientResources), translated as at run time
-// (buildEffect, so LocalHistograms takes its R32G32B32A32_UINT view from its parameter name), dispatched as
+// (buildEffect, so LocalHistograms takes its R32G32B32A32_UINT view from its parameter name) and read back as the
+// runtime reads a package, its layouts decoded from the backend block (CjsWebgpuFormat.read), dispatched as
 // Tr2PostProcessRenderer::RenderDynamicExposure dispatches them (Tr2PostProcessRenderer.cpp:1268, :1272), and compared
 // bin for bin with a CPU reference read from their DXBC: each pixel's sRGB-decoded luminance, binned by log
 // luminance into its 16x16 tile's 64 bins, then the tiles summed.
@@ -85,7 +86,8 @@ const FRAMES = {
 async function kernel(device, name)
 {
   const path = `${POSTPROCESS}${name}.sm_depth`;
-  const effect = CjsWebgpuFormat.buildEffect(await client.Read(path), { source: path, mode: "all" });
+  const built = CjsWebgpuFormat.buildEffect(await client.Read(path), { source: path, mode: "all" });
+  const effect = CjsWebgpuFormat.read(built.bytes);
   const shader = effect.wgsl.shaders.find((entry) => entry.stageName === "compute");
   const bindings = effect.wgsl.layouts.find((entry) => entry.key === "Main.pass0").bindGroups[0].bindings;
   const layout = device.createBindGroupLayout({ entries: bindings.map((binding) => ({
