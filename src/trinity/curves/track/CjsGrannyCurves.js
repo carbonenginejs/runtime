@@ -10,11 +10,27 @@ const SAMPLE_KEYFRAMED = { keyframed: true };
 const SAMPLE_CURVE = { keyframed: false };
 
 /**
- * Compiled transform tracks by the decoded track object, then by curve tolerance. The track belongs to the resource's
- * decoded Granny graph, so every player of one resource shares one compiled track; a reload brings new track objects
- * and a new compile.
+ * A decoded file's derived animation data (CjsGrannyCurves.getFileRecord).
+ *
+ * @typedef {object} CjsGrannyFileRecord
+ * @property {number} tolerance The curve tolerance its tracks compile with, in millimetres at 1 m from the joint: its
+ *   TriGrannyRes's `?tolerance=N` (TriGrannyRes._DoLoad), else 0.
+ * @property {WeakMap<object, object>} tracks Each transform track's compiled curves, by the track (getCompiledTrack).
+ * @property {WeakMap<object, WeakMap<object, CjsGrannyRigEntry>>} rigs What an animation derives from a clip on a rig,
+ *   by the clip, then the rig's decoded model (getRigEntry).
  */
-const COMPILED_TRACKS = new WeakMap();
+
+/**
+ * What an animation derives from one clip on one rig (CjsGrannyCurves.getRigEntry), shared by every animation on it.
+ *
+ * @typedef {object} CjsGrannyRigEntry
+ * @property {boolean} still Whether every compiled curve the clip writes on the rig is constant (Tr2GrannyAnimation._getGrannyChannels).
+ */
+
+// Each decoded file's record, by the file: the one object every source of clips has (a TriGrannyRes's read, a geometry
+// resource's shared projection, CMF data, data handed in). Each clip's file record, so a clip finds it.
+const FILE_RECORDS = new WeakMap();
+const CLIP_RECORDS = new WeakMap();
 
 /**
  * Finds Granny animations, track groups and tracks in a loaded GR2 source,
@@ -296,9 +312,79 @@ export class CjsGrannyCurves
   }
 
   /**
-   * A transform track's position, orientation and scale-shear curves decoded once and compiled for sampling,
-   * shared by every player of the track's resource (keyed by the track object its decoded graph owns). Each curve
-   * is null when it does not decode, else `{ curve, constant, keyed }`:
+   * Ours: a decoded file's record of derived animation data, made on its first request, which files each of its clips
+   * under it (getClipRecord). It holds the curve tolerance its tracks compile with (0 until its TriGrannyRes sets its
+   * `?tolerance=N` as its load finishes), each track's compiled curves (getCompiledTrack), and what an animation derives
+   * from each clip on each rig (getRigEntry). Every source of clips has the decoded file, so one record serves them all,
+   * and every animation playing the file reads it; a reload brings a new file and a new record.
+   *
+   * @param {object} file A decoded gr2 read or CMF data.
+   * @returns {CjsGrannyFileRecord} The record.
+   */
+  static getFileRecord(file)
+  {
+    let record = FILE_RECORDS.get(file);
+    if (record === undefined)
+    {
+      record = { tolerance: 0, tracks: new WeakMap(), rigs: new WeakMap() }; // alloc: once per file.
+      FILE_RECORDS.set(file, record);
+      const animations = CjsGrannyCurves.getAnimations(file);
+      for (let i = 0; i < animations.length; i++) CLIP_RECORDS.set(animations[i], record);
+    }
+    return record;
+  }
+
+  /**
+   * Ours: the record of the file a clip belongs to, once that file's record is made (getFileRecord).
+   *
+   * @param {object} animation A decoded clip.
+   * @returns {CjsGrannyFileRecord} The record.
+   */
+  static getClipRecord(animation)
+  {
+    return CLIP_RECORDS.get(animation);
+  }
+
+  /**
+   * Ours: a transform track of a file compiled at the file's tolerance (compileTrack), once, and kept on its record.
+   *
+   * @param {CjsGrannyFileRecord} record The record of the file the track belongs to.
+   * @param {object} track A decoded transform track.
+   * @returns {{position: ?object, orientation: ?object, scaleShear: ?object}}
+   */
+  static getCompiledTrack(record, track)
+  {
+    let compiled = record.tracks.get(track);
+    if (compiled === undefined)
+    {
+      compiled = CjsGrannyCurves.compileTrack(track, record.tolerance);
+      record.tracks.set(track, compiled);
+    }
+    return compiled;
+  }
+
+  /**
+   * Ours: what an animation derives from a clip on a rig, kept on the clip's file record and made empty on its first
+   * request: it depends on the clip and the rig, so every animation on the same pair shares it.
+   *
+   * @param {CjsGrannyFileRecord} record The record of the clip's file.
+   * @param {object} animation The decoded clip.
+   * @param {object} model The rig's decoded model.
+   * @returns {CjsGrannyRigEntry} The entry.
+   */
+  static getRigEntry(record, animation, model)
+  {
+    let byRig = record.rigs.get(animation);
+    if (byRig === undefined) record.rigs.set(animation, byRig = new WeakMap()); // alloc: once per clip.
+    let entry = byRig.get(model);
+    if (entry === undefined) byRig.set(model, entry = { still: false }); // alloc: once per clip and rig.
+    return entry;
+  }
+
+  /**
+   * A transform track's position, orientation and scale-shear curves decoded and compiled for sampling; a file's
+   * record keeps one compile per track (getCompiledTrack). Each curve is null when it does not decode, else
+   * `{ curve, constant, keyed }`:
    * - `constant`, the float32 value of a curve whose every sample copies its first control (one knot or one
    *   control, not keyframed), or whose every control equals its first exactly (_isFlat), already normalized for an
    *   orientation as the per-frame sample normalizes it;
@@ -316,23 +402,11 @@ export class CjsGrannyCurves
    */
   static compileTrack(track, tolerance = 0)
   {
-    let byTolerance = COMPILED_TRACKS.get(track);
-    if (byTolerance === undefined)
-    {
-      byTolerance = new Map();
-      COMPILED_TRACKS.set(track, byTolerance);
-    }
-    let compiled = byTolerance.get(tolerance);
-    if (compiled === undefined)
-    {
-      compiled = {
-        position: CjsGrannyCurves._compileCurve(CjsGrannyCurves.decodeGrannyCurve(track.position ?? track.Position, 3), false, tolerance),
-        orientation: CjsGrannyCurves._compileCurve(CjsGrannyCurves.decodeGrannyCurve(track.orientation ?? track.Orientation, 4), true, tolerance),
-        scaleShear: CjsGrannyCurves._compileCurve(CjsGrannyCurves.decodeGrannyCurve(track.scaleShear ?? track.ScaleShear, 9), false, tolerance)
-      };
-      byTolerance.set(tolerance, compiled);
-    }
-    return compiled;
+    return {
+      position: CjsGrannyCurves._compileCurve(CjsGrannyCurves.decodeGrannyCurve(track.position ?? track.Position, 3), false, tolerance),
+      orientation: CjsGrannyCurves._compileCurve(CjsGrannyCurves.decodeGrannyCurve(track.orientation ?? track.Orientation, 4), true, tolerance),
+      scaleShear: CjsGrannyCurves._compileCurve(CjsGrannyCurves.decodeGrannyCurve(track.scaleShear ?? track.ScaleShear, 9), false, tolerance)
+    };
   }
 
   /**

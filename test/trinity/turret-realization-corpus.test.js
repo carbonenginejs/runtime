@@ -230,7 +230,7 @@ test("real Fire is an authored static clip; Deploy moves the full Recoil and muz
   const {set,ship}=await assets(t);ship.RebuildTurretPositions();set.Initialize();
   const updater=set.GetTurrets()[0].sequencer;
   const decoded=name=>CjsGrannyCurves.getTrackGroups(updater._findAnimation(name)).flatMap(group=>
-    (group.transformTracks??group.TransformTracks).map(track=>({name:track.name??track.Name,curves:updater._decodeTrack(track)})));
+    (group.transformTracks??group.TransformTracks).map(track=>({name:track.name??track.Name,curves:CjsGrannyCurves.compileTrack(track)})));
   const fire=decoded("Fire"),active=decoded("Active"),deploy=decoded("Deploy");
   assert.deepEqual(fire,active,"indexed Fire and Active have identical decoded track targets and static controls");
   assert.ok(fire.some(track=>track.name==="Recoil") && fire.some(track=>track.name==="Pos_Fire01"));

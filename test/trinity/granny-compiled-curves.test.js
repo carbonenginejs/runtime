@@ -94,11 +94,10 @@ test("compiled tracks sample bit for bit what the per-curve sampler does, over w
   assert.equal(compared, 4 * frames * list.length);
 });
 
-test("compileTrack is shared per track object, stores constants as float32 and normalizes a constant orientation once", () =>
+test("compileTrack stores constants as float32 and normalizes a constant orientation once", () =>
 {
   const track = tracks()[0];
   const first = CjsGrannyCurves.compileTrack(track);
-  assert.equal(CjsGrannyCurves.compileTrack(track), first, "one compile per track object");
   assert.ok(first.position.constant instanceof Float32Array);
   const o = first.orientation.constant;
   assert.ok(Math.abs(Math.hypot(...o) - 1) < 1e-6, "the stored orientation is unit length");

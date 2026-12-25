@@ -12,6 +12,7 @@ import { TriGeometryRes } from "../TriGeometryRes.js";
 import { GrannyGetTotalTypeSize } from "../../../utilities/geometryUtils.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../../../core/context/Tr2RenderContext.js";
 import { Tr2GrannyIntersectionResult } from "./Tr2GrannyIntersectionResult.js";
+import { CjsGrannyCurves } from "../../../curves/track/CjsGrannyCurves.js";
 
 // std::numeric_limits<float>::min()
 const FLOAT_MIN = 1.1754943508222875e-38;
@@ -199,8 +200,8 @@ export class TriGrannyRes extends BlueAsyncRes
 
   /**
    * Ours: the curve tolerance from the path's `?tolerance=N` query, a whole number of millimetres at 1 m from the
-   * joint; 0 without one. Tr2GrannyAnimation compiles this file's tracks with it (CjsGrannyCurves.compileTrack). The
-   * query is part of the path, so each tolerance is a resource of its own.
+   * joint; 0 without one. The load sets it on its file's record, which compiles the file's tracks with it
+   * (CjsGrannyCurves.getCompiledTrack). The query is part of the path, so each tolerance is a resource of its own.
    */
   _curveTolerance = 0;
 
@@ -246,6 +247,8 @@ export class TriGrannyRes extends BlueAsyncRes
     resMan._AssertResourceLoad(this, attempt);
     assertResourcePayloadObject("TriGrannyRes", payload);
     this._grannyFile = payload;
+    // Ours: the file's record compiles its tracks at this tolerance, once for every animation playing it.
+    CjsGrannyCurves.getFileRecord(payload).tolerance = this._curveTolerance;
     this._memoryUsage = 0;
     for (let i = 0; i < sections.length; i++) this._memoryUsage += sections[i].expandedSize;
     return BlueAsyncRes.LoadingResult.LR_SUCCESS;
@@ -314,8 +317,9 @@ export class TriGrannyRes extends BlueAsyncRes
   }
 
   /**
-   * Ours: the curve tolerance this file's animation tracks compile with, from its `?tolerance=N` query: the largest
-   * error allowed, in millimetres at 1 m from the joint. 0, the default, samples what Carbon samples.
+   * Ours: the curve tolerance this file's animation tracks compile with, from its `?tolerance=N` query, as its load
+   * set it on the file's record: the largest error allowed, in millimetres at 1 m from the joint. 0, the default,
+   * samples what Carbon samples.
    *
    * @returns {number} The tolerance, a whole number of at least 0.
    */

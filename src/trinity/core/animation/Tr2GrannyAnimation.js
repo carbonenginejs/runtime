@@ -305,9 +305,6 @@ export class Tr2GrannyAnimation extends IInitialize
   /** Ours: the rig of _stillRequest. */
   _stillModel = null;
 
-  /** Ours: per gr2 clip on this rig, whether every compiled curve it writes is constant (_getGrannyChannels). */
-  _stillClips = new WeakMap();
-
   /**
    * Carbon m_useMeshBinding (Tr2GrannyAnimation.cpp:81) - defaults false.
    *
@@ -741,7 +738,6 @@ export class Tr2GrannyAnimation extends IInitialize
     this._tmpPose.length = 0;
     this._poseModifierView = null;
     this._curveCache = new WeakMap();
-    this._stillClips = new WeakMap();
     this._morphCurveCache = new WeakMap();
     this._morphAnimations.clear();
     this.boneOffset.ClearRigBindings();
@@ -961,7 +957,6 @@ export class Tr2GrannyAnimation extends IInitialize
     this._boneBounds.length = 0;
     this._meshBoneIndices.length = 0;
     this._curveCache = new WeakMap();
-    this._stillClips = new WeakMap();
     this._morphCurveCache = new WeakMap();
     this._morphAnimations.clear();
     this.boneOffset.ClearRigBindings();
@@ -1425,7 +1420,7 @@ export class Tr2GrannyAnimation extends IInitialize
    * Only the base layer may sample, with no control parameter, and nothing may reshape its output: no named layer,
    * pose modifier, aimed bone or bone offset transforms, and no morph track or stopped request for the sample to
    * write or clear. The base layer then writes its active request's clip, or nothing at all (NO_ACTIVE_REQUEST). A
-   * gr2 clip whose every compiled curve is constant (_stillClips) writes the same values at every time, so its
+   * gr2 clip whose every compiled curve is constant (its rig entry's `still`) writes the same values at every time, so its
    * request is returned. A CMF clip is not compiled, so it never holds still.
    *
    * @returns {?object} The base layer's active request, NO_ACTIVE_REQUEST, or null.
@@ -1452,7 +1447,8 @@ export class Tr2GrannyAnimation extends IInitialize
     if (this._runtimeModel.cmf) return null;
 
     this._getGrannyChannels(head.animation);
-    return this._stillClips.get(head.animation) ? head : null;
+    const entry = CjsGrannyCurves.getRigEntry(CjsGrannyCurves.getClipRecord(head.animation), head.animation, this._runtimeModel.model);
+    return entry.still ? head : null;
   }
 
   /**
@@ -2774,42 +2770,6 @@ export class Tr2GrannyAnimation extends IInitialize
   }
 
   /**
-   * One animation track's compiled transform curves, shared by every player of its resource (`CjsGrannyCurves.compileTrack`).
-   *
-   * @param {object} track The decoded animation track.
-   * @param {number} tolerance The curve tolerance of the track's resource (_GetCurveTolerance).
-   * @returns {*} What `CjsGrannyCurves.compileTrack` returns.
-   */
-  _decodeTrack(track, tolerance)
-  {
-    return CjsGrannyCurves.compileTrack(track, tolerance);
-  }
-
-  /**
-   * Ours: the curve tolerance a gr2 clip compiles with: that of the TriGrannyRes holding it, the primary then each
-   * secondary (TriGrannyRes.GetCurveTolerance, from its `?tolerance=N`), else 0, as for decoded data handed in.
-   *
-   * @param {object} animation A decoded gr2 animation.
-   * @returns {number} The tolerance, in millimetres at 1 m.
-   */
-  _GetCurveTolerance(animation)
-  {
-    const holds = resource =>
-    {
-      const granny = BeClasses.DynamicCast(resource, TriGrannyRes);
-      const source = granny ? granny.GetGrannyFile() : null;
-      return source !== null && CjsGrannyCurves.getAnimations(source).includes(animation) ? granny : null;
-    };
-    let granny = holds(this.grannyRes);
-    for (const resource of this._secondaryResources.values())
-    {
-      if (granny !== null) break;
-      granny = holds(resource);
-    }
-    return granny === null ? 0 : granny.GetCurveTolerance();
-  }
-
-  /**
    * Carbon FindAnimationDurationByName (Tr2GrannyAnimation.cpp:252-276): the named
    * animation's duration, searching the primary then the secondary resources; 0 when
    * there is no such animation. EveChildTurret.PlayAnimation reads it for every action.
@@ -2827,7 +2787,8 @@ export class Tr2GrannyAnimation extends IInitialize
   }
 
   /**
-   * Finds a named animation across primary and secondary resources.
+   * Finds a named animation across primary and secondary resources. The file it is found in gets its record
+   * (CjsGrannyCurves.getFileRecord), which files the clip under it for the samples to read.
    *
    * @param {string} name The animation name.
    * @returns {object|null} The first animation with that name, or null.
@@ -2835,7 +2796,12 @@ export class Tr2GrannyAnimation extends IInitialize
   _findAnimation(name)
   {
     const target = String(name ?? "");
-    const find = fi => CjsGrannyCurves.getAnimations(fi).find(animation => getName(animation) === target);
+    const find = fi =>
+    {
+      const animation = CjsGrannyCurves.getAnimations(fi).find(item => getName(item) === target);
+      if (animation) CjsGrannyCurves.getFileRecord(fi);
+      return animation;
+    };
 
     // FindGrannyAnimationByName (cpp:215-219) and FindCMFAnimationByName (cpp:174-178): without a primary file there is
     // no animation, and the secondaries are not searched. That is not an error: a play request waits in its layer's
@@ -3121,12 +3087,12 @@ export class Tr2GrannyAnimation extends IInitialize
   /**
    * Resolves a gr2 animation's transform tracks to the rig once: one record per track of the model's track group
    * (else of every group), in track order, `{ boneIndex, position, orientation, scaleShear, cursors }` with each
-   * compiled curve (`CjsGrannyCurves.compileTrack`, shared by the resource's players) or null, and this player's
-   * three knot cursors; a track naming no bone is left out. Cached per clip until the rig is rebuilt, as Carbon's player
-   * resolves its curves to bone indices when it is made (mesh/src/cmf/animation.cpp:545-583).
+   * compiled curve (`CjsGrannyCurves.getCompiledTrack`, kept on the clip's file record for every player) or null, and
+   * this player's three knot cursors; a track naming no bone is left out. Cached per clip until the rig is rebuilt, as
+   * Carbon's player resolves its curves to bone indices when it is made (mesh/src/cmf/animation.cpp:545-583).
    *
-   * Ours: the tracks compile with their resource's curve tolerance (_GetCurveTolerance), and whether every curve the
-   * clip writes is constant is kept in _stillClips.
+   * Ours: the tracks compile at their file's curve tolerance, and whether every curve the clip writes is constant goes
+   * on the clip's rig entry (`CjsGrannyCurves.getRigEntry`).
    *
    * @param {object} animation A decoded gr2 animation.
    * @returns {Array<object>} The clip's bone channels.
@@ -3137,7 +3103,7 @@ export class Tr2GrannyAnimation extends IInitialize
     if (!channels)
     {
       channels = []; // alloc: once per clip and rig.
-      const tolerance = this._GetCurveTolerance(animation);
+      const record = CjsGrannyCurves.getClipRecord(animation);
       let still = true;
       const trackGroups = CjsGrannyCurves.getTrackGroups(animation);
       const modelName = getName(this._runtimeModel.model);
@@ -3150,13 +3116,13 @@ export class Tr2GrannyAnimation extends IInitialize
           const boneIndex = this._runtimeModel.boneByName.get(getName(track));
           if (boneIndex === undefined) continue;
 
-          const curves = this._decodeTrack(track, tolerance);
+          const curves = CjsGrannyCurves.getCompiledTrack(record, track);
           still = still && isConstantCurve(curves.position) && isConstantCurve(curves.orientation) && isConstantCurve(curves.scaleShear);
           channels.push({ boneIndex, position: curves.position, orientation: curves.orientation, scaleShear: curves.scaleShear, cursors: new Int32Array(3) });
         }
       }
       this._curveCache.set(animation, channels);
-      this._stillClips.set(animation, still);
+      CjsGrannyCurves.getRigEntry(record, animation, this._runtimeModel.model).still = still;
     }
     return channels;
   }

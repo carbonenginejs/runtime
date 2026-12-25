@@ -14,6 +14,7 @@ import { classRows } from "../../support/classRows.js";
 import "../../support/frameLoop.js";
 import { MarkerTag } from "../../support/markerTags.js";
 import { CjsFormat } from "../../../npm/dist/resource/format/CjsFormat.js";
+import { CjsGrannyCurves } from "../../../npm/dist/trinity/curves/track/CjsGrannyCurves.js";
 const { fieldRow, methodRow } = classRows(ClassInfo);
 
 // Our own generated GR2, made for the racing demo: not a client asset, and the
@@ -157,6 +158,7 @@ test("?tolerance=N sets the curve tolerance the file's tracks compile with; the 
   const tolerant = new TriGrannyRes();
   assert.equal(await tolerant.Load("res:/track.gr2?tolerance=2"), true);
   assert.equal(tolerant.GetCurveTolerance(), 2);
+  assert.equal(CjsGrannyCurves.getFileRecord(tolerant.GetGrannyFile()).tolerance, 2, "set on the file's record, which compiles its tracks");
   assert.equal(tolerant.GetMeshCount(), plain.GetMeshCount());
 
   const bad = new TriGrannyRes();

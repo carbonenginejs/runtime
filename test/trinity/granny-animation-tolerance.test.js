@@ -1,5 +1,5 @@
-// Ours, on Carbon's sampler: a resource's curve tolerance (`?tolerance=N`, millimetres at 1 m) lets
-// CjsGrannyCurves.compileTrack hold a curve that moves less than N as a constant, and Tr2GrannyAnimation samples a
+// Ours, on Carbon's sampler: a resource's curve tolerance (`?tolerance=N`, millimetres at 1 m), set on its file's
+// record, lets CjsGrannyCurves.compileTrack hold a curve that moves less than N as a constant, and Tr2GrannyAnimation samples a
 // clip whose every compiled curve is constant once, keeping the pose until another request plays. At tolerance 0
 // both give exactly what sampling every update gives.
 import assert from "node:assert/strict";
@@ -56,7 +56,7 @@ test("at tolerance 0 a moving curve stays keyed and samples what the per-curve s
   };
 
   const exact = CjsGrannyCurves.compileTrack(track, 0);
-  assert.equal(CjsGrannyCurves.compileTrack(track), exact, "0 is the default tolerance");
+  assert.deepEqual(CjsGrannyCurves.compileTrack(track), exact, "0 is the default tolerance");
   for (const [ key, dimension ] of [ [ "position", 3 ], [ "orientation", 4 ], [ "scaleShear", 9 ] ])
   {
     assert.equal(exact[key].constant, null, `${key} moves, so at 0 it is not held`);
@@ -68,8 +68,7 @@ test("at tolerance 0 a moving curve stays keyed and samples what the per-curve s
   }
 
   const held = CjsGrannyCurves.compileTrack(track, 1);
-  assert.notEqual(held, exact, "each tolerance compiles on its own");
-  assert.equal(CjsGrannyCurves.compileTrack(track, 1), held, "one compile per track and tolerance");
+  assert.notDeepEqual(held, exact, "each tolerance compiles on its own");
   assert.deepEqual(Array.from(held.position.constant), [ 1, 2, 3 ]);
   assert.deepEqual(Array.from(held.orientation.constant), identity4);
   assert.deepEqual(Array.from(held.scaleShear.constant), identity3);
@@ -247,7 +246,8 @@ test("a resource's ?tolerance lets a clip that moves less than it hold still", t
   {
     const resource = new TriGrannyRes();
     resource._grannyFile = rig(0.0004);
-    resource._curveTolerance = tolerance;
+    // What the load sets from `?tolerance=N` (TriGrannyRes._DoLoad).
+    CjsGrannyCurves.getFileRecord(resource._grannyFile).tolerance = tolerance;
     resource._SetPrepared(true);
     resource._SetGood(true);
     const animation = new Tr2GrannyAnimation();
@@ -262,4 +262,39 @@ test("a resource's ?tolerance lets a clip that moves less than it hold still", t
 
   assert.equal(play(0), 10, "at 0 the 0.4 mm drift is sampled every update");
   assert.equal(play(1), 1, "at 1 mm the clip holds still");
+});
+
+test("a file's record compiles each of its tracks once, at the tolerance its resource set, for every clip of the file", () =>
+{
+  const file = rig(0.0004);
+  const record = CjsGrannyCurves.getFileRecord(file);
+  assert.equal(CjsGrannyCurves.getFileRecord(file), record, "one record per file");
+  assert.equal(record.tolerance, 0, "0 until a resource sets it");
+  for (const clip of file.animations) assert.equal(CjsGrannyCurves.getClipRecord(clip), record, "each clip finds it");
+
+  record.tolerance = 1;
+  const track = file.animations[0].trackGroups[0].transformTracks[0];
+  const compiled = CjsGrannyCurves.getCompiledTrack(record, track);
+  assert.equal(CjsGrannyCurves.getCompiledTrack(record, track), compiled, "one compile per track");
+  assert.deepEqual(Array.from(compiled.position.constant), [ 0, 3, 0 ], "held at the file's tolerance");
+});
+
+test("animations on one file share its compiled tracks and a clip's stillness on a rig", t =>
+{
+  const data = rig();
+  const make = () =>
+  {
+    const animation = new Tr2GrannyAnimation();
+    t.after(() => animation.Destruct());
+    animation.model_ = "Ship";
+    animation.SetGrannyResource(data);
+    animation.PlayAnimation("Hold", true, 0, 0, 1, false);
+    animation.Update(0.1);
+    return animation;
+  };
+  const first = make(), second = make();
+  const clip = data.animations[0];
+
+  assert.equal(second._getGrannyChannels(clip)[0].position, first._getGrannyChannels(clip)[0].position, "one compiled curve for both");
+  assert.equal(CjsGrannyCurves.getRigEntry(CjsGrannyCurves.getClipRecord(clip), clip, data.models[0]).still, true, "Hold holds still on this rig");
 });
