@@ -241,6 +241,10 @@ export class Tr2Mesh extends Tr2MeshBase
    * resource. Carbon also attaches with AddNotifyTarget, which rebuilds at once
    * when the resource is already prepared.
    *
+   * Quirk (Tr2Mesh.cpp:60-74; Carbon known defect CE-485): the bounds are not
+   * re-cached, so a mesh whose geometry is unset keeps its old box
+   * (Tr2MeshBase.cpp:276) and Tr2Model's strict bounds stay true.
+   *
    * @adapted Expiring manager links replace native per-resource target lists.
    * @param {TriGeometryRes|null} resource The geometry resource, or null.
    * @carbon
