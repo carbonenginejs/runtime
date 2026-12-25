@@ -7,7 +7,7 @@ import { ShaderType, CompareFunc, CONSTANT_BUFFER_FOR_EFFECT_PARAMETERS } from "
 import { Failed } from "../../trinityal/ALResult.js";
 import { RenderContextALOf } from "../../trinityal/renderContextAL.js";
 import { Tr2ConstantUsageAL, Tr2SamplerStateAL } from "../../trinityal/index.js";
-import { Tr2EffectParameterAnnotation } from "#resource/shader";
+import { FindSamplerByName, Tr2EffectParameterAnnotation } from "#resource/shader";
 import { SAMPLER_LOD_UNBOUNDED } from "../../trinityal/Tr2HalHelperStructures/Tr2SamplerDescription.js";
 
 
@@ -406,7 +406,7 @@ export class Tr2Material extends IRoot
    * Carbon: Tr2EffectDescription::Read (trinity/Shader/Tr2EffectDescription.cpp:436-438,633-642,778-804, 1bcd480b)
    * and Tr2Effect::RebuildSamplerOverrides (trinity/Shader/Tr2Effect.cpp:614-655, 1bcd480b).
    * @adapted Reflection remains device-free. Each applying AL context supplies its backend sampler handles on first use.
-   * @adapted Sampler overrides run lazily at first ApplyMaterialDataForPass instead of before collection (Carbon Tr2Effect.cpp:614-655,794); the first collection can misclassify GDR compatibility.
+   * @adapted Each override's sampler state is created at first ApplyMaterialDataForPass, for the applying context; Tr2Effect.RebuildSamplerOverrides has already matched the overrides and set the GDR flags at rebuild, as Carbon's does (Tr2Effect.cpp:614-655, :794).
    * @param {number} techniqueIndex Technique index.
    * @param {number} passIndex Pass index within the technique.
    * @param {object} pass The pass's mapped parameters, whose static bindings are filled.
@@ -459,19 +459,11 @@ export class Tr2Material extends IRoot
 
       for (const override of overrides)
       {
-        for (const [ registerIndex, setup ] of samplersByStage[stageType])
-        {
-          if (!setup.isDynamic || setup.name !== override.name) continue;
+        const sampler = FindSamplerByName(stage.samplers, override.name);
+        if (sampler === null) continue;
 
-          const state = new Tr2SamplerStateAL();
-          if (!Failed(state.Create(SamplerDescriptionFromOverride(override), renderContext))
-            && bindings.SetSampler(stageType, registerIndex, state))
-          {
-            pass.compatibleWithGdr = false;
-            this.compatibleWithGdr = false;
-          }
-          break;
-        }
+        const state = new Tr2SamplerStateAL();
+        if (!Failed(state.Create(SamplerDescriptionFromOverride(override), renderContext))) bindings.SetSampler(stageType, sampler[0], state);
       }
     }
   }

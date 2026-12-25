@@ -69,7 +69,6 @@
     "omitted EveVirtualCameraTransitionBase.IsComplete",
     "omitted ProcessLifetime.GetRandomOffset",
     "omitted Tr2ControllerExpression.CreateParser",
-    "omitted Tr2Effect.RebuildSamplerOverrides",
     "omitted Tr2GpuBuffer.GetFormat",
     "omitted Tr2MeshArea.GetOrCreateRtMeshArea",
     "omitted Tr2MeshArea.GetRtMeshArea",

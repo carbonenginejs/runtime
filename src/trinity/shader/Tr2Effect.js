@@ -23,6 +23,7 @@ import { GetEffectPathDefaults, NormalizeResourcePath, ResolveEffectPath } from 
 import { Tr2EffectStateManager } from "./Tr2EffectStateManager.js";
 import { Tr2ShaderOption } from "./reflection/Tr2ShaderOption.js";
 import { Tr2SamplerOverride } from "./sampler/Tr2SamplerOverride.js";
+import { FindSamplerByName } from "#resource/shader";
 import { ITriEffectResourceParameter } from "./parameter/ITriEffectResourceParameter.js";
 import { ITriReroutable } from "../core/ITriReroutable.js";
 import { Tr2RuntimeGpuBuffer } from "../core/device/Tr2RuntimeGpuBuffer.js";
@@ -829,6 +830,46 @@ export class Tr2Effect extends Tr2Material
       }
 
       this.parametersForPasses.push(inputs);
+    }
+
+    this.RebuildSamplerOverrides();
+  }
+
+  /**
+   * `RebuildSamplerOverrides` (Tr2Effect.cpp:614-655), run at the end of the rebuild (:794): each override that reaches
+   * a pass stage's sampler by name takes that sampler, and the pass and the effect are then not compatible with
+   * GPU-driven rendering.
+   *
+   * @adapted the device-free half: the overrides are matched and the GDR flags set here, so the first collection classifies the effect; the sampler states themselves are made for each applying context when the pass's static bindings are seeded (Tr2Material._SeedStaticBindings). A matched override counts as a change, as each takes a sampler of its own. The libraries' samplers, which only ray tracing reads (cpp:657-662), are not touched
+   * @returns {void}
+   * @carbon
+   */
+  RebuildSamplerOverrides()
+  {
+    const overrides = this.samplerOverrides;
+    if (overrides.length === 0) return;
+
+    const techniques = this.shader.GetEffect().techniques;
+    for (let technique = 0; technique < techniques.length; technique++)
+    {
+      const passes = techniques[technique].passes;
+      for (let passIx = 0; passIx < passes.length; passIx++)
+      {
+        const pp = this.parametersForPasses[technique].passes[passIx];
+        const stageInputs = passes[passIx].stageInputs;
+        for (let i = 0; i < stageInputs.length; i++)
+        {
+          const stage = stageInputs[i];
+          if (!stage.exists) continue;
+
+          for (let o = 0; o < overrides.length; o++)
+          {
+            if (FindSamplerByName(stage.samplers, overrides[o].name) === null) continue;
+            pp.compatibleWithGdr = false;
+            this.compatibleWithGdr = false;
+          }
+        }
+      }
     }
   }
 
