@@ -9,6 +9,7 @@ import {
 import { hoistEscapingValues } from "./hoistEscapingValues.js";
 import { lowerBindingLayout } from "./lowerBindingLayout.js";
 import { requireRefactoringAllowed, validatePreciseInstruction } from "./precisionControls.js";
+import { AddBias, SamplerBias, ScaleGradient } from "./samplerBias.js";
 import { buildSelectionPlans, cloneWritten, endsInReturn, terminatesAllPaths } from "./selectionPlans.js";
 import { validateFixedHandleBinding, validateFixedHandleOperand } from "./validateHandleOperand.js";
 import { typedBufferLoad } from "./wgslTypedViews.js";
@@ -926,9 +927,11 @@ function expressionFor(program, instruction, write, type, inputs, bindings)
         }
         const tex = `${textureBinding.generatedSymbol}, ${samplerBinding.generatedSymbol}`;
         const offsetArg = sampleOffsetArgument(instruction, viewDimension);
+        // The sampler's MipLODBias, which the WebGPU sampler cannot hold (samplerBias.js).
+        const bias = SamplerBias(program, sampler.registerIndex);
         const sampled = op === "sample_l"
-            ? `textureSampleLevel(${tex}, ${coord}${arrayArg}, ${source(4, 1)}${offsetArg})`
-            : `textureSampleGrad(${tex}, ${coord}${arrayArg}, ${source(4, gradientComponents)}, ${source(5, gradientComponents)}${offsetArg})`;
+            ? `textureSampleLevel(${tex}, ${coord}${arrayArg}, ${AddBias(source(4, 1), bias)}${offsetArg})`
+            : `textureSampleGrad(${tex}, ${coord}${arrayArg}, ${ScaleGradient(source(4, gradientComponents), bias)}, ${ScaleGradient(source(5, gradientComponents), bias)}${offsetArg})`;
         const components = sourceComponents(resource, write.mask, count);
         return count === 4 && components.join("") === "xyzw" ? sampled : `${sampled}.${components.join("")}`;
     }

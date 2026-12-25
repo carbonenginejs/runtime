@@ -21,6 +21,7 @@ import { hoistEscapingValues } from "./hoistEscapingValues.js";
 import { lowerBindingLayout } from "./lowerBindingLayout.js";
 import { normalizeResourceTransformPlan } from "./buildResourceTransformPlan.js";
 import { requireRefactoringAllowed, validatePreciseInstruction } from "./precisionControls.js";
+import { AddBias, BiasLiteral, SamplerBias, ScaleGradient } from "./samplerBias.js";
 import { buildSelectionPlans, cloneWritten, endsInReturn, terminatesAllPaths } from "./selectionPlans.js";
 import { computeVaryingValues, conditionIsUniform } from "./uniformity.js";
 import { validateFixedHandleBinding, validateFixedHandleOperand } from "./validateHandleOperand.js";
@@ -1449,13 +1450,15 @@ function expressionFor(program, instruction, write, inputs, bindings, context)
         }
         const tex = `${textureBinding.generatedSymbol}, ${samplerBinding.generatedSymbol}`;
         const offsetArg = sampleOffsetArgument(instruction, viewDimension);
+        // The sampler's MipLODBias, which the WebGPU sampler cannot hold (samplerBias.js).
+        const bias = SamplerBias(program, sampler.registerIndex);
 
         // A depth texture is loaded and filtered by the shader (depthTextureReads.js).
         if (IsDepthTextureRead(program, resource.registerIndex))
         {
-            if (viewDimension !== "2d" || offsetArg)
+            if (viewDimension !== "2d" || offsetArg || bias !== 0)
             {
-                throw new Error(`WGSL fragment instruction ${instruction.index} samples a depth texture with an offset or as ${viewDimension}`);
+                throw new Error(`WGSL fragment instruction ${instruction.index} samples a depth texture with an offset, a sampler bias or as ${viewDimension}`);
             }
             const read = op === "sample"
                 ? `${DEPTH_SAMPLE}(${textureBinding.generatedSymbol}, ${coord})`
@@ -1498,12 +1501,14 @@ function expressionFor(program, instruction, write, inputs, bindings, context)
         }
 
         const sampled = op === "sample_b"
-            ? `textureSampleBias(${tex}, ${coord}${arrayArg}, ${source(4, 1)}${offsetArg})`
+            ? `textureSampleBias(${tex}, ${coord}${arrayArg}, ${AddBias(source(4, 1), bias)}${offsetArg})`
             : op === "sample_l"
-                ? `textureSampleLevel(${tex}, ${coord}${arrayArg}, ${source(4, 1)}${offsetArg})`
+                ? `textureSampleLevel(${tex}, ${coord}${arrayArg}, ${AddBias(source(4, 1), bias)}${offsetArg})`
                 : op === "sample_d"
-                    ? `textureSampleGrad(${tex}, ${coord}${arrayArg}, ${source(4, gradientComponents)}, ${source(5, gradientComponents)}${offsetArg})`
-                    : `textureSample(${tex}, ${coord}${arrayArg}${offsetArg})`;
+                    ? `textureSampleGrad(${tex}, ${coord}${arrayArg}, ${ScaleGradient(source(4, gradientComponents), bias)}, ${ScaleGradient(source(5, gradientComponents), bias)}${offsetArg})`
+                    : bias !== 0
+                        ? `textureSampleBias(${tex}, ${coord}${arrayArg}, ${BiasLiteral(bias)}${offsetArg})`
+                        : `textureSample(${tex}, ${coord}${arrayArg}${offsetArg})`;
         // Applied to the already sampled value so it composes with every sample
         // form above rather than needing a variant of each.
         const bordered = emulated
@@ -1532,6 +1537,11 @@ function expressionFor(program, instruction, write, inputs, bindings, context)
         if (authoredEmulation(program, sampler.registerIndex))
         {
             throw new Error(`WGSL fragment instruction ${instruction.index} needs emulated addressing on a comparison sampler, which is not supported`);
+        }
+        // textureSampleCompareLevel takes level 0 only, so a sampler bias cannot move it (samplerBias.js).
+        if (SamplerBias(program, sampler.registerIndex) !== 0)
+        {
+            throw new Error(`WGSL fragment instruction ${instruction.index} compares through a sampler with a MipLODBias, which is not supported`);
         }
         const viewDimension = textureBinding.texture.viewDimension;
         let coord;

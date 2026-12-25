@@ -3379,6 +3379,42 @@ test("a dynamic sampler authored without border is still wrapped, because an ove
   assert.ok(code.includes(`${ADDRESS_MODES_SYMBOL}[0].xy, vec4<f32>(0.0, 0.0, 0.0, 0.0))`), "with the declared border colour");
 });
 
+test("a sampler's MipLODBias reaches every sample form, added as D3D adds it (D3D11.3 section 7.18.11)", async () =>
+{
+  // A WebGPU sampler has no LOD bias; shipped decals author -0.75, armor impacts +2.25 and warp tunnels +3.
+  const { withSamplerBias } = await import("../../../../../src/resource/formats/webgpu/core/wgsl/samplerBias.js");
+  const biased = (mipLODBias) => [ { kind: "sampler", registerIndex: 0, registerSpace: 0, carbon: { sampler: { mipLODBias } } } ];
+  const ir = (decoded) => CjsWebgpuFormat.buildShaderIr(decoded, { source: "synthetic-sampler-bias" });
+  const build = (decoded, mipLODBias) => CjsWebgpuFormat.buildWgsl(withSamplerBias(ir(decoded), biased(mipLODBias))).code;
+  const rewrite = (opcodeName, ...operands) =>
+  {
+    const decoded = fragmentFixture();
+    const sample = decoded.instructions.find((entry) => entry.offset === 18);
+    sample.opcodeName = opcodeName;
+    sample.operands.push(...operands);
+    return decoded;
+  };
+
+  // Without a bias the program is the one it was.
+  const unbiased = ir(fragmentFixture());
+  assert.equal(withSamplerBias(unbiased, biased(0)), unbiased);
+
+  // sample: an implicit level takes the bias.
+  assert.equal(build(fragmentFixture(), -0.75).match(/textureSampleBias\(t0, s0, vec2<f32>\([^\n]+\), -0\.75\)/gu).length, 2);
+
+  // sample_b: added to the instruction's own bias.
+  assert.match(build(rewrite("sample_b", immediate([ 0x3dcccccd ])), 3),
+    /textureSampleBias\(t0, s0, vec2<f32>\([^\n]+, \(bitcast<f32>\(0x3dcccccdu\) \+ 3\.0\)\)/u);
+
+  // sample_l: added to the given level.
+  assert.match(build(rewrite("sample_l", immediate([ 0x3f800000 ])), -1),
+    /textureSampleLevel\(t0, s0, vec2<f32>\([^\n]+, \(bitcast<f32>\(0x3f800000u\) \+ -1\.0\)\)/u);
+
+  // sample_d: both gradients scaled by 2^bias, which raises their level by the bias.
+  const gradients = build(rewrite("sample_d", register("input", 1, { swizzle: "xyxx" }), register("input", 1, { swizzle: "yxyy" })), 2.25);
+  assert.match(gradients, /textureSampleGrad\(t0, s0, vec2<f32>\([^\n]+, \([^\n]+ \* exp2\(2\.25\)\), \([^\n]+ \* exp2\(2\.25\)\)\)/u);
+});
+
 // The API contracts are independent of either shader emitter:
 // D3D11.3 section 15.2 position and WGSL position-builtin-value.
 // https://microsoft.github.io/DirectX-Specs/d3d/archive/D3D11_3_FunctionalSpec.htm

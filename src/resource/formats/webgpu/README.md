@@ -88,6 +88,8 @@ translated pass. Rejected inputs:
   `core/wgsl/selectionPlans.js`);
 - geometry, hull and domain programs (their reflection stays, with empty
   program slots);
+- a comparison or depth-read sample through a sampler with a `MipLODBias`
+  (every other sample takes the bias in the shader: `core/wgsl/samplerBias.js`);
 - sampler modes other than `default`; fragment interpolation other than
   `linear` and `linear_noperspective`; minimum-precision kinds other than
   `float_16` (promoted to f32); vertex system values other than
