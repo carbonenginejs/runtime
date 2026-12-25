@@ -1271,22 +1271,73 @@ export class Tr2HostBitmap extends IRoot
   }
 
   /**
-   * Copies a texture into this bitmap.
+   * Copies a 2D or cube texture into this bitmap: every face, over the mips both have. False for an invalid texture,
+   * one that is neither 2D nor cube, or one whose type, size or format does not match (CheckForMatch); a B8G8R8X8
+   * source writes alpha 255. A face or mip that cannot be mapped answers false.
    *
-   * Carbon: Tr2HostBitmap::CopyFromTexture (trinity/trinity/Tr2HostBitmap.cpp:189-266;
-   * Tr2HostBitmap.h:33). Not implemented: it locks the texture and reads its pixels back to the CPU,
-   * which the browser only offers asynchronously.
+   * Carbon: Tr2HostBitmap::CopyFromTexture (trinity/trinity/Tr2HostBitmap.cpp:189-266; Tr2HostBitmap.h:33).
    *
-   * @param {...*} args Carbon's arguments; unused, the method throws.
-   * @notImplemented not yet ported: returns false for an invalid texture, one that is not 2D or cube, or a type or
-   *   format mismatch (CheckForMatch); then maps each face and mip for reading and copies its rows, writing 0xFF alpha
-   *   when CheckForMatch asks for the alpha conversion, and returns false when a map fails
-   * @throws {Error} Always.
+   * @adapted browser readback is asynchronous: returns a Promise, and each face and mip is read through an awaited
+   *   `MapForReading`, whose row pitch (padded on WebGPU) the copy honours as Carbon honours the locked pitch.
+   * @param {Tr2TextureAL} texture The texture to copy, readable by the CPU.
+   * @param {Tr2RenderContext} renderContext The render context the readbacks are issued on.
+   * @returns {Promise<boolean>} Whether the copy succeeded.
    * @carbon
    */
-  CopyFromTexture(...args)
+  async CopyFromTexture(texture, renderContext)
   {
-    throw new Error("Tr2HostBitmap.CopyFromTexture is not implemented in CarbonEngineJS.");
+    if (!texture.IsValid()) return false;
+
+    if (texture.GetType() !== TextureType.TEX_TYPE_2D && texture.GetType() !== TextureType.TEX_TYPE_CUBE)
+    {
+      CcpLog.CCP_LOGERR("Tr2HostBitmap::CopyFromTextureRes, only 2D and CUBE textures supported");
+      return false;
+    }
+
+    if (this.GetType() !== texture.GetType()) return false;
+    const { match, alphaConvert } = this._CheckForMatch(texture.GetDesc(), true, "CopyFromTextureRes");
+    if (!match) return false;
+
+    const mipCount = Math.min(this.GetTrueMipCount(), texture.GetTrueMipCount());
+    const faceCount = this.GetArraySize();
+    for (let face = 0; face !== faceCount; ++face)
+    {
+      for (let mipLevel = 0; mipLevel !== mipCount; ++mipLevel)
+      {
+        const mapped = await texture.MapForReading(Tr2TextureSubresource.create__FaceMipLevel(face, mipLevel), renderContext);
+        if (Failed(mapped.result) || !mapped.data)
+        {
+          CcpLog.CCP_LOGERR("Tr2HostBitmap::CopyFromTextureRes, error locking surface");
+          return false;
+        }
+
+        const src = mapped.data, srcPitch = mapped.pitch;
+        const dst = this.GetMipRawData(mipLevel, face);
+        const dstPitch = this.GetMipPitch(mipLevel);
+        if (alphaConvert)
+        {
+          const width = this.GetMipWidth(mipLevel), height = this.GetMipHeight(mipLevel);
+          for (let j = 0, s = 0, d = 0; j !== height; ++j, s += srcPitch, d += dstPitch)
+          {
+            for (let i = 0; i !== width; ++i)
+            {
+              dst[d + i * 4] = src[s + i * 4];
+              dst[d + i * 4 + 1] = src[s + i * 4 + 1];
+              dst[d + i * 4 + 2] = src[s + i * 4 + 2];
+              dst[d + i * 4 + 3] = 0xff;
+            }
+          }
+        }
+        else
+        {
+          const height = this.IsCompressed() ? this.GetMipHeight(mipLevel) / 4 : this.GetMipHeight(mipLevel);
+          for (let j = 0, s = 0, d = 0; j !== height; ++j, s += srcPitch, d += dstPitch) dst.set(src.subarray(s, s + dstPitch), d);
+        }
+
+        texture.UnmapForReading(renderContext);
+      }
+    }
+    return true;
   }
 
   /**

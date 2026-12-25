@@ -97,3 +97,69 @@ test("a B8G8R8X8 render target copies into B8G8R8A8 with opaque alpha", async t 
     assert.equal(await bitmap.CopyFromRenderTarget(texture, context), true);
     assert.deepEqual(Pixel(bitmap, 3, 1), [ 3, 1, 4, 255 ]);
 });
+
+/**
+ * A cube texture for CopyFromTexture: the stub device keeps one CPU buffer for a whole texture, so this answers
+ * MapForReading per face and mip itself, with pixel (x, y) of face f, mip m holding [x, y, f, 10 * m + 1] and each row
+ * padded to 256 bytes, as a WebGPU readback pads it. It counts the unmaps.
+ */
+function Cube(size, mipCount, format)
+{
+    const context = Tr2RenderContext_GetMainThreadRenderContext();
+    const desc = Tr2BitmapDimensions.create__TypeFormatWidthHeightDepthMipCount(TextureType.TEX_TYPE_CUBE, format, size, size, 1, mipCount);
+    const texture = {
+        unmaps: 0,
+        IsValid: () => true,
+        GetType: () => desc.GetType(),
+        GetDesc: () => desc,
+        GetTrueMipCount: () => desc.GetTrueMipCount(),
+        MapForReading(region)
+        {
+            const width = Math.max(1, size >> region.startMipLevel), pitch = 256, data = new Uint8Array(pitch * width);
+            for (let y = 0; y < width; y++) for (let x = 0; x < width; x++)
+                data.set([ x, y, region.startFace, 10 * region.startMipLevel + 1 ], y * pitch + x * 4);
+            return Promise.resolve({ result: 0, data, pitch });
+        },
+        UnmapForReading() { this.unmaps++; }
+    };
+    return { context, texture };
+}
+
+test("CopyFromTexture copies each face of a cube texture into the same face, over the mips both have", async t =>
+{
+    // Tr2HostBitmap.cpp:208-221: every face, mips up to the smaller count, so a one-mip bitmap takes mip 0 only.
+    const { context, texture } = Cube(4, 3, PixelFormat.PIXEL_FORMAT_B8G8R8A8_UNORM);
+    const cube = new Tr2HostBitmap();
+    cube.CreateCube(4, 1, PixelFormat.PIXEL_FORMAT_B8G8R8A8_UNORM);
+    assert.equal(await cube.CopyFromTexture(texture, context), true);
+    for (let face = 0; face < 6; face++)
+    {
+        assert.deepEqual(Pixel(cube, 0, 0, face), [ 0, 0, face, 1 ]);
+        assert.deepEqual(Pixel(cube, 3, 2, face), [ 3, 2, face, 1 ]);
+    }
+
+    const mipped = new Tr2HostBitmap();
+    mipped.CreateCube(4, 3, PixelFormat.PIXEL_FORMAT_B8G8R8A8_UNORM);
+    assert.equal(await mipped.CopyFromTexture(texture, context), true);
+    assert.deepEqual([ ...mipped.GetMipRawData(2, 5).subarray(0, 4) ], [ 0, 0, 5, 21 ], "face 5, mip 2");
+    assert.equal(texture.unmaps, 6 + 18, "each mapped face and mip is unmapped");
+});
+
+test("CopyFromTexture refuses a different type, size or format, and converts B8G8R8X8 to opaque alpha", async t =>
+{
+    const { context, texture } = Cube(4, 1, PixelFormat.PIXEL_FORMAT_B8G8R8X8_UNORM);
+    const flat = new Tr2HostBitmap();
+    flat.Create(4, 4, 1, PixelFormat.PIXEL_FORMAT_B8G8R8A8_UNORM);
+    assert.equal(await flat.CopyFromTexture(texture, context), false, "a 2D bitmap does not take a cube");
+    const small = new Tr2HostBitmap();
+    small.CreateCube(2, 1, PixelFormat.PIXEL_FORMAT_B8G8R8A8_UNORM);
+    assert.equal(await small.CopyFromTexture(texture, context), false, "sizes must match");
+    const other = new Tr2HostBitmap();
+    other.CreateCube(4, 1, PixelFormat.PIXEL_FORMAT_R8G8B8A8_UNORM);
+    assert.equal(await other.CopyFromTexture(texture, context), false, "formats must match");
+
+    const cube = new Tr2HostBitmap();
+    cube.CreateCube(4, 1, PixelFormat.PIXEL_FORMAT_B8G8R8A8_UNORM);
+    assert.equal(await cube.CopyFromTexture(texture, context), true);
+    assert.deepEqual(Pixel(cube, 3, 1, 4), [ 3, 1, 4, 255 ], "Tr2HostBitmap.cpp:234-247 writes 0xFF alpha");
+});
