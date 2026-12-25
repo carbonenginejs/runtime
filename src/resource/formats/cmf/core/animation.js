@@ -311,6 +311,10 @@ export function restPose(outPose, skeleton)
  * EVERY bone moves from poseA toward poseB by its bone weight times alpha (cmf::Lerp), whether or not anything
  * sampled it this frame.
  *
+ * Quirk (Quaternion_inline.h:244; Carbon known defect CE-489): Carbon's Slerp blends linearly, without normalizing,
+ * once 1 - dot is at most 0.001 (:255-260), so a blended orientation can fall short of unit length, by up to about
+ * 5e-4 in its squared length.
+ *
  * @adapted outPose is not resized to poseA (Carbon's resize, :488): every caller passes poseA, sized when the rig was built.
  * @adapted the scale/shear lerps all nine elements: a bone record holds a 3x3 scale/shear, and on its diagonal this is cmf::Lerp's scale lerp.
  *
@@ -346,6 +350,11 @@ export function blendPoses(outPose, poseA, poseB, boneWeights, alpha)
  * For every bone: `poseA * Lerp( identity, Inverse( base ) * additive, boneWeight * alpha )`, each `*` being
  * cmf::Multiply (left applied first). The delta from the base to the additive pose is taken in the base's frame and
  * applied on top of poseA's bone, so it rotates poseA's position as well as adding its own translation.
+ *
+ * Quirk (Quaternion_inline.h:244; Carbon known defect CE-489): the weighted delta's rotation comes from Carbon's
+ * Slerp, which blends linearly, without normalizing, once 1 - dot is at most 0.001 (:255-260). Multiply's
+ * XMVector3Rotate scales poseA's position by that rotation's squared length, so a bone position shortens by up to
+ * about 5e-4 of its length.
  *
  * @adapted outPose is not resized to poseA (Carbon's resize, :513): every caller passes poseA, sized when the rig was built.
  * @adapted each bone record is read as a cmf::Transform with its scale/shear diagonal as the scale, and written back with no shear: a cmf::Transform has no shear.
