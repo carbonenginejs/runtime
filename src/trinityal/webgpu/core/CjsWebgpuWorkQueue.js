@@ -363,6 +363,24 @@ export class CjsWebgpuWorkQueue
   }
 
   /**
+   * Regenerates a texture's mips on DX12's unordered-access path
+   * (`Tr2TextureALDx12.cpp:1286-1289`). Like `GenerateMipMaps`, it encodes on
+   * the command encoder, so the open pass is released first.
+   *
+   * @param {GPUTexture} texture The texture, with STORAGE_BINDING and TEXTURE_BINDING usage.
+   * @param {CjsWebgpuMipGenerator} generator The context's generator.
+   * @returns {void}
+   */
+  GenerateMipMapsUnorderedAccess(texture, generator)
+  {
+    if (!this._inFrame) fail("GenerateMipMapsUnorderedAccess outside a frame");
+
+    this._ReleaseEncoder();
+
+    if (this._commandEncoder) generator.EncodeUnorderedAccessPath(this._commandEncoder, texture);
+  }
+
+  /**
    * Copies one texture subresource region into another: Metal's
    * `MetalWorkQueue::CopyTextureToTexture` (`MetalWorkQueue.mm:1381-1405`),
    * which records a blit and releases the encoder. WebGPU copies on the

@@ -1213,26 +1213,45 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
   }
 
   /**
-   * Regenerates the mip chain, as Metal's `GenerateMipMaps` does
-   * (`Tr2TextureALMetal.mm:795-805`): only a render target that is also a
-   * shader resource can be, and the work queue encodes it. WebGPU has no
-   * generator of its own, so the context's CjsWebgpuMipGenerator stands in for
-   * Metal's blit encoder.
+   * Regenerates the mip chain. A render target that is also a shader resource
+   * renders it, as Metal's `GenerateMipMaps` does (`Tr2TextureALMetal.mm:918-927`);
+   * WebGPU has no generator of its own, so the context's CjsWebgpuMipGenerator
+   * stands in for Metal's blit encoder.
    *
-   * @implemented
+   * Fix (Tr2TextureALMetal.mm:918-923; Carbon known defect CE-487): Metal and
+   * DX11 (`Tr2TextureALDx11.cpp:1298-1302`) refuse any texture that is not a
+   * render target, so the mips of an unordered-access texture, such as CACAO's
+   * deinterleaved depth, are never generated. A shader resource with an
+   * unordered-access view takes DX12's compute path here instead
+   * (`Tr2TextureALDx12.cpp:1255-1297`, its sampler `dx12/Utilities.cpp:1672-1686`).
+   *
+   * @adapted fixes CE-487 (a shader-resource UAV texture's mips are generated on DX12's compute path)
    * @param {object} renderContext The context whose work queue encodes it.
    * @returns {number} An `ALResult` value.
    */
   GenerateMipMaps(renderContext)
   {
-    if (!HasFlag(this._gpuUsage, Tr2GpuUsage.RENDER_TARGET) || !HasFlag(this._gpuUsage, Tr2GpuUsage.SHADER_RESOURCE))
+    const renderTarget = HasFlag(this._gpuUsage, Tr2GpuUsage.RENDER_TARGET);
+    const unorderedAccess = HasFlag(this._gpuUsage, Tr2GpuUsage.UNORDERED_ACCESS);
+    if ((!renderTarget && !unorderedAccess) || !HasFlag(this._gpuUsage, Tr2GpuUsage.SHADER_RESOURCE))
     {
       return ALResult.E_INVALIDCALL;
     }
 
     const al = RenderContextALOf(renderContext);
 
-    al.GetWorkQueue().GenerateMipMaps(this._texture, al.GetMipGenerator());
+    if (renderTarget)
+    {
+      al.GetWorkQueue().GenerateMipMaps(this._texture, al.GetMipGenerator());
+    }
+    else
+    {
+      // DX12's compute path takes only 2D and cube textures (Tr2TextureALDx12.cpp:1269-1272).
+      const type = this._desc.GetType();
+      if (type !== TextureType.TEX_TYPE_2D && type !== TextureType.TEX_TYPE_CUBE) return ALResult.E_INVALIDCALL;
+
+      al.GetWorkQueue().GenerateMipMapsUnorderedAccess(this._texture, al.GetMipGenerator());
+    }
 
     return ALResult.S_OK;
   }

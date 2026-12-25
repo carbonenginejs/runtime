@@ -690,6 +690,8 @@ export class Tr2SSAO extends IRoot
       }
       GPU_REGION_END(renderContext);
 
+      // Carbon known defect CE-487: DX11 and Metal refuse this unordered-access target and its mips are never made;
+      // the WebGPU AL makes them on DX12's compute path (CjsWebgpuTextureAL.GenerateMipMaps).
       if (deinterleavedDepth.GetMipCount() > 1)
       {
         GPU_REGION(renderContext, "Prepare mips");
