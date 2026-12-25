@@ -314,7 +314,7 @@ export function emitRenderState(entry)
 
     if (FLOAT_STATES.has(key))
     {
-        out.valueFloat = cjsUint32ToFloat32(value);
+        out.valueFloat = dwordToFloat(value);
     }
 
     if (COLOR_STATES.has(key))
