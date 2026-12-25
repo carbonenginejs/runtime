@@ -1,8 +1,6 @@
 // Source: trinity/trinity/Shader/Tr2EffectDescription.h
 import { assertCarbonRecord } from "../../format/carbonRecordGuard.js";
 
-import {
-} from "#utils/is";
 import { recordText, toRecordText } from "./carbonRecordFields.js";
 
 /** Reflected shader constant metadata. */
