@@ -235,6 +235,8 @@ test("Carbon's refusals: no data for an unwritable texture, an unknown format, a
   texture.Destroy();
   assert.equal(calls.destroyed, true);
   assert.equal(texture.IsValid(), false);
+  // Metal zeroes m_desc (Tr2TextureALMetal.mm:408): a destroyed texture still describes itself, as all zero.
+  assert.deepEqual([ texture.GetDesc().GetWidth(), texture.GetDesc().GetDepth(), texture.GetDepth(), texture.GetFormat() ], [ 0, 0, 0, PixelFormat.PIXEL_FORMAT_UNKNOWN ]);
 });
 
 test("the context creates the backend's texture, and Create accepts Trinity's context", async () =>

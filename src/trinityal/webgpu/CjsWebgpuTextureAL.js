@@ -31,6 +31,7 @@ import { CjsWebgpuVideoColorSampler } from "./CjsWebgpuVideoColorSampler.js";
 import { Tr2ReadbackALWebgpu } from "./Tr2ReadbackALWebgpu.js";
 import { IsCompressedFormat, GetBytesPerPixel } from "#consts/render-context";
 import { Tr2MemoryCounterAL } from "../Tr2MemoryCounterAL.js";
+import { BitmapDimensions as Tr2BitmapDimensions } from "#imageio";
 import { CjsWebgpuDevice, g_ccpStatistics_bufferBytesWritten, g_ccpStatistics_textureBytesWritten } from "./CjsWebgpuDevice.js";
 
 const NO_HEAP_INDEX = 0xffffffff;
@@ -198,8 +199,8 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
    */
   _memory = new Tr2MemoryCounterAL();
 
-  /** m_desc, a `Tr2BitmapDimensions`. */
-  _desc = null;
+  /** m_desc, a `Tr2BitmapDimensions`: all zero until Create and after Destroy (Tr2TextureALMetal.mm:408). */
+  _desc = new Tr2BitmapDimensions();
 
   /** The texture's multisample description. */
   _msaa = new Tr2MsaaDesc();
@@ -727,10 +728,11 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
   }
 
   /**
-   * The `Tr2BitmapDimensions` this texture was created from, or null.
+   * The `Tr2BitmapDimensions` this texture was created from; all zero before Create and after Destroy, as Metal
+   * zeroes m_desc (Tr2TextureALMetal.mm:408).
    *
    * @implemented
-   * @returns {object|null} The description, or null before Create.
+   * @returns {object} The description.
    */
   GetDesc()
   {
@@ -777,7 +779,7 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
    */
   GetWidth()
   {
-    return this._desc ? this._desc.GetWidth() : 0;
+    return this._desc.GetWidth();
   }
 
   /**
@@ -787,7 +789,7 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
    */
   GetHeight()
   {
-    return this._desc ? this._desc.GetHeight() : 0;
+    return this._desc.GetHeight();
   }
 
   /**
@@ -797,7 +799,7 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
    */
   GetDepth()
   {
-    return this._desc ? this._desc.GetDepth() : 0;
+    return this._desc.GetDepth();
   }
 
   /**
@@ -807,7 +809,7 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
    */
   GetMipCount()
   {
-    return this._desc ? this._desc.GetMipCount() : 0;
+    return this._desc.GetMipCount();
   }
 
   /**
@@ -817,7 +819,7 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
    */
   GetTrueMipCount()
   {
-    return this._desc ? this._desc.GetTrueMipCount() : 0;
+    return this._desc.GetTrueMipCount();
   }
 
   /**
@@ -827,7 +829,7 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
    */
   GetFormat()
   {
-    return this._desc ? this._desc.GetFormat() : PixelFormat.PIXEL_FORMAT_UNKNOWN;
+    return this._desc.GetFormat();
   }
 
   /**
@@ -837,7 +839,7 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
    */
   GetType()
   {
-    return this._desc ? this._desc.GetType() : TextureType.TEX_TYPE_INVALID;
+    return this._desc.GetType();
   }
 
   /**
@@ -847,7 +849,7 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
    */
   GetArraySize()
   {
-    return this._desc ? this._desc.GetArraySize() : 0;
+    return this._desc.GetArraySize();
   }
 
   /**
@@ -858,7 +860,7 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
    */
   GetMipSize(level)
   {
-    return this._desc ? this._desc.GetMipSize(level) : 0;
+    return this._desc.GetMipSize(level);
   }
 
   /**
@@ -1379,7 +1381,7 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
     this._writeBuffer = null;
     this._mappedRanges.length = 0;
     this._mappedRange.size = 0;
-    this._desc = null;
+    this._desc = new Tr2BitmapDimensions();
     this._format = null;
     this._float32Format = false;
     this._srgbFormat = null;
