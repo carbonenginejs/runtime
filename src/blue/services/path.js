@@ -16,6 +16,8 @@ export function normalizePath(value, options = {})
 /** {@link normalizePath} without the trim: slash direction and repeated separators only. */
 function normalizeSlashes(path)
 {
+    // Nothing to change without a backslash or a repeated slash.
+    if (path.indexOf("\\") === -1 && path.indexOf("//") === -1) return path;
     let result = path.replace(/\\/gu, "/");
     const scheme = /^([A-Za-z][A-Za-z0-9+.-]*:)(\/+)/u.exec(result);
 
