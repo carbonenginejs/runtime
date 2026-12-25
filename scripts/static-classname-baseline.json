@@ -18,7 +18,6 @@
   "src/blue/exposure/VarEntry.js#VarEntry": "declares static className; its name belongs in its define, or it needs none",
   "src/blue/exposure/VarEntryUI.js#VarEntryUI": "declares static className; its name belongs in its define, or it needs none",
   "src/blue/exposure/graph/CjsGraphState.js#CjsGraphState": "declares static className; its name belongs in its define, or it needs none",
-  "src/blue/exposure/graph/ICjsGraphRoot.js#ICjsGraphRoot": "declares static className; its name belongs in its define, or it needs none",
   "src/blue/formats/black/CjsBlackRecordReader.js#CjsBlackRecordReader": "declares static className; its name belongs in its define, or it needs none",
   "src/blue/formats/graph/DictReader.js#DictReader": "declares static className; its name belongs in its define, or it needs none",
   "src/blue/resman/CjsBlueResManNotify.js#CjsBlueResManNotify": "declares static className; its name belongs in its define, or it needs none",

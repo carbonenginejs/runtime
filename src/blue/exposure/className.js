@@ -1,11 +1,12 @@
 // The registered name of a class, read from the constructor alone.
 //
 // Minification renames classes, so `constructor.name` is wrong in a shipped
-// bundle. The persistent name
-// lives on the constructor: `meta.define` stamps `CJS_CLASS_NAME`, and a
-// class the schema does not register declares `static className`. Reading it
-// needs nothing else, so this module imports nothing: every layer that names a
-// class reaches it without a cycle.
+// bundle. The persistent name lives on the constructor: a define (`meta.define`,
+// `be.define` and the interface defines) stamps `CJS_CLASS_NAME`, and nothing else
+// names a class. A resource class needs no name, a format's name is its CjsFormat
+// ID, and a class never exposed to the graph has none. Reading it needs nothing
+// else, so this module imports nothing: every layer that names a class reaches it
+// without a cycle.
 
 /**
  * Registered-name brand. The global-registry key lets a second copy of the
@@ -14,8 +15,8 @@
 export const CJS_CLASS_NAME = Symbol.for("carbonenginejs.className");
 
 /**
- * The nearest registered name on a constructor's chain: an own
- * `CJS_CLASS_NAME` stamp or an own string `static className`.
+ * The nearest registered name on a constructor's chain: the nearest own
+ * `CJS_CLASS_NAME` stamp.
  *
  * @param {Function} Constructor Class to name.
  * @returns {string|null} The registered name, or `null`.
@@ -25,12 +26,9 @@ export function getRegisteredClassName(Constructor)
     let current = Constructor;
     while (typeof current === "function")
     {
-        const name = Object.hasOwn(current, CJS_CLASS_NAME)
-            ? current[CJS_CLASS_NAME]
-            : (Object.hasOwn(current, "className") && typeof current.className === "string" ? current.className : null);
-        if (name)
+        if (Object.hasOwn(current, CJS_CLASS_NAME))
         {
-            return name;
+            return current[CJS_CLASS_NAME];
         }
         current = Object.getPrototypeOf(current);
     }
@@ -38,8 +36,8 @@ export function getRegisteredClassName(Constructor)
 }
 
 /**
- * The class's own registered name: its own `CJS_CLASS_NAME` stamp or its own string `static className`. A class
- * name is defined only on its own class and nothing inherits it, so a class its define has not named yet has none,
+ * The class's own registered name: its own `CJS_CLASS_NAME` stamp. A class name is defined only on its own class
+ * and nothing inherits it, so a class its define has not named yet has none,
  * whatever its parent is called.
  *
  * @param {Function} Constructor Class to name.
@@ -47,19 +45,18 @@ export function getRegisteredClassName(Constructor)
  */
 export function getOwnClassName(Constructor)
 {
-    if (Object.hasOwn(Constructor, CJS_CLASS_NAME)) return Constructor[CJS_CLASS_NAME];
-    return Object.hasOwn(Constructor, "className") && typeof Constructor.className === "string" ? Constructor.className : null;
+    return Object.hasOwn(Constructor, CJS_CLASS_NAME) ? Constructor[CJS_CLASS_NAME] : null;
 }
 
 /**
  * Require a stable declared name wherever a class name becomes data.
  * @param {Function} Constructor Class to name.
- * @returns {string} Registered or explicitly declared class name.
- * @throws {TypeError} When the class has no stable name.
+ * @returns {string} The registered class name.
+ * @throws {TypeError} When no define has named the class.
  */
 export function requireRegisteredClassName(Constructor)
 {
     const name = getRegisteredClassName(Constructor);
-    if (!name) throw new TypeError("Class identity requires schema registration or static className.");
+    if (!name) throw new TypeError("Class identity requires a define (meta.define or be.define).");
     return name;
 }

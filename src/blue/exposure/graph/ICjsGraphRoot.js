@@ -1,7 +1,7 @@
 import { CjsGraphState } from "./CjsGraphState.js";
 import { guid } from "../guid.js";
 import { BeClasses } from "../registry.js";
-import { ClassInfoCompile } from "../ClassInfoCompile.js";
+import { meta } from "#schema";
 
 /**
  * Our graph ingress for exposure, reading and writing: thin doors over the Blue graph classes (GraphUpdater,
@@ -213,12 +213,11 @@ export class ICjsGraphRoot
     return BeClasses.graph.Clone(source, options);
   }
 
-  /** Stable class identity. */
-  static className = "ICjsGraphRoot";
 
 }
 
-// The root's lifetime record precedes the classes that inherit its state and doors: a define with
-// `chainTo: ICjsGraphRoot` needs it before that class's own registerLifetime would write it.
-ClassInfoCompile.registerLifetime(ICjsGraphRoot);
+// The root's define names it and writes its lifetime record (define.js), which precede the classes that inherit its
+// state and doors: a define with `chainTo: ICjsGraphRoot` needs it before that class's own lifetime is written. Ours
+// and not a Blue class, so nothing is registered: the record is built and the class is named.
+meta.define({ name: "ICjsGraphRoot", skipRegistration: true })(ICjsGraphRoot);
 

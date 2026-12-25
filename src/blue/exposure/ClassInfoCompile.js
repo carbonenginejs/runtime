@@ -307,11 +307,11 @@ export class ClassInfoCompile
       ? baseList : [ parent, ...baseList.filter(base => base !== parent) ];
     for (const base of bases) ClassInfoCompile.registerLifetime(base, visited);
 
-    // Only the class's own name: an inherited one names its parent. An unnamed class registers when it is defined.
-    if (!Object.hasOwn(Constructor, CJS_CLASS_NAME) && !Object.hasOwn(Constructor, "className")) return;
-    const name = getRegisteredClassName(Constructor);
+    // Only the class's own name, the one its define stamped: an inherited one names its parent. An unnamed class
+    // registers when it is defined.
+    if (!Object.hasOwn(Constructor, CJS_CLASS_NAME)) return;
+    const name = Constructor[CJS_CLASS_NAME];
     const previous = record === null ? null : record.lifetime;
-    if (!Object.hasOwn(Constructor, CJS_CLASS_NAME) && !baseList.length && previous !== null) return;
     const destructor = Object.getOwnPropertyDescriptor(Constructor.prototype, "_Destructor");
     const lifetime = { name, bases: bases.slice(), destructor: destructor ? destructor.value : null };
     const same = previous !== null && previous.destructor === lifetime.destructor && previous.name === name
