@@ -936,6 +936,27 @@ test("EveSOF layouts draw Carbon's TriRand, occupy locators and restore a scramb
   assert.deepEqual(hulls.map(hull => hull.partTag), [ 1, 2, 3 ]);
 });
 
+test("EveSOF numbers an ordinary layout placement's parts from the build's first part tag", async () => {
+  const data = createData();
+  data.hull[0].locatorSets = [locatorSet({
+    name: "hardpoints",
+    locators: [
+      { position: [1, 0, 0], rotation: [0, 0, 0, 1], scaling: [1, 1, 1], boneIndex: 2 },
+      { position: [2, 0, 0], rotation: [0, 0, 0, 1], scaling: [1, 1, 1], boneIndex: 3 },
+    ],
+  })];
+  data.layout = [layoutRecord({
+    name: "plain",
+    placements: [{ name: "parts", locatorSetName: "hardpoints", isInstanced: false, descriptor: { hull: "rifter2" } }],
+  })];
+  const sof = new EveSOF();
+  assert.equal(sof.dataMgr.SetData(data), true);
+  const hulls = layoutHulls(await sof.BuildValuesFromDNA("rifter:minmatar:minmatar:layout?plain"));
+  // The root build starts at 1, as NO_PART_TAG is 0, and each part of the placement takes the next
+  // (EveSOF.cpp:201, :285, :4006).
+  assert.deepEqual(hulls.map(hull => hull.partTag), [ 1, 2 ]);
+});
+
 test("EveSOF composes randomized locator rotations in Carbon quaternion order", async () => {
   const data = createData();
   const halfSqrt = Math.sqrt(0.5);
@@ -6341,6 +6362,13 @@ test("SOF resFileIndex registration wires the synchronous existence oracle", asy
   (await new EveSOF().Register({ resFileIndex: new Map([["res:/a.dds", true]]) }));
   (await assert.rejects(async () => (await new EveSOF().Register({ resFileIndex: { Has: () => true } })), /resFileIndex/));
   (await new EveSOF().Register({ resFileIndex: null }));
+  // A predicate reaches the resolver as given: a promise is refused rather than read as true, and only true exists.
+  const promised = new EveSOF();
+  (await promised.Register({ resFileIndex: async () => false }));
+  assert.throws(() => promised._GetResourceExists()("res:/a.dds"), /synchronous/);
+  const truthy = new EveSOF();
+  (await truthy.Register({ resFileIndex: () => 1 }));
+  assert.equal(truthy._GetResourceExists()("res:/a.dds"), false);
 });
 
 test("EveSOF.Create instantiates from the catalog object only", async () => {
@@ -6825,4 +6853,23 @@ test("a hull that leaves castShadow out casts shadows, as Carbon's default", () 
   const authored = new EveSOFDNA();
   authored.Setup("authored:minmatar:minmatar", manager);
   assert.equal(authored.CastShadow(), false);
+});
+
+test("SOF makes a banner set on a visible item even with no offsets, as Carbon does", async () => {
+  const data = createData();
+  data.hull[0].banners = [banner({ usage: EveSOFDataHullBanner.Usage.HORIZONTAL_BANNER, visibilityGroup: "primary" })];
+  data.hull[0].bannerSets = [bannerSet({ visibilityGroup: "primary", banners: [{ usage: 3 }] })];
+  data.faction[0].visibilityGroupSet = factionVisibilityGroupSet({ visibilityGroups: [{ str: "primary" }] });
+  data.generic.bannerShader = genericShader({ shader: "res:/banner.fx", defaultParameters: [], defaultTextures: [] });
+  const sof = new EveSOF();
+  assert.equal(sof.dataMgr.SetData(data), true);
+  const dna = new EveSOFDNA();
+  dna.Setup("rifter:minmatar:minmatar", sof.dataMgr);
+  const fields = { attachments: [], externalParameters: [] };
+  // The set is made on the first visible item, before its offsets (EveSOF.cpp:1607-1610, :1767-1770).
+  sof.SetupBanners(fields, dna, []);
+  sof.SetupBannerSets(fields, dna, []);
+  assert.deepEqual(fields.attachments.map(set => [ set._type, set.banners.length, set.lights.length ]),
+    [ [ "EveBannerSet", 0, 0 ], [ "EveBannerSet", 0, 0 ] ]);
+  assert.equal(fields.externalParameters.length, 2);
 });

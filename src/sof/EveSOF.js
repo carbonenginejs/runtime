@@ -614,7 +614,7 @@ export class EveSOF extends IRoot
         const names = new Set(index.map(name => String(name ?? "").toLowerCase()));
         await this.SetResourceExistsResolver(path => names.has(String(path ?? "").toLowerCase()));
       }
-      else if (typeof index === "function") await this.SetResourceExistsResolver(path => Boolean(index(path)));
+      else if (typeof index === "function") await this.SetResourceExistsResolver(index);
       else if (index instanceof Set || index instanceof Map) await this.SetResourceExistsResolver(path => index.has(path));
       else throw new TypeError("EveSOF resFileIndex must be an array of file names, a predicate, a Set, a Map, or null");
     }
@@ -5122,8 +5122,7 @@ export class EveSOF extends IRoot
    *
    * @adapted Pushes plain banner, light, effect and external-parameter values; native
    *   effect updates, set rebuilding and parameter initialization are deferred to the
-   *   consumer. Light timestamps use buildTime. Explicit empty offsets emit no set here;
-   *   Carbon can retain an empty set and external parameter for visible authored items.
+   *   consumer. Light timestamps use buildTime.
    * @internal Prepared assembly; called only behind asynchronous public entries.
    * @param {object} obj The space object's fields, whose `attachments` take the banner sets and
    *   `externalParameters` their image parameters.
@@ -5144,10 +5143,13 @@ export class EveSOF extends IRoot
         const banners = [];
         const lights = [];
         let index = 0;
+        // Carbon makes the set on the first visible item, before its offsets (EveSOF.cpp:1607-1610).
+        let visible = false;
         for (let j = 0; j < set.items.length; j++)
         {
           const value = set.items[j];
           if (!dna.IsInVisibilityData(value.visibilityGroup)) continue;
+          visible = true;
           for (let k = 0; k < offsets.length; k++)
           {
             const offset = offsets[k];
@@ -5180,7 +5182,7 @@ export class EveSOF extends IRoot
             });
           }
         }
-        if (banners.length)
+        if (visible)
         {
           addBannerSet(obj, dna, Number(set.usage), banners, lights, EveSOFDataHullBanner.Usage._USAGE_COUNT);
         }
@@ -5195,8 +5197,7 @@ export class EveSOF extends IRoot
    *
    * @adapted Pushes plain banner, light, effect and external-parameter values; native
    *   effect updates, set rebuilding and parameter initialization are deferred to the
-   *   consumer. Light timestamps use buildTime. Explicit empty offsets emit no set here;
-   *   Carbon can retain an empty set and external parameter for visible authored items.
+   *   consumer. Light timestamps use buildTime.
    * @internal Prepared assembly; called only behind asynchronous public entries.
    * @param {object} obj The space object's fields, whose `attachments` take the banner sets and
    *   `externalParameters` their image parameters.
@@ -5273,7 +5274,8 @@ export class EveSOF extends IRoot
             }
             index++;
           }
-          if (banners.length)
+          // Carbon makes the set on the first banner, before its offsets (EveSOF.cpp:1767-1770).
+          if (values.length)
           {
             addBannerSet(obj, dna, Number(usage), banners, lights, EveSOFDataHullBannerSetItem.Usage._USAGE_COUNT);
           }
