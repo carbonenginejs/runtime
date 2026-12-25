@@ -1,9 +1,10 @@
 // A layer row whose weight starts at 0, each of the 16 visemes, loads its clip only once its layer's weight rises above
 // 0 (`CjsAvatar.loadsClipOnWeight`): a cold load of either sex's default character reads none of the viseme files and
 // reads the clips it shows (the idle, the face and the breathing). A viseme's weight rising above 0 asks for its clip
-// as a secondary resource of the updater, and the avatar plays it once the clip has loaded and the updater names it;
-// a play made on the updater while that clip loads waits on its layer and plays once every resource is prepared, as
-// Carbon's gate has it (`Tr2GrannyAnimation._playLayer`, `Tr2GrannyAnimation.cpp:1474-1512`).
+// as a secondary resource of the updater, and the avatar names and plays it once the clip is prepared, so no frame asks
+// the loading resource for a name, which would log that no file has loaded; a play made on the updater while that clip
+// loads waits on its layer and plays once every resource is prepared, as Carbon's gate has it
+// (`Tr2GrannyAnimation._playLayer`, `Tr2GrannyAnimation.cpp:1474-1512`).
 //
 // Driven as Carbon drives it: the device tick advances the animation clock and the interior scene's update runs the
 // avatar's update, at 30 frames a second.
@@ -16,6 +17,7 @@ import { CjsAvatar, CjsAvatarController, CjsAvatarDataMgr, CjsAvatarFactory, Tr2
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
 import { Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, trinity } from "../../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
+import * as CcpLog from "../../../npm/dist/global/logging/ccpLog.js";
 import { configureResourceManager } from "../../support/configuredResMan.js";
 import "../../support/frameLoop.js";
 import { clientResources } from "../../support/clientResources.js";
@@ -135,9 +137,13 @@ for (const sex of [ "female", "male" ])
     });
 }
 
-test("a viseme's weight rising above 0 asks for its clip, which plays once loaded; a play made meanwhile waits, as Carbon's gate", { skip, timeout: 3600000 }, async t =>
+test("a viseme's weight rising above 0 asks for its clip, which plays once prepared, its name never asked before; a play made meanwhile waits, as Carbon's gate", { skip, timeout: 3600000 }, async t =>
 {
     const read = await Content(t);
+    const errors = [];
+    const sink = (channel, type, userData, message) => { errors.push(String(message)); };
+    CcpLog.RegisterLogEcho(sink, CcpLog.LogType.LOGTYPE_ERR);
+    t.after(() => CcpLog.UnregisterLogEcho(sink));
     const device = Device(t);
     const { avatar, layers } = await LoadDefault(t, "female");
     const updater = avatar.animationUpdater;
@@ -161,6 +167,14 @@ test("a viseme's weight rising above 0 asks for its clip, which plays once loade
     assert.equal(avatar._clipStates[row], CjsAvatar.ClipState.WAITING);
     assert.equal(updater.GetAnimationLayer(aa.layer).queue.length, 0, "AA's layer plays nothing");
 
+    // From here a decode takes longer than a frame, as on resMan's worker, so frames run while the clip loads.
+    const readFormatOnce = blue.resMan.ReadFormatOnce;
+    t.mock.method(blue.resMan, "ReadFormatOnce", async function (...args)
+    {
+        await new Promise(resolve => setTimeout(resolve, 50));
+        return readFormatOnce.apply(this, args);
+    });
+
     // Its weight rises: the next update asks for its clip.
     const parameter = avatar.gStateAnimations.flatMap(animation => Array.from(animation.parameters)).find(value => value.nodename === "Visemes" && value.name === "AA");
     parameter.SetValue(1);
@@ -172,13 +186,14 @@ test("a viseme's weight rising above 0 asks for its clip, which plays once loade
     assert.equal(updater.PlayLayerAnimation(face.layer, faceName, true, 0, 0, 1, false), true);
     assert.equal(updater.GetAnimationLayer(face.layer)._animationQueue.length, 1, "the face's play waits");
 
-    // Once the clip has loaded, the avatar plays it, and the play that waited plays.
+    // Once the clip is prepared, the avatar plays it, and the play that waited plays; no frame asked its name before.
     for (let i = 0; i < 12000 && avatar._clipStates[row] !== CjsAvatar.ClipState.READY; i++)
     {
         await new Promise(resolve => setTimeout(resolve, 5));
         frame();
     }
     assert.equal(avatar._clipStates[row], CjsAvatar.ClipState.READY, "AA's clip loaded");
+    assert.deepEqual(errors.filter(line => line.includes("No Granny file loaded")), [], "no name is asked of a loading clip");
     assert.ok(read.includes(Clip(aa).path.toLowerCase()), "AA's file was read");
     assert.equal(updater.GetAnimationLayer(aa.layer).queue.length, 1, "AA's layer plays its clip");
     assert.equal(updater.GetAnimationLayer(face.layer)._animationQueue.length, 0, "the face's play no longer waits");

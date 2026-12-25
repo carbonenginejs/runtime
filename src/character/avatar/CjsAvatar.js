@@ -102,21 +102,29 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     /**
      * Each row's clip and base animation names, resolved once when the layers are set (`SetAnimationLayers`), or for a
      * row whose clip loads on weight once it has loaded (`_UpdateWaitingClips`), and played again after each rig build.
-     * The updater names a secondary's clips only once the resource has loaded, so it answers "" while one loads or
-     * reloads (`GetSecondaryAnimationName`, which asks the resource as Carbon's does, `Tr2GrannyAnimation.cpp:1288-1297`).
+     * A row whose clip loads on weight is named once its resources are prepared: the updater's resource answers a name
+     * only once it has loaded (`GetSecondaryAnimationName`, `Tr2GrannyAnimation.cpp:1288-1297`).
      * @type {Array<{ clip: string, base: string }>}
      */
     _animationNames = [];
 
     /**
      * Ours: where each layer row's clip stands. `READY`: named and played at each setup. `WAITING`: a row whose clip
-     * loads on weight (`loadsClipOnWeight`), not yet asked for. `REQUESTED`: asked for, and played once it loads.
+     * loads on weight (`loadsClipOnWeight`), not yet asked for. `REQUESTED`: asked for, and played once its clip and
+     * base are prepared.
      */
     static ClipState = {
         READY: 0,
         WAITING: 1,
         REQUESTED: 2
     };
+
+    /**
+     * The resource options a row's clip and base are looked up with: the route the updater loads its secondaries on
+     * (`Tr2GrannyAnimation._LoadSecondaryResPath`), so the lookup finds the resource the updater holds.
+     * @type {{ ex: string }}
+     */
+    static _clipResourceOptions = { ex: "raw" };
 
     /**
      * Each row's clip state (`ClipState`), in row order.
@@ -520,10 +528,12 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     /**
      * Ours: asks for the clip and base of each `WAITING` row whose layer's weight has risen above 0
      * (`GetLayerWeight`, whoever set it), as secondary resources of the updater (`AddSecondaryResPath`), and plays a
-     * `REQUESTED` row once both have loaded, the updater then naming them (`GetSecondaryAnimationName`), as setup plays
-     * each row (`_PlayAnimationLayer`); setups after that play it too. While a clip loads, every play on the updater
-     * waits on its layer and plays once all its resources are prepared, Carbon's gate (`Tr2GrannyAnimation._playLayer`,
-     * `Tr2GrannyAnimation.cpp:1474-1512`). Carbon's client adds secondaries and plays them from Python.
+     * `REQUESTED` row once both are prepared (`IsPrepared`, which Carbon exposes, `BlueAsyncRes_Blue.cpp:38`), the
+     * updater then naming them (`GetSecondaryAnimationName`), as setup plays each row (`_PlayAnimationLayer`); setups
+     * after that play it too. Asked before, the resource logs that no file has loaded. While a clip loads, every play
+     * on the updater waits on its layer and plays once all its resources are prepared, Carbon's gate
+     * (`Tr2GrannyAnimation._playLayer`, `Tr2GrannyAnimation.cpp:1474-1512`). Carbon's client adds secondaries and plays
+     * them from Python.
      * @returns {void}
      */
     _UpdateWaitingClips()
@@ -542,6 +552,10 @@ export class CjsAvatar extends Tr2IntSkinnedObject
                 if (base !== null) updater.AddSecondaryResPath(base.path);
                 this._clipStates[i] = ClipState.REQUESTED;
             }
+
+            const options = CjsAvatar._clipResourceOptions;
+            if (!blue.resMan.GetResource(clip.path, options).IsPrepared()) continue;
+            if (base !== null && !blue.resMan.GetResource(base.path, options).IsPrepared()) continue;
 
             const name = updater.GetSecondaryAnimationName(clip.path, clip.index);
             const baseName = base === null ? "" : updater.GetSecondaryAnimationName(base.path, base.index);

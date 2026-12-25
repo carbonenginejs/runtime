@@ -186,26 +186,30 @@ function Drive(device, scene, from, to)
 }
 
 /**
- * Runs frame 0 again, letting loads progress between runs, until every avatar has no clip asked for and not yet
- * played (`CjsAvatar._clipStates`) and each updater given names the clip, so every clip plays from the same time.
+ * Runs frames from 1, letting loads progress between them, until every avatar has no clip asked for and not yet
+ * played (`CjsAvatar._clipStates`) and each updater given names the clip. The scene ignores an update at its start
+ * time, so the first frame is 1.
  * @param {TriDevice} device The device.
  * @param {Tr2InteriorScene} scene The scene.
  * @param {Array<{ avatar: import("../../../npm/dist/character/index.js").CjsAvatar }>} loaded The avatars.
  * @param {object[]} updaters Updaters that must name the clip.
  * @param {object} clip The clip (`GetAnimationData`).
- * @returns {Promise<void>}
+ * @returns {Promise<number>} The frame after the last one run.
  */
 async function UntilLoaded(device, scene, loaded, updaters, clip)
 {
     const done = () => loaded.every(({ avatar }) => !avatar._clipStates.includes(CjsAvatar.ClipState.REQUESTED))
         && updaters.every(updater => updater.GetSecondaryAnimationName(clip.path, clip.index) !== "");
+    let frame = 1;
+    Drive(device, scene, frame, frame);
     for (let i = 0; i < 12000 && !done(); i++)
     {
-        Drive(device, scene, 0, 0);
         await new Promise(resolve => setTimeout(resolve, 5));
+        frame++;
+        Drive(device, scene, frame, frame);
     }
-    Drive(device, scene, 0, 0);
     assert.equal(done(), true, "every clip loaded");
+    return frame + 1;
 }
 
 /**
@@ -391,15 +395,15 @@ test("AA at 1 poses the bones as the single mouth layer playing the AA clip at w
         for (const { avatar } of loaded) scene.AddDynamic(avatar);
 
         // AA at 1 asks for AA's clip at the first update; the copies' updaters are given it, as no weight asks for it
-        // where AA stays 0. Frame 0 runs until all have loaded, then the copies are added.
+        // where AA stays 0. Frames run until all have loaded, then the copies are added and the comparison starts.
         const clip = row.clips.find(value => value.name === row.clip), copied = [ singleCopies, singleIdleCopies ].map(value => value.avatar.animationUpdater);
         for (const updater of copied) updater.AddSecondaryResPath(clip.path);
-        await UntilLoaded(device, scene, loaded, copied, clip);
+        const start = await UntilLoaded(device, scene, loaded, copied, clip);
         for (const updater of copied) AddWeightZeroCopies(updater, row, 15);
 
         const bones = value => Bones(value.avatar.animationUpdater), mouthBones = value => Bones(value.avatar.animationUpdater, mouth.bones);
         let copies = 0, idleCopies = 0, mouthSingle = 0, allSingle = 0, idleSingle = 0, fromIdle = 0;
-        for (let frame = 1; frame <= 60; frame++)
+        for (let frame = start; frame < start + 60; frame++)
         {
             Drive(device, scene, frame, frame);
             copies = Math.max(copies, MaxDifference(bones(perViseme), bones(singleCopies)));
