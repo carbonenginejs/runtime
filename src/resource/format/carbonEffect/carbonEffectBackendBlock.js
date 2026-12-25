@@ -13,6 +13,7 @@ import {
     writeInlineString,
     writeTransformSection
 } from "./carbonEffectResourceTransform.js";
+import { CARBON_VIEW_FORMATS } from "../../formats/hlsl/core/carbonTypedViews.js";
 
 /**
  * The WebGPU pass block: bind-group layouts plus the shared resource-transform
@@ -247,7 +248,9 @@ function unpackVisibility(mask)
  *
  * The pairs that could collide do not. `array<u32>` reaches both a structured
  * buffer and a compute typed buffer, and the structure stride separates them:
- * structured always carries one, typed never does.
+ * structured always carries one, typed never does. A buffer's minimum size is
+ * one element: the stride for a structured buffer, its view format's element
+ * size for a typed buffer with a view, else a word.
  *
  * One texture fact is not in the WGSL type and is stored: its sample type.
  * `texture_2d<f32>` is the same declaration whether the layout says `float` or
@@ -263,6 +266,8 @@ function unpackVisibility(mask)
 function deriveBindingDescriptor(binding)
 {
     const stride = binding.structureStride;
+    const elementSize = stride !== undefined ? stride
+        : binding.typedView !== undefined ? CARBON_VIEW_FORMATS[binding.typedView].bytesPerElement : 4;
 
     if (binding.resourceKind === "sampler")
     {
@@ -308,7 +313,7 @@ function deriveBindingDescriptor(binding)
             buffer: {
                 type: "read-only-storage",
                 hasDynamicOffset: false,
-                minBindingSize: stride === undefined ? 4 : stride
+                minBindingSize: elementSize
             }
         };
     }
@@ -332,7 +337,7 @@ function deriveBindingDescriptor(binding)
         buffer: {
             type: "storage",
             hasDynamicOffset: false,
-            minBindingSize: stride === undefined ? 4 : stride
+            minBindingSize: elementSize
         }
     };
 }

@@ -542,6 +542,27 @@ test("RG8 3D storage round-trips its Carbon view and physical WebGPU format", ()
     assert.deepEqual(writeBackendBlock(parsed), bytes);
 });
 
+test("a typed buffer's minimum size is its view's element, as the layout wrote it", () =>
+{
+    // LocalHistograms (R32G32B32A32_UINT): createhistograms writes it, mergehistograms reads it, one vec4<u32> an
+    // element. A view-less typed buffer stays one word.
+    const block = { bindGroups: [ { group: 0, bindings: [
+        { binding: 1, resourceKind: "sampled-resource", registerSpace: 0, registerIndex: 0, visibility: [ "compute" ],
+            type: "array<vec4<u32>>", typedView: "R32G32B32A32_UINT", generatedSymbol: "t0" },
+        { binding: 2, resourceKind: "storage-resource", registerSpace: 0, registerIndex: 0, visibility: [ "compute" ],
+            type: "array<vec4<u32>>", typedView: "R32G32B32A32_UINT", generatedSymbol: "u0" },
+        { binding: 3, resourceKind: "storage-resource", registerSpace: 0, registerIndex: 1, visibility: [ "compute" ],
+            type: "array<f32>", typedView: "R32_FLOAT", generatedSymbol: "u1" },
+        { binding: 4, resourceKind: "storage-resource", registerSpace: 0, registerIndex: 2, visibility: [ "compute" ],
+            type: "array<u32>", generatedSymbol: "u2" }
+    ] } ] };
+
+    const bindings = readBackendBlock(writeBackendBlock(block)).bindGroups[0].bindings;
+
+    assert.deepEqual(bindings.map(binding => [ binding.buffer.type, binding.buffer.minBindingSize ]),
+        [ [ "read-only-storage", 16 ], [ "storage", 16 ], [ "storage", 4 ], [ "storage", 4 ] ]);
+});
+
 /** Frontier's shadow inputs: an R16_UINT texture loaded with ld, a depth atlas compared through a comparison sampler. */
 function shadowBlock(extra = [])
 {
