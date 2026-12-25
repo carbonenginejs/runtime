@@ -66,6 +66,20 @@ function programWith(al, bindings, registers = null)
   ]);
 }
 
+/**
+ * The resolved entry of one binding, by group and binding number: the resolved entries are held by the program's
+ * binding index.
+ * @param {object} al The AL context.
+ * @param {string} key `group:binding`.
+ * @returns {object|null|undefined} The entry.
+ */
+function EntryOf(al, key)
+{
+  const [ group, binding ] = key.split(":").map(Number);
+  const list = al._resourceBindings.GetProgram().GetBindings();
+  return al._resourceBindings.GetEntries()[list.findIndex(item => item.group === group && item.binding === binding)];
+}
+
 function textureWith(methods)
 {
   const value = StubTarget();
@@ -97,10 +111,10 @@ test("Direct binding resolves every non-uniform slot against the program, by the
 
   const entries = al._resourceBindings.GetEntries();
 
-  assert.deepEqual([ ...entries.keys() ], [ "0:1", "0:2", "0:3" ], "the uniform slot is bound separately");
-  assert.deepEqual(entries.get("0:1"), { kind: "view", dimension: "cube", colorSpace: 1, sampleType: "float" }, "the view receives the layout's dimension, colour space and filtering requirement");
-  assert.equal(entries.get("0:2"), sampler.TrinityALImpl_GetObject().GetSampler());
-  assert.equal(entries.get("0:3").buffer.id, "bones");
+  assert.deepEqual(entries.map(entry => entry !== null), [ false, true, true, true ], "the uniform slot is bound separately");
+  assert.deepEqual(EntryOf(al, "0:1"), { kind: "view", dimension: "cube", colorSpace: 1, sampleType: "float" }, "the view receives the layout's dimension, colour space and filtering requirement");
+  assert.equal(EntryOf(al, "0:2"), sampler.TrinityALImpl_GetObject().GetSampler());
+  assert.equal(EntryOf(al, "0:3").buffer.id, "bones");
   assert.equal(created.textures, 0, "nothing needed a dummy");
 });
 
@@ -130,7 +144,7 @@ test("a shader's own constants are one buffer, filled when its program is made a
 
   assert.equal(al.SetShaderProgram(program), ALResult.S_OK);
   for (let frame = 0; frame < 2; frame += 1) assert.equal(al._resourceBindings.Commit(al), ALResult.S_OK);
-  assert.equal(al._resourceBindings.GetEntries().get("0:0").buffer, buffer, "bound as it is");
+  assert.equal(EntryOf(al, "0:0").buffer, buffer, "bound as it is");
   assert.deepEqual([ written.length, created.buffers ], [ 1, 0 ], "nothing is written again, and no dummy stands in");
 
   program.Destroy();
@@ -156,7 +170,7 @@ test("a texture is told whether it is the attached depth, and again when that ch
   depth = texture;
   al._resourceBindings.Commit(al);
   assert.deepEqual(asked, [ false, true ], "attached as depth, it is resolved again");
-  assert.equal(al._resourceBindings.GetEntries().get("0:1").attached, true);
+  assert.equal(EntryOf(al, "0:1").attached, true);
   al._resourceBindings.Discard();
   texture.Destroy();
 });
@@ -172,11 +186,11 @@ test("what the direct batch leaves empty takes a dummy of the slot's kind, and a
 
   assert.equal(al._resourceBindings.Commit(al), ALResult.S_OK);
   const entries = al._resourceBindings.GetEntries();
-  const dummy = entries.get("0:1");
+  const dummy = EntryOf(al, "0:1");
 
-  assert.equal(entries.get("0:1").dimension, "cube", "the dummy matches the layout's dimension");
-  assert.equal(entries.get("0:2").kind, "sampler");
-  assert.equal(entries.get("0:3").buffer.kind, "buffer");
+  assert.equal(EntryOf(al, "0:1").dimension, "cube", "the dummy matches the layout's dimension");
+  assert.equal(EntryOf(al, "0:2").kind, "sampler");
+  assert.equal(EntryOf(al, "0:3").buffer.kind, "buffer");
   assert.equal(created.textures, 1);
   assert.equal(created.samplers, 1);
   assert.equal(created.buffers, 1, "a null storage buffer");
@@ -187,7 +201,7 @@ test("what the direct batch leaves empty takes a dummy of the slot's kind, and a
   assert.equal(al.SetSrv__TextureAL(ShaderType.PIXEL_SHADER, 2, texture), ALResult.S_OK);
   assert.equal(al._resourceBindings.Commit(al), ALResult.S_OK);
   assert.equal(viewRequests, 1);
-  assert.equal(al._resourceBindings.GetEntries().get("0:1"), dummy, "the context reuses the same typed dummy");
+  assert.equal(EntryOf(al, "0:1"), dummy, "the context reuses the same typed dummy");
   assert.equal(created.textures + created.samplers + created.buffers, 3);
   assert.equal(al.ResetResourceBindings(), ALResult.S_OK);
   texture.Destroy();
@@ -204,9 +218,9 @@ test("layout bindings absent from the native register map receive typed dummies"
   assert.equal(al.SetShaderProgram(program), ALResult.S_OK);
   assert.equal(al._resourceBindings.Commit(al), ALResult.S_OK);
   const entries = al._resourceBindings.GetEntries();
-  assert.equal(entries.get("0:1").dimension, "cube");
-  assert.equal(entries.get("0:2").kind, "sampler");
-  assert.equal(entries.get("0:3").buffer.kind, "buffer");
+  assert.equal(EntryOf(al, "0:1").dimension, "cube");
+  assert.equal(EntryOf(al, "0:2").kind, "sampler");
+  assert.equal(EntryOf(al, "0:3").buffer.kind, "buffer");
   assert.deepEqual(created, { buffers: 1, textures: 1, samplers: 1 });
   assert.ok(al._resourceBindings.GetAddressModes(3, new Float32Array(12)).every(mode => mode === 0));
   al.Destroy();
@@ -280,17 +294,17 @@ test("a writable storage view bound twice takes a dummy the second time, and eve
 
   const entries = al._resourceBindings.GetEntries();
 
-  assert.equal(entries.get("0:0"), views.get(6), "the first binding of the mip keeps it");
-  assert.notEqual(entries.get("0:1"), views.get(6), "the repeat is not bound to it again");
-  assert.notEqual(entries.get("0:2"), entries.get("0:1"), "two dummies would alias each other");
+  assert.equal(EntryOf(al, "0:0"), views.get(6), "the first binding of the mip keeps it");
+  assert.notEqual(EntryOf(al, "0:1"), views.get(6), "the repeat is not bound to it again");
+  assert.notEqual(EntryOf(al, "0:2"), EntryOf(al, "0:1"), "two dummies would alias each other");
   assert.equal(created.textures, 2, "a dummy each");
 
   // Different mips of one texture do not alias.
   al.SetUav__TextureAL(ShaderType.PIXEL_SHADER, 1, packed, 5);
   al.SetUav__TextureAL(ShaderType.PIXEL_SHADER, 0, packed, 6);
   assert.equal(al._resourceBindings.Commit(al), ALResult.S_OK);
-  assert.equal(al._resourceBindings.GetEntries().get("0:0"), views.get(6));
-  assert.equal(al._resourceBindings.GetEntries().get("0:1"), views.get(5));
+  assert.equal(EntryOf(al, "0:0"), views.get(6));
+  assert.equal(EntryOf(al, "0:1"), views.get(5));
 });
 
 test("the direct batch reports its pixel samplers' authored address modes, for the emulated-addressing buffer", () =>

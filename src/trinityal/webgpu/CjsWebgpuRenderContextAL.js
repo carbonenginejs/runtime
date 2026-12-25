@@ -2518,10 +2518,10 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
         }
         else
         {
-          let resource = entries.get(state.entryKeys[s]) ?? null;
+          let resource = entries[state.entryIndices[s]];
           resource ??= this._DummyFor(binding, binding.storageTexture ? storageDummies++ : 0);
           values[s] = resource;
-          if (resource && typeof resource === "object" && "buffer" in resource)
+          if (state.buffer[s] === 1)
           {
             input = resource.buffer;
             offset = resource.offset ?? 0;
@@ -2670,7 +2670,8 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
 
   /**
    * The bind-group states of a program, made on its first draw: each group's bindings in the program's order, with
-   * whether each is a uniform, its size and its resource-entry key, and room for what its last draw bound.
+   * whether each is a uniform or a buffer, its size and its index in the program's bindings (where the resolved
+   * entries hold it), and room for what its last draw bound.
    * A state keeps its last bind group, values and inputs after the sweep or clear() drops the cache entry, until the
    * program draws again (which rechecks the entry) or is collected. The states are made once per program object,
    * which holds while every Create makes a new program implementation, as the context does.
@@ -2691,7 +2692,9 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
         bindings: list,
         uniform: list.map(binding => Boolean(binding.buffer) && binding.buffer.type === "uniform"),
         sizes: list.map(binding => binding.buffer ? binding.buffer.minBindingSize ?? 16 : 0),
-        entryKeys: list.map(binding => `${group}:${binding.binding}`),
+        entryIndices: list.map(binding => bindings.indexOf(binding)),
+        buffer: Uint8Array.from(list, binding => !binding.sampler && !binding.texture && !binding.storageTexture
+          && !(binding.buffer && binding.buffer.type === "uniform") ? 1 : 0),
         identity: program.GetIdentity(),
         inputs: [],
         values: new Array(list.length).fill(null),
