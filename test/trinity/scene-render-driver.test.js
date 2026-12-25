@@ -554,7 +554,7 @@ function depthOfFieldFrame(t, transparentDepth)
 
   const depthOfField = new Tr2PPDepthOfFieldEffect();
   depthOfField.scale = 4;
-  depthOfField.transparentDepth = transparentDepth;
+  Tr2PPDepthOfFieldEffect.postprocessDofTransparentDepth = transparentDepth;
   const postProcess = new Tr2PostProcess2();
   postProcess.SetDepthOfField(depthOfField);
   driver.scene.GetPostProcess = () => postProcess;
@@ -563,6 +563,7 @@ function depthOfFieldFrame(t, transparentDepth)
   t.after(() =>
   {
     Tr2PPDepthOfFieldEffect.postprocessDofEnabled = false;
+    Tr2PPDepthOfFieldEffect.postprocessDofTransparentDepth = true;
     driver.Destruct();
     target.Destroy();
     context.Destruct();
@@ -571,7 +572,7 @@ function depthOfFieldFrame(t, transparentDepth)
   return { draws, blurs, composites, state };
 }
 
-test("without transparentDepth the transparent family draws into the scene and depth of field runs once", t =>
+test("with postprocessDofTransparentDepth off the transparent family draws into the scene and depth of field runs once", t =>
 {
   const { draws, blurs, composites } = depthOfFieldFrame(t, false);
 
@@ -581,7 +582,7 @@ test("without transparentDepth the transparent family draws into the scene and d
   assert.equal(composites.length, 0);
 });
 
-test("with transparentDepth the transparent and additive batches draw as layers, each blurred by its own depth and composited", t =>
+test("with postprocessDofTransparentDepth on the transparent and additive batches draw as layers, each blurred by its own depth and composited", t =>
 {
   const { LAYER_MASK, COVERAGE_DEPTH, COMPOSITE_MULTIPLY, COMPOSITE_ADD, NONE } = CjsDofLayerPass;
   const { draws, blurs, composites, state } = depthOfFieldFrame(t, true);

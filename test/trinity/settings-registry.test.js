@@ -103,7 +103,7 @@ test("only the extension names listed here are exempt from Carbon setting-name c
 {
   const approved = [ "webgpuMaxBufferSize", "webgpuTextureCompressionBC", "webgpuTextureCompressionBCSliced3D", "webgpuTextureCompressionUnaligned", "webgpuFloat32Filterable", "webgpuTextureFormatsTier2" ];
   const ours = settings.GetNames().filter(name => !settings.GetSettingInfo(name).carbon);
-  assert.deepEqual(ours.slice().sort(), [...approved, "resourceIdleRule", "resourceSweepInterval", "characterAccessoryMapFallback", "characterTextureQuality","compressUncompressedTextures", "textureCpuDataMode", "eveSpacePickingFramework", "postprocessDofCarryForegroundBlur", "webgl2LightAveraging", "webgl2ProgramLinking", "webgpuLightAveraging",
+  assert.deepEqual(ours.slice().sort(), [...approved, "resourceIdleRule", "resourceSweepInterval", "characterAccessoryMapFallback", "characterTextureQuality","compressUncompressedTextures", "textureCpuDataMode", "eveSpacePickingFramework", "postprocessDofCarryForegroundBlur", "postprocessDofTransparentDepth", "webgl2LightAveraging", "webgl2ProgramLinking", "webgpuLightAveraging",
     // The managers' budgets, settings on their owners or the scheduler.
     "callbackManMainThreadTimeSlice", "callbackManThreadCount", "callbackManUseWorkers",
     "resManCacheSize", "resManFailedResourceTime", "resManLoadObjectCacheSize", "resManMaxAllowedInPrepareQueue", "resManMaxConcurrentLoads",

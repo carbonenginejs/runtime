@@ -59,6 +59,7 @@ import { Tr2TextureReference } from "../../core/Tr2TextureReference.js";
 import { Tr2VariableStore } from "../../core/variable/Tr2VariableStore.js";
 import { Tr2PostProcessRenderer } from "../../postProcess/Tr2PostProcessRenderer.js";
 import { Tr2PPTaaEffect } from "../../postProcess/effect/Tr2PPTaaEffect.js";
+import { Tr2PPDepthOfFieldEffect } from "../../postProcess/effect/Tr2PPDepthOfFieldEffect.js";
 import "../../core/volumetrics/Tr2VolumetricsRenderer.js";
 // A cycle with EveSpaceScene.js; each side reads the other only inside methods.
 import { EveSpaceScene } from "./EveSpaceScene.js";
@@ -1688,8 +1689,8 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
       }
       try
       {
-        // EveSpaceScene.cpp:2722: the transparent then the additive batches. Ours: with depth of field's
-        // transparentDepth on, they draw as separate depth-of-field layers instead.
+        // EveSpaceScene.cpp:2722: the transparent then the additive batches. Ours: with depth of field running
+        // and the postprocessDofTransparentDepth setting on, they draw as separate depth-of-field layers instead.
         if (this._DepthOfFieldLayersWanted(offscreen)) this._RenderDepthOfFieldLayers(map, offscreen, renderContext);
         else this.scene.RenderTransparentBatches(map.accumulators, renderContext);
 
@@ -2169,8 +2170,8 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
   /**
    * Whether this frame draws the transparent family as depth-of-field layers:
    * an off-screen target, and a depth of field the post process will run
-   * (its merged effect available at the renderer's quality) with
-   * `transparentDepth` on.
+   * (its merged effect available at the renderer's quality), with the
+   * `postprocessDofTransparentDepth` setting on.
    *
    * The gate leaves transparent and additive batches in the ordinary scene pass
    * when separate coverage depth is disabled.
@@ -2183,7 +2184,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
     if (!offscreen) return false;
     const postProcess = this.scene.GetPostProcess();
     const depthOfField = postProcess ? postProcess.GetDepthOfFieldIfAvailable(this.postProcess.GetPostProcessingQuality()) : null;
-    return depthOfField !== null && depthOfField.transparentDepth === true;
+    return depthOfField !== null && Tr2PPDepthOfFieldEffect.postprocessDofTransparentDepth;
   }
 
   /**

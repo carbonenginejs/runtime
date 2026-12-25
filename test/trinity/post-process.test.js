@@ -406,28 +406,22 @@ test("CE-230: postprocessDofCarryForegroundBlur carries the authored foreground 
   }
 });
 
-test("the depth-of-field layers member reaches the merged effect only where a source turns it on", () =>
+test("depth-of-field layers are a setting, on by default, and the merge carries nothing for them", () =>
 {
+  assertEquals(Tr2PPDepthOfFieldEffect.postprocessDofTransparentDepth, true);
+
   const post = new Tr2PostProcess2();
   const depthOfField = new Tr2PPDepthOfFieldEffect();
   depthOfField.scale = 2;
   post.SetDepthOfField(depthOfField);
-  const merge = observer =>
-  {
-    const source = new Tr2PostProcessAttributes();
-    source.FromPostProcess(post, Tr2PostProcessAttributes.MEDIUM_PRIORITY, 1);
-    const target = new Tr2PostProcess2();
-    Tr2PostProcessAttributes.MergeInto(target, [ source ], observer);
-    return target.depthOfField;
-  };
+  const source = new Tr2PostProcessAttributes();
+  source.FromPostProcess(post, Tr2PostProcessAttributes.MEDIUM_PRIORITY, 1);
+  const observer = Tr2PostProcessAttributes.CreateDebugObserver();
   Tr2PPDepthOfFieldEffect.postprocessDofEnabled = true;
   try
   {
-    const off = Tr2PostProcessAttributes.CreateDebugObserver();
-    assertEquals(merge(off).transparentDepth, false);
-    assertEquals("depthOfFieldTransparentDepth" in off.GetDict(), false, "off leaves the merge, debug included, Carbon's");
-    depthOfField.transparentDepth = true;
-    assertEquals(merge().transparentDepth, true);
+    Tr2PostProcessAttributes.MergeInto(new Tr2PostProcess2(), [ source ], observer);
+    assertEquals("depthOfFieldTransparentDepth" in observer.GetDict(), false, "the merge, debug included, is Carbon's");
   }
   finally
   {

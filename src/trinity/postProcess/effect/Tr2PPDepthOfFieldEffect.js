@@ -24,8 +24,7 @@ import { blue, EnumRegistrationType } from "#blue";
     [ be.ATTR, "cocScale", be.READWRITE ],
     [ be.ATTR, "foregroundBlurNeeded", be.READWRITE | be.PERSIST ],
     [ be.ATTR_CHOOSER, "bokehShape", be.READWRITE | be.PERSIST | be.ENUM, "trinity.Tr2Bokeh.Shape" ],
-    [ be.ATTR, "useTAAFriendlyBokeh", be.READWRITE ],
-    [ meta.ATTR, "transparentDepth", meta.READWRITE ]
+    [ be.ATTR, "useTAAFriendlyBokeh", be.READWRITE ]
   ],
   chainTo: Tr2PPEffect
 })
@@ -88,17 +87,6 @@ export class Tr2PPDepthOfFieldEffect extends Tr2PPEffect
   }
 
   /**
-   * Ours (named after ccpwgl's `depthOfFieldTransparentDepth`): draws the
-   * transparent and additive batches as their own depth-of-field layers, each
-   * blurred by the depth of its nearest visible surface rather than the
-   * opaque depth behind it, then composited over the opaque result. Off is
-   * exactly Carbon's depth of field. Not persisted, so Carbon's .black and
-   * .red are untouched.
-   */
-  @type.boolean
-  transparentDepth = false;
-
-  /**
    * `g_postprocessDofEnabled` (Tr2PPDepthOfFieldEffect.cpp:7-8), registered as
    * the `postprocessDofEnabled` setting: depth of field for every post process.
    * Off, as in Carbon; the client turns it on.
@@ -122,6 +110,20 @@ export class Tr2PPDepthOfFieldEffect extends Tr2PPEffect
     category: SettingCategory.POST_PROCESSING
   })
   static postprocessDofCarryForegroundBlur = false;
+
+  /**
+   * Ours, named after ccpwgl's `depthOfFieldTransparentDepth` and modelled on
+   * `g_postprocessDofEnabled` (Tr2PPDepthOfFieldEffect.cpp:7-8): depth of field
+   * draws the transparent and additive batches as their own layers, each
+   * blurred by the depth of its nearest visible surface rather than the opaque
+   * depth behind it, then composited over the opaque result. On; it acts only
+   * while depth of field runs. Off is exactly Carbon's depth of field.
+   */
+  @meta.setting({
+    name: "postprocessDofTransparentDepth",
+    category: SettingCategory.POST_PROCESSING
+  })
+  static postprocessDofTransparentDepth = true;
 
   static Shape = { Disk: 0, Triangle: 1, Rectangle: 2, Pentagon: 3, Hexagon: 4, Heart: 5 };
 
