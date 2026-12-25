@@ -101,7 +101,9 @@ export class IRootReaderBase
       }
       catch (exc)
       {
-        throw attributeError(attributeName, exc);
+        // IRootReader.cpp:105-111: a reader's error goes on with the attribute's name before its message.
+        if (!(exc instanceof IRootReaderException)) throw exc;
+        throw new IRootReaderException(attributeName + ": " + exc.message);
       }
     }
 
@@ -132,7 +134,9 @@ export class IRootReaderBase
     }
     catch (exc)
     {
-      throw attributeError(attributeName, exc);
+      // IRootReader.cpp:105-111, as in _HandleAttribute.
+      if (!(exc instanceof IRootReaderException)) throw exc;
+      throw new IRootReaderException(attributeName + ": " + exc.message);
     }
 
     notifyMember(notify, entry);
@@ -859,19 +863,4 @@ function notifyMember(notify, entry)
   {
     notify.OnModified(entry.key);
   }
-}
-
-/**
- * Ours: the error HandleAttribute throws when a handler fails: a reader's error with the attribute's name before its
- * message, as Carbon's catch rethrows it (IRootReader.cpp:105-110), or any other error as it is.
- *
- * @adapted JavaScript catches every error; testing its class is C++'s catch of IRootReaderException.
- * @param {string} attributeName The attribute's name.
- * @param {*} exc The error caught.
- * @returns {*} The error to throw.
- */
-function attributeError(attributeName, exc)
-{
-  if (!(exc instanceof IRootReaderException)) return exc;
-  return new IRootReaderException(attributeName + ": " + exc.message);
 }
