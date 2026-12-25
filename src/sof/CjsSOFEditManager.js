@@ -2,9 +2,20 @@ import { meta } from "#schema";
 import { VarEntry } from "#exposure/VarEntry";
 import { EDITFLAGS, VARTYPE } from "#consts/blue";
 import { ClassInfo } from "#exposure/ClassInfo";
+import { getRegisteredClassName } from "#exposure/className";
 
 /** Every row origin, ours as well as Carbon's. */
 const ALL_ROWS = ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS;
+
+/** The data manager's update door for each record class that takes a name (EveSOFDataMgr_Blue.cpp:27-67). */
+const UPDATE_DOORS = {
+  EveSOFDataHull: "UpdateHull",
+  EveSOFDataFaction: "UpdateFaction",
+  EveSOFDataRace: "UpdateRace",
+  EveSOFDataMaterial: "UpdateMaterial",
+  EveSOFDataPattern: "UpdatePattern",
+  EveSOFDataLayout: "UpdateLayout"
+};
 
 /**
  * One synchronous receipt point for authored SOF edits, independent of UI and storage.
@@ -19,15 +30,25 @@ export class CjsSOFEditManager
   _receive = null;
 
   /**
-   * Creates an edit manager with an optional receipt callback.
+   * The data manager that holds the edited records and made their derived data, told of each changed record through
+   * its update door; null when the edited records are not a data manager's.
+   * @type {import("./EveSOFDataMgr.js").EveSOFDataMgr|null}
+   */
+  _dataMgr = null;
+
+  /**
+   * Creates an edit manager with an optional receipt callback and data manager.
    *
    * @param {object} [options] Construction options.
    * @param {Function|null} [options.receive=null] Called with each reported edit, or null for none.
+   * @param {import("./EveSOFDataMgr.js").EveSOFDataMgr|null} [options.dataMgr=null] The data manager whose records
+   *   the edits change, or null for none.
    */
-  constructor({ receive = null } = {})
+  constructor({ receive = null, dataMgr = null } = {})
   {
     if (receive !== null && typeof receive !== "function") throw new TypeError("SOF edit receiver must be a function.");
     this._receive = receive;
+    this._dataMgr = dataMgr;
   }
 
   /**
@@ -36,10 +57,12 @@ export class CjsSOFEditManager
    * @param {object} target Authored object.
    * @param {object} values Declared field names and replacement values.
    * @param {*} context Caller-owned record context, returned untouched.
+   * @param {object|null} [record=null] The data manager's record that holds `target` (or is it), told to the data
+   *   manager when the edit changes something; null for none.
    * @returns {boolean|Set<string>} SetValues' answer, whether anything changed, for stored-only edits; changed names
    *   for property or mixed edits.
    */
-  SetValues(target, values, context = null)
+  SetValues(target, values, context = null, record = null)
   {
     const names = Object.keys(values);
     const fields = names.map(name => this._Field(target, name));
@@ -62,7 +85,7 @@ export class CjsSOFEditManager
         const field = fields[i];
         patch[field.name] = values[field.name];
       }
-      return this.Apply(target, names, () => target.SetValues(patch), context, "set");
+      return this.Apply(target, names, () => target.SetValues(patch), context, "set", record);
     }
     return this.Apply(target, names, () =>
     {
@@ -80,7 +103,7 @@ export class CjsSOFEditManager
         if (!this._Equal(before, this._Read(target, field))) changed.add(field.name);
       }
       return changed;
-    }, context, "set");
+    }, context, "set", record);
   }
 
   /**
@@ -93,9 +116,11 @@ export class CjsSOFEditManager
    * @param {Function} mutate Synchronous operation, already admitted by its provider.
    * @param {*} context Caller-owned context.
    * @param {string} operation Descriptive operation such as add, delete or move.
+   * @param {object|null} [record=null] The data manager's record that holds `target` (or is it), told to the data
+   *   manager when the operation changes something; null for none.
    * @returns {*} The operation's result.
    */
-  Apply(target, names, mutate, context = null, operation = "set")
+  Apply(target, names, mutate, context = null, operation = "set", record = null)
   {
     const fields = [...new Set(names)].map(name => this._Field(target, name));
     const before = fields.map(field => this._Read(target, field));
@@ -108,6 +133,8 @@ export class CjsSOFEditManager
       const after = this._Read(target, field), previous = before[index];
       if (!this._Equal(previous, after)) changes.push({ name: field.name, kind: VarEntry.typeNameOf(field), before: previous, after });
     });
+    // The data manager made the record's derived data, so it is told first and generates it again.
+    if (changes.length && record !== null && this._dataMgr !== null) this._UpdateRecord(record);
     if (changes.length && this._receive)
     {
       try { this._receive({ target, context, operation, changes }); }
@@ -119,6 +146,19 @@ export class CjsSOFEditManager
     }
     if (failure) throw failure;
     return result;
+  }
+
+  /**
+   * Hands a changed record back to the data manager through its update door, which generates the record's derived
+   * data again.
+   *
+   * @param {object} record The changed record.
+   */
+  _UpdateRecord(record)
+  {
+    const className = getRegisteredClassName(record.constructor);
+    if (className === "EveSOFDataGeneric") this._dataMgr.UpdateGeneric(record);
+    else this._dataMgr[UPDATE_DOORS[className]](record.name, record);
   }
 
   /**

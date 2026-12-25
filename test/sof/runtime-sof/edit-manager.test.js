@@ -7,6 +7,8 @@ import { EveSOFDataParameterColor } from "../../../npm/dist/sof/shared/EveSOFDat
 import { EveSOFDataFactionColorSet } from "../../../npm/dist/sof/faction/EveSOFDataFactionColorSet.js";
 import { ColorType } from "../../../npm/dist/global/consts/graphics/index.js";
 import { meta, type } from "../../../npm/dist/blue/exposure/index.js";
+import { EveSOFDataMgr } from "../../../npm/dist/sof/EveSOFDataMgr.js";
+import { material } from "../../support/sofResMan.js";
 
 // Small classes whose rows the edits name: a list, an indexed element and a read-only string.
 class EditItems { items = []; }
@@ -29,6 +31,21 @@ test("SOF definition edits use one direct receiver and ignore equal writes", () 
   assert.equal(changes[0].target, target);
   assert.equal(changes[0].context, context);
   assert.deepEqual(changes[0].changes, [{ name: "str", kind: "string", before: "", after: "visibility_group" }]);
+});
+
+test("an edit of a record's member goes to the data manager through the record's update door", () =>
+{
+  const dataMgr = new EveSOFDataMgr();
+  const rust = material({ name: "rust", parameters: [{ name: "PaintColor", value: [1, 2, 3, 4] }] });
+  assert.equal(dataMgr.UpdateMaterial("rust", rust), true);
+  assert.deepEqual(Array.from(dataMgr.GetMaterialData("rust").parameters.get("PaintColor")), [1, 2, 3, 4]);
+  // The data manager made the MaterialData, so it generates it again when UpdateMaterial is given the edited record
+  // (EveSOFDataMgr.cpp:428-443); the edit manager only names the record.
+  const manager = new CjsSOFEditManager({ dataMgr });
+  manager.SetValues(rust.parameters[0], { value: [9, 8, 7, 6] }, null, rust);
+  assert.deepEqual(Array.from(dataMgr.GetMaterialData("rust").parameters.get("PaintColor")), [9, 8, 7, 6]);
+  // An edit that changes nothing tells nobody.
+  manager.SetValues(rust.parameters[0], { value: [9, 8, 7, 6] }, null, rust);
 });
 
 test("vectors retain backing storage and receipt values survive subsequent edits", () =>
