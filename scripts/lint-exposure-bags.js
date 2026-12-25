@@ -279,7 +279,15 @@ export function readBags(source, file = "input.js")
     return bags;
 }
 
-function readBag(node, file)
+/**
+ * One `be.define` bag's object, read from the AST: its name, the class it stands for, interfaces, chain and rows.
+ *
+ * @param {object} node The bag's ObjectExpression.
+ * @param {string} file Its path, for messages.
+ * @returns {{name: string|null, replaces: string|null, file: string, line: number, interfaces: string[], chainTo: string|null, members: object[], problems: string[]}}
+ *   The bag.
+ */
+export function readBag(node, file)
 {
     const problems = [];
     const nameNode = property(node, "name");

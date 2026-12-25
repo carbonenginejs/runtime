@@ -308,6 +308,7 @@
     "lint": "node scripts/run-lint.js",
     "lint:carbon-methods": "node scripts/trinity/lint-native-method-parity.js",
     "lint:exposure-bags": "node scripts/lint-exposure-bags.js",
+    "lint:ui-annotations": "node scripts/lint-ui-annotations.js",
     "lint:exposure-chains": "node scripts/lint-exposure-chains.js",
     "lint:member-types": "node scripts/lint-member-types.js",
     "lint:optional-calls": "node scripts/lint-optional-calls.js",

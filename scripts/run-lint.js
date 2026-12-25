@@ -27,6 +27,7 @@ const STEPS = [
     "lint:typed-array-alloc",
     "lint:carbon-methods",
     "lint:exposure-bags",
+    "lint:ui-annotations",
     "lint:exposure-chains",
     "lint:member-types",
     "lint:class-shape",
