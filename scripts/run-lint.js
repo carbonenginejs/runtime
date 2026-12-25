@@ -19,6 +19,7 @@ const STEPS = [
     "lint:undeclared-fields",
     "lint:instanceof",
     "lint:constructor-name",
+    "lint:static-classname",
     "lint:hash-private",
     "lint:setting-names",
     "lint:list-members",

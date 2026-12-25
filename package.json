@@ -341,6 +341,7 @@
     "lint:list-members": "node scripts/lint-list-members.js",
     "lint:typed-array-alloc": "node scripts/lint-typed-array-alloc.js",
     "lint:constructor-name": "node scripts/lint-constructor-name.js",
+    "lint:static-classname": "node scripts/lint-static-classname.js",
     "lint:hash-private": "node scripts/lint-hash-private.js",
     "lint:setting-names": "node scripts/lint-setting-names.js",
     "lint:private-references": "node scripts/lint-private-references.js",
