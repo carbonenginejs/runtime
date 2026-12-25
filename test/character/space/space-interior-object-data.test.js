@@ -10,6 +10,7 @@ import assert from "node:assert/strict";
 import { CjsSpaceInteriorDynamicRenderable } from "../../../npm/dist/character/space/CjsSpaceInteriorDynamicRenderable.js";
 import { CjsSpaceInteriorPerObjectData } from "../../../npm/dist/character/space/CjsSpaceInteriorPerObjectData.js";
 import { Tr2Renderer } from "../../../npm/dist/trinity/core/Tr2Renderer.js";
+import { trinity } from "../../../npm/dist/trinity/CjsTrinity.js";
 import { TriRenderBatchAccumulator } from "../../../npm/dist/trinity/core/batch/TriRenderBatch/TriRenderBatchAccumulator.js";
 import { TriBatchType } from "../../../npm/dist/global/consts/graphics/index.js";
 import { mat4 } from "../../../npm/dist/global/math/mat4.js";
@@ -115,6 +116,36 @@ test("the palette is copied each frame; a new rig starts both frames from its ow
     renderable.UpdateSyncronous(null, { localToWorldTransform: mat4.create() });
     assert.deepEqual(joints(Upload(Collect(renderable, OPAQUE)[0], VS_BIT).floats(VS)), [ Array.from(Palette(2, 900)), Array.from(Palette(2, 900)) ],
         "rebinding starts afresh too");
+});
+
+test("an area's joints are filled at its first commit of a device frame and kept for the frame's other lists", () =>
+{
+    const palette = Palette(2, 0);
+    const dynamic = Dynamic([ Mesh({ [OPAQUE]: [ Area("body", { mapping: Uint32Array.of(0, 1) }) ] }) ], { palette });
+    const renderable = Renderable(dynamic);
+    const joints = floats => [ Array.from(floats.subarray(0, 24)), Array.from(floats.subarray(JOINTS_LAST, JOINTS_LAST + 24)) ];
+    const saved = trinity.device;
+    let frame = 7;
+    trinity.device = { GetCurrentFrameCounter: () => frame }; // the frame counter is all the renderable asks of it
+    try
+    {
+        renderable.UpdateSyncronous(null, { localToWorldTransform: mat4.create() });
+        const first = joints(Upload(Collect(renderable, OPAQUE)[0], VS_BIT).floats(VS));
+        assert.deepEqual(first, [ Array.from(Palette(2, 0)), Array.from(Palette(2, 0)) ]);
+
+        palette.set(Palette(2, 100));
+        renderable.UpdateSyncronous(null, { localToWorldTransform: mat4.create() });
+        assert.deepEqual(joints(Upload(Collect(renderable, OPAQUE)[0], VS_BIT).floats(VS)), first,
+            "a later list of the same frame keeps the joints its first commit filled");
+
+        frame = 8;
+        assert.deepEqual(joints(Upload(Collect(renderable, OPAQUE)[0], VS_BIT).floats(VS)), [ Array.from(Palette(2, 100)), Array.from(Palette(2, 0)) ],
+            "the next frame fills them again");
+    }
+    finally
+    {
+        trinity.device = saved;
+    }
 });
 
 test("each area copies its own joints through its own mapping, both frames; an unbound joint is the identity", () =>

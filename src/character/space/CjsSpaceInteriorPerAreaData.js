@@ -25,6 +25,9 @@ export class CjsSpaceInteriorPerAreaData extends Tr2PerObjectData
   /** The number of joints copied. */
   _jointCount = 0;
 
+  /** The device frame whose joints the vertex block holds (`CjsSpaceInteriorDynamicRenderable._CommitAreas`); -1 for none. */
+  jointFrame = -1;
+
   /**
    * The area's 427-register vertex block, uploaded as it stands: this frame's joints from register 0, where its joints
    * sit in the bone ring at register 211 (zeros for an area that reads its joint registers) and last frame's joints from

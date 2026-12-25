@@ -14,6 +14,7 @@ import { EveComponentType } from "../../trinity/eve/EntityComponents.js";
 import { Tr2RenderReason } from "../../trinity/generated/trinityCore/enums.js";
 import { EveSpaceObject2 } from "../../trinity/eve/spaceObject/EveSpaceObject2.js";
 import { Tr2Renderer } from "../../trinity/core/Tr2Renderer.js";
+import { trinity } from "../../trinity/CjsTrinity.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../../trinity/core/context/Tr2RenderContext.js";
 import { Tr2RingBuffer, Tr2RingBufferOffsets } from "../../trinity/core/device/Tr2RingBuffer/index.js";
 import { CreateLodAllocations } from "../../trinity/core/mesh/TriGeometryResAllocations.js";
@@ -280,9 +281,10 @@ export class CjsSpaceInteriorDynamicRenderable extends EveSpaceObjectChild
    *   at the composed world transform, the shared lazy geometry allocator stands for native arenas, and each area
    *   copies the object's user data for objectId picking, as Tr2IntSkinnedObject.GetBatches does. The winding is
    *   reversed under a mirrored world transform, as EveChildMesh's batches are (EveChildMesh.cpp:990). Each area keeps
-   *   one data object, filled again at every commit, where Carbon allocates one from the batch accumulator per commit
-   *   (Tr2IntSkinnedObject.cpp:266): every pass of a frame fills an area's with the same joints and object data, and
-   *   a frame's batches are drawn before the next frame commits.
+   *   one data object, its joints filled in place at its first commit of a device frame and kept for the frame's other
+   *   lists, where Carbon allocates one from the batch accumulator and copies the joints at every commit
+   *   (Tr2IntSkinnedObject.cpp:266, :287-292): every list of a frame takes the same joints, and a frame's batches are
+   *   drawn before the next frame commits. With no device every commit fills, as `Tr2Effect.IsGood` renews.
    * @param {TriRenderBatchAccumulator} batches The accumulator.
    * @param {string} batchType A TriBatchType.
    * @param {CjsSpaceInteriorPerObjectData} perObjectData This renderable's per-object data.
@@ -303,6 +305,7 @@ export class CjsSpaceInteriorDynamicRenderable extends EveSpaceObjectChild
     const meshes = model.GetMeshes();
     // Carbon builds each area's batch by value and Commit copies it (Tr2IntSkinnedObject.cpp:308-310); one is reused.
     const batch_0 = CjsSpaceInteriorDynamicRenderable.scratch.batch_0;
+    const frame = CjsSpaceInteriorDynamicRenderable._GetFrame();
     for (let index = 0; index < meshes.length; index++)
     {
       const mesh = meshes[index];
@@ -329,24 +332,28 @@ export class CjsSpaceInteriorDynamicRenderable extends EveSpaceObjectChild
         if (data === undefined) this._areaData.set(area, data = new CjsSpaceInteriorPerAreaData());
         data.SetPickingPointer(perObjectData.GetPickingPointer());
         data.SetUserData(perObjectData.GetUserData());
-        const mapping = area.GetJointMappingAnimRig();
-        const unbound = Tr2PerObjectDataSkinned.unboundJoint;
-        if (skinned && mapping !== null)
+        if (frame === -1 || data.jointFrame !== frame)
         {
-          // Each joint from both frames' palettes, copied by offset from where Tr2PerObjectDataSkinned reads it.
-          // Ours: an unbound joint takes the identity, where Carbon reads outside the palette (Tr2PerObjectData.cpp:141-144).
-          const current = perObjectData.jointTransforms, last = perObjectData.jointTransformsLast;
-          data.SetJointCount(count);
-          for (let joint = 0; joint < count; joint++)
+          const mapping = area.GetJointMappingAnimRig();
+          const unbound = Tr2PerObjectDataSkinned.unboundJoint;
+          if (skinned && mapping !== null)
           {
-            const rig = mapping[joint];
-            data.SetJointTransform(joint, Tr2PerObjectDataSkinned.skinningMatrixSource(current, rig), Tr2PerObjectDataSkinned.skinningMatrixSource(last, rig), Tr2PerObjectDataSkinned.skinningMatrixOffset(rig));
+            // Each joint from both frames' palettes, copied by offset from where Tr2PerObjectDataSkinned reads it.
+            // Ours: an unbound joint takes the identity, where Carbon reads outside the palette (Tr2PerObjectData.cpp:141-144).
+            const current = perObjectData.jointTransforms, last = perObjectData.jointTransformsLast;
+            data.SetJointCount(count);
+            for (let joint = 0; joint < count; joint++)
+            {
+              const rig = mapping[joint];
+              data.SetJointTransform(joint, Tr2PerObjectDataSkinned.skinningMatrixSource(current, rig), Tr2PerObjectDataSkinned.skinningMatrixSource(last, rig), Tr2PerObjectDataSkinned.skinningMatrixOffset(rig));
+            }
           }
-        }
-        else
-        {
-          data.SetJointCount(TR2_MAX_BONES_PER_MESHAREA);
-          for (let joint = 0; joint < TR2_MAX_BONES_PER_MESHAREA; joint++) data.SetJointTransform(joint, unbound, unbound, 0);
+          else
+          {
+            data.SetJointCount(TR2_MAX_BONES_PER_MESHAREA);
+            for (let joint = 0; joint < TR2_MAX_BONES_PER_MESHAREA; joint++) data.SetJointTransform(joint, unbound, unbound, 0);
+          }
+          data.jointFrame = frame;
         }
         data.SetPerObjectData(perObjectData);
 
@@ -395,7 +402,7 @@ export class CjsSpaceInteriorDynamicRenderable extends EveSpaceObjectChild
       && batchType !== TriBatchType.TRIBATCHTYPE_DEPTHNORMAL
       && batchType !== TriBatchType.TRIBATCHTYPE_DEPTH) return;
 
-    const batch_0 = CjsSpaceInteriorDynamicRenderable.scratch.batch_0;
+    const batch_0 = CjsSpaceInteriorDynamicRenderable.scratch.batch_0, frame = CjsSpaceInteriorDynamicRenderable._GetFrame();
     // A bone block is per object, so both frames' joints read from its start.
     const blockCapacity = Tr2RenderContext_GetMainThreadRenderContext().GetCaps().BONE_BLOCK_CAPACITY;
     for (let i = 0; i < clothMeshes.length; i++)
@@ -422,10 +429,14 @@ export class CjsSpaceInteriorDynamicRenderable extends EveSpaceObjectChild
         if (data === undefined) this._areaData.set(area, data = new CjsSpaceInteriorPerAreaData());
         data.SetPickingPointer(perObjectData.GetPickingPointer());
         data.SetUserData(perObjectData.GetUserData());
-        data.SetJointCount(count);
-        for (let joint = 0; joint < count; joint++) data.SetJointTransform(joint, joints, joints, 12 * joint);
-        data.SetBoneOffsets(current, previous, count);
-        if (blockCapacity) data.SetBoneBlock(joints, count, blockCapacity, "CjsSpaceInteriorDynamicRenderable");
+        if (frame === -1 || data.jointFrame !== frame)
+        {
+          data.SetJointCount(count);
+          for (let joint = 0; joint < count; joint++) data.SetJointTransform(joint, joints, joints, 12 * joint);
+          data.SetBoneOffsets(current, previous, count);
+          if (blockCapacity) data.SetBoneBlock(joints, count, blockCapacity, "CjsSpaceInteriorDynamicRenderable");
+          data.jointFrame = frame;
+        }
         data.SetPerObjectData(perObjectData);
 
         const batch = mesh.CreateGeometryBatch(geometry, area, data, this._reverseWinding, lod, batch_0);
@@ -467,6 +478,17 @@ export class CjsSpaceInteriorDynamicRenderable extends EveSpaceObjectChild
     const shader = effect.GetShaderStateInterface();
     for (let i = 0; i < techniques.length; i++) if (shader.GetTechniqueIndex(techniques[i]) < 0) return false;
     return true;
+  }
+
+  /**
+   * The device frame an area's joints are filled for, taken as `Tr2Effect.IsGood` takes it: the device's frame counter
+   * (`Tr2Renderer::GetCurrentFrameCounter`), or -1 with no device, when every commit fills.
+   * @returns {number}
+   */
+  static _GetFrame()
+  {
+    const device = trinity.device;
+    return device === null ? -1 : device.GetCurrentFrameCounter();
   }
 
   /**
