@@ -2113,6 +2113,66 @@ test("fragment lowering emits resinfo and texel loads for 2d textures", () =>
     assert.match(shader.code, /&& all\(/u);
 });
 
+test("fragment lowering loads a texel from a 2d array texture, reading 0 out of bounds", () =>
+{
+    const program = {
+        program: { programType: 0, programTypeName: "pixel", majorVersion: 5, minorVersion: 0 },
+        signatures: { input: [ signature("TEXCOORD", 0, 15) ], output: [ signature("SV_Target", 0, 15) ] },
+        instructions: [
+            globalFlagsDeclaration(),
+            declaration(2, "dcl_resource", "resource", {
+                resourceDimensionName: "texture2darray",
+                returnType: { returnTypeNames: [ "float", "float", "float", "float" ] }
+            }),
+            instruction(4, "ftou", [ register("temp", 0, { mask: "xyzw" }), register("input", 0, { swizzle: "xyzw" }) ]),
+            instruction(8, "ld", [
+                register("output", 0, { mask: "xyzw" }),
+                register("temp", 0, { swizzle: "xyzw" }),
+                register("resource", 0, { swizzle: "xyzw" })
+            ]),
+            instruction(13, "ret", [])
+        ]
+    };
+    const ir = CjsWebgpuFormat.buildShaderIr(program, { source: "synthetic-ld-2d-array" });
+    const value = writtenValueId(ir, "temp[0]");
+    const address = `vec4<u32>(${value}.x, ${value}.y, ${value}.z, ${value}.w)`;
+    const level = `min(${address}.w, textureNumLevels(t0) - 1u)`;
+    const code = CjsWebgpuFormat.buildWgsl(ir).code;
+    assert.match(code, /var t0: texture_2d_array<f32>;/u);
+    assert.ok(code.includes(`select(vec4<f32>(), textureLoad(t0, `
+        + `min(${address}.xy, textureDimensions(t0, ${level}) - vec2<u32>(1u)), `
+        + `min(${address}.z, textureNumLayers(t0) - 1u), ${level}), `
+        + `${address}.w < textureNumLevels(t0) && ${address}.z < textureNumLayers(t0) `
+        + `&& all(${address}.xy < textureDimensions(t0, ${level})))`));
+});
+
+test("a 2d array load from an immediate address reads all four address lanes under a narrower mask", () =>
+{
+    const program = {
+        program: { programType: 0, programTypeName: "pixel", majorVersion: 5, minorVersion: 0 },
+        signatures: { input: [], output: [ signature("SV_Target", 0, 15) ] },
+        instructions: [
+            globalFlagsDeclaration(),
+            declaration(2, "dcl_resource", "resource", {
+                resourceDimensionName: "texture2darray",
+                returnType: { returnTypeNames: [ "float", "float", "float", "float" ] }
+            }),
+            instruction(4, "ld", [
+                register("temp", 1, { mask: "x" }),
+                immediate([ 1, 2, 3, 0 ]),
+                register("resource", 0, { swizzle: "xyzw" })
+            ]),
+            instruction(9, "mov", [ register("output", 0, { mask: "xyzw" }), register("temp", 1, { swizzle: "xxxx" }) ]),
+            instruction(13, "ret", [])
+        ]
+    };
+    const code = CjsWebgpuFormat.buildWgsl(program, { source: "synthetic-ld-2d-array-immediate" }).code;
+    const address = "vec4<u32>(0x00000001u, 0x00000002u, 0x00000003u, 0x00000000u)";
+    assert.ok(code.includes(`textureLoad(t0, min(${address}.xy, `), code);
+    assert.ok(code.includes(`min(${address}.z, textureNumLayers(t0) - 1u)`), code);
+    assert.doesNotMatch(code, /0x00000001u\.xy/u);
+});
+
 test("fragment resinfo emits ordinary float dimensions", () =>
 {
     const program = {

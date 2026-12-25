@@ -1350,9 +1350,26 @@ function expressionFor(program, instruction, write, inputs, bindings, context)
             const inBounds = `${address}.w < ${mipCount} && all(${address}.xyz < ${dimensions})`;
             loaded = `select(vec4<${TextureElement(textureBinding)}>(), textureLoad(${symbol}, ${safeCoordinates}, ${safeLevel}), ${inBounds})`;
         }
+        else if (viewDimensionOf(textureBinding) === "2d-array")
+        {
+            // D3D11 ld on a Texture2DArray: the address is (x, y, slice, mip).
+            // A texel, slice or mip out of range is out of bounds and reads 0
+            // (D3D11.3 functional spec, section 22.4.6). The clamped load is
+            // formed first, then selected to 0.
+            const address = source(1, 4);
+            const symbol = textureBinding.generatedSymbol;
+            const mipCount = `textureNumLevels(${symbol})`;
+            const layerCount = `textureNumLayers(${symbol})`;
+            const safeLevel = `min(${address}.w, ${mipCount} - 1u)`;
+            const dimensions = `textureDimensions(${symbol}, ${safeLevel})`;
+            const safeCoordinates = `min(${address}.xy, ${dimensions} - vec2<u32>(1u))`;
+            const safeLayer = `min(${address}.z, ${layerCount} - 1u)`;
+            const inBounds = `${address}.w < ${mipCount} && ${address}.z < ${layerCount} && all(${address}.xy < ${dimensions})`;
+            loaded = `select(vec4<${TextureElement(textureBinding)}>(), textureLoad(${symbol}, ${safeCoordinates}, ${safeLayer}, ${safeLevel}), ${inBounds})`;
+        }
         else
         {
-            throw new Error(`WGSL fragment load instruction ${instruction.index} resource shape is not supported; only 2d and 3d textures and typed buffers are supported`);
+            throw new Error(`WGSL fragment load instruction ${instruction.index} resource shape is not supported; only 2d, 2d array and 3d textures and typed buffers are supported`);
         }
         const components = rawSelectedComponents(resource, mask, count);
         return count === 4 && components.join("") === "xyzw" ? loaded : `${loaded}.${components.join("")}`;

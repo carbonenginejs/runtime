@@ -89,6 +89,7 @@ function loadAddressLanes(instruction, program)
     const dimension = sampledResourceDimension(instruction, program);
     if (dimension === "buffer") return [ "x" ];
     if (dimension === "texture2d") return [ "x", "y", "w" ];
+    if (dimension === "texture2darray" || dimension === "texture3d") return [ "x", "y", "z", "w" ];
     return null;
 }
 
