@@ -219,7 +219,7 @@ InteriorOutput InteriorPS( InteriorVertex input )
 #endif
     float3 color = InteriorLight( surface, view, PerFramePS.SunDirection.xyz, sun );
     // The ambient the avatar entries take, with the SH the parent space object hands its children.
-    color += surface.diffuse * GetSpaceAmbient( surface.normal, PerObjectPS.shLightingCoefficients, PerFramePS );
+    color += surface.diffuse * GetSpaceAmbient( surface.normal, PerFramePS.AmbientColor.rgb, PerObjectPS.shLightingCoefficients, PerFramePS );
     ShadowData shadows = GetShadowData( pixel, PerFramePS );
     for( uint node = GetDynamicLightingListHead( uint2( pixel ), uint( PerFramePS.RenderTargetData.x ), list ); node != 0; node = LightIndexBuffer[node + 1] )
     {

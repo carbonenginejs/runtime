@@ -207,6 +207,19 @@ export class CjsSpaceInteriorDynamicRenderable extends EveSpaceObjectChild
   }
 
   /**
+   * Takes its holder's ambient, linear, into the per-object pixel block, where the V5 entries read it in place of the
+   * space scene's. Modelled on: EveSwarmRenderable::SetShaderData (EveSwarm.cpp:135-152), which copies the holder's pixel
+   * data.
+   *
+   * @param {vec4} ambientColor The holder's ambient.
+   * @returns {void}
+   */
+  SetAmbientColor(ambientColor)
+  {
+    this._perObjectData.ambientColor.set(ambientColor);
+  }
+
+  /**
    * Commits the dynamic's batches of one type; transparent ones in reverse area order, the Incarna order
    * (Tr2InteriorScene.cpp:609-632). Modelled on: EveSwarmRenderable::GetBatches (EveSwarm.cpp:35-52), which also
    * orders only its transparent batches.

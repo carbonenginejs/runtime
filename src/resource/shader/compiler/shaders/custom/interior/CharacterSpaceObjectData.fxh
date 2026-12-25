@@ -22,9 +22,11 @@
 // as mul( WorldMat, float4( position, 1.0 ) ), and a joint as
 // mul( float4( position, 1.0 ), JointMat[i] ).
 //
-// The pixel struct holds the SH lighting only, packed as
+// The pixel struct holds the SH lighting, packed as
 // EveSpaceObjectDataPS.ShLighting is (see EvaluateShLighting,
-// SpaceObjectLighting.fxh).
+// SpaceObjectLighting.fxh), then the ambient of the interior the character is
+// in, linear, which the entries take in place of the space scene's
+// (GetAvatarSpaceAmbient, AvatarSpaceEntry.fxh).
 
 #ifndef CHARACTERSPACEOBJECTDATA_FXH
 #define CHARACTERSPACEOBJECTDATA_FXH
@@ -46,6 +48,8 @@ struct CharacterObjectDataPS
 {
     // SH lighting coefficients, as EveSpaceObjectDataPS.ShLighting.
     float4 ShLighting[7];
+    // The interior's ambient, linear; .rgb is read.
+    float4 AmbientColor;
 };
 
 #endif // CHARACTERSPACEOBJECTDATA_FXH

@@ -8,7 +8,8 @@ import { TR2_MAX_BONES_PER_MESHAREA } from "../trinity/trinityCore/Tr2PerObjectD
 
 /**
  * The per-object data of a character drawn in a space scene: its world transform and joint palette for this frame and
- * the last, and the pixel block of the V5 character entries (`CharacterObjectDataPS`). Each of its mesh areas copies
+ * the last, and the pixel block of the V5 character entries (`CharacterObjectDataPS`: the SH lighting and the interior's
+ * ambient). Each of its mesh areas copies
  * the joints it uses into a `CjsSpaceInteriorPerAreaData`, which asks this object for the world transforms, as
  * Carbon's skinned area asks its object (Tr2PerObjectData.cpp:147-182).
  *
@@ -18,7 +19,8 @@ import { TR2_MAX_BONES_PER_MESHAREA } from "../trinity/trinityCore/Tr2PerObjectD
  * The last frame's pair feeds the velocity map.
  *
  * Its renderable advances it once per update, so the depth, opaque, transparent and pick passes of a frame see the
- * same pair of poses, and copies in the SH lighting the holder received, as `EveSwarmRenderable` copies its swarm's.
+ * same pair of poses, and copies in the SH lighting the holder received and its ambient, as `EveSwarmRenderable` copies
+ * its swarm's pixel data.
  *
  * Modelled on: Tr2PerObjectDataSkinned (trinity/trinity/Tr2PerObjectData.h:100-150)
  * Modelled on: EveSwarmRenderable::SetShaderData (trinity/trinity/Eve/SpaceObject/EveSwarm.cpp:135-152)
@@ -56,8 +58,14 @@ export class CjsSpaceInteriorPerObjectData extends Tr2PerObjectData
   /** Last frame's palette; null until the first update. */
   jointTransformsLast = null;
 
+  /** The pixel block, `CharacterObjectDataPS`: eight registers. */
+  pixelData = new Float32Array(8 * 4); // alloc: retained pixel constant block
+
   /** `CharacterObjectDataPS.ShLighting`: seven coefficients, the SH lighting the holder received; zero until it receives any. */
-  shLighting = new Float32Array(7 * 4); // alloc: retained pixel constant block
+  shLighting = this.pixelData.subarray(0, 7 * 4);
+
+  /** `CharacterObjectDataPS.AmbientColor`: the holder's ambient, linear, which the V5 entries take in place of the space scene's. */
+  ambientColor = this.pixelData.subarray(7 * 4, 8 * 4);
 
   /** The character's palette the copies were taken from; a different one is a new rig. */
   _sourcePalette = null;
@@ -125,7 +133,7 @@ export class CjsSpaceInteriorPerObjectData extends Tr2PerObjectData
   {
     const mask = constantTypeMask & Tr2PerObjectData.StageBits.ps;
     if (!mask) return 0;
-    const data = this.shLighting;
+    const data = this.pixelData;
     return Tr2RenderUtils.fillAndSetConstants(buffers[ShaderType.PIXEL_SHADER], data, data.byteLength, mask, PER_OBJECT_PS, renderContext) ? 1 : 0;
   }
 }

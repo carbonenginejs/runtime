@@ -19,7 +19,7 @@
 // multiplies its ambient by.
 float3 GetAvatarSpaceAmbient( float3 normal )
 {
-    return GetSpaceAmbient( normal, PerObjectPS.ShLighting, PerFramePS );
+    return GetSpaceAmbient( normal, PerObjectPS.AmbientColor.rgb, PerObjectPS.ShLighting, PerFramePS );
 }
 
 // The whole lit colour times the ambient occlusion, as the quad v5 stage

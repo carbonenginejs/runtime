@@ -2,13 +2,17 @@
 // manager each as a V5 light record, in the world by its own transform, its colour the light's linear colour times the
 // brightness that equals the interior light at its lightMatchPoint, its cone's cosines and reversed direction, and the
 // casting flag on the first shadowCount lights whose cone is under 90 degrees. It is a light owner in its scene's
-// registry while it has lights.
+// registry while it has lights. Its ambient reaches its characters' pixel blocks, decoded.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsSpaceInterior, Tr2InteriorLightSource } from "../../../npm/dist/character/index.js";
 import { Tr2InteriorPerObjectLightData } from "../../../npm/dist/character/generated/interior/Tr2InteriorPerObjectLightData.js";
 import { EveSpaceScene, Tr2Light, Tr2LightManager } from "../../../npm/dist/trinity/index.js";
 import { EveComponentType } from "../../../npm/dist/trinity/eve/EntityComponents.js";
+import { ITr2InteriorDynamic } from "../../../npm/dist/character/trinity/interior/ITr2InteriorDynamic.js";
+import { meta } from "../../../npm/dist/blue/exposure/index.js";
+import { TriBatchType } from "../../../npm/dist/global/consts/graphics/index.js";
+import { Area, Dynamic, Mesh } from "./spaceInteriorFakes.js";
 import { mat4 } from "../../../npm/dist/global/math/mat4.js";
 import { quat } from "../../../npm/dist/global/math/quat.js";
 import { vec3 } from "../../../npm/dist/global/math/vec3.js";
@@ -152,4 +156,23 @@ test("a space interior is a light owner in its scene while it has lights", () =>
     scene.objects.Remove(scene.objects.FindKey(interior));
     assert.ok(!owners().includes(interior), "leaving the scene unregisters it");
     scene.Destruct();
+});
+
+/** A stand-in dynamic class, so the interior's `dynamics` list admits its instances. */
+class StandInDynamic extends ITr2InteriorDynamic {}
+meta.define({ name: "SpaceInteriorLightsStandInDynamic", inherit: [ ITr2InteriorDynamic ], interfaces: [ ITr2InteriorDynamic ] })(StandInDynamic);
+
+test("its ambient reaches each character's pixel block after the SH, decoded as the interior skins decode it", () =>
+{
+    const interior = new CjsSpaceInterior();
+    const meshes = [ Mesh({ [TriBatchType.TRIBATCHTYPE_OPAQUE]: [ Area("body", { mapping: Uint32Array.of(0) }) ] }) ];
+    const dynamic = Object.assign(new StandInDynamic(), Dynamic(meshes), { PrePhysicsUpdate() {}, PostPhysicsUpdate() {} });
+    interior.AddDynamic(dynamic);
+    interior.ambientColor.set([ 0.5, 0.25, 1, 1 ]);
+    interior.UpdateSyncronous({ GetTime: () => 0 });
+
+    const block = interior.renderables[0].GetPerObjectData(null).pixelData;
+    assert.equal(block.length, 32, "seven SH registers and the ambient");
+    close(Array.from(block.subarray(28, 31)), [ Math.pow(0.5, 2.2), Math.pow(0.25, 2.2), 1 ]);
+    for (const renderable of interior.renderables) renderable.InitializeRenderable(null, null);
 });

@@ -75,7 +75,7 @@ function Interior(translation)
 }
 
 /**
- * The SH block the interior's first renderable uploads with its opaque batch.
+ * The SH registers of the pixel block the interior's first renderable uploads with its opaque batch, the first seven.
  * @param {CjsSpaceInterior} interior The interior.
  * @returns {number[]}
  */
@@ -86,7 +86,7 @@ function UploadedSh(interior)
     renderable.GetBatches(accumulator, OPAQUE, renderable.GetPerObjectData(accumulator));
     const { buffers, context, floats } = Buffers();
     accumulator.GetBatches()[0].objectData.SetPerObjectDataToDevice(buffers, PS_BIT, context);
-    return Array.from(floats(PS));
+    return Array.from(floats(PS)).slice(0, 7 * 4);
 }
 
 test("the scene samples SH once per interior at its translation, and each renderable takes it at the next update", t =>

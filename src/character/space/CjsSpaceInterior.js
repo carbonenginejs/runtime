@@ -83,7 +83,9 @@ import { Tr2InteriorPerObjectLightData } from "../generated/interior/Tr2Interior
  * It holds its room's lights as `Tr2InteriorScene` does (`lights`, `AddLightSource`, `RemoveLightSource`), updates
  * them as that scene does, and is an `ITr2LightOwner` while it has any, as `EveSpaceObject2` registers while its list
  * is not empty (EveSpaceObject2.cpp:416-435, :4089-4092): it hands the space scene's light manager each as a V5 light
- * (`GetLights`), matched to the interior's brightness at `lightMatchPoint`.
+ * (`GetLights`), matched to the interior's brightness at `lightMatchPoint`. Its `ambientColor`, decoded as the shipped
+ * interior skins decode the interior scene's, reaches each character's pixel block, where the V5 entries take it in
+ * place of the space scene's ambient.
  *
  * Everything else is `IEveSpaceObject2`'s default.
  *
@@ -111,6 +113,7 @@ import { Tr2InteriorPerObjectLightData } from "../generated/interior/Tr2Interior
     [ meta.ATTR, "lights", meta.READ | meta.PERSIST ],
     [ meta.ATTR, "shadowCount", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "lightMatchPoint", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "ambientColor", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "shLightingSampling", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "reflectionMapPath", meta.READWRITE | meta.NOTIFY | meta.PERSIST ],
     [ meta.ATTR, "reflectionVariableNames", meta.READWRITE | meta.NOTIFY ],
@@ -195,6 +198,16 @@ export class CjsSpaceInterior extends IEveSpaceObject2
    */
   @type.vec3
   lightMatchPoint = vec3.create();
+
+  /**
+   * Its room's ambient, as `Tr2InteriorScene.ambientColor` (Tr2InteriorScene.cpp:123): its characters take
+   * pow(rgb, 2.2), as the shipped interior skins decode the interior scene's, in place of the space scene's ambient.
+   */
+  @type.color
+  ambientColor = vec4.create();
+
+  /** The ambient it hands its characters: its own, decoded. */
+  _ambient = vec4.create();
 
   /**
    * Where the scene's SH lighting is sampled for its characters (`shLightingSampling`). `SH_LIGHTING_PER_INTERIOR`:
@@ -595,8 +608,9 @@ export class CjsSpaceInterior extends IEveSpaceObject2
    *   maps of the cells it is in. Its local-to-world
    *   transform is made first, as `EveEffectRoot2::UpdateSyncronous` makes it (EveEffectRoot2.cpp:201-204), with no
    *   ball or curves to move it. It registers `CharacterSpaceSceneData`, its sun scale included, on the global store.
-   *   Each renderable then takes its posed dynamic, so the frame's passes share one pair of poses, and the SH it
-   *   received, as `EveSwarm` hands its renderables its pixel data after updating its vehicles (EveSwarm.cpp:463, :483).
+   *   Each renderable then takes its posed dynamic, so the frame's passes share one pair of poses, the SH it received
+   *   and its decoded ambient, as `EveSwarm` hands its renderables its pixel data after updating its vehicles
+   *   (EveSwarm.cpp:463, :483).
    *   Its cells' params carry no speed, bones or ball, which it has none of.
    * @param {object} updateContext The frame's EveUpdateContext.
    * @returns {void}
@@ -662,10 +676,14 @@ export class CjsSpaceInterior extends IEveSpaceObject2
     // its children take their parameters (EveSpaceObject2.cpp:582-601), and the SH this object hands it.
     const renderables = this.renderables;
     const perInterior = this.shLightingSampling === CjsSpaceInterior.ShLightingSampling.SH_LIGHTING_PER_INTERIOR;
+    // Ours: its ambient, decoded as the shipped interior skins decode the interior scene's, pow( ambient, 2.2 ).
+    const ambient = this._ambient, color = this.ambientColor;
+    vec4.set(ambient, Math.pow(color[0], 2.2), Math.pow(color[1], 2.2), Math.pow(color[2], 2.2), color[3]);
     for (let i = 0; i < renderables.length; i++)
     {
       renderables[i].UpdateSyncronous(updateContext, params);
       if (perInterior) renderables[i].SetShaderData(this._shLightingCoefficients);
+      renderables[i].SetAmbientColor(ambient);
     }
     this.UpdateSecondaryLighting();
 
