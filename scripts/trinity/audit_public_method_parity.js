@@ -505,12 +505,18 @@ async function ReadSchemaClasses(directory, declarations, methodless)
     // Comparing against that reports parity for anything native, which is how
     // six frame statics went missing unnoticed. `nativeMethods` is the C++
     // surface and is what a port is judged against.
-    const native = Array.isArray(doc.nativeMethods)
-      ? doc.nativeMethods.map(entry => ({ target: entry.cppName, blueName: null, declaredOn: entry.declaredOn, static: entry.static === true, native: true }))
-      : [];
     // `methods` also lists the pure virtuals the class must implement, with no exposure macro: they need a body, as
     // a native method does, and no exposure.
     const mapped = (Array.isArray(doc.methods) ? doc.methods : []).map(method => method.macro ? method : { ...method, native: true });
+    // A C++ method an exposure row maps is that row's body, judged under the exposed name: PyAppendVertices, mapped
+    // as "AppendVertices" (Tr2Sprite2dPolygon_Blue.cpp:468-469), is not owed again under its own name. A row the
+    // schema does not hold leaves its target owed.
+    const mappedTargets = new Set(mapped.filter(method => method.macro).map(method => method.target));
+    const native = Array.isArray(doc.nativeMethods)
+      ? doc.nativeMethods
+        .filter(entry => !mappedTargets.has(entry.cppName))
+        .map(entry => ({ target: entry.cppName, blueName: null, declaredOn: entry.declaredOn, static: entry.static === true, native: true }))
+      : [];
     const merged = [ ...mapped, ...native ];
     if (!merged.length)
     {

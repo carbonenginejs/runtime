@@ -38,6 +38,15 @@ test("parity audit distinguishes native obligations from Blue exposure", async (
       blueClass:"EveVirtualCamera", family:"eve", methods:[],
       nativeMethods:[{cppName:"ClassType"}]
     }));
+    await mkdir(join(schema,"sprite2d"));
+    await writeFile(join(schema,"sprite2d","Tr2Sprite2dPolygon.json"), JSON.stringify({
+      blueClass:"Tr2Sprite2dPolygon", family:"sprite2d",
+      methods:[{blueName:"AppendVertices",target:"PyAppendVertices",macro:"MAP_METHOD"}],
+      nativeMethods:[{cppName:"PyAppendVertices"}]
+    }));
+    await writeFile(join(schema,"trinityCore","TriVectorSequencer.json"), JSON.stringify({
+      blueClass:"TriVectorSequencer", family:"trinityCore", methods:[], nativeMethods:[{cppName:"PyGetValueDoubleDotAt"}]
+    }));
     const result = spawnSync(process.execPath, [
       fileURLToPath(new URL("../../scripts/trinity/audit_public_method_parity.js", import.meta.url)),
       "--schema-root", schema, "--json"
@@ -61,6 +70,10 @@ test("parity audit distinguishes native obligations from Blue exposure", async (
       "the actual shared-interface superclass must resolve");
     assert.equal(report.omissions.some(row=>row.className === "EveVirtualCamera" && row.method === "ClassType"), false,
       "a concrete IRoot method is reachable through the shared interface");
+    assert.equal(report.omissions.some(row=>row.className === "Tr2Sprite2dPolygon"), false,
+      "a C++ method an exposure row maps is judged under the exposed name only");
+    assert.ok(report.omissions.some(row=>row.className === "TriVectorSequencer" && row.method === "PyGetValueDoubleDotAt"),
+      "glue no row maps stays owed");
     assert.equal(result.status, 1);
   }
   finally { await rm(schema,{recursive:true,force:true}); }
