@@ -28,6 +28,9 @@ test("parity audit distinguishes native obligations from Blue exposure", async (
       blueClass:"Tr2EffectTechniqueInputs", cppClass:"Tr2EffectTechniqueInputs", family:"shader", methods:[], declarations:[{source:"trinity/trinity/Shader/Tr2Material.h", line:168}],
       nativeMethods:[{cppName:"swap", declaredOn:"Tr2EffectTechniqueInputs"}]
     }));
+    await writeFile(join(schema,"shader","TriTextureParameter.json"), JSON.stringify({
+      blueClass:"TriTextureParameter", family:"shader", methods:[], nativeMethods:[{cppName:"CacheTexture"}]
+    }));
     await writeFile(join(schema,"eve","SwarmVehicle.json"), JSON.stringify({
       blueClass:"SwarmVehicle", family:"eve", methods:[], nativeMethods:[]
     }));
@@ -50,6 +53,8 @@ test("parity audit distinguishes native obligations from Blue exposure", async (
     assert.equal(report.omissions.some(row=>row.className === "SplineTunnelGroup"), false, "@renamed names the Carbon method it ports");
     assert.equal(report.omissions.some(row=>row.className === "Tr2EffectTechniqueInputs"), false, "a method Carbon's header does not declare is not owed");
     assert.ok(report.notInCarbon.some(row=>row.className === "Tr2EffectTechniqueInputs" && row.method === "swap"), "it is listed as not in Carbon's source");
+    assert.equal(report.omissions.some(row=>row.className === "TriTextureParameter" && row.method === "CacheTexture"), false,
+      "a method the class decorator's bag lists unused is deliberately absent");
     assert.equal(report.missingSchemas.some(row=>row.className === "SwarmVehicle"), false, "a Carbon struct with no methods has a schema");
     assert.ok(report.methodlessSchemas.some(row=>row.className === "SwarmVehicle"), "and is counted as nothing to compare");
     assert.equal(report.unresolvedBases.some(row=>row.className === "EveVirtualCamera"), false,

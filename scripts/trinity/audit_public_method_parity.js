@@ -404,6 +404,15 @@ async function ReadJavaScriptClasses(directory, includeDropped = false)
       const localBase = GetSuperClassName(declaration.superClass);
       const baseClass = localBase ? imports.get(localBase) ?? localBase : null;
       const record = { className, baseClass, methodRows, methods, nested, file: relativeFile };
+      // A decorator bag's unused list, as a define written after the class (below).
+      for (const decorator of declaration.decorators ?? [])
+      {
+        const call = decorator.expression;
+        const callee = call?.type === "CallExpression" ? call.callee : null;
+        if (callee?.type !== "MemberExpression" || callee.computed || callee.property?.name !== "define") continue;
+        if (![ "be", "meta" ].includes(callee.object?.name) || call.arguments[0]?.type !== "ObjectExpression") continue;
+        CreditUnused(record, call.arguments[0]);
+      }
       const existing = records.get(className);
       if (!existing || existing.file.startsWith("src/trinity/generated/")) records.set(className, record);
     }
@@ -414,15 +423,27 @@ async function ReadJavaScriptClasses(directory, includeDropped = false)
       const record = records.get(define.target);
       const definition = define.definition;
       if (record?.file !== relativeFile) continue;
-      const unused = definition.properties.find(property => property.key?.name === "unused");
-      for (const element of unused?.value?.type === "ArrayExpression" ? unused.value.elements : [])
-      {
-        if (element?.type === "StringLiteral" && !record.methods.has(element.value))
-          record.methods.set(element.value, { hasCarbon: false, isStatic: false, unused: true });
-      }
+      CreditUnused(record, definition);
     }
   }
   return records;
+}
+
+/**
+ * Credits the Carbon methods a define lists as unused (`unused: [ "Name" ]`) to the class, as deliberately absent.
+ *
+ * @param {object} record The class record.
+ * @param {object} definition The define's object.
+ * @returns {void}
+ */
+function CreditUnused(record, definition)
+{
+  const unused = definition.properties.find(property => property.key?.name === "unused");
+  for (const element of unused?.value?.type === "ArrayExpression" ? unused.value.elements : [])
+  {
+    if (element?.type === "StringLiteral" && !record.methods.has(element.value))
+      record.methods.set(element.value, { hasCarbon: false, isStatic: false, unused: true });
+  }
 }
 
 /**

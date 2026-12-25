@@ -120,7 +120,6 @@
     "omitted TriRect.PySetRect",
     "omitted TriRect.Rect",
     "omitted TriStepCopyRenderTarget.PyInitLowLevel",
-    "omitted TriTextureParameter.CacheTexture",
     "omitted TriVectorSequencer.PyGetValueDoubleDotAt",
     "omitted TriViewport.ConvertToTr2Viewport"
   ]

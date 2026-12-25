@@ -27,8 +27,8 @@ import { Tr2DeviceResource } from "../../core/device/Tr2DeviceResource.js";
  * Departs from Carbon: a slot does not listen to its texture's OnTextureChange event. Carbon registers
  * OnTextureChanged on its texture and its low-res texture (TriTextureParameter.cpp:225, :235, :258) and
  * unregisters it (:144, :149, :202, :207, :253, :263, :279), because its slot keeps a copy of the GPU
- * texture (m_cachedTexture, refreshed by CacheTexture, :367-381) that a swap leaves stale. Ours keeps no
- * copy: SetSrv and SetUav read the current GPU texture at each bind. Listening would refresh nothing, and
+ * texture (m_cachedTexture, refreshed by CacheTexture, :369-382) that a swap leaves stale. Ours keeps no
+ * copy: SetSrv and SetUav read the current GPU texture at each bind, so CacheTexture is listed unused. Listening would refresh nothing, and
  * the event needs a WeakRef for every slot, thousands in a busy scene.
  *
  * No AddUsedTexture override (TriTextureParameter.cpp:171-174): it lists bindless textures for
@@ -38,6 +38,8 @@ import { Tr2DeviceResource } from "../../core/device/Tr2DeviceResource.js";
   name: "TriTextureParameter",
   // TriTextureParameter.h:17-21: the C++ base list, in Carbon's order.
   inherit: [ ITriEffectTextureParameter, IInitialize, INotify, ICopierCustomAssignment ],
+  // CacheTexture (TriTextureParameter.cpp:369-382) refreshes a copy of the GPU texture that ours does not keep.
+  unused: [ "CacheTexture" ],
   interfaces: [ ITriEffectParameter, ITriEffectResourceParameter, ITriEffectTextureParameter, IInitialize, INotify, ICopierCustomAssignment ],
   members: [
     [ be.ATTR, "name", be.READWRITE | be.NOTIFY | be.PERSIST ],
@@ -230,7 +232,7 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    * re-resolves effect handles against the cached shader and notifies owning
    * materials.
    *
-   * @adapted Does not listen to the texture. Carbon unregisters from the old textures and registers on the new one (TriTextureParameter.cpp:253, :258, :263) to refresh m_cachedTexture (:367-381); ours reads the current texture at each bind.
+   * @adapted Does not listen to the texture. Carbon unregisters from the old textures and registers on the new one (TriTextureParameter.cpp:253, :258, :263) to refresh m_cachedTexture (:369-382); ours reads the current texture at each bind.
    * @param {object|null} resource The texture provider.
    */
   SetResource(resource)
@@ -438,7 +440,7 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    * local but its `<base>_lowdetail<ext>` sibling is, the sibling is fetched
    * too and renders until the authored one is ready (see GetResource).
    *
-   * @adapted Does not listen to the textures. Carbon unregisters from the old ones and registers on the new ones (TriTextureParameter.cpp:202, :207, :225, :235) to refresh m_cachedTexture (:367-381); ours reads the current texture at each bind.
+   * @adapted Does not listen to the textures. Carbon unregisters from the old ones and registers on the new ones (TriTextureParameter.cpp:202, :207, :225, :235) to refresh m_cachedTexture (:369-382); ours reads the current texture at each bind.
    * @returns {boolean} True.
    * @carbon
    */
@@ -483,7 +485,7 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    * the colour space its Tr2sRGB annotation gives.
    *
    * @adapted no GPU binding is cached. Carbon's CacheTexture picks the texture
-   *   or `Tr2Renderer::GetFallbackTexture(m_resourceType)` here (cpp:367-381);
+   *   or `Tr2Renderer::GetFallbackTexture(m_resourceType)` here (cpp:369-382);
    *   ours realizes the texture at bind, and an empty binding takes the backend's
    *   dummy of the declared view dimension. Carbon asserts in debug builds when a
    *   bindless constant has no BindlessHandleType (cpp:351); release keeps 2D,
