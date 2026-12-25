@@ -174,7 +174,7 @@ export class Tr2SSAO extends IRoot
   }
 
 
-  /** Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Tr2SSAO_Blue.cpp:26); chooser SSAOQualityChooser (trinity/trinity/Tr2SSAO_Blue.cpp:8). */
+  /** Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Tr2SSAO_Blue.cpp:26); chooser SSAOQualityChooser (trinity/trinity/Tr2SSAO_Blue.cpp:8); m_detail.quality, initialized HIGHEST (Tr2SSAO.h:52). */
   @type.int32
   @type.enum("trinity.SSAOQuality")
   quality = SSAOQuality.HIGHEST;
@@ -186,7 +186,7 @@ export class Tr2SSAO extends IRoot
   cortaoBentNormal = true;
 
 
-  /** m_detail.zoomLevel (float) [READWRITE, PERSIST] */
+  /** m_detail.zoomLevel (float) [READWRITE, PERSIST], initialized 5 (Tr2SSAO.h:52). */
   @type.float32
   zoomLevel = 5;
 
@@ -221,7 +221,7 @@ export class Tr2SSAO extends IRoot
   @type.float32
   sharpness = 0.5;
 
-  /** m_detail.enabled (bool) [READWRITE] */
+  /** m_detail.enabled (bool) [READWRITE], initialized true (Tr2SSAO.h:52). */
   @type.boolean
   enabled = true;
 
@@ -246,7 +246,7 @@ export class Tr2SSAO extends IRoot
   cortaoStrength = 1;
 
 
-  /** m_detail.downsampled (bool) [READWRITE, NOTIFY] */
+  /** m_detail.downsampled (bool) [READWRITE, NOTIFY], initialized false (Tr2SSAO.h:52). */
   @type.boolean
   downsampled = false;
 
