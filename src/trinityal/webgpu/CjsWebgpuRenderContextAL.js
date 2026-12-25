@@ -2941,7 +2941,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
     {
       if ((binding.visibility & CONSTANT_STAGE_BITS[index]) === 0) continue;
 
-      const buffer = this._constantBuffers.get(CONSTANT_STAGES[index] * CONSTANT_BUFFER_REGISTERS + binding.registerIndex) ?? null;
+      const buffer = this._constantBuffers[CONSTANT_STAGES[index] * CONSTANT_BUFFER_REGISTERS + binding.registerIndex];
 
       // Only this backend's implementations reach the table (SetConstants
       // filters by kind). One destroyed since its bind is skipped, and the slot
@@ -3432,13 +3432,10 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   }
 
   /**
-   * m_constantBuffers[stage][register], as Metal keeps them.
-   *
-   * A Map keyed by `stage * CONSTANT_BUFFER_REGISTERS + register` rather than a
-   * fixed two-dimensional array, because the register count is a device limit
-   * here and not a compile-time constant.
+   * m_constantBuffers[stage][register], as Metal keeps them: one array indexed by
+   * `stage * CONSTANT_BUFFER_REGISTERS + register`, null where nothing is bound.
    */
-  _constantBuffers = new Map();
+  _constantBuffers = new Array(ShaderType.SHADER_TYPE_COUNT * CONSTANT_BUFFER_REGISTERS).fill(null);
 
   /**
    * Binds a constant buffer to one shader stage at one register.
@@ -3448,8 +3445,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
    * implementation binds itself (`Tr2ConstantBufferALMetal.mm:81-92`). The
    * bound state is what the draw reads when it assembles its bind groups.
    *
-   * @adapted the shader type is range-checked too, because the bound table is
-   *   keyed by it in JavaScript.
+   * @adapted an implementation of another backend's kind binds nothing, since JavaScript ships several backends
    * @param {Tr2ConstantBufferAL} buffer The constant buffer.
    * @param {number} constantType A `ShaderType`.
    * @param {number} registerIndex The constant-buffer register.
@@ -3459,7 +3455,6 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   SetConstants(buffer, constantType, registerIndex, _maxRegisterCount = 0)
   {
     if (registerIndex < 0 || registerIndex >= CONSTANT_BUFFER_REGISTERS) return ALResult.E_INVALIDARG;
-    if (constantType < 0 || constantType >= ShaderType.SHADER_TYPE_COUNT) return ALResult.E_INVALIDARG;
 
     // An implementation of another backend's kind - a stub made before this
     // backend was installed - or the null one has no shadow this arena can
@@ -3481,7 +3476,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
    */
   GetConstants(constantType, registerIndex)
   {
-    return this._constantBuffers.get(constantType * CONSTANT_BUFFER_REGISTERS + registerIndex) ?? null;
+    return this._constantBuffers[constantType * CONSTANT_BUFFER_REGISTERS + registerIndex];
   }
 
   // ---------------------------------------------------------------------------
@@ -3569,7 +3564,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
     }
     for (const texture of this._depthStencilStack) if (texture) texture.Destroy();
     this._depthStencilStack.length = 0;
-    this._constantBuffers.clear();
+    this._constantBuffers.fill(null);
     this._renderStates.clear();
     this._commandEncoder = null;
     this._workQueue.SetCommandEncoder(null);

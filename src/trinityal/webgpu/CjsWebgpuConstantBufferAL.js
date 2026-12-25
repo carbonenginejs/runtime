@@ -184,7 +184,7 @@ export class CjsWebgpuConstantBufferAL
   {
     if (this.IsValid())
     {
-      renderContext._constantBuffers.set(shaderType * CONSTANT_BUFFER_REGISTERS + constantIndex, this);
+      renderContext._constantBuffers[shaderType * CONSTANT_BUFFER_REGISTERS + constantIndex] = this;
     }
 
     return ALResult.S_OK;

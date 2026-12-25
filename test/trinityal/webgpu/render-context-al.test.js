@@ -542,10 +542,9 @@ test("SetConstants binds per stage and register, and rejects what Carbon rejects
   // A different stage at the same register is a different slot.
   assert.equal(al.GetConstants(0, 3), null);
 
-  // Carbon returns E_INVALIDARG past its constant-buffer count
-  // (Tr2RenderContextMetal.mm:664-672).
+  // Carbon returns E_INVALIDARG past its constant-buffer count, and checks
+  // nothing else (Tr2RenderContextMetal.mm:664-672).
   assert.ok(Failed(al.SetConstants(buffer, 1, 20)));
-  assert.ok(Failed(al.SetConstants(buffer, 6, 0)));
 });
 
 test("a single render state is stored and dirties the pipeline, and a redundant one does not", () =>
