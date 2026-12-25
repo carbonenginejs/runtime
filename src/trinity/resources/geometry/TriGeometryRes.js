@@ -156,6 +156,18 @@ function HalfToFloat(h)
 }
 
 /**
+ * Whether a position element is FLOAT32_3 or FLOAT32_4, which the morph scans read with getFloat32 directly, as
+ * ConvertDataToVector3 reads them, instead of through its type switch at every vertex.
+ *
+ * @param {string} declType The element's data type name.
+ * @returns {boolean} Whether it is a 32-bit float position.
+ */
+function IsFloat32Position(declType)
+{
+  return declType === "FLOAT32_3" || declType === "FLOAT32_4";
+}
+
+/**
  * Resource record that owns geometry payload facts (meshes, optional
  * skeletons and animations) and LOD-force metadata. Device buffers and vertex
  * declarations are allocated through the abstraction layer.
@@ -805,6 +817,7 @@ export class TriGeometryRes extends BlueAsyncRes
    *
    * @adapted filled at load, as the CMF branch's are, because GetBounds reads the amounts before the
    *   buffers exist (they are built at the first draw).
+   * @adapted float positions are read directly, the type picked once per target; the values are ConvertDataToVector3's.
    * @param {TriGeometryResLodData} lod LOD record, updated.
    * @param {object} grannyMesh Granny mesh.
    */
@@ -827,19 +840,43 @@ export class TriGeometryRes extends BlueAsyncRes
       const morphData = TriGeometryRes._InitMorphToBaseData(BuildFromGrannyVertexDecl(target.VertexData.Vertices.type));
       const morph = target.VertexData.Vertices;
       const morphView = new DataView(morph.bytes.buffer, morph.bytes.byteOffset, morph.bytes.byteLength);
+      const baseOffset = baseData.positionByteOffset, baseStride = baseData.bytesPerVertex;
+      const morphOffset = morphData.positionByteOffset, morphStride = morphData.bytesPerVertex;
+      const dataIsDeltas = target.DataIsDeltas, count = base.count;
       let maxAmount = 0;
-      for (let index = 0; index < base.count; index++)
+
+      // Both positions FLOAT32_3 or FLOAT32_4: a loop of its own reads them with getFloat32, as ConvertDataToVector3
+      // does, without its type switch on every vertex; any other type takes Carbon's read.
+      if (IsFloat32Position(baseData.declType) && IsFloat32Position(morphData.declType))
       {
-        ConvertDataToVector3(baseData.declType, baseView, baseData.positionByteOffset + index * baseData.bytesPerVertex, vertex);
-        ConvertDataToVector3(morphData.declType, morphView, morphData.positionByteOffset + index * morphData.bytesPerVertex, morphVertex);
-        let x = morphVertex[0], y = morphVertex[1], z = morphVertex[2];
-        if (!target.DataIsDeltas)
+        for (let index = 0; index < count; index++)
         {
-          x -= vertex[0];
-          y -= vertex[1];
-          z -= vertex[2];
+          const b = baseOffset + index * baseStride, m = morphOffset + index * morphStride;
+          let x = morphView.getFloat32(m, true), y = morphView.getFloat32(m + 4, true), z = morphView.getFloat32(m + 8, true);
+          if (!dataIsDeltas)
+          {
+            x -= baseView.getFloat32(b, true);
+            y -= baseView.getFloat32(b + 4, true);
+            z -= baseView.getFloat32(b + 8, true);
+          }
+          maxAmount = Math.max(maxAmount, x * x + y * y + z * z);
         }
-        maxAmount = Math.max(maxAmount, x * x + y * y + z * z);
+      }
+      else
+      {
+        for (let index = 0; index < count; index++)
+        {
+          ConvertDataToVector3(baseData.declType, baseView, baseOffset + index * baseStride, vertex);
+          ConvertDataToVector3(morphData.declType, morphView, morphOffset + index * morphStride, morphVertex);
+          let x = morphVertex[0], y = morphVertex[1], z = morphVertex[2];
+          if (!dataIsDeltas)
+          {
+            x -= vertex[0];
+            y -= vertex[1];
+            z -= vertex[2];
+          }
+          maxAmount = Math.max(maxAmount, x * x + y * y + z * z);
+        }
       }
       return Math.fround(Math.sqrt(maxAmount));
     });
@@ -1014,8 +1051,7 @@ export class TriGeometryRes extends BlueAsyncRes
 
       // Both positions FLOAT32_3 or FLOAT32_4: a loop of its own reads them with getFloat32, as ConvertDataToVector3
       // does, without its type switch on every vertex; any other type takes Carbon's read.
-      const floatPositions = (baseData.declType === "FLOAT32_3" || baseData.declType === "FLOAT32_4")
-        && (morphData.declType === "FLOAT32_3" || morphData.declType === "FLOAT32_4");
+      const floatPositions = IsFloat32Position(baseData.declType) && IsFloat32Position(morphData.declType);
       const baseOffset = baseData.positionByteOffset, baseStride = baseData.bytesPerVertex;
       const morphOffset = morphData.positionByteOffset, morphStride = morphData.bytesPerVertex;
       const first = area.firstIndex, count = area.primitiveCount * 3;

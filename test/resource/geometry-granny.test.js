@@ -147,3 +147,24 @@ test("IsAreaMorphed answers alike for float and half positions, under and over s
   }
 });
 
+
+test("_SetupGrannyMorphTables measures the largest move alike for float and half positions (TriGeometryRes.cpp:2008-2023)", () =>
+{
+  const float32 = (view, offset, value) => view.setFloat32(offset, value, true);
+  // 0.1 and 1.1 as halves (0x2e66, 0x3c66) above 0 and 1 (0x3c00), and the values those halves decode to.
+  const halves = new Map([ [ 0, 0 ], [ 1, 0x3c00 ], [ 0.1, 0x2e66 ], [ 1.1, 0x3c66 ] ]);
+  const float16 = (view, offset, value) => view.setUint16(offset, halves.get(Math.round(value * 100) / 100), true);
+  const decodedHalves = new Map([ [ 0, 0 ], [ 1, 1 ], [ 0.1, 0.0999755859375 ], [ 1.1, 1.099609375 ] ]);
+  const decodeHalf = (value) => decodedHalves.get(Math.round(value * 100) / 100);
+  // The largest distance a vertex of the triangle moves, from the stored values.
+  const positions = [ [ 0, 0, 0 ], [ 1, 0, 0 ], [ 0, 1, 0 ] ];
+  const expected = (decode) => Math.fround(Math.sqrt(Math.max(...positions.map((position) =>
+    position.reduce((sum, value) => sum + (decode(value + 0.1) - decode(value)) ** 2, 0)))));
+  const geometry = new TriGeometryRes();
+  for (const [ type, width, size, write, decode ] of [ [ 10, 3, 4, float32, Math.fround ], [ 21, 4, 2, float16, decodeHalf ] ])
+  {
+    const lod = {};
+    geometry._SetupGrannyMorphTables(lod, morphedTriangle(type, width, size, write, 0.1));
+    assert.deepEqual(lod.morphTargetDeformationAmounts, [ expected(decode) ]);
+  }
+});
