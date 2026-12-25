@@ -47,11 +47,7 @@ export const BLUELISTEVENT = Object.freeze({
  * or go and read the platform's own last error. Only `BEDEF` means "an error
  * with nothing more specific to say".
  *
- * THE VOCABULARY IS PORTED, THE MECHANISM IS NOT. `IBlueOS.SetError` refuses
- * here - error reporting is a real operating-system service with no consumer
- * in this runtime - but a shared enum belongs in `global/consts` whether or
- * not the verb that takes it is implemented, and declaring it is what makes
- * the refusal reviewable rather than a blank.
+ * `BlueOS.SetError` takes them (BlueOS.cpp:1145-1230).
  *
  * NEGATIVE ON PURPOSE. They share the space with HRESULT values, which is why
  * they are small negatives Carbon's error codes cannot collide with.

@@ -147,7 +147,6 @@ test("the half that is not ported refuses rather than answering wrongly", () =>
   const os = new BlueOS();
 
   // Inherited from IBlueOS, where compose.abstract installed the refusal.
-  assert.throws(() => os.SetError(-1), /IBlueOS\.SetError/u);
   assert.throws(() => os.Startup(0), /IBlueOS\.Startup/u);
 
   assert.ok(os instanceof IBlueOS, "a single displaced interface is ordinary extends");

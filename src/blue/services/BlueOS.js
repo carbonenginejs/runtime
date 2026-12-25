@@ -11,7 +11,8 @@ import { CcpDateTime } from "../CcpDateTime.js";
 import { BeTimer } from "#exposure/BeTimer";
 import { CcpStaticStatisticsEntry } from "../../global/statistics/CcpStaticStatisticsEntry.js";
 import { CcpStatisticsType_t } from "../../global/consts/ccpStatistics.js";
-import { GetLogCounter, SetLogCounter, LogType, CCP_LOG, CCP_LOGERR } from "#logging";
+import { GetLogCounter, SetLogCounter, LogType, CCP_LOG, CCP_LOGERR, CCP_LOGERR_CH, CCP_LOG_DEFINE_CHANNEL, formatMessage } from "#logging";
+import { BLUEERROR } from "#consts/blue";
 import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
 import { BlueStatistics, g_statistics } from "./BlueStatistics.js";
 
@@ -109,6 +110,23 @@ export class BlueOS extends IBlueOS
 
   /** `mTurnOffSetError`: quiets SetError for one report. */
   turnOffSetError = false;
+
+
+  /**
+   * `mErrorLog`: the errors SetError recorded, oldest first; each `{ error, source, description, timestamp, osError }`,
+   * as Carbon's `IBlueOS::Error` (IBlueOS.h:157-164).
+   *
+   * @type {Array<{error: number, source: object|null, description: string|null, timestamp: number, osError: number}>}
+   */
+  _errorLog = [];
+
+
+  /** The next error's timestamp: Carbon's function-static counter in SetError (BlueOS.cpp:1209-1210). */
+  static _errorCounter = 0;
+
+
+  /** `s_chErr`: the channel the error log is flushed to (BlueOS.cpp:51). */
+  static _errorChannel = CCP_LOG_DEFINE_CHANNEL("ERR");
 
 
   /** `mTimeAdjusted`: 0; obsolete (BlueOS.cpp:285). */
@@ -931,6 +949,110 @@ export class BlueOS extends IBlueOS
   CarbonIoManualWakeup(_manual)
   {
     return false;
+  }
+
+
+  /**
+   * `SetError` (BlueOS.cpp:1145-1230): records an error in the log and logs its message; `BEFLUSH` logs the whole
+   * log and clears it, `BECLEAR` clears it, and a log past 256 errors is flushed first.
+   *
+   * @adapted `BE32` records no platform error: JavaScript has no last error to read, so its `osError` stays 0
+   * @param {number} error A `BLUEERROR` value or an HRESULT.
+   * @param {object|null} reporter The reporting class's id, or null.
+   * @param {string|null} format A printf-style message, or null for none.
+   * @param {...*} args The message's arguments.
+   * @returns {void}
+   */
+  SetError(error, reporter, format, ...args)
+  {
+    if (this.turnOffSetError)
+    {
+      this.turnOffSetError = false;
+      return;
+    }
+
+    if (error === BLUEERROR.BEFLUSH)
+    {
+      const text = this.FormatError();
+      if (text.length) CCP_LOGERR_CH(BlueOS._errorChannel, "%s", text);
+    }
+    if (error === BLUEERROR.BEFLUSH || error === BLUEERROR.BECLEAR)
+    {
+      this._errorLog.length = 0;
+      return;
+    }
+
+    if (this._errorLog.length > 256)
+    {
+      CCP_LOGERR_CH(BlueOS._errorChannel, "Autoflushing blue error log:");
+      this.SetError(BLUEERROR.BEFLUSH, null, "");
+      this.SetError(BLUEERROR.BECLEAR, null, "");
+    }
+
+    const entry = { error, source: reporter, description: null, timestamp: BlueOS._errorCounter++, osError: 0 };
+    if (format !== null)
+    {
+      entry.description = formatMessage(format, args);
+      CCP_LOGERR("%s", entry.description);
+    }
+    this._errorLog.push(entry);
+  }
+
+
+  /**
+   * `GetError` (BlueOS.cpp:1233-1238): the logged error at an index, oldest first.
+   *
+   * @implemented
+   * @param {number} index Index into the error log, from 0.
+   * @returns {{error: number, source: object|null, description: string|null, timestamp: number, osError: number}|null}
+   *   The error, or null past the last.
+   */
+  GetError(index)
+  {
+    return index < this._errorLog.length ? this._errorLog[index] : null;
+  }
+
+
+  /**
+   * `FormatError` (BlueOS.cpp:1241-1332): the error log as text, newest first, each line its timestamp, its code,
+   * its source and its description, a description's later lines indented.
+   *
+   * @adapted returns the text, where Carbon allocates it into an out parameter; `BE32` prints no platform message
+   * @returns {string} The text; empty for an empty log.
+   */
+  FormatError()
+  {
+    if (this._errorLog.length === 0) return "";
+
+    let text = "\n";
+    for (let i = this._errorLog.length - 1; i >= 0; i--)
+    {
+      const entry = this._errorLog[i];
+      text += `${entry.timestamp} : `;
+      if (entry.error === BLUEERROR.BE32) text += `{${entry.osError}:}`;
+      else if (entry.error !== BLUEERROR.BEDEF) text += "[Unknown]";
+      if (entry.error !== BLUEERROR.BEDEF) text += " in ";
+      text += entry.source !== null ? `${entry.source.GetModule()}.${entry.source.GetName()}` : "in unknown source";
+
+      let description = entry.description;
+      if (description !== null) text += ": ";
+      while (description !== null && description.length)
+      {
+        const newline = description.indexOf("\n");
+        if (newline === -1)
+        {
+          text += description + "\n";
+          description = null;
+          continue;
+        }
+        let next = newline + 1;
+        while (description[next] === "\n" || description[next] === "\r" || description[next] === " ") ++next;
+        text += description.slice(0, newline);
+        if (next < description.length) text += "\n    ";
+        description = description.slice(next);
+      }
+    }
+    return text;
   }
 
 
