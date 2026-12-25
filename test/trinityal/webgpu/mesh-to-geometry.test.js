@@ -23,9 +23,27 @@ const DECL = [
   { usage: "TexCoord", usageIndex: 0, type: "Float32", elementCount: 2, offset: 24 }
 ];
 
+/**
+ * A realized allocation stand-in: a batch built from the LOD carries its buffer and stride, and the draw arguments
+ * add its start index (zero here, so the area arithmetic is all that shows).
+ * @param {string} buffer The buffer it lies in.
+ * @param {number} stride Bytes per element.
+ * @returns {object} The allocation.
+ */
+function Allocation(buffer, stride)
+{
+  return { GetBuffer: () => buffer, GetStride: () => stride, GetOffset: () => 0, GetStartIndex: () => 0 };
+}
+
 const LOD = {
   ib: { size: 36, stride: 2 },
   areas: [ { firstElement: 0, elementCount: 4 }, { firstElement: 4, elementCount: 2 } ],
+  // Made at the LOD's first batch (CreateLodAllocations); already made here.
+  allocationsValid: true,
+  reversedIndicesValid: true,
+  vertexAllocation: Allocation("vb", 32),
+  indexAllocation: Allocation("ib", 2),
+  reversedIndexAllocation: Allocation("ib", 2),
   // The LOD's mesh, with the handle a CMF mesh is given when its LOD's allocations are made: its declaration
   // translated to Carbon usage codes, then interned (CreateLodAllocations).
   mesh: { vertexDeclarationHandle: Tr2EffectStateManager.getVertexDeclarationHandle(CarbonVertexElements(DECL)) }
