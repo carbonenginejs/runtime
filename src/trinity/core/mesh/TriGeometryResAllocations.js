@@ -100,9 +100,9 @@ function ReversedIndices(bytes, format)
  * Makes a LOD's allocations in the shared buffer, once.
  *
  * The CMF source is the record's `originalLodIndex`, as Carbon's
- * CreateMeshesFromCMFFile reads it (TriGeometryRes.cpp:2326).
+ * CreateMeshesFromCMFFile reads it (TriGeometryRes.cpp:2392).
  *
- * @adapted made at the LOD's first batch, unwinding partial allocations on failure, where Carbon makes them at load.
+ * @adapted made at the LOD's first batch, so a LOD never drawn is never uploaded, unwinding partial allocations on failure, where Carbon makes every kept LOD's at load (TriGeometryRes.cpp:2377-2420).
  * @param {object} geometry The `TriGeometryRes`.
  * @param {number} meshIndex The mesh.
  * @param {TriGeometryResLodData} lod The LOD record the batch's area belongs to.
