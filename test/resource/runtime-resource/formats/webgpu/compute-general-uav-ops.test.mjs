@@ -14,7 +14,9 @@ import {
     fixtureWgsl,
     immAtomicAddFixture,
     signedTypedStoreFixture,
+    structuredSharedOffsetFixture,
     structuredUavLoadFixture,
+    structuredUavOffsetFixture,
     structuredUavStoreFixture
 } from "../../../../support/computeOpFixtures.js";
 import { CARBON_TYPED_VIEWS } from "../../../../../src/resource/formats/hlsl/core/carbonTypedViews.js";
@@ -64,6 +66,28 @@ test("store_structured into a structured UAV is dropped out of bounds", () =>
     assert.match(wgsl, /if \(store_index\d+ < \(arrayLength\(&u0\) \/ 2u\)\)/u);
     assert.match(wgsl, /u0\[\(store_index\d+ \* 2u\) \+ 0u\] = 0x00000007u;/u);
     assert.match(wgsl, /u0\[\(store_index\d+ \* 2u\) \+ 1u\] = 0x00000009u;/u);
+});
+
+test("a register byte offset into structured group-shared memory addresses it linearly, bounded by the whole g#", () =>
+{
+    // Offset 8 puts lane y past the 3-word stride but inside g0's 12 words.
+    const wgsl = fixtureWgsl(structuredSharedOffsetFixture(8));
+
+    // The store: each lane's linear word is checked against g0's 12 words, inside the structure-index check.
+    assert.match(wgsl, /let store_offset\d+: u32 = \(\(\w+\) >> 2u\);/u);
+    assert.match(wgsl, /if \(store_index\d+ < 4u\)/u);
+    assert.match(wgsl, /if \(\(store_index(\d+) \* 3u\) \+ store_offset\1 \+ 0u < 12u\)\s*\{\s*g0\[\(store_index\1 \* 3u\) \+ store_offset\1 \+ 0u\] = 0x00000007u;/u);
+    assert.match(wgsl, /if \(\(store_index(\d+) \* 3u\) \+ store_offset\1 \+ 1u < 12u\)\s*\{\s*g0\[\(store_index\1 \* 3u\) \+ store_offset\1 \+ 1u\] = 0x00000009u;/u);
+    // The load: the offset's word index joins the clamped word address; .y is word 1 past it.
+    assert.match(wgsl, /select\(0u, g0\[min\(\(\(0x00000001u\) \* 3u\) \+ \(\(\w+\) >> 2u\) \+ 1u, 12u - 1u\)\], 0x00000001u < \(12u \/ 3u\)\)/u);
+});
+
+test("a register byte offset into a structured UAV is bounded by the buffer's length", () =>
+{
+    const wgsl = fixtureWgsl(structuredUavOffsetFixture(4));
+
+    assert.match(wgsl, /if \(\(store_index(\d+) \* 3u\) \+ store_offset\1 \+ 0u < arrayLength\(&u0\)\)\s*\{\s*u0\[\(store_index\1 \* 3u\) \+ store_offset\1 \+ 0u\] = 0x00000007u;/u);
+    assert.match(wgsl, /select\(0u, u0\[min\(\(\(0x00000001u\) \* 3u\) \+ \(\(\w+\) >> 2u\) \+ 1u, arrayLength\(&u0\) - 1u\)\]/u);
 });
 
 test("store_uav_typed into a signed counter stores i32 and is dropped out of bounds", () =>

@@ -887,12 +887,13 @@ function splatScalar(code, count)
 }
 
 /**
- * `ld_structured` with one unmodified scalar address, an immediate DWORD byte
- * offset and a fixed resource. Every word fetch is clamped into the storage
- * array and selected to zero when the structure index is outside
- * `arrayLength / stride`, reproducing D3D's zero result without an invalid
- * access. Offset plus swizzle beyond the declared stride fails closed, so
- * D3D's undefined byte-offset overrun is never emitted.
+ * `ld_structured` with one unmodified scalar address, a DWORD byte offset
+ * (an immediate or one register lane) and a fixed resource. Every word fetch
+ * is clamped into the storage array and selected to zero when the structure
+ * index is outside `arrayLength / stride`, reproducing D3D's zero result
+ * without an invalid access. An immediate offset plus swizzle beyond the
+ * declared stride fails closed; a register offset addresses linearly,
+ * `stride * index + offset`.
  */
 function structuredLoadExpression(program, instruction, write, type, inputs, bindings)
 {
@@ -911,13 +912,9 @@ function structuredLoadExpression(program, instruction, write, type, inputs, bin
         throw new Error(`WGSL fragment structured load ${instruction.index} requires one unmodified scalar address`);
     }
     const address = operandExpression(program, instruction, 1, write.mask, 1, "uint32", inputs, bindings);
-    const byteOffsetOperand = instruction.operands[2];
-    const byteOffset = scalarImmediate(byteOffsetOperand);
-    if ((byteOffsetOperand.modifierName || "none") !== "none"
-        || !Number.isInteger(byteOffset) || byteOffset % 4 !== 0)
-    {
-        throw new Error(`WGSL fragment structured load ${instruction.index} requires an immediate DWORD byte offset`);
-    }
+    // D3D requires a DWORD-aligned offset and leaves a misaligned read
+    // undefined (D3D11.3 functional spec, section 7.13).
+    const offset = rawWordBase(program, instruction, 2, inputs, bindings);
     let resource;
     let strideBytes;
     let symbol;
@@ -949,7 +946,7 @@ function structuredLoadExpression(program, instruction, write, type, inputs, bin
         wordCount = `arrayLength(&${symbol})`;
     }
     const strideWords = strideBytes / 4;
-    const firstWord = byteOffset / 4;
+    const firstWord = offset.word === undefined ? 0 : offset.word;
     const addressInRange = `${address} < (${wordCount} / ${strideWords}u)`;
     const swizzle = rawSelectedComponents(resource, write.mask, count);
     const selected = swizzle.map((component) =>
@@ -960,7 +957,9 @@ function structuredLoadExpression(program, instruction, write, type, inputs, bin
         {
             throw new Error(`WGSL fragment structured load ${instruction.index} exceeds its ${strideBytes}-byte stride`);
         }
-        const wordAddress = `((${address}) * ${strideWords}u) + ${word}u`;
+        const wordAddress = offset.word === undefined
+            ? `((${address}) * ${strideWords}u) + ${offset.code} + ${word}u`
+            : `((${address}) * ${strideWords}u) + ${word}u`;
         const safeWordAddress = `min(${wordAddress}, ${wordCount} - 1u)`;
         return `select(0u, ${symbol}[${safeWordAddress}], ${addressInRange})`;
     });
@@ -1697,20 +1696,20 @@ function rawWordBase(program, instruction, operandIndex, inputs, bindings)
     const operand = instruction.operands[operandIndex];
     if ((operand.modifierName || "none") !== "none")
     {
-        throw new Error(`WGSL raw group-shared instruction ${instruction.index} requires an unmodified byte address`);
+        throw new Error(`WGSL instruction ${instruction.index} requires an unmodified byte address`);
     }
     if (operand.typeName === "immediate32")
     {
         const bytes = scalarImmediate(operand);
         if (!Number.isInteger(bytes) || bytes % 4 !== 0)
         {
-            throw new Error(`WGSL raw group-shared instruction ${instruction.index} requires a DWORD-aligned byte address`);
+            throw new Error(`WGSL instruction ${instruction.index} requires a DWORD-aligned byte address`);
         }
         return { word: bytes / 4 };
     }
     if (!COMPONENTS.includes(operand.selected))
     {
-        throw new Error(`WGSL raw group-shared instruction ${instruction.index} requires one scalar byte address`);
+        throw new Error(`WGSL instruction ${instruction.index} requires one scalar byte address`);
     }
     return { code: `((${operandExpression(program, instruction, operandIndex, "x", 1, "uint32", inputs, bindings)}) >> 2u)` };
 }
@@ -1867,8 +1866,9 @@ function lowerGroupSharedAtomic(program, instruction, inputs, bindings)
  * `store_structured` into group-shared memory or a structured UAV: one u32
  * word per written lane, the value's bits unchanged. The whole store is skipped
  * when the structure index is out of range: D3D drops an out-of-bounds UAV
- * write, and leaves an out-of-range group-shared one undefined. An offset plus
- * lane beyond the stride fails closed.
+ * write, and leaves an out-of-range group-shared one undefined. An immediate
+ * offset plus lane beyond the stride fails closed; with a register offset each
+ * lane is written while its linear word lies inside the whole target.
  */
 function lowerStructuredStore(program, instruction, inputs, bindings)
 {
@@ -1881,33 +1881,60 @@ function lowerStructuredStore(program, instruction, inputs, bindings)
     const shared = target.typeName === "uav"
         ? structuredUavTarget(instruction, bindings)
         : groupSharedMemory(program, target.registerIndex, instruction);
-    const byteOffset = scalarImmediate(instruction.operands[2]);
-    if (!Number.isInteger(byteOffset) || byteOffset % 4 !== 0)
-    {
-        throw new Error(`WGSL store_structured instruction ${instruction.index} requires an immediate DWORD byte offset`);
-    }
+    const offset = rawWordBase(program, instruction, 2, inputs, bindings);
     const strideWords = shared.strideBytes / 4;
     const mask = target.mask || "x";
     const name = `store_index${instruction.index}`;
+    const offsetName = `store_offset${instruction.index}`;
+    const located = { instructionIndex: instruction.index, dxbcOffset: instruction.dxbcOffset };
     const writes = Array.from(mask).map((component, laneIndex) =>
     {
-        const word = (byteOffset / 4) + COMPONENTS.indexOf(component);
+        const code = operandLaneExpression(program, instruction, 3, mask, laneIndex, "uint32", inputs, bindings, true);
+        if (offset.word === undefined)
+        {
+            // A register byte offset addresses linearly, stride * index +
+            // offset, and a lane is written while that word lies inside the
+            // whole target, as D3D bounds a g# access (D3D11.3 functional spec,
+            // sections 22.4.12 and 22.4.13); past a UAV's end the write drops.
+            const word = `(${name} * ${strideWords}u) + ${offsetName} + ${COMPONENTS.indexOf(component)}u`;
+            const targetWords = shared.wordCount === undefined ? `${shared.elementCount}u` : shared.wordCount;
+            return {
+                kind: "if",
+                ...located,
+                condition: { code: `${word} < ${targetWords}`, type: "bool" },
+                statements: [ {
+                    kind: "value-assignment",
+                    ...located,
+                    name: `${shared.name}[${word}]`,
+                    expression: { code, type: "u32" }
+                } ]
+            };
+        }
+        const word = offset.word + COMPONENTS.indexOf(component);
         if (word >= strideWords)
         {
             throw new Error(`WGSL store_structured instruction ${instruction.index} exceeds its ${shared.strideBytes}-byte stride`);
         }
         return {
             kind: "value-assignment",
-            instructionIndex: instruction.index,
-            dxbcOffset: instruction.dxbcOffset,
+            ...located,
             name: `${shared.name}[(${name} * ${strideWords}u) + ${word}u]`,
-            expression: {
-                code: operandLaneExpression(program, instruction, 3, mask, laneIndex, "uint32", inputs, bindings, true),
-                type: "u32"
-            }
+            expression: { code, type: "u32" }
         };
     });
+    const offsetStatement = offset.word === undefined
+        ? [ {
+            // D3D requires a DWORD-aligned offset; a misaligned write leaves
+            // the target undefined (D3D11.3 functional spec, section 7.13).
+            kind: "let",
+            name: offsetName,
+            type: "u32",
+            ...located,
+            expression: { code: offset.code, type: "u32" }
+        } ]
+        : [];
     return [
+        ...offsetStatement,
         {
             kind: "let",
             name,

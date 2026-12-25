@@ -150,6 +150,53 @@ export function structuredUavLoadFixture(index)
         ]);
 }
 
+const structuredShared = (registerIndex, structureStride, structureCount) => declaration("dcl_thread_group_shared_memory_structured", {
+    registerIndex,
+    structureStride,
+    structureCount
+}, register("thread_group_shared_memory", registerIndex, { componentCount: 0 }));
+
+/**
+ * Structured group-shared g0 (stride 12, 4 structures) at a byte offset held in
+ * r0.y, as the SSAO blur passes address it: `mov r0.y, l(offset)`,
+ * `store_structured g0.xy, l(1), r0.y, l(7, 9, 0, 0)`,
+ * `ld_structured r0.x, l(1), r0.y, g0.yxxx`, then r0.x into u1[0].
+ *
+ * @param {number} byteOffset The byte offset r0.y holds.
+ * @returns {object} The fixture.
+ */
+export function structuredSharedOffsetFixture(byteOffset)
+{
+    const shared = (options = {}) => register("thread_group_shared_memory", 0, { componentCount: 0, ...options });
+    return program(
+        () => [ structuredShared(0, 12, 4), structuredUav(1, 4) ],
+        () => [
+            op("mov", [ register("temp", 0, { mask: "y" }), immediate([ byteOffset ]) ]),
+            op("store_structured", [ shared({ mask: "xy" }), immediate([ 1 ]), register("temp", 0, { selected: "y" }), immediate([ 7, 9, 0, 0 ]) ]),
+            op("ld_structured", [ register("temp", 0, { mask: "x" }), immediate([ 1 ]), register("temp", 0, { selected: "y" }), shared({ swizzle: "yxxx" }) ]),
+            publish()
+        ]);
+}
+
+/**
+ * The same accesses on structured u0 (stride 12) at a byte offset held in r0.y,
+ * then r0.x into u1[0].
+ *
+ * @param {number} byteOffset The byte offset r0.y holds.
+ * @returns {object} The fixture.
+ */
+export function structuredUavOffsetFixture(byteOffset)
+{
+    return program(
+        () => [ structuredUav(0, 12), structuredUav(1, 4) ],
+        () => [
+            op("mov", [ register("temp", 0, { mask: "y" }), immediate([ byteOffset ]) ]),
+            op("store_structured", [ register("uav", 0, { mask: "xy" }), immediate([ 1 ]), register("temp", 0, { selected: "y" }), immediate([ 7, 9, 0, 0 ]) ]),
+            op("ld_structured", [ register("temp", 0, { mask: "x" }), immediate([ 1 ]), register("temp", 0, { selected: "y" }), register("uav", 0, { swizzle: "yxxx" }) ]),
+            publish()
+        ]);
+}
+
 /** `store_structured u0.xy, l(index), l(0), l(7, 9, 0, 0)` into structured u0 (stride 8). */
 export function structuredUavStoreFixture(index)
 {
