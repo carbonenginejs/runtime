@@ -1129,7 +1129,7 @@ export class Tr2GrannyAnimationLayer
    * named "root".
    *
    * @adapted the tracks are stored on the request, which stands in for the player Carbon keys m_morphTracks by, so they go with it; a request whose clip is found after the play (the queued play, ConsumeAnimationQueue cpp:152-167) registers then.
-   * @adapted each curve is decoded once, through the owner's cache, and a Granny track whose curve does not decode is not registered, as the closed SDK's evaluator is not here to read it.
+   * @adapted the tracks are built once per clip and kept on its file record (CjsGrannyCurves.getClipRecord), shared by every request and animation playing it, each curve decoded once there; a Granny track whose curve does not decode is not registered, as the closed SDK's evaluator is not here to read it.
    * @param {import("./Tr2GrannyAnimation.js").Tr2GrannyAnimation} grannyAnimation The owning animation.
    * @param {object} request The queue request whose clip was found.
    * @returns {void}
@@ -1137,8 +1137,14 @@ export class Tr2GrannyAnimationLayer
    */
   _RegisterMorphTracks(grannyAnimation, request)
   {
-    const animation = request.animation;
-    const tracks = [];
+    const animation = request.animation, record = CjsGrannyCurves.getClipRecord(animation);
+    let tracks = record.morphTracks.get(animation);
+    if (tracks !== undefined)
+    {
+      request.morphTracks = tracks;
+      return;
+    }
+    tracks = []; // alloc: once per clip.
 
     if (grannyAnimation.IsUsingCMF())
     {
@@ -1147,7 +1153,7 @@ export class Tr2GrannyAnimationLayer
         const channel = animation.channels[index];
         if (channel.targetType !== "MorphTarget") continue;
 
-        const cmfCurve = grannyAnimation._decodeMorphCurve(animation.curves[channel.curveIndex], true);
+        const cmfCurve = CjsGrannyCurves.getDecodedCurve(record, animation.curves[channel.curveIndex], true);
         tracks.push({ name: channel.target, cmfCurve, grannyCurve: null });
       }
     }
@@ -1164,13 +1170,14 @@ export class Tr2GrannyAnimationLayer
           const track = vectorTracks[trackIndex];
           if (track.dimension !== 1) continue;
 
-          const grannyCurve = grannyAnimation._decodeMorphCurve(track.valueCurve, false);
+          const grannyCurve = CjsGrannyCurves.getDecodedCurve(record, track.valueCurve, false);
           if (grannyCurve) tracks.push({ name: track.name, cmfCurve: null, grannyCurve });
         }
         break;
       }
     }
 
+    record.morphTracks.set(animation, tracks);
     request.morphTracks = tracks;
   }
 

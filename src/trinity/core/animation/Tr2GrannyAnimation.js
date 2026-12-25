@@ -337,8 +337,6 @@ export class Tr2GrannyAnimation extends IInitialize
   /** @carbon */
   _morphAnimations = new Map();
 
-  _morphCurveCache = new WeakMap();
-
   /**
    * Carbon m_paused (Tr2GrannyAnimation.h:238).
    *
@@ -738,7 +736,6 @@ export class Tr2GrannyAnimation extends IInitialize
     this._tmpPose.length = 0;
     this._poseModifierView = null;
     this._curveCache = new WeakMap();
-    this._morphCurveCache = new WeakMap();
     this._morphAnimations.clear();
     this.boneOffset.ClearRigBindings();
   }
@@ -957,7 +954,6 @@ export class Tr2GrannyAnimation extends IInitialize
     this._boneBounds.length = 0;
     this._meshBoneIndices.length = 0;
     this._curveCache = new WeakMap();
-    this._morphCurveCache = new WeakMap();
     this._morphAnimations.clear();
     this.boneOffset.ClearRigBindings();
     if (this.IsUsingCMF())
@@ -3009,25 +3005,6 @@ export class Tr2GrannyAnimation extends IInitialize
   }
 
   /**
-   * Decodes one morph track's curve once, for Tr2GrannyAnimationLayer._RegisterMorphTracks: a CMF animation curve
-   * through the cmf curve decoder, a Granny value curve through the Granny one (null when it does not decode).
-   *
-   * @param {object} curve A CMF AnimationCurve or a Granny vector track's value curve.
-   * @param {boolean} cmf Whether the curve is a CMF one.
-   * @returns {?object} The decoded curve.
-   */
-  _decodeMorphCurve(curve, cmf)
-  {
-    let decoded = this._morphCurveCache.get(curve);
-    if (decoded === undefined)
-    {
-      decoded = cmf ? CjsCmfFormat.decodeAnimationCurve(curve) : CjsGrannyCurves.decodeGrannyCurve(curve, 1);
-      this._morphCurveCache.set(curve, decoded);
-    }
-    return decoded;
-  }
-
-  /**
    * Carbon: cmf::AnimationPlayer::SampleAtLocalTime (mesh/src/cmf/animation.cpp:750-767)
    *
    * Writes the clip's position, rotation and scale curves at a local time into the pose, by bone index. Only the
@@ -3128,8 +3105,9 @@ export class Tr2GrannyAnimation extends IInitialize
   }
 
   /**
-   * Decodes and caches a CMF animation's bone curves: one record per animated bone,
-   * `{ boneIndex, position?, orientation?, scaleShear? }`, in first-channel order.
+   * Resolves a CMF animation's bone curves to the rig: one record per animated bone,
+   * `{ boneIndex, position?, orientation?, scaleShear? }`, in first-channel order, each curve decoded once on the clip's
+   * file record (`CjsGrannyCurves.getDecodedCurve`).
    *
    * @param {object} animation The CMF animation.
    * @returns {Array<object>} The per-bone curve records, cached per animation.
@@ -3139,7 +3117,7 @@ export class Tr2GrannyAnimation extends IInitialize
     let channels = this._curveCache.get(animation);
     if (!channels)
     {
-      const byBone = new Map();
+      const byBone = new Map(), record = CjsGrannyCurves.getClipRecord(animation);
       for (const channel of animation.channels)
       {
         const slot = CMF_CHANNEL_SLOTS[channel.targetType];
@@ -3149,7 +3127,7 @@ export class Tr2GrannyAnimation extends IInitialize
           continue;
         }
         if (!byBone.has(boneIndex)) byBone.set(boneIndex, { boneIndex });
-        byBone.get(boneIndex)[slot] = CjsCmfFormat.decodeAnimationCurve(animation.curves[channel.curveIndex]);
+        byBone.get(boneIndex)[slot] = CjsGrannyCurves.getDecodedCurve(record, animation.curves[channel.curveIndex], true);
       }
       channels = Array.from(byBone.values());
       this._curveCache.set(animation, channels);

@@ -2,6 +2,7 @@ import { num } from "#math/num";
 import { quat } from "#math/quat";
 import { meta } from "#schema";
 import { CjsGr2Format } from "#resource/formats/gr2";
+import { CjsCmfFormat } from "#resource/formats/cmf";
 
 const { decodeCurve, sampleDecodedCurve, sampleDecodedCurveAtKnot, findKnotIndexFrom } = CjsGr2Format.curves;
 
@@ -16,6 +17,9 @@ const SAMPLE_CURVE = { keyframed: false };
  * @property {number} tolerance The curve tolerance its tracks compile with, in millimetres at 1 m from the joint: its
  *   TriGrannyRes's `?tolerance=N` (TriGrannyRes._DoLoad), else 0.
  * @property {WeakMap<object, object>} tracks Each transform track's compiled curves, by the track (getCompiledTrack).
+ * @property {WeakMap<object, ?object>} curves Each morph or CMF bone curve decoded, by the curve (getDecodedCurve).
+ * @property {WeakMap<object, Array<object>>} morphTracks Each clip's morph tracks, by the clip
+ *   (Tr2GrannyAnimationLayer._RegisterMorphTracks).
  * @property {WeakMap<object, WeakMap<object, CjsGrannyRigEntry>>} rigs What an animation derives from a clip on a rig,
  *   by the clip, then the rig's decoded model (getRigEntry).
  */
@@ -314,8 +318,9 @@ export class CjsGrannyCurves
   /**
    * Ours: a decoded file's record of derived animation data, made on its first request, which files each of its clips
    * under it (getClipRecord). It holds the curve tolerance its tracks compile with (0 until its TriGrannyRes sets its
-   * `?tolerance=N` as its load finishes), each track's compiled curves (getCompiledTrack), and what an animation derives
-   * from each clip on each rig (getRigEntry). Every source of clips has the decoded file, so one record serves them all,
+   * `?tolerance=N` as its load finishes), each track's compiled curves (getCompiledTrack), each morph or CMF bone curve
+   * decoded (getDecodedCurve), each clip's morph tracks, and what an animation derives from each clip on each rig
+   * (getRigEntry). Every source of clips has the decoded file, so one record serves them all,
    * and every animation playing the file reads it; a reload brings a new file and a new record.
    *
    * @param {object} file A decoded gr2 read or CMF data.
@@ -326,7 +331,7 @@ export class CjsGrannyCurves
     let record = FILE_RECORDS.get(file);
     if (record === undefined)
     {
-      record = { tolerance: 0, tracks: new WeakMap(), rigs: new WeakMap() }; // alloc: once per file.
+      record = { tolerance: 0, tracks: new WeakMap(), curves: new WeakMap(), morphTracks: new WeakMap(), rigs: new WeakMap() }; // alloc: once per file.
       FILE_RECORDS.set(file, record);
       const animations = CjsGrannyCurves.getAnimations(file);
       for (let i = 0; i < animations.length; i++) CLIP_RECORDS.set(animations[i], record);
@@ -361,6 +366,26 @@ export class CjsGrannyCurves
       record.tracks.set(track, compiled);
     }
     return compiled;
+  }
+
+  /**
+   * Ours: a morph or CMF bone curve of a file decoded once and kept on its record: a CMF curve through the cmf curve
+   * decoder, a Granny value curve through the Granny one as one dimension (null when it does not decode).
+   *
+   * @param {CjsGrannyFileRecord} record The record of the file the curve belongs to.
+   * @param {object} curve A CMF AnimationCurve or a Granny value curve.
+   * @param {boolean} cmf Whether the curve is a CMF one.
+   * @returns {?object} The decoded curve.
+   */
+  static getDecodedCurve(record, curve, cmf)
+  {
+    let decoded = record.curves.get(curve);
+    if (decoded === undefined)
+    {
+      decoded = cmf ? CjsCmfFormat.decodeAnimationCurve(curve) : CjsGrannyCurves.decodeGrannyCurve(curve, 1);
+      record.curves.set(curve, decoded);
+    }
+    return decoded;
   }
 
   /**

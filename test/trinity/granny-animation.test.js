@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Tr2GrannyAnimation } from "../../npm/dist/trinity/core/animation/Tr2GrannyAnimation.js";
+import { CjsGrannyCurves } from "../../npm/dist/trinity/curves/track/CjsGrannyCurves.js";
 import { GrannyBoneOffset } from "../../npm/dist/trinity/core/index.js";
 import { MarkerTag } from "../support/markerTags.js";
 import { blue, BlueResMan } from "../../npm/dist/blue/index.js";
@@ -193,6 +194,28 @@ test("Tr2GrannyAnimation builds and samples browser bone matrices", () =>
 });
 
 
+test("animations on one file share each clip's morph tracks and decoded curves, from the file's record", () =>
+{
+  const data = createResource();
+  const play = () =>
+  {
+    const animation = new Tr2GrannyAnimation();
+    animation.model_ = "Ship";
+    animation.SetGrannyResource(data);
+    animation.PlayAnimation("Move", true, 0, 0, 1, false);
+    animation.Update(1);
+    return animation;
+  };
+  const first = play(), second = play();
+
+  const tracks = first.GetAnimationLayer(null).queue[0].morphTracks;
+  assert.deepEqual(tracks.map(track => track.name), [ "Smile" ]);
+  assert.equal(second.GetAnimationLayer(null).queue[0].morphTracks, tracks, "one list for every play of the clip");
+  assert.equal(CjsGrannyCurves.getClipRecord(data.animations[0]).morphTracks.get(data.animations[0]), tracks, "kept on the file's record");
+  assert.ok(Math.abs(second.GetMorphAnimations().get("Smile") - 0.5) < 1e-6, "and sampled as before");
+});
+
+
 test("Tr2GrannyAnimation applies post-sample bone offsets before world composition", () =>
 {
   const animation = new Tr2GrannyAnimation();
@@ -280,6 +303,19 @@ test("a CMF rig registers its clip's MorphTarget channels at play and samples th
   animation.ClearAnimations();
   animation.Update(0);
   assert.equal(animation.GetMorphAnimations().size, 0);
+});
+
+
+test("a CMF clip's curves are decoded once on its file's record, for every animation on the file", () =>
+{
+  const first = cmfRig([ cmfMorphClip("A", "Brow", 0.5) ]);
+  const second = new Tr2GrannyAnimation();
+  second.SetSharedGeometryRes(first._geometryRes);
+  first.PlayAnimation("A", true, 0, 0, 1, false);
+  second.PlayAnimation("A", true, 0, 0, 1, false);
+
+  const curve = first.GetAnimationLayer(null).queue[0].morphTracks[0].cmfCurve;
+  assert.equal(second.GetAnimationLayer(null).queue[0].morphTracks[0].cmfCurve, curve, "one decode for both");
 });
 
 
