@@ -2,7 +2,7 @@ import { CjsCharacterTextureRoles } from "../data/CjsCharacterTextureRoles.js";
 
 /**
  * Resolves the existing naked-body foundation contract from the sex-owned library's materialized records.
- * Character foundation composition is the approved character extension; this reads no live catalogue or source index.
+ * Character foundation composition is ours, not Carbon's; this reads no live catalogue or source index.
  * The result is computed data, never persisted configuration.
  */
 export class CjsAvatarNextFoundation

@@ -237,7 +237,7 @@ test("real tools-core content: unloaded listing, concurrent item build, source v
     assert.equal(a.variation, source.variation.toLowerCase());
     assert.ok([...counts.values()].every(count => count === 1));
     assert.ok(![...counts.keys()].some(path => path.endsWith(".fsdbinary")));
-    // Eagerly materialize a bounded real-content listing; the full corpus belongs to the coordinator.
+    // Eagerly materialize a bounded real-content listing; the whole corpus runs with the corpus proofs, not here.
     for (const owner of [library.female, library.male])
       for (const value of Object.values(owner))
         if (blue.classes.DynamicCast(value, classes.CjsAvatarNextPartData) !== null)

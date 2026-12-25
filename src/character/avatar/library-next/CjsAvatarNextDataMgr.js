@@ -12,7 +12,7 @@ const sourceLoaders = new WeakMap();
 /**
  * Loads and holds the character library; only this owner requests its source files from resMan.
  * Modelled on: EveSOFDataMgr (trinity/trinity/Eve/SpaceObjectFactory/EveSOFDataMgr.cpp:514-611)
- * The browser uses promises; the approved character source cache shares each file request until SetData.
+ * The browser uses promises; the character source cache shares each file request until SetData.
  * It is an `IRoot`, as `EveSOFDataMgr` is (`EveSOFDataMgr.h:16-17`). It declares no members.
  */
 @meta.define({

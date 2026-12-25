@@ -74,7 +74,7 @@ import { CjsDataVector4 } from "../../../global/data/CjsDataVector4.js";
 import { CjsDataDouble } from "../../../global/data/CjsDataDouble.js";
 
 /**
- * Turns indexed character sources into the approved catalogue, without requesting files itself.
+ * Turns indexed character sources into the character catalogue, without requesting files itself.
  * Modelled on: EveSOFDataMgr::SetData (trinity/trinity/Eve/SpaceObjectFactory/EveSOFDataMgr.cpp:514-588)
  * Character YAML decoding stays in CjsCharacterObjectBuilder; the manager owns every resMan request.
  */
