@@ -82,25 +82,23 @@ export class CjsImageFormat extends CjsFormat
    * image format's `readBitmapAsync`, from a worker or this thread - as the
    * canonical mutable image object.
    *
-   * Format results can be shared by the manager's decoded cache. Copy storage
-   * into this resource's bitmap so later image mutations cannot modify another
-   * resource or the retained decode. This copies bytes; it does not decode again.
+   * The bitmap keeps the packet's data as its storage, as Carbon's loader decodes into the texture's own bitmap;
+   * nothing is copied. A consumer that needs a bitmap of its own runs it through the texture pipeline, whose Load
+   * step copies its input (Tr2TexturePipelineStepLoad.cpp:14-30).
    *
    * @param {object} packet Plain bitmap packet: description and data. Its metadata is not the bitmap's, as Carbon's
    *   HostBitmap holds none; `readMetadata` copies it into the reader's Metadata.
-   * @returns {HostBitmap} Independently owned bitmap with native class identity.
+   * @returns {HostBitmap} Bitmap holding the packet's data, with native class identity.
    */
   static createBitmap(packet)
   {
     const bitmap = new HostBitmap();
     const d = packet.description;
     if (!(packet.data instanceof Uint8Array)
-      || !bitmap.CreateFromBitmapDimensions(BitmapDimensions.create__AllFields(d.type, d.format, d.width, d.height, d.depth, d.mipCount, d.arraySize))
-      || bitmap.GetRawDataSize() !== packet.data.byteLength)
+      || !bitmap.CreateFromBitmapData(BitmapDimensions.create__AllFields(d.type, d.format, d.width, d.height, d.depth, d.mipCount, d.arraySize), packet.data))
     {
       throw new TypeError("Invalid bitmap payload.");
     }
-    bitmap.GetRawData().set(packet.data);
     return bitmap;
   }
 

@@ -401,6 +401,25 @@ export class HostBitmap extends BitmapDimensions
   }
 
   /**
+   * Take a description and the bytes already decoded for it, keeping the bytes as the bitmap's storage.
+   *
+   * Ours: Carbon's loader decodes straight into the texture's own bitmap (`ImageIO::ReadImage` into
+   * `m_loadedBitmap`, TriTextureRes.cpp:606-611). A worker decode cannot write into this thread's buffer: its
+   * bytes arrive transferred, so the bitmap takes them instead of allocating and copying.
+   *
+   * @param {BitmapDimensions} dimensions Description to copy.
+   * @param {Uint8Array} data Bytes for the whole description; the bitmap keeps this array.
+   * @returns {boolean} Whether it was created.
+   */
+  CreateFromBitmapData(dimensions, data)
+  {
+    if (data.length !== GetDataSize(dimensions)) return false;
+
+    this._data = data;
+    return this.CreateFromBitmapDimensions(dimensions);
+  }
+
+  /**
    * Whether the bitmap holds data (HostBitmap.cpp:230-233).
    *
    * @implemented

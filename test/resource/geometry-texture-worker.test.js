@@ -117,10 +117,11 @@ test("DDS worker preserves native BC cube and short-file output and resource bit
     assert.ok(BeClasses.DynamicCast(texture.GetBitmap(),HostBitmap));
     assert.ok(BeClasses.DynamicCast(image.GetBitmap(),HostBitmap));
     assert.equal(image.GetBitmap().GetArraySize(),options.cube ? 6 : 1);
-    assert.deepEqual(image.GetBitmap().GetRawData(),packet.data);
-    image.GetBitmap().GetRawData()[0] ^= 255;
-    assert.deepEqual(texture.GetBitmap().GetRawData(),packet.data,"mutable image does not corrupt texture or cached decode");
+    assert.equal(texture.GetBitmap().GetRawData(),packet.data,"the bitmap keeps the packet's data without copying it");
+    assert.equal(image.GetBitmap().GetRawData(),packet.data);
   }
+  const packet = CjsDdsFormat.read(ddsBytes(),{emit:"bitmap"});
+  assert.throws(()=>CjsImageFormat.createBitmap({description:packet.description,data:packet.data.subarray(1)}),/Invalid bitmap payload/);
 });
 
 test("DDS texture and image routes execute in the worker", async t =>
@@ -181,8 +182,7 @@ test("DDS loader honors the selected source and explicit shared decode policy", 
   assert.equal(reads, 1);
   assert.equal(messages.filter(x => x.operation === "format.read").length, 1);
   assert.notEqual(texture.GetBitmap(), image.GetBitmap());
-  image.GetBitmap().GetRawData()[0] = 0;
-  assert.equal(texture.GetBitmap().GetRawData()[0], 73);
+  assert.equal(texture.GetBitmap().GetRawData(), image.GetBitmap().GetRawData(), "a shared decode shares its bytes");
 });
 
 test("worker failure, disabled loading and unsupported outputs retain the existing fallback contract", async t =>
