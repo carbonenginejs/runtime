@@ -311,6 +311,11 @@ test("What JavaScript cannot serve throws, naming why", () =>
   for (const call of [ () => wrap.Lock(), () => wrap.PyHash(), () => wrap.MapMember(0), () => wrap.BinaryFunc(0, null, "+"),
     () => wrap.PySeqSubscript(0), () => BlueWrapper.initPyType(), () => BlueWrapper.getWrapperList() ])
     assert.throws(call);
+
+  // The six type-object initializers (BluePyWrap.cpp:1790-1926).
+  for (const name of [ "initializeStandardTypeObject", "initializeNumericTypeObject", "initializeDictTypeObject",
+    "initializeListTypeObject", "initializeStructureListTypeObject", "initializeTypeObjectCommon" ])
+    assert.throws(() => BlueWrapper[name](null, "x"), new RegExp(`BlueWrapper.${name}: JavaScript has no Python type object`));
 });
 
 test("wrapper creation retains state identity and calls setup only for the first wrapper", t =>

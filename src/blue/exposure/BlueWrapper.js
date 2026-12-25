@@ -172,9 +172,7 @@ export class BlueWrapper
   }
 
   /**
-   * `InitializeStandardTypeObject`, `InitializeTypeObjectCommon`, `InitializeNumericTypeObject`,
-   * `InitializeDictTypeObject`, `InitializeListTypeObject` and `InitializeStructureListTypeObject`
-   * (BluePyWrap.cpp:1790-1939): fill in a Python type object's slots.
+   * `InitializeStandardTypeObject` (BluePyWrap.cpp:1790-1794): fills in a standard Python type object's slots.
    *
    * @notSupported JavaScript has no Python type object; each protocol is a method here.
    * @param {*} _pyType The type object.
@@ -184,6 +182,71 @@ export class BlueWrapper
   static initializeStandardTypeObject(_pyType, _name)
   {
     throw new TypeError("BlueWrapper.initializeStandardTypeObject: JavaScript has no Python type object.");
+  }
+
+  /**
+   * `InitializeNumericTypeObject` (BluePyWrap.cpp:1796-1841): fills in a Python type object's numeric slots.
+   *
+   * @notSupported JavaScript has no Python type object; each protocol is a method here.
+   * @param {*} _pyType The type object.
+   * @param {string} _name Its name.
+   * @returns {never}
+   */
+  static initializeNumericTypeObject(_pyType, _name)
+  {
+    throw new TypeError("BlueWrapper.initializeNumericTypeObject: JavaScript has no Python type object.");
+  }
+
+  /**
+   * `InitializeDictTypeObject` (BluePyWrap.cpp:1843-1868): fills in a Python type object's mapping slots.
+   *
+   * @notSupported JavaScript has no Python type object; each protocol is a method here.
+   * @param {*} _pyType The type object.
+   * @param {string} _name Its name.
+   * @returns {never}
+   */
+  static initializeDictTypeObject(_pyType, _name)
+  {
+    throw new TypeError("BlueWrapper.initializeDictTypeObject: JavaScript has no Python type object.");
+  }
+
+  /**
+   * `InitializeListTypeObject` (BluePyWrap.cpp:1870-1896): fills in a Python type object's sequence slots.
+   *
+   * @notSupported JavaScript has no Python type object; each protocol is a method here.
+   * @param {*} _pyType The type object.
+   * @param {string} _name Its name.
+   * @returns {never}
+   */
+  static initializeListTypeObject(_pyType, _name)
+  {
+    throw new TypeError("BlueWrapper.initializeListTypeObject: JavaScript has no Python type object.");
+  }
+
+  /**
+   * `InitializeStructureListTypeObject` (BluePyWrap.cpp:1898-1916): fills in a structure list's Python type object slots.
+   *
+   * @notSupported JavaScript has no Python type object; each protocol is a method here.
+   * @param {*} _pyType The type object.
+   * @param {string} _name Its name.
+   * @returns {never}
+   */
+  static initializeStructureListTypeObject(_pyType, _name)
+  {
+    throw new TypeError("BlueWrapper.initializeStructureListTypeObject: JavaScript has no Python type object.");
+  }
+
+  /**
+   * `InitializeTypeObjectCommon` (BluePyWrap.cpp:1918-1926): fills in the slots every Python type object of a wrapper shares.
+   *
+   * @notSupported JavaScript has no Python type object; each protocol is a method here.
+   * @param {*} _pyType The type object.
+   * @param {string} _name Its name.
+   * @returns {never}
+   */
+  static initializeTypeObjectCommon(_pyType, _name)
+  {
+    throw new TypeError("BlueWrapper.initializeTypeObjectCommon: JavaScript has no Python type object.");
   }
 
   /**

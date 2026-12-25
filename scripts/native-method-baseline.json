@@ -123,11 +123,6 @@
   "BlueWrapper": [
     "FlushWrappers",
     "Hash",
-    "InitializeDictTypeObject",
-    "InitializeListTypeObject",
-    "InitializeNumericTypeObject",
-    "InitializeStructureListTypeObject",
-    "InitializeTypeObjectCommon",
     "ReturnWrapper",
     "_"
   ],
