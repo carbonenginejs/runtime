@@ -379,6 +379,14 @@ export class GraphUpdater
   static _valueRows = new WeakMap();
 
   /**
+   * Ours: the names in each persisted rows list `_CheckMemberKeys` checks a record's keys against, made on its first
+   * ask. A class change makes new lists, which are new keys, so a set made before it is never read.
+   *
+   * @type {WeakMap<object[], Set<string>>}
+   */
+  static _rowNames = new WeakMap();
+
+  /**
    * Carbon: IRootWriter::WriteMembers' switch on the member's type (blue/src/IRootWriter.cpp:76-210): a value, an
    * embedded object or container, a pointer or weak reference; CHARARRAY, PYOBJECTPTR and an unknown type cannot be
    * written.
@@ -769,9 +777,18 @@ export class GraphUpdater
     if (this._copying || !isPlainObject(values)) return;
     const info = ClassInfo.exposeToBlue(object.constructor);
     const rows = info.GetEntries(EDITFLAGS.PERSIST, this.mask);
-    for (const key of Object.keys(values))
+    let names = GraphUpdater._rowNames.get(rows);
+    if (names === undefined)
     {
-      if (GRAPH_RESERVED_KEYS.has(key) || key === GRAPH_METADATA_KEY || rows.some(entry => entry.name === key)) continue;
+      names = new Set();
+      for (let i = 0; i < rows.length; i++) names.add(rows[i].name);
+      GraphUpdater._rowNames.set(rows, names);
+    }
+    const keys = Object.keys(values);
+    for (let i = 0; i < keys.length; i++)
+    {
+      const key = keys[i];
+      if (GRAPH_RESERVED_KEYS.has(key) || key === GRAPH_METADATA_KEY || names.has(key)) continue;
       this._ReportUnknownKey(`GraphUpdater: unknown key ${key} for ${info.classId}`);
     }
   }
