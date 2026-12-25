@@ -47,8 +47,10 @@ const IMPORT_ALLOWED = new Set([
   "trinity/eve/scene/EveSpaceSceneRenderDriver.js", // EveSpaceSceneRenderDriver.h:29
   "trinity/eve/ui/EveSprite2dBracketRenderer.js", // EveSprite2dBracketRenderer.h:16
   "trinity/particle/Tr2GpuParticleSystem.js", // Tr2GpuParticleSystem.h:29
+  "trinity/resources/geometry/TriGeometryRes.js", // TriGeometryRes.h:261; reads Tr2Renderer.IsGeometryLoadDisabled through TriDevice in DoPrepare (TriGeometryRes.cpp:622-625), which it cannot import
   "trinity/resources/texture/TriTextureRes.js", // TriTextureRes.h:32; reads Tr2Renderer.IsResourceCreationAllowed and the main-thread context through TriDevice in CreateFromHostBitmap (TriTextureRes.cpp:962-966), which it cannot import
   "trinity/shader/Tr2DataTextureManager.js", // Tr2DataTextureManager.h:12
+  "trinity/shader/Tr2EffectRes.js", // Tr2EffectRes.h:30; reads Tr2Renderer.IsEffectLoadDisabled through TriDevice in OnPrepareResources (Tr2EffectRes.cpp:344-347), which it cannot import
   // Holders of a device resource that is not a graph root end it with TriDevice.UnregisterResource, where Carbon's
   // member or delete runs ~Tr2DeviceResource (Tr2DeviceResource.cpp:15-18), which unregisters it.
   "character/trinity/interior/Tr2InteriorScene.js", // m_pickBuffer

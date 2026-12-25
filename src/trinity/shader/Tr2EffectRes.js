@@ -1,4 +1,5 @@
 import { Tr2DeviceResource } from "../core/device/Tr2DeviceResource.js";
+import { TriDevice } from "../core/device/TriDevice.js";
 import { Tr2DeviceResourceState } from "../core/device/deviceResourceState.js";
 import { TriStorageFlags } from "#consts/graphics";
 import { blue as blueService } from "#blue/blue";
@@ -832,15 +833,18 @@ export class Tr2EffectRes extends BlueAsyncRes
   /**
    * Restarts loading only when this resource is neither ready nor loading.
    *
-   * Carbon: Tr2EffectRes::OnPrepareResources (Tr2EffectRes.cpp:342-364).
+   * Carbon: Tr2EffectRes::OnPrepareResources (Tr2EffectRes.cpp:342-364). With effect loads disabled it does nothing and
+   * answers true (cpp:344-347).
    *
-   * @adapted Carbon's two gates are not here: there is no switch that disables effect loads, and PrepareResources calls
-   *   this only while resource creation is allowed, which needs a valid main-thread render context.
+   * @adapted Carbon's render-context gate (cpp:349-354) is not here: PrepareResources calls this only while resource
+   *   creation is allowed, which needs a valid main-thread render context.
    * @returns {boolean} True, including when loading has just been requested.
    * @carbon
    */
   _OnPrepareResources()
   {
+    // Tr2Renderer, through TriDevice: this module cannot import it.
+    if (TriDevice.Tr2Renderer.isEffectLoadDisabled()) return true;
     if (this.IsGood() || this.IsLoading()) return true;
     this.Initialize(this.path, this.ext);
     return true;

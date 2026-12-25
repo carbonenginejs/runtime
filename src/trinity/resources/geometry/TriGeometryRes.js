@@ -1,6 +1,7 @@
 import { getResourceExtension, normalizeResourceExtension } from "#utils/path";
 import { CjsMeshConstructor, MeshPrefix } from "./CjsMeshConstructor.js";
 import { Tr2DeviceResource } from "../../core/device/Tr2DeviceResource.js";
+import { TriDevice } from "../../core/device/TriDevice.js";
 import { Tr2DeviceResourceState } from "../../core/device/deviceResourceState.js";
 import { blue as blueService } from "#blue/blue";
 import { exposure as be } from "#be";
@@ -3181,7 +3182,8 @@ export class TriGeometryRes extends BlueAsyncRes
   }
 
   /**
-   * Carbon DoPrepare (TriGeometryRes.cpp:611-677): ready once either reader has set up the meshes.
+   * Carbon DoPrepare (TriGeometryRes.cpp:611-677): ready once either reader has set up the meshes; with geometry loads
+   * disabled it fails (cpp:622-625).
    *
    * @adapted each LOD's buffers are made at its first draw (CreateLodAllocations), not here, so
    *   CreateMeshesFromCMFFile (cpp:631) does not run, nor its per-mesh extractAudioGeometry call
@@ -3196,6 +3198,8 @@ export class TriGeometryRes extends BlueAsyncRes
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "TriGeometryRes::DoPrepare");
     try
     {
+      // Tr2Renderer, through TriDevice: this module cannot import it.
+      if (TriDevice.Tr2Renderer.isGeometryLoadDisabled()) return false;
       return this._cmfData !== null || this._grannyFile !== null;
     }
     finally
