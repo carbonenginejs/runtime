@@ -3,7 +3,7 @@ import { exposure as be } from "#be";
 // Source: trinity/trinity/Resources/Tr2GrannyStateRes.h
 import { BlueAsyncRes, IBlueResource, ICacheable } from "#blue";
 import { assertResourcePayloadObject, resourceFormatRequiredError, resourcePayloadError } from "../../resourceBoundary.js";
-import { CjsGr2Format } from "#resource/formats/gr2";
+import { GeometryIO } from "#geometryio";
 
 /**
  * Runtime-owned GState resource.
@@ -68,7 +68,7 @@ export class Tr2GrannyStateRes extends BlueAsyncRes
   async _DoLoad()
   {
     const bytes = this._dataStream.data;
-    const payload = CjsGr2Format.readGsf(bytes);
+    const payload = GeometryIO.getGeometryHandler("gsf").readGsf(bytes);
     this._animations.clear();
     this._dataSize = bytes.byteLength || 0;
     assertResourcePayloadObject("Tr2GrannyStateRes", payload);

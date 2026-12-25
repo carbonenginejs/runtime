@@ -19,7 +19,8 @@ export class ImageIO
   /**
    * Ours: where imageio reports what Carbon's HostBitmap logs with `CCP_LOGWARN` and `CCP_LOGERR` (e.g.
    * HostBitmap.cpp:77), so the library imports no logging. A host gives a `{ warn, error }` logger taking Carbon's
-   * format string and its arguments; the console by default. The runtime gives CcpLog.
+   * format string and its arguments; the console by default, which is where Trinity used without CjsLibrary logs.
+   * CjsLibrary gives CcpLog's Trinity channel.
    *
    * @type {{ warn: Function, error: Function }}
    */

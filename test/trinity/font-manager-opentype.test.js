@@ -76,6 +76,7 @@ async function Manager(t, manager = new Tr2FontManager())
   }
   manager._loadedFamilies.add(FAMILY);
   manager._fonts.set(FAMILY, CjsOpenTypeFormat.read(await resources.Read(FAMILY), { source: FAMILY }));
+  manager._fontReaders.set(FAMILY, CjsOpenTypeFormat);
   return manager;
 }
 

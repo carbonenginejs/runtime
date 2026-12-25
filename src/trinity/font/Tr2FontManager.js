@@ -25,8 +25,8 @@ import { IRoot } from "#exposure/IRoot";
 // is what lets the measurer fall back to TR2_FONT_FALLBACK. Here a face works
 // once LoadFont has registered its family in this realm.
 //
-// GLYPHS. A face LoadFont was given font file bytes for is also parsed with
-// CjsOpenTypeFormat, as FreeType keeps its face: glyph indices, size metrics
+// GLYPHS. A face LoadFont was given font file bytes for is also parsed by the
+// reader fontio has for them (CjsOpenTypeFormat), as FreeType keeps its face: glyph indices, size metrics
 // and kerning are then FreeType's, and a missing character reads as glyph 0,
 // so the measurer's per-character fallback runs as Carbon's does. CFF glyphs
 // are hinted as FreeType's default CFF engine hints them and filled as
@@ -41,7 +41,7 @@ import { IRoot } from "#exposure/IRoot";
 // carries the browser's text gamma, so a scene that keeps Carbon's default
 // corrects it twice and it reads as bold. See LookupSBit.
 import { Tr2SBitWrapper } from "./Tr2SBitWrapper.js";
-import { CjsOpenTypeFormat } from "#resource/formats/opentype";
+import { FontIO } from "#fontio";
 import { g_textureAtlasMan } from "../core/Tr2TextureAtlasMan.js";
 import { Tr2Renderer } from "../core/Tr2Renderer.js";
 import { PixelFormat } from "#consts/render-context";
@@ -259,6 +259,13 @@ export class Tr2FontManager extends IRoot
   _fonts = new Map();
 
   /**
+   * The reader that parsed each family in `_fonts`: the format fontio gave LoadFont for its bytes.
+   *
+   * @type {Map<string, Function>}
+   */
+  _fontReaders = new Map();
+
+  /**
    * Code point by glyph ID per TrueType family, built on first use: Canvas2D
    * draws a glyph only from its character.
    *
@@ -316,13 +323,23 @@ export class Tr2FontManager extends IRoot
     const fonts = (globalThis.document ? globalThis.document.fonts : null) ?? globalThis.fonts;
     if (!fonts || !globalThis.FontFace) throw new Error("Browser FontFace loading is unavailable.");
 
-    const parsed = typeof source !== "string" && CjsOpenTypeFormat.is(family, source) ? CjsOpenTypeFormat.read(source, { source: family }) : null;
+    // The face reader fontio has for the bytes; without one the browser alone draws the family.
+    const reader = typeof source !== "string" ? FontIO.getFontHandler(family, source) : null;
+    const parsed = reader === null ? null : reader.read(source, { source: family });
     const face = new FontFace(family, source);
     await face.load();
     fonts.add(face);
     this._loadedFamilies.add(family);
-    if (parsed) this._fonts.set(family, parsed);
-    else this._fonts.delete(family);
+    if (parsed)
+    {
+      this._fonts.set(family, parsed);
+      this._fontReaders.set(family, reader);
+    }
+    else
+    {
+      this._fonts.delete(family);
+      this._fontReaders.delete(family);
+    }
     this._codePoints.delete(family);
     this._blues.delete(family);
     this.ClearCachedGlyphs();
@@ -343,6 +360,17 @@ export class Tr2FontManager extends IRoot
   _GetParsedFont(faceID)
   {
     return this._IsValidFace(faceID) ? this._fonts.get(this._reverseFaceMap[faceID]) ?? null : null;
+  }
+
+  /**
+   * The reader that parsed a working face's font, which `_GetParsedFont` found.
+   *
+   * @param {number} faceID Face ID of a face with a parsed font.
+   * @returns {Function} The reader, whose statics are FreeType's face functions here.
+   */
+  _GetFontReader(faceID)
+  {
+    return this._fontReaders.get(this._reverseFaceMap[faceID]);
   }
 
   /**
@@ -472,7 +500,7 @@ export class Tr2FontManager extends IRoot
       if (!this._IsValidFace(faceID)) return -1;
 
       const font = this._GetParsedFont(faceID);
-      if (font) return font.cmap ? CjsOpenTypeFormat.lookupGlyphIndex(font, charCode) : -1;
+      if (font) return font.cmap ? this._GetFontReader(faceID).lookupGlyphIndex(font, charCode) : -1;
 
       return Number.isInteger(charCode) && charCode >= 0 && charCode <= 0x10ffff ? charCode : -1;
     }
@@ -549,7 +577,7 @@ export class Tr2FontManager extends IRoot
       const xPpem = width || height;
       this._sizes.set(faceID, { xPpem, yPpem: size });
       const font = this._GetParsedFont(faceID);
-      if (font) return CjsOpenTypeFormat.sizeMetrics(font, xPpem, size);
+      if (font) return this._GetFontReader(faceID).sizeMetrics(font, xPpem, size);
 
       const context = this._SetFont(faceID, size);
       const metrics = context.measureText("Mg");
@@ -606,7 +634,7 @@ export class Tr2FontManager extends IRoot
 
       const size = this._sizes.get(faceID);
       const font = this._GetParsedFont(faceID);
-      if (font) return size ? CjsOpenTypeFormat.kerning(font, leftIndex, rightIndex, size.xPpem, size.yPpem) >> 6 : 0;
+      if (font) return size ? this._GetFontReader(faceID).kerning(font, leftIndex, rightIndex, size.xPpem, size.yPpem) >> 6 : 0;
 
       const context = this._SetFont(faceID, size ? size.yPpem : 12);
       const left = String.fromCodePoint(leftIndex), right = String.fromCodePoint(rightIndex);
@@ -764,9 +792,10 @@ export class Tr2FontManager extends IRoot
     let blues = familyBlues.get(sizeKey);
     if (!blues) familyBlues.set(sizeKey, blues = new Map());
 
-    const glyph = CjsOpenTypeFormat.readGlyph(font, glyphIndex, family);
-    const hinted = CjsOpenTypeFormat.hintGlyph(font, glyph, xPpem, yPpem, blues);
-    const { left, top, width, height } = CjsOpenTypeFormat.bitmapBox(hinted.path);
+    const reader = this._fontReaders.get(family);
+    const glyph = reader.readGlyph(font, glyphIndex, family);
+    const hinted = reader.hintGlyph(font, glyph, xPpem, yPpem, blues);
+    const { left, top, width, height } = reader.bitmapBox(hinted.path);
 
     // FreeType's sbit cache keeps 8-bit sizes and placements; a glyph that
     // does not fit is stored as unavailable (ftcsbits.c, ftc_snode_load).
@@ -852,7 +881,7 @@ export class Tr2FontManager extends IRoot
   {
     const family = this._reverseFaceMap[faceID];
     let codePoints = this._codePoints.get(family);
-    if (!codePoints) this._codePoints.set(family, codePoints = CjsOpenTypeFormat.glyphCodePoints(font));
+    if (!codePoints) this._codePoints.set(family, codePoints = this._fontReaders.get(family).glyphCodePoints(font));
     return codePoints.get(glyphIndex);
   }
 

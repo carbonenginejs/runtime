@@ -21,6 +21,7 @@ import { Tr2SuballocatedBufferAllocation } from "../../npm/dist/trinity/core/dev
 import { CreateLodAllocations, CreateLodWireframeIndices } from "../../npm/dist/trinity/core/mesh/TriGeometryResAllocations.js";
 import { clientResources } from "../support/clientResources.js";
 import "../support/frameLoop.js";
+import "../support/ioHandlers.js";
 
 const client = await clientResources();
 

@@ -3,6 +3,14 @@ import test, { beforeEach, afterEach } from "node:test";
 import { cjs } from "../../../npm/dist/core/index.js";
 import { blue, BlueResMan, BluePaths, BlueOS, CjsBlueResFileSystemCallback, CjsLoadingObject, IBlueDynamicResourceConstructor } from "../../../npm/dist/blue/index.js";
 import { ImageIO } from "../../../npm/dist/resource/imageio/ImageIO.js";
+import { GeometryIO } from "../../../npm/dist/resource/geometryio/GeometryIO.js";
+import { AudioIO } from "../../../npm/dist/resource/audioio/AudioIO.js";
+import { FontIO } from "../../../npm/dist/resource/fontio/FontIO.js";
+import { CjsGr2Format } from "../../../npm/dist/resource/formats/gr2/index.js";
+import { CjsCmfFormat } from "../../../npm/dist/resource/formats/cmf/index.js";
+import { CjsWemFormat } from "../../../npm/dist/resource/formats/wem/index.js";
+import { CjsOpenTypeFormat } from "../../../npm/dist/resource/formats/opentype/index.js";
+import * as CcpLog from "../../../npm/dist/global/logging/ccpLog.js";
 import { registerSetting } from "../../../npm/dist/blue/exposure/meta.js";
 import { SettingApplies, SettingCategory } from "../../../npm/dist/blue/exposure/index.js";
 import { Tr2GrannyStateRes } from "../../../npm/dist/trinity/resources/geometry/granny/Tr2GrannyStateRes.js";
@@ -244,4 +252,54 @@ test("effects commit the source tree, target and translator at startup", async t
   await initialize(services(), { effects: { source: "dx11", target: "webgpu", translator } });
   assert.deepEqual(Tr2EffectRes.GetBackend(), { source: "dx11", target: "webgpu", translator, translatorOptions: {}, permutations: "onDemand" });
   assert.deepEqual(GetEffectPathDefaults(), { platformName: "dx11", shaderModel: "high" });
+});
+
+test("Initialize registers the IO hubs' readers and gives imageio CcpLog's Trinity channel", async () =>
+{
+  const owners = services();
+  await initialize(owners);
+  assert.equal(GeometryIO.getGeometryHandler("gr2"), CjsGr2Format);
+  assert.equal(GeometryIO.getGeometryHandler("gsf"), CjsGr2Format);
+  assert.equal(GeometryIO.getGeometryHandler("cmf"), CjsCmfFormat);
+  assert.equal(AudioIO.getAudioHandler("wem"), CjsWemFormat);
+  assert.ok(FontIO._fontHandlers.includes(CjsOpenTypeFormat));
+  for (const extension of [ "gr2", "gr2raw", "gsfraw" ]) assert.notEqual(owners.resMan.GetExtensionRoute(extension), null, extension);
+
+  const records = [];
+  const sink = (channel, type, userData, message) => records.push({ channel, type, message });
+  CcpLog.RegisterLogEcho(sink);
+  try
+  {
+    ImageIO.logger.warn("HostBitmap::Create invalid parameters: %d x %d, %d mips, format %d", 0, 4, 1, 28);
+  }
+  finally
+  {
+    CcpLog.UnregisterLogEcho(sink);
+  }
+  assert.equal(records.length, 1);
+  assert.equal(records[0].type, CcpLog.LogType.LOGTYPE_WARN);
+  assert.equal(records[0].channel.facility, "trinity");
+  assert.equal(records[0].message, "HostBitmap::Create invalid parameters: 0 x 4, 1 mips, format 28");
+});
+
+test("without a gr2 reader the library registers no Granny route, as a build without WITH_GRANNY", async () =>
+{
+  const owners = services();
+  await initialize(owners, { geometryHandlers: { gr2: null } });
+  for (const extension of [ "gr2", "gr2raw", "gsfraw" ]) assert.equal(owners.resMan.GetExtensionRoute(extension), null, extension);
+  assert.equal(owners.resMan.GetExtensionRoute("dds").Handler, TriTextureRes, "other routes stay");
+  assert.equal(owners.resMan.GetResource("res:/model/a.gr2"), null, "a .gr2 has no resource");
+});
+
+test("a null entry in a handler section registers nothing, and with every reader left out the library starts", async () =>
+{
+  const owners = services();
+  await initialize(owners, {
+    imageHandlers: { bmp: null, png: null, vta: null },
+    geometryHandlers: { gr2: null, cmf: null },
+    audioHandlers: { wem: null },
+    fontHandlers: { opentype: null }
+  });
+  assert.equal(owners.resMan.GetExtensionRoute("gr2"), null);
+  assert.equal(owners.resMan.GetExtensionRoute("dds").Handler, TriTextureRes);
 });

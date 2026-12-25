@@ -3,14 +3,16 @@ import assert from "node:assert/strict";
 import * as CcpLog from "../../npm/dist/global/logging/ccpLog.js";
 import { CcpLog as PublicLog } from "../../npm/dist/global/index.js";
 import { HostBitmap } from "../../npm/dist/resource/imageio/HostBitmap.js";
-// The runtime gives imageio CcpLog's Trinity channel when Trinity's imageio definitions load.
-import "../../npm/dist/trinity/core/imageioDefinitions.js";
+import { BlueResMan } from "../../npm/dist/blue/index.js";
+import { configureResourceManager } from "../support/configuredResMan.js";
 import { Tr2TexturePipelineStepLoad } from "../../npm/dist/trinity/texturePipeline/Tr2TexturePipelineStepLoad.js";
 import { Tr2TexturePipelineStepPack } from "../../npm/dist/trinity/texturePipeline/Tr2TexturePipelineStepPack.js";
 import { PixelFormat } from "../../npm/dist/trinityal/consts/index.js";
 
-test("public CcpLog and resource/image diagnostics share the host-injected sink", () =>
+test("public CcpLog and resource/image diagnostics share the host-injected sink", async () =>
 {
+    // The library's configuration gives imageio CcpLog's Trinity channel.
+    await configureResourceManager(new BlueResMan());
     assert.equal(PublicLog.RegisterLogEcho, CcpLog.RegisterLogEcho);
     const records = [];
     const sink = (channel, type, userData, message) => records.push({ channel, type, userData, message });

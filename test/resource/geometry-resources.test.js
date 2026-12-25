@@ -68,10 +68,10 @@ test("the .gr2 route retains Granny provenance and its raw reader rebuilds missi
 {
   const seen = WithStubbedReaders(t);
   assert.equal(DefaultConfiguration.extensions.gr2, TriGeometryRes);
-  assert.equal(TriGeometryRes.format.GetConfiguration().grannyFileInfo, true);
+  assert.equal(TriGeometryRes.formatOptions.grannyFileInfo, true);
 
   const resource = new TriGeometryRes();
-  const decoded = CjsGr2Format.read(new Uint8Array(4), TriGrannyRes.format.GetConfiguration());
+  const decoded = CjsGr2Format.read(new Uint8Array(4), TriGrannyRes.formatOptions);
   decoded.grannyFileFormatRevision = 7;
   resource.ReadGrannyFile(decoded);
   const payload = resource.GetCMFData();

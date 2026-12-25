@@ -8,10 +8,13 @@ import { DefaultConfiguration } from "./configuration.js";
 import { ValidateBackendOptions } from "./platform/backendOptions.js";
 import { normalizeResourceExtension } from "#utils/path";
 
+/** The IO hubs' sections: each entry a format class, or null, which registers nothing and so removes a default. */
+const HANDLER_SECTIONS = [ "imageHandlers", "geometryHandlers", "audioHandlers", "fontHandlers" ];
+
 /**
  * Copies configuration containers, preserving borrowed providers and executable identities.
  *
- * Each section and entry record is new. Entries of `paths`, `outputs`, `resourceConstructors`, `imageHandlers`,
+ * Each section and entry record is new. Entries of `paths`, `outputs`, `resourceConstructors`, the handler sections,
  * `objectLoaders` and `objectBuilders`, the resMan providers and loaders, and `effects.translator` stay references;
  * every other value has its plain objects and arrays copied.
  *
@@ -22,7 +25,7 @@ export function CopyConfiguration(configuration)
 {
   return Object.fromEntries(Object.entries(configuration).map(([section, entries]) => [section,
     Object.fromEntries(Object.entries(entries).map(([key, value]) => [key,
-      ["paths", "outputs", "resourceConstructors", "imageHandlers", "objectLoaders", "objectBuilders"].includes(section)
+      ["paths", "outputs", "resourceConstructors", "objectLoaders", "objectBuilders", ...HANDLER_SECTIONS].includes(section)
         || (section === "resMan" && ["motherLode", "source", "mainThreadLoader", "workerLoader"].includes(key))
         || (section === "effects" && key === "translator")
         ? value : CopyConfigurationData(value)]))]));
@@ -62,7 +65,7 @@ export function ValidateConfiguration(configuration)
       if (["objectLoaders", "objectBuilders"].includes(section)) valid = typeof value === "function";
       else if (section === "extensions")
         valid = typeof value === "function" && (value === CjsLoadingObject || BeClasses.DynamicCast(value.prototype, BlueAsyncRes) !== null);
-      else if (section === "imageHandlers") valid = typeof value === "function";
+      else if (HANDLER_SECTIONS.includes(section)) valid = value === null || typeof value === "function";
       else if (section === "resourceConstructors") valid = typeof value === "function" || !!BeClasses.DynamicCast(value, IBlueDynamicResourceConstructor);
       else if (section === "fileSources")
         valid = /^[a-z][a-z0-9+.-]*$/u.test(key) && key !== "http" && key !== "https"

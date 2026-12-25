@@ -4,9 +4,9 @@
  * families).
  *
  * What it imports and re-exports:
- * - `utils/`, `math/`, `logging/` and `statistics/` import nothing outside
- *   `global/` except focused browser-safe third-party primitives such as
- *   `gl-matrix`;
+ * - `math/`, `logging/` and `statistics/` import nothing outside `global/`
+ *   except focused browser-safe third-party primitives such as `gl-matrix`,
+ *   and `utils/` re-exports the helpers resources owns (`#resource/format`);
  * - `data/` builds on Blue's exposure (`#schema`, `#exposure/*`), and
  *   `consts/` imports Blue's enum registry and `#resource/consts`;
  * - this aggregate also re-exports `blue/index.js`, Blue's path service and

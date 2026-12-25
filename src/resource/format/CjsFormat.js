@@ -775,6 +775,20 @@ export class CjsFormat
 
   static extensions = [];
 
+  /**
+   * Whether an extension (without the dot) is one of this format's, case-insensitively: Carbon's image handlers'
+   * CheckExtension (Tr2ImageHandler.h:74-80), which the IO hubs ask every format.
+   *
+   * @param {string} extension Extension.
+   * @returns {boolean} Whether this format reads it.
+   */
+  static checkExtension(extension)
+  {
+    const wanted = `.${extension.toLowerCase()}`;
+
+    return this.extensions.includes(wanted);
+  }
+
   static outputs = {};
 
   /**

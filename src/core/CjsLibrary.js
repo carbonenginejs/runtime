@@ -5,8 +5,12 @@ import { CjsOverlay2D } from "./overlay/CjsOverlay2D.js";
 import { CopyConfiguration, ValidateConfiguration } from "./configurationValues.js";
 import { CjsLibraryBackend } from "./CjsLibraryBackend.js";
 import { CjsLibraryGraphics } from "./CjsLibraryGraphics.js";
-import { DefaultConfiguration } from "./configuration.js";
+import { DefaultConfiguration, GRANNY_EXTENSIONS } from "./configuration.js";
 import { ImageIO } from "#imageio";
+import { GeometryIO } from "#geometryio";
+import { AudioIO } from "#audioio";
+import { FontIO } from "#fontio";
+import * as CcpLog from "#logging";
 import { Tr2EffectRes } from "../trinity/shader/Tr2EffectRes.js";
 import { trinity, TriDevice, Tr2Renderer, Tr2RenderContext_GetMainThreadRenderContext, EveSpaceSceneRenderDriver, Tr2ShadowMap } from "../trinity/index.js";
 import { GrannyDeprecationLevel } from "../trinity/resources/geometry/grannyDeprecationLevel.js";
@@ -26,7 +30,21 @@ const SHADER_MODELS = { low: TR2SHADERMODEL.TR2SM_3_0_LO, medium: TR2SHADERMODEL
 
 /** The order Initialize applies the library's sections to their owners in. */
 const CONFIGURATION_SECTIONS = [ "resMan", "objectLoaders", "objectBuilders", "extensions",
-  "resourceConstructors", "imageHandlers", "paths", "outputs", "callbackModules", "callbackMan", "effects" ];
+  "resourceConstructors", "imageHandlers", "geometryHandlers", "audioHandlers", "fontHandlers", "paths", "outputs",
+  "callbackModules", "callbackMan", "effects" ];
+
+/**
+ * A `{ warn, error }` logger on one of CcpLog's module channels, as the library gives imageio.
+ * @param {object} channel The channel.
+ * @returns {{ warn: Function, error: Function }} The logger.
+ */
+function ChannelLogger(channel)
+{
+  return {
+    warn: (format, ...args) => CcpLog.CCP_LOGWARN_CH(channel, format, ...args),
+    error: (format, ...args) => CcpLog.CCP_LOGERR_CH(channel, format, ...args)
+  };
+}
 
 /**
  * The library, `cjs`: the door for users and the orchestrator of configuration, backend setup and probing. It
@@ -197,8 +215,10 @@ export class CjsLibrary
 
   /**
    * Applies the library's sections to their owners, in order: the resource manager's providers and registrations,
-   * image handlers, file systems, outputs, callback modules and the callback manager's worker module, then the
-   * effect policy, with the shader model the `shaderModel` setting names.
+   * the IO hubs' readers (image, geometry, audio, font; a null entry registers nothing), file systems, outputs,
+   * callback modules and the callback manager's worker module, then the effect policy, with the shader model the
+   * `shaderModel` setting names. It gives imageio CcpLog's Trinity channel, where Carbon's HostBitmap logs
+   * (HostBitmap.cpp:77). Without a gr2 reader the Granny routes are not registered, as in a build without Granny.
    *
    * @adapted The JavaScript application selects its formats and policies before Blue starts loading.
    * @param {object} configuration The configuration, with the selected backend's effects.
@@ -207,6 +227,8 @@ export class CjsLibrary
   _ApplyConfiguration(configuration)
   {
     const { resMan, paths, outputs, callbackMan } = blue;
+    ImageIO.logger = ChannelLogger(CcpLog.GetModuleChannel("trinity"));
+    const granny = Object.values(configuration.geometryHandlers).some(Format => Format !== null && Format.checkExtension("gr2"));
     for (const section of CONFIGURATION_SECTIONS)
     {
       const entries = configuration[section];
@@ -232,12 +254,19 @@ export class CjsLibrary
       }
       for (const [key, value] of Object.entries(entries))
       {
+        if (value === null) continue;
         if (section === "objectLoaders") CjsLoadingObject.registerObjectLoader(key, value);
         else if (section === "objectBuilders") CjsLoadingObject.registerObjectBuilder(key, value);
-        else if (section === "extensions") resMan.RegisterExtension(key, value);
+        else if (section === "extensions")
+        {
+          if (granny || !GRANNY_EXTENSIONS.includes(key)) resMan.RegisterExtension(key, value);
+        }
         else if (section === "resourceConstructors")
           resMan.RegisterResourceConstructor(key, typeof value === "function" ? new value(resMan) : value);
         else if (section === "imageHandlers") ImageIO.registerImageHandler(value);
+        else if (section === "geometryHandlers") GeometryIO.registerGeometryHandler(value);
+        else if (section === "audioHandlers") AudioIO.registerAudioHandler(value);
+        else if (section === "fontHandlers") FontIO.registerFontHandler(value);
         else if (section === "paths")
         {
           if (!paths.IsFileSystemRegistered(value)) paths.RegisterFileSystem(value);

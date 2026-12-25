@@ -1,6 +1,6 @@
 import { IBlueDynamicResourceConstructor } from "#blue";
 import { meta } from "#schema";
-import { CjsGr2Format } from "#resource/formats/gr2";
+import { GeometryIO } from "#geometryio";
 import { CjsCharacterClothBuilder } from "./CjsCharacterClothBuilder.js";
 import { Tr2ClothingRes } from "../trinity/resources/Tr2ClothingRes.js";
 
@@ -50,11 +50,14 @@ export class CjsCharacterClothConstructor extends IBlueDynamicResourceConstructo
    * skeleton's follow bone.
    * @param {Uint8Array} bytes The file's bytes.
    * @param {string} meshName The cloth mesh's name.
-   * @returns {object|null} The document, or null when the file has no mesh of that name or its skeleton no follow bone.
+   * @returns {object|null} The document, or null when geometryio has no gr2 reader, the file has no mesh of that name
+   *   or its skeleton no follow bone.
    */
   static build(bytes, meshName)
   {
-    const source = CjsCharacterClothBuilder.sourceFromGranny(CjsGr2Format.read(CjsGr2Format.readRaw(bytes), { emit: "json" }), meshName);
+    const Gr2 = GeometryIO.getGeometryHandler("gr2");
+    if (Gr2 === null) return null;
+    const source = CjsCharacterClothBuilder.sourceFromGranny(Gr2.read(Gr2.readRaw(bytes), { emit: "json" }), meshName);
     return source === null ? null : CjsCharacterClothBuilder.build(source);
   }
 

@@ -1,10 +1,10 @@
 import { num } from "#math/num";
 import { quat } from "#math/quat";
 import { meta } from "#schema";
-import { CjsGr2Format } from "#resource/formats/gr2";
+import { curves } from "../../../resource/formats/gr2/core/curves.js";
 import { CjsCmfFormat } from "#resource/formats/cmf";
 
-const { decodeCurve, sampleDecodedCurve, sampleDecodedCurveAtKnot, findKnotIndexFrom } = CjsGr2Format.curves;
+const { decodeCurve, sampleDecodedCurve, sampleDecodedCurveAtKnot, findKnotIndexFrom } = curves;
 
 /** Sampling options, shared so a per-frame sample allocates nothing. */
 const SAMPLE_KEYFRAMED = { keyframed: true };

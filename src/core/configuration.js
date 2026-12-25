@@ -1,4 +1,8 @@
 import { CjsPngFormat } from "#resource/formats/png";
+import { CjsGr2Format } from "#resource/formats/gr2";
+import { CjsCmfFormat } from "#resource/formats/cmf";
+import { CjsWemFormat } from "#resource/formats/wem";
+import { CjsOpenTypeFormat } from "#resource/formats/opentype";
 import { CjsVtaFormat } from "#resource/formats/vta";
 import { TriTextureRes } from "../trinity/resources/texture/TriTextureRes.js";
 import { Tr2ImageRes } from "../trinity/resources/texture/Tr2ImageRes.js";
@@ -30,7 +34,16 @@ const atlasExtensions = Tr2AtlasTexture.extensions
 const shaderExtensions = [...Tr2EffectRes.extensions, ...Tr2EffectRes.additionalExtensions]
   .map(extension => extension.toLowerCase());
 /**
- * Explicit Trinity resource defaults. Importing this data installs nothing.
+ * The resource routes Carbon registers only in a Granny build (`#if WITH_GRANNY`, TriGeometryRes_Blue.cpp:18-20 and
+ * TriGrannyRes.cpp:121-123; gsfraw under GSTATE_ENABLED, Tr2GrannyStateRes_Blue.cpp:5-18, Granny State being
+ * Granny's). CjsLibrary registers them only when `geometryHandlers` holds a gr2 reader.
+ */
+export const GRANNY_EXTENSIONS = [ "gr2", "gr2raw", "gsfraw" ];
+
+/**
+ * Explicit Trinity resource defaults. Importing this data installs nothing. This is the one runtime module that
+ * names the readers that are not MIT (gr2, wem, opentype): CjsLibrary injects them into their IO hubs, and a host
+ * leaves one out with a null entry, as a build without its library.
  * Loaders remain with their resource owners; the effect translator and
  * application paths are supplied by the host. No service, worker or GPU device
  * is constructed.
@@ -85,6 +98,18 @@ export const DefaultConfiguration = {
     bmp: TriTextureRes.extensionFormats.bmp,
     png: CjsPngFormat,
     vta: CjsVtaFormat
+  },
+
+  // The IO hubs' readers, registered as imageio's are; a null entry registers nothing.
+  geometryHandlers: {
+    gr2: CjsGr2Format,
+    cmf: CjsCmfFormat
+  },
+  audioHandlers: {
+    wem: CjsWemFormat
+  },
+  fontHandlers: {
+    opentype: CjsOpenTypeFormat
   },
 
   // BeCallbackMan's callback modules, by callback name; see

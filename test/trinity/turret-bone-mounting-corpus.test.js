@@ -14,6 +14,7 @@ import { BLUELISTEVENT } from "../../npm/dist/blue/exposure/consts/index.js";
 import "../../npm/dist/audio/index.js";
 import { StubResMan } from "../support/stubResMan.js";
 import { readBlack } from "../support/blackReader.js";
+import "../support/ioHandlers.js";
 
 // Real client files through BePaths (test/support/clientResources.js).
 const client = await clientResources();

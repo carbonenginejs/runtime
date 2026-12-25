@@ -19,7 +19,7 @@ import { BlueAsyncRes, ICacheable, IBlueResource } from "#blue";
 import { ITr2InstanceData } from "../../core/mesh/ITr2InstanceData/ITr2InstanceData.js";
 import { TriStorageFlags } from "#consts/graphics";
 import { Tr2RaycastGeometryRes } from "./Tr2RaycastGeometryRes.js";
-import { CjsGr2Format } from "#resource/formats/gr2";
+import { GeometryIO } from "#geometryio";
 import { CjsCmfFormat } from "#resource/formats/cmf";
 import { TriGeometryResMeshData } from "./TriGeometryResMeshData.js";
 import { GrannyDeprecationLevel } from "./grannyDeprecationLevel.js";
@@ -236,20 +236,40 @@ export class TriGeometryRes extends BlueAsyncRes
   }
 
   /**
-   * Ours: the reader the load reads a granny file with, set to read its file info, as Carbon's load does
-   * (GrannyGetFileInfo). The load reads `this.constructor.format`, so a subclass may carry other options.
+   * Ours: the options the load reads a granny file with, set to read its file info, as Carbon's load does
+   * (GrannyGetFileInfo).
    *
-   * @type {CjsGr2Format}
+   * @type {object}
    */
-  static format = new CjsGr2Format({ grannyFileInfo: true });
+  static formatOptions = { grannyFileInfo: true };
+
+  /**
+   * Ours: the reader the load reads a granny file with, made by `getReader` from geometryio's gr2 format.
+   *
+   * @type {object|null}
+   */
+  static format = null;
 
   /**
    * Ours: the reader the load reads a `.cmf` file with, as Carbon's DoLoad reads one with ReadCMFFile
-   * (TriGeometryRes.cpp:571-596). The load reads `this.constructor.cmfFormat`.
+   * (TriGeometryRes.cpp:571-596), made by `getReader` from geometryio's cmf format.
    *
-   * @type {CjsCmfFormat}
+   * @type {object|null}
    */
-  static cmfFormat = new CjsCmfFormat();
+  static cmfFormat = null;
+
+  /**
+   * Ours: this class's reader for a geometry extension, made from the format geometryio has for it at its first use
+   * and kept, so every load shares one reader and its parse cache.
+   *
+   * @param {string} extension "cmf" or "gr2".
+   * @returns {object} The reader.
+   */
+  static getReader(extension)
+  {
+    if (extension === "cmf") return this.cmfFormat ??= new (GeometryIO.getGeometryHandler("cmf"))();
+    return this.format ??= new (GeometryIO.getGeometryHandler("gr2"))(this.formatOptions);
+  }
 
   /**
    * The CMF data each Granny payload reads as, keyed by the payload, so a replaced or released payload never reuses
@@ -1169,7 +1189,7 @@ export class TriGeometryRes extends BlueAsyncRes
       // Bytes are read as the granny file info, as the geometry route reads them.
       if (bytes.grannyFileFormatRevision === undefined)
       {
-        const raw = CjsGr2Format.readRaw(bytes, { rawArrays: true });
+        const raw = GeometryIO.getGeometryHandler("gr2").readRaw(bytes, { rawArrays: true });
         return this.ReadGrannyFile({ grannyFileInfo: raw.fileInfo, version: raw.version });
       }
       // A shared projection handed in (TriGrannyRes, which reads the gr2raw route as shared data) is
@@ -1253,7 +1273,7 @@ export class TriGeometryRes extends BlueAsyncRes
         MeshBindings: (model.MeshBindings ?? []).map(binding => ({ ...binding, Mesh: stripped.get(binding.Mesh) ?? binding.Mesh }))
       })
     };
-    this._grannySharedInfo = CjsGr2Format.projectShared(view, this._grannyVersion);
+    this._grannySharedInfo = GeometryIO.getGeometryHandler("gr2").projectShared(view, this._grannyVersion);
     return this._grannySharedInfo;
   }
 
@@ -3070,7 +3090,7 @@ export class TriGeometryRes extends BlueAsyncRes
       {
         const resMan = blueService.resMan;
         const attempt = resMan._GetResourceLoad(this);
-        const format = this.constructor.format;
+        const format = this.constructor.getReader("gr2");
         const options = resMan._GetResourceRequest(this);
         const shared = await resMan.ReadFormatOnce(this, format, bytes, {
           ...options, formatOptions: { ...options.formatOptions, meshIndex: request.meshIndex }
@@ -3084,10 +3104,10 @@ export class TriGeometryRes extends BlueAsyncRes
       const resMan = blueService.resMan;
       const attempt = resMan._GetResourceLoad(this);
       const request = resMan._GetResourceRequest(this);
-      const format = normalizeResourceExtension(request.ext || getResourceExtension(this.GetPath())) === "cmf"
-        ? this.constructor.cmfFormat : this.constructor.format;
+      const cmf = normalizeResourceExtension(request.ext || getResourceExtension(this.GetPath())) === "cmf";
+      const format = this.constructor.getReader(cmf ? "cmf" : "gr2");
       // cpp:598: a Granny file is reported before it is read.
-      if (format === this.constructor.format) TriGeometryRes.HandleGrannyDeprecation(this.GetPath());
+      if (!cmf) TriGeometryRes.HandleGrannyDeprecation(this.GetPath());
       data = await resMan.ReadFormatOnce(this, format, this._dataStream.data, request);
       resMan._AssertResourceLoad(this, attempt);
     }

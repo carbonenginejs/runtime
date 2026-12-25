@@ -21,6 +21,7 @@ import {vec4} from '../../npm/dist/global/math/vec4.js';
 import {Tr2Renderer} from '../../npm/dist/trinity/index.js';
 import {StubResMan} from '../support/stubResMan.js';
 import {withMethods} from "../support/withMethods.js";
+import "../support/ioHandlers.js";
 const { fieldRow } = classRows(ClassInfo);
 
 const OPAQUE=TriBatchType.TRIBATCHTYPE_OPAQUE,PICKING=TriBatchType.TRIBATCHTYPE_PICKING;

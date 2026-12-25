@@ -16,6 +16,9 @@
       "resource/format",
       "resource/codecs",
       "resource/imageio",
+      "resource/geometryio",
+      "resource/audioio",
+      "resource/fontio",
       "resource/consts"
     ],
     "why": [

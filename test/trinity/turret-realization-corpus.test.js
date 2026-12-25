@@ -33,6 +33,7 @@ import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
 import { Tr2Controller, TriObserverLocal, IEveSpaceObject2ParentData } from "../../npm/dist/trinity/index.js";
 import { readBlack } from "../support/blackReader.js";
 import { withMethods } from "../support/withMethods.js";
+import "../support/ioHandlers.js";
 const { fieldRow } = classRows(ClassInfo);
 
 /** A hull record carrying only a transform, as EveMobile publishes it to its turret sets. */

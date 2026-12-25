@@ -5,6 +5,8 @@ import { CjsAudMan } from "../../../npm/dist/audio/index.js";
 import { FakeDynamicsCompressor, FakeAnalyser } from "../../support/webAudioNodes.js";
 import { FakeAudioParam } from "../../support/fakeAudioParam.js";
 import { MusicEngineWith } from "../../support/audioStub.js";
+import "../../support/ioHandlers.js";
+import { AudioIO } from "../../../npm/dist/resource/audioio/AudioIO.js";
 
 function CreateDocument({ direct = null, embedded = null } = {})
 {
@@ -2238,3 +2240,12 @@ function CreatePcmWem()
     view.setInt16(46, 32767, true);
     return bytes;
 }
+
+test("without a registered wem reader, WEM media fails as PTADPCM media does", async t =>
+{
+    // A host that registers none: audioio's readers are emptied for this test and given back after it.
+    const handlers = AudioIO._audioHandlers.splice(0);
+    t.after(() => AudioIO._audioHandlers.push(...handlers));
+    await assert.rejects(CjsAudMan.prototype._DecodeResult.call({ _context: null }, { bytes: new Uint8Array(12), mediaType: "wem" }, "wem"),
+        error => error.code === "CJS_FORMAT_OUTPUT_NOT_SUPPORTED" && /no WEM reader is registered/u.test(error.message));
+});

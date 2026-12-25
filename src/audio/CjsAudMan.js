@@ -5,6 +5,7 @@ import { meta } from "#schema";
 import { coerceNonNegativeInteger, coercePositiveInteger } from "#utils/validation";
 import { throwIfAborted } from "#utils/errors";
 import { normalizeResourcePath } from "#utils/path";
+import { AudioIO } from "#audioio";
 
 // CarbonEngineJS original (no Carbon counterpart). Browser-only audio
 // composition root that installs one complete semantic library and owns
@@ -2047,22 +2048,27 @@ export class CjsAudMan
 
         if (type === "wem")
         {
-            const { CjsWemFormat } = await import(
-                "#resource/formats/wem"
-            );
-            const metadata = CjsWemFormat.inspect(bytes);
+            // A host that registers no wem reader has none, and the media fails as PTADPCM does below.
+            const Wem = AudioIO.getAudioHandler("wem");
+            if (Wem === null)
+            {
+                const error = new Error("Audio media is WEM and no WEM reader is registered");
+                error.code = "CJS_FORMAT_OUTPUT_NOT_SUPPORTED";
+                throw error;
+            }
+            const metadata = Wem.inspect(bytes);
 
             if (metadata.codec === "wwise-vorbis")
             {
-                const ogg = CjsWemFormat.toOgg(bytes);
+                const ogg = Wem.toOgg(bytes);
 
                 return DecodeAudioData(this._context, ogg.bytes);
             }
-            if (CjsWemFormat.canDecodePcm(metadata.codec))
+            if (Wem.canDecodePcm(metadata.codec))
             {
                 return CreatePcmAudioBuffer(
                     this._context,
-                    CjsWemFormat.toPcm(bytes),
+                    Wem.toPcm(bytes),
                 );
             }
             // PTADPCM without a registered decoder: fail this media here, so

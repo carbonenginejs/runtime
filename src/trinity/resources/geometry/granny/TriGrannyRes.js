@@ -5,7 +5,7 @@ import { exposure as be } from "#be";
 import { type, meta } from "#schema";
 import { BlueAsyncRes, IBlueResource, ICacheable, blue as blueService } from "#blue";
 import * as CcpLog from "#logging";
-import { CjsGr2Format } from "#resource/formats/gr2";
+import { GeometryIO } from "#geometryio";
 import { assertResourcePayloadObject } from "../../resourceBoundary.js";
 import { Failed } from "../../../../trinityal/ALResult.js";
 import { TriGeometryRes } from "../TriGeometryRes.js";
@@ -172,12 +172,19 @@ export class TriGrannyRes extends BlueAsyncRes
   static className = "TriGrannyRes";
 
   /**
-   * Ours: the reader the load reads the granny file with, set to rebuild missing bounds. The load reads
-   * `this.constructor.format`, so a subclass may carry other options.
+   * Ours: the options the load reads the granny file with, set to rebuild missing bounds.
    *
-   * @type {CjsGr2Format}
+   * @type {object}
    */
-  static format = new CjsGr2Format({ rebuildMissingBounds: true });
+  static formatOptions = { rebuildMissingBounds: true };
+
+  /**
+   * Ours: the reader the load reads the granny file with, made from geometryio's gr2 format at the first load and
+   * kept, so every load shares one reader and its parse cache.
+   *
+   * @type {object|null}
+   */
+  static format = null;
 
   /**
    * m_memoryUsage: the sum of the file's expanded section sizes, set once the
@@ -239,9 +246,10 @@ export class TriGrannyRes extends BlueAsyncRes
     this._curveTolerance = tolerance === null ? 0 : Number(tolerance[1]);
     const resMan = blueService.resMan;
     const attempt = resMan._GetResourceLoad(this);
-    const descriptor = this.constructor.format;
+    const Gr2 = GeometryIO.getGeometryHandler("gr2");
+    const descriptor = this.constructor.format ??= new Gr2(this.constructor.formatOptions);
     // The section array is read from the header first: the read may transfer the bytes to a worker.
-    const sections = CjsGr2Format.readSections(this._dataStream.data);
+    const sections = Gr2.readSections(this._dataStream.data);
     const payload = await resMan.ReadFormatOnce(this, descriptor, this._dataStream.data,
       resMan._GetResourceRequest(this));
     resMan._AssertResourceLoad(this, attempt);

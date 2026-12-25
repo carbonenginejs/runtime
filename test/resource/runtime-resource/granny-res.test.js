@@ -15,6 +15,7 @@ import "../../support/frameLoop.js";
 import { MarkerTag } from "../../support/markerTags.js";
 import { CjsFormat } from "../../../npm/dist/resource/format/CjsFormat.js";
 import { CjsGrannyCurves } from "../../../npm/dist/trinity/curves/track/CjsGrannyCurves.js";
+import "../../support/ioHandlers.js";
 const { fieldRow, methodRow } = classRows(ClassInfo);
 
 // Our own generated GR2, made for the racing demo: not a client asset, and the
