@@ -44,7 +44,6 @@ const operations = {
   InspectDna: async sof => (await sof.InspectDna(DNA)).buildable,
   ValidateDNA: sof => sof.ValidateDNA(DNA),
   GetDnaVisibilityGroups: sof => sof.GetDnaVisibilityGroups(DNA),
-  PlanLayoutFromDNA: sof => sof.PlanLayoutFromDNA(DNA),
   GetGenericData: sof => sof.GetGenericData(),
   GetHullData: sof => sof.GetHullData("test"),
   GetHullBuildClass: sof => sof.GetHullBuildClass("test").then(buildClass => buildClass === 0),

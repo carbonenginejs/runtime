@@ -158,7 +158,10 @@ export class CjsSOFUpdater
       return plan ? this._ApplyPlan(object, update, plan, current) : null;
     }
 
-    const values = await this._sof.BuildValuesFromDNA(newDna, options);
+    // The rebuild repeats the object's scrambled layouts with the time its build kept (EveSOF.SetupLayout).
+    const layoutTime = BeClasses.graph.metadata.Get(object, "SofLayoutTime");
+    const values = await this._sof.BuildValuesFromDNA(newDna,
+      layoutTime === null ? options : { ...options, layoutTime: Number(layoutTime) });
     if (!isCurrent() || this._updates.get(object) !== request || object.dna !== originalDna) return false;
     if (!values) return null;
     const anchors = new Map();

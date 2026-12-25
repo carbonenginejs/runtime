@@ -30,6 +30,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 import { TriBatchType } from "../../../npm/dist/global/consts/graphics/index.js";
+import { random } from "../../../npm/dist/global/math/random.js";
 import { blue, BeObjectMetadata, BlueResFileSystemForm, IBlueResFileSystem } from "../../../npm/dist/blue/index.js";
 import {
   CjsSofLibraryBuilder,
@@ -868,7 +869,7 @@ test("EveSOFDNA indexes all seven Carbon decal minimum-screen-size usages", () =
   assert.equal(dna.GetDecalMinScreenSize(7), undefined);
 });
 
-test("EveSOF plans Carbon layout RNG, occupancy, and deterministic scramble offsets", async () => {
+test("EveSOF layouts draw Carbon's TriRand, occupy locators and restore a scrambled seed", async () => {
   const data = createData();
   data.hull[0].locatorSets = [locatorSet({
     name: "hardpoints",
@@ -885,6 +886,7 @@ test("EveSOF plans Carbon layout RNG, occupancy, and deterministic scramble offs
   const distributed = (name, locatorSetName) => ({
     name,
     locatorSetName,
+    isInstanced: false,
     descriptor: { hull: "rifter2" },
     distribution: {
       completeness: 1,
@@ -904,7 +906,7 @@ test("EveSOF plans Carbon layout RNG, occupancy, and deterministic scramble offs
     seed: 1337,
     placements: [
       distributed("first", "hardpoints"),
-      { name: "occupied", locatorSetName: "hardpoints", descriptor: { hull: "rifter2" } },
+      { name: "occupied", locatorSetName: "hardpoints", isInstanced: false, descriptor: { hull: "rifter2" } },
     ],
   }), layoutRecord({
     name: "scrambled",
@@ -916,30 +918,21 @@ test("EveSOF plans Carbon layout RNG, occupancy, and deterministic scramble offs
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
   const dna = "rifter:minmatar:minmatar:layout?deterministic;scrambled";
-  const options = { scrambleSeedOffset: 10 };
-  const first = (await sof.PlanLayoutFromDNA(dna, options));
-  const second = (await sof.PlanLayoutFromDNA(dna, options));
-  assert.deepEqual(second, first);
-  assert.equal(first.schemaVersion, 1);
-  assert.equal(first.layouts[0].effectiveSeed, 1337);
-  assert.equal(first.layouts[0].randomStartState, 1337);
-  assert.equal(first.layouts[0].randomEndState, 328814);
-  assert.equal(first.layouts[0].randomDrawCount, 3);
-  assert.equal(first.layouts[1].effectiveSeed, 1347);
-  assert.equal(first.layouts[1].restoredRandomState, 328814);
-  assert.equal(first.finalRandomState, 328814);
-  assert.equal(first.placements.length, 3);
-  assert.deepEqual(first.placements.map(value => value.locator.key), ["0:0", "0:1", "0:2"]);
-  assert.deepEqual(first.placements.map(value => value.locator.boneIndex), [2, 3, 5]);
-  assert.ok(Math.abs(first.placements[0].randomizedScaling[0] - 1.8445432782173157) < 1e-7);
-  assert.ok(Math.abs(first.placements[1].randomizedScaling[0] - 1.4605076909065247) < 1e-7);
-  assert.equal(first.skipped.find(value => value.name === "occupied").reason, "no-locators");
+  // A scrambled seed adds the build's time (EveSOF.cpp:3501-3504); a build given the time an earlier one kept repeats it.
+  const first = await sof.BuildValuesFromDNA(dna, { layoutTime: 10 });
+  assert.equal(first.__bluemetadata__.SofLayoutTime, "10");
+  // The scrambled layout restores the seed it found (EveSOF.cpp:3514-3517): the deterministic layout's last state.
+  assert.equal(random.triRandGetSeed(), 328814);
+  assert.deepEqual(await sof.BuildValuesFromDNA(dna, { layoutTime: 10 }), first);
 
-  first.placements[0].descriptor.hull = "mutated";
-  first.placements[0].transform[12] = 99;
-  const third = (await sof.PlanLayoutFromDNA(dna, options));
-  assert.equal(third.placements[0].descriptor.hull, "rifter2");
-  assert.equal(third.placements[0].transform[12], 1);
+  const hulls = layoutHulls(first);
+  // "first" takes both hardpoints, so "occupied" finds none (EveSOF.cpp:3868-3876); "second-layout" takes utility.
+  assert.equal(hulls.length, 3);
+  assert.deepEqual(hulls.map(hull => Array.from(hull.translation)), [ [ 1, 0, 0 ], [ 2, 0, 0 ], [ 0, 4, 0 ] ]);
+  assert.ok(Math.abs(hulls[0].scaling[0] - 1.8445432782173157) < 1e-7);
+  assert.ok(Math.abs(hulls[1].scaling[0] - 1.4605076909065247) < 1e-7);
+  // Each placement takes the next part tag (EveSOF.cpp:201, :4006).
+  assert.deepEqual(hulls.map(hull => hull.partTag), [ 1, 2, 3 ]);
 });
 
 test("EveSOF composes randomized locator rotations in Carbon quaternion order", async () => {
@@ -960,6 +953,7 @@ test("EveSOF composes randomized locator rotations in Carbon quaternion order", 
     placements: [{
       name: "placed",
       locatorSetName: "rotated",
+      isInstanced: false,
       descriptor: { hull: "rifter2" },
       distribution: {
         completeness: 1,
@@ -978,16 +972,16 @@ test("EveSOF composes randomized locator rotations in Carbon quaternion order", 
 
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
-  const plan = (await sof.PlanLayoutFromDNA("rifter:minmatar:minmatar:layout?random-rotation"));
+  const hull = layoutHulls(await sof.BuildValuesFromDNA("rifter:minmatar:minmatar:layout?random-rotation"))[0];
   const expected = [0.5, 0.5, -0.5, 0.5];
-  const dot = plan.placements[0].rotation.reduce(
+  const dot = Array.from(hull.rotation).reduce(
     (sum, value, index) => sum + value * expected[index],
     0,
   );
   assert.ok(Math.abs(dot) > 1 - 1e-5, "randomized locator rotation");
 });
 
-test("EveSOF layout planning preserves Carbon condition quirks and nested transform order", async () => {
+test("EveSOF layouts keep Carbon's condition quirks and nested transform order", async () => {
   const data = createData();
   data.hull[0].locatorSets = [locatorSet({
     name: "root",
@@ -1001,6 +995,7 @@ test("EveSOF layout planning preserves Carbon condition quirks and nested transf
   const leaf = (name, conditions = []) => ({
     name,
     locatorSetName: "root",
+    isInstanced: false,
     descriptor: { hull: "rifter2" },
     distribution: null,
     distributionConditions: conditions,
@@ -1021,6 +1016,7 @@ test("EveSOF layout planning preserves Carbon condition quirks and nested transf
       {
         name: "nested-request",
         locatorSetName: "root",
+        isInstanced: false,
         offset: [0, 2, 0],
         descriptor: { hull: "rifter2", layout: "nested" },
         distribution: null,
@@ -1032,6 +1028,7 @@ test("EveSOF layout planning preserves Carbon condition quirks and nested transf
     placements: [{
       name: "nested-leaf",
       locatorSetName: "nested",
+      isInstanced: false,
       descriptor: { hull: "rifter" },
       distribution: null,
     }],
@@ -1039,24 +1036,14 @@ test("EveSOF layout planning preserves Carbon condition quirks and nested transf
 
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
-  const plan = (await sof.PlanLayoutFromDNA("rifter:minmatar:minmatar:layout?parent", {
-    graphicsQuality: "high",
-  }));
-  assert.deepEqual(
-    plan.placements.map(value => value.name),
-    ["ignored-parent-fields", "depletion", "high", "nested-request", "nested-leaf"],
-  );
-  assert.equal(plan.invocations.length, 2);
-  assert.equal(plan.layouts[1].name, "nested");
-  assert.equal(plan.layouts[1].invocationId, 1);
-  assert.deepEqual(plan.placements[3].transform.slice(12, 15), [1, 2, 0]);
-  assert.deepEqual(plan.placements[4].transform.slice(12, 15), [1, 2, 3]);
-  assert.equal(plan.skipped.find(value => value.name === "strict-random").reason, "placement-condition-failed");
-  assert.equal(plan.skipped.find(value => value.name === "wrong-faction").reason, "placement-condition-failed");
-  assert.equal(plan.skipped.find(value => value.name === "unknown").reason, "placement-condition-failed");
-  assert.ok(plan.diagnostics.some(value => value.code === "parent-match-fields-not-implemented-in-carbon"));
-  assert.ok(plan.diagnostics.some(value => value.code === "depletion-condition-not-implemented-in-carbon"));
-  assert.equal((await sof.PlanLayoutFromDNA("missing:minmatar:minmatar")), null);
+  const hulls = layoutHulls(await sof.BuildValuesFromDNA("rifter:minmatar:minmatar:layout?parent"));
+  // strict-random draws 0.8810139894485474 and needs more; wrong-faction differs; high asks for TR2SM_3_0_DEPTH, and
+  // SOF compares Tr2Renderer's default TR2SM_3_0_HI; a condition of no known class is a random inclusion with no
+  // chance. ignored-parent-fields passes (Carbon reads only the faction and race), and so does depletion.
+  // nested-request's descriptor names a layout, so its own layout follows it (EveSOF.cpp:3647-3657, :4214).
+  assert.deepEqual(hulls.map(hull => Array.from(hull.translation)),
+    [ [ 1, 0, 0 ], [ 1, 0, 0 ], [ 1, 2, 0 ], [ 1, 2, 3 ] ]);
+  assert.equal(await sof.BuildValuesFromDNA("missing:minmatar:minmatar"), null);
 });
 
 test("SOF emits and hydrates non-instanced, instanced, and shared layout placement graphs", {
@@ -1438,12 +1425,6 @@ test("EveSOFDataMgr recursively normalizes locator sets in Carbon order", () => 
 test("SOF locator sets apply Carbon placement matrix order and retain authored metadata", async () => {
   const data = createData();
   const halfSqrt = Math.sqrt(0.5);
-  const nestedOffset = [
-    1, 0, 0, 0,
-    0, 1, 0, 0,
-    0, 0, 1, 0,
-    100, 0, 0, 1,
-  ];
   data.hull[0].locatorSets = [locatorSet({
     name: "placement",
     locators: [{
@@ -1484,9 +1465,7 @@ test("SOF locator sets apply Carbon placement matrix order and retain authored m
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
   const dna = "rifter:minmatar:minmatar:layout?locator-transform";
-  const plan = (await sof.PlanLayoutFromDNA(dna, { offsets: [nestedOffset] }));
-  assert.deepEqual(plan.placements[0].transform.slice(12, 15), [110, 22, 30]);
-  const document = (await sof.BuildValuesFromDNA(dna, { offsets: [nestedOffset] }));
+  const document = (await sof.BuildValuesFromDNA(dna));
   // A non-instanced placement no longer bakes its locators into the root
   // sets: the child owns them UNTRANSFORMED and the object merges through
   // the child's live transform at runtime (Carbon EveSOF.cpp:4171-4174).
@@ -1497,10 +1476,10 @@ test("SOF locator sets apply Carbon placement matrix order and retain authored m
   const placedChild = valueModels(document).find(node =>
     node._type === "EveChildMesh" && node.name === "Hull");
   assert.ok(placedChild);
-  // The placement matrix order lands on the child transform: offset *
-  // locator * nestedOffset, decomposed (matches the plan transform above).
+  // The placement matrix order lands on the child transform: offset * locator, the offset first (EveSOF.cpp:3958),
+  // decomposed: (1, 0, 0) scaled by 2, turned a quarter about z, then moved to (10, 20, 30).
   placedChild.translation.forEach((value, index) => {
-    assert.ok(Math.abs(value - [110, 22, 30][index]) < 1e-5, `translation[${index}]`);
+    assert.ok(Math.abs(value - [10, 22, 30][index]) < 1e-5, `translation[${index}]`);
   });
   const ownedDamage = placedChild.ownedLocatorSets
     .map(ref => referencedNode(document, ref))
@@ -5473,6 +5452,14 @@ function referencedNode(values, ref)
 {
   if (!ref || typeof ref !== "object" || !Object.hasOwn(ref, "_ref")) return ref;
   return valueModels(values).find(model => model._id === ref._ref);
+}
+
+/** The layout container's child meshes named "Hull", in the order the layouts made them. */
+function layoutHulls(values)
+{
+  const layouts = values.effectChildren.map(ref => referencedNode(values, ref))
+    .find(node => node._type === "EveChildContainer" && node.name === "layouts");
+  return valueModels(layouts).filter(node => node._type === "EveChildMesh" && node.name === "Hull");
 }
 
 /** Every model (object with `_type`) in a values graph, root first. */

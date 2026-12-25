@@ -1006,6 +1006,32 @@ for (const mode of ["ordinary", "instanced", "shared"])
   });
 }
 
+test("an update reuses the time a scrambled layout was built with", async () =>
+{
+  const { ship, updater, sof } = await Fixture(options =>
+  {
+    const hull = options.data.hull[0];
+    options.data.hull.push({ ...structuredClone(hull), name: "extension", buildClass: 1 });
+    hull.locatorSets = [locatorSet({ name: "slot", locators: [{ position: [1, 2, 3],
+      rotation: [0, 0, 0, 1], scaling: [1, 1, 1], boneIndex: -1 }] })];
+    options.data.layout = [{ name: "test", seed: 7, randomizeSeedOnLoad: true, placements: [{ name: "slot",
+      locatorSetName: "slot", descriptor: { hull: "extension" }, isInstanced: false,
+      distribution: { completeness: 1, placementBias: [0, 0, 0], centerBias: 0, cap: 0,
+        randomRotationStepSizeYPR: [0, 0, 0, 1], randomRotationMaxSteps: [0, 0, 0],
+        randomScaleMin: [1, 1, 1], randomScaleMax: [2, 2, 2], uniformScale: true, occupyLocators: true } }] }];
+  }, originalDna + ":layout?test");
+  const layoutTime = Number(BeClasses.graph.metadata.Get(ship, "SofLayoutTime"));
+  const children = ship.effectChildren.slice();
+  const targetDna = insertedDna + ":layout?test";
+  // The scrambled seed adds the time (EveSOF.cpp:3501-3504), so another time scales the placed hull differently.
+  const desired = await sof.BuildValuesFromDNA(targetDna, { layoutTime });
+  const other = await sof.BuildValuesFromDNA(targetDna, { layoutTime: layoutTime + 1 });
+  assert.notDeepEqual(Values(await sof.BuildObjectFromValues(other)), Values(await sof.BuildObjectFromValues(desired)));
+  assert.ok(await updater.UpdateFromDNA(ship, targetDna));
+  children.forEach((child, index) => assert.equal(ship.effectChildren[index], child));
+  assert.deepEqual(Values(ship), Values(await sof.BuildObjectFromValues(desired)));
+});
+
 test("material edits refresh only their effect and keep its packed constants in order", async t =>
 {
   const { ship, updater, sof } = await MaterialFixture();
