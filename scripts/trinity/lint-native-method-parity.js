@@ -98,7 +98,12 @@ const ACCEPTED = new Map([
   [ "TriPoolAllocator.GetMoreSystemMemory", "Not declared in current Carbon (TriPoolAllocator.h:51 adds chunks through AddChunk); the schema predates it." ],
   [ "Tr2RenderContextAL.SetRtDsToDevice", "Private in Dx11 (Tr2RenderContextDx11.cpp:1305); WebGL2 ports it as _SetRtDsToDevice." ],
   ...[ "ApplyShaderInputs", "GetPassDescription", "GetSortValue", "InvalidateResourceSets", "UpdateResourceSetDesc" ]
-    .map(name => [ `Tr2Material.${name}`, REMOVED ])
+    .map(name => [ `Tr2Material.${name}`, REMOVED ]),
+  [ "BlueResMan.ForgetAllResources", "Declared (BlueResMan.h:78-80) and defined nowhere in Carbon; nothing to port." ],
+  [ "BlueResMan.RegisterFileExtension", "Declared (BlueResMan.h:37) and defined nowhere in Carbon; registration is the free function " +
+    "BlueResManRegisterFileExtension (BlueResMan.cpp:60-67), which RegisterExtension ports." ],
+  [ "BlueResMan.GetFileContentsWithYield", "Private (BlueResMan.cpp:1016-1045); LoadObject reads through CjsLoadingObject, whose one " +
+    "identity per path does what m_filesInProgress does, and its bytes come through paths.GetStreamFromPath." ]
 ]);
 
 const classes = await ReadJavaScriptClasses(sourceRoot);

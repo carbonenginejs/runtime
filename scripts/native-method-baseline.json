@@ -118,11 +118,6 @@
   "BlueResFileSystemLocal": [
     "ExpandSearchPaths"
   ],
-  "BlueResMan": [
-    "ForgetAllResources",
-    "GetFileContentsWithYield",
-    "RegisterFileExtension"
-  ],
   "BlueScriptCallback": [
     "RefIRoot"
   ],
