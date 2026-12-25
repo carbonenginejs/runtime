@@ -116,16 +116,16 @@ const TA_CLAMP = 3;
 const SQRT_THREE = Math.sqrt(3);
 const ONE_OVER_SQRT_THREE = 1 / Math.sqrt(3);
 
-// Tr2Lod value stamped on distortion areas after fill (EveSOF.cpp:2379);
+// Tr2Lod value stamped on distortion areas after fill (EveSOF.cpp:2385);
 // The SOF layer stays free of a Trinity-layer import, so the enum value from
 // Tr2LodResource.h is mirrored here.
 const TR2_LOD_HIGH = 2;
 
 // Carbon validates every resolved resource root against the interface its
 // role requires before attaching it: children must cast to EveTransform or
-// IEveSpaceObjectChild (EveSOF.cpp:2069,2229), controllers load as
-// ITr2Controller (2241-2261), and model curves load as ITriQuaternionFunction
-// / ITriVectorFunction (1895-1917). The GPU-free builder has no class
+// IEveSpaceObjectChild (EveSOF.cpp:2070,2230), controllers load as
+// ITr2Controller (2257-2264), and model curves load as ITriQuaternionFunction
+// / ITriVectorFunction (1896-1919). The GPU-free builder has no class
 // registry, so conformance comes from the descriptor's explicit `implements`
 // claim or from these Carbon-source kind inventories.
 const CHILD_TRANSFORM_KINDS = new Set([
@@ -282,7 +282,7 @@ export class EveSOF extends IRoot
   allowFileCaching = true;
 
   // Carbon registers this as the global TRI setting "alphaCutoutShadowsEnabled"
-  // (EveSOF.cpp:61-62, default false); decal (alpha-cutout) areas take their
+  // (EveSOF.cpp:63-64, default false); decal (alpha-cutout) areas take their
   // castsShadows state from it. Injected here per builder instead of a global.
   /**
    * Whether generated decal and alpha-cutout mesh areas cast shadows. Custom per-builder
@@ -293,7 +293,7 @@ export class EveSOF extends IRoot
   alphaCutoutShadowsEnabled = false;
 
   // Carbon registers this as the global TRI setting "volumetricTrailPath"
-  // (EveSOF.cpp:64-65, default empty); the booster trail set takes its mesh
+  // (EveSOF.cpp:66-67, default empty); the booster trail set takes its mesh
   // resource path from it. Injected here per builder instead of a global.
   /**
    * Geometry resource path assigned to generated volumetric booster trails. Custom per-builder
@@ -317,7 +317,7 @@ export class EveSOF extends IRoot
   buildTime = 0;
 
   /**
-   * Carbon's `TRI_REGISTER_SETTING( "alphaCutoutShadowsEnabled", g_alphaCutoutShadowsEnabled )` (EveSOF.cpp:61-62,
+   * Carbon's `TRI_REGISTER_SETTING( "alphaCutoutShadowsEnabled", g_alphaCutoutShadowsEnabled )` (EveSOF.cpp:63-64,
    * default false): whether decal and alpha-cutout areas cast shadows. Each factory reads its own
    * `alphaCutoutShadowsEnabled`, given through `Register`, not this setting.
    * @type {boolean}
@@ -330,7 +330,7 @@ export class EveSOF extends IRoot
   static alphaCutoutShadowsEnabled = false;
 
   /**
-   * Carbon's `TRI_REGISTER_SETTING( "volumetricTrailPath", g_volumetricTrailPath )` (EveSOF.cpp:64-65, default
+   * Carbon's `TRI_REGISTER_SETTING( "volumetricTrailPath", g_volumetricTrailPath )` (EveSOF.cpp:66-67, default
    * empty): the booster trail mesh. Each factory reads its own `volumetricTrailPath`, given through `Register`, not
    * this setting.
    * @type {string}
@@ -2711,9 +2711,9 @@ export class EveSOF extends IRoot
     {
       // The collection pass only gathers paths; its null is not "unresolved".
       // Only the projection pass's null is Carbon's failed LoadObject, which
-      // logs (EveSOF.cpp:2008, 2171).
+      // logs (EveSOF.cpp:2009, 2172).
       if (this._collectingResources) return null;
-      // Preserve build diagnostics as well as Carbon's log (EveSOF.cpp:2008,2171).
+      // Preserve build diagnostics as well as Carbon's log (EveSOF.cpp:2009,2172).
       CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "resource file %s is invalid!", String(redFilePath ?? ""));
       this._buildDiagnostics.push({
         code: "unresolved-child-resource",
@@ -2754,7 +2754,7 @@ export class EveSOF extends IRoot
     // Carbon casts the loaded root: EveTransform joins the children list,
     // IEveSpaceObjectChild joins the effect children, and anything else logs
     // "not of correct type" and aborts the surrounding setup pass
-    // (EveSOF.cpp:2069,2229).
+    // (EveSOF.cpp:2070,2230).
     if (target === "children" ? !isTransform : !isSpaceObjectChild)
     {
       // Carbon's log (EveSOF.cpp:2070, :2230), once per build: the collection pass does not log.
@@ -3050,7 +3050,7 @@ export class EveSOF extends IRoot
       geometryResPath: String(resPath ?? ""),
       opaqueAreas: [],
       boundsMethod: 2,
-      // Carbon binds CPU rows and sets only the base mesh path (EveSOF.cpp:2347-2348).
+      // Carbon binds CPU rows and sets only the base mesh path (EveSOF.cpp:2353-2354).
       instanceGeometryResource: instanceData,
       instanceMeshIndex: 0,
       minBounds: [0, 0, 0],
@@ -3221,7 +3221,7 @@ export class EveSOF extends IRoot
           }
           if (!inBoth)
           {
-            // std::swap with the back, then pop_back (EveSOF.cpp:3587-3588).
+            // std::swap with the back, then pop_back (EveSOF.cpp:3590-3591).
             placementLocators[index] = placementLocators[placementLocators.length - 1];
             placementLocators.pop();
             index--;
@@ -4217,7 +4217,7 @@ export class EveSOF extends IRoot
     if (descriptor === null || descriptor === undefined)
     {
       // Carbon: controllers log "controller resource file %s is invalid!"
-      // (EveSOF.cpp:2257); model curves skip silently (1895-1917).
+      // (EveSOF.cpp:2263); model curves skip silently (1896-1919).
       this._buildDiagnostics.push({
         code: "unresolved-object-resource",
         reason: "not-resolved",
@@ -4248,7 +4248,7 @@ export class EveSOF extends IRoot
     }
     // Carbon loads these roles through typed LoadObject calls, so a root that
     // does not implement the role's interface never attaches: controllers log
-    // and skip (EveSOF.cpp:2257); model curves skip (1895-1917).
+    // and skip (EveSOF.cpp:2263); model curves skip (1896-1919).
     const gate = OBJECT_RESOURCE_ROLE_GATES[role];
     if (gate && !gate.kinds.has(kind) && !descriptorClaimsInterface(descriptor, gate.interfaceName))
     {
@@ -5800,7 +5800,7 @@ export class EveSOF extends IRoot
   /**
    * Overwrites turret shader constants or vector parameters with the
    * turret-area material selected by a faction catalog entry (Carbon
-   * EveSOF.cpp:4260-4269).
+   * EveSOF.cpp:4282-4291).
    *
    * @adapted Delegates effect traversal and mutation through the supplied turret’s
    *   ApplySofTurretMaterial interface instead of walking Trinity objects inside SOF.
@@ -5822,7 +5822,7 @@ export class EveSOF extends IRoot
    *
    * @adapted Delegates effect traversal and updates to the supplied turret's
    *   ApplySofTurretMaterial method, keeping SOF independent of Trinity classes
-   *   (EveSOF.cpp:4201-4254).
+   *   (EveSOF.cpp:4223-4276).
    * @param {object} turret Turret exposing ApplySofTurretMaterial.
    * @param {import("./generic/EveSOFDataGeneric.js").GenericData} genericData The GenericData
    *   (EveSOFDataGeneric.generateGenericData).
@@ -5866,7 +5866,7 @@ export class EveSOF extends IRoot
 
   /**
    * Applies a faction's turret-area material to every opaque area of a child
-   * turret's mesh (Carbon EveSOF.cpp:4271-4298).
+   * turret's mesh (Carbon EveSOF.cpp:4293-4320).
    *
    * @adapted Delegates opaque mesh-area traversal and mutation through the child
    *   turret’s ApplySofTurretMaterial interface instead of walking Trinity objects in SOF.
@@ -5989,7 +5989,7 @@ function boosterLightPosition(transform, lightOffset)
 
 /**
  * The placement members a child's class declares. Carbon hands placement to
- * each class's own `Setup` (EveSOF.cpp:2057, :2221), and a class whose
+ * each class's own `Setup` (EveSOF.cpp:2058, :2222), and a class whose
  * Setup ignores a value has no member for it: `EveChildTransform::Setup`
  * ignores `lowestLodVisible` (EveChildTransform.cpp:27-45), which only
  * `EveChildMesh` keeps. The reader rejects an undeclared member, so a value
@@ -6695,7 +6695,7 @@ function triQuaternionToYawPitchRoll(value)
 }
 
 // The part tag Carbon gives a tagged container's children: RegisterChild hands each child its parent's tag as it
-// joins the objects list (EveSpaceObjectChild.cpp:182-192, EveChildContainer.cpp:144-146), and a container passes
+// joins the objects list (EveSpaceObjectChild.cpp:182-192, EveChildContainer.cpp:145-147), and a container passes
 // a new tag down (EveChildContainer.cpp:1123-1133). Values have no registration, so they carry the tags.
 function stampChildPartTag(child, partTag)
 {
