@@ -4,18 +4,28 @@ import { Tr2RenderBatch } from "../../../npm/dist/trinity/core/batch/TriRenderBa
 import { mat4 } from "../../../npm/dist/global/math/mat4.js";
 
 /**
- * A mesh area.
+ * A mesh area. Its effect is good, counts the times it is asked (`asked`) and has a shader that answers its techniques.
  * @param {string} name A label for the assertions.
  * @param {{ techniques?: string[], mapping?: Uint32Array|null }} [options] Its effect's techniques and its joint mapping.
  * @returns {object}
  */
 export function Area(name, { techniques = [ "Main" ], mapping = null } = {})
 {
+    const shader = { GetTechniqueIndex: technique => techniques.indexOf(technique) };
+    const effect = {
+        asked: 0,
+        IsGood()
+        {
+            effect.asked++;
+            return true;
+        },
+        GetShaderStateInterface: () => shader
+    };
     return {
         name,
         techniques,
         GetDisplay: () => true,
-        GetMaterialInterface: () => ({}),
+        GetMaterialInterface: () => effect,
         GetJointCount: () => mapping === null ? 0 : mapping.length,
         GetJointMappingAnimRig: () => mapping
     };

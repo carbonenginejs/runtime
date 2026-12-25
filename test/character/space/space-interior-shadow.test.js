@@ -174,3 +174,20 @@ test("a renderable casts its opaque and decal areas and its transparent areas th
     renderable.GetShadowBatches(accumulator, renderable.GetShadowPerObjectData(accumulator), 100);
     assert.deepEqual(accumulator.GetBatches().map(batch => batch.shader.label), [ "body", "head", "hair" ]);
 });
+
+test("a cascade asks a transparent area's effect before filling the area: one that does not cast is asked, never filled", () =>
+{
+    const hair = Area("hair", { techniques: [ "Main", "Depth", "Shadow" ], mapping: Uint32Array.of(0) });
+    const lashes = Area("lashes", { techniques: [ "Main", "Shadow" ], mapping: Uint32Array.of(0) });
+    const interior = new CjsSpaceInterior();
+    interior.AddDynamic(Updatable([ Mesh({ [TRANSPARENT]: [ hair, lashes ] }) ]));
+    interior.UpdateSyncronous({ GetTime: () => 0 });
+    const renderable = interior.renderables[0], asked = lashes.GetMaterialInterface().asked;
+
+    const accumulator = new TriRenderBatchAccumulator();
+    renderable.GetShadowBatches(accumulator, renderable.GetShadowPerObjectData(accumulator), 100);
+    assert.deepEqual(accumulator.GetBatches().map(batch => batch.shader.label), [ "hair" ]);
+    assert.equal(renderable._areaData.has(lashes), false, "no joints are copied for an area the cascade leaves out");
+    assert.equal(renderable._areaData.has(hair), true);
+    assert.equal(lashes.GetMaterialInterface().asked, asked + 1, "its effect is still asked, so it renews");
+});

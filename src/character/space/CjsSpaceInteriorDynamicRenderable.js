@@ -32,6 +32,12 @@ const DEPTH_TECHNIQUE = "Depth";
 /** The technique the sun cascades draw their casters with. */
 const SHADOW_TECHNIQUE = "Shadow";
 
+/** What a transparent area's effect needs to go into the depth list. */
+const DEPTH_TECHNIQUES = [DEPTH_TECHNIQUE];
+
+/** What a transparent area's effect needs to cast into a cascade. */
+const SHADOW_TECHNIQUES = [DEPTH_TECHNIQUE, SHADOW_TECHNIQUE];
+
 /**
  * The avatar child `CjsSpaceInterior` keeps for one dynamic (an avatar) it holds: an Eve child of the interior, which
  * updates it with its child parameters, has it cull itself (`UpdateVisibility`) and collects it (`GetRenderables`),
@@ -280,9 +286,11 @@ export class CjsSpaceInteriorDynamicRenderable extends EveSpaceObjectChild
    * @param {TriRenderBatchAccumulator} batches The accumulator.
    * @param {string} batchType A TriBatchType.
    * @param {CjsSpaceInteriorPerObjectData} perObjectData This renderable's per-object data.
+   * @param {?string[]} [techniques=null] When given, only the areas whose effect has every one of these techniques
+   *   (`_HasTechniques`), the cloth's included.
    * @returns {void}
    */
-  _CommitAreas(batches, batchType, perObjectData)
+  _CommitAreas(batches, batchType, perObjectData, techniques = null)
   {
     const dynamic = this.dynamic;
     if (!dynamic.DoDisplay()) return;
@@ -310,8 +318,10 @@ export class CjsSpaceInteriorDynamicRenderable extends EveSpaceObjectChild
 
       for (let areaIndex = 0; areaIndex < areas.length; areaIndex++)
       {
-        const area = areas[areaIndex];
-        if (!area.GetDisplay() || !area.GetMaterialInterface()) continue;
+        const area = areas[areaIndex], effect = area.GetMaterialInterface();
+        if (!area.GetDisplay() || !effect) continue;
+        // Asked before the area is filled, so an area the list leaves out costs no joint copy.
+        if (techniques !== null && !CjsSpaceInteriorDynamicRenderable._HasTechniques(effect, techniques)) continue;
         const count = area.GetJointCount();
         if (count > TR2_MAX_BONES_PER_MESHAREA) continue;
 
@@ -349,7 +359,7 @@ export class CjsSpaceInteriorDynamicRenderable extends EveSpaceObjectChild
       }
     }
 
-    this._CommitCloth(batches, batchType, perObjectData, depth);
+    this._CommitCloth(batches, batchType, perObjectData, depth, techniques);
   }
 
   /**
@@ -372,9 +382,10 @@ export class CjsSpaceInteriorDynamicRenderable extends EveSpaceObjectChild
    * @param {number} batchType A TriBatchType.
    * @param {CjsSpaceInteriorPerObjectData} perObjectData This renderable's per-object data.
    * @param {number} depth The transparent sort key.
+   * @param {?string[]} techniques When not null, only the areas whose effect has every one of these techniques.
    * @returns {void}
    */
-  _CommitCloth(batches, batchType, perObjectData, depth)
+  _CommitCloth(batches, batchType, perObjectData, depth, techniques)
   {
     const dynamic = this.dynamic, clothMeshes = dynamic.clothMeshes;
     if (clothMeshes.length === 0 || !dynamic.lod.IsSimulatingCloth(Tr2SkinnedObject.maxClothLod)) return;
@@ -404,8 +415,9 @@ export class CjsSpaceInteriorDynamicRenderable extends EveSpaceObjectChild
       const current = blockCapacity ? 0 : offsets.GetCurrentFrameOffset(), previous = blockCapacity ? 0 : offsets.GetPreviousFrameOffset();
       for (let areaIndex = 0; areaIndex < areas.length; areaIndex++)
       {
-        const area = areas[areaIndex];
-        if (!area.GetDisplay() || !area.GetMaterialInterface()) continue;
+        const area = areas[areaIndex], effect = area.GetMaterialInterface();
+        if (!area.GetDisplay() || !effect) continue;
+        if (techniques !== null && !CjsSpaceInteriorDynamicRenderable._HasTechniques(effect, techniques)) continue;
         let data = this._areaData.get(area);
         if (data === undefined) this._areaData.set(area, data = new CjsSpaceInteriorPerAreaData());
         data.SetPickingPointer(perObjectData.GetPickingPointer());
@@ -439,14 +451,22 @@ export class CjsSpaceInteriorDynamicRenderable extends EveSpaceObjectChild
    */
   _CommitDepthTechniqueTransparents(batches, perObjectData)
   {
-    const scratch = CjsSpaceInteriorDynamicRenderable.scratch, accumulator_0 = scratch.accumulator_0;
-    this._CommitAreas(accumulator_0, TriBatchType.TRIBATCHTYPE_TRANSPARENT, perObjectData);
-    const list = accumulator_0.GetBatches();
-    for (let i = 0; i < list.length; i++)
-    {
-      if (list[i].shader.GetTechniqueIndex(DEPTH_TECHNIQUE) >= 0) batches.Commit(list[i]);
-    }
-    accumulator_0.Clear();
+    this._CommitAreas(batches, TriBatchType.TRIBATCHTYPE_TRANSPARENT, perObjectData, DEPTH_TECHNIQUES);
+  }
+
+  /**
+   * Whether an area's effect is good and its shader has every technique given. Asking renews the effect, as
+   * committing the area does (`Tr2MeshBase.CreateGeometryBatch`), so an area a list leaves out is renewed all the same.
+   * @param {Tr2Effect} effect The area's effect.
+   * @param {string[]} techniques The technique names.
+   * @returns {boolean}
+   */
+  static _HasTechniques(effect, techniques)
+  {
+    if (!effect.IsGood()) return false;
+    const shader = effect.GetShaderStateInterface();
+    for (let i = 0; i < techniques.length; i++) if (shader.GetTechniqueIndex(techniques[i]) < 0) return false;
+    return true;
   }
 
   /**
@@ -604,16 +624,7 @@ export class CjsSpaceInteriorDynamicRenderable extends EveSpaceObjectChild
   {
     this._CommitAreas(batches, TriBatchType.TRIBATCHTYPE_OPAQUE, perObjectData);
     this._CommitAreas(batches, TriBatchType.TRIBATCHTYPE_DECAL, perObjectData);
-
-    const scratch = CjsSpaceInteriorDynamicRenderable.scratch, accumulator_0 = scratch.accumulator_0;
-    this._CommitAreas(accumulator_0, TriBatchType.TRIBATCHTYPE_TRANSPARENT, perObjectData);
-    const list = accumulator_0.GetBatches();
-    for (let i = 0; i < list.length; i++)
-    {
-      const shader = list[i].shader;
-      if (shader.GetTechniqueIndex(DEPTH_TECHNIQUE) >= 0 && shader.GetTechniqueIndex(SHADOW_TECHNIQUE) >= 0) batches.Commit(list[i]);
-    }
-    accumulator_0.Clear();
+    this._CommitAreas(batches, TriBatchType.TRIBATCHTYPE_TRANSPARENT, perObjectData, SHADOW_TECHNIQUES);
   }
 
   /**

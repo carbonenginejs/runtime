@@ -2,8 +2,8 @@
 // whose effect has a Depth technique, so hair's solid pixels write depth in the space depth pass; transparent areas
 // without the technique stay out. The transparent and opaque lists are as before.
 //
-// GPU-free. The model here (spaceInteriorFakes.js) makes real Tr2RenderBatch objects whose shaders answer
-// GetTechniqueIndex, which is all the renderable asks of them.
+// GPU-free. The model here (spaceInteriorFakes.js) makes real Tr2RenderBatch objects; its areas' effects answer IsGood
+// and their shaders GetTechniqueIndex, which is all the renderable asks of them.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsSpaceInteriorDynamicRenderable } from "../../../npm/dist/character/space/CjsSpaceInteriorDynamicRenderable.js";
@@ -61,4 +61,16 @@ test("negative control: with no Depth technique on any transparent area, the dep
     });
 
     assert.deepEqual(Collect(renderable, DEPTH), [ "body depth" ]);
+});
+
+test("the depth list asks a transparent area's effect before filling the area: one without Depth is asked, never filled", () =>
+{
+    const hair = Area("hair", { techniques: [ "Main", "Depth" ] }), lashes = Area("lashes");
+    const renderable = Renderable({ [TRANSPARENT]: [ hair, lashes ] });
+    const asked = lashes.GetMaterialInterface().asked;
+
+    assert.deepEqual(Collect(renderable, DEPTH), [ "hair" ]);
+    assert.equal(renderable._areaData.has(lashes), false, "no joints are copied for an area the list leaves out");
+    assert.equal(renderable._areaData.has(hair), true);
+    assert.equal(lashes.GetMaterialInterface().asked, asked + 1, "its effect is still asked, so it renews");
 });
