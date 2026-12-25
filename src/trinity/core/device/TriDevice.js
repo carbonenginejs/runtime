@@ -19,6 +19,7 @@ import { TriViewport } from "../view/TriViewport.js";
 import { ExecuteMainThreadActions } from "../continueOnMainThread.js";
 import { TRINITY } from "./trinityTickCookie.js";
 import { g_currentFrameCounter, setCurrentFrameCounter } from "./currentFrameCounter.js";
+import { minimumModelLOD, setMinimumModelLOD } from "./minimumModelLOD.js";
 import { Tr2DeviceResourceState } from "./deviceResourceState.js";
 import { CjsTriDeviceResources } from "./CjsTriDeviceResources.js";
 import "#consts/renderContext/presentation";
@@ -391,26 +392,17 @@ export class TriDevice extends ITriDevice
   disableAsyncLoad = false;
 
   /**
-   * m_minimumModelLOD (TriDevice.h:287, initialised to 0 at TriDevice.cpp:176): the first N model LODs
-   * that are not loaded; 0 disables. Read and written through Get/SetMinimumModelLOD.
-   *
-   * @implemented
-   * @carbon
-   */
-  _minimumModelLOD = 0;
-
-  /**
    * Prevents the first N model LODs from loading, reducing VRAM usage; 0 disables.
    *
    * Carbon: TriDevice::GetMinimumModelLOD (trinity/trinity/TriDevice.cpp:1501-1504; TriDevice.h:220).
    *
-   * @implemented
+   * @adapted reads m_minimumModelLOD from minimumModelLOD.js, not a device member: TriGeometryRes reads it at load, and an ES module import of the device there closes an import cycle.
    * @returns {number} The minimum model LOD.
    * @carbon
    */
   GetMinimumModelLOD()
   {
-    return this._minimumModelLOD;
+    return minimumModelLOD;
   }
 
   /**
@@ -419,20 +411,21 @@ export class TriDevice extends ITriDevice
    *
    * Carbon: TriDevice::SetMinimumModelLOD (trinity/trinity/TriDevice.cpp:1506-1528; TriDevice.h:290).
    *
-   * @adapted Carbon walks the mutex-guarded static registry with a `dynamic_cast<TriGeometryRes*>`;
+   * @adapted writes m_minimumModelLOD into minimumModelLOD.js, not a device member: TriGeometryRes reads it at load, and an ES module import of the device there closes an import cycle.
+   *   Carbon walks the mutex-guarded static registry with a `dynamic_cast<TriGeometryRes*>`;
    *   this walks `GetResourcesRegistered()`'s snapshot with `BeClasses.DynamicCast`, and needs no lock in this
    *   JS realm. `TriGeometryRes` does not register itself with the device yet (it is not a
-   *   `Tr2DeviceResource` here), so only geometry a host registers is reloaded, and nothing reads the
-   *   value when LODs are created.
-   * @param {number} minimumModelLOD The first N model LODs to skip.
+   *   `Tr2DeviceResource` here), so only geometry a host registers is reloaded; a geometry loaded later reads
+   *   the new value.
+   * @param {number} value The first N model LODs to skip.
    * @returns {void}
    * @carbon
    */
-  SetMinimumModelLOD(minimumModelLOD)
+  SetMinimumModelLOD(value)
   {
-    if (this._minimumModelLOD === minimumModelLOD) return;
+    if (minimumModelLOD === value) return;
 
-    this._minimumModelLOD = minimumModelLOD;
+    setMinimumModelLOD(value);
 
     for (const resource of TriDevice.GetResourcesRegistered())
     {

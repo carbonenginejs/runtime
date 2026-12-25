@@ -28,6 +28,7 @@ import { TriGeometryResAreaData } from "./TriGeometryResAreaData.js";
 import { TriGeometryResSkeletonData } from "./TriGeometryResSkeletonData.js";
 import { TriGeometryResJointData } from "./TriGeometryResJointData.js";
 import { TriJointBinding } from "./TriJointBinding.js";
+import { minimumModelLOD } from "../../core/device/minimumModelLOD.js";
 import { BuildFromGrannyVertexDecl } from "../../core/vertex/vertexUsage.js";
 import { CcpStaticStatisticsEntry } from "../../../global/statistics/CcpStaticStatisticsEntry.js";
 import { CcpStatisticsType_t } from "../../../global/consts/ccpStatistics.js";
@@ -195,6 +196,19 @@ export class TriGeometryRes extends BlueAsyncRes
     category: SettingCategory.RESOURCES
   })
   static grannyDeprecationLevel = GrannyDeprecationLevel.LOG_ERROR_AND_ASSERT;
+
+  /**
+   * Ours: a geometry load keeps one LOD of each mesh, the first the device's minimum model LOD leaves, so no mesh
+   * switches LOD. The "geometryFirstLodOnly" setting; a geometry loaded before it changed keeps its LODs until it
+   * loads again. Carbon pins one LOD per resource with `forceLod` and `forcedLodIndex` (TriGeometryRes.h:407-408),
+   * after loading them all.
+   */
+  @meta.setting({
+    name: "geometryFirstLodOnly",
+    category: SettingCategory.RESOURCES,
+    applies: SettingApplies.LOAD
+  })
+  static firstLodOnly = false;
 
   /**
    * Carbon's free HandleGrannyDeprecation (TriGeometryRes.cpp:45-65): reports a Granny load at the
@@ -450,7 +464,8 @@ export class TriGeometryRes extends BlueAsyncRes
    *   cpp:874-875), and the declaration handle and
    *   stride are set when a LOD is first allocated (Carbon: here, cpp:863-865,
    *   from the CMF stride; ours is packed and aligned then). The minimum model
-   *   LOD (cpp:889) is not applied; TriDevice's is always 0 here.
+   *   LOD is read from minimumModelLOD.js, where TriDevice keeps it; with the
+   *   "geometryFirstLodOnly" setting (ours) a mesh keeps the first LOD it loads and no other.
    * @param {object} payload Decoded CMF data.
    * @returns {boolean} Whether the mesh records were installed.
    * @carbon
@@ -473,8 +488,11 @@ export class TriGeometryRes extends BlueAsyncRes
       this._OnShutdown();
       this._raycastGeometry = null;
 
+      // cpp:863: the LODs finer than the device's minimum model LOD are not loaded.
+      const minimumLOD = minimumModelLOD;
+
       this._cmfData = payload;
-      this._meshes = payload.meshes.map(cmfMesh => TriGeometryRes._BuildMeshRecord(cmfMesh));
+      this._meshes = payload.meshes.map(cmfMesh => TriGeometryRes._BuildMeshRecord(cmfMesh, minimumLOD));
       return true;
     }
     finally
@@ -490,9 +508,10 @@ export class TriGeometryRes extends BlueAsyncRes
    * Split out of SetupMeshes__CmfData so the loop reads as Carbon's.
    *
    * @param {object} cmfMesh Decoded CMF mesh.
+   * @param {number} minimumLOD The device's minimum model LOD: the first LOD loaded, clamped to the mesh's last.
    * @returns {TriGeometryResMeshData} The mesh record.
    */
-  static _BuildMeshRecord(cmfMesh)
+  static _BuildMeshRecord(cmfMesh, minimumLOD)
   {
     const mesh = new TriGeometryResMeshData();
     mesh.name = cmfMesh.name ?? "";
@@ -524,7 +543,11 @@ export class TriGeometryRes extends BlueAsyncRes
     const targets = cmfMesh.morphTargets ? cmfMesh.morphTargets.targets : [];
     const cmfLods = cmfMesh.lods && cmfMesh.lods.length ? cmfMesh.lods : [ cmfMesh ];
     mesh.lods = [];
-    for (let i = 0; i < cmfLods.length; i++)
+    // cpp:893-895: ClampInt( minimumLOD, 0, lods.size() - 1 ), then the LODs from there; only that one with
+    // "geometryFirstLodOnly" (ours).
+    const firstLodIndex = Math.min(Math.max(minimumLOD, 0), cmfLods.length - 1);
+    const lastLodIndex = TriGeometryRes.firstLodOnly ? firstLodIndex : cmfLods.length - 1;
+    for (let i = firstLodIndex; i <= lastLodIndex; i++)
     {
       const cmfLod = cmfLods[i];
       const lod = new TriGeometryResLodData();
@@ -598,8 +621,9 @@ export class TriGeometryRes extends BlueAsyncRes
    *
    * @adapted the file info is the GR2 reader's granny_file_info view (vertex arrays as their bytes and
    *   reflected type), and MeshBoundsInfo is read from the reflected ExtendedData by Carbon's member
-   *   names rather than through GrannyConvertTree. The minimum model LOD (cpp:1153-1171) is not
-   *   applied; TriDevice's is always 0 here.
+   *   names rather than through GrannyConvertTree. The minimum model LOD is read from minimumModelLOD.js,
+   *   where TriDevice keeps it; with the "geometryFirstLodOnly" setting (ours) a mesh keeps the first LOD
+   *   the minimum leaves and no other.
    * @param {object} gi The granny_file_info.
    * @returns {boolean} False when a mesh has no primary vertex data or topology.
    * @carbon
@@ -722,15 +746,24 @@ export class TriGeometryRes extends BlueAsyncRes
         mesh.lods.push(lod);
       }
 
+      // cpp:1157-1184: each mesh's LODs sorted from the largest screen size down and numbered, the finer ones the
+      // device's minimum model LOD names dropped, and the mask made from those left.
+      const minimumLOD = minimumModelLOD;
       for (const mesh of meshes)
       {
         mesh.lods.sort((a, b) => b.maxScreenSize - a.maxScreenSize);
-        let lodMask = 0;
-        mesh.lods.forEach((lod, index) =>
+        for (let index = 0; index < mesh.lods.length; index++) mesh.lods[index].originalLodIndex = index;
+
+        if (minimumLOD > 0)
         {
-          lod.originalLodIndex = index;
-          lodMask |= 1 << index;
-        });
+          const toRemove = Math.min(minimumLOD, mesh.lods.length - 1);
+          if (toRemove > 0) mesh.lods.splice(0, toRemove);
+        }
+        // Ours: "geometryFirstLodOnly" keeps the first LOD left and no other.
+        if (TriGeometryRes.firstLodOnly && mesh.lods.length > 1) mesh.lods.length = 1;
+
+        let lodMask = 0;
+        for (let index = 0; index < mesh.lods.length; index++) lodMask |= 1 << mesh.lods[index].originalLodIndex;
         mesh.lodMask = lodMask >>> 0;
       }
 

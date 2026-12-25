@@ -480,6 +480,8 @@ test("TriDevice.minimumModelLOD is an accessor over Get/SetMinimumModelLOD (TriD
   finally
   {
     RunDestructors(geometry);
+    // The value is process-wide, as Carbon's one device holds it; later loads in this file read it.
+    device.SetMinimumModelLOD(0);
   }
 
   const property = ClassInfo.exposeToBlue(TriDevice).memberTable.filter(row => row.role === "property").find(entry => entry.name === "minimumModelLOD");
@@ -487,6 +489,7 @@ test("TriDevice.minimumModelLOD is an accessor over Get/SetMinimumModelLOD (TriD
   const { EDITFLAGS } = await import("../../npm/dist/blue/exposure/consts/index.js");
   assert.equal(property.isProperty, true);
   assert.equal(property.editFlags & (EDITFLAGS.READWRITE | EDITFLAGS.PERSIST), EDITFLAGS.READWRITE);
-  assert.equal(MarkerTag("TriDevice", "GetMinimumModelLOD"), "implemented");
+  // The value lives in minimumModelLOD.js, beside the device (an ES module import cycle), so the reader is adapted.
+  assert.equal(MarkerTag("TriDevice", "GetMinimumModelLOD"), "adapted");
   assert.equal(MarkerTag("TriDevice", "SetMinimumModelLOD"), "adapted");
 });

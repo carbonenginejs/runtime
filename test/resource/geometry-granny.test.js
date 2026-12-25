@@ -7,6 +7,7 @@ import test from "node:test";
 import { CjsGr2Format } from "../../npm/dist/resource/formats/gr2/index.js";
 import { TriGeometryRes, Tr2EffectStateManager } from "../../npm/dist/trinity/index.js";
 import { clientResources } from "../support/clientResources.js";
+import { setMinimumModelLOD } from "../../npm/dist/trinity/core/device/minimumModelLOD.js";
 
 const client = await clientResources();
 const skip = client.skip ?? false;
@@ -43,6 +44,32 @@ test("Granny LOD meshes fold into their source mesh at their MeshBoundsInfo scre
   assert.deepEqual([ ...mesh.lods[0].areas[0].minBounds ], mbi.areaInfo[0].bounds.min.map(Math.fround));
   assert.equal(mesh.lods[0].primitiveCount, gi.Meshes[0].PrimaryTopology.Groups.reduce((sum, group) => sum + group.TriCount, 0));
   assert.deepEqual([ ...mesh.boundingSphere ], [ 0, 0, 0, 0 ], "a granny mesh's sphere is zero until RecalculateBoundingSphere (cpp:1039)");
+});
+
+test("a Granny load drops the LODs finer than the minimum model LOD, and keeps one with geometryFirstLodOnly", { skip }, async () =>
+{
+  try
+  {
+    // TriGeometryRes.cpp:1157-1184: sorted and numbered, the first two dropped, the mask from those left.
+    setMinimumModelLOD(2);
+    const dropped = (await hull()).geometry.GetMeshData(0);
+    assert.deepEqual(dropped.lods.map(lod => lod.maxScreenSize), [ 160, 80, 40, 20, 10 ]);
+    assert.deepEqual(dropped.lods.map(lod => lod.originalLodIndex), [ 2, 3, 4, 5, 6 ]);
+    assert.equal(dropped.lodMask, 0x7c);
+
+    // Ours: one LOD, the first the minimum leaves.
+    TriGeometryRes.firstLodOnly = true;
+    const single = (await hull()).geometry.GetMeshData(0);
+    assert.deepEqual(single.lods.map(lod => lod.originalLodIndex), [ 2 ]);
+    assert.equal(single.lodMask, 0x4);
+    setMinimumModelLOD(0);
+    assert.deepEqual((await hull()).geometry.GetMeshData(0).lods.map(lod => lod.maxScreenSize), [ Infinity ]);
+  }
+  finally
+  {
+    setMinimumModelLOD(0);
+    TriGeometryRes.firstLodOnly = false;
+  }
 });
 
 test("the declaration is built from the Granny vertex type (BuildFromGrannyVertexDecl)", { skip }, async () =>

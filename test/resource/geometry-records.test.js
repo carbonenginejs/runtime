@@ -6,6 +6,7 @@ import test from "node:test";
 import { TriGeometryRes, TriGeometryResMeshData, TriGeometryResLodData, TriGeometryResAreaData } from "../../npm/dist/trinity/index.js";
 import { CjsGr2Format } from "../../npm/dist/resource/formats/gr2/index.js";
 import { CjsCmfFormat } from "../../npm/dist/resource/formats/cmf/index.js";
+import { setMinimumModelLOD } from "../../npm/dist/trinity/core/device/minimumModelLOD.js";
 import { clientResources } from "../support/clientResources.js";
 
 const client = await clientResources();
@@ -111,6 +112,55 @@ test("a geometry answers for its meshes only while it is good (TriGeometryRes.cp
   geometry._SetGood(true);
   assert.equal(geometry.GetMeshData(0).name, "m");
   assert.equal(geometry.GetLodIndexForScreenSize(0, 1), 0);
+});
+
+test("a CMF load skips the LODs finer than the device's minimum model LOD (TriGeometryRes.cpp:863, :893-895)", () =>
+{
+  const lod = threshold => ({ threshold, areas: [ { firstElement: 0, elementCount: 1 } ], vertex: { position: new Float32Array(9) } });
+  const payload = () => ({ meshes: [
+    { name: "three", areas: [ { name: "a" } ], lods: [ lod(1000), lod(100), lod(10) ] },
+    { name: "one", areas: [ { name: "a" } ], lods: [ lod(1000) ] }
+  ] });
+  setMinimumModelLOD(1);
+  try
+  {
+    const geometry = new TriGeometryRes();
+    geometry.ReadCMFFile(payload());
+    geometry._SetGood(true);
+    // LODs 1 and up stay, each keeping its index in the file; the mask names them.
+    const three = geometry.GetMeshData(0);
+    assert.deepEqual(three.lods.map(record => record.maxScreenSize), [ 100, 10 ]);
+    assert.deepEqual(three.lods.map(record => record.originalLodIndex), [ 1, 2 ]);
+    assert.equal(three.lodMask, 0b110);
+    // The minimum is clamped to a mesh's last LOD, so a one-LOD mesh keeps it.
+    const one = geometry.GetMeshData(1);
+    assert.deepEqual(one.lods.map(record => record.originalLodIndex), [ 0 ]);
+    assert.equal(one.lodMask, 0b1);
+  }
+  finally
+  {
+    setMinimumModelLOD(0);
+  }
+  // At 0, Carbon's default (TriDevice.cpp:176), every LOD loads.
+  const all = new TriGeometryRes();
+  all.ReadCMFFile(payload());
+  all._SetGood(true);
+  assert.equal(all.GetMeshData(0).lodMask, 0b111);
+
+  // Ours: "geometryFirstLodOnly" keeps the first LOD of each mesh and no other.
+  TriGeometryRes.firstLodOnly = true;
+  try
+  {
+    const single = new TriGeometryRes();
+    single.ReadCMFFile(payload());
+    single._SetGood(true);
+    assert.deepEqual(single.GetMeshData(0).lods.map(record => record.maxScreenSize), [ 1000 ]);
+    assert.equal(single.GetMeshData(0).lodMask, 0b1);
+  }
+  finally
+  {
+    TriGeometryRes.firstLodOnly = false;
+  }
 });
 
 test("a CMF LOD's threshold is its max screen size, so LOD selection follows it (cpp:905, 294-319)", () =>
