@@ -215,6 +215,7 @@ export function TakeInstanceData(values)
   return { values: takeInstanceData(values, [], taken), taken };
 }
 
+// `path` is one stack the walk pushes and pops; a taken entry keeps a copy.
 function takeInstanceData(value, path, taken)
 {
   if (Array.isArray(value))
@@ -222,8 +223,12 @@ function takeInstanceData(value, path, taken)
     let copy = null;
     for (let index = 0; index < value.length; index++)
     {
-      const next = takeInstanceData(value[index], [ ...path, index ], taken);
-      if (next === value[index]) continue;
+      const item = value[index];
+      if (item === null || typeof item !== "object") continue;
+      path.push(index);
+      const next = takeInstanceData(item, path, taken);
+      path.pop();
+      if (next === item) continue;
       copy ??= value.slice();
       copy[index] = next;
     }
@@ -235,7 +240,7 @@ function takeInstanceData(value, path, taken)
   if (value._type === "Tr2RuntimeInstanceData" && Object.hasOwn(value, "rows"))
   {
     const { layout, rows, ...rest } = value;
-    taken.push({ path, layout, rows });
+    taken.push({ path: path.slice(), layout, rows });
     copy = rest;
   }
   const source = copy ?? value;
@@ -245,7 +250,9 @@ function takeInstanceData(value, path, taken)
     const key = sourceKeys[i];
     const child = source[key];
     if (child === null || typeof child !== "object") continue;
-    const next = takeInstanceData(child, [ ...path, key ], taken);
+    path.push(key);
+    const next = takeInstanceData(child, path, taken);
+    path.pop();
     if (next === child) continue;
     copy ??= { ...value };
     copy[key] = next;
