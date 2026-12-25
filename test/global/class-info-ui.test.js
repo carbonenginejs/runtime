@@ -196,6 +196,9 @@ test("a Carbon member description converts each :jessica-*: format", () =>
   assert.deepEqual(member(":jessica-numeric-range: (0.1,10.0)"), { min: 0.1, max: 10 });
   assert.deepEqual(member(":jessica-numeric-range: (1, 16)"), { min: 1, max: 16 });
   assert.deepEqual(member("First line\nSecond line\n:jessica-group: Lighting"), { group: "Lighting", description: "First line\nSecond line" });
+  // EveChildSocket_Blue.cpp and EveSocketParameter_Blue.cpp:33 write an annotation after the text on its line.
+  assert.deepEqual(member("Start all controllers:jessica-hidden: True\n"), { hidden: true, description: "Start all controllers" });
+  assert.deepEqual(member("Reset the value.:jessica-placement:\n"), { placement: "", description: "Reset the value." });
   assert.deepEqual(member("Plain text"), { description: "Plain text" });
   assert.deepEqual(member(""), {});
   assert.ok(ClassInfoUI.fromMemberDescription("") instanceof VarEntryUI);

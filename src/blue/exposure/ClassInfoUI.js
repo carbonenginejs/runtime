@@ -125,7 +125,8 @@ export class ClassInfoUI
   /**
    * Converts a Carbon member description (a `MAP_*` row's) into the member's facts. Carbon writes them as
    * `:jessica-<key>: <value>` lines (`"Depth at which fogging starts.\n:jessica-group: Fog"`,
-   * EveSpaceScene_Blue.cpp:335); the other lines are the `description`.
+   * EveSpaceScene_Blue.cpp:335), a few after the text on the same line (`"...plug.:jessica-placement:"`,
+   * EveSocketParameter_Blue.cpp:33); the other text is the `description`.
    *
    * Values: `numeric-range` is `(min, max)` or `min, max`; `hidden` is `True` or `true`; `deprecated` is `True`,
    * empty or the reason; `favorite` and `skip-validation` are empty; `icon-color` is `(r, g, b)`; `tuple-type:
@@ -278,14 +279,16 @@ function parseDescription(text)
 
   for (const line of text.split("\n"))
   {
-    const annotation = /^\s*:jessica-([a-z-]+):(.*)$/.exec(line);
+    const annotation = /^(.*?):jessica-([a-z-]+):(.*)$/.exec(line);
     if (!annotation)
     {
       lines.push(line.trimEnd());
       continue;
     }
 
-    const key = annotation[1], value = annotation[2].trim();
+    // Text before an annotation on its line is description (EveSocketParameter_Blue.cpp:33).
+    if (annotation[1].trim()) lines.push(annotation[1].trimEnd());
+    const key = annotation[2], value = annotation[3].trim();
     switch (key)
     {
       case "group":
