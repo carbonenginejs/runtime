@@ -5,8 +5,8 @@
 /**
  * Chooses a font reader from the formats the host registered: the face reader Carbon's font manager has from FreeType.
  *
- * Modelled on: RegisterImageHandler and GetImageHandler (imageio/include/Tr2ImageHandler.h:81,
- * imageio/Tr2ImageHandler.cpp:50-62).
+ * Modelled on: RegisterImageHandler (imageio/include/Tr2ImageHandler.h:81)
+ * Modelled on: GetImageHandler (imageio/Tr2ImageHandler.cpp:50-62)
  *
  * Ours: Carbon links its readers in. Here CjsLibrary registers them from its `fontHandlers` section, so the runtime
  * imports none of them and a host may leave one out. Without a font reader, which Carbon always has, a face is registered with the browser only:

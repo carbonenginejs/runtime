@@ -5,8 +5,8 @@
 /**
  * Chooses a audio reader from the formats the host registered: audio media's counterpart of ImageIO.
  *
- * Modelled on: RegisterImageHandler and GetImageHandler (imageio/include/Tr2ImageHandler.h:81,
- * imageio/Tr2ImageHandler.cpp:50-62).
+ * Modelled on: RegisterImageHandler (imageio/include/Tr2ImageHandler.h:81)
+ * Modelled on: GetImageHandler (imageio/Tr2ImageHandler.cpp:50-62)
  *
  * Ours: Carbon links its readers in. Here CjsLibrary registers them from its `audioHandlers` section, so the runtime
  * imports none of them and a host may leave one out. Without a wem reader, WEM media fails to decode, as PTADPCM media does without a

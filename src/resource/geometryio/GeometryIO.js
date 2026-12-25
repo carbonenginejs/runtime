@@ -5,8 +5,8 @@
 /**
  * Chooses a geometry reader from the formats the host registered: geometry's counterpart of ImageIO.
  *
- * Modelled on: RegisterImageHandler and GetImageHandler (imageio/include/Tr2ImageHandler.h:81,
- * imageio/Tr2ImageHandler.cpp:50-62).
+ * Modelled on: RegisterImageHandler (imageio/include/Tr2ImageHandler.h:81)
+ * Modelled on: GetImageHandler (imageio/Tr2ImageHandler.cpp:50-62)
  *
  * Ours: Carbon links its readers in. Here CjsLibrary registers them from its `geometryHandlers` section, so the runtime
  * imports none of them and a host may leave one out. Without a gr2 reader the library registers no gr2, gr2raw or gsfraw route, as a build without `WITH_GRANNY`
