@@ -137,15 +137,19 @@ function immediateRecord(value)
  * is a straight-line pre-control-flow `mov x#[slot].mask, l(...)` immediate,
  * and at least one access uses relative addressing. Such registers lower to a
  * module-scope WGSL `const` array (the same shape as the DXBC icb), so their
- * dynamic reads never need mutable-register SSA. Any relative indexable-temp
- * usage that does not fit this shape fails closed here with a diagnostic.
- * Out-of-bounds dynamic reads keep WGSL's implementation-chosen array-access
- * result rather than D3D's register semantics (the same applies to icb reads,
- * where D3D returns zero).
+ * dynamic reads never need mutable-register SSA. Out-of-bounds dynamic reads
+ * keep WGSL's implementation-chosen array-access result rather than D3D's
+ * register semantics (the same applies to icb reads, where D3D returns zero).
+ *
+ * A relatively read register that is written some other way, but only through
+ * immediate slot indices, becomes a slot select instead: its fixed slots stay
+ * ordinary SSA registers, and each relative read selects among the slots'
+ * current values. A relative write, a narrower declaration or a malformed
+ * operand fails closed here with a diagnostic.
  *
  * @param {object[]} declarationInstructions Decoded declaration instructions.
  * @param {object[]} executable Decoded executable instructions.
- * @returns {{tables: object[]|null, removed: Set<number>|null}} Tables and initializer indices.
+ * @returns {{tables: object[]|null, removed: Set<number>|null, selects: object[]|null}} Tables, initializer indices and slot selects.
  */
 function extractConstTables(declarationInstructions, executable)
 {
@@ -168,7 +172,7 @@ function extractConstTables(declarationInstructions, executable)
         let entry = touched.get(registerIndex);
         if (!entry)
         {
-            entry = { writes: [], hasRelative: false, invalid: null };
+            entry = { writes: [], hasRelative: false, invalid: null, mutable: false, relativeWrite: false };
             touched.set(registerIndex, entry);
         }
         return entry;
@@ -210,33 +214,30 @@ function extractConstTables(declarationInstructions, executable)
             }
 
             // Destination use: only straight-line immediate table initializers
-            // are representable; anything else is a mutable indexable temp.
+            // are representable as a table; anything else is a mutable
+            // indexable temp, which only a slot select can read relatively.
             const source = instruction.operands[1];
             const slot = indices[1].values[0];
-            if (instruction.opcodeName !== "mov" || instruction.saturate)
+            if (indices[1].relative)
             {
-                return invalidate(entry, "is only writable by non-saturating mov initializers");
+                entry.relativeWrite = true;
+                return;
             }
-            if (instructionIndex >= firstControl)
-            {
-                return invalidate(entry, "initializers must precede all control flow");
-            }
-            if (indices[1].relative || indices[1].values.length !== 1
-                || !Number.isInteger(slot) || slot < 0)
+            if (indices[1].values.length !== 1 || !Number.isInteger(slot) || slot < 0)
             {
                 return invalidate(entry, "initializers require an immediate slot index");
             }
-            if (source.typeName !== "immediate32" || (source.modifierName || "none") !== "none"
-                || ![ 1, 4 ].includes(source.immediateValues.length))
-            {
-                return invalidate(entry, "initializers require immediate32 sources");
-            }
-            if ((operand.modifierName || "none") !== "none"
+            if (instruction.opcodeName !== "mov" || instruction.saturate
+                || instructionIndex >= firstControl
+                || source.typeName !== "immediate32" || (source.modifierName || "none") !== "none"
+                || ![ 1, 4 ].includes(source.immediateValues.length)
+                || (operand.modifierName || "none") !== "none"
                 || (operand.minPrecisionName || "default") !== "default"
                 || (source.minPrecisionName || "default") !== "default"
                 || instruction.extensions.length)
             {
-                return invalidate(entry, "initializers require canonical default-precision mov operands");
+                entry.mutable = true;
+                return;
             }
             if (!operand.mask || operand.swizzle || operand.selected || source.mask
                 || (source.swizzle && source.selected)
@@ -267,6 +268,7 @@ function extractConstTables(declarationInstructions, executable)
 
     const tables = [];
     const removed = new Set();
+    const selects = [];
 
     for (const [ registerIndex, entry ] of touched)
     {
@@ -275,6 +277,7 @@ function extractConstTables(declarationInstructions, executable)
         const describe = (reason) => new Error(
             `Shader IR indexable temp x${registerIndex} relative addressing is not supported: ${reason}`);
         if (entry.invalid) throw describe(entry.invalid);
+        if (entry.relativeWrite) throw describe("it is written through a relative slot index");
         if (duplicateDeclarations.has(registerIndex)) throw describe("it has duplicate declarations");
         if (!declaration || !Number.isInteger(declaration.slotCount) || declaration.slotCount < 1)
         {
@@ -284,6 +287,12 @@ function extractConstTables(declarationInstructions, executable)
             || declaration.componentCount < 1 || declaration.componentCount > 4)
         {
             throw describe("it has an invalid component count");
+        }
+        if (entry.mutable)
+        {
+            if (declaration.componentCount !== 4) throw describe("a mutable register must be four-component");
+            selects.push({ kind: "slot-select", registerIndex, slotCount: declaration.slotCount });
+            continue;
         }
         const lastWrite = Math.max(...entry.writes.map((write) => write.instructionIndex));
         const firstRead = Math.min(...(entry.reads || []).map((read) => read.instructionIndex));
@@ -343,7 +352,11 @@ function extractConstTables(declarationInstructions, executable)
         });
     }
 
-    return tables.length ? { tables, removed } : { tables: null, removed: null };
+    return {
+        tables: tables.length ? tables : null,
+        removed: tables.length ? removed : null,
+        selects: selects.length ? selects : null
+    };
 }
 
 function buildInstruction(instruction, index)
@@ -578,6 +591,10 @@ export function lowerDxbcToIr(input, options = {})
         ],
         immediateConstantBuffer,
         constTables: constTableExtraction.tables,
+        // Present only when used: the particle-emit profile digests the IR's
+        // top-level keys (particleEmitSemanticDigest), so a key on every
+        // program would change that digest.
+        ...(constTableExtraction.selects ? { indexableSelects: constTableExtraction.selects } : {}),
         instructions,
         blocks: buildBlocks(instructions)
     };

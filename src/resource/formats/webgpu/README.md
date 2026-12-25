@@ -73,8 +73,13 @@ translated pass. Rejected inputs:
   `storageTextureLayout` in `core/wgsl/lowerBindingLayout.js`);
 - immediate offsets outside the 2D `sample`/`sample_b`/`sample_d`/`sample_l`
   family, including offset `ld` and non-2D sampling;
-- mutable relative `indexable_temp` registers, and subroutine control flow
-  (`call`, `callc`, `label`, `interface_call`);
+- relative writes to an `indexable_temp` register; relative reads of a
+  mutable one narrower than four components; relative reads of one written
+  only by straight-line immediate `mov`s (a constant table) unless every
+  write precedes every read, all writes share one mask inside the declared
+  slots and components, every slot lane is written exactly once, and no read
+  selects a lane the table never writes; subroutine control flow (`call`,
+  `callc`, `label`, `interface_call`);
 - geometry, hull and domain programs (their reflection stays, with empty
   program slots);
 - sampler modes other than `default`; fragment interpolation other than

@@ -42,14 +42,16 @@ function validateComponents(operand, role, componentCount)
  * uniquely declared width-four register addressed as `x#[immediate-slot]`
  * in range becomes a bounded family of register locals, each slot/lane taking
  * part in SSA and structured merges; no mutable WGSL array is emitted.
- * Relative addressing and narrower mutable declarations fail closed.
- * Reads from an extracted immutable table return null so they bypass register
- * SSA and lower through the table expression path instead.
+ * Relative writes and narrower mutable declarations fail closed.
+ * Reads from an extracted immutable table, and relative reads of a slot-select
+ * register, return null so they bypass register SSA: a table read lowers
+ * through the table expression path, a slot-select read through one read per
+ * slot (see {@link indexableTempSelect}).
  *
  * @param {object} program Shader IR program under construction or lowering.
  * @param {object} operand Indexable-temp operand.
  * @param {"source"|"destination"} role Operand role.
- * @returns {{registerIndex:number, slotIndex:number, key:string}|null} Fixed SSA address, or null for a const-table read.
+ * @returns {{registerIndex:number, slotIndex:number, key:string}|null} Fixed SSA address, or null for a const-table or slot-select read.
  */
 export function validateIndexableTempOperand(program, operand, role)
 {
@@ -112,7 +114,7 @@ export function validateIndexableTempOperand(program, operand, role)
         {
             fail(`x${register} has an invalid relative slot base`);
         }
-        if (tables.length && role === "source") return null;
+        if (role === "source" && (tables.length || indexableTempSelect(program, operand) !== null)) return null;
         fail(`x${register} uses relative ${role} addressing`);
     }
     if (!Array.isArray(slotIndex.values)
@@ -133,6 +135,23 @@ export function validateIndexableTempOperand(program, operand, role)
         fail(`x${register}[${slot}] is not a four-component mutable operand`);
     }
     return { registerIndex: register, slotIndex: slot, key: `indexable_temp[${register},${slot}]` };
+}
+
+/**
+ * The slot-select record of a relatively addressed indexable-temp operand, or
+ * null. A slot-select register is written only through immediate slot indices,
+ * so each relative read lowers to a selection among its fixed slots' current
+ * SSA values, one `indexable-slot-read` per slot.
+ *
+ * @param {object} program Shader IR program.
+ * @param {object} operand Operand of any register file.
+ * @returns {{kind:"slot-select", registerIndex:number, slotCount:number}|null} The register's slot select, or null.
+ */
+export function indexableTempSelect(program, operand)
+{
+    if (operand.typeName !== "indexable_temp" || !operand.indices[1].relative) return null;
+    const registerIndex = operand.indices[0].values[0];
+    return (program.indexableSelects || []).find((entry) => entry.registerIndex === registerIndex) || null;
 }
 
 /**

@@ -90,14 +90,14 @@ function indexableTempDeclaration(offset, registerIndex, registerCount)
     };
 }
 
-function indexableTempOperand(registerIndex, slot, { mask = "", swizzle = "", selected = "" } = {})
+function indexableTempOperand(registerIndex, slot, { mask = "", swizzle = "", selected = "", relative = null } = {})
 {
     return {
         ...register("indexable_temp", null, { mask, swizzle, selected }),
         registerIndex,
         indices: [
             { values: [ registerIndex ], relative: null },
-            { values: [ slot ], relative: null }
+            { values: [ slot ], relative }
         ]
     };
 }
@@ -626,6 +626,225 @@ test("fragment lowering accepts declaration-backed fixed indexable-temp locals",
     const sourceMismatch = structuredClone(ir);
     sourceMismatch.instructions.find((entry) => entry.opcodeName === "add").operands[1].selected = "y";
     assert.throws(() => CjsWebgpuFormat.buildWgsl(sourceMismatch), /fixed source has inconsistent register dataflow/u);
+});
+
+// Fixed-slot writes from registers, one of them in both arms of a branch, then
+// a relative read: the shape of the SSAO bilateral upscale's indexable temp.
+function slotSelectFragment()
+{
+    return {
+        program: { programType: 0, programTypeName: "pixel", majorVersion: 5, minorVersion: 0 },
+        signatures: {
+            input: [ signature("TEXCOORD", 0, 7) ],
+            output: [ signature("SV_Target", 0, 15) ]
+        },
+        instructions: [
+            globalFlagsDeclaration(),
+            indexableTempDeclaration(2, 0, 3),
+            instruction(4, "mov", [
+                indexableTempOperand(0, 0, { mask: "xy" }),
+                register("input", 0, { swizzle: "xyxx" })
+            ]),
+            instruction(8, "mov", [
+                indexableTempOperand(0, 1, { mask: "xy" }),
+                register("input", 0, { swizzle: "yxyy" })
+            ]),
+            instruction(12, "ftou", [
+                register("temp", 0, { mask: "x" }),
+                register("input", 0, { selected: "z" })
+            ]),
+            instruction(16, "lt", [
+                register("temp", 0, { mask: "y" }),
+                register("input", 0, { selected: "x" }),
+                register("input", 0, { selected: "y" })
+            ]),
+            { ...instruction(20, "if", [ register("temp", 0, { selected: "y" }) ]), testBoolean: "nonzero" },
+            instruction(22, "mov", [
+                indexableTempOperand(0, 2, { mask: "xy" }),
+                immediate([ 0x3f800000, 0x40000000, 0, 0 ])
+            ]),
+            instruction(26, "else", []),
+            instruction(27, "mov", [
+                indexableTempOperand(0, 2, { mask: "xy" }),
+                register("input", 0, { swizzle: "xyxx" })
+            ]),
+            instruction(31, "endif", []),
+            instruction(32, "mov", [
+                register("temp", 1, { mask: "xy" }),
+                indexableTempOperand(0, 0, { swizzle: "xyxx", relative: register("temp", 0, { selected: "x" }) })
+            ]),
+            instruction(36, "mov", [
+                register("output", 0, { mask: "xy" }),
+                register("temp", 1, { swizzle: "xyxx" })
+            ]),
+            instruction(40, "mov", [
+                register("output", 0, { mask: "zw" }),
+                immediate([ 0, 0, 0, 0x3f800000 ])
+            ]),
+            instruction(44, "ret", [])
+        ]
+    };
+}
+
+/** The id of the nth value written to an IR register key. */
+function writtenValueId(ir, register, nth = 0)
+{
+    const writes = ir.instructions.flatMap((entry) => entry.dataflow.writes).filter((write) => write.register === register);
+    return writes[nth].valueId;
+}
+
+/** The id of the merge value of one register lane. */
+function mergeValueId(ir, register, component)
+{
+    return ir.values.find((value) =>
+        value.origin === "control-flow-merge" && value.register === register && value.writeMask === component).id;
+}
+
+/** The slot-select fixture's relative read operand. */
+function relativeRead(program)
+{
+    return program.instructions
+        .flatMap((entry) => entry.operands)
+        .find((operand) => operand.typeName === "indexable_temp" && operand.indices[1].relative);
+}
+
+test("fragment lowering reads a mutable indexable temp relatively as a select over its fixed slots", () =>
+{
+    const ir = CjsWebgpuFormat.buildShaderIr(slotSelectFragment(), { source: "synthetic-fragment-slot-select" });
+    assert.deepEqual(ir.indexableSelects, [ { kind: "slot-select", registerIndex: 0, slotCount: 3 } ]);
+    assert.equal(ir.constTables, null);
+
+    // Slots 0 and 1 are straight-line writes; slot 2 is the if/else merge.
+    // Each variant numbers its values afresh, so its ids come from its own IR.
+    const expected = (variantIr, lanes, offset = "") =>
+    {
+        const slot0 = writtenValueId(variantIr, "indexable_temp[0,0]");
+        const slot1 = writtenValueId(variantIr, "indexable_temp[0,1]");
+        const index = `${offset}i32(${writtenValueId(variantIr, "temp[0]")})`;
+        const chain = (lane) => `select(select(${slot0}.${lane}, ${slot1}.${lane}, ${index} == 1), `
+            + `${mergeValueId(variantIr, "indexable_temp[0,2]", lane)}, ${index} == 2)`;
+        return `vec2<f32>(${chain(lanes[0])}, ${chain(lanes[1])})`;
+    };
+    const variant = (change) =>
+    {
+        const program = slotSelectFragment();
+        change(relativeRead(program));
+        const variantIr = CjsWebgpuFormat.buildShaderIr(program);
+        return { variantIr, code: CjsWebgpuFormat.buildWgsl(variantIr).code };
+    };
+
+    const shader = CjsWebgpuFormat.buildWgsl(ir);
+    assert.doesNotMatch(shader.code, /\bxt0\b/u);
+    assert.ok(shader.code.includes(expected(ir, "xy")));
+
+    // x0[r0.x + 1]: the immediate offset joins the index.
+    const offset = variant((operand) => { operand.indices[1].values = [ 1 ]; });
+    assert.ok(offset.code.includes(expected(offset.variantIr, "xy", "1 + ")));
+
+    // .yx swaps the lanes each select reads; a select replicates one lane.
+    const swizzled = variant((operand) => { operand.swizzle = "yxyy"; });
+    assert.ok(swizzled.code.includes(expected(swizzled.variantIr, "yx")));
+    const selected = variant((operand) => Object.assign(operand, { swizzle: "", selected: "y" }));
+    assert.ok(selected.code.includes(expected(selected.variantIr, "yy")));
+
+    const narrow = slotSelectFragment();
+    narrow.instructions[1].declaration.componentCount = 2;
+    assert.throws(() => CjsWebgpuFormat.buildWgsl(narrow),
+        /indexable temp x0 relative addressing is not supported: a mutable register must be four-component/u);
+
+    const relativeWrite = slotSelectFragment();
+    relativeWrite.instructions[3].operands[0].indices[1].relative = register("temp", 0, { selected: "x" });
+    assert.throws(() => CjsWebgpuFormat.buildWgsl(relativeWrite),
+        /indexable temp x0 relative addressing is not supported: it is written through a relative slot index/u);
+});
+
+/** A pixel program with a two-slot indexable temp x0 whose slots hold TEXCOORD0.x and .y. */
+function twoSlotFragment(body)
+{
+    return {
+        program: { programType: 0, programTypeName: "pixel", majorVersion: 5, minorVersion: 0 },
+        signatures: { input: [ signature("TEXCOORD", 0, 7) ], output: [ signature("SV_Target", 0, 15) ] },
+        instructions: [
+            globalFlagsDeclaration(),
+            indexableTempDeclaration(2, 0, 2),
+            instruction(4, "mov", [ indexableTempOperand(0, 0, { mask: "x" }), register("input", 0, { selected: "x" }) ]),
+            instruction(8, "mov", [ indexableTempOperand(0, 1, { mask: "x" }), register("input", 0, { selected: "y" }) ]),
+            ...body,
+            instruction(100, "ret", [])
+        ]
+    };
+}
+
+const slotIndex = () => register("temp", 0, { selected: "x" });
+
+test("a slot select reinterprets float slots for an integer reader", () =>
+{
+    const ir = CjsWebgpuFormat.buildShaderIr(twoSlotFragment([
+        instruction(12, "ftou", [ register("temp", 0, { mask: "x" }), register("input", 0, { selected: "z" }) ]),
+        instruction(16, "iadd", [
+            register("temp", 1, { mask: "x" }),
+            indexableTempOperand(0, 0, { selected: "x", relative: slotIndex() }),
+            immediate([ 1 ])
+        ]),
+        instruction(20, "itof", [ register("temp", 1, { mask: "y" }), register("temp", 1, { selected: "x" }) ]),
+        instruction(24, "mov", [ register("output", 0, { mask: "xyzw" }), register("temp", 1, { swizzle: "yyyy" }) ])
+    ]));
+    const slot0 = writtenValueId(ir, "indexable_temp[0,0]");
+    const slot1 = writtenValueId(ir, "indexable_temp[0,1]");
+    const index = writtenValueId(ir, "temp[0]");
+    assert.ok(CjsWebgpuFormat.buildWgsl(ir).code.includes(
+        `select(bitcast<i32>(${slot0}), bitcast<i32>(${slot1}), i32(${index}) == 1)`));
+});
+
+test("a slot select reads a slot carried round a loop through its loop value", () =>
+{
+    const ir = CjsWebgpuFormat.buildShaderIr(twoSlotFragment([
+        instruction(12, "mov", [ register("temp", 0, { mask: "x" }), immediate([ 0 ]) ]),
+        instruction(16, "loop", []),
+        instruction(17, "ige", [ register("temp", 2, { mask: "x" }), slotIndex(), immediate([ 2 ]) ]),
+        { ...instruction(21, "breakc", [ register("temp", 2, { selected: "x" }) ]), testBoolean: "nonzero" },
+        instruction(23, "mov", [
+            register("temp", 1, { mask: "x" }),
+            indexableTempOperand(0, 0, { selected: "x", relative: slotIndex() })
+        ]),
+        instruction(27, "add", [
+            indexableTempOperand(0, 0, { mask: "x" }),
+            register("temp", 1, { selected: "x" }),
+            immediate([ 0x3f800000 ])
+        ]),
+        instruction(31, "iadd", [ register("temp", 0, { mask: "x" }), slotIndex(), immediate([ 1 ]) ]),
+        instruction(35, "endloop", []),
+        instruction(36, "mov", [ register("output", 0, { mask: "xyzw" }), indexableTempOperand(0, 0, { swizzle: "xxxx" }) ])
+    ]));
+    const slot0 = mergeValueId(ir, "indexable_temp[0,0]", "x");
+    const slot1 = writtenValueId(ir, "indexable_temp[0,1]");
+    const counter = mergeValueId(ir, "temp[0]", "x");
+    assert.ok(CjsWebgpuFormat.buildWgsl(ir).code.includes(`select(${slot0}, ${slot1}, ${counter} == 1)`));
+});
+
+test("a slot select reads the value a slot holds at each read", () =>
+{
+    const ir = CjsWebgpuFormat.buildShaderIr(twoSlotFragment([
+        instruction(12, "ftou", [ register("temp", 0, { mask: "x" }), register("input", 0, { selected: "z" }) ]),
+        instruction(16, "mov", [
+            register("temp", 1, { mask: "x" }),
+            indexableTempOperand(0, 0, { selected: "x", relative: slotIndex() })
+        ]),
+        instruction(20, "mov", [ indexableTempOperand(0, 1, { mask: "x" }), register("input", 0, { selected: "z" }) ]),
+        instruction(24, "mov", [
+            register("temp", 1, { mask: "y" }),
+            indexableTempOperand(0, 0, { selected: "x", relative: slotIndex() })
+        ]),
+        instruction(28, "mov", [ register("output", 0, { mask: "xy" }), register("temp", 1, { swizzle: "xyxx" }) ]),
+        instruction(32, "mov", [ register("output", 0, { mask: "zw" }), immediate([ 0, 0, 0, 0x3f800000 ]) ])
+    ]));
+    const slot0 = writtenValueId(ir, "indexable_temp[0,0]");
+    const slot1Before = writtenValueId(ir, "indexable_temp[0,1]", 0);
+    const slot1After = writtenValueId(ir, "indexable_temp[0,1]", 1);
+    const index = writtenValueId(ir, "temp[0]");
+    const code = CjsWebgpuFormat.buildWgsl(ir).code;
+    assert.ok(code.includes(`= select(${slot0}, ${slot1Before}, i32(${index}) == 1);`));
+    assert.ok(code.includes(`= select(${slot0}, ${slot1After}, i32(${index}) == 1);`));
 });
 
 test("BuildWgsl emits the bounded fragment interface, bindings, and positional sample lanes", () =>

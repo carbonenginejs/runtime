@@ -1368,7 +1368,7 @@ test("constant-table extraction rejects reads before initialization and relative
     ]));
     assert.throws(
         () => CjsWebgpuFormat.buildWgsl(dualDestination),
-        /is only writable by non-saturating mov initializers/u
+        /it is written through a relative slot index/u
     );
 
     const mismatchedIdentity = constTableVertex();
@@ -1400,12 +1400,19 @@ test("constant-table extraction rejects reads before initialization and relative
     );
 });
 
-test("vertex fails closed on mutable relative indexable temps", () =>
+test("vertex lowering reads a mutable indexable temp relatively as a select over its fixed slots", () =>
 {
-    assert.throws(
-        () => CjsWebgpuFormat.buildWgsl(constTableVertex({ mutable: true }), { source: "synthetic-vertex-mutable-table" }),
-        /indexable temp x0 relative addressing is not supported: initializers require immediate32 sources/u
-    );
+    const ir = CjsWebgpuFormat.buildShaderIr(constTableVertex({ mutable: true }), { source: "synthetic-vertex-mutable-table" });
+    const written = (register) => ir.instructions.flatMap((entry) => entry.dataflow.writes)
+        .find((write) => write.register === register).valueId;
+    // Slot 0 holds immediate bits, slot 1 the input; the index is r0.x.
+    const slot0 = written("indexable_temp[0,0]");
+    const slot1 = written("indexable_temp[0,1]");
+    const index = written("temp[0]");
+    const chain = (lane) => `select(bitcast<f32>(${slot0}.${lane}), ${slot1}.${lane}, i32(${index}) == 1)`;
+    const shader = CjsWebgpuFormat.buildWgsl(ir);
+    assert.doesNotMatch(shader.code, /\bxt0\b/u);
+    assert.ok(shader.code.includes(`vec2<f32>(${chain("x")}, ${chain("y")})`));
 });
 
 test("vertex lowering emits udiv quotient and remainder for an immediate divisor", () =>

@@ -12,6 +12,7 @@ import {
 } from "./emulatedAddressing.js";
 import { fixedSourceLanes, inputRegisterIndex, scalarImmediate } from "../ir/sourceLanes.js";
 import {
+    indexableTempSelect,
     validateIndexableTempOperand,
     validateIndexableTempRead,
     validateIndexableTempWrite
@@ -273,7 +274,7 @@ function validateInterpolation(program, input)
 function sourceRead(instruction, operandIndex)
 {
     return instruction.dataflow.reads.find((entry) =>
-        entry.kind !== "index-read" && entry.operandIndex === operandIndex) || null;
+        entry.kind === "register-read" && entry.operandIndex === operandIndex) || null;
 }
 
 function vectorCode(parts, scalarType)
@@ -552,6 +553,34 @@ function constTableParts(program, instruction, operandIndex, operand, destinatio
     return parts.map((part) => `bitcast<${target}>(${part})`);
 }
 
+/**
+ * A relative read of a slot-select indexable temp: per lane, a `select` chain
+ * over every slot's current value, each reinterpreted to the expected type.
+ * An index outside the declared slots reads slot 0, which D3D allows: the
+ * D3D11.3 functional spec, section 7.3, leaves out-of-bounds x# access undefined.
+ */
+function indexableSelectParts(program, instruction, operandIndex, count, expectedType, inputs)
+{
+    const vectorIndex = cbufferVectorIndex(program, instruction, operandIndex, instruction.operands[operandIndex], inputs);
+    const reads = instruction.dataflow.reads.filter((entry) =>
+        entry.kind === "indexable-slot-read" && entry.operandIndex === operandIndex);
+    if (reads[0].refs.length < count) throw new Error(`WGSL fragment instruction ${instruction.index} has too few source lanes`);
+    const parts = [];
+    for (let componentIndex = 0; componentIndex < count; componentIndex += 1)
+    {
+        let code = null;
+        for (let index = 0; index < reads.length; index += 1)
+        {
+            const ref = reads[index].refs[componentIndex];
+            const slotCode = reinterpretCode(valueReference(program, ref, inputs), valueStorageType(program, ref), expectedType, 1,
+                `instruction ${instruction.index} slot read`);
+            code = code === null ? slotCode : `select(${code}, ${slotCode}, ${vectorIndex} == ${reads[index].slot})`;
+        }
+        parts.push(code);
+    }
+    return parts;
+}
+
 // DXBC float source modifiers are selected by the consuming opcode. Integer
 // consumers admit two's-complement negation only. Bit-preserving movers
 // (unknown expected type) apply the FLOAT semantics to raw lane bits
@@ -734,7 +763,9 @@ function operandExpression(program, instruction, operandIndex, destinationMask, 
     }
     else if (operand.typeName === "indexable_temp")
     {
-        parts = constTableParts(program, instruction, operandIndex, operand, destinationMask, count, expectedType, inputs, activeComponents);
+        parts = indexableTempSelect(program, operand) !== null
+            ? indexableSelectParts(program, instruction, operandIndex, count, expectedType, inputs)
+            : constTableParts(program, instruction, operandIndex, operand, destinationMask, count, expectedType, inputs, activeComponents);
     }
     else if (operand.typeName === "immediate_constant_buffer")
     {
@@ -776,7 +807,7 @@ function validateRegisterBitcasts(program, instruction)
     const required = [];
     for (const read of instruction.dataflow.reads)
     {
-        if (read.kind === "index-read") continue;
+        if (read.kind !== "register-read") continue;
         const expected = expectedType(instruction, read.operandIndex);
         if (expected === "unknown") continue;
         read.refs.forEach((ref, componentIndex) =>

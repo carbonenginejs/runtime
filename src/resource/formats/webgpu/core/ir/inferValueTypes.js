@@ -293,7 +293,7 @@ export function inferValueTypes(program)
         const writes = instruction.dataflow.writes;
         for (const sourceOperandIndex of rule.equalitySources || [])
         {
-            const read = instruction.dataflow.reads.find((entry) => entry.operandIndex === sourceOperandIndex && entry.kind !== "index-read");
+            const read = instruction.dataflow.reads.find((entry) => entry.operandIndex === sourceOperandIndex && entry.kind === "register-read");
             if (!read) continue;
             for (const write of writes)
             {
@@ -326,7 +326,9 @@ export function inferValueTypes(program)
         }
         for (const read of instruction.dataflow.reads)
         {
-            if (read.kind === "index-read") continue;
+            // A slot-select read is typed by its slots' writes; its lowering
+            // reinterprets each slot to the operand's expected type.
+            if (read.kind !== "register-read") continue;
             const expected = operandRuleType(rule, read.operandIndex) ?? rule.sources ?? null;
             for (const ref of read.refs) constrain(ref, expected);
         }
@@ -408,7 +410,7 @@ export function inferValueTypes(program)
         const bitcasts = [];
         for (const read of instruction.dataflow.reads)
         {
-            if (read.kind === "index-read") continue;
+            if (read.kind !== "register-read") continue;
             let expected = operandRuleType(rule, read.operandIndex) ?? rule.sources ?? null;
             if (!expected && (rule.equalitySources || []).includes(read.operandIndex)) expected = moveType;
             if (!expected || expected === "unknown") continue;

@@ -1,5 +1,5 @@
 import { fixedSourceLanes } from "./sourceLanes.js";
-import { validateIndexableTempOperand } from "./indexableTemps.js";
+import { indexableTempSelect, validateIndexableTempOperand } from "./indexableTemps.js";
 import { compareUtf8 } from "../../../../format/compareUtf8.js";
 
 const COMPONENTS = [ "x", "y", "z", "w" ];
@@ -123,6 +123,17 @@ function ensureComponent(state, values, register, component, blockId)
     return components.get(component);
 }
 
+function readRefs(state, values, inputIds, register, components, blockId)
+{
+    const refs = components.map((component) => ensureComponent(state, values, register, component, blockId));
+    for (const ref of refs)
+    {
+        const value = values.find((entry) => entry.id === ref.valueId);
+        if (value.origin === "block-input") inputIds.add(value.id);
+    }
+    return refs;
+}
+
 function analyzeBlock(program, block, values)
 {
     const state = new Map();
@@ -145,17 +156,23 @@ function analyzeBlock(program, block, values)
             const { operand, role } = roles[operandIndex];
             if (role !== "source") continue;
             const register = registerKey(program, operand, "source");
-            if (!register) continue;
+            const select = register ? null : indexableTempSelect(program, operand);
+            if (!register && select === null) continue;
             const components = operandComponents(
                 operand,
                 false,
                 fixedSourceLanes(instruction, operandIndex, program) || activeSourceComponents);
-            const refs = components.map((component) => ensureComponent(state, values, register, component, block.id));
-            for (const ref of refs)
+            if (select !== null)
             {
-                const value = values.find((entry) => entry.id === ref.valueId);
-                if (value.origin === "block-input") inputIds.add(value.id);
+                for (let slot = 0; slot < select.slotCount; slot += 1)
+                {
+                    const slotRegister = `indexable_temp[${select.registerIndex},${slot}]`;
+                    const refs = readRefs(state, values, inputIds, slotRegister, components, block.id);
+                    reads.push({ kind: "indexable-slot-read", operandIndex, slot, register: slotRegister, components, refs });
+                }
+                continue;
             }
+            const refs = readRefs(state, values, inputIds, register, components, block.id);
             reads.push({ kind: "register-read", operandIndex, register, components, refs });
         }
 
@@ -171,12 +188,7 @@ function analyzeBlock(program, block, values)
                 if (!register) throw new Error("Shader IR relative index uses an unsupported register file");
                 const components = operandComponents(relative, false);
                 if (components.length !== 1) throw new Error("Shader IR relative index requires one scalar component");
-                const refs = components.map((component) => ensureComponent(state, values, register, component, block.id));
-                for (const ref of refs)
-                {
-                    const value = values.find((entry) => entry.id === ref.valueId);
-                    if (value.origin === "block-input") inputIds.add(value.id);
-                }
+                const refs = readRefs(state, values, inputIds, register, components, block.id);
                 reads.push({ kind: "index-read", operandIndex, dimension, register, components, refs });
             }
         }
