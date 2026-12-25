@@ -262,7 +262,70 @@ test("an additive layer at weight 0 samples nothing, so nothing of it leaks into
   // "a" samples nothing at weight 0, so m_tmpPose keeps the rest Child, (0, 2, 0), and "b" adds no delta to Child.
   // Carbon samples a's Child, (0, 3, 0), into m_tmpPose, and "b" applies it, giving (0, 3, 0).
   closeVector(local(animation, 1), [ 0, 2, 0 ], "Child keeps the base layer's value");
-  assert.equal(animation.GetAnimationLayer("a")._cmfBasePose.length, 0, "a weight-0 layer samples no base");
+  assert.equal(animation.GetAnimationLayer("a")._cmfBasePose, null, "a weight-0 layer samples no base");
+});
+
+
+test("an additive base pose is kept and shared by animations on the same clip, time and rig, with Carbon's output (Tr2GrannyAnimationLayer.cpp:702-703)", () =>
+{
+  const resource = createResource({
+    Hold: { Root: [ 0, 0, 0 ], Child: [ 0, 2, 0 ] },
+    Lift: { Child: [ 0, 2, 0, 0, 4, 0 ] }
+  });
+  const make = () =>
+  {
+    const animation = new Tr2GrannyAnimation();
+    animation.model_ = "Ship";
+    animation.SetGrannyResource(resource);
+    animation.AddAnimationLayer("a", 1);
+    animation.AddAnimationLayerBone("a", "Child");
+    animation.SetAdditiveBlendMode(true);
+    animation.PlayAnimation("Hold", true, 0, 0, 1, false);
+    animation.PlayLayerAnimation("a", "Lift", true, 0, 0, 1, false);
+    return animation;
+  };
+  const first = make(), second = make();
+  first.Update(1);
+  second.Update(1);
+
+  closeVector(local(first, 1), [ 0, 3, 0 ], "Lift at t = 1 against its frame 0, as Carbon's sample gives");
+  closeVector(local(second, 1), [ 0, 3, 0 ], "the second animation the same");
+  const base = first.GetAnimationLayer("a")._cmfBasePose;
+  assert.equal(second.GetAnimationLayer("a")._cmfBasePose, base, "one base pose for both");
+  closeVector(base[1].position, [ 0, 2, 0 ], "Lift's frame 0");
+
+  first.Update(0.5);
+  assert.equal(first.GetAnimationLayer("a")._cmfBasePose, base, "kept from frame to frame");
+
+  first.GetAnimationLayer("a").Cleanup();
+  assert.equal(first.GetAnimationLayer("a")._cmfBasePose, null, "Cleanup lets go of the shared pose");
+  closeVector(base[1].position, [ 0, 2, 0 ], "and leaves it to the other animation");
+});
+
+
+test("a named base pose is sampled again when its time changes (Tr2GrannyAnimationLayer.cpp:702-703)", () =>
+{
+  const animation = createAnimation({
+    Hold: { Root: [ 0, 0, 0 ], Child: [ 0, 2, 0 ] },
+    Lift: { Child: [ 0, 2, 0, 0, 4, 0 ] },
+    Reference: { Child: [ 0, 2, 0, 0, 6, 0 ] }
+  });
+  animation.AddAnimationLayer("a", 1);
+  animation.AddAnimationLayerBone("a", "Child");
+  animation.SetAdditiveBlendMode(true);
+  animation.PlayAnimation("Hold", true, 0, 0, 1, false);
+  animation.PlayLayerAnimation("a", "Lift", true, 0, 0, 1, false);
+  animation.SetLayerControlParam("a", 0.5);
+  animation.SetLayerBaseAnimation("a", "Reference", 0);
+  animation.Update(1);
+
+  // Lift at 1 s is (0, 3, 0); Reference at 0 s (0, 2, 0): a delta of (0, 1, 0) on Hold's (0, 2, 0).
+  closeVector(local(animation, 1), [ 0, 3, 0 ], "against the reference's first frame");
+
+  animation.SetLayerBaseAnimation("a", "Reference", 0.5);
+  animation.Update(1);
+  // Reference at 1 s is (0, 4, 0): a delta of (0, -1, 0).
+  closeVector(local(animation, 1), [ 0, 1, 0 ], "against the reference at its new time");
 });
 
 

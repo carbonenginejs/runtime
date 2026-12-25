@@ -18,6 +18,10 @@ function getRequestDuration(request)
 /** Scratch for a Granny morph sample, a float as GrannyEvaluateCurveAtT writes it. */
 const morphSample = new Float32Array(1); // alloc: module scratch, made once at load.
 
+// Each additive base pose, by the clip it is sampled from, then by the rig's decoded model: `{ time, pose }`, sampled
+// on its first request and again when its time changes (Tr2GrannyAnimationLayer._GetBasePose).
+const basePosesByClip = new WeakMap();
+
 /**
  * Carbon: MorphTrack::SampleTrack (trinity/trinity/Tr2GrannyAnimationLayer.cpp:550-571)
  *
@@ -160,9 +164,10 @@ export class Tr2GrannyAnimationLayer
   /**
    * Carbon m_cmfBasePose (Tr2GrannyAnimationLayer.h:157): an additive layer's base, its clip at local time 0.
    *
+   * @adapted the pose the layer last added over, held from the shared base poses (`_GetBasePose`); null until it adds.
    * @carbon
    */
-  _cmfBasePose = [];
+  _cmfBasePose = null;
 
   /**
    * The additive base clip's animation name, or "" for Carbon's base, the playing clip's first frame
@@ -683,8 +688,8 @@ export class Tr2GrannyAnimationLayer
   {
     if (this.boneMask) this.ClearAnimations();
     this.boneMask = null;
-    // cpp:925-926.
-    this._cmfBasePose.length = 0;
+    // cpp:925-926; the pose is shared, so the layer lets go of it.
+    this._cmfBasePose = null;
     this.baseAnimation = null;
   }
 
@@ -748,6 +753,7 @@ export class Tr2GrannyAnimationLayer
    *   the listener is unused on the CMF branch. Carbon's Granny branch (cpp:752-798, GrannyMaskedAdditiveBlend and
    *   GrannyModulationCompositeLocalPose) is closed Granny SDK, so gr2 clips take this CMF body too.
    * @adapted a named additive base replaces the frame-0 base once its clip is found (cpp:702-703).
+   * @adapted the base pose is kept (`_GetBasePose`) where Carbon rests and samples it every frame (cpp:702-703); the pose is the same.
    * @adapted a zero-weight additive layer skips sampling and blending so inactive visemes leave the poses untouched (cpp:702-718). Carbon's sample can carry into later layers (quirk above), and its matrix round trip can change low bits, lose shear, or produce NaN at zero scale.
    * @param {import("./Tr2GrannyAnimation.js").Tr2GrannyAnimation} grannyAnimation The owning animation.
    * @param {Array<object>} compositePose The scratch pose a layer samples into (the owner's m_tmpPose).
@@ -790,17 +796,10 @@ export class Tr2GrannyAnimationLayer
         // Ours: a layer at weight 0 adds nothing, so it samples and blends nothing (cpp:702-718).
         if (this.weight === 0) return;
 
-        // cpp:702-703.
-        CjsCmfFormat.restPose(this._cmfBasePose, skeleton);
-        if (this.baseAnimation)
-        {
-          const duration = grannyAnimation._getAnimationDuration(this.baseAnimation);
-          grannyAnimation._sampleAtLocalTime(this._cmfBasePose, this.baseAnimation, this.baseControlParam * duration);
-        }
-        else
-        {
-          grannyAnimation._sampleAtLocalTime(this._cmfBasePose, animation.animation, 0);
-        }
+        // cpp:702-703, kept.
+        this._cmfBasePose = this.baseAnimation
+          ? Tr2GrannyAnimationLayer._GetBasePose(grannyAnimation, this.baseAnimation, this.baseControlParam * grannyAnimation._getAnimationDuration(this.baseAnimation))
+          : Tr2GrannyAnimationLayer._GetBasePose(grannyAnimation, animation.animation, 0);
         // cpp:709-718.
         if (this.controlParamEnabled)
         {
@@ -827,6 +826,35 @@ export class Tr2GrannyAnimationLayer
       }
       CjsCmfFormat.blendPoses(resultPose, resultPose, compositePose, this.boneMask, this.weight);
     }
+  }
+
+  /**
+   * Ours: an additive base pose, a rest pose with a clip sampled over it at a local time on the owner's rig, as
+   * Carbon's composite sample makes `m_cmfBasePose` (Tr2GrannyAnimationLayer.cpp:702-703). It depends on the clip,
+   * the time and the rig alone, so it is kept and shared by every layer and animation adding over them: sampled on its
+   * first request and again when its time changes; a rig rebuilt from new data is a new key.
+   *
+   * @param {import("./Tr2GrannyAnimation.js").Tr2GrannyAnimation} grannyAnimation The owning animation, whose rig and sampler are used.
+   * @param {object} clip The decoded clip the base is sampled from.
+   * @param {number} time Seconds into the clip.
+   * @returns {Array<object>} The base pose, shared: read only.
+   */
+  static _GetBasePose(grannyAnimation, clip, time)
+  {
+    let byRig = basePosesByClip.get(clip);
+    if (byRig === undefined) basePosesByClip.set(clip, byRig = new WeakMap()); // alloc: once per clip.
+
+    const rig = grannyAnimation._runtimeModel.model;
+    let base = byRig.get(rig);
+    if (base === undefined) byRig.set(rig, base = { time: NaN, pose: [] }); // alloc: once per clip and rig.
+
+    if (base.time !== time)
+    {
+      CjsCmfFormat.restPose(base.pose, grannyAnimation._runtimeModel.bones);
+      grannyAnimation._sampleAtLocalTime(base.pose, clip, time);
+      base.time = time;
+    }
+    return base.pose;
   }
 
   /**
