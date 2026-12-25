@@ -1878,7 +1878,7 @@ export class EveSpaceObject2 extends IInitialize
     else quat.identity(this.worldRotation);
     if (this.modelRotationCurve)
     {
-      const { _modelRotation, _rotation } = EveSpaceObject2;
+      const _modelRotation = EveSpaceObject2._modelRotation, _rotation = EveSpaceObject2._rotation;
       this.modelRotationCurve.Update__Ticks(time, _modelRotation);
       // Carbon (row-vector): rotation = modelRotation * m_worldRotation - model first.
       quat.multiply(_rotation, this.worldRotation, _modelRotation);
@@ -2215,7 +2215,8 @@ export class EveSpaceObject2 extends IInitialize
       this.GetLocalToWorldTransform(params.localToWorldTransform);
       params.ballPosition = this.translationCurve; // Carbon: params.ballPosition = m_ballPosition (cpp:592)
       // Carbon cpp:594/719 borrows the root mesh-bone palette in both phases.
-      const { bones, boneCount } = getBoneList(this.animationUpdater);
+      const boneList = getBoneList(this.animationUpdater);
+      const bones = boneList.bones, boneCount = boneList.boneCount;
       params.bones = bones;
       params.boneCount = boneCount;
       for (let i = 0; i < this.effectChildren.length; i++)
@@ -2360,7 +2361,8 @@ export class EveSpaceObject2 extends IInitialize
       this.GetLocalToWorldTransform(params.localToWorldTransform);
       params.ballPosition = this.translationCurve; // Carbon: params.ballPosition = m_ballPosition (cpp:717)
       // Carbon cpp:594/719 borrows the root mesh-bone palette in both phases.
-      const { bones, boneCount } = getBoneList(this.animationUpdater);
+      const boneList = getBoneList(this.animationUpdater);
+      const bones = boneList.bones, boneCount = boneList.boneCount;
       params.bones = bones;
       params.boneCount = boneCount;
       for (let i = 0; i < this.effectChildren.length; i++)
@@ -2375,7 +2377,8 @@ export class EveSpaceObject2 extends IInitialize
     // before the impact overlay, using the current borrowed bone palette.
     if (this.attachments.length)
     {
-      const { bones, boneCount } = getBoneList(this.animationUpdater);
+      const boneList = getBoneList(this.animationUpdater);
+      const bones = boneList.bones, boneCount = boneList.boneCount;
       for (let i = 0; i < this.attachments.length; i++)
       {
         const attachment = this.attachments[i];
@@ -2437,7 +2440,8 @@ export class EveSpaceObject2 extends IInitialize
 
       // Bones so a bone-parented attachment's bounds follow its bone, which is
       // what drives the per-bone AABB union (Carbon BoundingBox.cpp:815-833).
-      const { bones, boneCount } = getBoneList(this.animationUpdater);
+      const boneList = getBoneList(this.animationUpdater);
+      const bones = boneList.bones, boneCount = boneList.boneCount;
 
       for (let i = 0; i < this.attachments.length; i++)
       {
@@ -2564,7 +2568,8 @@ export class EveSpaceObject2 extends IInitialize
   {
     if (!this.isVisible || !this.display || this._impostorMode) return;
 
-    const { bones, boneCount } = getBoneList(this.animationUpdater);
+    const boneList = getBoneList(this.animationUpdater);
+    const bones = boneList.bones, boneCount = boneList.boneCount;
 
     for (let i = 0; i < this.attachments.length; i++)
     {
@@ -3240,7 +3245,8 @@ export class EveSpaceObject2 extends IInitialize
 
     // cpp:3545-3547 - Tr2GrannyAnimationUtils::GetBoneList, so a bone-parented
     // light is placed by its bone rather than by the object transform alone.
-    const { bones, boneCount } = getBoneList(this.animationUpdater);
+    const boneList = getBoneList(this.animationUpdater);
+    const bones = boneList.bones, boneCount = boneList.boneCount;
 
     for (const light of this.lights)
     {
@@ -6594,7 +6600,7 @@ export class EveSpaceObject2 extends IInitialize
     // Carbon asks most options of GetRawRoot() and some of this; both are this object.
     const root = this;
     const owner = Tr2DebugObjectReference.create__Object(this);
-    const { Wireframe, Solid, Lit } = ITr2DebugRenderer2.Effect;
+    const Wireframe = ITr2DebugRenderer2.Effect.Wireframe, Solid = ITr2DebugRenderer2.Effect.Solid, Lit = ITr2DebugRenderer2.Effect.Lit;
     const scratch = EveSpaceObject2._debugScratch, colors = EveSpaceObject2._debugColors;
     const world = this.worldTransform;
 
@@ -6691,7 +6697,8 @@ export class EveSpaceObject2 extends IInitialize
 
     if (renderer.HasOption(this, "Lights"))
     {
-      const { bones, boneCount } = getBoneList(this.animationUpdater);
+      const boneList = getBoneList(this.animationUpdater);
+      const bones = boneList.bones, boneCount = boneList.boneCount;
       for (const light of this.lights) light.RenderDebugInfo(renderer, world, bones, boneCount);
     }
 
@@ -6724,7 +6731,8 @@ export class EveSpaceObject2 extends IInitialize
       const isDamageLocatorSet = locatorSet.HasName(EveSpaceObject2._damageLocatorSetName);
       const optionColor = renderer.GetColorForOption(name);
       const c = optionColor === null ? EveSpaceObject2._debugLocatorSetColor : optionColor;
-      const { bones, boneCount } = getBoneList(this.animationUpdater);
+      const boneList = getBoneList(this.animationUpdater);
+      const bones = boneList.bones, boneCount = boneList.boneCount;
       const locators = locatorSet.GetLocators();
       for (let i = 0; i < locators.length; ++i)
       {
@@ -6752,7 +6760,8 @@ export class EveSpaceObject2 extends IInitialize
 
     if (this.attachments.length)
     {
-      const { bones, boneCount } = getBoneList(this.animationUpdater);
+      const boneList = getBoneList(this.animationUpdater);
+      const bones = boneList.bones, boneCount = boneList.boneCount;
       for (const attachment of this.attachments) attachment.RenderDebugInfo(renderer, world, bones, boneCount);
     }
 

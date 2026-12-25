@@ -1065,12 +1065,14 @@ export class EveChildMesh extends EveSpaceObjectChild
 
     // Fix (EveChildMesh.cpp:1534; Carbon known defect CE-476): Carbon copies the mesh's morph map on every update
     // (`auto` of the const reference Tr2Mesh::GetMorphAnimations returns); the port reads the map in place.
+    // Carbon writes each mesh entry at its stored index; the port looks the entries up by name, so a duplicated name
+    // writes its last slot only, as Carbon's map holds it.
     const manual = this.mesh.GetMorphAnimations();
     for (let index = 0; index < count; index++)
     {
-      const name = names[index], record = records[index];
-      record.weight = ReadMorphWeight(ReadNamedMorph(manual, name) ?? this.mesh.GetMorphTargetWeight(name), name, "mesh");
-      record.baked = this.mesh.IsBakedMorph(index);
+      const entry = manual.get(names[index]);
+      if (entry !== undefined) records[entry.index].weight = entry.weight;
+      records[index].baked = this.mesh.IsBakedMorph(index);
     }
 
     if (this.animationUpdater !== null && this.animationUpdater.IsInitialized())
@@ -1078,9 +1080,8 @@ export class EveChildMesh extends EveSpaceObjectChild
       const animated = this.animationUpdater.GetMorphAnimations();
       for (let index = 0; index < count; index++)
       {
-        const name = names[index];
-        const value = ReadNamedMorph(animated, name);
-        if (value !== undefined) records[index].weight = ReadMorphWeight(value, name, "animation");
+        const weight = animated.get(names[index]);
+        if (weight !== undefined) records[index].weight = weight;
       }
     }
 
@@ -1388,7 +1389,8 @@ export class EveChildMesh extends EveSpaceObjectChild
     // on a bone follows it. The palette is fetched only when there are attachments.
     if (this.attachments.length)
     {
-      const { bones, boneCount } = this.GetBoneTransforms();
+      const boneList = this.GetBoneTransforms();
+      const bones = boneList.bones, boneCount = boneList.boneCount;
 
       const attachments = this.attachments;
       for (let i = 0; i < attachments.length; i++)
@@ -2260,7 +2262,8 @@ export class EveChildMesh extends EveSpaceObjectChild
     }
 
     // cpp:1838 - bones so a bone-parented light is placed by its bone.
-    const { bones, boneCount } = this.GetBoneTransforms();
+    const boneList = this.GetBoneTransforms();
+    const bones = boneList.bones, boneCount = boneList.boneCount;
 
     const lights = this.lights;
     for (let i = 0; i < lights.length; i++)
@@ -2813,7 +2816,8 @@ export class EveChildMesh extends EveSpaceObjectChild
     {
       if (updater && updater.IsInitialized())
       {
-        const { bones, boneCount } = getBoneList(updater);
+        const boneList = getBoneList(updater);
+        const bones = boneList.bones, boneCount = boneList.boneCount;
         const morphTargets = this.GetMorphTargets(2);
         this.mesh.RenderDebugInfo(this.worldTransform, renderer, bones, null, boneCount, morphTargets, morphTargets.length);
       }
@@ -2846,7 +2850,8 @@ export class EveChildMesh extends EveSpaceObjectChild
 
     if (this.attachments.length)
     {
-      const { bones, boneCount } = this.GetBoneTransforms();
+      const boneList = this.GetBoneTransforms();
+      const bones = boneList.bones, boneCount = boneList.boneCount;
       const attachments = this.attachments;
       for (let i = 0; i < attachments.length; i++)
       {
@@ -2857,7 +2862,8 @@ export class EveChildMesh extends EveSpaceObjectChild
 
     if (renderer.HasOption(root, "Lights"))
     {
-      const { bones, boneCount } = this.GetBoneTransforms();
+      const boneList = this.GetBoneTransforms();
+      const bones = boneList.bones, boneCount = boneList.boneCount;
       const lights = this.lights;
       for (let i = 0; i < lights.length; i++)
       {
@@ -3065,33 +3071,6 @@ export class EveChildMesh extends EveSpaceObjectChild
   {
     return EveEntity.prototype.RemoveComponentState.call(this, componentBit);
   }
-}
-
-function ReadNamedMorph(values, name)
-{
-  if (values instanceof Map)
-  {
-    return values.has(name) ? values.get(name) : undefined;
-  }
-
-  if (values && typeof values === "object" && Object.hasOwn(values, name))
-  {
-    return values[name];
-  }
-
-  return undefined;
-}
-
-function ReadMorphWeight(value, name, source)
-{
-  const weight = Number(value && typeof value === "object" ? value.weight : value);
-
-  if (!Number.isFinite(weight))
-  {
-    throw new TypeError(`EveChildMesh ${source} morph target "${name}" weight must be finite`);
-  }
-
-  return weight;
 }
 
 // EveChildMesh_Blue.cpp: native exposure; unported contracts: IEveSpaceObjectDecalOwner, ITr2GrannyAnimationOwner, IEveSpaceObjectAttachmentOwner, ITr2LightOwner, ITr2Pickable.

@@ -1146,7 +1146,8 @@ export class EveChildContainer extends EveSpaceObjectChild
     {
       // cpp:398-409 - the container has no updater of its own; the palette
       // comes from whichever object owns the animation.
-      const { bones, boneCount } = getBoneList(this.animationOwner ? this.animationOwner.GetAnimationController() : null);
+      const boneList = getBoneList(this.animationOwner ? this.animationOwner.GetAnimationController() : null);
+      const bones = boneList.bones, boneCount = boneList.boneCount;
 
       for (let i = 0; i < this.attachments.length; i++)
       {
@@ -1287,7 +1288,8 @@ export class EveChildContainer extends EveSpaceObjectChild
     }
     if (this.attachments.length)
     {
-      const { bones, boneCount } = getBoneList(this.animationOwner ? this.animationOwner.GetAnimationController() : null);
+      const boneList = getBoneList(this.animationOwner ? this.animationOwner.GetAnimationController() : null);
+      const bones = boneList.bones, boneCount = boneList.boneCount;
       for (let i = 0; i < this.attachments.length; i++)
       {
         const attachment = this.attachments[i];
@@ -2180,7 +2182,8 @@ export class EveChildContainer extends EveSpaceObjectChild
     }
     if (this.attachments.length)
     {
-      const { bones, boneCount } = getBoneList(this.animationOwner ? this.animationOwner.GetAnimationController() : null);
+      const boneList = getBoneList(this.animationOwner ? this.animationOwner.GetAnimationController() : null);
+      const bones = boneList.bones, boneCount = boneList.boneCount;
       const attachments = this.attachments;
       for (let i = 0; i < attachments.length; i++)
       {

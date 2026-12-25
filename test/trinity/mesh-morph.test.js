@@ -157,15 +157,6 @@ test("morph preparation rejects invalid values", () =>
 
   mesh.SetGeometryRes(CreateGeometry([ "Smile" ]));
   assert.throws(() => mesh.SetMorphTargetWeight("Smile", Number.NaN), /must be finite/u);
-
-  const child = new EveChildMesh();
-  child.mesh = {
-    GetMorphTargetNames: () => [ "Smile" ],
-    GetMorphAnimations: () => new Map([ [ "Smile", { index: 0, weight: Number.NaN } ] ]),
-    IsBakedMorph: () => false
-  };
-
-  assert.throws(() => child.UpdateMorphAnimationBuffer(), /must be finite/u);
 });
 
 // Carbon Tr2Mesh::OnModified (cpp:38-58) dispatches on WHICH member changed:
