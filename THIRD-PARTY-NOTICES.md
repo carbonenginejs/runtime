@@ -477,3 +477,38 @@ have read and understood the terms and conditions of the
 FreeType Project License as well as those provided in this section,
 and you accept them fully.
 ```
+
+## AMD FidelityFX CAS
+
+`Tr2PostProcessRenderer.casSetup` (`src/trinity/postProcess/Tr2PostProcessRenderer.js`) ports `CasSetup` from AMD
+FidelityFX Contrast Adaptive Sharpening 1.0 (`ffx_cas.h`), a third-party dependency of Carbon.
+
+- Project: <https://github.com/GPUOpen-Effects/FidelityFX-CAS>
+- Copyright (c) 2020 Advanced Micro Devices, Inc.
+- License: MIT
+
+## Babylon.js long word order helper
+
+`num.getLongWordOrder` in `src/global/math/num.js` comes from Babylon.js.
+
+- Project: <https://github.com/BabylonJS/Babylon.js>
+- Copyright The Babylon.js team
+- License: Apache-2.0
+
+## SpinCalc
+
+The Euler-order quaternion conversion in `src/global/math/vec3.js` follows John Fuller's SpinCalc, "Function to
+Convert between DCM, Euler angles, Quaternions, and Euler vectors" (MATLAB Central File Exchange 20696).
+
+- Project: <https://www.mathworks.com/matlabcentral/fileexchange/20696>
+- Copyright (c) John Fuller
+- License: BSD (licence text to be confirmed from the download)
+
+## libyaml
+
+The double-quoted scalar text in `src/blue/formats/yaml/YamlWriter.js` follows libyaml's
+`yaml_emitter_write_double_quoted_scalar` (libyaml 0.2.5, `src/emitter.c`), as Carbon's emitter writes it.
+
+- Project: <https://github.com/yaml/libyaml>
+- Copyright (c) 2017-2020 Ingy döt Net; Copyright (c) 2006-2016 Kirill Simonov
+- License: MIT
