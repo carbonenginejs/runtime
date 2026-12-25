@@ -237,7 +237,7 @@ const SAMPLE_OPCODES = new Set([ "sample", "sample_b", "sample_l", "sample_d" ])
  *   (`Tr2Effect.cpp:626-629`), so "dynamic" is exactly "an override can reach
  *   it". This is how a ship pattern gets border: `quadv5` authors
  *   `PatternMask1MapSampler` wrap/wrap, and EveSOF's pattern override
- *   (`EveSOF.cpp:639`) writes the layer's projection mode over it. Gating on
+ *   (`EveSOF.cpp:861`) writes the layer's projection mode over it. Gating on
  *   the authored state alone left that draw on plain clamp-to-edge, so the
  *   mask's edge texels smeared across the hull.
  *

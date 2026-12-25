@@ -80,7 +80,7 @@ bool GetQuadV5DynamicLight( ShadowData shadowData, uint index, float3 litPositio
 // shipped quad v5 stage does. shLighting is EveSpaceObjectDataPS.ShLighting
 // (include/Carbon/SpaceScene/PerObjectData.fxh:52), packed by
 // Tr2ShLightingManager::GetLighting (Tr2ShLightingManager.cpp:148-168 for L2,
-// :64-73 for L1, which leaves rows 3-6 as EveSpaceObject2.cpp:1405 zeroed
+// :64-73 for L1, which leaves rows 3-6 as EveSpaceObject2.cpp:1396 zeroed
 // them): rows 0-2 hold each channel's linear band in xyz and its constant in
 // w, rows 3-5 each channel's xy, yz, zz and zx terms, row 6 the x*x - y*y term
 // of all three. direction.w weights the constant band: the shipped stage

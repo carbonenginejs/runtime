@@ -1171,7 +1171,7 @@ function buildStageContract(stage)
  * something WebGL2 can express natively.
  *
  * Carbon overrides exactly one family — a pattern layer's sampler, named
- * `<TextureName>Sampler` (`EveSOF.cpp:639`). In the shipped quad family those
+ * `<TextureName>Sampler` (`EveSOF.cpp:861`). In the shipped quad family those
  * are `PatternMask1MapSampler` and `PatternMask2MapSampler`; measured across
  * every body of `quadv5.sm_depth`, 120 stages bind them.
  */
@@ -1218,7 +1218,7 @@ function recogniseEmulatedAddressing(samplers, resources)
     }
 
     // Textures whose mode is applied at BIND time, which the container cannot
-    // know. Carbon overrides exactly one family (`EveSOF.cpp:639`): a pattern
+    // know. Carbon overrides exactly one family (`EveSOF.cpp:861`): a pattern
     // layer's sampler, carrying per-layer user data that may be wrap, clamp or
     // border. The container declares those samplers as WRAP, so the loop above
     // never gates them - which is exactly why border on patterns rendered as
