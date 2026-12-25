@@ -42,9 +42,21 @@ function Record()
   };
 }
 
+test("every detail mesh of a static casts shadows as the flag the host passes says", () =>
+{
+  const record = Record();
+  record.detailMeshes.push({ ...record.detailMeshes[0], name: "second" });
+  for (const castShadow of [ true, false ])
+  {
+    const meshes = CjsSpaceInteriorStatics.buildMeshes(record, [ 0, 0, 0 ], [ 0, 0, 0, 1 ], castShadow);
+    assert.equal(meshes.length, 2);
+    assert.deepEqual(meshes.map(mesh => mesh.castShadow), [ castShadow, castShadow ], String(castShadow));
+  }
+});
+
 test("a static's detail mesh becomes a placed EveChildMesh whose areas draw on the space entries", () =>
 {
-  const [ mesh ] = CjsSpaceInteriorStatics.buildMeshes(Record(), [ 1, 2, 3 ], [ 0, 0, 0, 1 ]);
+  const [ mesh ] = CjsSpaceInteriorStatics.buildMeshes(Record(), [ 1, 2, 3 ], [ 0, 0, 0, 1 ], true);
   assert.deepEqual(Array.from(mesh.translation), [ 1, 2, 3 ]);
   assert.equal(mesh.castShadow, true);
   assert.equal(mesh.mesh.geometryResPath, "res:/graphics/interior/piece.gr2");
@@ -63,17 +75,17 @@ test("a material without a space entry, or a situation its entry does not draw, 
 {
   const unknown = Record();
   unknown.detailMeshes[0].opaquePrepassAreas[0].effect.highLevelShaderName = "IncarnaStaticCustomizable";
-  assert.throws(() => CjsSpaceInteriorStatics.buildMeshes(unknown, [ 0, 0, 0 ], [ 0, 0, 0, 1 ]), /No space entry/);
+  assert.throws(() => CjsSpaceInteriorStatics.buildMeshes(unknown, [ 0, 0, 0 ], [ 0, 0, 0, 1 ], true), /No space entry/);
 
   const situation = Record();
   situation.detailMeshes[0].transparentAreas[0].effect.defaultSituation = "";
-  assert.throws(() => CjsSpaceInteriorStatics.buildMeshes(situation, [ 0, 0, 0 ], [ 0, 0, 0, 1 ]), /does not draw the situation/);
+  assert.throws(() => CjsSpaceInteriorStatics.buildMeshes(situation, [ 0, 0, 0 ], [ 0, 0, 0, 1 ], true), /does not draw the situation/);
 });
 
 test("a static's meshes in a cell take their interior's SH", () =>
 {
   const interior = new CjsSpaceInterior(), cell = new CjsSpaceInteriorCell(), scene = new EveSpaceScene();
-  for (const mesh of CjsSpaceInteriorStatics.buildMeshes(Record(), [ 0, 0, 0 ], [ 0, 0, 0, 1 ])) cell.objects.Append(mesh);
+  for (const mesh of CjsSpaceInteriorStatics.buildMeshes(Record(), [ 0, 0, 0 ], [ 0, 0, 0, 1 ], true)) cell.objects.Append(mesh);
   interior.cells.Append(cell);
   interior._shLightingCoefficients.fill(0.5);
   interior.UpdateSyncronous(scene.updateContext);
@@ -86,7 +98,7 @@ test("a shipped static loads through Blue's paths into a record its meshes build
   const record = await CjsSpaceInteriorStatics.load("res:/graphics/interior/caldari/modular_walkway/walkway_05_cal.black");
   assert.equal(record._type, "Tr2InteriorStatic");
 
-  const [ mesh ] = CjsSpaceInteriorStatics.buildMeshes(record, [ 0, 0, 0 ], [ 0, 0, 0, 1 ]);
+  const [ mesh ] = CjsSpaceInteriorStatics.buildMeshes(record, [ 0, 0, 0 ], [ 0, 0, 0, 1 ], true);
   assert.equal(mesh.mesh.geometryResPath, "res:/Graphics/Interior/Caldari/Modular_Walkway/Walkway_05_Cal.gr2");
   assert.deepEqual(Array.from(mesh.mesh.opaqueAreas, area => area.effect.effectFilePath), new Array(5).fill("res:/graphics/effect/cjs/interior/incarnadetailed.fx"));
 });

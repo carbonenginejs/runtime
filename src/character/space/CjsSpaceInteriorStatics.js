@@ -45,16 +45,19 @@ export class CjsSpaceInteriorStatics
 
   /**
    * The static's detail meshes as `EveChildMesh` children, each placed by the translation and rotation in its cell's
-   * space and casting shadows.
+   * space, and each casting shadows as the one flag it is given says, as `EveSOF` sets each child mesh's from its DNA's
+   * one flag (EveSOF.cpp:384, :2528). The host passes its interior's `castShadow`; a later change of it reaches the
+   * statics when they are built again, as a DNA change does.
    *
    * @param {object} record The `Tr2InteriorStatic` record (`load`).
    * @param {ArrayLike<number>} translation The static's position in its cell.
    * @param {ArrayLike<number>} rotation The static's rotation in its cell, a unit quaternion.
+   * @param {boolean} castShadow Whether each mesh casts shadows.
    * @returns {EveChildMesh[]} The meshes.
    * @throws {Error} For a material without a space entry, a situation its entry does not draw, or a colour area with
    *   no matching normal-depth area.
    */
-  static buildMeshes(record, translation, rotation)
+  static buildMeshes(record, translation, rotation, castShadow)
   {
     return record.detailMeshes.map(mesh =>
     {
@@ -69,7 +72,7 @@ export class CjsSpaceInteriorStatics
       const transparentAreas = (mesh.transparentAreas ?? []).map(area => CjsSpaceInteriorStatics.areaValues(area, null));
       return EveChildMesh.from({
         name: mesh.name,
-        castShadow: true,
+        castShadow,
         translation: Array.from(translation),
         rotation: Array.from(rotation),
         mesh: { _type: "Tr2Mesh", name: mesh.name, geometryResPath: mesh.geometryResPath, meshIndex: mesh.meshIndex, opaqueAreas, transparentAreas }

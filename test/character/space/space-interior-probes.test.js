@@ -114,7 +114,7 @@ function Cell(t, x, path, base)
   cell.shProbeResPath = path;
   cell._OnNotifyMember("shProbeResPath");
   const record = { _type: "Tr2InteriorStatic", name: "piece", detailMeshes: [ { _type: "Tr2Mesh", name: "detail", geometryResPath: "res:/piece.gr2", meshIndex: 0 } ] };
-  for (const mesh of CjsSpaceInteriorStatics.buildMeshes(record, [ 0, 0, 0 ], [ 0, 0, 0, 1 ]))
+  for (const mesh of CjsSpaceInteriorStatics.buildMeshes(record, [ 0, 0, 0 ], [ 0, 0, 0, 1 ], true))
   {
     t.mock.method(mesh.mesh, "GetBounds", () => ({ min: [ -2, -2, -2 ], max: [ 2, 2, 2 ] }));
     cell.objects.Append(mesh);

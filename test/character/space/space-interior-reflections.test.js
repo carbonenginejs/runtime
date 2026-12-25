@@ -44,7 +44,7 @@ function Cell(t, x, reflectionMapPath)
   vec3.set(cell.translation, x, 0, 0);
   cell.reflectionMapPath = reflectionMapPath;
   cell._OnNotifyMember("reflectionMapPath");
-  for (const mesh of CjsSpaceInteriorStatics.buildMeshes(Glass(), [ 0, 0, 0 ], [ 0, 0, 0, 1 ]))
+  for (const mesh of CjsSpaceInteriorStatics.buildMeshes(Glass(), [ 0, 0, 0 ], [ 0, 0, 0, 1 ], true))
   {
     t.mock.method(mesh.mesh, "GetBounds", () => ({ min: [ -2, -2, -2 ], max: [ 2, 2, 2 ] }));
     cell.objects.Append(mesh);
@@ -130,7 +130,7 @@ test("a cell filled without the list's insert, as a load fills it, hands its sto
 {
   const cell = new CjsSpaceInteriorCell();
   const quiet = t.mock.method(cell, "OnListModified", () => {});
-  for (const mesh of CjsSpaceInteriorStatics.buildMeshes(Glass(), [ 0, 0, 0 ], [ 0, 0, 0, 1 ])) cell.objects.Append(mesh);
+  for (const mesh of CjsSpaceInteriorStatics.buildMeshes(Glass(), [ 0, 0, 0 ], [ 0, 0, 0, 1 ], true)) cell.objects.Append(mesh);
   quiet.mock.restore();
   const effect = cell.objects[0].mesh.transparentAreas[0].effect;
   assert.notEqual(effect.GetVariableStore(), cell.variableStore, "the list's insert did not run");
