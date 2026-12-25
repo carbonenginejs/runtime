@@ -121,9 +121,6 @@
     "RegisterComparison"
   ],
   "BlueWrapper": [
-    "FlushWrappers",
-    "Hash",
-    "ReturnWrapper",
     "_"
   ],
   "Copier": [

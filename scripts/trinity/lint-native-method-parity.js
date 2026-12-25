@@ -105,14 +105,18 @@ const ACCEPTED = new Map([
     "BlueResManRegisterFileExtension (BlueResMan.cpp:60-67), which RegisterExtension ports." ],
   [ "BlueResMan.GetFileContentsWithYield", "Private (BlueResMan.cpp:1016-1045); LoadObject reads through CjsLoadingObject, whose one " +
     "identity per path does what m_filesInProgress does, and its bytes come through paths.GetStreamFromPath." ],
-  [ "BlueOS.IsOnMainTasklet", "Its body is BeResMan->IsOnMainThread() (BlueOS.cpp:1057-1060), which BlueOS cannot reach: the blue holder " +
-    "imports BlueOS." ],
+  [ "BlueOS.IsOnMainTasklet", "Its body is BeResMan->IsOnMainThread() (BlueOS.cpp:1057-1060), which BlueOS cannot reach: blue.js " +
+    "constructs BlueOS while it evaluates (CjsBlue's os field), so a static import of the blue holder from BlueOS throws in the " +
+    "temporal dead zone." ],
   [ "BlueOS.Sleep", `${STACKLESS} Its one call is under CCP_STACKLESS (BlueOS.cpp:687-693); a browser main thread cannot sleep.` ],
   [ "BlueOS.SendDilationEvent", `${STACKLESS} Its body (BlueOS.cpp:1717-1750) and its one caller (:1956) are under CCP_STACKLESS.` ],
   [ "BlueOS.SimClockPacketCallBack", `${STACKLESS} Its body (BlueOS.cpp:1774-1861) and its registration (:1877-1879) are under CCP_STACKLESS.` ],
   ...[ "ShowMessageBoxForVerificationFailure", "VerifyManifestAndGatherDirectives", "ProcessLibDirectives" ].map(name => [ `BlueOS.${name}`,
     "Called only by ConstructPathListFromManifest (BlueOS.cpp:2285-2297), which verifies a client install's manifest and gathers its " +
-    "packaged lib: zips; the port reads no client install, and that method stays IBlueOS's abstract thrower." ])
+    "packaged lib: zips; the port reads no client install, and that method stays IBlueOS's abstract thrower." ]),
+  [ "BlueWrapper.Hash", "Declared (BluePyWrap.h:91) and defined nowhere in Carbon; nothing to port." ],
+  ...[ "ReturnWrapper", "FlushWrappers" ].map(name => [ `BlueWrapper.${name}`,
+    "The wrapper cache's return and flush (BluePyWrap.cpp:115-129); the port keeps no cache, a released wrapper could still be held." ])
 ]);
 
 const classes = await ReadJavaScriptClasses(sourceRoot);
