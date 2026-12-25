@@ -5,6 +5,7 @@ import { Tr2DeviceResource } from "../../core/device/Tr2DeviceResource.js";
 import { RealizeTexture } from "../../core/Tr2ImageIOHelpers.js";
 import { TriDevice } from "../../core/device/TriDevice.js";
 import { g_currentFrameCounter } from "../../core/device/currentFrameCounter.js";
+import { mipLevelSkipCount } from "../../core/device/mipLevelSkipCount.js";
 import { Tr2DeviceResourceState } from "../../core/device/deviceResourceState.js";
 import { blue as blueService } from "#blue/blue";
 import { CjsGifFormat } from "#resource/formats/gif";
@@ -450,6 +451,22 @@ export class TriTextureRes extends BlueAsyncRes
   _metadata = new Metadata();
 
   /**
+   * m_isTextureResizable (TriTextureRes.h:178, true at cpp:141): whether a load follows the device's mip-level skip;
+   * Initialize asks Tr2Renderer.IsTextureToResize (cpp:264).
+   *
+   * @carbon
+   */
+  _isTextureResizable = true;
+
+  /**
+   * m_isTextureLoadDisabled (TriTextureRes.h:177, false at cpp:132): Tr2Renderer's texture switch as Initialize found it
+   * (cpp:266); DoLoad then fails (cpp:580-583).
+   *
+   * @carbon
+   */
+  _isTextureLoadDisabled = false;
+
+  /**
    * m_onTextureChange (OnTextureChangeEvent, TriTextureRes.h:160)
    *
    * @carbon
@@ -503,8 +520,26 @@ export class TriTextureRes extends BlueAsyncRes
       this.ext = ext;
       this.LoadPipeline(this._pipeline, blueService.resMan, this._pipelineEx);
     }
-    else super.Initialize(path, ext);
+    else
+    {
+      // cpp:264-266: Tr2Renderer, through TriDevice, as for CreateFromHostBitmap.
+      this._isTextureResizable = TriDevice.Tr2Renderer.isTextureToResize(path);
+      this._isTextureLoadDisabled = TriDevice.Tr2Renderer.isTextureLoadDisabled();
+      super.Initialize(path, ext);
+    }
     return this;
+  }
+
+  /**
+   * `ComputeMipSkipCount` (TriTextureRes.cpp:170-178): the device's mip-level skip for a resizable texture, else 0.
+   *
+   * @adapted reads mipLevelSkipCount.js, where TriDevice keeps the value, instead of asking gTriDev: an import of the Trinity root here closes a cycle; before any device it is 0, as Carbon's answer without one.
+   * @returns {number} High-detail mip levels a load skips.
+   * @carbon
+   */
+  ComputeMipSkipCount()
+  {
+    return this._isTextureResizable ? mipLevelSkipCount : 0;
   }
 
   /**
@@ -850,6 +885,7 @@ export class TriTextureRes extends BlueAsyncRes
    * makes the texture (Tr2ImageIOHelpers.RealizeTexture).
    *
    * @adapted the device comes up asynchronously in a page, so a load can finish before it: the bitmap is kept and the first bind makes the texture, where Carbon's CreateFromHostBitmap returns false
+   * @adapted Carbon's clears m_isTextureResizable (cpp:976); this does not, because a load also adopts its bitmap here, where Carbon's DoPrepare creates the texture itself (cpp:691) and leaves it set
    * @param {HostBitmap|null} bitmap Decoded image.
    * @returns {boolean} Whether a valid bitmap was adopted.
    */
@@ -915,6 +951,7 @@ export class TriTextureRes extends BlueAsyncRes
    */
   async _DoLoad()
   {
+    if (this._isTextureLoadDisabled) return BlueAsyncRes.LoadingResult.LR_FAILED;
     const attempt = blueService.resMan._GetResourceLoad(this);
     const value = await TriTextureRes.readImageFor(this, this._dataStream.data, this._metadata);
     blueService.resMan._AssertResourceLoad(this, attempt);
@@ -1180,8 +1217,7 @@ export class TriTextureRes extends BlueAsyncRes
 
     if (renderTarget && renderTarget.IsValid())
     {
-      // Carbon also clears m_isTextureResizable here (cpp:887, TriTextureRes.h:178: whether the texture follows the
-      // global mip-skip setting). The member is not ported: its only reader, ComputeMipSkipCount (cpp:170-178), is not either.
+      this._isTextureResizable = false;
       this.SetTexture(renderTarget.GetRenderTarget());
     }
 
