@@ -260,7 +260,11 @@ export class SofValuesBuilder
 
     if (Array.isArray(value))
     {
-      for (let i = 0; i < value.length; i++) this._CountVisits(value[i], visits);
+      for (let i = 0; i < value.length; i++)
+      {
+        const item = value[i];
+        if (item !== null && typeof item === "object") this._CountVisits(item, visits);
+      }
       return;
     }
 
@@ -284,7 +288,11 @@ export class SofValuesBuilder
   _CountMembers(value, visits)
   {
     const keys = Object.keys(value);
-    for (let i = 0; i < keys.length; i++) this._CountVisits(value[keys[i]], visits);
+    for (let i = 0; i < keys.length; i++)
+    {
+      const item = value[keys[i]];
+      if (item !== null && typeof item === "object") this._CountVisits(item, visits);
+    }
   }
 
   /**
@@ -347,8 +355,12 @@ export class SofValuesBuilder
 
     if (Array.isArray(value))
     {
-      const projected = [];
-      for (let i = 0; i < value.length; i++) projected.push(this._EmitValue(value[i], visits, emitted, state));
+      const projected = new Array(value.length);
+      for (let i = 0; i < value.length; i++)
+      {
+        const item = value[i];
+        projected[i] = item === null || typeof item !== "object" ? item : this._EmitValue(item, visits, emitted, state);
+      }
       return projected;
     }
 
@@ -380,7 +392,9 @@ export class SofValuesBuilder
     for (let i = 0; i < keys.length; i++)
     {
       const key = keys[i];
-      if (key !== "_type" || !Object.hasOwn(projected, "_type")) projected[key] = this._EmitValue(value[key], visits, emitted, state);
+      if (key === "_type" && Object.hasOwn(projected, "_type")) continue;
+      const item = value[key];
+      projected[key] = item === null || typeof item !== "object" ? item : this._EmitValue(item, visits, emitted, state);
     }
     return projected;
   }
