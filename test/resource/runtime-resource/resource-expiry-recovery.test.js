@@ -291,6 +291,31 @@ test("Tr2GrannyAnimation reloads an attached rig and clip through resMan", t =>
   animation.Destruct();
 });
 
+test("a secondary attached under a key that is not a path reloads from its resource's own path", t =>
+{
+  const run = harness(t, () =>
+  {
+    const resource = new TriGrannyRes();
+    resource._grannyFile = grannyFile();
+    return resource;
+  });
+  const rig = run.manager.GetResource(PATH);
+  const clip = run.manager.GetResource(CLIP);
+  run.acquired.length = 0;
+
+  const animation = new Tr2GrannyAnimation();
+  animation.SetGrannyResource(rig);
+  animation.SetSecondaryGrannyResource("extraMotion", clip);
+
+  run.stopPastExpiry();
+  assert.equal(animation._secondaryResources.get("extraMotion"), null, "the key stays, emptied");
+
+  animation.Update(0.1);
+  assert.deepEqual(run.acquired, [ PATH, CLIP ], "reloaded from the clip's path, not the key");
+  assert.equal(animation._secondaryResources.get("extraMotion"), clip);
+  animation.Destruct();
+});
+
 test("a secondary expiring alone rebuilds the primary's rig when it returns", t =>
 {
   const run = harness(t, () =>

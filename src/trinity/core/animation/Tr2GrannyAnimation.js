@@ -337,6 +337,12 @@ export class Tr2GrannyAnimation extends IInitialize
   /** Factory suffix of each secondary, kept with its path across expiry. */
   _secondaryExts = new Map();
 
+  /**
+   * Res path of each secondary's resource, by its slot's key, kept across expiry so the slot reloads from it: a slot set
+   * through SetSecondaryGrannyResource may be keyed by a name that is not a path.
+   */
+  _secondaryPaths = new Map();
+
 
   /** @carbon */
   _morphAnimations = new Map();
@@ -655,6 +661,7 @@ export class Tr2GrannyAnimation extends IInitialize
     }
     this._secondaryResources.clear();
     this._secondaryExts.clear();
+    this._secondaryPaths.clear();
     this._destroyed = true;
     this.grannyRes = null;
     this._geometryRes = null;
@@ -1516,13 +1523,15 @@ export class Tr2GrannyAnimation extends IInitialize
    *   first attached as an ordinary geometry reloads as one; any other takes
    *   Carbon's "raw" route (cpp:354). GetSecondaryFileInfo reads a TriGrannyRes
    *   and an ordinary geometry alike.
-   * @param {string} path Secondary clip path.
+   * @adapted a slot keyed by a name that is not a path (SetSecondaryGrannyResource) reloads from its resource's own path (`_secondaryPaths`), as an owner keeps the res path of each slot it holds; Carbon keys every slot by its path.
+   * @param {string} path Secondary clip path, or the key a resource was attached under.
    * @returns {boolean} Whether the slot was set.
    * @carbon
    */
   _LoadSecondaryResPath(path)
   {
-    return this.SetSecondaryGrannyResource(path, blue.resMan.GetResource(path, { ex: this._secondaryExts.get(path) ?? "raw" }));
+    const resPath = this._secondaryPaths.get(path) ?? path;
+    return this.SetSecondaryGrannyResource(path, blue.resMan.GetResource(resPath, { ex: this._secondaryExts.get(path) ?? "raw" }));
   }
 
   /**
@@ -1897,6 +1906,7 @@ export class Tr2GrannyAnimation extends IInitialize
     if (current)
     {
       this._secondaryExts.set(path, current.GetExt());
+      this._secondaryPaths.set(path, current.GetPath());
       current.AddNotifyTarget(this);
     }
     return true;
