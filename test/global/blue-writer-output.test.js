@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { blue, IRootWriter } from "../../npm/dist/blue/index.js";
 import { CjsBlueResOutputMemory } from "../../npm/dist/blue/io/CjsBlueResOutputMemory.js";
+import { BLUEERROR } from "../../npm/dist/blue/exposure/consts/index.js";
 
 class RecordingWriter extends IRootWriter
 {
@@ -87,13 +88,13 @@ test("WriteObjectToFile awaits the existing output service", async context =>
     assert.deepEqual(Array.from(memory.Read(writer._fileName)), [ 1, 2, 3 ]);
 });
 
-test("WriteObjectToFile exposes the output service's missing-protocol error", async () =>
+test("a path no output takes is Carbon's failed create: reported through SetError, \"Couldn't create file\" returned", async () =>
 {
+    blue.os.SetError(BLUEERROR.BECLEAR, null, "");
     const writer = new RecordingWriter();
-    await assert.rejects(async () => writer.WriteObjectToFile({}, "missing-writer-output:/file.bin"), error =>
-    {
-        assert.equal(error.code, "CJS_BLUE_NO_OUTPUT");
-        assert.equal(error.path, "missing-writer-output:/file.bin");
-        return true;
-    });
+    assert.equal(await writer.WriteObjectToFile({}, "missing-writer-output:/file.bin"), "Couldn't create file");
+    assert.deepEqual([ blue.os.GetError(0).error, blue.os.GetError(0).description ], [
+        BLUEERROR.BE32, "Create failed on \"missing-writer-output:/file.bin\""
+    ]);
+    blue.os.SetError(BLUEERROR.BECLEAR, null, "");
 });

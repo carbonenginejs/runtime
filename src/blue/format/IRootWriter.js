@@ -16,7 +16,7 @@ import { ClassInfo } from "#exposure/ClassInfo";
 import { BlueMemberIterator } from "#exposure/BlueMemberIterator";
 import { meta } from "#schema";
 import { exposure as be } from "#be";
-import { VARTYPE } from "#consts/blue";
+import { BLUEERROR, VARTYPE } from "#consts/blue";
 import * as CcpLog from "#logging";
 import { IBlueDict } from "#exposure/IBlueDict";
 // WriteObjectToFile creates a MemStream by name, which this registers.
@@ -54,12 +54,13 @@ export class IRootWriter extends IRoot
    *
    * Carbon: IRootWriter::WriteObjectToFile (blue/src/IRootWriter.cpp:223-235)
    *
-   * @adapted the bytes are written to a MemStream and handed to Blue's outputs (`blue.outputs.Write`), which write
-   *   files; Carbon writes to a ResFile it creates. So it is async, and a missing output throws as `Write` does, where
-   *   Carbon returns "Couldn't create file". The file holds what was written whatever the result, as Carbon's does.
+   * @adapted the bytes are written to a MemStream and handed whole to Blue's outputs (`blue.outputs.Write`), which
+   *   write files, so it is async; Carbon writes to a ResFile it creates. A path no output takes is Carbon's failed
+   *   create (`ResFile::CreateW`, BlueResFile2.cpp:62-85): reported through SetError, "Couldn't create file"
+   *   returned. The file holds what was written whatever the writer's result, as Carbon's does.
    * @param {object} root The object.
    * @param {string} fileName The file's path.
-   * @returns {Promise<string|null>} The writer's error message, or null.
+   * @returns {Promise<string|null>} The error message, or null.
    */
   async WriteObjectToFile(root, fileName)
   {
@@ -68,8 +69,20 @@ export class IRootWriter extends IRoot
     const file = BeClasses.CreateInstance("MemStream");
 
     const result = this.WriteObjectToStream(root, file);
-    await blue.outputs.Write(fileName, file.LockData(file.GetSize()).slice(0, file.GetSize()));
-    file.UnlockData();
+    try
+    {
+      await blue.outputs.Write(fileName, file.LockData(file.GetSize()).slice(0, file.GetSize()));
+    }
+    catch (error)
+    {
+      if (error.code !== "CJS_BLUE_NO_OUTPUT") throw error;
+      blue.os.SetError(BLUEERROR.BE32, null, "Create failed on \"%S\"", fileName);
+      return "Couldn't create file";
+    }
+    finally
+    {
+      file.UnlockData();
+    }
     return result;
   }
 

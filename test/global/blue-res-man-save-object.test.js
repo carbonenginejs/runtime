@@ -80,6 +80,13 @@ test("a missing name, or one with no extension, writes nothing and is reported t
     assert.equal(blue.os.GetError(2), null);
 });
 
+test("a path no output takes writes nothing, and SaveObjectW answers false as Carbon's failed create", async t =>
+{
+    const { resMan } = setup(t);
+    assert.equal(await resMan.SaveObjectW(effect(), "nowhere:/saved/effect.black"), false);
+    assert.equal(blue.os.GetError(0).description, "Create failed on \"nowhere:/saved/effect.black\"");
+});
+
 test("BlueOS keeps reported errors until a flush or clear, skips one report when told, and formats the log newest first", t =>
 {
     setup(t);

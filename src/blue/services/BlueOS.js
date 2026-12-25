@@ -116,7 +116,7 @@ export class BlueOS extends IBlueOS
    * `mErrorLog`: the errors SetError recorded, oldest first; each `{ error, source, description, timestamp, osError }`,
    * as Carbon's `IBlueOS::Error` (IBlueOS.h:157-164).
    *
-   * @type {Array<{error: number, source: object|null, description: string|null, timestamp: number, osError: number}>}
+   * @type {Array<{error: number, source: string|null, description: string|null, timestamp: number, osError: number}>}
    */
   _errorLog = [];
 
@@ -957,8 +957,9 @@ export class BlueOS extends IBlueOS
    * log and clears it, `BECLEAR` clears it, and a log past 256 errors is flushed first.
    *
    * @adapted `BE32` records no platform error: JavaScript has no last error to read, so its `osError` stays 0
+   * @adapted a reporter is its class's Blue name: there is no `Be::Clsid` object to hold
    * @param {number} error A `BLUEERROR` value or an HRESULT.
-   * @param {object|null} reporter The reporting class's id, or null.
+   * @param {string|null} reporter The reporting class's Blue name, or null.
    * @param {string|null} format A printf-style message, or null for none.
    * @param {...*} args The message's arguments.
    * @returns {void}
@@ -1004,7 +1005,7 @@ export class BlueOS extends IBlueOS
    *
    * @implemented
    * @param {number} index Index into the error log, from 0.
-   * @returns {{error: number, source: object|null, description: string|null, timestamp: number, osError: number}|null}
+   * @returns {{error: number, source: string|null, description: string|null, timestamp: number, osError: number}|null}
    *   The error, or null past the last.
    */
   GetError(index)
@@ -1017,7 +1018,8 @@ export class BlueOS extends IBlueOS
    * `FormatError` (BlueOS.cpp:1241-1332): the error log as text, newest first, each line its timestamp, its code,
    * its source and its description, a description's later lines indented.
    *
-   * @adapted returns the text, where Carbon allocates it into an out parameter; `BE32` prints no platform message
+   * @adapted returns the text, where Carbon allocates it into an out parameter; `BE32` prints no platform message; the
+   *   source is the reporter's name, where Carbon prints its Clsid's module and name
    * @returns {string} The text; empty for an empty log.
    */
   FormatError()
@@ -1032,7 +1034,7 @@ export class BlueOS extends IBlueOS
       if (entry.error === BLUEERROR.BE32) text += `{${entry.osError}:}`;
       else if (entry.error !== BLUEERROR.BEDEF) text += "[Unknown]";
       if (entry.error !== BLUEERROR.BEDEF) text += " in ";
-      text += entry.source !== null ? `${entry.source.GetModule()}.${entry.source.GetName()}` : "in unknown source";
+      text += entry.source !== null ? entry.source : "in unknown source";
 
       let description = entry.description;
       if (description !== null) text += ": ";
