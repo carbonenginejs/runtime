@@ -3,7 +3,6 @@ import { ShaderType } from "#consts/render-context";
 import { Tr2PerObjectData } from "../../trinity/core/rawData/perObjectData/Tr2PerObjectData.js";
 import { Tr2RenderUtils } from "../../trinity/core/Tr2RenderUtils.js";
 import { PER_OBJECT_VS } from "../../trinity/core/Tr2Renderer.js";
-import { TR2_MAX_BONES_PER_MESHAREA } from "../trinity/trinityCore/Tr2PerObjectDataSkinned.js";
 import { CjsSpaceInteriorPerObjectData } from "./CjsSpaceInteriorPerObjectData.js";
 
 /**
@@ -26,14 +25,12 @@ export class CjsSpaceInteriorPerAreaData extends Tr2PerObjectData
   /** The number of joints copied. */
   _jointCount = 0;
 
-  /** This frame's joints, twelve floats each. */
-  _jointTransforms = new Float32Array(TR2_MAX_BONES_PER_MESHAREA * 12); // alloc: one per area, kept by its renderable; Carbon allocates from the batch accumulator per commit
-
-  /** Last frame's joints, twelve floats each. */
-  _jointTransformsLast = new Float32Array(TR2_MAX_BONES_PER_MESHAREA * 12); // alloc: one per area, kept by its renderable; Carbon allocates from the batch accumulator per commit
-
-  /** Where the area's joints sit in the bone ring: this frame's offset, last frame's and the joint count; zeros for an area that reads its joint registers. */
-  _boneOffsets = new Float32Array(3); // alloc: one per area, kept by its renderable
+  /**
+   * The area's 427-register vertex block, uploaded as it stands: this frame's joints from register 0, where its joints
+   * sit in the bone ring at register 211 (zeros for an area that reads its joint registers) and last frame's joints from
+   * register 216, twelve floats a joint. The object writes the world transforms into it at upload.
+   */
+  _vertexBlock = new Float32Array(CjsSpaceInteriorPerObjectData.VERTEX_FLOATS); // alloc: one per area, kept by its renderable; Carbon allocates from the batch accumulator per commit
 
   /** The object's data, which holds the world transforms and the pixel block. */
   _perObjectDataPtr = null;
@@ -49,7 +46,8 @@ export class CjsSpaceInteriorPerAreaData extends Tr2PerObjectData
   }
 
   /**
-   * Copies joint `ix` of both frames from two palettes, twelve floats from `offset` in each.
+   * Copies joint `ix` of both frames from two palettes, twelve floats from `offset` in each, into the vertex block's
+   * joint registers.
    * @adapted Carbon's area takes a pointer to the joint's packed matrix (Tr2PerObjectData.cpp:207-212); a palette and
    *   an offset stand for it, as a view per joint would allocate.
    * @param {number} ix The joint's index in the area.
@@ -60,18 +58,17 @@ export class CjsSpaceInteriorPerAreaData extends Tr2PerObjectData
    */
   SetJointTransform(ix, current, last, offset)
   {
-    const at = ix * 12, joints = this._jointTransforms, jointsLast = this._jointTransformsLast;
+    const block = this._vertexBlock, at = ix * 12, atLast = CjsSpaceInteriorPerObjectData.JOINTS_LAST + at;
     for (let i = 0; i < 12; i++)
     {
-      joints[at + i] = current[offset + i];
-      jointsLast[at + i] = last[offset + i];
+      block[at + i] = current[offset + i];
+      block[atLast + i] = last[offset + i];
     }
   }
 
   /**
-   * Sets where the area's joints sit in the bone ring, this frame's and last frame's, and how many there are, written
-   * into the vertex block's register 211 (`_reserved[0]`) at upload, as `EveChildMesh` writes its `boneOffsets` into its
-   * vertex data.
+   * Sets where the area's joints sit in the bone ring, this frame's and last frame's, and how many there are, in the
+   * vertex block's register 211 (`_reserved[0]`), as `EveChildMesh` writes its `boneOffsets` into its vertex data.
    * Modelled on: EveChildMesh::GetPerObjectData (trinity/trinity/Eve/SpaceObject/Children/EveChildMesh.cpp:896-900)
    * @param {number} current This frame's offset, in joints.
    * @param {number} previous Last frame's offset, in joints.
@@ -80,9 +77,10 @@ export class CjsSpaceInteriorPerAreaData extends Tr2PerObjectData
    */
   SetBoneOffsets(current, previous, count)
   {
-    this._boneOffsets[0] = current;
-    this._boneOffsets[1] = previous;
-    this._boneOffsets[2] = count;
+    const block = this._vertexBlock, at = CjsSpaceInteriorPerObjectData.BONE_OFFSETS;
+    block[at] = current;
+    block[at + 1] = previous;
+    block[at + 2] = count;
   }
 
   /**
@@ -97,8 +95,9 @@ export class CjsSpaceInteriorPerAreaData extends Tr2PerObjectData
 
   /**
    * Uploads the vertex block for a technique with a vertex-family stage, then hands the rest to the object, as
-   * Carbon's skinned area does (Tr2PerObjectData.cpp:147-182). Registers past the joint count keep what the block
-   * held, as Carbon's do. Register 211 takes the bone ring offsets (`SetBoneOffsets`).
+   * Carbon's skinned area does (Tr2PerObjectData.cpp:147-182): the object writes its world transforms into the area's
+   * block, and the block goes to the device as it stands. Registers past the joint count keep what the block held, as
+   * Carbon's do.
    * @param {Tr2ConstantBufferAL[]} buffers The render context's per-object buffers.
    * @param {number} constantTypeMask The technique's shader-stage bits.
    * @param {Tr2RenderContext} renderContext The destination context.
@@ -110,25 +109,12 @@ export class CjsSpaceInteriorPerAreaData extends Tr2PerObjectData
     const mask = constantTypeMask & Tr2PerObjectData.VertexFamilyMask;
     if (mask)
     {
-      const scratch = CjsSpaceInteriorPerAreaData.scratch, float32_0 = scratch.float32_0;
-      const floats = this._jointCount * 12, last = CjsSpaceInteriorPerObjectData.JOINTS_LAST;
-      const joints = this._jointTransforms, jointsLast = this._jointTransformsLast;
-      for (let i = 0; i < floats; i++)
-      {
-        float32_0[i] = joints[i];
-        float32_0[last + i] = jointsLast[i];
-      }
-      float32_0.set(this._boneOffsets, CjsSpaceInteriorPerObjectData.BONE_OFFSETS);
-      this._perObjectDataPtr.UpdateVertexShaderCBMirror(float32_0);
-      if (Tr2RenderUtils.fillAndSetConstants(buffers[ShaderType.VERTEX_SHADER], float32_0, float32_0.byteLength, mask, PER_OBJECT_VS, renderContext)) uploaded++;
+      const block = this._vertexBlock;
+      this._perObjectDataPtr.UpdateVertexShaderCBMirror(block);
+      if (Tr2RenderUtils.fillAndSetConstants(buffers[ShaderType.VERTEX_SHADER], block, block.byteLength, mask, PER_OBJECT_VS, renderContext)) uploaded++;
     }
     const remaining = constantTypeMask & ~Tr2PerObjectData.VertexFamilyMask;
     if (remaining) uploaded += this._perObjectDataPtr.SetPerObjectDataToDevice(buffers, remaining, renderContext);
     return uploaded;
   }
-
-  /** Filled and copied into the AL within one upload. */
-  static scratch = {
-    float32_0: new Float32Array(CjsSpaceInteriorPerObjectData.VERTEX_FLOATS) // alloc: one 427-register vertex block
-  };
 }
