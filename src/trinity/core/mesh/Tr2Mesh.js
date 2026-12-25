@@ -8,6 +8,7 @@ import { IsMatch, blue, BlueList, IInitialize, INotify } from "#blue";
 import { Tr2MeshBase } from "./Tr2MeshBase.js";
 import { Tr2SerializedMorphAnimation } from "./Tr2SerializedMorphAnimation.js";
 import { IBlueAsyncResNotifyTarget } from "../../../blue/interfaces/IBlueAsyncResNotifyTarget.js";
+import { trinity } from "../../CjsTrinity.js";
 
 
 /**
@@ -68,6 +69,12 @@ export class Tr2Mesh extends Tr2MeshBase
 
   /** Prevents a destroyed mesh from reacquiring expired resources. */
   _destroyed = false;
+
+  /** Ours: the device frame (`GetCurrentFrameCounter`) GetGeometryResource last found the geometry good in, or -1. */
+  _geometryGoodFrame = -1;
+
+  /** Ours: the geometry GetGeometryResource found good in `_geometryGoodFrame`, or null. */
+  _geometryGood = null;
 
   /**
    * Reads the mesh load fence through its native property target.
@@ -314,6 +321,11 @@ export class Tr2Mesh extends Tr2MeshBase
     this.ReleaseCachedData(resource);
     if (this.geometry === resource) this.geometry = null;
     if (this.lowResGeometry === resource) this.lowResGeometry = null;
+    if (this._geometryGood === resource)
+    {
+      this._geometryGood = null;
+      this._geometryGoodFrame = -1;
+    }
     // The link goes with the data, so a holder releases a resource in one place (Destruct and expiry alike).
     resource.RemoveNotifyTarget(this);
   }
@@ -354,7 +366,12 @@ export class Tr2Mesh extends Tr2MeshBase
    * Checks primary liveness before selecting the low-detail stand-in
    * (Tr2Mesh.cpp:213-219).
    *
-   * @adapted Both slots renew their manager links independently. An expired
+   * It renews at most once a frame while the geometry is good, as Tr2Effect.IsGood does: the first ask in a frame that
+   * finds it good renews both slots, and every later ask in that frame, while the mesh keeps that geometry, answers
+   * it without renewing again. A released or replaced geometry is asked again, and a false answer is not kept. Frames
+   * are the device's ticks, so with no device every ask renews.
+   *
+   * @adapted Both slots renew their manager links, once a frame. An expired
    *   path-owned geometry is reacquired on use unless loading is deferred.
    * @returns {TriGeometryRes|null} The geometry when good, else the low-detail stand-in, else the geometry; null once destroyed.
    * @carbon
@@ -365,8 +382,15 @@ export class Tr2Mesh extends Tr2MeshBase
     if (!this.geometry && this.geometryResPath && !this._loadFenceResource && !this.deferGeometryLoad)
       this.InitializeGeometryResource();
     const geometry = this.geometry;
+
+    const device = trinity.device;
+    const frame = device === null ? -1 : device.GetCurrentFrameCounter();
+    if (frame !== -1 && this._geometryGoodFrame === frame && this._geometryGood === geometry) return geometry;
+
     const good = geometry ? geometry.IsGood(this) : false;
     if (this.lowResGeometry) this.lowResGeometry.IsGood(this);
+    this._geometryGoodFrame = good ? frame : -1;
+    this._geometryGood = good ? geometry : null;
     if (good) return geometry;
     return this.lowResGeometry ?? geometry;
   }

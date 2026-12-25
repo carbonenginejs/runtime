@@ -10,6 +10,7 @@ import { EveTrailsSet } from "../../../npm/dist/trinity/eve/attachment/booster/E
 import { EveTurretSet } from "../../../npm/dist/trinity/eve/attachment/turrets/EveTurretSet.js";
 import { Tr2Effect, Tr2EffectRes } from "../../../npm/dist/trinity/shader/index.js";
 import { referencesTo } from "../../support/referencesTo.js";
+import { InitializeTrinityStub } from "../../support/trinityStub.js";
 // The Trinity index hands TriDevice its classes, as a host that builds a device loads it.
 import "../../../npm/dist/trinity/index.js";
 
@@ -51,6 +52,9 @@ function harness(t, make = () => new TriGeometryRes())
   let time = 1000;
   const manager = blue.resMan = new BlueResMan({ motherLode: new MotherLode({ now: () => time }), autoPurgePolicy: false });
   manager.linkExpirySeconds = 1;
+  // Owners renew at most once a device frame (Tr2Effect.IsGood, Tr2Mesh.GetGeometryResource), so time passing is also
+  // a frame passing: each tick steps the frame counter, as TriDevice.OnTick does (TriDevice.cpp:805).
+  const device = InitializeTrinityStub();
 
   const handles = new Map();
   const acquired = [];
@@ -74,12 +78,14 @@ function harness(t, make = () => new TriGeometryRes())
     stopPastExpiry()
     {
       time += 5000;
+      device.frameCounter++;
       manager.activityTime = time;
       manager.PurgeInactive({ time });
     },
     tick(milliseconds)
     {
       time += milliseconds;
+      device.frameCounter++;
       manager.activityTime = time;
     }
   };
