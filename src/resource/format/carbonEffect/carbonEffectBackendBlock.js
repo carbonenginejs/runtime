@@ -81,12 +81,13 @@ const CARBON_BACKEND_RESOURCE_KIND_BY_VALUE = Object.keys(CARBON_BACKEND_RESOURC
 
 /**
  * The bound view format of a typed buffer or typed UAV texture, ordered so the
- * wire value is stable; the first means none. The format comes from where
+ * wire value is stable; the first, Carbon's `PIXEL_FORMAT_UNKNOWN`
+ * (imageio/include/PixelFormat.h:13), means none. The format comes from where
  * Carbon creates the resource (`formats/hlsl/core/carbonTypedViews.js`),
  * and it is stored because the WGSL type cannot carry it: `array<u32>` is
  * both an R32_UINT view and a compute raw-word buffer.
  */
-export const CARBON_BACKEND_TYPED_VIEW = Object.freeze([ "", "R32_FLOAT", "R32_UINT", "R8G8B8A8_SNORM", "R8G8_UNORM", "R32G32B32A32_UINT" ]);
+export const CARBON_BACKEND_TYPED_VIEW = [ "UNKNOWN", "R32_FLOAT", "R32_UINT", "R8G8B8A8_SNORM", "R8G8_UNORM", "R32G32B32A32_UINT" ];
 
 /**
  * The generated symbol of the emulated-addressing modes buffer, a uniform
@@ -462,7 +463,7 @@ export function writeBackendBlock(block)
                 });
             }
             writer.u8(sampleType);
-            const typedView = CARBON_BACKEND_TYPED_VIEW.indexOf(binding.typedView ?? "");
+            const typedView = CARBON_BACKEND_TYPED_VIEW.indexOf(binding.typedView ?? "UNKNOWN");
             if (typedView < 0)
             {
                 throw new CjsFormatWriteError(`Unknown typed view "${binding.typedView}"`, { typedView: binding.typedView });
@@ -548,7 +549,7 @@ export function readBackendBlock(bytes, options = {})
                 scopeIdentity: `${identity}@${visibility[0]}`,
                 ...(structureStride === ABSENT ? {} : { structureStride }),
                 ...(arrayLayerCount === 0 ? {} : { arrayLayerCount }),
-                ...(typedView === "" ? {} : { typedView }),
+                ...(typedView === "UNKNOWN" ? {} : { typedView }),
                 ...(transformId === "" ? {} : { transformId })
             };
             bindings.push({ ...record, ...deriveBindingDescriptor({ ...record, textureSampleType, samplerBindingType }) });
