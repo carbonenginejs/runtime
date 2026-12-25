@@ -159,6 +159,101 @@ export class Tr2Material extends IRoot
   }
 
   /**
+   * Applies the pass as ApplyMaterialDataForPass does, once the effect state manager holds the override program.
+   * Carbon: ApplyMaterialDataForPassWithOverride (trinity/Shader/Tr2Material.cpp:229-256).
+   * @implemented after the program check Carbon's body is ApplyMaterialDataForPass's line for line (cpp:240-255 against
+   *   :213-226), so it calls that.
+   * @param {number} techniqueIndex Technique index.
+   * @param {number} passIndex Pass index within the technique.
+   * @param {number} overrideProgram A shader-program handle in the effect state manager.
+   * @param {Tr2RenderContext} renderContext Context with the override pipeline already bound.
+   * @returns {void}
+   * @carbon
+   */
+  ApplyMaterialDataForPassWithOverride(techniqueIndex, passIndex, overrideProgram, renderContext)
+  {
+    if (!this.shader) return;
+    if (!renderContext.GetEffectStateManager().GetShaderProgram(overrideProgram)) return;
+    this.ApplyMaterialDataForPass(techniqueIndex, passIndex, renderContext);
+  }
+
+  /**
+   * Applies a technique's ray-tracing state: its library's global bindings, constants and resources.
+   * Carbon: ApplyMaterialDataForRtState (trinity/Shader/Tr2Material.cpp:480-492).
+   * @notSupported WebGPU and WebGL2 have no ray-tracing pipeline to apply it to.
+   * @param {number} _techniqueIndex Technique index; unused.
+   * @param {Tr2RenderContext} _renderContext The render context; unused.
+   * @returns {never}
+   * @throws {Error} Always.
+   * @carbon
+   */
+  ApplyMaterialDataForRtState(_techniqueIndex, _renderContext)
+  {
+    throw new Error("Tr2Material.ApplyMaterialDataForRtState: the browser has no ray-tracing pipeline.");
+  }
+
+  /**
+   * Writes a technique's ray-tracing local constants into a local material description.
+   * Carbon: ApplyMaterialDataForRtMaterial (trinity/Shader/Tr2Material.cpp:494-507).
+   * @notSupported WebGPU and WebGL2 have no ray-tracing pipeline, so there is no local material description to fill.
+   * @param {number} _techniqueIndex Technique index; unused.
+   * @param {object} _localMaterial The local material description; unused.
+   * @param {Tr2RenderContext} _renderContext The render context; unused.
+   * @returns {never}
+   * @throws {Error} Always.
+   * @carbon
+   */
+  ApplyMaterialDataForRtMaterial(_techniqueIndex, _localMaterial, _renderContext)
+  {
+    throw new Error("Tr2Material.ApplyMaterialDataForRtMaterial: the browser has no ray-tracing pipeline.");
+  }
+
+  /**
+   * Carbon's base SetOption (Tr2Material.h:214-216), which does nothing; Tr2Effect overrides it.
+   *
+   * @implemented
+   * @param {string} _name The option's name; unused.
+   * @param {string} _value The option's value; unused.
+   * @returns {void}
+   * @carbon
+   */
+  SetOption(_name, _value)
+  {
+  }
+
+  /**
+   * Adds the textures a technique's passes and libraries use to a bindless resource set.
+   * Carbon: GetUsedBindlessTextures (trinity/Shader/Tr2Material.cpp:372-404).
+   * @notSupported WebGPU and WebGL2 have no bindless texture heap to collect the textures for.
+   * @param {number} _techniqueIndex Technique index; unused.
+   * @param {object} _usedTextures The bindless resource set; unused.
+   * @returns {never}
+   * @throws {Error} Always.
+   * @carbon
+   */
+  GetUsedBindlessTextures(_techniqueIndex, _usedTextures)
+  {
+    throw new Error("Tr2Material.GetUsedBindlessTextures: the browser has no bindless texture heap.");
+  }
+
+  /**
+   * Writes a pass's material constants into an indirect draw buffer, for GPU-driven rendering.
+   * Carbon: ApplyConstantBuffers (trinity/Shader/Tr2Material.cpp:431-478).
+   * @notImplemented not yet ported: indirect draw; Tr2IndirectDrawBufferWriter is unported.
+   * @param {number} _techniqueIndex Technique index; unused.
+   * @param {number} _passIndex Pass index; unused.
+   * @param {object} _indirectBuffer The indirect draw buffer writer; unused.
+   * @param {Tr2RenderContext} _renderContext The render context; unused.
+   * @returns {never}
+   * @throws {Error} Always: indirect draw is not ported.
+   * @carbon
+   */
+  ApplyConstantBuffers(_techniqueIndex, _passIndex, _indirectBuffer, _renderContext)
+  {
+    throw new Error("Tr2Material.ApplyConstantBuffers: indirect draw is unported.");
+  }
+
+  /**
    * Binds one stage's mapped SRVs and UAVs by register.
    * Carbon: SetResources (trinity/Shader/Tr2Material.cpp:304-314, 1bcd480b).
    * @implemented
