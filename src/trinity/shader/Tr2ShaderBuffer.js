@@ -17,7 +17,7 @@ const EMPTY_DATA = new Uint8Array(0); // alloc: shared empty byte payload, never
   inherit: [ IRoot ],
   members: [
     [ be.ATTR, "size", be.READ ],
-    [ be.METHOD, "SetData", be.WRAP ]
+    [ be.METHOD, "SetData", be.WRAP, "SetDataFromScript" ]
   ]
 })
 
@@ -50,7 +50,7 @@ export class Tr2ShaderBuffer extends IRoot
   shaderType = ShaderType.PIXEL_SHADER;
 
   /**
-   * Carbon method SetData -> SetDataFromScript (MAP_METHOD_AND_WRAP).
+   * `SetData( void* data, int size )` (Tr2ShaderBuffer.cpp:30-48): copies `size` bytes in; zero clears the buffer.
    *
    * @implemented
    * @param {ArrayBuffer|ArrayBufferView|string|ArrayLike<number>|null} data The bytes to copy.
@@ -67,6 +67,21 @@ export class Tr2ShaderBuffer extends IRoot
     }
     this.data = Tr2ShaderBuffer.copyBytes(data, byteSize);
     this.size = byteSize;
+  }
+
+  /**
+   * `SetDataFromScript` (Tr2ShaderBuffer.cpp:50-53), which Blue's `SetData` calls (Tr2ShaderBuffer_Blue.cpp:19-23): the
+   * script's data and size, handed to SetData.
+   *
+   * @implemented
+   * @param {ArrayBuffer|ArrayBufferView|string|ArrayLike<number>|null} data The bytes to copy.
+   * @param {number} size The byte count.
+   * @returns {void}
+   * @carbon
+   */
+  SetDataFromScript(data, size)
+  {
+    this.SetData(data, size);
   }
 
   /**
