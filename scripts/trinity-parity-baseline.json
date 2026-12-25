@@ -1,5 +1,5 @@
 {
-  "recorded": "2026-12-24",
+  "recorded": "2026-12-25",
   "findings": [
     "missing-class DecalPSPerObjectData",
     "missing-class DecalVSPerObjectData",
@@ -110,7 +110,6 @@
     "omitted EveVirtualCameraTransitionBase.IsComplete",
     "omitted ProcessLifetime.GetRandomOffset",
     "omitted Tr2ControllerExpression.CreateParser",
-    "omitted Tr2Effect.AddLoddable",
     "omitted Tr2Effect.RebuildSamplerOverrides",
     "omitted Tr2EffectStateManager.AssignFrom",
     "omitted Tr2EffectStateManager.GetRenderTargetHeight",
@@ -136,7 +135,6 @@
     "omitted Tr2MeshArea.GetOrCreateRtMeshArea",
     "omitted Tr2MeshArea.GetRtMeshArea",
     "omitted Tr2MeshArea.HasVertexBufferAccessInRtShadow",
-    "omitted Tr2MeshBase.CacheBounds",
     "omitted Tr2MeshBase.GetAllBakedMorphTargetStates",
     "omitted Tr2MeshBase.GetAreaBounds",
     "omitted Tr2MeshBase.GetBakedMorphTarget",
@@ -208,7 +206,6 @@
     "omitted TriRect.Rect",
     "omitted TriStepCopyRenderTarget.PyInitLowLevel",
     "omitted TriTextureParameter.CacheTexture",
-    "omitted TriValueBinding.DetermineCopyFunc",
     "omitted TriVectorSequencer.PyGetValueDoubleDotAt",
     "omitted TriViewport.ConvertToTr2Viewport"
   ]
