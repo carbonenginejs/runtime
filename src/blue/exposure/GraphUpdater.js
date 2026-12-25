@@ -710,10 +710,10 @@ export class GraphUpdater
    */
   _CopyToInternal(dest, values, created, createdOwner = created)
   {
-    const classId = ClassInfo.exposeToBlue(dest.constructor).classId;
-    if (Object.hasOwn(values, "_type") && values._type !== classId)
-      throw new TypeError(`GraphUpdater: values of ${values._type} cannot go into a ${classId}`);
-    this._CheckMemberKeys(dest, values);
+    const info = ClassInfo.exposeToBlue(dest.constructor);
+    if (Object.hasOwn(values, "_type") && values._type !== info.classId)
+      throw new TypeError(`GraphUpdater: values of ${values._type} cannot go into a ${info.classId}`);
+    this._CheckMemberKeys(dest, values, info);
     if (Object.hasOwn(values, "_id")) this._ids.set(values._id, dest);
     // DictReader.cpp:186-189: the metadata is not a member; it goes to the object metadata store. A copy leaves it, as
     // Carbon's Copier copies no metadata (blueexposure/Copier.cpp).
@@ -724,7 +724,7 @@ export class GraphUpdater
     const init = this._copying || createdOwner ? this._QueryThisInterface(dest, IInitialize) : null;
 
     const changed = [];
-    const entries = ClassInfo.exposeToBlue(dest.constructor).GetEntries(EDITFLAGS.PERSIST, this.mask);
+    const entries = info.GetEntries(EDITFLAGS.PERSIST, this.mask);
     const rows = GraphUpdater._ValueRows(entries);
     for (let i = 0; i < rows.length; i++)
     {
@@ -768,14 +768,14 @@ export class GraphUpdater
    * @adapted Graph values use declared exposed names and reserved graph controls; live copying is unchanged.
    * @param {object} object The resolved destination whose class supplies the declarations.
    * @param {object} values The original input record or alias.
+   * @param {ClassInfo} [info] The destination class's record, when the caller has it.
    * @returns {void}
    * @throws {TypeError} When `_isStrict` and a key is unknown.
    */
-  _CheckMemberKeys(object, values)
+  _CheckMemberKeys(object, values, info = ClassInfo.exposeToBlue(object.constructor))
   {
     // A live object's own keys are its class's fields, not values.
     if (this._copying || !isPlainObject(values)) return;
-    const info = ClassInfo.exposeToBlue(object.constructor);
     const rows = info.GetEntries(EDITFLAGS.PERSIST, this.mask);
     let names = GraphUpdater._rowNames.get(rows);
     if (names === undefined)
@@ -1244,9 +1244,9 @@ export class GraphUpdater
   {
     if (!Array.isArray(values)) throw new TypeError(`GraphUpdater: ${member.key} takes an array of item values`);
     const nativeList = this._QueryThisInterface(list, IList);
+    const info = {};
     if (nativeList !== null)
     {
-      const info = {};
       nativeList.GetInfo(info);
       const item = ClassInfo.getData(info.iid);
       const registration = item === null ? null : getClassRegistration(item.classId);
@@ -1266,8 +1266,6 @@ export class GraphUpdater
       // ReadList (DictReader.cpp:440-476, BlackReader.cpp:487-510): emptied, filled with its notify off, then its
       // notify back and one LOADFINISHED, sent for a list present in the values even when it is unchanged or empty.
       if (list.Remove(-1) === false) throw GraphUpdater._FAILED;
-      const info = {};
-      list.GetInfo(info);
       list.SetNotify(null);
       for (const item of next) if (list.Append(item) === false) throw GraphUpdater._FAILED;
       // What the new contents leave out is overwritten, so it ends.
