@@ -23,6 +23,9 @@ test("parity audit distinguishes native obligations from Blue exposure", async (
     await writeFile(join(schema,"eve","SplineTunnelGroup.json"), JSON.stringify({
       blueClass:"SplineTunnelGroup", family:"eve", methods:[], nativeMethods:[{cppName:"CreateSplineTunnels"}]
     }));
+    await writeFile(join(schema,"eve","SwarmVehicle.json"), JSON.stringify({
+      blueClass:"SwarmVehicle", family:"eve", methods:[], nativeMethods:[]
+    }));
     await writeFile(join(schema,"eve","EveVirtualCamera.json"), JSON.stringify({
       blueClass:"EveVirtualCamera", family:"eve", methods:[],
       nativeMethods:[{cppName:"ClassType"}]
@@ -40,6 +43,8 @@ test("parity audit distinguishes native obligations from Blue exposure", async (
     assert.equal(rows.some(row=>row.method === "GetGpuBuffer"), false, "an implemented pure virtual needs no Blue exposure");
     assert.ok(report.omissions.some(row=>row.className === "Tr2GpuBuffer" && row.method === "MissingPureVirtual"), "a missing one still fails");
     assert.equal(report.omissions.some(row=>row.className === "SplineTunnelGroup"), false, "@renamed names the Carbon method it ports");
+    assert.equal(report.missingSchemas.some(row=>row.className === "SwarmVehicle"), false, "a Carbon struct with no methods has a schema");
+    assert.ok(report.methodlessSchemas.some(row=>row.className === "SwarmVehicle"), "and is counted as nothing to compare");
     assert.equal(report.unresolvedBases.some(row=>row.className === "EveVirtualCamera"), false,
       "the actual shared-interface superclass must resolve");
     assert.equal(report.omissions.some(row=>row.className === "EveVirtualCamera" && row.method === "ClassType"), false,

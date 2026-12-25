@@ -50,7 +50,10 @@ const baseClasses = new Map([
   ...classes
 ]);
 const schemaDeclarations = new Map();
-const schema = await ReadSchemaClasses(schemaRoot, schemaDeclarations);
+// Carbon classes whose schema lists no method at all, exposed or native: plain data structs (SwarmVehicle,
+// EveSwarm.h:91; Tr2Rect, include/Rect.h:7). There is no method to compare, so a promoted one is not a gap.
+const methodless = new Set();
+const schema = await ReadSchemaClasses(schemaRoot, schemaDeclarations, methodless);
 const headerCache = new Map();
 let carbonMentions = null;
 const omissions = [];
@@ -60,6 +63,7 @@ const declarationOnly = [];
 const nestedResolved = [];
 const missingClasses = [];
 const missingSchemas = [];
+const methodlessSchemas = [];
 const ambiguousSchemas = [];
 const unresolvedBases = new Map();
 
@@ -77,6 +81,7 @@ for (const entry of promoted)
   if (!schemaClass)
   {
     if (candidates.length > 1) ambiguousSchemas.push({ ...entry, candidates: candidates.map(item => item.file) });
+    else if (methodless.has(entry.className)) methodlessSchemas.push(entry);
     else missingSchemas.push(entry);
     continue;
   }
@@ -177,6 +182,7 @@ const result = {
     nestedResolvedMethods: nestedResolved.length,
     missingClasses: missingClasses.length,
     missingSchemas: missingSchemas.length,
+    methodlessSchemas: methodlessSchemas.length,
     ambiguousSchemas: ambiguousSchemas.length,
     unresolvedBases: unresolvedBases.size
   },
@@ -188,6 +194,7 @@ const result = {
   nestedResolved,
   missingClasses,
   missingSchemas,
+  methodlessSchemas,
   ambiguousSchemas,
   unresolvedBases: [...unresolvedBases.values()].sort((a, b) => a.className.localeCompare(b.className))
 };
@@ -448,7 +455,7 @@ function ReadImports(ast)
  * @param {Map<string,{source:string,line:number}>} declarations Filled with each
  *   C++ class's header declaration, including classes with no methods.
  */
-async function ReadSchemaClasses(directory, declarations)
+async function ReadSchemaClasses(directory, declarations, methodless)
 {
   const records = new Map();
   for (const file of await GetFiles(directory, ".json"))
@@ -471,7 +478,11 @@ async function ReadSchemaClasses(directory, declarations)
     // a native method does, and no exposure.
     const mapped = (Array.isArray(doc.methods) ? doc.methods : []).map(method => method.macro ? method : { ...method, native: true });
     const merged = [ ...mapped, ...native ];
-    if (!merged.length) continue;
+    if (!merged.length)
+    {
+      methodless.add(doc.blueClass);
+      continue;
+    }
     const record = {
       family: doc.family ?? null,
       cppClass: doc.cppClass ?? doc.blueClass,
@@ -811,6 +822,7 @@ function PrintReport(audit, listItems)
   console.log(`- Resolved through a nested-type alias: ${summary.nestedResolvedMethods}.`);
   console.log(`- Missing JavaScript classes: ${summary.missingClasses}.`);
   console.log(`- Missing or ambiguous schemas: ${summary.missingSchemas + summary.ambiguousSchemas}.`);
+  console.log(`- Carbon classes with no methods (nothing to compare): ${summary.methodlessSchemas}.`);
   console.log(`- Unresolved base classes: ${summary.unresolvedBases}.`);
   if (!listItems) return;
   if (audit.omissions.length)
@@ -849,6 +861,7 @@ function PrintReport(audit, listItems)
   for (const [heading, records] of [
     ["Missing JavaScript classes", audit.missingClasses],
     ["Missing schemas", audit.missingSchemas],
+    ["Carbon classes with no methods", audit.methodlessSchemas],
     ["Ambiguous schemas", audit.ambiguousSchemas],
     ["Unresolved bases", audit.unresolvedBases]
   ])
