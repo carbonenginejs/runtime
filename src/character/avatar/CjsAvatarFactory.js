@@ -1489,7 +1489,7 @@ export class CjsAvatarFactory
 
     /**
      * One part type's options for a sex (`CjsAvatarDataMgr.GetOptionData`); a part type whose options are `.type`s has
-     * its items loaded through the catalogue first. Read once per recipe.
+     * its `.type`s loaded through the catalogue first (`LoadOptionTypeData`). Read once per recipe.
      * @adapted the catalogue's records load through resMan, which answers a promise in the browser.
      * @param {string} sex The sex's name.
      * @param {string} partTypeName The part type's name.
@@ -1501,7 +1501,7 @@ export class CjsAvatarFactory
     {
         if (!options.has(partTypeName))
         {
-            if (partType.options === CjsAvatarDataPartType.Options.type) await this._dataMgr.LoadPartData(this._dataMgr.ListPartNames(sex, partTypeName));
+            if (partType.options === CjsAvatarDataPartType.Options.type) await this._dataMgr.LoadOptionTypeData(sex, partTypeName);
             options.set(partTypeName, this._dataMgr.GetOptionData(sex, partTypeName));
         }
         return options.get(partTypeName);
@@ -1509,7 +1509,7 @@ export class CjsAvatarFactory
 
     /**
      * Where each part's option is (`CjsAvatarDataMgr.GetOptionFolderData`), for every part that names one
-     * (`CjsAvatarRules.hasOption`) except the archetype, which is the foundation. The items must be loaded.
+     * (`CjsAvatarRules.hasOption`) except the archetype, which is the foundation. The `.type`s must be loaded.
      * @param {CjsAvatarDefinition} definition The definition.
      * @returns {Map<string, ?CjsAvatarOptionFolder>} By part type name, in the definition's order; null for a `.type`
      *   option the catalogue holds no `.type` for.
@@ -1706,11 +1706,11 @@ export class CjsAvatarFactory
 
     /**
      * Has the catalogue load every record a definition's parts name, so the build that follows is synchronous: the
-     * items of each part type whose options are `.type`s (its options are read from them), the folder a part's recipe
-     * option names, and each chosen option's part folder (`GetOptionFolderData`); then the folders each part's palettes
-     * are read from (`LoadPartPaletteData`); then what the paper doll rules read (`_GetRuleFolders`, then
-     * `_GetDependantFolders`); then the foundation's records (`LoadFoundationData`) and the archetype's sculpt limits
-     * (`LoadSculptLimitData`); then the sex's eyelash folder. The models follow (`LoadModels`).
+     * `.type`s of each part type whose options are `.type`s (`LoadOptionTypeData`; its options are read from them), the
+     * folder a part's recipe option names, and each chosen option's part folder (`GetOptionFolderData`); then the
+     * folders each part's palettes are read from (`LoadPartPaletteData`); then what the paper doll rules read
+     * (`_GetRuleFolders`, then `_GetDependantFolders`); then the foundation's records (`LoadFoundationData`) and the
+     * archetype's sculpt limits (`LoadSculptLimitData`); then the sex's eyelash folder. The models follow (`LoadModels`).
      * @adapted the catalogue loads through resMan, which answers a promise in the browser.
      * @param {CjsAvatarDefinition} definition The definition.
      * @returns {Promise<boolean>} Whether every record loaded; one that did not is logged by the catalogue.
@@ -1720,18 +1720,18 @@ export class CjsAvatarFactory
         const generic = this._dataMgr.GetGenericData();
         const root = generic.sexes.find(value => value.name === definition.sex).root;
 
-        // Only a `.type` part type's options need all its items: its `.type`s say which item offers each.
-        const names = [];
+        // A `.type` part type's options are its `.type`s, which say which item offers each; only worn items load whole.
+        const names = [], types = [];
         for (const partTypeName of definition.GetPartTypeNames())
         {
             const part = definition.GetPart(partTypeName);
             if (this._dataMgr.GetPartTypeData(partTypeName).options === CjsAvatarDataPartType.Options.type)
             {
-                for (const name of this._dataMgr.ListPartNames(definition.sex, partTypeName)) names.push(name);
+                types.push(this._dataMgr.LoadOptionTypeData(definition.sex, partTypeName));
             }
             if (part.recipePath !== "") names.push(root + part.recipePath);
         }
-        let loaded = await this._dataMgr.LoadPartData(names);
+        let loaded = (await Promise.all([ this._dataMgr.LoadPartData(names), ...types ])).every(value => value);
 
         // Each chosen option's part folder; the one a `.type` names may lie outside its part type's items.
         const named = [];

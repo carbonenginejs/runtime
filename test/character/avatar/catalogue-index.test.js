@@ -198,7 +198,7 @@ test("a load that fails is not kept: the next request reads it again", { skip: r
     assert.equal(mgr._modelData.has(model), false, "no failure is kept");
 });
 
-test("LoadRecords loads every item only of a part type whose options are .types", { skip: resources.skip ?? false, timeout: 600000 }, async t =>
+test("LoadRecords reads a .type part type's options from its .types, and of any part type reads whole only the item worn", { skip: resources.skip ?? false, timeout: 600000 }, async t =>
 {
     await Content(t);
     const mgr = Catalogue(), factory = new CjsAvatarFactory();
@@ -206,9 +206,16 @@ test("LoadRecords loads every item only of a part type whose options are .types"
     const definition = factory.ReadDefault("female");
     assert.equal(await factory.LoadRecords(definition), true);
 
-    // eyes lists .types: every item; bottomUnderwear lists folders: the chosen one.
+    // eyes lists .types: each of its .types is read, so it offers every option, and only the item worn is read whole.
     assert.equal(mgr.GetPartTypeData("eyes").options, CjsAvatarDataPartType.Options.type);
-    assert.ok(mgr.ListPartNames("female", "eyes").every(name => mgr.HasPartData(name)));
+    const typePaths = mgr._ListOptionTypePaths("female", "eyes");
+    assert.ok(typePaths.length > 1 && typePaths.every(path => mgr._typeData.has(path)));
+    assert.equal(mgr.GetOptionData("female", "eyes").length, typePaths.length);
+    const worn = mgr.GetOptionFolderData("female", "eyes", definition.GetPart("eyes").option, "", "").base;
+    assert.ok(mgr.HasPartData(worn));
+    assert.deepEqual(mgr.ListPartNames("female", "eyes").filter(name => name !== worn && mgr.HasPartData(name)), [], "no other eyes item is read whole");
+
+    // bottomUnderwear lists folders: the chosen one.
     assert.equal(mgr.GetPartTypeData("bottomUnderwear").options, CjsAvatarDataPartType.Options.folder);
     const chosen = mgr.GetOptionFolderData("female", "bottomUnderwear", definition.GetPart("bottomUnderwear").option, "", "").base;
     const items = mgr.ListPartNames("female", "bottomUnderwear");

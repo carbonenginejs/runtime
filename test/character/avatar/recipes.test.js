@@ -214,10 +214,10 @@ test("every shipped recipe reads into a definition, and Load resolves with every
         const root = roots[sex], label = path + " (" + sex + ")";
         for (const partType of definition.GetPartTypeNames())
         {
-            // Every item of a part type whose options are `.type`s is read, for its `.type`s; of any other, the chosen one.
+            // A part type whose options are `.type`s has its `.type`s read, so its option resolves, and the item worn read
+            // whole; any other, the chosen item.
             const part = definition.GetPart(partType), rules = mgr.GetPartTypeData(partType);
             const items = mgr.ListPartNames(sex, partType);
-            if (rules.options === "type") for (const item of items) if (mgr.GetPartData(item) === null) failures.push(label + ": " + item + " not loaded");
             if (part.recipePath !== "" && mgr.GetPartData(root + part.recipePath) === null) failures.push(label + ": recipe folder " + part.recipePath + " not loaded");
             if (part.option === "") continue;
             if (rules.options !== "type")
@@ -231,9 +231,9 @@ test("every shipped recipe reads into a definition, and Load resolves with every
                 }
                 continue;
             }
-            const type = items.flatMap(item => mgr.GetPartData(item).types).find(value => CjsAvatarDataMgr.optionName(value._pdpID) === part.option);
-            if (type === undefined) failures.push(label + ": " + partType + " option " + part.option + " is no loaded type");
-            else if (mgr.GetPartData(root + type.partPath.toLowerCase()) === null) failures.push(label + ": " + type.partPath + " not loaded");
+            const where = mgr.GetOptionFolderData(sex, partType, part.option, "", "");
+            if (where === null) failures.push(label + ": " + partType + " option " + part.option + " is no loaded type");
+            else if (mgr.GetPartData(where.base) === null) failures.push(label + ": " + where.part + " not loaded");
         }
     }
 

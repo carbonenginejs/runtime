@@ -614,6 +614,35 @@ export class CjsAvatarDataMgr extends IRoot
     }
 
     /**
+     * Loads every `.type` below a part type's items for a sex, the records its options are read from (`GetOptionData`,
+     * `GetOptionFolderData`), without the items' other records: each read through resMan, identified by its path
+     * (`_pdpID`) and decoded once (`decodeType`). A `.type` that does not load is logged and left out. Call `SetData`
+     * first.
+     *
+     * Ours: as `LoadPartData`; an item's metadata, colour variations and projections load only for an item worn.
+     * @param {string} sex The sex's name.
+     * @param {string} partTypeName The part type's name; its options are `.type`s.
+     * @returns {Promise<boolean>} Whether every `.type` loaded.
+     */
+    async LoadOptionTypeData(sex, partTypeName)
+    {
+        const paths = this._ListOptionTypePaths(sex, partTypeName).filter(path => !this._typeData.has(path));
+        const records = await Promise.all(paths.map(path => CjsAvatarDataMgr.loadRecord(path)));
+
+        let loaded = true;
+        for (let i = 0; i < paths.length; i++)
+        {
+            if (records[i] === null)
+            {
+                CcpLog.CCP_LOGERR("Avatar catalogue: %s did not load", paths[i]);
+                loaded = false;
+            }
+            else if (!this._typeData.has(paths[i])) this._typeData.set(paths[i], CjsAvatarDataMgr.decodeType(records[i]));
+        }
+        return loaded;
+    }
+
+    /**
      * Puts a loaded part into the part map and decodes what its doors read, once: its metadata's modifier entries
      * (`decodePartMetadata`) and each of its `.type`s (`decodeType`), as `EveSOFDataMgr::LoadHullData` generates a
      * hull's derived data as it indexes it (`EveSOFDataMgr.cpp:645-672`).
@@ -756,8 +785,8 @@ export class CjsAvatarDataMgr extends IRoot
      * `.type`s, the item that offers the option's `.type` (the folder its `types/` folder sits in) and the part folder
      * and variation the `.type` names, the `.type` being the one among the part type's
      * items' types whose option name is the option (`_GetOptionIds`); otherwise the item folder its options rule names (`self`: the
-     * category; else the category's folder named by the option). The items must be loaded
-     * (`LoadPartData`).
+     * category; else the category's folder named by the option). A `.type` part type's `.type`s must be loaded
+     * (`LoadOptionTypeData`).
      * @param {string} sex The sex's name.
      * @param {string} partTypeName The part type's name.
      * @param {string} option The option's name, or "" for a recipe's folder.
@@ -785,10 +814,10 @@ export class CjsAvatarDataMgr extends IRoot
 
     /**
      * One part type's options for a sex, in the order a recipe entry is matched against them: for a part type whose
-     * options are `.type`s, every `.type` its loaded items hold, each once, by path (`_ListOptionTypes`), with the part
+     * options are `.type`s, every loaded `.type` below its items, each once, by path (`_ListOptionTypes`), with the part
      * folder and variation it names and its colour variant, each named uniquely in the part type (`_GetOptionIds`);
      * otherwise each item (`ListPartNames`), its folder the part, with no variation or colour variant, named as the
-     * default DNA names options (`optionName`). A `.type` part type's items must be loaded (`LoadPartData`).
+     * default DNA names options (`optionName`). A `.type` part type's `.type`s must be loaded (`LoadOptionTypeData`).
      * @param {string} sex The sex's name.
      * @param {string} partTypeName The part type's name.
      * @returns {CjsAvatarOption[]} New objects.
@@ -2976,8 +3005,8 @@ export class CjsAvatarDataMgr extends IRoot
     }
 
     /**
-     * The `.type` an option of a part type names for a sex: the one, among every `.type` the loaded items of the part
-     * type hold (each once), whose option name is the option (`_GetOptionIds`).
+     * The `.type` an option of a part type names for a sex: the one, among the part type's loaded `.type`s
+     * (`_ListOptionTypes`), whose option name is the option (`_GetOptionIds`).
      * @param {string} sex The sex's name.
      * @param {string} partTypeName The part type's name.
      * @param {string} option The option's name.
@@ -2990,21 +3019,38 @@ export class CjsAvatarDataMgr extends IRoot
     }
 
     /**
-     * Every `.type` the loaded items of a part type hold for a sex, each once, decoded (`decodeType`), sorted by path.
+     * Every `.type` below a part type's items for a sex that has loaded (`LoadOptionTypeData`, or with its item through
+     * `LoadPartData`), decoded (`decodeType`), sorted by path.
      * @param {string} sex The sex's name.
      * @param {string} partTypeName The part type's name.
      * @returns {CjsAvatarType[]} The catalogue's own; not handed out.
      */
     _ListOptionTypes(sex, partTypeName)
     {
-        // An item's records hold every type below its folder, so a nested item's appear twice.
-        const byPath = new Map();
+        const types = [];
+        for (const path of this._ListOptionTypePaths(sex, partTypeName))
+        {
+            const type = this._typeData.get(path);
+            if (type !== undefined) types.push(type);
+        }
+        return types;
+    }
+
+    /**
+     * The indexed `.type`s below a part type's items for a sex, each once, sorted.
+     * @param {string} sex The sex's name.
+     * @param {string} partTypeName The part type's name.
+     * @returns {string[]} Their `res:` paths.
+     */
+    _ListOptionTypePaths(sex, partTypeName)
+    {
+        // Items nest, and an item holds every type below its folder, so a nested item's types are listed twice.
+        const paths = new Set();
         for (const name of this.ListPartNames(sex, partTypeName))
         {
-            const record = this._partData.get(name);
-            if (record !== undefined) for (const type of record.types) byPath.set(type._pdpID, this._typeData.get(type._pdpID));
+            for (const path of this._ListSources(name + "/")) if (this._sourceKinds.get(path) === CjsAvatarDataMgr.typeKind) paths.add(path);
         }
-        return Array.from(byPath.keys()).sort().map(path => byPath.get(path));
+        return Array.from(paths).sort();
     }
 
     /**
