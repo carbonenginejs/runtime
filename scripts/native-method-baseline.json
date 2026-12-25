@@ -1,38 +1,165 @@
 {
+  "AudEmitter": [
+    "SendEventWithPcm"
+  ],
   "AudGameObjResource": [
-    "PropagateWwiseCallback"
+    "ConvertPlacementToWwise",
+    "HasLiveVoiceLocked",
+    "IsListenerInRange",
+    "IsOcclusionOnsetPending",
+    "IsPlaying2DSound",
+    "MarkOcclusionOnsetPending",
+    "NoteEventUsedLocked",
+    "PcmSourceCallback",
+    "PostEventWithPcm",
+    "PropagateWwiseCallback",
+    "RecordPostedEventLocked",
+    "ResendPlacement",
+    "SendPlacementToWwise",
+    "TakeOcclusionOnsetPending",
+    "TakeStalePlacement",
+    "ToWwisePlacement"
+  ],
+  "AudListener": [
+    "ConvertPlacementToWwise",
+    "RegisterWithSpatialAudio"
   ],
   "AudManager": [
     "AkPlatformProfilerPopTimer",
     "AkPlatformProfilerPostmarker",
     "AkPlatformProfilerPushTimer",
+    "AreRoomsReady",
     "AudioDeviceStatusChangeCallback",
     "ComputeWwiseHashForSoundBank",
+    "EnsureSpatialAudio",
+    "FollowWorldFrame",
+    "ForEachAwakeAudioEmitter",
+    "GetGeometryInstanceSends",
+    "GetGeometryInstancesInWwise",
+    "GetGeometryInstancesRegistered",
+    "GetGeometrySetsInWwise",
+    "GetGeometryTrianglesInWwise",
+    "GetHeldPcmSourceCount",
+    "GetJobWorkerRequestsServed",
+    "GetJobWorkerThreadCount",
+    "GetJobWorkersActive",
+    "GetPcmSourceBuffers",
+    "GetRoomManager",
+    "GetSamplesPerFrame",
     "GetSoundBankName",
+    "GetWorldRebaseDistance",
+    "GetWorldRebases",
     "GlobalCallbackEndRender",
     "InitCommunication",
     "InitLowLevel",
     "InitMusic",
+    "InitSpatialAudio",
+    "IsSpatialAudioInitialized",
+    "IsSupportedSamplesPerFrame",
     "LoadBankCallback",
     "MethodName",
     "RegisterForTicks",
     "ResourceMonitorCallback",
+    "SetAudioState",
+    "SetJobWorkersActive",
+    "SetWorldRebaseDistance",
     "UnloadBankCallback"
   ],
+  "AudObstructionOcclusion": [
+    "OcclusionForBlockage",
+    "RunSightlinePass"
+  ],
   "AudStaticDataRepository": [
-    "GenerateVectorFromPythonList",
-    "autoMutex"
+    "GenerateVectorFromPythonList"
   ],
   "AudUIPlayer": [
     "PropagatePythonCallback"
+  ],
+  "BeTimer": [
+    "GetTime",
+    "LogTime"
   ],
   "BehaviorGroup": [
     "RebuildCachedData",
     "ReleaseCachedData",
     "SetupRenderables"
   ],
-  "EveBasicPerObjectData": [
-    "SetPerObjectData"
+  "BlackReader": [
+    "GetCurrentVersion"
+  ],
+  "BlueCallbackMan": [
+    "StaticThreadProc",
+    "ThreadProc"
+  ],
+  "BlueClasses": [
+    "GetClassRegImpl",
+    "UnregisterSingleClass"
+  ],
+  "BlueOS": [
+    "EvaluateTimeDilation",
+    "InitSlug",
+    "InitVariableTicking",
+    "IsOnMainTasklet",
+    "ProcessLibDirectives",
+    "PumpOSInternal",
+    "SendDilationEvent",
+    "ShowMessageBoxForVerificationFailure",
+    "SimClockPacketCallBack",
+    "Sleep",
+    "VerifyManifestAndGatherDirectives"
+  ],
+  "BlueObjectMetadata": [
+    "WeakRefNotify"
+  ],
+  "BluePaths": [
+    "Initialize",
+    "InitializeHelper"
+  ],
+  "BlueResFileSystemLocal": [
+    "ExpandSearchPaths"
+  ],
+  "BlueResMan": [
+    "ForgetAllResources",
+    "GetFileContentsWithYield",
+    "GetResourceHelper",
+    "RegisterFileExtension",
+    "RegisterScriptResourceConstructor",
+    "Shutdown"
+  ],
+  "BlueScriptCallback": [
+    "RefIRoot"
+  ],
+  "BlueStatistics": [
+    "GetTelemetryMaxThreadCount",
+    "OnTaskletSwitch",
+    "SetTelemetryMaxThreadCount"
+  ],
+  "BlueStructureList": [
+    "begin",
+    "end"
+  ],
+  "BlueTelemetryCategory": [
+    "RegisterComparison"
+  ],
+  "BlueWrapper": [
+    "FlushWrappers",
+    "Hash",
+    "InitializeDictTypeObject",
+    "InitializeListTypeObject",
+    "InitializeNumericTypeObject",
+    "InitializeStructureListTypeObject",
+    "InitializeTypeObjectCommon",
+    "ReturnWrapper",
+    "_"
+  ],
+  "Copier": [
+    "CopyPyObjectPtr"
+  ],
+  "DictReader": [
+    "ReadStructureListItemMember"
+  ],
+  "EveBoxVolume": [
+    "GetBoxTransform"
   ],
   "EveChildContainer": [
     "DoUpdateAsyncronous",
@@ -54,11 +181,9 @@
     "GetPerObjectDataSize",
     "IsMorphsBaked",
     "PrepareMorphBuffers",
-    "RegisterAudioGeometry",
-    "ReleaseBvhVisualization",
     "SetBakedMorphTarget",
     "ShouldReflect",
-    "UnregisterAudioGeometry",
+    "SupportsParallelPerObjectData",
     "UpdateMeshMorphs",
     "UpdatePerObjectBuffer",
     "UpdateRtMesh",
@@ -76,10 +201,8 @@
     "BuildInitialLocatorsFromParent"
   ],
   "EveEffectRoot2": [
+    "GetOrientedBoundingBox",
     "ShouldReflect"
-  ],
-  "EveMissileWarhead": [
-    "RenderDebugInfoFromParent"
   ],
   "EveMobile": [
     "ValidateTurretLocatorName"
@@ -92,20 +215,14 @@
   ],
   "EvePlanet": [
     "CalcRequiredTextureSize",
+    "GetOrientedBoundingBox",
     "OnPrepareResources"
   ],
   "EveSOF": [
-    "CreateBoosterEffect",
     "CreatePointLightData",
     "CreateSpaceObject",
     "CreateTexturedPointLightData",
-    "GenerateLodResourcePaths",
-    "GetOrCreateArmorDamageEffect",
-    "ProcessLayoutDistributionConditions",
-    "ProcessLayoutDistributionDistribute",
-    "ProcessPlacementDistributionOrGroup",
-    "SetupConsts",
-    "SetupMesh"
+    "GenerateLodResourcePaths"
   ],
   "EveSOFDataMgr": [
     "GenerateFactionData",
@@ -128,9 +245,6 @@
     "generateDistributionConditionData",
     "generateDistributionData"
   ],
-  "EveSceneStaticParticlesPerObjectData": [
-    "SetPerObjectData"
-  ],
   "EveSmartLightAttributeModifierBucket": [
     "OnListModified"
   ],
@@ -138,17 +252,18 @@
     "AreOccludersReadyForRaycasts",
     "CacheAllAreasCastShadow",
     "CollectOccluders",
-    "GetEstimatedPixelDiameter",
     "GetLocatorSets",
     "GetModelWorldPosition",
+    "GetOrientedBoundingBox",
     "GetPerObjectDataSize",
     "GetPositionFunction",
-    "NextAudioInstanceId",
-    "RegisterAudioGeometry",
-    "UnregisterAudioGeometry",
+    "SupportsParallelPerObjectData",
     "UpdatePerObjectBuffer",
     "UpdateRtMesh",
     "UpdateRtSkeleton"
+  ],
+  "EveSpaceObjectChild": [
+    "HandleChildrenListModified"
   ],
   "EveSpaceObjectDecal": [
     "CreateDecalIndexBuffers",
@@ -157,17 +272,45 @@
   ],
   "EveSpaceScene": [
     "ApplyUpscalingToPerFrameData",
+    "BeginFrame",
+    "BeginView",
     "ClearRenderTargetIfNoBatches",
+    "EndView",
+    "EnsureVisualizerEffect",
     "GatherBatches",
+    "GatherDynamicLights",
+    "GatherReflectionRenderables",
+    "GatherSceneObjectRenderables",
+    "GetDefaultPostProcess",
     "GetDepthBatchesFromRenderables",
     "GetOpaqueBatchesFromRenderables",
+    "GetReflectionProbe",
     "GetReprojectionMatrix",
     "IsMeshUnloadingEnabled",
     "Objects",
+    "PrepareLensflares",
     "PrepareRaytracedShadows",
     "ProcessOutdatedRTAnimations",
     "RenderDistortion",
-    "RenderTransparentBatches2"
+    "RenderMainPass",
+    "RenderReflectionShadows",
+    "RenderReflectionVolumetrics",
+    "RenderTransparentBatches2",
+    "ResolveLightingOverrides",
+    "SetCamera",
+    "UpdateFrame"
+  ],
+  "EveSpaceSceneRenderDriver": [
+    "ApplyCamera",
+    "GetJitterMatrix",
+    "GetMainCamera",
+    "GetMipLodBias",
+    "PrepareLightManager",
+    "PrepareReflectionFaces",
+    "RenderReflectionFaces",
+    "RenderView",
+    "SetLightViews",
+    "UpdateSceneFrame"
   ],
   "EveStretch": [
     "GetCurveSet",
@@ -180,14 +323,13 @@
     "GetPerObjectDataSize",
     "UpdatePerObjectBuffer"
   ],
+  "EveTransform": [
+    "GetOrientedBoundingBox"
+  ],
   "EveTurretSet": [
     "RenderDynamicBounds",
     "UpdateRtMesh",
     "UpdateRtSkeleton"
-  ],
-  "EveUpdateContext": [
-    "GetReferencePoint",
-    "refObject"
   ],
   "EveVirtualCameraBehaviourFloatBase": [
     "Update"
@@ -201,9 +343,35 @@
   "Float4x3": [
     "Matrix"
   ],
+  "IRootReaderException": [
+    "what"
+  ],
+  "ITr2BoundingBox": [
+    "GetOrientedBoundingBox"
+  ],
+  "ITr2Renderable": [
+    "SupportsParallelPerObjectData"
+  ],
+  "IVideoContainerParser": [
+    "DropAudio"
+  ],
+  "InvalidAttributeException": [
+    "IRootReaderException"
+  ],
+  "MotherLode": [
+    "AssertAll"
+  ],
+  "Obb": [
+    "Contains",
+    "CreateWorldBoundingObb"
+  ],
   "ProcessLifetime": [
     "GetPotentialPoints",
     "GetRandomOffset"
+  ],
+  "RemoteFileCache": [
+    "AddFileIndexFromStream",
+    "ValidateResPath"
   ],
   "ResourceGroup": [
     "AddResource",
@@ -234,8 +402,38 @@
     "end"
   ],
   "SoundPrioritization": [
-    "mutex",
-    "visitor"
+    "GetListener"
+  ],
+  "SpatialAudioSettings": [
+    "GetAdjacentRoomBleed",
+    "GetClusteringDeadZoneDistance",
+    "GetClusteringMaxDistance",
+    "GetClusteringMinPoints",
+    "GetGeometryMaxDistance",
+    "GetGeometryMaxTriangles",
+    "GetGeometryPortalSubtraction",
+    "GetGeometrySolid",
+    "GetMaxDiffractionAngleDegrees",
+    "GetMaxDiffractionPaths",
+    "GetMaxGlobalReflectionPaths",
+    "GetMaxSoundPropagationDepth",
+    "GetSmoothingConstantMs",
+    "GetTransmissionOperation",
+    "SetAdjacentRoomBleed",
+    "SetClusteringDeadZoneDistance",
+    "SetClusteringMaxDistance",
+    "SetClusteringMinPoints",
+    "SetGeometryMaxDistance",
+    "SetGeometryMaxTriangles",
+    "SetGeometryPortalSubtraction",
+    "SetGeometrySolid",
+    "SetInitialized",
+    "SetMaxDiffractionAngleDegrees",
+    "SetMaxDiffractionPaths",
+    "SetMaxGlobalReflectionPaths",
+    "SetMaxSoundPropagationDepth",
+    "SetSmoothingConstantMs",
+    "SetTransmissionOperation"
   ],
   "Tr2ConstantBufferAL": [
     "Describe",
@@ -246,23 +444,8 @@
   "Tr2ControllerExpression": [
     "CreateParser"
   ],
-  "Tr2Effect": [
-    "AddLoddable",
-    "RebuildSamplerOverrides"
-  ],
-  "Tr2EffectStateManager": [
-    "AssignFrom",
-    "GetRenderTargetHeight",
-    "GetRenderTargetWidth",
-    "GetShaderLibraryCode",
-    "RegisterShaderLibrary",
-    "RegisterShaderProgramOverride",
-    "SetRenderStateOverride",
-    "SetupContextResources",
-    "Shutdown"
-  ],
-  "Tr2EffectTechniqueInputs": [
-    "swap"
+  "Tr2EffectDescription": [
+    "Read"
   ],
   "Tr2FenceAL": [
     "Describe"
@@ -294,11 +477,6 @@
   ],
   "Tr2GpuBuffer": [
     "GetFormat"
-  ],
-  "Tr2GpuResourcePool": [
-    "Get",
-    "GpuResourceHandle",
-    "IsValid"
   ],
   "Tr2GpuTimerAL": [
     "Describe"
@@ -334,18 +512,25 @@
     "ReleaseCachedData",
     "WaitForAndBindAnimResources"
   ],
+  "Tr2IntSkinnedObject": [
+    "GetOrientedBoundingBox"
+  ],
   "Tr2InteriorPlaceable": [
     "AddReflectionMap",
     "CalculateCameraDistance",
+    "GetOrientedBoundingBox",
+    "GetPerObjectDataWithLightSet",
     "GetTransform",
     "RemoveReflectionMap"
   ],
-  "Tr2InteriorScene": [
-    "USE_MAIN_THREAD_RENDER_CONTEXT"
-  ],
   "Tr2LightManager": [
+    "BindViewBuffers",
+    "CreateViewBuffers",
     "GetRaytracingPipelineManager",
-    "GetRaytracingShaderTableDesc"
+    "GetRaytracingShaderTableDesc",
+    "RenderRaytracedShadows",
+    "ResolveView",
+    "SetViews"
   ],
   "Tr2MainWindow": [
     "AdjustWindow",
@@ -388,14 +573,6 @@
     "SupportsFullscreen",
     "WndProc"
   ],
-  "Tr2Material": [
-    "ApplyConstantBuffers",
-    "ApplyMaterialDataForPassWithOverride",
-    "ApplyMaterialDataForRtMaterial",
-    "ApplyMaterialDataForRtState",
-    "GetUsedBindlessTextures",
-    "SetOption"
-  ],
   "Tr2Mesh": [
     "GetLowResMeshResPath",
     "SetLowResMeshResPath"
@@ -406,7 +583,6 @@
     "HasVertexBufferAccessInRtShadow"
   ],
   "Tr2MeshBase": [
-    "CacheBounds",
     "GetAllBakedMorphTargetStates",
     "GetAreaBounds",
     "GetBakedMorphTarget",
@@ -431,10 +607,6 @@
   "Tr2PPTaaEffect": [
     "IncrementJitter"
   ],
-  "Tr2ParticleSystem": [
-    "constraint",
-    "globalSeed"
-  ],
   "Tr2PerObjectDataPSBuffer": [
     "CopyToPSFloatBuffer"
   ],
@@ -446,8 +618,8 @@
     "EncoderEnding",
     "EncoderStarted"
   ],
-  "Tr2PrimitiveScene": [
-    "USE_MAIN_THREAD_RENDER_CONTEXT"
+  "Tr2PostProcessRenderer": [
+    "GetJitter"
   ],
   "Tr2PrimitiveText": [
     "Render"
@@ -462,6 +634,7 @@
     "GetBindlessResources",
     "GetTLAS",
     "HasGeometry",
+    "NoteDeformedGeometry",
     "PrepareShaderTableDescription",
     "ReleaseResources",
     "TransformMeshes"
@@ -469,7 +642,8 @@
   "Tr2RaytracingManager": [
     "GetGeometry",
     "OnPrepareResources",
-    "ReleaseResources"
+    "ReleaseResources",
+    "RenderShadows"
   ],
   "Tr2RaytracingPipelineStateManager": [
     "AddHitGroup",
@@ -478,8 +652,13 @@
     "GetUniqueName"
   ],
   "Tr2ReflectionProbe": [
+    "FinishFaces",
+    "GetCubeTarget",
+    "GetFaceProjection",
+    "GetFaceViewTransform",
     "SetIntensity",
-    "SetPosition"
+    "SetPosition",
+    "UpdatePosition"
   ],
   "Tr2RenderContext": [
     "BeginParallelEncoding",
@@ -488,10 +667,27 @@
     "Join",
     "PrepareParallelContext"
   ],
+  "Tr2RenderContextAL": [
+    "CreateDevice",
+    "DrawIndexedInstanced",
+    "DrawIndexedPrimitive",
+    "DrawIndexedPrimitiveUP",
+    "DrawInstanced",
+    "GetGpuPageFaultResource",
+    "GetProgramRootSignatureDx12",
+    "ResetResourceBindings",
+    "SetConstants",
+    "SetRtPipelineState",
+    "SetSampler",
+    "SetSamplerHeapView",
+    "SetSrv",
+    "SetSrvHeapView",
+    "SetUav",
+    "SetUavHeapView",
+    "UseResourceBindings"
+  ],
   "Tr2Renderer": [
-    "AddMipLevelSkipExclusionDirectory",
     "DisableFallbackTextureDebugging",
-    "DisableResourceLoad",
     "DrawBox",
     "DrawLine",
     "DrawOrientedBox",
@@ -502,13 +698,7 @@
     "GetGeometryShaderSupport",
     "GetPoolAllocator",
     "GetShaderModelString",
-    "GetUpscalingContextID",
     "InitializeSystemShaderOptions",
-    "IsAsyncLoadDisabled",
-    "IsEffectLoadDisabled",
-    "IsGeometryLoadDisabled",
-    "IsTextureLoadDisabled",
-    "IsTextureToResize",
     "Printf",
     "PrintfImmediate",
     "RebuildEffects",
@@ -517,8 +707,10 @@
     "SetOrthoProjection",
     "SetPerspectiveProjection",
     "SetResourceCreationAllowed",
-    "SetUpscalingContextID",
     "UnregisterEffect"
+  ],
+  "Tr2RingBuffer": [
+    "CreateGpuBuffer"
   ],
   "Tr2RuntimeInstanceData": [
     "CreateDeclaration"
@@ -537,6 +729,9 @@
     "SetNullShaderType"
   ],
   "Tr2ShaderProgramAL": [
+    "AddCbvParameters",
+    "AddSamplerParameters",
+    "AddSrvUavParameters",
     "CompileShader",
     "Describe",
     "GetComputeKernel",
@@ -547,8 +742,7 @@
     "GetThreadGroupSize",
     "GetVertexShader",
     "IsComputeProgramDx12",
-    "MakeShaderBytecode",
-    "SetDummyResources"
+    "MakeShaderBytecode"
   ],
   "Tr2SkinnedObject": [
     "AllocateSkinningMatrices",
@@ -579,44 +773,19 @@
     "SetAssociatedObject"
   ],
   "Tr2SuballocatedBuffer": [
-    "Expand",
     "ReadBuffer"
   ],
   "Tr2SwapChainAL": [
     "CreateDx12",
     "Describe",
+    "GetBackBuffers",
     "GetNextBackbuffer"
   ],
-  "Tr2TextureAnimation": [
-    "GetPosition",
-    "GetSize",
-    "Read",
-    "Seek",
-    "Write"
+  "Tr2TextureAL": [
+    "CreateViews"
   ],
   "Tr2TransientTextureReference": [
     "SetTexture"
-  ],
-  "Tr2VariableStore": [
-    "SetValue"
-  ],
-  "Tr2Vector3Parameter": [
-    "GetX",
-    "GetY",
-    "GetZ",
-    "SetX",
-    "SetY",
-    "SetZ"
-  ],
-  "Tr2Vector4Parameter": [
-    "GetW",
-    "GetX",
-    "GetY",
-    "GetZ",
-    "SetW",
-    "SetX",
-    "SetY",
-    "SetZ"
   ],
   "Tr2VertexLayoutAL": [
     "AddVertexDescriptor",
@@ -632,17 +801,7 @@
     "CreateUpscalingTechnique",
     "DoReleaseDevice",
     "GetAdapter",
-    "GetAsyncLoadDisabled",
-    "GetEffectLoadDisabled",
-    "GetGeometryLoadDisabled",
-    "GetMipLevelSkipCount",
-    "GetTextureLoadDisabled",
-    "LogAllLiveResources",
-    "PythonCreateDeviceHelper",
-    "SetAsyncLoadDisabled",
-    "SetEffectLoadDisabled",
-    "SetGeometryLoadDisabled",
-    "SetTextureLoadDisabled"
+    "LogAllLiveResources"
   ],
   "TriGeometryRes": [
     "ClearCMFData",
@@ -661,40 +820,22 @@
     "ReleaseResourcesHelper",
     "RenderAreas",
     "SaveMeshToCMFFile",
-    "SaveMeshToGrannyFile",
-    "VisualizeBVH"
+    "SaveMeshToGrannyFile"
   ],
   "TriLineSet": [
     "AddCapsule",
     "GetWorldTransform"
+  ],
+  "TriPoolAllocator": [
+    "FreeChunk"
   ],
   "TriRect": [
     "CopyRect",
     "GetRect",
     "Rect"
   ],
-  "TriRenderBatchAccumulator": [
-    "Tr2GdprBatchFullPartition",
-    "Tr2GdprBatchStableFullPartition",
-    "back",
-    "clear",
-    "constexpr",
-    "insert",
-    "push_back",
-    "sort",
-    "stable_sort"
-  ],
-  "TriSettings": [
-    "CCP_LOGERR"
-  ],
   "TriStepRemoteUpdate": [
     "OpenSharedMemoryAndEvents"
-  ],
-  "TriStepRenderDebug": [
-    "DrawAxes",
-    "DrawPlane",
-    "DrawPointCloud",
-    "Printf"
   ],
   "TriStepSetVariableStore": [
     "sizeof"
@@ -703,23 +844,17 @@
     "CacheTexture"
   ],
   "TriTextureRes": [
-    "ComputeMipSkipCount",
+    "Create",
     "DoCleanupAsyncSave",
     "DoExecuteAsyncSave",
     "DoPrepareAsyncSave",
     "GetOriginalResolution",
     "GetType",
     "OpenShared",
-    "ProcessLodRequest",
     "ResourcePrepFinished",
-    "TrimLods",
-    "UpdateLodRequest"
-  ],
-  "TriValueBinding": [
-    "DetermineCopyFunc"
+    "TrimLods"
   ],
   "TriVariable": [
-    "CCP_ASSERT",
     "GetValueGpuBuffer",
     "GetValueTextureRes",
     "GetValue_",
@@ -730,5 +865,8 @@
   ],
   "TriViewport": [
     "ConvertToTr2Viewport"
+  ],
+  "YamlReader": [
+    "ReadFloatSequence"
   ]
 }

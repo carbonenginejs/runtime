@@ -2,7 +2,7 @@
   "outRoot": "src/trinity/generated",
   "classes": {
     "written": 6,
-    "skipped": 742
+    "skipped": 756
   },
   "enums": {
     "written": 15,
@@ -12,6 +12,16 @@
     {
       "family": "audio",
       "className": "IEveSpaceObject2",
+      "reason": "hand-maintained source exists"
+    },
+    {
+      "family": "blueexposure",
+      "className": "Vector3d",
+      "reason": "hand-maintained source exists"
+    },
+    {
+      "family": "blueexposure",
+      "className": "Vector4d",
       "reason": "hand-maintained source exists"
     },
     {
@@ -206,6 +216,11 @@
     },
     {
       "family": "curves",
+      "className": "ITr2SampledCurve",
+      "reason": "hand-maintained source exists"
+    },
+    {
+      "family": "curves",
       "className": "Tr2BoneMatrixCurve",
       "reason": "hand-maintained source exists"
     },
@@ -381,6 +396,11 @@
     },
     {
       "family": "curves",
+      "className": "TriCurveSampler",
+      "reason": "hand-maintained source exists"
+    },
+    {
+      "family": "curves",
       "className": "TriCurveSet",
       "reason": "hand-maintained source exists"
     },
@@ -392,6 +412,26 @@
     {
       "family": "curves",
       "className": "TriEventKey",
+      "reason": "hand-maintained source exists"
+    },
+    {
+      "family": "destiny",
+      "className": "IEveBallpark",
+      "reason": "hand-maintained source exists"
+    },
+    {
+      "family": "destiny",
+      "className": "IEveReferencePoint",
+      "reason": "hand-maintained source exists"
+    },
+    {
+      "family": "destiny",
+      "className": "Triangle",
+      "reason": "hand-maintained source exists"
+    },
+    {
+      "family": "destiny",
+      "className": "Vector3d",
       "reason": "hand-maintained source exists"
     },
     {
@@ -447,6 +487,11 @@
     {
       "family": "eve",
       "className": "DroneAvoidance",
+      "reason": "hand-maintained source exists"
+    },
+    {
+      "family": "eve",
+      "className": "EveAudioOccluder",
       "reason": "hand-maintained source exists"
     },
     {
@@ -1721,6 +1766,11 @@
     },
     {
       "family": "eve",
+      "className": "IEveUnboundedRenderable",
+      "reason": "hand-maintained source exists"
+    },
+    {
+      "family": "eve",
       "className": "IEveVolume",
       "reason": "hand-maintained source exists"
     },
@@ -2006,6 +2056,11 @@
     },
     {
       "family": "include",
+      "className": "TriCurveSetTime",
+      "reason": "hand-maintained source exists"
+    },
+    {
+      "family": "include",
       "className": "TriPerlinNoise",
       "reason": "hand-maintained source exists"
     },
@@ -2222,6 +2277,11 @@
     {
       "family": "postProcess",
       "className": "ITr2PostProcessOwner",
+      "reason": "hand-maintained source exists"
+    },
+    {
+      "family": "postProcess",
+      "className": "Tr2AccumulatedGenericEffects",
       "reason": "hand-maintained source exists"
     },
     {
@@ -2696,6 +2756,11 @@
     },
     {
       "family": "shader",
+      "className": "Tr2StaticResourceBindings",
+      "reason": "hand-maintained source exists"
+    },
+    {
+      "family": "shader",
       "className": "Tr2TextureAnimationParameter",
       "reason": "hand-maintained source exists"
     },
@@ -2727,11 +2792,6 @@
     {
       "family": "shader",
       "className": "TriVariableParameter",
-      "reason": "hand-maintained source exists"
-    },
-    {
-      "family": "spatialAudioClustering",
-      "className": "Point",
       "reason": "hand-maintained source exists"
     },
     {
@@ -2897,6 +2957,11 @@
     {
       "family": "trinityCore",
       "className": "EffectKeyGenerator",
+      "reason": "hand-maintained source exists"
+    },
+    {
+      "family": "trinityCore",
+      "className": "EnumFilter",
       "reason": "hand-maintained source exists"
     },
     {
@@ -3202,6 +3267,11 @@
     {
       "family": "trinityCore",
       "className": "Tr2LightManager",
+      "reason": "hand-maintained source exists"
+    },
+    {
+      "family": "trinityCore",
+      "className": "Tr2LightTags",
       "reason": "hand-maintained source exists"
     },
     {
