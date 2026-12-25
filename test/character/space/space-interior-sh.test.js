@@ -123,6 +123,42 @@ test("the scene samples SH once per interior at its translation, and each render
     assert.deepEqual(UploadedSh(far.interior), farSh);
 });
 
+test("its SH gain scales what it hands its characters, per interior and per character; its own sample is not scaled", t =>
+{
+    const scene = LitScene([ 0, 0, 8 ]);
+    const { interior } = Interior([ 0, 0, 0 ]);
+    t.after(() => End(scene, [ interior ]));
+    assert.equal(interior.shLightingScale, 1, "as sampled by default");
+    assert.equal(scene.objects.Append(interior), true);
+    scene.UpdateShLighting([ interior ]);
+    const sampled = Array.from(interior._shLightingCoefficients);
+    assert.ok(Math.abs(sampled[3]) > 0, "the light reaches it");
+
+    interior.shLightingScale = 0.5;
+    interior.UpdateSyncronous(scene.updateContext);
+    assert.deepEqual(Array.from(interior.renderables[0]._perObjectData.shLighting), sampled.map(v => Math.fround(v * 0.5)), "per interior, half");
+    assert.deepEqual(Array.from(interior._shLightingCoefficients), sampled, "its own sample, which its statics take, is not scaled");
+
+    interior.shLightingSampling = CjsSpaceInterior.ShLightingSampling.SH_LIGHTING_PER_CHARACTER;
+    interior.UpdateShLighting(scene.shLightingManager, {
+        GetFrustum: () => ({ GetPixelSizeAccrossEst: () => 100 }),
+        GetLowDetailThreshold: () => 10,
+        GetMediumDetailThreshold: () => 50
+    });
+    const expected = new Float32Array(28);
+    scene.shLightingManager.GetLighting(vec3.fromValues(0, 0, 0), 0.5, Math.sqrt(3) * 0.3, expected);
+    assert.deepEqual(Array.from(interior.renderables[0]._perObjectData.shLighting), Array.from(expected), "per character, its sample at half");
+
+    interior.shLightingScale = 0;
+    interior.UpdateShLighting(scene.shLightingManager, {
+        GetFrustum: () => ({ GetPixelSizeAccrossEst: () => 100 }),
+        GetLowDetailThreshold: () => 10,
+        GetMediumDetailThreshold: () => 50
+    });
+    scene.shLightingManager.GetLighting(vec3.fromValues(0, 0, 0), 0, Math.sqrt(3) * 0.3, expected);
+    assert.deepEqual(Array.from(interior.renderables[0]._perObjectData.shLighting), Array.from(expected), "at 0, the sample at no intensity");
+});
+
 test("below the low-detail threshold the interior takes no SH, and the fade scales it in", t =>
 {
     const scene = LitScene([ 0, 0, 8 ]);

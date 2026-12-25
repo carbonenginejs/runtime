@@ -113,9 +113,10 @@ import { Tr2InteriorPerObjectLightData } from "../generated/interior/Tr2Interior
     [ meta.ATTR, "lights", meta.READ | meta.PERSIST ],
     [ meta.ATTR, "shadowCount", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "lightMatchPoint", meta.READWRITE | meta.PERSIST ],
-    [ meta.ATTR, "ambientColor", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "ambientColor", meta.READWRITE | meta.NOTIFY | meta.PERSIST ],
     [ meta.ATTR, "reflectionScale", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "shLightingSampling", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "shLightingScale", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "reflectionMapPath", meta.READWRITE | meta.NOTIFY | meta.PERSIST ],
     [ meta.ATTR, "reflectionVariableNames", meta.READWRITE | meta.NOTIFY ],
     [ meta.METHOD, "AddDynamic", meta.WRAP ],
@@ -201,13 +202,16 @@ export class CjsSpaceInterior extends IEveSpaceObject2
   lightMatchPoint = vec3.create();
 
   /**
-   * Its room's ambient, as `Tr2InteriorScene.ambientColor` (Tr2InteriorScene.cpp:123): its characters take
-   * pow(rgb, 2.2), as the shipped interior skins decode the interior scene's, in place of the space scene's ambient.
+   * Its room's ambient, as `Tr2InteriorScene.ambientColor` (Tr2InteriorScene.cpp:123), kept as authored, in gamma: its
+   * characters take pow(rgb, 2.2), as the shipped interior skins decode the interior scene's, in place of the space
+   * scene's ambient. The linear copy is made when the value is set (`OnModified`), as Tr2Vector4Parameter::SetValue
+   * makes an sRGB value's (Shader/Parameter/Tr2Vector4Parameter.cpp:82-85), so a host that writes its components
+   * calls `OnModified("ambientColor")` after.
    */
   @type.color
   ambientColor = vec4.create();
 
-  /** The ambient it hands its characters: its own, decoded. */
+  /** The ambient it hands its characters: its own, decoded when set (`_DecodeAmbient`). */
   _ambient = vec4.create();
 
   /**
@@ -233,6 +237,17 @@ export class CjsSpaceInterior extends IEveSpaceObject2
   @type.int32
   @type.enum("ShLightingSampling")
   shLightingSampling = CjsSpaceInterior.ShLightingSampling.SH_LIGHTING_PER_INTERIOR;
+
+  /**
+   * The gain on the scene's SH lighting it hands its characters, sampled per interior or per character: 1 hands it as
+   * sampled, 0 hands none. The blend of its Incarna probes and its statics' SH are not scaled: the gain converts the
+   * exterior's light for the characters inside, as `ambientColor` does. Ours.
+   */
+  @type.float32
+  shLightingScale = 1;
+
+  /** The per-interior SH it hands its characters: the sampled coefficients times `shLightingScale`. */
+  _shLightingCharacters = new Float32Array(28);
 
   /**
    * Its cells' reflection map, which a cell's own takes the place of; empty for none. Its static glass reads it as
@@ -501,7 +516,19 @@ export class CjsSpaceInterior extends IEveSpaceObject2
     for (let i = 0; i < this.effectChildren.length; i++) this.effectChildren[i].SetOwner(this);
     this._SetReflectionMapPath();
     this._RegisterReflectionVariables();
+    this._DecodeAmbient();
     return true;
+  }
+
+  /**
+   * Its ambient's linear copy, pow(rgb, 2.2), which its characters take; alpha as authored.
+   *
+   * @returns {void}
+   */
+  _DecodeAmbient()
+  {
+    const color = this.ambientColor;
+    vec4.set(this._ambient, Math.pow(color[0], 2.2), Math.pow(color[1], 2.2), Math.pow(color[2], 2.2), color[3]);
   }
 
   /**
@@ -686,14 +713,13 @@ export class CjsSpaceInterior extends IEveSpaceObject2
     // its children take their parameters (EveSpaceObject2.cpp:582-601), and the SH this object hands it.
     const renderables = this.renderables;
     const perInterior = this.shLightingSampling === CjsSpaceInterior.ShLightingSampling.SH_LIGHTING_PER_INTERIOR;
-    // Ours: its ambient, decoded as the shipped interior skins decode the interior scene's, pow( ambient, 2.2 ).
-    const ambient = this._ambient, color = this.ambientColor;
-    vec4.set(ambient, Math.pow(color[0], 2.2), Math.pow(color[1], 2.2), Math.pow(color[2], 2.2), color[3]);
+    const handed = this._shLightingCharacters, coefficients = this._shLightingCoefficients, scale = this.shLightingScale;
+    for (let i = 0; i < handed.length; i++) handed[i] = coefficients[i] * scale;
     for (let i = 0; i < renderables.length; i++)
     {
       renderables[i].UpdateSyncronous(updateContext, params);
-      if (perInterior) renderables[i].SetShaderData(this._shLightingCoefficients);
-      renderables[i].SetAmbientColor(ambient);
+      if (perInterior) renderables[i].SetShaderData(handed);
+      renderables[i].SetAmbientColor(this._ambient);
     }
     this.UpdateSecondaryLighting();
 
@@ -835,7 +861,7 @@ export class CjsSpaceInterior extends IEveSpaceObject2
       const renderables = this.renderables;
       for (let i = 0; i < renderables.length; i++)
       {
-        if (!this._probeLit.has(renderables[i])) renderables[i].SampleShLighting(manager, updateContext);
+        if (!this._probeLit.has(renderables[i])) renderables[i].SampleShLighting(manager, updateContext, this.shLightingScale);
       }
       return;
     }
@@ -1044,6 +1070,7 @@ export class CjsSpaceInterior extends IEveSpaceObject2
     if (IsMatch(propertyName, "castShadow")) this.ReRegister();
     if (IsMatch(propertyName, "reflectionMapPath")) this._SetReflectionMapPath();
     if (IsMatch(propertyName, "reflectionVariableNames")) this._RegisterReflectionVariables();
+    if (IsMatch(propertyName, "ambientColor")) this._DecodeAmbient();
     return true;
   }
 

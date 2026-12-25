@@ -498,9 +498,10 @@ export class CjsSpaceInteriorDynamicRenderable extends EveSpaceObjectChild
    *   its world position, its estimate with children and its local radius.
    * @param {Tr2ShLightingManager} manager The scene's manager.
    * @param {object} updateContext The frame's EveUpdateContext.
+   * @param {number} scale Its holder's gain on the scene's SH (`CjsSpaceInterior.shLightingScale`), applied to the sample.
    * @returns {void}
    */
-  SampleShLighting(manager, updateContext)
+  SampleShLighting(manager, updateContext, scale)
   {
     const coefficients = this._perObjectData.shLighting, sphere = this._worldBoundingSphere;
     coefficients.fill(0);
@@ -512,7 +513,8 @@ export class CjsSpaceInteriorDynamicRenderable extends EveSpaceObjectChild
     {
       const intensityFadeRadius = (updateContext.GetMediumDetailThreshold() - low) * 0.25;
       const intensity = Math.min(Math.max((diameter - low) / intensityFadeRadius, 0), 1);
-      manager.GetLighting(sphere, intensity, sphere[3] * EveSpaceObject2.secondaryLightingRadiusCutoffFactor, coefficients);
+      // The holder's gain scales the sample, as the manager's intensity scales it overall.
+      manager.GetLighting(sphere, intensity * scale, sphere[3] * EveSpaceObject2.secondaryLightingRadiusCutoffFactor, coefficients);
     }
   }
 

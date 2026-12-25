@@ -162,7 +162,7 @@ test("a space interior is a light owner in its scene while it has lights", () =>
 class StandInDynamic extends ITr2InteriorDynamic {}
 meta.define({ name: "SpaceInteriorLightsStandInDynamic", inherit: [ ITr2InteriorDynamic ], interfaces: [ ITr2InteriorDynamic ] })(StandInDynamic);
 
-test("its ambient reaches each character's pixel block after the SH, decoded as the interior skins decode it", () =>
+test("its ambient reaches each character's pixel block after the SH, decoded as the interior skins decode it when it is set", () =>
 {
     const interior = new CjsSpaceInterior();
     const meshes = [ Mesh({ [TriBatchType.TRIBATCHTYPE_OPAQUE]: [ Area("body", { mapping: Uint32Array.of(0) }) ] }) ];
@@ -173,6 +173,12 @@ test("its ambient reaches each character's pixel block after the SH, decoded as 
 
     const block = interior.renderables[0].GetPerObjectData(null).pixelData;
     assert.equal(block.length, 32, "seven SH registers and the ambient");
+    // A write the interior is not told of makes no linear copy.
+    close(Array.from(block.subarray(28, 31)), [ 0, 0, 0 ]);
+
+    interior.OnModified("ambientColor");
+    interior.UpdateSyncronous({ GetTime: () => 0 });
+    // Set, it is decoded once.
     close(Array.from(block.subarray(28, 31)), [ Math.pow(0.5, 2.2), Math.pow(0.25, 2.2), 1 ]);
     for (const renderable of interior.renderables) renderable.InitializeRenderable(null, null);
 });
