@@ -966,6 +966,11 @@ test("SOF manager projections copy authored vectors and per-application layers",
   assert.deepEqual(Array.from(manager.GetMaterialData("rust").parameters.get("PaintColor")), [1, 2, 3, 4]);
   assert.equal(manager.UpdateMaterial("rust", data.material[0]), true);
   assert.deepEqual(Array.from(manager.GetMaterialData("rust").parameters.get("PaintColor")), [99, 2, 3, 4]);
+  // SetData generates it again from the records it loads (LoadMaterialData, :1538), an edited one included.
+  data.material[0].parameters[0].value[0] = 7;
+  const reloaded = new EveSOFDataMgr();
+  assert.equal(reloaded.SetData(data), true);
+  assert.deepEqual(Array.from(reloaded.GetMaterialData("rust").parameters.get("PaintColor")), [7, 2, 3, 4]);
 
   const pattern = EveSOFDataPattern.generatePatternData(manager.GetPatternData("stripes"));
   const first = pattern.oldApplicationData.get("rifter").layerAndProjection[0].layer;

@@ -176,6 +176,9 @@ export class EveSOFDataMgr extends IRoot
       return false;
     }
     CcpLog.CCP_LOGNOTICE("SOF: loaded %zu hulls", this._hullData.size);
+    // Carbon generates each hull's data, its locator sets among it, from the record it loads (LoadHullData,
+    // EveSOFDataMgr.cpp:661), so a record edited since it was last given is built again.
+    this._hullData.forEach(hull => EveSOFDataHull.clearLocatorSets(hull));
 
     if (!indexNamed(data.faction, this._factionData, "faction"))
     {
@@ -200,6 +203,8 @@ export class EveSOFDataMgr extends IRoot
       return false;
     }
     CcpLog.CCP_LOGNOTICE("SOF: loaded %zu materials", this._materialData.size);
+    // LoadMaterialData generates each material's MaterialData from the record (EveSOFDataMgr.cpp:1538).
+    this._materialData.forEach(material => EveSOFDataMaterial.clearMaterialData(material));
 
     if (!indexNamed(data.pattern, this._patternData, "pattern"))
     {
@@ -207,6 +212,8 @@ export class EveSOFDataMgr extends IRoot
       return false;
     }
     CcpLog.CCP_LOGNOTICE("SOF: loaded %zu patterns", this._patternData.size);
+    // LoadPatternData generates each pattern's PatternData from the record (EveSOFDataMgr.cpp:1814).
+    this._patternData.forEach(pattern => EveSOFDataPattern.clearPatternData(pattern));
 
     if (!indexNamed(data.layout, this._layoutData, "layout"))
     {
