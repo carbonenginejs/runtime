@@ -15,7 +15,7 @@ import { Tr2Shader } from "./Tr2Shader.js";
 import { Tr2EffectParam } from "./material/Tr2EffectParam.js";
 import { Tr2EffectPassParameters } from "./material/Tr2EffectPassParameters.js";
 import { Tr2EffectTechniqueInputs } from "./material/Tr2EffectTechniqueInputs.js";
-import { blue, BlueList, DictReader, IInitialize, INotify, IListNotify } from "#blue";
+import { blue, BlueClasses, BlueList, DictReader, IInitialize, INotify, IListNotify } from "#blue";
 import { ITriEffectParameter } from "./parameter/ITriEffectParameter.js";
 import { ITriEffectTextureParameter } from "./parameter/ITriEffectTextureParameter.js";
 import { BLUELISTEVENT } from "#consts/blue";
@@ -41,6 +41,7 @@ import { TriVariableContentType } from "../generated/trinityCore/enums.js";
 import { dwordToFloat } from "#math/num";
 import { blueEnums } from "#enums/CjsBlueEnumRegistry";
 import { TriStorageFlags } from "#consts/graphics";
+import { Tr2EffectParameterAnnotationType } from "#consts/shader";
 import { Tr2DeviceResource } from "../core/device/Tr2DeviceResource.js";
 import { g_currentFrameCounter } from "../core/device/currentFrameCounter.js";
 import { Tr2DeviceResourceState } from "../core/device/deviceResourceState.js";
@@ -510,16 +511,51 @@ export class Tr2Effect extends Tr2Material
   }
 
   /**
-   * Carbon method GetParameterAnnotations -> PyGetParameterAnnotations (MAP_METHOD).
+   * A parameter's annotations, each name with its value: how Carbon's editor reads what a shader says about a
+   * parameter. The parameter is its name or an `ITriEffectParameter`, whose `GetParameterName` names it. Null without
+   * a shader, for anything else, or for a name the shader annotates nothing for.
    *
-   * @implemented
-   * @param {string} parameterName The parameter's name.
-   * @returns {*} The shader's annotation set for the name, or null without a shader.
+   * Carbon: PyGetParameterAnnotations (trinity/trinity/Shader/Tr2Effect_Blue.cpp:17-89), mapped as
+   *   GetParameterAnnotations (:170-176)
+   *
+   * @adapted Carbon's glue body without the Python argument parsing; its dict is a plain object and each value is
+   *   the annotation's typed one, as `ToPython` gives it (:61-87)
+   * @param {string|ITriEffectParameter|null} parameter The parameter, or its name.
+   * @returns {Object<string, boolean|number|string>|null} The annotations by name, or null.
    */
-  GetParameterAnnotations(parameterName)
+  GetParameterAnnotations(parameter)
   {
-    // Tr2Effect.cpp:1672
-    return this.shader ? this.shader.GetParameterAnnotations(parameterName) : null;
+    const shader = this.GetShaderStateInterface();
+    if (shader === null) return null;
+
+    // A name, or an effect parameter's name (Tr2Effect_Blue.cpp:33-49); the query is silent, as the glue answers None.
+    let parameterName;
+    if (typeof parameter === "string") parameterName = parameter;
+    else
+    {
+      const parameterObject = parameter === null ? null
+        : BeClasses.QueryThisInterface(parameter, ITriEffectParameter, parameter.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
+      if (parameterObject === null) return null;
+      parameterName = parameterObject.GetParameterName();
+    }
+
+    const annotations = shader.GetParameterAnnotations(parameterName);
+    if (annotations === null) return null;
+
+    // Each annotation's value by its type (:61-87); a later one of the same name replaces an earlier, as a dict does.
+    const result = {};
+    for (let i = 0; i < annotations.length; i++)
+    {
+      const annotation = annotations[i];
+      switch (annotation.type)
+      {
+        case Tr2EffectParameterAnnotationType.BOOL: result[annotation.name] = annotation.boolValue; break;
+        case Tr2EffectParameterAnnotationType.INT: result[annotation.name] = annotation.intValue; break;
+        case Tr2EffectParameterAnnotationType.FLOAT: result[annotation.name] = annotation.floatValue; break;
+        case Tr2EffectParameterAnnotationType.STRING: result[annotation.name] = annotation.stringValue; break;
+      }
+    }
+    return result;
   }
 
   /**
@@ -2555,27 +2591,32 @@ export class Tr2Effect extends Tr2Material
   }
 
   /**
-   * Reads a boolean shader annotation off a parameter, tolerating Map/array/object annotation containers and the several value field names reflection data uses.
+   * A parameter's boolean annotation: the first of the name, read only when it is a BOOL, else the default; also the
+   * default without a shader, or for a parameter the shader annotates nothing for.
    *
-   * @param {Tr2Shader} shader The shader whose annotations are read.
+   * Carbon: GetBool (trinity/trinity/Shader/Tr2Effect.cpp:1698-1703, and the map's :1668-1684)
+   *
+   * @param {Tr2Shader|null} shader The shader whose annotations are read.
    * @param {string} parameterName The parameter's name.
    * @param {string} annotationName The annotation's name.
-   * @param {boolean} [defaultValue] The value when the annotation is absent.
-   * @returns {boolean} defaultValue when the annotation is absent
+   * @param {boolean} [defaultValue] The value when there is no BOOL annotation of the name.
+   * @returns {boolean} The annotation's value, or the default.
    */
   static getBool(shader, parameterName, annotationName, defaultValue = false)
   {
+    // TRINITY_STATS_ZONE (Tr2Effect.cpp:1670, :1700).
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "GetBool");
     try
     {
-      const annotations = shader.GetParameterAnnotations(parameterName);
-      const values = annotations instanceof Map ? [...annotations.values()] : Array.isArray(annotations) ? annotations : Object.values(annotations ?? {});
-      const annotation = values.find(value => value.name === annotationName);
-      if (!annotation)
+      const annotations = shader !== null && parameterName ? shader.GetParameterAnnotations(parameterName) : null;
+      if (annotations === null || !annotationName) return defaultValue;
+      for (let i = 0; i < annotations.length; i++)
       {
-        return defaultValue;
+        const annotation = annotations[i];
+        if (annotation.name !== annotationName) continue;
+        return annotation.type === Tr2EffectParameterAnnotationType.BOOL ? annotation.boolValue : defaultValue;
       }
-      return Boolean(annotation.boolValue ?? annotation.value ?? annotation.booleanValue ?? defaultValue);
+      return defaultValue;
     }
     finally
     {

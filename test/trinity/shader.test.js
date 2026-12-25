@@ -273,9 +273,11 @@ test("Tr2Effect populates and prunes shader parameters from reflection data", ()
       stageInputs: [stage]
     })]
   })];
+  // Typed as the effect reader types them: GetBool reads only a BOOL annotation (Tr2Effect.cpp:1677-1681).
+  const visible = () => Object.assign(new Tr2EffectParameterAnnotation(), { name: "SasUiVisible", type: Tr2EffectParameterAnnotation.Type.BOOL, boolValue: true });
   shader.effect.annotations = new Map([
-    [ "Tint", [{ name: "SasUiVisible", boolValue: true }] ],
-    [ "DiffuseMap", [{ name: "SasUiVisible", boolValue: true }] ]
+    [ "Tint", [ visible() ] ],
+    [ "DiffuseMap", [ visible() ] ]
   ]);
   const effect = new Tr2Effect();
   effect.shader = shader;

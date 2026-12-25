@@ -124,12 +124,15 @@ export class Tr2Shader extends IRoot
   }
 
   /**
-   * The annotation set authored for a parameter name, or null; the shape
-   * depends on the reflection source.
+   * The annotations authored for a parameter name, or null when the effect annotates nothing for it: the
+   * description's array for the name (Tr2EffectDescription.annotations).
+   *
+   * Carbon: Tr2Shader::GetParameterAnnotations (trinity/trinity/Shader/Tr2Shader.cpp:148-152)
    *
    * @implemented
    * @param {string} parameterName The parameter's name.
-   * @returns {*} The annotation set, or null.
+   * @returns {import("#resource/shader/reflection/Tr2EffectParameterAnnotation").Tr2EffectParameterAnnotation[]|null}
+   *   The annotations, or null.
    * @carbon
    */
   GetParameterAnnotations(parameterName)

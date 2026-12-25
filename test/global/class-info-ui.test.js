@@ -299,49 +299,20 @@ test("a Carbon class description converts into the class's record", () =>
   assert.throws(() => ClassInfoUI.fromClassDescription(":jessica-group: Fog"), /"group" is not a ClassInfoUI field/);
 });
 
-/**
- * One annotation as the effect reader builds it: only the member of its type is set.
- *
- * @param {string} name The annotation name.
- * @param {string|boolean|number} value Its value; the JS type picks the annotation type.
- * @returns {Tr2EffectParameterAnnotation} The annotation.
- */
-function annotation(name, value)
-{
-  const result = new Tr2EffectParameterAnnotation();
-  result.name = name;
-  if (typeof value === "string")
-  {
-    result.type = Tr2EffectParameterAnnotation.Type.STRING;
-    result.stringValue = value;
-  }
-  else if (typeof value === "boolean")
-  {
-    result.type = Tr2EffectParameterAnnotation.Type.BOOL;
-    result.boolValue = value;
-  }
-  else
-  {
-    result.type = Tr2EffectParameterAnnotation.Type.INT;
-    result.intValue = value;
-  }
-  return result;
-}
-
 test("a shader parameter's annotations convert into a member's record", () =>
 {
-  // selectionoutline.fx's OutlineSettings.
-  const ui = CjsShaderAnnotationsUI.toVarEntryUI([
-    annotation("SasUiVisible", true),
-    annotation("Group", "Outline"),
-    annotation("SasUiDescription", "Outline settings"),
-    annotation("UIWidget", "VectorMixed"),
-    annotation("Component1", "Brightness"),
-    annotation("Component2", "Width in pixels"),
-    annotation("Component3", "Animated (0 = off, 1 = on)"),
-    annotation("Component4", "unused"),
-    annotation("BindlessHandleType", 2)
-  ]);
+  // selectionoutline.fx's OutlineSettings, as Tr2Effect.GetParameterAnnotations gives them.
+  const ui = CjsShaderAnnotationsUI.toVarEntryUI({
+    SasUiVisible: true,
+    Group: "Outline",
+    SasUiDescription: "Outline settings",
+    UIWidget: "VectorMixed",
+    Component1: "Brightness",
+    Component2: "Width in pixels",
+    Component3: "Animated (0 = off, 1 = on)",
+    Component4: "unused",
+    BindlessHandleType: 2
+  });
   assert.ok(ui instanceof VarEntryUI);
   assert.deepEqual(set(ui), {
     group: "Outline",
@@ -350,25 +321,21 @@ test("a shader parameter's annotations convert into a member's record", () =>
     components: { x: { name: "Brightness" }, y: { name: "Width in pixels" }, z: { name: "Animated (0 = off, 1 = on)" }, w: { name: "unused" } }
   });
 
-  assert.deepEqual(set(CjsShaderAnnotationsUI.toVarEntryUI([ annotation("SasUiVisible", false) ])), { hidden: true });
-  // A mistyped SasUiVisible reads false, and a missing one is not shown either: Carbon's GetBool checks the type and
-  // defaults to false (Tr2Effect.cpp:31, 1677-1681, 1089).
-  assert.deepEqual(set(CjsShaderAnnotationsUI.toVarEntryUI([ annotation("SasUiVisible", 1) ])), { hidden: true });
-  assert.deepEqual(set(CjsShaderAnnotationsUI.toVarEntryUI([ annotation("Group", "Outline") ])), { group: "Outline", hidden: true });
-  assert.deepEqual(set(CjsShaderAnnotationsUI.toVarEntryUI([])), { hidden: true });
+  assert.deepEqual(set(CjsShaderAnnotationsUI.toVarEntryUI({ SasUiVisible: false })), { hidden: true });
+  // A mistyped SasUiVisible (an INT annotation arrives as a number) reads false, and a missing one is not shown either:
+  // Carbon's GetBool checks the type and defaults to false (Tr2Effect.cpp:31, 1677-1681, 1089).
+  assert.deepEqual(set(CjsShaderAnnotationsUI.toVarEntryUI({ SasUiVisible: 1 })), { hidden: true });
+  assert.deepEqual(set(CjsShaderAnnotationsUI.toVarEntryUI({ Group: "Outline" })), { group: "Outline", hidden: true });
+  assert.deepEqual(set(CjsShaderAnnotationsUI.toVarEntryUI({})), { hidden: true });
   assert.deepEqual(set(CjsShaderAnnotationsUI.toVarEntryUI(null)), { hidden: true });
 
-  const visible = annotation("SasUiVisible", true);
-  assert.deepEqual(set(CjsShaderAnnotationsUI.toVarEntryUI([ visible, annotation("Component3", "Dirt") ])), { components: { z: { name: "Dirt" } } });
+  assert.deepEqual(set(CjsShaderAnnotationsUI.toVarEntryUI({ SasUiVisible: true, Component3: "Dirt" })), { components: { z: { name: "Dirt" } } });
   // Tr2sRGB only as a BOOL, as TriTextureParameter reads it (TriTextureParameter.cpp:357); another type leaves srgb null.
-  assert.deepEqual(set(CjsShaderAnnotationsUI.toVarEntryUI([ visible, annotation("Tr2sRGB", true) ])), { srgb: true });
-  assert.deepEqual(set(CjsShaderAnnotationsUI.toVarEntryUI([ visible, annotation("Tr2sRGB", false) ])), { srgb: false });
-  assert.deepEqual(set(CjsShaderAnnotationsUI.toVarEntryUI([ visible, annotation("Tr2sRGB", 1) ])), {});
+  assert.deepEqual(set(CjsShaderAnnotationsUI.toVarEntryUI({ SasUiVisible: true, Tr2sRGB: true })), { srgb: true });
+  assert.deepEqual(set(CjsShaderAnnotationsUI.toVarEntryUI({ SasUiVisible: true, Tr2sRGB: false })), { srgb: false });
+  assert.deepEqual(set(CjsShaderAnnotationsUI.toVarEntryUI({ SasUiVisible: true, Tr2sRGB: 1 })), {});
   // A string is read only from a STRING annotation.
-  assert.deepEqual(set(CjsShaderAnnotationsUI.toVarEntryUI([ visible, annotation("Group", 3), annotation("UIWidget", true) ])), {});
-  // The effect projection's shape sets boolValue from the raw bits whatever the type (effectProjection.js:52-64).
-  const projected = { name: "SasUiVisible", type: Tr2EffectParameterAnnotation.Type.STRING, boolValue: true, stringValue: "yes" };
-  assert.deepEqual(set(CjsShaderAnnotationsUI.toVarEntryUI([ projected ])), { hidden: true });
+  assert.deepEqual(set(CjsShaderAnnotationsUI.toVarEntryUI({ SasUiVisible: true, Group: 3, UIWidget: true })), {});
   assert.equal(Tr2EffectParameterAnnotation.Type, Tr2EffectParameterAnnotationType, "one declaration of Carbon's Type");
 });
 
