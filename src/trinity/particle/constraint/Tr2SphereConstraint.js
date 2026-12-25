@@ -224,7 +224,8 @@ export class Tr2SphereConstraint extends ITr2GenericParticleConstraint
    * nor enter the swept test still fall through to it, and that control flow
    * is preserved.
    *
-   * @adapted Runs single-threaded against CPU element views, using the shared particle RNG.
+   * @adapted Runs single-threaded, testing each particle in the bound elements' buffers and making views of one that
+   *   reaches the response, using the shared particle RNG.
    * @param {object} arguments_ Arguments for the on-collision emitters.
    * @param {Array<Float32Array>} _buffers Particle data, one array per element; not read, the bound element views are
    *   used.
@@ -246,21 +247,50 @@ export class Tr2SphereConstraint extends ITr2GenericParticleConstraint
     // projection target.
     const radiusCmp = this.radius * this.radius * invert;
     const offset = Tr2SphereConstraint._offset;
+    const center = this.position;
+    const positionElement = this._positionElement, velocityElement = this._velocityElement;
+    const positionBuffer = positionElement.buffer;
     let processed = 0;
     for (let index = 0; index < count; index++)
     {
-      const position = this._view(this._positionElement, index);
-      const velocity = this._velocityElement ? this._view(this._velocityElement, index) : null;
+      const p = positionElement.startOffset + index * positionElement.instanceStride;
       let radius = this.radius;
       if (this._radiusElement)
       {
         const particleRadius = this._dotRadius(index);
         radius += this.invertSphere ? -particleRadius : particleRadius;
       }
-      vec3.subtract(offset, position, this.position);
+      vec3.set(offset, positionBuffer[p] - center[0], positionBuffer[p + 1] - center[1], positionBuffer[p + 2] - center[2]);
       const distanceSquared = vec3.squaredLength(offset);
+      const inside = distanceSquared * invert < radiusCmp;
 
-      if (distanceSquared * invert < radiusCmp)
+      let time = 0;
+      if (!inside && velocityElement)
+      {
+        // Swept segment-vs-sphere test (Tr2SphereConstraint.cpp:179-239).
+        const v = velocityElement.startOffset + index * velocityElement.instanceStride;
+        const velocityBuffer = velocityElement.buffer;
+        const x = velocityBuffer[v], y = velocityBuffer[v + 1], z = velocityBuffer[v + 2];
+        const a = x * x + y * y + z * z;
+        const b = 2 * (x * offset[0] + y * offset[1] + z * offset[2]);
+        const c = distanceSquared - this.radius * this.radius;
+        const determinant = b * b - 4 * a * c;
+        if (determinant < 0 || a === 0)
+        {
+          continue;
+        }
+        const root = Math.sqrt(determinant);
+        time = this.invertSphere ? (-b + root) / (2 * a) : (-b - root) / (2 * a);
+        if (time > dt || time < 0)
+        {
+          continue;
+        }
+      }
+
+      // A responding particle's views stand for Carbon's pointers, so the generators and emitters see every write.
+      const position = this._view(positionElement, index);
+      const velocity = velocityElement ? this._view(velocityElement, index) : null;
+      if (inside)
       {
         // Inside the prohibited space (Tr2SphereConstraint.cpp:142-178).
         if (this.affectPosition)
@@ -277,21 +307,6 @@ export class Tr2SphereConstraint extends ITr2GenericParticleConstraint
       }
       else if (velocity)
       {
-        // Swept segment-vs-sphere test (Tr2SphereConstraint.cpp:179-239).
-        const a = vec3.squaredLength(velocity);
-        const b = 2 * vec3.dot(velocity, offset);
-        const c = distanceSquared - this.radius * this.radius;
-        const determinant = b * b - 4 * a * c;
-        if (determinant < 0 || a === 0)
-        {
-          continue;
-        }
-        const root = Math.sqrt(determinant);
-        const time = this.invertSphere ? (-b + root) / (2 * a) : (-b - root) / (2 * a);
-        if (time > dt || time < 0)
-        {
-          continue;
-        }
         if (this.affectPosition)
         {
           vec3.scaleAndAdd(position, position, velocity, time);

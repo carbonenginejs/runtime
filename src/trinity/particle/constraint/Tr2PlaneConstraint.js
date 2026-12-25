@@ -246,8 +246,9 @@ export class Tr2PlaneConstraint extends ITr2GenericParticleConstraint
   /**
    * Pushes particles that crossed the plane back to its surface, reflects their velocity with elasticity, friction and noise, and fires the generators and on-collision emitters.
    *
-   * @adapted no particle pointers: reads the bound element views, not particles and strides; returns the collision
-   *   count. The reflection noise draws z, y, x, an order C++ leaves unspecified.
+   * @adapted no particle pointers: tests each particle in the bound elements' buffers and makes views of a colliding
+   *   one, in place of particles and strides; returns the collision count. The reflection noise draws z, y, x, an
+   *   order C++ leaves unspecified.
    * @param {object} arguments_ Arguments for the on-collision emitters.
    * @param {Array<Float32Array>} _buffers Particle data, one array per element; not read, the bound element views are
    *   used.
@@ -264,23 +265,31 @@ export class Tr2PlaneConstraint extends ITr2GenericParticleConstraint
       return 0;
     }
     const normal = this._normalizedPlane;
+    const positionElement = this._positionElement, velocityElement = this._velocityElement;
+    const positionBuffer = positionElement.buffer;
     let collisions = 0;
     for (let index = 0; index < count; index++)
     {
-      const position = this._view(this._positionElement, index);
-      const velocity = this._velocityElement ? this._view(this._velocityElement, index) : null;
+      const p = positionElement.startOffset + index * positionElement.instanceStride;
       const radius = this._radiusElement
         ? this._dotRadius(index)
         : 0;
-      const distance = normal[0] * position[0] + normal[1] * position[1]
-        + normal[2] * position[2] + normal[3] - radius;
-      const velocityDot = velocity
-        ? velocity[0] * normal[0] + velocity[1] * normal[1] + velocity[2] * normal[2]
-        : -1;
+      const distance = normal[0] * positionBuffer[p] + normal[1] * positionBuffer[p + 1]
+        + normal[2] * positionBuffer[p + 2] + normal[3] - radius;
+      let velocityDot = -1;
+      if (velocityElement)
+      {
+        const v = velocityElement.startOffset + index * velocityElement.instanceStride;
+        const velocityBuffer = velocityElement.buffer;
+        velocityDot = velocityBuffer[v] * normal[0] + velocityBuffer[v + 1] * normal[1] + velocityBuffer[v + 2] * normal[2];
+      }
       if (!(distance <= 0 && velocityDot < 0))
       {
         continue;
       }
+      // A colliding particle's views stand for Carbon's pointers, so the generators and emitters see every write.
+      const position = this._view(positionElement, index);
+      const velocity = velocityElement ? this._view(velocityElement, index) : null;
       collisions++;
       if (this.affectPosition)
       {

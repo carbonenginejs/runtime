@@ -1737,7 +1737,8 @@ export class Tr2ParticleSystem extends IInitialize
     if (!this._bufferDirty && !this.requiresSorting) return;
     if (!this._vertexBuffer || !this._vertexBuffer.IsValid()) return;
     const context = Tr2RenderContext_GetMainThreadRenderContext();
-    const { mat4_0, vec3_0 } = Tr2ParticleSystem.scratch;
+    const mat4_0 = Tr2ParticleSystem.scratch.mat4_0;
+    const vec3_0 = Tr2ParticleSystem.scratch.vec3_0;
     if (!mat4.invert(mat4_0, this._worldTransform)) mat4_0.fill(NaN);
     vec3.transformMat4(vec3_0, Tr2Renderer.GetViewPosition(), mat4_0);
     if (!this._bufferDirty && vec3.squaredDistance(vec3_0, this._sortingReferencePoint) < 0.001) return;
@@ -1770,7 +1771,8 @@ export class Tr2ParticleSystem extends IInitialize
           for (let index = 0; index < this.aliveCount; index++)
           {
             const offset = this._indexes[index] * stride;
-            data.set(source.subarray(offset, offset + stride), index * stride);
+            const target = index * stride;
+            for (let k = 0; k < stride; k++) data[target + k] = source[offset + k];
           }
         }
         else
