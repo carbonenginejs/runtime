@@ -22,6 +22,18 @@ float3 GetAvatarSpaceAmbient( float3 normal )
     return GetSpaceAmbient( normal, PerObjectPS.AmbientColor.rgb, PerObjectPS.ShLighting, PerFramePS );
 }
 
+// Not in Carbon: the space scene's environment light along the view reflected
+// about a normal, rotated into the scene's probe (EnvMapRotationMat), at the mip a
+// roughness gives over the eight levels GetEnvironmentDiffuse counts. Main already
+// binds the map, so it adds no texture.
+float3 GetAvatarSpaceReflection( float3 normal, float3 view, float roughness )
+{
+    float3 reflected = reflect( -view, normal );
+    float3 direction = mul( float4( reflected, 0.0 ), PerFramePS.EnvMapRotationMat ).xyz;
+    float mip = 7.0 * ( 1.0 - RoughnessToGloss( roughness ) );
+    return EveSpaceSceneEnvMap.SampleLevel( EveSpaceSceneEnvMapSampler, direction, mip ).rgb;
+}
+
 // The whole lit colour times the ambient occlusion, as the quad v5 stage
 // takes it; any glow is added after.
 // Departure: SSAO added.

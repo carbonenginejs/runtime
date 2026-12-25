@@ -133,3 +133,17 @@ test("the update registers CharacterSpaceSceneData on the global store, the hair
     }
     finally { CjsSpaceInterior.characterHairShadowDither = false; }
 });
+
+test("the update registers its reflection scale on the global store as CharacterSpaceReflection", () =>
+{
+    const { interior } = Placed();
+    const value = () => Array.from(Tr2VariableStore.globalStore().FindLocalVariable("CharacterSpaceReflection").GetValue());
+
+    interior.UpdateSyncronous(Context([ 0, 0, 10 ], [ 0, 0, 0 ]));
+    assert.deepEqual(value(), [ 1, 1, 1, 0 ], "skin and garment reflection at full gain by default");
+
+    interior.reflectionScale[0] = 0;
+    interior.reflectionScale[1] = 0.5;
+    interior.UpdateSyncronous(Context([ 0, 0, 10 ], [ 0, 0, 0 ]));
+    assert.deepEqual(value(), [ 0, 0.5, 1, 0 ], "the skin's off, the garment's at half");
+});

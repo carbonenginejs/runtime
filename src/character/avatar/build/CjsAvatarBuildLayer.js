@@ -330,6 +330,12 @@ export class CjsAvatarBuildLayer
     {
         if (!data.consumers.has(consumer)) data.consumers.set(consumer, []);
         for (const effect of effects) data.consumers.get(consumer).push(effect);
+
+        // Ours: on the V5 entries, the group's environment reflection response (the generic's `spaceReflections`).
+        if (data.sceneInputs !== CjsAvatar.SceneInputs.SCENE_INPUTS_V5) return;
+        const row = data.generic.spaceReflections.find(entry => entry.name === consumer);
+        if (row === undefined) return;
+        for (const effect of effects) effect.SetParameter__Vector4("MaterialSpaceReflection", row.value);
     }
 
     /**

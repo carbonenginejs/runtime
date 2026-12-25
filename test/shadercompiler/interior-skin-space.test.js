@@ -91,6 +91,8 @@ const SKIN_STATES = {
  * @property {string[]} techniques The techniques, in order.
  * @property {Object<string, [number, number[], boolean]>} constants The shipped constants by name: dimension,
  *   default and sRGB (all type 0, float).
+ * @property {Object<string, [number, number[], boolean]>} [ours] Our constants, which the shipped effect does not have,
+ *   by name: dimension, default and sRGB; Main's pixel stage reads them, and they carry no annotations.
  * @property {Object<string, Array<[string, boolean|string]>>} annotations The shipped container's per-parameter
  *   annotation table for the constants, in its order: name and value, a boolean for a bool annotation and a string
  *   for a string one.
@@ -114,6 +116,9 @@ const SKIN_STATES = {
  *   srgbLater, one that pass reads after Main; null for an effect with no sRGB constant.
  * @property {string} [srgbLater] A later pass whose pixel stage reads srgbPin and so loses its sRGB flag (CE-285).
  */
+
+// Ours: the two skin entries' environment reflection response (SkinReflection.fxh), which the avatar's build sets.
+const SPACE_REFLECTION = { MaterialSpaceReflection: [ 4, [ 0, 0, 0, 0 ], false ] };
 
 // The shipped constants of the double. MaterialDiffuseColor is the Shadow stage's.
 const DOUBLE_CONSTANTS = {
@@ -146,6 +151,7 @@ const DOUBLE = {
     effect: "/custom/interior/skinnedavatarbrdfsinglepassskin_double.fx",
     techniques: SKIN_TECHNIQUES,
     constants: DOUBLE_CONSTANTS,
+    ours: SPACE_REFLECTION,
     annotations: {
         TransformUV0: [ [ "SasUiDescription", "Transformation data of UV set #0" ], [ "SasUiVisible", true ], [ "UIWidget", "VectorMixed" ] ],
         MaterialSpecularCurve: [ [ "Component1", "Secondary Highlight Specular Power" ], [ "Component2", "Primary Highlight Specular Power" ], [ "Component3", "Secondary Highlight intensity" ], [ "Component4", "Specular power for black" ], [ "Group", "Material" ], [ "SasUiDescription", "( Secondary Highlight Specular Power, Primary Highlight Specular Power, Secondary Highlight intensity, Specular Power Gamma )" ], [ "SasUiVisible", true ], [ "UIWidget", "VectorMixed" ] ],
@@ -218,8 +224,9 @@ const DOUBLE_TRANSPARENT = {
     ...DOUBLE,
     name: "the space transparent skin double",
     effect: "/custom/interior/skinnedavatarbrdfsinglepassskin_double_transparent.fx",
-    // No Depth and no SSSSS: a transparent entry has neither.
+    // No Depth and no SSSSS: a transparent entry has neither. No environment reflection: only the two skin entries add it.
     techniques: [ "Main", "Picking", "Shadow" ],
+    ours: {},
     // Its Main pixel stage binds 16 texture units (the skin's 9 maps, the environment map, the sun shadow map, and the
     // V5 lights' 3 textures and 2 buffers), 15 on WebGL2 without the ray-traced mask. No SSAO map: a transparent entry
     // applies none.
@@ -264,6 +271,7 @@ const SINGLE = {
     techniques: SKIN_TECHNIQUES,
     // Main lights no specular, so it binds 16 textures and WebGL2 compiles the whole effect.
     constants: SINGLE_CONSTANTS,
+    ours: SPACE_REFLECTION,
     annotations: {
         TransformUV0: [ [ "SasUiDescription", "Transformation data of UV set #0" ], [ "SasUiVisible", true ], [ "UIWidget", "VectorMixed" ] ],
         MaterialCutoutColor: [ [ "Group", "Material" ], [ "SasUiDescription", "The diffuse alpha fade out color" ], [ "SasUiVisible", true ], [ "UIWidget", "Color" ] ],
@@ -1114,12 +1122,15 @@ for (const table of [ localCaster(DOUBLE), DOUBLE_TRANSPARENT, localCaster(SINGL
 
     const webgpu = readBack(compile(effect, Platform.PLATFORM_WEBGPU, TARGETS[0][2], 5).bytes, effect);
     const count = Object.keys(table.constants).length;
+    const ours = table.ours ?? {};
+    const ourNames = Object.keys(ours);
+    const oursTitle = ourNames.length > 0 ? `, and our ${listed(ourNames)}` : "";
 
     // The sRGB flag is the first stage's that reads a constant; a later stage's is false (Carbon known defect CE-285),
     // as the shipped glass container has GlassTransparencyColor. Picking's objectId and areaId are not autoregistered,
     // as shipped, and not material; SPACE_PICKING's test checks them.
     const picking = new Set(SPACE_PICKING.constants.map(([ constantName ]) => constantName));
-    test(`${name}: the material constants are the shipped ${count}, with the shipped types, defaults and sRGB flags`, () =>
+    test(`${name}: the material constants are the shipped ${count}${oursTitle}, with the shipped types, defaults and sRGB flags`, () =>
     {
         const seen = new Map();
         for (const technique of webgpu.description.techniques)
@@ -1131,15 +1142,15 @@ for (const table of [ localCaster(DOUBLE), DOUBLE_TRANSPARENT, localCaster(SINGL
                     for (const constant of stage.constants.filter(c => !c.isAutoregister && c.name !== "CharacterSpaceSceneData" && !(technique.name === "Picking" && picking.has(c.name))))
                     {
                         const found = [ constant.type, constant.dimension, defaultOf(stage, constant), constant.isSRGB ];
-                        const [ dimension, value, srgb ] = table.constants[constant.name] ?? [ "not shipped" ];
+                        const [ dimension, value, srgb ] = table.constants[constant.name] ?? ours[constant.name] ?? [ "not shipped" ];
                         assert.deepEqual(found, [ 0, dimension, value, srgb && !seen.has(constant.name) ], `${technique.name} ${constant.name}`);
                         if (!seen.has(constant.name)) seen.set(constant.name, found);
                     }
                 }
             }
         }
-        assert.deepEqual([ ...seen.keys() ].sort(), Object.keys(table.constants).sort());
-        assert.equal(seen.size, count);
+        assert.deepEqual([ ...seen.keys() ].sort(), [ ...Object.keys(table.constants), ...ourNames ].sort());
+        assert.equal(seen.size, count + ourNames.length);
     });
 
     test(`${name}: each material constant carries the shipped annotations, by name, type and value`, () =>
@@ -1154,10 +1165,10 @@ for (const table of [ localCaster(DOUBLE), DOUBLE_TRANSPARENT, localCaster(SINGL
         }
     });
 
-    test(`${name}: ${table.stageConstants.main}`, () =>
+    test(`${name}: ${table.stageConstants.main}${ourNames.length > 0 ? `; Main also reads our ${listed(ourNames)}` : ""}`, () =>
     {
         const names = stage => stage.constants.filter(c => !c.isAutoregister && c.name !== "CharacterSpaceSceneData").map(c => c.name).sort();
-        assert.deepEqual(names(webgpu.stage("Main", 1)), [ ...table.stageConstants.mainNames ].sort());
+        assert.deepEqual(names(webgpu.stage("Main", 1)), [ ...table.stageConstants.mainNames, ...ourNames ].sort());
         for (const [ pass, expected ] of Object.entries(table.stageConstants.passNames)) assert.deepEqual(names(webgpu.stage(pass, 1)), [ ...expected ].sort(), pass);
         if (table.techniques.includes("Shadow")) assert.deepEqual(names(webgpu.stage("Shadow", 1)), table.stageConstants.shadowNames);
         for (const pass of webgpu.passes.filter(p => passOf(p)[0] === "Main")) assert.deepEqual(names(webgpu.stage(pass, 0)), [ "TransformUV0" ], pass);

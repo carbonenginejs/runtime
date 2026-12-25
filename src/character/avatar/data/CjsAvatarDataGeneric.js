@@ -158,6 +158,7 @@ import { CjsAvatarDataEffectSetup } from "./CjsAvatarDataEffectSetup.js";
         [ meta.ATTR, "garmentEffects", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "swapEffectSetups", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "v5Effects", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "spaceReflections", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "eyeRegion", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "beardSourceBatches", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "beardAreaName", meta.READWRITE | meta.PERSIST ],
@@ -769,6 +770,16 @@ export class CjsAvatarDataGeneric extends IRoot
      */
     @type.list("CjsAvatarDataSceneEffect")
     v5Effects = new BlueList();
+
+    /**
+     * The environment reflection response each consumer group's effects take on the V5 entries
+     * (`CjsAvatarBuildLayer.addConsumers`), keyed by group (`name`): the skin entries' `MaterialSpaceReflection`, the
+     * garment weight, the roughness at full and at zero gloss, and the reflectance at normal incidence. A group no row
+     * keys takes none, and adds no reflection.
+     * @type {CjsDataVector4[]}
+     */
+    @type.list("CjsDataVector4")
+    spaceReflections = new BlueList();
 
     /** The output region whose foundation maps are the eye meshes' own: the base of the composed eyes. */
     @type.string

@@ -40,6 +40,7 @@ CharacterObjectDataPS PerObjectPS;
 #include "DynamicLightShadowCaster.fxh"
 #include "SkinPicking.fxh"
 #include "AvatarSpaceEntry.fxh"
+#include "SkinReflection.fxh"
 #include "SkinDepth.fxh"
 #include "SkinDoubleShadow.fxh"
 
@@ -52,7 +53,6 @@ CharacterObjectDataPS PerObjectPS;
 // glow. With GetSkinDoubleSpaceSpecular's it is the light the shipped skin returns.
 float3 GetSkinDoubleSpaceDiffuse( SkinDoubleSurface surface, float3 worldPosition, float2 vpos )
 {
-    // Skin gets no environment reflection.
     float3 ambient = GetAvatarSpaceAmbient( surface.normal );
     float3 diffuse = surface.albedo * ambient;
 
@@ -73,6 +73,9 @@ float3 GetSkinDoubleSpaceDiffuse( SkinDoubleSurface surface, float3 worldPositio
         }
     }
 
+    // Departure: the environment reflection (SkinReflection.fxh), with Main's colour: the SSSSS pass binds no
+    // environment map (WebGL2's 16 units), so where the scene scatters skin it is blurred with the diffuse.
+    diffuse += GetSkinReflection( surface.normal, surface.viewDirection, surface.specularColor, surface.gloss );
     diffuse = ApplyAvatarSpaceOcclusion( diffuse, vpos );
     return ApplyMaterialGlow( diffuse, surface.glow );
 }

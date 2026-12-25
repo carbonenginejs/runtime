@@ -192,6 +192,17 @@ function Areas(avatar)
 }
 
 /**
+ * The MaterialSpaceReflection value an area's effect takes, or null when it has none.
+ * @param {object} area The area.
+ * @returns {Float32Array|null}
+ */
+function Reflection(area)
+{
+    const parameter = area.effect.FindParameterByName("MaterialSpaceReflection");
+    return parameter === null ? null : parameter.value;
+}
+
+/**
  * The female in hair_braidedbun_02, whose main hair mesh draws in the transparent list (hair-area-batches-build.test.js),
  * loaded through a controller, its first doll good and composed (part-failure.test.js's order).
  * @param {import("node:test").TestContext} t The test.
@@ -300,6 +311,20 @@ test("in the interior an avatar's areas are built on their V5 entries, transpare
     assert.equal(v5.filter(({ path }) => path.endsWith("/skinnedavatarbrdfsinglepassskin_double_transparent.fx")).length, lashes.length,
         "the double skin's transparent-list areas take the transparent entry");
 
+    // On the V5 entries each consumer group the generic's spaceReflections key takes its row as MaterialSpaceReflection;
+    // the shipped effects take none.
+    const reflections = data.generic.spaceReflections.map(entry => Array.from(entry.value));
+    assert.equal(shipped.filter(({ area }) => Reflection(area) !== null).length, 0, "the shipped effects take no reflection row");
+    const reflecting = v5.filter(({ area }) => Reflection(area) !== null);
+    for (let i = 0; i < reflecting.length; i++)
+    {
+        const value = Reflection(reflecting[i].area);
+        assert.ok(reflections.some(entry => entry.every((x, j) => Math.fround(x) === value[j])), `${reflecting[i].path} takes a row's value`);
+    }
+    const skinRow = Array.from(data.generic.spaceReflections.find(entry => entry.name === "headSkinMeshes").value);
+    assert.ok(reflecting.some(({ path, area }) => /\/cjs\/interior\/skinnedavatarbrdfsinglepassskin_(single|double)\.fx$/.test(path)
+        && Reflection(area).every((x, j) => x === Math.fround(skinRow[j]))), "a skin entry's area takes the skin row");
+
     // The hair's transparent areas take a V5 hair entry, whose Depth technique puts them in the renderable's depth list
     // (space-interior-depth.test.js), once the entry has loaded.
     const hair = v5.filter(({ path, transparent }) => transparent && /\/cjs\/interior\/skinnedavatarhair[^/]*\.fx$/.test(path));
@@ -320,6 +345,7 @@ test("in the interior an avatar's areas are built on their V5 entries, transpare
     assert.equal(avatar.sceneInputs, CjsAvatar.SceneInputs.SCENE_INPUTS_INTERIOR);
     frame = await DriveAvatar(gpu, avatar, facing, frame);
     assert.deepEqual(Areas(avatar).map(({ path }) => path), shipped.map(({ path }) => path), "back on the shipped effects");
+    assert.equal(Areas(avatar).filter(({ area }) => Reflection(area) !== null).length, 0, "and on no reflection row");
 
     // In Carbon's interior scene, which hands nothing, it keeps them and builds nothing.
     const room = new Tr2InteriorScene();

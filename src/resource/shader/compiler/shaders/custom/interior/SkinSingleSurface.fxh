@@ -39,6 +39,8 @@ struct SkinSingleSurface
     float3 albedo;
     // The specular colour: SpecularMap less the cutout, times MaterialSpecularColor's blue.
     float3 specularColor;
+    // The gloss, from SpecularMap.a; the environment reflection reads it (SkinReflection.fxh).
+    float gloss;
     // The shading normal.
     float3 normal;
     // A second normal, the geometric normal counted twice; only the wrap uses it.
@@ -76,6 +78,7 @@ SkinSingleSurface GetSkinSingleSurface( float4 texCoord, float3 normal, float3 t
     // The shipped stage reads only MaterialSpecularColor's blue component, as the specular strength.
     surface.specularColor = ( 1.0 - cutout ) * specularMap.rgb * MaterialSpecularColor.z;
     float gloss = GetMaterialGloss( specularMap.a );
+    surface.gloss = gloss;
     surface.beckmannV = 0.75 * ( 1.0 - gloss );
     surface.glow = GetMaterialGlow( specularMap.a );
 

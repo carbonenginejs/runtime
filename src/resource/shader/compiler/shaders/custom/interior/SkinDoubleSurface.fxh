@@ -52,6 +52,8 @@ struct SkinDoubleSurface
     float3 albedo;
     // The specular colour: the material's, times SpecularMap, less the cutout.
     float3 specularColor;
+    // The gloss, from SpecularMap.a; the environment reflection reads it (SkinReflection.fxh).
+    float gloss;
     // The shading normal.
     float3 normal;
     // A second normal, the geometric normal counted twice; only the wrap uses it.
@@ -110,6 +112,7 @@ SkinDoubleSurface GetSkinDoubleSurface( float4 texCoord, float3 normal, float3 t
     float4 specularMap = SpecularMap.Sample( GlowMapSampler, texCoord.xy );
     surface.specularColor = materialSpecular * ( ( 1.0 - cutout ) * specularMap.rgb );
     float gloss = GetMaterialGloss( specularMap.a );
+    surface.gloss = gloss;
     surface.glow = GetMaterialGlow( specularMap.a );
 
     if( m < 0.5 )

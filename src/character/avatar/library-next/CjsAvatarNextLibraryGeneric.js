@@ -77,6 +77,7 @@ import { CjsDataString } from "../../../global/data/CjsDataString.js";
         [ meta.ATTR, "materialOperation", meta.READ ],
         [ meta.ATTR, "swapEffectSetups", meta.READ ],
         [ meta.ATTR, "v5Effects", meta.READ ],
+        [ meta.ATTR, "spaceReflections", meta.READ ],
         [ meta.ATTR, "morphNameSuffix", meta.READ ],
         [ meta.ATTR, "additiveBlendMode", meta.READ ],
         [ meta.ATTR, "animationLayers", meta.READ ],
@@ -4029,6 +4030,44 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
             "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarhair_detailed_dxt5n.fx"
         }
     ].map(value => BeClasses.graph.ClassFrom(CjsAvatarDataSceneEffect, value));
+
+    /**
+     * The environment reflection response each consumer group's effects take on the V5 entries
+     * (`CjsAvatarBuildLayer.addConsumers`), keyed by group (`name`): the skin entries' `MaterialSpaceReflection`, the
+     * garment weight, the roughness at full and at zero gloss, and the reflectance at normal incidence. A group no row
+     * keys takes none, and adds no reflection.
+     * @type {CjsDataVector4[]}
+     */
+    @type.list("CjsDataVector4")
+    spaceReflections = [
+        {
+            "name": "headSkinMeshes",
+            "value": [
+                0,
+                0.12,
+                0.52,
+                0.028
+            ]
+        },
+        {
+            "name": "bodyCarriers",
+            "value": [
+                0,
+                0.12,
+                0.52,
+                0.028
+            ]
+        },
+        {
+            "name": "garment",
+            "value": [
+                1,
+                0.035,
+                0.34,
+                0.065
+            ]
+        }
+    ].map(value => CjsDataVector4.from(value));
 
     /** The pattern a morph target's name loses to give the name it is weighted by (`fatShape2` is `fatShape`). */
     @type.string
