@@ -358,7 +358,7 @@ export class Tr2InteriorPlaceable extends IRoot
    *
    * @implemented
    * @param {number} time Blue time in ticks.
-   * @param {CjsCharacterClothScene|null} _clothScene The cloth scene; unused, as in Carbon.
+   * @param {object|null} _clothScene The cloth scene; unused, as in Carbon.
    * @returns {void}
    * @carbon
    */
@@ -827,7 +827,7 @@ export class Tr2InteriorPlaceable extends IRoot
    * Carbon AddToScene (cpp:65-75): refuses until the placeable has a box, then works out its volume.
    *
    * @implemented
-   * @param {CjsCharacterClothScene|null} _clothScene The cloth scene; unused, as in Carbon.
+   * @param {object|null} _clothScene The cloth scene; unused, as in Carbon.
    * @returns {boolean} Whether the placeable joined.
    * @carbon
    */

@@ -43,7 +43,7 @@ export class ITr2InteriorDynamic extends ITr2Interior
    *
    * @abstract
    * @param {number} time Blue time in ticks.
-   * @param {CjsCharacterClothScene|null} clothScene The interior scene's cloth scene, or null.
+   * @param {object|null} clothScene The interior scene's cloth scene, or null.
    * @returns {void}
    * @carbon
    */
@@ -54,7 +54,7 @@ export class ITr2InteriorDynamic extends ITr2Interior
    * Adds the dynamic to the scene, its garments to the cloth scene, reporting readiness.
    *
    * @abstract
-   * @param {CjsCharacterClothScene|null} clothScene The interior scene's cloth scene, or null.
+   * @param {object|null} clothScene The interior scene's cloth scene, or null.
    * @returns {boolean} Whether the dynamic was ready and was added.
    * @carbon
    */

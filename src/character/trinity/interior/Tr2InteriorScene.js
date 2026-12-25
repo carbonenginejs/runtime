@@ -8,7 +8,6 @@ import { ITr2MultiPassScene } from "../../../trinity/core/ITr2MultiPassScene.js"
 import { ITr2Scene } from "../../../trinity/core/ITr2Scene.js";
 import { BlueList, BlueClasses, IListNotify } from "#blue";
 import { BLUELISTEVENT } from "#consts/blue";
-import { CjsCharacterClothScene } from "../../cloth/CjsCharacterClothScene.js";
 import { ITr2InteriorDynamic } from "./ITr2InteriorDynamic.js";
 import { ITr2InteriorLight } from "./ITr2InteriorLight.js";
 import { VisualizeMethod, VisibilityQueryType, Tr2InteriorBatchGroup } from "../../generated/interior/enums.js";
@@ -160,12 +159,14 @@ export class Tr2InteriorScene extends IInitialize
   }
   /**
    * m_apexScene (Tr2ApexScenePtr) [READWRITE], exposed as `apexScene` until APEX was removed: the scene's cloth
-   * simulation, which each dynamic is handed as it enters and at each update. Made with the scene, as Carbon's
-   * constructor makes it (Interior/Tr2InteriorScene.cpp:174-178, _Blue.cpp:545-552 at trinity dbc510a98~1); current
-   * Carbon keeps the member and never fills it (Tr2InteriorScene.h:211).
+   * simulation, which each dynamic is handed as it enters and at each update (_Blue.cpp:545-552 at trinity
+   * dbc510a98~1). Current Carbon keeps the member and never fills it (Tr2InteriorScene.h:211), so it is null unless a
+   * host sets one.
+   *
+   * @adapted typed as any object, as there is no cloth scene class in runtime
    */
-  @type.object.ref("CjsCharacterClothScene")
-  clothScene = new CjsCharacterClothScene();
+  @type.object.ref("IRoot")
+  clothScene = null;
 
   // Carbon m_dynamicsPendingLoad retains dynamics awaiting AddToScene success.
   /** @carbon */
@@ -989,10 +990,6 @@ export class Tr2InteriorScene extends IInitialize
     {
       if (simTime === this._lastUpdateTime) return;
 
-      // Interior/Tr2InteriorScene.cpp:301-305 at trinity dbc510a98~1: a scene whose cloth scene was taken away makes
-      // another.
-      if (this.clothScene === null) this.clothScene = new CjsCharacterClothScene();
-
       this._lastUpdateTime = simTime;
 
       const vec3_0 = Tr2InteriorScene.scratch.vec3_0;
@@ -1043,8 +1040,8 @@ export class Tr2InteriorScene extends IInitialize
       for (let i = 0; i < this.lights.length; i++) this.lights[i].Update(simTime);
       TelemetryZone.end(lightsZone);
 
-      // Interior/Tr2InteriorScene.cpp:395-398 at trinity dbc510a98~1: the cloth scene steps after the dynamics.
-      this.clothScene.PostUpdate(simTime);
+      // Interior/Tr2InteriorScene.cpp:395-398 at trinity dbc510a98~1: a cloth scene steps after the dynamics.
+      if (this.clothScene !== null) this.clothScene.PostUpdate(simTime);
     }
     finally
     {

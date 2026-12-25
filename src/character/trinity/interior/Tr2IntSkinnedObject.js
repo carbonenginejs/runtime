@@ -449,7 +449,7 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    *
    * @implemented
    * @param {number} time Blue time in ticks.
-   * @param {CjsCharacterClothScene|null} clothScene The interior scene's cloth scene, or null.
+   * @param {object|null} clothScene The interior scene's cloth scene, or null.
    * @returns {void}
    * @carbon
    */
@@ -682,7 +682,7 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    * Carbon: Tr2IntSkinnedObject::AddToApexScene (trinity/trinity/Interior/Tr2IntSkinnedObject.cpp:167-173)
    *
    * @implemented
-   * @param {CjsCharacterClothScene|null} clothScene The cloth scene.
+   * @param {object|null} clothScene The cloth scene.
    * @returns {void}
    * @carbon
    */
@@ -739,7 +739,7 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    * Requires available bounds before adding the object to the physics scene.
    *
    * @implemented
-   * @param {CjsCharacterClothScene|null} clothScene The interior scene's cloth scene.
+   * @param {object|null} clothScene The interior scene's cloth scene.
    * @returns {boolean} Whether the object was ready to enter the scene.
    * @carbon
    */

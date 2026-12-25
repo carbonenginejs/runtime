@@ -18,7 +18,6 @@ import { TriGrannyRes } from "../trinity/resources/geometry/granny/TriGrannyRes.
 import { Tr2GrannyStateRes } from "../trinity/resources/geometry/granny/Tr2GrannyStateRes.js";
 import { Tr2SHProbeRes } from "../character/trinity/interior/Tr2SHProbeRes.js";
 import { Tr2ClothingRes } from "../character/trinity/resources/Tr2ClothingRes.js";
-import { CjsCharacterClothConstructor } from "../character/cloth/CjsCharacterClothConstructor.js";
 import { BCN_CALLBACK_MODULES } from "#resource/codecs/bcn";
 import { IMAGE_DECODE_CALLBACK_MODULES } from "#resource/imageio/decode-callbacks";
 import { EFFECT_TRANSLATE_CALLBACK_MODULES } from "#resource/shader/effect-translate-job";
@@ -73,10 +72,9 @@ export const DefaultConfiguration = {
     // cell's SH probes; the resource's load calls the .shp reader itself.
     shp: Tr2SHProbeRes,
 
-    // A garment's cloth document, a .json file requested with "cloth" as Carbon's actor requested its APEX asset
-    // (Apex/Tr2ClothingActor.cpp:72; Tr2ClothingRes_Blue.cpp:16 registered apbcloth, at trinity dbc510a98~1). The
-    // resource's load calls the cloth reader itself.
-    jsoncloth: Tr2ClothingRes
+    // Carbon: Tr2ClothingRes_Blue.cpp:16 at trinity dbc510a98~1, apbcloth: a garment's APEX asset, requested with
+    // "cloth" (Apex/Tr2ClothingActor.cpp:72). Without APEX it never loads.
+    apbcloth: Tr2ClothingRes
   },
 
   objectLoaders: {},
@@ -89,9 +87,7 @@ export const DefaultConfiguration = {
     color: SolidColorTextureConstructor,
     texturearray: CjsTextureArrayConstructor,
     texturepack: CjsTexturePackConstructor,
-    mesh: CjsMeshConstructor,
-    // dynamic:/cloth/<mesh>/<source .gr2>: a garment's cloth data built in the browser.
-    cloth: CjsCharacterClothConstructor
+    mesh: CjsMeshConstructor
   },
 
   imageHandlers: {

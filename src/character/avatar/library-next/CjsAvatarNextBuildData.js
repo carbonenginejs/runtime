@@ -8,7 +8,6 @@ import { CjsAvatarModelData } from "../CjsAvatarModelData.js";
 import { CjsAvatarNextLibraryBuilder } from "./CjsAvatarNextLibraryBuilder.js";
 import { CjsAvatarFactory } from "../CjsAvatarFactory.js";
 import { CjsAvatar } from "../CjsAvatar.js";
-import { normalizeResPath } from "#utils/path";
 import { CjsCharacterTextureRoles } from "../data/CjsCharacterTextureRoles.js";
 import { blue } from "#blue";
 import { TriBatchType } from "#consts/graphics";
@@ -112,7 +111,6 @@ export class CjsAvatarNextBuildData
             }),
             morphTarget: item.morphTarget.toLowerCase(), defaultMorphs: sex.defaultMorphs.map(row => ({name: row.name.toLowerCase(), value: Math.fround(row.value)})),
             morphCorrections: CjsAvatarModelData.morphCorrections(generic),
-            cloth: Object.fromEntries(generic.cloth.map(row => [ normalizeResPath(row.model), row.mesh ])),
             lashes: await CjsAvatarNextBuildData._lashes(library, owner, eyelashName), consumers: new Map() };
         return { data, options: prepared.data.options, archetypeResPath: sex.root + part.option, ruleInputs: prepared.data };
     }

@@ -881,7 +881,7 @@ export class Tr2SkinnedObject extends IRoot
    *
    * @implemented
    * @param {number} time Blue time in ticks.
-   * @param {CjsCharacterClothScene|null} clothScene The interior scene's cloth scene, handed to the bones' update; null
+   * @param {object|null} clothScene The interior scene's cloth scene, handed to the bones' update; null
    *   where the holder has none.
    * @returns {void}
    * @carbon
@@ -926,7 +926,7 @@ export class Tr2SkinnedObject extends IRoot
    *   compares the pointer (cpp:196-201), and the mapping is rebuilt only when the rig changes, the count changes or
    *   binding it again changes it.
    * @param {number} [time=0] Blue time in ticks.
-   * @param {CjsCharacterClothScene|null} [clothScene=null] The cloth scene a garment not in one enters.
+   * @param {object|null} [clothScene=null] The cloth scene a garment not in one enters.
    * @carbon
    */
   UpdateBones(time = 0, clothScene = null)

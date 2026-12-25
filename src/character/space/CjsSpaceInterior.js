@@ -23,7 +23,6 @@ import { Tr2VariableStore } from "../../trinity/core/variable/Tr2VariableStore.j
 import { TriVariableContentType } from "../../trinity/generated/trinityCore/enums.js";
 import { ITr2InteriorDynamic } from "../trinity/interior/ITr2InteriorDynamic.js";
 import { CjsAvatar } from "../avatar/CjsAvatar.js";
-import { CjsCharacterClothScene } from "../cloth/CjsCharacterClothScene.js";
 import { CjsSpaceInteriorCell } from "./CjsSpaceInteriorCell.js";
 import { CjsSpaceInteriorDynamicRenderable } from "./CjsSpaceInteriorDynamicRenderable.js";
 
@@ -64,11 +63,9 @@ import { CjsSpaceInteriorDynamicRenderable } from "./CjsSpaceInteriorDynamicRend
  * dynamic, and unregisters it when it leaves and when it removes the dynamic (EveSwarm.cpp:912-924, :946-963,
  * :1000-1030). `sunScale` keeps the sun's light from its characters; `castShadow` keeps their shadows.
  *
- * It holds one cloth scene (`CjsCharacterClothScene`), made with it as `Tr2InteriorScene` makes its own
- * (Interior/Tr2InteriorScene.cpp:174-178 at trinity dbc510a98~1): a dynamic is handed it as it enters
- * (`AddToScene`, retried each update while the dynamic is not ready) and at each post-physics update, so its garments
- * (`clothMeshes`) join it, and it steps them after the dynamics' updates; each dynamic's renderable draws them. An
- * interior with no garments steps nothing.
+ * It holds a cloth scene as `Tr2InteriorScene` does, null unless a host sets one, as current Carbon's is: a dynamic is
+ * handed it as it enters (`AddToScene`, retried each update while the dynamic is not ready) and at each post-physics
+ * update, and a scene set steps after the dynamics' updates.
  *
  * Its effect children (`effectChildren`: the quads, glows, badges and other effects a room shows) take the same parent
  * part as its cells, as `EveSpaceObject2` gives its effect children: owner and registry with the list
@@ -273,11 +270,11 @@ export class CjsSpaceInterior extends IEveSpaceObject2
   renderables = new BlueList();
 
   /**
-   * The cloth simulation of its dynamics' garments, as `Tr2InteriorScene::m_apexScene` (Tr2InteriorScene.h:211), made
-   * with the interior as Carbon's constructor made that one (Interior/Tr2InteriorScene.cpp:174-178 at trinity
-   * dbc510a98~1). Runtime-only.
+   * The cloth simulation of its dynamics' garments, as `Tr2InteriorScene::m_apexScene` (Tr2InteriorScene.h:211): null
+   * unless a host sets one, as current Carbon never fills that member. Runtime-only.
+   * @type {object|null}
    */
-  clothScene = new CjsCharacterClothScene();
+  clothScene = null;
 
   /** The dynamics whose `AddToScene` has not yet succeeded, as `Tr2InteriorScene::m_dynamicsPendingLoad`. */
   _dynamicsPendingLoad = [];
@@ -540,7 +537,7 @@ export class CjsSpaceInterior extends IEveSpaceObject2
    * Updates the dynamics in the Incarna `Tr2InteriorScene::Update`'s order (Interior/Tr2InteriorScene.cpp: 309-442 at
    * trinity 24d033fa~1): the dynamics still waiting retry `AddToScene` (Tr2InteriorScene.cpp:430-447), then every
    * dynamic's pre-physics update (:402-410 at 24d033fa~1), then every dynamic's post-physics update (:418-427), handed
-   * the cloth scene, which then steps their garments, as at trinity dbc510a98~1 (Interior/Tr2InteriorScene.cpp:395-398);
+   * the cloth scene, which then steps their garments when a host has set one, as at trinity dbc510a98~1 (Interior/Tr2InteriorScene.cpp:395-398);
    * then its cells' and its effect children's synchronous pass, as `EveSpaceObject2::UpdateSyncronous` runs its effect
    * children's with params naming itself the space object parent (EveSpaceObject2.cpp:582-601). The time is the update context's, as
    * `EveTransform::UpdateAsyncronous` takes it (EveTransform.cpp:118).
@@ -605,7 +602,7 @@ export class CjsSpaceInterior extends IEveSpaceObject2
 
     for (let i = 0; i < dynamics.length; i++) dynamics[i].PrePhysicsUpdate(simTime);
     for (let i = 0; i < dynamics.length; i++) dynamics[i].PostPhysicsUpdate(simTime, this.clothScene);
-    this.clothScene.PostUpdate(simTime);
+    if (this.clothScene !== null) this.clothScene.PostUpdate(simTime);
 
     const params = this._syncParams.Copy(CjsSpaceInterior._freshParams);
     params.spaceObjectParent = this;

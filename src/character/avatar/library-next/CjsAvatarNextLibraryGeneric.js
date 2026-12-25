@@ -33,7 +33,6 @@ import "../data/CjsAvatarDataSectionNode.js";
 import "../data/CjsAvatarDataSectionField.js";
 import { CjsAvatarDataEffectSetup } from "../data/CjsAvatarDataEffectSetup.js";
 import { CjsAvatarDataSceneEffect } from "../data/CjsAvatarDataSceneEffect.js";
-import "../data/CjsCharacterDataCloth.js";
 import { CjsCharacterDataCategory } from "../data/CjsCharacterDataCategory.js";
 import { CjsCharacterDataSourceType } from "../data/CjsCharacterDataSourceType.js";
 import { CjsCharacterDataSourceRow } from "../data/CjsCharacterDataSourceRow.js";
@@ -135,7 +134,6 @@ import { CjsDataString } from "../../../global/data/CjsDataString.js";
         [ meta.ATTR, "meshCopyPositionScale", meta.READ ],
         [ meta.ATTR, "meshReplaceShare", meta.READ ],
         [ meta.ATTR, "morphCorrections", meta.READ ],
-        [ meta.ATTR, "cloth", meta.READ ],
         [ meta.ATTR, "sourceRoots", meta.READ ],
         [ meta.ATTR, "sourceExcludes", meta.READ ],
         [ meta.ATTR, "sourceTypes", meta.READ ],
@@ -278,9 +276,6 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
             partTypes: [ "beard" ],
             partEffects: true,
             reads: [ Object.assign(new CjsDataString(), { name: "", value: "foundation.supportBindings" }) ]
-        }),
-        Object.assign(new CjsAvatarNextDataBuildStep(), {
-            buildClass: "CjsAvatarBuildCloth"
         }),
         Object.assign(new CjsAvatarNextDataBuildStep(), {
             buildClass: "CjsAvatarBuildMorph"
@@ -5484,13 +5479,6 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
             ]
         }
     ].map(value => BeClasses.graph.ClassFrom(CjsCharacterDataMorphCorrection, value));
-
-    /**
-     * The garments simulated as cloth, one per `model`: the garment's model and its cloth mesh. Empty by default.
-     * @type {CjsCharacterDataCloth[]}
-     */
-    @type.list("CjsCharacterDataCloth")
-    cloth = [];
 
     /** The `res:` roots the library indexes (`res:/graphics/character/`). */
     @type.string.array()
