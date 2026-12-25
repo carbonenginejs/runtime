@@ -470,16 +470,16 @@ export class Tr2MeshBase extends IListNotify
    */
   _AdjustBounds(min, max)
   {
-    const adjustment = Tr2MeshBase.scratch.adjustment_0;
-    adjustment.maxLocalScale = this.maxVertexScale;
-    adjustment.maxLocalDisplacement = this.maxVertexDisplacement;
-    adjustment.rotatesVertices = this.rotatesVertices;
+    const adjustment_0 = Tr2MeshBase.scratch.adjustment_0;
+    adjustment_0.maxLocalScale = this.maxVertexScale;
+    adjustment_0.maxLocalDisplacement = this.maxVertexDisplacement;
+    adjustment_0.rotatesVertices = this.rotatesVertices;
 
-    const box = Tr2MeshBase.scratch.box3_0;
-    box3.set(box, min[0], min[1], min[2], max[0], max[1], max[2]);
-    adjustment.AdjustBounds(box, box);
-    vec3.set(min, box[0], box[1], box[2]);
-    vec3.set(max, box[3], box[4], box[5]);
+    const box3_0 = Tr2MeshBase.scratch.box3_0;
+    box3.set(box3_0, min[0], min[1], min[2], max[0], max[1], max[2]);
+    adjustment_0.AdjustBounds(box3_0, box3_0);
+    vec3.set(min, box3_0[0], box3_0[1], box3_0[2]);
+    vec3.set(max, box3_0[3], box3_0[4], box3_0[5]);
   }
 
   /**
