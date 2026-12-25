@@ -756,12 +756,11 @@ test("Carbon bounding-box providers publish local, world, mesh, and planet bound
 
   const mesh = new Tr2Mesh();
   mesh.SetGeometryRes(createGeometry());
-  mesh.maxVertexScale = 2;
-  mesh.maxVertexDisplacement = 1;
+  mesh.SetMaterialBoundsAdjustment({ maxLocalScale: 2, maxLocalDisplacement: 1, rotatesVertices: false });
   assert.equal(mesh.GetBoundingBox(min, max), true);
   assertVectorClose(min, [ -3, -3, -3 ], "adjusted mesh minimum");
   assertVectorClose(max, [ 3, 3, 3 ], "adjusted mesh maximum");
-  mesh.rotatesVertices = true;
+  mesh.SetMaterialBoundsAdjustment({ maxLocalScale: 2, maxLocalDisplacement: 1, rotatesVertices: true });
   assert.equal(mesh.GetBoundingBox(min, max), true);
   const rotatedRadius = Math.sqrt(27);
   assertVectorClose(min, [ -rotatedRadius, -rotatedRadius, -rotatedRadius ], "rotating mesh minimum");

@@ -23,6 +23,8 @@ function createMesh()
       return true;
     }
   });
+  // The geometry has arrived, so the box is cached as Tr2Mesh.RebuildCachedData caches it.
+  mesh.CacheBounds();
   return mesh;
 }
 

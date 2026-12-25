@@ -211,8 +211,10 @@ test("strict model bounds require all meshes, while the public local-space query
   assert.equal(model.GetBoundingBox(min, max), true); assert.deepEqual([...min], [-10, -1, -1]);
   pending.SetMeshResPath("");
   pending.SetGeometryRes(null);
-  assert.equal(model.GetBoundingBox(min, max), false);
-  assert.deepEqual(model.GetBoundingBoxInLocalSpace().map(v => [...v]), [[4, -1, -1], [6, 1, 1]]);
+  // Carbon keeps a mesh's cached box when its geometry is unset: SetGeometryRes does not re-cache (Tr2Mesh.cpp:60-74),
+  // and GetBounds answers m_cachedBounds (Tr2MeshBase.cpp:276).
+  assert.equal(model.GetBoundingBox(min, max), true); assert.deepEqual([...min], [-10, -1, -1]);
+  assert.deepEqual(model.GetBoundingBoxInLocalSpace().map(v => [...v])[0], [-10, -1, -1]);
   assert.equal(model.GetNumOfMeshes(), 2); assert.equal(model.GetMesh(0), ready); assert.equal(model.GetMeshes(), model.meshes);
   assert.equal(manager.requests.length, 1);
   assert.throws(() => new Tr2Model().GetBoundingBoxInLocalSpace(), /No meshes/);

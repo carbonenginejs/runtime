@@ -7,6 +7,8 @@ import { Tr2MeshArea } from "./Tr2MeshArea.js";
 import { BLUELISTEVENT } from "#consts/blue";
 import { BlueList, IListNotify } from "#blue";
 import { vec3 } from "#math/vec3";
+import { box3 } from "#math/box3";
+import { Tr2MaterialBoundsAdjustment } from "../../utilities/Tr2MaterialBoundsAdjustment.js";
 import { type } from "#schema";
 import { TriGeometryRes } from "#trinity/resources/geometry";
 import { TriBatchType } from "#consts/graphics";
@@ -18,6 +20,22 @@ import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
 import { RealizeBatchGeometry } from "./TriGeometryResAllocations.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../context/Tr2RenderContext.js";
 import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTelemetryCategory.js";
+
+const FLT_MAX = 3.4028234663852886e38;
+
+/**
+ * Carbon AxisAlignedBox::IsInitialized (math/include/AxisAlignedBox_inline.h:43-46): the box differs from the
+ * default one, whose corners are FLT_MAX and -FLT_MAX.
+ *
+ * @param {{ min: vec3, max: vec3 }} box The box.
+ * @returns {boolean} Whether it is initialized.
+ */
+function IsInitialized(box)
+{
+  const min = box.min, max = box.max;
+  return min[0] !== FLT_MAX || min[1] !== FLT_MAX || min[2] !== FLT_MAX
+    || max[0] !== -FLT_MAX || max[1] !== -FLT_MAX || max[2] !== -FLT_MAX;
+}
 
 
 /**
@@ -61,7 +79,9 @@ export class Tr2MeshBase extends IListNotify
   /** Scratch: the batch GetBatches builds each area's in before Commit copies it. */
   static scratch = {
     batch_0: new Tr2RenderBatch(),
-    box_0: { min: vec3.create(), max: vec3.create() }
+    box_0: { min: vec3.create(), max: vec3.create() },
+    box3_0: box3.create(),
+    adjustment_0: new Tr2MaterialBoundsAdjustment()
   };
 
   /** m_name (std::string) [READWRITE, PERSIST] */
@@ -188,6 +208,15 @@ export class Tr2MeshBase extends IListNotify
   /** m_boundsAdjustment.rotatesVertices (bool) [READ, PERSIST] */
   @type.boolean
   rotatesVertices = false;
+
+  /**
+   * m_cachedBounds (CcpMath::AxisAlignedBox, Tr2MeshBase.h:137): the geometry's box under the bounds adjustment,
+   * kept by CacheBounds; Carbon's default box until the geometry arrives.
+   */
+  _cachedBounds = {
+    min: vec3.fromValues(FLT_MAX, FLT_MAX, FLT_MAX),
+    max: vec3.fromValues(-FLT_MAX, -FLT_MAX, -FLT_MAX)
+  };
 
   /**
    * Installs the twelve native area-list observers (Tr2MeshBase.cpp:31-42) and fills the area lookup array
@@ -372,8 +401,7 @@ export class Tr2MeshBase extends IListNotify
    * Otherwise, and when no binding applies, the geometry's box. Both then take Carbon's AdjustBounds: the
    * material-driven local scale, displacement and vertex-rotation expansion.
    *
-   * @adapted Carbon returns its cached box; here the box is read from the geometry, and null when there is none.
-   *   Bone transforms are mat4s whose memory matches Carbon's row-vector Matrix, so rows 0-2 are elements 0-2, 4-6
+   * @adapted the box is written into out, and null answers Carbon's default box. Bone transforms are mat4s whose memory matches Carbon's row-vector Matrix, so rows 0-2 are elements 0-2, 4-6
    *   and 8-10 and the translation is 12-14. The mesh record's jointBindings carry the joint OBB
    *   (TriJointBinding m_obbMin/m_obbMax). Morph growth reads the LOD's morphTargetDeformationAmounts, which Carbon fills at load
    *   (TriGeometryRes.cpp:2134, 2293) and our decoders do not yet produce. A joint BindToRig left unbound adds nothing
@@ -389,36 +417,69 @@ export class Tr2MeshBase extends IListNotify
    */
   GetBounds(boneTransforms, meshBindingIndices, boneCount, morphTargets, morphTargetsCount, out)
   {
-    const geometry = this.GetGeometryResource();
-    if (!geometry) return null;
-
     const min = out.min;
     const max = out.max;
-    if (!(boneTransforms && this._GetSkinnedBounds(geometry, boneTransforms, meshBindingIndices, boneCount, morphTargets, morphTargetsCount, min, max)))
-    {
-      if (!geometry.GetBoundingBox(this.meshIndex, min, max)) return null;
-    }
-    const scale = this.maxVertexScale;
 
-    for (let index = 0; index < 3; index++)
+    if (boneTransforms)
     {
-      const scaledMin = min[index] * scale;
-      const scaledMax = max[index] * scale;
-      min[index] = Math.min(scaledMin, scaledMax) - this.maxVertexDisplacement;
-      max[index] = Math.max(scaledMin, scaledMax) + this.maxVertexDisplacement;
+      const geometry = this.GetGeometryResource();
+      if (geometry && this._GetSkinnedBounds(geometry, boneTransforms, meshBindingIndices, boneCount, morphTargets, morphTargetsCount, min, max))
+      {
+        this._AdjustBounds(min, max);
+        return out;
+      }
     }
 
-    if (this.rotatesVertices)
-    {
-      const x = Math.max(Math.abs(min[0]), Math.abs(max[0]));
-      const y = Math.max(Math.abs(min[1]), Math.abs(max[1]));
-      const z = Math.max(Math.abs(min[2]), Math.abs(max[2]));
-      const radius = Math.sqrt(x * x + y * y + z * z);
-      vec3.set(min, -radius, -radius, -radius);
-      vec3.set(max, radius, radius, radius);
-    }
-
+    const cached = this._cachedBounds;
+    if (!IsInitialized(cached)) return null;
+    vec3.copy(min, cached.min);
+    vec3.copy(max, cached.max);
     return out;
+  }
+
+  /**
+   * Carbon Tr2MeshBase::CacheBounds (Tr2MeshBase.cpp:312-322): keeps the geometry's box under the bounds adjustment
+   * for GetBounds, or Carbon's default box when there is no geometry or box.
+   *
+   * @returns {void}
+   * @carbon
+   */
+  CacheBounds()
+  {
+    const cached = this._cachedBounds;
+    const geometry = this.GetGeometryResource();
+    if (!geometry || !geometry.GetBoundingBox(this.meshIndex, cached.min, cached.max))
+    {
+      vec3.set(cached.min, FLT_MAX, FLT_MAX, FLT_MAX);
+      vec3.set(cached.max, -FLT_MAX, -FLT_MAX, -FLT_MAX);
+      return;
+    }
+
+    this._AdjustBounds(cached.min, cached.max);
+  }
+
+  /**
+   * m_boundsAdjustment.AdjustBounds (Tr2MeshBase.cpp:272, 321): the ported Tr2MaterialBoundsAdjustment applied to the
+   * box, in place.
+   *
+   * @adapted m_boundsAdjustment is held as the mesh's three fields, so a scratch adjustment carries them, and the box
+   *   passes through a box3
+   * @param {vec3} min The box's minimum, adjusted in place.
+   * @param {vec3} max The box's maximum, adjusted in place.
+   * @returns {void}
+   */
+  _AdjustBounds(min, max)
+  {
+    const adjustment = Tr2MeshBase.scratch.adjustment_0;
+    adjustment.maxLocalScale = this.maxVertexScale;
+    adjustment.maxLocalDisplacement = this.maxVertexDisplacement;
+    adjustment.rotatesVertices = this.rotatesVertices;
+
+    const box = Tr2MeshBase.scratch.box3_0;
+    box3.set(box, min[0], min[1], min[2], max[0], max[1], max[2]);
+    adjustment.AdjustBounds(box, box);
+    vec3.set(min, box[0], box[1], box[2]);
+    vec3.set(max, box[3], box[4], box[5]);
   }
 
   /**
@@ -797,10 +858,9 @@ export class Tr2MeshBase extends IListNotify
   }
 
   /**
-   * Carbon Tr2MeshBase::SetMaterialBoundsAdjustment (cpp:572-576): stores the bounds adjustment.
+   * Carbon Tr2MeshBase::SetMaterialBoundsAdjustment (cpp:572-576): stores the bounds adjustment and caches the
+   * bounds under it.
    *
-   * @adapted GetBounds applies the adjustment each time the bounds are read, so Carbon's CacheBounds (cpp:575) has
-   *   no cache to refresh here.
    * @param {{maxLocalScale: number, maxLocalDisplacement: number, rotatesVertices: boolean}} adjustment The adjustment.
    * @returns {void}
    */
@@ -809,6 +869,7 @@ export class Tr2MeshBase extends IListNotify
     this.maxVertexScale = adjustment.maxLocalScale;
     this.maxVertexDisplacement = adjustment.maxLocalDisplacement;
     this.rotatesVertices = adjustment.rotatesVertices;
+    this.CacheBounds();
   }
 
   /**

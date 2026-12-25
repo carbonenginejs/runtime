@@ -260,8 +260,6 @@ export class Tr2Mesh extends Tr2MeshBase
    * re-cache the bounds and the morph targets when the resource that finished
    * is one of ours, and drop the low-detail stand-in once the real one arrives.
    *
-   * @adapted Bounds are computed on demand by Tr2MeshBase.GetBounds rather than cached, so
-   *   Carbon's CacheBounds call has nothing to refresh.
    * @param {object} resource The resource that finished loading.
    * @carbon
    */
@@ -271,6 +269,7 @@ export class Tr2Mesh extends Tr2MeshBase
     // targets and keeps its place; the authored one finishing also retires it.
     if (resource === this.geometry || resource === this.lowResGeometry)
     {
+      this.CacheBounds();
       this.InitializeMorphTargets();
     }
     if (resource === this.geometry)

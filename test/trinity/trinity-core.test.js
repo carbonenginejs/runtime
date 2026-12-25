@@ -406,7 +406,8 @@ test("SOF shield mesh construction stays a CPU object graph", () =>
 
 test("mesh bounds adjustment is corrected source-backed graph data", () =>
 {
-  const mesh = new Tr2MeshBase();
+  // Tr2Mesh, as Carbon's Tr2MeshBase leaves GetGeometryResource, which the adjustment re-caches through, to it.
+  const mesh = new Tr2Mesh();
   assertEquals(mesh.maxVertexScale, 1);
   assertEquals(mesh.maxVertexDisplacement, 0);
   assertEquals(mesh.rotatesVertices, false);
