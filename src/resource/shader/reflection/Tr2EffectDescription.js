@@ -85,7 +85,7 @@ export class Tr2EffectDescription
  * `FindSamplerByName` (Tr2EffectDescription.cpp:815-819): the first sampler, in register order, of a stage's
  * sampler map whose name is `name`, or null.
  *
- * @adapted Carbon's reader nulls a non-dynamic sampler's name (Tr2EffectDescription.cpp:428-433), so its test of the name alone is ours of isDynamic and the name; ours keeps every sampler's name
+ * @adapted ours keeps a non-dynamic sampler's name, which Carbon's reader nulls (Tr2EffectDescription.cpp:428-433), because the effect container must re-emit byte for byte (Tr2SamplerSetup.fromCarbonBinary); so a name counts only on a dynamic sampler
  * @param {Map<number, object>} samplerMap A stage's samplers, by register.
  * @param {string} name The sampler name.
  * @returns {Array|null} The [ register, setup ] entry, or null.
