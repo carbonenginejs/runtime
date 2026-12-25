@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { CjsDdsFormat } from "../../../../../src/resource/formats/dds/index.js";
 import * as CjsDdsFormatModule from "../../../../../src/resource/formats/dds/index.js";
-import { HostBitmap, ImageIOResult } from "../../../../../src/resource/imageio/index.js";
+import { HostBitmap, ImageIOResult, Metadata } from "../../../../../src/resource/imageio/index.js";
 import { PixelFormat } from "../../../../../src/resource/consts/pixelFormat.js";
 import { TextureType } from "../../../../../src/resource/consts/textureType.js";
 
@@ -205,23 +205,19 @@ test("decodes the one- and two-channel legacy float fourCCs", () =>
     // One channel broadcasts to RGB with an opaque alpha, as r16float already did.
     assert.deepEqual(Array.from(r32.data), [ -89.5, -89.5, -89.5, 1 ]);
 
-    const pair = new Uint8Array(8);
-    new DataView(pair.buffer).setFloat32(0, 3, true);
-    new DataView(pair.buffer).setFloat32(4, -4, true);
-
-    assert.deepEqual(
-        Array.from(CjsDdsFormat.read(makeLegacyFourCcDdsHeader(1, 1, 115, pair), { emit: "rgba" }).data),
-        [ 3, -4, 0, 1 ]
-    );
-
     // Half precision, which shares its decode with the DX10 header path.
     const half = Uint8Array.from([ 0x00, 0x3c, 0x00, 0xc0 ]);
 
     assert.equal(CjsDdsFormat.inspect(makeLegacyFourCcDdsHeader(1, 1, 111, half.subarray(0, 2))).pixelFormat, "r16float");
-    assert.deepEqual(
-        Array.from(CjsDdsFormat.read(makeLegacyFourCcDdsHeader(1, 1, 112, half), { emit: "rgba" }).data),
-        [ 1, -2, 0, 1 ]
-    );
+
+    // G16R16F (112) and G32R32F (115) are not in s_ddsFormats, so the reader refuses them, as Carbon's does
+    // (Tr2DdsHandler.cpp:389-401, :407-424).
+    for (const code of [ 112, 115 ])
+    {
+        const bytes = makeLegacyFourCcDdsHeader(1, 1, code, new Uint8Array(8));
+        assert.equal(CjsDdsFormat.inspect(bytes).pixelFormat, "");
+        assert.throws(() => CjsDdsFormat.read(bytes, { emit: "rgba" }));
+    }
 });
 
 test("a legacy float fourCC is a number, not four characters", () =>
@@ -593,11 +589,10 @@ test("reads legacy uncompressed DDS with no alpha channel", () =>
         aBitMask: 0
     }, [ 0x10, 0x20, 0x30, 0x00 ]);
 
-    assert.equal(CjsDdsFormat.inspect(rgbx).pixelFormat, "rgbx8unorm");
-    assert.deepEqual(
-        Array.from(CjsDdsFormat.read(rgbx, { emit: "rgba" }).data),
-        [ 0x10, 0x20, 0x30, 0xff ]
-    );
+    // D3DFMT_X8B8G8R8 is outside s_supportedFormats, so the reader refuses it, as Carbon's does (:407-424).
+    assert.equal(CjsDdsFormat.inspect(rgbx).pixelFormat, "");
+    assert.throws(() => CjsDdsFormat.read(rgbx, { emit: "rgba" }));
+    assert.throws(() => CjsDdsFormat.read(rgbx, { emit: "bitmap" }), /unsupported DDS format/);
 });
 
 function makeLegacyRgbDdsHeader(width, height, masks, payload = [])
@@ -658,7 +653,9 @@ function makeLegacyChannelDdsHeader(width, height, pfFlags, bitCount, payload = 
     writeU32LE(bytes, 76, 32);
     writeU32LE(bytes, 80, pfFlags);
     writeU32LE(bytes, 88, bitCount);
-    writeU32LE(bytes, 92, bitCount === 8 && pfFlags === 0x2 ? 0 : 0xff);
+    // The standard headers: A8 holds alpha mask 0xff alone, A8L8 red 0xff and alpha 0xff00, L8 red 0xff.
+    writeU32LE(bytes, 92, pfFlags === 0x2 ? 0 : 0xff);
+    writeU32LE(bytes, 104, pfFlags === 0x2 ? 0xff : pfFlags & 0x1 ? 0xff00 : 0);
     bytes.set(payload, 128);
     return bytes;
 }
@@ -760,4 +757,29 @@ test("R16_UNORM saves as the standard L16 header and reads back (Carbon known de
     const restored = CjsDdsFormat.read(bytes, { emit: "bitmap" });
     assert.equal(restored.description.format, PixelFormat.PIXEL_FORMAT_R16_UNORM);
     assert.deepEqual(restored.data, bitmap.GetRawData());
+});
+
+test("legacy headers take FindDdsFormat's first matching row: X1R5G5B5 round-trips, A8L8 reads back as BGRA", () =>
+{
+    // Tr2DdsHandler.cpp:389-401: B5G5R5A1 is written and read through the X1R5G5B5 row, the same bytes.
+    const packed = new HostBitmap();
+    packed.Create(4, 2, 1, PixelFormat.PIXEL_FORMAT_B5G5R5A1_UNORM);
+    for (let i = 0; i < packed.GetRawData().length; i++) packed.GetRawData()[i] = (i * 41 + 9) & 0xff;
+    const strings = new Metadata();
+    strings.metadata = [ [ "baked", "room" ] ];
+    const packedBytes = CjsDdsFormat.save(packed, strings).bytes;
+    const packedBack = CjsDdsFormat.read(packedBytes, { emit: "bitmap" });
+    assert.equal(packedBack.description.format, PixelFormat.PIXEL_FORMAT_B5G5R5A1_UNORM);
+    assert.deepEqual(packedBack.data, packed.GetRawData());
+    assert.equal(CjsDdsFormat.inspect(packedBytes).pixelFormat, "", "no texture output names a packed 16-bit format");
+    assert.equal(CjsDdsFormat.inspect(packedBytes).expectedDataBytes, 4 * 2 * 2, "sized by the row's 16 bits");
+    assert.deepEqual(packedBack.metadata.metadata, [ [ "baked", "room" ] ], "CCP-META read after the surface");
+
+    // R8G8 is written through the A8L8 row, and :862-868 converts A8L8 to B8G8R8A8: each pixel [r, r, r, g].
+    const pair = new HostBitmap();
+    pair.Create(2, 1, 1, PixelFormat.PIXEL_FORMAT_R8G8_UNORM);
+    pair.GetRawData().set([ 10, 200, 30, 40 ]);
+    const pairBack = CjsDdsFormat.read(CjsDdsFormat.save(pair).bytes, { emit: "bitmap" });
+    assert.equal(pairBack.description.format, PixelFormat.PIXEL_FORMAT_B8G8R8A8_UNORM);
+    assert.deepEqual(Array.from(pairBack.data), [ 10, 10, 10, 200, 30, 30, 30, 40 ]);
 });

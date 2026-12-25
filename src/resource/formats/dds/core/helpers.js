@@ -2,6 +2,8 @@ import { CjsImageFormat } from "../../../format/CjsImageFormat.js";
 
 import { asUint8Array, readU16BE, readU16LE, readU32BE, readU32LE } from "../../../format/bytes.js";
 import { canDecodeBlockSlice, decodeBlockSlice } from "../../../codecs/bcn/core/bcDecode.js";
+import { PixelFormat } from "../../../consts/pixelFormat.js";
+import { findDdsFormat, s_ddsFormats, s_supportedFormats } from "./ddsFormats.js";
 
 /**
  * True when `bytes` opens with the DDS magic AND a well-formed header size.
@@ -162,7 +164,9 @@ const COMPRESSED_PIXEL_FORMATS = new Set([
  * @property {boolean} [isCube] Whether caps2 marks a cube map.
  * @property {boolean} [isVolume] Whether the header flags mark a volume.
  * @property {string} [dimension] "1d", "2d", "3d" or "cube".
- * @property {string} [pixelFormat] Canonical pixel format name, or "" when unrecognized.
+ * @property {string} [pixelFormat] Canonical pixel format name, or "" when unrecognized or refused.
+ * @property {number} [ddsFormat] The DDS format code FindDdsFormat picks (a D3DFORMAT, a fourCC, or 0).
+ * @property {number} [ddsPixelFormat] Its PixelFormat, or PIXEL_FORMAT_UNKNOWN when the reader refuses the format.
  * @property {string} [textureFormat] `pixelFormat`, the FourCC, or "dds-legacy".
  * @property {boolean} [isCompressed] Whether the format is block-compressed.
  * @property {boolean} [nativeTextureOnly] Compressed with no software RGBA decoder.
@@ -463,15 +467,23 @@ function inspectDDS(bytes)
     const resourceDimension = hasDx10 ? readU32LE(bytes, 132) : 0;
     const declaredArraySize = hasDx10 ? readU32LE(bytes, 140) : 1;
     const dataOffset = hasDx10 ? 148 : 128;
-    const pixelFormat = getDdsPixelFormat({ pfFlags, fourCc, fourCcCode, rgbBitCount, rBitMask, gBitMask, bBitMask, aBitMask, dxgiFormat });
+    // Carbon's read: FindDdsFormat, then CheckSupportedFormat refuses a format outside s_supportedFormats
+    // (Tr2DdsHandler.cpp:355-424); a refused format has no name, so no output takes it.
+    const dds = findDdsFormat(pfFlags, fourCcCode, rgbBitCount, rBitMask, gBitMask, bBitMask, aBitMask, dxgiFormat);
+    const supported = s_supportedFormats.has(dds.format);
+    const pixelFormat = supported ? getDdsPixelFormat({ pfFlags, fourCc, fourCcCode, rgbBitCount, rBitMask, gBitMask, bBitMask, aBitMask, dxgiFormat }) : "";
     const width = readU32LE(bytes, 16);
     const height = readU32LE(bytes, 12);
     if (resourceDimension === 2 && height !== 1) throw new RangeError("DDS 1D texture height must be one");
     const depth = readU32LE(bytes, 24);
     const mipCount = Math.max(readU32LE(bytes, 28), 1);
     const dataBytes = Math.max(bytes.byteLength - dataOffset, 0);
-    const expectedFor = (count) => (pixelFormat ? getDdsExpectedDataBytes({
+    // A format the gate admits that no output names (the packed 16-bit ones, G16R16, A16B16G16R16) is sized by its
+    // s_ddsFormats row's bit count.
+    const row = !pixelFormat && supported ? s_ddsFormats.find(entry => entry.format === dds.format) : undefined;
+    const expectedFor = (count) => (pixelFormat || row ? getDdsExpectedDataBytes({
         pixelFormat,
+        bitcount: row ? row.bitcount : 0,
         width,
         height,
         depth,
@@ -548,6 +560,8 @@ function inspectDDS(bytes)
         isVolume,
         dimension: isVolume ? "3d" : (isCube ? "cube" : (resourceDimension === 2 ? "1d" : "2d")),
         pixelFormat,
+        ddsFormat: dds.format,
+        ddsPixelFormat: supported ? dds.pixelFormat : PixelFormat.PIXEL_FORMAT_UNKNOWN,
         textureFormat: pixelFormat || fourCc || "dds-legacy",
         isCompressed: COMPRESSED_PIXEL_FORMATS.has(pixelFormat),
         nativeTextureOnly: COMPRESSED_PIXEL_FORMATS.has(pixelFormat) && !canDecodeDdsToRgba({ pixelFormat }),
@@ -714,7 +728,6 @@ function canDecodeDdsToRgba(metadata)
         "bgra8unorm-srgb",
         "bgrx8unorm",
         "bgrx8unorm-srgb",
-        "rgbx8unorm",
         "bgr8unorm",
         "l8unorm",
         "l8a8unorm",
@@ -910,9 +923,9 @@ function buildDdsSubresources(bytes, metadata)
 }
 
 /**
- * Sums the byte size of every subresource a header describes.
+ * Sums the byte size of every subresource a header describes. Without a pixel format name, a pixel is its bit count.
  *
- * @param {{pixelFormat:string,width:number,height:number,depth:number,mipCount:number,arraySize:number,isCube:boolean,isVolume:boolean}} metadata
+ * @param {{pixelFormat:string,bitcount:number,width:number,height:number,depth:number,mipCount:number,arraySize:number,isCube:boolean,isVolume:boolean}} metadata
  *     Header fields.
  * @returns {number} Expected pixel data size in bytes.
  */
@@ -928,7 +941,8 @@ function getDdsExpectedDataBytes(metadata)
             const width = Math.max(metadata.width >> mip, 1);
             const height = Math.max(metadata.height >> mip, 1);
             const depth = metadata.isVolume ? Math.max(metadata.depth >> mip, 1) : 1;
-            total += getDdsLevelLayout(metadata.pixelFormat, width, height, depth).byteLength;
+            total += metadata.pixelFormat ? getDdsLevelLayout(metadata.pixelFormat, width, height, depth).byteLength
+                : width * height * depth * metadata.bitcount / 8;
         }
     }
 
@@ -1205,20 +1219,15 @@ function halfToFloat(value)
  * That is the whole trap. `DDPF_FOURCC` is set and the field reads `114`, which
  * as text is `"r\0\0\0"` and matches nothing, so a reader that only compares
  * character codes reports an unrecognized format for a file whose format is
- * perfectly ordinary. Every one of these six is a plain uncompressed surface.
- *
- * Two were mapped when BC6H support landed and the other four were not, so
- * `A16B16G16R16F` and `A32B32G32R32F` loaded while their one- and two-channel
- * siblings did not. Found 2026-08-16 on
- * `res:/dx9/model/ship/amarr/battleship/ab3/effects/ab3_traffic.dds`, a 256x9
- * `R32F` gradient.
+ * perfectly ordinary. These are the four float fourCCs s_ddsFormats holds (Tr2DdsHandler.cpp:215-219);
+ * G16R16F and G32R32F are not among them, so the reader refuses them, as Carbon's does.
+ * Found 2026-08-16 on `res:/dx9/model/ship/amarr/battleship/ab3/effects/ab3_traffic.dds`,
+ * a 256x9 `R32F` gradient.
  */
 const LEGACY_D3DFMT_PIXEL_FORMATS = {
     111: "r16float",
-    112: "rg16float",
     113: "rgba16float",
     114: "r32float",
-    115: "rg32float",
     116: "rgba32float"
 };
 
@@ -1248,19 +1257,14 @@ function getDdsPixelFormat(format)
             format.gBitMask === 0x0000ff00 &&
             format.bBitMask === 0x000000ff &&
             format.aBitMask === 0xff000000) return "bgra8unorm";
-        // D3DFMT_X8R8G8B8 / D3DFMT_X8B8G8R8: 32bpp with no alpha channel.
-        // DDPF_ALPHAPIXELS is clear and the alpha mask is zero, so the fourth
-        // byte is padding and reads as opaque.
+        // D3DFMT_X8R8G8B8: 32bpp with no alpha channel. DDPF_ALPHAPIXELS is
+        // clear and the alpha mask is zero, so the fourth byte is padding and
+        // reads as opaque. X8B8G8R8 is outside s_supportedFormats, so refused.
         if (format.rgbBitCount === 32 &&
             format.rBitMask === 0x00ff0000 &&
             format.gBitMask === 0x0000ff00 &&
             format.bBitMask === 0x000000ff &&
             !format.aBitMask) return "bgrx8unorm";
-        if (format.rgbBitCount === 32 &&
-            format.rBitMask === 0x000000ff &&
-            format.gBitMask === 0x0000ff00 &&
-            format.bBitMask === 0x00ff0000 &&
-            !format.aBitMask) return "rgbx8unorm";
         if (format.rgbBitCount === 24 &&
             format.rBitMask === 0x00ff0000 &&
             format.gBitMask === 0x0000ff00 &&

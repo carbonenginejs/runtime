@@ -4,7 +4,8 @@ import { CjsImageFormat } from "../../format/CjsImageFormat.js";
 import { isDdsSaveSupported, writeDds } from "./core/ddsWrite.js";
 import { loadCcpMetadata } from "./core/ccpMetadata.js";
 import { BitmapDimensions, Cutout, HostBitmap, ImageIOResult, LoadParameters, Metadata } from "#imageio";
-import { PixelFormat, PixelFormatFromCanonical } from "../../consts/pixelFormat.js";
+import { PixelFormat } from "../../consts/pixelFormat.js";
+import { DDSFMT_A8L8, DDSFMT_R8G8B8 } from "./core/ddsFormats.js";
 import { TextureType } from "../../consts/textureType.js";
 import {
     DEFAULT_VALUES,
@@ -24,22 +25,6 @@ import {
 } from "./core/helpers.js";
 
 const FORMAT_NAME = "CjsDdsFormat";
-
-/**
- * The legacy (non-DX10) DDS formats this format's parser names with a DDS-only
- * string, mapped to Carbon's PixelFormat as Tr2DdsHandler's s_ddsFormats does
- * (imageio/Tr2DdsHandler.cpp:190-226). Everything else maps through
- * PixelFormatFromCanonical.
- */
-const LEGACY_PIXEL_FORMATS = {
-    "bgr8unorm": PixelFormat.PIXEL_FORMAT_B8G8R8X8_UNORM,
-    "bgrx8unorm": PixelFormat.PIXEL_FORMAT_B8G8R8X8_UNORM,
-    "rgbx8unorm": PixelFormat.PIXEL_FORMAT_R8G8B8A8_UNORM,
-    "l8unorm": PixelFormat.PIXEL_FORMAT_R8_UNORM,
-    "l8a8unorm": PixelFormat.PIXEL_FORMAT_R8G8_UNORM,
-    "a8unorm": PixelFormat.PIXEL_FORMAT_A8_UNORM,
-    "rgb32float": PixelFormat.PIXEL_FORMAT_R32G32B32_FLOAT
-};
 
 /**
  * DDS texture format profile that inspects header metadata, probes output
@@ -250,8 +235,8 @@ export class CjsDdsFormat extends CjsImageFormat
     /**
      * Fill a HostBitmap from DDS bytes: Carbon's `Dds::ReadImage`
      * (imageio/Tr2DdsHandler.cpp:922-958), read through this format's own
-     * header parser rather than a second one, so it covers every DDS variant the
-     * parser does - more than Carbon's handler table.
+     * header parser rather than a second one. A legacy header's format is
+     * FindDdsFormat's, and one outside s_supportedFormats is refused (:355-424).
      *
      * Kept from Carbon: mip skipping from `LoadParameters` (not for cubes,
      * DoReadHeader :484-515), 24-bit RGB expanded to 32-bit BGRX with X = 0
@@ -286,16 +271,14 @@ export class CjsDdsFormat extends CjsImageFormat
 
         if (meta.sourceFormat !== "dds") return new ImageIOResult(Code.INVALID_HEADER);
 
-        const format = meta.hasDx10
-            ? meta.dxgiFormat
-            : LEGACY_PIXEL_FORMATS[meta.pixelFormat] ?? PixelFormatFromCanonical[meta.pixelFormat] ?? PixelFormat.PIXEL_FORMAT_UNKNOWN;
+        const format = meta.hasDx10 ? meta.dxgiFormat : meta.ddsPixelFormat;
 
         if (format === PixelFormat.PIXEL_FORMAT_UNKNOWN)
         {
             return new ImageIOResult(Code.HEADER_NOT_SUPPORTED, `unsupported DDS format ${meta.textureFormat}`);
         }
 
-        const isRgb24 = meta.pixelFormat === "bgr8unorm";
+        const isRgb24 = meta.ddsFormat === DDSFMT_R8G8B8;
         const description = {
             type: meta.isCube ? TextureType.TEX_TYPE_CUBE : (meta.isVolume ? TextureType.TEX_TYPE_3D :
                 meta.dimension === "1d" ? TextureType.TEX_TYPE_1D : TextureType.TEX_TYPE_2D),
@@ -365,7 +348,7 @@ export class CjsDdsFormat extends CjsImageFormat
             cursor += sourceElementSize;
         }
 
-        if (meta.pixelFormat === "l8a8unorm" && !bitmap.ConvertFormat(PixelFormat.PIXEL_FORMAT_B8G8R8A8_UNORM))
+        if (meta.ddsFormat === DDSFMT_A8L8 && !bitmap.ConvertFormat(PixelFormat.PIXEL_FORMAT_B8G8R8A8_UNORM))
         {
             bitmap.Destroy();
             return new ImageIOResult(Code.ERROR_CONVERTING_FORMAT);
