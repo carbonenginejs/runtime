@@ -429,7 +429,7 @@ test("SOF faction colors resolve across groups, modifiers, and faction lights", 
   light.factionColor = 1;
   light.saturation = 1;
   light.SetInheritProperties(set);
-  assertArrayClose(light.color, [0.1, 0.2, 0.3, 0.4]);
+  assertArrayClose(light.selectedColor, [0.1, 0.2, 0.3, 0.4]);
 
   group.factionColor = -1;
   assertArrayClose(group.GetGroupColor(), group.customColor);

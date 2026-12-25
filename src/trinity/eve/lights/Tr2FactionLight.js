@@ -68,8 +68,7 @@ const TRI_2PI = Math.fround(6.283185307);
     [ be.ATTR, "isVolumetric", be.READWRITE | be.NOTIFY | be.PERSIST ],
     [ be.ATTR, "scaleBrightness", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "lightProfilePath", be.READWRITE | be.PERSIST | be.NOTIFY ],
-    [ be.ATTR, "lightProfile", be.READ ],
-    [ meta.ATTR, "color", meta.NOTIFY | meta.PERSIST ]
+    [ be.ATTR, "lightProfile", be.READ ]
   ],
   ui: {
     lightProfilePath: {
@@ -462,29 +461,6 @@ export class Tr2FactionLight extends Tr2Light
   set isVolumetric(value)
   {
     this._lightData.isVolumetric = value;
-  }
-
-  /**
-   * m_lightData.color (Color), ours: Tr2FactionLight_Blue.cpp:17-54 maps no
-   * "color" row (the faction colour drives it, cpp:46), so this carries meta
-   * flags, not Carbon's.
-   *
-   * @returns {vec4} The light data's color itself.
-   */
-  @type.color
-  get color()
-  {
-    return this._lightData.color;
-  }
-
-  /**
-   * Writes m_lightData.color in place.
-   *
-   * @param {vec4} value The color, copied into the light data.
-   */
-  set color(value)
-  {
-    color.copy(this._lightData.color, value);
   }
 
 

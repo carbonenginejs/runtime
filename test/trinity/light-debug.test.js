@@ -7,6 +7,7 @@ import test from "node:test";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { quat } from "../../npm/dist/global/math/quat.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
+import { vec4 } from "../../npm/dist/global/math/vec4.js";
 import { color } from "../../npm/dist/global/math/color.js";
 import { ITr2DebugRenderer2 } from "../../npm/dist/blue/interfaces/ITr2DebugRenderer2.js";
 import {
@@ -192,7 +193,10 @@ test("Tr2SpotLight debug: outer then inner solid cone, rotation-translation-bone
 test("Tr2FactionLight debug: spot branch cones, point branch spheres (cpp:64-105)", () =>
 {
   const light = new Tr2FactionLight();
-  light.color.set([ 1, 0.5, 0.25, 1 ]);
+  // The faction colour drives the light's colour (Tr2FactionLight.cpp:36-56); saturation 1 keeps it.
+  light.factionColor = 0;
+  light.saturation = 1;
+  light.SetInheritProperties([ vec4.fromValues(1, 0.5, 0.25, 1) ]);
   light.brightness = 0.5;
   light.rotation.set(zQuat90());
   light.position.set([ 0, 5, 0 ]);
