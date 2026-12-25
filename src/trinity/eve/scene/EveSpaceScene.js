@@ -2759,6 +2759,12 @@ export class EveSpaceScene extends ITr2Scene
   /** m_reflectionMaskMapVar: `ReflectionMaskMap` (cpp:191). */
   _reflectionMaskMapHandle = Tr2VariableStore.globalStore().RegisterVariableInternal("ReflectionMaskMap", TriVariableContentType.TRIVARIABLE_TEXTURE_RES, new Tr2TextureReference());
 
+  /**
+   * m_depthMapVar: "DepthMap", registered empty (cpp:192), so an effect that maps its passes before a view is drawn
+   * finds the variable; the render driver publishes each view's depth into it (EveSpaceSceneRenderDriver.cpp:715).
+   */
+  _depthMapHandle = Tr2VariableStore.globalStore().RegisterVariableInternal("DepthMap", TriVariableContentType.TRIVARIABLE_TEXTURE_RES, null);
+
   /** m_nebulaIntensityVar: the float "NebulaIntensity" (cpp:202), which the background effect reads. */
   _nebulaIntensityHandle = Tr2VariableStore.globalStore().RegisterVariableInternal("NebulaIntensity", TriVariableContentType.TRIVARIABLE_FLOAT, 1);
 
@@ -3440,7 +3446,7 @@ export class EveSpaceScene extends ITr2Scene
       manager.BeginUpdateAtlas(renderContext);
       try
       {
-        const depthMapVar = Tr2VariableStore.globalStore().GetVariable("DepthMap");
+        const depthMapVar = this._depthMapHandle;
         const swapDepthMap = depthMapVar.GetType() === TriVariableContentType.TRIVARIABLE_TEXTURE_RES;
         const savedDepthMap = swapDepthMap ? depthMapVar.GetValue() : null;
         if (swapDepthMap) depthMapVar.SetValue(manager.GetItemDepthStencil());
