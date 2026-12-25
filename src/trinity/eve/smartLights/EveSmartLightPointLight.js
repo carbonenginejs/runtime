@@ -5,7 +5,7 @@ import { INotify } from "#exposure/interfaces/INotify";
 import { IInitialize } from "#exposure/interfaces/IInitialize";
 import { EveSmartLightBaseGroup } from "./EveSmartLightBaseGroup.js";
 // Hand-maintained from Carbon source, promoted out of generated intake.
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { IsMatch, blue } from "#blue";
 import { EveEntity } from "../EveEntity.js";
 import { num } from "#math/num";
@@ -194,6 +194,9 @@ export class EveSmartLightPointLight extends EveSmartLightBaseGroup
 
   /** m_lightProfile (Tr2LightProfileResPtr) [READ] */
   @type.object.ref("Tr2LightProfileRes")
+  @meta.ui({
+    hidden: true
+  })
   lightProfile = null;
 
   /** m_name (std::string) [READWRITE, PERSIST] */
@@ -216,14 +219,24 @@ export class EveSmartLightPointLight extends EveSmartLightBaseGroup
 
 
   @type.wpath("Tr2LightProfileRes")
+  @meta.ui({
+    widget: "filepath",
+    fileFilter: "ies"
+  })
   lightProfilePath = "";
 
   /** m_staticOffsetTranslation (Vector3) [READWRITE, PERSIST] */
   @type.vec3
+  @meta.ui({
+    group: "StaticOffsetFromDistribution"
+  })
   staticOffsetTranslation = vec3.create();
 
   /** m_staticOffsetRotation (Quaternion) [READWRITE, PERSIST] */
   @type.quat
+  @meta.ui({
+    group: "StaticOffsetFromDistribution"
+  })
   staticOffsetRotation = quat.create();
 
   /**

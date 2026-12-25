@@ -113,6 +113,9 @@ export class EveBoosterSet2 extends IInitialize
 
   /** m_flareLodEnabled (bool) [READWRITE, NOTIFY] */
   @type.boolean
+  @meta.ui({
+    group: "Fakery"
+  })
   flareLodEnabled = true;
 
   /** m_staticTrailLength (float) [READWRITE, PERSIST, NOTIFY] */
@@ -120,6 +123,9 @@ export class EveBoosterSet2 extends IInitialize
 
 
   @type.float32
+  @meta.ui({
+    group: "Fakery"
+  })
   staticTrailLength = 0;
 
   /**
@@ -127,34 +133,70 @@ export class EveBoosterSet2 extends IInitialize
    * offsets. Carbon maps each element under its own name (EveBoosterSet2_Blue.cpp:136-140).
    */
   @type.array({ kind: "vec3" })
+  @meta.ui({
+    group: "Fakery"
+  })
+  @meta.ui({
+    group: "Fakery"
+  })
+  @meta.ui({
+    group: "Fakery"
+  })
+  @meta.ui({
+    group: "Fakery"
+  })
+  @meta.ui({
+    group: "Fakery"
+  })
   _trailsStaticOffsets = [ vec3.create(), vec3.create(), vec3.create(), vec3.create(), vec3.create() ];
 
   /** m_lightOffset (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Lights"
+  })
   lightOffset = 0;
 
   /** m_lightFlickerAmplitude (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Lights"
+  })
   lightFlickerAmplitude = 0;
 
   /** m_lightFlickerFrequency (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Lights"
+  })
   lightFlickerFrequency = 0;
 
   /** m_lightRadius (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Lights"
+  })
   lightRadius = 0;
 
   /** m_lightColor (Color) [READWRITE, PERSIST] */
   @type.color
+  @meta.ui({
+    group: "Lights"
+  })
   lightColor = vec4.create();
 
   /** m_lightWarpRadius (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Lights"
+  })
   lightWarpRadius = 0;
 
   /** m_lightWarpColor (Color) [READWRITE, PERSIST] */
   @type.color
+  @meta.ui({
+    group: "Lights"
+  })
   lightWarpColor = vec4.create();
 
   /** m_display (bool) [READWRITE, PERSIST] */
@@ -163,6 +205,9 @@ export class EveBoosterSet2 extends IInitialize
 
   /** m_alwaysOnIntensity (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Fakery"
+  })
   alwaysOnIntensity = 1;
 
   /** m_warpGlowColor (Color) [READWRITE, PERSIST, NOTIFY] */
@@ -170,6 +215,9 @@ export class EveBoosterSet2 extends IInitialize
 
 
   @type.color
+  @meta.ui({
+    group: "Glow"
+  })
   warpGlowColor = vec4.create();
 
   /** m_glowColor (Color) [READWRITE, PERSIST, NOTIFY] */
@@ -177,6 +225,9 @@ export class EveBoosterSet2 extends IInitialize
 
 
   @type.color
+  @meta.ui({
+    group: "Glow"
+  })
   glowColor = vec4.create();
 
   /** m_haloColor (Color) [READWRITE, PERSIST, NOTIFY] */
@@ -184,6 +235,9 @@ export class EveBoosterSet2 extends IInitialize
 
 
   @type.color
+  @meta.ui({
+    group: "Glow"
+  })
   haloColor = vec4.create();
 
   /** m_warpHaloColor (Color) [READWRITE, PERSIST, NOTIFY] */
@@ -191,6 +245,9 @@ export class EveBoosterSet2 extends IInitialize
 
 
   @type.color
+  @meta.ui({
+    group: "Glow"
+  })
   warpHaloColor = vec4.create();
 
   /** m_effectFar (Tr2EffectPtr) [READWRITE, PERSIST] */
@@ -216,6 +273,9 @@ export class EveBoosterSet2 extends IInitialize
 
 
   @type.float32
+  @meta.ui({
+    group: "Glow"
+  })
   glowScale = 1;
 
   /** m_symHaloScale (float) [READWRITE, PERSIST, NOTIFY] */
@@ -223,6 +283,9 @@ export class EveBoosterSet2 extends IInitialize
 
 
   @type.float32
+  @meta.ui({
+    group: "Glow"
+  })
   symHaloScale = 1;
 
   /** m_haloScaleX (float) [READWRITE, PERSIST, NOTIFY] */
@@ -230,6 +293,9 @@ export class EveBoosterSet2 extends IInitialize
 
 
   @type.float32
+  @meta.ui({
+    group: "Glow"
+  })
   haloScaleX = 1;
 
   /** m_haloScaleY (float) [READWRITE, PERSIST, NOTIFY] */
@@ -237,6 +303,9 @@ export class EveBoosterSet2 extends IInitialize
 
 
   @type.float32
+  @meta.ui({
+    group: "Glow"
+  })
   haloScaleY = 1;
 
   /** m_trailsSmoothing (float) [READWRITE, PERSIST] */
@@ -288,6 +357,9 @@ export class EveBoosterSet2 extends IInitialize
 
   /** m_alwaysOn (bool) [READWRITE, PERSIST] */
   @type.boolean
+  @meta.ui({
+    group: "Fakery"
+  })
   alwaysOn = false;
 
   /** m_trails (EveTrailsSetPtr) [READWRITE, PERSIST] */

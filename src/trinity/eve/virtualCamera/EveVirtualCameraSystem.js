@@ -3,7 +3,7 @@ import { ITr2DebugRenderable } from "../../../blue/interfaces/ITr2DebugRenderabl
 import { IInitialize } from "#exposure/interfaces/IInitialize";
 // Source: trinity/trinity/Eve/VirtualCamera/EveVirtualCameraSystem.h
 // Source: trinity/trinity/Eve/VirtualCamera/EveVirtualCameraSystem.cpp
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { assertFiniteNumber } from "#resource/format/validation";
 import { EveVirtualCamera } from "./EveVirtualCamera.js";
 import { EveVirtualCameraTransitionCut } from "./transition/EveVirtualCameraTransitionCut.js";
@@ -37,6 +37,9 @@ export class EveVirtualCameraSystem extends IInitialize
 {
   /** m_externalCamera (EveVirtualCameraPtr) [READWRITE, PERSIST] */
   @type.object.ref("EveVirtualCamera")
+  @meta.ui({
+    widget: "objectref"
+  })
   externalCamera = null;
 
   /** m_cameras (PEveVirtualCameraVector) [READ, PERSIST] */
@@ -45,10 +48,16 @@ export class EveVirtualCameraSystem extends IInitialize
 
   /** m_mainCamera (EveVirtualCameraPtr) [READ, PERSIST] */
   @type.object.ref("EveVirtualCamera")
+  @meta.ui({
+    widget: "objectref"
+  })
   mainCamera = null;
 
   /** m_transition (EveVirtualCameraTransitionBasePtr) [READ] */
   @type.object.ref("EveVirtualCameraTransitionBase")
+  @meta.ui({
+    hidden: true
+  })
   transition = null;
 
   /** @carbon */

@@ -12,7 +12,7 @@ import { vec4 } from "#math/vec4";
 import { sph3 } from "#math/sph3";
 import { quat } from "#math/quat";
 import { Tr2Lod } from "../../EveLODHelper.js";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { BeClasses, getRegisteredConstructor } from "#exposure/registry";
 import { BLUELISTEVENT } from "#consts/blue";
 import { IEveFiringEffectElement } from "../../IEveFiringEffectElement.js";
@@ -305,6 +305,10 @@ export class EveStretch3 extends IEveFiringEffectElement
 
   /** m_audio (ITr2AudioPtr) [READWRITE, PERSIST] */
   @type.object.ref("ITr2Audio")
+  @meta.ui({
+    hidden: true,
+    deprecated: true
+  })
   audio = null;
   /** Hidden persisted moveObject storage, distinct from the live setter.
    * Carbon: EveStretch3::m_moveObject (trinity/trinity/Eve/Renderable/Stretch/EveStretch3.h:175); MAP_ATTRIBUTE (trinity/trinity/Eve/Renderable/Stretch/EveStretch3_Blue.cpp:122).

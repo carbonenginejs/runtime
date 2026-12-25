@@ -2,7 +2,7 @@ import { exposure as be } from "#be";
 import { IRoot } from "#exposure/IRoot";
 // Source: trinity/trinity/Eve/SpaceObject/Utils/EveThrottleable.h
 // Source: trinity/trinity/Eve/SpaceObject/Utils/EveThrottleable.cpp
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { blue, CcpTime } from "#blue";
 
 
@@ -27,18 +27,30 @@ export class EveThrottleable extends IRoot
 {
   /** m_currentUpdateFrequency (float) [READ] */
   @type.float32
+  @meta.ui({
+    group: "updateFrequency"
+  })
   currentUpdateFrequency = 10;
 
   /** m_updateThrottle (bool) [READWRITE, PERSIST] */
   @type.boolean
+  @meta.ui({
+    group: "updateFrequency"
+  })
   updateThrottle = true;
 
   /** m_maxUpdateFrequency (uint32_t) [READWRITE, PERSIST] */
   @type.uint32
+  @meta.ui({
+    group: "updateFrequency"
+  })
   maxUpdateFrequency = 20;
 
   /** m_minUpdateFrequency (uint32_t) [READWRITE, PERSIST] */
   @type.uint32
+  @meta.ui({
+    group: "updateFrequency"
+  })
   minUpdateFrequency = 2;
 
   /**

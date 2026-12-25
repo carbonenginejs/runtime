@@ -7,7 +7,7 @@ import { ITr2DebugRenderable } from "../../../blue/interfaces/ITr2DebugRenderabl
 import { IEveSpaceObjectChild } from "../child/IEveSpaceObjectChild.js";
 import { EveSpaceObjectChild } from "../child/EveSpaceObjectChild.js";
 // Hand-maintained from Carbon source, promoted out of generated intake.
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { IEveInheritPropertiesOwner } from "../IEveInheritPropertiesOwner.js";
 import { EveChildTransform } from "../child/EveChildTransform.js";
 import { EveChildInheritProperties } from "../child/EveChildInheritProperties.js";
@@ -87,6 +87,10 @@ export class EveChildSmartLightSet extends EveSpaceObjectChild
 
   /** m_distribution (IEveDistributionMethodPtr) [READWRITE, PERSIST] */
   @type.object.ref("IEveDistributionMethod")
+  @meta.ui({
+    icon: "map-location-dot",
+    helpUrl: "https://ccpgames.atlassian.net/wiki/spaces/TTL/pages/1311441160/Distributions"
+  })
   distribution = null;
 
   /** m_lightGroups (PIEveSmartLightGroupVector) [READ, PERSIST] */

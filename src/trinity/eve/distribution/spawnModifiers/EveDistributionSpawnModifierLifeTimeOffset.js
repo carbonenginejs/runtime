@@ -2,7 +2,7 @@
 import { exposure as be } from "#be";
 import { IInitialize } from "#exposure/interfaces/IInitialize";
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { blue } from "#blue";
 import { IEveDistributionSpawnModifier } from "./IEveDistributionSpawnModifier.js";
 import { CjsDistributionRandom } from "../../CjsDistributionRandom.js";
@@ -49,6 +49,10 @@ export class EveDistributionSpawnModifierLifeTimeOffset extends IEveDistribution
 
   /** m_cascadingLifetimeOffset (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    min: 0,
+    max: 5
+  })
   cascadingLifetimeOffset = 0;
 
   /** m_normalizeOffsets (bool) [READWRITE, PERSIST] */

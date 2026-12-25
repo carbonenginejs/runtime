@@ -2,7 +2,7 @@
 // Source: trinity/trinity/Eve/VirtualCamera/EveVirtualCameraBehaviour.cpp
 import { exposure as be } from "#be";
 import { vec3 } from "#math/vec3";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { INotify } from "#blue";
 import { EveVirtualCameraBehaviourVector3Base } from "./EveVirtualCameraBehaviourVector3Base.js";
 
@@ -26,6 +26,10 @@ export class EveVirtualCameraBehaviourVector3Inertia extends EveVirtualCameraBeh
 {
   /** m_inertiaFactor (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    min: 1,
+    max: 1000
+  })
   inertiaFactor = 1;
 
   /** @carbon */

@@ -10,7 +10,7 @@ import { Tr2DebugObjectReference } from "../../../../blue/interfaces/Tr2DebugObj
 
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
 import { IEveShadowCaster } from "../../IEveShadowCaster.js";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { BeClasses } from "#exposure/registry";
 import { IInitialize } from "#exposure/interfaces/IInitialize";
 import { INotify } from "#exposure/interfaces/INotify";
@@ -451,6 +451,9 @@ export class EveTurretSet extends IInitialize
 
   /** m_ambientEffectEditingMode (bool) [READWRITE, NOTIFY] */
   @type.boolean
+  @meta.ui({
+    group: "Editing"
+  })
   ambientEffectEditingMode = false;
 
   /** m_displayEffects (bool) [READWRITE] */

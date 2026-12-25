@@ -2,7 +2,7 @@
 import { exposure as be } from "#be";
 // Hand-authored following the eve/socket generated pattern (SOCKET_PARAM_DECLARE macro family).
 import { IEveSocketParameter } from "./IEveSocketParameter.js";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { EveSocketParameterBindingBase } from "./EveSocketParameterBindingBase.js";
 
 /** Binds a named 32-bit integer socket value to external parameters, capturing and restoring each binding's previous value. */
@@ -24,6 +24,9 @@ export class EveSocketParameterInt extends EveSocketParameterBindingBase
 
   /** m_value (int32_t) */
   @type.int32
+  @meta.ui({
+    widget: "int"
+  })
   value = 0;
 
   /** m_defaults - one default captured per bound external parameter. */

@@ -3,7 +3,7 @@ import { exposure as be } from "#be";
 // Hand-authored following the eve/socket generated pattern (SOCKET_PARAM_DECLARE macro family).
 import { vec3 } from "#math/vec3";
 import { IEveSocketParameter } from "./IEveSocketParameter.js";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { EveSocketParameterBindingBase } from "./EveSocketParameterBindingBase.js";
 
 /** Binds a named three-component vector socket value to external parameters, preserving defaults by copy for restoration. */
@@ -25,6 +25,9 @@ export class EveSocketParameterVector3 extends EveSocketParameterBindingBase
 
   /** m_value (Vector3) */
   @type.vec3
+  @meta.ui({
+    widget: "float3"
+  })
   value = vec3.create();
 
   /** m_defaults - one default captured per bound external parameter. */

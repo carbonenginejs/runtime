@@ -6,7 +6,7 @@ import { INotify } from "#exposure/interfaces/INotify";
 import { IInitialize } from "#exposure/interfaces/IInitialize";
 import { EveSmartLightBaseGroup } from "./EveSmartLightBaseGroup.js";
 // Hand-maintained from Carbon source, promoted out of generated intake.
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { EveChildTransform } from "../child/EveChildTransform.js";
 import { EveChildQuad } from "../../eve/child/EveChildQuad.js";
 import { Tr2Effect } from "../../shader/Tr2Effect.js";
@@ -74,6 +74,9 @@ export class EveSmartLightQuad extends EveSmartLightBaseGroup
 
   /** m_effect (Tr2EffectPtr) [READWRITE, PERSIST] */
   @type.object.ref("Tr2Effect")
+  @meta.ui({
+    hidden: true
+  })
   effect = null;
 
   /** m_brightness (float) [READWRITE, PERSIST] */
@@ -86,10 +89,16 @@ export class EveSmartLightQuad extends EveSmartLightBaseGroup
 
   /** m_staticQuadScale (Vector3) [READWRITE, PERSIST] */
   @type.vec3
+  @meta.ui({
+    group: "StaticOffsetFromDistribution"
+  })
   staticQuadScale = vec3.fromValues(1, 1, 1);
 
   /** m_staticOffsetTranslation (Vector3) [READWRITE, PERSIST] */
   @type.vec3
+  @meta.ui({
+    group: "StaticOffsetFromDistribution"
+  })
   staticOffsetTranslation = vec3.create();
 
   /** m_editMode (bool) [READWRITE] */

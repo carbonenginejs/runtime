@@ -12,7 +12,7 @@ import { mat4 } from "#math/mat4";
 import { quat } from "#math/quat";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { BeClasses, getRegisteredConstructor } from "#exposure/registry";
 import { INotify, IsMatch, CcpTime, BlueList } from "#blue";
 import { IEveFiringEffectElement } from "../../IEveFiringEffectElement.js";
@@ -185,6 +185,10 @@ export class EveStretch extends IEveFiringEffectElement
 
   /** m_audio (ITr2AudioPtr) [READWRITE, PERSIST] */
   @type.object.ref("ITr2Audio")
+  @meta.ui({
+    hidden: true,
+    deprecated: true
+  })
   audio = null;
 
   /** m_moveObject (EveTransformPtr) [READWRITE, PERSIST] */

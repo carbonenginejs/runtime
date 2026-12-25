@@ -12,7 +12,7 @@ import { IEveSpaceObject2 } from "../../IEveSpaceObject2.js";
 // Source: trinity/trinity/Eve/SpaceObject/EveSwarm.h
 // Source: trinity/trinity/Eve/SpaceObject/EveSwarm.cpp
 // Source: trinity/trinity/Eve/SpaceObject/EveSwarm_Blue.cpp
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { IsMatch, CcpTime } from "#blue";
 import { EveShip2 } from "../EveShip2.js";
 import { EveSpaceObject2 } from "../EveSpaceObject2.js";
@@ -119,116 +119,200 @@ export class EveSwarm extends EveShip2
 
   /** m_behavior.m_weightFormation (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Behavior"
+  })
   weightFormation = 1;
 
   /** m_behavior.m_weightCohesion (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Behavior"
+  })
   weightCohesion = 0.1;
 
   /** m_behavior.m_weightSeparation (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Behavior"
+  })
   weightSeparation = 0.1;
 
   /** m_behavior.m_weightWander (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Behavior"
+  })
   weightWander = 0.33;
 
   /** m_behavior.m_weightAnchor (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Behavior"
+  })
   weightAnchor = 0.5;
 
   /** m_behavior.m_anchorRadius0 (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Behavior"
+  })
   anchorRadius0 = 75;
 
   /** m_behavior.m_anchorRadius1 (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Behavior"
+  })
   anchorRadius1 = 250;
 
   /** m_behavior.m_weightDecelerate (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Behavior"
+  })
   weightDeceleration = 0.1;
 
   /** m_behavior.m_maxDeceleration (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Behavior"
+  })
   maxDeceleration = 200;
 
   /** m_behavior.m_separationDistance (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Behavior"
+  })
   separationDistance = 250;
 
   /** m_behavior.m_formationDistance (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Behavior"
+  })
   formationDistance = 50;
 
   /** m_behavior.m_wanderFluctuation (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Behavior"
+  })
   wanderFluctuation = 0.05;
 
   /** m_behavior.m_wanderDistance (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Behavior"
+  })
   wanderDistance = 100;
 
   /** m_behavior.m_wanderRadius (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Behavior"
+  })
   wanderRadius = 80;
 
   /** m_debugShowForces (bool) [READWRITE, PERSIST, NOTIFY] */
 
 
   @type.boolean
+  @meta.ui({
+    group: "Debug"
+  })
   debugShowForces = false;
 
   /** m_count (int32_t) [READ, PERSIST] */
   @type.int32
+  @meta.ui({
+    group: "Swarm"
+  })
   count = 1;
 
   /** m_swarmingEnabled (bool) [READ, PERSIST] */
   @type.boolean
+  @meta.ui({
+    group: "Swarm"
+  })
   swarmingEnabled = false;
 
   /** m_behavior.m_mass (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Swarm"
+  })
   mass = 1;
 
   /** m_behavior.m_speedMultiplier (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Swarm"
+  })
   speedMultiplier = 1.1;
 
   /** m_behavior.m_speedMinimum (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Swarm"
+  })
   speedMinimum = 10;
 
   /** m_behavior.m_maxDistance0 (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Swarm"
+  })
   maxDistance0 = 500;
 
   /** m_behavior.m_maxDistance1 (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Swarm"
+  })
   maxDistance1 = 125;
 
   /** m_behavior.m_maxTime (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Swarm"
+  })
   maxTime = 0.2;
 
   /** m_behavior.m_agility (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Swarm"
+  })
   agility = 2;
 
   /** m_behavior.m_speed0 (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Swarm"
+  })
   speed0 = 700;
 
   /** m_behavior.m_speed1 (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Swarm"
+  })
   speed1 = 1000;
 
   /** m_behavior.m_timeMultiplier (float) [READWRITE] */
   @type.float32
+  @meta.ui({
+    group: "Swarm"
+  })
   timeMultiplier = 1;
 
   /** m_behavior.m_weightAlign (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Behavior"
+  })
   weightAlign = 50;
 
   /**

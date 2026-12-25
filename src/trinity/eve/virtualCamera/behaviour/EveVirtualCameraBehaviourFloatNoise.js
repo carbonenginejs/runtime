@@ -2,7 +2,7 @@ import { exposure as be } from "#be";
 import { random } from "#math/random";
 // Source: trinity/trinity/Eve/VirtualCamera/EveVirtualCameraBehaviour.h
 // Source: trinity/trinity/Eve/VirtualCamera/EveVirtualCameraBehaviour.cpp
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { INotify, blue } from "#blue";
 import { Tr2CurveScalar } from "../../../curves/curve/Tr2CurveScalar.js";
 import { Tr2CurveExtrapolation } from "../../../curves/enums.js";
@@ -34,6 +34,10 @@ export class EveVirtualCameraBehaviourFloatNoise extends EveVirtualCameraBehavio
 
   /** m_octaves (int32_t) [READWRITE, PERSIST] */
   @type.int32
+  @meta.ui({
+    min: 1,
+    max: 16
+  })
   octaves = 8;
 
   /** m_magnitudeCurve (Tr2CurveScalarPtr) [READWRITE, PERSIST] */

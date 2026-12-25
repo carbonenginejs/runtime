@@ -1,7 +1,7 @@
 // Source: trinity/trinity/Eve/SpaceObject/Children/SmartLightSets/attributeModifiers/EveSmartLightAttributeModifierCameraDependency.h
 import { exposure as be } from "#be";
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { IEveSmartLightGroupAttributeModifier } from "./IEveSmartLightGroupAttributeModifier.js";
 import { EveSmartLightAttributeModifierBucket } from "./EveSmartLightAttributeModifierBucket.js";
 import { vec3 } from "#math/vec3";
@@ -43,62 +43,113 @@ export class EveSmartLightAttributeModifierCameraDependency extends EveSmartLigh
 
   /** m_minimumDistance (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "CameraDistance"
+  })
   minimumDistance = 1000;
 
   /** m_maximumDistance (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "CameraDistance"
+  })
   maximumDistance = 10000;
 
   /** m_lookAtVisionCone (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "CameraLookAt",
+    min: 0.1,
+    max: 10
+  })
   lookAtVisionCone = 30;
 
   /** m_useCameraDistance (bool) [READWRITE, PERSIST] */
   @type.boolean
+  @meta.ui({
+    group: "CameraDistance"
+  })
   useCameraDistance = false;
 
   /** m_inverselookAtFormula (bool) [READWRITE, PERSIST] */
   @type.boolean
+  @meta.ui({
+    group: "CameraLookAt"
+  })
   inverselookAtFormula = false;
 
   /** m_useCameraLookAt (bool) [READWRITE, PERSIST] */
   @type.boolean
+  @meta.ui({
+    group: "CameraLookAt"
+  })
   useCameraLookAt = false;
 
   /** m_inverseDistanceFormula (bool) [READWRITE, PERSIST] */
   @type.boolean
+  @meta.ui({
+    group: "CameraDistance"
+  })
   inverseDistanceFormula = false;
 
   /** m_useCameraPlacement (bool) [READWRITE, PERSIST] */
   @type.boolean
+  @meta.ui({
+    group: "cameraPlacement"
+  })
   useCameraPlacement = false;
 
   /** m_inversePlacementFormula (bool) [READWRITE, PERSIST] */
   @type.boolean
+  @meta.ui({
+    group: "cameraPlacement"
+  })
   inversePlacementFormula = false;
 
   /** m_angleOverwrite (Vector3) [READWRITE, PERSIST] */
   @type.vec3
+  @meta.ui({
+    group: "overwriteObjectData"
+  })
   angleOverwrite = vec3.create();
 
   /** m_positionOverwrite (Vector3) [READWRITE, PERSIST] */
   @type.vec3
+  @meta.ui({
+    group: "overwriteObjectData"
+  })
   positionOverwrite = vec3.create();
 
   /** m_lookAtIntencity (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "CameraLookAt",
+    min: 0.1,
+    max: 10
+  })
   lookAtIntensity = 1;
 
   /** m_placementIntencity (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "cameraPlacement",
+    min: 0.1,
+    max: 10
+  })
   placementIntensity = 1;
 
   /** m_overwriteDirection (bool) [READWRITE, PERSIST] */
   @type.boolean
+  @meta.ui({
+    group: "overwriteObjectData"
+  })
   overwriteObjectDirection = false;
 
   /** m_overwritePosition (bool) [READWRITE, PERSIST] */
   @type.boolean
+  @meta.ui({
+    group: "overwriteObjectData"
+  })
   overwritePosition = false;
 
   /** m_maximumActivation (float) [READWRITE, PERSIST] */

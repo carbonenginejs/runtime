@@ -3,7 +3,7 @@
 // Source: trinity/trinity/Lights/Tr2TexturedPointLight_Blue.cpp
 import { exposure as be } from "#be";
 import { IsMatch, IInitialize, INotify } from "#blue";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { blue } from "#blue";
 import { color } from "#math/color";
 import { Tr2Light } from "./Tr2Light.js";
@@ -49,6 +49,9 @@ export class Tr2TexturedPointLight extends Tr2PointLight
 {
   /** m_texture (TriTextureResPtr) [READ] */
   @type.object.ref("TriTextureRes")
+  @meta.ui({
+    group: "Texture"
+  })
   texture = null;
 
   /**
@@ -58,6 +61,9 @@ export class Tr2TexturedPointLight extends Tr2PointLight
    * @returns {string} The authored texture path.
    */
   @type.wpath("TriTextureRes")
+  @meta.ui({
+    group: "Texture"
+  })
   get texturePath()
   {
     return this._lightData.texturePath;

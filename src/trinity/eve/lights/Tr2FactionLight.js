@@ -159,6 +159,9 @@ export class Tr2FactionLight extends Tr2Light
 
 
   @type.int32
+  @meta.ui({
+    widget: "boneindex"
+  })
   get boneIndex()
   {
     return this._lightData.boneIndex;
@@ -222,6 +225,9 @@ export class Tr2FactionLight extends Tr2Light
    * @returns {number} The brightness.
    */
   @type.float32
+  @meta.ui({
+    group: "color"
+  })
   get brightness()
   {
     return this._lightData.brightness;
@@ -243,6 +249,9 @@ export class Tr2FactionLight extends Tr2Light
    * @returns {number} The inner cone angle.
    */
   @type.float32
+  @meta.ui({
+    group: "SpotlightOptions"
+  })
   get innerAngle()
   {
     return this._lightData.innerAngle;
@@ -264,6 +273,9 @@ export class Tr2FactionLight extends Tr2Light
    * @returns {number} The outer cone angle.
    */
   @type.float32
+  @meta.ui({
+    group: "SpotlightOptions"
+  })
   get outerAngle()
   {
     return this._lightData.outerAngle;
@@ -285,6 +297,9 @@ export class Tr2FactionLight extends Tr2Light
    * @returns {number} The noise amplitude.
    */
   @type.float32
+  @meta.ui({
+    group: "Noise"
+  })
   get noiseAmplitude()
   {
     return this._lightData.noiseAmplitude;
@@ -306,6 +321,9 @@ export class Tr2FactionLight extends Tr2Light
    * @returns {number} The noise frequency.
    */
   @type.float32
+  @meta.ui({
+    group: "Noise"
+  })
   get noiseFrequency()
   {
     return this._lightData.noiseFrequency;
@@ -327,6 +345,9 @@ export class Tr2FactionLight extends Tr2Light
    * @returns {number} The noise octave count.
    */
   @type.uint32
+  @meta.ui({
+    group: "Noise"
+  })
   get noiseOctaves()
   {
     return this._lightData.noiseOctaves;
@@ -466,18 +487,27 @@ export class Tr2FactionLight extends Tr2Light
    * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Lights/Tr2FactionLight_Blue.cpp:28); chooser EveSOFDataFactionColorSetTypeChooser (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData_Blue.cpp:10).
    */
   @type.int32
+  @meta.ui({
+    group: "color"
+  })
   factionColor = -1;
 
   /** m_saturation (float) [READWRITE, PERSIST, NOTIFY] */
 
 
   @type.float32
+  @meta.ui({
+    group: "color"
+  })
   saturation = 1;
 
   /** m_isSpotlight (bool) [READWRITE, PERSIST, NOTIFY] */
 
 
   @type.boolean
+  @meta.ui({
+    group: "SpotlightOptions"
+  })
   isSpotlight = false;
 
   /** m_type (LIGHT_TYPE): the light's kind, fixed by its class (Tr2Light.h:101). @carbon */
@@ -535,6 +565,9 @@ export class Tr2FactionLight extends Tr2Light
    * @returns {vec4} The light's current colour.
    */
   @type.color
+  @meta.ui({
+    group: "color"
+  })
   get selectedColor()
   {
     return this.GetSelectedColor();

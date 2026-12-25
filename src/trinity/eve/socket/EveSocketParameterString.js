@@ -1,7 +1,7 @@
 // Source: trinity/trinity/Eve/SpaceObject/Children/SocketParameters/EveSocketParameter.h
 import { exposure as be } from "#be";
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { Tr2ExternalParameter } from "../../core/binding/Tr2ExternalParameter.js";
 import { IEveSocketParameter } from "./IEveSocketParameter.js";
 import { BlueList } from "#blue";
@@ -29,6 +29,9 @@ export class EveSocketParameterString extends IEveSocketParameter
 
   /** m_value (std::string) */
   @type.string
+  @meta.ui({
+    widget: "string"
+  })
   value = "";
 
   /**

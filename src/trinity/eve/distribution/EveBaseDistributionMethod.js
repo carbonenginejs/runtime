@@ -5,7 +5,7 @@ import { IListNotify } from "#exposure/interfaces/IListNotify";
 import { IInitialize } from "#exposure/interfaces/IInitialize";
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
 import { BlueList } from "#blue";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { IEveDistributionMethod } from "./IEveDistributionMethod.js";
 import { IEveDistributionModifier } from "./attributeModifiers/IEveDistributionModifier.js";
 import { IEveDistributionPlacementGenerators } from "./placement/IEveDistributionPlacementGenerators.js";
@@ -67,22 +67,37 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
 
   /** m_locationsCanReTrigger (bool) [READWRITE, PERSIST] */
   @type.boolean
+  @meta.ui({
+    group: "BaseDistributionSettings"
+  })
   locationsCanReTrigger = true;
 
   /** m_timeOutOnTriggering (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "BaseDistributionSettings"
+  })
   timeOutOnTriggering = 2;
 
   /** m_uniqueIDCounter (uint32_t) [READ] */
   @type.uint32
+  @meta.ui({
+    group: "BaseDistributionSettings"
+  })
   entitiesSpawned = 0;
 
   /** m_numFreePlacements (uint32_t) [READ] */
   @type.uint32
+  @meta.ui({
+    group: "BaseDistributionSettings"
+  })
   freePlacements = 0;
 
   /** m_playtimeMultiplier (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "BaseDistributionSettings"
+  })
   playtimeMultiplier = 1;
 
   /** m_placementGenerators (PIEveDistributionPlacementGeneratorsVector) [READ, PERSIST] */
@@ -91,6 +106,9 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
 
   /** m_placementData (PPlacementDataWithIdentifierStructureList) [READ] */
   @type.structList("PlacementDataWithIdentifier")
+  @meta.ui({
+    hidden: true
+  })
   placementData = new BlueStructureList(PlacementDataWithIdentifier);
 
   /** m_distributionSpawnModifiers (PIEveDistributionSpawnModifierVector) [READ, PERSIST] */

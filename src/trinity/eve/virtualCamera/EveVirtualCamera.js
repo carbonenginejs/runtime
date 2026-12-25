@@ -7,7 +7,7 @@ import { mat4 } from "#math/mat4";
 import { quat } from "#math/quat";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { BlueList } from "#blue";
 import { EveVirtualCameraBehaviourFloatBase } from "./behaviour/EveVirtualCameraBehaviourFloatBase.js";
 import { EveVirtualCameraBehaviourVector3Base } from "./behaviour/EveVirtualCameraBehaviourVector3Base.js";
@@ -153,6 +153,11 @@ export class EveVirtualCamera extends ITr2DebugRenderable
 
   /** m_animationTimelineLength (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    widget: "float",
+    min: 0,
+    max: 99999
+  })
   animationTimelineLength = 10;
 
   /** m_name (std::string) [READWRITE, PERSIST] */

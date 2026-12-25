@@ -1,7 +1,7 @@
 // Source: trinity/trinity/Eve/SpaceObject/Children/SmartLightSets/attributeModifiers/EveSmartLightAttributeModifierColor.h
 import { exposure as be } from "#be";
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
-import { type } from "#schema";
+import { meta, type } from "#schema";
 // Registers trinity.SOFDataFactionColorChooser.ColorType, the chooser a row names.
 import "#consts/graphics/trinityEnums";
 import { EveSmartLightBaseAttributeModifier } from "./EveSmartLightBaseAttributeModifier.js";
@@ -42,18 +42,33 @@ export class EveSmartLightAttributeModifierColor extends EveSmartLightBaseAttrib
    * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Eve/SpaceObject/Children/SmartLightSets/attributeModifiers/EveSmartLightAttributeModifierColor_Blue.cpp:21); chooser EveSOFDataFactionColorSetTypeChooser (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData_Blue.cpp:10).
    */
   @type.int32
+  @meta.ui({
+    group: "ColorModifications"
+  })
   factionColor = -1;
 
   /** m_blendValue (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "ColorModifications",
+    min: 0,
+    max: 1
+  })
   blendValue = 1;
 
   /** m_useFactionColor (bool) [READWRITE, PERSIST] */
   @type.boolean
+  @meta.ui({
+    group: "ColorModifications"
+  })
   useFactionColor = false;
 
   /** m_blendColor (Color) [READWRITE, PERSIST] */
   @type.color
+  @meta.ui({
+    group: "ColorModifications",
+    srgb: false
+  })
   blendColor = color.createLinear();
 
   /** m_brightnessMultiplier (float) [READWRITE, PERSIST] */
@@ -122,6 +137,10 @@ export class EveSmartLightAttributeModifierColor extends EveSmartLightBaseAttrib
    * @returns {vec4} The blend colour in use.
    */
   @type.color
+  @meta.ui({
+    group: "ColorModifications",
+    srgb: false
+  })
   get activeBlendColor()
   {
     return this.GetGroupColor();

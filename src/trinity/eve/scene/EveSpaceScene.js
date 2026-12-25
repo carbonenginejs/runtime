@@ -7,7 +7,7 @@ import { exposure as be } from "#be";
 // additions are the per-frame update driver ported from Carbon
 // EveSpaceScene::Update and the scene-owned EveUpdateContext member (Carbon
 // m_updateContext - protected, so absent from the Blue schema scan).
-import { type, SettingCategory } from "#schema";
+import { meta, type, SettingCategory } from "#schema";
 import { BeClasses } from "#exposure/registry";
 import { TriDevice } from "../../core/device/TriDevice.js";
 import { IsMatch, BlueList, IInitialize, INotify, IListNotify, IBlueResource, BlueClasses } from "#blue";
@@ -438,6 +438,9 @@ export class EveSpaceScene extends ITr2Scene
    * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Eve/EveSpaceScene_Blue.cpp:194); chooser TriTextureChooser (trinity/trinity/TriConstants.cpp:79).
    */
   @type.path("TriTextureRes")
+  @meta.ui({
+    group: "Lighting"
+  })
   envMap1ResPath = "";
 
   /**
@@ -445,6 +448,9 @@ export class EveSpaceScene extends ITr2Scene
    * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Eve/EveSpaceScene_Blue.cpp:221); chooser TriTextureChooser (trinity/trinity/TriConstants.cpp:79).
    */
   @type.path("TriTextureRes")
+  @meta.ui({
+    group: "Lighting"
+  })
   envMap2ResPath = "";
 
   /**
@@ -452,6 +458,9 @@ export class EveSpaceScene extends ITr2Scene
    * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Eve/EveSpaceScene_Blue.cpp:234); chooser TriTextureChooser (trinity/trinity/TriConstants.cpp:79).
    */
   @type.path("TriTextureRes")
+  @meta.ui({
+    group: "Lighting"
+  })
   envMap3ResPath = "";
 
   /**
@@ -459,6 +468,9 @@ export class EveSpaceScene extends ITr2Scene
    * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Eve/EveSpaceScene_Blue.cpp:201); chooser TriTextureChooser (trinity/trinity/TriConstants.cpp:79).
    */
   @type.path("TriTextureRes")
+  @meta.ui({
+    group: "Lighting"
+  })
   lowQualityNebulaResPath = "";
 
   /**
@@ -466,6 +478,9 @@ export class EveSpaceScene extends ITr2Scene
    * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Eve/EveSpaceScene_Blue.cpp:208); chooser TriTextureChooser (trinity/trinity/TriConstants.cpp:79).
    */
   @type.path("TriTextureRes")
+  @meta.ui({
+    group: "Lighting"
+  })
   lowQualityNebulaMixResPath = "";
 
   /**
@@ -473,18 +488,31 @@ export class EveSpaceScene extends ITr2Scene
    * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Eve/EveSpaceScene_Blue.cpp:187); chooser TriTextureChooser (trinity/trinity/TriConstants.cpp:79).
    */
   @type.path("TriTextureRes")
+  @meta.ui({
+    group: "Lighting"
+  })
   envMapResPath = "";
 
   /** m_fogColor (Color) [READWRITE, PERSIST] */
   @type.color
+  @meta.ui({
+    group: "Fog",
+    srgb: false
+  })
   fogColor = vec4.fromValues(0.25, 0.25, 0.25, 1);
 
   /** m_sunData.DirWorld (Vector3) [READWRITE, PERSIST] */
   @type.vec3
+  @meta.ui({
+    group: "Lighting"
+  })
   sunDirection = vec3.fromValues(0, -1, 0);
 
   /** m_ambientColor (Color) [READWRITE, PERSIST] */
   @type.color
+  @meta.ui({
+    group: "Lighting"
+  })
   ambientColor = vec4.fromValues(0.25, 0.25, 0.25, 1);
 
   /**
@@ -539,6 +567,9 @@ export class EveSpaceScene extends ITr2Scene
 
   /** m_dynamicObjectReflectionEnabled (bool) [READWRITE] */
   @type.boolean
+  @meta.ui({
+    group: "Lighting"
+  })
   dynamicObjectReflectionEnabled = true;
 
   /** m_componentRegistry (EveComponentRegistryPtr) [READ] */
@@ -582,20 +613,32 @@ export class EveSpaceScene extends ITr2Scene
 
   /** m_defaultDiffuseRoughness (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Lighting"
+  })
   defaultDiffuseRoughness = 1;
 
   /** m_fogStart (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Fog"
+  })
   fogStart = 0;
 
   /** m_fogEnd (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Fog"
+  })
   fogEnd = 0;
 
   /** m_reflectionIntensity (float) [READWRITE, PERSIST, NOTIFY] */
 
 
   @type.float32
+  @meta.ui({
+    group: "Lighting"
+  })
   reflectionIntensity = 1;
 
   /** m_distanceFields (PEveDistanceFieldVector) [READ] */
@@ -608,10 +651,16 @@ export class EveSpaceScene extends ITr2Scene
 
   /** m_backgroundReflectionIntensity (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Lighting"
+  })
   backgroundReflectionIntensity = 1;
 
   /** m_nebulaIntensity (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Lighting"
+  })
   nebulaIntensity = 1;
 
   /** m_display (bool) [READWRITE, PERSIST] */
@@ -640,6 +689,9 @@ export class EveSpaceScene extends ITr2Scene
 
   /** m_fogMax (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Fog"
+  })
   fogMax = 0;
 
   /** m_staticParticles (PEveSceneStaticParticlesVector) [READ] */
@@ -689,16 +741,26 @@ export class EveSpaceScene extends ITr2Scene
 
 
   @type.color
+  @meta.ui({
+    group: "Lighting",
+    widget: "color"
+  })
   reflectionBackLightingColor = vec4.fromValues(2, 2, 2, 2);
 
   /** m_reflectionBackLightingContrast (float) [READWRITE, PERSIST, NOTIFY] */
 
 
   @type.float32
+  @meta.ui({
+    group: "Lighting"
+  })
   reflectionBackLightingContrast = 8;
 
   /** m_reflectionProbe (Tr2ReflectionProbePtr) [READWRITE, NOTIFY] */
   @type.object.ref("Tr2ReflectionProbe")
+  @meta.ui({
+    group: "Lighting"
+  })
   reflectionProbe = null;
 
   /** m_volumetricsRenderer (Tr2VolumetricsRendererPtr) [READ] */
@@ -728,14 +790,23 @@ export class EveSpaceScene extends ITr2Scene
 
   /** m_sunColor (Color) [READWRITE, PERSIST] */
   @type.color
+  @meta.ui({
+    group: "Lighting"
+  })
   sunDiffuseColor = vec4.fromValues(1, 1, 1, 1);
 
   /** m_sunColorWithDynamicLights (Color) [READWRITE, PERSIST] */
   @type.color
+  @meta.ui({
+    group: "Lighting"
+  })
   sunDiffuseColorWithDynamicLights = vec4.fromValues(1, 1, 1, 1);
 
   /** m_envMapRotation (Quaternion) [READWRITE, PERSIST] */
   @type.quat
+  @meta.ui({
+    group: "Lighting"
+  })
   envMapRotation = quat.create();
 
   /** m_ballpark (IEveBallparkPtr) [READWRITE] */
@@ -796,6 +867,9 @@ export class EveSpaceScene extends ITr2Scene
    * @returns {boolean} True when reflections own a shadow map.
    */
   @type.boolean
+  @meta.ui({
+    group: "Shadows"
+  })
   get shadowsInReflections()
   {
     return this.IsShadowsInReflectionsEnabled();
@@ -863,18 +937,30 @@ export class EveSpaceScene extends ITr2Scene
 
   /** m_useSunColorWithDynamicLights (bool) [READWRITE, PERSIST] */
   @type.boolean
+  @meta.ui({
+    group: "Lighting"
+  })
   useSunDiffuseColorWithDynamicLights = false;
 
   /** m_envMap1 (ITr2TextureProviderPtr) [READ] */
   @type.object.ref("ITr2TextureProvider")
+  @meta.ui({
+    group: "Lighting"
+  })
   envMap1 = null;
 
   /** m_envMap2 (ITr2TextureProviderPtr) [READ] */
   @type.object.ref("ITr2TextureProvider")
+  @meta.ui({
+    group: "Lighting"
+  })
   envMap2 = null;
 
   /** m_envMap3 (ITr2TextureProviderPtr) [READ] */
   @type.object.ref("ITr2TextureProvider")
+  @meta.ui({
+    group: "Lighting"
+  })
   envMap3 = null;
 
   // Carbon m_updateContext (protected, absent from the Blue scan): the scene

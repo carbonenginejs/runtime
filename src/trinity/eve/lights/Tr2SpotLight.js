@@ -2,7 +2,7 @@
 // Source: trinity/trinity/Lights/Tr2SpotLight_Blue.cpp
 import { exposure as be } from "#be";
 import { IInitialize, INotify } from "#blue";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { color } from "#math/color";
 import { quat } from "#math/quat";
 import { vec3 } from "#math/vec3";
@@ -72,6 +72,10 @@ export class Tr2SpotLight extends Tr2Light
 
   /** m_lightProfilePath (std::wstring) [READWRITE, PERSIST, NOTIFY]: the IES profile's path (Tr2Light.h:111). */
   @type.wpath("Tr2LightProfileRes")
+  @meta.ui({
+    widget: "filepath",
+    fileFilter: "ies"
+  })
   lightProfilePath = "";
 
   /** m_lightProfile (Tr2LightProfileResPtr) [READ]: the IES profile, loaded from its path (Tr2Light.h:110). */
@@ -155,6 +159,9 @@ export class Tr2SpotLight extends Tr2Light
 
 
   @type.int32
+  @meta.ui({
+    widget: "boneindex"
+  })
   get boneIndex()
   {
     return this._lightData.boneIndex;
@@ -262,6 +269,9 @@ export class Tr2SpotLight extends Tr2Light
 
 
   @type.color
+  @meta.ui({
+    srgb: false
+  })
   get color()
   {
     return this._lightData.color;
@@ -306,6 +316,9 @@ export class Tr2SpotLight extends Tr2Light
    * @returns {number} The noise amplitude.
    */
   @type.float32
+  @meta.ui({
+    group: "Noise"
+  })
   get noiseAmplitude()
   {
     return this._lightData.noiseAmplitude;
@@ -327,6 +340,9 @@ export class Tr2SpotLight extends Tr2Light
    * @returns {number} The noise frequency.
    */
   @type.float32
+  @meta.ui({
+    group: "Noise"
+  })
   get noiseFrequency()
   {
     return this._lightData.noiseFrequency;
@@ -348,6 +364,9 @@ export class Tr2SpotLight extends Tr2Light
    * @returns {number} The noise octave count.
    */
   @type.uint32
+  @meta.ui({
+    group: "Noise"
+  })
   get noiseOctaves()
   {
     return this._lightData.noiseOctaves;

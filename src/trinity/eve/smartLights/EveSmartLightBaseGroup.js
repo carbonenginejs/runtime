@@ -5,7 +5,7 @@ import { exposure as be } from "#be";
 import { IListNotify } from "#exposure/interfaces/IListNotify";
 import { IEveSmartLightGroup } from "./IEveSmartLightGroup.js";
 // Hand-maintained from Carbon source, promoted out of generated intake.
-import { type } from "#schema";
+import { meta, type } from "#schema";
 // Registers trinity.SOFDataFactionColorChooser.ColorType, the chooser a row names.
 import "#consts/graphics/trinityEnums";
 import { color } from "#math/color";
@@ -62,10 +62,16 @@ export class EveSmartLightBaseGroup extends IEveSmartLightGroup
    * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Eve/SpaceObject/Children/SmartLightSets/EveSmartLightBaseGroup_Blue.cpp:16); chooser EveSOFDataFactionColorSetTypeChooser (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData_Blue.cpp:10).
    */
   @type.int32
+  @meta.ui({
+    group: "ColorSettings"
+  })
   factionColor = -1;
 
   /** m_useFactionColor (bool) [READWRITE, PERSIST] */
   @type.boolean
+  @meta.ui({
+    group: "ColorSettings"
+  })
   useFactionColor = false;
 
   /** m_attributeModifiers (PIEveSmartLightGroupAttributeModifierVector) [READ, PERSIST] */
@@ -74,6 +80,10 @@ export class EveSmartLightBaseGroup extends IEveSmartLightGroup
 
   /** m_color (Color) [READWRITE, PERSIST] */
   @type.color
+  @meta.ui({
+    group: "ColorSettings",
+    srgb: false
+  })
   customColor = color.createLinear();
 
   /**
@@ -105,6 +115,10 @@ export class EveSmartLightBaseGroup extends IEveSmartLightGroup
    * @returns {vec4} The group colour.
    */
   @type.color
+  @meta.ui({
+    group: "ColorSettings",
+    srgb: false
+  })
   get activeColor()
   {
     return this.GetGroupColor();

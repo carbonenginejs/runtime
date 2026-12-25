@@ -2,7 +2,7 @@
 import { BeClasses } from "#exposure/registry";
 import { exposure as be } from "#be";
 //   trinity/trinity/Eve/SpaceObject/Utils/fxAttributes/EveSpaceObjectFxAttributes.cpp
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { IEveFxAttribute } from "./IEveFxAttribute.js";
 import { mat4 } from "#math/mat4";
 import { quat } from "#math/quat";
@@ -104,42 +104,72 @@ export class EveSpaceObjectFxAttributes extends IEveFxAttribute
 
   /** m_activationStrength (float) [READ] */
   @type.float32
+  @meta.ui({
+    group: "General"
+  })
   activationStrength = 1;
 
   /** m_activeTurretCount (float) [READ] */
   @type.float32
+  @meta.ui({
+    group: "General"
+  })
   activeTurretCount = 0;
 
   /** m_distanceToChildParent (float) [READ] */
   @type.float32
+  @meta.ui({
+    group: "DistanceTo"
+  })
   childParent = 0;
 
   /** m_generatedShapeEllipsoidCenter (Vector3) [READ] */
   @type.vec3
+  @meta.ui({
+    group: "General"
+  })
   generatedShapeEllipsoidCenter = vec3.create();
 
   /** m_generatedShapeEllipsoidRadius (Vector3) [READ] */
   @type.vec3
+  @meta.ui({
+    group: "General"
+  })
   generatedShapeEllipsoidRadius = vec3.create();
 
   /** m_killCount (float) [READ] */
   @type.float32
+  @meta.ui({
+    group: "SpicyStuff"
+  })
   killCount = 0;
 
   /** m_distanceToShip (float) [READ] */
   @type.float32
+  @meta.ui({
+    group: "DistanceTo"
+  })
   ship = 0;
 
   /** m_boundingSphereRadius (float) [READ] */
   @type.float32
+  @meta.ui({
+    group: "General"
+  })
   boundingSphereRadius = 0;
 
   /** m_parentWorldRotation (Quaternion) [READ] */
   @type.quat
+  @meta.ui({
+    group: "General"
+  })
   parentWorldRotation = quat.fromValues(0, 0, 0, 0);
 
   /** m_parentWorldTranslation (Vector3) [READ] */
   @type.vec3
+  @meta.ui({
+    group: "General"
+  })
   parentWorldTranslation = vec3.create();
 
   /**

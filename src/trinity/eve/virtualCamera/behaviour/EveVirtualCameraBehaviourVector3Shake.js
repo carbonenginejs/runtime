@@ -2,7 +2,7 @@
 // Source: trinity/trinity/Eve/VirtualCamera/EveVirtualCameraBehaviour.cpp
 import { exposure as be } from "#be";
 import { vec3 } from "#math/vec3";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { INotify } from "#blue";
 import { Tr2CurveScalar } from "../../../curves/curve/Tr2CurveScalar.js";
 import { Tr2CurveExtrapolation } from "../../../curves/enums.js";
@@ -35,6 +35,10 @@ export class EveVirtualCameraBehaviourVector3Shake extends EveVirtualCameraBehav
 
   /** m_octaves (int32_t) [READWRITE, PERSIST] */
   @type.int32
+  @meta.ui({
+    min: 1,
+    max: 16
+  })
   octaves = 8;
 
   /** m_magnitudeCurve (Tr2CurveScalarPtr) [READWRITE, PERSIST] */

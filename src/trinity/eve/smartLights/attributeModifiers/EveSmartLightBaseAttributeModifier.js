@@ -4,7 +4,7 @@ import { exposure as be } from "#be";
 import { IsMatch } from "#blue";
 import { IInitialize } from "#exposure/interfaces/IInitialize";
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { INotify } from "#blue";
 import { LifeTimeFormulas } from "./enums.js";
 
@@ -42,6 +42,9 @@ export class EveSmartLightBaseAttributeModifier extends IInitialize
    */
   @type.int32
   @type.enum("trinity.LifetimeFormula")
+  @meta.ui({
+    group: "LifeTimeValueSettings"
+  })
   lifeTimeFormula = 0;
 
   /** m_activationOverLifetime (Tr2CurveScalarPtr) [READWRITE, PERSIST] */
@@ -50,18 +53,34 @@ export class EveSmartLightBaseAttributeModifier extends IInitialize
 
   /** m_activationValue (float) [READ] */
   @type.float32
+  @meta.ui({
+    group: "AttributeModifierBlending"
+  })
   activationValue = 1;
 
   /** m_playTime (float) [READ] */
   @type.float32
+  @meta.ui({
+    group: "LifeTimeValueSettings"
+  })
   playTime = 0;
 
   /** m_crossFadeDuration (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "AttributeModifierBlending",
+    min: 0,
+    max: 20
+  })
   crossFadeDuration = 1;
 
   /** m_crossFadeIntensity (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "AttributeModifierBlending",
+    min: 0.1,
+    max: 10
+  })
   crossFadeIntensity = 1;
 
   /**
@@ -76,32 +95,53 @@ export class EveSmartLightBaseAttributeModifier extends IInitialize
 
   /** m_perInstanceOffset (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "LifeTimeValueSettings"
+  })
   perInstanceOffset = 0;
 
   /** m_activationStrength (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "AttributeModifierBlending"
+  })
   attributeMultiplier = 1;
 
   /** m_startsActive (bool) [READWRITE, PERSIST] */
   @type.boolean
+  @meta.ui({
+    group: "AttributeModifierBlending"
+  })
   startsActive = true;
 
   /** m_restartPlayTimeWhenInactive (bool) [READWRITE, PERSIST] */
   @type.boolean
+  @meta.ui({
+    group: "LifeTimeValueSettings"
+  })
   restartPlayTimeWhenInactive = true;
 
   /** m_finalActivationStrength (float) [READ] */
   @type.float32
+  @meta.ui({
+    group: "AttributeModifierBlending"
+  })
   finalAttributeMultiplier = 1;
 
   /** m_active (bool) [READWRITE, PERSIST, NOTIFY] */
 
 
   @type.boolean
+  @meta.ui({
+    group: "AttributeModifierBlending"
+  })
   active = true;
 
   /** m_delayedActivation (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "AttributeModifierBlending"
+  })
   delayedActivation = 0;
 
   // Carbon-protected crossfade state (EveSmartLightBaseAttributeModifier.h:47-60).

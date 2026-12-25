@@ -75,6 +75,9 @@ export class EvePlaneSetItem extends IRoot
 
   /** m_boneIndex (int32_t) [READWRITE, PERSIST] */
   @type.int32
+  @meta.ui({
+    widget: "boneindex"
+  })
   boneIndex = 0;
 
   /** m_position (Vector3) [READWRITE, PERSIST] */

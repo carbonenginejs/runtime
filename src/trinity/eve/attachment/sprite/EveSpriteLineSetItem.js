@@ -8,7 +8,7 @@ import { mat3 } from "#math/mat3";
 import { mat4 } from "#math/mat4";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 
 /** Carbon's TRI_2PI (TriMath.h:245), the float literal 6.283185307f. */
 const TRI_2PI = Math.fround(6.283185307);
@@ -45,6 +45,9 @@ export class EveSpriteLineSetItem extends IRoot
 
   /** m_boneIndex (int32_t) [READWRITE, PERSIST] */
   @type.int32
+  @meta.ui({
+    widget: "boneindex"
+  })
   boneIndex = 0;
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */

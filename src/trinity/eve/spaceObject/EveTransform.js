@@ -18,7 +18,7 @@ import { sph3 } from "#math/sph3";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
 import { color } from "#math/color";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { TriBatchType } from "#consts/graphics";
 import { EveBasicPerObjectData } from "../../core/rawData/perObjectData/EveBasicPerObjectData.js";
 import { Tr2Transform } from "../../core/Tr2Transform.js";
@@ -80,6 +80,9 @@ export class EveTransform extends Tr2Transform
    * @type {Tr2MeshBase|null}
    */
   @type.object.ref("Tr2MeshBase")
+  @meta.ui({
+    hidden: true
+  })
   meshLod = null;
 
   /**

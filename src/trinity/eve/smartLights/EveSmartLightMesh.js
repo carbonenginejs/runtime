@@ -13,7 +13,7 @@ import { color } from "#math/color";
 import { quat } from "#math/quat";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { EveChildMesh } from "../child/EveChildMesh.js";
 import { EveChildInstanceMeshRenderer } from "../child/EveChildInstanceMeshRenderer.js";
 import { PlacementDataWithIdentifier } from "../PlacementDataWithIdentifier.js";
@@ -60,16 +60,25 @@ export class EveSmartLightMesh extends EveChildInstanceMeshRenderer
 {
   /** m_shaderParamColorName (BlueSharedString) [READWRITE, PERSIST] */
   @type.sharedString
+  @meta.ui({
+    group: "ShaderColorOverride"
+  })
   shaderParamColorName = "";
 
   // Flattened EveSmartLightBaseGroup secondary base.
 
   /** Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Eve/SpaceObject/Children/SmartLightSets/EveSmartLightMesh_Blue.cpp:35); chooser EveSOFDataFactionColorSetTypeChooser (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData_Blue.cpp:10). */
   @type.int32
+  @meta.ui({
+    group: "ShaderColorOverride"
+  })
   factionColor = -1;
 
   /** m_useFactionColor (bool) [READWRITE, PERSIST]: the area colour is the faction colour, not `customColor`. */
   @type.boolean
+  @meta.ui({
+    group: "ShaderColorOverride"
+  })
   useFactionColor = false;
 
   /**
@@ -81,6 +90,10 @@ export class EveSmartLightMesh extends EveChildInstanceMeshRenderer
 
   /** m_color (Color) [READWRITE, PERSIST]: the area colour when no faction colour is used, linear. */
   @type.color
+  @meta.ui({
+    group: "ShaderColorOverride",
+    srgb: false
+  })
   customColor = color.createLinear();
 
   /**

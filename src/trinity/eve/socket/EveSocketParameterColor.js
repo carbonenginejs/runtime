@@ -3,7 +3,7 @@ import { exposure as be } from "#be";
 // Hand-authored following the eve/socket generated pattern (SOCKET_PARAM_DECLARE macro family).
 import { vec4 } from "#math/vec4";
 import { IEveSocketParameter } from "./IEveSocketParameter.js";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { EveSocketParameterBindingBase } from "./EveSocketParameterBindingBase.js";
 
 /**
@@ -29,6 +29,9 @@ export class EveSocketParameterColor extends EveSocketParameterBindingBase
 
   /** m_value (Color) */
   @type.vec4
+  @meta.ui({
+    widget: "color"
+  })
   value = vec4.create();
 
   /** m_defaults - one default captured per bound external parameter. */

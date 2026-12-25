@@ -6,7 +6,7 @@ import { IRoot } from "#exposure/IRoot";
 import { vec3 } from "#math/vec3";
 import { box3 } from "#math/box3";
 import { vec4 } from "#math/vec4";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 
 /**
  * One authored sprite: its bone attachment, position, blink timing, scale range,
@@ -73,6 +73,9 @@ export class EveSpriteSetItem extends IRoot
 
   /** m_boneIndex (int32_t) [READWRITE, PERSIST] */
   @type.int32
+  @meta.ui({
+    widget: "boneindex"
+  })
   boneIndex = 0;
 
   /**

@@ -4,7 +4,7 @@ import { random as carbonRandom } from "#math/random";
 import { IInitialize } from "#exposure/interfaces/IInitialize";
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
 import * as CcpLog from "#logging";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { EveSmartLightBaseAttributeModifier } from "./EveSmartLightBaseAttributeModifier.js";
 import { IEveSmartLightGroupAttributeModifier } from "./IEveSmartLightGroupAttributeModifier.js";
 import { EveSmartLightAttributeModifierBucket } from "./EveSmartLightAttributeModifierBucket.js";
@@ -42,6 +42,12 @@ export class EveSmartLightAttributeModifierExpressionBucket extends EveSmartLigh
    * Carbon: EveSmartLightAttributeModifierExpressionBucket::m_expression (trinity/trinity/Eve/SpaceObject/Children/SmartLightSets/attributeModifiers/EveSmartLightAttributeModifierExpressionBucket.h:41); MAP_ATTRIBUTE (trinity/trinity/Eve/SpaceObject/Children/SmartLightSets/attributeModifiers/EveSmartLightAttributeModifierExpressionBucket_Blue.cpp:20).
    */
   @type.expression
+  @meta.ui({
+    widget: "expression"
+  })
+  @meta.ui({
+    widget: "expression"
+  })
   _expression = "";
 
   /**

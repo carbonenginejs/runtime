@@ -8,7 +8,7 @@ import { mat4 } from "#math/mat4";
 import { quat } from "#math/quat";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 
 /**
  * One authored haze volume: its bone attachment, placement, colour and the
@@ -49,6 +49,9 @@ export class EveHazeSetItem extends IRoot
 
   /** m_boneIndex (int32_t) [READWRITE, PERSIST] */
   @type.int32
+  @meta.ui({
+    widget: "boneindex"
+  })
   boneIndex = 0;
 
   /** m_position (Vector3) [READWRITE, PERSIST] */

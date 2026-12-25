@@ -3,7 +3,7 @@ import { random as carbonRandom } from "#math/random";
 // Source: trinity/trinity/Eve/SpaceObject/Utils/EveDistributionMethods/DistributionSpawners/EveDistributionSpawnerTriggerPlane.h
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
 import { vec3 } from "#math/vec3";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { IEveDistributionSpawner } from "./IEveDistributionSpawner.js";
 import { quat } from "#math/quat";
 
@@ -37,6 +37,10 @@ export class EveDistributionSpawnerTriggerPlane extends IEveDistributionSpawner
 
   /** m_triggerChance (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    min: 0,
+    max: 1
+  })
   triggerChance = 1;
 
   /** m_planeRotation (Quaternion) [READWRITE, PERSIST] */

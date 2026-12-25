@@ -1,7 +1,7 @@
 // Source: trinity/trinity/Eve/SpaceObject/Utils/fxAttributes/EveCameraFxAttributes.h
 import { exposure as be } from "#be";
 //   trinity/trinity/Eve/SpaceObject/Utils/fxAttributes/EveCameraFxAttributes.cpp
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { IEveFxAttribute } from "./IEveFxAttribute.js";
 import { mat4 } from "#math/mat4";
 import { vec3 } from "#math/vec3";
@@ -41,22 +41,37 @@ export class EveCameraFxAttributes extends IEveFxAttribute
 
   /** m_lookAngleToObject (float) [READ] */
   @type.float32
+  @meta.ui({
+    group: "General"
+  })
   lookAngleToObject = 0;
 
   /** m_objectRotation (Vector3) [READ] */
   @type.vec3
+  @meta.ui({
+    group: "Rotation"
+  })
   objectRotation = vec3.create();
 
   /** m_rotationWithChildTransform (Vector3) [READ] */
   @type.vec3
+  @meta.ui({
+    group: "Rotation"
+  })
   rotationWithChildTransform = vec3.create();
 
   /** m_cameraRotation (Vector3) [READ] */
   @type.vec3
+  @meta.ui({
+    group: "Rotation"
+  })
   cameraRotation = vec3.create();
 
   /** m_distanceToCamera (float) [READ] */
   @type.float32
+  @meta.ui({
+    group: "General"
+  })
   distanceToCamera = 0;
 
   /**

@@ -5,7 +5,7 @@ import { ITr2Pickable } from "../../core/ITr2Pickable.js";
 // Source: trinity/trinity/Eve/UI/EveSpherePin.h
 // Source: trinity/trinity/Eve/UI/EveSpherePin.cpp
 // Hand-maintained after promotion from generated schema intake.
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { IEveSpaceObject2 } from "../IEveSpaceObject2.js";
 import { IEveTransform } from "../IEveTransform.js";
 import { mat4 } from "#math/mat4";
@@ -166,6 +166,9 @@ export class EveSpherePin extends IInitialize
 
   /** m_pickEffect (Tr2EffectPtr) [READ] */
   @type.object.ref("Tr2Effect")
+  @meta.ui({
+    skipValidation: true
+  })
   pickEffect = null;
 
   /** m_worldTransform (EveSpherePin.cpp:46; ctor identity) - runtime state

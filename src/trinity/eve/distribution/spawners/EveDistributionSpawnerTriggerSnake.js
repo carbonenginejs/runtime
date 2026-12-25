@@ -3,7 +3,7 @@ import { random as carbonRandom } from "#math/random";
 // Source: trinity/trinity/Eve/SpaceObject/Utils/EveDistributionMethods/DistributionSpawners/EveDistributionSpawnerTriggerSnake.h
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
 import { vec3 } from "#math/vec3";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { IEveDistributionSpawner } from "./IEveDistributionSpawner.js";
 
 /** Triggers a timed chain of nearby free placements, walking forward from each previously reached destination. */
@@ -62,6 +62,10 @@ export class EveDistributionSpawnerTriggerSnake extends IEveDistributionSpawner
 
   /** m_distanceToTravelTimeMultiplier (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    min: 0,
+    max: 10
+  })
   distanceToTravelTimeMultiplier = 0;
 
   /**
