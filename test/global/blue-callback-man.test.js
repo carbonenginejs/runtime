@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { BeCallbackMan, BlueCallbackMan, BlueCallbackManTicker, BlueCallbackManWorker, BlueResManQueue, BlueResMan, IBlueCallbackMan } from "../../npm/dist/blue/index.js";
+import { BeCallbackMan, BlueCallbackMan, BlueCallbackManTicker, BlueCallbackManWorker, BlueResManQueue, BlueResMan, IBlueCallbackMan, blue } from "../../npm/dist/blue/index.js";
 
 // blue/src/CallbackMan.cpp: urgent before regular, fences after every thread
 // drained what came before, cancel removes a queued entry and discards one in
@@ -669,6 +669,15 @@ test("BeThreadMonitor shows a worker working while its entry runs, and the main 
   local.Update();
   assert.equal(during, IBlueThreadMonitor.Status.BTS_WORKING);
   assert.equal(statusOf("main"), IBlueThreadMonitor.Status.BTS_IDLE);
+});
+
+test("an Update entry's thread status is its scope written out: nothing reaches the desMan (IBlueThreadMonitor.h:26-34)", t =>
+{
+  const end = t.mock.method(blue.desMan, "_End");
+  const local = new BlueCallbackMan();
+  for (let i = 0; i < 3; i++) local.Add(() => {});
+  local.Update();
+  assert.equal(end.mock.callCount(), 0);
 });
 
 test("CALLBACKMAN_DEBUGGING logs Carbon's CallbackMan lines on blue/CallbackMan, and nothing when off", async () =>

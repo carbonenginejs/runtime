@@ -29,7 +29,6 @@ import { BlueCallbackManTicker } from "./BlueCallbackManTicker.js";
 import { SettingCategory, SettingApplies } from "#exposure/meta";
 import { IBlueThreadMonitor } from "../interfaces/IBlueThreadMonitor.js";
 import { BeThreadMonitor, BlueThreadMonitor } from "./BlueThreadMonitor.js";
-import { ScopedThreadStatus } from "./ScopedThreadStatus.js";
 import * as CcpLog from "#logging";
 import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
 import { BlueStatistics } from "./BlueStatistics.js";
@@ -790,7 +789,7 @@ export class BlueCallbackMan extends IBlueCallbackMan
    * `UpdateThread` (CallbackMan.cpp:318-442) - takes the next entry for one
    * thread, fences first, then urgent, then regular, and runs it.
    *
-   * @adapted the entry runs asynchronously through _ProcessEntry and holds its slot until it settles; a fence also waits for a lowered thread count's surplus slots
+   * @adapted the entry runs asynchronously through _ProcessEntry and holds its slot until it settles; a fence also waits for a lowered thread count's surplus slots; Carbon's stack ScopedThreadStatus is its set and restore, written out
    * @param {BlueCallbackManThreadData} td The thread.
    * @returns {boolean} Whether an entry was started.
    * @carbon
@@ -859,20 +858,23 @@ export class BlueCallbackMan extends IBlueCallbackMan
       // The thread works for the entry (CallbackMan.cpp:322, ScopedThreadStatus).
       // A worker's entry runs until its answer arrives, so its status is
       // reported for it by name and restored in `finish`; an Update entry marks
-      // this thread for the synchronous part, as Carbon's scope does.
+      // this thread for the synchronous part, as Carbon's scope does. JavaScript
+      // runs no destructor at a scope's end, so the scope's constructor and
+      // destructor (IBlueThreadMonitor.h:26-34) are written out here: no object
+      // per callback, and nothing for the desMan to end.
       if (this._isRunningOwnThreads)
       {
         const previousStatus = BeThreadMonitor.SetThreadStatus__Thread(td.name, IBlueThreadMonitor.Status.BTS_WORKING);
         return this._ProcessEntry(td, entry, processedFenceEntry, td.name, previousStatus, started, threadName);
       }
-      const threadStatus = new ScopedThreadStatus(IBlueThreadMonitor.Status.BTS_WORKING);
+      const previousStatus = BeThreadMonitor.SetThreadStatus(IBlueThreadMonitor.Status.BTS_WORKING);
       try
       {
         return this._ProcessEntry(td, entry, processedFenceEntry, null, 0, started, threadName);
       }
       finally
       {
-        threadStatus.Destruct();
+        BeThreadMonitor.SetThreadStatus(previousStatus);
       }
     }
     finally
