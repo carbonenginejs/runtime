@@ -1,3 +1,5 @@
+import { dwordToFloat } from "#math/num";
+
 /**
  * Human-readable names for Carbon/D3D render-state key/value pairs.
  *
@@ -340,5 +342,4 @@ export function emitRenderState(entry)
 export function emitRenderStates(setup)
 {
     return setup && setup.entries ? setup.entries.map(emitRenderState) : [];
-}import { dwordToFloat } from "#math/num";
-
+}

@@ -1,4 +1,4 @@
-
+import { dwordToFloat } from "#math/num";
 
 /**
  * Reinterprets a little-endian uint32 annotation payload as a float32.
@@ -12,5 +12,4 @@
 export function cjsUint32ToFloat32(value)
 {
     return dwordToFloat(value);
-}import { dwordToFloat } from "#math/num";
-
+}
