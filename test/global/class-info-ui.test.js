@@ -284,9 +284,10 @@ test("a Carbon member description converts each :jessica-*: format", () =>
   assert.throws(() => member(":jessica-tuple-type: vector"), /:jessica-tuple-type: "vector" has no UI field/);
   // Carbon's one choices line (the display-only Tr2TextureArray.format) is ignored.
   assert.deepEqual(member(":jessica-choices: trinity.PixelFormat"), {});
-  // A row's icon and help link (EveChildSmartLightSet_Blue.cpp:23); the icon's colour is the class's only.
+  // A row's icon (EveChildSmartLightSet_Blue.cpp:23); its help link, an internal wiki's, is left out, and the icon's
+  // colour is the class's only.
   assert.deepEqual(member("distributionMethod for entities\n:jessica-icon: map-location-dot\n:jessica-help-url: https://example.invalid/x\n"),
-    { description: "distributionMethod for entities", icon: "map-location-dot", helpUrl: "https://example.invalid/x" });
+    { description: "distributionMethod for entities", icon: "map-location-dot" });
   assert.throws(() => member(":jessica-icon-color: (1, 2, 3)"), /"iconColor" is not a VarEntryUI field/);
 });
 
@@ -294,7 +295,7 @@ test("a Carbon class description converts into the class's record", () =>
 {
   const ui = ClassInfoUI.fromClassDescription("A ship.\n:jessica-icon-color: (192, 17, 0)\n:jessica-icon: fa-map-pin\n:jessica-help-url: https://example.invalid/ship\n:jessica-deprecated: True");
   assert.ok(ui instanceof ClassInfoUI);
-  assert.deepEqual(set(ui), { iconColor: [ 192, 17, 0 ], icon: "fa-map-pin", helpUrl: "https://example.invalid/ship", deprecated: true, description: "A ship." });
+  assert.deepEqual(set(ui), { iconColor: [ 192, 17, 0 ], icon: "fa-map-pin", deprecated: true, description: "A ship." }, "the help link is left out");
   assert.throws(() => ClassInfoUI.fromClassDescription(":jessica-group: Fog"), /"group" is not a ClassInfoUI field/);
 });
 

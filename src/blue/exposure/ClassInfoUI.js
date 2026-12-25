@@ -145,7 +145,7 @@ export class ClassInfoUI
    *
    * Values: `numeric-range` is `(min, max)` or `min, max`; `hidden` is `True` or `true`; `deprecated` is `True`,
    * empty or the reason; `favorite` and `skip-validation` are empty; `icon-color` is `(r, g, b)`; `tuple-type:
-   * linearcolor` is `srgb: false`, and another tuple type throws; `choices` is ignored; the rest are text.
+   * linearcolor` is `srgb: false`, and another tuple type throws; `choices` and `help-url` are ignored; the rest are text.
    *
    * @param {string} text The Carbon description.
    * @returns {VarEntryUI} The facts.
@@ -337,8 +337,8 @@ function parseDescription(text)
         bag.fileFilter = value;
         break;
 
+      // Ignored: Carbon's help links point at an internal wiki no reader of ours can open; helpUrl is for our own pages.
       case "help-url":
-        bag.helpUrl = value;
         break;
 
       // Ignored: Carbon's one use names an enum for the display-only Tr2TextureArray.format, a row we lack.

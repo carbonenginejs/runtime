@@ -88,8 +88,7 @@ export class EveChildSmartLightSet extends EveSpaceObjectChild
   /** m_distribution (IEveDistributionMethodPtr) [READWRITE, PERSIST] */
   @type.object.ref("IEveDistributionMethod")
   @meta.ui({
-    icon: "map-location-dot",
-    helpUrl: "https://ccpgames.atlassian.net/wiki/spaces/TTL/pages/1311441160/Distributions"
+    icon: "map-location-dot"
   })
   distribution = null;
 

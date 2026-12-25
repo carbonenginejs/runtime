@@ -7,7 +7,8 @@
 // carbon-blue scanner records each of those descriptions; this lint reads its reports from the sibling tools-core
 // checkout or CARBON_BLUE_REPORTS, as lint-exposure-bags does, and SKIPS when there is none. The descriptions are
 // read by the runtime's own converter (`ClassInfoUI.fromClassDescription`, `fromMemberDescription`), and only the
-// annotation facts are compared: the help text moves to data later.
+// annotation facts are compared: the help text moves to data later, and the converter leaves out help links, so a
+// description whose only annotation is one has nothing to place.
 //
 // WHERE OUR BAGS ARE. A bag sits on what our source declares: `@meta.ui({ ... })` on the field or accessor a row lands
 // on, on the class, or on the method a method row maps; a row with no member of its own takes a row bag, under its
@@ -237,7 +238,7 @@ export function annotationStatuses(carbon, classes)
         for (const [ where, item ] of entries)
         {
             const facts = factsOf(where, item);
-            if (facts === null) continue;
+            if (facts === null || Object.keys(facts).length === 0) continue;
             if (!ours) { push(where, item, "unplaced", { facts }); continue; }
             prepared.push([ where, item, facts ]);
             if (where !== "class") factsByName.set(item.name, JSON.stringify(facts));

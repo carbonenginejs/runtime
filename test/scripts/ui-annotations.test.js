@@ -25,7 +25,8 @@ function fixtureReport()
                         described("color1", ":jessica-group: FX Colors"),
                         described("speed", ":jessica-group: Motion"),
                         described("gone", ":jessica-hidden: True"),
-                        described("odd", ":jessica-unknown: x")
+                        described("odd", ":jessica-unknown: x"),
+                        described("linkOnly", "Help.\n:jessica-help-url: https://example.invalid/page")
                     ],
                     properties: [],
                     methods: [ described("Play", "Play it:jessica-icon: play.png") ]
@@ -129,6 +130,7 @@ test("no row, no class, and a description the converter refuses are each reporte
     assert.equal(all["Fixture.odd"].status, "unreadable");
     assert.match(all["Fixture.odd"].error, /has no UI field/);
     assert.equal(all["Fixture.plain"], undefined, "a description without annotations is not read");
+    assert.equal(all["Fixture.linkOnly"], undefined, "the converter leaves help links out, so a link alone places nothing");
 });
 
 test("a row bag in the define's ui places a row with no member of its own", () =>
