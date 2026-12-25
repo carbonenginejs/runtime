@@ -3,6 +3,12 @@ import path from "node:path";
 import { parse } from "@babel/parser";
 import { DONOR_SOURCE_DIRS } from "../lib/unshipped-source.js";
 
+/**
+ * The directories the ownership walk does not enter: the donor trees, and src/references, whose test-only ports of
+ * Carbon's walks keep Carbon's class names (BlueMemberIterator) beside the library's own.
+ */
+const SKIPPED_SOURCE_DIRS = new Set([ ...DONOR_SOURCE_DIRS, "references" ]);
+
 /** Enumerates files deterministically without following directory links. */
 async function files(directory, extension)
 {
@@ -10,7 +16,7 @@ async function files(directory, extension)
   for (const entry of await fs.readdir(directory, { withFileTypes: true }))
   {
     const file = path.join(directory, entry.name);
-    if (entry.isDirectory() && !DONOR_SOURCE_DIRS.has(entry.name))
+    if (entry.isDirectory() && !SKIPPED_SOURCE_DIRS.has(entry.name))
     {
       for (const nested of await files(file, extension)) result.push(nested);
     }
