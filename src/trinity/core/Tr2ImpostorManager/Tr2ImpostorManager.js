@@ -248,6 +248,14 @@ export class Tr2ImpostorManager extends IInitialize
     const depthFormat = Tr2Renderer.GetShaderModel() >= TR2SHADERMODEL.TR2SM_3_0_DEPTH ? DepthStencilFormat.DSFMT_READABLE : DepthStencilFormat.DSFMT_D24S8;
     this._ds.Create(width, this.itemHeight, depthFormat, 1, 0, 0, renderContext);
     this._atlasDirty = true;
+    // Fix (Tr2ImpostorManager.cpp:162-169, :293-370; Carbon known defect CE-492): Carbon makes the atlas again empty
+    // but repaints only new impostors or ones whose view changed, so an unchanged one stays blank until its view
+    // changes. Ours clears the hash each was painted with, so its priority rises and EndUpdate queues it.
+    for (const impostor of this._objects.values())
+    {
+      impostor.oldHash.viewDir.fill(0);
+      impostor.oldHash.upDir.fill(0);
+    }
     return true;
   }
 

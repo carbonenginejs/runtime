@@ -132,3 +132,17 @@ test('a failed capture-strip allocation keeps native failed-copy behavior withou
   const copy=t.mock.method(m.atlas.GetRenderTarget(),'CopySubresourceRegion');m.BeginUpdateAtlas(context);m.EndUpdateAtlas(context);
   assert.equal(copy.mock.calls[0].result,ALResult.E_INVALIDARG);assert.equal(m._objects.get(a).oldHash.viewDir[0],6);assert.equal(context.GetStackSizeDS(),0);
 });
+
+test('an atlas made again after a device change repaints its unchanged impostors (Fix CE-492)',t=>{
+  const {manager,context}=setup(t),m=manager();m.Create(64,32,16,8);
+  // EveSpaceObject2's priority (EveSpaceObject2.cpp:4241-4246): how far the view moved since the impostor was painted.
+  const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+  const source={GetRenderPriority(old,now){return Math.max(1-dot(old.viewDir,now.viewDir),1-dot(old.upDir,now.upDir));},GetImpostorBoundingSphere(out){out.set([1,2,3,4]);return true;},GetLastImpostorBoundingSphere(out){out.set([5,6,7,8]);}};
+  const view={viewDir:[0,0,1],upDir:[0,1,0]};
+  m.BeginUpdate();m.Add(source,view);m.EndUpdate();m.BeginUpdateAtlas(context);m.EndUpdateAtlas(context);
+  m.BeginUpdate();m.Add(source,view);m.EndUpdate();assert.deepEqual(m._renderQueue,[],'painted and unchanged: no repaint');
+
+  m.PrepareResources(context);
+  m.BeginUpdate();m.Add(source,view);m.EndUpdate();
+  assert.deepEqual(m._renderQueue,[source],'the new atlas is empty, so the impostor is painted again');
+});
