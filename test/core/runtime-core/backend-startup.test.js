@@ -5,6 +5,7 @@ import { CjsLibraryBackendWebgpu } from "../../../npm/dist/core/CjsLibraryBacken
 import { CjsLibraryBackend } from "../../../npm/dist/core/CjsLibraryBackend.js";
 import { CjsLibraryBackendWebgl } from "../../../npm/dist/core/CjsLibraryBackendWebgl.js";
 import { CjsLibraryBackendStub } from "../../../npm/dist/core/CjsLibraryBackendStub.js";
+import { CjsWebgpuDevice } from "../../../npm/dist/trinityal/webgpu/CjsWebgpuDevice.js";
 import { blue, BlueResMan, BluePaths, BlueOS } from "../../../npm/dist/blue/index.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/stub/Tr2RenderContextALStub/Tr2RenderContextALStub.js";
 import { Tny } from "../../../npm/dist/wrap/services/Tny.js";
@@ -200,6 +201,27 @@ test("WebGPU canvas setup failure leaves the newly acquired device for Shutdown 
     backend.Shutdown();
     assert.equal(destroyed, 1);
     assert.deepEqual(contexts, ["webgpu"]);
+});
+
+test("the WebGPU boundary keeps the GPU provider and the device descriptor, so a lost device can be made again", async t =>
+{
+    const descriptors = [];
+    const device = () => ({ features: new Set(), createShaderModule() {}, lost: new Promise(() => {}), destroy() {} });
+    const adapter = { info: {}, features: new Set(["texture-compression-bc"]), limits: {},
+        requestDevice: async descriptor => { descriptors.push(descriptor); return device(); } };
+    const requests = gpuHost(t, adapter);
+    const report = await selectedReport(adapter);
+    let webgpu = null;
+    t.mock.method(CjsWebgpuDevice.prototype, "_WatchDevice", function () { webgpu ??= this; });
+    const backend = new CjsLibraryBackend();
+    await assert.rejects(CjsLibraryBackendWebgpu.create(backend, { canvas: { getContext: () => null }, entry: report.candidates[0] }),
+        /no WebGPU context/);
+
+    await webgpu.Recreate();
+    backend.Shutdown();
+
+    assert.equal(requests.length, 2, "a fresh adapter from the same provider");
+    assert.deepEqual(descriptors, [ { requiredFeatures: ["texture-compression-bc"] }, { requiredFeatures: ["texture-compression-bc"] } ]);
 });
 
 test("WebGL realization uses probe attributes and leaves a context that lost an extension for Shutdown to release", () =>

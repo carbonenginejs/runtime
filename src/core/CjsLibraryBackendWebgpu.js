@@ -125,7 +125,11 @@ export class CjsLibraryBackendWebgpu
         const device = await adapter.requestDevice(entry.configuration.deviceDescriptor);
         backend._release = () => device.destroy();
 
-        const webgpu = new CjsWebgpuDevice({ device, shaderStage: globalThis.GPUShaderStage });
+        // The GPU provider and the descriptor stay on the boundary: after a loss its Recreate asks the provider for a
+        // fresh adapter and a device with the same features and limits, as Carbon's ChangeDevice creates its new
+        // device with the present parameters it kept (TriDevice.cpp:341-406).
+        const webgpu = new CjsWebgpuDevice({ gpu: globalThis.navigator.gpu, adapter, device,
+            deviceDescriptor: entry.configuration.deviceDescriptor, shaderStage: globalThis.GPUShaderStage });
         backend._release = () => webgpu.Destruct();
         const context = canvas.getContext("webgpu");
         if (!context) throw new Error("The canvas has no WebGPU context.");
