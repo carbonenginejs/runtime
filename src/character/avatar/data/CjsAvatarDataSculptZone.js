@@ -21,8 +21,7 @@ import { vec3 } from "#math/vec3";
         [ meta.ATTR, "value", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "color", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "location", meta.READWRITE | meta.PERSIST ]
-    ],
-    chainTo: ICjsGraphRoot
+    ]
 })
 export class CjsAvatarDataSculptZone extends ICjsGraphRoot
 {

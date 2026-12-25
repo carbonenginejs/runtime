@@ -216,8 +216,8 @@ export class ICjsGraphRoot
 
 }
 
-// The root's define names it and writes its lifetime record (define.js), which precede the classes that inherit its
-// state and doors: a define with `chainTo: ICjsGraphRoot` needs it before that class's own lifetime is written. Ours
-// and not a Blue class, so nothing is registered: the record is built and the class is named.
+// The root's define names it and writes its lifetime record (define.js) before the classes that extend it write theirs.
+// Ours and not a Blue class, so nothing is registered and no class chains to it: it is an implementation base, as
+// Carbon's RootQIImpl and RootRefLock are IRoot's, and a class whose only base is IRoot ends its exposure unchained.
 meta.define({ name: "ICjsGraphRoot", skipRegistration: true })(ICjsGraphRoot);
 

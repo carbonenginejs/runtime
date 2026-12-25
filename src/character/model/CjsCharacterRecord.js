@@ -13,8 +13,7 @@ import { ICjsGraphRoot } from "#exposure/graph/ICjsGraphRoot";
   members: [
     [ meta.ATTR, "_pdpID", meta.READ | meta.PERSIST ],
     [ meta.ATTR, "_pdpType", meta.READ | meta.PERSIST ]
-  ],
-  chainTo: ICjsGraphRoot
+  ]
 })
 export class CjsCharacterRecord extends ICjsGraphRoot
 {

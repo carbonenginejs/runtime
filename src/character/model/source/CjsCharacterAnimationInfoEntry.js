@@ -20,8 +20,7 @@ import { CjsDataDouble } from "../../../global/data/CjsDataDouble.js";
     [ meta.ATTR, "startDistance", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "synchronized", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "id", meta.READWRITE | meta.PERSIST ]
-  ],
-  chainTo: ICjsGraphRoot
+  ]
 })
 export class CjsCharacterAnimationInfoEntry extends ICjsGraphRoot
 {

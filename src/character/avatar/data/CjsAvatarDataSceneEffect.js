@@ -14,8 +14,7 @@ import { ICjsGraphRoot } from "#exposure/graph/ICjsGraphRoot";
         [ meta.ATTR, "effect", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "entry", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "transparentEntry", meta.READWRITE | meta.PERSIST ]
-    ],
-    chainTo: ICjsGraphRoot
+    ]
 })
 export class CjsAvatarDataSceneEffect extends ICjsGraphRoot
 {

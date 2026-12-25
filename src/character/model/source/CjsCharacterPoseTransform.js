@@ -15,8 +15,7 @@ import { ICjsGraphRoot } from "#exposure/graph/ICjsGraphRoot";
     [ meta.ATTR, "orientation", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "rotation", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "translation", meta.READWRITE | meta.PERSIST ]
-  ],
-  chainTo: ICjsGraphRoot
+  ]
 })
 export class CjsCharacterPoseTransform extends ICjsGraphRoot
 {

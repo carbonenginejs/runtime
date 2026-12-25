@@ -15,8 +15,7 @@ import { CjsCharacterDataMirrorRegion } from "./CjsCharacterDataMirrorRegion.js"
     [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "carry", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "mirror", meta.READWRITE | meta.PERSIST ]
-  ],
-  chainTo: ICjsGraphRoot
+  ]
 })
 export class CjsCharacterDataMorphCorrectionMesh extends ICjsGraphRoot
 {

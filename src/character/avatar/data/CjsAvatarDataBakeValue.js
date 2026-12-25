@@ -17,8 +17,7 @@ import { ICjsGraphRoot } from "#exposure/graph/ICjsGraphRoot";
         [ meta.ATTR, "component", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "field", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "weight", meta.READWRITE | meta.PERSIST ]
-    ],
-    chainTo: ICjsGraphRoot
+    ]
 })
 export class CjsAvatarDataBakeValue extends ICjsGraphRoot
 {

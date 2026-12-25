@@ -28,8 +28,7 @@ const FAMILIES = { turret: "turrets", launcher: "launchers", missile: "launchers
     [ meta.ATTR, "locatorName", meta.READ | meta.PERSIST ],
     [ meta.ATTR, "resPath", meta.READWRITE | meta.NOTIFY | meta.PERSIST ],
     [ meta.ATTR, "faction", meta.READWRITE | meta.NOTIFY | meta.PERSIST ]
-  ],
-  chainTo: ICjsGraphRoot
+  ]
 })
 export class TnySlot extends ICjsGraphRoot
 {

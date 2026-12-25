@@ -7,8 +7,7 @@ import { ICjsGraphRoot } from "#exposure/graph/ICjsGraphRoot";
     members: [
         [ meta.ATTR, "effect", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "replacement", meta.READWRITE | meta.PERSIST ]
-    ],
-    chainTo: ICjsGraphRoot
+    ]
 })
 export class CjsAvatarNextPartDataEffectSwap extends ICjsGraphRoot
 {

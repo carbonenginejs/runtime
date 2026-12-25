@@ -35,8 +35,7 @@ import { ICjsGraphRoot } from "#exposure/graph/ICjsGraphRoot";
     [ meta.ATTR, "patternRotation", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "decalData", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "decalWeight", meta.READWRITE | meta.PERSIST ]
-  ],
-  chainTo: ICjsGraphRoot
+  ]
 })
 export class CjsCharacterRecipeModifier extends ICjsGraphRoot
 {

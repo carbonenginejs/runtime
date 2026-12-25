@@ -18,8 +18,7 @@ import { vec2 } from "#math/vec2";
     [ meta.ATTR, "diffuseOwner", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "state", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "diffuseSize", meta.READWRITE | meta.PERSIST ]
-  ],
-  chainTo: ICjsGraphRoot
+  ]
 })
 export class CjsCharacterDataMeshDependant extends ICjsGraphRoot
 {

@@ -14,8 +14,7 @@ import { CjsCharacterDataString } from "./CjsCharacterDataString.js";
   name: "CjsCharacterDataPartGroup",
   members: [
     [ meta.ATTR, "members", meta.READWRITE | meta.PERSIST ]
-  ],
-  chainTo: ICjsGraphRoot
+  ]
 })
 export class CjsCharacterDataPartGroup extends ICjsGraphRoot
 {

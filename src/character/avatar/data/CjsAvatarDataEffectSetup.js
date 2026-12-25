@@ -20,8 +20,7 @@ import { CjsDataVector4 } from "../../../global/data/CjsDataVector4.js";
         [ meta.ATTR, "effect", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "textures", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "parameters", meta.READWRITE | meta.PERSIST ]
-    ],
-    chainTo: ICjsGraphRoot
+    ]
 })
 export class CjsAvatarDataEffectSetup extends ICjsGraphRoot
 {

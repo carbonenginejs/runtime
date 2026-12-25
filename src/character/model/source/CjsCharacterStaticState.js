@@ -19,8 +19,7 @@ import { CjsCharacterTransition } from "./CjsCharacterTransition.js";
     [ meta.ATTR, "transitions", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "minSpeed", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "camOffset", meta.READWRITE | meta.PERSIST ]
-  ],
-  chainTo: ICjsGraphRoot
+  ]
 })
 export class CjsCharacterStaticState extends ICjsGraphRoot
 {

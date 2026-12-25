@@ -13,8 +13,7 @@ import "./CjsAvatarNextDataString.js";
         [ meta.ATTR, "role", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "region", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "tiers", meta.READWRITE | meta.PERSIST ]
-    ],
-    chainTo: ICjsGraphRoot
+    ]
 })
 export class CjsAvatarNextPartDataMap extends ICjsGraphRoot
 {

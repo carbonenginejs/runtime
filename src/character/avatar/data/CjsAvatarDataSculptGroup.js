@@ -18,8 +18,7 @@ import { ICjsGraphRoot } from "#exposure/graph/ICjsGraphRoot";
         [ meta.ATTR, "title", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "pattern", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "exclude", meta.READWRITE | meta.PERSIST ]
-    ],
-    chainTo: ICjsGraphRoot
+    ]
 })
 export class CjsAvatarDataSculptGroup extends ICjsGraphRoot
 {

@@ -11,7 +11,6 @@ import "../../../global/data/CjsDataDouble.js";
  */
 @meta.define({
     name: "CjsAvatarNextPartDataColor",
-    chainTo: ICjsGraphRoot,
     members: [
         [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "color1", meta.READWRITE | meta.PERSIST ],

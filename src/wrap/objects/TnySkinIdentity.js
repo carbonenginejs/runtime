@@ -10,8 +10,7 @@ import { ICjsGraphRoot } from "#exposure/graph/ICjsGraphRoot";
     [ meta.ATTR, "skinID", meta.READ | meta.PERSIST ],
     [ meta.ATTR, "name", meta.READ | meta.PERSIST ],
     [ meta.ATTR, "material", meta.READ | meta.PERSIST ]
-  ],
-  chainTo: ICjsGraphRoot
+  ]
 })
 export class TnySkinIdentity extends ICjsGraphRoot
 {

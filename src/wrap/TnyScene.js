@@ -38,8 +38,7 @@ const ALL_ROWS = ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | Clas
   interfaces: [ INotify ],
   members: [
     [ meta.ATTR, "ballpark", meta.READWRITE | meta.NOTIFY ]
-  ],
-  chainTo: ICjsGraphRoot
+  ]
 })
 export class TnyScene extends ICjsGraphRoot
 {

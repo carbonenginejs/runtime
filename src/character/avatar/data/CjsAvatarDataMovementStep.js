@@ -14,8 +14,7 @@ import { ICjsGraphRoot } from "#exposure/graph/ICjsGraphRoot";
         [ meta.ATTR, "time", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "state", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "turn", meta.READWRITE | meta.PERSIST ]
-    ],
-    chainTo: ICjsGraphRoot
+    ]
 })
 export class CjsAvatarDataMovementStep extends ICjsGraphRoot
 {

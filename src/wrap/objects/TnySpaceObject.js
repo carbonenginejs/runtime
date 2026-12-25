@@ -104,8 +104,7 @@ let wrapperCount = 0;
     [ meta.ATTR, "cloak", VALUE ],
     [ meta.ATTR, "externalParameters", meta.READ | meta.PERSIST ],
     [ meta.ATTR, "controllerVariables", meta.READ | meta.PERSIST ]
-  ],
-  chainTo: ICjsGraphRoot
+  ]
 })
 export class TnySpaceObject extends ICjsGraphRoot
 {

@@ -43,8 +43,7 @@ import { CjsAvatarDataOperationTexture } from "./CjsAvatarDataOperationTexture.j
         [ meta.ATTR, "patternAreas", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "patternTransform", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "patternRotation", meta.READWRITE | meta.PERSIST ]
-    ],
-    chainTo: ICjsGraphRoot
+    ]
 })
 export class CjsAvatarDataOperation extends ICjsGraphRoot
 {

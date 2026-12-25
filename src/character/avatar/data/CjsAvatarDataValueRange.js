@@ -16,8 +16,7 @@ import { ICjsGraphRoot } from "#exposure/graph/ICjsGraphRoot";
         [ meta.ATTR, "min", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "max", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "step", meta.READWRITE | meta.PERSIST ]
-    ],
-    chainTo: ICjsGraphRoot
+    ]
 })
 export class CjsAvatarDataValueRange extends ICjsGraphRoot
 {

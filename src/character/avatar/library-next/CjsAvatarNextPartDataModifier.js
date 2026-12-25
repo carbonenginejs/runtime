@@ -8,8 +8,7 @@ import "../../../global/data/CjsDataDouble.js";
     members: [
         [ meta.ATTR, "path", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "weight", meta.READWRITE | meta.PERSIST ]
-    ],
-    chainTo: ICjsGraphRoot
+    ]
 })
 export class CjsAvatarNextPartDataModifier extends ICjsGraphRoot
 {

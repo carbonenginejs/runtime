@@ -15,8 +15,7 @@ import { ICjsGraphRoot } from "#exposure/graph/ICjsGraphRoot";
   members: [
     [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "value", meta.READWRITE | meta.PERSIST ]
-  ],
-  chainTo: ICjsGraphRoot
+  ]
 })
 export class CjsDataVector4 extends ICjsGraphRoot
 {

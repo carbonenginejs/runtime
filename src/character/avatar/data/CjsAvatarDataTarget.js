@@ -27,8 +27,7 @@ import { CjsAvatarDataOutput } from "./CjsAvatarDataOutput.js";
         [ meta.ATTR, "reads", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "channels", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "outputs", meta.READWRITE | meta.PERSIST ]
-    ],
-    chainTo: ICjsGraphRoot
+    ]
 })
 export class CjsAvatarDataTarget extends ICjsGraphRoot
 {

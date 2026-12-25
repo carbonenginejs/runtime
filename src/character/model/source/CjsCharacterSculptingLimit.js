@@ -14,8 +14,7 @@ import { ICjsGraphRoot } from "#exposure/graph/ICjsGraphRoot";
     [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "min", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "max", meta.READWRITE | meta.PERSIST ]
-  ],
-  chainTo: ICjsGraphRoot
+  ]
 })
 export class CjsCharacterSculptingLimit extends ICjsGraphRoot
 {

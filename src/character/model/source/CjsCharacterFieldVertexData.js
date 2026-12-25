@@ -15,8 +15,7 @@ import { CjsDataDouble } from "../../../global/data/CjsDataDouble.js";
   members: [
     [ meta.ATTR, "index", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "parameters", meta.READWRITE | meta.PERSIST ]
-  ],
-  chainTo: ICjsGraphRoot
+  ]
 })
 export class CjsCharacterFieldVertexData extends ICjsGraphRoot
 {

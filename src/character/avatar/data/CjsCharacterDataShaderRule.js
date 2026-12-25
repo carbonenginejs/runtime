@@ -19,8 +19,7 @@ import { CjsDataVector4 } from "../../../global/data/CjsDataVector4.js";
     [ meta.ATTR, "batches", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "regions", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "parameters", meta.READWRITE | meta.PERSIST ]
-  ],
-  chainTo: ICjsGraphRoot
+  ]
 })
 export class CjsCharacterDataShaderRule extends ICjsGraphRoot
 {

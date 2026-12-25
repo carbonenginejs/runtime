@@ -11,8 +11,7 @@ import "./CjsAvatarNextPartDataColor.js";
         [ meta.ATTR, "path", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "typeID", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "item", meta.READWRITE | meta.PERSIST ]
-    ],
-    chainTo: ICjsGraphRoot
+    ]
 })
 export class CjsAvatarNextPartDataPaletteListEntry extends ICjsGraphRoot
 {

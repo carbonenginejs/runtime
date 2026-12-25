@@ -19,8 +19,7 @@ import { ICjsGraphRoot } from "#exposure/graph/ICjsGraphRoot";
         [ meta.ATTR, "minimumChoices", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "colors", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "colorArea", meta.READWRITE | meta.PERSIST ]
-    ],
-    chainTo: ICjsGraphRoot
+    ]
 })
 export class CjsAvatarDataSectionField extends ICjsGraphRoot
 {

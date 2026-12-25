@@ -11,8 +11,7 @@ import { ICjsGraphRoot } from "#exposure/graph/ICjsGraphRoot";
   members: [
     [ meta.ATTR, "path", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "weight", meta.READWRITE | meta.PERSIST ]
-  ],
-  chainTo: ICjsGraphRoot
+  ]
 })
 export class CjsCharacterModifier extends ICjsGraphRoot
 {

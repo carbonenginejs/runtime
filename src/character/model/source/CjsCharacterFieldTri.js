@@ -14,8 +14,7 @@ import { CjsCharacterFieldTriCorner } from "./CjsCharacterFieldTriCorner.js";
   name: "CjsCharacterFieldTri",
   members: [
     [ meta.ATTR, "corners", meta.READWRITE | meta.PERSIST ]
-  ],
-  chainTo: ICjsGraphRoot
+  ]
 })
 export class CjsCharacterFieldTri extends ICjsGraphRoot
 {

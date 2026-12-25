@@ -19,8 +19,7 @@ import { ICjsGraphRoot } from "#exposure/graph/ICjsGraphRoot";
     [ meta.ATTR, "prs_name", meta.READWRITE | meta.PERSIST, "prsName" ],
     [ meta.ATTR, "prs_path", meta.READWRITE | meta.PERSIST, "prsPath" ],
     [ meta.ATTR, "custom", meta.READWRITE | meta.PERSIST ]
-  ],
-  chainTo: ICjsGraphRoot
+  ]
 })
 export class CjsCharacterSceneCharacter extends ICjsGraphRoot
 {

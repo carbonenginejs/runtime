@@ -20,8 +20,7 @@ import { ICjsGraphRoot } from "#exposure/graph/ICjsGraphRoot";
         [ meta.ATTR, "fromState", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "executeRotation", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "clip", meta.READWRITE | meta.PERSIST ]
-    ],
-    chainTo: ICjsGraphRoot
+    ]
 })
 export class CjsAvatarDataMovementClip extends ICjsGraphRoot
 {

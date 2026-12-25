@@ -29,8 +29,7 @@ import { CjsDataString } from "../../../global/data/CjsDataString.js";
         [ meta.ATTR, "partModelRequired", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "partEffects", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "reads", meta.READWRITE | meta.PERSIST ]
-    ],
-    chainTo: ICjsGraphRoot
+    ]
 })
 export class CjsAvatarDataBuildStep extends ICjsGraphRoot
 {

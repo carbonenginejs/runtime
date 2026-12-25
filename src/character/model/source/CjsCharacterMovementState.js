@@ -19,8 +19,7 @@ import { CjsCharacterKeymap } from "./CjsCharacterKeymap.js";
     [ meta.ATTR, "runningMod", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "staticStates", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "keymaplist", meta.READWRITE | meta.PERSIST ]
-  ],
-  chainTo: ICjsGraphRoot
+  ]
 })
 export class CjsCharacterMovementState extends ICjsGraphRoot
 {

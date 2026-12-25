@@ -37,8 +37,7 @@ import { vec4 } from "#math/vec4";
         [ meta.ATTR, "laterParts", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "renderingMode", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "neutral", meta.READWRITE | meta.PERSIST ]
-    ],
-    chainTo: ICjsGraphRoot
+    ]
 })
 export class CjsAvatarDataOutput extends ICjsGraphRoot
 {

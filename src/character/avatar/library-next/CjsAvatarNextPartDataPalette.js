@@ -9,8 +9,7 @@ import "./CjsAvatarNextPartDataColor.js";
         [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "palette", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "color", meta.READWRITE | meta.PERSIST ]
-    ],
-    chainTo: ICjsGraphRoot
+    ]
 })
 export class CjsAvatarNextPartDataPalette extends ICjsGraphRoot
 {

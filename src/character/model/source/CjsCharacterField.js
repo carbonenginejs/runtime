@@ -23,8 +23,7 @@ import { CjsCharacterFieldVertexPosition } from "./CjsCharacterFieldVertexPositi
     [ meta.ATTR, "Tris", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "VertData", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "VertPositions", meta.READWRITE | meta.PERSIST ]
-  ],
-  chainTo: ICjsGraphRoot
+  ]
 })
 export class CjsCharacterField extends ICjsGraphRoot
 {

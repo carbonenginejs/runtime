@@ -24,8 +24,7 @@ import { CjsAvatarDataMovementStep } from "./CjsAvatarDataMovementStep.js";
         [ meta.ATTR, "offset", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "offsetYaw", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "steps", meta.READWRITE | meta.PERSIST ]
-    ],
-    chainTo: ICjsGraphRoot
+    ]
 })
 export class CjsAvatarDataMovementSequence extends ICjsGraphRoot
 {

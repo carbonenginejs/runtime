@@ -15,8 +15,7 @@ import { CjsDataString } from "../../../global/data/CjsDataString.js";
     [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "Attributes", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "Textures", meta.READWRITE | meta.PERSIST ]
-  ],
-  chainTo: ICjsGraphRoot
+  ]
 })
 export class CjsCharacterMaterial extends ICjsGraphRoot
 {

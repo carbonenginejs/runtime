@@ -47,8 +47,7 @@ import { ICjsGraphRoot } from "#exposure/graph/ICjsGraphRoot";
         [ meta.ATTR, "clearWhenDone", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "base", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "baseControlParam", meta.READWRITE | meta.PERSIST ]
-    ],
-    chainTo: ICjsGraphRoot
+    ]
 })
 export class CjsAvatarDataAnimationLayer extends ICjsGraphRoot
 {

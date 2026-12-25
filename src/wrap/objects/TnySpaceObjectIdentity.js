@@ -15,8 +15,7 @@ import { ICjsGraphRoot } from "#exposure/graph/ICjsGraphRoot";
     [ meta.ATTR, "hull", meta.READ | meta.PERSIST ],
     [ meta.ATTR, "faction", meta.READ | meta.PERSIST ],
     [ meta.ATTR, "race", meta.READ | meta.PERSIST ]
-  ],
-  chainTo: ICjsGraphRoot
+  ]
 })
 export class TnySpaceObjectIdentity extends ICjsGraphRoot
 {

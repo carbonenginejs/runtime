@@ -11,8 +11,7 @@ import { ICjsGraphRoot } from "#exposure/graph/ICjsGraphRoot";
   members: [
     [ meta.ATTR, "input", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "state", meta.READWRITE | meta.PERSIST ]
-  ],
-  chainTo: ICjsGraphRoot
+  ]
 })
 export class CjsCharacterKeymap extends ICjsGraphRoot
 {

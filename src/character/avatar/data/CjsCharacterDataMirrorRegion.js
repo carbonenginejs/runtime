@@ -17,8 +17,7 @@ import { vec3 } from "#math/vec3";
     [ meta.ATTR, "center", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "inner", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "outer", meta.READWRITE | meta.PERSIST ]
-  ],
-  chainTo: ICjsGraphRoot
+  ]
 })
 export class CjsCharacterDataMirrorRegion extends ICjsGraphRoot
 {

@@ -14,8 +14,7 @@ import { ICjsGraphRoot } from "#exposure/graph/ICjsGraphRoot";
   members: [
     [ meta.ATTR, "vertex", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "position", meta.READWRITE | meta.PERSIST ]
-  ],
-  chainTo: ICjsGraphRoot
+  ]
 })
 export class CjsCharacterFieldTriCorner extends ICjsGraphRoot
 {

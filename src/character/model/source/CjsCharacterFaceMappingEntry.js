@@ -18,8 +18,7 @@ import { ICjsGraphRoot } from "#exposure/graph/ICjsGraphRoot";
     [ meta.ATTR, "index", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "axis", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "values", meta.READWRITE | meta.PERSIST ]
-  ],
-  chainTo: ICjsGraphRoot
+  ]
 })
 export class CjsCharacterFaceMappingEntry extends ICjsGraphRoot
 {

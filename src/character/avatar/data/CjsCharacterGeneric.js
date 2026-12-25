@@ -104,8 +104,7 @@ import { CjsCharacterFieldSet } from "../../model/source/CjsCharacterFieldSet.js
     [ meta.ATTR, "sourceTagNames", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "sourceStaticNames", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "sourceListForms", meta.READWRITE | meta.PERSIST ]
-  ],
-  chainTo: ICjsGraphRoot
+  ]
 })
 export class CjsCharacterGeneric extends ICjsGraphRoot
 {

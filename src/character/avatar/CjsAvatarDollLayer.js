@@ -26,7 +26,11 @@ import { ICjsGraphRoot } from "#exposure/graph/ICjsGraphRoot";
  */
 @meta.define({
     name: "CjsAvatarDollLayer",
-    chainTo: ICjsGraphRoot
+    members: [
+        [ meta.ATTR, "effect", meta.READ ],
+        [ meta.ATTR, "bake", meta.READ ],
+        [ meta.ATTR, "bakeTarget", meta.READ ]
+    ]
 })
 export class CjsAvatarDollLayer extends ICjsGraphRoot
 {

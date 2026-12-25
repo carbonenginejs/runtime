@@ -13,8 +13,7 @@ import { ICjsGraphRoot } from "#exposure/graph/ICjsGraphRoot";
     [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "female", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "male", meta.READWRITE | meta.PERSIST ]
-  ],
-  chainTo: ICjsGraphRoot
+  ]
 })
 export class CjsCharacterAnimationDataEntry extends ICjsGraphRoot
 {

@@ -24,8 +24,7 @@ import { ICjsGraphRoot } from "#exposure/graph/ICjsGraphRoot";
         [ meta.ATTR, "graph", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "source", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "emote", meta.READWRITE | meta.PERSIST ]
-    ],
-    chainTo: ICjsGraphRoot
+    ]
 })
 export class CjsAvatarDataMovementEmote extends ICjsGraphRoot
 {

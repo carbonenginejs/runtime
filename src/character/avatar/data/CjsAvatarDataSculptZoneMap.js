@@ -16,8 +16,7 @@ import { ICjsGraphRoot } from "#exposure/graph/ICjsGraphRoot";
         [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "zoneMap", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "consumer", meta.READWRITE | meta.PERSIST ]
-    ],
-    chainTo: ICjsGraphRoot
+    ]
 })
 export class CjsAvatarDataSculptZoneMap extends ICjsGraphRoot
 {

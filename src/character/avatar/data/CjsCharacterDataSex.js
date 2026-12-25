@@ -31,8 +31,7 @@ import { CjsCharacterDataString } from "./CjsCharacterDataString.js";
     [ meta.ATTR, "defaultMorphs", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "eyeWetReference", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "eyeWetMesh", meta.READWRITE | meta.PERSIST ]
-  ],
-  chainTo: ICjsGraphRoot
+  ]
 })
 export class CjsCharacterDataSex extends ICjsGraphRoot
 {

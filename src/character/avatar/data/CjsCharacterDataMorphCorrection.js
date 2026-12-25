@@ -21,8 +21,7 @@ import { CjsCharacterDataMorphCorrectionMesh } from "./CjsCharacterDataMorphCorr
     [ meta.ATTR, "seamPrecision", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "cell", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "carrySmoothing", meta.READWRITE | meta.PERSIST ]
-  ],
-  chainTo: ICjsGraphRoot
+  ]
 })
 export class CjsCharacterDataMorphCorrection extends ICjsGraphRoot
 {

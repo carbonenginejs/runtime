@@ -7,8 +7,7 @@ import { ICjsGraphRoot } from "#exposure/graph/ICjsGraphRoot";
     members: [
         [ meta.ATTR, "tier", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "path", meta.READWRITE | meta.PERSIST ]
-    ],
-    chainTo: ICjsGraphRoot
+    ]
 })
 export class CjsAvatarNextPartDataMapTier extends ICjsGraphRoot
 {

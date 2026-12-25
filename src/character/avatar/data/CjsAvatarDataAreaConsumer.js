@@ -18,8 +18,7 @@ import { ICjsGraphRoot } from "#exposure/graph/ICjsGraphRoot";
         [ meta.ATTR, "region", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "batchType", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "consumer", meta.READWRITE | meta.PERSIST ]
-    ],
-    chainTo: ICjsGraphRoot
+    ]
 })
 export class CjsAvatarDataAreaConsumer extends ICjsGraphRoot
 {
