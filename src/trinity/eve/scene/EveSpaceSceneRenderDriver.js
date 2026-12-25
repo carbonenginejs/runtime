@@ -864,8 +864,8 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
    *
    * Composed rather than constructed, because which producers and collectors are
    * registered is the caller's: Carbon's equivalent is the scene's component
-   * registry plus the quad and instanced-mesh collectors it gathers from
-   * (EveSpaceScene.cpp:1509-1520).
+   * registry (EveSpaceScene.cpp:1509-1520). The quad renderer's and the
+   * instanced meshes' batches are this driver's own gather steps.
    *
    * @param {CjsBatchManager} batchManager Initialized batch manager.
    * @returns {EveSpaceSceneRenderDriver} This driver.

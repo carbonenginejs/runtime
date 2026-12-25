@@ -111,10 +111,8 @@ export class CjsBatchManager
     return this;
   }
 
-  // Registers a scene-global collector (the quad renderer's batches):
-  // Collect(renderables, batchMap, reason) runs once per frame before the
-  // per-renderable pass, where Carbon's GatherBatches commits the quad
-  // renderer's batches (EveSpaceScene.cpp:1571-1575).
+  // Registers a scene-global collector: Collect(renderables, batchMap, reason)
+  // runs once per frame before the per-renderable pass.
 
   /**
    * Registers a scene-global collector whose Collect runs once per frame before
@@ -184,8 +182,7 @@ export class CjsBatchManager
   //    fresh per-object data from the TRANSPARENT accumulator per renderable -
   //    insertion order IS the draw order (order-preserving accumulator).
   //
-  // Scene-global collectors run first, before the renderables, as Carbon's
-  // GatherBatches commits the quads (cpp:1571-1575); Finalize sorts/group-counts every
+  // Scene-global collectors run first, before the renderables; Finalize sorts/group-counts every
   // accumulator. renderContext supplies the relocated view position (Carbon
   // reads a renderer global). Returns the finalized batch map.
 

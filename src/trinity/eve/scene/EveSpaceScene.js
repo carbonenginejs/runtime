@@ -272,11 +272,10 @@ function EmptyShadowResources()
 //     cpp:1493-1520 at trinity 2387352d block.
 //  8. `const renderables = scene.GetRenderables([])` - pre-culled
 //     (cpp:1610-1656 minus impostors).
-//  9. `batchManager.Collect(renderables, reason, renderContext)`
-//     - with engine-registered collectors covering Carbon's [QUADS]
-//     (cpp:1571-1573) and [INSTANCED] (cpp:1569-1573 at trinity 2387352d; the instanced collector
-//     reads "InstancedMeshProvider" from `scene.componentRegistry`);
-//     `Finalize` inside Collect = Carbon FinalizeBatches cpp:1586.
+//  9. `scene.UpdateQuadRenderer(frustum, scene.objects, renderContext)`, then
+//     `batchManager.Collect(renderables, reason, renderContext)`, then the quad
+//     renderer's opaque and additive batches and the instanced mesh manager's
+//     (cpp:1563-1586); `Finalize` = Carbon FinalizeBatches cpp:1586.
 // 10. `scene.GatherLights(lightManager, renderContext)` - AFTER step 9 (Carbon cpp:1446-1466 at trinity 2387352d
 //     runs after GatherBatches cpp:1437 at trinity 2387352d).
 // 10b. `scene.UpdateShLighting(objects)` - the LAST thing Carbon's gather does
