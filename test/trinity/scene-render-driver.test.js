@@ -988,7 +988,7 @@ test("SH directional/source refresh precedes textures, and receivers follow batc
     manager.UpdateWithDirectionalLight=(direction,color)=>{calls.push(["SHSun",Array.from(direction),Array.from(color)]);return refresh(direction,color);};
     manager.UpdateSourceData=()=>{calls.push(["SHSources"]);return sources();};
     scene.display=mode!=="hidden";scene.shLightingManager=mode==="absent"?null:manager;
-    const object={},cameraParent={},flattened={},planet={};
+    const object={AddQuadsToQuadRenderer(){calls.push(["Quads"]);}},cameraParent={},flattened={},planet={};
     scene.objects=[object];scene.cameraAttachmentParent=cameraParent;scene.planets=[planet];scene.sunDirection=[0,-1,0];
     scene.GetRenderables=out=>{calls.push(["GetRenderables"]);out.push(flattened);return out;};
     scene.UpdateShLighting=objects=>calls.push(["SHReceivers",objects]);
@@ -1001,6 +1001,9 @@ test("SH directional/source refresh precedes textures, and receivers follow batc
     assert.ok(names.indexOf("SHSun")<names.indexOf("SHSources"));
     assert.ok(names.indexOf("SHSources")<names.indexOf("DataTextures"));
     assert.ok(names.indexOf("Collect")<names.indexOf("SHReceivers"));
+    // GatherBatches (EveSpaceScene.cpp:1563-1575): the renderables are gathered, the objects add their quads, then the batches.
+    assert.ok(names.indexOf("GetRenderables")<names.indexOf("Quads"));
+    assert.ok(names.indexOf("Quads")<names.indexOf("Collect"));
     // The after-gather publish (cpp:1390-1397); the volumetrics block publishes once earlier too (cpp:1377).
     assert.ok(names.indexOf("SHReceivers")<names.lastIndexOf("UpdateVariableStore"));
     assert.deepEqual(calls.find(([name])=>name==="SHReceivers")[1],[object,cameraParent]);

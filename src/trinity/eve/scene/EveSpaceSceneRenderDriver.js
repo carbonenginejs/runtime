@@ -38,6 +38,7 @@ import { Quality } from "../../generated/postProcess/enums.js";
 import { RenderingMode, TriBatchType } from "#consts/graphics";
 import { TriRenderBatchAccumulator } from "../../core/batch/TriRenderBatch/TriRenderBatchAccumulator.js";
 import { Tr2RenderContextBase } from "../../core/context/Tr2RenderContextBase.js";
+import { Tr2QuadRenderer } from "../../core/Tr2QuadRenderer/index.js";
 import { CjsBatchManager } from "../../core/batch/CjsBatchManager.js";
 import { TriFrustum } from "../../core/view/TriFrustum.js";
 import { GpuResourceHandle } from "../../core/Tr2GpuResourcePool/GpuResourceHandle.js";
@@ -1423,7 +1424,18 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
 
       const renderables = this._renderables;
       renderables.length = 0;
-      map = this._Collect(this.scene.GetRenderables(renderables, renderContext), renderContext);
+      this.scene.GetRenderables(renderables, renderContext);
+      // Carbon GatherBatches (EveSpaceScene.cpp:1563-1575): after gathering the renderables and before their batches,
+      // the scene's objects add their sprite and spotlight quads; then the quad renderer's batches join the opaque and
+      // additive lists.
+      // Adapted: the batches join after the renderables', as CjsBatchManager.Collect clears the lists and gathers the
+      // renderables in one call; the opaque and additive lists sort by effect, as Carbon's do (cpp:224-229), and are
+      // finalized again below, so the order is the one Carbon's gather gives.
+      this.scene.UpdateQuadRenderer(this.scene.updateContext.GetFrustum(), this.scene.objects, renderContext);
+      map = this._Collect(renderables, renderContext);
+      const quads = Tr2QuadRenderer.Instance();
+      quads.GetBatches(TriBatchType.TRIBATCHTYPE_OPAQUE, map.GetAccumulator(TriBatchType.TRIBATCHTYPE_OPAQUE));
+      quads.GetBatches(TriBatchType.TRIBATCHTYPE_ADDITIVE, map.GetAccumulator(TriBatchType.TRIBATCHTYPE_ADDITIVE));
       // Carbon GatherBatches (EveSpaceScene.cpp:1569-1575 at trinity 2387352d; current Carbon collects the
       // providers in BeginFrame, cpp:1375, and commits them in GatherBatches, cpp:1578-1586): after the
       // renderables' batches, the instanced mesh manager collects its

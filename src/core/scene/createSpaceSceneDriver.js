@@ -2,15 +2,13 @@
 // draws. The driver takes its batch manager from its caller
 // (EveSpaceSceneRenderDriver.SetBatchManager); this is that caller, lifted from
 // Graphene, which composed it twice (viewport/runtime/demo/demo.js and
-// webgl2/realContent.js). Carbon's equivalent is the scene's own lists and the
-// quad collector it gathers from (EveSpaceScene.cpp:224-229, :1571-1575).
+// webgl2/realContent.js). Carbon's equivalent is the scene's own lists
+// (EveSpaceScene.cpp:224-229); the driver's gather adds the quad renderer's batches.
 import { RenderingMode, TriBatchType } from "../../global/consts/graphics/trinityEnums.js";
 import { CjsBatchManager } from "../../trinity/core/batch/CjsBatchManager.js";
 import { TriRenderBatchAccumulator } from "../../trinity/core/batch/TriRenderBatch/TriRenderBatchAccumulator.js";
 import { EffectKeyGenerator } from "../../trinity/core/batch/TriRenderBatch/EffectKeyGenerator.js";
 import { DefaultKeyGenerator } from "../../trinity/core/batch/TriRenderBatch/DefaultKeyGenerator.js";
-import { Tr2QuadRenderer } from "../../trinity/core/Tr2QuadRenderer/Tr2QuadRenderer.js";
-import { Tr2RenderContext_GetMainThreadRenderContext } from "../../trinity/core/context/Tr2RenderContext.js";
 import { EveSpaceSceneRenderDriver } from "../../trinity/eve/scene/EveSpaceSceneRenderDriver.js";
 
 /**
@@ -56,10 +54,7 @@ function CreateAccumulator(batchType)
 }
 
 /**
- * Creates a driver that collects a space scene's batches, including the quad
- * step of GatherBatches (EveSpaceScene.cpp:1571-1575): before the renderables,
- * the scene's objects add their sprite and spotlight quads and the quad
- * renderer's batches join the opaque and additive lists.
+ * Creates a driver that collects a space scene's batches into Carbon's lists.
  *
  * @returns {EveSpaceSceneRenderDriver} The driver, with no scene or camera yet.
  */
@@ -68,18 +63,6 @@ export function createSpaceSceneDriver()
   const driver = new EveSpaceSceneRenderDriver();
   const batchManager = new CjsBatchManager({ batchTypes: Array.from(BATCH_MODES.keys()), createAccumulator: CreateAccumulator });
 
-  batchManager.RegisterCollector("Tr2QuadRenderer", {
-    Collect(_renderables, batchMap)
-    {
-      const scene = driver.scene;
-      if (!scene) return;
-
-      scene.UpdateQuadRenderer(scene.updateContext.GetFrustum(), scene.objects, Tr2RenderContext_GetMainThreadRenderContext());
-      const quads = Tr2QuadRenderer.Instance();
-      quads.GetBatches(TriBatchType.TRIBATCHTYPE_OPAQUE, batchMap.GetAccumulator(TriBatchType.TRIBATCHTYPE_OPAQUE));
-      quads.GetBatches(TriBatchType.TRIBATCHTYPE_ADDITIVE, batchMap.GetAccumulator(TriBatchType.TRIBATCHTYPE_ADDITIVE));
-    }
-  });
   batchManager.Initialize();
   return driver.SetBatchManager(batchManager);
 }
