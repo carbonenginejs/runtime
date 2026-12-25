@@ -10,6 +10,7 @@ import { trinity, Tr2GpuProfiler, Tr2RenderContext_GetMainThreadRenderContext, T
 import { Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
 import { CjsWebgpuDevice } from "../../npm/dist/trinityal/webgpu/index.js";
 import { CjsWebgpuRenderContextAL } from "../../npm/dist/trinityal/webgpu/internal.js";
+import { g_currentFrameCounter, setCurrentFrameCounter } from "../../npm/dist/trinity/core/device/currentFrameCounter.js";
 
 const SHADER_STAGE = Object.freeze({ VERTEX: 1, FRAGMENT: 2, COMPUTE: 4 });
 const BUFFER_USAGE = Object.freeze({ MAP_READ: 1, COPY_SRC: 4, COPY_DST: 8, INDEX: 16, VERTEX: 32, UNIFORM: 64, STORAGE: 128, INDIRECT: 256, QUERY_RESOLVE: 512 });
@@ -43,6 +44,7 @@ function fakeDevice()
   };
   const device = {
     features: new Set([ "timestamp-query" ]),
+    limits: { maxBufferSize: 268435456 },
     lost: new Promise(() => {}),
     queue: {
       writeBuffer() {},
@@ -117,6 +119,8 @@ test("a capture's root zone opens before the scene, in the frame's command buffe
   try
   {
     assert.equal(device.CreateSimpleDevice({ canvas: true }, 64, 64), true);
+    // A host ticks the device before it renders; the tick starts the frame the capture is labelled with (TriDevice.cpp:805).
+    setCurrentFrameCounter(g_currentFrameCounter + 1);
     const encoders = fake.encoders.length;
     const submits = fake.submits.length;
     const querySets = fake.querySets.length;

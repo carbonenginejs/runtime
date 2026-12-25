@@ -21,6 +21,7 @@ import { mat4 } from "#math/mat4";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
 import { trinity } from "../CjsTrinity.js";
+import { g_currentFrameCounter } from "./device/currentFrameCounter.js";
 
 
 /** perFrameVS, owned by the scene. */
@@ -640,7 +641,7 @@ export class Tr2Renderer
    */
   static GetCurrentFrameCounter()
   {
-    return trinity.device.GetCurrentFrameCounter();
+    return g_currentFrameCounter;
   }
 
   /**

@@ -199,18 +199,19 @@ test("the pump drives Trinity's tick, which forwards to the device and advances 
   {
     blue.os.RegisterForTicks(trinity, TriDevice.TICK_COOKIE);
 
-    assert.equal(Tr2Renderer.GetCurrentFrameCounter(), 0);
+    // The frame counter is process-wide (Carbon's g_currentFrameCounter), so the pumps are measured from here.
+    const start = Tr2Renderer.GetCurrentFrameCounter();
     assert.equal(Tr2Renderer.GetAnimationTime(), 0);
 
     blue.os.PumpOS();
-    assert.equal(Tr2Renderer.GetCurrentFrameCounter(), 1, "one frame per pump");
+    assert.equal(Tr2Renderer.GetCurrentFrameCounter(), start + 1, "one frame per pump");
 
     blue.os.PumpOS();
-    assert.equal(Tr2Renderer.GetCurrentFrameCounter(), 2);
+    assert.equal(Tr2Renderer.GetCurrentFrameCounter(), start + 2);
 
     blue.os.UnregisterForTicks(trinity, TriDevice.TICK_COOKIE);
     blue.os.PumpOS();
-    assert.equal(Tr2Renderer.GetCurrentFrameCounter(), 2, "and none after unregistering");
+    assert.equal(Tr2Renderer.GetCurrentFrameCounter(), start + 2, "and none after unregistering");
   }
   finally
   {
@@ -228,6 +229,8 @@ test("OnTick takes Be::Time, not seconds, and clamps the animation delta at one 
   trinity.device = device;
   t.after(() => { trinity.device = previousDevice; });
 
+  const start = device.GetCurrentFrameCounter();
+
   // 100ns ticks: half a second, then another half.
   device.OnTick(5000000, 5000000);
   assert.equal(device.GetAnimationTime(), 0.5, "five million ticks is half a second");
@@ -244,5 +247,5 @@ test("OnTick takes Be::Time, not seconds, and clamps the animation delta at one 
   device.OnTick(0, 0);
   assert.equal(device.GetAnimationTime(), 2);
 
-  assert.equal(device.GetCurrentFrameCounter(), 4, "every tick is still a frame");
+  assert.equal(device.GetCurrentFrameCounter(), start + 4, "every tick is still a frame");
 });

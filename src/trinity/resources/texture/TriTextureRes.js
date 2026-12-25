@@ -4,7 +4,7 @@ import { GradientPrefix, RasterizeGradient } from "../procedural/gradientTexture
 import { Tr2DeviceResource } from "../../core/device/Tr2DeviceResource.js";
 import { RealizeTexture } from "../../core/Tr2ImageIOHelpers.js";
 import { TriDevice } from "../../core/device/TriDevice.js";
-import { trinity } from "../../CjsTrinity.js";
+import { g_currentFrameCounter } from "../../core/device/currentFrameCounter.js";
 import { Tr2DeviceResourceState } from "../../core/device/deviceResourceState.js";
 import { blue as blueService } from "#blue/blue";
 import { CjsGifFormat } from "#resource/formats/gif";
@@ -590,15 +590,14 @@ export class TriTextureRes extends BlueAsyncRes
    *
    * @adapted obtaining the live texture renews the JS cache entry, at most once a frame, as Tr2Effect.IsGood renews.
    *   Carbon's caller holds a reference-counted resource; our time-based cache needs this use signal, including when
-   *   a runtime parameter skips repeated realization. Frames are the device's ticks, so with no device every call
+   *   a runtime parameter skips repeated realization. Frames are the device's ticks, so before the first every call
    *   renews. The first use of the texture lets the bitmap go (textureCpuDataMode).
    * @returns {object|null} A `Tr2TextureAL`.
    * @carbon
    */
   GetTexture()
   {
-    const device = trinity.device;
-    const frame = device === null ? -1 : device.GetCurrentFrameCounter();
+    const frame = g_currentFrameCounter;
     if (frame === -1 || this._keepAliveFrame !== frame)
     {
       this.KeepAlive();

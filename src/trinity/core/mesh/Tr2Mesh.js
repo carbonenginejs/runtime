@@ -8,7 +8,7 @@ import { IsMatch, blue, BlueList, IInitialize, INotify } from "#blue";
 import { Tr2MeshBase } from "./Tr2MeshBase.js";
 import { Tr2SerializedMorphAnimation } from "./Tr2SerializedMorphAnimation.js";
 import { IBlueAsyncResNotifyTarget } from "../../../blue/interfaces/IBlueAsyncResNotifyTarget.js";
-import { trinity } from "../../CjsTrinity.js";
+import { g_currentFrameCounter } from "../device/currentFrameCounter.js";
 
 
 /**
@@ -383,8 +383,8 @@ export class Tr2Mesh extends Tr2MeshBase
       this.InitializeGeometryResource();
     const geometry = this.geometry;
 
-    const device = trinity.device;
-    const frame = device === null ? -1 : device.GetCurrentFrameCounter();
+    // Frames are the device's ticks; before the first there are none, and every call renews.
+    const frame = g_currentFrameCounter;
     if (frame !== -1 && this._geometryGoodFrame === frame && this._geometryGood === geometry) return geometry;
 
     const good = geometry ? geometry.IsGood(this) : false;

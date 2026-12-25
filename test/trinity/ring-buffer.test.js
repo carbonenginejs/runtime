@@ -203,16 +203,17 @@ test("the device's frame clock is not Trinity's", () =>
   context.SetRenderContextAL(al);
 
   trinity.device = new TriDevice();
+  const start = Tr2Renderer.GetCurrentFrameCounter();
   trinity.device.OnTick(15000000, 15000000);
   trinity.device.OnTick(25000000, 25000000);
 
-  assert.equal(Tr2Renderer.GetCurrentFrameCounter(), 2, "Trinity began two frames");
+  assert.equal(Tr2Renderer.GetCurrentFrameCounter(), start + 2, "Trinity began two frames");
   assert.equal(context.GetRenderedFrameNumber(), 0, "the device has finished none of them");
 
   al.Present();
 
   assert.equal(context.GetRenderedFrameNumber(), 1);
-  assert.equal(Tr2Renderer.GetCurrentFrameCounter(), 2, "and Trinity's clock did not move");
+  assert.equal(Tr2Renderer.GetCurrentFrameCounter(), start + 2, "and Trinity's clock did not move");
 });
 
 test("the frame upkeep reaches every ring that exists, and creates none", () =>

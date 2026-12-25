@@ -20,6 +20,7 @@ async function withSlowGpu(body)
   let lose;
   const gpuDevice = {
     features: new Set(),
+    limits: { maxBufferSize: 268435456 },
     lost: new Promise(resolve => { lose = () => resolve({ reason: "unknown", message: "lost" }); }),
     queue: { writeBuffer() {}, writeTexture() {}, submit() {}, onSubmittedWorkDone: () => new Promise(resolve => waiting.push(resolve)) },
     pushErrorScope() {},

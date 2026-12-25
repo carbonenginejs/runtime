@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { Tr2FontManager, Tr2FontMeasurer, Tr2SBitWrapper, TR2_FONT_FALLBACK } from '../../npm/dist/trinity/index.js';
 import * as fontModule from '../../npm/dist/trinity/font/Tr2FontManager.js';
 import { trinity } from "../../npm/dist/trinity/CjsTrinity.js";
+import { g_currentFrameCounter, setCurrentFrameCounter } from "../../npm/dist/trinity/core/device/currentFrameCounter.js";
 import { blue } from '../../npm/dist/blue/index.js';
 import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 
@@ -212,14 +213,14 @@ test('initialize registers for Blue ticks and OnTick trims by frame age (cpp:65-
   const manager = singleton(t);
   assert.ok(blue.os._tickers.some(entry => entry.cb === manager && entry.cookie === 'fontMan'));
 
-  const device = trinity.device, savedFrame = device.frameCounter;
-  t.after(() => { device.frameCounter = savedFrame; });
+  const savedFrame = g_currentFrameCounter;
+  t.after(() => setCurrentFrameCounter(savedFrame));
 
   // Each fixture glyph is 8 x 11 = 88 bytes of coverage.
   const face = manager.GetFaceID('evefont');
-  device.frameCounter = 100; manager.LookupSBit(face, 0, 12, 65);
-  device.frameCounter = 105; manager.LookupSBit(face, 0, 12, 66);
-  device.frameCounter = 110;
+  setCurrentFrameCounter(100); manager.LookupSBit(face, 0, 12, 65);
+  setCurrentFrameCounter(105); manager.LookupSBit(face, 0, 12, 66);
+  setCurrentFrameCounter(110);
   manager.glyphCacheBudget = 100;
 
   // Lookups never trim; only the tick does.

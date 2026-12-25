@@ -18,6 +18,7 @@ import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue }
 import { Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, trinity } from "../../../npm/dist/trinity/index.js";
 import { BeClasses } from "../../../npm/dist/blue/exposure/registry.js";
 import { mat4 } from "../../../npm/dist/global/math/mat4.js";
+import { g_currentFrameCounter, setCurrentFrameCounter } from "../../../npm/dist/trinity/core/device/currentFrameCounter.js";
 import { TriTextureParameter } from "../../../npm/dist/trinity/shader/parameter/TriTextureParameter.js";
 import { Tr2VisibilityResults } from "../../../npm/dist/trinity/core/context/Tr2VisibilityResults/Tr2VisibilityResults.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
@@ -164,7 +165,7 @@ async function Frame({ device, context, jobs }, scene, frame)
 {
     device.animationTime = frame / 30;
     // TriDevice.OnTick's frame step (TriDevice.cpp:805) and its resource preparation.
-    device.frameCounter++;
+    setCurrentFrameCounter(g_currentFrameCounter + 1);
     TriDevice.resources._PreparePendingResources();
     scene.Update(frame * FRAME, frame * FRAME);
     Tr2Renderer.SetViewTransform(VIEW);

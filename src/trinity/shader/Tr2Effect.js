@@ -42,7 +42,7 @@ import { float32FromBits } from "#utils/bytes";
 import { blueEnums } from "#enums/CjsBlueEnumRegistry";
 import { TriStorageFlags } from "#consts/graphics";
 import { Tr2DeviceResource } from "../core/device/Tr2DeviceResource.js";
-import { trinity } from "../CjsTrinity.js";
+import { g_currentFrameCounter } from "../core/device/currentFrameCounter.js";
 import { Tr2DeviceResourceState } from "../core/device/deviceResourceState.js";
 import { IBlueAsyncResNotifyTarget } from "../../blue/interfaces/IBlueAsyncResNotifyTarget.js";
 import { BlueStructureList } from "#exposure/BlueStructureList";
@@ -1265,7 +1265,7 @@ export class Tr2Effect extends Tr2Material
    * what the walk would give. A false answer is not kept, so a caller polling without frames sees the effect become
    * good. A pick or capture drawn
    * between two frames runs on the same frame counter, so it gets the frame's answer. Frames are the device's ticks,
-   * so with no device every ask renews.
+   * so before the first every ask renews.
    *
    * @adapted No destructors, so residency is timed: IsGood is the use signal, renews the textures it draws with once a frame, and re-initializes an effect whose resource expired.
    * @returns {boolean} Whether the effect can be drawn now.
@@ -1276,9 +1276,8 @@ export class Tr2Effect extends Tr2Material
     // ends it while another still draws with it. This goes when shared effects are counted.
     if (this.IsDestructed()) return false;
 
-    // Frames are the device's ticks; with no device there are none, and every ask renews.
-    const device = trinity.device;
-    const frame = device === null ? -1 : device.GetCurrentFrameCounter();
+    // Frames are the device's ticks; before the first there are none, and every ask renews.
+    const frame = g_currentFrameCounter;
     // The true answer stands while what decided it does: the same resource, its shader still built. A released or
     // replaced resource clears the shader (ReleaseCachedData), so the effect is asked again.
     if (frame !== -1 && this._isGoodFrame === frame && this._isGoodResource === this.effectResource && this.shader !== null) return true;

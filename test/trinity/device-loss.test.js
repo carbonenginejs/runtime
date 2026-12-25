@@ -31,6 +31,7 @@ function fakeDevice(name)
   const made = [];
   const device = {
     features: new Set(),
+    limits: { maxBufferSize: 268435456 },
     name,
     made,
     destroyed: false,

@@ -11,6 +11,7 @@ import { EveTurretSet } from "../../../npm/dist/trinity/eve/attachment/turrets/E
 import { Tr2Effect, Tr2EffectRes } from "../../../npm/dist/trinity/shader/index.js";
 import { referencesTo } from "../../support/referencesTo.js";
 import { InitializeTrinityStub } from "../../support/trinityStub.js";
+import { g_currentFrameCounter, setCurrentFrameCounter } from "../../../npm/dist/trinity/core/device/currentFrameCounter.js";
 // The Trinity index hands TriDevice its classes, as a host that builds a device loads it.
 import "../../../npm/dist/trinity/index.js";
 
@@ -54,7 +55,7 @@ function harness(t, make = () => new TriGeometryRes())
   manager.linkExpirySeconds = 1;
   // Owners renew at most once a device frame (Tr2Effect.IsGood, Tr2Mesh.GetGeometryResource), so time passing is also
   // a frame passing: each tick steps the frame counter, as TriDevice.OnTick does (TriDevice.cpp:805).
-  const device = InitializeTrinityStub();
+  InitializeTrinityStub();
 
   const handles = new Map();
   const acquired = [];
@@ -78,14 +79,14 @@ function harness(t, make = () => new TriGeometryRes())
     stopPastExpiry()
     {
       time += 5000;
-      device.frameCounter++;
+      setCurrentFrameCounter(g_currentFrameCounter + 1);
       manager.activityTime = time;
       manager.PurgeInactive({ time });
     },
     tick(milliseconds)
     {
       time += milliseconds;
-      device.frameCounter++;
+      setCurrentFrameCounter(g_currentFrameCounter + 1);
       manager.activityTime = time;
     }
   };

@@ -18,6 +18,7 @@ import { DestroyDeviceResources } from "../../../trinityal/Tr2DeviceResourceAL/T
 import { TriViewport } from "../view/TriViewport.js";
 import { ExecuteMainThreadActions } from "../continueOnMainThread.js";
 import { TRINITY } from "./trinityTickCookie.js";
+import { g_currentFrameCounter, setCurrentFrameCounter } from "./currentFrameCounter.js";
 import { Tr2DeviceResourceState } from "./deviceResourceState.js";
 import { CjsTriDeviceResources } from "./CjsTriDeviceResources.js";
 import "#consts/renderContext/presentation";
@@ -595,14 +596,11 @@ export class TriDevice extends ITriDevice
   // queue and the resource-pool sweep - is not ported, and this does not
   // pretend otherwise.
   //
-  // Carbon keeps the frame counter in a file-scope `g_currentFrameCounter`
-  // rather than on the device, and reads it back through
-  // Tr2Renderer::GetCurrentFrameCounter. It is a device member here because
-  // `gTriDev` is how everything reaches the device anyway, and a second
-  // module-scope counter would be a second thing to keep in step.
-
-  /** `g_currentFrameCounter` - the frame the device is on. */
-  frameCounter = 0;
+  // The frame counter is Carbon's file-scope `g_currentFrameCounter`, kept in
+  // its own module (currentFrameCounter.js) as Carbon keeps it outside the
+  // device: OnTick advances it, and Tr2Renderer::GetCurrentFrameCounter and the
+  // resources that renew at most once a frame read it there, without importing
+  // the device or the Trinity root.
 
   /**
    * m_simTime, the simulation clock the animation delta is taken from.
@@ -622,14 +620,14 @@ export class TriDevice extends ITriDevice
   previousAnimationTime = 0;
 
   /**
-   * `Tr2Renderer::GetCurrentFrameCounter` reads this through gTriDev.
+   * The frame the device is on, `g_currentFrameCounter`; Carbon's reader is Tr2Renderer::GetCurrentFrameCounter.
    *
-   * @returns {number} The frame counter.
+   * @returns {number} The frame counter, -1 before the first tick.
    * @implemented
    */
   GetCurrentFrameCounter()
   {
-    return this.frameCounter;
+    return g_currentFrameCounter;
   }
 
   /**
@@ -748,7 +746,7 @@ export class TriDevice extends ITriDevice
       TriDevice.activeTime = activeTime;
     }
 
-    this.frameCounter++;
+    setCurrentFrameCounter(g_currentFrameCounter + 1);
     TriDevice.resources.Update();
 
     let delta = Number(simTime) - this.simTime;
