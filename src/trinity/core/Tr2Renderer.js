@@ -807,6 +807,102 @@ export class Tr2Renderer
   }
 
   /**
+   * `DisableResourceLoad` (Tr2Renderer.h:83-86): sets the geometry, texture and effect switches together; the
+   * asynchronous-load switch is left as it is.
+   *
+   * @implemented
+   * @param {boolean} flag Whether those loads are disabled.
+   * @returns {void}
+   * @carbon
+   */
+  static disableResourceLoad(flag)
+  {
+    Tr2Renderer.disableGeometryLoad = Tr2Renderer.disableTextureLoad = Tr2Renderer.disableEffectLoad = flag;
+  }
+
+  /**
+   * `IsGeometryLoadDisabled` (Tr2Renderer.h:87-90).
+   *
+   * @implemented
+   * @returns {boolean} `disableGeometryLoad`.
+   * @carbon
+   */
+  static isGeometryLoadDisabled()
+  {
+    return Tr2Renderer.disableGeometryLoad;
+  }
+
+  /**
+   * `IsTextureLoadDisabled` (Tr2Renderer.h:91-94).
+   *
+   * @implemented
+   * @returns {boolean} `disableTextureLoad`.
+   * @carbon
+   */
+  static isTextureLoadDisabled()
+  {
+    return Tr2Renderer.disableTextureLoad;
+  }
+
+  /**
+   * `IsEffectLoadDisabled` (Tr2Renderer.h:95-98).
+   *
+   * @implemented
+   * @returns {boolean} `disableEffectLoad`.
+   * @carbon
+   */
+  static isEffectLoadDisabled()
+  {
+    return Tr2Renderer.disableEffectLoad;
+  }
+
+  /**
+   * `IsAsyncLoadDisabled` (Tr2Renderer.h:99-102). Nothing in Carbon calls it.
+   *
+   * @implemented
+   * @returns {boolean} `disableAsyncLoad`.
+   * @carbon
+   */
+  static isAsyncLoadDisabled()
+  {
+    return Tr2Renderer.disableAsyncLoad;
+  }
+
+  /**
+   * `AddMipLevelSkipExclusionDirectory` (Tr2Renderer.cpp:1171-1178), which Carbon also gives scripts as a trinity
+   * function (Tr2Renderer_Blue.cpp:164-171): textures under `path` ignore the device's mip-level skip.
+   *
+   * @implemented
+   * @param {string} path A path prefix, such as `res:/ui/`; it is compared upper-cased.
+   * @returns {void}
+   * @carbon
+   */
+  static addMipLevelSkipExclusionDirectory(path)
+  {
+    Tr2Renderer._dirsToExclude.push(path.toUpperCase());
+  }
+
+  /**
+   * `IsTextureToResize` (Tr2Renderer.cpp:1180-1193): whether a texture follows the device's mip-level skip, false
+   * when its upper-cased path starts with an excluded directory.
+   *
+   * @implemented
+   * @param {string} filename The texture's path.
+   * @returns {boolean} False under an excluded directory.
+   * @carbon
+   */
+  static isTextureToResize(filename)
+  {
+    const checkFilename = filename.toUpperCase();
+    const dirs = Tr2Renderer._dirsToExclude;
+    for (let index = 0; index < dirs.length; index++)
+    {
+      if (checkFilename.startsWith(dirs[index])) return false;
+    }
+    return true;
+  }
+
+  /**
    * Grows the shared quad-list index buffer and its reversed-winding twin to
    * hold `numOfQuads` quads (`Tr2Renderer.cpp:1232-1271`). Sixteen-bit indices
    * while every index fits, thirty-two-bit beyond.
@@ -1768,6 +1864,24 @@ export class Tr2Renderer
 
   /** Carbon s_upscalingContextID (`Tr2Renderer.cpp:45`). */
   static _upscalingContextID = INVALID_UPSCALING_CONTEXT_ID;
+
+  /** Carbon m_disableGeometryLoad (Tr2Renderer.cpp:16, h:104): TriGeometryRes prepares nothing while it is set. */
+  static disableGeometryLoad = false;
+
+  /** Carbon m_disableTextureLoad (Tr2Renderer.cpp:17, h:105): a TriTextureRes made while it is set loads nothing. */
+  static disableTextureLoad = false;
+
+  /** Carbon m_disableEffectLoad (Tr2Renderer.cpp:18, h:106): Tr2EffectRes prepares nothing while it is set. */
+  static disableEffectLoad = false;
+
+  /**
+   * Carbon m_disableAsyncLoad (Tr2Renderer.cpp:19, h:107). Nothing reads it (Carbon known defect CE-495, marked at
+   * TriDevice's `disableAsyncLoad`).
+   */
+  static disableAsyncLoad = false;
+
+  /** Carbon s_dirsToExclude (Tr2Renderer.cpp:49): upper-cased path prefixes whose textures keep every mip. */
+  static _dirsToExclude = [];
 
   /** Carbon s_quadListSize. */
   static _quadListSize = 0;
