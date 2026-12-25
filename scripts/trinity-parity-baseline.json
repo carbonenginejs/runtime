@@ -156,8 +156,6 @@
     "omitted Tr2RenderContext.Fork",
     "omitted Tr2RenderContext.Join",
     "omitted Tr2RenderContext.PrepareParallelContext",
-    "omitted Tr2SSAO.ApplyConstBuffer",
-    "omitted Tr2SSAO.PerformPass",
     "omitted Tr2SerializedMorphAnimation.m_weight",
     "omitted Tr2ShaderBuffer.SetDataFromScript",
     "omitted Tr2Sprite2dLineTrace.PyAppendVertices",

@@ -175,7 +175,7 @@ behaviour; they decode to the same results as Carbon's.
 - `src/global/utils/is.js` `isDescriptor` follows
   [jayphelps/core-decorators](https://github.com/jayphelps/core-decorators).
   Copyright (c) 2015-2018 Jay Phelps.
-- `src/global/utils/is.js` `isPlain` is credited to
+- `src/resource/format/is.js` `isPlain` is credited to
   [lodash](https://github.com/lodash/lodash). Copyright OpenJS Foundation and
   other contributors <https://openjsf.org/>. Based on Underscore.js, copyright
   Jeremy Ashkenas, DocumentCloud and Investigative Reporters & Editors
@@ -512,3 +512,54 @@ The double-quoted scalar text in `src/blue/formats/yaml/YamlWriter.js` follows l
 - Project: <https://github.com/yaml/libyaml>
 - Copyright (c) 2017-2020 Ingy döt Net; Copyright (c) 2006-2016 Kirill Simonov
 - License: MIT
+
+## AMD FidelityFX CACAO
+
+`src/trinity/postProcess/FfxCacao.js`, `FFX_CACAO_Settings.js`, `FFX_CACAO_BufferSizeInfo.js` and
+`FFX_CACAO_Constants.js` port the host code of AMD FidelityFX Combined Adaptive Compute Ambient Occlusion (CACAO)
+1.2: `ffx_cacao.h`, `ffx_cacao_defines.h`, `ffx_cacao.cpp` and the presets of its sample's `Common.h`.
+CarbonEngine builds that code into its CACAO pass, `Tr2SSAO`'s `PerformPass`, which
+`src/trinity/postProcess/Tr2SSAO.js` ports.
+
+- Project: <https://github.com/GPUOpen-Effects/FidelityFX-CACAO>, tag v1.2, commit
+  0ddca95e6714727a252ead345591ca8f2598f261
+- Copyright (c) 2020-2021 Advanced Micro Devices, Inc.; the three source files also carry Intel's 2016 copyright
+  and notice, below
+- License: MIT
+
+```text
+Copyright (c) 2020-2021 Advanced Micro Devices, Inc. All rights reserved.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+```
+
+```text
+Copyright (c) 2016, Intel Corporation
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the Software without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to the following conditions:
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of
+the Software.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```

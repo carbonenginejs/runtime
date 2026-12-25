@@ -523,10 +523,6 @@
   "Tr2RuntimeInstanceData": [
     "CreateDeclaration"
   ],
-  "Tr2SSAO": [
-    "ApplyConstBuffer",
-    "PerformPass"
-  ],
   "Tr2SamplerStateAL": [
     "Describe",
     "GetMetalSamplerState"

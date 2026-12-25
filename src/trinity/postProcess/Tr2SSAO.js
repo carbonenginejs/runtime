@@ -6,14 +6,18 @@ import { IRoot } from "#exposure/IRoot";
 // Source: trinity/trinity/Tr2SSAO_Blue.cpp
 import { type } from "#schema";
 import { mat4 } from "#math/mat4";
-import { PixelFormat, ShaderType, Tr2GpuUsage } from "#consts/render-context";
-import { Failed, Tr2BitmapDimensions, Tr2ConstantBufferAL } from "#trinityal";
+import { PixelFormat, ShaderType, TextureType, Tr2CpuUsage, Tr2GpuUsage } from "#consts/render-context";
+import { Failed, Tr2BitmapDimensions, Tr2BufferDescriptionAL, Tr2ConstantBufferAL } from "#trinityal";
 import { SSAOQuality } from "../generated/trinityCore/enums.js";
 import { Tr2Effect } from "../shader/Tr2Effect.js";
-import { PER_OBJECT_VS, Tr2Renderer } from "../core/Tr2Renderer.js";
+import { PER_FRAME_PS, PER_OBJECT_VS, Tr2Renderer } from "../core/Tr2Renderer.js";
 import { GPU_REGION, GPU_REGION_END } from "../core/Tr2GpuProfilerZone.js";
 import { GpuResourceHandle } from "../core/Tr2GpuResourcePool/GpuResourceHandle.js";
 import { blue } from "#blue";
+import { FfxCacao } from "./FfxCacao.js";
+import { FFX_CACAO_BufferSizeInfo } from "./FFX_CACAO_BufferSizeInfo.js";
+import { FFX_CACAO_Constants } from "./FFX_CACAO_Constants.js";
+import { FFX_CACAO_Settings } from "./FFX_CACAO_Settings.js";
 
 /** CORTAO's effects and lookup table (`Tr2SSAO.cpp:99, 102, 108`). */
 const CORTAO_EFFECT_PATH = "res:/Graphics/Effect/Managed/Space/System/CORTAO/CORTAO.fx";
@@ -49,14 +53,88 @@ function DispatchSize(tileSize, totalSize)
   return Math.floor((totalSize + tileSize - 1) / tileSize);
 }
 
+/** CACAO's effect (`Tr2SSAO.cpp:39`). */
+const SSAO_EFFECT_PATH = "res:/graphics/effect/managed/space/System/SSAO/SSAO.fx";
+
+/** SSAO_PASS_COUNT (`Tr2SSAO.h:36`): CACAO's four deinterleaved passes. */
+const SSAO_PASS_COUNT = 4;
+
+/** The handle of a resource not borrowed: Get answers null, and it is never freed. */
+const EMPTY_HANDLE = new GpuResourceHandle();
+
+/** Every CACAO target and its load counter are written by one kernel and read by another. */
+const CACAO_USAGE = Tr2GpuUsage.UNORDERED_ACCESS | Tr2GpuUsage.SHADER_RESOURCE;
+
+/** `"GenerateQ" + std::to_string( quality )` (`Tr2SSAO.cpp:416`), made once. */
+const GENERATE_SHADERS = [ "GenerateQ0", "GenerateQ1", "GenerateQ2", "GenerateQ3" ];
+
+/** `"EdgeSensitiveBlur" + std::to_string( blurPassCount )` (`Tr2SSAO.cpp:442`), made once; blurPassCount 0 runs none. */
+const EDGE_SENSITIVE_BLUR_SHADERS = [
+  "",
+  "EdgeSensitiveBlur1",
+  "EdgeSensitiveBlur2",
+  "EdgeSensitiveBlur3",
+  "EdgeSensitiveBlur4",
+  "EdgeSensitiveBlur5",
+  "EdgeSensitiveBlur6",
+  "EdgeSensitiveBlur7",
+  "EdgeSensitiveBlur8"
+];
+
+/** XMMATRIX( 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1 ) (`Tr2SSAO.cpp:167`). */
+const FLIP_Z = mat4.fromValues(
+  1, 0, 0, 0,
+  0, 1, 0, 0,
+  0, 0, -1, 0,
+  0, 0, 0, 1);
+
+/** Carbon's constructor gives the detail layer its effect on SSAO.fx (`Tr2SSAO.cpp:38-39`). */
+function createDetailEffect()
+{
+  const effect = new Tr2Effect();
+  effect.SetEffectPathName(SSAO_EFFECT_PATH);
+  return effect;
+}
+
 /**
- * Carbon's SSAO: its authored settings and quality controls, and the CORTAO
- * filter that turns the depth and normal maps into the SSAOMap.
+ * Carbon's file-local GetSettings (`Tr2SSAO.cpp:47-65`): the CACAO preset for
+ * a quality and resolution, with EVE's overrides.
  *
- * Carbon has two filters. CORTAO is the one it runs (`m_cortaoEnabled` is set
- * in the constructor, `Tr2SSAO.cpp:20`) and the one ported here; CACAO
- * (`PerformPass`, AMD's FidelityFX CACAO) is not, so content that turns
- * CORTAO off gets no ambient occlusion.
+ * @adapted writes into out where Carbon returns the settings by value, so a frame allocates nothing.
+ * @param {boolean} useDownsampledSSAO Whether CACAO downsamples.
+ * @param {boolean} generateNormals Whether CACAO reconstructs normals from depth.
+ * @param {number} quality An `SSAOQuality` value.
+ * @param {FFX_CACAO_Settings} out Receives the settings.
+ * @returns {FFX_CACAO_Settings} out
+ */
+function GetSettings(useDownsampledSSAO, generateNormals, quality, out)
+{
+  const settingsIndex = quality + (useDownsampledSSAO ? 1 : 0) * (SSAOQuality.LOWEST + 1);
+  out.Copy(FfxCacao.FFX_CACAO_PRESETS[settingsIndex].settings);
+
+  out.generateNormals = generateNormals;
+
+  // Set fade out to something large to disable it
+  out.fadeOutFrom = 10;
+  out.fadeOutTo = 1;
+
+  // Set to maximum to compensate for our large scene sizes
+  out.radius = 5;
+  out.sharpness = 0.5;
+  out.detailShadowStrength = 5;
+  out.shadowPower = 2;
+
+  return out;
+}
+
+/**
+ * Carbon's SSAO: its authored settings and quality controls, and the two
+ * filters that turn the depth and normal maps into the SSAOMap.
+ *
+ * CORTAO runs by default (`m_cortaoEnabled` is set in the constructor,
+ * `Tr2SSAO.cpp:20`); with it off, CACAO runs (`PerformPass`, AMD's
+ * FidelityFX CACAO, its host code in `FfxCacao.js` and the three AMD structs
+ * beside it).
  */
 @be.define({
   name: "Tr2SSAO",
@@ -85,12 +163,13 @@ export class Tr2SSAO extends IRoot
 {
   /**
    * Releases the native by-value constant-buffer member.
-   * Carbon: ~Tr2SSAO, implicit: m_cortaoConstantBuffer (trinity/trinity/Tr2SSAO.h:103).
+   * Carbon: ~Tr2SSAO, implicit: m_constBuffers (trinity/trinity/Tr2SSAO.h:54) and m_cortaoConstantBuffer (:103).
    * @adapted Explicit Destroy replaces implicit shared_ptr member release; referenced effects and textures retain their existing lifetime policy.
    * @returns {void}
    */
   _Destructor()
   {
+    for (let i = 0; i <= SSAO_PASS_COUNT; i++) this._constBuffers[i].Destroy();
     this._cortaoConstantBuffer.Destroy();
   }
 
@@ -203,6 +282,59 @@ export class Tr2SSAO extends IRoot
   }
 
   /**
+   * m_detail.effect: CACAO's kernels, made with the object (`Tr2SSAO.cpp:38-39`).
+   *
+   * @carbon
+   */
+  _detailEffect = createDetailEffect();
+
+  /**
+   * m_detail.settings.detailShadowStrength (`Tr2SSAO.cpp:37`): the one detail
+   * setting PerformPass reads that Blue does not expose.
+   *
+   * @carbon
+   */
+  _detailShadowStrength = 5;
+
+  /**
+   * m_constBuffers (`Tr2SSAO.h:54`): FFX_CACAO_Constants for each pass, and
+   * past the last the constants of the steps that are not per pass.
+   *
+   * @carbon
+   */
+  _constBuffers = [
+    new Tr2ConstantBufferAL(),
+    new Tr2ConstantBufferAL(),
+    new Tr2ConstantBufferAL(),
+    new Tr2ConstantBufferAL(),
+    new Tr2ConstantBufferAL()
+  ];
+
+  /** PerformPass's settings, made once (`Tr2SSAO.cpp:192`). */
+  _cacaoSettings = new FFX_CACAO_Settings();
+
+  /** PerformPass's buffer sizes, made once (`Tr2SSAO.cpp:129`). */
+  _cacaoSize = new FFX_CACAO_BufferSizeInfo();
+
+  /** PerformPass's shared constants, made once (`Tr2SSAO.cpp:290`). */
+  _cacaoConsts = new FFX_CACAO_Constants();
+
+  /** PerformPass's per-pass constants, made once (`Tr2SSAO.cpp:292`). */
+  _cacaoConstsPP = [
+    new FFX_CACAO_Constants(),
+    new FFX_CACAO_Constants(),
+    new FFX_CACAO_Constants(),
+    new FFX_CACAO_Constants(),
+    new FFX_CACAO_Constants()
+  ];
+
+  /** PerformPass's projection, made once (`Tr2SSAO.cpp:146`). */
+  _cacaoProj = mat4.create();
+
+  /** PerformPass's world-to-view matrix for normals, made once (`Tr2SSAO.cpp:146`). */
+  _cacaoNormalsWorldToView = mat4.create();
+
+  /**
    * m_cortaoInitialized: CORTAO's effects and table are made on first use.
    *
    * @carbon
@@ -249,12 +381,12 @@ export class Tr2SSAO extends IRoot
    * Filters the depth and normal maps into the SSAO texture, or answers an
    * empty handle when the detail layer is disabled (`Tr2SSAO.cpp:84-123`).
    *
-   * CORTAO's effects and lookup table are made on the first call, as Carbon's
-   * are.
+   * CORTAO's effects and lookup table are made on the first CORTAO call, as
+   * Carbon's are; with CORTAO off, CACAO runs.
    *
-   * @adapted the CACAO pass (PerformPass, cpp:125-533) is not ported; with CORTAO off this answers the disabled layer's empty handle.
+   * @implemented
    * @param {object} depthBuffer The scene depth, a `Tr2TextureAL`.
-   * @param {object} normalBuffer The depth pass's normal map, a `Tr2TextureAL`.
+   * @param {object|null} normalBuffer The depth pass's normal map, a `Tr2TextureAL`, or null.
    * @param {object} gpuResourcePool The driver's `Tr2GpuResourcePool`.
    * @param {object} renderContext The render context.
    * @param {boolean} temporal Whether a temporal pass (TAA or a temporal
@@ -269,26 +401,36 @@ export class Tr2SSAO extends IRoot
     GPU_REGION(renderContext, "SSAO");
     try
     {
-      // CACAO (cpp:117-121) is not ported: no ambient occlusion, as with the layer disabled (cpp:87-90).
-      if (!this.cortaoEnabled) return new GpuResourceHandle();
-
-      if (!this._cortaoInitialized)
+      if (this.cortaoEnabled)
       {
-        this._cortaoEffect = new Tr2Effect();
-        this._cortaoEffect.SetEffectPathName(CORTAO_EFFECT_PATH);
+        if (!this._cortaoInitialized)
+        {
+          this._cortaoEffect = new Tr2Effect();
+          this._cortaoEffect.SetEffectPathName(CORTAO_EFFECT_PATH);
 
-        this._cortaoBlurEffect = new Tr2Effect();
-        this._cortaoBlurEffect.SetEffectPathName(CORTAO_BLUR_EFFECT_PATH);
+          this._cortaoBlurEffect = new Tr2Effect();
+          this._cortaoBlurEffect.SetEffectPathName(CORTAO_BLUR_EFFECT_PATH);
 
-        this._cortaoLookupTable = blue.resMan.GetResource(CORTAO_LOOKUP_TABLE_PATH);
+          this._cortaoLookupTable = blue.resMan.GetResource(CORTAO_LOOKUP_TABLE_PATH);
 
-        this._cortaoInitialized = true;
+          this._cortaoInitialized = true;
+        }
+
+        GPU_REGION(renderContext, "CORTAO");
+        try
+        {
+          return this.ComputeCORTAO(depthBuffer, normalBuffer, gpuResourcePool, renderContext, temporal);
+        }
+        finally
+        {
+          GPU_REGION_END(renderContext);
+        }
       }
 
-      GPU_REGION(renderContext, "CORTAO");
+      GPU_REGION(renderContext, "CACAO");
       try
       {
-        return this.ComputeCORTAO(depthBuffer, normalBuffer, gpuResourcePool, renderContext, temporal);
+        return this.PerformPass(depthBuffer, normalBuffer, false, gpuResourcePool, renderContext);
       }
       finally
       {
@@ -298,6 +440,463 @@ export class Tr2SSAO extends IRoot
     finally
     {
       GPU_REGION_END(renderContext);
+    }
+  }
+
+  /**
+   * Binds pass `pass`'s CACAO constants, or past the last pass those of the
+   * steps that are not per pass (`Tr2SSAO.cpp:79-82`).
+   *
+   * @adapted binds at the PER_FRAME_PS constant where Carbon calls Tr2Renderer::GetPerFramePSStartRegister, an instance method here.
+   * @param {number} pass The pass, 0 to SSAO_PASS_COUNT.
+   * @param {object} renderContext The render context.
+   * @returns {number} An `ALResult` value.
+   * @carbon
+   */
+  ApplyConstBuffer(pass, renderContext)
+  {
+    return renderContext.SetConstants(this._constBuffers[Math.min(pass, SSAO_PASS_COUNT)], ShaderType.COMPUTE_SHADER, PER_FRAME_PS);
+  }
+
+  /**
+   * Carbon's private PerformPass (`Tr2SSAO.cpp:125-533`): CACAO. It
+   * deinterleaves depth and normals into four quarter-offset passes, generates
+   * SSAO per pass at the quality's kernel (adaptive quality first builds an
+   * importance map from a base pass), blurs it edge-sensitively, and applies
+   * or upscales it into the full-resolution output.
+   *
+   * The settings come from the quality's preset (`GetSettings`) with the
+   * detail layer's radius, shadow multiplier, power, clamp, sharpness and
+   * detail strength. The pool textures and the load counter Carbon holds as
+   * locals are freed before returning; the output is the caller's.
+   *
+   * @adapted Carbon's Layer argument is this object, whose fields are m_detail's. The settings, sizes, constants and
+   *   matrices are scratch made once. No scope guards: finally frees the pool resources Carbon's handles free. The
+   *   constant buffers are created on the render context passed in where Carbon uses its primary render context.
+   *   Carbon's Apple branch borrows persistent textures; this takes its other branch, temp textures.
+   * @param {object} depthBuffer The scene depth, a `Tr2TextureAL`.
+   * @param {object|null} normalBuffer The depth pass's normal map, or null.
+   * @param {boolean} reuseNormals Whether the deinterleaved normals of an earlier pass are kept.
+   * @param {object} gpuResourcePool The driver's `Tr2GpuResourcePool`.
+   * @param {object} renderContext The render context.
+   * @returns {GpuResourceHandle} The SSAO texture, or an empty handle.
+   * @carbon
+   */
+  PerformPass(depthBuffer, normalBuffer, reuseNormals, gpuResourcePool, renderContext)
+  {
+    const effect = this._detailEffect;
+    effect.SetOption("SSAO_INPUT_2D_TEXTURE_TYPE", depthBuffer.GetMsaaDesc().samples > 1 ? "TEXTURE_2DMS" : "TEXTURE_2D");
+
+    const size = this._cacaoSize;
+    FfxCacao.FFX_CACAO_UpdateBufferSizeInfo(depthBuffer.GetWidth(), depthBuffer.GetHeight(), this.downsampled, size);
+    if (!size.importanceMapWidth || !size.importanceMapHeight)
+    {
+      return new GpuResourceHandle();
+    }
+
+    for (let i = 0; i <= SSAO_PASS_COUNT; i++)
+    {
+      if (!this._constBuffers[i].IsValid())
+      {
+        if (Failed(this._constBuffers[i].Create__Size(FFX_CACAO_Constants.SIZE, renderContext))) return new GpuResourceHandle();
+      }
+    }
+
+    // From CACAO sample project
+    const proj = Tr2Renderer.GetReversedDepthProjectionTransform(this._cacaoProj);
+    // should be transpose(inverse(view)), but XMM is row-major and HLSL is column-major
+    const normalsWorldToView = mat4.multiply(this._cacaoNormalsWorldToView, Tr2Renderer.GetInverseViewTransform(), FLIP_Z);
+
+    proj[14] /= this.zoomLevel;
+
+    const hasNormals = normalBuffer !== null && normalBuffer.IsValid();
+
+    const settings = GetSettings(this.downsampled, !hasNormals, this.quality, this._cacaoSettings);
+
+    settings.radius = this.radius;
+    settings.shadowMultiplier = this.shadowMultiplier;
+    settings.shadowPower = this.shadowPower;
+    settings.shadowClamp = this.shadowClamp;
+    settings.sharpness = this.sharpness;
+    settings.detailShadowStrength = this._detailShadowStrength;
+
+    const highest = settings.qualityLevel === FfxCacao.FFX_CACAO_Quality.FFX_CACAO_QUALITY_HIGHEST;
+    const deinterleavedDepthTarget = gpuResourcePool.GetTempTexture("ssao_deinterleaved_depth",
+      Tr2BitmapDimensions.create__AllFields(TextureType.TEX_TYPE_2D, PixelFormat.PIXEL_FORMAT_R32_FLOAT,
+        size.deinterleavedDepthBufferWidth, size.deinterleavedDepthBufferHeight, 1,
+        settings.qualityLevel >= FfxCacao.FFX_CACAO_Quality.FFX_CACAO_QUALITY_MEDIUM ? 4 : 1, SSAO_PASS_COUNT),
+      CACAO_USAGE);
+    const deinterleavedNormalTarget = gpuResourcePool.GetTempTexture("ssao_deinterleaved_normal",
+      Tr2BitmapDimensions.create__AllFields(TextureType.TEX_TYPE_2D, PixelFormat.PIXEL_FORMAT_R8G8B8A8_SNORM,
+        size.deinterleavedDepthBufferWidth, size.deinterleavedDepthBufferHeight, 1, 1, SSAO_PASS_COUNT),
+      CACAO_USAGE);
+    const ssaoWorkerTargetA = gpuResourcePool.GetTempTexture("ssao_worker_a",
+      Tr2BitmapDimensions.create__AllFields(TextureType.TEX_TYPE_2D, PixelFormat.PIXEL_FORMAT_R8G8_UNORM,
+        size.ssaoBufferWidth, size.ssaoBufferHeight, 1, 1, SSAO_PASS_COUNT),
+      CACAO_USAGE);
+    const ssaoWorkerTargetB = gpuResourcePool.GetTempTexture("ssao_worker_b",
+      Tr2BitmapDimensions.create__AllFields(TextureType.TEX_TYPE_2D, PixelFormat.PIXEL_FORMAT_R8G8_UNORM,
+        size.ssaoBufferWidth, size.ssaoBufferHeight, 1, 1, SSAO_PASS_COUNT),
+      CACAO_USAGE);
+    const importanceTargetA = highest
+      ? gpuResourcePool.GetTempTexture("ssao_importance_a",
+        Tr2BitmapDimensions.create__AllFields(TextureType.TEX_TYPE_2D, PixelFormat.PIXEL_FORMAT_R8_UNORM,
+          size.importanceMapWidth, size.importanceMapHeight, 1, 1, 1),
+        CACAO_USAGE)
+      : EMPTY_HANDLE;
+    const importanceTargetB = highest
+      ? gpuResourcePool.GetTempTexture("ssao_importance_b",
+        Tr2BitmapDimensions.create__AllFields(TextureType.TEX_TYPE_2D, PixelFormat.PIXEL_FORMAT_R8_UNORM,
+          size.importanceMapWidth, size.importanceMapHeight, 1, 1, 1),
+        CACAO_USAGE)
+      : EMPTY_HANDLE;
+    const outputTarget = gpuResourcePool.GetTempTexture("ssao_output",
+      Tr2BitmapDimensions.create__AllFields(TextureType.TEX_TYPE_2D, PixelFormat.PIXEL_FORMAT_R8_UNORM,
+        depthBuffer.GetWidth(), depthBuffer.GetHeight(), 1, 1, 1),
+      CACAO_USAGE);
+
+    // Carbon keys the load counter on the layer's quality, not the settings'.
+    const loadCounterBuffer = this.quality === SSAOQuality.HIGHEST
+      ? gpuResourcePool.GetTempBuffer("ssao_load_counter",
+        Tr2BufferDescriptionAL.create__Format(PixelFormat.PIXEL_FORMAT_R32_UINT, 1, CACAO_USAGE, Tr2CpuUsage.NONE))
+      : EMPTY_HANDLE;
+
+    let filtered = false;
+    try
+    {
+      const deinterleavedDepth = deinterleavedDepthTarget.Get();
+      const deinterleavedNormal = deinterleavedNormalTarget.Get();
+      const ssaoWorkerA = ssaoWorkerTargetA.Get();
+      const ssaoWorkerB = ssaoWorkerTargetB.Get();
+      const importanceA = importanceTargetA.Get();
+      const importanceB = importanceTargetB.Get();
+      const output = outputTarget.Get();
+
+      effect.SetParameter__TextureAL("g_DepthIn", depthBuffer);
+      effect.SetParameter__TextureAL("g_PrepareNormalsFromNormalsInput", normalBuffer);
+      effect.SetParameter__TextureAL("g_PrepareDepthsOut", deinterleavedDepth);
+      effect.SetParameter__TextureAL("g_PrepareNormals_NormalOut", deinterleavedNormal);
+
+      // SSAO pass
+      effect.SetParameter__TextureAL("g_ViewspaceDepthSource", deinterleavedDepth);
+      effect.SetParameter__TextureAL("g_DeinterleavedNormals", deinterleavedNormal);
+      effect.SetParameter__BufferAL("g_LoadCounter", loadCounterBuffer.Get());
+      effect.SetParameter__TextureAL("g_ImportanceMap", importanceA);
+      effect.SetParameter__TextureAL("g_FinalSSAO", ssaoWorkerA);
+
+      // Importance pass
+      effect.SetParameter__TextureAL("g_ImportanceFinalSSAO", ssaoWorkerA);
+      effect.SetParameter__TextureAL("g_ImportanceOut", importanceA);
+      effect.SetParameter__TextureAL("g_ImportanceAIn", importanceA);
+      effect.SetParameter__TextureAL("g_ImportanceAOut", importanceB);
+      effect.SetParameter__TextureAL("g_ImportanceBIn", importanceB);
+      effect.SetParameter__TextureAL("g_ImportanceBOut", importanceA);
+      effect.SetParameter__BufferAL("g_ImportanceBLoadCounter", loadCounterBuffer.Get());
+
+      // Edge sensitive blur pass
+      effect.SetParameter__TextureAL("g_EdgeSensitiveBlur_Input", ssaoWorkerB);
+      effect.SetParameter__TextureAL("g_EdgeSensitiveBlur_Output", ssaoWorkerA);
+
+      // Bilateral upsample pass
+      effect.SetParameter__TextureAL("g_BilateralUpscaleInput", settings.blurPassCount ? ssaoWorkerA : ssaoWorkerB);
+      effect.SetParameter__TextureAL("g_BilateralUpscaleDepth", depthBuffer);
+      effect.SetParameter__TextureAL("g_BilateralUpscaleDownscaledDepth", deinterleavedDepth);
+      effect.SetParameter__TextureAL("g_BilateralUpscaleOutput", output);
+
+      // Apply pass
+      effect.SetParameter__TextureAL("g_ApplyFinalSSAO", settings.blurPassCount ? ssaoWorkerA : ssaoWorkerB);
+      effect.SetParameter__TextureAL("g_ApplyOutput", output);
+
+      GPU_REGION(renderContext, "Upload const buffers");
+      const consts = this._cacaoConsts;
+      FfxCacao.FFX_CACAO_UpdateConstants(consts, settings, size, proj, normalsWorldToView);
+
+      for (let i = 0; i <= SSAO_PASS_COUNT; i++)
+      {
+        const constsPP = this._cacaoConstsPP[i].Copy(consts);
+
+        if (i < SSAO_PASS_COUNT)
+        {
+          FfxCacao.FFX_CACAO_UpdatePerPassConstants(constsPP, settings, size, i);
+        }
+
+        const lock = this._constBuffers[i].Lock(renderContext);
+        if (Failed(lock.result))
+        {
+          GPU_REGION_END(renderContext);
+          return new GpuResourceHandle();
+        }
+
+        lock.data.set(constsPP.bytes);
+        if (Failed(this._constBuffers[i].Unlock(renderContext)))
+        {
+          GPU_REGION_END(renderContext);
+          return new GpuResourceHandle();
+        }
+      }
+      GPU_REGION_END(renderContext);
+
+      if (highest)
+      {
+        GPU_REGION(renderContext, "Clear load counter");
+        effect.SetParameter__BufferAL("g_ClearLoadCounter_LoadCounter", loadCounterBuffer.Get());
+        Tr2Renderer.runComputeShader(effect, "ClearLoadCounter", 1, 1, 1, renderContext);
+        effect.SetParameter__BufferAL("g_ClearLoadCounter_LoadCounter", null);
+        GPU_REGION_END(renderContext);
+      }
+
+      GPU_REGION(renderContext, "Prepare");
+      if (Failed(this.ApplyConstBuffer(SSAO_PASS_COUNT, renderContext)))
+      {
+        GPU_REGION_END(renderContext);
+        return new GpuResourceHandle();
+      }
+
+      if (settings.qualityLevel === FfxCacao.FFX_CACAO_Quality.FFX_CACAO_QUALITY_LOWEST)
+      {
+        const shader = this.downsampled ? "PrepareDownsampledDepthsHalf" : "PrepareNativeDepthsHalf";
+
+        const dimX = DispatchSize(FfxCacao.FFX_CACAO_PREPARE_DEPTHS_HALF_WIDTH, size.deinterleavedDepthBufferWidth);
+        const dimY = DispatchSize(FfxCacao.FFX_CACAO_PREPARE_DEPTHS_HALF_HEIGHT, size.deinterleavedDepthBufferHeight);
+        Tr2Renderer.runComputeShader(effect, shader, dimX, dimY, 1, renderContext);
+      }
+      else
+      {
+        const shader = this.downsampled ? "PrepareDownsampledDepths" : "PrepareNativeDepths";
+
+        const dimX = DispatchSize(FfxCacao.FFX_CACAO_PREPARE_DEPTHS_WIDTH, size.deinterleavedDepthBufferWidth);
+        const dimY = DispatchSize(FfxCacao.FFX_CACAO_PREPARE_DEPTHS_HEIGHT, size.deinterleavedDepthBufferHeight);
+        Tr2Renderer.runComputeShader(effect, shader, dimX, dimY, 1, renderContext);
+      }
+
+      if (!reuseNormals)
+      {
+        if (settings.generateNormals)
+        {
+          const shader = this.downsampled ? "PrepareDownsampledNormals" : "PrepareNativeNormals";
+
+          const dimX = DispatchSize(FfxCacao.FFX_CACAO_PREPARE_NORMALS_WIDTH, size.deinterleavedDepthBufferWidth);
+          const dimY = DispatchSize(FfxCacao.FFX_CACAO_PREPARE_NORMALS_HEIGHT, size.deinterleavedDepthBufferHeight);
+          Tr2Renderer.runComputeShader(effect, shader, dimX, dimY, 1, renderContext);
+        }
+        else
+        {
+          const shader = this.downsampled ? "PrepareDownsampledNormalsFromInputNormals" : "PrepareNativeNormalsFromInputNormals";
+
+          const dimX = DispatchSize(FfxCacao.PREPARE_NORMALS_FROM_INPUT_NORMALS_WIDTH, size.deinterleavedDepthBufferWidth);
+          const dimY = DispatchSize(FfxCacao.PREPARE_NORMALS_FROM_INPUT_NORMALS_HEIGHT, size.deinterleavedDepthBufferHeight);
+          Tr2Renderer.runComputeShader(effect, shader, dimX, dimY, 1, renderContext);
+        }
+      }
+      GPU_REGION_END(renderContext);
+
+      if (deinterleavedDepth.GetMipCount() > 1)
+      {
+        GPU_REGION(renderContext, "Prepare mips");
+        deinterleavedDepth.GenerateMipMaps(renderContext);
+        GPU_REGION_END(renderContext);
+      }
+
+      if (highest)
+      {
+        GPU_REGION(renderContext, "Interactive base pass");
+        effect.SetParameter__TextureAL("g_SSAOOutput", ssaoWorkerA);
+
+        const baseX = DispatchSize(FfxCacao.FFX_CACAO_GENERATE_WIDTH, size.ssaoBufferWidth);
+        const baseY = DispatchSize(FfxCacao.FFX_CACAO_GENERATE_HEIGHT, size.ssaoBufferHeight);
+
+        for (let i = 0; i < SSAO_PASS_COUNT; i++)
+        {
+          if (Failed(this.ApplyConstBuffer(i, renderContext)))
+          {
+            GPU_REGION_END(renderContext);
+            return new GpuResourceHandle();
+          }
+          Tr2Renderer.runComputeShader(effect, "GenerateQ3Base", baseX, baseY, 1, renderContext);
+        }
+        GPU_REGION_END(renderContext);
+
+        GPU_REGION(renderContext, "Importance map");
+        if (Failed(this.ApplyConstBuffer(SSAO_PASS_COUNT, renderContext)))
+        {
+          GPU_REGION_END(renderContext);
+          return new GpuResourceHandle();
+        }
+
+        const importanceX = DispatchSize(FfxCacao.IMPORTANCE_MAP_WIDTH, size.importanceMapWidth);
+        const importanceY = DispatchSize(FfxCacao.IMPORTANCE_MAP_HEIGHT, size.importanceMapHeight);
+        Tr2Renderer.runComputeShader(effect, "PostprocessImportanceMap", importanceX, importanceY, 1, renderContext);
+        GPU_REGION_END(renderContext);
+      }
+
+      GPU_REGION(renderContext, "Main pass");
+      effect.SetParameter__TextureAL("g_SSAOOutput", ssaoWorkerB);
+
+      let dimX;
+      let dimY;
+      let dimZ;
+      if (settings.qualityLevel <= FfxCacao.FFX_CACAO_Quality.FFX_CACAO_QUALITY_MEDIUM)
+      {
+        dimX = DispatchSize(FfxCacao.FFX_CACAO_GENERATE_SPARSE_WIDTH, size.ssaoBufferWidth);
+        dimX = Math.floor((dimX + 4) / 5);
+        dimY = DispatchSize(FfxCacao.FFX_CACAO_GENERATE_SPARSE_HEIGHT, size.ssaoBufferHeight);
+        dimZ = 5;
+      }
+      else
+      {
+        dimX = DispatchSize(FfxCacao.FFX_CACAO_GENERATE_WIDTH, size.ssaoBufferWidth);
+        dimY = DispatchSize(FfxCacao.FFX_CACAO_GENERATE_HEIGHT, size.ssaoBufferHeight);
+        dimZ = 1;
+      }
+
+      const generateShader = GENERATE_SHADERS[Math.max(0, settings.qualityLevel - 1)];
+
+      for (let i = 0; i < SSAO_PASS_COUNT; i++)
+      {
+        if (Failed(this.ApplyConstBuffer(i, renderContext)))
+        {
+          GPU_REGION_END(renderContext);
+          return new GpuResourceHandle();
+        }
+        Tr2Renderer.runComputeShader(effect, generateShader, dimX, dimY, dimZ, renderContext);
+      }
+      GPU_REGION_END(renderContext);
+      // Carbon's `loadCounterBuffer = {}` (cpp:424): the counter goes back before the blur.
+      if (loadCounterBuffer.IsValid()) gpuResourcePool.Free(loadCounterBuffer);
+
+      if (settings.blurPassCount)
+      {
+        GPU_REGION(renderContext, "Edge sensitive blur");
+
+        const blurX = DispatchSize(4 * FfxCacao.FFX_CACAO_BLUR_WIDTH - 2 * settings.blurPassCount, size.ssaoBufferWidth);
+        const blurY = DispatchSize(3 * FfxCacao.FFX_CACAO_BLUR_HEIGHT - 2 * settings.blurPassCount, size.ssaoBufferHeight);
+
+        for (let i = 0; i < SSAO_PASS_COUNT; i++)
+        {
+          if (settings.qualityLevel === FfxCacao.FFX_CACAO_Quality.FFX_CACAO_QUALITY_LOWEST && (i === 1 || i === 2))
+          {
+            continue;
+          }
+
+          if (Failed(this.ApplyConstBuffer(i, renderContext)))
+          {
+            GPU_REGION_END(renderContext);
+            return new GpuResourceHandle();
+          }
+
+          Tr2Renderer.runComputeShader(effect, EDGE_SENSITIVE_BLUR_SHADERS[settings.blurPassCount], blurX, blurY, 1, renderContext);
+        }
+        GPU_REGION_END(renderContext);
+      }
+
+      if (this.downsampled)
+      {
+        GPU_REGION(renderContext, "Bilateral upsample");
+        if (Failed(this.ApplyConstBuffer(SSAO_PASS_COUNT, renderContext)))
+        {
+          GPU_REGION_END(renderContext);
+          return new GpuResourceHandle();
+        }
+
+        const upscaleX = DispatchSize(2 * FfxCacao.FFX_CACAO_BILATERAL_UPSCALE_WIDTH, size.inputOutputBufferWidth);
+        const upscaleY = DispatchSize(2 * FfxCacao.FFX_CACAO_BILATERAL_UPSCALE_HEIGHT, size.inputOutputBufferHeight);
+
+        let shader;
+        switch (settings.qualityLevel)
+        {
+          case FfxCacao.FFX_CACAO_Quality.FFX_CACAO_QUALITY_LOWEST:
+            shader = "UpscaleBilateral5x5Half";
+            break;
+          case FfxCacao.FFX_CACAO_Quality.FFX_CACAO_QUALITY_LOW:
+          case FfxCacao.FFX_CACAO_Quality.FFX_CACAO_QUALITY_MEDIUM:
+            shader = "UpscaleBilateral5x5NonSmart";
+            break;
+          default:
+            shader = "UpscaleBilateral5x5Smart";
+        }
+
+        Tr2Renderer.runComputeShader(effect, shader, upscaleX, upscaleY, 1, renderContext);
+        GPU_REGION_END(renderContext);
+      }
+      else
+      {
+        GPU_REGION(renderContext, "Apply");
+        if (Failed(this.ApplyConstBuffer(SSAO_PASS_COUNT, renderContext)))
+        {
+          GPU_REGION_END(renderContext);
+          return new GpuResourceHandle();
+        }
+
+        const applyX = DispatchSize(FfxCacao.FFX_CACAO_APPLY_WIDTH, size.inputOutputBufferWidth);
+        const applyY = DispatchSize(FfxCacao.FFX_CACAO_APPLY_HEIGHT, size.inputOutputBufferHeight);
+
+        let shader;
+        switch (settings.qualityLevel)
+        {
+          case FfxCacao.FFX_CACAO_Quality.FFX_CACAO_QUALITY_LOWEST:
+            shader = "NonSmartHalfApply";
+            break;
+          case FfxCacao.FFX_CACAO_Quality.FFX_CACAO_QUALITY_LOW:
+            shader = "NonSmartApply";
+            break;
+          default:
+            shader = "Apply";
+        }
+
+        Tr2Renderer.runComputeShader(effect, shader, applyX, applyY, 1, renderContext);
+        GPU_REGION_END(renderContext);
+      }
+
+      effect.SetParameter__TextureAL("g_DepthIn", null);
+      effect.SetParameter__TextureAL("g_PrepareNormalsFromNormalsInput", null);
+      effect.SetParameter__TextureAL("g_PrepareDepthsOut", null);
+      effect.SetParameter__TextureAL("g_PrepareNormals_NormalOut", null);
+
+      // SSAO pass
+      effect.SetParameter__TextureAL("g_ViewspaceDepthSource", null);
+      effect.SetParameter__TextureAL("g_DeinterleavedNormals", null);
+      effect.SetParameter__BufferAL("g_LoadCounter", loadCounterBuffer.Get());
+      effect.SetParameter__TextureAL("g_ImportanceMap", null);
+      effect.SetParameter__TextureAL("g_FinalSSAO", null);
+
+      // Importance pass
+      effect.SetParameter__TextureAL("g_ImportanceFinalSSAO", null);
+      effect.SetParameter__TextureAL("g_ImportanceOut", null);
+      effect.SetParameter__TextureAL("g_ImportanceAIn", null);
+      effect.SetParameter__TextureAL("g_ImportanceAOut", null);
+      effect.SetParameter__TextureAL("g_ImportanceBIn", null);
+      effect.SetParameter__TextureAL("g_ImportanceBOut", null);
+      effect.SetParameter__BufferAL("g_ImportanceBLoadCounter", loadCounterBuffer.Get());
+
+      // Edge sensitive blur pass
+      effect.SetParameter__TextureAL("g_EdgeSensitiveBlur_Input", null);
+      effect.SetParameter__TextureAL("g_EdgeSensitiveBlur_Output", null);
+
+      // Bilateral upsample pass
+      effect.SetParameter__TextureAL("g_BilateralUpscaleInput", null);
+      effect.SetParameter__TextureAL("g_BilateralUpscaleDepth", null);
+      effect.SetParameter__TextureAL("g_BilateralUpscaleDownscaledDepth", null);
+      effect.SetParameter__TextureAL("g_BilateralUpscaleOutput", null);
+
+      // Apply pass
+      effect.SetParameter__TextureAL("g_ApplyFinalSSAO", null);
+      effect.SetParameter__TextureAL("g_ApplyOutput", null);
+
+      filtered = true;
+      return outputTarget;
+    }
+    finally
+    {
+      gpuResourcePool.Free(deinterleavedDepthTarget);
+      gpuResourcePool.Free(deinterleavedNormalTarget);
+      gpuResourcePool.Free(ssaoWorkerTargetA);
+      gpuResourcePool.Free(ssaoWorkerTargetB);
+
+      // A handle that holds nothing, unborrowed or already given back, has nothing to free.
+      if (importanceTargetA.IsValid()) gpuResourcePool.Free(importanceTargetA);
+      if (importanceTargetB.IsValid()) gpuResourcePool.Free(importanceTargetB);
+      if (loadCounterBuffer.IsValid()) gpuResourcePool.Free(loadCounterBuffer);
+      if (!filtered) gpuResourcePool.Free(outputTarget);
     }
   }
 
