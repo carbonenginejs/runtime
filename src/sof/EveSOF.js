@@ -1598,8 +1598,7 @@ export class EveSOF extends IRoot
    * @adapted Ours: builds the model values SOF's values output carries, where Carbon constructs the Trinity objects.
    *   Takes an options argument for the values projection, and clears the build diagnostics.
    *   SetupConsts's and SetupMesh's setters and the swarm behaviour are written as root fields; SetInheritProperties,
-   *   SetBehavior and Initialize are not called. An extension goes through SetupExtensionBuild in place of Carbon's
-   *   fake placement and CreatePlacement, with the root's other fields at fixed values.
+   *   SetBehavior and Initialize are not called.
    * @param {string} dnaString The DNA string.
    * @param {object} options Values-projection options.
    * @param {number} layoutTime The time a scrambled layout seed adds in this build.
@@ -1664,12 +1663,34 @@ export class EveSOF extends IRoot
     this.SetupConsts(rootFields, dna);
     if (isExtension)
     {
-      // for extension we do things differently: the hull's bounding sphere and an empty mesh (EveSOF.cpp:204-237)
+      // for extension we do things differently, since it is an EveChildMesh (EveSOF.cpp:204-237)
       const sphere = dna.GetHullBoundingSphere();
       rootFields.boundingSphereCenter = sphere.slice(0, 3);
       rootFields.boundingSphereRadius = sphere[3];
+      const center = { boneIndex: -1, position: [ 0, 0, 0 ], rotation: [ 0, 0, 0, 1 ], scaling: [ 1, 1, 1 ] };
+      // Create a fake placement (EveSOF.cpp:213-220): CreatePlacement reads only these of a placement that is not
+      // instanced, and the empty locator set name a default ExtensionPlacementData holds.
+      const fakePlacement = {
+        isInstanced: false,
+        name: "Solo Placement",
+        offset: [ 0, 0, 0 ],
+        hasDistribution: false,
+        extendsBoundingSphere: false,
+        extendsShieldEllipsoid: false,
+        locatorSetName: ""
+      };
+      const extensionContainer = {
+        _type: "EveChildContainer",
+        ...createLayoutContainerFields("Extension Container"),
+        alwaysOn: true,
+        origin: 1,
+        isPlacementRoot: true
+      };
+      this.CreatePlacement(rootFields, { value: null }, armorDamageEffectCache, dna, dna, fakePlacement, [ center ],
+        [ identityMatrix() ], [ identityMatrix() ], extensionContainer, partTag, true);
+      rootFields.effectChildren.push(extensionContainer);
+      // create an empty mesh...
       rootFields.mesh = { _type: "Tr2Mesh" };
-      this.SetupExtensionBuild(document, rootFields, armorDamageEffectCache, dna, options);
       const root = document.AddNode(typeName, rootFields);
       document.AddRoot("default", root);
       // The collection pass only gathers requests, and _ResolveResources discards its result.
@@ -1932,89 +1953,6 @@ export class EveSOF extends IRoot
     {
       stampDocumentChildPartTag(document, placementRef, partTag);
     }
-  }
-
-  /**
-   * Emits Carbon's special extension-root path through a fake solo placement.
-   *
-   * Custom: Extracts extension-root assembly into a document helper with a
-   * synthetic solo placement and extension container. Carbon performs this work through
-   * BuildFromDNA and CreatePlacement, without a method of this name.
-   * @internal Prepared assembly; called only behind asynchronous public entries.
-   * @param {SofValuesBuilder} document The document being built.
-   * @param {object} rootFields The extension root's fields.
-   * @param {Map<string, object>} armorDamageEffectCache The build's armor damage effects (EveSOF.h:45).
-   * @param {EveSOFDNA} dna The extension's DNA.
-   * @param {object} [layoutOptions={}] Layout-planner options.
-   * @returns {object} The hull's EveChildMesh node reference.
-   */
-  SetupExtensionBuild(document, rootFields, armorDamageEffectCache, dna, layoutOptions = {})
-  {
-    const extensionFields = {
-      ...createLayoutContainerFields("Extension Container"),
-      alwaysOn: true,
-      origin: 1
-    };
-    const needsPlacementContainer = dna.IsHullAnimated() || dna.GetHullControllers().length !== 0;
-    const placementFields = createLayoutContainerFields("Solo Placement");
-    // Without animation or controllers the placement's container holds only the effects (EveSOF.cpp:3964-3967, :4071).
-    const hullOwnerFields = needsPlacementContainer ? placementFields : extensionFields;
-    const childFields = {
-      name: "Hull",
-      mesh: this.CreateMesh(dna),
-      castShadow: dna.CastShadow(),
-      reflectionMode: dna.GetReflectionMode(),
-      minScreenSize: MIN_MESH_SCREEN_SIZE,
-      lowestLodVisible: 0,
-      staticTransform: true,
-      decals: [],
-      attachments: [],
-      lights: [],
-      animationUpdater: dna.IsHullAnimated()
-        ? document.AddNode("Tr2GrannyAnimation", {})
-        : null
-    };
-    this.SetupDecalSets(childFields, dna);
-    this.SetupAttachments(childFields, dna, [identityMatrix()], EveSOFDataHull.BuildFilter.NON_INSTANCED_PLACEMENT);
-    const child = document.AddNode("EveChildMesh", childFields);
-    hullOwnerFields.objects.push(child);
-
-    if (needsPlacementContainer)
-    {
-      this.SetupControllers(
-        placementFields,
-        dna,
-        EveSOFDataHull.BuildFilter.NON_INSTANCED_PLACEMENT
-      );
-    }
-    this.SetupAudio(hullOwnerFields, dna, identityMatrix());
-    const hasChildEffects = dna.UsingSof6()
-      ? dna.GetHullChildSets().length !== 0
-      : dna.GetHullChildren().length !== 0;
-    if (hasChildEffects)
-    {
-      this.SetupEffects(
-        rootFields,
-        { effectChildren: placementFields.objects },
-        dna,
-        [identityMatrix()],
-        [identityMatrix()],
-        EveSOFDataHull.BuildFilter.NON_INSTANCED_PLACEMENT
-      );
-    }
-    if (!layoutContainerIsEmpty(placementFields))
-    {
-      placementFields.animationOwner = dna.IsHullAnimated() ? child : null;
-      extensionFields.objects.push(document.AddNode("EveChildContainer", placementFields));
-    }
-
-    this.SetupInstancedMeshes(rootFields, dna, [identityMatrix()]);
-    this.SetupLocatorSets(rootFields, dna, [identityMatrix()]);
-    this.SetupLayout(rootFields, extensionFields, { value: null }, armorDamageEffectCache, dna, [ identityMatrix() ],
-      [ identityMatrix() ], { value: 2 }, true);
-    extensionFields.isPlacementRoot = true;
-    rootFields.effectChildren.push(document.AddNode("EveChildContainer", extensionFields));
-    return child;
   }
 
   /**

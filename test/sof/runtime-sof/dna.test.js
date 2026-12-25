@@ -4663,7 +4663,10 @@ test("EveSOF emits and hydrates Carbon's extension-root placement branch", {
   assert.equal(hull.castShadow, true);
   assert.equal(hull.staticTransform, true);
   assert.equal(referencedNode(document, hull.mesh).geometryResPath, "res:/model/solo-extension.gr2");
-  assert.equal(hull.translation, undefined);
+  // The fake placement's hull: SetupWithStaticTransform at the centre, and the build's first part tag
+  // (EveSOF.cpp:4003-4006).
+  assert.deepEqual(Array.from(hull.translation), [0, 0, 0]);
+  assert.equal(hull.partTag, 1);
   assert.equal(referencedNode(document, extensionContainer.objects[1]).name, "Hull");
 
   const trinity = await import(trinityConsumerEntry);
