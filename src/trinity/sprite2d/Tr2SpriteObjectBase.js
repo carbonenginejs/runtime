@@ -10,8 +10,8 @@ import { blue, INotify } from "#blue";
 
 /**
  * Shared portable state and dirty propagation for Sprite2D objects.
- * Native Python-only associatedObject weak-reference accessors are not exposed
- * by this JavaScript port. Required rendering/picking remain abstract.
+ * Carbon's Python-only associatedObject property (Tr2SpriteObject_Blue.cpp:132-136) takes no row, a PyObject*
+ * member having no JavaScript type; its accessors are ported over a WeakRef. Required rendering/picking remain abstract.
  * Parent and auxiliary links are non-owning in declaration traversal but remain
  * ordinary JavaScript references.
  * @adapted No own teardown hook: Sprite2d/Tr2SpriteObject.cpp:24-27 only asserts that the caller detached the parent. No active resource is released; that diagnostic is omitted without adding caller or parent-clearing policy.
@@ -261,6 +261,41 @@ export class Tr2SpriteObjectBase extends ITr2SpriteObject
   }
 
   /**
+   * Carbon method GetAssociatedObject (Tr2SpriteObject.cpp:131-139): the object the weak reference holds, or null.
+   *
+   * @adapted a JavaScript WeakRef stands for the Python weak reference; an object the collector took reads as null.
+   * @returns {object|null} The associated object.
+   * @carbon
+   */
+  GetAssociatedObject()
+  {
+    if (this._associatedObject !== null)
+    {
+      return this._associatedObject.deref() ?? null;
+    }
+
+    return null;
+  }
+
+  /**
+   * Carbon method SetAssociatedObject (Tr2SpriteObject.cpp:141-156): drops the old reference, then holds the object
+   * weakly; null clears it.
+   *
+   * @adapted a JavaScript WeakRef stands for the Python weak reference; a value WeakRef refuses throws, as PyWeakref_NewRef fails.
+   * @param {object|null} obj The object to associate, or null.
+   * @returns {void}
+   * @carbon
+   */
+  SetAssociatedObject(obj)
+  {
+    this._associatedObject = null;
+    if (obj !== null)
+    {
+      this._associatedObject = new WeakRef(obj);
+    }
+  }
+
+  /**
    * Carbon INotify callback.
    *
    * @param {string|null} _value Changed declaration name.
@@ -365,6 +400,14 @@ export class Tr2SpriteObjectBase extends ITr2SpriteObject
    * @carbon
    */
   _parent = null;
+
+  /**
+   * m_associatedObject (PyObject*, Tr2SpriteObject.h:81): the weak reference to the associated object, or null.
+   * @type {WeakRef|null}
+   *
+   * @carbon
+   */
+  _associatedObject = null;
 
   /** Existing class-local view of the native chooser vocabulary. @type {object} */
   static Tr2SpriteObjectPickState = Tr2SpriteObjectPickState;

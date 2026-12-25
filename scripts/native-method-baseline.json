@@ -768,10 +768,6 @@
   "Tr2SpriteObject": [
     "ValidateAndSetTextures"
   ],
-  "Tr2SpriteObjectBase": [
-    "GetAssociatedObject",
-    "SetAssociatedObject"
-  ],
   "Tr2SuballocatedBuffer": [
     "ReadBuffer"
   ],

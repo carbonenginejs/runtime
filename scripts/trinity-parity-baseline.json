@@ -113,8 +113,6 @@
     "omitted Tr2RenderContext.Join",
     "omitted Tr2RenderContext.PrepareParallelContext",
     "omitted Tr2SerializedMorphAnimation.m_weight",
-    "omitted Tr2SpriteObjectBase.GetAssociatedObject",
-    "omitted Tr2SpriteObjectBase.SetAssociatedObject",
     "omitted TriDevice.ApplicationActivated",
     "omitted TriDevice.CreateUpscalingTechnique",
     "omitted TriDevice.GetAdapter",

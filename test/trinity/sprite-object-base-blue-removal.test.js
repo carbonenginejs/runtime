@@ -108,3 +108,22 @@ test("dictionary copy persists only pickState and declared traversal excludes th
  assert.equal(nodes.includes(parent),true);
  value.auxMouseover=null;assert.equal([value,...blue.FindAllReferences(value).keys()].includes(parent),false,"the parent link is not a member");
 });
+
+test("associatedObject accessors hold the object weakly, and the property takes no row (Tr2SpriteObject.cpp:131-156)", () =>
+{
+  const value = new Tr2Sprite2dRenderJob();
+  assert.equal(value.GetAssociatedObject(), null);
+
+  const owner = {};
+  value.SetAssociatedObject(owner);
+  assert.equal(value.GetAssociatedObject(), owner);
+  assert.equal(value._associatedObject instanceof WeakRef, true);
+  value.SetAssociatedObject(null);
+  assert.equal(value.GetAssociatedObject(), null);
+
+  // The old reference is dropped before PyWeakref_NewRef refuses a value it cannot reference weakly.
+  value.SetAssociatedObject(owner);
+  assert.throws(() => value.SetAssociatedObject(1), TypeError);
+  assert.equal(value.GetAssociatedObject(), null);
+  assert.equal(propertyRows(Tr2SpriteObjectBase).some(row => row.name === "associatedObject"), false);
+});
