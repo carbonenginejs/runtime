@@ -77,7 +77,7 @@ import { exposure as be } from ${JSON.stringify(beUrl)}; import { type } from ${
 
 // A list takes its item type, class name and flags from the member that holds it.
 const { ItemHolder } = await load(`
-  @be.define({ name: "TestBlueListHolder", inherit: [ IRoot ], chainTo: IRoot, members: [] })
+  @be.define({ name: "TestBlueListHolder", inherit: [ IRoot ], members: [] })
   export class ItemHolder extends IRoot
   {
     @type.list("TestBlueListItem")
@@ -86,7 +86,7 @@ const { ItemHolder } = await load(`
 `);
 
 const { ReadOnlyHolder } = await load(`
-  @be.define({ name: "TestBlueListReadOnlyHolder", inherit: [ IRoot ], chainTo: IRoot, members: [] })
+  @be.define({ name: "TestBlueListReadOnlyHolder", inherit: [ IRoot ], members: [] })
   export class ReadOnlyHolder extends IRoot
   {
     @type.list("TestBlueListItem", ${IList.LISTOPS.LIST_READONLY})

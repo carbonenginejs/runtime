@@ -9,7 +9,7 @@ class InferenceLeaf extends IRoot
     value = 0;
 }
 meta.decorateField(InferenceLeaf, "value", type.int32);
-be.define({ name: "MemberInferenceLeaf", inherit: [ IRoot ], chainTo: IRoot,
+be.define({ name: "MemberInferenceLeaf", inherit: [ IRoot ],
     members: [[ be.ATTR, "value", be.PERSIST ]] })(InferenceLeaf);
 
 class InferenceOwner extends IRoot
@@ -19,7 +19,7 @@ class InferenceOwner extends IRoot
 }
 meta.decorateField(InferenceOwner, "child", type.object.ref("MemberInferenceLeaf"));
 meta.decorateField(InferenceOwner, "items", type.object.ref.array("MemberInferenceLeaf"));
-be.define({ name: "MemberInferenceOwner", inherit: [ IRoot ], chainTo: IRoot,
+be.define({ name: "MemberInferenceOwner", inherit: [ IRoot ],
     members: [[ be.ATTR, "child", be.PERSIST ], [ be.ATTR, "items", be.PERSIST ]] })(InferenceOwner);
 
 class PolymorphicBase extends IRoot
@@ -27,7 +27,7 @@ class PolymorphicBase extends IRoot
     value = 0;
 }
 meta.decorateField(PolymorphicBase, "value", type.int32);
-be.define({ name: "MemberInferencePolyBase", inherit: [ IRoot ], chainTo: IRoot,
+be.define({ name: "MemberInferencePolyBase", inherit: [ IRoot ],
     members: [[ be.ATTR, "value", be.PERSIST ]] })(PolymorphicBase);
 class PolymorphicDerived extends PolymorphicBase
 {
@@ -38,7 +38,7 @@ class PolymorphicOwner extends IRoot
     child = null;
 }
 meta.decorateField(PolymorphicOwner, "child", type.object.ref("MemberInferencePolyBase"));
-be.define({ name: "MemberInferencePolyOwner", inherit: [ IRoot ], chainTo: IRoot,
+be.define({ name: "MemberInferencePolyOwner", inherit: [ IRoot ],
     members: [[ be.ATTR, "child", be.PERSIST ]] })(PolymorphicOwner);
 
 class MemberInterface extends IRoot
@@ -50,20 +50,20 @@ class InterfaceImplementation extends IRoot
     value = 0;
 }
 meta.decorateField(InterfaceImplementation, "value", type.int32);
-be.define({ name: "MemberInferenceImplementation", inherit: [ IRoot ], chainTo: IRoot,
+be.define({ name: "MemberInferenceImplementation", inherit: [ IRoot ],
     interfaces: [ MemberInterface ], members: [[ be.ATTR, "value", be.PERSIST ]] })(InterfaceImplementation);
 class InterfaceOwner extends IRoot
 {
     child = null;
 }
 meta.decorateField(InterfaceOwner, "child", type.object.ref("MemberInferenceInterface"));
-be.define({ name: "MemberInferenceInterfaceOwner", inherit: [ IRoot ], chainTo: IRoot,
+be.define({ name: "MemberInferenceInterfaceOwner", inherit: [ IRoot ],
     members: [[ be.ATTR, "child", be.PERSIST ]] })(InterfaceOwner);
 
 class UnacceptedDerived extends InferenceLeaf
 {
 }
-be.define({ name: "MemberInferenceUnacceptedDerived", inherit: [ InferenceLeaf ], chainTo: IRoot })(UnacceptedDerived);
+be.define({ name: "MemberInferenceUnacceptedDerived", inherit: [ InferenceLeaf ] })(UnacceptedDerived);
 
 for (const target of [ "values", "json" ])
 {
@@ -186,14 +186,14 @@ class FactoryLeaf extends IRoot
     value = 0;
 }
 meta.decorateField(FactoryLeaf, "value", type.int32);
-be.define({ name: "MemberInferenceFactoryLeaf", inherit: [ IRoot ], chainTo: IRoot,
+be.define({ name: "MemberInferenceFactoryLeaf", inherit: [ IRoot ],
     members: [[ be.ATTR, "value", be.PERSIST ]] })(FactoryLeaf);
 class FactoryOwner extends IRoot
 {
     child = null;
 }
 meta.decorateField(FactoryOwner, "child", type.object.ref("MemberInferenceFactoryLeaf"));
-be.define({ name: "MemberInferenceFactoryOwner", inherit: [ IRoot ], chainTo: IRoot,
+be.define({ name: "MemberInferenceFactoryOwner", inherit: [ IRoot ],
     members: [[ be.ATTR, "child", be.PERSIST ]] })(FactoryOwner);
 
 for (const target of [ "values", "json" ])

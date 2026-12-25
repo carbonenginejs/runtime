@@ -16,7 +16,7 @@ class QueueLeaf extends IRoot
     ended.push(this);
   }
 }
-be.define({ name: "DesManQueueLeaf", inherit: [IRoot], chainTo: IRoot })(QueueLeaf);
+be.define({ name: "DesManQueueLeaf", inherit: [IRoot] })(QueueLeaf);
 
 const manager = blue.desMan;
 

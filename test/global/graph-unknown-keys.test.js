@@ -29,7 +29,6 @@ meta.decorateField(KeyNode, "items", type.object.ref.array("UnknownKeyNode"));
 be.define({
     name: "UnknownKeyNode",
     inherit: [ IRoot ],
-    chainTo: IRoot,
     members: [
         [ be.ATTR, "value", be.PERSIST ],
         [ be.ATTR, "valueAlias", be.PERSIST, "value" ],
@@ -80,7 +79,7 @@ class KeyBase extends IRoot
 }
 meta.decorateField(KeyBase, "baseValue", type.int32);
 meta.decorateField(KeyBase, "baseOnly", type.int32);
-be.define({ name: "UnknownKeyBase", inherit: [ IRoot ], chainTo: IRoot, members: [
+be.define({ name: "UnknownKeyBase", inherit: [ IRoot ], members: [
     [ be.ATTR, "shared", be.PERSIST, "baseValue" ],
     [ be.ATTR, "baseOnly", be.PERSIST ]
 ] })(KeyBase);
@@ -106,7 +105,7 @@ class ScalarPropertyBase extends IRoot
     }
 }
 meta.decorateField(ScalarPropertyBase, "scalarValue", type.float32);
-be.define({ name: "UnknownKeyScalarPropertyBase", inherit: [ IRoot ], chainTo: IRoot,
+be.define({ name: "UnknownKeyScalarPropertyBase", inherit: [ IRoot ],
     members: [[ be.PROP, "scalarAlias", "scalarValue" ]]
 })(ScalarPropertyBase);
 class ScalarPropertyDerived extends ScalarPropertyBase
@@ -121,7 +120,7 @@ class PhysicalAlias extends IRoot
 }
 meta.decorateField(PhysicalAlias, "value", type.int32);
 meta.decorateField(PhysicalAlias, "alias", type.int32);
-be.define({ name: "UnknownKeyPhysicalAlias", inherit: [ IRoot ], chainTo: IRoot,
+be.define({ name: "UnknownKeyPhysicalAlias", inherit: [ IRoot ],
     members: [[ be.ATTR, "alias", be.PERSIST, "value" ]]
 })(PhysicalAlias);
 

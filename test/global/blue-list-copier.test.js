@@ -208,7 +208,7 @@ test("explicit/plain and mismatched empty configurations cannot bypass validatio
   bindListMember(other, Host, "items");
   class ReadOnlyHost extends IRoot {}
   meta.decorateField(ReadOnlyHost, "items", type.list("BlueListCopierItem", IList.LISTOPS.LIST_READONLY));
-  be.define({ name: "BlueListCopierReadOnlyHost", inherit: [ IRoot ], chainTo: IRoot, members: [] })(ReadOnlyHost);
+  be.define({ name: "BlueListCopierReadOnlyHost", inherit: [ IRoot ], members: [] })(ReadOnlyHost);
   const readOnly = new BlueList();
   bindListMember(readOnly, ReadOnlyHost, "items");
   const pairs = [

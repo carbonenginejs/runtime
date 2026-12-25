@@ -22,7 +22,7 @@ import { exposure as be } from ${JSON.stringify(beUrl)}; import { type } from ${
 }
 
 const { BindingCopyValues } = await load(`
-  @be.define({ name: "BindingCopyValues", inherit: [ INotify ], interfaces: [ INotify ], chainTo: IRoot,
+  @be.define({ name: "BindingCopyValues", inherit: [ INotify ], interfaces: [ INotify ],
     members: [
       [ be.ATTR, "byteValue", be.READWRITE ],
       [ be.ATTR, "boolValue", be.READWRITE ],

@@ -16,7 +16,7 @@ class RootTestObject extends IRoot
 }
 meta.decorateField(RootTestObject, "value", type.float32);
 meta.define(RootTestObject, {
-  name: "IRootTestObject", interfaces: [ RootTestObject ], chainTo: IRoot, members: [
+  name: "IRootTestObject", interfaces: [ RootTestObject ], members: [
     [ be.ATTR, "value", 19 ]
   ]
 });

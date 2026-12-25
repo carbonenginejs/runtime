@@ -14,7 +14,7 @@ class InterimLeaf extends IRoot
   _Destructor() {}
 }
 meta.decorateField(InterimLeaf, "value", type.int32);
-be.define({ name: "ListInterimLeaf", inherit: [IRoot], chainTo: IRoot,
+be.define({ name: "ListInterimLeaf", inherit: [IRoot],
   members: [[be.ATTR, "value", be.PERSIST]] })(InterimLeaf);
 
 /** A Blue object whose class adds nothing but its exposure: IRoot is an interface, so a test needs a class. */
@@ -31,7 +31,7 @@ class ListOwner extends IRoot
   }
 }
 meta.decorateField(ListOwner, "items", type.list("ListInterimLeaf"));
-be.define({ name: "ListInterimOwner", inherit: [IRoot], chainTo: IRoot,
+be.define({ name: "ListInterimOwner", inherit: [IRoot],
   members: [[be.ATTR, "items", be.PERSIST]] })(ListOwner);
 
 class BoundaryListOwner extends IRoot
@@ -44,7 +44,7 @@ class BoundaryListOwner extends IRoot
   }
 }
 meta.decorateField(BoundaryListOwner, "items", type.list("ListInterimLeaf"));
-be.define({ name: "ListInterimBoundaryOwner", inherit: [IRoot], chainTo: IRoot, boundaries: ["items"],
+be.define({ name: "ListInterimBoundaryOwner", inherit: [IRoot], boundaries: ["items"],
   members: [[be.ATTR, "items", be.PERSIST]] })(BoundaryListOwner);
 
 const manager = blue.desMan;

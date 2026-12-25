@@ -35,7 +35,7 @@ class WrongChild extends IRoot
 {
   _Destructor() {}
 }
-be.define({ name: "PointerReleaseWrong", inherit: [IRoot], chainTo: IRoot })(WrongChild);
+be.define({ name: "PointerReleaseWrong", inherit: [IRoot] })(WrongChild);
 // A child that is also a resource: BlueAsyncRes is its second base.
 class ResourceChild extends ChildBase
 {
@@ -85,7 +85,7 @@ class IndexedOwner extends IRoot
   slots = [null];
 }
 meta.decorateField(IndexedOwner, "slots", type.object.ref.array("PointerReleaseBase", 1));
-be.define({ name: "PointerReleaseIndexed", inherit: [IRoot], chainTo: IRoot,
+be.define({ name: "PointerReleaseIndexed", inherit: [IRoot],
   members: [[be.ATTR_INDEX, "first", be.PERSIST, 0, "slots"]] })(IndexedOwner);
 
 // A dynamic pointer array and a list held as a plain array, each exposed whole: the Copier copies them as
@@ -95,21 +95,21 @@ class ArrayOwner extends IRoot
   refs = [];
 }
 meta.decorateField(ArrayOwner, "refs", type.object.ref.array("PointerReleaseBase"));
-be.define({ name: "PointerReleaseArray", inherit: [IRoot], chainTo: IRoot,
+be.define({ name: "PointerReleaseArray", inherit: [IRoot],
   members: [[be.ATTR, "refs", be.PERSIST]] })(ArrayOwner);
 class BorrowedArrayOwner extends IRoot
 {
   refs = [];
 }
 meta.decorateField(BorrowedArrayOwner, "refs", type.object.ref.array("PointerReleaseBase"));
-be.define({ name: "PointerReleaseBorrowedArray", inherit: [IRoot], chainTo: IRoot, notOwned: ["refs"],
+be.define({ name: "PointerReleaseBorrowedArray", inherit: [IRoot], notOwned: ["refs"],
   members: [[be.ATTR, "refs", be.PERSIST]] })(BorrowedArrayOwner);
 class PlainListOwner extends IRoot
 {
   items = [];
 }
 meta.decorateField(PlainListOwner, "items", type.list("PointerReleaseBase"));
-be.define({ name: "PointerReleasePlainList", inherit: [IRoot], chainTo: IRoot,
+be.define({ name: "PointerReleasePlainList", inherit: [IRoot],
   members: [[be.ATTR, "items", be.PERSIST]] })(PlainListOwner);
 
 // Start only the already composed manager; no Library, content, tick or provider substitution.

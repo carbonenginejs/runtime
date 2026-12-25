@@ -16,7 +16,6 @@ meta.decorateField(GuidNode, "items", type.list("InstanceGuidNode"));
 be.define({
   name: "InstanceGuidNode",
   inherit: [ IRoot ],
-  chainTo: IRoot,
   members: [
     [ be.ATTR, "value", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "child", be.READWRITE | be.PERSIST ],

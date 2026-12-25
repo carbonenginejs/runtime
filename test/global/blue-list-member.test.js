@@ -23,10 +23,10 @@ import { exposure as be } from ${JSON.stringify(beUrl)}; import { type } from ${
 }
 
 const { ListMemberLeaf, ListMemberOwner, ListMemberDerived, ListMemberUnchained, IListMemberShape, ListMemberShape, ListMemberBare, ListMemberReadOnly } = await load(`
-  @be.define({ name: "ListMemberLeaf", inherit: [ IRoot ], chainTo: IRoot, members: [] })
+  @be.define({ name: "ListMemberLeaf", inherit: [ IRoot ], members: [] })
   export class ListMemberLeaf extends IRoot {}
 
-  @be.define({ name: "ListMemberOwner", inherit: [ IRoot ], chainTo: IRoot,
+  @be.define({ name: "ListMemberOwner", inherit: [ IRoot ],
     members: [ [ be.ATTR, "shown", be.READ | be.PERSIST, "items" ] ] })
   export class ListMemberOwner extends IRoot
   {
@@ -49,10 +49,10 @@ const { ListMemberLeaf, ListMemberOwner, ListMemberDerived, ListMemberUnchained,
   @be.interface({ name: "IListMemberShape", inherit: [ IRoot ] })
   export class IListMemberShape extends IRoot {}
 
-  @be.define({ name: "ListMemberShape", inherit: [ IListMemberShape ], interfaces: [ IListMemberShape ], chainTo: IRoot, members: [] })
+  @be.define({ name: "ListMemberShape", inherit: [ IListMemberShape ], interfaces: [ IListMemberShape ], members: [] })
   export class ListMemberShape extends IListMemberShape {}
 
-  @be.define({ name: "ListMemberBare", inherit: [ IRoot ], chainTo: IRoot,
+  @be.define({ name: "ListMemberBare", inherit: [ IRoot ],
     members: [ [ be.ATTR, "leaves", be.READ ], [ be.ATTR, "shapes", be.READ ] ] })
   export class ListMemberBare extends IRoot
   {
@@ -63,7 +63,7 @@ const { ListMemberLeaf, ListMemberOwner, ListMemberDerived, ListMemberUnchained,
     shapes = new BlueList();
   }
 
-  @be.define({ name: "ListMemberReadOnly", inherit: [ IRoot ], chainTo: IRoot, members: [ [ be.ATTR, "items", be.READ ] ] })
+  @be.define({ name: "ListMemberReadOnly", inherit: [ IRoot ], members: [ [ be.ATTR, "items", be.READ ] ] })
   export class ListMemberReadOnly extends IRoot
   {
     @type.list("ListMemberLeaf", LIST_READONLY)

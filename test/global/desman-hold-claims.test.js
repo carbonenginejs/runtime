@@ -18,7 +18,7 @@ class HoldLeaf extends IRoot
   _Destructor() {}
 }
 meta.decorateField(HoldLeaf, "value", type.int32);
-be.define({ name: "HoldClaimLeaf", inherit: [IRoot], chainTo: IRoot,
+be.define({ name: "HoldClaimLeaf", inherit: [IRoot],
   members: [[be.ATTR, "value", be.PERSIST]] })(HoldLeaf);
 
 class HoldOwner extends IRoot
@@ -26,7 +26,7 @@ class HoldOwner extends IRoot
   child = null;
 }
 meta.decorateField(HoldOwner, "child", type.object.ref("HoldClaimLeaf"));
-be.define({ name: "HoldClaimOwner", inherit: [IRoot], chainTo: IRoot,
+be.define({ name: "HoldClaimOwner", inherit: [IRoot],
   members: [[be.ATTR, "child", be.PERSIST]] })(HoldOwner);
 
 class WeakHoldOwner extends IRoot
@@ -34,7 +34,7 @@ class WeakHoldOwner extends IRoot
   child = null;
 }
 meta.decorateField(WeakHoldOwner, "child", type.object.weak("HoldClaimLeaf"));
-be.define({ name: "HoldClaimWeakOwner", inherit: [IRoot], chainTo: IRoot,
+be.define({ name: "HoldClaimWeakOwner", inherit: [IRoot],
   members: [[be.ATTR, "child", be.PERSIST]] })(WeakHoldOwner);
 
 const manager = blue.desMan;

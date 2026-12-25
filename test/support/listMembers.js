@@ -38,7 +38,7 @@ export function listHolders({ IRoot, BlueList, ClassInfo, meta, type, be })
 
       Holder = class extends IRoot {};
       meta.decorateField(Holder, "items", type.list(itemName));
-      be.define({ name: `TestListHolder.${itemName}`, inherit: [ IRoot ], chainTo: IRoot, members: [] })(Holder);
+      be.define({ name: `TestListHolder.${itemName}`, inherit: [ IRoot ], members: [] })(Holder);
       holders.set(ItemType, Holder);
     }
 

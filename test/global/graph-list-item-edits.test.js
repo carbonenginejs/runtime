@@ -29,7 +29,7 @@ be.define({ name: "ListEditLeaf", inherit: [INotify], interfaces: [INotify], cha
 class WrongLeaf extends IRoot
 {
 }
-be.define({ name: "ListEditWrong", inherit: [IRoot], chainTo: IRoot })(WrongLeaf);
+be.define({ name: "ListEditWrong", inherit: [IRoot] })(WrongLeaf);
 
 class ListOwner extends INotify
 {
@@ -308,7 +308,7 @@ class CreationHolder extends IRoot
 }
 meta.decorateField(CreationHolder, "listOwner", type.object.ref("ListEditOwner"));
 meta.decorateField(CreationHolder, "arrayOwner", type.object.ref("ListEditArrayOwner"));
-be.define({ name: "ListEditCreationHolder", inherit: [IRoot], chainTo: IRoot,
+be.define({ name: "ListEditCreationHolder", inherit: [IRoot],
     members: [[be.ATTR, "listOwner", be.PERSIST], [be.ATTR, "arrayOwner", be.PERSIST]] })(CreationHolder);
 
 for (const target of ["values", "json"])
@@ -342,14 +342,14 @@ class EmbeddedListContainer extends IRoot
     owner = new ListOwner();
 }
 meta.decorateField(EmbeddedListContainer, "owner", type.object.embed("ListEditOwner"));
-be.define({ name: "ListEditEmbeddedContainer", inherit: [IRoot], chainTo: IRoot,
+be.define({ name: "ListEditEmbeddedContainer", inherit: [IRoot],
     members: [[be.ATTR, "owner", be.PERSIST]] })(EmbeddedListContainer);
 class EmbeddedCreationHolder extends IRoot
 {
     child = null;
 }
 meta.decorateField(EmbeddedCreationHolder, "child", type.object.ref("ListEditEmbeddedContainer"));
-be.define({ name: "ListEditEmbeddedCreationHolder", inherit: [IRoot], chainTo: IRoot,
+be.define({ name: "ListEditEmbeddedCreationHolder", inherit: [IRoot],
     members: [[be.ATTR, "child", be.PERSIST]] })(EmbeddedCreationHolder);
 
 for (const target of ["values", "json"])
@@ -389,7 +389,7 @@ class PlainListOwner extends IRoot
     items = [];
 }
 meta.decorateField(PlainListOwner, "items", type.list("ListEditPlainItem"));
-be.define({ name: "ListEditPlainOwner", inherit: [IRoot], chainTo: IRoot,
+be.define({ name: "ListEditPlainOwner", inherit: [IRoot],
     members: [[be.ATTR, "items", be.READWRITE | be.PERSIST]] })(PlainListOwner);
 
 for (const target of ["values", "json"])

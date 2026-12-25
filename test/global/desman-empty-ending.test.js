@@ -21,11 +21,11 @@ class Empty extends IRoot
   value = 0;
 }
 meta.decorateField(Empty, "value", type.float32);
-be.define({ name: "DesManEmptyEndingEmpty", inherit: [ IRoot ], chainTo: IRoot })(Empty);
+be.define({ name: "DesManEmptyEndingEmpty", inherit: [ IRoot ] })(Empty);
 
 class WithDestructor extends IRoot {}
 WithDestructor.prototype._Destructor = function () {};
-be.define({ name: "DesManEmptyEndingDestructor", inherit: [ IRoot ], chainTo: IRoot })(WithDestructor);
+be.define({ name: "DesManEmptyEndingDestructor", inherit: [ IRoot ] })(WithDestructor);
 
 class WithOnDestruct extends IRoot
 {
@@ -34,28 +34,28 @@ class WithOnDestruct extends IRoot
     this.options = options;
   }
 }
-be.define({ name: "DesManEmptyEndingOnDestruct", inherit: [ IRoot ], chainTo: IRoot })(WithOnDestruct);
+be.define({ name: "DesManEmptyEndingOnDestruct", inherit: [ IRoot ] })(WithOnDestruct);
 
 class WithChild extends IRoot
 {
   child = null;
 }
 meta.decorateField(WithChild, "child", type.object.ref("IRoot"));
-be.define({ name: "DesManEmptyEndingChild", inherit: [ IRoot ], chainTo: IRoot })(WithChild);
+be.define({ name: "DesManEmptyEndingChild", inherit: [ IRoot ] })(WithChild);
 
 class WithNotOwned extends IRoot
 {
   other = null;
 }
 meta.decorateField(WithNotOwned, "other", type.object.weak("IRoot"));
-be.define({ name: "DesManEmptyEndingWeakMember", inherit: [ IRoot ], chainTo: IRoot })(WithNotOwned);
+be.define({ name: "DesManEmptyEndingWeakMember", inherit: [ IRoot ] })(WithNotOwned);
 
 class WithNativeStruct extends IRoot
 {
   handle = null;
 }
 meta.decorateField(WithNativeStruct, "handle", type.rawStruct("DesManEmptyEndingNativeHandle"));
-be.define({ name: "DesManEmptyEndingNativeStruct", inherit: [ IRoot ], chainTo: IRoot })(WithNativeStruct);
+be.define({ name: "DesManEmptyEndingNativeStruct", inherit: [ IRoot ] })(WithNativeStruct);
 
 class WithResourceLink extends IRoot
 {
@@ -63,7 +63,7 @@ class WithResourceLink extends IRoot
   RebuildCachedData() {}
   RemoveCachedData() {}
 }
-be.define({ name: "DesManEmptyEndingResourceLink", inherit: [ IRoot, IBlueAsyncResNotifyTarget ], chainTo: IRoot })(WithResourceLink);
+be.define({ name: "DesManEmptyEndingResourceLink", inherit: [ IRoot, IBlueAsyncResNotifyTarget ] })(WithResourceLink);
 
 /** The compiled teardown of a class. */
 const teardownOf = Class => ClassInfo.exposeToBlue(Class).compiled.teardown;

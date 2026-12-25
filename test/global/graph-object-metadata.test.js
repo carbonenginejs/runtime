@@ -13,7 +13,7 @@ class MetadataNode extends IRoot
 }
 meta.decorateField(MetadataNode, "name", type.string);
 meta.decorateField(MetadataNode, "child", type.object.ref("MetadataNode"));
-be.define({ name: "MetadataNode", inherit: [ IRoot ], chainTo: IRoot,
+be.define({ name: "MetadataNode", inherit: [ IRoot ],
     members: [ [ be.ATTR, "name", be.READWRITE | be.PERSIST ], [ be.ATTR, "child", be.READWRITE | be.PERSIST ] ] })(MetadataNode);
 
 test("from() puts __bluemetadata__ in the object metadata store, nested objects too, and takes it as no member", () =>

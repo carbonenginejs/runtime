@@ -8,7 +8,7 @@ import { be } from "../../npm/dist/blue/exposure/index.js";
 
 // Its _Destructor makes its ending not empty, so a release waits for claims.
 class StatisticsLeaf extends IRoot { _Destructor() {} }
-be.define({ name: "DesManStatisticsLeaf", inherit: [IRoot], chainTo: IRoot })(StatisticsLeaf);
+be.define({ name: "DesManStatisticsLeaf", inherit: [IRoot] })(StatisticsLeaf);
 
 test("the pending-delete pass counts what it ends, leaves the backlog and adds its time", t =>
 {

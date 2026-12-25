@@ -17,7 +17,6 @@ meta.decorateField(FromRoot, "value", type.float32);
 be.define({
   name: "GraphFromRoot",
   inherit: [ IRoot ],
-  chainTo: IRoot,
   interfaces: [ IInitialize ],
   members: [ [ be.ATTR, "value", be.READWRITE | be.PERSIST ] ]
 })(FromRoot);

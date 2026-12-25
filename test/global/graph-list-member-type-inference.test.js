@@ -12,7 +12,7 @@ class ListInferenceLeaf extends IRoot
     value = 0;
 }
 meta.decorateField(ListInferenceLeaf, "value", type.int32);
-be.define({ name: "ListInferenceLeaf", inherit: [ IRoot ], chainTo: IRoot,
+be.define({ name: "ListInferenceLeaf", inherit: [ IRoot ],
     members: [[ be.ATTR, "value", be.PERSIST ]] })(ListInferenceLeaf);
 
 class ListInferenceOwner extends IRoot
@@ -25,7 +25,7 @@ class ListInferenceOwner extends IRoot
     }
 }
 meta.decorateField(ListInferenceOwner, "items", type.list("ListInferenceLeaf"));
-be.define({ name: "ListInferenceOwner", inherit: [ IRoot ], chainTo: IRoot,
+be.define({ name: "ListInferenceOwner", inherit: [ IRoot ],
     members: [[ be.ATTR, "items", be.PERSIST ]] })(ListInferenceOwner);
 
 class ListInferenceEmbeddedOwner extends IRoot
@@ -34,7 +34,7 @@ class ListInferenceEmbeddedOwner extends IRoot
     items = boundList(ListInferenceLeaf);
 }
 meta.decorateField(ListInferenceEmbeddedOwner, "items", type.object.embed("IList"));
-be.define({ name: "ListInferenceEmbeddedOwner", inherit: [ IRoot ], chainTo: IRoot,
+be.define({ name: "ListInferenceEmbeddedOwner", inherit: [ IRoot ],
     members: [[ be.ATTR, "items", be.PERSIST ]] })(ListInferenceEmbeddedOwner);
 
 class ListInferenceBase extends IRoot
@@ -42,7 +42,7 @@ class ListInferenceBase extends IRoot
     value = 0;
 }
 meta.decorateField(ListInferenceBase, "value", type.int32);
-be.define({ name: "ListInferenceBase", inherit: [ IRoot ], chainTo: IRoot,
+be.define({ name: "ListInferenceBase", inherit: [ IRoot ],
     members: [[ be.ATTR, "value", be.PERSIST ]] })(ListInferenceBase);
 class ListInferenceDerived extends ListInferenceBase
 {
@@ -58,7 +58,7 @@ class ListInferencePolymorphicOwner extends IRoot
     }
 }
 meta.decorateField(ListInferencePolymorphicOwner, "items", type.list("ListInferenceBase"));
-be.define({ name: "ListInferencePolymorphicOwner", inherit: [ IRoot ], chainTo: IRoot,
+be.define({ name: "ListInferencePolymorphicOwner", inherit: [ IRoot ],
     members: [[ be.ATTR, "items", be.PERSIST ]] })(ListInferencePolymorphicOwner);
 
 class ListInferenceInterface extends IRoot
@@ -70,7 +70,7 @@ class ListInferenceImplementation extends IRoot
     value = 0;
 }
 meta.decorateField(ListInferenceImplementation, "value", type.int32);
-be.define({ name: "ListInferenceImplementation", inherit: [ IRoot ], chainTo: IRoot,
+be.define({ name: "ListInferenceImplementation", inherit: [ IRoot ],
     interfaces: [ ListInferenceInterface ], members: [[ be.ATTR, "value", be.PERSIST ]] })(ListInferenceImplementation);
 class ListInferenceInterfaceOwner extends IRoot
 {
@@ -82,13 +82,13 @@ class ListInferenceInterfaceOwner extends IRoot
     }
 }
 meta.decorateField(ListInferenceInterfaceOwner, "items", type.list("ListInferenceInterface"));
-be.define({ name: "ListInferenceInterfaceOwner", inherit: [ IRoot ], chainTo: IRoot,
+be.define({ name: "ListInferenceInterfaceOwner", inherit: [ IRoot ],
     members: [[ be.ATTR, "items", be.PERSIST ]] })(ListInferenceInterfaceOwner);
 
 class ListInferenceUnacceptedDerived extends ListInferenceLeaf
 {
 }
-be.define({ name: "ListInferenceUnacceptedDerived", inherit: [ ListInferenceLeaf ], chainTo: IRoot })(ListInferenceUnacceptedDerived);
+be.define({ name: "ListInferenceUnacceptedDerived", inherit: [ ListInferenceLeaf ] })(ListInferenceUnacceptedDerived);
 
 for (const target of [ "values", "json" ])
 {

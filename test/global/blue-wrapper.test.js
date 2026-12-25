@@ -354,7 +354,7 @@ test("PySetAttr on a pointer member claims the new object and releases the old o
   class PointerHolder extends IRoot { child = null; peer = null; }
   meta.decorateField(PointerHolder, "child", type.object.ref("IRoot"));
   meta.decorateField(PointerHolder, "peer", type.object.weak("IRoot"));
-  be.define({ name: "BlueWrapperPointerHolder", inherit: [ IRoot ], chainTo: IRoot,
+  be.define({ name: "BlueWrapperPointerHolder", inherit: [ IRoot ],
     members: [ [ be.ATTR, "child", be.READWRITE ], [ be.ATTR, "peer", be.READWRITE ] ] })(PointerHolder);
 
   const events = [];
