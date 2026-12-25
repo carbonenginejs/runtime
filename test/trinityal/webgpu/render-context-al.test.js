@@ -637,7 +637,7 @@ test("present parameters reconfigure the canvas rather than allocating a buffer"
   assert.equal(ready().SetPresentParameters(0, { mode: { width: 1, height: 1 } }), ALResult.E_INVALIDCALL);
 });
 
-test("CopySubBuffer submits a real copy at once on its own encoder, between frames and in one", () =>
+test("CopySubBuffer submits a real copy at once on its own encoder, between frames and in one, and copies the shadow range with it", () =>
 {
   const copies = [];
   const order = [];
@@ -666,12 +666,20 @@ test("CopySubBuffer submits a real copy at once on its own encoder, between fram
       CreateRenderPassDescriptor: () => ({ label: "descriptor" })
     }
   });
-  const buffer = deviceBuffer;
+  const shadowCopies = [];
+  const buffer = (handle) =>
+  {
+    const value = deviceBuffer(handle);
+    value.TrinityALImpl_GetObject().CopyShadowRange = (offset, source, sourceOffset, size) => shadowCopies.push([ handle, offset, sourceOffset, size ]);
+    return value;
+  };
 
   // Between frames there is no frame encoder; the copy goes to the queue all the same.
   assert.equal(al.CopySubBuffer(buffer("dst"), 0, buffer("src"), 0, 64), ALResult.S_OK);
   assert.deepEqual(copies, [ [ "src", 0, "dst", 0, 64 ] ]);
   assert.deepEqual(submitted, [ "copy-buffer" ]);
+  // The destination's shadow takes the same range.
+  assert.deepEqual(shadowCopies, [ [ "dst", 0, 0, 64 ] ]);
 
   al.CreateDevice();
   al.BeginScene();
@@ -679,6 +687,7 @@ test("CopySubBuffer submits a real copy at once on its own encoder, between fram
   // In a frame it is submitted at once too, so it lands between the queue writes before and after it.
   assert.equal(al.CopySubBuffer(buffer("dst"), 16, buffer("src"), 4, 64), ALResult.S_OK);
   assert.deepEqual(copies.at(-1), [ "src", 4, "dst", 16, 64 ]);
+  assert.deepEqual(shadowCopies.at(-1), [ "dst", 16, 4, 64 ]);
   assert.deepEqual(submitted, [ "copy-buffer", "copy-buffer" ]);
 
   // An invalid buffer is refused and an empty range goes through, as Metal's (Tr2RenderContextMetal.mm:281-294).

@@ -3880,9 +3880,10 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
    *
    * As Metal's (`Tr2RenderContextMetal.mm:281-294`), it goes through the work
    * queue, which submits it at once on its own encoder so that it stays in order
-   * with the buffer writes before and after it.
+   * with the buffer writes before and after it. The destination's CPU shadow
+   * takes the same range from the source's (`CjsWebgpuBufferAL.CopyShadowRange`).
    *
-   * @adapted WebGPU's queue writes run ahead of the frame's encoder, so the copy is submitted at once on its own encoder
+   * @adapted WebGPU's queue writes run ahead of the frame's encoder, so the copy is submitted at once on its own encoder; the CPU shadow is copied with it
    * @param {object} destination The destination `Tr2BufferAL`.
    * @param {number} destinationOffset Byte offset into it.
    * @param {object} source The source `Tr2BufferAL`.
@@ -3897,14 +3898,17 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
       return ALResult.E_INVALIDARG;
     }
 
+    const destinationBuffer = destination.TrinityALImpl_GetObject(), sourceBuffer = source.TrinityALImpl_GetObject();
+
     this._workQueue.CopyBufferToBuffer(
-      destination.TrinityALImpl_GetObject().GetDeviceBuffer(),
+      destinationBuffer.GetDeviceBuffer(),
       destinationOffset,
-      source.TrinityALImpl_GetObject().GetDeviceBuffer(),
+      sourceBuffer.GetDeviceBuffer(),
       sourceOffset,
       size,
       this._webgpu.GetDevice()
     );
+    destinationBuffer.CopyShadowRange(destinationOffset, sourceBuffer, sourceOffset, size);
 
     return ALResult.S_OK;
   }

@@ -446,6 +446,28 @@ export class CjsWebgpuBufferAL extends Tr2DeviceResourceAL
   }
 
   /**
+   * Copies a byte range of another buffer's shadow into this buffer's, at the
+   * offsets and size of the GPU copy `CopySubBuffer` encodes beside it (Metal's
+   * `MetalWorkQueue::CopyBufferToBuffer`, `MetalWorkQueue.mm:1038-1048`).
+   * The shadow is what `UpdateBuffer` and the unmaps widen and upload from, so
+   * it must hold the device's bytes; without this a copied range keeps the
+   * shadow's old bytes, zeros in a buffer `Tr2SuballocatedBuffer._Expand` has
+   * just created and filled by copy.
+   *
+   * Carbon's buffers have no CPU shadow.
+   *
+   * @param {number} offset Byte offset into this buffer.
+   * @param {CjsWebgpuBufferAL} source The buffer the range is copied from.
+   * @param {number} sourceOffset Byte offset into it.
+   * @param {number} size Bytes copied.
+   * @returns {void}
+   */
+  CopyShadowRange(offset, source, sourceOffset, size)
+  {
+    this._shadow.set(source._shadow.subarray(sourceOffset, sourceOffset + size), offset);
+  }
+
+  /**
    * Releases this implementation and unregisters its final owner.
    *
    * @implemented

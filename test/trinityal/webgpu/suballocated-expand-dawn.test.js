@@ -75,3 +75,39 @@ test("Expand keeps the old contents on a real WebGPU device", async () =>
     pool.ReleaseResources();
   }
 });
+
+test("after Expand the copied range's CPU shadow holds the device's bytes, so an unaligned write keeps its neighbours", async () =>
+{
+  const device = await getDevice();
+  const webgpu = new CjsWebgpuDevice({ device });
+  const al = new CjsWebgpuRenderContextAL({ webgpu,
+    dispatcher: { PrepareAccumulator: () => null, EncodeAccumulator() {} },
+    renderTarget: { GetWidth: () => 1, GetHeight: () => 1, GetFormat: () => "bgra8unorm", GetDepthFormat: () => null, GetSampleCount: () => 1 }
+  });
+  al.CreateDevice();
+  const context = new Tr2RenderContext();
+  context.SetRenderContextAL(al);
+
+  const pool = new Tr2SuballocatedBuffer("dawn expand shadow", Tr2GpuUsage.VERTEX_BUFFER | Tr2GpuUsage.INDEX_BUFFER | Tr2GpuUsage.SHADER_RESOURCE, 256, 1024);
+  try
+  {
+    const first = new Uint8Array(128);
+    for (let i = 0; i < first.length; i++) first[i] = i + 1;
+    const kept = pool.Allocate(4, 32, first, context);
+    pool.Allocate(4, 64, new Uint8Array(256).fill(0xee), context);
+    assert.equal(kept.GetBuffer().GetSize(), 512, "expanded");
+
+    // Bytes 5-7 of the first allocation: UpdateBuffer widens the upload to bytes 4-7 from the shadow.
+    assert.equal(kept.Update(new Uint8Array([ 0xa1, 0xa2, 0xa3 ]), context, 5, 3), 0);
+
+    const buffer = kept.GetBuffer().TrinityALImpl_GetObject();
+    const bytes = await ReadBack(device, buffer.GetDeviceBuffer(), 512);
+    const start = kept.GetOffset();
+    assert.deepEqual(Array.from(bytes.subarray(start + 3, start + 10)), [ 4, 5, 0xa1, 0xa2, 0xa3, 9, 10 ], "the widened write kept bytes 4 and 8");
+    assert.deepEqual(Array.from(buffer._shadow), Array.from(bytes), "shadow and device agree byte for byte");
+  }
+  finally
+  {
+    pool.ReleaseResources();
+  }
+});
