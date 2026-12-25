@@ -141,7 +141,7 @@ export class EveChildQuad extends EveSpaceObjectChild
    */
   _hasUpdated = false;
 
-  // m_quad (EveChildQuad::Quad, EveChildQuad.h:55-67) - the per-instance
+  // m_quad (EveChildQuad::Quad, EveChildQuad.h:51-63) - the per-instance
   // record handed to the quad renderer. Carbon stores the color/brightness
   // fields as Float_16. The logical record keeps ordinary numeric values and
   // is packed into terminal bytes immediately before AddQuads.
@@ -230,7 +230,7 @@ export class EveChildQuad extends EveSpaceObjectChild
   }
 
   /**
-   * Registers the effect bucket with a quad renderer (EveChildQuad.cpp:87-93).
+   * Registers the effect bucket with a quad renderer (EveChildQuad.cpp:77-83).
    *
    * @param {Tr2QuadRenderer} quadRenderer The quad renderer the effect is registered with.
    * @implemented
@@ -252,7 +252,7 @@ export class EveChildQuad extends EveSpaceObjectChild
   }
 
   /**
-   * Submits the current instance record when visible (EveChildQuad.cpp:95-101).
+   * Submits the current instance record when visible (EveChildQuad.cpp:85-91).
    *
    * @param {object} _frustum The TriFrustum; unused.
    * @param {Tr2QuadRenderer} quadRenderer The quad renderer that receives the packed instance record.
@@ -270,7 +270,7 @@ export class EveChildQuad extends EveSpaceObjectChild
   }
 
   /**
-   * Quads render through the quad renderer, never as renderables (EveChildQuad.cpp:103-105).
+   * Quads render through the quad renderer, never as renderables (EveSpaceObjectChild.cpp:26-28).
    *
    * @param {Array} renderables The renderables array, left unchanged.
    * @returns {Array} The same renderables array.
@@ -283,7 +283,7 @@ export class EveChildQuad extends EveSpaceObjectChild
 
   /**
    * Unit quad bound: sphere (0,0,0,sqrt(2)) transformed by the world transform
-   * (EveChildQuad.cpp:107-112).
+   * (EveChildQuad.cpp:93-98).
    *
    * @param {vec4} out Receives the world centre in xyz and radius in w.
    * @param {number} [_query] The bounding-sphere query type; unused.
@@ -311,7 +311,7 @@ export class EveChildQuad extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon's batch hook is empty - quads only draw through the quad renderer (EveChildQuad.cpp:119-121).
+   * Carbon's batch hook is empty - quads only draw through the quad renderer (EveChildQuad.cpp:105-107).
    *
    * @param {object} _batches The batch accumulator; unused.
    * @param {number} _batchType The TriBatchType; unused.
@@ -327,7 +327,7 @@ export class EveChildQuad extends EveSpaceObjectChild
   }
 
   /**
-   * Distance from the view position to the world translation (EveChildQuad.cpp:123-128).
+   * Distance from the view position to the world translation (EveChildQuad.cpp:109-114).
    *
    * @returns {number} Distance from the view position to the world translation.
    * @implemented
@@ -343,7 +343,7 @@ export class EveChildQuad extends EveSpaceObjectChild
   }
 
   /**
-   * Edit-mode effect-key refresh (EveChildQuad.cpp:131-149): when the effect
+   * Edit-mode effect-key refresh (EveChildQuad.cpp:117-135): when the effect
    * hash changes the quad re-registers its renderer bucket.
    *
    * @param {EveUpdateContext} _updateContext Scene-wide update context; unused.
@@ -374,7 +374,7 @@ export class EveChildQuad extends EveSpaceObjectChild
 
   /**
    * Rebuilds the world transform and packs the CPU-side instance record
-   * (EveChildQuad.cpp:151-171). Each transform is stored as three Vector4 rows
+   * (EveChildQuad.cpp:137-157). Each transform is stored as three Vector4 rows
    * (_11,_21,_31,_41 / _12,_22,_32,_42 / _13,_23,_33,_43), which on the shared
    * D3D-row-major / GL-column-major byte layout is the column-stride pattern
    * (m[0],m[4],m[8],m[12]) etc. - matching the Carbon Float4x3 packing rule.
@@ -403,7 +403,7 @@ export class EveChildQuad extends EveSpaceObjectChild
 
   /**
    * Frustum/screen-size visibility for the unit quad bound
-   * (EveChildQuad.cpp:173-196).
+   * (EveChildQuad.cpp:159-182).
    *
    * @param {EveUpdateContext} updateContext Scene-wide update context; supplies the frustum and LOD factor.
    * @param {mat4} _parentTransform Parent-to-world transform; unused.
@@ -436,7 +436,7 @@ export class EveChildQuad extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon GetLocalToWorldTransform( Matrix& ) (EveChildQuad.cpp:198-201): copies the world transform into out, and returns out.
+   * Carbon GetLocalToWorldTransform( Matrix& ) (EveChildQuad.cpp:184-187): copies the world transform into out, and returns out.
    *
    * @implemented
    * @param {mat4} out - receives the transform
@@ -449,7 +449,7 @@ export class EveChildQuad extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon declares ChangeLOD inline empty (EveChildQuad.h:40).
+   * Carbon's quad keeps EveSpaceObjectChild's empty ChangeLOD (EveSpaceObjectChild.cpp:64-66).
    *
    * @param {number} _lod The owner's new LOD; unused.
    * @implemented
@@ -459,7 +459,7 @@ export class EveChildQuad extends EveSpaceObjectChild
   }
 
   /**
-   * Quads carry no per-object data (EveChildQuad.cpp:203-206).
+   * Quads carry no per-object data (EveChildQuad.cpp:189-192).
    *
    * @param {object} _accumulator The batch accumulator; unused.
    * @returns {null} Always null.

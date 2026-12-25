@@ -134,7 +134,7 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
   _controllerVariables = new Map();
 
   /**
-   * Native non-persisted edit-mode gate (cpp:43).
+   * Native non-persisted edit-mode gate (cpp:42).
    *
    * @carbon
    */

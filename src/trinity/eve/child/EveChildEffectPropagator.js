@@ -351,7 +351,7 @@ export class EveChildEffectPropagator extends EveChildContainer
   _delayTimer = 0;
 
   /**
-   * Carbon EveChildEffectPropagator::Play (cpp:101-113): reset via Stop, then
+   * Carbon EveChildEffectPropagator::Play (cpp:102-114): reset via Stop, then
    * arm playback; without an effect the propagator never starts.
    *
    * @implemented
@@ -372,7 +372,7 @@ export class EveChildEffectPropagator extends EveChildContainer
   }
 
   /**
-   * Carbon EveChildEffectPropagator::Stop (cpp:119-129).
+   * Carbon EveChildEffectPropagator::Stop (cpp:120-130).
    *
    * @implemented
    */
@@ -394,7 +394,7 @@ export class EveChildEffectPropagator extends EveChildContainer
   }
 
   /**
-   * Carbon EveChildEffectPropagator::Initialize (cpp:131-138).
+   * Carbon EveChildEffectPropagator::Initialize (cpp:132-140).
    *
    * @returns {boolean} The result of the base container's Initialize.
    * @implemented
@@ -407,7 +407,7 @@ export class EveChildEffectPropagator extends EveChildContainer
   }
 
   /**
-   * Carbon EveChildEffectPropagator::OnModified (cpp:61-95): edit-mode lock
+   * Carbon EveChildEffectPropagator::OnModified (cpp:62-96): edit-mode lock
    * on effect changes, clamps for completeness/randScaleMin/randScaleMax, and
    * the playTime re-anchor on frequency changes. The value argument follows
    * the repo's OnModified duck (field name or field value).
@@ -452,7 +452,7 @@ export class EveChildEffectPropagator extends EveChildContainer
   }
 
   /**
-   * Carbon EveChildEffectPropagator::ManageTriggers (cpp:140-167): fire an
+   * Carbon EveChildEffectPropagator::ManageTriggers (cpp:142-169): fire an
    * instance for every processed locator the growing trigger sphere has
    * swallowed; the list is distance-sorted so the scan stops at the first
    * locator still outside.
@@ -493,7 +493,7 @@ export class EveChildEffectPropagator extends EveChildContainer
 
   /**
    * Sync-side frame update (Carbon EveChildEffectPropagator::UpdateSyncronous,
-   * cpp:173-231): consume a pending trigger (process + sort the locators and
+   * cpp:175-233): consume a pending trigger (process + sort the locators and
    * restart playback, seeding the interval-trigger history), forward the sync
    * tick to the effect container, then advance the active trigger method.
    * Carbon deliberately does NOT call the EveChildContainer base here - the
@@ -513,7 +513,7 @@ export class EveChildEffectPropagator extends EveChildContainer
 
       if (this.triggerMethood === EveChildEffectPropagator.TriggerType.INTERVAL_TRIGGERS)
       {
-        // Carbon (cpp:180-189): the last-triggered ring holds
+        // Carbon (cpp:182-191): the last-triggered ring holds
         // floor(effectDuration * frequency) slots primed with -1.
         const size = Math.max(Math.floor(this.durationPerEffect * this.frequency), 0);
         this._lastTriggered.length = 0;
@@ -565,7 +565,7 @@ export class EveChildEffectPropagator extends EveChildContainer
   }
 
   /**
-   * Carbon EveChildEffectPropagator::UpdateTriggerCurve (cpp:233-273):
+   * Carbon EveChildEffectPropagator::UpdateTriggerCurve (cpp:235-275):
    * advance playTime, let the trigger sphere fire instances, then handle the
    * end of the curve (skip cleanup, delayed replay with re-randomized locator
    * sizes, or stop).
@@ -617,7 +617,7 @@ export class EveChildEffectPropagator extends EveChildContainer
   }
 
   /**
-   * Carbon EveChildEffectPropagator::UpdateTriggerInterval (cpp:275-317):
+   * Carbon EveChildEffectPropagator::UpdateTriggerInterval (cpp:277-319):
    * frequency-paced spawning from smart-random locators with a spawn cap,
    * plus paced deletion of expired instances (PopFront) until the loop
    * drains.
@@ -644,7 +644,7 @@ export class EveChildEffectPropagator extends EveChildContainer
     }
 
     // Triggers based on the frequency interval unless the maximum amount of
-    // spawns has been reached (cpp:291-304).
+    // spawns has been reached (cpp:293-306).
     if (this.playTime > this._currentTriggerIndex / this.frequency &&
       (this._currentTriggerIndex < this.stopAfterNumTriggers || this.stopAfterNumTriggers < 0))
     {
@@ -669,7 +669,7 @@ export class EveChildEffectPropagator extends EveChildContainer
       if (this._numDeleted === this._currentTriggerIndex)
       {
         // Prevent debug rendering on a running loop after it finishes (see
-        // InstanceContainers) - cpp:313.
+        // InstanceContainers) - cpp:315.
         this._currentTriggerIndex = 0;
         this._lastTriggered.length = 0;
       }
@@ -678,7 +678,7 @@ export class EveChildEffectPropagator extends EveChildContainer
 
   /**
    * Carbon EveChildEffectPropagator::GetSmartRandomLocatorIndex
-   * (cpp:319-351): rejection-sample a locator index not in the recent-trigger
+   * (cpp:321-353): rejection-sample a locator index not in the recent-trigger
    * history, with Carbon's early exit when the history covers the set or the
    * spawn rate saturates 75% of the locators.
    *
@@ -700,7 +700,7 @@ export class EveChildEffectPropagator extends EveChildContainer
     }
     else
     {
-      // Carbon (cpp:331-336): this loop should rarely repeat; the early exit
+      // Carbon (cpp:333-338): this loop should rarely repeat; the early exit
       // above bounds the bad case (small locator set, long duration, frequent
       // triggers).
       while (locatorIndex === -1)
@@ -721,7 +721,7 @@ export class EveChildEffectPropagator extends EveChildContainer
 
   /**
    * Per-frame async update (Carbon EveChildEffectPropagator::UpdateAsyncronous,
-   * cpp:353-366): gate on IsRendering, tick the effect container, then run the
+   * cpp:355-368): gate on IsRendering, tick the effect container, then run the
    * EveChildContainer base (which rebuilds the world transform - the Carbon
    * row-vector local * parent composition lives in
    * EveChildTransform.UpdateTransform as mat4.multiply(world, parent, local)).
@@ -745,7 +745,7 @@ export class EveChildEffectPropagator extends EveChildContainer
   }
 
   /**
-   * Carbon EveChildEffectPropagator::UpdateVisibility (cpp:389-395): the
+   * Carbon EveChildEffectPropagator::UpdateVisibility (cpp:391-397): the
    * effect container alone receives the visibility tick (no base fan-out).
    *
    * @param {object} updateContext Scene-wide EveUpdateContext, passed to the effect container.
@@ -760,7 +760,7 @@ export class EveChildEffectPropagator extends EveChildContainer
   }
 
   /**
-   * Carbon EveChildEffectPropagator::GetRenderables (cpp:397-408): nothing
+   * Carbon EveChildEffectPropagator::GetRenderables (cpp:399-410): nothing
    * renders until the first trigger fired; then the effect container
    * contributes its instances.
    *
@@ -811,7 +811,7 @@ export class EveChildEffectPropagator extends EveChildContainer
   }
 
   /**
-   * Carbon EveChildEffectPropagator::ProcessLocalLocators (cpp:410-438):
+   * Carbon EveChildEffectPropagator::ProcessLocalLocators (cpp:412-440):
    * sample the owned locator set through the completeness gate; the trigger
    * sphere scalar becomes twice the farthest locator distance.
    *
@@ -855,7 +855,7 @@ export class EveChildEffectPropagator extends EveChildContainer
   }
 
   /**
-   * Carbon EveChildEffectPropagator::ProcessRefLocators (cpp:440-478): pull
+   * Carbon EveChildEffectPropagator::ProcessRefLocators (cpp:442-480): pull
    * the named locator set (default "damage") from the space-object parent and
    * scale the trigger sphere by the parent's bounding-sphere radius.
    *
@@ -933,14 +933,14 @@ export class EveChildEffectPropagator extends EveChildContainer
         continue;
       }
 
-      // Carbon (cpp:489-491): dist starts uniform, is pulled toward the
+      // Carbon (cpp:491-493): dist starts uniform, is pulled toward the
       // closeness preference by a second uniform draw, then maps into
       // [minRangeThreshold, range].
       let dist = carbonRandom.triRand();
       dist += (this.ClosenessPreference - dist) * carbonRandom.triRand();
       dist = this.minRangeThreshold + (this.range - this.minRangeThreshold) * dist;
 
-      // Carbon (cpp:493-495): uniform unit-sphere direction from (a, z).
+      // Carbon (cpp:495-497): uniform unit-sphere direction from (a, z).
       const a = 2 * Math.PI * carbonRandom.triRand();
       const z = carbonRandom.triRand() * 2 - 1;
       const s = Math.sqrt(1 - z * z);
@@ -961,7 +961,7 @@ export class EveChildEffectPropagator extends EveChildContainer
   }
 
   /**
-   * Carbon EveChildEffectPropagator::ProcessLocators (cpp:513-540): rebuild
+   * Carbon EveChildEffectPropagator::ProcessLocators (cpp:515-542): rebuild
    * the processed-locator list for the selected propagation type, stop when
    * nothing survived the completeness gate, then distance-sort.
    *
@@ -998,7 +998,7 @@ export class EveChildEffectPropagator extends EveChildContainer
   }
 
   /**
-   * Carbon EveChildEffectPropagator::RecalculateLocatorSizes (cpp:542-549):
+   * Carbon EveChildEffectPropagator::RecalculateLocatorSizes (cpp:544-551):
    * re-randomize the per-locator scale for a delayed replay.
    *
    * Random draws delegate to the matching generator in global/math/random.js.
@@ -1019,7 +1019,7 @@ export class EveChildEffectPropagator extends EveChildContainer
   }
 
   /**
-   * Carbon EveChildEffectPropagator::DistanceSortLocators (cpp:556-564):
+   * Carbon EveChildEffectPropagator::DistanceSortLocators (cpp:558-566):
    * squared distance of every locator to the scaled trigger-sphere center,
    * then an ascending sort so ManageTriggers can early-out.
    *
@@ -1072,7 +1072,7 @@ export class EveChildEffectPropagator extends EveChildContainer
   }
 
   /**
-   * Carbon EveChildEffectPropagator::SetControllerVariable (cpp:656-662):
+   * Carbon EveChildEffectPropagator::SetControllerVariable (cpp:660-666):
    * the effect container alone receives the variable (no base fan-out).
    *
    * @param {string} name Controller variable name, passed to the effect container.
@@ -1086,7 +1086,7 @@ export class EveChildEffectPropagator extends EveChildContainer
   }
 
   /**
-   * Carbon EveChildEffectPropagator::RegisterComponents (cpp:45-51).
+   * Carbon EveChildEffectPropagator::RegisterComponents (cpp:46-52).
    *
    * @implemented
    * @carbon
@@ -1100,7 +1100,7 @@ export class EveChildEffectPropagator extends EveChildContainer
   }
 
   /**
-   * Carbon EveChildEffectPropagator::UnRegisterComponents (cpp:53-59).
+   * Carbon EveChildEffectPropagator::UnRegisterComponents (cpp:54-60).
    *
    * @implemented
    * @carbon

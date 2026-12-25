@@ -50,7 +50,7 @@ import { Tr2DeviceResourceState } from "../../core/device/deviceResourceState.js
 import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
 import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTelemetryCategory.js";
 
-// Carbon std::numeric_limits<float>::max() (cpp:916). The renderable-side sort
+// Carbon std::numeric_limits<float>::max() (cpp:898). The renderable-side sort
 // value is a finite float32, NOT Infinity - downstream distance sums must stay
 // finite.
 const FLOAT32_MAX = 3.4028234663852886e38;
@@ -293,14 +293,14 @@ export class EveChildCloud2 extends EveSpaceObjectChild
   // Runtime state follows EveChildCloud2.cpp:72-118.
 
   /**
-   * m_localTransform - stamped by UpdateAsyncronous (cpp:689).
+   * m_localTransform - stamped by UpdateAsyncronous (cpp:671).
    *
    * @carbon
    */
   localTransform = mat4.create();
 
   /**
-   * m_worldTransform - stamped by UpdateAsyncronous (cpp:693).
+   * m_worldTransform - stamped by UpdateAsyncronous (cpp:675).
    *
    * @carbon
    */
@@ -321,7 +321,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
   hasUpdated = false;
 
   /**
-   * m_adjustedMinScreenSize = minScreenSize * lodFactor (cpp:706).
+   * m_adjustedMinScreenSize = minScreenSize * lodFactor (cpp:688).
    *
    * @carbon
    */
@@ -373,14 +373,14 @@ export class EveChildCloud2 extends EveSpaceObjectChild
   renderedLastFrame = true;
 
   /**
-   * m_effectHash - effect identity tracked by UpdateSyncronous (cpp:625-633).
+   * m_effectHash - effect identity tracked by UpdateSyncronous (cpp:607-615).
    *
    * @carbon
    */
   effectHash = 0;
 
   /** Unscaled lightmap dimensions - Carbon discovers them from the effect's
-   * DensityMap resource (cpp:634-665, engine-owned in JS; 0 fail-closes
+   * DensityMap resource (cpp:616-647, engine-owned in JS; 0 fail-closes
    *
    * @carbon
    * UpdateVolumetricLightmap). */
@@ -415,7 +415,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
   prevSunDirection = vec3.create();
 
   /**
-   * m_localSunDirection (SetSceneInformation cpp:407).
+   * m_localSunDirection (SetSceneInformation cpp:389).
    *
    * @carbon
    */
@@ -779,13 +779,13 @@ export class EveChildCloud2 extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildCloud2::UpdateSyncronous (cpp:621-685): an effect-hash
-   * change invalidates the lightmap and zeroes its dimensions (cpp:625-633);
+   * Carbon EveChildCloud2::UpdateSyncronous (cpp:603-667): an effect-hash
+   * change invalidates the lightmap and zeroes its dimensions (cpp:607-615);
    * dimensions come from DensityMap, with a 1x1x1 fallback when LightMap is
    * absent from the shader; the texture animation advances gated
-   * on UpdateOnlyWhenRendered/renderedLastFrame (cpp:677-683) and
-   * renderedLastFrame is cleared every pass (cpp:684) - the flag is only
-   * re-stamped by the volumetric batch path (GetVolumetricBatches cpp:283),
+   * on UpdateOnlyWhenRendered/renderedLastFrame (cpp:659-665) and
+   * renderedLastFrame is cleared every pass (cpp:666) - the flag is only
+   * re-stamped by the volumetric batch path (GetVolumetricBatches cpp:265),
    * deliberately NOT by the reflection path.
    *
    * @param {object} updateContext Scene-wide EveUpdateContext; supplies the time for the texture animation.
@@ -854,15 +854,15 @@ export class EveChildCloud2 extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildCloud2::UpdateAsyncronous (cpp:687-708): local SRT
-   * transform (cpp:689); world = localTransform * parent - Carbon row-vector,
-   * local applies first, so the gl-matrix operands swap (cpp:693); bounding
+   * Carbon EveChildCloud2::UpdateAsyncronous (cpp:669-690): local SRT
+   * transform (cpp:671); world = localTransform * parent - Carbon row-vector,
+   * local applies first, so the gl-matrix operands swap (cpp:675); bounding
    * sphere = CcpMath::Sphere(unit cube, world) which transforms ONLY the min
    * and max corners (math Sphere.cpp:10-17 - the cheap two-corner form, not an
    * 8-corner bound; preserved); map-offset scroll from the origin-shift-
-   * corrected world movement rotated into local space (cpp:697-704 - QUIRK
-   * kept verbatim: the .z offset scrolls by mapTiling.y, cpp:703); adjusted
-   * min screen size (cpp:706); hasUpdated stamp (cpp:707).
+   * corrected world movement rotated into local space (cpp:679-686 - QUIRK
+   * kept verbatim: the .z offset scrolls by mapTiling.y, cpp:685); adjusted
+   * min screen size (cpp:688); hasUpdated stamp (cpp:689).
    *
    * @param {object} updateContext Scene-wide EveUpdateContext.
    * @param {object} params EveChildUpdateParams; supplies localToWorldTransform.
@@ -872,7 +872,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
   UpdateAsyncronous(updateContext, params)
   {
     // Carbon TransformationMatrix(m_scaling, m_rotation, m_translation)
-    // (cpp:689) - argument order differs, matrix identical.
+    // (cpp:671) - argument order differs, matrix identical.
     mat4.fromRotationTranslationScale(this.localTransform, this.rotation, this.translation, this.scaling);
 
     // Carbon reads params.localToWorldTransform unchecked (EveChildCloud2.cpp:673).
@@ -884,7 +884,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
     // Carbon (row-vector): m_localTransform * parent - local first.
     mat4.multiply(w, parent, this.localTransform);
 
-    // CcpMath::Sphere(AxisAlignedBox(-0.5..0.5), world) (cpp:695).
+    // CcpMath::Sphere(AxisAlignedBox(-0.5..0.5), world) (cpp:677).
     vec3.set(CORNER_MIN_SCRATCH, -0.5, -0.5, -0.5);
     vec3.transformMat4(CORNER_MIN_SCRATCH, CORNER_MIN_SCRATCH, w);
     vec3.set(CORNER_MAX_SCRATCH, 0.5, 0.5, 0.5);
@@ -896,7 +896,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
     this.boundingSphere.radius = vec3.distance(CORNER_MIN_SCRATCH, CORNER_MAX_SCRATCH) * 0.5;
 
     // shift = -originShift + (new - previous world translation), then rotated
-    // into local space with TransformNormal(shift, Inverse(world)) (cpp:697-698).
+    // into local space with TransformNormal(shift, Inverse(world)) (cpp:679-680).
     const originShift = updateContext.GetOriginShift();
     SHIFT_SCRATCH[0] = -originShift[0] + w[12] - prevX;
     SHIFT_SCRATCH[1] = -originShift[1] + w[13] - prevY;
@@ -913,7 +913,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
       const tiling = tilings[i];
       offset[0] = (offset[0] + SHIFT_SCRATCH[0] * tiling[0]) % 1;
       offset[1] = (offset[1] + SHIFT_SCRATCH[1] * tiling[1]) % 1;
-      // Carbon bug preserved verbatim: .z scrolls by mapTiling.y (cpp:703).
+      // Carbon bug preserved verbatim: .z scrolls by mapTiling.y (cpp:685).
       offset[2] = (offset[2] + SHIFT_SCRATCH[2] * tiling[1]) % 1;
     }
 
@@ -922,7 +922,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildCloud2::GetBoundingSphere (cpp:226-230): the packed
+   * Carbon EveChildCloud2::GetBoundingSphere (cpp:208-212): the packed
    * (center, radius) cloud sphere, unconditionally true. IEveSpaceObjectChild
    * override - parent bounds unions consume it optional-chained.
    *
@@ -942,7 +942,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon GetLocalToWorldTransform( Matrix& ) (EveChildCloud2.cpp:232-235): copies the world transform into out, and returns out.
+   * Carbon GetLocalToWorldTransform( Matrix& ) (EveChildCloud2.cpp:214-217): copies the world transform into out, and returns out.
    *
    * @implemented
    * @param {mat4} out - receives the transform
@@ -955,11 +955,11 @@ export class EveChildCloud2 extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildCloud2::IsVisible (cpp:837-852): display + one-arg
+   * Carbon EveChildCloud2::IsVisible (cpp:819-834): display + one-arg
    * IsSphereVisible (the back-plane-ignored TriFrustum quirk applies), then
    * the Sphere-duck GetPixelSizeAccross (Est path) against minScreenSize *
    * the LIVE lodFactor (not the adjusted stamp). Carbon's override of the
-   * defaulted ITr2Renderable::IsVisible (h:47-50 returns true) - without it
+   * defaulted ITr2Renderable::IsVisible (ITr2Renderable.h:46-49 returns true) - without it
    * the reflection gather would treat the cloud as always visible.
    *
    * @param {object} updateContext Scene-wide EveUpdateContext; supplies the frustum and LOD factor.
@@ -985,7 +985,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildCloud2::HasValidTransform (cpp:309-317): determinant is
+   * Carbon EveChildCloud2::HasValidTransform (cpp:291-299): determinant is
    * nonzero and finite.
    *
    * @returns {boolean} True when the world transform's determinant is nonzero and finite.
@@ -1013,7 +1013,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
   /**
    * Carbon EveChildCloud2::MarkLightmapDirty (cpp:735-739): also zeroes the
    * dirty offset (contrast SetSceneInformation's scale-change path, which
-   * sets the flag WITHOUT resetting the offset - cpp:398-402).
+   * sets the flag WITHOUT resetting the offset - cpp:380-384).
    *
    * @param {boolean} dirty Whether the lightmap is dirty.
    * @implemented
@@ -1026,7 +1026,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildCloud2::GetLights (cpp:732-746): display gate only (no
+   * Carbon EveChildCloud2::GetLights (cpp:714-728): display gate only (no
    * hasUpdated gate, unlike EveChildContainer), average world-basis-row-length
    * scaling (Carbon LengthEst; exact hypot is the accepted divergence - single
    * matrix reads, no composition), each light submitted with the world
@@ -1093,13 +1093,13 @@ export class EveChildCloud2 extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildCloud2::GetVolumetricBatches (cpp:244-284), exact gate
-   * order: quality (cpp:246), display+hasUpdated+frustum sphere (cpp:250),
-   * Sphere-duck pixel size vs the adjusted min screen size (cpp:256-260),
-   * HasValidTransform (cpp:262), unit-cube buffers + effect shader
-   * (cpp:267-274), then ONE transparent volumetric batch with the real
-   * screenSize per-object data and Carbon's 36-index draw (cpp:276-281).
-   * Stamps renderedLastFrame (cpp:283) - the texture-animation keep-alive.
+   * Carbon EveChildCloud2::GetVolumetricBatches (cpp:226-266), exact gate
+   * order: quality (cpp:228), display+hasUpdated+frustum sphere (cpp:232),
+   * Sphere-duck pixel size vs the adjusted min screen size (cpp:238-242),
+   * HasValidTransform (cpp:244), unit-cube buffers + effect shader
+   * (cpp:249-256), then ONE transparent volumetric batch with the real
+   * screenSize per-object data and Carbon's 36-index draw (cpp:258-263).
+   * Stamps renderedLastFrame (cpp:265) - the texture-animation keep-alive.
    * Returns whether a batch was committed (JS addition; Carbon returns void).
    *
    * @param {object} frustum The view frustum used for the visibility and screen-size gates.
@@ -1153,14 +1153,14 @@ export class EveChildCloud2 extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildCloud2::UpdateVolumetricLightmap (cpp:319-382): the
+   * Carbon EveChildCloud2::UpdateVolumetricLightmap (cpp:301-364): the
    * scene-facing contract is the gates and the bool return - true means "this
    * cloud consumed the frame's single scene-wide lightmap budget"
    * (Tr2VolumetricsRenderer::ProcessComponentsUntil stops at the FIRST true,
    * cpp:219-221). Slice budget: VOXELS_PER_UPDATE = 6400000 * scale^3;
-   * slices = max(VOXELS / (scaledHeight * scaledDepth), 1) (cpp:354-355).
+   * slices = max(VOXELS / (scaledHeight * scaledDepth), 1) (cpp:336-337).
    * QUIRK verbatim: the dispatch group Y/Z counts use the UNSCALED dims while
-   * the slice count uses the scaled ones (cpp:359-361). Success advances
+   * the slice count uses the scaled ones (cpp:341-343). Success advances
    * lightmapDirtyOffset by slices; reaching scaledWidth completes the map
    * (dirty false, offset 0); failure resets the offset and returns false.
    *
@@ -1228,16 +1228,16 @@ export class EveChildCloud2 extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildCloud2::SetSceneInformation (cpp:384-424): quality maps to
-   * lightmapSizeScale (Low 0.1 / Medium 0.15 / default 0.25, cpp:386-397); a
+   * Carbon EveChildCloud2::SetSceneInformation (cpp:366-406): quality maps to
+   * lightmapSizeScale (Low 0.1 / Medium 0.15 / default 0.25, cpp:368-379); a
    * scale change sets lightmapDirty WITHOUT resetting the dirty offset
-   * (cpp:398-402 - asymmetric vs MarkLightmapDirty, preserved); copies the 4
+   * (cpp:380-384 - asymmetric vs MarkLightmapDirty, preserved); copies the 4
    * depth slices; localSunDirection = Normalize(TransformNormal(sunDir,
-   * Inverse(world))) (cpp:407 - single-matrix inverse + basis transform, no
+   * Inverse(world))) (cpp:389 - single-matrix inverse + basis transform, no
    * composition); re-dirties the lightmap when the sun moved past
    * cos(5/180) - QUIRK verbatim: Carbon omits the degree conversion, so the
-   * threshold is ~1.59 degrees, not 5 (cpp:408); stamps target dims; flips
-   * the two cloud-shadow effect options (cpp:417-423).
+   * threshold is ~1.59 degrees, not 5 (cpp:390); stamps target dims; flips
+   * the two cloud-shadow effect options (cpp:399-405).
    *
    * @param {object} sceneInformation Scene data: quality, depth slices, sun direction, target size and shadow flags.
    * @implemented
@@ -1295,11 +1295,11 @@ export class EveChildCloud2 extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildCloud2::GetVolumetricShadowBatches (cpp:759-785): gated on
+   * Carbon EveChildCloud2::GetVolumetricShadowBatches (cpp:741-767): gated on
    * display + effect + castShadows, then the "Shadow" technique presence
-   * (cpp:766-776); emits ONE alpha, declaration-less (NULL_DECLARATION,
-   * cpp:782), non-indexed single-triangle batch with screenSize-1 per-object
-   * data (cpp:778-784). Does NOT stamp renderedLastFrame. Returns whether the
+   * (cpp:748-758); emits ONE alpha, declaration-less (NULL_DECLARATION,
+   * cpp:764), non-indexed single-triangle batch with screenSize-1 per-object
+   * data (cpp:760-766). Does NOT stamp renderedLastFrame. Returns whether the
    * batch was committed (JS addition).
    *
    * @param {object} batches The batch accumulator that receives the shadow batch.
@@ -1314,7 +1314,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
     {
       return false;
     }
-    // cpp:766-776 - the "Shadow" technique must exist. The shader
+    // cpp:748-758 - the "Shadow" technique must exist. The shader
     // (Tr2Shader.GetTechniqueIndex) returns an INDEX: -1 for missing, 0..n
     // for found - 0 is a valid technique (compare < 0, never truthiness).
     // Ask before drawing: renews what the effect holds, and skips it while its resource is not good.
@@ -1336,7 +1336,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildCloud2::GetVolumetricShadowInfo (cpp:787-790): pure
+   * Carbon EveChildCloud2::GetVolumetricShadowInfo (cpp:769-772): pure
    * delegation to SetupShadowFrustum. The scene calls this to build the
    * shadow-camera package before rendering casters into the cloud shadow map
    * (EveSpaceScene.cpp:2355-2371).
@@ -1353,18 +1353,18 @@ export class EveChildCloud2 extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildCloud2::SetupShadowFrustum (cpp:886-907):
-   * lightView = Inverse(OrthoNormalBasisZ(-sunDir)) (cpp:889 - single-matrix
+   * Carbon EveChildCloud2::SetupShadowFrustum (cpp:868-889):
+   * lightView = Inverse(OrthoNormalBasisZ(-sunDir)) (cpp:871 - single-matrix
    * build + invert); the unit-cube AABB transformed by worldTransform *
    * lightView - COMPOSITION, world applies first, so the gl-matrix operands
-   * swap (cpp:893; all 8 corners, math AxisAlignedBox.cpp:9-33); max.z
-   * extended by the 2,500,000 sun-ray magic constant (cpp:895); lightViewProj
+   * swap (cpp:875; all 8 corners, math AxisAlignedBox.cpp:9-33); max.z
+   * extended by the 2,500,000 sun-ray magic constant (cpp:877); lightViewProj
    * = lightView * OrthoOffCenterMatrix(...) - COMPOSITION, lightView first,
-   * operands swap (cpp:897), with Carbon's deliberately mirrored argument
+   * operands swap (cpp:879), with Carbon's deliberately mirrored argument
    * order (max.x, min.x, max.y, min.y, -max.z, -min.z) and D3D z-in-[0,1]
    * formula both preserved; DeriveFrustum(lightView, aabb.min, aabb.max)
-   * (cpp:900-901); outputs aabbMax / lightViewProj copy / shadowFrustum /
-   * shadowMapSize (cpp:903-906).
+   * (cpp:882-883); outputs aabbMax / lightViewProj copy / shadowFrustum /
+   * shadowMapSize (cpp:885-888).
    *
    * @param {object} shadowInfo Receives aabbMax, lightViewProj, shadowFrustum and shadowMapSize.
    * @param {vec3} sunDir The sun direction.
@@ -1474,12 +1474,12 @@ export class EveChildCloud2 extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildCloud2::GetBatches (cpp:854-884): quality gate, then ONLY
+   * Carbon EveChildCloud2::GetBatches (cpp:836-866): quality gate, then ONLY
    * the (REFLECTION, TRANSPARENT) type/reason pair produces anything
-   * (cpp:860) - every other combination is a silent no-op; HasValidTransform
-   * + unit-cube buffers + reflectionEffect gates (cpp:862-874); one alpha
+   * (cpp:842) - every other combination is a silent no-op; HasValidTransform
+   * + unit-cube buffers + reflectionEffect gates (cpp:844-856); one alpha
    * batch with the hardcoded 10000 screen size forcing max lodFactor
-   * (cpp:878). QUIRK: unlike GetVolumetricBatches this does NOT stamp
+   * (cpp:860). QUIRK: unlike GetVolumetricBatches this does NOT stamp
    * renderedLastFrame - reflection-only rendering does not keep texture
    * animations alive. Returns whether a batch was committed (JS addition).
    *
@@ -1524,7 +1524,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildCloud2::HasTransparentBatches (cpp:909-912):
+   * Carbon EveChildCloud2::HasTransparentBatches (cpp:891-894):
    * unconditionally true - the reflection gather always routes the cloud
    * through the transparent leg that feeds GetBatches' type/reason filter.
    *

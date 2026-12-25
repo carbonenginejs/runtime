@@ -376,7 +376,7 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
   /**
    * Frustum/screen-size visibility against the mesh bound and the LOD probe
    * sphere, then per-system view-dependent updates
-   * (EveChildParticleSystem.cpp:100-121).
+   * (EveChildParticleSystem.cpp:90-111).
    *
    * @param {object} updateContext Scene-wide EveUpdateContext; supplies the frustum and LOD factor.
    * @param {mat4} _parentTransform Parent-to-world transform; unused.
@@ -409,7 +409,7 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
 
   /**
    * Stateless visibility probe used by the entity layer
-   * (EveChildParticleSystem.cpp:123-127).
+   * (EveChildParticleSystem.cpp:113-117).
    *
    * @param {object} updateContext Scene-wide EveUpdateContext; supplies the frustum and LOD factor.
    * @returns {boolean} True when the bounding sphere is in the frustum and the LOD sphere is large enough on screen.
@@ -425,7 +425,7 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
 
   /**
    * Sorts particles and publishes this child as a renderable when visible
-   * (EveChildParticleSystem.cpp:130-143).
+   * (EveChildParticleSystem.cpp:120-133).
    *
    * @param {Array} renderables Receives this child while it is visible.
    * @returns {Array} The same renderables array.
@@ -448,7 +448,7 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
   }
 
   /**
-   * Copies the world-space mesh bound when built (EveChildParticleSystem.cpp:145-153).
+   * Copies the world-space mesh bound when built (EveChildParticleSystem.cpp:135-143).
    *
    * @param {vec4} out Receives the world centre in xyz and radius in w.
    * @param {number} [_query] The bounding-sphere query type; unused.
@@ -570,7 +570,7 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
   }
 
   /**
-   * Per-frame async update (EveChildParticleSystem.cpp:201-280): rebuild the
+   * Per-frame async update (EveChildParticleSystem.cpp:191-270): rebuild the
    * world transform, fold the transform modifiers, rebuild the bounding and
    * LOD spheres, then drive the particle systems and emitters.
    * Adapted: Renderer-global frustum state is read from the update context, and
@@ -626,7 +626,7 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
       else if (this.minScreenSize > 0 && this.lodSphereRadius > 0 && this.reflectionMode === EveChildParticleSystem.ReflectionMode.REFLECT_NEVER)
       {
         // Carbon derives a scratch frustum from the Tr2Renderer view globals
-        // here (EveChildParticleSystem.cpp:246-254); the relocated camera
+        // here (EveChildParticleSystem.cpp:236-244); the relocated camera
         // state is the context frustum.
         const frustum = updateContext.GetFrustum();
         if (frustum.GetPixelSizeAccrossEst(this._lodSphere) < this.minScreenSize * updateContext.GetLodFactor())
@@ -650,7 +650,7 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
     if (this.particleSystems.length)
     {
       // Carbon passes IdentityMatrix() for the systems' own update
-      // (EveChildParticleSystem.cpp:267-278).
+      // (EveChildParticleSystem.cpp:257-268).
       const args = EveChildParticleSystem._systemArgs;
       args.time = time;
       args.system = gpuParticleSystem;
@@ -668,7 +668,7 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon GetLocalToWorldTransform( Matrix& ) (EveChildParticleSystem.cpp:286-289): copies the world transform into out, and returns out.
+   * Carbon GetLocalToWorldTransform( Matrix& ) (EveChildParticleSystem.cpp:276-279): copies the world transform into out, and returns out.
    *
    * @implemented
    * @param {mat4} out - receives the transform
@@ -682,7 +682,7 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
 
   /**
    * Clamps each system's particle budget when the parent's LOD changed
-   * (EveChildParticleSystem.cpp:295-318).
+   * (EveChildParticleSystem.cpp:285-308).
    *
    * @param {number} lod The owner's new LOD.
    * @implemented
@@ -760,7 +760,7 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon method AddTransformModifier (EveChildParticleSystem.cpp:344-347).
+   * Carbon method AddTransformModifier (EveChildParticleSystem.cpp:334-337).
    *
    * @param {object} modifier The transform modifier to append.
    * @implemented

@@ -30,7 +30,7 @@ import { TrinityTelemetryCategory } from "../../../global/statistics/trinityTele
   name: "EveChildPostProcessVolume",
   // EveChildPostProcessVolume.h:19-25: the C++ base list, in Carbon's order.
   inherit: [ EveSpaceObjectChild, EveChildTransform, IInitialize, ITr2DebugRenderable, ITr2PostProcessOwner, EveEntity ],
-  // EveChildPostProcessVolume_Blue.cpp:14-30, in Carbon's order.
+  // EveChildPostProcessVolume_Blue.cpp:14-34, in Carbon's order.
   interfaces: [ ITr2PostProcessOwner, EveEntity, EveSpaceObjectChild, IEveSpaceObjectChild, IInitialize ],
   members: [
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],

@@ -10,7 +10,7 @@
 // when the manager uploads it (EveInstancedMeshManager.UploadLodData).
 //
 // Carbon fills every member in EveChildInstancedMeshes::AddMesh
-// (EveChildInstancedMeshes.cpp:559-565). Our SOF builds the child as a
+// (EveChildInstancedMeshes.cpp:627-633). Our SOF builds the child as a
 // document rather than through AddMesh, so all five persist, and a document
 // without the three newer ones loads with Carbon's defaults.
 import { mat4 } from "#math/mat4";

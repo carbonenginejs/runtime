@@ -253,7 +253,7 @@ export class EveChildPlug extends EveSpaceObjectChild
 
     if (list !== this.objects) return;
 
-    // Carbon's shared HandleChildrenListModified (EveSpaceObjectChild.h:340-367).
+    // Carbon's shared HandleChildrenListModified (EveSpaceObjectChild.h:374-401).
     if (masked === BLUELISTEVENT.BELIST_INSERTED && value) this.RegisterChild(value);
     else if (masked === BLUELISTEVENT.BELIST_REMOVED && value) this.UnregisterChild(value);
     else if (masked === BLUELISTEVENT.BELIST_UNLOADSTART)

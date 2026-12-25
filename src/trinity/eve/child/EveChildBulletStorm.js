@@ -27,10 +27,10 @@ import { Tr2DeviceResourceState } from "../../core/device/deviceResourceState.js
 import { BlueList } from "#blue";
 import { IEveSpaceObject2 } from "../IEveSpaceObject2.js";
 
-/** BulletStormVertex (cpp:20-23): one float corner id. */
+/** BulletStormVertex (cpp:16-19): one float corner id. */
 const CORNER_STRIDE = 4;
 
-/** PerInstanceVertex (cpp:25-30): source position, source direction and the per-instance random data, 10 floats. */
+/** PerInstanceVertex (cpp:21-26): source position, source direction and the per-instance random data, 10 floats. */
 const INSTANCE_STRIDE = 40;
 
 /** Locator-driven bullet-storm child: instances, target blobs, and the clip-sphere state machine. */
@@ -91,7 +91,7 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
   _retryAt = 0;
 
   /**
-   * Carbon's constructor (cpp:35-50): prepares its buffers.
+   * Carbon's constructor (cpp:32-46): prepares its buffers.
    *
    * @adapted Carbon registers with the device and prepares here, as the
    *   Tr2DeviceResource base constructor registers (Tr2DeviceResource.cpp:10-13).
@@ -500,7 +500,7 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildBulletStorm::GetPerObjectData (cpp:393-410): transposed
+   * Carbon EveChildBulletStorm::GetPerObjectData (cpp:365-382): transposed
    * world (Set(MATRIX) does it), effectInfo = (targetObjects.length,
    * sourceRadius + range, clipSphere, speed), then targetPositionsWS[i] per
    * target blob. Slots past targetBlobs.length are NEVER written - the
@@ -595,7 +595,7 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
 
   static scratch = { vec4_0: vec4.create() };
 
-  /** The four corner ids (cpp:126-131). */
+  /** The four corner ids (cpp:132-136). */
   static _corners = new Float32Array([ 0, 1, 2, 3 ]);
 
 

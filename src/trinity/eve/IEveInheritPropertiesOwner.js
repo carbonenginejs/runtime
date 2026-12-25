@@ -4,7 +4,7 @@ import { IRoot } from "#exposure/IRoot";
 // The capability a child must CARRY to receive inherited faction colours.
 // Carbon never calls SetInheritProperties on a bare child or light: every
 // distribution loop gates on BlueCastPtr<IEveInheritPropertiesOwner>
-// (EveSpaceObject2.cpp:4431,4439; EveChildContainer.cpp:1021,1029) and skips
+// (EveSpaceObject2.cpp:4451,4459; EveChildContainer.cpp:1024,1032) and skips
 // anything that is not an owner. Until this contract existed the JS port
 // expressed that cast as `child?.SetInheritProperties?.()` - which is not the
 // same thing: the hedge called ANY object carrying the method name, where

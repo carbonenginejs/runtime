@@ -376,7 +376,7 @@ export class EveChildContainer extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildContainer::OnModified (cpp:76-88): display/displayFilter
+   * Carbon EveChildContainer::OnModified (cpp:78-90): display/displayFilter
    * changes re-register with the scene component registry; a mute notification
    * fans out to children and observers.
    *
@@ -729,7 +729,7 @@ export class EveChildContainer extends EveSpaceObjectChild
     }
     else if (list === this.objects && !loading)
     {
-      // Carbon's shared HandleChildrenListModified (EveSpaceObjectChild.h:340-367).
+      // Carbon's shared HandleChildrenListModified (EveSpaceObjectChild.h:374-401).
       if (masked === BLUELISTEVENT.BELIST_INSERTED && value) this.RegisterChild(value);
       else if (masked === BLUELISTEVENT.BELIST_REMOVED && value) this.UnregisterChild(value);
       else if (masked === BLUELISTEVENT.BELIST_UNLOADSTART)
@@ -987,7 +987,7 @@ export class EveChildContainer extends EveSpaceObjectChild
    * attributes, refresh light/attachment bone state, and place the local
    * observers with the params' ball position (cpp:631-635). Carbon's wrapper
    * advances the GPU bone ring buffer and may dispatch the body onto the
-   * placement task group (cpp:517-528) - both engine-owned, so the JS port
+   * placement task group (cpp:512-528) - both engine-owned, so the JS port
    * runs the DoUpdateAsyncronous body inline behind the same IsUpdating gate.
    *
    * @adapted The GPU bone ring buffer and task-group dispatch are engine seams; the CPU update fan-out, the
@@ -1114,7 +1114,7 @@ export class EveChildContainer extends EveSpaceObjectChild
 
   /**
    * Frame visibility fan-out (Carbon EveChildContainer::UpdateVisibility,
-   * cpp:379-410): gate on display/IsUpdating, recurse into the children with
+   * cpp:373-404): gate on display/IsUpdating, recurse into the children with
    * the unchanged parent transform/LOD, then refresh attachment visibility
    * against this container's world transform.
    *
@@ -1144,7 +1144,7 @@ export class EveChildContainer extends EveSpaceObjectChild
 
     if (this.HasRenderables())
     {
-      // cpp:398-409 - the container has no updater of its own; the palette
+      // cpp:392-403 - the container has no updater of its own; the palette
       // comes from whichever object owns the animation.
       const boneList = getBoneList(this.animationOwner ? this.animationOwner.GetAnimationController() : null);
       const bones = boneList.bones, boneCount = boneList.boneCount;
@@ -1160,7 +1160,7 @@ export class EveChildContainer extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildContainer::GetRenderables (cpp:412-432): the container
+   * Carbon EveChildContainer::GetRenderables (cpp:406-426): the container
    * itself renders only when it owns attachments; children always recurse.
    *
    * @param {Array} out Receives this container when it has attachments, then the children's renderables.
@@ -1299,7 +1299,7 @@ export class EveChildContainer extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon GetLocalToWorldTransform( Matrix& ) (EveChildContainer.cpp:644-647): copies the world transform into out, and returns out.
+   * Carbon GetLocalToWorldTransform( Matrix& ) (EveChildContainer.cpp:641-644): copies the world transform into out, and returns out.
    *
    * @implemented
    * @param {mat4} out - receives the transform
@@ -1312,7 +1312,7 @@ export class EveChildContainer extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildContainer::ChangeLOD (cpp:649-655): fan-out only.
+   * Carbon EveChildContainer::ChangeLOD (cpp:646-652): fan-out only.
    *
    * @param {number} lod The owner's new LOD, passed to the children.
    * @implemented
@@ -1329,7 +1329,7 @@ export class EveChildContainer extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildContainer::GetLights (cpp:657-675): each light is added
+   * Carbon EveChildContainer::GetLights (cpp:654-672): each light is added
    * with the container world transform and the average basis-length scaling
    * ((|X| + |Y| + |Z|) / 3 of the world basis rows - single-matrix reads, no
    * composition). Lights are submitted through the supplied manager.
@@ -1365,7 +1365,7 @@ export class EveChildContainer extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildContainer::GetBatches (cpp:1134-1143): attachments only,
+   * Carbon EveChildContainer::GetBatches (cpp:1155-1164): attachments only,
    * gated on display, the NORMAL render reason, and a non-zero activation
    * strength. Returns whether any batch was committed (JS addition; Carbon
    * returns void).
@@ -1396,7 +1396,7 @@ export class EveChildContainer extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildContainer::HasTransparentBatches (cpp:1145-1148).
+   * Carbon EveChildContainer::HasTransparentBatches (cpp:1166-1169).
    *
    * @returns {boolean} Always false.
    * @implemented
@@ -1408,7 +1408,7 @@ export class EveChildContainer extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildContainer::GetSortValue (cpp:1150-1153).
+   * Carbon EveChildContainer::GetSortValue (cpp:1171-1174).
    *
    * @returns {number} Always 0.
    * @implemented
@@ -1517,7 +1517,7 @@ export class EveChildContainer extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildContainer::IsUpdating (cpp:364-367).
+   * Carbon EveChildContainer::IsUpdating (cpp:368-371).
    *
    * @returns {boolean} Whether the children update under the display flags and display filter.
    * @implemented
@@ -1530,7 +1530,7 @@ export class EveChildContainer extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildContainer::RegisterComponents (cpp:258-284): LightOwner
+   * Carbon EveChildContainer::RegisterComponents (cpp:262-288): LightOwner
    * when lights are authored, then forwards the contained objects and the
    * attachments. Gate m_display && IsUpdating().
    *
@@ -1566,7 +1566,7 @@ export class EveChildContainer extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildContainer::UnRegisterComponents (cpp:290-311): forwards
+   * Carbon EveChildContainer::UnRegisterComponents (cpp:294-315): forwards
    * the contained objects and attachments only (own components were already
    * removed by EveEntity::UnRegister, EveEntity.cpp:90); no display/IsUpdating
    * re-check.
@@ -1598,7 +1598,7 @@ export class EveChildContainer extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildContainer::PlayCurveSet (cpp:682-712): named own sets play
+   * Carbon EveChildContainer::PlayCurveSet (cpp:679-709): named own sets play
    * (or play a named range); curve-set-owning children are asked too.
    *
    * @param {string} name Name of the curve sets to play.
@@ -1643,7 +1643,7 @@ export class EveChildContainer extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildContainer::StopCurveSet (cpp:746-768).
+   * Carbon EveChildContainer::StopCurveSet (cpp:743-765).
    *
    * @param {string} name Name of the curve sets to stop.
    * @implemented
@@ -1677,7 +1677,7 @@ export class EveChildContainer extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildContainer::UpdateCurveSet (cpp:770-786): samples matching
+   * Carbon EveChildContainer::UpdateCurveSet (cpp:767-783): samples matching
    * own and child sets at an explicit time (both clocks, as Carbon does).
    *
    * @param {string} name Name of the curve sets to sample.
@@ -1708,7 +1708,7 @@ export class EveChildContainer extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildContainer::PlayAllCurveSets (cpp:714-728): children
+   * Carbon EveChildContainer::PlayAllCurveSets (cpp:711-725): children
    * first, then every own set.
    *
    * @implemented
@@ -1732,7 +1732,7 @@ export class EveChildContainer extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildContainer::StopAllCurveSets (cpp:730-744).
+   * Carbon EveChildContainer::StopAllCurveSets (cpp:727-741).
    *
    * @implemented
    * @carbon
@@ -1755,7 +1755,7 @@ export class EveChildContainer extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildContainer::GetCurveSetDuration (cpp:788-813): maximum
+   * Carbon EveChildContainer::GetCurveSetDuration (cpp:785-810): maximum
    * GetMaxCurveDuration over matching own and child sets.
    *
    * @param {string} name Name of the curve sets to measure.
@@ -1793,7 +1793,7 @@ export class EveChildContainer extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildContainer::GetRangeDuration (cpp:809-834): maximum named
+   * Carbon EveChildContainer::GetRangeDuration (cpp:812-837): maximum named
    * range duration over matching own and child sets.
    *
    * @param {string} name Name of the curve sets to measure.
@@ -1832,7 +1832,7 @@ export class EveChildContainer extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildContainer::GetControllerValueByName (cpp:1077-1092):
+   * Carbon EveChildContainer::GetControllerValueByName (cpp:1080-1095):
    * Carbon returns bool with a float& out; the JS port returns the value or
    * null when no action controller exposes the named float variable. The native
    * ITr2ActionController cast filters controllers before the required getter call.
@@ -1861,7 +1861,7 @@ export class EveChildContainer extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildContainer::GetWorldVelocity (cpp:1012-1015).
+   * Carbon EveChildContainer::GetWorldVelocity (cpp:1009-1012).
    *
    * @param {vec3} out Receives the world velocity.
    * @returns {vec3} The out vector.
@@ -1874,7 +1874,7 @@ export class EveChildContainer extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildContainer::GetOwnerMaxSpeed (cpp:1073-1076).
+   * Carbon EveChildContainer::GetOwnerMaxSpeed (cpp:1070-1073).
    *
    * @returns {number} The owner's maximum speed.
    * @implemented
@@ -1968,7 +1968,7 @@ export class EveChildContainer extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildContainer::SetInheritProperties (cpp:1017-1040): lazily
+   * Carbon EveChildContainer::SetInheritProperties (cpp:1014-1037): lazily
    * creates the property holder, then fans the color set out to children and
    * lights.
    *

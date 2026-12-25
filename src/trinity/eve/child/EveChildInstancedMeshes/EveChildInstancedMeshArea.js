@@ -59,7 +59,7 @@ export class EveChildInstancedMeshArea
   @type.uint64
   effectHash = 0;
 
-  /** Carbon MeshArea::meshGroupHandle (EveChildInstancedMeshes.h:72) - an
+  /** Carbon MeshArea::meshGroupHandle (EveChildInstancedMeshes.h:85) - an
    * opaque manager registration handle; runtime state, not persisted. */
   meshGroupHandle = null;
 }

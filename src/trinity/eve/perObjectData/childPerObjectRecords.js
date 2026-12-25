@@ -56,7 +56,7 @@ export function createChildPerObjectRecords()
 /**
  * Inherit the parent hull's per-object values, then move the clip data
  * inversely to the child's own translation so the clip sphere stays put in
- * world space (EveChildMesh.cpp:933-941).
+ * world space (EveChildMesh.cpp:996-1029).
  *
  * @param {{vs: RawData, ps: RawData}} records - the child's own pair
  * @param {IEveSpaceObject2|null} parent - params.spaceObjectParent
@@ -65,7 +65,7 @@ export function createChildPerObjectRecords()
  */
 export function inheritParentPerObjectData(records, parent, translation)
 {
-  // Carbon null-checks the pointer only (EveChildMesh.cpp:1015-1017).
+  // Carbon null-checks the pointer only (EveChildMesh.cpp:996-998).
   if (!parent)
   {
     return false;
@@ -88,7 +88,7 @@ export function inheritParentPerObjectData(records, parent, translation)
 
 
 /**
- * Stamp the child's own transforms into both records (EveChildMesh.cpp:948-954).
+ * Stamp the child's own transforms into both records (EveChildMesh.cpp:1048-1054).
  *
  * Carbon writes `invWorldTransform = Inverse( m_vsData.worldTransform )` - the
  * inverse of the ALREADY-TRANSPOSED matrix. By carbon-math-conventions F2 that

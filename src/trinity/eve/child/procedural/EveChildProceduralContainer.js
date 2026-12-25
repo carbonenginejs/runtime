@@ -146,7 +146,7 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
   _newParams = new EveChildUpdateParams();
 
   /**
-   * Carbon EveChildProceduralContainer::Initialize (cpp:29-32).
+   * Carbon EveChildProceduralContainer::Initialize (cpp:20-23).
    *
    * @returns {boolean} Always true.
    * @implemented
@@ -177,7 +177,7 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildProceduralContainer::OnListModified (cpp:34-36) is an
+   * Carbon EveChildProceduralContainer::OnListModified (cpp:25-27) is an
    * intentional no-op.
    *
    * @param {number} [_event] BLUELISTEVENT bits; unused.
@@ -193,7 +193,7 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon method GetName (cpp:19-22).
+   * Carbon method GetName, EveSpaceObjectChild's (EveSpaceObjectChild.cpp:12-15).
    *
    * @returns {string} The container name.
    * @implemented
@@ -204,7 +204,7 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon method SetName (cpp:24-27).
+   * Carbon method SetName, EveSpaceObjectChild's (EveSpaceObjectChild.cpp:17-20).
    *
    * @param {string} name The new name; null or undefined stores an empty string.
    * @implemented
@@ -451,7 +451,7 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildProceduralContainer::UpdateVisibility (cpp:38-49): gate on
+   * Carbon EveChildProceduralContainer::UpdateVisibility (cpp:29-40): gate on
    * display, then forward the unchanged parent transform/LOD to the selected
    * child.
    *
@@ -472,7 +472,7 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildProceduralContainer::GetRenderables (cpp:51-57).
+   * Carbon EveChildProceduralContainer::GetRenderables (cpp:42-48).
    *
    * @param {Array} out Receives the selected child's renderables while displayed.
    * @returns {Array} The same out array.
@@ -489,7 +489,7 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildProceduralContainer::GetBoundingSphere (cpp:59-69): the
+   * Carbon EveChildProceduralContainer::GetBoundingSphere (cpp:50-60): the
    * selected child's sphere or nothing. The child sphere is a per-call local
    * rather than module scratch because procedural containers nest through
    * their selected children; this is a bounds query, not the per-frame hot
@@ -513,7 +513,7 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon GetLocalToWorldTransform( Matrix& ) (EveChildProceduralContainer.cpp:181-184): copies the world transform into out, and returns out.
+   * Carbon GetLocalToWorldTransform( Matrix& ) (EveChildProceduralContainer.cpp:174-177): copies the world transform into out, and returns out.
    *
    * @implemented
    * @param {mat4} out - receives the transform
@@ -526,7 +526,7 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildProceduralContainer::ChangeLOD (cpp:186-192).
+   * Carbon EveChildProceduralContainer::ChangeLOD (cpp:179-185).
    *
    * @param {number} lod The owner's new LOD, passed to the selected child.
    * @implemented
@@ -552,7 +552,7 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildProceduralContainer::StopCurveSet (cpp:218-224).
+   * Carbon EveChildProceduralContainer::StopCurveSet (cpp:211-217).
    *
    * @param {string} name Name of the curve sets to stop.
    * @implemented
@@ -565,7 +565,7 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildProceduralContainer::UpdateCurveSet (cpp:226-232).
+   * Carbon EveChildProceduralContainer::UpdateCurveSet (cpp:219-225).
    *
    * @param {string} name Name of the curve sets to sample.
    * @param {number} time The time to sample at.
@@ -579,7 +579,7 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildProceduralContainer::GetCurveSetDuration (cpp:234-244).
+   * Carbon EveChildProceduralContainer::GetCurveSetDuration (cpp:227-237).
    *
    * @param {string} name Name of the curve sets to measure.
    * @returns {number} The selected child's duration, at least 0; 0 when it owns no curve sets.
@@ -593,7 +593,7 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildProceduralContainer::GetRangeDuration (cpp:246-256).
+   * Carbon EveChildProceduralContainer::GetRangeDuration (cpp:239-249).
    *
    * @param {string} name Name of the curve sets to measure.
    * @param {string} rangeName Name of the range to measure.
@@ -608,7 +608,7 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildProceduralContainer::PlayAllCurveSets (cpp:202-208).
+   * Carbon EveChildProceduralContainer::PlayAllCurveSets (cpp:195-201).
    *
    * @implemented
    * @carbon
@@ -620,7 +620,7 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildProceduralContainer::StopAllCurveSets (cpp:210-216).
+   * Carbon EveChildProceduralContainer::StopAllCurveSets (cpp:203-209).
    *
    * @implemented
    * @carbon
@@ -649,7 +649,7 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildProceduralContainer::FindSoundEmitter (cpp:287-298): the
+   * Carbon EveChildProceduralContainer::FindSoundEmitter (cpp:280-291): the
    * selected child through Carbon's ITr2SoundEmitterOwner dynamic_cast.
    *
    * @param {string} name The emitter name to find.
@@ -665,7 +665,7 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
 
   /**
    * Carbon EveChildProceduralContainer::AddTransformModifier
-   * (cpp:300-303).
+   * (cpp:293-296).
    *
    * @param {object} modifier The transform modifier to append.
    * @implemented
@@ -677,7 +677,7 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildProceduralContainer::SetShaderOption (cpp:305-311).
+   * Carbon EveChildProceduralContainer::SetShaderOption (cpp:298-304).
    *
    * @param {string} name Shader option name, passed to the selected child.
    * @param {string} value Shader option value.
@@ -690,7 +690,7 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildProceduralContainer::SetInheritProperties (cpp:346-356):
+   * Carbon EveChildProceduralContainer::SetInheritProperties (cpp:339-349):
    * the IEveInheritPropertiesOwner BlueCast is the instanceof gate.
    *
    * @param {object} colorSet The color set, passed to the selected child when it inherits properties.

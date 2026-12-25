@@ -380,7 +380,7 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
 
   /**
    * Provides the Carbon default no-op geometry collection
-   * (EveSpaceObjectChild.h:284-291): records land in `out` as
+   * (EveSpaceObjectChild.h:288-295): records land in `out` as
    * {geometry, childToObject, areaStart, areaCount} and their areas in the
    * shared `areaPool`.
    *

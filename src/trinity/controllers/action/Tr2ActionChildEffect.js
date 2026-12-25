@@ -44,12 +44,12 @@ function CastTo(value, className)
 })
 export class Tr2ActionChildEffect extends ITr2ControllerAction
 {
-  /** s_requestedPaths (Tr2ActionChildEffect.cpp:27): every path any action has asked for, so each is fetched once. @carbon */
+  /** s_requestedPaths (Tr2ActionChildEffect.cpp:25): every path any action has asked for, so each is fetched once. @carbon */
   static _requestedPaths = new Set();
 
   /**
    * Opens a file, which brings it from the remote.
-   * Carbon: PrefetchResFile (trinity/trinity/Controllers/Actions/Tr2ActionChildEffect.cpp:16-25).
+   * Carbon: PrefetchResFile (trinity/trinity/Controllers/Actions/Tr2ActionChildEffect.cpp:15-23).
    *
    * @adapted the file systems are read through BePaths, as Carbon's ResFile does; the read is asynchronous.
    * @param {string} path The file.
