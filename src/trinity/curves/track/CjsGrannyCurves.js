@@ -28,7 +28,9 @@ const SAMPLE_CURVE = { keyframed: false };
  * What an animation derives from one clip on one rig (CjsGrannyCurves.getRigEntry), shared by every animation on it.
  *
  * @typedef {object} CjsGrannyRigEntry
- * @property {boolean} still Whether every compiled curve the clip writes on the rig is constant (Tr2GrannyAnimation._getGrannyChannels).
+ * @property {?Array<object>} channels The clip's curves by bone on the rig (Tr2GrannyAnimation._getGrannyRigEntry,
+ *   _getCmfChannels); null until made.
+ * @property {boolean} still Whether every compiled curve the clip writes on the rig is constant (Tr2GrannyAnimation._getGrannyRigEntry).
  */
 
 // Each decoded file's record, by the file: the one object every source of clips has (a TriGrannyRes's read, a geometry
@@ -402,7 +404,7 @@ export class CjsGrannyCurves
     let byRig = record.rigs.get(animation);
     if (byRig === undefined) record.rigs.set(animation, byRig = new WeakMap()); // alloc: once per clip.
     let entry = byRig.get(model);
-    if (entry === undefined) byRig.set(model, entry = { still: false }); // alloc: once per clip and rig.
+    if (entry === undefined) byRig.set(model, entry = { channels: null, still: false }); // alloc: once per clip and rig.
     return entry;
   }
 

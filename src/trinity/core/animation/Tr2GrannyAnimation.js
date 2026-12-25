@@ -271,6 +271,10 @@ export class Tr2GrannyAnimation extends IInitialize
    */
   _baseLayer = createLayer("", 1, 1);
 
+  /**
+   * Ours: per clip on this rig, what its samples read, until the rig is rebuilt: a gr2 clip's view, the shared channels
+   * and this player's knot cursors (_getGrannyChannels); a CMF clip's shared channels (_getCmfChannels).
+   */
   _curveCache = new WeakMap();
 
   _initialized = false;
@@ -1442,9 +1446,7 @@ export class Tr2GrannyAnimation extends IInitialize
     if (head === undefined || !Tr2GrannyAnimationLayer._IsActive(head, this.IsUsingCMF())) return NO_ACTIVE_REQUEST;
     if (this._runtimeModel.cmf) return null;
 
-    this._getGrannyChannels(head.animation);
-    const entry = CjsGrannyCurves.getRigEntry(CjsGrannyCurves.getClipRecord(head.animation), head.animation, this._runtimeModel.model);
-    return entry.still ? head : null;
+    return this._getGrannyRigEntry(head.animation).still ? head : null;
   }
 
   /**
@@ -3046,41 +3048,39 @@ export class Tr2GrannyAnimation extends IInitialize
     }
 
     const duration = this._getAnimationDuration(animation);
-    const channels = this._getGrannyChannels(animation);
+    const view = this._getGrannyChannels(animation), channels = view.channels, cursors = view.cursors;
     for (let index = 0; index < channels.length; index++)
     {
       const curves = channels[index];
       const bone = pose[curves.boneIndex];
-      if (curves.position) CjsGrannyCurves.sampleCompiledCurve(bone.position, curves.position, localTime, duration, curves.cursors, 0);
+      const slot = index * 3;
+      if (curves.position) CjsGrannyCurves.sampleCompiledCurve(bone.position, curves.position, localTime, duration, cursors, slot);
       if (curves.orientation)
       {
-        CjsGrannyCurves.sampleCompiledCurve(bone.orientation, curves.orientation, localTime, duration, curves.cursors, 1);
+        CjsGrannyCurves.sampleCompiledCurve(bone.orientation, curves.orientation, localTime, duration, cursors, slot + 1);
         if (curves.orientation.constant === null) quat.normalize(bone.orientation, bone.orientation);
       }
-      if (curves.scaleShear) CjsGrannyCurves.sampleCompiledCurve(bone.scaleShear, curves.scaleShear, localTime, duration, curves.cursors, 2);
+      if (curves.scaleShear) CjsGrannyCurves.sampleCompiledCurve(bone.scaleShear, curves.scaleShear, localTime, duration, cursors, slot + 2);
     }
   }
 
   /**
-   * Resolves a gr2 animation's transform tracks to the rig once: one record per track of the model's track group
-   * (else of every group), in track order, `{ boneIndex, position, orientation, scaleShear, cursors }` with each
-   * compiled curve (`CjsGrannyCurves.getCompiledTrack`, kept on the clip's file record for every player) or null, and
-   * this player's three knot cursors; a track naming no bone is left out. Cached per clip until the rig is rebuilt, as
+   * Resolves a gr2 animation's transform tracks to a rig, once for every animation on it: one record per track of the
+   * model's track group (else of every group), in track order, `{ boneIndex, position, orientation, scaleShear }` with
+   * each compiled curve (`CjsGrannyCurves.getCompiledTrack`) or null; a track naming no bone is left out. The channels,
+   * and whether every curve they hold is constant, go on the clip's rig entry (`CjsGrannyCurves.getRigEntry`), as
    * Carbon's player resolves its curves to bone indices when it is made (mesh/src/cmf/animation.cpp:545-583).
    *
-   * Ours: the tracks compile at their file's curve tolerance, and whether every curve the clip writes is constant goes
-   * on the clip's rig entry (`CjsGrannyCurves.getRigEntry`).
-   *
    * @param {object} animation A decoded gr2 animation.
-   * @returns {Array<object>} The clip's bone channels.
+   * @returns {import("../../curves/track/CjsGrannyCurves.js").CjsGrannyRigEntry} The clip's entry on this rig.
    */
-  _getGrannyChannels(animation)
+  _getGrannyRigEntry(animation)
   {
-    let channels = this._curveCache.get(animation);
-    if (!channels)
+    const record = CjsGrannyCurves.getClipRecord(animation);
+    const entry = CjsGrannyCurves.getRigEntry(record, animation, this._runtimeModel.model);
+    if (entry.channels === null)
     {
-      channels = []; // alloc: once per clip and rig.
-      const record = CjsGrannyCurves.getClipRecord(animation);
+      const channels = []; // alloc: once per clip and rig.
       let still = true;
       const trackGroups = CjsGrannyCurves.getTrackGroups(animation);
       const modelName = getName(this._runtimeModel.model);
@@ -3095,29 +3095,54 @@ export class Tr2GrannyAnimation extends IInitialize
 
           const curves = CjsGrannyCurves.getCompiledTrack(record, track);
           still = still && isConstantCurve(curves.position) && isConstantCurve(curves.orientation) && isConstantCurve(curves.scaleShear);
-          channels.push({ boneIndex, position: curves.position, orientation: curves.orientation, scaleShear: curves.scaleShear, cursors: new Int32Array(3) });
+          channels.push({ boneIndex, position: curves.position, orientation: curves.orientation, scaleShear: curves.scaleShear });
         }
       }
-      this._curveCache.set(animation, channels);
-      CjsGrannyCurves.getRigEntry(record, animation, this._runtimeModel.model).still = still;
+      entry.channels = channels;
+      entry.still = still;
     }
-    return channels;
+    return entry;
   }
 
   /**
-   * Resolves a CMF animation's bone curves to the rig: one record per animated bone,
-   * `{ boneIndex, position?, orientation?, scaleShear? }`, in first-channel order, each curve decoded once on the clip's
-   * file record (`CjsGrannyCurves.getDecodedCurve`).
+   * Ours: this player's view of a gr2 clip on its rig, cached per clip until the rig is rebuilt: the clip's channels,
+   * shared through its rig entry (_getGrannyRigEntry), and this player's knot cursors, three a channel, from which a
+   * keyed curve resumes its knot search (CjsGrannyCurves.sampleCompiledCurve).
+   *
+   * @param {object} animation A decoded gr2 animation.
+   * @returns {{ channels: Array<object>, cursors: Int32Array }} The view.
+   */
+  _getGrannyChannels(animation)
+  {
+    let view = this._curveCache.get(animation);
+    if (view === undefined)
+    {
+      const channels = this._getGrannyRigEntry(animation).channels;
+      view = { channels, cursors: new Int32Array(channels.length * 3) }; // alloc: once per clip and rig.
+      this._curveCache.set(animation, view);
+    }
+    return view;
+  }
+
+  /**
+   * Resolves a CMF animation's bone curves to a rig, once for every animation on it, kept on the clip's rig entry
+   * (`CjsGrannyCurves.getRigEntry`): one record per animated bone, `{ boneIndex, position?, orientation?, scaleShear? }`,
+   * in first-channel order, each curve decoded once on the clip's file record (`CjsGrannyCurves.getDecodedCurve`).
+   * Cached per clip in this player until the rig is rebuilt.
    *
    * @param {object} animation The CMF animation.
-   * @returns {Array<object>} The per-bone curve records, cached per animation.
+   * @returns {Array<object>} The per-bone curve records, shared.
    */
   _getCmfChannels(animation)
   {
     let channels = this._curveCache.get(animation);
-    if (!channels)
+    if (channels !== undefined) return channels;
+
+    const record = CjsGrannyCurves.getClipRecord(animation);
+    const entry = CjsGrannyCurves.getRigEntry(record, animation, this._runtimeModel.model);
+    if (entry.channels === null)
     {
-      const byBone = new Map(), record = CjsGrannyCurves.getClipRecord(animation);
+      const byBone = new Map();
       for (const channel of animation.channels)
       {
         const slot = CMF_CHANNEL_SLOTS[channel.targetType];
@@ -3129,9 +3154,10 @@ export class Tr2GrannyAnimation extends IInitialize
         if (!byBone.has(boneIndex)) byBone.set(boneIndex, { boneIndex });
         byBone.get(boneIndex)[slot] = CjsGrannyCurves.getDecodedCurve(record, animation.curves[channel.curveIndex], true);
       }
-      channels = Array.from(byBone.values());
-      this._curveCache.set(animation, channels);
+      entry.channels = Array.from(byBone.values());
     }
+    channels = entry.channels;
+    this._curveCache.set(animation, channels);
     return channels;
   }
 

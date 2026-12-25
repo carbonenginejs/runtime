@@ -279,7 +279,7 @@ test("a file's record compiles each of its tracks once, at the tolerance its res
   assert.deepEqual(Array.from(compiled.position.constant), [ 0, 3, 0 ], "held at the file's tolerance");
 });
 
-test("animations on one file share its compiled tracks and a clip's stillness on a rig", t =>
+test("animations on one file share a clip's channel map and stillness on a rig; each keeps its own knot cursors", t =>
 {
   const data = rig();
   const make = () =>
@@ -295,6 +295,7 @@ test("animations on one file share its compiled tracks and a clip's stillness on
   const first = make(), second = make();
   const clip = data.animations[0];
 
-  assert.equal(second._getGrannyChannels(clip)[0].position, first._getGrannyChannels(clip)[0].position, "one compiled curve for both");
+  assert.equal(second._getGrannyChannels(clip).channels, first._getGrannyChannels(clip).channels, "one channel map for both");
+  assert.notEqual(second._getGrannyChannels(clip).cursors, first._getGrannyChannels(clip).cursors, "each its own cursors");
   assert.equal(CjsGrannyCurves.getRigEntry(CjsGrannyCurves.getClipRecord(clip), clip, data.models[0]).still, true, "Hold holds still on this rig");
 });

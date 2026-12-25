@@ -106,11 +106,11 @@ test("compileTrack stores constants as float32 and normalizes a constant orienta
   assert.equal(CjsGrannyCurves.compileTrack(tracks()[3]).position.keyed, false, "a keyframed curve keeps the generic sample");
 });
 
-/** Samples tracks through Tr2GrannyAnimation._sampleAtLocalTime itself, on a stand-in that holds the compiled channels. */
-function sampleThroughAnimation(trackList, time, channels)
+/** Samples tracks through Tr2GrannyAnimation._sampleAtLocalTime itself, on a stand-in that holds the compiled channels and cursors. */
+function sampleThroughAnimation(trackList, time, view)
 {
   const pose = trackList.map(() => bone());
-  const player = { _runtimeModel: { cmf: null }, _getAnimationDuration: () => DURATION, _getGrannyChannels: () => channels };
+  const player = { _runtimeModel: { cmf: null }, _getAnimationDuration: () => DURATION, _getGrannyChannels: () => view };
   Tr2GrannyAnimation.prototype._sampleAtLocalTime.call(player, pose, null, time);
   return pose;
 }
@@ -118,10 +118,10 @@ function sampleThroughAnimation(trackList, time, channels)
 test("_sampleAtLocalTime writes what the per-curve sampler does, renormalizing keyed orientations only", () =>
 {
   const list = tracks();
-  const channels = list.map((track, boneIndex) => ({ boneIndex, ...CjsGrannyCurves.compileTrack(track), cursors: new Int32Array(3) }));
+  const view = { channels: list.map((track, boneIndex) => ({ boneIndex, ...CjsGrannyCurves.compileTrack(track) })), cursors: new Int32Array(list.length * 3) };
   for (const time of [ 0, 0.37, 1.11, 2.9, 3.99, 0.05 ])
   {
-    const pose = sampleThroughAnimation(list, time, channels);
+    const pose = sampleThroughAnimation(list, time, view);
     list.forEach((track, i) =>
     {
       const expected = bone();
@@ -139,12 +139,12 @@ test("times before the first knot, past the last, and on duplicate knots sample 
   const knots = [ 0.5, 0.5, 1, 2, 2, 3.5 ].map(Math.fround);
   const keyed = (dimension, degree) => ({ format: 1, degree, knots, controls: Array.from({ length: knots.length * dimension }, () => Math.fround(rand() * 2)), dimension });
   const list = [ { position: keyed(3, 1), orientation: keyed(4, 2), scaleShear: keyed(9, 0) } ];
-  const channels = list.map((track, boneIndex) => ({ boneIndex, ...CjsGrannyCurves.compileTrack(track), cursors: new Int32Array(3) }));
+  const view = { channels: list.map((track, boneIndex) => ({ boneIndex, ...CjsGrannyCurves.compileTrack(track) })), cursors: new Int32Array(list.length * 3) };
   for (const time of [ 0, 0.25, 0.5, 0.75, 1, 1.5, 2, 2.5, 3.5, 3.75, 3.999, 0.1 ])
   {
     const expected = bone();
     reference(expected, list[0], time);
-    const pose = sampleThroughAnimation(list, time, channels);
+    const pose = sampleThroughAnimation(list, time, view);
     for (const key of [ "position", "orientation", "scaleShear" ])
       for (let k = 0; k < expected[key].length; k++)
         assert.ok(Object.is(expected[key][k], pose[0][key][k]), `${key}[${k}] at ${time}: ${expected[key][k]} != ${pose[0][key][k]}`);
