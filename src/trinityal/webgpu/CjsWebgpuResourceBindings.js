@@ -96,7 +96,7 @@ function BindingSpace(binding)
 function CreateProgramEntries(bindings, map)
 {
   const count = bindings.length;
-  const uniform = new Uint8Array(count), spaces = new Uint8Array(count), slots = new Int32Array(count * 3).fill(-1);
+  const uniform = new Uint8Array(count), spaces = new Uint8Array(count), slots = new Int32Array(count * 3).fill(-1); // alloc: once per program
   const entries = new Array(count).fill(null), records = new Array(count).fill(null);
   for (let i = 0; i < count; ++i)
   {
