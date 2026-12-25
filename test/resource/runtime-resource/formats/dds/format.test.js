@@ -742,3 +742,22 @@ test("refuses an uncompressed format s_ddsFormats does not list, as MakePixelFor
     assert.equal(CjsDdsFormat.isSaveSupported(bitmap).code, ImageIOResult.Code.SAVE_NOT_SUPPORTED);
     assert.equal(CjsDdsFormat.save(bitmap).result.code, ImageIOResult.Code.SAVE_NOT_SUPPORTED);
 });
+
+test("R16_UNORM saves as the standard L16 header and reads back (Carbon known defect CE-493, fixed)", () =>
+{
+    // Tr2DdsHandler.cpp:210 writes L16 with red mask 0xff and DDS_RGB, and its reader refuses L16 (:387-424).
+    const bitmap = new HostBitmap();
+    assert.equal(bitmap.Create(8, 4, 1, PixelFormat.PIXEL_FORMAT_R16_UNORM), true);
+    const pixels = bitmap.GetRawData();
+    for (let i = 0; i < pixels.length; i++) pixels[i] = (i * 29 + 3) & 0xff;
+
+    const { result, bytes } = CjsDdsFormat.save(bitmap);
+    assert.equal(result.IsOk(), true);
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    assert.deepEqual([ 80, 84, 88, 92, 96, 100, 104 ].map(offset => view.getUint32(offset, true)), [ 0x20000, 0, 16, 0xffff, 0, 0, 0 ]);
+    assert.equal(view.getUint32(20, true), 16, "the row pitch, 16 bits times 8 pixels");
+
+    const restored = CjsDdsFormat.read(bytes, { emit: "bitmap" });
+    assert.equal(restored.description.format, PixelFormat.PIXEL_FORMAT_R16_UNORM);
+    assert.deepEqual(restored.data, bitmap.GetRawData());
+});

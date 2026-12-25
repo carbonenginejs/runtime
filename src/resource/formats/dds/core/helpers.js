@@ -1279,6 +1279,9 @@ function getDdsPixelFormat(format)
     {
         if (format.rgbBitCount === 8 && !(format.pfFlags & DDS_ALPHAPIXELS)) return "l8unorm";
         if (format.rgbBitCount === 16 && (format.pfFlags & DDS_ALPHAPIXELS)) return "l8a8unorm";
+        // Fix (Tr2DdsHandler.cpp:210, :549-559, :387-424; Carbon known defect CE-493). Carbon's reader refuses L16;
+        // ours reads the standard L16 header as R16_UNORM.
+        if (format.rgbBitCount === 16 && format.rBitMask === 0xffff) return "r16unorm";
     }
     // D3DFMT_A8: alpha only.
     if ((format.pfFlags & DDS_ALPHA) && format.rgbBitCount === 8) return "a8unorm";

@@ -6,7 +6,7 @@ import { TextureType as T } from "../../../consts/textureType.js";
 import { CjsByteWriter } from "../../../format/CjsByteWriter.js";
 import { getRawDataSize } from "../../../codecs/bcn/carbon/dxtCompression.js";
 import { saveCcpMetadata } from "./ccpMetadata.js";
-import { DDSFMT_L8, s_ddsFormats } from "./ddsFormats.js";
+import { DDSFMT_L8, DDSFMT_L16, s_ddsFormats } from "./ddsFormats.js";
 
 // DDS_PIXELFORMAT flags (Tr2DdsHandler.cpp:15-19).
 const DDS_FOURCC = 0x4;
@@ -126,7 +126,9 @@ export function writeDds(packet)
     {
         // MakePixelFormat's uncompressed flags, bit count, masks and fourCC (Tr2DdsHandler.cpp:541-567); the DX10
         // header adds DDS_FOURCC and replaces the fourCC (:742-743).
-        const pfFlags = descriptor.fourCC !== 0 ? DDS_FOURCC : descriptor.format === DDSFMT_L8 ? DDS_LUMINANCE
+        // Fix (Tr2DdsHandler.cpp:210, :549-559, :387-424; Carbon known defect CE-493). Carbon flags only L8 as luminance,
+        // so its L16 row is written DDS_RGB; L16 takes DDS_LUMINANCE here, the standard L16 header.
+        const pfFlags = descriptor.fourCC !== 0 ? DDS_FOURCC : descriptor.format === DDSFMT_L8 || descriptor.format === DDSFMT_L16 ? DDS_LUMINANCE
             : descriptor.amask !== 0 ? DDS_RGBA : DDS_RGB;
         writer.u32(dx10 ? pfFlags | DDS_FOURCC : pfFlags);
         writer.u32(dx10 ? fourCC("DX10") : descriptor.fourCC);

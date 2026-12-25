@@ -88,7 +88,9 @@ export const s_ddsFormats = [
     row(DDSFMT_A2R10G10B10, 32, 0x3FF00000, 0xFFC00, 0x3FF, 0xC0000000, 0, P.PIXEL_FORMAT_UNKNOWN),
 
     row(DDSFMT_L8, 8, 0xff, 0, 0, 0, 0, P.PIXEL_FORMAT_R8_UNORM),
-    row(DDSFMT_L16, 16, 0xff, 0, 0, 0, 0, P.PIXEL_FORMAT_R16_UNORM),
+    // Fix (Tr2DdsHandler.cpp:210, :549-559, :387-424; Carbon known defect CE-493). Carbon writes R16_UNORM as its L16 row
+    // with red mask 0xff and its reader refuses L16. We write red mask 0xffff, the standard L16 header.
+    row(DDSFMT_L16, 16, 0xffff, 0, 0, 0, 0, P.PIXEL_FORMAT_R16_UNORM),
 
     row(DDSFMT_P8, 8, 0, 0, 0, 0, 0, P.PIXEL_FORMAT_UNKNOWN),
     row(DDSFMT_A8L8, 16, 0xff, 0, 0, 0xff00, 0, P.PIXEL_FORMAT_R8G8_UNORM),
