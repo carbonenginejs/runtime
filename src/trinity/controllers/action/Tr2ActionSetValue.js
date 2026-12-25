@@ -4,7 +4,7 @@
 import { exposure as be } from "#be";
 import { IsMatch } from "#blue";
 import { INotify } from "#exposure/interfaces/INotify";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { CjsControllerExpressionProgram } from "../expression/CjsControllerExpressionProgram.js";
 import { ITr2ControllerAction } from "./ITr2ControllerAction.js";
 import { CjsControllerExpressionEvaluateError } from "../expression/CjsControllerExpressionEvaluateError.js";
@@ -65,6 +65,9 @@ export class Tr2ActionSetValue extends ITr2ControllerAction
 
 
   @type.string
+  @meta.ui({
+    widget: "expression"
+  })
   value = "";
 
   /** m_delayBinding: delays a nonempty path binding until Start. */

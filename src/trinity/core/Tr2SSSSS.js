@@ -36,7 +36,7 @@
 // policies, either expressed or implied, of the copyright holders.
 import { IRoot } from "#exposure/IRoot";
 import { exposure as be } from "#be";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { vec2 } from "#math/vec2";
 import { vec4 } from "#math/vec4";
 import { PixelFormat, Tr2GpuUsage } from "#consts/render-context";
@@ -83,6 +83,9 @@ export class Tr2SSSSS extends IRoot
 
   /** m_enabled (bool) [READWRITE] */
   @type.boolean
+  @meta.ui({
+    group: "Settings"
+  })
   enabled = true;
 
   /** m_hasSSSSSInScene (bool) [READ]: whether this frame's opaque batches hold an SSSSS technique. */
@@ -91,10 +94,16 @@ export class Tr2SSSSS extends IRoot
 
   /** m_subSurfaceFrontScatterColor (Color) [READWRITE, PERSIST]: the scene's front scatter colour, the kernel's strength per channel. */
   @type.color
+  @meta.ui({
+    group: "Settings"
+  })
   subSurfaceFrontScatterColor = vec4.fromValues(1, 1, 1, 1);
 
   /** m_subSurfaceScatteringWidth (float) [READWRITE]: the blur's sample radius. */
   @type.float32
+  @meta.ui({
+    group: "Settings"
+  })
   subSurfaceScatteringWidth = 0.1277;
 
   /**

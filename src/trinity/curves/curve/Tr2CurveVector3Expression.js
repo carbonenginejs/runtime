@@ -4,7 +4,7 @@ import { random as carbonRandom } from "#math/random";
 // Source: trinity/trinity/Curves/Tr2CurveVector3Expression.cpp
 // Source: trinity/trinity/Curves/Tr2CurveVector3Expression_Blue.cpp
 import { ITriColorFunction, ITriVectorFunction, ITriFunction, IInitialize, BlueList, ITriScalarFunction } from "#blue";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { vec3 } from "#math/vec3";
 import { CjsControllerExpressionProgram } from "../../controllers/expression/CjsControllerExpressionProgram.js";
 import { TriPerlinCurve } from "./TriPerlinCurve.js";
@@ -53,6 +53,12 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
 
   /** Native PERSISTONLY expression storage; readers bypass the live setter. */
   @type.expression
+  @meta.ui({
+    widget: "expression"
+  })
+  @meta.ui({
+    widget: "expression"
+  })
   _expressionX = "";
 
   /**
@@ -78,6 +84,9 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
 
   /** Native PERSISTONLY expression storage; readers bypass the live setter. */
   @type.expression
+  @meta.ui({
+    widget: "expression"
+  })
   _expressionY = "";
 
   /**

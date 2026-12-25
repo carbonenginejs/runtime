@@ -2,7 +2,7 @@
 import { exposure as be } from "#be";
 // Hand-owned since 2026-07-18 (behavior port); the generator skips this file.
 // Verify against audio/AudEmitter.json.
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { ITr2DebugRenderable } from "../../../blue/interfaces/ITr2DebugRenderable.js";
 import { IBlueEventListener, IBluePlacementObserver } from "#blue";
 import { quat } from "#math/quat";
@@ -86,6 +86,9 @@ export class AudEmitter extends AudGameObjResource
 
 
   @type.quat
+  @meta.ui({
+    group: "Audio Placement"
+  })
   rotation = quat.create();
 
   /**
@@ -94,6 +97,9 @@ export class AudEmitter extends AudGameObjResource
    * @returns {Float32Array} The effective front, held by this emitter.
    */
   @type.vec3
+  @meta.ui({
+    hidden: true
+  })
   get front()
   {
     return this.GetFront();
@@ -105,6 +111,9 @@ export class AudEmitter extends AudGameObjResource
    * @returns {Float32Array} The effective top, held by this emitter.
    */
   @type.vec3
+  @meta.ui({
+    hidden: true
+  })
   get top()
   {
     return this.GetTop();
@@ -112,26 +121,44 @@ export class AudEmitter extends AudGameObjResource
 
   /** m_normalizeAttenuationScaling (bool) [READWRITE, PERSIST] */
   @type.boolean
+  @meta.ui({
+    group: "Attenuation Normalization"
+  })
   normalizeAttenuationScaling = false;
 
   /** m_visualizationRadius (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Debugging"
+  })
   visualizationRadius = 0;
 
   /** m_maxNormalizedValue (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Attenuation Normalization"
+  })
   maxNormalizedValue = 9000;
 
   /** m_maxNormalizedScalingFactor (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Attenuation Normalization"
+  })
   maxNormalizedScalingFactor = 3.5;
 
   /** m_minNormalizedValue (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Attenuation Normalization"
+  })
   minNormalizedValue = 30;
 
   /** m_minNormalizedScalingFactor (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Attenuation Normalization"
+  })
   minNormalizedScalingFactor = 0.4;
 
   /**

@@ -2,7 +2,7 @@
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionAnimateCurveSet.cpp
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionAnimateCurveSet_Blue.cpp
 import { exposure as be } from "#be";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { IsMatch, blue, INotify } from "#blue";
 import { CjsControllerExpressionEvaluateError } from "../expression/CjsControllerExpressionEvaluateError.js";
 import { CjsControllerExpressionProgram } from "../expression/CjsControllerExpressionProgram.js";
@@ -35,6 +35,9 @@ export class Tr2ActionAnimateCurveSet extends ITr2ControllerAction
 
 
   @type.string
+  @meta.ui({
+    widget: "expression"
+  })
   value = "StateTime()";
 
   /** m_curveSet: the curve set whose playhead this action drives. */

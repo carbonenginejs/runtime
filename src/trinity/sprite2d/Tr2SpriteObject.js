@@ -1,7 +1,7 @@
 // Source: trinity/trinity/Sprite2d/Tr2SpriteObject.h
 // Source: trinity/trinity/Sprite2d/Tr2SpriteObject.cpp
 import { exposure as be } from "#be";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { Tr2SpriteObjectBase } from "./Tr2SpriteObjectBase.js";
 import { color } from "#math/color";
 import { vec2 } from "#math/vec2";
@@ -91,6 +91,9 @@ export class Tr2SpriteObject extends Tr2SpriteObjectBase
 
   /** m_shadowOffset (Vector2) [READWRITE, NOTIFY] */
   @type.vec2
+  @meta.ui({
+    group: "Shadow"
+  })
   shadowOffset = vec2.create();
 
   /** m_outlineColor (Color) [READWRITE, NOTIFY] */
@@ -103,6 +106,9 @@ export class Tr2SpriteObject extends Tr2SpriteObjectBase
 
   /** m_shadowColor (Color) [READWRITE, NOTIFY] */
   @type.color
+  @meta.ui({
+    group: "Shadow"
+  })
   shadowColor = color.createLinear();
 
   static Tr2SpriteObjectBlendMode = Tr2SpriteObjectBlendMode;

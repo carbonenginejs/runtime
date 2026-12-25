@@ -7,7 +7,7 @@ import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
 import { mat4 } from "#math/mat4";
 import { box3 } from "#math/box3";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { ITr2DebugRenderer2 } from "../../../blue/interfaces/ITr2DebugRenderer2.js";
 import { Tr2DebugColor } from "../../../blue/interfaces/Tr2DebugColor.js";
 import { Tr2DebugObjectReference } from "../../../blue/interfaces/Tr2DebugObjectReference.js";
@@ -77,6 +77,9 @@ export class Tr2InstancedMesh extends Tr2Mesh
   /** Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Tr2InstancedMesh_Blue.cpp:39); chooser BoundsMethodChooser (trinity/trinity/Tr2InstancedMesh_Blue.cpp:13). */
   @type.int32
   @type.enum("trinity.Tr2InstancedMesh.BoundsMethod")
+  @meta.ui({
+    group: "Bounds"
+  })
   boundsMethod = 0;
 
   /** Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Tr2InstancedMesh_Blue.cpp:31); chooser TriGR2Chooser (trinity/trinity/TriConstants.cpp:87). */
@@ -85,14 +88,23 @@ export class Tr2InstancedMesh extends Tr2Mesh
 
   /** m_maxBounds (Vector3) [READWRITE, PERSIST] */
   @type.vec3
+  @meta.ui({
+    group: "Bounds"
+  })
   maxBounds = vec3.create();
 
   /** m_maxInstanceSize (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Bounds"
+  })
   maxInstanceSize = 0;
 
   /** m_minBounds (Vector3) [READWRITE, PERSIST] */
   @type.vec3
+  @meta.ui({
+    group: "Bounds"
+  })
   minBounds = vec3.create();
 
   /**

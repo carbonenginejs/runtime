@@ -3324,6 +3324,12 @@ export class TriGeometryRes extends BlueAsyncRes
 meta.decorateField(TriGeometryRes, "forceLod", type.boolean);
 meta.decorateField(TriGeometryRes, "forcedLodIndex", type.int32);
 meta.decorateField(TriGeometryRes, "name", type.string);
+meta.decorateField(TriGeometryRes, "forcedLodIndex", meta.ui({
+  group: "Debug"
+}));
+meta.decorateField(TriGeometryRes, "forceLod", meta.ui({
+  group: "Debug"
+}));
 be.define({
   name: "TriGeometryRes",
   chainTo: BlueAsyncRes,

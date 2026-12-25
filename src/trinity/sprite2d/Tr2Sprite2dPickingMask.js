@@ -6,7 +6,7 @@ import { IRoot } from "#exposure/IRoot";
 //   maskPath property pair)
 // Hand-maintained from Carbon source, promoted out of generated intake
 // 2026-09-06.
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { blue } from "#blue";
 import { PixelFormat } from "#consts/render-context";
 
@@ -56,6 +56,10 @@ export class Tr2Sprite2dPickingMask extends IRoot
    * @implemented
    */
   @type.wstring
+  @meta.ui({
+    widget: "filepath",
+    fileFilter: "texture"
+  })
   get maskPath()
   {
     return this.GetMaskPath();

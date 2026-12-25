@@ -4,7 +4,7 @@
 import { exposure as be } from "#be";
 import { IsMatch, blue, INotify, IInitialize, BlueClasses } from "#blue";
 import * as CcpLog from "#logging";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { UnlinkReason } from "./enums.js";
 import { ITr2Controller } from "./ITr2Controller/index.js";
 
@@ -37,6 +37,10 @@ export class Tr2ControllerReference extends ITr2Controller
 
 
   @type.path("object")
+  @meta.ui({
+    widget: "filepath",
+    fileFilter: "redfile"
+  })
   path = "";
 
   /** Runtime loaded controller, exposed read-only and not persisted. */

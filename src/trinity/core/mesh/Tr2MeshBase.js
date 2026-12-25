@@ -9,7 +9,7 @@ import { BlueList, IListNotify } from "#blue";
 import { vec3 } from "#math/vec3";
 import { box3 } from "#math/box3";
 import { Tr2MaterialBoundsAdjustment } from "../../utilities/Tr2MaterialBoundsAdjustment.js";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { TriGeometryRes } from "#trinity/resources/geometry";
 import { TriBatchType } from "#consts/graphics";
 import { Tr2RenderBatch, TriRenderBatchAreaBlock, TriRenderBatchAreaBlocksWithSharedMaterial } from "../batch/TriRenderBatch/index.js";
@@ -199,14 +199,23 @@ export class Tr2MeshBase extends IListNotify
 
   /** m_boundsAdjustment.maxLocalScale (float) [READ, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Bounds"
+  })
   maxVertexScale = 1;
 
   /** m_boundsAdjustment.maxLocalDisplacement (float) [READ, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Bounds"
+  })
   maxVertexDisplacement = 0;
 
   /** m_boundsAdjustment.rotatesVertices (bool) [READ, PERSIST] */
   @type.boolean
+  @meta.ui({
+    group: "Bounds"
+  })
   rotatesVertices = false;
 
   /**

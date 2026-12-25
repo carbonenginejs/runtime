@@ -3,7 +3,7 @@ import { exposure as be } from "#be";
 import { Tr2Renderer } from "./Tr2Renderer.js";
 import { INotify, IsMatch } from "#exposure/interfaces/INotify";
 //   trinity/trinity/Tr2ShadowMap.cpp
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { mat4 } from "#math/mat4";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
@@ -148,6 +148,9 @@ export class Tr2ShadowMap extends INotify
   /** Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Tr2ShadowMap_Blue.cpp:59); chooser ShadowSplitModeChooser (trinity/trinity/Tr2ShadowMap_Blue.cpp:8). */
   @type.int32
   @type.enum("trinity.Tr2ShadowMap.ShadowSplitMode")
+  @meta.ui({
+    group: "Split Info"
+  })
   shadowSplitMode = 0;
 
   /** m_denoiser (Tr2DenoiserPtr) [READWRITE] */
@@ -179,6 +182,54 @@ export class Tr2ShadowMap extends INotify
    * per row, SplitNr0 to SplitNr15 [READWRITE] (Tr2ShadowMap_Blue.cpp:67-178).
    */
   @type.float32.array(SHADOW_FRUSTUM_COUNT)
+  @meta.ui({
+    group: "Split Info"
+  })
+  @meta.ui({
+    group: "Split Info"
+  })
+  @meta.ui({
+    group: "Split Info"
+  })
+  @meta.ui({
+    group: "Split Info"
+  })
+  @meta.ui({
+    group: "Split Info"
+  })
+  @meta.ui({
+    group: "Split Info"
+  })
+  @meta.ui({
+    group: "Split Info"
+  })
+  @meta.ui({
+    group: "Split Info"
+  })
+  @meta.ui({
+    group: "Split Info"
+  })
+  @meta.ui({
+    group: "Split Info"
+  })
+  @meta.ui({
+    group: "Split Info"
+  })
+  @meta.ui({
+    group: "Split Info"
+  })
+  @meta.ui({
+    group: "Split Info"
+  })
+  @meta.ui({
+    group: "Split Info"
+  })
+  @meta.ui({
+    group: "Split Info"
+  })
+  @meta.ui({
+    group: "Split Info"
+  })
   splitValues = Array.from(STATIC_SPLITS);
 
 

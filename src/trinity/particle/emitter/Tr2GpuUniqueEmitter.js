@@ -4,7 +4,7 @@
 import { exposure as be } from "#be";
 import { mat4 } from "#math/mat4";
 import { vec3 } from "#math/vec3";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { Tr2GpuSharedEmitter } from "./Tr2GpuSharedEmitter.js";
 
 
@@ -42,11 +42,17 @@ export class Tr2GpuUniqueEmitter extends Tr2GpuSharedEmitter
 
   /** m_attractorPosition (Vector3) [READWRITE, PERSIST, NOTIFY] */
   @type.vec3
+  @meta.ui({
+    group: "Dynamics"
+  })
   attractorPosition = vec3.create();
 
 
   /** m_params.attractorStrength (float) [READWRITE, PERSIST, NOTIFY] */
   @type.float32
+  @meta.ui({
+    group: "Dynamics"
+  })
   attractorStrength = 0;
 
   /**

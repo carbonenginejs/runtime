@@ -19,7 +19,7 @@ import { INotify } from "#exposure/interfaces/INotify";
 // THE RENDER CONTEXT. Carbon reaches the main-thread context through
 // USE_MAIN_THREAD_RENDER_CONTEXT(); ours is Tr2RenderContext_GetMainThreadRenderContext().
 // Preparation takes no context, as Carbon's does; Filter takes the drawing one.
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
 import { mat4 } from "#math/mat4";
@@ -100,14 +100,23 @@ export class Tr2ReflectionProbe extends INotify
 
   /** m_backlightColor (Color) [READ] */
   @type.color
+  @meta.ui({
+    group: "Hollywood"
+  })
   backlightColor = vec4.fromValues(1, 1, 1, 1);
 
   /** m_backlightContrast (float) [READ] */
   @type.float32
+  @meta.ui({
+    group: "Hollywood"
+  })
   backlightContrast = 16;
 
   /** m_hollywoodMode (bool) [READWRITE, NOTIFY] */
   @type.boolean
+  @meta.ui({
+    group: "Hollywood"
+  })
   hollywoodMode = true;
 
   /** m_postFilterTarget (Tr2RenderTargetPtr) [READ] */

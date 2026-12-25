@@ -4,7 +4,7 @@ import { exposure as be } from "#be";
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionOverlay_Blue.cpp
 import * as CcpLog from "#logging";
 import { blue, BlueClasses } from "#blue";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { ITr2ControllerAction } from "./ITr2ControllerAction.js";
 
 
@@ -47,6 +47,10 @@ export class Tr2ActionOverlay extends ITr2ControllerAction
    * @type {string}
    */
   @type.path("object")
+  @meta.ui({
+    widget: "filepath",
+    fileFilter: "redfile"
+  })
   path = "";
 
   /**

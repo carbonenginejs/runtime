@@ -4,7 +4,7 @@ import { random as carbonRandom } from "#math/random";
 // Source: trinity/trinity/Curves/Tr2CurveEulerRotationExpression.cpp
 import { fromYawPitchRollCarbon, quat } from "#math/quat";
 import { ITriFunction, ITriQuaternionFunction, ITriScalarFunction, IInitialize, BlueList } from "#blue";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { CjsControllerExpressionProgram } from "../../controllers/expression/CjsControllerExpressionProgram.js";
 import { TriPerlinCurve } from "./TriPerlinCurve.js";
 
@@ -54,6 +54,12 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
    * @type {string}
    */
   @type.expression
+  @meta.ui({
+    widget: "expression"
+  })
+  @meta.ui({
+    widget: "expression"
+  })
   _expressionYaw = "";
 
   /**
@@ -82,6 +88,9 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
    * @type {string}
    */
   @type.expression
+  @meta.ui({
+    widget: "expression"
+  })
   _expressionPitch = "";
 
   /**

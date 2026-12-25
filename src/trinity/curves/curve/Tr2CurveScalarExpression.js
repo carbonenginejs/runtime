@@ -4,7 +4,7 @@ import { random as carbonRandom } from "#math/random";
 // Source: trinity/trinity/Curves/Tr2CurveScalarExpression.cpp
 // Source: trinity/trinity/Curves/Tr2CurveScalarExpression_Blue.cpp
 import { ITriScalarFunction, ITriFunction, IInitialize, BlueList } from "#blue";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { CjsControllerExpressionProgram } from "../../controllers/expression/CjsControllerExpressionProgram.js";
 import { TriPerlinCurve } from "./TriPerlinCurve.js";
 
@@ -52,6 +52,12 @@ export class Tr2CurveScalarExpression extends ITriScalarFunction
    * Carbon: Tr2CurveScalarExpression::m_expression (trinity/trinity/Curves/Tr2CurveScalarExpression.h:45); MAP_ATTRIBUTE (trinity/trinity/Curves/Tr2CurveScalarExpression_Blue.cpp:22).
    */
   @type.expression
+  @meta.ui({
+    widget: "expression"
+  })
+  @meta.ui({
+    widget: "expression"
+  })
   _expression = "";
 
   /**

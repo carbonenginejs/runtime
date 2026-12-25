@@ -5,7 +5,7 @@ import { INotify } from "#exposure/interfaces/INotify";
 // Source: trinity/trinity/Tr2TextureAnimation.cpp
 import { IInitialize } from "#exposure/interfaces/IInitialize";
 import * as CcpLog from "#logging";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { blue } from "#blue";
 import { BitmapDimensions } from "#imageio";
 import { GetBytesPerPixel, PixelFormat, PixelFormatFromCanonical, TextureType, Tr2GpuUsage, Tr2CpuUsage } from "#consts/render-context";
@@ -69,6 +69,9 @@ export class Tr2TextureAnimation extends IInitialize
 
   /** m_filename (std::wstring) [READWRITE, PERSIST, NOTIFY] */
   @type.wpath(".vta")
+  @meta.ui({
+    fileFilter: "Texture animations (*.vta)|*.vta"
+  })
   resPath = "";
 
   /** m_looped (bool) [READWRITE, PERSIST] */

@@ -2,7 +2,7 @@
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionAnimateValue.cpp
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionAnimateValue_Blue.cpp
 import { exposure as be } from "#be";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { IsMatch, blue } from "#blue";
 import { INotify } from "#exposure/interfaces/INotify";
 import { CjsControllerExpressionEvaluateError } from "../expression/CjsControllerExpressionEvaluateError.js";
@@ -66,6 +66,9 @@ export class Tr2ActionAnimateValue extends ITr2ControllerAction
 
 
   @type.string
+  @meta.ui({
+    widget: "expression"
+  })
   value = "Curve(StateTime())";
 
   /** m_curve: native scalar curve, without member notification. */

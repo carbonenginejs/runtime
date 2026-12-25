@@ -2,7 +2,7 @@
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionBindRTPC.cpp
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionBindRTPC_Blue.cpp
 import { exposure as be } from "#be";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { IsMatch, blue, INotify, BlueClasses } from "#blue";
 import { CjsControllerExpressionEvaluateError } from "../expression/CjsControllerExpressionEvaluateError.js";
 import { CjsControllerExpressionProgram } from "../expression/CjsControllerExpressionProgram.js";
@@ -44,6 +44,9 @@ export class Tr2ActionBindRTPC extends ITr2ControllerAction
 
 
   @type.sharedString
+  @meta.ui({
+    widget: "expression"
+  })
   value = "";
 
   /**
@@ -51,6 +54,9 @@ export class Tr2ActionBindRTPC extends ITr2ControllerAction
    * @type {string}
    */
   @type.sharedString
+  @meta.ui({
+    widget: "observer-name"
+  })
   emitter = "";
 
   /**

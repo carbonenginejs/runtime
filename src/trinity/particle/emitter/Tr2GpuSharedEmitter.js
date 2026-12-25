@@ -8,7 +8,7 @@ import { ccpHashFnv1 } from "#utils/hash";
 import { color } from "#math/color";
 import { vec3 } from "#math/vec3";
 import { IInitialize, INotify, CcpTime } from "#blue";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { ITr2GenericEmitter } from "../ITr2GenericEmitter/index.js";
 
 /** Carbon `const float MAXIMUM_FRAME_TIME = 1.f / 15.f` (Tr2GpuSharedEmitter.cpp:8): the float clamp on a frame delta. */
@@ -133,90 +133,135 @@ export class Tr2GpuSharedEmitter extends IInitialize
 
   /** m_params.minLifeTime (float) [READWRITE, PERSIST, NOTIFY] */
   @type.float32
+  @meta.ui({
+    group: "Particle"
+  })
   minLifeTime = 0;
 
 
 
   /** m_params.maxLifeTime (float) [READWRITE, PERSIST, NOTIFY] */
   @type.float32
+  @meta.ui({
+    group: "Particle"
+  })
   maxLifeTime = 0;
 
 
 
   /** m_params.sizes (Vector3) [READWRITE, PERSIST, NOTIFY] */
   @type.vec3
+  @meta.ui({
+    group: "Particle"
+  })
   sizes = vec3.create();
 
 
 
   /** m_params.sizeVariance (float) [READWRITE, PERSIST, NOTIFY] */
   @type.float32
+  @meta.ui({
+    group: "Particle"
+  })
   sizeVariance = 0;
 
 
 
   /** m_params.colors[0] (Color) [READWRITE, PERSIST, NOTIFY] */
   @type.color
+  @meta.ui({
+    group: "Particle"
+  })
   color0 = color.create();
 
 
 
   /** m_params.colors[1] (Color) [READWRITE, PERSIST, NOTIFY] */
   @type.color
+  @meta.ui({
+    group: "Particle"
+  })
   color1 = color.create();
 
 
 
   /** m_params.colors[2] (Color) [READWRITE, PERSIST, NOTIFY] */
   @type.color
+  @meta.ui({
+    group: "Particle"
+  })
   color2 = color.create();
 
 
 
   /** m_params.colors[3] (Color) [READWRITE, PERSIST, NOTIFY] */
   @type.color
+  @meta.ui({
+    group: "Particle"
+  })
   color3 = color.create();
 
 
 
   /** m_params.textureIndex (uint32_t) [READWRITE, PERSIST, NOTIFY] */
   @type.uint32
+  @meta.ui({
+    group: "Particle"
+  })
   textureIndex = 0;
 
 
 
   /** m_params.colorMidpoint (float) [READWRITE, PERSIST, NOTIFY] */
   @type.float32
+  @meta.ui({
+    group: "Particle"
+  })
   colorMidpoint = 0.5;
 
 
 
   /** m_params.velocityStretchRotation (float) [READWRITE, PERSIST, NOTIFY] */
   @type.float32
+  @meta.ui({
+    group: "Particle"
+  })
   velocityStretchRotation = 0;
 
 
 
   /** m_params.drag (float) [READWRITE, PERSIST, NOTIFY] */
   @type.float32
+  @meta.ui({
+    group: "Dynamics"
+  })
   drag = 0;
 
 
 
   /** m_params.turbulenceAmplitude (float) [READWRITE, PERSIST, NOTIFY] */
   @type.float32
+  @meta.ui({
+    group: "Dynamics"
+  })
   turbulenceAmplitude = 0;
 
 
 
   /** m_params.turbulenceFrequency (uint32_t) [READWRITE, PERSIST, NOTIFY] */
   @type.uint32
+  @meta.ui({
+    group: "Dynamics"
+  })
   turbulenceFrequency = 1;
 
 
 
   /** m_params.gravity (float) [READWRITE, PERSIST, NOTIFY] */
   @type.float32
+  @meta.ui({
+    group: "Dynamics"
+  })
   gravity = 0;
 
   /** @carbon */

@@ -1557,6 +1557,21 @@ meta.decorateField(TriTextureRes, "width", type.uint32);
 meta.decorateField(TriTextureRes, "cutoutX", type.float32);
 meta.decorateField(TriTextureRes, "cutoutY", type.float32);
 meta.decorateField(TriTextureRes, "loadedBitmap", type.object.embed("HostBitmap"));
+meta.decorateField(TriTextureRes, "hadLodRequests", meta.ui({
+  group: "LOD"
+}));
+meta.decorateField(TriTextureRes, "originalResolution", meta.ui({
+  group: "LOD"
+}));
+meta.decorateField(TriTextureRes, "gpuMip", meta.ui({
+  group: "LOD"
+}));
+meta.decorateField(TriTextureRes, "cpuMip", meta.ui({
+  group: "LOD"
+}));
+meta.decorateField(TriTextureRes, "lodEnabled", meta.ui({
+  group: "LOD"
+}));
 
 be.define({
   name: "TriTextureRes",

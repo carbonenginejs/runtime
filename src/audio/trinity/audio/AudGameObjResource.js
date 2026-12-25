@@ -15,7 +15,7 @@ import { BLUELISTEVENT } from "#consts/blue";
 import { IInitialize } from "#exposure/interfaces/IInitialize";
 import { IListNotify } from "#exposure/interfaces/IListNotify";
 import { INotify } from "#exposure/interfaces/INotify";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import * as CcpLog from "#logging";
 import { BlueList } from "#exposure/BlueList";
 import { AudParameter } from "./AudParameter.js";
@@ -133,10 +133,16 @@ export class AudGameObjResource extends IInitialize
 
   /** m_additionalCullingWeight (float) [READ] */
   @type.float32
+  @meta.ui({
+    hidden: true
+  })
   additionalCullingWeight = 0;
 
   /** m_ID (AkGameObjectID) [READ] */
   @type.uint64
+  @meta.ui({
+    hidden: true
+  })
   ID = 0;
 
   /** m_parameters (PAudParameterVector) [READ, PERSIST] */
@@ -151,18 +157,30 @@ export class AudGameObjResource extends IInitialize
 
   /** m_playingVitalSound (bool) [READ] */
   @type.boolean
+  @meta.ui({
+    hidden: true
+  })
   playingVitalSound = false;
 
   /** m_playing2DSound (bool) [READ] */
   @type.boolean
+  @meta.ui({
+    hidden: true
+  })
   playing2DSound = false;
 
   /** m_listenerInRange (bool) [READ] */
   @type.boolean
+  @meta.ui({
+    hidden: true
+  })
   listenerInRange = false;
 
   /** m_isUsed (bool) [READ] */
   @type.boolean
+  @meta.ui({
+    hidden: true
+  })
   isUsed = false;
 
   /** m_eventName (std::wstring) [READWRITE, PERSIST, NOTIFY] */
@@ -173,22 +191,37 @@ export class AudGameObjResource extends IInitialize
 
   /** m_cumulativeWeight (float) [READ] */
   @type.float32
+  @meta.ui({
+    hidden: true
+  })
   cumulativeWeight = 0;
 
   /** m_distanceSqFromListener (float) [READ] */
   @type.float32
+  @meta.ui({
+    hidden: true
+  })
   distanceFromListener = 0;
 
   /** m_scalingFactor (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Attenuation Scaling"
+  })
   scalingFactor = 1;
 
   /** m_isVisible (bool) [READ] */
   @type.boolean
+  @meta.ui({
+    hidden: true
+  })
   isVisible = false;
 
   /** m_forceCullingState (bool) [READ] */
   @type.boolean
+  @meta.ui({
+    hidden: true
+  })
   forceCullingState = false;
 
   /**
@@ -196,6 +229,9 @@ export class AudGameObjResource extends IInitialize
    * (cpp:30,69), so an object nobody has placed reports no usable position.
    */
   @type.vec3
+  @meta.ui({
+    hidden: true
+  })
   position = vec3.fromValues(WWISE_INIT_POSITION, WWISE_INIT_POSITION, WWISE_INIT_POSITION);
 
   /**
@@ -1169,6 +1205,9 @@ export class AudGameObjResource extends IInitialize
    * @returns {number} The largest squared event radius times the scaling factor squared.
    */
   @type.float32
+  @meta.ui({
+    group: "Attenuation Scaling"
+  })
   get maxAttenuationRadius()
   {
     return this.GetMaxAttenuationRadius();
@@ -1215,6 +1254,9 @@ export class AudGameObjResource extends IInitialize
    * @returns {?object} The ball, or null.
    */
   @type.object.ref("IRoot")
+  @meta.ui({
+    hidden: true
+  })
   get parentBall()
   {
     return this.GetParentBall();

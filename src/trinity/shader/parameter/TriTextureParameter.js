@@ -2,7 +2,7 @@ import { BeClasses } from "#exposure/registry";
 // Source: trinity/trinity/Shader/Parameter/TriTextureParameter.h
 // Source: trinity/trinity/Shader/Parameter/TriTextureParameter.cpp
 import { exposure as be } from "#be";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { ICopierCustomAssignment } from "#blue";
 import { INotify } from "#blue";
 import { IInitialize } from "#blue";
@@ -73,6 +73,21 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    * uvDensityScale3 [READ] (TriTextureParameter_Blue.cpp:47-51).
    */
   @type.float32.array(5)
+  @meta.ui({
+    group: "LOD"
+  })
+  @meta.ui({
+    group: "LOD"
+  })
+  @meta.ui({
+    group: "LOD"
+  })
+  @meta.ui({
+    group: "LOD"
+  })
+  @meta.ui({
+    group: "LOD"
+  })
   uvDensityScale = [ 0, 0, 0, 0, 0 ];
 
   // A plain ref keeps the texture visible to resource walks while the parameter uses it.

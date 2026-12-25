@@ -2,7 +2,7 @@
 // Source: trinity/trinity/Sprite2d/Tr2Sprite2dTextObject.cpp
 import { exposure as be } from "#be";
 // Maintained implementation promoted from generated metadata.
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { Tr2SpriteObject } from "./Tr2SpriteObject.js";
 import { ITr2FontMeasurerNotifyTarget } from "../font/ITr2FontMeasurerNotifyTarget.js";
 import { Tr2DeviceResource } from "../core/device/Tr2DeviceResource.js";
@@ -37,6 +37,9 @@ export class Tr2Sprite2dTextObject extends Tr2SpriteObject
    */
   @type.int32
   @type.enum("trinity.Tr2SpriteObjectEffect")
+  @meta.ui({
+    group: "Shadow"
+  })
   shadowSpriteEffect = 43;
 
   /** m_hasAuxiliaryTooltip (bool) [READWRITE] */
@@ -53,6 +56,9 @@ export class Tr2Sprite2dTextObject extends Tr2SpriteObject
 
   /** m_useShadowSpriteEffect (bool) [READWRITE, NOTIFY] */
   @type.boolean
+  @meta.ui({
+    group: "Shadow"
+  })
   useShadowSpriteEffect = false;
 
   /** m_texturePrimary (ITr2Sprite2dTexturePtr) [READWRITE, NOTIFY] */

@@ -4,7 +4,7 @@
 import { exposure as be } from "#be";
 import { IsMatch, BlueClasses } from "#blue";
 import { INotify } from "#exposure/interfaces/INotify";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { DestinationType, PlayAction, StopAction } from "../enums.js";
 import { ITr2ControllerAction } from "./ITr2ControllerAction.js";
 import { Tr2BindingPoint } from "../expression/Tr2BindingPoint.js";
@@ -104,6 +104,9 @@ export class Tr2ActionPlayMeshAnimation extends ITr2ControllerAction
    */
   @type.int32
   @type.enum("trinity.Tr2ActionPlayMeshAnimation.DestinationType")
+  @meta.ui({
+    group: "Destination"
+  })
   destinationType = DestinationType.OWNER;
 
   /**
@@ -113,6 +116,9 @@ export class Tr2ActionPlayMeshAnimation extends ITr2ControllerAction
 
 
   @type.string
+  @meta.ui({
+    group: "Destination"
+  })
   path = "";
 
   /**
@@ -122,6 +128,9 @@ export class Tr2ActionPlayMeshAnimation extends ITr2ControllerAction
 
 
   @type.rootRef("IRoot")
+  @meta.ui({
+    group: "Destination"
+  })
   destination = null;
 
   /**
@@ -131,6 +140,9 @@ export class Tr2ActionPlayMeshAnimation extends ITr2ControllerAction
 
 
   @type.boolean
+  @meta.ui({
+    group: "Destination"
+  })
   delayBinding = false;
 
   /**
@@ -140,6 +152,9 @@ export class Tr2ActionPlayMeshAnimation extends ITr2ControllerAction
    * @returns {boolean} Whether the binding is valid without resolving it.
    */
   @type.boolean
+  @meta.ui({
+    group: "Destination"
+  })
   get isBindingValid()
   {
     return this.destinationType === DestinationType.OWNER || this._resolvedDestination !== null;

@@ -5,7 +5,7 @@ import { ITriDevice } from "./ITriDevice.js";
 // unported Carbon behaviour, not a boundary: Carbon holds its handles on this
 // class and calls the AL from it.
 import * as CcpLog from "#logging";
-import { type, SettingCategory } from "#schema";
+import { meta, type, SettingCategory } from "#schema";
 import { BeClasses } from "#exposure/registry";
 import { INVALID_UPSCALING_CONTEXT_ID, PresentInterval, SwapEffect, UpscalingSetting, UpscalingTechnique } from "#consts/render-context";
 import { convertProjectionCoordToWorldPickRay } from "../view/pickRay.js";
@@ -351,15 +351,24 @@ export class TriDevice extends ITriDevice
   /** m_upscalingSetting (Tr2UpscalingAL::Setting) [READ] */
   @type.uint32
   @type.enum("trinity.Tr2UpscalingAL.Setting")
+  @meta.ui({
+    group: "Upscaling"
+  })
   upscalingSetting = 1;
 
   /** m_upscalingTechnique (Tr2UpscalingAL::Technique) [READ] */
   @type.int32
   @type.enum("trinity.Tr2UpscalingAL.Technique")
+  @meta.ui({
+    group: "Upscaling"
+  })
   upscalingTechnique = 0;
 
   /** m_upscalingWithFrameGeneration (bool) [READ] */
   @type.boolean
+  @meta.ui({
+    group: "Upscaling"
+  })
   frameGeneration = false;
 
   /**

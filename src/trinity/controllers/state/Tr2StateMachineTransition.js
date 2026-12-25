@@ -5,7 +5,7 @@ import { exposure as be } from "#be";
 // Source: trinity/trinity/Controllers/Tr2StateMachineTransition_Blue.cpp
 import * as CcpLog from "#logging";
 import { IsMatch, INotify } from "#blue";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { CjsControllerExpressionEvaluateError } from "../expression/CjsControllerExpressionEvaluateError.js";
 import { Tr2ControllerExpression } from "../expression/Tr2ControllerExpression.js";
 
@@ -50,6 +50,9 @@ export class Tr2StateMachineTransition extends INotify
 
 
   @type.string
+  @meta.ui({
+    widget: "expression"
+  })
   condition = "";
 
   /**

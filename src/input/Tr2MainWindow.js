@@ -1302,6 +1302,9 @@ meta.decorateField(Tr2MainWindow, "height", type.uint32);
 meta.decorateField(Tr2MainWindow, "title", type.wstring);
 meta.decorateField(Tr2MainWindow, "mouseCursor", type.object.ref("Tr2MouseCursor"));
 meta.decorateField(Tr2MainWindow, "hwnd", type.uint64);
+meta.decorateField(Tr2MainWindow, "active", meta.ui({
+  deprecated: "use HasFocus"
+}));
 be.define({
     name: "Tr2MainWindow",
     // Tr2MainWindow.h:93: the C++ base list, in Carbon's order.

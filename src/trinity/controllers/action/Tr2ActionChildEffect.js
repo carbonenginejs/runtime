@@ -4,7 +4,7 @@
 import { exposure as be } from "#be";
 import * as CcpLog from "#logging";
 import { blue, BlueClasses, BlueResManQueue, IBlueCallbackMan } from "#blue";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { BeClasses, getRegisteredConstructor } from "#exposure/registry";
 import { ITr2ControllerAction } from "./ITr2ControllerAction.js";
 
@@ -62,6 +62,10 @@ export class Tr2ActionChildEffect extends ITr2ControllerAction
 
   /** Native m_path: std::string with file-path editor/transport semantics. */
   @type.path("object")
+  @meta.ui({
+    widget: "filepath",
+    fileFilter: "redfile"
+  })
   path = "";
 
   /** Native m_childName. */

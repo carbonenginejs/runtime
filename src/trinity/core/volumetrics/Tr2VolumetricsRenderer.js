@@ -4,7 +4,7 @@ import { IRoot } from "#exposure/IRoot";
 // Source: trinity/trinity/Tr2VolumetricsRenderer.h
 // Source: trinity/trinity/Tr2VolumetricsRenderer.cpp
 // Source: trinity/trinity/Tr2VolumetricsRenderer_Blue.cpp
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { mat4 } from "#math/mat4";
 import { vec2 } from "#math/vec2";
 import { vec3 } from "#math/vec3";
@@ -102,6 +102,9 @@ export class Tr2VolumetricsRenderer extends IRoot
   /** Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Tr2VolumetricsRenderer_Blue.cpp:29); chooser Tr2VolumetricQuality_Chooser (trinity/trinity/Tr2VolumetricsRenderer_Blue.cpp:8). */
   @type.int32
   @type.enum("trinity.Tr2VolumerticQuality")
+  @meta.ui({
+    group: "Clouds"
+  })
   quality = Tr2VolumerticQuality.High;
 
   /** m_mieEnvironmentMap (Tr2TextureReferencePtr) [READ] */
@@ -110,82 +113,142 @@ export class Tr2VolumetricsRenderer extends IRoot
 
   /** m_blur (bool) [READWRITE] */
   @type.boolean
+  @meta.ui({
+    group: "Clouds"
+  })
   blur = true;
 
   /** m_logBlending (bool) [READWRITE] */
   @type.boolean
+  @meta.ui({
+    group: "Froxel Fog"
+  })
   logBlending = true;
 
   /** m_gameBackClip (float) [READWRITE] */
   @type.float32
+  @meta.ui({
+    group: "Froxel Fog"
+  })
   gameBackClip = 1e6;
 
   /** m_froxelFogSettings.backgroundVisibility.value [READ] */
   @type.float32
+  @meta.ui({
+    group: "Froxel Fog"
+  })
   backgroundVisibility = 0;
 
   /** m_froxelFogSettings.thickness.value [READ] */
   @type.float32
+  @meta.ui({
+    group: "Froxel Fog"
+  })
   thickness = 0;
 
   /** m_froxelFogSettings.environmentDirectionality.value [READ] */
   @type.float32
+  @meta.ui({
+    group: "Froxel Fog"
+  })
   environmentDirectionality = 0;
 
   /** m_froxelFogSettings.lightDirectionality.value [READ] */
   @type.float32
+  @meta.ui({
+    group: "Froxel Fog"
+  })
   lightDirectionality = 0;
 
   /** m_froxelFogSettings.godRayNoiseAnimationSpeed.value [READ] */
   @type.float32
+  @meta.ui({
+    group: "Froxel Fog"
+  })
   godRayNoiseAnimationSpeed = 0;
 
   /** m_froxelFogSettings.fogNoiseMovementSpeed.value [READ] */
   @type.vec3
+  @meta.ui({
+    group: "Froxel Fog"
+  })
   fogNoiseMovementSpeed = vec3.create();
 
   /** m_froxelFogSettings.fogColor.value [READ] */
   @type.color
+  @meta.ui({
+    group: "Froxel Fog"
+  })
   fogColor = vec4.create();
 
   /** m_froxelFogSettings.godRayNoiseFrequency.value [READ] */
   @type.float32
+  @meta.ui({
+    group: "Froxel Fog"
+  })
   godRayNoiseFrequency = 0;
 
   /** m_froxelFogSettings.fogNoiseFrequency.value [READ] */
   @type.float32
+  @meta.ui({
+    group: "Froxel Fog"
+  })
   fogNoiseFrequency = 0;
 
   /** m_froxelFogSettings.godRayNoiseIntensity.value [READ] */
   @type.float32
+  @meta.ui({
+    group: "Froxel Fog"
+  })
   godRayNoiseIntensity = 0;
 
   /** m_froxelFogSettings.fogNoiseIntensity.value [READ] */
   @type.float32
+  @meta.ui({
+    group: "Froxel Fog"
+  })
   fogNoiseIntensity = 0;
 
   /** m_logBlendingSmoothness (double) [READWRITE] */
   @type.float64
+  @meta.ui({
+    group: "Froxel Fog"
+  })
   logBlendingSmoothness = 4;
 
   /** m_froxelFogSettings.environmentIntensity.value [READ] */
   @type.float32
+  @meta.ui({
+    group: "Froxel Fog"
+  })
   environmentIntensity = 0;
 
   /** The blended reflection intensity (m_froxelFogSettings.reflectionIntensity, Blue read-only). */
   @type.float32
+  @meta.ui({
+    group: "Froxel Fog"
+  })
   reflectionIntensity = 1;
 
   /** m_castShadows (bool) [READWRITE] */
   @type.boolean
+  @meta.ui({
+    group: "Clouds"
+  })
   castShadows = false;
 
   /** m_receiveShadows (bool) [READWRITE] */
   @type.boolean
+  @meta.ui({
+    group: "Clouds"
+  })
   receiveShadows = false;
 
   /** m_scaleFactor (float) [READWRITE] */
   @type.float32
+  @meta.ui({
+    group: "Clouds"
+  })
   scaleFactor = 0.7;
 
   /** @carbon */
