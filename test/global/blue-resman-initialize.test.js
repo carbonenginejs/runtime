@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { BlueResMan } from "../../npm/dist/blue/resman/BlueResMan.js";
 import { BlueOS } from "../../npm/dist/blue/services/BlueOS.js";
+import { blue } from "../../npm/dist/blue/index.js";
+import { BlueResManQueue } from "../../npm/dist/blue/interfaces/IBlueResMan.js";
 
 test("resMan owns its explicit startup tick without replacing its queues", async t =>
 {
@@ -44,4 +46,18 @@ test("resMan startup propagates registration failure without compensation", asyn
     }
   };
   await assert.rejects(async () => resMan.Initialize({ os }), error => error === failure);
+});
+
+test("resMan Shutdown ends its object cache and its tick, and releases both queues (BlueResMan.cpp:119-129)", async t =>
+{
+  const resMan = new BlueResMan();
+  await resMan.Initialize(blue);
+  assert.equal(blue.os.IsRegisteredForTicks(resMan), true);
+  const shutdown = t.mock.method(resMan.loadObjectCache, "Shutdown");
+
+  resMan.Shutdown();
+  assert.equal(shutdown.mock.callCount(), 1);
+  assert.equal(blue.os.IsRegisteredForTicks(resMan), false);
+  assert.equal(resMan._threadQueues[BlueResManQueue.BRMQ_BACKGROUND], null);
+  assert.equal(resMan._threadQueues[BlueResManQueue.BRMQ_MAIN], null);
 });

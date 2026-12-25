@@ -171,6 +171,31 @@ test("each dynamic constructor declares its cache policy; Carbon's default is no
   assert.equal(new SolidColorTextureConstructor().IsCacheable(), true);
 });
 
+test("a script constructor is a callable given the query; a throw or no answer gives null (BlueResMan.cpp:308-311, :1051-1072)", async () =>
+{
+  const { ClassInfo } = await import("../../../npm/dist/blue/index.js");
+  const { resMan } = countingManager();
+  const queries = [];
+  resMan.RegisterScriptResourceConstructor("Script", query =>
+  {
+    queries.push(query);
+    const resource = new TriTextureRes();
+    resource.Initialize("dynamic:/script/" + query);
+    return resource;
+  });
+  assert.notEqual(resMan.GetResource("dynamic:/script/AbC"), null);
+  assert.deepEqual(queries, [ "AbC" ]);
+
+  resMan.RegisterScriptResourceConstructor("throws", () => { throw new Error("script failed"); });
+  assert.equal(resMan.GetResource("dynamic:/throws/x"), null);
+  resMan.RegisterScriptResourceConstructor("none", () => null);
+  assert.equal(resMan.GetResource("dynamic:/none/x"), null);
+
+  // Carbon's exposed name maps to the script form (BlueResMan_Blue.cpp:346-348).
+  const row = ClassInfo.exposeToBlue(BlueResMan).pyMethodTable.find(method => method.name === "RegisterResourceConstructor");
+  assert.equal(row.key, "RegisterScriptResourceConstructor");
+});
+
 let previousManager;
 beforeEach(() => { previousManager = blue.resMan; });
 afterEach(() => { try { blue.resMan.Clear(); } finally { blue.resMan = previousManager; } });

@@ -121,10 +121,7 @@
   "BlueResMan": [
     "ForgetAllResources",
     "GetFileContentsWithYield",
-    "GetResourceHelper",
-    "RegisterFileExtension",
-    "RegisterScriptResourceConstructor",
-    "Shutdown"
+    "RegisterFileExtension"
   ],
   "BlueScriptCallback": [
     "RefIRoot"

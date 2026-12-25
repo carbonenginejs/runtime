@@ -15,6 +15,7 @@ import { BlueOS } from "../services/BlueOS.js";
 import { blue as blueService } from "../blue.js";
 import { CjsBlueResManNotify } from "./CjsBlueResManNotify.js";
 import { CjsLoadingObject } from "./CjsLoadingObject.js";
+import { BluePythonDynamicResourceConstructor } from "./BluePythonDynamicResourceConstructor.js";
 import { IBlueCallbackMan } from "../interfaces/IBlueCallbackMan.js";
 import { meta, type } from "#schema";
 import { setSettingValue } from "#exposure/meta";
@@ -624,6 +625,24 @@ export class BlueResMan extends IBlueResMan
     blue.os.RegisterForTicks(this, "BeResMan");
     this.loadObjectCache.Startup();
     return this;
+  }
+
+  /**
+   * Shuts down the object cache, unregisters the tick and releases both queues (BlueResMan.cpp:119-129). Nothing in
+   * Carbon calls it: its manager is a static instance (ResourceLoading.cpp:21) that is initialized and never shut down.
+   *
+   * @implemented
+   * @returns {void}
+   * @carbon
+   */
+  Shutdown()
+  {
+    this.loadObjectCache.Shutdown();
+    blueService.os.UnregisterForTicks(this, "BeResMan");
+
+    // Carbon unlocks each smart pointer, which nulls it (BlueSmartPtr.h:199-209).
+    this._threadQueues[BlueResManQueue.BRMQ_BACKGROUND] = null;
+    this._threadQueues[BlueResManQueue.BRMQ_MAIN] = null;
   }
 
   /**
@@ -1426,6 +1445,21 @@ export class BlueResMan extends IBlueResMan
   }
 
   /**
+   * Registers a script callable as the constructor for `dynamic:/<name>` paths, wrapped in a
+   * BluePythonDynamicResourceConstructor (BlueResMan.cpp:308-311).
+   *
+   * @implemented
+   * @param {string} name Name following `dynamic:/`.
+   * @param {import("../exposure/BlueScriptCallback.js").BlueScriptCallback|Function} constructor The callable, given the query, answering the resource.
+   * @returns {void}
+   * @carbon
+   */
+  RegisterScriptResourceConstructor(name, constructor)
+  {
+    this.RegisterResourceConstructor(name, BluePythonDynamicResourceConstructor.create__Callable(constructor));
+  }
+
+  /**
    * Removes a dynamic resource constructor (BlueResMan.cpp:313-326).
    *
    * @adapted returns the manager, where Carbon's returns nothing
@@ -1471,7 +1505,7 @@ export class BlueResMan extends IBlueResMan
   GetResource(path, options = {}, notifications = null) {
     // BLUE_STATS_ZONE (BlueResMan.cpp:146).
     const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "BlueResMan::GetResourceW");
-    const resource = this._GetResource(path, options, notifications);
+    const resource = this._GetResourceHelper(path, options, notifications);
     // Carbon: BlueResMan::GetResourceW (blue/src/BlueResMan.cpp:144-164).
     // The requested interface validates the selected resource; it never selects
     // another factory or changes MotherLode identity.
@@ -1510,7 +1544,7 @@ export class BlueResMan extends IBlueResMan
    * @param {IBlueResManNotifications|null} [notifications=null]
    * @returns {BlueAsyncRes|null}
    */
-  _GetResource(path, options = {}, notifications = null)
+  _GetResourceHelper(path, options = {}, notifications = null)
   {
     // BLUE_STATS_ZONE (BlueResMan.cpp:169).
     const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "BlueResMan::GetResourceHelper");
@@ -4263,7 +4297,9 @@ be.define({
     [ be.METHOD, "ResetQueueStats", be.WRAP ],
     [ be.METHOD, "SetLoadingThreadPriority", be.WRAP ],
     [ be.METHOD, "SetLoadingThreadCount", be.WRAP ],
-    [ be.METHOD, "RegisterResourceConstructor", be.WRAP ],
+    // @adapted Carbon maps the exposed name to the script form (BlueResMan_Blue.cpp:346-348) and so does this row, but a
+    // JavaScript call by that name reaches the native object form: a JavaScript class has one method namespace.
+    [ be.METHOD, "RegisterResourceConstructor", be.WRAP, "RegisterScriptResourceConstructor" ],
     [ be.METHOD, "UnregisterResourceConstructor", be.WRAP ],
     [ meta.ATTR, "autoPurgeMaxIdleMilliseconds", meta.READWRITE ]
   ]
