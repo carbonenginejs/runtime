@@ -229,6 +229,13 @@ const TRANSPARENT_BATCH_TYPES = [ TriBatchType.TRIBATCHTYPE_ADDITIVE, TriBatchTy
 /** The empty texture the reflection pass registers as EveSceneFroxelFogMap, Carbon's Tr2TextureAL{} (cpp:2735). */
 const EMPTY_TEXTURE = new Tr2TextureAL();
 
+// RenderPassHint's attachments (Tr2RenderPassAL.h), made once: nothing changes an attachment after it is made.
+const COLOR_DONT_CARE = new Tr2ColorAttachment();
+const COLOR_LOAD_STORE = new Tr2ColorAttachment(Tr2LoadAction.LOAD, Tr2StoreAction.STORE);
+const COLOR_CLEAR_STORE = new Tr2ColorAttachment(Tr2LoadAction.CLEAR, Tr2StoreAction.STORE);
+const DEPTH_LOAD_STORE = new Tr2DepthAttachment(Tr2LoadAction.LOAD, Tr2StoreAction.STORE);
+const DEPTH_CLEAR_STORE = new Tr2DepthAttachment(Tr2LoadAction.CLEAR, Tr2StoreAction.STORE, 0);
+
 /** Carbon's default-constructed EveSpaceScene::ShadowResources: every texture empty. */
 function EmptyShadowResources()
 {
@@ -3258,7 +3265,7 @@ export class EveSpaceScene extends ITr2Scene
       {
         Tr2Renderer.PushViewTransform();
         // Carbon: auto normalFrustum = m_updateContext.GetFrustum() copies (cpp:1948).
-        const normalFrustum = new TriFrustum().Copy(this.updateContext.GetFrustum());
+        const normalFrustum = this._backgroundNormalFrustum.Copy(this.updateContext.GetFrustum());
         const planetView = mat4.alloc();
         const planetProjection = mat4.alloc();
         try
@@ -3268,12 +3275,12 @@ export class EveSpaceScene extends ITr2Scene
           EveCamera.ModifyClipPlanes(Tr2Renderer.GetProjectionTransform(), 0.01, 1e5, planetProjection);
           this._planetFrustum.DeriveFrustum(planetView, Tr2Renderer.GetViewPosition(), planetProjection, renderContext.GetViewport());
           this.updateContext.SetFrustum(this._planetFrustum);
-          for (const planet of this.planets)
+          for (let i = 0; i < this.planets.length; i++)
           {
-            planet.SetRenderScale(this.planetScale);
-            planet.UpdateLOD();
+            this.planets[i].SetRenderScale(this.planetScale);
+            this.planets[i].UpdateLOD();
           }
-          for (const planet of this.planets) planet.UpdatePlanetVisibility(this.updateContext, this.planetScale);
+          for (let i = 0; i < this.planets.length; i++) this.planets[i].UpdatePlanetVisibility(this.updateContext, this.planetScale);
         }
         finally
         {
@@ -3291,11 +3298,7 @@ export class EveSpaceScene extends ITr2Scene
         esm.PushRenderTarget__TextureAL(velocityMap, 1);
         try
         {
-          renderContext.RenderPassHint(
-            new Tr2ColorAttachment(Tr2LoadAction.LOAD, Tr2StoreAction.STORE),
-            new Tr2ColorAttachment(this._velocityMapDirty ? Tr2LoadAction.LOAD : Tr2LoadAction.CLEAR, Tr2StoreAction.STORE, 0),
-            new Tr2DepthAttachment(Tr2LoadAction.LOAD, Tr2StoreAction.STORE)
-          );
+          renderContext.RenderPassHint(COLOR_LOAD_STORE, this._velocityMapDirty ? COLOR_LOAD_STORE : COLOR_CLEAR_STORE, DEPTH_LOAD_STORE);
           hasBackgroundDistortionBatches = this.RenderBackgroundPassObjects(depthMap, distortionMap, renderContext, EveSpaceScene.BackgroundRenderingReason.BACKGROUND_RENDER_COLOR);
           this._velocityMapDirty = true;
         }
@@ -3306,10 +3309,7 @@ export class EveSpaceScene extends ITr2Scene
       }
       else
       {
-        renderContext.RenderPassHint(
-          new Tr2ColorAttachment(Tr2LoadAction.LOAD, Tr2StoreAction.STORE),
-          new Tr2DepthAttachment(Tr2LoadAction.LOAD, Tr2StoreAction.STORE)
-        );
+        renderContext.RenderPassHint(COLOR_LOAD_STORE, DEPTH_LOAD_STORE);
         hasBackgroundDistortionBatches = this.RenderBackgroundPassObjects(depthMap, distortionMap, renderContext, EveSpaceScene.BackgroundRenderingReason.BACKGROUND_RENDER_COLOR);
       }
 
@@ -3824,6 +3824,9 @@ export class EveSpaceScene extends ITr2Scene
   /** Native celestial visibility scratch, retained between frames. */
   _planetFrustum = new TriFrustum();
 
+  /** RenderBackgroundPass's copy of the main view's frustum, Carbon's local (cpp:1948), put back after the planets. */
+  _backgroundNormalFrustum = new TriFrustum();
+
   /** Render3DUI's renderables, Carbon's local list (EveSpaceScene.cpp:2879), emptied at the start of each call. */
   _render3DUIRenderables = [];
 
@@ -4195,8 +4198,6 @@ export class EveSpaceScene extends ITr2Scene
       if (!this.display) return;
 
       const esm = renderContext.GetEffectStateManager();
-      const clearAndStore = () => new Tr2ColorAttachment(Tr2LoadAction.CLEAR, Tr2StoreAction.STORE);
-      const clearDepth = new Tr2DepthAttachment(Tr2LoadAction.CLEAR, Tr2StoreAction.STORE, 0);
       let renderingMode;
 
       esm.BeginManagedRendering();
@@ -4209,12 +4210,12 @@ export class EveSpaceScene extends ITr2Scene
         esm.SetRenderTarget(0, normalMap);
         if (customStencil)
         {
-          renderContext.RenderPassHint(clearAndStore(), clearAndStore(), clearDepth);
+          renderContext.RenderPassHint(COLOR_CLEAR_STORE, COLOR_CLEAR_STORE, DEPTH_CLEAR_STORE);
           renderContext.Clear({ clearColor: true, color: [ 0, 0, 0, 0 ], slot: 1 });
         }
         else
         {
-          renderContext.RenderPassHint(clearAndStore(), clearDepth);
+          renderContext.RenderPassHint(COLOR_CLEAR_STORE, DEPTH_CLEAR_STORE);
         }
         renderContext.Clear({ clearColor: true, clearDepth: true, color: [ 0, 0, 0, 0 ], depth: 0 });
         renderingMode = RenderingMode.RM_OPAQUE;
@@ -4224,13 +4225,13 @@ export class EveSpaceScene extends ITr2Scene
         esm.SetRenderTarget(0, null);
         if (customStencil)
         {
-          renderContext.RenderPassHint(new Tr2ColorAttachment(), clearAndStore(), clearDepth);
+          renderContext.RenderPassHint(COLOR_DONT_CARE, COLOR_CLEAR_STORE, DEPTH_CLEAR_STORE);
           renderContext.Clear({ clearColor: true, color: [ 0, 0, 0, 0 ], slot: 1 });
           renderingMode = RenderingMode.RM_OPAQUE;
         }
         else
         {
-          renderContext.RenderPassHint(new Tr2ColorAttachment(), clearDepth);
+          renderContext.RenderPassHint(COLOR_DONT_CARE, DEPTH_CLEAR_STORE);
           renderingMode = RenderingMode.RM_DEPTH_ONLY;
         }
         renderContext.Clear({ clearDepth: true, depth: 0 });

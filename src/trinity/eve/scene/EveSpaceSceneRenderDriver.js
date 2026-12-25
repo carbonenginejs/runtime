@@ -116,6 +116,12 @@ blue.enums.Create("SubSurfaceScatteringMode", SubSurfaceScatteringMode, {
 /** GetEmptySSAO's white RGBA8 texel (EveSpaceSceneRenderDriver.cpp:46-47); the pool reads it only when it creates the texture. */
 const WHITE_RGBA8 = [ new Tr2SubresourceData(new Uint8Array([ 255, 255, 255, 255 ]), 4, 4) ]; // alloc: made once for the module
 
+// RenderPassHint's attachments (Tr2RenderPassAL.h), made once: nothing changes an attachment after it is made.
+const COLOR_DONT_CARE_STORE = new Tr2ColorAttachment(Tr2LoadAction.DONT_CARE, Tr2StoreAction.STORE);
+const COLOR_LOAD_STORE = new Tr2ColorAttachment(Tr2LoadAction.LOAD, Tr2StoreAction.STORE);
+const COLOR_CLEAR_STORE = new Tr2ColorAttachment(Tr2LoadAction.CLEAR, Tr2StoreAction.STORE);
+const DEPTH_LOAD_STORE = new Tr2DepthAttachment(Tr2LoadAction.LOAD, Tr2StoreAction.STORE);
+
 /** Collects camera, quality, pass-toggle, overlay, background, and post-process state for driving an EVE space-scene frame. */
 @be.define({
   notOwned: [
@@ -842,6 +848,15 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
     TriBatchType.TRIBATCHTYPE_DISTORTION
   ];
 
+  /** Each instanced batch type paired with its accumulator for the frame, one pair per type, made once. */
+  _instancedBatchPairs = EveSpaceSceneRenderDriver._instancedBatchTypes.map(batchType => [ batchType, null ]);
+
+  /** The pairs the instanced mesh manager is handed this frame: the types the map collects. */
+  _instancedBatches = [];
+
+  /** The scene's renderables GetRenderables fills for the frame's collection, emptied first. */
+  _renderables = [];
+
   /**
    * Supplies the batch manager this driver collects through.
    *
@@ -1405,7 +1420,9 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
       }
       this.scene.UpdateVisibility(Tr2Renderer.GetInverseViewTransform());
 
-      map = this._Collect(this.scene.GetRenderables([], renderContext), renderContext);
+      const renderables = this._renderables;
+      renderables.length = 0;
+      map = this._Collect(this.scene.GetRenderables(renderables, renderContext), renderContext);
       // Carbon GatherBatches (EveSpaceScene.cpp:1569-1575 at trinity 2387352d; current Carbon collects the
       // providers in BeginFrame, cpp:1375, and commits them in GatherBatches, cpp:1578-1586): after the
       // renderables' batches, the instanced mesh manager collects its
@@ -1418,12 +1435,15 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
       // does not collect is left out of the pairs, which the manager treats
       // as not asked for.
       this.scene.instancedMeshManager.CollectMeshes(this.scene.componentRegistry);
-      const instancedBatches = [];
+      const instancedBatches = this._instancedBatches;
+      instancedBatches.length = 0;
       for (let i = 0; i < EveSpaceSceneRenderDriver._instancedBatchTypes.length; i++)
       {
-        const batchType = EveSpaceSceneRenderDriver._instancedBatchTypes[i];
-        const accumulator = map ? map.GetAccumulator(batchType) : null;
-        if (accumulator) instancedBatches.push([ batchType, accumulator ]);
+        const accumulator = map ? map.GetAccumulator(EveSpaceSceneRenderDriver._instancedBatchTypes[i]) : null;
+        if (!accumulator) continue;
+        const pair = this._instancedBatchPairs[i];
+        pair[1] = accumulator;
+        instancedBatches.push(pair);
       }
       this.scene.instancedMeshManager.GetBatches(this.scene.updateContext.GetFrustum(), this.scene.updateContext.GetInvLodFactor(), instancedBatches);
       this.scene.instancedMeshManager.ReportUsedScreenSizes();
@@ -1511,7 +1531,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
         offscreen.opaque = this._GetOpaqueColorMapIfNeeded(offscreen.size, map ? map.GetAccumulator(TriBatchType.TRIBATCHTYPE_OPAQUE) : null);
         if (offscreen.opaque)
         {
-          renderContext.RenderPassHint(new Tr2ColorAttachment(Tr2LoadAction.DONT_CARE, Tr2StoreAction.STORE), null);
+          renderContext.RenderPassHint(COLOR_DONT_CARE_STORE, null);
           const esm = renderContext.GetEffectStateManager();
           this._BeginRenderPass(esm, [ offscreen.opaque.Get() ], null);
           esm.ApplyStandardStates(RenderingMode.RM_FULLSCREEN);
@@ -1597,11 +1617,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
         esm.PushRenderTarget__TextureAL(velocity, 1);
         try
         {
-          renderContext.RenderPassHint(
-            new Tr2ColorAttachment(Tr2LoadAction.LOAD, Tr2StoreAction.STORE),
-            new Tr2ColorAttachment(this.scene._velocityMapDirty ? Tr2LoadAction.LOAD : Tr2LoadAction.CLEAR, Tr2StoreAction.STORE, 0),
-            new Tr2DepthAttachment(Tr2LoadAction.LOAD, Tr2StoreAction.STORE)
-          );
+          renderContext.RenderPassHint(COLOR_LOAD_STORE, this.scene._velocityMapDirty ? COLOR_LOAD_STORE : COLOR_CLEAR_STORE, DEPTH_LOAD_STORE);
           this.scene.RenderOpaqueBatches(map.accumulators, renderContext);
           this.scene._velocityMapDirty = true;
         }
@@ -1621,7 +1637,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
       // transparent shaders read as the global EveSpaceSceneOpaqueMap.
       if (opaque)
       {
-        renderContext.RenderPassHint(new Tr2ColorAttachment(Tr2LoadAction.DONT_CARE, Tr2StoreAction.STORE), null);
+        renderContext.RenderPassHint(COLOR_DONT_CARE_STORE, null);
         esm.PushDepthStencilBuffer__TextureAL(null);
         esm.PushRenderTarget__TextureAL(opaque);
         try
