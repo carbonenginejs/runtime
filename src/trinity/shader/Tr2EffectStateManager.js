@@ -1104,6 +1104,10 @@ export class Tr2EffectStateManager
    * `Shutdown` (Tr2EffectStateManager.cpp:652-666): deletes every registered shader and shader library. The program
    * table is left as it is, as Carbon's is.
    *
+   * Bug (Tr2EffectStateManager.cpp:652-666; Carbon known defect CE-497): effects keep their stamped shader and program
+   * numbers, so after a re-initialise reuses those numbers an effect that lived through Shutdown draws with another
+   * effect's shaders. Nothing calls Shutdown in Carbon or in ours, so no path reaches it.
+   *
    * @adapted the shaders deleted are every context's realized ones (`realizedShaderMaps`), as in releaseDeviceResources; there is no shader-library table to clear (registerShaderLibrary)
    * @returns {void}
    * @carbon

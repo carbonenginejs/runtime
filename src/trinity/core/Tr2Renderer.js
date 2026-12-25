@@ -223,12 +223,11 @@ export class Tr2Renderer
   }
 
   /**
-   * Unregisters the Time variable and releases the fullscreen blitter, the debug text renderer and the debug
-   * line set from native Shutdown (cpp:358-373).
+   * Unregisters the Time variable, shuts the main context's effect state manager down, and releases the fullscreen
+   * blitter, the debug text renderer and the debug line set, as native Shutdown does (cpp:358-373).
    * Partial: the renderer-owned pool is still unported.
    *
-   * @adapted omits Carbon's effect state manager Shutdown (cpp:361-362), which ours does not have, and has no pool
-   *   allocator to delete; garbage collection owns lifetime: the blitter goes through blue.desMan.FinalDelete, and the
+   * @adapted has no pool allocator to delete; garbage collection owns lifetime: the blitter goes through blue.desMan.FinalDelete, and the
    *   debug text renderer and line set are dropped where Carbon deletes the one and unlocks the other
    * @carbon
    */
@@ -238,6 +237,9 @@ export class Tr2Renderer
     // (Tr2Variable.h:55-58); ours registers on first use, so the unregistered variable is dropped.
     Tr2VariableStore.globalStore().UnregisterVariable("Time");
     Tr2Renderer._renderTimeVar = null;
+
+    // USE_MAIN_THREAD_RENDER_CONTEXT(); renderContext.m_esm.Shutdown() (cpp:361-362).
+    Tr2RenderContext_GetMainThreadRenderContext().GetEffectStateManager().Shutdown();
 
     // CCP_DELETE s_blitter (cpp:364): the blitter is a device resource that is not a graph root.
     if (Tr2Renderer._blitter) blue.desMan.FinalDelete(Tr2Renderer._blitter);
