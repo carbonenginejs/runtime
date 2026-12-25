@@ -1,0 +1,155 @@
+// A space interior's room lights: it holds interior lights as Tr2InteriorScene does and hands the space scene's light
+// manager each as a V5 light record, in the world by its own transform, its colour the light's linear colour times the
+// brightness that equals the interior light at its lightMatchPoint, its cone's cosines and reversed direction, and the
+// casting flag on the first shadowCount lights whose cone is under 90 degrees. It is a light owner in its scene's
+// registry while it has lights.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { CjsSpaceInterior, Tr2InteriorLightSource } from "../../../npm/dist/character/index.js";
+import { Tr2InteriorPerObjectLightData } from "../../../npm/dist/character/generated/interior/Tr2InteriorPerObjectLightData.js";
+import { EveSpaceScene, Tr2Light, Tr2LightManager } from "../../../npm/dist/trinity/index.js";
+import { EveComponentType } from "../../../npm/dist/trinity/eve/EntityComponents.js";
+import { mat4 } from "../../../npm/dist/global/math/mat4.js";
+import { quat } from "../../../npm/dist/global/math/quat.js";
+import { vec3 } from "../../../npm/dist/global/math/vec3.js";
+
+/**
+ * An interior light with the given values.
+ * @param {object} values Its members.
+ * @returns {Tr2InteriorLightSource}
+ */
+function Light(values)
+{
+    const light = new Tr2InteriorLightSource();
+    Object.assign(light, values);
+    return light;
+}
+
+/**
+ * The records an interior hands a light manager, copied as the manager copies them, with the scale flag it passed.
+ * @param {CjsSpaceInterior} interior The interior.
+ * @returns {object[]}
+ */
+function Records(interior)
+{
+    const records = [];
+    interior.GetLights({
+        AddLight(record, scaleBrightness)
+        {
+            records.push({ ...record, position: Array.from(record.position), direction: Array.from(record.direction), color: Array.from(record.color), scaleBrightness });
+        }
+    });
+    return records;
+}
+
+/**
+ * An interior placed and scaled in the world, its transform made as its update makes it.
+ * @returns {CjsSpaceInterior}
+ */
+function Placed()
+{
+    const interior = new CjsSpaceInterior();
+    vec3.set(interior.translation, 10, -2, 5);
+    quat.setAxisAngle(interior.rotation, [ 0, 1, 0 ], Math.PI / 3);
+    vec3.set(interior.scaling, 2, 2, 2);
+    interior.UpdateSyncronous({ GetTime: () => 0 });
+    return interior;
+}
+
+const close = (actual, expected, tolerance = 1e-5) =>
+{
+    assert.equal(actual.length, expected.length);
+    for (let i = 0; i < actual.length; i++) assert.ok(Math.abs(actual[i] - expected[i]) <= tolerance, `${actual} != ${expected}`);
+};
+
+test("a spot light becomes a V5 spot record in the world, matched to the interior light at lightMatchPoint", () =>
+{
+    const interior = Placed();
+    vec3.set(interior.lightMatchPoint, 0, 1.6, 0.1);
+    const light = Light({ position: vec3.fromValues(-0.5, 2.2, 0.9), radius: 3, falloff: 5.5, coneAlphaInner: 24, coneAlphaOuter: 30,
+        coneDirection: vec3.fromValues(0.4, -0.7, -0.6), color: new Float32Array([ 0.8, 0.7, 0.6, 1 ]) });
+    interior.AddLightSource(light);
+
+    const [ record ] = Records(interior);
+    const data = light.PopulateLightData(new Tr2InteriorPerObjectLightData());
+    const world = mat4.fromRotationTranslationScale(mat4.create(), interior.rotation, interior.translation, interior.scaling);
+
+    close(record.position, Array.from(vec3.transformMat4(vec3.create(), data.position, world)));
+    assert.ok(Math.abs(record.radius - 6) < 1e-6, "the radius by the interior's scale");
+    const brightness = CjsSpaceInterior.getLightMatchBrightness(vec3.distance(data.position, interior.lightMatchPoint), 3, 5.5);
+    close(record.color, Array.from(data.color, c => c * brightness));
+    // V5 takes dot(direction, L), the interior dot(spotDirection, -L): the reverse cone direction, turned into the world.
+    const direction = vec3.transformQuat(vec3.create(), vec3.negate(vec3.create(), data.spotDirection), interior.rotation);
+    close(record.direction, Array.from(vec3.normalize(direction, direction)));
+    assert.ok(Math.abs(record.outerAngle - Math.cos(30 * Math.PI / 180)) < 1e-6);
+    assert.ok(Math.abs(record.innerAngle - Math.cos(24 * Math.PI / 180)) < 1e-6);
+    assert.ok(Math.abs(record.projectionPlaneDistance - 1 / Math.tan(30 * Math.PI / 180)) < 1e-5);
+    assert.equal(record.lightType, Tr2Light.SPOT_LIGHT);
+    assert.equal(record.flags, Tr2LightManager.FLAG_AFFECTS_SURFACES | Tr2LightManager.FLAG_CASTS_SHADOWS);
+    assert.equal(record.scaleBrightness, false);
+    assert.equal(record.owner, interior);
+    assert.equal(CjsSpaceInterior._lightRecord.owner, null, "the scratch record is released after the lights");
+});
+
+test("the brightness makes the quad v5 falloff equal the interior's attenuation at the match distance", () =>
+{
+    for (const [ distance, radius, falloff ] of [ [ 1.135, 3, 5.59 ], [ 1.533, 2.047, 1 ], [ 0.4, 2, 2 ], [ 2.9, 3, 8 ] ])
+    {
+        const offset = 0.001, atRadius = 1 / (radius + offset);
+        const quadV5 = Math.min(Math.max((1 / (distance + offset) - atRadius) / (1 / offset - atRadius), 0), 1) / offset;
+        const interior = 1 - Math.pow(distance / radius, falloff);
+        const brightness = CjsSpaceInterior.getLightMatchBrightness(distance, radius, falloff);
+        assert.ok(Math.abs(brightness * quadV5 - interior) < 1e-9, `${distance}, ${radius}, ${falloff}`);
+    }
+    assert.equal(CjsSpaceInterior.getLightMatchBrightness(3, 3, 5), 0, "at the radius");
+    assert.equal(CjsSpaceInterior.getLightMatchBrightness(4, 3, 5), 0, "past the radius");
+});
+
+test("a light with no cone is a point light, and only the first shadowCount lights with a cone under 90 degrees cast", () =>
+{
+    const interior = Placed();
+    interior.shadowCount = 4;
+    const spot = { radius: 3, coneAlphaInner: 20, coneAlphaOuter: 30 };
+    interior.AddLightSource(Light({ radius: 3 }));
+    interior.AddLightSource(Light({ ...spot, position: vec3.fromValues(1, 2, 0) }));
+    interior.AddLightSource(Light({ radius: 3, coneAlphaInner: 80, coneAlphaOuter: 89.5 }));
+    interior.AddLightSource(Light({ ...spot, position: vec3.fromValues(-1, 2, 0) }));
+    interior.AddLightSource(Light({ ...spot, position: vec3.fromValues(0, 2, 1) }));
+
+    const records = Records(interior);
+    assert.equal(records.length, 5);
+    assert.equal(records[0].lightType, Tr2Light.POINT_LIGHT);
+    assert.equal(records[0].outerAngle, 0);
+    assert.equal(records[0].projectionPlaneDistance, 1);
+    const casts = records.map(record => (record.flags & Tr2LightManager.FLAG_CASTS_SHADOWS) !== 0);
+    // The cone of 89.5 is no spot to the shader data (Tr2InteriorLightSource.IsSpotLight is under 89) but is under 90,
+    // so it casts as the interior scene renders its map (Tr2InteriorScene.cpp:752-766).
+    assert.deepEqual(casts, [ false, true, true, true, false ]);
+    assert.equal(records[2].lightType, Tr2Light.POINT_LIGHT);
+});
+
+test("a space interior is a light owner in its scene while it has lights", () =>
+{
+    const scene = new EveSpaceScene();
+    const interior = new CjsSpaceInterior();
+    interior.Initialize();
+    scene.objects.Append(interior);
+    const owners = () => Array.from(scene.componentRegistry.GetComponents(EveComponentType.LightOwner));
+    assert.ok(!owners().includes(interior));
+
+    const first = Light({ radius: 2 }), second = Light({ radius: 2 });
+    interior.AddLightSource(first);
+    interior.AddLightSource(first);
+    assert.equal(interior.lights.length, 1, "a light is added once");
+    assert.ok(owners().includes(interior));
+    interior.AddLightSource(second);
+    interior.RemoveLightSource(first);
+    assert.ok(owners().includes(interior), "still an owner with a light left");
+    interior.RemoveLightSource(second);
+    assert.ok(!owners().includes(interior));
+
+    interior.AddLightSource(first);
+    scene.objects.Remove(scene.objects.FindKey(interior));
+    assert.ok(!owners().includes(interior), "leaving the scene unregisters it");
+    scene.Destruct();
+});

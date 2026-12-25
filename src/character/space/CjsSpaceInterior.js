@@ -25,6 +25,13 @@ import { ITr2InteriorDynamic } from "../trinity/interior/ITr2InteriorDynamic.js"
 import { CjsAvatar } from "../avatar/CjsAvatar.js";
 import { CjsSpaceInteriorCell } from "./CjsSpaceInteriorCell.js";
 import { CjsSpaceInteriorDynamicRenderable } from "./CjsSpaceInteriorDynamicRenderable.js";
+import { ITr2LightOwner } from "../../trinity/eve/lights/ITr2LightOwner.js";
+import { Tr2Light } from "../../trinity/eve/lights/Tr2Light.js";
+import { CreateLightRecord, ReleaseLightRecord } from "../../trinity/eve/lights/lightConversion.js";
+import { Tr2LightManager } from "../../trinity/core/lighting/Tr2LightManager.js";
+import { EveComponentType } from "../../trinity/eve/EntityComponents.js";
+import { Tr2InteriorLightSource } from "../trinity/interior/Tr2InteriorLightSource.js";
+import { Tr2InteriorPerObjectLightData } from "../generated/interior/Tr2InteriorPerObjectLightData.js";
 
 /**
  * Characters and Incarna cells in a space scene: an `IEveSpaceObject2` that sits in `EveSpaceScene.objects` and holds
@@ -73,6 +80,11 @@ import { CjsSpaceInteriorDynamicRenderable } from "./CjsSpaceInteriorDynamicRend
  * (:1694-1697), renderables (:1563-1569), the quad renderer (:2225-2273) and a place in its box; and it is their
  * `IEveEffectChildrenOwner`, so an effect's actions add and remove them (:3386-3431).
  *
+ * It holds its room's lights as `Tr2InteriorScene` does (`lights`, `AddLightSource`, `RemoveLightSource`), updates
+ * them as that scene does, and is an `ITr2LightOwner` while it has any, as `EveSpaceObject2` registers while its list
+ * is not empty (EveSpaceObject2.cpp:416-435, :4089-4092): it hands the space scene's light manager each as a V5 light
+ * (`GetLights`), matched to the interior's brightness at `lightMatchPoint`.
+ *
  * Everything else is `IEveSpaceObject2`'s default.
  *
  * Ours: Carbon has no interior in space.
@@ -84,8 +96,8 @@ import { CjsSpaceInteriorDynamicRenderable } from "./CjsSpaceInteriorDynamicRend
  */
 @meta.define({
   name: "CjsSpaceInterior",
-  inherit: [ IEveSpaceObject2, IInitialize, ITr2ShLightingReceiver, INotify, IListNotify, IEveEffectChildrenOwner, EveEntity ],
-  interfaces: [ IEveSpaceObject2, IInitialize, ITr2ShLightingReceiver, INotify, IListNotify, IEveEffectChildrenOwner, EveEntity ],
+  inherit: [ IEveSpaceObject2, IInitialize, ITr2ShLightingReceiver, INotify, IListNotify, IEveEffectChildrenOwner, ITr2LightOwner, EveEntity ],
+  interfaces: [ IEveSpaceObject2, IInitialize, ITr2ShLightingReceiver, INotify, IListNotify, IEveEffectChildrenOwner, ITr2LightOwner, EveEntity ],
   members: [
     [ meta.ATTR, "dynamics", meta.READ | meta.PERSIST ],
     [ meta.ATTR, "cells", meta.READWRITE | meta.PERSIST ],
@@ -96,11 +108,16 @@ import { CjsSpaceInteriorDynamicRenderable } from "./CjsSpaceInteriorDynamicRend
     [ meta.ATTR, "sunScale", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "castShadow", meta.READWRITE | meta.NOTIFY | meta.PERSIST ],
     [ meta.ATTR, "shadowSizeThreshold", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "lights", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "shadowCount", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "lightMatchPoint", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "shLightingSampling", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "reflectionMapPath", meta.READWRITE | meta.NOTIFY | meta.PERSIST ],
     [ meta.ATTR, "reflectionVariableNames", meta.READWRITE | meta.NOTIFY ],
     [ meta.METHOD, "AddDynamic", meta.WRAP ],
-    [ meta.METHOD, "RemoveDynamic", meta.WRAP ]
+    [ meta.METHOD, "RemoveDynamic", meta.WRAP ],
+    [ meta.METHOD, "AddLightSource", meta.WRAP ],
+    [ meta.METHOD, "RemoveLightSource", meta.WRAP ]
   ]
 })
 export class CjsSpaceInterior extends IEveSpaceObject2
@@ -156,6 +173,28 @@ export class CjsSpaceInterior extends IEveSpaceObject2
    */
   @type.float32
   shadowSizeThreshold = 15;
+
+  /**
+   * Its room's lights, in its own space, as `Tr2InteriorScene.lights` (Tr2InteriorScene_Blue.cpp:336): added and removed
+   * by `AddLightSource` and `RemoveLightSource`, and handed to the space scene's light manager as V5 lights
+   * (`GetLights`).
+   */
+  @type.list("ITr2InteriorLight")
+  lights = new BlueList();
+
+  /**
+   * How many of its first lights cast, those of them with a cone under 90 degrees, as `Tr2InteriorScene.shadowCount`
+   * (Tr2InteriorScene.cpp:752-766).
+   */
+  @type.int32
+  shadowCount = 4;
+
+  /**
+   * Where, in its own space, each light's V5 brightness equals the interior light's (`getLightMatchBrightness`): set it
+   * where its characters stand. Ours.
+   */
+  @type.vec3
+  lightMatchPoint = vec3.create();
 
   /**
    * Where the scene's SH lighting is sampled for its characters (`shLightingSampling`). `SH_LIGHTING_PER_INTERIOR`:
@@ -280,21 +319,22 @@ export class CjsSpaceInterior extends IEveSpaceObject2
   _dynamicsPendingLoad = [];
 
   /**
-   * Listens to its cells and its effect children, as `EveSpaceObject2` listens to its effect children
-   * (EveSpaceObject2.cpp:219).
+   * Listens to its cells, its effect children and its lights, as `EveSpaceObject2` listens to its effect children and
+   * lights (EveSpaceObject2.cpp:219).
    */
   constructor()
   {
     super();
     this.cells.SetNotify(this);
     this.effectChildren.SetNotify(this);
+    this.lights.SetNotify(this);
   }
 
   /**
    * A cell inserted takes this interior as its owner and joins its registry; one removed leaves both, as
    * `EveSpaceObject2::OnListModified` handles its effect children (EveSpaceObject2.cpp:318-366); an effect child the same
-   * (`_OnEffectChildrenModified`). A load sends nothing: they take their owner at `Initialize` and join when the
-   * interior registers its components.
+   * (`_OnEffectChildrenModified`), and a light registers or drops its light owner (`_OnLightListModified`). A load
+   * sends nothing: they take their owner at `Initialize` and join when the interior registers its components.
    *
    * @param {number} event The list event and its flags.
    * @param {number} [_key] The first index.
@@ -309,6 +349,11 @@ export class CjsSpaceInterior extends IEveSpaceObject2
     if (list === this.effectChildren)
     {
       this._OnEffectChildrenModified(event & BLUELISTEVENT.BELIST_EVENTMASK, value);
+      return;
+    }
+    if (list === this.lights)
+    {
+      this._OnLightListModified(event & BLUELISTEVENT.BELIST_EVENTMASK);
       return;
     }
     if (list !== this.cells) return;
@@ -537,13 +582,14 @@ export class CjsSpaceInterior extends IEveSpaceObject2
    * Updates the dynamics in the Incarna `Tr2InteriorScene::Update`'s order (Interior/Tr2InteriorScene.cpp: 309-442 at
    * trinity 24d033fa~1): the dynamics still waiting retry `AddToScene` (Tr2InteriorScene.cpp:430-447), then every
    * dynamic's pre-physics update (:402-410 at 24d033fa~1), then every dynamic's post-physics update (:418-427), handed
+   * then its lights, as `Tr2InteriorScene::Update` does (Tr2InteriorScene.cpp:475-481), then
    * the cloth scene, which then steps their garments when a host has set one, as at trinity dbc510a98~1 (Interior/Tr2InteriorScene.cpp:395-398);
    * then its cells' and its effect children's synchronous pass, as `EveSpaceObject2::UpdateSyncronous` runs its effect
    * children's with params naming itself the space object parent (EveSpaceObject2.cpp:582-601). The time is the update context's, as
    * `EveTransform::UpdateAsyncronous` takes it (EveTransform.cpp:118).
    *
    * @adapted writes none of the interior scene's globals (sun, ambient, eye position), as the space scene owns the
-   *   frame; there are no curve sets, lights or pending loads, and no once-per-time guard
+   *   frame; there are no curve sets or pending loads, and no once-per-time guard
    *   (Tr2InteriorScene.cpp:405-409), as the space scene updates each object once a frame. Before the dynamics' updates
    *   it hands each cell its reflection map, and each dynamic tests every cell, so its post-physics update writes the
    *   maps of the cells it is in. Its local-to-world
@@ -602,6 +648,10 @@ export class CjsSpaceInterior extends IEveSpaceObject2
 
     for (let i = 0; i < dynamics.length; i++) dynamics[i].PrePhysicsUpdate(simTime);
     for (let i = 0; i < dynamics.length; i++) dynamics[i].PostPhysicsUpdate(simTime, this.clothScene);
+
+    // Tr2InteriorScene.cpp:475-481: its lights after the dynamics.
+    const lights = this.lights;
+    for (let i = 0; i < lights.length; i++) lights[i].Update(simTime);
     if (this.clothScene !== null) this.clothScene.PostUpdate(simTime);
 
     const params = this._syncParams.Copy(CjsSpaceInterior._freshParams);
@@ -904,7 +954,8 @@ export class CjsSpaceInterior extends IEveSpaceObject2
    * Registers each renderable as a shadow caster in its registry while `castShadow` is on, and nothing of its own: it
    * is a container. Modelled on: EveSwarm::RegisterComponents (EveSwarm.cpp:1000-1017). Its cells join the registry
    * as `EveSpaceObject2::RegisterComponents` registers its effect children (EveSpaceObject2.cpp:4104-4111), and their
-   * meshes cast by their own `castShadow`; so do its effect children, each an `EveEntity` (`_asEntity`).
+   * meshes cast by their own `castShadow`; so do its effect children, each an `EveEntity` (`_asEntity`). While it
+   * has lights it registers as their owner, as `EveSpaceObject2` does (EveSpaceObject2.cpp:4089-4092).
    *
    * @returns {void}
    */
@@ -913,6 +964,7 @@ export class CjsSpaceInterior extends IEveSpaceObject2
     const registry = this.GetComponentRegistry();
     if (!registry) return;
 
+    if (this.lights.length) registry.RegisterComponent(EveComponentType.LightOwner, this);
     const cells = this.cells, effectChildren = this.effectChildren;
     for (let i = 0; i < cells.length; i++) cells[i].Register(registry);
     for (let i = 0; i < effectChildren.length; i++)
@@ -927,9 +979,9 @@ export class CjsSpaceInterior extends IEveSpaceObject2
   }
 
   /**
-   * Unregisters each renderable, cell and effect child from its registry. Modelled on: EveSwarm::UnRegisterComponents
-   * (EveSwarm.cpp:1019-1030), and `EveSpaceObject2::UnRegisterComponents` for its effect children
-   * (EveSpaceObject2.cpp:4133-4140).
+   * Unregisters itself as a light owner and each renderable, cell and effect child from its registry. Modelled on:
+   * EveSwarm::UnRegisterComponents (EveSwarm.cpp:1019-1030), and `EveSpaceObject2::UnRegisterComponents` for its
+   * effect children (EveSpaceObject2.cpp:4133-4140).
    *
    * @returns {void}
    */
@@ -938,6 +990,7 @@ export class CjsSpaceInterior extends IEveSpaceObject2
     const registry = this.GetComponentRegistry();
     if (!registry) return;
 
+    registry.UnRegisterComponent(EveComponentType.LightOwner, this);
     const cells = this.cells, effectChildren = this.effectChildren;
     for (let i = 0; i < cells.length; i++) cells[i].UnRegister(registry);
     for (let i = 0; i < effectChildren.length; i++)
@@ -1263,6 +1316,190 @@ export class CjsSpaceInterior extends IEveSpaceObject2
   {
     mat4.copy(transform, this._lastUpdateMatrix);
   }
+
+  /**
+   * Adds a light to its room, once, as `Tr2InteriorScene::AddLightSource` does (Tr2InteriorScene.cpp:937-954); a null
+   * light is logged.
+   *
+   * Modelled on: Tr2InteriorScene::AddLightSource (trinity/trinity/Interior/Tr2InteriorScene.cpp:937-954)
+   * @param {ITr2InteriorLight|null} lightSource The light.
+   * @returns {void}
+   */
+  AddLightSource(lightSource)
+  {
+    if (!lightSource)
+    {
+      CcpLog.CCP_LOGERR("Attempt to add NULL light source to interior scene!");
+      return;
+    }
+    if (this.lights.FindKey(lightSource) === -1) this.lights.Insert(-1, lightSource);
+  }
+
+  /**
+   * Removes a light from its room, as `Tr2InteriorScene::RemoveLightSource` does (Tr2InteriorScene.cpp:964-984); one it
+   * does not hold is logged. Its cells hold statics only, so there is no cell to take the light from.
+   *
+   * Modelled on: Tr2InteriorScene::RemoveLightSource (trinity/trinity/Interior/Tr2InteriorScene.cpp:964-984)
+   * @param {ITr2InteriorLight} lightSource The light.
+   * @returns {void}
+   */
+  RemoveLightSource(lightSource)
+  {
+    const index = this.lights.FindKey(lightSource);
+    if (index === -1)
+    {
+      CcpLog.CCP_LOGERR("CjsSpaceInterior.RemoveLightSource() - interiorLightSource not found in the interior!");
+      return;
+    }
+    this.lights.Remove(index);
+  }
+
+  /**
+   * Hands the space scene's light manager each of its lights as a V5 light, one record each, as
+   * `EveSmartLightPointLight::GetLights` hands its placements (EveSmartLightPointLight.cpp:68-138): what the light's
+   * `PopulateLightData` gives (Tr2InteriorLightSource.cpp:100-138), its position and the reverse of its cone's
+   * direction taken into the world by this object's transform (V5 lights by dot(direction, L), the interior by
+   * dot(spotDirection, -L)), its radius by its scale, its linear colour times `getLightMatchBrightness` at
+   * `lightMatchPoint`, and its cone's cosines; a light with no cone is a point light. Those of its first
+   * `shadowCount` lights whose cone is under 90 degrees cast, as `Tr2InteriorScene::RenderShadows` renders their maps
+   * (Tr2InteriorScene.cpp:752-766). Each is submitted without the radius scale (`AddLight(record, false)`).
+   *
+   * Ours: Carbon has no interior in space, so the conversion is its own.
+   * @param {Tr2LightManager} lightManager The light manager collecting lights.
+   * @returns {void}
+   */
+  GetLights(lightManager)
+  {
+    const lights = this.lights, m = this._lastUpdateMatrix;
+    const record = CjsSpaceInterior._lightRecord, data = CjsSpaceInterior._interiorLightData;
+    const { vec3_0 } = CjsSpaceInterior.scratch;
+
+    // The scale of its world basis, as EveChildContainer::GetLights takes its own (EveChildContainer.cpp:665-667).
+    const scaling = (
+      Math.sqrt(m[0] * m[0] + m[1] * m[1] + m[2] * m[2]) +
+      Math.sqrt(m[4] * m[4] + m[5] * m[5] + m[6] * m[6]) +
+      Math.sqrt(m[8] * m[8] + m[9] * m[9] + m[10] * m[10])
+    ) / 3;
+
+    for (let i = 0; i < lights.length; i++)
+    {
+      const light = lights[i];
+      light.PopulateLightData(data);
+
+      const brightness = CjsSpaceInterior.getLightMatchBrightness(vec3.distance(data.position, this.lightMatchPoint), data.radius, data.pointLightFalloff);
+      vec3.transformMat4(record.position, data.position, m);
+      vec3.scale(record.color, data.color, brightness);
+      record.radius = data.radius * scaling;
+      record.innerRadius = 0;
+      record.flags = Tr2LightManager.FLAG_AFFECTS_SURFACES;
+      record.owner = this;
+
+      if (data.coneCosAlphaOuter < 1)
+      {
+        vec3.negate(vec3_0, data.spotDirection);
+        vec3.set(record.direction,
+          vec3_0[0] * m[0] + vec3_0[1] * m[4] + vec3_0[2] * m[8],
+          vec3_0[0] * m[1] + vec3_0[1] * m[5] + vec3_0[2] * m[9],
+          vec3_0[0] * m[2] + vec3_0[1] * m[6] + vec3_0[2] * m[10]);
+        vec3.normalize(record.direction, record.direction);
+        record.outerAngle = data.coneCosAlphaOuter;
+        record.innerAngle = data.coneCosAlphaInner;
+        // 1 / tan of the outer half-angle, as LightData::AsPerSpotLightData gives it (Tr2Light.cpp:80).
+        record.projectionPlaneDistance = data.coneCosAlphaOuter / Math.sqrt(1 - data.coneCosAlphaOuter * data.coneCosAlphaOuter);
+        record.lightType = Tr2Light.SPOT_LIGHT;
+      }
+      else
+      {
+        vec3.set(record.direction, 0, 0, -1);
+        record.outerAngle = 0;
+        record.innerAngle = 0;
+        record.projectionPlaneDistance = 1;
+        record.lightType = Tr2Light.POINT_LIGHT;
+      }
+
+      if (i < this.shadowCount && BeClasses.DynamicCast(light, Tr2InteriorLightSource).coneAlphaOuter < 90)
+      {
+        record.flags |= Tr2LightManager.FLAG_CASTS_SHADOWS;
+      }
+
+      lightManager.AddLight(record, false);
+    }
+    ReleaseLightRecord(record);
+  }
+
+  /**
+   * Leaves adding a light to owners that override this native default; its lights come through `AddLightSource`.
+   *
+   * @implemented
+   * @param {object} _light The Tr2Light.
+   * @returns {void}
+   * @carbon
+   * @delegates ITr2LightOwner#AddLight
+   */
+  AddLight(_light)
+  {
+  }
+
+  /**
+   * Leaves clearing lights to owners that override this native default.
+   *
+   * @implemented
+   * @returns {void}
+   * @carbon
+   * @delegates ITr2LightOwner#ClearLights
+   */
+  ClearLights()
+  {
+  }
+
+  /**
+   * One lights list event: the first light registers it as a light owner, the last removal or an unload drops it, as
+   * `EveSpaceObject2` follows its lights list (EveSpaceObject2.cpp:416-435).
+   *
+   * @param {number} masked The list event, masked to its change bits.
+   * @returns {void}
+   */
+  _OnLightListModified(masked)
+  {
+    if (!this.IsInRegistry()) return;
+    const registry = this.GetComponentRegistry();
+    if (masked === BLUELISTEVENT.BELIST_UNLOADSTART || (masked === BLUELISTEVENT.BELIST_REMOVED && !this.lights.length))
+    {
+      registry.UnRegisterComponent(EveComponentType.LightOwner, this);
+    }
+    else if (masked === BLUELISTEVENT.BELIST_INSERTED && this.lights.length === 1)
+    {
+      registry.RegisterComponent(EveComponentType.LightOwner, this);
+    }
+  }
+
+  /**
+   * The brightness that makes a V5 light equal an interior light at a distance from it: the interior's attenuation,
+   * 1 - saturate(distance / radius)^falloff (the shipped interior skins' light loop), over the quad v5 falloff, that of
+   * `GetLocalLightFalloff` (custom/interior/SpaceObjectLighting.fxh:45-50). Ours.
+   *
+   * @param {number} distance The distance from the light where the two match.
+   * @param {number} radius The light's radius.
+   * @param {number} falloff The interior light's falloff exponent.
+   * @returns {number} The brightness; 0 at or past the radius.
+   */
+  static getLightMatchBrightness(distance, radius, falloff)
+  {
+    const offset = 0.001, atRadius = 1 / (radius + offset);
+    const quadV5 = Math.min(Math.max((1 / (distance + offset) - atRadius) / (1 / offset - atRadius), 0), 1) / offset;
+    if (quadV5 <= 0) return 0;
+    return (1 - Math.pow(Math.min(Math.max(distance / radius, 0), 1), falloff)) / quadV5;
+  }
+
+  /**
+   * The light record `GetLights` fills for each light and `ReleaseLightRecord` clears after them.
+   *
+   * @adapted a reused static record stands in for a per-call local; Tr2LightManager.AddLight copies it.
+   */
+  static _lightRecord = CreateLightRecord();
+
+  /** The interior light data `GetLights` has each light's `PopulateLightData` fill. */
+  static _interiorLightData = new Tr2InteriorPerObjectLightData();
 
   /** Scratch slots, written before they are read. */
   static scratch = {
