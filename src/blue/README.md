@@ -70,8 +70,9 @@ The writer calls `Lock` and `Unlock` at native reference boundaries; they remain
 deferred no-ops. Carbon's unsupported-type return writes `Error` and skips the
 comparison instance's release. Exceptions also bypass that raw-pointer release,
 and a failed comparison factory is unchecked. These are not recovery guarantees.
-`WriteObjectToFile` explicitly refuses the still-unported native file-output
-service; a host can supply an `IBlueStream` sink.
+`WriteObjectToFile` hands the file to Blue's outputs (`blue.outputs`), and
+`BlueResMan.SaveObjectW` writes a `.black` name with the Black writer and any
+other with the YAML writer.
 
 The obsolete `DictWriter` is removed. Authored values use the graph root's
 `GetValues` door (`blue.classes.graph.GetValues`): defaults are included unless

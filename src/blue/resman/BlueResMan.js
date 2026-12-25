@@ -23,7 +23,7 @@ import { IBlueEvents } from "../interfaces/IBlueEvents.js";
 import { IRoot } from "#exposure/IRoot";
 import { IRootReader } from "../format/IRootReader.js";
 import { IRootReaderException } from "../format/IRootReaderException.js";
-import { LOADOBJECT_INIT_FLAG } from "#consts/blue";
+import { BLUEERROR, LOADOBJECT_INIT_FLAG } from "#consts/blue";
 import { IBlueResource } from "../interfaces/IBlueResource.js";
 import * as CcpLog from "#logging";
 import { CcpStaticStatisticsEntry } from "../../global/statistics/CcpStaticStatisticsEntry.js";
@@ -1078,8 +1078,7 @@ export class BlueResMan extends IBlueResMan
    * @implemented
    * @param {object} object The object.
    * @param {string} path File path.
-   * @returns {boolean} As `SaveObjectW`.
-   * @throws {Error} Always, from `SaveObjectW`.
+   * @returns {Promise<boolean>} As `SaveObjectW`.
    * @carbon
    */
   SaveObject(object, path) {
@@ -1088,21 +1087,31 @@ export class BlueResMan extends IBlueResMan
   }
 
   /**
-   * `SaveObjectW` (BlueResMan.cpp:892-931) - writes an object to a black or
-   * red file.
+   * `SaveObjectW` (BlueResMan.cpp:892-920) - writes an object to a file: a name ending in `.black` with the Black
+   * writer, any other with the YAML writer, each through its `WriteObjectToFile`. A missing name, or one with no
+   * extension, is reported through `SetError` and writes nothing.
    *
-   * Not implemented: writing goes through a host file system, and nothing
-   * here saves objects yet.
-   *
-   * @notImplemented not yet ported: writing goes through a host file system, and nothing saves objects yet
-   * @param {object} _object The object.
-   * @param {string} _path File path.
-   * @returns {never}
-   * @throws {Error} Always.
+   * @adapted asynchronous, as the writers' `WriteObjectToFile` is: the file goes to Blue's outputs
+   * @param {object} object The object.
+   * @param {string|null} path File path.
+   * @returns {Promise<boolean>} Whether the writer succeeded.
    * @carbon
    */
-  SaveObjectW(_object, _path) {
-    throw new Error("BlueResMan.SaveObjectW is not implemented.");
+  async SaveObjectW(object, path) {
+    if (path === null) {
+      blueService.os.SetError(BLUEERROR.BEDEF, null, "%s: missing filename", "BlueResMan::SaveObjectW");
+      return false;
+    }
+
+    const dot = path.lastIndexOf(".");
+    if (dot === -1) {
+      blueService.os.SetError(BLUEERROR.BEDEF, null, "%s: invalid filename, missing extension (\"%ls\")", "BlueResMan::SaveObjectW", path);
+      return false;
+    }
+
+    const writer = createInstance(path.slice(dot) === ".black" ? "BlackWriter" : "YamlWriter");
+    const result = await writer.WriteObjectToFile(object, path);
+    return result === null;
   }
 
   /**
