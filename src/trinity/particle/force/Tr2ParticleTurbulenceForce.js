@@ -46,7 +46,12 @@ export class Tr2ParticleTurbulenceForce extends ITr2ParticleForce
   /**
    * Samples the four-dimensional turbulence field at a particle's position and time, scaled by the configured amplitude.
    *
-   * @adapted Uses core-math's browser port of Carbon's four-dimensional turbulence lookup.
+   * Fix (Tr2ParticleTurbulenceForce.cpp:166; Carbon known defect CE-488): Carbon divides by noiseRatio, so a zero ratio
+   * sends the position to infinity after the first level, and each later level's zero power times its NaN noise makes
+   * the force NaN, so the particles vanish. We run only the first level when the ratio is zero: the later levels'
+   * power is zero, so this is Carbon's force without the NaN, and the same as Carbon's with one level.
+   *
+   * @adapted fixes CE-488 (a zero noiseRatio runs the first level only); noise.turbulence ports Noise4D.
    * @param {vec3} position The particle position.
    * @param {vec3} _velocity The particle velocity; not read.
    * @param {number} _dt Frame time; not read.
@@ -58,16 +63,12 @@ export class Tr2ParticleTurbulenceForce extends ITr2ParticleForce
   GetForce(position, _velocity, _dt, _mass, out)
   {
     vec3.set(out, 0, 0, 0);
-    const levels = Math.max(0, Math.trunc(Number(this.noiseLevel) || 0));
-    if (levels === 0)
+    if (this.noiseLevel === 0)
     {
       return out;
     }
-    const ratio = Number(this.noiseRatio);
-    if (!Number.isFinite(ratio) || ratio === 0)
-    {
-      return out;
-    }
+    const ratio = this.noiseRatio;
+    const levels = ratio === 0 ? 1 : this.noiseLevel;
     let x = position[0] * this.frequency[0];
     let y = position[1] * this.frequency[1];
     let z = position[2] * this.frequency[2];

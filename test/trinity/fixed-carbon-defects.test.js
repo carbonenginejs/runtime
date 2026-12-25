@@ -1,6 +1,7 @@
 // Carbon defects that make output look wrong are fixed, not reproduced, and marked at the site: CE-433 in the
 // consecutive-integer generator, CE-434 in the plane and sphere constraints, CE-447 in the LUT accumulator and CE-454 in
-// the plane constraint's normalize. Each test sets up the case where Carbon goes wrong and asserts the fixed output.
+// the plane constraint's normalize, CE-488 in the turbulence force. Each test sets up the case where Carbon goes wrong
+// and asserts the fixed output.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import "../../npm/dist/trinity/index.js";
@@ -9,9 +10,11 @@ import {
   Tr2ParticleElementDeclaration,
   Tr2ParticleSystem,
   Tr2PlaneConstraint,
+  Tr2ParticleTurbulenceForce,
   Tr2PostProcessAttributes,
   Tr2SphereConstraint
 } from "../../npm/dist/trinity/index.js";
+import { noise } from "../../npm/dist/global/math/noise.js";
 
 /** A particle system with POSITION, VELOCITY and the given CPU-only custom elements. */
 function systemWith(customs)
@@ -88,4 +91,24 @@ test("CE-454: a zero plane constrains as the up plane, where Carbon's normalize 
   constraint.plane.set([ 0, 0, 0, 3 ]);
   constraint._normalizePlane();
   assert.deepEqual(Array.from(constraint._normalizedPlane), [ 0, 1, 0, 0 ]);
+});
+
+test("CE-488: a zero noise ratio gives the first level's force, where Carbon's 1/noiseRatio makes it NaN", () =>
+{
+  const force = new Tr2ParticleTurbulenceForce();
+  force.amplitude.set([ 2, 3, 4 ]);
+  force.noiseRatio = 0;
+  const position = new Float32Array([ 0.3, -1.7, 2.2 ]);
+  const one = new Float32Array(3), three = new Float32Array(3);
+  force.noiseLevel = 1;
+  force.GetForce(position, null, 0, 1, one);
+  force.noiseLevel = 3;
+  force.GetForce(position, null, 0, 1, three);
+
+  // Carbon with one level: Noise4D at the scaled position times power 0.5, then amplitude times the 0.5 sum.
+  const expected = noise.turbulence(new Float32Array(3), Math.fround(0.3), Math.fround(-1.7), Math.fround(2.2), 0, 0.5);
+  for (let i = 0; i < 3; i++) expected[i] *= force.amplitude[i] * 0.5;
+  assert.ok(one.some(value => value !== 0));
+  assert.deepEqual(Array.from(one), Array.from(expected));
+  assert.deepEqual(Array.from(three), Array.from(one));
 });
