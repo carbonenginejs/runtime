@@ -113,6 +113,12 @@ test("a UAV texture WebGPU cannot store to is created in a storage-capable forma
   assert.equal(srgb.Create(Tr2BitmapDimensions.create__WidthHeightMipCountFormat(4, 4, 1, PixelFormat.PIXEL_FORMAT_R8G8B8A8_UNORM_SRGB), new Tr2MsaaDesc(), uav, Tr2CpuUsage.NONE, null, al), ALResult.S_OK);
   assert.equal(calls.textures.at(-1).format, "rgba8unorm");
   assert.deepEqual(calls.textures.at(-1).viewFormats, [ "rgba8unorm-srgb" ]);
+  // A view inherits its texture's usage, and an -srgb format cannot be a storage binding: the sRGB view names
+  // TEXTURE_BINDING alone, the linear view keeps the texture's usage.
+  const srgbView = srgb.GetDeviceTextureView("2d", 1);
+  assert.equal(srgbView.format, "rgba8unorm-srgb");
+  assert.equal(srgbView.usage, TEXTURE_USAGE.TEXTURE_BINDING);
+  assert.equal(srgb.GetDeviceTextureView("2d", 0).usage, undefined);
 
   // Pixels laid out for R11G11B10 cannot go into rgba16float.
   const seeded = new CjsWebgpuTextureAL();
@@ -187,6 +193,7 @@ test("views are made per dimension and colour space, once each; sRGB reinterpret
 
   assert.equal(linear.format, undefined, "the texture's own format");
   assert.equal(srgb.format, "rgba8unorm-srgb");
+  assert.equal(srgb.usage, undefined, "a texture without a storage binding keeps its usage on the sRGB view");
   assert.equal(texture.GetDeviceTextureView("2d", 0), linear, "cached");
   assert.equal(texture.GetDeviceTextureView("2d", 1), srgb);
   assert.equal(calls.views.length, 2);

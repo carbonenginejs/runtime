@@ -558,6 +558,8 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
    * capability before Commit can publish a view to a bind group.
    * Carbon's R32_FLOAT shader view and authored sampler remain unchanged.
    *
+   * @adapted WebGPU's view-usage rule: a view inherits its texture's usage, and an -srgb format cannot be a storage
+   *   binding, so the sRGB view of a texture written through one names TEXTURE_BINDING alone.
    * @param {string} [viewDimension] A `GPUTextureViewDimension`; the texture type's own when omitted.
    * @param {number} [colorSpace] A `Tr2ColorSpace`; non-zero means sRGB.
    * @param {string} [sampleType] The consuming layout's `GPUTextureSampleType`.
@@ -605,7 +607,8 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
         label: `${this._name || "Tr2TextureAL"} ${key}`,
         dimension: viewDimension,
         ...(useDepth ? { aspect: "depth-only" } : {}),
-        ...(srgb ? { format: this._srgbFormat } : {})
+        ...(srgb ? { format: this._srgbFormat } : {}),
+        ...(srgb && HasFlag(this._gpuUsage, Tr2GpuUsage.UNORDERED_ACCESS) ? { usage: this._webgpu.GetTextureUsage().TEXTURE_BINDING } : {})
       });
       this._sampledViews[slot] = view;
       this._views.set(key, view);
