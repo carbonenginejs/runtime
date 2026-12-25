@@ -135,6 +135,27 @@ let stampedShaders = new WeakSet();
 /** Registered shader programs; the index is the handle. */
 const shaderPrograms = [];
 
+/**
+ * Empties the shader table: every context's realized shaders are destroyed, and the stamps that point into the table
+ * go with it. Carbon deletes each s_shaders row and clears the table in both ReleaseDeviceResources and Shutdown
+ * (Tr2EffectStateManager.cpp:995-998, :654-658).
+ *
+ * @returns {void}
+ */
+function ClearShaders()
+{
+  for (const realizedShaders of realizedShaderMaps)
+  {
+    for (const shader of realizedShaders.values()) shader.Destroy();
+
+    realizedShaders.clear();
+  }
+  realizedShaderMaps.clear();
+  shaders.length = 0;
+  shaderBuckets.clear();
+  stampedShaders = new WeakSet();
+}
+
 // Carbon s_vertexLayoutMap (Tr2EffectStateManager.cpp:863-877): file-scope,
 // mutex-guarded pairs of (Tr2VertexDefinition, Tr2VertexLayoutAL*), appended on
 // first sight, linear-scanned by the definition's own operator==. Ours holds
@@ -212,6 +233,9 @@ const { RS_CULLMODE, RS_FILLMODE, RS_ALPHABLENDENABLE, RS_ALPHATESTENABLE, RS_AL
   RS_BLENDOPALPHA, RS_SRCBLENDALPHA, RS_DESTBLENDALPHA } = RenderState;
 
 const { CULLMODE_CW, CULLMODE_NONE } = CullMode;
+
+/** The named override flag each overridable render state maps to (SetRenderStateOverride). */
+const OVERRIDE_FLAGS = { [RS_ZFUNC]: "invertedDepthTest", [RS_CULLMODE]: "invertedCullMode", [RS_FILLMODE]: "wireframe" };
 const { FM_SOLID } = FillMode;
 const { CMP_LESSEQUAL, CMP_GREATER, CMP_ALWAYS, CMP_EQUAL } = CompareFunc;
 const { BM_ONE, BM_SRCALPHA, BM_INVSRCALPHA } = BlendMode;
@@ -1057,12 +1081,7 @@ export class Tr2EffectStateManager
    */
   static releaseDeviceResources()
   {
-    for (const realizedShaders of realizedShaderMaps)
-    {
-      for (const shader of realizedShaders.values()) shader.Destroy();
-
-      realizedShaders.clear();
-    }
+    ClearShaders();
 
     // A cached null is a remembered refusal and owns nothing.
     for (const realizedPrograms of realizedShaderProgramMaps)
@@ -1075,14 +1094,53 @@ export class Tr2EffectStateManager
       realizedPrograms.clear();
     }
 
-    realizedShaderMaps.clear();
     realizedShaderProgramMaps.clear();
 
-    shaders.length = 0;
-    shaderBuckets.clear();
-    stampedShaders = new WeakSet();
     shaderPrograms.length = 0;
     renderStateSetups.length = RenderingMode.RM_COUNT;
+  }
+
+  /**
+   * `Shutdown` (Tr2EffectStateManager.cpp:652-666): deletes every registered shader and shader library. The program
+   * table is left as it is, as Carbon's is.
+   *
+   * @adapted the shaders deleted are every context's realized ones (`realizedShaderMaps`), as in releaseDeviceResources; there is no shader-library table to clear (registerShaderLibrary)
+   * @returns {void}
+   * @carbon
+   */
+  Shutdown()
+  {
+    ClearShaders();
+  }
+
+  /**
+   * `RegisterShaderLibrary` (Tr2EffectStateManager.cpp:515-534): interns a ray-tracing shader library's bytecode
+   * (Tr2EffectDescription.cpp:675) and returns its handle.
+   *
+   * @notSupported the browser has no ray-tracing pipeline, so there are no shader libraries to register
+   * @param {object} _bytecode The library bytecode; unused.
+   * @returns {never}
+   * @throws {Error} Always.
+   * @carbon
+   */
+  static registerShaderLibrary(_bytecode)
+  {
+    throw new Error("Tr2EffectStateManager.registerShaderLibrary: the browser has no ray-tracing pipeline.");
+  }
+
+  /**
+   * `GetShaderLibraryCode` (Tr2EffectStateManager.cpp:536-543): a registered shader library's bytecode, which only the
+   * ray-tracing pipeline reads (Raytracing/Tr2RaytracingGeometry.cpp:94, :136).
+   *
+   * @notSupported the browser has no ray-tracing pipeline, so there are no shader libraries to read
+   * @param {number} _handle A shader-library handle; unused.
+   * @returns {never}
+   * @throws {Error} Always.
+   * @carbon
+   */
+  static getShaderLibraryCode(_handle)
+  {
+    throw new Error("Tr2EffectStateManager.getShaderLibraryCode: the browser has no ray-tracing pipeline.");
   }
 
 
@@ -1701,6 +1759,87 @@ export class Tr2EffectStateManager
   }
 
   /**
+   * `AssignFrom` (Tr2EffectStateManager.cpp:1179-1191): takes another manager's span, overrides and rendering mode, as
+   * a forked render context does (Tr2RenderContext.cpp:183).
+   *
+   * @adapted ours has no per-manager cache of setups to copy (registered setups are shared), and the overrides are the named flags (_overrides)
+   * @param {Tr2EffectStateManager} other The manager to copy.
+   * @returns {void}
+   * @carbon
+   */
+  AssignFrom(other)
+  {
+    this.BeginManagedRendering();
+    if (!other._isManagedRendering) this.EndManagedRendering();
+
+    this._overrides.invertedDepthTest = other._overrides.invertedDepthTest;
+    this._overrides.invertedCullMode = other._overrides.invertedCullMode;
+    this._overrides.wireframe = other._overrides.wireframe;
+    this._overridesSnapshot = null;
+
+    this.ApplyStandardStates(other._currentValues.renderingMode);
+  }
+
+  /**
+   * `SetupContextResources` (Tr2EffectStateManager.cpp:1165-1177): makes the layout of every interned vertex
+   * declaration that has none, as a new render context does (Tr2RenderContext.cpp:201).
+   *
+   * @adapted the layouts are this manager's context's, as ours keeps a layout per context where Carbon's table holds one, made on the main thread's
+   * @returns {void}
+   * @carbon
+   */
+  SetupContextResources()
+  {
+    for (let handle = 0; handle < vertexLayouts.length; handle++)
+    {
+      this._RealizeVertexLayout(handle, Tr2EffectStateManager.getVertexDeclarationElements(handle));
+    }
+  }
+
+  /**
+   * `GetRenderTargetWidth` (Tr2EffectStateManager.cpp:1081-1084).
+   *
+   * @implemented
+   * @returns {number} The bound render target's width.
+   * @carbon
+   */
+  GetRenderTargetWidth()
+  {
+    return this.renderTargetWidth;
+  }
+
+  /**
+   * `GetRenderTargetHeight` (Tr2EffectStateManager.cpp:1086-1089).
+   *
+   * @implemented
+   * @returns {number} The bound render target's height.
+   * @carbon
+   */
+  GetRenderTargetHeight()
+  {
+    return this.renderTargetHeight;
+  }
+
+  /**
+   * `SetRenderStateOverride` (Tr2EffectStateManager.cpp:639-650): installs one render state's override; an unchanged
+   * override does nothing, and a changed one marks the cached setups dirty. The three setters below call it
+   * (cpp:801-856).
+   *
+   * @adapted the override is the named flag its render state maps to (RS_ZFUNC, RS_CULLMODE, RS_FILLMODE) where Carbon's is a value table, because a registered setup is interpreted once (_overrides); marking the setups dirty is dropping the overrides snapshot
+   * @param {number} state RS_ZFUNC, RS_CULLMODE or RS_FILLMODE.
+   * @param {boolean} overrides Whether the override applies.
+   * @returns {void}
+   * @carbon
+   */
+  SetRenderStateOverride(state, overrides)
+  {
+    const flag = OVERRIDE_FLAGS[state];
+    if (this._overrides[flag] === overrides) return;
+    this._overrides[flag] = overrides;
+    this._overridesSnapshot = null;
+  }
+
+  /**
    * Draws this span with the depth comparison reversed.
    *
    * Carbon installs a table over RS_ZFUNC that swaps LESS with GREATER and
@@ -1708,16 +1847,14 @@ export class Tr2EffectStateManager
    * (cpp:834-856). It is a per-manager setting rather than authored per pass,
    * because the same registered setup is drawn both ways.
    *
-   * @adapted Ours: a named flag read by the interpreted setup's projection replaces Carbon's RS_ZFUNC override table.
-   *   SetRenderStateOverride is not ported: the overrides snapshot is cleared on every call, where Carbon returns early
-   *   for an unchanged override and otherwise marks each cached setup dirty.
+   * @adapted Ours: a named flag read by the interpreted setup's projection replaces Carbon's RS_ZFUNC override table;
+   *   it goes through SetRenderStateOverride, as Carbon's table does.
    * @param {boolean} inverted
    * @returns {void}
    */
   SetInvertedDepthTest(inverted)
   {
-    this._overrides.invertedDepthTest = !!inverted;
-    this._overridesSnapshot = null;
+    this.SetRenderStateOverride(RS_ZFUNC, !!inverted);
   }
 
   /**
@@ -1734,15 +1871,13 @@ export class Tr2EffectStateManager
    * alone (cpp:815-827).
    *
    * @adapted Ours: a named flag read by the interpreted setup's projection replaces Carbon's RS_CULLMODE override
-   *   table. SetRenderStateOverride is not ported: the overrides snapshot is cleared on every call, where Carbon
-   *   returns early for an unchanged override and otherwise marks each cached setup dirty.
+   *   table; it goes through SetRenderStateOverride, as Carbon's table does.
    * @param {boolean} inverted
    * @returns {void}
    */
   SetInvertedCullMode(inverted)
   {
-    this._overrides.invertedCullMode = !!inverted;
-    this._overridesSnapshot = null;
+    this.SetRenderStateOverride(RS_CULLMODE, !!inverted);
   }
 
   /**
@@ -1775,15 +1910,14 @@ export class Tr2EffectStateManager
    *
    * @adapted Ours: a named flag replaces Carbon's RS_FILLMODE override table, because neither browser API has a fill
    *   mode; Tr2RenderContext.SubmitGeometry reads it and draws an indexed triangle list that has a geometry source as a
-   *   line list, and every other batch draws solid. The overrides snapshot is cleared where Carbon marks each cached
-   *   setup dirty. Returns the stored flag where Carbon returns void.
+   *   line list, and every other batch draws solid. It goes through SetRenderStateOverride, as Carbon's table does.
+   *   Returns the stored flag where Carbon returns void.
    * @param {boolean} enabled Whether to draw wireframe.
    * @returns {boolean} The flag as stored.
    */
   SetWireframeRendering(enabled)
   {
-    this._overrides.wireframe = !!enabled;
-    this._overridesSnapshot = null;
+    this.SetRenderStateOverride(RS_FILLMODE, !!enabled);
 
     return this._overrides.wireframe;
   }
@@ -2158,6 +2292,21 @@ export class Tr2EffectStateManager
     // definition before checking it.
     if (!elements) return false;
 
+    this._renderContext.SetVertexLayout(this._RealizeVertexLayout(handle, elements));
+
+    return true;
+  }
+
+  /**
+   * This context's layout for an interned declaration, made on first use; one whose Create refused is made again,
+   * as Carbon's `if( !hvl.IsValid() ) hvl.Create( ... )` (cpp:899-906, :1171-1175) retries it.
+   *
+   * @param {number} handle The declaration's handle.
+   * @param {Array<object>} elements Its elements.
+   * @returns {Tr2VertexLayoutAL} The layout.
+   */
+  _RealizeVertexLayout(handle, elements)
+  {
     const realized = vertexLayoutObjects.get(this._renderContext) ?? new Map();
 
     let layout = realized.get(handle) ?? null;
@@ -2170,13 +2319,9 @@ export class Tr2EffectStateManager
       vertexLayoutObjects.set(this._renderContext, realized);
     }
 
-    // Carbon's `if( !hvl.IsValid() ) hvl.Create( ... )` (cpp:899-906): a
-    // layout whose Create refused is retried on the next apply.
     if (!layout.IsValid()) layout.Create(elements, this._renderContext);
 
-    this._renderContext.SetVertexLayout(layout);
-
-    return true;
+    return layout;
   }
 
   /**
