@@ -13,11 +13,10 @@ import { Tr2ShaderProgramAL } from "../../trinityal/Tr2ShaderProgramAL/index.js"
 // registerShaderProgram, registerRenderStateSetup, getVertexDeclarationHandle),
 // the m_currentValues redundancy cache, ApplyShaderProgram, ApplyRenderStates,
 // ApplyVertexDeclaration, ApplyStandardStates, ApplyStreamSource,
-// ApplyIndexBuffer, and the viewport and render-target families.
-//
-// Still absent: RegisterShaderProgramOverride, which costs the pixel-shader
-// override path. DoApplyRenderStates is present, adapted: it hands the backend a
-// projection instead of Carbon's state-pair list.
+// ApplyIndexBuffer, the viewport and render-target families, and
+// RegisterShaderProgramOverride; nothing calls the pixel-shader override path
+// (Tr2Shader.ApplyShaderOverride) yet. DoApplyRenderStates is present, adapted: it
+// hands the backend a projection instead of Carbon's state-pair list.
 //
 // States: every method that is stamped here was compared with
 // Tr2EffectStateManager.cpp. Most are adapted, either because the JS returns a
