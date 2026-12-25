@@ -1489,7 +1489,10 @@ export class Tr2GrannyAnimation extends IInitialize
    *   use. Manager links can drop a resource while updates are stopped. A released
    *   secondary runs Cleanup as Carbon does (cpp:362-365), which drops
    *   the primary's rig, and Carbon's rebuild ignores secondaries (cpp:520-543),
-   *   so the rig is rebuilt once a slot returns.
+   *   so the rig is rebuilt once a slot returns. An emptied secondary is requested
+   *   again from its resource's own path and factory suffix (`_secondaryPaths`,
+   *   `_secondaryExts`), which need not be its key: SetSecondaryGrannyResource
+   *   takes any name.
    * @returns {void}
    */
   _ReloadResources()
@@ -1503,12 +1506,12 @@ export class Tr2GrannyAnimation extends IInitialize
     }
 
     let reloaded = false;
-    for (const [ path, resource ] of this._secondaryResources)
+    for (const [ key, resource ] of this._secondaryResources)
     {
       if (resource !== null) continue;
 
-      this._LoadSecondaryResPath(path);
-      if (this._secondaryResources.get(path) !== null) reloaded = true;
+      this.SetSecondaryGrannyResource(key, blue.resMan.GetResource(this._secondaryPaths.get(key), { ex: this._secondaryExts.get(key) }));
+      if (this._secondaryResources.get(key) !== null) reloaded = true;
     }
 
     if (reloaded && !this._initialized && (this.grannyRes || this._geometryRes)) this.RebuildCachedData();
@@ -1523,15 +1526,13 @@ export class Tr2GrannyAnimation extends IInitialize
    *   first attached as an ordinary geometry reloads as one; any other takes
    *   Carbon's "raw" route (cpp:354). GetSecondaryFileInfo reads a TriGrannyRes
    *   and an ordinary geometry alike.
-   * @adapted a slot keyed by a name that is not a path (SetSecondaryGrannyResource) reloads from its resource's own path (`_secondaryPaths`), as an owner keeps the res path of each slot it holds; Carbon keys every slot by its path.
-   * @param {string} path Secondary clip path, or the key a resource was attached under.
+   * @param {string} path Secondary clip path.
    * @returns {boolean} Whether the slot was set.
    * @carbon
    */
   _LoadSecondaryResPath(path)
   {
-    const resPath = this._secondaryPaths.get(path) ?? path;
-    return this.SetSecondaryGrannyResource(path, blue.resMan.GetResource(resPath, { ex: this._secondaryExts.get(path) ?? "raw" }));
+    return this.SetSecondaryGrannyResource(path, blue.resMan.GetResource(path, { ex: this._secondaryExts.get(path) ?? "raw" }));
   }
 
   /**
