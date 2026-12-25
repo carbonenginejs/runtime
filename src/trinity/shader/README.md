@@ -1,64 +1,59 @@
 # Shader facade notes
 
-This folder owns Trinity's mutable effect/material facade. It is GPU-free, but
-it is not the canonical owner of compiled-effect resources or immutable shader
-reflection.
+This folder owns Trinity's effect and material facade and the compiled-effect
+resource. It is GPU-free; the reflection records and the effect container
+format belong to the resource layer.
 
 ## Ownership
 
 `@carbonenginejs/runtime/trinity` owns:
 
 - `Tr2Effect` and `Tr2Material`;
-- effect parameters, authored `Tr2ShaderOption` values, sampler overrides, and
-  the variable store;
+- effect parameters, authored `Tr2ShaderOption` values, and sampler overrides;
+- `Tr2EffectRes`, the compiled-effect resource, with its permutation cache, and
+  `Tr2Shader`, the effect each permutation holds;
 - dirty/rebuild state and "used by current effect/technique" bookkeeping;
 - `Tr2ShaderBuffer` as device-free authored byte data.
 
 `@carbonenginejs/runtime/resource` owns:
 
-- `Tr2EffectRes`, effect-package selection, and per-index shader caching;
-- canonical `Tr2Shader` plus effect, technique, pass, stage, constant,
-  resource, annotation, library, define, and sampler reflection records;
-- portable-reflection hydration.
+- the reflection records a `Tr2Shader` holds: effect description, technique,
+  pass, stage input, constant, resource, annotation, library, define, and
+  sampler setup (`resource/shader`);
+- `CjsCarbonEffectFormat` (`resource/formats/carbonEffect`), which reads a
+  compiled effect container, and the reflection helpers it shares with the
+  translators (`resource/formats/hlsl`);
+- the WebGPU and WebGL translators (`resource/formats/webgpu`,
+  `resource/formats/webgl`), which turn a shipped container into its backend's.
 
-`@carbonenginejs/runtime/resource/formats/hlsl` owns compiled-effect binary
-parsing and the validated plain portable-reflection schema. Carbon WebGL and WebGPU packages expose
-that portable reflection. WebGL/WebGPU engines own program/module creation,
+The TrinityAL WebGPU and WebGL2 backends own program and module creation,
 layouts, bindings, uploads, pipelines, draws, and device recovery.
 
-The `@carbonenginejs/runtime/trinity/shader` barrel compatibility-reexports the
-resource-owned classes so existing consumers retain exact constructor and
+The `@carbonenginejs/runtime/trinity/shader` barrel reexports the
+resource-owned reflection records, so consumers keep one constructor and
 schema identity. Trinity imports the shared resource layer; resource never
 imports Trinity.
 
 ```text
-.sm_* bytes
+.sm_* container (the shipped tree, or the backend's own)
     |
     v
-format-hlsl portable plain reflection
+Tr2EffectRes: the committed translator makes the backend's container,
+CjsCarbonEffectFormat reads it, Tr2Shader.fromCarbonBinary builds each permutation
     |
     v
-Carbon WebGL / WebGPU package
+Tr2Effect / Tr2Material / options / parameters
     |
     v
-src/resource Tr2EffectRes -> canonical Tr2Shader graph
-    |
-    v
-src/trinity Tr2Effect / Tr2Material / options / parameters
-    |
-    v
-src/engine/webgl or src/trinityal/webgpu GPU realization
+TrinityAL WebGPU or WebGL2 backend: GPU realization
 ```
 
 ## Construction boundary
 
-Canonical model instances use inherited `Class.from(object)` for JS/JSON
-construction. Portable compiled-effect documents enter through
-`Tr2Shader.fromPortable(document)`, which delegates each child record to that
-child class's `fromPortable` method. Binary `read(reader, context)` methods are
-intentionally deferred until the binary parser and canonical model classes are
-co-located; adding them now would create a reverse dependency or duplicate the
-parser.
+Model instances use the inherited `Class.from(object)` for JS/JSON
+construction. A compiled effect enters through `Tr2EffectRes`, which reads the
+container with `CjsCarbonEffectFormat` and builds a permutation's `Tr2Shader`
+with `Tr2Shader.fromCarbonBinary(reader, index, backend)`.
 
 ## Mutable Trinity behavior
 
@@ -69,8 +64,8 @@ state. It does not load package bytes or create a GPU program.
 `Tr2Material` keeps graph-side pass/library containers and dirty flags.
 Resource-set construction and binding remain engine work.
 
-`CjsVariableStore` is an explicit, graph-only shared variable store. It stores
-named values but never binds constants, textures, UAVs, or buffers.
+`Tr2VariableStore` (`../core/variable`) holds the named values the shader
+system binds from, in a parent chain rooted at the global store.
 
 `Tr2ShaderBuffer` stores copied bytes. Upload and binding remain engine work.
 

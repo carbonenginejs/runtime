@@ -518,7 +518,7 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
   }
 
   /**
-   * Distance from the view position to the world translation (EveChildParticleSystem.cpp:173-178).
+   * Distance from the view position to the world translation (EveChildParticleSystem.cpp:163-168).
    *
    * @returns {number} Distance from the view position to the world translation.
    * @implemented
@@ -534,14 +534,13 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon method GetPerObjectData (EveChildParticleSystem.cpp:180-195).
+   * Carbon method GetPerObjectData (EveChildParticleSystem.cpp:170-185).
    *
    * @param {object} accumulator The batch accumulator the record is allocated from.
    * @returns {object} The filled EveBasicPerObjectData record.
-   * @adapted Carbon's transient EveBasicPerObjectData fill (cpp:182-194): world/worldLast
-   *   transposed, worldInverse = Inverse(world). Trinity Allocs the record from the
-   *   accumulator's store and Sets logical values by name (the store transposes per the engine
-   *   layout).
+   * @adapted the accumulator allocates the record by its layout name, where Carbon allocates the type (cpp:172).
+   *   world and worldLast are written with SetAndTranspose, as Carbon transposes them (cpp:180-181); worldInverse
+   *   is the inverse of world written the same way, which equals Carbon's Inverse of the transposed world (cpp:182).
    * @carbon
    */
   GetPerObjectData(accumulator)
@@ -559,7 +558,7 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon's synchronous pass is empty (EveChildParticleSystem.cpp:197-199).
+   * Carbon's synchronous pass is empty (EveChildParticleSystem.cpp:187-189).
    *
    * @param {object} _updateContext Scene-wide EveUpdateContext; unused.
    * @param {object} _params EveChildUpdateParams; unused.
