@@ -437,6 +437,9 @@ export class Tr2ReflectionProbe extends INotify
         parameter.Create(`tex_out${mip}`, this.reflectionTexture, mip + 1);
         this._filterEffect.AddResource(parameter);
       }
+      // Bug (Tr2ReflectionProbe.cpp:198, :230, :232-234; Carbon known defect CE-494): with hdrOutput off only the filter
+      // sRGB-encodes its mips, 1-6; CopyCube has no output_srgb and writes mip 0 linear, so mip 0 reads too dark through
+      // the target's sRGB view. Latent, as HDR is the default; reproduce or fix is decided when the 8-bit path is built.
       this._filterEffect.SetParameter("output_srgb", this.hdrOutput ? 0 : 1);
 
       this._copyMipEffect.SetEffectPathName(COPY_MIP_EFFECT);
