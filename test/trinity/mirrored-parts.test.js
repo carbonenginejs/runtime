@@ -9,6 +9,10 @@ import { EveChildUpdateParams } from "../../npm/dist/trinity/eve/EveChildUpdateP
 import { EveMeshOverlayEffect } from "../../npm/dist/trinity/eve/overlays/EveMeshOverlayEffect.js";
 import { TriGeometryRes } from "../../npm/dist/trinity/resources/geometry/index.js";
 import { FixtureEffect } from "../support/fixtureEffect.js";
+import { MainStubContext } from "../support/stubContext.js";
+
+// The batch builders realize a LOD's allocations through the main-thread context, so it needs a device.
+MainStubContext();
 
 // A part placed with a negative scale is mirrored: its triangles wind the other way, and its scale and rotation have to
 // be told apart without the reflection going into the rotation.
@@ -83,7 +87,7 @@ test("a child mesh reverses its winding once its world transform mirrors (EveChi
   assert.equal(mesh._reverseWinding, true);
 });
 
-test("a mirrored mesh gets its batch before its geometry is uploaded, as an unmirrored one does", () =>
+test("a mirrored mesh's batch realizes its LOD and carries the reversed winding, as an unmirrored one does", () =>
 {
   const geometry = Geometry();
   geometry.IsGood = () => true;
@@ -100,6 +104,7 @@ test("a mirrored mesh gets its batch before its geometry is uploaded, as an unmi
     mesh.GetBatches(batches, mesh.GetAreas(TriBatchType.TRIBATCHTYPE_OPAQUE), null, Infinity, reverseWinding);
     assert.deepEqual(batches.GetBatches().map(batch => batch.geometrySource.reversed), [ reverseWinding ]);
   }
+  assert.equal(geometry.GetMeshLod__LodIndex(0, 0).allocationsValid, true, "the batch was built with the LOD's buffers");
 });
 
 test("overlays draw with the winding they are given (EveMeshOverlayEffect.cpp:318-423)", () =>
