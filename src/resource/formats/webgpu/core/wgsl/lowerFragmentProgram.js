@@ -2764,7 +2764,7 @@ function lowerProgramBody(program, options, compute)
                 for (const merge of plan.merges)
                 {
                     statements.push({ kind: "var", name: merge.id, type: merge.type,
-                        expression: { code: valueReference(program, merge.entryIncoming, inputs), type: merge.type } });
+                        expression: { code: merge.entryCode || valueReference(program, merge.entryIncoming, inputs), type: merge.type } });
                 }
                 for (const merge of [ ...(plan.exitMerges || []), ...(plan.latchMerges || []) ])
                 {
@@ -2818,7 +2818,8 @@ function lowerProgramBody(program, options, compute)
                 }
                 for (const merge of plan.merges)
                 {
-                    statements.push({ kind: "var", name: merge.id, type: merge.type, expression: { code: merge.zeroCode, type: merge.type } });
+                    statements.push({ kind: "var", name: merge.id, type: merge.type, expression: {
+                        code: merge.noMatch !== null ? valueReference(program, merge.noMatch, inputs) : merge.zeroCode, type: merge.type } });
                 }
                 const selector = operandExpression(program, switchInstruction, 0, "x", 1, "uint32", inputs, bindings);
                 const clauseNonUniform = flowNonUniform || !conditionIsUniform(switchInstruction, varying);

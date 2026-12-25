@@ -1508,6 +1508,79 @@ test("vertex switch merges accept a pass-through incoming for clauses that keep 
     assert.equal(assignments.length, 2);
 });
 
+// A switch with no default inside a loop, writing a register first set in the
+// loop and read after the switch.
+function loopSwitchNoDefaultVertex()
+{
+    const selector = (value) => ({ ...register("immediate32", null, {}), immediateValues: [ { uint32: value, float32: 0 } ] });
+    return {
+        program: { programType: 1, programTypeName: "vertex", majorVersion: 5, minorVersion: 0 },
+        signatures: { input: [ signature("POSITION", 0, 0, 3) ], output: [ signature("SV_Position", 0, 0, 15) ] },
+        instructions: [
+            globalFlagsDeclaration(),
+            instruction(2, "mov", [ register("temp", 0, { mask: "x" }), immediate([ 0 ]) ]),
+            instruction(6, "mov", [ register("temp", 1, { mask: "x" }), immediate([ 0 ]) ]),
+            instruction(10, "loop", []),
+            instruction(11, "ige", [
+                register("temp", 2, { mask: "x" }),
+                register("temp", 0, { selected: "x" }),
+                immediate([ 2 ])
+            ]),
+            { ...instruction(15, "breakc", [ register("temp", 2, { selected: "x" }) ]), testBoolean: "nonzero" },
+            instruction(17, "and", [
+                register("temp", 2, { mask: "y" }),
+                register("temp", 0, { selected: "x" }),
+                immediate([ 1 ])
+            ]),
+            instruction(21, "switch", [ register("temp", 2, { selected: "y" }) ]),
+            instruction(23, "case", [ selector(0) ]),
+            instruction(25, "mov", [ register("temp", 6, { mask: "x" }), ((selection) => register("input", 0, selection))({ selected: "x" }) ]),
+            instruction(29, "break", []),
+            instruction(30, "case", [ selector(1) ]),
+            instruction(32, "mov", [ register("temp", 6, { mask: "x" }), ((selection) => register("input", 0, selection))({ selected: "y" }) ]),
+            instruction(36, "break", []),
+            instruction(37, "endswitch", []),
+            instruction(38, "add", [
+                register("temp", 1, { mask: "x" }),
+                register("temp", 1, { selected: "x" }),
+                register("temp", 6, { selected: "x" })
+            ]),
+            instruction(42, "iadd", [
+                register("temp", 0, { mask: "x" }),
+                register("temp", 0, { selected: "x" }),
+                immediate([ 1 ])
+            ]),
+            instruction(46, "endloop", []),
+            instruction(47, "mov", [ register("output", 0, { mask: "xyzw" }), register("temp", 1, { swizzle: "xxxx" }) ]),
+            instruction(51, "ret", [])
+        ]
+    };
+}
+
+test("vertex lowering carries a no-default switch merge through a loop that first writes it", () =>
+{
+    const program = loopSwitchNoDefaultVertex();
+    const ir = CjsWebgpuFormat.buildShaderIr(program, { source: "synthetic-loop-switch-no-default" });
+    const loop = ir.controlFlow.regions.find((region) => region.kind === "loop");
+    const header = ir.blocks.find((block) => block.startInstruction === loop.startInstruction);
+    const merges = ir.values.filter((value) => value.origin === "control-flow-merge" && value.register === "temp[6]");
+    const headerMerge = merges.find((value) => value.blockId === header.id);
+    const switchMerge = merges.find((value) => value.blockId !== header.id);
+    assert.equal(ir.values.find((value) => value.id === headerMerge.incoming[0].valueId).origin, "undefined-register");
+    assert.ok(switchMerge.incoming.some((incoming) => incoming.valueId === headerMerge.id));
+
+    const shader = CjsWebgpuFormat.buildWgsl(ir);
+    // r6.x is first written inside the loop, so it enters it as zero; a
+    // selector matching no case keeps the loop's value.
+    assert.match(shader.code, new RegExp(`var ${headerMerge.id}: f32 = 0\\.0;`, "u"));
+    assert.match(shader.code, new RegExp(`\\b${switchMerge.id}(?:: f32)? = ${headerMerge.id};\\n\\s*switch`, "u"));
+    const written = (nth) => ir.instructions.flatMap((entry) => entry.dataflow.writes)
+        .filter((write) => write.register === "temp[6]")[nth].valueId;
+    assert.match(shader.code, new RegExp(`\\b${switchMerge.id} = ${written(0)};`, "u"));
+    assert.match(shader.code, new RegExp(`\\b${switchMerge.id} = ${written(1)};`, "u"));
+    assert.match(shader.code, new RegExp(`continuing\\n\\s*\\{[^}]*\\b${headerMerge.id} = ${switchMerge.id};`, "u"));
+});
+
 test("vertex switch merges reject pass-through values with indirect undefined ancestry", () =>
 {
     const selector = (value) => ({

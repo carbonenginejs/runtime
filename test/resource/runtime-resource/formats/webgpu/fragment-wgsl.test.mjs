@@ -2305,6 +2305,116 @@ test("fragment resinfo rejects invalid uint saturation", () =>
         /resinfo instruction \d+ cannot saturate/u);
 });
 
+// A switch with no default inside a loop, writing a register first set in the
+// loop and read after the switch: the shape of the SSAO bilateral upscale's
+// sample-coordinate selection.
+function loopSwitchNoDefaultFragment()
+{
+    const selector = (value) => ({ ...register("immediate32", null, {}), immediateValues: [ { uint32: value, float32: 0 } ] });
+    return {
+        program: { programType: 0, programTypeName: "pixel", majorVersion: 5, minorVersion: 0 },
+        signatures: { input: [ signature("TEXCOORD", 0, 3) ], output: [ signature("SV_Target", 0, 15) ] },
+        instructions: [
+            globalFlagsDeclaration(),
+            instruction(2, "mov", [ register("temp", 0, { mask: "x" }), immediate([ 0 ]) ]),
+            instruction(6, "mov", [ register("temp", 1, { mask: "x" }), immediate([ 0 ]) ]),
+            instruction(10, "loop", []),
+            instruction(11, "ige", [
+                register("temp", 2, { mask: "x" }),
+                register("temp", 0, { selected: "x" }),
+                immediate([ 2 ])
+            ]),
+            { ...instruction(15, "breakc", [ register("temp", 2, { selected: "x" }) ]), testBoolean: "nonzero" },
+            instruction(17, "and", [
+                register("temp", 2, { mask: "y" }),
+                register("temp", 0, { selected: "x" }),
+                immediate([ 1 ])
+            ]),
+            instruction(21, "switch", [ register("temp", 2, { selected: "y" }) ]),
+            instruction(23, "case", [ selector(0) ]),
+            instruction(25, "mov", [ register("temp", 6, { mask: "x" }), ((selection) => register("input", 0, selection))({ selected: "x" }) ]),
+            instruction(29, "break", []),
+            instruction(30, "case", [ selector(1) ]),
+            instruction(32, "mov", [ register("temp", 6, { mask: "x" }), ((selection) => register("input", 0, selection))({ selected: "y" }) ]),
+            instruction(36, "break", []),
+            instruction(37, "endswitch", []),
+            instruction(38, "add", [
+                register("temp", 1, { mask: "x" }),
+                register("temp", 1, { selected: "x" }),
+                register("temp", 6, { selected: "x" })
+            ]),
+            instruction(42, "iadd", [
+                register("temp", 0, { mask: "x" }),
+                register("temp", 0, { selected: "x" }),
+                immediate([ 1 ])
+            ]),
+            instruction(46, "endloop", []),
+            instruction(47, "mov", [ register("output", 0, { mask: "xyzw" }), register("temp", 1, { swizzle: "xxxx" }) ]),
+            instruction(51, "ret", [])
+        ]
+    };
+}
+
+test("fragment lowering carries a no-default switch merge through a loop that first writes it", () =>
+{
+    const program = loopSwitchNoDefaultFragment();
+    const ir = CjsWebgpuFormat.buildShaderIr(program, { source: "synthetic-loop-switch-no-default" });
+    const loop = ir.controlFlow.regions.find((region) => region.kind === "loop");
+    const header = ir.blocks.find((block) => block.startInstruction === loop.startInstruction);
+    const merges = ir.values.filter((value) => value.origin === "control-flow-merge" && value.register === "temp[6]");
+    const headerMerge = merges.find((value) => value.blockId === header.id);
+    const switchMerge = merges.find((value) => value.blockId !== header.id);
+    assert.equal(ir.values.find((value) => value.id === headerMerge.incoming[0].valueId).origin, "undefined-register");
+    assert.ok(switchMerge.incoming.some((incoming) => incoming.valueId === headerMerge.id));
+
+    const shader = CjsWebgpuFormat.buildWgsl(ir);
+    // r6.x is first written inside the loop, so it enters it as zero; a
+    // selector matching no case keeps the loop's value.
+    assert.match(shader.code, new RegExp(`var ${headerMerge.id}: f32 = 0\\.0;`, "u"));
+    assert.match(shader.code, new RegExp(`\\b${switchMerge.id}(?:: f32)? = ${headerMerge.id};\\n\\s*switch`, "u"));
+    // Each case writes the switch merge; the loop carries it back to the header.
+    assert.match(shader.code, new RegExp(`\\b${switchMerge.id} = ${writtenValueId(ir, "temp[6]", 0)};`, "u"));
+    assert.match(shader.code, new RegExp(`\\b${switchMerge.id} = ${writtenValueId(ir, "temp[6]", 1)};`, "u"));
+    assert.match(shader.code, new RegExp(`continuing\\n\\s*\\{[^}]*\\b${headerMerge.id} = ${switchMerge.id};`, "u"));
+
+    // Outside a loop, an undefined value from before a no-default switch still refuses.
+    const outsideLoop = loopSwitchNoDefaultFragment();
+    outsideLoop.instructions = outsideLoop.instructions.filter((entry) =>
+        ![ "loop", "ige", "breakc", "iadd", "endloop" ].includes(entry.opcodeName));
+    assert.throws(() => CjsWebgpuFormat.buildWgsl(outsideLoop), /no-match input does not dominate the switch/u);
+});
+
+test("fragment lowering carries a no-default switch merge from the value before the switch", () =>
+{
+    const selector = (value) => ({ ...register("immediate32", null, {}), immediateValues: [ { uint32: value, float32: 0 } ] });
+    const program = {
+        program: { programType: 0, programTypeName: "pixel", majorVersion: 5, minorVersion: 0 },
+        signatures: { input: [ signature("TEXCOORD", 0, 7) ], output: [ signature("SV_Target", 0, 15) ] },
+        instructions: [
+            globalFlagsDeclaration(),
+            instruction(2, "ftou", [ register("temp", 2, { mask: "y" }), register("input", 0, { selected: "z" }) ]),
+            instruction(6, "mov", [ register("temp", 6, { mask: "x" }), register("input", 0, { selected: "z" }) ]),
+            instruction(10, "switch", [ register("temp", 2, { selected: "y" }) ]),
+            instruction(12, "case", [ selector(0) ]),
+            instruction(14, "mov", [ register("temp", 6, { mask: "x" }), register("input", 0, { selected: "x" }) ]),
+            instruction(18, "break", []),
+            instruction(19, "case", [ selector(1) ]),
+            instruction(21, "mov", [ register("temp", 6, { mask: "x" }), register("input", 0, { selected: "y" }) ]),
+            instruction(25, "break", []),
+            instruction(26, "endswitch", []),
+            instruction(27, "mov", [ register("output", 0, { mask: "xyzw" }), register("temp", 6, { swizzle: "xxxx" }) ]),
+            instruction(31, "ret", [])
+        ]
+    };
+    const ir = CjsWebgpuFormat.buildShaderIr(program, { source: "synthetic-switch-no-default" });
+    const merge = ir.values.find((value) => value.origin === "control-flow-merge" && value.register === "temp[6]");
+    const code = CjsWebgpuFormat.buildWgsl(ir).code;
+    // r6.x before the switch initializes the merge; each case overwrites it.
+    assert.match(code, new RegExp(`\\b${merge.id}(?:: f32)? = ${writtenValueId(ir, "temp[6]", 0)};\\n\\s*switch`, "u"));
+    assert.match(code, new RegExp(`\\b${merge.id} = ${writtenValueId(ir, "temp[6]", 1)};`, "u"));
+    assert.match(code, new RegExp(`\\b${merge.id} = ${writtenValueId(ir, "temp[6]", 2)};`, "u"));
+});
+
 test("fragment lowering emits a counted loop with carried phis and a conditional break", () =>
 {
     const program = {

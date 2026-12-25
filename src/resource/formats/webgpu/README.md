@@ -80,6 +80,10 @@ translated pass. Rejected inputs:
   slots and components, every slot lane is written exactly once, and no read
   selects a lane the table never writes; subroutine control flow (`call`,
   `callc`, `label`, `interface_call`);
+- a merge that could carry a temp still unwritten to a read. D3D11.3 section
+  7.3 makes such a read undefined, so the one exception is a register first
+  written inside a loop, which enters the loop as zero (`buildLoopPlan` in
+  `core/wgsl/selectionPlans.js`);
 - geometry, hull and domain programs (their reflection stays, with empty
   program slots);
 - sampler modes other than `default`; fragment interpolation other than

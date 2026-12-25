@@ -152,19 +152,23 @@ function loopHeaderMergeIds(program)
 function liveMergeIds(program, values, stage, loopMergeIds)
 {
     const live = new Set();
-    const visiting = new Set();
+    const path = [];
     function visit(id)
     {
         const value = values.get(id);
         if (value.origin !== "control-flow-merge" || live.has(id)) return;
-        if (visiting.has(id))
+        const position = path.indexOf(id);
+        if (position >= 0)
         {
-            if (loopMergeIds.has(id)) return;
+            // A loop-carried cycle runs through its loop's header merge, but the
+            // walk can enter it at any merge on it: a join inside the loop body
+            // whose input is the header value is met before the header.
+            if (path.slice(position).some((member) => loopMergeIds.has(member))) return;
             throw new Error(`WGSL ${stage} merge graph contains a cycle at ${id}`);
         }
-        visiting.add(id);
+        path.push(id);
         for (const incoming of value.incoming) visit(incoming.valueId);
-        visiting.delete(id);
+        path.pop();
         live.add(id);
     }
     for (const instruction of program.instructions)
@@ -392,7 +396,8 @@ function validateUndefinedMergePaths(program, live, values, plans, stage)
         else if (plan.kind === "switch")
         {
             result = merge.perClause.some((incoming) =>
-                hasUndefinedPath(incoming.valueId, constraints, visiting, use));
+                hasUndefinedPath(incoming.valueId, constraints, visiting, use))
+                || (merge.noMatch !== null && hasUndefinedPath(merge.noMatch.valueId, constraints, visiting, use));
         }
         else if (plan.kind === "loop" && merge.entryIncoming)
         {
@@ -400,7 +405,8 @@ function validateUndefinedMergePaths(program, live, values, plans, stage)
             // loop plan. A carried backedge may legitimately refer to this phi;
             // the per-traversal visiting set breaks that cycle without hiding
             // undefined ancestry on another carried value.
-            result = hasUndefinedPath(merge.entryIncoming.valueId, constraints, visiting, use)
+            // A zero entry (buildLoopPlan) is a defined value.
+            result = (merge.entryCode === null && hasUndefinedPath(merge.entryIncoming.valueId, constraints, visiting, use))
                 || hasUndefinedPath(merge.backedgeIncoming.valueId, new Map(), visiting, use);
         }
         else if (plan.kind === "loop")
@@ -454,9 +460,10 @@ function validateUndefinedMergePaths(program, live, values, plans, stage)
 /**
  * Plans one switch region: grouped case markers with immediate, unique
  * selectors, each clause ending in `break` or `ret`. Live scalar merges at the
- * after-endswitch join require a DXBC default and break-terminated clauses,
- * and admit at most one pass-through incoming (a clause that keeps the value
- * from before the switch, which must dominate the header).
+ * after-endswitch join require break-terminated clauses, and admit at most
+ * one pass-through incoming (a clause that keeps the value from before the
+ * switch, which must dominate the header). Without a DXBC default, the value
+ * a selector matching no case carries in initializes the merge.
  *
  * @param {object} program Shader IR.
  * @param {object} region Switch control-flow region.
@@ -537,13 +544,15 @@ function buildSwitchPlan(program, region, values, live, dominators, stage, share
     let merges = [];
     if (mergeIds.length)
     {
-        if (region.defaultInstruction === null)
-        {
-            throw new Error(`WGSL ${stage} switch at ${region.startInstruction} carries merges without a default case`);
-        }
+        // Without a DXBC default, a selector matching no case goes from the
+        // header through the `endswitch` block to the join, carrying the value
+        // from before the switch.
+        const noDefault = region.defaultInstruction === null;
+        const noMatchBlock = noDefault ? blockForInstruction(program, region.endInstruction) : null;
         const reachableJoinPredecessors = join.predecessors.filter((edge) =>
             program.blocks.find((block) => block.id === edge.blockId).reachable !== false);
-        if (clauses.some((clause) => clause.terminator !== "break") || reachableJoinPredecessors.length !== clauses.length)
+        if (clauses.some((clause) => clause.terminator !== "break")
+            || reachableJoinPredecessors.length !== clauses.length + (noDefault ? 1 : 0))
         {
             throw new Error(`WGSL ${stage} switch at ${region.startInstruction} has unsupported merge predecessors`);
         }
@@ -553,13 +562,23 @@ function buildSwitchPlan(program, region, values, live, dominators, stage, share
             const value = values.get(id);
             const type = value.componentTypes[value.writeMask];
             const wgslType = scalarTypeName(type);
-            if (!value || value.origin !== "control-flow-merge" || value.incoming.length > clauses.length
+            if (!value || value.origin !== "control-flow-merge" || value.incoming.length > clauses.length + (noDefault ? 1 : 0)
                 || value.writeMask.length !== 1 || !wgslType || !zeroForType(type)
                 || value.incoming.some((incoming) => incoming.kind !== "predecessor"))
             {
                 throw new Error(`WGSL ${stage} merge ${id} is not a scalar switch phi`);
             }
-            const passThrough = value.incoming.filter((incoming) => !tailBlockIds.has(incoming.blockId));
+            const noMatch = noDefault ? value.incoming.find((incoming) => incoming.blockId === noMatchBlock.id) || null : null;
+            if (noDefault)
+            {
+                const noMatchValue = noMatch ? values.get(noMatch.valueId) : null;
+                if (!noMatchValue || mergeIds.includes(noMatch.valueId) || noMatchValue.origin === "undefined-register"
+                    || !definitionDominates(noMatchValue, header.id, region.startInstruction, dominators))
+                {
+                    throw new Error(`WGSL ${stage} merge ${id} no-match input does not dominate the switch`);
+                }
+            }
+            const passThrough = value.incoming.filter((incoming) => incoming !== noMatch && !tailBlockIds.has(incoming.blockId));
             if (passThrough.length > 1)
             {
                 throw new Error(`WGSL ${stage} merge ${id} has unsupported switch incoming edges`);
@@ -592,7 +611,7 @@ function buildSwitchPlan(program, region, values, live, dominators, stage, share
                 }
                 return incoming;
             });
-            return { id, type: wgslType, zeroCode: zeroForType(type), perClause };
+            return { id, type: wgslType, zeroCode: zeroForType(type), perClause, noMatch };
         });
     }
     return { kind: "switch", region, header, join, clauses, merges, sharedJoin, outerMerges: [] };
@@ -637,10 +656,11 @@ function buildLoopPlan(program, region, values, live, dominators, stage)
         const entryValue = values.get(entryIncoming.valueId);
         const entryIsLiveMerge = entryValue.origin === "control-flow-merge"
             && live.has(entryIncoming.valueId);
-        if (entryValue.origin === "undefined-register"
-            || (entryValue.origin === "control-flow-merge" && !entryIsLiveMerge)
-            || !definitionDominates(entryValue, preheaderBlockId,
-                program.blocks.find((block) => block.id === preheaderBlockId).endInstruction + 1, dominators))
+        const entryUndefined = entryValue.origin === "undefined-register";
+        if (!entryUndefined
+            && ((entryValue.origin === "control-flow-merge" && !entryIsLiveMerge)
+                || !definitionDominates(entryValue, preheaderBlockId,
+                    program.blocks.find((block) => block.id === preheaderBlockId).endInstruction + 1, dominators)))
         {
             throw new Error(`WGSL ${stage} merge ${id} entry input does not dominate the loop`);
         }
@@ -664,7 +684,12 @@ function buildLoopPlan(program, region, values, live, dominators, stage)
         {
             throw new Error(`WGSL ${stage} merge ${id} has an unsupported loop backedge input`);
         }
-        return { id, type: wgslType, zeroCode: zeroForType(type), entryIncoming, backedgeIncoming };
+        // D3D11.3 functional spec, section 7.3: temp storage read before any
+        // write returns undefined values, so a register first written inside
+        // the loop enters it as zero. validateUndefinedMergePaths does not walk
+        // this entry; every other undefined input it still refuses.
+        const entryCode = entryUndefined ? zeroForType(type) : null;
+        return { id, type: wgslType, zeroCode: zeroForType(type), entryIncoming, entryCode, backedgeIncoming };
     });
     // Loop-exit (break-join) merges: a DXBC loop is exited only through `break`
     // edges, so registers holding different values along different break paths

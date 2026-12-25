@@ -573,8 +573,8 @@ export function buildWgsl(input, options = {})
             {
                 // WGSL requires a default clause; a DXBC switch without one
                 // falls through to endswitch, which an empty default matches.
-                // Switches carrying live merges need a real DXBC default and
-                // are rejected earlier by the switch merge planner.
+                // A switch carrying live merges initializes them before the
+                // switch with the value its no-match edge carries.
                 lines.push(`${indent}    default:`, `${indent}    {`, `${indent}    }`);
             }
             lines.push(`${indent}}`);
