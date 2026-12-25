@@ -549,6 +549,14 @@ export class BlueResMan extends IBlueResMan
   _objectBuilders = new WeakSet();
 
   /**
+   * Ours: the builder whose LoadObject build step is running, standing for the tasklet Carbon's reader compares with
+   * the one running its build (BlackReader.cpp:258-262).
+   *
+   * @type {object|null}
+   */
+  _stepBuilder = null;
+
+  /**
    * The default source: the file through blue.paths, the bytes Carbon's
    * DoOpenStream gets from BePaths->GetStreamFromPathW.
    */
@@ -1647,7 +1655,7 @@ export class BlueResMan extends IBlueResMan
     if (!this._objectLoads.has(entry))
     {
       const flags = this.IsUrgentResourceLoads() ? IBlueCallbackMan.BCBF_URGENT : IBlueCallbackMan.BCBF_NONE;
-      return this._QueueObjectBuild(entry, init, flags);
+      return this._QueueObjectBuild(entry, path, init, flags);
     }
 
     // Carbon caches a builder only after its file was read and gave one (BlueResMan.cpp:749-776), so a failed call
@@ -1679,7 +1687,7 @@ export class BlueResMan extends IBlueResMan
     // Carbon inserts the builder once its file is read (BlueResMan.cpp:770-773). The first caller to resume puts it
     // in the loading object's place; when it is idle, the cache keeps it at its size (MotherLode::WeakRefNotify).
     if (this.loadObjectCache.Lookup(cacheKey) === entry) this.loadObjectCache.Insert(cacheKey, builder);
-    return this._QueueObjectBuild(builder, init, BlueResMan._urgentFlags(entry));
+    return this._QueueObjectBuild(builder, path, init, BlueResMan._urgentFlags(entry));
   }
 
   /**
@@ -1988,13 +1996,25 @@ export class BlueResMan extends IBlueResMan
    * A builder that creates no object is logged with its GetErrorMessage, and
    * the caller receives null (BlueResMan.cpp:788-793).
    *
+   * A call made by the step of this builder's own build, an object whose
+   * Initialize loads its own file, gets null and is logged, as Carbon's reader
+   * refuses the tasklet whose build it is running (BlackReader.cpp:258-262,
+   * YamlReader.cpp:285-289); the running step stands for that tasklet.
+   *
    * @param {object} builder The IBlueObjectBuilder: the cached one, or the one this call's load read.
+   * @param {string} path The requested path, for the message.
    * @param {number} init This caller's `Be::LOADOBJECT_INIT_FLAG`.
    * @param {number} flags The queue entry's `IBlueCallbackMan` flags: `BCBF_URGENT` for an urgent load.
    * @returns {Promise<object|null>} This caller's new object, or null.
    */
-  _QueueObjectBuild(builder, init, flags)
+  _QueueObjectBuild(builder, path, init, flags)
   {
+    if (builder === this._stepBuilder)
+    {
+      CcpLog.CCP_LOGERR("Object from '%S' references itself!", path);
+      return Promise.resolve(null);
+    }
+
     return new Promise((resolve, reject) =>
     {
       let build = null;
@@ -2006,7 +2026,16 @@ export class BlueResMan extends IBlueResMan
           this._PrepareBuilder(queued, init);
           if (build === null) build = queued.CreateObjectWithYield(0, null);
 
-          const next = build.next();
+          let next;
+          this._stepBuilder = queued;
+          try
+          {
+            next = build.next();
+          }
+          finally
+          {
+            this._stepBuilder = null;
+          }
           if (!next.done)
           {
             // A build that yields goes on behind what was queued meanwhile, keeping the caller's priority. One that
@@ -2040,7 +2069,7 @@ export class BlueResMan extends IBlueResMan
    */
   _BuildObject(resource, init = LOADOBJECT_INIT_FLAG.LDOBJ_INITIALIZE)
   {
-    return this._QueueObjectBuild(this.GetResourcePayload(resource), init, BlueResMan._urgentFlags(resource));
+    return this._QueueObjectBuild(this.GetResourcePayload(resource), resource.GetPath(), init, BlueResMan._urgentFlags(resource));
   }
 
   /**

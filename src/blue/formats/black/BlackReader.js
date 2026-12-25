@@ -618,11 +618,9 @@ export class BlackReader extends IBlueObjectBuilder
    * @adapted JavaScript has no stackful coroutines: a generator, which yields where Carbon's tasklet does, and whose
    *   caller stands in for the tasklet: a build allowed to yield can (`PyOS->CanYield`, :232), none is killed
    *   (TaskletKilledException, :293-297), and Carbon's check that a tasklet is not waiting for its own build (:258-262)
-   *   is not ported: a LoadObject made during a build queues a build of its own, which waits for this one, so an object
-   *   whose Initialize loads its own file builds again after each build without end, where Carbon logs that the object
-   *   references itself and returns null. The reference map and `_allowYield` are cleared on every way out, as
-   *   Carbon clears them after its catches (:299-304). JavaScript catches every error, and testing its class is C++'s
-   *   catch of IRootReaderException
+   *   is made by resMan's queue, where the running step stands for the tasklet (BlueResMan._QueueObjectBuild). The
+   *   reference map and `_allowYield` are cleared on every way out, as Carbon clears them after its catches
+   *   (:299-304). JavaScript catches every error, and testing its class is C++'s catch of IRootReaderException
    * @param {number} objectMarker The marker.
    * @param {object|null} callingProxy The proxy asking, or null.
    * @param {number} yieldBehavior A `BlackReader.YR_YIELD_BEHAVIOR`.

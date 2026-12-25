@@ -466,11 +466,10 @@ export class GraphReader extends IBlueObjectBuilder
    * @adapted JavaScript has no stackful coroutines: a generator, which yields where Carbon's tasklet does, and whose
    *   caller stands in for the tasklet: `PyOS->CanYield()` (:261) is whether the caller can resume the build, which only
    *   CreateObjectWithYield's can, none is killed (TaskletKilledException, :320-324), and Carbon's check that a tasklet
-   *   is not waiting for its own build (:285-289) is not ported: a LoadObject made during a build queues a build of its
-   *   own, which waits for this one, so an object whose Initialize loads its own file builds again after each build
-   *   without end, where Carbon logs that the object references itself and returns null. The reader's state is reset
-   *   on every way out, as Carbon resets it after its catches (:326-328). A marker is its object's node alone, so the
-   *   position holds that node and then the stream's end, where Carbon's iterator goes on into the events after the object (:308). A read
+   *   is not waiting for its own build (:285-289) is made by resMan's queue, where the running step stands for the
+   *   tasklet (BlueResMan._QueueObjectBuild). The reader's state is reset on every way out, as Carbon resets it after
+   *   its catches (:326-328). A marker is its object's node alone, so the position holds that node and then the
+   *   stream's end, where Carbon's iterator goes on into the events after the object (:308). A read
    *   that has lost its place at the object's end differs: cached, with `m` a float array member of a size other than
    *   3 or 4, a proxy holding `object:` of `type: X`, `bogus: m`, followed by the proxy's own `name: foo`, sets X's
    *   `name` to "foo" in Carbon and stops at the stream's end here

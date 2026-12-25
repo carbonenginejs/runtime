@@ -35,6 +35,24 @@ class YieldOwner extends IRoot
 meta.decorateField(YieldOwner, "items", type.list(itemName));
 meta.define(YieldOwner, { name: ownerName, members: [ [ be.ATTR, "items", be.READ | be.PERSIST ] ] });
 
+// An object whose Initialize loads its own file, as Carbon's reader refuses (BlackReader.cpp:258-262).
+const selfName = "BlackYieldSelfLoader", selfPath = "res:/data/self.black";
+class SelfLoader extends IRoot
+{
+  value = 0;
+  nested = null;
+  Initialize() { this.nested = blue.resMan.LoadObject(selfPath); }
+}
+meta.decorateField(SelfLoader, "value", type.int32);
+meta.define(SelfLoader, { name: selfName, interfaces: [ IInitialize ], members: [ [ be.ATTR, "value", be.PERSIST ] ] });
+
+/** A Black file: one SelfLoader. */
+function selfFile()
+{
+  const f = new Fixture();
+  return f.Finish(f.Object(1, selfName, [ [ "value", i32(5) ] ]));
+}
+
 /** A Black file: an owner whose list holds items 1 to 4. */
 function ownerFile()
 {
@@ -75,10 +93,10 @@ function countSteps(t)
   return counter;
 }
 
-/** A manager reading `ownerFile`, pumped by the test, one main-queue entry a pass. */
-function managerOf(t)
+/** A manager reading `ownerFile`, or the file `read` gives for a path, pumped by the test, one main-queue entry a pass. */
+function managerOf(t, read = () => ownerFile())
 {
-  const resMan = new BlueResMan({ source: { Read() { return ownerFile(); } } });
+  const resMan = new BlueResMan({ source: { Read(path) { return read(path); } } });
   const previous = blue.resMan;
   blue.resMan = resMan;
   t.after(() => { blue.resMan = previous; });
@@ -255,4 +273,25 @@ test("a second caller's initialize flag does not reach a build under way (CE-486
   // Carbon sets the flag once, before its build waits, so the second caller's reaches the first build's later items.
   assert.deepEqual(initializedOf(initialized), [ true, true, true, true ]);
   assert.deepEqual(initializedOf(plain), [ false, false, false, false ]);
+});
+
+test("an object whose Initialize loads its own file gets null for it and the reader logs it (BlackReader.cpp:258-262)", async t =>
+{
+  const resMan = managerOf(t, path => path === selfPath ? selfFile() : ownerFile());
+  const messages = [];
+  const echo = (channel, logType, userData, message) => messages.push(message);
+  CcpLog.RegisterLogEcho(echo);
+  t.after(() => CcpLog.UnregisterLogEcho(echo));
+
+  let outer = null;
+  const loading = resMan.LoadObject(selfPath).then(object => { outer = object; });
+  await pump(resMan, () => outer !== null);
+  await loading;
+  assert.equal(outer.value, 5);
+
+  let nested;
+  outer.nested.then(object => { nested = object; });
+  await pump(resMan, () => nested !== undefined, 50);
+  assert.equal(nested, null, "Carbon returns null where the build would begin again");
+  assert.ok(messages.some(message => /references itself/u.test(message)), messages.join("; "));
 });
