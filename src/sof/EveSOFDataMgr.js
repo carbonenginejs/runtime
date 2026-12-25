@@ -15,6 +15,7 @@ import { EveSOFDataRace } from "./race/EveSOFDataRace.js";
 import { EveSOFDataGeneric } from "./generic/EveSOFDataGeneric.js";
 import { EveSOFDataPattern } from "./pattern/EveSOFDataPattern.js";
 import { EveSOFDataHull } from "./hull/EveSOFDataHull.js";
+import { EveSOFDataFaction } from "./faction/EveSOFDataFaction.js";
 
 
 /**
@@ -182,6 +183,9 @@ export class EveSOFDataMgr extends IRoot
       return false;
     }
     CcpLog.CCP_LOGNOTICE("SOF: loaded %zu factions", this._factionData.size);
+    // Carbon generates each faction's FactionData from the record it loads (LoadFactionData, EveSOFDataMgr.cpp:1250-1252),
+    // so a record edited since it was last given is generated again.
+    this._factionData.forEach(faction => EveSOFDataFaction.clearFactionData(faction));
 
     if (!indexNamed(data.race, this._raceData, "race"))
     {
@@ -587,7 +591,8 @@ export class EveSOFDataMgr extends IRoot
   }
 
   /**
-   * Stores a supplied faction record under the requested key.
+   * Stores a supplied faction record under the requested key; its FactionData is generated again on the next request,
+   * as Carbon's generates it from the record given (EveSOFDataMgr.cpp:386-401).
    *
    * @implemented
    * @param {string} name The key to store it under.
@@ -596,7 +601,9 @@ export class EveSOFDataMgr extends IRoot
    */
   UpdateFaction(name, value)
   {
-    return updateNamed(this._factionData, name, value);
+    if (!updateNamed(this._factionData, name, value)) return false;
+    EveSOFDataFaction.clearFactionData(value);
+    return true;
   }
 
   /**

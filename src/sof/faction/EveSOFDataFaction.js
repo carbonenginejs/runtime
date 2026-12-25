@@ -14,6 +14,9 @@ import { EveSOFDataLogoSet } from "../shared/EveSOFDataLogoSet.js";
 import { EveSOFDataTexture } from "../shared/EveSOFDataTexture.js";
 import { EveSOFUtils } from "../shared/EveSOFUtils.js";
 
+/** Ours: each faction record's FactionData, generated on its first request (`EveSOFDataFaction.generateFactionData`). */
+const factionDataByRecord = new WeakMap();
+
 /**
  * A faction as the SOF data manager keeps it (Carbon EveSOFDataMgr::FactionData, EveSOFDataMgr.h).
  *
@@ -191,12 +194,17 @@ export class EveSOFDataFaction extends IRoot
    * insert and material usage, its colours and logos by type, its visibility group hashes, its spotlight and plane set
    * colours and child visibility by group index, its area materials and its default pattern.
    *
-   * Ours: Carbon's data manager keeps this for each faction from load; ours generates it when a caller asks.
+   * Ours: Carbon's data manager generates this for each faction at load and looks it up after; ours generates it on the
+   * first request for a record and keeps it, keyed by the record; a record given to UpdateFaction is generated again.
+   * Callers read it and never change it.
    * @param {EveSOFDataFaction} faction The faction record.
    * @returns {FactionData} The faction's data.
    */
   static generateFactionData(faction)
   {
+    const kept = factionDataByRecord.get(faction);
+    if (kept !== undefined) return kept;
+
     // cpp:1277-1286: zeros unless the faction has a colour set.
     const { ColorType } = EveSOFDataFactionColorSet;
     const colors = new Array(ColorType.TYPE_MAX);
@@ -246,7 +254,7 @@ export class EveSOFDataFaction extends IRoot
       childData.set(child.groupIndex, { isVisible: child.isVisible });
     }
 
-    return {
+    const factionData = {
       resPathInsert: faction.resPathInsert,
       materialUsageList: [
         faction.materialUsageMtl1,
@@ -267,6 +275,19 @@ export class EveSOFDataFaction extends IRoot
       defaultPatternLayer2MaterialName: faction.defaultPatternLayer2MaterialName,
       defaultPatternName: faction.defaultPatternName
     };
+    factionDataByRecord.set(faction, factionData);
+    return factionData;
+  }
+
+  /**
+   * Ours: drops the FactionData kept for a record, so the next request generates it again. EveSOFDataMgr.UpdateFaction
+   * calls it, as Carbon's data manager generates the data again from the record it is given.
+   *
+   * @param {EveSOFDataFaction} faction The faction record.
+   */
+  static clearFactionData(faction)
+  {
+    factionDataByRecord.delete(faction);
   }
 
 }
