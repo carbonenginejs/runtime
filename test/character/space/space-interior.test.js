@@ -18,6 +18,7 @@ import {
     EveSpaceScene, Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, TriFrustum, TriViewport, trinity
 } from "../../../npm/dist/trinity/index.js";
 import { TriRenderBatchAccumulator } from "../../../npm/dist/trinity/core/batch/TriRenderBatch/TriRenderBatchAccumulator.js";
+import { Tr2VariableStore } from "../../../npm/dist/trinity/core/variable/Tr2VariableStore.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
 import { createSpaceSceneDriver } from "../../../npm/dist/core/scene/createSpaceSceneDriver.js";
 import { TriBatchType } from "../../../npm/dist/global/consts/graphics/index.js";
@@ -192,6 +193,36 @@ test("an EveSpaceScene takes the interior in its objects; empty, it sits at the 
     interior.GetModelCenterWorldPosition(centre);
     assert.deepEqual(Array.from(centre), [ 0, 0, 0 ]);
     assert.deepEqual(interior.GetRenderables__Impostors([], null), []);
+});
+
+test("the interior publishes its characters' own reflection inputs: the space scene's environment reflection, or its own map", t =>
+{
+    const scene = new EveSpaceScene();
+    t.after(() => scene.Destruct());
+    const store = Tr2VariableStore.globalStore();
+    const interior = new CjsSpaceInterior();
+    interior.Initialize();
+
+    const sceneReflection = store.FindVariable("EveSpaceSceneEnvMap").value;
+    assert.notEqual(sceneReflection, null, "the scene registers its environment reflection as it is made");
+    interior.UpdateSyncronous({ GetTime: () => 0 });
+    assert.equal(store.FindVariable("ClothingReflectionCube").value, sceneReflection, "the scene's environment reflection");
+    assert.equal(store.FindVariable("GlassReflectionCube").value, sceneReflection);
+
+    const own = { KeepAlive() {} };
+    interior._reflectionMap = own; // as `reflectionMapPath` loads it
+    interior.UpdateSyncronous({ GetTime: () => 0 });
+    assert.equal(store.FindVariable("GlassReflectionCube").value, own, "its own map takes the scene's place");
+
+    interior.reflectionVariableNames = [ "GlassReflectionCube" ];
+    interior._OnNotifyMember("reflectionVariableNames");
+    assert.equal(store.FindVariable("ClothingReflectionCube").value, null, "a name no longer listed is cleared");
+    interior.UpdateSyncronous({ GetTime: () => 0 });
+    assert.equal(store.FindVariable("ClothingReflectionCube").value, null, "and stays cleared");
+    assert.equal(store.FindVariable("GlassReflectionCube").value, own);
+
+    interior.Destruct();
+    assert.equal(store.FindVariable("GlassReflectionCube").value, null, "cleared at its end");
 });
 
 test("an avatar in the interior draws in the space scene's batch lists while in the frustum, and leaves them when culled or removed", { skip, timeout: 3600000 }, async t =>

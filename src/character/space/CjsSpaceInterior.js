@@ -91,6 +91,7 @@ import { CjsSpaceInteriorDynamicRenderable } from "./CjsSpaceInteriorDynamicRend
     [ meta.ATTR, "shadowSizeThreshold", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "shLightingSampling", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "reflectionMapPath", meta.READWRITE | meta.NOTIFY | meta.PERSIST ],
+    [ meta.ATTR, "reflectionVariableNames", meta.READWRITE | meta.NOTIFY ],
     [ meta.METHOD, "AddDynamic", meta.WRAP ],
     [ meta.METHOD, "RemoveDynamic", meta.WRAP ]
   ]
@@ -167,6 +168,27 @@ export class CjsSpaceInterior extends IEveSpaceObject2
 
   /** Its reflection map, from `reflectionMapPath`. */
   _reflectionMap = null;
+
+  /**
+   * The global store names its characters' own reflection inputs read, published each update: its reflection map, or
+   * the space scene's environment reflection without one (`UpdateSyncronous`). No Carbon class binds these inputs; the
+   * client did. A material's own texture still takes its input (`Tr2Effect::MapPassResources`, Tr2Effect.cpp:1433-1485).
+   * Not `ReflectionMap`, which in space is the scene's own. Ours, as `Tr2InteriorScene.backgroundCubemapVariableNames`
+   * is for an interior stage.
+   * @type {string[]}
+   */
+  @type.string.array()
+  reflectionVariableNames = [ "ClothingReflectionCube", "GlassReflectionCube" ];
+
+  /** The texture variables `reflectionVariableNames` names, registered in the global store at `Initialize`. @type {TriVariable[]} */
+  _reflectionVariables = [];
+
+  /**
+   * The global store's `EveSpaceSceneEnvMap`, the space scene's environment reflection, which a scene registers as it is
+   * made (EveSpaceScene.cpp:254); found at `Initialize`.
+   * @type {?TriVariable}
+   */
+  _sceneEnvMap = null;
 
   /** The renderables whose characters took their SH from their cells' probes in the last update. */
   _probeLit = new Set();
@@ -293,7 +315,7 @@ export class CjsSpaceInterior extends IEveSpaceObject2
    * Each cell it holds takes it as its owner, as `EveSpaceObject2::Initialize` sets its effect children's
    * (EveSpaceObject2.cpp:257-268): a load or `from` fills its cells without the list's insert. Then its reflection map
    * is loaded, as Incarna's cell loads its own at its `Initialize` (Interior/Tr2InteriorCell.cpp:59-62 at trinity
-   * 24d033fa~1).
+   * 24d033fa~1), and its reflection variables are registered (`_RegisterReflectionVariables`).
    *
    * @returns {boolean} True.
    */
@@ -301,12 +323,13 @@ export class CjsSpaceInterior extends IEveSpaceObject2
   {
     for (let i = 0; i < this.cells.length; i++) this.cells[i].SetOwner(this);
     this._SetReflectionMapPath();
+    this._RegisterReflectionVariables();
     return true;
   }
 
   /**
    * Its cells let go of it as their owner, as `EveSpaceObject2`'s destructor clears its effect children's
-   * (EveSpaceObject2.cpp:251-254).
+   * (EveSpaceObject2.cpp:251-254), and its reflection variables are cleared, as `Tr2InteriorScene` clears its own.
    *
    * @param {object} [_options] The destruct options.
    * @returns {void}
@@ -314,6 +337,28 @@ export class CjsSpaceInterior extends IEveSpaceObject2
   OnDestruct(_options)
   {
     for (let i = 0; i < this.cells.length; i++) this.cells[i].SetOwner(null);
+    for (let i = 0; i < this._reflectionVariables.length; i++) this._reflectionVariables[i].Clear();
+  }
+
+  /**
+   * Registers a texture variable in the global store for each of `reflectionVariableNames`, clearing those it held
+   * first, as `Tr2InteriorScene` registers its background cube map's names, and finds the space scene's environment
+   * reflection (`EveSpaceSceneEnvMap`), reserving the name if no scene has registered it yet. Ours.
+   *
+   * @returns {void}
+   * @throws {Error} For a listed name the global store holds as another type than a texture.
+   */
+  _RegisterReflectionVariables()
+  {
+    for (let i = 0; i < this._reflectionVariables.length; i++) this._reflectionVariables[i].Clear();
+    const store = Tr2VariableStore.globalStore();
+    this._sceneEnvMap = store.GetVariable("EveSpaceSceneEnvMap");
+    this._reflectionVariables = this.reflectionVariableNames.map(name =>
+    {
+      const variable = store.RegisterVariableInternal(name, TriVariableContentType.TRIVARIABLE_TEXTURE_RES, null);
+      if (variable === null) throw new Error("CjsSpaceInterior: the global store holds " + name + " as another type than a texture");
+      return variable;
+    });
   }
 
   /**
@@ -418,6 +463,15 @@ export class CjsSpaceInterior extends IEveSpaceObject2
     // Ours: each cell takes its reflection map, which a cell's own takes the place of.
     if (this._reflectionMap !== null) this._reflectionMap.KeepAlive();
     for (let i = 0; i < cells.length; i++) cells[i].SetInteriorReflectionMap(this._reflectionMap);
+
+    // Ours: its characters' own reflection inputs take its reflection map, or the space scene's environment reflection
+    // without one; the scene's reference follows its probe or nebula.
+    const reflectionVariables = this._reflectionVariables;
+    if (reflectionVariables.length > 0)
+    {
+      const reflection = this._reflectionMap !== null ? this._reflectionMap : this._sceneEnvMap.value;
+      for (let i = 0; i < reflectionVariables.length; i++) reflectionVariables[i].SetValue(reflection);
+    }
 
     // Ours: each character joins every cell it is in and takes that cell's reflection map, as Incarna's
     // Tr2InteriorScene::UpdateDynamics has each moved dynamic test every cell (Interior/Tr2InteriorScene.cpp:1943-1978
@@ -772,7 +826,8 @@ export class CjsSpaceInterior extends IEveSpaceObject2
   /**
    * A change of `castShadow` registers it again, so its renderables join or leave the casters. Modelled on:
    * EveSpaceObject2::OnModified (EveSpaceObject2.cpp:2470-2473). A change of `reflectionMapPath` loads its map
-   * through resMan, as Incarna's cell loads its own (Interior/Tr2InteriorCell.cpp:85-107 at trinity 24d033fa~1).
+   * through resMan, as Incarna's cell loads its own (Interior/Tr2InteriorCell.cpp:85-107 at trinity 24d033fa~1). A
+   * change of `reflectionVariableNames` registers its reflection variables again.
    *
    * @param {string} propertyName The changed member.
    * @returns {boolean} True.
@@ -781,6 +836,7 @@ export class CjsSpaceInterior extends IEveSpaceObject2
   {
     if (IsMatch(propertyName, "castShadow")) this.ReRegister();
     if (IsMatch(propertyName, "reflectionMapPath")) this._SetReflectionMapPath();
+    if (IsMatch(propertyName, "reflectionVariableNames")) this._RegisterReflectionVariables();
     return true;
   }
 
