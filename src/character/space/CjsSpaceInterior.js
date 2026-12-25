@@ -774,11 +774,10 @@ export class CjsSpaceInterior extends IEveSpaceObject2
     // Ours: the scene values the V5 character entries read outside the space per-frame buffers, registered on the
     // global store as Carbon registers such values (EveOccluder.cpp:158, Tr2InteriorScene.cpp:169). One value serves
     // every interior: two with different sun scales share the last one registered, as Carbon's interior scenes share
-    // their globals. So does its reflection scale, as CharacterSpaceReflection.
+    // their globals.
     this._sceneData[1] = CjsSpaceInterior.characterHairShadowDither ? 1 : 0;
     this._sceneData[2] = this.sunScale;
     Tr2VariableStore.globalStore().RegisterVariableInternal("CharacterSpaceSceneData", TriVariableContentType.TRIVARIABLE_FLOAT4, this._sceneData);
-    Tr2VariableStore.globalStore().RegisterVariableInternal("CharacterSpaceReflection", TriVariableContentType.TRIVARIABLE_FLOAT4, this.reflectionScale);
 
     // Ours: each cell takes its reflection map, which a cell's own takes the place of.
     if (this._reflectionMap !== null) this._reflectionMap.KeepAlive();

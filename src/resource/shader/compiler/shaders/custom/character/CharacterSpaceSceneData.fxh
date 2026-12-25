@@ -21,8 +21,4 @@
 // z - sun scale: what the sun's radiance is multiplied by, 1, or 0 where the interior keeps the sun from its characters
 float4 CharacterSpaceSceneData <bool AutoRegister = true;> = float4( 1.0, 0.0, 1.0, 0.0 );
 
-// Ours: the environment reflection's gain (SkinReflection.fxh), which CjsSpaceInterior registers on the global
-// store from its reflectionScale: x skin, y garments; z and w unused. At 0 nothing is added.
-float4 CharacterSpaceReflection <bool AutoRegister = true;> = float4( 1.0, 1.0, 1.0, 0.0 );
-
 #endif // CHARACTERSPACESCENEDATA_FXH
