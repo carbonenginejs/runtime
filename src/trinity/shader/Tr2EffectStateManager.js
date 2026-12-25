@@ -125,6 +125,14 @@ const shaders = [];
  */
 const shaderBuckets = new Map();
 
+/**
+ * The shaders whose handles are stamped against the current tables. Carbon stamps a shader once, while reading its
+ * description (Tr2EffectDescription.cpp:592); ours stamps on the first rebuild that resolves it, once, until
+ * releaseDeviceResources empties the tables. Every effect sharing the shader rebuilds, and re-stamping each time
+ * compared every stage's whole body again.
+ */
+let stampedShaders = new WeakSet();
+
 /** Registered shader programs; the index is the handle. */
 const shaderPrograms = [];
 
@@ -770,6 +778,8 @@ export class Tr2EffectStateManager
    */
   static registerShaderHandles(shader, effectPath = "")
   {
+    if (stampedShaders.has(shader)) return shader;
+
     const techniques = shader.GetEffect().techniques;
 
     for (const technique of techniques)
@@ -809,6 +819,7 @@ export class Tr2EffectStateManager
     // Carbon packs the sort key from the handles it has just assigned
     // (Tr2Shader.cpp:235-240); until they exist the key is unavoidably zero.
     shader.ProcessEffect();
+    stampedShaders.add(shader);
 
     if (Tr2EffectStateManager.webgl2ProgramLinking === Webgl2ProgramLinking.EFFECT_READ)
     {
@@ -1070,6 +1081,7 @@ export class Tr2EffectStateManager
 
     shaders.length = 0;
     shaderBuckets.clear();
+    stampedShaders = new WeakSet();
     shaderPrograms.length = 0;
     renderStateSetups.length = RenderingMode.RM_COUNT;
   }

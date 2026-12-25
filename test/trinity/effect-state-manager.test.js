@@ -327,6 +327,26 @@ test("stamping is idempotent, so a rebuild does not grow the tables", () =>
   assert.equal(second.shaderProgram, first.shaderProgram);
 });
 
+test("a shader is stamped once until the tables are released", () =>
+{
+  reset();
+
+  let processed = 0;
+  const pass = stagedPass(body(1, 1), body(2, 2));
+  const shader = { GetEffect: () => ({ techniques: [ { passes: [ pass ] } ] }), ProcessEffect() { processed += 1; } };
+
+  Tr2EffectStateManager.registerShaderHandles(shader);
+  pass.stageInputs[VERTEX].shader = 99;
+  Tr2EffectStateManager.registerShaderHandles(shader);
+  assert.equal(processed, 1);
+  assert.equal(pass.stageInputs[VERTEX].shader, 99);
+
+  reset();
+  Tr2EffectStateManager.registerShaderHandles(shader);
+  assert.equal(processed, 2);
+  assert.equal(pass.stageInputs[VERTEX].shader, 0);
+});
+
 test("program members follow the pass's authored stage order, not stage type", () =>
 {
   // The program key is order-sensitive and Carbon fills its array by position

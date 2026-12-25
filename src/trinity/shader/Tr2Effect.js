@@ -1200,8 +1200,7 @@ export class Tr2Effect extends Tr2Material
       this.shader = shader;
       // Carbon stamps registration handles while reading the description; the
       // resource layer cannot reach Trinity's tables, so the stamp happens here
-      // on the first rebuild that resolves a shader. Interning is idempotent,
-      // so a rebuild that re-resolves the same permutation is a no-op.
+      // on the first rebuild that resolves a shader, once per shader.
       if (shader !== null) Tr2EffectStateManager.registerShaderHandles(shader, this.actualEffectFilePath || this.effectFilePath);
     }
     this.lodTextureParameters = [];
