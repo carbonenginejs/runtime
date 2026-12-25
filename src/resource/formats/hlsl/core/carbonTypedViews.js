@@ -49,6 +49,15 @@
  *
  * - `LightMapRW` is the volume texture allocated as `PIXEL_FORMAT_R8G8_UNORM`
  *   with SRV and UAV usage (Eve/SpaceObject/Children/EveChildCloud2.cpp:315-327).
+ * - `g_PrepareDepthsOut` is CACAO's "ssao_deinterleaved_depth",
+ *   `PIXEL_FORMAT_R32_FLOAT` with UAV and SRV usage (trinity/Tr2SSAO.cpp:209-212),
+ *   bound at :254; `g_PrepareNormals_NormalOut` is "ssao_deinterleaved_normal",
+ *   `PIXEL_FORMAT_R8G8B8A8_SNORM` (:213-216), bound at :255.
+ * - `g_SSAOOutput` and `g_EdgeSensitiveBlur_Output` are CACAO's
+ *   "ssao_worker_a" and "ssao_worker_b", `PIXEL_FORMAT_R8G8_UNORM` with UAV and
+ *   SRV usage (Tr2SSAO.cpp:217-224), bound at :372, :398 and :275. Its
+ *   importance maps and output are `PIXEL_FORMAT_R8_UNORM` (:229-241), a
+ *   format this table does not name.
  *
  * A name missing here leaves the format unknown, and each backend decides what
  * that means. A backend must also reject a declaration whose component class
@@ -66,7 +75,11 @@ export const CARBON_TYPED_VIEWS = {
     OutputBuffer: "R8G8B8A8_SNORM",
     SSAOOutputBuffer: "R8G8B8A8_SNORM",
     LightIndexCount: "R32_SINT",
-    ParticleCounters: "R32_SINT"
+    ParticleCounters: "R32_SINT",
+    g_PrepareDepthsOut: "R32_FLOAT",
+    g_PrepareNormals_NormalOut: "R8G8B8A8_SNORM",
+    g_SSAOOutput: "R8G8_UNORM",
+    g_EdgeSensitiveBlur_Output: "R8G8_UNORM"
 };
 
 /**

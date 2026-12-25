@@ -66,3 +66,19 @@ test("the native two-channel lightmap view remains backend-neutral", () =>
     ]), { "storage-resource:0:0": "R8G8_UNORM" });
     assert.equal(annotatedViewFormat([annotation("R8G8_UNORM")]), "R8G8_UNORM");
 });
+
+test("CACAO's storage targets take the formats Tr2SSAO creates them in (Tr2SSAO.cpp:209-224)", () =>
+{
+    assert.deepEqual(typedViewsFor([
+        { kind: "uav", metadataName: "g_PrepareDepthsOut", registerIndex: 0 },
+        { kind: "uav", metadataName: "g_PrepareNormals_NormalOut", registerIndex: 1 },
+        { kind: "uav", metadataName: "g_SSAOOutput", registerIndex: 2 },
+        { kind: "uav", metadataName: "g_EdgeSensitiveBlur_Output", registerIndex: 3 },
+        { kind: "uav", metadataName: "g_ApplyOutput", registerIndex: 4 }
+    ]), {
+        "storage-resource:0:0": "R32_FLOAT",
+        "storage-resource:0:1": "R8G8B8A8_SNORM",
+        "storage-resource:0:2": "R8G8_UNORM",
+        "storage-resource:0:3": "R8G8_UNORM"
+    });
+});
