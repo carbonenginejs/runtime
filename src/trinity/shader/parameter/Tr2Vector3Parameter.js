@@ -61,14 +61,13 @@ export class Tr2Vector3Parameter extends ITriEffectParameter
    * Carbon `m_linearValue`: the gamma-to-linear mirror of `value`, uploaded
    * instead of it when the bound constant is sRGB.
    *
-   * `null` until first needed: most parameters are never sRGB, so the mirror is
-   * created by the first refresh that needs it. Carbon embeds the member,
-   * initialised to (1, 1, 1) (Tr2Vector3Parameter.cpp).
+   * Carbon embeds the member, initialised to (1, 1, 1) (Tr2Vector3Parameter.cpp:17); it is refreshed only while
+   * the constant is sRGB, so it keeps its last value otherwise.
    *
-   * @type {Float32Array|null}
+   * @type {Float32Array}
    * @carbon
    */
-  linearValue = null;
+  linearValue = vec3.fromValues(1, 1, 1);
 
   /** @carbon */
   _bindings = [];
@@ -96,19 +95,17 @@ export class Tr2Vector3Parameter extends ITriEffectParameter
   @type.float32
   get x()
   {
-    this._RefreshFromReroute();
-    return this.value[0];
+    return this.GetX();
   }
 
   /**
-   * Writes component 0 through SetValue, which refreshes the linear mirror and
-   * writes through to the reroute destination when one is set.
+   * Writes component 0 through SetX.
    *
    * @param {number} component The new value of component 0.
    */
   set x(component)
   {
-    this._setComponent(0, component);
+    this.SetX(component);
   }
 
   /**
@@ -119,19 +116,17 @@ export class Tr2Vector3Parameter extends ITriEffectParameter
   @type.float32
   get y()
   {
-    this._RefreshFromReroute();
-    return this.value[1];
+    return this.GetY();
   }
 
   /**
-   * Writes component 1 through SetValue, which refreshes the linear mirror and
-   * writes through to the reroute destination when one is set.
+   * Writes component 1 through SetY.
    *
    * @param {number} component The new value of component 1.
    */
   set y(component)
   {
-    this._setComponent(1, component);
+    this.SetY(component);
   }
 
   /**
@@ -142,19 +137,17 @@ export class Tr2Vector3Parameter extends ITriEffectParameter
   @type.float32
   get z()
   {
-    this._RefreshFromReroute();
-    return this.value[2];
+    return this.GetZ();
   }
 
   /**
-   * Writes component 2 through SetValue, which refreshes the linear mirror and
-   * writes through to the reroute destination when one is set.
+   * Writes component 2 through SetZ.
    *
    * @param {number} component The new value of component 2.
    */
   set z(component)
   {
-    this._setComponent(2, component);
+    this.SetZ(component);
   }
 
   /**
@@ -218,6 +211,93 @@ export class Tr2Vector3Parameter extends ITriEffectParameter
   set v3(component)
   {
     this.z = component;
+  }
+
+  /**
+   * `GetX` (Tr2Vector3Parameter.cpp:268-276): component 0, taken from the reroute destination first when one is set.
+   *
+   * @implemented
+   * @returns {number} Component 0.
+   * @carbon
+   */
+  GetX()
+  {
+    if (this._reroutedValue) this.value[0] = this._reroutedValue[0];
+    return this.value[0];
+  }
+
+  /**
+   * `GetY` (Tr2Vector3Parameter.cpp:286-294): component 1, taken from the reroute destination first when one is set.
+   *
+   * @implemented
+   * @returns {number} Component 1.
+   * @carbon
+   */
+  GetY()
+  {
+    if (this._reroutedValue) this.value[1] = this._reroutedValue[1];
+    return this.value[1];
+  }
+
+  /**
+   * `GetZ` (Tr2Vector3Parameter.cpp:304-312): component 2, taken from the reroute destination first when one is set.
+   *
+   * @implemented
+   * @returns {number} Component 2.
+   * @carbon
+   */
+  GetZ()
+  {
+    if (this._reroutedValue) this.value[2] = this._reroutedValue[2];
+    return this.value[2];
+  }
+
+  /**
+   * `SetX` (Tr2Vector3Parameter.cpp:322-335): component 0, its linear mirror while the constant is sRGB, and the
+   * reroute destination's component 0 when one is set; the other components are left as they are.
+   *
+   * @implemented
+   * @param {number} x The new component 0.
+   * @returns {void}
+   * @carbon
+   */
+  SetX(x)
+  {
+    this.value[0] = x;
+    if (this.isSrgb) this.linearValue[0] = num.gammaToLinearCarbon(this.value[0]);
+    if (this._reroutedValue) this._reroutedValue[0] = x;
+  }
+
+  /**
+   * `SetY` (Tr2Vector3Parameter.cpp:345-357): component 1, its linear mirror while the constant is sRGB, and the
+   * reroute destination's component 1 when one is set; the other components are left as they are.
+   *
+   * @implemented
+   * @param {number} y The new component 1.
+   * @returns {void}
+   * @carbon
+   */
+  SetY(y)
+  {
+    this.value[1] = y;
+    if (this.isSrgb) this.linearValue[1] = num.gammaToLinearCarbon(this.value[1]);
+    if (this._reroutedValue) this._reroutedValue[1] = y;
+  }
+
+  /**
+   * `SetZ` (Tr2Vector3Parameter.cpp:367-379): component 2, its linear mirror while the constant is sRGB, and the
+   * reroute destination's component 2 when one is set; the other components are left as they are.
+   *
+   * @implemented
+   * @param {number} z The new component 2.
+   * @returns {void}
+   * @carbon
+   */
+  SetZ(z)
+  {
+    this.value[2] = z;
+    if (this.isSrgb) this.linearValue[2] = num.gammaToLinearCarbon(this.value[2]);
+    if (this._reroutedValue) this._reroutedValue[2] = z;
   }
 
   /**
@@ -485,23 +565,9 @@ export class Tr2Vector3Parameter extends ITriEffectParameter
   {
     if (!this.isSrgb) return;
 
-    if (!this.linearValue) this.linearValue = vec3.create();
     this.linearValue[0] = num.gammaToLinearCarbon(this.value[0]);
     this.linearValue[1] = num.gammaToLinearCarbon(this.value[1]);
     this.linearValue[2] = num.gammaToLinearCarbon(this.value[2]);
-  }
-
-  /**
-   * Assigns one component in place and re-runs SetValue so the linear mirror and
-   * any reroute stay in sync.
-   *
-   * @param {number} index The component's index.
-   * @param {number} component The new value; coerced to a number.
-   */
-  _setComponent(index, component)
-  {
-    this.value[index] = Number(component);
-    this.SetValue(this.value);
   }
 
   /**
