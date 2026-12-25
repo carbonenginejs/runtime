@@ -81,6 +81,7 @@ const RETIRED_BLOCKS = new Map([
  */
 const UNEXPOSED_BASES = new Map([
     [ "Tr2RenderContextAL", "trinity/trinityal: no _Blue.cpp, BLUE_CLASS or EXPOSURE_BEGIN; Tr2RenderContextAL is a plain C++ class per backend (dx11/Tr2RenderContextDx11.h:59)" ],
+    [ "ICjsGraphRoot", "blueexposure: modelled on RootQIImpl and RootRefLock, IRoot's implementation templates, which have no exposure (BlueClass.h:33, :71); a class whose only base is IRoot ends with EXPOSURE_END (BlueExposureMacrosPython.h:39-42)" ],
 ]);
 
 /** Classes of ours whose exposure follows a Carbon class's block, by name, to that class's name. */

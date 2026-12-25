@@ -3,6 +3,7 @@ import test from "node:test";
 import { meta } from "../../npm/dist/blue/exposure/index.js";
 import { exposure as be } from "../../npm/dist/blue/exposure/be.js";
 import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
+import { ICjsGraphRoot } from "../../npm/dist/blue/exposure/graph/ICjsGraphRoot.js";
 import { check } from "../../scripts/lint-exposure-chains.js";
 
 // The lint reads the built package's registry, so the classes are registered in it first. With no Carbon blocks
@@ -26,6 +27,13 @@ be.define({ name: "LintReplacesMatching", inherit: [ IRoot ], replaces: "LintDon
 class Mismatched extends IRoot {}
 be.define({ name: "LintReplacesMismatched", inherit: [ IRoot ], replaces: "LintDonorChained" })(Mismatched);
 
+// Two classes of ours on our graph root, which has no exposure: one ends unchained, one chains to it.
+class OnGraphRoot extends ICjsGraphRoot {}
+meta.define({ name: "LintGraphRootUnchained" })(OnGraphRoot);
+
+class ChainedToGraphRoot extends ICjsGraphRoot {}
+meta.define({ name: "LintGraphRootChained", chainTo: ICjsGraphRoot })(ChainedToGraphRoot);
+
 test("the exposure-chain lint wants an interface a class extends in its bag's interfaces", async () =>
 {
   const allFindings = await check(new Map());
@@ -47,4 +55,11 @@ test("the exposure-chain lint checks a class with replaces against the Carbon cl
   assert.deepEqual([ ...new Set(findings.filter(line => line.startsWith("LintReplaces"))) ], [
     "LintReplacesMismatched: chains to nothing; Carbon's EXPOSURE_CHAINTO( LintDonorParent ) at Donor_Blue.cpp:9."
   ]);
+});
+
+test("a class on ICjsGraphRoot ends its exposure unchained, as a Carbon class on IRoot alone does", async () =>
+{
+  const findings = (await check(new Map())).filter(line => line.startsWith("LintGraphRoot"));
+  assert.equal(findings.length, 1);
+  assert.match(findings[0], /^LintGraphRootChained: chains to ICjsGraphRoot; its base ICjsGraphRoot has no exposure in Carbon/u);
 });
