@@ -20,7 +20,7 @@
 // WebGL mutates it per draw.
 import { color } from "#math/color";
 import { BlendMode, BlendOperation, ColorWriteEnable, CompareFunc, CullMode, FillMode, RenderState } from "../../consts/renderStates.js";
-import { float32FromBits } from "#utils/bytes";
+import { dwordToFloat } from "#math/num";
 
 /**
  * The render states this class interprets, by Carbon id.
@@ -481,8 +481,8 @@ export class Tr2RenderStateSetup
       test: read(RS.ZENABLE, 1) !== 0,
       write: read(RS.ZWRITEENABLE, 1) !== 0,
       compare: mapState(COMPARE, RS.ZFUNC, DEFAULT_DEPTH_COMPARE, "RS_ZFUNC"),
-      bias: float32FromBits(read(RS.DEPTHBIAS, 0)),
-      slopeScaledBias: float32FromBits(read(RS.SLOPESCALEDEPTHBIAS, 0))
+      bias: dwordToFloat(read(RS.DEPTHBIAS, 0)),
+      slopeScaledBias: dwordToFloat(read(RS.SLOPESCALEDEPTHBIAS, 0))
     };
     setup.cull = mapState(CULL, RS.CULLMODE, DEFAULT_CULL, "RS_CULLMODE");
     setup.fill = mapState(FILL, RS.FILLMODE, DEFAULT_FILL, "RS_FILLMODE");

@@ -1,4 +1,4 @@
-import { asUint8Array } from "#utils/bytes";
+import { asUint8Array } from "../../../format/bytes.js";
 
 // Numeric field order and TILT=NONE support follow Carbon's
 // trinity/Resources/Tr2LightProfileRes.cpp, ParseIes. Reading retains every

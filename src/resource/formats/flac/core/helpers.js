@@ -1,5 +1,5 @@
 import { toJsonWithByteSummary as toJsonValue } from "../../../format/jsonPolicies.js";
-import { asUint8Array, readU16BE, readU24BE, readU32BE, readU32LE } from "#utils/bytes";
+import { asUint8Array, readU16BE, readU24BE, readU32BE, readU32LE } from "../../../format/bytes.js";
 
 export const OUTPUT_RAW = "raw";
 export const OUTPUT_PCM = "pcm";

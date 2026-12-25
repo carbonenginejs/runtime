@@ -1,4 +1,4 @@
-import { adler32, crc32 } from "#utils/checksum";
+import { adler32, crc32 } from "../../../format/checksum.js";
 
 /**
  * PNG encoding, from the normalized RGBA payload every image format here

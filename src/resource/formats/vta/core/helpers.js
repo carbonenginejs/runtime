@@ -1,6 +1,6 @@
 import { toJsonWithByteSummary as toJsonValue } from "../../../format/jsonPolicies.js";
-import { asUint8Array } from "#utils/bytes";
-import { decompressBytes } from "#utils/compression";
+import { asUint8Array } from "../../../format/bytes.js";
+import { decompressBytes } from "../../../format/compression.js";
 import { decodeRle7 } from "./rle7.js";
 
 /**

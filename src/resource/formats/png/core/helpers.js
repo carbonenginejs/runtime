@@ -1,7 +1,7 @@
 import { CjsImageFormat } from "../../../format/CjsImageFormat.js";
 
-import { asUint8Array, readU16BE, readU16LE, readU32BE, readU32LE } from "#utils/bytes";
-import { decompressBytes } from "#utils/compression";
+import { asUint8Array, readU16BE, readU16LE, readU32BE, readU32LE } from "../../../format/bytes.js";
+import { decompressBytes } from "../../../format/compression.js";
 
 /**
  * True when `bytes` opens with the eight-byte PNG signature.

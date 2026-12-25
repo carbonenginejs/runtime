@@ -1,6 +1,6 @@
-import { asUint8Array } from "#utils/bytes";
-import { decompressBytes } from "#utils/compression";
-import { crc32 } from "#utils/checksum";
+import { asUint8Array } from "../../format/bytes.js";
+import { decompressBytes } from "../../format/compression.js";
+import { crc32 } from "../../format/checksum.js";
 import { CjsFormat } from "../../format/CjsFormat.js";
 import { CjsImageFormat } from "../../format/CjsImageFormat.js";
 import { TextureType } from "../../consts/textureType.js";

@@ -1,7 +1,7 @@
 // Source: trinity/trinity/Shader/Tr2EffectDescription.h
 import { assertCarbonRecord } from "../../format/carbonRecordGuard.js";
 
-import { copyBytes } from "#utils/bytes";
+import { copyBytes } from "../../format/bytes.js";
 import { Tr2EffectStageInput } from "./Tr2EffectStageInput.js";
 import {
   recordBytes,

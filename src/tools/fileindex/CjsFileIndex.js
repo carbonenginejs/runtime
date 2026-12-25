@@ -1,4 +1,4 @@
-import { decodeUtf8 } from "#utils/text";
+import { decodeUtf8 } from "#resource/format/text";
 import { CjsFileIndexSource } from "./CjsFileIndexSource.js";
 import { CjsFileIndexEntry } from "./CjsFileIndexEntry.js";
 import { meta } from "#schema";

@@ -87,7 +87,7 @@ import { Tr2PipelineStatsQueryAL } from "../Tr2PipelineStatsQueryAL/index.js";
 import { meta, SettingBackend, SettingCategory } from "#schema";
 import { registerSetting } from "#exposure/meta";
 import { Tr2RenderContextAL, g_ccpStatistics_gpuFrameTime } from "../Tr2RenderContextAL.js";
-import { isTyped } from "#utils/is";
+import { isTyped } from "#resource/format/is";
 import * as CcpLog from "#logging";
 import { CjsWebgpuResourceBindings } from "./CjsWebgpuResourceBindings.js";
 import { PixelFormat, RenderState, ShaderType, Topology, Tr2CpuUsage, Tr2GpuUsage, Tr2LoadAction, Tr2StoreAction, UpscalingResult, UpscalingSetting, UpscalingTechnique } from "#consts/render-context";

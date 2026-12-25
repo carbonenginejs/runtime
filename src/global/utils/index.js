@@ -8,7 +8,7 @@ export * from "./json.js";
 export * from "./lookup.js";
 export * from "./object.js";
 export * from "./resFile.js";
-export * from "./checksum.js";
+export * from "#resource/format/checksum";
 export * from "./hash.js";
 export * from "./text.js";
 export * from "./validation.js";

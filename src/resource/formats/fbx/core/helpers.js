@@ -1,5 +1,5 @@
-import { adler32 } from "#utils/checksum";
-import { asUint8Array, getArrayBufferViewName } from "#utils/bytes";
+import { adler32 } from "../../../format/checksum.js";
+import { asUint8Array, getArrayBufferViewName } from "../../../format/bytes.js";
 import {
     generateBiNormals,
     generateNormals,

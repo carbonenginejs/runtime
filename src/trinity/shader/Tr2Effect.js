@@ -38,7 +38,7 @@ import { CjsTextureArrayBridge } from "./parameter/CjsTextureArrayBridge.js";
 import { ResourceFlags } from "./parameter/ITr2EffectValue.js";
 import { Tr2VariableStore } from "../core/variable/Tr2VariableStore.js";
 import { TriVariableContentType } from "../generated/trinityCore/enums.js";
-import { float32FromBits } from "#utils/bytes";
+import { dwordToFloat } from "#math/num";
 import { blueEnums } from "#enums/CjsBlueEnumRegistry";
 import { TriStorageFlags } from "#consts/graphics";
 import { Tr2DeviceResource } from "../core/device/Tr2DeviceResource.js";
@@ -1735,7 +1735,7 @@ export class Tr2Effect extends Tr2Material
    */
   SetParameter__UInt32(name, value)
   {
-    this._SetValueParameter(name, Tr2FloatParameter, float32FromBits(value));
+    this._SetValueParameter(name, Tr2FloatParameter, dwordToFloat(value));
   }
 
   /**

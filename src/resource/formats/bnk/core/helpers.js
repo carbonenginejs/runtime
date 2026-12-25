@@ -1,6 +1,6 @@
 import { readWwiseVar } from "./WwiseCursor.js";
 import { toJsonWithByteSummary as toJsonValue } from "../../../format/jsonPolicies.js";
-import { asUint8Array, readFourCc } from "#utils/bytes";
+import { asUint8Array, readFourCc } from "../../../format/bytes.js";
 import { parseEventAction } from "./eventAction.js";
 import { parseGlobalSettings } from "./globalSettings.js";
 

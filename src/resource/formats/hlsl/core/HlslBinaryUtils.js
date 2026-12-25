@@ -1,4 +1,4 @@
-import { float32FromBits } from "#utils/bytes";
+
 
 /**
  * Reinterprets a little-endian uint32 annotation payload as a float32.
@@ -11,5 +11,6 @@ import { float32FromBits } from "#utils/bytes";
  */
 export function cjsUint32ToFloat32(value)
 {
-    return float32FromBits(value);
-}
+    return dwordToFloat(value);
+}import { dwordToFloat } from "#math/num";
+

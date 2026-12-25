@@ -1,5 +1,5 @@
 // Source: imageio/PsdHandler.cpp
-import { asUint8Array } from "#utils/bytes";
+import { asUint8Array } from "../../../format/bytes.js";
 import { Cutout, ImageIOResult } from "#imageio";
 import { PixelFormat as F } from "../../../consts/pixelFormat.js";
 

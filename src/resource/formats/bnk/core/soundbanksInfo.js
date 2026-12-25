@@ -1,4 +1,4 @@
-import { finiteNumberOr } from "#utils/validation";
+import { finiteNumberOr } from "../../../format/validation.js";
 
 /**
  * Readers for Wwise SoundbanksInfo metadata (the `soundbanksinfo.json` file

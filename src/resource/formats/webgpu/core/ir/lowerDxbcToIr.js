@@ -1,5 +1,5 @@
 import { immediateConstantBufferBindings } from "../wgsl/immediateConstantBuffer.js";
-import { clonePlain } from "#utils/object";
+import { clonePlain } from "../../../../format/object.js";
 import { CjsDxbcFormat } from "../../../dxbc/index.js";
 import { analyzeRegisterValues, operandRoles } from "./analyzeRegisterValues.js";
 import { buildControlFlow } from "./buildControlFlow.js";

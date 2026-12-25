@@ -1,4 +1,4 @@
-import { asUint8Array } from "#utils/bytes";
+import { asUint8Array } from "../../../format/bytes.js";
 import { mat4 } from "#math/mat4";
 import { morphAnimationTargetName } from "../../cmf/core/utils/morph.js";
 

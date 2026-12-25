@@ -1,4 +1,4 @@
-import { parseUint64Prefix } from "#utils/text";
+import { parseUint64Prefix } from "../../format/text.js";
 // Source: resources/src/ResourceGroupImpl.cpp (ImportFromCSV).
 // Source: resources/src/ResourceInfo/ResourceInfo.cpp (ExportToCsv).
 import { CjsFormat } from "../../format/CjsFormat.js";

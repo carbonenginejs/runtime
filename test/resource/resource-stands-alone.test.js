@@ -1,6 +1,6 @@
-// src/resource is to be a package of its own beside one of utils, maths and logging: every public entry of it loads, as
-// source, with nothing else of the runtime. The utils package to be, global/utils, global/math and global/logging, loads
-// with nothing but itself and its dependencies.
+// src/resource is to be a package of its own: every public entry of it loads, as source, with nothing else of the
+// runtime but global/math, the maths it takes until its own cutover to the maths library. global/math loads with
+// nothing but itself and its dependencies.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
@@ -9,8 +9,8 @@ import { fileURLToPath } from "node:url";
 
 const root = new URL("../../", import.meta.url);
 
-/** What resources may load: itself, the folders that become utils, and its dependencies. */
-const ALLOWED = [ "src/resource/", "src/global/utils/", "src/global/math/", "src/global/logging/", "node_modules/" ];
+/** What resources may load: itself, the maths it takes for now, and its dependencies. */
+const ALLOWED = [ "src/resource/", "src/global/math/", "node_modules/" ];
 
 /**
  * Imports source files in a process of their own and lists every package file they load.
@@ -46,18 +46,18 @@ test("every public entry of src/resource loads without the rest of the runtime",
   assert.deepEqual(outside(loaded), []);
 });
 
-/** The folders that become utils. */
-const UTILS = [ "src/global/utils/", "src/global/math/", "src/global/logging/" ];
+/** The maths resources takes until its cutover. */
+const MATH = [ "src/global/math/" ];
 
-test("every file of utils, maths and logging loads with nothing else of the runtime", () =>
+test("every file of global/math loads with nothing else of the runtime", () =>
 {
-  const files = UTILS.flatMap(folder => readdirSync(new URL(folder, root), { recursive: true })
+  const files = MATH.flatMap(folder => readdirSync(new URL(folder, root), { recursive: true })
     .filter(file => file.endsWith(".js"))
     .map(file => folder + file.replaceAll("\\", "/")));
-  assert.ok(files.length > 45, `${files.length} files`);
+  assert.ok(files.length > 20, `${files.length} files`);
 
   const loaded = loadedWith(files);
-  assert.deepEqual(loaded.filter(file => ![ ...UTILS, "node_modules/" ].some(allowed => file.startsWith(allowed))), []);
+  assert.deepEqual(loaded.filter(file => ![ ...MATH, "node_modules/" ].some(allowed => file.startsWith(allowed))), []);
 });
 
 test("the check sees an import of anything else", () =>

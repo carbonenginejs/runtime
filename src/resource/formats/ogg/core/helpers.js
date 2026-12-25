@@ -1,6 +1,6 @@
 import { StreamType } from "../../../consts/streamType.js";
 import { toJsonWithByteSummary as toJsonValue } from "../../../format/jsonPolicies.js";
-import { asUint8Array, readU16BE, readU16LE, readU24BE, readU32BE, readU32LE } from "#utils/bytes";
+import { asUint8Array, readU16BE, readU16LE, readU24BE, readU32BE, readU32LE } from "../../../format/bytes.js";
 import { decodeVorbis } from "./vorbis.js";
 
 export const OUTPUT_RAW = "raw";

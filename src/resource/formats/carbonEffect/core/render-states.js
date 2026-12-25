@@ -5,7 +5,7 @@
  * / `TriD3DRenderState` values, which mirror D3D9 render-state constants.
  */
 
-import { float32FromBits as cjsUint32ToFloat32 } from "#utils/bytes";
+
 
 export const RENDER_STATE_NAMES = Object.freeze({
     7: "RS_ZENABLE",
@@ -340,4 +340,5 @@ export function emitRenderState(entry)
 export function emitRenderStates(setup)
 {
     return setup && setup.entries ? setup.entries.map(emitRenderState) : [];
-}
+}import { dwordToFloat } from "#math/num";
+

@@ -1,5 +1,5 @@
 import { CjsFormat } from "./CjsFormat.js";
-import { asUint8Array } from "#utils/bytes";
+import { asUint8Array } from "./bytes.js";
 import { BitmapDimensions, Cutout, HostBitmap, ImageIOResult, LoadParameters, Metadata } from "#imageio";
 import { IsCompressedFormat, PixelFormat, PixelFormatFromCanonical } from "../consts/pixelFormat.js";
 import { canDecodeBlockSlice, decodeBlockSlice } from "../codecs/bcn/core/bcDecode.js";

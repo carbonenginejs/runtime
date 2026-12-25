@@ -1,5 +1,5 @@
 import { toJsonWithByteSummary as toJsonValue } from "../../../format/jsonPolicies.js";
-import { asUint8Array, readU16LE } from "#utils/bytes";
+import { asUint8Array, readU16LE } from "../../../format/bytes.js";
 
 export const OUTPUT_IMAGE = "image";
 export const OUTPUT_RGBA = "rgba";

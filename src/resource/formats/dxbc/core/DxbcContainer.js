@@ -1,4 +1,4 @@
-import { asUint8Array } from "#utils/bytes";
+import { asUint8Array } from "../../../format/bytes.js";
 import { DxbcReader } from "./DxbcReader.js";
 import { DxbcReadError } from "./DxbcReadError.js";
 

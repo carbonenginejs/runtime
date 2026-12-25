@@ -1,4 +1,4 @@
-import { asUint8Array } from "#utils/bytes";
+import { asUint8Array } from "../../../format/bytes.js";
 import { readCff } from "./readCff.js";
 
 // The OpenType container ("sfnt"), from the OpenType specification

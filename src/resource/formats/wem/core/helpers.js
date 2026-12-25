@@ -1,5 +1,5 @@
 import { toJsonWithByteSummary as toJsonValue } from "../../../format/jsonPolicies.js";
-import { asUint8Array, readFourCc } from "#utils/bytes";
+import { asUint8Array, readFourCc } from "../../../format/bytes.js";
 import { convertWemToOgg } from "./wemToOgg.js";
 import { getPcmDecoder } from "./pcmDecoders.js";
 

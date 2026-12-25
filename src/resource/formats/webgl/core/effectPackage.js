@@ -1,5 +1,5 @@
 import { effectHeader } from "../../../format/effect/effectHeader.js";
-import { asUint8Array } from "#utils/bytes";
+import { asUint8Array } from "../../../format/bytes.js";
 import { CjsCarbonEffectFormat } from "../../carbonEffect/index.js";
 import { resolveSelectedOptions } from "../../carbonEffect/core/metadata.js";
 import { normalizeEffectPermutation, validateResolvedPermutation } from "../../../format/effect/effectPermutationSelection.js";

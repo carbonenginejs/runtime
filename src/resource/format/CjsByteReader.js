@@ -1,6 +1,6 @@
 import { CjsReader } from "./CjsReader.js";
 import { CjsFormatRangeError } from "./CjsFormatError.js";
-import { asUint8Array } from "#utils/bytes";
+import { asUint8Array } from "./bytes.js";
 
 const textDecoder = new TextDecoder("utf-8", { fatal: false });
 

@@ -1,4 +1,4 @@
-import { asUint8Array } from "#utils/bytes";
+import { asUint8Array } from "../../format/bytes.js";
 import { CjsFormat } from "../../format/CjsFormat.js";
 import { CjsCarbonEffectReader } from "../../format/carbonEffect/CjsCarbonEffectReader.js";
 import {

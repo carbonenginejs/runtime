@@ -1,4 +1,4 @@
-import { assertPositiveInteger } from "#utils/validation";
+import { assertPositiveInteger } from "../../../../format/validation.js";
 import { AssertFlags, ReadRequiredString } from "./fsd64Records.js";
 import { CjsFsd64Binary } from "./CjsFsd64Binary.js";
 

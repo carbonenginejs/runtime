@@ -7,7 +7,8 @@ import { StreamType } from "#consts/media";
 // Source: blue/src/BlueResMan.h
 // Source: blue/src/BlueResMan.cpp
 // Consumer interface: blue/include/IBlueResMan.h (see IBlueResMan.js).
-import { assertNonNegativeInteger, assertNonNegativeNumber, assertPositiveInteger } from "#utils/validation";
+import { assertPositiveInteger } from "#resource/format/validation";
+import { assertNonNegativeInteger, assertNonNegativeNumber } from "#utils/validation";
 import { MotherLode, getMotherLodeKey } from "./MotherLode.js";
 import { IMotherLode } from "../interfaces/IMotherLode.js";
 import { BlueOS } from "../services/BlueOS.js";

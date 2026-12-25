@@ -1,7 +1,7 @@
 import { VARTYPE } from "#consts/blue";
 import { ClassInfo } from "#exposure/ClassInfo";
 import { getRegisteredConstructor } from "#exposure/registry";
-import { isPlainObject } from "#utils/is";
+import { isPlainObject } from "#resource/format/is";
 import { getClassRegistrations } from "#exposure/registry";
 
 const PYTHON_OBJECT = "tag:yaml.org,2002:python/object:";

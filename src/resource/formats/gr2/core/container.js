@@ -1,4 +1,4 @@
-import { crc32 } from "#utils/checksum";
+import { crc32 } from "../../../format/checksum.js";
 import { CjsByteWriter } from "../../../format/CjsByteWriter.js";
 import { CjsFormatWriteError } from "../../../format/CjsFormatError.js";
 import { encodeBitKnit2Raw } from "./bitknit2.js";

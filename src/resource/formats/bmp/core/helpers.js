@@ -1,5 +1,5 @@
 // Source: imageio/Tr2BmpHandler.cpp:12-173,222-244
-import { asUint8Array } from "#utils/bytes";
+import { asUint8Array } from "../../../format/bytes.js";
 import { BitmapDimensions, Cutout, ImageIOResult } from "#imageio";
 import { PixelFormat } from "../../../consts/pixelFormat.js";
 

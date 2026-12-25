@@ -1,4 +1,4 @@
-import { crc32 as sharedCrc32 } from "#utils/checksum";
+import { crc32 as sharedCrc32 } from "../../../format/checksum.js";
 
 const textDecoder = new TextDecoder();
 

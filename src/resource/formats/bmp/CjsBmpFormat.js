@@ -1,6 +1,6 @@
 // Source: imageio/include/Tr2BmpHandler.h
 // Source: imageio/Tr2BmpHandler.cpp
-import { asUint8Array } from "#utils/bytes";
+import { asUint8Array } from "../../format/bytes.js";
 import { HostBitmap, ImageIOResult } from "#imageio";
 import { PixelFormat } from "../../consts/pixelFormat.js";
 import { CjsFormat } from "../../format/CjsFormat.js";

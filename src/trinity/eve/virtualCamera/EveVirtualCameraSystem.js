@@ -4,7 +4,7 @@ import { IInitialize } from "#exposure/interfaces/IInitialize";
 // Source: trinity/trinity/Eve/VirtualCamera/EveVirtualCameraSystem.h
 // Source: trinity/trinity/Eve/VirtualCamera/EveVirtualCameraSystem.cpp
 import { type } from "#schema";
-import { assertFiniteNumber } from "#utils/validation";
+import { assertFiniteNumber } from "#resource/format/validation";
 import { EveVirtualCamera } from "./EveVirtualCamera.js";
 import { EveVirtualCameraTransitionCut } from "./transition/EveVirtualCameraTransitionCut.js";
 import { EveVirtualCameraTransitionLerp } from "./transition/EveVirtualCameraTransitionLerp.js";

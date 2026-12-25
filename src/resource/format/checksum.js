@@ -1,5 +1,5 @@
 // The two integrity checksums this runtime computes, in one module named for
-// what they are. Sibling of `hash.js`, and the split between them is the job,
+// what they are. Sibling of the runtime's `hash.js`, and the split between them is the job,
 // not the width: FNV hashes address and identify, these two verify that bytes
 // survived a round trip.
 //

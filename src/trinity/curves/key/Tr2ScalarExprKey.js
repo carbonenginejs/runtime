@@ -3,7 +3,7 @@ import { random as carbonRandom } from "#math/random";
 // Source: trinity/trinity/Curves/Tr2ScalarExprKeyCurve.h
 // Source: trinity/trinity/Curves/Tr2ScalarExprKeyCurve.cpp
 // Source: trinity/trinity/Curves/Tr2ScalarExprKeyCurve_Blue.cpp
-import { finiteNumberOr } from "#utils/validation";
+import { finiteNumberOr } from "#resource/format/validation";
 import { type } from "#schema";
 import { IInitialize, INotify } from "#blue";
 import { noise } from "#math/noise";

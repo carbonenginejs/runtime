@@ -48,7 +48,7 @@
 
 import { CjsReader } from "./CjsReader.js";
 import { CjsFormatRangeError } from "./CjsFormatError.js";
-import { asUint8Array } from "#utils/bytes";
+import { asUint8Array } from "./bytes.js";
 
 /**
  * Read one bit, LSB-first within its byte.

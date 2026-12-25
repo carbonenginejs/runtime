@@ -13,7 +13,7 @@
 // WHICH record was malformed when a graph of them is being rebuilt. Everything
 // around it was copied.
 
-import { isPlainObject } from "#utils/is";
+import { isPlainObject } from "./is.js";
 
 /**
  * Require a Carbon description record to be a plain object.

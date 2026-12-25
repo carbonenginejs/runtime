@@ -1,4 +1,4 @@
-import { clonePlain } from "#utils/object";
+import { clonePlain } from "../../../../format/object.js";
 import { normalizeResourceTransformPlan } from "./buildResourceTransformPlan.js";
 import { compareUtf8 } from "../../../../format/compareUtf8.js";
 

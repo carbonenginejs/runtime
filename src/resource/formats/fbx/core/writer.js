@@ -1,4 +1,4 @@
-import { isArrayLike } from "#utils/is";
+import { isArrayLike } from "../../../format/is.js";
 import { CjsByteWriter } from "../../../format/CjsByteWriter.js";
 import { CjsFormatWriteError } from "../../../format/CjsFormatError.js";
 import { unpackMeshTangents } from "#math/tangent";

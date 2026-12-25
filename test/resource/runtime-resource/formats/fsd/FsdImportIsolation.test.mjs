@@ -13,10 +13,9 @@ const SHARED_FORMAT_MODULES = new Set([
     "resource/format/workerOptions.js",
     "resource/format/CjsFormat.js",
     "resource/format/CjsTableData.js",
-    "global/utils/is.js",
+    "resource/format/validation.js", // the 64-bit schema decoder's pure argument checks
     "global/math/num.js",
     // Leaves of modules admitted above, visible since the build writes # imports as relative paths:
-    "global/utils/validation.js", // the 64-bit schema decoder's pure argument checks
     "global/math/random.js", // num.js's own import
     "global/math/sseReciprocalSqrtTable.json.js", // num.js's own import
     "resource/consts/streamType.js", // CjsFormat's StreamType

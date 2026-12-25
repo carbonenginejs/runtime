@@ -1,5 +1,5 @@
-import { encodeJson, decodeJson } from "#utils/json";
-import { decodeUtf8 } from "#utils/text";
+import { encodeJson, decodeJson } from "../format/json.js";
+import { decodeUtf8 } from "../format/text.js";
 import { CjsStorageBackend } from "./CjsStorageBackend.js";
 import { storageKey, matchesStorage } from "./storageRecord.js";
 

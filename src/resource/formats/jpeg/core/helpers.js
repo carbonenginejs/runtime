@@ -1,6 +1,6 @@
 import { CjsImageFormat } from "../../../format/CjsImageFormat.js";
 
-import { asUint8Array, readU16BE, readU16LE, readU32BE, readU32LE } from "#utils/bytes";
+import { asUint8Array, readU16BE, readU16LE, readU32BE, readU32LE } from "../../../format/bytes.js";
 export const OUTPUT_IMAGE = "image";
 export const OUTPUT_TEXTURE = "texture";
 export const OUTPUT_RGBA = "rgba";

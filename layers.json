@@ -87,8 +87,7 @@
     "global/logging": {
       "mayImport": [],
       "why": [
-        "Carbon core CcpLog: realm-local logging and host-injected echoes, with no Blue, model or platform dependency.",
-        "Part of the utils package to be, with global/utils and global/math."
+        "Carbon core CcpLog: realm-local logging and host-injected echoes, with no Blue, model or platform dependency."
       ]
     },
     "global/statistics": {
@@ -106,15 +105,15 @@
         "global/math"
       ],
       "why": [
-        "With global/math and global/logging it is to become the utils package, below resources and the runtime, so it",
-        "imports nothing else of the runtime. Other layers import the three through #utils, #math and #logging.",
-        "test/resource/resource-stands-alone.test.js loads every file of the three and checks what loads with them."
+        "The runtime's generic helpers. Those resources uses live in resource/format, a standalone path, and utils",
+        "imports and re-exports them from there."
       ]
     },
     "global/math": {
       "mayImport": [],
       "why": [
-        "Part of the utils package to be, with global/utils and global/logging."
+        "The runtime's maths until its cutover to the maths library, and the maths resources takes until its own.",
+        "test/resource/resource-stands-alone.test.js loads every file of it and checks what loads with it."
       ]
     },
     "global/consts": {
@@ -198,12 +197,12 @@
         "Concrete geometry, texture and light-profile resources live in Trinity."
       ],
       "mayImport": [
-        "global/utils",
-        "global/math",
-        "global/logging"
+        "global/math"
       ],
       "why": [
-        "It is to become a package beside one of utils, maths and logging, so it imports nothing else of the runtime.",
+        "It is to become a package of its own, so it imports nothing else of the runtime but global/math, the maths it",
+        "takes until its own cutover to the maths library. It owns the helpers it uses (resource/format), and a host",
+        "gives ImageIO its logger.",
         "test/resource/resource-stands-alone.test.js loads every public entry and checks what loads with it."
       ]
     },

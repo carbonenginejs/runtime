@@ -62,7 +62,7 @@ import { Tr2PipelineStatsQueryALWebgl2 } from "./Tr2PipelineStatsQueryALWebgl2.j
 import { meta } from "#schema";
 import { Tr2RenderContextAL } from "../Tr2RenderContextAL.js";
 import { CompareFunc, CullMode, FillMode, HasFlag, PixelFormat, RenderState, ShaderType, Topology, Tr2CpuUsage, Tr2GpuUsage, UpscalingResult, UpscalingSetting, UpscalingTechnique } from "#consts/render-context";
-import { float32FromBits } from "#utils/bytes";
+import { dwordToFloat } from "#math/num";
 import { ALResult, Failed } from "../ALResult.js";
 import { Tr2DrawUPHelper } from "../Tr2DrawUPHelper.js";
 import { BitmapDimensions as Tr2BitmapDimensions } from "#imageio";
@@ -2388,8 +2388,8 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
         case RS.RS_CULLMODE: this._SetRasterizer("cullMode", value === 1 ? CULL_NONE : (value === 3 ? CULL_BACK : CULL_FRONT)); break;
         // dx11 truncates the authored float to D3D's integer bias.
         case RS.RS_DEPTHBIAS:
-        case RS.RS_ZBIAS: this._SetRasterizer("depthBias", Math.trunc(float32FromBits(value))); break;
-        case RS.RS_SLOPESCALEDEPTHBIAS: this._SetRasterizer("slopeScaledDepthBias", float32FromBits(value)); break;
+        case RS.RS_ZBIAS: this._SetRasterizer("depthBias", Math.trunc(dwordToFloat(value))); break;
+        case RS.RS_SLOPESCALEDEPTHBIAS: this._SetRasterizer("slopeScaledDepthBias", dwordToFloat(value)); break;
         case RS.RS_DEPTH_CLIP_ENABLE: this._SetRasterizer("depthClipEnable", value !== 0); break;
         // dx11 rebinds its targets through their sRGB views. WebGL2 has no
         // views: a target renders in its own format, so the flag is kept and

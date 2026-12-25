@@ -1,6 +1,6 @@
 import { CjsImageFormat } from "../../../format/CjsImageFormat.js";
 
-import { asUint8Array, readU16BE, readU16LE, readU32BE, readU32LE } from "#utils/bytes";
+import { asUint8Array, readU16BE, readU16LE, readU32BE, readU32LE } from "../../../format/bytes.js";
 import { canDecodeBlockSlice, decodeBlockSlice } from "../../../codecs/bcn/core/bcDecode.js";
 
 /**

@@ -1,7 +1,7 @@
 import { CjsFormat } from "../../format/CjsFormat.js";
 
 import { CjsTableData } from "../../format/CjsTableData.js";
-import { asUint8Array } from "#utils/bytes";
+import { asUint8Array } from "../../format/bytes.js";
 
 const FORMAT_NAME = "CjsJsonlFormat";
 const TEXT_DECODER = new TextDecoder("utf-8", { fatal: true });

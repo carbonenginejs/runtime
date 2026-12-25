@@ -1,5 +1,5 @@
 import { toJsonWithCollections as toJsonValue } from "../../../format/jsonPolicies.js";
-import { asUint8Array } from "#utils/bytes";
+import { asUint8Array } from "../../../format/bytes.js";
 import { CjsDxbcFormat } from "../../dxbc/index.js";
 import { normalizeBytecodeBytes, readEffectAnalysis } from "./effectAnalysis.js";
 

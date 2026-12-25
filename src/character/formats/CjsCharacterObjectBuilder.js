@@ -1,4 +1,4 @@
-import { isPlainObject } from "#utils/is";
+import { isPlainObject } from "#resource/format/is";
 import { BeClasses, getRegisteredConstructor } from "#exposure/registry";
 import { DictReader } from "../../blue/formats/graph/DictReader.js";
 import { getResourceExtension, normalizeResourcePath } from "#utils/path";

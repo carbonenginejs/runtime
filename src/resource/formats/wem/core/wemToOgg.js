@@ -1,4 +1,4 @@
-import { readU16BE, readU16LE, readU32BE, readU32LE } from "#utils/bytes";
+import { readU16BE, readU16LE, readU32BE, readU32LE } from "../../../format/bytes.js";
 import { BitReader, OggPageWriter, ilog } from "./bitStream.js";
 import { parseCodebookLibrary, rebuildCodebookById } from "./codebookLibrary.js";
 import { getPackedCodebooksAotuv603 } from "./packedCodebooksAotuv603.js";

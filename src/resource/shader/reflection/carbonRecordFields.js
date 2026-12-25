@@ -1,4 +1,5 @@
-import { float32FromBits, float32ToBits, readU32LE } from "#utils/bytes";
+import { dwordToFloat } from "#math/num";
+import { float32ToBits, readU32LE } from "../../format/bytes.js";
 
 // Shared field accessors for Carbon v15 description records.
 //
@@ -117,7 +118,7 @@ export function toRecordRawValue(rawValue)
  */
 export function toRecordFloat(bits)
 {
-  return float32FromBits(bits ?? 0);
+  return dwordToFloat(bits ?? 0);
 }
 
 /**

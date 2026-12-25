@@ -1,5 +1,5 @@
-import { assertFiniteNumber } from "#utils/validation";
-import { asUint8Array } from "#utils/bytes";
+import { assertFiniteNumber } from "../../../format/validation.js";
+import { asUint8Array } from "../../../format/bytes.js";
 
 /**
  * STL read/write and printability inspection helpers.

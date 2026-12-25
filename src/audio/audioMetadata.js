@@ -1,4 +1,4 @@
-import { finiteNumberOr } from "#utils/validation";
+import { finiteNumberOr } from "#resource/format/validation";
 
 // CarbonEngineJS original. Builds the AudStaticDataRepository input (the
 // "audioMetadata" shape: Events / SoundBanks / WemFileIDs) from publishable

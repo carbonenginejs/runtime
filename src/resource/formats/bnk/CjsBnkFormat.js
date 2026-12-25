@@ -1,5 +1,5 @@
 import { StreamType } from "../../consts/streamType.js";
-import { asUint8Array } from "#utils/bytes";
+import { asUint8Array } from "../../format/bytes.js";
 import { CjsFormat } from "../../format/CjsFormat.js";
 import { CjsFormatResourceCache } from "../../format/CjsFormatResourceCache.js";
 import {

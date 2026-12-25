@@ -1,4 +1,4 @@
-import { clonePlain } from "#utils/object";
+import { clonePlain } from "../../../../format/object.js";
 import { analyzeRegisterValues } from "../ir/analyzeRegisterValues.js";
 import { buildControlFlow } from "../ir/buildControlFlow.js";
 import { inferValueTypes } from "../ir/inferValueTypes.js";

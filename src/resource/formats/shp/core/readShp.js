@@ -1,4 +1,4 @@
-import { asUint8Array } from "#utils/bytes";
+import { asUint8Array } from "../../../format/bytes.js";
 
 /** The only `.shp` version Carbon reads (Tr2SHProbeRes::s_versionNumber, Tr2SHProbeRes.cpp:6 at trinity 848a0e725~1). */
 export const SHP_VERSION = 2;

@@ -1,4 +1,4 @@
-import { readFourCc } from "#utils/bytes";
+import { readFourCc } from "../../../format/bytes.js";
 import { readMediaIndex, readU32 } from "./helpers.js";
 
 /**

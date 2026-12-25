@@ -1,5 +1,5 @@
 import { toJsonWithCollections as toJsonValue } from "../../../format/jsonPolicies.js";
-import { asUint8Array } from "#utils/bytes";
+import { asUint8Array } from "../../../format/bytes.js";
 
 /**
  * Internal read-pipeline glue for CjsDxbcFormat.

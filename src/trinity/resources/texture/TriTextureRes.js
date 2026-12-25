@@ -22,7 +22,7 @@ import { PixelFormatFromCanonical } from "../../../trinityal/consts/formats.js";
 import { compressBitmapAsync } from "../../core/Tr2DxtCompressor.js";
 import { DECODE_BITMAP_CALLBACK, IMAGE_DECODE_FORMATS } from "#resource/imageio/decode-callbacks";
 import { BeCallbackMan, BlueCallbackMan } from "../../../blue/services/BlueCallbackMan.js";
-import { asUint8Array } from "#utils/bytes";
+import { asUint8Array } from "#resource/format/bytes";
 import { getResourceExtension } from "#utils/path";
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Resources/TriTextureRes.h

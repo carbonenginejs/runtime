@@ -1,6 +1,6 @@
 // Source: imageio/include/PsdHandler.h
 // Source: imageio/PsdHandler.cpp
-import { asUint8Array } from "#utils/bytes";
+import { asUint8Array } from "../../format/bytes.js";
 import { HostBitmap, ImageIOResult } from "#imageio";
 import { CjsFormat } from "../../format/CjsFormat.js";
 import { CjsImageFormat } from "../../format/CjsImageFormat.js";
