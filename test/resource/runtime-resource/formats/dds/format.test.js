@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { CjsDdsFormat } from "../../../../../src/resource/formats/dds/index.js";
 import * as CjsDdsFormatModule from "../../../../../src/resource/formats/dds/index.js";
+import { HostBitmap, ImageIOResult } from "../../../../../src/resource/imageio/index.js";
+import { PixelFormat } from "../../../../../src/resource/consts/pixelFormat.js";
+import { TextureType } from "../../../../../src/resource/consts/textureType.js";
 
 test("exports CjsDdsFormat by name only, with no default", () =>
 {
@@ -690,4 +693,52 @@ test("DDS volume detection follows Carbon's header flag, not caps2 or depth alon
     assert.equal(info.isVolume, false, "Tr2DdsHandler.cpp:350-352 reads DDSD_DEPTH only");
     assert.equal(info.dimension, "2d");
     assert.equal(info.expectedDataBytes, 8);
+});
+
+test("saves an uncompressed cube through s_ddsFormats and reads every face and mip back", () =>
+{
+    // Tr2DdsHandler.cpp:532-575 picks the first row with the format and its bit count; :684-692 and :727-736 give
+    // PITCH and the row pitch for uncompressed storage; a single cube keeps the legacy header (:740).
+    const cases = [
+        [ PixelFormat.PIXEL_FORMAT_R8G8B8A8_UNORM, 0x41, 0, 32, [ 0xff, 0xff00, 0xff0000, 0xff000000 ] ],
+        [ PixelFormat.PIXEL_FORMAT_B8G8R8A8_UNORM, 0x41, 0, 32, [ 0xff0000, 0xff00, 0xff, 0xff000000 ] ],
+        [ PixelFormat.PIXEL_FORMAT_R16G16B16A16_FLOAT, 0x4, 113, 64, [ 0, 0, 0, 0 ] ]
+    ];
+    for (const [ format, pfFlags, fourCC, bitcount, masks ] of cases)
+    {
+        const bitmap = new HostBitmap();
+        assert.equal(bitmap.CreateCube(8, 1, format), true);
+        const pixels = bitmap.GetRawData();
+        for (let i = 0; i < pixels.length; i++) pixels[i] = (i * 37 + 11) & 0xff;
+        if (bitcount === 32) assert.equal(bitmap.GenerateMipMaps(), true);
+        assert.equal(CjsDdsFormat.isSaveSupported(bitmap).IsOk(), true);
+
+        const { result, bytes } = CjsDdsFormat.save(bitmap);
+        assert.equal(result.IsOk(), true);
+        const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+        const mips = bitmap.GetMipCount();
+        assert.equal(bytes.length, 128 + bitmap.GetRawDataSize());
+        assert.deepEqual([ 0, 4, 8, 12, 16, 20, 24, 28 ].map(offset => view.getUint32(offset, true)),
+            [ 0x20534444, 124, 0x1007 | 0x8 | (mips > 1 ? 0x20000 : 0), 8, 8, 8 * bitcount / 8, 0, mips ]);
+        assert.deepEqual([ 76, 80, 84, 88, 92, 96, 100, 104 ].map(offset => view.getUint32(offset, true)),
+            [ 32, pfFlags, fourCC, bitcount, ...masks ]);
+        assert.deepEqual([ 108, 112 ].map(offset => view.getUint32(offset, true)),
+            [ 0x1008 | (mips > 1 ? 0x400000 : 0), 0xfe00 ]);
+
+        const restored = CjsDdsFormat.read(bytes, { emit: "bitmap" });
+        assert.equal(restored.description.type, TextureType.TEX_TYPE_CUBE);
+        assert.equal(restored.description.format, format);
+        assert.equal(restored.description.mipCount, mips);
+        assert.equal(restored.description.arraySize, 6);
+        assert.deepEqual(restored.data, bitmap.GetRawData());
+    }
+});
+
+test("refuses an uncompressed format s_ddsFormats does not list, as MakePixelFormat does", () =>
+{
+    // Tr2DdsHandler.cpp:574: the table matches pixel formats exactly, so the sRGB twin is not saved.
+    const bitmap = new HostBitmap();
+    bitmap.CreateCube(4, 1, PixelFormat.PIXEL_FORMAT_R8G8B8A8_UNORM_SRGB);
+    assert.equal(CjsDdsFormat.isSaveSupported(bitmap).code, ImageIOResult.Code.SAVE_NOT_SUPPORTED);
+    assert.equal(CjsDdsFormat.save(bitmap).result.code, ImageIOResult.Code.SAVE_NOT_SUPPORTED);
 });

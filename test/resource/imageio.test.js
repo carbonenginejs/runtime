@@ -263,10 +263,10 @@ for (const [ extension, Format, makeBytes, asyncOnly ] of imageCases)
     const saveBitmap = new HostBitmap();
     saveBitmap.Create(1, 1, 1, F.PIXEL_FORMAT_B8G8R8A8_UNORM);
     saveBitmap.GetRawData().set([ 160, 120, 80, 255 ]);
-    // PNG, JPEG and TGA save as Carbon's handlers do (Tr2PngHandler.cpp:544, Tr2JpgHandler.cpp:411,
-    // Tr2TgaHandler.cpp:841), converting the pixel format first where Carbon would refuse it.
-    const SAVES = new Set([ "psd", "png", "jpg", "tga" ]);
-    const expectedSaveCode = SAVES.has(extension) ? ImageIOResult.Code.OK : extension === "dds" ? ImageIOResult.Code.SAVE_NOT_SUPPORTED : ImageIOResult.Code.METHOD_NOT_SUPPORTED;
+    // PNG, JPEG, TGA and DDS save as Carbon's handlers do (Tr2PngHandler.cpp:544, Tr2JpgHandler.cpp:411,
+    // Tr2TgaHandler.cpp:841, Tr2DdsHandler.cpp:961-1003), converting the pixel format first where Carbon would refuse it.
+    const SAVES = new Set([ "psd", "png", "jpg", "tga", "dds" ]);
+    const expectedSaveCode = SAVES.has(extension) ? ImageIOResult.Code.OK : ImageIOResult.Code.METHOD_NOT_SUPPORTED;
     assert.equal(ImageIO.isSaveSupported(parameters.filename, saveBitmap).code, expectedSaveCode);
     assert.equal(Format.isSaveSupported(saveBitmap).code, expectedSaveCode);
     const directSave = Format.save(saveBitmap);
