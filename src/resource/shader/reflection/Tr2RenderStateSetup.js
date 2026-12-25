@@ -264,22 +264,25 @@ function colorWriteMask(value)
 }
 
 /**
- * Splits a D3DCOLOR blend constant into normalised channels.
+ * Carbon: MetalWorkQueue::SetBlendColor (trinityal/metal/MetalWorkQueue.mm:2315-2320)
+ *
+ * Splits a D3DCOLOR blend constant into normalised channels, each `float( c ) / 255.f`. Metal is the only backend that
+ * honours RS_BLENDFACTOR (Tr2RenderContextMetal.mm:1073-1076): DX11 ignores it and always sets 1, 1, 1, 1
+ * (Tr2RenderContextDx11.cpp:1903-1904), and DX12 does not implement it (Tr2RenderContextDx12.cpp:480-481).
+ *
+ * Fix (MetalWorkQueue.mm:2315-2320; Carbon known defect CE-490): Metal reads the word as ABGR, red from bits 0-7, where
+ * the enum documents a D3DCOLOR, ARGB (Tr2RenderContextEnum.h:326); we read ARGB.
  *
  * @param {number} value Raw ARGB colour.
  * @returns {object} Normalised channels.
  */
-// Carbon's DX11 context ignores RS_BLENDFACTOR and always sets 1, 1, 1, 1
-// (Tr2RenderContextDx11.cpp:1903-1904); this constant is the WebGPU recipe's.
-// It divides in double: Color.fromUint32 is Carbon's float form, which gives
-// 255 * f32(1 / 255) = 1.0000000591 for a full channel.
 function blendConstant(value)
 {
   return {
-    r: ((value >>> 16) & 0xff) / 255,
-    g: ((value >>> 8) & 0xff) / 255,
-    b: (value & 0xff) / 255,
-    a: ((value >>> 24) & 0xff) / 255
+    r: Math.fround(((value >>> 16) & 0xff) / 255),
+    g: Math.fround(((value >>> 8) & 0xff) / 255),
+    b: Math.fround((value & 0xff) / 255),
+    a: Math.fround(((value >>> 24) & 0xff) / 255)
   };
 }
 

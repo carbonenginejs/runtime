@@ -132,9 +132,10 @@ test("the blend constant is an ARGB D3DCOLOR normalised per channel", () =>
     [ RS_BLENDFACTOR, 0xff804000 ]
   ]));
 
+  // Each channel is a float division, as Metal's SetBlendColor; red is bits 16-23, as a D3DCOLOR (CE-490).
   assert.equal(block.blend.constant.a, 1);
-  assert.equal(block.blend.constant.r, 128 / 255);
-  assert.equal(block.blend.constant.g, 64 / 255);
+  assert.equal(block.blend.constant.r, Math.fround(128 / 255));
+  assert.equal(block.blend.constant.g, Math.fround(64 / 255));
   assert.equal(block.blend.constant.b, 0);
 });
 
