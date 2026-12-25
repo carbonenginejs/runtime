@@ -1654,7 +1654,7 @@ export class EveSOF extends IRoot
     this.SetupAudio(rootFields, dna, identityMatrix());
     this.SetupControllers(rootFields, dna, EveSOFDataHull.BuildFilter.STANDALONE);
     this.SetupModelCurves(rootFields, dna);
-    this.SetupInstancedMeshes(document, rootFields, dna, [identityMatrix()]);
+    this.SetupInstancedMeshes(rootFields, dna, [identityMatrix()]);
     this.SetupLayout(document, rootFields, armorDamageEffectCache, dna, options);
     if (hasShipInterface) this.SetupBoosters(rootFields, dna);
     const root = document.AddNode(typeName, rootFields);
@@ -1932,7 +1932,7 @@ export class EveSOF extends IRoot
       extensionFields.objects.push(document.AddNode("EveChildContainer", placementFields));
     }
 
-    this.SetupInstancedMeshes(document, rootFields, dna, [identityMatrix()]);
+    this.SetupInstancedMeshes(rootFields, dna, [identityMatrix()]);
     this.SetupLocatorSets(rootFields, dna, [identityMatrix()]);
     this.SetupLayout(document, rootFields, armorDamageEffectCache, dna, layoutOptions, extensionFields);
     extensionFields.isPlacementRoot = true;
@@ -2883,65 +2883,51 @@ export class EveSOF extends IRoot
   }
 
   /**
-   * Emits Carbon's first-hull instanced attachment container and child meshes.
+   * Carbon: EveSOF::SetupInstancedMeshes (EveSOF.cpp:2395-2554). The hull's instanced meshes, each an EveChildMesh in
+   * the object's "Instanced Meshes" container, made when the object has none, and repeated under each offset. A mesh
+   * whose display modifier is not SHADER_ALL sits in a "Shader Quality Controlled Instanced Mesh" container of its own.
    *
-   * @adapted Emits instance rows, bounds, shader descriptions and child nodes instead
-   *   of allocating runtime instance buffers and preparing effects. Identity/general
-   *   transform paths retain Carbon’s different auxiliary-matrix orientations.
-   * @internal Prepared assembly; called only behind asynchronous public entries.
-   * @param {SofValuesBuilder} document The document being built.
-   * @param {object} rootFields The space object's fields, whose `effectChildren` hold the container.
+   * @adapted writes plain values: instance rows and bounds as Tr2RuntimeInstanceData values and each area's shader as
+   *   Tr2Effect values, where Carbon fills runtime instance buffers and prepares effects.
+   * @param {object} newObj The space object's values, whose `effectChildren` take the container.
    * @param {EveSOFDNA} dna The hull's DNA.
-   * @param {Array<ArrayLike<number>>} [offsets] The placements each instance is repeated under; one identity by
-   *   default.
-   * @returns {object|null} The "Instanced Meshes" container's node reference, or null when the hull has no
-   *   instanced meshes.
+   * @param {Array<ArrayLike<number>>} offsets The placements each instance is repeated under.
    * @carbon
    */
-  SetupInstancedMeshes(document, rootFields, dna, offsets = [identityMatrix()])
+  SetupInstancedMeshes(newObj, dna, offsets)
   {
     const hullInstanced = dna.GetHullInstancedMeshes();
-    if (hullInstanced.length === 0) return null;
+    if (hullInstanced.length === 0) return;
 
+    // GetEffectChildByName( "Instanced Meshes" ) (EveSOF.cpp:2406).
     let meshContainer = null;
-    for (let i = 0; i < rootFields.effectChildren.length; i++)
+    for (let i = 0; i < newObj.effectChildren.length; i++)
     {
-      const ref = rootFields.effectChildren[i];
-      // The container is a document node until the instanced meshes take plain values; plain children are not it.
-      if (!Object.hasOwn(ref, "$ref")) continue;
-      const node = document.GetNode(ref.$ref);
-      if (node.kind === "EveChildContainer" && node.fields.name === "Instanced Meshes")
+      const child = newObj.effectChildren[i];
+      if (child._type === "EveChildContainer" && child.name === "Instanced Meshes")
       {
-        meshContainer = ref;
+        meshContainer = child;
         break;
       }
     }
-    if (!meshContainer)
+    if (meshContainer === null)
     {
-      meshContainer = document.AddNode("EveChildContainer", {
-        name: "Instanced Meshes",
-        objects: []
-      });
-      rootFields.effectChildren.push(meshContainer);
+      meshContainer = { _type: "EveChildContainer", name: "Instanced Meshes", objects: [] };
+      newObj.effectChildren.push(meshContainer);
     }
-    const containerFields = document.GetNode(meshContainer.$ref).fields;
-    if (!Array.isArray(containerFields.objects)) containerFields.objects = [];
 
     for (let i = 0; i < hullInstanced.length; i++)
     {
-      const source = hullInstanced[i];
-      if (!Array.isArray(source.instances) || source.instances.length === 0) continue;
-      const propagated = propagateInstancedMeshInstances(source.instances, offsets);
-      const built = this.CreateInstancedMesh(document, propagated.instances, source.geometryResPath);
-      if (!built) continue;
-
-      const shaderData = dna.GetGenericAreaShaderData(source.shader);
+      const him = hullInstanced[i];
+      if (him.instances.length === 0) continue;
+      const propagated = propagateInstancedMeshInstances(him.instances, offsets);
+      const instancedMesh = this.CreateInstancedMesh(propagated.instances, him.geometryResPath);
+      const shaderData = dna.GetGenericAreaShaderData(him.shader);
       if (shaderData)
       {
-        built.opaqueAreas.push(createInstancedMeshArea(
-          document,
+        instancedMesh.opaqueAreas.push(createInstancedMeshArea(
           dna,
-          source,
+          him,
           shaderData,
           path => dna.ModifyTextureResPath(
             path,
@@ -2950,53 +2936,47 @@ export class EveSOF extends IRoot
           ),
         ));
       }
-
-      const child = document.AddNode("EveChildMesh", {
+      const childMesh = {
+        _type: "EveChildMesh",
         name: "",
-        mesh: built.ref,
+        mesh: instancedMesh,
         castShadow: dna.CastShadow(),
         minScreenSize: MIN_MESH_SCREEN_SIZE,
-        lowestLodVisible: Number(source.lowestLodVisible ?? 0),
+        lowestLodVisible: Number(him.lowestLodVisible ?? 0),
         instanceTransforms: propagated.instanceTransforms
-      });
-
-      if (Number(source.displayModifier) !== EveSOFDataInstancedMesh.DisplayQualityModifier.SHADER_ALL)
+      };
+      if (Number(him.displayModifier) !== EveSOFDataInstancedMesh.DisplayQualityModifier.SHADER_ALL)
       {
-        containerFields.objects.push(document.AddNode("EveChildContainer", {
+        meshContainer.objects.push({
+          _type: "EveChildContainer",
           name: "Shader Quality Controlled Instanced Mesh",
-          displayFilter: Number(source.displayModifier ?? 0),
-          objects: [child]
-        }));
+          displayFilter: Number(him.displayModifier ?? 0),
+          objects: [ childMesh ]
+        });
       }
       else
       {
-        containerFields.objects.push(child);
+        meshContainer.objects.push(childMesh);
       }
     }
-    return meshContainer;
   }
 
   /**
-   * Creates the CPU-document half of Carbon's Tr2InstancedMesh pair.
+   * Carbon: EveSOF::CreateInstancedMesh (EveSOF.cpp:2320-2363). A Tr2InstancedMesh over the geometry, its instance data
+   * holding the rows, and its bounds and largest scale taken from them.
    *
-   * @adapted Stores the instance layout, rows and bounds in document nodes instead
-   *   of copying records into Tr2RuntimeInstanceData and uploading them. Empty input
-   *   returns null.
-   * @internal Prepared assembly; called only behind asynchronous public entries.
-   * @param {SofValuesBuilder} document The document being built.
+   * @adapted returns plain values, the instance layout and rows on Tr2RuntimeInstanceData values, where Carbon copies
+   *   the records into a runtime instance buffer.
    * @param {Array<object>} instances The packed instance rows (`transform0`-`2`, `lastTransform0`-`2`, `boneIndex`).
-   * @param {string} resourcePath The instanced geometry's res path.
-   * @returns {{ref: object, instanceData: object, opaqueAreas: Array<object>, bounds: {min: number[], max: number[]}, maxScale: number}|null}
-   *   The Tr2InstancedMesh reference, its instance-data reference, its opaque area list, the rows' translation
-   *   bounds and largest axis scale; null for no instances.
+   * @param {string} resPath The instanced geometry's res path.
+   * @returns {object} The Tr2InstancedMesh values.
    * @carbon
    */
-  CreateInstancedMesh(document, instances, resourcePath)
+  CreateInstancedMesh(instances, resPath)
   {
-    if (!Array.isArray(instances) || instances.length === 0) return null;
     const bounds = translationBounds(instances);
-    const maxScale = maximumInstanceScale(instances);
-    const instanceData = document.AddNode("Tr2RuntimeInstanceData", {
+    const instanceData = {
+      _type: "Tr2RuntimeInstanceData",
       name: "",
       particleSystem: null,
       layout: SOF_INSTANCE_LAYOUT.map(value => ({ ...value })),
@@ -3004,20 +2984,19 @@ export class EveSOF extends IRoot
       explicitBoundingBox: true,
       aabbMin: bounds.min,
       aabbMax: bounds.max
-    });
-    const opaqueAreas = [];
-    const ref = document.AddNode("Tr2InstancedMesh", {
-      geometryResPath: String(resourcePath ?? ""),
-      opaqueAreas,
+    };
+    return {
+      _type: "Tr2InstancedMesh",
+      geometryResPath: String(resPath ?? ""),
+      opaqueAreas: [],
       boundsMethod: 2,
       // Carbon binds CPU rows and sets only the base mesh path (EveSOF.cpp:2347-2348).
       instanceGeometryResource: instanceData,
       instanceMeshIndex: 0,
       minBounds: [0, 0, 0],
       maxBounds: [0, 0, 0],
-      maxInstanceSize: maxScale
-    });
-    return { ref, instanceData, opaqueAreas, bounds, maxScale };
+      maxInstanceSize: maximumInstanceScale(instances)
+    };
   }
 
   /**
@@ -3275,7 +3254,7 @@ export class EveSOF extends IRoot
             layoutFields.objects.push(document.AddNode("EveChildContainer", fields));
           }
         }
-        this.SetupInstancedMeshes(document, rootFields, extensionDna, transforms);
+        this.SetupInstancedMeshes(rootFields, extensionDna, transforms);
         // Only instanced placements bake their locators into the root sets;
         // non-instanced children own theirs and the object merges them at
         // runtime (Carbon EveSOF.cpp:4171-4174).
@@ -6602,7 +6581,7 @@ function maximumInstanceScale(instances)
   return Math.sqrt(maxLengthSquared);
 }
 
-function createInstancedMeshArea(document, dna, source, shaderData, resolveTexturePath)
+function createInstancedMeshArea(dna, source, shaderData, resolveTexturePath)
 {
   const constParameters = [];
   const parameterNames = new Set();
@@ -6612,10 +6591,11 @@ function createInstancedMeshArea(document, dna, source, shaderData, resolveTextu
     const value = dna.GetMeshAreaParameter(EveSOFDataArea.AreaType.TYPE_PRIMARY, name);
     if (!value || parameterNames.has(name)) continue;
     parameterNames.add(name);
-    constParameters.push(document.AddNode("Tr2ConstantEffectParameter", {
+    constParameters.push({
+      _type: "Tr2ConstantEffectParameter",
       name,
       value: Array.from(value)
-    }));
+    });
   }
   const defaultParameterNames = sortedKeys(shaderData.defaultParameters);
   for (let i = 0; i < defaultParameterNames.length; i++)
@@ -6623,10 +6603,11 @@ function createInstancedMeshArea(document, dna, source, shaderData, resolveTextu
     const name = defaultParameterNames[i];
     if (parameterNames.has(name)) continue;
     parameterNames.add(name);
-    constParameters.push(document.AddNode("Tr2ConstantEffectParameter", {
+    constParameters.push({
+      _type: "Tr2ConstantEffectParameter",
       name,
       value: Array.from(shaderData.defaultParameters.get(name))
-    }));
+    });
   }
 
   const resources = [];
@@ -6637,10 +6618,11 @@ function createInstancedMeshArea(document, dna, source, shaderData, resolveTextu
     const name = textureNames[i];
     if (resourceNames.has(name)) continue;
     resourceNames.add(name);
-    resources.push(document.AddNode("TriTextureParameter", {
+    resources.push({
+      _type: "TriTextureParameter",
       name,
       resourcePath: resolveTexturePath(source.textures.get(name).resFilePath)
-    }));
+    });
   }
   const defaultTextureNames = sortedKeys(shaderData.defaultTextures);
   for (let i = 0; i < defaultTextureNames.length; i++)
@@ -6648,32 +6630,36 @@ function createInstancedMeshArea(document, dna, source, shaderData, resolveTextu
     const name = defaultTextureNames[i];
     if (resourceNames.has(name)) continue;
     resourceNames.add(name);
-    resources.push(document.AddNode("TriTextureParameter", {
+    resources.push({
+      _type: "TriTextureParameter",
       name,
       resourcePath: shaderData.defaultTextures.get(name).resFilePath
-    }));
+    });
   }
 
-  const option = document.AddNode("Tr2ShaderOption", {
+  const option = {
+    _type: "Tr2ShaderOption",
     name: "SPACE_OBJECT_INSTANCED_ATTACHMENT",
     value: "SOIA_ENABLED"
-  });
-  const effect = document.AddNode("Tr2Effect", {
+  };
+  const effect = {
+    _type: "Tr2Effect",
     effectFilePath: dna.GetCompleteShaderPath(source.shader),
     options: [option],
     constParameters,
     parameters: [],
     resources,
     samplerOverrides: []
-  });
-  return document.AddNode("Tr2MeshArea", {
+  };
+  return {
+    _type: "Tr2MeshArea",
     name: "hull",
     index: 0,
     count: 1,
     reversed: false,
     useSHLighting: false,
     effect
-  });
+  };
 }
 
 /**
