@@ -60,6 +60,7 @@ const omissions = [];
 const unexposed = [];
 const underscoredPublic = [];
 const declarationOnly = [];
+const notInCarbon = [];
 const nestedResolved = [];
 const missingClasses = [];
 const missingSchemas = [];
@@ -156,6 +157,16 @@ for (const entry of promoted)
       continue;
     }
 
+    // The schema can be older than Carbon's checkout, and its scanner can misread a statement as a declaration: a
+    // method the class's header does not declare and no Carbon source names qualified has no body to port
+    // (Tr2Material::UpdateResourceSetDesc, removed at trinity eee9b12dc; std::swap calls in Tr2EffectTechniqueInputs'
+    // move constructor, Tr2Material.h:173-187).
+    if (!actualMethod && declarations !== null && declarations.length === 0 && !await IsMentionedInCarbon(declaredOn, cppName))
+    {
+      notInCarbon.push(record);
+      continue;
+    }
+
     if (actualMethod)
     {
       unexposed.push(record);
@@ -179,6 +190,7 @@ const result = {
     unexposedMethods: unexposed.length,
     underscoredPublicMethods: underscoredPublic.length,
     declarationOnlyMethods: declarationOnly.length,
+    notInCarbonMethods: notInCarbon.length,
     nestedResolvedMethods: nestedResolved.length,
     missingClasses: missingClasses.length,
     missingSchemas: missingSchemas.length,
@@ -191,6 +203,7 @@ const result = {
   unexposed,
   underscoredPublic,
   declarationOnly,
+  notInCarbon,
   nestedResolved,
   missingClasses,
   missingSchemas,
@@ -819,6 +832,7 @@ function PrintReport(audit, listItems)
   console.log(`- Present but unexposed Carbon methods: ${summary.unexposedMethods}.`);
   console.log(`- Carbon-public methods spelled private (_Name): ${summary.underscoredPublicMethods}.`);
   console.log(`- Declared but never defined in Carbon (nothing to port): ${summary.declarationOnlyMethods}.`);
+  console.log(`- Not in Carbon's current source (nothing to port): ${summary.notInCarbonMethods}.`);
   console.log(`- Resolved through a nested-type alias: ${summary.nestedResolvedMethods}.`);
   console.log(`- Missing JavaScript classes: ${summary.missingClasses}.`);
   console.log(`- Missing or ambiguous schemas: ${summary.missingSchemas + summary.ambiguousSchemas}.`);
@@ -850,6 +864,7 @@ function PrintReport(audit, listItems)
   for (const [ heading, records ] of [
     [ "Carbon-public methods spelled private", audit.underscoredPublic ],
     [ "Declared but never defined in Carbon", audit.declarationOnly ],
+    [ "Not in Carbon's current source", audit.notInCarbon ],
     [ "Resolved through a nested-type alias", audit.nestedResolved ]
   ])
   {
