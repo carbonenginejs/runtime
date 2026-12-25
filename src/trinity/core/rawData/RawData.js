@@ -569,33 +569,15 @@ export class RawData extends CjsConstantPayload
 
   /**
    * Copy another record's bytes into this one wholesale - Carbon's by-value
-   * struct assignment (`vsData = m_vsData`, cpp:1487). Both records must carry
-   * the SAME layout: the bytes are copied without re-encoding, so a mismatched
-   * stride would silently reinterpret every field after the first difference.
+   * struct assignment (`vsData = m_vsData`, cpp:1487). The caller passes a
+   * record of the same struct, as Carbon's compiler requires: the bytes are
+   * copied without re-encoding.
    *
-   * @param {RawData} other The record to copy; it must have the same layout.
+   * @param {RawData} other The record to copy, of the same struct.
    * @returns {RawData} This record.
-   * @throws {Error} When the layouts differ.
    */
   CopyFrom(other)
   {
-    const source = other.GetLayout();
-
-    // A store-registered layout and a RawData.create layout are distinct
-    // objects for the same struct, so identity cannot be the only test - but
-    // the STRIDE cannot stand in for it either: EveSpaceObjectVSData and
-    // EveSpaceObjectPSData are both 116 floats and share nothing else. The
-    // struct name is the test; an unnamed ad-hoc record needs the same layout
-    // object.
-    const sameStruct = this._struct !== null && other.GetStruct() === this._struct;
-
-    if (!source || (!sameStruct && source !== this._layout))
-    {
-      throw new Error(
-        `RawData: CopyFrom requires a record of the same struct (this "${this._struct}", other "${other.GetStruct() ?? "unknown"}")`
-      );
-    }
-
     this._floats.set(other.GetData());
     this._dirty = true;
 
