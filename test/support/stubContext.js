@@ -57,6 +57,24 @@ export function MainStubContext({ width = 64, height = 64 } = {})
   return context;
 }
 
+/**
+ * MainStubContext for one test: the main-thread context's previous backend is put back after it, so later tests in
+ * the file still run as they did. Carbon makes shared and pooled resources on the main-thread context, so a test
+ * that binds a static effect stage or builds a mesh batch gives it a device this way.
+ *
+ * @param {import("node:test").TestContext} t The test.
+ * @param {object} [mode] The back buffer's size.
+ * @returns {Tr2RenderContext} The main context.
+ */
+export function UseMainStubContext(t, mode)
+{
+  const context = Tr2RenderContext_GetMainThreadRenderContext();
+  const previousAL = context.GetRenderContextAL();
+  MainStubContext(mode);
+  t.after(() => context.SetRenderContextAL(previousAL));
+  return context;
+}
+
 
 /**
  * A render target the stub backend accepts.

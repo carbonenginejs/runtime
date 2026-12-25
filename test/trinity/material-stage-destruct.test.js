@@ -10,12 +10,12 @@ test("stage teardown releases its constant-buffer share once without invalidatin
   const context = new Tr2RenderContext();
   context.GetRenderContextAL().CreateDevice();
   const stage = new Tr2MaterialStageInput();
+  stage.AllocateConstants(16);
+  const mirror = stage.constantMirror;
   stage.constantBuffer.Create__Size(16, context);
   assert.equal(stage.constantBuffer.IsValid(), true);
   const peer = new Tr2ConstantBufferAL({ copy: stage.constantBuffer });
   const shared = peer._buffer;
-  stage.AllocateConstants(16);
-  const mirror = stage.constantMirror;
   try
   {
     assert.equal(blue.desMan.FinalDelete(stage), true);

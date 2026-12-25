@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import { Tr2Effect, Tr2Vector4Parameter } from "../../npm/dist/trinity/shader/index.js";
 import { ShaderStageType } from "../../npm/dist/resource/shader/index.js";
+import { UseMainStubContext } from "../support/stubContext.js";
 
 const { VERTEX_SHADER, PIXEL_SHADER, GEOMETRY_SHADER } = ShaderStageType;
 
@@ -51,42 +52,47 @@ test("parametersForPasses is built per technique, then per pass", () =>
   assert.equal(effect.parametersForPasses[0].passes[0].stageInput.length, 6);
 });
 
-test("a fully static stage takes a shared constant mirror", () =>
+test("a fully static stage takes a shared constant buffer", t =>
 {
-  // Nothing binds a value, so Carbon takes the deduplicated shared buffer
-  // rather than allocating the stage its own.
+  // Nothing binds a value, so Carbon takes the deduplicated shared buffer, made on the main-thread context, rather
+  // than allocating the stage its own.
+  UseMainStubContext(t);
   const effect = effectWith(shaderWith({
     [VERTEX_SHADER]: stage({ constants: [ { name: "Unbound", offset: 0, size: 16 } ] })
   }));
 
   const stageInput = effect.parametersForPasses[0].passes[0].stageInput[VERTEX_SHADER];
 
-  assert.equal(stageInput.constantMirror.length, 16);
+  assert.equal(stageInput.constantBuffer.GetSize(), 16);
+  assert.notEqual(stageInput.sharedBufferKey, null);
+  assert.equal(stageInput.constantMirror.length, 0, "a shared stage keeps no mirror");
   assert.equal(stageInput.shaderParameters.length, 0);
 });
 
-test("a default blob longer than the constants is cut to the buffer", () =>
+test("a default blob longer than the constants is cut to the buffer", t =>
 {
   // Carbon copies every default byte and overruns (Tr2Effect.cpp:1884; Carbon
   // known defect CE-458); the port copies the buffer's 16 bytes.
+  UseMainStubContext(t);
   const vertex = stage({ constants: [ { name: "Unbound", offset: 0, size: 16 } ] });
   vertex.constantValues = Uint8Array.from({ length: 64 }, (_, index) => index + 1);
   const effect = effectWith(shaderWith({ [VERTEX_SHADER]: vertex }));
 
-  const mirror = effect.parametersForPasses[0].passes[0].stageInput[VERTEX_SHADER].constantMirror;
+  const shared = effect.parametersForPasses[0].passes[0].stageInput[VERTEX_SHADER].sharedBufferKey.contents;
 
-  assert.deepEqual(Array.from(mirror), Array.from({ length: 16 }, (_, index) => index + 1));
+  assert.deepEqual(Array.from(shared), Array.from({ length: 16 }, (_, index) => index + 1));
 });
 
-test("an unbound constant still sizes the buffer", () =>
+test("an unbound constant still sizes the buffer", t =>
 {
   // Carbon's comment is the rule: the shader may sample an unset constant and
   // expect a default, so every constant counts toward the size.
+  UseMainStubContext(t);
   const effect = effectWith(shaderWith({
     [PIXEL_SHADER]: stage({ constants: [ { name: "NeverBound", offset: 32, size: 16 } ] })
   }));
 
-  assert.equal(effect.parametersForPasses[0].passes[0].stageInput[PIXEL_SHADER].constantMirror.length, 48);
+  assert.equal(effect.parametersForPasses[0].passes[0].stageInput[PIXEL_SHADER].constantBuffer.GetSize(), 48);
 });
 
 test("a bound parameter records its byte offset and size, not a register", () =>

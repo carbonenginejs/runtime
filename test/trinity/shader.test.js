@@ -31,9 +31,10 @@ import * as ResourceShader from "../../npm/dist/resource/shader/index.js";
 import { CjsCarbonEffectReader } from "../../npm/dist/resource/format/carbonEffect/CjsCarbonEffectReader.js";
 import { CjsCarbonEffectFormat } from "../../npm/dist/resource/formats/carbonEffect/index.js";
 import { Tr2ConstantBufferAL, Tr2RenderContextALStub, Tr2SamplerStateALStub, ALResult } from "../../npm/dist/trinityal/index.js";
-import { ResourceFlags } from "../../npm/dist/trinity/shader/index.js";
+import { ResourceFlags, g_sharedConstantBuffers } from "../../npm/dist/trinity/shader/index.js";
 import { Tr2ColorSpace } from "../../npm/dist/trinityal/consts/index.js";
 import { Tr2RenderContext } from "../../npm/dist/trinity/core/index.js";
+import { UseMainStubContext } from "../support/stubContext.js";
 import { TriTextureRes } from "../../npm/dist/trinity/resources/index.js";
 import { TriVariableContentType } from "../../npm/dist/trinity/generated/trinityCore/enums.js";
 import { MarkerTag } from "../support/markerTags.js";
@@ -347,14 +348,43 @@ test("promoted shader graph containers track dirty resources", () =>
   assert(library.usedTexturesDirty);
 
   const stage = new Tr2MaterialStageInput();
-  const backendConstantBuffer = {};
-  stage.constantBuffer = backendConstantBuffer;
   stage.AllocateConstants(17);
   assertEquals(stage.constantMirror.byteLength, 32);
-  assertEquals(stage.constantBuffer, backendConstantBuffer);
-  stage.GetSharedConstantBuffer(new Uint8Array([1, 2, 3]), 3);
-  assertEquals(stage.constantMirror[2], 3);
-  assertEquals(stage.constantBuffer, backendConstantBuffer);
+  assert(stage.constantBufferDirty);
+  assert(!stage.constantBuffer.IsValid(), "the stage's own buffer is made by its first apply");
+});
+test("static stages with the same constants share one buffer, held while any stage holds it", t =>
+{
+  // The table makes its buffers on the main-thread context.
+  UseMainStubContext(t);
+
+  const constants = new Uint8Array(32);
+  constants[4] = 7;
+  const first = new Tr2MaterialStageInput();
+  const second = new Tr2MaterialStageInput();
+  first.GetSharedConstantBuffer(constants, 32);
+  second.GetSharedConstantBuffer(constants.slice(), 32);
+  assert(first.constantBuffer.IsValid());
+  assertEquals(first.constantBuffer._buffer, second.constantBuffer._buffer);
+  assertEquals(first.sharedBufferKey, second.sharedBufferKey);
+  assertEquals(first.constantMirror.length, 0, "a shared stage keeps no mirror");
+  assert(!first.constantBufferDirty);
+
+  const other = new Uint8Array(32);
+  other[4] = 8;
+  const third = new Tr2MaterialStageInput();
+  third.GetSharedConstantBuffer(other, 32);
+  assert(third.constantBuffer._buffer !== first.constantBuffer._buffer, "other contents get their own buffer");
+
+  const shared = first.constantBuffer._buffer;
+  const hash = first.sharedBufferKey.hash;
+  blue.desMan.FinalDelete(first);
+  assert(second.constantBuffer.IsValid(), "the buffer outlives one holder");
+  second.AllocateConstants(32);
+  assertEquals(second.sharedBufferKey, null);
+  assertEquals(shared.owners, 0, "the last holder lets the buffer go");
+  assert(!g_sharedConstantBuffers._buffers.has(hash), "and the entry with it");
+  blue.desMan.FinalDelete(third);
 });
 test("material teardown releases pass and library static entries and leaves the borrowed AL live", () =>
 {
@@ -895,8 +925,10 @@ test("a vector parameter still refreshes from its reroute destination on read", 
   assertEquals(parameter.y, 42, "and so does a component getter");
 });
 
-test("applying reflected material data binds static state before stage constants, SRVs and UAVs", () =>
+test("applying reflected material data binds static state before stage constants, SRVs and UAVs", t =>
 {
+  // Both stages are static, so they bind shared buffers made on the main-thread context.
+  UseMainStubContext(t);
   const VERTEX = 0;
   const PIXEL = 1;
   const shader = shaderReflection();

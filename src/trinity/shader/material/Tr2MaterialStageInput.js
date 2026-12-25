@@ -3,6 +3,7 @@ import { meta } from "#schema";
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
 import { type } from "#schema";
 import { Tr2ConstantBufferAL } from "../../../trinityal/Tr2ConstantBufferAL/index.js";
+import { g_sharedConstantBuffers } from "./Tr2SharedConstantBuffers.js";
 
 /**
  * Organizes one shader stage's constants, parameters, textures, UAVs, and CPU-side constant mirror.
@@ -77,37 +78,36 @@ export class Tr2MaterialStageInput
   constantMirror = new Uint8Array(0); // alloc: kept, the empty mirror until AllocateConstants sizes it.
 
   /**
-   * Releases the native stage's constant-buffer value member.
+   * Lets go of the stage's shared buffer and its constant-buffer value member.
    * Carbon: ~Tr2MaterialStageInput (trinity/trinity/Shader/Tr2Material.cpp:93-96) and Tr2Material.h:98.
-   * @adapted No shared-constant-buffer table is acquired here, so there is no shared key to release.
    * @adapted Explicit AL release replaces the native value member's destructor in JavaScript.
    * @returns {void}
    */
   _Destructor()
   {
+    g_sharedConstantBuffers.ReleaseBuffer(this.sharedBufferKey);
     this.constantBuffer.Destroy();
   }
 
-  // States against Tr2Material.cpp:158-199, both adapted: no GPU constant buffer or shared-buffer table (Tr2SharedConstantBuffers) is involved, so
-  // AllocateConstants only sizes the zeroed mirror and GetSharedConstantBuffer keeps a copy of the contents where Carbon clears the mirror and
-  // shares a GPU buffer.
-
   /**
-   * Carbon Tr2MaterialStageInput::AllocateConstants (Tr2Material.cpp:155-181): sizes the CPU-side constant mirror,
-   * rounded up to a 16-byte multiple, and marks it dirty; a zero size leaves the mirror as it is and clears the dirty
-   * flag. No GPU buffer is created.
+   * Carbon Tr2MaterialStageInput::AllocateConstants (Tr2Material.cpp:155-181): lets go of a shared buffer, then sizes
+   * the CPU-side constant mirror, rounded up to a 16-byte multiple, and marks it dirty; a zero size leaves the mirror
+   * as it is and clears the dirty flag.
    *
-   * @adapted not yet ported: the GPU constant buffer, created for a size and reset for none, and the shared-buffer key
-   *   release; the mirror is a new zeroed array where Carbon resizes it. size is coerced to a number no less than 0.
-   * @param size requested mirror size in bytes
+   * @adapted the stage's own buffer is let go of here and made by the first ApplyConstants from the mirror, where
+   *   Carbon creates it here; the mirror is a new zeroed array where Carbon resizes it.
+   * @param {number} size requested mirror size in bytes
    * @carbon
    */
   AllocateConstants(size)
   {
-    const byteSize = Math.max(0, Number(size) || 0);
-    if (byteSize)
+    g_sharedConstantBuffers.ReleaseBuffer(this.sharedBufferKey);
+    this.sharedBufferKey = null;
+    this.constantBuffer.Destroy();
+
+    if (size)
     {
-      const alignedSize = byteSize % 16 ? byteSize + 16 - byteSize % 16 : byteSize;
+      const alignedSize = size % 16 ? size + 16 - size % 16 : size;
       this.constantMirror = new Uint8Array(alignedSize);
       this.constantBufferDirty = true;
     }
@@ -118,34 +118,24 @@ export class Tr2MaterialStageInput
   }
 
   /**
-   * Replaces the constant mirror with a copy of already-built buffer contents and clears the dirty flag; a zero size empties the mirror instead.
+   * Carbon Tr2MaterialStageInput::GetSharedConstantBuffer (Tr2Material.cpp:184-194): lets go of the shared buffer the
+   * stage held and takes the one holding these contents. The stage keeps no mirror, and nothing is dirty.
    *
-   * @adapted not yet ported: the shared constant-buffer table; the mirror keeps a copy of the contents where Carbon
-   *   clears it and takes a shared GPU buffer. The contents are a typed view where Carbon takes a byte pointer; size is
-   *   coerced to a number no less than 0.
-   * @param {ArrayBufferView} contents The buffer contents.
-   * @param size byte count to copy
+   * @param {Uint8Array} contents The `size` bytes of constants.
+   * @param {number} size The contents' size in bytes.
    * @carbon
    */
   GetSharedConstantBuffer(contents, size)
   {
-    const byteSize = Math.max(0, Number(size) || 0);
-    this.constantMirror = byteSize ? Tr2MaterialStageInput.copyBytes(contents, byteSize) : new Uint8Array(0); // alloc: kept, the empty mirror.
-    this.constantBufferDirty = false;
-  }
+    g_sharedConstantBuffers.ReleaseBuffer(this.sharedBufferKey);
 
-  /**
-   * Copies up to `size` bytes out of a typed view into a new zero-padded Uint8Array the caller owns.
-   *
-   * @param {ArrayBufferView} contents The bytes to copy.
-   * @param {number} size The size of the new array in bytes.
-   * @returns {Uint8Array} The new array.
-   */
-  static copyBytes(contents, size)
-  {
-    const out = new Uint8Array(size);
-    out.set(new Uint8Array(contents.buffer, contents.byteOffset, Math.min(size, contents.byteLength)));
-    return out;
+    const cb = g_sharedConstantBuffers.GetBuffer(contents, size);
+    this.constantBuffer.Destroy();
+    this.constantBuffer = new Tr2ConstantBufferAL({ copy: cb.buffer });
+    this.sharedBufferKey = cb.key;
+
+    this.constantMirror = new Uint8Array(0); // alloc: kept, the empty mirror.
+    this.constantBufferDirty = false;
   }
 
 }

@@ -554,10 +554,6 @@
     "MakeShaderBytecode",
     "SetDummyResources"
   ],
-  "Tr2SharedConstantBuffers": [
-    "GetBuffer",
-    "ReleaseBuffer"
-  ],
   "Tr2SkinnedObject": [
     "AllocateSkinningMatrices",
     "ClearBoneInfo",

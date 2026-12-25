@@ -196,26 +196,19 @@ export class Tr2Material extends IRoot
    * @param {boolean} hasReroutables Whether the pass has rerouted parameters.
    * @param {object} renderContext The context to bind against.
    * @returns {boolean} Whether a buffer was bound.
+   * @adapted a stage's own buffer is made on its first apply, from the mirror, where Carbon's AllocateConstants makes it
    * @carbon
    */
   ApplyConstants(shaderType, input, hasReroutables, renderContext)
   {
-    const mirror = input.constantMirror;
-
-    // Carbon's test is `cb.GetSize()` (`Tr2Material.cpp:261`): a stage with no
-    // constants binds nothing.
-    if (mirror.length === 0) return false;
-
-    // CREATED ON FIRST APPLY, NOT AT ALLOCATION. Carbon's
-    // `AllocateConstants` creates the buffer through a process-wide
-    // main-thread context (`USE_MAIN_THREAD_RENDER_CONTEXT`, `:170-176`);
-    // ours has no global context, so the buffer is made by the context that
-    // first applies it, of that backend's kind. The mirror's bytes seed it so
-    // a fully static stage - Carbon's shared immutable buffer - is correct
-    // without ever being locked. Until 2026-09-10 nothing created this buffer
-    // at all, so b0 never reached any backend from this path.
+    // A fully static stage holds its shared buffer from the moment it was bound. A stage's own buffer is made here,
+    // by the context that first applies it, from the mirror; Carbon's AllocateConstants makes it on the main-thread
+    // context (`USE_MAIN_THREAD_RENDER_CONTEXT`, `:170-176`). A stage with neither binds nothing, as Carbon's
+    // `cb.GetSize()` test (`Tr2Material.cpp:261`).
     if (!input.constantBuffer.IsValid())
     {
+      const mirror = input.constantMirror;
+      if (mirror.length === 0) return false;
       if (Failed(input.constantBuffer.Create(mirror.byteLength, Tr2ConstantUsageAL.ONE_SHOT, mirror, renderContext))) return false;
     }
 

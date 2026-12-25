@@ -46,7 +46,7 @@ import { FixtureEffect } from "../support/fixtureEffect.js";
 import { CarbonVertexElements } from "../../npm/dist/trinity/core/index.js";
 import { Tr2EffectStateManager } from "../../npm/dist/trinity/shader/index.js";
 import { Tr2Renderer } from "../../npm/dist/trinity/core/Tr2Renderer.js";
-import { MainStubContext } from "../support/stubContext.js";
+import { UseMainStubContext } from "../support/stubContext.js";
 import { RealizableGeometry } from "../support/realizableGeometry.js";
 
 
@@ -83,22 +83,6 @@ function createGeometry()
   });
   prepareResourceFixture(geometry);
   return geometry;
-}
-
-
-/**
- * Gives the main-thread context a stub device for one test and puts its previous backend back after it. The batch
- * builders realize a LOD's allocations through that context; the data-texture tests need it without a device.
- *
- * @param {import("node:test").TestContext} t The test.
- * @returns {void}
- */
-function useMainStubDevice(t)
-{
-  const renderContext = Tr2RenderContext_GetMainThreadRenderContext();
-  const previousAL = renderContext.GetRenderContextAL();
-  MainStubContext();
-  t.after(() => renderContext.SetRenderContextAL(previousAL));
 }
 
 
@@ -322,7 +306,8 @@ test("shield impacts reuse, age and publish Carbon-compatible data rows", () =>
 
 test("child meshes emit own overlays before inherited parent overlays", t =>
 {
-  useMainStubDevice(t);
+  // The batch builders realize a LOD's allocations through the main-thread context.
+  UseMainStubContext(t);
   const geometry = RealizableGeometry({ path: "res:/geometry/overlay.cmf", areaCount: 1 });
   const mesh = new Tr2Mesh();
   const area = new Tr2MeshArea();
@@ -385,7 +370,7 @@ test("child meshes emit own overlays before inherited parent overlays", t =>
 
 test("instanced child overlays use full inverse-local clip transforms", t =>
 {
-  useMainStubDevice(t);
+  UseMainStubContext(t);
   const geometry = RealizableGeometry({ path: "res:/geometry/overlay.cmf", areaCount: 1 });
   const provider = new EveChildInstancedMeshes();
   const rotation = quat.setAxisAngle(quat.create(), [ 0, 0, 1 ], Math.PI / 2);
