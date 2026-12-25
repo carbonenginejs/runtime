@@ -47,7 +47,7 @@ export class EveUiObject extends EveSpaceObject2
    * Carbon quirk (CE-190), reproduced: the scale is applied even when the base
    * returned early because the transform was already built for this time
    * (EveSpaceObject2.cpp:3051-3054), so a second update in one frame - as
-   * UpdateModelCenterWorldPosition makes (cpp:2992-2995) - scales the
+   * UpdateModelCenterWorldPosition makes (cpp:2988-2991) - scales the
    * already-scaled transform again. Carbon quirk (CE-191): the inverse world
    * transform the base computed is not refreshed, so it stays unscaled.
    *
