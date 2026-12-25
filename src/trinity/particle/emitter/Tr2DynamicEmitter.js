@@ -130,13 +130,13 @@ export class Tr2DynamicEmitter extends ITr2GenericEmitter
    * Carbon method UpdateSimulation (MAP_METHOD_AND_WRAP): spawns particles for a frame of the given length
    * (Tr2DynamicEmitter.cpp:131-134).
    *
-   * @adapted
+   * @adapted the default arguments are one shared instance, where Carbon builds them per call; it returns the count.
    * @param {number} dt The frame length in seconds, passed to SpawnParticles as its rate modifier.
    * @returns {number} Particles spawned.
    */
   UpdateSimulation(dt)
   {
-    return this.SpawnParticles(new ITr2GenericEmitterUpdateArguments(), null, null, dt);
+    return this.SpawnParticles(Tr2DynamicEmitter._defaultUpdateArguments, null, null, dt);
   }
 
   /**
@@ -340,6 +340,8 @@ export class Tr2DynamicEmitter extends ITr2GenericEmitter
   {
     this._emittedParticles = 0;
   }
+
+  static _defaultUpdateArguments = new ITr2GenericEmitterUpdateArguments();
 
 }
 
